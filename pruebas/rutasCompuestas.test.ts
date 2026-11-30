@@ -53,6 +53,12 @@ describe('la ruta con circuito', () => {
   });
 });
 
+describe('los rechazos nuevos del motor (revisión del 29-11)', () => {
+  it('tienen su texto', () => {
+    for (const c of ['batalla.obligada_a_pelear', 'orden.demasiadas', 'orden.cantidad_excesiva', 'trueque.demasiados', 'trueque.cantidad_excesiva', 'inspeccion.fuera_de_vista', 'heroe.puntos_insuficientes', 'asentamiento.nombre_control']) expect(explicarError(c), c).not.toBe(c);
+  });
+});
+
 describe('los rechazos del circuito', () => {
   it('tienen su texto', () => {
     expect(explicarError('encargo.demasiadas_paradas')).toContain('5 paradas');

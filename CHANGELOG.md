@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.228.2] — 2026-11-30 · Textos de los rechazos y el aviso nuevos de la revisión del motor (PR #50 a #56)
+
+Texto para `batalla.obligada_a_pelear`, `orden.demasiadas`, `orden.cantidad_excesiva`, `trueque.demasiados`, `trueque.cantidad_excesiva`, `inspeccion.fuera_de_vista`, `heroe.puntos_insuficientes` y `asentamiento.nombre_control`, y aviso de `comercio.caravana_sale_de_batalla`. El contrato 0.34.0 solo añade el recorte del lugar de las batallas, que el cliente no usa. Va con la partida nueva del motor (foto BAN71, mundo 7b019a0c).
+
 ## [0.228.1] — 2026-11-26 · Tamaños de las maquetas rehechas (tanda 6 del motor, PR #48 y #49)
 
 Cifras de serie al día (`TAMANOS_MAPA`: plazas 1,38 a 6,27, pueblo 1,27, avanzadas 0,9 / 1,69 / 2,28, bandidos 1,61 y alijo 0,52), y bandidos y alijos cuentan desde su borde. Fundar: nodo a 10 u (antes 12) y orilla de río de la plaza a 8 u (antes 15) cuando faltan los datos. El rebaño de las aldeas ajenas ya lo leía la proyección. Va con la partida nueva.
