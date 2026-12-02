@@ -4530,7 +4530,7 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .pueblo-icono-boton:hover, .pueblo-icono-boton:focus-visible { border-color: var(--oro); border-bottom-color: var(--tono); outline: none; }
 .pueblo-icono-boton.abierto { border-color: var(--oro-claro); border-bottom-color: var(--tono); box-shadow: 0 0 0 1px var(--oro), 0 0 10px rgba(255, 210, 74, 0.25); }
 .pueblo-icono-boton.atacado { --tono: var(--obra-rojo); }
-.pueblo-icono-boton.obra.pendiente { --tono: var(--obra-ambar); }
+.pueblo-icono-boton.obra.faltan { --tono: var(--obra-ambar); }
 .pueblo-icono-boton.obra.levantando { --tono: var(--obra-azul); }
 .pueblo-icono-boton .pueblo-emblema { width: 36px; height: 36px; font-size: 1.2rem; }
 .medallon-boton { margin-left: auto; padding: 0; border: none; background: none; cursor: pointer; }
@@ -4545,7 +4545,7 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .pueblo-tarjeta, .obra-mapa { --tono: var(--obra-verde); display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid rgba(107, 74, 41, 0.8); border-left: 3px solid var(--tono); border-radius: 3px; background: linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); }
 .pueblo-tarjeta.atacado { --tono: var(--obra-rojo); box-shadow: 0 0 10px rgba(226, 103, 90, 0.25); }
 .pueblo-tarjeta.ruinas { --tono: var(--text-muted); }
-.obra-mapa.pendiente { --tono: var(--obra-ambar); }
+.obra-mapa.faltan { --tono: var(--obra-ambar); }
 .obra-mapa.levantando { --tono: var(--obra-azul); }
 .pueblo-emblema { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid var(--tono); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(90, 63, 34, 0.95), rgba(20, 15, 9, 0.95)); font-size: 1.1rem; color: var(--oro-claro); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
 .pueblo-emblema .icono-edificio { width: 22px; height: 22px; }

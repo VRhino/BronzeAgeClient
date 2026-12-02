@@ -99,6 +99,14 @@ describe('la Cantera y las minas por nivel: la tarjeta de Territorio', () => {
     expect(obra).toContain('<small>/60</small>');
   });
 
+  test('la obra a falta de materiales no lleva la clase `pendiente`, que en todo el cliente quita el clic (la de las órdenes en camino)', () => {
+    const c = contexto([mina(1)], [mejora('pueblo-4')]);
+    const conObra = abrir(c, 'obra-9');
+    expect(conObra).toMatch(/class="pueblo-icono-boton obra faltan abierto" data-pueblo-abrir="obra-9"/);
+    expect(conObra).toContain('class="obra-mapa faltan"');
+    expect(conObra).not.toMatch(/class="[^"]*\bpendiente\b/);
+  });
+
   test('la obra de la mejora se llama por lo que sube, y no ocupa cupo', () => {
     const c = contexto([mina(1), mina(2, { id: 'pueblo-5', tipo: 'cantera', almacen: { piedra: 10 } })], [mejora('pueblo-4'), { ...mejora('pueblo-5'), id: 'obra-10' }]);
     const html = SUBPESTANA_PUEBLOS.html(c);
