@@ -29,6 +29,7 @@ import { htmlLineaVelocidad, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, 
 import { velocidadEstimadaDeColumna } from '../mundo/tiempoDeMarcha';
 import { faccionConPlaza } from './caminoPrimeraPlaza';
 import { ICONO_CARRETA } from './juegoVisual';
+import { cablearCaravanasDeSalida, engancharAlSalir, htmlCaravanasDeSalida, reiniciarCaravanasDeSalida } from './caravanasDeSalida';
 
 type Escapar = (valor: string) => string;
 
@@ -95,6 +96,7 @@ function prepararEleccion(p: ProyeccionJugador, l: LugarDeSalida): NonNullable<t
 /** Se llama al abrir la ventana: vuelve a cargar el loadout activo. */
 export function reiniciarVentanaSalida(): void {
   eleccion = null;
+  reiniciarCaravanasDeSalida();
 }
 
 const liderazgoDe = (lista: Escuadron[]): number => lista.reduce((t, s) => t + s.costeLiderazgo, 0);
@@ -244,6 +246,7 @@ function htmlModo(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
     : l.tipo === 'campamento' && !resideEnCampamento(p, l) ? 'No resides aquí: sales con la columna con la que entraste.'
     : 'Sales al mapa por la puerta. Tus víveres van siempre contigo.';
   return `${htmlCaravanaQueEspera(p, l, e)}<p class="diario-texto">${e(donde)}</p>
+    ${htmlCaravanasDeSalida(p, l, e)}
     <p class="asent-lado-nota">Víveres: ${viveres} de trigo.</p>
     ${admiteEjercito(l) && !teLaLlevas(p, l) ? htmlSalidaComoEjercito(p, e) : ''}`;
 }
@@ -291,6 +294,7 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
   pintar(raiz, html, () => {
     raiz.querySelector('[data-salida-cerrar]')?.addEventListener('click', cerrar);
     if (seCarga(p, l)) cablearCargaDeSalida(raiz);
+    cablearCaravanasDeSalida(raiz, p, l, ejecutar, avisar, repintar);
     if (intercambia(p, l)) cablearCarro(raiz, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; }, p.heroeId);
     const sel = seElige(p, l) ? prepararEleccion(p, l) : null;
     raiz.querySelector('[data-salida-mas]')?.addEventListener('click', () => { if (sel) { sel.eligiendo = !sel.eligiendo; repintar(); } });
@@ -347,8 +351,11 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
       ir.disabled = true;
       const mensaje = await ejecutar(tipo, params);
       if (mensaje) { ir.disabled = false; avisar(mensaje); return; }
+      // de visita, las aparcadas que marcaste se enganchan ya con la columna a la puerta
+      const rechazos = l.tipo === 'plazaAjena' ? await engancharAlSalir(p, l, ejecutar) : [];
       eleccion = null;
       cerrar(); // el router lleva al mapa
+      rechazos.forEach((m) => mostrarAviso(m, true));
     });
     // llevarse la caravana sale ya como ejército, abierto: un solo clic (motor: `salir_del_campamento` con `politica_de_union` y `caravana_fundacion_id`)
     raiz.querySelector<HTMLInputElement>('[data-salida-caravana]')?.addEventListener('change', (ev) => {

@@ -189,8 +189,8 @@ Panel «Salir» de un campamento y «Salir al mundo» de la plaza (`ui/convocato
 - [x] `replegarEjercito` — `ejercitoId` · ventana ⚑ Ejército del mapa (Líder)
 - [x] `estacionarEjercito` — `ejercitoId` · ventana ⚑ Ejército del mapa (Líder, en marcha)
 - [x] `alternarReabastecerAliados` — `{ asentamientoId, permitido }` · `src/ui/panelAliados.ts` (subpestaña «Aliados» de Centro urbano)
-- [x] `adjuntarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · «Lo que llevas» › Para enganchar (`src/ui/caravanasAdjuntas.ts`); acepta también `aparcada`. El flujo de la Caravana de Fundación del panel `fundar` sigue igual.
-- [x] `soltarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · «Lo que llevas» › caravana enganchada › Soltar
+- [x] `adjuntarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · al salir: con el ejército de la convocatoria (`src/ui/convocatoria.ts`) y, de visita, las aparcadas marcadas en «Salir al mundo» (`src/ui/caravanasDeSalida.ts`, 0.237.0); acepta también `aparcada`. El flujo de la Caravana de Fundación del panel `fundar` sigue igual.
+- [x] `soltarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · «Salir al mundo» › Caravanas de tu columna › Dejarla aquí / Devolver a la flota (solo dentro; desde 0.237.0, antes en «Lo que llevas», donde el motor siempre la rechazaba). Sustituye a `aparcarCaravana`, retirada en el contrato 0.35.0
 - [x] `cargarCaravana` — `{ ejercitoId, caravanaId, asentamientoId, recurso, cantidad }` · «Lo que llevas» › caravana enganchada › Cargar
 - [x] `entregarDeCaravana` — `{ ejercitoId, caravanaId, acuerdoId }` · «Lo que llevas» › caravana enganchada › Entregar
 - [x] `guarnecer` — `asentamientoId`, `heroeId` (nuevo 2026-09-09, Doc 5.12.4 / Ocupacion §2.3) · un ejército en la puerta de una plaza de su Facción donde residen todos los que van en él se deshace: la tropa vuelve a sus campamentos y el carro al almacén; los héroes quedan DENTRO (2026-09-14). Las caravanas adjuntas pasan a `'aparcada'` en esa plaza · botón «Entrar con el ejército» de la ficha de una plaza propia (backend 2026-10-08: el ejército se desarma; residentes entran normal, el resto de visita; las caravanas adjuntas deben ser del lugar)

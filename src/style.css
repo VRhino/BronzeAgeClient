@@ -6608,3 +6608,6 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .comida-sirven { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .comida-sirven > small { flex-basis: 100%; color: var(--text-secondary); }
 .obra-chip.comida-sirve.vacio, .obra-chip.comida-sirve.pausado { opacity: 0.6; }
+/* Caravana de tu columna en «Salir al mundo» (0.237.0): la carta lleva su botón a la derecha y no se marca entera. */
+.salida-caravana.con-boton { grid-template-columns: auto 1fr auto; cursor: default; }
+.salida-caravana.con-boton:hover { border-color: rgba(169, 121, 63, 0.45); }

@@ -398,6 +398,13 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: 'mirada', titulo: 'Obras', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
+  if (e.codigo === 'ejercito.caravana_en_casa' || e.codigo === 'ejercito.caravana_soltada') {
+    // Una caravana se desengancha de tu columna (motor 854a757e): al entrar en su origen o al dejarla tú dentro de una plaza.
+    const texto = textoDeCaravanaDejada(e.codigo, (e.payload ?? {}) as Record<string, unknown>);
+    const p = e.payload as { caravana?: number } | undefined;
+    anotar({ ...base, texto, clase: 'mirada', titulo: 'Caravanas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.caravana ?? ''}|${e.version}` }, modo);
+    return;
+  }
   if (CODIGOS_DE_ENCARGO.has(e.codigo)) {
     // Encargos de caravana (motor 2c4bca6, Comercio_Caravanas §12): narración de economía, agrupada por caravana y tipo.
     const texto = textoDeEncargo(e.codigo, (e.payload ?? {}) as Record<string, unknown>);
@@ -480,6 +487,25 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
     }
   }
   return null;
+}
+
+/** El texto de una caravana que deja tu columna: `ejercito.caravana_en_casa` (entra en su origen) o `ejercito.caravana_soltada` (la deja su Líder dentro;
+ * con `enCasa`, en su origen). `volcado` (al almacén) y `dejado` (lo que la columna ya no puede llevar y se queda en ella) llegan en milésimas. La de
+ * Fundación no trae plaza. */
+export function textoDeCaravanaDejada(codigo: string, p: Record<string, unknown>): string {
+  const proy = estadoCliente.proyeccionUltima;
+  const cifra = (k: string): string => { const n = Number(p[k] ?? 0) / 1000; return Number.isInteger(n) ? String(n) : n.toFixed(1); };
+  const id = `car-${String(p.caravana ?? '?')}`;
+  const c = proy?.caravanas.find((x) => x.id === id);
+  const nombre = c?.tipo === 'construccion' ? 'La Caravana de Fundación' : c?.nombre ?? `La caravana ${id}`;
+  const plazaId = `as-${String(p.plaza ?? '')}`;
+  const plaza = proy?.asentamientos.find((x) => x.id === plazaId)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === plazaId)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === plazaId)?.nombre ?? plazaId;
+  const dejado = Number(p.dejado ?? 0) > 0 ? ` ${cifra('dejado')} que tu columna ya no puede llevar se quedan en ella.` : '';
+  if (codigo === 'ejercito.caravana_en_casa' || Number(p.enCasa ?? 0) === 1) {
+    return `${nombre} vuelve a la flota de ${plaza}${Number(p.volcado ?? 0) > 0 ? ` y vuelca ${cifra('volcado')} en su almacén` : ''}.${dejado}`;
+  }
+  if (p.plaza === undefined) return `${nombre} se queda esperando y vuelve a contar su caducidad.`;
+  return `${nombre} queda aparcada en ${plaza}.${dejado}`;
 }
 
 /** Recorta el historial, lo guarda y avisa a quien pinte (el panel, la insignia). */

@@ -1317,7 +1317,7 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
   }
   if (caravanasALaPuerta(p, a.id)) {
     acciones.push({ id: 'caravanas', etiqueta: 'Caravanas', icono: '🐫', ventana: true });
-    ventanas.caravanas = () => ({ titulo: 'Caravanas de tu columna', icono: '🐫', ancho: 'normal', html: htmlCaravanasAdjuntas(p, escaparHtml, false), cablear: (cuerpo) => cablearCaravanasAdjuntas(cuerpo, p, ejecutarYRefrescar) });
+    ventanas.caravanas = () => ({ titulo: 'Caravanas de tu columna', icono: '🐫', ancho: 'normal', html: htmlCaravanasAdjuntas(p, escaparHtml), cablear: (cuerpo) => cablearCaravanasAdjuntas(cuerpo, p, ejecutarYRefrescar) });
   }
   if (x.propio && tabernasDisponibles(p).some((t) => t.origen.tipo === 'asentamiento' && t.origen.id === a.id)) {
     acciones.push({ id: 'taberna', etiqueta: 'Taberna', icono: iconoEdificio('taberna', 18), ventana: true });
