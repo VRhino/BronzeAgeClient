@@ -265,10 +265,12 @@ function cablearFaccion(root: ParentNode, proyeccion: ProyeccionJugador, rerende
   const busqueda = root.querySelector<HTMLInputElement>('#input-buscar-faccion');
   if (lista && busqueda) {
     const pintarLista = (): void => {
+      const llena = (faccion: Faccion): boolean => { const x = proyeccion.directorioFacciones?.find((y) => y.id === faccion.id); return !!x?.ciudadanosMaximo && x.ciudadanos >= x.ciudadanosMaximo; };
       const deBots = (faccion: Faccion): boolean => !!(faccion.esBot || proyeccion.directorioFacciones?.find((x) => x.id === faccion.id)?.esBot);
       const pedir = (faccion: Faccion): string => (faccion.solicitudesIds ?? []).includes(proyeccion.heroeId)
         ? `<span class="faccion-pedido-acciones"><span class="faccion-pedido">Pedido: decide su Rey</span><button class="btn-secondary btn-cancelar-solicitud" type="button" data-cancelar-solicitud="${escaparHtml(faccion.id)}">Cancelar</button></span>`
         : deBots(faccion) ? '<span class="faccion-pedido" title="Un jugador no entra en una Facción de bots">🤖 De bots</span>'
+        : llena(faccion) ? '<span class="faccion-pedido" title="Su nivel no admite más miembros">Facción llena</span>'
         : `<button class="btn-join-faction" type="button" data-faccion-id="${escaparHtml(faccion.id)}">Pedir ingreso</button>`;
       lista.innerHTML = htmlListaFacciones(proyeccion, escaparHtml, { termino: busqueda.value, accion: pedir, botsAlFinal: true, sinBots: ocultarBotsAlPedirIngreso });
       lista.querySelectorAll<HTMLButtonElement>('.btn-join-faction').forEach((boton) => boton.addEventListener('click', async () => {

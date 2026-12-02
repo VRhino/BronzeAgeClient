@@ -55,6 +55,8 @@ export interface FaccionDelDirectorio {
   nivel: number;
   /** Cuántos ciudadanos tiene. */
   ciudadanos: number;
+  /** Cuántos admite su nivel (entrada 82): con `ciudadanos >= ciudadanosMaximo` no acepta más ingresos. */
+  ciudadanosMaximo?: number;
   derrotada: boolean;
   /** Facción de bots: su Rey es un bot (motor afd53b8). */
   esBot?: boolean;
@@ -90,6 +92,8 @@ export interface Faccion {
   tablon?: Tablon;
   /** Solo la propia: sus contratos de mercenarios vigentes (motor 7aa44b9, Mercenarios_Por_Contrato §10). */
   contratos?: ContratoMercenario[];
+  /** Solo la propia (entrada 82, Diplomacia_Facciones §3.5): miembros sin marca y permanentes, cada uno con el máximo de su nivel. */
+  capacidad?: { miembros: number; miembrosMaximo: number; permanentes: number; permanentesMaximo: number };
   /** Solo la propia (motor 95e8eaa4): el cap de plazas por el nivel de la Facción, sus plazas de hoy y sus Caravanas de Fundación vivas. */
   capFundacion?: { cap: number; plazas: number; caravanas: number };
   /** Solo la propia: niveles 2 a 5, cuántas plazas caben en cada uno a la vez y cuántas lo ocupan (en ese nivel operativo o subiendo a él). */
@@ -1028,6 +1032,14 @@ export interface HeroeProyectado {
   contrato?: ContratoMercenario;
   /** Mercenario: su ficha entera. */
   fichaMercenario?: FichaMercenario;
+  /** Su Séquito (entrada 82): los contratos personales que paga y los permanentes cedidos, en su orden de prioridad. Solo en el héroe propio. */
+  sequito?: ContratoMercenario[];
+  /** Su Mando: la XP, el nivel (1 a 50) y las plazas del Séquito que abre. */
+  mando?: { xp: number; nivel: number; plazas: number };
+  /** Su lealtad con cada mercenario del Séquito (0 a 100) y el descuento que da en el contrato personal. */
+  lealtades?: { mercenarioId: string; valor: number; descuentoPct: number }[];
+  /** Las cesiones que le proponen (el Rey o el Embajador le ceden un permanente). */
+  cesiones?: PropuestaCesion[];
   /** Mercenario: `temporal` o `permanente` mientras tiene contrato. */
   contratado?: string;
   /** Dónde reside (`Heroe.residencia_id`): la plaza (`as-N`) o el campamento de mercenarios (`camp-N`). Ausente si no reside en ninguno. */
@@ -1107,7 +1119,29 @@ export interface ContratoMercenario {
   finAplazado?: string;
   /** Renombre ganado con este contrato y aún sin apuntar. */
   renombre: number;
+  /** El comandante de su Séquito (entrada 82): quien lo paga o, en un permanente, a quien está cedido. */
+  comandanteId?: string;
+  /** Su propuesta de cesión abierta (o aceptada, esperando a que acabe su batalla). */
+  cesion?: PropuestaCesion;
+  /** Un cedido cuya cesión acaba y espera a que acabe su batalla. */
+  devolucionAplazada?: boolean;
+  /** El plazo con que se renueva solo al vencer el contrato personal; ausente: apagada. */
+  renovacionAutomaticaDias?: number;
+  /** Solo en `Heroe.sequito`, para su comandante: lo que lleva puesto, lo fijado, su mochila, sus escuadras, su Liderazgo y dónde está. */
+  equipamiento?: Record<SlotEquipo, ItemInstancia | null>;
+  equipoFijado?: { hueco: SlotEquipo; prestada: boolean }[];
+  loadoutFijadoId?: string;
+  mochila?: ItemInstancia[];
+  escuadras?: EscuadraDelSequito[];
+  liderazgo?: number;
+  ubicacion?: HeroeProyectado['ubicacion'];
 }
+
+/** Una escuadra de un mercenario del Séquito, la que su comandante puede meter en su loadout. */
+export interface EscuadraDelSequito { id: string; tropaId: string; cantidad: number; nivel: number; prestada: boolean; liderazgo: number; enLoadoutActivo: boolean }
+
+/** Una propuesta de cesión de un permanente (Mercenarios_Por_Contrato §6.7). */
+export interface PropuestaCesion { mercenarioId: string; comandanteId: string; propuestaPorId: string; venceEn?: number; aceptada: boolean }
 
 export interface MedallaMercenario { id: string; grado: number; cuenta: number; siguienteUmbral?: number }
 

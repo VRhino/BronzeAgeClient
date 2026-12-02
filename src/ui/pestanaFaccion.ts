@@ -176,7 +176,7 @@ function htmlFranjaFaccion(p: ProyeccionJugador, faccion: Faccion, e: (valor: st
   const dato = (icono: string, nombre: string, valor: string, extra = ''): string =>
     `<span class="faccion-franja-dato" title="${nombre}" aria-label="${nombre}: ${valor}"><i aria-hidden="true">${icono}</i><b>${valor}</b>${extra}</span>`;
   return `<div class="faccion-franja">
-    ${dato('👥', 'Miembros', n(faccion.ciudadanosIds?.length ?? 0))}
+    ${dato('👥', 'Miembros', faccion.capacidad ? `${n(faccion.capacidad.miembros)} / ${n(faccion.capacidad.miembrosMaximo)}` : n(faccion.ciudadanosIds?.length ?? 0))}
     ${faccion.prestigio !== undefined ? dato('🏆', 'Prestigio', n(faccion.prestigio), x ? ayuda('faccion:prestigio', e(x.texto)) : '') : ''}
     ${dato('⚖️', 'Reputación', n(faccion.reputacion ?? 0))}
   </div>`;
@@ -372,6 +372,7 @@ export function htmlListaFacciones(p: ProyeccionJugador, e: (valor: string) => s
   // El directorio ligero (motor db80cb8) trae todas las Facciones; las que también llegan completas se enseñan con su detalle.
   const directorio = new Map((p.directorioFacciones ?? []).map((x) => [x.id, x]));
   const miembros = (f: Faccion): number => f.ciudadanosIds?.length ?? directorio.get(f.id)?.ciudadanos ?? 0;
+  const maximo = (f: Faccion): number | undefined => directorio.get(f.id)?.ciudadanosMaximo;
   const esBot = (id: string): boolean => Boolean(p.facciones.find((f) => f.id === id)?.esBot || directorio.get(id)?.esBot);
   const conBots = (id: string): boolean => !opciones.sinBots || !esBot(id);
   const bots = (a: { id: string }, b: { id: string }): number => (opciones.botsAlFinal ? Number(esBot(a.id)) - Number(esBot(b.id)) : 0);
@@ -410,13 +411,13 @@ export function htmlListaFacciones(p: ProyeccionJugador, e: (valor: string) => s
         <span>${datos.map(e).join(' · ')}</span>
       </div>
       <div class="faccion-publica-cifras">
-        <div><strong>${miembros(f)}</strong><span>Miembros</span></div>
+        <div><strong>${miembros(f)}${maximo(f) ? `<small>/${maximo(f)}</small>` : ''}</strong><span>Miembros</span></div>
         <div><strong>${[...plazas.values()].filter((x) => x.faccionId === f.id).length}</strong><span>Plazas</span></div>
       </div>
       ${accion(f)}
     </div>`;
   };
-  const sencilla = (f: Faccion): string => `<div class="faccion-lejana">${directorio.has(f.id) ? `<span class="faccion-lejana-escudo">${svgSigilo(f.sigilo, 30)}</span>` : ''}<span class="faccion-lejana-nombre">${e(f.nombre)}${directorio.has(f.id) ? `<small>Nivel ${f.nivel} · ${miembros(f)} miembro${miembros(f) === 1 ? '' : 's'}</small>` : ''}</span>${accion(f)}</div>`;
+  const sencilla = (f: Faccion): string => `<div class="faccion-lejana">${directorio.has(f.id) ? `<span class="faccion-lejana-escudo">${svgSigilo(f.sigilo, 30)}</span>` : ''}<span class="faccion-lejana-nombre">${e(f.nombre)}${directorio.has(f.id) ? `<small>Nivel ${f.nivel} · ${miembros(f)}${maximo(f) ? `/${maximo(f)}` : ''} miembro${miembros(f) === 1 ? '' : 's'}</small>` : ''}</span>${accion(f)}</div>`;
   return `<div class="faction-list faction-list-libre"><span class="faction-kicker">${p.faccionId === null ? 'Facciones del mundo' : 'Conocidas'} (${conocidas.length})${ayuda('faccion:lista', 'Con contacto: la tuya, las de tu Liga, con las que tienes relación y aquellas de las que conoces alguna plaza en el mapa. Las plazas son las que conoces, no todas las que tienen.')}</span>
     ${conocidas.length ? conocidas.map(fila).join('') : '<p class="legend-note">Aún no has tenido contacto con ninguna.</p>'}</div>
     ${lejanas.length ? `<div class="faction-list faction-list-libre"><span class="faction-kicker">Sin contacto (${lejanas.length})</span><div class="faccion-lejanas">${lejanas.map(sencilla).join('')}</div></div>` : ''}`;
@@ -538,9 +539,10 @@ export function renderPestanaFaccion(
     const liga = ligaDe(faccion.id, proyeccion.relaciones ?? []);
     const esGranRey = liga?.granReyId === faccion.id;
     const nombreDe = (id: string) => proyeccion.facciones.find((f) => f.id === id)?.nombre ?? id;
+    const llena = !!faccion.capacidad && faccion.capacidad.miembros >= faccion.capacidad.miembrosMaximo;
     const solicitudes = faccion.reyId === proyeccion.heroeId && (faccion.solicitudesIds ?? []).length > 0
       ? `<div class="faction-list"><span class="faction-kicker">Piden entrar</span>${(faccion.solicitudesIds ?? [])
-          .map((id) => `<div class="faction-list-item"><div><strong>${escaparHtml(nombreDeHeroe(proyeccion, id))}</strong></div><button class="btn-secondary" type="button" data-solicitud="${escaparHtml(id)}" data-aceptar="si">Aceptar</button><button class="btn-secondary" type="button" data-solicitud="${escaparHtml(id)}" data-aceptar="no">Denegar</button></div>`)
+          .map((id) => `<div class="faction-list-item"><div><strong>${escaparHtml(nombreDeHeroe(proyeccion, id))}</strong></div>${llena ? '<span class="faccion-pedido" title="Su nivel no admite más miembros">Facción llena</span>' : `<button class="btn-secondary" type="button" data-solicitud="${escaparHtml(id)}" data-aceptar="si">Aceptar</button>`}<button class="btn-secondary" type="button" data-solicitud="${escaparHtml(id)}" data-aceptar="no">Denegar</button></div>`)
           .join('')}</div>`
       : '';
     if (pestana === 'plazas') return htmlPlazasFaccion(proyeccion, faccion, escaparHtml);

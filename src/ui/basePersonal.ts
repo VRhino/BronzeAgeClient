@@ -4,7 +4,7 @@
 //    la residencia se cambia desde dentro de la plaza o del campamento) y sus cargos, con un acceso a lo que manda cada uno.
 //  - Pestañas: Tropas (todas sus escuadras, dónde está cada una, su orden, su experiencia y su formación, la guarnición y **reponer** donde se pueda), Equipo
 //    (los siete huecos, la mochila y el almacén de objetos: ui/objetosHeroe.ts, 0.206.0), Bienes (almacén personal, carro y pasar a víveres), Loadouts,
-//    Héroe (atributos), Historial y Plazas conocidas.
+//    Séquito (ui/sequito.ts, 0.239.0), Héroe (atributos), Historial y Plazas conocidas.
 // Regla de Víctor: una acción solo sale donde se puede hacer. Reponer, por ejemplo, solo dentro de la plaza donde la escuadra se repone
 // (`reclutarTropa` con la escuadra hecha la completa hasta su tope, motor `militar::reclutamiento`) o en tu campamento de mercenarios
 // (`reclutarEnCampamento` para la tuya, `reponerPrestamo` gratis para las prestadas). Lo que no llega (equipo, oro, gente) va en rojo y lo apaga.
@@ -30,12 +30,13 @@ import { nombreDeAvanzada, nombreDePueblo } from './pueblos';
 import { progresoDeNivel } from './progresionHeroe';
 import { nombreDeClase } from './clasesHeroe';
 import { cablearEquipoHeroe, htmlEquipoHeroe } from './objetosHeroe';
+import { cablearSequito, htmlSequito, sequitoPideAtencion } from './sequito';
 import { formacionesPermitidas, htmlExperienciaEscuadra, htmlSelectorFormacion } from './progresionEscuadra';
 
 type Escapar = (valor: string) => string;
 
-type PestanaBase = 'tropas' | 'equipo' | 'bienes' | 'loadouts' | 'heroe' | 'historial' | 'plazas';
-const PESTANAS: [PestanaBase, string][] = [['tropas', 'Tropas'], ['equipo', 'Equipo'], ['bienes', 'Bienes'], ['loadouts', 'Loadouts'], ['heroe', 'Héroe'], ['historial', 'Historial'], ['plazas', 'Plazas conocidas']];
+type PestanaBase = 'tropas' | 'equipo' | 'bienes' | 'loadouts' | 'sequito' | 'heroe' | 'historial' | 'plazas';
+const PESTANAS: [PestanaBase, string][] = [['tropas', 'Tropas'], ['equipo', 'Equipo'], ['bienes', 'Bienes'], ['loadouts', 'Loadouts'], ['sequito', 'Séquito'], ['heroe', 'Héroe'], ['historial', 'Historial'], ['plazas', 'Plazas conocidas']];
 
 let pestana: PestanaBase = 'tropas';
 /** De dónde sale el oro al reponer en el campamento; se recuerda entre repintados. */
@@ -365,11 +366,12 @@ export function htmlBasePersonal(p: ProyeccionJugador, e: Escapar, repintar: () 
     : pestana === 'equipo' ? htmlEquipoHeroe(p, e)
     : pestana === 'bienes' ? htmlBienes(p, e, repintar)
     : pestana === 'loadouts' ? htmlLoadouts(p.heroe, e)
+    : pestana === 'sequito' ? htmlSequito(p, e)
     : pestana === 'heroe' ? htmlFichaHeroe(p.heroe, p, e)
     : pestana === 'historial' ? htmlHistorial(p, e)
     : htmlPlazas(p, e);
   const mermadas = p.heroe.escuadrones.filter((s) => (tropasReclutables()?.find((t) => t.id === s.tropaId)?.unidadesPorDefecto ?? 0) > s.cantidad).length;
-  const nav = `<nav class="faccion-pestanas" role="tablist">${PESTANAS.map(([id, nombre]) => `<button type="button" role="tab" class="faccion-pestana${id === pestana ? ' activo' : ''}" aria-selected="${id === pestana}" data-base-pestana="${id}">${nombre}${id === 'tropas' && mermadas ? ` <span class="faccion-aviso" title="Escuadras por debajo de su tope">${mermadas}</span>` : ''}${id === 'heroe' && p.heroe.puntosDeAtributoSinGastar ? ` <span class="faccion-aviso" title="Puntos sin gastar">${p.heroe.puntosDeAtributoSinGastar}</span>` : ''}</button>`).join('')}</nav>`;
+  const nav = `<nav class="faccion-pestanas" role="tablist">${PESTANAS.map(([id, nombre]) => `<button type="button" role="tab" class="faccion-pestana${id === pestana ? ' activo' : ''}" aria-selected="${id === pestana}" data-base-pestana="${id}">${nombre}${id === 'tropas' && mermadas ? ` <span class="faccion-aviso" title="Escuadras por debajo de su tope">${mermadas}</span>` : ''}${id === 'sequito' && sequitoPideAtencion(p) ? ` <span class="faccion-aviso" title="Cesiones por contestar, contratos a punto de vencer o por valorar">${sequitoPideAtencion(p)}</span>` : ''}${id === 'heroe' && p.heroe.puntosDeAtributoSinGastar ? ` <span class="faccion-aviso" title="Puntos sin gastar">${p.heroe.puntosDeAtributoSinGastar}</span>` : ''}</button>`).join('')}</nav>`;
   return `<div class="faccion-cabecera"><div class="mapa-panel-jugador">Base personal</div><button class="btn-secondary" type="button" data-base-cerrar aria-label="Cerrar">Cerrar</button></div>
     <div class="faccion-marco">${htmlLateral(p, e, repintar)}<div class="faccion-principal">${nav}<div class="faccion-cuerpo base-cuerpo base-pestana-${pestana}">${cuerpo}</div></div></div>`;
 }
@@ -419,6 +421,7 @@ export function cablearBasePersonal(panel: HTMLElement, p: ProyeccionJugador, ct
   // Bienes
   if (pestana === 'bienes') cablearAlmacenes(panel, p, [sitioPersonal(p)], ctx.ejecutar, (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
   if (pestana === 'equipo') cablearEquipoHeroe(panel, ctx.ejecutar, ctx.repintar);
+  if (pestana === 'sequito') cablearSequito(panel, p, ctx.ejecutar, ctx.repintar);
   boton('[data-base-viveres]', () => {
     const n = Math.floor(Number(panel.querySelector<HTMLInputElement>('[data-base-viveres-cantidad]')?.value ?? 0));
     return n >= 1 ? ctx.ejecutar('pasarAViveres', { cantidad: n }) : Promise.resolve('Pon una cantidad de 1 o más.');
