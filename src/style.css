@@ -6603,3 +6603,8 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .elegir-tarjeta.desactivada { opacity: 0.5; filter: grayscale(0.7); }
 .elegir-tarjeta.desactivada.elegida { opacity: 0.8; }
 .elegir-cerrado { margin-left: auto; font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; }
+/* La ficha de hambre de «Lo que come la plaza» y los bienes que la quitan (0.236.0). */
+.reserva-ficha.comida-hambre { border-left: 3px solid var(--obra-rojo); }
+.comida-sirven { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.comida-sirven > small { flex-basis: 100%; color: var(--text-secondary); }
+.obra-chip.comida-sirve.vacio, .obra-chip.comida-sirve.pausado { opacity: 0.6; }

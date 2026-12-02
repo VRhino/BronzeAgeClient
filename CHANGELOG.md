@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.236.0] — 2026-12-02 · Lo que necesita comer la plaza cuando pasa hambre
+
+En la ventana del Estado, «Lo que come la plaza» ya no dice solo «No come nada» cuando el almacén no tiene comida: sale una ficha roja «Pasa hambre» con lo que necesita la población por minuto (habitantes × `POBLACION.consumoComidaPorHabitante` × el consumo de las políticas, dividido por la saciedad de lo que come) y lo que le llega. Debajo, los bienes que la quitan: los básicos (el grueso, a partes iguales) y los de acompañamiento, cada uno con lo que hay, «no hay» o «pausado». La guarnición sin comida dice «También pasa hambre». El motor manda lo que se come, no lo que hace falta: la cifra es exacta sin nada que comer y, con poca comida, se queda por lo bajo (marcado como `shortcut:`).
+
 ## [0.235.2] — 2026-12-02 · La obra a falta de materiales se puede pulsar
 
 En Territorio, el botón de una obra de mapa a la que aún le faltan materiales (el que late, con el borde ámbar) no respondía al clic, y su tarjeta tampoco: llevaban la clase `pendiente`, que en todo el cliente marca un botón con su orden en camino (late y no admite clics). Su estado se llama ahora `faltan`, y el botón abre la obra con lo entregado y lo que falta de cada material.
