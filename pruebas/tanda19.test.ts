@@ -26,7 +26,7 @@ const proy = (o: { lider?: boolean } = {}): ProyeccionJugador =>
   }) as unknown as ProyeccionJugador;
 
 describe('lo que come la plaza', () => {
-  test('los campos 59 y 60 llegan a la proyección en unidades por minuto y se enseñan por hora', () => {
+  test('los campos 59 y 60 llegan a la proyección en unidades por minuto y así se enseñan', () => {
     const pb = create(AsentamientoSchema, {
       id: 'as-1',
       comidaPoblacion: create(CantidadesSchema, { porId: { trigo: 2000n, carne: 500n } }),
@@ -35,7 +35,9 @@ describe('lo que come la plaza', () => {
     const { asentamiento: a } = plazaDeContrato(pb, 0);
     expect(a.comidaPoblacion).toEqual({ trigo: 2, carne: 0.5 });
     expect(a.comidaGuarnicion).toEqual({ carne: 0.25 });
-    expect(textoComida(a.comidaPoblacion)).toContain('120/h');
+    expect(textoComida(a.comidaPoblacion)).toContain('2/min');
+    expect(textoComida(a.comidaPoblacion)).toContain('0.5/min');
+    expect(htmlComidaDePlaza(a, e)).toContain('0.25/min');
     expect(lineasDeComida(a)).toHaveLength(2);
     expect(htmlComidaDePlaza(a, e)).toContain('Lo que come la plaza');
   });

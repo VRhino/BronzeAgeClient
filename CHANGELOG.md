@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.231.1] — 2026-12-02 · Lo que come la plaza, por minuto
+
+En la ventana del Estado («Lo que come la plaza») y en el letrero de la Nutrición, lo que comen la población y la guarnición sale por minuto, como el resto de cifras del cliente (antes, por hora): «🌾 Trigo 2/min», con hasta dos decimales. El motor ya lo mandaba por minuto; solo cambia cómo se enseña.
+
 ## [0.231.0] — 2026-12-02 · «Crear facción» como en Conquest
 
 - **Dos columnas**: a la izquierda el nombre y las piezas del sigilo; a la derecha el sigilo a 280 px, el nombre en grande («Tu facción» mientras está vacío), el aviso de que no se podrá cambiar, los motivos y «Crear facción» abajo a la derecha. En móvil apaisado el sigilo baja a 140 px.
