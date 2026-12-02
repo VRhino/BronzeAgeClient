@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.233.1] — 2026-12-02 · «Caravanas de la plaza» solo con las que están en la plaza
+
+Al preparar el ejército solo salen las caravanas comerciales que están dentro de la plaza (en su posición, como «En la plaza» del Mercado), sin ruta asignada, y sueltas de esa plaza o aparcadas en ella. Antes salía también la suelta que estaba fuera (en un pueblo o en otra plaza) y la que tenía ruta.
+
 ## [0.233.0] — 2026-12-02 · Las caravanas de la plaza se van con el ejército
 
 - **Salir al mundo con el ejército** (preparación): debajo de la Caravana de Fundación sale «Caravanas de la plaza», una carta por cada caravana comercial libre (suelta en esta plaza, su origen, o aparcada aquí), con su carga y la marcha del ejército si se la lleva. Solo la ve el Líder y solo si hay alguna. Se marcan las que se lleva; la línea de velocidad de abajo ya cuenta con ellas.

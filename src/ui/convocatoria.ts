@@ -16,7 +16,7 @@ import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSal
 import { iconoTropa } from './iconosTropa';
 import { ICONO_CARRETA as CARRETA } from './juegoVisual';
 import { proyeccionAlInstante, tropasReclutables } from '../apiCliente';
-import { nombreDeCaravana } from './panelMercado';
+import { mismoSitio, nombreDeCaravana } from './panelMercado';
 import { mostrar as mostrarAviso } from './avisos';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { cifraVelocidad, htmlLineaVelocidad, iconoRitmo, piezaDeCaravana, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, type PiezaDeColumna, type VelocidadEstimada } from './velocidadColumna';
@@ -152,13 +152,13 @@ function caravanaQueSeLleva(p: ProyeccionJugador, c: Convocatoria): string | und
   return id && caravanasQueEsperan(p, c).some((x) => x.id === id) ? id : undefined;
 }
 
-/** Las caravanas comerciales libres de la plaza de la convocatoria: suelta en su origen o aparcada aquí (motor `adjuntar_caravana`). Las aparcadas no dicen su
- * anfitriona; se las reconoce porque están en la posición de la plaza. */
+/** Las caravanas comerciales libres en la plaza de la convocatoria (motor `adjuntar_caravana`): sin ruta, dentro de la plaza (en su posición, como «En la plaza»
+ * del Mercado) y suelta de su origen o aparcada aquí. */
 function comercialesQueEsperan(p: ProyeccionJugador, c: Convocatoria): Caravana[] {
-  if (c.lugar.tipo !== 'asentamiento') return [];
-  const plaza = p.asentamientos.find((x) => x.id === c.lugar.id);
-  const aqui = (x: Caravana): boolean => Boolean(plaza) && Math.hypot(x.posicionActual.x - plaza!.posicion.x, x.posicionActual.y - plaza!.posicion.y) < 0.01;
-  return (p.caravanas ?? []).filter((x) => x.tipo === 'comercial' && ((x.estado === 'disponible' && x.origenAsentamientoId === c.lugar.id) || (x.estado === 'aparcada' && aqui(x))));
+  const plaza = c.lugar.tipo === 'asentamiento' ? p.asentamientos.find((x) => x.id === c.lugar.id) : undefined;
+  if (!plaza) return [];
+  return (p.caravanas ?? []).filter((x) => x.tipo === 'comercial' && !x.encargo && mismoSitio(x.posicionActual, plaza.posicion)
+    && ((x.estado === 'disponible' && x.origenAsentamientoId === plaza.id) || x.estado === 'aparcada'));
 }
 
 /** Qué caravanas comerciales eligió llevarse el Líder, por convocatoria (ninguna sin elegir). Vive entre repintados. */

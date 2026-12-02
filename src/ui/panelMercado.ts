@@ -284,7 +284,7 @@ const carroNuevoEleccion = new Map<string, { tipo?: string; animal?: string }>()
 /** Viaje o Encargo, por caravana (sin elegir: Viaje). */
 const modoCaravana = new Map<string, 'viaje' | 'encargo'>();
 
-const mismoSitio = (x: { x: number; y: number }, y: { x: number; y: number }): boolean => Math.abs(x.x - y.x) < 0.5 && Math.abs(x.y - y.y) < 0.5;
+export const mismoSitio = (x: { x: number; y: number }, y: { x: number; y: number }): boolean => Math.abs(x.x - y.x) < 0.5 && Math.abs(x.y - y.y) < 0.5;
 
 /** Dónde está la caravana (o adónde va) y si está dentro de esta plaza. */
 function ubicacionDe(c: Caravana, p: ProyeccionJugador, a: Asentamiento): { texto: string; enPlaza: boolean } {
