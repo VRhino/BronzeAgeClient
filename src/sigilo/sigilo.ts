@@ -124,14 +124,23 @@ export function svgSigilo(sigilo: Sigilo | undefined, ancho = 48, opciones: Opci
     + '</svg>';
 }
 
+/** Una pieza sola del sigilo en grises, para los cuadros de «Crear facción» (como `Sigilos.SvgPieza` de Conquest): `forma` la silueta,
+ * `campo` el fondo sobre el escudo clásico, `orla` el borde sobre el escudo clásico y `emblema` el emblema sobre el escudo neutro. */
+export function svgPiezaSigilo(tipo: 'forma' | 'campo' | 'orla' | 'emblema', id: string, ancho = 38): string {
+  if (tipo === 'emblema') return svgSigilo({ ...SIGILO_NEUTRO, emblemaId: id }, ancho);
+  const claro = '#b4b9c1', oscuro = '#4a4f57';
+  const clasico = FORMAS.clasico!.d;
+  const contorno = (d: string, relleno = 'none') => `<path d="${d}" fill="${relleno}" stroke="#0008" stroke-width="3"/>`;
+  const dentro = tipo === 'forma' ? contorno(FORMAS[id]?.d ?? clasico, claro)
+    : `<clipPath id="sgp-${tipo}-${id}"><path d="${clasico}"/></clipPath><g clip-path="url(#sgp-${tipo}-${id})">`
+      + (tipo === 'campo' ? campo(id, oscuro, claro) : `<rect width="100" height="120" fill="#2a2e35"/>${orla(id, clasico, claro)}`)
+      + `</g>${contorno(clasico)}`;
+  return `<svg class="sigilo" width="${ancho}" height="${Math.round(ancho * 1.2)}" viewBox="0 0 100 120" aria-hidden="true">${dentro}</svg>`;
+}
+
 /** `doble_hacha` → `doble hacha`. */
 export function nombreDeId(id: string): string {
   return id.replace(/_/g, ' ');
-}
-
-/** Los `<option>` de un selector: ids con su nombre. */
-export function opciones(ids: readonly string[], elegido: string, nombre: (id: string) => string = nombreDeId): string {
-  return ids.map((id) => `<option value="${id}"${id === elegido ? ' selected' : ''}>${nombre(id)}</option>`).join('');
 }
 
 /** Un sigilo al azar del catálogo (para ofrecer uno de partida al crear la Facción). */

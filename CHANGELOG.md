@@ -3,6 +3,12 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.231.0] — 2026-12-02 · «Crear facción» como en Conquest
+
+- **Dos columnas**: a la izquierda el nombre y las piezas del sigilo; a la derecha el sigilo a 280 px, el nombre en grande («Tu facción» mientras está vacío), el aviso de que no se podrá cambiar, los motivos y «Crear facción» abajo a la derecha. En móvil apaisado el sigilo baja a 140 px.
+- **Cuadros en vez de desplegables**: forma, fondo, emblema y borde se ven cada uno solo en gris (`svgPiezaSigilo`), y los colores como muestras; el elegido, con borde de oro. Los emblemas caben en tres filas y se desplazan dentro. «Orla» pasa a «Borde».
+- Tras crear la Facción, la próxima vez se arranca con otro sigilo al azar. La orden al motor y las comprobaciones no cambian. Fuera `opciones()` de `sigilo.ts` y el CSS del selector viejo (`.sigilo-selector`, `.faction-form`), que se quedaban sin uso.
+
 ## [0.230.0] — 2026-12-02 · Ventana del Estado y fuera los bancos de pruebas sin uso
 
 - **Ventana del Estado**: un clic en la placa del Estado de la barra de arriba de tu plaza abre «Lo que come la plaza» (población y guarnición, por hora) y «Pausar consumo», que salen de la ventana del Almacén.

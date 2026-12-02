@@ -10,7 +10,7 @@ import { avanceDeObra } from './panelObras';
 import { nombreDeTropa } from './ejercitos';
 import { fichaRecurso, recursosDelAlmacen } from './vistaCiudad';
 import { htmlLiga, htmlTitulos, ligaDe } from '../sigilo/imperio';
-import { CATALOGO_SIGILO, opciones, sigiloAleatorio, svgSigilo } from '../sigilo/sigilo';
+import { CATALOGO_SIGILO, colorHex, nombreDeId, sigiloAleatorio, svgPiezaSigilo, svgSigilo } from '../sigilo/sigilo';
 import { ayuda } from './ayuda';
 import { estadoCliente } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
@@ -598,18 +598,24 @@ export function renderPestanaFaccion(
   }
 
   if (vista === 'crear') {
+    // Como «Crear facción» de Conquest: a la izquierda el nombre y las piezas del sigilo en cuadros; a la derecha el sigilo y el nombre en grande.
     return `
-      <div class="faction-form-view">
-        <button class="back-button" id="btn-volver-faccion" type="button" aria-label="Volver a elegir facción">←</button>
-        <span class="faction-kicker">Nueva identidad</span><h2>Crear facción${ayuda('faccion:crear', 'El nombre será visible para todos los jugadores.')}</h2>
-        <form id="form-crear-faccion" class="faction-form">
+      <form id="form-crear-faccion" class="faccion-crear-dos">
+        <div class="faccion-crear-opciones">
+          <div class="faccion-crear-cab"><button class="back-button" id="btn-volver-faccion" type="button" aria-label="Volver a elegir facción">←</button><span class="faction-kicker">Nueva identidad</span></div>
+          <h2>Crear facción${ayuda('faccion:crear', 'El nombre será visible para todos los jugadores. El sigilo no se podrá cambiar.')}</h2>
           <label for="input-nombre-faccion">Nombre de la facción</label>
           <input id="input-nombre-faccion" class="form-input" type="text" maxlength="32" required autocomplete="off" placeholder="Ej. Casa de Micenas" />
           ${renderSelectorSigilo()}
+        </div>
+        <div class="faccion-crear-resultado">
+          <div id="sigilo-previa">${svgSigilo(sigiloEnCreacion(), 280)}</div>
+          <strong id="faccion-crear-nombre" class="faccion-crear-nombre">Tu facción</strong>
+          <span class="faccion-crear-aviso">El sigilo no se podrá cambiar.</span>
           <div id="error-faccion" class="faction-error" role="alert"></div>
-          <button id="btn-submit-crear-faccion" class="btn-primary" type="submit">Crear facción</button>
-        </form>
-      </div>
+          <button id="btn-submit-crear-faccion" class="btn-primary faccion-crear-boton" type="submit">Crear facción</button>
+        </div>
+      </form>
     `;
   }
 
@@ -628,28 +634,45 @@ export function renderPestanaFaccion(
 
 const NOMBRE_COLOR = (id: string): string => CATALOGO_SIGILO.colores.find((c) => c.id === id)?.nombre ?? id;
 
-/** El sigilo con el que arranca el selector: al azar UNA vez y el mismo en cada repintado. Antes salía uno nuevo en cada pintado, así que el HTML
+/** El sigilo que se está eligiendo: al azar UNA vez y el mismo en cada repintado. Antes salía uno nuevo en cada pintado, así que el HTML
  * del panel cambiaba en cada refresco y el panel se repintaba entero, llevándose el nombre y el escudo que se estaban eligiendo. */
 let sigiloPropuesto: Sigilo | null = null;
 
-/** Piezas del sigilo con vista previa. Se elige ahora y no se cambia nunca: avisa de ello. */
+export function sigiloEnCreacion(): Sigilo {
+  return (sigiloPropuesto ??= sigiloAleatorio());
+}
+
+/** Cambia una pieza del sigilo que se está eligiendo (el `data-pieza` de un cuadro). */
+export function elegirPiezaSigilo(pieza: keyof Sigilo, valor: string): void {
+  sigiloPropuesto = { ...sigiloEnCreacion(), [pieza]: valor };
+}
+
+/** Tras crear la Facción, la próxima vez se arranca con otro al azar. */
+export function olvidarSigiloEnCreacion(): void {
+  sigiloPropuesto = null;
+}
+
+/** Cada pieza del sigilo en una rejilla de cuadros: formas, fondos, emblemas y bordes en gris; los colores, con su muestra. Se elige ahora y no se
+ * cambia nunca. */
 function renderSelectorSigilo(): string {
-  const s = (sigiloPropuesto ??= sigiloAleatorio());
+  const s = sigiloEnCreacion();
   const colores = CATALOGO_SIGILO.colores.map((c) => c.id);
-  const lista = (id: string, etiqueta: string, ids: readonly string[], elegido: string, nombre?: (id: string) => string): string =>
-    `<label>${etiqueta} <select id="${id}" class="form-input">${opciones(ids, elegido, nombre)}</select></label>`;
+  const rejilla = (pieza: keyof Sigilo, etiqueta: string, ids: readonly string[], dibujo: (id: string) => string, nombre: (id: string) => string, deColores = false): string => `
+      <div class="sigilo-grupo">
+        <span class="sigilo-grupo-titulo">${etiqueta}</span>
+        <div id="sigilo-${pieza}" class="sigilo-rejilla${deColores ? ' sigilo-rejilla--colores' : ''}">${ids.map((id) =>
+          `<button type="button" class="sigilo-opcion${s[pieza] === id ? ' sigilo-opcion--elegida' : ''}" data-pieza="${pieza}" data-valor="${id}" title="${nombre(id)}" aria-label="${nombre(id)}">${dibujo(id)}</button>`).join('')}</div>
+      </div>`;
+  const muestra = (id: string) => `<span class="sigilo-muestra" style="background:${colorHex(id)}"></span>`;
+  const gris = (tipo: 'forma' | 'campo' | 'orla' | 'emblema') => (id: string) => svgPiezaSigilo(tipo, id);
   return `
-    <fieldset class="sigilo-selector">
-      <legend>Sigilo (no se podrá cambiar)</legend>
-      <div id="sigilo-previa">${svgSigilo(s, 88)}</div>
-      ${lista('sigilo-forma', 'Forma del escudo', CATALOGO_SIGILO.formas, s.formaId)}
-      ${lista('sigilo-campo', 'Fondo', CATALOGO_SIGILO.campos, s.campoId)}
-      ${lista('sigilo-color1', 'Color principal', colores, s.colorPrimarioId, NOMBRE_COLOR)}
-      ${lista('sigilo-color2', 'Color secundario', colores, s.colorSecundarioId, NOMBRE_COLOR)}
-      ${lista('sigilo-emblema', 'Emblema', CATALOGO_SIGILO.emblemas, s.emblemaId)}
-      ${lista('sigilo-colorEmblema', 'Color del emblema', colores, s.colorEmblemaId, NOMBRE_COLOR)}
-      ${lista('sigilo-orla', 'Orla', CATALOGO_SIGILO.orlas, s.orlaId)}
-      ${lista('sigilo-colorOrla', 'Color de la orla', colores, s.colorOrlaId, NOMBRE_COLOR)}
-      <small class="sigilo-creditos">Créditos${ayuda('faccion:creditos', 'Emblemas: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0) — Lorc, Delapouite, Caro Asercion, Cathelineau, Skoll y Willdabeast.')}</small>
-    </fieldset>`;
+      ${rejilla('formaId', 'Forma del escudo', CATALOGO_SIGILO.formas, gris('forma'), nombreDeId)}
+      ${rejilla('campoId', 'Fondo', CATALOGO_SIGILO.campos, gris('campo'), nombreDeId)}
+      ${rejilla('colorPrimarioId', 'Color principal', colores, muestra, NOMBRE_COLOR, true)}
+      ${rejilla('colorSecundarioId', 'Color secundario', colores, muestra, NOMBRE_COLOR, true)}
+      ${rejilla('emblemaId', 'Emblema', CATALOGO_SIGILO.emblemas, gris('emblema'), nombreDeId)}
+      ${rejilla('colorEmblemaId', 'Color del emblema', colores, muestra, NOMBRE_COLOR, true)}
+      ${rejilla('orlaId', 'Borde', CATALOGO_SIGILO.orlas, gris('orla'), nombreDeId)}
+      ${rejilla('colorOrlaId', 'Color del borde', colores, muestra, NOMBRE_COLOR, true)}
+      <small class="sigilo-creditos">Créditos${ayuda('faccion:creditos', 'Emblemas: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0) — Lorc, Delapouite, Caro Asercion, Cathelineau, Skoll y Willdabeast.')}</small>`;
 }
