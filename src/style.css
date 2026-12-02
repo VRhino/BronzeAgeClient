@@ -6069,6 +6069,9 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 
 /* Pausar consumo (0.199.0): un interruptor por bien de consumo en el Almacén; en la ventana de Facción, la pieza del bien pausado lleva ⏸. */
 .almacen-consumo { display: grid; gap: 8px; margin-bottom: 12px; }
+.comida-grupo { display: grid; gap: 4px; }
+.comida-quien { font-size: 0.72rem; color: var(--text-secondary); letter-spacing: 0.04em; }
+.comida-valor { flex: none; font-size: 0.78rem; font-weight: 700; color: #ffb3a8; white-space: nowrap; }
 .consumo-pausas { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 4px 12px; }
 .consumo-pausa { margin-bottom: 0; }
 .consumo-pausa small { white-space: nowrap; }

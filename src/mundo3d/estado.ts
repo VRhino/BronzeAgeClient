@@ -138,6 +138,9 @@ export interface EstadoVista {
   miradas: MiradaEnVista[];
   etiquetas: EtiquetaEnVista[];
   seleccion: SeleccionEnVista | null;
+  /** Las obras de mapa de tu Facción que esperan materiales (pueblos, aldeas, avanzadas y sus mejoras), con el aro de lo seleccionado para que se
+   * encuentren al ir a entregar (Víctor 2026-12-02: «cuesta un montón ver una aldea en construcción»). */
+  porEntregar?: SeleccionEnVista[];
   fundacion: FundacionEnVista | null;
 }
 
@@ -281,6 +284,8 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
     miradas,
     etiquetas: etiquetasDesdeProyeccion(p, columnas, miradas, caravanas),
     seleccion: dondeEstaLaSeleccion(p, extra.seleccion ?? null, mundo),
+    porEntregar: (p.obrasDeMapa ?? []).filter((o) => o.propia && o.terminaEn === undefined)
+      .map((o) => ({ posicion: o.posicion, radio: (o.tipo === 'mejoraAldea' ? radioDePueblo(true) : radioDeObra()) + HOLGURA_ARO })),
     fundacion: extra.fundacion ?? null,
   };
 }

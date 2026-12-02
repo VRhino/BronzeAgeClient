@@ -73,11 +73,14 @@ export function cablearPausarConsumo(raiz: ParentNode, a: Asentamiento, ejecutar
 }
 
 // Lo que come la plaza (motor 2026-11-19, contrato 0.30.0; cliente 0.221.0, pedido de Víctor: «se vea el consumo de alimentos de una plaza»). Llega en
-// `comidaPoblacion` y `comidaGuarnicion` por minuto; aquí se enseña por hora, la población y la guarnición en líneas aparte.
+// `comidaPoblacion` y `comidaGuarnicion` por minuto y así se enseña, como el resto (Víctor 2026-12-02; hasta 0.231.0, por hora), la población y la guarnición en líneas aparte.
 
-/** «🌾 Trigo 120/h, 🥩 Carne 30/h», o `''` si no come nada. */
+/** «2/min» o «0.25/min»: lo que se come por minuto, con hasta dos decimales (la guarnición pequeña come menos de una unidad). */
+const porMinuto = (n: number): string => `${+n.toFixed(2)}/min`;
+
+/** «🌾 Trigo 2/min, 🥩 Carne 0.5/min», o `''` si no come nada. */
 export function textoComida(c: Record<string, number> | undefined): string {
-  const l = Object.entries(c ?? {}).filter(([, n]) => n > 0).map(([r, n]) => `${icono(r)} ${nombre(r)} ${Math.round(n * 60)}/h`);
+  const l = Object.entries(c ?? {}).filter(([, n]) => n > 0).map(([r, n]) => `${icono(r)} ${nombre(r)} ${porMinuto(n)}`);
   return l.join(', ');
 }
 
@@ -91,16 +94,21 @@ export function lineasDeComida(a: Asentamiento): string[] {
   ];
 }
 
-/** El bloque «Lo que come la plaza» de la ventana del Estado (todos los de dentro lo ven); `''` si no llega. */
+/** El bloque «Lo que come la plaza» de la ventana del Estado (todos los de dentro lo ven); `''` si no llega. Cada bien, una ficha como las de la
+ * reserva de la Tesorería (icono, nombre, lo que hay y lo que se come), la población y la guarnición en rejillas aparte (Víctor 2026-12-02). */
 export function htmlComidaDePlaza(a: Asentamiento, e: Escapar): string {
   if (a.comidaPoblacion === undefined && a.comidaGuarnicion === undefined) return '';
-  const fila = (titulo: string, c: Record<string, number> | undefined): string => {
-    const lista = Object.entries(c ?? {}).filter(([, n]) => n > 0);
-    return `<div class="carro-fila"><span>${titulo}</span><strong>${lista.length ? lista.map(([r, n]) => `${icono(r)} ${e(nombre(r))} ${Math.round(n * 60)}/h`).join(' · ') : 'nada'}</strong></div>`;
+  const grupo = (quien: string, c: Record<string, number> | undefined): string => {
+    const fichas = Object.entries(c ?? {}).filter(([, n]) => n > 0).map(([r, n]) => `<div class="reserva-ficha" title="${e(`${nombre(r)}: se comen ${porMinuto(n)}`)}">
+        <span class="reserva-icono" aria-hidden="true">${icono(r)}</span>
+        <span class="reserva-cuerpo"><b>${e(nombre(r))}</b><small>hay ${Math.floor(a.almacen?.[r]?.cantidad ?? 0)}</small></span>
+        <span class="comida-valor">▼ ${porMinuto(n)}</span>
+      </div>`).join('');
+    return `<div class="comida-grupo"><span class="comida-quien">${quien}</span>${fichas ? `<div class="reserva-rejilla">${fichas}</div>` : '<p class="mapa-lista-vacia">No come nada.</p>'}</div>`;
   };
-  const info = ayuda('plaza:lo-que-come', 'Lo que se come en la hora siguiente al ritmo de ahora. Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás. Cuanta más variedad, más sacia la comida y menos se come. La guarnición come después, de los básicos que queden.');
+  const info = ayuda('plaza:lo-que-come', 'Lo que se come cada minuto al ritmo de ahora. Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás. Cuanta más variedad, más sacia la comida y menos se come. La guarnición come después, de los básicos que queden.');
   return `<div class="almacen-consumo">
       <div class="obra-titulo"><span class="faction-kicker">Lo que come la plaza</span>${info}</div>
-      ${fila('Población', a.comidaPoblacion)}${(a.guarnicion?.length || Object.keys(a.comidaGuarnicion ?? {}).length) ? fila('Guarnición', a.comidaGuarnicion) : ''}
+      ${grupo('👥 Población', a.comidaPoblacion)}${(a.guarnicion?.length || Object.keys(a.comidaGuarnicion ?? {}).length) ? grupo('🛡 Guarnición', a.comidaGuarnicion) : ''}
     </div>`;
 }

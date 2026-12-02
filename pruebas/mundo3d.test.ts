@@ -88,6 +88,13 @@ describe('el estado de la vista', () => {
     const e = estadoDesdeProyeccion(proyeccion([columna({ dentroDe: 'as-1' })]), REGLAS, { x: 5, y: 5 });
     expect([e.heroe, e.columnas.length]).toEqual([{ x: 5, y: 5 }, 0]);
   });
+
+  test('las obras propias que esperan materiales llevan el aro de lo seleccionado; las arrancadas y las ajenas, no', () => {
+    const obra = (id: string, x: Record<string, unknown>) => ({ id, madreId: 'm', propia: true, tipo: 'aldea', posicion: { x: 1, y: 1 }, requerido: {}, entregado: {}, ...x });
+    const e = estadoDesdeProyeccion(proyeccion([], { obrasDeMapa: [obra('o1', {}), obra('o2', { terminaEn: 5 }), obra('o3', { propia: false }), obra('o4', { tipo: 'mejoraAldea', posicion: { x: 3, y: 3 } })] }), REGLAS, null);
+    expect(e.porEntregar!.map((s) => s.posicion)).toEqual([{ x: 1, y: 1 }, { x: 3, y: 3 }]);
+    expect(e.porEntregar![0]!.radio).toBeGreaterThan(0);
+  });
 });
 
 test('la ruta que queda empieza en la cabeza y sigue desde su tramo', () => {
