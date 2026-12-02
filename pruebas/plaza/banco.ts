@@ -41,7 +41,7 @@ const plaza = {
   id: 'as-1', nombre: 'Kydonia', faccionId: 'f-1', nivel: 2, posicion: { x: 0, y: 0 }, edificios,
   poblacion: { pesants: 22, artesanos: 6, nobleza: 0 },
   almacen: {
-    trigo: alm(420, 600, 8.5, 5.3), madera: alm(300, 300, 0, 0.6), piedra: alm(120, 400, 0.4, 0.9), cobre: alm(36, 200, 1.2, 2), livestock: alm(18, 100, 0.3, 0.5),
+    trigo: alm(420, 600, 8.5, 5.3), madera: alm(300, 300, 0, 0.6), piedra: alm(120, 400, 0.4, 0.9), cobre: alm(36, 200, 1.2, 2), piel: alm(18, 100, 0.3, 0.5),
     lingoteCobre: alm(14, 100, 1, 0.6), cuero: alm(22, 100, 4, 2.5), armaduraBasica: alm(6, 50, 0.5, 0), armaMadera: alm(9, 50, 0, 0),
   },
   recetasPausadas: ['armaMadera'],

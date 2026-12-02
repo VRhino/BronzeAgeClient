@@ -125,7 +125,7 @@ if (qs0.get('armeria')) {
 }
 // `&vacios=1` (0.195.0): una plaza que empieza, con casi todo a 0 (la elección de la barra del Almacén enseña solo lo que hay y «Mostrar todos»)
 if (qs0.get('vacios')) {
-  const quedan = new Set(['madera', 'piedra', 'trigo', 'oro', 'cobre', 'livestock', 'harina', 'pan']);
+  const quedan = new Set(['madera', 'piedra', 'trigo', 'oro', 'cobre', 'piel', 'harina', 'pan']);
   a.almacen = Object.fromEntries(Object.entries(a.almacen ?? {}).map(([r, x]) => [r, quedan.has(r) ? x : { ...x, cantidad: 0 }])) as typeof a.almacen;
 }
 // `?pocos=4`: la plaza recién empezada, con solo N recursos con existencias (la barra automática enseña solo esos)
@@ -461,7 +461,7 @@ function avisoFundacion(): void {
       const cerca = (dx: number, dy: number) => ({ x: a.posicion.x + dx, y: a.posicion.y + dy });
       (p as unknown as { pueblos: unknown[] }).pueblos = [
         { id: 'pueblo-1', tipo: 'aldeaAgricola', cultivo: 'trigo', madreId: a.id, propio: true, posicion: cerca(8, 3), nivelAldea: 2, fertilidad: 0.71, almacen: { trigo: 210 }, capacidad: 1000 },
-        { id: 'pueblo-3', tipo: 'aldeaAgricola', cultivo: 'ganado', madreId: a.id, propio: true, posicion: cerca(2, -9), nivelAldea: 2, fertilidad: 0.52, almacen: { livestock: 40, carne: 18, leche: 35 }, capacidad: 1000, rebano: { especie: 'vacuno', cabezas: 52 } },
+        { id: 'pueblo-3', tipo: 'aldeaAgricola', cultivo: 'ganado', madreId: a.id, propio: true, posicion: cerca(2, -9), nivelAldea: 2, fertilidad: 0.52, almacen: { piel: 40, carne: 18, leche: 35 }, capacidad: 1000, rebano: { especie: 'vacuno', cabezas: 52 } },
         { id: 'pueblo-2', tipo: 'aldeaAgricola', cultivo: 'vid', madreId: a.id, propio: true, posicion: cerca(-6, 9), nivelAldea: 1, fertilidad: 0.64, almacen: { uva: 120 }, capacidad: 1000 },
       ];
     }

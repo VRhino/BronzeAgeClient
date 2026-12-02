@@ -158,7 +158,7 @@ describe('el tooltip de los recursos del Almacén', () => {
 
   test('en ningún recurso sale otra cifra que la de los multiplicadores y el nivel del mantenimiento', () => {
     conTecnologias('canteria', 'metalurgia_cobre', 'aleacion_bronce', 'carros_guerra');
-    for (const r of ['trigo', 'madera', 'piedra', 'oro', 'pan', 'harina', 'carne', 'leche', 'queso', 'cebada', 'uva', 'vino', 'cobre', 'lingoteCobre', 'cuero', 'livestock', 'chatarraBronce']) {
+    for (const r of ['trigo', 'madera', 'piedra', 'oro', 'pan', 'harina', 'carne', 'leche', 'queso', 'cebada', 'uva', 'vino', 'cobre', 'lingoteCobre', 'cuero', 'piel', 'chatarraBronce']) {
       const t = sinEtiquetas(htmlTipRecurso(plaza(1), r))
         .replace(/×\d+(,\d+)?/g, '')
         .replace(/desde el nivel \d/g, '');

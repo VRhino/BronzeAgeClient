@@ -93,7 +93,7 @@ function produccionBaseDe(fuente: Record<string, unknown>): { recurso: string; b
   const clave = Object.keys(fuente).find((k) => k.startsWith('produccionBase') && typeof fuente[k] === 'number');
   if (!clave) return null;
   const r = clave.slice('produccionBase'.length);
-  return { recurso: r === 'Livestock' ? 'livestock' : r.charAt(0).toLowerCase() + r.slice(1), base: Number(fuente[clave]) };
+  return { recurso: r.charAt(0).toLowerCase() + r.slice(1), base: Number(fuente[clave]) };
 }
 
 /** El molino y el horno los trabajan los pesants (motor, tanda 69); los demás talleres, los artesanos; los extractores y la granja, los pesants. */
@@ -397,7 +397,7 @@ export function htmlTipRecurso(a: Asentamiento | null, r: string, nota?: string)
   const x = a?.almacen?.[r];
   let h = `<div class="ta-tip-cab"><span class="tip-ficha-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><div><h3>${esc(RN(r))}</h3></div></div>`;
   if (x && flujosDe(x).lleno) h += '<div class="ta-estado-caja">Almacén lleno: lo que se produce de más se pierde.</div>';
-  if (a?.consumoPausado?.includes(r)) h += '<div class="ta-estado-caja">Consumo pausado en esta plaza: la población no lo come y el trigo pone lo que cubría.</div>';
+  if (a?.consumoPausado?.includes(r)) h += '<div class="ta-estado-caja">Consumo pausado en esta plaza: la población no lo come y nada lo sustituye.</div>';
 
   const usos: string[] = [], fuentes: string[] = [], multiplica: string[] = [];
   const bienes = bloqueDeDatos<{ bienes?: Record<string, Bien>; guarnicion?: string[] }>('BIENES_DE_CONSUMO');

@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.229.0] — 2026-12-02 · La piel sustituye al ganado y fuera el nodo de ganado (entrada 83 del motor, PR #60)
+
+El recurso `livestock` pasa a `piel` («Piel», 🐑): la aldea ganadera da piel, carne y leche, y la Maravilla y la curtiduría la piden. Sale del todo el nodo de ganado del mundo (tipo, icono y filtro), y el trigo ya se puede pausar (sin que nada lo sustituya; textos del consumo al día). Contrato regenerado desde el motor `7353766f` (solo comentarios nuevos y el recorte del lugar de 0.34.0, que el cliente no usa). Va con la partida nueva del motor.
+
 ## [0.228.2] — 2026-11-30 · Textos de los rechazos y el aviso nuevos de la revisión del motor (PR #50 a #56)
 
 Texto para `batalla.obligada_a_pelear`, `orden.demasiadas`, `orden.cantidad_excesiva`, `trueque.demasiados`, `trueque.cantidad_excesiva`, `inspeccion.fuera_de_vista`, `heroe.puntos_insuficientes` y `asentamiento.nombre_control`, y aviso de `comercio.caravana_sale_de_batalla`. El contrato 0.34.0 solo añade el recorte del lugar de las batallas, que el cliente no usa. Va con la partida nueva del motor (foto BAN71, mundo 7b019a0c).

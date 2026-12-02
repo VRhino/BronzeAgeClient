@@ -70,9 +70,9 @@ function capaGeneral(mapa: MapaGenerado): HTMLCanvasElement {
   return capa;
 }
 
-const NODOS_PUNTUALES = new Set(['cobre', 'estano', 'hierro', 'oro', 'livestock']);
-/** El icono de cada nodo de recurso de cerca (`mundo/iconosMapa.ts`): los metales como mena en su color, el ganado y la piedra. */
-const ICONO_DE_NODO: Record<string, string> = { cobre: 'mena', estano: 'mena', hierro: 'mena', oro: 'mena', livestock: 'ganado', piedra: 'piedra' };
+const NODOS_PUNTUALES = new Set(['cobre', 'estano', 'hierro', 'oro']);
+/** El icono de cada nodo de recurso de cerca (`mundo/iconosMapa.ts`): los metales como mena en su color y la piedra. */
+const ICONO_DE_NODO: Record<string, string> = { cobre: 'mena', estano: 'mena', hierro: 'mena', oro: 'mena', piedra: 'piedra' };
 
 // --- GENERADOR DETERMINISTA (Para los árboles) ---
 function hashSemilla(texto: string): number {
@@ -659,7 +659,7 @@ export function pintarTerreno(
   }
 
   // 4. DIBUJAR NODOS DE RECURSOS. De lejos, su icono pequeño (como el admin); de cerca, a escala: las parcelas como su círculo de 4 u, la piedra como roca y
-  // los metales y el ganado como rombo con su nombre (estos no tienen extensión en el mundo, se marcan en px fijos).
+  // los metales como rombo con su nombre (estos no tienen extensión en el mundo, se marcan en px fijos).
   for (const nodo of general ? [] : mapa.nodos) {
     if (!aLaVista(nodo.posicion, 6)) continue;
     const x = nodo.posicion.x * escalaCanvas;

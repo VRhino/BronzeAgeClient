@@ -44,8 +44,8 @@ const EDIFICIO_LEMA: Record<string, string> = { barracon: 'infantería', galeria
 const COLORES = ['#c0392b', '#2f6fd1', '#d4a017', '#27ae60', '#8e44ad', '#d35400', '#16a085', '#b03a6f', '#5d6d7e', '#7f8c3a', '#a0522d', '#1f618d'];
 const COLOR_SUELO: Record<ClaseDeSuelo, string> = { agua: '#2f5f95', costa: '#c4ba84', llano: '#8fbf63', colina: '#6f9450', montana: '#8a7d6a' };
 const NOMBRE_SUELO: Record<ClaseDeSuelo, string> = { agua: 'Agua', costa: 'Costa', llano: 'Llano', colina: 'Colina', montana: 'Montaña' };
-const ORDEN_NODOS = ['cobre', 'estano', 'hierro', 'oro', 'piedra', 'livestock'];
-const ICONO_DE_NODO: Record<string, string> = { cobre: 'mena', estano: 'mena', hierro: 'mena', oro: 'mena', livestock: 'ganado', piedra: 'piedra' };
+const ORDEN_NODOS = ['cobre', 'estano', 'hierro', 'oro', 'piedra'];
+const ICONO_DE_NODO: Record<string, string> = { cobre: 'mena', estano: 'mena', hierro: 'mena', oro: 'mena', piedra: 'piedra' };
 const colorNodo = (tipo: string): string => (tipo === 'piedra' ? '#b9b4aa' : RECURSO_COLOR[tipo] ?? '#ddd');
 
 interface Ficha {

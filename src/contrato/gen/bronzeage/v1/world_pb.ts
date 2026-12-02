@@ -412,7 +412,7 @@ export type ArtefactoDeMundo = Message<"bronzeage.v1.ArtefactoDeMundo"> & {
   bosques: ZonaBosque[];
 
   /**
-   * yacimientos y ganado, con anillo y cantidad inicial
+   * yacimientos, con anillo y cantidad inicial
    *
    * @generated from field: repeated bronzeage.v1.NodoRecurso nodos = 11;
    */

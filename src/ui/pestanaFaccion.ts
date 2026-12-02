@@ -281,7 +281,7 @@ function htmlInteriorPlaza(p: ProyeccionJugador, a: Asentamiento, abierta: boole
   const detalle = `<div class="fplaza-detalle">
       <div class="fplaza-bloque fplaza-almacen"><div class="obra-titulo"><span class="faction-kicker">Almacén</span><small>por minuto · ▲ entra, ▼ sale</small></div>${almacen}
         ${a.autoConstruccionPausada ? '<p class="legend-note">La auto-construcción está apagada: no se levantan edificios nuevos solos.</p>' : ''}
-        ${pausados.size ? `<p class="legend-note">Consumo pausado: ${e(textoPausados(a))}. La población no lo come y el trigo pone lo que cubría.</p>` : ''}</div>
+        ${pausados.size ? `<p class="legend-note">Consumo pausado: ${e(textoPausados(a))}. La población no lo come y nada lo sustituye.</p>` : ''}</div>
       <div class="fplaza-columna">
         ${poblacion ? `<div class="fplaza-bloque"><div class="obra-titulo"><span class="faction-kicker">Población</span></div>${poblacion}</div>` : ''}
         <div class="fplaza-bloque"><div class="obra-titulo"><span class="faction-kicker">Obras y mejoras</span></div>${obrasHtml}</div>

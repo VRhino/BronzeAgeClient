@@ -90,7 +90,7 @@ export function escena(cual: Escena): { p: ProyeccionJugador; a: Asentamiento } 
     facciones: [{ id: 'f-1', nombre: 'Casa del Toro', nivel: 2, reyId: 'heroe-1', ciudadanosIds: ['heroe-1', 'heroe-2', 'heroe-3', 'heroe-4', 'heroe-5', 'heroe-6'], miembros: [] }, { id: 'f-2', nombre: 'Reino de Hatti', nivel: 3 }, { id: 'f-3', nombre: 'Liga de Ugarit', nivel: 2 }],
     nombresDeCompaneros: { 'heroe-30': 'Atreo', 'heroe-31': 'Tiestes', 'heroe-1': 'Minos', 'heroe-2': 'Ariadna', 'heroe-3': 'Teseo', 'heroe-4': 'Dédalo', 'heroe-5': 'Ícaro', 'heroe-6': 'Fedra' },
     pueblos: [
-      { id: 'pueblo-1', tipo: 'aldeaAgricola', propio: true, madreId: 'as-1', posicion: { x: 3, y: 3 }, almacen: { trigo: 180, livestock: 60 }, capacidad: 500, carroId: 'k-9', nivelAldea: 1, fertilidad: 0.62, rebano: { especie: 'vacuno', cabezas: 34 } },
+      { id: 'pueblo-1', tipo: 'aldeaAgricola', propio: true, madreId: 'as-1', posicion: { x: 3, y: 3 }, almacen: { trigo: 180, piel: 60 }, capacidad: 500, carroId: 'k-9', nivelAldea: 1, fertilidad: 0.62, rebano: { especie: 'vacuno', cabezas: 34 } },
       { id: 'pueblo-2', tipo: 'cantera', nodoId: 'n-1', propio: true, madreId: 'as-1', posicion: { x: 4, y: -5 }, almacen: { piedra: 470 }, capacidad: 500, ...(cual === 'obra' ? { batallaId: 'b-1' } : {}) },
     ],
     obrasDeMapa: [
@@ -127,7 +127,7 @@ export function escena(cual: Escena): { p: ProyeccionJugador; a: Asentamiento } 
       { id: 'k-2', tipo: 'comercial', origenAsentamientoId: 'as-1', destinoAsentamientoId: 'as-9', posicionActual: { x: 40, y: 30 }, estado: 'en_transito', carros: [{ tipoCarro: 'basico', animal: 'caballo' }], contenido: { madera: 300 }, escoltaIds: [], escoltaLiderazgo: { usado: 0, cupo: 200 } },
       { id: 'kf-1', tipo: 'construccion', origenAsentamientoId: 'as-1', faccionId: 'f-1', titularId: 'heroe-1', posicionActual: { x: 0, y: 0 }, estado: 'disponible', caducaEn: AHORA + 30 * 60 * MIN },
       { id: 'kf-2', tipo: 'construccion', origenAsentamientoId: 'as-1', faccionId: 'f-1', titularId: 'heroe-3', posicionActual: { x: 30, y: 10 }, estado: 'adjunta' },
-      { id: 'k-9', tipo: 'acarreo', origenAsentamientoId: 'as-1', posicionActual: { x: 2, y: 2 }, estado: cual === 'obra' ? 'disponible' : 'en_transito', carros: [{ tipoCarro: 'basico', animal: 'buey' }], contenido: cual === 'obra' ? {} : { trigo: 120, livestock: 40 }, escoltaIds: [], escoltaLiderazgo: { usado: 0, cupo: 100 } },
+      { id: 'k-9', tipo: 'acarreo', origenAsentamientoId: 'as-1', posicionActual: { x: 2, y: 2 }, estado: cual === 'obra' ? 'disponible' : 'en_transito', carros: [{ tipoCarro: 'basico', animal: 'buey' }], contenido: cual === 'obra' ? {} : { trigo: 120, piel: 40 }, escoltaIds: [], escoltaLiderazgo: { usado: 0, cupo: 100 } },
       { id: 'k-7', tipo: 'comercial', origenAsentamientoId: 'as-5', posicionActual: { x: 0, y: 0 }, estado: 'aparcada', carros: [{ tipoCarro: 'basico', animal: 'buey' }], contenido: { trigo: 120, cuero: 30 } },
     ],
     acuerdos: [

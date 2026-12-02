@@ -74,7 +74,7 @@ const CULTIVOS: { id: Cultivo; nombre: string; conArticulo: string; aldea: strin
   { id: 'cebada', nombre: 'Cebada', conArticulo: 'la cebada', aldea: 'Aldea de cebada', granja: 'Cebadal', produce: 'cebada', nivelMadre: 3, corrales: false, granjas: true, uso: 'Cebada para la bodega, que hace la cerveza. Sin corrales.' },
   { id: 'sesamo', nombre: 'Sésamo', conArticulo: 'el sésamo', aldea: 'Aldea de sésamo', granja: 'Campo de sésamo', produce: 'sesamo', nivelMadre: 4, corrales: false, granjas: true, uso: 'Sésamo para la prensa, que hace aceite. Sin corrales.' },
   // la aldea ganadera (motor 3d05872): solo corrales y su rebaño, sin granjas, en la tierra del trigo y desde el nivel 1
-  { id: 'ganado', nombre: 'Ganado', conArticulo: 'el ganado', aldea: 'Aldea ganadera', granja: 'Corral', produce: 'livestock', nivelMadre: 1, corrales: true, granjas: false, uso: 'Corrales con un rebaño que crece solo y da ganado, carne y leche. Sin granjas: pasta en la tierra del trigo.' },
+  { id: 'ganado', nombre: 'Ganado', conArticulo: 'el ganado', aldea: 'Aldea ganadera', granja: 'Corral', produce: 'piel', nivelMadre: 1, corrales: true, granjas: false, uso: 'Corrales con un rebaño que crece solo y da piel, carne y leche. Sin granjas: pasta en la tierra del trigo.' },
 ];
 /** Un cultivo con lo que dicen los datos de juego (`PUEBLOS_EXTRACTORES.aldea.cultivos`) por encima de lo de serie. */
 function cultivo(id: Cultivo): (typeof CULTIVOS)[number] {
@@ -436,7 +436,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const carta = (bloqueada: boolean, cuerpo: string): string => `<div class="pueblo-opcion${bloqueada ? ' bloqueada' : ''}">${cuerpo}</div>`;
   return `${titulo}<div class="pueblo-opciones">
     ${carta(sinAldea, `<span class="pueblo-opcion-icono" aria-hidden="true">${RECURSO_ICONO[deLaAldea.produce] ?? '🌾'}</span>
-      <strong>${deLaAldea.id === 'ganado' ? 'Aldea ganadera' : 'Aldea agrícola'}${ayuda('pueblos:aldea', `Granjas en un punto fértil de la zona para su cultivo (fertilidad ${pr?.aldea?.fertilidadMinima ?? 0.3} o más, a ${cifra(reglasDeAldea().separacionAPlaza)} de toda plaza y a ${cifra(reglasDeAldea().separacionAPueblo)} de todo pueblo o aldea, con camino hasta la plaza). El cultivo se elige al marcarla y no cambia: trigo; ganado, la aldea ganadera, sin granjas y con corrales y un rebaño que crece solo y da ganado, carne y leche, que pasta en la tierra del trigo; vid o cebada, que dan uva o cebada para la bodega (el vino o la cerveza), en cuanto una plaza de tu Facción llega al nivel ${cultivo('vid').nivelMadre}; u olivo o sésamo, que dan aceituna o sésamo para la prensa (el aceite), desde que una llega al ${cultivo('oliva').nivelMadre}. La plaza que marca la aldea puede ser de cualquier nivel. Cada cultivo tiene su propia tierra buena: la cebada y el sésamo, la húmeda. Cada aldea va en su anillo: las dos primeras hasta el techo de la zona del nivel 1, la tercera en el anillo que añade el nivel 2, y así, para que no se junten. El nivel 2 de la plaza pide ${pueblosParaElNivel2()}: aldeas o extractores.`)}</strong>
+      <strong>${deLaAldea.id === 'ganado' ? 'Aldea ganadera' : 'Aldea agrícola'}${ayuda('pueblos:aldea', `Granjas en un punto fértil de la zona para su cultivo (fertilidad ${pr?.aldea?.fertilidadMinima ?? 0.3} o más, a ${cifra(reglasDeAldea().separacionAPlaza)} de toda plaza y a ${cifra(reglasDeAldea().separacionAPueblo)} de todo pueblo o aldea, con camino hasta la plaza). El cultivo se elige al marcarla y no cambia: trigo; ganado, la aldea ganadera, sin granjas y con corrales y un rebaño que crece solo y da piel, carne y leche, que pasta en la tierra del trigo; vid o cebada, que dan uva o cebada para la bodega (el vino o la cerveza), en cuanto una plaza de tu Facción llega al nivel ${cultivo('vid').nivelMadre}; u olivo o sésamo, que dan aceituna o sésamo para la prensa (el aceite), desde que una llega al ${cultivo('oliva').nivelMadre}. La plaza que marca la aldea puede ser de cualquier nivel. Cada cultivo tiene su propia tierra buena: la cebada y el sésamo, la húmeda. Cada aldea va en su anillo: las dos primeras hasta el techo de la zona del nivel 1, la tercera en el anillo que añade el nivel 2, y así, para que no se junten. El nivel 2 de la plaza pide ${pueblosParaElNivel2()}: aldeas o extractores.`)}</strong>
       ${sinAldea ? '' : cultivos}
       <small>${e(deLaAldea.uso)}</small>
       ${sinAldea ? `<span class="anillo-opcion-pide">Desde el nivel ${nivelAldea} de la plaza</span>`
@@ -1057,11 +1057,11 @@ function barra(valor: number, tope: number): string {
 }
 
 /** Lo que produce el pueblo (lo único que se le puede dejar, `Pueblo::recursos` del motor): la aldea, lo de sus granjas y, si lleva corrales (la
- * ganadera, desde el motor 3d05872), lo de su rebaño (ganado, carne y leche); un extractor, lo que guarda su almacén. */
+ * ganadera, desde el motor 3d05872), lo de su rebaño (piel, carne y leche); un extractor, lo que guarda su almacén. */
 export function produce(x: PuebloDeMapa): string[] {
   if (!esAldea(x)) return Object.keys(x.almacen).filter((r) => r);
   const c = cultivo(cultivoDe(x));
-  const rebano = c.corrales ? ['livestock', 'carne', 'leche'] : [];
+  const rebano = c.corrales ? ['piel', 'carne', 'leche'] : [];
   return [...new Set([...(c.granjas ? [c.produce] : []), ...rebano])];
 }
 
@@ -1199,7 +1199,7 @@ function htmlResumenPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
       <p class="asent-lado-nota">${e(cult.aldea)}, nivel ${x.nivelAldea ?? 1}${nivel ? `: ${conCorrales(nivel)}` : ''}. ${e(cult.uso)}${enMarcha}</p>
       ${gestor && siguiente && !mejora ? `<div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-pueblo-dentro="mejorar" title="${e(`Al nivel ${x.nivelAldea! + 1}: ${conCorrales(siguiente)}. Pide ${listaRecursos(siguiente.coste)}, que se traen como una obra.`)}">Mejorar a nivel ${x.nivelAldea! + 1}</button></div>` : ''}
       ${x.rebano ? `<div class="carro-ocupacion"><strong class="heroe-sub">Rebaño ${e(ESPECIE_NOMBRE[x.rebano.especie] ?? x.rebano.especie)}</strong><span>${n0(x.rebano.cabezas)}${topeRebano ? ` / ${topeRebano}` : ''} cabezas</span></div>${topeRebano ? barra(x.rebano.cabezas, topeRebano) : ''}
-        <p class="asent-lado-nota">Crece solo hasta el tope de sus corrales; lo que pasa del pie de cría entra como ganado en el almacén.</p>` : ''}` : ''}
+        <p class="asent-lado-nota">Crece solo hasta el tope de sus corrales; lo que pasa del pie de cría entra como piel en el almacén.</p>` : ''}` : ''}
     ${aldea ? '' : `<strong class="heroe-sub">${e(EDIFICIO_NOMBRE[x.tipo] ?? x.tipo)}</strong>
       <p class="asent-lado-nota">Nivel ${nivelDePueblo(x)}: ${factorDeExtractor(x) > 1 ? `saca ${veces(factorDeExtractor(x))} que en el nivel 1` : 'saca lo de serie'}.${enMarcha}</p>
       ${sigExtractor ? `<div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-pueblo-dentro="mejorar" title="${e(`${textoMejoraExtractor(sigExtractor)} Pide ${listaRecursos(sigExtractor.coste)}.`)}">Mejorar a nivel ${sigExtractor.nivel}</button></div>` : ''}`}

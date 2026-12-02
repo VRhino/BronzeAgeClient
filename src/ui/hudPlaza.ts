@@ -308,7 +308,7 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar): string {
     ]) : '',
     typeof a.nutricionPoblacion === 'number' ? medida('🍞', 'Nutrición', a.nutricionPoblacion, { bien: 'Bien comidos', medio: 'Escasea', mal: 'Hambre' }, [
       'Sube con comida en el almacén y baja sin ella.',
-      'Cada tipo de población come primero lo suyo (carne todos; pan los pesants, queso los artesanos, vino, cerveza y los dos aceites la nobleza) y el trigo pone lo que falte.',
+      'Todos los tipos de población comen todos los bienes y, si uno falta, lo ponen los demás; sin nada que comer llega el hambre.',
       'Cada bien que comen hace crecer más a su tipo de población.',
       'Con poca, la gente crece despacio; a cero, muere.',
       ...lineasDeComida(a),

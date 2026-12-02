@@ -78,7 +78,7 @@ const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V'];
 export const BRUTO: Record<string, { donde: string; tec?: string }> = {
   madera: { donde: 'Leñera' }, piedra: { donde: 'un pueblo de cantera' }, cobre: { donde: 'un pueblo de mina de cobre' },
   estano: { donde: 'un pueblo de mina de estaño' }, hierro: { donde: 'un pueblo de mina de hierro', tec: 'forja_hierro_temprana' },
-  livestock: { donde: 'el rebaño de una aldea ganadera' }, trigo: { donde: 'Granja' }, oro: { donde: 'impuestos y pueblo de mina de oro' },
+  piel: { donde: 'el rebaño de una aldea ganadera' }, trigo: { donde: 'Granja' }, oro: { donde: 'impuestos y pueblo de mina de oro' },
 };
 /** El hito «edificio» de estos tipos se cumple con un pueblo o una aldea (Tecnologia_Aedas §3). */
 // el Corral, desde el motor 3d05872, solo con una aldea ganadera (la de trigo ya no tiene corrales)

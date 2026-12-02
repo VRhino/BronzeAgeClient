@@ -185,8 +185,8 @@ function valorEn(r: RasterU8, x: number, y: number, i: number, rejilla: RasterU8
   return r.datos[f * r.columnas + c]!;
 }
 
-/** Peso de cada yacimiento al valorar un sitio: los metales del bronce y el oro más que la piedra y el ganado. */
-const PESO_NODO: Record<string, number> = { cobre: 2, estano: 3, hierro: 1.5, oro: 2, piedra: 1, livestock: 1 };
+/** Peso de cada yacimiento al valorar un sitio: los metales del bronce y el oro más que la piedra. */
+const PESO_NODO: Record<string, number> = { cobre: 2, estano: 3, hierro: 1.5, oro: 2, piedra: 1 };
 
 export interface Valoracion {
   /** 0..1, comparada con los demás campamentos. */

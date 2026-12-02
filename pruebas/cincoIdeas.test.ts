@@ -132,14 +132,14 @@ describe('pausar el consumo', () => {
     expect(pausaConsumo(proy(deVisita), deVisita)).toBe(false);
   });
 
-  test('un interruptor por bien que la plaza tiene, produce o tiene pausado; nunca el trigo', () => {
+  test('un interruptor por bien que la plaza tiene, produce o tiene pausado, el trigo incluido', () => {
     const a = { ...tesorero, consumoPausado: ['aceite'] };
     const html = htmlPausarConsumo(proy(a), a, e);
     expect(html).toContain('data-consumo-pausar="carne"');
     expect(html).toContain('data-consumo-pausar="pan"');
     expect(html).toContain('data-consumo-pausar="aceite" checked');
     expect(html).not.toContain('data-consumo-pausar="vino"');
-    expect(html).not.toContain('data-consumo-pausar="trigo"');
+    expect(html).toContain('data-consumo-pausar="trigo"');
   });
 
   test('a los demás, solo lo pausado y sin interruptores', () => {

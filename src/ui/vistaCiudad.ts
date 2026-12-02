@@ -404,7 +404,7 @@ function produccionBase(tipo: string, nivel: number, alCargar: () => void): { re
     const clave = Object.keys(fuente).find((k) => k.startsWith('produccionBase') && typeof fuente[k] === 'number');
     if (!clave) continue;
     const r = clave.slice('produccionBase'.length);
-    const recurso = r === 'Livestock' ? 'livestock' : r.charAt(0).toLowerCase() + r.slice(1);
+    const recurso = r.charAt(0).toLowerCase() + r.slice(1);
     const trabajadores = Number(delNivel.trabajadoresRequeridos ?? cat.trabajadoresRequeridos ?? 0);
     return { recurso, base: Number(fuente[clave]), trabajadores };
   }
