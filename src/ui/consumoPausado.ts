@@ -1,7 +1,7 @@
 // Pausar el consumo de un bien por plaza (motor 906fb24, contrato 0.21.0; cliente 0.199.0). El Gobernador o el Tesorero, residentes y dentro,
-// pausan o reanudan en la ventana del Almacén el consumo de carne, pan, queso, vino, cerveza o los dos aceites (`pausarConsumo { asentamientoId, recurso,
-// pausado }`): la población deja de comerlo y su clase pierde el empuje al crecimiento que daba, nada lo sustituye y la guarnición no come
-// la carne. Sirve para guardarlo y venderlo. Lo pausado llega en `Asentamiento.consumoPausado` (dentro y, para las plazas de tu Facción, desde
+// pausan o reanudan en la ventana del Almacén el consumo de un bien de consumo (`pausarConsumo { asentamientoId, recurso,
+// pausado }`): la población deja de comerlo y su clase pierde el empuje al crecimiento que daba, nada lo sustituye y la guarnición
+// tampoco lo come. Sirve para guardarlo y venderlo. Lo pausado llega en `Asentamiento.consumoPausado` (dentro y, para las plazas de tu Facción, desde
 // fuera): lo ven todos los de dentro en el Almacén, en el letrero de la Nutrición y en la ventana de Facción. El trigo también se pausa (motor 2026-12-02): queda para los víveres y las recetas.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
@@ -98,7 +98,7 @@ export function htmlComidaDePlaza(a: Asentamiento, e: Escapar): string {
     const lista = Object.entries(c ?? {}).filter(([, n]) => n > 0);
     return `<div class="carro-fila"><span>${titulo}</span><strong>${lista.length ? lista.map(([r, n]) => `${icono(r)} ${e(nombre(r))} ${Math.round(n * 60)}/h`).join(' · ') : 'nada'}</strong></div>`;
   };
-  const info = ayuda('plaza:lo-que-come', 'Lo que se come en la hora siguiente al ritmo de ahora. Todos los tipos de población comen todos los bienes y, si uno falta, lo ponen los demás. La guarnición come después, de lo que quede.');
+  const info = ayuda('plaza:lo-que-come', 'Lo que se come en la hora siguiente al ritmo de ahora. Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás. Cuanta más variedad, más sacia la comida y menos se come. La guarnición come después, de los básicos que queden.');
   return `<div class="almacen-consumo">
       <div class="obra-titulo"><span class="faction-kicker">Lo que come la plaza</span>${info}</div>
       ${fila('Población', a.comidaPoblacion)}${(a.guarnicion?.length || Object.keys(a.comidaGuarnicion ?? {}).length) ? fila('Guarnición', a.comidaGuarnicion) : ''}

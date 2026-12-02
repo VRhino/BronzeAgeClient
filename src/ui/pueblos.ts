@@ -220,7 +220,7 @@ function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo:
 
 const NOMBRE_NODO: Record<string, string> = { piedra: 'Piedra', cobre: 'Cobre', estano: 'Estaño', hierro: 'Hierro', oro: 'Oro' };
 
-/** Lo que ocupa un nodo o una parcela: los edificios que lo explotan (`fuenteId`, de las plazas que el cliente ve por dentro) y los pueblos y obras. */
+/** Lo que ocupa un nodo o una parcela: los edificios que explotan una parcela (`fuenteId`, de las plazas que el cliente ve por dentro) y los pueblos y obras. */
 export function fuentesOcupadas(p: ProyeccionJugador): Set<string> {
   return new Set([
     ...[...p.asentamientos, ...(p.asentamientosAvistados ?? [])].flatMap((x) => (x.edificios ?? []).map((ed) => ed.fuenteId)),

@@ -51,8 +51,8 @@ export function estadosActivos(p: ProyeccionJugador): Estado[] {
   if (plaza?.nutricionPoblacion !== undefined && plaza.nutricionPoblacion < 100) {
     const n = Math.round(plaza.nutricionPoblacion);
     lista.push(n <= 0
-      ? { id: 'hambruna', icono: 'hambre', nombre: 'Hambruna', descripcion: `No hay trigo para la población de ${plaza.nombre ?? 'la plaza'}: está muriendo gente (los nobles comen primero).` }
-      : { id: 'hambre', icono: 'hambre', nombre: `Hambre (${n})`, descripcion: `El trigo no alcanza para la población de ${plaza.nombre ?? 'la plaza'}: no crece, y si la nutrición llega a 0 empieza a morir gente.` });
+      ? { id: 'hambruna', icono: 'hambre', nombre: 'Hambruna', descripcion: `No hay comida para la población de ${plaza.nombre ?? 'la plaza'}: está muriendo gente (los nobles comen primero).` }
+      : { id: 'hambre', icono: 'hambre', nombre: `Hambre (${n})`, descripcion: `La comida no alcanza para la población de ${plaza.nombre ?? 'la plaza'}: no crece, y si la nutrición llega a 0 empieza a morir gente.` });
   }
   return lista;
 }

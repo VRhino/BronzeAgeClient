@@ -5,7 +5,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 ## [0.229.0] — 2026-12-02 · La piel sustituye al ganado y fuera el nodo de ganado (entrada 83 del motor, PR #60)
 
-El recurso `livestock` pasa a `piel` («Piel», 🐑): la aldea ganadera da piel, carne y leche, y la Maravilla y la curtiduría la piden. Sale del todo el nodo de ganado del mundo (tipo, icono y filtro), y el trigo ya se puede pausar (sin que nada lo sustituya; textos del consumo al día). Contrato regenerado desde el motor `7353766f` (solo comentarios nuevos y el recorte del lugar de 0.34.0, que el cliente no usa). Va con la partida nueva del motor.
+El recurso `livestock` pasa a `piel` («Piel», 🐑): la aldea ganadera da piel, carne y leche, y la Maravilla y la curtiduría la piden. Sale del todo el nodo de ganado del mundo (tipo, icono y filtro), y el trigo ya se puede pausar (sin que nada lo sustituya; textos del consumo al día). Contrato regenerado desde el motor `7353766f` (solo comentarios nuevos y el recorte del lugar de 0.34.0, que el cliente no usa). Con la saciedad del motor, el letrero de la Nutrición y «Lo que come la plaza» dicen que los básicos se comen a partes iguales y que la variedad sacia más, la ficha de cada bien dice que lo comen todos (los básicos, también la guarnición; el pan, el queso, la carne y lo de lujo hacen que la comida sacie más) y ya no que el trigo pone lo que falta, y el hambre habla de comida, no de trigo. Datos de prueba (`pruebas/plaza/datos.json`): `EDIFICIO_CATALOGO`, `ESPECIES` y `BIENES_DE_CONSUMO` sacados del motor `f2ba6bac`. Va con la partida nueva del motor.
 
 ## [0.228.2] — 2026-11-30 · Textos de los rechazos y el aviso nuevos de la revisión del motor (PR #50 a #56)
 

@@ -89,10 +89,10 @@ describe('la Granja, el ganado y la guarnición', () => {
     expect(t).toContain('no sube de nivel');
   });
 
-  test('el ganado sale de los rebaños de las aldeas ganaderas; la carne la come la guarnición junto al trigo', () => {
+  test('la piel sale de los rebaños de las aldeas ganaderas; la carne la come también la guarnición', () => {
     const ganado = sinEtiquetas(htmlTipRecurso(plaza, 'piel'));
     expect(ganado).toContain('Los rebaños de las aldeas ganaderas');
     expect(ganado).not.toContain('Las aldeas de ganado');
-    expect(sinEtiquetas(htmlTipRecurso(plaza, 'carne'))).toContain('La guarnición lo come junto al trigo');
+    expect(sinEtiquetas(htmlTipRecurso(plaza, 'carne'))).toContain('La guarnición también lo come');
   });
 });

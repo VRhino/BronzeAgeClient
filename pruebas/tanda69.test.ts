@@ -216,8 +216,8 @@ describe('el buey del molino', () => {
       const c = { proyeccion: { heroeId: 'h', facciones: [] }, asentamiento: a, cargo: null, escapar: esc, refrescar: () => {} } as unknown as ContextoPlaza;
       return htmlRecetas(c).match(/<small>([\d.,]+)\/min<\/small>/)?.[1] ?? '';
     };
-    expect(ritmo(false)).toBe('4');
-    expect(ritmo(true)).toBe('8');
+    expect(ritmo(false)).toBe('10');
+    expect(ritmo(true)).toBe('20');
   });
 });
 
