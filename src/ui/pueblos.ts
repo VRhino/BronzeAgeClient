@@ -319,7 +319,11 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
   const deAhora = aldea ? niveles[String(nivel)] : undefined;
   const siguiente = aldea && x.nivelAldea ? niveles[String(x.nivelAldea + 1)] : undefined;
   const sigExtractor = siguienteDeExtractor(x, a);
-  const mejorando = obras.some((o) => o.tipo === 'mejoraAldea' && o.destinoId === x.id);
+  const obraMejora = obras.find((o) => o.tipo === 'mejoraAldea' && o.destinoId === x.id);
+  const mejorando = obraMejora !== undefined;
+  // El medallón que late y el chip de la subida abren su obra, con los materiales que hay que llevar (Víctor 2026-12-02).
+  const abreObra = (html: string, clase: string): string => (obraMejora
+    ? `<button type="button" class="${clase}" data-pueblo-abrir="${e(obraMejora.id)}" aria-expanded="false" title="Ver los materiales de la subida">${html}</button>` : html);
   const guardado = Object.values(x.almacen).reduce((t, n) => t + n, 0);
   const k = x.capacidad > 0 ? Math.min(1, guardado / x.capacidad) : 0;
   const recursos = Object.entries(x.almacen).filter(([, n]) => n > 0);
@@ -328,7 +332,7 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
   const sub = `${nodo ? `${NOMBRE_NODO[nodo.tipo] ?? nodo.tipo} · ` : ''}a ${n0(distancia(x.posicion, a.posicion))} u de la plaza`;
   const chips = [
     x.batallaId ? '<span class="pueblo-alerta">⚔ ¡Atacado!</span>' : '',
-    mejorando ? `<span class="obra-chip activa" title="La mejora está en marcha: mira su obra en la lista">🔨 Subiendo a ${nivel + 1}</span>` : '',
+    mejorando ? abreObra(`🔨 Subiendo a ${nivel + 1}`, 'obra-chip activa') : '',
     // la fertilidad hace crecer las granjas; a la cría no le cambia nada (la ganadera, motor 3d05872)
     x.fertilidad !== undefined && cult.granjas ? `<span class="obra-chip" title="Fertilidad del punto de la aldea">🌱 ${coma(x.fertilidad)}</span>` : '',
     aldea ? '' : chipDeExtraccion(x, e),
@@ -344,7 +348,7 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
   return `<div class="pueblo-tarjeta ${aldea ? 'aldea' : 'extractor'}${x.batallaId ? ' atacado' : ''}">
     <div class="anillo-cab"><span class="pueblo-emblema" aria-hidden="true">${aldea ? RECURSO_ICONO[cult.produce] ?? '🌾' : iconoEdificio(x.tipo, 26)}</span>
       <span class="anillo-titulo"><strong>${e(nombreSinNivel(x))}</strong><small>${e(sub)}</small></span>
-      ${medallonNivel(nivel, mejorando ? 'en-obra' : '', `${aldea ? 'Aldea' : x.tipo === 'cantera' ? 'Cantera' : 'Mina'} de nivel ${nivel}`)}</div>
+      ${abreObra(medallonNivel(nivel, mejorando ? 'en-obra' : '', `${aldea ? 'Aldea' : x.tipo === 'cantera' ? 'Cantera' : 'Mina'} de nivel ${nivel}`), 'medallon-boton')}</div>
     ${chips ? `<div class="anillo-chips">${chips}</div>` : ''}
     <div class="pueblo-medida${k >= 0.9 ? ' lleno' : ''}" title="Almacén del pueblo: lo acarrea su carro a la plaza; lleno, deja de producir"><span>📦 Almacén</span>${barraAvance(k)}<small>${n0(guardado)} / ${n0(x.capacidad)}</small></div>
     ${recursos.length ? `<div class="pueblo-recursos">${recursos.map(([rr, n]) => fichaRecurso(rr, n, e)).join('')}</div>` : ''}

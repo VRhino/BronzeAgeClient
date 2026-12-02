@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.235.1] — 2026-12-02 · La subida de un pueblo abre su obra desde su tarjeta
+
+En Territorio, con la subida de nivel de un pueblo en marcha, el medallón del nivel que late y el chip «🔨 Subiendo a N» de su tarjeta son botones: abren la obra de la subida, con lo entregado y lo que falta de cada material. Antes no hacían nada y había que buscar el icono ⬆ en la fila.
+
 ## [0.235.0] — 2026-12-02 · Cargar la caravana de la plaza al salir con el ejército
 
 - **La caravana elegida se puede cargar**: a la derecha, debajo del carro, sus fichas dejan meter recursos del almacén de la plaza, con la barra de lo que cabe (lo que ya lleva más lo elegido; la capacidad sale del catálogo de carros y las políticas de la plaza, y el motor recorta a lo que quepa). Se carga al salir: tras engancharla a la puerta, una orden `cargarCaravana` por recurso; si alguna se rechaza, el aviso flotante dice cuál y por qué.
