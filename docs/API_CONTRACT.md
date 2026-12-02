@@ -20,8 +20,7 @@ Para el porqué de cada hueco y el orden en que conviene cerrarlos, ver
 
 ### Funciones disponibles en `apiCliente.ts`, pero sin llamada desde la UI actual
 
-- [ ] `GET /v1/sesiones/actual` — `obtenerWhoami()` no lo invoca nadie: hoy es código muerto. O se cablea o
-      se borra.
+Ninguna. `obtenerWhoami()` (`GET /v1/sesiones/actual`) se borró en 0.230.0 porque nadie la llamaba.
 
 ### Superficie de backend todavía no consumida por este cliente
 
@@ -338,8 +337,8 @@ Respuesta esperada:
 ```
 
 `gameId` es opcional. Sin él, la respuesta solo garantiza `usuarioId` y `esAdministradorGlobal`. `jugadorId` es
-el de la membresía: no trae el `heroeId`. El wrapper
-`obtenerWhoami()` existe en `apiCliente.ts` pero no lo invoca nadie.
+el de la membresía: no trae el `heroeId`. El cliente no lo usa (su wrapper, `obtenerWhoami()`, se borró en 0.230.0
+porque nadie lo llamaba).
 
 ### Tiempo real (WebSocket)
 

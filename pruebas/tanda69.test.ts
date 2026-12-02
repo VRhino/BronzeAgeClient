@@ -216,8 +216,8 @@ describe('el buey del molino', () => {
       const c = { proyeccion: { heroeId: 'h', facciones: [] }, asentamiento: a, cargo: null, escapar: esc, refrescar: () => {} } as unknown as ContextoPlaza;
       return htmlRecetas(c).match(/<small>([\d.,]+)\/min<\/small>/)?.[1] ?? '';
     };
-    expect(ritmo(false)).toBe('4');
-    expect(ritmo(true)).toBe('8');
+    expect(ritmo(false)).toBe('10');
+    expect(ritmo(true)).toBe('20');
   });
 });
 
@@ -230,7 +230,7 @@ describe('el cultivo de las aldeas', () => {
   test('lo que produce (y se le puede dejar) depende del cultivo: solo la ganadera tiene rebaño', () => {
     expect(produce(aldea('trigo'))).toEqual(['trigo']);
     expect(produce(aldea())).toEqual(['trigo']);
-    expect(produce(aldea('ganado'))).toEqual(['livestock', 'carne', 'leche']);
+    expect(produce(aldea('ganado'))).toEqual(['piel', 'carne', 'leche']);
     expect(produce(aldea('vid'))).toEqual(['uva']);
     expect(produce(aldea('oliva'))).toEqual(['aceituna']);
   });

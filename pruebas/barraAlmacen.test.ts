@@ -19,7 +19,7 @@ describe('barra del Almacén', () => {
     expect(conCobre).toHaveLength(5);
     expect(conCobre[4]).toBe('cobre');
     expect(recursosDeLaBarra(plaza('p1', base))).not.toContain('cobre');
-    const ocho = { ...base, cobre: 1, estano: 1, lingoteBronce: 1, livestock: 1 };
+    const ocho = { ...base, cobre: 1, estano: 1, lingoteBronce: 1, piel: 1 };
     const lleno = recursosDeLaBarra(plaza('p1', ocho));
     expect(lleno).toHaveLength(8);
     const nueve = recursosDeLaBarra(plaza('p1', { ...ocho, cuero: 5 }));

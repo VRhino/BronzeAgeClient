@@ -34,7 +34,7 @@ import { formacionesPermitidas, htmlExperienciaEscuadra, htmlSelectorFormacion }
 
 type Escapar = (valor: string) => string;
 
-export type PestanaBase = 'tropas' | 'equipo' | 'bienes' | 'loadouts' | 'heroe' | 'historial' | 'plazas';
+type PestanaBase = 'tropas' | 'equipo' | 'bienes' | 'loadouts' | 'heroe' | 'historial' | 'plazas';
 const PESTANAS: [PestanaBase, string][] = [['tropas', 'Tropas'], ['equipo', 'Equipo'], ['bienes', 'Bienes'], ['loadouts', 'Loadouts'], ['heroe', 'Héroe'], ['historial', 'Historial'], ['plazas', 'Plazas conocidas']];
 
 let pestana: PestanaBase = 'tropas';
@@ -43,8 +43,7 @@ let pagarCon: PagarCon | null = null;
 /** El informe de plaza abierto en «Plazas conocidas». */
 let informeAbierto: string | null = null;
 
-export function elegirPestanaBase(x: PestanaBase): void { pestana = x; soltarBorrador(); }
-export const pestanaBase = (): PestanaBase => pestana;
+function elegirPestanaBase(x: PestanaBase): void { pestana = x; soltarBorrador(); }
 /** Con un loadout a medio editar la ventana no se repinta sola (se llevaría lo escrito). */
 export const baseOcupada = (): boolean => pestana === 'loadouts' && editandoLoadout();
 

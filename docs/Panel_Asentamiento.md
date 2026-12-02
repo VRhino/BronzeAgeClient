@@ -230,7 +230,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > la residencia (casa) y la capital (corona), al blasón; la ocupación, a una franja arriba al centro. Las Misiones y el Tablón de la
 > plaza, al botón «Misiones» de la barra. El campamento y el pueblo conservan su columna derecha.
 
-> **Centro urbano › Edificios** (0.84.0, 2026-11-02, `ui/panelObras.ts`; banco `pruebas/plaza/`): tres plegables con aire de juego de
+> **Centro urbano › Edificios** (0.84.0, 2026-11-02, `ui/panelObras.ts`): tres plegables con aire de juego de
 > estrategia, más iconos que texto. **Edificios**: rejilla «Construir» (icono y coste en chips, en rojo lo que falta en el almacén, candado
 > si no se puede) y una tarjeta por tipo (icono, ×N, nivel en rombos, insignias 🔨 obra / ⬆ mejora / ⏸ parado / ⚠ dañado, botón ⬆ de
 > mejorar y barra de la mejora). **Obras**: lo que está en obra con barra de avance estimada (duración del catálogo × políticas) y lo que
@@ -253,6 +253,10 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 >
 > **La barra de Población, Almacén y Estado, arriba al centro desde 0.112.0** (2026-11-03): en el hueco entre el blasón y el panel de
 > misiones, en una fila (el Almacén estira y, si no cabe, pasa sus recursos a dos filas); abajo solo queda el riel.
+>
+> **La ventana del Estado** (0.230.0, Víctor 2026-12-02): un clic en la placa del Estado (en tu plaza, si llega alguno de sus medidores) abre
+> una ventana con «Lo que come la plaza» (la población y la guarnición, por hora) y «Pausar consumo» (los interruptores del Gobernador y el
+> Tesorero; a los demás, solo lo pausado). Antes iban en la ventana del Almacén, que se queda con la barra, la extracción, la reserva y los talleres.
 >
 > **Construcción desde 0.110.0** (2026-11-03, Víctor: «solo mostrar lo que se puede hacer»). Ya no es una ventana: el botón del riel (solo con
 > cargo de Gobernador o Maestro de Obras, que es a quien el motor deja tocar la cola y la auto-construcción) cambia el riel por un cajón abajo
@@ -288,7 +292,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > Mercado del mismo nivel. La flota del Mercado (Caravanas) cuenta su cupo y el de la «Ampliación de Flota» (`cupoDeFlota`) y lo dice en la
 > cabecera («Mercado nivel N · Albergue nivel K»). Un clic en él, en la vista 3D, abre el Mercado en Caravanas.
 >
-> **Centro urbano › subida de nivel, Resumen y Cargos** (0.86.0, 2026-11-02, `ui/panelCentro.ts`; banco `pruebas/centro/`). **Subida**: tarjeta
+> **Centro urbano › subida de nivel, Resumen y Cargos** (0.86.0, 2026-11-02, `ui/panelCentro.ts`). **Subida**: tarjeta
 > con el escudo de ahora ➜ el del nivel siguiente (apagado, o dorado si se puede), un piloto por requisito (verde, rojo, gris = lo comprueba el
 > servidor), el tiempo de obra y el botón ⬆; los requisitos, con barras (pesants, artesanos, pueblos), los edificios pedidos en iconos
 > (encendidos si están en marcha) y el coste en chips. Durante la obra, su barra y lo que falta. Desde 0.98.0 es la ventana «Subir de nivel»
@@ -299,21 +303,21 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > silla por cargo con su emblema (lápiz para cambiar, ＋ en una vacante) y los residentes en ranking (medallas, emblemas de sus cargos, barra de
 > puntos), en la ventana Gobierno.
 >
-> **Reclutamiento y Taberna** (0.87.0, 2026-11-02, `ui/reclutamiento.ts`, `ui/panelIntel.ts`; banco `pruebas/centro/`). **Reclutamiento**: la ficha
+> **Reclutamiento y Taberna** (0.87.0, 2026-11-02, `ui/reclutamiento.ts`, `ui/panelIntel.ts`). **Reclutamiento**: la ficha
 > de la tropa como una carta (retrato, escalón en estrellas, poder y velocidad en barras contra lo mejor del catálogo, liderazgo, hombres libres,
 > tu escuadra con su barra, coste en chips y botón Reclutar / Reponer / Completa) y una rejilla por edificio militar con barra de escuadra en cada
 > casilla. **Taberna**: cabecera con oro y Miradas en ojos, tarjetas de servicio (Mirada, Informe) con el precio en chip, Miradas con su barra de
 > tiempo e Informes con el nivel en escudo; el Informe abierto con edificios y guarnición en iconos y la muralla en barras.
 >
-> **Las cinco ideas del motor 906fb24** (0.200.0, 2026-11-10; bancos `pruebas/hud/`, `pruebas/centro/`, `pruebas/taberna/`). **Reclutamiento**: el
+> **Las cinco ideas del motor 906fb24** (0.200.0, 2026-11-10). **Reclutamiento**: el
 > ciudadano que no reside recluta escuadras nuevas a la columna con la que entró (si no está vetado y la plaza no lo cerró; tiene que caber en su
 > Liderazgo), con una línea encima del árbol que lo explica; el Gobernador y el General residentes tienen el interruptor «Cerrar el reclutamiento
 > a los ciudadanos» (`ui/reclutamiento.ts`). **Taberna**: la tarjeta «Rumores» con las vetas de estaño de la región (`ui/rumores.ts`), sin botón si
-> la Facción ya las tiene exploradas. **Almacén**: «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
+> la Facción ya las tiene exploradas. **Almacén** (desde 0.230.0, en la ventana del Estado): «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
 > (`ui/consumoPausado.ts`); lo pausado sale en la Nutrición, el tooltip del recurso y la ventana de Facción. **Ascenso**: la solvencia es un aviso
 > debajo de la tarjeta (`insolvenciaAscenso`), no un requisito.
 >
-> **Lo que trae un informe de región** (0.198.0, 2026-11-10, `ui/tabernaRegion.ts`; banco `pruebas/taberna/?ver=intel`). En «Tus informes de
+> **Lo que trae un informe de región** (0.198.0, 2026-11-10, `ui/tabernaRegion.ts`). En «Tus informes de
 > región», cada informe con algo que ver es un botón (el de órdenes, solo mientras se ven; caducado se queda como texto) que abre debajo, uno a la
 > vez, lo que trae: la lista de las plazas de su región (las que ves y las de tu memoria, sin las de tu Facción ni las de una Facción en guerra
 > con la tuya, como el motor), por nombre, con el nivel en escudo, su Facción, el sitio y de cuándo es la ficha, y un buscador arriba (nombre o
@@ -321,7 +325,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > ▲ ventas y ▼ compras y un clic abre sus órdenes (cantidad, recurso, precio y caducidad; solo para verlas, se toman desde el Mercado › Región);
 > las que no tienen dicen «sin órdenes» y no se abren.
 >
-> **Mercado** (0.88.0, 2026-11-02, `ui/panelMercado.ts`, `ui/panelTrueques.ts`; banco `pruebas/centro/`). **Órdenes**: una boleta con ▲ Vender
+> **Mercado** (0.88.0, 2026-11-02, `ui/panelMercado.ts`, `ui/panelTrueques.ts`). **Órdenes**: una boleta con ▲ Vender
 > (ámbar) / ▼ Comprar (azul), el almacén como inventario de casillas (lo que hay primero; lo vacío, apagado), cantidad y precio con lo que se cobra
 > o paga, y las órdenes en pie como fichas con su barra de cumplido. **Caravanas**: cabecera con el Mercado, los cupos de caravanas y carros en
 > casillas, el Liderazgo de escolta y «＋ Crear»; cada caravana, una tarjeta con su carreta, el color de su estado, cuatro cifras (carga, velocidad
@@ -331,7 +335,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > Todos los rechazos salen flotando.
 >
 > **Muralla, Puerta, Tesorería y Fundación** (0.89.0, 2026-11-02, `ui/panelMuralla.ts`, `ui/panelPuerta.ts`, `ui/panelAliados.ts`,
-> `ui/panelTesoreria.ts`, `ui/panelFundacionDePlaza.ts`; banco `pruebas/centro/`). **Muralla**: el plano de los anillos celda a celda (en pie del
+> `ui/panelTesoreria.ts`, `ui/panelFundacionDePlaza.ts`). **Muralla**: el plano de los anillos celda a celda (en pie del
 > color de su material, la que se levanta latiendo, lo que falta punteado, puertas y torres), una tarjeta por anillo (escudo de nivel, material,
 > puertas contadas como aberturas, torres, celdas, multiplicador de defensa `1 + (bono − 1) × integridad / puertas`, barra de obra o de mejora, la
 > celda en curso y el coste por celda con la tarifa acumulada o la diferencia al mejorar) y los tres anillos como casillas para trazar, con candado
@@ -342,7 +346,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > plegadas). **Fundación**: la carreta con su coste en fichas, los requisitos como pilotos con su porqué y las caravanas en tarjetas con la barra de
 > lo que les queda antes de caducar. Todos los rechazos salen flotando.
 >
-> **Misiones, Tablón y Territorio** (0.90.0, 2026-11-02, `ui/misiones.ts`, `ui/tablon.ts`, `ui/pueblos.ts`; banco `pruebas/centro/`). **Misiones**:
+> **Misiones, Tablón y Territorio** (0.90.0, 2026-11-02, `ui/misiones.ts`, `ui/tablon.ts`, `ui/pueblos.ts`). **Misiones**:
 > cartas con sello (📜 en curso, 🏆 cumplida), objetivos en barras doradas, la recompensa en fichas como en el diario, «◇ Seguir» en la cabecera y
 > «🎁 Reclamar» que late en la cumplida; las hechas, en fichas plegadas. **Tablón**: cada columna con su cabecera (lo que falta para renovarse y la
 > barra del periodo), las misiones en las mismas cartas (👥 grupal, 👤 individual) y la elección de la semana que viene en casillas. **Territorio**:
@@ -361,13 +365,13 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > `factor` de `PUEBLOS_EXTRACTORES.extractor.niveles`, sin cifras por minuto). «⬆ Nivel N» con su coste sale solo al Gobernador o al Maestro de
 > Obras residente y dentro, sin mejora en marcha y con la plaza ya en el nivel operativo que pide el siguiente (`nivelMadre`); manda
 > `mejorarAldea`. Su obra se llama «Mejora de la mina (o de la cantera) a nivel N» y no ocupa cupo. Dentro del pueblo, el Resumen dice su nivel
-> y lo que saca, y «Mejorar a nivel N» (la aldea igual) sale solo a quien tiene ese cargo en la madre (`ui/cargosPlaza.ts`). Banco:
-> `/pruebas/hud/?ventana=territorio&minas=1`. Pruebas en `pruebas/extractoresPorNivel.test.ts`.
+> y lo que saca, y «Mejorar a nivel N» (la aldea igual) sale solo a quien tiene ese cargo en la madre (`ui/cargosPlaza.ts`).
+> Pruebas en `pruebas/extractoresPorNivel.test.ts`.
 >
 > **La aldea ganadera** (0.203.0, motor `3d05872`): un cultivo más al marcar la aldea (`ganado`, desde el nivel 1), y la carta se llama
 > «Aldea ganadera». Solo corrales y rebaño, sin granjas: su tarjeta y su Resumen dicen sus corrales y su rebaño, sin fertilidad; se le deja
 > ganado, carne y leche. Sus sitios, en la tierra del trigo. La aldea de trigo ya no tiene corrales. La Granja de la fundación tiene un solo
-> nivel (sin «Mejorar») y el nivel 2 pide una Leñera y dos pueblos activos, todo desde los datos. Banco: `/pruebas/hud/?ventana=territorio&aldeas=1`.
+> nivel (sin «Mejorar») y el nivel 2 pide una Leñera y dos pueblos activos, todo desde los datos.
 > Pruebas en `pruebas/aldeaGanadera.test.ts`.
 >
 > **Avanzadas en Territorio** (0.174.0, `ui/pueblos.ts`, `tarjetaAvanzada`): cada una con su icono de etapa, la guarnición (de serie y de

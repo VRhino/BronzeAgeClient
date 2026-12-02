@@ -32,7 +32,7 @@ function u16(r: Raster | undefined): RasterU16 | undefined {
 const punto = (p: { x: bigint; y: bigint } | undefined) => ({ x: Number(p?.x ?? 0n) / MIL, y: Number(p?.y ?? 0n) / MIL });
 
 /** Los tipos de nodo que el motor carga en su mapa (crates/nucleo/src/economia.rs, `Mapa`), en ese orden de artefacto. */
-const TIPOS_DEL_MOTOR = new Set(['piedra', 'livestock', 'oro', 'cobre', 'estano', 'hierro']);
+const TIPOS_DEL_MOTOR = new Set(['piedra', 'oro', 'cobre', 'estano', 'hierro']);
 
 /**
  * El id de cada nodo como lo usa el motor: `nodo-N`, con N su posición entre los nodos del artefacto de esos tipos (el motor los indexa así).
@@ -71,11 +71,6 @@ export function mapaDesdeArtefacto(a: ArtefactoDeMundo): MapaGenerado {
 // ─────────────────────────── caché en IndexedDB ───────────────────────────
 
 const cache = cacheDeUno('bronzeage-mundo', 'artefactos');
-
-/** El hash del artefacto que hay en caché (para `Hola.mundo_hash_conocido`), si hay alguno. */
-export function hashEnCache(): Promise<string | undefined> {
-  return cache.clave();
-}
 
 /** El mapa del mundo vigente: de la caché si coincide el hash; si no, lo baja de `url` y lo guarda. */
 export async function cargarMundo(base: string, url: string, hash: string): Promise<{ mapa: MapaGenerado; artefacto: ArtefactoDeMundo }> {

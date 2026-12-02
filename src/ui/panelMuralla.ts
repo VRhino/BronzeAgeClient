@@ -2,9 +2,9 @@
 // Con aire de juego (2026-11-02): el plano de los anillos (celda a celda: en pie, la que se levanta, lo que falta, puertas y torres), una tarjeta por
 // anillo con su escudo de nivel, material, puertas, torres, bono de defensa, barra de obra y coste por celda, y los tres anillos posibles como
 // casillas para trazar el siguiente. Se desactiva lo que el servidor rechazaría seguro (no residir, no tener cargo, otro anillo en obra) diciendo por
-// qué; su rechazo sale flotando. `renderPestanaMuralla` (`#/legacy`) sigue con su forma de siempre.
+// qué; su rechazo sale flotando.
 import { bloqueDeDatos } from '../apiCliente';
-import type { Asentamiento, Recinto } from '../tiposDominio';
+import type { Recinto } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { mostrar as mostrarAviso } from './avisos';
 import { confirmar } from './dialogo';
@@ -194,6 +194,3 @@ function cablear(c: ContextoPlaza): void {
 const visible = (c: ContextoPlaza): boolean => (c.asentamiento.nivelActual ?? c.asentamiento.nivel) >= NIVEL_MINIMO_MURALLA || (c.asentamiento.recintos ?? []).length > 0;
 
 export const SUBPESTANA_MURALLA: SubpestanaPlaza = { id: 'muralla', etiqueta: 'Muralla', html, cablear, visible };
-
-/** Solo para el banco: el plano suelto. */
-export const planoDeMuralla = (a: Asentamiento): string => plano(a.recintos ?? []);

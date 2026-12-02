@@ -178,8 +178,8 @@ condición previa de todo lo demás que involucre moverse por el mapa, incluido 
       backend, no en este cliente.
 - [ ] `GET /v1/jugador/partidas/{gameId}/batallas/{battleId}/asignacion` — el token con el que el jugador entra en
       el servidor de batalla de Unity (doc 02 §3.4). Solo sirve con `SERVIDORES_BATALLA`.
-- [ ] `GET /v1/sesiones/actual` — `obtenerWhoami()` existe en `apiCliente.ts` y **no lo invoca nadie**: hoy
-      es código muerto. O se cablea (para conocer el rol real en la partida) o se borra.
+- [ ] `GET /v1/sesiones/actual` — el cliente no lo usa: su wrapper, `obtenerWhoami()`, se borró en 0.230.0 porque nadie
+      lo llamaba.
 
 ## 2. Comandos: 23 de 76
 

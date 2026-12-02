@@ -158,7 +158,7 @@ describe('el tooltip de los recursos del Almacén', () => {
 
   test('en ningún recurso sale otra cifra que la de los multiplicadores y el nivel del mantenimiento', () => {
     conTecnologias('canteria', 'metalurgia_cobre', 'aleacion_bronce', 'carros_guerra');
-    for (const r of ['trigo', 'madera', 'piedra', 'oro', 'pan', 'harina', 'carne', 'leche', 'queso', 'cebada', 'uva', 'vino', 'cobre', 'lingoteCobre', 'cuero', 'livestock', 'chatarraBronce']) {
+    for (const r of ['trigo', 'madera', 'piedra', 'oro', 'pan', 'harina', 'carne', 'leche', 'queso', 'cebada', 'uva', 'vino', 'cobre', 'lingoteCobre', 'cuero', 'piel', 'chatarraBronce']) {
       const t = sinEtiquetas(htmlTipRecurso(plaza(1), r))
         .replace(/×\d+(,\d+)?/g, '')
         .replace(/desde el nivel \d/g, '');
@@ -167,9 +167,9 @@ describe('el tooltip de los recursos del Almacén', () => {
     sinFaccion();
   });
 
-  test('el pan: lo comen los pesants, sin la ración, y sale del horno', () => {
+  test('el pan: lo comen todos, solo hace crecer a los pesants, y sale del horno', () => {
     const t = sinEtiquetas(htmlTipRecurso(plaza(1), 'pan'));
-    expect(t).toContain('Lo comen los pesants');
+    expect(t).toContain('Lo comen todos los tipos de población, a partes iguales con los demás básicos');
     expect(t).not.toContain('por cabeza');
     expect(t).toContain('los pesants crecen ×2');
     expect(t).toContain('De dónde sale');
@@ -181,7 +181,7 @@ describe('el tooltip de los recursos del Almacén', () => {
     expect(t).toContain('Lo comen todos los tipos de población');
     expect(t).toContain('todos los tipos de población crecen ×');
     expect(t).not.toContain('clases');
-    expect(t).toContain('La guarnición lo come junto al trigo, una ración por soldado');
+    expect(t).toContain('La guarnición también lo come, a partes iguales con los demás básicos');
     expect(t).toContain('Los rebaños de las aldeas ganaderas');
   });
 

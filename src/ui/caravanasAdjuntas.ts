@@ -27,11 +27,6 @@ const cargaTotal = (c: Caravana): number => Object.values(c.contenido ?? {}).red
 /** El motivo de un botón apagado a la vista solo si cabe en una línea; si no, queda en el `title` del botón y en la ayuda. */
 const corto = (motivo: string, e: Escapar): string => (motivo.length <= 70 ? `<small>${e(motivo)}</small>` : '');
 
-/** Tuya si lo dice su `faccionId` o, sin él, si sale de una plaza tuya (la flota comercial). */
-function esDeMiFaccion(p: ProyeccionJugador, c: Caravana): boolean {
-  return c.faccionId ? c.faccionId === p.faccionId : conocidos(p).some((a) => a.id === c.origenAsentamientoId && a.faccionId === p.faccionId);
-}
-
 /** Todo asentamiento que conoces: el que pisas, los que ves y los recordados. En el mundo `asentamientos` va vacío: tus plazas llegan como avistadas o recordadas, sin almacén. */
 function conocidos(p: ProyeccionJugador): { id: string; nombre?: string; faccionId?: string; posicion: Punto }[] {
   return [...p.asentamientos, ...p.asentamientosAvistados, ...p.asentamientosConocidos.map((a) => ({ ...a, id: a.asentamientoId }))];
@@ -48,19 +43,6 @@ function htmlStock(p: ProyeccionJugador, plazas: { id: string; nombre?: string }
 
 function nombreDe(p: ProyeccionJugador, id: string): string {
   return conocidos(p).find((a) => a.id === id)?.nombre ?? id;
-}
-
-/** Qué impide enganchar esa caravana a tu columna ahora, o `''`. Orientativo: decide `adjuntarCaravana` (engine/ejercitos.ts). */
-export function motivoParaEnganchar(p: ProyeccionJugador, col: Ejercito, c: Caravana): string {
-  if (!esDeMiFaccion(p, c)) return 'No es de tu Facción.';
-  if (p.ejercitos.some((x) => x.id !== col.id && x.caravanasAdjuntasIds?.includes(c.id))) return 'Va enganchada a otro ejército.';
-  const deFundacion = c.titularId !== undefined;
-  if (deFundacion && c.titularId !== p.heroeId && c.estado !== 'retornando') return 'La Caravana de Fundación la lleva su titular.';
-  const libre = c.estado === 'disponible' || c.estado === 'aparcada' || (deFundacion && c.estado === 'retornando');
-  if (!libre) return `Está ${ESTADO[c.estado ?? 'disponible']}: solo se engancha una caravana suelta o aparcada, no una ya despachada.`;
-  const lejos = distancia(c.posicionActual, col.posicionActual);
-  if (lejos > radioDeReabastecimiento()) return `Está a ${Math.ceil(lejos)} de tu columna: hay que estar a ${radioDeReabastecimiento()} o menos.`;
-  return '';
 }
 
 /** ¿Hay algo que hacer a la puerta de la plaza `plazaId` con las caravanas de tu columna? Cargar (de una plaza de tu Facción) o entregar un trueque (a la que recibe). */

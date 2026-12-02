@@ -102,9 +102,6 @@ function cerrar(): void {
   intervalos = [];
 }
 
-/** ¿Está abierto? */
-export const rendimientoAbierto = (): boolean => caja !== null;
-
 /** Abre o cierra el panel. */
 export function alternarRendimiento(abrirlo = !caja): void {
   if (abrirlo) abrir();

@@ -160,7 +160,6 @@ export function accionesDe(p: ProyeccionJugador, donde: DondeObjeto | 'equipo', 
 let elegida: { donde: DondeObjeto | 'equipo'; clave: number | SlotEquipo } | null = null;
 /** Qué rejilla enseña el centro en el móvil horizontal (dos botones: Mochila y Almacén); en el escritorio se ven las dos. */
 let vistaCasillas: DondeObjeto = 'mochila';
-export function elegirObjeto(x: typeof elegida): void { elegida = x; }
 
 /** La clase CSS del color de su rareza (`r-rara`…). */
 export const rarezaDeObjeto = (id: string): string => { const t = fichaDeObjeto(id)?.tier; return t ? `r-${claveDeRareza(t)}` : 'r-ninguna'; };

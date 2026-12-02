@@ -34,7 +34,7 @@ const aldea = (cultivo: string, nivelAldea = 1): PuebloDeMapa =>
 describe('la aldea ganadera', () => {
   test('se llama así, da lo del rebaño y nada de granjas; la de trigo, solo trigo', () => {
     expect(nombreDePueblo(aldea('ganado', 2))).toBe('Aldea ganadera (nivel 2)');
-    expect(produce(aldea('ganado'))).toEqual(['livestock', 'carne', 'leche']);
+    expect(produce(aldea('ganado'))).toEqual(['piel', 'carne', 'leche']);
     expect(produce(aldea('trigo'))).toEqual(['trigo']);
   });
 
@@ -89,10 +89,10 @@ describe('la Granja, el ganado y la guarnición', () => {
     expect(t).toContain('no sube de nivel');
   });
 
-  test('el ganado sale de los rebaños de las aldeas ganaderas; la carne la come la guarnición junto al trigo', () => {
-    const ganado = sinEtiquetas(htmlTipRecurso(plaza, 'livestock'));
+  test('la piel sale de los rebaños de las aldeas ganaderas; la carne la come también la guarnición', () => {
+    const ganado = sinEtiquetas(htmlTipRecurso(plaza, 'piel'));
     expect(ganado).toContain('Los rebaños de las aldeas ganaderas');
     expect(ganado).not.toContain('Las aldeas de ganado');
-    expect(sinEtiquetas(htmlTipRecurso(plaza, 'carne'))).toContain('La guarnición lo come junto al trigo');
+    expect(sinEtiquetas(htmlTipRecurso(plaza, 'carne'))).toContain('La guarnición también lo come');
   });
 });

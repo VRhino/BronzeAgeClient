@@ -32,7 +32,6 @@ let seleccion: SeleccionEdificio | null = null;
 let alCambiar: () => void = () => undefined;
 
 export const edificioSeleccionado = (): SeleccionEdificio | null => seleccion;
-export const tipoSeleccionado = (): string | null => seleccion?.tipo ?? null;
 
 const internosDe = (a: Asentamiento): Edificio[] => (a.edificios ?? []).filter((e) => (e.ambito ?? 'asentamiento') !== 'mapa');
 const nombreDe = (tipo: string): string => EDIFICIO_NOMBRE[tipo] ?? tipo;
@@ -404,7 +403,7 @@ function produccionBase(tipo: string, nivel: number, alCargar: () => void): { re
     const clave = Object.keys(fuente).find((k) => k.startsWith('produccionBase') && typeof fuente[k] === 'number');
     if (!clave) continue;
     const r = clave.slice('produccionBase'.length);
-    const recurso = r === 'Livestock' ? 'livestock' : r.charAt(0).toLowerCase() + r.slice(1);
+    const recurso = r.charAt(0).toLowerCase() + r.slice(1);
     const trabajadores = Number(delNivel.trabajadoresRequeridos ?? cat.trabajadoresRequeridos ?? 0);
     return { recurso, base: Number(fuente[clave]), trabajadores };
   }
@@ -492,24 +491,6 @@ export function htmlExtraccion(c: ContextoPlaza): string {
 
 /** Clase de color de una cifra: verde si suma, rojo si resta, gris si es cero. */
 const signo = (n: number): string => (n > 0 ? 'cifra-pos' : n < 0 ? 'cifra-neg' : 'cifra-cero');
-
-/** Producción: el almacén, la extracción y los talleres. */
-export function htmlProduccionYRecetas(c: ContextoPlaza): string {
-  return `${htmlExtraccion(c)}${htmlRecetas(c)}`;
-}
-
-/** El resumen de la producción para la cabecera del plegable: avisos en iconos (almacén lleno, recursos a la baja, extractores parados). */
-export function resumenProduccion(c: ContextoPlaza): string {
-  const recursos = recursosDelAlmacen(c.asentamiento);
-  const llenos = recursos.filter(([, x]) => x.capacidad > 0 && x.cantidad >= x.capacidad).length;
-  const bajan = recursos.filter(([, x]) => flujosDe(x).neto < 0).length;
-  const parados = (c.asentamiento.edificios ?? []).filter((x) => x.estado === 'activo' && x.pausadoPorAlmacenLleno).length;
-  return [
-    bajan ? `<span class="obra-chip baja" title="${bajan} recurso(s) a la baja">▼ ${bajan}</span>` : '',
-    llenos ? `<span class="obra-chip lleno" title="${llenos} recurso(s) con el almacén lleno">📦 ${llenos}</span>` : '',
-    parados ? `<span class="obra-chip parado" title="${parados} edificio(s) parados por almacén lleno">⏸ ${parados}</span>` : '',
-  ].join('');
-}
 
 export function cablearProduccionYRecetas(c: ContextoPlaza): void {
   cablearRecetas(c);

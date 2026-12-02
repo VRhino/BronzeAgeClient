@@ -132,14 +132,14 @@ describe('pausar el consumo', () => {
     expect(pausaConsumo(proy(deVisita), deVisita)).toBe(false);
   });
 
-  test('un interruptor por bien que la plaza tiene, produce o tiene pausado; nunca el trigo', () => {
+  test('un interruptor por bien que la plaza tiene, produce o tiene pausado, el trigo incluido', () => {
     const a = { ...tesorero, consumoPausado: ['aceite'] };
     const html = htmlPausarConsumo(proy(a), a, e);
     expect(html).toContain('data-consumo-pausar="carne"');
     expect(html).toContain('data-consumo-pausar="pan"');
     expect(html).toContain('data-consumo-pausar="aceite" checked');
     expect(html).not.toContain('data-consumo-pausar="vino"');
-    expect(html).not.toContain('data-consumo-pausar="trigo"');
+    expect(html).toContain('data-consumo-pausar="trigo"');
   });
 
   test('a los demás, solo lo pausado y sin interruptores', () => {
@@ -156,6 +156,14 @@ describe('pausar el consumo', () => {
     expect(lineaDeNutricion(a)).toContain('Consumo pausado');
     expect(htmlEstadoPie(a, e)).toContain('Consumo pausado');
     expect(lineaDeNutricion(plaza())).toBeNull();
+  });
+
+  test('la placa del Estado abre su ventana solo en la barra de la plaza (0.230.0), no en la de Facción', () => {
+    const a = plaza({ nutricionPoblacion: 80 });
+    expect(htmlEstadoPie(a, e, true)).toContain('data-abrir-estado');
+    expect(htmlEstadoPie(a, e, true)).toContain('Clic: lo que come la plaza');
+    expect(htmlEstadoPie(a, e)).not.toContain('data-abrir-estado');
+    expect(htmlEstadoPie(plaza(), e, true)).toBe('');
   });
 
   test('cada cambio manda pausarConsumo; un rechazo lo devuelve atrás y sale flotando', async () => {

@@ -175,14 +175,6 @@ export interface RespuestaLogin {
   nick: string;
 }
 
-export interface RespuestaWhoami {
-  usuarioId: string;
-  esAdministradorGlobal: boolean;
-  gameId?: string;
-  rol?: string | null;
-  jugadorId?: string | null;
-}
-
 export interface RespuestaComando {
   resultado: {
     ok: boolean;
@@ -480,14 +472,6 @@ export function cerrarSesion(anular = false): void {
   localStorage.removeItem(STORAGE_KEY_SESION);
   localStorage.removeItem(STORAGE_KEY_USUARIO);
   localStorage.removeItem(STORAGE_KEY_GAME_ID);
-}
-
-export function getUsuarioActual(): string | null {
-  return usuarioMemoria;
-}
-
-export async function obtenerWhoami(_gameId?: string): Promise<RespuestaWhoami> {
-  return { usuarioId: cuentaIdMemoria ?? '', esAdministradorGlobal: false, gameId: PARTIDA, jugadorId: sesion?.bienvenida?.heroeId ?? null };
 }
 
 /** Con el motor no hace falta unirse: la cuenta entra en la partida del servidor al abrir la sesión. */

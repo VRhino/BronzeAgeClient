@@ -133,7 +133,7 @@ export function alternarRecursoDeLaBarra(a: Asentamiento, recurso: string): bool
 
 /** Lo último que se vio de cada clase de cada plaza, para la flecha: el valor, hacia dónde cambió la última vez y cuándo. */
 const vistoPob = new Map<string, { valor: number; dir: 1 | -1 | 0; en: number }>();
-/** Olvida lo visto (al cambiar de partida; los bancos, para empezar de cero). */
+/** Olvida lo visto (al cambiar de partida). */
 export function olvidarFlechasPob(): void { vistoPob.clear(); }
 /** Cuánto dura la flecha tras un cambio (la gente llega a ratos). */
 const FLECHA_MS = 5 * 60_000;
@@ -293,8 +293,9 @@ function fijarEstadoVisible(si: boolean): void {
   estadoMemoria = si;
 }
 
-/** Estado: mantenimiento y nutrición de 0 a 100, en verde, ámbar o rojo, con su palabra y qué los mueve en el letrero. */
-export function htmlEstadoPie(a: Asentamiento, esc: Escapar): string {
+/** Estado: mantenimiento y nutrición de 0 a 100, en verde, ámbar o rojo, con su palabra y qué los mueve en el letrero. `abrir`: un clic en la
+ * placa abre la ventana del Estado (`data-abrir-estado`, solo en la barra de la plaza), con lo que come la plaza y su consumo pausado. */
+export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): string {
   if (!estadoVisible()) return '';
   const medida = (icono: string, nombre: string, valor: number, palabras: Record<Tono, string>, ayuda: string[]): string => {
     const tono = tonoDe(valor);
@@ -308,19 +309,21 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar): string {
     ]) : '',
     typeof a.nutricionPoblacion === 'number' ? medida('🍞', 'Nutrición', a.nutricionPoblacion, { bien: 'Bien comidos', medio: 'Escasea', mal: 'Hambre' }, [
       'Sube con comida en el almacén y baja sin ella.',
-      'Cada tipo de población come primero lo suyo (carne todos; pan los pesants, queso los artesanos, vino, cerveza y los dos aceites la nobleza) y el trigo pone lo que falte.',
-      'Cada bien que comen hace crecer más a su tipo de población.',
+      'Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás; sin nada que comer llega el hambre.',
+      'Cuanta más variedad, más sacia la comida y menos se come.',
+      'Cada bien que comen hace crecer más a su tipo de población, en la medida en que llega a su parte.',
       'Con poca, la gente crece despacio; a cero, muere.',
       ...lineasDeComida(a),
       ...(lineaDeNutricion(a) ? [lineaDeNutricion(a)!] : []),
+      ...(abrir ? ['Clic: lo que come la plaza y pausar el consumo'] : []),
     ]) : '',
   ].join('');
-  return piezas ? grupo('estado', 'Estado', piezas) : '';
+  return piezas ? grupo('estado', 'Estado', piezas, abrir ? ' data-abrir-estado role="button" tabindex="0" title="Abrir el Estado"' : '') : '';
 }
 
 /** Las tres placas, cada una solo si tiene algo (de una plaza ajena no llegan ni la población ni los medidores ni el almacén). */
 export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, alCargar?: () => void, o: { construir?: boolean } = {}): string {
-  return htmlPoblacionPie(a, esc, alCargar, o) + htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc);
+  return htmlPoblacionPie(a, esc, alCargar, o) + htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true);
 }
 
 // ---------------------------------------------------------------- el blasón

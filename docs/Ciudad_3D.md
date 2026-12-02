@@ -204,7 +204,7 @@ con la planta en SVG como minimapa (`svgPlanoAvanzada`).
   almacén, el granero, el patio de armas y el pozo.
 - **En ruinas**: los edificios son escombro y la muralla queda en pie solo en parte.
 - La calle va de la puerta (abajo, dos celdas) a la torre, y el camino sale de la puerta hacia fuera. Sin WebGL, la planta en 2D.
-- Banco: `pruebas/avanzadas/` (`?etapa=1|2|3`, `&ruinas=1`, `&parte=…`). Prueba: nada pisa la muralla ni la calle (`pruebas/avanzadas.test.ts`).
+- Prueba: nada pisa la muralla ni la calle (`pruebas/avanzadas.test.ts`).
 
 ## Manejo
 

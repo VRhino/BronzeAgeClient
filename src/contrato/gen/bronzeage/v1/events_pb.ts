@@ -367,6 +367,8 @@ export const EventoDominioSchema: GenMessage<EventoDominio> = /*@__PURE__*/
 
 /**
  * Una batalla de Unity se abrió. Con `contexto` de asedio y `convocatoria_hasta_ms` el cliente ofrece unirse (mira `Batalla.lado_para_unirse`).
+ * En una batalla de caravana, `contexto` trae los carros sin su `carga` (desde el 2026-11-29): el hecho lo oye toda la Facción de los dos bandos, y la carga solo la
+ * ven los que combaten, en el ticket.
  *
  * @generated from message bronzeage.v1.BatallaAbierta
  */

@@ -11,11 +11,3 @@ export function aplicarNiebla(destino: NieblaProyectada | undefined, llega: Nieb
   }
   return destino;
 }
-
-/** Estado de una celda de la niebla: 0 nunca vista, 1 vista alguna vez, 2 a la vista ahora. */
-export function estadoCelda(n: NieblaProyectada, columna: number, fila: number): 0 | 1 | 2 {
-  const i = fila * n.columnas + columna;
-  const bit = (m: Uint8Array) => ((m[i >> 3] ?? 0) >> (i & 7)) & 1;
-  if (bit(n.visibles)) return 2;
-  return bit(n.celdas) ? 1 : 0;
-}

@@ -67,7 +67,7 @@ interface Def {
   niveles?: Record<string, Nivel>;
   [clave: string]: unknown;
 }
-interface Bien { clases: string[]; racion: number; modificador: number }
+interface Bien { categoria: string; aporte: number; clases: string[]; modificador: number }
 interface Requisito { edificios?: string[]; edificiosConNivel?: Record<string, number>; nivelInternoMinimo?: Record<string, number> }
 
 const catalogo = (): Record<string, Def> | null => bloqueDeDatos<Record<string, Def>>('EDIFICIO_CATALOGO');
@@ -93,7 +93,7 @@ function produccionBaseDe(fuente: Record<string, unknown>): { recurso: string; b
   const clave = Object.keys(fuente).find((k) => k.startsWith('produccionBase') && typeof fuente[k] === 'number');
   if (!clave) return null;
   const r = clave.slice('produccionBase'.length);
-  return { recurso: r === 'Livestock' ? 'livestock' : r.charAt(0).toLowerCase() + r.slice(1), base: Number(fuente[clave]) };
+  return { recurso: r.charAt(0).toLowerCase() + r.slice(1), base: Number(fuente[clave]) };
 }
 
 /** El molino y el horno los trabajan los pesants (motor, tanda 69); los demás talleres, los artesanos; los extractores y la granja, los pesants. */
@@ -397,21 +397,21 @@ export function htmlTipRecurso(a: Asentamiento | null, r: string, nota?: string)
   const x = a?.almacen?.[r];
   let h = `<div class="ta-tip-cab"><span class="tip-ficha-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><div><h3>${esc(RN(r))}</h3></div></div>`;
   if (x && flujosDe(x).lleno) h += '<div class="ta-estado-caja">Almacén lleno: lo que se produce de más se pierde.</div>';
-  if (a?.consumoPausado?.includes(r)) h += '<div class="ta-estado-caja">Consumo pausado en esta plaza: la población no lo come y el trigo pone lo que cubría.</div>';
+  if (a?.consumoPausado?.includes(r)) h += '<div class="ta-estado-caja">Consumo pausado en esta plaza: la población no lo come y nada lo sustituye.</div>';
 
   const usos: string[] = [], fuentes: string[] = [], multiplica: string[] = [];
-  const bienes = bloqueDeDatos<{ bienes?: Record<string, Bien>; guarnicion?: string[] }>('BIENES_DE_CONSUMO');
+  const bienes = bloqueDeDatos<{ bienes?: Record<string, Bien> }>('BIENES_DE_CONSUMO');
   const bien = bienes?.bienes?.[r];
   const nivelPlaza = a?.nivel ?? 0;
 
   // --- para qué sirve: sin cifras y solo lo que se puede hacer ya
-  if (bien) usos.push(`Lo comen ${poblacionTexto(bien.clases)}`);
-  // desde el motor 3d05872, a la vez que el trigo, como la población (antes, toda la que podía y luego trigo)
-  if ((bienes?.guarnicion ?? []).includes(r)) usos.push('La guarnición lo come junto al trigo, una ración por soldado');
-  if (r === 'trigo') {
-    usos.push('La comida de base: pone lo que no cubren los demás bienes');
-    usos.push('Los víveres de columnas y ejércitos son solo trigo');
-  }
+  // la saciedad del motor (2026-12-02): todos comen todo, los básicos a partes iguales; la guarnición, solo de los básicos
+  if (bien?.categoria === 'basico') {
+    usos.push('Lo comen todos los tipos de población, a partes iguales con los demás básicos; si uno falta, lo ponen los demás');
+    usos.push('La guarnición también lo come, a partes iguales con los demás básicos');
+  } else if (bien) usos.push('Lo comen todos los tipos de población, como acompañamiento de los básicos');
+  if (bien && bien.aporte > 0) usos.push('Con él la comida sacia más y se come menos de todo');
+  if (r === 'trigo') usos.push('Los víveres de columnas y ejércitos son solo trigo');
   if (r === 'leche') usos.push('No se come: es la materia de la quesera');
   // los talleres que lo gastan, si tu Facción tiene lo que piden el taller, el nivel donde sale la receta y la receta
   const gastan = new Map<string, { tipo: string; produce: string }>();
@@ -482,7 +482,7 @@ export function htmlTipRecurso(a: Asentamiento | null, r: string, nota?: string)
   }
   if (r === 'trigo') multiplica.push('La fertilidad de la tierra, en la granja y en las aldeas');
   if (r === 'madera') multiplica.push('La densidad del bosque, en la leñera');
-  if (bien) multiplica.push(`Con la ración entera, ${poblacionTexto(bien.clases)} crecen ×${num(bien.modificador)} (se multiplica con los demás bienes)`);
+  if (bien?.clases.length) multiplica.push(`Con su parte entera, ${poblacionTexto(bien.clases)} crecen ×${num(bien.modificador)} (se multiplica con los demás bienes)`);
   const politicas = bloqueDeDatos<{ id: string; nombre?: string; [k: string]: unknown }[]>('POLITICA_CATALOGO') ?? [];
   const activas = new Set((a?.politicasActivas ?? []).map((p) => p.politicaId));
   const esDeTaller = Object.values(cat).some((d) => nivelesDe(d).some(([, nv]) => (nv.recetas ?? []).some((rc) => rc.produce === r)));

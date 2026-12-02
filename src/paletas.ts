@@ -11,7 +11,7 @@ export const RECURSO_NOMBRE: Record<string, string> = {
   cobre: 'Cobre',
   estano: 'Estaño',
   oro: 'Oro',
-  livestock: 'Ganado',
+  piel: 'Piel',
   // la comida de la tanda 69 (motor d0326fd)
   harina: 'Harina',
   pan: 'Pan',
@@ -55,15 +55,15 @@ export const RECURSO_NOMBRE: Record<string, string> = {
 /** Los recursos en el orden del motor (`Recurso` de `crates/asentamiento/src/recurso.rs`): un hecho que nombra un recurso por su índice
  * (`construccion.receta_elegida`, `construccion.receta_alternada`) se lee con esta lista. */
 export const RECURSOS_POR_INDICE: readonly string[] = [
-  'madera', 'piedra', 'trigo', 'cobre', 'estano', 'oro', 'livestock', 'hierro', 'lingoteCobre', 'lingoteEstano', 'lingoteBronce', 'lingoteHierro',
+  'madera', 'piedra', 'trigo', 'cobre', 'estano', 'oro', 'piel', 'hierro', 'lingoteCobre', 'lingoteEstano', 'lingoteBronce', 'lingoteHierro',
   'cuero', 'cueroCurtido', 'cueroCalidad', 'armaMadera', 'armaCobre', 'armaBronce', 'armaBronceCalidad', 'armaHierro', 'armaHierroCalidad',
   'armaduraBasica', 'armaduraIntermedia', 'armaduraBronce', 'armaduraBronceCalidad', 'carroGuerra', 'chatarraCobre', 'chatarraBronce', 'chatarraHierro',
   'harina', 'pan', 'carne', 'leche', 'queso', 'uva', 'aceituna', 'vino', 'aceite', 'cebada', 'cerveza', 'sesamo', 'aceiteSesamo',
 ];
 
 export const RECURSO_ICONO: Record<string, string> = {
-  madera: '🪵', piedra: '🪨', trigo: '🌾', cobre: '🟠', estano: '⚙️', oro: '🪙', livestock: '🐄',
-  // la comida, junto al trigo y al ganado (el orden de este objeto es el del almacén)
+  madera: '🪵', piedra: '🪨', trigo: '🌾', cobre: '🟠', estano: '⚙️', oro: '🪙', piel: '🐑',
+  // la comida, junto al trigo y a la piel (el orden de este objeto es el del almacén)
   harina: '🥣', pan: '🍞', carne: '🥩', leche: '🥛', queso: '🧀', uva: '🍇', vino: '🍷', cebada: '🍃', cerveza: '🍺',
   aceituna: '🌿', sesamo: '🌼', aceite: '🏺', aceiteSesamo: '🫙',
   lingoteCobre: '🔶', lingoteEstano: '🔩', lingoteBronce: '🟫', cuero: '🟤', cueroCurtido: '🧵',
@@ -80,7 +80,7 @@ export const RECURSO_COLOR: Record<string, string> = {
   cobre: '#b5651d',
   estano: '#2f6fd1',
   oro: '#ffd700',
-  livestock: '#b5658a',
+  piel: '#b5658a',
   harina: '#e2d6b8',
   pan: '#c8913f',
   carne: '#a8443a',

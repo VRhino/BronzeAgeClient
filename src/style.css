@@ -689,12 +689,6 @@ body {
   padding: 20px 0;
 }
 
-.interaction-empty {
-  color: var(--text-secondary);
-  padding-top: 28px;
-}
-
-.settlement-panel-view,
 .information-panel-view {
   display: flex;
   flex-direction: column;
@@ -702,78 +696,16 @@ body {
   padding-top: 24px;
 }
 
-.settlement-panel-view h2,
 .information-panel-view h2 {
   color: var(--text-primary);
   font-size: 1.5rem;
   margin: 6px 0 18px;
 }
 
-.settlement-action {
-  background: rgba(200, 170, 110, 0.06);
-  border: 1px solid rgba(200, 170, 110, 0.28);
-  border-radius: var(--radius-sm);
-  padding: 18px;
-  transition: var(--transition);
-}
-
-.settlement-action-active {
-  background: rgba(200, 170, 110, 0.16);
-  border-color: var(--accent-gold);
-  box-shadow: 0 0 18px rgba(200, 170, 110, 0.12);
-}
-
-.settlement-action-active .btn-primary,
 .btn-primary.is-active {
   background: linear-gradient(135deg, var(--accent-blue), #1d4ed8);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2), 0 6px 20px rgba(59, 130, 246, 0.35);
   color: #fff;
-}
-
-.settlement-action-heading {
-  align-items: center;
-  display: flex;
-  gap: 10px;
-}
-
-.settlement-action-heading .choice-icon {
-  font-size: 1.6rem;
-}
-
-.settlement-action p {
-  color: var(--text-secondary);
-  font-size: 0.86rem;
-  margin: 8px 0 16px;
-}
-
-.foundation-actions {
-  align-items: center;
-  display: flex;
-  gap: 10px;
-}
-
-.foundation-actions .btn-primary {
-  flex: 1;
-  margin-top: 0;
-}
-
-.btn-cancel {
-  background: transparent;
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  border-radius: var(--radius-sm);
-  color: #fca5a5;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 13px 15px;
-}
-
-.btn-cancel:hover,
-.btn-cancel:focus-visible {
-  background: rgba(239, 68, 68, 0.14);
-  border-color: var(--danger);
-  outline: none;
 }
 
 .foundation-resources {
@@ -823,7 +755,6 @@ body {
   padding-top: 7px;
 }
 
-.tips-box,
 .settlement-explanation {
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--border-glass);
@@ -832,54 +763,10 @@ body {
   padding: 16px;
 }
 
-.tip-carousel {
-  align-items: flex-start;
-  display: flex;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.tip-number {
-  color: var(--accent-gold);
-  font-family: 'Fira Code', 'Courier New', monospace;
-  font-size: 0.78rem;
-  padding-top: 2px;
-}
-
-.tip-carousel p,
 .settlement-explanation p {
   color: var(--text-secondary);
   font-size: 0.82rem;
   line-height: 1.45;
-}
-
-.tip-controls {
-  align-items: center;
-  color: var(--text-muted);
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  margin-top: 14px;
-}
-
-.tip-control {
-  background: transparent;
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  color: var(--accent-gold);
-  cursor: pointer;
-  font: inherit;
-  font-size: 1rem;
-  height: 28px;
-  line-height: 1;
-  width: 32px;
-}
-
-.tip-control:hover,
-.tip-control:focus-visible {
-  background: rgba(200, 170, 110, 0.14);
-  border-color: var(--accent-gold);
-  outline: none;
 }
 
 .settlement-list {
@@ -897,169 +784,6 @@ body {
 .settlement-list span {
   color: var(--text-secondary);
   font-size: 0.8rem;
-}
-
-.settlement-detail {
-  border-top: 1px solid var(--border-glass);
-  margin-top: 20px;
-  padding-top: 16px;
-}
-
-.settlement-detail-heading h3 {
-  color: var(--text-primary);
-  font-size: 1rem;
-  margin-top: 5px;
-}
-
-.settlement-detail-tabs {
-  display: flex;
-  gap: 6px;
-  margin-top: 14px;
-  overflow-x: auto;
-}
-
-.settlement-detail-tab {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-  flex: 0 0 auto;
-  font: inherit;
-  font-size: 0.72rem;
-  padding: 7px 9px;
-}
-
-.settlement-detail-tab.active,
-.settlement-detail-tab:hover,
-.settlement-detail-tab:focus-visible {
-  background: rgba(200, 170, 110, 0.14);
-  border-color: var(--accent-gold);
-  color: var(--accent-gold);
-  outline: none;
-}
-
-.settlement-detail-content {
-  margin-top: 12px;
-}
-
-.settlement-detail-grid {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.settlement-detail-grid div,
-.settlement-building-list div {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px;
-}
-
-.storage-resource-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-  gap: 8px;
-}
-
-.storage-resource-card {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-}
-
-.storage-resource-heading {
-  align-items: center;
-  color: var(--text-primary);
-  display: flex;
-  font-size: 0.8rem;
-  justify-content: space-between;
-}
-
-.storage-resource-heading span {
-  padding-right: 6px;
-}
-
-.storage-resource-heading strong {
-  color: var(--accent-gold);
-}
-
-.storage-resource-heading small {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 400;
-}
-
-.storage-capacity-track {
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 999px;
-  height: 5px;
-  margin-top: 8px;
-  overflow: hidden;
-}
-
-.storage-capacity-track span {
-  background: var(--accent-gold);
-  display: block;
-  height: 100%;
-  transition: width 0.25s ease;
-}
-
-.settlement-detail-grid span,
-.settlement-detail-copy span {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-}
-
-.settlement-detail-grid strong,
-.settlement-building-list strong,
-.settlement-detail-copy strong {
-  color: var(--text-primary);
-  font-size: 0.8rem;
-}
-
-.settlement-building-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.settlement-building-list div {
-  flex-direction: row;
-  justify-content: space-between;
-}
-
-.settlement-detail-copy {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-
-.settlement-detail-copy p {
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  line-height: 1.45;
-}
-
-/* Aviso de ocupación militar (sync backend 2026-09-08, Doc 5.12.9). */
-.settlement-warning {
-  margin-top: 10px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: rgba(220, 120, 60, 0.14);
-  border: 1px solid rgba(220, 120, 60, 0.4);
-  color: var(--text-primary);
-  font-size: 0.78rem;
-  line-height: 1.4;
 }
 
 .settlement-explanation strong {
@@ -1195,90 +919,6 @@ pre#proyeccion {
   .faction-choice {
     min-height: 150px;
   }
-}
-
-/* --- Pestaña Muralla (Consideraciones/Murallas_Definicion.md, Paso 6) --- */
-
-.wall-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.wall-recinto-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.wall-recinto-card {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-}
-
-.wall-recinto-heading {
-  align-items: baseline;
-  color: var(--text-primary);
-  display: flex;
-  font-size: 0.8rem;
-  justify-content: space-between;
-}
-
-.wall-recinto-heading span {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-}
-
-.wall-recinto-estado {
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-}
-
-.wall-recinto-acciones {
-  display: flex;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.wall-recinto-acciones .btn-secondary {
-  padding: 6px 12px;
-  font-size: 0.78rem;
-}
-
-.wall-action {
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-
-.wall-action label {
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.wall-action select {
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: 0.85rem;
-  padding: 8px 10px;
-}
-
-.wall-note {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  line-height: 1.4;
 }
 
 /* --- PANTALLA MAPA (mundo abierto a pantalla completa, T3) --- */
@@ -2137,8 +1777,7 @@ body {
 .faction-detail-header h2,
 .faction-empty-state h2,
 .faction-form-view h2,
-.information-panel-view h2,
-.settlement-panel-view h2 {
+.information-panel-view h2 {
   font-family: var(--fuente-titulo);
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -2216,7 +1855,6 @@ body {
 }
 
 .btn-secondary,
-.btn-cancel,
 .btn-join-faction,
 .mapa-menu button,
 .mapa-zoom button,
@@ -2682,8 +2320,6 @@ body {
 
 /* --- Planta del campamento y avisos --- */
 .campamento-plano { align-self: center; max-width: 100%; height: auto; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-glass); border-radius: var(--radius-sm, 6px); }
-.campamento-leyenda { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; color: var(--text-secondary); }
-.campamento-leyenda i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; }
 /* El aviso que se va solo: centrado, a la altura del rastreador de misiones (justo bajo la barra del jugador). */
 .aviso-global { position: fixed; left: 50%; top: calc(var(--jugador-alto) + 12px); transform: translateX(-50%); z-index: 50; width: max-content; max-width: min(520px, calc(100vw - 32px)); padding: 12px 20px; text-align: center; background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); box-shadow: var(--shadow-main); pointer-events: none; animation: aviso-global-entra 0.25s ease-out; }
 @keyframes aviso-global-entra { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translateX(-50%); } }
@@ -2900,12 +2536,6 @@ kbd {
 .carro-ocupacion { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .carro-ocupacion span { font-size: 0.75rem; color: var(--text-secondary); }
 /* Obra en curso: barra que se llena con el tiempo. */
-.wall-recinto-tiempo { display: block; font-size: 0.75rem; color: var(--text-muted); }
-.barra-tiempo { display: grid; gap: 4px; margin: 4px 0 8px; }
-.barra-tiempo-texto { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--text-secondary); }
-.barra-tiempo-texto small { color: var(--oro-claro, #d9b44a); white-space: nowrap; }
-.barra-tiempo-pista { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); overflow: hidden; border: 1px solid rgba(217, 180, 74, 0.25); }
-.barra-tiempo-pista span { display: block; height: 100%; background: linear-gradient(90deg, #a9793f, #d9b44a); transition: width 0.8s linear; }
 .carro-barra { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin: 2px 0 6px; }
 .carro-barra span { display: block; height: 100%; transition: width 0.3s; }
 .carro-barra-ok span { background: #6fc46a; }
@@ -3949,7 +3579,7 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .obra-chip { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; white-space: nowrap; padding: 0 7px; border-radius: 9px; border: 1px solid var(--bronce-osc); background: rgba(0, 0, 0, 0.35); color: var(--oro-claro); font-size: 0.72rem; line-height: 1.5; font-weight: 600; }
 .obra-chip.activa { border-color: var(--obra-ambar); color: #ffd590; }
 .obra-chip.baja { border-color: var(--obra-rojo); color: #ffb3a8; }
-.obra-chip.lleno, .obra-chip.parado { border-color: var(--obra-ambar); color: #ffd590; }
+.obra-chip.lleno { border-color: var(--obra-ambar); color: #ffd590; }
 
 /* Construir: rejilla de casillas con icono y coste. */
 .obra-construir-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-bottom: 12px; }
@@ -5197,8 +4827,8 @@ button.asent-blason-medallon:hover .medallon-nivel, button.asent-blason-medallon
 .asent-pie .asent-recurso { padding: 4px 8px 8px; }
 .asent-pie-raya { width: 1px; margin: 2px 3px; background: rgba(169, 121, 63, 0.45); }
 /* La placa del Almacén se pulsa: abre su ventana (0.107.0). */
-.asent-pie-almacen[data-abrir-almacen] { cursor: pointer; }
-.asent-pie-almacen[data-abrir-almacen]:hover, .asent-pie-almacen[data-abrir-almacen]:focus-visible { border-color: var(--oro); outline: none; box-shadow: inset 0 2px 0 var(--acento), 0 0 10px rgba(255, 210, 74, 0.25), var(--placa); }
+.asent-pie-almacen[data-abrir-almacen], .asent-pie-estado[data-abrir-estado] { cursor: pointer; }
+.asent-pie-almacen[data-abrir-almacen]:hover, .asent-pie-almacen[data-abrir-almacen]:focus-visible, .asent-pie-estado[data-abrir-estado]:hover, .asent-pie-estado[data-abrir-estado]:focus-visible { border-color: var(--oro); outline: none; box-shadow: inset 0 2px 0 var(--acento), 0 0 10px rgba(255, 210, 74, 0.25), var(--placa); }
 .asent-pie-vacio { padding: 6px 10px; font-size: 0.78rem; color: var(--text-secondary); }
 /* Ventana del Almacén: elegir qué recursos van en la barra (hasta 8) y si va la placa de Estado. */
 .barra-estado { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
@@ -5368,7 +4998,7 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 /* arriba, el tooltip de cada recurso se abre hacia abajo (hacia arriba se salía de la pantalla; Víctor, 2026-11-03) */
 .plaza-3d .asent-pie .asent-recurso::after { bottom: auto; top: calc(100% + 7px); z-index: 6; }
 .plaza-3d .asent-pie-grupo { box-shadow: inset 0 -2px 0 var(--acento), var(--placa); }
-.plaza-3d .asent-pie-almacen[data-abrir-almacen]:hover, .plaza-3d .asent-pie-almacen[data-abrir-almacen]:focus-visible { box-shadow: inset 0 -2px 0 var(--acento), 0 0 10px rgba(255, 210, 74, 0.25), var(--placa); }
+.plaza-3d .asent-pie-almacen[data-abrir-almacen]:hover, .plaza-3d .asent-pie-almacen[data-abrir-almacen]:focus-visible, .plaza-3d .asent-pie-estado[data-abrir-estado]:hover, .plaza-3d .asent-pie-estado[data-abrir-estado]:focus-visible { box-shadow: inset 0 -2px 0 var(--acento), 0 0 10px rgba(255, 210, 74, 0.25), var(--placa); }
 .plaza-3d .asent-pie-piezas { gap: 3px; }
 .plaza-3d .asent-pie .asent-recurso { gap: 3px; padding: 3px 5px 7px; font-size: 0.76rem; }
 .plaza-3d .asent-pie .asent-recurso-icono { font-size: 0.85rem; }

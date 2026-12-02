@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.230.0] — 2026-12-02 · Ventana del Estado y fuera los bancos de pruebas sin uso
+
+- **Ventana del Estado**: un clic en la placa del Estado de la barra de arriba de tu plaza abre «Lo que come la plaza» (población y guarnición, por hora) y «Pausar consumo», que salen de la ventana del Almacén.
+- **Fuera los bancos de pruebas que solo se abrían a mano** (`pruebas/aedas/`, `hud/`, `centro/`, `taberna/` y 16 más, y los de `plaza/` y `velocidad/`): nada los lanzaba ni los probaba. Se quedan los datos de `plaza/` y `velocidad/` (los leen las pruebas) y `ciudad3d/`, `mundo3d/` y `campo3d/` (`npm run` y pruebas). Sale con ellos lo que solo usaban ellos (`fijarCronica`, `htmlProduccionYRecetas`).
+- **Fuera el código muerto que nadie llamaba**: 17 funciones exportadas sin ninguna llamada (entre ellas `renderPestanaAsentamientos`, la vista vieja de Asentamientos, `obtenerWhoami`, `motivoParaEnganchar`, `planoDeMuralla` y `resumenProduccion`), lo que solo usaban ellas (la pestaña vieja de Muralla, `barraDeTiempo`, los tips de fundación, la `clave()` de la caché del mundo) y su CSS, y dos campos de `estadoCliente` que nadie leía (`pestanaInteraccion`, `puntoFundacionFijado`). Sin cambio para el jugador.
+
+## [0.229.0] — 2026-12-02 · La piel sustituye al ganado y fuera el nodo de ganado (entrada 83 del motor, PR #60)
+
+El recurso `livestock` pasa a `piel` («Piel», 🐑): la aldea ganadera da piel, carne y leche, y la Maravilla y la curtiduría la piden. Sale del todo el nodo de ganado del mundo (tipo, icono y filtro), y el trigo ya se puede pausar (sin que nada lo sustituya; textos del consumo al día). Contrato regenerado desde el motor `7353766f` (solo comentarios nuevos y el recorte del lugar de 0.34.0, que el cliente no usa). Con la saciedad del motor, el letrero de la Nutrición y «Lo que come la plaza» dicen que los básicos se comen a partes iguales y que la variedad sacia más, la ficha de cada bien dice que lo comen todos (los básicos, también la guarnición; el pan, el queso, la carne y lo de lujo hacen que la comida sacie más) y ya no que el trigo pone lo que falta, y el hambre habla de comida, no de trigo. Datos de prueba (`pruebas/plaza/datos.json`): `EDIFICIO_CATALOGO`, `ESPECIES` y `BIENES_DE_CONSUMO` sacados del motor `f2ba6bac`. Va con la partida nueva del motor.
+
 ## [0.228.2] — 2026-11-30 · Textos de los rechazos y el aviso nuevos de la revisión del motor (PR #50 a #56)
 
 Texto para `batalla.obligada_a_pelear`, `orden.demasiadas`, `orden.cantidad_excesiva`, `trueque.demasiados`, `trueque.cantidad_excesiva`, `inspeccion.fuera_de_vista`, `heroe.puntos_insuficientes` y `asentamiento.nombre_control`, y aviso de `comercio.caravana_sale_de_batalla`. El contrato 0.34.0 solo añade el recorte del lugar de las batallas, que el cliente no usa. Va con la partida nueva del motor (foto BAN71, mundo 7b019a0c).
