@@ -41,7 +41,7 @@ const MENSAJES: Record<string, string> = {
   'mision.desconocida': 'Esa misión no existe.',
   'mision.no_cumplida': 'Esa misión aún no está cumplida.',
   'mision.ya_reclamada': 'Esa recompensa ya se reclamó.',
-  'almacen_personal.lleno': 'No cabe entero en el almacén personal (tu recompensa, o lo que entregas a tu mercenario): no se da nada a medias.',
+  'almacen_personal.lleno': 'La recompensa no cabe entera en tu almacén personal: haz sitio y vuelve a reclamarla (no se da nada a medias).',
   'heroe.sin_residencia': 'Necesitas una residencia: ahí están tu almacén personal y tu almacén de objetos (y, en una recompensa de misión, ahí nace la tropa).',
   'mision.almacen_lleno': 'La recompensa no cabe entera en el almacén (de la plaza o de la capital): haz sitio y vuelve a reclamarla.',
   'mision.sin_capital': 'Tu Facción no tiene ninguna plaza donde dejar la recompensa.',

@@ -2,10 +2,9 @@
 // Hasta cuatro mercenarios bot a tus órdenes, contratados para ti («Para mí» en el tablón) o cedidos por tu Facción; el Mando abre las plazas.
 // Diseño cerrado con Víctor el 2026-12-02 sobre su maqueta: arriba el Mando con sus cuatro plazas, las cesiones que te proponen, y una carta de bronce
 // por mercenario en su orden de entrada en batalla (flechas ▲▼ y arrastrar). Cada carta: lealtad y su descuento, el plazo, la orden (Contigo, Guardar,
-// Ir a), renovar a distancia con monedas y la renovación automática, Despedir o Devolver; y, solo estando juntos, Entregar, Equipo y Loadout.
-// Lo del mercenario (mochila, escuadras, Liderazgo y dónde está) llega solo al comandante (`Heroe.sequito`). Quien decide es el motor.
-import { bloqueDeDatos, radioDePuerta, type ProyeccionJugador } from '../apiCliente';
-import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
+// Ir a), renovar a distancia con monedas y la renovación automática, Despedir o Devolver; y, solo estando juntos, Equipo y Loadout.
+// Lo del mercenario (escuadras, Liderazgo y dónde está) llega solo al comandante (`Heroe.sequito`). Quien decide es el motor.
+import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import type { ContratoMercenario, ItemInstancia, SlotEquipo } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { clasesDeHeroe, fichaDeObjeto, nombreDeClase } from './clasesHeroe';
@@ -17,10 +16,10 @@ import { cablearValorar, htmlValorar, insigniaDeRango, miPosicion, objetivoDe, o
 import { nombreDeHeroe } from './nombres';
 import { HUECOS, htmlFichaDePieza, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto } from './objetosHeroe';
 import type { Ejecutar } from './panelCarro';
-import { carroParaEntregar, juntos, moverEnLista, nivelesDePlaza, plazasLibres, xpParaNivel, type ReglasMando } from './sequitoReglas';
+import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, xpParaNivel, type ReglasMando } from './sequitoReglas';
 
 type Escapar = (s: string) => string;
-type Panel = 'entregar' | 'equipo' | 'loadout';
+type Panel = 'equipo' | 'loadout';
 
 const PLAZOS = [1, 3, 7];
 const dias = (d: number): string => `${d} día${d === 1 ? '' : 's'}`;
@@ -28,8 +27,7 @@ const dias = (d: number): string => `${d} día${d === 1 ? '' : 's'}`;
 // Lo elegido vive entre repintados.
 let abierto: { id: string; que: Panel } | null = null;
 let ordenAbierta: { id: string; tipo: 'guardar' | 'ir_a' } | null = null;
-let pieza: { de: 'suya' | 'mia' | 'puesta'; clave: number | SlotEquipo } | null = null;
-let recursoElegido: string | null = null;
+let pieza: { de: 'mia' | 'puesta'; clave: number | SlotEquipo } | null = null;
 const borradorLoadout = new Map<string, Set<string>>();
 
 const reglasMando = (): ReglasMando | null => bloqueDeDatos<ReglasMando>('MANDO_SEQUITO');
@@ -126,11 +124,11 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const renovar = cedido(c) || acabando ? '' : `<div class="seq-seccion">Renovar a distancia, con tus monedas${descuento}${ayuda('base:renovar', 'Añade el plazo al vencimiento que ya tiene y pagas la tarifa de hoy en monedas. Renovar suma lealtad, una vez al día. La automática lo renueva sola al vencer si te llegan las monedas.')}</div>
     <div class="seq-renovar">${PLAZOS.map((d) => `<button type="button" class="seq-ficha" data-seq-renovar="${id}" data-plazo="${d}"${p.heroe.monedas > 0 ? '' : ' disabled title="No tienes monedas"'}>+${dias(d)}</button>`).join('')}
       <span class="seq-auto">Automática ${[0, ...PLAZOS].map((d) => `<button type="button" class="merc-chip${(c.renovacionAutomaticaDias ?? 0) === d ? ' activo' : ''}" data-seq-auto="${id}" data-plazo="${d}">${d ? `${d} d` : 'No'}</button>`).join('')}</span></div>`;
-  const j = juntos(p, c, radioDePuerta());
-  const panelBtn = (que: Panel, nombre: string, vale: boolean) => (vale ? `<button class="btn-secondary${abierto?.id === c.mercenarioId && abierto.que === que ? ' activo' : ''}" type="button" data-seq-panel="${que}" data-merc="${id}">${nombre}</button>` : '');
-  const juntosHtml = acabando ? '' : j.entregar || j.equipar
-    ? `${panelBtn('entregar', 'Entregar', j.entregar)}${panelBtn('equipo', 'Equipo', j.equipar)}${panelBtn('loadout', 'Loadout', j.equipar)}`
-    : '<small class="seq-nota">Lejos: para entregarle o equiparle, id juntos.</small>';
+  const j = juntos(p, c);
+  const panelBtn = (que: Panel, nombre: string) => (`<button class="btn-secondary${abierto?.id === c.mercenarioId && abierto.que === que ? ' activo' : ''}" type="button" data-seq-panel="${que}" data-merc="${id}">${nombre}</button>`);
+  const juntosHtml = acabando ? '' : j
+    ? `${panelBtn('equipo', 'Equipo')}${panelBtn('loadout', 'Loadout')}`
+    : '<small class="seq-nota">Para equiparle, entrad en el mismo lugar.</small>';
   const final = acabando
     ? `<small class="merc-motivo">${c.devolucionAplazada ? 'Vuelve a tu Facción al acabar su batalla.' : 'Su contrato ya acabó: sale al terminar su batalla.'}</small>`
     : `<button class="btn-secondary merc-peligro" type="button" data-seq-${cedido(c) ? 'devolver' : 'despedir'}="${id}">${cedido(c) ? 'Devolver' : 'Despedir'}</button>`;
@@ -146,18 +144,6 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
 }
 
 // ── los paneles de estar juntos ──
-
-function htmlEntregar(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): string {
-  const carro = carroParaEntregar(p);
-  const nombre = e(nombreDeHeroe(p, c.mercenarioId));
-  if ('motivo' in carro) return `<section class="seq-panel"><h4>Entregar a ${nombre}</h4><p class="seq-nota">${e(carro.motivo)}</p></section>`;
-  const hay = Object.entries(carro.carga).filter(([, n]) => n >= 1);
-  if (!hay.some(([r]) => r === recursoElegido)) recursoElegido = hay[0]?.[0] ?? null;
-  const max = Math.floor(carro.carga[recursoElegido ?? ''] ?? 0);
-  return `<section class="seq-panel"><h4>Entregar a ${nombre}<small>de tu carro a su almacén personal</small></h4>
-    <div class="seq-recursos">${hay.map(([r, n]) => `<button type="button" class="merc-chip${r === recursoElegido ? ' activo' : ''}" data-seq-recurso="${e(r)}">${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)} ${Math.floor(n)}</button>`).join('')}</div>
-    <div class="merc-ordenar-fila"><input class="form-input merc-num" type="number" min="1" max="${max}" value="${max}" data-seq-cantidad aria-label="Cantidad"><button class="btn-primary" type="button" data-seq-entregar="${e(c.mercenarioId)}">Entregar</button></div></section>`;
-}
 
 /** Los pesos de armadura que admite la clase de un arma (la del mercenario). */
 const pesosDe = (clase: string | undefined): string[] => clasesDeHeroe()?.find((x) => x.id === clase)?.armaduras ?? [];
@@ -180,25 +166,23 @@ function htmlEquipo(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): st
     const sel = pieza?.de === 'puesta' && pieza.clave === hueco ? ' elegida' : '';
     return `<button type="button" class="obj-hueco seq-hueco ${rarezaDeObjeto(x.itemDefinitionId)}${sel}" data-seq-pieza="puesta:${hueco}">${marca}<i aria-hidden="true">${iconoDeObjeto(x.itemDefinitionId)}</i><span>${nombre}</span><strong>${e(nombreDeObjeto(x.itemDefinitionId))}</strong></button>`;
   }).join('');
-  const rejilla = (de: 'suya' | 'mia', piezas: ItemInstancia[]) => piezas.length
-    ? `<div class="obj-rejilla seq-rejilla">${piezas.map((x) => `<button type="button" class="obj-casilla ${rarezaDeObjeto(x.itemDefinitionId)}${pieza?.de === de && pieza.clave === x.casillaInventario ? ' elegida' : ''}" data-seq-pieza="${de}:${x.casillaInventario}" title="${e(nombreDeObjeto(x.itemDefinitionId))}"><i aria-hidden="true">${iconoDeObjeto(x.itemDefinitionId)}</i></button>`).join('')}</div>`
+  const rejilla = (piezas: ItemInstancia[]) => piezas.length
+    ? `<div class="obj-rejilla seq-rejilla">${piezas.map((x) => `<button type="button" class="obj-casilla ${rarezaDeObjeto(x.itemDefinitionId)}${pieza?.de === 'mia' && pieza.clave === x.casillaInventario ? ' elegida' : ''}" data-seq-pieza="mia:${x.casillaInventario}" title="${e(nombreDeObjeto(x.itemDefinitionId))}"><i aria-hidden="true">${iconoDeObjeto(x.itemDefinitionId)}</i></button>`).join('')}</div>`
     : '<p class="seq-nota">Nada que le sirva.</p>';
-  const suyas = (c.mochila ?? []).filter((x) => lePuedePoner(c, x));
   const mias = p.heroe.inventario.filter((x) => lePuedePoner(c, x));
   // La ficha de lo elegido, con lo que se puede hacer: ponerle lo suyo, prestarle lo tuyo o soltar lo fijado.
   let ficha = '<p class="mapa-lista-vacia">Elige una pieza.</p>';
   if (pieza) {
-    const it = pieza.de === 'puesta' ? eq?.[pieza.clave as SlotEquipo] ?? undefined : (pieza.de === 'suya' ? suyas : mias).find((x) => x.casillaInventario === pieza!.clave);
+    const it = pieza.de === 'puesta' ? eq?.[pieza.clave as SlotEquipo] ?? undefined : mias.find((x) => x.casillaInventario === pieza!.clave);
     const id = e(c.mercenarioId);
-    const pie = !it ? '' : pieza.de === 'suya' ? `<button class="btn-primary" type="button" data-seq-equipar="${id}" data-casilla="${it.casillaInventario}" data-prestada="no">Ponérsela</button>`
-      : pieza.de === 'mia' ? `<button class="btn-primary" type="button" data-seq-equipar="${id}" data-casilla="${it.casillaInventario}" data-prestada="si" title="Vuelve a tu almacén de objetos cuando acabe el contrato">Prestársela</button>`
+    const pie = !it ? '' : pieza.de === 'mia' ? `<button class="btn-primary" type="button" data-seq-equipar="${id}" data-casilla="${it.casillaInventario}" title="Vuelve a tu almacén de objetos cuando acabe el contrato">Prestársela</button>`
         : fijado.has(pieza.clave as SlotEquipo) ? `<button class="btn-secondary" type="button" data-seq-soltar="${id}" data-hueco="${pieza.clave}">${fijado.get(pieza.clave as SlotEquipo) ? 'Soltar: vuelve a ti' : 'Soltar: que elija él'}</button>` : '<small class="seq-nota">La eligió él: ponle otra para fijarla.</small>';
     if (it) ficha = htmlFichaDePieza(it, e, '', `<div class="obj-acciones">${pie}</div>`); else pieza = null;
   }
   return `<section class="seq-panel"><h4>Equipo de ${e(nombreDeHeroe(p, c.mercenarioId))}<small>🔒 fijado por ti; lo prestado vuelve a tu almacén al acabar</small></h4>
     <div class="obj-pantalla seq-equipo">
       <section class="obj-col obj-col-equipo"><div class="obj-huecos">${huecos}</div></section>
-      <section class="obj-col"><div class="obra-titulo"><span class="faction-kicker">Su mochila</span></div>${rejilla('suya', suyas)}<div class="obra-titulo"><span class="faction-kicker">Tu mochila: prestar</span></div>${rejilla('mia', mias)}</section>
+      <section class="obj-col"><div class="obra-titulo"><span class="faction-kicker">Tu mochila: prestar</span></div>${rejilla(mias)}</section>
       ${ficha.startsWith('<section') ? ficha : `<section class="obj-col obj-ficha">${ficha}</section>`}
     </div></section>`;
 }
@@ -230,8 +214,8 @@ export function htmlSequito(p: ProyeccionJugador, e: Escapar): string {
     ...cerradas.map((n) => `<div class="seq-libre seq-cerrada"><strong>🔒 Mando ${n}</strong><span>Esta plaza se abre en el nivel ${n} de Mando.</span></div>`),
   ].join('');
   const c = abierto ? sequito.find((x) => x.mercenarioId === abierto!.id) : undefined;
-  const j = c ? juntos(p, c, radioDePuerta()) : null;
-  const panel = !c || !j ? '' : abierto!.que === 'entregar' && j.entregar ? htmlEntregar(p, c, e) : abierto!.que === 'equipo' && j.equipar ? htmlEquipo(p, c, e) : abierto!.que === 'loadout' && j.equipar ? htmlLoadout(p, c, e) : '';
+  const j = !!c && juntos(p, c);
+  const panel = !c || !j ? '' : abierto!.que === 'equipo' ? htmlEquipo(p, c, e) : htmlLoadout(p, c, e);
   if (!panel) abierto = null;
   return `${htmlMando(p)}${htmlCesiones(p, e)}${htmlValorar(p, e, true)}
     <div class="seq-cartas">${sequito.map((x, i) => htmlCarta(p, x, i, sequito.length, e)).join('')}${huecos}</div>
@@ -305,18 +289,12 @@ export function cablearSequito(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
     borradorLoadout.delete(id);
     repintar();
   }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-seq-recurso]').forEach((b) => b.addEventListener('click', () => { recursoElegido = b.dataset.seqRecurso!; repintar(); }));
-  con('[data-seq-entregar]', 'entregarAlMercenario', (b) => {
-    const n = Math.floor(Number(raiz.querySelector<HTMLInputElement>('[data-seq-cantidad]')?.value ?? 0));
-    if (!recursoElegido || n < 1) { error('Elige un recurso y una cantidad de 1 o más.'); return null; }
-    return { mercenarioId: b.dataset.seqEntregar, recurso: recursoElegido, cantidad: n };
-  });
   raiz.querySelectorAll<HTMLButtonElement>('[data-seq-pieza]').forEach((b) => b.addEventListener('click', () => {
-    const [de, clave] = b.dataset.seqPieza!.split(':') as ['suya' | 'mia' | 'puesta', string];
+    const [de, clave] = b.dataset.seqPieza!.split(':') as ['mia' | 'puesta', string];
     pieza = { de, clave: de === 'puesta' ? (clave as SlotEquipo) : Number(clave) };
     repintar();
   }));
-  con('[data-seq-equipar]', 'equiparAMercenario', (b) => ({ mercenarioId: b.dataset.seqEquipar, casilla: Number(b.dataset.casilla), prestada: b.dataset.prestada === 'si' }), () => { pieza = null; repintar(); });
+  con('[data-seq-equipar]', 'equiparAMercenario', (b) => ({ mercenarioId: b.dataset.seqEquipar, casilla: Number(b.dataset.casilla), prestada: true }), () => { pieza = null; repintar(); });
   con('[data-seq-soltar]', 'soltarEquipoDeMercenario', (b) => ({ mercenarioId: b.dataset.seqSoltar, hueco: b.dataset.hueco }), () => { pieza = null; repintar(); });
   raiz.querySelectorAll<HTMLButtonElement>('[data-seq-escuadra]').forEach((b) => b.addEventListener('click', () => {
     const s = abierto ? borradorLoadout.get(abierto.id) : undefined;

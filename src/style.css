@@ -6671,7 +6671,7 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .seq-panel { margin-top: 14px; padding: 12px; background: var(--marco-panel); border: 1px solid var(--bronce); border-radius: 8px; display: flex; flex-direction: column; gap: 10px; }
 .seq-panel h4 { font-family: var(--fuente-titulo); color: var(--oro); display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .seq-panel h4 small { font-family: inherit; font-size: 0.74rem; color: var(--text-muted); font-weight: 400; }
-.seq-recursos, .seq-escuadras { display: flex; flex-wrap: wrap; gap: 6px; }
+.seq-escuadras { display: flex; flex-wrap: wrap; gap: 6px; }
 .seq-escuadras .merc-chip.activo .tropa-icono-mini { color: var(--tinta); }
 .seq-equipo { min-height: 0; }
 .seq-hueco { position: relative; }

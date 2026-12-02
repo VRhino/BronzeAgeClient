@@ -1,8 +1,7 @@
-// Lo que el cliente adelanta del Séquito (entrada 82, Mercenarios_Por_Contrato §3.4-§3.7 y §8.4) para enseñar solo lo que se puede hacer. Aparte de
+// Lo que el cliente adelanta del Séquito (entrada 82, Mercenarios_Por_Contrato §3.4, §3.7 y §8.4) para enseñar solo lo que se puede hacer. Aparte de
 // `sequito.ts` para que las pruebas lo lean sin cargar el cliente de red. Quien decide sigue siendo el motor.
 import type { ProyeccionJugador } from '../apiCliente';
 import type { ContratoMercenario, HeroeProyectado } from '../tiposDominio';
-import { columnaQuePaga } from './columnaQuePaga';
 
 /** El bloque `MANDO_SEQUITO`: qué nivel abre cada plaza y lo que cuesta subir. */
 export interface ReglasMando { plazas: { nivel: number; plazas: number }[]; costeBase: number; costePorNivel: number }
@@ -26,27 +25,10 @@ const sitio = (u: HeroeProyectado['ubicacion'] | undefined): string | null => {
   }
 };
 
-/**
- * Si el comandante y su mercenario están juntos (§3.6 y §3.7): para entregar, en la misma columna, con las columnas a `radioPuerta` una de otra o
- * dentro del mismo lugar; para equipar y fijar el loadout, dentro de la misma plaza, el mismo pueblo o el mismo campamento.
- */
-export function juntos(p: ProyeccionJugador, c: ContratoMercenario, radioPuerta: number): { entregar: boolean; equipar: boolean } {
-  const yo = sitio(p.heroe.ubicacion), el = sitio(c.ubicacion);
-  if (!yo || !el) return { entregar: false, equipar: false };
-  const mismo = yo === el;
-  const equipar = mismo && !yo.startsWith('columna:') && !yo.startsWith('avanzada:');
-  const columna = (s: string) => (s.startsWith('columna:') ? p.ejercitos.find((x) => x.id === s.slice(8)) : undefined);
-  const a = columna(yo), b = columna(el);
-  const pegadas = !!a && !!b && Math.hypot(a.posicionActual.x - b.posicionActual.x, a.posicionActual.y - b.posicionActual.y) <= radioPuerta;
-  return { entregar: mismo || pegadas, equipar };
-}
-
-/** De dónde sale lo que el comandante entrega (§3.6): el carro de su columna (solo si es su Líder) o, dentro de su residencia, el suyo. */
-export function carroParaEntregar(p: ProyeccionJugador): { carga: Record<string, number> } | { motivo: string } {
-  const col = columnaQuePaga(p);
-  if (col) return col.liderId === p.heroeId ? { carga: col.suministro ?? {} } : { motivo: 'Del carro de la columna solo entrega su Líder.' };
-  const carga = p.heroe.carro ?? {};
-  return Object.values(carga).some((n) => n >= 1) ? { carga } : { motivo: 'No llevas nada en el carro.' };
+/** Si el comandante y su mercenario están juntos para equipar y fijar el loadout (§3.7): dentro de la misma plaza, el mismo pueblo o el mismo campamento. */
+export function juntos(p: ProyeccionJugador, c: ContratoMercenario): boolean {
+  const yo = sitio(p.heroe.ubicacion);
+  return !!yo && yo === sitio(c.ubicacion) && !yo.startsWith('columna:') && !yo.startsWith('avanzada:');
 }
 
 /** Las plazas del Séquito que quedan libres: las del Mando menos los que ya están y las cesiones aceptadas que esperan su batalla. */

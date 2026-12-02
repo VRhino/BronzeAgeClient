@@ -500,7 +500,7 @@ function contrato(c: pb.Contrato): d.ContratoMercenario {
     // lo de abajo solo llega en `Heroe.sequito`, para su comandante
     equipamiento: c.equipamiento ? equipamiento(c.equipamiento) : undefined,
     equipoFijado: c.equipoFijado.length ? c.equipoFijado.map((x) => ({ hueco: x.hueco as d.SlotEquipo, prestada: x.prestada })) : undefined,
-    loadoutFijadoId: c.loadoutFijadoId, mochila: c.equipamiento ? c.mochila.map(item) : undefined,
+    loadoutFijadoId: c.loadoutFijadoId,
     escuadras: c.equipamiento ? c.escuadras.map((x) => ({ id: x.id, tropaId: x.tropaId, cantidad: x.cantidad, nivel: x.nivel, prestada: x.prestada, liderazgo: x.liderazgo, enLoadoutActivo: x.enLoadoutActivo })) : undefined,
     liderazgo: c.liderazgo, ubicacion: c.ubicacion ? ubicacion(c.ubicacion) : undefined,
   };

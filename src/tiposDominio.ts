@@ -1127,11 +1127,10 @@ export interface ContratoMercenario {
   devolucionAplazada?: boolean;
   /** El plazo con que se renueva solo al vencer el contrato personal; ausente: apagada. */
   renovacionAutomaticaDias?: number;
-  /** Solo en `Heroe.sequito`, para su comandante: lo que lleva puesto, lo fijado, su mochila, sus escuadras, su Liderazgo y dónde está. */
+  /** Solo en `Heroe.sequito`, para su comandante: lo que lleva puesto, lo fijado, sus escuadras, su Liderazgo y dónde está. */
   equipamiento?: Record<SlotEquipo, ItemInstancia | null>;
   equipoFijado?: { hueco: SlotEquipo; prestada: boolean }[];
   loadoutFijadoId?: string;
-  mochila?: ItemInstancia[];
   escuadras?: EscuadraDelSequito[];
   liderazgo?: number;
   ubicacion?: HeroeProyectado['ubicacion'];
