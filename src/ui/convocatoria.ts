@@ -4,7 +4,7 @@
 // puede separarse mientras tanto (`separarseDeConvocatoria`). Con política «decide el Líder» el Líder contesta las peticiones
 // (`responderPeticionDeConvocatoria`). Aquí no se decide ninguna regla: el backend valida todo y su motivo se enseña tal cual.
 import type { ProyeccionJugador } from '../apiCliente';
-import type { Convocatoria } from '../tiposDominio';
+import type { Caravana, Convocatoria } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { faccionConPlaza } from './caminoPrimeraPlaza';
 import { esPeticionNueva, POLITICA } from './ejercitos';
@@ -15,9 +15,11 @@ import type { Ejecutar } from './panelCarro';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
 import { iconoTropa } from './iconosTropa';
 import { ICONO_CARRETA as CARRETA } from './juegoVisual';
-import { tropasReclutables } from '../apiCliente';
+import { proyeccionAlInstante, tropasReclutables } from '../apiCliente';
+import { nombreDeCaravana } from './panelMercado';
+import { mostrar as mostrarAviso } from './avisos';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
-import { cifraVelocidad, htmlLineaVelocidad, iconoRitmo, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, type PiezaDeColumna, type VelocidadEstimada } from './velocidadColumna';
+import { cifraVelocidad, htmlLineaVelocidad, iconoRitmo, piezaDeCaravana, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, type PiezaDeColumna, type VelocidadEstimada } from './velocidadColumna';
 
 type Escapar = (valor: string) => string;
 
@@ -150,6 +152,24 @@ function caravanaQueSeLleva(p: ProyeccionJugador, c: Convocatoria): string | und
   return id && caravanasQueEsperan(p, c).some((x) => x.id === id) ? id : undefined;
 }
 
+/** Las caravanas comerciales libres de la plaza de la convocatoria: suelta en su origen o aparcada aquí (motor `adjuntar_caravana`). Las aparcadas no dicen su
+ * anfitriona; se las reconoce porque están en la posición de la plaza. */
+function comercialesQueEsperan(p: ProyeccionJugador, c: Convocatoria): Caravana[] {
+  if (c.lugar.tipo !== 'asentamiento') return [];
+  const plaza = p.asentamientos.find((x) => x.id === c.lugar.id);
+  const aqui = (x: Caravana): boolean => Boolean(plaza) && Math.hypot(x.posicionActual.x - plaza!.posicion.x, x.posicionActual.y - plaza!.posicion.y) < 0.01;
+  return (p.caravanas ?? []).filter((x) => x.tipo === 'comercial' && ((x.estado === 'disponible' && x.origenAsentamientoId === c.lugar.id) || (x.estado === 'aparcada' && aqui(x))));
+}
+
+/** Qué caravanas comerciales eligió llevarse el Líder, por convocatoria (ninguna sin elegir). Vive entre repintados. */
+const comercialesElegidas = new Map<string, Set<string>>();
+
+/** Las comerciales que se llevará el ejército: las elegidas que aún esperan aquí. */
+function comercialesQueSeLleva(p: ProyeccionJugador, c: Convocatoria): Caravana[] {
+  const elegidas = comercialesElegidas.get(c.id);
+  return elegidas ? comercialesQueEsperan(p, c).filter((x) => elegidas.has(x.id)) : [];
+}
+
 /** La tropa con la que saldría el ejército: la tuya (con tus cambios sin guardar) y la de los demás integrantes (la que eligieron). */
 function piezasDeTropa(p: ProyeccionJugador, c: Convocatoria): PiezaDeColumna[] {
   return c.integrantes.flatMap((x) => {
@@ -167,9 +187,9 @@ function piezasDeTropa(p: ProyeccionJugador, c: Convocatoria): PiezaDeColumna[] 
   });
 }
 
-/** La velocidad del ejército al salir, con o sin la Caravana de Fundación. */
-function velocidadDelEjercito(p: ProyeccionJugador, c: Convocatoria, conCaravana: boolean): VelocidadEstimada {
-  return velocidadDePiezas([...piezasDeTropa(p, c), ...(conCaravana ? [piezaDeFundacion()] : [])]);
+/** La velocidad del ejército al salir, con o sin la Caravana de Fundación y con las comerciales `comerciales`. */
+function velocidadDelEjercito(p: ProyeccionJugador, c: Convocatoria, conCaravana: boolean, comerciales: Caravana[] = []): VelocidadEstimada {
+  return velocidadDePiezas([...piezasDeTropa(p, c), ...(conCaravana ? [piezaDeFundacion()] : []), ...comerciales.map(piezaDeCaravana)]);
 }
 
 /** Una carreta con su carga, para las tarjetas de la caravana. */
@@ -195,6 +215,29 @@ function htmlPreguntaCaravana(p: ProyeccionJugador, c: Convocatoria, e: Escapar)
     : '<small>Vacía</small>';
   return `<strong class="heroe-sub">Caravana de Fundación${ayuda('convocatoria:caravana', 'Espera aquí dentro. Si el ejército se la lleva, va enganchada detrás y, si su titular no sale con vosotros, pasas a serlo tú. El ejército marcha entonces a su paso, más lento.')}</strong>
     <div class="conv-caravanas" role="radiogroup">${carta('', PUERTA, 'Se queda aquí', '<small>El ejército sale sin ella</small>', sin)}${esperan.map((x) => carta(x.id, CARRETA, `Llevárnosla${esperan.length > 1 ? ` <small>${e(x.id)}</small>` : ''}`, carga(x.contenido), con)).join('')}</div>`;
+}
+
+/** La pregunta al Líder por las caravanas comerciales libres de la plaza: una carta por caravana, que se marca o desmarca, con la marcha del ejército si se la lleva. */
+function htmlPreguntaComerciales(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string {
+  const esperan = comercialesQueEsperan(p, c);
+  if (!c.soyLider || esperan.length === 0) return '';
+  const llevadas = comercialesQueSeLleva(p, c);
+  const fundacion = caravanaQueSeLleva(p, c) !== undefined;
+  const cartas = esperan.map((x) => {
+    const si = llevadas.includes(x);
+    const v = velocidadDelEjercito(p, c, fundacion, si ? llevadas : [...llevadas, x]);
+    const contenido = Object.entries(x.contenido ?? {}).filter(([, n]) => n >= 1);
+    const carga = contenido.length
+      ? `<span class="conv-caravana-carga">${contenido.map(([r, n]) => `<span class="conv-caravana-recurso" title="${e(RECURSO_NOMBRE[r] ?? r)}">${RECURSO_ICONO[r] ?? '📦'} ${Math.floor(n)}</span>`).join('')}</span>`
+      : '<small>Vacía</small>';
+    return `<label class="conv-caravana${si ? ' elegida' : ''}"><input type="checkbox" data-conv-comercial="${e(x.id)}"${si ? ' checked' : ''} />
+      <span class="conv-caravana-icono">${CARRETA}</span>
+      <span class="conv-caravana-cuerpo"><strong>${e(nombreDeCaravana(x))}</strong>${carga}</span>
+      <span class="conv-caravana-ritmo ritmo-${v.ritmo ?? 'ligera'}">${iconoRitmo(v, 14)} ${cifraVelocidad(v.valor)} u/min</span>
+    </label>`;
+  }).join('');
+  return `<strong class="heroe-sub">Caravanas de la plaza${ayuda('convocatoria:comerciales', 'Están libres en esta plaza. Marca las que se lleva el ejército: se enganchan detrás en cuanto sale a la puerta y marcha al paso de la más lenta.')}</strong>
+    <div class="conv-caravanas">${cartas}</div>`;
 }
 
 /** Si TU tropa guardada en la convocatoria pasa de tu Liderazgo: así no se sale (el Líder no puede partir). */
@@ -239,9 +282,10 @@ export function htmlPreparacion(p: ProyeccionJugador, e: Escapar): { izquierda: 
     <ul class="conv-integrantes">${c.integrantes.map((x) => htmlIntegrante(p, c, x, e)).join('')}</ul>
     ${peticiones.length > 0 ? `<strong class="heroe-sub">Piden unirse</strong>${peticiones.map((x) => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong><span>${e(textoEnTiempoReal(x.expiraEn - p.instante))} para contestar · ${x.escuadronIds.length} escuadra(s)</span></div>
         <button class="btn-primary" type="button" data-conv-peticion="${e(x.heroeId)}" data-aceptar="si">Aceptar</button><button class="btn-secondary" type="button" data-conv-peticion="${e(x.heroeId)}" data-aceptar="no">Rechazar</button></div>`).join('')}` : ''}
-    ${htmlPreguntaCaravana(p, c, e)}`;
+    ${htmlPreguntaCaravana(p, c, e)}
+    ${htmlPreguntaComerciales(p, c, e)}`;
   const derecha = htmlMiCarga(p, c, e) || '<p class="asent-lado-nota">No resides aquí: sales con el carro de tu columna, tal cual.</p>';
-  const pie = `${htmlLineaVelocidad(velocidadDelEjercito(p, c, caravanaQueSeLleva(p, c) !== undefined), e)}
+  const pie = `${htmlLineaVelocidad(velocidadDelEjercito(p, c, caravanaQueSeLleva(p, c) !== undefined, comercialesQueSeLleva(p, c)), e)}
     ${htmlMiTropa(p, c, e)}
     <div class="salida-acciones"><p class="faction-error" data-campo="error-conv" role="alert"></p>${c.soyLider
       ? `<button class="btn-secondary" type="button" data-conv="cancelar">Cancelar la salida</button><button class="btn-primary" type="button" data-conv="partir"${excedeLoGuardado(p, c) ? ' disabled title="Te pasas de Liderazgo: quita escuadras y guarda"' : ''}>Salir con el ejército</button>`
@@ -253,10 +297,11 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
   const c = miConvocatoria(p);
   if (!c) return;
   const error = raiz.querySelector<HTMLElement>('[data-campo="error-conv"]');
-  const enviar = async (boton: HTMLButtonElement, tipo: string, params: object): Promise<void> => {
+  const enviar = async (boton: HTMLButtonElement, tipo: string, params: object): Promise<boolean> => {
     boton.disabled = true;
     const mensaje = await ejecutar(tipo, params);
     if (mensaje) { boton.disabled = false; if (error) error.textContent = mensaje; else avisar(mensaje); }
+    return !mensaje;
   };
   const mio = c.integrantes.find((x) => x.heroeId === p.heroeId);
   const idsActuales = (): string[] => idsDentroDelLiderazgo(p, borrador?.convocatoriaId === c.id ? borrador.ids : mio?.escuadronIds ?? []);
@@ -298,7 +343,8 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
     // Al partir, la Caravana de Fundación elegida (si aún espera aquí) se engancha al ejército.
     const caravana = caravanaQueSeLleva(p, c);
     const conCaravana = b.dataset.conv === 'partir' && caravana ? { caravanaFundacionId: caravana } : {};
-    if (tipo) void enviar(b, tipo, { heroeId: p.heroeId, ...conCaravana });
+    const comerciales = b.dataset.conv === 'partir' ? comercialesQueSeLleva(p, c) : [];
+    if (tipo && await enviar(b, tipo, { heroeId: p.heroeId, ...conCaravana }) && comerciales.length > 0) await engancharAlSalir(p.heroeId, comerciales, ejecutar);
   }));
   const bloqueCarga = raiz.querySelector<HTMLElement>('[data-conv-carga]');
   if (bloqueCarga) {
@@ -308,9 +354,29 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
     bloqueCarga.querySelectorAll<HTMLInputElement>('input[data-carga]').forEach((i) => i.addEventListener('change', alCambiar));
     bloqueCarga.querySelectorAll<HTMLButtonElement>('[data-carga-todo]').forEach((b) => b.addEventListener('click', alCambiar));
   }
+  raiz.querySelectorAll<HTMLInputElement>('input[data-conv-comercial]').forEach((i) => i.addEventListener('change', () => {
+    const elegidas = new Set(comercialesQueSeLleva(p, c).map((x) => x.id));
+    if (i.checked) elegidas.add(i.dataset.convComercial!); else elegidas.delete(i.dataset.convComercial!);
+    comercialesElegidas.set(c.id, elegidas);
+    repintar();
+  }));
   raiz.querySelectorAll<HTMLInputElement>('input[name="conv-caravana"]').forEach((i) => i.addEventListener('change', () => { caravanaElegida.set(c.id, i.value); repintar(); }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-peticion]').forEach((b) => b.addEventListener('click', () =>
     void enviar(b, 'responderPeticionDeConvocatoria', { heroeId: p.heroeId, convocatoriaId: c.id, solicitanteId: b.dataset.convPeticion, aceptar: b.dataset.aceptar === 'si' })));
+}
+
+/**
+ * Engancha las comerciales elegidas al ejército recién salido, quieto a la puerta de la plaza (`adjuntarCaravana`: el motor no las lleva en `partirConvocatoria`).
+ * shortcut: no es atómico; si una se rechaza, el ejército ya salió y se avisa del motivo. Mejorarlo si el motor acepta las comerciales en `partirConvocatoria`.
+ */
+async function engancharAlSalir(heroeId: string, comerciales: Caravana[], ejecutar: Ejecutar): Promise<void> {
+  const ejercito = proyeccionAlInstante()?.ejercitos.find((x) => x.participantes.some((y) => y.heroeId === heroeId));
+  if (!ejercito) { mostrarAviso('El ejército salió sin las caravanas de la plaza: engánchalas a la puerta.', true); return; }
+  for (const x of comerciales) {
+    const mensaje = await ejecutar('adjuntarCaravana', { ejercitoId: ejercito.id, caravanaId: x.id, heroeId });
+    // La ventana ya se cerró (estás fuera): el motivo va al aviso flotante.
+    if (mensaje) mostrarAviso(`${nombreDeCaravana(x)} no se enganchó: ${mensaje}`, true);
+  }
 }
 
 /** Las convocatorias abiertas de este lugar a las que puedes unirte (todas menos la tuya), con su botón. La tropa y la carga las pone el formulario de salida. */
