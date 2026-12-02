@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.238.0] — 2026-12-02 · Lo que rinde cada pueblo, la obra arrancada con sus materiales y lo que come la plaza de verdad · motor 57940ef1 (nucleo 0.68.0, contrato 0.36.0)
+
+- **Contrato 0.36.0**: regenerado. `comidaPoblacion` y `comidaGuarnicion` pasan a ser lo comido en el último paso de minuto; nuevos `necesidadPoblacion`, `necesidadGuarnicion` y `saciedad`.
+- **Lo que rinde un pueblo por minuto**: en el Resumen de dentro («Produce», con el aviso si el almacén está lleno) y en su tarjeta de Territorio («⚒ Produce»). Es lo que dan sus edificios aunque el almacén esté lleno; en la ganadera, la leche y, de la piel y la carne, la media de lo que crece el rebaño.
+- **La obra arrancada enseña sus materiales**: levantándose, su tarjeta de Territorio y su ficha del mapa dicen lo entregado de cada material (todo), además de la barra y el tiempo.
+- **Lo que come la plaza**: las fichas son lo que se comió el último minuto, la necesidad de la población y de la guarnición la manda el motor (fuera el cálculo del cliente y su `shortcut:`) y la cabecera dice cuánto sacia la comida («Sacia ×1,45»). La guarnición dice su propia hambre: lo que necesita y lo que come.
+- **Fuera el rechazo `reclutamiento.sin_reserva_de_trigo`**: reclutar ya no pide reserva de trigo (la tropa nueva va a la base del héroe, que no come de la plaza); se va su paso de milésimas a unidades, que solo servía para él.
+
 ## [0.237.0] — 2026-12-02 · Las caravanas se desenganchan en la plaza · motor 854a757e (nucleo 0.67.0, contrato 0.35.0)
 
 - **Contrato 0.35.0**: regenerado; se va la orden `aparcarCaravana`, que el cliente no usaba (la sustituye `soltarCaravana`).

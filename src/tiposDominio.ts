@@ -284,10 +284,15 @@ export interface Asentamiento {
   /** Los bienes de consumo cuyo consumo pausó el Gobernador o el Tesorero (`pausarConsumo`, contrato 0.21.0), en el orden del catálogo: la población no
    * los come y la guarnición no come la carne. Ausente = ninguno. */
   consumoPausado?: string[];
-  /** Lo que come la plaza el minuto siguiente (contrato 0.30.0, motor 2026-11-19), en unidades por minuto: la población, bien a bien (lo que hay; el trigo, lo
-   * que pide aunque falte), y aparte la guarnición (carne primero y trigo para el resto de la ración). Solo de dentro o de tu plaza a la puerta. */
+  /** Lo que comió la plaza en el último paso de minuto (contrato 0.36.0; hasta el 0.35.0, la previsión del minuto siguiente), en unidades por minuto: la población,
+   * bien a bien, y aparte la guarnición. Antes del primer paso, la previsión. Solo de dentro o de tu plaza a la puerta. */
   comidaPoblacion?: Record<string, number>;
   comidaGuarnicion?: Record<string, number>;
+  /** Lo que necesitaban comer en ese paso la población y la guarnición, ya divididas por la saciedad (unidades por minuto), y la saciedad (1 sin acompañamiento;
+   * más cuanto mejor come). Contrato 0.36.0; ausentes antes del primer paso de minuto. */
+  necesidadPoblacion?: number;
+  necesidadGuarnicion?: number;
+  saciedad?: number;
   /** La advertencia de solvencia del nivel siguiente (contrato 0.21.0): cada recurso del mantenimiento de ese nivel que lo que llega por minuto no cubre.
    * No bloquea el ascenso. Ausente = lo cubre todo o está en el nivel máximo. */
   insolvenciaAscenso?: { recurso: string; llega: number; pide: number }[];
@@ -863,6 +868,9 @@ export interface PuebloDeMapa {
   /** Fertilidad del punto de la aldea (1 = 1,0). */
   fertilidad?: number;
   rebano?: { especie: string; cabezas: number };
+  /** Lo que rinde por minuto, por recurso (motor 57940ef1, contrato 0.36.0): lo que dan sus edificios aunque el almacén esté lleno; en la ganadera, la leche y, de la
+   * piel y la carne, la media de lo que crece el rebaño. Ausente si no llega (un pueblo ajeno o un motor anterior). */
+  produccion?: Record<string, number>;
   /** El cultivo de la aldea (tanda 69 §12): `trigo`, `vid`, `oliva`, `cebada`, `sesamo` o, la ganadera (motor 3d05872), `ganado`. Se elige al marcarla y no cambia; ausente en un extractor. */
   cultivo?: string;
   /** Escuadrones de jugadores en su guarnición (de todos los héroes). */

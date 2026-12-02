@@ -215,6 +215,8 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     consumoPausado: a.consumoPausado.length ? a.consumoPausado : undefined,
     comidaPoblacion: a.comidaPoblacion ? cantidades(a.comidaPoblacion) : undefined,
     comidaGuarnicion: a.comidaGuarnicion ? cantidades(a.comidaGuarnicion) : undefined,
+    // motor 57940ef1 (contrato 0.36.0): la necesidad y la saciedad del último paso de minuto; saciedad 0 = aún no ha comido
+    ...(a.saciedad > 0n ? { necesidadPoblacion: mil(a.necesidadPoblacion), necesidadGuarnicion: mil(a.necesidadGuarnicion), saciedad: Number(a.saciedad) / 1_000_000 } : {}),
     insolvenciaAscenso: a.insolvenciaAscenso.length ? a.insolvenciaAscenso.map((x) => ({ recurso: x.recurso, llega: mil(x.llega), pide: mil(x.pide) })) : undefined,
     // la Armería (motor 457c278): si está activa (siempre) y, de dentro, su forja y los metales que abre
     armeriaActiva: a.armeriaActiva || undefined,
@@ -349,11 +351,16 @@ function pueblo(x: pb.Pueblo, propio: boolean, ahora: number): d.PuebloDeMapa {
   for (const [r, e] of Object.entries(x.almacenPorRecurso)) almacen[r] = valorDeRitmo(e.cantidad, ahora);
   // el almacén de un extractor, con el nombre de su recurso: con la clave vacía, las placas y el acarreo lo daban por vacío
   if (Object.keys(almacen).length === 0 && x.almacenLocal) almacen[recursoDeExtractor(x.tipoExtractor)] = valorDeRitmo(x.almacenLocal.cantidad, ahora);
+  // lo que rinde por minuto (motor 57940ef1): el extractor, en `almacenLocal`; la aldea, recurso a recurso
+  const rinde = Object.keys(x.almacenPorRecurso).length
+    ? Object.entries(x.almacenPorRecurso).filter(([, e]) => e.produccionPorMinuto > 0n).map(([r, e]) => [r, mil(e.produccionPorMinuto)] as const)
+    : x.almacenLocal && x.almacenLocal.produccionPorMinuto > 0n ? [[recursoDeExtractor(x.tipoExtractor), mil(x.almacenLocal.produccionPorMinuto)] as const] : [];
   return {
     id: x.id, madreId: x.asentamientoMadreId, propio, tipo: x.tipoExtractor, nodoId: opcional(x.nodoId), posicion: punto(x.posicion),
     almacen, capacidad: mil(x.almacenLocal?.capacidad), carroId: opcional(x.carroAcarreoId), guarnicionId: opcional(x.guarnicionEscuadronId), guarnicionReponeEn: instante(x.guarnicionReponeEnMs),
     batallaId: opcional(x.batallaId), nivelAldea: x.nivelAldea, fertilidad: x.fertilidad === undefined ? undefined : mil(x.fertilidad),
     rebano: x.rebanoEspecie ? { especie: x.rebanoEspecie, cabezas: mil(x.rebanoCabezas) } : undefined,
+    produccion: rinde.length ? Object.fromEntries(rinde) : undefined,
     cultivo: opcional(x.cultivo),
     guarnicionJugadoresIds: x.guarnicionJugadoresIds, cupoGuarnicionPorHeroe: x.cupoGuarnicionPorHeroe ? Number(x.cupoGuarnicionPorHeroe) : undefined,
   };

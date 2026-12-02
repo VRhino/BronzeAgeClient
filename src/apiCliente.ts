@@ -1048,9 +1048,6 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
   };
 }
 
-/** Rechazos cuyo mensaje del motor lleva cantidades en milésimas: se pasan a unidades para el jugador. */
-const RECHAZOS_EN_MILESIMAS = new Set(['reclutamiento.sin_reserva_de_trigo']);
-
 /** Rechazos cuyo mensaje del motor lleva un instante crudo (`desde 582300140`): se pasa a lo que falta, en el tiempo del jugador. */
 const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown']);
 
@@ -1061,8 +1058,7 @@ function detalleLegible(codigo: string | undefined, mensaje: string | undefined,
       return falta > 0 ? `dentro de ${textoEnTiempoReal(falta)}` : 'ya';
     });
   }
-  if (!mensaje || !codigo || !RECHAZOS_EN_MILESIMAS.has(codigo)) return mensaje;
-  return mensaje.replace(/-?\d+/g, (n) => String(Math.round(Number(n) / 1000)));
+  return mensaje;
 }
 
 export const repartirPuntos = (gameId: string, params: ParamsRepartirPuntos) => ejecutarComando(gameId, 'repartirPuntos', params);
