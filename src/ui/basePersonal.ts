@@ -44,7 +44,6 @@ let pagarCon: PagarCon | null = null;
 let informeAbierto: string | null = null;
 
 function elegirPestanaBase(x: PestanaBase): void { pestana = x; soltarBorrador(); }
-export const pestanaBase = (): PestanaBase => pestana;
 /** Con un loadout a medio editar la ventana no se repinta sola (se llevaría lo escrito). */
 export const baseOcupada = (): boolean => pestana === 'loadouts' && editandoLoadout();
 

@@ -77,8 +77,6 @@ export function iconoTropa(id: string, lado = 32): string {
   return `<svg class="icono-tropa" width="${lado}" height="${lado}" viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
 }
 
-export const TROPAS_CON_ICONO = Object.keys(DIBUJOS);
-
 /** El icono de la tropa al principio de una fila de lista (`.mapa-lista-item.con-tropa`). */
 export const iconoEnFila = (tropaId: string): string => `<span class="tropa-icono" aria-hidden="true">${iconoTropa(tropaId, 26)}</span>`;
 /** El icono pequeño, dentro de un texto. */

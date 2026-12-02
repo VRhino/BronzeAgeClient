@@ -75,9 +75,3 @@ export function svgPlanoCampamento(escena: EscenaCampamento): string {
     .join('');
   return `<svg class="campamento-plano" viewBox="${f(cx - caja / 2)} ${f(cy - caja / 2)} ${f(caja)} ${f(caja)}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" role="img" aria-label="Planta del campamento">${rect(cx - caja / 2, cy - caja / 2, caja, caja, COLOR_SUELO_CAMPAMENTO)}${calles}${muros}${edificios}</svg>`;
 }
-
-/** La leyenda: un cuadrado de color por tipo de elemento que hay en la planta. */
-export function leyendaPlanoCampamento(escena: EscenaCampamento): string {
-  const tipos = [...new Set(escena.edificios.map((e) => e.tipo))];
-  return `<div class="campamento-leyenda">${tipos.map((t) => `<span><i style="background:${COLOR[t] ?? '#888'}"></i>${NOMBRE[t] ?? t}</span>`).join('')}<span><i style="background:#e8dcb8"></i>Puerta</span></div>`;
-}

@@ -72,11 +72,6 @@ export function mapaDesdeArtefacto(a: ArtefactoDeMundo): MapaGenerado {
 
 const cache = cacheDeUno('bronzeage-mundo', 'artefactos');
 
-/** El hash del artefacto que hay en caché (para `Hola.mundo_hash_conocido`), si hay alguno. */
-export function hashEnCache(): Promise<string | undefined> {
-  return cache.clave();
-}
-
 /** El mapa del mundo vigente: de la caché si coincide el hash; si no, lo baja de `url` y lo guarda. */
 export async function cargarMundo(base: string, url: string, hash: string): Promise<{ mapa: MapaGenerado; artefacto: ArtefactoDeMundo }> {
   let datos = await cache.leer(hash);

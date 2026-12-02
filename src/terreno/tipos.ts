@@ -41,9 +41,6 @@ export function anchoJunto(r: Pick<RioZona, 'puntos' | 'anchos' | 'navegable'>, 
   return ancho;
 }
 
-/** El mayor ancho del río (u). */
-export const anchoMaximo = (r: Pick<RioZona, 'anchos' | 'navegable'>): number => (r.anchos?.length ? Math.max(...r.anchos) : anchoDelRio(r, 0));
-
 export interface ZonaBosque {
   id: string;
   centro: Point;

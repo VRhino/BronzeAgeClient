@@ -258,7 +258,6 @@ function cablearFaccion(root: ParentNode, proyeccion: ProyeccionJugador, rerende
       const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'crearFaccion', { nombre: input.value.trim(), sigilo: sigiloElegido() ?? undefined });
       if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'El servidor rechazó la operación.');
       estadoCliente.modoPanelFaccion = 'inicio';
-      estadoCliente.pestanaInteraccion = 'asentamientos';
       await refrescarDatosJuego();
     } catch (err) {
       boton.disabled = false;
