@@ -1,8 +1,7 @@
 // CARAVANAS ADJUNTAS a tu columna (backend Doc 5.13.2-5.13.3), dentro del panel «Lo que llevas»:
-//   adjuntarCaravana    { ejercitoId, caravanaId, heroeId }   engancha una caravana propia, suelta (`disponible`) o `aparcada`, al alcance
-//   soltarCaravana      { ejercitoId, caravanaId, heroeId }   se queda donde esté la columna; no vuelve sola a casa
 //   cargarCaravana      { ejercitoId, caravanaId, asentamientoId, recurso, cantidad }   del almacén de una plaza que abra su puerta
 //   entregarDeCaravana  { ejercitoId, caravanaId, acuerdoId }   cumple tu parte de un trueque activo, estando junto al que recibe
+// Enganchar (al salir) y soltar (solo dentro, motor `caravana.soltar_solo_dentro`) van en la convocatoria y en la ventana de salida (caravanasDeSalida.ts), no aquí.
 // Los manda cualquiera que vaya en la columna (no solo el Líder). Aquí no se decide ninguna regla: el backend valida y el rechazo se enseña con su motivo;
 // los avisos (por qué no se puede) son orientativos y salen de los mismos datos que el motor mira (Facción, estado, distancia, lado pendiente del trueque).
 // La capacidad de una caravana no viaja en la proyección ni en el balance público (necesita Backend): se enseña lo cargado y el servidor topa al cargar.
@@ -75,7 +74,7 @@ function contenido(c: Caravana, e: Escapar): string {
   return lista.length === 0 ? 'vacía' : lista.map(([r, n]) => `${icono(r)} ${e(nombre(r))} ${Math.floor(n)}`).join(' · ');
 }
 
-function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Escapar, conSoltar = true): string {
+function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Escapar): string {
   const radio = radioDeReabastecimiento();
   // Se carga de una plaza de tu Facción a tu alcance (la propia siempre abre su puerta). Su almacén solo llega con la columna a su puerta; si no, el servidor topa.
   const plazas = conocidos(p).filter((a) => a.faccionId === p.faccionId && distancia(a.posicion, col.posicionActual) <= radio);
@@ -95,21 +94,19 @@ function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Esc
   const fundacion = c.titularId !== undefined;
   return `<div class="ejercito-fila">
     <div><strong>${fundacion ? `Caravana de Fundación ${e(c.id)}` : e(nombreDeCaravana(c))}</strong><span>${ESTADO[c.estado ?? 'adjunta']} · lleva ${Math.floor(cargaTotal(c))}: ${contenido(c, e)}</span></div>
-    ${conSoltar ? `<button class="btn-secondary" type="button" data-cc="soltar" data-caravana="${e(c.id)}"${fundacion ? ' title="Suelta, vuelve a contar su caducidad."' : ''}>Soltar</button>` : ''}
     <div class="cc-cargar">${cargar}</div>
     ${entregas ? `<div class="cc-entregas">${entregas}</div>` : ''}</div>`;
 }
 
-/** El bloque «Caravanas» del panel «Lo que llevas»; vacío si no estás en una columna. `conSoltar`: sin él (la ventana de la puerta de una plaza,
- * 0.193.0), porque soltar es solo dentro de una plaza. */
-export function htmlCaravanasAdjuntas(p: ProyeccionJugador, e: Escapar, conSoltar = true): string {
+/** El bloque «Caravanas» del panel «Lo que llevas» y de la ventana de la puerta de una plaza; vacío si no estás en una columna. */
+export function htmlCaravanasAdjuntas(p: ProyeccionJugador, e: Escapar): string {
   const col = p.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === p.heroeId));
   if (!col) return '';
   const idsEnganchadas = col.caravanasAdjuntasIds ?? [];
   const enganchadas = idsEnganchadas.flatMap((id) => p.caravanas.find((c) => c.id === id) ?? []);
   return `
     <strong class="heroe-sub">Caravanas de tu columna${ayuda('caravanas:columna', `Una caravana enganchada viaja con la columna (a su velocidad y a su suerte: si el ejército cae, se pierde) y ya no la reparte el comercio automático: tú eliges qué carga y a quién entregas. Sale de tu flota de comercio mientras dure. Cualquiera que vaya en la columna puede gestionarlas. Solo se engancha una caravana suelta o aparcada, no una ya despachada.${enganchadas.length > 0 ? ` <br>Cargar: de una plaza de tu Facción a ${radioDeReabastecimiento()} o menos (su almacén solo se ve a su puerta; si no hay de eso, el servidor lo dice). Entregar: junto a la plaza que recibe, de lo que lleve la caravana (el menor entre lo cargado y lo que falta; el destino cobra su comisión). Cuánto cabe lo dice el servidor al cargar.` : ''}`)}</strong>
-    ${enganchadas.length > 0 ? enganchadas.map((c) => htmlEnganchada(p, col, c, e, conSoltar)).join('') : '<p class="mapa-lista-vacia">Ninguna enganchada.</p>'}
+    ${enganchadas.length > 0 ? enganchadas.map((c) => htmlEnganchada(p, col, c, e)).join('') : '<p class="mapa-lista-vacia">Ninguna enganchada.</p>'}
     ${idsEnganchadas.length > enganchadas.length ? '<p class="asent-lado-nota">Alguna caravana enganchada no llega en tu proyección.</p>' : ''}
     <p class="faction-error" data-campo="error-caravanas" role="alert"></p>`;
 }
@@ -125,8 +122,6 @@ export function cablearCaravanasAdjuntas(raiz: HTMLElement, p: ProyeccionJugador
       let tipo: string;
       let params: object;
       switch (boton.dataset.cc) {
-        case 'enganchar': tipo = 'adjuntarCaravana'; params = { ...base, heroeId: p.heroeId }; break;
-        case 'soltar': tipo = 'soltarCaravana'; params = { ...base, heroeId: p.heroeId }; break;
         case 'entregar': tipo = 'entregarDeCaravana'; params = { ...base, acuerdoId: boton.dataset.acuerdo }; break;
         default: {
           const asentamientoId = raiz.querySelector<HTMLSelectElement>(`select[data-cc-plaza="${caravanaId}"]`)?.value;

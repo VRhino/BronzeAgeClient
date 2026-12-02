@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.237.0] — 2026-12-02 · Las caravanas se desenganchan en la plaza · motor 854a757e (nucleo 0.67.0, contrato 0.35.0)
+
+- **Contrato 0.35.0**: regenerado; se va la orden `aparcarCaravana`, que el cliente no usaba (la sustituye `soltarCaravana`).
+- **Dejar una caravana dentro**: en «Salir al mundo», el Líder de la columna ve «Caravanas de tu columna» con un botón por caravana. En una plaza de su Facción que no es su origen, «Dejarla aquí» la deja aparcada; en su origen, «Devolver a la flota» la devuelve con su carga al almacén (lo que no cabe se queda en ella); la de Fundación, solo en su origen, vuelve a esperar. Al entrar en su origen una comercial ya vuelve sola, así que lo normal es ver solo las de otras plazas.
+- **Llevarse una aparcada al salir de visita**: en una plaza de tu Facción en la que no resides, si mandas un ejército, «Aparcadas en esta plaza» deja marcar las que te llevas; al pulsar «Salir y retomar mi columna» se enganchan a la puerta (`adjuntarCaravana`), y un rechazo sale en el aviso flotante. Quien reside ya las elegía al salir con el ejército.
+- **Fuera el «Soltar» del mapa**: el de «Lo que llevas» siempre se rechazaba, porque el motor solo suelta dentro. También se va el «enganchar» que quedaba cableado allí sin ningún botón que lo disparara.
+- **Aviso** de la caravana que deja tu columna: «vuelve a la flota de X y vuelca N en su almacén» (hecho nuevo `ejercito.caravana_en_casa`, y `ejercito.caravana_soltada` con `volcado` y `enCasa`), «queda aparcada en X» o, la de Fundación, «se queda esperando».
+
 ## [0.236.0] — 2026-12-02 · Lo que necesita comer la plaza cuando pasa hambre
 
 En la ventana del Estado, «Lo que come la plaza» ya no dice solo «No come nada» cuando el almacén no tiene comida: sale una ficha roja «Pasa hambre» con lo que necesita la población por minuto (habitantes × `POBLACION.consumoComidaPorHabitante` × el consumo de las políticas, dividido por la saciedad de lo que come) y lo que le llega. Debajo, los bienes que la quitan: los básicos (el grueso, a partes iguales) y los de acompañamiento, cada uno con lo que hay, «no hay» o «pausado». La guarnición sin comida dice «También pasa hambre». El motor manda lo que se come, no lo que hace falta: la cifra es exacta sin nada que comer y, con poca comida, se queda por lo bajo (marcado como `shortcut:`).
