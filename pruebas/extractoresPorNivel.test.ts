@@ -89,6 +89,16 @@ describe('la Cantera y las minas por nivel: la tarjeta de Territorio', () => {
     expect(enObra).toContain('🔨 Subiendo a 2');
   });
 
+  test('con la mejora en marcha, el medallón y «Subiendo a» abren su obra con los materiales que faltan', () => {
+    const c = contexto([mina(1)], [mejora('pueblo-4')]);
+    const enObra = abrir(c, 'pueblo-4');
+    expect(enObra).toMatch(/class="medallon-boton" data-pueblo-abrir="obra-9"/);
+    expect(enObra).toMatch(/class="obra-chip activa" data-pueblo-abrir="obra-9"[^>]*>🔨 Subiendo a 2/);
+    const obra = abrir(c, 'obra-9');
+    expect(obra).toContain('<small>/180</small>');
+    expect(obra).toContain('<small>/60</small>');
+  });
+
   test('la obra de la mejora se llama por lo que sube, y no ocupa cupo', () => {
     const c = contexto([mina(1), mina(2, { id: 'pueblo-5', tipo: 'cantera', almacen: { piedra: 10 } })], [mejora('pueblo-4'), { ...mejora('pueblo-5'), id: 'obra-10' }]);
     const html = SUBPESTANA_PUEBLOS.html(c);

@@ -4533,6 +4533,9 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .pueblo-icono-boton.obra.pendiente { --tono: var(--obra-ambar); }
 .pueblo-icono-boton.obra.levantando { --tono: var(--obra-azul); }
 .pueblo-icono-boton .pueblo-emblema { width: 36px; height: 36px; font-size: 1.2rem; }
+.medallon-boton { margin-left: auto; padding: 0; border: none; background: none; cursor: pointer; }
+.medallon-boton:hover .medallon-nivel path, .medallon-boton:focus-visible .medallon-nivel path { stroke: var(--oro-claro); }
+button.obra-chip { cursor: pointer; font: inherit; }
 .pueblo-marcar-boton { --tono: var(--oro); border-style: dashed; border-bottom-style: solid; }
 .pueblo-marcar-boton .pueblo-emblema { font-family: var(--fuente-titulo); font-size: 1.6rem; font-weight: 700; line-height: 1; }
 .pueblo-icono-nivel { position: absolute; top: 1px; right: 3px; font-size: 0.62rem; font-weight: 700; color: var(--oro); }
