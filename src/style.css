@@ -4557,6 +4557,7 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .pueblo-medida.lleno small { color: #ffd590; }
 .pueblo-medida.rebano .obra-barra i { background: linear-gradient(90deg, #6d8f3a, #a8d26a); box-shadow: none; }
 .pueblo-recursos, .pueblo-carro-carga { display: flex; flex-wrap: wrap; gap: 4px; }
+.pueblo-produce { font-size: 0.74rem; color: var(--pergamino); }
 .pueblo-recurso { padding: 1px 6px; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(0, 0, 0, 0.45); font-size: 0.74rem; color: var(--pergamino); white-space: nowrap; }
 .pueblo-carro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 8px; border: 1px dashed rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
 .pueblo-carro-icono { display: inline-flex; flex: none; color: var(--oro); }

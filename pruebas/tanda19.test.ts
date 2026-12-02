@@ -43,25 +43,33 @@ describe('lo que come la plaza', () => {
     expect(htmlComidaDePlaza(a, e)).toContain('Lo que come la plaza');
   });
 
-  test('sin nada que comer, la ficha de hambre dice lo que necesita la población y los bienes que sirven', async () => {
-    const { bloqueDeDatos } = await import('../src/apiCliente');
-    bloqueDeDatos('POBLACION', () => {});
-    await vi.waitFor(() => expect(bloqueDeDatos('POBLACION')).not.toBeNull());
-    const a = { id: 'as-1', poblacion: { pesants: 20, artesanos: 4, nobleza: 0 }, comidaPoblacion: {}, comidaGuarnicion: {}, guarnicion: [{}],
-      almacen: { carne: { cantidad: 0 } }, consumoPausado: ['pan'] } as unknown as Asentamiento;
+  test('la necesidad y la saciedad del motor (campos 61 a 63) dicen si pasa hambre la población y la guarnición', () => {
+    const pb = create(AsentamientoSchema, {
+      id: 'as-1',
+      comidaPoblacion: create(CantidadesSchema, { porId: {} }),
+      comidaGuarnicion: create(CantidadesSchema, { porId: { trigo: 500n } }),
+      necesidadPoblacion: 2400n, necesidadGuarnicion: 1500n, saciedad: 1_450_000n,
+    });
+    const { asentamiento } = plazaDeContrato(pb, 0);
+    expect([asentamiento.necesidadPoblacion, asentamiento.necesidadGuarnicion, asentamiento.saciedad]).toEqual([2.4, 1.5, 1.45]);
+    const a = { ...asentamiento, guarnicion: [{}], almacen: { carne: { cantidad: 0 } }, consumoPausado: ['pan'] } as unknown as Asentamiento;
     const html = htmlComidaDePlaza(a, e);
+    expect(html).toContain('Sacia ×1.45');
     expect(html).toContain('Pasa hambre');
-    expect(html).toContain('necesita 2.4/min'); // 24 habitantes × 0,1
-    expect(html).toContain('llega 0/min');
+    expect(html).toContain('necesita 2.4/min');
+    expect(html).toContain('come 0/min');
     expect(html).toMatch(/comida-sirve pausado[^>]*>🍞 Pan <small>pausado/);
     expect(html).toMatch(/Carne <small>no hay/);
-    expect(html).toContain('Vino');
-    expect(html).toContain('También pasa hambre');
+    expect(html).toContain('También pasa hambre: necesita 1.5/min y come 0.5/min');
     expect(html).not.toContain('No come nada');
-    // con «Racionamiento» (×0,8) necesita menos
-    expect(htmlComidaDePlaza({ ...a, politicasActivas: [{ politicaId: 'racionamiento' }] } as unknown as Asentamiento, e)).toContain('necesita 1.92/min');
-    // comiendo lo que necesita, no hay ficha
-    expect(htmlComidaDePlaza({ ...a, comidaPoblacion: { trigo: 2.4 } } as Asentamiento, e)).not.toContain('Pasa hambre');
+    // comiendo lo que necesitan, no hay ficha
+    expect(htmlComidaDePlaza({ ...a, comidaPoblacion: { trigo: 2.4 }, comidaGuarnicion: { trigo: 1.5 } } as Asentamiento, e)).not.toContain('asa hambre');
+  });
+
+  test('antes del primer paso de minuto (saciedad 0) no hay necesidad ni ficha de hambre', () => {
+    const { asentamiento: a } = plazaDeContrato(create(AsentamientoSchema, { id: 'as-1', comidaPoblacion: create(CantidadesSchema, { porId: {} }), necesidadPoblacion: 2400n }), 0);
+    expect(a.necesidadPoblacion).toBeUndefined();
+    expect(htmlComidaDePlaza(a, e)).not.toContain('Pasa hambre');
   });
 
   test('sin los campos no sale nada', () => {

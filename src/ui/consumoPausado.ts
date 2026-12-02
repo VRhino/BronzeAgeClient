@@ -9,7 +9,6 @@ import type { Asentamiento } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { mostrar as mostrarAviso } from './avisos';
 import { dentroDePlaza, resideEnPlaza, tieneCargoEnPlaza } from './cargosPlaza';
-import { factorDePoliticas } from './tipsPlaza';
 
 type Escapar = (valor: string) => string;
 type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
@@ -95,21 +94,13 @@ export function lineasDeComida(a: Asentamiento): string[] {
   ];
 }
 
-/** Lo que la población necesita comer por minuto y lo que le llega (Víctor 2026-12-02: sin nada que comer el motor manda la toma vacía y no se veía cuánto hace falta).
- * La necesidad es la del motor (Economia_Construccion §9): habitantes × `POBLACION.consumoComidaPorHabitante` × `factorConsumoComida` de las políticas, dividida por la
- * saciedad. `null` si come lo que necesita o no hay población.
- * shortcut: la saciedad se toma como si cada bien que come cubriera su parte entera (cota baja de la necesidad: exacta sin nada que comer, por lo bajo con poca
- * comida); que el motor mande la necesidad aparte cuando se pueda tocar. */
-export function hambreDePlaza(a: Asentamiento): { necesita: number; llega: number } | null {
-  const habitantes = (a.poblacion?.pesants ?? 0) + (a.poblacion?.artesanos ?? 0) + (a.poblacion?.nobleza ?? 0);
-  if (!habitantes || a.comidaPoblacion === undefined) return null;
-  const porHabitante = bloqueDeDatos<{ consumoComidaPorHabitante?: number }>('POBLACION')?.consumoComidaPorHabitante ?? 0.1;
-  const bienes = bloqueDeDatos<{ bienes?: Record<string, { aporte?: number }> }>('BIENES_DE_CONSUMO')?.bienes ?? {};
-  const comidos = Object.entries(a.comidaPoblacion).filter(([, n]) => n > 0);
-  const saciedad = 1 + comidos.reduce((t, [r]) => t + (bienes[r]?.aporte ?? 0), 0);
-  const necesita = (habitantes * porHabitante * factorDePoliticas(a, 'factorConsumoComida')) / saciedad;
-  const llega = comidos.reduce((t, [, n]) => t + n, 0);
-  return llega < necesita * 0.99 ? { necesita, llega } : null;
+/** Lo que necesitaban comer por minuto la población o la guarnición en el último paso y lo que comieron (Víctor 2026-12-02: sin nada que comer no se veía cuánto
+ * hace falta). Las dos cifras las manda el motor desde el contrato 0.36.0 (la necesidad, ya dividida por la saciedad). `null` si comieron lo que necesitaban o aún no
+ * hay paso de minuto. */
+export function hambreDePlaza(a: Asentamiento, guarnicion = false): { necesita: number; llega: number } | null {
+  const necesita = (guarnicion ? a.necesidadGuarnicion : a.necesidadPoblacion) ?? 0;
+  const llega = Object.values((guarnicion ? a.comidaGuarnicion : a.comidaPoblacion) ?? {}).reduce((t, n) => t + n, 0);
+  return necesita > 0 && llega < necesita * 0.99 ? { necesita, llega } : null;
 }
 
 /** La ficha de hambre y, debajo, los bienes que sirven: los básicos (el grueso) y los de acompañamiento, cada uno con lo que hay o si está pausado. */
@@ -122,10 +113,10 @@ function htmlHambre(a: Asentamiento, h: { necesita: number; llega: number }, e: 
     return `<span class="obra-chip comida-sirve${pausados.has(r) ? ' pausado' : hay ? '' : ' vacio'}" title="${e(`${nombre(r)}: ${estado}`)}">${icono(r)} ${e(nombre(r))} <small>${e(estado)}</small></span>`;
   };
   const de = (basico: boolean): string => bienesDeConsumo().filter((r) => (bienes[r]?.categoria === 'basico') === basico).map(ficha).join('');
-  return `<div class="reserva-ficha comida-hambre" title="${e(`La población necesita ${porMinuto(h.necesita)} de comida y le llega ${porMinuto(h.llega)}`)}">
+  return `<div class="reserva-ficha comida-hambre" title="${e(`La población necesita ${porMinuto(h.necesita)} de comida y come ${porMinuto(h.llega)}`)}">
       <span class="reserva-icono" aria-hidden="true">🍞</span>
       <span class="reserva-cuerpo"><b>Pasa hambre</b><small>necesita ${porMinuto(h.necesita)}</small></span>
-      <span class="comida-valor">llega ${porMinuto(h.llega)}</span>
+      <span class="comida-valor">come ${porMinuto(h.llega)}</span>
     </div>
     <div class="comida-sirven"><small>Lo que come (el grueso, a partes iguales):</small>${de(true)}</div>
     <div class="comida-sirven"><small>Acompaña y sacia más:</small>${de(false)}</div>`;
@@ -144,13 +135,14 @@ export function htmlComidaDePlaza(a: Asentamiento, e: Escapar): string {
       </div>`).join('');
     const rejilla = fichas ? `<div class="reserva-rejilla">${fichas}</div>` : '';
     const nada = '<p class="mapa-lista-vacia">No come nada.</p>';
-    const resto = guarnicion ? (fichas ? '' : hambre ? '<p class="mapa-lista-vacia">También pasa hambre: come de los básicos que deja la población.</p>' : nada)
+    const suya = guarnicion ? hambreDePlaza(a, true) : hambre;
+    const resto = guarnicion ? (suya ? `<p class="mapa-lista-vacia">También pasa hambre: necesita ${porMinuto(suya.necesita)} y come ${porMinuto(suya.llega)} de los básicos que deja la población.</p>` : fichas ? '' : nada)
       : hambre ? htmlHambre(a, hambre, e) : fichas ? '' : nada;
     return `<div class="comida-grupo"><span class="comida-quien">${quien}</span>${rejilla}${resto}</div>`;
   };
-  const info = ayuda('plaza:lo-que-come', 'Lo que se come cada minuto al ritmo de ahora. Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás. Cuanta más variedad, más sacia la comida y menos se come. La guarnición come después, de los básicos que queden.');
+  const info = ayuda('plaza:lo-que-come', 'Lo que se comió el último minuto. Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás. Cuanta más variedad, más sacia la comida y menos se come. La guarnición come después, de los básicos que queden.');
   return `<div class="almacen-consumo">
-      <div class="obra-titulo"><span class="faction-kicker">Lo que come la plaza</span>${info}</div>
+      <div class="obra-titulo"><span class="faction-kicker">Lo que come la plaza</span>${a.saciedad ? `<span class="obra-chip" title="${e('Cuánto rinde la comida por la variedad de lo que come la población: con más, se come menos')}">Sacia ×${+a.saciedad.toFixed(2)}</span>` : ''}${info}</div>
       ${grupo('👥 Población', a.comidaPoblacion)}${(a.guarnicion?.length || Object.keys(a.comidaGuarnicion ?? {}).length) ? grupo('🛡 Guarnición', a.comidaGuarnicion, true) : ''}
     </div>`;
 }
