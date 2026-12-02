@@ -61,7 +61,7 @@ import { nombreDePiezaPueblo, svgPlanoPueblo } from './ui/planoPueblo';
 import type { MapaGenerado } from './terreno';
 import { estadoCliente, medirRitmoDeMundo, textoEnTiempoReal } from './ui/estadoCliente';
 import { clasificadorDeParcelas, parcelasAlFundar, resumenRecursosFundacion, sitiosDeAldeaAlFundar } from './ui/pestanaAsentamientos';
-import { cablearListaDiplomacia, cablearPlazasFaccion, elegirFaccion, fijarOcultarBots, htmlLateralFaccion, htmlListaFacciones, ocultarBotsAlPedirIngreso, PESTANAS_FACCION, renderPestanaFaccion, type PestanaFaccion } from './ui/pestanaFaccion';
+import { cablearListaDiplomacia, cablearPlazasFaccion, elegirFaccion, elegirPiezaSigilo, olvidarSigiloEnCreacion, sigiloEnCreacion, fijarOcultarBots, htmlLateralFaccion, htmlListaFacciones, ocultarBotsAlPedirIngreso, PESTANAS_FACCION, renderPestanaFaccion, type PestanaFaccion } from './ui/pestanaFaccion';
 import { cablearAnexion } from './ui/panelAnexion';
 import { cablearFusion } from './ui/panelFusion';
 import { cablearAdmision } from './ui/panelAdmision';
@@ -214,20 +214,7 @@ function cablearFaccion(root: ParentNode, proyeccion: ProyeccionJugador, rerende
   root.querySelector('#btn-volver-faccion')?.addEventListener('click', () => { estadoCliente.modoPanelFaccion = 'inicio'; rerender(); });
 
   const form = root.querySelector<HTMLFormElement>('#form-crear-faccion');
-  const sigiloElegido = (): Sigilo | null => {
-    const valor = (id: string) => root.querySelector<HTMLSelectElement>(`#${id}`)?.value ?? '';
-    const sigilo = {
-      formaId: valor('sigilo-forma'),
-      campoId: valor('sigilo-campo'),
-      emblemaId: valor('sigilo-emblema'),
-      colorPrimarioId: valor('sigilo-color1'),
-      colorSecundarioId: valor('sigilo-color2'),
-      colorEmblemaId: valor('sigilo-colorEmblema'),
-      orlaId: valor('sigilo-orla'),
-      colorOrlaId: valor('sigilo-colorOrla'),
-    };
-    return sigilo.campoId ? sigilo : null;
-  };
+  const sigiloElegido = (): Sigilo => sigiloEnCreacion();
   /** Enseña TODOS los motivos por los que el backend rechazaría el formulario (él solo dice el primero) y apaga «Crear» mientras haya alguno. */
   const validar = (mostrar = true): string[] => {
     const motivos = motivosParaCrearFaccion(proyeccion, root.querySelector<HTMLInputElement>('#input-nombre-faccion')?.value ?? '', sigiloElegido());
@@ -237,12 +224,19 @@ function cablearFaccion(root: ParentNode, proyeccion: ProyeccionJugador, rerende
     if (crear) crear.disabled = motivos.length > 0;
     return motivos;
   };
-  root.querySelectorAll('select[id^="sigilo-"]').forEach((select) => select.addEventListener('change', () => {
+  root.querySelectorAll<HTMLButtonElement>('button[data-pieza]').forEach((cuadro) => cuadro.addEventListener('click', () => {
+    const pieza = cuadro.dataset.pieza as keyof Sigilo;
+    elegirPiezaSigilo(pieza, cuadro.dataset.valor ?? '');
+    root.querySelectorAll(`button[data-pieza="${pieza}"]`).forEach((b) => b.classList.toggle('sigilo-opcion--elegida', b === cuadro));
     const previa = root.querySelector('#sigilo-previa');
-    if (previa) previa.innerHTML = svgSigilo(sigiloElegido() ?? undefined, 88);
+    if (previa) previa.innerHTML = svgSigilo(sigiloElegido(), 280);
     validar();
   }));
-  root.querySelector('#input-nombre-faccion')?.addEventListener('input', () => validar());
+  const nombreGrande = root.querySelector('#faccion-crear-nombre');
+  root.querySelector('#input-nombre-faccion')?.addEventListener('input', (e) => {
+    if (nombreGrande) nombreGrande.textContent = (e.target as HTMLInputElement).value.trim() || 'Tu facción';
+    validar();
+  });
   // Al abrir solo se apaga «Crear» si hace falta; los motivos salen en cuanto se toca algo.
   if (form) validar(false);
   form?.addEventListener('submit', async (evento) => {
@@ -255,9 +249,10 @@ function cablearFaccion(root: ParentNode, proyeccion: ProyeccionJugador, rerende
     boton.disabled = true;
     boton.textContent = 'Creando...';
     try {
-      const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'crearFaccion', { nombre: input.value.trim(), sigilo: sigiloElegido() ?? undefined });
+      const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'crearFaccion', { nombre: input.value.trim(), sigilo: sigiloElegido() });
       if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'El servidor rechazó la operación.');
       estadoCliente.modoPanelFaccion = 'inicio';
+      olvidarSigiloEnCreacion();
       await refrescarDatosJuego();
     } catch (err) {
       boton.disabled = false;

@@ -527,19 +527,6 @@ body {
   outline: none;
 }
 
-.faction-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 28px;
-}
-
-.faction-form label {
-  color: var(--text-secondary);
-  font-size: 0.825rem;
-  font-weight: 600;
-}
-
 .faction-error {
   color: #fca5a5;
   font-size: 0.82rem;
@@ -2301,11 +2288,31 @@ body {
   width: 110px;
 }
 
-/* Sigilo de Facción (backend Doc 2.8.1) */
-.sigilo-selector { border: 1px solid var(--border, #5a4a30); border-radius: 6px; margin: 12px 0; padding: 10px 12px; display: grid; gap: 8px; }
-.sigilo-selector legend { color: var(--text-secondary); font-size: 0.8rem; padding: 0 6px; }
-.sigilo-selector label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--text-secondary); }
-#sigilo-previa { text-align: center; }
+/* Sigilo de Facción (backend Doc 2.8.1). «Crear facción» como en Conquest: a la izquierda el nombre y las piezas en cuadros (se desplaza
+   ella sola), a la derecha el sigilo y el nombre en grande, con «Crear facción» abajo a la derecha. */
+.jugador-panel-completo:has(.faccion-crear-dos) { overflow: hidden; }
+.jugador-panel-completo > .faccion-cuerpo:has(.faccion-crear-dos) { flex: 1 1 auto; min-height: 0; width: 100%; }
+.faccion-crear-dos { flex: 1 1 auto; min-height: 0; display: flex; gap: 28px; padding: 16px 28px 20px; }
+.faccion-crear-opciones { width: 400px; flex-shrink: 0; overflow-y: auto; padding-right: 8px; display: flex; flex-direction: column; gap: 6px; }
+.faccion-crear-cab { display: flex; align-items: center; gap: 8px; }
+.faccion-crear-cab .back-button { padding: 0 4px 0 0; }
+.faccion-crear-opciones h2 { color: var(--text-primary); font-family: var(--fuente-titulo); font-size: 1.5rem; margin: 2px 0 8px; }
+.faccion-crear-opciones > label { color: var(--text-secondary); font-size: 0.825rem; font-weight: 600; }
+.faccion-crear-resultado { flex: 1 1 auto; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 60px; text-align: center; }
+.faccion-crear-nombre { font-family: var(--fuente-titulo); font-size: 1.75rem; color: var(--oro-claro); letter-spacing: 3px; margin-top: 18px; overflow-wrap: anywhere; }
+.faccion-crear-aviso { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+.faccion-crear-resultado .faction-error { text-align: left; }
+.faccion-crear-boton { position: absolute; right: 0; bottom: 0; min-width: 220px; width: auto; margin: 0; }
+.sigilo-grupo { margin-top: 10px; }
+.sigilo-grupo-titulo { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.sigilo-rejilla { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Tres filas de cuadros como mucho (58 + 6 cada una); los emblemas, con su barra dentro. */
+.sigilo-rejilla:not(.sigilo-rejilla--colores) { max-height: 190px; overflow-y: auto; }
+.sigilo-opcion { width: 52px; height: 58px; padding: 2px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--bronce-osc); border-radius: 3px; background: var(--marco-panel); cursor: pointer; }
+.sigilo-opcion:hover, .sigilo-opcion:focus-visible { border-color: var(--bronce); background: #23272c; outline: none; }
+.sigilo-opcion--elegida, .sigilo-opcion--elegida:hover { border: 2px solid var(--oro); background: #2a2e35; }
+.sigilo-rejilla--colores .sigilo-opcion { width: 32px; height: 32px; padding: 3px; }
+.sigilo-muestra { display: block; width: 100%; height: 100%; border-radius: 2px; border: 1px solid rgba(0, 0, 0, 0.5); box-sizing: border-box; }
 .liga-fila { display: flex; gap: 12px; align-items: center; }
 .liga-fila span { display: block; color: var(--text-secondary); font-size: 0.8rem; }
 .liga-orla { display: flex; gap: 3px; padding: 5px; border: 2px solid #c9a227; border-radius: 8px; background: #0003; }
@@ -6483,21 +6490,13 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
   .faction-form-view { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
   .faction-form-view > :not(.back-button):not(.faction-kicker) { grid-column: 1 / -1; }
   .faction-form-view .back-button { align-self: center; }
-  /* Crear facción: a la izquierda todas las opciones (el nombre el primero), a la derecha el blasón grande y «Crear facción» abajo a la derecha */
-  .faction-form { margin-top: 6px; display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 210px) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto auto 1fr auto; column-gap: 14px; row-gap: 8px; align-content: start; align-self: stretch; min-height: 0; }
-  .faction-form-view:has(.faction-form) { height: 100%; box-sizing: border-box; grid-template-rows: auto auto minmax(0, 1fr); padding-bottom: 12px; }
-  .faction-form > .sigilo-selector { display: contents; }
-  .faction-form > label[for="input-nombre-faccion"], .faction-form > #input-nombre-faccion { grid-column: 1 / span 2; }
-  .faction-form > label[for="input-nombre-faccion"] { font-size: 0.78rem; margin: 0 0 -4px; }
-  .faction-form > #input-nombre-faccion { padding: 8px 12px; font-size: 1rem; }
-  .sigilo-selector label { gap: 4px; font-size: 0.78rem; grid-column: auto; }
-  .sigilo-selector select.form-input { padding: 7px 26px 7px 10px; font-size: 0.9rem; }
-  .sigilo-selector #sigilo-previa { grid-column: 3; grid-row: 1 / span 6; align-self: center; justify-self: center; }
-  .sigilo-selector #sigilo-previa svg { width: 290px; height: auto; max-height: 360px; }
-  .sigilo-selector legend { grid-column: 3; grid-row: 7; align-self: start; justify-self: center; text-align: center; padding: 0; font-size: 0.78rem; }
-  .sigilo-selector .sigilo-creditos { grid-column: 1 / span 2; grid-row: 7; align-self: start; }
-  .faction-form > .faction-error { grid-column: 1 / span 2; grid-row: 8; min-height: 0; }
-  .faction-form > .btn-primary { grid-column: 3; grid-row: 7 / span 2; align-self: end; justify-self: end; width: 270px; margin: 0; }
+  /* Crear facción: las opciones más estrechas y el sigilo a 140 px, que quepa al lado */
+  .faccion-crear-dos { gap: 16px; padding: 6px 0 12px; }
+  .faccion-crear-opciones { width: 362px; }
+  .faccion-crear-opciones h2 { font-size: 1.25rem; margin: 0 0 4px; }
+  .faccion-crear-resultado #sigilo-previa svg { width: 140px; height: auto; }
+  .faccion-crear-nombre { font-size: 1.2rem; margin-top: 8px; }
+  .faccion-crear-boton { min-width: 180px; }
   /* Pedir ingreso: la lista llena el resto y filas más bajas */
   .jugador-panel-completo .faction-join-view .faction-list .faction-list-item, .jugador-panel-completo .faction-join-view .faccion-fila { padding-top: 4px; padding-bottom: 4px; }
 }
