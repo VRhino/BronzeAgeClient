@@ -54,7 +54,7 @@ export function clasificadorDeParcelas(p: ProyeccionJugador, fundando = false): 
 }
 
 /** Cuántas Leñeras aprovecharía la plaza nueva: las parcelas libres del círculo. */
-export function htmlParcelasAlFundar(parcelas: ParcelaAlFundar[]): string {
+function htmlParcelasAlFundar(parcelas: ParcelaAlFundar[]): string {
   const libres = parcelas.filter((x) => x.estado === 'libre').length;
   const otras = parcelas.length - libres;
   // Sin Leñera no entra madera, y casi todo edificio la pide: se avisa también de eso (petición de Víctor, 2026-11-02).

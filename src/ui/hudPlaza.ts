@@ -133,7 +133,7 @@ export function alternarRecursoDeLaBarra(a: Asentamiento, recurso: string): bool
 
 /** Lo último que se vio de cada clase de cada plaza, para la flecha: el valor, hacia dónde cambió la última vez y cuándo. */
 const vistoPob = new Map<string, { valor: number; dir: 1 | -1 | 0; en: number }>();
-/** Olvida lo visto (al cambiar de partida; los bancos, para empezar de cero). */
+/** Olvida lo visto (al cambiar de partida). */
 export function olvidarFlechasPob(): void { vistoPob.clear(); }
 /** Cuánto dura la flecha tras un cambio (la gente llega a ratos). */
 const FLECHA_MS = 5 * 60_000;

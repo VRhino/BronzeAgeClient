@@ -285,7 +285,7 @@ export function ordenesDeLaRegion(p: ProyeccionJugador, desde: Point): { plaza: 
 const cifra = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** La subpestaña «Región» del Mercado de la plaza propia (con un informe de órdenes vigente): las órdenes ajenas y tomarlas a distancia. */
-export function htmlOrdenesRegion(c: ContextoPlaza): string {
+function htmlOrdenesRegion(c: ContextoPlaza): string {
   const { proyeccion: p, asentamiento: a, escapar: e } = c;
   const vigentes = informesDeOrdenesVigentes(p);
   const grupos = ordenesDeLaRegion(p, a.posicion);
@@ -321,7 +321,7 @@ export function htmlOrdenesRegion(c: ContextoPlaza): string {
     ${lista || '<p class="mapa-lista-vacia">Ninguna plaza de esas regiones tiene órdenes abiertas ahora.</p>'}`;
 }
 
-export function cablearOrdenesRegion(c: ContextoPlaza): void {
+function cablearOrdenesRegion(c: ContextoPlaza): void {
   c.cuerpo.querySelectorAll<HTMLButtonElement>('[data-region-tomar]').forEach((b) => b.addEventListener('click', async () => {
     const ordenId = b.dataset.regionTomar!;
     const cantidad = Number(c.cuerpo.querySelector<HTMLInputElement>(`[data-region-cantidad="${CSS.escape(ordenId)}"]`)?.value ?? 0);

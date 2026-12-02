@@ -493,11 +493,6 @@ export function htmlExtraccion(c: ContextoPlaza): string {
 /** Clase de color de una cifra: verde si suma, rojo si resta, gris si es cero. */
 const signo = (n: number): string => (n > 0 ? 'cifra-pos' : n < 0 ? 'cifra-neg' : 'cifra-cero');
 
-/** Producción: el almacén, la extracción y los talleres. */
-export function htmlProduccionYRecetas(c: ContextoPlaza): string {
-  return `${htmlExtraccion(c)}${htmlRecetas(c)}`;
-}
-
 /** El resumen de la producción para la cabecera del plegable: avisos en iconos (almacén lleno, recursos a la baja, extractores parados). */
 export function resumenProduccion(c: ContextoPlaza): string {
   const recursos = recursosDelAlmacen(c.asentamiento);

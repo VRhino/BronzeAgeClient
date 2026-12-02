@@ -156,13 +156,5 @@ export function cablearCronica(panel: HTMLElement, repintar: () => void): void {
   panel.querySelector('[data-cronica-reintentar]')?.addEventListener('click', () => void pedir());
 }
 
-/** Pone la crónica a mano, sin pedirla (los bancos de prueba). */
-export function fijarCronica(lista: readonly EntradaCronica[], antiguas = false): void {
-  reiniciarCronica();
-  sumar(lista);
-  masAntiguas = antiguas;
-  estado = 'lista';
-}
-
 /** El panel se cerró: lo que llegue no lo repinta. */
 export function soltarCronica(): void { alCambiar = null; }

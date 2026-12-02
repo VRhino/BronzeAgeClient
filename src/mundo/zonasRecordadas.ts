@@ -19,7 +19,7 @@ export function radioDeSilueta(centro: Point, zona: readonly Point[]): number {
 }
 
 /** El polígono de la zona de `yo` recortado por los discos de otras Facciones que lo tocan (Sutherland-Hodgman, como el motor). */
-export function poligonoDeZona(yo: Disco, otros: readonly Disco[], lados = LADOS): Point[] {
+function poligonoDeZona(yo: Disco, otros: readonly Disco[], lados = LADOS): Point[] {
   const { x: cx, y: cy } = yo.centro;
   let pol: Point[] = Array.from({ length: lados }, (_, i) => {
     const a = (Math.PI * 2 * i) / lados;
