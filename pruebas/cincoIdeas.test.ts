@@ -158,6 +158,14 @@ describe('pausar el consumo', () => {
     expect(lineaDeNutricion(plaza())).toBeNull();
   });
 
+  test('la placa del Estado abre su ventana solo en la barra de la plaza (0.230.0), no en la de Facción', () => {
+    const a = plaza({ nutricionPoblacion: 80 });
+    expect(htmlEstadoPie(a, e, true)).toContain('data-abrir-estado');
+    expect(htmlEstadoPie(a, e, true)).toContain('Clic: lo que come la plaza');
+    expect(htmlEstadoPie(a, e)).not.toContain('data-abrir-estado');
+    expect(htmlEstadoPie(plaza(), e, true)).toBe('');
+  });
+
   test('cada cambio manda pausarConsumo; un rechazo lo devuelve atrás y sale flotando', async () => {
     const aviso = { textContent: '', hidden: true, classList: { toggle: () => undefined } };
     vi.stubGlobal('document', { querySelector: () => aviso });

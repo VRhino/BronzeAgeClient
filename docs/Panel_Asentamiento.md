@@ -254,6 +254,10 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > **La barra de Población, Almacén y Estado, arriba al centro desde 0.112.0** (2026-11-03): en el hueco entre el blasón y el panel de
 > misiones, en una fila (el Almacén estira y, si no cabe, pasa sus recursos a dos filas); abajo solo queda el riel.
 >
+> **La ventana del Estado** (0.230.0, Víctor 2026-12-02): un clic en la placa del Estado (en tu plaza, si llega alguno de sus medidores) abre
+> una ventana con «Lo que come la plaza» (la población y la guarnición, por hora) y «Pausar consumo» (los interruptores del Gobernador y el
+> Tesorero; a los demás, solo lo pausado). Antes iban en la ventana del Almacén, que se queda con la barra, la extracción, la reserva y los talleres.
+>
 > **Construcción desde 0.110.0** (2026-11-03, Víctor: «solo mostrar lo que se puede hacer»). Ya no es una ventana: el botón del riel (solo con
 > cargo de Gobernador o Maestro de Obras, que es a quien el motor deja tocar la cola y la auto-construcción) cambia el riel por un cajón abajo
 > con «← Volver», la auto-construcción y la rejilla «Construir» por tipos, sin lo que el cliente sabe que no se puede (sin candados; lo que
@@ -309,7 +313,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > ciudadano que no reside recluta escuadras nuevas a la columna con la que entró (si no está vetado y la plaza no lo cerró; tiene que caber en su
 > Liderazgo), con una línea encima del árbol que lo explica; el Gobernador y el General residentes tienen el interruptor «Cerrar el reclutamiento
 > a los ciudadanos» (`ui/reclutamiento.ts`). **Taberna**: la tarjeta «Rumores» con las vetas de estaño de la región (`ui/rumores.ts`), sin botón si
-> la Facción ya las tiene exploradas. **Almacén**: «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
+> la Facción ya las tiene exploradas. **Almacén** (desde 0.230.0, en la ventana del Estado): «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
 > (`ui/consumoPausado.ts`); lo pausado sale en la Nutrición, el tooltip del recurso y la ventana de Facción. **Ascenso**: la solvencia es un aviso
 > debajo de la tarjeta (`insolvenciaAscenso`), no un requisito.
 >

@@ -293,8 +293,9 @@ function fijarEstadoVisible(si: boolean): void {
   estadoMemoria = si;
 }
 
-/** Estado: mantenimiento y nutrición de 0 a 100, en verde, ámbar o rojo, con su palabra y qué los mueve en el letrero. */
-export function htmlEstadoPie(a: Asentamiento, esc: Escapar): string {
+/** Estado: mantenimiento y nutrición de 0 a 100, en verde, ámbar o rojo, con su palabra y qué los mueve en el letrero. `abrir`: un clic en la
+ * placa abre la ventana del Estado (`data-abrir-estado`, solo en la barra de la plaza), con lo que come la plaza y su consumo pausado. */
+export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): string {
   if (!estadoVisible()) return '';
   const medida = (icono: string, nombre: string, valor: number, palabras: Record<Tono, string>, ayuda: string[]): string => {
     const tono = tonoDe(valor);
@@ -314,14 +315,15 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar): string {
       'Con poca, la gente crece despacio; a cero, muere.',
       ...lineasDeComida(a),
       ...(lineaDeNutricion(a) ? [lineaDeNutricion(a)!] : []),
+      ...(abrir ? ['Clic: lo que come la plaza y pausar el consumo'] : []),
     ]) : '',
   ].join('');
-  return piezas ? grupo('estado', 'Estado', piezas) : '';
+  return piezas ? grupo('estado', 'Estado', piezas, abrir ? ' data-abrir-estado role="button" tabindex="0" title="Abrir el Estado"' : '') : '';
 }
 
 /** Las tres placas, cada una solo si tiene algo (de una plaza ajena no llegan ni la población ni los medidores ni el almacén). */
 export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, alCargar?: () => void, o: { construir?: boolean } = {}): string {
-  return htmlPoblacionPie(a, esc, alCargar, o) + htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc);
+  return htmlPoblacionPie(a, esc, alCargar, o) + htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true);
 }
 
 // ---------------------------------------------------------------- el blasón

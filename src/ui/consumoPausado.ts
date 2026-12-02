@@ -1,8 +1,8 @@
 // Pausar el consumo de un bien por plaza (motor 906fb24, contrato 0.21.0; cliente 0.199.0). El Gobernador o el Tesorero, residentes y dentro,
-// pausan o reanudan en la ventana del Almacén el consumo de un bien de consumo (`pausarConsumo { asentamientoId, recurso,
+// pausan o reanudan en la ventana del Estado (antes, la del Almacén; Víctor 2026-12-02) el consumo de un bien de consumo (`pausarConsumo { asentamientoId, recurso,
 // pausado }`): la población deja de comerlo y su clase pierde el empuje al crecimiento que daba, nada lo sustituye y la guarnición
 // tampoco lo come. Sirve para guardarlo y venderlo. Lo pausado llega en `Asentamiento.consumoPausado` (dentro y, para las plazas de tu Facción, desde
-// fuera): lo ven todos los de dentro en el Almacén, en el letrero de la Nutrición y en la ventana de Facción. El trigo también se pausa (motor 2026-12-02): queda para los víveres y las recetas.
+// fuera): lo ven todos los de dentro en el Estado, en el letrero de la Nutrición y en la ventana de Facción. El trigo también se pausa (motor 2026-12-02): queda para los víveres y las recetas.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
@@ -39,7 +39,7 @@ export function lineaDeNutricion(a: Asentamiento): string | null {
   return a.consumoPausado?.length ? `Consumo pausado: ${textoPausados(a)}. No se come y nada lo sustituye.` : null;
 }
 
-/** El bloque del Almacén: a quien pausa, un interruptor por bien (los que la plaza tiene o produce, y los pausados); a los demás, solo lo pausado. */
+/** El bloque de la ventana del Estado: a quien pausa, un interruptor por bien (los que la plaza tiene o produce, y los pausados); a los demás, solo lo pausado. */
 export function htmlPausarConsumo(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const pausados = new Set(a.consumoPausado ?? []);
   if (!pausaConsumo(p, a)) {
@@ -91,7 +91,7 @@ export function lineasDeComida(a: Asentamiento): string[] {
   ];
 }
 
-/** El bloque «Lo que come la plaza» de la ventana del Almacén (todos los de dentro lo ven); `''` si no llega. */
+/** El bloque «Lo que come la plaza» de la ventana del Estado (todos los de dentro lo ven); `''` si no llega. */
 export function htmlComidaDePlaza(a: Asentamiento, e: Escapar): string {
   if (a.comidaPoblacion === undefined && a.comidaGuarnicion === undefined) return '';
   const fila = (titulo: string, c: Record<string, number> | undefined): string => {

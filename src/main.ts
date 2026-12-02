@@ -2482,7 +2482,7 @@ function renderVentanaSalida(): void {
 
 /** Las ventanas de la plaza (Víctor, 2026-11-02, «rehacer la interfaz de asentamiento»): cada una con su icono en el riel de la izquierda, salvo la
  * subida de nivel (el medallón del blasón) e Información (el «?» de la barra). Solo hay una abierta, a media pantalla, junto al riel. */
-type VentanaPlaza = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'ascenso' | 'informacion' | 'almacen';
+type VentanaPlaza = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'ascenso' | 'informacion' | 'almacen' | 'estado';
 let ventanaPlaza: VentanaPlaza | null = null;
 /** La subpestaña elegida en cada ventana que tiene varias. */
 const subDeVentana: Partial<Record<VentanaPlaza, string>> = {};
@@ -2621,6 +2621,8 @@ function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamient
   if (v === 'ascenso') return !ajena;
   // la ventana del Almacén: se abre con un clic en su placa de la barra de arriba
   if (v === 'almacen') return !ajena && Boolean(a.almacen);
+  // la ventana del Estado: con un clic en su placa (Víctor, 2026-12-02), si llega alguno de sus medidores
+  if (v === 'estado') return !ajena && (typeof a.nutricionPoblacion === 'number' || typeof a.medidorMantenimiento === 'number');
   // construir es cosa del Gobernador o del Maestro de Obras (el motor: `AlternarAutoConstruccion` y la cola, `Cargo(GOBERNADOR_O_MAESTRO)`)
   if (v === 'construccion') return !ajena && Boolean(cargoConstructor(a, p.heroeId));
   if (v === 'ejercito') return !ajena && ejercitosParaUnirse(p, a).length > 0;
@@ -2796,13 +2798,19 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       }
       return {
         titulo: 'Almacén', icono: iconoEdificio('almacen', 28), subs: subsAlmacen, sub: 'almacen', ancho: 'completa',
-        html: `<div class="cols-completa"><div class="col-completa">${htmlEleccionBarra(a, escaparHtml)}${htmlExtraccion(c)}<div class="almacen-reserva">${htmlReservaRecursos(c)}</div></div><div class="col-completa">${htmlComidaDePlaza(a, escaparHtml)}${htmlPausarConsumo(p, a, escaparHtml)}${htmlRecetas(c)}</div></div>`,
+        html: `<div class="cols-completa"><div class="col-completa">${htmlEleccionBarra(a, escaparHtml)}${htmlExtraccion(c)}<div class="almacen-reserva">${htmlReservaRecursos(c)}</div></div><div class="col-completa">${htmlRecetas(c)}</div></div>`,
         cablear: () => {
           cablearEleccionBarra(cuerpo, a, () => { renderPieDePlaza(); renderPanelEdificios(); }, (m) => mostrarAviso(m, true));
           cablearProduccionYRecetas(c);
           cablearTesoreria(c);
-          cablearPausarConsumo(cuerpo, a, ejecutarYRefrescar);
         },
+      };
+    case 'estado':
+      // lo que come la plaza y pausar el consumo (Víctor, 2026-12-02: antes, en la ventana del Almacén)
+      return {
+        titulo: 'Estado', icono: '🍞', subs: [], sub: '',
+        html: `${htmlComidaDePlaza(a, escaparHtml)}${htmlPausarConsumo(p, a, escaparHtml)}`,
+        cablear: () => cablearPausarConsumo(cuerpo, a, ejecutarYRefrescar),
       };
     case 'reclutamiento':
       return { ...base, ancho: 'completa', html: htmlReclutamiento(p, a, escaparHtml, renderPanelEdificios), cablear: () => cablearReclutamiento(cuerpo, p, a, ejecutarYRefrescar, renderPanelEdificios) };
@@ -2918,6 +2926,9 @@ function renderPieDePlaza(): void {
     const almacen = pie.querySelector<HTMLElement>('[data-abrir-almacen]');
     almacen?.addEventListener('click', () => alternarVentanaPlaza('almacen'));
     almacen?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarVentanaPlaza('almacen'); } });
+    const estado = pie.querySelector<HTMLElement>('[data-abrir-estado]');
+    estado?.addEventListener('click', () => alternarVentanaPlaza('estado'));
+    estado?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarVentanaPlaza('estado'); } });
   }, 'pie');
 }
 
