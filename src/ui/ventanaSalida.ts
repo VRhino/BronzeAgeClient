@@ -261,6 +261,8 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
   const avisar = (mensaje: string): void => { const error = raiz.querySelector<HTMLElement>('[data-salida-error]'); if (error) error.textContent = mensaje; };
   const cabecera = `<header class="diario-cab"><span class="diario-cab-titulo">Salir de ${e(nombreDe(l))}</span><button class="diario-cerrar" type="button" data-salida-cerrar aria-label="Cerrar">✕</button></header>`;
   const preparacion = admiteEjercito(l) ? htmlPreparacion(p, e) : null;
+  // Con el ejército en preparación la ventana crece para tener más a la vista (Víctor 2026-12-02).
+  raiz.classList.toggle('salida-preparando', preparacion !== null);
   if (preparacion) {
     // Ejército en preparación: el mismo reparto, con los integrantes a la izquierda, tu carro a la derecha y tu tropa abajo.
     pintar(raiz, `<div class="diario salida">${cabecera}

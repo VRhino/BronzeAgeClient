@@ -15,12 +15,21 @@ export function htmlCargaDeSalida(disponible: Record<string, number>, de: string
   const filas = Object.entries({ ...Object.fromEntries(Object.keys(valores).map((r) => [r, 0])), ...disponible }).filter(([r, n]) => n >= 1 || (valores[r] ?? 0) > 0);
   const ya = Object.entries(yaEnCarro).filter(([, n]) => n >= 1);
   const ocupado = Math.floor(ya.reduce((a, [, n]) => a + n, 0));
-  return `
-    <strong class="heroe-sub" data-carga-ocupado="${ocupado}" data-carga-capacidad="${Math.floor(capacidad)}">Carga del carro <span data-carga-total>${ocupado} / ${Math.floor(capacidad)}</span>${ayuda('salida:carga', `Lo que metas en el carro sale contigo, de ${e(de)}. Es lo que llevas para comer o gastar fuera, y lo que se arriesga si pierdes un combate (se pierde la mitad).`)}</strong>
-    ${ya.length > 0 ? `<p class="asent-lado-nota">Ya llevas en el carro, y sale contigo: ${ya.map(([r, n]) => `${Math.floor(n)} ${e(RECURSO_NOMBRE[r] ?? r)}`).join(', ')}.</p>` : ''}
+  const lleno = (n: number): string => `${Math.min(100, (n / Math.max(1, capacidad)) * 100).toFixed(1)}%`;
+  // Fichas como las de la reserva de la Tesorería, con una barra de lo que ocupa el carro (Víctor 2026-12-02: «que parezca la interfaz del juego»).
+  return `<div class="carga-carro" data-carga-ocupado="${ocupado}" data-carga-capacidad="${Math.floor(capacidad)}">
+    <div class="obra-titulo"><span class="faction-kicker">Carga del carro</span><span class="obra-chip" data-carga-total>${ocupado} / ${Math.floor(capacidad)}</span>${ayuda('salida:carga', `Lo que metas en el carro sale contigo, de ${e(de)}. Es lo que llevas para comer o gastar fuera, y lo que se arriesga si pierdes un combate (se pierde la mitad).`)}</div>
+    <span class="reserva-barra carga-barra"><i data-carga-barra style="width:${lleno(ocupado)}"></i></span>
+    ${ya.length > 0 ? `<div class="carga-ya"><small>Ya en el carro</small>${ya.map(([r, n]) => `<span class="conv-caravana-recurso" title="${e(RECURSO_NOMBRE[r] ?? r)}">${RECURSO_ICONO[r] ?? '📦'} ${Math.floor(n)}</span>`).join('')}</div>` : ''}
     ${filas.length === 0
       ? `<p class="asent-lado-nota">No hay nada que cargar en ${e(de)}.</p>`
-      : filas.map(([r, n]) => `<div class="carro-fila"><span>${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)}</span><small>hay ${Math.floor(n)}</small><input class="form-input" type="number" min="0" max="${Math.max(Math.floor(n), Math.floor(valores[r] ?? 0))}" value="${Math.floor(valores[r] ?? 0)}" data-carga="${e(r)}" /><button class="btn-secondary" type="button" data-carga-todo="${e(r)}">Todo</button></div>`).join('')}`;
+      : `<div class="carga-rejilla">${filas.map(([r, n]) => `<div class="reserva-ficha carga-ficha${(valores[r] ?? 0) > 0 ? ' con' : ''}">
+        <span class="reserva-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span>
+        <span class="reserva-cuerpo"><b>${e(RECURSO_NOMBRE[r] ?? r)}</b><small>hay ${Math.floor(n)}</small></span>
+        <input class="form-input" type="number" min="0" max="${Math.max(Math.floor(n), Math.floor(valores[r] ?? 0))}" value="${Math.floor(valores[r] ?? 0)}" data-carga="${e(r)}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)} al carro" />
+        <button class="carga-todo" type="button" data-carga-todo="${e(r)}">Todo</button>
+      </div>`).join('')}</div>`}
+  </div>`;
 }
 
 /** Cablea el total en vivo y los botones «Todo» (limitados a lo que cabe en el carro); `leerCarga` devuelve el mapa a enviar. */
@@ -29,9 +38,12 @@ export function cablearCargaDeSalida(raiz: HTMLElement): void {
   const total = raiz.querySelector<HTMLElement>('[data-carga-total]');
   const ocupado = Number(raiz.querySelector<HTMLElement>('[data-carga-ocupado]')?.dataset.cargaOcupado ?? 0);
   const capacidad = Number(raiz.querySelector<HTMLElement>('[data-carga-capacidad]')?.dataset.cargaCapacidad ?? CAPACIDAD_CARRO_SALIDA);
+  const barra = raiz.querySelector<HTMLElement>('[data-carga-barra]');
   const actualizar = (): void => {
     const suma = ocupado + entradas.reduce((a, i) => a + (Number(i.value) || 0), 0);
     if (total) { total.textContent = `${suma} / ${capacidad}`; total.classList.toggle('excedido', suma > capacidad); }
+    if (barra) { barra.style.width = `${Math.min(100, (suma / Math.max(1, capacidad)) * 100).toFixed(1)}%`; barra.classList.toggle('excedido', suma > capacidad); }
+    entradas.forEach((i) => i.closest('.carga-ficha')?.classList.toggle('con', (Number(i.value) || 0) > 0));
   };
   entradas.forEach((i) => i.addEventListener('input', actualizar));
   raiz.querySelectorAll<HTMLButtonElement>('[data-carga-todo]').forEach((b) =>

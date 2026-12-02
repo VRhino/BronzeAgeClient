@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.234.0] — 2026-12-02 · Preparación del ejército: ventana grande, carga en fichas y caravanas que se contraen
+
+- **Ventana más grande**: con el ejército en preparación, «Salir de…» crece (hasta 1440 px de ancho y casi todo el alto) y mantiene el reparto de dos columnas.
+- **Carga del carro en fichas** (también al salir solo): cada recurso es una ficha como las de la reserva de la Tesorería (icono, nombre, lo que hay, cantidad y «Todo»), con una barra de lo que ocupa el carro que se llena al escribir y se pone roja si te pasas. Lo que ya llevas va en chips.
+- **Lo que llevan las caravanas**: a la derecha, debajo del carro, una tarjeta por caravana que se lleva el ejército (la de fundación y la de la plaza) con su carga en fichas.
+- **Caravanas encima de Integrantes**, y se contraen al elegir: mientras no se elige salen todas; al elegir una (o «Ninguna» / «Se queda aquí») queda solo esa a todo el ancho, con «Cambiar» para volver a abrirlas. «Caravanas de la plaza» pasa a ser una sola como mucho, con la opción «Ninguna» (Víctor, opción 1).
+
 ## [0.233.1] — 2026-12-02 · «Caravanas de la plaza» solo con las que están en la plaza
 
 Al preparar el ejército solo salen las caravanas comerciales que están dentro de la plaza (en su posición, como «En la plaza» del Mercado), sin ruta asignada, y sueltas de esa plaza o aparcadas en ella. Antes salía también la suelta que estaba fuera (en un pueblo o en otra plaza) y la que tenía ruta.
