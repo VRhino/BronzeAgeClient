@@ -9,6 +9,7 @@ import type { Asentamiento } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { mostrar as mostrarAviso } from './avisos';
 import { dentroDePlaza, resideEnPlaza, tieneCargoEnPlaza } from './cargosPlaza';
+import { factorDePoliticas } from './tipsPlaza';
 
 type Escapar = (valor: string) => string;
 type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
@@ -94,21 +95,62 @@ export function lineasDeComida(a: Asentamiento): string[] {
   ];
 }
 
+/** Lo que la población necesita comer por minuto y lo que le llega (Víctor 2026-12-02: sin nada que comer el motor manda la toma vacía y no se veía cuánto hace falta).
+ * La necesidad es la del motor (Economia_Construccion §9): habitantes × `POBLACION.consumoComidaPorHabitante` × `factorConsumoComida` de las políticas, dividida por la
+ * saciedad. `null` si come lo que necesita o no hay población.
+ * shortcut: la saciedad se toma como si cada bien que come cubriera su parte entera (cota baja de la necesidad: exacta sin nada que comer, por lo bajo con poca
+ * comida); que el motor mande la necesidad aparte cuando se pueda tocar. */
+export function hambreDePlaza(a: Asentamiento): { necesita: number; llega: number } | null {
+  const habitantes = (a.poblacion?.pesants ?? 0) + (a.poblacion?.artesanos ?? 0) + (a.poblacion?.nobleza ?? 0);
+  if (!habitantes || a.comidaPoblacion === undefined) return null;
+  const porHabitante = bloqueDeDatos<{ consumoComidaPorHabitante?: number }>('POBLACION')?.consumoComidaPorHabitante ?? 0.1;
+  const bienes = bloqueDeDatos<{ bienes?: Record<string, { aporte?: number }> }>('BIENES_DE_CONSUMO')?.bienes ?? {};
+  const comidos = Object.entries(a.comidaPoblacion).filter(([, n]) => n > 0);
+  const saciedad = 1 + comidos.reduce((t, [r]) => t + (bienes[r]?.aporte ?? 0), 0);
+  const necesita = (habitantes * porHabitante * factorDePoliticas(a, 'factorConsumoComida')) / saciedad;
+  const llega = comidos.reduce((t, [, n]) => t + n, 0);
+  return llega < necesita * 0.99 ? { necesita, llega } : null;
+}
+
+/** La ficha de hambre y, debajo, los bienes que sirven: los básicos (el grueso) y los de acompañamiento, cada uno con lo que hay o si está pausado. */
+function htmlHambre(a: Asentamiento, h: { necesita: number; llega: number }, e: Escapar): string {
+  const bienes = bloqueDeDatos<{ bienes?: Record<string, { categoria?: string }> }>('BIENES_DE_CONSUMO')?.bienes ?? {};
+  const pausados = new Set(a.consumoPausado ?? []);
+  const ficha = (r: string): string => {
+    const hay = Math.floor(a.almacen?.[r]?.cantidad ?? 0);
+    const estado = pausados.has(r) ? 'pausado' : hay ? `hay ${hay}` : 'no hay';
+    return `<span class="obra-chip comida-sirve${pausados.has(r) ? ' pausado' : hay ? '' : ' vacio'}" title="${e(`${nombre(r)}: ${estado}`)}">${icono(r)} ${e(nombre(r))} <small>${e(estado)}</small></span>`;
+  };
+  const de = (basico: boolean): string => bienesDeConsumo().filter((r) => (bienes[r]?.categoria === 'basico') === basico).map(ficha).join('');
+  return `<div class="reserva-ficha comida-hambre" title="${e(`La población necesita ${porMinuto(h.necesita)} de comida y le llega ${porMinuto(h.llega)}`)}">
+      <span class="reserva-icono" aria-hidden="true">🍞</span>
+      <span class="reserva-cuerpo"><b>Pasa hambre</b><small>necesita ${porMinuto(h.necesita)}</small></span>
+      <span class="comida-valor">llega ${porMinuto(h.llega)}</span>
+    </div>
+    <div class="comida-sirven"><small>Lo que come (el grueso, a partes iguales):</small>${de(true)}</div>
+    <div class="comida-sirven"><small>Acompaña y sacia más:</small>${de(false)}</div>`;
+}
+
 /** El bloque «Lo que come la plaza» de la ventana del Estado (todos los de dentro lo ven); `''` si no llega. Cada bien, una ficha como las de la
  * reserva de la Tesorería (icono, nombre, lo que hay y lo que se come), la población y la guarnición en rejillas aparte (Víctor 2026-12-02). */
 export function htmlComidaDePlaza(a: Asentamiento, e: Escapar): string {
   if (a.comidaPoblacion === undefined && a.comidaGuarnicion === undefined) return '';
-  const grupo = (quien: string, c: Record<string, number> | undefined): string => {
+  const hambre = hambreDePlaza(a);
+  const grupo = (quien: string, c: Record<string, number> | undefined, guarnicion = false): string => {
     const fichas = Object.entries(c ?? {}).filter(([, n]) => n > 0).map(([r, n]) => `<div class="reserva-ficha" title="${e(`${nombre(r)}: se comen ${porMinuto(n)}`)}">
         <span class="reserva-icono" aria-hidden="true">${icono(r)}</span>
         <span class="reserva-cuerpo"><b>${e(nombre(r))}</b><small>hay ${Math.floor(a.almacen?.[r]?.cantidad ?? 0)}</small></span>
         <span class="comida-valor">▼ ${porMinuto(n)}</span>
       </div>`).join('');
-    return `<div class="comida-grupo"><span class="comida-quien">${quien}</span>${fichas ? `<div class="reserva-rejilla">${fichas}</div>` : '<p class="mapa-lista-vacia">No come nada.</p>'}</div>`;
+    const rejilla = fichas ? `<div class="reserva-rejilla">${fichas}</div>` : '';
+    const nada = '<p class="mapa-lista-vacia">No come nada.</p>';
+    const resto = guarnicion ? (fichas ? '' : hambre ? '<p class="mapa-lista-vacia">También pasa hambre: come de los básicos que deja la población.</p>' : nada)
+      : hambre ? htmlHambre(a, hambre, e) : fichas ? '' : nada;
+    return `<div class="comida-grupo"><span class="comida-quien">${quien}</span>${rejilla}${resto}</div>`;
   };
   const info = ayuda('plaza:lo-que-come', 'Lo que se come cada minuto al ritmo de ahora. Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás. Cuanta más variedad, más sacia la comida y menos se come. La guarnición come después, de los básicos que queden.');
   return `<div class="almacen-consumo">
       <div class="obra-titulo"><span class="faction-kicker">Lo que come la plaza</span>${info}</div>
-      ${grupo('👥 Población', a.comidaPoblacion)}${(a.guarnicion?.length || Object.keys(a.comidaGuarnicion ?? {}).length) ? grupo('🛡 Guarnición', a.comidaGuarnicion) : ''}
+      ${grupo('👥 Población', a.comidaPoblacion)}${(a.guarnicion?.length || Object.keys(a.comidaGuarnicion ?? {}).length) ? grupo('🛡 Guarnición', a.comidaGuarnicion, true) : ''}
     </div>`;
 }
