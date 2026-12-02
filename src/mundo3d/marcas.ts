@@ -1,5 +1,6 @@
 // Las marcas sobre el terreno que no son del mundo sino de lo que el jugador mira o decide: el anillo discontinuo de las formaciones, el círculo
-// de cada Mirada de taberna (discontinuo y gris cuando caduca), el aro de lo seleccionado (late) y la vista previa de fundar alrededor de la
+// de cada Mirada de taberna (discontinuo y gris cuando caduca), el aro de lo seleccionado (late; también alrededor de las obras propias que esperan
+// materiales) y la vista previa de fundar alrededor de la
 // columna: la zona con que nacería la plaza, dónde cabría una aldea (verde; gris si queda demasiado cerca de algo) y las parcelas de bosque
 // (verdes las libres, rojas las ocupadas o de otra plaza). Todo va encima de la niebla, como en el 2D, y se rehace cuando cambia.
 import * as THREE from 'three';
@@ -13,6 +14,7 @@ export interface Marcas {
   columnas: readonly ColumnaEnVista[];
   miradas: readonly MiradaEnVista[];
   seleccion: SeleccionEnVista | null;
+  porEntregar?: readonly SeleccionEnVista[];
   fundacion: FundacionEnVista | null;
 }
 
@@ -65,11 +67,12 @@ export class MarcasEnSuelo {
       for (const x of m.miradas) this.aro(this.grupo, x.centro, x.radio, x.abierta ? 0.15 : 0.1, this.material(x.abierta ? COLOR.mirada : COLOR.caducada, x.abierta ? 1 : 0.55), !x.abierta);
       if (fun) this.fundar(fun);
     }
-    const s = m.seleccion, claveSel = s ? `${f(s.posicion.x)},${f(s.posicion.y)}:${s.radio}:${this.suelo.version}` : '';
+    const aros = [...(m.seleccion ? [m.seleccion] : []), ...(m.porEntregar ?? [])];
+    const claveSel = `${aros.map((s) => `${f(s.posicion.x)},${f(s.posicion.y)}:${s.radio}`).join(';')}:${this.suelo.version}`;
     if (claveSel !== this.claveSeleccion) {
       this.claveSeleccion = claveSel;
       this.vaciar(this.seleccion);
-      if (s) this.aro(this.seleccion, s.posicion, s.radio, 0.07, this.matSeleccion);
+      for (const s of aros) this.aro(this.seleccion, s.posicion, s.radio, 0.07, this.matSeleccion);
     }
     this.matSeleccion.opacity = 0.55 + 0.45 * Math.sin(ahora / 260) ** 2;
   }

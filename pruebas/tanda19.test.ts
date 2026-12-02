@@ -37,7 +37,8 @@ describe('lo que come la plaza', () => {
     expect(a.comidaGuarnicion).toEqual({ carne: 0.25 });
     expect(textoComida(a.comidaPoblacion)).toContain('2/min');
     expect(textoComida(a.comidaPoblacion)).toContain('0.5/min');
-    expect(htmlComidaDePlaza(a, e)).toContain('0.25/min');
+    expect(htmlComidaDePlaza(a, e)).toContain('▼ 0.25/min');
+    expect(htmlComidaDePlaza(a, e)).toContain('class="reserva-ficha"');
     expect(lineasDeComida(a)).toHaveLength(2);
     expect(htmlComidaDePlaza(a, e)).toContain('Lo que come la plaza');
   });

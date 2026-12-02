@@ -94,16 +94,21 @@ export function lineasDeComida(a: Asentamiento): string[] {
   ];
 }
 
-/** El bloque «Lo que come la plaza» de la ventana del Estado (todos los de dentro lo ven); `''` si no llega. */
+/** El bloque «Lo que come la plaza» de la ventana del Estado (todos los de dentro lo ven); `''` si no llega. Cada bien, una ficha como las de la
+ * reserva de la Tesorería (icono, nombre, lo que hay y lo que se come), la población y la guarnición en rejillas aparte (Víctor 2026-12-02). */
 export function htmlComidaDePlaza(a: Asentamiento, e: Escapar): string {
   if (a.comidaPoblacion === undefined && a.comidaGuarnicion === undefined) return '';
-  const fila = (titulo: string, c: Record<string, number> | undefined): string => {
-    const lista = Object.entries(c ?? {}).filter(([, n]) => n > 0);
-    return `<div class="carro-fila"><span>${titulo}</span><strong>${lista.length ? lista.map(([r, n]) => `${icono(r)} ${e(nombre(r))} ${porMinuto(n)}`).join(' · ') : 'nada'}</strong></div>`;
+  const grupo = (quien: string, c: Record<string, number> | undefined): string => {
+    const fichas = Object.entries(c ?? {}).filter(([, n]) => n > 0).map(([r, n]) => `<div class="reserva-ficha" title="${e(`${nombre(r)}: se comen ${porMinuto(n)}`)}">
+        <span class="reserva-icono" aria-hidden="true">${icono(r)}</span>
+        <span class="reserva-cuerpo"><b>${e(nombre(r))}</b><small>hay ${Math.floor(a.almacen?.[r]?.cantidad ?? 0)}</small></span>
+        <span class="comida-valor">▼ ${porMinuto(n)}</span>
+      </div>`).join('');
+    return `<div class="comida-grupo"><span class="comida-quien">${quien}</span>${fichas ? `<div class="reserva-rejilla">${fichas}</div>` : '<p class="mapa-lista-vacia">No come nada.</p>'}</div>`;
   };
   const info = ayuda('plaza:lo-que-come', 'Lo que se come cada minuto al ritmo de ahora. Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás. Cuanta más variedad, más sacia la comida y menos se come. La guarnición come después, de los básicos que queden.');
   return `<div class="almacen-consumo">
       <div class="obra-titulo"><span class="faction-kicker">Lo que come la plaza</span>${info}</div>
-      ${fila('Población', a.comidaPoblacion)}${(a.guarnicion?.length || Object.keys(a.comidaGuarnicion ?? {}).length) ? fila('Guarnición', a.comidaGuarnicion) : ''}
+      ${grupo('👥 Población', a.comidaPoblacion)}${(a.guarnicion?.length || Object.keys(a.comidaGuarnicion ?? {}).length) ? grupo('🛡 Guarnición', a.comidaGuarnicion) : ''}
     </div>`;
 }

@@ -3,9 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.231.1] — 2026-12-02 · Lo que come la plaza, por minuto
+## [0.232.0] — 2026-12-02 · Lo que come la plaza, en fichas y por minuto; aro en las obras por entregar
 
-En la ventana del Estado («Lo que come la plaza») y en el letrero de la Nutrición, lo que comen la población y la guarnición sale por minuto, como el resto de cifras del cliente (antes, por hora): «🌾 Trigo 2/min», con hasta dos decimales. El motor ya lo mandaba por minuto; solo cambia cómo se enseña.
+- **Lo que come la plaza** (ventana del Estado): cada bien es una ficha como las de la reserva de la Tesorería (icono, nombre, lo que hay en el almacén y «▼ 2/min» de lo que se come), la población y la guarnición en rejillas aparte. Todo por minuto, como el resto de cifras del cliente (antes, por hora y en una línea de texto), con hasta dos decimales; el letrero de la Nutrición también pasa a por minuto. El motor ya lo mandaba por minuto.
+- **Mundo 3D**: las obras de mapa de tu Facción que esperan materiales (aldeas, pueblos, avanzadas y subidas de nivel) llevan el aro que late de lo seleccionado, para encontrarlas al ir a entregar. Al arrancar la obra (todo entregado), el aro se va.
 
 ## [0.231.0] — 2026-12-02 · «Crear facción» como en Conquest
 
