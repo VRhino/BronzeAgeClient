@@ -3185,9 +3185,8 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .carga-ficha .form-input { width: 64px; flex: none; height: 28px; padding: 0 6px; font-size: 0.8rem; text-align: right; }
 .carga-todo { flex: none; padding: 4px 8px; border: 1px solid var(--bronce); border-radius: 3px; background: rgba(40, 29, 16, 0.9); color: var(--oro); font-size: 0.72rem; cursor: pointer; }
 .carga-todo:hover { border-color: var(--oro); color: var(--oro-claro); }
-.conv-caravanas.contraida { grid-template-columns: 1fr auto; align-items: center; }
-.conv-cambiar { padding: 6px 12px; border: 1px solid var(--bronce); border-radius: 3px; background: rgba(40, 29, 16, 0.9); color: var(--oro); font-size: 0.78rem; cursor: pointer; }
-.conv-cambiar:hover { border-color: var(--oro); color: var(--oro-claro); }
+.conv-caravanas.contraida { grid-template-columns: 1fr; }
+.conv-caravanas.contraida .conv-caravana.elegida::after { content: '⇄'; font-size: 0.95rem; }
 .salida-col { overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; background: radial-gradient(ellipse at top, rgba(237, 224, 196, 0.05), transparent 70%), var(--marco-bg-alt); }
 .salida-col + .salida-col { border-left: 1px solid var(--bronce-osc); background: var(--marco-panel); }
 .conv-integrantes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

@@ -586,6 +586,11 @@ export function cablearEscolta(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
   escoltar('quitarEscolta', 'data-quitar-escolta');
 }
 
+/** Lo que puede llevar una caravana con las políticas de la plaza `a`; `null` mientras no llegue el balance. */
+export function capacidadDeCaravana(c: Caravana, a: Asentamiento): number | null {
+  return capacidadDe(c, datosDeCaravanas(a));
+}
+
 /** El catálogo de caravanas con los multiplicadores de las políticas de la plaza y la escolta de su Mercado; `null` mientras no llegue el balance. */
 function datosDeCaravanas(a: Asentamiento, alCargar?: () => void): DatosCaravana | null {
   const cat = catalogoDeCaravanas(alCargar);

@@ -16,7 +16,7 @@ import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSal
 import { iconoTropa } from './iconosTropa';
 import { ICONO_CARRETA as CARRETA } from './juegoVisual';
 import { proyeccionAlInstante, tropasReclutables } from '../apiCliente';
-import { mismoSitio, nombreDeCaravana } from './panelMercado';
+import { capacidadDeCaravana, mismoSitio, nombreDeCaravana } from './panelMercado';
 import { mostrar as mostrarAviso } from './avisos';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { cifraVelocidad, htmlLineaVelocidad, iconoRitmo, piezaDeCaravana, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, type PiezaDeColumna, type VelocidadEstimada } from './velocidadColumna';
@@ -170,13 +170,17 @@ function comercialesQueSeLleva(p: ProyeccionJugador, c: Convocatoria): Caravana[
   return id ? comercialesQueEsperan(p, c).filter((x) => x.id === id) : [];
 }
 
-/** Las preguntas de caravana que el Líder volvió a abrir con «Cambiar» (`<convocatoria>:fundacion` o `:comercial`). Elegida y sin reabrir, se contrae a la elegida. */
+/** Lo que el Líder quiere meter del almacén en la caravana de la plaza elegida: `{ caravanaId, carga }` por convocatoria. Se carga al salir. Vive entre repintados. */
+const cargaDeCaravana = new Map<string, { caravanaId: string; carga: Record<string, number> }>();
+
+/** Las preguntas de caravana que el Líder volvió a abrir con un clic en la elegida (`<convocatoria>:fundacion` o `:comercial`). Elegida y sin reabrir, se contrae a ella. */
 const reabiertas = new Set<string>();
 
-/** Las cartas de una pregunta de caravana: todas mientras no se elige; elegida, solo esa a todo el ancho, con «Cambiar». */
+/** Las cartas de una pregunta de caravana: todas mientras no se elige; elegida, solo esa a todo el ancho, y un clic en ella las vuelve a abrir. */
 function htmlCartas(cartas: { id: string; html: string }[], elegida: string | undefined, clave: string, radiogroup: boolean): string {
   const sola = elegida !== undefined && !reabiertas.has(clave) ? cartas.find((x) => x.id === elegida) : undefined;
-  if (sola) return `<div class="conv-caravanas contraida">${sola.html}<button class="conv-cambiar" type="button" data-conv-cambiar="${clave}">Cambiar</button></div>`;
+  // Contraída: la carta elegida lleva arriba a la derecha el icono de cambiar, y un clic en ella vuelve a abrirlas (Víctor 2026-12-02).
+  if (sola) return `<div class="conv-caravanas contraida" data-conv-cambiar="${clave}" title="Cambiar">${sola.html}</div>`;
   return `<div class="conv-caravanas"${radiogroup ? ' role="radiogroup"' : ''}>${cartas.map((x) => x.html).join('')}</div>`;
 }
 
@@ -256,17 +260,29 @@ function htmlPreguntaComerciales(p: ProyeccionJugador, c: Convocatoria, e: Escap
     ${htmlCartas([ninguna, ...cartas], elegida, `${c.id}:comercial`, true)}`;
 }
 
-/** Lo que llevan las caravanas que se lleva el ejército, en fichas como las del carro (Víctor 2026-12-02): sale con ellas tal cual. */
+/** Lo que llevan las caravanas que se lleva el ejército, en fichas como las del carro (Víctor 2026-12-02). La de fundación sale tal cual; a la de la plaza
+ * se le puede meter más del almacén, que se carga al salir (`cargarCaravana`, ya enganchada a la puerta). */
 function htmlCargaDeCaravanas(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string {
   const fundacion = caravanaQueSeLleva(p, c);
-  const llevadas = [...(fundacion ? (p.caravanas ?? []).filter((x) => x.id === fundacion) : []), ...comercialesQueSeLleva(p, c)];
-  return llevadas.map((x) => {
+  const comercial = comercialesQueSeLleva(p, c)[0];
+  const plaza = p.asentamientos.find((x) => x.id === c.lugar.id);
+  const editor = comercial && plaza ? (() => {
+    const { disponible } = almacenDelLugar(p, c);
+    const borrador = cargaDeCaravana.get(c.id);
+    const valores = borrador?.caravanaId === comercial.id ? borrador.carga : {};
+    const ya = Object.values(comercial.contenido ?? {}).reduce((t, n) => t + n, 0);
+    // shortcut: sin el balance no se sabe lo que cabe y topa lo que hay; el motor recorta al cargar. Mejorarlo si la capacidad viaja en la proyección.
+    const cabe = capacidadDeCaravana(comercial, plaza) ?? ya + Object.values(disponible).reduce((t, n) => t + n, 0);
+    return `<div class="carga-carro-caravana" data-conv-carga-caravana="${e(comercial.id)}">${htmlCargaDeSalida(disponible, 'el almacén de la plaza', e, comercial.contenido ?? {}, valores, cabe, nombreDeCaravana(comercial))}</div>
+      <p class="asent-lado-nota">Se carga al salir, en cuanto la caravana se engancha a la puerta.</p>`;
+  })() : '';
+  return [...(fundacion ? (p.caravanas ?? []).filter((x) => x.id === fundacion) : [])].map((x) => {
     const contenido = Object.entries(x.contenido ?? {}).filter(([, n]) => n >= 1);
     const fichas = contenido.map(([r, n]) => `<div class="reserva-ficha"><span class="reserva-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span>
       <span class="reserva-cuerpo"><b>${e(RECURSO_NOMBRE[r] ?? r)}</b><small>${Math.floor(n)}</small></span></div>`).join('');
-    return `<div class="carga-carro"><div class="obra-titulo"><span class="faction-kicker">${x.tipo === 'construccion' ? 'Caravana de Fundación' : e(nombreDeCaravana(x))}</span><span class="obra-chip" title="Lo que lleva">${CARRETA} ${Math.floor(contenido.reduce((t, [, n]) => t + n, 0))}</span></div>
+    return `<div class="carga-carro"><div class="obra-titulo"><span class="faction-kicker">Caravana de Fundación</span><span class="obra-chip" title="Lo que lleva">${CARRETA} ${Math.floor(contenido.reduce((t, [, n]) => t + n, 0))}</span></div>
       ${fichas ? `<div class="carga-rejilla">${fichas}</div>` : '<p class="asent-lado-nota">Va vacía.</p>'}</div>`;
-  }).join('');
+  }).join('') + editor;
 }
 
 /** Si TU tropa guardada en la convocatoria pasa de tu Liderazgo: así no se sale (el Líder no puede partir). */
@@ -373,7 +389,8 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
     const caravana = caravanaQueSeLleva(p, c);
     const conCaravana = b.dataset.conv === 'partir' && caravana ? { caravanaFundacionId: caravana } : {};
     const comerciales = b.dataset.conv === 'partir' ? comercialesQueSeLleva(p, c) : [];
-    if (tipo && await enviar(b, tipo, { heroeId: p.heroeId, ...conCaravana }) && comerciales.length > 0) await engancharAlSalir(p.heroeId, comerciales, ejecutar);
+    const carga = cargaDeCaravana.get(c.id);
+    if (tipo && await enviar(b, tipo, { heroeId: p.heroeId, ...conCaravana }) && comerciales.length > 0) await engancharAlSalir(p.heroeId, comerciales, c.lugar.id, carga && carga.caravanaId === comerciales[0]?.id ? carga.carga : {}, ejecutar);
   }));
   const bloqueCarga = raiz.querySelector<HTMLElement>('[data-conv-carga]');
   if (bloqueCarga) {
@@ -386,22 +403,34 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
   // Elegir contrae la pregunta a la carta elegida; «Cambiar» la vuelve a abrir.
   raiz.querySelectorAll<HTMLInputElement>('input[name="conv-comercial"]').forEach((i) => i.addEventListener('change', () => { comercialElegida.set(c.id, i.value); reabiertas.delete(`${c.id}:comercial`); repintar(); }));
   raiz.querySelectorAll<HTMLInputElement>('input[name="conv-caravana"]').forEach((i) => i.addEventListener('change', () => { caravanaElegida.set(c.id, i.value); reabiertas.delete(`${c.id}:fundacion`); repintar(); }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-conv-cambiar]').forEach((b) => b.addEventListener('click', () => { reabiertas.add(b.dataset.convCambiar!); repintar(); }));
+  raiz.querySelectorAll<HTMLElement>('[data-conv-cambiar]').forEach((b) => b.addEventListener('click', () => { reabiertas.add(b.dataset.convCambiar!); repintar(); }));
+  const bloqueCaravana = raiz.querySelector<HTMLElement>('[data-conv-carga-caravana]');
+  if (bloqueCaravana) {
+    cablearCargaDeSalida(bloqueCaravana);
+    const alCambiar = (): void => { cargaDeCaravana.set(c.id, { caravanaId: bloqueCaravana.dataset.convCargaCaravana!, carga: leerCarga(bloqueCaravana) }); repintar(); };
+    bloqueCaravana.querySelectorAll<HTMLInputElement>('input[data-carga]').forEach((i) => i.addEventListener('change', alCambiar));
+    bloqueCaravana.querySelectorAll<HTMLButtonElement>('[data-carga-todo]').forEach((b) => b.addEventListener('click', alCambiar));
+  }
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-peticion]').forEach((b) => b.addEventListener('click', () =>
     void enviar(b, 'responderPeticionDeConvocatoria', { heroeId: p.heroeId, convocatoriaId: c.id, solicitanteId: b.dataset.convPeticion, aceptar: b.dataset.aceptar === 'si' })));
 }
 
 /**
- * Engancha las comerciales elegidas al ejército recién salido, quieto a la puerta de la plaza (`adjuntarCaravana`: el motor no las lleva en `partirConvocatoria`).
- * shortcut: no es atómico; si una se rechaza, el ejército ya salió y se avisa del motivo. Mejorarlo si el motor acepta las comerciales en `partirConvocatoria`.
+ * Engancha las comerciales elegidas al ejército recién salido, quieto a la puerta de la plaza (`adjuntarCaravana`: el motor no las lleva en `partirConvocatoria`),
+ * y les mete del almacén de la plaza `asentamientoId` lo elegido (`cargarCaravana`, un recurso por orden; el motor recorta a lo que cabe).
+ * shortcut: no es atómico; si una se rechaza, el ejército ya salió y se avisa del motivo. Mejorarlo si el motor acepta las comerciales y su carga en `partirConvocatoria`.
  */
-async function engancharAlSalir(heroeId: string, comerciales: Caravana[], ejecutar: Ejecutar): Promise<void> {
+async function engancharAlSalir(heroeId: string, comerciales: Caravana[], asentamientoId: string, carga: Record<string, number>, ejecutar: Ejecutar): Promise<void> {
   const ejercito = proyeccionAlInstante()?.ejercitos.find((x) => x.participantes.some((y) => y.heroeId === heroeId));
   if (!ejercito) { mostrarAviso('El ejército salió sin las caravanas de la plaza: engánchalas a la puerta.', true); return; }
   for (const x of comerciales) {
     const mensaje = await ejecutar('adjuntarCaravana', { ejercitoId: ejercito.id, caravanaId: x.id, heroeId });
     // La ventana ya se cerró (estás fuera): el motivo va al aviso flotante.
-    if (mensaje) mostrarAviso(`${nombreDeCaravana(x)} no se enganchó: ${mensaje}`, true);
+    if (mensaje) { mostrarAviso(`${nombreDeCaravana(x)} no se enganchó: ${mensaje}`, true); continue; }
+    for (const [recurso, cantidad] of Object.entries(carga)) {
+      const error = await ejecutar('cargarCaravana', { ejercitoId: ejercito.id, caravanaId: x.id, asentamientoId, recurso, cantidad });
+      if (error) mostrarAviso(`No se cargó ${RECURSO_NOMBRE[recurso] ?? recurso} en ${nombreDeCaravana(x)}: ${error}`, true);
+    }
   }
 }
 

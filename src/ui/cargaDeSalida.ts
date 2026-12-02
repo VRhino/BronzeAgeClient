@@ -10,7 +10,7 @@ type Escapar = (valor: string) => string;
 
 /** `disponible`: recurso → lo que puedes sacar (la reserva de trigo de la plaza la comprueba el backend). `de`: de dónde sale, para la explicación.
  * `yaEnCarro`: lo que el héroe ya trae en el carro (`heroe.carro`), que sale con él y ocupa sitio. */
-export function htmlCargaDeSalida(disponible: Record<string, number>, de: string, e: Escapar, yaEnCarro: Record<string, number> = {}, valores: Record<string, number> = {}, capacidad = CAPACIDAD_CARRO_SALIDA): string {
+export function htmlCargaDeSalida(disponible: Record<string, number>, de: string, e: Escapar, yaEnCarro: Record<string, number> = {}, valores: Record<string, number> = {}, capacidad = CAPACIDAD_CARRO_SALIDA, titulo = 'Carga del carro'): string {
   // Lo ya elegido (`valores`) se enseña aunque el almacén se haya quedado sin ello: el motor lo comprueba al salir.
   const filas = Object.entries({ ...Object.fromEntries(Object.keys(valores).map((r) => [r, 0])), ...disponible }).filter(([r, n]) => n >= 1 || (valores[r] ?? 0) > 0);
   const ya = Object.entries(yaEnCarro).filter(([, n]) => n >= 1);
@@ -18,9 +18,9 @@ export function htmlCargaDeSalida(disponible: Record<string, number>, de: string
   const lleno = (n: number): string => `${Math.min(100, (n / Math.max(1, capacidad)) * 100).toFixed(1)}%`;
   // Fichas como las de la reserva de la Tesorería, con una barra de lo que ocupa el carro (Víctor 2026-12-02: «que parezca la interfaz del juego»).
   return `<div class="carga-carro" data-carga-ocupado="${ocupado}" data-carga-capacidad="${Math.floor(capacidad)}">
-    <div class="obra-titulo"><span class="faction-kicker">Carga del carro</span><span class="obra-chip" data-carga-total>${ocupado} / ${Math.floor(capacidad)}</span>${ayuda('salida:carga', `Lo que metas en el carro sale contigo, de ${e(de)}. Es lo que llevas para comer o gastar fuera, y lo que se arriesga si pierdes un combate (se pierde la mitad).`)}</div>
+    <div class="obra-titulo"><span class="faction-kicker">${e(titulo)}</span><span class="obra-chip" data-carga-total>${ocupado} / ${Math.floor(capacidad)}</span>${ayuda('salida:carga', `Lo que metas en el carro sale contigo, de ${e(de)}. Es lo que llevas para comer o gastar fuera, y lo que se arriesga si pierdes un combate (se pierde la mitad).`)}</div>
     <span class="reserva-barra carga-barra"><i data-carga-barra style="width:${lleno(ocupado)}"></i></span>
-    ${ya.length > 0 ? `<div class="carga-ya"><small>Ya en el carro</small>${ya.map(([r, n]) => `<span class="conv-caravana-recurso" title="${e(RECURSO_NOMBRE[r] ?? r)}">${RECURSO_ICONO[r] ?? '📦'} ${Math.floor(n)}</span>`).join('')}</div>` : ''}
+    ${ya.length > 0 ? `<div class="carga-ya"><small>Ya lleva</small>${ya.map(([r, n]) => `<span class="conv-caravana-recurso" title="${e(RECURSO_NOMBRE[r] ?? r)}">${RECURSO_ICONO[r] ?? '📦'} ${Math.floor(n)}</span>`).join('')}</div>` : ''}
     ${filas.length === 0
       ? `<p class="asent-lado-nota">No hay nada que cargar en ${e(de)}.</p>`
       : `<div class="carga-rejilla">${filas.map(([r, n]) => `<div class="reserva-ficha carga-ficha${(valores[r] ?? 0) > 0 ? ' con' : ''}">
