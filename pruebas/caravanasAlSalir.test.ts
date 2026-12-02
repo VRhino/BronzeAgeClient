@@ -10,7 +10,7 @@ import type { ProyeccionJugador } from '../src/apiCliente';
 import { cablearPreparacion, htmlPreparacion } from '../src/ui/convocatoria';
 
 const e = (s: string): string => s;
-const caravana = (id: string, extra: object = {}) => ({ id, tipo: 'comercial', estado: 'disponible', origenAsentamientoId: 'as-1', posicionActual: { x: 0, y: 0 }, contenido: { madera: 40 }, ...extra });
+const caravana = (id: string, extra: object = {}) => ({ id, tipo: 'comercial', estado: 'disponible', origenAsentamientoId: 'as-1', posicionActual: { x: 50, y: 50 }, contenido: { madera: 40 }, ...extra });
 const proy = (soyLider: boolean, caravanas: object[]): ProyeccionJugador => ({
   heroeId: 'h', faccionId: 'f-1', instante: 0, miConvocatoriaId: 'conv-1',
   heroe: { id: 'h', escuadrones: [], almacenPersonal: {}, carro: {}, liderazgoBase: 10 },
@@ -20,16 +20,17 @@ const proy = (soyLider: boolean, caravanas: object[]): ProyeccionJugador => ({
 }) as unknown as ProyeccionJugador;
 
 describe('Caravanas de la plaza al salir con el ejército', () => {
-  it('el Líder ve las comerciales libres de la plaza (suelta en su origen o aparcada aquí), y no las demás', () => {
+  it('el Líder ve las comerciales libres de la plaza (suelta en su origen o aparcada aquí), y no las de fuera, con ruta, en camino, ajenas ni de fundación', () => {
     const p = proy(true, [
       caravana('car-1'), caravana('car-2', { estado: 'aparcada', origenAsentamientoId: 'as-9', posicionActual: { x: 50, y: 50 } }),
       caravana('car-3', { estado: 'en_transito' }), caravana('car-4', { origenAsentamientoId: 'as-9' }), caravana('car-5', { tipo: 'construccion' }),
+      caravana('car-6', { posicionActual: { x: 90, y: 10 } }), caravana('car-7', { encargo: { tipo: 'ruta' } }),
     ]);
     const html = htmlPreparacion(p, e)!.izquierda;
     expect(html).toContain('Caravanas de la plaza');
     expect(html).toContain('data-conv-comercial="car-1"');
     expect(html).toContain('data-conv-comercial="car-2"');
-    expect(html).not.toMatch(/data-conv-comercial="car-[345]"/);
+    expect(html).not.toMatch(/data-conv-comercial="car-[34567]"/);
   });
 
   it('sin caravanas libres o sin ser el Líder no sale la pregunta', () => {
