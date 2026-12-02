@@ -364,7 +364,7 @@ const ICONO_OBRA: Record<ObraDeMapa['tipo'], string> = { pueblo: '⛏️', aldea
 function tarjetaObra(p: ProyeccionJugador, a: Asentamiento, o: ObraDeMapa, gestiona: boolean, e: Escapar): string {
   const levantando = o.terminaEn !== undefined;
   const completa = !levantando && Object.keys(faltan(o)).length === 0;
-  const estado = levantando ? 'levantando' : completa ? 'completa' : 'pendiente';
+  const estado = levantando ? 'levantando' : completa ? 'completa' : 'faltan';
   const nodo = o.nodoId ? estadoCliente.mapaCache?.mapa.nodos.find((n) => n.id === o.nodoId) : undefined;
   const sub = `${nodo ? `${NOMBRE_NODO[nodo.tipo] ?? nodo.tipo} · ` : ''}a ${n0(distancia(o.posicion, a.posicion))} u de la plaza`;
   const lineas = Object.entries(o.requerido).map(([r, n]) => {
@@ -598,7 +598,7 @@ function htmlPueblos(c: ContextoPlaza): string {
       const levantando = o.terminaEn !== undefined;
       const completa = !levantando && Object.keys(faltan(o)).length === 0;
       const estado = levantando ? 'levantándose' : completa ? 'con todos los materiales' : 'faltan materiales';
-      return botonPueblo(o.id, ICONO_OBRA[o.tipo], `${nombreDeObra(o, p)} · ${estado}`, levantando ? 'obra levantando' : completa ? 'obra completa' : 'obra pendiente', '', abierto === o.id, e);
+      return botonPueblo(o.id, ICONO_OBRA[o.tipo], `${nombreDeObra(o, p)} · ${estado}`, levantando ? 'obra levantando' : completa ? 'obra completa' : 'obra faltan', '', abierto === o.id, e);
     }),
   ].join('');
   const x = pueblos.find((y) => y.id === abierto), o = obras.find((y) => y.id === abierto);
