@@ -1,8 +1,7 @@
 // CARAVANAS ADJUNTAS a tu columna (backend Doc 5.13.2-5.13.3), dentro del panel «Lo que llevas»:
-//   adjuntarCaravana    { ejercitoId, caravanaId, heroeId }   engancha una caravana propia, suelta (`disponible`) o `aparcada`, al alcance
 //   cargarCaravana      { ejercitoId, caravanaId, asentamientoId, recurso, cantidad }   del almacén de una plaza que abra su puerta
 //   entregarDeCaravana  { ejercitoId, caravanaId, acuerdoId }   cumple tu parte de un trueque activo, estando junto al que recibe
-// Soltar es solo dentro de una plaza (motor `caravana.soltar_solo_dentro`): va en la ventana de salida (caravanasDeSalida.ts), no aquí.
+// Enganchar (al salir) y soltar (solo dentro, motor `caravana.soltar_solo_dentro`) van en la convocatoria y en la ventana de salida (caravanasDeSalida.ts), no aquí.
 // Los manda cualquiera que vaya en la columna (no solo el Líder). Aquí no se decide ninguna regla: el backend valida y el rechazo se enseña con su motivo;
 // los avisos (por qué no se puede) son orientativos y salen de los mismos datos que el motor mira (Facción, estado, distancia, lado pendiente del trueque).
 // La capacidad de una caravana no viaja en la proyección ni en el balance público (necesita Backend): se enseña lo cargado y el servidor topa al cargar.
@@ -123,7 +122,6 @@ export function cablearCaravanasAdjuntas(raiz: HTMLElement, p: ProyeccionJugador
       let tipo: string;
       let params: object;
       switch (boton.dataset.cc) {
-        case 'enganchar': tipo = 'adjuntarCaravana'; params = { ...base, heroeId: p.heroeId }; break;
         case 'entregar': tipo = 'entregarDeCaravana'; params = { ...base, acuerdoId: boton.dataset.acuerdo }; break;
         default: {
           const asentamientoId = raiz.querySelector<HTMLSelectElement>(`select[data-cc-plaza="${caravanaId}"]`)?.value;
