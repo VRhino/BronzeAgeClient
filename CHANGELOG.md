@@ -3,6 +3,11 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.235.0] — 2026-12-02 · Cargar la caravana de la plaza al salir con el ejército
+
+- **La caravana elegida se puede cargar**: a la derecha, debajo del carro, sus fichas dejan meter recursos del almacén de la plaza, con la barra de lo que cabe (lo que ya lleva más lo elegido; la capacidad sale del catálogo de carros y las políticas de la plaza, y el motor recorta a lo que quepa). Se carga al salir: tras engancharla a la puerta, una orden `cargarCaravana` por recurso; si alguna se rechaza, el aviso flotante dice cuál y por qué.
+- **Fuera el botón «Cambiar»**: la carta elegida lleva arriba a la derecha el icono ⇄ y un clic en ella vuelve a abrir las opciones. «Ya en el carro» pasa a «Ya lleva», que vale para el carro y la caravana.
+
 ## [0.234.0] — 2026-12-02 · Preparación del ejército: ventana grande, carga en fichas y caravanas que se contraen
 
 - **Ventana más grande**: con el ejército en preparación, «Salir de…» crece (hasta 1440 px de ancho y casi todo el alto) y mantiene el reparto de dos columnas.

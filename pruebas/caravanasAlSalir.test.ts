@@ -59,6 +59,30 @@ describe('Caravanas de la plaza al salir con el ejército', () => {
     expect(htmlPreparacion(p, e)!.izquierda).toContain('value="car-1"');
   });
 
+  it('lo que el Líder mete en la caravana elegida se carga del almacén de la plaza al salir, tras engancharla', async () => {
+    const p = proy(true, [caravana('car-1'), caravana('car-9')]);
+    const oyentes = new Map<string, () => unknown>();
+    const el = (clave: string, props: object) => ({ ...props, disabled: false, addEventListener: (_: string, f: () => unknown) => oyentes.set(clave, f) });
+    const marca = el('marca', { value: 'car-9' });
+    const partir = el('partir', { dataset: { conv: 'partir' } });
+    const madera = { ...el('madera', { dataset: { carga: 'madera' }, value: '30' }), closest: () => null };
+    const bloque = { dataset: { convCargaCaravana: 'car-9' }, querySelector: () => null, querySelectorAll: (sel: string) => (sel === 'input[data-carga]' ? [madera] : []) };
+    const raiz = {
+      querySelector: (sel: string) => (sel === '[data-conv-carga-caravana]' ? bloque : null),
+      querySelectorAll: (sel: string) => (sel === 'input[name="conv-comercial"]' ? [marca] : sel === '[data-conv]' ? [partir] : []),
+    } as unknown as ParentNode;
+    const ordenes: [string, object][] = [];
+    cablearPreparacion(raiz, p, async (tipo, params) => { ordenes.push([tipo, params]); return null; }, () => {}, () => {});
+    oyentes.get('marca')!();
+    oyentes.get('madera')!();
+    await oyentes.get('partir')!();
+    expect(ordenes).toEqual([
+      ['partirConvocatoria', { heroeId: 'h' }],
+      ['adjuntarCaravana', { ejercitoId: 'ej-7', caravanaId: 'car-9', heroeId: 'h' }],
+      ['cargarCaravana', { ejercitoId: 'ej-7', caravanaId: 'car-9', asentamientoId: 'as-1', recurso: 'madera', cantidad: 30 }],
+    ]);
+  });
+
   it('al salir con una marcada, parte y la engancha al ejército recién salido', async () => {
     const p = proy(true, [caravana('car-1'), caravana('car-8')]);
     const oyentes = new Map<string, () => unknown>();
