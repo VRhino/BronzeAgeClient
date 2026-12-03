@@ -18,7 +18,7 @@ export type DondeObjeto = 'mochila' | 'almacen';
 
 /** Los siete huecos, en el orden de la pantalla. */
 export const HUECOS: readonly [SlotEquipo, string][] = [['arma', 'Arma'], ['casco', 'Casco'], ['torso', 'Torso'], ['guantes', 'Guantes'], ['pantalones', 'Pantalones'], ['botas', 'Botas'], ['montura', 'Montura']];
-const ICONO_HUECO: Record<SlotEquipo, string> = { arma: '⚔️', casco: '⛑️', torso: '🥋', guantes: '🧤', pantalones: '👖', botas: '🥾', montura: '🐎' };
+export const ICONO_HUECO: Record<SlotEquipo, string> = { arma: '⚔️', casco: '⛑️', torso: '🥋', guantes: '🧤', pantalones: '👖', botas: '🥾', montura: '🐎' };
 const ATRIBUTOS: readonly AtributoDeClase[] = ['fuerza', 'destreza', 'armadura', 'vitalidad'];
 const GOLPES: readonly [keyof PorTipoDeGolpe, string, string][] = [['perforante', 'Perforante', 'Perf.'], ['cortante', 'Cortante', 'Cort.'], ['contundente', 'Contundente', 'Cont.']];
 

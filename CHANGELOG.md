@@ -3,6 +3,11 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.244.0] — 2026-12-03 · El equipo de los mercenarios en el tablón · motor 64ff132 (nucleo 0.74.0, contrato 0.42.0)
+
+- **Contrato 0.42.0**: regenerado (`OfertaMercenario.equipamiento`: lo que lleva puesto cada ofrecido). Pide reiniciar el servidor con el motor nuevo (PR VRhino/BronzeAge#67).
+- **Las cartas del tablón dicen lo que lleva puesto el mercenario**: bajo su nombre, los siete huecos (arma, casco, torso, guantes, pantalones, botas y montura) con el icono y el nombre de cada pieza, el borde del color de su rareza y los vacíos atenuados con «Vacío», como la pestaña Equipo del héroe pero en pequeño y a dos columnas. En el tablón del campamento y en el de la taberna.
+
 ## [0.243.0] — 2026-12-03 · El precio de renovar en el Séquito · motor ba712fd (nucleo 0.73.0, contrato 0.41.0)
 
 - **Contrato 0.41.0**: regenerado (`Contrato.tarifas`: en el Séquito, lo que cuesta hoy renovar cada plazo y juramentar, con el descuento de lealtad). Pide reiniciar el servidor con el motor nuevo.

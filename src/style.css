@@ -3370,6 +3370,12 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-fiable { color: var(--oro-claro); }
 .merc-campamento { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.78rem; color: var(--text-secondary); }
 .merc-tropa { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.8rem; }
+/* Lo que lleva puesto un ofrecido: los huecos de la pestaña Equipo, en pequeño y a dos columnas. */
+.merc-equipo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.merc-equipo .obj-hueco { grid-template-columns: 18px minmax(0, 1fr); column-gap: 6px; padding: 3px 6px; cursor: default; }
+.merc-equipo .obj-hueco i { font-size: 14px; }
+.merc-equipo .obj-hueco span { font-size: 0.6rem; }
+.merc-equipo .obj-hueco strong { font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .merc-tropa span { display: inline-flex; align-items: center; gap: 3px; background: rgba(0, 0, 0, 0.3); border-radius: 4px; padding: 1px 6px 1px 2px; }
 .merc-seccion { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bronce); margin-top: 2px; }
 .merc-tarifas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
