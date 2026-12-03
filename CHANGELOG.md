@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.241.1] — 2026-12-03 · Cartas del tablón de mercenarios más holgadas
+
+- Las cartas del tablón son más anchas (mínimo 330 px) y con más aire; los plazos y los trabajos, más altos; el pie va apilado: primero la línea de quién firma y debajo «Contratar» a todo el ancho, que ya no se sale de la carta.
+
 ## [0.241.0] — 2026-12-03 · El vale de contrato · motor e84422d (nucleo 0.72.0, contrato 0.40.0)
 
 - **Contrato 0.40.0**: regenerado (solo el comentario de `pagar_con`: ahora admite `vale`). Pide partida nueva en el servidor (cambia la huella de reglas).

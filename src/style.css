@@ -3342,6 +3342,8 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-chip.activo, .merc-chip:hover:not(:disabled) { color: var(--tinta); background: var(--oro); border-color: var(--oro); }
 .merc-chip:disabled { opacity: 0.4; cursor: default; }
 .merc-ofertas, .merc-contratos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.merc-ofertas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; margin-top: 8px; }
+.merc-oferta { gap: 10px; padding: 14px 16px; }
 .merc-oferta, .merc-contrato { display: flex; flex-direction: column; gap: 7px; padding: 10px 11px; background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-panel)); border: 1px solid var(--bronce-osc); border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.06); min-width: 0; }
 .merc-oferta.herido { opacity: 0.7; }
 .merc-oferta-cab, .merc-contrato-cab { display: flex; align-items: center; gap: 8px; }
@@ -3369,26 +3371,29 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-tropa { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.8rem; }
 .merc-tropa span { display: inline-flex; align-items: center; gap: 3px; background: rgba(0, 0, 0, 0.3); border-radius: 4px; padding: 1px 6px 1px 2px; }
 .merc-seccion { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bronce); margin-top: 2px; }
-.merc-tarifas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.merc-tarifas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .merc-tarifa.fija { cursor: default; }
-.merc-tarifa { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 0.7rem; }
-.merc-tarifa strong { color: var(--oro-claro); font-size: 0.82rem; }
+.merc-tarifa { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px 4px; min-height: 52px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 0.7rem; }
+.merc-tarifa strong { color: var(--oro-claro); font-size: 0.9rem; }
+.merc-tarifa span { white-space: nowrap; }
 .merc-tarifa.activo { border-color: var(--oro); background: rgba(216, 184, 120, 0.16); color: var(--oro-claro); box-shadow: 0 0 0 1px var(--oro) inset; }
 .merc-tarifa.caro strong { color: var(--terracota); }
 .merc-trabajos, .merc-ordenes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 /* En el tablón solo van los trabajos que se pueden firmar: de uno a cinco, y si no caben, a dos filas en vez de salirse de la carta. */
-.merc-trabajos { grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); }
+.merc-trabajos { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
 .merc-ordenes { grid-template-columns: repeat(4, 1fr); }
 .merc-trabajo, .merc-orden { min-width: 0; overflow-wrap: anywhere; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); border-radius: 6px; color: var(--text-secondary); font-size: 0.68rem; cursor: pointer; }
+.merc-trabajo { padding: 8px 4px; font-size: 0.74rem; gap: 3px; }
 .merc-trabajo span, .merc-orden span { font-size: 1.15rem; line-height: 1; filter: sepia(0.5) saturate(1.4); }
 .merc-trabajo.activo, .merc-orden.activo { color: var(--oro-claro); border-color: var(--oro); background: rgba(216, 184, 120, 0.16); box-shadow: 0 0 0 1px var(--oro) inset; }
 .merc-trabajo:disabled, .merc-orden:disabled { opacity: 0.32; cursor: not-allowed; }
 .merc-trabajo:hover:not(:disabled):not(.activo), .merc-orden:hover:not(:disabled):not(.activo), .merc-tarifa:hover:not(.activo) { border-color: var(--bronce); color: var(--text-primary); }
 .merc-contratar label { display: flex; flex-direction: column; gap: 2px; font-size: 0.72rem; color: var(--text-secondary); }
-.merc-oferta-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.merc-oferta-pie { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid rgba(241, 220, 174, 0.1); }
 .merc-oferta-pie small { font-size: 0.72rem; color: var(--text-secondary); }
 .merc-oferta-pie strong { color: var(--oro-claro); }
 .merc-oferta-pie .btn-primary, .merc-ordenar-fila .btn-primary { width: auto; padding: 7px 12px; font-size: 0.85rem; white-space: nowrap; }
+.merc-oferta-pie .btn-primary { width: 100%; padding: 10px 12px; white-space: normal; }
 .merc-oferta-pie .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 .merc-motivo { font-size: 0.72rem; color: var(--terracota); }
 .merc-resumen { margin-bottom: 8px; }
