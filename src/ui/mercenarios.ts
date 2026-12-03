@@ -370,14 +370,16 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   const personal = trabajo === 'servicio_personal';
   if (personal && region) fuente = region.fuentes.find((f) => f.pagarCon === 'monedas');
   const carro = fuente?.saldo ?? 0, enMonedas = fuente?.enMonedas ?? false;
-  const precio = (plazo?: number) => { const t = o.tarifas.find((x) => x.plazoDias === plazo); return t && (enMonedas ? t.monedas : t.oro); };
+  // Con el vale la firma sale gratis, pero solo la de sus días: ni otro plazo ni el permanente.
+  const conVale = fuente?.vale !== undefined;
+  const precio = (plazo?: number) => { const t = o.tarifas.find((x) => x.plazoDias === plazo); return conVale ? (plazo === fuente!.vale ? 0 : undefined) : t && (enMonedas ? t.monedas : t.oro); };
   const fichas = [...PLAZOS.map((d) => ({ valor: String(d), texto: dias(d), oro: precio(d) })), { valor: 'perm', texto: 'Permanente', oro: precio(undefined) }]
     .map((f) => {
-      const elegida = puede && (trabajo === 'permanente' ? f.valor === 'perm' : f.valor === String(el.plazo));
+      const elegida = puede && (conVale ? f.valor === String(fuente!.vale) : trabajo === 'permanente' ? f.valor === 'perm' : f.valor === String(el.plazo));
       const falta = f.oro !== undefined && f.oro > carro;
-      const cifra = `<span>${f.texto}</span><strong>${f.oro !== undefined ? cifraDe(f.oro, enMonedas) : '—'}</strong>`;
+      const cifra = `<span>${f.texto}</span><strong>${f.oro === undefined ? '—' : conVale ? 'gratis' : cifraDe(f.oro, enMonedas)}</strong>`;
       // El precio se ve siempre; se elige solo si ese plazo se puede firmar (el permanente, con su trabajo disponible).
-      const elegible = puede && (f.valor !== 'perm' ? disponibles.some((t) => t !== 'permanente') : disponibles.includes('permanente'));
+      const elegible = puede && (conVale ? f.oro !== undefined : f.valor !== 'perm' ? disponibles.some((t) => t !== 'permanente') : disponibles.includes('permanente'));
       return elegible
         ? `<button type="button" class="merc-tarifa${elegida ? ' activo' : ''}${falta ? ' caro' : ''}" data-merc-tarifa="${f.valor}"${falta ? ` title="Te faltan ${e(faltaDe(f.oro! - carro, fuente))}"` : ''}>${cifra}</button>`
         : `<div class="merc-tarifa fija${falta ? ' caro' : ''}">${cifra}</div>`;
@@ -387,10 +389,11 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   const objetivos = disponibles.filter((t) => t !== 'servicio_personal').map((t) => `<label data-merc-para="${t}"${t === trabajo ? '' : ' hidden'}><span>${t === 'permanente' ? 'Residirá en' : 'Objetivo'}</span>${htmlSelect(`data-merc-objetivo="${t}"`, alcanzables[t]!, e, '')}</label>`).join('');
   const primero = alcanzables[trabajo]?.[0];
   const firma = primero ? puestoParaFirmar(p, yo, trabajo, primero) : null;
-  const elegido = trabajo === 'permanente' ? precio(undefined) : precio(el.plazo);
+  const elegido = conVale ? precio(fuente!.vale) : trabajo === 'permanente' ? precio(undefined) : precio(el.plazo);
   const motivo = herido ? 'Está herido: espera a que sane.'
     : !puede ? (p.faccionId === null ? 'Tu Séquito no tiene plaza libre: sin Facción solo se contrata para ti.' : (yo.rey || yo.embajador) && !yo.resideEnPlaza ? SIN_PLAZA : 'Tu Séquito está lleno y ninguno de tus cargos puede firmarle un trabajo sobre algo que tengas a la vista.')
       : !fuente ? (personal && region ? 'Desde la taberna, para ti se paga solo con tus monedas, y no tienes.' : region ? SIN_PAGO_REGION : SIN_PAGO)
+        : conVale && trabajo === 'permanente' ? `Tu vale paga un contrato de ${fuente.vale} días, no un permanente.`
           : elegido !== undefined && elegido > carro ? `Te faltan ${faltaDe(elegido - carro, fuente)}.` : '';
   return `<article class="merc-oferta${herido ? ' herido' : ''}" data-merc-oferta="${id}" data-faccion="${e(p.faccionId ?? '')}" data-yo="${e(p.heroeId)}">
     <header class="merc-oferta-cab">
@@ -407,7 +410,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
     <div class="merc-contratar">${objetivos}</div>
     <footer class="merc-oferta-pie">
       <small>${personal ? `Entra en tu Séquito: plaza ${(p.heroe.mando?.plazas ?? 1) - plazasLibres(p.heroe) + 1} de ${p.heroe.mando?.plazas ?? 1}` : firma ? `Firmarás como <strong>${e(firma)}</strong>` : ''}</small>
-      <button class="btn-primary" type="button" data-merc-contratar="${id}" data-merc-trabajo-elegido="${trabajo}" data-merc-pagar-con="${fuente?.pagarCon ?? ''}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>Contratar${elegido !== undefined ? ` · ${cifraDe(elegido, enMonedas)}` : ''}</button>
+      <button class="btn-primary" type="button" data-merc-contratar="${id}" data-merc-trabajo-elegido="${trabajo}" data-merc-pagar-con="${fuente?.pagarCon ?? ''}"${conVale ? ` data-merc-plazo-vale="${fuente!.vale}"` : ''}${motivo ? ` disabled title="${e(motivo)}"` : ''}>Contratar${conVale ? ' · gratis con tu vale' : elegido !== undefined ? ` · ${cifraDe(elegido, enMonedas)}` : ''}</button>
     </footer>` : ''}
     ${motivo ? `<small class="merc-motivo">${e(motivo)}</small>` : puede && (yo.rey || yo.embajador) && !yo.resideEnPlaza ? `<small class="merc-motivo">${SIN_PLAZA}</small>` : ''}
   </article>`;
@@ -431,7 +434,9 @@ export function htmlTablonMercenarios(p: ProyeccionJugador, tablon: OfertaMercen
   const bolsa = !fuente
     ? `<span class="merc-bolsa merc-bolsa-sin" title="${e(region ? SIN_PAGO_REGION : SIN_PAGO)}">🪙 sin oro a mano</span>`
     : fuentes.length > 1
-      ? `<label class="merc-bolsa merc-pagar"><span>Pagar con</span><select class="form-input" data-merc-pagar>${fuentes.map((f) => `<option value="${f.pagarCon}"${f === fuente ? ' selected' : ''}>${e(conMayuscula(f.nombre))} (${f.enMonedas ? `💰 ${f.saldo.toLocaleString('es-ES')}` : `🪙 ${oro(f.saldo)}`})</option>`).join('')}</select></label>`
+      ? `<label class="merc-bolsa merc-pagar"><span>Pagar con</span><select class="form-input" data-merc-pagar>${fuentes.map((f) => `<option value="${f.pagarCon}"${f === fuente ? ' selected' : ''}>${e(conMayuscula(f.nombre))} (${f.vale !== undefined ? `🎫 ×${f.saldo}` : f.enMonedas ? `💰 ${f.saldo.toLocaleString('es-ES')}` : `🪙 ${oro(f.saldo)}`})</option>`).join('')}</select></label>`
+      : fuente.vale !== undefined
+        ? `<span class="merc-bolsa" title="Paga entera la firma de un contrato de ${fuente.vale} días">🎫 ${e(fuente.nombre)}</span>`
       : fuente.enMonedas
         ? `<span class="merc-bolsa" title="Se paga con tus monedas, a la tarifa en monedas">💰 ${fuente.saldo.toLocaleString('es-ES')} monedas</span>`
         : `<span class="merc-bolsa" title="${e(`Se paga con el oro de ${fuente.nombre}`)}">🪙 ${oro(fuente.saldo)} en ${e(fuente.nombre)}</span>`;
@@ -455,7 +460,7 @@ export function cablearTablonMercenarios(raiz: HTMLElement, ejecutar: Ejecutar, 
     }));
     const boton = caja.querySelector<HTMLButtonElement>('[data-merc-contratar]');
     boton?.addEventListener('click', async () => {
-      const { plazo } = el();
+      const plazo = Number(boton.dataset.mercPlazoVale) || el().plazo;
       const trabajo = boton.dataset.mercTrabajoElegido ?? el().trabajo;
       const elegido = trabajo === 'servicio_personal' ? { heroeId: caja.dataset.yo! } : objetivoDe(caja.querySelector<HTMLSelectElement>(`[data-merc-objetivo="${trabajo}"]`)?.value);
       if (!elegido) { error(trabajo === 'permanente' ? 'El permanente necesita una plaza de tu Facción donde residir.' : 'Elige a qué apunta el contrato.'); return; }

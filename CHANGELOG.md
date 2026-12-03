@@ -3,6 +3,12 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.241.0] — 2026-12-03 · El vale de contrato · motor e84422d (nucleo 0.72.0, contrato 0.40.0)
+
+- **Contrato 0.40.0**: regenerado (solo el comentario de `pagar_con`: ahora admite `vale`). Pide partida nueva en el servidor (cambia la huella de reglas).
+- **«Pagar con» tu vale de contrato**: si llevas en la mochila un vale de 7 días, aparece el primero en el tablón de mercenarios (el del campamento y el de la taberna). Con él, la firma de 7 días sale gratis; los otros plazos y el permanente no se pueden elegir. No vale para prorrogar.
+- El vale se ve en la mochila con su icono y su ficha, y la misión H19 «Contrata a un mercenario» (con otro vale de premio) sale en las misiones sin tocar nada más: el texto viene del servidor.
+
 ## [0.240.0] — 2026-12-03 · Mercenarios al motor · motor a38fb01 (nucleo 0.71.0, contrato 0.39.0)
 
 - **Contrato 0.39.0**: regenerado (los mercenarios los crea y mueve el motor; contratos de plaza o personales; consigna, pieza a elegir, puntos, premios de tropa, retención y juramento). Pide partida nueva en el motor.

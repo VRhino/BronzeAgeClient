@@ -50,7 +50,7 @@ export function fuentesDePago(p: ProyeccionJugador, c: Pick<CampamentoMercenario
 
 /** Con qué se paga un contrato (tanda 69, motor d0326fd): además del oro, las monedas del héroe que firma y, desde la taberna de una plaza, el
  * oro de su almacén (`almacenPlaza`) o las monedas de su fondo (`fondoPlaza`, motor 457c278: lo que cobró su forja). */
-export type PagarContratoCon = PagarCon | 'monedas' | 'almacenPlaza' | 'fondoPlaza';
+export type PagarContratoCon = PagarCon | 'monedas' | 'almacenPlaza' | 'fondoPlaza' | 'vale';
 
 export interface FuenteDeContrato {
   pagarCon: PagarContratoCon;
@@ -60,6 +60,17 @@ export interface FuenteDeContrato {
   saldo: number;
   /** Se paga la tarifa en monedas (`TarifaMercenario.monedas`) y no la de oro. */
   enMonedas: boolean;
+  /** Solo el vale (motor 0.72.0): los días del contrato que paga, entero y sin tarifa; `saldo` son los vales que llevas. */
+  vale?: number;
+}
+
+/** El vale de contrato que llevas en la mochila, como forma de pago: paga la firma entera de un contrato de sus días (solo firmar, no prorrogar). Primero, para que el primer contrato
+ * salga gratis sin buscarlo.
+ * shortcut: los días salen del id (`vale_contrato_7d`), no de la ficha; con vales de otro nombre, leer `dias` de `OBJETOS`. */
+export function fuenteDeVale(p: ProyeccionJugador): FuenteDeContrato[] {
+  const dias = (id: string): number | undefined => Number(/^vale_contrato_(\d+)d$/.exec(id)?.[1]) || undefined;
+  const vale = p.heroe.inventario?.find((i) => i.tipo === 'vale' && dias(i.itemDefinitionId));
+  return vale ? [{ pagarCon: 'vale', nombre: `tu vale de ${dias(vale.itemDefinitionId)} días`, saldo: p.heroe.inventario.filter((i) => i.itemDefinitionId === vale.itemDefinitionId).reduce((n, i) => n + i.cantidad, 0), enMonedas: false, vale: dias(vale.itemDefinitionId) }] : [];
 }
 
 /**
@@ -72,5 +83,6 @@ export function fuentesDeContrato(p: ProyeccionJugador, c: Pick<CampamentoMercen
   const u = p.heroe.ubicacion;
   const dentro = !!c && u.tipo === 'mercenarios' && u.campamentoId === c.id;
   const monedas = p.heroe.monedas ?? 0;
-  return (oro.length > 0 || dentro) && monedas > 0 ? [...oro, { pagarCon: 'monedas', nombre: 'tus monedas', saldo: monedas, enMonedas: true }] : oro;
+  const pago = (oro.length > 0 || dentro) && monedas > 0 ? [...oro, { pagarCon: 'monedas', nombre: 'tus monedas', saldo: monedas, enMonedas: true } as FuenteDeContrato] : oro;
+  return oro.length > 0 || dentro ? [...fuenteDeVale(p), ...pago] : pago;
 }

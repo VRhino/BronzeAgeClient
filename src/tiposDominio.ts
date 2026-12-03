@@ -915,7 +915,7 @@ export type SlotEquipo = 'arma' | 'casco' | 'torso' | 'guantes' | 'pantalones' |
 export interface ItemInstancia {
   /** El id de su ficha en `OBJETOS`. */
   itemDefinitionId: string;
-  tipo: 'arma' | 'armadura' | 'montura' | 'material' | 'consumible';
+  tipo: 'arma' | 'armadura' | 'montura' | 'material' | 'consumible' | 'vale';
   /** Lo apilable va junto en una sola casilla. */
   cantidad: number;
   /** Solo una pieza forjada (`obj-N`); la de tienda o de botín es la ficha al 100 %. */
