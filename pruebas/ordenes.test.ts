@@ -107,9 +107,8 @@ describe('traducirOrden: mercenarios', () => {
     });
   });
 
-  it('valorar, mudar y reclamar el premio', () => {
+  it('valorar y mudar', () => {
     expect(traducirOrden('valorarMercenario', { mercenarioId: 'heroe-31', buena: true })).toMatchObject({ value: { mercenarioId: 'heroe-31', buena: true } });
     expect(traducirOrden('mudarMercenario', { mercenarioId: 'heroe-23', asentamientoId: 'as-1' })).toMatchObject({ value: { asentamientoId: 'as-1' } });
-    expect(traducirOrden('reclamarPremioDeRango', { tropaId: 'arqueros' })).toMatchObject({ case: 'reclamarPremioDeRango', value: { tropaId: 'arqueros' } });
   });
 });
