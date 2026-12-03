@@ -39,6 +39,7 @@ export function iconoDeObjeto(id: string): string {
   if (id.startsWith('medalla_tropa')) return '🎖️';
   if (id.startsWith('medalla_heroe')) return '🏅';
   if (id.startsWith('cofre')) return '🧰';
+  if (f?.tipo === 'vale') return '🎫';
   return f?.tipo === 'consumible' ? '✨' : '📦';
 }
 
@@ -254,7 +255,7 @@ function htmlFicha(p: ProyeccionJugador, e: Escapar): string {
   if (!item || !f) { elegida = null; return `<p class="mapa-lista-vacia">Elige una pieza para ver su ficha.</p>`; }
   const metal = f.metal && f.metal !== 'inicio' ? ` · ${e(f.metal.replace(/_/g, ' '))}` : '';
   const forjada = item.itemInstanceId ? `<p class="obj-forjada">✦ Forjada (${e(item.itemInstanceId)}): sus cifras, por la calidad que le salió.</p>` : '';
-  const efecto = f.tipo === 'consumible' ? `<p>${e(textoDeEfecto(f))}</p>` : f.tipo === 'material' ? `<p>${f.id === 'crisol' ? 'Se gasta al forjar: cada receta pide sus crisoles.' : `Se gasta al forjar una pieza de tier ${e(String(f.tier ?? f.id.replace('plano_', '')))}.`}</p>` : '';
+  const efecto = f.tipo === 'consumible' ? `<p>${e(textoDeEfecto(f))}</p>` : f.tipo === 'vale' ? '<p>Paga entera la firma de un contrato de mercenario de los días de su nombre: lo eliges en «Pagar con» al contratar. No se usa ni se vende.</p>' : f.tipo === 'material' ? `<p>${f.id === 'crisol' ? 'Se gasta al forjar: cada receta pide sus crisoles.' : `Se gasta al forjar una pieza de tier ${e(String(f.tier ?? f.id.replace('plano_', '')))}.`}</p>` : '';
   const acciones = accionesDe(p, elegida.donde, elegida.clave);
   const donde = elegida.donde === 'equipo' ? 'Puesta' : elegida.donde === 'mochila' ? `En la mochila, casilla ${item.casillaInventario + 1}` : `En el almacén de objetos, casilla ${item.casillaInventario + 1}`;
   return `<div class="obj-ficha-cab"><i aria-hidden="true">${iconoDeObjeto(f.id)}</i><div><h4>${e(f.nombre)}${item.cantidad > 1 ? ` ×${item.cantidad}` : ''}</h4><small>${e(textoDeTipo(f))}${metal}</small></div></div>
@@ -269,7 +270,7 @@ export function htmlFichaDePieza(item: Pick<ItemInstancia, 'itemDefinitionId' | 
   const f = fichaDeObjeto(item.itemDefinitionId);
   if (!f) return '';
   const metal = f.metal && f.metal !== 'inicio' ? ` · ${e(f.metal.replace(/_/g, ' '))}` : '';
-  const efecto = f.tipo === 'consumible' ? `<p>${e(textoDeEfecto(f))}</p>` : f.tipo === 'material' ? `<p>${f.id === 'crisol' ? 'Se gasta al forjar: cada receta pide sus crisoles.' : `Se gasta al forjar una pieza de tier ${e(String(f.tier ?? f.id.replace('plano_', '')))}.`}</p>` : '';
+  const efecto = f.tipo === 'consumible' ? `<p>${e(textoDeEfecto(f))}</p>` : f.tipo === 'vale' ? '<p>Paga entera la firma de un contrato de mercenario de los días de su nombre: lo eliges en «Pagar con» al contratar. No se usa ni se vende.</p>' : f.tipo === 'material' ? `<p>${f.id === 'crisol' ? 'Se gasta al forjar: cada receta pide sus crisoles.' : `Se gasta al forjar una pieza de tier ${e(String(f.tier ?? f.id.replace('plano_', '')))}.`}</p>` : '';
   return `<section class="obj-col obj-ficha ${rareza(f.id)}"><div class="obj-ficha-cab"><i aria-hidden="true">${iconoDeObjeto(f.id)}</i><div><h4>${e(f.nombre)}${(item.cantidad ?? 1) > 1 ? ` ×${item.cantidad}` : ''}</h4><small>${e(textoDeTipo(f))}${metal}</small></div></div>
     ${nota}${htmlCifras(cifrasDe(item))}${efecto}${pie}</section>`;
 }

@@ -16,7 +16,7 @@ import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, InformeRegion, OrdenMercado, Point } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { mostrar as mostrarAviso } from './avisos';
-import type { FuenteDeContrato } from './columnaQuePaga';
+import { fuenteDeVale, type FuenteDeContrato } from './columnaQuePaga';
 import { motivoSinEncargo } from './encargoCaravana';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import type { ContextoPlaza, SubpestanaPlaza } from './ganchos';
@@ -246,7 +246,7 @@ export function fuentesDeRegion(p: ProyeccionJugador, a: Asentamiento): FuenteDe
   if (compraIntelEn(p, a) && (a.forja?.fondo ?? 0) > 0) fuentes.push({ pagarCon: 'fondoPlaza', nombre: 'el fondo de la plaza', saldo: a.forja!.fondo, enMonedas: true });
   const monedas = p.heroe.monedas ?? 0;
   if (monedas > 0) fuentes.push({ pagarCon: 'monedas', nombre: 'tus monedas', saldo: monedas, enMonedas: true });
-  return fuentes;
+  return [...fuenteDeVale(p), ...fuentes];
 }
 
 /** La subpestaña «Mercenarios» de la taberna: el tablón de los campamentos de la región, con contratar desde aquí. */

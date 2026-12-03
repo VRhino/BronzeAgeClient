@@ -296,6 +296,19 @@ describe('pagar contratos con monedas', async () => {
     expect(fuentesDeContrato(proy(500, { tipo: 'desconectado' }, []), camp)).toEqual([]);
   });
 
+  test('el vale de contrato se ofrece el primero, solo al firmar, y la firma de sus días sale gratis', () => {
+    const conVale = (p: ProyeccionJugador): ProyeccionJugador => ({ ...p, heroe: { ...p.heroe, inventario: [{ itemDefinitionId: 'vale_contrato_7d', tipo: 'vale', cantidad: 1, precio: 0, casillaInventario: 0 }] } }) as unknown as ProyeccionJugador;
+    const p = conVale(proy(4800));
+    expect(fuentesDeContrato(p, camp).map((f) => [f.pagarCon, f.vale])).toEqual([['vale', 7], ['carro', undefined], ['monedas', undefined]]);
+    // sin oro a mano y fuera del campamento, ni vale ni nada
+    expect(fuentesDeContrato(conVale(proy(500, { tipo: 'desconectado' }, [])), camp)).toEqual([]);
+    const tablon = [{ heroeId: 'heroe-30', tropa: [], tarifas: [{ plazoDias: 1, oro: 48, monedas: 4800 }, { plazoDias: 3, oro: 112, monedas: 11200 }, { plazoDias: 7, oro: 224, monedas: 22400 }, { oro: 1600, monedas: 160000 }] }];
+    const html = htmlTablonMercenarios(p, tablon as never, (t) => t, camp);
+    expect(html).toMatch(/data-merc-pagar-con="vale" data-merc-plazo-vale="7"[^>]*>Contratar · gratis con tu vale/);
+    expect(html).toContain('gratis');
+    expect(html).not.toContain('11.200');
+  });
+
   test('con monedas, el tablón cobra la tarifa en monedas', () => {
     const tablon = [{ heroeId: 'heroe-30', tropa: [], tarifas: [{ plazoDias: 1, oro: 48, monedas: 4800 }, { plazoDias: 3, oro: 112, monedas: 11200 }, { plazoDias: 7, oro: 224, monedas: 22400 }, { oro: 1600, monedas: 160000 }] }];
     const html = htmlTablonMercenarios(proy(5000, { tipo: 'mercenarios', campamentoId: 'camp-2' }, []), tablon as never, (t) => t, camp);

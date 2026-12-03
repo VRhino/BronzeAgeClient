@@ -25,7 +25,7 @@ export interface ClaseHeroe {
 export interface FichaObjeto {
   id: string;
   nombre: string;
-  tipo: 'arma' | 'armadura' | 'montura' | 'material' | 'consumible';
+  tipo: 'arma' | 'armadura' | 'montura' | 'material' | 'consumible' | 'vale';
   /** Del 1 al 5; `null` en los consumibles y en el crisol. */
   tier: number | null;
   apilable: boolean;
