@@ -1186,6 +1186,8 @@ export interface OfertaMercenario {
   tarifas: { plazoDias?: number; oro: number; monedas: number }[];
   /** El campamento donde se ofrece (tanda 69): en el tablón de la región de una plaza vienen los de varios. */
   campamentoId?: string;
+  /** Lo que lleva puesto, por el id de cada pieza (contrato 0.42.0): lo mismo que es público en su héroe. */
+  equipamiento?: Record<SlotEquipo, string | null>;
 }
 
 /** `params` de `repartirPuntos`: puntos a sumar por atributo, enteros ≥ 0 que no pasen de `puntosDeAtributoSinGastar`. */

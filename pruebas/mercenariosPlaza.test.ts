@@ -103,3 +103,25 @@ describe('contratar desde el tablón: el contrato cuelga de una plaza', () => {
     expect(h).toContain('tienes que residir en una plaza de tu Facción');
   });
 });
+
+describe('el tablón enseña lo que lleva puesto cada ofrecido', () => {
+  test('la oferta trae el id de cada pieza puesta y null en los huecos vacíos', () => {
+    const pieza = (id: string) => create(pb.ItemInstanciaSchema, { itemDefinitionId: id });
+    const oferta = create(pb.OfertaMercenarioSchema, { heroeId: 'heroe-30', equipamiento: create(pb.EquipamientoSchema, { arma: pieza('lanza_cobre'), torso: pieza('torso_media_cobre') }) });
+    const [o] = plazaDeContrato(create(pb.AsentamientoSchema, { id: 'as-1', mercenariosRegion: [oferta] }), 0).asentamiento.mercenariosRegion!;
+    expect(o!.equipamiento).toEqual({ arma: 'lanza_cobre', casco: null, torso: 'torso_media_cobre', guantes: null, pantalones: null, botas: null, montura: null });
+    expect(plazaDeContrato(create(pb.AsentamientoSchema, { id: 'as-1', mercenariosRegion: [create(pb.OfertaMercenarioSchema, { heroeId: 'heroe-31' })] }), 0).asentamiento.mercenariosRegion![0]!.equipamiento).toBeUndefined();
+  });
+
+  test('la carta pinta los siete huecos en orden, con «Vacío» en los que no lleva nada; sin equipo, ninguno', () => {
+    const equipamiento = { arma: 'lanza_cobre', casco: null, torso: 'torso_media_cobre', guantes: null, pantalones: null, botas: null, montura: 'caballo_1' };
+    const tablon = [{ heroeId: 'heroe-30', tropa: [], tarifas: [{ plazoDias: 3, oro: 112, monedas: 11200 }], equipamiento }];
+    const h = htmlTablonMercenarios(proy(), tablon as never, (t) => t, { id: 'camp-1', residentesIds: [] });
+    const huecos = [...h.matchAll(/<div class="obj-hueco[^"]*"[^>]*><i[^>]*>[^<]*<\/i><span>([^<]+)<\/span><strong>([^<]+)<\/strong>/g)].map((m) => [m[1], m[2]]);
+    expect(huecos.map(([hueco]) => hueco)).toEqual(['Arma', 'Casco', 'Torso', 'Guantes', 'Pantalones', 'Botas', 'Montura']);
+    expect(huecos.filter(([, x]) => x === 'Vacío').length).toBe(4);
+    expect(h).toContain('obj-hueco vacio');
+    expect(h.indexOf('merc-equipo')).toBeGreaterThan(h.indexOf('</header>'));
+    expect(htmlTablonMercenarios(proy(), [{ ...tablon[0], equipamiento: undefined }] as never, (t) => t, { id: 'camp-1', residentesIds: [] })).not.toContain('merc-equipo');
+  });
+});

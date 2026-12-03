@@ -468,12 +468,17 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
   };
 }
 
+/** El equipo puesto por el id de cada pieza: lo público de un héroe y de una oferta del tablón. */
+function equipoPublico(eq: pb.Equipamiento | undefined): Record<d.SlotEquipo, string | null> {
+  return Object.fromEntries((['arma', 'casco', 'torso', 'guantes', 'pantalones', 'botas', 'montura'] as const).map((k) => [k, eq?.[k]?.itemDefinitionId ?? null])) as Record<d.SlotEquipo, string | null>;
+}
+
 function heroePublico(h: pb.Heroe): d.HeroePublico {
   return {
     heroeId: h.id, displayName: h.displayName, classDefinitionId: h.classDefinitionId, nivel: h.nivel, heridoHasta: instante(h.heridoHastaMs),
     escuadrasQueLleva: h.escuadrasQueLleva.map((e) => ({ tropaId: e.tropaId, cantidad: e.cantidad, nivel: e.nivel })),
     // su equipo puesto, por el id de cada pieza (motor 457c278: la clase y el equipo, sin mochila, almacén ni atributos)
-    equipamiento: Object.fromEntries((['arma', 'casco', 'torso', 'guantes', 'pantalones', 'botas', 'montura'] as const).map((k) => [k, h.equipamiento?.[k]?.itemDefinitionId ?? null])) as d.HeroePublico['equipamiento'],
+    equipamiento: equipoPublico(h.equipamiento),
     contratado: h.contratado, fichaMercenario: h.fichaMercenario ? fichaMercenario(h.fichaMercenario) : undefined,
   };
 }
@@ -540,6 +545,7 @@ function ofertaMercenario(o: pb.OfertaMercenario): d.OfertaMercenario {
     // el oro en milésimas, las monedas en unidades (tanda 69: la tarifa en oro × `monedasPorOro`)
     tarifas: o.tarifas.map((t) => ({ plazoDias: t.plazoDias, oro: mil(t.oro), monedas: Number(t.monedas) })),
     campamentoId: opcional(o.campamentoId),
+    equipamiento: o.equipamiento ? equipoPublico(o.equipamiento) : undefined,
   };
 }
 

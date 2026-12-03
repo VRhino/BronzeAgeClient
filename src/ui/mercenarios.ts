@@ -6,7 +6,7 @@
 // eligen, el trabajo con su icono, y una barra de órdenes como la de un RTS que solo enciende lo que la selección admite. El cliente adelanta lo que el motor
 // va a decir (quién firma, qué orden cabe en cada contrato, si llega el oro) para no dejar pulsar lo que se va a rechazar; quien decide sigue siendo el motor.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
-import type { Asentamiento, CampamentoMercenarios, ContratoMercenario, EventoDominio, FichaMercenario, ObjetivoMercenario, OfertaMercenario, Point } from '../tiposDominio';
+import type { Asentamiento, CampamentoMercenarios, ContratoMercenario, EventoDominio, FichaMercenario, ObjetivoMercenario, OfertaMercenario, Point, SlotEquipo } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { fuentesDeContrato, type FuenteDeContrato, type PagarContratoCon } from './columnaQuePaga';
 import { confirmar } from './dialogo';
@@ -16,6 +16,7 @@ import { pintarLoQueDecides } from './mercenarioDecide';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { nombreDeClase } from './clasesHeroe';
+import { HUECOS, ICONO_HUECO, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto, textoDeTipoDeObjeto } from './objetosHeroe';
 import { plazasLibres } from './sequitoReglas';
 
 type Escapar = (s: string) => string;
@@ -340,6 +341,16 @@ function htmlCampamentoDeOferta(p: ProyeccionJugador, o: OfertaMercenario, regio
   return `<div class="merc-campamento"><span>⛺ De un campamento de la región${lejos}</span>${botonCentrar(pos, 'Ver su campamento en el mapa')}</div>`;
 }
 
+/** Lo que lleva puesto un ofrecido: los siete huecos de la pestaña Equipo del héroe, en pequeño. */
+function htmlEquipoDeOferta(eq: Record<SlotEquipo, string | null>, e: Escapar): string {
+  return `<div class="obj-huecos merc-equipo">${HUECOS.map(([hueco, nombre]) => {
+    const x = eq[hueco];
+    return x
+      ? `<div class="obj-hueco ${rarezaDeObjeto(x)}" title="${e(nombreDeObjeto(x))} · ${e(textoDeTipoDeObjeto(x))}"><i aria-hidden="true">${iconoDeObjeto(x)}</i><span>${nombre}</span><strong>${e(nombreDeObjeto(x))}</strong></div>`
+      : `<div class="obj-hueco vacio"><i aria-hidden="true">${ICONO_HUECO[hueco]}</i><span>${nombre}</span><strong>Vacío</strong></div>`;
+  }).join('')}</div>`;
+}
+
 function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuente: FuenteDeContrato | undefined, e: Escapar, region?: TablonDeRegion): string {
   // Lo que hay en lo que paga y en qué se cobra (abajo, cuando se sabe el trabajo): con monedas, la tarifa en monedas (tanda 69).
   const id = e(o.heroeId);
@@ -400,6 +411,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
       ${o.ficha ? insigniaDeRango(o.ficha.rango, 36) : ''}
       <div><strong>${e(nombreDeHeroe(p, o.heroeId))}</strong><small><span class="merc-rango-nombre">${o.ficha ? e(RANGO_MERCENARIO[o.ficha.rangoId] ?? o.ficha.rangoId) : ''}</span>${publico ? ` · ${e(nombreDeClase(publico.classDefinitionId))} · nivel ${publico.nivel}` : ''}${herido ? ` · <span class="merc-herido">herido ${textoEnTiempoReal(o.heridoHasta! - p.instante)}</span>` : ''}</small></div>
     </header>
+    ${o.equipamiento ? htmlEquipoDeOferta(o.equipamiento, e) : ''}
     ${region ? htmlCampamentoDeOferta(p, o, region) : ''}
     ${o.ficha ? htmlFichaMercenario(o.ficha, e, true, false) : ''}
     ${tropa}
