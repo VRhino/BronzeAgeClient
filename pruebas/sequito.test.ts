@@ -1,7 +1,11 @@
 // El Séquito en el cliente (entrada 82, 0.239.0): lo que el cliente adelanta para enseñar solo lo que se puede hacer (`src/ui/sequitoReglas.ts`).
-import { describe, expect, test } from 'vitest';
+import { create } from '@bufbuild/protobuf';
+import { describe, expect, test, vi } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { ContratoMercenario, HeroeProyectado } from '../src/tiposDominio';
+import { AsentamientoSchema, ContratoSchema, EquipamientoSchema, EscuadraDelSequitoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
+import { traducirOrden } from '../src/motor/ordenes';
+import { plazaDeContrato } from '../src/motor/proyeccion';
 import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, puedeJuramentar, sequitoDelEjercito, xpParaNivel } from '../src/ui/sequitoReglas';
 
 const reglas = { plazas: [{ nivel: 50, plazas: 4 }, { nivel: 1, plazas: 1 }, { nivel: 25, plazas: 3 }, { nivel: 10, plazas: 2 }], costeBase: 100, costePorNivel: 20 };
@@ -55,4 +59,33 @@ test('tu Séquito en el ejército: los que van en el tuyo y los que se pueden a�
   const r = sequitoDelEjercito(h, 'c1');
   expect(r.van.map((x) => x.mercenarioId)).toEqual(['a']);
   expect(r.disponibles.map((x) => x.mercenarioId)).toEqual(['c']);
+});
+
+describe('reponer la tropa del mercenario (contrato 0.43.0)', () => {
+  vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
+  const esc = (id: string, cantidad: number, precioReponer?: bigint) => create(EscuadraDelSequitoSchema, { id, tropaId: 'lancero', cantidad, unidades: 20, precioReponer });
+  const delMotor = () => plazaDeContrato(create(AsentamientoSchema, { id: 'as-1', contratos: [create(ContratoSchema, { mercenarioId: 'h7', equipamiento: create(EquipamientoSchema, {}), precioReponerTodo: 900n, escuadras: [esc('e1', 12, 400n), esc('e2', 5, 500n), esc('e3', 20)] })] }), 0).asentamiento.contratos![0]!;
+
+  test('la proyección lleva unidades, el precio de cada escuadra y el total; sin precio, nada', () => {
+    const c = delMotor();
+    expect(c.precioReponerTodo).toBe(900);
+    expect(c.escuadras!.map((x) => [x.unidades, x.precioReponer])).toEqual([[20, 400], [20, 500], [20, undefined]]);
+  });
+
+  test('la orden llega como reponer_mercenario, con o sin escuadra', () => {
+    expect(traducirOrden('reponerMercenario', { mercenarioId: 'h7', escuadraId: 'e1' })).toMatchObject({ case: 'reponerMercenario', value: { mercenarioId: 'h7', escuadraId: 'e1' } });
+    expect(traducirOrden('reponerMercenario', { mercenarioId: 'h7' }).value).not.toHaveProperty('escuadraId');
+  });
+
+  test('la carta enseña la tropa solo si hay precio, y atenúa lo que no alcanza', async () => {
+    const { htmlSequito } = await import('../src/ui/sequito');
+    const pintar = (c: ContratoMercenario, monedas: number) => htmlSequito({ heroeId: 'h1', instante: 0, heroe: { monedas, sequito: [c], cesiones: [], mando: { xp: 0, nivel: 1, plazas: 1 } }, heroesVisibles: [], facciones: [], nombresDeCompaneros: {} } as unknown as ProyeccionJugador, (t) => t);
+    const html = pintar(delMotor(), 450);
+    expect(html).toContain('12/20');
+    expect(html).toMatch(/data-seq-reponer="h7"(?![^>]*data-escuadra)[^>]*disabled title="Te faltan 450 monedas"[^>]*>Reponer todo · 💰 900/);
+    expect(html).toMatch(/data-escuadra="e1"(?![^>]*disabled)[^>]*>Reponer · 💰 400/);
+    expect(html).toMatch(/data-escuadra="e2"[^>]*disabled[^>]*>Reponer · 💰 500/);
+    expect(html).not.toContain('data-escuadra="e3"');
+    expect(pintar({ ...delMotor(), precioReponerTodo: undefined }, 450)).not.toContain('data-seq-reponer');
+  });
 });

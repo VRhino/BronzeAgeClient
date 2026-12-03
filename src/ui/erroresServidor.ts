@@ -258,6 +258,8 @@ const MENSAJES: Record<string, string> = {
   'sequito.sin_ejercito': 'No estás preparando ningún ejército.',
   'sequito.no_esta_presente': 'Para añadirlo al ejército tiene que estar dentro del mismo lugar que tú.',
   'sequito.no_va_en_el_ejercito': 'No lo añadiste tú a este ejército: va por su propia orden.',
+  'sequito.no_estan_juntos': 'Para reponer su tropa, tú y él tenéis que estar dentro de tu plaza o de tu campamento, donde resides.',
+  'sequito.nada_que_reponer': 'No hay tropa que reponer: está completa, en batalla, prestada o fuera.',
   'mercenarios.al_tope': 'Su escuadra de esa tropa ya está completa: el premio no se gasta.',
   'escuadra.en_batalla': 'Esa escuadra está en batalla: espera a que acabe.',
   'faccion.llena': 'La Facción está llena: su nivel no admite más miembros.',

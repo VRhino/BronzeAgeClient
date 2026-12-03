@@ -509,10 +509,11 @@ function contrato(c: pb.Contrato): d.ContratoMercenario {
     puntosPorRepartir: c.puntosPorRepartir || undefined,
     tarifas: c.tarifas.length ? c.tarifas.map((t) => ({ plazoDias: t.plazoDias ?? 0, monedas: Number(t.monedas) })) : undefined,
     // lo de abajo solo llega en `Heroe.sequito`, para su comandante
+    precioReponerTodo: c.precioReponerTodo === undefined ? undefined : Number(c.precioReponerTodo),
     equipamiento: c.equipamiento ? equipamiento(c.equipamiento) : undefined,
     equipoFijado: c.equipoFijado.length ? c.equipoFijado.map((x) => ({ hueco: x.hueco as d.SlotEquipo })) : undefined,
     loadoutFijadoId: c.loadoutFijadoId,
-    escuadras: c.equipamiento ? c.escuadras.map((x) => ({ id: x.id, tropaId: x.tropaId, cantidad: x.cantidad, nivel: x.nivel, prestada: x.prestada, liderazgo: x.liderazgo, enLoadoutActivo: x.enLoadoutActivo })) : undefined,
+    escuadras: c.equipamiento ? c.escuadras.map((x) => ({ id: x.id, tropaId: x.tropaId, cantidad: x.cantidad, unidades: x.unidades, precioReponer: x.precioReponer === undefined ? undefined : Number(x.precioReponer), nivel: x.nivel, prestada: x.prestada, liderazgo: x.liderazgo, enLoadoutActivo: x.enLoadoutActivo })) : undefined,
     liderazgo: c.liderazgo, ubicacion: c.ubicacion ? ubicacion(c.ubicacion) : undefined,
   };
 }

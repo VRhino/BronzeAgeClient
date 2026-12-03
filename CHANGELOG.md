@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.247.0] — 2026-12-03 · Reponer la tropa del Séquito con monedas · motor 3b600e7 (nucleo 0.75.0, contrato 0.43.0)
+
+- **Tropa del mercenario**: en la carta de un mercenario del Séquito aparece la sección «Tropa» cuando tú y él estáis dentro de tu residencia (tu plaza o tu campamento) y alguna de sus escuadras propias está mermada: cada una con su icono, una barra y «hombres/completa», y su botón «Reponer · 💰 precio»; con dos o más, arriba «Reponer todo · 💰 total». El precio lo manda el motor (`EscuadraDelSequito.precio_reponer`, `Contrato.precio_reponer_todo`); si no te llegan las monedas el botón sale atenuado con lo que te falta. Manda `reponer_mercenario` (todo o nada).
+- **Loadout**: las cartas de escuadra enseñan los hombres como «cantidad/completa» (`EscuadraDelSequito.unidades`).
+- **Avisos y rechazos**: el hecho `sequito.repuesto` sale en Avisos («Repones la tropa de …: +N soldados por 💰 M monedas»), y los rechazos nuevos `sequito.no_estan_juntos` y `sequito.nada_que_reponer` tienen su texto.
+- Contrato regenerado desde el motor 3b600e74.
+
 ## [0.246.0] — 2026-12-03 · Las escuadras del loadout del Séquito, en cartas · motor fa63c85 (nucleo 0.74.0, contrato 0.42.0)
 
 - **Loadout de un mercenario del Séquito**: cada escuadra deja de ser un chip y pasa a ser una carta, con el borde y el nombre del color de su rareza, su icono grande, el nivel (y «prestada» si se la presta su campamento), los hombres, el Liderazgo que ocupa (♛) y su vida, poder y velocidad del catálogo. La elegida va en bronce claro con ✓.

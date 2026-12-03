@@ -414,7 +414,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: 'mirada', titulo: terminado ? 'Encargo terminado' : 'Caravanas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.caravana ?? ''}` }, modo);
     return;
   }
-  if (e.codigo.startsWith('mercenarios.') && e.codigo !== 'mercenarios.prestamo_retirado') {
+  if ((e.codigo.startsWith('mercenarios.') && e.codigo !== 'mercenarios.prestamo_retirado') || e.codigo === 'sequito.repuesto') {
     // Mercenarios por contrato (motor 7aa44b9): la pestaña de la Facción se acuerda de los que acaban, para valorarlos.
     anotarHechoMercenario(e);
     const texto = textoDeHechoMercenario(e.codigo, (e.payload ?? {}) as Record<string, unknown>, estadoCliente.proyeccionUltima);
