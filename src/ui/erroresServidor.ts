@@ -208,7 +208,7 @@ const MENSAJES: Record<string, string> = {
   'mercenario.plazo_invalido': 'El plazo no vale: un temporal es de 1, 3 o 7 días y el permanente no lleva plazo.',
   'mercenario.sin_alcance': 'Ninguno de tus cargos alcanza para ese contrato, esa orden o esa valoración.',
   'mercenario.recontrato_en_espera': 'Tu Facción lo despidió hace poco: aún no puede volver a contratarlo.',
-  'mercenario.sin_contrato': 'No tiene contrato vigente con tu Facción.',
+  'mercenario.sin_contrato': 'No está en tu Séquito ni tiene contrato vigente con tu Facción.',
   'mercenario.tipo_de_contrato': 'Eso no vale para su tipo de contrato (un permanente no se prorroga y un temporal no se muda).',
   'mercenario.sin_orden': 'Un mercenario solo hace eso con una orden que se lo permita.',
   'mercenario.orden_fuera_de_contrato': 'Su contrato no admite esa orden, o el objetivo queda fuera de lo contratado.',
