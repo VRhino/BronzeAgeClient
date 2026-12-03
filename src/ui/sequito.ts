@@ -147,6 +147,11 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const renovar = cedido(c) || acabando || c.juramentado ? '' : `<div class="seq-seccion">Renovar a distancia, con tus monedas${descuento}${ayuda('base:renovar', 'Añade el plazo al vencimiento que ya tiene y pagas la tarifa de hoy en monedas. Renovar suma lealtad, una vez al día. La automática lo renueva sola al vencer si te llegan las monedas.')}</div>
     <div class="seq-renovar">${PLAZOS.map((d) => `<button type="button" class="seq-ficha" data-seq-renovar="${id}" data-plazo="${d}"${sinMonedas(cuesta(d))}>+${dias(d)}${conPrecio(cuesta(d))}</button>`).join('')}
       <span class="seq-auto">Automática ${[0, ...PLAZOS].map((d) => `<button type="button" class="merc-chip${(c.renovacionAutomaticaDias ?? 0) === d ? ' activo' : ''}" data-seq-auto="${id}" data-plazo="${d}">${d ? `${d} d` : 'No'}</button>`).join('')}</span></div>${puedeJuramentar(p, c) ? `<div class="seq-renovar"><button type="button" class="seq-ficha" data-seq-juramentar="${id}" title="Con su lealtad al tope: pagas una vez la tarifa del juramento y su contrato no vence nunca">⚔ Juramentar</button></div>` : ''}`;
+  // Solo si llega el precio (juntos en tu residencia y con escuadras mermadas): lo que cobra lo calcula el motor, todo o nada.
+  const mermadas = (c.escuadras ?? []).filter((x) => x.precioReponer !== undefined);
+  const tropa = c.precioReponerTodo === undefined ? '' : `<div class="seq-seccion">Tropa${ayuda('base:reponer', 'Completas con tus monedas las escuadras de tu mercenario. Pagas todo o no se repone nada.')}</div>
+    ${mermadas.length > 1 ? `<div class="seq-renovar"><button type="button" class="seq-ficha" data-seq-reponer="${id}"${sinMonedas(c.precioReponerTodo)}>Reponer todo${conPrecio(c.precioReponerTodo)}</button></div>` : ''}
+    ${mermadas.map((x) => `<div class="seq-fila"><span>${iconoTropa(x.tropaId, 24)}</span><span>${e(nombreDeTropa(x.tropaId))}</span><div class="seq-barra"><i style="width:${x.unidades ? Math.min(100, (x.cantidad / x.unidades) * 100).toFixed(1) : 0}%"></i></div><span>${x.cantidad}/${x.unidades}</span><button type="button" class="seq-ficha" data-seq-reponer="${id}" data-escuadra="${e(x.id)}"${sinMonedas(x.precioReponer)}>Reponer${conPrecio(x.precioReponer)}</button></div>`).join('')}`;
   const j = juntos(p, c);
   const panelBtn = (que: Panel, nombre: string) => (`<button class="btn-secondary${abierto?.id === c.mercenarioId && abierto.que === que ? ' activo' : ''}" type="button" data-seq-panel="${que}" data-merc="${id}">${nombre}</button>`);
   const juntosHtml = acabando ? '' : j
@@ -162,7 +167,7 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
     <div class="seq-fila"><span class="seq-ico">⏳</span>${tiempo}</div>
     <div class="merc-linea merc-orden-actual">${htmlOrden(p, c, e)}</div>
     ${tieneQueDecidir(p, c.mercenarioId, c) ? `<div class="dec-contenedor" data-seq-decide="${id}"></div>` : ''}
-    ${ordenes}${renovar}
+    ${ordenes}${renovar}${tropa}
     <footer class="seq-pie">${juntosHtml}<span class="seq-pie-fin">${final}</span></footer>
   </article>`;
 }
@@ -221,7 +226,7 @@ function htmlCartaEscuadra(x: EscuadraDelSequito, elegida: boolean, libre: numbe
     <span class="seq-esc-cab"><span class="seq-esc-ico">${iconoTropa(x.tropaId, 34)}</span><span class="seq-esc-marca" aria-hidden="true">${elegida ? '✓' : ''}</span></span>
     <strong class="seq-esc-nombre">${e(nombreDeTropa(x.tropaId))}</strong>
     <span class="seq-esc-sub">Nivel ${x.nivel}${x.prestada ? ' · prestada' : ''}</span>
-    <span class="seq-esc-cifras"><span title="Hombres"><b>${x.cantidad}</b> hombres</span><span title="Liderazgo que ocupa"><b>${x.liderazgo}</b> ♛</span></span>
+    <span class="seq-esc-cifras"><span title="Hombres"><b>${x.cantidad}/${x.unidades}</b> hombres</span><span title="Liderazgo que ocupa"><b>${x.liderazgo}</b> ♛</span></span>
     <span class="seq-esc-datos">${dato('❤', t?.combate?.vida, 'Vida por soldado')}${dato('⚔️', t?.poderBase, 'Poder')}${dato('➹', t?.velocidad, 'Velocidad (u/min)')}</span>
     ${cabe ? '' : '<span class="seq-esc-nota">No cabe</span>'}</button>`;
 }
@@ -322,6 +327,7 @@ export function cablearSequito(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
   con('[data-seq-renovar]', 'prorrogarContrato', (b) => ({ mercenarioId: b.dataset.seqRenovar, plazoDias: Number(b.dataset.plazo), pagarCon: 'monedas' }));
   con('[data-seq-auto]', 'configurarRenovacion', (b) => ({ mercenarioId: b.dataset.seqAuto, plazoDias: Number(b.dataset.plazo) || undefined }));
   con('[data-seq-juramentar]', 'juramentarMercenario', async (b) => (await confirmar('Pagas una vez la tarifa del juramento y su contrato no vence nunca: solo acaba si lo despides.', { titulo: '¿Juramentarlo?', aceptar: 'Juramentar' }) ? { mercenarioId: b.dataset.seqJuramentar } : null));
+  con('[data-seq-reponer]', 'reponerMercenario', (b) => ({ mercenarioId: b.dataset.seqReponer, escuadraId: b.dataset.escuadra }));
   con('[data-seq-recoger]', 'recogerDeLaConsigna', (b) => ({ casilla: Number(b.dataset.seqRecoger) }));
   con('[data-seq-despedir]', 'despedirMercenario', async (b) => (await confirmar('Lo pagado no se devuelve, pierde lealtad contigo y tardarás en poder recontratarlo.', { titulo: '¿Despedirlo?', aceptar: 'Despedir', peligro: true }) ? { mercenarioId: b.dataset.seqDespedir } : null));
   con('[data-seq-devolver]', 'acabarCesion', async (b) => (await confirmar('Vuelve a tu Facción y deja libre su plaza en tu Séquito. Lo que le prestaste vuelve a ti.', { titulo: '¿Devolverlo?', aceptar: 'Devolver' }) ? { mercenarioId: b.dataset.seqDevolver } : null));

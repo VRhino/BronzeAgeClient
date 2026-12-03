@@ -1148,6 +1148,8 @@ export interface ContratoMercenario {
   puntosPorRepartir?: number;
   /** Solo en el Séquito y sin juramentar: lo que cuesta hoy en monedas renovarlo por cada plazo y juramentarlo (el plazo del juramento), con su descuento de lealtad. */
   tarifas?: { plazoDias: number; monedas: number }[];
+  /** Solo en `Heroe.sequito`, y solo si alguna de sus escuadras se puede reponer ahora (juntos en tu residencia): lo que cuesta en monedas reponerlas todas. */
+  precioReponerTodo?: number;
   /** Solo en `Heroe.sequito`, para su comandante: lo que lleva puesto, lo fijado, sus escuadras, su Liderazgo y dónde está. */
   equipamiento?: Record<SlotEquipo, ItemInstancia | null>;
   equipoFijado?: { hueco: SlotEquipo }[];
@@ -1158,7 +1160,8 @@ export interface ContratoMercenario {
 }
 
 /** Una escuadra de un mercenario del Séquito, la que su comandante puede meter en su loadout. */
-export interface EscuadraDelSequito { id: string; tropaId: string; cantidad: number; nivel: number; prestada: boolean; liderazgo: number; enLoadoutActivo: boolean }
+/** `unidades`: los soldados de la escuadra completa; `precioReponer`, solo si se puede reponer ahora, lo que cuesta en monedas completarla. */
+export interface EscuadraDelSequito { id: string; tropaId: string; cantidad: number; unidades: number; precioReponer?: number; nivel: number; prestada: boolean; liderazgo: number; enLoadoutActivo: boolean }
 
 /** Una propuesta de cesión de un permanente (Mercenarios_Por_Contrato §6.7). */
 export interface PropuestaCesion { mercenarioId: string; comandanteId: string; propuestaPorId: string; venceEn?: number; aceptada: boolean }

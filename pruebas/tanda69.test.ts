@@ -323,6 +323,7 @@ describe('pagar contratos con monedas', async () => {
   test('los hechos dicen con qué se pagó', () => {
     expect(textoDeHechoMercenario('mercenarios.contratado', { mercenario: 30, oro: 0, monedas: 4800 }, null)).toBe('heroe-30 entra a sueldo de tu Facción por 4800 monedas.');
     expect(textoDeHechoMercenario('mercenarios.contratado', { mercenario: 30, oro: 48000, monedas: 0 }, null)).toBe('heroe-30 entra a sueldo de tu Facción por 48 de oro.');
+    expect(textoDeHechoMercenario('sequito.repuesto', { comandante: 1, mercenario: 30, monedas: 11200, escuadras: [['esc-3', 5], ['esc-4', 7]] }, null)).toBe('Repones la tropa de heroe-30: +12 soldados por 💰 11.200 monedas.');
     expect(textoDeHechoMercenario('mercenarios.prorrogado', { mercenario: 30, oro: 0, monedas: 11200 }, null)).toBe('Se prorroga el contrato de heroe-30 por 11.200 monedas.');
   });
 });

@@ -785,7 +785,7 @@ function pagado(d: Record<string, unknown>): string {
 
 const LO_FIJADO: Record<string, string> = { arma: 'el arma', casco: 'el casco', torso: 'el torso', guantes: 'los guantes', pantalones: 'los pantalones', botas: 'las botas', montura: 'la montura', loadout: 'el loadout' };
 
-/** El texto de un hecho `mercenarios.*` (los ids de héroe llegan como números). */
+/** El texto de un hecho `mercenarios.*` o `sequito.repuesto` (los ids de héroe llegan como números). */
 export function textoDeHechoMercenario(codigo: string, d: Record<string, unknown>, p: ProyeccionJugador | null): string | null {
   const quien = d.mercenario === undefined ? 'Un mercenario' : p ? nombreDeHeroe(p, `heroe-${String(d.mercenario)}`) : `heroe-${String(d.mercenario)}`;
   const tipo = TIPOS_ORDEN[Number(d.tipo ?? -1)];
@@ -800,6 +800,10 @@ export function textoDeHechoMercenario(codigo: string, d: Record<string, unknown
     case 'mercenarios.orden_caducada': {
       const motivo: Record<string, string> = { plazo: 'venció el plazo', objetivo: 'el objetivo ya no vale', paz: 'llegó la paz', salida: 'salió de lo que acompañaba' };
       return `Caduca la orden ${orden} de ${quien}: ${motivo[String(d.motivo ?? '')] ?? String(d.motivo ?? '')}. Sin orden, solo se defiende.`;
+    }
+    case 'sequito.repuesto': {
+      const soldados = ((d.escuadras ?? []) as [string, number][]).reduce((n, [, k]) => n + k, 0);
+      return `Repones la tropa de ${quien}: +${soldados.toLocaleString('es-ES')} soldados por 💰 ${Number(d.monedas ?? 0).toLocaleString('es-ES')} monedas.`;
     }
     case 'mercenarios.mudado': return `${quien} se muda a otra plaza.`;
     case 'mercenarios.mando_xp': return `Ganas ${String(d.xp ?? 0)} de Mando con tu Séquito (llevas ${Number(d.total ?? 0).toLocaleString('es-ES')}).`;
