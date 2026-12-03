@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.242.0] — 2026-12-03 · Tablón de mercenarios con aire · motor d97c3bc (nucleo 0.72.0, contrato 0.40.0)
+
+- **Cartas del tablón más holgadas**: más anchas (mín. 320 px), con más margen y separación, y plazos y trabajos más grandes. El pie va en dos filas, el texto de la plaza del Séquito arriba y el botón «Contratar» a todo el ancho debajo, así que ya no se sale de la carta.
+
 ## [0.241.0] — 2026-12-03 · El vale de contrato · motor e84422d (nucleo 0.72.0, contrato 0.40.0)
 
 - **Contrato 0.40.0**: regenerado (solo el comentario de `pagar_con`: ahora admite `vale`). Pide partida nueva en el servidor (cambia la huella de reglas).
