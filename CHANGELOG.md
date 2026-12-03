@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.245.2] — 2026-12-03 · La distancia al campamento de mercenarios, en entero · motor fa63c85 (nucleo 0.74.0, contrato 0.42.0)
+
+- **Arreglo**: en la ficha del campamento de mercenarios del mapa, «Distancia» salía con todos los decimales (5.234523050897907). Ahora se redondea hacia arriba, como la de los campamentos de bandidos y los avisos de «Acerca tu columna» (está a N del borde).
+
 ## [0.245.1] — 2026-12-03 · La ventana Ejército del mapa, centrada otra vez · motor fa63c85 (nucleo 0.74.0, contrato 0.42.0)
 
 - **Arreglo**: la ventana del ⚑ del riel (Ejército) salía cortada por la izquierda, sin el título ni la columna de Integrantes. La regla de escritorio que pega el panel del mapa a la izquierda (`.mapa-screen .mapa-panel { left: 16px }`) ganaba a la de la ventana centrada y, con su `translate(-50%)`, la sacaba media ventana fuera de la pantalla. Ahora esa regla deja fuera a la ventana, como ya hacía la de móvil.
