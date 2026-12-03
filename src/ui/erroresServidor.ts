@@ -201,7 +201,7 @@ const MENSAJES: Record<string, string> = {
   // Encargos de caravana (rutas y envíos automáticos, motor 2c4bca6).
   // Mercenarios por contrato (motor 7aa44b9)
   'mercenarios.sin_oro': 'No llevas en el carro el oro de la tarifa.',
-  'mercenario.solo_bots': 'Solo un héroe bot se ofrece como mercenario.',
+  'mercenarios.sin_plaza': 'Para firmar como Rey o Embajador tienes que residir en una plaza de tu Facción: el contrato cuelga de ella.',
   'mercenario.no_ofrecido': 'Ese héroe ya no está en el tablón del campamento.',
   'mercenario.faccion_de_bots': 'Una Facción de bots no contrata mercenarios.',
   'mercenario.objetivo_invalido': 'Ese objetivo no vale para ese trabajo u orden (o ya no existe), o la residencia del permanente no es una plaza de tu Facción.',
@@ -220,7 +220,6 @@ const MENSAJES: Record<string, string> = {
   'mercenario.sin_valoracion': 'No hay contrato terminado suyo que valorar: no lo hubo, ya se valoró o pasó el plazo.',
   'mercenario.sin_premio': 'No te queda ninguna escuadra de premio de rango por reclamar.',
   'mercenario.fuera_de_licencia': 'Esa tropa queda por encima de tu rango, o no es de tu leva propia ni la recluta tu campamento.',
-  'faccion.mercenario_ofrecido': 'Estás en el tablón de un campamento como mercenario: retira antes tu oferta.',
   'encargo.mismo_origen': 'El destino no puede ser la plaza de origen de la caravana.',
   'encargo.linea_invalida': 'Alguna línea no vale: cantidad o tope de menos de 1, un recurso repetido en la misma lista, precio en una plaza tuya u oro en una ajena.',
   'encargo.falta_precio': 'En una plaza ajena cada línea lleva su precio, mayor que 0.',
