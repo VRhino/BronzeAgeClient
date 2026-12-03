@@ -47,3 +47,9 @@ export function puedeJuramentar(p: ProyeccionJugador, c: ContratoMercenario): bo
   const lealtad = p.heroe.lealtades?.find((l) => l.mercenarioId === c.mercenarioId)?.valor ?? 0;
   return c.trabajo === 'servicio_personal' && !c.juramentado && !c.finAplazado && !c.devolucionAplazada && lealtad >= 100;
 }
+
+/** Tu Séquito ante el ejército que preparas (§3.4): los que van en él y los que se le pueden añadir ahora. */
+export function sequitoDelEjercito(h: HeroeProyectado, convocatoriaId: string): { van: ContratoMercenario[]; disponibles: ContratoMercenario[] } {
+  const sequito = h.sequito ?? [];
+  return { van: sequito.filter((c) => c.convocatoriaId === convocatoriaId), disponibles: sequito.filter((c) => c.disponibleParaEjercito) };
+}
