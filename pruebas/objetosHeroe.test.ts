@@ -159,3 +159,13 @@ describe('las órdenes y sus rechazos', () => {
     expect(explicarError('mochila.llena')).toContain('mochila');
   });
 });
+
+describe('el tooltip de una pieza en el tablón de mercenarios', () => {
+  test('un hueco con pieza pide la ficha de la pieza, la misma de la pestaña Equipo', async () => {
+    await import('../src/ui/mercenarios');
+    const { contenidoTip } = await import('../src/ui/tipFicha');
+    const tip = contenidoTip({ dataset: { tip: 'objeto:arco_lanza_cobre' } } as unknown as HTMLElement);
+    expect(tip).toBe(o.htmlFichaDePieza({ itemDefinitionId: 'arco_lanza_cobre' }, (t) => t));
+    expect(tip).toContain(`<h4>${fichaDeObjeto('arco_lanza_cobre')!.nombre}</h4>`);
+  });
+});

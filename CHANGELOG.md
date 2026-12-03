@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.245.0] — 2026-12-03 · La ficha de cada pieza en el tablón de mercenarios · motor fa63c85 (nucleo 0.74.0, contrato 0.42.0)
+
+- **Tooltip en cada pieza puesta del tablón**: al pasar por encima de un hueco con pieza sale su ficha, la misma de la pestaña Equipo (nombre en el color de su rareza, tipo, metal, atributos, daño, penetración o defensa, salud), en el tooltip de los de Construir (`data-tip="objeto:<id>"`). Sustituye al `title` del navegador.
+
 ## [0.244.0] — 2026-12-03 · El equipo de los mercenarios en el tablón · motor 64ff132 (nucleo 0.74.0, contrato 0.42.0)
 
 - **Contrato 0.42.0**: regenerado (`OfertaMercenario.equipamiento`: lo que lleva puesto cada ofrecido). Pide reiniciar el servidor con el motor nuevo (PR VRhino/BronzeAge#67).

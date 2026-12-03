@@ -16,8 +16,9 @@ import { pintarLoQueDecides } from './mercenarioDecide';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { nombreDeClase } from './clasesHeroe';
-import { HUECOS, ICONO_HUECO, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto, textoDeTipoDeObjeto } from './objetosHeroe';
+import { HUECOS, ICONO_HUECO, htmlFichaDePieza, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto } from './objetosHeroe';
 import { plazasLibres } from './sequitoReglas';
+import { atributoTip, registrarTip } from './tipFicha';
 
 type Escapar = (s: string) => string;
 
@@ -341,12 +342,16 @@ function htmlCampamentoDeOferta(p: ProyeccionJugador, o: OfertaMercenario, regio
   return `<div class="merc-campamento"><span>⛺ De un campamento de la región${lejos}</span>${botonCentrar(pos, 'Ver su campamento en el mapa')}</div>`;
 }
 
-/** Lo que lleva puesto un ofrecido: los siete huecos de la pestaña Equipo del héroe, en pequeño. */
+const escTip: Escapar = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+// `data-tip="objeto:<id>"`: la ficha de la pieza (la de la pestaña Equipo) al pasar por encima de un hueco del tablón.
+registrarTip('objeto', (id) => htmlFichaDePieza({ itemDefinitionId: id }, escTip));
+
+/** Lo que lleva puesto un ofrecido: los siete huecos de la pestaña Equipo del héroe, en pequeño; cada pieza, con su ficha en el tooltip. */
 function htmlEquipoDeOferta(eq: Record<SlotEquipo, string | null>, e: Escapar): string {
   return `<div class="obj-huecos merc-equipo">${HUECOS.map(([hueco, nombre]) => {
     const x = eq[hueco];
     return x
-      ? `<div class="obj-hueco ${rarezaDeObjeto(x)}" title="${e(nombreDeObjeto(x))} · ${e(textoDeTipoDeObjeto(x))}"><i aria-hidden="true">${iconoDeObjeto(x)}</i><span>${nombre}</span><strong>${e(nombreDeObjeto(x))}</strong></div>`
+      ? `<div class="obj-hueco ${rarezaDeObjeto(x)}"${atributoTip('objeto', x, e)}><i aria-hidden="true">${iconoDeObjeto(x)}</i><span>${nombre}</span><strong>${e(nombreDeObjeto(x))}</strong></div>`
       : `<div class="obj-hueco vacio"><i aria-hidden="true">${ICONO_HUECO[hueco]}</i><span>${nombre}</span><strong>Vacío</strong></div>`;
   }).join('')}</div>`;
 }
