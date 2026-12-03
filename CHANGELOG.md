@@ -3,6 +3,10 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.245.1] — 2026-12-03 · La ventana Ejército del mapa, centrada otra vez · motor fa63c85 (nucleo 0.74.0, contrato 0.42.0)
+
+- **Arreglo**: la ventana del ⚑ del riel (Ejército) salía cortada por la izquierda, sin el título ni la columna de Integrantes. La regla de escritorio que pega el panel del mapa a la izquierda (`.mapa-screen .mapa-panel { left: 16px }`) ganaba a la de la ventana centrada y, con su `translate(-50%)`, la sacaba media ventana fuera de la pantalla. Ahora esa regla deja fuera a la ventana, como ya hacía la de móvil.
+
 ## [0.245.0] — 2026-12-03 · La ficha de cada pieza en el tablón de mercenarios · motor fa63c85 (nucleo 0.74.0, contrato 0.42.0)
 
 - **Tooltip en cada pieza puesta del tablón**: al pasar por encima de un hueco con pieza sale su ficha, la misma de la pestaña Equipo (nombre en el color de su rareza, tipo, metal, atributos, daño, penetración o defensa, salud), en el tooltip de los de Construir (`data-tip="objeto:<id>"`). Sustituye al `title` del navegador.
