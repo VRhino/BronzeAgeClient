@@ -201,7 +201,7 @@ const MENSAJES: Record<string, string> = {
   // Encargos de caravana (rutas y envíos automáticos, motor 2c4bca6).
   // Mercenarios por contrato (motor 7aa44b9)
   'mercenarios.sin_oro': 'No llevas en el carro el oro de la tarifa.',
-  'mercenarios.sin_plaza': 'Para firmar como Rey o Embajador tienes que residir en una plaza de tu Facción: el contrato cuelga de ella.',
+  'mercenarios.sin_plaza': 'Hace falta residir en una plaza de tu Facción: de ella cuelga el contrato que firmas como Rey o Embajador y en ella se entrena la tropa de premio.',
   'mercenario.no_ofrecido': 'Ese héroe ya no está en el tablón del campamento.',
   'mercenario.faccion_de_bots': 'Una Facción de bots no contrata mercenarios.',
   'mercenario.objetivo_invalido': 'Ese objetivo no vale para ese trabajo u orden (o ya no existe), o la residencia del permanente no es una plaza de tu Facción.',
@@ -258,7 +258,6 @@ const MENSAJES: Record<string, string> = {
   'sequito.sin_ejercito': 'No estás preparando ningún ejército.',
   'sequito.no_esta_presente': 'Para añadirlo al ejército tiene que estar dentro del mismo lugar que tú.',
   'sequito.no_va_en_el_ejercito': 'No lo añadiste tú a este ejército: va por su propia orden.',
-  'mercenarios.sin_plaza': 'Tu plaza no tiene dónde entrenar esa tropa.',
   'mercenarios.al_tope': 'Su escuadra de esa tropa ya está completa: el premio no se gasta.',
   'escuadra.en_batalla': 'Esa escuadra está en batalla: espera a que acabe.',
   'faccion.llena': 'La Facción está llena: su nivel no admite más miembros.',

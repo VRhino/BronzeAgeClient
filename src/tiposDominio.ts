@@ -1139,8 +1139,6 @@ export interface ContratoMercenario {
   /** Premios de tropa sin gastar y las tropas entre las que se pueden elegir hoy (solo en el Séquito y en los contratos de plaza). */
   premios?: number;
   tropasDePremio?: string[];
-  /** Venció su contrato personal y sigue en el Séquito hasta este instante: aún se puede renovar. */
-  retenidoHasta?: number;
   /** Juramentado: el contrato personal no vence nunca. */
   juramentado?: boolean;
   /** Solo en el Séquito: la convocatoria en la que va ahora y si se le puede añadir a la que prepara su comandante. */

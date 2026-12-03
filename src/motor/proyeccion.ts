@@ -499,7 +499,7 @@ function contrato(c: pb.Contrato): d.ContratoMercenario {
     campamentoBaseId: c.campamentoBaseId, orden: c.orden ? ordenMercenario(c.orden) : undefined, finAplazado: c.finAplazado, retenidoHasta: instante(c.retenidoHastaMs), renombre: c.renombre,
     comandanteId: c.comandanteId, cesion: c.cesion ? propuestaCesion(c.cesion) : undefined, devolucionAplazada: c.devolucionAplazada || undefined,
     renovacionAutomaticaDias: c.renovacionAutomaticaDias,
-    premios: c.premios || undefined, tropasDePremio: c.tropasDePremio.length ? c.tropasDePremio : undefined, retenidoHasta: instante(c.retenidoHastaMs),
+    premios: c.premios || undefined, tropasDePremio: c.tropasDePremio.length ? c.tropasDePremio : undefined,
     juramentado: c.juramentado || undefined, convocatoriaId: c.convocatoriaId, disponibleParaEjercito: c.disponibleParaEjercito || undefined,
     puntosPorRepartir: c.puntosPorRepartir || undefined,
     // lo de abajo solo llega en `Heroe.sequito`, para su comandante
