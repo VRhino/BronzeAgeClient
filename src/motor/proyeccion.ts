@@ -134,7 +134,7 @@ function faccion(f: pb.Faccion, ahora: number): d.Faccion {
     capitalId: f.capitalId, derrotadaPor: f.derrotadaPor, esBot: f.esBot,
     liga: f.liga ? { miembrosIds: f.liga.miembrosIds, tieneVasallaje: f.liga.tieneVasallaje, granReyId: f.liga.granReyId } : undefined,
     miembros: f.miembros.length ? f.miembros.map((m) => ({ heroeId: m.heroeId, residenciaId: m.residenciaId, cargos: m.cargos, participacion: Number(m.participacion), marca: m.marca })) : undefined,
-    contratos: f.contratos.length ? f.contratos.map(contrato) : undefined,
+    capacidad: f.capacidad ? { miembros: f.capacidad.miembros, miembrosMaximo: f.capacidad.miembrosMaximo, permanentes: f.capacidad.permanentes, permanentesMaximo: f.capacidad.permanentesMaximo } : undefined,
     tablon: f.tablon ? tablon(f.tablon) : undefined,
     capFundacion: f.capFundacion ? { cap: f.capFundacion.cap, plazas: f.capFundacion.plazas, caravanas: f.capFundacion.caravanas } : undefined,
     cuposDeNivel: f.cuposDeNivel.length ? f.cuposDeNivel.map((c) => ({ nivel: c.nivel, cupo: c.cupo, ocupadas: c.ocupadas })) : undefined,
@@ -239,6 +239,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     cupoGuarnicion: a.cupoGuarnicion,
     guarnicion: a.guarnicion.length ? a.guarnicion.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
     mercenariosRegion: a.mercenariosRegion.length ? a.mercenariosRegion.map(ofertaMercenario) : undefined,
+    contratos: a.contratos.length ? a.contratos.map(contrato) : undefined,
   };
 }
 
@@ -428,7 +429,6 @@ function ubicacion(u: pb.Heroe['ubicacion']): d.HeroeProyectado['ubicacion'] {
 }
 
 function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.HeroeProyectado {
-  const eq = h.equipamiento;
   const propias = escuadrones.filter((e) => e.heroeId === h.id);
   return {
     id: h.id, jugadorId: h.jugadorId ?? null, controlador: h.esBot ? 'bot' : 'humano', displayName: h.displayName, classDefinitionId: h.classDefinitionId,
@@ -444,16 +444,18 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     atributosBase: { fuerza: h.atributosBase?.fuerza ?? 0, destreza: h.atributosBase?.destreza ?? 0, armadura: h.atributosBase?.armadura ?? 0, vitalidad: h.atributosBase?.vitalidad ?? 0 },
     loadouts: h.loadouts.map((l) => ({ id: l.id, displayName: l.displayName, squadIds: l.squadIds, activo: l.activo, liderazgoTotal: l.liderazgoTotal })),
     inventario: h.inventario.map(item), almacenObjetos: h.almacenObjetos.map(item),
-    equipamiento: {
-      arma: eq?.arma ? item(eq.arma) : null, casco: eq?.casco ? item(eq.casco) : null, torso: eq?.torso ? item(eq.torso) : null,
-      guantes: eq?.guantes ? item(eq.guantes) : null, pantalones: eq?.pantalones ? item(eq.pantalones) : null, botas: eq?.botas ? item(eq.botas) : null,
-      montura: eq?.montura ? item(eq.montura) : null,
-    },
+    equipamiento: equipamiento(h.equipamiento),
     monedas: Number(h.monedas),
     cupoGuarnicion: h.cupoGuarnicion,
     guarnicionOcupada: propias.filter((e) => e.enGuarnicion).reduce((s, e) => s + e.cantidad, 0),
     heridoHasta: instante(h.heridoHastaMs), desconectaEn: instante(h.desconectaEnMs),
-    contrato: h.contrato ? contrato(h.contrato) : undefined, fichaMercenario: h.fichaMercenario ? fichaMercenario(h.fichaMercenario) : undefined, contratado: h.contratado,
+    contratado: h.contratado,
+    sequito: h.sequito.length ? h.sequito.map(contrato) : undefined,
+    consigna: h.consigna.length ? h.consigna.map(item) : undefined,
+    eleccionesPieza: h.eleccionesPieza.length ? h.eleccionesPieza.map((x) => ({ mercenarioId: x.mercenarioId, venceEn: instante(x.venceEnMs)!, candidatas: x.candidatas.map((k) => ({ hueco: k.hueco as d.SlotEquipo, pieza: item(k.pieza!) })) })) : undefined,
+    mando: h.mando ? { xp: h.mando.xp, nivel: h.mando.nivel, plazas: h.mando.plazas } : undefined,
+    lealtades: h.lealtades.length ? h.lealtades.map((l) => ({ mercenarioId: l.mercenarioId, valor: l.valor, descuentoPct: l.descuentoPct })) : undefined,
+    cesiones: h.cesiones.length ? h.cesiones.map(propuestaCesion) : undefined,
     residenciaId: h.residenciaId,
     bandidosDestruidos: h.bandidosDestruidosEnMs.map((t) => instante(t)!),
     alijosAbiertos: h.alijosAbiertos,
@@ -494,7 +496,30 @@ function contrato(c: pb.Contrato): d.ContratoMercenario {
   return {
     mercenarioId: c.mercenarioId, faccionId: c.faccionId, asentamientoId: c.asentamientoId, trabajo: c.trabajo, objetivo: objetivoMercenario(c.objetivo),
     plazoDias: c.plazoDias, firmadoPorId: c.firmadoPorId, puestoFirma: c.puestoFirma, firmadoEn: instante(c.firmadoEnMs), venceEn: instante(c.venceEnMs),
-    campamentoBaseId: c.campamentoBaseId, orden: c.orden ? ordenMercenario(c.orden) : undefined, finAplazado: c.finAplazado, renombre: c.renombre,
+    campamentoBaseId: c.campamentoBaseId, orden: c.orden ? ordenMercenario(c.orden) : undefined, finAplazado: c.finAplazado, retenidoHasta: instante(c.retenidoHastaMs), renombre: c.renombre,
+    comandanteId: c.comandanteId, cesion: c.cesion ? propuestaCesion(c.cesion) : undefined, devolucionAplazada: c.devolucionAplazada || undefined,
+    renovacionAutomaticaDias: c.renovacionAutomaticaDias,
+    premios: c.premios || undefined, tropasDePremio: c.tropasDePremio.length ? c.tropasDePremio : undefined,
+    juramentado: c.juramentado || undefined, convocatoriaId: c.convocatoriaId, disponibleParaEjercito: c.disponibleParaEjercito || undefined,
+    puntosPorRepartir: c.puntosPorRepartir || undefined,
+    // lo de abajo solo llega en `Heroe.sequito`, para su comandante
+    equipamiento: c.equipamiento ? equipamiento(c.equipamiento) : undefined,
+    equipoFijado: c.equipoFijado.length ? c.equipoFijado.map((x) => ({ hueco: x.hueco as d.SlotEquipo })) : undefined,
+    loadoutFijadoId: c.loadoutFijadoId,
+    escuadras: c.equipamiento ? c.escuadras.map((x) => ({ id: x.id, tropaId: x.tropaId, cantidad: x.cantidad, nivel: x.nivel, prestada: x.prestada, liderazgo: x.liderazgo, enLoadoutActivo: x.enLoadoutActivo })) : undefined,
+    liderazgo: c.liderazgo, ubicacion: c.ubicacion ? ubicacion(c.ubicacion) : undefined,
+  };
+}
+
+function propuestaCesion(x: pb.PropuestaCesion): d.PropuestaCesion {
+  return { mercenarioId: x.mercenarioId, comandanteId: x.comandanteId, propuestaPorId: x.propuestaPorId, venceEn: instante(x.venceEnMs), aceptada: x.aceptada };
+}
+
+function equipamiento(eq: pb.Equipamiento | undefined): Record<d.SlotEquipo, d.ItemInstancia | null> {
+  return {
+    arma: eq?.arma ? item(eq.arma) : null, casco: eq?.casco ? item(eq.casco) : null, torso: eq?.torso ? item(eq.torso) : null,
+    guantes: eq?.guantes ? item(eq.guantes) : null, pantalones: eq?.pantalones ? item(eq.pantalones) : null, botas: eq?.botas ? item(eq.botas) : null,
+    montura: eq?.montura ? item(eq.montura) : null,
   };
 }
 
@@ -712,7 +737,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     faccionId,
     mapaId: c.mapaId,
     facciones: [...todasFacciones.values()].map((f) => faccion(f, ahora)),
-    directorioFacciones: deAmbito('VISTA:', 'directorioFacciones')[0]?.facciones.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, derrotada: f.derrotada, esBot: f.esBot })),
+    directorioFacciones: deAmbito('VISTA:', 'directorioFacciones')[0]?.facciones.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot })),
     // Lo de siempre: SOLO la plaza donde el jugador está (cero o un elemento), con todo su interior.
     asentamientos: interior ? [asentamiento(interior, ahora)] : [],
     // Las de tu Facción con su interior (motor 5776ab69): almacén, población, obras, ascenso y guarnición en FACCION, refrescados en cada paso de

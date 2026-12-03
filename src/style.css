@@ -3431,8 +3431,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-valorar-fila small { font-size: 0.72rem; color: var(--text-secondary); }
 .merc-marca { display: inline-flex; align-items: center; gap: 2px; font-size: 0.66rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--bronce); color: var(--oro); background: rgba(0, 0, 0, 0.3); vertical-align: middle; }
 .merc-marca-perm { border-color: var(--oro); }
-.merc-premio { display: flex; flex-direction: column; gap: 5px; padding: 6px 8px; border: 1px solid var(--oro); border-radius: 8px; background: rgba(216, 184, 120, 0.08); }
-.heroe-mercenario { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
 .merc-oferta [hidden], .merc-contrato [hidden], .merc-barra-ordenes [hidden] { display: none !important; }
 .merc-rango-nombre { color: var(--oro); font-weight: 700; }
 .merc-renombre-texto { font-size: 0.72rem; color: var(--text-secondary); }
@@ -6612,3 +6610,83 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 /* Caravana de tu columna en «Salir al mundo» (0.237.0): la carta lleva su botón a la derecha y no se marca entera. */
 .salida-caravana.con-boton { grid-template-columns: auto 1fr auto; cursor: default; }
 .salida-caravana.con-boton:hover { border-color: rgba(169, 121, 63, 0.45); }
+
+/* ── El Séquito (Base personal › Séquito, 0.239.0; maqueta aprobada por Víctor el 2026-12-02) ── */
+.seq-mando { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 14px; background: var(--marco-panel); border: 1px solid var(--bronce-osc); border-radius: 8px; margin-bottom: 12px; }
+.seq-mando-nivel { display: grid; place-items: center; width: 54px; height: 54px; }
+.seq-mando-nivel svg, .seq-mando-nivel b { grid-area: 1 / 1; }
+.seq-mando-nivel svg { width: 54px; height: 54px; fill: var(--marco-panel); stroke: var(--oro); stroke-width: 1; }
+.seq-mando-nivel b { font-family: var(--fuente-titulo); font-size: 1.3rem; color: var(--oro-claro); }
+.seq-mando-xp strong { font-family: var(--fuente-titulo); color: var(--oro); }
+.seq-mando-xp small { color: var(--text-secondary); font-size: 0.75rem; }
+.seq-barra { flex: 1; height: 7px; margin: 5px 0 3px; background: rgba(0, 0, 0, 0.45); border: 1px solid var(--bronce-osc); border-radius: 4px; overflow: hidden; }
+.seq-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--bronce), var(--oro)); }
+.seq-barra.pasado i { background: var(--terracota); }
+.seq-plazas { display: flex; gap: 6px; }
+.seq-plaza { position: relative; width: 28px; height: 32px; display: grid; place-items: center; color: var(--text-muted); }
+.seq-plaza svg { width: 28px; height: 32px; fill: var(--tinta); stroke: var(--bronce-osc); stroke-width: 1.3; }
+.seq-plaza-llena svg { fill: var(--bronce-osc); stroke: var(--oro); }
+.seq-plaza-libre svg { stroke: var(--bronce); stroke-dasharray: 2 2; }
+.seq-plaza small { position: absolute; bottom: -12px; font-size: 0.62rem; }
+.seq-cesion { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 12px; margin-bottom: 12px; border: 1px solid #7d8fa8; border-radius: 8px; background: linear-gradient(90deg, rgba(93, 111, 140, 0.18), transparent); }
+.seq-cesion-icono { font-size: 1.4rem; color: #b9c7da; }
+.seq-cesion strong { font-family: var(--fuente-titulo); color: var(--oro-claro); display: block; }
+.seq-retenido { color: #e0a060; }
+.seq-consigna > strong { display: block; margin-bottom: 6px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
+.dec-contenedor:empty { display: none; }
+.dec-bloque { display: grid; gap: 6px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--oro-claro, #c9a45c); border-radius: 8px; }
+.dec-piezas { display: flex; flex-wrap: wrap; gap: 8px; }
+.dec-atributo { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
+.seq-cesion small { color: var(--text-secondary); font-size: 0.76rem; }
+.seq-botones { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.seq-botones .btn-primary, .seq-botones .btn-secondary, .seq-pie .btn-secondary { width: auto; padding: 5px 11px; font-size: 0.8rem; }
+.seq-cartas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.seq-carta { cursor: grab; }
+.seq-carta.arrastrando { opacity: 0.45; }
+.seq-carta.destino { outline: 2px dashed var(--oro); outline-offset: 2px; }
+.seq-cedido { border-color: #5f6f86; }
+.seq-carta .merc-ordenes { grid-template-columns: repeat(3, 1fr); }
+.seq-prio { display: flex; flex-direction: column; align-items: center; }
+.seq-prio b { font-family: var(--fuente-titulo); color: var(--oro); line-height: 1; }
+.seq-prio button { width: 22px; height: 16px; padding: 0; font-size: 0.6rem; line-height: 1; border: 1px solid var(--bronce-osc); border-radius: 3px; background: var(--tinta); color: var(--oro); cursor: pointer; }
+.seq-prio button:disabled { opacity: 0.25; cursor: default; }
+.seq-chapa { font-size: 0.7rem; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--bronce); color: var(--oro); white-space: nowrap; }
+.seq-cedido .seq-chapa { border-color: #7d8fa8; color: #b9c7da; }
+.seq-fila { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; }
+.seq-fila > span { white-space: nowrap; }
+.seq-fila .merc-plazo { flex: 1; }
+.seq-ico { width: 20px; text-align: center; color: var(--oro); }
+.seq-leal { margin: 0; }
+.seq-desc { font-size: 0.74rem; color: var(--success); font-weight: 600; }
+.seq-seccion { font-size: 0.7rem; color: var(--text-muted); margin-bottom: -3px; }
+.seq-renovar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.seq-ficha { padding: 4px 9px; border: 1px solid var(--bronce-osc); border-radius: 5px; background: rgba(0, 0, 0, 0.35); color: var(--oro-claro); font-size: 0.78rem; cursor: pointer; }
+.seq-ficha:hover:not(:disabled) { border-color: var(--oro); }
+.seq-ficha:disabled { opacity: 0.4; cursor: not-allowed; }
+.seq-auto { display: flex; align-items: center; gap: 4px; margin-left: auto; font-size: 0.74rem; color: var(--text-secondary); }
+.seq-pie { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px solid rgba(169, 121, 63, 0.25); padding-top: 7px; }
+.seq-pie .btn-secondary.activo { border-color: var(--oro); color: var(--oro-claro); box-shadow: 0 0 0 1px var(--oro) inset; }
+.seq-pie-fin { margin-left: auto; }
+.seq-nota { font-size: 0.74rem; color: var(--text-muted); }
+.seq-pie .seq-nota { flex: 1; }
+.seq-libre { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 140px; padding: 16px; text-align: center; border: 1px dashed var(--bronce-osc); border-radius: 8px; color: var(--text-muted); font-size: 0.8rem; }
+.seq-libre strong { font-family: var(--fuente-titulo); color: var(--text-secondary); }
+.seq-cerrada { opacity: 0.6; }
+.seq-panel { margin-top: 14px; padding: 12px; background: var(--marco-panel); border: 1px solid var(--bronce); border-radius: 8px; display: flex; flex-direction: column; gap: 10px; }
+.seq-panel h4 { font-family: var(--fuente-titulo); color: var(--oro); display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.seq-panel h4 small { font-family: inherit; font-size: 0.74rem; color: var(--text-muted); font-weight: 400; }
+.seq-escuadras { display: flex; flex-wrap: wrap; gap: 6px; }
+.seq-escuadras .merc-chip.activo .tropa-icono-mini { color: var(--tinta); }
+.seq-equipo { min-height: 0; }
+.seq-hueco { position: relative; }
+.seq-candado { position: absolute; top: 3px; right: 6px; font-size: 0.7rem; }
+.seq-rejilla { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@media (max-width: 700px) {
+  .seq-mando { grid-template-columns: auto minmax(0, 1fr); }
+  .seq-plazas { grid-column: 1 / -1; padding-bottom: 10px; }
+  .seq-cesion { grid-template-columns: minmax(0, 1fr); }
+  .seq-cesion-icono { display: none; }
+  .seq-cartas { grid-template-columns: minmax(0, 1fr); }
+  .seq-auto { margin-left: 0; }
+  .seq-equipo { grid-template-columns: minmax(0, 1fr); }
+}

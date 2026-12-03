@@ -420,7 +420,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const texto = textoDeHechoMercenario(e.codigo, (e.payload ?? {}) as Record<string, unknown>, estadoCliente.proyeccionUltima);
     if (!texto) return;
     const p = e.payload as { mercenario?: number } | undefined;
-    const importante = e.codigo === 'mercenarios.terminado' || e.codigo === 'mercenarios.orden_caducada' || e.codigo === 'mercenarios.rango_subido';
+    const importante = ['mercenarios.terminado', 'mercenarios.orden_caducada', 'mercenarios.aviso_vencimiento', 'mercenarios.cesion_propuesta', 'mercenarios.mando_nivel'].includes(e.codigo);
     anotar({ ...base, texto, clase: importante ? 'baja' : 'mirada', titulo: 'Mercenarios', categoria: 'diplomacia', urgente: importante, clave: `${e.codigo}|${p?.mercenario ?? ''}|${e.version}` }, modo);
     return;
   }

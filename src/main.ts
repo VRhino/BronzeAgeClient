@@ -137,7 +137,7 @@ import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDe
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
 import { cablearTablon, htmlTablon } from './ui/tablon';
-import { cablearMercenariosFaccion, htmlMercenariosFaccion, mercenariosQuePidenAtencion } from './ui/mercenarios';
+import { cablearMercenariosPlaza, htmlMercenariosPlaza, mercenariosQuePidenAtencion, pendientesDeValorar } from './ui/mercenarios';
 import { actualizarSeguimiento, cablearMisiones, elegirPestanaMisiones, htmlListaMisiones, htmlPanelMisiones, misionesPorReclamar, pintarRastreador } from './ui/misiones';
 import { pintarCamino, type AccionCamino } from './ui/caminoPrimeraPlaza';
 import { sitioDeFundacion, type SitioDeFundacion } from './ui/sitioDeFundacion';
@@ -265,10 +265,12 @@ function cablearFaccion(root: ParentNode, proyeccion: ProyeccionJugador, rerende
   const busqueda = root.querySelector<HTMLInputElement>('#input-buscar-faccion');
   if (lista && busqueda) {
     const pintarLista = (): void => {
+      const llena = (faccion: Faccion): boolean => { const x = proyeccion.directorioFacciones?.find((y) => y.id === faccion.id); return !!x?.ciudadanosMaximo && x.ciudadanos >= x.ciudadanosMaximo; };
       const deBots = (faccion: Faccion): boolean => !!(faccion.esBot || proyeccion.directorioFacciones?.find((x) => x.id === faccion.id)?.esBot);
       const pedir = (faccion: Faccion): string => (faccion.solicitudesIds ?? []).includes(proyeccion.heroeId)
         ? `<span class="faccion-pedido-acciones"><span class="faccion-pedido">Pedido: decide su Rey</span><button class="btn-secondary btn-cancelar-solicitud" type="button" data-cancelar-solicitud="${escaparHtml(faccion.id)}">Cancelar</button></span>`
         : deBots(faccion) ? '<span class="faccion-pedido" title="Un jugador no entra en una Facción de bots">🤖 De bots</span>'
+        : llena(faccion) ? '<span class="faccion-pedido" title="Su nivel no admite más miembros">Facción llena</span>'
         : `<button class="btn-join-faction" type="button" data-faccion-id="${escaparHtml(faccion.id)}">Pedir ingreso</button>`;
       lista.innerHTML = htmlListaFacciones(proyeccion, escaparHtml, { termino: busqueda.value, accion: pedir, botsAlFinal: true, sinBots: ocultarBotsAlPedirIngreso });
       lista.querySelectorAll<HTMLButtonElement>('.btn-join-faction').forEach((boton) => boton.addEventListener('click', async () => {
@@ -1830,17 +1832,14 @@ function renderPanelJugador(forzar = false): void {
     } else if (propia && pestana === 'ejercitos') {
       // antes, al pie del panel Ejército del mapa (hasta la 0.131)
       cuerpo = htmlEjercitosFaccion(proyeccion, escaparHtml);
-    } else if (propia && pestana === 'mercenarios') {
-      cuerpo = htmlMercenariosFaccion(proyeccion, escaparHtml);
     } else if (propia && pestana === 'misiones') {
       cuerpo = `<section class="faccion-misiones" data-dueno="faccion">${htmlListaMisiones(proyeccion, 'faccion', escaparHtml)}</section>`;
     } else {
       cuerpo = renderPestanaFaccion(proyeccion, escaparHtml, pestana, propia && pestana === 'miembros' ? htmlMiembrosFaccion(proyeccion, propia, escaparHtml) : '', Boolean(propia));
     }
     const pendientes = propia?.reyId === proyeccion.heroeId ? (propia.solicitudesIds ?? []).length : 0;
-    const atencionMercenarios = propia ? mercenariosQuePidenAtencion(proyeccion) : 0;
     const pestanas = propia
-      ? `<nav class="faccion-pestanas" role="tablist">${PESTANAS_FACCION.map(([id, nombre]) => `<button type="button" role="tab" class="faccion-pestana${id === pestana ? ' activo' : ''}" aria-selected="${id === pestana}" data-pestana-faccion="${id}">${nombre}${id === 'miembros' && pendientes ? ` <span class="faccion-aviso">${pendientes}</span>` : ''}${id === 'mercenarios' && atencionMercenarios ? ` <span class="faccion-aviso" title="Contratos a punto de vencer o por valorar">${atencionMercenarios}</span>` : ''}</button>`).join('')}</nav>`
+      ? `<nav class="faccion-pestanas" role="tablist">${PESTANAS_FACCION.map(([id, nombre]) => `<button type="button" role="tab" class="faccion-pestana${id === pestana ? ' activo' : ''}" aria-selected="${id === pestana}" data-pestana-faccion="${id}">${nombre}${id === 'miembros' && pendientes ? ` <span class="faccion-aviso">${pendientes}</span>` : ''}</button>`).join('')}</nav>`
       : '';
     const cabecera = `<div class="faccion-cabecera"><div class="mapa-panel-jugador">${propia ? 'Facción' : escaparHtml(proyeccion.heroe.displayName)}</div><button class="btn-secondary" type="button" data-cerrar-faccion aria-label="Cerrar">Cerrar</button></div>`;
     // Con Facción: el panel fijo de la izquierda (escudo, nombre, plazas, títulos y Dejar) y, a la derecha, las pestañas.
@@ -1875,8 +1874,6 @@ function renderPanelJugador(forzar = false): void {
       if (tecnologia) cablearTecnologia(tecnologia, ejecutarYRefrescar);
       const ejercitos = panel.querySelector<HTMLElement>('.faccion-ejercitos');
       if (ejercitos) cablearPanelEjercito(ejercitos, proyeccion, ejecutarYRefrescar, (m) => mostrarAviso(m, true));
-      const mercenarios = panel.querySelector<HTMLElement>('.faccion-mercenarios');
-      if (mercenarios) cablearMercenariosFaccion(mercenarios, ejecutarYRefrescar, () => renderPanelJugador(true));
       const tablon = panel.querySelector<HTMLElement>('.faccion-tablon');
       if (tablon) cablearTablon(tablon, ejecutarYRefrescar, () => renderPanelJugador(true));
     }, `faccion:${pestana}`);
@@ -2476,7 +2473,7 @@ function renderVentanaSalida(): void {
 
 /** Las ventanas de la plaza (Víctor, 2026-11-02, «rehacer la interfaz de asentamiento»): cada una con su icono en el riel de la izquierda, salvo la
  * subida de nivel (el medallón del blasón) e Información (el «?» de la barra). Solo hay una abierta, a media pantalla, junto al riel. */
-type VentanaPlaza = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'ascenso' | 'informacion' | 'almacen' | 'estado';
+type VentanaPlaza = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'ascenso' | 'informacion' | 'almacen' | 'estado';
 let ventanaPlaza: VentanaPlaza | null = null;
 /** La subpestaña elegida en cada ventana que tiene varias. */
 const subDeVentana: Partial<Record<VentanaPlaza, string>> = {};
@@ -2583,6 +2580,8 @@ const RIEL: { id: VentanaPlaza; titulo: string; icono: string; requiere?: { tipo
   { id: 'ejercito', titulo: 'Unirse a un ejército', icono: ICONO_RIEL.ejercito },
   // los Aedas de la plaza (Víctor, 2026-11-07; antes en Facción → Tecnología): solo sale con un Aeda dentro, itinerante parado o residente
   { id: 'aedas', titulo: 'Aedas', icono: ICONO_RIEL.aedas },
+  // los mercenarios a sueldo de la plaza (Facción › Mercenarios pasó aquí, 2026-12-03): solo sale si la plaza tiene alguno
+  { id: 'mercenarios', titulo: 'Mercenarios', icono: ICONO_RIEL.mercenarios },
 ];
 
 /** Un clic en uno de estos edificios (en pie) en la vista 3D abre su ventana, además de su ficha. */
@@ -2621,6 +2620,8 @@ function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamient
   if (v === 'construccion') return !ajena && Boolean(cargoConstructor(a, p.heroeId));
   if (v === 'ejercito') return !ajena && ejercitosParaUnirse(p, a).length > 0;
   if (v === 'aedas') return hayAedasEnPlaza(p, a);
+  // con mercenarios en la plaza o, ya sin ellos, mientras quede un contrato acabado por valorar (se valora en esta ventana)
+  if (v === 'mercenarios') return !ajena && ((a.contratos?.length ?? 0) > 0 || pendientesDeValorar(p, false) > 0);
   // la Armería activa: lo dice la plaza (`armeriaActiva`, también la ajena) o, si no llega, sus edificios
   if (v === 'armeria') return Boolean(a.armeriaActiva) || a.edificios.some((e) => e.tipo === 'armeria' && e.estado === 'activo');
   // de visita en una plaza ajena, Territorio solo sale si hay algo que ver (su zona con nodos, pueblos o avanzadas a la vista)
@@ -2689,7 +2690,8 @@ function renderPanelEdificios(): void {
       // sin sitio para más gente, Construcción lleva el «!» (Víctor, 2026-11-07): hace falta una Vivienda
       const insignia = v.id === 'construccion' && faltaVivienda(a) ? '<b class="asent-aviso-atencion" title="No cabe más gente: hace falta una Vivienda">!</b>'
         : v.id === 'construccion' && enMarcha ? `<b class="asent-riel-insignia">${enMarcha}</b>`
-        : v.id === 'territorio' && !ajena && fundacionListaEn(p, a) ? '<b class="asent-aviso-atencion" title="Ya puedes lanzar una Caravana de Fundación">!</b>' : '';
+        : v.id === 'territorio' && !ajena && fundacionListaEn(p, a) ? '<b class="asent-aviso-atencion" title="Ya puedes lanzar una Caravana de Fundación">!</b>'
+        : v.id === 'mercenarios' && mercenariosQuePidenAtencion(p, a) ? `<b class="asent-riel-insignia" title="Contratos a punto de vencer o por valorar">${mercenariosQuePidenAtencion(p, a)}</b>` : '';
       return `<button type="button" class="asent-riel-boton${v.id === ventanaPlaza ? ' activo' : ''}" data-ventana-plaza="${v.id}" data-etiqueta="${escaparHtml(v.titulo)}" aria-label="${escaparHtml(v.titulo)}" aria-pressed="${v.id === ventanaPlaza}">${v.icono}${insignia}</button>`;
     }).join('');
     pintar(riel, botones, () => riel.querySelectorAll<HTMLButtonElement>('[data-ventana-plaza]').forEach((b) => b.addEventListener('click', () => alternarVentanaPlaza(b.dataset.ventanaPlaza as VentanaPlaza))), 'riel');
@@ -2806,6 +2808,8 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
         html: `${htmlComidaDePlaza(a, escaparHtml)}${htmlPausarConsumo(p, a, escaparHtml)}`,
         cablear: () => cablearPausarConsumo(cuerpo, a, ejecutarYRefrescar),
       };
+    case 'mercenarios':
+      return { ...base, ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
     case 'reclutamiento':
       return { ...base, ancho: 'completa', html: htmlReclutamiento(p, a, escaparHtml, renderPanelEdificios), cablear: () => cablearReclutamiento(cuerpo, p, a, ejecutarYRefrescar, renderPanelEdificios) };
     case 'taberna': {

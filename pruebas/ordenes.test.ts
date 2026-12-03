@@ -107,9 +107,18 @@ describe('traducirOrden: mercenarios', () => {
     });
   });
 
-  it('valorar, mudar y reclamar el premio', () => {
+  it('valorar y mudar', () => {
     expect(traducirOrden('valorarMercenario', { mercenarioId: 'heroe-31', buena: true })).toMatchObject({ value: { mercenarioId: 'heroe-31', buena: true } });
     expect(traducirOrden('mudarMercenario', { mercenarioId: 'heroe-23', asentamientoId: 'as-1' })).toMatchObject({ value: { asentamientoId: 'as-1' } });
-    expect(traducirOrden('reclamarPremioDeRango', { tropaId: 'arqueros' })).toMatchObject({ case: 'reclamarPremioDeRango', value: { tropaId: 'arqueros' } });
+  });
+});
+
+describe('órdenes del Séquito de la 4.ª ola', () => {
+  it('las nuevas existen en el contrato y llevan sus campos', () => {
+    expect(traducirOrden('elegirPiezaDeMercenario', { mercenarioId: 'm1', hueco: 'casco' })).toMatchObject({ case: 'elegirPiezaDeMercenario', value: { mercenarioId: 'm1', hueco: 'casco' } });
+    expect(traducirOrden('repartirPuntosDeMercenario', { mercenarioId: 'm1', atributos: { fuerza: 2 } })).toMatchObject({ value: { mercenarioId: 'm1', atributos: { fuerza: 2n } } });
+    expect(traducirOrden('elegirPremioDeTropa', { mercenarioId: 'm1', tropaId: 'lancero' })).toMatchObject({ value: { tropaId: 'lancero' } });
+    expect(traducirOrden('recogerDeLaConsigna', { casilla: 2 })).toMatchObject({ value: { casilla: 2 } });
+    for (const t of ['juramentarMercenario', 'anadirAlEjercito', 'quitarDelEjercito']) expect(traducirOrden(t, { mercenarioId: 'm1' })).toMatchObject({ case: t });
   });
 });

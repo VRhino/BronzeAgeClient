@@ -11,6 +11,7 @@ import { esPeticionNueva, POLITICA } from './ejercitos';
 import { chipLiderazgo } from './liderazgo';
 import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
+import { sequitoDelEjercito } from './sequitoReglas';
 import type { Ejecutar } from './panelCarro';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
 import { iconoTropa } from './iconosTropa';
@@ -313,6 +314,16 @@ function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['
     <div class="conv-integrante-tropas">${iconos + ajenas || '<small>Sin tropa</small>'}</div></li>`;
 }
 
+/** «Tu Séquito» en el ejército que preparas: los que van, con «Quitar», y los que se pueden añadir. Vacío si no hay ninguno de los dos. */
+function htmlTuSequito(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string {
+  const { van, disponibles } = sequitoDelEjercito(p.heroe, c.id);
+  if (van.length + disponibles.length === 0) return '';
+  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
+  return `<strong class="heroe-sub">Tu Séquito${ayuda('convocatoria:sequito', 'Los de tu Séquito que estén contigo en este lugar pueden ir en el ejército aunque su orden no sea «Contigo». Al quitarlos vuelven a su orden anterior.')}</strong>
+    ${van.map((x) => fila(x, `<button class="btn-secondary" type="button" data-conv-seq-quitar="${e(x.mercenarioId)}">Quitar</button>`)).join('')}
+    ${disponibles.map((x) => fila(x, `<button class="btn-primary" type="button" data-conv-seq-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
+}
+
 /**
  * Tu convocatoria repartida como la ventana de salida (vacía si no estás en ninguna): a la izquierda quiénes van (nombre e iconos de su tropa), las
  * peticiones y la Caravana; a la derecha tu carro; abajo tu tropa en espacios y los botones que le tocan a tu papel.
@@ -327,6 +338,7 @@ export function htmlPreparacion(p: ProyeccionJugador, e: Escapar): { izquierda: 
     ${htmlPreguntaComerciales(p, c, e)}
     <strong class="heroe-sub">Integrantes</strong>
     <ul class="conv-integrantes">${c.integrantes.map((x) => htmlIntegrante(p, c, x, e)).join('')}</ul>
+    ${htmlTuSequito(p, c, e)}
     ${peticiones.length > 0 ? `<strong class="heroe-sub">Piden unirse</strong>${peticiones.map((x) => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong><span>${e(textoEnTiempoReal(x.expiraEn - p.instante))} para contestar · ${x.escuadronIds.length} escuadra(s)</span></div>
         <button class="btn-primary" type="button" data-conv-peticion="${e(x.heroeId)}" data-aceptar="si">Aceptar</button><button class="btn-secondary" type="button" data-conv-peticion="${e(x.heroeId)}" data-aceptar="no">Rechazar</button></div>`).join('')}` : ''}`;
   const derecha = `${htmlMiCarga(p, c, e) || '<p class="asent-lado-nota">No resides aquí: sales con el carro de tu columna, tal cual.</p>'}${htmlCargaDeCaravanas(p, c, e)}`;
@@ -411,6 +423,8 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
     bloqueCaravana.querySelectorAll<HTMLInputElement>('input[data-carga]').forEach((i) => i.addEventListener('change', alCambiar));
     bloqueCaravana.querySelectorAll<HTMLButtonElement>('[data-carga-todo]').forEach((b) => b.addEventListener('click', alCambiar));
   }
+  raiz.querySelectorAll<HTMLButtonElement>('[data-conv-seq-anadir]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'anadirAlEjercito', { mercenarioId: b.dataset.convSeqAnadir })));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-conv-seq-quitar]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'quitarDelEjercito', { mercenarioId: b.dataset.convSeqQuitar })));
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-peticion]').forEach((b) => b.addEventListener('click', () =>
     void enviar(b, 'responderPeticionDeConvocatoria', { heroeId: p.heroeId, convocatoriaId: c.id, solicitanteId: b.dataset.convPeticion, aceptar: b.dataset.aceptar === 'si' })));
 }
