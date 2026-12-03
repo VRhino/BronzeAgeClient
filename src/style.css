@@ -3376,6 +3376,10 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-equipo .obj-hueco i { font-size: 14px; }
 .merc-equipo .obj-hueco span { font-size: 0.6rem; }
 .merc-equipo .obj-hueco strong { font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* la ficha de la pieza en el tooltip de un hueco: sin el marco propio (ya lo pone el tooltip) ni el estilo de sección de los h4 del tooltip */
+.tip-ficha .obj-ficha { padding: 0; border: 0; background: none; }
+.tip-ficha .obj-ficha-cab h4 { display: block; margin: 0; font: 600 1rem/1.2 var(--fuente-titulo); letter-spacing: 0; text-transform: none; }
+.tip-ficha .obj-ficha-cab h4::before { content: none; }
 .merc-tropa span { display: inline-flex; align-items: center; gap: 3px; background: rgba(0, 0, 0, 0.3); border-radius: 4px; padding: 1px 6px 1px 2px; }
 .merc-seccion { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bronce); margin-top: 2px; }
 .merc-tarifas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
