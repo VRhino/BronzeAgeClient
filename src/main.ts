@@ -1462,7 +1462,7 @@ function renderSeleccionMercenarios(cont: HTMLElement, proyeccion: ProyeccionJug
     <h3>${escaparHtml(campamento.id)}</h3>
     <div class="mapa-seleccion-datos">
       <div><span>Residentes</span><strong>${campamento.residentesIds.length}</strong></div>
-      ${distancia !== null ? `<div><span>Distancia</span><strong>${distancia}</strong></div>` : ''}
+      ${distancia !== null ? `<div><span>Distancia</span><strong>${Math.ceil(distancia - 1e-9)}</strong></div>` : ''}
       ${((t) => t ? `<div class="dato-largo"><span>Tiempo hasta allí</span><strong>${escaparHtml(t)}</strong></div>` : '')(textoTiempoHasta(proyeccion, campamento.posicion))}
     </div>
     ${htmlAccionesPuerta(puerta.acciones, escaparHtml)}
