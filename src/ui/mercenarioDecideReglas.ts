@@ -4,7 +4,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import type { ContratoMercenario, EleccionPieza } from '../tiposDominio';
 
 /** La elección de pieza que tienes pendiente para ese mercenario (sobrevive al contrato). */
-export const eleccionPendiente = (p: ProyeccionJugador, mercenarioId: string): EleccionPieza | undefined =>
+const eleccionPendiente = (p: ProyeccionJugador, mercenarioId: string): EleccionPieza | undefined =>
   (p.heroe.eleccionesPieza ?? []).find((x) => x.mercenarioId === mercenarioId && x.venceEn > p.instante);
 
 /** ¿Mandas tú a ese mercenario? Su comandante (personal y cedido) o, en un contrato de plaza, quien lo firmó. */

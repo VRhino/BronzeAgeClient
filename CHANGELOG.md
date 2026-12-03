@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.240.0] — 2026-12-03 · Mercenarios al motor · motor a38fb01 (nucleo 0.71.0, contrato 0.39.0)
+
+- **Contrato 0.39.0**: regenerado (los mercenarios los crea y mueve el motor; contratos de plaza o personales; consigna, pieza a elegir, puntos, premios de tropa, retención y juramento). Pide partida nueva en el motor.
+- **Botón «Mercenarios» en el riel de la plaza**: abre el pool de esa plaza, con el contrato, la orden y la tropa de cada uno y lo que tu cargo puede hacer (ordenar, prorrogar, despedir, mudar, ceder). Solo sale con mercenarios en la plaza o con un contrato acabado por valorar.
+- **Fuera Facción › Mercenarios** y todo lo de ofrecerse como mercenario y reclamar el premio de rango. Un Rey o Embajador que no reside en una plaza no ve trabajos de firma, y se le dice por qué.
+- **Séquito**: tu consigna con «Recoger», el contrato retenido con su cuenta atrás y su renovación, y «Juramentar» con la lealtad al tope. Fuera «prestada»: lo que le pones vuelve a ti al soltarlo.
+- **Lo que decides de tu mercenario** (en el Séquito y, para quien firmó, en la ventana de la plaza): la pieza de 1 entre 3, también cuando ya se fue, sus puntos de atributo y sus premios de tropa.
+- **Preparar el ejército**: «Tu Séquito», con los que van contigo y los que puedes añadir o quitar.
+- Textos de los rechazos y avisos nuevos.
+
 ## [0.239.0] — 2026-12-02 · El Séquito · motor 6dcb484 (nucleo 0.70.0, contrato 0.38.0)
 
 - **Contrato 0.38.0**: regenerado (Séquito, Mando, lealtades, cesiones, capacidad de la Facción y lo que el comandante ve de los suyos: escuadras, Liderazgo y dónde está). Pide partida nueva en el motor.

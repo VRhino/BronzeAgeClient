@@ -137,7 +137,7 @@ import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDe
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
 import { cablearTablon, htmlTablon } from './ui/tablon';
-import { cablearMercenariosPlaza, htmlMercenariosPlaza, mercenariosQuePidenAtencion } from './ui/mercenarios';
+import { cablearMercenariosPlaza, htmlMercenariosPlaza, mercenariosQuePidenAtencion, pendientesDeValorar } from './ui/mercenarios';
 import { actualizarSeguimiento, cablearMisiones, elegirPestanaMisiones, htmlListaMisiones, htmlPanelMisiones, misionesPorReclamar, pintarRastreador } from './ui/misiones';
 import { pintarCamino, type AccionCamino } from './ui/caminoPrimeraPlaza';
 import { sitioDeFundacion, type SitioDeFundacion } from './ui/sitioDeFundacion';
@@ -2620,7 +2620,8 @@ function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamient
   if (v === 'construccion') return !ajena && Boolean(cargoConstructor(a, p.heroeId));
   if (v === 'ejercito') return !ajena && ejercitosParaUnirse(p, a).length > 0;
   if (v === 'aedas') return hayAedasEnPlaza(p, a);
-  if (v === 'mercenarios') return !ajena && (a.contratos?.length ?? 0) > 0;
+  // con mercenarios en la plaza o, ya sin ellos, mientras quede un contrato acabado por valorar (se valora en esta ventana)
+  if (v === 'mercenarios') return !ajena && ((a.contratos?.length ?? 0) > 0 || pendientesDeValorar(p, false) > 0);
   // la Armería activa: lo dice la plaza (`armeriaActiva`, también la ajena) o, si no llega, sus edificios
   if (v === 'armeria') return Boolean(a.armeriaActiva) || a.edificios.some((e) => e.tipo === 'armeria' && e.estado === 'activo');
   // de visita en una plaza ajena, Territorio solo sale si hay algo que ver (su zona con nodos, pueblos o avanzadas a la vista)
@@ -2808,7 +2809,7 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
         cablear: () => cablearPausarConsumo(cuerpo, a, ejecutarYRefrescar),
       };
     case 'mercenarios':
-      return { ...base, ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, a, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
+      return { ...base, ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
     case 'reclutamiento':
       return { ...base, ancho: 'completa', html: htmlReclutamiento(p, a, escaparHtml, renderPanelEdificios), cablear: () => cablearReclutamiento(cuerpo, p, a, ejecutarYRefrescar, renderPanelEdificios) };
     case 'taberna': {

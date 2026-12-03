@@ -12,6 +12,7 @@ import { fuentesDeContrato, type FuenteDeContrato, type PagarContratoCon } from 
 import { confirmar } from './dialogo';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { iconoMini } from './iconosTropa';
+import { pintarLoQueDecides } from './mercenarioDecide';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { nombreDeClase } from './clasesHeroe';
@@ -76,7 +77,7 @@ function medallaHtml(m: FichaMercenario['medallas'][number], e: Escapar, entera:
 }
 
 /** La ficha de un mercenario. `entera`: con la cuenta de cada medalla y el historial (la propia y la del tablón); si no, la reducida del héroe público. */
-export function htmlFichaMercenario(f: FichaMercenario, e: Escapar, entera = true, conRango = true): string {
+function htmlFichaMercenario(f: FichaMercenario, e: Escapar, entera = true, conRango = true): string {
   const siguiente = f.renombreSiguienteRango;
   const medallas = f.medallas.filter((m) => m.grado > 0 || (entera && m.cuenta > 0));
   const h = f.historial;
@@ -123,7 +124,7 @@ export function miPosicion(p: ProyeccionJugador): Point | undefined {
 }
 
 /** Dónde está un objetivo, si se ve. */
-export function posicionDeObjetivo(p: ProyeccionJugador, o?: ObjetivoMercenario): Point | undefined {
+function posicionDeObjetivo(p: ProyeccionJugador, o?: ObjetivoMercenario): Point | undefined {
   if (!o) return undefined;
   const id = o.id ?? '';
   switch (o.campo) {
@@ -144,7 +145,7 @@ export function posicionDeObjetivo(p: ProyeccionJugador, o?: ObjetivoMercenario)
 }
 
 /** «Rey», «General de Micenas». */
-export function textoDePuesto(p: ProyeccionJugador, puesto?: string): string {
+function textoDePuesto(p: ProyeccionJugador, puesto?: string): string {
   if (!puesto) return 'orden inicial';
   const [cargo, donde] = puesto.split('@');
   return `${CARGO[cargo!] ?? cargo}${donde ? ` de ${nombreDePlaza(p, donde)}` : ''}`;
@@ -323,7 +324,7 @@ const cifraDe = (n: number, enMonedas: boolean): string => (enMonedas ? `${n.toL
 const faltaDe = (n: number, f: FuenteDeContrato | undefined): string => (f?.enMonedas ? `${n.toLocaleString('es-ES')} monedas` : `${oro(n)} de oro${f ? ` en ${f.nombre}` : ''}`);
 
 /** Desde la taberna de una plaza (tanda 69): el tablón de los campamentos de su región, pagado con el almacén de la plaza o con monedas. */
-export interface TablonDeRegion {
+interface TablonDeRegion {
   /** La plaza desde cuya taberna se contrata: las distancias a cada campamento se miden desde ella. */
   plaza: { posicion: Point };
   fuentes: FuenteDeContrato[];
@@ -417,7 +418,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
 export function htmlTablonMercenarios(p: ProyeccionJugador, tablon: OfertaMercenario[] | undefined, e: Escapar, c?: Pick<CampamentoMercenarios, 'id' | 'residentesIds'>, region?: TablonDeRegion): string {
   const info = region
     ? ayuda('plaza:mercenarios-region', 'Los mercenarios que se ofrecen en los campamentos de la región de esta plaza: se contratan desde aquí, sin ir. Se paga con el oro del almacén de la plaza (firma el Rey, el Embajador o el Gobernador) o con tus monedas (firma el cargo que alcance el trabajo). Lo pagado no se devuelve nunca. Prorrogar sigue siendo en persona.')
-    : ayuda('camp:mercenarios', 'Mercenarios que se ofrecen a sueldo. Firma el Rey, el Embajador o el cargo local que alcance (el de más rango), aquí en persona (dentro o con tu columna a la puerta). La tarifa se paga con tu almacén personal, si resides aquí, o con el carro que llevas: el de tu columna o, dentro de tu residencia, el que trajiste al entrar. También con tus monedas, a la tarifa en monedas (100 por cada oro), que pasan al mercenario. Lo pagado no se devuelve nunca. Mientras dura, el mercenario es ciudadano de tu Facción con marca, y sin orden solo se defiende: se le manda desde el botón «Mercenarios» de la plaza.');
+    : ayuda('camp:mercenarios', 'Mercenarios que se ofrecen a sueldo. Firma el Rey, el Embajador o el cargo local que alcance (el de más rango), aquí en persona (dentro o con tu columna a la puerta). La tarifa se paga con tu almacén personal, si resides aquí, o con el carro que llevas: el de tu columna o, dentro de tu residencia, el que trajiste al entrar. También con tus monedas, a la tarifa en monedas (100 por cada oro). Lo pagado no se devuelve nunca. Mientras dura, el mercenario es ciudadano de tu Facción con marca, y sin orden solo se defiende: se le manda desde el botón «Mercenarios» de la plaza.');
   // De dónde sale el pago (`pagar_con`, motor 2b2c2a58; las monedas, tanda 69): si hay más de uno, se elige como en el mercado del campamento.
   const fuentes = region ? region.fuentes : fuentesDeContrato(p, c);
   const fuente = fuentes.find((f) => f.pagarCon === pagarConElegido) ?? fuentes[0];
@@ -659,11 +660,6 @@ function htmlBarraOrdenes(p: ProyeccionJugador, contratos: ContratoMercenario[],
   </div>`;
 }
 
-/** Dónde enchufar lo que decide quien firmó un contrato de plaza (la pieza de 1 entre 3, los premios de tropa y los puntos): recibe el contenedor de la ficha
- * y el contrato. Lo llena el bloque del Séquito, que es el mismo para el comandante y para el firmante. */
-// shortcut: de momento no pinta nada, queda el sitio; cuando el bloque reutilizable del Séquito exista, se llama aquí.
-export function montarDecisionesDelFirmante(_contenedor: HTMLElement, _contrato: ContratoMercenario): void {}
-
 /** La ventana «Mercenarios» de la plaza: lo que pide atención arriba, la barra de órdenes y los contratos de la plaza, del que vence antes al permanente. */
 export function htmlMercenariosPlaza(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const f = p.facciones.find((x) => x.id === p.faccionId);
@@ -693,7 +689,7 @@ export function htmlMercenariosPlaza(p: ProyeccionJugador, a: Asentamiento, e: E
   </section>`;
 }
 
-export function cablearMercenariosPlaza(raiz: HTMLElement, a: Asentamiento, ejecutar: Ejecutar, repintar: () => void): void {
+export function cablearMercenariosPlaza(raiz: HTMLElement, p: ProyeccionJugador, a: Asentamiento, ejecutar: Ejecutar, repintar: () => void): void {
   const error = (m: string): void => { const el = raiz.querySelector<HTMLElement>('[data-merc-error]'); if (el) el.textContent = m; };
   const con = (selector: string, tipo: string, params: (b: HTMLButtonElement) => object | null | Promise<object | null>, despues?: (b: HTMLButtonElement) => void): void => {
     raiz.querySelectorAll<HTMLButtonElement>(selector).forEach((b) => b.addEventListener('click', async () => {
@@ -747,7 +743,7 @@ export function cablearMercenariosPlaza(raiz: HTMLElement, a: Asentamiento, ejec
   cablearValorar(raiz, ejecutar, error, repintar);
   raiz.querySelectorAll<HTMLElement>('[data-merc-decisiones]').forEach((caja) => {
     const c = a.contratos?.find((x) => x.mercenarioId === caja.dataset.mercDecisiones);
-    if (c) montarDecisionesDelFirmante(caja, c);
+    if (c) pintarLoQueDecides(caja, p, c.mercenarioId, c, ejecutar, repintar);
   });
   con('[data-merc-ceder]', 'proponerCesion', (b) => {
     const a = raiz.querySelector<HTMLSelectElement>(`[data-merc-ceder-a="${b.dataset.mercCeder}"]`)?.value;
