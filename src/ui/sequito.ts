@@ -139,8 +139,12 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const ordenes = acabando ? '' : `<div class="merc-ordenes">${boton('conmigo', '⚑', 'Contigo', conmigo)}${p.faccionId ? boton('guardar', '🛡', 'Guardar', o?.tipo === 'guardar' || ordenAbierta?.id === c.mercenarioId && ordenAbierta.tipo === 'guardar') : ''}${boton('ir_a', '➜', 'Ir a', o?.tipo === 'ir_a' || ordenAbierta?.id === c.mercenarioId && ordenAbierta.tipo === 'ir_a')}</div>
     ${ordenAbierta?.id === c.mercenarioId ? htmlFilaDeOrden(p, c, ordenAbierta.tipo, e) : ''}`;
   const descuento = l?.descuentoPct ? ` con tu −${l.descuentoPct} %` : '';
+  // El precio de hoy, que manda el motor; el que cobra lo calcula él al renovar.
+  const cuesta = (d: number) => c.tarifas?.find((t) => t.plazoDias === d)?.monedas;
+  const conPrecio = (m?: number) => (m === undefined ? '' : ` · 💰 ${m.toLocaleString('es-ES')}`);
+  const sinMonedas = (m?: number) => (p.heroe.monedas <= 0 ? ' disabled title="No tienes monedas"' : m !== undefined && m > p.heroe.monedas ? ` disabled title="Te faltan ${(m - p.heroe.monedas).toLocaleString('es-ES')} monedas"` : '');
   const renovar = cedido(c) || acabando || c.juramentado ? '' : `<div class="seq-seccion">Renovar a distancia, con tus monedas${descuento}${ayuda('base:renovar', 'Añade el plazo al vencimiento que ya tiene y pagas la tarifa de hoy en monedas. Renovar suma lealtad, una vez al día. La automática lo renueva sola al vencer si te llegan las monedas.')}</div>
-    <div class="seq-renovar">${PLAZOS.map((d) => `<button type="button" class="seq-ficha" data-seq-renovar="${id}" data-plazo="${d}"${p.heroe.monedas > 0 ? '' : ' disabled title="No tienes monedas"'}>+${dias(d)}</button>`).join('')}
+    <div class="seq-renovar">${PLAZOS.map((d) => `<button type="button" class="seq-ficha" data-seq-renovar="${id}" data-plazo="${d}"${sinMonedas(cuesta(d))}>+${dias(d)}${conPrecio(cuesta(d))}</button>`).join('')}
       <span class="seq-auto">Automática ${[0, ...PLAZOS].map((d) => `<button type="button" class="merc-chip${(c.renovacionAutomaticaDias ?? 0) === d ? ' activo' : ''}" data-seq-auto="${id}" data-plazo="${d}">${d ? `${d} d` : 'No'}</button>`).join('')}</span></div>${puedeJuramentar(p, c) ? `<div class="seq-renovar"><button type="button" class="seq-ficha" data-seq-juramentar="${id}" title="Con su lealtad al tope: pagas una vez la tarifa del juramento y su contrato no vence nunca">⚔ Juramentar</button></div>` : ''}`;
   const j = juntos(p, c);
   const panelBtn = (que: Panel, nombre: string) => (`<button class="btn-secondary${abierto?.id === c.mercenarioId && abierto.que === que ? ' activo' : ''}" type="button" data-seq-panel="${que}" data-merc="${id}">${nombre}</button>`);

@@ -1146,6 +1146,8 @@ export interface ContratoMercenario {
   disponibleParaEjercito?: boolean;
   /** Puntos de atributo ganados a su servicio que quien lo manda aún no ha repartido. */
   puntosPorRepartir?: number;
+  /** Solo en el Séquito y sin juramentar: lo que cuesta hoy en monedas renovarlo por cada plazo y juramentarlo (el plazo del juramento), con su descuento de lealtad. */
+  tarifas?: { plazoDias: number; monedas: number }[];
   /** Solo en `Heroe.sequito`, para su comandante: lo que lleva puesto, lo fijado, sus escuadras, su Liderazgo y dónde está. */
   equipamiento?: Record<SlotEquipo, ItemInstancia | null>;
   equipoFijado?: { hueco: SlotEquipo }[];

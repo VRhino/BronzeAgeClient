@@ -502,6 +502,7 @@ function contrato(c: pb.Contrato): d.ContratoMercenario {
     premios: c.premios || undefined, tropasDePremio: c.tropasDePremio.length ? c.tropasDePremio : undefined,
     juramentado: c.juramentado || undefined, convocatoriaId: c.convocatoriaId, disponibleParaEjercito: c.disponibleParaEjercito || undefined,
     puntosPorRepartir: c.puntosPorRepartir || undefined,
+    tarifas: c.tarifas.length ? c.tarifas.map((t) => ({ plazoDias: t.plazoDias ?? 0, monedas: Number(t.monedas) })) : undefined,
     // lo de abajo solo llega en `Heroe.sequito`, para su comandante
     equipamiento: c.equipamiento ? equipamiento(c.equipamiento) : undefined,
     equipoFijado: c.equipoFijado.length ? c.equipoFijado.map((x) => ({ hueco: x.hueco as d.SlotEquipo })) : undefined,

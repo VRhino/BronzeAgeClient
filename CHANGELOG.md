@@ -3,6 +3,11 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.243.0] — 2026-12-03 · El precio de renovar en el Séquito · motor ba712fd (nucleo 0.73.0, contrato 0.41.0)
+
+- **Contrato 0.41.0**: regenerado (`Contrato.tarifas`: en el Séquito, lo que cuesta hoy renovar cada plazo y juramentar, con el descuento de lealtad). Pide reiniciar el servidor con el motor nuevo.
+- **Renovar a distancia dice el precio**: los botones +1, +3 y +7 días llevan lo que cuestan hoy en monedas (💰), ya con tu descuento de lealtad, y se apagan con un «Te faltan N monedas» si no te llega.
+
 ## [0.242.0] — 2026-12-03 · Tablón de mercenarios con aire · motor d97c3bc (nucleo 0.72.0, contrato 0.40.0)
 
 - **Cartas del tablón más holgadas**: más anchas (mín. 320 px), con más margen y separación, y plazos y trabajos más grandes. El pie va en dos filas, el texto de la plaza del Séquito arriba y el botón «Contratar» a todo el ancho debajo, así que ya no se sale de la carta.
