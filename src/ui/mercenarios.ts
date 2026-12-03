@@ -1,4 +1,4 @@
-// Mercenarios por contrato (motor 7aa44b9, Mercenarios_Por_Contrato; entrada 48). Un héroe bot sin Facción se ofrece en el TABLÓN de su campamento; un cargo
+// Mercenarios por contrato (motor 7aa44b9, Mercenarios_Por_Contrato; entrada 48). El motor crea a los mercenarios y los ofrece en el TABLÓN de su campamento; un cargo
 // de una Facción humana va allí en persona, con el oro en el carro, y lo contrata para un trabajo (defender, escoltar, atacar, acompañar) por 1, 3 o 7 días,
 // o como permanente. Mientras dura, es ciudadano con MARCA de esa Facción y obedece las órdenes (guardar, ir a, atacar, unirse) de quien le alcance.
 //
@@ -6,7 +6,7 @@
 // eligen, el trabajo con su icono, y una barra de órdenes como la de un RTS que solo enciende lo que la selección admite. El cliente adelanta lo que el motor
 // va a decir (quién firma, qué orden cabe en cada contrato, si llega el oro) para no dejar pulsar lo que se va a rechazar; quien decide sigue siendo el motor.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
-import type { CampamentoMercenarios, ContratoMercenario, EventoDominio, FichaMercenario, ObjetivoMercenario, OfertaMercenario, Point } from '../tiposDominio';
+import type { Asentamiento, CampamentoMercenarios, ContratoMercenario, EventoDominio, FichaMercenario, ObjetivoMercenario, OfertaMercenario, Point } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { fuentesDeContrato, type FuenteDeContrato, type PagarContratoCon } from './columnaQuePaga';
 import { confirmar } from './dialogo';
@@ -55,7 +55,6 @@ const TIPOS_ORDEN = ['guardar', 'ir_a', 'atacar', 'unirse'] as const;
 /** Qué órdenes admite cada trabajo (`TRABAJOS_MERCENARIOS.admite`); en defender y escoltar, `guardar` solo sobre el objetivo del contrato y `atacar` cerca de él. */
 const ADMITE: Record<string, string[]> = { defender: ['guardar', 'ir_a', 'atacar'], escoltar: ['guardar', 'ir_a'], atacar: ['atacar', 'ir_a'], acompanar: ['unirse', 'atacar', 'ir_a', 'guardar'], permanente: ['guardar', 'ir_a', 'atacar', 'unirse'] };
 const PLAZOS = [1, 3, 7];
-const LEVA_PROPIA = ['milicia_lanceros', 'granjeros', 'mineros', 'lenadores'];
 
 const oro = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const nombreTropa = (id: string): string => id.replace(/_/g, ' ');
@@ -242,7 +241,7 @@ export function porCercania(p: ProyeccionJugador, lista: Opcion[]): Opcion[] {
 
 // ── quién puede (§3.2 y §6.5): el cliente lo adelanta para no ofrecer lo que se va a rechazar ──
 
-interface Puestos { rey: boolean; embajador: boolean; local: (cargo: string, plaza?: string) => boolean; algunLocal: (cargo: string) => boolean }
+interface Puestos { rey: boolean; embajador: boolean; resideEnPlaza: boolean; local: (cargo: string, plaza?: string) => boolean; algunLocal: (cargo: string) => boolean }
 
 function misPuestos(p: ProyeccionJugador): Puestos {
   const f = p.facciones.find((x) => x.id === p.faccionId);
@@ -250,6 +249,8 @@ function misPuestos(p: ProyeccionJugador): Puestos {
   return {
     rey: !!f && (f.reyId === p.heroeId || cargos.includes('rey')),
     embajador: !!f && (f.embajadorId === p.heroeId || cargos.includes('embajador')),
+    // el contrato que firma el Rey o el Embajador cuelga de la plaza donde reside (`mercenarios.sin_plaza`)
+    resideEnPlaza: !!f?.miembros?.find((m) => m.heroeId === p.heroeId)?.residenciaId?.startsWith('as-'),
     local: (cargo, plaza) => plaza !== undefined && cargos.includes(`${cargo}@${plaza}`),
     algunLocal: (cargo) => cargos.some((c) => c.startsWith(`${cargo}@`)),
   };
@@ -257,8 +258,8 @@ function misPuestos(p: ProyeccionJugador): Puestos {
 
 /** Con qué puesto firmaría el jugador ese trabajo sobre ese objetivo (el de más rango que alcance), o `null`. */
 function puestoParaFirmar(p: ProyeccionJugador, yo: Puestos, trabajo: string, o: Opcion): string | null {
-  if (yo.rey) return 'Rey';
-  if (yo.embajador) return 'Embajador';
+  if (yo.rey && yo.resideEnPlaza) return 'Rey';
+  if (yo.embajador && yo.resideEnPlaza) return 'Embajador';
   if (trabajo === 'permanente') return null;
   const local = (c: string): string | null => (yo.local(c, o.plaza) ? `${CARGO[c]} de ${nombreDePlaza(p, o.plaza!)}` : null);
   switch (trabajo) {
@@ -271,30 +272,22 @@ function puestoParaFirmar(p: ProyeccionJugador, yo: Puestos, trabajo: string, o:
   }
 }
 
-/** ¿Podría el jugador firmar hoy este contrato? (prorrogar y despedir los hace «quien podría firmarlo»). */
+/** ¿Puede el jugador despedir o prorrogar este contrato? El Rey, el Embajador y los cargos de la plaza de la que cuelga (`gestiona` del motor). */
 function puedeGestionar(yo: Puestos, c: ContratoMercenario): boolean {
-  if (yo.rey || yo.embajador) return true;
-  if (!c.asentamientoId) return false;
-  const en = (cargo: string) => yo.local(cargo, c.asentamientoId);
-  switch (c.trabajo) {
-    case 'defender': case 'atacar': return en('general') || en('gobernador');
-    case 'escoltar': return en('gobernador') || en('maestroCaravanas');
-    case 'acompanar': return en('general');
-    default: return false;
-  }
+  return yo.rey || yo.embajador || ['general', 'gobernador', 'maestroCaravanas'].some((cargo) => yo.local(cargo, c.asentamientoId));
 }
 
 /** Las órdenes que el jugador puede dar a ese contrato: las que admite su trabajo (§6.4) y le deja dar su cargo (§6.5). */
-function ordenesPosibles(yo: Puestos, c: ContratoMercenario, residencia?: string): Set<string> {
+function ordenesPosibles(yo: Puestos, c: ContratoMercenario): Set<string> {
   const admite = ADMITE[c.trabajo] ?? [];
   // Un cedido solo obedece a su comandante, desde su Séquito (§6.7).
   if (c.finAplazado || c.comandanteId) return new Set();
   if (yo.rey || yo.embajador) return new Set(admite);
-  const plaza = c.trabajo === 'permanente' ? residencia : c.asentamientoId;
+  const plaza = c.asentamientoId;
   const mias = new Set<string>();
   if (yo.local('general', plaza)) ['guardar', 'atacar', 'unirse', 'ir_a'].forEach((x) => mias.add(x));
   if (yo.local('gobernador', plaza)) ['guardar', 'atacar', 'ir_a'].forEach((x) => mias.add(x));
-  if (c.trabajo === 'escoltar' && yo.local('maestroCaravanas', c.asentamientoId)) ['guardar', 'ir_a'].forEach((x) => mias.add(x));
+  if (c.trabajo === 'escoltar' && yo.local('maestroCaravanas', plaza)) ['guardar', 'ir_a'].forEach((x) => mias.add(x));
   return new Set(admite.filter((x) => mias.has(x)));
 }
 
@@ -336,6 +329,7 @@ export interface TablonDeRegion {
   fuentes: FuenteDeContrato[];
 }
 
+const SIN_PLAZA = 'Para firmar como Rey o Embajador tienes que residir en una plaza de tu Facción: el contrato cuelga de ella.';
 const SIN_PAGO_REGION = 'Desde la taberna se paga con el oro del almacén de la plaza (firma el Rey, el Embajador o el Gobernador) o con tus monedas, y no tienes ninguna de las dos cosas.';
 
 /** De qué campamento de la región viene una oferta, a qué distancia de la plaza y el 📍 para verlo. */
@@ -394,7 +388,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   const firma = primero ? puestoParaFirmar(p, yo, trabajo, primero) : null;
   const elegido = trabajo === 'permanente' ? precio(undefined) : precio(el.plazo);
   const motivo = herido ? 'Está herido: espera a que sane.'
-    : !puede ? (p.faccionId === null ? 'Tu Séquito no tiene plaza libre: sin Facción solo se contrata para ti.' : 'Tu Séquito está lleno y ninguno de tus cargos puede firmarle un trabajo sobre algo que tengas a la vista.')
+    : !puede ? (p.faccionId === null ? 'Tu Séquito no tiene plaza libre: sin Facción solo se contrata para ti.' : (yo.rey || yo.embajador) && !yo.resideEnPlaza ? SIN_PLAZA : 'Tu Séquito está lleno y ninguno de tus cargos puede firmarle un trabajo sobre algo que tengas a la vista.')
       : !fuente ? (personal && region ? 'Desde la taberna, para ti se paga solo con tus monedas, y no tienes.' : region ? SIN_PAGO_REGION : SIN_PAGO)
           : elegido !== undefined && elegido > carro ? `Te faltan ${faltaDe(elegido - carro, fuente)}.` : '';
   return `<article class="merc-oferta${herido ? ' herido' : ''}" data-merc-oferta="${id}" data-faccion="${e(p.faccionId ?? '')}" data-yo="${e(p.heroeId)}">
@@ -414,7 +408,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
       <small>${personal ? `Entra en tu Séquito: plaza ${(p.heroe.mando?.plazas ?? 1) - plazasLibres(p.heroe) + 1} de ${p.heroe.mando?.plazas ?? 1}` : firma ? `Firmarás como <strong>${e(firma)}</strong>` : ''}</small>
       <button class="btn-primary" type="button" data-merc-contratar="${id}" data-merc-trabajo-elegido="${trabajo}" data-merc-pagar-con="${fuente?.pagarCon ?? ''}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>Contratar${elegido !== undefined ? ` · ${cifraDe(elegido, enMonedas)}` : ''}</button>
     </footer>` : ''}
-    ${motivo ? `<small class="merc-motivo">${e(motivo)}</small>` : ''}
+    ${motivo ? `<small class="merc-motivo">${e(motivo)}</small>` : puede && (yo.rey || yo.embajador) && !yo.resideEnPlaza ? `<small class="merc-motivo">${SIN_PLAZA}</small>` : ''}
   </article>`;
 }
 
@@ -423,7 +417,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
 export function htmlTablonMercenarios(p: ProyeccionJugador, tablon: OfertaMercenario[] | undefined, e: Escapar, c?: Pick<CampamentoMercenarios, 'id' | 'residentesIds'>, region?: TablonDeRegion): string {
   const info = region
     ? ayuda('plaza:mercenarios-region', 'Los mercenarios que se ofrecen en los campamentos de la región de esta plaza: se contratan desde aquí, sin ir. Se paga con el oro del almacén de la plaza (firma el Rey, el Embajador o el Gobernador) o con tus monedas (firma el cargo que alcance el trabajo). Lo pagado no se devuelve nunca. Prorrogar sigue siendo en persona.')
-    : ayuda('camp:mercenarios', 'Héroes bot que se ofrecen a sueldo. Firma el Rey, el Embajador o el cargo local que alcance (el de más rango), aquí en persona (dentro o con tu columna a la puerta). La tarifa se paga con tu almacén personal, si resides aquí, o con el carro que llevas: el de tu columna o, dentro de tu residencia, el que trajiste al entrar. También con tus monedas, a la tarifa en monedas (100 por cada oro), que pasan al mercenario. Lo pagado no se devuelve nunca. Mientras dura, el mercenario es ciudadano de tu Facción con marca, y sin orden solo se defiende: se le manda desde Facción › Mercenarios.');
+    : ayuda('camp:mercenarios', 'Mercenarios que se ofrecen a sueldo. Firma el Rey, el Embajador o el cargo local que alcance (el de más rango), aquí en persona (dentro o con tu columna a la puerta). La tarifa se paga con tu almacén personal, si resides aquí, o con el carro que llevas: el de tu columna o, dentro de tu residencia, el que trajiste al entrar. También con tus monedas, a la tarifa en monedas (100 por cada oro), que pasan al mercenario. Lo pagado no se devuelve nunca. Mientras dura, el mercenario es ciudadano de tu Facción con marca, y sin orden solo se defiende: se le manda desde el botón «Mercenarios» de la plaza.');
   // De dónde sale el pago (`pagar_con`, motor 2b2c2a58; las monedas, tanda 69): si hay más de uno, se elige como en el mercado del campamento.
   const fuentes = region ? region.fuentes : fuentesDeContrato(p, c);
   const fuente = fuentes.find((f) => f.pagarCon === pagarConElegido) ?? fuentes[0];
@@ -476,7 +470,7 @@ export function cablearTablonMercenarios(raiz: HTMLElement, ejecutar: Ejecutar, 
   });
 }
 
-// ── la pestaña «Mercenarios» de la Facción ──
+// ── la ventana «Mercenarios» de la plaza ──
 
 interface Terminado { momento: number; motivo: string; firmadoPorId?: string; trabajo?: string }
 /** Los contratos que acabaron hace poco (hecho `mercenarios.terminado`), para valorarlos mientras dura `valoracionHoras`. */
@@ -538,10 +532,9 @@ export function cablearValorar(raiz: HTMLElement, ejecutar: Ejecutar, error: (m:
 const vencePronto = (p: ProyeccionJugador, c: ContratoMercenario): boolean =>
   c.venceEn !== undefined && !!c.plazoDias && c.venceEn - p.instante < c.plazoDias * 86_400_000 * 0.2;
 
-/** Lo que pide atención en la pestaña (contratos a punto de vencer y valoraciones pendientes): la cifra de su botón. */
-export function mercenariosQuePidenAtencion(p: ProyeccionJugador): number {
-  const f = p.facciones.find((x) => x.id === p.faccionId);
-  return (f?.contratos ?? []).filter((c) => vencePronto(p, c)).length + porValorar(p, false).length;
+/** Lo que pide atención en la ventana de la plaza (contratos a punto de vencer y valoraciones pendientes): la cifra de su botón. */
+export function mercenariosQuePidenAtencion(p: ProyeccionJugador, a: Asentamiento): number {
+  return (a.contratos ?? []).filter((c) => vencePronto(p, c)).length + porValorar(p, false).length;
 }
 
 /** Dónde anda un mercenario: su columna (va en un ejército de la Facción) o su residencia. */
@@ -553,11 +546,21 @@ function dondeAnda(p: ProyeccionJugador, id: string, residencia?: string): { tex
   return { texto: 'fuera de la vista' };
 }
 
-function htmlContrato(p: ProyeccionJugador, c: ContratoMercenario, yo: Puestos, e: Escapar): string {
+/** Su tropa a la vista: las escuadras que lleva en su columna y las que tiene en la guarnición de esta plaza. */
+function htmlTropaDeContrato(p: ProyeccionJugador, a: Asentamiento, id: string, e: Escapar): string {
+  const lleva = p.heroesVisibles.find((h) => h.heroeId === id)?.escuadrasQueLleva ?? [];
+  const tropa = [...lleva, ...(a.guarnicion ?? []).filter((g) => g.heroeId === id).map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, nivel: undefined }))];
+  return tropa.length
+    ? `<div class="merc-tropa">${tropa.map((s) => `<span title="${e(nombreTropa(s.tropaId))}${s.nivel ? `, nivel ${s.nivel}` : ''}">${iconoMini(s.tropaId)}${s.cantidad}</span>`).join('')}</div>`
+    : '<small class="asent-lado-nota">Su tropa está en su campamento</small>';
+}
+
+function htmlContrato(p: ProyeccionJugador, a: Asentamiento, c: ContratoMercenario, yo: Puestos, e: Escapar): string {
   const id = e(c.mercenarioId);
   const miembro = p.facciones.find((f) => f.id === p.faccionId)?.miembros?.find((m) => m.heroeId === c.mercenarioId);
   const publico = p.heroesVisibles.find((h) => h.heroeId === c.mercenarioId);
   const permanente = c.trabajo === 'permanente';
+  const retenido = c.retenidoHasta !== undefined && c.retenidoHasta > p.instante;
   const anda = dondeAnda(p, c.mercenarioId, miembro?.residenciaId);
   const total = (c.plazoDias ?? 0) * 86_400_000;
   const queda = c.venceEn !== undefined ? Math.max(0, c.venceEn - p.instante) : undefined;
@@ -571,8 +574,8 @@ function htmlContrato(p: ProyeccionJugador, c: ContratoMercenario, yo: Puestos, 
     : '<span class="merc-orden-icono">…</span><span class="merc-sin-orden">Sin orden: solo se defiende</span>';
   const gestiona = puedeGestionar(yo, c) && !c.finAplazado;
   const sinGestion = c.finAplazado ? 'Su contrato ya acabó' : 'Solo quien podría firmar hoy este contrato';
-  const marcable = ordenesPosibles(yo, c, miembro?.residenciaId).size > 0;
-  const otrasPlazas = objetivosPropios(p).plazas.filter((x) => x.plaza !== miembro?.residenciaId);
+  const marcable = ordenesPosibles(yo, c).size > 0;
+  const otrasPlazas = objetivosPropios(p).plazas.filter((x) => x.plaza !== c.asentamientoId);
   // La prórroga se paga con oro (el carro o el almacén personal, como diga el motor) o, si tienes, con tus monedas (tanda 69).
   const misMonedas = p.heroe.monedas ?? 0;
   const pagoProrroga = gestiona && misMonedas > 0
@@ -585,10 +588,13 @@ function htmlContrato(p: ProyeccionJugador, c: ContratoMercenario, yo: Puestos, 
       <span class="merc-nombre"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><small>${publico?.fichaMercenario ? `${e(RANGO_MERCENARIO[publico.fichaMercenario.rangoId] ?? '')} · ` : ''}${publico ? `nivel ${publico.nivel} · ` : ''}${e(anda.texto)}</small></span>
       ${botonCentrar(anda.posicion, 'Ver dónde anda en el mapa')}
     </div>
-    <div class="merc-linea"><span class="merc-linea-icono" title="${e(TRABAJO[c.trabajo]?.texto ?? '')}">${TRABAJO[c.trabajo]?.icono ?? '•'}</span><span><strong>${e(TRABAJO[c.trabajo]?.nombre ?? c.trabajo)}</strong> ${permanente ? (miembro?.residenciaId ? `reside en ${e(nombreDePlaza(p, miembro.residenciaId))}` : '') : e(textoDeObjetivo(p, c.objetivo))}</span>${permanente ? '' : botonCentrar(posicionDeObjetivo(p, c.objetivo), 'Ver el objetivo del contrato en el mapa')}</div>
+    <div class="merc-linea"><span class="merc-linea-icono" title="${e(TRABAJO[c.trabajo]?.texto ?? '')}">${TRABAJO[c.trabajo]?.icono ?? '•'}</span><span><strong>${e(TRABAJO[c.trabajo]?.nombre ?? c.trabajo)}</strong> ${permanente ? (c.asentamientoId ? `reside en ${e(nombreDePlaza(p, c.asentamientoId))}` : '') : e(textoDeObjetivo(p, c.objetivo))}</span>${permanente ? '' : botonCentrar(posicionDeObjetivo(p, c.objetivo), 'Ver el objetivo del contrato en el mapa')}</div>
     ${permanente ? '' : `<div class="merc-tiempo"><span class="${pronto ? 'merc-aviso' : ''}">⏳ ${queda !== undefined ? `Quedan ${textoEnTiempoReal(queda)}${pronto ? ' · prorrógalo a tiempo' : ''}` : ''}</span>${barra}</div>`}
     <div class="merc-linea merc-orden-actual">${orden}</div>
+    ${htmlTropaDeContrato(p, a, c.mercenarioId, e)}
+    ${retenido ? `<small class="merc-motivo">Retenido: sigue en su puesto ${textoEnTiempoReal(c.retenidoHasta! - p.instante)} más.</small>` : ''}
     ${c.finAplazado ? `<small class="merc-motivo">Contrato acabado (${e(FIN[c.finAplazado] ?? c.finAplazado)}): sale al terminar su batalla.</small>` : ''}
+    ${c.firmadoPorId === p.heroeId && !c.comandanteId ? `<div class="merc-decisiones" data-merc-decisiones="${id}"></div>` : ''}
     <footer class="merc-acciones">
       <small class="merc-firma">✍ ${e(nombreDeHeroe(p, c.firmadoPorId))}, ${e(textoDePuesto(p, c.puestoFirma))}${c.renombre ? ` · +${c.renombre} de renombre al acabar` : ''}</small>
       <span class="merc-acciones-botones">
@@ -619,9 +625,8 @@ function htmlCesion(p: ProyeccionJugador, c: ContratoMercenario, yo: Puestos, e:
 
 /** La barra de órdenes: solo se encienden las que admiten todos los marcados, y el objetivo se elige entre los que valen. */
 function htmlBarraOrdenes(p: ProyeccionJugador, contratos: ContratoMercenario[], yo: Puestos, e: Escapar): string {
-  const miembros = p.facciones.find((f) => f.id === p.faccionId)?.miembros ?? [];
   const elegidos = contratos.filter((c) => marcados.has(c.mercenarioId));
-  const posibles = TIPOS_ORDEN.filter((t) => elegidos.length > 0 && elegidos.every((c) => ordenesPosibles(yo, c, miembros.find((m) => m.heroeId === c.mercenarioId)?.residenciaId).has(t)));
+  const posibles = TIPOS_ORDEN.filter((t) => elegidos.length > 0 && elegidos.every((c) => ordenesPosibles(yo, c).has(t)));
   if (!(posibles as string[]).includes(tipoElegido) && posibles.length) tipoElegido = posibles[0]!;
   const propios = objetivosPropios(p);
   // `guardar` de un defensor o un escolta solo vale sobre el objetivo de su contrato: si todos los marcados comparten uno, es ese; si no, ninguno.
@@ -654,39 +659,41 @@ function htmlBarraOrdenes(p: ProyeccionJugador, contratos: ContratoMercenario[],
   </div>`;
 }
 
-/** La pestaña «Mercenarios» de la Facción: lo que pide atención arriba, la barra de órdenes y los contratos, del que vence antes al permanente. */
-export function htmlMercenariosFaccion(p: ProyeccionJugador, e: Escapar): string {
+/** Dónde enchufar lo que decide quien firmó un contrato de plaza (la pieza de 1 entre 3, los premios de tropa y los puntos): recibe el contenedor de la ficha
+ * y el contrato. Lo llena el bloque del Séquito, que es el mismo para el comandante y para el firmante. */
+// shortcut: de momento no pinta nada, queda el sitio; cuando el bloque reutilizable del Séquito exista, se llama aquí.
+export function montarDecisionesDelFirmante(_contenedor: HTMLElement, _contrato: ContratoMercenario): void {}
+
+/** La ventana «Mercenarios» de la plaza: lo que pide atención arriba, la barra de órdenes y los contratos de la plaza, del que vence antes al permanente. */
+export function htmlMercenariosPlaza(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const f = p.facciones.find((x) => x.id === p.faccionId);
-  if (!f) return '';
-  const contratos = f.contratos ?? [];
+  const contratos = a.contratos ?? [];
   for (const c of contratos) vistos.set(c.mercenarioId, c);
   const yo = misPuestos(p);
   // Fuera de la selección quien ya no está o ya no recibe órdenes tuyas (otro cargo, contrato acabado).
-  const residencia = (id: string) => f.miembros?.find((m) => m.heroeId === id)?.residenciaId;
   for (const id of [...marcados]) {
     const c = contratos.find((x) => x.mercenarioId === id);
-    if (!c || ordenesPosibles(yo, c, residencia(id)).size === 0) marcados.delete(id);
+    if (!c || ordenesPosibles(yo, c).size === 0) marcados.delete(id);
   }
-  const info = ayuda('faccion:mercenarios', 'Se contratan en persona, en el tablón de un campamento de mercenarios. Sin orden un mercenario solo se defiende. Ordena quien le alcanza: el Rey y el Embajador a todos; el General, el Gobernador y el Maestro de Caravanas a los de su plaza. Una orden solo la cambia un cargo de igual o más rango que quien la dio.');
+  const info = ayuda('plaza:mercenarios', 'Los mercenarios a sueldo de esta plaza. Se contratan en persona, en el tablón de un campamento de mercenarios. Sin orden un mercenario solo se defiende. Ordena quien le alcanza: el Rey y el Embajador a todos; el General, el Gobernador y el Maestro de Caravanas a los de su plaza. Una orden solo la cambia un cargo de igual o más rango que quien la dio.');
   const temporales = contratos.filter((c) => c.trabajo !== 'permanente').length;
   const resumen = `<div class="faction-stats merc-resumen">
     <div><span>A sueldo</span><strong>${contratos.length}</strong></div>
     <div><span>Temporales</span><strong>${temporales}</strong></div>
-    <div><span>Permanentes</span><strong>${contratos.length - temporales}${f.capacidad ? ` / ${f.capacidad.permanentesMaximo}` : ''}</strong></div>
+    <div title="El tope de permanentes es de toda la Facción"><span>Permanentes</span><strong>${contratos.length - temporales}${f?.capacidad ? ` · Facción ${f.capacidad.permanentes} / ${f.capacidad.permanentesMaximo}` : ''}</strong></div>
     <div class="${contratos.some((c) => !c.orden) ? 'merc-aviso' : ''}"><span>Sin orden</span><strong>${contratos.filter((c) => !c.orden).length}</strong></div>
   </div>`;
   const ordenados = [...contratos].sort((a, b) => (a.venceEn ?? Infinity) - (b.venceEn ?? Infinity));
-  const valorar = htmlValorar(p, e, false);
-  return `<section class="faccion-mercenarios">
+  return `<section class="plaza-mercenarios">
     <div class="merc-tablon-cab"><h3>Mercenarios${info}</h3></div>
-    ${valorar}
-    ${contratos.length ? `${resumen}${htmlBarraOrdenes(p, contratos, yo, e)}<div class="merc-contratos">${ordenados.map((c) => htmlContrato(p, c, yo, e)).join('')}</div>`
-    : '<p class="mapa-lista-vacia">Tu Facción no tiene mercenarios a sueldo. Se contratan en persona en el tablón de un campamento de mercenarios (pestaña «Mercenarios» del campamento).</p>'}
+    ${htmlValorar(p, e, false)}
+    ${contratos.length ? `${resumen}${htmlBarraOrdenes(p, contratos, yo, e)}<div class="merc-contratos">${ordenados.map((c) => htmlContrato(p, a, c, yo, e)).join('')}</div>`
+    : '<p class="mapa-lista-vacia">Esta plaza no tiene mercenarios a sueldo.</p>'}
     <p class="faction-error" role="alert" data-merc-error></p>
   </section>`;
 }
 
-export function cablearMercenariosFaccion(raiz: HTMLElement, ejecutar: Ejecutar, repintar: () => void): void {
+export function cablearMercenariosPlaza(raiz: HTMLElement, a: Asentamiento, ejecutar: Ejecutar, repintar: () => void): void {
   const error = (m: string): void => { const el = raiz.querySelector<HTMLElement>('[data-merc-error]'); if (el) el.textContent = m; };
   const con = (selector: string, tipo: string, params: (b: HTMLButtonElement) => object | null | Promise<object | null>, despues?: (b: HTMLButtonElement) => void): void => {
     raiz.querySelectorAll<HTMLButtonElement>(selector).forEach((b) => b.addEventListener('click', async () => {
@@ -738,51 +745,16 @@ export function cablearMercenariosFaccion(raiz: HTMLElement, ejecutar: Ejecutar,
   });
   con('[data-merc-despedir]', 'despedirMercenario', async (b) => (await confirmar('El oro pagado no se devuelve, pierde el renombre de este contrato y tu Facción tardará en poder recontratarlo.', { titulo: '¿Despedirlo?', aceptar: 'Despedir' }) ? { mercenarioId: b.dataset.mercDespedir } : null));
   cablearValorar(raiz, ejecutar, error, repintar);
+  raiz.querySelectorAll<HTMLElement>('[data-merc-decisiones]').forEach((caja) => {
+    const c = a.contratos?.find((x) => x.mercenarioId === caja.dataset.mercDecisiones);
+    if (c) montarDecisionesDelFirmante(caja, c);
+  });
   con('[data-merc-ceder]', 'proponerCesion', (b) => {
     const a = raiz.querySelector<HTMLSelectElement>(`[data-merc-ceder-a="${b.dataset.mercCeder}"]`)?.value;
     if (!a) { error('Elige a quién cederlo.'); return null; }
     return { mercenarioId: b.dataset.mercCeder, comandanteId: a };
   });
   con('[data-merc-revocar]', 'acabarCesion', async (b) => (await confirmar('Vuelve al pool de la Facción al momento, sin despido. Lo que su comandante le prestó vuelve a él.', { titulo: '¿Revocar la cesión?', aceptar: 'Revocar' }) ? { mercenarioId: b.dataset.mercRevocar } : null));
-}
-
-// ── el héroe mercenario ──
-
-/** Para un héroe mercenario: su contrato con la orden vigente, su ficha entera y el premio de rango. Vacío si nunca se ofreció. */
-export function htmlHeroeMercenario(p: ProyeccionJugador, e: Escapar): string {
-  const h = p.heroe;
-  if (!h.fichaMercenario && !h.contrato) return '';
-  const c = h.contrato;
-  const contrato = c
-    ? `<div class="merc-linea"><span class="merc-linea-icono">${TRABAJO[c.trabajo]?.icono ?? '•'}</span><span><strong>${e(TRABAJO[c.trabajo]?.nombre ?? c.trabajo)}</strong> para ${e(p.facciones.find((f) => f.id === c.faccionId)?.nombre ?? c.faccionId)}${c.trabajo === 'permanente' ? '' : ` · ${e(textoDeObjetivo(p, c.objetivo))}`}</span></div>
-      <div class="merc-tiempo"><span>⏳ ${c.venceEn !== undefined ? `Vence en ${textoEnTiempoReal(Math.max(0, c.venceEn - p.instante))}` : 'Permanente'}</span></div>
-      <div class="merc-linea merc-orden-actual">${c.orden ? `<span class="merc-orden-icono">${ORDEN[c.orden.tipo]?.icono ?? '•'}</span><span><strong>${e(ORDEN[c.orden.tipo]?.nombre ?? c.orden.tipo)}</strong> ${e(textoDeObjetivo(p, c.orden.objetivo))}<small>${e(c.orden.puesto ? `de ${textoDePuesto(p, c.orden.puesto)}` : 'orden inicial')}</small></span>` : '<span class="merc-sin-orden">Sin orden: solo te defiendes</span>'}</div>
-      ${c.finAplazado ? `<small class="merc-motivo">El contrato ya acabó (${e(FIN[c.finAplazado] ?? c.finAplazado)}): sales al terminar la batalla.</small>` : ''}`
-    : '<p class="asent-lado-nota">Sin contrato.</p>';
-  const f = h.fichaMercenario;
-  const licencia = (p.mercadoCampamento?.reclutamiento?.tropas ?? []).filter((t) => t.desbloqueada).map((t) => t.tropaId);
-  const tropas = [...new Set([...LEVA_PROPIA, ...licencia])];
-  const premio = f && f.premios > 0
-    ? `<div class="merc-premio"><strong>🎖 ${f.premios} escuadra${f.premios === 1 ? '' : 's'} de premio de rango</strong><div class="merc-ordenar-fila"><select class="form-input" data-merc-premio-tropa>${tropas.map((t) => `<option value="${e(t)}">${e(nombreTropa(t))}</option>`).join('')}</select><button class="btn-primary" type="button" data-merc-premio title="En tu campamento base">Reclamar</button></div></div>`
-    : '';
-  return `<section class="heroe-mercenario">
-    <strong class="heroe-sub">Mercenario${ayuda('heroe:mercenario', 'Tu contrato, tu orden y tu ficha. El premio de rango se reclama en tu campamento base.')}</strong>
-    ${contrato}
-    ${f ? htmlFichaMercenario(f, e) : ''}
-    ${premio}
-    <p class="faction-error" role="alert" data-merc-error></p>
-  </section>`;
-}
-
-export function cablearHeroeMercenario(raiz: HTMLElement, ejecutar: Ejecutar): void {
-  const b = raiz.querySelector<HTMLButtonElement>('[data-merc-premio]');
-  b?.addEventListener('click', async () => {
-    b.disabled = true;
-    const m = await ejecutar('reclamarPremioDeRango', { tropaId: raiz.querySelector<HTMLSelectElement>('[data-merc-premio-tropa]')?.value ?? '' });
-    b.disabled = false;
-    const el = raiz.querySelector<HTMLElement>('[data-merc-error]');
-    if (el) el.textContent = m ?? '';
-  });
 }
 
 // ── los hechos ──
@@ -803,7 +775,7 @@ export function textoDeHechoMercenario(codigo: string, d: Record<string, unknown
   switch (codigo) {
     case 'mercenarios.contratado': return d.comandante !== undefined ? `${quien} entra en tu Séquito${pagado(d)}.` : `${quien} entra a sueldo de tu Facción${pagado(d)}.`;
     case 'mercenarios.prorrogado': return `Se prorroga el contrato de ${quien}${pagado(d)}.`;
-    case 'mercenarios.terminado': return `Acaba el contrato de ${quien}: ${FIN[String(d.motivo ?? '')] ?? String(d.motivo ?? 'terminado')}. Puedes valorarlo en ${d.comandante !== undefined ? 'Base › Séquito' : 'Facción › Mercenarios'}.`;
+    case 'mercenarios.terminado': return `Acaba el contrato de ${quien}: ${FIN[String(d.motivo ?? '')] ?? String(d.motivo ?? 'terminado')}. Puedes valorarlo en ${d.comandante !== undefined ? 'Base › Séquito' : 'el botón «Mercenarios» de su plaza'}.`;
     case 'mercenarios.valorado': return `${quien} recibe su valoración.`;
     case 'mercenarios.ordenado': return `${quien} recibe la orden ${orden}.`;
     case 'mercenarios.orden_cumplida': return `${quien} cumple la orden ${orden}.`;
@@ -812,11 +784,6 @@ export function textoDeHechoMercenario(codigo: string, d: Record<string, unknown
       return `Caduca la orden ${orden} de ${quien}: ${motivo[String(d.motivo ?? '')] ?? String(d.motivo ?? '')}. Sin orden, solo se defiende.`;
     }
     case 'mercenarios.mudado': return `${quien} se muda a otra plaza.`;
-    case 'mercenarios.ofrecido': return 'Te ofreces en el tablón de tu campamento.';
-    case 'mercenarios.oferta_retirada': return 'Retiras tu oferta del tablón.';
-    case 'mercenarios.rango_subido': return `Subes a ${RANGO_MERCENARIO[RANGO_POR_NUMERO[Number(d.rango ?? 0)] ?? ''] ?? `rango ${String(d.rango ?? '')}`}: tienes una escuadra de premio por reclamar.`;
-    case 'mercenarios.medalla': return `Ganas una medalla de ${GRADO[Number(d.grado ?? 0)] ?? ''}.`;
-    case 'mercenarios.premio_reclamado': return 'Reclamas tu escuadra de premio de rango.';
     case 'mercenarios.mando_xp': return `Ganas ${String(d.xp ?? 0)} de Mando con tu Séquito (llevas ${Number(d.total ?? 0).toLocaleString('es-ES')}).`;
     case 'mercenarios.mando_nivel': return `Subes a Mando ${String(d.nivel ?? '')}: tu Séquito tiene ${String(d.plazas ?? '')} plaza${Number(d.plazas) === 1 ? '' : 's'}.`;
     case 'mercenarios.aviso_vencimiento': return `El contrato de ${quien} vence en ${String(d.horas ?? '')} h: renuévalo en Base › Séquito.`;
@@ -827,7 +794,6 @@ export function textoDeHechoMercenario(codigo: string, d: Record<string, unknown
     case 'mercenarios.cesion_caducada': return `Caduca la cesión de ${quien}: sigue en la Facción.`;
     case 'mercenarios.cedido': return `${quien} pasa al Séquito de ${p ? nombreDeHeroe(p, `heroe-${String(d.comandante)}`) : 'un ciudadano'}.`;
     case 'mercenarios.cesion_acabada': return `${quien} vuelve al pool de la Facción.`;
-    case 'mercenarios.leva_recibida': return `Recibes tu leva propia (${String(d.escuadras ?? '')} escuadras).`;
     default: return null;
   }
 }

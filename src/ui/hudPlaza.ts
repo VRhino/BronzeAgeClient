@@ -458,5 +458,7 @@ export const ICONO_RIEL = {
   // un estandarte con su asta: unirse a un ejército que pasa
   ejercito: `<svg class="icono-edificio" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path ${R} d="M10 5h15l-4 5 4 5H10Z"/><path ${T} d="M10 3v26M6 29h8M10 5h15l-4 5 4 5H10"/></svg>`,
   // la lira de los Aedas: dos brazos curvos, el yugo arriba, la caja abajo y las cuerdas
+  // dos espadas cruzadas
+  mercenarios: `<svg class="icono-edificio" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path ${T} d="M5 5l16 16M27 5L11 21M16 22l6-6M16 22l-6-6M21 21l5 5M11 21l-5 5"/></svg>`,
   aedas: `<svg class="icono-edificio" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path ${R} d="M10 22c0 4 12 4 12 0v-2H10Z"/><path ${T} d="M11 20C7 15 7 9 10 5M21 20c4-5 4-11 1-15M8 7h16M13 7v14M16 7v14M19 7v14"/></svg>`,
 } as const;

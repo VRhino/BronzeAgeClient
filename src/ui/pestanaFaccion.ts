@@ -38,7 +38,6 @@ export const PESTANAS_FACCION = [
   ['tecnologia', 'Tecnología'],
   ['tablon', 'Tablón'],
   ['misiones', 'Misiones'],
-  ['mercenarios', 'Mercenarios'],
   ['diplomacia', 'Diplomacia'],
   ['ajustes', 'Ajustes del Rey'],
 ] as const;

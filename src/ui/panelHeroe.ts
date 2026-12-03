@@ -3,13 +3,12 @@
 // (coste de Liderazgo de cada escuadra, lo que suma cada loadout, cupo y ocupación de la guarnición): aquí no se
 // decide ninguna regla, solo se suma el loadout que se está editando para avisar antes de guardar. Quien valida
 // es el backend (`heroe.invalido`).
-import { borrarLoadout, ejecutarComando, guardarLoadout, repartirPuntos, type ProyeccionJugador, type RespuestaComando } from '../apiCliente';
+import { borrarLoadout, guardarLoadout, repartirPuntos, type ProyeccionJugador, type RespuestaComando } from '../apiCliente';
 import type { AtributoHeroe, HeroeProyectado, Loadout } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { estadoCliente } from './estadoCliente';
 import { confirmar } from './dialogo';
 import { iconoEnFila } from './iconosTropa';
-import { cablearHeroeMercenario, htmlHeroeMercenario } from './mercenarios';
 
 /** Manda el comando, comprueba `resultado.ok` y refresca; devuelve el mensaje de error o `null`. Lo pone `main.ts`. */
 export type Aplicar = (peticion: Promise<RespuestaComando>) => Promise<string | null>;
@@ -95,13 +94,13 @@ export function dondeEsta(heroe: HeroeProyectado, proyeccion: ProyeccionJugador)
   return `en ${plaza?.nombre ?? u.asentamientoId}`;
 }
 
-/** La pestaña «Héroe» de la Base: herido, los atributos con su reparto y, si es mercenario, su ficha. Nivel, Liderazgo y monedas van en el lateral. */
-export function htmlFichaHeroe(h: HeroeProyectado, proyeccion: ProyeccionJugador, e: Escapar): string {
+/** La pestaña «Héroe» de la Base: herido, los atributos con su reparto. Nivel, Liderazgo y monedas van en el lateral. */
+// `_e` queda por el llamador (`basePersonal.ts`, del otro encargo): se quita cuando él lo toque.
+export function htmlFichaHeroe(h: HeroeProyectado, proyeccion: ProyeccionJugador, _e: Escapar): string {
   const herido = minutosHerido(proyeccion);
   return `
     ${herido !== null ? `<p class="heroe-herido">Herido: ${herido} min. No atacas, no persigues y tus escuadras no combaten.</p>` : ''}
     ${htmlAtributos(h)}
-    ${htmlHeroeMercenario(proyeccion, e)}
     <p class="faction-error" data-campo="error" role="alert"></p>`;
 }
 
@@ -159,7 +158,6 @@ export function cablearHeroe(panel: HTMLElement, h: HeroeProyectado, aplicar: Ap
     repintar();
   };
   const loadout = (id: string | undefined): Loadout | undefined => h.loadouts.find((l) => l.id === id);
-  cablearHeroeMercenario(panel, async (tipo, params) => { const m = await aplicar(ejecutarComando(gameId, tipo, params)); if (!m) repintar(); return m; });
 
   // Los puntos se van poniendo con + y − (nada se manda hasta «Confirmar»).
   panel.querySelectorAll<HTMLButtonElement>('[data-atr-mas]').forEach((b) => b.addEventListener('click', () => {

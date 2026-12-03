@@ -3431,8 +3431,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-valorar-fila small { font-size: 0.72rem; color: var(--text-secondary); }
 .merc-marca { display: inline-flex; align-items: center; gap: 2px; font-size: 0.66rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--bronce); color: var(--oro); background: rgba(0, 0, 0, 0.3); vertical-align: middle; }
 .merc-marca-perm { border-color: var(--oro); }
-.merc-premio { display: flex; flex-direction: column; gap: 5px; padding: 6px 8px; border: 1px solid var(--oro); border-radius: 8px; background: rgba(216, 184, 120, 0.08); }
-.heroe-mercenario { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
 .merc-oferta [hidden], .merc-contrato [hidden], .merc-barra-ordenes [hidden] { display: none !important; }
 .merc-rango-nombre { color: var(--oro); font-weight: 700; }
 .merc-renombre-texto { font-size: 0.72rem; color: var(--text-secondary); }
