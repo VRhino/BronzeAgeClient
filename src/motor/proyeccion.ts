@@ -134,7 +134,6 @@ function faccion(f: pb.Faccion, ahora: number): d.Faccion {
     capitalId: f.capitalId, derrotadaPor: f.derrotadaPor, esBot: f.esBot,
     liga: f.liga ? { miembrosIds: f.liga.miembrosIds, tieneVasallaje: f.liga.tieneVasallaje, granReyId: f.liga.granReyId } : undefined,
     miembros: f.miembros.length ? f.miembros.map((m) => ({ heroeId: m.heroeId, residenciaId: m.residenciaId, cargos: m.cargos, participacion: Number(m.participacion), marca: m.marca })) : undefined,
-    contratos: f.contratos.length ? f.contratos.map(contrato) : undefined,
     capacidad: f.capacidad ? { miembros: f.capacidad.miembros, miembrosMaximo: f.capacidad.miembrosMaximo, permanentes: f.capacidad.permanentes, permanentesMaximo: f.capacidad.permanentesMaximo } : undefined,
     tablon: f.tablon ? tablon(f.tablon) : undefined,
     capFundacion: f.capFundacion ? { cap: f.capFundacion.cap, plazas: f.capFundacion.plazas, caravanas: f.capFundacion.caravanas } : undefined,
@@ -240,6 +239,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     cupoGuarnicion: a.cupoGuarnicion,
     guarnicion: a.guarnicion.length ? a.guarnicion.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
     mercenariosRegion: a.mercenariosRegion.length ? a.mercenariosRegion.map(ofertaMercenario) : undefined,
+    contratos: a.contratos.length ? a.contratos.map(contrato) : undefined,
   };
 }
 
@@ -449,7 +449,7 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     cupoGuarnicion: h.cupoGuarnicion,
     guarnicionOcupada: propias.filter((e) => e.enGuarnicion).reduce((s, e) => s + e.cantidad, 0),
     heridoHasta: instante(h.heridoHastaMs), desconectaEn: instante(h.desconectaEnMs),
-    contrato: h.contrato ? contrato(h.contrato) : undefined, fichaMercenario: h.fichaMercenario ? fichaMercenario(h.fichaMercenario) : undefined, contratado: h.contratado,
+    contratado: h.contratado,
     sequito: h.sequito.length ? h.sequito.map(contrato) : undefined,
     mando: h.mando ? { xp: h.mando.xp, nivel: h.mando.nivel, plazas: h.mando.plazas } : undefined,
     lealtades: h.lealtades.length ? h.lealtades.map((l) => ({ mercenarioId: l.mercenarioId, valor: l.valor, descuentoPct: l.descuentoPct })) : undefined,
@@ -494,7 +494,7 @@ function contrato(c: pb.Contrato): d.ContratoMercenario {
   return {
     mercenarioId: c.mercenarioId, faccionId: c.faccionId, asentamientoId: c.asentamientoId, trabajo: c.trabajo, objetivo: objetivoMercenario(c.objetivo),
     plazoDias: c.plazoDias, firmadoPorId: c.firmadoPorId, puestoFirma: c.puestoFirma, firmadoEn: instante(c.firmadoEnMs), venceEn: instante(c.venceEnMs),
-    campamentoBaseId: c.campamentoBaseId, orden: c.orden ? ordenMercenario(c.orden) : undefined, finAplazado: c.finAplazado, renombre: c.renombre,
+    campamentoBaseId: c.campamentoBaseId, orden: c.orden ? ordenMercenario(c.orden) : undefined, finAplazado: c.finAplazado, retenidoHasta: instante(c.retenidoHastaMs), renombre: c.renombre,
     comandanteId: c.comandanteId, cesion: c.cesion ? propuestaCesion(c.cesion) : undefined, devolucionAplazada: c.devolucionAplazada || undefined,
     renovacionAutomaticaDias: c.renovacionAutomaticaDias,
     // lo de abajo solo llega en `Heroe.sequito`, para su comandante

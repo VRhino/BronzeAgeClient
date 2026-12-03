@@ -90,8 +90,6 @@ export interface Faccion {
   miembros?: MiembroFaccion[];
   /** Solo la propia: el tablón de misiones recurrentes de la Facción. */
   tablon?: Tablon;
-  /** Solo la propia: sus contratos de mercenarios vigentes (motor 7aa44b9, Mercenarios_Por_Contrato §10). */
-  contratos?: ContratoMercenario[];
   /** Solo la propia (entrada 82, Diplomacia_Facciones §3.5): miembros sin marca y permanentes, cada uno con el máximo de su nivel. */
   capacidad?: { miembros: number; miembrosMaximo: number; permanentes: number; permanentesMaximo: number };
   /** Solo la propia (motor 95e8eaa4): el cap de plazas por el nivel de la Facción, sus plazas de hoy y sus Caravanas de Fundación vivas. */
@@ -338,6 +336,8 @@ export interface Asentamiento {
   tablon?: Tablon;
   /** Las escuadras (`esc-N`) de la guarnición de la plaza, de todos sus residentes (motor `guarnicion_ids`): solo ids, sin dueño ni tropa. */
   guarnicionIds?: string[];
+  /** Los mercenarios de la plaza (motor 2026-12-03, `Asentamiento.contratos`): su pool, temporales y permanentes, cedidos incluidos. Solo en la plaza propia. */
+  contratos?: ContratoMercenario[];
   /** De quién es cada escuadra de la guarnición (motor 7a6a0c48, `Asentamiento.guarnicion`): tropa, hombres y héroe, en el orden de `guarnicionIds`. */
   guarnicion?: { tropaId: string; cantidad: number; heroeId: string }[];
   /** Solo de dentro y con una Taberna activa (tanda 69 §8): el tablón de mercenarios de los campamentos de la región de la plaza, gratis. */
@@ -1028,10 +1028,6 @@ export interface HeroeProyectado {
   heridoHasta?: number;
   /** Sin ningún cliente conectado (Doc 1.10.6): sale del mundo en este instante si no vuelve antes. */
   desconectaEn?: number;
-  /** Mercenario con contrato: el suyo, con la orden vigente (solo en su propio héroe). */
-  contrato?: ContratoMercenario;
-  /** Mercenario: su ficha entera. */
-  fichaMercenario?: FichaMercenario;
   /** Su Séquito (entrada 82): los contratos personales que paga y los permanentes cedidos, en su orden de prioridad. Solo en el héroe propio. */
   sequito?: ContratoMercenario[];
   /** Su Mando: la XP, el nivel (1 a 50) y las plazas del Séquito que abre. */
@@ -1117,6 +1113,8 @@ export interface ContratoMercenario {
   orden?: OrdenMercenario;
   /** El contrato ya acabó y espera a que acabe su batalla: plazo | despido | plaza_perdida | sin_ciudadanos | faccion_perdida. */
   finAplazado?: string;
+  /** Venció su contrato personal y sigue en el Séquito hasta este instante: su comandante aún puede renovarlo. */
+  retenidoHasta?: number;
   /** Renombre ganado con este contrato y aún sin apuntar. */
   renombre: number;
   /** El comandante de su Séquito (entrada 82): quien lo paga o, en un permanente, a quien está cedido. */
