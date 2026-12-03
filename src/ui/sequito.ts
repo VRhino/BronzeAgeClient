@@ -13,10 +13,12 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeTropa } from './ejercitos';
 import { iconoMini } from './iconosTropa';
 import { cablearValorar, htmlValorar, insigniaDeRango, miPosicion, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlSelect, textoDeObjetivo } from './mercenarios';
+import { pintarLoQueDecides } from './mercenarioDecide';
+import { tieneQueDecidir } from './mercenarioDecideReglas';
 import { nombreDeHeroe } from './nombres';
 import { HUECOS, htmlFichaDePieza, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto } from './objetosHeroe';
 import type { Ejecutar } from './panelCarro';
-import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, xpParaNivel, type ReglasMando } from './sequitoReglas';
+import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, puedeJuramentar, xpParaNivel, type ReglasMando } from './sequitoReglas';
 
 type Escapar = (s: string) => string;
 type Panel = 'equipo' | 'loadout';
@@ -34,10 +36,14 @@ const reglasMando = (): ReglasMando | null => bloqueDeDatos<ReglasMando>('MANDO_
 const lealtadDe = (p: ProyeccionJugador, id: string) => p.heroe.lealtades?.find((l) => l.mercenarioId === id);
 const cedido = (c: ContratoMercenario): boolean => c.trabajo !== 'servicio_personal';
 
+/** Las elecciones de pieza de mercenarios que ya no están en tu Séquito: sobreviven al contrato. */
+const piezasDeOtros = (p: ProyeccionJugador) => (p.heroe.eleccionesPieza ?? []).filter((x) => x.venceEn > p.instante && !(p.heroe.sequito ?? []).some((c) => c.mercenarioId === x.mercenarioId));
+
 /** Lo que pide atención en la pestaña: cesiones por contestar, contratos que vencen en menos de un día y los acabados por valorar. */
 export function sequitoPideAtencion(p: ProyeccionJugador): number {
   const vence = (p.heroe.sequito ?? []).filter((c) => c.venceEn !== undefined && c.venceEn - p.instante < 86_400_000).length;
-  return vence + (p.heroe.cesiones ?? []).filter((x) => !x.aceptada).length + pendientesDeValorar(p, true);
+  const aDecidir = (p.heroe.sequito ?? []).filter((c) => tieneQueDecidir(p, c.mercenarioId, c)).length + piezasDeOtros(p).length;
+  return vence + aDecidir + (p.heroe.cesiones ?? []).filter((x) => !x.aceptada).length + pendientesDeValorar(p, true);
 }
 
 // ── el Mando ──
@@ -82,6 +88,15 @@ function htmlCesiones(p: ProyeccionJugador, e: Escapar): string {
   }).join('');
 }
 
+// ── la consigna ──
+
+/** Las piezas prestadas que no cupieron en tu mochila al volver (la casilla es el índice). */
+function htmlConsigna(p: ProyeccionJugador, e: Escapar): string {
+  const piezas = p.heroe.consigna ?? [];
+  if (!piezas.length) return '';
+  return `<div class="seq-consigna"><strong>Tu consigna${ayuda('base:consigna', 'Las piezas que prestaste y no cupieron en tu mochila al volver esperan aquí. Haz hueco y recógelas: nunca se pierden.')}</strong>${piezas.map((x, i) => `<div class="seq-cesion"><span class="seq-cesion-icono" aria-hidden="true">${iconoDeObjeto(x.itemDefinitionId)}</span><span><strong>${e(nombreDeObjeto(x.itemDefinitionId))}</strong></span><span class="seq-botones"><button class="btn-primary" type="button" data-seq-recoger="${i}">Recoger</button></span></div>`).join('')}</div>`;
+}
+
 // ── la carta de cada mercenario ──
 
 function htmlOrden(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): string {
@@ -112,8 +127,11 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const acabando = !!c.finAplazado || !!c.devolucionAplazada;
   const total_ = (c.plazoDias ?? 0) * 86_400_000;
   const queda = c.venceEn !== undefined ? Math.max(0, c.venceEn - p.instante) : undefined;
+  const retenido = c.retenidoHasta !== undefined;
   const tiempo = cedido(c)
     ? '<span>Permanente cedido por tu Facción</span>'
+    : c.juramentado ? '<span>⚔ Juramentado: su contrato no vence nunca</span>'
+    : retenido ? `<span class="seq-retenido">Su contrato venció: se queda ${textoEnTiempoReal(Math.max(0, c.retenidoHasta! - p.instante))}. Renuévalo para que siga.</span>`
     : `<span>${queda !== undefined ? `Quedan ${textoEnTiempoReal(queda)}` : ''}</span>${queda !== undefined && total_ > 0 ? `<div class="merc-plazo${queda < 86_400_000 ? ' pronto' : ''}"><span style="width:${Math.min(100, (queda / total_) * 100).toFixed(1)}%"></span></div>` : ''}`;
   const o = c.orden;
   const conmigo = o?.tipo === 'unirse' && o.objetivo?.campo === 'heroeId' && o.objetivo.id === p.heroeId;
@@ -121,9 +139,9 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const ordenes = acabando ? '' : `<div class="merc-ordenes">${boton('conmigo', '⚑', 'Contigo', conmigo)}${p.faccionId ? boton('guardar', '🛡', 'Guardar', o?.tipo === 'guardar' || ordenAbierta?.id === c.mercenarioId && ordenAbierta.tipo === 'guardar') : ''}${boton('ir_a', '➜', 'Ir a', o?.tipo === 'ir_a' || ordenAbierta?.id === c.mercenarioId && ordenAbierta.tipo === 'ir_a')}</div>
     ${ordenAbierta?.id === c.mercenarioId ? htmlFilaDeOrden(p, c, ordenAbierta.tipo, e) : ''}`;
   const descuento = l?.descuentoPct ? ` con tu −${l.descuentoPct} %` : '';
-  const renovar = cedido(c) || acabando ? '' : `<div class="seq-seccion">Renovar a distancia, con tus monedas${descuento}${ayuda('base:renovar', 'Añade el plazo al vencimiento que ya tiene y pagas la tarifa de hoy en monedas. Renovar suma lealtad, una vez al día. La automática lo renueva sola al vencer si te llegan las monedas.')}</div>
+  const renovar = cedido(c) || acabando || c.juramentado ? '' : `<div class="seq-seccion">Renovar a distancia, con tus monedas${descuento}${ayuda('base:renovar', 'Añade el plazo al vencimiento que ya tiene y pagas la tarifa de hoy en monedas. Renovar suma lealtad, una vez al día. La automática lo renueva sola al vencer si te llegan las monedas.')}</div>
     <div class="seq-renovar">${PLAZOS.map((d) => `<button type="button" class="seq-ficha" data-seq-renovar="${id}" data-plazo="${d}"${p.heroe.monedas > 0 ? '' : ' disabled title="No tienes monedas"'}>+${dias(d)}</button>`).join('')}
-      <span class="seq-auto">Automática ${[0, ...PLAZOS].map((d) => `<button type="button" class="merc-chip${(c.renovacionAutomaticaDias ?? 0) === d ? ' activo' : ''}" data-seq-auto="${id}" data-plazo="${d}">${d ? `${d} d` : 'No'}</button>`).join('')}</span></div>`;
+      <span class="seq-auto">Automática ${[0, ...PLAZOS].map((d) => `<button type="button" class="merc-chip${(c.renovacionAutomaticaDias ?? 0) === d ? ' activo' : ''}" data-seq-auto="${id}" data-plazo="${d}">${d ? `${d} d` : 'No'}</button>`).join('')}</span></div>${puedeJuramentar(p, c) ? `<div class="seq-renovar"><button type="button" class="seq-ficha" data-seq-juramentar="${id}" title="Con su lealtad al tope: pagas una vez la tarifa del juramento y su contrato no vence nunca">⚔ Juramentar</button></div>` : ''}`;
   const j = juntos(p, c);
   const panelBtn = (que: Panel, nombre: string) => (`<button class="btn-secondary${abierto?.id === c.mercenarioId && abierto.que === que ? ' activo' : ''}" type="button" data-seq-panel="${que}" data-merc="${id}">${nombre}</button>`);
   const juntosHtml = acabando ? '' : j
@@ -138,6 +156,7 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
     <div class="seq-fila"><span class="seq-ico">♥</span><span>Lealtad ${l?.valor ?? 0}</span><div class="seq-barra seq-leal"><i style="width:${l?.valor ?? 0}%"></i></div><span class="seq-desc">${l?.descuentoPct ? `−${l.descuentoPct} %` : 'sin descuento'}</span></div>
     <div class="seq-fila"><span class="seq-ico">⏳</span>${tiempo}</div>
     <div class="merc-linea merc-orden-actual">${htmlOrden(p, c, e)}</div>
+    ${tieneQueDecidir(p, c.mercenarioId, c) ? `<div class="dec-contenedor" data-seq-decide="${id}"></div>` : ''}
     ${ordenes}${renovar}
     <footer class="seq-pie">${juntosHtml}<span class="seq-pie-fin">${final}</span></footer>
   </article>`;
@@ -217,7 +236,7 @@ export function htmlSequito(p: ProyeccionJugador, e: Escapar): string {
   const j = !!c && juntos(p, c);
   const panel = !c || !j ? '' : abierto!.que === 'equipo' ? htmlEquipo(p, c, e) : htmlLoadout(p, c, e);
   if (!panel) abierto = null;
-  return `${htmlMando(p)}${htmlCesiones(p, e)}${htmlValorar(p, e, true)}
+  return `${htmlMando(p)}${htmlCesiones(p, e)}${htmlConsigna(p, e)}${piezasDeOtros(p).map((x) => `<div class="dec-contenedor" data-seq-decide="${e(x.mercenarioId)}"></div>`).join('')}${htmlValorar(p, e, true)}
     <div class="seq-cartas">${sequito.map((x, i) => htmlCarta(p, x, i, sequito.length, e)).join('')}${huecos}</div>
     ${panel}
     <p class="faction-error" role="alert" data-seq-error></p>`;
@@ -237,6 +256,12 @@ export function cablearSequito(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
     }));
   const ids = (p.heroe.sequito ?? []).map((c) => c.mercenarioId);
   const priorizar = async (id: string, a: number): Promise<void> => { error(await ejecutar('priorizarSequito', { mercenarioIds: moverEnLista(ids, id, a) })); };
+
+  // Lo que decides de cada mercenario (también las piezas de quien ya no está en el Séquito).
+  raiz.querySelectorAll<HTMLElement>('[data-seq-decide]').forEach((cont) => {
+    const id = cont.dataset.seqDecide!;
+    pintarLoQueDecides(cont, p, id, (p.heroe.sequito ?? []).find((c) => c.mercenarioId === id), ejecutar, repintar);
+  });
 
   // Prioridad: flechas y arrastrar (en el móvil, las flechas).
   raiz.querySelectorAll<HTMLButtonElement>('[data-seq-mover]').forEach((b) => b.addEventListener('click', () => void priorizar(b.dataset.seqMover!, Number(b.dataset.a))));
@@ -276,6 +301,8 @@ export function cablearSequito(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
 
   con('[data-seq-renovar]', 'prorrogarContrato', (b) => ({ mercenarioId: b.dataset.seqRenovar, plazoDias: Number(b.dataset.plazo), pagarCon: 'monedas' }));
   con('[data-seq-auto]', 'configurarRenovacion', (b) => ({ mercenarioId: b.dataset.seqAuto, plazoDias: Number(b.dataset.plazo) || undefined }));
+  con('[data-seq-juramentar]', 'juramentarMercenario', async (b) => (await confirmar('Pagas una vez la tarifa del juramento y su contrato no vence nunca: solo acaba si lo despides.', { titulo: '¿Juramentarlo?', aceptar: 'Juramentar' }) ? { mercenarioId: b.dataset.seqJuramentar } : null));
+  con('[data-seq-recoger]', 'recogerDeLaConsigna', (b) => ({ casilla: Number(b.dataset.seqRecoger) }));
   con('[data-seq-despedir]', 'despedirMercenario', async (b) => (await confirmar('Lo pagado no se devuelve, pierde lealtad contigo y tardarás en poder recontratarlo.', { titulo: '¿Despedirlo?', aceptar: 'Despedir', peligro: true }) ? { mercenarioId: b.dataset.seqDespedir } : null));
   con('[data-seq-devolver]', 'acabarCesion', async (b) => (await confirmar('Vuelve a tu Facción y deja libre su plaza en tu Séquito. Lo que le prestaste vuelve a ti.', { titulo: '¿Devolverlo?', aceptar: 'Devolver' }) ? { mercenarioId: b.dataset.seqDevolver } : null));
   cablearValorar(raiz, ejecutar, (m) => error(m), repintar);

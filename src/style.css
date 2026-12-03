@@ -6631,6 +6631,12 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .seq-cesion { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 12px; margin-bottom: 12px; border: 1px solid #7d8fa8; border-radius: 8px; background: linear-gradient(90deg, rgba(93, 111, 140, 0.18), transparent); }
 .seq-cesion-icono { font-size: 1.4rem; color: #b9c7da; }
 .seq-cesion strong { font-family: var(--fuente-titulo); color: var(--oro-claro); display: block; }
+.seq-retenido { color: #e0a060; }
+.seq-consigna > strong { display: block; margin-bottom: 6px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
+.dec-contenedor:empty { display: none; }
+.dec-bloque { display: grid; gap: 6px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--oro-claro, #c9a45c); border-radius: 8px; }
+.dec-piezas { display: flex; flex-wrap: wrap; gap: 8px; }
+.dec-atributo { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
 .seq-cesion small { color: var(--text-secondary); font-size: 0.76rem; }
 .seq-botones { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .seq-botones .btn-primary, .seq-botones .btn-secondary, .seq-pie .btn-secondary { width: auto; padding: 5px 11px; font-size: 0.8rem; }

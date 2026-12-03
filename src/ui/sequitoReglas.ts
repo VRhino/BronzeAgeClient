@@ -41,3 +41,9 @@ export function moverEnLista(ids: string[], id: string, a: number): string[] {
   resto.splice(Math.max(0, Math.min(a, resto.length)), 0, id);
   return resto;
 }
+
+/** Si se le puede juramentar (§3.5): contrato personal (no cedido), vigente, sin juramentar y con la lealtad al tope. */
+export function puedeJuramentar(p: ProyeccionJugador, c: ContratoMercenario): boolean {
+  const lealtad = p.heroe.lealtades?.find((l) => l.mercenarioId === c.mercenarioId)?.valor ?? 0;
+  return c.trabajo === 'servicio_personal' && !c.juramentado && !c.finAplazado && !c.devolucionAplazada && lealtad >= 100;
+}
