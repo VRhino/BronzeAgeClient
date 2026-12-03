@@ -4,14 +4,15 @@
 // por mercenario en su orden de entrada en batalla (flechas ▲▼ y arrastrar). Cada carta: lealtad y su descuento, el plazo, la orden (Contigo, Guardar,
 // Ir a), renovar a distancia con monedas y la renovación automática, Despedir o Devolver; y, solo estando juntos, Equipo y Loadout.
 // Lo del mercenario (escuadras, Liderazgo y dónde está) llega solo al comandante (`Heroe.sequito`). Quien decide es el motor.
-import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
-import type { ContratoMercenario, ItemInstancia, SlotEquipo } from '../tiposDominio';
+import { bloqueDeDatos, tropasReclutables, type ProyeccionJugador } from '../apiCliente';
+import type { ContratoMercenario, EscuadraDelSequito, ItemInstancia, SlotEquipo } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { clasesDeHeroe, fichaDeObjeto, nombreDeClase } from './clasesHeroe';
 import { confirmar } from './dialogo';
 import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeTropa } from './ejercitos';
-import { iconoMini } from './iconosTropa';
+import { claveDeRareza } from './fichaCombate';
+import { iconoTropa } from './iconosTropa';
 import { cablearValorar, htmlValorar, insigniaDeRango, miPosicion, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlSelect, textoDeObjetivo } from './mercenarios';
 import { pintarLoQueDecides } from './mercenarioDecide';
 import { tieneQueDecidir } from './mercenarioDecideReglas';
@@ -210,6 +211,21 @@ function htmlEquipo(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): st
     </div></section>`;
 }
 
+/** Una escuadra del mercenario como carta: borde de su rareza, icono, nombre, nivel, hombres, lo que ocupa de Liderazgo y su vida, poder y
+ * velocidad del catálogo. Fuera del loadout y sin Liderazgo libre para ella, no se puede elegir. */
+function htmlCartaEscuadra(x: EscuadraDelSequito, elegida: boolean, libre: number, e: Escapar): string {
+  const t = tropasReclutables()?.find((r) => r.id === x.tropaId);
+  const cabe = elegida || x.liderazgo <= libre;
+  const dato = (icono: string, valor: number | undefined, titulo: string): string => (valor === undefined ? '' : `<span class="seq-esc-dato" title="${titulo}"><i aria-hidden="true">${icono}</i>${valor}</span>`);
+  return `<button type="button" class="seq-esc${t?.tier ? ` r-${claveDeRareza(t.tier)}` : ''}${elegida ? ' activo' : ''}" data-seq-escuadra="${e(x.id)}"${cabe ? '' : ' disabled title="No le queda Liderazgo para ella"'}>
+    <span class="seq-esc-cab"><span class="seq-esc-ico">${iconoTropa(x.tropaId, 34)}</span><span class="seq-esc-marca" aria-hidden="true">${elegida ? '✓' : ''}</span></span>
+    <strong class="seq-esc-nombre">${e(nombreDeTropa(x.tropaId))}</strong>
+    <span class="seq-esc-sub">Nivel ${x.nivel}${x.prestada ? ' · prestada' : ''}</span>
+    <span class="seq-esc-cifras"><span title="Hombres"><b>${x.cantidad}</b> hombres</span><span title="Liderazgo que ocupa"><b>${x.liderazgo}</b> ♛</span></span>
+    <span class="seq-esc-datos">${dato('❤', t?.combate?.vida, 'Vida por soldado')}${dato('⚔️', t?.poderBase, 'Poder')}${dato('➹', t?.velocidad, 'Velocidad (u/min)')}</span>
+    ${cabe ? '' : '<span class="seq-esc-nota">No cabe</span>'}</button>`;
+}
+
 function htmlLoadout(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): string {
   const escuadras = c.escuadras ?? [];
   const elegidas = borradorLoadout.get(c.mercenarioId) ?? new Set(escuadras.filter((x) => x.enLoadoutActivo).map((x) => x.id));
@@ -218,7 +234,7 @@ function htmlLoadout(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): s
   const tope = c.liderazgo ?? 0;
   const vale = elegidas.size > 0 && suma <= tope;
   return `<section class="seq-panel"><h4>Loadout de ${e(nombreDeHeroe(p, c.mercenarioId))}<small>entre sus escuadras; queda fijado como su loadout «Séquito»</small></h4>
-    ${escuadras.length ? `<div class="seq-escuadras">${escuadras.map((x) => `<button type="button" class="merc-chip${elegidas.has(x.id) ? ' activo' : ''}" data-seq-escuadra="${e(x.id)}" title="Nivel ${x.nivel}${x.prestada ? ', prestada por su campamento' : ''}">${iconoMini(x.tropaId)} ${e(nombreDeTropa(x.tropaId))} <b>${x.cantidad}</b> <small>${x.liderazgo} L</small></button>`).join('')}</div>` : '<p class="seq-nota">No tiene escuadras.</p>'}
+    ${escuadras.length ? `<div class="seq-escuadras">${escuadras.map((x) => htmlCartaEscuadra(x, elegidas.has(x.id), tope - suma, e)).join('')}</div>` : '<p class="seq-nota">No tiene escuadras.</p>'}
     <div class="seq-fila"><span>Su Liderazgo</span><div class="seq-barra${suma > tope ? ' pasado' : ''}"><i style="width:${tope ? Math.min(100, (suma / tope) * 100).toFixed(1) : 0}%"></i></div><span>${suma} / ${tope}</span></div>
     <div class="merc-ordenar-fila"><button class="btn-primary" type="button" data-seq-loadout="${e(c.mercenarioId)}"${vale ? '' : ' disabled'}>Fijar loadout</button>${c.loadoutFijadoId ? `<button class="btn-secondary" type="button" data-seq-soltar-loadout="${e(c.mercenarioId)}">Soltar: que elija él</button>` : ''}</div></section>`;
 }

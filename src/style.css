@@ -6691,8 +6691,25 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .seq-panel { margin-top: 14px; padding: 12px; background: var(--marco-panel); border: 1px solid var(--bronce); border-radius: 8px; display: flex; flex-direction: column; gap: 10px; }
 .seq-panel h4 { font-family: var(--fuente-titulo); color: var(--oro); display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .seq-panel h4 small { font-family: inherit; font-size: 0.74rem; color: var(--text-muted); font-weight: 400; }
-.seq-escuadras { display: flex; flex-wrap: wrap; gap: 6px; }
-.seq-escuadras .merc-chip.activo .tropa-icono-mini { color: var(--tinta); }
+.seq-escuadras { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.seq-esc { --rz: var(--bronce-osc); display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; text-align: left; font: inherit; color: var(--pergamino); cursor: pointer;
+  border: 1px solid var(--rz); border-radius: 4px; background: linear-gradient(180deg, rgba(60, 44, 24, 0.85), rgba(22, 17, 11, 0.92)); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.seq-esc.r-pocoComun { --rz: #7fc27a; } .seq-esc.r-rara { --rz: #6fa8e6; } .seq-esc.r-epica { --rz: #b98ae6; } .seq-esc.r-legendaria { --rz: #e6a64a; }
+.seq-esc:hover:not(:disabled) { border-color: var(--oro); transform: translateY(-1px); }
+.seq-esc.activo { border-color: var(--oro); background: linear-gradient(180deg, rgba(110, 82, 42, 0.97), rgba(48, 35, 19, 0.97)); box-shadow: 0 0 0 1px var(--oro), 0 0 12px rgba(232, 190, 100, 0.35); }
+.seq-esc:disabled { opacity: 0.45; cursor: default; }
+.seq-esc-cab { display: flex; justify-content: space-between; align-items: flex-start; }
+.seq-esc-ico { color: var(--oro-claro); }
+.seq-esc-marca { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 0.75rem; border: 1px solid var(--bronce-osc); }
+.seq-esc.activo .seq-esc-marca { background: var(--oro); color: var(--tinta); border-color: var(--oro); }
+.seq-esc-nombre { font-family: var(--fuente-titulo); font-size: 0.9rem; color: var(--oro-claro); line-height: 1.2; }
+.seq-esc.r-pocoComun .seq-esc-nombre, .seq-esc.r-rara .seq-esc-nombre, .seq-esc.r-epica .seq-esc-nombre, .seq-esc.r-legendaria .seq-esc-nombre { color: var(--rz); }
+.seq-esc-sub, .seq-esc-nota { font-size: 0.72rem; color: var(--text-secondary); }
+.seq-esc-cifras { display: flex; justify-content: space-between; gap: 6px; font-size: 0.78rem; border-top: 1px solid rgba(107, 74, 41, 0.6); padding-top: 4px; }
+.seq-esc-cifras b { font-size: 1rem; color: var(--oro-claro); font-variant-numeric: tabular-nums; }
+.seq-esc-datos { display: flex; flex-wrap: wrap; gap: 4px; font-size: 0.72rem; }
+.seq-esc-dato { display: inline-flex; gap: 3px; padding: 0 4px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: rgba(0, 0, 0, 0.28); }
+.seq-esc-dato i { font-style: normal; }
 .seq-equipo { min-height: 0; }
 .seq-hueco { position: relative; }
 .seq-candado { position: absolute; top: 3px; right: 6px; font-size: 0.7rem; }

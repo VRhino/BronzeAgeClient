@@ -3,6 +3,11 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.246.0] — 2026-12-03 · Las escuadras del loadout del Séquito, en cartas · motor fa63c85 (nucleo 0.74.0, contrato 0.42.0)
+
+- **Loadout de un mercenario del Séquito**: cada escuadra deja de ser un chip y pasa a ser una carta, con el borde y el nombre del color de su rareza, su icono grande, el nivel (y «prestada» si se la presta su campamento), los hombres, el Liderazgo que ocupa (♛) y su vida, poder y velocidad del catálogo. La elegida va en bronce claro con ✓.
+- **Lo que no cabe no se puede elegir**: una escuadra fuera del loadout que ya no entra en el Liderazgo libre sale atenuada, con «No cabe», y no se pulsa.
+
 ## [0.245.2] — 2026-12-03 · La distancia al campamento de mercenarios, en entero · motor fa63c85 (nucleo 0.74.0, contrato 0.42.0)
 
 - **Arreglo**: en la ficha del campamento de mercenarios del mapa, «Distancia» salía con todos los decimales (5.234523050897907). Ahora se redondea hacia arriba, como la de los campamentos de bandidos y los avisos de «Acerca tu columna» (está a N del borde).
