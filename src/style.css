@@ -6674,7 +6674,6 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .seq-equipo { min-height: 0; }
 .seq-hueco { position: relative; }
 .seq-candado { position: absolute; top: 3px; right: 6px; font-size: 0.7rem; }
-.seq-prestada { position: absolute; bottom: 3px; right: 6px; font-size: 0.62rem; font-style: normal; padding: 0 5px; border-radius: 3px; background: #2b3a52; color: #cfdcef !important; }
 .seq-rejilla { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 @media (max-width: 700px) {
   .seq-mando { grid-template-columns: auto minmax(0, 1fr); }

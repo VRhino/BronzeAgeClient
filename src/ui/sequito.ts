@@ -157,11 +157,11 @@ function lePuedePoner(c: ContratoMercenario, it: ItemInstancia): boolean {
 }
 
 function htmlEquipo(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): string {
-  const fijado = new Map((c.equipoFijado ?? []).map((x) => [x.hueco, x.prestada]));
+  const fijado = new Set((c.equipoFijado ?? []).map((x) => x.hueco));
   const eq = c.equipamiento;
   const huecos = HUECOS.map(([hueco, nombre]) => {
     const x = eq?.[hueco];
-    const marca = `${fijado.has(hueco) ? '<em class="seq-candado" title="Fijado por ti">🔒</em>' : ''}${fijado.get(hueco) ? '<em class="seq-prestada">prestada</em>' : ''}`;
+    const marca = fijado.has(hueco) ? '<em class="seq-candado" title="Prestada por ti">🔒</em>' : '';
     if (!x) return `<div class="obj-hueco vacio seq-hueco">${marca}<i aria-hidden="true">·</i><span>${nombre}</span><strong>Vacío</strong></div>`;
     const sel = pieza?.de === 'puesta' && pieza.clave === hueco ? ' elegida' : '';
     return `<button type="button" class="obj-hueco seq-hueco ${rarezaDeObjeto(x.itemDefinitionId)}${sel}" data-seq-pieza="puesta:${hueco}">${marca}<i aria-hidden="true">${iconoDeObjeto(x.itemDefinitionId)}</i><span>${nombre}</span><strong>${e(nombreDeObjeto(x.itemDefinitionId))}</strong></button>`;
@@ -175,11 +175,11 @@ function htmlEquipo(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): st
   if (pieza) {
     const it = pieza.de === 'puesta' ? eq?.[pieza.clave as SlotEquipo] ?? undefined : mias.find((x) => x.casillaInventario === pieza!.clave);
     const id = e(c.mercenarioId);
-    const pie = !it ? '' : pieza.de === 'mia' ? `<button class="btn-primary" type="button" data-seq-equipar="${id}" data-casilla="${it.casillaInventario}" title="Vuelve a tu almacén de objetos cuando acabe el contrato">Prestársela</button>`
-        : fijado.has(pieza.clave as SlotEquipo) ? `<button class="btn-secondary" type="button" data-seq-soltar="${id}" data-hueco="${pieza.clave}">${fijado.get(pieza.clave as SlotEquipo) ? 'Soltar: vuelve a ti' : 'Soltar: que elija él'}</button>` : '<small class="seq-nota">La eligió él: ponle otra para fijarla.</small>';
+    const pie = !it ? '' : pieza.de === 'mia' ? `<button class="btn-primary" type="button" data-seq-equipar="${id}" data-casilla="${it.casillaInventario}" title="Vuelve a tu mochila (o a tu consigna) cuando la sueltes o acabe el contrato">Prestársela</button>`
+        : fijado.has(pieza.clave as SlotEquipo) ? `<button class="btn-secondary" type="button" data-seq-soltar="${id}" data-hueco="${pieza.clave}">Soltar: vuelve a ti</button>` : '<small class="seq-nota">La eligió él: ponle otra para fijarla.</small>';
     if (it) ficha = htmlFichaDePieza(it, e, '', `<div class="obj-acciones">${pie}</div>`); else pieza = null;
   }
-  return `<section class="seq-panel"><h4>Equipo de ${e(nombreDeHeroe(p, c.mercenarioId))}<small>🔒 fijado por ti; lo prestado vuelve a tu almacén al acabar</small></h4>
+  return `<section class="seq-panel"><h4>Equipo de ${e(nombreDeHeroe(p, c.mercenarioId))}<small>🔒 prestado por ti; vuelve a tu mochila al soltarlo o al acabar</small></h4>
     <div class="obj-pantalla seq-equipo">
       <section class="obj-col obj-col-equipo"><div class="obj-huecos">${huecos}</div></section>
       <section class="obj-col"><div class="obra-titulo"><span class="faction-kicker">Tu mochila: prestar</span></div>${rejilla(mias)}</section>
@@ -294,7 +294,7 @@ export function cablearSequito(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
     pieza = { de, clave: de === 'puesta' ? (clave as SlotEquipo) : Number(clave) };
     repintar();
   }));
-  con('[data-seq-equipar]', 'equiparAMercenario', (b) => ({ mercenarioId: b.dataset.seqEquipar, casilla: Number(b.dataset.casilla), prestada: true }), () => { pieza = null; repintar(); });
+  con('[data-seq-equipar]', 'equiparAMercenario', (b) => ({ mercenarioId: b.dataset.seqEquipar, casilla: Number(b.dataset.casilla), }), () => { pieza = null; repintar(); });
   con('[data-seq-soltar]', 'soltarEquipoDeMercenario', (b) => ({ mercenarioId: b.dataset.seqSoltar, hueco: b.dataset.hueco }), () => { pieza = null; repintar(); });
   raiz.querySelectorAll<HTMLButtonElement>('[data-seq-escuadra]').forEach((b) => b.addEventListener('click', () => {
     const s = abierto ? borradorLoadout.get(abierto.id) : undefined;

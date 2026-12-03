@@ -1030,6 +1030,10 @@ export interface HeroeProyectado {
   desconectaEn?: number;
   /** Su Séquito (entrada 82): los contratos personales que paga y los permanentes cedidos, en su orden de prioridad. Solo en el héroe propio. */
   sequito?: ContratoMercenario[];
+  /** Las piezas prestadas que no cupieron en su mochila al volver: se recogen con `recogerDeLaConsigna` (la casilla es el índice). Solo en el héroe propio. */
+  consigna?: ItemInstancia[];
+  /** Las piezas de 1 entre 3 que tiene por elegir tras un contrato completado (sobreviven al contrato). */
+  eleccionesPieza?: EleccionPieza[];
   /** Su Mando: la XP, el nivel (1 a 50) y las plazas del Séquito que abre. */
   mando?: { xp: number; nivel: number; plazas: number };
   /** Su lealtad con cada mercenario del Séquito (0 a 100) y el descuento que da en el contrato personal. */
@@ -1095,6 +1099,13 @@ export interface OrdenMercenario {
   unido: boolean;
 }
 
+export interface EleccionPieza {
+  mercenarioId: string;
+  venceEn: number;
+  /** Del hueco que va peor al que va mejor. */
+  candidatas: { hueco: SlotEquipo; pieza: ItemInstancia }[];
+}
+
 export interface ContratoMercenario {
   mercenarioId: string;
   faccionId: string;
@@ -1125,9 +1136,21 @@ export interface ContratoMercenario {
   devolucionAplazada?: boolean;
   /** El plazo con que se renueva solo al vencer el contrato personal; ausente: apagada. */
   renovacionAutomaticaDias?: number;
+  /** Premios de tropa sin gastar y las tropas entre las que se pueden elegir hoy (solo en el Séquito y en los contratos de plaza). */
+  premios?: number;
+  tropasDePremio?: string[];
+  /** Venció su contrato personal y sigue en el Séquito hasta este instante: aún se puede renovar. */
+  retenidoHasta?: number;
+  /** Juramentado: el contrato personal no vence nunca. */
+  juramentado?: boolean;
+  /** Solo en el Séquito: la convocatoria en la que va ahora y si se le puede añadir a la que prepara su comandante. */
+  convocatoriaId?: string;
+  disponibleParaEjercito?: boolean;
+  /** Puntos de atributo ganados a su servicio que quien lo manda aún no ha repartido. */
+  puntosPorRepartir?: number;
   /** Solo en `Heroe.sequito`, para su comandante: lo que lleva puesto, lo fijado, sus escuadras, su Liderazgo y dónde está. */
   equipamiento?: Record<SlotEquipo, ItemInstancia | null>;
-  equipoFijado?: { hueco: SlotEquipo; prestada: boolean }[];
+  equipoFijado?: { hueco: SlotEquipo }[];
   loadoutFijadoId?: string;
   escuadras?: EscuadraDelSequito[];
   liderazgo?: number;
