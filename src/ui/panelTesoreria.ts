@@ -14,13 +14,12 @@ import { mostrar as mostrarAviso } from './avisos';
 import { barraAvance } from './juegoVisual';
 import { CARGO_EMBLEMA } from './participacion';
 
-type Cargo = 'gobernador' | 'tesorero' | 'general' | 'maestroObras' | 'sacerdote';
+type Cargo = 'gobernador' | 'tesorero' | 'general' | 'maestroObras';
 const CARGOS: [Cargo, string, keyof NonNullable<Asentamiento['cargos']>][] = [
   ['gobernador', 'Gobernador', 'gobernadorId'],
   ['tesorero', 'Tesorero', 'tesoreroId'],
   ['maestroObras', 'Maestro de Obras', 'maestroObrasId'],
   ['general', 'General', 'generalId'],
-  ['sacerdote', 'Sacerdote', 'sacerdoteId'],
 ];
 const RECURSOS_RESERVA = Object.keys(RECURSO_NOMBRE).filter((r) => r !== 'oro');
 
@@ -31,8 +30,6 @@ const anadidos = new Map<string, Set<string>>();
 
 /** Cómo se dice cada efecto del catálogo: icono, nombre y si bajarlo es bueno (tiempos, consumos, costes y comisiones). */
 const EFECTOS: Record<string, [string, string, boolean]> = {
-  factorConsumoComida: ['🍞', 'consumo de comida', true],
-  factorCrecimientoNobleza: ['👑', 'crecimiento de la nobleza', false],
   factorTiempoConstruccion: ['🔨', 'tiempo de obra', true],
   factorComisionExterna: ['🪙', 'comisión del comercio exterior', true],
   factorCostoReclutamiento: ['⚔️', 'coste de reclutar', true],

@@ -579,7 +579,7 @@ function tipTec(d: Dibujo, id: string, precioAeda: (id: string) => number | null
   const efecto: Record<string, string> = {
     disciplina_formacion: 'Las formaciones cerradas (muro de escudos, testudo, cuadro y cuña), para elegirlas en cada escuadra desde Tropas',
     ejercito_permanente: 'Las escuadras de los héroes de tu Facción ganan un 10 % más de experiencia; el héroe, no',
-    logistica_campana: ((l) => `Los víveres de cada héroe de tu Facción ×${num(l?.bonusViveres?.factor ?? 1.5)} (de ${l?.capacidadViveresPorHeroe ?? 350} a ${Math.round((l?.capacidadViveresPorHeroe ?? 350) * (l?.bonusViveres?.factor ?? 1.5))})`)(bloqueDeDatos<{ capacidadViveresPorHeroe?: number; bonusViveres?: { factor: number } }>('LOGISTICA')),
+    logistica_campana: ((l) => `Los víveres de cada héroe de tu Facción ×${num(l?.bonusViveres?.factor ?? 1.5)} (de ${l?.capacidadViveresPorHeroe ?? 35} a ${Math.round((l?.capacidadViveresPorHeroe ?? 35) * (l?.bonusViveres?.factor ?? 1.5))})`)(bloqueDeDatos<{ capacidadViveresPorHeroe?: number; bonusViveres?: { factor: number } }>('LOGISTICA')),
   };
   if (efecto[id]) lst.push(`<li>${efecto[id]}</li>`);
   const metal = metalDe(id);

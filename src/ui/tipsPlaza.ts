@@ -486,13 +486,18 @@ export function htmlTipRecurso(a: Asentamiento | null, r: string, nota?: string)
   const politicas = bloqueDeDatos<{ id: string; nombre?: string; [k: string]: unknown }[]>('POLITICA_CATALOGO') ?? [];
   const activas = new Set((a?.politicasActivas ?? []).map((p) => p.politicaId));
   const esDeTaller = Object.values(cat).some((d) => nivelesDe(d).some(([, nv]) => (nv.recetas ?? []).some((rc) => rc.produce === r)));
-  const campos: string[] = [...(r === 'trigo' ? ['factorProduccionTrigo', 'factorConsumoComida'] : []), ...(r === 'oro' ? ['factorRecaudacion'] : []), ...(esDeTaller ? ['factorProduccionTalleres'] : [])];
+  const campos: string[] = [...(r === 'trigo' ? ['factorProduccionTrigo'] : []), ...(r === 'oro' ? ['factorRecaudacion'] : []), ...(esDeTaller ? ['factorProduccionTalleres'] : [])];
   for (const campo of campos) for (const p of politicas) {
     const v = p[campo];
     if (typeof v !== 'number') continue;
-    const que = campo === 'factorConsumoComida' ? 'a lo que se come' : campo === 'factorRecaudacion' ? 'a la recaudación' : 'a lo que se produce';
+    const que = campo === 'factorRecaudacion' ? 'a la recaudación' : 'a lo que se produce';
     multiplica.push(`La política <span class="ta-tec">${esc(p.nombre ?? p.id)}</span>: ×${num(v)} ${que}${activas.has(p.id) ? ' <span class="ok" title="Activa en esta plaza">✓ activa aquí</span>' : ''}`);
   }
+  // La nutrición (y Austeridad, en la recaudación) recortan el oro y los talleres que no son de comida (Comida y logística v2.1, contrato 0.45.0).
+  // shortcut: «de comida» = los bienes de consumo y la harina, puesto a mano; mejorar si el motor manda qué talleres no notan la nutrición
+  const c = a?.comida;
+  if (c && r === 'oro' && c.recaudacion < 1) multiplica.push(`La nutrición${c.politica === 'austeridad' ? ' y la Austeridad' : ''} de esta plaza: ×${num(c.recaudacion)} a la recaudación`);
+  if (c && esDeTaller && !bien && r !== 'harina' && c.talleres < 1) multiplica.push(`La nutrición de esta plaza: ×${num(c.talleres)} a lo que se produce`);
 
   const lista = (titulo: string, xs: string[]): string => (xs.length ? `<h4>${titulo}</h4><ul>${xs.map((y) => `<li>${y}</li>`).join('')}</ul>` : '');
   h += lista('Para qué sirve', usos) + lista('De dónde sale', fuentes) + lista('Qué lo multiplica', multiplica);

@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.248.0] — 2026-12-05 · Raciones, nutrición y despensa (Comida y logística v2.1) · motor d08430c (nucleo 0.77.0, contrato 0.45.0)
+
+- **Nutrición en la placa de Estado**: barra con la nutrición, del color y con el icono del estado alimentario (bien, leve, moderada, grave, hambruna), flecha si sube o baja, raya y candado en el umbral de recuperación (40) y, con mortalidad, late. Al lado, la medalla de la política si no es Normal. El letrero dice el estado, lo que come, lo que recortan el tramo de nutrición y la política, y la política.
+- **Raciones** en la ventana del Estado: cuatro cartas (Bonanza, Normal, Austeridad, Racionamiento) con su ración y lo que hacen, sacado de `ESTADO_ALIMENTARIO` y `POLITICAS_ALIMENTARIAS`. El Gobernador o el Tesorero, residentes y dentro y con el plazo libre, eligen con confirmación (`elegirPoliticaAlimentaria`; 24 h sin poder cambiarla); los demás, y el cargo durante el plazo con lo que falta, solo ven la elegida.
+- **Cómo come la plaza**: la cobertura media de 15 min sobre los umbrales de los estados y, si recorta, el tramo de nutrición con lo que cuesta en talleres y recaudación.
+- **Despensa** (sustituye a «Lo que come la plaza» y a la ficha «Pasa hambre», que con Austeridad o Racionamiento saldría siempre): un hueco por bien de consumo con su dibujo, lo que hay, lo que se come y cuánto dura, lo vacío apagado y lo pausado sellado; la gema de la saciedad con una muesca por bien que se come; la guarnición en una línea.
+- **Chips de estado**: Escasez leve, moderada o grave, Hambruna, Mueren de hambre y Recuperándose (n/40), del motor (antes, «Hambre (n)» con nutrición < 100).
+- **Avisos**: cambian las raciones de una plaza (`consumo.politica_alimentaria`) y mueren de hambre (`poblacion.hambruna`, por clase). Rechazo `economia.politica_alimentaria_en_enfriamiento` con lo que falta.
+- **Sin Sacerdote**: fuera de los cargos del Centro, de las políticas de Gobierno, de la residencia, la participación, el tablón y la base personal; las épicas de los Aedas, el Rey o el Gobernador. Fuera los efectos `factorConsumoComida` y `factorCrecimientoNobleza`.
+- **Tips de oro y talleres**: lo que recortan la nutrición y la Austeridad de la plaza.
+- Víveres por héroe de reserva 35 (antes 350). Contrato regenerado desde el motor d08430c (pasa por el 0.44.0 de los bandidos).
+
 ## [0.247.0] — 2026-12-03 · Reponer la tropa del Séquito con monedas · motor 3b600e7 (nucleo 0.75.0, contrato 0.43.0)
 
 - **Tropa del mercenario**: en la carta de un mercenario del Séquito aparece la sección «Tropa» cuando tú y él estáis dentro de tu residencia (tu plaza o tu campamento) y alguna de sus escuadras propias está mermada: cada una con su icono, una barra y «hombres/completa», y su botón «Reponer · 💰 precio»; con dos o más, arriba «Reponer todo · 💰 total». El precio lo manda el motor (`EscuadraDelSequito.precio_reponer`, `Contrato.precio_reponer_todo`); si no te llegan las monedas el botón sale atenuado con lo que te falta. Manda `reponer_mercenario` (todo o nada).

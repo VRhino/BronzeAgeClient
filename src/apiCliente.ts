@@ -874,12 +874,12 @@ export function capacidadDeCarga(c: { capacidadCarga?: number; participantes: un
 }
 
 /**
- * Lo que caben los víveres de un héroe (`LOGISTICA.capacidadViveresPorHeroe`); 350 mientras no llegue el balance. Con la tecnología de
+ * Lo que caben los víveres de un héroe (`LOGISTICA.capacidadViveresPorHeroe`); 35 mientras no llegue el balance. Con la tecnología de
  * `LOGISTICA.bonusViveres` en tu Facción (Logística de campaña, Era IV), por su factor (×1,5), como el motor (`militar::datos`, reglas de la Facción).
  */
 export function capacidadDeViveres(alCargar?: () => void): number {
   const l = balance(alCargar)?.mundoYMilitar?.LOGISTICA;
-  const base = l?.capacidadViveresPorHeroe ?? 350;
+  const base = l?.capacidadViveresPorHeroe ?? 35;
   const bonus = l?.bonusViveres;
   return bonus && estadoCliente.proyeccionUltima?.tecnologia?.propias?.adoptadas.includes(bonus.tecnologia as never) ? base * bonus.factor : base;
 }
@@ -1049,11 +1049,11 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
 }
 
 /** Rechazos cuyo mensaje del motor lleva un instante crudo (`desde 582300140`): se pasa a lo que falta, en el tiempo del jugador. */
-const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown']);
+const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'economia.politica_alimentaria_en_enfriamiento']);
 
 function detalleLegible(codigo: string | undefined, mensaje: string | undefined, ahora: number): string | undefined {
   if (mensaje && codigo && RECHAZOS_CON_INSTANTE.has(codigo)) {
-    return mensaje.replace(/desde (-?\d+)/, (_, n: string) => {
+    return mensaje.replace(/(?:desde|a partir del instante) (-?\d+)/, (_, n: string) => {
       const falta = Number(n) + EPOCA_CONTRATO - ahora;
       return falta > 0 ? `dentro de ${textoEnTiempoReal(falta)}` : 'ya';
     });

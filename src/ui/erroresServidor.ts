@@ -189,6 +189,7 @@ const MENSAJES: Record<string, string> = {
   'heroe.sin_columna': 'Has entrado sin columna: no traes carro.',
   // Las cinco ideas del 2026-11-10 (contrato 0.21.0)
   'reclutamiento.solo_reponer': 'Esta plaza ha cerrado el reclutamiento a los ciudadanos que no residen en ella: solo repones una escuadra que ya tienes aquí.',
+  'economia.politica_alimentaria_en_enfriamiento': 'Las raciones se cambiaron hace poco: hay que esperar para volver a cambiarlas.',
   'consumo.no_se_pausa': 'Ese recurso no es un bien de consumo que se pueda pausar (solo trigo, carne, pan, queso, vino, cerveza y los dos aceites, de oliva y de sésamo).',
   'rumor.sin_novedad': 'Tu Facción ya conoce todo lo que cuenta ese rumor en esta región: no se ha cobrado nada.',
   'intel.sin_oro': 'No hay oro para pagarlo.',

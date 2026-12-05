@@ -24,6 +24,9 @@ const { estadoCliente } = await import('../src/ui/estadoCliente');
 
 const e = (t: string): string => t;
 
+/** Lo que manda el motor de la comida de una plaza bien alimentada (contrato 0.45.0). */
+const COMIDA: NonNullable<Asentamiento['comida']> = { politica: 'normal', estado: 'bien', coberturaInstantanea: 1, coberturaMedia: 1, tramoDesde: 80, mortalidad: false, umbralRecuperacion: 40, enRecuperacion: false, bonusBonanza: 1, crecimiento: 1, talleres: 1, recaudacion: 1 };
+
 /** Una plaza de la Facción f-1 con lo que haga falta. */
 const plaza = (x: Partial<Asentamiento> = {}): Asentamiento =>
   ({ id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', nivel: 2, posicion: { x: 5, y: 5 }, edificios: [], heroesFundadoresIds: [], casasCompradas: [], ...x }) as Asentamiento;
@@ -151,7 +154,7 @@ describe('pausar el consumo', () => {
   });
 
   test('la pausa se lee en el letrero de la Nutrición', () => {
-    const a = plaza({ consumoPausado: ['carne', 'pan', 'queso'], nutricionPoblacion: 80 });
+    const a = plaza({ consumoPausado: ['carne', 'pan', 'queso'], nutricionPoblacion: 80, comida: COMIDA });
     expect(textoPausados(a)).toBe('🥩 Carne, 🍞 Pan y 🧀 Queso');
     expect(lineaDeNutricion(a)).toContain('Consumo pausado');
     expect(htmlEstadoPie(a, e)).toContain('Consumo pausado');
@@ -159,9 +162,9 @@ describe('pausar el consumo', () => {
   });
 
   test('la placa del Estado abre su ventana solo en la barra de la plaza (0.230.0), no en la de Facción', () => {
-    const a = plaza({ nutricionPoblacion: 80 });
+    const a = plaza({ nutricionPoblacion: 80, comida: COMIDA });
     expect(htmlEstadoPie(a, e, true)).toContain('data-abrir-estado');
-    expect(htmlEstadoPie(a, e, true)).toContain('Clic: lo que come la plaza');
+    expect(htmlEstadoPie(a, e, true)).toContain('Clic: lo que come la plaza y las raciones');
     expect(htmlEstadoPie(a, e)).not.toContain('data-abrir-estado');
     expect(htmlEstadoPie(plaza(), e, true)).toBe('');
   });

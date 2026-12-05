@@ -192,7 +192,7 @@ const YELMO = '<svg class="base-yelmo" viewBox="0 0 24 24" fill="none" stroke="c
 
 const CARGO: Record<string, [string, string]> = {
   rey: ['👑', 'Rey'], embajador: ['📜', 'Embajador'], gobernador: ['🏛️', 'Gobernador'], maestroObras: ['🔨', 'Maestro de Obras'], maestroCaravanas: ['🐂', 'Maestro de Caravanas'],
-  tesorero: ['💰', 'Tesorero'], general: ['⚔️', 'General'], sacerdote: ['🔥', 'Sacerdote'],
+  tesorero: ['💰', 'Tesorero'], general: ['⚔️', 'General'],
 };
 
 /** Tus cargos (los de `MiembroFaccion.cargos`: `rey`, `embajador`, `gobernador@as-3`…), con el botón que lleva a lo que manda cada uno. */

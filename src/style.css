@@ -6723,3 +6723,89 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
   .seq-auto { margin-left: 0; }
   .seq-equipo { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* --- Comida y logística v2.1 (0.248.0, raciones.ts): nutrición con el color del estado alimentario, cartas de raciones, cobertura y despensa --- */
+:root { --estado-bien: #5fae5a; --estado-leve: #9aa83c; --estado-moderada: #d9b13a; --estado-grave: #d9792e; --estado-hambruna: #c8402f; }
+.estado-bien { --estado: var(--estado-bien); }
+.estado-leve { --estado: var(--estado-leve); }
+.estado-moderada { --estado: var(--estado-moderada); }
+.estado-grave { --estado: var(--estado-grave); }
+.estado-hambruna { --estado: var(--estado-hambruna); }
+/* la pieza de Nutrición: icono del estado, barra larga con la nutrición, cifra y flecha */
+.asent-recurso.nutricion { gap: 6px; padding-bottom: 4px; color: var(--estado); border-color: color-mix(in srgb, var(--estado) 55%, var(--bronce-osc)); }
+.asent-recurso.nutricion.muere { animation: obra-latido 1.6s ease-in-out infinite; }
+.nutricion-icono { width: 17px; height: 17px; flex: none; }
+.nutricion-barra { position: relative; width: 72px; height: 8px; border: 1px solid rgba(241, 220, 174, 0.25); border-radius: 1px; background: rgba(0, 0, 0, 0.45); }
+.nutricion-barra > i { position: absolute; inset: 0 auto 0 0; background: var(--estado); box-shadow: 0 0 5px color-mix(in srgb, var(--estado) 60%, transparent); }
+.nutricion-umbral { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--oro-claro); transform: translateX(-50%); }
+.nutricion-umbral svg { position: absolute; bottom: 100%; left: 50%; width: 10px; height: 10px; transform: translateX(-50%); color: var(--oro-claro); }
+.nutricion-tendencia { font-size: 0.7rem; }
+.raciones-medalla { padding: 2px 5px 3px; }
+.raciones-medalla-dibujo { width: 24px; height: 19px; color: var(--oro); }
+/* las cartas de raciones */
+.raciones-sub { margin-left: 8px; font-size: 0.8rem; color: var(--text-secondary); }
+.raciones-cartas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0 16px; }
+.raciones-cartas.una { grid-template-columns: minmax(0, 250px); }
+@media (max-width: 760px) { .raciones-cartas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.raciones-hueco { position: relative; display: flex; min-width: 0; }
+.raciones-carta { position: relative; width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px; min-height: 190px; text-align: left; font: inherit; color: var(--pergamino); border: 1px solid var(--bronce-osc); border-radius: 4px; background: linear-gradient(180deg, #241a10, #150f0a); cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+.raciones-carta:not([disabled]):hover { border-color: var(--bronce); transform: translateY(-2px); }
+.raciones-carta[disabled] { cursor: default; }
+.raciones-carta.activa { border: 2px solid var(--oro); background: linear-gradient(180deg, #6b4a29, #2a1d11 70%); box-shadow: 0 0 16px rgba(216, 184, 120, 0.25); }
+.raciones-carta:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+.raciones-marca { position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--bronce-osc); font-size: 0.8rem; }
+.raciones-carta.activa .raciones-marca { background: var(--oro); border-color: var(--oro); color: #1a120a; }
+.raciones-dibujo { width: 50px; height: 40px; color: var(--oro); }
+.raciones-nombre { font-family: var(--fuente-titulo); font-size: 1.05rem; color: var(--oro-claro); }
+.raciones-racion { font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.raciones-racion small { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); }
+.raciones-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(169, 121, 63, 0.35); }
+.raciones-chip { font-size: 0.74rem; padding: 1px 6px; border: 1px solid rgba(241, 220, 174, 0.2); border-radius: 3px; }
+.raciones-chip.bueno { color: #a7d79f; border-color: rgba(95, 174, 90, 0.5); }
+.raciones-chip.malo { color: #f0a594; border-color: rgba(200, 64, 47, 0.55); }
+.raciones-chip.neutro { color: #ddd6cc; }
+.raciones-plazo { font-size: 0.8rem; color: var(--oro-claro); }
+.raciones-confirma { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 12px; border-radius: 4px; border: 2px solid var(--oro); background: rgba(14, 10, 6, 0.96); font-size: 0.85rem; }
+.raciones-confirma-botones { display: flex; flex-wrap: wrap; gap: 6px; }
+/* cómo come la plaza: la cobertura media sobre los estados */
+.cobertura-tira { position: relative; height: 18px; margin: 30px 0 26px; border-radius: 2px; background: rgba(0, 0, 0, 0.4); }
+.cobertura-tira > i { position: absolute; top: 0; bottom: 0; background: var(--estado); opacity: 0.85; }
+.cobertura-marca { position: absolute; top: 100%; padding-top: 3px; transform: translateX(-50%); font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cobertura-aguja { position: absolute; top: -7px; bottom: -7px; width: 3px; transform: translateX(-50%); background: var(--oro-claro); box-shadow: 0 0 0 2px var(--tinta); }
+.cobertura-aguja span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 3px; font-size: 0.78rem; font-weight: 600; color: var(--oro-claro); white-space: nowrap; }
+.cobertura-tramo { display: flex; gap: 10px; align-items: center; padding: 8px 10px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--estado) 50%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--estado) 8%, transparent); }
+.cobertura-tramo span { display: flex; flex-direction: column; }
+.cobertura-tramo small { color: var(--text-secondary); }
+.cobertura-tramo-icono { width: 20px; height: 20px; flex: none; color: var(--estado); }
+/* la despensa: la gema de la saciedad y los estantes con un hueco por alimento */
+.despensa { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 22px; padding: 16px; margin-bottom: 14px; border-radius: 4px; background: radial-gradient(ellipse at 50% 0, rgba(169, 121, 63, 0.14), transparent 70%), linear-gradient(180deg, #120d08, #0c0906); box-shadow: inset 0 0 0 1px rgba(107, 74, 41, 0.8), inset 0 8px 24px rgba(0, 0, 0, 0.6); }
+@media (max-width: 700px) { .despensa { grid-template-columns: minmax(0, 1fr); } }
+.despensa-gema-col { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 0.78rem; color: var(--text-secondary); }
+.despensa-gema { width: 160px; height: 160px; }
+.gema-rotulo { font-family: var(--fuente-titulo); font-size: 13px; fill: #1a120a; }
+.gema-cifra { font-weight: 700; font-size: 22px; fill: #1a120a; }
+.gema-muesca { fill: #120c07; stroke: #4a3520; stroke-width: 1.5; }
+.gema-muesca.on { fill: #3a2a14; stroke: var(--oro); }
+.gema-alimento { color: var(--oro-claro); opacity: 0.2; }
+.gema-alimento.on { opacity: 1; }
+.despensa-estantes { display: grid; gap: 14px; }
+.despensa-rotulo { display: block; margin-bottom: 6px; font-family: var(--fuente-titulo); font-size: 0.9rem; color: var(--oro); }
+.despensa-huecos { display: flex; flex-wrap: wrap; gap: 12px; padding: 10px 10px 8px; border-bottom: 6px solid #3a2a18; box-shadow: 0 6px 0 -2px #1d140b; background: linear-gradient(180deg, transparent 60%, rgba(169, 121, 63, 0.08)); }
+.despensa-hueco { width: 88px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.despensa-caja { position: relative; width: 88px; height: 88px; display: grid; place-items: center; border-radius: 5px; background: radial-gradient(circle at 50% 40%, #2c2115, #120c07); box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.12), inset 0 4px 12px rgba(0, 0, 0, 0.7), 0 0 0 2px var(--bronce-osc), 0 0 0 3px var(--tinta); }
+.despensa-dibujo { width: 54px; height: 54px; color: var(--oro-claro); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+.despensa-huecos.peq .despensa-hueco { width: 72px; }
+.despensa-huecos.peq .despensa-caja { width: 72px; height: 72px; }
+.despensa-huecos.peq .despensa-dibujo { width: 42px; height: 42px; }
+.despensa-cuenta { position: absolute; right: 5px; bottom: 3px; font-weight: 700; font-size: 0.85rem; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; font-variant-numeric: tabular-nums; }
+.despensa-sello { position: absolute; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--estado-hambruna); color: #f0a594; font-size: 0.62rem; font-weight: 700; transform: rotate(-14deg); background: rgba(40, 10, 6, 0.6); }
+.despensa-hueco.vacio .despensa-dibujo { opacity: 0.22; filter: grayscale(1); }
+.despensa-hueco.pausa .despensa-dibujo { opacity: 0.4; }
+.despensa-nombre { margin-top: 3px; font-size: 0.8rem; font-weight: 600; color: var(--pergamino); }
+.despensa-hueco.vacio .despensa-nombre { color: var(--text-secondary); }
+.despensa-come { font-size: 0.74rem; color: #f0a594; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.despensa-dura { font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; }
+.despensa-dura.poco { color: var(--estado-grave); font-weight: 600; }
+.despensa-guarnicion { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; color: var(--pergamino); }
+.despensa-guarnicion svg { width: 20px; height: 20px; flex: none; color: var(--oro); }
+@media (prefers-reduced-motion: reduce) { .asent-recurso.nutricion.muere { animation: none; } .raciones-carta { transition: none; } }
