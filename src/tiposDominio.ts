@@ -290,11 +290,15 @@ export interface Asentamiento {
    * bien a bien, y aparte la guarnición. Antes del primer paso, la previsión. Solo de dentro o de tu plaza a la puerta. */
   comidaPoblacion?: Record<string, number>;
   comidaGuarnicion?: Record<string, number>;
-  /** Lo que necesitaban comer en ese paso la población y la guarnición, ya divididas por la saciedad (unidades por minuto), y la saciedad (1 sin acompañamiento;
-   * más cuanto mejor come). Contrato 0.36.0; ausentes antes del primer paso de minuto. */
-  necesidadPoblacion?: number;
-  necesidadGuarnicion?: number;
+  /** La saciedad con la que comió la población en ese paso (1 sin variedad; más cuanto mejor come). Contrato 0.36.0; ausente antes del primer paso de minuto. */
   saciedad?: number;
+  /** Comida y logística v2.1 (contrato 0.45.0), a quien ve la nutrición. `politica`: bonanza | normal | austeridad | racionamiento; `libreDesde`: desde cuándo
+   * se podrá cambiar (ausente o pasado = libre). `estado`: bien | leve | moderada | grave | hambruna, por la cobertura media de 15 min. Coberturas y
+   * multiplicadores en tanto por uno; `tramoDesde` y `umbralRecuperacion` en puntos de nutrición (0-100). `enRecuperacion`: tocó 0 y no crece hasta el umbral. */
+  comida?: {
+    politica: string; libreDesde?: number; estado: string; coberturaInstantanea: number; coberturaMedia: number; tramoDesde: number;
+    mortalidad: boolean; umbralRecuperacion: number; enRecuperacion: boolean; bonusBonanza: number; crecimiento: number; talleres: number; recaudacion: number;
+  };
   /** La advertencia de solvencia del nivel siguiente (contrato 0.21.0): cada recurso del mantenimiento de ese nivel que lo que llega por minuto no cubre.
    * No bloquea el ascenso. Ausente = lo cubre todo o está en el nivel máximo. */
   insolvenciaAscenso?: { recurso: string; llega: number; pide: number }[];
@@ -314,7 +318,6 @@ export interface Asentamiento {
     maestroCaravanasId?: string | null;
     tesoreroId?: string | null;
     generalId?: string | null;
-    sacerdoteId?: string | null;
   };
   /** Recintos de muralla, del más interior al más exterior (Paso 2a en adelante). Vacío/ausente = sin muro. */
   recintos?: Recinto[];

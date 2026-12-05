@@ -3,7 +3,7 @@
 //   itinerante   quién es, qué hace y lo que os vende (las tecnologías reveladas que aún no tenéis); el Rey o el Gobernador le compran:
 //                `comprarTecnologiaAeda { asentamientoId, tecnologiaId }`, paga el almacén de la plaza
 //   residente    qué da a la plaza y su épica: en curso, con su capítulo y Abandonar; sin épica, las que puede cantar. El Rey, el Gobernador o el
-//                Sacerdote de la plaza: `empezarEpica { asentamientoId, aedaId, tecnologiaId }`, `abandonarEpica { asentamientoId, aedaId }`
+//                (no hay más cargos que encarguen épicas): `empezarEpica { asentamientoId, aedaId, tecnologiaId }`, `abandonarEpica { asentamientoId, aedaId }`
 // Solo en una plaza de tu Facción: los residentes llegan en FACCION y a un itinerante solo le compra tu Rey o tu Gobernador.
 import { catalogoDeTecnologia, type ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento } from '../tiposDominio';
@@ -34,13 +34,13 @@ export function hayAedasEnPlaza(p: ProyeccionJugador, a: Asentamiento): boolean 
   return itinerantes.length + residentes.length > 0;
 }
 
-/** Quién manda aquí sobre los Aedas: el Rey de la Facción o el Gobernador de la plaza compran; con ellos, el Sacerdote dirige las épicas. */
+/** Quién manda aquí sobre los Aedas: el Rey de la Facción o el Gobernador de la plaza compran y dirigen las épicas. */
 function cargos(p: ProyeccionJugador, a: Asentamiento): { compra: boolean; epica: boolean } {
   const rey = p.facciones.find((f) => f.id === p.faccionId)?.reyId === p.heroeId;
   const gob = a.cargos?.gobernadorId === p.heroeId;
   const u = p.heroe.ubicacion;
   const aqui = u.tipo === 'asentamiento' && u.asentamientoId === a.id;
-  return { compra: aqui && (rey || gob), epica: aqui && (rey || gob || a.cargos?.sacerdoteId === p.heroeId) };
+  return { compra: aqui && (rey || gob), epica: aqui && (rey || gob) };
 }
 
 export function htmlVentanaAedas(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
@@ -94,7 +94,7 @@ export function htmlVentanaAedas(p: ProyeccionJugador, a: Asentamiento, e: Escap
       }
       const opciones = puede.epica && posibles.length
         ? `<ul class="aedas-lista">${posibles.map((id) => `<li class="aedas-fila"><span><strong>${e(cat?.EPICAS[id]?.nombre ?? tec(id))}</strong><small>Épica de ${e(tec(id))}${cat?.EPICAS[id] ? ` · ${cat.EPICAS[id]!.capitulos.length} capítulos` : ''}</small></span><button class="btn-primary" type="button" data-aeda-epica="${e(r.id)}" data-tec-id="${e(id)}">Que la cante</button></li>`).join('')}</ul>`
-        : `<small>${posibles.length ? 'Le encargan una épica el Rey, el Gobernador o el Sacerdote de la plaza.' : 'Ahora no hay ninguna tecnología con épica posible.'}</small>`;
+        : `<small>${posibles.length ? 'Le encargan una épica el Rey o el Gobernador de la plaza.' : 'Ahora no hay ninguna tecnología con épica posible.'}</small>`;
       return `<li class="aedas-residente"><div class="aedas-fila"><span><strong>${e(r.nombre)}</strong><small>Sin épica en curso</small></span></div>${opciones}</li>`;
     }).join('');
     const ayudaEpica = `Una épica sustituye al hito de la Facción (no al logro del mundo), no cuesta oro y avanza con hechos de la plaza o de la Facción, ${enfriamiento !== null ? `uno cada ${textoEnTiempoReal(enfriamiento)} de mundo como mucho` : 'con un enfriamiento entre uno y otro'}. Al cumplirla la tecnología aparece y se adopta como siempre. Solo se ofrecen las tecnologías con logro cumplido, Era alcanzada y que ningún Aeda vuestro canta ya.`;

@@ -1041,7 +1041,7 @@ export type CargoAsignado = Message<"bronzeage.v1.CargoAsignado"> & {
   heroeId: string;
 
   /**
-   * gobernador | tesorero | general | maestroObras | sacerdote | maestroCaravanas | rey | embajador
+   * gobernador | tesorero | general | maestroObras | maestroCaravanas | rey | embajador
    *
    * @generated from field: string cargo = 2;
    */

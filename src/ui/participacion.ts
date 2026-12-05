@@ -10,7 +10,7 @@ import { chapaDeMarca } from './mercenarios';
 type Escapar = (s: string) => string;
 
 const CARGO_NOMBRE: Record<string, string> = {
-  rey: 'Rey', embajador: 'Embajador', gobernador: 'Gobernador', maestroObras: 'Maestro de Obras', maestroCaravanas: 'Maestro de Caravanas', tesorero: 'Tesorero', general: 'General', sacerdote: 'Sacerdote',
+  rey: 'Rey', embajador: 'Embajador', gobernador: 'Gobernador', maestroObras: 'Maestro de Obras', maestroCaravanas: 'Maestro de Caravanas', tesorero: 'Tesorero', general: 'General',
 };
 const nombreCargo = (c: string): string => CARGO_NOMBRE[c] ?? c;
 
@@ -18,7 +18,7 @@ const nombreCargo = (c: string): string => CARGO_NOMBRE[c] ?? c;
 function cargosEnPlaza(a: Asentamiento, f: Faccion | undefined, heroeId: string): string[] {
   const c = a.cargos;
   const locales: [string, string | null | undefined][] = [
-    ['gobernador', c?.gobernadorId], ['maestroObras', c?.maestroObrasId], ['tesorero', c?.tesoreroId], ['maestroCaravanas', c?.maestroCaravanasId], ['general', c?.generalId], ['sacerdote', c?.sacerdoteId],
+    ['gobernador', c?.gobernadorId], ['maestroObras', c?.maestroObrasId], ['tesorero', c?.tesoreroId], ['maestroCaravanas', c?.maestroCaravanasId], ['general', c?.generalId],
   ];
   return [
     ...(f?.reyId === heroeId ? ['rey'] : []),
@@ -29,7 +29,7 @@ function cargosEnPlaza(a: Asentamiento, f: Faccion | undefined, heroeId: string)
 
 /** El emblema de cada cargo (sillas de «Cargos» y el ranking de residentes). */
 export const CARGO_EMBLEMA: Record<string, string> = {
-  rey: '👑', embajador: '📜', gobernador: '🏛️', maestroObras: '🔨', maestroCaravanas: '🐂', tesorero: '💰', general: '⚔️', sacerdote: '🔥',
+  rey: '👑', embajador: '📜', gobernador: '🏛️', maestroObras: '🔨', maestroCaravanas: '🐂', tesorero: '💰', general: '⚔️',
 };
 
 /** Residentes de la plaza como un ranking: puesto (medalla a los tres primeros), nombre con los emblemas de sus cargos, barra de sus puntos contra

@@ -24,6 +24,7 @@ export const instante = (ms: bigint | undefined): number | undefined => (ms === 
 export const aContrato = (ms: number): bigint => BigInt(Math.round(ms - EPOCA_CONTRATO));
 
 const mil = (v: bigint | number | undefined): number => Number(v ?? 0) / 1000;
+const ppm = (v: bigint | number | undefined): number => Number(v ?? 0) / 1_000_000;
 const punto = (p: Punto | undefined): d.Point => ({ x: mil(p?.x), y: mil(p?.y) });
 const cantidades = (c: Cantidades | undefined): Record<string, number> =>
   Object.fromEntries(Object.entries(c?.porId ?? {}).map(([k, v]) => [k, mil(v)]));
@@ -215,8 +216,15 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     consumoPausado: a.consumoPausado.length ? a.consumoPausado : undefined,
     comidaPoblacion: a.comidaPoblacion ? cantidades(a.comidaPoblacion) : undefined,
     comidaGuarnicion: a.comidaGuarnicion ? cantidades(a.comidaGuarnicion) : undefined,
-    // motor 57940ef1 (contrato 0.36.0): la necesidad y la saciedad del último paso de minuto; saciedad 0 = aún no ha comido
-    ...(a.saciedad > 0n ? { necesidadPoblacion: mil(a.necesidadPoblacion), necesidadGuarnicion: mil(a.necesidadGuarnicion), saciedad: Number(a.saciedad) / 1_000_000 } : {}),
+    // motor 57940ef1 (contrato 0.36.0): la saciedad del último paso de minuto; 0 = aún no ha comido
+    ...(a.saciedad > 0n ? { saciedad: Number(a.saciedad) / 1_000_000 } : {}),
+    // Comida y logística v2.1 (contrato 0.45.0): política alimentaria, estado, coberturas y multiplicadores; llegan a quien ve la nutrición
+    comida: a.politicaAlimentaria ? {
+      politica: a.politicaAlimentaria, libreDesde: instante(a.politicaAlimentariaLibreDesdeMs), estado: a.estadoAlimentario,
+      coberturaInstantanea: ppm(a.coberturaInstantanea), coberturaMedia: ppm(a.coberturaMedia), tramoDesde: mil(a.tramoNutricionDesde),
+      mortalidad: a.mortalidadActiva, umbralRecuperacion: mil(a.umbralRecuperacion), enRecuperacion: a.poblacion?.enRecuperacion ?? false,
+      bonusBonanza: ppm(a.bonusBonanza), crecimiento: ppm(a.multiplicadorCrecimiento), talleres: ppm(a.multiplicadorTalleres), recaudacion: ppm(a.multiplicadorRecaudacion),
+    } : undefined,
     insolvenciaAscenso: a.insolvenciaAscenso.length ? a.insolvenciaAscenso.map((x) => ({ recurso: x.recurso, llega: mil(x.llega), pide: mil(x.pide) })) : undefined,
     // la Armería (motor 457c278): si está activa (siempre) y, de dentro, su forja y los metales que abre
     armeriaActiva: a.armeriaActiva || undefined,
@@ -225,7 +233,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     heroesFundadoresIds: a.fundadoresIds,
     casasCompradas: a.casasCompradas,
     cargos: a.cargos
-      ? { gobernadorId: a.cargos.gobernadorId ?? null, maestroObrasId: a.cargos.maestroObrasId ?? null, maestroCaravanasId: a.cargos.maestroCaravanasId ?? null, tesoreroId: a.cargos.tesoreroId ?? null, generalId: a.cargos.generalId ?? null, sacerdoteId: a.cargos.sacerdoteId ?? null }
+      ? { gobernadorId: a.cargos.gobernadorId ?? null, maestroObrasId: a.cargos.maestroObrasId ?? null, maestroCaravanasId: a.cargos.maestroCaravanasId ?? null, tesoreroId: a.cargos.tesoreroId ?? null, generalId: a.cargos.generalId ?? null }
       : undefined,
     recintos: a.recintos.map(recinto),
     ascenso: a.ascenso ? { nivelObjetivo: a.ascenso.nivelObjetivo, iniciadoEn: instante(a.ascenso.iniciadoEnMs)!, completaEn: instante(a.ascenso.completaEnMs)! } : undefined,

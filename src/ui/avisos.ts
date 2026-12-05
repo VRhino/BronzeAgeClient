@@ -23,6 +23,7 @@ import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { TEXTO_DE_RECETA } from './recetasUnicas';
 import { textoDeHechoAeda } from './aedas';
+import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { anotarCalidadDeForja, textoDeHechoArmeria } from './armeria';
@@ -389,6 +390,24 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const abre = loQueAbreElPrestigio(total - ganado, total);
     const texto = `Tu Facción gana ${ganado} de prestigio${por ? ` por ${por}` : ''} y llega a ${total.toLocaleString('es-ES')}.${abre.length ? ` Ya cabe ${enumerar(abre)}.` : ''}`;
     anotar({ ...base, texto, clase: abre.length ? 'baja' : 'mirada', titulo: 'Prestigio', categoria: 'diplomacia', urgente: false, clave: abre.length ? `${e.codigo}|${e.version}` : `${e.codigo}|${p.motivo ?? ''}` }, modo);
+    return;
+  }
+  if (e.codigo === 'consumo.politica_alimentaria' || e.codigo === 'poblacion.hambruna') {
+    // Comida y logística v2.1 (contrato 0.45.0): cambian las raciones de una plaza (la política, por su número en `POLITICAS_ALIMENTARIAS`) o muere gente de hambre.
+    const proy = estadoCliente.proyeccionUltima;
+    const id = e.asentamientoId ?? '';
+    const plaza = proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? 'tu plaza';
+    const p = (e.payload ?? {}) as Record<string, number>;
+    if (e.codigo === 'consumo.politica_alimentaria') {
+      const politica = ordenPoliticas()[Number(p.politica)];
+      const texto = `Cambian las raciones de ${plaza}: ${politica ? NOMBRE_POLITICA[politica] : 'otra política'}.`;
+      anotar({ ...base, texto, clase: 'mirada', titulo: 'Raciones', categoria: 'economia', urgente: false, clave: `${e.codigo}|${id}|${e.version}` }, modo);
+      return;
+    }
+    const muertos = [['pesants', 'campesino', 'campesinos'], ['artesanos', 'artesano', 'artesanos'], ['nobleza', 'noble', 'nobles']]
+      .filter(([k]) => Number(p[k!] ?? 0) > 0).map(([k, uno, varios]) => { const n = Number(p[k!]); return `${n} ${n === 1 ? uno : varios}`; });
+    if (!muertos.length) return;
+    anotar({ ...base, texto: `Mueren de hambre en ${plaza}: ${enumerar(muertos)}.`, clase: 'baja', titulo: 'Hambre', categoria: 'economia', urgente: true, clave: `${e.codigo}|${id}|${e.version}` }, modo, true);
     return;
   }
   if (e.codigo === 'construccion.obra_cancelada') {

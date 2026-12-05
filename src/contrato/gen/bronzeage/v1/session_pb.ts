@@ -959,6 +959,7 @@ export type RechazoOrden = Message<"bronzeage.v1.RechazoOrden"> & {
    * Lo que el cliente necesita para decidir. `guerra.confirmar` (atacar sin guerra y sin `declara_guerra`):
    * `{ objetivo: "f-N" (la Facción contra la que quedaría en guerra), facciones: ["f-N"...] (las que entrarían por arrastre; vacío hasta el sistema político) }`.
    * `refundacion.fondo_corto` (fase 7): `{ faltan: { <recurso>: <milésimas> } }`, lo que le falta al fondo de la Facción.
+   * `economia.politica_alimentaria_en_enfriamiento`: `{ disponible_en: <ms> }`, el instante desde el que se podrá cambiar la política.
    *
    * @generated from field: google.protobuf.Struct detalle = 3;
    */

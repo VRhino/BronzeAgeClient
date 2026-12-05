@@ -12,7 +12,8 @@ import { avanceDeObra } from './panelObras';
 import { poblacionDePlaza } from './panelCentro';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip } from './tipsPlaza';
-import { lineaDeNutricion, lineasDeComida } from './consumoPausado';
+import { lineaDeNutricion } from './consumoPausado';
+import { htmlPiezaNutricion, lineasDeEstado } from './raciones';
 
 type Escapar = (valor: string) => string;
 
@@ -293,8 +294,9 @@ function fijarEstadoVisible(si: boolean): void {
   estadoMemoria = si;
 }
 
-/** Estado: mantenimiento y nutrición de 0 a 100, en verde, ámbar o rojo, con su palabra y qué los mueve en el letrero. `abrir`: un clic en la
- * placa abre la ventana del Estado (`data-abrir-estado`, solo en la barra de la plaza), con lo que come la plaza y su consumo pausado. */
+/** Estado: el mantenimiento de 0 a 100, en verde, ámbar o rojo, con su palabra y qué lo mueve en el letrero, y la nutrición con el color del estado alimentario
+ * (`raciones.ts`). `abrir`: un clic en la placa abre la ventana del Estado (`data-abrir-estado`, solo en la barra de la plaza), con las raciones, lo que come la
+ * plaza y su consumo pausado. */
 export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): string {
   if (!estadoVisible()) return '';
   const medida = (icono: string, nombre: string, valor: number, palabras: Record<Tono, string>, ayuda: string[]): string => {
@@ -307,16 +309,11 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): str
       'Si se hunde, la plaza rinde como una de nivel menor.',
       ...(a.nivelActual !== undefined && a.nivelActual !== a.nivel ? [`Ahora rinde como una de nivel ${a.nivelActual}.`] : []),
     ]) : '',
-    typeof a.nutricionPoblacion === 'number' ? medida('🍞', 'Nutrición', a.nutricionPoblacion, { bien: 'Bien comidos', medio: 'Escasea', mal: 'Hambre' }, [
-      'Sube con comida en el almacén y baja sin ella.',
-      'Todos los tipos de población comen todos los bienes: los básicos a partes iguales y, si uno falta, lo ponen los demás; sin nada que comer llega el hambre.',
-      'Cuanta más variedad, más sacia la comida y menos se come.',
-      'Cada bien que comen hace crecer más a su tipo de población, en la medida en que llega a su parte.',
-      'Con poca, la gente crece despacio; a cero, muere.',
-      ...lineasDeComida(a),
+    htmlPiezaNutricion(a, esc, [
+      ...lineasDeEstado(a),
       ...(lineaDeNutricion(a) ? [lineaDeNutricion(a)!] : []),
-      ...(abrir ? ['Clic: lo que come la plaza y pausar el consumo'] : []),
-    ]) : '',
+      ...(abrir ? ['Clic: lo que come la plaza y las raciones'] : []),
+    ]),
   ].join('');
   return piezas ? grupo('estado', 'Estado', piezas, abrir ? ' data-abrir-estado role="button" tabindex="0" title="Abrir el Estado"' : '') : '';
 }

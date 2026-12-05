@@ -4,7 +4,7 @@
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento } from '../tiposDominio';
 
-export type CargoDePlaza = 'gobernador' | 'maestroObras' | 'tesorero' | 'maestroCaravanas' | 'general' | 'sacerdote';
+export type CargoDePlaza = 'gobernador' | 'maestroObras' | 'tesorero' | 'maestroCaravanas' | 'general';
 
 /** ¿Tiene el jugador ese cargo en `a`? */
 export function tieneCargoEnPlaza(p: ProyeccionJugador, a: Asentamiento, cargo: CargoDePlaza): boolean {

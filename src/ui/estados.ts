@@ -4,8 +4,9 @@
 //   Saliendo del mundo heroe.desconectaEn (Doc 1.10.6)
 //   Sin ración / Deserción   moral de tus escuadras en campaña (Doc 5.4: −20 por minuto sin ración; a 0 deserta un 5 % por minuto)
 //   Plaza ocupada     asentamientos[0].ocupacionHasta (Doc 5.12.9), solo dentro
-//   Hambre / Hambruna asentamientos[0].nutricionPoblacion (Doc 4.1), solo dentro
+//   Escasez / Hambruna, Mueren de hambre, Recuperándose   asentamientos[0].comida (Comida y logística v2.1, contrato 0.45.0), solo dentro
 import type { ProyeccionJugador } from '../apiCliente';
+import { CANDADO, COLOR_ESTADO, ICONO_ESTADO, NOMBRE_ESTADO, coberturaDeMortalidad } from './raciones';
 
 interface Estado {
   id: string;
@@ -20,8 +21,11 @@ const ICONO: Record<string, string> = {
   desconexion: '<path d="M4 1.5h8M4 14.5h8M5 1.5c0 4 6 4 6 6.5S5 10.5 5 14.5M11 1.5c0 4-6 4-6 6.5s6 2.5 6 6.5" fill="none" stroke="#e0c070" stroke-width="1.3"/>',
   moral: '<path d="M3.5 1v14" stroke="#c9b27c" stroke-width="1.4"/><path d="M4 2h8.5l-2.5 3 2.5 3H4z" fill="#a0672d"/><path d="M6 3.5l4 4M10 3.5l-4 4" stroke="#d9573b" stroke-width="1.3"/>',
   ocupada: '<path d="M2 2l12 12M14 2L2 14" stroke="#d9573b" stroke-width="1.8"/><path d="M2 12l2 2M14 12l-2 2" stroke="#e0c070" stroke-width="2"/>',
-  hambre: '<path d="M8 15V5M8 6c-2-1-3-3-3-4 2 0 3 2 3 4zm0 0c2-1 3-3 3-4-2 0-3 2-3 4zM8 10c-2-1-3-3-3-4 2 0 3 2 3 4zm0 0c2-1 3-3 3-4-2 0-3 2-3 4z" fill="#d6a437" stroke="#d6a437" stroke-width=".6"/><path d="M2 14L14 2" stroke="#d9573b" stroke-width="1.6"/>',
 };
+
+// Los del estado alimentario, con los dibujos de `raciones.ts` (24×24) a 16×16 y su color.
+for (const [estado, dibujo] of Object.entries(ICONO_ESTADO)) ICONO[`comida-${estado}`] = `<g transform="scale(0.6667)" color="${COLOR_ESTADO[estado]}">${dibujo}</g>`;
+ICONO.recuperacion = `<g transform="scale(0.6667)" color="${COLOR_ESTADO.moderada}">${CANDADO}</g>`;
 
 function minutos(ms: number): string {
   const m = Math.max(1, Math.ceil(ms / 60_000));
@@ -48,11 +52,15 @@ export function estadosActivos(p: ProyeccionJugador): Estado[] {
   if (plaza?.ocupacionHasta !== undefined && plaza.ocupacionHasta > p.instante) {
     lista.push({ id: 'ocupada', icono: 'ocupada', nombre: 'Plaza ocupada', descripcion: `${plaza.nombre ?? 'Esta plaza'} está bajo ocupación militar ${minutos(plaza.ocupacionHasta - p.instante)} más: no se la puede volver a asediar, recauda y crece menos y su mantenimiento está congelado.` });
   }
-  if (plaza?.nutricionPoblacion !== undefined && plaza.nutricionPoblacion < 100) {
-    const n = Math.round(plaza.nutricionPoblacion);
-    lista.push(n <= 0
-      ? { id: 'hambruna', icono: 'hambre', nombre: 'Hambruna', descripcion: `No hay comida para la población de ${plaza.nombre ?? 'la plaza'}: está muriendo gente (los nobles comen primero).` }
-      : { id: 'hambre', icono: 'hambre', nombre: `Hambre (${n})`, descripcion: `La comida no alcanza para la población de ${plaza.nombre ?? 'la plaza'}: no crece, y si la nutrición llega a 0 empieza a morir gente.` });
+  const c = plaza?.comida, donde = plaza?.nombre ?? 'la plaza';
+  if (c && c.estado !== 'bien') {
+    lista.push({ id: 'comida', icono: `comida-${c.estado}`, nombre: NOMBRE_ESTADO[c.estado] ?? c.estado, descripcion: `La población de ${donde} come el ${Math.round(c.coberturaMedia * 100)} % de lo que necesita (media de 15 min)${c.crecimiento > 0 ? '.' : ' y no crece.'} Míralo en el Estado.` });
+  }
+  if (c?.mortalidad) {
+    lista.push({ id: 'muere', icono: 'comida-hambruna', nombre: 'Mueren de hambre', descripcion: `Con la nutrición a 0, muere gente en ${donde} cada minuto. Se para en cuanto la comida llegue al ${Math.round(coberturaDeMortalidad() * 100)} % de lo que necesita.` });
+  }
+  if (c?.enRecuperacion) {
+    lista.push({ id: 'recuperacion', icono: 'recuperacion', nombre: `Recuperándose (${Math.floor(plaza?.nutricionPoblacion ?? 0)}/${Math.round(c.umbralRecuperacion)})`, descripcion: `${donde} pasó hambre: no crece hasta que la nutrición llegue a ${Math.round(c.umbralRecuperacion)}.` });
   }
   return lista;
 }

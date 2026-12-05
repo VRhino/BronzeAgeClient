@@ -184,13 +184,12 @@ export function htmlAutoConstruccion(a: Asentamiento): string {
 /** Los cargos que se están cambiando (combo a la vista): sobreviven a los repintados del sondeo hasta que se asigna o se cancela. */
 const cargosEditando = new Set<string>();
 
-const CARGOS: { clave: 'gobernadorId' | 'maestroObrasId' | 'tesoreroId' | 'maestroCaravanasId' | 'generalId' | 'sacerdoteId'; cargo: string; nombre: string; loNombraElRey: boolean }[] = [
+const CARGOS: { clave: 'gobernadorId' | 'maestroObrasId' | 'tesoreroId' | 'maestroCaravanasId' | 'generalId'; cargo: string; nombre: string; loNombraElRey: boolean }[] = [
   { clave: 'gobernadorId', cargo: 'gobernador', nombre: 'Gobernador', loNombraElRey: true },
   { clave: 'maestroObrasId', cargo: 'maestroObras', nombre: 'Maestro de Obras', loNombraElRey: false },
   { clave: 'tesoreroId', cargo: 'tesorero', nombre: 'Tesorero', loNombraElRey: false },
   { clave: 'maestroCaravanasId', cargo: 'maestroCaravanas', nombre: 'Maestro de Caravanas', loNombraElRey: false },
   { clave: 'generalId', cargo: 'general', nombre: 'General', loNombraElRey: false },
-  { clave: 'sacerdoteId', cargo: 'sacerdote', nombre: 'Sacerdote', loNombraElRey: false },
 ];
 
 /**
