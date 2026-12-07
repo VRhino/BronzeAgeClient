@@ -39,6 +39,18 @@ describe('caravanas en «Salir al mundo»', () => {
     expect(html).not.toContain('car-6');
   });
 
+  it('también se lleva las disponibles de la flota de la plaza (sin encargo) y la de Fundación que espera allí', () => {
+    const suya = (id: string, extra: object = {}) => caravana(id, { estado: 'disponible', origenAsentamientoId: 'as-3', ...extra });
+    const cs = [suya('car-10'), suya('car-11', { estado: 'esperando', encargo: { modo: 'ruta' } }), suya('car-12', { encargo: { modo: 'envio' } }), suya('car-13', { origenAsentamientoId: 'as-7' }),
+      suya('car-14', { tipo: 'construccion' }), suya('car-15', { tipo: 'construccion', origenAsentamientoId: 'as-7' })];
+    const p = proy(cs, { caravanasAdjuntasIds: [] });
+    const html = htmlCaravanasDeSalida(p, visita(), e);
+    expect(html).toContain('data-salida-enganchar="car-10"');
+    expect(html).toContain('data-salida-enganchar="car-14"');
+    for (const no of ['car-11', 'car-12', 'car-13', 'car-15']) expect(html).not.toContain(no);
+    expect(htmlCaravanasDeSalida(proy(cs, { caravanasAdjuntasIds: [], caravanaFundacionId: 'car-9' }), visita(), e)).not.toContain('car-14');
+  });
+
   it('en su origen la comercial vuelve a la flota', () => {
     const html = htmlCaravanasDeSalida(proy([caravana('car-2', { origenAsentamientoId: 'as-3' })]), visita(), e);
     expect(html).toContain('Devolver a la flota');
