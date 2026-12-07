@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.251.1] — 2026-12-07 · Correcciones de la prueba de la 0.251.0 · motor 455bce7 (nucleo 0.80.0, contrato 0.47.0)
+
+Novedades:
+- En la entrada, las novedades van pegadas a la izquierda y el acceso queda en el centro.
+
+- **Entrada**: `.acceso-fila` pasa a rejilla de tres columnas: las novedades en la primera, pegadas a la izquierda, y la tarjeta de acceso en la del centro. En pantallas estrechas sigue en columna.
+
 ## [0.251.0] — 2026-12-07 · Novedades en la entrada · motor 6c53ce0 (nucleo 0.80.0, contrato 0.47.0)
 
 Novedades:
