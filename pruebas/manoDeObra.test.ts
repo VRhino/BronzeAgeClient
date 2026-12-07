@@ -74,6 +74,14 @@ describe('la mano de obra de la plaza', () => {
     expect(cartaDelPueblo(c)).toMatch(/pueblo-tarjeta[\s\S]*rinde al 50 %/);
   });
 
+  test('el extractor con lo que manda el motor (densidad y fertilidad), no la base del catálogo (0.251.2)', () => {
+    const c = contexto(0.5, 1);
+    (c.asentamiento as Asentamiento).extraccionConTodos = { trigo: 4.6 };
+    const html = sinEtiquetas(htmlExtraccion(c));
+    expect(html).toContain('2.3 de 4.6/min · 50 %');
+    expect(html).not.toContain('de 8/min');
+  });
+
   test('la carta del pueblo con lo que rinde: una barra por recurso (lo que da de lo que daría con todos) y sin el chip', () => {
     const c = contexto(0.5, 1);
     pueblo.produccion = { cobre: 2 };
