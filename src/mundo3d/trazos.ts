@@ -99,14 +99,23 @@ export class Trazos {
         const desplazar = t.haciaDentro ? t.haciaDentro * (t.ancho / 2 + 0.02) : 0;
         const textura = andado ? { periodo: periodoDeCamino(t.ancho), desde: andado.get(tramo[0]!) ?? 0 } : undefined;
         const fundir = andado ? { desde: andado.get(tramo[0]!) ?? 0, total, inicio: fundeInicio, fin: fundeFin, anchoMin: ANCHOS.caminos[0] } : undefined;
-        const hacer = () => cinta(tramo, (x, y) => this.suelo.alturaU(x, y), t.ancho, { dy: capa.dy, trazo: t.discontinuo ? (t.recordada ? RECORDADA : DISCONTINUA) : undefined, desplazar, textura, fundir });
-        const geo = hacer();
-        if (!geo) continue;
-        const malla = new THREE.Mesh(geo, this.material(t));
-        malla.receiveShadow = t.tipo === 'camino';
-        this.grupo.add(malla);
         const caja = cajaDe(tramo, t.ancho / 2 + Math.abs(desplazar) + 0.5);
-        this.puestas.push({ malla, hacer, caja, firma: this.suelo.firma(...caja) });
+        const poner = (hacer: () => THREE.BufferGeometry | null, material: THREE.Material, orden: number): void => {
+          const geo = hacer();
+          if (!geo) return;
+          const malla = new THREE.Mesh(geo, material);
+          malla.receiveShadow = t.tipo === 'camino';
+          malla.renderOrder = orden;
+          this.grupo.add(malla);
+          this.puestas.push({ malla, hacer, caja, firma: this.suelo.firma(...caja) });
+        };
+        poner(() => cinta(tramo, (x, y) => this.suelo.alturaU(x, y), t.ancho, { dy: capa.dy, trazo: t.discontinuo ? (t.recordada ? RECORDADA : DISCONTINUA) : undefined, desplazar, textura, fundir }), this.material(t), 0);
+        // donde nace de un sendero, el sendero sigue encima esos mismos `FUNDIDO` u y se apaga mientras el camino aparece: los dos se cruzan
+        // y en el paso nunca queda un trozo casi transparente (Víctor 0.251.1)
+        if (fundir && (fundeInicio || fundeFin)) {
+          const ancho = ANCHOS.caminos[0], sendero = { ...t, escalon: 0 as const, ancho };
+          poner(() => cinta(tramo, (x, y) => this.suelo.alturaU(x, y), ancho, { dy: capa.dy, textura: { periodo: periodoDeCamino(ancho), desde: fundir.desde }, fundir: { ...fundir, anchoMin: ancho, salir: true } }), this.material(sendero), 1);
+        }
       }
     }
   }

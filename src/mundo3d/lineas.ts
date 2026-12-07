@@ -138,8 +138,9 @@ export interface OpcionesCinta {
   nivel?: (x: number, y: number) => number | undefined;
   /** Funde los extremos de la cinta (0.251.1, donde un camino de tierra sigue a un sendero): en los primeros `inicio` u y los últimos `fin`
    * u del trazo entero (`total` u; el tramo empieza a `desde` u) la cinta se estrecha hasta `anchoMin` y se vuelve transparente. Con esta
-   * opción la cinta lleva color por vértice (blanco, con el alfa del fundido). */
-  fundir?: { desde: number; total: number; inicio: number; fin: number; anchoMin: number };
+   * opción la cinta lleva color por vértice (blanco, con el alfa del fundido). `salir`: al revés, opaca en el extremo y transparente hacia
+   * dentro, sin estrecharse (el sendero que sigue un poco sobre el camino que nace de él: los dos se cruzan y nunca queda hueco). */
+  fundir?: { desde: number; total: number; inicio: number; fin: number; anchoMin: number; salir?: boolean };
 }
 
 /** Hasta dónde llega una cinta por dentro de una curva, en radios de la curva (1 sería su centro). */
@@ -176,8 +177,9 @@ export function cinta(puntos: readonly Punto[], alturaU: (x: number, y: number) 
       const f = o.fundir, andado = f.desde + s[k]!;
       const t = Math.min(1, f.inicio > 0 ? andado / f.inicio : 1, f.fin > 0 ? (f.total - andado) / f.fin : 1);
       const suave = Math.max(0, t) ** 2 * (3 - 2 * Math.max(0, t));
-      medio = f.anchoMin / 2 + (medio - f.anchoMin / 2) * suave;
-      col!.set([1, 1, 1, suave, 1, 1, 1, suave], 8 * k);
+      const alfa = f.salir ? 1 - suave : suave;
+      if (!f.salir) medio = f.anchoMin / 2 + (medio - f.anchoMin / 2) * suave;
+      col!.set([1, 1, 1, alfa, 1, 1, 1, alfa], 8 * k);
     }
     const desplazar = desplazarEn(xs[k]!, ys[k]!);
     const ux = -ty / l, uy = tx / l, x = xs[k]! + ux * desplazar, y = ys[k]! + uy * desplazar;

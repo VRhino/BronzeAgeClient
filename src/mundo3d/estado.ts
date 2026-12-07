@@ -467,6 +467,8 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   const anclas = anclasDe([
     ...(p.asentamientosAvistados ?? []).map((a) => a.posicion), ...(p.asentamientosConocidos ?? []).map((c) => c.posicion),
     ...(p.pueblos ?? []).map((x) => x.posicion), ...(p.campamentosMercenarios ?? []).map((c) => c.posicion),
+    // donde empieza o acaba un camino (0.251.1): el que pasa por ahí no le corta la esquina y los dos se tocan, para que el de tierra nazca del sendero
+    ...(p.caminos ?? []).flatMap((c) => (c.puntos.length ? [c.puntos[0]!, c.puntos[c.puntos.length - 1]!] : [])),
   ]);
   for (const c of p.caminos ?? []) {
     if (c.puntos.length < 2) continue;
