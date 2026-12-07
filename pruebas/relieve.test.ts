@@ -1,6 +1,6 @@
 // El paquete de relieve (contrato 06 §8): uno pequeño escrito aquí según el contrato, y el real del motor (`relieve-*.bin`, si se ha generado)
 // comparado con la ventana de la mesa de escalas 3D, que sale del mismo generador.
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -79,6 +79,16 @@ describe('paquete de relieve', () => {
     const roto = fromBinary(PaqueteRelieveSchema, toBinary(PaqueteRelieveSchema, p));
     roto.teselas[1]!.altura = zstdCompressSync(new Uint8Array(162));
     expect(await verificarRelieve(roto, p.hash)).toBe(false);
+  });
+
+  test('sin contexto seguro (sin crypto.subtle, como por http a la IP del PC) se acepta por el hash anunciado', async () => {
+    vi.stubGlobal('crypto', {});
+    try {
+      expect(await verificarRelieve(p, p.hash)).toBe(true);
+      expect(await verificarRelieve(p, 'otro')).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

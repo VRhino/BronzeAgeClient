@@ -1605,7 +1605,7 @@ async function montarVista3D(lienzo: HTMLElement, alClicar: (punto: { x: number;
   if (!p0) return null;
   const avisar = (texto: string) => { lienzo.innerHTML = `<p class="mapa-cargando">${escaparHtml(texto)}</p>`; };
   try {
-    const [mapa, relieve, radios] = await Promise.all([sincronizarMapa(p0.mapaId), obtenerRelieve().catch(() => null), radiosDeVisionDelServidor()]);
+    const [mapa, relieve, radios] = await Promise.all([sincronizarMapa(p0.mapaId), obtenerRelieve().catch((e: unknown) => { console.warn('Sin el relieve: el mundo se pinta con el raster de 4 u del artefacto.', e); return null; }), radiosDeVisionDelServidor()]);
     radiosDeVision = radios;
     const fuente = relieve ? fuenteDesdeRelieve(relieve) : fuenteDesdeMapa(mapa);
     if (!fuente) { avisar('Este mundo no trae relieve: no se puede pintar en 3D.'); return null; }
