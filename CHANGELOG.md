@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.252.0] — 2026-12-07 · El campamento llega por partes · motor 6330ea6 (nucleo 0.83.0, contrato 0.49.0)
+
+Novedades:
+- El juego gasta mucha menos conexión dentro de un campamento de mercenarios y en el mapa: cada compra o leva ya no vuelve a mandar el campamento entero.
+
+- **Campamento parcial**: desde el contrato 0.49.0, el `CampamentoMercenarios` viaja con máscara de campos como la plaza: en CAMPAMENTO, solo lo que cambió (una compra lleva el mercado, no el tablón de unos 22 KB); en la VISTA, a quien ya lo tiene, todo menos la planta. `src/contrato/plaza.ts` hace los dos aplicadores desde el descriptor generado (`aplicarPlaza`, `aplicarCampamento`) y `almacen.ts` acepta el parcial de los dos en cualquier ámbito.
+- **Contrato**: regenerado desde el motor 6330ea6 (solo comentarios). La tanda 1 del motor (772ebb4: la VISTA por diferencias, los nombres de héroe una vez por conexión) no pide nada al cliente: los nombres ya se acumulaban.
+- **Pruebas**: en `almacen.test.ts`, el campamento parcial en la VISTA; `novedades.test.ts` ya no fija la 0.251.0 entre las tres últimas.
+
 ## [0.251.2] — 2026-12-07 · La Extracción con lo que rinde de verdad · motor fe2c7f3 (nucleo 0.81.0, contrato 0.48.0)
 
 Novedades:

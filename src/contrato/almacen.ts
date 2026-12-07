@@ -1,5 +1,5 @@
 // Lo que el cliente guarda de sus ámbitos (contrato 05 §5 y §7). Es el puerto a TypeScript del almacén de referencia del motor
-// (`crates/contrato/src/almacen.rs`): cada `Foto` sustituye al ámbito, cada `Delta` se aplica sobre él (la plaza parcial con su máscara,
+// (`crates/contrato/src/almacen.rs`): cada `Foto` sustituye al ámbito, cada `Delta` se aplica sobre él (la plaza y el campamento parciales con su máscara,
 // la niebla parcial por tramos) y tiene que empezar donde acabó la anterior, cada `Revocado` lo descarta; y se guardan los hechos que llegaron.
 //
 // A diferencia del de referencia, este no se cae ante lo que el contrato no permite: lo cuenta como `Incoherencia` y el que lo usa (la sesión)
@@ -19,7 +19,7 @@ import {
   type Revocado,
   TipoCliente,
 } from './gen/bronzeage/v1/session_pb';
-import { aplicarPlaza } from './plaza';
+import { aplicarCampamento, aplicarPlaza } from './plaza';
 import { aplicarNiebla } from './niebla';
 
 /** El cuerpo de una entidad del contrato (el `oneof` de `Entidad`). */
@@ -151,10 +151,9 @@ export class Almacen {
         a.entidades.set(e, datos);
       } else {
         const destino = a.entidades.get(e);
-        if (destino?.case !== 'asentamiento' || datos?.case !== 'asentamiento') {
-          throw new Incoherencia(`en ${k} solo la plaza viaja parcial, y sobre una que el cliente tiene: ${e}`, k);
-        }
-        aplicarPlaza(destino.value, datos.value, c.campos);
+        if (destino?.case === 'asentamiento' && datos?.case === 'asentamiento') aplicarPlaza(destino.value, datos.value, c.campos);
+        else if (destino?.case === 'campamentoMercenarios' && datos?.case === 'campamentoMercenarios') aplicarCampamento(destino.value, datos.value, c.campos);
+        else throw new Incoherencia(`en ${k} solo la plaza y el campamento viajan parciales, y sobre uno que el cliente tiene: ${e}`, k);
       }
     }
     if (d.niebla) {
