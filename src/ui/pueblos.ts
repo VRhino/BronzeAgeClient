@@ -401,7 +401,7 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
   const ratio = a.manoDeObra?.ratioPesants;
   const conBarras = x.produccion !== undefined && (ratio === undefined || ratio > 0);
   const rinde = conBarras ? Object.entries(x.produccion!).filter(([, n]) => n > 0)
-    .map(([rr, n]) => `<div class="pueblo-ritmo"><span>${RECURSO_ICONO[rr] ?? '📦'} ${e(RECURSO_NOMBRE[rr] ?? rr)}</span>${barraDeRitmo(ratio ? n / ratio : n, ratio)}</div>`).join('') : '';
+    .map(([rr, n]) => `<div class="prod-extractor" title="${e(RECURSO_NOMBRE[rr] ?? rr)}"><span class="prod-cadena"><span class="prod-producto">${RECURSO_ICONO[rr] ?? '📦'}</span></span>${barraDeRitmo(ratio ? n / ratio : n, ratio)}</div>`).join('') : '';
   const r = rebanoDe(x);
   const nodo = x.nodoId ? estadoCliente.mapaCache?.mapa.nodos.find((n) => n.id === x.nodoId) : undefined;
   const sub = `${x.nombre ? `${tipoSinNivel(x)} · ` : ''}${nodo ? `${NOMBRE_NODO[nodo.tipo] ?? nodo.tipo} · ` : ''}a ${n0(distancia(x.posicion, a.posicion))} u de la plaza`;
@@ -431,7 +431,7 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
     ${chips ? `<div class="anillo-chips">${chips}</div>` : ''}
     <div class="pueblo-medida${k >= 0.9 ? ' lleno' : ''}" title="Almacén del pueblo: lo acarrea su carro a la plaza; lleno, deja de producir"><span>📦 Almacén</span>${barraAvance(k)}<small>${n0(guardado)} / ${n0(x.capacidad)}</small></div>
     ${recursos.length ? `<div class="pueblo-recursos">${recursos.map(([rr, n]) => fichaRecurso(rr, n, e)).join('')}</div>` : ''}
-    ${rinde ? `<div class="pueblo-produce" title="Lo que dan sus edificios cada minuto frente a lo que darían con todos los pesants de la plaza; con el almacén lleno no entra hasta que el carro lo vacíe"><strong>⚒ Produce</strong>${rinde}</div>` : ''}
+    ${rinde ? `<div class="pueblo-produce" title="Lo que dan sus edificios cada minuto frente a lo que darían con todos los pesants de la plaza; con el almacén lleno no entra hasta que el carro lo vacíe"><strong>⚒ Produce</strong><div class="prod-extractores">${rinde}</div></div>` : ''}
     ${media ? `<small class="obra-mapa-nota">${e(media)}</small>` : ''}
     ${r ? `<div class="pueblo-medida rebano" title="${e(`Rebaño de ${r.especie}: crece solo hasta llenar los corrales`)}"><span>🐂 Rebaño</span>${r.tope ? barraAvance(Math.min(1, r.cabezas / r.tope)) : '<span></span>'}<small>${n0(r.cabezas)}${r.tope ? ` / ${r.tope}` : ''}</small></div>` : ''}
     ${carroEnTarjeta(p, x, a, e)}
