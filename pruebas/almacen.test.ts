@@ -1,4 +1,4 @@
-// El almacén por ámbito: foto, delta (entera, parcial de la plaza y del campamento, y quita), niebla parcial, revocado, huecos y el `Hola` de reanudación.
+// El almacén por ámbito: foto, delta (entera, parcial de cualquier clase, y quita), niebla parcial, revocado, huecos y el `Hola` de reanudación.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { AmbitoTipo, TipoEntidad } from '../src/contrato/gen/bronzeage/v1/common_pb';
@@ -51,6 +51,18 @@ describe('almacén', () => {
     ] } } }));
     const [c] = a.todas('campamentoMercenarios');
     expect([c?.version, c?.mercado?.porId.madera, c?.tablon.length, c?.planta.length]).toEqual([8n, 40_000n, 1, 1]);
+  });
+
+  test('cualquier entidad de la VISTA puede llegar parcial (motor 0.86.0): un héroe con solo su nivel y su equipo, que se borra si no viene', () => {
+    const a = new Almacen();
+    const heroe = { id: 'heroe-9', version: 3n, displayName: 'Bea', nivel: 2, equipamiento: { arma: { itemDefinitionId: 'lanza' }, casco: { itemDefinitionId: 'casco' } } };
+    a.aplicar(m({ cuerpo: { case: 'foto', value: { ambito: vista, version: 1n, entidades: [{ cuerpo: { case: 'heroe', value: heroe } }] } } }));
+    a.aplicar(m({ cuerpo: { case: 'delta', value: { ambito: vista, desde: 1n, hasta: 2n, cambios: [
+      { tipo: TipoCambio.CAMBIO_ACTUALIZA, entidad: TipoEntidad.HEROE, id: 'heroe-9', reemplaza: false, campos: ['version', 'nivel', 'equipamiento'],
+        datos: { cuerpo: { case: 'heroe', value: { id: 'heroe-9', version: 4n, nivel: 3 } } } },
+    ] } } }));
+    const [h] = a.todas('heroe');
+    expect([h?.version, h?.nivel, h?.displayName, h?.equipamiento]).toEqual([4n, 3, 'Bea', undefined]);
   });
 
   test('una delta que no empieza donde acabó la anterior es una incoherencia', () => {

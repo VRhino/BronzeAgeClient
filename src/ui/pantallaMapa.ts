@@ -27,6 +27,8 @@ export interface ControlMapa {
   estado(): Camara;
   /** ¿Sigue la vista un punto fijado con `centrar`? (hasta que se arrastra o se hace zoom con la rueda). */
   siguiendo(): boolean;
+  /** Lo que se ve del mundo ahora (u); `null` hasta que se conocen el lienzo y el mundo. */
+  zonaVisible(): { minX: number; minY: number; maxX: number; maxY: number } | null;
   /** El punto del mundo bajo un evento del puntero. */
   aMundo(evento: { clientX: number; clientY: number }): { x: number; y: number };
   /** Fija en `ctx` la transformación de la cámara (unidades × `escala` → px del lienzo) y devuelve la `escala` con la que pintar. */
@@ -161,6 +163,11 @@ export function instalarZoomPan(
       radioVision = radio;
       if (enElTope && camara) camara = { ...camara, escala: topes()[1] };
       aplicar();
+    },
+    zonaVisible: () => {
+      if (!camara) return null;
+      const t = tamano(), o = origen(camara, t);
+      return { minX: o.x, minY: o.y, maxX: o.x + t.ancho / camara.escala, maxY: o.y + t.alto / camara.escala };
     },
     aMundo: (evento) => {
       const [x, y] = desdeCentro(evento);

@@ -3,6 +3,26 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.254.0] — 2026-12-07 · El mapa solo con lo que se pinta · motor tanda 5 (nucleo 0.86.0, contrato 0.51.0)
+
+Novedades:
+- El juego gasta todavía menos conexión en el mapa: de lo que ves solo llega lo que cambia, y de los campamentos de mercenarios, desde fuera, solo lo que se ve.
+
+- **Parciales de cualquier clase**: el motor manda en la VISTA, de lo que el cliente ya tiene, solo los campos que cambiaron (`reemplaza: false` con su máscara) para cualquier entidad. `aplicarParcial` (`src/contrato/parcial.ts`, sustituye a `plaza.ts`) resuelve la máscara con el descriptor de cada clase del `oneof` de `Entidad`.
+- **Quién está en el campamento**: `presentes_ids` ya no llega al jugador; el mostrador del campamento busca el tuyo por la ubicación de tu héroe (`mercadoCampamento`).
+- **Pruebas**: `almacen.test.ts` (un héroe de la VISTA parcial).
+
+## [0.253.0] — 2026-12-07 · El mapa solo cuando se mira · motor ef81e69 (nucleo 0.84.0, contrato 0.50.0)
+
+Novedades:
+- El juego gasta mucha menos conexión: el mapa solo se pone al día en la parte que estás mirando, y con el mapa cerrado, solo lo que tienes alrededor.
+- Al abrir el mapa desde dentro de una plaza, un campamento, un pueblo o una avanzada, o al salir al mundo, la pantalla de carga espera a que llegue lo que cambió mientras no mirabas, y todo aparece ya en su sitio.
+
+- **VISTA por lo que se mira**: ya no se pide el mundo entero (`pedirVistaEntera`, quitado). `mirarMapa(zona)` (`src/apiCliente.ts`) pide lo que enseña la pantalla con un 25 % de margen por lado (`src/mundo/zonaMirada.ts`) y otro rectángulo solo cuando lo que se ve se sale: en el modo mapa, lo que enseña su cámara (`ControlMapa.zonaVisible`); en el mundo 3D, la distancia de carga alrededor del héroe; dentro (plaza, campamento, pueblo, avanzada), `null`, que pausa la VISTA (`Sesion.pausarVista`, contrato 0.50.0: el motor sigue al día lo que hay a 100 u del héroe y lo que no tiene lugar; la intel comprada y las fichas conocidas llegan siempre).
+- **Pantalla de carga al volver**: `Sesion.cambiarVista` numera cada petición y resuelve cuando llega la `Delta` de VISTA con su `peticionVista` (o la `Foto`); `enrutar` (salir al mundo) y el modo mapa abierto desde dentro esperan a esa respuesta antes de quitar la pantalla de carga. Al reconectar con el mapa cerrado, se reabre con el último rectángulo y se vuelve a pausar.
+- **Contrato**: regenerado desde el motor ef81e69 (`CambiarVista.pausa` y `peticion`, `Delta.peticion_vista`).
+- **Pruebas**: `mapaEnPausa.test.ts` (la pausa, la espera de la petición, la reconexión en pausa y el margen).
+
 ## [0.252.0] — 2026-12-07 · El campamento llega por partes · motor 6330ea6 (nucleo 0.83.0, contrato 0.49.0)
 
 Novedades:

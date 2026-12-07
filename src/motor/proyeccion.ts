@@ -631,7 +631,8 @@ function estiloEpoca(x: pb.EstiloEpoca | undefined): d.EstiloEpoca | undefined {
  * n unidades cuestan ⌈n·p⌉), lo que le queda hoy del cupo (`cupo_diario` menos `Heroe.cupo_campamento`, que vuelve a cero al cambiar el día de mundo,
  * como `CupoDiario::restante`; solo el residente compra con cupo) y, si reside, las tropas que recluta con su precio por soldado. */
 function mercadoCampamento(dentro: pb.CampamentoMercenarios[], h: pb.Heroe, ahora: number): ProyeccionJugador['mercadoCampamento'] {
-  const c = dentro.find((x) => x.presentesIds.includes(h.id)) ?? dentro[0];
+  // el campamento donde está su héroe (la lista de quién está dentro ya no viaja: motor 0.86.0)
+  const c = dentro.find((x) => h.ubicacion?.donde?.case === 'campamentoId' && x.id === h.ubicacion.donde.value) ?? dentro[0];
   if (!c) return undefined;
   const precios = Object.fromEntries(Object.entries(c.preciosMercado).map(([r, p]) => [r, Number(p) / 1_000_000]));
   if (!c.residentesIds.includes(h.id)) return { precios, cupoRestante: {} };
