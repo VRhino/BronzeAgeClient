@@ -67,6 +67,8 @@ export interface EntradaAviso {
   /** `peligro` = te atacaron; `combate` = un combate tuyo; `baja` = te retiraron tropa; `mirada` = alguien te observó. */
   clase: 'peligro' | 'combate' | 'baja' | 'mirada';
   informe?: InformeDeCombate;
+  /** `escuadra.combatio` con números (batalla 0): su informe es el de otra entrada del mismo instante (`informeDe`). */
+  buscaInforme?: boolean;
   /** Cabecera de la línea («Te observaron»); sin ella, la del panel por `clase`. */
   titulo?: string;
   categoria: CategoriaAviso;
@@ -82,7 +84,7 @@ export interface EntradaAviso {
   hasta: number;
 }
 /** Lo que aporta cada rama de `procesar`; `anotar` rellena el resto. */
-type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe'>>;
+type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe' | 'buscaInforme'>>;
 type Modo = 'vivo' | 'recuperado' | 'historico';
 
 let ultimaVersion: number | null = null;
@@ -97,6 +99,8 @@ let alInforme: ((informe: InformeDeCombate) => void) | null = null;
 
 export function alLlegarInforme(cb: (informe: InformeDeCombate) => void): void { alInforme = cb; }
 export function alCambiarAvisos(cb: () => void): void { oyentes.add(cb); }
+/** El informe de una entrada: el suyo o, si lo busca, el de la entrada con informe del mismo instante; si no está, ninguno. */
+export const informeDe = (a: EntradaAviso | undefined): InformeDeCombate | undefined => a?.informe ?? (a?.buscaInforme ? historial.find((x) => x.informe && x.momento === a.momento)?.informe : undefined);
 export const historialDeAvisos = (): readonly EntradaAviso[] => historial;
 /** Cuenta GRUPOS (líneas), no eventos. */
 export const avisosNoLeidos = (): number => historial.filter((a) => !a.leido).length;
@@ -439,7 +443,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const texto = textoDeCedida(e.codigo, (e.payload ?? {}) as Record<string, unknown>, estadoCliente.proyeccionUltima);
     if (!texto) return;
     const combate = e.codigo === 'escuadra.combatio';
-    anotar({ ...base, texto, clase: combate ? 'combate' : 'mirada', titulo: combate ? 'Tropa cedida' : 'Reposición', categoria: combate ? 'combate' : 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
+    anotar({ ...base, texto, clase: combate ? 'combate' : 'mirada', titulo: combate ? 'Tropa cedida' : 'Reposición', categoria: combate ? 'combate' : 'economia', urgente: false, clave: `${e.codigo}|${e.version}`, buscaInforme: combate && !Number((e.payload as { batalla?: number } | undefined)?.batalla ?? 0) }, modo);
     return;
   }
   if ((e.codigo.startsWith('mercenarios.') && e.codigo !== 'mercenarios.prestamo_retirado') || e.codigo === 'sequito.repuesto') {

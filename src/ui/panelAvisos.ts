@@ -3,7 +3,7 @@
 // como leído. Una línea con «×N» es N avisos iguales fundidos (`ui/avisos.ts`). Un informe de combate se abre como briefing al pulsarlo. Qué te
 // persigue ahora mismo no es histórico: sale en la barra superior (`jugador-alerta`).
 import { ayuda } from './ayuda';
-import { CATEGORIAS, borrarAviso, historialDeAvisos, marcarAvisosLeidos, type CategoriaAviso, type EntradaAviso } from './avisos';
+import { CATEGORIAS, borrarAviso, historialDeAvisos, informeDe, marcarAvisosLeidos, type CategoriaAviso, type EntradaAviso } from './avisos';
 
 const ETIQUETA = { peligro: 'Te atacaron', combate: 'Combate', baja: 'Bajas', mirada: 'Te observaron' } as const;
 const AYUDA_CATEGORIA: Record<CategoriaAviso, string> = {
@@ -31,7 +31,7 @@ function htmlEntrada(a: EntradaAviso, i: number, e: (s: string) => string): stri
   const veces = a.veces > 1 ? ` ×${a.veces}` : '';
   // Una línea agrupada enseña de cuándo a cuándo (horas, no «hace 2 min»: así el HTML no cambia con el reloj).
   const cuando = a.veces > 1 && a.desde ? (hora(a.desde) === hora(a.hasta) ? `a las ${hora(a.hasta)}` : `de ${hora(a.desde)} a ${hora(a.hasta)}`) : a.momento ? new Date(a.momento).toLocaleString() : `evento ${a.version}`;
-  return `<button class="mapa-lista-item aviso-${a.clase}${a.urgente ? ' aviso-urgente' : ''}${a.leido ? '' : ' aviso-nuevo'}" type="button" data-aviso="${i}"${a.informe ? '' : ' disabled'}>
+  return `<button class="mapa-lista-item aviso-${a.clase}${a.urgente ? ' aviso-urgente' : ''}${a.leido ? '' : ' aviso-nuevo'}" type="button" data-aviso="${i}"${a.informe || a.buscaInforme ? '' : ' disabled'}>
       <strong>${e(a.titulo ?? ETIQUETA[a.clase])}${veces}${a.informe ? ` · ${e(a.informe.resultado)}` : ''}${a.leido ? '' : ' •'}</strong>
       <span>${e(a.texto)}</span>
       <span>${e(cuando)}${a.informe ? ' · ver informe' : ''}</span></button>`;
@@ -67,7 +67,7 @@ export function htmlAvisos(entradas: readonly EntradaAviso[], e: (s: string) => 
 export function cablearAvisos(panel: HTMLElement, repintar: () => void, abrirInforme: (informe: NonNullable<EntradaAviso['informe']>) => void, cerrar?: () => void): void {
   panel.querySelector('[data-avisos-cerrar]')?.addEventListener('click', () => cerrar?.());
   panel.querySelectorAll<HTMLButtonElement>('[data-aviso]').forEach((b) => b.addEventListener('click', () => {
-    const informe = historialDeAvisos()[Number(b.dataset.aviso)]?.informe;
+    const informe = informeDe(historialDeAvisos()[Number(b.dataset.aviso)]);
     if (informe) abrirInforme(informe);
   }));
   panel.querySelectorAll<HTMLButtonElement>('[data-plegar]').forEach((b) => b.addEventListener('click', () => { alternarPlegado(b.dataset.plegar!); repintar(); }));
