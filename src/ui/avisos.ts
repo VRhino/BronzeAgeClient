@@ -23,6 +23,8 @@ import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { TEXTO_DE_RECETA } from './recetasUnicas';
 import { textoDeHechoAeda } from './aedas';
+import { nombreDeCaravana } from './panelMercado';
+import type { ProyeccionJugador } from '../apiCliente';
 import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
@@ -433,6 +435,13 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: 'mirada', titulo: terminado ? 'Encargo terminado' : 'Caravanas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.caravana ?? ''}` }, modo);
     return;
   }
+  if (e.codigo === 'escuadra.repuesta_a_distancia' || e.codigo === 'escuadra.combatio') {
+    const texto = textoDeCedida(e.codigo, (e.payload ?? {}) as Record<string, unknown>, estadoCliente.proyeccionUltima);
+    if (!texto) return;
+    const combate = e.codigo === 'escuadra.combatio';
+    anotar({ ...base, texto, clase: combate ? 'combate' : 'mirada', titulo: combate ? 'Tropa cedida' : 'Reposición', categoria: combate ? 'combate' : 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
   if ((e.codigo.startsWith('mercenarios.') && e.codigo !== 'mercenarios.prestamo_retirado') || e.codigo === 'sequito.repuesto') {
     // Mercenarios por contrato (motor 7aa44b9): la pestaña de la Facción se acuerda de los que acaban, para valorarlos.
     anotarHechoMercenario(e);
@@ -468,6 +477,23 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   if (!informe) return;
   anotar({ ...base, texto: informe.resumen, clase: informe.teAtacaron ? 'peligro' : 'combate', categoria: 'combate', urgente: true, informe }, modo, informe.teAtacaron);
   if (!silencioso) alInforme?.(informe);
+}
+
+const LUGAR_CEDIDA = ['', 'la plaza', 'el pueblo', 'la avanzada', 'la caravana'];
+
+/** Peticiones_Playtest §4 y §8: el texto de `escuadra.repuesta_a_distancia` y de `escuadra.combatio` (cifras en milésimas; ids numéricos). */
+export function textoDeCedida(codigo: string, d: Record<string, unknown>, p: ProyeccionJugador | null): string | null {
+  const tropa = String(d.tropa ?? 'tropa').replace(/_/g, ' ');
+  if (codigo === 'escuadra.repuesta_a_distancia') {
+    const coste = ((d.coste ?? []) as [string, number][]).map(([r, n]) => `${RECURSO_NOMBRE[r] ?? r} ${Number(n) / 1000}`).join(', ');
+    return `Repones a distancia ${Number(d.soldados ?? 0)} soldados de una escuadra cedida${coste ? ` (${coste})` : ''}.`;
+  }
+  if (codigo !== 'escuadra.combatio') return null;
+  const lugar = Number(d.lugar ?? 0);
+  const nombre = lugar === 1 ? p?.asentamientos.find((a) => a.id === `as-${d.donde}`)?.nombre : lugar === 4 ? (() => { const c = p?.caravanas.find((x) => x.id === `car-${d.donde}`); return c && nombreDeCaravana(c); })() : undefined;
+  const donde = `${LUGAR_CEDIDA[lugar] ?? 'un lugar'} ${nombre ?? `(${String(d.donde)})`}`;
+  const xp = Number(d.experiencia ?? 0) / 1000;
+  return `Tu escuadra de ${tropa} combatió en ${donde} y ${d.gana ? 'ganó' : 'perdió'}: ${Number(d.bajas ?? 0)} bajas, +${xp} de experiencia${d.aniquilada ? ', y quedó aniquilada' : ''}.`;
 }
 
 const CODIGOS_DE_ENCARGO = new Set(['comercio.encargo_dado', 'comercio.caravana_espera', 'comercio.caravana_carga', 'comercio.caravana_descarga', 'comercio.encargo_terminado', 'comercio.parada_saltada', 'comercio.caravana_sale_de_batalla']);
