@@ -66,6 +66,11 @@ export class Sesion {
   private ws?: WebSocket;
   private secuencia = 0n;
   private vista?: Rectangulo;
+  /** El mapa del jugador está cerrado (`CambiarVista.pausa`, 2026-12-07): la VISTA solo sigue lo de donde está el héroe. */
+  private vistaEnPausa = false;
+  /** La última `CambiarVista.peticion` mandada, y quien espera la `Delta` (o la `Foto`) de VISTA que la contesta. */
+  private peticionVista = 0;
+  private esperasVista: { peticion: number; resolver: () => void }[] = [];
   private intentos = 0;
   private cerradaAPeticion = false;
   private temporizadorPing?: ReturnType<typeof setInterval>;
@@ -102,6 +107,7 @@ export class Sesion {
     this.ws?.close();
     this.fijarEstado('cerrada');
     this.fallarPendientes(new Error('sesión cerrada'));
+    this.soltarEsperasVista(Number.POSITIVE_INFINITY);
   }
 
   /** Da una orden. Resuelve con su `ResultadoOrden`: cuando llega, el almacén ya tiene lo que la orden cambió (respuesta causal). */
@@ -128,11 +134,23 @@ export class Sesion {
     });
   }
 
-  /** Fija el rectángulo de la `VISTA` (milésimas de unidad). Se vuelve a pedir solo al reconectar. */
-  cambiarVista(r: MessageInitShape<typeof RectanguloSchema>): void {
-    const rectangulo = create(RectanguloSchema, r);
-    this.vista = rectangulo;
-    if (this.estado === 'abierta') this.enviar(create(MensajeDeClienteSchema, { cuerpo: { case: 'vista', value: { rectangulo } } }));
+  /** Fija el rectángulo de la `VISTA` (milésimas de unidad) y la saca de la pausa. Se vuelve a pedir solo al reconectar. Resuelve cuando llega
+   * lo que la contesta: la `Delta` de VISTA con su petición o, si aún no estaba abierta, su `Foto`. */
+  cambiarVista(r: MessageInitShape<typeof RectanguloSchema>): Promise<void> {
+    this.vista = create(RectanguloSchema, r);
+    this.vistaEnPausa = false;
+    const peticion = ++this.peticionVista;
+    if (this.estado === 'abierta') this.enviar(create(MensajeDeClienteSchema, { cuerpo: { case: 'vista', value: { rectangulo: this.vista, peticion } } }));
+    return new Promise((resolver) => this.esperasVista.push({ peticion, resolver }));
+  }
+
+  /** El mapa se cierra: la VISTA sigue abierta, pero el servidor solo manda lo de donde está el héroe y lo que no tiene lugar; lo demás se
+   * queda como estaba hasta el `cambiarVista` siguiente. Quien esperaba una respuesta deja de esperarla. */
+  pausarVista(): void {
+    if (!this.vista || this.vistaEnPausa) return;
+    this.vistaEnPausa = true;
+    this.soltarEsperasVista(Number.POSITIVE_INFINITY);
+    if (this.estado === 'abierta') this.enviar(create(MensajeDeClienteSchema, { cuerpo: { case: 'vista', value: { pausa: true } } }));
   }
 
   /** El instante de mundo ahora, en ms de época, evaluado con el reloj sincronizado. */
@@ -153,6 +171,13 @@ export class Sesion {
   alBienvenida(f: (b: Bienvenida) => void): () => void { return suscribir(this.oyentesBienvenida, f); }
 
   // ─────────────────────────── por dentro ───────────────────────────
+
+  /** Suelta a quien esperaba una respuesta de VISTA hasta la petición `hasta` (una `Foto` las contesta todas). */
+  private soltarEsperasVista(hasta: number): void {
+    const listas = this.esperasVista.filter((e) => e.peticion <= hasta);
+    this.esperasVista = this.esperasVista.filter((e) => e.peticion > hasta);
+    for (const e of listas) e.resolver();
+  }
 
   private conectar(estado: EstadoSesion): void {
     this.fijarEstado(estado);
@@ -205,7 +230,12 @@ export class Sesion {
         this.intentos = 0;
         this.fijarEstado('abierta');
         this.iniciarPing();
-        if (this.vista) this.cambiarVista(this.vista as Rectangulo);
+        // Con el mapa cerrado, se reabre con el último rectángulo (llega su foto) y se vuelve a pausar.
+        if (this.vista) {
+          const enPausa = this.vistaEnPausa;
+          void this.cambiarVista(this.vista as Rectangulo);
+          if (enPausa) this.pausarVista();
+        }
         for (const p of this.enEspera) this.enviar(p.mensaje);
         for (const f of this.oyentesBienvenida) f(c.value);
         this.abriendo?.resolver(c.value);
@@ -232,6 +262,7 @@ export class Sesion {
           }
           throw e;
         }
+        if (ambito?.startsWith('VISTA:')) this.soltarEsperasVista(c.case === 'foto' ? Number.POSITIVE_INFINITY : c.case === 'delta' ? c.value.peticionVista : 0);
         if (c.case === 'delta') for (const ev of c.value.eventos) for (const f of this.oyentesEvento) f(ambito!, ev);
         if (ambito) for (const f of this.oyentesCambio) f(ambito);
         break;

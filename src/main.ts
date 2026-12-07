@@ -40,6 +40,7 @@ import {
   obtenerRelieve,
   radiosDeVisionDelServidor,
   unirseAPartida,
+  mirarMapa,
   type ProyeccionJugador,
   type RespuestaComando,
 } from './apiCliente';
@@ -146,6 +147,7 @@ import { sitioDeFundacion, type SitioDeFundacion } from './ui/sitioDeFundacion';
 import { aLaPuerta as estaALaPuerta, distanciaAlBorde } from './ui/puerta';
 import { confirmar } from './ui/dialogo';
 import { instalarMenuJugadorMovil } from './ui/menuJugadorMovil';
+import { alrededor, type Zona } from './mundo/zonaMirada';
 import { abrirCarga, cargaAbierta, cargarCatalogoDeCarga, cerrarCarga, type VistaDeCarga } from './ui/pantallaCarga';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -1991,6 +1993,25 @@ function posicionDelHeroe(p: ProyeccionJugador): { x: number; y: number } | null
   return miColumna(p)?.posicionActual ?? campamentoActual(p)?.posicion ?? p.asentamientos[0]?.posicion ?? null;
 }
 
+/** Lo que se mira del mapa ahora (2026-12-07, recorte de tráfico): con el modo mapa abierto, lo que enseña su cámara; en el mundo 3D, lo que
+ * se carga alrededor del héroe (más allá no se construye nada); dentro de una plaza, un campamento, un pueblo o una avanzada, nada: el mapa
+ * está cerrado y el servidor solo manda lo que hay a 100 u del héroe. */
+function zonaQueSeMira(p: ProyeccionJugador): Zona | null {
+  const camara = vistaMapaAbierta ? controlVistaMapa?.zonaVisible() : null;
+  if (camara) return camara;
+  const heroe = pantallaMontada === 'mapa' ? posicionDelHeroe(p) : null;
+  return heroe && alrededor(heroe, distanciaDeCarga());
+}
+
+/** Pide al servidor lo que se mira (`mirarMapa`). Al volver de la pausa, la promesa de que ya llegó lo que cambió entretanto. */
+function seguirLoQueSeMira(): Promise<void> | null {
+  const p = estadoCliente.proyeccionUltima;
+  return mirarMapa(p ? zonaQueSeMira(p) : null);
+}
+
+/** El modo mapa se abrió desde dentro (con el mapa en pausa) y su pantalla de carga espera a lo que cambió mientras estaba cerrado. */
+let cargaDelMapa = false;
+
 /** Abre o cierra el MODO MAPA (botón Mapa de la barra, en cualquier pantalla): el mapa del mundo con la visión de ahora y zoom libre. En el
  * mundo, un clic sobre un elemento marcha hacia él (como en el modo mundo); en el suelo, nada. Se abre centrado en el héroe, o en `centro` («Mis cosas», el panel de ejército). */
 function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: number; y: number }): void {
@@ -2001,6 +2022,9 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
   controlVistaMapa?.destruir();
   controlVistaMapa = null;
   pantalla.querySelector('.mapa-interior')?.remove();
+  // Desde dentro el mapa estaba en pausa: la pantalla de carga tapa lo visto la última vez hasta que llega lo de ahora (sin saltos).
+  cargaDelMapa = abrir && pantallaMontada !== 'mapa';
+  if (cargaDelMapa) abrirCarga('mundo', 'Abriendo el mapa');
   if (abrir) {
     pantalla.insertAdjacentHTML('beforeend', `<div class="mapa-screen mapa-interior">
       <div class="mapa-lienzo"><canvas id="mapa-interior"></canvas></div>
@@ -2049,6 +2073,7 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
   } else {
     // De vuelta al modo mundo: la vista 3D vuelve a pintar sola, y a poner la escala de agarre de sus clics.
     eleccionEnMapa = null;
+    seguirLoQueSeMira();
   }
   renderPanelJugador();
 }
@@ -2120,6 +2145,11 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
   if (donde) controlVistaMapa?.centrar(donde, mapa.config.ancho, mapa.config.alto);
   controlVistaMapa?.fijarMundo(mapa.config.ancho, mapa.config.alto);
   if (!controlVistaMapa) return;
+  const alDia = seguirLoQueSeMira();
+  if (cargaDelMapa && controlVistaMapa.zonaVisible()) {
+    cargaDelMapa = false;
+    void (alDia ?? Promise.resolve()).then(cerrarCarga);
+  }
   const escala = controlVistaMapa.transformar(ctx);
   pintarTerreno(ctx, mapa, p, escala, true, capasTematicas());
   pintarMiradas(ctx, p.miradasIntel ?? [], p.instante, escala);
@@ -3476,6 +3506,7 @@ function montar(pantalla: Pantalla): void {
   limpiarPantalla = null;
   panelJugador = null;
   vistaMapaAbierta = false;
+  cargaDelMapa = false;
   eleccionEnMapa = null;
   controlVistaMapa?.destruir();
   controlVistaMapa = null;
@@ -3527,6 +3558,8 @@ function hacerPasoDelCamino(a: AccionCamino): void {
 function refrescarPantalla(pantalla: Pantalla): void {
   const proyeccion = estadoCliente.proyeccionUltima;
   if (!proyeccion) return;
+  // la columna anda: si lo que se carga a su alrededor se sale de lo pedido, se pide otro trozo
+  seguirLoQueSeMira();
   if (pantalla === 'mapa' || pantalla === 'campamento' || pantalla === 'asentamiento' || pantalla === 'pueblo' || pantalla === 'avanzada') {
     renderPanelJugador();
     pintarRastreador(proyeccion, abrirMisiones, escaparHtml);
@@ -3584,8 +3617,10 @@ function enrutar(): void {
     listoDeLaVista = null;
     montar(destino);
     pantallaMontada = destino;
+    // Saliendo al mundo, la pantalla de carga espera además a lo que cambió en el mapa mientras estaba cerrado.
+    const mapaAlDia = seguirLoQueSeMira();
     // «cargando» es solo la espera de la proyección: la pantalla sigue hasta que se monte la vista de verdad.
-    if (conCarga && destino !== 'cargando') void vistaLista().then(cerrarCarga);
+    if (conCarga && destino !== 'cargando') void vistaLista().then(() => mapaAlDia).then(cerrarCarga);
   }
   refrescarPantalla(destino);
 }

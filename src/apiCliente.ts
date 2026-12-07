@@ -7,6 +7,7 @@ import { Resultado } from './contrato/gen/bronzeage/v1/session_pb';
 import { TipoEntidad } from './contrato/gen/bronzeage/v1/common_pb';
 import type { EventoDominio as EventoPb } from './contrato/gen/bronzeage/v1/events_pb';
 import { cargarMundo } from './mundo/artefacto';
+import { ampliar, cubre, rectanguloDe, type Zona } from './mundo/zonaMirada';
 import { NOMBRE_TEC_EN_PANTALLA } from './nombresEnPantalla';
 import type { GrafoNavegacion } from './contrato/gen/bronzeage/v1/world_pb';
 import { cargarRelieve, type Relieve } from './mundo/relieve';
@@ -539,26 +540,43 @@ export function proyeccionAlInstante(base?: ProyeccionJugador | null): Proyeccio
 export async function consultarProyeccion(_gameId: string): Promise<ProyeccionJugador | PartidaSinHeroe> {
   const s = await sesionAbierta();
   await esperarHeroe(s);
-  // La VISTA la pide el cliente (en el REST venía sola): en cuanto hay héroe, una vez por sesión y héroe. La sesión la vuelve a pedir al reconectar.
+  // La VISTA la pide el cliente (en el REST venía sola): en cuanto hay héroe, una vez por sesión y héroe, con lo que se mira (`mirarMapa`) o, con
+  // el mapa cerrado, en un punto y en pausa: llega lo que no tiene lugar (Facciones, títulos, zonas, fichas, intel). La sesión la vuelve a pedir al reconectar.
   const heroe = [...s.almacen.ambitos.keys()].find((k) => k.startsWith('HEROE:'));
   if (heroe && (vistaPedida?.sesion !== s || vistaPedida.heroe !== heroe)) {
-    vistaPedida = { sesion: s, heroe };
-    pedirVistaEntera(s);
+    const zona = zonaMirada && ampliar(zonaMirada);
+    vistaPedida = { sesion: s, heroe, zona };
+    void s.cambiarVista(rectanguloDe(zona ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 }));
+    if (!zona) s.pausarVista();
   }
   return proyeccionActual(s);
 }
 
-/** La sesión y el héroe para los que ya se pidió la VISTA. Va con la sesión y no solo con el héroe: al cerrar sesión y volver a entrar con la
+/** La sesión y el héroe para los que ya se pidió la VISTA, y la zona pedida (`null`: en pausa). Va con la sesión y no solo con el héroe: al cerrar sesión y volver a entrar con la
  * misma cuenta, al cambiar de partida o al retomar una pestaña reemplazada nace otra `Sesion`, que no sabe nada de la vista de la anterior;
  * hasta la 0.136.2 no se le pedía y el jugador se quedaba sin VISTA (sin ver a nadie más en el mundo, ni a los de su Facción, Víctor 2026-11-04). */
-let vistaPedida: { sesion: Sesion; heroe: string } | null = null;
+let vistaPedida: { sesion: Sesion; heroe: string; zona: Zona | null } | null = null;
 
-/** La VISTA del mundo entero: el servidor filtra por la niebla, así que pedir todo el rectángulo es lo que hacía el REST. */
-function pedirVistaEntera(s: Sesion): void {
-  const tamano = mapaCargado?.mapa.config;
-  const ancho = BigInt(Math.round((tamano?.ancho ?? 2667) * 1000));
-  const alto = BigInt(Math.round((tamano?.alto ?? 2000) * 1000));
-  s.cambiarVista({ min: { x: 0n, y: 0n }, max: { x: ancho, y: alto } });
+/** Lo que enseña ahora la pantalla del mapa, o `null` con el mapa cerrado. */
+let zonaMirada: Zona | null = null;
+
+/** El mapa solo cuando se mira (2026-12-07, recorte de tráfico; hasta la 0.252.0 se pedía el mundo entero): `zona` es lo que enseña la
+ * pantalla (u), o `null` con el mapa cerrado, que pone la VISTA en pausa (lo de fuera se queda como se vio por última vez). Se pide con margen
+ * y otra vez solo cuando lo que se ve se sale de lo pedido. Al volver de la pausa devuelve la promesa de que ha llegado lo que cambió entretanto
+ * (para la pantalla de carga); si no, `null`. */
+export function mirarMapa(zona: Zona | null): Promise<void> | null {
+  zonaMirada = zona;
+  const s = sesion, v = vistaPedida;
+  if (!s || v?.sesion !== s) return null; // aún sin VISTA: la abre `consultarProyeccion` con esta zona
+  if (!zona) {
+    if (v.zona) { v.zona = null; s.pausarVista(); }
+    return null;
+  }
+  if (v.zona && cubre(v.zona, zona)) return null;
+  const reanuda = v.zona === null;
+  v.zona = ampliar(zona);
+  const alDia = s.cambiarVista(rectanguloDe(v.zona));
+  return reanuda ? alDia : null;
 }
 
 /** El archivo común de datos de juego del motor (`GET /v1/datos`, el vigente): los bloques de parámetros de `Docs/Mechanics`, por documento. Se pide una vez. */
