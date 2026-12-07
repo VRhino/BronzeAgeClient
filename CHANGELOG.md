@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.254.0] — 2026-12-07 · El mapa solo con lo que se pinta · motor tanda 5 (nucleo 0.86.0, contrato 0.51.0)
+
+Novedades:
+- El juego gasta todavía menos conexión en el mapa: de lo que ves solo llega lo que cambia, y de los campamentos de mercenarios, desde fuera, solo lo que se ve.
+
+- **Parciales de cualquier clase**: el motor manda en la VISTA, de lo que el cliente ya tiene, solo los campos que cambiaron (`reemplaza: false` con su máscara) para cualquier entidad. `aplicarParcial` (`src/contrato/parcial.ts`, sustituye a `plaza.ts`) resuelve la máscara con el descriptor de cada clase del `oneof` de `Entidad`.
+- **Quién está en el campamento**: `presentes_ids` ya no llega al jugador; el mostrador del campamento busca el tuyo por la ubicación de tu héroe (`mercadoCampamento`).
+- **Pruebas**: `almacen.test.ts` (un héroe de la VISTA parcial).
+
 ## [0.253.0] — 2026-12-07 · El mapa solo cuando se mira · motor ef81e69 (nucleo 0.84.0, contrato 0.50.0)
 
 Novedades:

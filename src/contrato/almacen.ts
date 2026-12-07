@@ -19,7 +19,7 @@ import {
   type Revocado,
   TipoCliente,
 } from './gen/bronzeage/v1/session_pb';
-import { aplicarCampamento, aplicarPlaza } from './plaza';
+import { aplicarParcial } from './parcial';
 import { aplicarNiebla } from './niebla';
 
 /** El cuerpo de una entidad del contrato (el `oneof` de `Entidad`). */
@@ -151,9 +151,9 @@ export class Almacen {
         a.entidades.set(e, datos);
       } else {
         const destino = a.entidades.get(e);
-        if (destino?.case === 'asentamiento' && datos?.case === 'asentamiento') aplicarPlaza(destino.value, datos.value, c.campos);
-        else if (destino?.case === 'campamentoMercenarios' && datos?.case === 'campamentoMercenarios') aplicarCampamento(destino.value, datos.value, c.campos);
-        else throw new Incoherencia(`en ${k} solo la plaza y el campamento viajan parciales, y sobre uno que el cliente tiene: ${e}`, k);
+        if (!destino || !datos || destino.case !== datos.case || !aplicarParcial(datos.case, destino.value, datos.value, c.campos)) {
+          throw new Incoherencia(`un parcial en ${k} va sobre una entidad de su clase que el cliente tiene: ${e}`, k);
+        }
       }
     }
     if (d.niebla) {
