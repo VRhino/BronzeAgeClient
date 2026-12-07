@@ -74,6 +74,18 @@ describe('la mano de obra de la plaza', () => {
     expect(cartaDelPueblo(c)).toMatch(/pueblo-tarjeta[\s\S]*rinde al 50 %/);
   });
 
+  test('la carta del pueblo con lo que rinde: una barra por recurso (lo que da de lo que daría con todos) y sin el chip', () => {
+    const c = contexto(0.5, 1);
+    pueblo.produccion = { cobre: 2 };
+    try {
+      const html = cartaDelPueblo(c);
+      expect(html).not.toContain('rinde al');
+      expect(sinEtiquetas(html)).toMatch(/2 de 4\/min · 50 %/);
+    } finally {
+      delete pueblo.produccion;
+    }
+  });
+
   test('con todos los trabajadores no sale el chip', () => {
     const c = contexto(1, 1);
     expect(htmlExtraccion(c)).not.toContain('rinde al');

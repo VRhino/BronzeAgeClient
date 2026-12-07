@@ -55,7 +55,7 @@ describe('lo que rinde un pueblo por minuto', () => {
       clic!();
       return SUBPESTANA_PUEBLOS.html(c);
     };
-    expect(abrir('pueblo-1')).toMatch(/pueblo-produce[^>]*>⚒ Produce .*Cobre 10\/min/);
+    expect(abrir('pueblo-1')).toMatch(/pueblo-produce[^>]*><strong>⚒ Produce<\/strong>.*Cobre.*<b>10<\/b> de 10\/min/);
     const deObra = abrir('obra-1');
     expect(deObra).toContain('Levantándose');
     expect(deObra).toMatch(/pacto-linea entregada[^>]*title="Madera: entregado 100 de 100"/);

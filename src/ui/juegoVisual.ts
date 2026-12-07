@@ -75,6 +75,14 @@ export function medidor(icono: string, etiqueta: string, valor: number, estados:
 export const chipRinde = (ratio: number | undefined, quienes: string): string =>
   ratio !== undefined && ratio < 1 ? `<span class="obra-chip baja" title="Faltan ${quienes}: rinde al ${Math.floor(ratio * 100)} % de lo que daría con todos">rinde al ${Math.floor(ratio * 100)} %</span>` : '';
 
+/** El ritmo de un extractor o de un pueblo en una barra: llena, lo que da con todos los pesants (`lleno`); en oro, lo que da con los que hay
+ * (`ratio`, el `ratioPesants` de la plaza); el resto, en rojo, lo que se pierde por falta de brazos. */
+export function barraDeRitmo(lleno: number, ratio: number | undefined): string {
+  const r = Math.min(1, Math.max(0, ratio ?? 1));
+  const cifra = (n: number): string => String(Number.isInteger(n) || Math.abs(n) >= 10 ? Math.round(n) : Number(n.toFixed(1)));
+  return `<span class="prod-ritmo${r < 1 ? ' baja' : ''}"><span class="prod-ritmo-barra" aria-hidden="true"><i style="width:${(r * 100).toFixed(1)}%"></i></span><small><b>${cifra(lleno * r)}</b> de ${cifra(lleno)}/min${r < 1 ? ` · ${Math.floor(r * 100)} %` : ''}</small></span>`;
+}
+
 /** Números con separador de miles. */
 export const miles = (n: number): string => Math.floor(n).toLocaleString('es-ES');
 

@@ -17,7 +17,7 @@ import { pintar } from './repintado';
 import { cablearPlegables } from './plegable';
 import { mostrar as mostrarAviso } from './avisos';
 import { iconoEdificio } from './iconosEdificio';
-import { barraAvance, chipRinde, chipsDeCoste, cuentaAtras, duracion, medidor, miles } from './juegoVisual';
+import { barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, cuentaAtras, duracion, medidor, miles } from './juegoVisual';
 import { avanceDeObra } from './panelObras';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip, flujosDe, textoDeExistencias, type Existencia } from './tipsPlaza';
@@ -464,14 +464,6 @@ function medidorDeObra(icono: string, etiqueta: string, hay: number, piden: numb
   return medidor(icono, etiqueta, pct, { bien: estado, medio: estado, mal: estado }, titulo, e);
 }
 
-/** El ritmo de un extractor en una barra: lleno, lo que da con todos los pesants; en oro, lo que da con los que hay (`ratioPesants`); el
- * resto, en rojo, lo que se pierde por falta de brazos. */
-function ritmoExtractor(base: number, ratio: number | undefined): string {
-  const r = Math.min(1, Math.max(0, ratio ?? 1));
-  const pct = Math.floor(r * 100);
-  return `<span class="prod-ritmo${r < 1 ? ' baja' : ''}"><span class="prod-ritmo-barra" aria-hidden="true"><i style="width:${(r * 100).toFixed(1)}%"></i></span><small><b>${fmt(base * r)}</b> de ${fmt(base)}/min${r < 1 ? ` · ${pct} %` : ''}</small></span>`;
-}
-
 /** La producción de la plaza: la mano de obra en dos medidores (pesants y artesanos), el almacén en fichas y los extractores como cadena
  * edificio ➜ recurso. El motor no publica lo que rinde cada edificio: en el extractor va la base del catálogo y el neto real va en la ficha de su recurso. */
 export function htmlExtraccion(c: ContextoPlaza): string {
@@ -495,7 +487,7 @@ export function htmlExtraccion(c: ContextoPlaza): string {
     const titulo = `${nombreDe(tipo)}${g.edificios.length > 1 ? ` ×${g.edificios.length}` : ''} ➜ ${RECURSO_NOMBRE[g.recurso] ?? g.recurso}: hasta ${fmt(g.base)}/min con la mano de obra completa (${g.trabajadores} trabajadores).${multiplica}${parados ? ` ${parados} parado(s): almacén lleno.` : ''}${danados ? ` ${danados} dañado(s).` : ''}`;
     return `<div class="prod-extractor${parados ? ' parado' : ''}" title="${e(titulo)}">
       <span class="prod-cadena"><span class="prod-taller">${iconoEdificio(tipo, 24)}${g.edificios.length > 1 ? `<small>×${g.edificios.length}</small>` : ''}</span><span class="prod-flecha">➜</span><span class="prod-producto">${RECURSO_ICONO[g.recurso] ?? '📦'}</span></span>
-      ${ritmoExtractor(g.base, m?.ratioPesants)}
+      ${barraDeRitmo(g.base, m?.ratioPesants)}
       ${parados ? `<span class="obra-insignia parado">⏸${parados > 1 ? parados : ''}</span>` : ''}${danados ? `<span class="obra-insignia danado">⚠${danados > 1 ? danados : ''}</span>` : ''}
     </div>`;
   }).join('');
