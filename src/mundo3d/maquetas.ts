@@ -8,7 +8,7 @@ import { MUNDO3D } from './config';
 import type { MundoEnVista } from './estado';
 import type { NieblaDeGuerra } from './niebla';
 import type { SueloPintado } from './terreno';
-import { radioDeAvanzada, radioDeBandidos, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
+import { dibujadoDeAldea, dibujadoDeAlijo, dibujadoDeAvanzada, dibujadoDeBandidos, dibujadoDeCampamento, dibujadoDePlaza, dibujadoDePueblo, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 
 const COLORES = {
   muro: 0xc9b48f, adobe: 0xd2bf9a, techo: 0xa8714a, madera: 0x8a6440, lona: 0xd8cfbd, ruina: 0x7d7466, campo: 0xb59a3a, mina: 0x4a4038,
@@ -54,6 +54,20 @@ class Piezas {
     let l = this.por.get(mat);
     if (!l) this.por.set(mat, (l = []));
     l.push(p);
+  }
+  /** Lo que dibuje `dibujar`, agrandado `k` veces desde (x, y), en las tres medidas: así cada maqueta llega al borde real de lo que es (Víctor, 2026-12-07). */
+  aEscala(x: number, y: number, k: number, dibujar: () => void): void {
+    const antes = new Map([...this.por].map(([m, l]) => [m, l.length])), banderas = new Map([...this.banderas].map(([c, l]) => [c, l.length]));
+    dibujar();
+    if (k === 1) return;
+    const agrandar = (l: Pieza[], desde: number): void => {
+      for (let i = desde; i < l.length; i++) {
+        const q = l[i]!;
+        Object.assign(q, { x: x + (q.x - x) * k, y: y + (q.y - y) * k, ancho: q.ancho * k, fondo: q.fondo * k, alto: q.alto * k, base: q.base * k });
+      }
+    };
+    for (const [m, l] of this.por) agrandar(l, antes.get(m) ?? 0);
+    for (const [c, l] of this.banderas) agrandar(l, banderas.get(c) ?? 0);
   }
   caja(mat: Material, x: number, y: number, ancho: number, fondo: number, alto: number, giro = 0, base = 0): void {
     this.add(mat, { x, y, ancho, fondo, alto, giro, base });
@@ -162,12 +176,12 @@ function ciudadPlana(p: Piezas, x: number, y: number, rc: number, nivel: number,
   // compacta: las casas llenan, de la plaza hacia fuera, hasta lo que ocupa la ciudad (`radioDePlaza`: el caserío y el poblado, menos que la
   // muralla de las amuralladas)
   const cuantas = 400;
-  const borde = Math.max(0.3 * M, radioDePlaza(rc, n) - 0.05 * M);
+  const borde = Math.max(0.3 * M, dibujadoDePlaza(rc, n) - 0.05 * M);
   // la cuadrícula de la plaza, girada por plaza; lo del centro, girado con ella
   const giro = azar(sem, 0, 11) * Math.PI / 2, cg = Math.cos(giro), sg = Math.sin(giro);
   const en = (u: number, v: number): [number, number] => [x + u * M * cg - v * M * sg, y + u * M * sg + v * M * cg];
   // caserío o poblado con muralla: una empalizada al borde de lo que ocupa
-  if (n <= 2 && muralla) p.anillo(x, y, radioDePlaza(rc, n), 0.07 * M, 0.025 * M, 'madera');
+  if (n <= 2 && muralla) p.anillo(x, y, dibujadoDePlaza(rc, n), 0.07 * M, 0.025 * M, 'madera');
   if (n === 1) {
     // la plaza con la casa del jefe a un lado, el pozo en medio y el corral fuera de las calles; chozas alrededor
     const [jx, jy] = en(0, -0.2), [px, py] = en(0.05, 0.05), [cx, cy] = en(-0.55, -0.55);
@@ -427,7 +441,7 @@ export class Maquetas {
     const f = (v: number) => v.toFixed(2);
     const clave = [
       ...m.plazas.map((x) => `P${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${f(x.radioCiudad)}:${x.nivel}:${x.color}:${x.recordada}:${x.muralla}`),
-      ...m.pueblos.map((x) => `U${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.aldea}:${x.color}:${x.cultivo ?? ''}`),
+      ...m.pueblos.map((x) => `U${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.aldea}:${x.nivel ?? 1}:${x.color}:${x.cultivo ?? ''}`),
       ...m.avanzadas.map((x) => `A${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.etapa}:${x.ruinas}:${x.color}`),
       ...m.obras.map((x) => `O${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.arrancada}:${x.color}`),
       ...m.campamentos.map((x) => `C${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}`),
@@ -442,32 +456,36 @@ export class Maquetas {
     this.clave = clave;
     this.version = this.suelo.version;
     this.vaciar();
-    const M = MUNDO3D.maqueta, encima = new Piezas(), bajo = new Piezas(), claros: Claro[] = [];
+    const encima = new Piezas(), bajo = new Piezas(), claros: Claro[] = [];
+    // cada maqueta, agrandada desde lo que mide dibujada hasta su borde real (`huellas.ts`)
     for (const x of m.plazas) {
-      ciudad(x.recordada ? bajo : encima, x.posicion.x, x.posicion.y, x.radioCiudad, x.nivel, x.color, semilla(x.posicion.x, x.posicion.y), x.muralla);
-      claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDePlaza(x.radioCiudad, x.nivel) + 0.3 });
+      const n = Math.max(1, Math.min(5, Math.round(x.nivel))), r = radioDePlaza(n, x.muralla), p = x.recordada ? bajo : encima;
+      p.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDePlaza(x.radioCiudad, n), () => ciudad(p, x.posicion.x, x.posicion.y, x.radioCiudad, x.nivel, x.color, semilla(x.posicion.x, x.posicion.y), x.muralla));
+      claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + 0.3 });
     }
     for (const x of m.pueblos) {
-      pueblo(encima, x.posicion.x, x.posicion.y, x.aldea, x.color, semilla(x.posicion.x, x.posicion.y), x.cultivo);
-      claros.push({ x: x.posicion.x, y: x.posicion.y, r: x.aldea ? 1.45 * MUNDO3D.pueblo * M : radioDePueblo(false) + 0.3 });
+      const r = radioDePueblo(x.aldea, x.nivel);
+      encima.aEscala(x.posicion.x, x.posicion.y, r / (x.aldea ? dibujadoDeAldea() : dibujadoDePueblo()), () => pueblo(encima, x.posicion.x, x.posicion.y, x.aldea, x.color, semilla(x.posicion.x, x.posicion.y), x.cultivo));
+      claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + 0.3 });
     }
     for (const x of m.avanzadas) {
-      avanzada(encima, x.posicion.x, x.posicion.y, x.etapa, x.ruinas, x.color);
-      claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeAvanzada(x.etapa) + 0.3 });
+      const r = radioDeAvanzada(x.etapa);
+      encima.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDeAvanzada(x.etapa), () => avanzada(encima, x.posicion.x, x.posicion.y, x.etapa, x.ruinas, x.color));
+      claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + 0.3 });
     }
     for (const x of m.obras) {
       obra(encima, x.posicion.x, x.posicion.y, x.arrancada, x.color);
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeObra() + 0.25 });
     }
     for (const x of m.campamentos) {
-      campamento(encima, x.posicion.x, x.posicion.y, semilla(x.posicion.x, x.posicion.y));
+      encima.aEscala(x.posicion.x, x.posicion.y, radioDeCampamento() / dibujadoDeCampamento(), () => campamento(encima, x.posicion.x, x.posicion.y, semilla(x.posicion.x, x.posicion.y)));
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeCampamento() + 0.3 });
     }
     for (const x of m.bandidos) {
-      bandidos(encima, x.posicion.x, x.posicion.y, x.nivel, semilla(x.posicion.x, x.posicion.y));
+      encima.aEscala(x.posicion.x, x.posicion.y, radioDeBandidos() / dibujadoDeBandidos(), () => bandidos(encima, x.posicion.x, x.posicion.y, x.nivel, semilla(x.posicion.x, x.posicion.y)));
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeBandidos() + 0.25 });
     }
-    for (const x of m.alijos) alijo(encima, x.posicion.x, x.posicion.y);
+    for (const x of m.alijos) encima.aEscala(x.posicion.x, x.posicion.y, radioDeAlijo() / dibujadoDeAlijo(), () => alijo(encima, x.posicion.x, x.posicion.y));
     for (const x of m.batallas) batalla(encima, x.posicion.x, x.posicion.y, x.propia);
     this.poner(encima, false);
     this.poner(bajo, true);

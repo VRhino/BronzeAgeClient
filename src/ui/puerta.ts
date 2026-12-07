@@ -3,44 +3,12 @@
 // con el radio de `TAMANOS_MAPA.radio` (la plaza por nivel y muralla, la aldea por nivel, la avanzada por etapa). Atacar y unirse a una batalla se
 // miden igual desde el borde (`radioEncuentro`). Los sitios del cliente que decidían esto con la distancia al centro llaman aquí.
 import { bloqueDeDatos, radioDePuerta, type ProyeccionJugador } from '../apiCliente';
+import { ETAPA, fijarFuenteDeTamanos, RADIOS_DE_SERIE, radioDePlaza, radios, tabla, type RadiosDelMapa } from '../mundo/tamanos';
+
+fijarFuenteDeTamanos(() => bloqueDeDatos<{ radio?: RadiosDelMapa }>('TAMANOS_MAPA')?.radio);
 
 type Punto = { x: number; y: number };
 
-interface RadiosDelMapa {
-  plaza?: { sinMuralla?: Record<string, number>; conMuralla?: Record<string, number> };
-  pueblo?: number;
-  aldea?: Record<string, number>;
-  avanzada?: Record<string, number>;
-  campamentoMercenarios?: number;
-  campamentoBandidos?: number;
-  alijo?: number;
-}
-
-/** Las cifras de hoy (25-11, tanda 6) para cuando aún no llegan los datos del motor. */
-const RADIOS_DE_SERIE: Required<RadiosDelMapa> = {
-  plaza: { sinMuralla: { 1: 1.38, 2: 1.76, 3: 4.21, 4: 5.13, 5: 5.68 }, conMuralla: { 1: 1.38, 2: 1.98, 3: 4.65, 4: 5.71, 5: 6.27 } },
-  pueblo: 1.27,
-  aldea: { 1: 2.3, 2: 3.0, 3: 3.58 },
-  avanzada: { atalaya: 0.9, fuerte: 1.69, ciudadela: 2.28 },
-  campamentoMercenarios: 2.2,
-  campamentoBandidos: 1.61,
-  alijo: 0.52,
-};
-
-function radios(): RadiosDelMapa {
-  return bloqueDeDatos<{ radio?: RadiosDelMapa }>('TAMANOS_MAPA')?.radio ?? RADIOS_DE_SERIE;
-}
-
-const tabla = (t: Record<string, number> | undefined, clave: string | number, serie: Record<string, number>): number => t?.[String(clave)] ?? serie[String(clave)] ?? Object.values(serie).at(-1) ?? 0;
-
-/** Lo que mide una plaza: por nivel, y más con muralla. */
-export function radioDePlaza(nivel: number, conMuralla: boolean): number {
-  const r = radios().plaza;
-  const n = Math.min(5, Math.max(1, Math.floor(nivel) || 1));
-  return tabla(conMuralla ? r?.conMuralla : r?.sinMuralla, n, (conMuralla ? RADIOS_DE_SERIE.plaza.conMuralla : RADIOS_DE_SERIE.plaza.sinMuralla)!);
-}
-
-const ETAPA = ['atalaya', 'fuerte', 'ciudadela'];
 const cerca = (a: Punto, b: Punto): boolean => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01;
 
 /**
@@ -77,3 +45,4 @@ export function distanciaAlBorde(p: ProyeccionJugador, desde: Punto, punto: Punt
 export function aLaPuerta(p: ProyeccionJugador, desde: Punto, punto: Punto): boolean {
   return distanciaAlBorde(p, desde, punto) <= radioDePuerta() + 1e-9;
 }
+export { radioDePlaza };

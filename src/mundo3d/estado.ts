@@ -89,7 +89,7 @@ export interface EtiquetaEnVista { id: string; posicion: Punto; texto: string; t
  * `muralla`: si tiene muralla (una empezada cuenta), lo que se sabe desde fuera; sin saberlo (recordada), lo de su nivel. */
 export interface PlazaEnVista { id: string; posicion: Punto; radioCiudad: number; color: string; recordada: boolean; nivel: number; muralla?: boolean }
 /** Un pueblo: extractor sobre su nodo o aldea agrícola; la aldea, con su `cultivo` (tanda 69: `trigo`, `vid` u `oliva`) si se sabe. */
-export interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; color: string; cultivo?: string }
+export interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; color: string; cultivo?: string; nivel?: number }
 /** Una avanzada: 1 atalaya, 2 fuerte, 3 ciudadela. */
 export interface AvanzadaEnVista { id: string; posicion: Punto; etapa: number; ruinas: boolean; color: string }
 /** Una obra de mapa a la espera de materiales o ya en marcha (`arrancada`). */
@@ -363,7 +363,7 @@ export function dondeEstaLaSeleccion(p: ProyeccionJugador, sel: { tipo: string; 
   switch (sel.tipo) {
     case 'asentamiento': {
       const plaza = mundo.plazas.find((x) => x.id === sel.id);
-      return plaza ? { posicion: plaza.posicion, radio: aro(radioDePlaza(plaza.radioCiudad, plaza.nivel)) } : null;
+      return plaza ? { posicion: plaza.posicion, radio: aro(radioDePlaza(plaza.nivel, plaza.muralla)) } : null;
     }
     case 'campamento': return en(p.campamentosBandidos?.find((x) => x.id === sel.id)?.posicion, aro(radioDeBandidos()));
     case 'mercenarios': return en(p.campamentosMercenarios?.find((x) => x.id === sel.id)?.posicion, aro(radioDeCampamento()));
@@ -371,7 +371,7 @@ export function dondeEstaLaSeleccion(p: ProyeccionJugador, sel: { tipo: string; 
     case 'batalla': return en(p.batallas?.find((x) => x.battleId === sel.id)?.punto, aro(radioDeBatalla()));
     case 'puebloMapa': {
       const x = mundo.pueblos.find((y) => y.id === sel.id);
-      return en(x?.posicion, aro(radioDePueblo(!!x?.aldea)));
+      return en(x?.posicion, aro(radioDePueblo(!!x?.aldea, x?.nivel)));
     }
     case 'avanzadaMapa': {
       const x = mundo.avanzadas.find((y) => y.id === sel.id);
@@ -382,7 +382,7 @@ export function dondeEstaLaSeleccion(p: ProyeccionJugador, sel: { tipo: string; 
   if (sel.tipo === 'aeda') {
     const a = p.aedasAvistados?.find((x) => x.id === sel.id);
     const plaza = a?.enAsentamientoId ? mundo.plazas.find((x) => x.id === a.enAsentamientoId) : undefined;
-    return plaza ? { posicion: plaza.posicion, radio: aro(radioDePlaza(plaza.radioCiudad, plaza.nivel)) } : en(a?.posicion, 0.5);
+    return plaza ? { posicion: plaza.posicion, radio: aro(radioDePlaza(plaza.nivel, plaza.muralla)) } : en(a?.posicion, 0.5);
   }
   // columnas (de la Facción, en formación o avistadas) y caravanas: por su id
   const c = [...p.ejercitos, ...(p.ejercitosAvistados ?? []), ...(p.caravanas ?? []), ...(p.caravanasAvistadas ?? [])].find((x) => x.id === sel.id);
@@ -496,7 +496,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   for (const c of campamentos) trazos.push({ puntos: circulo(c.posicion, c.radioProteccion), ancho: ANCHOS.anillo, color: COLOR_ANILLO, bajoNiebla: false, tipo: 'anillo' });
   return {
     plazas,
-    pueblos: (p.pueblos ?? []).map((x) => ({ id: x.id, posicion: x.posicion, aldea: x.tipo === 'aldeaAgricola', color: colorDeMadre(x.madreId, x.propio), cultivo: x.cultivo })),
+    pueblos: (p.pueblos ?? []).map((x) => ({ id: x.id, posicion: x.posicion, aldea: x.tipo === 'aldeaAgricola', color: colorDeMadre(x.madreId, x.propio), cultivo: x.cultivo, nivel: x.nivelAldea })),
     avanzadas: (p.avanzadas ?? []).map((x) => ({ id: x.id, posicion: x.posicion, etapa: x.etapa, ruinas: x.enRuinas, color: colorDeMadre(x.madreId, x.propia) })),
     // la mejora de una aldea no se pinta aparte: la aldea ya está
     obras: (p.obrasDeMapa ?? []).filter((o) => o.tipo !== 'mejoraAldea').map((o) => ({ id: o.id, posicion: o.posicion, arrancada: o.terminaEn !== undefined, color: colorDeMadre(o.madreId, o.propia) })),
