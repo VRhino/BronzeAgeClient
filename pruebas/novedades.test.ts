@@ -14,7 +14,7 @@ describe('Novedades del CHANGELOG en el acceso', () => {
     expect(nov[0]!.version).toBe(version);
     expect(nov[0]!.fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const v of nov) expect(v.vinetas.length).toBeGreaterThanOrEqual(1);
-    expect(nov.find((v) => v.version === '0.251.0')?.vinetas).toContain('Al cargar el carro, botones +10, +50 y +100.');
+    for (const t of nov.flatMap((v) => v.vinetas)) expect(t).not.toMatch(/^[-*]\s/); // la viñeta sin su guion
     expect(nov[0]!.vinetas.some((t) => t.startsWith('Motor'))).toBe(false);
   });
 

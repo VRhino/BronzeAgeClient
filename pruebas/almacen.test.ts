@@ -1,4 +1,4 @@
-// El almacén por ámbito: foto, delta (entera, parcial de la plaza y quita), niebla parcial, revocado, huecos y el `Hola` de reanudación.
+// El almacén por ámbito: foto, delta (entera, parcial de la plaza y del campamento, y quita), niebla parcial, revocado, huecos y el `Hola` de reanudación.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { AmbitoTipo, TipoEntidad } from '../src/contrato/gen/bronzeage/v1/common_pb';
@@ -39,6 +39,18 @@ describe('almacén', () => {
     expect(a.todas('heroe')[0]?.displayName).toBe('Ana la Roja');
     expect(a.ambitos.get('ASENTAMIENTO:as-3')?.version).toBe(12n);
     expect(a.hechos.map((h) => h.evento.codigo)).toEqual(['plaza.subio']);
+  });
+
+  test('el campamento parcial (contrato 0.49.0) copia solo su máscara, también en la VISTA, y deja el tablón y la planta que ya tenía', () => {
+    const a = new Almacen();
+    const camp = { id: 'camp-0', version: 7n, mercado: { porId: { madera: 50_000n } }, tablon: [{ heroeId: 'heroe-9' }], planta: [{ id: 'camp-0-0' }] };
+    a.aplicar(m({ cuerpo: { case: 'foto', value: { ambito: vista, version: 1n, entidades: [{ cuerpo: { case: 'campamentoMercenarios', value: camp } }] } } }));
+    a.aplicar(m({ cuerpo: { case: 'delta', value: { ambito: vista, desde: 1n, hasta: 2n, cambios: [
+      { tipo: TipoCambio.CAMBIO_ACTUALIZA, entidad: TipoEntidad.CAMPAMENTO_MERCENARIOS, id: 'camp-0', reemplaza: false, campos: ['version', 'mercado'],
+        datos: { cuerpo: { case: 'campamentoMercenarios', value: { id: 'camp-0', version: 8n, mercado: { porId: { madera: 40_000n } } } } } },
+    ] } } }));
+    const [c] = a.todas('campamentoMercenarios');
+    expect([c?.version, c?.mercado?.porId.madera, c?.tablon.length, c?.planta.length]).toEqual([8n, 40_000n, 1, 1]);
   });
 
   test('una delta que no empieza donde acabó la anterior es una incoherencia', () => {

@@ -793,10 +793,12 @@ export const EntidadSchema: GenMessage<Entidad> = /*@__PURE__*/
 
 /**
  * FORMA DE UN CAMBIO (decisión del autor, 2026-10-22: híbrida). Hay dos formas y la elige `reemplaza`:
- *  * `reemplaza = true` (la de TODAS las entidades salvo el asentamiento): `datos` es la entidad COMPLETA y sustituye a la que el cliente tenía; los
+ *  * `reemplaza = true` (la de TODAS las entidades salvo el asentamiento y el campamento): `datos` es la entidad COMPLETA y sustituye a la que el cliente tenía; los
  *    campos que no vengan han vuelto a su valor por defecto. `campos` y `campos_borrados` van vacíos.
- *  * `reemplaza = false` (solo `Asentamiento`, la plaza y su ciudad, que son grandes): `datos` trae solo los campos de la máscara `campos`
- *    (nombres de campo de `Asentamiento`, snake_case: `almacen`, `edificios`, `trazado`...); lo que no esté en la máscara no cambia. Un campo
+ *  * `reemplaza = false` (solo `Asentamiento`, la plaza y su ciudad, y desde 2026-12-07 `CampamentoMercenarios`, que son grandes): `datos`
+ *    trae solo los campos de la máscara `campos` (nombres de campo de la entidad, snake_case: `almacen`, `edificios`, `tablon`...); lo que
+ *    no esté en la máscara no cambia. El campamento va así en `CAMPAMENTO` (lo que cambió) y en la `VISTA` cuando el cliente ya lo tiene
+ *    (todo menos la planta: `planta`, `trazado`, `empalizada` y `empalizada_puerta`, que no cambian nunca). Un campo
  *    de la máscara con su valor por defecto SÍ lo pone a ese valor, y un `optional` de la máscara que no venga en `datos` se borra. Los
  *    repetidos y los mapas de la máscara vienen completos.
  * `QUITA` no lleva `datos`. (v1 decía «parcial por presencia» para todo; con proto3, un escalar a 0 no se distinguía de uno sin cambio.)
@@ -836,7 +838,7 @@ export type Cambio = Message<"bronzeage.v1.Cambio"> & {
   camposBorrados: string[];
 
   /**
-   * true: la entidad completa sustituye; false: parcial con máscara (solo Asentamiento) o semántica v1
+   * true: la entidad completa sustituye; false: parcial con máscara (Asentamiento y CampamentoMercenarios) o semántica v1
    *
    * @generated from field: bool reemplaza = 6;
    */
@@ -1398,6 +1400,7 @@ export type MensajeDeServidor = Message<"bronzeage.v1.MensajeDeServidor"> & {
   /**
    * Los nombres de los héroes con nombre cuyo id (`heroe-N`) aparece en este mensaje, por id (2026-10-27): el contrato nombra a los héroes por id
    * (la Facción, la convocatoria, las columnas, los cargos, los hechos...) y el cliente los pinta con esto. El que falta no tiene nombre: «Héroe N».
+   * Cada nombre va una sola vez por conexión, la primera que lo nombra (2026-12-07): el cliente los guarda toda la sesión; al reconectar vuelven a llegar.
    *
    * @generated from field: map<string, string> nombres_heroes = 12;
    */
