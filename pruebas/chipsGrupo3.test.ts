@@ -1,5 +1,5 @@
 // Chips en lugar de desplegables, grupo 3 (aprobado por Víctor el 2026-12-07, 5.9, 5.13 y 5.14): la tropa de serie del escalón de la avanzada en
-// cartas; los héroes (cargos de la plaza, Embajador y trono, sucesor del ejército, vetar en la puerta) y los lugares de la taberna en chips en fila,
+// cartas; los héroes (Embajador y trono, sucesor del ejército, vetar en la puerta) y los lugares de la taberna en chips en fila,
 // los lugares por cercanía al héroe. Sin DOM: sobre el HTML, con el input oculto que lleva los atributos que tenía el select.
 import { describe, expect, test, vi } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
@@ -19,7 +19,6 @@ vi.mock('../src/apiCliente', async (original) => ({
 }));
 
 const { htmlEleccionDeTropa } = await import('../src/ui/avanzadas');
-const { htmlCargosPlaza, cablearCargosPlaza } = await import('../src/ui/panelCentro');
 const { htmlCargos } = await import('../src/ui/panelCargos');
 const { htmlPanelEjercito } = await import('../src/ui/ejercitos');
 const { SUBPESTANA_PUERTA } = await import('../src/ui/panelPuerta');
@@ -62,24 +61,6 @@ describe('5.9 tropa del escalón de la avanzada, en cartas de tropa', () => {
 });
 
 describe('5.13 héroes en chips con desplazamiento', () => {
-  test('cargos de la plaza: al pulsar el lápiz, los ciudadanos; el actual marcado; ✓ lee el input oculto', async () => {
-    const a = { id: 'as-1', nombre: 'Micenas', cargos: { gobernadorId: 'h-1', tesoreroId: 'h-3' } };
-    const ejecutar = vi.fn(async () => null);
-    const c = { proyeccion: proy(), asentamiento: a, escapar: e, cuerpo: null as unknown, refrescar: () => {}, ejecutar };
-    // el lápiz de la silla del Tesorero abre la elección
-    const escuchas: (() => Promise<void>)[] = [];
-    const boton = { disabled: false, addEventListener: (_: string, f: () => Promise<void>) => escuchas.push(f) };
-    const entrada = { value: 'h-4' };
-    const silla = { dataset: { cargo: 'tesorero' }, querySelector: (s: string) => (s === '[data-cargo-boton]' ? boton : s === '[data-cargo-elegido]' ? entrada : null) };
-    c.cuerpo = { querySelectorAll: () => [silla], querySelector: () => null };
-    cablearCargosPlaza(c as never);
-    await escuchas[0]!();
-    const html = htmlCargosPlaza(c as never, '');
-    expect(grupo(html, 'data-cargo-elegido="tesorero"')).toEqual({ forma: 'fila', valores: ['h-1', 'h-2', 'h-3', 'h-4'], activo: 'h-3' });
-    await escuchas[0]!();
-    expect(ejecutar).toHaveBeenCalledWith('asignarCargoLocal', { asentamientoId: 'as-1', cargo: 'tesorero', heroeId: 'h-4' });
-  });
-
   test('Embajador y trono', () => {
     const p = proy();
     const html = htmlCargos(p, p.facciones[0]!, e);

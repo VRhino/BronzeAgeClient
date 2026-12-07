@@ -131,7 +131,7 @@ import { htmlEstados } from './ui/estados';
 import { htmlFilaProteccion, motivoProtegida } from './ui/proteccionPlaza';
 import { cablearInteriorPueblo, cultivosDesbloqueados, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
 import { pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
-import { htmlMiembrosFaccion, htmlResidentesPlaza } from './ui/participacion';
+import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
@@ -2723,7 +2723,7 @@ function htmlCajonConstruir(a: Asentamiento, cargo: 'gobernador' | 'maestroObras
 }
 
 /** Una ventana de la plaza: su título e icono, sus subpestañas (si tiene varias), lo que pinta y lo que cablea, y si va ancha o estrecha. */
-interface ContenidoVentana { titulo: string; icono: string; subs: [string, string][]; sub: string; html: string; cablear: () => void; ancho?: 'ancha' | 'estrecha' | 'completa'; avisos?: string[] }
+interface ContenidoVentana { titulo: string; icono: string; subs: [string, string][]; sub: string; html: string; cablear: () => void; ancho?: 'ancha' | 'estrecha' | 'completa' | 'centrada'; avisos?: string[] }
 
 /** La ventana abierta, junto al riel; sin ventana, escondida y vacía. */
 function pintarVentanaPlaza(p: ProyeccionJugador, a: Asentamiento, ajena: boolean): void {
@@ -2770,9 +2770,10 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       const subs: [string, string][] = [['cargos', 'Cargos'], ...otras.map((s) => [s.id, s.etiqueta] as [string, string])];
       const sub = elegir(subs);
       const s = otras.find((x) => x.id === sub);
+      // centrada y ancha (0.251.1): las sillas a la izquierda y los residentes, de donde se nombra, a la derecha
       return {
-        ...base, subs, sub,
-        html: s ? s.html(c) : htmlCargosPlaza(c, htmlResidentesPlaza(p, a, escaparHtml)),
+        ...base, subs, sub, ancho: 'centrada',
+        html: s ? s.html(c) : htmlCargosPlaza(c),
         cablear: () => { cablearPlegables(cuerpo); if (s) s.cablear?.(c); else cablearCargosPlaza(c); },
       };
     }

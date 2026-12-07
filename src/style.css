@@ -3917,19 +3917,34 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .cargo-silla.vacante { border-style: dashed; border-color: rgba(169, 121, 63, 0.45); background: rgba(10, 8, 5, 0.6); }
 .cargo-silla.vacante .cargo-emblema { filter: grayscale(1); opacity: 0.45; }
 .cargo-silla.yo { border-color: #ffd24a; box-shadow: inset 0 0 0 1px rgba(255, 210, 74, 0.35); }
-.cargo-silla.editando { border-color: var(--oro); box-shadow: 0 0 10px rgba(232, 190, 100, 0.3); }
 .cargo-emblema { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--bronce); border-radius: 50%; background: radial-gradient(circle at 50% 35%, rgba(169, 121, 63, 0.4), rgba(0, 0, 0, 0.55)); font-size: 1.05rem; }
 .cargo-cuerpo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .cargo-cuerpo small { font-size: 0.64rem; line-height: 1.15; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
 .cargo-titular { font-size: 0.86rem; color: var(--pergamino); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cargo-titular.vacante { color: var(--text-muted); font-style: italic; font-weight: 400; }
 .cargo-silla.yo .cargo-titular { color: #ffe08a; }
-.cargo-sel { width: 100%; min-width: 0; height: 26px; padding: 0 4px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: #12100b; color: var(--pergamino); font-size: 0.8rem; }
-.cargo-botones { display: flex; gap: 3px; }
-.cargo-boton { width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.4); color: var(--oro); font-size: 0.8rem; cursor: pointer; }
-.cargo-boton:hover:not(:disabled) { border-color: var(--oro); color: var(--oro-claro); }
-.cargo-boton.ok { border-color: var(--obra-verde); background: rgba(40, 70, 30, 0.85); color: #c8f5b8; }
 
+/* Gobierno (0.251.1): ventana centrada con las sillas a la izquierda y los residentes a la derecha; se toca una silla y se pulsa «Nombrar aquí»
+   en el residente, o se arrastra el residente a la silla. */
+.gobierno-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .gobierno-cols { grid-template-columns: minmax(0, 1fr); } }
+.gobierno-cols .cargos-rejilla { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.cargo-quien { font-size: 0.7rem; color: var(--text-muted); }
+.cargo-silla { transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.cargo-silla.elegible { cursor: pointer; }
+.cargo-silla.elegible:hover { border-color: var(--oro); }
+.cargo-silla.marcada { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 16px rgba(232, 190, 100, 0.35); transform: translateY(-1px); }
+.cargo-silla.marcada .cargo-quien { color: var(--oro-claro); }
+.cargo-silla.destino { border-color: #9ad07a; box-shadow: 0 0 0 1px #9ad07a, 0 0 14px rgba(154, 208, 122, 0.35); }
+.cargo-silla.bloqueada { opacity: 0.6; }
+.participacion.con-accion .ranking-fila { grid-template-columns: 26px minmax(0, 9rem) minmax(0, 1fr) 2.6rem 8rem; }
+.ranking-fila.arrastrable { cursor: grab; }
+.ranking-fila.arrastrando { opacity: 0.4; }
+.ranking-agarre { color: var(--text-muted); font-size: 1rem; user-select: none; }
+.ranking-accion { white-space: nowrap; text-align: right; }
+.ranking-sin { font-size: 0.74rem; font-style: italic; color: var(--text-muted); }
+.ranking-nombrar { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, #3a2a17, #22180d); color: var(--oro-claro); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.ranking-nombrar:hover:not(:disabled) { border-color: var(--oro); }
 /* Residentes por participación: ranking con medallas y barras. */
 .ranking { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .ranking-fila { display: grid; grid-template-columns: 26px minmax(0, 9rem) minmax(0, 1fr) 2.6rem; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid rgba(107, 74, 41, 0.5); border-radius: 3px; background: rgba(18, 14, 9, 0.75); font-size: 0.82rem; color: var(--pergamino); }

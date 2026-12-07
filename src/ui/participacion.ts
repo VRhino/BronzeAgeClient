@@ -34,7 +34,10 @@ export const CARGO_EMBLEMA: Record<string, string> = {
 
 /** Residentes de la plaza como un ranking: puesto (medalla a los tres primeros), nombre con los emblemas de sus cargos, barra de sus puntos contra
  * los del primero y la cifra. Debajo, en otro tono, quien ha sumado puntos aquí sin residir. */
-export function htmlResidentesPlaza(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
+/** Lo que lleva al final cada fila de residente cuando el jugador puede nombrar cargos (Gobierno, 0.251.1), y si se arrastra a una silla. */
+export type AccionResidente = (heroeId: string) => { html: string; arrastrable: boolean };
+
+export function htmlResidentesPlaza(p: ProyeccionJugador, a: Asentamiento, e: Escapar, accion?: AccionResidente): string {
   const f = p.facciones.find((x) => x.id === a.faccionId);
   const puntos = a.participacion ?? {};
   const residentes = new Set([
@@ -50,15 +53,16 @@ export function htmlResidentesPlaza(p: ProyeccionJugador, a: Asentamiento, e: Es
     const emblemas = cargos.map((c) => `<span title="${e(nombreCargo(c))}">${CARGO_EMBLEMA[c] ?? '•'}</span>`).join('');
     const pts = puntos[id] ?? 0;
     const puesto = !visita && pts > 0 && i < 3 ? MEDALLA[i] : String(i + 1);
-    return `<li class="ranking-fila${id === p.heroeId ? ' yo' : ''}${visita ? ' visita' : ''}" title="${e(`${nombreDeHeroe(p, id)}${cargos.length ? ` · ${cargos.map(nombreCargo).join(', ')}` : ''} · ${pts} puntos`)}">
-      <span class="ranking-puesto">${visita ? '🧳' : puesto}</span>
+    const ac = visita ? undefined : accion?.(id);
+    return `<li class="ranking-fila${id === p.heroeId ? ' yo' : ''}${visita ? ' visita' : ''}${ac?.arrastrable ? ' arrastrable' : ''}" data-heroe="${e(id)}"${ac?.arrastrable ? ' draggable="true"' : ''} title="${e(`${nombreDeHeroe(p, id)}${cargos.length ? ` · ${cargos.map(nombreCargo).join(', ')}` : ''} · ${pts} puntos`)}">
+      <span class="ranking-puesto">${visita ? '🧳' : ac?.arrastrable ? '<span class="ranking-agarre" aria-hidden="true">⠿</span>' : puesto}</span>
       <span class="ranking-nombre"><span>${e(nombreDeHeroe(p, id))}</span>${emblemas ? `<span class="ranking-cargos">${emblemas}</span>` : ''}</span>
       <span class="ranking-barra"><i style="width:${((pts / maximo) * 100).toFixed(1)}%"></i></span>
-      <strong>${pts}</strong>
+      <strong>${pts}</strong>${accion ? `<span class="ranking-accion">${ac?.html ?? ''}</span>` : ''}
     </li>`;
   };
   const visitantes = orden(Object.keys(puntos).filter((id) => !residentes.has(id) && (puntos[id] ?? 0) > 0));
-  return `<section class="participacion plaza">
+  return `<section class="participacion plaza${accion ? ' con-accion' : ''}">
     <div class="obra-titulo"><span class="faction-kicker">Residentes y participación</span><span class="obra-chip">🏠 ${residentes.size}</span>${ayuda('plaza:participacion', 'Puntos que gana cada héroe en esta plaza: al defenderla en un asedio, al defender sus pueblos, aldeas o caravanas, y al ganar una batalla residiendo aquí. Lo ganado en una plaza se queda en ella. Con 🧳, quien ha sumado aquí sin residir.')}</div>
     ${residentes.size ? `<ol class="ranking">${orden(residentes).map((id, i) => fila(id, i, false)).join('')}</ol>` : '<p class="mapa-lista-vacia">Nadie reside aquí.</p>'}
     ${visitantes.length ? `<ol class="ranking">${visitantes.map((id, i) => fila(id, i, true)).join('')}</ol>` : ''}
