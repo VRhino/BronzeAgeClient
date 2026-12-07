@@ -1333,18 +1333,18 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
 let subMercadoPuerta = '';
 
 /** Las partes del Mercado interno que se manejan con la columna a la puerta (motor 906fb24), solo las que puedes usar: Órdenes (Gobernador o
- * Tesorero), Caravanas (cualquier residente), Rutas (Gobernador, Tesorero o Maestro de Caravanas) y las extra visibles (Región). Quien llama ya
+ * Tesorero), Caravanas y Rutas (cualquier residente; en Rutas solo quien tiene el cargo da y cambia encargos) y las extra visibles (Región, con cargo). Quien llama ya
  * sabe que resides. */
 function subsDeMercadoALaPuerta(p: ProyeccionJugador, a: Asentamiento): [string, string][] {
   const k = a.cargos;
   const ordenes = [k?.gobernadorId, k?.tesoreroId].includes(p.heroeId);
-  const rutas = ordenes || k?.maestroCaravanasId === p.heroeId;
+  const cargoDeRutas = ordenes || k?.maestroCaravanasId === p.heroeId;
   const c = { proyeccion: p, asentamiento: a, cuerpo: document.createElement('div'), ejecutar: ejecutarYRefrescar, refrescar: renderSeleccionMapa, cargo: null, resideAqui: true, escapar: escaparHtml } as ContextoPlaza;
   return [
     ...(ordenes ? [['ordenes', 'Órdenes'] as [string, string]] : []),
     ['caravanas', 'Caravanas'],
-    ...(rutas ? [['rutas', 'Rutas'] as [string, string]] : []),
-    ...(rutas ? SUBPESTANAS_MERCADO_EXTRA.filter((x) => x.visible?.(c) ?? true).map((x) => [x.id, x.etiqueta] as [string, string]) : []),
+    ['rutas', 'Rutas'],
+    ...(cargoDeRutas ? SUBPESTANAS_MERCADO_EXTRA.filter((x) => x.visible?.(c) ?? true).map((x) => [x.id, x.etiqueta] as [string, string]) : []),
   ];
 }
 

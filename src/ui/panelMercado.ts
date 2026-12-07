@@ -209,6 +209,19 @@ function huecoAjeno(p: ProyeccionJugador, info: { tropaId: string; cantidad: num
     <small>${info.cantidad} hombres · de <strong class="guarnicion-dueno">${e(heroe)}</strong></small></div>`;
 }
 
+/** Lo que lleva una caravana, en fichas, solo para mirar; vacío si va vacía. */
+function htmlCargaPuesta(c: Caravana, capacidad: number, e: Escapar): string {
+  const lleva = Object.entries(c.contenido ?? {}).filter(([, n]) => n >= 1);
+  return lleva.length ? `<div class="aparcada-carga flota-lleva"><small>Lleva</small>${lleva.map(([r, n]) => `<span class="pacto-linea" title="${e(RECURSO_NOMBRE[r] ?? r)}"><i aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</i><b>${Math.floor(n)}</b><small>${e(RECURSO_NOMBRE[r] ?? r)}</small></span>`).join('')}<small class="flota-lleva-total">${cargaDe(c)}${capacidad ? ` / ${capacidad}` : ''}</small></div>` : '';
+}
+
+/** La escolta de tropas que lleva una caravana, escuadra a escuadra (tropa, soldados y héroe), solo para mirar: las fichas del mapa y de la columna. Vacío sin escolta.
+ * Aquí iría, al lado, la de mercenarios (`escolta_mercenarios`, §7) cuando el contrato la traiga. */
+export function htmlEscoltaPuesta(c: Caravana, p: ProyeccionJugador, e: Escapar): string {
+  const huecos = (c.escolta ?? []).filter((x) => x.tropaId).map((x) => huecoAjeno(p, x, e));
+  return huecos.length ? `<strong class="heroe-sub">Escolta</strong><div class="salida-huecos">${huecos.join('')}</div>` : '';
+}
+
 /** Escolta de una caravana comercial de esta plaza (Doc 3.13.4): cupo, escuadras cedidas con «Retirar» y «Añadir escolta», que despliega las que puedes ceder.
  * También la del carro de acarreo de un pueblo (`ui/pueblos.ts`), que el motor escolta igual. */
 export function escolta(c: Caravana, p: ProyeccionJugador, reside: boolean, parada: boolean, escoltaPts: number | undefined, e: Escapar): string {
@@ -611,16 +624,27 @@ export function htmlRutas(p: ProyeccionJugador, a: Asentamiento, e: Escapar, alC
   const rutas = conEncargo.filter((c) => c.encargo!.modo === 'ruta').length;
   const envios = conEncargo.length - rutas;
   const motivo = motivoSinEncargo(p, a, reside);
-  const cab = `<div class="obra-titulo"><span class="faction-kicker">Rutas de caravanas</span>${ayuda('mercado:rutas', 'Las caravanas de esta plaza que van y vienen solas. Una <strong>ruta</strong> une dos plazas tuyas y se repite sin fin; un <strong>envío</strong> hace una ida y vuelta, también a una plaza ajena (allí vende y compra a sus órdenes). En cada parada primero deja y luego recoge. Las dan, cambian y cancelan el Gobernador, el Tesorero o el Maestro de Caravanas, residentes y dentro de la plaza. Una caravana nueva se encarga desde la pestaña Caravanas.')}</div>
+  const cab = `<div class="obra-titulo"><span class="faction-kicker">Rutas de caravanas</span>${ayuda('mercado:rutas', 'Las caravanas de esta plaza que van y vienen solas. Una <strong>ruta</strong> une dos plazas tuyas y se repite sin fin; un <strong>envío</strong> hace una ida y vuelta, también a una plaza ajena (allí vende y compra a sus órdenes). En cada parada primero deja y luego recoge. Las dan, cambian y cancelan el Gobernador, el Tesorero o el Maestro de Caravanas, residentes y dentro de la plaza; el resto de residentes solo añade escolta o retira la suya. Una caravana nueva se encarga desde la pestaña Caravanas.')}</div>
     <div class="rutas-resumen"><span class="obra-chip">⇄ ${rutas} ${rutas === 1 ? 'ruta' : 'rutas'}</span><span class="obra-chip">→ ${envios} ${envios === 1 ? 'envío' : 'envíos'}</span>${motivo ? `<small class="asent-lado-nota">${e(motivo)}</small>` : ''}</div>`;
   if (conEncargo.length === 0) return `${cab}<p class="mapa-lista-vacia">Ninguna caravana de esta plaza tiene ruta ni envío. Dale uno desde Caravanas → Encargo.</p>`;
   return `${cab}<div class="rutas-lista">${conEncargo.map((c) => {
     const tira = (c.carros ?? []).some((r) => r.animal);
-    return `<div class="caravana-tarjeta ruta-tarjeta">${htmlEncargo(c, p, a, reside, capacidadDe(c, d) ?? 0, tira, e, false, `<span class="caravana-icono">${ICONO_CARRETA}</span> ${e(nombreDeCaravana(c))}`)}</div>`;
+    const capacidad = capacidadDe(c, d) ?? 0;
+    // Quien no tiene el cargo ve y toca solo la escolta, y solo con la caravana parada en su origen (Disponible, o Esperando con encargo).
+    const enOrigen = c.estado === 'disponible' || (c.estado === 'esperando' && c.encargo?.paradaActual === 'origen');
+    return `<div class="caravana-tarjeta ruta-tarjeta">${htmlEncargo(c, p, a, reside, capacidad, tira, e, false, `<span class="caravana-icono">${ICONO_CARRETA}</span> ${e(nombreDeCaravana(c))}`)}
+      ${htmlCargaPuesta(c, capacidad, e)}
+      ${escoltaEnHuecos(c, p, enOrigen ? fuenteDeEscolta(p, a, reside) : null, d?.escoltaPts, e)}</div>`;
   }).join('')}</div>`;
 }
 
 export function cablearRutas(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
+  raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-mas]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.escoltaMas!;
+    if (escoltaAbierta.has(id)) escoltaAbierta.delete(id); else escoltaAbierta.add(id);
+    repintar();
+  }));
+  cablearEscolta(raiz, p, ejecutar);
   cablearEncargo(raiz, p, ejecutar, repintar);
 }
 
