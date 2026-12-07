@@ -222,6 +222,8 @@ function mundoDePrueba(c: Punto, vacio: boolean): { mundo: MundoEnVista; ajenas:
   const hastaPlaza = escalera(c, plaza);
   camino([...hastaPlaza, ...escalera(plaza, ajena).slice(1)], 1, [hastaPlaza.length - 1]);
   camino([plaza, en(3, 4, plaza), en(6, 5, plaza)], 0);
+  // un sendero que llega al héroe, donde nace el camino de tierra (0.251.1: el camino se estrecha y se funde al salir del sendero)
+  camino([en(-14, 9), en(-9, 6), en(-5, 2), c], 0);
   // lo ajeno: una columna en formación junto a la plaza ajena, bandidos, un alijo y una batalla; caravanas propia y ajena; dos Miradas
   ajenas.push({ id: 'ajena', mia: false, propia: false, posicion: en(-6, 4, ajena), ruta: [], jinetes: 2, tropa: { porHeroe: [0, 0], ejercito: false }, color: AJENO, carros: { carga: 0, fundacion: true }, formacion: true, faccionId: 'f-ajena', heroe: 'Agamenón' });
   ajenas.push({ id: 'ejercito', mia: false, propia: false, posicion: en(4, 5), ruta: [], jinetes: 3, tropa: { porHeroe: [2, 2, 1], ejercito: true }, color: AJENO, carros: { carga: 1, fundacion: false }, formacion: false, faccionId: 'f-ajena' });

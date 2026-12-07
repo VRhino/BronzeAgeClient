@@ -15,6 +15,7 @@ Novedades:
 - Cada extractor enseña en una barra cuánto da de lo que podría dar con todos sus trabajadores.
 - Las obras de pueblos y aldeas en el mapa tienen maqueta propia del tamaño de lo que será: estacas y cordel donde irá la empalizada, cimientos, andamio y material; la aldea, con sus campos marcados. Al arrancar, media empalizada y las casas a media altura.
 - En Territorio, cada pueblo y aldea enseña en una carta pequeña por recurso cuánto da de lo que podría dar con todos sus trabajadores.
+- En el mapa, el camino de tierra nace del sendero poco a poco, y se ve como tierra con rodadas, no como un tablón.
 - Abriendo el juego desde otro equipo de tu red, el mundo se ve igual que en el tuyo: con el relieve fino y el río en su sitio.
 
 - **Entrada**: `.acceso-fila` pasa a rejilla de tres columnas: las novedades en la primera, pegadas a la izquierda, y la tarjeta de acceso en la del centro. En pantallas estrechas sigue en columna.
@@ -26,6 +27,7 @@ Novedades:
 - **Extractores**: «≤ N/min» y el chip «rinde al N %» pasan a `ritmoExtractor`, una barra (oro lo que dan, rojo lo que se pierde) y «X de N/min · %». `.prod-extractor-ritmo` se quita.
 - **Obra de pueblo y aldea**: `obraDePueblo` en `mundo3d/maquetas.ts`, dibujada a su borde (`radioDeObra(tipo)` = el del pueblo o la aldea de nivel 1); `ObraEnVista` lleva `tipo`, y el aro, el clic, el claro y «por entregar» usan ese radio. Las de avanzada siguen con el andamio.
 - **Territorio**: la barra de ritmo pasa a `juegoVisual.ts` (`barraDeRitmo`, la misma de los extractores) y la carta del pueblo la pinta por recurso en cartas `prod-extractor`, como el Almacén; lo de «con todos» es lo que rinde entre `ratioPesants` (`shortcut:`). Sin `produccion` o a ratio 0 queda el chip «rinde al N %».
+- **Caminos**: donde un camino de tierra toca un sendero (a menos de 1 u de su trazo), sus primeros o últimos 3 u se estrechan hasta el ancho del sendero y se funden (`cinta` con `fundir`: ancho y alfa por vértice; el material del camino lleva `vertexColors`). La textura del camino, con rodadas más anchas y suaves, orillas casi sin oscurecer y bordes menos rectos. El banco 3D trae un sendero que llega al camino.
 - **Relieve sin contexto seguro**: por http a la IP del PC (otra máquina de la red) el navegador no da `crypto.subtle`; `verificarRelieve` fallaba, `obtenerRelieve` caía en silencio al raster de 4 u del artefacto (relieve basto y el río desbordado). Sin `crypto.subtle` se acepta por el hash anunciado (`shortcut:`, como el artefacto), y el fallo del relieve sale ahora en la consola.
 - **Pruebas**: `novedades.test.ts` toma la versión de `package.json` en vez de una fija; nuevas `estadoHerido.test.ts` y la del medidor de artesanos.
 
