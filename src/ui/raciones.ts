@@ -8,11 +8,12 @@
 //    hueco por bien de consumo con su dibujo, lo que hay, lo que se come y cuánto dura, y la gema de la saciedad con una muesca por bien que se come.
 // Las cifras de los estados, tramos y políticas salen de los bloques del motor `ESTADO_ALIMENTARIO` y `POLITICAS_ALIMENTARIAS`.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
-import { RECURSO_NOMBRE } from '../paletas';
+import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
 import { mostrar as mostrarAviso } from './avisos';
 import { bienesDeConsumo, pausaConsumo } from './consumoPausado';
 import { textoEnTiempoReal } from './estadoCliente';
+import { ahora, cuentaAtras, duracion as duracionLarga, medidor, miles } from './juegoVisual';
 
 type Escapar = (valor: string) => string;
 type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
@@ -243,4 +244,36 @@ export function htmlDespensa(a: Asentamiento, e: Escapar): string {
   return `<div class="despensa"><div class="despensa-gema-col">${gema}<p>Cada alimento distinto enciende una muesca: cuanto más variada la mesa, menos se come.</p></div>
       <div class="despensa-estantes"><div><span class="despensa-rotulo">El grueso de la comida</span><div class="despensa-huecos">${de(true)}</div></div>
       <div><span class="despensa-rotulo">Acompaña y sacia más</span><div class="despensa-huecos peq">${de(false)}</div></div>${guarnicion}</div></div>`;
+}
+
+// ---------------------------------------------------------------- el mantenimiento
+
+/** El mantenimiento de la ventana del Estado: el medidor y un hueco por recurso que pide (lo que hay, lo que se paga y cuánto dura), con el aviso
+ * de la gracia de la plaza recién fundada o de la ocupación (no paga) o de que algo no llega. `''` si el motor no manda `mantenimiento`. */
+export function htmlMantenimiento(a: Asentamiento, e: Escapar): string {
+  const pide = a.mantenimiento;
+  if (!pide) return '';
+  const t = ahora();
+  const graciaMin = bloqueDeDatos<{ graciaMinutos?: number }>('MANTENIMIENTO')?.graciaMinutos;
+  const finGracia = a.fundadoEn !== undefined && graciaMin !== undefined ? a.fundadoEn + graciaMin * 60_000 : undefined;
+  const ocupada = a.ocupacionHasta !== undefined && t < a.ocupacionHasta;
+  const enGracia = finGracia !== undefined && t < finGracia;
+  const hayDe = (r: string): number => Math.floor(a.almacen?.[r]?.cantidad ?? 0);
+  const recursos = Object.keys(pide).filter((r) => pide[r]! > 0);
+  const noLlega = !ocupada && !enGracia && recursos.some((r) => hayDe(r) < pide[r]!);
+  const hueco = (r: string): string => {
+    const hay = hayDe(r), paga = pide[r]!, falta = hay < paga, nombre = RECURSO_NOMBRE[r] ?? r;
+    // shortcut: «dura» es lo que hay entre lo que se paga ahora (sin lo que entra), mejorar cuando el motor mande la autonomía por recurso
+    const dura = falta ? '<span class="despensa-dura poco">no llega</span>' : `<span class="despensa-dura${hay / paga < DURA_POCO_MIN ? ' poco' : ''}">⏳ ${duracionLarga(hay / paga)}</span>`;
+    return `<div class="despensa-hueco${falta ? ' vacio' : ''}" title="${e(`${nombre}: hay ${miles(hay)}, se pagan ${coma(paga)} cada minuto`)}"><div class="despensa-caja"><span class="mantenimiento-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span>${hay ? `<span class="despensa-cuenta">${miles(hay)}</span>` : ''}</div>
+        <span class="despensa-nombre">${e(nombre)}</span><span class="despensa-come">paga ${coma(paga)}/min</span>${dura}</div>`;
+  };
+  const aviso = ocupada ? `⚔️ Ocupada: ahora no paga mantenimiento. Vuelve a pagar en ${cuentaAtras(a.ocupacionHasta)}.`
+    : enGracia ? `🌱 Recién fundada: ahora no paga mantenimiento. Empieza a pagar en ${cuentaAtras(finGracia)}.`
+    : noLlega ? 'Algo no llega: se paga lo que hay y baja el medidor.' : '';
+  const m = a.medidorMantenimiento;
+  const izq = typeof m === 'number' ? medidor('🛠️', 'Mantenimiento', m, { bien: 'Al día', medio: 'Con retrasos', mal: 'En ruina' }, 'Baja si lo que hay no cubre el mantenimiento; sube si se paga entero.', e) : '';
+  return `<div class="despensa mantenimiento"><div class="despensa-gema-col">${izq}</div>
+      <div class="despensa-estantes"><div><span class="despensa-rotulo">Mantenimiento</span><div class="despensa-huecos peq">${recursos.map(hueco).join('')}</div></div>
+      ${aviso ? `<p class="mantenimiento-aviso${noLlega ? ' falta' : ''}">${e(aviso)}</p>` : ''}</div></div>`;
 }

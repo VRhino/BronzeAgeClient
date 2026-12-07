@@ -5,6 +5,7 @@ import { puertaCerradaAPorDefecto } from '../apiCliente';
 import type { GrupoPuerta } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import type { ContextoPlaza, SubpestanaPlaza } from './ganchos';
+import { htmlEleccion } from './eleccion';
 import { nombreDeHeroe } from './nombres';
 import { cablearAliados, htmlAliados } from './panelAliados';
 import { mostrar as mostrarAviso } from './avisos';
@@ -60,7 +61,7 @@ function html(c: ContextoPlaza): string {
     : `<div class="puerta-vetados">${vetados.map((id) => `<span class="puerta-vetado"><i aria-hidden="true">⛔</i>${e(nombreDeHeroe(p, id))}${esGobernador ? `<button type="button" data-vetar="${e(id)}" title="Levantar el veto" aria-label="Levantar el veto a ${e(nombreDeHeroe(p, id))}">✕</button>` : ''}</span>`).join('')}</div>`;
   const veto = `<div class="obra-titulo"><span class="faction-kicker">Vetados</span><span class="obra-chip">${vetados.length}</span></div>${fichas}
     ${!esGobernador ? '<p class="asent-lado-nota">Solo el Gobernador de la plaza veta a jugadores concretos.</p>'
-      : candidatos.length ? `<div class="puerta-vetar"><select class="form-input" data-campo="vetado" aria-label="A quién vetar">${candidatos.map((id) => `<option value="${e(id)}">${e(nombreDeHeroe(p, id))}</option>`).join('')}</select><button class="puerta-vetar-boton" type="button" data-vetar-elegido>⛔ Vetar</button></div>`
+      : candidatos.length ? `<div class="puerta-vetar">${htmlEleccion('data-campo="vetado"', candidatos.map((id) => ({ valor: id, etiqueta: nombreDeHeroe(p, id) })), undefined, e, 'fila', 'A quién vetar')}<button class="puerta-vetar-boton" type="button" data-vetar-elegido>⛔ Vetar</button></div>`
         : '<p class="asent-lado-nota">No hay a quién vetar.</p>'}`;
   const info = ayuda('plaza:puerta', 'Tu Facción y quien reside aquí entran siempre. Sin ningún grupo cerrado, la plaza queda abierta a todos. Es el exilio (Doc 2.8): no caduca, y el Gobernador o el Rey pueden cambiarla cuando quieran.<br>Vetar a jugadores concretos es solo del Gobernador de la plaza (a un residente no se le veta): solo se veta a quien no reside aquí, y solo ves a los ciudadanos de tu Facción y a los héroes que tienes a la vista.');
   return `<div class="obra-titulo"><span class="faction-kicker">Puerta</span>${info}</div>${cab}${casillas}${fijar}${veto}${htmlAliados(c)}`;
@@ -93,7 +94,7 @@ function cablear(c: ContextoPlaza): void {
     if (await lanzar(ev.currentTarget as HTMLButtonElement, 'fijarPuerta', { cerradaA })) olvidar();
   });
   cuerpo.querySelector<HTMLButtonElement>('[data-vetar-elegido]')?.addEventListener('click', (ev) => {
-    const vetadoId = cuerpo.querySelector<HTMLSelectElement>('[data-campo="vetado"]')?.value;
+    const vetadoId = cuerpo.querySelector<HTMLInputElement>('[data-campo="vetado"]')?.value;
     if (vetadoId) void lanzar(ev.currentTarget as HTMLButtonElement, 'vetarJugador', { vetadoId, vetar: true });
   });
   cuerpo.querySelectorAll<HTMLButtonElement>('[data-vetar]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'vetarJugador', { vetadoId: b.dataset.vetar, vetar: false })));

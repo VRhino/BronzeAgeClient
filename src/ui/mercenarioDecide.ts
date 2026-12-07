@@ -5,6 +5,8 @@ import type { ProyeccionJugador } from '../apiCliente';
 import type { ContratoMercenario, EleccionPieza } from '../tiposDominio';
 import { loQueDecides } from './mercenarioDecideReglas';
 import { nombreDeTropa } from './ejercitos';
+import { htmlEleccion } from './eleccion';
+import { iconoTropa } from './iconosTropa';
 import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
 import { HUECOS, htmlFichaDePieza } from './objetosHeroe';
@@ -36,7 +38,7 @@ function htmlPuntos(mercenarioId: string, quedan: number): string {
 
 function htmlPremios(premios: number, tropas: string[]): string {
   return `<div class="dec-bloque"><strong class="heroe-sub">🎖 ${premios} escuadra${premios === 1 ? '' : 's'} de premio de tropa</strong>
-    <div class="merc-ordenar-fila"><select class="form-input" data-dec-tropa>${tropas.map((t) => `<option value="${e(t)}">${e(nombreDeTropa(t))}</option>`).join('')}</select><button class="btn-primary" type="button" data-dec-premio>Elegir tropa</button></div></div>`;
+    <div class="merc-ordenar-fila">${htmlEleccion('data-dec-tropa', tropas.map((t) => ({ valor: t, etiqueta: nombreDeTropa(t), icono: iconoTropa(t, 30) })), undefined, e, 'cartas', 'Tropa del premio')}<button class="btn-primary" type="button" data-dec-premio>Elegir tropa</button></div></div>`;
 }
 
 /**

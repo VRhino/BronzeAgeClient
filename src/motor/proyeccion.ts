@@ -237,6 +237,9 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
       mortalidad: a.mortalidadActiva, umbralRecuperacion: mil(a.umbralRecuperacion), enRecuperacion: a.poblacion?.enRecuperacion ?? false,
       bonusBonanza: ppm(a.bonusBonanza), crecimiento: ppm(a.multiplicadorCrecimiento), talleres: ppm(a.multiplicadorTalleres), recaudacion: ppm(a.multiplicadorRecaudacion),
     } : undefined,
+    // motor 6c53ce0 (contrato 0.47.0): lo que pide el mantenimiento por minuto y la mano de obra; de dentro y de la plaza propia (también en FACCION)
+    mantenimiento: a.mantenimiento ? cantidades(a.mantenimiento) : undefined,
+    manoDeObra: a.manoDeObra ? { ratioPesants: ppm(a.manoDeObra.ratioPesants), ratioArtesanos: ppm(a.manoDeObra.ratioArtesanos), requeridosPesants: mil(a.manoDeObra.requeridosPesants), requeridosPueblos: mil(a.manoDeObra.requeridosPueblos), requeridosArtesanos: mil(a.manoDeObra.requeridosArtesanos) } : undefined,
     insolvenciaAscenso: a.insolvenciaAscenso.length ? a.insolvenciaAscenso.map((x) => ({ recurso: x.recurso, llega: mil(x.llega), pide: mil(x.pide) })) : undefined,
     // la Armería (motor 457c278): si está activa (siempre) y, de dentro, su forja y los metales que abre
     armeriaActiva: a.armeriaActiva || undefined,

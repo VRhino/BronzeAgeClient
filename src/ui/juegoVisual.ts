@@ -71,6 +71,10 @@ export function medidor(icono: string, etiqueta: string, valor: number, estados:
   </div>`;
 }
 
+/** Lo que rinde un edificio por los trabajadores que tiene (`manoDeObra`, tanto por uno): un chip «rinde al N %» solo si no llega al 100 %. */
+export const chipRinde = (ratio: number | undefined, quienes: string): string =>
+  ratio !== undefined && ratio < 1 ? `<span class="obra-chip baja" title="Faltan ${quienes}: rinde al ${Math.floor(ratio * 100)} % de lo que daría con todos">rinde al ${Math.floor(ratio * 100)} %</span>` : '';
+
 /** Números con separador de miles. */
 export const miles = (n: number): string => Math.floor(n).toLocaleString('es-ES');
 

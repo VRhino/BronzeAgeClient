@@ -26,6 +26,7 @@ import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
 import { nombreDeHeroe } from './nombres';
+import { htmlEleccion } from './eleccion';
 
 type Escapar = (valor: string) => string;
 
@@ -293,7 +294,7 @@ function cuerpoAparcada(k: Caravana, a: Asentamiento, p: ProyeccionJugador, e: E
   return `<div class="aparcada-carga"><small>Lleva</small>${fichas}</div>
     ${motivo ? `<p class="asent-lado-nota">${e(motivo)}</p>` : ''}
     <div class="aparcada-mover">
-      <select class="form-input" data-aparcada-recurso="${e(k.id)}" aria-label="Recurso">${recursos.map((r) => `<option value="${e(r)}">${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)} (carro ${Math.floor(k.contenido?.[r] ?? 0)} · almacén ${Math.floor(a.almacen?.[r]?.cantidad ?? 0)})</option>`).join('')}</select>
+      ${htmlEleccion(`data-aparcada-recurso="${e(k.id)}"`, recursos.map((r) => ({ valor: r, etiqueta: RECURSO_NOMBRE[r] ?? r, icono: RECURSO_ICONO[r] ?? '📦', detalle: `carro ${Math.floor(k.contenido?.[r] ?? 0)} · almacén ${Math.floor(a.almacen?.[r]?.cantidad ?? 0)}` })), undefined, e, 'fichas', 'Recurso')}
       <input class="form-input" type="number" min="1" step="1" placeholder="0" aria-label="Cantidad" data-aparcada-cantidad="${e(k.id)}" />
       <button class="btn-secondary btn-chico" type="button" data-aparcada-mover="${e(k.id)}:cargar" title="Del almacén al carro"${dis}>⬆ Cargar</button>
       <button class="btn-secondary btn-chico" type="button" data-aparcada-mover="${e(k.id)}:descargar" title="Del carro al almacén"${dis}>⬇ Descargar</button>
@@ -409,19 +410,19 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
     const an = r.animal ? d?.cat.animales[r.animal] : undefined;
     const cap = def && an ? Math.floor(def.capacidadBase * an.factorCarga * (d?.fCapacidad ?? 1)) : null;
     const vel = an ? Math.round(an.velocidad * (d?.fVelocidad ?? 1) * 10) / 10 : null;
-    const animales = Object.entries(d?.cat.animales ?? {}).map(([id, x]) => {
+    const animales = htmlEleccion(`data-animal-tipo="${e(c.id)}:${elegido}"`, Object.entries(d?.cat.animales ?? {}).map(([id, x]) => {
       const m = motivoCosto(x.costo, almacen);
-      return `<option value="${e(id)}"${m ? ' disabled' : ''}>${ANIMAL_ICONO[id] ?? ''} ${e(ANIMAL[id] ?? id)} · ${iconos(x.costo)} · ×${x.factorCarga} · vel. ${x.velocidad}</option>`;
-    }).join('');
+      return { valor: id, etiqueta: ANIMAL[id] ?? id, icono: ANIMAL_ICONO[id] ?? '🐾', detalle: `${iconos(x.costo)} · ×${x.factorCarga} · vel. ${x.velocidad}`, titulo: m ?? undefined, deshabilitada: m !== null };
+    }), undefined, e, 'chips', 'Animal');
     const dato = (t: string, v: string): string => `<span><small>${t}</small><strong>${v}</strong></span>`;
     acciones = `<div class="carro-ficha">
       <div class="carro-ficha-cab"><span class="carro-ficha-icono" aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span>
         <strong>${e(CARRO[r.tipoCarro] ?? r.tipoCarro)}${r.animal ? ` con ${e((ANIMAL[r.animal] ?? r.animal).toLowerCase())}` : ', sin animal'}</strong>
         <button class="carro-ficha-cerrar" type="button" data-carro-elegir="${e(c.id)}:${elegido}" aria-label="Cerrar">✕</button></div>
       <div class="carro-ficha-datos">${dato('Capacidad', cap !== null ? `📦 ${cap}` : def ? `${def.capacidadBase} con animal` : '—')}${dato('Velocidad', vel !== null ? String(vel) : 'no tira')}${an ? dato('Carga', `×${an.factorCarga}`) : ''}</div>
-      ${!r.animal ? `<div class="carro-acciones"><span>Le falta el animal:</span><select class="form-input" data-animal-tipo="${e(c.id)}:${elegido}">${animales}</select><button class="btn-secondary btn-chico" type="button" data-animal="${e(c.id)}" data-carro="${elegido}">Comprar</button></div>` : ''}
+      ${!r.animal ? `<div class="carro-acciones"><span>Le falta el animal:</span>${animales}<button class="btn-secondary btn-chico" type="button" data-animal="${e(c.id)}" data-carro="${elegido}">Comprar</button></div>` : ''}
       ${otras.length > 0
-        ? `<div class="carro-acciones"><span>Pasarlo a</span><select class="form-input" data-mover-destino="${e(c.id)}:${elegido}">${otras.map((x) => `<option value="${e(x.id)}">${e(nombreDeCaravana(x))} · 🛞 ${(x.carros ?? []).length}</option>`).join('')}</select>
+        ? `<div class="carro-acciones"><span>Pasarlo a</span>${htmlEleccion(`data-mover-destino="${e(c.id)}:${elegido}"`, otras.map((x) => ({ valor: x.id, etiqueta: nombreDeCaravana(x), icono: '🛞', detalle: `${(x.carros ?? []).length} carros` })), undefined, e, 'fila', 'Pasarlo a')}
             <button class="btn-primary btn-chico" type="button" data-mover-carro="${e(c.id)}:${elegido}">⇄ Mover</button></div>`
         : '<p class="asent-lado-nota">Para pasarlo hace falta otra caravana de esta flota parada en la plaza (crea una con «＋ Crear»).</p>'}
     </div>`;
@@ -516,12 +517,14 @@ function escoltaEnHuecos(c: Caravana, p: ProyeccionJugador, a: Asentamiento, fue
 /** El viaje a mano: destino, carga del almacén contra la capacidad y «Lanzar». */
 function seccionViaje(c: Caravana, p: ProyeccionJugador, a: Asentamiento, almacen: Record<string, number>, capacidad: number, e: Escapar): string {
   const carros = c.carros ?? [];
-  const destinos = [...p.asentamientosAvistados.map((x) => ({ id: x.id, nombre: x.nombre, faccionId: x.faccionId })), ...p.asentamientosConocidos.map((x) => ({ id: x.asentamientoId, nombre: x.nombre, faccionId: x.faccionId }))]
-    .filter((x, i, l) => x.id !== a.id && l.findIndex((y) => y.id === x.id) === i);
+  const lejos = (x: { x: number; y: number }): number => Math.hypot(x.x - a.posicion.x, x.y - a.posicion.y);
+  const destinos = [...p.asentamientosAvistados.map((x) => ({ id: x.id, nombre: x.nombre, faccionId: x.faccionId, d: lejos(x.posicion) })), ...p.asentamientosConocidos.map((x) => ({ id: x.asentamientoId, nombre: x.nombre, faccionId: x.faccionId, d: lejos(x.posicion) }))]
+    .filter((x, i, l) => x.id !== a.id && l.findIndex((y) => y.id === x.id) === i)
+    .sort((x, y) => x.d - y.d);
   const filas = Object.entries(almacen).filter(([r, n]) => n >= 1 && r !== 'oro');
   const preparacion = textoEnTiempoReal(msDePreparacion(catalogoDeCaravanas()?.preparacionKPorCarro ?? 0, carros.length));
   return `<div class="caravana-seccion">
-      <div class="caravana-seccion-cab"><strong class="heroe-sub">Destino</strong><select class="form-input viaje-destino" data-viaje-destino="${e(c.id)}">${destinos.length === 0 ? '<option value="">— no conoces otra plaza —</option>' : destinos.map((x) => `<option value="${e(x.id)}">${e(x.nombre ?? x.id)}${x.faccionId === p.faccionId ? ' (tuya)' : ''}</option>`).join('')}</select></div>
+      <div class="caravana-seccion-cab"><strong class="heroe-sub">Destino</strong>${destinos.length === 0 ? '<small class="asent-lado-nota">No conoces otra plaza.</small>' : htmlEleccion(`data-viaje-destino="${e(c.id)}"`, destinos.map((x) => ({ valor: x.id, etiqueta: `${x.nombre ?? x.id}${x.faccionId === p.faccionId ? ' (tuya)' : ''}`, icono: '🏛', detalle: `a ${Math.ceil(x.d)}` })), undefined, e, 'fila', 'Destino')}</div>
       ${filas.length === 0 ? '<p class="asent-lado-nota">No hay nada que cargar en el almacén.</p>' : `<div class="carga-grid">${filas.map(([r, n]) => `<label class="carga-celda" title="${e(RECURSO_NOMBRE[r] ?? r)}: hay ${Math.floor(n)} en el almacén"><span>${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)}</span><input class="form-input" type="number" min="0" max="${Math.floor(n)}" value="0" data-viaje-carga="${e(c.id)}:${e(r)}" /><small>/${Math.floor(n)}</small></label>`).join('')}</div>`}
       <div class="carga-total" data-carga-total="${e(c.id)}" data-capacidad="${capacidad}"><div class="escolta-barra"><i style="width:0%"></i></div><small class="escolta-cifras"><strong>0/${capacidad}</strong> de carga</small></div>
       <button class="btn-primary btn-chico" type="button" data-preparar="${e(c.id)}"${destinos.length === 0 ? ' disabled title="No conoces otra plaza"' : ''}>Preparar (${preparacion}) y lanzar</button>
@@ -581,7 +584,7 @@ function detalleFlota(c: Caravana, p: ProyeccionJugador, a: Asentamiento, reside
   const carga = lleva.length ? `<div class="flota-lleva-caja">
       <div class="aparcada-carga flota-lleva"><small>Lleva</small>${lleva.map(([r, n]) => `<span class="pacto-linea" title="${e(RECURSO_NOMBRE[r] ?? r)}"><i aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</i><b>${Math.floor(n)}</b><small>${e(RECURSO_NOMBRE[r] ?? r)}</small></span>`).join('')}<small class="flota-lleva-total">${cargaDe(c)}${capacidad ? ` / ${capacidad}` : ''}</small></div>
       ${descarga ? `<div class="aparcada-mover flota-descargar">
-        <select class="form-input" data-descargar-recurso="${e(c.id)}" aria-label="Recurso">${lleva.map(([r, n]) => { const h = hueco(r); return `<option value="${e(r)}" data-lleva="${Math.floor(n)}">${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)} (lleva ${Math.floor(n)}${Number.isFinite(h) ? ` · cabe ${h}` : ''})</option>`; }).join('')}</select>
+        ${htmlEleccion(`data-descargar-recurso="${e(c.id)}"`, lleva.map(([r, n]) => { const h = hueco(r); return { valor: r, etiqueta: RECURSO_NOMBRE[r] ?? r, icono: RECURSO_ICONO[r] ?? '📦', detalle: `lleva ${Math.floor(n)}${Number.isFinite(h) ? ` · cabe ${h}` : ''}` }; }), undefined, e, 'fichas', 'Recurso')}
         <input class="form-input" type="number" min="1" step="1" placeholder="todo" aria-label="Cantidad" data-descargar-cantidad="${e(c.id)}" />
         <button class="btn-secondary btn-chico" type="button" data-descargar="${e(c.id)}" title="Del carro al almacén de la plaza (vacío = todo ese recurso)">⬇ Descargar</button>
         <button class="btn-secondary btn-chico" type="button" data-descargar-todo="${e(c.id)}" title="Todo lo que lleva, recurso a recurso: entra lo que cabe">⬇ Todo</button>
@@ -734,7 +737,7 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
     boton.disabled = false;
     if (mensaje) mostrarAviso(mensaje, true);
   };
-  const valor = (selector: string): string => raiz.querySelector<HTMLSelectElement>(selector)?.value ?? '';
+  const valor = (selector: string): string => raiz.querySelector<HTMLInputElement>(selector)?.value ?? '';
   raiz.querySelector<HTMLButtonElement>('[data-caravana-crear]')?.addEventListener('click', (ev) => void lanzar(ev.currentTarget as HTMLButtonElement, 'crearCaravana', { asentamientoId: a.id }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-carro-nuevo]').forEach((b) => b.addEventListener('click', () => {
     const [caravanaId, tipoCarro] = b.dataset.carroNuevo!.split(':');
@@ -749,7 +752,7 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
     const clave = b.dataset.moverCarro!;
     const corte = clave.lastIndexOf(':');
     const desdeCaravanaId = clave.slice(0, corte);
-    const haciaCaravanaId = raiz.querySelector<HTMLSelectElement>(`[data-mover-destino="${CSS.escape(clave)}"]`)?.value;
+    const haciaCaravanaId = raiz.querySelector<HTMLInputElement>(`[data-mover-destino="${CSS.escape(clave)}"]`)?.value;
     if (!haciaCaravanaId) return;
     b.disabled = true;
     const mensaje = await ejecutar('moverCarroCaravana', { desdeCaravanaId, haciaCaravanaId, carroIndice: Number(clave.slice(corte + 1)) });
@@ -872,10 +875,9 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
   const descargar = (caravanaId: string, recurso: string, cantidad: number) => ejecutar('moverCargaCaravanaAparcada', { ...base, caravanaId, recurso, cantidad, sentido: 'descargar' });
   raiz.querySelectorAll<HTMLButtonElement>('[data-descargar]').forEach((b) => b.addEventListener('click', async () => {
     const id = b.dataset.descargar!;
-    const sel = raiz.querySelector<HTMLSelectElement>(`[data-descargar-recurso="${CSS.escape(id)}"]`);
-    const recurso = sel?.value ?? '';
+    const recurso = raiz.querySelector<HTMLInputElement>(`[data-descargar-recurso="${CSS.escape(id)}"]`)?.value ?? '';
     const pedido = Number(raiz.querySelector<HTMLInputElement>(`[data-descargar-cantidad="${CSS.escape(id)}"]`)?.value || 0);
-    const cantidad = pedido >= 1 ? pedido : Number(sel?.selectedOptions[0]?.dataset.lleva ?? 0);
+    const cantidad = pedido >= 1 ? pedido : Math.floor(p.caravanas.find((x) => x.id === id)?.contenido?.[recurso] ?? 0);
     if (!recurso || !(cantidad >= 1)) return;
     b.disabled = true;
     const m = await descargar(id, recurso, cantidad);

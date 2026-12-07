@@ -299,6 +299,12 @@ export interface Asentamiento {
     politica: string; libreDesde?: number; estado: string; coberturaInstantanea: number; coberturaMedia: number; tramoDesde: number;
     mortalidad: boolean; umbralRecuperacion: number; enRecuperacion: boolean; bonusBonanza: number; crecimiento: number; talleres: number; recaudacion: number;
   };
+  /** Lo que pide el mantenimiento de la plaza por minuto ahora (contrato 0.47.0), en unidades por recurso. Si algo no llega, se paga lo que hay y baja el medidor.
+   * En la gracia de la plaza recién fundada (`fundadoEn` + `MANTENIMIENTO.graciaMinutos`) y ocupada no se cobra. De dentro y de la plaza propia. */
+  mantenimiento?: Record<string, number>;
+  /** La mano de obra (contrato 0.47.0): cuánto de lo que piden los edificios cubren sus habitantes. Ratios en tanto por uno; `requeridos*` en personas.
+   * Los pesants trabajan extractores, granjas, Leñeras, Molino, Horno y los pueblos (`requeridosPueblos` es su parte); los artesanos, los talleres. */
+  manoDeObra?: { ratioPesants: number; ratioArtesanos: number; requeridosPesants: number; requeridosPueblos: number; requeridosArtesanos: number };
   /** La advertencia de solvencia del nivel siguiente (contrato 0.21.0): cada recurso del mantenimiento de ese nivel que lo que llega por minuto no cubre.
    * No bloquea el ascenso. Ausente = lo cubre todo o está en el nivel máximo. */
   insolvenciaAscenso?: { recurso: string; llega: number; pide: number }[];

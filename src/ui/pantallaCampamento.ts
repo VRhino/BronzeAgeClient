@@ -13,6 +13,7 @@ import { iconoEdificio } from './iconosEdificio';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { CampamentoMercenarios, Escuadron } from '../tiposDominio';
 import { confirmar } from './dialogo';
+import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
 import { cablearTablonMercenarios, htmlTablonMercenarios } from './mercenarios';
 
@@ -237,11 +238,11 @@ function tropa(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): stri
   const reponer = faltan > 0 ? `<button class="btn-primary camp-reponer-prestadas" type="button" data-camp-reponer-prestadas title="Las que te prestó este campamento vuelven a su tamaño, gratis.">Reponer las prestadas · ${faltan} hombres, gratis</button>` : '';
   return `<div class="obra-titulo"><span class="faction-kicker">Tropa</span>
       <span class="obra-chip" title="Reclutas del campamento">🧑 ${Math.floor(oferta.poblacion)}/${Math.floor(oferta.topePoblacion)} reclutas</span>
-      <label class="camp-pagar-con"><span>Pagar con</span>
-        <select class="form-input" id="reclutar-pagar-con">
-          <option value="almacenPersonal"${pagarConElegido === 'almacenPersonal' ? ' selected' : ''}>Mi almacén personal (${oroAlmacen} de oro)</option>
-          ${columna ? `<option value="carro"${pagarConElegido === 'carro' ? ' selected' : ''}>El carro de mi columna (${oroCarro} de oro; a la puerta)</option>` : ''}
-        </select></label>${reponer}${info}</div>
+      <div class="camp-pagar-con"><span>Pagar con</span>
+        ${htmlEleccion('id="reclutar-pagar-con"', [
+          { valor: 'almacenPersonal', etiqueta: 'Mi almacén personal', icono: '🏠', detalle: `🪙 ${oroAlmacen}` },
+          ...(columna ? [{ valor: 'carro', etiqueta: 'El carro de mi columna', icono: '🐂', detalle: `🪙 ${oroCarro} · a la puerta` }] : []),
+        ], pagarConElegido, e, 'chips', 'Pagar con')}</div>${reponer}${info}</div>
     <div class="tec-arbol recl-arbol">${htmlArbolDeLugar(D, lugarCampamento(D, p, c), e)}</div>`;
 }
 
@@ -290,10 +291,10 @@ function mercado(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
   const enVenta = Object.entries(c.mercado).filter(([r, n]) => n >= 1 && r !== 'oro' && (resides ? !(conCarro && r === 'trigo') : r === 'trigo'));
   const donde = conCarro ? (carro?.que ?? 'tu carro') : 'tu almacén';
   const pagar = resides && carro
-    ? `<label class="mercado-pagar"><span>Pagar con</span><select class="form-input" data-mercado-pagar>
-        <option value="almacenPersonal"${conCarro ? '' : ' selected'}>Mi almacén personal (${Math.floor(heroe.almacenPersonal?.['oro'] ?? 0)} de oro)</option>
-        <option value="carro"${conCarro ? ' selected' : ''}>${e(carro.que[0]!.toUpperCase() + carro.que.slice(1))} (${Math.floor(carro.recursos['oro'] ?? 0)} de oro)</option>
-      </select></label>`
+    ? `<div class="mercado-pagar"><span>Pagar con</span>${htmlEleccion('data-mercado-pagar', [
+        { valor: 'almacenPersonal', etiqueta: 'Mi almacén personal', icono: '🏠', detalle: `🪙 ${Math.floor(heroe.almacenPersonal?.['oro'] ?? 0)}` },
+        { valor: 'carro', etiqueta: carro.que[0]!.toUpperCase() + carro.que.slice(1), icono: '🐂', detalle: `🪙 ${Math.floor(carro.recursos['oro'] ?? 0)}` },
+      ], pagarMercado, e, 'chips', 'Pagar con')}</div>`
     : '';
   const nota = `<strong class="heroe-sub">Mercado${ayuda('camp:mercado', `${resides ? '' : 'Si no resides aquí, solo te venden trigo, y va al carro de tu columna.<br>'}Se paga con el oro de tu almacén personal o del carro que llevas aquí (el de tu columna o, si resides aquí, tu propio carro), y lo comprado va adonde salió el oro. Si resides aquí y pagas con el carro, no se vende trigo: se reposta gratis a víveres. Si no cabe todo o no te llega, se compra lo que se pueda.`)}</strong>${pagar}`;
   if (enVenta.length === 0) return `${nota}<p class="asent-lado-nota">${resides && conCarro ? 'Con el carro no hay nada en venta: el trigo no va al carro.' : 'Nada en venta.'}</p>`;

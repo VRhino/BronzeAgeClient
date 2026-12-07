@@ -8,17 +8,20 @@ import { ayuda } from './ayuda';
 import { EDIFICIO_COLOR, EDIFICIO_NOMBRE, RECURSO_ICONO } from '../paletas';
 import type { Asentamiento, InformePlaza, MiradaIntel, OrigenDeIntel, Point } from '../tiposDominio';
 import { mostrar as mostrarAviso } from './avisos';
+import { htmlEleccion } from './eleccion';
 import { iconoEdificio } from './iconosEdificio';
 import { iconoTropa } from './iconosTropa';
 import { medallonNivel } from './juegoVisual';
+import { miPosicion } from './mercenarios';
 import { htmlServicioRumores } from './rumores';
 import { cablearInformesRegion, cablearServicioRegion, compraIntelEn, htmlInformesRegion, htmlServicioRegion } from './tabernaRegion';
 
 export type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
 type Escapar = (valor: string) => string;
 
-/** Lo que el panel recuerda entre repintados: el punto elegido para la próxima Mirada y el Informe abierto. */
-export const estadoIntel: { centro: Point | null; informeAbierto: string | null } = {
+/** Lo que el panel recuerda entre repintados: la taberna elegida, el punto para la próxima Mirada y el Informe abierto. */
+export const estadoIntel: { origen: string | null; centro: Point | null; informeAbierto: string | null } = {
+  origen: null,
   centro: null,
   informeAbierto: null,
 };
@@ -182,8 +185,13 @@ export function detalleInforme(inf: InformePlaza, p: ProyeccionJugador, e: Escap
  * en casillas.
  */
 export function renderPanelIntel(p: ProyeccionJugador, e: Escapar, origenId?: string): string {
-  const tabernas = tabernasDisponibles(p);
-  const t = tabernas.find((x) => x.origen.id === origenId) ?? tabernas[0];
+  // Los lugares, por cercanía al héroe (chips en fila, 5.14), con la distancia como detalle.
+  const aqui = miPosicion(p);
+  const lejos = (q: Point): number => (aqui ? Math.hypot(q.x - aqui.x, q.y - aqui.y) : 0);
+  const porCercania = <T>(xs: T[], donde: (x: T) => Point): T[] => [...xs].sort((a, b) => lejos(donde(a)) - lejos(donde(b)));
+  const aDistancia = (q: Point): string => (aqui ? `a ${Math.round(lejos(q))}` : '');
+  const tabernas = porCercania(tabernasDisponibles(p), (x) => x.posicion);
+  const t = tabernas.find((x) => x.origen.id === estadoIntel.origen) ?? tabernas.find((x) => x.origen.id === origenId) ?? tabernas[0];
   const ajenas = plazasAjenas(p);
   const informePrevio = (id: string) => p.informesPlaza.find((i) => i.asentamientoId === id);
   const enfriandose = (id: string) => {
@@ -207,7 +215,7 @@ export function renderPanelIntel(p: ProyeccionJugador, e: Escapar, origenId?: st
       <div class="intel-cab">
         <span class="intel-cab-icono">${iconoEdificio('taberna', 34)}</span>
         <span class="intel-cab-cuerpo">${tabernas.length > 1
-          ? `<select class="form-input" id="intel-origen" aria-label="Taberna">${tabernas.map((x) => `<option value="${e(x.origen.id)}"${x === t ? ' selected' : ''}>${e(x.etiqueta)}</option>`).join('')}</select>`
+          ? htmlEleccion('id="intel-origen"', tabernas.map((x) => ({ valor: x.origen.id, etiqueta: x.etiqueta, detalle: aDistancia(x.posicion) })), t.origen.id, e, 'fila', 'Taberna')
           : `<strong>${e(t.etiqueta)}</strong>`}
           <span class="intel-cab-chips"><span class="obra-chip" title="El oro con el que se paga">${oro} ${Math.floor(t.oro)}</span>
           <span class="intel-ojos" title="Miradas abiertas: ${abiertas} de ${t.cupo}">${Array.from({ length: Math.max(t.cupo, abiertas) }, (_, i) => `<i class="${i < abiertas ? 'abierto' : ''}">👁</i>`).join('')}<small>${abiertas}/${t.cupo}</small></span></span>
@@ -216,7 +224,12 @@ export function renderPanelIntel(p: ProyeccionJugador, e: Escapar, origenId?: st
       <div class="intel-servicios">
         <section class="intel-servicio">
           <div class="intel-servicio-cab"><span class="intel-servicio-icono" aria-hidden="true">👁</span><span><strong>Mirada</strong><small>radio ${m.radio} · ${m.duracionMinutos / 60} h</small></span>${ayuda('plaza:intel-mirada', `Un ojo de ${m.radio} de radio durante ${m.duracionMinutos / 60} h sobre cualquier punto: ves en vivo lo que verías con una columna ahí, sin interiores. Lo ven también tus aliados. Cuanto más lejos de lo que ya ves, más cuesta.`)}</div>
-          <select class="form-input" id="intel-cerca" aria-label="Mirar alrededor de"><option value="">Mirar alrededor de…</option>${ajenas.map((a) => `<option value="${a.posicion.x},${a.posicion.y}">${e(a.nombre ?? a.id)}</option>`).join('')}${p.campamentosMercenarios.map((c) => `<option value="${c.posicion.x},${c.posicion.y}">Campamento ${e(c.id)}</option>`).join('')}</select>
+          ${htmlEleccion('id="intel-cerca"', [
+            // «A mano»: el punto de las coordenadas de abajo (o ninguno todavía); al pulsarlo no cambia nada.
+            { valor: '', etiqueta: 'A mano', icono: '📍', titulo: 'El punto de las coordenadas de abajo' },
+            ...porCercania([...ajenas.map((a) => ({ etiqueta: a.nombre ?? a.id, posicion: a.posicion })), ...p.campamentosMercenarios.map((c) => ({ etiqueta: `Campamento ${c.id}`, posicion: c.posicion }))], (x) => x.posicion)
+              .map((x) => ({ valor: `${x.posicion.x},${x.posicion.y}`, etiqueta: x.etiqueta, detalle: aDistancia(x.posicion) })),
+          ], centro ? `${centro.x},${centro.y}` : '', e, 'fila', 'Mirar alrededor de')}
           <div class="intel-coords"><span>📍</span><input class="form-input" id="intel-x" type="number" min="0" placeholder="x" aria-label="x" value="${centro ? Math.round(centro.x) : ''}" /><input class="form-input" id="intel-y" type="number" min="0" placeholder="y" aria-label="y" value="${centro ? Math.round(centro.y) : ''}" /></div>
           <button class="intel-comprar" type="button" id="intel-comprar-mirada"${centro && abiertas < t.cupo ? '' : ' disabled'}>${abiertas >= t.cupo ? 'Taberna al límite' : precio !== null ? `Comprar <span class="intel-precio${caro(precio) ? ' falta' : ''}">${oro} ${precio}</span>` : 'Elige un punto'}</button>
         </section>
@@ -226,7 +239,7 @@ export function renderPanelIntel(p: ProyeccionJugador, e: Escapar, origenId?: st
             ? '<p class="mapa-lista-vacia">No conoces ninguna plaza ajena: mira una zona o explora.</p>'
             : libres.length === 0
               ? '<p class="mapa-lista-vacia">Ya tienes un informe reciente de todas las plazas que conoces.</p>'
-              : `<select class="form-input" id="intel-plaza" aria-label="Plaza">${libres.map((a) => `<option value="${e(a.id)}">${e(a.nombre ?? a.id)} · nivel ${a.nivel} · ${p.tarifasIntel.informe.oroPorNivel * a.nivel} oro</option>`).join('')}</select>
+              : `${htmlEleccion('id="intel-plaza"', porCercania(libres, (a) => a.posicion).map((a) => ({ valor: a.id, etiqueta: a.nombre ?? a.id, detalle: [`nivel ${a.nivel}`, `${oro} ${p.tarifasIntel.informe.oroPorNivel * a.nivel}`, aDistancia(a.posicion)].filter(Boolean).join(' · ') })), undefined, e, 'fila', 'Plaza')}
             <button class="intel-comprar" type="button" id="intel-comprar-informe">Comprar informe</button>`}
         </section>
         ${region}
@@ -249,7 +262,7 @@ export function renderPanelIntel(p: ProyeccionJugador, e: Escapar, origenId?: st
 /** Cablea el panel tras pintarlo. `repintar` vuelve a pintarlo (cambió el punto o el Informe abierto). */
 export function cablearPanelIntel(root: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
   const origenDe = (): OrigenDeIntel | undefined => {
-    const id = root.querySelector<HTMLSelectElement>('#intel-origen')?.value ?? root.querySelector<HTMLElement>('.intel-panel')?.dataset.origen;
+    const id = root.querySelector<HTMLInputElement>('#intel-origen')?.value ?? root.querySelector<HTMLElement>('.intel-panel')?.dataset.origen;
     return tabernasDisponibles(p).find((t) => t.origen.id === id)?.origen;
   };
   const fijarCentro = (x: number, y: number): void => {
@@ -258,10 +271,13 @@ export function cablearPanelIntel(root: HTMLElement, p: ProyeccionJugador, ejecu
     repintar();
   };
 
-  root.querySelector('#intel-origen')?.addEventListener('change', repintar);
-  root.querySelector<HTMLSelectElement>('#intel-cerca')?.addEventListener('change', (ev) => {
-    const [x, y] = (ev.currentTarget as HTMLSelectElement).value.split(',').map(Number);
-    if (x !== undefined && y !== undefined && (ev.currentTarget as HTMLSelectElement).value !== '') fijarCentro(x, y);
+  root.querySelector<HTMLInputElement>('#intel-origen')?.addEventListener('change', (ev) => {
+    estadoIntel.origen = (ev.currentTarget as HTMLInputElement).value;
+    repintar();
+  });
+  root.querySelector<HTMLInputElement>('#intel-cerca')?.addEventListener('change', (ev) => {
+    const [x, y] = (ev.currentTarget as HTMLInputElement).value.split(',').map(Number);
+    if (x !== undefined && y !== undefined && (ev.currentTarget as HTMLInputElement).value !== '') fijarCentro(x, y);
   });
   for (const id of ['#intel-x', '#intel-y']) {
     root.querySelector(id)?.addEventListener('change', () => {
@@ -287,7 +303,7 @@ export function cablearPanelIntel(root: HTMLElement, p: ProyeccionJugador, ejecu
   });
   comprar('#intel-comprar-informe', 'comprarInformePlaza', () => {
     const origen = origenDe();
-    const asentamientoId = root.querySelector<HTMLSelectElement>('#intel-plaza')?.value;
+    const asentamientoId = root.querySelector<HTMLInputElement>('#intel-plaza')?.value;
     if (!origen || !asentamientoId) return null;
     estadoIntel.informeAbierto = asentamientoId; // al llegar, se abre el informe recién comprado
     return { origen, asentamientoId };

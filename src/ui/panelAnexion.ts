@@ -2,7 +2,9 @@
 // pestaña Facción. Quien valida es el backend (B vasalla de un tercero, ya hay propuesta…): su rechazo sale tal cual.
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Faccion } from '../tiposDominio';
+import { svgSigilo } from '../sigilo/sigilo';
 import { ayuda } from './ayuda';
+import { htmlEleccion } from './eleccion';
 
 const HORA = 3_600_000;
 
@@ -30,7 +32,7 @@ export function htmlAnexion(proyeccion: ProyeccionJugador, faccion: Faccion, esc
     ? `<button class="btn-secondary" type="button" data-anexion-retirar="${escaparHtml(p.id)}">Retirar</button>`
     : ''}</div>`;
   const formulario = conAutoridad && candidatas.length > 0
-    ? `<div class="faction-list-item"><select id="sel-anexion" class="form-input">${candidatas.map((f) => `<option value="${escaparHtml(f.id)}">${escaparHtml(f.nombre)}</option>`).join('')}</select><button id="btn-proponer-anexion" class="btn-secondary" type="button">Proponer anexión</button></div>`
+    ? `<div class="faction-list-item faction-list-item-texto">${htmlEleccion('id="sel-anexion"', candidatas.map((f) => ({ valor: f.id, etiqueta: f.nombre, icono: svgSigilo(f.sigilo, 22) })), undefined, escaparHtml, 'chips', 'Facción que anexionar')}<button id="btn-proponer-anexion" class="btn-secondary" type="button">Proponer anexión</button></div>`
     : '';
 
   if (recibidas.length + ofrecidas.length === 0 && !formulario) return '';
@@ -56,7 +58,7 @@ export function crearEnvio(raiz: ParentNode, idError: string, ejecutar: Ejecutar
 export function cablearAnexion(raiz: ParentNode, proyeccion: ProyeccionJugador, ejecutar: Ejecutar, avisar: (mensaje: string) => void): void {
   const enviar = crearEnvio(raiz, 'error-anexion', ejecutar, avisar);
   raiz.querySelector<HTMLButtonElement>('#btn-proponer-anexion')?.addEventListener('click', (ev) => {
-    const destino = raiz.querySelector<HTMLSelectElement>('#sel-anexion')?.value;
+    const destino = raiz.querySelector<HTMLInputElement>('#sel-anexion')?.value;
     if (destino && proyeccion.faccionId) void enviar(ev.currentTarget as HTMLButtonElement, 'proponerAnexion', { faccionAId: proyeccion.faccionId, faccionBId: destino });
   });
   raiz.querySelectorAll<HTMLButtonElement>('[data-anexion-responder]').forEach((b) => b.addEventListener('click', () =>

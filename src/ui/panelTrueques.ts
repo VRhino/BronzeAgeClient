@@ -9,6 +9,7 @@ import { ayuda } from './ayuda';
 import { etiquetaCiudad } from './etiquetaCiudad';
 import { mostrar as mostrarAviso } from './avisos';
 import { barraAvance } from './juegoVisual';
+import { htmlEleccion } from './eleccion';
 
 const RECURSOS = Object.keys(RECURSO_NOMBRE);
 const FILAS_POR_LADO = 3;
@@ -64,10 +65,12 @@ function tarjeta(a: AcuerdoTrueque, c: ContextoPlaza): string {
     </div>`;
 }
 
-function filasLado(lado: 'A' | 'B'): string {
-  const opciones = RECURSOS.map((r) => `<option value="${r}">${RECURSO_ICONO[r] ?? '📦'} ${RECURSO_NOMBRE[r]}</option>`).join('');
+/** `almacen`: el de esta plaza en el lado que da, para enseñar lo que hay de cada recurso. */
+function filasLado(lado: 'A' | 'B', almacen?: Record<string, { cantidad: number }>): string {
+  // «nada» deja la línea sin usar (y es la de entrada).
+  const opciones = [{ valor: '', etiqueta: 'Nada', icono: '∅' }, ...RECURSOS.map((r) => ({ valor: r, etiqueta: RECURSO_NOMBRE[r] ?? r, icono: RECURSO_ICONO[r] ?? '📦', detalle: almacen ? `hay ${Math.floor(almacen[r]?.cantidad ?? 0)}` : undefined }))];
   return Array.from({ length: FILAS_POR_LADO }, (_, i) => `<div class="trueque-linea">
-      <select class="form-input" data-trueque-recurso="${lado}${i}" aria-label="Recurso"><option value="">— nada —</option>${opciones}</select>
+      ${htmlEleccion(`data-trueque-recurso="${lado}${i}"`, opciones, '', (s) => s, 'fichas', 'Recurso')}
       <input class="form-input" type="number" min="1" step="1" placeholder="0" aria-label="Cantidad" data-trueque-cantidad="${lado}${i}" />
     </div>`).join('');
 }
@@ -86,7 +89,7 @@ function html(c: ContextoPlaza): string {
     : destinos.length === 0 ? '<p class="asent-lado-nota">No conoces otra plaza con la que pactar.</p>'
       : `<div class="trueque-destinos" role="radiogroup" aria-label="Con qué plaza" data-trueque-destino>${destinos.map((id, i) => `<label class="trueque-destino"><input type="radio" name="trueque-destino" value="${e(id)}"${i === 0 ? ' checked' : ''} />${etiquetaCiudad(p, id, e)}</label>`).join('')}</div>
       <div class="trueque-balanza">
-        <div class="trueque-platillo da"><strong><i aria-hidden="true">▲</i> Das <small>${e(a.nombre ?? a.id)}</small></strong>${filasLado('A')}</div>
+        <div class="trueque-platillo da"><strong><i aria-hidden="true">▲</i> Das <small>${e(a.nombre ?? a.id)}</small></strong>${filasLado('A', a.almacen)}</div>
         <span class="trueque-fiel" aria-hidden="true">⚖</span>
         <div class="trueque-platillo recibe"><strong><i aria-hidden="true">▼</i> Recibes <small>la otra plaza</small></strong>${filasLado('B')}</div>
       </div>
@@ -112,7 +115,7 @@ function cablear(c: ContextoPlaza): void {
   raiz.querySelectorAll<HTMLButtonElement>('[data-trueque-rechazar]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'rechazarTrueque', { acuerdoId: b.dataset.truequeRechazar! })));
   const proponer = raiz.querySelector<HTMLButtonElement>('[data-trueque-proponer]');
   const leer = (lado: 'A' | 'B'): { recurso: string; cantidad: number }[] => Array.from({ length: FILAS_POR_LADO }, (_, i) => ({
-    recurso: raiz.querySelector<HTMLSelectElement>(`[data-trueque-recurso="${lado}${i}"]`)?.value ?? '',
+    recurso: raiz.querySelector<HTMLInputElement>(`[data-trueque-recurso="${lado}${i}"]`)?.value ?? '',
     cantidad: Number(raiz.querySelector<HTMLInputElement>(`[data-trueque-cantidad="${lado}${i}"]`)?.value),
   })).filter((l) => l.recurso !== '' || l.cantidad > 0);
   proponer?.addEventListener('click', () => {

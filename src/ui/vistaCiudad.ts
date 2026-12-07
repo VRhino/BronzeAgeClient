@@ -17,7 +17,7 @@ import { pintar } from './repintado';
 import { cablearPlegables } from './plegable';
 import { mostrar as mostrarAviso } from './avisos';
 import { iconoEdificio } from './iconosEdificio';
-import { barraAvance, chipsDeCoste, cuentaAtras, duracion } from './juegoVisual';
+import { barraAvance, chipRinde, chipsDeCoste, cuentaAtras, duracion, medidor, miles } from './juegoVisual';
 import { avanceDeObra } from './panelObras';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip, flujosDe, textoDeExistencias, type Existencia } from './tipsPlaza';
@@ -369,6 +369,9 @@ export function htmlRecetas(c: ContextoPlaza): string {
     const nombre = RECURSO_NOMBRE[r.produce] ?? r.produce;
     const insumos = Object.entries(r.insumos).map(([x, n]) => `<span class="prod-insumo" title="${e(`${fmt(n)} ${RECURSO_NOMBRE[x] ?? x} por unidad`)}">${RECURSO_ICONO[x] ?? '📦'}<small>${fmt(n)}</small></span>`).join('');
     const talleres = [...r.talleres].map(([t, n]) => `<span class="prod-taller" title="${e(nombreDe(t))}">${iconoEdificio(t, 16)}${n > 1 ? `<small>×${n}</small>` : ''}</span>`).join('');
+    // el molino y el horno los trabajan pesants; los demás talleres, artesanos
+    const dePesants = [...r.talleres.keys()].every((t) => t === 'molino' || t === 'horno');
+    const rinde = chipRinde(dePesants ? c.asentamiento.manoDeObra?.ratioPesants : c.asentamiento.manoDeObra?.ratioArtesanos, dePesants ? 'pesants' : 'artesanos');
     const estado = falta || sinEdificio ? 'bloqueada' : parada ? 'parada' : 'marcha';
     const titulo = `${nombre}: ${falta ? `bloqueada, requiere la tecnología «${falta}»` : sinEdificio ? `bloqueada, le falta una ${sinEdificio} en la plaza` : parada ? 'parada' : 'en marcha'}${r.porMinuto ? ` · hasta ${fmt(r.porMinuto)}/min con la mano de obra completa` : ''}${Object.keys(r.insumos).length ? ` · por unidad: ${Object.entries(r.insumos).map(([x, n]) => `${fmt(n)} ${RECURSO_NOMBRE[x] ?? x}`).join(', ')}` : ''}`;
     const interruptor = c.cargo
@@ -376,7 +379,7 @@ export function htmlRecetas(c: ContextoPlaza): string {
       : `<span class="prod-estado" aria-hidden="true">${falta || sinEdificio ? '🔒' : parada ? '⏸' : '▶'}</span>`;
     return `<div class="prod-receta ${estado}" title="${e(titulo)}">
       <span class="prod-cadena">${insumos || '<span class="prod-insumo vacio">·</span>'}<span class="prod-flecha">➜</span><span class="prod-producto">${RECURSO_ICONO[r.produce] ?? '📦'}</span></span>
-      <span class="prod-receta-cuerpo"><strong>${e(nombre)}</strong><span class="prod-receta-pie">${talleres}${r.porMinuto ? `<small>${fmt(r.porMinuto)}/min</small>` : ''}${falta ? '<small class="falta">🔒 tecnología</small>' : sinEdificio ? `<small class="falta">🔒 ${e(sinEdificio)}</small>` : ''}</span></span>
+      <span class="prod-receta-cuerpo"><strong>${e(nombre)}</strong><span class="prod-receta-pie">${talleres}${r.porMinuto ? `<small>${fmt(r.porMinuto)}/min</small>` : ''}${r.talleres.size ? rinde : ''}${falta ? '<small class="falta">🔒 tecnología</small>' : sinEdificio ? `<small class="falta">🔒 ${e(sinEdificio)}</small>` : ''}</span></span>
       ${interruptor}
     </div>`;
   }).join('');
@@ -454,21 +457,25 @@ export function fichaRecurso(r: string, x: Existencia, e: Escapar): string {
   </div>`;
 }
 
-/** La producción de la plaza: la mano de obra en un medidor, el almacén en fichas y los extractores como cadena edificio ➜ recurso. El motor no
- * publica lo que rinde cada edificio: en el extractor va la base del catálogo y el neto real va en la ficha de su recurso. */
+/** Un medidor de mano de obra: los que hay frente a los que piden sus edificios y a cuánto rinden por ello (`manoDeObra` del motor). */
+function medidorDeObra(icono: string, etiqueta: string, hay: number, piden: number, ratio: number, titulo: string, e: Escapar): string {
+  const pct = Math.floor(ratio * 100);
+  const estado = `hay ${miles(hay)} de ${miles(piden)} que piden · rinden al ${pct} %`;
+  return medidor(icono, etiqueta, pct, { bien: estado, medio: estado, mal: estado }, titulo, e);
+}
+
+/** La producción de la plaza: la mano de obra en dos medidores (pesants y artesanos), el almacén en fichas y los extractores como cadena
+ * edificio ➜ recurso. El motor no publica lo que rinde cada edificio: en el extractor va la base del catálogo y el neto real va en la ficha de su recurso. */
 export function htmlExtraccion(c: ContextoPlaza): string {
   const e = c.escapar;
   const a = c.asentamiento;
   const porTipo = extractoresDe(a, c.refrescar);
-  const necesarios = [...porTipo.values()].reduce((s, g) => s + g.trabajadores, 0);
-  const pesants = Math.floor(a.poblacion?.pesants ?? 0);
-  const ratio = necesarios <= 0 ? 1 : Math.min(1, pesants / necesarios);
-  const obra = `<div class="prod-obra${ratio < 1 ? ' falta' : ''}" title="${e(`Mano de obra: ${pesants} pesants para ${necesarios} puestos de extractores y granjas${ratio < 1 ? ` (${Math.round(ratio * 100)} %: rinden menos)` : ''}.`)}">
-      <span class="prod-obra-icono" aria-hidden="true">👷</span>
-      <span class="prod-obra-barra"><i style="width:${(ratio * 100).toFixed(1)}%"></i></span>
-      <strong>${pesants}<small>/${necesarios}</small></strong>
-      <small>${ratio < 1 ? `${Math.round(ratio * 100)} %` : '✔'}</small>
-    </div>`;
+  const m = a.manoDeObra;
+  const obra = m ? `<div class="prod-mano-obra">
+      <div>${medidorDeObra('👷', 'Pesants', a.poblacion?.pesants ?? 0, m.requeridosPesants, m.ratioPesants, 'Los pesants trabajan extractores, granjas, leñeras, molino, horno y tus pueblos; con menos de los que piden, todos rinden a ese tanto por ciento.', e)}
+        ${m.requeridosPueblos > 0 ? `<small class="prod-mano-obra-pueblos">de ellos ${miles(m.requeridosPueblos)} para tus pueblos</small>` : ''}</div>
+      ${medidorDeObra('🔨', 'Artesanos', a.poblacion?.artesanos ?? 0, m.requeridosArtesanos, m.ratioArtesanos, 'Los artesanos trabajan los talleres; con menos de los que piden, todos rinden a ese tanto por ciento.', e)}
+    </div>` : '';
   const recursos = recursosDelAlmacen(a);
   fijarPlazaDelTip(a);
   const fichas = recursos.length ? `<div class="prod-fichas">${recursos.map(([r, x]) => fichaRecurso(r, x, e)).join('')}</div>` : '<p class="mapa-lista-vacia">El almacén está vacío.</p>';
@@ -479,13 +486,14 @@ export function htmlExtraccion(c: ContextoPlaza): string {
     const titulo = `${nombreDe(tipo)}${g.edificios.length > 1 ? ` ×${g.edificios.length}` : ''} ➜ ${RECURSO_NOMBRE[g.recurso] ?? g.recurso}: hasta ${fmt(g.base)}/min con la mano de obra completa (${g.trabajadores} trabajadores).${multiplica}${parados ? ` ${parados} parado(s): almacén lleno.` : ''}${danados ? ` ${danados} dañado(s).` : ''}`;
     return `<div class="prod-extractor${parados ? ' parado' : ''}" title="${e(titulo)}">
       <span class="prod-cadena"><span class="prod-taller">${iconoEdificio(tipo, 24)}${g.edificios.length > 1 ? `<small>×${g.edificios.length}</small>` : ''}</span><span class="prod-flecha">➜</span><span class="prod-producto">${RECURSO_ICONO[g.recurso] ?? '📦'}</span></span>
-      <small class="prod-extractor-ritmo">≤ ${fmt(g.base)}/min</small>
+      <small class="prod-extractor-ritmo">≤ ${fmt(g.base)}/min</small>${chipRinde(m?.ratioPesants, 'pesants')}
       ${parados ? `<span class="obra-insignia parado">⏸${parados > 1 ? parados : ''}</span>` : ''}${danados ? `<span class="obra-insignia danado">⚠${danados > 1 ? danados : ''}</span>` : ''}
     </div>`;
   }).join('');
   return `<div class="obra-titulo"><span class="faction-kicker">Almacén</span><small>por minuto</small>${ayuda('plaza:produccion', 'Cada ficha: el neto del último minuto (▲ sube, ▼ baja), lo que hay frente a lo que cabe y, en la tira de abajo, lo que entra (verde) frente a lo que sale (rojo). Entra lo de edificios, pueblos y recaudación; sale la comida de la población y la guarnición, los insumos de los talleres y el mantenimiento. Órdenes, comercio, botín y caravanas no cuentan. LLENO: lo que se produce de más se pierde, y la flecha da el balance de lo que rinden los edificios menos lo que se consume. Pasa el ratón para las cifras.')}</div>
     ${fichas}
-    <div class="obra-titulo"><span class="faction-kicker">Extracción</span>${obra}</div>
+    <div class="obra-titulo"><span class="faction-kicker">Extracción</span></div>
+    ${obra}
     <div class="prod-extractores">${extractores || '<p class="mapa-lista-vacia">Sin extractores ni granjas activos.</p>'}</div>`;
 }
 

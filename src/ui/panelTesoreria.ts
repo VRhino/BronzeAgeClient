@@ -13,6 +13,7 @@ import { cablearPlegables, plegable } from './plegable';
 import { mostrar as mostrarAviso } from './avisos';
 import { barraAvance } from './juegoVisual';
 import { CARGO_EMBLEMA } from './participacion';
+import { htmlEleccion } from './eleccion';
 
 type Cargo = 'gobernador' | 'tesorero' | 'general' | 'maestroObras';
 const CARGOS: [Cargo, string, keyof NonNullable<Asentamiento['cargos']>][] = [
@@ -97,7 +98,7 @@ export function htmlReservaRecursos(c: ContextoPlaza): string {
     ${calibra || !a.cargos?.tesoreroId ? '' : `<p class="asent-lado-nota">${esTesorero ? `${motivo} para calibrarla.` : 'Solo el Tesorero de la plaza calibra la reserva.'}</p>`}
     ${visibles.length ? `<div class="reserva-rejilla">${fichas}</div>` : '<p class="mapa-lista-vacia">La plaza no produce ni guarda nada todavía.</p>'}
     ${calibra ? `<div class="reserva-pie">
-      ${resto.length ? `<select class="form-input" data-reserva-anadir aria-label="Añadir recurso"><option value="">＋ Añadir recurso</option>${resto.map((r) => `<option value="${e(r)}">${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)}</option>`).join('')}</select>` : ''}
+      ${resto.length ? `<small class="reserva-anadir">＋ Añadir a la reserva</small>${htmlEleccion('data-reserva-anadir', resto.map((r) => ({ valor: r, etiqueta: RECURSO_NOMBRE[r] ?? r, icono: RECURSO_ICONO[r] ?? '📦', detalle: `hay ${Math.floor(almacen[r]?.cantidad ?? 0)}` })), null, e, 'fichas', 'Añadir recurso')}` : ''}
       ${cambios ? '<button class="puerta-deshacer" type="button" data-reserva-descartar>Descartar</button>' : ''}
       <button class="reserva-guardar" type="button" data-reserva-guardar${cambios ? '' : ' disabled'}>🔒 Guardar${cambios ? ` (${cambios})` : ''}</button></div>` : ''}`;
 
@@ -178,8 +179,8 @@ export function cablearTesoreria(c: ContextoPlaza): void {
     });
     i.addEventListener('change', () => c.refrescar());
   });
-  c.cuerpo.querySelector<HTMLSelectElement>('[data-reserva-anadir]')?.addEventListener('change', (ev) => {
-    const r = (ev.currentTarget as HTMLSelectElement).value;
+  c.cuerpo.querySelector<HTMLInputElement>('[data-reserva-anadir]')?.addEventListener('change', (ev) => {
+    const r = (ev.currentTarget as HTMLInputElement).value;
     if (!r) return;
     anadidos.set(a.id, new Set([...(anadidos.get(a.id) ?? []), r]));
     c.refrescar();

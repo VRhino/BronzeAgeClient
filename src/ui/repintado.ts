@@ -5,6 +5,7 @@
 //      el foco con su cursor y el scroll. Los listeners se vuelven a cablear con los datos frescos (`cablear`), por eso no se muta el DOM en sitio.
 // Un panel que cambia de contenido (otra pestaña, otro panel en el mismo contenedor) pasa un `ambito` distinto y empieza limpio.
 import { aplicarAyudas } from './ayuda';
+import { marcarSegunValor } from './eleccion';
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 interface EstadoControl { valor: string; marcado: boolean }
 
@@ -81,7 +82,10 @@ export function pintar(el: HTMLElement, html: string, cablear?: () => void, ambi
       const estado = editados.get(clave);
       if (!estado) return;
       if (c instanceof HTMLInputElement && (c.type === 'checkbox' || c.type === 'radio')) c.checked = estado.marcado;
-      else c.value = estado.valor;
+      else {
+        c.value = estado.valor;
+        if (c instanceof HTMLInputElement && c.type === 'hidden') marcarSegunValor(c); // un grupo de chips (eleccion.ts): el chip marcado sigue al valor
+      }
     });
   }
   if (foco?.clave) {

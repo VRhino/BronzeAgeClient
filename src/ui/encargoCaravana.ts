@@ -11,6 +11,7 @@ import type { Ejecutar } from './panelCarro';
 import { mostrar as mostrarAviso } from './avisos';
 import { confirmar } from './dialogo';
 import { columnaALaPuerta } from './ejercitos';
+import { htmlEleccion } from './eleccion';
 
 type Escapar = (valor: string) => string;
 /** Las paradas más que puede tener un circuito, el origen incluido (`encargo.demasiadas_paradas`). */
@@ -228,6 +229,23 @@ function recogibles(p: ProyeccionJugador, a: Asentamiento, indice: number, plaza
   return Object.keys(RECURSO_NOMBRE).filter((r) => !(ajena && r === 'oro')).map((recurso) => ({ recurso }));
 }
 
+/** La plaza de una parada, en chips de una fila: de la más cercana a la más lejana de `desdeId` (el origen o la parada anterior), con la distancia. */
+export function htmlPlazaDeParada(p: ProyeccionJugador, a: Asentamiento, desdeId: string, plazaId: string, plazasFijas: boolean, atributos: string, e: Escapar): string {
+  const desde = desdeId === a.id ? a.posicion : posicionPlaza(p, desdeId);
+  const lejos = (id: string): number => { const q = posicionPlaza(p, id); return q && desde ? Math.hypot(q.x - desde.x, q.y - desde.y) : Infinity; };
+  // la parada anterior no se ofrece (la misma plaza no va dos veces seguidas), salvo si ya está elegida
+  const plazas = destinos(p, a.id).filter((q) => q.id !== desdeId || q.id === plazaId).map((q) => ({ q, d: lejos(q.id) })).sort((x, y) => x.d - y.d);
+  const fija = 'Las plazas del circuito solo cambian con la caravana esperando en su origen';
+  const opciones = plazas.length === 0
+    ? [{ valor: '', etiqueta: '— no conoces otra plaza —', deshabilitada: true }]
+    : plazas.map(({ q, d }) => ({
+      valor: q.id, etiqueta: `${q.nombre}${q.propia ? '' : ' (ajena)'}`, icono: q.propia ? '🏛️' : '🏳️',
+      detalle: Number.isFinite(d) ? `a ${Math.round(d)} u` : undefined,
+      titulo: plazasFijas ? fija : undefined, deshabilitada: plazasFijas && q.id !== plazaId,
+    }));
+  return htmlEleccion(atributos, opciones, plazaId, e, 'fila', 'Plaza de la parada');
+}
+
 function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: number, plazasFijas: boolean, e: Escapar): string {
   const b = borradorDe(c, p, a);
   const x = b.paradas[indice]!;
@@ -253,13 +271,12 @@ function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: 
       ${paso(l.tope !== undefined ? cifra(l.tope) : 'Todo', d('dej-menos', l.recurso), d('dej-mas', l.recurso), 'Tope: «Todo» = todo lo que lleve')}
       ${ajena ? `<input class="form-input" type="number" min="0" step="0.1" placeholder="Precio mín." value="${l.precioMin !== undefined ? cifra(l.precioMin) : ''}" ${d('dej-precio', l.recurso)} />` : ''}
       ${quitar('dej-quitar', l.recurso)}</div>`).join('');
-  const plazas = destinos(p, a.id);
   const cabecera = indice === 0
     ? `En el origen · ${e(a.nombre ?? a.id)}`
-    : `Parada ${indice} <select class="form-input" ${d('plaza')}${plazasFijas ? ' disabled title="Las plazas del circuito solo cambian con la caravana esperando en su origen"' : ''}>${plazas.length === 0 ? '<option value="">— no conoces otra plaza —</option>' : plazas.map((q) => `<option value="${e(q.id)}"${q.id === plazaId ? ' selected' : ''}>${e(q.nombre)}${q.propia ? '' : ' (ajena)'}</option>`).join('')}</select>${ajena ? ' <small>(plaza ajena: vende y compra a sus órdenes)</small>' : ''}`;
+    : `Parada ${indice}${ajena ? ' <small>(plaza ajena: vende y compra a sus órdenes)</small>' : ''}`;
   const quitarParada = indice >= 2 && !plazasFijas ? `<button type="button" class="btn-secondary btn-chico" data-enc-quitar-parada="${indice}" title="Quitar esta parada del circuito">✕ Quitar parada</button>` : '';
   return `<fieldset class="encargo-parada">
-      <legend>${cabecera}</legend>
+      <legend>${cabecera}</legend>${indice === 0 ? '' : htmlPlazaDeParada(p, a, indice === 1 ? a.id : b.plazas[indice - 2] ?? a.id, plazaId, plazasFijas, d('plaza'), e)}
       <strong class="heroe-sub">${ajena ? 'Vende' : 'Deja'}</strong>
       ${dejables.length ? `<div class="encargo-recursos">${botonesDejar}</div>` : '<p class="asent-lado-nota">Deja lo que se recoge en alguna parada: elige allí qué recoger.</p>'}
       ${filasDejar}
@@ -314,7 +331,7 @@ function cablearParadas(caja: HTMLElement, c: Caravana, p: ProyeccionJugador, a:
   al('desechar', (i, _r, el) => { b.paradas[i]!.desecharSobrante = (el as HTMLInputElement).checked; }, 'change');
   al('esperar', (i, _r, el) => { b.paradas[i]!.esperarExistencias = (el as HTMLInputElement).checked; }, 'change');
   // el circuito: la plaza de cada parada, y añadir o quitar paradas
-  al('plaza', (i, _r, el) => { b.plazas[i - 1] = (el as HTMLSelectElement).value; repintar(); }, 'change');
+  al('plaza', (i, _r, el) => { b.plazas[i - 1] = (el as HTMLInputElement).value; repintar(); }, 'change');
   caja.querySelector<HTMLButtonElement>('[data-enc-mas-parada]')?.addEventListener('click', () => {
     if (b.paradas.length >= MAX_PARADAS) return;
     const lista = destinos(p, a.id);
@@ -346,7 +363,10 @@ export function htmlFormulario(c: Caravana, p: ProyeccionJugador, a: Asentamient
   const maxDias = bloqueDeDatos<{ maxProgramacionDias?: number }>('CARAVANA_PREPARACION')?.maxProgramacionDias;
   const modo = k
     ? `<input type="hidden" data-enc-modo="${e(id)}" value="${k.modo}" /><span>${k.modo === 'ruta' ? 'Ruta permanente' : 'Envío'}</span>`
-    : `<select class="form-input" data-enc-modo="${e(id)}"><option value="ruta">Ruta permanente (un circuito que se repite)</option><option value="envio">Envío (una ida y vuelta)</option></select>`;
+    : htmlEleccion(`data-enc-modo="${e(id)}"`, [
+      { valor: 'ruta', etiqueta: 'Ruta permanente', icono: '🔁', detalle: 'un circuito que se repite' },
+      { valor: 'envio', etiqueta: 'Envío', icono: '📦', detalle: 'una ida y vuelta' },
+    ], 'ruta', e, 'cartas', 'Tipo de encargo');
   return `<div class="encargo-form" data-enc-form="${e(id)}">
       <div class="mercado-acciones">${modo}</div>
       ${k?.modo === 'ruta' ? '' : `<label class="encargo-salida" data-enc-salida-caja="${e(id)}">Salir dentro de <input class="form-input" type="number" min="0" step="1" placeholder="ya" data-enc-salida="${e(id)}" /> min${maxDias ? ` <small>(hasta ${maxDias} días)</small>` : ''}</label>`}
@@ -408,7 +428,7 @@ export function cablearEncargo(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
   }));
   raiz.querySelectorAll<HTMLElement>('[data-enc-form]').forEach((form) => {
     const id = form.dataset.encForm!;
-    const modo = form.querySelector<HTMLSelectElement | HTMLInputElement>('[data-enc-modo]');
+    const modo = form.querySelector<HTMLInputElement>('[data-enc-modo]');
     const c = p.caravanas.find((x) => x.id === id);
     const a = c ? p.asentamientos.find((x) => x.id === c.origenAsentamientoId) : undefined;
     const caja = form.querySelector<HTMLElement>('[data-enc-paradas]');

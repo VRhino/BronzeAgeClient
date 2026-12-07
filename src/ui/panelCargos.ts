@@ -3,6 +3,7 @@
 import { horasDeEnfriamientoDeIngresoEnFaccion, type ProyeccionJugador } from '../apiCliente';
 import type { Faccion } from '../tiposDominio';
 import { ayuda } from './ayuda';
+import { htmlEleccion } from './eleccion';
 import { nombreDeHeroe } from './nombres';
 import { crearEnvio, type Ejecutar } from './panelAnexion';
 import { confirmar } from './dialogo';
@@ -11,7 +12,7 @@ import { confirmar } from './dialogo';
 /** Los selectores del Rey (traspasar el trono, designar Embajador). Vacío si no eres el Rey. */
 export function htmlCargos(proyeccion: ProyeccionJugador, faccion: Faccion, escaparHtml: (valor: string) => string): string {
   if (faccion.reyId !== proyeccion.heroeId) return '';
-  const opciones = (ids: string[]) => ids.map((id) => `<option value="${escaparHtml(id)}">${escaparHtml(nombreDeHeroe(proyeccion, id))}</option>`).join('');
+  const opciones = (ids: string[]) => ids.map((id) => ({ valor: id, etiqueta: nombreDeHeroe(proyeccion, id) }));
   // Un mercenario con marca no recibe trono ni cargos (motor 7aa44b9, `mercenario.marcado`).
   const marcados = new Set((faccion.miembros ?? []).filter((m) => m.marca).map((m) => m.heroeId));
   const ciudadanos = (faccion.ciudadanosIds ?? []).filter((id) => !marcados.has(id));
@@ -20,10 +21,10 @@ export function htmlCargos(proyeccion: ProyeccionJugador, faccion: Faccion, esca
   const info = ayuda('faccion:cargos', `${embajadores.length > 0 ? 'El Embajador propone, con el Rey, alianzas y vasallajes, declara guerra y ofrece la paz. ' : ''}${otros.length > 0 ? 'Al traspasar el trono dejas de ser Rey en el acto; solo el nuevo Rey podría devolvértelo.' : ''}`);
   return `<div class="faction-list"><span class="faction-kicker">Cargos${info}</span>
     ${embajadores.length > 0
-      ? `<div class="faction-list-item"><select id="sel-embajador" class="form-input">${opciones(embajadores)}</select><button id="btn-embajador" class="btn-secondary" type="button">Designar Embajador</button></div>`
+      ? `<div class="faction-list-item">${htmlEleccion('id="sel-embajador"', opciones(embajadores), undefined, escaparHtml, 'fila', 'Embajador')}<button id="btn-embajador" class="btn-secondary" type="button">Designar Embajador</button></div>`
       : ''}
     ${otros.length > 0
-      ? `<div class="faction-list-item"><select id="sel-rey" class="form-input">${opciones(otros)}</select><button id="btn-traspasar-trono" class="btn-secondary" type="button">Traspasar el trono</button></div>`
+      ? `<div class="faction-list-item">${htmlEleccion('id="sel-rey"', opciones(otros), undefined, escaparHtml, 'fila', 'Nuevo Rey')}<button id="btn-traspasar-trono" class="btn-secondary" type="button">Traspasar el trono</button></div>`
       : '<p class="legend-note">Eres el único ciudadano: nadie más puede recibir el trono ni la embajada.</p>'}
     <p id="error-cargos" class="faction-error" role="alert"></p></div>`;
 }
@@ -43,7 +44,7 @@ export function htmlDejarFaccion(proyeccion: ProyeccionJugador, faccion: Faccion
 export function cablearCargos(raiz: ParentNode, proyeccion: ProyeccionJugador, ejecutar: Ejecutar, avisar: (mensaje: string) => void): void {
   const enviar = crearEnvio(raiz, 'error-cargos', ejecutar, avisar);
   const faccionId = proyeccion.faccionId;
-  const elegido = (id: string) => raiz.querySelector<HTMLSelectElement>(id);
+  const elegido = (id: string) => raiz.querySelector<HTMLInputElement>(id);
   raiz.querySelector<HTMLButtonElement>('#btn-embajador')?.addEventListener('click', (ev) => {
     const heroeId = elegido('#sel-embajador')?.value;
     if (heroeId && faccionId) void enviar(ev.currentTarget as HTMLButtonElement, 'asignarEmbajador', { faccionId, heroeId });
@@ -53,7 +54,7 @@ export function cablearCargos(raiz: ParentNode, proyeccion: ProyeccionJugador, e
     if (!sel?.value || !faccionId) return;
     const boton = ev.currentTarget as HTMLButtonElement;
     const heroeId = sel.value;
-    void confirmar(`El trono pasa a ${sel.selectedOptions[0]?.textContent ?? ''}: dejarás de ser Rey en el acto.`, { titulo: '¿Traspasar el trono?', aceptar: 'Traspasar', peligro: true })
+    void confirmar(`El trono pasa a ${nombreDeHeroe(proyeccion, heroeId)}: dejarás de ser Rey en el acto.`, { titulo: '¿Traspasar el trono?', aceptar: 'Traspasar', peligro: true })
       .then((ok) => { if (ok) void enviar(boton, 'asignarRey', { faccionId, heroeId }); });
   });
   raiz.querySelector<HTMLButtonElement>('#btn-dejar-faccion')?.addEventListener('click', (ev) => {

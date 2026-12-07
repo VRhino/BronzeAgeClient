@@ -14,7 +14,8 @@ import type { Asentamiento, AvanzadaDeMapa, Escuadron } from '../tiposDominio';
 import { distanciaAlBorde } from './puerta';
 import { ayuda } from './ayuda';
 import { miColumna } from './ejercitos';
-import { iconoEnFila } from './iconosTropa';
+import { htmlEleccion } from './eleccion';
+import { iconoEnFila, iconoTropa } from './iconosTropa';
 import { chipLiderazgo } from './liderazgo';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
@@ -172,7 +173,7 @@ export function cablearAvanzada(raiz: HTMLElement, p: ProyeccionJugador, x: Avan
       case 'repostar': return void enviar(b, 'repostar', { heroeId: p.heroeId, lugarId: x.id });
     }
   }));
-  raiz.querySelectorAll<HTMLSelectElement>('[data-avanzada-tropa]').forEach((s) => s.addEventListener('change', () => {
+  raiz.querySelectorAll<HTMLInputElement>('[data-avanzada-tropa]').forEach((s) => s.addEventListener('change', () => {
     const tropaId = s.value;
     s.disabled = true;
     void ejecutar('elegirTropaDeAvanzada', { heroeId: p.heroeId, avanzadaId: x.id, tropaId }).then((mensaje) => {
@@ -293,7 +294,7 @@ export function htmlEleccionDeTropa(p: ProyeccionJugador, x: AvanzadaDeMapa, acc
   const filas = serie(x).map((s) => {
     const opciones = elige ? (catalogo ?? []).filter((t) => t.escalon === s.escalon && (recluta(t) || t.id === s.tropaId)) : [];
     const control = opciones.length > 1
-      ? `<select class="asent-cargo-sel" data-avanzada-tropa="${s.escalon}" aria-label="Tropa del escalón ${s.escalon}">${opciones.map((t) => `<option value="${e(t.id)}"${t.id === s.tropaId ? ' selected' : ''}>${e(t.nombre)}</option>`).join('')}</select>`
+      ? htmlEleccion(`data-avanzada-tropa="${s.escalon}"`, opciones.map((t) => ({ valor: t.id, etiqueta: t.nombre, icono: iconoTropa(t.id, 32) })), s.tropaId, e, 'cartas', `Tropa del escalón ${s.escalon}`)
       : `<strong>${e(nombreDeTropa(s.tropaId, catalogo))}</strong>`;
     return `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><span>Escalón ${s.escalon} · ${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'}</span>${control}</div></div>`;
   });

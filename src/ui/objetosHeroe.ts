@@ -11,6 +11,7 @@ import type { Escuadron, HeroeProyectado, ItemInstancia, SlotEquipo } from '../t
 import { ayuda } from './ayuda';
 import { catalogoDeObjetos, clasesDeHeroe, fichaDeObjeto, nombreDeClase, NOMBRE_DE_ATRIBUTO, type AtributoDeClase, type CombateDeObjeto, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
 import { claveDeRareza, textoDeTier } from './fichaCombate';
+import { htmlEleccion } from './eleccion';
 
 type Escapar = (valor: string) => string;
 export type Ejecutar = (tipo: string, params: Record<string, unknown>) => Promise<string | null>;
@@ -223,12 +224,12 @@ export function htmlCifras(c: CombateDeObjeto): string {
   return filas.join('');
 }
 
-function htmlAccion(a: AccionDeObjeto, f: FichaObjeto, e: Escapar): string {
+export function htmlAccion(a: AccionDeObjeto, f: FichaObjeto, e: Escapar): string {
   switch (a.accion) {
     case 'equipar': return `<button class="btn-primary" type="button" data-obj-equipar="${a.casilla}" title="${a.vuelven ? `${a.vuelven === 1 ? 'La que llevas vuelve' : `Vuelven ${a.vuelven} piezas`} a la mochila` : 'El hueco estaba vacío'}">Ponérsela</button>${f.tipo === 'arma' && a.vuelven > 1 ? `<small class="obj-aviso">Cambia tu clase a ${e(nombreDeClase(f.clase ?? ''))}: ${a.vuelven - 1} pieza${a.vuelven > 2 ? 's' : ''} de armadura que no admite vuelve${a.vuelven > 2 ? 'n' : ''} a la mochila.</small>` : ''}`;
     case 'quitar': return `<button class="btn-secondary" type="button" data-obj-quitar="${a.hueco}">Quitársela</button>`;
     case 'usar': return a.escuadras
-      ? `<label class="obj-campo"><span>A la escuadra</span><select class="form-input" data-obj-escuadra>${a.escuadras.map((s) => `<option value="${e(s.id)}">${e(s.nombre)} · nivel ${s.nivel}</option>`).join('')}</select></label><button class="btn-primary" type="button" data-obj-usar="${a.casilla}">Usarla</button>`
+      ? `<div class="obj-campo"><span>A la escuadra</span>${htmlEleccion('data-obj-escuadra', a.escuadras.map((s) => ({ valor: s.id, etiqueta: s.nombre, detalle: `nivel ${s.nivel}` })), undefined, e, 'chips', 'A la escuadra')}</div><button class="btn-primary" type="button" data-obj-usar="${a.casilla}">Usarla</button>`
       : `<button class="btn-primary" type="button" data-obj-usar="${a.casilla}">${f.efecto?.monturaDe ? 'Abrir el cofre' : 'Usarla'}</button>`;
     case 'guardar': case 'sacar': {
       const verbo = a.accion === 'guardar' ? 'Guardar en el almacén' : 'Llevar a la mochila';
@@ -413,7 +414,7 @@ export function cablearEquipoHeroe(panel: HTMLElement, ejecutar: Ejecutar, repin
   orden('[data-obj-equipar]', 'equiparObjeto', (b) => ({ casilla: Number(b.dataset.objEquipar) }), soltar);
   orden('[data-obj-quitar]', 'desequiparObjeto', (b) => ({ hueco: b.dataset.objQuitar }), soltar);
   orden('[data-obj-usar]', 'usarObjeto', (b) => {
-    const esc = panel.querySelector<HTMLSelectElement>('[data-obj-escuadra]')?.value;
+    const esc = panel.querySelector<HTMLInputElement>('[data-obj-escuadra]')?.value;
     return { casilla: Number(b.dataset.objUsar), ...(esc ? { escuadronId: esc } : {}) };
   });
   orden('[data-obj-guardar]', 'guardarObjeto', (b) => ({ casilla: Number(b.dataset.objGuardar), cantidad: cantidad(b) }), soltar);

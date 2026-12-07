@@ -11,6 +11,7 @@ import { catalogoDeTecnologia, type ProyeccionJugador } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { AperturaForja, Asentamiento, GrupoForja, ItemInstancia } from '../tiposDominio';
 import { ayuda } from './ayuda';
+import { htmlEleccion } from './eleccion';
 import { catalogoDeObjetos, nombreDeClase, type FichaObjeto } from './clasesHeroe';
 import { columnaQuePaga } from './columnaQuePaga';
 import { claveDeRareza } from './fichaCombate';
@@ -379,7 +380,7 @@ function htmlForja(p: ProyeccionJugador, a: Asentamiento, resideAqui: boolean, e
 
 const textoRecargo = (r: number): string => (r === 0 ? 'sin recargo' : `+${r} % (×${(100 + r) / 100})`);
 
-function htmlAbrirForja(a: Asentamiento): string {
+function htmlAbrirForja(a: Asentamiento, e: Escapar): string {
   const reglas = catalogoDeObjetos()?.forja;
   const recargos = reglas?.recargosPct ?? [0, 100, 200, 500];
   const filas = GRUPOS_DE_FUERA.map(([g, icono, nombre]) => {
@@ -390,8 +391,8 @@ function htmlAbrirForja(a: Asentamiento): string {
     const puerta = (a.puertaCerradaA ?? []).includes(g) ? `<small class="arm-falta">Tu puerta está cerrada a los ${nombre.toLowerCase()}: no entran a forjar.</small>` : '';
     return `<li class="arm-fila arm-grupo" data-arm-grupo="${g}"><span class="arm-pieza-icono" aria-hidden="true">${icono}</span>
       <span class="arm-pieza-texto"><strong>${nombre}</strong><small>${actual.abierta ? `Abierta, ${textoRecargo(actual.recargoPct)}` : 'Cerrada'}</small>${puerta}</span>
-      <label class="arm-campo"><span>Forja</span><select class="form-input" data-arm-abierta><option value="1"${b.abierta ? ' selected' : ''}>Abierta</option><option value="0"${b.abierta ? '' : ' selected'}>Cerrada</option></select></label>
-      <label class="arm-campo"><span>Recargo</span><select class="form-input" data-arm-recargo>${recargos.map((r) => `<option value="${r}"${r === b.recargoPct ? ' selected' : ''}>${textoRecargo(r)}</option>`).join('')}</select></label>
+      <div class="arm-campo"><span>Forja</span>${htmlEleccion('data-arm-abierta', [{ valor: '1', etiqueta: 'Abierta', icono: '🔥' }, { valor: '0', etiqueta: 'Cerrada', icono: '🔒' }], b.abierta ? '1' : '0', e, 'chips', 'Forja')}</div>
+      <div class="arm-campo"><span>Recargo</span>${htmlEleccion('data-arm-recargo', recargos.map((r) => ({ valor: String(r), etiqueta: textoRecargo(r) })), String(b.recargoPct), e, 'chips', 'Recargo')}</div>
       <span class="arm-accion"><small>un tier II paga ${ejemplo !== null ? `${miles(ejemplo)} monedas` : '—'}</small><button class="btn-primary btn-chico" type="button" data-arm-guardar="${g}"${cambia ? '' : ' disabled'}>Guardar</button></span></li>`;
   }).join('');
   return `<div class="arm-cab"><span class="arm-saldo" title="Lo cobrado por la forja: paga contratos de mercenarios desde la Taberna">🏛️ Fondo de la plaza: <strong>${miles(a.forja?.fondo ?? 0)}</strong> monedas</span>
@@ -404,7 +405,7 @@ export function htmlArmeria(p: ProyeccionJugador, a: Asentamiento, resideAqui: b
   if (!catalogoDeObjetos()) return '<p class="asent-lado-nota">Cargando el catálogo de objetos…</p>';
   const g = grupoEnPlaza(p, a);
   const cerrada = !aperturaPara(a, g).abierta ? `<p class="asent-lado-nota">La forja de esta plaza está cerrada a los ${g}: aquí solo se compra y se vende.</p>` : '';
-  const html = pestana === 'forja' ? htmlForja(p, a, resideAqui, e) : pestana === 'abrir' ? htmlAbrirForja(a) : `${cerrada}${htmlTienda(p, a, e)}`;
+  const html = pestana === 'forja' ? htmlForja(p, a, resideAqui, e) : pestana === 'abrir' ? htmlAbrirForja(a, e) : `${cerrada}${htmlTienda(p, a, e)}`;
   return `<div class="arm-ventana">${html}<p class="faction-error" data-campo="error-armeria" role="alert"></p></div>`;
 }
 
@@ -535,10 +536,10 @@ export function cablearArmeria(root: HTMLElement, a: Asentamiento, ejecutar: Eje
     const g = fila.dataset.armGrupo as GrupoForja;
     const clave = `${a.id}|${g}`;
     const leer = (): AperturaForja => ({
-      abierta: fila.querySelector<HTMLSelectElement>('[data-arm-abierta]')!.value === '1',
-      recargoPct: Number(fila.querySelector<HTMLSelectElement>('[data-arm-recargo]')!.value),
+      abierta: fila.querySelector<HTMLInputElement>('[data-arm-abierta]')!.value === '1',
+      recargoPct: Number(fila.querySelector<HTMLInputElement>('[data-arm-recargo]')!.value),
     });
-    fila.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => { borradorForja.set(clave, leer()); repintar(); }));
+    fila.querySelectorAll('[data-arm-abierta], [data-arm-recargo]').forEach((s) => s.addEventListener('change', () => { borradorForja.set(clave, leer()); repintar(); }));
     orden(`[data-arm-guardar="${g}"]`, 'configurarForja', () => ({ asentamientoId: a.id, grupo: g, ...leer() }), () => borradorForja.delete(clave));
   });
 }

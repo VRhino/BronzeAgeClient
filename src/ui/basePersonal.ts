@@ -17,6 +17,7 @@ import type { Asentamiento, CampamentoMercenarios, Ejercito, Escuadron, HeroePro
 import { ayuda } from './ayuda';
 import { historialDeAvisos } from './avisos';
 import { fuentesDePago, type PagarCon } from './columnaQuePaga';
+import { htmlEleccion } from './eleccion';
 import type { InformeDeCombate } from './informeCombate';
 import { iconoEnFila } from './iconosTropa';
 import { chipsDeCoste } from './juegoVisual';
@@ -270,7 +271,7 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
   const cabecera = `<div class="obra-titulo"><span class="faction-kicker">Tus escuadras</span>
       <span class="obra-chip" title="Escuadras">⚔ ${escuadras.length}</span><span class="obra-chip" title="Hombres en total">🧑 ${total}</span>
       <span class="obra-chip" title="Liderazgo de tus escuadras en la guarnición de tu residencia, frente al cupo que te da">🛡 ${h.guarnicionOcupada}/${h.cupoGuarnicion}</span>
-      ${fuentes.length > 1 ? `<label class="camp-pagar-con"><span>Pagar con</span><select class="form-input" data-base-pagar>${fuentes.map((x) => `<option value="${x.pagarCon}"${x.pagarCon === (oroDe(p, c!)?.pagarCon) ? ' selected' : ''}>${e(x.nombre)} (${Math.floor(x.oro)} de oro)</option>`).join('')}</select></label>` : ''}
+      ${fuentes.length > 1 ? `<div class="camp-pagar-con"><span>Pagar con</span>${htmlEleccion('data-base-pagar', fuentes.map((x) => ({ valor: x.pagarCon, etiqueta: x.nombre.charAt(0).toUpperCase() + x.nombre.slice(1), icono: x.pagarCon === 'carro' ? '🐂' : '🏠', detalle: `🪙 ${Math.floor(x.oro)}` })), oroDe(p, c!)?.pagarCon, e, 'chips', 'Pagar con')}</div>` : ''}
       ${ayuda('base:tropas', 'Todas tus escuadras, estén donde estén, en su orden de combate (la primera entra primero; se cambia con las flechas). Se reponen hasta su tope donde se reclutan: dentro de tu plaza, con el equipo de su almacén y su gente libre (residiendo, las de tu campamento; las de tu columna, con ella a la puerta), o en tu campamento de mercenarios, con oro. Las prestadas se reponen gratis en su campamento. Las cedidas (en una plaza, un pueblo, una avanzada o una escolta) se reponen desde donde estés, con tu almacén personal.')}</div>`;
   const botonPrestadas = prestadas.length
     ? `<button class="btn-primary base-reponer-prestadas" type="button" data-base-reponer-prestadas>Reponer las prestadas · ${prestadas.reduce((t, s) => t + (reponer.get(s.id) as { faltan: number }).faltan, 0)} hombres, gratis</button>` : '';
@@ -409,12 +410,17 @@ export function cablearBasePersonal(panel: HTMLElement, p: ProyeccionJugador, ct
   });
   boton('[data-base-reponer-cedida]', (b) => ctx.ejecutar('reponerCedida', { heroeId: p.heroeId, escuadraId: b.dataset.baseReponerCedida! }));
   boton('[data-base-reponer-prestadas]', () => ctx.ejecutar('reponerPrestamo', {}));
-  panel.querySelectorAll<HTMLSelectElement>('[data-base-formacion]').forEach((x) => x.addEventListener('change', async () => {
+  // la formación va en chips (`eleccion.ts`): `x` es su input oculto; si el servidor la rechaza, vuelve a marcarse la de antes
+  panel.querySelectorAll<HTMLInputElement>('[data-base-formacion]').forEach((x) => x.addEventListener('change', async () => {
     const antes = p.heroe.escuadrones.find((s) => s.id === x.dataset.baseFormacion)?.formacion;
-    x.disabled = true;
     const m = await ctx.ejecutar('elegirFormacion', { escuadronId: x.dataset.baseFormacion!, formacion: x.value });
-    x.disabled = false;
-    if (m !== null) { if (antes) x.value = antes; error(m); }
+    if (m !== null) {
+      if (antes) {
+        x.value = antes;
+        x.parentElement?.querySelectorAll<HTMLElement>('.eleccion-op').forEach((b) => { const si = b.dataset.eleccionValor === antes; b.classList.toggle('activo', si); b.setAttribute('aria-checked', String(si)); });
+      }
+      error(m);
+    }
   }));
   boton('[data-base-asignar]', (b) => ctx.aplicar(asignarGuarnicion(estadoCliente.gameIdActivo, b.dataset.baseAsignar!)));
   boton('[data-base-retirar]', (b) => ctx.aplicar(retirarGuarnicion(estadoCliente.gameIdActivo, b.dataset.baseRetirar!)));

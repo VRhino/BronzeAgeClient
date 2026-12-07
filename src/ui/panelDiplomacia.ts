@@ -3,8 +3,9 @@
 // Quien valida es el backend (ya hay relación, reputación demasiado baja…): su rechazo sale tal cual.
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Faccion, PropuestaRelacion, RelacionPolitica } from '../tiposDominio';
-import { RECURSO_NOMBRE } from '../paletas';
+import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { ayuda } from './ayuda';
+import { htmlEleccion } from './eleccion';
 import { caduca, crearEnvio, type Ejecutar } from './panelAnexion';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { confirmar } from './dialogo';
@@ -212,15 +213,15 @@ function opcionesPosibles(p: ProyeccionJugador, faccion: Faccion, otraId: string
 }
 
 /** La tarjeta de una cláusula en la propuesta, con sus términos. */
-function tarjeta(c: Clausula, i: number, e: Escapar): string {
+export function tarjeta(c: Clausula, i: number, e: Escapar): string {
   const op = OPCIONES.find((o) => o.tipo === c.tipo)!;
   const quitar = `<button class="propuesta-quitar" type="button" data-propuesta-quitar="${i}" title="Quitarla de la propuesta" aria-label="Quitar ${op.nombre}">✕</button>`;
   const terminos = c.tipo === 'vasallaje'
-    ? `<div class="propuesta-terminos"><label class="diplo-campo"><span>Tributo</span><select class="form-input" data-propuesta-campo="recurso" data-i="${i}">${TRIBUTOS.map((t) => `<option value="${t}"${t === c.recurso ? ' selected' : ''}>${e(RECURSO_NOMBRE[t] ?? t)}</option>`).join('')}</select></label>
+    ? `<div class="propuesta-terminos"><div class="diplo-campo diplo-campo-ancho"><span>Tributo</span>${htmlEleccion(`data-propuesta-campo="recurso" data-i="${i}"`, TRIBUTOS.map((t) => ({ valor: t, etiqueta: RECURSO_NOMBRE[t] ?? t, icono: RECURSO_ICONO[t] ?? '📦' })), c.recurso, e, 'fichas', 'Tributo')}</div>
         <label class="diplo-campo diplo-campo-corto"><span>Por minuto</span><input class="form-input" type="number" min="0" step="1" value="${c.cantidad}" data-propuesta-campo="cantidad" data-i="${i}" /></label></div>`
     : c.tipo === 'fusion'
       ? `<div class="propuesta-terminos"><label class="diplo-campo"><span>Nombre de la nueva</span><input class="form-input" type="text" maxlength="32" placeholder="Nombre de la Facción nueva" value="${e(c.nombre)}" data-propuesta-campo="nombre" data-i="${i}" /></label>
-        <label class="diplo-campo"><span>Rey de la nueva</span><select class="form-input" data-propuesta-campo="rey" data-i="${i}"><option value="yo"${c.rey === 'yo' ? ' selected' : ''}>Tú</option><option value="otro"${c.rey === 'otro' ? ' selected' : ''}>El de la otra Facción</option></select></label></div>`
+        <div class="diplo-campo"><span>Rey de la nueva</span>${htmlEleccion(`data-propuesta-campo="rey" data-i="${i}"`, [{ valor: 'yo', etiqueta: 'Tú', icono: '👑' }, { valor: 'otro', etiqueta: 'El de la otra Facción', icono: '🤝' }], c.rey, e, 'chips', 'Rey de la nueva')}</div></div>`
       : '';
   return `<div class="propuesta-clausula${c.tipo === 'guerra' ? ' guerra' : ''}"><div class="propuesta-clausula-cab"><span class="propuesta-icono" aria-hidden="true">${op.icono}</span><strong>${op.nombre}</strong><small>${e(op.ayuda)}</small>${quitar}</div>${terminos}</div>`;
 }

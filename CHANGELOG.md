@@ -3,7 +3,37 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.251.0] — 2026-12-07 · Novedades en la entrada · motor 6c53ce0 (nucleo 0.80.0, contrato 0.47.0)
+
+Novedades:
+- La ventana del Estado enseña el mantenimiento de la plaza: qué pide cada minuto, cuánto te dura y cuándo empieza a cobrarse.
+- Extracción enseña tus trabajadores: pesants y artesanos, y a cuánto rinden tus edificios y pueblos si te faltan brazos.
+- Al cargar el carro, botones +10, +50 y +100.
+- Si sales con mercenarios de tu Séquito a tu lado, Salir al mundo te lo dice y puedes dejarlos.
+- Los contratos permanentes de mercenarios solo se ofrecen a quien puede firmarlos.
+- Muchas elecciones que eran listas desplegables ahora son fichas y cartas que se pulsan.
+- Las plazas, pueblos, aldeas, avanzadas y campamentos se ven a su tamaño real en el mapa 3D, y el carro de acarreo desaparece mientras descarga.
+- Estas novedades, aquí en la entrada.
+
+- Contrato regenerado desde el motor 6c53ce0 (núcleo 0.80.0, contrato 0.47.0): `Asentamiento.mantenimiento` y `Asentamiento.mano_de_obra` mapeados en `proyeccion.ts` (también en la plaza propia de `FACCION`).
+- **Mantenimiento en el Estado**: sección «Mantenimiento» como la despensa (`htmlMantenimiento` en `raciones.ts`): un hueco por recurso con lo que hay, lo que se paga por minuto y lo que dura, y el medidor. En la gracia (`fundadoEn` + `MANTENIMIENTO.graciaMinutos`) u ocupada dice que no paga y hasta cuándo; si algo no llega, «se paga lo que hay y baja el medidor».
+- **Mano de obra**: `htmlExtraccion` deja su cálculo propio y pinta dos medidores de `manoDeObra` (pesants, con la parte de los pueblos, y artesanos); chip «rinde al N %» (`chipRinde`) en extractores y granjas, recetas de talleres y cartas de pueblo cuando faltan trabajadores.
+- **Carga**: +10 / +50 / +100 junto a «Todo», topados a lo que hay y a lo que cabe (`topeDeCarga`).
+- **Mercenarios**: la ficha «Permanente» solo se pinta a quien puede firmarla.
+- **Salir al mundo con Séquito**: con mercenarios «Contigo» en el mismo lugar no se ofrece «Columna personal»: «Sales en ejército con», una carta por mercenario con «Quitar» (manda «Guardar» la plaza: el motor no admite `quitar_del_ejercito` fuera de una convocatoria). Sin ellos vuelve la columna.
+- **Desplegables a chips** (5.1 a 5.15): componente común `src/ui/eleccion.ts` (`htmlEleccion`: chips, fila con desplazamiento, cartas o fichas, con un input oculto que conserva los atributos del select y lanza `change`); `repintado.ts` vuelve a marcar el chip del valor restaurado. Lugares ordenados por cercanía; facciones con su sigilo; formaciones con dibujo.
+- **Novedades en la entrada**: panel a la izquierda del login con las 3 últimas versiones que traen «Novedades:» en este CHANGELOG (`leerNovedades`, leído con `?raw`); se oculta en móvil apaisado.
+- **Mapa 3D**: maquetas al borde real de `TAMANOS_MAPA` y el carro de acarreo oculto mientras descarga (`enEstancia`).
+
 ## [0.250.0] — 2026-12-07 · Peticiones del playtest · motor ab518c88 (nucleo 0.79.0, contrato 0.46.0)
+
+Novedades:
+- Puedes reforzar el carro de acarreo de un pueblo para que lleve más carga.
+- Al salir de una plaza de tu Facción, el Líder se lleva también las caravanas libres de su flota.
+- Repón a distancia las escuadras que has cedido, pagando con tu almacén.
+- Pueblos y aldeas con nombre en el mapa, y el Gobernador puede cambiarlo.
+- Mercenarios en la escolta de las caravanas.
+- Te avisamos cuando combate una tropa que has cedido, con sus bajas y su resultado.
 
 - **Carro reforzado (§1)**: «Mejorar a reforzado» el carro de acarreo de un pueblo (500 → 800, 40 de madera), para el Gobernador o el Maestro de Obras con Carpintería activa en la madre, con el carro básico y en su pueblo (`mejorar_carro_de_acarreo`). La ficha del carro dice su tipo y capacidad. Textos de `pueblo.sin_carpinteria`, `pueblo.carro_ya_reforzado`, `pueblo.carro_de_viaje` y `pueblo.sin_carro`.
 - **Enganchar al salir (§3)**: al salir de una plaza ajena de tu Facción, el Líder también se lleva las comerciales disponibles de su flota (sin ruta ni envío) y la de Fundación que espera allí, como las aparcadas.
@@ -15,6 +45,13 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 - Contrato regenerado desde el motor ab518c88. Pide partida nueva (foto BAN76).
 
 ## [0.249.0] — 2026-12-07 · Fallos claros del playtest: acarreo, ejército de visita y subir las minas · motor nucleo 0.78.0 (contrato 0.45.0, sin cambios)
+
+Novedades:
+- El carro de acarreo ya no aparece entre las caravanas comerciales.
+- Convoca o únete a un ejército de visita en una plaza de tu Facción desde Salir al mundo.
+- La Cantera y las minas te dicen por qué aún no se pueden subir.
+- Los extractores enseñan lo que sacan de verdad, contando que el yacimiento se agota y vuelve a llenarse.
+- El árbol de tecnologías ya no deja saltarse ninguna de sus líneas, ni comprando al Aeda.
 
 - **El carro de acarreo ya no sale entre las caravanas comerciales**: el tipo 3 del contrato (`CARAVANA_DE_ACARREO`) se traducía a «comercial» y el acarreo esperaba un 4 que no existe. La tabla va ahora por los nombres del contrato.
 - **Convocar o unirse a un ejército de visita** en una plaza de tu Facción, desde «Salir al mundo», con tu columna tal cual; tu Séquito dentro entra solo en la convocatoria. Es el arreglo 0.199.1 del 10-11, que no había llegado a main.

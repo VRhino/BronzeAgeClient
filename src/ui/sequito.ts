@@ -13,7 +13,7 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeTropa } from './ejercitos';
 import { claveDeRareza } from './fichaCombate';
 import { iconoTropa } from './iconosTropa';
-import { cablearValorar, htmlValorar, insigniaDeRango, miPosicion, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlSelect, textoDeObjetivo } from './mercenarios';
+import { cablearValorar, htmlLugares, htmlValorar, insigniaDeRango, miPosicion, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlSelect, textoDeObjetivo } from './mercenarios';
 import { pintarLoQueDecides } from './mercenarioDecide';
 import { tieneQueDecidir } from './mercenarioDecideReglas';
 import { nombreDeHeroe } from './nombres';
@@ -114,8 +114,7 @@ function htmlFilaDeOrden(p: ProyeccionJugador, c: ContratoMercenario, tipo: 'gua
     return `<div class="merc-ordenar-fila">${htmlSelect('data-seq-objetivo', porCercania(p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas, ...propios.caravanas]), e)}<button class="btn-primary" type="button" data-seq-ordenar="${e(c.mercenarioId)}" data-tipo="guardar">Dar la orden</button></div>`;
   }
   const yo = miPosicion(p);
-  const lugares = porCercania(p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas]).filter((x) => x.posicion);
-  return `<div class="merc-ordenar-fila"><span class="merc-punto">${lugares.length ? `<select class="form-input" data-seq-lugar><option value="">Un lugar tuyo…</option>${lugares.map((x) => `<option data-x="${Math.round(x.posicion!.x)}" data-y="${Math.round(x.posicion!.y)}">${e(x.etiqueta)}</option>`).join('')}</select>` : ''}x <input class="form-input merc-num" type="number" data-seq-x value="${Math.round(yo?.x ?? 0)}"> y <input class="form-input merc-num" type="number" data-seq-y value="${Math.round(yo?.y ?? 0)}"></span><button class="btn-primary" type="button" data-seq-ordenar="${e(c.mercenarioId)}" data-tipo="ir_a">Dar la orden</button></div>`;
+  return `<div class="merc-ordenar-fila"><span class="merc-punto">${htmlLugares('data-seq-lugar', p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas], e)}x <input class="form-input merc-num" type="number" data-seq-x value="${Math.round(yo?.x ?? 0)}"> y <input class="form-input merc-num" type="number" data-seq-y value="${Math.round(yo?.y ?? 0)}"></span><button class="btn-primary" type="button" data-seq-ordenar="${e(c.mercenarioId)}" data-tipo="ir_a">Dar la orden</button></div>`;
 }
 
 function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total: number, e: Escapar): string {
@@ -310,11 +309,11 @@ export function cablearSequito(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
     ordenAbierta = ordenAbierta?.id === id && ordenAbierta.tipo === k ? null : { id, tipo: k as 'guardar' | 'ir_a' };
     repintar();
   }));
-  raiz.querySelector<HTMLSelectElement>('[data-seq-lugar]')?.addEventListener('change', (ev) => {
-    const o = (ev.target as HTMLSelectElement).selectedOptions[0];
-    if (!o?.dataset.x) return;
-    raiz.querySelector<HTMLInputElement>('[data-seq-x]')!.value = o.dataset.x;
-    raiz.querySelector<HTMLInputElement>('[data-seq-y]')!.value = o.dataset.y!;
+  raiz.querySelector<HTMLInputElement>('[data-seq-lugar]')?.addEventListener('change', (ev) => {
+    const [x, y] = (ev.target as HTMLInputElement).value.split(',');
+    if (!y) return;
+    raiz.querySelector<HTMLInputElement>('[data-seq-x]')!.value = x!;
+    raiz.querySelector<HTMLInputElement>('[data-seq-y]')!.value = y;
   });
   con('[data-seq-ordenar]', 'ordenarMercenario', (b) => {
     const objetivo = b.dataset.tipo === 'ir_a'

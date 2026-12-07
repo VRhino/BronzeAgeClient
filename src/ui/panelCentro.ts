@@ -14,6 +14,7 @@ import type { ContextoPlaza } from './ganchos';
 import { iconoEdificio } from './iconosEdificio';
 import { ahora, barraAvance, chipsDeCoste, cuentaAtras, duracion, marcasNivel, medallonNivel, miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
+import { htmlEleccion } from './eleccion';
 import { CARGO_EMBLEMA } from './participacion';
 import { plegable } from './plegable';
 import { esAldea } from './pueblos';
@@ -208,7 +209,7 @@ export function htmlCargosPlaza(c: ContextoPlaza, residentes: string): string {
     const actual = a.cargos?.[clave] ?? null;
     const editando = puede && cargosEditando.has(cargo);
     const titular = editando
-      ? `<select class="cargo-sel" aria-label="${esc(nombre)}">${ciudadanos.map((id) => `<option value="${esc(id)}"${id === actual ? ' selected' : ''}>${esc(nombreDeHeroe(p, id))}</option>`).join('')}</select>`
+      ? htmlEleccion(`data-cargo-elegido="${cargo}"`, ciudadanos.map((id) => ({ valor: id, etiqueta: nombreDeHeroe(p, id) })), actual ?? undefined, esc, 'fila', nombre)
       : `<strong class="cargo-titular${actual ? '' : ' vacante'}">${actual ? esc(nombreDeHeroe(p, actual)) : 'Vacante'}</strong>`;
     const botones = !puede ? ''
       : editando
@@ -233,8 +234,8 @@ export function cablearCargosPlaza(c: ContextoPlaza): void {
     silla.querySelector('[data-cargo-cancelar]')?.addEventListener('click', () => { cargosEditando.delete(cargo); olvidarEdicion(cuerpo); c.refrescar(); });
     const boton = silla.querySelector<HTMLButtonElement>("[data-cargo-boton]");
     boton?.addEventListener('click', async () => {
-      if (!cargosEditando.has(cargo)) { cargosEditando.add(cargo); c.refrescar(); cuerpo.querySelector<HTMLSelectElement>(`.cargo-silla[data-cargo="${cargo}"] select`)?.focus(); return; }
-      const heroeId = silla.querySelector<HTMLSelectElement>('select')?.value;
+      if (!cargosEditando.has(cargo)) { cargosEditando.add(cargo); c.refrescar(); cuerpo.querySelector<HTMLElement>(`.cargo-silla[data-cargo="${cargo}"] .eleccion-op.activo`)?.focus(); return; }
+      const heroeId = silla.querySelector<HTMLInputElement>('[data-cargo-elegido]')?.value;
       if (!heroeId) return;
       boton.disabled = true;
       const mensaje = await c.ejecutar('asignarCargoLocal', { asentamientoId: a.id, cargo, heroeId });
