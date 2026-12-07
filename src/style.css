@@ -2590,6 +2590,7 @@ kbd {
 .briefing-botin small { font-size: 0.72rem; color: var(--text-secondary); }
 
 /* Mercado del campamento: lista de bienes y, del elegido, todo antes de comprar. */
+.mercado-pagar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; font-size: 0.8rem; color: var(--text-secondary); }
 .mercado-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 .mercado-bien { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 9px; text-align: left; color: var(--pergamino); background: linear-gradient(180deg, #241c14, #17110c); border: 1px solid var(--bronce-osc); border-radius: 2px; cursor: pointer; }
 .mercado-bien small { font-size: 0.7rem; color: var(--text-secondary); }

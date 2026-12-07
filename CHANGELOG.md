@@ -7,8 +7,10 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - En la entrada, las novedades van pegadas a la izquierda y el acceso queda en el centro.
+- En el Mercado, «Pagar con», sus opciones y la lista de lo que se vende ya no van pegados.
 
 - **Entrada**: `.acceso-fila` pasa a rejilla de tres columnas: las novedades en la primera, pegadas a la izquierda, y la tarjeta de acceso en la del centro. En pantallas estrechas sigue en columna.
+- **Mercado**: `.mercado-pagar` no tenía estilo; ahora es una fila con 8 px entre el rótulo y los chips y 10 px arriba y abajo, como `.camp-pagar-con` y `.mercado-detalle`.
 
 ## [0.251.0] — 2026-12-07 · Novedades en la entrada · motor 6c53ce0 (nucleo 0.80.0, contrato 0.47.0)
 
