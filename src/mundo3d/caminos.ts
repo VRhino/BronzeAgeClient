@@ -70,10 +70,11 @@ function camino(): (u: number, v: number) => Rgba {
   const r = azar(23), bi = ondas(r, 5), bd = ondas(r, 5), g1 = grano(r, 12, 48), g2 = grano(r, 40, 160);
   return (u, v) => {
     const n = 0.6 * g1(u, v) + 0.4 * g2(u, v), w = u + 0.03 * g2(u, v);
-    const izq = 0.1 + 0.04 * bi(v), der = 0.9 + 0.04 * bd(v);
-    const a = paso(izq - 0.06, izq + 0.06, w) * (1 - paso(der - 0.06, der + 0.06, w));
-    const surco = Math.max(campana(u, 0.32, 0.035), campana(u, 0.68, 0.035)), orilla = Math.max(campana(u, izq + 0.05, 0.04), campana(u, der - 0.05, 0.04));
-    const oscuro = 0.3 * surco + 0.16 * orilla, hierba = 0.55 * campana(u, 0.5, 0.07) * (0.5 + 0.5 * g1(0.3 + u * 0.5, v));
+    // 0.251.1: rodadas y orillas más suaves y bordes menos rectos; con cuatro rayas oscuras parejas, de lejos parecía un tablón o una vía
+    const izq = 0.1 + 0.06 * bi(v), der = 0.9 + 0.06 * bd(v);
+    const a = paso(izq - 0.08, izq + 0.08, w) * (1 - paso(der - 0.08, der + 0.08, w));
+    const surco = Math.max(campana(u, 0.32, 0.06), campana(u, 0.68, 0.06)) * (0.6 + 0.4 * g1(u * 0.5, v)), orilla = Math.max(campana(u, izq + 0.05, 0.04), campana(u, der - 0.05, 0.04));
+    const oscuro = 0.12 * surco + 0.05 * orilla, hierba = 0.55 * campana(u, 0.5, 0.07) * (0.5 + 0.5 * g1(0.3 + u * 0.5, v));
     const tierra = [142 + 14 * n, 112 + 11 * n, 76 + 8 * n].map((c) => c * (1 - oscuro));
     return [tierra[0]! + (104 - tierra[0]!) * hierba, tierra[1]! + (112 - tierra[1]!) * hierba, tierra[2]! + (62 - tierra[2]!) * hierba, a];
   };

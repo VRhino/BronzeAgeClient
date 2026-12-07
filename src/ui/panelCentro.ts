@@ -14,11 +14,9 @@ import type { ContextoPlaza } from './ganchos';
 import { iconoEdificio } from './iconosEdificio';
 import { ahora, barraAvance, chipsDeCoste, cuentaAtras, duracion, marcasNivel, medallonNivel, miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
-import { htmlEleccion } from './eleccion';
-import { CARGO_EMBLEMA } from './participacion';
+import { CARGO_EMBLEMA, htmlResidentesPlaza } from './participacion';
 import { plegable } from './plegable';
 import { esAldea } from './pueblos';
-import { olvidarEdicion } from './repintado';
 
 type Escapar = (valor: string) => string;
 
@@ -182,8 +180,8 @@ export function htmlAutoConstruccion(a: Asentamiento): string {
 
 // ---------------------------------------------------------------- Cargos
 
-/** Los cargos que se están cambiando (combo a la vista): sobreviven a los repintados del sondeo hasta que se asigna o se cancela. */
-const cargosEditando = new Set<string>();
+/** La silla tocada para nombrar (C, 0.251.1): sobrevive a los repintados del sondeo hasta que se nombra o se vuelve a tocar. */
+let marcada: { plaza: string; cargo: string } | null = null;
 
 const CARGOS: { clave: 'gobernadorId' | 'maestroObrasId' | 'tesoreroId' | 'maestroCaravanasId' | 'generalId'; cargo: string; nombre: string; loNombraElRey: boolean }[] = [
   { clave: 'gobernadorId', cargo: 'gobernador', nombre: 'Gobernador', loNombraElRey: true },
@@ -193,56 +191,90 @@ const CARGOS: { clave: 'gobernadorId' | 'maestroObrasId' | 'tesoreroId' | 'maest
   { clave: 'generalId', cargo: 'general', nombre: 'General', loNombraElRey: false },
 ];
 
+/** Las sillas que puede nombrar el jugador: el Rey al Gobernador, el Gobernador al resto. */
+function nombrablesPorMi(c: ContextoPlaza): Set<string> {
+  const { proyeccion: p, asentamiento: a } = c;
+  const soyRey = p.facciones.find((f) => f.id === p.faccionId)?.reyId === p.heroeId;
+  const soyGobernador = a.cargos?.gobernadorId === p.heroeId;
+  return new Set(CARGOS.filter((x) => (x.loNombraElRey ? soyRey : soyGobernador)).map((x) => x.cargo));
+}
+
 /**
- * Cargos: una silla por cargo con su emblema y quien la ocupa (o «Vacante», en hueco). Quien puede nombrarlo (el Rey al Gobernador, el Gobernador al
- * resto) ve un lápiz: abre un combo con los ciudadanos (sin los mercenarios con marca) y ✓ lo asigna. Debajo, los residentes por participación.
+ * Gobierno (ventana centrada, 0.251.1, Víctor 2026-12-07, opción C + B de la maqueta): a la izquierda una silla por cargo con su emblema y quien la
+ * ocupa; a la derecha los residentes por participación. Quien puede nombrar toca una silla y pulsa «Nombrar aquí» en el residente (C), o arrastra
+ * al residente a la silla (B). Solo se ofrece a quien el servidor acepta: ciudadano de la Facción que reside en la plaza, sin marca de mercenario.
  */
-export function htmlCargosPlaza(c: ContextoPlaza, residentes: string): string {
+export function htmlCargosPlaza(c: ContextoPlaza): string {
   const { proyeccion: p, asentamiento: a, escapar: esc } = c;
   const faccion = p.facciones.find((f) => f.id === p.faccionId);
-  const soyGobernador = a.cargos?.gobernadorId === p.heroeId;
-  const soyRey = faccion?.reyId === p.heroeId;
-  // Un mercenario con marca no recibe cargos (motor 7aa44b9).
-  const ciudadanos = (faccion?.ciudadanosIds ?? []).filter((id) => !faccion?.miembros?.some((m) => m.heroeId === id && m.marca));
+  const mias = nombrablesPorMi(c);
+  const marcado = marcada?.plaza === a.id && mias.has(marcada.cargo) ? marcada.cargo : null;
   const sillas = CARGOS.map(({ clave, cargo, nombre, loNombraElRey }) => {
-    const puede = loNombraElRey ? soyRey : soyGobernador;
+    const puede = mias.has(cargo);
     const actual = a.cargos?.[clave] ?? null;
-    const editando = puede && cargosEditando.has(cargo);
-    const titular = editando
-      ? htmlEleccion(`data-cargo-elegido="${cargo}"`, ciudadanos.map((id) => ({ valor: id, etiqueta: nombreDeHeroe(p, id) })), actual ?? undefined, esc, 'fila', nombre)
-      : `<strong class="cargo-titular${actual ? '' : ' vacante'}">${actual ? esc(nombreDeHeroe(p, actual)) : 'Vacante'}</strong>`;
-    const botones = !puede ? ''
-      : editando
-        ? '<span class="cargo-botones"><button class="cargo-boton ok" type="button" data-cargo-boton title="Asignar">✓</button><button class="cargo-boton" type="button" data-cargo-cancelar title="Cancelar">✕</button></span>'
-        : `<button class="cargo-boton" type="button" data-cargo-boton title="${actual ? 'Cambiar' : 'Nombrar'} ${esc(nombre)}">${actual ? '✎' : '＋'}</button>`;
-    return `<div class="cargo-silla${actual ? '' : ' vacante'}${actual === p.heroeId ? ' yo' : ''}${editando ? ' editando' : ''}" data-cargo="${cargo}">
+    const quien = marcado === cargo ? 'Elige a quién en la lista' : puede ? 'Tócala para nombrar' : `Lo nombra el ${loNombraElRey ? 'Rey' : 'Gobernador'}`;
+    const clases = `cargo-silla${actual ? '' : ' vacante'}${actual === p.heroeId ? ' yo' : ''}${puede ? ' elegible' : mias.size ? ' bloqueada' : ''}${marcado === cargo ? ' marcada' : ''}`;
+    return `<div class="${clases}" data-cargo="${cargo}"${puede ? ` role="button" tabindex="0" aria-pressed="${marcado === cargo}"` : ''}>
       <span class="cargo-emblema" aria-hidden="true">${CARGO_EMBLEMA[cargo] ?? '•'}</span>
-      <span class="cargo-cuerpo"><small>${esc(nombre)}</small>${titular}</span>${botones}
+      <span class="cargo-cuerpo"><small>${esc(nombre)}</small><strong class="cargo-titular${actual ? '' : ' vacante'}">${actual ? esc(nombreDeHeroe(p, actual)) : 'Vacante'}</strong><span class="cargo-quien">${quien}</span></span>
     </div>`;
   }).join('');
   const ocupados = CARGOS.filter(({ clave }) => a.cargos?.[clave]).length;
-  return `<div class="obra-titulo"><span class="faction-kicker">Cargos de ${esc(a.nombre ?? a.id)}</span><span class="obra-chip${ocupados < CARGOS.length ? ' activa' : ''}">${ocupados}/${CARGOS.length}</span>${ayuda('plaza:cargos', 'El Rey nombra al Gobernador y el Gobernador, al resto. Pulsa el lápiz (o ＋ en una vacante) para elegir a un ciudadano y ✓ para nombrarlo.')}</div>
-    <div class="cargos-rejilla">${sillas}</div>
-    ${soyGobernador || soyRey ? '' : '<p class="asent-lado-nota">Solo el Rey (al Gobernador) y el Gobernador (al resto) pueden cambiar los cargos.</p>'}
-    ${residentes}`;
+  // Quien puede recibir un cargo aquí (lo mismo que comprueba el servidor).
+  const ciudadanos = new Set(faccion?.ciudadanosIds ?? []);
+  const residenteAqui = (id: string) => faccion?.miembros?.find((m) => m.heroeId === id)?.residenciaId === a.id;
+  const conMarca = (id: string) => Boolean(faccion?.miembros?.some((m) => m.heroeId === id && m.marca));
+  const silla = CARGOS.find((x) => x.cargo === marcado);
+  const accion = mias.size ? (id: string) => {
+    if (conMarca(id)) return { html: '<span class="ranking-sin" title="Un mercenario con marca no recibe cargos">sin cargos</span>', arrastrable: false };
+    if (!ciudadanos.has(id) || !residenteAqui(id)) return { html: '', arrastrable: false };
+    if (!silla) return { html: '', arrastrable: true };
+    const titular = a.cargos?.[silla.clave];
+    return {
+      arrastrable: true,
+      html: titular === id ? '<span class="ranking-sin">ya lo es</span>'
+        : `<button class="ranking-nombrar" type="button" data-nombrar="${esc(id)}"${titular ? ` title="Sustituye a ${esc(nombreDeHeroe(p, titular))}"` : ''}>${CARGO_EMBLEMA[silla.cargo] ?? ''} Nombrar aquí</button>`,
+    };
+  } : undefined;
+  return `<div class="gobierno-cols">
+    <section>
+      <div class="obra-titulo"><span class="faction-kicker">Cargos de ${esc(a.nombre ?? a.id)}</span><span class="obra-chip${ocupados < CARGOS.length ? ' activa' : ''}">${ocupados}/${CARGOS.length}</span></div>
+      <div class="cargos-rejilla">${sillas}</div>
+    </section>
+    ${htmlResidentesPlaza(p, a, esc, accion)}
+  </div>`;
 }
 
 export function cablearCargosPlaza(c: ContextoPlaza): void {
   const { cuerpo, asentamiento: a } = c;
-  cuerpo.querySelectorAll<HTMLElement>('.cargo-silla').forEach((silla) => {
+  const mias = nombrablesPorMi(c);
+  const nombrar = async (cargo: string, heroeId: string): Promise<void> => {
+    const mensaje = await c.ejecutar('asignarCargoLocal', { asentamientoId: a.id, cargo, heroeId });
+    if (mensaje) { mostrarAviso(mensaje, true); return; }
+    marcada = null;
+    c.refrescar();
+  };
+  cuerpo.querySelectorAll<HTMLElement>('.cargo-silla.elegible').forEach((silla) => {
     const cargo = silla.dataset.cargo!;
-    silla.querySelector('[data-cargo-cancelar]')?.addEventListener('click', () => { cargosEditando.delete(cargo); olvidarEdicion(cuerpo); c.refrescar(); });
-    const boton = silla.querySelector<HTMLButtonElement>("[data-cargo-boton]");
-    boton?.addEventListener('click', async () => {
-      if (!cargosEditando.has(cargo)) { cargosEditando.add(cargo); c.refrescar(); cuerpo.querySelector<HTMLElement>(`.cargo-silla[data-cargo="${cargo}"] .eleccion-op.activo`)?.focus(); return; }
-      const heroeId = silla.querySelector<HTMLInputElement>('[data-cargo-elegido]')?.value;
-      if (!heroeId) return;
-      boton.disabled = true;
-      const mensaje = await c.ejecutar('asignarCargoLocal', { asentamientoId: a.id, cargo, heroeId });
-      if (mensaje) { boton.disabled = false; mostrarAviso(mensaje, true); return; }
-      cargosEditando.delete(cargo);
-      olvidarEdicion(cuerpo);
-      c.refrescar();
+    // C: tocar la silla la marca (o la desmarca) y la lista ofrece «Nombrar aquí»
+    const tocar = () => { marcada = marcada?.plaza === a.id && marcada.cargo === cargo ? null : { plaza: a.id, cargo }; c.refrescar(); };
+    silla.addEventListener('click', tocar);
+    silla.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tocar(); } });
+    // B: soltar aquí a un residente arrastrado
+    silla.addEventListener('dragover', (ev) => ev.preventDefault());
+    silla.addEventListener('drop', (ev) => { ev.preventDefault(); const id = ev.dataTransfer?.getData('text/plain'); if (id) void nombrar(cargo, id); });
+  });
+  cuerpo.querySelectorAll<HTMLButtonElement>('[data-nombrar]').forEach((b) => b.addEventListener('click', () => {
+    if (!marcada) return;
+    b.disabled = true;
+    void nombrar(marcada.cargo, b.dataset.nombrar!).finally(() => { b.disabled = false; });
+  }));
+  cuerpo.querySelectorAll<HTMLElement>('.ranking-fila[draggable="true"]').forEach((fila) => {
+    fila.addEventListener('dragstart', (ev) => {
+      ev.dataTransfer?.setData('text/plain', fila.dataset.heroe!);
+      fila.classList.add('arrastrando');
+      mias.forEach((cargo) => cuerpo.querySelector(`.cargo-silla[data-cargo="${cargo}"]`)?.classList.add('destino'));
     });
+    fila.addEventListener('dragend', () => { fila.classList.remove('arrastrando'); cuerpo.querySelectorAll('.cargo-silla.destino').forEach((s) => s.classList.remove('destino')); });
   });
 }

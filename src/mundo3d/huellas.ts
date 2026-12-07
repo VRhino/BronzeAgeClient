@@ -31,7 +31,8 @@ export const radioDePlaza = (nivel: number, muralla?: boolean): number => radioR
 export const radioDePueblo = (aldea: boolean, nivel = 1): number => (aldea ? radioDelMapa('aldea', nivel) : radioDelMapa('pueblo'));
 /** Una avanzada por etapa (1 atalaya, 2 fuerte, 3 ciudadela). */
 export const radioDeAvanzada = (etapa: number): number => radioDelMapa('avanzada', etapa);
-export const radioDeObra = (): number => 0.4 * M();
+/** Una obra: la de un pueblo o una aldea ocupa ya el borde de lo que será (su replanteo); las demás, el andamio. */
+export const radioDeObra = (tipo?: string): number => (tipo === 'pueblo' ? radioDePueblo(false) : tipo === 'aldea' ? radioDePueblo(true, 1) : 0.4 * M());
 export const radioDeCampamento = (): number => radioDelMapa('campamentoMercenarios');
 export const radioDeBandidos = (): number => radioDelMapa('campamentoBandidos');
 export const radioDeAlijo = (): number => radioDelMapa('alijo');

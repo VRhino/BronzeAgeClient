@@ -8,7 +8,7 @@ import type { CampamentoParaElegir } from '../tiposDominio';
 import type { TropaReclutable } from '../apiCliente';
 import { imagenDeLejos, imagenDeZona } from '../mundo/pintarArtefacto';
 import { dibujarIconoMapa, ICONOS_MAPA } from '../mundo/iconosMapa';
-import { analizarCampamentos, edificioMilitarDe, nombresDeCampamentos, RADIO_FOCO, RADIO_FRONTERA, valorarCampamentos, type AnalisisCampamento, type ClaseDeSuelo, type Valoracion } from '../mundo/analisisCampamento';
+import { analizarCampamentos, edificioMilitarDe, nombresDeCampamentosDelMapa, numeroDe, RADIO_FOCO, RADIO_FRONTERA, valorarCampamentos, type AnalisisCampamento, type ClaseDeSuelo, type Valoracion } from '../mundo/analisisCampamento';
 import { RECURSO_COLOR, RECURSO_NOMBRE } from '../paletas';
 import { iconoEdificio } from './iconosEdificio';
 import { iconoTropa } from './iconosTropa';
@@ -171,7 +171,7 @@ export function montarEleccionCampamento(raiz: HTMLElement, o: OpcionesEleccion)
     const analisis = analizarCampamentos(mapa);
     // Bienvenida y artefacto se cruzan por el índice (`camp-N` es el N-ésimo del artefacto).
     const delCamp = fichas.map((f, i) => analisis[numeroDe(f.c.id, i)] ?? null);
-    const nombres = nombresDeCampamentos(fichas.map((f, i) => delCamp[i]?.posicion ?? f.c.posicion), mapa.config.ancho, mapa.config.alto);
+    const nombres = nombresDeCampamentosDelMapa(mapa, fichas.map((f) => f.c));
     const conAnalisis = delCamp.filter((a): a is AnalisisCampamento => Boolean(a));
     const notas = valorarCampamentos(conAnalisis, fichas.filter((_, i) => delCamp[i]).map((f) => f.c.residentes + f.c.eligieronComoInicial));
     let k = 0;
@@ -795,10 +795,4 @@ export function montarEleccionCampamento(raiz: HTMLElement, o: OpcionesEleccion)
   });
 
   return () => { vivo = false; cancelAnimationFrame(marco); };
-}
-
-/** El N de `camp-N` (el índice en el artefacto); si el id no lo trae, su posición en la lista. */
-function numeroDe(id: string, porDefecto: number): number {
-  const m = /(\d+)$/.exec(id);
-  return m ? Number(m[1]) : porDefecto;
 }

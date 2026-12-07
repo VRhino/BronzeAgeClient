@@ -372,6 +372,53 @@ function obra(p: Piezas, x: number, y: number, arrancada: boolean, color: string
   p.bandera(x - 0.15 * M, y - 0.15 * M, 0.15 * M, color, 0.35 * M - 0.15 * M);
 }
 
+/**
+ * La obra de un pueblo o de una aldea (0.251.1, Víctor: «crearía una maqueta nueva para ellas»): ocupa ya el borde de lo que será, `r`. El
+ * replanteo con estacas y cordel donde irá la empalizada, los cimientos de las casas marcados en tierra, el andamio y el material en medio; la
+ * aldea, además, sus campos con las cuatro estacas de cada linde. Ya arrancada: media empalizada levantada, las casas a media altura y los
+ * campos arados. Las medidas, las de `pueblo()` llevadas a `r` (la empalizada del pueblo a 0,55 de 0,58; el campo de la aldea hasta 1,4).
+ */
+function obraDePueblo(p: Piezas, x: number, y: number, r: number, aldea: boolean, arrancada: boolean, color: string, sem: number): void {
+  const s = r / (aldea ? dibujadoDeAldea() : dibujadoDePueblo()) * MUNDO3D.maqueta * MUNDO3D.pueblo;
+  const re = 0.55 * s;
+  // el cordel del replanteo y sus estacas
+  p.anillo(x, y, re, 0.008 * s, 0.01 * s, 'lona');
+  const n = Math.round((2 * Math.PI * re) / (0.12 * s));
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * 2 * Math.PI;
+    p.caja('madera', x + re * Math.cos(a), y + re * Math.sin(a), 0.022 * s, 0.022 * s, 0.1 * s, a);
+  }
+  // arrancada: la empalizada, levantada en algo más de la mitad
+  if (arrancada) {
+    const tramos = Math.round(n * 0.6), a0 = hash(sem, 0, 9) * 2 * Math.PI;
+    for (let k = 0; k < tramos; k++) {
+      const a = a0 + (k / n) * 2 * Math.PI, b = a0 + ((k + 1) / n) * 2 * Math.PI;
+      const x0 = x + re * Math.cos(a), y0 = y + re * Math.sin(a), x1 = x + re * Math.cos(b), y1 = y + re * Math.sin(b);
+      p.caja('madera', (x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(x1 - x0, y1 - y0) + 0.01 * s, 0.03 * s, 0.06 * s, Math.atan2(y1 - y0, x1 - x0));
+    }
+  }
+  // las casas: los cimientos en tierra; arrancada, los muros a media altura
+  for (let k = 0; k < (aldea ? 6 : 5); k++) {
+    const a = hash(sem, k, 1) * 2 * Math.PI, d = (0.22 + 0.24 * Math.sqrt(hash(sem, k, 2))) * s;
+    const ancho = (0.09 + 0.05 * hash(sem, k, 3)) * s, fondo = (0.09 + 0.05 * hash(sem, k, 4)) * s;
+    p.caja(arrancada ? 'adobe' : 'tierra', x + d * Math.cos(a), y + d * Math.sin(a), ancho, fondo, (arrancada ? 0.035 : 0.01) * s, a);
+  }
+  // en medio, el andamio, la madera apilada, el adobe y la bandera de la madre
+  for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) p.caja('madera', x + dx * 0.07 * s, y + dy * 0.07 * s, 0.02 * s, 0.02 * s, 0.24 * s);
+  p.caja('madera', x + 0.05 * s, y + 0.17 * s, 0.16 * s, 0.07 * s, 0.05 * s, 0.3);
+  p.caja('adobe', x - 0.15 * s, y + 0.06 * s, 0.1 * s, 0.1 * s, 0.05 * s, -0.4);
+  if (arrancada) p.caja('adobe', x, y, 0.12 * s, 0.12 * s, 0.08 * s);
+  p.bandera(x - 0.07 * s, y - 0.07 * s, 0.16 * s, color, 0.24 * s - 0.16 * s);
+  if (!aldea) return;
+  // los campos de la aldea: cuatro estacas en las esquinas; arrancada, la tierra ya arada
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * 2 * Math.PI + hash(sem, k, 7), d = (0.85 + 0.3 * hash(sem, k, 8)) * s;
+    const cx = x + d * Math.cos(a), cy = y + d * Math.sin(a), ca = Math.cos(a), sa = Math.sin(a);
+    if (arrancada) p.caja('tierra', cx, cy, 0.42 * s, 0.3 * s, 0.012 * s, a);
+    for (const [u, v] of [[-0.21, -0.15], [0.21, -0.15], [0.21, 0.15], [-0.21, 0.15]] as const) p.caja('madera', cx + u * s * ca - v * s * sa, cy + u * s * sa + v * s * ca, 0.02 * s, 0.02 * s, 0.08 * s, a);
+  }
+}
+
 /** Un campamento de mercenarios: empalizada, tiendas en corro y el asta en medio. */
 function campamento(p: Piezas, x: number, y: number, sem: number): void {
   const M = MUNDO3D.maqueta * MUNDO3D.campamento;
@@ -443,7 +490,7 @@ export class Maquetas {
       ...m.plazas.map((x) => `P${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${f(x.radioCiudad)}:${x.nivel}:${x.color}:${x.recordada}:${x.muralla}`),
       ...m.pueblos.map((x) => `U${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.aldea}:${x.nivel ?? 1}:${x.color}:${x.cultivo ?? ''}`),
       ...m.avanzadas.map((x) => `A${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.etapa}:${x.ruinas}:${x.color}`),
-      ...m.obras.map((x) => `O${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.arrancada}:${x.color}`),
+      ...m.obras.map((x) => `O${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.arrancada}:${x.color}:${x.tipo}`),
       ...m.campamentos.map((x) => `C${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}`),
       ...m.bandidos.map((x) => `B${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.nivel}`),
       ...m.alijos.map((x) => `J${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}`),
@@ -474,8 +521,10 @@ export class Maquetas {
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + 0.3 });
     }
     for (const x of m.obras) {
-      obra(encima, x.posicion.x, x.posicion.y, x.arrancada, x.color);
-      claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeObra() + 0.25 });
+      // la de un pueblo o una aldea, a su borde; las de avanzada, el andamio
+      if (x.tipo === 'pueblo' || x.tipo === 'aldea') obraDePueblo(encima, x.posicion.x, x.posicion.y, radioDeObra(x.tipo), x.tipo === 'aldea', x.arrancada, x.color, semilla(x.posicion.x, x.posicion.y));
+      else obra(encima, x.posicion.x, x.posicion.y, x.arrancada, x.color);
+      claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeObra(x.tipo) + 0.25 });
     }
     for (const x of m.campamentos) {
       encima.aEscala(x.posicion.x, x.posicion.y, radioDeCampamento() / dibujadoDeCampamento(), () => campamento(encima, x.posicion.x, x.posicion.y, semilla(x.posicion.x, x.posicion.y)));
@@ -533,6 +582,13 @@ export class Maquetas {
     this.vaciar();
     for (const m of this.materiales.values()) m.dispose();
   }
+}
+
+/** Las cajas de la obra de un pueblo o una aldea de borde `r` (para las pruebas). */
+export function piezasDeObraDePueblo(r: number, aldea: boolean, arrancada: boolean): { mat: string; x: number; y: number; ancho: number; fondo: number; alto: number; giro: number }[] {
+  const p = new Piezas();
+  obraDePueblo(p, 0, 0, r, aldea, arrancada, '#000000', 4242);
+  return [...p.por].flatMap(([mat, l]) => l.map((q) => ({ mat, ...q })));
 }
 
 /** Las cajas de la maqueta de un pueblo, por material (para las pruebas): la aldea, con los campos de su cultivo. */

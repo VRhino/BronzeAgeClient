@@ -198,15 +198,16 @@ body {
 .acceso-aviso { background: rgba(110, 200, 140, 0.12); border: 1px solid rgba(110, 200, 140, 0.35); color: #b7e4c4; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 0.875rem; margin-bottom: 14px; }
 .acceso-con-codigo { margin: -4px 0 6px; }
 /* Novedades de las 3 últimas versiones, a la izquierda del formulario (Víctor, 2026-12-07). Estrecho: debajo; móvil apaisado: fuera. */
-.acceso-fila { display: flex; align-items: flex-start; justify-content: center; gap: 24px; width: 100%; padding: 16px; }
-.acceso-fila > .login-card { flex: 0 1 440px; }
-.acceso-novedades { flex: 0 1 340px; max-height: 80vh; overflow-y: auto; padding: 18px 20px; background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce-osc); border-radius: 3px; box-shadow: var(--placa-sutil); color: var(--pergamino); font-size: 0.85rem; }
+/* las novedades pegadas a la izquierda y el acceso en el centro de la pantalla (Víctor, 2026-12-07) */
+.acceso-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px) minmax(0, 1fr); align-items: start; gap: 24px; width: 100%; padding: 16px; }
+.acceso-fila > .login-card { grid-column: 2; width: 100%; }
+.acceso-novedades { grid-column: 1; justify-self: start; width: 100%; max-width: 340px; max-height: 80vh; overflow-y: auto; padding: 18px 20px; background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce-osc); border-radius: 3px; box-shadow: var(--placa-sutil); color: var(--pergamino); font-size: 0.85rem; }
 .acceso-novedades h2 { margin: 0 0 10px; font-family: var(--fuente-titulo); font-size: 1.05rem; color: var(--oro-claro); letter-spacing: 0.06em; }
 .acceso-novedades h3 { margin: 12px 0 4px; font-family: var(--fuente-titulo); font-size: 0.9rem; color: var(--oro); }
 .acceso-novedades h3 small { color: var(--text-muted); font-family: inherit; font-size: 0.75rem; }
 .acceso-novedades ul { margin: 0; padding-left: 18px; }
 .acceso-novedades li { margin: 3px 0; line-height: 1.35; }
-@media (max-width: 860px) { .acceso-fila { flex-direction: column; align-items: center; } .acceso-novedades { order: 1; max-height: none; width: 100%; max-width: 440px; } }
+@media (max-width: 860px) { .acceso-fila { display: flex; flex-direction: column; align-items: center; } .acceso-novedades { order: 1; max-height: none; width: 100%; max-width: 440px; } }
 @media (max-height: 520px) and (orientation: landscape) { .acceso-novedades { display: none; } }
 
 .form-check {
@@ -2573,6 +2574,8 @@ kbd {
 .estado-tip { position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; display: none; width: 260px; padding: 9px 11px; font-size: 0.74rem; font-weight: 400; line-height: 1.4; white-space: normal; color: var(--pergamino); background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); }
 .estado-tip strong { display: block; margin-bottom: 3px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
 .estado:hover .estado-tip, .estado:focus .estado-tip { display: block; }
+.estado-cuenta { display: block; margin-top: 6px; color: var(--text-secondary); }
+.estado-cuenta b { color: var(--oro-claro); font-variant-numeric: tabular-nums; }
 
 /* Panel «Lo que llevas» del riel del mapa: la tropa en su orden de combate. */
 .columna-orden { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -2589,6 +2592,7 @@ kbd {
 .briefing-botin small { font-size: 0.72rem; color: var(--text-secondary); }
 
 /* Mercado del campamento: lista de bienes y, del elegido, todo antes de comprar. */
+.mercado-pagar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; font-size: 0.8rem; color: var(--text-secondary); }
 .mercado-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 .mercado-bien { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 9px; text-align: left; color: var(--pergamino); background: linear-gradient(180deg, #241c14, #17110c); border: 1px solid var(--bronce-osc); border-radius: 2px; cursor: pointer; }
 .mercado-bien small { font-size: 0.7rem; color: var(--text-secondary); }
@@ -3728,7 +3732,13 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .prod-extractores { display: flex; flex-wrap: wrap; gap: 6px; }
 .prod-extractor { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px; background: rgba(18, 14, 9, 0.8); cursor: help; }
 .prod-extractor.parado { border-color: rgba(224, 165, 58, 0.7); }
-.prod-extractor-ritmo { font-size: 0.7rem; color: var(--text-secondary); }
+.prod-ritmo { display: flex; flex-direction: column; gap: 3px; min-width: 96px; }
+.prod-ritmo small { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
+.prod-ritmo b { color: var(--pergamino); font-weight: 700; }
+.prod-ritmo.baja small { color: #e08a7a; }
+.prod-ritmo-barra { display: block; height: 6px; border-radius: 3px; border: 1px solid rgba(107, 74, 41, 0.7); background: rgba(0, 0, 0, 0.4); overflow: hidden; }
+.prod-ritmo.baja .prod-ritmo-barra { background: rgba(217, 87, 59, 0.45); }
+.prod-ritmo-barra i { display: block; height: 100%; background: linear-gradient(90deg, #8fbf5a, #c9a227); }
 .prod-cadena { display: inline-flex; align-items: center; gap: 4px; }
 .prod-flecha { color: var(--bronce); font-size: 0.8rem; }
 .prod-producto { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--bronce); border-radius: 50%; background: radial-gradient(circle, rgba(169, 121, 63, 0.3), rgba(0, 0, 0, 0.5)); font-size: 0.95rem; }
@@ -3907,19 +3917,34 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .cargo-silla.vacante { border-style: dashed; border-color: rgba(169, 121, 63, 0.45); background: rgba(10, 8, 5, 0.6); }
 .cargo-silla.vacante .cargo-emblema { filter: grayscale(1); opacity: 0.45; }
 .cargo-silla.yo { border-color: #ffd24a; box-shadow: inset 0 0 0 1px rgba(255, 210, 74, 0.35); }
-.cargo-silla.editando { border-color: var(--oro); box-shadow: 0 0 10px rgba(232, 190, 100, 0.3); }
 .cargo-emblema { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--bronce); border-radius: 50%; background: radial-gradient(circle at 50% 35%, rgba(169, 121, 63, 0.4), rgba(0, 0, 0, 0.55)); font-size: 1.05rem; }
 .cargo-cuerpo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .cargo-cuerpo small { font-size: 0.64rem; line-height: 1.15; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
 .cargo-titular { font-size: 0.86rem; color: var(--pergamino); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cargo-titular.vacante { color: var(--text-muted); font-style: italic; font-weight: 400; }
 .cargo-silla.yo .cargo-titular { color: #ffe08a; }
-.cargo-sel { width: 100%; min-width: 0; height: 26px; padding: 0 4px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: #12100b; color: var(--pergamino); font-size: 0.8rem; }
-.cargo-botones { display: flex; gap: 3px; }
-.cargo-boton { width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.4); color: var(--oro); font-size: 0.8rem; cursor: pointer; }
-.cargo-boton:hover:not(:disabled) { border-color: var(--oro); color: var(--oro-claro); }
-.cargo-boton.ok { border-color: var(--obra-verde); background: rgba(40, 70, 30, 0.85); color: #c8f5b8; }
 
+/* Gobierno (0.251.1): ventana centrada con las sillas a la izquierda y los residentes a la derecha; se toca una silla y se pulsa «Nombrar aquí»
+   en el residente, o se arrastra el residente a la silla. */
+.gobierno-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .gobierno-cols { grid-template-columns: minmax(0, 1fr); } }
+.gobierno-cols .cargos-rejilla { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.cargo-quien { font-size: 0.7rem; color: var(--text-muted); }
+.cargo-silla { transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.cargo-silla.elegible { cursor: pointer; }
+.cargo-silla.elegible:hover { border-color: var(--oro); }
+.cargo-silla.marcada { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 16px rgba(232, 190, 100, 0.35); transform: translateY(-1px); }
+.cargo-silla.marcada .cargo-quien { color: var(--oro-claro); }
+.cargo-silla.destino { border-color: #9ad07a; box-shadow: 0 0 0 1px #9ad07a, 0 0 14px rgba(154, 208, 122, 0.35); }
+.cargo-silla.bloqueada { opacity: 0.6; }
+.participacion.con-accion .ranking-fila { grid-template-columns: 26px minmax(0, 9rem) minmax(0, 1fr) 2.6rem 8rem; }
+.ranking-fila.arrastrable { cursor: grab; }
+.ranking-fila.arrastrando { opacity: 0.4; }
+.ranking-agarre { color: var(--text-muted); font-size: 1rem; user-select: none; }
+.ranking-accion { white-space: nowrap; text-align: right; }
+.ranking-sin { font-size: 0.74rem; font-style: italic; color: var(--text-muted); }
+.ranking-nombrar { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, #3a2a17, #22180d); color: var(--oro-claro); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.ranking-nombrar:hover:not(:disabled) { border-color: var(--oro); }
 /* Residentes por participación: ranking con medallas y barras. */
 .ranking { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .ranking-fila { display: grid; grid-template-columns: 26px minmax(0, 9rem) minmax(0, 1fr) 2.6rem; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid rgba(107, 74, 41, 0.5); border-radius: 3px; background: rgba(18, 14, 9, 0.75); font-size: 0.82rem; color: var(--pergamino); }
@@ -4585,7 +4610,7 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .pueblo-medida.lleno small { color: #ffd590; }
 .pueblo-medida.rebano .obra-barra i { background: linear-gradient(90deg, #6d8f3a, #a8d26a); box-shadow: none; }
 .pueblo-recursos, .pueblo-carro-carga { display: flex; flex-wrap: wrap; gap: 4px; }
-.pueblo-produce { font-size: 0.74rem; color: var(--pergamino); }
+.pueblo-produce { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; color: var(--pergamino); }
 .pueblo-recurso { padding: 1px 6px; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(0, 0, 0, 0.45); font-size: 0.74rem; color: var(--pergamino); white-space: nowrap; }
 .pueblo-carro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 8px; border: 1px dashed rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
 .pueblo-carro-icono { display: inline-flex; flex: none; color: var(--oro); }
@@ -6113,17 +6138,10 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .recl-nota { margin: 4px 0 10px; }
 .ta-ficha-nota.falta { color: #e58a6f; }
 
-/* Pausar consumo (0.199.0): un interruptor por bien de consumo en el Almacén; en la ventana de Facción, la pieza del bien pausado lleva ⏸. */
-.almacen-consumo { display: grid; gap: 8px; margin-bottom: 12px; }
+/* Pausar consumo (0.199.0; desde 0.251.1 se toca el hueco del bien en la despensa del Estado): en la ventana de Facción, la pieza del bien pausado lleva ⏸. */
 .comida-grupo { display: grid; gap: 4px; }
 .comida-quien { font-size: 0.72rem; color: var(--text-secondary); letter-spacing: 0.04em; }
 .comida-valor { flex: none; font-size: 0.78rem; font-weight: 700; color: #ffb3a8; white-space: nowrap; }
-.consumo-pausas { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 4px 12px; }
-.consumo-pausa { margin-bottom: 0; }
-.consumo-pausa small { white-space: nowrap; }
-.consumo-pausa input:checked ~ small { color: #e5b36f; }
-.consumo-pausa input:checked + .interruptor-pista { border-color: #d9a441; background: rgba(90, 64, 20, 0.85); box-shadow: 0 0 8px rgba(217, 164, 65, 0.4); }
-.consumo-pausa input:checked + .interruptor-pista i { background: #f1d394; }
 .asent-recurso.pausado { position: relative; }
 .asent-recurso.pausado::before { content: '⏸'; position: absolute; top: -6px; left: -4px; font-size: 0.62rem; line-height: 1; color: #f1d394; text-shadow: 0 0 3px #000; }
 
@@ -6783,6 +6801,11 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .raciones-plazo { font-size: 0.8rem; color: var(--oro-claro); }
 .raciones-confirma { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 12px; border-radius: 4px; border: 2px solid var(--oro); background: rgba(14, 10, 6, 0.96); font-size: 0.85rem; }
 .raciones-confirma-botones { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Estado › Consumo (0.251.1): cómo come la plaza y la despensa a la izquierda, las raciones (2 × 2) a la derecha; en pantallas estrechas, una
+   debajo de otra. */
+.estado-arriba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.estado-arriba .raciones-cartas:not(.una) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .estado-arriba { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 /* cómo come la plaza: la cobertura media sobre los estados */
 .cobertura-tira { position: relative; height: 18px; margin: 30px 0 26px; border-radius: 2px; background: rgba(0, 0, 0, 0.4); }
 .cobertura-tira > i { position: absolute; top: 0; bottom: 0; background: var(--estado); opacity: 0.85; }
@@ -6815,6 +6838,11 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .despensa-huecos.peq .despensa-dibujo { width: 42px; height: 42px; }
 .despensa-cuenta { position: absolute; right: 5px; bottom: 3px; font-weight: 700; font-size: 0.85rem; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; font-variant-numeric: tabular-nums; }
 .despensa-sello { position: absolute; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--estado-hambruna); color: #f0a594; font-size: 0.62rem; font-weight: 700; transform: rotate(-14deg); background: rgba(40, 10, 6, 0.6); }
+/* quien pausa el consumo toca el hueco (0.251.1) */
+.despensa-hueco.pausable { cursor: pointer; border-radius: 6px; outline-offset: 3px; }
+.despensa-hueco.pausable:hover .despensa-caja, .despensa-hueco.pausable:focus-visible .despensa-caja { box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.25), inset 0 4px 12px rgba(0, 0, 0, 0.7), 0 0 0 2px var(--oro), 0 0 0 3px var(--tinta); }
+.despensa-hueco.pausable:focus-visible { outline: 2px solid var(--oro); }
+.despensa-hueco.enviando { opacity: 0.6; pointer-events: none; }
 .despensa-hueco.vacio .despensa-dibujo { opacity: 0.22; filter: grayscale(1); }
 .despensa-hueco.pausa .despensa-dibujo { opacity: 0.4; }
 .despensa-nombre { margin-top: 3px; font-size: 0.8rem; font-weight: 600; color: var(--pergamino); }

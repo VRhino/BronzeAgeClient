@@ -17,7 +17,7 @@ import { pintar } from './repintado';
 import { cablearPlegables } from './plegable';
 import { mostrar as mostrarAviso } from './avisos';
 import { iconoEdificio } from './iconosEdificio';
-import { barraAvance, chipRinde, chipsDeCoste, cuentaAtras, duracion, medidor, miles } from './juegoVisual';
+import { barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, cuentaAtras, duracion, medidor, miles } from './juegoVisual';
 import { avanceDeObra } from './panelObras';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip, flujosDe, textoDeExistencias, type Existencia } from './tipsPlaza';
@@ -471,10 +471,11 @@ export function htmlExtraccion(c: ContextoPlaza): string {
   const a = c.asentamiento;
   const porTipo = extractoresDe(a, c.refrescar);
   const m = a.manoDeObra;
-  const obra = m ? `<div class="prod-mano-obra">
-      <div>${medidorDeObra('👷', 'Pesants', a.poblacion?.pesants ?? 0, m.requeridosPesants, m.ratioPesants, 'Los pesants trabajan extractores, granjas, leñeras, molino, horno y tus pueblos; con menos de los que piden, todos rinden a ese tanto por ciento.', e)}
-        ${m.requeridosPueblos > 0 ? `<small class="prod-mano-obra-pueblos">de ellos ${miles(m.requeridosPueblos)} para tus pueblos</small>` : ''}</div>
-      ${medidorDeObra('🔨', 'Artesanos', a.poblacion?.artesanos ?? 0, m.requeridosArtesanos, m.ratioArtesanos, 'Los artesanos trabajan los talleres; con menos de los que piden, todos rinden a ese tanto por ciento.', e)}
+  // cada medidor, solo si sus edificios piden alguno: sin talleres no hay artesanos que mirar
+  const obra = m && (m.requeridosPesants > 0 || m.requeridosArtesanos > 0) ? `<div class="prod-mano-obra">
+      ${m.requeridosPesants > 0 ? `<div>${medidorDeObra('👷', 'Pesants', a.poblacion?.pesants ?? 0, m.requeridosPesants, m.ratioPesants, 'Los pesants trabajan extractores, granjas, leñeras, molino, horno y tus pueblos; con menos de los que piden, todos rinden a ese tanto por ciento.', e)}
+        ${m.requeridosPueblos > 0 ? `<small class="prod-mano-obra-pueblos">de ellos ${miles(m.requeridosPueblos)} para tus pueblos</small>` : ''}</div>` : ''}
+      ${m.requeridosArtesanos > 0 ? medidorDeObra('🔨', 'Artesanos', a.poblacion?.artesanos ?? 0, m.requeridosArtesanos, m.ratioArtesanos, 'Los artesanos trabajan los talleres; con menos de los que piden, todos rinden a ese tanto por ciento.', e) : ''}
     </div>` : '';
   const recursos = recursosDelAlmacen(a);
   fijarPlazaDelTip(a);
@@ -486,7 +487,7 @@ export function htmlExtraccion(c: ContextoPlaza): string {
     const titulo = `${nombreDe(tipo)}${g.edificios.length > 1 ? ` ×${g.edificios.length}` : ''} ➜ ${RECURSO_NOMBRE[g.recurso] ?? g.recurso}: hasta ${fmt(g.base)}/min con la mano de obra completa (${g.trabajadores} trabajadores).${multiplica}${parados ? ` ${parados} parado(s): almacén lleno.` : ''}${danados ? ` ${danados} dañado(s).` : ''}`;
     return `<div class="prod-extractor${parados ? ' parado' : ''}" title="${e(titulo)}">
       <span class="prod-cadena"><span class="prod-taller">${iconoEdificio(tipo, 24)}${g.edificios.length > 1 ? `<small>×${g.edificios.length}</small>` : ''}</span><span class="prod-flecha">➜</span><span class="prod-producto">${RECURSO_ICONO[g.recurso] ?? '📦'}</span></span>
-      <small class="prod-extractor-ritmo">≤ ${fmt(g.base)}/min</small>${chipRinde(m?.ratioPesants, 'pesants')}
+      ${barraDeRitmo(g.base, m?.ratioPesants)}
       ${parados ? `<span class="obra-insignia parado">⏸${parados > 1 ? parados : ''}</span>` : ''}${danados ? `<span class="obra-insignia danado">⚠${danados > 1 ? danados : ''}</span>` : ''}
     </div>`;
   }).join('');

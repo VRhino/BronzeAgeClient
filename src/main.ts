@@ -44,6 +44,7 @@ import {
   type RespuestaComando,
 } from './apiCliente';
 import { montarEleccionCampamento } from './ui/eleccionCampamento';
+import { nombresDeCampamentosDelMapa } from './mundo/analisisCampamento';
 import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from './ui/ventanaSalida';
 import { minutosHerido } from './ui/panelHeroe';
 import { baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
@@ -73,7 +74,7 @@ import { ayuda } from './ui/ayuda';
 import { htmlInformeDeInspeccion } from './ui/interaccionAjena';
 import { cablearPanelObras, construidoAlClicar, cuantosConstruidos, elegirGrupoDe, htmlConstruidosVentana, htmlConstruir, minutosDeObra } from './ui/panelObras';
 import { cablearTesoreria, htmlReservaRecursos } from './ui/panelTesoreria';
-import { cablearPausarConsumo, htmlPausarConsumo } from './ui/consumoPausado';
+import { cablearPausarConsumo, pausaConsumo } from './ui/consumoPausado';
 import { cablearRaciones, htmlComoCome, htmlDespensa, htmlMantenimiento, htmlRaciones } from './ui/raciones';
 import { montarPanelRendimiento } from './ui/panelRendimiento';
 import { armeriaDeCampamento, cablearArmeria, htmlArmeria, htmlArmeriaDeCampamento, pestanasDeArmeria } from './ui/armeria';
@@ -130,7 +131,7 @@ import { htmlEstados } from './ui/estados';
 import { htmlFilaProteccion, motivoProtegida } from './ui/proteccionPlaza';
 import { cablearInteriorPueblo, cultivosDesbloqueados, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
 import { pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
-import { htmlMiembrosFaccion, htmlResidentesPlaza } from './ui/participacion';
+import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
@@ -1267,7 +1268,8 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
     proyeccion: p, asentamiento: q, cuerpo, ejecutar: ejecutarYRefrescar, cargo: cargoConstructor(q, p.heroeId), resideAqui: resideEnLaPlaza(p, q), escapar: escaparHtml,
     refrescar: () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); },
   });
-  const mercadoInterno = interior && resideEnLaPlaza(p, interior) ? subsDeMercadoALaPuerta(p, interior) : [];
+  // sin el edificio del Mercado acabado no hay Mercado que abrir (como el riel de dentro)
+  const mercadoInterno = interior && resideEnLaPlaza(p, interior) && interior.edificios.some((q) => q.tipo === 'mercado' && q.estado === 'activo') ? subsDeMercadoALaPuerta(p, interior) : [];
   const mercado = mercadoInterno.length ? '' : htmlMercadoDePlaza(p, a.id, escaparHtml);
   if (interior && mercadoInterno.length) {
     acciones.push({ id: 'mercado', etiqueta: 'Mercado', icono: iconoEdificio('mercado', 18), ventana: true, titulo: 'El Mercado de tu plaza: órdenes, caravanas y rutas.' });
@@ -1460,7 +1462,7 @@ function renderSeleccionMercenarios(cont: HTMLElement, proyeccion: ProyeccionJug
   if (!pintar(cont, `
     <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
     <span class="faction-kicker">Campamento de mercenarios${tuyo ? ' · tu residencia' : ''}${ayuda('mapa:ficha-mercenarios', `${entraEjercito ? (soyLider ? 'Tu ejército entra entero y se desarma en la puerta: los que residen aquí entran con su tropa y su carro; los demás, de visita, con su columna aparcada. Si lleva caravanas adjuntas, tienen que ser de este lugar.' : 'Solo el Líder hace entrar al ejército.') : 'Se entra con la columna a la puerta.'} Junto al campamento nadie inicia un combate.`)}</span>
-    <h3>${escaparHtml(campamento.id)}</h3>
+    <h3>${escaparHtml(nombresDeCampamentosDelMapa(estadoCliente.mapaCache?.mapa, proyeccion.campamentosMercenarios)[proyeccion.campamentosMercenarios.indexOf(campamento)] ?? campamento.id)}</h3>
     <div class="mapa-seleccion-datos">
       <div><span>Residentes</span><strong>${campamento.residentesIds.length}</strong></div>
       ${distancia !== null ? `<div><span>Distancia</span><strong>${Math.ceil(distancia - 1e-9)}</strong></div>` : ''}
@@ -1603,7 +1605,7 @@ async function montarVista3D(lienzo: HTMLElement, alClicar: (punto: { x: number;
   if (!p0) return null;
   const avisar = (texto: string) => { lienzo.innerHTML = `<p class="mapa-cargando">${escaparHtml(texto)}</p>`; };
   try {
-    const [mapa, relieve, radios] = await Promise.all([sincronizarMapa(p0.mapaId), obtenerRelieve().catch(() => null), radiosDeVisionDelServidor()]);
+    const [mapa, relieve, radios] = await Promise.all([sincronizarMapa(p0.mapaId), obtenerRelieve().catch((e: unknown) => { console.warn('Sin el relieve: el mundo se pinta con el raster de 4 u del artefacto.', e); return null; }), radiosDeVisionDelServidor()]);
     radiosDeVision = radios;
     const fuente = relieve ? fuenteDesdeRelieve(relieve) : fuenteDesdeMapa(mapa);
     if (!fuente) { avisar('Este mundo no trae relieve: no se puede pintar en 3D.'); return null; }
@@ -2721,7 +2723,7 @@ function htmlCajonConstruir(a: Asentamiento, cargo: 'gobernador' | 'maestroObras
 }
 
 /** Una ventana de la plaza: su título e icono, sus subpestañas (si tiene varias), lo que pinta y lo que cablea, y si va ancha o estrecha. */
-interface ContenidoVentana { titulo: string; icono: string; subs: [string, string][]; sub: string; html: string; cablear: () => void; ancho?: 'ancha' | 'estrecha' | 'completa'; avisos?: string[] }
+interface ContenidoVentana { titulo: string; icono: string; subs: [string, string][]; sub: string; html: string; cablear: () => void; ancho?: 'ancha' | 'estrecha' | 'completa' | 'centrada'; avisos?: string[] }
 
 /** La ventana abierta, junto al riel; sin ventana, escondida y vacía. */
 function pintarVentanaPlaza(p: ProyeccionJugador, a: Asentamiento, ajena: boolean): void {
@@ -2768,9 +2770,10 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       const subs: [string, string][] = [['cargos', 'Cargos'], ...otras.map((s) => [s.id, s.etiqueta] as [string, string])];
       const sub = elegir(subs);
       const s = otras.find((x) => x.id === sub);
+      // centrada y ancha (0.251.1): las sillas a la izquierda y los residentes, de donde se nombra, a la derecha
       return {
-        ...base, subs, sub,
-        html: s ? s.html(c) : htmlCargosPlaza(c, htmlResidentesPlaza(p, a, escaparHtml)),
+        ...base, subs, sub, ancho: 'centrada',
+        html: s ? s.html(c) : htmlCargosPlaza(c),
         cablear: () => { cablearPlegables(cuerpo); if (s) s.cablear?.(c); else cablearCargosPlaza(c); },
       };
     }
@@ -2802,16 +2805,21 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
           cablearTesoreria(c);
         },
       };
-    case 'estado':
-      // las raciones, cómo come la plaza, la despensa y pausar el consumo (Víctor, 2026-12-02 y 2026-12-05)
+    case 'estado': {
+      // las raciones, cómo come la plaza, la despensa y pausar el consumo (Víctor, 2026-12-02 y 2026-12-05). 0.251.1 (Víctor 2026-12-07): dos
+      // pestañas, Consumo y Mantenimiento (esta, si la plaza paga); cómo come y la despensa a la izquierda, las raciones a la derecha; se pausa tocando el alimento
+      const subs: [string, string][] = a.mantenimiento ? [['consumo', 'Consumo'], ['mantenimiento', 'Mantenimiento']] : [];
+      const sub = elegir(subs);
+      if (sub === 'mantenimiento') return { titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlMantenimiento(a, escaparHtml), cablear: () => undefined };
       return {
-        titulo: 'Estado', icono: '🍞', subs: [], sub: '', ancho: 'completa',
-        html: `${htmlRaciones(p, a, escaparHtml)}${htmlComoCome(a, escaparHtml)}${htmlDespensa(a, escaparHtml)}${htmlMantenimiento(a, escaparHtml)}${htmlPausarConsumo(p, a, escaparHtml)}`,
+        titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa',
+        html: `<div class="estado-arriba"><div>${htmlComoCome(a, escaparHtml)}${htmlDespensa(a, escaparHtml, pausaConsumo(p, a))}</div>${htmlRaciones(p, a, escaparHtml)}</div>`,
         cablear: () => {
           cablearRaciones(cuerpo, a, ejecutarYRefrescar, () => { invalidar(cuerpo); renderPanelEdificios(); });
           cablearPausarConsumo(cuerpo, a, ejecutarYRefrescar);
         },
       };
+    }
     case 'mercenarios':
       return { ...base, ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
     case 'reclutamiento':

@@ -136,6 +136,11 @@ export interface OpcionesCinta {
   /** Con `asiento: 'bajo'`, la altura ya calculada de la cinta en una muestra (x, y), si la hay (el nivel del agua de un río, que se
    * calcula una vez a lo largo de todo él); sin ella, la del punto más bajo del corte. */
   nivel?: (x: number, y: number) => number | undefined;
+  /** Funde los extremos de la cinta (0.251.1, donde un camino de tierra sigue a un sendero): en los primeros `inicio` u y los últimos `fin`
+   * u del trazo entero (`total` u; el tramo empieza a `desde` u) la cinta se estrecha hasta `anchoMin` y se vuelve transparente. Con esta
+   * opción la cinta lleva color por vértice (blanco, con el alfa del fundido). `salir`: al revés, opaca en el extremo y transparente hacia
+   * dentro, sin estrecharse (el sendero que sigue un poco sobre el camino que nace de él: los dos se cruzan y nunca queda hueco). */
+  fundir?: { desde: number; total: number; inicio: number; fin: number; anchoMin: number; salir?: boolean };
 }
 
 /** Hasta dónde llega una cinta por dentro de una curva, en radios de la curva (1 sería su centro). */
@@ -162,11 +167,21 @@ export function cinta(puntos: readonly Punto[], alturaU: (x: number, y: number) 
   const m = xs.length;
   if (m < 2) return null;
   const pos = new Float32Array(m * 6), nor = new Float32Array(m * 6), uv = o.textura ? new Float32Array(m * 4) : null;
+  const col = o.fundir ? new Float32Array(m * 8) : null;
   for (let k = 0; k < m; k++) {
     if (uv) { const v = ((o.textura!.desde ?? 0) + s[k]!) / o.textura!.periodo; uv.set([0, v, 1, v], 4 * k); }
     const a = Math.max(0, k - 1), b = Math.min(m - 1, k + 1);
     const tx = xs[b]! - xs[a]!, ty = ys[b]! - ys[a]!, l = Math.hypot(tx, ty) || 1;
-    const medio = anchoEn(xs[k]!, ys[k]!) / 2, desplazar = desplazarEn(xs[k]!, ys[k]!);
+    let medio = anchoEn(xs[k]!, ys[k]!) / 2;
+    if (o.fundir) {
+      const f = o.fundir, andado = f.desde + s[k]!;
+      const t = Math.min(1, f.inicio > 0 ? andado / f.inicio : 1, f.fin > 0 ? (f.total - andado) / f.fin : 1);
+      const suave = Math.max(0, t) ** 2 * (3 - 2 * Math.max(0, t));
+      const alfa = f.salir ? 1 - suave : suave;
+      if (!f.salir) medio = f.anchoMin / 2 + (medio - f.anchoMin / 2) * suave;
+      col!.set([1, 1, 1, alfa, 1, 1, 1, alfa], 8 * k);
+    }
+    const desplazar = desplazarEn(xs[k]!, ys[k]!);
     const ux = -ty / l, uy = tx / l, x = xs[k]! + ux * desplazar, y = ys[k]! + uy * desplazar;
     // lo que se aparta del eje cada lado (+ a la izquierda); por dentro de una curva, nunca más allá de su centro (`DOBLEZ` de su radio):
     // si no, la cinta se dobla sobre sí misma y barre un triángulo fuera del río (autor, 2026-11-25: «desastre de meandros»)
@@ -200,6 +215,7 @@ export function cinta(puntos: readonly Punto[], alturaU: (x: number, y: number) 
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
   geo.setIndex(indices);
   geo.computeBoundingSphere();
   return geo;
