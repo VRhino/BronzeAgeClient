@@ -417,6 +417,8 @@ export interface Caravana {
   /** La escolta escuadra a escuadra, en el orden de `escoltaIds`: tropa, soldados y de qué héroe es (motor 3827e6b, `Caravana.escolta`). Solo en las
    * propias y el carro de acarreo; si la escuadra ya no está, `tropaId` vacío y `cantidad` 0. */
   escolta?: { tropaId: string; cantidad: number; heroeId: string }[];
+  /** Los mercenarios que van dentro, con su columna entera (motor ab518c88, §7 `escolta_mercenarios`): no gastan el cupo de Liderazgo de la escolta de tropas. */
+  escoltaMercenarios?: { heroeId: string; escuadras: { tropaId: string; cantidad: number; heroeId: string }[] }[];
   /** Liderazgo que gasta su escolta y cupo que le da el Mercado de su origen: derivado por el backend, solo en las comerciales de una plaza propia. */
   escoltaLiderazgo?: { usado: number; cupo: number };
   /** Revamp de caravanas (Doc 3.13): solo en las comerciales. Solo los carros con animal tiran. */
@@ -998,6 +1000,8 @@ export interface HeroeProyectado {
     | { tipo: 'pueblo'; puebloId: string }
     /** Dentro de una avanzada (`entrarEnAvanzada`). */
     | { tipo: 'avanzada'; avanzadaId: string }
+    /** Dentro de una caravana como escolta de mercenarios: sin posición propia, la de la caravana. */
+    | { tipo: 'caravana'; caravanaId: string }
     | { tipo: 'desconectado'; punto: Point };
   /** Lo que guarda en su campamento de residencia (Doc 2.5). */
   almacenPersonal?: Record<string, number>;

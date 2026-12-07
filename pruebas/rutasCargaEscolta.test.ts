@@ -19,7 +19,7 @@ const caravana = (extra: object = {}) => ({
 const p = (caravanas: object[], extra: object = {}) => ({
   heroeId: 'h', faccionId: 'f-1', instante: 0,
   heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [{ id: 'esc-9', nombre: 'Mi escuadra', tropaId: 'lancero', cantidad: 5, costeLiderazgo: 5, enGuarnicion: false, contenedor: { tipo: 'campamento' } }] },
-  asentamientos: [origen, { id: 'as-2', nombre: 'Micenas', faccionId: 'f-1', posicion: { x: 50, y: 0 } }], asentamientosAvistados: [], asentamientosConocidos: [], ejercitos: [], caravanas, nombresDeCompaneros: { h2: 'Hektor' }, heroesVisibles: [], ...extra,
+  facciones: [], asentamientos: [origen, { id: 'as-2', nombre: 'Micenas', faccionId: 'f-1', posicion: { x: 50, y: 0 } }], asentamientosAvistados: [], asentamientosConocidos: [], ejercitos: [], caravanas, nombresDeCompaneros: { h2: 'Hektor' }, heroesVisibles: [], ...extra,
 }) as never;
 
 describe('Rutas para todos los residentes', () => {

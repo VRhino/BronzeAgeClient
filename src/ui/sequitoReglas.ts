@@ -21,6 +21,7 @@ const sitio = (u: HeroeProyectado['ubicacion'] | undefined): string | null => {
     case 'mercenarios': return `mercenarios:${u.campamentoId}`;
     case 'pueblo': return `pueblo:${u.puebloId}`;
     case 'avanzada': return `avanzada:${u.avanzadaId}`;
+    case 'caravana': return `caravana:${u.caravanaId}`;
     default: return null;
   }
 };

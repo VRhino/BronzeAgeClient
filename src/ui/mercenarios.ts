@@ -294,6 +294,21 @@ function ordenesPosibles(yo: Puestos, c: ContratoMercenario): Set<string> {
   return new Set(admite.filter((x) => mias.has(x)));
 }
 
+/** Los mercenarios presentes en la plaza `a` que el jugador puede meter en una caravana parada en ella (§6.9): los de su Séquito y los del pool que puede mandar
+ * (`guardar`), sin los que ya van dentro de una caravana. Quien decide es el motor. */
+export function mercenariosParaCaravana(p: ProyeccionJugador, a: Asentamiento): ContratoMercenario[] {
+  const aqui = (c: ContratoMercenario): boolean => c.ubicacion?.tipo === 'asentamiento' && c.ubicacion.asentamientoId === a.id && !c.finAplazado;
+  const yo = misPuestos(p);
+  const pool = (a.contratos ?? []).filter((c) => !c.comandanteId && ordenesPosibles(yo, c).has('guardar'));
+  return [...(p.heroe.sequito ?? []), ...pool].filter((c, i, l) => aqui(c) && l.findIndex((x) => x.mercenarioId === c.mercenarioId) === i);
+}
+
+/** ¿Puede el jugador sacar a ese mercenario de una caravana? Quien lo puso: su comandante o quien le da la orden (el motor rechaza lo demás). */
+export function puedeSacarDeCaravana(p: ProyeccionJugador, a: Asentamiento, heroeId: string): boolean {
+  const c = [...(p.heroe.sequito ?? []), ...(a.contratos ?? [])].find((x) => x.mercenarioId === heroeId);
+  return !!c && (c.comandanteId === p.heroeId || ordenesPosibles(misPuestos(p), c).has('guardar'));
+}
+
 // ── utilidades de formulario ──
 
 export const htmlSelect = (atributos: string, opciones: Opcion[], e: Escapar, vacio = 'Ninguno a la vista', clase = ''): string =>
@@ -815,6 +830,8 @@ export function textoDeHechoMercenario(codigo: string, d: Record<string, unknown
     case 'mercenarios.cesion_respondida': return `${p ? nombreDeHeroe(p, `heroe-${String(d.comandante)}`) : 'Alguien'} ${d.acepta ? 'acepta' : 'rechaza'} la cesión de ${quien}${d.reservada ? ': llega al acabar su batalla' : ''}.`;
     case 'mercenarios.cesion_caducada': return `Caduca la cesión de ${quien}: sigue en la Facción.`;
     case 'mercenarios.cedido': return `${quien} pasa al Séquito de ${p ? nombreDeHeroe(p, `heroe-${String(d.comandante)}`) : 'un ciudadano'}.`;
+    case 'mercenarios.entra_en_caravana': return `${quien} entra en una caravana con su columna.`;
+    case 'mercenarios.sale_de_caravana': return d.enLaPlaza ? `${quien} sale de la caravana, en la plaza.` : `${quien} sale de la caravana, en el mapa.`;
     case 'mercenarios.cesion_acabada': return `${quien} vuelve al pool de la Facción.`;
     default: return null;
   }
