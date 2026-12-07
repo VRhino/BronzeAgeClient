@@ -961,6 +961,8 @@ export interface Escuadron {
   formacionSeleccionada: number;
   /** La familia de formación elegida, por su id de `FORMACIONES` (`elegirFormacion`, Heroe_Y_Tropa §10.4); vacía, la de reposo. */
   formacion: string;
+  /** Peticiones_Playtest §4: lo que cuesta reponerla a distancia (`reponerCedida`), solo en una cedida a la que le faltan soldados y que se puede reponer. */
+  precioReponer?: Record<string, number>;
   /** Reservada para una batalla de Unity: no se le cambia la formación (el ticket ya congeló la suya). */
   enBatalla: boolean;
   /** Lo que cuesta en Liderazgo, calculado por el servidor: con esto se sabe si un loadout cabe antes de guardarlo. */

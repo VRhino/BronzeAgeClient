@@ -6,7 +6,7 @@ vi.mock('../src/apiCliente', () => ({
   origenDeTropa: (t: { escalon: number; poblacion?: string }) => t.poblacion ?? (t.escalon <= 2 ? 'pesants' : t.escalon === 3 ? 'artesanos' : 'nobleza'),
 }));
 import type { ProyeccionJugador, TropaReclutable } from '../src/apiCliente';
-import { comoReponer } from '../src/ui/basePersonal';
+import { comoReponer, reposicionCedida } from '../src/ui/basePersonal';
 
 const tropas = [
   { id: 'honderos', nombre: 'Honderos', tecnologia: 'x', edificio: 'galeriaDeTiro', nivelRequerido: 1, costoEquipo: { armaMadera: 1 }, unidadesPorDefecto: 20, escalon: 1 },
@@ -42,5 +42,15 @@ describe('Base personal: reponer', () => {
     const prestada = esc('lenadores', 10, { tipo: 'campamento' }, { prestada: { campamentoId: 'camp-1' } });
     expect(comoReponer(dentro, prestada, tropas)).toEqual({ tipo: 'prestada', faltan: 20 });
     expect(comoReponer(enPlaza(true), prestada, tropas)).toBeNull();
+  });
+});
+
+describe('Base personal: reponer a distancia la tropa cedida', () => {
+  const p = { heroe: { almacenPersonal: { oro: 100, armaMadera: 3 } } } as unknown as ProyeccionJugador;
+  it('solo se ofrece en una cedida con precio del motor, y dice si el almacén personal llega', () => {
+    expect(reposicionCedida(p, esc('honderos', 5, { tipo: 'plaza', asentamientoId: 'as-1' }, { precioReponer: { oro: 30 } }))).toEqual({ coste: { oro: 30 }, llega: true });
+    expect(reposicionCedida(p, esc('honderos', 5, { tipo: 'escolta', caravanaId: 'car-1' }, { precioReponer: { oro: 30, armaMadera: 9 } }))?.llega).toBe(false);
+    expect(reposicionCedida(p, esc('honderos', 5, { tipo: 'avanzada', avanzadaId: 'av-1' }))).toBeNull();
+    expect(reposicionCedida(p, esc('honderos', 5, { tipo: 'campamento' }, { precioReponer: { oro: 30 } }))).toBeNull();
   });
 });
