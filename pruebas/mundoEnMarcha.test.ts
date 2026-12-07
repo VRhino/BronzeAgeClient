@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { caravanaEnElMapa } from '../src/mundo/caravanas';
 import { algoSeMueve } from '../src/mundo3d/estado';
 import { RutaEnSuelo } from '../src/mundo3d/lineas';
-import { moverAlInstante } from '../src/motor/proyeccion';
+import { moverAlInstante, TIPO_CARAVANA } from '../src/motor/proyeccion';
+import { TipoCaravana } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import type { Almacen } from '../src/contrato/almacen';
 import type { ProyeccionJugador } from '../src/apiCliente';
 
@@ -94,5 +95,13 @@ describe('RutaEnSuelo', () => {
     r.fijar([{ x: 0, y: 0 }, { x: 0, y: 4 }]);
     expect(muestras(r).linea.geometry).not.toBe(g);
     expect(muestras(r).primera).toEqual({ x: 0, y: 4 });
+  });
+});
+
+describe('TIPO_CARAVANA', () => {
+  it('el carro de acarreo del contrato no es una caravana comercial (playtest del 2026-12-07)', () => {
+    expect(TIPO_CARAVANA[TipoCaravana.CARAVANA_DE_ACARREO]).toBe('acarreo');
+    expect(TIPO_CARAVANA[TipoCaravana.CARAVANA_COMERCIAL]).toBe('comercial');
+    expect(TIPO_CARAVANA[TipoCaravana.CARAVANA_DE_FUNDACION]).toBe('construccion');
   });
 });

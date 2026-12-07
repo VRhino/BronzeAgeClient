@@ -11,7 +11,7 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { SUBPESTANA_PUEBLOS, htmlCuerpoPueblo, nombreDeObra, nombreDePueblo, siguienteDeExtractor, factorDeExtractor } = await import('../src/ui/pueblos');
+const { SUBPESTANA_PUEBLOS, htmlCuerpoPueblo, nombreDeObra, nombreDePueblo, siguienteDeExtractor, factorDeExtractor, mediaDeExtractor } = await import('../src/ui/pueblos');
 const { explicarError } = await import('../src/ui/erroresServidor');
 
 beforeAll(async () => {
@@ -157,5 +157,25 @@ describe('la Cantera y las minas por nivel: nombre, datos y dentro', () => {
     expect(explicarError('pueblo.mejora_en_curso')).toBe('Ese pueblo ya se está mejorando.');
     expect(explicarError('pueblo.nivel_maximo')).toBe('Ese pueblo ya está en su nivel máximo.');
     expect(explicarError('pueblo.no_esta_activo')).toBe('El pueblo aún no está terminado.');
+  });
+});
+
+describe('playtest del 2026-12-07: por qué no sale «subir» y lo que saca de verdad', () => {
+  test('con la madre por debajo, la tarjeta dice qué nivel tiene que rendir en vez de callar', () => {
+    const html = abrir(contexto([mina(1)], [], { nivel: 1 }), 'pueblo-4');
+    expect(botonMejorar(html)).toBeUndefined();
+    expect(html).toContain('tiene que rendir como nivel 2 (ahora rinde como 1)');
+    expect(abrir(contexto([mina(1)], [], { nivel: 2 }), 'pueblo-4')).not.toContain('tiene que rendir como');
+  });
+
+  test('dentro, quien no tiene cargo de obras sabe quién lo sube', () => {
+    const c = contexto([mina(1)], [], { cargo: null });
+    expect(htmlCuerpoPueblo(c.proyeccion, mina(1), 'resumen', esc)).toContain('Lo suben de nivel el Gobernador o el Maestro de Obras');
+  });
+
+  test('la media: el nodo se vacía al ritmo de la mina y para 10 minutos', () => {
+    expect(mediaDeExtractor(10, 100, 10)).toBe(5);
+    expect(mediaDeExtractor(30, 300, 10)).toBe(15);
+    expect(mediaDeExtractor(10, undefined, 10)).toBeUndefined();
   });
 });
