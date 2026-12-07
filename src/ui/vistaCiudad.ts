@@ -483,11 +483,13 @@ export function htmlExtraccion(c: ContextoPlaza): string {
   const extractores = [...porTipo.entries()].sort(([x], [y]) => nombreDe(x).localeCompare(nombreDe(y))).map(([tipo, g]) => {
     const parados = g.edificios.filter((x) => x.pausadoPorAlmacenLleno).length;
     const danados = g.edificios.filter((x) => x.danado).length;
-    const multiplica = tipo === 'granja' ? ' La fertilidad de la zona la multiplica.' : tipo === 'lenera' ? ' La densidad del bosque la multiplica.' : '';
-    const titulo = `${nombreDe(tipo)}${g.edificios.length > 1 ? ` ×${g.edificios.length}` : ''} ➜ ${RECURSO_NOMBRE[g.recurso] ?? g.recurso}: hasta ${fmt(g.base)}/min con la mano de obra completa (${g.trabajadores} trabajadores).${multiplica}${parados ? ` ${parados} parado(s): almacén lleno.` : ''}${danados ? ` ${danados} dañado(s).` : ''}`;
+    const multiplica = tipo === 'granja' ? ' Ya cuenta la fertilidad de la zona.' : tipo === 'lenera' ? ' Ya cuenta la densidad del bosque de cada parcela.' : '';
+    // lo que daría con todos los pesants: el del motor, con la densidad de cada parcela y la fertilidad de la zona (0.251.2); sin él, la base del catálogo
+    const conTodos = a.extraccionConTodos?.[g.recurso] ?? g.base;
+    const titulo = `${nombreDe(tipo)}${g.edificios.length > 1 ? ` ×${g.edificios.length}` : ''} ➜ ${RECURSO_NOMBRE[g.recurso] ?? g.recurso}: hasta ${fmt(conTodos)}/min con la mano de obra completa (${g.trabajadores} trabajadores).${multiplica}${parados ? ` ${parados} parado(s): almacén lleno.` : ''}${danados ? ` ${danados} dañado(s).` : ''}`;
     return `<div class="prod-extractor${parados ? ' parado' : ''}" title="${e(titulo)}">
       <span class="prod-cadena"><span class="prod-taller">${iconoEdificio(tipo, 24)}${g.edificios.length > 1 ? `<small>×${g.edificios.length}</small>` : ''}</span><span class="prod-flecha">➜</span><span class="prod-producto">${RECURSO_ICONO[g.recurso] ?? '📦'}</span></span>
-      ${barraDeRitmo(g.base, m?.ratioPesants)}
+      ${barraDeRitmo(conTodos, m?.ratioPesants)}
       ${parados ? `<span class="obra-insignia parado">⏸${parados > 1 ? parados : ''}</span>` : ''}${danados ? `<span class="obra-insignia danado">⚠${danados > 1 ? danados : ''}</span>` : ''}
     </div>`;
   }).join('');

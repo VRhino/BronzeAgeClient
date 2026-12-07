@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.251.2] — 2026-12-07 · La Extracción con lo que rinde de verdad · motor fe2c7f3 (nucleo 0.81.0, contrato 0.48.0)
+
+Novedades:
+- En Extracción, las leñeras y las granjas enseñan lo que dan de verdad: la leñera cuenta lo denso que es su bosque y la granja, lo fértil que es la tierra. Ahora cuadra con lo que sube en el Almacén.
+
+- **Extracción**: la barra de cada extractor usaba la base del catálogo (11 Leñeras: 88/min) y entraban 57,6: el motor multiplica la Leñera por la densidad de su parcela y la Granja por la fertilidad de la zona y el Edicto. Ahora usa `Asentamiento.extraccionConTodos` (contrato 0.48.0, por recurso, lo que darían con todos los pesants) por `ratioPesants`; sin el campo, la base del catálogo. El tooltip dice que ya cuenta la densidad o la fertilidad.
+- **Contrato**: regenerado desde el motor fe2c7f3.
+- **Pruebas**: en `manoDeObra.test.ts`, el extractor con lo que manda el motor.
+
 ## [0.251.1] — 2026-12-07 · Correcciones de la prueba de la 0.251.0 · motor 455bce7 (nucleo 0.80.0, contrato 0.47.0)
 
 Novedades:

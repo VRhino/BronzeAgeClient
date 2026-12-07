@@ -305,6 +305,9 @@ export interface Asentamiento {
   /** La mano de obra (contrato 0.47.0): cuánto de lo que piden los edificios cubren sus habitantes. Ratios en tanto por uno; `requeridos*` en personas.
    * Los pesants trabajan extractores, granjas, Leñeras, Molino, Horno y los pueblos (`requeridosPueblos` es su parte); los artesanos, los talleres. */
   manoDeObra?: { ratioPesants: number; ratioArtesanos: number; requeridosPesants: number; requeridosPueblos: number; requeridosArtesanos: number };
+  /** Lo que darían sus Granjas y Leñeras con todos los pesants (contrato 0.48.0), en unidades por minuto y recurso: con la fertilidad de la zona, el Edicto y la
+   * densidad de cada parcela. Por `manoDeObra.ratioPesants` es lo que entra. De dentro y de la plaza propia. */
+  extraccionConTodos?: Record<string, number>;
   /** La advertencia de solvencia del nivel siguiente (contrato 0.21.0): cada recurso del mantenimiento de ese nivel que lo que llega por minuto no cubre.
    * No bloquea el ascenso. Ausente = lo cubre todo o está en el nivel máximo. */
   insolvenciaAscenso?: { recurso: string; llega: number; pide: number }[];
