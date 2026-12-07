@@ -6801,8 +6801,10 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .raciones-plazo { font-size: 0.8rem; color: var(--oro-claro); }
 .raciones-confirma { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 12px; border-radius: 4px; border: 2px solid var(--oro); background: rgba(14, 10, 6, 0.96); font-size: 0.85rem; }
 .raciones-confirma-botones { display: flex; flex-wrap: wrap; gap: 6px; }
-/* Estado › Consumo (0.251.1): cómo come la plaza a la izquierda y las raciones a la derecha; en pantallas estrechas, una debajo de otra. */
+/* Estado › Consumo (0.251.1): cómo come la plaza y la despensa a la izquierda, las raciones (2 × 2) a la derecha; en pantallas estrechas, una
+   debajo de otra. */
 .estado-arriba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.estado-arriba .raciones-cartas:not(.una) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .estado-arriba { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 /* cómo come la plaza: la cobertura media sobre los estados */
 .cobertura-tira { position: relative; height: 18px; margin: 30px 0 26px; border-radius: 2px; background: rgba(0, 0, 0, 0.4); }

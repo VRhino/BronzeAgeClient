@@ -2807,13 +2807,13 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       };
     case 'estado': {
       // las raciones, cómo come la plaza, la despensa y pausar el consumo (Víctor, 2026-12-02 y 2026-12-05). 0.251.1 (Víctor 2026-12-07): dos
-      // pestañas, Consumo y Mantenimiento (esta, si la plaza paga); cómo come a la izquierda y las raciones a la derecha; se pausa tocando el alimento
+      // pestañas, Consumo y Mantenimiento (esta, si la plaza paga); cómo come y la despensa a la izquierda, las raciones a la derecha; se pausa tocando el alimento
       const subs: [string, string][] = a.mantenimiento ? [['consumo', 'Consumo'], ['mantenimiento', 'Mantenimiento']] : [];
       const sub = elegir(subs);
       if (sub === 'mantenimiento') return { titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlMantenimiento(a, escaparHtml), cablear: () => undefined };
       return {
         titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa',
-        html: `<div class="estado-arriba">${htmlComoCome(a, escaparHtml)}${htmlRaciones(p, a, escaparHtml)}</div>${htmlDespensa(a, escaparHtml, pausaConsumo(p, a))}`,
+        html: `<div class="estado-arriba"><div>${htmlComoCome(a, escaparHtml)}${htmlDespensa(a, escaparHtml, pausaConsumo(p, a))}</div>${htmlRaciones(p, a, escaparHtml)}</div>`,
         cablear: () => {
           cablearRaciones(cuerpo, a, ejecutarYRefrescar, () => { invalidar(cuerpo); renderPanelEdificios(); });
           cablearPausarConsumo(cuerpo, a, ejecutarYRefrescar);
