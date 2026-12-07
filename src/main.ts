@@ -74,7 +74,7 @@ import { ayuda } from './ui/ayuda';
 import { htmlInformeDeInspeccion } from './ui/interaccionAjena';
 import { cablearPanelObras, construidoAlClicar, cuantosConstruidos, elegirGrupoDe, htmlConstruidosVentana, htmlConstruir, minutosDeObra } from './ui/panelObras';
 import { cablearTesoreria, htmlReservaRecursos } from './ui/panelTesoreria';
-import { cablearPausarConsumo, htmlPausarConsumo } from './ui/consumoPausado';
+import { cablearPausarConsumo, pausaConsumo } from './ui/consumoPausado';
 import { cablearRaciones, htmlComoCome, htmlDespensa, htmlMantenimiento, htmlRaciones } from './ui/raciones';
 import { montarPanelRendimiento } from './ui/panelRendimiento';
 import { armeriaDeCampamento, cablearArmeria, htmlArmeria, htmlArmeriaDeCampamento, pestanasDeArmeria } from './ui/armeria';
@@ -2805,16 +2805,21 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
           cablearTesoreria(c);
         },
       };
-    case 'estado':
-      // las raciones, cómo come la plaza, la despensa y pausar el consumo (Víctor, 2026-12-02 y 2026-12-05)
+    case 'estado': {
+      // las raciones, cómo come la plaza, la despensa y pausar el consumo (Víctor, 2026-12-02 y 2026-12-05). 0.251.1 (Víctor 2026-12-07): dos
+      // pestañas, Consumo y Mantenimiento (esta, si la plaza paga); cómo come a la izquierda y las raciones a la derecha; se pausa tocando el alimento
+      const subs: [string, string][] = a.mantenimiento ? [['consumo', 'Consumo'], ['mantenimiento', 'Mantenimiento']] : [];
+      const sub = elegir(subs);
+      if (sub === 'mantenimiento') return { titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlMantenimiento(a, escaparHtml), cablear: () => undefined };
       return {
-        titulo: 'Estado', icono: '🍞', subs: [], sub: '', ancho: 'completa',
-        html: `${htmlRaciones(p, a, escaparHtml)}${htmlComoCome(a, escaparHtml)}${htmlDespensa(a, escaparHtml)}${htmlMantenimiento(a, escaparHtml)}${htmlPausarConsumo(p, a, escaparHtml)}`,
+        titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa',
+        html: `<div class="estado-arriba">${htmlComoCome(a, escaparHtml)}${htmlRaciones(p, a, escaparHtml)}</div>${htmlDespensa(a, escaparHtml, pausaConsumo(p, a))}`,
         cablear: () => {
           cablearRaciones(cuerpo, a, ejecutarYRefrescar, () => { invalidar(cuerpo); renderPanelEdificios(); });
           cablearPausarConsumo(cuerpo, a, ejecutarYRefrescar);
         },
       };
+    }
     case 'mercenarios':
       return { ...base, ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
     case 'reclutamiento':

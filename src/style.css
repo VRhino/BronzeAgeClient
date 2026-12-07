@@ -6138,17 +6138,10 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .recl-nota { margin: 4px 0 10px; }
 .ta-ficha-nota.falta { color: #e58a6f; }
 
-/* Pausar consumo (0.199.0): un interruptor por bien de consumo en el Almacén; en la ventana de Facción, la pieza del bien pausado lleva ⏸. */
-.almacen-consumo { display: grid; gap: 8px; margin-bottom: 12px; }
+/* Pausar consumo (0.199.0; desde 0.251.1 se toca el hueco del bien en la despensa del Estado): en la ventana de Facción, la pieza del bien pausado lleva ⏸. */
 .comida-grupo { display: grid; gap: 4px; }
 .comida-quien { font-size: 0.72rem; color: var(--text-secondary); letter-spacing: 0.04em; }
 .comida-valor { flex: none; font-size: 0.78rem; font-weight: 700; color: #ffb3a8; white-space: nowrap; }
-.consumo-pausas { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 4px 12px; }
-.consumo-pausa { margin-bottom: 0; }
-.consumo-pausa small { white-space: nowrap; }
-.consumo-pausa input:checked ~ small { color: #e5b36f; }
-.consumo-pausa input:checked + .interruptor-pista { border-color: #d9a441; background: rgba(90, 64, 20, 0.85); box-shadow: 0 0 8px rgba(217, 164, 65, 0.4); }
-.consumo-pausa input:checked + .interruptor-pista i { background: #f1d394; }
 .asent-recurso.pausado { position: relative; }
 .asent-recurso.pausado::before { content: '⏸'; position: absolute; top: -6px; left: -4px; font-size: 0.62rem; line-height: 1; color: #f1d394; text-shadow: 0 0 3px #000; }
 
@@ -6808,6 +6801,9 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .raciones-plazo { font-size: 0.8rem; color: var(--oro-claro); }
 .raciones-confirma { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 12px; border-radius: 4px; border: 2px solid var(--oro); background: rgba(14, 10, 6, 0.96); font-size: 0.85rem; }
 .raciones-confirma-botones { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Estado › Consumo (0.251.1): cómo come la plaza a la izquierda y las raciones a la derecha; en pantallas estrechas, una debajo de otra. */
+.estado-arriba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 1100px) { .estado-arriba { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 /* cómo come la plaza: la cobertura media sobre los estados */
 .cobertura-tira { position: relative; height: 18px; margin: 30px 0 26px; border-radius: 2px; background: rgba(0, 0, 0, 0.4); }
 .cobertura-tira > i { position: absolute; top: 0; bottom: 0; background: var(--estado); opacity: 0.85; }
@@ -6840,6 +6836,11 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .despensa-huecos.peq .despensa-dibujo { width: 42px; height: 42px; }
 .despensa-cuenta { position: absolute; right: 5px; bottom: 3px; font-weight: 700; font-size: 0.85rem; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; font-variant-numeric: tabular-nums; }
 .despensa-sello { position: absolute; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--estado-hambruna); color: #f0a594; font-size: 0.62rem; font-weight: 700; transform: rotate(-14deg); background: rgba(40, 10, 6, 0.6); }
+/* quien pausa el consumo toca el hueco (0.251.1) */
+.despensa-hueco.pausable { cursor: pointer; border-radius: 6px; outline-offset: 3px; }
+.despensa-hueco.pausable:hover .despensa-caja, .despensa-hueco.pausable:focus-visible .despensa-caja { box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.25), inset 0 4px 12px rgba(0, 0, 0, 0.7), 0 0 0 2px var(--oro), 0 0 0 3px var(--tinta); }
+.despensa-hueco.pausable:focus-visible { outline: 2px solid var(--oro); }
+.despensa-hueco.enviando { opacity: 0.6; pointer-events: none; }
 .despensa-hueco.vacio .despensa-dibujo { opacity: 0.22; filter: grayscale(1); }
 .despensa-hueco.pausa .despensa-dibujo { opacity: 0.4; }
 .despensa-nombre { margin-top: 3px; font-size: 0.8rem; font-weight: 600; color: var(--pergamino); }

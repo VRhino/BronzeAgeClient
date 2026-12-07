@@ -15,7 +15,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { plazaDeContrato } = await import('../src/motor/proyeccion');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const { permisoDeReclutar, liderazgoFuera, mandaReclutamiento, htmlCierreACiudadanos, htmlNotaDeCiudadano } = await import('../src/ui/reclutamiento');
-const { htmlPausarConsumo, lineaDeNutricion, pausaConsumo, textoPausados, cablearPausarConsumo } = await import('../src/ui/consumoPausado');
+const { lineaDeNutricion, pausaConsumo, textoPausados, cablearPausarConsumo } = await import('../src/ui/consumoPausado');
+const { htmlDespensa } = await import('../src/ui/raciones');
 const { htmlAvisoSolvencia } = await import('../src/ui/panelCentro');
 const { htmlServicioRumores, vetasPorContar, compraRumores } = await import('../src/ui/rumores');
 const { htmlEstadoPie } = await import('../src/ui/hudPlaza');
@@ -135,22 +136,20 @@ describe('pausar el consumo', () => {
     expect(pausaConsumo(proy(deVisita), deVisita)).toBe(false);
   });
 
-  test('un interruptor por bien que la plaza tiene, produce o tiene pausado, el trigo incluido', () => {
-    const a = { ...tesorero, consumoPausado: ['aceite'] };
-    const html = htmlPausarConsumo(proy(a), a, e);
-    expect(html).toContain('data-consumo-pausar="carne"');
-    expect(html).toContain('data-consumo-pausar="pan"');
-    expect(html).toContain('data-consumo-pausar="aceite" checked');
-    expect(html).not.toContain('data-consumo-pausar="vino"');
-    expect(html).toContain('data-consumo-pausar="trigo"');
+  test('quien pausa toca el hueco de cada bien en la despensa (0.251.1); el pausado va apretado', () => {
+    const a = { ...tesorero, comidaPoblacion: { trigo: 1 }, consumoPausado: ['aceite'] };
+    const html = htmlDespensa(a, e, pausaConsumo(proy(a), a));
+    expect(html).toMatch(/role="button" tabindex="0" aria-pressed="false" data-consumo-pausar="carne"/);
+    expect(html).toMatch(/role="button" tabindex="0" aria-pressed="false" data-consumo-pausar="trigo"/);
+    expect(html).toMatch(/aria-pressed="true" data-consumo-pausar="aceite" title="Aceite de oliva: pausado, no se come. Tócalo para volver a comerlo."/);
   });
 
-  test('a los demás, solo lo pausado y sin interruptores', () => {
-    const a = plaza({ consumoPausado: ['carne', 'pan'] });
-    const html = htmlPausarConsumo(proy(a), a, e);
+  test('a los demás, la despensa sin nada que tocar, con el sello de lo pausado', () => {
+    const a = plaza({ comidaPoblacion: { trigo: 1 }, consumoPausado: ['carne'] });
+    const html = htmlDespensa(a, e, pausaConsumo(proy(a), a));
     expect(html).not.toContain('data-consumo-pausar');
-    expect(html).toContain('Carne');
-    expect(htmlPausarConsumo(proy(plaza()), plaza(), e)).toBe('');
+    expect(html).not.toContain('Tócalo');
+    expect(html).toContain('PAUSA');
   });
 
   test('la pausa se lee en el letrero de la Nutrición', () => {
@@ -169,18 +168,19 @@ describe('pausar el consumo', () => {
     expect(htmlEstadoPie(plaza(), e, true)).toBe('');
   });
 
-  test('cada cambio manda pausarConsumo; un rechazo lo devuelve atrás y sale flotando', async () => {
+  test('tocar el hueco manda pausarConsumo al revés de como está; un rechazo sale flotando', async () => {
     const aviso = { textContent: '', hidden: true, classList: { toggle: () => undefined } };
     vi.stubGlobal('document', { querySelector: () => aviso });
-    const manejadores: (() => Promise<void>)[] = [];
-    const c = { dataset: { consumoPausar: 'carne' }, checked: true, disabled: false, addEventListener: (_: string, f: () => Promise<void>) => manejadores.push(f) };
-    const raiz = { querySelectorAll: () => [c] } as unknown as ParentNode;
+    const escuchas: Record<string, () => Promise<void> | void> = {};
+    const clases = new Set<string>();
+    const h = { dataset: { consumoPausar: 'carne' }, getAttribute: () => 'false', classList: { contains: (c: string) => clases.has(c), add: (c: string) => clases.add(c), remove: (c: string) => clases.delete(c) }, addEventListener: (t: string, f: () => Promise<void>) => { escuchas[t] = f; } };
+    const raiz = { querySelectorAll: () => [h] } as unknown as ParentNode;
     const enviadas: unknown[] = [];
     cablearPausarConsumo(raiz, plaza(), async (tipo, params) => { enviadas.push([tipo, params]); return 'no'; });
-    await manejadores[0]!();
+    escuchas.click!();
+    await vi.waitFor(() => expect(aviso.textContent).toBe('no'));
     expect(enviadas).toEqual([['pausarConsumo', { asentamientoId: 'as-1', recurso: 'carne', pausado: true }]]);
-    expect(c.checked).toBe(false);
-    expect(aviso.textContent).toBe('no');
+    expect(clases.has('enviando')).toBe(false);
     vi.unstubAllGlobals();
   });
 });

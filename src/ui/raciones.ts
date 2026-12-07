@@ -210,21 +210,24 @@ const duracion = (min: number): string => (min >= 60 ? `${Math.floor(min / 60)} 
 /** Por debajo de esto, el «dura» sale en naranja. */
 const DURA_POCO_MIN = 45;
 
-/** La despensa de la ventana del Estado, o `''` si aún no ha comido. */
-export function htmlDespensa(a: Asentamiento, e: Escapar): string {
+/** La despensa de la ventana del Estado, o `''` si aún no ha comido. Con `pausa` (quien pausa el consumo), cada hueco se toca para pausar o
+ * reanudar su bien (`cablearPausarConsumo`). */
+export function htmlDespensa(a: Asentamiento, e: Escapar, pausa = false): string {
   if (a.comidaPoblacion === undefined && a.comidaGuarnicion === undefined) return '';
   const categorias = bloqueDeDatos<{ bienes?: Record<string, { categoria?: string }> }>('BIENES_DE_CONSUMO')?.bienes ?? {};
   const pausados = new Set(a.consumoPausado ?? []);
   const bienes = bienesDeConsumo();
   const come = (r: string): number => (a.comidaPoblacion?.[r] ?? 0) + (a.comidaGuarnicion?.[r] ?? 0);
   const hueco = (r: string): string => {
-    const hay = Math.floor(a.almacen?.[r]?.cantidad ?? 0), c = come(r), pausa = pausados.has(r), vacio = !hay && !pausa;
+    const hay = Math.floor(a.almacen?.[r]?.cantidad ?? 0), c = come(r), pausado = pausados.has(r), vacio = !hay && !pausado;
     const nombre = RECURSO_NOMBRE[r] ?? r;
     // shortcut: «dura» es lo que hay entre lo que se comió el último minuto (sin lo que entra ni los cambios de saciedad), mejorar cuando el motor mande la autonomía por alimento
-    const pie = pausa ? '<span class="despensa-dura">pausado</span>' : vacio ? '<span class="despensa-dura">no hay</span>'
+    const pie = pausado ? '<span class="despensa-dura">pausado</span>' : vacio ? '<span class="despensa-dura">no hay</span>'
       : c > 0 ? `<span class="despensa-come">come ${coma(c)}/min</span><span class="despensa-dura${hay / c < DURA_POCO_MIN ? ' poco' : ''}">⏳ ${duracion(hay / c)}</span>` : '<span class="despensa-dura">no se come</span>';
-    const titulo = vacio ? `${nombre}: no hay` : pausa ? `${nombre}: pausado, no se come` : `${nombre}: hay ${hay}${c > 0 ? `, se comen ${coma(c)} cada minuto` : ''}`;
-    return `<div class="despensa-hueco${vacio ? ' vacio' : ''}${pausa ? ' pausa' : ''}" title="${e(titulo)}"><div class="despensa-caja">${svgAlimento(r, 'despensa-dibujo')}${hay ? `<span class="despensa-cuenta">${hay}</span>` : ''}${pausa ? '<span class="despensa-sello">PAUSA</span>' : ''}</div>
+    const titulo = vacio ? `${nombre}: no hay` : pausado ? `${nombre}: pausado, no se come` : `${nombre}: hay ${hay}${c > 0 ? `, se comen ${coma(c)} cada minuto` : ''}`;
+    const toque = !pausa ? '' : pausado ? '. Tócalo para volver a comerlo.' : '. Tócalo para pausarlo: la población deja de comerlo y nada lo sustituye.';
+    const boton = pausa ? ` role="button" tabindex="0" aria-pressed="${pausado}" data-consumo-pausar="${e(r)}"` : '';
+    return `<div class="despensa-hueco${vacio ? ' vacio' : ''}${pausado ? ' pausa' : ''}${pausa ? ' pausable' : ''}"${boton} title="${e(titulo + toque)}"><div class="despensa-caja">${svgAlimento(r, 'despensa-dibujo')}${hay ? `<span class="despensa-cuenta">${hay}</span>` : ''}${pausado ? '<span class="despensa-sello">PAUSA</span>' : ''}</div>
         <span class="despensa-nombre">${e(nombre)}</span>${pie}</div>`;
   };
   const de = (basico: boolean): string => bienes.filter((r) => (categorias[r]?.categoria === 'basico') === basico).map(hueco).join('');
