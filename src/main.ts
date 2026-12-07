@@ -74,7 +74,7 @@ import { htmlInformeDeInspeccion } from './ui/interaccionAjena';
 import { cablearPanelObras, construidoAlClicar, cuantosConstruidos, elegirGrupoDe, htmlConstruidosVentana, htmlConstruir, minutosDeObra } from './ui/panelObras';
 import { cablearTesoreria, htmlReservaRecursos } from './ui/panelTesoreria';
 import { cablearPausarConsumo, htmlPausarConsumo } from './ui/consumoPausado';
-import { cablearRaciones, htmlComoCome, htmlDespensa, htmlRaciones } from './ui/raciones';
+import { cablearRaciones, htmlComoCome, htmlDespensa, htmlMantenimiento, htmlRaciones } from './ui/raciones';
 import { montarPanelRendimiento } from './ui/panelRendimiento';
 import { armeriaDeCampamento, cablearArmeria, htmlArmeria, htmlArmeriaDeCampamento, pestanasDeArmeria } from './ui/armeria';
 import { cablearProduccionYRecetas, cablearVistaCiudad, confirmarCancelarObra, edificioSeleccionado, elegirEdificio, htmlExtraccion, htmlRecetas, htmlTooltipEdificio, repintarFicha } from './ui/vistaCiudad';
@@ -2806,7 +2806,7 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       // las raciones, cómo come la plaza, la despensa y pausar el consumo (Víctor, 2026-12-02 y 2026-12-05)
       return {
         titulo: 'Estado', icono: '🍞', subs: [], sub: '', ancho: 'completa',
-        html: `${htmlRaciones(p, a, escaparHtml)}${htmlComoCome(a, escaparHtml)}${htmlDespensa(a, escaparHtml)}${htmlPausarConsumo(p, a, escaparHtml)}`,
+        html: `${htmlRaciones(p, a, escaparHtml)}${htmlComoCome(a, escaparHtml)}${htmlDespensa(a, escaparHtml)}${htmlMantenimiento(a, escaparHtml)}${htmlPausarConsumo(p, a, escaparHtml)}`,
         cablear: () => {
           cablearRaciones(cuerpo, a, ejecutarYRefrescar, () => { invalidar(cuerpo); renderPanelEdificios(); });
           cablearPausarConsumo(cuerpo, a, ejecutarYRefrescar);

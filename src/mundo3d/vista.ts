@@ -21,7 +21,7 @@ import { Matas } from './matas';
 import { Vida } from './vida';
 import { aro, cinta, circulo, rutaPendiente, RutaEnSuelo } from './lineas';
 import { Maquetas } from './maquetas';
-import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeCampos, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
+import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 import { MarcasEnSuelo } from './marcas';
 import { NieblaDeGuerra } from './niebla';
 import { Territorio } from './territorio';
@@ -274,8 +274,8 @@ export class VistaMundo3D {
     const minimo = MIN_PX_CLIC / Math.max(1, this.camara.pxPorUnidad(this.lienzo.clientHeight || 1));
     // la zona de clic de cada maqueta es lo que ocupa (`huellas.ts`); la aldea, con sus campos
     const m = e.mundo, candidatos: { posicion: Punto; radio: number }[] = [
-      ...m.plazas.map((x) => ({ posicion: x.posicion, radio: radioDePlaza(x.radioCiudad, x.nivel) + HOLGURA_ARO })),
-      ...m.pueblos.map((x) => ({ posicion: x.posicion, radio: x.aldea ? radioDeCampos() : radioDePueblo(false) + HOLGURA_ARO })),
+      ...m.plazas.map((x) => ({ posicion: x.posicion, radio: radioDePlaza(x.nivel, x.muralla) + HOLGURA_ARO })),
+      ...m.pueblos.map((x) => ({ posicion: x.posicion, radio: radioDePueblo(x.aldea, x.nivel) + HOLGURA_ARO })),
       ...m.avanzadas.map((x) => ({ posicion: x.posicion, radio: radioDeAvanzada(x.etapa) + HOLGURA_ARO })),
       ...m.obras.map((x) => ({ posicion: x.posicion, radio: radioDeObra() + HOLGURA_ARO })),
       ...m.campamentos.map((x) => ({ posicion: x.posicion, radio: radioDeCampamento() + HOLGURA_ARO })),

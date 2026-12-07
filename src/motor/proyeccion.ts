@@ -90,7 +90,7 @@ export function moverAlInstante(p: ProyeccionJugador, a: Almacen, ahora: number)
       const x = propia(e);
       return x === e ? e : { ...x, estado: (x.ruta?.length ?? 0) > 0 ? 'marchando' : 'estacionado' };
     }),
-    caravanas: p.caravanas.map(propia),
+    caravanas: p.caravanas.map((c) => conEstancia(propia(c), planes.get(c.id)?.plan, ahora)),
     ejercitosAvistados: p.ejercitosAvistados.map(ajena),
     caravanasAvistadas: p.caravanasAvistadas?.map(ajena),
     aedasAvistados: p.aedasAvistados?.map((x) => {
@@ -100,6 +100,15 @@ export function moverAlInstante(p: ProyeccionJugador, a: Almacen, ahora: number)
       return { id: x.id, posicion: posicionActual, ...(x.enAsentamientoId ? { enAsentamientoId: x.enAsentamientoId } : {}), ...(enMarcha ? { enMarcha } : {}) };
     }),
   };
+}
+
+/** ¿Está la caravana dentro de una plaza, esperando a que empiece su plan? El carro de acarreo que entrega entra en su plaza y el motor le deja ya puesta la vuelta,
+ * que empieza al acabar la descarga (Víctor, 2026-12-07: «se quedan en el mapa visibles cuando no se deberían mostrar ya que están dentro»). */
+function conEstancia<T extends { enEstancia?: true }>(c: T, plan: pb.Ejercito['plan'] | undefined, ahora: number): T {
+  const dentro = Number(plan?.vertices[0]?.enMs ?? -Infinity) > ahora;
+  if (!!c.enEstancia === dentro) return c;
+  const { enEstancia: _, ...resto } = c;
+  return (dentro ? { ...resto, enEstancia: true } : resto) as T;
 }
 
 function hex(b: Uint8Array): string {
@@ -228,6 +237,9 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
       mortalidad: a.mortalidadActiva, umbralRecuperacion: mil(a.umbralRecuperacion), enRecuperacion: a.poblacion?.enRecuperacion ?? false,
       bonusBonanza: ppm(a.bonusBonanza), crecimiento: ppm(a.multiplicadorCrecimiento), talleres: ppm(a.multiplicadorTalleres), recaudacion: ppm(a.multiplicadorRecaudacion),
     } : undefined,
+    // motor 6c53ce0 (contrato 0.47.0): lo que pide el mantenimiento por minuto y la mano de obra; de dentro y de la plaza propia (también en FACCION)
+    mantenimiento: a.mantenimiento ? cantidades(a.mantenimiento) : undefined,
+    manoDeObra: a.manoDeObra ? { ratioPesants: ppm(a.manoDeObra.ratioPesants), ratioArtesanos: ppm(a.manoDeObra.ratioArtesanos), requeridosPesants: mil(a.manoDeObra.requeridosPesants), requeridosPueblos: mil(a.manoDeObra.requeridosPueblos), requeridosArtesanos: mil(a.manoDeObra.requeridosArtesanos) } : undefined,
     insolvenciaAscenso: a.insolvenciaAscenso.length ? a.insolvenciaAscenso.map((x) => ({ recurso: x.recurso, llega: mil(x.llega), pide: mil(x.pide) })) : undefined,
     // la Armería (motor 457c278): si está activa (siempre) y, de dentro, su forja y los metales que abre
     armeriaActiva: a.armeriaActiva || undefined,
@@ -312,14 +324,14 @@ function ejercito(e: pb.Ejercito, ahora: number): d.Ejercito {
 
 function caravana(c: pb.Caravana, ahora: number): d.Caravana {
   const { posicion, ruta } = evaluarPlan(c.plan, c.posicion, ahora);
-  return {
+  return conEstancia<d.Caravana>({
     id: c.id, nombre: opcional(c.nombre), origenAsentamientoId: c.origenAsentamientoId, destinoAsentamientoId: c.destinoAsentamientoId, posicionActual: posicion, ruta,
     estado: ESTADO_CARAVANA[c.estado], tipo: TIPO_CARAVANA[c.tipo], origenCampamentoId: c.origenCampamentoId, faccionId: c.faccionId, titularId: c.titularId,
     escoltaIds: c.escoltaIds, escolta: c.escolta.length ? c.escolta.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
     escoltaMercenarios: c.escoltaMercenarios.length ? c.escoltaMercenarios.map((m) => ({ heroeId: m.heroeId, escuadras: m.escuadras.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) })) : undefined, carros: c.carros.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
     reservadaManual: c.reservadaManual, contenido: cantidades(c.contenido), caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs),
     encargo: c.encargo ? encargo(c.encargo) : undefined,
-  };
+  }, c.plan, ahora);
 }
 
 function parada(p: ParadaEncargo | undefined): d.ParadaEncargo | undefined {

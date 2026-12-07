@@ -121,13 +121,13 @@ describe('la formación de la escuadra', () => {
     const todas = formacionesPermitidas(['disciplina_formacion']);
     const h = htmlSelectorFormacion({ id: 'esc-3', formacion: 'cuna', enBatalla: false }, todas, esc);
     expect(h).toContain('data-base-formacion="esc-3"');
-    expect(h).toContain('<option value="cuna" selected>Cuña</option>');
+    expect(h).toMatch(/class="eleccion-op activo"[^>]*data-eleccion-valor="cuna"/);
     const batalla = htmlSelectorFormacion({ id: 'esc-3', formacion: 'cuna', enBatalla: true }, todas, esc);
     expect(batalla).not.toContain('<select');
     expect(sinEtiquetas(batalla)).toContain('Cuña en batalla');
     const sinTec = htmlSelectorFormacion({ id: 'esc-3', formacion: 'testudo', enBatalla: false }, formacionesPermitidas(null), esc);
-    expect(sinTec).toContain('<option value="testudo" selected disabled>Testudo (ya no la permite tu Facción)</option>');
-    expect(htmlSelectorFormacion({ id: 'esc-3', formacion: '', enBatalla: false }, todas, esc)).toContain('<option value="reposo" selected>En reposo</option>');
+    expect(sinTec).toMatch(/class="eleccion-op activo"[^>]*data-eleccion-valor="testudo" disabled>.*Testudo.*ya no la permite tu Facción/);
+    expect(htmlSelectorFormacion({ id: 'esc-3', formacion: '', enBatalla: false }, todas, esc)).toContain('<input type="hidden" data-base-formacion="esc-3" value="reposo" />');
   });
 
   test('los rechazos de elegir la formación, en castellano', () => {

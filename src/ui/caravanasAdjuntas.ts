@@ -10,6 +10,7 @@ import { radioDeReabastecimiento } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { AcuerdoTrueque, Caravana, Ejercito, LineaTrueque } from '../tiposDominio';
 import { ayuda } from './ayuda';
+import { htmlEleccion } from './eleccion';
 import type { Ejecutar } from './panelCarro';
 import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
 
@@ -77,11 +78,14 @@ function contenido(c: Caravana, e: Escapar): string {
 function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Escapar): string {
   const radio = radioDeReabastecimiento();
   // Se carga de una plaza de tu Facción a tu alcance (la propia siempre abre su puerta). Su almacén solo llega con la columna a su puerta; si no, el servidor topa.
-  const plazas = conocidos(p).filter((a) => a.faccionId === p.faccionId && distancia(a.posicion, col.posicionActual) <= radio);
+  const plazas = conocidos(p).filter((a) => a.faccionId === p.faccionId && distancia(a.posicion, col.posicionActual) <= radio)
+    .sort((x, y) => distancia(x.posicion, col.posicionActual) - distancia(y.posicion, col.posicionActual));
+  // Lo que hay de cada recurso en la más cercana (la elegida de entrada), si su almacén llega.
+  const almacen = [...p.asentamientos, ...p.asentamientosAvistados].find((x) => x.id === plazas[0]?.id)?.almacen;
   const cargar = plazas.length === 0
     ? `<small>Para cargar tienes que estar a ${radio} o menos de una plaza de tu Facción.</small>`
-    : `<select class="form-input" data-cc-plaza="${e(c.id)}">${plazas.map((a) => `<option value="${e(a.id)}">${e(a.nombre ?? a.id)}</option>`).join('')}</select>
-       <select class="form-input" data-cc-recurso="${e(c.id)}">${Object.keys(RECURSO_NOMBRE).map((r) => `<option value="${e(r)}">${icono(r)} ${e(nombre(r))}</option>`).join('')}</select>
+    : `${htmlEleccion(`data-cc-plaza="${e(c.id)}"`, plazas.map((a) => ({ valor: a.id, etiqueta: a.nombre ?? a.id, icono: '🏛', detalle: `a ${Math.ceil(distancia(a.posicion, col.posicionActual))}` })), undefined, e, 'fila', 'De qué plaza')}
+       ${htmlEleccion(`data-cc-recurso="${e(c.id)}"`, Object.keys(RECURSO_NOMBRE).map((r) => ({ valor: r, etiqueta: nombre(r), icono: icono(r), detalle: almacen ? `hay ${Math.floor(almacen[r]?.cantidad ?? 0)}` : undefined })), undefined, e, 'fichas', 'Recurso')}
        <input class="form-input" type="number" min="1" value="100" data-cc-cantidad="${e(c.id)}" /><button class="btn-secondary" type="button" data-cc="cargar" data-caravana="${e(c.id)}">Cargar</button>${htmlStock(p, plazas, e)}`;
   const entregas = truequesPendientes(p).map(({ acuerdo, faltan, destinoId }) => {
     const pos = conocidos(p).find((x) => x.id === destinoId)?.posicion;
@@ -125,8 +129,8 @@ export function cablearCaravanasAdjuntas(raiz: HTMLElement, p: ProyeccionJugador
       switch (boton.dataset.cc) {
         case 'entregar': tipo = 'entregarDeCaravana'; params = { ...base, acuerdoId: boton.dataset.acuerdo }; break;
         default: {
-          const asentamientoId = raiz.querySelector<HTMLSelectElement>(`select[data-cc-plaza="${caravanaId}"]`)?.value;
-          const recurso = raiz.querySelector<HTMLSelectElement>(`select[data-cc-recurso="${caravanaId}"]`)?.value;
+          const asentamientoId = raiz.querySelector<HTMLInputElement>(`[data-cc-plaza="${caravanaId}"]`)?.value;
+          const recurso = raiz.querySelector<HTMLInputElement>(`[data-cc-recurso="${caravanaId}"]`)?.value;
           const cantidad = Math.floor(Number(raiz.querySelector<HTMLInputElement>(`input[data-cc-cantidad="${caravanaId}"]`)?.value ?? 0));
           if (!asentamientoId || !recurso || !(cantidad >= 1)) { if (error) error.textContent = 'Elige de dónde cargar y una cantidad de 1 o más.'; return; }
           tipo = 'cargarCaravana'; params = { ...base, asentamientoId, recurso, cantidad };

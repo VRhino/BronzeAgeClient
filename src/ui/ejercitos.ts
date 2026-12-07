@@ -18,6 +18,7 @@ import { nombreDeHeroe } from './nombres';
 import { textoEnTiempoReal } from './estadoCliente';
 import { ocupacion, type Ejecutar } from './panelCarro';
 import { tropasReclutables } from '../apiCliente';
+import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
 import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
@@ -110,7 +111,7 @@ function htmlMiSituacion(p: ProyeccionJugador, mi: Ejercito | undefined, e: Esca
         ? `<div class="mapa-seleccion-acciones">
             ${mi.estado === 'marchando' ? '<button class="btn-secondary" type="button" data-ej="estacionar">Acampar aquí</button>' : ''}
             <button class="btn-secondary" type="button" data-ej="replegar">Replegar (cancelar y volver)</button></div>
-          ${resto.length > 0 ? `<div class="campamento-fila"><select class="form-input" id="ej-sucesor">${resto.map((x) => `<option value="${e(x.heroeId)}">${e(nombreDeHeroe(p, x.heroeId))}</option>`).join('')}</select><button class="btn-secondary" type="button" data-ej="ceder">Ceder el mando</button></div>` : ''}`
+          ${resto.length > 0 ? `<div class="campamento-fila">${htmlEleccion('id="ej-sucesor"', resto.map((x) => ({ valor: x.heroeId, etiqueta: nombreDeHeroe(p, x.heroeId) })), undefined, e, 'fila', 'Sucesor en el mando')}<button class="btn-secondary" type="button" data-ej="ceder">Ceder el mando</button></div>` : ''}`
         : '<button class="btn-secondary" type="button" data-ej="separarme">Separarme del ejército</button>'}`;
   }
   // Columna personal
@@ -227,7 +228,7 @@ export function cablearPanelEjercito(raiz: ParentNode, p: ProyeccionJugador, eje
         if (mi) void confirmar('Cancela la marcha y todos vuelven a su origen.', { titulo: '¿Replegar el ejército?', aceptar: 'Replegar' }).then((ok) => { if (ok) void enviar(b, 'replegarEjercito', { ejercitoId: mi.id }); });
         return;
       case 'ceder': {
-        const sucesorId = raiz.querySelector<HTMLSelectElement>('#ej-sucesor')?.value;
+        const sucesorId = raiz.querySelector<HTMLInputElement>('#ej-sucesor')?.value;
         if (mi && sucesorId) void enviar(b, 'cederLiderazgo', { ejercitoId: mi.id, heroeId: p.heroeId, sucesorId });
         return;
       }

@@ -80,8 +80,8 @@ async function arrancar(): Promise<void> {
   // lo que se puede seleccionar con un clic, con el radio de su aro
   const seleccionables = (): SeleccionEnVista[] => [
     // el aro, del tamaño de la maqueta, como en el juego (`huellas.ts`)
-    ...mundo.plazas.map((x) => ({ posicion: x.posicion, radio: radioDePlaza(x.radioCiudad, x.nivel) + HOLGURA_ARO })),
-    ...mundo.pueblos.map((x) => ({ posicion: x.posicion, radio: radioDePueblo(x.aldea) + HOLGURA_ARO })),
+    ...mundo.plazas.map((x) => ({ posicion: x.posicion, radio: radioDePlaza(x.nivel, x.muralla) + HOLGURA_ARO })),
+    ...mundo.pueblos.map((x) => ({ posicion: x.posicion, radio: radioDePueblo(x.aldea, x.nivel) + HOLGURA_ARO })),
     ...mundo.avanzadas.map((x) => ({ posicion: x.posicion, radio: radioDeAvanzada(x.etapa) + HOLGURA_ARO })),
     ...mundo.obras.map((x) => ({ posicion: x.posicion, radio: radioDeObra() + HOLGURA_ARO })),
     ...mundo.alijos.map((x) => ({ posicion: x.posicion, radio: radioDeAlijo() + HOLGURA_ARO })),

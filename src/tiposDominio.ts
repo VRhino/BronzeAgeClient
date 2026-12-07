@@ -299,6 +299,12 @@ export interface Asentamiento {
     politica: string; libreDesde?: number; estado: string; coberturaInstantanea: number; coberturaMedia: number; tramoDesde: number;
     mortalidad: boolean; umbralRecuperacion: number; enRecuperacion: boolean; bonusBonanza: number; crecimiento: number; talleres: number; recaudacion: number;
   };
+  /** Lo que pide el mantenimiento de la plaza por minuto ahora (contrato 0.47.0), en unidades por recurso. Si algo no llega, se paga lo que hay y baja el medidor.
+   * En la gracia de la plaza recién fundada (`fundadoEn` + `MANTENIMIENTO.graciaMinutos`) y ocupada no se cobra. De dentro y de la plaza propia. */
+  mantenimiento?: Record<string, number>;
+  /** La mano de obra (contrato 0.47.0): cuánto de lo que piden los edificios cubren sus habitantes. Ratios en tanto por uno; `requeridos*` en personas.
+   * Los pesants trabajan extractores, granjas, Leñeras, Molino, Horno y los pueblos (`requeridosPueblos` es su parte); los artesanos, los talleres. */
+  manoDeObra?: { ratioPesants: number; ratioArtesanos: number; requeridosPesants: number; requeridosPueblos: number; requeridosArtesanos: number };
   /** La advertencia de solvencia del nivel siguiente (contrato 0.21.0): cada recurso del mantenimiento de ese nivel que lo que llega por minuto no cubre.
    * No bloquea el ascenso. Ausente = lo cubre todo o está en el nivel máximo. */
   insolvenciaAscenso?: { recurso: string; llega: number; pide: number }[];
@@ -403,6 +409,8 @@ export interface Caravana {
    * que su ejército dejó en una plaza de la Facción al `guarnecer`: sigue siendo de su origen, no la usa la
    * anfitriona. Sin interfaz que lo lea todavía — el mapa solo pinta la posición. */
   estado?: 'disponible' | 'preparando' | 'adjunta' | 'aparcada' | 'en_transito' | 'retornando' | 'esperando';
+  /** Dentro de una plaza mientras descarga, con su plan aún sin empezar (el carro de acarreo que entrega): no está en el mapa. */
+  enEstancia?: true;
   /** Su ruta o envío automático (motor 2c4bca6, Comercio_Caravanas §5.8): solo en las propias. `esperando` = dentro de una parada. */
   encargo?: Encargo;
   /** `construccion` = Caravana de Fundación (Doc 1.8): la de un campamento y la que lanza una plaza son la misma entidad. */

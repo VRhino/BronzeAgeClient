@@ -4,7 +4,11 @@
 // con clics en el mapa, tantas veces como quiera (backend 2026-10-08). La tropa y la carga las pone el formulario de salida que lo rodea (`leerSeleccion`).
 // Lo elegido vive aquí, fuera del HTML, para sobrevivir a los repintados del sondeo; los cambios se aplican al DOM sin repintar.
 import type { ProyeccionJugador } from '../apiCliente';
+import type { ContratoMercenario } from '../tiposDominio';
 import { ayuda } from './ayuda';
+import { iconoTropa } from './iconosTropa';
+import { nombreDeHeroe } from './nombres';
+import { juntos } from './sequitoReglas';
 import { htmlConvocatoriasAbiertas } from './convocatoria';
 import { POLITICA } from './ejercitos';
 import { pintar } from './repintado';
@@ -17,11 +21,29 @@ const eleccion: { ejercito: boolean; politica: Politica } = { ejercito: false, p
 
 export interface Seleccion { escuadronIds: string[]; carga: Record<string, number> }
 
-/** El HTML es constante (la lista de convocatorias se rellena aparte con `actualizarConvocatorias`): así el sondeo no repinta la pestaña ni borra lo que has marcado. */
+/** Los de tu Séquito con la orden «Contigo» que están contigo aquí dentro: al salir, el motor los suma a tu columna y la hace ejército (`sequito/contigo.rs`). */
+export const contigoAlSalir = (p: ProyeccionJugador): ContratoMercenario[] =>
+  (p.heroe.sequito ?? []).filter((c) => c.orden?.tipo === 'unirse' && c.orden.objetivo?.campo === 'heroeId' && c.orden.objetivo.id === p.heroeId && juntos(p, c));
+
+/** «Sales en ejército con»: una carta por mercenario «Contigo», con «Quitar» si se le puede dejar guardando la plaza en la que estáis (tuya o de tu Facción). */
+function htmlConContigo(p: ProyeccionJugador, van: ContratoMercenario[], e: Escapar): string {
+  const u = p.heroe.ubicacion;
+  const plaza = u?.tipo === 'asentamiento' && p.faccionId ? u.asentamientoId : null;
+  // shortcut: enseña todas sus escuadras; el motor saca las que caben en su Liderazgo o las de su loadout fijado (`conducta::que_lleva`). Mejorar si la proyección publica cuáles saldrían.
+  return `<label class="form-check"><input type="radio" name="salida-modo" value="personal" checked /> Sales en ejército con:${ayuda('salida:contigo', 'Los de tu Séquito con la orden «Contigo» salen contigo y tu columna sale como ejército. Quítalos y se quedan guardando la plaza; sin ninguno, vuelves a salir en columna personal.')}</label>
+    <ul class="conv-integrantes">${van.map((c) => {
+      const escuadras = c.escuadras ?? [];
+      return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><span>${escuadras.reduce((t, x) => t + x.cantidad, 0)} hombres</span>${plaza ? `<button class="btn-secondary" type="button" data-salida-seq-quitar="${e(c.mercenarioId)}" data-plaza="${e(plaza)}">Quitar</button>` : ''}</div>
+        <div class="conv-integrante-tropas">${escuadras.map((x) => `<span class="conv-integrante-tropa" title="${e(`${x.cantidad} hombres · nivel ${x.nivel}`)}">${iconoTropa(x.tropaId, 26)}</span>`).join('') || '<small>Sin tropa</small>'}</div></li>`;
+    }).join('')}</ul>`;
+}
+
+/** El HTML solo cambia con tus «Contigo» (la lista de convocatorias se rellena aparte con `actualizarConvocatorias`): así el sondeo no repinta la pestaña ni borra lo que has marcado. */
 export function htmlSalidaComoEjercito(p: ProyeccionJugador, e: Escapar): string {
+  const van = contigoAlSalir(p);
   return `<div class="salida-ejercito">
     <strong class="heroe-sub">Cómo sales${ayuda('salida:modo', '<strong>Columna personal</strong>: por tu cuenta, con el rumbo libre.<br><strong>Ejército</strong>: salís juntos varios héroes de tu Facción; lo dirige su Líder con clics en el mapa.<br>Para unirte a uno que se prepara, pulsa «Unirme»: sales con la tropa y la carga que marques aquí abajo. Para convocar el tuyo, elige quién puede unirse y pulsa «Convocar ejército». Un ejército espera dentro, sin límite de tiempo, hasta que su Líder pulse «Salir con el ejército» o cancele. Necesita al menos una escuadra. Un ejército lo componen ciudadanos de una sola Facción.')}</strong>
-    <label class="form-check"><input type="radio" name="salida-modo" value="personal" checked /> Columna personal</label>
+    ${van.length > 0 ? htmlConContigo(p, van, e) : '<label class="form-check"><input type="radio" name="salida-modo" value="personal" checked /> Columna personal</label>'}
     <label class="form-check"><input type="radio" name="salida-modo" value="ejercito" /> Ejército</label>
     <div data-salida-ejercito hidden>
       ${p.faccionId ? '' : '<p class="asent-lado-nota"><strong>No tienes Facción: nadie podrá unirse a tu ejército.</strong></p>'}
@@ -64,6 +86,10 @@ export function cablearSalidaComoEjercito(
     const mensaje = await ejecutar(tipo, params);
     if (mensaje) { b.disabled = false; avisar(mensaje); }
   };
+  // Quitar a un «Contigo» de la salida: se queda guardando la plaza (`ordenarMercenario`, la orden «Guardar» de Tu Séquito). `quitarDelEjercito` no vale aquí:
+  // el motor solo lo admite para el que se añadió a una convocatoria (`anadido`).
+  raiz.querySelectorAll<HTMLButtonElement>('[data-salida-seq-quitar]').forEach((b) => b.addEventListener('click', () =>
+    void enviar(b, 'ordenarMercenario', { mercenarioIds: [b.dataset.salidaSeqQuitar], tipo: 'guardar', objetivo: { asentamientoId: b.dataset.plaza } })));
   // En modo ejército el botón principal convoca, y el formulario de salida no llega a salir.
   boton?.addEventListener('click', (ev) => {
     if (!eleccion.ejercito) return;

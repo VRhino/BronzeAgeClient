@@ -10,6 +10,7 @@ import type { Asentamiento, CampamentoMercenarios, ContratoMercenario, EventoDom
 import { ayuda } from './ayuda';
 import { fuentesDeContrato, type FuenteDeContrato, type PagarContratoCon } from './columnaQuePaga';
 import { confirmar } from './dialogo';
+import { htmlEleccion } from './eleccion';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { iconoMini } from './iconosTropa';
 import { pintarLoQueDecides } from './mercenarioDecide';
@@ -186,7 +187,7 @@ export function textoDeObjetivo(p: ProyeccionJugador, o?: ObjetivoMercenario): s
   }
 }
 
-interface Opcion { valor: string; etiqueta: string; plaza?: string; posicion?: Point; liderId?: string; bandidos?: boolean }
+interface Opcion { valor: string; etiqueta: string; detalle?: string; plaza?: string; posicion?: Point; liderId?: string; bandidos?: boolean }
 const clave = (o: ObjetivoMercenario | undefined): string => (o ? `${o.campo}:${o.id ?? ''}` : '');
 
 /** Las Facciones en guerra con la tuya (relación de guerra activa). */
@@ -234,12 +235,12 @@ function objetivosAtacables(p: ProyeccionJugador): Opcion[] {
   ];
 }
 
-/** Ordena por cercanía y pone la distancia en la etiqueta: en un mapa grande, lo primero que se mira es qué queda a mano. */
+/** Ordena por cercanía y pone la distancia como detalle del chip: en un mapa grande, lo primero que se mira es qué queda a mano. */
 export function porCercania(p: ProyeccionJugador, lista: Opcion[]): Opcion[] {
   const yo = miPosicion(p);
   if (!yo) return lista;
   const d = (o: Opcion): number => (o.posicion ? Math.hypot(o.posicion.x - yo.x, o.posicion.y - yo.y) : Infinity);
-  return [...lista].sort((a, b) => d(a) - d(b)).map((o) => (Number.isFinite(d(o)) ? { ...o, etiqueta: `${o.etiqueta} · a ${Math.round(d(o))} u` } : o));
+  return [...lista].sort((a, b) => d(a) - d(b)).map((o) => (Number.isFinite(d(o)) ? { ...o, detalle: `a ${Math.round(d(o))} u` } : o));
 }
 
 // ── quién puede (§3.2 y §6.5): el cliente lo adelanta para no ofrecer lo que se va a rechazar ──
@@ -311,8 +312,17 @@ export function puedeSacarDeCaravana(p: ProyeccionJugador, a: Asentamiento, hero
 
 // ── utilidades de formulario ──
 
-export const htmlSelect = (atributos: string, opciones: Opcion[], e: Escapar, vacio = 'Ninguno a la vista', clase = ''): string =>
-  `<select class="form-input${clase ? ` ${clase}` : ''}" ${atributos}${opciones.length ? '' : ' disabled'}>${opciones.length ? opciones.map((o) => `<option value="${e(o.valor)}">${e(o.etiqueta)}</option>`).join('') : `<option value="">${e(vacio)}</option>`}</select>`;
+/** Objetivos, lugares y héroes como chips en una fila con desplazamiento (el input oculto lleva `atributos`); sin opciones, `vacio`. */
+export const htmlSelect = (atributos: string, opciones: Opcion[], e: Escapar, vacio = 'Ninguno a la vista'): string =>
+  opciones.length ? htmlEleccion(atributos, opciones, undefined, e, 'fila') : `<input type="hidden" ${atributos} value="" />${vacio ? `<small class="asent-lado-nota">${e(vacio)}</small>` : ''}`;
+
+/** Los lugares para «Ir a» como chips, de más cerca a más lejos, con «Donde estás» delante (los campos x e y empiezan ahí). El valor es «x,y». */
+export function htmlLugares(atributos: string, p: ProyeccionJugador, lista: Opcion[], e: Escapar): string {
+  const yo = miPosicion(p);
+  const punto = (q: Point): string => `${Math.round(q.x)},${Math.round(q.y)}`;
+  const lugares = porCercania(p, lista).filter((x) => x.posicion).map((x) => ({ ...x, valor: punto(x.posicion!) }));
+  return lugares.length ? htmlEleccion(atributos, [...(yo ? [{ valor: punto(yo), etiqueta: 'Donde estás', icono: '📍' }] : []), ...lugares], undefined, e, 'fila', 'Un lugar tuyo') : '';
+}
 
 /** `campo:id` → `{ campo: id }`, la forma del `oneof` que traduce `ordenes.ts`. */
 export function objetivoDe(valor: string | undefined): Record<string, string> | null {
@@ -404,7 +414,8 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   // Con el vale la firma sale gratis, pero solo la de sus días: ni otro plazo ni el permanente.
   const conVale = fuente?.vale !== undefined;
   const precio = (plazo?: number) => { const t = o.tarifas.find((x) => x.plazoDias === plazo); return conVale ? (plazo === fuente!.vale ? 0 : undefined) : t && (enMonedas ? t.monedas : t.oro); };
-  const fichas = [...PLAZOS.map((d) => ({ valor: String(d), texto: dias(d), oro: precio(d) })), { valor: 'perm', texto: 'Permanente', oro: precio(undefined) }]
+  // «Permanente» solo a quien puede firmarlo (Rey o Embajador que reside en una plaza).
+  const fichas = [...PLAZOS.map((d) => ({ valor: String(d), texto: dias(d), oro: precio(d) })), ...(disponibles.includes('permanente') ? [{ valor: 'perm', texto: 'Permanente', oro: precio(undefined) }] : [])]
     .map((f) => {
       const elegida = puede && (conVale ? f.valor === String(fuente!.vale) : trabajo === 'permanente' ? f.valor === 'perm' : f.valor === String(el.plazo));
       const falta = f.oro !== undefined && f.oro > carro;
@@ -466,7 +477,7 @@ export function htmlTablonMercenarios(p: ProyeccionJugador, tablon: OfertaMercen
   const bolsa = !fuente
     ? `<span class="merc-bolsa merc-bolsa-sin" title="${e(region ? SIN_PAGO_REGION : SIN_PAGO)}">🪙 sin oro a mano</span>`
     : fuentes.length > 1
-      ? `<label class="merc-bolsa merc-pagar"><span>Pagar con</span><select class="form-input" data-merc-pagar>${fuentes.map((f) => `<option value="${f.pagarCon}"${f === fuente ? ' selected' : ''}>${e(conMayuscula(f.nombre))} (${f.vale !== undefined ? `🎫 ×${f.saldo}` : f.enMonedas ? `💰 ${f.saldo.toLocaleString('es-ES')}` : `🪙 ${oro(f.saldo)}`})</option>`).join('')}</select></label>`
+      ? `<div class="merc-bolsa merc-pagar"><span>Pagar con</span>${htmlEleccion('data-merc-pagar', fuentes.map((f) => ({ valor: f.pagarCon, etiqueta: conMayuscula(f.nombre), detalle: f.vale !== undefined ? `🎫 ×${f.saldo}` : f.enMonedas ? `💰 ${f.saldo.toLocaleString('es-ES')}` : `🪙 ${oro(f.saldo)}` })), fuente.pagarCon, e, 'chips', 'Pagar con')}</div>`
       : fuente.vale !== undefined
         ? `<span class="merc-bolsa" title="Paga entera la firma de un contrato de ${fuente.vale} días">🎫 ${e(fuente.nombre)}</span>`
       : fuente.enMonedas
@@ -617,8 +628,12 @@ function htmlContrato(p: ProyeccionJugador, a: Asentamiento, c: ContratoMercenar
   // La prórroga se paga con oro (el carro o el almacén personal, como diga el motor) o, si tienes, con tus monedas (tanda 69).
   const misMonedas = p.heroe.monedas ?? 0;
   const pagoProrroga = gestiona && misMonedas > 0
-    ? `<select class="form-input merc-mini" data-merc-prorroga-pago="${id}" title="Con qué pagas la prórroga: oro, o tus monedas (tienes ${misMonedas.toLocaleString('es-ES')}) a la tarifa en monedas"><option value="">🪙 Con oro</option><option value="monedas">💰 Con monedas</option></select>`
+    ? htmlEleccion(`data-merc-prorroga-pago="${id}"`, [
+      { valor: '', etiqueta: 'Con oro', icono: '🪙', titulo: 'Con el oro del carro o de tu almacén personal' },
+      { valor: 'monedas', etiqueta: 'Con monedas', icono: '💰', detalle: `tienes ${misMonedas.toLocaleString('es-ES')}`, titulo: 'Con tus monedas, a la tarifa en monedas' },
+    ], '', e, 'chips', 'Con qué pagas la prórroga')
     : '';
+  const plazosProrroga = gestiona ? htmlEleccion(`data-merc-prorroga="${id}"`, PLAZOS.map((d) => ({ valor: String(d), etiqueta: `+${dias(d)}` })), undefined, e, 'chips', 'Días de prórroga') : '';
   return `<article class="merc-contrato${marcados.has(c.mercenarioId) ? ' marcado' : ''}${pronto ? ' pronto' : ''}${c.finAplazado ? ' acabado' : ''}">
     <div class="merc-contrato-cab">
       <label${marcable ? ' title="Marcar para darle una orden"' : c.comandanteId ? ' title="Cedido: solo le manda su comandante"' : ' title="Ninguno de tus cargos le da órdenes"'}><input type="checkbox" data-merc-marcado="${id}"${marcados.has(c.mercenarioId) ? ' checked' : ''}${marcable ? '' : ' disabled'}></label>
@@ -636,9 +651,9 @@ function htmlContrato(p: ProyeccionJugador, a: Asentamiento, c: ContratoMercenar
     <footer class="merc-acciones">
       <small class="merc-firma">✍ ${e(nombreDeHeroe(p, c.firmadoPorId))}, ${e(textoDePuesto(p, c.puestoFirma))}${c.renombre ? ` · +${c.renombre} de renombre al acabar` : ''}</small>
       <span class="merc-acciones-botones">
-      ${permanente ? '' : `<select class="form-input merc-mini" data-merc-prorroga="${id}"${gestiona ? '' : ' disabled'}>${PLAZOS.map((d) => `<option value="${d}">+${dias(d)}</option>`).join('')}</select>${pagoProrroga}<button class="btn-secondary" type="button" data-merc-prorrogar="${id}"${gestiona ? '' : ' disabled'} title="${gestiona ? 'En persona: en su campamento base, con el carro de tu columna o, si resides allí y estás dentro, con tu almacén personal; o con tu columna junto a la suya, con el carro de la columna. Con monedas, en cualquiera de esos sitios. Pagas la tarifa de hoy.' : sinGestion}">Prorrogar</button>`}
+      ${permanente ? '' : `${plazosProrroga}${pagoProrroga}<button class="btn-secondary" type="button" data-merc-prorrogar="${id}"${gestiona ? '' : ' disabled'} title="${gestiona ? 'En persona: en su campamento base, con el carro de tu columna o, si resides allí y estás dentro, con tu almacén personal; o con tu columna junto a la suya, con el carro de la columna. Con monedas, en cualquiera de esos sitios. Pagas la tarifa de hoy.' : sinGestion}">Prorrogar</button>`}
       ${htmlCesion(p, c, yo, e)}
-      ${permanente && !c.comandanteId && (yo.rey || yo.embajador) && !c.finAplazado ? `${htmlSelect(`data-merc-mudar-a="${id}"`, otrasPlazas, e, 'Sin otra plaza', 'merc-mini')}<button class="btn-secondary" type="button" data-merc-mudar="${id}"${otrasPlazas.length ? '' : ' disabled'} title="A distancia y sin espera">Mudar</button>` : ''}
+      ${permanente && !c.comandanteId && (yo.rey || yo.embajador) && !c.finAplazado ? `${htmlSelect(`data-merc-mudar-a="${id}"`, porCercania(p, otrasPlazas), e, 'Sin otra plaza')}<button class="btn-secondary" type="button" data-merc-mudar="${id}"${otrasPlazas.length ? '' : ' disabled'} title="A distancia y sin espera">Mudar</button>` : ''}
       <button class="btn-secondary merc-peligro" type="button" data-merc-despedir="${id}"${gestiona ? '' : ' disabled'} title="${gestiona ? 'A distancia. No se devuelve nada.' : sinGestion}">Despedir</button>
       </span>
     </footer>
@@ -658,7 +673,7 @@ function htmlCesion(p: ProyeccionJugador, c: ContratoMercenario, yo: Puestos, e:
   if (!manda) return '';
   // A un ciudadano sin marca (los bots los rechaza el motor: `mercenario.solo_jugadores`), también a ti.
   const miembros = (p.facciones.find((f) => f.id === p.faccionId)?.miembros ?? []).filter((m) => !m.marca).map((m) => ({ valor: m.heroeId, etiqueta: nombreDeHeroe(p, m.heroeId) }));
-  return `${htmlSelect(`data-merc-ceder-a="${id}"`, miembros, e, 'Nadie', 'merc-mini')}<button class="btn-secondary" type="button" data-merc-ceder="${id}" title="Pasa a su Séquito si acepta en 48 h">Ceder</button>`;
+  return `${htmlSelect(`data-merc-ceder-a="${id}"`, miembros, e, 'Nadie')}<button class="btn-secondary" type="button" data-merc-ceder="${id}" title="Pasa a su Séquito si acepta en 48 h">Ceder</button>`;
 }
 
 /** La barra de órdenes: solo se encienden las que admiten todos los marcados, y el objetivo se elige entre los que valen. */
@@ -685,7 +700,7 @@ function htmlBarraOrdenes(p: ProyeccionJugador, contratos: ContratoMercenario[],
     return `<button type="button" class="merc-orden${t === tipoElegido && vale ? ' activo' : ''}" data-merc-tipo="${t}"${vale ? '' : ' disabled'} title="${e(ORDEN[t]!.texto + porque)}"><span>${ORDEN[t]!.icono}</span>${ORDEN[t]!.nombre}</button>`;
   }).join('');
   const objetivo = tipoElegido === 'ir_a'
-    ? `<span class="merc-punto"><select class="form-input" data-merc-lugar><option value="">Un lugar tuyo…</option>${porCercania(p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas]).filter((x) => x.posicion).map((x) => `<option data-x="${Math.round(x.posicion!.x)}" data-y="${Math.round(x.posicion!.y)}">${e(x.etiqueta)}</option>`).join('')}</select>x <input class="form-input merc-num" type="number" data-merc-x value="${Math.round(yoPos?.x ?? 0)}"> y <input class="form-input merc-num" type="number" data-merc-y value="${Math.round(yoPos?.y ?? 0)}"></span>`
+    ? `<span class="merc-punto">${htmlLugares('data-merc-lugar', p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas], e)}x <input class="form-input merc-num" type="number" data-merc-x value="${Math.round(yoPos?.x ?? 0)}"> y <input class="form-input merc-num" type="number" data-merc-y value="${Math.round(yoPos?.y ?? 0)}"></span>`
     : htmlSelect(`data-merc-orden-objetivo="${tipoElegido}"`, porCercania(p, objetivosDe(tipoElegido)), e, fijos.length > 1 ? 'Los marcados guardan cosas distintas' : 'Ninguno a la vista');
   const nota = tipoElegido === 'ir_a' ? 'Elige un lugar tuyo o escribe el punto (empieza en tu posición).'
     : elegidos.some((c) => c.trabajo === 'defender') && tipoElegido === 'atacar' ? 'Un defensor solo ataca lo que esté cerca de lo que defiende.' : '';
@@ -750,11 +765,11 @@ export function cablearMercenariosPlaza(raiz: HTMLElement, p: ProyeccionJugador,
     repintar();
   });
   raiz.querySelector('[data-merc-ninguno]')?.addEventListener('click', () => { marcados.clear(); repintar(); });
-  raiz.querySelector<HTMLSelectElement>('[data-merc-lugar]')?.addEventListener('change', (ev) => {
-    const o = (ev.target as HTMLSelectElement).selectedOptions[0];
-    if (!o?.dataset.x) return;
-    raiz.querySelector<HTMLInputElement>('[data-merc-x]')!.value = o.dataset.x;
-    raiz.querySelector<HTMLInputElement>('[data-merc-y]')!.value = o.dataset.y!;
+  raiz.querySelector<HTMLInputElement>('[data-merc-lugar]')?.addEventListener('change', (ev) => {
+    const [x, y] = (ev.target as HTMLInputElement).value.split(',');
+    if (!y) return;
+    raiz.querySelector<HTMLInputElement>('[data-merc-x]')!.value = x!;
+    raiz.querySelector<HTMLInputElement>('[data-merc-y]')!.value = y;
   });
   raiz.querySelectorAll<HTMLButtonElement>('[data-merc-tipo]').forEach((b) => b.addEventListener('click', () => { tipoElegido = b.dataset.mercTipo!; repintar(); }));
   con('[data-merc-ordenar]', 'ordenarMercenario', () => {

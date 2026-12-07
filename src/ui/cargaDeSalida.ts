@@ -27,12 +27,17 @@ export function htmlCargaDeSalida(disponible: Record<string, number>, de: string
         <span class="reserva-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span>
         <span class="reserva-cuerpo"><b>${e(RECURSO_NOMBRE[r] ?? r)}</b><small>hay ${Math.floor(n)}</small></span>
         <input class="form-input" type="number" min="0" max="${Math.max(Math.floor(n), Math.floor(valores[r] ?? 0))}" value="${Math.floor(valores[r] ?? 0)}" data-carga="${e(r)}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)} al carro" />
+        ${[10, 50, 100].map((k) => `<button class="carga-todo" type="button" data-carga-mas="${k}" data-carga-de="${e(r)}">+${k}</button>`).join('')}
         <button class="carga-todo" type="button" data-carga-todo="${e(r)}">Todo</button>
       </div>`).join('')}</div>`}
   </div>`;
 }
 
-/** Cablea el total en vivo y los botones «Todo» (limitados a lo que cabe en el carro); `leerCarga` devuelve el mapa a enviar. */
+/** Lo que queda en una ficha al sumarle `suma` (`Infinity` es «Todo»): topado a lo que hay (`max`) y a lo que cabe en el carro con lo demás (`otros`). */
+export const topeDeCarga = (actual: number, suma: number, max: number, capacidad: number, otros: number): number =>
+  Math.max(0, Math.min(actual + suma, max, capacidad - otros));
+
+/** Cablea el total en vivo y los botones +10/+50/+100 y «Todo» (limitados a lo que cabe en el carro); `leerCarga` devuelve el mapa a enviar. */
 export function cablearCargaDeSalida(raiz: HTMLElement): void {
   const entradas = Array.from(raiz.querySelectorAll<HTMLInputElement>('input[data-carga]'));
   const total = raiz.querySelector<HTMLElement>('[data-carga-total]');
@@ -46,11 +51,11 @@ export function cablearCargaDeSalida(raiz: HTMLElement): void {
     entradas.forEach((i) => i.closest('.carga-ficha')?.classList.toggle('con', (Number(i.value) || 0) > 0));
   };
   entradas.forEach((i) => i.addEventListener('input', actualizar));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-carga-todo]').forEach((b) =>
+  raiz.querySelectorAll<HTMLButtonElement>('[data-carga-todo], [data-carga-mas]').forEach((b) =>
     b.addEventListener('click', () => {
-      const entrada = entradas.find((i) => i.dataset.carga === b.dataset.cargaTodo)!;
+      const entrada = entradas.find((i) => i.dataset.carga === (b.dataset.cargaTodo ?? b.dataset.cargaDe))!;
       const otros = ocupado + entradas.reduce((a, i) => a + (i === entrada ? 0 : Number(i.value) || 0), 0);
-      entrada.value = String(Math.max(0, Math.min(Number(entrada.max), capacidad - otros)));
+      entrada.value = String(topeDeCarga(Number(entrada.value) || 0, b.dataset.cargaMas ? Number(b.dataset.cargaMas) : Infinity, Number(entrada.max), capacidad, otros));
       actualizar();
     })
   );

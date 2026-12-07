@@ -2,7 +2,9 @@
 // la acepta el Rey de B; su «sí» es su voto. Vive en la pestaña Facción. Quien valida es el backend (vasalla de un tercero, ya hay propuesta…): su rechazo sale tal cual.
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Faccion } from '../tiposDominio';
+import { svgSigilo } from '../sigilo/sigilo';
 import { ayuda } from './ayuda';
+import { htmlEleccion } from './eleccion';
 import { caduca, crearEnvio, type Ejecutar } from './panelAnexion';
 
 /** Las propuestas que recibes (Rey: aceptar o rechazar), las que haces (Rey: retirar) y el formulario para proponer. Vacío si no hay nada que hacer. */
@@ -23,9 +25,9 @@ export function htmlFusion(proyeccion: ProyeccionJugador, faccion: Faccion, esca
     ? `<button class="btn-secondary" type="button" data-fusion-retirar="${escaparHtml(p.id)}">Retirar</button>`
     : ''}</div>`;
   const formulario = esRey && candidatas.length > 0
-    ? `<div class="faction-list-item"><select id="sel-fusion" class="form-input">${candidatas.map((f) => `<option value="${escaparHtml(f.id)}" data-rey="${escaparHtml(f.reyId ?? '')}">${escaparHtml(f.nombre)}</option>`).join('')}</select>` +
+    ? `<div class="faction-list-item faction-list-item-texto">${htmlEleccion('id="sel-fusion"', candidatas.map((f) => ({ valor: f.id, etiqueta: f.nombre, icono: svgSigilo(f.sigilo, 22) })), undefined, escaparHtml, 'chips', 'Facción con la que fusionarte')}` +
       `<input id="nombre-fusion" class="form-input" type="text" maxlength="32" placeholder="Nombre de la Facción nueva" />` +
-      `<select id="rey-fusion" class="form-input"><option value="yo">Rey: tú</option><option value="otro">Rey: el de la otra Facción</option></select>` +
+      htmlEleccion('id="rey-fusion"', [{ valor: 'yo', etiqueta: 'Rey: tú', icono: '👑' }, { valor: 'otro', etiqueta: 'Rey: el de la otra Facción', icono: '🤝' }], 'yo', escaparHtml, 'chips', 'Rey de la nueva') +
       `<button id="btn-proponer-fusion" class="btn-secondary" type="button">Proponer fusión</button></div>`
     : '';
 
@@ -37,9 +39,9 @@ export function htmlFusion(proyeccion: ProyeccionJugador, faccion: Faccion, esca
 export function cablearFusion(raiz: ParentNode, proyeccion: ProyeccionJugador, ejecutar: Ejecutar, avisar: (mensaje: string) => void): void {
   const enviar = crearEnvio(raiz, 'error-fusion', ejecutar, avisar);
   raiz.querySelector<HTMLButtonElement>('#btn-proponer-fusion')?.addEventListener('click', (ev) => {
-    const seleccion = raiz.querySelector<HTMLSelectElement>('#sel-fusion');
-    const reyDeLaOtra = seleccion?.selectedOptions[0]?.dataset.rey;
-    const nuevoReyId = raiz.querySelector<HTMLSelectElement>('#rey-fusion')?.value === 'otro' ? reyDeLaOtra : proyeccion.heroeId;
+    const seleccion = raiz.querySelector<HTMLInputElement>('#sel-fusion');
+    const reyDeLaOtra = proyeccion.facciones.find((f) => f.id === seleccion?.value)?.reyId ?? undefined;
+    const nuevoReyId = raiz.querySelector<HTMLInputElement>('#rey-fusion')?.value === 'otro' ? reyDeLaOtra : proyeccion.heroeId;
     const nuevoNombre = raiz.querySelector<HTMLInputElement>('#nombre-fusion')?.value.trim() ?? '';
     if (seleccion?.value && nuevoReyId && proyeccion.faccionId) {
       void enviar(ev.currentTarget as HTMLButtonElement, 'proponerFusion', { faccionAId: proyeccion.faccionId, faccionBId: seleccion.value, nuevoNombre, nuevoReyId });

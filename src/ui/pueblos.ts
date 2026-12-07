@@ -33,7 +33,7 @@ import { nombreDeHeroe } from './nombres';
 import { chipLiderazgo } from './liderazgo';
 import { confirmar } from './dialogo';
 import { iconoEnFila } from './iconosTropa';
-import { ICONO_CARRETA, barraAvance, chipsDeCoste, medallonNivel } from './juegoVisual';
+import { ICONO_CARRETA, barraAvance, chipRinde, chipsDeCoste, medallonNivel } from './juegoVisual';
 import { mostrar as mostrarAviso } from './avisos';
 import { cablearPuertaDeAvanzada, claveDeEtapa, faccionAmiga, iconoDeAvanzada, htmlEleccionDeTropa, madreDe, nombreDeEtapa, puertaDeAvanzada, reglasDeObra as reglasDeObraDeAvanzada } from './avanzadas';
 import { htmlAccionesPuerta, type AccionPuerta, type VentanaPuerta } from './accionesPuerta';
@@ -406,6 +406,7 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
     // la fertilidad hace crecer las granjas; a la cría no le cambia nada (la ganadera, motor 3d05872)
     x.fertilidad !== undefined && cult.granjas ? `<span class="obra-chip" title="Fertilidad del punto de la aldea">🌱 ${coma(x.fertilidad)}</span>` : '',
     aldea ? '' : chipDeExtraccion(x, e),
+    chipRinde(a.manoDeObra?.ratioPesants, e(`pesants en ${a.nombre ?? 'la plaza'}`)),
     deAhora && cult.granjas ? `<span class="obra-chip" title="Granjas de la aldea">${RECURSO_ICONO[cult.produce] ?? '🌾'} ${deAhora.granjas} granja${deAhora.granjas === 1 ? '' : 's'}</span>` : '',
     deAhora && cult.corrales ? `<span class="obra-chip" title="Corrales de la aldea">🐄 ${deAhora.corrales} corral${deAhora.corrales === 1 ? '' : 'es'}</span>` : '',
   ].join('');

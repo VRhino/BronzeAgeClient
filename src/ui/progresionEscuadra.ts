@@ -8,6 +8,7 @@
 //    congeló la suya). Cómo es cada una lo decide Conquest.
 import { bloqueDeDatos } from '../apiCliente';
 import type { Escuadron } from '../tiposDominio';
+import { htmlEleccion } from './eleccion';
 
 type Escapar = (valor: string) => string;
 
@@ -61,7 +62,18 @@ export function htmlSelectorFormacion(s: Pick<Escuadron, 'id' | 'formacion' | 'e
   const actual = s.formacion || permitidas[0]?.id || 'reposo';
   if (s.enBatalla) return `<span class="base-formacion" title="La formación se congeló al empezar la batalla">⛨ ${e(nombreDeFormacion(actual))} <em class="heroe-marca">en batalla</em></span>`;
   if (permitidas.length <= 1) return '';
-  // Una elegida que la Facción ya no permite (perdió la tecnología) se sigue viendo, marcada: en la batalla irá la de reposo.
-  const fuera = permitidas.some((f) => f.id === actual) ? '' : `<option value="${e(actual)}" selected disabled>${e(nombreDeFormacion(actual))} (ya no la permite tu Facción)</option>`;
-  return `<label class="base-formacion" title="La formación que adopta en la batalla, si su tropa la tiene; si no, la de reposo"><span>⛨</span><select class="form-input" data-base-formacion="${e(s.id)}" aria-label="Formación">${fuera}${permitidas.map((f) => `<option value="${e(f.id)}"${f.id === actual ? ' selected' : ''}>${e(f.nombre)}</option>`).join('')}</select></label>`;
+  // Una elegida que la Facción ya no permite (perdió la tecnología) se sigue viendo, marcada y apagada: en la batalla irá la de reposo.
+  const fuera = permitidas.some((f) => f.id === actual) ? [] : [{ valor: actual, etiqueta: nombreDeFormacion(actual), icono: iconoDeFormacion(actual), detalle: 'ya no la permite tu Facción', deshabilitada: true }];
+  const opciones = [...fuera, ...permitidas.map((f) => ({ valor: f.id, etiqueta: f.nombre, icono: iconoDeFormacion(f.id) }))];
+  return `<div class="base-formacion" title="La formación que adopta en la batalla, si su tropa la tiene; si no, la de reposo"><span aria-hidden="true">⛨</span>${htmlEleccion(`data-base-formacion="${e(s.id)}"`, opciones, actual, e, 'chips', 'Formación')}</div>`;
 }
+
+/** Cómo se ven los soldados en cada formación, en puntos (x, y en 0-18); una que no se conoce, la de reposo. */
+const PUNTOS_FORMACION: Record<string, string> = {
+  reposo: '4,6 9,5 14,7 6,12 12,13', linea: '2,9 5.5,9 9,9 12.5,9 16,9', columna: '7,3 11,3 7,7 11,7 7,11 11,11 7,15 11,15',
+  dispersa: '3,4 12,3 8,9 15,11 4,14 11,16', muro_escudos: '2,7 5.5,7 9,7 12.5,7 16,7 3.5,11 7,11 10.5,11 14,11',
+  testudo: '5,5 9,5 13,5 5,9 9,9 13,9 5,13 9,13 13,13', cuadro: '4,4 9,4 14,4 4,9 14,9 4,14 9,14 14,14', cuna: '9,3 6.5,7.5 11.5,7.5 4,12 9,12 14,12',
+};
+/** El icono de una formación: sus soldados en puntos. */
+const iconoDeFormacion = (id: string): string =>
+  `<svg viewBox="0 0 18 18" aria-hidden="true">${(PUNTOS_FORMACION[id] ?? PUNTOS_FORMACION.reposo!).split(' ').map((q) => { const [x, y] = q.split(','); return `<circle cx="${x}" cy="${y}" r="1.6" fill="currentColor"/>`; }).join('')}</svg>`;

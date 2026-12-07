@@ -4,6 +4,28 @@
 // nick; código que no coincide → código) y lo escrito no se pierde. Si la cuenta se crea pero el login de después falla, se pasa a «Entrar»
 // con el nick puesto y un aviso, no se vuelve al principio.
 import { version } from '../../package.json';
+import changelog from '../../CHANGELOG.md?raw';
+
+export interface Novedad { version: string; fecha?: string; vinetas: string[] }
+
+/** Las `n` primeras entradas del CHANGELOG con bloque `Novedades:` (la línea, y sus viñetas hasta la primera línea que no lo es). */
+export function leerNovedades(md: string, n = 3): Novedad[] {
+  const r: Novedad[] = [];
+  for (const entrada of md.split(/^## /m).slice(1)) {
+    const lineas = entrada.split('\n');
+    const i = lineas.findIndex((l) => l.trim() === 'Novedades:');
+    if (i < 0) continue;
+    const vinetas: string[] = [];
+    for (const l of lineas.slice(i + 1)) {
+      if (!l.startsWith('- ')) break;
+      vinetas.push(l.slice(2).trim());
+    }
+    const cabeza = /^\[([^\]]+)\](?:\s*—\s*(\d{4}-\d{2}-\d{2}))?/.exec(lineas[0]!);
+    r.push({ version: cabeza?.[1] ?? lineas[0]!.trim(), fecha: cabeza?.[2], vinetas });
+    if (r.length === n) break;
+  }
+  return r;
+}
 
 /** El estado HTTP de un `ApiError` de `apiCliente.ts` (sin importarlo: esta pantalla no arrastra la sesión). */
 const estadoDe = (err: unknown): number | undefined => {
@@ -64,6 +86,9 @@ export function montarAcceso(app: HTMLElement, a: AccionesAcceso, inicial: { nic
       ${st.errores[c] ? `<small class="form-error" id="${id}-error">${e(st.errores[c]!)}</small>` : ayuda ? `<small class="form-ayuda">${ayuda}</small>` : ''}
     </div>`;
 
+  const novedades = `<aside class="acceso-novedades" aria-label="Novedades"><h2>Novedades</h2>${leerNovedades(changelog).map((v) => `
+      <section><h3>v${e(v.version)}${v.fecha ? ` <small>${e(v.fecha)}</small>` : ''}</h3><ul>${v.vinetas.map((t) => `<li>${e(t)}</li>`).join('')}</ul></section>`).join('')}</aside>`;
+
   const pintar = (foco?: string): void => {
     const registro = st.modo === 'registro';
     const pestana = (m: Modo, texto: string): string =>
@@ -86,13 +111,13 @@ export function montarAcceso(app: HTMLElement, a: AccionesAcceso, inicial: { nic
     // Las contraseñas no van en el HTML: se guardan del formulario de antes y se vuelven a poner, salvo la del campo que tiene el error.
     const claves = new Map<string, string>();
     app.querySelectorAll<HTMLInputElement>('.acceso-card input[type=password]').forEach((i) => claves.set(i.id, i.value));
-    app.innerHTML = `<div class="login-container"><div class="login-card acceso-card">
+    app.innerHTML = `<div class="login-container"><div class="acceso-fila">${novedades}<div class="login-card acceso-card">
       <div class="login-header"><h1 class="login-title">Bronze Age Collapse</h1><p class="login-subtitle">${registro ? 'Crea tu cuenta para jugar' : 'Entra con tu cuenta'}</p></div>
       <div class="acceso-pestanas" role="group">${pestana('entrar', 'Entrar')}${pestana('registro', 'Crear cuenta')}</div>
       ${st.aviso ? `<div class="acceso-aviso">${e(st.aviso)}</div>` : ''}
       ${st.error ? `<div class="error-banner" role="alert">⚠️ ${e(st.error)}</div>` : ''}
       ${formulario}
-    </div><div class="acceso-version" title="Versión del cliente">v${version}</div></div>`;
+    </div></div><div class="acceso-version" title="Versión del cliente">v${version}</div></div>`;
     const campoDe: Record<string, Campo> = { 'reg-clave': 'clave', 'reg-repetir': 'repetir', 'input-clave': 'clave' };
     app.querySelectorAll<HTMLInputElement>('.acceso-card input[type=password]').forEach((i) => {
       if (claves.has(i.id) && !st.errores[campoDe[i.id]!]) i.value = claves.get(i.id)!;

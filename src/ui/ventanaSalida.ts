@@ -23,6 +23,7 @@ import { miColumna } from './ejercitos';
 import { pintar } from './repintado';
 import { mostrar as mostrarAviso } from './avisos';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
+import { htmlEleccion } from './eleccion';
 import { cablearPreparacion, htmlPreparacion } from './convocatoria';
 import { actualizarConvocatorias, cablearSalidaComoEjercito, htmlSalidaComoEjercito } from './salidaComoEjercito';
 import { cablearCarro, htmlCarro, type Ejecutar } from './panelCarro';
@@ -123,6 +124,10 @@ function htmlHueco(s: Escuadron, quitar: boolean, e: Escapar): string {
   </div>`;
 }
 
+/** Los loadouts como cartas (`htmlEleccion`): su input oculto `data-salida-loadout` lleva el elegido. */
+export const htmlLoadouts = (loadouts: { id: string; displayName: string; activo?: boolean }[], elegido: string | null, e: Escapar): string =>
+  `<div class="salida-loadout"><span>Loadout</span>${htmlEleccion('data-salida-loadout', loadouts.map((x) => ({ valor: x.id, etiqueta: x.displayName, detalle: x.activo ? 'activo' : undefined })), elegido ?? undefined, e, 'cartas', 'Loadout')}</div>`;
+
 /** Los espacios de tropa, el «+» y la lista para elegir qué añadir. */
 function htmlTropa(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
   const h = p.heroe;
@@ -150,7 +155,7 @@ function htmlTropa(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
     }).join('')}</div>`
     : '';
   const loadouts = editable && h.loadouts.length > 0
-    ? `<label class="salida-loadout">Loadout <select class="form-input" data-salida-loadout>${h.loadouts.map((x) => `<option value="${e(x.id)}"${x.id === sel!.loadoutId ? ' selected' : ''}>${e(x.displayName)}${x.activo ? ' (activo)' : ''}</option>`).join('')}</select></label>
+    ? `${htmlLoadouts(h.loadouts, sel!.loadoutId, e)}
       <button class="btn-secondary salida-guardar" type="button" data-salida-guardar${libre < 0 ? ' disabled title="Te pasas de Liderazgo"' : cambiado(p, l) ? '' : ' disabled title="La tropa elegida ya es la del loadout"'}>Guardar loadout</button>`
     : '';
   const nota = editable
@@ -316,9 +321,9 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
       b.addEventListener('click', quitar);
       b.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); quitar(); } });
     });
-    raiz.querySelector<HTMLSelectElement>('[data-salida-loadout]')?.addEventListener('change', (ev) => {
+    raiz.querySelector<HTMLInputElement>('[data-salida-loadout]')?.addEventListener('change', (ev) => {
       if (!sel) return;
-      sel.loadoutId = (ev.target as HTMLSelectElement).value;
+      sel.loadoutId = (ev.target as HTMLInputElement).value;
       sel.ids = idsDelLoadout(p, sel.loadoutId, tropaDe(p, l));
       sel.eligiendo = false;
       repintar();

@@ -1,0 +1,134 @@
+// Chips en lugar de desplegables, grupo 2 (lista del 2026-12-07, 5.11, 5.12 y parte de 5.14): el animal del carro, el recurso a cargar, descargar,
+// aparcar, truequear y añadir a la reserva, y el destino de la caravana, a qué caravana pasar un carro y de qué plaza carga la caravana adjunta.
+// Cada uno es un grupo `.eleccion` con su input oculto que lleva el atributo del select de antes; los de lugar, ordenados por cercanía.
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import datos from './plaza/datos.json';
+import type { ContextoPlaza } from '../src/ui/ganchos';
+
+vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
+vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
+
+const { catalogoDeCaravanas } = await import('../src/apiCliente');
+const { cablearCaravanas, htmlCaravanas } = await import('../src/ui/panelMercado');
+const { htmlCaravanasAdjuntas } = await import('../src/ui/caravanasAdjuntas');
+const { SUBPESTANA_TRUEQUES } = await import('../src/ui/panelTrueques');
+const { htmlReservaRecursos } = await import('../src/ui/panelTesoreria');
+
+beforeAll(async () => {
+  await new Promise<void>((listo) => { if (catalogoDeCaravanas(listo)) listo(); });
+});
+
+const e = (s: string): string => s;
+
+/** El grupo cuyo input oculto lleva `atributo`: su forma, su valor y los valores de sus chips, en orden. */
+function grupo(html: string, atributo: string): { forma: string; valor: string; opciones: string[] } {
+  const i = html.indexOf(`<input type="hidden" ${atributo} value="`);
+  expect(i, `falta el input oculto ${atributo}`).toBeGreaterThan(-1);
+  const forma = /<div class="eleccion eleccion-(\w+)"[^>]*>\s*$/.exec(html.slice(0, i))?.[1] ?? '';
+  const resto = html.slice(i);
+  const cuerpo = resto.slice(0, resto.indexOf('</div>'));
+  return { forma, valor: /value="([^"]*)"/.exec(cuerpo)![1]!, opciones: [...cuerpo.matchAll(/data-eleccion-valor="([^"]*)"/g)].map((m) => m[1]!) };
+}
+
+const AQUI = { x: 0, y: 0 };
+const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, heroesFundadoresIds: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }],
+  almacen: { trigo: { cantidad: 100, capacidad: 1000 }, madera: { cantidad: 50, capacidad: 1000 } }, cargos: { tesoreroId: 'h' } };
+const caravana = (id: string, extra: object = {}) => ({ id, tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: AQUI, carros: [{ tipoCarro: 'basico', animal: 'buey' }], ...extra });
+const proyeccion = (extra: object = {}) => ({
+  heroeId: 'h', faccionId: 'f-1', instante: 0, facciones: [], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [],
+  heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
+  asentamientos: [plaza],
+  asentamientosAvistados: [{ id: 'as-lejos', nombre: 'Micenas', faccionId: 'f-2', posicion: { x: 300, y: 0 } }],
+  asentamientosConocidos: [{ asentamientoId: 'as-cerca', nombre: 'Pilos', faccionId: 'f-1', posicion: { x: 40, y: 30 } }],
+  caravanas: [], ...extra,
+}) as never;
+
+/** Elige un carro de la tira como lo haría el clic (sin DOM: un botón falso que se pulsa al cablearse). */
+function elegirCarro(p: never, clave: string): void {
+  const boton = { dataset: { carroElegir: clave }, addEventListener: (_: string, f: () => void) => f() };
+  const raiz = { querySelectorAll: (s: string) => (s === '[data-carro-elegir]' ? [boton] : []), querySelector: () => null } as unknown as HTMLElement;
+  cablearCaravanas(raiz, p, plaza as never, async () => null);
+}
+
+describe('Mercado › Caravanas', () => {
+  const p = proyeccion({ caravanas: [caravana('car-1', { carros: [{ tipoCarro: 'basico', animal: 'buey' }, { tipoCarro: 'basico' }], contenido: { trigo: 40 } }), caravana('car-2')] });
+  let html = '';
+  beforeAll(() => { elegirCarro(p, 'car-1:1'); html = htmlCaravanas(p, plaza as never, e); });
+
+  test('5.11 el animal que le falta al carro: chips con el animal y su precio', () => {
+    const g = grupo(html, 'data-animal-tipo="car-1:1"');
+    expect(g.forma).toBe('chips');
+    expect(g.opciones).toContain('buey');
+    expect(html).toMatch(/data-eleccion-valor="buey"[^>]*>.*🐂/);
+  });
+
+  test('5.14 pasar el carro a otra caravana parada: fila de chips', () => {
+    const g = grupo(html, 'data-mover-destino="car-1:1"');
+    expect(g).toMatchObject({ forma: 'fila', valor: 'car-2', opciones: ['car-2'] });
+  });
+
+  test('5.14 el destino del viaje: fila por cercanía a la plaza, con la distancia', () => {
+    const g = grupo(html, 'data-viaje-destino="car-1"');
+    expect(g).toMatchObject({ forma: 'fila', valor: 'as-cerca', opciones: ['as-cerca', 'as-lejos'] });
+    expect(html).toContain('<small>a 50</small>');
+  });
+
+  test('5.14 sin otra plaza conocida no hay chips y se dice', () => {
+    const solo = proyeccion({ asentamientosAvistados: [], asentamientosConocidos: [], caravanas: [caravana('car-1')] });
+    const h = htmlCaravanas(solo, plaza as never, e);
+    expect(h).not.toContain('data-viaje-destino');
+    expect(h).toContain('No conoces otra plaza.');
+  });
+
+  test('5.12 descargar: fichas de lo que lleva, con lo que lleva y cabe', () => {
+    const g = grupo(html, 'data-descargar-recurso="car-1"');
+    expect(g).toMatchObject({ forma: 'fichas', opciones: ['trigo'] });
+    expect(html).toContain('<small>lleva 40 · cabe 900</small>');
+  });
+
+  test('5.12 la aparcada aquí: fichas de lo que hay en el carro y en el almacén', () => {
+    const aparcada = caravana('car-9', { origenAsentamientoId: 'as-otra', estado: 'aparcada', contenido: { cobre: 5 } });
+    const h = htmlCaravanas(proyeccion({ caravanas: [aparcada] }), plaza as never, e);
+    const g = grupo(h, 'data-aparcada-recurso="car-9"');
+    expect(g.forma).toBe('fichas');
+    expect(g.opciones).toEqual(['cobre', 'trigo', 'madera']);
+    expect(h).toContain('<small>carro 5 · almacén 0</small>');
+  });
+});
+
+describe('caravana enganchada a tu columna', () => {
+  const col = { id: 'ej-1', participantes: [{ heroeId: 'h' }], caravanasAdjuntasIds: ['car-1'], posicionActual: { x: 30, y: 0 } };
+  const otra = { id: 'as-2', nombre: 'Argos', faccionId: 'f-1', posicion: { x: 35, y: 0 } };
+  const html = htmlCaravanasAdjuntas(proyeccion({ ejercitos: [col], asentamientos: [plaza, otra], caravanas: [caravana('car-1', { estado: 'adjunta' })] }), e);
+
+  test('5.14 de qué plaza carga: fila por cercanía a la columna', () => {
+    expect(grupo(html, 'data-cc-plaza="car-1"')).toMatchObject({ forma: 'fila', valor: 'as-2', opciones: ['as-2', 'as-1', 'as-cerca'] });
+  });
+
+  test('5.12 qué recurso carga: fichas de todos los recursos', () => {
+    const g = grupo(html, 'data-cc-recurso="car-1"');
+    expect(g.forma).toBe('fichas');
+    expect(g.opciones).toContain('trigo');
+  });
+});
+
+describe('plaza', () => {
+  const ctx = (extra: object = {}) => ({ proyeccion: proyeccion(), asentamiento: plaza, resideAqui: true, escapar: e, refrescar: () => {}, cargo: null, ...extra }) as unknown as ContextoPlaza;
+
+  test('5.12 trueque: fichas con «Nada» elegida de entrada y lo que hay en el lado que da', () => {
+    const html = SUBPESTANA_TRUEQUES.html(ctx());
+    const g = grupo(html, 'data-trueque-recurso="A0"');
+    expect(g).toMatchObject({ forma: 'fichas', valor: '' });
+    expect(g.opciones[0]).toBe('');
+    expect(g.opciones).toContain('trigo');
+    expect(grupo(html, 'data-trueque-recurso="B2"').valor).toBe('');
+    expect(html).toContain('<small>hay 100</small>');
+  });
+
+  test('5.12 añadir a la reserva: fichas de los recursos que aún no están', () => {
+    const g = grupo(htmlReservaRecursos(ctx()), 'data-reserva-anadir');
+    expect(g.forma).toBe('fichas');
+    expect(g.opciones).not.toContain('trigo');
+    expect(g.opciones).toContain('cobre');
+  });
+});
