@@ -83,7 +83,7 @@ async function arrancar(): Promise<void> {
     ...mundo.plazas.map((x) => ({ posicion: x.posicion, radio: radioDePlaza(x.nivel, x.muralla) + HOLGURA_ARO })),
     ...mundo.pueblos.map((x) => ({ posicion: x.posicion, radio: radioDePueblo(x.aldea, x.nivel) + HOLGURA_ARO })),
     ...mundo.avanzadas.map((x) => ({ posicion: x.posicion, radio: radioDeAvanzada(x.etapa) + HOLGURA_ARO })),
-    ...mundo.obras.map((x) => ({ posicion: x.posicion, radio: radioDeObra() + HOLGURA_ARO })),
+    ...mundo.obras.map((x) => ({ posicion: x.posicion, radio: radioDeObra(x.tipo) + HOLGURA_ARO })),
     ...mundo.alijos.map((x) => ({ posicion: x.posicion, radio: radioDeAlijo() + HOLGURA_ARO })),
     ...mundo.bandidos.map((x) => ({ posicion: x.posicion, radio: radioDeBandidos() + HOLGURA_ARO })),
     ...mundo.batallas.map((x) => ({ posicion: x.posicion, radio: radioDeBatalla() + HOLGURA_ARO })),
@@ -188,7 +188,7 @@ function mundoDePrueba(c: Punto, vacio: boolean): { mundo: MundoEnVista; ajenas:
     { id: 'ciudadela', posicion: en(-10, -6, plaza), etapa: 3, ruinas: false, color: PROPIO },
     { id: 'ruinas', posicion: en(3, -12, plaza), etapa: 2, ruinas: true, color: PROPIO },
   );
-  m.obras.push({ id: 'obra-en-marcha', posicion: en(8, 9, plaza), arrancada: true, color: PROPIO }, { id: 'obra-pendiente', posicion: en(-7, 2, plaza), arrancada: false, color: PROPIO });
+  m.obras.push({ id: 'obra-en-marcha', posicion: en(8, 9, plaza), arrancada: true, color: PROPIO, tipo: 'pueblo' }, { id: 'obra-pendiente', posicion: en(-7, 2, plaza), arrancada: false, color: PROPIO, tipo: 'aldea' });
   // la zona propia (encima de la niebla) y las fronteras (bajo ella)
   m.trazos.push({ puntos: circulo(plaza, 15, 48), ancho: ANCHOS.zona, color: PROPIO, bajoNiebla: false, discontinuo: true, tipo: 'zona', haciaDentro: 1 });
   m.trazos.push({ puntos: circulo(ajena, 10, 48), ancho: ANCHOS.frontera, color: AJENO, bajoNiebla: true, discontinuo: true, tipo: 'frontera', haciaDentro: 1 });

@@ -13,6 +13,7 @@ Novedades:
 - La ficha de tu plaza ya no ofrece el Mercado hasta que lo construyes.
 - En Extracción, el medidor de artesanos solo sale si algún taller los pide.
 - Cada extractor enseña en una barra cuánto da de lo que podría dar con todos sus trabajadores.
+- Las obras de pueblos y aldeas en el mapa tienen maqueta propia del tamaño de lo que será: estacas y cordel donde irá la empalizada, cimientos, andamio y material; la aldea, con sus campos marcados. Al arrancar, media empalizada y las casas a media altura.
 
 - **Entrada**: `.acceso-fila` pasa a rejilla de tres columnas: las novedades en la primera, pegadas a la izquierda, y la tarjeta de acceso en la del centro. En pantallas estrechas sigue en columna.
 - **Mercado**: `.mercado-pagar` no tenía estilo; ahora es una fila con 8 px entre el rótulo y los chips y 10 px arriba y abajo, como `.camp-pagar-con` y `.mercado-detalle`.
@@ -21,6 +22,7 @@ Novedades:
 - **Mercado a la puerta**: el de tu plaza solo con un Mercado activo entre sus edificios (como el riel de dentro).
 - **Mano de obra**: cada medidor solo si sus edificios piden alguno (`requeridos* > 0`).
 - **Extractores**: «≤ N/min» y el chip «rinde al N %» pasan a `ritmoExtractor`, una barra (oro lo que dan, rojo lo que se pierde) y «X de N/min · %». `.prod-extractor-ritmo` se quita.
+- **Obra de pueblo y aldea**: `obraDePueblo` en `mundo3d/maquetas.ts`, dibujada a su borde (`radioDeObra(tipo)` = el del pueblo o la aldea de nivel 1); `ObraEnVista` lleva `tipo`, y el aro, el clic, el claro y «por entregar» usan ese radio. Las de avanzada siguen con el andamio.
 - **Pruebas**: `novedades.test.ts` toma la versión de `package.json` en vez de una fija; nuevas `estadoHerido.test.ts` y la del medidor de artesanos.
 
 ## [0.251.0] — 2026-12-07 · Novedades en la entrada · motor 6c53ce0 (nucleo 0.80.0, contrato 0.47.0)

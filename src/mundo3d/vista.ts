@@ -277,7 +277,7 @@ export class VistaMundo3D {
       ...m.plazas.map((x) => ({ posicion: x.posicion, radio: radioDePlaza(x.nivel, x.muralla) + HOLGURA_ARO })),
       ...m.pueblos.map((x) => ({ posicion: x.posicion, radio: radioDePueblo(x.aldea, x.nivel) + HOLGURA_ARO })),
       ...m.avanzadas.map((x) => ({ posicion: x.posicion, radio: radioDeAvanzada(x.etapa) + HOLGURA_ARO })),
-      ...m.obras.map((x) => ({ posicion: x.posicion, radio: radioDeObra() + HOLGURA_ARO })),
+      ...m.obras.map((x) => ({ posicion: x.posicion, radio: radioDeObra(x.tipo) + HOLGURA_ARO })),
       ...m.campamentos.map((x) => ({ posicion: x.posicion, radio: radioDeCampamento() + HOLGURA_ARO })),
       ...m.bandidos.map((x) => ({ posicion: x.posicion, radio: radioDeBandidos() + HOLGURA_ARO })),
       ...m.alijos.map((x) => ({ posicion: x.posicion, radio: radioDeAlijo() + HOLGURA_ARO })),

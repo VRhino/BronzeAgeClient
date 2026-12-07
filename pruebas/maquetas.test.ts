@@ -1,6 +1,6 @@
 // Las maquetas de plaza del mundo 3D (0.173.0): las casas no se montan unas en otras ni en lo del centro (Víctor, 2026-11-07).
 import { describe, expect, test } from 'vitest';
-import { banderasDeCiudad, piezasDeCiudad, piezasDePueblo } from '../src/mundo3d/maquetas';
+import { banderasDeCiudad, piezasDeCiudad, piezasDeObraDePueblo, piezasDePueblo } from '../src/mundo3d/maquetas';
 
 type Caja = ReturnType<typeof piezasDeCiudad>[number];
 
@@ -75,4 +75,18 @@ describe('las aldeas por su cultivo (tanda 69)', () => {
     const m = new Set(piezasDePueblo(0, 0, false, 77, 'vid').map((c) => c.mat));
     expect(m.has('vid') || m.has('campo')).toBe(false);
   });
+});
+
+// La obra de un pueblo o una aldea (0.251.1): ocupa ya el borde de lo que será, sin salirse.
+describe('obra de pueblo y de aldea', () => {
+  for (const aldea of [false, true]) for (const arrancada of [false, true]) {
+    test(`${aldea ? 'aldea' : 'pueblo'}${arrancada ? ' arrancada' : ''}: llega a su borde y no lo pasa`, () => {
+      const r = aldea ? 2.3 : 1.27;
+      // la esquina más lejana de cada caja, con su giro
+      const lejos = Math.max(...piezasDeObraDePueblo(r, aldea, arrancada).flatMap((c) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) =>
+        Math.hypot(c.x + (i! * c.ancho / 2) * Math.cos(c.giro) - (j! * c.fondo / 2) * Math.sin(c.giro), c.y + (i! * c.ancho / 2) * Math.sin(c.giro) + (j! * c.fondo / 2) * Math.cos(c.giro)))));
+      expect(lejos).toBeLessThanOrEqual(r * 1.02);
+      expect(lejos).toBeGreaterThan(r * 0.9);
+    });
+  }
 });

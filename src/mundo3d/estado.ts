@@ -93,7 +93,7 @@ export interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; co
 /** Una avanzada: 1 atalaya, 2 fuerte, 3 ciudadela. */
 export interface AvanzadaEnVista { id: string; posicion: Punto; etapa: number; ruinas: boolean; color: string }
 /** Una obra de mapa a la espera de materiales o ya en marcha (`arrancada`). */
-export interface ObraEnVista { id: string; posicion: Punto; arrancada: boolean; color: string }
+export interface ObraEnVista { id: string; posicion: Punto; arrancada: boolean; color: string; tipo: string }
 /** Un campamento de mercenarios con su anillo de protección. */
 export interface CampamentoEnVista { id: string; posicion: Punto; radioProteccion: number }
 /** Una raya sobre el terreno: camino, frontera o zona. `bajoNiebla` = la oscurece la niebla, como en el 2D; si no, va encima. */
@@ -285,7 +285,7 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
     etiquetas: etiquetasDesdeProyeccion(p, columnas, miradas, caravanas),
     seleccion: dondeEstaLaSeleccion(p, extra.seleccion ?? null, mundo),
     porEntregar: (p.obrasDeMapa ?? []).filter((o) => o.propia && o.terminaEn === undefined)
-      .map((o) => ({ posicion: o.posicion, radio: (o.tipo === 'mejoraAldea' ? radioDePueblo(true) : radioDeObra()) + HOLGURA_ARO })),
+      .map((o) => ({ posicion: o.posicion, radio: (o.tipo === 'mejoraAldea' ? radioDePueblo(true) : radioDeObra(o.tipo)) + HOLGURA_ARO })),
     fundacion: extra.fundacion ?? null,
   };
 }
@@ -377,7 +377,10 @@ export function dondeEstaLaSeleccion(p: ProyeccionJugador, sel: { tipo: string; 
       const x = mundo.avanzadas.find((y) => y.id === sel.id);
       return en(x?.posicion ?? p.avanzadas?.find((y) => y.id === sel.id)?.posicion, aro(radioDeAvanzada(x?.etapa ?? 1)));
     }
-    case 'obraMapa': return en(p.obrasDeMapa?.find((x) => x.id === sel.id)?.posicion, aro(radioDeObra()));
+    case 'obraMapa': {
+      const o = p.obrasDeMapa?.find((x) => x.id === sel.id);
+      return en(o?.posicion, aro(radioDeObra(o?.tipo)));
+    }
   }
   if (sel.tipo === 'aeda') {
     const a = p.aedasAvistados?.find((x) => x.id === sel.id);
@@ -499,7 +502,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
     pueblos: (p.pueblos ?? []).map((x) => ({ id: x.id, posicion: x.posicion, aldea: x.tipo === 'aldeaAgricola', color: colorDeMadre(x.madreId, x.propio), cultivo: x.cultivo, nivel: x.nivelAldea })),
     avanzadas: (p.avanzadas ?? []).map((x) => ({ id: x.id, posicion: x.posicion, etapa: x.etapa, ruinas: x.enRuinas, color: colorDeMadre(x.madreId, x.propia) })),
     // la mejora de una aldea no se pinta aparte: la aldea ya está
-    obras: (p.obrasDeMapa ?? []).filter((o) => o.tipo !== 'mejoraAldea').map((o) => ({ id: o.id, posicion: o.posicion, arrancada: o.terminaEn !== undefined, color: colorDeMadre(o.madreId, o.propia) })),
+    obras: (p.obrasDeMapa ?? []).filter((o) => o.tipo !== 'mejoraAldea').map((o) => ({ id: o.id, posicion: o.posicion, arrancada: o.terminaEn !== undefined, color: colorDeMadre(o.madreId, o.propia), tipo: o.tipo })),
     campamentos,
     bandidos: (p.campamentosBandidos ?? []).map((c) => ({ id: c.id, posicion: c.posicion, nivel: c.nivel })),
     alijos: (p.alijos ?? []).map((a) => ({ id: a.id, posicion: a.posicion })),
