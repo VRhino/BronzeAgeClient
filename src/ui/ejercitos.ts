@@ -19,7 +19,7 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { ocupacion, type Ejecutar } from './panelCarro';
 import { tropasReclutables } from '../apiCliente';
 import { iconoEnFila } from './iconosTropa';
-import { nombreDeCaravana } from './panelMercado';
+import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { confirmar } from './dialogo';
 
@@ -168,7 +168,7 @@ function htmlCaravanasDeLaColumna(p: ProyeccionJugador, c: Ejercito, e: Escapar)
     const carga = Math.floor(Object.values(k.contenido ?? {}).reduce((t, n) => t + n, 0));
     return `<div class="ejv-caravana"><div class="conv-integrante-cab"><strong>${e(fundacion ? 'Caravana de Fundación' : nombreDeCaravana(k))}</strong><span>lleva ${carga}</span></div>
       ${carros.length ? `<small>${carros.length} carro(s): ${e(carros.join(' · '))}</small>` : ''}
-      ${(k.escoltaIds?.length ?? 0) > 0 ? `<small>Escolta: ${k.escoltaIds!.length} escuadra(s)</small>` : ''}
+      ${htmlEscoltaPuesta(k, p, e)}
       ${recursos(k.contenido, e)}</div>`;
   }).join('');
   return `<strong class="heroe-sub">Caravanas${ayuda('ejercito:caravanas', 'Van con la columna, a su paso. Se cargan, entregan y sueltan en «Lo que llevas» (⚔).')}</strong>${filas}`;

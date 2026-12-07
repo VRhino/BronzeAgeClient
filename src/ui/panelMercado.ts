@@ -24,6 +24,7 @@ import { olvidarEdicion } from './repintado';
 import { ICONO_CARRETA } from './juegoVisual';
 import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
 import { miColumna, nombreDeTropa } from './ejercitos';
+import { mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
 import { nombreDeHeroe } from './nombres';
 
 type Escapar = (valor: string) => string;
@@ -207,6 +208,37 @@ function huecoAjeno(p: ProyeccionJugador, info: { tropaId: string; cantidad: num
   return `<div class="salida-hueco lleno ajena" title="${e(`${tropa} · ${info.cantidad} hombres · de ${heroe}`)}">
     <span class="salida-hueco-icono">${iconoTropa(info.tropaId, 34)}</span><span class="salida-hueco-nombre">${e(tropa)}</span>
     <small>${info.cantidad} hombres · de <strong class="guarnicion-dueno">${e(heroe)}</strong></small></div>`;
+}
+
+/** Un mercenario que va dentro de la caravana: su nombre y sus escuadras (tropa y soldados); con `quitar`, el ✕ para sacarlo. */
+function huecoMercenario(p: ProyeccionJugador, m: NonNullable<Caravana['escoltaMercenarios']>[number], caravanaId: string, quitar: boolean, e: Escapar): string {
+  const nombre = nombreDeHeroe(p, m.heroeId);
+  const tropas = m.escuadras.filter((x) => x.tropaId).map((x) => `${nombreDeTropa(x.tropaId)} ${x.cantidad}`).join(', ');
+  return `<div class="salida-hueco lleno ajena" title="${e(`${nombre}${tropas ? ` · ${tropas}` : ''}`)}">
+    <span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span class="salida-hueco-nombre">${e(nombre)}</span>
+    <small>${e(tropas || 'Sin tropa')}</small>
+    ${quitar ? `<button class="salida-hueco-quitar" type="button" data-quitar-mercenario="${e(m.heroeId)}" data-caravana="${e(caravanaId)}" title="Sacarlo de la caravana" aria-label="Sacar a ${e(nombre)} de la caravana">✕</button>` : ''}</div>`;
+}
+
+/** Lo que lleva una caravana, en fichas, solo para mirar; vacío si va vacía. */
+function htmlCargaPuesta(c: Caravana, capacidad: number, e: Escapar): string {
+  const lleva = Object.entries(c.contenido ?? {}).filter(([, n]) => n >= 1);
+  return lleva.length ? `<div class="aparcada-carga flota-lleva"><small>Lleva</small>${lleva.map(([r, n]) => `<span class="pacto-linea" title="${e(RECURSO_NOMBRE[r] ?? r)}"><i aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</i><b>${Math.floor(n)}</b><small>${e(RECURSO_NOMBRE[r] ?? r)}</small></span>`).join('')}<small class="flota-lleva-total">${cargaDe(c)}${capacidad ? ` / ${capacidad}` : ''}</small></div>` : '';
+}
+
+/** La escolta de tropas que lleva una caravana, escuadra a escuadra (tropa, soldados y héroe), solo para mirar: las fichas del mapa y de la columna. Vacío sin escolta.
+ * Y la de mercenarios (`escolta_mercenarios`, §7), cada uno con su columna. */
+export function htmlEscoltaPuesta(c: Caravana, p: ProyeccionJugador, e: Escapar): string {
+  const huecos = (c.escolta ?? []).filter((x) => x.tropaId).map((x) => huecoAjeno(p, x, e));
+  // La ajena no trae `escolta`: solo cuántas escuadras (`escoltaIds`).
+  const cuenta = !c.escolta && (c.escoltaIds?.length ?? 0) > 0 ? `<small>Escolta: ${c.escoltaIds!.length} escuadra(s)</small>` : '';
+  return (huecos.length ? `<strong class="heroe-sub">Escolta</strong><div class="salida-huecos">${huecos.join('')}</div>` : cuenta) + htmlMercenariosPuestos(c, p, e);
+}
+
+/** Los mercenarios que van dentro de una caravana, solo para mirar; vacío si no lleva. */
+export function htmlMercenariosPuestos(c: Caravana, p: ProyeccionJugador, e: Escapar): string {
+  const mercenarios = (c.escoltaMercenarios ?? []).map((m) => huecoMercenario(p, m, c.id, false, e));
+  return mercenarios.length ? `<strong class="heroe-sub">Mercenarios</strong><div class="salida-huecos">${mercenarios.join('')}</div>` : '';
 }
 
 /** Escolta de una caravana comercial de esta plaza (Doc 3.13.4): cupo, escuadras cedidas con «Retirar» y «Añadir escolta», que despliega las que puedes ceder.
@@ -436,11 +468,22 @@ function fuenteDeEscolta(p: ProyeccionJugador, a: Asentamiento, reside: boolean)
   return columna ? { lista: p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === columna.id && s.cantidad > 0), de: 'columna' } : null;
 }
 
+/** La fila «Mercenarios» de la caravana (§7): los que van dentro y, con la caravana parada en su origen, los presentes en la plaza que puedes meter. Sin nada que enseñar, vacía. */
+function mercenariosEnHuecos(c: Caravana, p: ProyeccionJugador, a: Asentamiento, editable: boolean, e: Escapar): string {
+  const dentro = c.escoltaMercenarios ?? [];
+  const ofrecidos = editable ? mercenariosParaCaravana(p, a).filter((m) => !dentro.some((x) => x.heroeId === m.mercenarioId)) : [];
+  if (!dentro.length && !ofrecidos.length) return '';
+  const huecos = dentro.map((m) => huecoMercenario(p, m, c.id, editable && puedeSacarDeCaravana(p, a, m.heroeId), e));
+  const lista = ofrecidos.map((m) => `<button class="salida-candidata" type="button" data-anadir-mercenario="${e(m.mercenarioId)}" data-caravana="${e(c.id)}"><span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span><strong>${e(nombreDeHeroe(p, m.mercenarioId))}</strong><small>Añadirlo a la caravana con su columna</small></span></button>`).join('');
+  return `<div class="caravana-seccion"><div class="salida-tropa-cab"><strong class="heroe-sub">Mercenarios</strong></div>
+      ${huecos.length ? `<div class="salida-huecos">${huecos.join('')}</div>` : ''}${lista ? `<div class="salida-elegir">${lista}</div>` : ''}</div>`;
+}
+
 /** La escolta en huecos: las escuadras tuyas (✕ para retirarlas), las de otros, «+» para ceder y la barra de Liderazgo del cupo. */
-function escoltaEnHuecos(c: Caravana, p: ProyeccionJugador, fuente: ReturnType<typeof fuenteDeEscolta>, escoltaPts: number | undefined, e: Escapar): string {
+function escoltaEnHuecos(c: Caravana, p: ProyeccionJugador, a: Asentamiento, fuente: ReturnType<typeof fuenteDeEscolta>, escoltaPts: number | undefined, e: Escapar): string {
   const editable = fuente !== null;
   const cupo = c.escoltaLiderazgo?.cupo ?? escoltaPts;
-  if (cupo === undefined) return '';
+  if (cupo === undefined) return mercenariosEnHuecos(c, p, a, editable, e);
   const cedidas = p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'escolta' && s.contenedor.caravanaId === c.id);
   const mias = cedidas.reduce((t, s) => t + s.costeLiderazgo, 0);
   const usado = c.escoltaLiderazgo?.usado ?? mias;
@@ -467,7 +510,7 @@ function escoltaEnHuecos(c: Caravana, p: ProyeccionJugador, fuente: ReturnType<t
       <div class="salida-tropa-cab"><strong class="heroe-sub">Escolta</strong><span class="salida-liderazgo${usado > cupo ? ' excedido' : ''}" title="Liderazgo de escolta: lo comparten quienes la escoltan; ceder no gasta el tuyo">Liderazgo ${usado} / ${cupo}${deOtros > 0 ? ` · ${deOtros} de otros héroes` : ''}</span></div>
       <div class="escolta-barra${usado >= cupo ? ' llena' : ''}"><i style="width:${cupo > 0 ? Math.min(100, (usado / cupo) * 100).toFixed(1) : 0}%"></i></div>
       ${huecos.length ? `<div class="salida-huecos">${huecos.join('')}</div>` : '<p class="asent-lado-nota">Sin escolta.</p>'}${lista}
-    </div>`;
+    </div>${mercenariosEnHuecos(c, p, a, editable, e)}`;
 }
 
 /** El viaje a mano: destino, carga del almacén contra la capacidad y «Lanzar». */
@@ -546,7 +589,7 @@ function detalleFlota(c: Caravana, p: ProyeccionJugador, a: Asentamiento, reside
     </div>` : '';
   return `<div class="caravana-tarjeta flota-detalle ${e(estado)}">${cab}${chips}${carga}
     ${carrosEnHuecos(c, a, editable, otras, almacen, carrosLleno, d, e)}
-    ${escoltaEnHuecos(c, p, parada || (estado === 'esperando' && c.encargo?.paradaActual === 'origen') ? fuenteDeEscolta(p, a, reside) : null, d?.escoltaPts, e)}
+    ${escoltaEnHuecos(c, p, a, parada || (estado === 'esperando' && c.encargo?.paradaActual === 'origen') ? fuenteDeEscolta(p, a, reside) : null, d?.escoltaPts, e)}
     ${abajo}</div>`;
 }
 
@@ -564,7 +607,13 @@ export function puntosDeEscoltaDelCarro(madre: Asentamiento, alCargar?: () => vo
 }
 
 /** «Añadir escolta», «Ceder» y «Retirar» de las escoltas pintadas con `escolta` dentro de `raiz`. */
-export function cablearEscolta(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar): void {
+export function cablearEscolta(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
+  // El «+» de los huecos de escolta (`escoltaEnHuecos`) despliega o pliega las que puedes ceder, repintando.
+  raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-mas]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.escoltaMas!;
+    if (escoltaAbierta.has(id)) escoltaAbierta.delete(id); else escoltaAbierta.add(id);
+    repintar();
+  }));
   // Escolta: «Añadir escolta» despliega o pliega la lista en la propia tarjeta (sin repintar: el conjunto hace que el siguiente pintado salga igual).
   raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-abrir]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.escoltaAbrir!;
@@ -573,17 +622,20 @@ export function cablearEscolta(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
     raiz.querySelectorAll<HTMLElement>('[data-escolta-lista]').forEach((l) => { if (l.dataset.escoltaLista === id) l.hidden = !abrir; });
     b.textContent = `${abrir ? '▾' : '＋'} Añadir escolta`;
   }));
-  const escoltar = (tipo: 'asignarEscolta' | 'quitarEscolta', atributo: string): void =>
+  const escoltar = (tipo: 'asignarEscolta' | 'quitarEscolta' | 'anadirMercenarioACaravana' | 'quitarMercenarioDeCaravana', atributo: string): void =>
     raiz.querySelectorAll<HTMLButtonElement>(`[${atributo}]`).forEach((boton) => boton.addEventListener('click', async () => {
       const botones = Array.from(raiz.querySelectorAll<HTMLButtonElement>('button'));
       const antes = botones.map((b) => b.disabled);
       botones.forEach((b) => { b.disabled = true; });
-      const mensaje = await ejecutar(tipo, { caravanaId: boton.dataset.caravana!, heroeId: p.heroeId, escuadronIds: [boton.getAttribute(atributo)!] });
+      const id = boton.getAttribute(atributo)!;
+      const mensaje = await ejecutar(tipo, { caravanaId: boton.dataset.caravana!, heroeId: p.heroeId, ...(tipo.endsWith('Caravana') ? { mercenarioId: id } : { escuadronIds: [id] }) });
       // Con éxito el refresco repinta el panel; si falla, se reabren los botones y se dice por qué.
       if (mensaje !== null) { botones.forEach((b, i) => { b.disabled = antes[i]!; }); mostrarAviso(mensaje, true); }
     }));
   escoltar('asignarEscolta', 'data-ceder-escolta');
   escoltar('quitarEscolta', 'data-quitar-escolta');
+  escoltar('anadirMercenarioACaravana', 'data-anadir-mercenario');
+  escoltar('quitarMercenarioDeCaravana', 'data-quitar-mercenario');
 }
 
 /** Lo que puede llevar una caravana con las políticas de la plaza `a`; `null` mientras no llegue el balance. */
@@ -611,16 +663,22 @@ export function htmlRutas(p: ProyeccionJugador, a: Asentamiento, e: Escapar, alC
   const rutas = conEncargo.filter((c) => c.encargo!.modo === 'ruta').length;
   const envios = conEncargo.length - rutas;
   const motivo = motivoSinEncargo(p, a, reside);
-  const cab = `<div class="obra-titulo"><span class="faction-kicker">Rutas de caravanas</span>${ayuda('mercado:rutas', 'Las caravanas de esta plaza que van y vienen solas. Una <strong>ruta</strong> une dos plazas tuyas y se repite sin fin; un <strong>envío</strong> hace una ida y vuelta, también a una plaza ajena (allí vende y compra a sus órdenes). En cada parada primero deja y luego recoge. Las dan, cambian y cancelan el Gobernador, el Tesorero o el Maestro de Caravanas, residentes y dentro de la plaza. Una caravana nueva se encarga desde la pestaña Caravanas.')}</div>
+  const cab = `<div class="obra-titulo"><span class="faction-kicker">Rutas de caravanas</span>${ayuda('mercado:rutas', 'Las caravanas de esta plaza que van y vienen solas. Una <strong>ruta</strong> une dos plazas tuyas y se repite sin fin; un <strong>envío</strong> hace una ida y vuelta, también a una plaza ajena (allí vende y compra a sus órdenes). En cada parada primero deja y luego recoge. Las dan, cambian y cancelan el Gobernador, el Tesorero o el Maestro de Caravanas, residentes y dentro de la plaza; el resto de residentes solo añade escolta o retira la suya. Una caravana nueva se encarga desde la pestaña Caravanas.')}</div>
     <div class="rutas-resumen"><span class="obra-chip">⇄ ${rutas} ${rutas === 1 ? 'ruta' : 'rutas'}</span><span class="obra-chip">→ ${envios} ${envios === 1 ? 'envío' : 'envíos'}</span>${motivo ? `<small class="asent-lado-nota">${e(motivo)}</small>` : ''}</div>`;
   if (conEncargo.length === 0) return `${cab}<p class="mapa-lista-vacia">Ninguna caravana de esta plaza tiene ruta ni envío. Dale uno desde Caravanas → Encargo.</p>`;
   return `${cab}<div class="rutas-lista">${conEncargo.map((c) => {
     const tira = (c.carros ?? []).some((r) => r.animal);
-    return `<div class="caravana-tarjeta ruta-tarjeta">${htmlEncargo(c, p, a, reside, capacidadDe(c, d) ?? 0, tira, e, false, `<span class="caravana-icono">${ICONO_CARRETA}</span> ${e(nombreDeCaravana(c))}`)}</div>`;
+    const capacidad = capacidadDe(c, d) ?? 0;
+    // Quien no tiene el cargo ve y toca solo la escolta, y solo con la caravana parada en su origen (Disponible, o Esperando con encargo).
+    const enOrigen = c.estado === 'disponible' || (c.estado === 'esperando' && c.encargo?.paradaActual === 'origen');
+    return `<div class="caravana-tarjeta ruta-tarjeta">${htmlEncargo(c, p, a, reside, capacidad, tira, e, false, `<span class="caravana-icono">${ICONO_CARRETA}</span> ${e(nombreDeCaravana(c))}`)}
+      ${htmlCargaPuesta(c, capacidad, e)}
+      ${escoltaEnHuecos(c, p, a, enOrigen ? fuenteDeEscolta(p, a, reside) : null, d?.escoltaPts, e)}</div>`;
   }).join('')}</div>`;
 }
 
 export function cablearRutas(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
+  cablearEscolta(raiz, p, ejecutar, repintar);
   cablearEncargo(raiz, p, ejecutar, repintar);
 }
 
@@ -797,13 +855,8 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
     modoCaravana.set(id!, modo as 'viaje' | 'encargo');
     repintar();
   }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-mas]').forEach((b) => b.addEventListener('click', () => {
-    const id = b.dataset.escoltaMas!;
-    if (escoltaAbierta.has(id)) escoltaAbierta.delete(id); else escoltaAbierta.add(id);
-    repintar();
-  }));
 
-  cablearEscolta(raiz, p, ejecutar);
+  cablearEscolta(raiz, p, ejecutar, repintar);
   cablearEncargo(raiz, p, ejecutar, repintar);
 
   // Aparcadas: pasar carga entre su carro y el almacén de esta plaza, o mandarla a su origen.

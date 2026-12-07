@@ -315,7 +315,8 @@ function caravana(c: pb.Caravana, ahora: number): d.Caravana {
   return {
     id: c.id, nombre: opcional(c.nombre), origenAsentamientoId: c.origenAsentamientoId, destinoAsentamientoId: c.destinoAsentamientoId, posicionActual: posicion, ruta,
     estado: ESTADO_CARAVANA[c.estado], tipo: TIPO_CARAVANA[c.tipo], origenCampamentoId: c.origenCampamentoId, faccionId: c.faccionId, titularId: c.titularId,
-    escoltaIds: c.escoltaIds, escolta: c.escolta.length ? c.escolta.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined, carros: c.carros.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
+    escoltaIds: c.escoltaIds, escolta: c.escolta.length ? c.escolta.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
+    escoltaMercenarios: c.escoltaMercenarios.length ? c.escoltaMercenarios.map((m) => ({ heroeId: m.heroeId, escuadras: m.escuadras.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) })) : undefined, carros: c.carros.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
     reservadaManual: c.reservadaManual, contenido: cantidades(c.contenido), caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs),
     encargo: c.encargo ? encargo(c.encargo) : undefined,
   };
@@ -368,7 +369,7 @@ function pueblo(x: pb.Pueblo, propio: boolean, ahora: number): d.PuebloDeMapa {
     ? Object.entries(x.almacenPorRecurso).filter(([, e]) => e.produccionPorMinuto > 0n).map(([r, e]) => [r, mil(e.produccionPorMinuto)] as const)
     : x.almacenLocal && x.almacenLocal.produccionPorMinuto > 0n ? [[recursoDeExtractor(x.tipoExtractor), mil(x.almacenLocal.produccionPorMinuto)] as const] : [];
   return {
-    id: x.id, madreId: x.asentamientoMadreId, propio, tipo: x.tipoExtractor, nodoId: opcional(x.nodoId), posicion: punto(x.posicion),
+    id: x.id, madreId: x.asentamientoMadreId, propio, tipo: x.tipoExtractor, nombre: opcional(x.nombre), nodoId: opcional(x.nodoId), posicion: punto(x.posicion),
     almacen, capacidad: mil(x.almacenLocal?.capacidad), carroId: opcional(x.carroAcarreoId), guarnicionId: opcional(x.guarnicionEscuadronId), guarnicionReponeEn: instante(x.guarnicionReponeEnMs),
     batallaId: opcional(x.batallaId), nivelAldea: x.nivelAldea, fertilidad: x.fertilidad === undefined ? undefined : mil(x.fertilidad),
     rebano: x.rebanoEspecie ? { especie: x.rebanoEspecie, cabezas: mil(x.rebanoCabezas) } : undefined,
@@ -415,7 +416,7 @@ function escuadron(e: pb.Escuadron, ahora: number): d.Escuadron {
     experiencia: mil(e.experiencia), moral: valorDeRitmo(e.moral, ahora), contenedor,
     prestada: e.prestadaPorCampamentoId ? { campamentoId: e.prestadaPorCampamentoId } : undefined,
     enGuarnicion: e.enGuarnicion, habilidadesDesbloqueadas: e.habilidadesDesbloqueadas, formacionesDesbloqueadas: e.formacionesDesbloqueadas,
-    formacionSeleccionada: e.formacionSeleccionada, formacion: e.formacion, enBatalla: e.reservaBatalla !== undefined, costeLiderazgo: 0, // lo pone apiCliente con el escalón de la tropa (LIDERAZGO de /v1/datos)
+    formacionSeleccionada: e.formacionSeleccionada, formacion: e.formacion, precioReponer: e.precioReponer ? cantidades(e.precioReponer) : undefined, enBatalla: e.reservaBatalla !== undefined, costeLiderazgo: 0, // lo pone apiCliente con el escalón de la tropa (LIDERAZGO de /v1/datos)
   };
 }
 
@@ -435,6 +436,7 @@ function ubicacion(u: pb.Heroe['ubicacion']): d.HeroeProyectado['ubicacion'] {
     case 'desconectadoEn': return { tipo: 'desconectado', punto: punto(x.value) };
     case 'puebloId': return { tipo: 'pueblo', puebloId: x.value };
     case 'avanzadaId': return { tipo: 'avanzada', avanzadaId: x.value };
+    case 'caravanaId': return { tipo: 'caravana', caravanaId: x.value };
     default: return { tipo: 'desconectado', punto: { x: 0, y: 0 } };
   }
 }

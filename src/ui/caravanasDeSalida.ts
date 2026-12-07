@@ -2,7 +2,7 @@
 //   soltarCaravana     { ejercitoId, caravanaId, heroeId }   dejar aquí una enganchada (motor: solo dentro, `caravana.soltar_solo_dentro`). Una comercial,
 //                      en una plaza de su Facción: en su origen vuelve a la flota y vuelca su carga al almacén; en otra plaza queda aparcada. La de
 //                      Fundación, solo en su origen (plaza o campamento), donde vuelve a esperar.
-//   adjuntarCaravana   { ejercitoId, caravanaId, heroeId }   de visita en una plaza de tu Facción, llevarte una aparcada aquí: se engancha nada más salir,
+//   adjuntarCaravana   { ejercitoId, caravanaId, heroeId }   de visita en una plaza de tu Facción, llevarte una aparcada, una disponible de su flota o la de Fundación que espera aquí: se engancha nada más salir,
 //                      con la columna ya a la puerta (el motor no engancha desde dentro), como la convocatoria al partir.
 // Al entrar en su origen una comercial ya vuelve sola a la flota (hecho `ejercito.caravana_en_casa`): aquí solo quedan las de otras plazas.
 import type { ProyeccionJugador } from '../apiCliente';
@@ -47,12 +47,14 @@ export function soltables(p: ProyeccionJugador, l: LugarDeSalida): { caravana: C
   });
 }
 
-/** Las aparcadas aquí que te puedes llevar: de visita en una plaza de tu Facción, con un ejército que mandas (una columna personal no lleva caravanas). */
+/** Las que te puedes llevar de aquí: de visita en una plaza de tu Facción, con un ejército que mandas (una columna personal no lleva caravanas). Las aparcadas
+ * aquí, las comerciales `Disponibles` de su flota (sin ruta ni envío: las `Esperando` no) y la de Fundación que espera en esta plaza (si tu columna no lleva ya una). */
 export function enganchables(p: ProyeccionJugador, l: LugarDeSalida): Caravana[] {
   const col = columnaQueMandas(p);
   if (l.tipo !== 'plazaAjena' || l.asentamiento.faccionId !== p.faccionId || col?.tipo !== 'ejercito' || col.formacion) return [];
   const pos = l.asentamiento.posicion;
-  return p.caravanas.filter((c) => c.tipo === 'comercial' && c.estado === 'aparcada' && mismoSitio(c.posicionActual, pos));
+  return p.caravanas.filter((c) => c.tipo === 'comercial' ? (c.estado === 'aparcada' && mismoSitio(c.posicionActual, pos)) || (c.estado === 'disponible' && !c.encargo && c.origenAsentamientoId === l.asentamiento.id)
+    : c.tipo === 'construccion' && c.estado === 'disponible' && !col.caravanaFundacionId && c.origenAsentamientoId === l.asentamiento.id);
 }
 
 function marcadasEn(l: LugarDeSalida): Set<string> {
@@ -91,11 +93,11 @@ export function htmlCaravanasDeSalida(p: ProyeccionJugador, l: LugarDeSalida, e:
         <input type="checkbox" data-salida-enganchar="${e(c.id)}"${si ? ' checked' : ''} />
         <span class="salida-caravana-icono" aria-hidden="true">${ICONO_CARRETA}</span>
         <span class="salida-caravana-cuerpo"><strong>Llevarme ${e(nombre(c))}</strong>
-          <small>${si ? 'Se engancha a tu ejército en cuanto sale a la puerta. Marcháis a su paso.' : 'Aparcada aquí: se queda si no la marcas.'}</small>${fichas(c, e)}</span>
+          <small>${si ? 'Se engancha a tu ejército en cuanto sale a la puerta. Marcháis a su paso.' : 'Se queda aquí si no la marcas.'}</small>${fichas(c, e)}</span>
       </label>`;
   };
   return `${dejar.length ? `<strong class="heroe-sub">Caravanas de tu columna${ayuda('salida:dejar-caravana', 'Van enganchadas a tu ejército. Como Líder puedes dejarlas aquí antes de salir. Al entrar en su plaza de origen vuelven solas a su flota.')}</strong>${dejar.map(cartaDejar).join('')}` : ''}
-    ${llevar.length ? `<strong class="heroe-sub">Aparcadas en esta plaza${ayuda('salida:llevar-caravana', 'Caravanas de tu Facción que un ejército dejó aquí. Marca las que se lleva tu ejército: se enganchan a la puerta al salir.')}</strong>${llevar.map(cartaLlevar).join('')}` : ''}`;
+    ${llevar.length ? `<strong class="heroe-sub">Para llevarte de esta plaza${ayuda('salida:llevar-caravana', 'Caravanas de tu Facción que un ejército dejó aquí, las disponibles de su flota (sin ruta ni envío) y la de Fundación que espera aquí. Marca las que se lleva tu ejército: se enganchan a la puerta al salir.')}</strong>${llevar.map(cartaLlevar).join('')}` : ''}`;
 }
 
 /** «Dejarla aquí» y «Devolver a la flota» al momento; marcar una aparcada solo la apunta para cuando salgas. */

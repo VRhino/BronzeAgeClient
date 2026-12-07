@@ -23,6 +23,9 @@ import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { TEXTO_DE_RECETA } from './recetasUnicas';
 import { textoDeHechoAeda } from './aedas';
+import { nombreDeCaravana } from './panelMercado';
+import { nombreDePueblo } from './pueblos';
+import type { ProyeccionJugador } from '../apiCliente';
 import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
@@ -65,6 +68,8 @@ export interface EntradaAviso {
   /** `peligro` = te atacaron; `combate` = un combate tuyo; `baja` = te retiraron tropa; `mirada` = alguien te observó. */
   clase: 'peligro' | 'combate' | 'baja' | 'mirada';
   informe?: InformeDeCombate;
+  /** `escuadra.combatio` con números (batalla 0): su informe es el de otra entrada del mismo instante (`informeDe`). */
+  buscaInforme?: boolean;
   /** Cabecera de la línea («Te observaron»); sin ella, la del panel por `clase`. */
   titulo?: string;
   categoria: CategoriaAviso;
@@ -80,7 +85,7 @@ export interface EntradaAviso {
   hasta: number;
 }
 /** Lo que aporta cada rama de `procesar`; `anotar` rellena el resto. */
-type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe'>>;
+type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe' | 'buscaInforme'>>;
 type Modo = 'vivo' | 'recuperado' | 'historico';
 
 let ultimaVersion: number | null = null;
@@ -95,6 +100,8 @@ let alInforme: ((informe: InformeDeCombate) => void) | null = null;
 
 export function alLlegarInforme(cb: (informe: InformeDeCombate) => void): void { alInforme = cb; }
 export function alCambiarAvisos(cb: () => void): void { oyentes.add(cb); }
+/** El informe de una entrada: el suyo o, si lo busca, el de la entrada con informe del mismo instante; si no está, ninguno. */
+export const informeDe = (a: EntradaAviso | undefined): InformeDeCombate | undefined => a?.informe ?? (a?.buscaInforme && a.momento ? historial.find((x) => x.informe && x.momento === a.momento)?.informe : undefined);
 export const historialDeAvisos = (): readonly EntradaAviso[] => historial;
 /** Cuenta GRUPOS (líneas), no eventos. */
 export const avisosNoLeidos = (): number => historial.filter((a) => !a.leido).length;
@@ -433,6 +440,13 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: 'mirada', titulo: terminado ? 'Encargo terminado' : 'Caravanas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.caravana ?? ''}` }, modo);
     return;
   }
+  if (e.codigo === 'escuadra.repuesta_a_distancia' || e.codigo === 'escuadra.combatio') {
+    const texto = textoDeCedida(e.codigo, (e.payload ?? {}) as Record<string, unknown>, estadoCliente.proyeccionUltima);
+    if (!texto) return;
+    const combate = e.codigo === 'escuadra.combatio';
+    anotar({ ...base, texto, clase: combate ? 'combate' : 'mirada', titulo: combate ? 'Tropa cedida' : 'Reposición', categoria: combate ? 'combate' : 'economia', urgente: false, clave: `${e.codigo}|${e.version}`, buscaInforme: combate && !Number((e.payload as { batalla?: number } | undefined)?.batalla ?? 0) }, modo);
+    return;
+  }
   if ((e.codigo.startsWith('mercenarios.') && e.codigo !== 'mercenarios.prestamo_retirado') || e.codigo === 'sequito.repuesto') {
     // Mercenarios por contrato (motor 7aa44b9): la pestaña de la Facción se acuerda de los que acaban, para valorarlos.
     anotarHechoMercenario(e);
@@ -468,6 +482,23 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   if (!informe) return;
   anotar({ ...base, texto: informe.resumen, clase: informe.teAtacaron ? 'peligro' : 'combate', categoria: 'combate', urgente: true, informe }, modo, informe.teAtacaron);
   if (!silencioso) alInforme?.(informe);
+}
+
+const LUGAR_CEDIDA = ['', 'la plaza', 'el pueblo', 'la avanzada', 'la caravana'];
+
+/** Peticiones_Playtest §4 y §8: el texto de `escuadra.repuesta_a_distancia` y de `escuadra.combatio` (cifras en milésimas; ids numéricos). */
+export function textoDeCedida(codigo: string, d: Record<string, unknown>, p: ProyeccionJugador | null): string | null {
+  const tropa = String(d.tropa ?? 'tropa').replace(/_/g, ' ');
+  if (codigo === 'escuadra.repuesta_a_distancia') {
+    const coste = ((d.coste ?? []) as [string, number][]).map(([r, n]) => `${RECURSO_NOMBRE[r] ?? r} ${Number(n) / 1000}`).join(', ');
+    return `Repones a distancia ${Number(d.soldados ?? 0)} soldados de una escuadra cedida${coste ? ` (${coste})` : ''}.`;
+  }
+  if (codigo !== 'escuadra.combatio') return null;
+  const lugar = Number(d.lugar ?? 0);
+  const nombre = lugar === 1 ? p?.asentamientos.find((a) => a.id === `as-${d.donde}`)?.nombre : lugar === 4 ? (() => { const c = p?.caravanas.find((x) => x.id === `car-${d.donde}`); return c && nombreDeCaravana(c); })() : lugar === 2 ? (() => { const x = p?.pueblos?.find((y) => y.id === `pueblo-${d.donde}`); return x && nombreDePueblo(x); })() : undefined;
+  const donde = `${LUGAR_CEDIDA[lugar] ?? 'un lugar'} ${nombre ?? `(${String(d.donde)})`}`;
+  const xp = Number(d.experiencia ?? 0) / 1000;
+  return `Tu escuadra de ${tropa} combatió en ${donde} y ${d.gana ? 'ganó' : 'perdió'}: ${Number(d.bajas ?? 0)} bajas, +${xp} de experiencia${d.aniquilada ? ', y quedó aniquilada' : ''}.`;
 }
 
 const CODIGOS_DE_ENCARGO = new Set(['comercio.encargo_dado', 'comercio.caravana_espera', 'comercio.caravana_carga', 'comercio.caravana_descarga', 'comercio.encargo_terminado', 'comercio.parada_saltada', 'comercio.caravana_sale_de_batalla']);

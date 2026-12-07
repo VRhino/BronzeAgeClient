@@ -11,7 +11,7 @@ import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { AcuerdoTrueque, Caravana, Ejercito, LineaTrueque } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import type { Ejecutar } from './panelCarro';
-import { nombreDeCaravana } from './panelMercado';
+import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
 
 type Escapar = (valor: string) => string;
 type Punto = { x: number; y: number };
@@ -94,6 +94,7 @@ function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Esc
   const fundacion = c.titularId !== undefined;
   return `<div class="ejercito-fila">
     <div><strong>${fundacion ? `Caravana de Fundación ${e(c.id)}` : e(nombreDeCaravana(c))}</strong><span>${ESTADO[c.estado ?? 'adjunta']} · lleva ${Math.floor(cargaTotal(c))}: ${contenido(c, e)}</span></div>
+    ${htmlEscoltaPuesta(c, p, e)}
     <div class="cc-cargar">${cargar}</div>
     ${entregas ? `<div class="cc-entregas">${entregas}</div>` : ''}</div>`;
 }

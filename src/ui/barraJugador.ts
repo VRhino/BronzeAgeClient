@@ -46,6 +46,7 @@ function dondeEstas(p: ProyeccionJugador): string {
   if (u.tipo === 'columna') return 'En el mapa, con tu columna';
   if (u.tipo === 'pueblo') { const x = (p.pueblos ?? []).find((q) => q.id === u.puebloId); return `Dentro de ${x ? nombreDePueblo(x) : 'un pueblo'}`; }
   if (u.tipo === 'avanzada') { const x = avanzadaActual(p); return x ? `Dentro de la ${nombreDeEtapa(x.etapa).toLowerCase()} de ${madreDe(p, x).nombre}` : 'Dentro de una avanzada'; }
+  if (u.tipo === 'caravana') return 'Dentro de una caravana';
   return 'Desconectado';
 }
 

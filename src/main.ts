@@ -1333,18 +1333,18 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
 let subMercadoPuerta = '';
 
 /** Las partes del Mercado interno que se manejan con la columna a la puerta (motor 906fb24), solo las que puedes usar: Órdenes (Gobernador o
- * Tesorero), Caravanas (cualquier residente), Rutas (Gobernador, Tesorero o Maestro de Caravanas) y las extra visibles (Región). Quien llama ya
+ * Tesorero), Caravanas y Rutas (cualquier residente; en Rutas solo quien tiene el cargo da y cambia encargos) y las extra visibles (Región, con cargo). Quien llama ya
  * sabe que resides. */
 function subsDeMercadoALaPuerta(p: ProyeccionJugador, a: Asentamiento): [string, string][] {
   const k = a.cargos;
   const ordenes = [k?.gobernadorId, k?.tesoreroId].includes(p.heroeId);
-  const rutas = ordenes || k?.maestroCaravanasId === p.heroeId;
+  const cargoDeRutas = ordenes || k?.maestroCaravanasId === p.heroeId;
   const c = { proyeccion: p, asentamiento: a, cuerpo: document.createElement('div'), ejecutar: ejecutarYRefrescar, refrescar: renderSeleccionMapa, cargo: null, resideAqui: true, escapar: escaparHtml } as ContextoPlaza;
   return [
     ...(ordenes ? [['ordenes', 'Órdenes'] as [string, string]] : []),
     ['caravanas', 'Caravanas'],
-    ...(rutas ? [['rutas', 'Rutas'] as [string, string]] : []),
-    ...(rutas ? SUBPESTANAS_MERCADO_EXTRA.filter((x) => x.visible?.(c) ?? true).map((x) => [x.id, x.etiqueta] as [string, string]) : []),
+    ['rutas', 'Rutas'],
+    ...(cargoDeRutas ? SUBPESTANAS_MERCADO_EXTRA.filter((x) => x.visible?.(c) ?? true).map((x) => [x.id, x.etiqueta] as [string, string]) : []),
   ];
 }
 
@@ -2836,7 +2836,8 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
         };
       }
       const extras = SUBPESTANAS_MERCADO_EXTRA.filter((x) => x.visible?.(c) ?? true);
-      const subs: [string, string][] = [['ordenes', 'Órdenes'], ['caravanas', 'Caravanas'], ['rutas', 'Rutas'], ...extras.map((s) => [s.id, s.etiqueta] as [string, string])];
+      // Rutas, solo los residentes (Peticiones_Playtest §5)
+      const subs: [string, string][] = [['ordenes', 'Órdenes'], ['caravanas', 'Caravanas'], ...(c.resideAqui ? [['rutas', 'Rutas'] as [string, string]] : []), ...extras.map((s) => [s.id, s.etiqueta] as [string, string])];
       const sub = elegir(subs);
       const s = extras.find((x) => x.id === sub);
       // sin residir (de visita en una plaza de tu Facción) no hay boleta: las órdenes abiertas se toman con tu carro, como en una plaza ajena (Víctor, 2026-11-18)
@@ -3065,7 +3066,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
   const capital = a.capitalDeFaccionId !== undefined && a.capitalDeFaccionId === a.faccionId;
   const corona: BlasonHud['capital'] = propia && capital ? 'si' : propia && real?.reyId === p.heroeId ? 'puede' : null;
   if ((popBlason === 'residencia' && !propia) || (popBlason === 'capital' && !corona)) popBlason = null;
-  if (!reside) editandoNombrePlaza = false;
+  if (!(reside && a.cargos?.gobernadorId === p.heroeId)) editandoNombrePlaza = false;
   if (hud) {
     const b: BlasonHud = {
       nombre: a.nombre ?? a.id,
@@ -3074,7 +3075,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       escudo: svgSigilo(f?.sigilo, 64, { granRey: f?.granRey }),
       nivel: a.nivel,
       nivelActual: a.nivelActual,
-      renombrar: reside,
+      renombrar: reside && a.cargos?.gobernadorId === p.heroeId,
       editando: editandoNombrePlaza,
       residencia: propia ? (reside ? 'dentro' : 'fuera') : null,
       capital: corona,

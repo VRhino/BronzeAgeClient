@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.250.0] — 2026-12-07 · Peticiones del playtest · motor ab518c88 (nucleo 0.79.0, contrato 0.46.0)
+
+- **Carro reforzado (§1)**: «Mejorar a reforzado» el carro de acarreo de un pueblo (500 → 800, 40 de madera), para el Gobernador o el Maestro de Obras con Carpintería activa en la madre, con el carro básico y en su pueblo (`mejorar_carro_de_acarreo`). La ficha del carro dice su tipo y capacidad. Textos de `pueblo.sin_carpinteria`, `pueblo.carro_ya_reforzado`, `pueblo.carro_de_viaje` y `pueblo.sin_carro`.
+- **Enganchar al salir (§3)**: al salir de una plaza ajena de tu Facción, el Líder también se lleva las comerciales disponibles de su flota (sin ruta ni envío) y la de Fundación que espera allí, como las aparcadas.
+- **Reponer la tropa cedida (§4)**: en Base › Tropas, «Reponer» en cada escuadra cedida (guarnición de plaza, pueblo, aldea o avanzada, o escolta) con el precio del motor (`Escuadron.precio_reponer`), pagado del almacén personal (`reponer_cedida`); atenuado si no te llega. Aviso `escuadra.repuesta_a_distancia` y textos de los rechazos.
+- **Rutas y escolta (§5)**: la pestaña Rutas del Mercado la ven los residentes de la plaza; solo Gobernador, Tesorero y Maestro de Caravanas tocan los encargos, el resto añade o retira su escolta. Las tarjetas de Rutas y las fichas de las caravanas enseñan la carga y la escolta escuadra a escuadra.
+- **Nombres de pueblos (§6)**: pueblos y aldeas con nombre en el mapa (con cartel), la ficha y las listas. «Cambiar nombre» del pueblo (`renombrar_pueblo`) y de la plaza solo para el Gobernador residente.
+- **Mercenarios en la escolta (§7)**: fila «Mercenarios» en la preparación, el encargo y Rutas para añadir o sacar a los presentes en la plaza que puedes mandar (`anadir_mercenario_a_caravana`, `quitar_mercenario_de_caravana`); las fichas de la caravana enseñan los que van dentro; un héroe dentro de una caravana está «dentro de una caravana» (`UbicacionHeroe.caravana_id`). Avisos de entrar y salir y textos de los rechazos.
+- **Tropa cedida que combate (§8)**: entrada en Avisos con dónde, resultado, bajas, experiencia y si quedó aniquilada (`escuadra.combatio`); con números abre el informe del combate.
+- Contrato regenerado desde el motor ab518c88. Pide partida nueva (foto BAN76).
+
 ## [0.249.0] — 2026-12-07 · Fallos claros del playtest: acarreo, ejército de visita y subir las minas · motor nucleo 0.78.0 (contrato 0.45.0, sin cambios)
 
 - **El carro de acarreo ya no sale entre las caravanas comerciales**: el tipo 3 del contrato (`CARAVANA_DE_ACARREO`) se traducía a «comercial» y el acarreo esperaba un 4 que no existe. La tabla va ahora por los nombres del contrato.

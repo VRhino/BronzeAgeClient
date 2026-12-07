@@ -90,6 +90,7 @@ export function dondeEsta(heroe: HeroeProyectado, proyeccion: ProyeccionJugador)
   if (u.tipo === 'mercenarios') return `en el campamento ${u.campamentoId}`;
   if (u.tipo === 'pueblo') return 'dentro de un pueblo';
   if (u.tipo === 'avanzada') return 'dentro de una avanzada';
+  if (u.tipo === 'caravana') return 'dentro de una caravana';
   const plaza = [...proyeccion.asentamientos, ...proyeccion.asentamientosAvistados].find((a) => a.id === u.asentamientoId);
   return `en ${plaza?.nombre ?? u.asentamientoId}`;
 }

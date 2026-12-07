@@ -83,7 +83,7 @@ export interface SeleccionEnVista { posicion: Punto; radio: number }
 /** Un nombre sobre el mundo (HTML encima del lienzo). `tenue` = lo que solo se recuerda. */
 /** Un nombre sobre el mundo. El texto va siempre en blanco; `color` (el de la Facción o el del campamento) es el filete de la izquierda. Una plaza
  * lleva además el escudo de su Facción (`sigilo`, SVG en línea) y debajo del nombre `subtexto` («Nivel n»). */
-export interface EtiquetaEnVista { id: string; posicion: Punto; texto: string; tipo: 'plaza' | 'mirada' | 'territorio' | 'nodo' | 'campamento' | 'columna' | 'ejercito' | 'caravana' | 'aeda'; color?: string; tenue?: boolean; subtexto?: string; sigilo?: string }
+export interface EtiquetaEnVista { id: string; posicion: Punto; texto: string; tipo: 'plaza' | 'pueblo' | 'mirada' | 'territorio' | 'nodo' | 'campamento' | 'columna' | 'ejercito' | 'caravana' | 'aeda'; color?: string; tenue?: boolean; subtexto?: string; sigilo?: string }
 
 /** Una plaza: la ciudad del juego ocupa el 10 % del radio de su zona. `recordada` = se vio alguna vez y ahora no (va bajo la niebla).
  * `muralla`: si tiene muralla (una empezada cuenta), lo que se sabe desde fuera; sin saberlo (recordada), lo de su nivel. */
@@ -325,6 +325,8 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   const conAeda = new Set((p.aedasAvistados ?? []).map((a) => a.enAsentamientoId).filter(Boolean));
   for (const a of p.asentamientosAvistados ?? []) out.push({ id: `plaza:${a.id}`, posicion: a.posicion, texto: a.nombre || a.id, tipo: 'plaza', color: color(a.faccionId), subtexto: `Nivel ${a.nivel}${a.armeriaActiva ? ' · ⚒️ Armería' : ''}${conAeda.has(a.id) ? ' · 📜 Aeda' : ''}`, sigilo: escudo(a.faccionId) });
   for (const c of p.asentamientosConocidos ?? []) out.push({ id: `plaza:${c.asentamientoId}`, posicion: c.posicion, texto: c.nombre || c.asentamientoId, tipo: 'plaza', color: color(c.faccionId), tenue: true, subtexto: `Nivel ${c.nivel}`, sigilo: escudo(c.faccionId) });
+  // Los pueblos con nombre (propios y avistados), con su cartel como las plazas; sin nombre, sin cartel (el icono basta).
+  for (const x of p.pueblos ?? []) if (x.nombre) out.push({ id: `pueblo:${x.id}`, posicion: x.posicion, texto: x.nombre, tipo: 'pueblo', color: color(p.asentamientos.find((a) => a.id === x.madreId)?.faccionId ?? p.asentamientosAvistados?.find((a) => a.id === x.madreId)?.faccionId ?? '') });
   // Los campamentos con su cartel, como las plazas: los de mercenarios (siempre a la vista) y los de bandidos que se ven ahora.
   for (const c of p.campamentosMercenarios ?? []) out.push({ id: `mercenarios:${c.id}`, posicion: c.posicion, texto: '⛺ Mercenarios', tipo: 'campamento', color: '#9cc3ea' });
   for (const c of p.campamentosBandidos ?? []) out.push({ id: `bandidos:${c.id}`, posicion: c.posicion, texto: `☠ Bandidos · nivel ${c.nivel}`, tipo: 'campamento', color: '#e8826f' });

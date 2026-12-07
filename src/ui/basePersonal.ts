@@ -27,6 +27,7 @@ import { cablearAlmacenes, htmlAlmacenes, sitioPersonal } from './almacenPuerta'
 import { cablearHeroe, dentroDeSuResidencia, dondeEsta, editandoLoadout, htmlFichaHeroe, htmlLoadouts, minutosHerido, soltarBorrador, type Aplicar } from './panelHeroe';
 import { detalleInforme, hace } from './panelIntel';
 import { nombreDeAvanzada, nombreDePueblo } from './pueblos';
+import { nombreDeCaravana } from './panelMercado';
 import { progresoDeNivel } from './progresionHeroe';
 import { nombreDeClase } from './clasesHeroe';
 import { cablearEquipoHeroe, htmlEquipoHeroe } from './objetosHeroe';
@@ -96,7 +97,7 @@ function dondeEstaLaEscuadra(p: ProyeccionJugador, s: Escuadron): string {
   switch (c.tipo) {
     case 'campamento': { const r = residencia(p); return r?.tipo === 'plaza' ? `En tu campamento de ${r.nombre}` : r ? `En tu ${r.nombre.toLowerCase().replace('campamento', 'campamento de mercenarios')}` : 'En tu campamento'; }
     case 'ejercito': return miColumna(p)?.id === c.ejercitoId ? 'En tu columna' : 'En una columna';
-    case 'escolta': return 'Escoltando una caravana';
+    case 'escolta': { const x = p.caravanas.find((q) => q.id === c.caravanaId); return `Escoltando ${x ? nombreDeCaravana(x) : 'una caravana'}`; }
     case 'pueblo': { const x = (p.pueblos ?? []).find((q) => q.id === c.puebloId); return `De guarnición en ${x ? nombreDePueblo(x) : 'un pueblo'}`; }
     case 'plaza': return `De guarnición en ${nombrePlaza(p, c.asentamientoId)}`;
     case 'avanzada': { const x = (p.avanzadas ?? []).find((q) => q.id === c.avanzadaId); return `De guarnición en ${x ? `la ${nombreDeAvanzada(x.etapa).toLowerCase()} de ${nombrePlaza(p, x.madreId)}` : 'una avanzada'}`; }
@@ -137,6 +138,13 @@ function oroDe(p: ProyeccionJugador, c: CampamentoMercenarios): { pagarCon: Paga
 export function prestadasPorReponer(p: ProyeccionJugador, repintar?: () => void): number {
   const tropas = tropasReclutables(repintar) ?? [];
   return p.heroe.escuadrones.reduce((t, s) => { const r = comoReponer(p, s, tropas); return t + (r?.tipo === 'prestada' ? r.faltan : 0); }, 0);
+}
+
+/** Peticiones_Playtest §4: reponer a distancia una escuadra cedida (guarnición de plaza, pueblo o avanzada, o escolta): el precio que da el motor y si el almacén personal llega. */
+export function reposicionCedida(p: ProyeccionJugador, s: Escuadron): { coste: Record<string, number>; llega: boolean } | null {
+  if (!s.precioReponer || s.enBatalla || !['plaza', 'pueblo', 'avanzada', 'escolta'].includes(s.contenedor.tipo)) return null;
+  const almacen = p.heroe.almacenPersonal ?? {};
+  return { coste: s.precioReponer, llega: Object.entries(s.precioReponer).every(([r, n]) => (almacen[r] ?? 0) >= n) };
 }
 
 export function comoReponer(p: ProyeccionJugador, s: Escuadron, tropas: TropaReclutable[]): Reponer | null {
@@ -263,7 +271,7 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
       <span class="obra-chip" title="Escuadras">⚔ ${escuadras.length}</span><span class="obra-chip" title="Hombres en total">🧑 ${total}</span>
       <span class="obra-chip" title="Liderazgo de tus escuadras en la guarnición de tu residencia, frente al cupo que te da">🛡 ${h.guarnicionOcupada}/${h.cupoGuarnicion}</span>
       ${fuentes.length > 1 ? `<label class="camp-pagar-con"><span>Pagar con</span><select class="form-input" data-base-pagar>${fuentes.map((x) => `<option value="${x.pagarCon}"${x.pagarCon === (oroDe(p, c!)?.pagarCon) ? ' selected' : ''}>${e(x.nombre)} (${Math.floor(x.oro)} de oro)</option>`).join('')}</select></label>` : ''}
-      ${ayuda('base:tropas', 'Todas tus escuadras, estén donde estén, en su orden de combate (la primera entra primero; se cambia con las flechas). Se reponen hasta su tope solo donde se reclutan: dentro de tu plaza, con el equipo de su almacén y su gente libre (residiendo, las de tu campamento; las de tu columna, con ella a la puerta), o en tu campamento de mercenarios, con oro. Las prestadas se reponen gratis en su campamento.')}</div>`;
+      ${ayuda('base:tropas', 'Todas tus escuadras, estén donde estén, en su orden de combate (la primera entra primero; se cambia con las flechas). Se reponen hasta su tope donde se reclutan: dentro de tu plaza, con el equipo de su almacén y su gente libre (residiendo, las de tu campamento; las de tu columna, con ella a la puerta), o en tu campamento de mercenarios, con oro. Las prestadas se reponen gratis en su campamento. Las cedidas (en una plaza, un pueblo, una avanzada o una escolta) se reponen desde donde estés, con tu almacén personal.')}</div>`;
   const botonPrestadas = prestadas.length
     ? `<button class="btn-primary base-reponer-prestadas" type="button" data-base-reponer-prestadas>Reponer las prestadas · ${prestadas.reduce((t, s) => t + (reponer.get(s.id) as { faltan: number }).faltan, 0)} hombres, gratis</button>` : '';
   if (escuadras.length === 0) return `${cabecera}<p class="mapa-lista-vacia">No tienes escuadras: se reclutan en la plaza o en el campamento donde resides.</p>`;
@@ -281,6 +289,9 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
       : r.tipo === 'plaza'
         ? `<button class="btn-primary base-reponer" type="button" data-base-reponer="${e(s.tropaId)}" data-plaza="${e(r.asentamientoId)}"${r.motivo ? ` disabled title="${e(r.motivo)}"` : ''}>Reponer ${r.faltan} <span class="recl-costes">${chipsDeCoste(r.a, r.coste, e)}<span class="obra-coste${r.libres < r.faltan ? ' falta' : ''}" title="${e(`${r.faltan} ${r.origen} libres de la plaza (hay ${r.libres})`)}">${ORIGEN_ICONO[r.origen]}${r.faltan}</span></span></button>`
         : `<button class="btn-primary base-reponer" type="button" data-base-reponer-camp="${e(s.tropaId)}"${r.motivo ? ` disabled title="${e(r.motivo)}"` : ''}>Reponer ${r.faltan} <span class="recl-costes"><span class="obra-coste${r.motivo.startsWith('No te llega') ? ' falta' : ''}">${iconoRec('oro')}${r.oro}</span></span></button>`;
+    const cedida = reposicionCedida(p, s);
+    const botonCedida = cedida && t
+      ? `<button class="btn-primary base-reponer" type="button" data-base-reponer-cedida="${e(s.id)}"${cedida.llega ? '' : ' disabled title="Tu almacén personal no llega."'}>Reponer ${tope - s.cantidad} <span class="recl-costes">${Object.entries(cedida.coste).map(([r, n]) => `<span class="obra-coste${(p.heroe.almacenPersonal?.[r] ?? 0) < n ? ' falta' : ''}">${RECURSO_ICONO[r] ?? '📦'}${Math.floor(n)}</span>`).join('')}</span></button>` : '';
     return `<li class="base-escuadra${s.cantidad < tope ? ' mermada' : ''}">
       <span class="base-orden"><button class="btn-secondary" type="button" data-base-mover="${i}" data-dir="-1" aria-label="Subir ${e(s.nombre)}"${i === 0 ? ' disabled' : ''}>↑</button><button class="btn-secondary" type="button" data-base-mover="${i}" data-dir="1" aria-label="Bajar ${e(s.nombre)}"${i === escuadras.length - 1 ? ' disabled' : ''}>↓</button></span>
       ${iconoEnFila(s.tropaId)}
@@ -290,7 +301,7 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
         <span class="base-esc-progreso">${htmlExperienciaEscuadra(s)}${htmlSelectorFormacion(s, permitidas, e)}</span>
         <span class="base-sitio">📍 ${e(dondeEstaLaEscuadra(p, s))}</span>
       </div>
-      <div class="base-escuadra-acciones">${boton}${guarnicion}</div>
+      <div class="base-escuadra-acciones">${boton}${botonCedida}${guarnicion}</div>
     </li>`;
   }).join('');
   return `${cabecera}${botonPrestadas}<ol class="base-escuadras">${filas}</ol><p class="faction-error" data-campo="error-base" role="alert"></p>`;
@@ -396,6 +407,7 @@ export function cablearBasePersonal(panel: HTMLElement, p: ProyeccionJugador, ct
     const c = campamentoAMano(p);
     return ctx.ejecutar('reclutarEnCampamento', { tropaId: b.dataset.baseReponerCamp!, pagarCon: (c && oroDe(p, c)?.pagarCon) ?? 'almacenPersonal' });
   });
+  boton('[data-base-reponer-cedida]', (b) => ctx.ejecutar('reponerCedida', { heroeId: p.heroeId, escuadraId: b.dataset.baseReponerCedida! }));
   boton('[data-base-reponer-prestadas]', () => ctx.ejecutar('reponerPrestamo', {}));
   panel.querySelectorAll<HTMLSelectElement>('[data-base-formacion]').forEach((x) => x.addEventListener('change', async () => {
     const antes = p.heroe.escuadrones.find((s) => s.id === x.dataset.baseFormacion)?.formacion;

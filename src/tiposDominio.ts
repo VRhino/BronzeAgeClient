@@ -417,6 +417,8 @@ export interface Caravana {
   /** La escolta escuadra a escuadra, en el orden de `escoltaIds`: tropa, soldados y de qué héroe es (motor 3827e6b, `Caravana.escolta`). Solo en las
    * propias y el carro de acarreo; si la escuadra ya no está, `tropaId` vacío y `cantidad` 0. */
   escolta?: { tropaId: string; cantidad: number; heroeId: string }[];
+  /** Los mercenarios que van dentro, con su columna entera (motor ab518c88, §7 `escolta_mercenarios`): no gastan el cupo de Liderazgo de la escolta de tropas. */
+  escoltaMercenarios?: { heroeId: string; escuadras: { tropaId: string; cantidad: number; heroeId: string }[] }[];
   /** Liderazgo que gasta su escolta y cupo que le da el Mercado de su origen: derivado por el backend, solo en las comerciales de una plaza propia. */
   escoltaLiderazgo?: { usado: number; cupo: number };
   /** Revamp de caravanas (Doc 3.13): solo en las comerciales. Solo los carros con animal tiran. */
@@ -860,6 +862,8 @@ export interface PuebloDeMapa {
   propio: boolean;
   /** Id de catálogo del extractor (`cantera`, `minaCobre`…) o `aldeaAgricola`. */
   tipo: string;
+  /** Su nombre (Peticiones del playtest §6): único entre plazas y pueblos, lo cambia el Gobernador de la madre; vacío en un motor anterior (se muestra el tipo). */
+  nombre?: string;
   nodoId?: string;
   posicion: Point;
   /** Lo que guarda su almacén local (entre todo): en una aldea, lo de su cultivo y, la ganadera (motor 3d05872), ganado, carne y leche; en un extractor, su recurso (`recurso` vacío si no se sabe). */
@@ -959,6 +963,8 @@ export interface Escuadron {
   formacionSeleccionada: number;
   /** La familia de formación elegida, por su id de `FORMACIONES` (`elegirFormacion`, Heroe_Y_Tropa §10.4); vacía, la de reposo. */
   formacion: string;
+  /** Peticiones_Playtest §4: lo que cuesta reponerla a distancia (`reponerCedida`), solo en una cedida a la que le faltan soldados y que se puede reponer. */
+  precioReponer?: Record<string, number>;
   /** Reservada para una batalla de Unity: no se le cambia la formación (el ticket ya congeló la suya). */
   enBatalla: boolean;
   /** Lo que cuesta en Liderazgo, calculado por el servidor: con esto se sabe si un loadout cabe antes de guardarlo. */
@@ -994,6 +1000,8 @@ export interface HeroeProyectado {
     | { tipo: 'pueblo'; puebloId: string }
     /** Dentro de una avanzada (`entrarEnAvanzada`). */
     | { tipo: 'avanzada'; avanzadaId: string }
+    /** Dentro de una caravana como escolta de mercenarios: sin posición propia, la de la caravana. */
+    | { tipo: 'caravana'; caravanaId: string }
     | { tipo: 'desconectado'; punto: Point };
   /** Lo que guarda en su campamento de residencia (Doc 2.5). */
   almacenPersonal?: Record<string, number>;
