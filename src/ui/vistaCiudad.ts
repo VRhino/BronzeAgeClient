@@ -464,6 +464,14 @@ function medidorDeObra(icono: string, etiqueta: string, hay: number, piden: numb
   return medidor(icono, etiqueta, pct, { bien: estado, medio: estado, mal: estado }, titulo, e);
 }
 
+/** El ritmo de un extractor en una barra: lleno, lo que da con todos los pesants; en oro, lo que da con los que hay (`ratioPesants`); el
+ * resto, en rojo, lo que se pierde por falta de brazos. */
+function ritmoExtractor(base: number, ratio: number | undefined): string {
+  const r = Math.min(1, Math.max(0, ratio ?? 1));
+  const pct = Math.floor(r * 100);
+  return `<span class="prod-ritmo${r < 1 ? ' baja' : ''}"><span class="prod-ritmo-barra" aria-hidden="true"><i style="width:${(r * 100).toFixed(1)}%"></i></span><small><b>${fmt(base * r)}</b> de ${fmt(base)}/min${r < 1 ? ` · ${pct} %` : ''}</small></span>`;
+}
+
 /** La producción de la plaza: la mano de obra en dos medidores (pesants y artesanos), el almacén en fichas y los extractores como cadena
  * edificio ➜ recurso. El motor no publica lo que rinde cada edificio: en el extractor va la base del catálogo y el neto real va en la ficha de su recurso. */
 export function htmlExtraccion(c: ContextoPlaza): string {
@@ -471,10 +479,11 @@ export function htmlExtraccion(c: ContextoPlaza): string {
   const a = c.asentamiento;
   const porTipo = extractoresDe(a, c.refrescar);
   const m = a.manoDeObra;
-  const obra = m ? `<div class="prod-mano-obra">
-      <div>${medidorDeObra('👷', 'Pesants', a.poblacion?.pesants ?? 0, m.requeridosPesants, m.ratioPesants, 'Los pesants trabajan extractores, granjas, leñeras, molino, horno y tus pueblos; con menos de los que piden, todos rinden a ese tanto por ciento.', e)}
-        ${m.requeridosPueblos > 0 ? `<small class="prod-mano-obra-pueblos">de ellos ${miles(m.requeridosPueblos)} para tus pueblos</small>` : ''}</div>
-      ${medidorDeObra('🔨', 'Artesanos', a.poblacion?.artesanos ?? 0, m.requeridosArtesanos, m.ratioArtesanos, 'Los artesanos trabajan los talleres; con menos de los que piden, todos rinden a ese tanto por ciento.', e)}
+  // cada medidor, solo si sus edificios piden alguno: sin talleres no hay artesanos que mirar
+  const obra = m && (m.requeridosPesants > 0 || m.requeridosArtesanos > 0) ? `<div class="prod-mano-obra">
+      ${m.requeridosPesants > 0 ? `<div>${medidorDeObra('👷', 'Pesants', a.poblacion?.pesants ?? 0, m.requeridosPesants, m.ratioPesants, 'Los pesants trabajan extractores, granjas, leñeras, molino, horno y tus pueblos; con menos de los que piden, todos rinden a ese tanto por ciento.', e)}
+        ${m.requeridosPueblos > 0 ? `<small class="prod-mano-obra-pueblos">de ellos ${miles(m.requeridosPueblos)} para tus pueblos</small>` : ''}</div>` : ''}
+      ${m.requeridosArtesanos > 0 ? medidorDeObra('🔨', 'Artesanos', a.poblacion?.artesanos ?? 0, m.requeridosArtesanos, m.ratioArtesanos, 'Los artesanos trabajan los talleres; con menos de los que piden, todos rinden a ese tanto por ciento.', e) : ''}
     </div>` : '';
   const recursos = recursosDelAlmacen(a);
   fijarPlazaDelTip(a);
@@ -486,7 +495,7 @@ export function htmlExtraccion(c: ContextoPlaza): string {
     const titulo = `${nombreDe(tipo)}${g.edificios.length > 1 ? ` ×${g.edificios.length}` : ''} ➜ ${RECURSO_NOMBRE[g.recurso] ?? g.recurso}: hasta ${fmt(g.base)}/min con la mano de obra completa (${g.trabajadores} trabajadores).${multiplica}${parados ? ` ${parados} parado(s): almacén lleno.` : ''}${danados ? ` ${danados} dañado(s).` : ''}`;
     return `<div class="prod-extractor${parados ? ' parado' : ''}" title="${e(titulo)}">
       <span class="prod-cadena"><span class="prod-taller">${iconoEdificio(tipo, 24)}${g.edificios.length > 1 ? `<small>×${g.edificios.length}</small>` : ''}</span><span class="prod-flecha">➜</span><span class="prod-producto">${RECURSO_ICONO[g.recurso] ?? '📦'}</span></span>
-      <small class="prod-extractor-ritmo">≤ ${fmt(g.base)}/min</small>${chipRinde(m?.ratioPesants, 'pesants')}
+      ${ritmoExtractor(g.base, m?.ratioPesants)}
       ${parados ? `<span class="obra-insignia parado">⏸${parados > 1 ? parados : ''}</span>` : ''}${danados ? `<span class="obra-insignia danado">⚠${danados > 1 ? danados : ''}</span>` : ''}
     </div>`;
   }).join('');

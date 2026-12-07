@@ -13,6 +13,8 @@ interface Estado {
   nombre: string;
   descripcion: string;
   icono: string;
+  /** Instante de mundo en que acaba: el tooltip lleva la cuenta atrás, viva cada segundo. */
+  hasta?: number;
 }
 
 /** Iconos de 16×16 dibujados aquí mismo (trazo claro sobre la barra oscura). */
@@ -36,7 +38,7 @@ export function estadosActivos(p: ProyeccionJugador): Estado[] {
   const lista: Estado[] = [];
   const h = p.heroe;
   if (h.heridoHasta !== undefined && h.heridoHasta > p.instante) {
-    lista.push({ id: 'herido', icono: 'herido', nombre: 'Herido', descripcion: `Perdiste un combate. Durante ${minutos(h.heridoHasta - p.instante)} no atacas ni persigues, no te pueden perseguir y tus escuadras no combaten sin ti.` });
+    lista.push({ id: 'herido', icono: 'herido', nombre: 'Herido', descripcion: 'Perdiste un combate. Mientras dure, no atacas ni persigues, no te pueden perseguir y tus escuadras no combaten sin ti.', hasta: h.heridoHasta });
   }
   if (h.desconectaEn !== undefined && h.desconectaEn > p.instante) {
     lista.push({ id: 'desconexion', icono: 'desconexion', nombre: 'Saliendo del mundo', descripcion: `No hay ningún cliente tuyo conectado: si no vuelves en ${minutos(h.desconectaEn - p.instante)}, tu héroe sale del mundo con su columna.` });
@@ -65,9 +67,26 @@ export function estadosActivos(p: ProyeccionJugador): Estado[] {
   return lista;
 }
 
+/** Instante de mundo menos reloj local al pintar: con él la cuenta atrás corre entre sondeos sin repintar la barra. */
+let desfaseMundo = 0;
+let reloj: ReturnType<typeof setInterval> | undefined;
+
+/** «0:42», «12:05»: lo que falta para `hasta` (instante de mundo). */
+export function quedaHasta(hasta: number, ahoraMundo: number): string {
+  const s = Math.max(0, Math.ceil((hasta - ahoraMundo) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function contar(): void {
+  document.querySelectorAll<HTMLElement>('[data-estado-hasta]').forEach((el) => { el.textContent = quedaHasta(Number(el.dataset.estadoHasta), Date.now() + desfaseMundo); });
+}
+
 /** Los estados como chips: icono + nombre, y la descripción en un tooltip propio (también accesible con el foco del teclado). */
 export function htmlEstados(p: ProyeccionJugador, e: (s: string) => string): string {
-  return estadosActivos(p)
-    .map((x) => `<span class="estado" tabindex="0" aria-label="${e(x.nombre)}: ${e(x.descripcion)}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${ICONO[x.icono] ?? ''}</svg>${e(x.nombre)}<span class="estado-tip" role="tooltip"><strong>${e(x.nombre)}</strong>${e(x.descripcion)}</span></span>`)
+  desfaseMundo = p.instante - Date.now();
+  const lista = estadosActivos(p);
+  if (typeof document !== 'undefined' && lista.some((x) => x.hasta !== undefined)) { reloj ??= setInterval(contar, 1000); setTimeout(contar, 0); }
+  return lista
+    .map((x) => `<span class="estado" tabindex="0" aria-label="${e(x.nombre)}: ${e(x.descripcion)}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${ICONO[x.icono] ?? ''}</svg>${e(x.nombre)}<span class="estado-tip" role="tooltip"><strong>${e(x.nombre)}</strong>${e(x.descripcion)}${x.hasta !== undefined ? `<span class="estado-cuenta">Se te pasa en <b data-estado-hasta="${x.hasta}"></b></span>` : ''}</span></span>`)
     .join('');
 }

@@ -52,6 +52,14 @@ describe('la mano de obra de la plaza', () => {
     expect(texto).toMatch(/Artesanos 75 hay 9 de 12 que piden · rinden al 75 %/);
   });
 
+  test('sin talleres que pidan artesanos no sale su medidor', () => {
+    const c = contexto(1, 1);
+    c.asentamiento.manoDeObra!.requeridosArtesanos = 0;
+    const texto = sinEtiquetas(htmlExtraccion(c));
+    expect(texto).toContain('Pesants');
+    expect(texto).not.toContain('Artesanos');
+  });
+
   test('sin manoDeObra no se pintan los medidores', () => {
     const c = contexto(1, 1);
     delete (c.asentamiento as { manoDeObra?: unknown }).manoDeObra;
@@ -60,7 +68,8 @@ describe('la mano de obra de la plaza', () => {
 
   test('«rinde al N %» en el extractor (pesants), el taller (artesanos) y la carta de pueblo (pesants de la madre)', () => {
     const c = contexto(0.5, 0.25);
-    expect(htmlExtraccion(c)).toMatch(/prod-extractor[\s\S]*rinde al 50 %/);
+    expect(sinEtiquetas(htmlExtraccion(c))).toMatch(/\d+(\.\d)? de \d+(\.\d)?\/min · 50 %/);
+    expect(htmlExtraccion(c)).toMatch(/prod-ritmo baja[\s\S]*width:50\.0%/);
     expect(htmlRecetas(c)).toContain('rinde al 25 %');
     expect(cartaDelPueblo(c)).toMatch(/pueblo-tarjeta[\s\S]*rinde al 50 %/);
   });

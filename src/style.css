@@ -2574,6 +2574,8 @@ kbd {
 .estado-tip { position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; display: none; width: 260px; padding: 9px 11px; font-size: 0.74rem; font-weight: 400; line-height: 1.4; white-space: normal; color: var(--pergamino); background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); }
 .estado-tip strong { display: block; margin-bottom: 3px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
 .estado:hover .estado-tip, .estado:focus .estado-tip { display: block; }
+.estado-cuenta { display: block; margin-top: 6px; color: var(--text-secondary); }
+.estado-cuenta b { color: var(--oro-claro); font-variant-numeric: tabular-nums; }
 
 /* Panel «Lo que llevas» del riel del mapa: la tropa en su orden de combate. */
 .columna-orden { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -3730,7 +3732,13 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .prod-extractores { display: flex; flex-wrap: wrap; gap: 6px; }
 .prod-extractor { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px; background: rgba(18, 14, 9, 0.8); cursor: help; }
 .prod-extractor.parado { border-color: rgba(224, 165, 58, 0.7); }
-.prod-extractor-ritmo { font-size: 0.7rem; color: var(--text-secondary); }
+.prod-ritmo { display: flex; flex-direction: column; gap: 3px; min-width: 96px; }
+.prod-ritmo small { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
+.prod-ritmo b { color: var(--pergamino); font-weight: 700; }
+.prod-ritmo.baja small { color: #e08a7a; }
+.prod-ritmo-barra { display: block; height: 6px; border-radius: 3px; border: 1px solid rgba(107, 74, 41, 0.7); background: rgba(0, 0, 0, 0.4); overflow: hidden; }
+.prod-ritmo.baja .prod-ritmo-barra { background: rgba(217, 87, 59, 0.45); }
+.prod-ritmo-barra i { display: block; height: 100%; background: linear-gradient(90deg, #8fbf5a, #c9a227); }
 .prod-cadena { display: inline-flex; align-items: center; gap: 4px; }
 .prod-flecha { color: var(--bronce); font-size: 0.8rem; }
 .prod-producto { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--bronce); border-radius: 50%; background: radial-gradient(circle, rgba(169, 121, 63, 0.3), rgba(0, 0, 0, 0.5)); font-size: 0.95rem; }

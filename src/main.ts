@@ -44,6 +44,7 @@ import {
   type RespuestaComando,
 } from './apiCliente';
 import { montarEleccionCampamento } from './ui/eleccionCampamento';
+import { nombresDeCampamentosDelMapa } from './mundo/analisisCampamento';
 import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from './ui/ventanaSalida';
 import { minutosHerido } from './ui/panelHeroe';
 import { baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
@@ -1267,7 +1268,8 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
     proyeccion: p, asentamiento: q, cuerpo, ejecutar: ejecutarYRefrescar, cargo: cargoConstructor(q, p.heroeId), resideAqui: resideEnLaPlaza(p, q), escapar: escaparHtml,
     refrescar: () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); },
   });
-  const mercadoInterno = interior && resideEnLaPlaza(p, interior) ? subsDeMercadoALaPuerta(p, interior) : [];
+  // sin el edificio del Mercado acabado no hay Mercado que abrir (como el riel de dentro)
+  const mercadoInterno = interior && resideEnLaPlaza(p, interior) && interior.edificios.some((q) => q.tipo === 'mercado' && q.estado === 'activo') ? subsDeMercadoALaPuerta(p, interior) : [];
   const mercado = mercadoInterno.length ? '' : htmlMercadoDePlaza(p, a.id, escaparHtml);
   if (interior && mercadoInterno.length) {
     acciones.push({ id: 'mercado', etiqueta: 'Mercado', icono: iconoEdificio('mercado', 18), ventana: true, titulo: 'El Mercado de tu plaza: órdenes, caravanas y rutas.' });
@@ -1460,7 +1462,7 @@ function renderSeleccionMercenarios(cont: HTMLElement, proyeccion: ProyeccionJug
   if (!pintar(cont, `
     <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
     <span class="faction-kicker">Campamento de mercenarios${tuyo ? ' · tu residencia' : ''}${ayuda('mapa:ficha-mercenarios', `${entraEjercito ? (soyLider ? 'Tu ejército entra entero y se desarma en la puerta: los que residen aquí entran con su tropa y su carro; los demás, de visita, con su columna aparcada. Si lleva caravanas adjuntas, tienen que ser de este lugar.' : 'Solo el Líder hace entrar al ejército.') : 'Se entra con la columna a la puerta.'} Junto al campamento nadie inicia un combate.`)}</span>
-    <h3>${escaparHtml(campamento.id)}</h3>
+    <h3>${escaparHtml(nombresDeCampamentosDelMapa(estadoCliente.mapaCache?.mapa, proyeccion.campamentosMercenarios)[proyeccion.campamentosMercenarios.indexOf(campamento)] ?? campamento.id)}</h3>
     <div class="mapa-seleccion-datos">
       <div><span>Residentes</span><strong>${campamento.residentesIds.length}</strong></div>
       ${distancia !== null ? `<div><span>Distancia</span><strong>${Math.ceil(distancia - 1e-9)}</strong></div>` : ''}

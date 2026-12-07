@@ -8,9 +8,20 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - En la entrada, las novedades van pegadas a la izquierda y el acceso queda en el centro.
 - En el Mercado, «Pagar con», sus opciones y la lista de lo que se vende ya no van pegados.
+- En el mapa, los campamentos de mercenarios se llaman por su región, como al elegir dónde nacer.
+- El estado «Herido» enseña cuánto te queda, segundo a segundo.
+- La ficha de tu plaza ya no ofrece el Mercado hasta que lo construyes.
+- En Extracción, el medidor de artesanos solo sale si algún taller los pide.
+- Cada extractor enseña en una barra cuánto da de lo que podría dar con todos sus trabajadores.
 
 - **Entrada**: `.acceso-fila` pasa a rejilla de tres columnas: las novedades en la primera, pegadas a la izquierda, y la tarjeta de acceso en la del centro. En pantallas estrechas sigue en columna.
 - **Mercado**: `.mercado-pagar` no tenía estilo; ahora es una fila con 8 px entre el rótulo y los chips y 10 px arriba y abajo, como `.camp-pagar-con` y `.mercado-detalle`.
+- **Campamento en el mapa**: el título de la ficha sale de `nombresDeCampamentosDelMapa` (nuevo en `mundo/analisisCampamento.ts`, con `numeroDe` traído de `eleccionCampamento.ts`), el mismo nombre por región que en la elección del héroe; sin artefacto, el id.
+- **Herido**: el tooltip lleva «Se te pasa en m:ss», que cuenta cada segundo sin repintar la barra (desfase mundo-reloj al pintar, `quedaHasta`).
+- **Mercado a la puerta**: el de tu plaza solo con un Mercado activo entre sus edificios (como el riel de dentro).
+- **Mano de obra**: cada medidor solo si sus edificios piden alguno (`requeridos* > 0`).
+- **Extractores**: «≤ N/min» y el chip «rinde al N %» pasan a `ritmoExtractor`, una barra (oro lo que dan, rojo lo que se pierde) y «X de N/min · %». `.prod-extractor-ritmo` se quita.
+- **Pruebas**: `novedades.test.ts` toma la versión de `package.json` en vez de una fija; nuevas `estadoHerido.test.ts` y la del medidor de artesanos.
 
 ## [0.251.0] — 2026-12-07 · Novedades en la entrada · motor 6c53ce0 (nucleo 0.80.0, contrato 0.47.0)
 
