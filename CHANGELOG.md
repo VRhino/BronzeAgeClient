@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.249.0] — 2026-12-07 · Fallos claros del playtest: acarreo, ejército de visita y subir las minas · motor nucleo 0.78.0 (contrato 0.45.0, sin cambios)
+
+- **El carro de acarreo ya no sale entre las caravanas comerciales**: el tipo 3 del contrato (`CARAVANA_DE_ACARREO`) se traducía a «comercial» y el acarreo esperaba un 4 que no existe. La tabla va ahora por los nombres del contrato.
+- **Convocar o unirse a un ejército de visita** en una plaza de tu Facción, desde «Salir al mundo», con tu columna tal cual; tu Séquito dentro entra solo en la convocatoria. Es el arreglo 0.199.1 del 10-11, que no había llegado a main.
+- **Subir la Cantera y las minas**: si la plaza madre no rinde aún como el nivel que pide el siguiente, la tarjeta y el pueblo por dentro lo dicen («tiene que rendir como nivel N, ahora rinde como M») en vez de no enseñar nada; a quien no tiene cargo de obras, quién lo sube.
+- **Lo que saca de verdad un extractor**: además del ritmo de sus edificios, la media que deja su nodo, que se vacía y para 10 minutos (`REGENERACION_NODOS`) antes de volver lleno.
+- El árbol de tecnologías: sus líneas son ahora también la dependencia real del motor (nucleo 0.78.0), y ni adoptar ni comprar al Aeda se las saltan.
+
 ## [0.248.0] — 2026-12-05 · Raciones, nutrición y despensa (Comida y logística v2.1) · motor d08430c (nucleo 0.77.0, contrato 0.45.0)
 
 - **Nutrición en la placa de Estado**: barra con la nutrición, del color y con el icono del estado alimentario (bien, leve, moderada, grave, hambruna), flecha si sube o baja, raya y candado en el umbral de recuperación (40) y, con mortalidad, late. Al lado, la medalla de la política si no es Normal. El letrero dice el estado, lo que come, lo que recortan el tramo de nutrición y la política, y la política.

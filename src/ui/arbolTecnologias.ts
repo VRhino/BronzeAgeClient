@@ -219,7 +219,7 @@ export function requisitos(D: DatosArbol) {
 }
 
 /**
- * Las líneas del árbol (Víctor, 2026-11-06): una lista fija, solo de pantalla; el motor no cambia. Lo que no está en ella va tras las tecnologías
+ * Las líneas del árbol (Víctor, 2026-11-06): una lista fija; desde el motor nucleo 0.78.0 (2026-12-07) son también su hito, y ni adoptar ni el Aeda se las saltan. Lo que no está en ella va tras las tecnologías
  * de su propio hito. De aquí salen las columnas, el «Pide X» de otro carril, el resaltado y el «Va tras» / «Lleva a» del tooltip.
  */
 export const DEPENDE_DE: Record<string, string[]> = {

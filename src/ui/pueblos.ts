@@ -146,6 +146,34 @@ export function siguienteDeExtractor(x: PuebloDeMapa, madre: { nivel: number; ni
   return (madre.nivelActual ?? madre.nivel) >= (sig.nivelMadre ?? 1) ? { ...sig, coste: sig.coste, nivel } : undefined;
 }
 
+/** Por qué no se puede subir aún (playtest del 2026-12-07: el botón faltaba sin decir nada): el nivel siguiente existe pero la madre no rinde aún como el que pide. */
+export function madreQueFaltaParaSubir(x: PuebloDeMapa, madre: { nivel: number; nivelActual?: number } | undefined): { nivel: number; pide: number; rinde: number } | undefined {
+  if (esAldea(x) || !madre) return undefined;
+  const nivel = nivelDePueblo(x) + 1;
+  const sig = nivelDeExtractor(nivel);
+  const rinde = madre.nivelActual ?? madre.nivel;
+  return sig?.coste && rinde < (sig.nivelMadre ?? 1) ? { nivel, pide: sig.nivelMadre ?? 1, rinde } : undefined;
+}
+
+/** Lo que de verdad saca de media un extractor (playtest del 2026-12-07): su nodo de `nodo` se vacía a `ritmo` y para `cooldown` minutos antes de volver lleno. */
+export function mediaDeExtractor(ritmo: number, nodo: number | undefined, cooldown: number | undefined): number | undefined {
+  return nodo && cooldown && ritmo > 0 ? nodo / (nodo / ritmo + cooldown) : undefined;
+}
+
+/** «De media N por minuto…» de un extractor, si se sabe su nodo y la regeneración (`REGENERACION_NODOS`). */
+function textoMedia(x: PuebloDeMapa): string {
+  const r = recursoDeExtractor(x.tipo);
+  const ritmo = x.produccion?.[r] ?? 0;
+  const nodo = x.nodoId ? estadoCliente.mapaCache?.mapa.nodos.find((n) => n.id === x.nodoId)?.cantidadInicial : undefined;
+  const cooldown = bloqueDeDatos<{ metales?: { cooldownMinutos?: number } }>('REGENERACION_NODOS', alLlegarDatos)?.metales?.cooldownMinutos;
+  const media = esAldea(x) ? undefined : mediaDeExtractor(ritmo, nodo, cooldown);
+  return media === undefined ? '' : `De media ${media.toFixed(1).replace('.', ',')} por minuto: su nodo de ${n0(nodo!)} se vacía y para ${cooldown} min antes de volver lleno.`;
+}
+
+/** La nota de por qué no sube, con el nombre de la madre. */
+const textoMadreQueFalta = (f: { nivel: number; pide: number; rinde: number }, madre: string): string =>
+  `Para subir a nivel ${f.nivel}, ${madre} tiene que rendir como nivel ${f.pide} (ahora rinde como ${f.rinde}).`;
+
 const VECES: Record<number, string> = { 2: 'el doble', 3: 'el triple' };
 const veces = (f: number): string => VECES[f] ?? `×${f}`;
 
@@ -320,6 +348,8 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
   const deAhora = aldea ? niveles[String(nivel)] : undefined;
   const siguiente = aldea && x.nivelAldea ? niveles[String(x.nivelAldea + 1)] : undefined;
   const sigExtractor = siguienteDeExtractor(x, a);
+  const madreFalta = madreQueFaltaParaSubir(x, a);
+  const media = textoMedia(x);
   const obraMejora = obras.find((o) => o.tipo === 'mejoraAldea' && o.destinoId === x.id);
   const mejorando = obraMejora !== undefined;
   // El medallón que late y el chip de la subida abren su obra, con los materiales que hay que llevar (Víctor 2026-12-02).
@@ -347,7 +377,8 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
       ${aldea && siguiente && !mejorando ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="mejorar" data-pueblo="${e(x.id)}" title="${e(`Al nivel ${nivel + 1}: ${piezasDeAldea(cult, siguiente)}. Lo que pide se lleva a la aldea como una obra.`)}">⬆ Nivel ${nivel + 1} <span class="pueblo-boton-coste">${costeLlano(siguiente.coste, e)}</span></button>` : ''}
       ${sigExtractor && !mejorando ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="mejorar" data-pueblo="${e(x.id)}" title="${e(textoMejoraExtractor(sigExtractor))}">⬆ Nivel ${sigExtractor.nivel} <span class="pueblo-boton-coste">${costeLlano(sigExtractor.coste, e)}</span></button>` : ''}
       ${x.carroId ? '' : `<button class="pueblo-boton" type="button" data-pueblo-accion="carro" data-pueblo="${e(x.id)}" title="Compra en la plaza un carro con su buey para el acarreo (si no, la plaza lo repone sola en cuanto puede pagarlo).">🛒 Reponer carro${coste ? ` <span class="pueblo-boton-coste">${chipsDeCoste(a, coste, e)}</span>` : ''}</button>`}
-      <button class="anillo-abandonar" type="button" data-pueblo-accion="destruir" data-pueblo="${e(x.id)}">✕ Destruir</button></div>`;
+      <button class="anillo-abandonar" type="button" data-pueblo-accion="destruir" data-pueblo="${e(x.id)}">✕ Destruir</button></div>
+    ${madreFalta && !mejorando ? `<small class="obra-mapa-nota">${e(textoMadreQueFalta(madreFalta, a.nombre ?? 'la plaza'))}</small>` : ''}`;
   return `<div class="pueblo-tarjeta ${aldea ? 'aldea' : 'extractor'}${x.batallaId ? ' atacado' : ''}">
     <div class="anillo-cab"><span class="pueblo-emblema" aria-hidden="true">${aldea ? RECURSO_ICONO[cult.produce] ?? '🌾' : iconoEdificio(x.tipo, 26)}</span>
       <span class="anillo-titulo"><strong>${e(nombreSinNivel(x))}</strong><small>${e(sub)}</small></span>
@@ -356,6 +387,7 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
     <div class="pueblo-medida${k >= 0.9 ? ' lleno' : ''}" title="Almacén del pueblo: lo acarrea su carro a la plaza; lleno, deja de producir"><span>📦 Almacén</span>${barraAvance(k)}<small>${n0(guardado)} / ${n0(x.capacidad)}</small></div>
     ${recursos.length ? `<div class="pueblo-recursos">${recursos.map(([rr, n]) => fichaRecurso(rr, n, e)).join('')}</div>` : ''}
     ${rinde ? `<div class="pueblo-produce" title="Lo que dan sus edificios cada minuto; con el almacén lleno no entra hasta que el carro lo vacíe">⚒ Produce ${e(rinde)}</div>` : ''}
+    ${media ? `<small class="obra-mapa-nota">${e(media)}</small>` : ''}
     ${r ? `<div class="pueblo-medida rebano" title="${e(`Rebaño de ${r.especie}: crece solo hasta llenar los corrales`)}"><span>🐂 Rebaño</span>${r.tope ? barraAvance(Math.min(1, r.cabezas / r.tope)) : '<span></span>'}<small>${n0(r.cabezas)}${r.tope ? ` / ${r.tope}` : ''}</small></div>` : ''}
     ${carroEnTarjeta(p, x, a, e)}
     ${acciones}
@@ -1200,6 +1232,9 @@ function htmlResumenPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
   // subir de nivel: el Gobernador o el Maestro de Obras de la madre; un extractor, además, con la madre al nivel que pide el siguiente
   const gestor = ciudadano && gestionaLaMadre(p, x.madreId);
   const sigExtractor = gestor && !mejora ? siguienteDeExtractor(x, madreDe(p, x).a) : undefined;
+  const madreFalta = ciudadano && !mejora ? madreQueFaltaParaSubir(x, madreDe(p, x).a) : undefined;
+  const subible = ciudadano && !gestor && !mejora && (siguienteDeExtractor(x, madreDe(p, x).a) || (aldea && siguiente));
+  const media = textoMedia(x);
   const enMarcha = mejora ? ' Tiene una mejora en marcha: sus materiales se entregan en el mapa, a su puerta.' : '';
   const columna = miColumna(p);
   const dentro = columna ? columna.participantes.map((q) => nombreDeHeroe(p, q.heroeId)).join(', ') : '';
@@ -1214,9 +1249,11 @@ function htmlResumenPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
         <p class="asent-lado-nota">Crece solo hasta el tope de sus corrales; lo que pasa del pie de cría entra como piel en el almacén.</p>` : ''}` : ''}
     ${aldea ? '' : `<strong class="heroe-sub">${e(EDIFICIO_NOMBRE[x.tipo] ?? x.tipo)}</strong>
       <p class="asent-lado-nota">Nivel ${nivelDePueblo(x)}: ${factorDeExtractor(x) > 1 ? `saca ${veces(factorDeExtractor(x))} que en el nivel 1` : 'saca lo de serie'}.${enMarcha}</p>
-      ${sigExtractor ? `<div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-pueblo-dentro="mejorar" title="${e(`${textoMejoraExtractor(sigExtractor)} Pide ${listaRecursos(sigExtractor.coste)}.`)}">Mejorar a nivel ${sigExtractor.nivel}</button></div>` : ''}`}
+      ${sigExtractor ? `<div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-pueblo-dentro="mejorar" title="${e(`${textoMejoraExtractor(sigExtractor)} Pide ${listaRecursos(sigExtractor.coste)}.`)}">Mejorar a nivel ${sigExtractor.nivel}</button></div>` : ''}
+      ${madreFalta ? `<p class="asent-lado-nota">${e(textoMadreQueFalta(madreFalta, nombrePlaza(p, x.madreId)))}</p>` : ''}`}
+    ${subible ? `<p class="asent-lado-nota">Lo suben de nivel el Gobernador o el Maestro de Obras de ${e(nombrePlaza(p, x.madreId))}.</p>` : ''}
     ${rinde ? `<strong class="heroe-sub">Produce</strong>
-      <p class="asent-lado-nota">${e(rinde)}.${lleno ? ' Con el almacén lleno no entra nada hasta que el carro lo vacíe.' : ''}</p>` : ''}
+      <p class="asent-lado-nota">${e(rinde)}.${lleno ? ' Con el almacén lleno no entra nada hasta que el carro lo vacíe.' : ''}${media ? ` ${e(media)}` : ''}</p>` : ''}
     <strong class="heroe-sub">Dentro</strong>
     <p class="asent-lado-nota">${dentro ? `Tu columna (${e(dentro)}), fuera del mapa: nadie la ve y sigue comiendo de sus víveres.` : 'Tú.'} Al salir vuelve a la puerta con todo lo que trajo; tu guarnición se queda.</p>
     ${ciudadano ? '' : '<p class="asent-lado-nota">Solo los ciudadanos de la Facción de su plaza madre lo gestionan.</p>'}`;
