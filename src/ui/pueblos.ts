@@ -27,7 +27,7 @@ import { dibujarIconoMapa } from '../mundo/iconosMapa';
 import { capaDe, capaDeCultivo, esCultivo, sitiosDeAldea, type Cultivo, type SitiosDeAldea } from '../mundo/fertilidad';
 import { NOMBRE_DE_CULTIVO } from './capasMapa';
 import type { ContextoFicha, ContextoPlaza, FichaMapaExtra, ObjetoBajoElClic, SubpestanaPlaza } from './ganchos';
-import { cablearEscolta, escolta, puntosDeEscoltaDelCarro } from './panelMercado';
+import { cablearEscolta, escolta, htmlMercenariosPuestos, puntosDeEscoltaDelCarro } from './panelMercado';
 import type { Ejecutar } from './panelCarro';
 import { nombreDeHeroe } from './nombres';
 import { chipLiderazgo } from './liderazgo';
@@ -369,7 +369,7 @@ function carroEnTarjeta(p: ProyeccionJugador, x: PuebloDeMapa, madre: Asentamien
   return `<div class="pueblo-carro ${e(estado)}"><span class="pueblo-carro-icono">${ICONO_CARRETA}</span>
       <span class="pueblo-carro-texto"><b>Carro de acarreo</b><small>${ESTADO_CARRO_ICONO[estado] ?? ''} ${e(ESTADO_CARRO[estado] ?? estado)}${textoDelCarro(p, x)}</small></span>
       ${carga.length ? `<span class="pueblo-carro-carga">${carga.map(([r, n]) => fichaRecurso(r, n, e)).join('')}</span>` : ''}</div>
-    <div class="caravana-seccion">${escolta(c, p, reside, c.estado === 'disponible', puntosDeEscoltaDelCarro(madre, alLlegarDatos), e)}</div>`;
+    <div class="caravana-seccion">${escolta(c, p, reside, c.estado === 'disponible', puntosDeEscoltaDelCarro(madre, alLlegarDatos), e)}${htmlMercenariosPuestos(c, p, e)}</div>`;
 }
 
 /**
@@ -703,7 +703,7 @@ function htmlCarroDeAcarreo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar, m
   const linea = `<p class="asent-lado-nota">Carro de acarreo${e(textoDelCarro(p, x))} ${e(ESTADO_CARRO[c.estado ?? ''] ?? c.estado ?? '')}${lleva ? ` con ${e(lleva)}` : ''}${cedidas ? ` · ${cedidas} escuadra(s) de escolta` : ' · sin escolta'}.</p>`;
   if (!madre) return linea;
   const reside = [...(madre.heroesFundadoresIds ?? []), ...(madre.casasCompradas ?? [])].includes(p.heroeId);
-  return `${linea}<div class="escolta-caravana">${escolta(c, p, reside, c.estado === 'disponible', puntosDeEscoltaDelCarro(madre, alLlegarDatos), e)}</div>`;
+  return `${linea}<div class="escolta-caravana">${escolta(c, p, reside, c.estado === 'disponible', puntosDeEscoltaDelCarro(madre, alLlegarDatos), e)}${htmlMercenariosPuestos(c, p, e)}</div>`;
 }
 
 /** Quien abre el mapa para elegir un punto (lo pone `main.ts`): `alElegir` devuelve el error del motor, o `null` si salió bien (y el mapa se cierra).
@@ -763,7 +763,7 @@ function sitiosDeLaPlaza(p: ProyeccionJugador, a: Asentamiento, cultivo: Cultivo
 function cablearPueblos(c: ContextoPlaza): void {
   const { proyeccion: p, asentamiento: a, cuerpo } = c;
   alCargarDatos = c.refrescar;
-  cablearEscolta(cuerpo, p, c.ejecutar);
+  cablearEscolta(cuerpo, p, c.ejecutar, c.refrescar);
   const enviar = async (b: HTMLButtonElement, tipo: string, params: object): Promise<void> => {
     b.disabled = true;
     const mensaje = await c.ejecutar(tipo, params);

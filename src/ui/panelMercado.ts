@@ -230,9 +230,15 @@ function htmlCargaPuesta(c: Caravana, capacidad: number, e: Escapar): string {
  * Y la de mercenarios (`escolta_mercenarios`, §7), cada uno con su columna. */
 export function htmlEscoltaPuesta(c: Caravana, p: ProyeccionJugador, e: Escapar): string {
   const huecos = (c.escolta ?? []).filter((x) => x.tropaId).map((x) => huecoAjeno(p, x, e));
+  // La ajena no trae `escolta`: solo cuántas escuadras (`escoltaIds`).
+  const cuenta = !c.escolta && (c.escoltaIds?.length ?? 0) > 0 ? `<small>Escolta: ${c.escoltaIds!.length} escuadra(s)</small>` : '';
+  return (huecos.length ? `<strong class="heroe-sub">Escolta</strong><div class="salida-huecos">${huecos.join('')}</div>` : cuenta) + htmlMercenariosPuestos(c, p, e);
+}
+
+/** Los mercenarios que van dentro de una caravana, solo para mirar; vacío si no lleva. */
+export function htmlMercenariosPuestos(c: Caravana, p: ProyeccionJugador, e: Escapar): string {
   const mercenarios = (c.escoltaMercenarios ?? []).map((m) => huecoMercenario(p, m, c.id, false, e));
-  return (huecos.length ? `<strong class="heroe-sub">Escolta</strong><div class="salida-huecos">${huecos.join('')}</div>` : '')
-    + (mercenarios.length ? `<strong class="heroe-sub">Mercenarios</strong><div class="salida-huecos">${mercenarios.join('')}</div>` : '');
+  return mercenarios.length ? `<strong class="heroe-sub">Mercenarios</strong><div class="salida-huecos">${mercenarios.join('')}</div>` : '';
 }
 
 /** Escolta de una caravana comercial de esta plaza (Doc 3.13.4): cupo, escuadras cedidas con «Retirar» y «Añadir escolta», que despliega las que puedes ceder.
@@ -601,7 +607,13 @@ export function puntosDeEscoltaDelCarro(madre: Asentamiento, alCargar?: () => vo
 }
 
 /** «Añadir escolta», «Ceder» y «Retirar» de las escoltas pintadas con `escolta` dentro de `raiz`. */
-export function cablearEscolta(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar): void {
+export function cablearEscolta(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
+  // El «+» de los huecos de escolta (`escoltaEnHuecos`) despliega o pliega las que puedes ceder, repintando.
+  raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-mas]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.escoltaMas!;
+    if (escoltaAbierta.has(id)) escoltaAbierta.delete(id); else escoltaAbierta.add(id);
+    repintar();
+  }));
   // Escolta: «Añadir escolta» despliega o pliega la lista en la propia tarjeta (sin repintar: el conjunto hace que el siguiente pintado salga igual).
   raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-abrir]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.escoltaAbrir!;
@@ -666,12 +678,7 @@ export function htmlRutas(p: ProyeccionJugador, a: Asentamiento, e: Escapar, alC
 }
 
 export function cablearRutas(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
-  raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-mas]').forEach((b) => b.addEventListener('click', () => {
-    const id = b.dataset.escoltaMas!;
-    if (escoltaAbierta.has(id)) escoltaAbierta.delete(id); else escoltaAbierta.add(id);
-    repintar();
-  }));
-  cablearEscolta(raiz, p, ejecutar);
+  cablearEscolta(raiz, p, ejecutar, repintar);
   cablearEncargo(raiz, p, ejecutar, repintar);
 }
 
@@ -848,13 +855,8 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
     modoCaravana.set(id!, modo as 'viaje' | 'encargo');
     repintar();
   }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-mas]').forEach((b) => b.addEventListener('click', () => {
-    const id = b.dataset.escoltaMas!;
-    if (escoltaAbierta.has(id)) escoltaAbierta.delete(id); else escoltaAbierta.add(id);
-    repintar();
-  }));
 
-  cablearEscolta(raiz, p, ejecutar);
+  cablearEscolta(raiz, p, ejecutar, repintar);
   cablearEncargo(raiz, p, ejecutar, repintar);
 
   // Aparcadas: pasar carga entre su carro y el almacén de esta plaza, o mandarla a su origen.

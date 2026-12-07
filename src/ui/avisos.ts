@@ -101,7 +101,7 @@ let alInforme: ((informe: InformeDeCombate) => void) | null = null;
 export function alLlegarInforme(cb: (informe: InformeDeCombate) => void): void { alInforme = cb; }
 export function alCambiarAvisos(cb: () => void): void { oyentes.add(cb); }
 /** El informe de una entrada: el suyo o, si lo busca, el de la entrada con informe del mismo instante; si no está, ninguno. */
-export const informeDe = (a: EntradaAviso | undefined): InformeDeCombate | undefined => a?.informe ?? (a?.buscaInforme ? historial.find((x) => x.informe && x.momento === a.momento)?.informe : undefined);
+export const informeDe = (a: EntradaAviso | undefined): InformeDeCombate | undefined => a?.informe ?? (a?.buscaInforme && a.momento ? historial.find((x) => x.informe && x.momento === a.momento)?.informe : undefined);
 export const historialDeAvisos = (): readonly EntradaAviso[] => historial;
 /** Cuenta GRUPOS (líneas), no eventos. */
 export const avisosNoLeidos = (): number => historial.filter((a) => !a.leido).length;
