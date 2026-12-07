@@ -24,6 +24,7 @@ import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { TEXTO_DE_RECETA } from './recetasUnicas';
 import { textoDeHechoAeda } from './aedas';
 import { nombreDeCaravana } from './panelMercado';
+import { nombreDePueblo } from './pueblos';
 import type { ProyeccionJugador } from '../apiCliente';
 import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
@@ -494,7 +495,7 @@ export function textoDeCedida(codigo: string, d: Record<string, unknown>, p: Pro
   }
   if (codigo !== 'escuadra.combatio') return null;
   const lugar = Number(d.lugar ?? 0);
-  const nombre = lugar === 1 ? p?.asentamientos.find((a) => a.id === `as-${d.donde}`)?.nombre : lugar === 4 ? (() => { const c = p?.caravanas.find((x) => x.id === `car-${d.donde}`); return c && nombreDeCaravana(c); })() : undefined;
+  const nombre = lugar === 1 ? p?.asentamientos.find((a) => a.id === `as-${d.donde}`)?.nombre : lugar === 4 ? (() => { const c = p?.caravanas.find((x) => x.id === `car-${d.donde}`); return c && nombreDeCaravana(c); })() : lugar === 2 ? (() => { const x = p?.pueblos?.find((y) => y.id === `pueblo-${d.donde}`); return x && nombreDePueblo(x); })() : undefined;
   const donde = `${LUGAR_CEDIDA[lugar] ?? 'un lugar'} ${nombre ?? `(${String(d.donde)})`}`;
   const xp = Number(d.experiencia ?? 0) / 1000;
   return `Tu escuadra de ${tropa} combatió en ${donde} y ${d.gana ? 'ganó' : 'perdió'}: ${Number(d.bajas ?? 0)} bajas, +${xp} de experiencia${d.aniquilada ? ', y quedó aniquilada' : ''}.`;

@@ -2836,7 +2836,8 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
         };
       }
       const extras = SUBPESTANAS_MERCADO_EXTRA.filter((x) => x.visible?.(c) ?? true);
-      const subs: [string, string][] = [['ordenes', 'Órdenes'], ['caravanas', 'Caravanas'], ['rutas', 'Rutas'], ...extras.map((s) => [s.id, s.etiqueta] as [string, string])];
+      // Rutas, solo los residentes (Peticiones_Playtest §5)
+      const subs: [string, string][] = [['ordenes', 'Órdenes'], ['caravanas', 'Caravanas'], ...(c.resideAqui ? [['rutas', 'Rutas'] as [string, string]] : []), ...extras.map((s) => [s.id, s.etiqueta] as [string, string])];
       const sub = elegir(subs);
       const s = extras.find((x) => x.id === sub);
       // sin residir (de visita en una plaza de tu Facción) no hay boleta: las órdenes abiertas se toman con tu carro, como en una plaza ajena (Víctor, 2026-11-18)
