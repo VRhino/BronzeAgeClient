@@ -368,7 +368,7 @@ function pueblo(x: pb.Pueblo, propio: boolean, ahora: number): d.PuebloDeMapa {
     ? Object.entries(x.almacenPorRecurso).filter(([, e]) => e.produccionPorMinuto > 0n).map(([r, e]) => [r, mil(e.produccionPorMinuto)] as const)
     : x.almacenLocal && x.almacenLocal.produccionPorMinuto > 0n ? [[recursoDeExtractor(x.tipoExtractor), mil(x.almacenLocal.produccionPorMinuto)] as const] : [];
   return {
-    id: x.id, madreId: x.asentamientoMadreId, propio, tipo: x.tipoExtractor, nodoId: opcional(x.nodoId), posicion: punto(x.posicion),
+    id: x.id, madreId: x.asentamientoMadreId, propio, tipo: x.tipoExtractor, nombre: opcional(x.nombre), nodoId: opcional(x.nodoId), posicion: punto(x.posicion),
     almacen, capacidad: mil(x.almacenLocal?.capacidad), carroId: opcional(x.carroAcarreoId), guarnicionId: opcional(x.guarnicionEscuadronId), guarnicionReponeEn: instante(x.guarnicionReponeEnMs),
     batallaId: opcional(x.batallaId), nivelAldea: x.nivelAldea, fertilidad: x.fertilidad === undefined ? undefined : mil(x.fertilidad),
     rebano: x.rebanoEspecie ? { especie: x.rebanoEspecie, cabezas: mil(x.rebanoCabezas) } : undefined,

@@ -3065,7 +3065,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
   const capital = a.capitalDeFaccionId !== undefined && a.capitalDeFaccionId === a.faccionId;
   const corona: BlasonHud['capital'] = propia && capital ? 'si' : propia && real?.reyId === p.heroeId ? 'puede' : null;
   if ((popBlason === 'residencia' && !propia) || (popBlason === 'capital' && !corona)) popBlason = null;
-  if (!reside) editandoNombrePlaza = false;
+  if (!(reside && a.cargos?.gobernadorId === p.heroeId)) editandoNombrePlaza = false;
   if (hud) {
     const b: BlasonHud = {
       nombre: a.nombre ?? a.id,
@@ -3074,7 +3074,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       escudo: svgSigilo(f?.sigilo, 64, { granRey: f?.granRey }),
       nivel: a.nivel,
       nivelActual: a.nivelActual,
-      renombrar: reside,
+      renombrar: reside && a.cargos?.gobernadorId === p.heroeId,
       editando: editandoNombrePlaza,
       residencia: propia ? (reside ? 'dentro' : 'fuera') : null,
       capital: corona,

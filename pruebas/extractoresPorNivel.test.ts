@@ -58,7 +58,7 @@ describe('la Cantera y las minas por nivel: la tarjeta de Territorio', () => {
     expect(html).toContain('Mina de nivel 1');
     expect(html).toContain('×1');
     expect(html).toContain('pueblo-icono-nivel">1<');
-    expect(html).toContain('<strong>Mina de estaño</strong>');
+    expect(html).toContain('<strong>Mina de estaño');
   });
 
   test('«⬆ Nivel 2» manda `mejorarAldea` con el pueblo', async () => {

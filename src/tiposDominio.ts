@@ -860,6 +860,8 @@ export interface PuebloDeMapa {
   propio: boolean;
   /** Id de catálogo del extractor (`cantera`, `minaCobre`…) o `aldeaAgricola`. */
   tipo: string;
+  /** Su nombre (Peticiones del playtest §6): único entre plazas y pueblos, lo cambia el Gobernador de la madre; vacío en un motor anterior (se muestra el tipo). */
+  nombre?: string;
   nodoId?: string;
   posicion: Point;
   /** Lo que guarda su almacén local (entre todo): en una aldea, lo de su cultivo y, la ganadera (motor 3d05872), ganado, carne y leche; en un extractor, su recurso (`recurso` vacío si no se sabe). */
