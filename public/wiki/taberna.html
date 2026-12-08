@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taberna, información y rumores — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Gente y noticias</div>
+      <h1>Taberna, información y rumores</h1>
+      <p class="entradilla">En la <strong>taberna</strong> se compra información con oro: un ojo sobre cualquier punto del mapa, la foto de una plaza ajena, lo que se sabe de toda una región y los rumores de dónde está su estaño. Hay taberna en cada campamento de mercenarios y en las plazas que la construyen. Todo lo comprado es para tu Facción.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Hace falta <strong>tener Facción</strong>. Sin ella no sale el botón Taberna.</li>
+          <li>Todo se paga con <strong>oro</strong>: el de tu almacén personal o tu carro en un campamento, y el del almacén de la plaza en la tuya.</li>
+          <li>La <strong>Mirada</strong> te deja ver en vivo un círculo del mapa durante 2 horas. Nadie se entera.</li>
+          <li>El <strong>Informe de plaza</strong> es la foto de una plaza ajena que ya conoces: edificios, murallas, guarnición y héroes. Esa plaza sabe que alguien preguntó, pero no quién.</li>
+          <li>El <strong>Informe de la región</strong> y los mercenarios de la región solo están en la taberna de una plaza.</li>
+          <li>Los <strong>Rumores</strong> descubren las vetas de estaño de la región. Si ya las conoces, no te cobran.</li>
+        </ul>
+      </div>
+
+      <h2 id="donde">Dónde hay una taberna</h2>
+      <p>Hay dos tipos, y las dos tienen la misma ventana:</p>
+      <ul>
+        <li><strong>La de un campamento de mercenarios.</strong> Todos tienen una. La usas <strong>dentro</strong>, con el botón <span class="boton">Taberna</span> de la barra de abajo (<a href="campamento.html#taberna">Campamentos</a>), o <strong>con tu columna a su puerta</strong>, desde la ficha del campamento en el mapa.</li>
+        <li><strong>La de una plaza de tu Facción</strong>, si la plaza la tiene construida. Es un edificio de Gobierno que pide nivel 2 y lo pone en obra el Gobernador. Cuando está en pie, la plaza enseña el botón <span class="boton">Taberna</span> (<a href="plaza-dentro.html">Dentro de tu plaza</a>).</li>
+      </ul>
+      <figure>
+        <img src="img/taberna-puerta.webp" alt="La ficha del campamento visto desde fuera, con la columna a su puerta: Campamento de mercenarios, Llanura costera meridional, Residentes 5, Distancia 0, Tiempo hasta allí ~5 s. Botones: Marchar aquí, Entrar y Llenar víveres; debajo, Taberna, Mercenarios y Mercado." width="324" height="425" loading="lazy">
+        <figcaption>A la puerta de un campamento: el botón Taberna abre la misma ventana que dentro.</figcaption>
+      </figure>
+      <p>Arriba, la ventana dice de qué taberna se trata, cuánto <strong>oro</strong> tienes para pagar y cuántas Miradas tienes abiertas allí (el ojo, «0/1»). Si tienes más de una a mano, eliges en cuál compras.</p>
+      <figure>
+        <img src="img/taberna-dentro.webp" alt="La ventana Taberna, con el título Taberna del campamento Llanura costera meridional, 0 de oro y 0/1 miradas. Mirada: radio 30 · 2 h, los botones A mano y Campamento, las casillas x e y y el botón apagado Elige un punto. Informe de plaza: 60 por nivel, «No conoces ninguna plaza ajena: mira una zona o explora.». Rumores de Llanura costera meridional: Vetas de estaño de la región, «Deja explorado el terreno de alrededor de cada una», con Comprar 80 en rojo." width="917" height="382" loading="lazy">
+        <figcaption>La taberna de un campamento, sin oro: el precio de los rumores sale en rojo.</figcaption>
+      </figure>
+
+      <h3 id="pagar">Quién compra y con qué paga</h3>
+      <table>
+        <tr><th>Taberna</th><th>Quién compra</th><th>Con qué paga</th></tr>
+        <tr><td>De un campamento</td><td>Cualquier héroe con Facción, dentro o con su columna a la puerta.</td><td>Si resides allí, el oro de tu almacén personal. Si estás de paso, el oro del carro de tu columna.</td></tr>
+        <tr><td>De una plaza</td><td>El Rey, el Embajador o el Gobernador, dentro de la plaza o con su columna a la puerta.</td><td>El oro del almacén de la plaza.</td></tr>
+      </table>
+      <p>Si estás de paso en un campamento y quieres comprar, trae oro en el carro: llénalo antes de salir de tu plaza o de tu base.</p>
+
+      <h2 id="mirada">Mirada</h2>
+      <p>Una Mirada es un ojo de <strong>30 de radio</strong> sobre el punto que elijas, abierto <strong>2 horas</strong>. Mientras dura, ves en vivo lo que verías con una columna allí: columnas, caravanas y plazas, pero no lo que hay dentro de las plazas. También lo ven tus aliados. No avisa a nadie y, al cerrarse, no deja nada en tu mapa.</p>
+      <figure>
+        <img src="img/taberna-mirada.webp" alt="La tarjeta Mirada: radio 30 · 2 h, los botones A mano (elegido) y Campamento a 2, las coordenadas 640 y 1700 y el botón Comprar con 83 de oro." width="212" height="205" loading="lazy">
+        <figcaption>Elige el punto y sale el precio: aquí, 83 de oro por mirar a unas 85 unidades.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Dónde.</strong> Escribe las coordenadas en las casillas <em>x</em> e <em>y</em> (<span class="boton">A mano</span>), o pulsa uno de los sitios de la fila: los campamentos de mercenarios y las plazas ajenas que conoces, del más cercano al más lejano.</li>
+        <li><strong>Precio.</strong> 40 de oro más medio de oro por cada unidad de distancia hasta lo más cercano que ya ves: la taberna donde compras, tus plazas o tus columnas. Mirar al lado sale barato; mirar lejos, caro.</li>
+        <li><strong>Cuántas.</strong> Cada taberna admite un número de Miradas abiertas a la vez para tu Facción: 1 la de un campamento, y 1, 2 o 3 la de una plaza, según el nivel de la Taberna. Cuando está llena, el botón dice <em>Taberna al límite</em>.</li>
+        <li><strong>Una zona descansa.</strong> Al cerrarse una Mirada, esa zona no se puede volver a mirar hasta pasadas otras 2 horas. En el mapa sale con un reloj y los minutos que le faltan.</li>
+      </ul>
+
+      <h2 id="informe">Informe de plaza</h2>
+      <p>La foto de una <strong>plaza ajena</strong>, exacta en el momento de comprarla. Cuesta <strong>60 de oro por cada nivel</strong> de la plaza. Elige la plaza en la lista, que enseña su nivel, su precio y a qué distancia está, y pulsa <span class="boton">Comprar informe</span>.</p>
+      <ul>
+        <li><strong>Solo de plazas que conoces</strong>: las que tu Facción ha visto alguna vez, o que caen dentro de una Mirada tuya abierta. Si no conoces ninguna, la tarjeta dice «No conoces ninguna plaza ajena: mira una zona o explora».</li>
+        <li><strong>Qué trae</strong>: sus edificios (sin los que esperan en la cola), sus murallas, su guarnición y los héroes que hay dentro. Nunca su almacén, sus colas, sus cargos ni sus políticas.</li>
+        <li><strong>La plaza se entera</strong> de que alguien ha pedido un informe sobre ella, pero no de quién.</li>
+        <li>De la misma plaza no se pide otro hasta pasadas <strong>6 horas</strong>.</li>
+      </ul>
+      <p>Los informes comprados se guardan en <em>Tus informes</em>, a la derecha de la ventana, con cuánto hace que los compraste. Pulsa uno para abrirlo.</p>
+
+      <h2 id="region">Informe de la región</h2>
+      <p>Solo en la <strong>taberna de una plaza</strong>, y solo para el Rey, el Embajador o el Gobernador. Habla de toda la región del mapa donde está la plaza (la Llanura costera meridional, por ejemplo). Cada uno cuesta <strong>60 de oro</strong> del almacén de la plaza, y nadie se entera.</p>
+      <ul>
+        <li><strong>Sus plazas</strong>: el nombre, la Facción, el nivel y el sitio de cada plaza de la región, que pasan a tu memoria como si las hubieras visto. Desde entonces puedes pedir su Informe de plaza.</li>
+        <li><strong>Sus órdenes de mercado</strong>: durante 3 h 20 min ves lo que esas plazas compran y venden, y puedes tomarlo a distancia desde el Mercado de tus plazas (<a href="mercado.html">Mercado</a>).</li>
+      </ul>
+      <p>Entran las plazas que no son de tu Facción ni de una Facción en guerra con la tuya. Cada tipo se puede volver a comprar a las 6 horas.</p>
+
+      <h2 id="rumores">Rumores</h2>
+      <p>Los rumores de la región de la taberna, en las dos tabernas. Por ahora hay uno: <strong>Vetas de estaño de la región</strong>, por <strong>80 de oro</strong>. Deja explorado el terreno de alrededor de cada yacimiento de estaño de la región que tu Facción aún no conozca, todos de una vez. En el mapa aparecen como si una columna hubiera pasado por allí, pero no ves en vivo lo que pase después.</p>
+      <p>Si tu Facción ya los conoce todos, o la región no tiene estaño, no te deja comprar y no te cobra: la fila dice «Tu Facción ya lo sabe».</p>
+      <figure>
+        <img src="img/taberna-compras.webp" alt="La ventana Taberna después de comprar: 237 de oro y 1/1 miradas. La Mirada, con las coordenadas 640 y 1700 y el botón apagado Taberna al límite. Informe de plaza: «No conoces ninguna plaza ajena». Rumores: Vetas de estaño de la región, «Ya tiene exploradas todas las de esta región», Tu Facción ya lo sabe. Debajo, Tus miradas: (640, 1700), 2 h restantes; Tus informes: Ninguno." width="868" height="535" loading="lazy">
+        <figcaption>Después de comprar una Mirada (83) y los rumores de estaño (80): el oro baja de 400 a 237, la Mirada aparece en <em>Tus miradas</em> y la taberna queda al límite.</figcaption>
+      </figure>
+
+      <h2 id="mercenarios">Los mercenarios de la región</h2>
+      <p>La taberna de una plaza tiene una segunda pestaña, <em>Mercenarios de la región</em>, con los tablones de todos los campamentos de su región. Desde ahí se contrata sin ir hasta el campamento. Lo cuenta <a href="mercenarios.html#pagar">Mercenarios y contratos</a>.</p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No me sale el botón Taberna</summary><div><p>Necesitas tener Facción. En una plaza, además, tiene que haber una Taberna construida y en pie. En un campamento desde fuera, tu columna tiene que estar parada a su puerta.</p></div></details>
+      <details><summary>Tengo oro pero la taberna dice 0</summary><div><p>Mira de dónde paga esa taberna. En un campamento donde no resides paga el carro de tu columna, no tu almacén personal. En una plaza paga su almacén, no tus monedas.</p></div></details>
+      <details><summary>El botón de la Mirada dice «Taberna al límite»</summary><div><p>Tu Facción ya tiene abiertas en esa taberna todas las Miradas que admite. Espera a que se cierre una (2 horas) o compra en otra taberna.</p></div></details>
+      <details><summary>No me deja mirar un sitio que miré hace poco</summary><div><p>Una zona descansa 2 horas después de cerrarse su Mirada. Mira un punto a más de 30 de distancia o espera.</p></div></details>
+      <details><summary>No puedo pedir el informe de una plaza</summary><div><p>Tu Facción tiene que conocerla: acércate con una columna, ponle una Mirada encima o compra el informe de la región en una plaza tuya. Si ya lo pediste, espera a que pasen las 6 horas.</p></div></details>
+      <details><summary>No me sale el Informe de la región</summary><div><p>Solo está en la taberna de una plaza, y solo para el Rey, el Embajador o el Gobernador.</p></div></details>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#donde">Dónde hay una taberna</a></li>
+        <li><a href="#pagar">· Quién compra y con qué</a></li>
+        <li><a href="#mirada">Mirada</a></li>
+        <li><a href="#informe">Informe de plaza</a></li>
+        <li><a href="#region">Informe de la región</a></li>
+        <li><a href="#rumores">Rumores</a></li>
+        <li><a href="#mercenarios">Mercenarios de la región</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.11 del juego.</footer>
+  <!-- Capturas: Arkanthos (nivel 2, Rey de Sparta y Gobernador de Susa), 2026-12-08, partida local. Sin residir en camp-3: la administración lo
+       llevó allí (colocar_heroe), salió con su columna personal, le dio una escuadra (dar_escuadra) y 400 de oro en el carro (dar_suministro,
+       en milésimas); a la puerta compró de verdad una Mirada en (640, 1700) por 83 y los rumores de estaño por 80. La captura sin oro es de
+       dentro del campamento, antes. Sparta es la única Facción de la partida y Susa aún no tiene Taberna (en obra): por eso el Informe de plaza,
+       el Informe de la región y la pestaña de mercenarios de la región van sin captura.
+       Fuentes (para mantener esta página): src/ui/panelIntel.ts (tabernasDisponibles, precioMirada, renderPanelIntel, detalleInforme),
+       src/ui/tabernaRegion.ts (htmlServicioRegion, informes de región), src/ui/rumores.ts, src/render.ts (pintarMiradas) y main.ts (botón Taberna
+       de la plaza y del campamento a la puerta). En el motor: Niebla_De_Guerra.md §5.2 (aliados), §6.1-§6.4 y §9, y el bloque INTEL de
+       GET /v1/datos (mirada radio 30, 120 min, 40 + 0,5/u, enfriamiento 120; informe 60/nivel, 360 min; cupos 1/2/3 y campamento 1;
+       región 60, 360 y 200 min; rumores vetasEstano 80, radio 10). -->
+</body>
+</html>

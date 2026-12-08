@@ -3,6 +3,88 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.255.15] — 2026-12-08 · Los pueblos, las aldeas y las avanzadas, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador estrena la página Pueblos, aldeas y avanzadas: la ventana Territorio, las canteras y minas, las aldeas y sus cultivos, cómo se levanta un pueblo paso a paso llevándole los materiales con una columna, qué hay dentro y las atalayas, fuertes y ciudadelas, con capturas. Con ella la guía ya tiene todas sus páginas.
+- La página Avisos e informes enseña ahora cómo sale en pantalla un aviso urgente.
+
+- Solo `public/wiki/`: `pueblos.html` nueva, enlazada desde la portada (ya no queda ninguna tarjeta «pronto»), con 9 capturas
+  (`pueblos-*.webp`) de la cantera de Susa marcada, cargada al salir, llevada y entregada de verdad: queda levantándose 4 h. Sin captura de un
+  pueblo activo, de su interior ni de una avanzada. `avisos.html` suma `avisos-toast.webp`, el aviso de la misión Manos a la obra que saltó
+  al entregar.
+
+## [0.255.14] — 2026-12-08 · Los avisos y los informes, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador estrena la página Avisos e informes: qué cuenta el número de la campana, qué es urgente, cómo plegar los grupos y marcarlos como leídos, cómo abrir el informe de un combate y qué pasa con los avisos mientras no juegas, con capturas.
+
+- Solo `public/wiki/`: `avisos.html` nueva, enlazada desde la portada, con 4 capturas (`avisos-insignia`, `avisos-panel`, `avisos-grupos`,
+  `avisos-informe`), del historial que ya tenía Arkanthos. Sin captura del aviso en pantalla ni de una línea ×N.
+
+## [0.255.13] — 2026-12-08 · Los Aedas y la crónica, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador estrena la página Aedas y crónica: dónde sale el botón de los Aedas, qué hacen los itinerantes y los residentes, cómo se encarga una épica, sus avisos y cómo leer la crónica del mundo, con capturas.
+
+- Solo `public/wiki/`: `aedas.html` nueva, enlazada desde la portada, con 4 capturas (`aedas-boton`, `aedas-ventana`, `aedas-aviso`,
+  `cronica`). Los Aedas de Susa se pusieron con la administración (`colocar_aeda`, itinerantes y un residente); con una sola Facción no hay
+  venta ni épica posible que capturar. Las reglas siguen en `tecnologia.html#aedas`, que esta página enlaza.
+
+## [0.255.12] — 2026-12-08 · Las misiones y el tablón, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador estrena la página Misiones y tablón: la ventana Misiones, cómo seguirlas en pantalla, cómo reclamar y adónde va cada premio, y el tablón de la plaza y de la Facción con sus diarias, semanales, individuales y grupales, con capturas.
+
+- Solo `public/wiki/`: `misiones.html` nueva, enlazada desde la portada, con 9 capturas (`misiones-*.webp`, `tablon-*.webp`): la ventana
+  Misiones con Primeros pasos cumplida (reclamada de verdad), Tropa de préstamo en curso, el rastreador, La aldea en Mi plaza, las misiones de
+  la Facción con Una capital por reclamar, el tablón de Susa, Guardia del día aceptada, las grupales y la elección de la semana (sin guardar).
+  El tablón de la Facción enlaza a `faccion.html#tablon`, que ya lo tenía. No lista las cadenas enteras: el juego no enseña una misión hasta
+  que se activa. Reglas de Misiones §2-§4 y §8, Misiones_Recurrentes §1-§5 y BOTIN_OBJETOS.misionDiaria.
+
+## [0.255.11] — 2026-12-08 · La taberna, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador estrena la página Taberna, información y rumores: dónde hay taberna, quién compra y con qué oro, la Mirada, los informes de plaza y de región y los rumores de estaño, con capturas.
+- En la página de Campamentos, la taberna ya dice que se paga con oro.
+
+- Solo `public/wiki/`: `taberna.html` nueva, enlazada desde la portada, con 4 capturas (`taberna-*.webp`) de la taberna de camp-3: vacía
+  y sin oro por dentro, la ficha del campamento a la puerta, la Mirada con su precio y la ventana tras comprar una Mirada (83) y los rumores
+  de estaño (80). Arkanthos, sin residir allí, salió con su columna; la administración le dio una escuadra (`dar_escuadra`) y 400 de oro en
+  el carro (`dar_suministro`). Sin captura (una sola Facción y Susa sin Taberna todavía): el informe de plaza, el de región y los
+  mercenarios de la región. `campamento.html`: el pie y el alt de `campamento-taberna.webp` decían «monedas». Reglas de
+  Niebla_De_Guerra §6.1-§6.4 y del bloque INTEL.
+
+## [0.255.10] — 2026-12-08 · Los mercenarios, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador estrena la página Mercenarios y contratos: el tablón, quién puede contratar qué y cuánto cuesta, la ventana Mercenarios de la plaza, cómo mandarlos, los permanentes y las cesiones, la valoración, los rangos y las medallas, con capturas.
+- La página Séquito enseña ahora cómo llega la cesión de un permanente de tu Facción.
+
+- Solo `public/wiki/`: `mercenarios.html` nueva, enlazada desde la portada, con 5 capturas (`mercenarios-*.webp`): el tablón de camp-3 visto por
+  el Rey, la ventana Mercenarios de Susa con Jorvik (Defender, 1 día) y Arkan 4 (permanente), la barra de órdenes con Atacar, la carta del
+  permanente con su cesión propuesta y la valoración de Jorvik despedido. Para firmarlos, la administración dio monedas (`dar_monedas`) y llevó
+  a Arkanthos al campamento (`colocar_heroe`). `sequito.html` suma `sequito-cesion.webp`. Reglas de Mercenarios_Por_Contrato §1-§11 y de
+  MERCENARIOS_CONTRATO y MEDALLAS_MERCENARIOS.
+
+## [0.255.9] — 2026-12-08 · El Séquito, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador estrena la página Séquito: cómo contratar mercenarios para ti, el Mando que abre sus plazas, qué les mandas, renovar, la lealtad y el juramento, prestarles equipo y elegir su tropa, con capturas.
+
+- Solo `public/wiki/`: `sequito.html` nueva, enlazada desde la portada, con 8 capturas (`sequito-*.webp`) de la partida local: Arkanthos
+  contrata a Orin «Para mí» con el vale de 7 días en camp-3 (llevado allí por la administración, `colocar_heroe`), le presta su casco y abre su
+  loadout; luego vuelve a Susa. Reglas de Mercenarios_Por_Contrato §3.4–3.7, §6.7, §8.4 y §8.5 y de los bloques MANDO_SEQUITO y LEALTAD_SEQUITO.
+
+## [0.255.8] — 2026-12-08 · La Base personal y la Armería, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador estrena la página Base personal y armería: el equipo de tu héroe, la mochila y el almacén de objetos, tus bienes, los loadouts, el historial y cómo comprar, vender y forjar en la Armería, con capturas.
+
+- Solo `public/wiki/`: `base-personal.html` nueva, enlazada desde la portada, con 14 capturas (`base-*.webp`, `armeria-*.webp`) de la partida local:
+  la Base de Arkanthos en el mapa y dentro de Susa, y la Armería de Susa (levantada para esto; para la forja, la administración dio a Sparta la
+  metalurgia del cobre). Las dos capturas anchas bajan a 1520 px, como el resto.
+
 ## [0.255.7] — 2026-12-08 · La ficha del héroe, en la guía y bien contada · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

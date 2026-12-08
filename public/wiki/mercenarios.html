@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mercenarios y contratos — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Gente y noticias</div>
+      <h1>Mercenarios y contratos</h1>
+      <p class="entradilla">Los <strong>mercenarios</strong> son héroes a sueldo que esperan en los campamentos de mercenarios. Nadie los juega: los mueve el mundo. Tu Facción los contrata para un trabajo (defender, escoltar, atacar o acompañar) o para siempre, y desde ese momento obedecen las órdenes de sus cargos. Para contratarlos para ti, mira <a href="sequito.html">Séquito</a>.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Se contratan en el <strong>tablón</strong> de un campamento de mercenarios, en persona, o desde la taberna de una plaza de tu Facción.</li>
+          <li>Un contrato <strong>temporal</strong> es de 1, 3 o 7 días y para un trabajo. El <strong>permanente</strong> dura hasta que lo despidas, y solo lo firman el Rey o el Embajador.</li>
+          <li>Lo pagado <strong>nunca se devuelve</strong>.</li>
+          <li>Cada contrato pertenece a una plaza. Se ve y se manda en la ventana <em>Mercenarios</em> de esa plaza.</li>
+          <li>Sin una orden, un mercenario <strong>solo se defiende</strong>.</li>
+          <li>Ganan <strong>renombre</strong> trabajando, suben de rango y consiguen medallas. Cuanto más rango, más caros.</li>
+        </ul>
+      </div>
+
+      <h2 id="tablon">El tablón</h2>
+      <p>Cada campamento de mercenarios tiene su tablón, en la ventana <em>Mercenarios</em> de la barra de abajo (<a href="campamento.html#mercenarios">Campamentos</a>). Siempre hay al menos tres mercenarios ofreciéndose; cuando contratan a uno, llega otro. Arriba a la derecha eliges <strong>con qué pagas</strong>, y puedes ordenar el tablón por renombre o por precio.</p>
+      <figure>
+        <img src="img/mercenarios-tablon.webp" alt="El tablón del campamento con 251.300 monedas arriba a la derecha. Cuatro cartas: Jorvik, Dessa 2, Arkan 4 y Yara 2, todos A sueldo, con su equipo de inicio, Renombre 0 / 100 para Lanza, su historial a cero y sus escuadras (25, 30, 30 y 30 hombres). Precios: 1 día 5900, 3 días 13.700, 7 días 27.300 o 27.400, Permanente 195.000. Trabajos: Defender, Atacar y Permanente. Jorvik con Defender y objetivo Susa a 74 u; Dessa 2 con Atacar y objetivo Bandidos (band-65) a 42 u; Arkan 4 con Permanente y «Residirá en Susa»; Yara 2 con Defender. Todos dicen «Firmarás como Rey» y Contratar · 13.700 (o 195.000)." width="1520" height="684" loading="lazy">
+        <figcaption>El tablón visto por el Rey de Sparta, con el Séquito ya lleno: no sale «Para mí». Cada carta enseña un trabajo distinto: Defender Susa, Atacar a unos bandidos y Permanente.</figcaption>
+      </figure>
+      <p>Cada carta enseña:</p>
+      <ul>
+        <li><strong>Su nombre y su rango</strong>, con una insignia de uno a cinco galones. Si está herido, también lo dice: se le puede contratar igual, y el plazo corre.</li>
+        <li><strong>Lo que lleva puesto</strong>, en sus siete huecos.</li>
+        <li><strong>Su renombre</strong> y lo que le falta para el rango siguiente, sus medallas y su historial: 📜 contratos firmados, ✓ cumplidos, ✗ despidos, 👍 valoraciones buenas y 👎 malas.</li>
+        <li><strong>Su tropa</strong>: sus escuadras y cuántos hombres tienen.</li>
+        <li><strong>Plazo y precio</strong>, y debajo los <strong>trabajos</strong> que puedes firmarle.</li>
+      </ul>
+
+      <h2 id="contratar">Contratar</h2>
+      <ol class="pasos">
+        <li>Elige el plazo: <span class="boton">1 día</span>, <span class="boton">3 días</span>, <span class="boton">7 días</span> o <span class="boton">Permanente</span>.</li>
+        <li>Elige el trabajo y su objetivo. Solo salen los que alguno de tus cargos puede firmar, y los objetivos van del más cercano al más lejano.</li>
+        <li>Abajo pone con qué cargo firmarás («Firmarás como Rey»). Pulsa <span class="boton">Contratar</span>.</li>
+      </ol>
+      <table>
+        <tr><th>Trabajo</th><th>Qué hace</th><th>Objetivo</th></tr>
+        <tr><td><strong>🛡 Defender</strong></td><td>Guarda y defiende.</td><td>Una plaza, un pueblo o una avanzada de tu Facción.</td></tr>
+        <tr><td><strong>🐂 Escoltar</strong></td><td>Protege una caravana.</td><td>Una caravana, un carro de acarreo, un encargo o una ruta de tu Facción.</td></tr>
+        <tr><td><strong>⚔ Atacar</strong></td><td>Un solo ataque.</td><td>Un campamento de bandidos, o algo de una Facción en guerra con la tuya.</td></tr>
+        <tr><td><strong>⚑ Acompañar</strong></td><td>Va con un ejército.</td><td>Una convocatoria o un ejército de tu Facción.</td></tr>
+        <tr><td><strong>🏛 Permanente</strong></td><td>Hasta que lo despidas, y admite todas las órdenes.</td><td>Tu Facción. Elige la plaza donde residirá.</td></tr>
+        <tr><td><strong>⛑ Para mí</strong></td><td>Entra en tu Séquito.</td><td>Tú (<a href="sequito.html#contratar">Séquito</a>).</td></tr>
+      </table>
+
+      <h3 id="quien">Quién firma qué</h3>
+      <p>Tú no eliges el cargo: firma el de más rango que pueda. Un cargo de plaza cuenta solo si resides en esa plaza.</p>
+      <table>
+        <tr><th>Trabajo</th><th>Rey, Embajador</th><th>Gobernador</th><th>General</th><th>Maestro de Caravanas</th></tr>
+        <tr><td>Defender</td><td>todas</td><td>su plaza</td><td>su plaza</td><td>no</td></tr>
+        <tr><td>Atacar</td><td>todo</td><td>bandidos de su zona</td><td>bandidos de su zona y Facciones en guerra</td><td>no</td></tr>
+        <tr><td>Escoltar</td><td>todas</td><td>su plaza</td><td>no</td><td>su plaza</td></tr>
+        <tr><td>Acompañar</td><td>cualquiera</td><td>no</td><td>el ejército que encabeza</td><td>no</td></tr>
+        <tr><td>Permanente</td><td>sí</td><td>no</td><td>no</td><td>no</td></tr>
+      </table>
+      <p>El Tesorero no contrata. El Rey y el Embajador tienen que residir en una plaza de su Facción: el contrato pertenece a esa plaza. Las Facciones de bots no contratan.</p>
+
+      <h3 id="pagar">El precio y con qué se paga</h3>
+      <p>El precio lo pone el juego: depende del nivel del mercenario, de lo que costaría hoy reclutar sus escuadras completas en su campamento y de su equipo. Sube con el plazo y con su rango:</p>
+      <table>
+        <tr><th>Plazo</th><th>Cuánto cuesta</th><th>En el tablón de arriba</th></tr>
+        <tr><td>1 día</td><td>la base</td><td>5.900 monedas</td></tr>
+        <tr><td>3 días</td><td>unas 2,3 veces</td><td>13.700</td></tr>
+        <tr><td>7 días</td><td>unas 4,7 veces</td><td>27.300 o 27.400</td></tr>
+        <tr><td>Permanente</td><td>unas 33 veces</td><td>195.000</td></tr>
+      </table>
+      <p>En el campamento pagas con tus monedas, con el carro de tu columna, con tu almacén personal si resides allí, o con un <strong>vale de contrato</strong>: el vale de 7 días paga entero un contrato de 7 días. Todo héroe nace con uno. Lo pagado desaparece: no se lo queda el mercenario y <strong>no se devuelve nunca</strong>.</p>
+      <p>Desde la <strong>taberna</strong> de una plaza de tu Facción ves los tablones de todos los campamentos de su región y contratas sin ir. Allí se paga con el oro del almacén de la plaza o su fondo de monedas (firma el Rey, el Embajador o el Gobernador, dentro) o con tus monedas.</p>
+
+      <h2 id="plaza">La ventana Mercenarios de la plaza</h2>
+      <p>Cada contrato pertenece a una plaza: la del cargo que firmó o, si firmó el Rey o el Embajador, la plaza donde residen. Con mercenarios contratados, esa plaza tiene un botón <em>Mercenarios</em> en su barra (<a href="plaza-dentro.html">Dentro de una plaza</a>).</p>
+      <figure>
+        <img src="img/mercenarios-plaza.webp" alt="La ventana Mercenarios de Susa. Arriba, cuatro cifras: A sueldo 2, Temporales 1, Permanentes 1 · Facción 1 / 15, Sin orden 0. Debajo, «Marca mercenarios para darles una orden» con los botones Guardar, Ir a, Atacar y Unirse apagados. Dos cartas: Jorvik, A sueldo · nivel 1 · en marcha, Defender Susa, Quedan 24 h, Guardar Susa (orden inicial), una escuadra de 25, «Arkanthos, Rey · +10 de renombre al acabar», +1 día, +3 días, +7 días, Con oro, Con monedas (tienes 50.400), Prorrogar y Despedir. Arkan 4, Permanente, reside en Susa, Guardar Susa (orden inicial), «Su tropa está en su campamento», Arkanthos, Rey, un selector con Arkanthos y Ceder, «Sin otra plaza», Mudar y Despedir." width="1520" height="512" loading="lazy">
+        <figcaption>Susa con un temporal (Jorvik, un día defendiéndola) y un permanente (Arkan 4). Los dos acaban de salir del campamento hacia Susa.</figcaption>
+      </figure>
+      <p>Arriba, cuántos hay a sueldo, cuántos temporales y cuántos permanentes (con el tope de tu Facción) y cuántos están sin orden. Cada carta dice:</p>
+      <ul>
+        <li><strong>Dónde anda</strong> («en marcha», «en Susa», «en su campamento») y el botón 📍 para verlo en el mapa.</li>
+        <li><strong>Su trabajo</strong> y, en un temporal, el tiempo que le queda. Si vence en menos de un día, la carta lo avisa: «prorrógalo a tiempo».</li>
+        <li><strong>Su orden</strong> de ahora, quién se la dio o si es la inicial, y cuándo caduca.</li>
+        <li><strong>Su tropa</strong> a la vista.</li>
+        <li>Quién lo firmó y con qué cargo, y el renombre que ganará al acabar.</li>
+      </ul>
+
+      <h3 id="ordenes">Darles órdenes</h3>
+      <p>Marca la casilla de uno o varios (hasta 16) o pulsa <span class="boton">Marcar todos</span>. En la barra de arriba se encienden solo las órdenes que admiten todos los marcados. Elige el objetivo y pulsa <span class="boton">Dar la orden</span>.</p>
+      <figure>
+        <img src="img/mercenarios-ordenes.webp" alt="La barra de órdenes con «2 marcados de 16», Marcar todos y Ninguno. Guardar, Ir a y Atacar encendidos y Unirse apagado; Atacar elegido. Debajo, seis campamentos de bandidos ordenados por distancia, de band-65 a 32 u a band-74 a 68 u, el botón Dar la orden y la nota «Un defensor solo ataca lo que esté cerca de lo que defiende»." width="1520" height="136" loading="lazy">
+        <figcaption>Jorvik y Arkan 4 marcados: «Unirse» se apaga porque un defensor no la admite. Al elegir «Atacar», la barra ofrece los campamentos de bandidos cercanos.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Orden</th><th>Qué hace</th><th>Dura</th></tr>
+        <tr><td><strong>🛡 Guardar</strong></td><td>Guarnece, escolta y defiende una plaza, un pueblo, una avanzada o una caravana de tu Facción.</td><td>Sin plazo.</td></tr>
+        <tr><td><strong>➜ Ir a</strong></td><td>Va a un punto del mapa.</td><td>24 horas.</td></tr>
+        <tr><td><strong>⚔ Atacar</strong></td><td>Un solo ataque, gane o pierda, contra bandidos o algo de una Facción en guerra con la tuya.</td><td>24 horas si no llega a atacar, o hasta la paz.</td></tr>
+        <tr><td><strong>⚑ Unirse</strong></td><td>Se une a esa convocatoria o ese ejército, y a ningún otro.</td><td>Mientras exista.</td></tr>
+      </table>
+      <p>Cuando una orden se cumple o caduca, vuelve la <strong>orden inicial</strong> del contrato (en un defensor, guardar lo que defiende). Sin ninguna orden, un mercenario <strong>solo se defiende</strong>: nunca empieza un combate por su cuenta.</p>
+      <p>Cada trabajo admite unas órdenes: un defensor solo guarda lo que defiende y solo ataca lo que está a 20 unidades de ello (si es una plaza, desde el borde de su zona); un escolta solo guarda su caravana o va a un punto; un atacante ataca o va a un punto. El permanente y el que acompaña admiten todas.</p>
+      <table>
+        <tr><th>Cargo</th><th>A quién manda</th><th>Qué órdenes</th></tr>
+        <tr><td>Rey, Embajador</td><td>A todos los de la Facción</td><td>Todas</td></tr>
+        <tr><td>General</td><td>Los contratos de su plaza</td><td>Guardar lo de su plaza, atacar, unirse a lo que encabeza, ir a</td></tr>
+        <tr><td>Gobernador</td><td>Los contratos de su plaza</td><td>Guardar lo de su plaza, atacar bandidos, ir a</td></tr>
+        <tr><td>Maestro de Caravanas</td><td>Los escoltas de su plaza</td><td>Guardar sus caravanas, ir a</td></tr>
+      </table>
+      <p>Una orden solo la cambia alguien con <strong>igual o más rango</strong> que quien la dio. General y Gobernador tienen el mismo, así que manda la última. La orden inicial la cambia cualquiera.</p>
+
+      <h3 id="prorrogar">Prorrogar, mudar y despedir</h3>
+      <ul>
+        <li><span class="boton">Prorrogar</span> añade 1, 3 o 7 días a un temporal. Se hace <strong>en persona</strong>: en el campamento del mercenario o con tu columna junto a la suya. Pagas con oro o con tus monedas, al precio de hoy, y el mercenario repone su tropa.</li>
+        <li><span class="boton">Mudar</span> (solo el Rey o el Embajador) lleva a un permanente a otra plaza de tu Facción, a distancia.</li>
+        <li><span class="boton">Despedir</span> acaba el contrato, a distancia. No se devuelve nada, el temporal pierde el renombre de ese contrato y tu Facción no podrá recontratarlo en 72 horas.</li>
+      </ul>
+      <p>Prorrogan y despiden el Rey, el Embajador y los cargos de la plaza del contrato.</p>
+
+      <h2 id="permanentes">Permanentes y cesiones</h2>
+      <p>Un permanente es caro a propósito: unas 33 veces lo que cuesta un día, en un solo pago. Reside en la plaza que eliges al firmar, entra en ella, usa su almacén como un ciudadano más y admite todas las órdenes. Tu Facción tiene un <strong>tope de permanentes</strong> según su nivel, de 15 a 50: la ventana lo enseña («Facción 1 / 15»).</p>
+      <figure>
+        <img src="img/mercenarios-permanente.webp" alt="La carta de Arkan 4: A sueldo · nivel 1 · en marcha; Permanente, reside en Susa; Guardar Susa, orden inicial; «Su tropa está en su campamento»; Arkanthos, Rey; la chapa «Propuesto a Arkanthos · 2 d»; Sin otra plaza, Mudar apagado y Despedir." width="300" height="396" loading="lazy">
+        <figcaption>Arkan 4 recién firmado como permanente de Susa, con su cesión ya propuesta. Mudar está apagado porque Sparta no tiene otra plaza.</figcaption>
+      </figure>
+      <p>El Rey o el Embajador pueden <strong>ceder</strong> un permanente al Séquito de un ciudadano, ellos mismos incluidos: eligen a quién y pulsan <span class="boton">Ceder</span>. La propuesta dura 48 horas y la acepta él en su <a href="sequito.html#cesiones">Séquito</a>. Mientras está cedido solo le manda su comandante y la carta dice «Cedido a …». <span class="boton">Revocar</span> lo devuelve a la Facción al momento, sin despido.</p>
+
+      <h2 id="fin">Cuando acaba el contrato</h2>
+      <p>Un contrato acaba al vencer su plazo, con un despido, o por lo que pase en el mundo:</p>
+      <ul>
+        <li>Si la plaza del contrato cae, los temporales acaban y los permanentes se mudan a la capital. Solo acaban si era la última plaza.</li>
+        <li>Si en la Facción no queda ningún ciudadano de verdad (sin contrato), acaban todos.</li>
+        <li>Si está en una batalla, se va cuando acaba.</li>
+      </ul>
+      <p>Al acabar sale de la Facción, vuelve a su campamento y se ofrece de nuevo. Si lo cumplió entero, quien lo firmó elige para él una de hasta tres piezas de equipo nuevas en 72 horas.</p>
+      <p>Durante <strong>72 horas</strong> puedes valorarlo: arriba en la ventana sale «Contratos acabados: valóralos». Lo valora quien lo firmó o el Rey.</p>
+      <figure>
+        <img src="img/mercenarios-valorar.webp" alt="El recuadro «Contratos acabados: valóralos»: Jorvik, «Defender · despedido · quedan 3 d», y los botones Buena y Mala." width="1520" height="75" loading="lazy">
+        <figcaption>Jorvik, despedido: aún se puede valorar durante tres días.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>👍 Buena</strong>: el renombre que ganó con ese contrato sube a la mitad más.</li>
+        <li><strong>👎 Mala</strong>: pierde todo el renombre de ese contrato.</li>
+        <li>Sin valorar, se queda como estaba. Un despedido o un permanente no ganan renombre al acabar: su valoración solo cuenta en su historial.</li>
+      </ul>
+
+      <h2 id="progresion">Renombre, rangos y medallas</h2>
+      <p>El <strong>renombre</strong> es la experiencia del mercenario. Solo lo gana bajo contrato, y en un temporal se apunta al acabar (un despido lo pierde):</p>
+      <table>
+        <tr><th>Qué hace</th><th>Renombre</th></tr>
+        <tr><td>Termina un temporal sin despido</td><td>10 por 1 día, 25 por 3 días, 50 por 7 días (sumando las prórrogas)</td></tr>
+        <tr><td>Gana el ataque que le ordenaron</td><td>Bandidos: 5 por nivel del campamento. Caravana 5, ejército 10, pueblo o avanzada 15, plaza 30</td></tr>
+        <tr><td>Defiende lo que guardaba y el atacante no gana</td><td>10</td></tr>
+        <tr><td>Llega a destino la caravana que escoltaba</td><td>5</td></tr>
+        <tr><td>Un grado nuevo de una medalla</td><td>10 (bronce), 30 (plata), 80 (oro)</td></tr>
+      </table>
+      <table>
+        <tr><th>Rango</th><th>Renombre</th><th>Precio</th><th>Qué da</th></tr>
+        <tr><td>A sueldo</td><td>0</td><td>×1</td><td>Nace con su leva propia: una escuadra de milicia de lanceros, granjeros, mineros y leñadores</td></tr>
+        <tr><td>Lanza</td><td>100</td><td>×1,2</td><td>Un premio de tropa</td></tr>
+        <tr><td>Capitán</td><td>300</td><td>×1,5</td><td>Un premio de tropa</td></tr>
+        <tr><td>Veterano</td><td>700</td><td>×1,8</td><td>Un premio de tropa</td></tr>
+        <tr><td>Señor de la guerra</td><td>1.500</td><td>×2,2</td><td>Un premio de tropa</td></tr>
+      </table>
+      <p>El rango no baja nunca. Un <strong>premio de tropa</strong> lo gasta quien manda al mercenario, mientras tenga contrato: lo cambia por una escuadra completa de una tropa que se entrene hoy en su plaza, hasta el escalón de su rango. Cada grado nuevo de una medalla da también un premio.</p>
+      <table>
+        <tr><th>Medalla</th><th>Cuenta uno cuando…</th><th>Bronce · plata · oro</th></tr>
+        <tr><td>✋ Palabra cumplida</td><td>acaba un temporal por su plazo</td><td>1 · 10 · 30</td></tr>
+        <tr><td>🏹 Cazador de bandidos</td><td>gana un ataque a un campamento de bandidos</td><td>3 · 10 · 25</td></tr>
+        <tr><td>🧱 Muralla</td><td>defiende lo que guardaba y el atacante no gana</td><td>3 · 10 · 25</td></tr>
+        <tr><td>🐂 Buen camino</td><td>llega a destino una caravana que escoltaba</td><td>5 · 20 · 50</td></tr>
+        <tr><td>🔥 Asaltante</td><td>gana el ataque ordenado contra un pueblo, una avanzada o una plaza</td><td>1 · 5 · 15</td></tr>
+        <tr><td>⚑ Campaña</td><td>acaba la campaña del ejército al que se unió, estando dentro hasta el final</td><td>1 · 5 · 15</td></tr>
+        <tr><td>👍 Bien valorado</td><td>recibe una valoración buena</td><td>5 · 20 · 50</td></tr>
+        <tr><td>⚓ Leal</td><td>días seguidos como permanente de la misma Facción</td><td>7 · 30 · 90</td></tr>
+      </table>
+
+      <h2 id="limites">Lo que un mercenario no hace</h2>
+      <ul>
+        <li>Es ciudadano de tu Facción con una <strong>marca</strong> (temporal o permanente), pero nunca es Rey, no tiene cargos ni encabeza un ejército.</li>
+        <li>No recluta ni tiene economía propia: repone su tropa gratis al firmar, al prorrogar y al volver a su campamento.</li>
+        <li>No gana Participación ni avanza las misiones individuales. Lo que hace sí cuenta para las misiones colectivas de tu Facción y de sus plazas.</li>
+        <li>Una plaza que conquista es de tu Facción, pero se queda sin Gobernador hasta que el Rey nombre uno.</li>
+      </ul>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No me sale ningún trabajo en la carta</summary><div><p>Ninguno de tus cargos alcanza un objetivo a la vista, o eres Rey o Embajador sin residir en una plaza de tu Facción. Sin Facción, solo puedes contratar «Para mí».</p></div></details>
+      <details><summary>No veo el botón Mercenarios en mi plaza</summary><div><p>Solo sale si esa plaza tiene contratos. Los que firman el Rey o el Embajador van a la plaza donde residen.</p></div></details>
+      <details><summary>Mi mercenario no hace nada</summary><div><p>Mira su orden. «Sin orden: solo se defiende» quiere decir que no tiene permiso para atacar ni unirse: dale una.</p></div></details>
+      <details><summary>No puedo darle una orden</summary><div><p>Su casilla está apagada: tus cargos no le alcanzan, es un cedido (solo le manda su comandante) o su contrato ya acabó. Si el botón de la orden está apagado, algún marcado no la admite.</p></div></details>
+      <details><summary>No me deja prorrogar</summary><div><p>Prorrogar es en persona: ve a su campamento o lleva tu columna junto a la suya.</p></div></details>
+      <details><summary>No me deja contratar otro permanente</summary><div><p>Tu Facción ha llegado a su tope de permanentes. Sube con el nivel de la Facción.</p></div></details>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#tablon">El tablón</a></li>
+        <li><a href="#contratar">Contratar</a></li>
+        <li><a href="#quien">· Quién firma qué</a></li>
+        <li><a href="#pagar">· Precio y pago</a></li>
+        <li><a href="#plaza">La ventana de la plaza</a></li>
+        <li><a href="#ordenes">· Órdenes</a></li>
+        <li><a href="#prorrogar">· Prorrogar y despedir</a></li>
+        <li><a href="#permanentes">Permanentes y cesiones</a></li>
+        <li><a href="#fin">Cuando acaba</a></li>
+        <li><a href="#progresion">Renombre y rangos</a></li>
+        <li><a href="#limites">Lo que no hace</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.10 del juego.</footer>
+  <!-- Capturas: Arkanthos (nivel 2, Rey de Sparta y Gobernador de Susa), 2026-12-08, partida local. La administración le dio 250.000 monedas
+       (dar_monedas) y lo llevó a camp-3 (colocar_heroe); allí firmó de verdad a Jorvik (Defender Susa, 1 día) y a Arkan 4 (Permanente en Susa).
+       De vuelta en Susa: la ventana Mercenarios, la barra de órdenes con Atacar elegido (sin dar la orden), la cesión de Arkan 4 a Arkanthos y el
+       despido de Jorvik (la valoración se dejó sin dar).
+       Fuentes (para mantener esta página): src/ui/mercenarios.ts (RANGO_MERCENARIO, MEDALLA, TRABAJO, ORDEN, htmlOferta, htmlTablonMercenarios,
+       htmlContrato, htmlCesion, htmlBarraOrdenes, htmlMercenariosPlaza, ayuda plaza:mercenarios). En el motor: Mercenarios_Por_Contrato.md §1-§3.3
+       (aparición, quién firma qué, condiciones, taberna de la región), §4 (trabajos), §5 y §5.1 (tarifa, formas de pago, vale), §6.1-§6.5 (órdenes,
+       ciclo, qué admite cada trabajo, rango), §6.7 (cesión), §7 (fin), §8.2-§8.3 (renombre, valoración, rangos, premios), §9 (medallas) y §11, y
+       MERCENARIOS_CONTRATO y MEDALLAS_MERCENARIOS (GET /v1/datos: plazos 15/35/70 %, permanentePct 500, rangos ×1/1,2/1,5/1,8/2,2, renombre,
+       valoración 150/0, esperaRecontratoHoras 72, plazoOrdenHoras 24, radioDefensa 20). -->
+</body>
+</html>

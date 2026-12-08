@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Base personal y armería — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Tu héroe</div>
+      <h1>Base personal y armería</h1>
+      <p class="entradilla">Tu <strong>Base</strong> es lo tuyo, estés donde estés: se abre con el primer botón de arriba a la derecha, el del yelmo, o con la tecla <span class="tecla">B</span>. Aquí está lo que lleva puesto tu héroe, su mochila, tu almacén y lo que recuerdas del mundo. El equipo se compra, se vende y se forja en la <strong>Armería</strong> de una plaza.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Tu héroe lleva <strong>siete piezas</strong>: arma, casco, torso, guantes, pantalones, botas y montura. El arma decide su clase.</li>
+          <li>La <strong>mochila</strong> (72 casillas) va contigo. El <strong>almacén de objetos</strong> (144) está en tu residencia y solo se abre dentro de ella.</li>
+          <li>El equipo se cambia <strong>dentro</strong> de una plaza, un pueblo o un campamento, nunca en marcha.</li>
+          <li>En la Armería compras al precio de la pieza y vendes a la <strong>mitad</strong>. Las piezas mejores no se compran: <strong>se forjan</strong> con un plano y crisoles.</li>
+        </ul>
+      </div>
+
+      <h2 id="pestanas">Las pestañas</h2>
+      <p>A la izquierda, siempre, la ficha de tu héroe (<a href="ficha-heroe.html#ficha">Ficha del héroe</a>). A la derecha, ocho pestañas:</p>
+      <table>
+        <tr><th>Pestaña</th><th>Qué tiene</th></tr>
+        <tr><td><strong>Tropas</strong></td><td>Todas tus escuadras, estén donde estén, en su orden de combate. Un número rojo dice cuántas están por debajo de su tope (<a href="reclutamiento.html">Reclutamiento</a>).</td></tr>
+        <tr><td><strong>Equipo</strong></td><td>Lo que lleva puesto tu héroe, su mochila y su almacén de objetos (<a href="#equipo">más abajo</a>).</td></tr>
+        <tr><td><strong>Bienes</strong></td><td>Tus víveres, tu almacén personal y el carro de tu columna (<a href="#bienes">más abajo</a>).</td></tr>
+        <tr><td><strong>Loadouts</strong></td><td>Grupos de escuadras guardados (<a href="#loadouts">más abajo</a>).</td></tr>
+        <tr><td><strong>Séquito</strong></td><td>Los mercenarios que te acompañan.</td></tr>
+        <tr><td><strong>Héroe</strong></td><td>Sus atributos y sus puntos por repartir (<a href="ficha-heroe.html#atributos">Ficha del héroe</a>).</td></tr>
+        <tr><td><strong>Historial</strong></td><td>Tus hazañas y los informes de tus combates (<a href="#historial">más abajo</a>).</td></tr>
+        <tr><td><strong>Plazas conocidas</strong></td><td>Lo que recuerdas de tu plaza y los informes que compraste de otras (<a href="#historial">más abajo</a>).</td></tr>
+      </table>
+
+      <h2 id="equipo">El equipo</h2>
+      <p>La pestaña <em>Equipo</em> tiene tres partes: a la izquierda, lo que lleva puesto; en medio, la mochila y el almacén de objetos; a la derecha, la ficha de la pieza que pulses.</p>
+      <figure>
+        <img src="img/base-equipo.webp" alt="La pestaña Equipo dentro de Susa. A la izquierda, Equipo, con la clase Espada corta y escudo mediano: Arma, Espada corta de pacotilla y escudo mediano; Casco vacío; Torso, Guantes, Pantalones y Botas de inicio (media); Montura, Caballo de tiro. En medio, Mochila 1/72 con un vale en la primera casilla, y la pestaña Almacén 0/144. A la derecha, la ficha del Torso de inicio (media): armadura media, torso, puesta, 300 monedas en la tienda; Fuerza +2, Destreza +2, Armadura +3, Vitalidad +3; defensa 4 contra perforante, cortante y contundente; Salud 296; y el botón Quitársela." width="1124" height="490" loading="lazy">
+        <figcaption>El equipo con el que nace un héroe de espada corta y escudo mediano: todo de inicio, de peso medio, y sin casco. Pulsado el torso, su ficha dice lo que suma y ofrece quitárselo.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/base-equipo-fuera.webp" alt="La misma pestaña con el héroe en el mapa: arriba, «El equipo se cambia dentro de una plaza, un pueblo o un campamento.» y, a la derecha, «Elige una pieza para ver su ficha.»" width="1124" height="520" loading="lazy">
+        <figcaption>Con tu columna en el mapa, la pestaña lo dice arriba: aquí solo se mira.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>El arma</strong> está siempre puesta y no se quita: solo se cambia por otra. La clase de tu héroe es <strong>la de su arma</strong> (<a href="heroe.html#clase">las clases</a>).</li>
+        <li><strong>La armadura</strong> va en cinco huecos: casco, torso, guantes, pantalones y botas. Cada clase admite unos pesos (ligera, media o pesada); la pieza de un peso que tu clase no admite sale marcada en rojo y no se la puede poner. Tu héroe nace sin casco.</li>
+        <li><strong>La montura</strong>, en su hueco. Nace con un caballo de tiro.</li>
+      </ul>
+      <p>Pulsa una pieza, puesta o en la mochila, y a la derecha sale su ficha: su tier, su peso, los atributos que suma y cómo protege o cuánto daña. Debajo, lo que puedes hacer con ella:</p>
+      <ol class="pasos">
+        <li>Para ponerte una pieza de la mochila, púlsala y luego <span class="boton">Ponérsela</span>. La que llevabas en ese hueco vuelve a la mochila.</li>
+        <li>Para quitarte una, pulsa el hueco y luego <span class="boton">Quitársela</span>. Va a la mochila.</li>
+      </ol>
+      <figure>
+        <img src="img/base-ponerse.webp" alt="La ficha del Casco acolchado de recluta en la mochila, casilla 2, 300 monedas en la tienda: Fuerza +1, Destreza +1, Armadura +1, Vitalidad +1; defensa 4, 4 y 4; Salud 197. Debajo, el botón grande Ponérsela y Guardar en el almacén." width="312" height="360" loading="lazy">
+        <figcaption>Un casco recién comprado, en la mochila. Arkanthos no llevaba casco, así que al ponérselo no vuelve nada a la mochila.</figcaption>
+      </figure>
+      <div class="aviso ojo"><p>Si cambias a un arma de otra clase, las piezas de armadura que la clase nueva no admite <strong>vuelven a la mochila</strong> solas. Tu héroe cambia de clase y de atributos de base; los puntos que repartiste se quedan.</p></div>
+      <ul>
+        <li>El equipo se cambia <strong>dentro</strong> de una plaza (también ajena), un pueblo o un campamento. En el mapa, con tu columna, la pestaña lo avisa arriba y no ofrece los botones.</li>
+        <li>Tampoco se cambia mientras alguna de tus escuadras está en una batalla.</li>
+        <li>Si la mochila está llena, no se ofrece nada que mande una pieza a ella.</li>
+      </ul>
+      <div class="aviso nota"><p>El equipo y los atributos cuentan cuando tu héroe pelea en persona en una batalla de campo. En los combates que se resuelven al momento, como contra los bandidos, tu héroe suma lo mismo lleve lo que lleve (<a href="bandidos.html#poder">Quién gana</a>).</p></div>
+
+      <h3 id="mochila">Mochila y almacén de objetos</h3>
+      <table>
+        <tr><th></th><th>Mochila</th><th>Almacén de objetos</th></tr>
+        <tr><td>Casillas</td><td>72</td><td>144</td></tr>
+        <tr><td>Dónde está</td><td>Va siempre contigo.</td><td>En tu residencia: la plaza o el campamento donde vives.</td></tr>
+        <tr><td>Cuándo se usa</td><td>Siempre.</td><td>Solo estando dentro de tu residencia.</td></tr>
+      </table>
+      <ul>
+        <li>Cada pieza de equipo ocupa su casilla. Lo que se apila (medallas, cofres, planos, crisoles) va junto en una sola, sin tope.</li>
+        <li>Para pasar algo de uno a otro, púlsalo y usa <span class="boton">Guardar en el almacén</span> o <span class="boton">Llevar a la mochila</span>. Si se apila, eliges cuántos.</li>
+        <li>Lo que llega sin pedirlo (el botín de unos bandidos, un alijo, una diaria) entra en la mochila; si no cabe, en el almacén de objetos, aunque estés lejos; y si tampoco cabe, <strong>se pierde</strong>. Deja sitio.</li>
+      </ul>
+      <figure>
+        <img src="img/base-vale.webp" alt="La ficha del Vale de contrato de 7 días: consumible, en la mochila, casilla 1, 0 monedas en la tienda. «Paga entera la firma de un contrato de mercenario de los días de su nombre: lo eliges en Pagar con al contratar. No se usa ni se vende.» Debajo, el botón Guardar en el almacén." width="312" height="240" loading="lazy">
+        <figcaption>Dentro de tu residencia, una pieza de la mochila ofrece «Guardar en el almacén». El vale conviene dejarlo en la mochila: solo paga desde ella.</figcaption>
+      </figure>
+
+      <h3 id="consumibles">Medallas, cofres y vales</h3>
+      <table>
+        <tr><th>Objeto</th><th>Qué hace</th></tr>
+        <tr><td><strong>Medalla de tropa</strong></td><td>Da experiencia a una escuadra tuya que elijas (5, 12, 25 o 50, según la medalla). No sirve en una escuadra prestada ni en una que ya está en su nivel máximo.</td></tr>
+        <tr><td><strong>Medalla del héroe</strong></td><td>Da a tu héroe una parte de lo que pide su nivel: el 5, el 10, el 25 o el 50 %.</td></tr>
+        <tr><td><strong>Cofre de monturas</strong></td><td>Al abrirlo sale una montura de tier III (70 %), IV (25 %) o V (5 %).</td></tr>
+        <tr><td><strong>Vale de contrato</strong></td><td>Paga entera la firma de un mercenario por 7 días. No se usa ni se vende: se elige al contratar. Tu héroe nace con uno.</td></tr>
+        <tr><td><strong>Planos y crisoles</strong></td><td>Para forjar (<a href="#forja">la forja</a>).</td></tr>
+      </table>
+      <p>Las medallas y el cofre se usan con <span class="boton">Usarla</span> o <span class="boton">Abrir el cofre</span> en su ficha, en los mismos sitios en que se cambia el equipo.</p>
+
+      <h2 id="bienes">Bienes</h2>
+      <figure>
+        <img src="img/base-bienes.webp" alt="La pestaña Bienes en el mapa: Víveres 33 / 35, trigo en el carro 1, con una casilla y Pasar a víveres. Debajo, Almacén personal vacío y Carro de tu columna 7 / 500 con Madera 3, Piedra 3 y Trigo 1; y los botones Deshacer y Confirmar." width="632" height="362" loading="lazy">
+        <figcaption>En el mapa, Bienes enseña los víveres de tu columna y deja pasarles el trigo del carro.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/base-bienes-dentro.webp" alt="La pestaña Bienes dentro de Susa: Almacén personal con Madera +3 en verde, pendiente; Tu carro 4 / 500 con Piedra 3 y Trigo 1; Deshacer y Confirmar encendido; y abajo, Todo al almacén personal." width="632" height="340" loading="lazy">
+        <figcaption>Dentro de tu residencia, un clic en la madera del carro la pasa, pendiente, al almacén personal. Hasta Confirmar no se mueve nada; «Todo al almacén personal» lo pasa todo de una vez.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Víveres</strong>: el trigo que come tu columna. Si llevas trigo en el carro, aquí lo pasas a víveres (<a href="columna.html">Columna y ejército</a>).</li>
+        <li><strong>Almacén personal</strong>: tus recursos, aparte de los de la plaza, hasta 2.000 de carga. Está en tu residencia.</li>
+        <li><strong>Carro de tu columna</strong>: lo que lleva tu columna.</li>
+      </ul>
+      <p>Cada clic en un bien pasa 10 al otro lado; nada se mueve hasta que pulsas <span class="boton">Confirmar</span>. Solo funciona dentro de tu residencia, con el carro que trajiste, o con tu columna a su puerta siendo su Líder.</p>
+
+      <h2 id="loadouts">Loadouts</h2>
+      <p>Un loadout es un grupo de escuadras guardado con un nombre. Tu héroe nace con uno, <em>Default</em>, vacío y activo.</p>
+      <figure>
+        <img src="img/base-loadouts.webp" alt="La pestaña Loadouts: Default, activo, 0 escuadras, 0 / 17 de Liderazgo, con Editar y Borrar; debajo, Nuevo loadout." width="1120" height="154" loading="lazy">
+        <figcaption>El loadout con el que nace todo héroe: vacío y activo.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/base-loadout-nuevo.webp" alt="El editor de Nuevo loadout: nombre Patrulla; la Milicia de lanceros, 13 hombres, 14 de Liderazgo, marcada; la casilla Activo (defiende tu residencia) sin marcar; Liderazgo 14 / 17; Guardar y Cancelar." width="1120" height="250" loading="lazy">
+        <figcaption>Un loadout nuevo, «Patrulla», con la milicia: ocupa 14 de los 17 de Liderazgo de Arkanthos.</figcaption>
+      </figure>
+      <ul>
+        <li>Pulsa <span class="boton">Nuevo loadout</span>, ponle nombre y elige escuadras. Tienen que caber en tu Liderazgo.</li>
+        <li>Solo uno está <strong>activo</strong>: el que defiende tu residencia contigo mientras estás dentro. Marcar uno activo apaga los demás.</li>
+        <li>Puedes tener los que quieras, y una escuadra puede estar en varios.</li>
+      </ul>
+
+      <h2 id="historial">Historial y plazas conocidas</h2>
+      <ul>
+        <li><strong>Historial</strong>: los campamentos de bandidos que has destruido y cuándo el último, los alijos abiertos y los informes de los combates de esta sesión, con <span class="boton">Ver informe</span>. Los informes se pierden al cerrar sesión.</li>
+        <li><strong>Plazas conocidas</strong>: lo que veías dentro de tu plaza al salir al mundo (obras, guarnición y almacén), que se renueva cada vez que sales; y los informes de plazas ajenas que compraste en una taberna.</li>
+      </ul>
+      <figure>
+        <img src="img/base-historial.webp" alt="La pestaña Historial: Hazañas, Campamentos de bandidos destruidos 2, el último hace 72 min; Alijos abiertos 0; Batallas de esta sesión 1. Informes de combate: Campamento de bandidos destruido, Victoria contra bandidos de nivel 1 (tu poder 70.7 contra 20), con Ver informe." width="1120" height="292" loading="lazy">
+        <figcaption>El Historial de Arkanthos: dos campamentos de bandidos destruidos y el informe de una victoria de esta sesión.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/base-plazas.webp" alt="La pestaña Plazas conocidas: Lo que recuerdas de tu plaza, Susa, visto hace 84 min, con Ver en el mapa; 5 obras, 0 escuadras; 800 de oro, 800 de trigo, 742 de piedra y 622 de madera. Informes comprados: 0, Ninguno." width="1120" height="242" loading="lazy">
+        <figcaption>Lo que Arkanthos recuerda de Susa desde que salió, hace 84 minutos. Para saber cómo está ahora, hay que volver.</figcaption>
+      </figure>
+
+      <h2 id="armeria">La Armería</h2>
+      <p>Una plaza con la Armería en marcha la tiene en su barra de ventanas, también para los de fuera que entran. Los campamentos de mercenarios tienen una más pequeña que solo compra y vende lo más sencillo (<a href="campamento.html#armeria">El campamento</a>).</p>
+      
+      <h3 id="tienda">Comprar y vender</h3>
+      <ul>
+        <li>Se compran armas, armaduras y monturas de los <strong>tiers I y II</strong>, al precio de su ficha, con tus monedas. Llegan a la mochila.</li>
+        <li>Las de metal piden que la Facción <strong>de la plaza</strong> tenga su tecnología (el cobre, la metalurgia del cobre; el hierro temprano, su forja). Lo de inicio, lo de recluta y las monturas no piden nada.</li>
+        <li>La casilla <em>Solo lo de tu clase</em> esconde lo que tu clase no puede llevar.</li>
+        <li>Se vende cualquier cosa de la mochila a la <strong>mitad</strong> de su precio. Lo que llevas puesto, no: quítatelo antes.</li>
+      </ul>
+      <figure>
+        <img src="img/armeria-tienda.webp" alt="La Tienda de la Armería de Susa: 1600 monedas y 1/72 en la mochila. Comprar, con las pestañas Armas, Armaduras (abierta) y Monturas, y la casilla Solo lo de tu clase (Espada corta y escudo mediano) marcada. Abierta la ficha del Casco acolchado de recluta: armadura media, casco, recluta; Fuerza +1, Destreza +1, Armadura +1, Vitalidad +1; defensa 4, 4 y 4; Salud 197; 300 monedas y el botón Comprar." width="940" height="420" loading="lazy">
+        <figcaption>La tienda de Susa, sin tecnología de metales: solo vende el juego de recluta, de peso medio y pesado, los que admite la espada corta. Pulsada una pieza, su ficha y su precio.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/armeria-vender.webp" alt="La parte Vender, con la mochila: el vale y el casco recién comprado. Abierta la ficha del casco, con 150 monedas y el botón Vender." width="540" height="300" loading="lazy">
+        <figcaption>El mismo casco, ya comprado por 300 monedas, se vendería por 150.</figcaption>
+      </figure>
+
+      <h3 id="forja">Forjar</h3>
+      <p>Las piezas de los tiers II a V se forjan. Cada una pide:</p>
+      <ul>
+        <li>un <strong>plano</strong> de su tier y tantos <strong>crisoles</strong> como su tier, en la mochila. No se compran: salen como botín de los bandidos, de las diarias y de los alijos;</li>
+        <li>sus <strong>materiales</strong> (cuero, lingotes, madera): en la plaza donde vives, de tu almacén personal y del carro; en otra, del carro de la columna con la que entraste;</li>
+        <li>la <strong>tecnología</strong> de su metal, adoptada por la Facción de la plaza, y, del tier III en adelante, que el mundo haya llegado a su Era;</li>
+        <li>un <strong>impuesto</strong> en monedas, que va al fondo de la plaza: 100 por una pieza de tier II, 175 de III, 250 de IV y 350 de V. Los de fuera pagan además el recargo que les ponga la plaza.</li>
+      </ul>
+      <p>La pieza sale con una <strong>calidad</strong> entre el 90 y el 110 %, que multiplica todas sus cifras. Lleva una ✦: es forjada. Al venderla vale lo mismo que una de tienda.</p>
+      <figure>
+        <img src="img/armeria-forja.webp" alt="La pestaña Forja: arriba, 1300 monedas y lo que llevas para forjar, todo a 0 salvo 3 de madera; «Puedes forjar 0 de 11» y Solo lo de tu clase. A la izquierda, las piezas de cobre de tier II por hueco: arma, cascos, torso, guantes, pantalones y botas. A la derecha, la Espada corta de cobre y escudo mediano: pide un Plano II, 2 crisoles, 2 de cuero, 3 lingotes de cobre y 2 de madera (tienes 0, 0, 0, 0 y 3); debajo, la pieza con calidad del 90 al 110 %, Armadura +1, daño 40 perforante y 79 cortante, penetración 4; «Te faltan un Plano de tier II, 2 crisoles, 2 de Cuero, 3 de Lingote de cobre» e Impuesto 100." width="1520" height="307" loading="lazy">
+        <figcaption>La forja de Susa en cuanto Sparta adopta la metalurgia del cobre: once piezas de tier II para la espada corta. La espada de cobre pide un plano, dos crisoles y materiales, y abajo dice lo que falta.</figcaption>
+      </figure>
+
+      <h3 id="abrir-forja">Abrir la forja a los de fuera</h3>
+      <p>Los de tu Facción forjan siempre y pagan solo el impuesto. A los de fuera la forja empieza <strong>cerrada</strong>. El Gobernador o el Tesorero de la plaza, estando dentro y residiendo en ella, la abren en la pestaña <em>Abrir la forja</em> por grupos: aliados, neutrales y enemigos, cada uno con su recargo (sin recargo, +100 %, +200 % o +500 %). Para forjar, además, la puerta les tiene que dejar entrar (<a href="gobierno.html">Gobierno y defensa</a>).</p>
+      <figure>
+        <img src="img/armeria-abrir.webp" alt="La pestaña Abrir la forja: Fondo de la plaza 0 monedas y una explicación. Tres filas, Aliados, Neutrales y Enemigos, las tres Cerrada con recargo +100 % (×2) y un botón Guardar; en Neutrales y Enemigos, en rojo, «Tu puerta está cerrada a los … : no entran a forjar». A la derecha de cada una, «un tier II paga 200 monedas»." width="1520" height="328" loading="lazy">
+        <figcaption>Así empieza la forja de una plaza: cerrada a los tres grupos de fuera, con +100 %. El aviso en rojo recuerda que abrir la forja no abre la puerta.</figcaption>
+      </figure>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No me sale «Ponérsela»</summary><div><p>Estás en el mapa con tu columna, o alguna escuadra tuya está en una batalla. Entra en una plaza, un pueblo o un campamento. Si sigue sin salir, tu clase no admite ese peso de armadura, o la mochila está llena.</p></div></details>
+      <details><summary>El almacén de objetos dice «Se abre dentro de tu residencia»</summary><div><p>Solo se usa dentro de la plaza o el campamento donde vives. Lo que esté allí te espera.</p></div></details>
+      <details><summary>Me puse un arma y se me quitó la armadura</summary><div><p>El arma nueva es de otra clase, que no admite ese peso de armadura. Las piezas están en la mochila.</p></div></details>
+      <details><summary>Gané un combate y no me llegó el botín</summary><div><p>Mira la mochila y el almacén de objetos. Si los dos estaban llenos, se perdió: el aviso del botín lo dice.</p></div></details>
+      <details><summary>En la Armería no hay piezas de cobre</summary><div><p>La Facción de esa plaza no tiene la metalurgia del cobre. Lo que se compra depende de la tecnología de la plaza, no de la tuya.</p></div></details>
+      <details><summary>No me deja forjar</summary><div><p>Te falta el plano o los crisoles en la mochila, los materiales a mano, las monedas del impuesto o la tecnología del metal; o la pieza pide una Era que el mundo aún no ha alcanzado. Si no eres de la Facción de la plaza, puede que su forja esté cerrada a tu grupo.</p></div></details>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#pestanas">Las pestañas</a></li>
+        <li><a href="#equipo">El equipo</a></li>
+        <li><a href="#mochila">· Mochila y almacén</a></li>
+        <li><a href="#consumibles">· Medallas y cofres</a></li>
+        <li><a href="#bienes">Bienes</a></li>
+        <li><a href="#loadouts">Loadouts</a></li>
+        <li><a href="#historial">Historial y plazas</a></li>
+        <li><a href="#armeria">La Armería</a></li>
+        <li><a href="#forja">· Forjar</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.8 del juego.</footer>
+  <!-- Capturas: Arkanthos (nivel 2, Rey de Sparta y Gobernador de Susa), 2026-12-08, partida local. La Base en el mapa con su columna (Equipo,
+       Bienes, Loadouts, Historial, Plazas conocidas) y dentro de Susa (Equipo con el torso, el vale, el casco; Bienes; el editor de loadout,
+       cancelado sin guardar). La Armería de Susa se levantó para esto (sale en 5 minutos en la partida de prueba); el casco se compró y se puso de
+       verdad. Para la forja, la administración dio a Sparta la metalurgia del cobre (fijar_tecnologias).
+       Fuentes (para mantener esta página): src/ui/basePersonal.ts (PESTANAS, htmlBienes, htmlHistorial, htmlPlazas), src/ui/objetosHeroe.ts
+       (HUECOS, Ponérsela/Quitársela, Guardar en el almacén / Llevar a la mochila, Usarla / Abrir el cofre, «Se abre dentro de tu residencia»),
+       src/ui/panelHeroe.ts (Loadouts: «el activo defiende tu residencia mientras estás dentro»), src/ui/almacenPuerta.ts (pasos de 10, Confirmar,
+       solo el Líder), src/ui/armeria.ts (Tienda, Forja, Abrir la forja; Solo lo de tu clase). En el motor: Objetos_Del_Heroe.md §2.1 y §3
+       (huecos, clase por el arma, mochila 72 y almacén 144, lo que llega sin pedirlo, tienda hasta tier II a ventaPct 50, forja con plano, crisoles,
+       calidad 90-110 %, Era por tier, impuesto 100/175/250/350, medallas, cofre 70/25/5, vale), Heroe_Y_Tropa.md §4.5 (D2 equipar dentro y sin
+       batalla; D22 almacén de objetos solo en la residencia), §4.6 (Armería, forja en cualquier plaza, grupos y recargos 0/100/200/500, cerrada de
+       partida, Gobernador o Tesorero residentes y dentro), §6 (loadouts) y ALMACEN_PERSONAL.capacidad 2000 (GET /v1/datos). -->
+</body>
+</html>

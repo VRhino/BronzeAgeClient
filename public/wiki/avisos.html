@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avisos e informes — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Gente y noticias</div>
+      <h1>Avisos e informes</h1>
+      <p class="entradilla">Lo que te pasa mientras juegas, y también mientras no miras, queda en <strong>Avisos</strong>. Lo grave sale arriba y te salta en pantalla. Lo demás se ordena en grupos y solo suma al número del botón. Desde un aviso de combate se abre su <strong>informe</strong>.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>El botón <span class="boton">Avisos</span> (la campana), arriba a la derecha, abre el panel. Su número son los avisos sin leer, y se pone rojo si alguno es un ataque.</li>
+          <li>Los <strong>urgentes</strong> van arriba del todo y, si llegan mientras juegas, salen también en pantalla.</li>
+          <li>El resto se reparte en <strong>grupos</strong> plegables con su botón <span class="boton">Marcar leído</span>.</li>
+          <li>Un aviso de combate abre su <strong>informe</strong> al pulsarlo.</li>
+          <li>Los avisos se guardan en este navegador, por partida y héroe: lo que pasó con la pestaña cerrada te espera al volver.</li>
+        </ul>
+      </div>
+
+      <h2 id="boton">El botón Avisos</h2>
+      <p>Está arriba a la derecha, entre Misiones y Crónica. Su número cuenta las líneas que aún no has leído; un aviso repetido cuenta una sola vez. Se pone <strong>rojo</strong> si entre ellos hay un ataque contra ti.</p>
+      <figure>
+        <img src="img/avisos-insignia.webp" alt="Los botones de arriba a la derecha: Información, Base, Facción, Misiones con un 10, Avisos (la campana) con un 6, Crónica, Mapa y el menú AR." width="380" height="50" loading="lazy">
+        <figcaption>La campana de Avisos con 6 sin leer, al lado de Misiones con 10 por reclamar.</figcaption>
+      </figure>
+      <p>Si una columna ajena va tras la tuya, la barra de arriba lo dice aparte: «⚠ Te persigue una columna» y de quién es. No es un aviso, es lo que pasa ahora: en el mapa, al pulsarlo se abre su ficha para huir o plantar cara (<a href="columna.html">Columna</a>).</p>
+
+      <h2 id="panel">El panel</h2>
+      <p>Lo más reciente sale arriba. Arriba del todo están los <strong>Urgentes</strong>; debajo, un grupo por tema.</p>
+      <figure>
+        <img src="img/avisos-panel.webp" alt="El panel Avisos. Urgentes (6): cinco Misión cumplida («¡Misión cumplida: Un mercenario a sueldo! Reclama la recompensa en Misiones.», Tu primera plaza: una Facción, Ciudadano, Hasta el final del camino, Primeros pasos) y Combate · victoria («Victoria contra bandidos de nivel 1 (tu poder 70.7 contra 20). 1/1/2026, 1:19:48 · ver informe»), cada uno con su ×. Debajo, Diplomacia (2, 2 sin leer) con dos de Mercenarios, Economía y tropas (3, 3 sin leer) con Recompensa de misión, Armería y Obras, y Aedas y tecnología (1, 1 sin leer). Cada grupo con Marcar leído y su i." width="568" height="1012" loading="lazy">
+        <figcaption>El panel de Arkanthos: seis urgentes y tres grupos con avisos sin leer.</figcaption>
+      </figure>
+      <p>Cada aviso lleva su título, el texto y la fecha. Un punto (•) tras el título quiere decir que no lo has leído.</p>
+
+      <h3 id="urgentes">Urgentes</h3>
+      <p>Son lo grave o lo que pide que hagas algo: que te ataquen, un combate tuyo, una deserción, alguien que pide unirse a tu ejército, un cambio de relación con otra Facción, una misión cumplida, subir de nivel, gente que muere de hambre o una tecnología que te llega.</p>
+      <ul>
+        <li>Si llegan mientras juegas salen en pantalla unos segundos. Si llegan varios seguidos, el primero dice cuántos más hay en Avisos.</li>
+        <li>No se juntan: cada uno va en su línea.</li>
+        <li>Al abrir el panel se dan por vistos.</li>
+        <li>La <span class="boton">×</span> de la derecha borra ese aviso. No se puede deshacer.</li>
+      </ul>
+      <figure>
+        <img src="img/avisos-toast.webp" alt="Un aviso en pantalla, arriba en el centro: «¡Misión cumplida: Manos a la obra! Reclama la recompensa en Misiones.»" width="528" height="82" loading="lazy">
+        <figcaption>Un urgente que llega mientras juegas: sale arriba, en el centro, unos segundos.</figcaption>
+      </figure>
+
+      <h3 id="grupos">Los grupos</h3>
+      <p>Cada grupo dice cuántas líneas tiene y cuántas siguen sin leer. Pulsa su nombre para plegarlo o desplegarlo; el juego lo recuerda. <span class="boton">Marcar leído</span> da por leído todo el grupo. Su <span class="tecla">i</span> dice qué va en él.</p>
+      <figure>
+        <img src="img/avisos-grupos.webp" alt="Tres grupos del panel. Diplomacia (2, 2 sin leer), plegado (▸), con Marcar leído. Economía y tropas (3), desplegado y ya leído, sin el botón: Recompensa de misión «+10 oro por la misión «Primeros pasos».», Armería «Compras Casco acolchado de recluta por 300 monedas. Va a tu mochila.» y Obras «Se ha cancelado una obra en curso de la plaza.». Aedas y tecnología (1, 1 sin leer): Aedas • «Femio se queda a vivir en Susa: un Aeda residente que puede cantar una épica.»" width="544" height="390" loading="lazy">
+        <figcaption>Diplomacia, plegada; Economía y tropas, recién marcada como leída; Aedas y tecnología, aún sin leer.</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>Grupo</th><th>Qué trae</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Combate</strong></td><td>Tus combates, los ataques que recibes y las deserciones. Casi todo va en Urgentes.</td></tr>
+          <tr><td><strong>Diplomacia</strong></td><td>Lo que pasa con tus <a href="mercenarios.html">mercenarios</a>. Las propuestas y los cambios de relación con otras Facciones van siempre en Urgentes.</td></tr>
+          <tr><td><strong>Movimientos</strong></td><td>Ejércitos que se preparan y uniones en campo. Que alguien pida unirse a tu ejército es urgente.</td></tr>
+          <tr><td><strong>Inteligencia</strong></td><td>Quién ha mirado tu plaza, tu columna o tu caravana, o ha comprado el informe de una plaza tuya en la <a href="taberna.html">taberna</a>.</td></tr>
+          <tr><td><strong>Economía y tropas</strong></td><td>Recompensas, compras, obras, caravanas y tropa prestada que te retiran.</td></tr>
+          <tr><td><strong>Aedas y tecnología</strong></td><td>Lo que los <a href="aedas.html">Aedas</a> revelan, venden o cantan a tu Facción.</td></tr>
+        </tbody>
+      </table>
+      <p>Si se repite el mismo aviso desde el mismo sitio, como alguien que mira tu plaza una y otra vez, no se llena el panel: se junta en una sola línea con <strong>×N</strong> y la hora del primero y del último, y vuelve arriba como no leída.</p>
+
+      <h2 id="informes">Los informes</h2>
+      <p>Un aviso de combate termina en <em>· ver informe</em>. Al pulsarlo se abre el <strong>informe de combate</strong>: quién ganó, el poder de cada bando, tus bajas y el botín. Si el combate pasa mientras juegas, el informe se abre solo.</p>
+      <figure>
+        <img src="img/avisos-informe.webp" alt="El panel Avisos con el aviso Combate · victoria resaltado y, encima, el informe: «Informe de combate · 1/1/2026, 1:19:48. Victoria · Campamento de bandidos destruido». Tu bando: poder 70.7, Arkanthos · 1 bajas. Bandidos de nivel 1: poder 20, los defiende el campamento. Tus escuadras: 1 bajas en total (sin detalle por escuadra). Botín: +5 de madera, 5 de piedra y 1 de trigo al carro y 50 monedas." width="1186" height="590" loading="lazy">
+        <figcaption>El informe de la victoria contra un campamento de bandidos, abierto desde su aviso.</figcaption>
+      </figure>
+      <p>Cada parte del informe se explica en <a href="bandidos.html#despues">Bandidos y combate</a>. Hay otros informes que no salen aquí:</p>
+      <ul>
+        <li>Los de tus combates de esta sesión y tus hazañas, en la pestaña <a href="base-personal.html#historial">Historial</a> de la Base.</li>
+        <li>El informe de una plaza ajena, que se compra en la <a href="taberna.html#informe">taberna</a> y se guarda en Plazas conocidas de la Base.</li>
+      </ul>
+
+      <h2 id="guardado">Lo que pasa mientras no estás</h2>
+      <p>Los avisos se guardan en este navegador, por partida y por héroe. Al volver, lo que pasó con la pestaña cerrada aparece sin leer, pero no salta en pantalla. La primera vez que entras en una partida, lo que ya había pasado llega como leído. Se guardan las 80 líneas más recientes.</p>
+      <p>Desde otro navegador u otro ordenador el panel empieza de nuevo.</p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>El número de Avisos no baja</summary><div><p>Al abrir el panel solo se dan por vistos los urgentes. Los de los grupos hay que marcarlos con Marcar leído.</p></div></details>
+      <details><summary>Borré un aviso sin querer</summary><div><p>La × no se puede deshacer. Si era un combate, su informe sigue en el Historial de la Base mientras dure la sesión.</p></div></details>
+      <details><summary>No me sale un aviso que esperaba</summary><div><p>Mira si su grupo está plegado (▸). Si juegas en otro navegador, los avisos de antes se quedaron en el primero.</p></div></details>
+      <details><summary>Un aviso de combate no abre nada</summary><div><p>Solo se pueden pulsar los que traen informe; los demás están apagados.</p></div></details>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#boton">El botón Avisos</a></li>
+        <li><a href="#panel">El panel</a></li>
+        <li><a href="#urgentes">· Urgentes</a></li>
+        <li><a href="#grupos">· Los grupos</a></li>
+        <li><a href="#informes">Los informes</a></li>
+        <li><a href="#guardado">Lo que pasa mientras no estás</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.14 del juego.</footer>
+  <!-- Capturas: Arkanthos (Rey de Sparta y Gobernador de Susa) dentro de Susa, 2026-12-08, partida local, con el historial que ya tenía. El
+       informe se abrió desde su aviso; se plegó Diplomacia y se marcó leída Economía y tropas para la captura de los grupos. No hay captura del
+       una línea ×N (con una sola Facción nadie mira tus plazas). El aviso en pantalla (avisos-toast) es de la misión Manos a la obra, cumplida al entregar la cantera de Susa (0.255.15).
+       Fuentes (para mantener esta página): src/ui/avisos.ts (CATEGORIAS, anotar, toastDeAviso, cargar/guardar, MAX_HISTORIAL 80, borrarAviso,
+       marcarAvisosLeidos), src/ui/panelAvisos.ts (htmlAvisos, AYUDA_CATEGORIA, cablearAvisos), main.ts pintarAlertas (insignia, jugador-alerta),
+       src/ui/informeCombate.ts. -->
+</body>
+</html>

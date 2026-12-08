@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pueblos, aldeas y avanzadas — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Economía</div>
+      <h1>Pueblos, aldeas y avanzadas</h1>
+      <p class="entradilla">Tu plaza no saca la piedra ni el metal dentro de sus muros: lo sacan sus <strong>pueblos</strong>. Sus <strong>aldeas</strong> cultivan y crían ganado, y sus <strong>avanzadas</strong> vigilan y defienden la zona. Todos son de la plaza y se levantan igual: se marcan, se les llevan los materiales con una columna y se espera.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Se manejan desde la ventana <span class="boton">Territorio</span> de la plaza. Marca el Gobernador o el Maestro de Obras, viviendo en la plaza y dentro de ella.</li>
+          <li>Un <strong>pueblo extractor</strong> es una cantera o una mina sobre un nodo libre de la zona. Una <strong>aldea</strong> cultiva o cría en un sitio fértil.</li>
+          <li>Caben 2 pueblos y aldeas en el nivel 1 de la plaza, y uno más por nivel, hasta 6.</li>
+          <li>Lo que piden se lleva en el carro de una <strong>columna</strong> y se entrega a la puerta de la obra. Con todo entregado, se levanta en unas horas.</li>
+          <li>Un pueblo activo guarda lo que saca y un carro con buey lo lleva solo a la plaza.</li>
+          <li>Las <strong>avanzadas</strong> (atalaya, fuerte y ciudadela) se ponen dentro de la zona y se suben de una a otra.</li>
+        </ul>
+      </div>
+
+      <h2 id="territorio">La ventana Territorio</h2>
+      <p>Dentro de tu plaza, el botón <span class="boton">Territorio</span> de la barra abre la pestaña <strong>Pueblos y aldeas</strong>. A la izquierda, los pueblos; a la derecha, las avanzadas.</p>
+      <figure>
+        <img src="img/pueblos-territorio.webp" alt="La pestaña Pueblos y aldeas de Susa. Zona de influencia: Hierro 1 libre de 1, Piedra 4 libres de 4, Bosque 9 libres de 19. Pueblos 0/3, con la casilla +. Marcar un pueblo nuevo: la carta Aldea agrícola con Trigo (elegido) y Ganado, «Trigo para la plaza. Sin corrales: el rebaño es de la aldea ganadera.», 100 de madera y 12 de oro, hasta 30 u de la plaza, «Hay tierra buena para el trigo en su anillo (mejor fertilidad 0,62).» y Elegir el sitio; y la carta Extractor, «Cantera o mina sobre un nodo libre», con Piedra a 16 u (elegida), Piedra a 20 u, Hierro a 30 u, Piedra a 31 u, Piedra a 33 u y el botón Marcar." width="940" height="575" loading="lazy">
+        <figcaption>Susa, en el nivel 2, sin pueblos todavía: caben 3.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Zona de influencia</strong>: los nodos que tiene la plaza en su zona y cuántos quedan libres.</li>
+        <li><strong>Pueblos</strong>: cuántos tienes y cuántos caben. Cada pueblo es una casilla; púlsala para ver su tarjeta.</li>
+        <li><strong>Marcar un pueblo nuevo</strong>: una carta para la aldea y otra para el extractor.</li>
+      </ul>
+
+      <h2 id="pueblos">Pueblos extractores</h2>
+      <p>La <strong>piedra</strong> y los <strong>metales</strong> (cobre, estaño, hierro y oro) solo se sacan con un pueblo: dentro de la plaza no se puede construir una cantera ni una mina. La madera y el trigo sí salen de dentro.</p>
+      <ul>
+        <li>Va sobre un <strong>nodo libre</strong> de la zona de la plaza y con camino por tierra hasta ella. La carta Extractor enseña los nodos libres, del más cercano al más lejano.</li>
+        <li>Tiene 30 <strong>mineros</strong> que lo defienden. Si mueren, vuelven solos, uno cada 12 minutos.</li>
+        <li>Sus trabajadores son gente de la plaza, y la plaza paga su mantenimiento como el de un edificio más.</li>
+        <li>Saca lo suyo a su <strong>almacén</strong>. Cuando hay bastante, o cada media hora, su carro con buey lo lleva a la plaza. Con el almacén lleno, para.</li>
+        <li>Tiene niveles 1 a 3: cada uno saca el doble o el triple y pide más gente. Para el nivel 2 la plaza tiene que estar en el 2, y para el 3, en el 3.</li>
+      </ul>
+
+      <h2 id="aldeas">Aldeas</h2>
+      <p>Una aldea no va sobre un nodo, sino en un punto de tierra buena. Se elige su cultivo al marcarla y no se cambia.</p>
+      <table>
+        <thead><tr><th>Aldea</th><th>Da</th><th>Desde que tu Facción tiene una plaza de nivel</th></tr></thead>
+        <tbody>
+          <tr><td><strong>De trigo</strong></td><td>Trigo</td><td>1</td></tr>
+          <tr><td><strong>Ganadera</strong></td><td>Leche, carne y piel, de su rebaño</td><td>1</td></tr>
+          <tr><td><strong>De viñas</strong> y <strong>de cebada</strong></td><td>Uva y cebada</td><td>3</td></tr>
+          <tr><td><strong>De olivos</strong> y <strong>de sésamo</strong></td><td>Aceituna y sésamo</td><td>4</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><span class="boton">Elegir el sitio</span> te lleva al mapa: pulsa donde quieres la aldea. En verde sale la tierra buena para su cultivo; la capa de fertilidad del <a href="mapa.html#capas">mapa</a> también ayuda.</li>
+        <li>Cada aldea nueva va más lejos: las dos primeras, hasta 30 u de la plaza; la tercera, de 30 a 50 u, y así. La carta dice hasta dónde y si hay tierra buena.</li>
+        <li>Tiene que estar lejos de otras plazas, pueblos y aldeas, y con camino por tierra hasta la plaza.</li>
+        <li>Rinde más cuanto más fértil es su sitio. La defienden 30 <strong>granjeros</strong>.</li>
+        <li>La <strong>ganadera</strong> no cultiva: tiene corrales y un rebaño que crece solo. Si la saquean, el enemigo se lleva la mitad de las cabezas.</li>
+        <li>Sube a los niveles 2 y 3 con más granjas o corrales. La mejora pide sus materiales como una obra y sigue produciendo mientras tanto.</li>
+      </ul>
+
+      <h2 id="levantar">Levantar un pueblo o una aldea</h2>
+      <p>Los tres pasos valen para todos: pueblos, aldeas y avanzadas.</p>
+      <h3>1. Marcar</h3>
+      <p>Elige el nodo y pulsa <span class="boton">⛏ Marcar</span>, o elige el sitio de la aldea en el mapa. Ya ocupa sitio en el cupo, pero aún no ha costado nada. Su tarjeta pone <strong>Faltan materiales</strong> y lo que pide.</p>
+      <figure>
+        <img src="img/pueblos-obra.webp" alt="La tarjeta de la obra recién marcada: «Obra de pueblo. Piedra · a 16 u de la plaza», Faltan materiales, madera 0 de 90 y oro 0 de 12. «Una columna de tu Facción lo lleva y lo entrega a la puerta de la obra.» Y el botón Cancelar." width="940" height="262" loading="lazy">
+        <figcaption>La cantera de Susa recién marcada: pide 90 de madera y 12 de oro.</figcaption>
+      </figure>
+      <p>El panel de la plaza, arriba a la izquierda, también la enseña, debajo de las obras:</p>
+      <figure>
+        <img src="img/pueblos-panel.webp" alt="El panel de la plaza: Pueblos y aldeas · 1. Pueblo, «Esperando materiales en el mapa», 0 %." width="300" height="82" loading="lazy">
+        <figcaption>La obra del pueblo, esperando sus materiales.</figcaption>
+      </figure>
+
+      <h3>2. Llevar los materiales</h3>
+      <p>Lo que pide se lleva en el <strong>carro de una columna</strong> (o en sus caravanas enganchadas). Al salir de la plaza, carga en el carro lo que necesita la obra.</p>
+      <figure>
+        <img src="img/pueblos-salida.webp" alt="La ventana Salir de Susa: Columna personal elegida. A la derecha, Carga del carro 102/500, con Madera 90 y Oro 12 cargados (arriba, resaltados), y Arma de madera, Piedra y Trigo a 0. Debajo, la velocidad de la columna (30 u/min), la tropa con Liderazgo 14/17 y el botón Salir." width="985" height="690" loading="lazy">
+        <figcaption>Al salir de Susa, 90 de madera y 12 de oro al carro.</figcaption>
+      </figure>
+      <p>En el mundo, pulsa la obra: sale su ficha con lo que falta y, al lado de cada material, lo que lleva tu carro. Un clic en la obra lleva tu columna hasta ella.</p>
+
+        <figure>
+          <img src="img/pueblos-ficha.webp" alt="La ficha Obra de tu Facción: Obra de pueblo, de Susa. Materiales entregados 0 %: Madera 0/90, faltan 90, el carro lleva 93; Oro 0/12, faltan 12, el carro lleva 249. Entregar materiales, apagado: «Acerca tu columna a la obra: está a 89 del borde y se entrega a 1 o menos (un clic en la obra la lleva)»." width="326" height="440" loading="lazy">
+          <figcaption>Lejos: Entregar está apagado y dice a qué distancia estás.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/pueblos-entregar.webp" alt="La misma ficha con la columna a la puerta: Entregar materiales encendido, «Se entrega lo que falta de lo que lleve tu columna: primero el carro, luego las caravanas enganchadas.», y Cancelar la obra." width="326" height="494" loading="lazy">
+          <figcaption>A la puerta: Entregar materiales ya se puede pulsar.</figcaption>
+        </figure>
+
+      <figure>
+        <img src="img/pueblos-mapa.webp" alt="En el mundo, la obra de la cantera: un cerco de estacas en un claro del bosque, con el rótulo Piedra, y la columna de Arkanthos (Sparta) parada a su lado." width="840" height="380" loading="lazy">
+        <figcaption>La obra en el mapa, con la columna de Arkanthos a su puerta.</figcaption>
+      </figure>
+      <p>Entrega cualquier héroe de tu Facción, no hace falta que sea el que la marcó. Se entrega solo lo que falta: el resto se queda en el carro.</p>
+
+      <h3>3. Esperar</h3>
+      <p>Con todo entregado, la obra <strong>se levanta</strong>: unas 4 horas. Al acabar, el pueblo queda activo y empieza a sacar.</p>
+      <figure>
+        <img src="img/pueblos-levantandose.webp" alt="La ficha tras entregar: Levantándose, 4 h. «Todo entregado: se levanta», 100 %: Madera 90/90 y Oro 12/12, con su marca. Y Cancelar la obra." width="326" height="448" loading="lazy">
+        <figcaption>Todo entregado: 4 horas para que la cantera de Susa empiece a sacar piedra.</figcaption>
+      </figure>
+      <p><span class="boton">Cancelar</span> quita la obra en cualquiera de los pasos y libera su sitio en el cupo. Lo ya entregado no se recupera.</p>
+
+      <h2 id="dentro">Dentro de un pueblo</h2>
+      <p>Con tu columna a la puerta de un pueblo o una aldea de tu Facción puedes <span class="boton">Entrar</span>. Nadie vive en un pueblo: tu columna te espera dentro. Por dentro tiene estas partes:</p>
+      <ul>
+        <li><strong>Guarnición</strong>: los mineros o granjeros de serie y las escuadras que dejan los héroes. Cada héroe puede dejar escuadras de su columna hasta un cupo de Liderazgo (30 en el nivel 1, y 15 más por nivel) y recogerlas después. Comen del almacén de la plaza.</li>
+        <li><strong>Almacén</strong>: lo que ha sacado y aún no se ha llevado. Puedes cargarlo en el carro de tu columna, o dejar en él lo que el pueblo produce.</li>
+        <li><strong>Acarreo y escolta</strong>: el carro que lo lleva a la plaza y su escolta. Si el carro se pierde, se repone solo.</li>
+      </ul>
+      <p>La guarnición, cargar y dejar se pueden hacer también desde la ficha, con la columna a la puerta. Para saquear un pueblo ajeno, mira <a href="bandidos.html#pueblos">Bandidos y combate</a>.</p>
+
+      <h2 id="avanzadas">Avanzadas</h2>
+      <p>Son puestos de vigilancia y defensa dentro de la zona de la plaza. Caben tantas como el nivel de la plaza.</p>
+      <figure>
+        <img src="img/pueblos-avanzadas.webp" alt="La parte de avanzadas de la ventana Territorio: Avanzadas 0/2. «Esta plaza aún no tiene avanzadas.» Atalaya: 200 de madera, 100 de piedra, 2 h de obra, plaza a nivel 2. El botón Elegir el sitio de la atalaya. «Dentro de la zona, fuera de la ciudad y sin pisar otro pueblo, avanzada o campamento. Lo que pide se lleva a su puerta con una columna.»" width="940" height="170" loading="lazy">
+        <figcaption>Las avanzadas de Susa: caben 2 y se empieza por una atalaya.</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>Avanzada</th><th>Plaza a nivel</th><th>Pide</th><th>Tiene</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Atalaya</strong></td><td>2</td><td>200 de madera y 100 de piedra; 2 h de obra</td><td>Ve 24 u a su alrededor (las tres igual) y tiene guarnición.</td></tr>
+          <tr><td><strong>Fuerte</strong></td><td>2</td><td>600 de madera, 400 de piedra y 50 de oro; 12 h</td><td>Además, almacén y víveres para las columnas.</td></tr>
+          <tr><td><strong>Ciudadela</strong></td><td>3</td><td>1.500 de madera, 2.000 de piedra y 300 de oro</td><td>Un almacén mucho mayor.</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>Se pone con <span class="boton">Elegir el sitio de la atalaya</span>, desde dentro de la plaza: dentro de la zona, lejos de la ciudad y sin pisar otra cosa. Los materiales se llevan y se entregan como en un pueblo.</li>
+        <li>La atalaya se <strong>mejora</strong> a fuerte, y el fuerte a ciudadela. Mientras se mejora, sigue funcionando.</li>
+        <li>Se puede entrar con la columna, como en un pueblo: guarnición, almacén y la tropa de serie, que elige el Gobernador.</li>
+        <li>Si la derriban, la atalaya desaparece. El fuerte y la ciudadela quedan en <strong>ruinas</strong>: no funcionan hasta que se reparan por la mitad de su coste.</li>
+        <li>La atalaya y el fuerte se pueden destruir a mano; la ciudadela no. Al destruirla se pierde lo de su almacén.</li>
+      </ul>
+
+      <h2 id="plaza">Si la plaza cambia de manos</h2>
+      <p>Pueblos, aldeas y avanzadas son de la plaza. Si la conquistan, pasan con ella al vencedor. Si queda en ruinas, sus pueblos y aldeas desaparecen con ella, y también sus atalayas y fuertes.</p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No puedo construir una cantera dentro de la plaza</summary><div><p>La piedra y los metales solo salen de un pueblo. Márcalo en Territorio.</p></div></details>
+      <details><summary>El botón Marcar está apagado</summary><div><p>No hay sitio en el cupo, no hay nodos libres en la zona, o no eres el Gobernador ni el Maestro de Obras de la plaza, viviendo en ella y dentro.</p></div></details>
+      <details><summary>Entregar materiales está apagado</summary><div><p>Tu columna está lejos: acércala hasta la puerta de la obra. Si está a la puerta, no lleva nada de lo que falta.</p></div></details>
+      <details><summary>Solo puedo elegir trigo o ganado</summary><div><p>Las viñas y la cebada llegan cuando tu Facción tiene una plaza de nivel 3, y los olivos y el sésamo, de nivel 4.</p></div></details>
+      <details><summary>Mi pueblo no da nada</summary><div><p>Mira si su almacén está lleno y el carro no ha vuelto, o si al nodo no le queda nada y espera a que se regenere. Si a la plaza le falta gente, rinde menos.</p></div></details>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#territorio">La ventana Territorio</a></li>
+        <li><a href="#pueblos">Pueblos extractores</a></li>
+        <li><a href="#aldeas">Aldeas</a></li>
+        <li><a href="#levantar">Levantar un pueblo</a></li>
+        <li><a href="#dentro">Dentro de un pueblo</a></li>
+        <li><a href="#avanzadas">Avanzadas</a></li>
+        <li><a href="#plaza">Si la plaza cambia de manos</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.15 del juego.</footer>
+  <!-- Capturas: Arkanthos (Rey de Sparta y Gobernador de Susa), 2026-12-08, partida local. Se marcó de verdad la cantera de Susa (Piedra a 16 u,
+       nodo-1204), se salió de Susa con 90 de madera y 12 de oro al carro (sin Orin), se llevó la columna a la obra y se entregó: queda
+       levantándose 4 h. No hay captura de un pueblo activo, de su interior ni de una avanzada, ni de la elección del sitio de una aldea.
+       Fuentes (para mantener esta página): src/ui/pueblos.ts (ventana Territorio, cartas, cultivosDesbloqueados, ficha de la obra),
+       src/ui/avanzadas.ts (por dentro), src/ui/planoPueblo.ts. En el motor: Economia_Construccion.md §14 (pueblos extractores, cupo, niveles,
+       acarreo), §14.0 (aldea, cultivos y nivelMadre, anillos, ganadera), §14.0.1 (dentro del pueblo) y §14.1 (AVANZADAS); Combate.md §7.3-§7.4. -->
+</body>
+</html>

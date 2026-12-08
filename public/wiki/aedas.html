@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aedas y crónica — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Gente y noticias</div>
+      <h1>Aedas y crónica</h1>
+      <p class="entradilla">Los <strong>Aedas</strong> son los poetas del mundo. Unos van de plaza en plaza contando lo que otros han descubierto. Otros se quedan a vivir en tu plaza y pueden cantar una <strong>épica</strong>. Lo que cantan para todos queda en la <strong>crónica</strong> del mundo.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Con un Aeda dentro de una plaza de tu Facción sale el botón <span class="boton">Aedas</span> en la barra de la plaza.</li>
+          <li>Los <strong>itinerantes</strong> se quedan 6 horas, te revelan tecnologías y te venden algunas por oro.</li>
+          <li>Los <strong>residentes</strong> alegran la plaza, hacen crecer la nobleza y pueden cantar una épica que te trae una tecnología.</li>
+          <li>Comprar y encargar épicas solo lo pueden el Rey o el Gobernador, dentro de la plaza.</li>
+          <li>Lo que hacen los Aedas te llega en <span class="boton">Avisos</span>, en el grupo Aedas y tecnología.</li>
+          <li>El botón <span class="boton">Crónica</span> enseña la crónica del mundo: la misma para todos los jugadores.</li>
+        </ul>
+      </div>
+
+      <h2 id="ventana">La ventana Aedas</h2>
+      <p>Cuando hay algún Aeda dentro de una plaza de tu Facción, la barra de la plaza trae el botón <span class="boton">Aedas</span> (el de la lira). Sin Aedas dentro, el botón no sale.</p>
+      <figure>
+        <img src="img/aedas-boton.webp" alt="La barra de la plaza con sus ocho botones: Construcción, Gobierno, Defensa, Territorio, Reclutamiento, Armería, Aedas (la lira, encendida, con su nombre encima) y Mercenarios." width="420" height="90" loading="lazy">
+        <figcaption>El botón Aedas, el de la lira, en la barra de Susa.</figcaption>
+      </figure>
+      <p>La ventana tiene una parte para los Aedas itinerantes que están parados en la plaza y otra para cada Aeda residente. El <span class="tecla">i</span> de cada parte lo explica en corto.</p>
+      <figure>
+        <img src="img/aedas-ventana.webp" alt="La ventana Aedas de Susa. Arriba, «Demódoco y Femio y Tamiris, Aedas itinerantes»: «Parado en la plaza (se queda 6 h en cada plaza). Lo que os vende: Ha revelado a tu Facción todo lo que sabe que os falta: no tiene nada más que venderos.» Debajo, «Aeda residente»: «Cada Aeda residente da +5 % de felicidad a la plaza (crece más su población) y +25 % al crecimiento de la nobleza.» Y Épicas: la tarjeta de Femio, «Sin épica en curso», y «Ahora no hay ninguna tecnología con épica posible.»" width="604" height="436" loading="lazy">
+        <figcaption>Tres itinerantes que ya no tienen nada que vender y un residente, Femio, sin épica.</figcaption>
+      </figure>
+
+      <h2 id="itinerantes">Aedas itinerantes</h2>
+      <p>Viajan por el mundo y se paran <strong>6 horas</strong> en cada plaza. Al llegar a una de tu Facción le <strong>revelan</strong> las tecnologías que otra Facción ya descubrió y a vosotros os faltan. En el <a href="tecnologia.html#arbol">árbol</a> salen con ♪.</p>
+      <ul>
+        <li>Bajo «Lo que os vende» sale cada tecnología que te pueden vender, con su precio en oro y el botón <span class="boton">Comprar</span>. Se apaga si el almacén de la plaza no tiene bastante oro.</li>
+        <li>Solo venden tecnologías de las Eras I a III, por el <strong>doble del oro</strong> que cuesta adoptarlas. Lo paga el almacén de la plaza.</li>
+        <li>Si ya te han revelado y vendido todo, la ventana dice que no tienen nada más que venderos.</li>
+        <li>Comprar la tecnología la hace <strong>aparecer</strong> para tu Facción. Luego el Rey tiene que <a href="tecnologia.html">adoptarla</a> como cualquier otra.</li>
+      </ul>
+      <p>Los Aedas no se pueden atacar. Si cierras la <a href="gobierno.html#puerta">puerta</a> de la plaza, se van y no vuelven a pararse en ella.</p>
+
+      <h2 id="residentes">Aedas residentes</h2>
+      <p>Se quedan a vivir en las plazas que tienen <strong>Palacio</strong> y nobleza. Caben uno en el nivel 2 y uno más por nivel, hasta cuatro en el 5. Mientras haya sitio llega uno al día, y más despacio si la reputación de tu Facción es muy mala. Si la plaza pierde sitio, alguno se va.</p>
+      <p>Cada residente da <strong>+5 % de felicidad</strong> a la plaza, y así crece más su población, y <strong>+25 %</strong> al crecimiento de la nobleza.</p>
+
+      <h3 id="epicas">Épicas</h3>
+      <p>Debajo de «Épicas» hay una tarjeta por residente. Si no canta nada pone «Sin épica en curso» y, debajo, las épicas que puede empezar con el botón <span class="boton">Que la cante</span>. Si no hay ninguna posible, la ventana lo dice.</p>
+      <ul>
+        <li>Una épica es de una tecnología que <strong>aún no os ha aparecido</strong>, cuyo logro del mundo ya se ha cumplido y cuya Era ya ha empezado. Encargarla es gratis.</li>
+        <li>Dos Aedas de la misma Facción no pueden cantar la misma épica.</li>
+        <li>Avanza por <strong>capítulos</strong>: 3 en la Era I y hasta 7 en la V. La tarjeta enseña la barra, «Capítulo N de M», los hechos que lleva y los que pide, y cuánto falta para que cuente otro.</li>
+        <li>Cada capítulo pide hechos de la plaza o de tu Facción, como defenderla, conquistar, ganar batallas, terminar obras o subir de nivel. Cuenta como mucho un hecho cada 6 horas.</li>
+        <li>Al cerrar el último capítulo, la tecnología aparece para tu Facción sin cumplir su hito. Luego falta adoptarla.</li>
+        <li><span class="boton">Abandonar</span> la detiene y se pierde todo lo avanzado. También se abandona sola si la plaza cae en otras manos o si la tecnología os llega por otra vía.</li>
+      </ul>
+      <p>Las reglas completas de tecnologías, logros y Eras están en <a href="tecnologia.html#aedas">Tecnología</a>.</p>
+
+      <h2 id="avisos">Los avisos de los Aedas</h2>
+      <p>Lo que hacen los Aedas con tu Facción te llega en <span class="boton">Avisos</span>, en el grupo <strong>Aedas y tecnología</strong>: lo que te revelan, lo que compra una plaza, la llegada o la marcha de un residente y cada paso de una épica. Una compra, una épica terminada y un residente que se va llegan como urgentes.</p>
+      <figure>
+        <img src="img/aedas-aviso.webp" alt="Un aviso del grupo Aedas: «Femio se queda a vivir en Susa: un Aeda residente que puede cantar una épica.» 1/1/2026, 12:50:09." width="520" height="98" loading="lazy">
+        <figcaption>El aviso de un residente nuevo en Susa.</figcaption>
+      </figure>
+
+      <h2 id="cronica">La crónica del mundo</h2>
+      <p>El botón <span class="boton">Crónica</span> de arriba a la derecha (el rollo de papiro) abre la crónica: lo que cantan los Aedas para todos. Es <strong>la misma para todos los jugadores</strong> y empieza con la partida. Lo más nuevo sale arriba y llega solo, sin recargar. Lo de tu Facción lleva «(la tuya)».</p>
+      <figure>
+        <img src="img/cronica.webp" alt="La Crónica del mundo con cuatro entradas: «Se alzan las primeras casas de Susa, de Sparta (la tuya).» del 1 ene, 06:10, y tres de la 01:42: «Nace el título «Facción más grande»: lo gana Sparta (la tuya).», el de «Mayor poder económico» y el de «Ejército más grande»." width="570" height="298" loading="lazy">
+        <figcaption>La crónica de un mundo que empieza: la fundación de Susa y los primeros títulos.</figcaption>
+      </figure>
+      <p>Cada entrada lleva su marca y su fecha. Esto es lo que se canta:</p>
+      <ul>
+        <li>⌂ Una plaza que se funda, ⚔ una que cambia de manos y 🜂 una que queda en ruinas.</li>
+        <li>⚑ Guerras, vasallajes, anexiones y Facciones que se unen.</li>
+        <li>★ Los títulos del mundo: cuando nace uno y cuando pasa a otra Facción.</li>
+        <li>⚒ Los logros del mundo cumplidos y ☀ el comienzo de cada Era.</li>
+        <li>📜 Las tecnologías descubiertas y las épicas terminadas.</li>
+        <li>♛ La primera plaza del mundo en llegar a cada nivel, desde el 3.</li>
+      </ul>
+      <p>Al final de la lista, <span class="boton">Más antiguas</span> trae las entradas de antes.</p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No veo el botón Aedas</summary><div><p>Solo sale dentro de una plaza de tu Facción y solo mientras haya algún Aeda dentro: un itinerante parado o un residente.</p></div></details>
+      <details><summary>El Aeda no me vende nada</summary><div><p>Ya te ha revelado y vendido todo lo que sabe, lo que sabe es de las Eras IV o V, o no eres el Rey ni el Gobernador de la plaza. También tienes que estar dentro de ella.</p></div></details>
+      <details><summary>No hay ninguna épica posible</summary><div><p>Hace falta una tecnología cuyo logro del mundo ya se cumplió y que a tu Facción aún no le ha aparecido. Mira el <a href="tecnologia.html#arbol">árbol</a>: si todo lo que tiene el logro cumplido ya os ha aparecido, no queda nada que cantar.</p></div></details>
+      <details><summary>No tengo Aedas residentes</summary><div><p>La plaza necesita Palacio, nobleza y nivel 2 o más. Llega uno al día mientras haya sitio.</p></div></details>
+      <details><summary>La épica no avanza</summary><div><p>Cada capítulo pide hechos concretos y cuenta como mucho uno cada 6 horas. Mira en la tarjeta qué pide el capítulo en curso.</p></div></details>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#ventana">La ventana Aedas</a></li>
+        <li><a href="#itinerantes">Aedas itinerantes</a></li>
+        <li><a href="#residentes">Aedas residentes</a></li>
+        <li><a href="#epicas">· Épicas</a></li>
+        <li><a href="#avisos">Los avisos de los Aedas</a></li>
+        <li><a href="#cronica">La crónica del mundo</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.13 del juego.</footer>
+  <!-- Capturas: Arkanthos (Rey de Sparta y Gobernador de Susa) dentro de Susa, 2026-12-08, partida local. La crónica, tal cual. La administración
+       paró los itinerantes en Susa (colocar_aeda) y puso un residente sin Palacio (colocar_aeda con residente); de ahí el aviso. Con una sola
+       Facción en el mundo no hay nada que vender ni épica posible, así que no hay captura de una venta ni de una épica en curso.
+       Fuentes (para mantener esta página): src/ui/ventanaAedas.ts (hayAedasEnPlaza, cargos, épicas), src/ui/aedas.ts (textoDeHechoAeda),
+       src/ui/cronica.ts (fraseDeCronica, Más antiguas), src/ui/avisos.ts (grupo aedas). En el motor: Tecnologia_Aedas.md §6-§9 y
+       epicas_posibles de crates/nucleo/src/nucleo/tecnologias.rs. -->
+</body>
+</html>

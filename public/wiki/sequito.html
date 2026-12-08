@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Séquito — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Tu héroe</div>
+      <h1>Séquito</h1>
+      <p class="entradilla">Tu <strong>Séquito</strong> son los mercenarios que te sirven a ti, no a una plaza: van contigo, combaten a tu lado y solo les mandas tú. Se ve en la pestaña <em>Séquito</em> de tu <a href="base-personal.html">Base</a>. Caben hasta cuatro, y las plazas se abren subiendo tu <strong>Mando</strong>.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Contratas un mercenario <strong>«Para mí»</strong> en el tablón de un campamento de mercenarios o en una taberna, por <strong>1, 3 o 7 días</strong>. Lo pagas tú.</li>
+          <li>Empiezas con <strong>una plaza</strong>. El Mando abre la segunda en el nivel 10, la tercera en el 25 y la cuarta en el 50. Sube combatiendo junto a tu Séquito.</li>
+          <li>Por defecto va <strong>contigo</strong>: sale y entra contigo y te alcanza si os separáis. También puede guardar un sitio o ir a un punto.</li>
+          <li>Lo renuevas desde donde estés, con monedas. Con <strong>lealtad</strong> sale más barato; con la lealtad al máximo puedes <strong>juramentarlo</strong> y ya no se va nunca.</li>
+          <li>Para prestarle equipo o elegir su tropa tenéis que estar <strong>en el mismo sitio</strong>.</li>
+        </ul>
+      </div>
+
+      <h2 id="mando">El Mando y las plazas</h2>
+      <p>Arriba de la pestaña está tu <strong>Mando</strong>: su nivel, la barra de experiencia hasta el siguiente y, a la derecha, un escudo por plaza. El escudo lleno es una plaza ocupada; el vacío, una libre; el del candado, una cerrada, con el nivel que la abre debajo.</p>
+      <figure>
+        <img src="img/sequito-vacio.webp" alt="La pestaña Séquito sin mercenarios. Arriba, Mando 1 con una barra vacía: «0 / 100 XP al nivel 2 · la plaza siguiente, en el nivel 10», y cuatro escudos: uno vacío y tres con candado, con 10, 25 y 50 debajo. Debajo, cuatro recuadros: Plaza libre, «Contrata «Para mí» en el tablón de un campamento o en una taberna.»; y Mando 10, Mando 25 y Mando 50, cada uno «Esta plaza se abre en el nivel … de Mando.»" width="1120" height="420" loading="lazy">
+        <figcaption>Un Séquito recién empezado: Mando 1, una plaza libre y tres cerradas.</figcaption>
+      </figure>
+      <p>El Mando es aparte del nivel de tu héroe: solo sirve para abrir plazas y <strong>nunca baja</strong>. Gana experiencia cuando tú y al menos un mercenario de tu Séquito estáis en la misma batalla:</p>
+      <table>
+        <tr><th>Qué haces</th><th>XP de Mando</th></tr>
+        <tr><td>Batalla contra otra Facción</td><td>100, y 50 más si gana tu bando</td></tr>
+        <tr><td>Asedio (la batalla es contra una plaza)</td><td>200, y 100 más si gana tu bando</td></tr>
+        <tr><td>Batalla contra bandidos (su campamento, una emboscada o el acoso a una caravana)</td><td>25, y 10 más si gana tu bando</td></tr>
+        <tr><td>Defender con éxito lo que tu mercenario guardaba</td><td>100, además de la de la batalla</td></tr>
+        <tr><td>Una caravana que tu mercenario escoltaba llega a su destino</td><td>75</td></tr>
+        <tr><td>Entrenar, moverse, dar órdenes, contratar o estar desconectado</td><td>0</td></tr>
+      </table>
+      <p>Perder no quita la experiencia base. Con más mercenarios en la batalla no ganas más. Si estás desconectado, no ganas nada.</p>
+      <table>
+        <tr><th>Nivel de Mando</th><th>XP total</th><th>Plazas</th></tr>
+        <tr><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td>2</td><td>100</td><td>1</td></tr>
+        <tr><td>10</td><td>1.620</td><td>2</td></tr>
+        <tr><td>25</td><td>7.920</td><td>3</td></tr>
+        <tr><td>50</td><td>28.420</td><td>4</td></tr>
+      </table>
+      <p>Cada nivel cuesta 20 XP más que el anterior: 100 para pasar al 2, 120 para el 3, 140 para el 4…</p>
+
+      <h2 id="contratar">Contratar «Para mí»</h2>
+      <p>Un mercenario entra en tu Séquito cuando lo contratas para ti. Lo puede hacer cualquier jugador, tenga Facción o no, y tenga cargo o no.</p>
+      <ol class="pasos">
+        <li>Entra en un campamento de mercenarios y abre <em>Mercenarios</em> en la barra de abajo (<a href="campamento.html">Campamentos</a>). También vale el tablón de la taberna de una plaza de tu Facción, que enseña los campamentos de su región; desde allí se paga solo con monedas.</li>
+        <li>En la carta del mercenario, en <em>Trabajo</em>, elige <span class="boton">Para mí</span>. Solo sale si te queda una plaza libre; abajo pone qué plaza ocupará.</li>
+        <li>Elige el plazo: <strong>1, 3 o 7 días</strong>. «Para mí» nunca es permanente.</li>
+        <li>Pulsa <span class="boton">Contratar</span>. Se paga con tus monedas, con el carro de tu columna o con tu almacén personal si resides allí, o con un vale de contrato (el de 7 días lo deja gratis).</li>
+      </ol>
+      <figure>
+        <img src="img/sequito-para-mi.webp" alt="La carta de Orin en el tablón del campamento: A sueldo; su equipo de inicio (Espada corta de pacotilla, casco vacío, torso, guantes, pantalones y botas de inicio, Caballo de tiro); Renombre 0 / 100 para Lanza; sus cifras. Plazo y precio: 1 día, 3 días y Permanente con una raya, y 7 días gratis, elegido. Trabajo: Para mí (elegido), Defender, Atacar y Permanente. «Entra en tu Séquito: plaza 1 de 1» y el botón Contratar · gratis con tu vale." width="358" height="650" loading="lazy">
+        <figcaption>Pagando con el vale de 7 días, el único plazo posible es 7 días y sale gratis. Pagando con monedas, en ese campamento, un día costaba 5.900, tres días 13.700 y siete 27.400.</figcaption>
+      </figure>
+      <p>Con el Séquito lleno, el botón «Para mí» desaparece del tablón. Si tu héroe tiene Facción, el mercenario lleva su marca pero no es miembro: no tiene cargos ni usa los almacenes de las plazas. Vive donde vives tú: si cambias de residencia, se muda contigo.</p>
+
+      <h2 id="carta">La carta de cada mercenario</h2>
+      <p>Cada mercenario de tu Séquito tiene una carta. Están en <strong>orden de batalla</strong>: entran a combatir en ese orden. Para cambiarlo, usa las flechas ▲▼ junto al número o arrastra la carta sobre otra.</p>
+      <figure>
+        <img src="img/sequito-orin.webp" alt="El Séquito con Orin: Mando 1 con el primer escudo lleno. La carta de Orin: el 1 entre dos flechas, «A sueldo · Espada corta y escudo mediano · nivel 1» y la chapa Personal; Lealtad 0, sin descuento; Quedan 7 d con la barra llena; Va contigo; los botones Contigo (activo), Guardar e Ir a; «Renovar a distancia, con tus monedas» con +1 día 5900, +3 días 13.700 y +7 días 27.400, apagados; Automática: No, 1 d, 3 d, 7 d; y abajo «Para equiparle, entrad en el mismo lugar.» y Despedir. A la derecha y debajo, las plazas cerradas de Mando 10, 25 y 50." width="1120" height="664" loading="lazy">
+        <figcaption>Orin, recién contratado con el vale: lealtad 0, siete días por delante y la orden «Contigo». Arkanthos ya estaba en Susa y Orin aún venía de camino, por eso no se le puede equipar.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Fila</th><th>Qué dice</th></tr>
+        <tr><td><strong>Cabecera</strong></td><td>Su nombre, su rango, su clase y su nivel. La chapa dice <em>Personal</em> (contratado por ti) o <em>Cedido</em> (de tu Facción, <a href="#cesiones">más abajo</a>).</td></tr>
+        <tr><td><strong>♥ Lealtad</strong></td><td>De 0 a 100, y el descuento que te da al renovar (<a href="#lealtad">más abajo</a>).</td></tr>
+        <tr><td><strong>⏳ Plazo</strong></td><td>Lo que le queda. La barra se pone de otro color en el último día.</td></tr>
+        <tr><td><strong>Orden</strong></td><td>Lo que está haciendo ahora y los botones para cambiarlo.</td></tr>
+        <tr><td><strong>Renovar</strong></td><td>Añadir días desde donde estés y la renovación automática.</td></tr>
+        <tr><td><strong>Pie</strong></td><td><em>Equipo</em> y <em>Loadout</em> si estáis juntos y, a la derecha, <em>Despedir</em> (o <em>Devolver</em>, si es cedido).</td></tr>
+      </table>
+
+      <h3 id="ordenes">Sus órdenes</h3>
+      <ul>
+        <li><strong>⚑ Contigo</strong> es la orden con la que llega. Si sales de un sitio, sale contigo y se suma a tu columna; si entras, entra detrás. Si os separáis, va hacia donde estás tú. Si no puede (una batalla, una puerta cerrada, no hay camino), lo vuelve a intentar cada 10 minutos.</li>
+        <li><strong>🛡 Guardar</strong> una plaza, un pueblo, una avanzada o una caravana de tu Facción. Se abre una fila para elegir cuál, ordenadas por cercanía, y <span class="boton">Dar la orden</span>. Sin Facción no sale este botón.</li>
+        <li><strong>➜ Ir a</strong> un punto del mapa: donde estás, uno de tus sitios o unas coordenadas.</li>
+      </ul>
+      <figure>
+        <img src="img/sequito-guardar.webp" alt="Los botones Contigo, Guardar (abierto) e Ir a; debajo, la fila de Guardar con Susa, a 74 u, y el botón Dar la orden." width="360" height="144" loading="lazy">
+        <figcaption>«Guardar» abierto: Susa, la única plaza de Sparta, a 74 unidades del campamento.</figcaption>
+      </figure>
+      <p>Un mercenario de tu Séquito <strong>no ataca por su cuenta</strong>: combate en tu columna. Vais juntos con los víveres y el carro en común, a la velocidad del más lento. Si preparas un ejército, los que van «Contigo» y están en el lugar de la convocatoria entran solos.</p>
+
+      <h3 id="renovar">Renovar y la renovación automática</h3>
+      <p>Los botones <span class="boton">+1 día</span>, <span class="boton">+3 días</span> y <span class="boton">+7 días</span> añaden ese plazo al que ya tiene. Se paga con tus monedas, al precio de hoy, desde donde estés. Si no te llegan, el botón sale apagado y dice cuánto te falta. Al renovar, el mercenario repone su tropa gratis.</p>
+      <p>En <em>Automática</em> eliges un plazo (1, 3 o 7 días) y al vencer se renueva solo, si tienes las monedas. Viene apagada (<em>No</em>).</p>
+      <ul>
+        <li>Te avisa <strong>24 horas</strong> y <strong>1 hora</strong> antes de que venza.</li>
+        <li>Si vence sin renovar, <strong>no se va al momento</strong>: se queda entre 6 y 48 horas, más cuanta más lealtad os tengáis. La carta lo dice («Su contrato venció: se queda…»). Mientras tanto aún puedes renovarlo; el plazo nuevo cuenta desde ese momento.</li>
+        <li>Si cumple el contrato entero, al acabar se le ofrecen hasta <strong>tres piezas</strong> de equipo nuevas, de huecos distintos, y eliges una para él en 72 horas. Si no eliges, se pone la de su peor hueco.</li>
+      </ul>
+
+      <h3 id="lealtad">Lealtad y juramento</h3>
+      <p>Tú y cada mercenario tenéis una lealtad de 0 a 100. Empieza en 0, no baja con el tiempo y se guarda aunque acabe el contrato: si vuelves a contratarlo, sigue ahí.</p>
+      <table>
+        <tr><th>Qué pasa</th><th>Lealtad</th></tr>
+        <tr><td>Un día en que ganáis juntos experiencia de Mando (una vez al día)</td><td>+1</td></tr>
+        <tr><td>Una victoria juntos (hasta 3 al día)</td><td>+2</td></tr>
+        <tr><td>Renovar su contrato, a mano o automático (una vez al día)</td><td>+2</td></tr>
+        <tr><td>Despedirlo</td><td>−10</td></tr>
+      </table>
+      <table>
+        <tr><th>Lealtad</th><th>Descuento al renovar</th></tr>
+        <tr><td>0 a 24</td><td>0 %</td></tr>
+        <tr><td>25 a 49</td><td>5 %</td></tr>
+        <tr><td>50 a 74</td><td>10 %</td></tr>
+        <tr><td>75 a 99</td><td>15 %</td></tr>
+        <tr><td>100</td><td>20 %</td></tr>
+      </table>
+      <p>El descuento vale para contratarlo «Para mí», renovarlo y juramentarlo. El tablón enseña siempre el precio sin descuento. Como el Mando, la lealtad solo sube si estás conectado.</p>
+      <p>Con la lealtad en <strong>100</strong> aparece el botón <span class="boton">⚔ Juramentar</span>: pagas una sola vez la tarifa de 30 días y su contrato <strong>ya no vence nunca</strong>. Solo acaba si lo despides. Un cedido no se puede juramentar.</p>
+
+      <h3 id="tropa">Su tropa</h3>
+      <p>Tu mercenario no tiene economía propia ni mochila. Su tropa se completa gratis al firmar, al renovar y al volver a su base. Si estáis los dos dentro de tu residencia y le faltan hombres, la carta enseña la sección <em>Tropa</em>: completas sus escuadras con tus monedas, todas o ninguna.</p>
+
+      <h2 id="juntos">Equipo y loadout: estando juntos</h2>
+      <p>Si tú y tu mercenario estáis <strong>en el mismo sitio</strong> (una plaza, un pueblo o un campamento) y ninguno está en batalla, el pie de su carta enseña <span class="boton">Equipo</span> y <span class="boton">Loadout</span>. Si no, dice «Para equiparle, entrad en el mismo lugar».</p>
+
+      <h3 id="prestar">Prestarle equipo</h3>
+      <p>Tu mercenario trae su propio equipo, que empieza en tier I y mejora al subir de nivel. Además puedes <strong>prestarle</strong> piezas de tu mochila:</p>
+      <ol class="pasos">
+        <li>Pulsa <span class="boton">Equipo</span> en su carta. Debajo se abre su equipo; en medio, las piezas de tu mochila que le sirven.</li>
+        <li>Pulsa la pieza de tu mochila y luego <span class="boton">Prestársela</span>. El hueco queda marcado con 🔒: él no lo cambia.</li>
+        <li>Para recuperarla, pulsa el hueco y luego <span class="boton">Soltar: vuelve a ti</span>.</li>
+      </ol>
+      <figure>
+        <img src="img/sequito-prestar.webp" alt="El panel Equipo de Orin, «prestado por ti; vuelve a tu mochila al soltarlo o al acabar». A la izquierda, sus huecos: Arma, Espada corta de pacotilla y escudo mediano; Casco vacío; Torso, Guantes, Pantalones y Botas de inicio (media); Montura, Caballo de tiro. En medio, Tu mochila: prestar, con un casco. A la derecha, la ficha del Casco acolchado de recluta: armadura media, casco, recluta; Fuerza +1, Destreza +1, Armadura +1, Vitalidad +1; defensa 4, 4 y 4; Salud 197; y el botón grande Prestársela." width="1102" height="486" loading="lazy">
+        <figcaption>Arkanthos se quitó su casco para prestárselo a Orin, que no tenía. En la mochila solo salen las piezas que le sirven: un arma o una montura siempre; una armadura, si su clase admite ese peso.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/sequito-prestada.webp" alt="El mismo panel con el casco ya puesto a Orin y un candado en su hueco; la mochila dice «Nada que le sirva.» y a la derecha la ficha del casco con el botón Soltar: vuelve a ti." width="1102" height="504" loading="lazy">
+        <figcaption>Prestado: el candado del hueco dice que es tuyo. Vuelve a tu mochila al soltarlo o cuando acabe el contrato.</figcaption>
+      </figure>
+      <p>Si al volver la pieza no cabe en tu mochila, espera en <strong>tu consigna</strong>, arriba en la pestaña. Haz hueco y pulsa <span class="boton">Recoger</span>: nunca se pierde.</p>
+
+      <h3 id="loadout">Su loadout</h3>
+      <p><span class="boton">Loadout</span> abre las escuadras que tu mercenario ya tiene (no se le prestan las tuyas). Marca las que quieres que lleve, sin pasar de su Liderazgo, y pulsa <span class="boton">Fijar loadout</span>. Queda como su loadout «Séquito», el que usa al salir contigo. Las que ya no caben salen marcadas «No cabe».</p>
+      <figure>
+        <img src="img/sequito-loadout.webp" alt="El panel Loadout de Orin, «entre sus escuadras; queda fijado como su loadout «Séquito»». Cuatro cartas: Milicia de lanceros, nivel 1, 25/25 hombres, 14 de Liderazgo, marcada; Granjeros, Mineros y Leñadores, nivel 1, 30/30 hombres, 7 de Liderazgo, cada una con «No cabe». Debajo, Su Liderazgo 14 / 14 con la barra llena y el botón Fijar loadout." width="1102" height="324" loading="lazy">
+        <figcaption>Orin tiene 14 de Liderazgo: con la milicia de lanceros marcada ya no le cabe nada más.</figcaption>
+      </figure>
+
+      <h2 id="despedir">Despedir</h2>
+      <p><span class="boton">Despedir</span> lo saca de tu Séquito y deja libre su plaza. Antes te pide confirmarlo.</p>
+      <figure>
+        <img src="img/sequito-despedir.webp" alt="La ventana «¿Despedirlo?»: «Lo pagado no se devuelve, pierde lealtad contigo y tardarás en poder recontratarlo.» y los botones Cancelar y Despedir." width="468" height="198" loading="lazy">
+        <figcaption>Despedir cuesta: lo pagado se pierde, la lealtad baja 10 y no podrás volver a contratarlo en 72 horas.</figcaption>
+      </figure>
+      <p>Si está en una batalla, se va cuando acaba. Lo que le prestaste vuelve a ti. Después de cada contrato tienes 72 horas para valorarlo.</p>
+
+      <h2 id="cesiones">Mercenarios cedidos por tu Facción</h2>
+      <p>Los mercenarios <strong>permanentes</strong> de tu Facción también pueden llegar a tu Séquito. El Rey o el Embajador te proponen la <strong>cesión</strong> de uno, y la propuesta sale arriba en tu pestaña, con su nombre, quién te lo cede y cuándo caduca (48 horas).</p>
+      <figure>
+        <img src="img/sequito-cesion.webp" alt="Arriba de la pestaña Séquito, la propuesta: Arkan 4, «Arkanthos te cede este permanente de tu Facción · caduca en 2 d», y a la derecha «Sin plaza libre en tu Séquito.» y el botón Rechazar." width="1108" height="74" loading="lazy">
+        <figcaption>Arkanthos, como Rey, se cedió a sí mismo un permanente de Sparta. Con Orin ocupando su única plaza, solo puede rechazarlo.</figcaption>
+      </figure>
+      <ul>
+        <li><span class="boton">Aceptar</span> es gratis, pero necesitas una plaza libre. Si está en una batalla, la plaza se reserva y llega al acabar.</li>
+        <li>Un cedido lleva la chapa <em>Cedido</em> y su plazo dice «Permanente cedido por tu Facción»: no se renueva ni se juramenta.</li>
+        <li>Lo mandas tú, como a uno tuyo: sus órdenes, tu equipo prestado y su loadout. Y gana lealtad contigo.</li>
+        <li><span class="boton">Devolver</span> lo manda de vuelta a tu Facción y libera la plaza, sin pena. El Rey o el Embajador también pueden recuperarlo. Si dejas la Facción, vuelve solo.</li>
+      </ul>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No me sale «Para mí» en el tablón</summary><div><p>Tu Séquito está lleno, o el mercenario está herido. Mira tus plazas en la pestaña <em>Séquito</em>: la siguiente se abre con el Mando.</p></div></details>
+      <details><summary>No veo los botones Equipo y Loadout</summary><div><p>No estáis en el mismo sitio, o uno de los dos está en una batalla. Con la orden «Contigo» llegará solo; espera a que entre.</p></div></details>
+      <details><summary>Los botones de renovar están apagados</summary><div><p>No tienes monedas suficientes para ese plazo. Pasa el ratón por encima y verás cuánto te falta.</p></div></details>
+      <details><summary>El contrato venció y sigue conmigo</summary><div><p>Es la retención: se queda unas horas, más cuanta más lealtad. Renuévalo antes de que se acabe o se irá.</p></div></details>
+      <details><summary>No veo el botón Guardar</summary><div><p>Tu héroe no tiene Facción: solo se guardan sitios de tu Facción.</p></div></details>
+      <details><summary>Mi Mando no sube</summary><div><p>Solo sube con batallas en las que estáis tú y al menos un mercenario de tu Séquito, y estando conectado. Entrenar o moverse no cuenta.</p></div></details>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#mando">El Mando y las plazas</a></li>
+        <li><a href="#contratar">Contratar «Para mí»</a></li>
+        <li><a href="#carta">La carta</a></li>
+        <li><a href="#ordenes">· Sus órdenes</a></li>
+        <li><a href="#renovar">· Renovar</a></li>
+        <li><a href="#lealtad">· Lealtad y juramento</a></li>
+        <li><a href="#tropa">· Su tropa</a></li>
+        <li><a href="#juntos">Equipo y loadout</a></li>
+        <li><a href="#despedir">Despedir</a></li>
+        <li><a href="#cesiones">Cedidos por tu Facción</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.9 del juego.</footer>
+  <!-- Capturas: Arkanthos (nivel 2, Rey de Sparta y Gobernador de Susa), 2026-12-08, partida local. La administración lo llevó al campamento
+       camp-3 (colocar_heroe) y allí se contrató a Orin «Para mí» con el vale de 7 días, de verdad; el casco de Arkanthos se le prestó de verdad.
+       El loadout se marcó sin fijar y el despido se canceló. Luego la administración lo devolvió a Susa (Orin quedó de camino, «Contigo»).
+       La cesión se capturó al hacer la página de Mercenarios (Arkan 4, permanente de Susa, cedido a Arkanthos). Sin capturas: consigna, juramento, retención, tropa a reponer y la pieza a elegir.
+       Fuentes (para mantener esta página): src/ui/sequito.ts (htmlMando, htmlCesiones, htmlConsigna, htmlCarta, htmlEquipo, htmlLoadout,
+       ayudas base:mando, base:consigna, base:renovar, base:reponer), src/ui/sequitoReglas.ts, src/ui/mercenarios.ts (TRABAJO servicio_personal,
+       htmlOferta). En el motor: Mercenarios_Por_Contrato.md §3.4 (servicio personal, residencia, «Contigo» con reintento de 10 min, prioridad,
+       despido con espera de 72 h), §3.5 (renovar a distancia, automática, avisos 24 y 1 h, retención 6-48 h, juramento de 30 días), §3.6 (sin
+       economía propia), §3.7 (equipo propio, pieza 1 de 3 en 72 h, prestar y loadout juntos), §6.7 (cesión, 48 h), §8.4 (Mando, MANDO_SEQUITO:
+       costeBase 100, costePorNivel 20, plazas 1/10/25/50, xp batalla 100+50, asedio 200+100, bandidos 25+10, defensa 100, escolta 75) y §8.5
+       (LEALTAD_SEQUITO: +1, +2 hasta 3, +2 una vez, −10, tramos 0/5/10/15/20 %). -->
+</body>
+</html>
