@@ -47,7 +47,7 @@ export interface Titulo {
   valorMetrica: number;
 }
 
-/** Una Facción del directorio ligero (`DirectorioFacciones`, motor db80cb8): llegan todas, también sin contacto, con lo justo para la lista. */
+/** Una Facción del directorio ligero (`FaccionDelDirectorio`, una entidad por Facción desde el motor 0e65547): llegan todas, también sin contacto, con lo justo para la lista. */
 export interface FaccionDelDirectorio {
   id: string;
   nombre: string;

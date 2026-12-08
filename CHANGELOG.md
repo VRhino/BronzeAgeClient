@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.255.0] — 2026-12-08 · La lista de Facciones, solo la que cambia · motor 0e65547 (nucleo 0.88.0, contrato 0.52.0)
+
+Novedades:
+- Con muchos jugadores a la vez el juego gasta menos conexión: de la lista de Facciones ya solo llega la que cambia, no la lista entera cada vez.
+
+- **Directorio por Facción**: el motor ya no manda `DirectorioFacciones` (una entidad con todas) sino una `FaccionDelDirectorio` por Facción en la VISTA, y después solo la que cambia (`QUITA` de la que desaparece). `proyectar` las junta por número de Facción en `directorioFacciones`, como antes (`src/motor/proyeccion.ts`); `clave` del almacén (`src/contrato/almacen.ts`) las guarda por su id.
+- **Contrato**: regenerado desde el motor 0e65547 (`FACCION_DEL_DIRECTORIO = 36`, `Entidad.faccion_del_directorio = 33`). El estado de tecnología llega ahora, por la subida de los contadores, como mucho una vez por minuto (al momento tras una orden propia): sin cambios en el cliente.
+- **Pruebas**: `directorioFacciones.test.ts`.
+
 ## [0.254.0] — 2026-12-07 · El mapa solo con lo que se pinta · motor tanda 5 (nucleo 0.86.0, contrato 0.51.0)
 
 Novedades:
