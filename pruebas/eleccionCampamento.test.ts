@@ -1,6 +1,6 @@
 // La lectura del artefacto para la pantalla de elegir campamento (`mundo/analisisCampamento.ts`).
 import { describe, expect, test } from 'vitest';
-import { analizarCampamentos, edificioMilitarDe, nombresDeCampamentos, regionDe, valorarCampamentos } from '../src/mundo/analisisCampamento';
+import { analizarCampamentos, edificioMilitarDe, nombreDeCampamento, nombresDeCampamentos, regionDe, valorarCampamentos } from '../src/mundo/analisisCampamento';
 import type { MapaGenerado } from '../src/terreno';
 
 const LISTA = ['barracon', 'galeriaDeTiro', 'caballerizas'];
@@ -19,6 +19,17 @@ describe('elegir campamento', () => {
     expect(regionDe({ x: 0.22 * 2667, y: 0.425 * 2000 }, 2667, 2000).nombre).toBe('Península de los golfos');
     const n = nombresDeCampamentos([{ x: 0.54 * 2667 - 200, y: 0.94 * 2000 - 100 }, { x: 0.54 * 2667 + 200, y: 0.94 * 2000 }, { x: 0.12 * 2667, y: 0.08 * 2000 }], 2667, 2000);
     expect(n).toEqual(['Valle meridional (noroeste)', 'Valle meridional (este)', 'Costa boscosa']);
+  });
+
+  test('el nombre de un campamento por su id es el del mapa, no «camp-N» (Taberna, Salir, Acosa)', () => {
+    const sitios = [{ x: 0.54 * 2667 - 200, y: 0.94 * 2000 - 100 }, { x: 0.54 * 2667 + 200, y: 0.94 * 2000 }, { x: 0.12 * 2667, y: 0.08 * 2000 }];
+    const mapa = { config: { ancho: 2667, alto: 2000 }, campamentos: sitios.map((posicion, i) => ({ id: `campamento-${i}`, posicion })) } as unknown as MapaGenerado;
+    // La proyección trae la puerta, no el centro: el nombre sale del sitio del artefacto por el N de camp-N.
+    const proyeccion = [2, 0, 1].map((i) => ({ id: `camp-${i}`, posicion: { x: 0, y: 0 } }));
+    expect(nombreDeCampamento(mapa, proyeccion, 'camp-1')).toBe('Valle meridional (este)');
+    expect(nombreDeCampamento(mapa, proyeccion, 'camp-2')).toBe('Costa boscosa');
+    expect(nombreDeCampamento(null, proyeccion, 'camp-1')).toBe('camp-1');
+    expect(nombreDeCampamento(mapa, proyeccion, 'camp-9')).toBe('camp-9');
   });
 
   test('cuenta el suelo del foco, los yacimientos, el río y el vecino', () => {

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facción — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Facciones y política</div>
+      <h1>Facción</h1>
+      <p class="entradilla">La Facción es tu bandera: las plazas, las tecnologías, las alianzas y las guerras son suyas, no de un héroe. Todo lo que es de ella está en el botón <strong>Facción</strong> de arriba a la derecha.</p>
+      <figure>
+        <img src="img/faccion.webp" alt="La ventana Facción de Sparta. A la izquierda: el escudo con el medallón de nivel 1, Experiencia 88 de 100 (faltan 12 para el nivel 2), 2 de 30 miembros, 20 de prestigio y 0 de reputación, Alianzas 0 de 1 (a 100, una alianza más), el Rey Vrhino y el Embajador sin designar, la Liga, las plazas por nivel, los títulos del servidor y Abandonar. A la derecha, las pestañas Miembros, Plazas, Ejércitos, Tecnología, Tablón, Misiones, Diplomacia y Ajustes del Rey; abierta Miembros, con Vrhino (Rey, Gobernador de Cnido, participación 10) y Arkanthos (Maestro de Obras de Cnido)." width="1892" height="1008" loading="lazy">
+        <figcaption>La ventana de Sparta: a la izquierda, la Facción de un vistazo; a la derecha, sus pestañas.</figcaption>
+      </figure>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Sin Facción, <strong>creas una</strong> (y eres su Rey) o <strong>pides entrar</strong> en otra.</li>
+          <li>La Facción sube de <strong>nivel</strong> con lo que hacen sus héroes, y cada nivel le deja tener más plazas y más miembros.</li>
+          <li>El <strong>prestigio</strong> se acumula y abre alianzas; la <strong>reputación</strong> sube y baja con cómo os portáis.</li>
+          <li>El <strong>Rey</strong> manda: acepta a los nuevos, adopta tecnologías y, con el <strong>Embajador</strong>, lleva la diplomacia.</li>
+        </ul>
+      </div>
+
+      <h2 id="sin">Sin Facción: crear o pedir entrar</h2>
+      <p>Mientras no tienes Facción, el botón Facción te da dos caminos (los primeros pasos están en <a href="plaza.html#faccion">Tu primera plaza</a>):</p>
+      <figure>
+        <img src="img/faccion-elegir.webp" alt="La ventana Elige tu Facción, con dos tarjetas: Pedir ingreso («Explora las facciones del mundo») y Crear facción («Funda una nueva casa política»)." width="988" height="902" loading="lazy">
+        <figcaption>Sin Facción, el botón Facción abre estos dos caminos.</figcaption>
+      </figure>
+      <h3>Crear una</h3>
+      <ul>
+        <li>Le pones <strong>nombre</strong> (hasta 32 letras, que no tenga otra) y eliges su <strong>sigilo</strong>: forma del escudo, fondo, color principal y secundario, emblema y su color, y borde y su color.</li>
+        <li>El sigilo <strong>no se puede cambiar nunca</strong> ni puede ser idéntico al de otra Facción.</li>
+        <li>Naces como su primer ciudadano y su <strong>Rey</strong>.</li>
+      </ul>
+      <figure>
+        <img src="img/faccion-crear.webp" alt="La ventana Crear facción. A la izquierda, el formulario: Nombre de la facción (Sparta), Forma del escudo (seis formas, marcada la redonda), Fondo (dieciocho dibujos, marcado el partido), Color principal (rojo) y Color secundario (amarillo) entre doce colores, y Emblema (toro, león, grifo, caballo y más), con más opciones al bajar. A la derecha, el escudo tal como queda: redondo, mitad rojo y mitad amarillo, con un caballo azul y borde dentado; debajo, Sparta y «El sigilo no se podrá cambiar». Abajo a la derecha, el botón Crear facción." width="1892" height="1010" loading="lazy">
+        <figcaption>Lo que eliges a la izquierda se ve al momento en el escudo de la derecha.</figcaption>
+      </figure>
+      <h3>Pedir entrar</h3>
+      <ul>
+        <li>Busca la Facción por su nombre y pide el ingreso. Puedes pedirlo a varias a la vez; las solicitudes no caducan y puedes retirarlas.</li>
+        <li>Te acepta o te rechaza su <strong>Rey</strong>. Al entrar en una, se borran tus solicitudes en las demás.</li>
+        <li>Un jugador no puede entrar en una Facción de bots: marca <em>Ocultar las de bots</em> para no verlas.</li>
+        <li>No se puede pedir yendo en un ejército, ni durante <strong>24 horas</strong> después de dejar otra Facción (crear una nueva, sí).</li>
+      </ul>
+
+      <h2 id="ventana">La ventana de tu Facción</h2>
+      <p>A la izquierda, lo de siempre:</p>
+      <table>
+        <tr><th>Lo que ves</th><th>Qué es</th></tr>
+        <tr><td>El escudo y su medallón</td><td>El sigilo y el <a href="#nivel">nivel</a> de la Facción.</td></tr>
+        <tr><td>Experiencia</td><td>Lo que falta para el nivel siguiente.</td></tr>
+        <tr><td>👥 2 / 30 · 🏆 20 · ⚖ 0</td><td>Miembros (de los que caben), <a href="#prestigio">prestigio</a> y <a href="#reputacion">reputación</a>.</td></tr>
+        <tr><td>Alianzas 0 de 1</td><td>Las alianzas que tenéis de las que os deja el prestigio, y cuánto falta para una más.</td></tr>
+        <tr><td>Rey y Embajador</td><td>Quién lleva los <a href="#cargos">cargos</a> de la Facción.</td></tr>
+        <tr><td>Liga</td><td>Si estáis en una <a href="#diplomacia">Liga</a>.</td></tr>
+        <tr><td>Plazas · nivel de Facción</td><td>🏛 cuántas plazas tenéis de las que podéis tener (cuentan también las Caravanas de Fundación en marcha) y, de ② a ⑤, cuántas pueden estar a la vez en cada nivel. Debajo, lo que abre el nivel siguiente.</td></tr>
+        <tr><td>Títulos del servidor</td><td>Quién tiene cada <a href="#titulos">título</a>.</td></tr>
+        <tr><td>Abandonar</td><td>Dejar la Facción (<a href="#abandonar">ver abajo</a>).</td></tr>
+      </table>
+      <p>Y a la derecha, las pestañas:</p>
+      <table>
+        <tr><th>Pestaña</th><th>Qué hay</th></tr>
+        <tr><td><strong>Miembros</strong></td><td>Cada ciudadano con sus cargos, dónde reside y su participación en vuestras plazas. Aquí el Rey contesta a quien pide entrar.</td></tr>
+        <tr><td><strong>Plazas</strong></td><td>Cada plaza con su nivel, su gente, su almacén, su estado y sus residentes; despliégala para ver sus obras y su guarnición, o pulsa <em>Ver en el mapa</em>.</td></tr>
+        <tr><td><strong>Ejércitos</strong></td><td>Los ejércitos y formaciones de la Facción que están en marcha.</td></tr>
+        <tr><td><strong>Tecnología</strong></td><td>El árbol de tecnologías: lo cuenta <a href="tecnologia.html">su página</a>.</td></tr>
+        <tr><td><strong>Tablón</strong></td><td>Misiones que vuelven cada día y cada semana (<a href="#tablon">ver abajo</a>).</td></tr>
+        <tr><td><strong>Misiones</strong></td><td>Las misiones de la Facción, que dan experiencia de Facción.</td></tr>
+        <tr><td><strong>Diplomacia</strong></td><td>Las Facciones que conocéis y vuestras relaciones con ellas (<a href="#diplomacia">ver abajo</a>).</td></tr>
+        <tr><td><strong>Ajustes del Rey</strong></td><td>Si héroes de otras Facciones pueden sumarse a vuestros ataques. Lo cambia el Rey; los demás solo lo ven.</td></tr>
+      </table>
+      <figure>
+        <img src="img/faccion-ajustes.webp" alt="La pestaña Ajustes del Rey: Ataques abiertos a otras Facciones, «Solo la tuya», con el botón Admitirlas." width="1385" height="165" loading="lazy">
+        <figcaption>Ajustes del Rey: si otras Facciones pueden sumarse a vuestros ataques.</figcaption>
+      </figure>
+
+      <h2 id="nivel">Nivel y experiencia</h2>
+      <p>La Facción gana experiencia con lo que hacen sus héroes y nunca la pierde:</p>
+      <table>
+        <tr><th>Hecho</th><th>Experiencia</th></tr>
+        <tr><td>Combatir en una batalla igualada</td><td>2,5 por héroe</td></tr>
+        <tr><td>Terminar un edificio</td><td>1</td></tr>
+        <tr><td>Conquistar una plaza</td><td>10</td></tr>
+        <tr><td>Subir una plaza de nivel</td><td>30 × el nivel nuevo</td></tr>
+        <tr><td>Fundar una plaza (no la primera)</td><td>20</td></tr>
+        <tr><td>Cumplir un trueque con otra Facción</td><td>2</td></tr>
+        <tr><td>Destruir un campamento de bandidos</td><td>1 entre el nivel de la Facción; nada desde el nivel 5</td></tr>
+        <tr><td>Las misiones de la Facción y del Tablón</td><td>Lo que diga cada una</td></tr>
+      </table>
+      <p>El nivel 2 llega con 100 de experiencia, el 3 con 180, el 4 con 300… hasta el 10. Cada nivel deja tener:</p>
+      <table>
+        <tr><th>Nivel de Facción</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+        <tr><td>Plazas</td><td>1</td><td>2</td><td>3</td><td>3</td><td>4</td><td>5</td><td>5</td><td>6</td><td>6</td><td>7</td></tr>
+        <tr><td>Plazas de nivel 2 a la vez</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>3</td><td>3</td><td>4</td><td>4</td><td>5</td></tr>
+        <tr><td>Miembros</td><td>30</td><td>30</td><td>45</td><td>60</td><td>75</td><td>80</td><td>85</td><td>90</td><td>95</td><td>100</td></tr>
+      </table>
+      <figure>
+        <img src="img/faccion-nivel.webp" alt="El panel izquierdo de la ventana Facción: Experiencia 0 / 100, «Faltan 100 para el nivel 2»; 1 / 30 miembros, prestigio 0 y reputación 0; Alianzas 0 de 1, «A 100: una alianza más»; Rey Arkanthos, Embajador sin designar; Liga: «No perteneces a ninguna Liga». Plazas · nivel I de Facción: 0 de 1 plazas y 0 de 1 de nivel 2, las de nivel 3 a 5 apagadas; «Con la Facción en nivel 2: 2 plazas»." width="475" height="430" loading="lazy">
+        <figcaption>El nivel 1 de Sparta: cabe una plaza, y el nivel 2 traerá otra.</figcaption>
+      </figure>
+      <div class="aviso ojo"><p>Sin cupo libre en un nivel, ninguna plaza puede <strong>pedir subir</strong> a él, ni recuperarlo si lo perdió por el mantenimiento. Las plazas de nivel 4 y 5 solo llegan con la Facción en nivel 5 y 8.</p></div>
+
+      <h2 id="prestigio">Prestigio</h2>
+      <p>El prestigio 🏆 se acumula y <strong>no se gasta ni se pierde</strong>:</p>
+      <ul>
+        <li>Ganar un combate a héroes de otra Facción: 5. Conquistar una plaza: 50. Fundar una: 20. Subir una plaza de nivel: 10 × el nivel nuevo.</li>
+        <li>Comerciar con otras Facciones: 2 por trueque cumplido, y 2 por cada 500 que se sirvan de un pedido del mercado en una plaza de otra Facción.</li>
+      </ul>
+      <p>Abre cosas al llegar a ciertas cifras: <strong>una alianza más por cada 100</strong> (empezáis con 1), las <strong>estatuas</strong> de la capital a 200, 500 y 1.000, y la <strong>Maravilla</strong> a 2.000.</p>
+
+      <h2 id="reputacion">Reputación</h2>
+      <p>La reputación ⚖ va de −100 a +100 y vuelve poco a poco a 0. Las alianzas activas la suben un poco cada minuto.</p>
+      <table>
+        <tr><th>La sube</th><th>La baja</th></tr>
+        <tr><td>Cumplir un trueque (+5)<br>Defender en persona a un vasallo y ganar (+15)<br>Liberar a un vasallo (+6)</td><td>Dejar vencer un trueque (−8)<br>Romper una alianza (−12)<br>Atacar a un aliado (−25)<br>Declarar la guerra a quien acabas de dejar como aliado (−15)<br>Que se rebele un vasallo (−10)<br>No defender a un vasallo que pierde (−3)</td></tr>
+      </table>
+      <div class="aviso nota"><p>Con <strong>−40 o menos</strong> no podéis proponer alianzas y pagáis más comisión en el comercio y al reclutar en los campamentos. Con −50 o menos, los Aedas tardan más en venir a vivir a vuestras plazas.</p></div>
+
+      <h2 id="cargos">El Rey y el Embajador</h2>
+      <ul>
+        <li>El <strong>Rey</strong> acepta a los nuevos, nombra al Embajador y a los Gobernadores, designa la <a href="gobierno.html#capital">capital</a>, adopta tecnologías, cambia los ajustes y contesta a las propuestas de otras Facciones. Puede traspasar la corona a otro ciudadano.</li>
+        <li>Si el Rey se va, la corona pasa al ciudadano <strong>más antiguo</strong>.</li>
+        <li>El <strong>Embajador</strong> lo nombra el Rey. Puede proponer alianzas, vasallajes, anexiones y la paz, y declarar la guerra, como el Rey.</li>
+        <li>Los cargos de cada plaza (Gobernador, Maestro de Obras…) están en <a href="gobierno.html#cargos">Gobierno y defensa</a>.</li>
+      </ul>
+      <figure>
+        <img src="img/faccion-miembros.webp" alt="La pestaña Miembros de Sparta. Cargos: Arkanthos, con el botón Designar Embajador, y la nota «Eres el único ciudadano: nadie más puede recibir el trono ni la embajada». Debajo, Miembros: Arkanthos · Rey, en el campamento de mercenarios." width="1385" height="310" loading="lazy">
+        <figcaption>El Rey ve aquí los cargos; con un solo ciudadano no hay a quién nombrar.</figcaption>
+      </figure>
+
+      <h2 id="tablon">El Tablón y las misiones</h2>
+      <figure>
+        <img src="img/faccion-tablon.webp" alt="El Tablón de Sparta. Diarias (2 cumplidas, renuevan en 22 h): Por la Facción, «entre todos, combatid en 3 batallas», grupal, ¡Cumplida!, 5 XP, la reclama el Rey; Batida, destruir 2 campamentos de bandidos, ¡Cumplida!; Hombro con hombro, unirse a un ejército o convocatoria, individual, con premios y botón Aceptar; Embajada, solo Embajador. Semanales (7 d): Semana gloriosa, ganad 20 batallas, 6 de 20, en curso; Fronteras firmes, defended 10 veces; Movilización, reclutad 10 escuadras nuevas; Rey guerrero, gana 3 batallas, solo Rey." width="976" height="866" loading="lazy">
+        <figcaption>El Tablón de Sparta: dos diarias grupales ya cumplidas, a la espera de que el Rey las reclame, y las semanales en curso.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Diarias y semanales.</strong> Arriba, cuánto falta para que se renueven.</li>
+        <li>Las <strong>grupales</strong> («entre todos…») cuentan lo de todos los ciudadanos y las reclama el Rey.</li>
+        <li>Las <strong>individuales</strong> las acepta cada uno con <span class="boton">Aceptar</span> y cuentan desde entonces. Algunas son solo para el Rey o el Embajador.</li>
+        <li>Lo cumplido se puede reclamar aunque haya pasado el día o la semana.</li>
+        <li>La pestaña <strong>Misiones</strong> trae además las misiones de la Facción (fundar, adoptar una tecnología, activar una política, comerciar…), que dan experiencia de Facción. Pulsa <em>Seguir</em> para verlas junto a tus Misiones.</li>
+      </ul>
+      <figure>
+        <img src="img/faccion-misiones.webp" width="976" height="750" alt="Pestaña Misiones: Expansión, Progreso, Gobernar y Comercio, cada una con su barra y su experiencia de Facción" loading="lazy">
+        <figcaption>Las misiones de la Facción: cada una dice qué falta y cuánta experiencia da. Abajo, las ya hechas.</figcaption>
+      </figure>
+
+      <h2 id="diplomacia">Diplomacia</h2>
+      <p>En la pestaña Diplomacia están las Facciones con las que habéis tenido contacto. Las propuestas las hacen el Rey o el Embajador, las contesta el Rey de la otra Facción y caducan a los <strong>3 días</strong>.</p>
+      <table>
+        <tr><th>Relación</th><th>Qué es</th></tr>
+        <tr><td><strong>Alianza</strong></td><td>Compartís lo que veis y entráis en las plazas del otro (si su <a href="gobierno.html#puerta">puerta</a> está abierta a los aliados). Cualquiera de los dos la puede romper, con −12 de reputación. Cuántas a la vez, lo dice el prestigio.</td></tr>
+        <tr><td><strong>Vasallaje</strong></td><td>Una Facción es la señora y la otra, su vasalla, que le paga un <strong>tributo</strong> cada minuto a su capital. Comparten lo que ven. La señora puede liberarla; la vasalla, rebelarse (y queda en guerra con ella).</td></tr>
+        <tr><td><strong>Guerra</strong></td><td>La <strong>declaran</strong> el Rey o el Embajador desde aquí, y alcanza también a sus vasallas y a su señora. Sin guerra no se puede atacar nada de otra Facción (una plaza, un pueblo, una caravana, una columna): el ataque no sale y el juego te dice a quién alcanzaría. Para firmar la <strong>paz</strong>, la tienen que ofrecer las dos.</td></tr>
+      </table>
+      <figure>
+        <img src="img/faccion-diplomacia.webp" alt="La pestaña Diplomacia de Sparta: «Para proponer algo a otra Facción, elígela en la lista de la derecha» y «No perteneces a ninguna Liga». A la derecha, la lista: Sparta, la tuya, y Conocidas (0), «Aún no has tenido contacto con ninguna»." width="1385" height="300" loading="lazy">
+        <figcaption>La Diplomacia de una Facción que aún no conoce a nadie.</figcaption>
+      </figure>
+      <ul>
+        <li>Con una Facción solo hay <strong>una relación a la vez</strong>: para declarar la guerra a un aliado hay que romper antes. Atacarle sin más es una <strong>traición</strong>: rompe la alianza y cuesta −25.</li>
+        <li>Las Facciones unidas por alianzas y vasallajes forman una <strong>Liga</strong>. La señora que no es vasalla de nadie en ella es el <strong>Gran Rey</strong>.</li>
+        <li><strong>Anexión</strong>: una Facción absorbe a otra, que pierde su nombre, su sigilo y sus tecnologías. <strong>Fusión</strong>: las dos se disuelven en una nueva, con un nombre y un Rey elegidos al proponerla.</li>
+      </ul>
+
+      <h2 id="titulos">Títulos del servidor</h2>
+      <p>Cinco títulos que se ganan y se pierden solos: <em>Facción más grande</em> (más plazas), <em>Mayor poder económico</em> (más oro en sus plazas), <em>Ejército más grande</em> (más soldados), <em>Gran Rey</em> y <em>Mecenas de los Aedas</em> (épicas cantadas y Aedas que viven en sus plazas). Para quitárselo a quien lo tiene hay que superarle en un 5 %. Son de honor: no dan ninguna ventaja, pero los Aedas los cantan en la Crónica.</p>
+      <figure>
+        <img src="img/faccion-titulos.webp" alt="Abajo del panel izquierdo de la ventana Facción, Títulos del servidor: Facción más grande, Mayor poder económico y Ejército más grande, los tres de Sparta («la tuya»). Debajo, Abandonar, con el botón Dejar la Facción." width="475" height="322" loading="lazy">
+        <figcaption>En una partida recién empezada, los títulos son de la única Facción que hay. Debajo, Dejar la Facción.</figcaption>
+      </figure>
+
+      <h2 id="abandonar">Dejar la Facción</h2>
+      <p>Abajo a la izquierda, <strong>Abandonar</strong>. Al irte pierdes la ciudadanía, tu casa y tus cargos; pasas al campamento de mercenarios más cercano con tus escuadras y tu almacén personal.</p>
+      <ul>
+        <li>No se puede yendo en un ejército: sepárate antes.</li>
+        <li>Durante <strong>24 horas</strong> no puedes pedir el ingreso en ninguna (sí crear una).</li>
+        <li>Una Facción que se queda sin nadie, sin plazas y sin relaciones desaparece.</li>
+      </ul>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No me deja pedir el ingreso</summary><div><p>Vas en un ejército, dejaste otra Facción hace menos de 24 horas, la Facción está llena para su nivel o es de bots.</p></div></details>
+      <details><summary>No podemos subir una plaza de nivel aunque cumple todo</summary><div><p>Mira las casillas ② a ⑤ del panel de la izquierda: si la de ese nivel está llena, la Facción tiene que subir de nivel para que quepa otra.</p></div></details>
+      <details><summary>No podemos proponer una alianza</summary><div><p>Ya tenéis todas las que os deja el prestigio (una más cada 100), la otra Facción también, la reputación está en −40 o menos, o ya hay otra relación entre las dos.</p></div></details>
+      <details><summary>No puedo lanzar otra Caravana de Fundación</summary><div><p>Plazas y caravanas en marcha ya llegan al tope de la Facción (🏛 en el panel). Sube el nivel de la Facción.</p></div></details>
+      <details><summary>Quiero cambiar el sigilo</summary><div><p>No se puede: se elige al crear la Facción y es para siempre.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="tecnologia.html"><small>← Anterior</small>Tecnología</a>
+        <a class="despues" href="index.html"><small>Volver →</small>Portada</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#sin">Crear o pedir entrar</a></li>
+        <li><a href="#ventana">La ventana</a></li>
+        <li><a href="#nivel">Nivel y experiencia</a></li>
+        <li><a href="#prestigio">Prestigio</a></li>
+        <li><a href="#reputacion">Reputación</a></li>
+        <li><a href="#cargos">El Rey y el Embajador</a></li>
+        <li><a href="#tablon">El Tablón y las misiones</a></li>
+        <li><a href="#diplomacia">Diplomacia</a></li>
+        <li><a href="#titulos">Títulos del servidor</a></li>
+        <li><a href="#abandonar">Dejar la Facción</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: la ventana Facción de Sparta (nivel 1), con Arkanthos, 2026-12-07 (Miembros, Tablón, Misiones); Elige tu Facción y Crear facción,
+       en la partida local, 2026-12-08. El panel (nivel, títulos y Abandonar) y las pestañas Miembros, Diplomacia y
+       Ajustes del Rey de Sparta recién creada, en la partida local, 2026-12-08.
+       Fuentes (para mantener esta página): src/ui/pestanaFaccion.ts (PESTANAS_FACCION, panel lateral, cupos de plazas, crear con nombre de 32 y
+       sigilo de 8 piezas, pedir ingreso con «Ocultar las de bots»), src/ui/tablon.ts, src/ui/panelCargos.ts (abandonar), src/ui/participacion.ts.
+       En el motor: Diplomacia_Facciones.md §3.1-3.4 (crear, ingreso con enfriamiento de 24 h, salir, sucesión, cargos), §3.5 y bloques NIVEL_FACCION,
+       CAP_FUNDACION_POR_NIVEL, CUPO_NIVEL_ASENTAMIENTO, MAXIMO_MIEMBROS_POR_NIVEL, §3.5b y bloque PRESTIGIO, §3.6 con REPUTACION (Comercio_Caravanas
+       §13), §5 (autorización, una relación por par, propuestas de 3 días, guerra al atacar, traición, paz de las dos, tributo, Liga y Gran Rey),
+       §6 (anexión y fusión), §7 y bloque TITULOS (cinco títulos, margen del 5 %). -->
+</body>
+</html>

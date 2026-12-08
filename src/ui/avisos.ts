@@ -365,6 +365,17 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: 'mirada', titulo: 'Unirse en campo', categoria: 'movimientos', urgente, clave: e.codigo }, modo, e.codigo !== 'columna.union_en_campo');
     return;
   }
+  if (e.codigo === 'bandidos.caravana_interceptada') {
+    // Los bandidos ganan: con `ejercitoId`, la emboscada a la columna que lleva caravanas (también la de Fundación); sin él, el acoso a una caravana
+    // suelta. La caravana se pierde con su carga. `bajasEscolta`, en soldados. Si gana la defensa llega `bandidos.campamento_vencido`, que ya avisa.
+    const p = (e.payload ?? {}) as { ejercitoId?: string; bajasEscolta?: number };
+    const bajas = Number(p.bajasEscolta ?? 0);
+    const texto = p.ejercitoId
+      ? `Los bandidos os emboscan y se llevan la caravana${bajas ? `; caen ${bajas} de tu tropa` : ''}.`
+      : `Los bandidos asaltan una caravana y se la llevan con su carga${bajas ? `; caen ${bajas} de su escolta` : ''}.`;
+    anotar({ ...base, texto, clase: 'peligro', titulo: 'Emboscada', categoria: 'combate', urgente: true, clave: `${e.codigo}|${e.version}` }, modo, true);
+    return;
+  }
   if (e.codigo === 'bandidos.campamento_vencido') {
     // Una columna (o la escolta de una caravana) que lleva caravanas vence la emboscada y el campamento cae (motor 87f74932). Desde la tanda 69 no da
     // oro: madera, piedra y trigo (en milésimas) al carro o a la caravana, y monedas (en unidades) a los héroes.

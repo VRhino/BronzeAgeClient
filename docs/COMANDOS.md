@@ -186,7 +186,7 @@ Panel «Salir» de un campamento y «Salir al mundo» de la plaza (`ui/convocato
 
 - [x] `movilizarEjercito` — `asentamientoId`, `heroeId`, `escuadronIds`, `objetivo`: `{ tipo: 'asentamiento', id }` o `{ tipo: 'punto', punto: { x, y } }`; opcional: `politicaDeUnion` (`rechazar` \| `aceptar` \| `preguntar`, Doc 5.14.1 — qué hacer con quien pida unirse en campo) · `objetivo` opcional desde 2026-10-08 (sin él sale quieto); la UI usa la convocatoria + `partirConvocatoria`
 - [x] `unirseAEjercito` — `ejercitoId`, `asentamientoId`, `heroeId`, `escuadronIds` · icono «Unirse a un ejército» del riel de la plaza (solo sale cuando se puede, desde 0.114.0): sumarte con tropa de tu campamento a un ejército de tu Facción que pasa a ≤ 60 de la plaza
-- [x] `replegarEjercito` — `ejercitoId` · ventana ⚑ Ejército del mapa (Líder)
+- ~~`replegarEjercito`~~ — retirada por el motor (los ejércitos no vuelven solos); el cliente quitó su botón en 0.255.2. Parar la marcha es `estacionarEjercito`
 - [x] `estacionarEjercito` — `ejercitoId` · ventana ⚑ Ejército del mapa (Líder, en marcha)
 - [x] `alternarReabastecerAliados` — `{ asentamientoId, permitido }` · `src/ui/panelAliados.ts` (subpestaña «Aliados» de Centro urbano)
 - [x] `adjuntarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · al salir: con el ejército de la convocatoria (`src/ui/convocatoria.ts`) y, de visita, las aparcadas marcadas en «Salir al mundo» (`src/ui/caravanasDeSalida.ts`, 0.237.0); acepta también `aparcada`. El flujo de la Caravana de Fundación del panel `fundar` sigue igual.

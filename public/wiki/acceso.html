@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrar en el juego — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Primeros pasos</div>
+      <h1>Entrar en el juego</h1>
+      <p class="entradilla">Para jugar necesitas dos cosas: una <strong>cuenta</strong> y una <strong>partida</strong>. Aquí tienes cómo conseguir las dos y qué pasa al entrar y al salir.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ol>
+          <li>Crea tu cuenta con un nick y una contraseña.</li>
+          <li>Elige una partida de la lista y pulsa <span class="boton">Unirme y entrar</span>.</li>
+          <li>Si es tu primera vez en esa partida, crearás tu héroe. Si no, apareces donde lo dejaste.</li>
+        </ol>
+      </div>
+
+      <h2 id="cuenta">Crear tu cuenta</h2>
+      <figure>
+        <img src="img/acceso-entrar.webp" alt="Pantalla de entrada: pegadas a la izquierda, las Novedades de las últimas versiones (v0.255.1 y v0.255.0); en el centro, el formulario de Bronze Age Collapse con las pestañas Entrar y Crear cuenta, Nick, Contraseña y el botón Entrar. Abajo a la derecha, la versión del juego." width="1920" height="1080" loading="lazy">
+        <figcaption>La pantalla de entrada. A la izquierda, las novedades de las últimas versiones; en el centro, el formulario.</figcaption>
+      </figure>
+      <ol class="pasos">
+        <li>Pulsa la pestaña <strong>Crear cuenta</strong>, arriba del formulario.</li>
+        <li>Escribe tu <strong>nick</strong>: de 3 a 32 caracteres, con letras, cifras, guion bajo (_), guion (-) o punto (.). Sin espacios. Da igual si usas mayúsculas: «Ceneo» y «ceneo» son el mismo nick.</li>
+        <li>Elige una <strong>contraseña</strong> de al menos 8 caracteres y repítela.</li>
+        <li>Pulsa <span class="boton">Crear cuenta</span>. Entras directamente, sin tener que volver a escribir nada.</li>
+      </ol>
+      <div class="aviso nota"><p>El nick es el nombre de tu <strong>cuenta</strong>, no el de tu héroe. A tu héroe le pondrás nombre más adelante, al crearlo.</p></div>
+
+      <h3 id="invitacion">Código de invitación</h3>
+      <p>Algunos servidores solo dejan crear cuentas con un <strong>código de invitación</strong>. Te lo da quien lleva el servidor. Si lo tienes, pulsa <em>Tengo un código de invitación</em> antes de crear la cuenta. Si no lo has puesto y el servidor lo pide, el campo aparece solo y te avisa.</p>
+
+      <h2 id="entrar">Entrar con tu cuenta</h2>
+      <p>En la pestaña <strong>Entrar</strong>, escribe tu nick y tu contraseña y pulsa <span class="boton">Entrar</span>.</p>
+      <div class="aviso consejo"><p>No hace falta entrar cada vez. El juego recuerda tu sesión en ese navegador: si recargas la página o vuelves más tarde, sigues donde estabas.</p></div>
+
+      <h2 id="partidas">Elegir una partida</h2>
+      <p>Después de entrar verás la lista de <strong>partidas abiertas</strong> en el servidor. Cada partida es un mundo distinto, y en cada una tienes un héroe distinto.</p>
+      <figure>
+        <img src="img/acceso-partidas.png" alt="La ventana Partidas: arriba, «Sesión de jorge»; una tarjeta de la partida «Mundo» con el héroe Arkanthos, de Sparta, nivel 1; debajo, el botón Entrar y el enlace Cerrar sesión." width="640" height="480" loading="lazy">
+        <figcaption>La lista de partidas con una sola partida, «Mundo», en la que este jugador ya tiene a su héroe Arkanthos, de Sparta.</figcaption>
+      </figure>
+      <p>Cada tarjeta te dice cómo estás en esa partida:</p>
+      <table>
+        <tr><th>La tarjeta dice…</th><th>Qué significa</th><th>El botón</th></tr>
+        <tr><td>El nombre de tu héroe, su Facción con su emblema y su nivel</td><td>Ya juegas en esa partida.</td><td><span class="boton">Entrar</span></td></tr>
+        <tr><td><em>Eres miembro, aún sin héroe</em></td><td>Te uniste, pero no llegaste a crear el héroe.</td><td><span class="boton">Entrar</span></td></tr>
+        <tr><td><em>Aún no has entrado en esta partida</em></td><td>Es nueva para ti.</td><td><span class="boton">Unirme y entrar</span></td></tr>
+      </table>
+      <p>Pulsa una tarjeta para elegirla y luego el botón de abajo. Si solo hay una partida, o si vuelves a la lista, la última en la que jugaste ya sale elegida.</p>
+
+      <h3 id="despues">¿Y después?</h3>
+      <ul>
+        <li><strong>Si no tienes héroe en esa partida</strong>, lo primero es <a href="heroe.html">crearlo</a> y elegir el campamento de mercenarios donde nace.</li>
+        <li><strong>Si ya lo tienes</strong>, apareces donde lo dejaste: en un campamento, en una plaza, en un pueblo, en una avanzada o en el mapa con tu columna.</li>
+      </ul>
+
+      <h2 id="carga">Las pantallas de carga</h2>
+      <p>Al entrar en la partida, y cada vez que entras o sales de una plaza, un campamento o un pueblo, verás una imagen con un <strong>consejo</strong> mientras se carga el sitio. Los consejos cambian cada vez y no se repiten dos seguidos: vale la pena leerlos, porque cuentan reglas útiles del juego.</p>
+      <figure>
+        <img src="img/acceso-carga.webp" alt="Una pantalla de carga: una plaza en 3D con sus casas blancas de franjas rojas, la muralla y la plaza del mercado con sus puestos. Abajo, «Consejo: Cada puerta es una abertura en la muralla: cuantas más tiene un anillo, menos multiplica la defensa de la plaza» y la barra «Saliendo al mundo…»." width="1920" height="1080" loading="lazy">
+        <figcaption>Saliendo del campamento al mundo, con su consejo.</figcaption>
+      </figure>
+
+      <h2 id="menu">El menú de la esquina</h2>
+      <p>Ya dentro del juego, el círculo con las iniciales de tu héroe (arriba, en una esquina) abre este menú:</p>
+      <figure>
+        <img src="img/acceso-menu.webp" alt="El menú de la esquina abierto bajo el círculo AR, arriba a la derecha: Refrescar, Mostrar rejilla de movimiento, Pantalla completa, Cambiar de partida y Cerrar sesión." width="330" height="248" loading="lazy">
+        <figcaption>El menú, abierto desde el círculo con las iniciales de tu héroe.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Opción</th><th>Para qué sirve</th></tr>
+        <tr><td>Refrescar</td><td>Pide al servidor lo último, por si algo no se ha actualizado en pantalla.</td></tr>
+        <tr><td>Mostrar rejilla de movimiento</td><td>Dibuja la rejilla del mapa. El juego recuerda si la dejas encendida.</td></tr>
+        <tr><td>Pantalla completa</td><td>Pone el juego a pantalla completa (y lo quita).</td></tr>
+        <tr><td>Cambiar de partida</td><td>Te lleva de vuelta a la lista de partidas sin cerrar tu cuenta.</td></tr>
+        <tr><td>Cerrar sesión</td><td>Sales de tu cuenta en este navegador.</td></tr>
+      </table>
+
+      <h2 id="salir">Salir del juego: qué le pasa a tu héroe</h2>
+      <p>Tu héroe vive en un mundo que sigue en marcha aunque tú no estés. Por eso importa <em>cómo</em> sales:</p>
+      <table>
+        <tr><th>Si…</th><th>Tu héroe…</th></tr>
+        <tr><td>Usas <strong>Cerrar sesión</strong> o <strong>Cambiar de partida</strong></td><td>Sale del mundo en el acto. Si está en mitad de una batalla, sale en cuanto acaba.</td></tr>
+        <tr><td><strong>Cierras la pestaña</strong> o se te va la conexión</td><td>Se queda en el mundo <strong>2 minutos y 30 segundos</strong> y luego sale. Si vuelves a entrar antes, no pasa nada.</td></tr>
+      </table>
+      <p>Si sales con tu columna en el mapa, al volver a entrar reaparece en el mismo punto.</p>
+      <div class="aviso ojo"><p>Cerrar la pestaña no es salir al instante: durante esos dos minutos y medio tu columna sigue en el mapa y se la puede atacar. Si estás en territorio peligroso, usa <strong>Cerrar sesión</strong>.</p></div>
+
+      <h2 id="una-sesion">Una sola pestaña a la vez</h2>
+      <p>Con una cuenta solo se puede jugar en <strong>una pestaña o ventana</strong> a la vez. Si abres la partida en otra, la primera se desconecta y te lo dice. Para volver a jugar en ella, pulsa <span class="boton">Jugar en esta pestaña</span>: entonces es la otra la que se desconecta.</p>
+      <figure>
+        <img src="img/acceso-una-sesion.webp" alt="Sobre el mundo oscurecido, el aviso: «Has abierto la partida en otra pestaña o ventana con esta misma cuenta. El servidor solo admite una a la vez, así que esta se ha desconectado», con el botón Jugar en esta pestaña." width="640" height="420" loading="lazy">
+        <figcaption>Lo que ve la pestaña que se queda sin partida.</figcaption>
+      </figure>
+
+      <h2 id="movil">Jugar en el móvil</h2>
+      <p>El juego se ve en <strong>horizontal</strong>. Si tienes el móvil en vertical, te pedirá que lo gires. Desde ese mismo aviso puedes ponerlo a pantalla completa.</p>
+      <figure>
+        <img src="img/acceso-movil.webp" alt="En un móvil en vertical, sobre fondo negro: un icono de pantalla, «Gira el móvil», «El juego se ve en horizontal. Ponlo apaisado para continuar» y el botón Pantalla completa." width="780" height="600" loading="lazy">
+        <figcaption>El aviso del móvil en vertical.</figcaption>
+      </figure>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>«Ese nick ya existe: elige otro.»</summary><div><p>Alguien ya tiene una cuenta con ese nick. Prueba con otro. Si la cuenta es tuya, ve a la pestaña <strong>Entrar</strong>.</p></div></details>
+      <details><summary>«Nick o contraseña incorrectos.»</summary><div><p>Revisa que el nick esté bien escrito (da igual en mayúsculas o minúsculas) y vuelve a escribir la contraseña, que sí las distingue.</p></div></details>
+      <details><summary>«Este servidor pide un código de invitación.»</summary><div><p>Este servidor no deja crear cuentas sin código. Pídeselo a quien lleva el servidor y escríbelo en el campo que ha aparecido.</p></div></details>
+      <details><summary>«No hay partidas abiertas en el servidor.»</summary><div><p>Ahora mismo no hay ningún mundo en marcha. Vuelve más tarde o pregunta a quien lleva el servidor.</p></div></details>
+      <details><summary>«La sesión previa expiró o el servidor fue reiniciado.»</summary><div><p>Tu sesión guardada ya no vale. Vuelve a entrar con tu nick y tu contraseña; tu héroe sigue donde estaba.</p></div></details>
+      <details><summary>«Has abierto la partida en otra pestaña o ventana con esta misma cuenta.»</summary><div><p>Mira la sección <a href="#una-sesion">Una sola pestaña a la vez</a>.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="index.html"><small>← Volver</small>Portada</a>
+        <a class="despues" href="heroe.html"><small>Siguiente →</small>Crear tu héroe</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#cuenta">Crear tu cuenta</a></li>
+        <li><a href="#entrar">Entrar con tu cuenta</a></li>
+        <li><a href="#partidas">Elegir una partida</a></li>
+        <li><a href="#carga">Las pantallas de carga</a></li>
+        <li><a href="#menu">El menú de la esquina</a></li>
+        <li><a href="#salir">Salir del juego</a></li>
+        <li><a href="#una-sesion">Una sola pestaña a la vez</a></li>
+        <li><a href="#movil">Jugar en el móvil</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: el menú de la esquina, el aviso de otra pestaña y el del móvil en vertical, en la partida local, 2026-12-08; la pantalla de carga al salir del campamento en la partida local, 2026-12-07.
+       Fuentes (para mantener esta página): src/ui/pantallaAcceso.ts, src/ui/pantallaPartidas.ts, src/ui/pantallaCarga.ts, src/main.ts
+       (menuEsquinaHtml, cerrarSesionYVolverALogin, volverALasPartidas, mostrarSesionReemplazada, asegurarAvisoHorizontal), src/apiCliente.ts
+       (salirDelMundo); en el motor, la caída de 2:30 de Docs/Mechanics/Presencia_Y_Convocatoria.md §7. -->
+</body>
+</html>

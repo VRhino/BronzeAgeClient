@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crear tu héroe — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Primeros pasos</div>
+      <h1>Crear tu héroe</h1>
+      <p class="entradilla">La primera vez que entras en una partida creas a tu <strong>héroe</strong>: el personaje con el que juegas en ese mundo. Decides tres cosas: <strong>dónde nace</strong>, <strong>su clase</strong> y <strong>su nombre</strong>.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ol>
+          <li>Elige un campamento de mercenarios en la lista o en el mapa. Si dudas, pulsa <span class="boton">🎲 Elegir por mí</span> o quédate con el ★ Recomendado.</li>
+          <li>Elige la clase de tu héroe: el arma con la que lucha.</li>
+          <li>Escribe su nombre y pulsa <span class="boton">Nacer en…</span>.</li>
+        </ol>
+      </div>
+      <div class="aviso nota"><p>Tienes <strong>un héroe por partida</strong>. Si juegas en dos partidas, tendrás un héroe distinto en cada una.</p></div>
+
+      <h2 id="pantalla">La pantalla</h2>
+      <p>Se parece a la de elegir punto de partida en un juego de estrategia. Tiene cuatro zonas:</p>
+      <figure>
+        <img src="img/heroe-pantalla.webp" alt="La pantalla Elige dónde nace tu héroe. Arriba, el título y el botón Elegir por mí. A la izquierda, la lista de campamentos: Cuenca fértil, Corredor levantino, Costa boscosa, Valle meridional y Península de los golfos con el candado «Cerrado en esta prueba», y Llanura costera meridional (norte) elegida, con ★ Recomendado, Caballerizas y 2 personas. En el centro, el mapa con el estandarte del campamento, el círculo de su zona cercana (150 u) y el de su frontera (250 u), y el minimapa abajo a la derecha. A la derecha, su ficha y, debajo, las cinco clases, el nombre y el botón Elige tu clase." width="1920" height="1080" loading="lazy">
+        <figcaption>La pantalla con el campamento recomendado elegido. Los demás están cerrados en esta prueba.</figcaption>
+      </figure>
+      <ol class="pasos">
+        <li><strong>Arriba</strong>: el título y el botón <span class="boton">🎲 Elegir por mí</span>.</li>
+        <li><strong>A la izquierda, la lista</strong> de campamentos. Cada tarjeta lleva el color de su estandarte, su edificio militar, cuánta gente hay (👥) y una barra de colores con el tipo de terreno. La casilla <em>Comparar</em> sirve para ponerlo frente a otro.</li>
+        <li><strong>En el centro, el mapa</strong>. Al elegir un campamento, la cámara vuela hasta él y marca dos círculos: su <strong>zona cercana</strong> (150 unidades) y su <strong>frontera</strong> (250 unidades). Lo que queda lejos de todos los campamentos está tapado por la niebla. En la esquina hay un minimapa: pulsa un estandarte para ir a él.</li>
+        <li><strong>A la derecha, la ficha</strong> del campamento elegido y, debajo, el formulario: clase, nombre y el botón para nacer.</li>
+      </ol>
+      <p>Abajo del todo tienes <em>Cambiar de partida</em> y <em>Cerrar sesión</em>, por si te has equivocado de partida.</p>
+
+      <h2 id="campamento">Paso 1: elegir el campamento</h2>
+      <p>Tu héroe nace <strong>dentro de un campamento de mercenarios</strong>. Será su casa al principio: allí <strong>reside</strong>, recluta su primera tropa y, cerca de él, fundará su plaza más adelante. Por eso conviene mirar qué hay alrededor.</p>
+
+      <h3 id="ficha">Qué te dice la ficha</h3>
+      <table>
+        <tr><th>Apartado</th><th>Qué muestra</th><th>Por qué importa</th></tr>
+        <tr><td>Tropa del campamento</td><td>Su edificio militar (<strong>Barracón</strong>: infantería; <strong>Galería de tiro</strong>: arqueros y honderos; <strong>Caballerizas</strong>: jinetes y carros) y qué tropas se reclutan desde el primer día y cuáles cuando alguien descubra su tecnología.</td><td>Decide qué soldados tendrás al empezar.</td></tr>
+        <tr><td>Gente</td><td>Cuántos héroes residen allí y cuántos nacieron allí.</td><td>Más gente: más posibles aliados, pero también más competencia por la tierra.</td></tr>
+        <tr><td>La tierra hasta 150 u</td><td>El terreno (agua, costa, llano, colina, montaña), la <strong>fertilidad</strong> 🌾 y el <strong>bosque</strong> 🌲.</td><td>Tierra fértil: más comida para tu futura plaza.</td></tr>
+        <tr><td>Yacimientos hasta 250 u</td><td>Cobre, estaño, hierro, oro y piedra: cuántos hay en la zona cercana, cuántos en la frontera y a qué distancia está el más cercano.</td><td>Son los recursos que podrás explotar.</td></tr>
+        <tr><td>Agua y peligros</td><td>El río más cercano (y si es navegable), la costa o lago, los <strong>campamentos de bandidos</strong> y su nivel, y el campamento vecino.</td><td>Los bandidos cerca son un peligro al empezar.</td></tr>
+      </table>
+      <figure>
+        <img src="img/heroe-ficha.webp" alt="La parte de abajo de la ficha de Llanura costera meridional (norte). La tierra hasta 150 u: Llano 76 %, Colina 11 %, Montaña 12 %; Fertilidad 37 %, Bosque 28 %. Yacimientos hasta 250 u, en zona cercana, frontera y el más cerca: cobre 6, 8, 87 u; estaño 1, 2, 141 u; hierro 13, 15, 88 u; piedra muchos, muchos, 17 u. Agua y peligros: río a 4 u, costa o lago ninguno cerca, bandidos ninguno cerca, vecino Llanura costera meridional (oeste) a 603 u." width="359" height="513" loading="lazy">
+        <figcaption>La tierra, los yacimientos y el agua de un campamento: mucho hierro cerca y un río a 4 pasos.</figcaption>
+      </figure>
+
+      <h3 id="ayudas">Ayudas para decidir</h3>
+      <ul>
+        <li><strong>★ Recomendado</strong>: el juego marca el campamento que mejor puntúa, con sus motivos (por ejemplo, «Poca gente · Tierra fértil»). Pesa sobre todo que haya poca gente, la fertilidad y los yacimientos; después, los pocos bandidos y el agua cerca.</li>
+        <li><strong>Comparar</strong>: marca la casilla en dos campamentos y la ficha se convierte en una tabla, uno frente al otro, con lo mejor de cada fila resaltado. Desde ahí puedes elegir cualquiera de los dos.</li>
+        <li><strong>🎲 Elegir por mí</strong>: si no quieres pensarlo, el juego elige uno al azar entre los tres mejor valorados (cuanto mejor, más probable).</li>
+      </ul>
+      <figure>
+        <img src="img/heroe-comparar.webp" alt="Comparar Llanura costera meridional (norte) con Cuenca fértil. El mapa muestra los dos campamentos con sus círculos y la ficha es una tabla de dos columnas: tropa Caballerizas frente a Barracón, gente 2 frente a Vacío, fertilidad 37 % frente a 62 %, bosque 28 % frente a 41 %, yacimientos, río a 4 u frente a 5 u, costa lejos frente a 123 u, bandidos 0 y 0, vecino a 603 u frente a 666 u, y la valoración en estrellas. Lo mejor de cada fila sale en verde." width="1920" height="1080" loading="lazy">
+        <figcaption>Dos campamentos frente a frente: la Cuenca fértil gana en tierra y en espacio, la Llanura en yacimientos.</figcaption>
+      </figure>
+      <div class="aviso nota"><p>En algunas pruebas del juego solo hay un campamento abierto para nacer, para que los pocos jugadores coincidan. Los demás salen con un candado: <em>🔒 Cerrado en esta prueba</em>.</p></div>
+
+      <h2 id="clase">Paso 2: elegir la clase</h2>
+      <p>La <strong>clase</strong> es el arma con la que lucha tu héroe. Decide qué armadura puede llevar y con qué atributos empieza. Todas las clases suman <strong>10 puntos</strong> de atributos, repartidos de forma distinta.</p>
+      <div class="clases">
+        <section class="clase">
+          <h3>Lanza y escudo grande redondo</h3>
+          <p class="lema">La más acorazada.</p>
+          <dl><dt>Fuerza</dt><dd>●●●<i>●●</i></dd><dt>Destreza</dt><dd>●<i>●●●●</i></dd><dt>Armadura</dt><dd>●●●<i>●●</i></dd><dt>Vitalidad</dt><dd>●●●<i>●●</i></dd></dl>
+          <p class="arm">Armadura: solo pesada.</p>
+        </section>
+        <section class="clase">
+          <h3>Espada corta y escudo mediano</h3>
+          <p class="lema">La más equilibrada.</p>
+          <dl><dt>Fuerza</dt><dd>●●●<i>●●</i></dd><dt>Destreza</dt><dd>●●●<i>●●</i></dd><dt>Armadura</dt><dd>●●<i>●●●</i></dd><dt>Vitalidad</dt><dd>●●<i>●●●</i></dd></dl>
+          <p class="arm">Armadura: media o pesada; empieza con la media.</p>
+        </section>
+        <section class="clase">
+          <h3>Arco compuesto y lanza</h3>
+          <p class="lema">Mucha destreza; lucha a distancia.</p>
+          <dl><dt>Fuerza</dt><dd>●●<i>●●●</i></dd><dt>Destreza</dt><dd>●●●●●</dd><dt>Armadura</dt><dd>●<i>●●●●</i></dd><dt>Vitalidad</dt><dd>●●<i>●●●</i></dd></dl>
+          <p class="arm">Armadura: ligera o media; empieza con la ligera.</p>
+        </section>
+        <section class="clase">
+          <h3>Hacha a dos manos</h3>
+          <p class="lema">La de más fuerza.</p>
+          <dl><dt>Fuerza</dt><dd>●●●●●</dd><dt>Destreza</dt><dd>●<i>●●●●</i></dd><dt>Armadura</dt><dd>●<i>●●●●</i></dd><dt>Vitalidad</dt><dd>●●●<i>●●</i></dd></dl>
+          <p class="arm">Armadura: solo media.</p>
+        </section>
+        <section class="clase">
+          <h3>Dagas</h3>
+          <p class="lema">Rápida y frágil: sin armadura de base.</p>
+          <dl><dt>Fuerza</dt><dd>●●●<i>●●</i></dd><dt>Destreza</dt><dd>●●●●●</dd><dt>Armadura</dt><dd><i>●●●●●</i></dd><dt>Vitalidad</dt><dd>●●<i>●●●</i></dd></dl>
+          <p class="arm">Armadura: solo ligera.</p>
+        </section>
+      </div>
+      <p>En el juego, al pulsar una clase ves estos mismos puntos y la lista del equipo con el que nace.</p>
+      <figure>
+        <img src="img/heroe-clase.webp" alt="El formulario de la ficha. Clase de tu héroe, con Espada corta y escudo mediano marcada: «Armadura media y pesada; empieza con la media», Fuerza 3, Destreza 3, Armadura 2, Vitalidad 2, y «Nace con Espada corta de pacotilla y escudo mediano, Torso, Guantes, Pantalones y Botas de inicio (media), Caballo de tiro». Debajo, el nombre Arkanthos y el botón Nacer en Llanura costera meridional (norte)." width="359" height="510" loading="lazy">
+        <figcaption>Con la clase y el nombre puestos, el botón ya dice dónde vas a nacer.</figcaption>
+      </figure>
+      <div class="aviso consejo"><p>La clase no es para siempre: tu héroe es de la clase del <strong>arma que lleva puesta</strong>. Si más adelante equipas un arma de otra clase, cambias de clase.</p></div>
+
+      <h2 id="nombre">Paso 3: el nombre</h2>
+      <p>Escribe el nombre de tu héroe: de <strong>1 a 24 caracteres</strong>, sin espacios al principio ni al final. Es el nombre que verán los demás jugadores, y <strong>no puede repetirse</strong>: si otro héroe de la partida ya lo usa, tendrás que elegir otro.</p>
+      <div class="aviso ojo"><p>Elige con calma: hoy el juego no tiene forma de cambiar el nombre del héroe.</p></div>
+      <p>Cuando tengas campamento, clase y nombre, el botón dice <span class="boton">Nacer en</span> seguido del nombre del campamento. Mientras falte la clase, dice <em>Elige tu clase</em> y no se puede pulsar.</p>
+
+      <h2 id="nace">Con qué nace tu héroe</h2>
+      <table>
+        <tr><th>Qué</th><th>Cuánto</th></tr>
+        <tr><td>Nivel</td><td>1, sin experiencia.</td></tr>
+        <tr><td>Atributos</td><td>Los de su clase (los de arriba). Más adelante podrás repartir puntos de atributo.</td></tr>
+        <tr><td>Monedas</td><td>1.500.</td></tr>
+        <tr><td>Equipo puesto</td><td>El arma de pacotilla de su clase, la armadura de inicio de su peso (torso, guantes, pantalones y botas; sin casco) y un <strong>Caballo de tiro</strong>.</td></tr>
+        <tr><td>En la mochila</td><td>Un <strong>Vale de contrato de 7 días</strong>: tu primer contrato de mercenario, gratis.</td></tr>
+        <tr><td>Tropa</td><td>Ninguna todavía: la reclutas en el campamento.</td></tr>
+      </table>
+      <p>Al pulsar el botón, la pantalla de carga te lleva <strong><a href="campamento.html">dentro del campamento</a></strong> que elegiste. Tu héroe todavía no está en el mapa: saldrá al mundo cuando tú quieras, como quien sale de casa.</p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>El botón dice «Elige tu clase» y no se puede pulsar</summary><div><p>Te falta elegir la clase. Pulsa una de las cinco, encima del campo del nombre.</p></div></details>
+      <details><summary>El botón dice «Campamento cerrado en esta prueba»</summary><div><p>En esta partida solo se puede nacer en algunos campamentos. Elige uno que no tenga el candado 🔒.</p></div></details>
+      <details><summary>«Ya hay un héroe con ese nombre»</summary><div><p>Otro jugador de la partida usa ese nombre. Prueba con otro.</p></div></details>
+      <details><summary>«El nombre del héroe debe tener de 1 a 24 caracteres…»</summary><div><p>El nombre está vacío, es demasiado largo o empieza o acaba con un espacio.</p></div></details>
+      <details><summary>«Ya tienes un héroe en esta partida.»</summary><div><p>Solo se puede tener uno por partida. Vuelve a la lista con <em>Cambiar de partida</em> y entra de nuevo: el juego te llevará con el que ya tienes.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="acceso.html"><small>← Anterior</small>Entrar en el juego</a>
+        <a class="despues" href="campamento.html"><small>Siguiente →</small>El campamento</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#pantalla">La pantalla</a></li>
+        <li><a href="#campamento">Elegir el campamento</a></li>
+        <li><a href="#clase">Elegir la clase</a></li>
+        <li><a href="#nombre">El nombre</a></li>
+        <li><a href="#nace">Con qué nace</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: la partida local, con Arkanthos de jorge antes de nacer en Llanura costera meridional (norte), 2026-12-07.
+       Fuentes (para mantener esta página): src/ui/eleccionCampamento.ts, src/ui/clasesHeroe.ts, src/mundo/analisisCampamento.ts
+       (valorarCampamentos), src/main.ts (montarHeroe), src/ui/erroresServidor.ts. En el motor: crates/nucleo/src/nucleo/heroes.rs (CrearHeroe:
+       nombre de 1 a 24 y único, vale_contrato_7d), Docs/Mechanics/Objetos_Del_Heroe.md (CLASES_HEROE y equipo de inicio),
+       Docs/Mechanics/Heroe_Y_Tropa.md §3 y §4.1 (monedasIniciales 1.500). -->
+</body>
+</html>

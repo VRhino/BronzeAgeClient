@@ -1266,6 +1266,7 @@ pre#proyeccion {
   display: flex;
   justify-content: space-between;
   font-size: 0.82rem;
+  gap: 10px;
 }
 
 .mapa-seleccion-datos span {

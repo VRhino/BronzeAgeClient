@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tu primera plaza — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Primeros pasos</div>
+      <h1>Tu primera plaza</h1>
+      <p class="entradilla">Una <strong>plaza</strong> es la ciudad de tu Facción: allí se vive, se construye, se recluta y se investiga. Para levantar la primera hace falta una <strong>Caravana de Fundación</strong>, que se paga entre todos con el Fondo del campamento. Esta página te lleva de la mano por los seis pasos.</p>
+      <figure>
+        <img src="img/plaza.webp" alt="La plaza de Cnido vista por dentro: casas de paja, talleres y campos alrededor de la plaza central; arriba, la población, el almacén y el estado; abajo, Salir al mundo y la barra de la plaza." width="1919" height="904" loading="lazy">
+        <figcaption>Cnido, una plaza de nivel 1 que ya ha empezado a crecer. La tuya nace más pequeña: el centro, tres casas y una granja.</figcaption>
+      </figure>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li><strong>Únete a una Facción.</strong> Si ya tiene plaza, no tienes que fundar: múdate a la suya.</li>
+          <li><strong>Vence a los bandidos</strong> que rodean tu campamento y lleva su madera, piedra y trigo al <strong>Fondo</strong>.</li>
+          <li>Con el Fondo completo, <strong>compra la Caravana de Fundación</strong> y <strong>sal como ejército</strong> llevándotela.</li>
+          <li>Marcha a un buen sitio, lejos de campamentos y de otras plazas, y pulsa <span class="boton">Fundar aquí</span>.</li>
+        </ul>
+      </div>
+
+      <h2 id="tarjeta">La tarjeta que te guía</h2>
+      <p>Mientras tu Facción no tenga plaza, arriba a la derecha (en el mundo y en el campamento) sale la tarjeta <strong>Tu primera plaza</strong>. Te dice en qué paso estás (por ejemplo, <em>1/6</em>), qué te falta y trae un botón que lo hace por ti o te lleva allí: <em>Abrir Facción</em>, <em>Pedir tropa</em>, <em>Ir a por los bandidos</em>, <em>Aportar al Fondo</em>, <em>Salir con la caravana</em>, <em>Elegir dónde fundar</em>…</p>
+      <figure>
+        <img src="img/plaza-tarjeta.webp" alt="La tarjeta Tu primera plaza, en el paso 1 de 6: «Únete a una Facción. Para fundar hace falta una Facción. Únete a una que ya tenga plaza y te ahorras el camino, o crea la tuya», con el botón Abrir Facción." width="322" height="190" loading="lazy">
+        <figcaption>El primer paso, nada más nacer.</figcaption>
+      </figure>
+      <p>Pulsa su título para plegarla; el juego recuerda cómo la dejaste. Desaparece en cuanto tu Facción tiene una plaza.</p>
+
+      <h2 id="pasos">Los seis pasos</h2>
+      <ol class="pasos">
+        <li><strong>Únete a una Facción</strong>: sin Facción no se puede aportar al Fondo. <a href="#faccion">Cómo hacerlo</a>.</li>
+        <li><strong>Consigue materiales</strong>: vence a los bandidos que rodean tu campamento. Su botín va al carro de tu columna. <a href="#bandidos">Más abajo</a>.</li>
+        <li><strong>Aporta al Fondo</strong>: en tu campamento, lleva al Fondo lo que traes en el carro (o lo que guardas en tu almacén). <a href="#fondo">Cómo</a>.</li>
+        <li><strong>Compra la Caravana de Fundación</strong> cuando el Fondo esté completo.</li>
+        <li><strong>Sal con la caravana</strong>: sal del campamento como <strong>ejército</strong> llevándola. <a href="#caravana">Ojo con esto</a>.</li>
+        <li><strong>Funda tu plaza</strong> en un sitio que valga. <a href="#fundar">Dónde se puede</a>.</li>
+      </ol>
+
+      <h2 id="faccion">Paso 1: una Facción</h2>
+      <p>Abre el botón <strong>Facción</strong> de la barra de arriba. Si aún no tienes, verás dos opciones:</p>
+      <table>
+        <tr><th>Opción</th><th>Qué pasa</th></tr>
+        <tr><td><strong>Pedir ingreso</strong></td><td>Buscas una Facción del mundo y pides entrar. Su <strong>Rey</strong> decide si te acepta. Puedes pedirlo a varias a la vez; en cuanto una te acepta, las demás solicitudes se borran.</td></tr>
+        <tr><td><strong>Crear facción</strong></td><td>Eliges un nombre (que no use otra) y un <strong>sigilo</strong>, su emblema. Eres su primer ciudadano y su Rey. El sigilo no se podrá cambiar.</td></tr>
+      </table>
+      <figure>
+        <img src="img/faccion-crear.webp" alt="La ventana Crear facción. A la izquierda, el formulario: Nombre de la facción (Sparta), Forma del escudo (seis formas, marcada la redonda), Fondo (dieciocho dibujos, marcado el partido), Color principal (rojo) y Color secundario (amarillo) entre doce colores, y Emblema (toro, león, grifo, caballo y más), con más opciones al bajar. A la derecha, el escudo tal como queda: redondo, mitad rojo y mitad amarillo, con un caballo azul y borde dentado; debajo, Sparta y «El sigilo no se podrá cambiar». Abajo a la derecha, el botón Crear facción." width="1892" height="1010" loading="lazy">
+        <figcaption>Crear una Facción: nombre, escudo y emblema. Al pulsar Crear facción eres su Rey.</figcaption>
+      </figure>
+      <div class="aviso consejo"><p>Si entras en una Facción que <strong>ya tiene plaza</strong>, te ahorras todo el camino: no hay Fondo ni caravana que pagar. La tarjeta desaparece y puedes mudarte a su plaza.</p></div>
+      <div class="aviso ojo"><p>Para pedir ingreso no puedes ir en un ejército. Y si dejas una Facción, pasan <strong>24 horas</strong> hasta que puedas pedir entrar en otra (crear una nueva sí puedes al momento).</p></div>
+
+      <h2 id="bandidos">Paso 2: el botín de los bandidos</h2>
+      <p>Alrededor de cada campamento de mercenarios hay un anillo de <strong>campamentos de bandidos</strong>, pensado para los recién llegados. Vencerlos es la forma de juntar materiales.</p>
+      <ol class="pasos">
+        <li>Dentro del campamento, en <a href="campamento.html#tropa">Tropa</a>, <strong>pide tropa prestada</strong>: es gratis. Un héroe solo, sin soldados, no puede destruir un campamento de bandidos.</li>
+        <li>Sal al mundo y busca los bandidos cercanos (la tarjeta trae <em>Ir a por los bandidos</em>). En su ficha ves su nivel, su poder y el botín.</li>
+        <li>Pulsa <span class="boton">Atacar</span>. Si ganas, el campamento cae y cada héroe que combatió se lleva su parte.</li>
+      </ol>
+      <figure>
+        <img src="img/plaza-tarjeta-2.webp" alt="La tarjeta Tu primera plaza en el paso 2 de 6, Consigue materiales: «Al Fondo le faltan 59 de madera, 3 de piedra y 3 de trigo. Vence a los bandidos que rodean tu campamento: su botín va a tu carro», con el botón Salir al mundo." width="322" height="190" loading="lazy">
+        <figcaption>Dentro del campamento, la tarjeta te dice cuánto falta y te saca al mundo.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Nivel del campamento</th><th>Madera</th><th>Piedra</th><th>Trigo</th><th>Monedas</th></tr>
+        <tr><td>1</td><td>5</td><td>5</td><td>1</td><td>50</td></tr>
+        <tr><td>2</td><td>7</td><td>7</td><td>1</td><td>75</td></tr>
+        <tr><td>3</td><td>10</td><td>10</td><td>1</td><td>100</td></tr>
+      </table>
+      <p style="font-size:.9rem;color:var(--texto-tenue)">Por cada héroe que combate. La madera, la piedra y el trigo van al carro de tu columna (lo que quepa); las monedas, directas a tu bolsa.</p>
+      <div class="aviso nota"><p>Los campamentos del anillo <strong>vuelven a aparecer</strong> a los 10 minutos. Las 8 primeras victorias de cada día dan el botín entero; a partir de ahí, cada vez algo menos. Y este botín <strong>solo lo cobra quien aún no tiene plaza</strong>: los demás solo ganan experiencia.</p></div>
+
+      <h2 id="fondo">Pasos 3 y 4: el Fondo y la caravana</h2>
+      <p>El <strong>Fondo</strong> está en tu campamento (parte <a href="campamento.html#fondo">Fondo</a>). Cada ciudadano de tu Facción aporta lo que puede, y lo de todos se suma.</p>
+      <table>
+        <tr><th>La Caravana de Fundación cuesta</th></tr>
+        <tr><td>🪵 <strong>64 de madera</strong>, 🪨 <strong>8 de piedra</strong> y 🌾 <strong>4 de trigo</strong>. Sin oro.</td></tr>
+      </table>
+      <figure>
+        <img src="img/plaza-tarjeta-3.webp" alt="La tarjeta Tu primera plaza en el paso 3 de 6, Aporta al Fondo: «Llevas 5 de madera, 5 de piedra y 1 de trigo que le faltan al Fondo. Apórtalo en tu campamento», con el botón Aportar al Fondo." width="322" height="170" loading="lazy">
+        <figcaption>Al volver con botín, la tarjeta te lleva derecho al Fondo.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/campamento-fondo-aportado.webp" alt="La ventana Fondo después de aportar el botín de un campamento de bandidos: 11 de 76. Madera 5 de 64, Piedra 5 de 8 y Trigo 1 de 4, cada uno con un botón para retirar. Comprar caravana sigue apagado: «Aún no se puede comprar: faltan 59 de Madera, 3 de Piedra, 3 de Trigo»." width="608" height="460" loading="lazy">
+        <figcaption>El botín de un campamento de nivel 1 cubre 11 de los 76 que pide la caravana.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/campamento-fondo-completo.webp" alt="La ventana Fondo completa: 76 de 76, con la barra en verde. Madera 64 de 64, Piedra 8 de 8 y Trigo 4 de 4, cada uno «✓ completo» y con su botón para retirar. Abajo, el botón Comprar caravana, encendido." width="610" height="444" loading="lazy">
+        <figcaption>Con el Fondo completo se enciende <em>Comprar caravana</em>.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/plaza-tarjeta-4.webp" alt="La tarjeta Tu primera plaza en el paso 4 de 6, Compra la Caravana de Fundación: «El Fondo está completo: compra la caravana en el campamento», con el botón Ir al Fondo." width="322" height="172" loading="lazy">
+        <figcaption>Paso 4: la tarjeta te lleva al Fondo para comprarla.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/campamento-fondo-comprada.webp" alt="La ventana Fondo justo después de comprar: vuelve a 0 de 76 y Comprar caravana se apaga, con la nota «Caravana de Fundación lista: espera aquí dentro hasta que un ejército de tu Facción se la lleve al salir»." width="610" height="480" loading="lazy">
+        <figcaption>Al comprarla, el Fondo se vacía y la caravana espera dentro.</figcaption>
+      </figure>
+      <ul>
+        <li>Para aportar tienes que estar <strong>en el campamento</strong>: dentro, o con tu columna a su puerta. Desde la puerta, aporta el Líder de la columna.</li>
+        <li>Puedes aportar desde el <strong>carro</strong> o desde tu <strong>almacén</strong> (este, solo si resides en ese campamento).</li>
+        <li>Lo que aportas es tuyo hasta que se gaste: puedes <strong>retirarlo</strong> cuando quieras.</li>
+        <li>Cuando el Fondo cubre el precio, cualquiera de la Facción puede pulsar <strong>Comprar</strong>. Lo que sobra se queda en el Fondo.</li>
+      </ul>
+      <div class="aviso ojo"><p>Si dejas la Facción, <strong>pierdes lo que aportaste</strong> a su Fondo.</p></div>
+
+      <h2 id="caravana">Paso 5: salir con la caravana</h2>
+      <p>La caravana comprada <strong>espera dentro del campamento</strong>. Para llevártela tienes que salir <strong>como ejército</strong>: una columna personal no puede llevar caravanas.</p>
+      <ul>
+        <li>Pulsa <a href="campamento.html#salir"><span class="boton">Salir al mundo</span></a> (abajo a la izquierda) o <em>Salir con la caravana</em> en la tarjeta. La ventana trae marcada <strong>Llevarme la Caravana de Fundación</strong>: sales como ejército, abierto a los de tu Facción. Puedes salir tú solo.</li>
+        <li>Pulsa <span class="boton">Salir con la caravana</span>. Si desmarcas la caravana, sales de otra forma y ella se queda esperando.</li>
+        <li>Con la caravana, tu columna va <strong>más despacio</strong>.</li>
+        <li>Si la dejas esperando, a las <strong>48 horas</strong> se deshace y lo que costó vuelve al Fondo, a nombre de quien lo puso.</li>
+      </ul>
+      <figure>
+        <img src="img/plaza-tarjeta-5.webp" alt="La tarjeta Tu primera plaza en el paso 5 de 6, Sal con la caravana: «La caravana espera aquí dentro. Sal como ejército y llévatela: una columna personal no puede», con el botón Salir con la caravana." width="322" height="172" loading="lazy">
+        <figcaption>Paso 5: la tarjeta abre la ventana de salida.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/plaza-salir-caravana.webp" alt="La ventana Salir de campamento Llanura costera meridional. Arriba a la izquierda, marcada, la opción Llevarme la Caravana de Fundación: «Sales como ejército, el único que puede llevarla, abierto a los de tu Facción. Marcháis a su paso, más despacio. Desmárcala para salir de otra forma», con 64 de madera, 8 de piedra y 4 de trigo. A la derecha, la carga del carro, 0 de 500. Abajo, Velocidad de la columna en rojo: 10 por minuto, «más lenta que la infantería ligera · marca el paso la Caravana de Fundación»; la tropa, una Milicia de lanceros de 24 hombres con Liderazgo 14 de 14, y el botón Salir con la caravana." width="988" height="688" loading="lazy">
+        <figcaption>Con la caravana la columna va a 10 por minuto: es ella quien marca el paso.</figcaption>
+      </figure>
+      <div class="aviso ojo"><p>Los bandidos <strong>emboscan</strong> a una columna que lleva caravanas. Si te ganan, <strong>se llevan la caravana entera</strong>. Sal con tropa y evita cruzar cerca de sus campamentos.</p></div>
+      <div class="aviso nota"><p>Si la caravana se queda sin quien la lleve (por ejemplo, su titular deja la columna), <strong>vuelve sola</strong> a su campamento. Por el camino otro ciudadano de tu Facción puede reclamarla.</p></div>
+
+      <h2 id="fundar">Paso 6: dónde fundar</h2>
+      <p>Con la caravana en tu columna, abre el panel <strong>⌂ Fundar</strong> del riel (o el botón <em>Elegir dónde fundar</em> de la tarjeta). Un aro en el suelo te dice si el sitio vale; cuando se pone <strong>verde</strong> («Aquí se puede fundar»), pulsa <span class="boton">Fundar aquí</span>. Si no vale, el panel te dice por qué.</p>
+      <table>
+        <tr><th>Hace falta…</th><th>Por qué</th></tr>
+        <tr><td>Estar a <strong>60 o más</strong> de cualquier campamento de mercenarios</td><td>Los campamentos son de todos.</td></tr>
+        <tr><td>Estar a <strong>60 o más</strong> de cualquier otra plaza, y fuera de su territorio</td><td>Para que cada plaza tenga sitio para crecer.</td></tr>
+        <tr><td>Estar a <strong>10 o más</strong> de cualquier yacimiento</td><td>Para no plantar la ciudad encima de una mina.</td></tr>
+        <tr><td>Tierra firme y <strong>llana</strong></td><td>Ni agua, ni cuestas fuertes, ni sitios por donde no se pasa.</td></tr>
+        <tr><td>Fuera del <strong>bosque cerrado</strong></td><td>En su orilla y en sus claros, sí.</td></tr>
+        <tr><td>Lejos de la <strong>orilla del río</strong></td><td>Para que la ciudad no acabe en el agua al crecer.</td></tr>
+      </table>
+      <div class="aviso consejo"><p>El panel también te avisa de si el sitio es <strong>bueno</strong>: que haya bosque cerca para leñeras y piedra a tu alcance. Se puede fundar sin eso, pero la plaza lo pasará mal: sin madera cerca puede acabar en ruinas.</p></div>
+      <p>En un ejército, funda su <strong>Líder</strong>.</p>
+      <figure>
+        <img src="img/plaza-tarjeta-6.webp" alt="La tarjeta Tu primera plaza en el paso 6 de 6, Funda tu plaza: «Llévala a un buen sitio, a 60 o más de cualquier campamento y de otras plazas, y funda. El círculo te dice si allí se puede», con el botón Elegir dónde fundar." width="262" height="208" loading="lazy">
+        <figcaption>Paso 6, el último.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/plaza-fundar-no.webp" alt="El panel Fundar asentamiento a la puerta del campamento: «Aquí no: Demasiado pegado al río: la ciudad no cabría. Apártate un poco de la orilla» y «Marcha con tu columna hasta que el aro se ponga verde». Debajo, los recursos a tu alcance: tierra fértil (mejor 0,78), 8 parcelas de bosque libres, dos nodos de piedra y acceso a 4 bosques." width="310" height="540" loading="lazy">
+        <figcaption>Si el sitio no vale, el panel dice por qué.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/plaza-fundar-si.webp" alt="El panel Fundar asentamiento a 72 del campamento: «Aquí se puede fundar.», los recursos a tu alcance (tierra fértil, mejor 0,57; 8 parcelas de bosque libres; dos nodos de piedra de 1016 y 962 unidades; acceso a 4 bosques) y el botón Fundar aquí." width="310" height="582" loading="lazy">
+        <figcaption>Donde vale, sale en verde y aparece <em>Fundar aquí</em>.</figcaption>
+      </figure>
+
+      <h2 id="nace">Cuando la fundas</h2>
+      <ul>
+        <li><strong>Tu columna entra en la plaza</strong> y los fundadores pasan a <strong>vivir en ella</strong>. Son fundadores los héroes de tu Facción que van en la columna (hasta 5).</li>
+        <li>El Líder que funda es su <strong>Gobernador</strong>.</li>
+        <li>La plaza recibe un nombre de ciudad de la Edad del Bronce. Su Gobernador puede cambiarlo.</li>
+        <li>Nace con un <strong>centro urbano</strong>, <strong>3 viviendas</strong> y una <strong>granja</strong>, <strong>20 campesinos</strong> y un almacén con <strong>50 de madera, 20 de piedra, 10 de trigo y 100 de oro</strong> para empezar.</li>
+        <li>Nace <strong>protegida un día</strong>: nadie puede asediarla hasta que se acabe. Su ficha dice cuánto le queda.</li>
+        <li>Su <strong>territorio</strong> empieza pequeño y solo crece construyendo.</li>
+      </ul>
+      <figure>
+        <img src="img/plaza-nace.webp" alt="Susa, de Sparta, recién fundada y vista por dentro: chozas de paja alrededor de un claro con una hoguera, un pozo, un corral y campos cercados alrededor. Arriba, Población 20, Almacén con 50 de madera, 20 de piedra, 10 de trigo y 100 de oro, y Estado 100. Abajo a la izquierda, Salir al mundo; en el centro, la barra de ventanas; a la derecha, el minimapa con el territorio." width="1920" height="1080" loading="lazy">
+        <figcaption>Susa nada más fundarla: 20 campesinos y 50/20/10/100 en el almacén.</figcaption>
+      </figure>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>«Una columna personal no puede llevar caravanas»</summary><div><p>Entra otra vez en el campamento y sal como ejército, marcando la caravana.</p></div></details>
+      <details><summary>He vencido a los bandidos y no me han dado nada</summary><div><p>Ese botín solo lo cobran los héroes sin plaza. O el carro iba lleno: lo que no cabe se pierde. Y a partir de la novena victoria del día el botín baja.</p></div></details>
+      <details><summary>No me deja aportar al Fondo</summary><div><p>Tienes que estar en el campamento (dentro o a su puerta), tener Facción, y que tu Facción no tenga ya plaza. Desde la puerta solo aporta el Líder de la columna. Desde el almacén, solo si resides allí.</p></div></details>
+      <details><summary>El aro no se pone verde</summary><div><p>Lee el motivo del panel ⌂ («Aquí no: …») y muévete: lejos del campamento, de otras plazas, de los yacimientos, del río y del bosque cerrado, en terreno llano.</p></div></details>
+      <details><summary>Mi caravana ha desaparecido</summary><div><p>Si la dejaste esperando más de 48 horas, se deshizo y lo que costó volvió al Fondo. Si te emboscaron los bandidos y perdiste, se la llevaron.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="mapa.html"><small>← Anterior</small>El mapa del mundo</a>
+        <a class="despues" href="plaza-dentro.html"><small>Siguiente →</small>La plaza por dentro</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#tarjeta">La tarjeta que te guía</a></li>
+        <li><a href="#pasos">Los seis pasos</a></li>
+        <li><a href="#faccion">1 · Una Facción</a></li>
+        <li><a href="#bandidos">2 · Los bandidos</a></li>
+        <li><a href="#fondo">3-4 · Fondo y caravana</a></li>
+        <li><a href="#caravana">5 · Salir con ella</a></li>
+        <li><a href="#fundar">6 · Dónde fundar</a></li>
+        <li><a href="#nace">Cuando la fundas</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: la tarjeta Tu primera plaza de Arkanthos recién nacido, en la partida local, 2026-12-07; Crear facción, las tarjetas de los pasos 2 y 3 y el Fondo, 2026-12-08;
+       el Fondo completo y comprado, las tarjetas 4-6, la salida con la caravana, el panel Fundar (no/sí) y Susa recién fundada, 2026-12-08
+       (los materiales del Fondo y la segunda caravana, con órdenes de administración: a la primera la emboscaron los bandidos por el camino).
+       Fuentes (para mantener esta página): src/ui/caminoPrimeraPlaza.ts (los seis pasos, textos y botones de la tarjeta), src/ui/pestanaFaccion.ts
+       (Pedir ingreso / Crear facción). En el motor: Fundacion_Y_Refundacion.md §3 (coste de refundación 64/8/4 sin oro), §5 (fundar: Líder,
+       fundadores hasta 5, Gobernador, entra en la plaza, protegida 1 día), §6.1 (sale como ejército, columna personal sin caravanas), §7 (48 h,
+       vuelve sola, reclamar), §9 (Fondo: aportar, retirar, comprar); Economia_Construccion.md §3 y bloque FUNDACION (separaciones 60/60/10,
+       pendiente, bosque cerrado, río, estado inicial 50/20/10/100, 3 viviendas, granja, 20 pesants; zonas.rs usa materiales_iniciales);
+       Combate.md §7.2 (emboscada a la caravana, botín 5/7/10 · 1 · 50/75/100, ventana de 8, solo sin plaza, un héroe solo no destruye);
+       Diplomacia_Facciones.md §3.1-3.3 (crear, pedir ingreso, 24 h de enfriamiento). -->
+</body>
+</html>

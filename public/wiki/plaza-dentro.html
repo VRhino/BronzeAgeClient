@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La plaza por dentro — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Tu plaza</div>
+      <h1>La plaza por dentro</h1>
+      <p class="entradilla">Cuando entras en una plaza la ves en 3D, con sus casas, sus talleres y sus campos. Alrededor tienes todo lo que hace falta para llevarla: quién vive en ella, qué guarda, cómo está, qué se construye y una barra con sus <strong>ventanas</strong>.</p>
+      <figure>
+        <img src="img/plaza.webp" alt="La plaza de Cnido por dentro. Arriba a la izquierda, el blasón y las obras; arriba en el centro, Población, Almacén y Estado; arriba a la derecha, los botones y las Misiones; abajo a la izquierda, Salir al mundo; abajo en el centro, la barra de ventanas; abajo a la derecha, el minimapa." width="1919" height="904" loading="lazy">
+        <figcaption>La plaza de Cnido, de nivel 1, vista por dentro.</figcaption>
+      </figure>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Arriba, de un vistazo: la <strong>gente</strong>, lo que hay en el <strong>almacén</strong> y si la plaza está <strong>sana</strong>.</li>
+          <li>Abajo en el centro, los botones de las <strong>ventanas</strong>: construir, gobernar, defender, el territorio, reclutar…</li>
+          <li>Pulsa un <strong>edificio</strong> de la ciudad para ver su ficha.</li>
+          <li>Vigila el <strong>Estado</strong>: una plaza que no paga su mantenimiento pierde nivel y, al final, cae en ruinas.</li>
+        </ul>
+      </div>
+
+      <h2 id="pantalla">La pantalla</h2>
+      <figure>
+        <img src="img/plaza-nace.webp" alt="La pantalla de Susa, de Sparta, recién fundada. Arriba a la izquierda, el blasón con el nombre y su lápiz, el nivel 1, la casa y la corona; arriba en el centro, Población 20, Almacén (50 de madera, 20 de piedra, 10 de trigo, 100 de oro) y Estado 100; arriba a la derecha, el ?, los botones y Misiones 3/3. En medio, la ciudad en 3D: chozas, un pozo, un corral y campos. Abajo a la izquierda, Salir al mundo; en el centro, la barra de ventanas con seis botones; a la derecha, el minimapa con el territorio." width="1920" height="1080" loading="lazy">
+        <figcaption>La pantalla de una plaza recién fundada, Susa, todavía sin obras.</figcaption>
+      </figure>
+      <ol class="pasos">
+        <li><strong>Arriba a la izquierda</strong>: el <a href="#blason">blasón</a> de la plaza y, debajo, las <a href="#obras">obras</a> en marcha.</li>
+        <li><strong>Arriba en el centro</strong>: tres placas, <a href="#barra">Población, Almacén y Estado</a>.</li>
+        <li><strong>Arriba a la derecha</strong>: tus botones de siempre (con el <strong>?</strong> de Información a su izquierda) y tus <em>Misiones</em>. Debajo sale la <a href="#edificios">ficha del edificio</a> que pulses.</li>
+        <li><strong>La ciudad</strong>, en 3D, con sus edificios y sus campos.</li>
+        <li><strong>Abajo a la izquierda</strong>: <span class="boton">Salir al mundo</span>, para volver al mapa con tu columna.</li>
+        <li><strong>Abajo en el centro</strong>: la <a href="#ventanas">barra de ventanas</a>.</li>
+        <li><strong>Abajo a la derecha</strong>: el minimapa, con el territorio de la plaza.</li>
+      </ol>
+
+      <h2 id="blason">El blasón</h2>
+      <table>
+        <tr><th>Lo que ves</th><th>Qué es</th></tr>
+        <tr><td>El escudo y el <strong>medallón</strong> con un número</td><td>El escudo de la Facción y el <strong>nivel</strong> de la plaza. Pulsa el medallón para ver qué falta para <a href="#nivel">subir de nivel</a>; brilla cuando ya se puede.</td></tr>
+        <tr><td>El nombre y el lápiz ✎</td><td>El nombre de la ciudad. Su Gobernador puede cambiarlo con el lápiz.</td></tr>
+        <tr><td>«rinde como 1»</td><td>Sale si la plaza funciona por debajo de su nivel porque no paga el mantenimiento. Mira el <a href="#estado">Estado</a>.</td></tr>
+        <tr><td>La <strong>casa</strong> ⌂</td><td>Encendida si <strong>resides aquí</strong>: es tu base. Púlsala para ver tu residencia o mudarte.</td></tr>
+        <tr><td>La <strong>corona</strong></td><td>Encendida si es la <strong>capital</strong> de la Facción. Si eres el Rey, desde aquí puedes designarla.</td></tr>
+      </table>
+
+      <h2 id="obras">Las obras</h2>
+      <p>Debajo del blasón salen las obras de la plaza:</p>
+      <ul>
+        <li><strong>En marcha</strong>: cada edificio que se levanta o se mejora, con su barra y el tiempo que le falta.</li>
+        <li><strong>En cola</strong>: casillas numeradas, en el orden en que empezarán. El Gobernador y el Maestro de Obras pueden adelantarlas, atrasarlas o quitarlas (pasa el ratón por encima).</li>
+        <li><strong>Pueblos y aldeas</strong> y <strong>Avanzadas</strong>: las obras que la plaza tiene fuera, en el mapa, con su avance.</li>
+      </ul>
+
+      <h2 id="barra">Población, Almacén y Estado</h2>
+      <p>Las tres placas de arriba en el centro. Pasa el ratón por cada cifra para ver su nombre y el detalle.</p>
+      <h3>Población</h3>
+      <p>El total y cada clase: <strong>campesinos</strong>, <strong>artesanos</strong> y <strong>nobleza</strong>. Cada cifra lleva una barrita que se lee sin números:</p>
+      <ul>
+        <li>El <strong>relleno</strong> es la gente que hay; la <strong>raya clara</strong>, hasta dónde cabe ahora.</li>
+        <li>El <strong>rombo dorado</strong> marca lo que pide el nivel siguiente. Si la raya queda antes que el rombo, el tramo va <strong>rayado en rojo</strong>: no cabe la gente que necesitas.</li>
+        <li>Una flecha dice si la gente <strong>llega</strong> ▲, <strong>se va</strong> ▼ o está <strong>parada</strong> ⏸ por falta de sitio.</li>
+      </ul>
+      <div class="aviso consejo"><p>Cuando no cabe más gente, junto a la cifra late una <strong>Vivienda con un «+»</strong> y el botón de Construcción lleva un <strong>!</strong>. Construye viviendas.</p></div>
+      <h3>Almacén</h3>
+      <p>Hasta 8 recursos, cada uno contra lo que cabe; casi lleno, en rojo. Pulsa la placa para abrir la ventana del <strong>Almacén</strong>: todo lo que guarda la plaza, lo que produce, los talleres y, en <em>Tu carga</em>, pasar cosas entre el almacén y tu carro. Allí eliges también qué recursos van en la placa; si no eliges, va sola enseñando lo que hay.</p>
+      <figure>
+        <img src="img/plaza-almacen.webp" alt="La ventana del Almacén, pestaña Almacén: «En la barra de arriba 5/8, Automática» con Madera, Piedra, Trigo, Oro y Leche; «Almacén por minuto» con lo que sube o baja cada recurso; «Extracción» con los campesinos que trabajan y lo que sacan; y «Reserva de recursos», con el aviso de que sin Tesorero no se puede calibrar." width="960" height="720" loading="lazy">
+        <figcaption>El Almacén de Cnido: arriba, lo que va en la placa; luego lo que gana o pierde cada recurso por minuto, quién trabaja en la extracción y la reserva, que sin Tesorero no se puede tocar.</figcaption>
+      </figure>
+      <h3 id="estado">Estado</h3>
+      <p>Dos medidores: el <strong>mantenimiento</strong>, de 0 a 100 (verde, ámbar o rojo), y la <strong>nutrición</strong> de la gente. Pulsa la placa para abrir la ventana del <strong>Estado</strong>: las raciones, cómo come la plaza, su despensa, el mantenimiento y pausar el consumo.</p>
+      <figure>
+        <img src="img/plaza-estado.webp" alt="La ventana del Estado. Arriba, las cuatro raciones: Austeridad 85 %, Bonanza 110 %, Normal 100 % (la elegida) y Racionamiento 65 %, cada una con sus efectos. En medio, «Cómo come la plaza», una barra de rojo a verde con la marca en «Bien alimentada · 100 %». Abajo, la despensa: Carne, Pan y Queso no hay; Trigo 222, come 0,66 por minuto, dura 5 h 36 min; y Aceite de oliva, Aceite de sésamo, Cerveza y Vino, no hay." width="1898" height="934" loading="lazy">
+        <figcaption>El Estado de Cnido: come raciones normales, está bien alimentada y solo tiene trigo en la despensa.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Raciones</strong>: Normal (100 %), Bonanza (110 %), Austeridad (85 %) o Racionamiento (65 %). Cada carta dice si con ella la gente <strong>crece</strong>, si la nutrición <strong>sube</strong> o <strong>baja</strong> y si se recauda menos oro. Las eligen el Gobernador o el Tesorero, estando dentro; tras cada cambio pasan <strong>24 h</strong> sin poder cambiarlas.</li>
+        <li><strong>Cómo come la plaza</strong>: una barra de rojo a verde con lo que ha comido de media en los últimos 15 minutos, de <em>Hambruna</em> a <em>Bien alimentada</em>.</li>
+        <li><strong>La despensa</strong>: cada alimento con lo que hay, lo que se come por minuto y cuánto dura. Cuantos más alimentos distintos tenga la plaza, menos come de cada uno: la rueda de la izquierda enciende una muesca por cada uno.</li>
+      </ul>
+      <div class="aviso ojo"><p>Cada minuto la plaza paga su <strong>mantenimiento</strong>: madera siempre, piedra desde el nivel 2 y oro desde el nivel 3. Cuantos más edificios, más paga. Si no le llega, el medidor baja; si llega a 0, la plaza <strong>baja un nivel</strong>, y si ya era de nivel 1, <strong>cae en ruinas</strong> y desaparece. Pagando entero, el medidor se recupera, y tras media hora sana recupera el nivel perdido.</p></div>
+      <figure>
+        <img src="img/plaza-mantenimiento.webp" alt="El final de la ventana del Estado. Mantenimiento: el medidor a 100, «Al día»; Madera 2057, paga 2,25 por minuto, le llega para 15 h 14 min; y el aviso «Recién fundada: ahora no paga mantenimiento. Empieza a pagar en 22 h 45 min.». Debajo, Pausar consumo con un interruptor para el Trigo." width="1000" height="350" loading="lazy">
+        <figcaption>Más abajo en la misma ventana: el mantenimiento (Cnido paga madera y le llega para 15 horas, aunque aún está en su primer día) y <strong>Pausar consumo</strong>, para que la gente deje de comer un alimento.</figcaption>
+      </figure>
+      <div class="aviso nota"><p>Una plaza recién fundada no paga mantenimiento durante su <strong>primer día</strong>.</p></div>
+
+      <h2 id="ventanas">La barra de ventanas</h2>
+      <p>Abajo en el centro. Cada botón abre una ventana a la izquierda, junto al blasón, sin tapar la ciudad; algunas ocupan toda la pantalla, y la de Construcción es un cajón abajo. Solo hay una abierta a la vez: se cierra con <strong>✕</strong>, con <span class="tecla">Esc</span> o pulsando otra vez su botón. Pasa el ratón por un botón para ver su nombre.</p>
+      <table>
+        <tr><th>Botón</th><th>Qué hay</th><th>Cuándo sale</th></tr>
+        <tr><td><strong>Construcción</strong></td><td>El cajón de obras: elegir qué construir y dónde, la construcción automática y los edificios ya construidos. Un número dice cuántas obras hay en marcha.</td><td>Si eres Gobernador o Maestro de Obras.</td></tr>
+        <tr><td><strong>Gobierno</strong></td><td>Los <strong>cargos</strong> de la plaza, con sus residentes, y las <strong>políticas</strong>.</td><td>En las plazas de tu Facción.</td></tr>
+        <tr><td><strong>Defensa</strong></td><td>La <strong>guarnición</strong>, la <strong>muralla</strong> (desde el nivel 2) y la <strong>puerta</strong> (quién puede entrar).</td><td>En las plazas de tu Facción.</td></tr>
+        <tr><td><strong>Territorio</strong></td><td>Los pueblos, las aldeas y las avanzadas de la plaza y, si resides, la <strong>Fundación</strong> de nuevas plazas. Un <strong>!</strong> avisa de que ya puedes lanzar una Caravana de Fundación.</td><td>Siempre en la tuya; en una ajena, si hay algo que ver.</td></tr>
+        <tr><td><strong>Reclutamiento</strong></td><td>Las tropas que se pueden reclutar aquí.</td><td>En las plazas de tu Facción.</td></tr>
+        <tr><td><strong>Taberna</strong></td><td>Información y rumores y los mercenarios de la región.</td><td>Con una Taberna construida.</td></tr>
+        <tr><td><strong>Mercado</strong></td><td>Órdenes de compra y venta, caravanas y rutas.</td><td>Con un Mercado construido. También de visita.</td></tr>
+        <tr><td><strong>Armería</strong></td><td>Comprar, vender y forjar equipo.</td><td>Con una Armería construida. También de visita.</td></tr>
+        <tr><td><strong>Aedas</strong></td><td>Los Aedas que hay en la plaza.</td><td>Con algún Aeda dentro.</td></tr>
+        <tr><td><strong>Mercenarios</strong></td><td>Los mercenarios a sueldo de la plaza y sus contratos.</td><td>Con mercenarios contratados.</td></tr>
+        <tr><td><strong>Unirse a un ejército</strong></td><td>Sumarte a un ejército de tu Facción que pasa cerca.</td><td>Cuando hay alguno.</td></tr>
+      </table>
+      <p>Por eso la barra no siempre tiene los mismos botones: en la captura de arriba, Cnido aún no tiene Taberna, Mercado ni Armería, pero sí un Aeda.</p>
+
+      <h2 id="edificios">Los edificios</h2>
+      <p>Pulsa un edificio en la ciudad y sale su <strong>ficha</strong> arriba a la derecha, debajo de las Misiones: qué es, su nivel y lo que hace. Algunos abren además su ventana: el <strong>Barracón</strong> y los demás edificios militares, Reclutamiento; la <strong>Taberna</strong>, el <strong>Mercado</strong> y la <strong>Armería</strong>, las suyas; el <strong>Albergue de caravanas</strong>, las Caravanas del Mercado.</p>
+
+      <h2 id="construir">Quién construye</h2>
+      <p>La plaza <strong>construye sola</strong> lo que más le urge, mientras tenga materiales y sitio en la cola. El <strong>Gobernador</strong> y el <strong>Maestro de Obras</strong> pueden además pedir edificios a mano, ordenar la cola y pausar la construcción automática, desde la ventana de Construcción.</p>
+      <figure>
+        <img src="img/plaza-construccion.webp" alt="El cajón de Construcción: Volver, «Construidos 29», el título Construcción y el interruptor de Auto-construcción, en marcha. Debajo, las pestañas Ciudad, Recursos, Comida y Gobierno, cada una con un número verde, y en Ciudad las cartas Almacén 50, Granero 50 y Vivienda 10." width="904" height="214" loading="lazy">
+        <figcaption>El cajón de Construcción: los edificios se ordenan en pestañas (el número verde dice cuántos puedes pedir en cada una) y cada carta lleva lo que cuesta. Arriba, <em>Construidos</em> y el interruptor de la construcción automática.</figcaption>
+      </figure>
+      <div class="aviso nota"><p>Al construir, la plaza guarda siempre una <strong>reserva</strong> para pagar el mantenimiento y la comida de los próximos minutos: por eso a veces no empieza una obra aunque parezca que hay materiales.</p></div>
+
+      <h2 id="nivel">Subir de nivel</h2>
+      <p>Pulsa el <strong>medallón</strong> del blasón. Se abre la ventana <em>Subir de nivel</em> con lo que pide el siguiente: gente, edificios, pueblos activos a su alrededor y materiales en el almacén. Cada requisito lleva ✓ si se cumple o ✗ si no, y lo que falta sale en rojo. Cuando se cumple todo, el medallón brilla y el Gobernador puede pedir la subida con la flecha de arriba a la derecha: es una obra más.</p>
+      <figure>
+        <img src="img/plaza-ascenso.webp" alt="La ventana Subir de nivel: «Subir a nivel 2», 2 de 4, obra de 10 min. Un aviso: «Con lo que llega hoy, el nivel 2 no se pagaría solo», porque llega 1,7 de piedra por minuto y pediría 4,4. Requisitos del nivel 2, 2 de 4: campesinos 67 de 400 (✗), edificios en marcha 1 de 1 (✓), 2 pueblos activos, aldea o extractor (✓), y en el almacén 600 de madera, 150 de oro y 400 de piedra, con el oro y la piedra en rojo (✗)." width="474" height="602" loading="lazy">
+        <figcaption>Cnido cumple 2 de los 4 requisitos del nivel 2: le faltan campesinos, oro y piedra. Arriba avisa de que, con la piedra que le llega hoy, no podría pagar el mantenimiento del nivel 2.</figcaption>
+      </figure>
+      <div class="aviso consejo"><p>Ese aviso no impide subir, pero si no cambia nada, el mantenimiento del nuevo nivel irá a la baja. Asegura antes lo que pide.</p></div>
+      <p>Cada nivel deja crecer más la plaza, su población y su territorio.</p>
+
+      <h2 id="visita">De visita en otra plaza</h2>
+      <p>En una plaza que no es de tu Facción solo ves lo de fuera: su blasón con su Rey, la ciudad y, en la barra, lo que se abre a los visitantes (Territorio si hay algo que ver, Mercado, Armería y Aedas). En su Mercado se compra y se vende con el <strong>carro</strong> de tu columna. En una plaza de tu Facción en la que no resides pasa algo parecido: puedes mirar, pero no gobernarla.</p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No veo el botón de Construcción</summary><div><p>Solo lo tienen el Gobernador y el Maestro de Obras de la plaza. La plaza sigue construyendo sola.</p></div></details>
+      <details><summary>La gente no crece</summary><div><p>Mira la barrita de Población: si va rayada en rojo o con ⏸, no cabe más gente. Hacen falta viviendas. Mira también la nutrición en el Estado.</p></div></details>
+      <details><summary>El blasón dice «rinde como…»</summary><div><p>La plaza no paga su mantenimiento y ha bajado de nivel. Abre el Estado, mira qué falta (madera, piedra u oro) y consíguelo. Tras media hora pagando entero, recupera el nivel.</p></div></details>
+      <details><summary>Falta el Mercado (o la Taberna, o la Armería) en la barra</summary><div><p>Ese botón solo sale cuando el edificio está construido y en pie.</p></div></details>
+      <details><summary>No puedo cambiar el nombre de la plaza</summary><div><p>Solo su Gobernador puede, y el nombre no puede repetir el de otra plaza o pueblo.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="plaza.html"><small>← Anterior</small>Tu primera plaza</a>
+        <a class="despues" href="gobierno.html"><small>Siguiente →</small>Gobierno y defensa</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#pantalla">La pantalla</a></li>
+        <li><a href="#blason">El blasón</a></li>
+        <li><a href="#obras">Las obras</a></li>
+        <li><a href="#barra">Población, Almacén y Estado</a></li>
+        <li><a href="#ventanas">La barra de ventanas</a></li>
+        <li><a href="#edificios">Los edificios</a></li>
+        <li><a href="#construir">Quién construye</a></li>
+        <li><a href="#nivel">Subir de nivel</a></li>
+        <li><a href="#visita">De visita</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Fuentes (para mantener esta página): captura del autor (img/plaza.webp); capturas de Cnido del 2026-12-07 (img/plaza-*.webp); la pantalla de Susa recién fundada, 2026-12-08 (img/plaza-nace.webp); src/ui/raciones.ts
+       (raciones: Gobernador o Tesorero, 24 h; chips de crecimiento, nutrición y oro); y src/style.css (.asent-der: Misiones y ficha bajo los botones;
+       .asent-ventana: a la izquierda junto a la columna del blasón, data-ancho completa/ancha/estrecha). src/ui/hudPlaza.ts (blasón: lápiz, casa,
+       corona, medallón; obras; barra de Población, Almacén y Estado), src/main.ts (RIEL, ventanaDisponible, contenidoDeVentana, VENTANA_DE_EDIFICIO).
+       En el motor: Economia_Construccion.md §6.2-6.4 (autoconstrucción, reserva, manual del Gobernador o Maestro de Obras), §10 y bloque
+       MANTENIMIENTO (madera; piedra desde nivel 2; oro desde nivel 3; gracia 1440 min; recuperar tras 30 min sanos; ruinas en nivel 1), §11
+       (gates de nivel: población, edificios, pueblos activos). Fundacion_Y_Refundacion.md §8 (renombrar: solo el Gobernador). -->
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El mapa del mundo — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Primeros pasos</div>
+      <h1>El mapa del mundo</h1>
+      <p class="entradilla">Cuando sales de un campamento o de una plaza, estás en el mundo con tu <strong>columna</strong>: tu héroe y la tropa que lleva. Hay dos formas de verlo: el <strong>mundo</strong>, en 3D y alrededor de tu héroe, y el <strong>Mapa</strong>, en 2D, para mirar lejos.</p>
+      <figure>
+        <img src="img/mundo.webp" alt="El mundo en 3D: en el centro, la columna del héroe Arkanthos con una línea de puntos hacia la plaza de Cnido; abajo a la izquierda, el campamento de Borsippa; arriba a la derecha, los botones, la tarjeta «Tu primera plaza» y las misiones; abajo, el riel y la barra de víveres; abajo a la derecha, la ficha de Cnido." width="1918" height="1079" loading="lazy">
+        <figcaption>Tu columna marcha hacia la plaza de Cnido, cuya ficha está abierta abajo a la derecha.</figcaption>
+      </figure>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li><strong>Pulsa en el suelo</strong> y tu columna marcha hasta allí.</li>
+          <li><strong>Pulsa en algo</strong> (una plaza, un campamento, otra columna…) y se abre su ficha, abajo a la derecha. Tu columna también se pone en marcha hacia ello.</li>
+          <li><strong>Arrastra</strong> para girar la cámara y usa la <strong>rueda</strong> para acercarte o alejarte.</li>
+          <li>Para ver más allá de lo que alcanzan tus ojos, abre el <strong>Mapa</strong>, en la barra de arriba.</li>
+        </ul>
+      </div>
+
+      <h2 id="pantalla">La pantalla</h2>
+      <figure>
+        <img src="img/mapa-pantalla.webp" alt="La pantalla del mundo con la ficha de unos bandidos abierta. Arriba a la izquierda, Arkanthos, «En el mapa, con tu columna». Arriba a la derecha, los botones (Base, Facción, Misiones, Avisos, Crónica, Mapa y el menú AR); debajo, la tarjeta Tu primera plaza (2/6, Consigue materiales) y Misiones 3/3. En el centro, el mundo en 3D: la columna entre tiendas de bandidos, con sus rótulos, y la niebla oscura arriba. Abajo a la izquierda, el botón de capas; en el centro, el riel y la barra de víveres; a la derecha, la ficha Campamento de bandidos con Marchar aquí y Atacar." width="1920" height="1080" loading="lazy">
+        <figcaption>La pantalla del mundo, con la ficha de unos bandidos abierta abajo a la derecha.</figcaption>
+      </figure>
+      <ol class="pasos">
+        <li><strong>Arriba a la izquierda</strong>: el nombre de tu héroe y dónde está («En el mapa, con tu columna»).</li>
+        <li><strong>Arriba a la derecha</strong>: los botones del jugador. En el mundo solo se ve su icono; pasa el ratón para ver el nombre. Son <em>Base</em> (<span class="tecla">B</span>), <em>Facción</em>, <em>Misiones</em>, <em>Avisos</em>, <em>Crónica</em> y <em>Mapa</em>, y en la esquina el <a href="acceso.html#menu">menú de la esquina</a>.</li>
+        <li><strong>Debajo de los botones</strong>: mientras tu Facción no tenga plaza, la tarjeta <em>Tu primera plaza</em> te dice el paso en que estás (1 de 6) y trae un botón que lo hace o te lleva allí. Debajo van las <em>Misiones</em> que sigues (hasta 3); pulsa su título para plegarlas.</li>
+        <li><strong>El mundo</strong>, en 3D, ocupando toda la pantalla. Encima de cada columna va su nombre y su Facción, y encima de cada plaza, su nombre y su nivel. La línea de puntos que sale de tu columna es el camino que va a seguir.</li>
+        <li><strong>Abajo a la izquierda</strong>: el botón de <a href="#capas">capas</a>. Los avisos del mapa («Solo el Líder decide…», «Víveres llenos…») también salen abajo a la izquierda.</li>
+        <li><strong>Abajo en el centro</strong>: el <a href="#riel">riel</a>, con cuatro botones, y debajo la <a href="#viveres">barra de víveres</a>.</li>
+        <li><strong>Abajo a la derecha</strong>: la <a href="#ficha">ficha</a> de lo que hayas pulsado. Si un botón de la ficha abre una ventana (Mercado, Caravanas…), sale a su izquierda.</li>
+      </ol>
+
+      <h2 id="camara">Mover la cámara</h2>
+      <p>La cámara del mundo siempre sigue a tu héroe: no se puede llevar lejos de él. Para mirar lejos está el <a href="#mapa2d">Mapa</a>.</p>
+      <table>
+        <tr><th>Para…</th><th>Haz…</th></tr>
+        <tr><td>Girar e inclinar la vista</td><td>Arrastra con el ratón, o usa las flechas o <span class="tecla">W</span> <span class="tecla">A</span> <span class="tecla">S</span> <span class="tecla">D</span>.</td></tr>
+        <tr><td>Acercar o alejar</td><td>La rueda del ratón (en el móvil, los botones <strong>+</strong> y <strong>−</strong>). Hay tres distancias: <em>de cerca</em>, <em>normal</em> y <em>alejada</em>.</td></tr>
+        <tr><td>Ver la rejilla del suelo</td><td>Menú de la esquina › <em>Mostrar rejilla de movimiento</em>.</td></tr>
+      </table>
+
+      <h2 id="marchar">Moverte por el mundo</h2>
+      <p>Tu columna se mueve con clics:</p>
+      <ul>
+        <li><strong>Un clic en el suelo</strong>: la columna marcha hasta ese punto.</li>
+        <li><strong>Un clic en algo</strong>: se abre su ficha y la columna marcha hacia ello.</li>
+        <li><strong>Si bajo el clic hay varias cosas</strong>, arriba sale una lista para que elijas una. Un clic en el mapa la cierra sin elegir.</li>
+      </ul>
+      <figure>
+        <img src="img/mapa-marchar.webp" alt="Tu columna, con el estandarte de Arkanthos de Sparta, sale de entre las tiendas de unos bandidos: una línea de puntos la une al aro blanco del suelo donde has pulsado." width="600" height="260" loading="lazy">
+        <figcaption>Un clic en el suelo: la línea de puntos es el camino y el aro, adónde va.</figcaption>
+      </figure>
+      <div class="aviso nota"><p>Si vas en un <strong>ejército</strong> con otros héroes, solo el <strong>Líder</strong> decide adónde va. Y una <strong>formación</strong> (un ejército que aún no tiene 3 héroes) espera quieta hasta completarse.</p></div>
+      <p>La ficha de cada sitio te dice la <strong>distancia</strong> y el <strong>tiempo hasta allí</strong> a tu paso actual.</p>
+
+      <h2 id="niebla">Lo que ves: visión y niebla</h2>
+      <p>Solo ves lo que alcanzan los ojos de tu columna. Un héroe solo ve unas <strong>15 unidades</strong> a la redonda; con soldados, <strong>30</strong>. La cámara se ajusta a esa visión: con soldados, el círculo que cabe en pantalla es el doble de grande.</p>
+      <p>Todo lo demás está tapado por la <strong>niebla de guerra</strong>, que tiene tres estados:</p>
+      <table>
+        <tr><th>Estado</th><th>Qué ves</th></tr>
+        <tr><td><strong>Nunca visto</strong></td><td>Nada: el terreno está tapado.</td></tr>
+        <tr><td><strong>Visto antes</strong></td><td>La última foto que tienes, con su fecha. Las plazas salen como <em>recordadas</em>. Puede haber cambiado desde entonces.</td></tr>
+        <tr><td><strong>Viéndolo</strong></td><td>Lo que hay ahora mismo, en vivo.</td></tr>
+      </table>
+      <figure>
+        <img src="img/mapa-niebla.webp" alt="El Mapa en 2D acercado: la tierra que ha visto la Facción, con sus bosques, el río y los yacimientos de piedra, rodeada de negro, lo que nunca se ha visto. Los rótulos de los yacimientos del borde salen apagados." width="1300" height="900" loading="lazy">
+        <figcaption>Lo que tu Facción ha visto, y alrededor, en negro, lo que nunca ha visto.</figcaption>
+      </figure>
+      <div class="aviso consejo"><p>Lo que explora un héroe lo sabe <strong>toda su Facción</strong>, y las Facciones aliadas o vasallas <strong>comparten lo que ven</strong>. Explorar en grupo cunde.</p></div>
+
+      <h2 id="encuentras">Lo que te encuentras</h2>
+      <table>
+        <tr><th>En el mapa</th><th>Qué es</th><th>Lo que puedes hacer desde su ficha</th></tr>
+        <tr><td>Plazas</td><td>Los asentamientos de cada Facción, con su nivel. Ves si tienen muralla, mercado o armería.</td><td>Marchar aquí y Entrar (si es tuya o de tu Facción); llenar víveres; Atacar o Inspeccionar (si es ajena); ver su batalla si la están asediando.</td></tr>
+        <tr><td>Campamentos de mercenarios</td><td>Como el tuyo de <a href="campamento.html">El campamento</a>.</td><td>Marchar aquí, Entrar (con la columna a la puerta) y llenar víveres gratis.</td></tr>
+        <tr><td>Campamentos de bandidos</td><td>Enemigos de nivel 1 a 3, con su poder, sus defensores y el botín por héroe.</td><td>Marchar aquí y Atacar (<a href="bandidos.html#bandidos">cómo</a>).</td></tr>
+        <tr><td>Alijos</td><td>Tesoros escondidos por el mundo.</td><td>Marchar aquí y Abrir, estando en el sitio. Lo que traen va al carro de tu columna; lo que no cabe se pierde.</td></tr>
+        <tr><td>Columnas y ejércitos</td><td>Los tuyos y los de otros que estén a la vista.</td><td>Ver quién va y qué lleva.</td></tr>
+        <tr><td>Caravanas</td><td>Convoyes de mercancía.</td><td>Ver su ficha.</td></tr>
+        <tr><td>Pueblos, aldeas y avanzadas</td><td>Lo que rodea a las plazas.</td><td>Según de quién sean.</td></tr>
+        <tr><td>Batallas</td><td>Combates en curso.</td><td>Ver la batalla.</td></tr>
+      </table>
+      <p>También verás los <strong>yacimientos</strong> (cobre, estaño, hierro, oro, piedra), los <strong>caminos</strong>, los ríos, los bosques y las <strong>fronteras</strong> de cada Facción.</p>
+
+      <h2 id="ficha">La ficha de lo que eliges</h2>
+      <p>Abajo a la derecha. Arriba lleva lo que es y sus datos (Facción, nivel, distancia, tiempo hasta allí…). Debajo, los botones de lo que puedes hacer <strong>en su puerta</strong>:</p>
+      <ul>
+        <li><strong>Directos</strong>, en una fila: <em>Marchar aquí</em>, <em>Entrar</em>, <em>Llenar víveres</em>, <em>Atacar</em>, <em>Inspeccionar</em>…</li>
+        <li><strong>Los que abren ventana</strong>, en otra fila, con su icono encima: <em>Mercado</em>, <em>Caravanas</em>, <em>Taberna</em>, <em>Carga</em>…</li>
+      </ul>
+      <figure>
+        <img src="img/mapa-ficha.webp" alt="El mundo con la ficha de un campamento de bandidos de nivel 1 abierta abajo a la derecha. En el centro, la columna de Arkanthos (Sin Facción) junto al campamento de mercenarios, con su círculo de zona; una línea de puntos lleva hasta los bandidos, al norte, que tienen al lado dos campamentos de nivel 2. La ficha lleva el nivel, el poder, los defensores, el botín, la distancia y el tiempo, y los botones Marchar aquí y Atacar." width="1920" height="1080" loading="lazy">
+        <figcaption>La ficha de unos bandidos: la línea de puntos marca el camino de tu columna hasta ellos.</figcaption>
+      </figure>
+      <p>Si un botón está apagado, pasa el ratón por encima o mira debajo: el juego te dice por qué. Por ejemplo, una plaza <strong>Protegida</strong> no se puede atacar, y la ficha dice cuánto le queda. Cierra la ficha con la <strong>×</strong>.</p>
+      <div class="aviso ojo"><p><strong>Inspeccionar</strong> una plaza ajena te deja verla de cerca, pero <strong>su Facción recibe un aviso</strong>. Y tienes que estar cerca.</p></div>
+
+      <h2 id="riel">El riel: tus cuatro paneles</h2>
+      <table>
+        <tr><th>Botón</th><th>Panel</th><th>Para qué</th></tr>
+        <tr><td>⚔</td><td>Lo que llevas</td><td>Tu tropa y tu carro.</td></tr>
+        <tr><td>⚑</td><td>Ejército</td><td>Quién va, su tropa, la carga y las caravanas. Se abre en una ventana centrada.</td></tr>
+        <tr><td>📍</td><td>Mis cosas</td><td>Tus asentamientos y tus columnas. Pulsa uno para verlo en el Mapa.</td></tr>
+        <tr><td>⌂</td><td>Fundar</td><td>Fundar una plaza con la Caravana de Fundación. Solo sale si estás en el mundo con tu columna, y brilla si tu Facción aún no tiene plaza.</td></tr>
+      </table>
+      <figure>
+        <img src="img/mapa-riel.webp" alt="El riel abajo en el centro, con sus cuatro botones (⚔ Lo que llevas, encendido; ⚑ Ejército; 📍 Mis cosas; ⌂ Fundar) y debajo la barra: Marcha forzada, las cuatro flechas de la velocidad, Víveres 34 / 35 y ＋ desde el carro." width="690" height="105" loading="lazy">
+        <figcaption>El riel con ⚔ Lo que llevas abierto, y debajo la barra de víveres.</figcaption>
+      </figure>
+      <p>Los paneles se abren arriba a la izquierda. Pulsa otra vez el botón para cerrarlos.</p>
+      <h3 id="fundar">Fundar una plaza</h3>
+      <p>Con la <strong>Caravana de Fundación</strong> enganchada a tu columna (se compra en el <a href="campamento.html#fondo">Fondo del campamento</a>), el mapa te enseña siempre si puedes fundar donde estás. El panel ⌂ se abre solo la primera vez.</p>
+      <ol class="pasos">
+        <li>Marcha con tu columna. Un aro en el suelo te dice si el sitio vale. Si no vale, el panel explica por qué («Aquí no: …»).</li>
+        <li>Busca tierra firme y llana, fuera del bosque cerrado, lejos de la orilla del río y fuera del territorio de otra plaza.</li>
+        <li>Cuando el aro se pone <strong>verde</strong> («Aquí se puede fundar»), revisa los recursos a tu alcance y pulsa <span class="boton">Fundar aquí</span>.</li>
+      </ol>
+      <p>En un ejército funda su Líder. Si la caravana se ha quedado esperando en el campamento, el panel te dice cómo ir a por ella.</p>
+
+      <h2 id="viveres">Los víveres y la marcha</h2>
+      <p>La barra de abajo enseña los <strong>víveres</strong> 🌾: el trigo que come tu columna. Van siempre contigo y caben 35 por cada héroe de la columna. En marcha se gastan; parado, mucho menos.</p>
+      <div class="aviso ojo"><p>Sin víveres, la <strong>moral cae y la tropa deserta</strong>. La barra se marca cuando queda menos de una cuarta parte.</p></div>
+      <ul>
+        <li><strong>Rellenarlos</strong>: gratis en cualquier campamento de mercenarios (<em>Llenar víveres</em>), con el trigo de una plaza de tu Facción, o pulsando <span class="boton">＋ desde el carro</span> para pasar trigo de tu carro. Esto último solo lo hace el Líder de la columna.</li>
+        <li><strong>Marcha forzada</strong>, el botón a la izquierda de la barra: la columna va un <strong>50 % más rápida</strong>, pero gasta el <strong>doble de víveres</strong>. Se queda puesta hasta que la quitas, y solo la cambia el Líder.</li>
+        <li><strong>Velocidad</strong>: junto a la marcha forzada, cuatro flechas enseñan a qué ritmo va tu columna. Su color la compara con la infantería ligera: <svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Dos flechas rojas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg> rojas si va más lenta, <svg class="ritmo ligera" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Tres flechas blancas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg> blancas si va igual y <svg class="ritmo rapida" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Cuatro flechas azules de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5"/></svg> azules si va más rápida.</li>
+      </ul>
+      <p>Cuánto duran, dónde se rellenan y qué marca el paso: <a href="columna.html#viveres">Columna y ejército</a>.</p>
+
+      <h2 id="capas">Las capas</h2>
+      <p>El botón de capas, abajo a la izquierda, pone o quita información sobre el terreno. Cada capa trae su leyenda, y el juego recuerda las que dejas puestas.</p>
+      <table>
+        <tr><th>Capa</th><th>Qué enseña</th></tr>
+        <tr><td>Nombres de los nodos</td><td>El nombre de cada yacimiento.</td></tr>
+        <tr><td>Fertilidad</td><td>La tierra buena para cada cultivo que tu Facción ya conoce (trigo, vid, olivo…), de uno en uno.</td></tr>
+        <tr><td>Distancia de carga</td><td>Hasta dónde se dibuja el mundo (solo en el mundo 3D).</td></tr>
+        <tr><td>Parcelas de bosque</td><td>Qué se sabe de cada parcela de bosque (solo en el Mapa).</td></tr>
+      </table>
+      <figure>
+        <img src="img/mapa-capas.webp" alt="El menú Capas abierto abajo a la izquierda, con Nombres de los nodos y Fertilidad del trigo marcados; la fertilidad trae su leyenda (Yerma, Aldea desde 0,3, Fértil) y la nota «Solo sobre lo que has explorado». Debajo, Vista: Distancia de carga, 320 u, con su barra. En el mundo, el suelo teñido: verde donde es fértil, rojizo donde es yermo." width="1300" height="560" loading="lazy">
+        <figcaption>La capa de fertilidad del trigo pinta el suelo explorado: verde, fértil; rojizo, yermo.</figcaption>
+      </figure>
+
+      <h2 id="mapa2d">El Mapa</h2>
+      <p>El botón <strong>Mapa</strong> de la barra de arriba abre, encima de todo, un mapa en 2D con lo que conoce tu Facción. Está en todas las pantallas: en el mundo, en el campamento y en las plazas.</p>
+      <ul>
+        <li><strong>Zoom libre</strong>: la rueda (o los botones + y −, abajo a la derecha) va desde el mundo entero hasta la escala de tu visión. Arrastra para moverte.</li>
+        <li><strong>Es para mirar</strong>: un clic en el suelo no mueve a nadie. Un clic en algo lo elige, cierra el Mapa y tu columna marcha hacia ello.</li>
+        <li>Tiene sus propias <a href="#capas">capas</a>, abajo a la izquierda.</li>
+        <li>Se cierra con la <strong>✕</strong> de arriba a la derecha o con <span class="tecla">Esc</span>.</li>
+      </ul>
+      <figure>
+        <img src="img/mapa-2d.webp" alt="El Mapa en 2D a pantalla completa: en el centro, la zona que conoce tu Facción, con bosques, un río con su puente, los yacimientos de piedra rotulados, el campamento de mercenarios con el círculo de su alrededor, tres campamentos de bandidos en rojo y tu columna marcada. Todo lo demás, en negro. Arriba a la derecha, la ✕; abajo a la derecha, + y −; abajo a la izquierda, las capas." width="1920" height="1080" loading="lazy">
+        <figcaption>El Mapa de una Facción recién nacida: solo conoce la tierra de alrededor de su campamento.</figcaption>
+      </figure>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>«Solo el Líder decide a dónde va el ejército.»</summary><div><p>Vas en un ejército y no eres su Líder. Pídele que marche, o sal del ejército.</p></div></details>
+      <details><summary>«Una formación espera a ser un ejército (hacen falta 3 héroes): no se mueve.»</summary><div><p>Tu grupo aún no tiene 3 héroes. Hasta entonces no puede marchar.</p></div></details>
+      <details><summary>No puedo atacar una plaza: «Solo un ejército abre un asedio»</summary><div><p>Con tu columna personal no puedes empezar un asedio, pero sí unirte a uno que ya esté abierto, desde la batalla en el mapa.</p></div></details>
+      <details><summary>No puedo atacar una plaza recién fundada</summary><div><p>Las plazas están protegidas durante un día después de fundarse o de ser conquistadas. Su ficha te dice hasta cuándo.</p></div></details>
+      <details><summary>La plaza que veo puede estar desfasada</summary><div><p>Si su ficha dice <em>recordado</em> y una fecha, es la última foto que tienes. Acércate para verla en vivo.</p></div></details>
+      <details><summary>«Acércate: estás a… y se inspecciona a…»</summary><div><p>Para inspeccionar hay que estar más cerca. Marcha hacia la plaza y vuelve a intentarlo.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="campamento.html"><small>← Anterior</small>El campamento</a>
+        <a class="despues" href="plaza.html"><small>Siguiente →</small>Tu primera plaza</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#pantalla">La pantalla</a></li>
+        <li><a href="#camara">Mover la cámara</a></li>
+        <li><a href="#marchar">Moverte</a></li>
+        <li><a href="#niebla">Visión y niebla</a></li>
+        <li><a href="#encuentras">Lo que te encuentras</a></li>
+        <li><a href="#ficha">La ficha</a></li>
+        <li><a href="#riel">El riel</a></li>
+        <li><a href="#fundar">· Fundar</a></li>
+        <li><a href="#viveres">Víveres y marcha</a></li>
+        <li><a href="#capas">Las capas</a></li>
+        <li><a href="#mapa2d">El Mapa</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: la ficha de unos bandidos al salir del campamento en la partida local, 2026-12-07; la pantalla, la marcha, el riel, las capas y el Mapa (con su niebla), en la partida local junto a Llanura costera meridional, 2026-12-08.
+       Fuentes (para mantener esta página): src/main.ts (montarMapa, objetosBajoElClic/ORDEN_DEL_CLIC, resolverClic, marcharAObjetivo,
+       renderSeleccionMapaCuerpo, renderSeleccionCampamento/Mercenarios/Alijo, renderPanelRiel, pintarComida, alternarVistaMapa, aplicarCapas),
+       src/ui/barraJugador.ts, src/ui/capasMapa.ts, src/mundo3d/entrada.ts, docs/Mundo_3D.md (zooms). POSICIONES: src/style.css, bloque
+       «Interfaz del mundo (0.178.0)» (.mapa-abajo, .mapa-screen > .mapa-capas, .mapa-screen > .mapa-seleccion, .mapa-panel) y .mapa-zoom /
+       .mapa-interior-cerrar para el Mapa 2D. En el motor: Movimiento_Ejercitos.md (VISION 15/30, LOGISTICA capacidadViveresPorHeroe 35,
+       marcha forzada), Niebla_De_Guerra.md §1 (tres estados, memoria de Facción) y §5.2 (visión compartida). -->
+</body>
+</html>

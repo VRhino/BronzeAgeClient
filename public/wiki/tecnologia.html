@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tecnología — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Tu plaza</div>
+      <h1>Tecnología</h1>
+      <p class="entradilla">Las tecnologías son de la <strong>Facción</strong>, no de una plaza: abren edificios, mejoras, talleres y tropas en todas sus plazas. Llegan cuando el mundo y tu Facción hacen ciertas cosas, o de la mano de los <strong>Aedas</strong>, y el Rey las adopta. Están en el botón <strong>Facción</strong> de arriba a la derecha, pestaña <em>Tecnología</em>.</p>
+      <figure>
+        <img src="img/tecnologia-arbol.webp" alt="El árbol de tecnologías de Sparta. Arriba, la Era I, Reinos palaciales, marcada como Era del mundo: dura de 1 a 5 semanas, adoptar cada una cuesta 200 de madera y 100 de oro, y la Era II aparece con 3 de 10 adoptadas (llevas 2). En filas, los carriles: Gobierno y obras con Cantería (barra 487 de 11.000.000); Infantería con Leva comunal (de arranque, adoptada), Armamento palacial (pide Metalurgia del cobre, 0 de 12) y Escudos ligeros (7 de 20); Metalurgia con Metalurgia del cobre (0 de 1000) y, unida por una flecha, Aleación del bronce (0 de 2000 y 0 de 1000); y Hostigamiento tribal, de arranque." width="664" height="875" loading="lazy">
+        <figcaption>El árbol de Sparta en la Era I: Leva comunal y Hostigamiento tribal ya adoptadas; las demás, con la barra de su logro del mundo.</figcaption>
+      </figure>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Para que una tecnología <strong>aparezca</strong> a tu Facción hacen falta dos cosas: el <strong>logro del mundo</strong> (algo que hacen entre todas las Facciones) y el <strong>hito</strong> de tu Facción (algo que tiene que tener ella).</li>
+          <li>Una vez aparecida, el <strong>Rey</strong> la <strong>adopta</strong> desde la capital, pagando con su almacén. Vale para todas tus plazas.</li>
+          <li>Los <strong>Aedas</strong> que pasan por tus plazas te revelan tecnologías y te las venden; los que viven en ellas cantan épicas que las hacen aparecer.</li>
+          <li>El mundo avanza por <strong>Eras</strong>: una tecnología no llega antes de que empiece la suya.</li>
+        </ul>
+      </div>
+
+      <h2 id="arbol">El árbol</h2>
+      <p>La pestaña Tecnología enseña un tablero como el de <a href="reclutamiento.html#tablero">Reclutamiento</a>:</p>
+      <ul>
+        <li><strong>En filas, los temas</strong>: Gobierno y obras, Infantería, Metalurgia, Proyectiles, Caballería e Ingeniería y asedio.</li>
+        <li><strong>En columnas, las Eras.</strong> Cada una dice cuánto dura, lo que cuesta adoptar cada tecnología suya y, la del mundo, la marca <em>Era del mundo</em>.</li>
+        <li>Al principio <strong>solo ves la Era I</strong>. La siguiente sale en el árbol cuando tu Facción ha adoptado 3 de sus 10 tecnologías («llevas 2»), y sale <em>Bloqueada</em> mientras no empiece en el mundo.</li>
+        <li>Una <strong>línea</strong> une una tecnología con la que pide antes. Lo que pide de otro tema lo dice la carta: «Pide Metalurgia del cobre».</li>
+        <li>Pasa el ratón por una tecnología para ver su camino, marca <em>Ver todas las conexiones</em> para verlas todas y arrastra el tablero para moverte.</li>
+      </ul>
+      <h3>Cada carta</h3>
+      <table>
+        <tr><th>Lo que ves</th><th>Qué es</th></tr>
+        <tr><td>Los iconos</td><td>Lo que <strong>abre</strong>: tropas, edificios, niveles de un edificio, lo que se puede fabricar o un aumento («×1,5» de piedra en Cantería).</td></tr>
+        <tr><td>Una barra «7 / 20»</td><td>Cómo va su <strong>logro del mundo</strong>. Si pide dos cosas, salen dos barras.</td></tr>
+        <tr><td><em>De arranque</em></td><td>Toda Facción la tiene adoptada desde que nace.</td></tr>
+        <tr><td>✦ <em>Logro del mundo ✓ · falta tu hito</em></td><td>El mundo ya cumplió; falta lo que pide tu Facción.</td></tr>
+        <tr><td>♪ <em>Revelada</em></td><td>Te la ha revelado un Aeda: dice cuántas condiciones del hito cumples y, si hay un Aeda que la vende, su precio.</td></tr>
+        <tr><td>! <span class="boton">Adoptar</span> y su coste</td><td><strong>Aparecida</strong>: ya se puede adoptar.</td></tr>
+        <tr><td>✓ <em>Adoptada</em></td><td>Ya es de tu Facción.</td></tr>
+      </table>
+
+      <h2 id="ficha">La ficha de una tecnología</h2>
+      <p>Pulsa una carta para abrir su ficha.</p>
+      <figure>
+        <img src="img/tecnologia-ficha.webp" alt="La ficha de Aleación del bronce: Metalurgia, Era I, Reinos palaciales. «En tu Facción: aún nadie ha cumplido su logro en el mundo». Requisitos. Servidor: 0 de 2000 de cobre extraído por todas las Facciones (2000 por cada una de la 1 plaza del mundo) y 0 de 1000 de estaño extraído. Facción: Metalurgia del cobre adoptada, un edificio de nivel 2 en alguna plaza y algo en el almacén de la capital; esos edificios piden plaza a nivel 2. Abre: recluta dos tropas, fabrica tres productos, y las piezas de bronce del héroe en la Armería. Hace falta para otras tres tecnologías." width="384" height="574" loading="lazy">
+        <figcaption>La ficha de Aleación del bronce: lo que pide al mundo (cobre y estaño extraídos), lo que pide a tu Facción y lo que abre.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>En tu Facción</strong>: en qué punto está para ti.</li>
+        <li><strong>Requisitos › Servidor</strong>: el <a href="#logro">logro del mundo</a>, con su barra.</li>
+        <li><strong>Requisitos › Facción</strong>: el <a href="#hito">hito</a>, condición a condición.</li>
+        <li><strong>Abre</strong>: lo que podrás reclutar, construir o fabricar. <strong>Hace falta para</strong>: las tecnologías que la piden.</li>
+      </ul>
+
+      <h2 id="aparecer">Cómo llega una tecnología</h2>
+      <p>Para tu Facción, una tecnología pasa por estos pasos: <strong>oculta → revelada → aparecida → adoptada</strong>. «Revelada» solo si un Aeda te la enseña antes de tiempo.</p>
+      <h3 id="logro">El logro del mundo</h3>
+      <p>Es algo que pasa <strong>en todo el servidor</strong>, sumando lo que hacen todas las Facciones: extraer cobre, destruir campamentos de bandidos, comprar animales, librar batallas, reclutar arqueros… Lo que haces tú cuenta para todos, y lo de los demás, para ti.</p>
+      <ul>
+        <li>Muchos piden una cantidad <strong>por cada plaza</strong> del mundo («20 por cada una de las plazas»): con más plazas, más hace falta.</li>
+        <li>Cuando se cumple, queda cumplido para siempre y sale en la <strong>Crónica</strong>, que cuenta qué pasó pero nunca qué tecnología abre.</li>
+      </ul>
+      <figure>
+        <img src="img/tecnologia-camino.webp" alt="Dos carriles del árbol de Sparta. Infantería: Leva comunal, adoptada, «de arranque»; Armamento palacial, con «Pide Metalurgia del cobre» y su logro en 0 / 12; Escudos ligeros, con el logro en 1 / 20. Metalurgia: Metalurgia del cobre (cobre, 0 / 1000), con una flecha hacia Aleación del bronce (bronce), que lleva dos barras, 0 / 2000 y 0 / 1000." width="650" height="400" loading="lazy">
+        <figcaption>Cada carta enseña su logro del mundo en una barra, y lo que pide antes.</figcaption>
+      </figure>
+      <h3 id="hito">El hito de tu Facción</h3>
+      <p>Lo que tiene que tener tu Facción: un edificio a cierto nivel en alguna plaza, otras tecnologías ya <strong>adoptadas</strong>, algo en el almacén de la capital, un yacimiento en su territorio, una plaza de cierto nivel… Con el logro y el hito cumplidos, la tecnología <strong>aparece</strong> sola y te llega un aviso.</p>
+      <div class="aviso nota"><p>La primera Facción a la que le aparece es su <strong>descubridora</strong>. Un día después la conocen los Aedas y la cantan en la Crónica; tres días después llega a los campamentos de mercenarios (o antes, si la adopta la mitad de las Facciones).</p></div>
+
+      <h2 id="adoptar">Adoptar</h2>
+      <p>Una tecnología aparecida no hace nada hasta que se <strong>adopta</strong>. Lo hace el <strong>Rey</strong>, estando <strong>dentro de la capital</strong>, con el botón <span class="boton">Adoptar</span> de su carta. Es al momento y vale para todas las plazas de la Facción.</p>
+      <table>
+        <tr><th>Era</th><th>Adoptar cada una cuesta</th></tr>
+        <tr><td>I · Reinos palaciales</td><td>🪵 200 de madera y 🪙 100 de oro</td></tr>
+        <tr><td>II · Crisis y adaptación</td><td>🪙 300 de oro y 🟫 30 lingotes de bronce</td></tr>
+        <tr><td>III · Polis e imperios</td><td>🪙 600 de oro y 🔳 30 lingotes de hierro</td></tr>
+        <tr><td>IV · Profesionalización</td><td>🪙 1.000 de oro y 🔳 50 lingotes de hierro</td></tr>
+        <tr><td>V · Hegemonía macedónica</td><td>🪙 1.500 de oro y 🔳 80 lingotes de hierro</td></tr>
+      </table>
+      <ul>
+        <li>Lo paga el <strong>almacén de la capital</strong>.</li>
+        <li>Antes hay que tener adoptadas las tecnologías que pide (las de su línea), también si llegó por un Aeda.</li>
+        <li>Cuesta lo mismo llegue como llegue: por el hito, por un Aeda o por una épica.</li>
+      </ul>
+      <h3>Lo que da</h3>
+      <ul>
+        <li>Construir un edificio, subir un edificio de nivel, fabricar algo en un taller o <a href="reclutamiento.html">reclutar</a> una tropa.</li>
+        <li>Algunas cambian una cifra: <em>Cantería</em> da ×1,5 de piedra; <em>Ejército permanente</em>, un 10 % más de experiencia a tus escuadras; <em>Logística de campaña</em>, ×1,5 de víveres por héroe.</li>
+        <li>Los metales del equipo del héroe: comprar o forjar piezas de bronce, hierro o acero en la Armería pide su tecnología.</li>
+        <li>Y se ve: los edificios de tus plazas cambian de aspecto según la Era de lo que habéis adoptado.</li>
+      </ul>
+
+      <h2 id="eras">Las Eras</h2>
+      <p>El mundo empieza en la <strong>Era I</strong> y pasa por cinco. Cada Era dura <strong>al menos una semana</strong>, y como mucho lo que diga su plazo (5, 6, 7 y 8 semanas para las cuatro primeras; la V es la última). Pasa a la siguiente antes del plazo si se cumplen <strong>todos los logros del mundo</strong> de la Era.</p>
+      <div class="aviso ojo"><p>Una tecnología <strong>no puede aparecer, venderse ni cantarse</strong> antes de que empiece su Era, aunque tu Facción lo tenga todo.</p></div>
+      <figure>
+        <img src="img/tecnologia-era.webp" alt="La cabecera de la Era I · Reinos palaciales en el árbol: «dura de 1 a 5 semanas», «Adoptar cada una: 200 de madera, 100 de oro» y «La Era II aparece con 3 de 10 adoptadas: llevas 2», con su barra." width="465" height="112" loading="lazy">
+        <figcaption>La cabecera de cada Era dice lo que dura, lo que cuesta adoptar y cuánto falta para la siguiente.</figcaption>
+      </figure>
+
+      <h2 id="aedas">Los Aedas</h2>
+      <p>Son poetas que cantan lo que se descubre en el mundo. Hay dos clases.</p>
+      <h3>Aedas itinerantes</h3>
+      <p>Van de plaza en plaza y se quedan <strong>6 horas</strong> en cada una. No se les puede atacar. Cuando hay uno en tu plaza, la barra de ventanas trae el botón <strong>Aedas</strong>.</p>
+      <figure>
+        <img src="img/tecnologia-aedas.webp" alt="La ventana Aedas en Cnido: «Demódoco y Femio y Tamiris, Aedas itinerantes. Parado en la plaza (se queda 6 h en cada plaza). Lo que os vende: Ha revelado a tu Facción todo lo que sabe que os falta; no tiene nada más que venderos.»" width="606" height="214" loading="lazy">
+        <figcaption>Unos Aedas parados en Cnido: ya han revelado a Sparta todo lo que sabían y no tienen nada más que venderle.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Revelan</strong>: al pararse, le enseñan a la Facción de la plaza las tecnologías que conocen y le faltan. En el árbol salen con ♪ y con lo que falta de su hito.</li>
+        <li><strong>Venden</strong>: el Rey o el Gobernador, dentro de la plaza, pueden comprarles una tecnología revelada de las Eras I a III. Cuesta el <strong>doble del oro</strong> de adoptarla (200 en la Era I) y lo paga el almacén de esa plaza.</li>
+        <li>Comprarla te <strong>salta el hito</strong>, pero no el logro del mundo ni las tecnologías previas. Después hay que <strong>adoptarla</strong> y pagarla como cualquier otra.</li>
+        <li>Si les cierras la <a href="gobierno.html#puerta">puerta</a>, se van y no vuelven a parar en tu plaza.</li>
+      </ul>
+      <h3>Aedas residentes y épicas</h3>
+      <ul>
+        <li>Viven en las plazas con <strong>Palacio</strong> y nobleza: uno desde el nivel 2, dos en el 3, tres en el 4 y cuatro en el 5. Llega uno al día mientras haya sitio (más despacio si la reputación de la Facción es muy mala). Dan alegría a la plaza y hacen crecer la nobleza.</li>
+        <li>El Rey o el Gobernador pueden encargarle una <strong>épica</strong> de una tecnología cuyo logro del mundo ya se cumplió y que aún no os ha aparecido. Es gratis.</li>
+        <li>La épica avanza por <strong>capítulos</strong> (3 en la Era I, hasta 7 en la V), y cada capítulo pide hechos: defender la plaza, conquistar, ganar batallas a otra Facción, terminar obras, subir de nivel, adoptar o que llegue una buena caravana. Como mucho un hecho cada 6 horas.</li>
+        <li>Al cerrar el último capítulo, la tecnología <strong>aparece</strong> sin cumplir el hito. Abandonar una épica pierde todo lo avanzado.</li>
+      </ul>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No veo el botón Adoptar</summary><div><p>Solo lo tiene el Rey, y solo dentro de la capital. Mira también que la tecnología esté aparecida (!) y no solo revelada (♪).</p></div></details>
+      <details><summary>La barra de un logro no se mueve</summary><div><p>Es un logro de todo el mundo: avanza cuando alguien hace eso que cuenta. Pasa el ratón por la carta para ver qué es, y hazlo tú.</p></div></details>
+      <details><summary>Tengo el logro y el hito, pero no aparece</summary><div><p>Mira la marca de su Era: si aún no ha empezado en el mundo, la tecnología espera.</p></div></details>
+      <details><summary>El Aeda no me vende nada</summary><div><p>Ya te ha revelado y vendido todo lo que sabe, sus tecnologías son de la Era IV o V, o no eres el Rey ni el Gobernador de la plaza.</p></div></details>
+      <details><summary>He comprado una tecnología y no hace nada</summary><div><p>Comprarla la hace aparecer, nada más. Ahora el Rey tiene que adoptarla desde la capital.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="reclutamiento.html"><small>← Anterior</small>Reclutamiento</a>
+        <a class="despues" href="faccion.html"><small>Siguiente →</small>Facción</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#arbol">El árbol</a></li>
+        <li><a href="#ficha">La ficha</a></li>
+        <li><a href="#aparecer">Cómo llega una tecnología</a></li>
+        <li><a href="#adoptar">Adoptar</a></li>
+        <li><a href="#eras">Las Eras</a></li>
+        <li><a href="#aedas">Los Aedas</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: Sparta (Era I, una plaza en el mundo) y la ventana Aedas de Cnido, 2026-12-07; la cabecera de la Era I y dos carriles del árbol de Sparta en la partida local, 2026-12-08.
+       Fuentes (para mantener esta página): src/ui/arbolTecnologias.ts (carriles por tema, Eras visibles por el 30 % adoptado, medallas ✓ ! ♪ ✦,
+       barras de logro, Adoptar, «Pide X», ficha con Servidor/Facción/Abre), src/ui/aedas.ts y src/ui/ventanaAedas.ts (venta del Rey o el Gobernador,
+       épicas). En el motor: Tecnologia_Aedas.md §1-§4 (oculta → revelada → aparecida → adoptada; logros por plaza; hito; adopción del Rey en la
+       capital con las previas; lo que abre; estilo de época), §3.2 y bloque ERAS (mínimo 1 semana, plazos 5/6/7/8), bloque TARIFA_ADOPCION,
+       §5 (campamentos: 72 h o la mitad de las Facciones), §6 (itinerantes: 6 h, conocen a las 24 h, revelan, venden ×2 de oro hasta la Era III,
+       se saltan el hito salvo las previas), §7 (residentes con Palacio y nobleza, cupo 1/2/3/4 desde nivel 2, uno al día, épicas de 3 a 7
+       capítulos, un hecho cada 6 h). -->
+</body>
+</html>

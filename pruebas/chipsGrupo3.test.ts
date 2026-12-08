@@ -75,6 +75,14 @@ describe('5.13 héroes en chips con desplazamiento', () => {
     expect(grupo(html, 'id="ej-sucesor"')).toEqual({ forma: 'fila', valores: ['h-2', 'h-4'], activo: 'h-2' });
   });
 
+  test('el Líder en marcha puede acampar, pero no replegar (el motor retiró `replegarEjercito`)', () => {
+    const ej = { id: 'ej-1', tipo: 'ejercito', liderId: 'h-1', estado: 'marchando', posicionActual: { x: 0, y: 0 }, participantes: [{ heroeId: 'h-1' }, { heroeId: 'h-2' }, { heroeId: 'h-4' }] };
+    const html = htmlPanelEjercito(proy({ ejercitos: [ej] }), e);
+    expect(html).toContain('data-ej="estacionar"');
+    expect(html).not.toContain('data-ej="replegar"');
+    expect(html).not.toContain('Replegar');
+  });
+
   test('vetar en la puerta: los que no residen ni están vetados', () => {
     const a = { id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', heroesFundadoresIds: ['h-1', 'h-2'], vetadosIds: ['h-3'] };
     const html = SUBPESTANA_PUERTA.html({ proyeccion: proy(), asentamiento: a, escapar: e, cargo: 'gobernador', resideAqui: true } as never);

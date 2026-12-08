@@ -45,7 +45,7 @@ import {
   type RespuestaComando,
 } from './apiCliente';
 import { montarEleccionCampamento } from './ui/eleccionCampamento';
-import { nombresDeCampamentosDelMapa } from './mundo/analisisCampamento';
+import { nombreDeCampamento, nombresDeCampamentosDelMapa } from './mundo/analisisCampamento';
 import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from './ui/ventanaSalida';
 import { minutosHerido } from './ui/panelHeroe';
 import { baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
@@ -1405,7 +1405,7 @@ function renderSeleccionCampamento(cont: HTMLElement, proyeccion: ProyeccionJuga
   const nivel = nivelesBandidos(() => renderSeleccionMapa())?.[String(campamento.nivel)];
   const acosa = campamento.asentamientoId
     ? `a ${escaparHtml(asentamientosDelMapa(proyeccion).find((a) => a.id === campamento.asentamientoId)?.nombre ?? campamento.asentamientoId)}`
-    : campamento.campamentoMercenariosId ? `al campamento ${escaparHtml(campamento.campamentoMercenariosId)}` : '';
+    : campamento.campamentoMercenariosId ? `al campamento ${escaparHtml(nombreDeCampamento(estadoCliente.mapaCache?.mapa, proyeccion.campamentosMercenarios, campamento.campamentoMercenariosId))}` : '';
   if (!pintar(cont, `
     <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
     <span class="faction-kicker">Campamento de bandidos${ayuda('mapa:ficha-bandidos', `Plano esquemático: el servidor no publica el trazado de los campamentos de bandidos. El botín decrece si se destruyen muchos en un día. ${impide.length > 70 ? `${escaparHtml(impide)} ` : ''}Si cae, su botín (madera, piedra, trigo y monedas) va al carro de tu columna (lo que no quepa se pierde); mientras tu Facción no tiene plaza, es lo que llena el Fondo de la Caravana de Fundación. Si aguanta, quedas herido y pierdes la mitad del carro.`)}</span>

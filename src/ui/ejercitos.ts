@@ -6,7 +6,7 @@
 //   sin columna         estás dentro: se sale como ejército desde «Salir» (campamento) o «Salir al mundo» (plaza)
 //   columna personal    `organizarEjercito` (formar con otros dos) o `unirseEnCampo` a un ejército/formación de tu Facción que tengas al lado
 //   formación           `cancelarFormacion` (Líder) / `separarseDelEjercito`
-//   ejército            Líder: `responderPeticionDeUnion`, `cederLiderazgo`, `estacionarEjercito`, `replegarEjercito`; el resto: `separarseDelEjercito`
+//   ejército            Líder: `responderPeticionDeUnion`, `cederLiderazgo`, `estacionarEjercito`; el resto: `separarseDelEjercito`
 // La marcha forzada se pone junto a los víveres, abajo en el mapa (`main.ts`); desde la 0.132.0 ya no sale aquí.
 // La política de unión («abierto» = aceptar, «decide el Líder» = preguntar, «cerrado» = rechazar) la fija el Líder al formar y no cambia.
 import type { ProyeccionJugador } from '../apiCliente';
@@ -22,7 +22,6 @@ import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
 import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
-import { confirmar } from './dialogo';
 
 type Escapar = (valor: string) => string;
 
@@ -109,8 +108,7 @@ function htmlMiSituacion(p: ProyeccionJugador, mi: Ejercito | undefined, e: Esca
           <button class="btn-primary" type="button" data-peticion="${e(x.heroeId)}" data-aceptar="si">Aceptar</button><button class="btn-secondary" type="button" data-peticion="${e(x.heroeId)}" data-aceptar="no">Rechazar</button></div>`).join('')}` : ''}
       ${lider
         ? `<div class="mapa-seleccion-acciones">
-            ${mi.estado === 'marchando' ? '<button class="btn-secondary" type="button" data-ej="estacionar">Acampar aquí</button>' : ''}
-            <button class="btn-secondary" type="button" data-ej="replegar">Replegar (cancelar y volver)</button></div>
+            ${mi.estado === 'marchando' ? '<button class="btn-secondary" type="button" data-ej="estacionar">Acampar aquí</button>' : ''}</div>
           ${resto.length > 0 ? `<div class="campamento-fila">${htmlEleccion('id="ej-sucesor"', resto.map((x) => ({ valor: x.heroeId, etiqueta: nombreDeHeroe(p, x.heroeId) })), undefined, e, 'fila', 'Sucesor en el mando')}<button class="btn-secondary" type="button" data-ej="ceder">Ceder el mando</button></div>` : ''}`
         : '<button class="btn-secondary" type="button" data-ej="separarme">Separarme del ejército</button>'}`;
   }
@@ -224,9 +222,6 @@ export function cablearPanelEjercito(raiz: ParentNode, p: ProyeccionJugador, eje
       case 'cancelar-formacion': return void enviar(b, 'cancelarFormacion', { heroeId: p.heroeId });
       case 'separarme': return void enviar(b, 'separarseDelEjercito', { heroeId: p.heroeId });
       case 'estacionar': return void (mi && enviar(b, 'estacionarEjercito', { ejercitoId: mi.id }));
-      case 'replegar':
-        if (mi) void confirmar('Cancela la marcha y todos vuelven a su origen.', { titulo: '¿Replegar el ejército?', aceptar: 'Replegar' }).then((ok) => { if (ok) void enviar(b, 'replegarEjercito', { ejercitoId: mi.id }); });
-        return;
       case 'ceder': {
         const sucesorId = raiz.querySelector<HTMLInputElement>('#ej-sucesor')?.value;
         if (mi && sucesorId) void enviar(b, 'cederLiderazgo', { ejercitoId: mi.id, heroeId: p.heroeId, sucesorId });

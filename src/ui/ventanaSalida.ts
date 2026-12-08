@@ -31,6 +31,8 @@ import { htmlLineaVelocidad, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, 
 import { velocidadEstimadaDeColumna } from '../mundo/tiempoDeMarcha';
 import { faccionConPlaza } from './caminoPrimeraPlaza';
 import { ICONO_CARRETA } from './juegoVisual';
+import { estadoCliente } from './estadoCliente';
+import { nombreDeCampamento } from '../mundo/analisisCampamento';
 import { cablearCaravanasDeSalida, engancharAlSalir, htmlCaravanasDeSalida, reiniciarCaravanasDeSalida } from './caravanasDeSalida';
 
 type Escapar = (valor: string) => string;
@@ -50,8 +52,8 @@ let eleccion: { clave: string; ids: string[]; loadoutId: string | null; eligiend
 
 const claveDe = (l: LugarDeSalida): string =>
   `${l.tipo}:${l.tipo === 'campamento' ? l.campamento.id : l.tipo === 'pueblo' ? l.pueblo.id : l.tipo === 'avanzada' ? l.avanzada.id : l.asentamiento.id}`;
-const nombreDe = (l: LugarDeSalida): string =>
-  l.tipo === 'campamento' ? `campamento ${l.campamento.id}` : l.tipo === 'pueblo' ? 'el pueblo' : l.tipo === 'avanzada' ? `la ${nombreDeEtapa(l.avanzada.etapa).toLowerCase()}` : l.asentamiento.nombre ?? l.asentamiento.id;
+const nombreDe = (l: LugarDeSalida, p: ProyeccionJugador): string =>
+  l.tipo === 'campamento' ? `campamento ${nombreDeCampamento(estadoCliente.mapaCache?.mapa, p.campamentosMercenarios, l.campamento.id)}` : l.tipo === 'pueblo' ? 'el pueblo' : l.tipo === 'avanzada' ? `la ${nombreDeEtapa(l.avanzada.etapa).toLowerCase()}` : l.asentamiento.nombre ?? l.asentamiento.id;
 const resideEnCampamento = (p: ProyeccionJugador, l: LugarDeSalida): boolean => l.tipo === 'campamento' && l.campamento.residentesIds.includes(p.heroeId);
 /** Donde se elige la tropa (tu residencia o tu campamento); en el resto se sale con la columna tal cual. */
 const seElige = (p: ProyeccionJugador, l: LugarDeSalida): boolean => l.tipo === 'residencia' || resideEnCampamento(p, l);
@@ -270,7 +272,7 @@ const textoSalir = (l: LugarDeSalida): string => (l.tipo === 'pueblo' || l.tipo 
  */
 export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: LugarDeSalida, ejecutar: Ejecutar, cerrar: () => void, repintar: () => void, e: Escapar): void {
   const avisar = (mensaje: string): void => { const error = raiz.querySelector<HTMLElement>('[data-salida-error]'); if (error) error.textContent = mensaje; };
-  const cabecera = `<header class="diario-cab"><span class="diario-cab-titulo">Salir de ${e(nombreDe(l))}</span><button class="diario-cerrar" type="button" data-salida-cerrar aria-label="Cerrar">✕</button></header>`;
+  const cabecera = `<header class="diario-cab"><span class="diario-cab-titulo">Salir de ${e(nombreDe(l, p))}</span><button class="diario-cerrar" type="button" data-salida-cerrar aria-label="Cerrar">✕</button></header>`;
   const preparacion = admiteEjercito(p, l) ? htmlPreparacion(p, e) : null;
   // Con el ejército en preparación la ventana crece para tener más a la vista (Víctor 2026-12-02).
   raiz.classList.toggle('salida-preparando', preparacion !== null);

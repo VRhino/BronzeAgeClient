@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Columna y ejército — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › El mundo</div>
+      <h1>Columna y ejército</h1>
+      <p class="entradilla">Fuera de las plazas y los campamentos vas siempre en una <strong>columna</strong>: tu héroe, la tropa que saca, el carro y los víveres. Vas <strong>por tu cuenta</strong> (columna personal) o con otros héroes de tu Facción, en un <strong>ejército</strong>.</p>
+      <figure>
+        <img src="img/columna-salir.webp" alt="La ventana Salir de Cnido. Arriba a la izquierda: «Sales al mapa por la puerta. Tus víveres van siempre contigo. Víveres: 34 de trigo», y Cómo sales, con Columna personal marcada y Ejército. A la derecha, Carga del carro 0 de 500, con una fila por recurso del almacén (leche, madera, oro, piedra, trigo) y los botones +10, +50, +100 y Todo. Abajo, Velocidad de la columna: 66 u/min, más rápida que la infantería ligera, vas solo; Tropa, Liderazgo 0 de 14, con el loadout Default y cinco huecos vacíos, y el botón Salir." width="986" height="686" loading="lazy">
+        <figcaption>La ventana de salida de una plaza: cómo sales, qué cargas en el carro, qué tropa llevas y a qué paso irás.</figcaption>
+      </figure>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Sales con <strong>Salir al mundo</strong> (en tu plaza) o <strong>Salir</strong> (en un campamento): eliges tropa, carga y si vas solo o en ejército.</li>
+          <li>La columna va al paso de lo <strong>más lento</strong> que lleva.</li>
+          <li>Come <strong>víveres</strong>: sin ellos la tropa pierde la moral en pocos minutos y empieza a desertar.</li>
+          <li>Un <strong>ejército</strong> son al menos 3 héroes de tu Facción; lo dirige su <strong>Líder</strong>.</li>
+        </ul>
+      </div>
+
+      <h2 id="salir">Salir al mundo</h2>
+      <p>En tu plaza, el botón <span class="boton">Salir al mundo</span> de abajo a la izquierda; en un campamento, la pestaña <strong>Salir</strong>. Se abre la misma ventana en los dos sitios:</p>
+      <ol class="pasos">
+        <li><strong>Cómo sales</strong> (arriba a la izquierda): <em>Columna personal</em> o <em>Ejército</em> (más abajo, <a href="#ejercito">el ejército</a>).</li>
+        <li><strong>Carga del carro</strong> (a la derecha): lo que te llevas del almacén. Pon la cantidad o pulsa +10, +50, +100 o Todo. Caben <strong>500</strong>.</li>
+        <li><strong>Tropa</strong> (abajo): sale puesto tu <a href="reclutamiento.html#escuadra">loadout</a> activo. Toca una escuadra para quitarla o añade otra con el «+». El cambio vale solo para esta salida, salvo que pulses <span class="boton">Guardar loadout</span>.</li>
+        <li>Mira la <strong>velocidad de la columna</strong> y pulsa <span class="boton">Salir</span>.</li>
+      </ol>
+      <figure>
+        <img src="img/columna-salir-campamento.webp" alt="La ventana Salir de campamento Llanura costera meridional. Arriba a la izquierda: «Sales al mapa por la puerta. Tus víveres van siempre contigo. Víveres: 35 de trigo» y Cómo sales, con Columna personal marcada y Ejército. A la derecha, Carga del carro 0 / 500: «No hay nada que cargar en tu almacén personal». Debajo, la Velocidad de la columna, 30 u/min, al paso de la infantería ligera. Abajo, Tropa con Liderazgo 14 / 14 y la Milicia de lanceros (24 hombres), el loadout Default activo, Guardar loadout y el botón Salir." width="978" height="678" loading="lazy">
+        <figcaption>La misma ventana desde tu campamento, con la tropa prestada y el almacén vacío.</figcaption>
+      </figure>
+      <ul>
+        <li>La tropa no puede pasar de tu <a href="reclutamiento.html#liderazgo">Liderazgo</a> (el contador «Liderazgo 0 / 14»). Una escuadra mermada cuenta entera.</li>
+        <li>La tropa de la <a href="gobierno.html#guarnicion">guarnición</a> no sale. Se puede salir sin tropa: vas solo.</li>
+        <li>Del trigo de la plaza no te deja llevar lo que la gente necesita para comer.</li>
+        <li>Sales a la puerta, <strong>quieto</strong>: luego marchas con clics en el suelo (<a href="mapa.html#marchar">El mapa del mundo</a>).</li>
+        <li>En un campamento, si <strong>resides</strong> en él, eliges tropa y carga de tu almacén personal. Si no, sales con lo que traías. Cada 30 minutos te da los víveres llenos gratis al salir.</li>
+        <li><strong>De visita</strong> en una plaza o en un pueblo sales con la columna con la que entraste: no hay nada que elegir.</li>
+      </ul>
+
+      <h2 id="lleva">Lo que llevas (⚔)</h2>
+      <p>En el mundo, el botón ⚔ del riel abre el panel de tu columna:</p>
+      <figure>
+        <img src="img/columna-lo-que-llevas.webp" alt="El panel Lo que llevas de una columna personal sin tropa: Hombres 0, Columna personal; Tropa, en orden de combate: «Tu columna no lleva tropa tuya»; Carga: Carro de tu columna 0 de 500, vacío, y la nota de que el almacén personal se usa dentro de tu residencia o con la columna a su puerta; Caravanas de tu columna: ninguna enganchada." width="314" height="510" loading="lazy">
+        <figcaption>Lo que llevas, con un héroe que va solo: sin tropa, con el carro vacío y sin caravanas.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Parte</th><th>Qué enseña</th></tr>
+        <tr><td><strong>Hombres y columna</strong></td><td>Cuántos soldados llevas y si es una columna personal o un ejército (con cuántos héroes).</td></tr>
+        <tr><td><strong>Tropa, en orden de combate</strong></td><td>Tus escuadras con sus hombres y su moral («prestada» si es la tropa del campamento). La primera entra primero en la batalla: cámbialas de puesto con ↑ y ↓. En un ejército solo ordenas las tuyas.</td></tr>
+        <tr><td><strong>Carga</strong></td><td>Lo que va en el carro, con una barra: ámbar desde el 80 % y roja llena.</td></tr>
+        <tr><td><strong>Caravanas</strong></td><td>Las que lleva enganchadas un ejército, para cargarlas y entregar trueques.</td></tr>
+      </table>
+
+      <h2 id="velocidad">La velocidad</h2>
+      <p>Una columna va al paso de <strong>lo más lento que lleva</strong>: la escuadra más lenta que aún tenga soldados, o la caravana enganchada más lenta. Sin tropa ni caravanas, al paso del héroe.</p>
+      <p>El juego la enseña con <strong>cuatro flechas de marcha</strong>, en la ventana de salida y, en el mundo, junto a la barra de víveres. Cuantas más se encienden, más deprisa va. Su color la compara con la infantería ligera, el paso más común:</p>
+      <figure>
+        <img src="img/columna-velocidad.webp" alt="La barra Velocidad de la columna: tres flechas blancas encendidas de cuatro, 30 u/min, «al paso de la infantería ligera · marca el paso Milicia de lanceros»." width="958" height="42" loading="lazy">
+        <figcaption>La barra de velocidad en la ventana de salida: tres flechas blancas, al paso de la infantería ligera.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Flechas</th><th>Qué quiere decir</th></tr>
+        <tr><td><svg class="ritmo rapida" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Cuatro flechas azules de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5"/></svg></td><td><strong>Azul</strong>: más rápida que la infantería ligera.</td></tr>
+        <tr><td><svg class="ritmo ligera" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Tres flechas blancas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg></td><td><strong>Blanco</strong>: al paso de la infantería ligera.</td></tr>
+        <tr><td><svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Dos flechas rojas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg></td><td><strong>Rojo</strong>: más lenta, como la infantería media.</td></tr>
+        <tr><td><svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Una flecha roja de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5" opacity=".22"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg></td><td><strong>Rojo</strong>: más lenta aún, como la infantería pesada.</td></tr>
+      </table>
+      <p>Así va cada cosa que puede marcar el paso, de la más rápida a la más lenta. La última columna es lo que tarda en un tramo que la infantería ligera hace en 10 minutos:</p>
+      <table>
+        <tr><th>Quién marca el paso</th><th>Flechas</th><th>Tarda</th></tr>
+        <tr><td>Caballería (exploradores, jinetes…)</td><td><svg class="ritmo rapida" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Cuatro flechas azules de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5"/></svg></td><td>3 min y medio</td></tr>
+        <tr><td>El héroe solo</td><td><svg class="ritmo rapida" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Cuatro flechas azules de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5"/></svg></td><td>4 min y medio</td></tr>
+        <tr><td>Caravana con caballos</td><td><svg class="ritmo rapida" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Cuatro flechas azules de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5"/></svg></td><td>8 min</td></tr>
+        <tr><td>Infantería ligera (milicia, leva, honderos, peltastas…)</td><td><svg class="ritmo ligera" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Tres flechas blancas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg></td><td>10 min</td></tr>
+        <tr><td>Caravana con camellos</td><td><svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Dos flechas rojas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg></td><td>10 min y medio</td></tr>
+        <tr><td>Infantería media · caravana con bueyes</td><td><svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Dos flechas rojas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg></td><td>12 min y medio</td></tr>
+        <tr><td>Infantería pesada</td><td><svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Una flecha roja de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5" opacity=".22"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg></td><td>17 min</td></tr>
+        <tr><td>Caravana de Fundación</td><td><svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Una flecha roja de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5" opacity=".22"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg></td><td>30 min</td></tr>
+      </table>
+      <p>Todo lo que va más deprisa que la infantería ligera lleva las cuatro flechas azules. Pasa el ratón por encima de las flechas para ver quién marca el paso.</p>
+      <ul>
+        <li>Las <strong>cuestas</strong> frenan: en las más empinadas se tarda hasta tres veces y media más. Los <strong>caminos</strong> van al doble. La ficha de cada sitio ya te da el tiempo con todo eso.</li>
+        <li>Los ríos se cruzan solo por los <strong>vados</strong>, y las columnas <strong>rodean las plazas</strong>.</li>
+        <li><strong>Marcha forzada</strong> (el botón junto a los víveres): la columna entera va un 50 % más rápida y, mientras marcha, come el doble. Una columna de infantería ligera pasa así de <svg class="ritmo ligera" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Tres flechas blancas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg> a <svg class="ritmo rapida" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Cuatro flechas azules de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5"/></svg>. Se queda puesta hasta que la quitas. Solo la pone el Líder.</li>
+      </ul>
+      <div class="aviso consejo"><p>Una sola escuadra pesada deja a todo un ejército en <svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Una flecha roja de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5" opacity=".22"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg>: tarda casi el doble que la infantería ligera. Y con una caravana enganchada ya no alcanzas a las caravanas que van más deprisa: no se puede escoltar y cazar a la vez.</p></div>
+
+      <h2 id="viveres">Los víveres</h2>
+      <p>La barra 🌾 de abajo, en el mundo. Es el trigo que come la columna: van siempre contigo, aparte del carro. Caben <strong>35 por héroe</strong> (la mitad más con la tecnología <em>Logística de campaña</em>), y en un ejército se suman.</p>
+      <figure>
+        <img src="img/columna-viveres.webp" alt="El riel con sus cuatro botones (⚔, ⚑, 📍, ⌂) y, debajo, la barra: Marcha forzada (en rojo, puesta), las flechas de velocidad en azul, Víveres 34 de 35 y el botón «＋ desde el carro»." width="690" height="108" loading="lazy">
+        <figcaption>Abajo en el mundo: la marcha forzada (roja cuando está puesta), la velocidad, los víveres y el botón para pasar trigo del carro.</figcaption>
+      </figure>
+      <ul>
+        <li>Comen los soldados y los héroes. <strong>Parada</strong>, la columna come la décima parte que en marcha.</li>
+        <li>Para hacerse una idea: con 100 soldados, los 35 víveres de un héroe dan para hora y media de marcha (tres cuartos de hora en marcha forzada) o unas 15 horas acampado. Un héroe solo aguanta casi dos días de marcha.</li>
+        <li>Los víveres no son carga: no se venden, no se dejan en un almacén y nadie te los roba.</li>
+      </ul>
+      <h3>Rellenarlos</h3>
+      <table>
+        <tr><th>Dónde</th><th>Cómo</th></tr>
+        <tr><td><strong>Campamento de mercenarios</strong></td><td>Gratis, en cualquiera: <span class="boton">Llenar víveres</span> en su ficha.</td></tr>
+        <tr><td><strong>Plaza de tu Facción</strong></td><td>Una columna personal se rellena <strong>sola</strong> mientras está dentro de su zona, de lo que a la plaza le sobra. A la puerta, <span class="boton">Llenar víveres</span> en su ficha; en un ejército lo pulsa el Líder.</td></tr>
+        <tr><td><strong>Fuerte o ciudadela</strong> de tu Facción</td><td>A la puerta, de lo que tenga su almacén.</td></tr>
+        <tr><td><strong>Tu carro</strong></td><td><span class="boton">＋ desde el carro</span>, en la barra, pasa trigo del carro a los víveres. Solo el Líder.</td></tr>
+      </table>
+      <p>Una plaza nunca te da el trigo que necesita para comer su gente.</p>
+      <h3>Sin víveres</h3>
+      <p>Con víveres, la moral de cada escuadra sube 5 por minuto, hasta 100. Sin ellos baja 20 por minuto: en <strong>5 minutos</strong> está a 0 y, desde entonces, cada minuto <strong>deserta</strong> uno de cada veinte soldados. La barra se marca cuando queda menos de una cuarta parte.</p>
+      <div class="aviso ojo"><p>En cuanto vuelven los víveres paran las deserciones, pero los que se fueron no vuelven. Rellena antes de quedarte a 0.</p></div>
+
+      <h2 id="carro">El carro</h2>
+      <p>Lo que llevas para gastar o entregar: materiales, oro, botín. Caben <strong>500</strong> por héroe; en un ejército se suman, más el hueco libre de sus caravanas enganchadas.</p>
+      <ul>
+        <li>Se carga al salir y, en el mundo, con la columna <strong>parada a la puerta</strong> de una plaza o un pueblo de tu Facción: el botón <span class="boton">Almacén</span> 📦 de su ficha abre a la izquierda su almacén y a la derecha tu carro. Cada clic en un bien pasa 10 al otro lado y nada se mueve hasta <span class="boton">Confirmar</span>. En un ejército lo hace el Líder, porque el carro es de todos.</li>
+        <li>A la puerta de tu residencia, la misma ventana pasa cosas entre el carro y tu <strong>almacén personal</strong>.</li>
+        <li>El <strong>botín</strong> va al hueco que quede. Lo que no cabe se pierde.</li>
+        <li>Si pierdes un combate, pierdes la <strong>mitad del carro</strong>.</li>
+      </ul>
+      <figure>
+        <img src="img/columna-almacen-puerta.webp" alt="La ventana Almacén a la puerta de Cnido, con las pestañas «Plaza ↔ carro» (abierta) y «Personal ↔ carro». A la izquierda, el Almacén de Cnido: leche 95, madera 2787, oro 96, piedra 338 y trigo 348. A la derecha, el carro de tu columna: 0 de 500, vacío. Abajo, Deshacer y Confirmar." width="770" height="398" loading="lazy">
+        <figcaption>El Almacén desde la puerta: cada clic pasa 10 de un lado al otro; arriba se elige entre el almacén de la plaza y tu almacén personal.</figcaption>
+      </figure>
+
+      <h2 id="ejercito">El ejército</h2>
+      <p>Varios héroes de una misma Facción que marchan juntos, cada uno con su tropa, su parte del carro y sus víveres. Hace falta para lo que una columna sola no puede:</p>
+      <ul>
+        <li><strong>Abrir un asedio</strong> a una plaza.</li>
+        <li><strong>Llevar caravanas</strong> enganchadas.</li>
+        <li>Pelear con otros ejércitos: un ejército y una columna personal <strong>no combaten entre sí</strong>, solo se inspeccionan.</li>
+      </ul>
+      <p>Cada héroe lleva la tropa que le deja su propio Liderazgo: el ejército suma la de todos.</p>
+
+      <h3>Convocar uno dentro de una plaza o un campamento</h3>
+      <figure>
+        <img src="img/columna-ejercito-convocar.webp" alt="Cómo sales, con Ejército marcado: debajo, Ejércitos que se están preparando aquí («Nadie de tu Facción está preparando un ejército aquí. Puedes convocar uno tú») y Quién puede unirse (se fija al convocar), con «abierto: se une quien llegue» marcado y «decide el Líder (10 s)»." width="440" height="288" loading="lazy">
+        <figcaption>Con «Ejército» marcado, la ventana de salida enseña los que se preparan aquí y quién podrá unirse al tuyo.</figcaption>
+      </figure>
+      <ol class="pasos">
+        <li>En la ventana de salida, marca <strong>Ejército</strong>.</li>
+        <li>Si alguien de tu Facción ya prepara uno ahí, pulsa <span class="boton">Unirme</span>: vas con la tropa y la carga que tengas marcadas.</li>
+        <li>Si no, elige <strong>quién puede unirse</strong> y pulsa <span class="boton">Convocar ejército</span>. Hace falta al menos una escuadra.</li>
+        <li>Los demás se unen desde su ventana de salida. Seguís todos dentro, sin límite de tiempo.</li>
+        <li>El Líder pulsa <span class="boton">Salir con el ejército</span> y salís juntos a la puerta, o <span class="boton">Cancelar</span> y nadie se mueve.</li>
+      </ol>
+      <table>
+        <tr><th>Quién puede unirse</th><th>Qué pasa</th></tr>
+        <tr><td><strong>Abierto</strong></td><td>Se une quien llegue.</td></tr>
+        <tr><td><strong>Decide el Líder</strong></td><td>Cada uno lo pide y el Líder tiene <strong>10 segundos</strong> para aceptarlo; si no contesta, es un no.</td></tr>
+      </table>
+      <p>Se fija al convocar y ya no cambia.</p>
+
+      <h3>Formarlo en el mapa</h3>
+      <p>Con tu columna personal en el mundo, abre la ventana <strong>Ejército</strong> (⚑ en el riel) y pulsa <span class="boton">Organizar ejército</span>, <em>abierto</em> o <em>decido yo</em>. Es una <strong>formación</strong>: se queda quieta hasta que sois <strong>3 héroes</strong>. Si en <strong>10 minutos</strong> no llegáis, se deshace.</p>
+
+      <h3>Unirse en el mapa</h3>
+      <p>Ve con tu columna personal hasta pegarte a un ejército o a una formación de tu Facción (a 2 de distancia o menos) y pulsa <span class="boton">Unirme</span> (o <span class="boton">Pedir unirme</span>) en su ficha. Los de tu Facción que hay ahora fuera están en la pestaña <a href="faccion.html#ventana">Ejércitos</a> de la Facción, con su botón para verlos en el mapa.</p>
+      <p>Al unirte aportas tu tropa, tu carro y tus víveres, y ya no decides el rumbo.</p>
+
+      <h3>El Líder</h3>
+      <ul>
+        <li><strong>Dirige</strong> el ejército con clics en el mapa, como una columna personal; nadie más lo mueve.</li>
+        <li>Puede <span class="boton">Acampar aquí</span> (parar la marcha), poner la marcha forzada, rellenar los víveres y mover el carro.</li>
+        <li>Contesta a los que piden unirse y puede <span class="boton">Ceder el mando</span> a otro.</li>
+        <li>No puede separarse sin ceder antes el mando. Si se desconecta, el mando pasa al más antiguo del ejército que siga conectado.</li>
+      </ul>
+
+      <h3>La ventana Ejército (⚑)</h3>
+      <p>A la izquierda, los <strong>integrantes</strong>: el Líder primero, con la tropa de cada uno. A la derecha, lo que toca hacer según tu papel, quién puede unirse, la carga y las caravanas.</p>
+      <figure>
+        <img src="img/columna-ventana-ejercito.webp" alt="La ventana Tu columna: 1 héroe, 0 hombres, acampado. A la izquierda, Integrantes: Arkanthos, Líder y tú, sin tropa. A la derecha, «Vas por tu cuenta», los botones Organizar ejército (abierto) y Organizar ejército (decido yo), y la Carga: nada." width="968" height="288" loading="lazy">
+        <figcaption>Yendo solo, la ventana se llama «Tu columna» y ofrece organizar un ejército.</figcaption>
+      </figure>
+
+      <h3>Separarse</h3>
+      <p><span class="boton">Separarme del ejército</span> te deja como columna personal donde estés, con tus escuadras, tu parte de los víveres y, como mucho, un carro de carga. No vuelves a ninguna parte solo: sigues tú.</p>
+
+      <h3>Caravanas enganchadas</h3>
+      <p>Solo un ejército lleva caravanas. Se enganchan al salir de su plaza (en la ventana de salida, «Para llevarte de esta plaza») y viajan a su paso y a su suerte: si el ejército pierde, cada una pierde la mitad de sus carros. Se sueltan <strong>dentro</strong> de una plaza, y al entrar en la suya vuelven solas a su flota.</p>
+
+      <h2 id="entrar">Entrar en una plaza o un campamento</h2>
+      <p>Hay dos sitios junto a un lugar: <strong>a la puerta</strong> (fuera, pegado a su borde) y <strong>dentro</strong> (después de pulsar <span class="boton">Entrar</span>).</p>
+      <figure>
+        <img src="img/columna-ficha-puerta.webp" alt="La ficha de Cnido vista desde su puerta: Tu asentamiento, Facción Sparta, nivel 1, sin muralla, con mercado, Protegida (le quedan 21 h), tiempo hasta allí unos 5 s; los botones Marchar aquí, Entrar y Llenar víveres, y debajo las ventanas Mercado, Almacén y Guarnición." width="330" height="436" loading="lazy">
+        <figcaption>La ficha de tu plaza con la columna a su puerta: entrar, llenar los víveres y, debajo, las ventanas que se usan sin entrar.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>A la puerta</strong> se reposta, se carga el carro y se comercia, pero no se defiende: sigues en el mapa y te pueden atacar.</li>
+        <li><strong>Dentro</strong> entras con todo lo tuyo y desapareces del mapa. Solo defiende lo que está dentro y es de su Facción, aliado o vasallo.</li>
+        <li>En tu <strong>residencia</strong>, la tropa vuelve a tu base y el carro se queda contigo hasta que lo vacíes. <strong>De visita</strong>, tu columna entra entera y sale contigo.</li>
+        <li>Un <strong>ejército</strong> entra solo en una plaza de su Facción, cuando su Líder pulsa <span class="boton">Entrar con el ejército</span>: se deshace en la puerta y cada héroe entra como si fuera solo. En un campamento se entra de uno en uno.</li>
+        <li>Si el lugar cae mientras estás dentro sin haberlo defendido, sales al mapa con todo lo tuyo.</li>
+      </ul>
+
+      <h2 id="perseguir">Perseguir</h2>
+      <p>En la ficha de una columna o una caravana enemiga que tengas a la vista: <span class="boton">Perseguir</span>. Tu columna va a cortarle el paso y, cuando estés a 2 o menos, podrás <span class="boton">Atacar</span>. Si sale de tu vista, entra en un lugar o no hay camino por tierra, la persecución se acaba.</p>
+      <ul>
+        <li>Personal persigue a personal, y ejército a ejército. Un ejército no persigue caravanas.</li>
+        <li>Herido, ni persigues ni atacas.</li>
+        <li>Marchar a otro sitio o <span class="boton">Dejar de perseguir</span> la suelta.</li>
+      </ul>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>«Te pasas de Liderazgo: quita escuadras para poder salir.»</summary><div><p>La tropa marcada pasa de tu Liderazgo. Quita alguna escuadra, o sube de nivel a tu héroe para tener más (<a href="reclutamiento.html#liderazgo">Liderazgo</a>).</p></div></details>
+      <details><summary>«No tienes tropa libre en la plaza (la de guarnición no sale).»</summary><div><p>Tus escuadras están en la guarnición, o no tienes. Sácalas de la guarnición en <a href="gobierno.html#guarnicion">Defensa</a> o sal solo.</p></div></details>
+      <details><summary>Mi tropa deserta en el mapa</summary><div><p>Te has quedado sin víveres. Rellénalos en un campamento de mercenarios o en una plaza de tu Facción.</p></div></details>
+      <details><summary>Mi columna va muy lenta</summary><div><p>Marca el paso lo más lento que llevas: una escuadra pesada, una caravana enganchada o la Caravana de Fundación. Pasa el ratón por las flechas de velocidad para ver quién es.</p></div></details>
+      <details><summary>«Solo el Líder decide a dónde va el ejército.»</summary><div><p>Vas en un ejército y no eres su Líder. Pídele que marche, o sepárate.</p></div></details>
+      <details><summary>«Solo se une una columna personal: sepárate de la tuya antes.»</summary><div><p>Para unirte en el mapa tienes que ir por tu cuenta. Sal antes del ejército o de la formación en la que vas.</p></div></details>
+      <details><summary>«Estás a…: hay que estar a 2 o menos, uno junto al otro.»</summary><div><p>Marcha hasta pegarte al ejército y vuelve a pulsar Unirme.</p></div></details>
+      <details><summary>«Esa columna no admite a nadie más.»</summary><div><p>El ejército salió cerrado o es una columna personal. Pide a su Líder que convoque otro, o forma uno.</p></div></details>
+      <details><summary>Mi formación se ha deshecho</summary><div><p>No llegasteis a 3 héroes en 10 minutos. Vuelve a organizarla cuando estén cerca los otros dos.</p></div></details>
+      <details><summary>«Un ejército y una columna personal no combaten entre sí»</summary><div><p>Solo os podéis inspeccionar. Para atacar a un ejército hace falta otro ejército.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="mapa.html"><small>← Anterior</small>El mapa del mundo</a>
+        <a class="despues" href="bandidos.html"><small>Siguiente →</small>Bandidos y combate</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#salir">Salir al mundo</a></li>
+        <li><a href="#lleva">Lo que llevas</a></li>
+        <li><a href="#velocidad">La velocidad</a></li>
+        <li><a href="#viveres">Los víveres</a></li>
+        <li><a href="#carro">El carro</a></li>
+        <li><a href="#ejercito">El ejército</a></li>
+        <li><a href="#entrar">Entrar</a></li>
+        <li><a href="#perseguir">Perseguir</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: la ventana Salir del campamento Llanura costera meridional, con su barra de velocidad, en la partida local, 2026-12-08; la ventana «Salir de Cnido» de Arkanthos (sin tropa libre), personal y con «Ejército» marcado; fuera, a la puerta de Cnido y sin
+       tropa: Lo que llevas, la ventana Ejército, la barra de víveres (con su marcha forzada puesta), la ficha de la plaza y su Almacén, 2026-12-07.
+       Fuentes (para mantener esta página): src/ui/ventanaSalida.ts (lugares de salida, loadout, Liderazgo), src/ui/salidaComoEjercito.ts y
+       src/ui/convocatoria.ts (convocar, unirse, partir, cancelar), src/ui/panelColumna.ts (Lo que llevas, orden de combate), src/ui/ejercitos.ts
+       (ventana Ejército, organizar, unirse en campo y sus motivos, ceder, separarse), src/ui/velocidadColumna.ts (flechas y colores),
+       src/ui/interaccionAjena.ts (perseguir y sus motivos), src/ui/panelCarro.ts, src/ui/almacenPuerta.ts, src/main.ts (Llenar víveres y Entrar con el ejército en la ficha). En el motor: Movimiento_Ejercitos.md §3 (salir; ración del
+       campamento cada MERCENARIOS.racion.cadaMinutos = 30), §4.1 (velocidad mínima, marcha forzada), §4.3 (pendiente, vados, rodear plazas),
+       §6 (víveres 35 por héroe, ×1,5 con Logística de campaña, consumo en marcha y parado, hambre), §8 (repostar), §9 (caravanas adjuntas),
+       §10 (unirse, separarse, formación de 3 en 10 min), §11 (a la puerta y dentro), §7 (perseguir); Combate.md bloque MILITAR (moral +5, −20,
+       deserción 5 %); Heroe_Y_Tropa.md (velocidades de tropa); Comercio_Caravanas.md (ANIMAL_CATALOGO, CARAVANA_CATALOGO.construccion 10,
+       factorCamino 0,5). -->
+</body>
+</html>

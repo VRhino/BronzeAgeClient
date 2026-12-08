@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gobierno y defensa — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Tu plaza</div>
+      <h1>Gobierno y defensa</h1>
+      <p class="entradilla">Una plaza se lleva entre varios: cada <strong>cargo</strong> tiene su parte, y entre todos deciden quién entra, quién la defiende y qué murallas levanta. Todo esto está en dos botones de la <a href="plaza-dentro.html#ventanas">barra de ventanas</a>: <strong>Gobierno</strong> y <strong>Defensa</strong>.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>El <strong>Rey</strong> nombra al <strong>Gobernador</strong>, y el Gobernador nombra al resto de cargos. Solo pueden tener cargo quienes <strong>residen</strong> en la plaza.</li>
+          <li>Cada cargo puede activar <strong>políticas</strong>: ventajas que duran un tiempo.</li>
+          <li>La <strong>guarnición</strong> defiende la plaza aunque no estés conectado. Hace falta un Barracón o una Galería de tiro.</li>
+          <li>La <strong>muralla</strong> se levanta sola donde toca; tú eliges su nivel. La <strong>puerta</strong> decide quién puede entrar.</li>
+        </ul>
+      </div>
+
+      <h2 id="cargos">Los cargos</h2>
+      <p>Abre <strong>Gobierno › Cargos</strong>. Cada cargo es una silla con quien la ocupa o <em>Vacante</em>. Quien puede nombrar ve un lápiz ✎ (o un ＋ en una vacante): elige a un ciudadano y pulsa ✓.</p>
+      <figure>
+        <img src="img/gobierno-cargos.png" alt="La ventana Gobierno en la pestaña Cargos: «Cargos de Cnido 1/5», con Arkanthos de Gobernador y Maestro de Obras, Tesorero, Maestro de Caravanas y General vacantes, cada uno con un botón +. Debajo, «Residentes y participación» con tres residentes." width="612" height="458" loading="lazy">
+        <figcaption>Los cargos de Cnido: Arkanthos es el Gobernador y los otros cuatro están vacantes (1/5). Debajo, los tres residentes de la plaza.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Cargo</th><th>Lo nombra</th><th>Qué hace</th></tr>
+        <tr><td><strong>Gobernador</strong></td><td>El Rey</td><td>Manda en la plaza: nombra a los demás cargos, construye, fija la puerta y veta, cambia el nombre, pide la subida de nivel y puede activar cualquier política.</td></tr>
+        <tr><td><strong>Maestro de Obras</strong></td><td>El Gobernador</td><td>Construye a mano y ordena la cola de obras. Levanta y mejora la muralla. Activa las políticas de obras.</td></tr>
+        <tr><td><strong>Tesorero</strong></td><td>El Gobernador</td><td>Fija la <strong>reserva</strong> de recursos (lo que la construcción automática no puede gastar), puede pausar el consumo y activa las políticas de comercio y caravanas.</td></tr>
+        <tr><td><strong>Maestro de Caravanas</strong></td><td>El Gobernador</td><td>Da, cambia y cancela los encargos de las caravanas de la plaza. No tiene políticas.</td></tr>
+        <tr><td><strong>General</strong></td><td>El Gobernador</td><td>Puede cerrar el reclutamiento a los ciudadanos y activa las políticas militares.</td></tr>
+      </table>
+      <ul>
+        <li>El cargo es para un <strong>ciudadano que reside en la plaza</strong>. Un mismo héroe puede tener varios.</li>
+        <li>El Rey nombra al Gobernador desde cualquier sitio; el Gobernador, para nombrar a los demás, tiene que estar <strong>dentro</strong> de la plaza.</li>
+        <li>Quien funda la plaza es su primer Gobernador.</li>
+        <li>Un cargo se queda <strong>vacante</strong> en cuanto su titular deja de residir en la plaza.</li>
+      </ul>
+      <p>Debajo de los cargos está la lista de los <strong>residentes</strong> de la plaza.</p>
+
+      <h2 id="politicas">Las políticas</h2>
+      <p>En <strong>Gobierno › Políticas</strong>. Cada cargo tiene unas casillas para políticas y un catálogo propio. Cada política sale como una carta con sus efectos: en <span style="color:#7fb069">verde</span> lo que favorece a la plaza y en <span style="color:#d9534f">rojo</span> lo que la castiga. Las casillas de arriba a la derecha de cada cargo dicen cuántas lleva en vigor de las que le caben.</p>
+      <figure>
+        <img src="img/gobierno-politicas.png" alt="La ventana Gobierno en la pestaña Políticas. El Gobernador, Arkanthos, tiene en vigor Vía Rápida de Construcción, con 87 minutos y su barra, y lista para activar Edicto de Cosecha, +50 %, con el botón Activar; debajo, «De los otros cargos · 12». Tesorero, Maestro de Obras y General: «vacante: sin titular no se activa ninguna»." width="612" height="646" loading="lazy">
+        <figcaption>Las políticas de Cnido: el Gobernador lleva <em>Vía Rápida de Construcción</em> en vigor (le quedan 87 min) y puede activar <em>Edicto de Cosecha</em>. Los demás cargos están vacantes y no activan ninguna.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Cargo</th><th>Casillas</th><th>Ejemplos</th></tr>
+        <tr><td>Gobernador</td><td>2, y más al subir el nivel de la Facción</td><td>Las suyas, como <em>Vía Rápida de Construcción</em> o <em>Edicto de Cosecha</em>, y las de los demás cargos, desplegando <strong>De los otros cargos</strong>.</td></tr>
+        <tr><td>Tesorero</td><td>2</td><td><em>Comercio Abierto</em>, <em>Ampliación de Flota</em>, <em>Rutas Rápidas</em>…</td></tr>
+        <tr><td>Maestro de Obras</td><td>1</td><td><em>Plazas Mayores</em> (más crecimiento), <em>Postura Defensiva</em> (muralla más rápida)… Algunas cambian también cómo se reparte la ciudad.</td></tr>
+        <tr><td>General</td><td>1</td><td><em>Leva Forzosa</em> (reclutar más barato), <em>Levas de guarnición</em> (más guarnición).</td></tr>
+      </table>
+      <div class="aviso ojo"><p>Una política <strong>dura un tiempo fijo y no se puede cancelar</strong>. Mira bien sus efectos en rojo antes de activarla.</p></div>
+      <div class="aviso nota"><p>Un cargo <strong>vacante</strong> no activa ninguna política: sin titular, sus casillas se quedan vacías.</p></div>
+
+      <h2 id="residencia">Residir en la plaza</h2>
+      <p>La <strong>casa</strong> del <a href="plaza-dentro.html#blason">blasón</a> abre tu residencia:</p>
+      <ul>
+        <li>Si la plaza es de tu Facción y no vives en ella, <span class="boton">Hacerla mi base</span> te muda aquí. Tu tropa y tu almacén personal vienen contigo.</li>
+        <li>Si vives en ella, <strong>Dejar</strong> te manda al campamento de mercenarios más cercano, sin salir de tu Facción.</li>
+      </ul>
+      <div class="aviso ojo"><p>Entre una mudanza y la siguiente tienen que pasar <strong>3 días</strong> (la primera es libre). Al mudarte pierdes los cargos que tenías en la plaza que dejas, y tu tropa sale de su guarnición.</p></div>
+
+      <h2 id="capital">La capital</h2>
+      <p>La <strong>corona</strong> del blasón dice si la plaza es la capital de la Facción. El <strong>Rey</strong> puede designar capital una plaza que tenga un <strong>Palacio</strong>. Si no hay ninguna designada, la capital es la plaza que lleva más tiempo en la Facción.</p>
+      <div class="aviso nota"><p>Importa: cuanto más lejos de la capital está una plaza, <strong>más mantenimiento paga</strong>.</p></div>
+
+      <h2 id="guarnicion">La guarnición</h2>
+      <p>En <strong>Defensa › Guarnición</strong>. Son escuadras que dejas a cargo de la plaza: <strong>la defienden siempre</strong>, aunque estés herido o desconectado. No salen de ella, ni escoltan, ni atacan.</p>
+      <ul>
+        <li><strong>Si resides</strong>, dejas escuadras de tu campamento. Mientras están en la guarnición no puedes llevártelas de campaña.</li>
+        <li><strong>De visita</strong> en una plaza de tu Facción, dejas escuadras de la columna con la que entraste; luego las recoges desde dentro.</li>
+        <li><strong>Con tu columna a la puerta</strong>, desde la ficha de la plaza en el mapa, las dejas o las recoges sin entrar.</li>
+      </ul>
+      <p>Cada héroe tiene un <strong>cupo</strong>, medido en Liderazgo:</p>
+      <table>
+        <tr><th>Suma cupo</th><th>Cuánto</th></tr>
+        <tr><td>Barracón y Galería de tiro</td><td>7, 14 o 22 cada uno, según su nivel</td></tr>
+        <tr><td>Caballerizas</td><td>0, 14 o 32, según su nivel</td></tr>
+        <tr><td>Muralla completa</td><td>+10 (empalizada), +15 (piedra) o +20 (adarve)</td></tr>
+        <tr><td>Política <em>Levas de guarnición</em></td><td>+14</td></tr>
+      </table>
+      <div class="aviso ojo"><p><strong>Sin Barracón ni Galería de tiro no hay guarnición</strong>, aunque tengas muralla.</p></div>
+      <figure>
+        <img src="img/defensa-guarnicion.png" alt="La ventana Defensa en la pestaña Guarnición: «Guarnición · 0 escuadras», «Tu cupo 0 / 0», y el aviso de que el cupo es 0 porque la plaza necesita un Barracón o una Galería de tiro." width="612" height="270" loading="lazy">
+        <figcaption>Cnido aún no tiene Barracón ni Galería de tiro: el cupo es 0 / 0 y la ventana lo avisa.</figcaption>
+      </figure>
+
+      <h2 id="muralla">La muralla</h2>
+      <p>En <strong>Defensa › Muralla</strong>. <strong>No eliges dónde va</strong>: el juego traza el anillo alrededor de la ciudad. Tú eliges su nivel y la encargas. Lo hacen el Gobernador o el Maestro de Obras.</p>
+      <div class="aviso nota"><p>La pestaña <strong>Muralla</strong> sale cuando la plaza llega a <strong>nivel 2</strong> (o si ya tiene muralla). En una plaza de nivel 1, Defensa solo trae Guarnición y Puerta.</p></div>
+      <table>
+        <tr><th>Nivel</th><th>Pide la plaza a nivel</th><th>Defensa máxima</th></tr>
+        <tr><td><strong>Empalizada</strong></td><td>2</td><td>×1,3</td></tr>
+        <tr><td><strong>Muro de piedra</strong></td><td>3</td><td>×1,8</td></tr>
+        <tr><td><strong>Adarve</strong></td><td>4</td><td>×2,5</td></tr>
+      </table>
+      <ul>
+        <li>Se levanta <strong>celda a celda</strong>, y cada celda cuesta madera y piedra. El plano de la ventana enseña lo que está en pie, lo que se levanta y lo que falta.</li>
+        <li>La defensa se reparte entre las <strong>puertas</strong>: <strong>con menos puertas, defiende más</strong>. Amurallar pronto da una fortaleza; amurallar tarde, una ciudad grande con más frentes.</li>
+        <li>Un anillo a medio levantar <strong>casi no defiende</strong>. Mientras mejoras o amplías uno, sigue defendiendo el que ya estaba en pie.</li>
+        <li>Cada celda en pie suma al <strong>mantenimiento</strong> de la plaza.</li>
+        <li>Para <strong>ampliar</strong> con un anillo más grande, el anterior tiene que estar cerrado y debe haber al menos 6 edificios fuera de él.</li>
+        <li>Para subir la plaza al <strong>nivel 4</strong> hace falta un muro de piedra completo.</li>
+      </ul>
+      <div class="aviso nota"><p>Un anillo que <strong>nunca se ha cerrado</strong> se puede abandonar (solo el Gobernador), sin recuperar lo gastado. Uno que ya se cerró no se destruye: si lo dañan en una conquista, se repara solo con la obra.</p></div>
+
+      <h2 id="puerta">La puerta</h2>
+      <p>En <strong>Defensa › Puerta</strong>. Decide <strong>quién puede entrar</strong> en la plaza. Cada grupo tiene un candado: púlsalo para abrirlo o cerrarlo y luego <span class="boton">Fijar la puerta</span>.</p>
+      <table>
+        <tr><th>Grupo</th><th>Quiénes son</th><th>De serie</th></tr>
+        <tr><td><strong>Aliados</strong></td><td>Facciones con alianza o vasallaje con la tuya.</td><td>Abierta</td></tr>
+        <tr><td><strong>Neutrales</strong></td><td>Las demás Facciones y los héroes sin Facción.</td><td>Cerrada</td></tr>
+        <tr><td><strong>Enemigos</strong></td><td>Facciones en guerra con la tuya.</td><td>Cerrada</td></tr>
+        <tr><td><strong>Aedas</strong></td><td>Los Aedas que van de plaza en plaza.</td><td>Abierta</td></tr>
+      </table>
+      <figure>
+        <img src="img/defensa-puerta.png" alt="La ventana Defensa en la pestaña Puerta: «Puerta de Cnido, cerrada a 2 de 4 · fijada» y la etiqueta «los tuyos, siempre»; cuatro candados: Neutrales cerrada, Aliados abierta, Enemigos cerrada, Aedas abierta; el botón Fijar la puerta; Vetados 0, «Nadie vetado»; y Reabastecer a los aliados con «Almacén cerrado a los aliados» y su interruptor." width="612" height="596" loading="lazy">
+        <figcaption>La puerta de Cnido, tal como viene de serie: cerrada a neutrales y enemigos. Debajo, los vetados y el almacén para los aliados.</figcaption>
+      </figure>
+      <ul>
+        <li>Los de tu <strong>Facción</strong> y los <strong>residentes</strong> entran siempre.</li>
+        <li>La fijan el Gobernador (dentro de la plaza) o el Rey (desde cualquier sitio). No cuesta nada ni caduca: vale lo último que se fijó.</li>
+        <li>El Gobernador puede además <strong>vetar</strong> a jugadores concretos. A un residente no se le puede vetar.</li>
+      </ul>
+      <div class="aviso ojo"><p>Cerrar la puerta o vetar a alguien <strong>lo echa al momento</strong>, con todo lo suyo, si estaba dentro de la plaza, de sus pueblos o de sus avanzadas.</p></div>
+      <h3 id="aliados">Reabastecer a los aliados</h3>
+      <p>Al final de la pestaña Puerta. Los ejércitos de tu Facción reponen víveres en la plaza siempre; los de una Facción <strong>aliada</strong>, solo si abres el almacén con el interruptor. Lo que se llevan sale del almacén de la plaza. Lo cambian el Gobernador o el Tesorero, estando dentro. Los neutrales y los enemigos nunca reponen.</p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No puedo nombrar a alguien para un cargo</summary><div><p>Tiene que ser ciudadano de tu Facción y residir en la plaza. Y si no eres el Rey, solo el Gobernador nombra, estando dentro de la plaza (y solo si ya hay Gobernador).</p></div></details>
+      <details><summary>El cupo de guarnición está a 0</summary><div><p>La plaza no tiene Barracón ni Galería de tiro en pie. Construye uno.</p></div></details>
+      <details><summary>No puedo sacar una escuadra de la plaza</summary><div><p>Está en la guarnición. Retírala de la guarnición antes de salir.</p></div></details>
+      <details><summary>No me deja encargar la muralla</summary><div><p>Mira el nivel de la plaza (empalizada 2, piedra 3, adarve 4), que seas Gobernador o Maestro de Obras y que no haya otro anillo a medio hacer.</p></div></details>
+      <details><summary>En Defensa no sale la pestaña Muralla</summary><div><p>La plaza aún es de nivel 1. La pestaña aparece al subir a nivel 2.</p></div></details>
+      <details><summary>No puedo mudarme</summary><div><p>Han pasado menos de 3 días desde tu última mudanza, la plaza no es de tu Facción, te han vetado o hay una batalla en ella.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="plaza-dentro.html"><small>← Anterior</small>La plaza por dentro</a>
+        <a class="despues" href="reclutamiento.html"><small>Siguiente →</small>Reclutamiento</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#cargos">Los cargos</a></li>
+        <li><a href="#politicas">Las políticas</a></li>
+        <li><a href="#residencia">Residir en la plaza</a></li>
+        <li><a href="#capital">La capital</a></li>
+        <li><a href="#guarnicion">La guarnición</a></li>
+        <li><a href="#muralla">La muralla</a></li>
+        <li><a href="#puerta">La puerta</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: tomadas en Cnido (Sparta, nivel 1) con el Gobernador Arkanthos, 2026-12-07; src/ui/panelMuralla.ts (visible: nivel ≥ 2 o con
+       recintos), src/ui/panelAliados.ts (reabastecer aliados: Gobernador o Tesorero residentes y presentes).
+       Fuentes (para mantener esta página): src/ui/panelCentro.ts (htmlCargosPlaza: cinco cargos, quién nombra), src/ui/panelTesoreria.ts (reserva y
+       políticas), src/ui/panelResidencia.ts, src/ui/panelGuarnicion.ts, src/ui/panelMuralla.ts, src/ui/panelPuerta.ts, src/ui/cargosPlaza.ts
+       (General y Tesorero: cerrar reclutamiento, pausar consumo). En el motor: Diplomacia_Facciones.md §3.4 (cargos locales: residir, Gobernador
+       presente), §3.7 (capital con Palacio), §4.1-4.3 (residencia, cooldown 3 días, puerta por grupos, vetos, expulsión) y bloque CIUDADANIA;
+       Economia_Construccion.md §14.6 (POLITICAS: slots 2/2/1/1, catálogo); Murallas.md (niveles 2/3/4, bono 1,3/1,8/2,5 entre puertas, arrabal 6,
+       abandonar, nivel 4 pide piedra); Heroe_Y_Tropa.md §7 (GUARNICION). -->
+</body>
+</html>

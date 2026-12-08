@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El campamento — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Primeros pasos</div>
+      <h1>El campamento</h1>
+      <p class="entradilla">Tu héroe nace dentro de un <strong>campamento de mercenarios</strong>, y ese es su primer hogar. Aquí consigues tu primera tropa, compras lo que necesitas y te preparas para salir al mundo.</p>
+      <figure>
+        <img src="img/campamento.webp" alt="Un campamento de mercenarios visto en 3D desde arriba, dentro de su empalizada: la taberna en el centro, el mercado con sus puestos de colores, las tiendas y el barracón. Arriba a la izquierda, el blasón: Campamento de mercenarios, Tu residencia, 7 residentes. Arriba a la derecha, los botones, la tarjeta Tu primera plaza (Únete a una Facción) y las misiones. Abajo, Salir al mundo, el riel con cinco botones y el minimapa." width="1920" height="1080" loading="lazy">
+        <figcaption>Recién nacido en el campamento: es tu residencia, y la tarjeta de la derecha ya te dice el primer paso.</figcaption>
+      </figure>
+
+      <div class="resumen">
+        <strong>Tus primeros pasos aquí</strong>
+        <ol>
+          <li>Abre <strong>Tropa</strong> y pide prestada tropa gratis para empezar.</li>
+          <li>Abre <strong>Facción</strong>, en la barra de arriba, para crear una o pedir entrar en una.</li>
+          <li>Cuando estés listo, pulsa <span class="boton">Salir al mundo</span>, abajo a la izquierda.</li>
+        </ol>
+      </div>
+
+      <h2 id="pantalla">La pantalla</h2>
+      <p>El campamento se ve en 3D detrás de todo, y encima tienes estas piezas:</p>
+      <figure>
+        <img src="img/campamento-pantalla.webp" alt="La pantalla del campamento con el ratón sobre la taberna, que enseña su nombre, «Taberna». Arriba a la izquierda, el blasón: Campamento de mercenarios, Tu residencia, 7 residentes. Arriba a la derecha, los botones, la tarjeta Tu primera plaza (2/6, «Al Fondo le faltan 59 de madera, 3 de piedra y 3 de trigo…», con Salir al mundo) y Misiones 3/3. Abajo a la izquierda, Salir al mundo; en el centro, el riel con siete botones; a la derecha, el minimapa del campamento." width="1920" height="1080" loading="lazy">
+        <figcaption>La pantalla del campamento, con el ratón sobre la taberna. Tu almacén y tu carro no salen arriba porque están vacíos.</figcaption>
+      </figure>
+      <ol class="pasos">
+        <li><strong>El blasón</strong>, arriba a la izquierda: te dice si este campamento es <em>Tu residencia</em> o estás <em>De paso</em>, y cuántos héroes residen en él.</li>
+        <li><strong>Tu almacén y tu carro</strong>, arriba en el centro: lo que tienes guardado y lo que llevas encima. Solo salen si tienen algo.</li>
+        <li><strong>Los botones del jugador</strong>, arriba a la derecha: lo tuyo, estés donde estés. <em>Base</em> (tu héroe, tus escuadras y tu carro; también con la tecla <span class="tecla">B</span>), <em>Facción</em>, <em>Misiones</em>, <em>Avisos</em>, <em>Crónica</em> y <em>Mapa</em> (el <a href="mapa.html#mapa2d">mapa del mundo en 2D</a>). En la esquina, el círculo con tus iniciales abre el <a href="acceso.html#menu">menú de la esquina</a>.</li>
+        <li><strong>El campamento en 3D</strong>, de fondo. Pasa el ratón por un edificio para ver su nombre y púlsalo para abrir lo que se hace en él: la taberna abre la Taberna, el mercado abre el Mercado y los edificios militares abren la Tropa.</li>
+        <li><strong>Tus misiones</strong>, a la derecha, bajo los botones: el seguimiento de las que llevas.</li>
+        <li><strong>Salir al mundo</strong>, abajo a la izquierda.</li>
+        <li><strong>El riel</strong>, abajo en el centro: un botón por cada ventana del campamento. Pulsa uno para abrirla y otra vez (o <span class="tecla">Esc</span>) para cerrarla.</li>
+        <li><strong>El minimapa</strong>, abajo a la derecha: pulsa en él para llevar la vista a ese punto.</li>
+      </ol>
+
+      <h2 id="residir">Residir o estar de paso</h2>
+      <p>Tu héroe <strong>reside</strong> en un sitio: al nacer, en este campamento. Residir es lo que te deja usarlo a fondo. Si entras en otro campamento, estás <strong>de paso</strong>.</p>
+      <table>
+        <tr><th>Puedes…</th><th>Residiendo</th><th>De paso</th></tr>
+        <tr><td>Pedir tropa prestada y reclutar</td><td>Sí</td><td>No</td></tr>
+        <tr><td>Usar tu almacén personal</td><td>Sí</td><td>No</td></tr>
+        <tr><td>Comprar en el mercado</td><td>Sí, con el oro del almacén o del carro</td><td>Sí, con el oro del carro de tu columna</td></tr>
+        <tr><td>Llenar los víveres, gratis</td><td>Sí (se llenan solos al entrar)</td><td>Sí</td></tr>
+        <tr><td>Comprar y vender en la Armería</td><td>Sí</td><td>Sí</td></tr>
+      </table>
+      <p>Para cambiar de residencia, pulsa <span class="boton">Residir aquí</span> en la ventana Resumen de otro campamento.</p>
+      <div class="aviso ojo"><p>Si te mudas, el campamento donde te prestaron tropa <strong>te la retira</strong>, esté donde esté. El juego te avisa antes de confirmar.</p></div>
+      <div class="aviso nota"><p>Tu <strong>almacén personal</strong> (hasta 2.000 de carga) solo se usa donde resides, o con tu columna a su puerta. Si te mudas, se va contigo.</p></div>
+
+      <h2 id="ventanas">Las ventanas del campamento</h2>
+      <p>Algunas solo aparecen cuando sirven para algo: <em>Mercenarios</em>, si hay alguien ofreciéndose; <em>Fondo</em>, si tu Facción aún no tiene plaza; <em>Taberna</em>, si tienes Facción.</p>
+
+      <h3 id="resumen">Resumen</h3>
+      <p>Cuántos residentes hay y si resides aquí, tu tropa y dónde está cada escuadra, lo que hay en tu almacén y los edificios del campamento. Si no resides aquí, está el botón <span class="boton">Residir aquí</span>.</p>
+      <figure>
+        <img src="img/campamento-resumen.webp" alt="La ventana Resumen: Residentes 7, Resides aquí Sí; Tu tropa: «No tienes tropa. En la pestaña Tropa te prestan una»; Tu almacén: Nada; Edificios del campamento: Taberna, Vivienda, Mercado, Barracón, Armería." width="608" height="311" loading="lazy">
+        <figcaption>El Resumen de un héroe recién nacido: aún sin tropa ni nada en el almacén.</figcaption>
+      </figure>
+
+      <h3 id="tropa">Tropa</h3>
+      <p>Todas las tropas, ordenadas en carriles según el edificio donde se reclutan. Pasa el ratón por una para ver qué pide y púlsala para abrir su ficha. Solo se usa en el campamento donde resides.</p>
+      <figure>
+        <img src="img/campamento-tropa.webp" alt="La ventana Tropa: arriba, 160/160 reclutas, Pagar con Mi almacén personal (0 de oro) y Ver todas las conexiones. En el carril Campamento de la Era I (Reinos palaciales, era del mundo), tres tarjetas: Granjeros y Leñadores (escalón 1, 30 hombres) y Milicia de lanceros (escalón 2, 25 hombres), las tres con «Te la prestan gratis»." width="1892" height="596" loading="lazy">
+        <figcaption>Al nacer solo sale el carril del Campamento, con las tres tropas que te prestan.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Tropa prestada (gratis).</strong> En el carril del Campamento hay tres tropas que te prestan sin coste para que aprendas a usar soldados: <strong>Milicia de lanceros</strong>, <strong>Leñadores</strong> y <strong>Granjeros</strong>. Pulsa <span class="boton">Pedir prestada</span>. Si pierdes hombres, <span class="boton">Reponer las prestadas</span> las vuelve a llenar gratis. Pero la tropa prestada <strong>no gana experiencia</strong> y se retira si dejas de residir aquí.</li>
+        <li><strong>Reclutar (con oro).</strong> Las tropas de los edificios militares del campamento se pagan solo con oro, con el equipo incluido. Eliges si pagas con <em>Mi almacén personal</em> o con <em>El carro de mi columna</em>. Arriba ves cuántos <strong>reclutas</strong> le quedan al campamento: se rellenan con el tiempo, unos 10 por hora.</li>
+      </ul>
+      <figure>
+        <img src="img/campamento-prestada.webp" alt="La ficha de la Milicia de lanceros: Campamento, Era I, escalón 2, escuadra de 25. Préstamo: gratis, la escuadra no gana experiencia. En campaña: poder 2, velocidad 30, Liderazgo 14. Combate: 800 de vida, un golpe cada 1,5 s, alcance 2 m, daño perforante 64. Abajo, el botón Pedir prestada · 25 hombres, gratis." width="606" height="350" loading="lazy">
+        <figcaption>La ficha de una tropa prestada, con el botón para pedirla.</figcaption>
+      </figure>
+      <p>Si una tropa sale bloqueada, la ficha te dice por qué:</p>
+      <table>
+        <tr><th>Dice…</th><th>Significa</th></tr>
+        <tr><td>Falta el edificio</td><td>Este campamento no tiene el edificio de esa tropa. Su carril sale plegado.</td></tr>
+        <tr><td>El campamento aún no la ofrece</td><td>Nadie ha descubierto todavía su tecnología. Un campamento empieza a ofrecer una tropa <strong>72 horas</strong> después de que la descubra la primera Facción, o en cuanto la tiene la mitad de las Facciones vivas.</td></tr>
+        <tr><td>Su Era aún no empieza</td><td>Es de una época del mundo que todavía no ha llegado.</td></tr>
+        <tr><td>Ya tienes su escuadra</td><td>Un héroe tiene <strong>una escuadra por tropa</strong>.</td></tr>
+      </table>
+      <div class="aviso consejo"><p>Mientras tu Facción <strong>no tenga ninguna plaza</strong>, reclutar en el campamento te sale un 40 % más barato. Y si reclutas con tu columna esperando a la puerta, la escuadra nueva se une a ella directamente si te llega el Liderazgo.</p></div>
+
+      <h3 id="mercado">Mercado</h3>
+      <p>Elige un bien de la lista y verás lo que hay en venta, lo que tienes, tu oro y el precio por unidad. Ajusta la cantidad con el número o la barra: el juego te dice cuánto pagas, cuánto oro te queda y cuánto tendrás. Si no te alcanza o no cabe todo, el campamento te vende lo que puede y te lo dice.</p>
+      <ul>
+        <li><strong>Residiendo</strong>, compras para tu almacén o para tu carro. La madera y la piedra tienen un <strong>cupo diario</strong>. El trigo no va al carro.</li>
+        <li><strong>De paso</strong>, compras con el oro del carro de tu columna y va a ese carro, sin cupo diario. El trigo no se vende al carro.</li>
+        <li><strong>¿Y el trigo para el camino?</strong> No hace falta comprarlo: en cualquier campamento llenas los <strong>víveres</strong> gratis. En tu residencia se llenan solos al entrar; desde el mapa, con tu columna a la puerta, tienes el botón de víveres.</li>
+      </ul>
+      <figure>
+        <img src="img/campamento-mercado.webp" alt="La ventana Mercado: en una línea, Pagar con Mi almacén personal o Tu carro, los dos con 0 de oro. Siete bienes con lo que hay en venta y su precio en oro por unidad: cobre 100 a 11,7; estaño 100 a 23,4; hierro 100 a 15,6; madera 300 a 3,9; piedra 60 a 4,7; piel 100 a 7,8; trigo 300 a 5,8. Elegida la madera: en venta 300, tienes 0, tu oro 0, precio 3,9, y «No te llega el oro ni para una unidad»." width="968" height="371" loading="lazy">
+        <figcaption>Al nacer no tienes oro: el mercado te avisa de que no llega ni para una unidad.</figcaption>
+      </figure>
+
+      <h3 id="armeria">Armería</h3>
+      <p>Una tienda de equipo para tu héroe: armas, armaduras y monturas que no piden tecnología. Se compra y se vende con tus <strong>monedas</strong> (no con el oro). Aquí no se forja: la forja está en las plazas.</p>
+      <figure>
+        <img src="img/campamento-armeria.webp" alt="La ventana Armería: «La Armería del campamento solo compra y vende: armaduras de recluta, armas y monturas que no piden tecnología. Lo mejor está en las plazas». 1500 monedas y 1 de 72 en el inventario. A la izquierda, Comprar, con las pestañas Armas, Armaduras (abierta) y Monturas, la casilla «Solo lo de tu clase (Espada corta y escudo mediano)» marcada y diez piezas de armadura. A la derecha, Vender, con la rejilla de tu inventario y un vale." width="1892" height="644" loading="lazy">
+        <figcaption>Compras a la izquierda; a la derecha, tu inventario para vender.</figcaption>
+      </figure>
+
+      <h3 id="mercenarios">Mercenarios</h3>
+      <p>Solo aparece si hay héroes ofreciéndose en el tablón del campamento. Desde aquí puedes contratarlos. Recuerda que naciste con un <a href="heroe.html#nace">vale de contrato de 7 días</a>: tu primer contrato es gratis.</p>
+      <figure>
+        <img src="img/campamento-mercenarios.webp" alt="La ventana Mercenarios: el Tablón de mercenarios, ordenado por renombre o precio, y arriba Pagar con Tu vale de 7 días, Tu almacén personal, Tu carro o Tus monedas (1500). Cinco héroes a sueldo (Orin, Jorvik, Dessa 2, Arkan 4 y Yara 2), cada uno con su equipo, su renombre, sus atributos, el plazo y el precio (1 día, 3 días o 7 días gratis), el trabajo Para mí, «Entra en tu Séquito: plaza 1 de 1» y el botón Contratar · gratis con tu vale." width="1892" height="800" loading="lazy">
+        <figcaption>Con el vale de 7 días, cualquiera de ellos te sale gratis la primera vez.</figcaption>
+      </figure>
+
+      <h3 id="fondo">Fondo</h3>
+      <p>Solo aparece si tienes Facción y tu Facción todavía no tiene ninguna plaza. Es la hucha común para comprar la <strong>Caravana de Fundación</strong>, la que hace falta para fundar la primera plaza.</p>
+      <ol class="pasos">
+        <li>Cada material del precio tiene su fila, con lo reunido y lo que falta. Pulsa el botón <strong>+</strong> para aportar de tu almacén (o de tu carro) de 10 en 10, o lo que te quede si es menos, o <span class="boton">Aportar todo lo que llevas</span>.</li>
+        <li>Lo que pusiste tú lo puedes retirar con el botón <strong>−</strong>, también de 10 en 10, mientras no se gaste.</li>
+        <li>Cuando todo está completo, cualquiera de la Facción pulsa <span class="boton">Comprar caravana</span>.</li>
+        <li>La caravana espera dentro del campamento hasta que un ejército de tu Facción se la lleve al salir.</li>
+      </ol>
+      <figure>
+        <img src="img/campamento-fondo.webp" alt="La ventana Fondo antes de aportar: Precio de la caravana 0 de 76. Madera 0 de 64 (faltan 64), Piedra 0 de 8 (faltan 8) y Trigo 0 de 4 (faltan 4), con los botones +5, +5 y +1, que es lo que lleva el carro. Abajo, Aportar todo lo que llevas y Comprar caravana, apagado: «Aún no se puede comprar: faltan 64 de Madera, 8 de Piedra, 4 de Trigo»." width="608" height="460" loading="lazy">
+        <figcaption>El Fondo de una Facción recién creada. Los botones + ofrecen lo que llevas en el carro.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/campamento-fondo-aportado.webp" alt="La ventana Fondo después de aportar el botín de un campamento de bandidos: 11 de 76. Madera 5 de 64, Piedra 5 de 8 y Trigo 1 de 4, cada uno con un botón para retirar (−5, −5, −1) y el +10 apagado porque ya no queda nada en el carro. Comprar caravana sigue apagado." width="608" height="460" loading="lazy">
+        <figcaption>Tras aportar: ahora sale el botón − para retirar lo tuyo.</figcaption>
+      </figure>
+      <div class="aviso ojo"><p>Una caravana que nadie se lleva <strong>caduca a las 48 horas</strong>: se deshace y devuelve lo que costó. Organizaos para salir con ella a tiempo.</p></div>
+      <p>La caravana cuesta una parte del coste normal de fundar una plaza (el 40 %), y nunca pide oro.</p>
+
+      <h3 id="taberna">Taberna</h3>
+      <p>Solo con Facción. Aquí se paga por información sobre otras plazas: por ejemplo, una <em>Mirada</em> o un <em>Informe</em> para conocer sus edificios, su guarnición y su muralla. También vende <em>Rumores</em> de la región, como dónde están sus vetas de estaño.</p>
+      <figure>
+        <img src="img/campamento-taberna.webp" alt="La ventana Taberna, con el título Taberna del campamento Llanura costera meridional: tus monedas (0) y miradas (0 de 1). Mirada: radio 30, dura 2 h, a mano o sobre un campamento, eligiendo un punto x, y. Informe de plaza: 60 por nivel, «No conoces ninguna plaza ajena: mira una zona o explora». Rumores de Llanura costera meridional: Vetas de estaño de la región, «Deja explorado el terreno de alrededor de cada una», por 80. A la derecha, Tus miradas y Tus informes, vacíos." width="1888" height="460" loading="lazy">
+        <figcaption>La Taberna: miradas, informes de plaza y rumores, todo con monedas.</figcaption>
+      </figure>
+
+      <h2 id="salir">Salir al mundo</h2>
+      <p>El botón <span class="boton">Salir al mundo</span>, abajo a la izquierda, abre una ventana donde preparas la salida:</p>
+      <ul>
+        <li><strong>Cómo sales</strong>: con tu <strong>columna personal</strong> o en ejército con otros.</li>
+        <li><strong>Qué cargas en el carro</strong>, desde tu almacén personal.</li>
+        <li><strong>Qué tropa llevas</strong>: sale la de tu loadout activo, y puedes quitar o añadir escuadras.</li>
+      </ul>
+      <p>Si no resides en el campamento, sales con la columna con la que entraste.</p>
+      <div class="aviso nota"><p>Alrededor de un campamento hay una pequeña <strong>zona segura</strong>: justo a su puerta nadie puede empezar un combate, ni jugadores ni bandidos.</p></div>
+      <figure>
+        <img src="img/campamento-puerta.webp" alt="La ficha del campamento visto desde fuera, con la columna a su puerta: Campamento de mercenarios · tu residencia, Llanura costera meridional, Residentes 7, Distancia 0. Botones: Marchar aquí, Entrar, Llenar víveres y Reponer prestadas (1); debajo, Taberna, Mercenarios, Mercado y Almacén." width="326" height="455" loading="lazy">
+        <figcaption>A la puerta de tu campamento: entrar, llenar los víveres, reponer la tropa prestada o abrir sus ventanas sin entrar.</figcaption>
+      </figure>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>La ventana Tropa dice que solo se recluta donde resides</summary><div><p>Estás de paso. Pulsa <span class="boton">Residir aquí</span> en Resumen, teniendo en cuenta que tu campamento anterior te retirará la tropa prestada.</p></div></details>
+      <details><summary>No puedo reclutar: «Faltan reclutas»</summary><div><p>El campamento se ha quedado sin gente para reclutar. Se rellena con el tiempo (unos 10 por hora): vuelve a intentarlo más tarde.</p></div></details>
+      <details><summary>No puedo reclutar: «No te llega el oro»</summary><div><p>Mira de dónde estás pagando (almacén o carro): puede que el oro esté en el otro sitio.</p></div></details>
+      <details><summary>«Ya has comprado hoy todo lo que se te vende de esto»</summary><div><p>Has llegado al cupo diario de madera o de piedra. Vuelve mañana.</p></div></details>
+      <details><summary>No veo la Taberna, el Fondo o los Mercenarios</summary><div><p>Esas ventanas solo aparecen cuando sirven: la Taberna y el Fondo piden tener Facción (el Fondo, además, que tu Facción no tenga plaza), y Mercenarios, que alguien se ofrezca en el tablón.</p></div></details>
+      <details><summary>Me han desaparecido escuadras</summary><div><p>Si eran prestadas y te has mudado de residencia, el campamento que te las prestó las ha retirado. Te llega un aviso cuando pasa.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="heroe.html"><small>← Anterior</small>Crear tu héroe</a>
+        <a class="despues" href="mapa.html"><small>Siguiente →</small>El mapa del mundo</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#pantalla">La pantalla</a></li>
+        <li><a href="#residir">Residir o estar de paso</a></li>
+        <li><a href="#ventanas">Las ventanas</a></li>
+        <li><a href="#tropa">· Tropa</a></li>
+        <li><a href="#mercado">· Mercado</a></li>
+        <li><a href="#armeria">· Armería</a></li>
+        <li><a href="#fondo">· Fondo</a></li>
+        <li><a href="#taberna">· Taberna</a></li>
+        <li><a href="#salir">Salir al mundo</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: la pantalla con la taberna señalada, 2026-12-08; la partida local, Arkanthos recién nacido en Llanura costera meridional (norte), 2026-12-07; Fondo, Taberna y la ficha a la
+       puerta ya con la Facción Sparta, 2026-12-08.
+       Fuentes (para mantener esta página): src/main.ts (montarCampamento, pintarCampamento, SECCION_DE_PIEZA, repostarAlEntrar),
+       src/ui/pantallaCampamento.ts (secciones, resumen, tropa, mercado, fondo, residir), src/ui/barraJugador.ts, src/ui/ventanaSalida.ts,
+       src/ui/armeria.ts (htmlArmeriaDeCampamento). En el motor: Docs/Mechanics/Campamentos_Mercenarios.md §4-§8 y parámetros MERCENARIOS
+       (poblacionPorHora 10, recargo, descuentoSinAsentamientos 0,6, tecnologia 72 h / 50 %, cupoDiario, refundacion 0,4 sin oro),
+       Comercio_Caravanas.md §9.2 y §9.2b (visitante: todo menos trigo al carro; repostar gratis) y ALMACEN_PERSONAL (2.000).
+       OJO: en 0.255.0 el Mercado del cliente enseña al visitante solo el trigo (pantallaCampamento.ts, `enVenta`), al revés que el motor. -->
+</body>
+</html>

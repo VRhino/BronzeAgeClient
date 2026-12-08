@@ -8,6 +8,8 @@ import { ayuda } from './ayuda';
 import { EDIFICIO_COLOR, EDIFICIO_NOMBRE, RECURSO_ICONO } from '../paletas';
 import type { Asentamiento, InformePlaza, MiradaIntel, OrigenDeIntel, Point } from '../tiposDominio';
 import { mostrar as mostrarAviso } from './avisos';
+import { estadoCliente } from './estadoCliente';
+import { nombreDeCampamento } from '../mundo/analisisCampamento';
 import { htmlEleccion } from './eleccion';
 import { iconoEdificio } from './iconosEdificio';
 import { iconoTropa } from './iconosTropa';
@@ -77,7 +79,7 @@ export function tabernasDisponibles(p: ProyeccionJugador): TabernaDisponible[] {
   if (campamento && p.faccionId !== null) {
     // En el campamento paga el héroe: el residente con el oro de su almacén, el visitante con el de su carro.
     const oro = campamento.residentesIds.includes(p.heroeId) ? p.heroe.almacenPersonal?.oro ?? 0 : columna?.suministro?.oro ?? 0;
-    lista.push({ origen: { tipo: 'campamento', id: campamento.id }, etiqueta: `Taberna del campamento ${campamento.id}`, posicion: campamento.posicion, oro, cupo: cupos.campamento });
+    lista.push({ origen: { tipo: 'campamento', id: campamento.id }, etiqueta: `Taberna del campamento ${nombreDeCampamento(estadoCliente.mapaCache?.mapa, p.campamentosMercenarios, campamento.id)}`, posicion: campamento.posicion, oro, cupo: cupos.campamento });
   }
   return lista;
 }
@@ -227,7 +229,7 @@ export function renderPanelIntel(p: ProyeccionJugador, e: Escapar, origenId?: st
           ${htmlEleccion('id="intel-cerca"', [
             // «A mano»: el punto de las coordenadas de abajo (o ninguno todavía); al pulsarlo no cambia nada.
             { valor: '', etiqueta: 'A mano', icono: '📍', titulo: 'El punto de las coordenadas de abajo' },
-            ...porCercania([...ajenas.map((a) => ({ etiqueta: a.nombre ?? a.id, posicion: a.posicion })), ...p.campamentosMercenarios.map((c) => ({ etiqueta: `Campamento ${c.id}`, posicion: c.posicion }))], (x) => x.posicion)
+            ...porCercania([...ajenas.map((a) => ({ etiqueta: a.nombre ?? a.id, posicion: a.posicion })), ...p.campamentosMercenarios.map((c) => ({ etiqueta: `Campamento ${nombreDeCampamento(estadoCliente.mapaCache?.mapa, p.campamentosMercenarios, c.id)}`, posicion: c.posicion }))], (x) => x.posicion)
               .map((x) => ({ valor: `${x.posicion.x},${x.posicion.y}`, etiqueta: x.etiqueta, detalle: aDistancia(x.posicion) })),
           ], centro ? `${centro.x},${centro.y}` : '', e, 'fila', 'Mirar alrededor de')}
           <div class="intel-coords"><span>📍</span><input class="form-input" id="intel-x" type="number" min="0" placeholder="x" aria-label="x" value="${centro ? Math.round(centro.x) : ''}" /><input class="form-input" id="intel-y" type="number" min="0" placeholder="y" aria-label="y" value="${centro ? Math.round(centro.y) : ''}" /></div>

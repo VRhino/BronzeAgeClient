@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reclutamiento — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Tu plaza</div>
+      <h1>Reclutamiento</h1>
+      <p class="entradilla">Tu tropa propia sale de las plazas: de su gente y de lo que guardan en el almacén. Se recluta desde el botón <strong>Reclutamiento</strong> de la <a href="plaza-dentro.html#ventanas">barra de ventanas</a>, en un tablero con todas las tropas que la plaza puede darte.</p>
+      <figure>
+        <img src="img/reclutamiento.webp" alt="La ventana Reclutamiento de Cnido: arriba, la gente libre (73 campesinos, 0 artesanos, 0 nobleza), la casilla Ver todas las conexiones y la ayuda. Debajo, el tablero: la Era I, Reinos palaciales, marcada como Era del mundo, con 4 tropas y la barra hacia la Era II (llevas 2 de 3 tecnologías). En el carril del Centro Urbano, cuatro cartas listas para reclutar: Granjeros, Leñadores, Milicia de lanceros y Mineros." width="1898" height="680" loading="lazy">
+        <figcaption>El Reclutamiento de Cnido, una plaza de nivel 1: solo tiene el Centro Urbano, que da cuatro tropas de la Era I.</figcaption>
+      </figure>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Recluta quien <strong>reside</strong> en la plaza y, si la plaza no lo cierra, el ciudadano de su Facción que llega con su columna.</li>
+          <li>Cada tropa se recluta en un <strong>edificio</strong> (Centro Urbano, Barracón, Galería de tiro, Caballerizas) y pide una <strong>tecnología</strong> de la Facción.</li>
+          <li>Se paga con el <strong>almacén de la plaza</strong> y con su <strong>gente libre</strong>. La escuadra sale al momento.</li>
+          <li>Tienes <strong>una escuadra por tropa</strong>. Las bajas se reponen desde tu <strong>Base</strong>.</li>
+          <li>Tu <strong>Liderazgo</strong> marca cuánta tropa puedes llevar contigo a la vez.</li>
+        </ul>
+      </div>
+
+      <h2 id="quien">Quién recluta y dónde</h2>
+      <table>
+        <tr><th>Tú en esa plaza</th><th>Qué puedes hacer</th><th>Adónde va la escuadra</th></tr>
+        <tr><td><strong>Resides</strong> en ella</td><td>Reclutar cualquier tropa que la plaza dé y reponer.</td><td>A tu base, la plaza donde vives.</td></tr>
+        <tr><td><strong>Ciudadano</strong> de su Facción, de visita con tu columna</td><td>Reclutar escuadras nuevas, si caben en tu Liderazgo.</td><td>A tu <strong>columna</strong>, que la alimenta con sus víveres. La paga la plaza.</td></tr>
+        <tr><td>Ciudadano, pero la plaza <strong>lo ha cerrado</strong></td><td>Solo reponer las escuadras que ya tienes aquí.</td><td>—</td></tr>
+        <tr><td>De otra Facción o <strong>vetado</strong></td><td>Nada.</td><td>—</td></tr>
+      </table>
+      <ul>
+        <li>Hay que estar <strong>dentro</strong> de la plaza. Si no resides y has entrado sin tu columna, no puedes reclutar: vuelve a entrar con ella.</li>
+        <li>No hace falta ningún cargo para reclutar.</li>
+        <li>El <strong>Gobernador</strong> y el <strong>General</strong> que residen en la plaza ven arriba el interruptor <span class="boton">Cerrar el reclutamiento a los ciudadanos</span>. Encendido, los de tu Facción que no residen aquí solo reponen. A los residentes no les afecta.</li>
+      </ul>
+
+      <h2 id="tablero">El tablero de tropas</h2>
+      <p>La ventana ocupa toda la pantalla. Arriba, la <strong>gente libre</strong> de la plaza por clases: campesinos 🌾, artesanos ⚒️ y nobleza 👑. Debajo, el tablero:</p>
+      <ul>
+        <li><strong>En columnas, las Eras.</strong> La del mundo lleva la marca <em>Era del mundo</em>, y una barra dice cuántas tecnologías faltan para que aparezca la siguiente.</li>
+        <li><strong>En filas, los edificios</strong> donde se recluta: Centro Urbano, Barracón, Galería de tiro y Caballerizas.</li>
+        <li><strong>Solo salen las tropas que puedes reclutar aquí</strong> y las que ya tienes. Las que piden una tecnología, un edificio o una Era que aún no llegan no aparecen.</li>
+        <li>Una <strong>línea</strong> une dos tropas cuando la segunda pide la tecnología de la primera. Pasa el ratón por una tropa para ver su camino, o marca <em>Ver todas las conexiones</em>.</li>
+        <li>Arrastra el tablero para moverte por él.</li>
+      </ul>
+      <h3>Cada carta</h3>
+      <table>
+        <tr><th>Lo que ves</th><th>Qué es</th></tr>
+        <tr><td>El nombre y la medalla</td><td>✓ <strong>lista para reclutar</strong>; ⚑ <strong>ya tienes su escuadra</strong>.</td></tr>
+        <tr><td>El edificio, el <strong>escalón</strong> y un número con 🌾, ⚒️ o 👑</td><td>Dónde se recluta, su categoría (de 1 a 5) y cuántos soldados trae la escuadra, con la clase de gente de la que salen.</td></tr>
+        <tr><td>⚔️ un número</td><td>Su <strong>poder</strong> en combate.</td></tr>
+        <tr><td><svg class="ritmo ligera" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Tres flechas blancas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg> un número</td><td>Su <strong>velocidad</strong> de marcha: cuantas más flechas, más rápida. El color la compara con la infantería ligera: blanco igual, rojo más lenta, azul más rápida (<a href="columna.html#velocidad">más en Columna y ejército</a>).</td></tr>
+        <tr><td>♛ un número</td><td>El <strong>Liderazgo</strong> que ocupa la escuadra.</td></tr>
+      </table>
+
+      <h2 id="ficha">La ficha y el botón Reclutar</h2>
+      <p>Pulsa una carta y se abre su <strong>ficha</strong>. Abajo está el botón <span class="boton">Reclutar</span> con el número de soldados y lo que cuesta.</p>
+      <figure>
+        <img src="img/reclutamiento-ficha.webp" alt="La ficha de la Milicia de lanceros: Centro Urbano, Era I, escalón 2, escuadra de 25 campesinos. Tecnologías de tu Facción: Leva comunal, la habilita. Edificios y pueblos. Por soldado: 2 de madera, 0 de oro porque la leva del Centro Urbano no paga oro, y 1 campesino libre de la plaza. En campaña: poder 2, velocidad 30, Liderazgo 14. Combate: vida 800, 1,5 s entre golpes, alcance 2 m, daño perforante 64. Abajo, 73 campesinos libres y el botón Reclutar 25 por 50 de madera." width="382" height="538" loading="lazy">
+        <figcaption>La ficha de la Milicia de lanceros: 25 soldados por 50 de madera y 25 campesinos de la plaza.</figcaption>
+      </figure>
+      <table>
+        <tr><th>Apartado</th><th>Qué dice</th></tr>
+        <tr><td><strong>Tecnologías de tu Facción</strong></td><td>La que habilita la tropa, con ✓ si tu Facción ya la tiene.</td></tr>
+        <tr><td><strong>Edificios y pueblos</strong></td><td>Lo que pide de edificios de la plaza, con su nivel.</td></tr>
+        <tr><td><strong>Por soldado</strong></td><td>El equipo y el oro de cada soldado, y la gente libre que se lleva.</td></tr>
+        <tr><td><strong>En campaña</strong></td><td>Poder, velocidad y Liderazgo, como en la carta.</td></tr>
+        <tr><td><strong>Combate</strong></td><td>Vida, tiempo entre golpes, alcance y el daño por tipo: perforante, cortante o contundente.</td></tr>
+      </table>
+      <p>Si algo no llega, va en <strong>rojo</strong> y el botón se apaga; pasa el ratón por él para ver qué falta. Si ya tienes esa escuadra, la ficha lo dice y no hay botón.</p>
+
+      <h2 id="coste">Lo que cuesta</h2>
+      <ul>
+        <li><strong>Equipo</strong>: madera, armas, escudos… del <strong>almacén de la plaza</strong>, no del tuyo.</li>
+        <li><strong>Oro</strong> por soldado, según el escalón. Las tropas del <strong>Centro Urbano</strong> no pagan oro.</li>
+        <li><strong>Gente</strong>: un habitante libre por soldado, que deja de vivir en la plaza.</li>
+      </ul>
+      <table>
+        <tr><th>Escalón</th><th>Oro por soldado</th><th>Sale de</th><th>Liderazgo</th></tr>
+        <tr><td>1</td><td>1</td><td>Campesinos 🌾</td><td>7</td></tr>
+        <tr><td>2</td><td>2</td><td>Campesinos 🌾</td><td>14</td></tr>
+        <tr><td>3</td><td>4</td><td>Artesanos ⚒️</td><td>22</td></tr>
+        <tr><td>4</td><td>7</td><td>Nobleza 👑</td><td>32</td></tr>
+        <tr><td>5</td><td>11</td><td>Nobleza 👑</td><td>45</td></tr>
+      </table>
+      <ul>
+        <li>Cada <strong>caballo</strong> de la tropa suma 5 de oro por soldado.</li>
+        <li>Los <strong>Falangitas</strong> son de escalón 4 pero salen de los artesanos.</li>
+        <li>La política <em>Leva Forzosa</em> del General abarata el equipo un 30 %; el oro no.</li>
+      </ul>
+      <div class="aviso ojo"><p>La plaza <strong>no da gente que necesita para producir</strong>. Los campesinos libres son los que sobran del trabajo; los artesanos, los que no están en un taller. Si reclutas mucho, la plaza se queda sin brazos para crecer.</p></div>
+
+      <h2 id="escuadra">Tu escuadra</h2>
+      <ul>
+        <li>Sale <strong>al momento</strong>, completa, en nivel 1 y con la moral a 100.</li>
+        <li>Tienes <strong>una escuadra por tropa</strong>. Para tener más fuerza, recluta otras tropas, no la misma.</li>
+        <li>Con las batallas gana <strong>experiencia</strong> y sube de nivel, hasta el 10. Cada nivel le da un 3 % más de poder.</li>
+        <li>Las verás en tu <strong>Base</strong> (botón de arriba a la derecha o tecla <span class="tecla">B</span>), en la pestaña <em>Tropas</em>.</li>
+      </ul>
+
+      <h2 id="reponer">Reponer las bajas</h2>
+      <p>Reponer no se hace en el tablero: en tu <strong>Base</strong>, cada escuadra con bajas tiene su botón <span class="boton">Reponer</span>, con lo que cuesta. La experiencia y el nivel de la escuadra no cambian.</p>
+      <ul>
+        <li><strong>En tu base</strong> o con tu columna a la puerta de la plaza: paga la plaza, como al reclutar.</li>
+        <li><strong>Una escuadra cedida</strong> (en la guarnición de otra plaza, de un pueblo o de una avanzada, o escoltando una caravana): se repone <strong>desde cualquier sitio</strong>, pero la pagas tú con tu almacén personal.</li>
+      </ul>
+
+      <h2 id="liderazgo">El Liderazgo</h2>
+      <p>Es <strong>cuánta tropa puedes llevar contigo</strong> a la vez, no cuánta tienes: puedes tener muchas escuadras y sacar solo unas. Cada escuadra ocupa lo que dice su ♛, según su escalón.</p>
+      <ul>
+        <li>Un héroe de nivel 1 tiene <strong>14</strong>: dos escuadras de escalón 1 o una de escalón 2. Sube con el nivel del héroe, hasta 100.</li>
+        <li>Solo cuenta lo que va en tu <strong>columna</strong>. Lo que dejas en una <a href="gobierno.html#guarnicion">guarnición</a> o de escolta no gasta Liderazgo.</li>
+        <li>Lo verás en tu Base, debajo del nivel de tu héroe.</li>
+      </ul>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>No hay ninguna tropa en el tablero</summary><div><p>A tu Facción le faltan las tecnologías de esas tropas, o la plaza sus edificios. Las tropas de leva del Centro Urbano son las primeras que llegan.</p></div></details>
+      <details><summary>Falta una tropa que he visto en otra plaza</summary><div><p>Esta plaza no tiene su edificio, o no al nivel que pide. Cada plaza recluta según lo que tiene construido.</p></div></details>
+      <details><summary>El botón Reclutar está apagado</summary><div><p>Pasa el ratón por él: o falta equipo u oro en el almacén de la plaza, o no hay bastante gente libre de su clase, o no cabe en tu Liderazgo (si no resides aquí).</p></div></details>
+      <details><summary>No puedo reclutar una tropa que ya tengo</summary><div><p>Es una escuadra por tropa. Si le faltan soldados, repónla desde tu Base.</p></div></details>
+      <details><summary>«Esta plaza ha cerrado el reclutamiento a los ciudadanos»</summary><div><p>Su Gobernador o su General lo han cerrado a quien no reside. Solo puedes reponer lo que ya tienes. Para reclutar, hazla tu base o recluta en la tuya.</p></div></details>
+
+      <nav class="siguiente" aria-label="Siguiente tema">
+        <a href="gobierno.html"><small>← Anterior</small>Gobierno y defensa</a>
+        <a class="despues" href="tecnologia.html"><small>Siguiente →</small>Tecnología</a>
+      </nav>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#quien">Quién recluta y dónde</a></li>
+        <li><a href="#tablero">El tablero de tropas</a></li>
+        <li><a href="#ficha">La ficha y el botón Reclutar</a></li>
+        <li><a href="#coste">Lo que cuesta</a></li>
+        <li><a href="#escuadra">Tu escuadra</a></li>
+        <li><a href="#reponer">Reponer las bajas</a></li>
+        <li><a href="#liderazgo">El Liderazgo</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
+  <!-- Capturas: Cnido (Sparta, nivel 1), 2026-12-07, con Arkanthos residente.
+       Fuentes (para mantener esta página): src/ui/reclutamiento.ts (permisoDeReclutar, interruptor del Gobernador y el General, nota del ciudadano),
+       src/ui/arbolReclutamiento.ts (carriles por edificio, Eras, solo lo reclutable, medallas, ⚔ poder, ritmo, ♛ Liderazgo), src/ui/basePersonal.ts
+       (Reponer en la Base; cedidas desde el almacén personal). En el motor: Heroe_Y_Tropa.md §5 y bloque LIDERAZGO (base 14, tope 100, 7/14/22/32/45),
+       §10.1-10.2 (una escuadra por tropa; +3 % por nivel, hasta 10), §11.1-11.5 (permisos, población por escalón y falangitas, oro por escalón
+       1/2/4/7/11 y 5 por caballo, Centro Urbano sin oro, Leva Forzosa 0,7 solo al equipo, efecto inmediato, reponer cedida). -->
+</body>
+</html>

@@ -81,6 +81,12 @@ export function nombresDeCampamentosDelMapa(mapa: MapaGenerado | null | undefine
   return nombresDeCampamentos(campamentos.map((c, i) => mapa.campamentos?.[numeroDe(c.id, i)]?.posicion ?? c.posicion), mapa.config.ancho, mapa.config.alto);
 }
 
+/** El nombre de un campamento por su id, el mismo que en el mapa; sin artefacto o si no está en la lista, su id. */
+export function nombreDeCampamento(mapa: MapaGenerado | null | undefined, campamentos: readonly { id: string; posicion: Point }[], id: string): string {
+  const i = campamentos.findIndex((c) => c.id === id);
+  return (i < 0 ? undefined : nombresDeCampamentosDelMapa(mapa, campamentos)[i]) ?? id;
+}
+
 /** El edificio militar de un campamento como lo deriva el motor (`Nucleo::edificio_militar`): `lista[huella mod lista]`, con
  * `huella = |⌊x⌋·31 + ⌊y⌋·17 + índice|` y `(x, y)` la puerta del campamento en unidades. */
 export function edificioMilitarDe(puerta: Point, indice: number, lista: readonly string[]): string | undefined {
