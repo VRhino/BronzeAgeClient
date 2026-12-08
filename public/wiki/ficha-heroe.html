@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficha del héroe — Guía del jugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
+    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
+  </header>
+
+  <div class="pagina">
+    <main class="contenido">
+      <div class="migas"><a href="index.html">Portada</a> › Tu héroe</div>
+      <h1>Ficha del héroe</h1>
+      <p class="entradilla">Todo lo de tu héroe está en tu <strong>Base</strong>: el primer botón de arriba a la derecha, el del yelmo, o la tecla <span class="tecla">B</span>, estés donde estés. A la izquierda va su ficha: nivel, Liderazgo, monedas, dónde vive y sus cargos. En la pestaña <em>Héroe</em>, sus atributos.</p>
+
+      <div class="resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Tu héroe sube de nivel <strong>combatiendo</strong>: cada combate le da experiencia, más si gana.</li>
+          <li>Cada nivel le da <strong>más Liderazgo</strong>, hasta 100 en el nivel 25, y <strong>un punto de atributo</strong>, hasta el nivel 50.</li>
+          <li>Los puntos se reparten en la pestaña <em>Héroe</em> entre Fuerza, Destreza, Armadura y Vitalidad. Una vez confirmados, no se mueven.</li>
+          <li>Si pierdes un combate, tu héroe queda <strong>herido 2 minutos</strong>: mientras tanto no combate.</li>
+        </ul>
+      </div>
+
+      <h2 id="ficha">La ficha</h2>
+      <p>La columna de la izquierda de la Base, de arriba abajo:</p>
+      <table>
+        <tr><th>Lo que ves</th><th>Qué es</th></tr>
+        <tr><td>El retrato y un número</td><td>El <strong>nivel</strong> de tu héroe.</td></tr>
+        <tr><td>El nombre y, debajo, su clase</td><td>La clase es <strong>la del arma que lleva puesta</strong>: si cambia de arma, cambia de clase.</td></tr>
+        <tr><td>«en …» y su Facción</td><td>Dónde está ahora: en una plaza, en su columna, en un campamento…</td></tr>
+        <tr><td>«Herido: … min»</td><td>Solo sale si lo está (<a href="#herido">más abajo</a>).</td></tr>
+        <tr><td><strong>Hacia el nivel …</strong> y una barra</td><td>La experiencia que lleva y la que pide el nivel siguiente.</td></tr>
+        <tr><td><strong>Liderazgo</strong></td><td>Cuánta tropa puede llevar consigo a la vez (<a href="reclutamiento.html#liderazgo">más en Reclutamiento</a>).</td></tr>
+        <tr><td>«… puntos sin gastar»</td><td>Solo sale si tiene puntos de atributo por repartir. Te lleva a la pestaña <em>Héroe</em>.</td></tr>
+        <tr><td>💰 <strong>Monedas</strong></td><td>Las suyas, aparte del oro de las plazas: las gana combatiendo y pagan, por ejemplo, los contratos de mercenarios. 100 monedas valen 1 de oro.</td></tr>
+        <tr><td><strong>Resides en</strong></td><td>Su casa: la plaza o el campamento donde vive, con <span class="boton">Ver en el mapa</span>. Aquí solo se ve; se cambia desde dentro de la plaza o del campamento.</td></tr>
+        <tr><td><strong>Tus cargos</strong></td><td>Rey, Gobernador… con un botón a lo que manda cada uno.</td></tr>
+      </table>
+      <figure>
+        <img src="img/heroe-base.webp" alt="La columna izquierda de la Base: Arkanthos, nivel 2, espada corta y escudo mediano, en su columna · Sparta. Hacia el nivel 3, 0 de 6; Liderazgo 17; un recuadro «1 punto sin gastar»; Monedas 1600. Resides en Susa, con Ver en el mapa. Tus cargos: Rey (Facción) y Gobernador de Susa (Ver en el mapa)." width="464" height="652" loading="lazy">
+        <figcaption>La ficha de Arkanthos recién subido al nivel 2: el nivel 3 pide 6 de experiencia y aún no lleva ninguno. Tiene un punto sin gastar: pulsarlo lleva a repartirlo.</figcaption>
+      </figure>
+
+      <h2 id="nivel">El nivel</h2>
+      <p>Tu héroe gana experiencia <strong>combatiendo</strong>: 1 punto por cada combate que gana su bando y medio punto por cada uno que pierde. También la dan las <strong>medallas del héroe</strong>, que se ganan como botín: cada una da una parte de lo que pide su nivel (el 5, el 10, el 25 o el 50 %), así que valen lo mismo a cualquier nivel.</p>
+      <p>Cada nivel pide un poco más que el anterior. Lo que llevas acumulado al llegar a cada uno, y el Liderazgo que tienes en él:</p>
+      <table>
+        <tr><th>Nivel</th><th>Experiencia total</th><th>Liderazgo</th></tr>
+        <tr><td>1</td><td>0</td><td>14</td></tr>
+        <tr><td>2</td><td>3</td><td>17</td></tr>
+        <tr><td>3</td><td>9</td><td>21</td></tr>
+        <tr><td>5</td><td>30</td><td>28</td></tr>
+        <tr><td>10</td><td>135</td><td>46</td></tr>
+        <tr><td>15</td><td>420</td><td>64</td></tr>
+        <tr><td>20</td><td>955</td><td>82</td></tr>
+        <tr><td>25</td><td>1.890</td><td>100</td></tr>
+      </table>
+      <ul>
+        <li>Cada nivel, hasta el 25, sube el <strong>Liderazgo</strong> 3 o 4 puntos. Desde el 25 se queda en 100.</li>
+        <li>Cada nivel, hasta el 50, da <strong>un punto de atributo</strong>. Desde el 51 el nivel sigue subiendo, pero ya no da nada.</li>
+        <li>Al subir, te llega un aviso: «Tu héroe sube al nivel …: más Liderazgo y un punto de atributo para repartir».</li>
+      </ul>
+      <figure>
+        <img src="img/heroe-nivel-aviso.webp" alt="Aviso en la pantalla: «Tu héroe sube al nivel 2: más Liderazgo y un punto de atributo para repartir. · +2 más en Avisos»." width="520" height="74" loading="lazy">
+        <figcaption>El aviso al subir al nivel 2. «+2 más en Avisos» quiere decir que llegaron otros dos a la vez: están en la campana de arriba.</figcaption>
+      </figure>
+
+      <h2 id="atributos">Los atributos</h2>
+      <p>En la pestaña <em>Héroe</em> de la Base hay cuatro tarjetas: <strong>Fuerza</strong>, <strong>Destreza</strong>, <strong>Armadura</strong> y <strong>Vitalidad</strong>, cada una con su valor y una barra. Tu héroe empieza con los de su clase, que entre los cuatro suman 10 (<a href="heroe.html#clase">las clases, en Crear tu héroe</a>).</p>
+      <ol class="pasos">
+        <li>Si tienes puntos, arriba a la derecha lo dice: «◆ … puntos por repartir».</li>
+        <li>Pon cada punto con el <span class="boton">+</span> de su tarjeta; el <span class="boton">−</span> lo quita. Lo que vas poniendo sale en verde.</li>
+        <li>Pulsa <span class="boton">Confirmar</span> abajo, o <span class="boton">Deshacer</span> para empezar de nuevo. Puedes confirmar sin ponerlos todos: los que sobren esperan.</li>
+      </ol>
+      <figure>
+        <img src="img/heroe-repartir.webp" alt="La pestaña Héroe con un punto puesto: Fuerza 4 con un +1 en verde y el botón − encendido; Destreza 3, Armadura 2 y Vitalidad 2; arriba, 0 puntos por repartir; debajo, Deshacer y un botón grande Confirmar." width="1124" height="284" loading="lazy">
+        <figcaption>El punto, puesto en Fuerza pero aún sin guardar: el +1 verde. Hasta pulsar Confirmar se puede quitar con el − o con Deshacer.</figcaption>
+      </figure>
+      <div class="aviso ojo"><p>Lo confirmado <strong>no se puede mover</strong> después. Nada se guarda hasta que pulsas Confirmar, así que prueba con calma.</p></div>
+      <ul>
+        <li>Cada atributo llega como mucho a <strong>100</strong>, contando los de la clase.</li>
+        <li>La <strong>armadura</strong> que lleva también suma atributos (<em>Equipo</em>, en la Base). Si cambias de arma cambias de clase: cambian los atributos de la clase, pero tus puntos se quedan donde los pusiste.</li>
+      </ul>
+      <div class="aviso nota"><p>Los atributos son las cifras con las que pelea tu héroe <strong>en persona</strong> cuando la batalla se libra en el campo. En los combates que se resuelven al momento, como contra los bandidos, tu héroe suma <strong>15 de poder</strong> sea cual sea su reparto (<a href="bandidos.html#poder">Quién gana</a>).</p></div>
+
+      <h2 id="herido">Herido</h2>
+      <p>Si pierdes un combate, tu héroe queda <strong>herido 2 minutos</strong>, y con él los demás héroes de su bando. La ficha lo dice («Herido: … min») y lo repite en la pestaña <em>Héroe</em>; arriba a la izquierda, junto a tu nombre, sale además una etiqueta roja <strong>Herido</strong>. El informe del combate perdido también te lo avisa.</p>
+      <figure>
+        <img src="img/heroe-derrota.webp" alt="Informe de combate: Derrota, ataque fallido al campamento de bandidos. Tu bando, poder 44.2, Arkanthos, 4 bajas; bandidos de nivel 3, poder 120. Pierdes del carro 4 recursos. Quedas herido: no atacas ni persigues durante 2 minutos." width="464" height="360" loading="lazy">
+        <figcaption>Arkanthos ataca un campamento de bandidos de nivel 3 con 44 de poder contra 120 y pierde: 4 bajas, 4 recursos del carro y 2 minutos herido.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/heroe-herido.webp" alt="La pestaña Héroe con una franja roja arriba: «Herido: 2 min. No atacas, no persigues y tus escuadras no combaten.» Debajo, los cuatro atributos y «1 punto por repartir»." width="1120" height="276" loading="lazy">
+        <figcaption>La pestaña Héroe justo después: herido 2 minutos. Repartir puntos sí se puede estando herido.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/heroe-herido-etiqueta.webp" alt="Arriba a la izquierda: Arkanthos, en el mapa con tu columna, y una etiqueta roja Herido." width="290" height="46" loading="lazy">
+        <figcaption>La etiqueta roja junto a tu nombre, mientras dura la herida.</figcaption>
+      </figure>
+      <p>Mientras tanto:</p>
+      <ul>
+        <li>No atacas ni persigues, y nadie te persigue.</li>
+        <li>No entras en batallas, y tus escuadras tampoco combaten sin ti. La guarnición de tu plaza sí defiende.</li>
+        <li>Si todos los héroes de una columna están heridos, nadie puede atacarla.</li>
+      </ul>
+      <p>Pasados los 2 minutos se cura solo; no hay que hacer nada.</p>
+
+      <h2 id="problemas">Problemas frecuentes</h2>
+      <details><summary>He subido de nivel y no me ha dado Liderazgo</summary><div><p>Desde el nivel 25 el Liderazgo se queda en 100. Antes, cada nivel lo sube 3 o 4.</p></div></details>
+      <details><summary>No me sale el botón de puntos sin gastar</summary><div><p>Solo sale si tienes alguno. Desde el nivel 51 los niveles ya no dan puntos.</p></div></details>
+      <details><summary>Puse un punto donde no quería</summary><div><p>Si aún no has pulsado Confirmar, quítalo con el − o pulsa Deshacer. Ya confirmado, se queda ahí.</p></div></details>
+      <details><summary>No me deja poner más puntos en un atributo</summary><div><p>Ha llegado a 100, contando los de tu clase. Pon el resto en otro.</p></div></details>
+      <details><summary>Mi héroe ha cambiado de clase</summary><div><p>Ha cambiado de arma: la clase es la del arma que lleva. Tus puntos repartidos se quedan.</p></div></details>
+      <details><summary>No puedo atacar: dice que estoy herido</summary><div><p>Perdiste un combate hace poco. Espera los minutos que dice la ficha.</p></div></details>
+    </main>
+
+    <aside class="indice" aria-label="En esta página">
+      <strong>En esta página</strong>
+      <ol>
+        <li><a href="#ficha">La ficha</a></li>
+        <li><a href="#nivel">El nivel</a></li>
+        <li><a href="#atributos">Los atributos</a></li>
+        <li><a href="#herido">Herido</a></li>
+        <li><a href="#problemas">Problemas frecuentes</a></li>
+      </ol>
+    </aside>
+  </div>
+
+  <footer class="pie">Guía escrita para la versión 0.255.7 del juego.</footer>
+  <!-- Capturas: en Susa y su columna, 2026-12-08, partida local: la ficha de la Base en el nivel 2 con el punto sin gastar (img/heroe-base.webp), el aviso
+       de subir de nivel, el reparto con el +1 en Fuerza aún sin confirmar, y tras perder contra un campamento de bandidos de nivel 3 (puesto por la
+       administración) el informe, la pestaña Héroe herido y la etiqueta Herido. img/base-heroe.webp sigue en Reclutamiento.
+       Fuentes (para mantener esta página): src/ui/basePersonal.ts (htmlLateral: retrato con nivel, clase «la del arma que lleva puesta»,
+       dónde está, Herido, Hacia el nivel, Liderazgo, puntos sin gastar, Monedas con «100 monedas valen 1 de oro», Resides en, Tus cargos;
+       PESTANAS), src/ui/panelHeroe.ts (htmlAtributos: cuatro tarjetas, + y −, Deshacer, Confirmar sin diálogo; htmlFichaHeroe: herido),
+       src/ui/progresionHeroe.ts (textoDeNivelSubido), src/ui/barraJugador.ts (el yelmo, primer botón). En el motor: Heroe_Y_Tropa.md §4.2
+       (repartir: tope 100 sobre base de clase más puntos, sin deshacer), §4.3 (curva PROGRESION_HEROE: 3, +3 hasta el 10, +10 hasta el 20,
+       +20 hasta el 50; 1 punto por nivel hasta el 50; Liderazgo 14 → 100 en el 25; XP 1 si gana su bando, 0,5 si pierde), §9 (herido 2 min);
+       Combate.md §3.3 (el héroe suma 15, sin atributos), resumen del combate de columna (todos los participantes del derrotado, heridos);
+       Objetos_Del_Heroe.md §2 (medallas del héroe 5/10/25/50 % de su nivel; atributos de la armadura; las reglas de los atributos son de Conquest),
+       §3.2 (cambiar de arma cambia la base y conserva los puntos). Tabla de niveles calculada con esa curva (acumulada: 135 en el 10, 955 en el 20). -->
+</body>
+</html>

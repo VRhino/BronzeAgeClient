@@ -1,18 +1,21 @@
-// EL NIVEL DEL HÉROE (motor c82d6ed, Heroe_Y_Tropa §4.3 y §5). Subir del nivel n al n + 1 pide `experienciaBase + experienciaPorNivel × (n − 1)`
-// (100, 120… 660 para pasar al 30) y, desde el `nivelDeTope`, siempre lo del último (680), todo de `PROGRESION_HEROE`. La experiencia sale del
-// combate y de la medalla del héroe. `Heroe.experiencia_hacia_siguiente_nivel` es lo que le FALTA para el siguiente (en la proyección, ya en
-// unidades). Cada nivel hasta el tope da un punto de atributo y 3 de Liderazgo; el héroe nace con 14 y llega a 100 en el 30 (`liderazgo_base`).
+// EL NIVEL DEL HÉROE (motor fefe4014, Heroe_Y_Tropa §4.3 y §5). Del nivel 1 al 2 pide `experienciaBase`, y del n al n + 1 lo del anterior más la
+// `suma` del último tramo de `incrementos` cuyo `desdeNivel` no pasa de `min(n, nivelDeTope)` (hoy 3, 6… 27, 37… 127, 147… 747, y 747 desde el
+// tope), todo de `PROGRESION_HEROE`. La experiencia sale del combate y de la medalla del héroe. `Heroe.experiencia_hacia_siguiente_nivel` es lo
+// que le FALTA para el siguiente (en la proyección, ya en unidades). Cada nivel hasta el tope da un punto de atributo; el Liderazgo, `liderazgo_base`.
 import { bloqueDeDatos } from '../apiCliente';
 import type { HeroeProyectado } from '../tiposDominio';
 
-interface ProgresionHeroe { experienciaBase?: number; experienciaPorNivel?: number; nivelDeTope?: number }
+interface ProgresionHeroe { experienciaBase?: number; incrementos?: { desdeNivel: number; suma: number }[]; nivelDeTope?: number }
 
 /** La experiencia que pide pasar del nivel `nivel` al siguiente; `undefined` sin los datos. */
 export function experienciaParaSubir(nivel: number, alCargar?: () => void): number | undefined {
   const p = bloqueDeDatos<ProgresionHeroe>('PROGRESION_HEROE', alCargar);
   if (!p || p.experienciaBase === undefined) return undefined;
-  const tope = p.nivelDeTope ?? Infinity;
-  return p.experienciaBase + (p.experienciaPorNivel ?? 0) * (Math.min(Math.max(1, nivel), tope) - 1);
+  let pide = p.experienciaBase;
+  for (let n = 2; n <= Math.min(nivel, p.nivelDeTope ?? Infinity); n++) {
+    pide += [...(p.incrementos ?? [])].reverse().find((t) => t.desdeNivel <= n)?.suma ?? 0;
+  }
+  return pide;
 }
 
 /** Lo que lleva hacia el nivel siguiente, lo que pide y el porcentaje; `null` sin los datos. */

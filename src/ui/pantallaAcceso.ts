@@ -76,6 +76,12 @@ export function validarRegistro(nick: string, clave: string, repetir: string): P
 
 const primeraMayuscula = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
+/** La tarjeta de la Guía del jugador, pegada a la derecha (Víctor, 2026-12-08): `public/wiki/`, en otra pestaña para no perder el formulario. */
+export const tarjetaGuia = (base: string): string => `<a class="acceso-guia" href="${base}wiki/index.html" target="_blank" rel="noopener">
+    <h2>Guía del jugador</h2>
+    <p>Cómo crear tu héroe, fundar tu primera plaza, reclutar y combatir, paso a paso y con capturas del juego.</p>
+    <span class="acceso-guia-ir">Abrir la guía ›</span></a>`;
+
 export function montarAcceso(app: HTMLElement, a: AccionesAcceso, inicial: { nick?: string; error?: string } = {}): void {
   const e = a.escapar;
   const st: Estado = { modo: 'entrar', nick: inicial.nick ?? '', codigo: '', conCodigo: false, enviando: false, aviso: '', error: inicial.error ?? '', errores: {} };
@@ -117,7 +123,7 @@ export function montarAcceso(app: HTMLElement, a: AccionesAcceso, inicial: { nic
       ${st.aviso ? `<div class="acceso-aviso">${e(st.aviso)}</div>` : ''}
       ${st.error ? `<div class="error-banner" role="alert">⚠️ ${e(st.error)}</div>` : ''}
       ${formulario}
-    </div></div><div class="acceso-version" title="Versión del cliente">v${version}</div></div>`;
+    </div>${tarjetaGuia(import.meta.env.BASE_URL ?? '/')}</div><div class="acceso-version" title="Versión del cliente">v${version}</div></div>`;
     const campoDe: Record<string, Campo> = { 'reg-clave': 'clave', 'reg-repetir': 'repetir', 'input-clave': 'clave' };
     app.querySelectorAll<HTMLInputElement>('.acceso-card input[type=password]').forEach((i) => {
       if (claves.has(i.id) && !st.errores[campoDe[i.id]!]) i.value = claves.get(i.id)!;

@@ -62,18 +62,18 @@ describe('la clase al crear el héroe', () => {
 });
 
 describe('el nivel del héroe', () => {
-  test('la curva: 100 del 1 al 2, 660 para pasar al 30 y 680 desde el 30', () => {
-    expect([1, 2, 7, 29, 30, 31, 45].map((n) => experienciaParaSubir(n))).toEqual([100, 120, 220, 660, 680, 680, 680]);
+  test('la curva por tramos, como el motor: 3 del 1 al 2, +3 hasta el 9, +10 desde el 10, +20 desde el 20 y fija desde el 50', () => {
+    expect([1, 2, 9, 10, 19, 20, 49, 50, 60].map((n) => experienciaParaSubir(n))).toEqual([3, 6, 27, 37, 127, 147, 727, 747, 747]);
   });
 
-  test('la barra: lo que lleva sale de lo que le falta', () => {
-    expect(progresoDeNivel({ nivel: 7, experienciaHaciaSiguienteNivel: 60 })).toEqual({ lleva: 160, pide: 220, pct: 73 });
-    expect(progresoDeNivel({ nivel: 1, experienciaHaciaSiguienteNivel: 100 })).toEqual({ lleva: 0, pide: 100, pct: 0 });
+  test('la barra: lo que lleva sale de lo que le falta (nivel 2 sin nada ganado: 0 de 6, no de 3)', () => {
+    expect(progresoDeNivel({ nivel: 2, experienciaHaciaSiguienteNivel: 6 })).toEqual({ lleva: 0, pide: 6, pct: 0 });
+    expect(progresoDeNivel({ nivel: 10, experienciaHaciaSiguienteNivel: 7 })).toEqual({ lleva: 30, pide: 37, pct: 81 });
   });
 
-  test('el aviso de subir: hasta el 30 trae Liderazgo y un punto; después, solo el nivel', () => {
+  test('el aviso de subir: hasta el 50 trae Liderazgo y un punto; después, solo el nivel', () => {
     expect(textoDeNivelSubido(5)).toContain('un punto de atributo');
-    expect(textoDeNivelSubido(31)).toBe('Tu héroe sube al nivel 31.');
+    expect(textoDeNivelSubido(51)).toBe('Tu héroe sube al nivel 51.');
     procesar({ version: 7, codigo: 'heroe.nivel_subio', payload: { heroe: 0, nivel: 4 } } as never, 'h', 'historico');
     expect(historialDeAvisos()[0]!.texto).toContain('nivel 4');
   });

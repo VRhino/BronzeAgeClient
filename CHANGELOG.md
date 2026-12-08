@@ -3,6 +3,44 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.255.7] — 2026-12-08 · La ficha del héroe, en la guía y bien contada · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- La barra de experiencia de tu héroe dice ya lo que de verdad pide el nivel siguiente: en el nivel 2, 6 y no 3.
+- La Guía del jugador estrena la página Ficha del héroe: la ficha de la Base, cuánto pide cada nivel, cómo repartir los atributos y qué pasa cuando tu héroe queda herido, con capturas.
+
+- `progresionHeroe.ts`: `experienciaParaSubir` sumaba `experienciaPorNivel`, que `PROGRESION_HEROE` ya no trae (la curva va por `incrementos`
+  desde el motor del 2026-11-13), así que pedía siempre `experienciaBase` (3) a cualquier nivel. Ahora replica `heroe.rs`: lo del nivel anterior más
+  la `suma` del último tramo con `desdeNivel ≤ min(n, nivelDeTope)`. El `PROGRESION_HEROE` de `pruebas/plaza/datos.json` pasa a la curva de hoy
+  (3; +3, +10 desde el 10, +20 desde el 20; tope 50) y `claseYNivel.test.ts` comprueba 3, 6, 27, 37, 127, 147, 727, 747 y 747 pasado el tope.
+- `public/wiki/ficha-heroe.html` nueva (enlazada desde la portada) con 6 capturas `heroe-*.webp` de la partida local.
+
+## [0.255.6] — 2026-12-08 · La guía, a un clic desde la pantalla de entrada · motor 0e65547 (nucleo 0.88.0, contrato 0.52.0)
+
+Novedades:
+- En la pantalla de entrada, a la derecha, una tarjeta abre la Guía del jugador en otra pestaña.
+
+- `pantallaAcceso.ts`: `tarjetaGuia(base)` pinta un enlace a `${BASE_URL}wiki/index.html` (`target="_blank"`, para no perder lo escrito en el
+  formulario) en la tercera columna de `.acceso-fila`, que estaba vacía; `.acceso-guia` en `style.css` copia la placa de `.acceso-novedades`. En
+  estrecho va debajo de las Novedades; en móvil apaisado se oculta, como ellas. Prueba en `pantallaAcceso.test.ts`. En la guía, `acceso-entrar.webp`
+  se rehace con la tarjeta.
+
+## [0.255.5] — 2026-12-08 · La guía, con capturas de una plaza recién fundada · motor 0e65547 (nucleo 0.88.0, contrato 0.52.0)
+
+Novedades:
+- La Guía del jugador enseña con capturas el blasón y las obras de tu plaza, la barra de ventanas, la ficha de un edificio y la carta de lo que puedes construir.
+- En Reclutamiento salen el interruptor del Gobernador, una carta de tropa, la ficha de los Granjeros, cómo se reponen las bajas y dónde ver tu Liderazgo.
+- En Gobierno y defensa salen tu residencia, la corona de la capital y la muralla: cómo se elige y cómo se levanta celda a celda.
+- En Facción, el prestigio; y en Bandidos, la ficha de un campamento con «Atacar» ya encendido.
+- La guía pesa una cuarta parte menos y carga antes, con las mismas imágenes a la vista.
+
+- Solo `public/wiki/`: 16 capturas nuevas en `img/` (Susa, as-202, con Arkanthos de Rey y Gobernador, en la partida local; nivel 2, escuadra y campamento
+  de bandidos puestos por la administración) en `plaza-dentro`, `reclutamiento`, `gobierno`, `faccion` y `bandidos`, con sus comentarios de Capturas.
+  De la Base se recorta la línea «En tu campamento de Susa», que nombra campamento a una plaza; la ficha de bandidos promete 5 de trigo y el botín real es 1.
+- Las imágenes de la guía pasan de 3,4 MB a 2,5 MB: las 23 capturas de más de 1520 px de ancho bajan a 1520 (la columna de texto mide 760, así que
+  basta aun en pantallas de doble densidad) y los 5 PNG que quedaban (`acceso-partidas`, `defensa-guarnicion`, `defensa-puerta`, `gobierno-cargos`,
+  `gobierno-politicas`) pasan a webp. Cada `<img>` lleva su `width`/`height` nuevos. Todo webp de calidad 0,82, como el resto.
+
 ## [0.255.4] — 2026-12-08 · La emboscada que pierdes avisa · motor 0e65547 (nucleo 0.88.0, contrato 0.52.0)
 
 Novedades:

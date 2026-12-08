@@ -39,6 +39,10 @@
         <li>Pulsa <span class="boton">⚔ Atacar</span>. Contra una caravana el botón es <span class="boton">Interceptar</span>, y si una columna te persigue, <span class="boton">Plantar cara</span>.</li>
         <li>Al acabar se abre el <strong>informe de combate</strong>: quién ganó, el poder de cada bando, las bajas y lo que ganas o pierdes.</li>
       </ol>
+      <figure>
+        <img src="img/bandidos-atacar.webp" alt="La ficha de un campamento de bandidos de nivel 1 con Arkanthos llegando: Nivel 1 de 3 y el plano de sus tiendas; Nivel 1, Poder 20, Defensores 10, Botín por héroe «5 de madera, 5 de piedra y 5 de trigo y 50 monedas», Distancia 3, Tiempo hasta allí unos 29 s. Abajo, Marchar aquí y Atacar, ya encendido." width="326" height="628" loading="lazy">
+        <figcaption>La columna aún va de camino, pero ya está en el borde del campamento: <strong>Atacar</strong> se enciende.</figcaption>
+      </figure>
       <p>Si el botón está apagado, la ficha dice por qué. Lo más habitual:</p>
       <table>
         <tr><th>El juego dice</th><th>Qué pasa</th></tr>
@@ -183,7 +187,9 @@
 
   <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
   <!-- Capturas: la pestaña Historial de la Base de Arkanthos, dentro de Cnido, 2026-12-07 (sin combates en la sesión); la ficha de un campamento
-       de bandidos de nivel 1 y el informe al destruirlo con la Milicia de lanceros prestada, en la partida local, 2026-12-07.
+       de bandidos de nivel 1 y el informe al destruirlo con la Milicia de lanceros prestada, en la partida local, 2026-12-07. La ficha con Atacar
+       encendido, junto a Susa, 2026-12-08 (campamento puesto por la administración). OJO: la ficha dice 5 de trigo y el botín real es 1
+       (la tabla de abajo ya dice 1): el cliente pinta botinPorHeroe sin el tope del trigo.
        Fuentes (para mantener esta página): src/main.ts (renderSeleccionCampamento: nivel en tres círculos, poder, defensores, botín por héroe,
        Marchar aquí / Atacar; alcanceDeAtaque y sus motivos; atacarPlaza), src/ui/interaccionAjena.ts (Inspeccionar, Perseguir, Atacar /
        Interceptar / Plantar cara y sus motivos), src/ui/panelBatalla.ts (ficha de batalla, Unirse), src/ui/informeCombate.ts (informe),
