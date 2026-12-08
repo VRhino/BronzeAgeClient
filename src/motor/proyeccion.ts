@@ -765,6 +765,9 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
   const territorioPorEjercito: Record<string, string> = {};
   for (const e of ejercitosPropios) if (e.territorioFaccionId) territorioPorEjercito[e.id] = e.territorioFaccionId;
 
+  // El directorio: una entidad por Facción (motor del 2026-12-08), en el orden de siempre, por número de Facción.
+  const numeroDeFaccion = (id: string): number => Number(id.slice(2));
+  const directorio = deAmbito('VISTA:', 'faccionDelDirectorio').sort((x, y) => numeroDeFaccion(x.id) - numeroDeFaccion(y.id));
   const proyeccion: ProyeccionJugador = {
     gameId: c.gameId,
     instante: instante(BigInt(Math.round(ahora)))!,
@@ -773,7 +776,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     faccionId,
     mapaId: c.mapaId,
     facciones: [...todasFacciones.values()].map((f) => faccion(f, ahora)),
-    directorioFacciones: deAmbito('VISTA:', 'directorioFacciones')[0]?.facciones.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot })),
+    directorioFacciones: directorio.length ? directorio.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot })) : undefined,
     // Lo de siempre: SOLO la plaza donde el jugador está (cero o un elemento), con todo su interior.
     asentamientos: interior ? [asentamiento(interior, ahora)] : [],
     // Las de tu Facción con su interior (motor 5776ab69): almacén, población, obras, ascenso y guarnición en FACCION, refrescados en cada paso de
