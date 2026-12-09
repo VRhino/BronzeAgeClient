@@ -1,49 +1,61 @@
-# Batallas tácticas contra bandidos: análisis y propuesta
+# Batallas al estilo Total War, empezando por los bandidos: análisis y propuesta
 
-Fecha: 2026-12-09, revisado el mismo día. Estado: **análisis**, no hay nada implementado.
+Fecha: 2026-12-09, con dos revisiones del mismo día. Estado: **análisis**, no hay nada implementado.
 
 Petición de Víctor: «meter en Bronze Age Client las batallas pero una versión simplificada de la de Conquest, más parecida a la de los Total
 War que la que tenemos en Conquest, más resolución matemática que resolución por colliders, de momento solo los bandidos».
 
-**Restricción (Víctor, en la revisión):** «tiene que ser sin tocar el motor, tiene que ser algo puro del cliente o un punto externo como hace
-Conquest». Nada de cambios en el núcleo, el proto ni el lanzador de `BronzeAge`. Lo que ya existe (el ciclo de `Batalla`, los tokens, el
+**Primera corrección:** «tiene que ser sin tocar el motor, tiene que ser algo puro del cliente o un punto externo como hace Conquest». Nada
+de cambios en el núcleo, el proto, el acceso ni el lanzador de `BronzeAge`. Lo que ya existe (el ciclo de `Batalla`, los tokens, el
 `BattleResult` y `aplicar_resultado`) se usa tal cual, con el contrato actual.
+
+**Segunda corrección:** «no quiero una simulación, no quiero un auto resolver de total war si no más bien una batalla de totalwar ish, me
+explico y si ahora todas las batallas irían por ahí todos los tipos». **El producto es la batalla que manda el jugador**, en tiempo real:
+desplegar, mover, flanquear, cargar y hacer huir al enemigo. Las cuentas de §3 son solo las reglas internas del combate, como en un Total
+War, sin colliders. Y **todas las batallas van por ahí**: columna contra columna, caravanas, pueblos, avanzadas, asedios y bandidos. Los
+bandidos son el primer caso que se implementa, pero el diseño tiene que valer para todos.
 
 Fuentes revisadas:
 - **Conquest** (`Conquest_prototype` acedcb60): `Docs/Mechanics/DamageMechanics.md`, `Formations.md`, `UnitEngageSystem.md`,
   `BodyblockSystem.md`, `Docs/GDD.md`, `Docs/Tropas_Del_Motor.md`, `Docs/Arquitectura/28_Del_Mundo_A_La_Batalla_2026-11-13.md`,
   `Assets/Scripts/Combat/DamageFormula.cs` y `HitDirection.cs`; para la conexión, `Assets/Scripts/Net/EnlaceLanzador.cs`, `ArranqueRed.cs` y
   `Assets/Scripts/Mundo/UI/PantallasDeMundo.Batalla.cs`.
-- **Motor** (`BronzeAge` fefe4014): `Docs/Mechanics/Combate.md` (§3, §4 y §7.2), `Batalla_Unity_Ciclo.md` (§2, §6, §8, §8.8 y §9),
-  `Docs/Coordinacion/05_Contrato_de_Sesion.md` §9, `Generacion_Del_Mundo.md` §13 (`CAMPAMENTOS_BANDIDOS`), `Heroe_Y_Tropa.md`
-  (`TROPAS_RECLUTABLES.combate`), `Reloj_Y_Eventos.md`, `proto/bronzeage/v1/battle.proto` y `session.proto`, `crates/nucleo/src/nucleo/batallas.rs`,
-  `crates/servidor/src/sesion.rs`, `crates/acceso/src/lib.rs` y `crates/lanzador/src/{lib,mentira}.rs`.
+- **Motor** (`BronzeAge` fefe4014): `Docs/Mechanics/Combate.md` (§3, §4, §7.1 y §7.2), `Batalla_Unity_Ciclo.md` (§2, §4, §6, §8, §8.8 y
+  §9), `Docs/Coordinacion/05_Contrato_de_Sesion.md` §9, `Generacion_Del_Mundo.md` §13 (`CAMPAMENTOS_BANDIDOS`), `Heroe_Y_Tropa.md`
+  (`TROPAS_RECLUTABLES.combate`), `Reloj_Y_Eventos.md`, `proto/bronzeage/v1/battle.proto` y `session.proto`,
+  `crates/nucleo/src/nucleo/batallas.rs`, `crates/servidor/src/sesion.rs`, `crates/acceso/src/lib.rs` y
+  `crates/lanzador/src/{lib,main,mentira}.rs`.
 - **Cliente** (este repo, 0.255.16): `src/main.ts` (ficha del campamento, `atacar` y `ORDEN_DEL_CLIC`), `src/ui/panelBatalla.ts`,
-  `src/ui/informeCombate.ts`, `src/contrato/` (incluido `gen/bronzeage/v1/session_pb.ts` y `battle_pb.ts`), `src/apiCliente.ts` y
+  `src/ui/informeCombate.ts`, `src/contrato/` (incluidos `gen/bronzeage/v1/session_pb.ts` y `battle_pb.ts`), `src/apiCliente.ts` y
   `docs/Mundo_3D.md`.
 
 ---
 
 ## 0. La recomendación, en corto
 
-1. **Vía B: un servidor de batalla externo, como Conquest, escrito en TypeScript en este repo** (`servidor-batalla/`). No se toca el motor:
-   el **lanzador que ya existe** (`bronzeage-lanzador`) lo arranca como arranca a Conquest, con `LANZADOR_PROCESO=node` y nuestro script en
-   `LANZADOR_ARGUMENTOS`. Recibe el ticket y la asignación por el socket local, simula la batalla y devuelve `inicio` y el `BattleResult`, que
-   el motor aplica con su `aplicar_resultado` de siempre.
-2. **El servidor de batalla es el único que decide.** El cliente web se conecta a él por WebSocket con el token de su héroe
-   (`Batalla.asignacion_propia`, que ya le llega), mira la batalla y manda órdenes. Este tráfico es un protocolo propio de este repo, fuera
-   del contrato del motor, igual que el tráfico de red de Conquest.
-3. **El modelo de batalla (§3) no cambia:** bloques con frente, flancos y retaguardia, contacto con geometría, daño por fórmula y moral, en
-   pasos de 250 ms. Lo que dependía del motor desaparece: ya no hace falta trabajar solo con enteros, ni guardarlo en la foto o en el diario.
-4. **La vía A (todo en el navegador) no sirve para que la batalla cuente**: un cliente de jugador no puede entregar un resultado al motor
-   (`rol_no_permitido`), y darle una cuenta de servidor sería regalar a cualquiera el poder de falsear todas las batallas de la partida. Solo
-   valdría como **recreación** de un resultado que el motor ya decidió con números (§4.1).
-5. **El precio de la vía B:** la regla de partida `batallas_en_unity` manda **todas** las batallas de la partida a un servidor, no solo las de
-   bandidos. Nuestro servidor tiene que resolver también las demás. En la primera versión lo hace con una **autorresolución con números**
-   (§3.10). Mezclarlo con Conquest en la misma partida no es fiable sin tocar el lanzador (§6).
-6. **Primera versión:** el ataque de un humano a un campamento de bandidos se juega táctico. Todo lo demás (bots, columnas, caravanas,
-   asedios) se resuelve con la autorresolución. Se calibra contra el combate con números (±10 puntos de victorias), para que la economía no
-   cambie.
+1. **Una batalla que se manda en tiempo real**, al estilo Total War. Cada escuadra es un bloque con frente, flancos y retaguardia. El
+   jugador despliega, mueve, cambia de formación, carga y hace retirarse a sus bloques. El contacto, el daño y la moral se calculan con
+   reglas (§3), no con colliders. La IA solo maneja al enemigo y, si el jugador no está, sus escuadras.
+2. **Vía B: un servidor de batalla externo en TypeScript, en este repo** (`servidor-batalla/`). No se toca el motor:
+   - el **lanzador que ya existe** (`bronzeage-lanzador`) lo arranca como arranca a Conquest, con `LANZADOR_PROCESO=node`;
+   - recibe el ticket por el socket local, abre un WebSocket para los jugadores, hace correr la batalla y entrega `inicio` y `BattleResult`;
+   - el motor aplica el resultado con su `aplicar_resultado` de siempre.
+3. **El navegador entra con el token de su héroe** (`Batalla.asignacion_propia`, que ya le llega), ve el campo y manda órdenes. El servidor
+   de batalla es el único que decide. El tráfico entre los dos es un protocolo propio de este repo, fuera del contrato del motor, como el
+   tráfico de red de Conquest.
+4. **Todas las batallas son jugables, con el mismo campo y los mismos bloques.** Cada tipo añade lo suyo encima:
+   - columna contra columna: varios humanos;
+   - caravanas: carros que proteger o llevarse;
+   - pueblo y avanzada: una guarnición y un objetivo que tomar;
+   - asedio: muralla, puertas y edificios.
+
+   El orden es de lo más sencillo a lo más grande (§3.10 y §5).
+5. **Lo primero que se puede probar es una batalla contra bandidos que se manda, aunque sea fea** (fase 0): rectángulos en un suelo llano,
+   seleccionar, mover y atacar. Después se hace que se sienta Total War y se añaden los demás tipos uno a uno.
+6. **Queda abierto** qué hacer con las batallas en las que no hay ningún humano (bot contra bot) o en las que no entra ninguno (§7).
+7. **La vía A (todo en el navegador) no sirve.** Un cliente de jugador no puede entregar un resultado al motor (`rol_no_permitido`). Darle
+   una cuenta de servidor sería dejar que cualquiera falsee cualquier batalla. Y sin entregar el resultado, la batalla del navegador no
+   decidiría nada (§4.1).
 
 ---
 
@@ -75,12 +87,13 @@ escuadras. Cada soldado es una entidad con su NavMesh, su collider de arma y su 
 | La dirección del golpe: frente, flanco o espalda, con daño extra | Anillo de contacto, bodyblock, NavMesh y ORCA |
 | La carga con bonus por carrerilla | Proyectiles que vuelan: se sustituyen por la tasa de acierto de una andanada |
 | Las formaciones por familia, con las `formacionesPermitidas` del ticket | Héroe en tercera persona con estamina, habilidades y perks |
-| El nivel de escuadra (+3 % por nivel, decisión del 2026-11-11) | Altura por metro, velocidad cinética y retroceso (vuelven en la fase 4 como relieve del lugar, ver §5) |
-| Un resultado por escuadra (`porEscuadra`) | Puntos de captura y suministro, y el temporizador del 3 contra 3 |
+| El nivel de escuadra (+3 % por nivel, decisión del 2026-11-11) | Altura por metro, velocidad cinética y retroceso (vuelven con el relieve del lugar, §5) |
+| Un resultado por escuadra (`porEscuadra`) y los objetivos que se capturan | El suministro y el temporizador del 3 contra 3 |
 | **Cómo se conecta: un proceso por batalla que arranca el lanzador del motor** y al que el cliente entra con su token | Netcode for Entities y UDP: nuestro servidor habla WebSocket |
 
 Lo que **se añade**, porque Conquest no lo tiene y Total War sí: **la moral y la desbandada**. En un Total War la mayoría de las batallas
-no se ganan matando a todos, sino haciendo huir al enemigo.
+no se ganan matando a todos, sino haciendo huir al enemigo. Y lo que **cambia**: el jugador no maneja a un héroe en tercera persona, sino que
+**manda a sus escuadras desde arriba**, como un general.
 
 ---
 
@@ -100,16 +113,34 @@ no se ganan matando a todos, sino haciendo huir al enemigo.
   | 2 | 60 | 30 | 30 % |
   | 3 | 120 | 60 | 20 % |
 
-  El poder es exactamente el de `milicia_lanceros` (`poderBase` 2) con esos hombres. En el ticket, el motor los manda como **una escuadra
-  de `milicia_lanceros`** sin dueño, de nivel 1 y con moral 100 (`batallas.rs:474`). Con una columna sin tropa no se puede destruir ni el
-  campamento de nivel 1 (15 × 1,15 < 20).
+  El poder es exactamente el de `milicia_lanceros` (`poderBase` 2) con esos hombres.
+  - **Cuando se ataca un campamento**, el bando defensor del ticket **va vacío** y solo trae el `nivel` del campamento. Lo que hay dentro lo
+    pone el servidor de batalla con la plantilla de ese nivel (decisión del autor del 2026-12-03, `batallas.rs`, `apertura_de_campamento`).
+  - **Cuando los bandidos acosan a una columna con caravanas**, el motor sí los manda: una escuadra de `milicia_lanceros` sin dueño, con los
+    hombres del nivel (`bandidos_en_batalla`).
+  - Con una columna sin tropa no se puede destruir ni el campamento de nivel 1 (15 × 1,15 < 20).
 - **El ciclo de batalla** (`Batalla_Unity_Ciclo.md`). Con la regla de partida `batallas_en_unity`, `atacar` no resuelve: abre una
   `Batalla`, que pasa por `convocando → asignada → en_curso → aplicada` con su ticket congelado. Mientras dura, la columna queda bloqueada
   (`batalla.bloqueado`) y la batalla va en el ámbito `BATALLA:<uuid>`. Al llegar el `BattleResult`, **`aplicar_resultado`** aplica todas las
   consecuencias (§9): heridos, `cantidad = supervivientes`, experiencia (4 por victoria y 2 por derrota), botín de bandidos, mitad del carro,
-  chatarra y experiencia de Facción. El contexto `campamento_bandidos` ya existe en el proto.
+  conquista, chatarra y experiencia de Facción.
+- **Qué trae el ticket de cada tipo** (§4 del ciclo y `battle.proto`):
+
+  | Contexto | Atacante | Defensor | Mapa |
+  |---|---|---|---|
+  | `campamento_bandidos` | su columna | vacío; solo el `nivel` | el recorte del lugar |
+  | `campo_abierto` | su columna | la columna atacada (`solitarios`: persecución entre columnas personales; si no, campal entre ejércitos) | el recorte del lugar |
+  | `caravana` | su columna | la escolta cedida o, sin escolta, una escuadra de carreteros. Los carros con su carga y la `modalidad`: **disputa** fuera de zona propia, **aguante** en zona propia | el recorte del lugar |
+  | `caravana` (acoso) | los bandidos (una escuadra de milicia) | los héroes de la columna con sus caravanas adjuntas | el recorte del lugar |
+  | `saqueo_pueblo` | un ejército | la guarnición de serie (30 mineros) y quien se una. Lo protegido no se lo puede llevar | el recorte del lugar |
+  | `avanzada` | un ejército | la guarnición de serie y la de jugadores, y la `etapa` | el recorte del lugar |
+  | `asedio` | un ejército | la guarnición y quien se una de los que están dentro | `SettlementBattleSnapshot`: edificios (posición, ancho, alto y estado) y recintos de muralla con sus celdas en pie |
+
+  Cada bando trae sus participantes (héroes humanos y bots, con `es_bot` y el `comandante_id` de un mercenario de Séquito) y sus escuadras
+  sin héroe. La capacidad es de 5 héroes por bando, y de 15 en un asedio o una avanzada. La duración máxima es de 15 min, y de 30 en un
+  asedio o una avanzada. El resultado puede traer `objetivos` capturados y la razón `objetivos_capturados`.
 - **El reloj** va por eventos, sin tick. El reloj de mundo es el de pared multiplicado por un factor: ×1 en producción y ×N en las pruebas y
-  el batch.
+  el batch. El mundo sigue mientras se lucha.
 
 ### 2.2 En el cliente
 
@@ -136,46 +167,57 @@ no se ganan matando a todos, sino haciendo huir al enemigo.
   `rol_no_permitido`: «solo un servidor de batalla envía mensajes de batalla» (`crates/servidor/src/sesion.rs:574`).
 - **El ticket se publica a todos los servidores conectados** y gana la primera asignación (`batalla.ya_asignada` para el resto).
 - **El lanzador** (`crates/lanzador`, `Batalla_Unity_Ciclo.md` §8.8) es quien abre esa sesión. Reclama **todo** ticket que le llega si tiene
-  un puerto libre, **sin mirar el contexto** (`Lanzador::ticket` y `asignacion`). Genera un token al azar por humano y pone en la instancia
-  `LANZADOR_HOST`, el puerto y `protocolo: "udp"`, fijo. Después arranca `LANZADOR_PROCESO` con `LANZADOR_ARGUMENTOS` más
-  `--batalla <uuid> --lanzador 127.0.0.1:<p> --puerto <n>`, y le habla por un socket TCP local con Protobuf delimitado. Reenvía al motor el
-  `inicio`, las `salida` y el `resultado` del proceso, y repite lo que el motor no le acusó si se cae la sesión. Cualquier ejecutable vale:
-  el «servidor de batalla de mentira» (`lanzador::mentira`) es el ejemplo del protocolo.
+  un puerto libre, **sin mirar el contexto** (`Lanzador::ticket` y `asignacion`). Si no tiene puerto, lo deja en cola.
+  - Genera un token al azar por humano y pone en la instancia `LANZADOR_HOST`, el puerto y `protocolo: "udp"`, fijo.
+  - Arranca `LANZADOR_PROCESO` con `LANZADOR_ARGUMENTOS` más `--batalla <uuid> --lanzador 127.0.0.1:<p> --puerto <n>`, y le habla por un
+    socket TCP local con Protobuf delimitado.
+  - Reenvía al motor el `inicio`, las `salida` y el `resultado` del proceso, y repite lo que el motor no le acusó si se cae la sesión.
+  - Los puertos se configuran en `LANZADOR_PUERTOS` (`7777-7786` por defecto: 10 batallas a la vez).
+  - Cualquier ejecutable vale: el «servidor de batalla de mentira» (`lanzador::mentira`) es el ejemplo del protocolo.
 - **El jugador** recibe en el ámbito `BATALLA:<uuid>` su `asignacion_propia { instancia { host, puerto, protocolo }, token, expira_en_ms }`.
   Conquest lo lee ahí y se conecta directamente al proceso (`PantallasDeMundo.Batalla.cs:240-251`). **El motor nunca verifica el token**:
   lo compara el proceso.
-- **El resultado** pasa el checklist de §8.5. Si cualquier comprobación falla, se rechaza entero: tiene que llegar de la asignación activa y
-  con la revisión vigente; `porEscuadra` tiene que cubrir **exactamente** las escuadras de la batalla (también las incorporadas y las nunca
-  desplegadas, con ceros) y `porHeroe` a los héroes que siguen dentro; en cada escuadra, `supervivientes + muertos = autorizados`; con
-  `tiempo_agotado` gana el defensor; y la duración no puede pasar de `duracion_maxima_segundos`, que es 15 min (`BATALLA.duracionMinutos.resto`).
+- **El resultado** pasa el checklist de §8.5. Si cualquier comprobación falla, se rechaza entero:
+  - tiene que llegar de la asignación activa y con la revisión vigente;
+  - `porEscuadra` tiene que cubrir **exactamente** las escuadras de la batalla (también las incorporadas y las nunca desplegadas, con
+    ceros), y `porHeroe` a los héroes que siguen dentro;
+  - en cada escuadra, `supervivientes + muertos = autorizados`;
+  - con `tiempo_agotado` gana el defensor;
+  - la duración no puede pasar de `duracion_maxima_segundos`.
 - **Plazos** (§6): hay 5 min para asignar, 5 min para empezar y la duración más 5 min para el resultado. Si no llega a tiempo, la batalla
   pasa a `fallida` **sin castigo**: se sueltan los candados y nadie gana ni pierde.
 - **El interruptor** es la regla de partida `batallas_en_unity`, que se fija al crear la partida. Con ella, **todo `atacar` abre una
-  batalla** (bots contra bots, columnas, caravanas, campamentos de bandidos, pueblos y avanzadas), y el asedio también, tras su convocatoria
-  de 30 s. También la abre el acoso de bandidos a una caravana adjunta a una columna con un héroe sano (§2). Sin servidor que la reclame,
-  ninguna se resuelve: todas vencen como `fallida`.
+  batalla** de cualquier tipo, también entre bots, y el asedio tras su convocatoria de 30 s. También la abre el acoso de bandidos a una
+  columna con caravanas. Sin servidor que la reclame, ninguna se resuelve: todas vencen como `fallida`.
 
 **Conclusión:** el motor ya tiene todo lo de **antes** y **después** de la batalla, y ya sabe hablar con un proceso externo que la juegue.
-Faltan **la batalla misma** (la simulación), **el proceso** que la sirve y la vista en el cliente.
+Faltan **la batalla misma**, **el proceso** que la sirve y la vista en el cliente.
 
 ---
 
-## 3. El modelo de batalla propuesto
+## 3. La batalla: lo que manda el jugador y las reglas por debajo
 
-Todas las cifras de esta sección son un **primer borrador**: se ajustan en la calibración (§5, fase 0). La simulación corre **solo** en el
-servidor de batalla, que es el único que decide. Por eso basta con números de coma flotante de JavaScript, en metros, segundos y radianes.
-Para poder repetirla en las pruebas, lleva un generador de azar con semilla (la semilla se saca del `battle_id`) y el diario de órdenes de
-la batalla. El cliente no la reproduce: solo la pinta.
+Lo que ve y hace el jugador es lo de un Total War: un campo, sus escuadras como bloques formados y las del enemigo. Despliega, mueve,
+encara, cambia de formación, corre, carga y retira. Por debajo, el servidor de batalla calcula el contacto, el daño y la moral con las
+reglas de esta sección. **No hay colliders ni soldados sueltos**, pero tampoco hay nada que se resuelva solo: cada bloque hace lo que se le
+manda.
+
+Todas las cifras son un **primer borrador** que se ajusta jugando (§5). Las reglas corren **solo** en el servidor de batalla, que es el
+único que decide. Por eso basta con números de coma flotante de JavaScript, en metros, segundos y radianes. Para poder repetir una batalla
+en las pruebas, lleva un generador de azar con semilla (sacada del `battle_id`) y el diario de órdenes. El cliente no la reproduce: la
+pinta.
 
 ### 3.1 El campo
 
-- **Un rectángulo llano de 240 × 160 m.** El atacante despliega en la franja sur (de 0 a 30 m) y los bandidos delante de su campamento, en el
-  centro de la franja norte. En la primera versión no hay relieve ni obstáculos. La fase 4 añade el relieve del lugar a partir del artefacto
-  de mundo (`BattleMapReference.mapa_id` es su hash), como Conquest.
-- **El despliegue es automático:** las escuadras se ponen en línea, en el orden del ticket. Después hay **15 s de preparación** en los que
-  solo se puede cambiar la formación.
-- **Duración máxima:** 10 min de reloj, por debajo de los 15 min que permite el ticket. Si se acaba el tiempo, **aguanta el campamento**
-  (`tiempo_agotado`, que el checklist exige con el defensor como ganador).
+- **Un rectángulo de 240 × 160 m** en la primera versión, llano y sin obstáculos. Cada bando tiene su franja de despliegue en un extremo.
+  Los tipos que lo necesitan añaden encima sus elementos (carros, la guarnición del objetivo y la muralla, §3.10). El relieve del lugar
+  (`RecorteDelLugar`: altura, bosque y ríos) llega en su fase (§5).
+- **Despliegue:** al empezar hay una fase de preparación. En la fase 0 son 15 s con despliegue automático (en línea, en el orden del
+  ticket) y solo se puede cambiar la formación. Desde la fase 1, el jugador **coloca sus bloques a mano** dentro de su franja durante 60 s,
+  o hasta que todos los humanos del bando digan «listo».
+- **Duración máxima:** la del ticket menos un margen: 10 min en la mayoría de los tipos y 25 en un asedio o una avanzada. Si se acaba el
+  tiempo, gana el defensor (`tiempo_agotado`, que el checklist exige así).
+- **Sin pausa.** El mundo es compartido y sigue mientras se lucha, como con Conquest.
 
 ### 3.2 El bloque
 
@@ -194,7 +236,8 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
   Columna y cuadro quedan fuera, porque Conquest tampoco los tiene. El reposo no se usa en batalla. Al perder hombres, el bloque mantiene el
   frente y pierde filas.
 - **Velocidad** en m/s: andando, `velocidad_mapa / 20` (infantería 1,5, arqueros 1,2, pesados 0,9 y caballería 4,2); corriendo, ×2,2.
-  Gira sobre sí mismo a 30° por segundo (45° la caballería). Va en línea recta, porque en el campo llano no hace falta buscar camino.
+  Gira sobre sí mismo a 30° por segundo (45° la caballería). Va en línea recta, porque en el campo llano no hace falta buscar camino. Con
+  obstáculos (la muralla, los edificios o un río) hará falta un camino sencillo por rejilla, en su fase.
 - **Aliados:** en la primera versión dos bloques amigos **pueden solaparse**. Es una simplificación que se nota poco y ahorra resolver
   atascos.
 - **Cambiar de formación** tarda 3 s. Mientras dura, el bloque está «reformándose» y recibe un 25 % más de daño.
@@ -209,6 +252,8 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 - **Cuántos luchan:** `combatientes = min(soldados, ⌊ancho del contacto / separación⌋ × filas que luchan)`. Luchan 1 fila (la primera), 2
   si la tropa tiene `alcance` de 3 o más (lanzas) y 3 las picas (falangitas). El ancho del contacto es el solape de los dos bordes
   enfrentados. Por eso flanquear rinde: el bloque tocado no gira y pelea con menos frente útil.
+- **Salir del contacto:** un bloque trabado que recibe la orden de moverse se desengancha, pero los 3 primeros segundos recibe golpes por la
+  retaguardia. Retirarse de un combate tiene un precio, como en un Total War.
 
 ### 3.4 Daño (cuerpo a cuerpo)
 
@@ -228,11 +273,12 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋          // lo que sobra se 
 ```
 
 - **Azar:** una sola tirada por bloque al empezar (el «día bueno o malo» de esa escuadra), con el generador con semilla del servidor y en
-  un orden fijo. El resto es valor esperado. Así se reproduce paso a paso y se prueba bien, pero dos batallas iguales no salen idénticas.
+  un orden fijo. El resto es valor esperado. Así, lo que decide es cómo se manda y no la suerte.
 - **Carga:** cuenta si el bloque recorrió corriendo 15 m o más en los 4 s anteriores al contacto. `bonusCarga` es 1,0 en la caballería y
   0,3 en la infantería (×1,3 en cuña). En la primera versión, frenar una carga con las lanzas queda fuera (§7).
 - **Comprobación de escala:** 25 milicianos en línea contra 25 (frente de 9) causan unas 0,29 bajas por segundo. Un choque frontal de igual
-  a igual dura entre uno y dos minutos y lo decide la moral, no el aniquilamiento.
+  a igual dura entre uno y dos minutos y lo decide la moral, no el aniquilamiento. Hay tiempo para mandar: flanquear con un segundo bloque
+  mientras el primero aguanta.
 - **Las cifras de cada tropa** salen de `TROPAS_RECLUTABLES.combate` en los datos de juego que sirve el motor (`/v1/datos/<versión>`, la
   versión viene en el ticket). El servidor de batalla los baja como el cliente.
 
@@ -248,7 +294,7 @@ daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel
 ```
 
 Trabado en cuerpo a cuerpo, un bloque de tiro pelea con el 30 % de su daño. Las tropas de distancia del catálogo solo tienen el daño del
-proyectil; es una pregunta abierta (§7).
+proyectil; es una pregunta abierta (§7). El cliente pinta las andanadas como flechas que vuelan, aunque por debajo no existan.
 
 ### 3.6 Moral y desbandada
 
@@ -269,8 +315,8 @@ las pérdidas de moral: `× (1,2 − 0,1 × tier)`, de modo que una leva de tier
 - **Estados:** **firme** con 50 o más; **vacilante** entre 25 y 50 (daño ×0,85); **en desbandada** por debajo de 25. Un bloque en
   desbandada huye corriendo hacia su borde, no obedece órdenes y no se defiende: quien lo persigue le pega por la retaguardia y él no
   devuelve golpes.
-- **Rehacerse:** se recupera +2 por segundo sin enemigos a 30 m o menos. Al llegar a 40 vuelve a vacilante. Solo se puede rehacer **una vez**
-  por batalla.
+- **Rehacerse:** se recupera +2 por segundo sin enemigos a 30 m o menos. Al llegar a 40 vuelve a vacilante y obedece otra vez. Solo se puede
+  rehacer **una vez** por batalla.
 - **Salir del campo:** un bloque que llega a su borde (huyendo o con la orden de retirada) sale de la batalla. Sus supervivientes cuentan
   como vivos y vuelven a la columna. En un Total War el que huye no muere: aquí tampoco.
 
@@ -281,52 +327,74 @@ En la primera versión, el héroe **va con su primera escuadra**, como el genera
 - si su bloque se desbanda, los demás pierden moral;
 - al acabar, `derrotado` = su bando pierde, como en el combate con números (queda herido).
 
-Los +15 del héroe en el combate con números quedan representados por el aura, y la calibración los ajusta. **Si la columna no tiene
-soldados vivos**, no hay batalla táctica: la decide la autorresolución (§3.10) y pierde, como hoy. Con los servidores encendidos ya no se
-puede volver a los números del motor.
+Si la columna no tiene soldados vivos, el héroe entra igual: es un bloque mínimo sin fuerza que solo puede retirarse. Pierde, como con
+números.
 
-### 3.8 La IA
+### 3.8 Quién manda cada bloque
 
-- **Bandidos** (`milicia_lanceros`, sin dueño, nivel 1): nivel 1, un bloque de 10; nivel 2, dos bloques de 15; nivel 3, tres bloques de 20.
-  Son los mismos hombres y el mismo poder que hoy, repartidos desde la única escuadra del ticket. Esperan delante del campamento, mirando
-  hacia donde llega el atacante. Cuando un enemigo se acerca a 40 m o menos, cargan contra el más cercano. En el nivel 3, el tercer bloque
-  espera a que haya contacto y rodea para entrar por el flanco.
-- **Las escuadras del jugador sin órdenes** (también si el jugador nunca se conecta, se desconecta o cierra la vista): mantienen su
-  posición, devuelven los golpes si las trabaron y las de tiro disparan al enemigo más cercano que tengan a su alcance. La batalla sigue sin
-  él y acaba igual. **No se manda `salida`**: el héroe sigue dentro y su resultado llega al final, como el de los demás.
-- **Quien se une después** (`IncorporacionBatalla`: un campamento de bandidos admite a cualquiera como atacante) entra como bloques nuevos
-  por el borde sur, con la misma IA. Si llega en los últimos 30 s, no se despliega: cuenta con todos sus hombres y `desplegados = 0`. El
-  checklist lo permite.
-- **Para el batch:** una IA de atacante simple: avanzar en línea y atacar al más cercano. Sirve para calibrar contra el combate con números.
+- **Cada humano manda los bloques de sus escuadras** (las de su `heroe_id`) y nada más. Con varios humanos en un bando, cada uno manda lo
+  suyo y ve lo de todos.
+- **Un mercenario de Séquito** (`comandante_id`) obedece a su comandante si este está en la batalla: el comandante manda sus bloques como si
+  fueran suyos. Si no está, lo maneja la IA.
+- **Los héroes bot y las escuadras sin héroe** (guarniciones, escoltas, carreteros y bandidos) los maneja la IA de su bando.
+- **Un humano que no está** (no ha entrado todavía, cerró la vista o se desconectó): sus bloques **mantienen la posición**, devuelven los
+  golpes si los traban y los de tiro disparan al enemigo más cercano a su alcance. Puede entrar o volver con su token mientras dure la
+  batalla y recupera el mando. **No se manda `salida`**: el héroe sigue dentro y su resultado llega al final, como el de los demás.
+- **La IA enemiga**, en la primera versión:
+  - **los bandidos de un campamento** (la plantilla que pone el servidor): 1, 2 o 3 bloques de milicia, de 10, 15 y 20 hombres por bloque
+    según el nivel. Son los mismos hombres y el mismo poder que hoy. Esperan delante del campamento y cargan contra el más cercano cuando
+    se acerca a 40 m. En el nivel 3, el tercer bloque espera al contacto y rodea para entrar por el flanco;
+  - **los demás defensores** forman delante de su objetivo y atacan a lo que entre en su radio;
+  - **un atacante bot** avanza en línea y ataca al más cercano.
+
+  Mejorarla (reservas, flanqueos, retirada de los que vacilan) es trabajo de las fases siguientes.
+- **Quien se une después** (`IncorporacionBatalla`) aparece por el borde de su bando, con su mando o con la IA. Si llega en los últimos 30 s,
+  no se despliega: cuenta con todos sus hombres y `desplegados = 0`, como permite el checklist.
+- **Más héroes que plazas** (5, o 15 en un asedio): en la primera versión entran todos al campo. La capacidad del motor ya frena a quien se
+  une. Si hiciera falta una cola de refuerzos como la de Conquest, es una pregunta abierta.
 
 ### 3.9 El final
 
-- **Gana un bando** cuando el otro no tiene ningún bloque firme ni vacilante: todos muertos, fuera del campo o en desbandada. La batalla
-  acaba en ese paso, sin persecución. La razón es `aniquilacion` (no hay que inventar una «desbandada»: el contrato es el que es).
+- **Gana un bando** cuando el otro no tiene ningún bloque firme ni vacilante (todos muertos, fuera del campo o en desbandada). La razón es
+  `aniquilacion`.
+- **O cuando cumple su objetivo**, en los tipos que lo tienen (§3.10). La razón es `objetivos_capturados`, con los `objetivos` del
+  resultado.
 - **Si se acaba el tiempo**, gana el defensor con `tiempo_agotado`.
 - **Resultado:** el proceso compone el `BattleResult` con `porEscuadra` (desplegados, supervivientes al cierre y muertos, una entrada por
-  **cada** escuadra del ticket y de las incorporaciones) y `porHeroe` (`participo` y `derrotado` si su bando pierde). Comprueba él mismo el
-  checklist de §2.3 antes de mandarlo. El lanzador lo reenvía y el motor lo aplica tal cual: si gana el atacante, el campamento cae con su
-  botín por héroe; si gana el campamento, el atacante queda herido y pierde la mitad del carro. Lo de siempre.
-- **El informe:** con servidor, el motor ya no emite `combate.campamento_destruido`, sino `evento_pve.aplicada` (con `ganaElAtacante`) y el
-  botín. El informe del cliente se arma con eso y con las bajas por escuadra que el propio servidor de batalla le manda al acabar.
+  **cada** escuadra del ticket y de las incorporaciones) y `porHeroe` (`participo` y `derrotado` si su bando pierde). Los bandidos de un
+  campamento no van en el resultado, porque no estaban en el ticket. El proceso comprueba él mismo el checklist de §2.3 antes de mandarlo.
+  El lanzador lo reenvía y el motor lo aplica tal cual: el botín, la conquista, la mitad del carro y los heridos de siempre.
+- **El informe:** con servidor, el motor ya no emite `combate.campamento_destruido`, sino `evento_pve.aplicada` o `batalla.aplicada` (con
+  `ganaElAtacante`) y el botín. El informe del cliente se arma con eso y con las bajas por escuadra que el propio servidor de batalla le
+  manda al acabar.
 
-### 3.10 La autorresolución: todo lo que no es táctico
+### 3.10 Cada tipo de batalla: qué añade y en qué orden
 
-Con `batallas_en_unity` encendida, al servidor le llegan **todas** las batallas de la partida. Las que no se juegan tácticas (cualquier
-contexto que no sea un campamento atacado por un humano con soldados vivos, o una batalla sin humanos) se resuelven **en el acto**, sin
-esperar a nadie:
+Todos usan el campo, los bloques, el mando, el contacto, el daño y la moral de arriba. Cada tipo añade solo lo suyo, y el orden va de lo
+que menos añade a lo que más:
 
-- **El poder de cada bando** es la misma fórmula que el combate con números: `Σ poderBase × cantidad × (1 + 0,03 × nivel) + 15 por héroe`,
-  con `poderBase` sacado de los datos de juego. Para la plaza de un asedio se usa lo que el ticket trae de ella: sus defensores y su
-  muralla en pie.
-- **Una tirada** `poder × (1 ± varianza)` por bando. El empate lo gana el defensor.
-- **Las bajas**: un 5 % al ganador y un 25 % al perdedor, repartidas por escuadra en proporción a sus hombres y redondeadas para que cuadre
-  `supervivientes + muertos`.
-- **Las consecuencias** las pone `aplicar_resultado`, que ya iguala el premio del camino de Unity con el de los números (botín de bandidos,
-  conquista y mitad del carro). Lo que no se iguala está en §6.
+| Orden | Tipo | Qué añade | Cómo se gana | Lo más delicado |
+|---|---|---|---|---|
+| 1 | **Campamento de bandidos** | El campamento en el centro del campo (decorado) y su plantilla de bandidos por nivel | Aniquilación o desbandada de los bandidos; si se acaba el tiempo, aguanta el campamento | Nada nuevo: es el caso base |
+| 2 | **Columna contra columna** (`campo_abierto`) | **Humanos en los dos bandos** y varios humanos por bando, cada uno con su token; los mercenarios de Séquito con su comandante; las incorporaciones de los dos lados | Aniquilación o desbandada; el tiempo da la victoria al defensor | El defensor a menudo no estará conectado cuando lo atacan (§7); justicia con latencias distintas |
+| 3 | **Caravana** (disputa, aguante y acoso de bandidos) | **Los carros** como bloques lentos que no luchan. En la disputa, el atacante se lleva cada carro que alcanza y retiene unos segundos sin enemigos cerca (van a `carros_perdidos`). En el aguante, el defensor gana si aguanta el tiempo. En el acoso atacan los bandidos (la escuadra de milicia del ticket) | Disputa: hacer huir a la escolta o llevarse los carros. Aguante: aguantar | Que la regla de los carros reproduzca lo que el motor espera de cada modalidad (`Combate.md` §7.1) |
+| 4 | **Saqueo de pueblo** y **avanzada** | **Un objetivo** en el centro (la plaza del pueblo o el recinto de la avanzada), que el atacante toma si tiene bloques en él y ninguno enemigo durante 60 s. Defiende la guarnición de serie, con quien se una. La avanzada dura hasta 30 min y tiene un trazado sencillo por etapa | `objetivos_capturados`, aniquilación o tiempo (gana el defensor) | Dar a cada etapa de avanzada un trazado distinto sin que lo mande el motor |
+| 5 | **Asedio** | **La muralla y los edificios** del `SettlementBattleSnapshot`. Las celdas de muralla en pie bloquean el paso. Las puertas son tramos de muralla con vida que solo daña la infantería pegada a ellas (un ariete implícito). Los defensores en un tramo de muralla reciben un bonus de defensa y de moral. Los edificios son obstáculos. Hay un objetivo, la plaza central. Se juega entre muchos: hasta 15 héroes por bando, y hasta 30 min | `objetivos_capturados` (la plaza central), aniquilación o tiempo (gana el defensor) | Es el tipo más grande: obstáculos, camino por rejilla, el combate en la muralla y el rendimiento con 30 bloques o más |
 
-Esta autorresolución es también la **IA contra IA de referencia** para calibrar la batalla táctica.
+### 3.11 Las batallas sin humanos
+
+Con `batallas_en_unity` llegan también las batallas en las que **no hay ningún humano**: bot contra bot, o los bandidos que acosan a una
+columna de bots. También hay batallas con humanos **en las que no entra ninguno**. Esto **queda abierto** (§7, pregunta 1). Estas son las
+opciones:
+
+- **IA contra IA a velocidad acelerada** (por ejemplo ×20: una batalla de 5 min en 15 s). Usa las mismas reglas que una batalla jugada, así
+  que lo que pasa en el mundo es coherente con lo que el jugador ve en el campo. **Es la que recomiendo.**
+- **La misma tirada que el combate con números**, en el acto. Es rápida y ya está calibrada, pero sigue otras reglas que la batalla
+  jugada.
+- **IA contra IA en tiempo real.** Es la más fiel, pero deja columnas de bots bloqueadas durante minutos y ocupa puertos del lanzador.
+
+Para las batallas con humanos en las que no entra ninguno, recomiendo esperar **60 s** con la batalla en preparación. Si sigue sin entrar
+nadie, se juega en tiempo real con la IA, para que cualquiera pueda entrar a mitad.
 
 ---
 
@@ -336,118 +404,148 @@ Esta autorresolución es también la **IA contra IA de referencia** para calibra
 
 | | **A. Todo en el navegador** | **B. Servidor de batalla externo, como Conquest** |
 |---|---|---|
-| **Cómo funciona** | La partida va sin servidores de batalla. `atacar` se resuelve con números al instante, como hoy, y el cliente **recrea** la batalla con el modelo de §3, guiada para acabar en el resultado que ya decidió el motor | La partida va con `batallas_en_unity`. El lanzador del motor arranca un proceso Node por batalla, que juega la batalla y entrega el `BattleResult` |
-| **Quién decide** | El motor, con números. La batalla del navegador **no decide nada**: las órdenes no cambian quién gana ni las bajas | El proceso de batalla. El navegador solo pinta y pide |
-| **Riesgo de trampa** | Ninguno, porque no decide nada. Si se quisiera que el navegador decidiera, haría falta darle una cuenta de servidor de batalla: con ella cualquiera podría asignarse **cualquier** batalla de la partida (también asedios y batallas contra otros jugadores) y mandar el resultado que quisiera. **Inaceptable** | Bajo: el jugador solo manda órdenes, que el proceso valida (que el bloque sea suyo, que no huya y que la formación esté permitida). Como mucho puede jugar bien. El token de entrada es de un solo héroe y una sola batalla, y lo compara el proceso |
-| **Si el jugador se desconecta** | Nada: el resultado ya estaba aplicado. Al volver, ve el informe | La batalla sigue en el proceso con la IA de §3.8 y acaba igual. Puede volver a entrar con el mismo token mientras dure |
+| **Cómo funciona** | La partida va sin servidores de batalla. `atacar` se resuelve con números al instante, como hoy, y el navegador solo podría **recrear** una batalla cuyo resultado ya está decidido | La partida va con `batallas_en_unity`. El lanzador del motor arranca un proceso Node por batalla, al que entran los jugadores. El proceso hace correr la batalla que mandan y entrega el `BattleResult` |
+| **Quién decide** | El motor, con números: mandar no cambia nada. **No es una batalla jugable**, que es justo lo que Víctor no quiere | El proceso de batalla, según lo que mandan los jugadores. El navegador pinta y pide |
+| **Riesgo de trampa** | Para que el navegador decidiera haría falta darle una cuenta de servidor de batalla. Con ella, cualquiera podría asignarse **cualquier** batalla de la partida y mandar el resultado que quisiera. **Inaceptable** | Bajo: el jugador solo manda órdenes, que el proceso valida (que el bloque sea suyo, que no huya y que la formación esté permitida). El token es de un solo héroe y una sola batalla, y lo compara el proceso |
+| **Si el jugador se desconecta** | Da igual, porque ya estaba resuelto | La batalla sigue y sus bloques aguantan en su sitio (§3.8). Puede volver a entrar con el mismo token |
 | **Cómo llega el resultado al motor** | No llega: lo decide el propio motor | Por el lanzador: el proceso manda `MensajeDeServidorDeBatalla.resultado` por el socket local y el lanzador lo reenvía por su sesión `CLIENTE_SERVIDOR_BATALLA` |
 | **Credenciales** | Ninguna nueva | La cuenta de servidor de batalla del lanzador (`LANZADOR_NICK`, `LANZADOR_CLAVE` y `CODIGO_REGISTRO_SERVIDORES`), que ya existe y vive en el panel. Nuestro proceso **no** lleva credenciales del motor. El cliente de un jugador no puede usarla, y aunque la tuviera, su sesión no podría mandar mensajes de batalla (`rol_no_permitido`) |
-| **Tráfico cliente ↔ batalla** | No hay | Un protocolo propio, fuera del contrato del motor, como el de Netcode en Conquest: WebSocket al `host:puerto` de `asignacion_propia`, con JSON pequeño (§4.3) |
-| **Lo que no resuelve** | No es un Total War: mandar no sirve de nada. La columna queda libre en cuanto el motor resuelve, a veces antes de que acabe la recreación | Todas las batallas de la partida pasan por el servidor (§3.10). No convive bien con Conquest en la misma partida (§6) |
+| **Tráfico cliente ↔ batalla** | No hay | Un protocolo propio, fuera del contrato del motor, como el de Netcode en Conquest: WebSocket al `host:puerto` de `asignacion_propia` (§4.3) |
 
-**Recomendación: la vía B.** Es la única en la que mandar bien cambia el resultado, que es lo que pide un Total War, y no toca el motor:
-usa el lanzador, la cuenta, el ticket, los tokens y el `BattleResult` tal como están. La vía A solo tiene sentido como adorno sobre el
-combate con números, y no la recomiendo como objetivo, porque obliga a hacer toda la vista sin que el jugador mande de verdad.
+**Recomendación: la vía B.** Es la única en la que se juega de verdad, y no toca el motor: usa el lanzador, la cuenta, el ticket, los
+tokens y el `BattleResult` tal como están.
 
 ### 4.2 El servidor de batalla (`servidor-batalla/`, en este repo)
 
-Un proceso Node 24 por batalla. Node 24 ejecuta TypeScript sin compilar; si los imports del contrato generado se lo impiden, se usa `tsx`. Lo arranca el lanzador con
-`LANZADOR_PROCESO=node` y `LANZADOR_ARGUMENTOS=<repo>/servidor-batalla/proceso.ts`, igual que arranca `PruebaRed.exe` de Conquest.
+Un proceso Node 24 por batalla. Node 24 ejecuta TypeScript sin compilar; si los imports del contrato generado se lo impiden, se usa `tsx`.
+Lo arranca el lanzador con `LANZADOR_PROCESO=node` y `LANZADOR_ARGUMENTOS=<repo>/servidor-batalla/proceso.ts`, igual que arranca
+`PruebaRed.exe` de Conquest.
 
-- **`modelo/`**, puro y sin E/S: `Campo`, `Bloque`, `Orden` y `paso(campo, órdenes) → fin?`, con la IA y la autorresolución. Es TypeScript
-  compartido: el cliente importa sus tipos y su geometría para pintar, pero nunca lo ejecuta para decidir.
-  - **Cómo se sabe que está bien:** las pruebas de vitest de cada regla (el flanco ×1,5, el bloqueo solo de frente, la carga, la
-    desbandada, rehacerse una vez, salir por el borde) y un dorado de trazas: la misma semilla y las mismas órdenes dan el mismo hash, paso a
-    paso.
+- **`reglas/`**, puro y sin E/S: `Campo`, `Bloque`, `Orden` y `paso(campo, órdenes) → fin?`, más lo propio de cada tipo (§3.10) y la IA.
+  Es TypeScript compartido: el cliente importa sus tipos y su geometría para pintar y para enseñar lo que hará una orden (por ejemplo, la
+  silueta del bloque en su destino), pero nunca lo ejecuta para decidir.
+  - **Cómo se sabe que está bien:**
+    - pruebas de vitest de cada regla (el flanco ×1,5, el bloqueo solo de frente, la carga, la desbandada, rehacerse una vez, salir por el
+      borde y desengancharse);
+    - un dorado de órdenes: la misma semilla y las mismas órdenes dan el mismo hash, paso a paso;
+    - pruebas de mando: flanquear rompe antes a un bloque que atacarlo de frente, y una carga por la retaguardia lo hace huir.
 - **`proceso.ts`**, el bucle:
   1. Lee `--batalla`, `--lanzador` y `--puerto`, y se conecta al socket local del lanzador (Protobuf delimitado con `@bufbuild/protobuf`,
      como `EnlaceLanzador.cs`).
   2. Recibe el `ticket` y la `asignacion` (con los tokens). Baja los datos de juego del motor si no los tiene en caché.
-  3. Si la batalla no es táctica (§3.10), manda `inicio` y el `resultado` enseguida y termina.
-  4. Si es táctica, abre un WebSocket en `--puerto`. Espera al jugador hasta 30 s (si no llega, juega la IA), manda `inicio` y simula a
-     4 Hz con reloj de pared, porque el mundo va a ×1.
-  5. Al acabar, comprueba el checklist, manda el `resultado`, espera el `acuse` y sale. Las bajas por escuadra van también a los
-     espectadores, para el informe.
+  3. Monta el campo del tipo que toque y abre un WebSocket en `--puerto`.
+  4. Espera a los humanos en la preparación (§3.1 y §3.11), manda `inicio` y hace correr la batalla a 4 Hz con reloj de pared, porque el
+     mundo va a ×1. Aplica las órdenes de los jugadores y la IA.
+  5. Al acabar, comprueba el checklist, manda el `resultado`, espera el `acuse` y sale. Las bajas por escuadra van también a los jugadores,
+     para el informe.
+  6. Las incorporaciones que llegan por el socket ponen bloques nuevos en el campo.
 - **Cómo se sabe que funciona entero:** una prueba de punta a punta contra un motor local con `batallas_en_unity` y el lanzador apuntando a
-  nuestro proceso. Se ataca un campamento, el proceso lo juega con la IA, el motor aplica el resultado, el campamento cae o aguanta y la
-  columna queda libre. Es la prueba que hace `crates/lanzador/tests/lanzador.rs` con el proceso de mentira.
+  nuestro proceso. Un cliente de prueba entra con el token, manda sus bloques contra el campamento, el motor aplica el resultado y el
+  campamento cae o aguanta. Es la prueba que hace `crates/lanzador/tests/lanzador.rs` con el proceso de mentira, pero con órdenes de verdad.
 
 ### 4.3 El protocolo entre el cliente y el servidor de batalla
 
 Es propio de este repo (`servidor-batalla/protocolo.ts`, que el cliente importa) y no pasa por el motor. Usa JSON por WebSocket, versionado
 con un campo `v`.
 
-- **Entrar:** `{ v, entrar: { battleId, token } }` como primer mensaje. Un token que no es el de la asignación cierra la conexión. Un héroe
-  puede volver a entrar y el último en conectarse se queda la sesión.
-- **Del servidor:** `campo` al entrar (el campo entero: tamaño, fase, plazo y bloques) y después `paso` 4 veces por segundo con los bloques
-  que cambian (id, x, y, rumbo, soldados, moral, estado, formación y contactos). Como mucho son 10 bloques de unos 120 bytes: unos 5 KB/s.
-  Al acabar llega `fin` con el ganador, la razón y las bajas por escuadra.
-- **Del cliente:** `orden { id, bloques[], accion }`, con estas acciones: `mover { x, y, rumbo?, correr }`, `atacar { bloque, correr }`,
-  `formacion { familia }`, `alto` y `retirada`. Cada orden tiene su respuesta: `ok`, o un rechazo con su código (`no_es_tuyo`, `huyendo`,
-  `formacion_no_permitida`, `fuera_del_campo` o `acabada`). Las órdenes se aplican en el paso siguiente, en el orden en que llegan.
+- **Entrar:** `{ v, entrar: { battleId, token } }` como primer mensaje. Un token que no es de la asignación cierra la conexión. El token dice
+  qué héroe es y, con él, qué bloques manda (§3.8). Un héroe puede volver a entrar, y la última conexión se queda el mando.
+- **Del servidor:**
+  - `campo` al entrar: el tipo, el tamaño, la fase (preparación, combate o acabada), el plazo, los elementos del tipo (carros, objetivo y
+    muralla), los bloques y cuáles manda este jugador;
+  - después, `paso` 4 veces por segundo con los bloques que cambian (id, x, y, rumbo, soldados, moral, estado, formación y contactos).
+    Con 10 bloques son unos 5 KB/s; en un asedio con 40 bloques, unos 20 KB/s;
+  - al acabar, `fin` con el ganador, la razón y las bajas por escuadra.
+- **Del cliente:** `orden { id, bloques[], accion }`, con estas acciones:
+  - `desplegar { x, y, rumbo }`, solo en la preparación y dentro de la franja;
+  - `mover { x, y, rumbo?, correr }`;
+  - `atacar { bloque, correr }`;
+  - `formacion { familia }`;
+  - `alto`;
+  - `retirada`;
+  - `listo`, que termina la preparación.
+
+  Cada orden tiene su respuesta: `ok`, o un rechazo con su código (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`,
+  `fuera_de_la_franja` o `acabada`). Las órdenes se aplican en el paso siguiente, en el orden en que llegan.
 - **La dirección:** la `instancia` de `asignacion_propia` trae `protocolo: "udp"`, porque el lanzador lo pone fijo. El cliente web no lo
   mira. Sabe que es una batalla nuestra porque la juega en la partida que la tiene.
 
-### 4.4 El cliente (mostrar y mandar)
+### 4.4 El cliente: la vista de batalla y el mando
 
 - **`src/batalla/`**, un módulo nuevo:
   - `conexion.ts`: el WebSocket con el servidor de batalla, con `asignacion_propia` y el protocolo de §4.3.
   - `estado.ts`: guarda los dos últimos pasos e **interpola** posición y rumbo para pintar a 60 fps. Es puro y se prueba con vitest.
-  - `vista.ts`: una escena de three.js aparte. Suelo llano con la textura del bioma, y cada bloque como figuras instanciadas en su rejilla
-    (`mundo3d/figuras.ts`), del color de su bando y con el estandarte y el icono de su tropa (`iconosTropa`). Las figuras se mueven con un
-    paso de marcha y hay un destello en el contacto. Barra de moral sobre cada bloque.
-  - `ordenes.ts`: un clic en un bloque propio lo selecciona (con mayúsculas, varios); un clic en el suelo lo mueve (como `marcharAlSuelo`);
-    arrastrar fija el rumbo; un clic en un enemigo lo ataca; doble clic, corriendo; las teclas F1-F4 cambian la formación, como en
-    Conquest. Es puro donde se pueda: qué orden sale de cada gesto.
-  - `hud.ts`: las tarjetas de escuadra (soldados, barra de moral, estado y formación) y los botones Alto y Retirada.
-- **El flujo:** «Atacar» en la ficha del campamento devuelve el `battleId`. Cuando llega `asignacion_propia`, se abre la vista de batalla.
-  Cerrarla no para la batalla. La ficha de la batalla en el mapa (`panelBatalla.ts`) gana «Volver a la batalla». Al acabar sale el informe
-  (§3.9).
+  - `vista.ts`: una escena de three.js aparte, con cámara de general (desplazar, girar, acercar). En la fase 0 los bloques son rectángulos de
+    color con una flecha de rumbo. Después pasan a ser figuras instanciadas en su rejilla (`mundo3d/figuras.ts`), del color de su bando y con
+    el estandarte y el icono de su tropa (`iconosTropa`), con paso de marcha, un destello en el contacto y una barra de moral.
+  - `mando.ts`: las órdenes, como en un Total War:
+    - clic en un bloque propio para seleccionarlo (con mayúsculas o recuadro, varios);
+    - clic derecho en el suelo para moverlo; arrastrar fija el frente y el ancho;
+    - clic derecho en un enemigo para atacarlo; doble, corriendo;
+    - las teclas F1-F4 para la formación, como en Conquest;
+    - grupos con Ctrl+número.
+
+    Es puro donde se pueda: qué orden sale de cada gesto.
+  - `hud.ts`: las tarjetas de escuadra (soldados, barra de moral, estado y formación), los botones Alto, Retirada y Listo, el reloj de la
+    batalla y los avisos («¡carga!», «¡huyen!»).
+- **El flujo:** «Atacar» (o «Unirse» en `panelBatalla.ts`) devuelve el `battleId`. Cuando llega `asignacion_propia`, se abre la vista de
+  batalla. Cerrarla no para la batalla, y la ficha gana «Volver a la batalla». Si te atacan, sale un aviso con «Entrar en la batalla». Al
+  acabar sale el informe (§3.9).
 - **Lo que no hace el cliente:** decidir nada. Ni el contacto, ni el daño, ni la moral, ni si una orden vale: lo pinta y lo pide.
 
 ### 4.5 Lo que no se toca
 
-El motor (núcleo, proto, acceso, lanzador y servidor) queda como está. Solo cambia su **configuración**, que ya existe: la partida se crea
-con «batallas en Unity», y el lanzador del panel apunta a `node` y a nuestro script en vez de a Conquest o al proceso de mentira.
+El motor (núcleo, proto, acceso, lanzador y servidor) queda como está. Solo cambia su **configuración**, que ya existe:
+- la partida se crea con «batallas en Unity»;
+- el lanzador del panel apunta a `node` y a nuestro script, en vez de a Conquest o al proceso de mentira;
+- si hace falta, se amplían los puertos en `LANZADOR_PUERTOS`.
 
 ---
 
 ## 5. Fases
 
-| Fase | Dónde | Qué se hace | Qué se ve | Cómo se sabe que está hecha |
-|---|---|---|---|---|
-| **0. El modelo y su calibración** | `servidor-batalla/modelo` | El modelo de §3 con IA contra IA, la autorresolución y un `batch` en Node que enfrenta las dos por nivel de campamento y tamaño de columna | Nada en el juego. Víctor ve una tabla por nivel de campamento: victorias, bajas y duración, con números y con la batalla táctica | Las pruebas de cada regla y el dorado de trazas pasan, y el batch da ±10 puntos de victorias respecto a los números en los niveles 1-3 |
-| **1. El proceso, sin vista** | `servidor-batalla/proceso.ts` | El socket con el lanzador, la autorresolución de todo lo que no es táctico y la batalla táctica jugada por la IA | En una partida con «batallas en Unity», atacar un campamento bloquea la columna 1-2 min y después cae o aguanta. Todo lo demás se resuelve al momento | La prueba de punta a punta de §4.2 contra un motor local con el lanzador |
-| **2. Ver la batalla** | cliente | `src/batalla/` para mirar: conexión, interpolación, vista y HUD sin órdenes | Al atacar a unos bandidos se abre la vista: tus escuadras y los bandidos chocan, unos huyen y sale el informe | Una prueba en el navegador contra el motor local y el proceso: se ven bloques que se mueven y se recibe el `fin` |
-| **3. Dar órdenes** | cliente y proceso | Las órdenes de §4.3 (mover, atacar, alto, correr y carga, formación) y su interfaz | El Total War básico: mover, rodear, cargar por el flanco y hacer huir a los bandidos | Un dorado de órdenes: el mismo diario da la misma batalla. En la app, flanquear rompe antes al bloque de los bandidos que atacarlo de frente |
-| **4. Más allá** | sobre todo el cliente | Retirada por bloque, despliegue a mano en la franja, sonidos y avisos de «¡carga!» y «¡huyen!», la vista en el móvil, el relieve del lugar, la emboscada del acoso a una caravana jugable y bandidos variados | Más control y batallas distintas según el sitio | Que Víctor la juegue y le parezca bien; cada añadido con su prueba |
+La primera fase ya es una batalla que se manda. Cada fase siguiente la hace mejor o añade un tipo.
+
+| Fase | Qué se hace | Qué se ve | Cómo se sabe que está hecha |
+|---|---|---|---|
+| **0. Una batalla contra bandidos que se manda, aunque sea fea** | Lo mínimo de las reglas (mover, encarar, contacto, daño cuerpo a cuerpo, moral y desbandada, final). El proceso con el lanzador. El protocolo. La vista cenital con rectángulos. Seleccionar, mover, atacar y alto. La IA de los bandidos. Mientras tanto, las batallas de otros tipos de esa partida se juegan con las mismas reglas en el campo llano, sin sus añadidos | Atacas un campamento, se abre la vista, mueves tus bloques, rodeas a los bandidos, huyen, y el campamento cae en el mapa | La prueba de punta a punta de §4.2, las pruebas de mando y que Víctor la juegue contra un motor local |
+| **1. Que se sienta Total War** | Formaciones, correr y cargar, tiro a distancia, desengancharse, despliegue a mano, el aura del héroe, figuras en vez de rectángulos, HUD con moral y avisos, grupos y arrastrar el frente | La batalla de bandidos con buen aspecto y mando completo | Pruebas de cada regla, y Víctor la juega y le gusta. Un batch IA contra IA comprueba que la economía no se dispara (§6) |
+| **2. Columna contra columna** | Varios humanos por bando y en los dos bandos, los mercenarios de Séquito con su comandante, incorporaciones, el aviso de «te atacan» y la entrada a mitad | Dos jugadores se enfrentan con sus columnas, cada uno manda lo suyo | Una prueba con dos clientes de prueba que mandan a la vez, y una partida de prueba entre dos personas |
+| **3. Caravanas** | Los carros, la disputa, el aguante y el acoso de bandidos | Asaltar una caravana para llevarte carros, o defender la tuya de los bandidos | El resultado trae los `carros_perdidos` correctos y el motor lo acepta en las dos modalidades |
+| **4. Pueblo y avanzada** | El objetivo que se toma y la guarnición de serie. El trazado de la avanzada por etapa | Tomar la plaza de un pueblo defendida por los mineros | `objetivos_capturados` aceptado por el motor y saqueo aplicado |
+| **5. Asedio** | La muralla, las puertas, los edificios, el camino por rejilla, el combate en la muralla y la plaza central. Hasta 15 héroes por bando | El asalto a una plaza: romper la puerta, subir a la muralla y tomar la plaza | Una conquista aplicada por el motor tras un asedio jugado, y el rendimiento con 40 bloques |
+| **6. El lugar** | El relieve del `RecorteDelLugar` (la altura da bonus y frena), el bosque (frena y protege del tiro) y los ríos (solo se cruzan por el vado), para todos los tipos. Variedad de bandidos | Batallas distintas según el sitio | Pruebas de cada efecto del terreno |
+
+Las fases 2-5 se pueden reordenar si Víctor prefiere otro tipo antes. Solo el asedio tiene que ir después de que haya obstáculos, y la
+columna contra columna conviene antes que el resto, porque es la primera con varios humanos.
 
 ---
 
 ## 6. Riesgos
 
 - **Todas las batallas de la partida pasan por nuestro servidor.** Con `batallas_en_unity`, si el lanzador está parado o nuestro proceso
-  falla, ningún combate se resuelve: si nadie los reclama, vencen como `fallida` sin castigo a los 5 min. Además, las batallas contra otros jugadores y los
-  asedios dejan de ser instantáneos y bloquean la columna unos segundos. Hay que probar la autorresolución con todos los contextos (columna,
-  caravana con `carros_perdidos`, pueblo, avanzada y asedio) y con los bots.
-- **Puede que no se iguale todo con el combate con números.** Por el camino de Unity, `aplicar_resultado` da una experiencia fija por
-  escuadra (4 si gana y 2 si pierde). El motor ya iguala a propósito el botín y la experiencia de Facción contra bandidos, pero el batch
-  tiene que comparar el resto, contexto por contexto.
+  falla, ningún combate se resuelve: si nadie los reclama, vencen como `fallida` sin castigo a los 5 min. Mientras un tipo no tenga sus
+  añadidos, se juega en el campo llano (fase 0).
+- **El defensor no estará.** En el mundo, a una columna o a una plaza la atacan cuando su dueño puede estar desconectado. Sus bloques
+  aguantan en su sitio con la IA, y quien ataca tiene ventaja. Es el mismo problema que con Conquest, pero se notará más cuando todo se
+  juegue. Hay que decidir cuánto espera la batalla y cómo se avisa (§7).
+- **Los puertos y las batallas de bots.** Cada batalla ocupa un puerto del lanzador mientras dura (10 por defecto). Si los bots luchan mucho
+  y sus batallas duran minutos, llenan los puertos, y las de los humanos esperan en la cola o vencen. Por eso importa la respuesta a las
+  batallas sin humanos (§3.11). Los puertos se pueden ampliar con la configuración.
 - **Convivir con Conquest en la misma partida.** El lanzador reclama todo ticket sin mirar el contexto y arranca siempre el mismo
-  ejecutable. Si se conectaran a la vez el lanzador de Conquest y el nuestro, cada batalla se la llevaría el que llegue antes, al azar. Sin
-  tocar el lanzador, la salida es que nuestro proceso haga de **despachador**: lee el ticket y, si no es táctico, arranca `PruebaRed.exe`
-  de Conquest y le reenvía el socket. Es posible, pero queda fuera de la primera versión (§7).
-- **Llegar al proceso desde el navegador.** El navegador entra en `LANZADOR_HOST:<puerto>`, así que esa máquina y los puertos 7777-7786 tienen
-  que estar abiertos al jugador. Si el cliente se sirve por `https`, el navegador exige `wss`, y cada proceso necesita el certificado o un
-  proxy delante. En local y en la LAN vale `ws`.
-- **Desequilibrar la economía.** Con buen mando se gana más de lo que darían los números, y con ello más botín. Lo frenan la ventana de 24 h
-  del botín (8 completas, luego −15 % cada una) y la calibración de la fase 0. Hay que medirlo en el batch con una IA «buena» además de la
-  simple.
+  ejecutable. Las partidas con estas batallas no usan Conquest. Si un día hiciera falta mezclarlos, nuestro proceso podría hacer de
+  **despachador**: lee el ticket y, según el tipo, arranca `PruebaRed.exe` de Conquest y le reenvía el socket.
+- **Llegar al proceso desde el navegador.** El navegador entra en `LANZADOR_HOST:<puerto>`, así que esa máquina y sus puertos tienen que
+  estar abiertos al jugador. Si el cliente se sirve por `https`, el navegador exige `wss`, y cada proceso necesita el certificado o un proxy
+  delante. En local y en la LAN vale `ws`.
+- **Desequilibrar la economía.** Con buen mando se gana más que con números, y con ello más botín. Es lo que se busca, pero con medida. Lo
+  frenan la ventana de 24 h del botín (8 completas, luego −15 % cada una) y un batch IA contra IA que compare con los números. Además, por
+  el camino de Unity la experiencia es fija por escuadra (4 si gana y 2 si pierde).
+- **Justicia entre jugadores.** En una batalla entre dos humanos, una orden se aplica en el paso siguiente (entre 250 ms y el tiempo de ida y
+  vuelta). Con 4 pasos por segundo y bloques que tardan segundos en llegar, la diferencia de latencia pesa poco, pero hay que medirla.
 - **Un proceso que se cae a mitad.** El lanzador no guarda nada y nuestro proceso tampoco: la batalla vence como `fallida`, sin castigo. Es
   lo mismo que pasa con Conquest. Molesta, pero nadie pierde nada.
-- **Latencia.** Una orden se aplica en el paso siguiente: entre 250 ms y el tiempo de ida y vuelta. Para un Total War sin microgestión vale.
-  No hay pausa, porque el mundo es compartido.
-- **El tamaño de la tarea en el cliente.** La vista de batalla es la pieza más grande. Para que la fase 2 sea pequeña, solo se mira.
+- **El tamaño del asedio.** Es casi un juego aparte (obstáculos, muralla, 15 héroes por bando). Por eso va el último de los tipos.
 
 ---
 
@@ -455,27 +553,32 @@ con «batallas en Unity», y el lanzador del panel apunta a `node` y a nuestro s
 
 Cada una lleva la respuesta que recomiendo, para que baste con un sí o un no.
 
-1. **¿Vía B (servidor de batalla externo en TypeScript que arranca el lanzador de siempre) o vía A (recreación en el navegador de un
-   resultado decidido con números)?** Recomiendo la B: es la única en la que mandar bien cambia el resultado.
-2. **Las partidas con batallas tácticas mandan todos los combates a nuestro servidor** (los que no son bandidos, con la misma tirada que los
-   números). ¿Te vale que esas partidas no usen Conquest? Recomiendo que sí en la primera versión, con el despachador hacia Conquest como
-   mejora posterior si hace falta.
-3. **¿Dónde corre el servidor de batalla en producción?** En la misma máquina que el motor y el lanzador, con los puertos 7777-7786
-   abiertos. ¿Hace falta `wss` desde el primer día, porque el cliente se sirve por `https`?
-4. **¿Tiempo real con órdenes, o desplegar y mirar?** Recomiendo tiempo real sin pausa (fase 3), pasando antes por «solo mirar» (fase 2).
-5. **Si el jugador no entra o se desconecta**, ¿sigue la batalla con sus escuadras quietas defendiéndose? Recomiendo que sí.
-6. **El héroe:** ¿aura de general en su primera escuadra (§3.7) o un bloque propio que lucha y puede caer? Recomiendo el aura en la
-   primera versión.
-7. **Calibración:** ¿la batalla táctica debe ganar lo mismo que los números cuando las dos IA son simples, o premiar el buen mando y por
-   cuánto? Recomiendo lo mismo con IA simple, y como mucho +15 puntos con IA buena.
-8. **Bandidos:** ¿1, 2 o 3 bloques de milicia según el nivel (los mismos hombres que hoy), o con variedad desde el principio? Recomiendo
-   milicia en la primera versión y variedad en la fase 4.
-9. **Tropas de tiro en cuerpo a cuerpo:** el catálogo solo da el daño del proyectil. ¿Un 30 % de ese daño, o una cifra de cuerpo a cuerpo
-   propia? Recomiendo el 30 %: añadir la cifra al catálogo sería tocar el motor.
-10. **Frenar cargas con las lanzas y la emboscada del acoso a una caravana jugable:** ¿fuera de la primera versión? Recomiendo que sí.
-
-Quedan resueltas por la restricción, y no hace falta preguntarlas: si se acaba el tiempo gana el campamento (lo exige el checklist con
-`tiempo_agotado`), y quien se une a la batalla ya empezada entra (lo exige la completitud del resultado).
+1. **Batallas sin ningún humano (bot contra bot, o bandidos contra una columna de bots):** ¿IA contra IA acelerada, la misma tirada que
+   los números, o IA contra IA en tiempo real? Recomiendo IA contra IA acelerada (×20), porque sigue las mismas reglas que las batallas
+   jugadas (§3.11).
+2. **Batallas con humanos en las que no entra ninguno:** ¿cuánto se espera antes de empezar con la IA? ¿Y se juega en tiempo real, para
+   que puedan entrar a mitad, o acelerada? Recomiendo 60 s de espera y tiempo real.
+3. **Si te atacan estando desconectado**, tus bloques aguantan en su sitio con la IA. ¿Te vale, o el defensor ausente debería tener algo
+   más (una IA mejor o un bonus de defensa)? Recomiendo la IA que aguanta en la primera versión, y medirlo.
+4. **Las partidas con estas batallas no usan Conquest.** ¿Te vale? Recomiendo que sí, con el despachador hacia Conquest como mejora
+   posterior si hace falta.
+5. **¿Dónde corre el servidor de batalla en producción?** En la misma máquina que el motor y el lanzador, con sus puertos abiertos. ¿Hace
+   falta `wss` desde el primer día, porque el cliente se sirve por `https`?
+6. **El orden de los tipos** después de los bandidos: columna contra columna, caravanas, pueblo y avanzada, y asedio (§5). ¿Te vale, o
+   quieres otro antes?
+7. **El héroe:** ¿aura de general en su primera escuadra (§3.7), o un bloque propio de guardia que lucha y puede caer, como el general de un
+   Total War? Recomiendo el aura en la primera versión.
+8. **El asedio:** ¿te vale la propuesta (puertas que rompe la infantería pegada a ellas, defensores con bonus en la muralla y la plaza
+   central como objetivo), o quieres escalas y arietes de verdad? Recomiendo la propuesta para la primera versión del asedio.
+9. **Más héroes que plazas:** ¿entran todos al campo, o hay una cola de refuerzos que entra cuando un héroe se queda sin bloques? Recomiendo
+   que entren todos, porque la capacidad del motor ya frena a quien se une.
+10. **Cuánto premiar el buen mando:** ¿cuánto más debería ganar quien manda bien frente al combate con números? Recomiendo medirlo en el
+    batch y que no pase de +15 puntos de victorias contra la misma IA.
+11. **Bandidos:** ¿1, 2 o 3 bloques de milicia según el nivel (los mismos hombres que hoy), o con variedad (hostigadores y hacheros) desde
+    el principio? Recomiendo milicia en la fase 0 y variedad en la 6.
+12. **Tropas de tiro en cuerpo a cuerpo:** el catálogo solo da el daño del proyectil. ¿Un 30 % de ese daño? Recomiendo que sí: añadir otra
+    cifra al catálogo sería tocar el motor.
+13. **Frenar cargas con las lanzas:** ¿fuera de la primera versión? Recomiendo que sí, y meterlo en la fase 1 si se echa en falta.
 
 ---
 
@@ -483,7 +586,7 @@ Quedan resueltas por la restricción, y no hace falta preguntarlas: si se acaba 
 
 - El motor entero: núcleo, proto, acceso, lanzador y servidor.
 - Cuándo se puede atacar: sano, con columna, al alcance y lejos de un campamento de mercenarios.
-- Las consecuencias de ganar o perder (`aplicar_resultado`): el botín con su ventana de 24 h, los objetos, los heridos, la mitad del carro
-  y la experiencia.
+- Las consecuencias de ganar o perder (`aplicar_resultado`): el botín con su ventana de 24 h, los objetos, los heridos, la mitad del carro,
+  la conquista y la experiencia.
 - La aparición y reaparición de los campamentos y su nivel.
 - Las partidas sin «batallas en Unity», que siguen resolviendo todo con números, como hoy.
