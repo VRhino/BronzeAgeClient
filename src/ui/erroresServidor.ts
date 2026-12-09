@@ -119,7 +119,7 @@ const MENSAJES: Record<string, string> = {
   'obra.solo_en_aldea': 'El Corral ya no se construye en la ciudad: va en la aldea agrícola.',
   // Aldea agrícola (motor 7086ebc)
   'pueblo.fertilidad_insuficiente': 'Tierra poco fértil para una aldea de ese cultivo (hace falta al menos 0,3).',
-  'pueblo.demasiado_cerca': 'Demasiado cerca de la plaza o de otro pueblo (al menos 3).',
+  'pueblo.demasiado_cerca': 'Demasiado cerca: la aldea va a 15 o más de toda plaza, la tuya también, y a 7,5 o más de otro pueblo (los aros rojos del mapa).',
   'pueblo.fuera_de_su_anillo': 'La siguiente aldea va en su anillo de la zona: las dos primeras hasta el techo del nivel 1, la tercera en el anillo que añade el nivel 2, y así.',
   'obra.solo_por_pueblo': 'Ese extractor ya no se construye en la plaza: la Cantera y las minas van en un pueblo extractor (pestaña Territorio).',
   'faccion.de_bots': 'Es una Facción de bots: un jugador no puede entrar en ella.',

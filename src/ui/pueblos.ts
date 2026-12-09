@@ -839,7 +839,7 @@ function cablearPueblos(c: ContextoPlaza): void {
         // los cuadritos verdes son la tierra buena de SU cultivo (`sitiosDeLaPlaza` con su capa); el modo mapa pone además la capa de
         // fertilidad en ese cultivo si está puesta (0.194.0, Víctor 2026-11-10)
         const sinCapa = capaQueFalta(cult.id);
-        selectorDePunto.abrir?.(sinCapa ? `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}. ${sinCapa}` : `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}: en verde, la tierra buena para ${cult.conArticulo} de la zona donde cabe (en gris, buena pero pegada a una plaza o un pueblo).`, a.posicion, a.zonaReal,
+        selectorDePunto.abrir?.(sinCapa ? `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}. ${sinCapa}` : `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}: en verde, la tierra buena para ${cult.conArticulo} de la zona donde cabe (en gris, buena pero pegada a una plaza o un pueblo). Dentro de los aros rojos no cabe: van alrededor de cada plaza, la tuya también, y de cada pueblo.`, a.posicion, a.zonaReal,
           (punto) => c.ejecutar('marcarAldea', { asentamientoId: a.id, heroeId: p.heroeId, punto, cultivo: cult.id }), sitiosDeLaPlaza(p, a, cult.id), cult.id);
         return;
       }

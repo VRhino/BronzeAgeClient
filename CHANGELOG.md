@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.256.0] — 2026-12-09 · Los aros de la aldea al elegir su sitio · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Al elegir en el mapa el sitio de una aldea salen en rojo los aros donde no cabe: alrededor de cada plaza, la tuya también, y de cada pueblo, aldea u obra cercana. Así se ve por qué un sitio no vale.
+- El aviso de «demasiado cerca» dice ahora las distancias de verdad (15 de toda plaza y 7,5 de otro pueblo).
+- El clic en el suelo del modo mapa vuelve a ser solo para mirar.
+
+- `sitiosDeAldea` devuelve `aros` (plazas a `separacionAPlaza`, pueblos y obras a `separacionAPueblo`, solo los que tocan la caja de la zona) y
+  `pintarArosDeAldea` los pinta en el modo mapa al elegir el sitio. Se deshace entero el commit de la 0.255.16 (rompía el cliente en Render).
+
 ## [0.255.15] — 2026-12-08 · Los pueblos, las aldeas y las avanzadas, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

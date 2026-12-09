@@ -131,7 +131,7 @@ import { nombreDeHeroe } from './ui/nombres';
 import { htmlEstados } from './ui/estados';
 import { htmlFilaProteccion, motivoProtegida } from './ui/proteccionPlaza';
 import { cablearInteriorPueblo, cultivosDesbloqueados, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
-import { pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
+import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
 import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
@@ -2167,7 +2167,8 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  if (eleccionEnMapa?.sitios) pintarSitiosDeAldea(ctx, eleccionEnMapa.sitios, escala);
+  // y los aros de separación de las plazas (la propia también) y los pueblos, para ver por qué un sitio no vale
+  if (eleccionEnMapa?.sitios) { pintarArosDeAldea(ctx, eleccionEnMapa.sitios, escala); pintarSitiosDeAldea(ctx, eleccionEnMapa.sitios, escala); }
   // con la Caravana de Fundación (o el panel ⌂ abierto), dónde se fundaría y dónde no: a esta escala se ven los círculos de los campamentos
   const pos = estadoCliente.modoFundacionActivo ? estadoCliente.posicionFundacion : null;
   if (pos) {

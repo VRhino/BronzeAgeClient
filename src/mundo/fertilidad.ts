@@ -43,6 +43,8 @@ export interface SitiosDeAldea {
   /** La mejor fertilidad (0..1) entre los válidos; 0 si no hay. */
   mejor: number;
   paso: number;
+  /** Los aros de separación que tocan la zona: cada plaza (también la propia) y cada pueblo, aldea u obra de pueblo, con su radio. */
+  aros: { centro: Point; radio: number }[];
 }
 
 /** La fertilidad (0..1) para `cultivo` (de serie, el trigo) de la celda donde cae `p`, como la lee el motor; `null` sin la capa o fuera del mapa. */
@@ -98,7 +100,9 @@ export function sitiosDeAldea(
   const plazas = Array.isArray(ocupados) ? (ocupados as readonly Point[]) : (ocupados as { plazas: readonly Point[] }).plazas;
   const pueblos = Array.isArray(ocupados) ? [] : (ocupados as { pueblos: readonly Point[] }).pueblos;
   const sPlaza = (typeof separacion === 'number' ? separacion : separacion.plaza) ** 2, sPueblo = (typeof separacion === 'number' ? separacion : separacion.pueblo) ** 2;
-  const r: SitiosDeAldea = { validos: [], cerca: [], mejor: 0, paso: PASO };
+  const aros = [...plazas.map((centro) => ({ centro, radio: Math.sqrt(sPlaza) })), ...pueblos.map((centro) => ({ centro, radio: Math.sqrt(sPueblo) }))]
+    .filter(({ centro: c, radio }) => c.x + radio >= caja.x0 && c.x - radio <= caja.x1 && c.y + radio >= caja.y0 && c.y - radio <= caja.y1);
+  const r: SitiosDeAldea = { validos: [], cerca: [], mejor: 0, paso: PASO, aros };
   for (let y = Math.ceil(caja.y0 / PASO) * PASO; y <= caja.y1; y += PASO) {
     for (let x = Math.ceil(caja.x0 / PASO) * PASO; x <= caja.x1; x += PASO) {
       const p = { x, y };
@@ -113,6 +117,22 @@ export function sitiosDeAldea(
     }
   }
   return r;
+}
+
+/** Pinta los aros de separación de la aldea (en `escala` px por unidad), en rojo como los de fundar: dentro de uno no cabe la aldea. */
+export function pintarArosDeAldea(ctx: CanvasRenderingContext2D, s: SitiosDeAldea, escala: number): void {
+  ctx.save();
+  ctx.setLineDash([6, 4]);
+  ctx.lineWidth = 2;
+  for (const q of s.aros) {
+    ctx.beginPath();
+    ctx.arc(q.centro.x * escala, q.centro.y * escala, q.radio * escala, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(200, 70, 50, 0.12)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(224, 87, 60, 0.9)';
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Pinta los sitios sobre el mapa (en `escala` px por unidad): los válidos en verde, los fértiles pero cerca de algo en gris. Cada mancha lleva un
