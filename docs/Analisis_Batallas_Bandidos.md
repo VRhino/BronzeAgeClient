@@ -16,6 +16,9 @@ Las tres condiciones de Víctor:
   por debajo, sin colliders.
 - **Todos los tipos de batalla van por ahí**: bandidos, columna contra columna, caravanas, pueblos, avanzadas y asedios.
 
+Y tres precisiones posteriores: el motor corre en Render en producción; de momento se prueba en local; y el campo de batalla sale de la
+**mesa de batalla** que ya existe en este repo (`pruebas/campo3d/`), que se reutiliza (§2.5).
+
 Fuentes revisadas:
 - **Conquest** (`Conquest_prototype` acedcb60):
   - documentación: `Docs/Mechanics/DamageMechanics.md`, `Formations.md`, `UnitEngageSystem.md`, `BodyblockSystem.md`, `Docs/GDD.md` y
@@ -28,7 +31,9 @@ Fuentes revisadas:
     (`TROPAS_RECLUTABLES`); `Docs/Coordinacion/05_Contrato_de_Sesion.md` §9; `proto/bronzeage/v1/battle.proto` y `session.proto`;
   - código: `crates/nucleo/src/nucleo/{batallas,columnas,combates}.rs`, `crates/combate/src/{ciclo,caravana}.rs`,
     `crates/servidor/src/sesion.rs`, `crates/acceso/src/lib.rs` y `crates/lanzador/src/{lib,main,motor,mentira}.rs`.
-- **Cliente** (este repo, 0.255.16): `src/main.ts`, `src/ui/panelBatalla.ts`, `src/ui/informeCombate.ts`, `src/contrato/` y `src/apiCliente.ts`.
+  - para el campo: `crates/nucleo/src/nucleo/lugar.rs` (`lugar_de_batalla` y `batalla_grande`) y `crates/nucleo/examples/ticket_del_lugar.rs`.
+- **Cliente** (este repo, 0.255.16): `src/main.ts`, `src/ui/panelBatalla.ts`, `src/ui/informeCombate.ts`, `src/contrato/` y `src/apiCliente.ts`;
+  y la mesa de batalla, `pruebas/campo3d/{generador,banco}.ts` (commit `bcca110`, `npm run campo3d`).
 - **Render**: la documentación de [Web Services](https://render.com/docs/web-services), [WebSockets](https://render.com/docs/websocket.md),
   [Private Network](https://render.com/docs/private-network) y [Deploy for Free](https://render.com/docs/free).
 
@@ -40,15 +45,20 @@ Fuentes revisadas:
    la despliega, la mueve, cambia su formación, carga y la retira. El contacto, el daño y la moral los calculan las reglas de §3. La IA
    maneja al enemigo y, mientras el jugador no está, sus escuadras.
 2. **Un servidor de batalla externo en TypeScript, en este repo** (`servidor-batalla/`). Tiene dos piezas (§4.2):
-   - **un relé**, que el lanzador de siempre arranca junto al motor, como arranca a Conquest;
-   - **el servidor de batallas en Render**, donde entran los jugadores por `wss`.
+   - **un relé**, que el lanzador de siempre arranca como arranca a Conquest;
+   - **el servidor de batallas**, donde entran los jugadores por WebSocket.
 
-   El relé recibe el ticket, se lo pasa a Render y devuelve al motor `inicio` y `BattleResult`, que el motor aplica con su
-   `aplicar_resultado` de siempre.
-3. **Las batallas sin ningún humano se resuelven con la tirada de números** en el propio relé, en el acto, sin pasar por Render.
-4. **Todos los tipos usan el mismo campo y los mismos bloques.** Caravanas, pueblos y avanzadas son casi la batalla básica; solo el asedio
+   El relé recibe el ticket, se lo pasa al servidor de batallas y devuelve al motor `inicio` y `BattleResult`, que el motor aplica con su
+   `aplicar_resultado` de siempre. **De momento, todo en local.** En Render, el lanzador, el relé y el servidor de batallas irán juntos en un
+   servicio nuevo, que le habla al motor por la red privada (§4.2).
+3. **Las batallas sin ningún humano se resuelven con la tirada de números** en el propio relé, en el acto.
+4. **El campo es el de la mesa de batalla**: el mismo generador que ya hace el campo con el recorte del lugar que manda el motor en el
+   ticket, con su relieve, sus ríos, su vegetación y los sitios de despliegue de cada bando. El cliente lo pinta tal cual. Las reglas, en la
+   primera versión, solo usan su tamaño y los sitios de despliegue: **el terreno se ve, pero no cuenta** (§3.1).
+5. **Todos los tipos usan el mismo campo y los mismos bloques.** Caravanas, pueblos y avanzadas son casi la batalla básica; solo el asedio
    añade algo grande (la muralla). El orden: bandidos → columna contra columna → caravanas, pueblos y avanzadas → asedio.
-5. **Lo primero que se puede probar es una batalla contra bandidos que se manda, aunque sea fea** (fase 0).
+6. **Lo primero que se puede probar es una batalla contra bandidos que se manda, aunque sea fea** (fase 0), en local y en el campo real del
+   lugar.
 
 ---
 
@@ -60,7 +70,7 @@ Fuentes revisadas:
 | 2 | Batallas con humanos en las que no entra ninguno | «como dices»: se espera 60 s y se juega en tiempo real con la IA | §3.8 |
 | 3 | Atacar a alguien desconectado | «no te pueden atacar desconectado… solo pueden atacar elementos que estén presentes». Comprobado, con sus excepciones | §2.4 |
 | 4 | Conquest | «no usan conquest»: es una solución provisional y más simple, mientras Conquest se termina | encuadre y §6 |
-| 5 | Dónde corre | «levantarlo en render»: el servidor de batallas en Render; el relé, junto al motor | §4.2 |
+| 5 | Dónde corre | «levantarlo en render»: un servicio nuevo en Render con el lanzador, el relé y el servidor de batallas | §4.2 |
 | 6 | Orden de los tipos | «me parece bien» | §3.10 y §5 |
 | 7 | El héroe | El aura de general en su primera escuadra | §3.7 |
 | 8 | El asedio | Como se propuso: puertas que rompe la infantería, bonus en la muralla y la plaza central como objetivo | §3.10 |
@@ -69,6 +79,9 @@ Fuentes revisadas:
 | 11 | Bandidos | Milicia primero | §3.8 |
 | 12 | Tropas de tiro en cuerpo a cuerpo | «ya hay toda la data… no hay que inventar más»: como en Conquest, no tienen cuerpo a cuerpo. Comprobado | §3.5 |
 | 13 | Frenar cargas con las lanzas | Fuera de la primera versión | §3.4 |
+| 14 | Dónde corre el motor | «en producción el motor también corre en render» | §4.2 |
+| 15 | Dónde se prueba | «de momento probemos en local»: las fases 0 y 1, en local; Render, en una fase propia después | §5 |
+| 16 | El campo | «la mesa de batalla… vamos a reutilizarlo»: el generador y el pintado de `pruebas/campo3d/`, movidos al cliente | §2.5, §3.1 y §4.4 |
 
 ---
 
@@ -176,6 +189,43 @@ Las excepciones, concretas:
 Así que **no hay un riesgo de «defensor ausente»**: un humano solo defiende si está presente, y lo que sigue en el mundo sin su dueño lo
 defiende la guarnición, que es lo previsto.
 
+### 2.5 La mesa de batalla (`pruebas/campo3d/`, punto 16)
+
+**Qué es.** La mesa (`npm run campo3d`, commit `bcca110`) hace el mismo recorte del lugar que mandaría el motor en el ticket
+(`crearTicket`). Con solo ese recorte, genera el campo de batalla (`generarCampo`, según `Campo_De_Batalla_Del_Lugar.md` de Conquest) y lo
+pinta a escala de batalla con three.js (`Vista3D.pintar`, en `banco.ts`).
+
+El campo (`Campo`) trae:
+- el lado y el área jugable: **600 m** en una batalla pequeña y **1000 m** en una grande, más un anillo de fondo de 700 m;
+- las alturas cada 2 m;
+- las zonas cada 4 m: llano, colina, bosque claro y cerrado, arena, agua somera y honda, camino y acantilado;
+- la lámina de agua, los vados, los árboles y la decoración del suelo;
+- **los spawns**: la placa de cada bando, los tres puntos de cada uno y el eje entre los dos.
+
+**El motor ya hace lo mismo.** `lugar.rs` sigue a la mesa («Es lo mismo que hace `recortar` en la mesa del campo de BronzeAgeClient»), con
+la misma escala (75 m por u), los mismos lados y el mismo anillo. El ejemplo `cargo run -p nucleo --example ticket_del_lugar` exporta el
+recorte del motor en el JSON de la mesa, para cargarlo con «cargar ticket» y comparar.
+
+**`TicketDelLugar` (la mesa) frente a `RecorteDelLugar` (lo que manda el motor en `battle.proto`):**
+
+| | Mesa (`TicketDelLugar`, JSON) | Motor (`BattleMapReference` + `RecorteDelLugar`, protobuf) | Qué hay que hacer |
+|---|---|---|---|
+| Unidades | u con tres decimales | milésimas enteras | Dividir entre 1000 |
+| Hash del mundo, centro y punto | `mapa_id`, `centro` y `punto` en el ticket | `mapa_id` y `centro` en `BattleMapReference`; el punto, en el contexto (`ContextoCampamentoBandidos.punto`…) | Leerlos de su sitio |
+| Lado del recorte | `lado_recorte` | `lado` | Lo mismo |
+| Alturas | lista de u16 sobre `metros_altura` 1000 | `bytes`, u16 little-endian, 0..65535 = 0..1000 m | Desempaquetar |
+| Agua | una cifra por muestra (`'0'`, `'1'`, `'2'`) | `bytes`, 2 bits por muestra | Desempaquetar |
+| Clase de terreno | `terreno`, una rejilla por celda | **no va**: «sale de la altura (los umbrales del mundo)» | Calcularla de la altura con los umbrales del generador del mundo (agua 0,375, costa 0,42, colina 0,545, montaña 0,6 y cima 0,685), como hace el ejemplo del motor |
+| Bosque y fertilidad | rejillas de 0..255 | `RejillaDelLugar` con `bytes` | Desempaquetar |
+| Humedad | no la usa | `humedad` | Ignorarla, como la mesa |
+| Ríos y caminos | en u | en milésimas (`anchos` también); `caminos`, vacío en los dos | Dividir entre 1000 |
+| Procedencias | `procedencia_atacante` y `procedencia_defensor` | iguales | Lo mismo |
+| Tamaño de la batalla | `contexto.solitarios`: persecución pequeña, campal grande | `batalla_grande`: grande con **6 héroes o más** en un bando, o con **5 carros o más** en una caravana sin héroes que la defiendan | **Sacarlo del `lado`**: 26,667 u es la pequeña y 32 u la grande |
+| Qué tipos lo traen | campo abierto y caravana | campo abierto, caravana y **campamento de bandidos** (`lugar_de_batalla`). **No** pueblo, avanzada ni asedio. Tampoco si el motor no tiene el paquete de relieve | Pueblo y avanzada: un campo llano y pequeño. Asedio: su `SettlementBattleSnapshot` (§3.10) |
+
+En resumen: la estructura coincide. Basta con un **lector del ticket real**, `recorteDelTicket(BattleTicket) → Recorte`, que haga lo mismo
+que el `leerTicket` de la mesa pero desde el protobuf. Todo lo que hay de `generarCampo` en adelante se usa tal cual.
+
 ---
 
 ## 3. La batalla: lo que manda el jugador y las reglas por debajo
@@ -189,11 +239,34 @@ batalla en las pruebas. El cliente solo pinta.
 
 ### 3.1 El campo
 
-- **Un rectángulo llano de 240 × 160 m, siempre.** Cada bando tiene su franja de despliegue en un extremo. No hay relieve, bosque ni ríos:
-  eso se queda para Conquest. Solo el asedio añade muralla y edificios (§3.10).
-- **Despliegue:** hay una fase de preparación. En la fase 0 dura 15 s, el despliegue es automático (en línea, en el orden del ticket) y
-  solo se puede cambiar la formación. Desde la fase 1, cada humano coloca sus bloques dentro de su franja durante 60 s, o hasta que todos
-  los humanos del bando digan «listo».
+- **El campo de la mesa** (§2.5), generado con el recorte del ticket: un cuadrado jugable de **600 m** (batalla pequeña) o **1000 m**
+  (grande), con su relieve, sus ríos y su vegetación.
+  - Pueblos y avanzadas no traen recorte: se usa un campo llano y pequeño, hecho con el mismo generador a partir de un recorte sin
+    relieve ni agua.
+  - Si falta el paquete de relieve, se hace lo mismo.
+  - El asedio usa su plaza (§3.10).
+- **Despliegue en los spawns de la mesa:** cada bando despliega alrededor de su placa (radio de 25 m) y mira hacia el eje.
+  - Los spawns de la mesa están a 275 m del centro (450 en la grande). Andando a 1,5 m/s, eso son 6 minutos hasta el contacto, demasiado
+    para una batalla de 10. Por eso el servidor llama a `generarCampo` con sus propios `PARAMETROS`: **100 m en la pequeña y 150 en la
+    grande**. Son cifras de la mesa, no código nuevo, y el generador ya sabe acortar hasta 100 m si el terreno lo pide.
+  - En la fase 0 hay 15 s de preparación, el despliegue es automático (en línea delante de la placa, en el orden del ticket) y solo se
+    cambia la formación.
+  - Desde la fase 1, cada humano coloca sus bloques en un radio de 60 m alrededor de su placa durante 60 s, o hasta que todos los de su
+    bando digan «listo».
+- **El borde:** un bloque sale de la batalla al cruzar el borde del área jugable. El que huye va hacia el borde que tiene detrás de su
+  placa.
+- **El terreno se ve, pero no cuenta** en la primera versión. Las reglas de §3.2-§3.6 usan del campo solo el tamaño, los spawns y el eje.
+  El relieve, el bosque y el agua no frenan ni dan bonus.
+  - **Por qué:** es lo más simple, y así el servidor no tiene que generar el mismo campo que el cliente número a número. El servidor genera
+    su campo una vez, para los spawns, y **se los manda al cliente** en el mensaje `campo`; el cliente genera el suyo para pintarlo. Si los
+    dos difieren en algún decimal, no importa: lo que cuenta es lo del servidor. El ruido de la mesa es un hash entero (`ruido.ts`), así que
+    el mismo recorte da el mismo campo en el mismo motor de JavaScript. Pero no hace falta garantizarlo entre el navegador y Node.
+  - **Lo que se ve raro:** un bloque puede cruzar un río fuera del vado o subir un acantilado. Lo atenúa que el motor nunca pone el centro
+    pegado a un río sin vado y que el campo abierto es siempre terrestre.
+  - **Si al jugarlo molesta** (se decide en la fase 1): se añade solo que **el agua honda y el acantilado no se pisan**. El servidor manda en
+    `campo` su rejilla de «no se pisa» (las zonas de 4 m de su propio campo: unos 22 KB en la pequeña, una vez). Un bloque que llega a esa
+    zona se para, y el cliente usa esa misma rejilla para enseñar por dónde se puede ir. Tampoco hace falta generar lo mismo en los dos
+    lados. La altura y el bosque se quedan sin efecto: eso es de Conquest.
 - **Duración máxima:** la del ticket menos un margen: 10 min normalmente y 25 en un asedio o una avanzada. Si se acaba el tiempo, gana el
   defensor (`tiempo_agotado`).
 - **Sin pausa:** el mundo es compartido.
@@ -337,7 +410,7 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 1 | **Campamento de bandidos** | El campamento como decorado y la plantilla de bandidos | Aniquilación; el tiempo, para el campamento |
 | 2 | **Columna contra columna** | Humanos en los dos bandos y varios por bando, cada uno con su token; los mercenarios con su comandante | Aniquilación; el tiempo, para el defensor |
 | 3 | **Caravana** (disputa, aguante y acoso) | Los carros como decorado detrás de los defensores. **No hay reglas de carros en el campo**: si gana el atacante, el resultado nombra en `carros_perdidos` los últimos ⌈n/2⌉ carros de cada caravana, la misma regla que con números (`carros_a_perder` en `caravana.rs`). El motor necesita esa lista: con el camino de Unity, una lista vacía es «no se pierde ninguno» | Aniquilación; el tiempo, para el defensor |
-| 3 | **Saqueo de pueblo** y **avanzada** | Solo la guarnición de serie como defensora y un decorado. **No hay objetivo que tomar ni trazado por etapa** | Aniquilación; el tiempo, para el defensor |
+| 3 | **Saqueo de pueblo** y **avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ellos). **No hay objetivo que tomar ni trazado por etapa** | Aniquilación; el tiempo, para el defensor |
 | 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. Hay una plaza central que tomar | La plaza central (atacantes en ella y ningún defensor durante 60 s), aniquilación o el tiempo, para el defensor |
 
 ### 3.11 Las batallas sin ningún humano (decisión 1)
@@ -364,55 +437,69 @@ servidor de batalla sería dejar que cualquiera falsee cualquier batalla de la p
 batalla la resolvería el motor con números y mandar no serviría de nada. Por eso, como en Conquest, decide un servidor de batalla aparte, y
 el navegador pinta y pide.
 
-### 4.2 Las dos piezas, y por qué hacen falta dos con Render (punto 5)
+### 4.2 Las dos piezas, en local y en Render (puntos 5 y 14)
 
-**Lo que hay en Render y no casa con el lanzador:**
-- Un *web service* de Render recibe el tráfico público en **un solo puerto** (`PORT`, 10000 por defecto), detrás de `https`/`wss` en
-  `<nombre>.onrender.com`, y los clientes entran **sin número de puerto**. Puede escuchar en más puertos, pero solo para otros servicios
-  de Render de la misma región, por la red privada. Un servicio gratis ni siquiera puede recibir por la red privada.
-- El lanzador quiere **un proceso por batalla en su propio puerto** (`--puerto <n>`, de `LANZADOR_PUERTOS`, sin repetir), y publica
+**Por qué dos piezas.** Lo que hay en Render no casa con el lanzador tal como es:
+- Un *web service* de Render recibe el tráfico público en **un solo puerto** (`PORT`), detrás de `https`/`wss` en
+  `<nombre>.onrender.com`, y los clientes entran sin número de puerto. Puede escuchar en más puertos, pero solo para otros servicios de
+  Render de la misma región, por la red privada. Un servicio gratis no puede recibir tráfico privado, aunque sí enviarlo a servicios de
+  pago.
+- El lanzador quiere **un proceso por batalla en su propio puerto** (`--puerto <n>`, de `LANZADOR_PUERTOS`, sin repetir) y publica
   `LANZADOR_HOST:<n>` a los jugadores.
-- El lanzador habla con el motor **sin cifrar** (`ws://` y HTTP sobre TCP). Desde Render solo llegaría a un motor que estuviera también en
-  Render, por la red privada.
+- El lanzador habla con el motor **sin cifrar** (`ws://` y HTTP sobre TCP, a `LANZADOR_MOTOR`), así que solo llega a un motor de Render por
+  la red privada.
 
-Solo con configuración, el lanzador no puede vivir en Render y servir varias batallas por un único puerto `wss`. **Sin tocarlo, la
-alternativa más simple es partir el servidor de batalla en dos**:
+Sin tocar el lanzador, la solución más simple es separar al que habla con el lanzador del que sirve a los jugadores:
 
-1. **El relé** (`servidor-batalla/rele.ts`). Corre **junto al motor**, donde hoy corre el lanzador para Conquest, con
-   `LANZADOR_PROCESO=node` y `LANZADOR_ARGUMENTOS=<repo>/servidor-batalla/rele.ts`. El lanzador lo arranca una vez por batalla:
+1. **El relé** (`servidor-batalla/rele.ts`). El lanzador lo arranca una vez por batalla, con `LANZADOR_PROCESO=node` y
+   `LANZADOR_ARGUMENTOS=<ruta>/servidor-batalla/rele.ts`.
    1. Lee el `ticket` y la `asignacion` del socket local (Protobuf delimitado, como `EnlaceLanzador.cs`).
    2. **Sin ningún humano** (§3.11), resuelve con números, manda `inicio` y `resultado`, espera los acuses y sale.
-   3. **Con humanos**, abre una conexión **saliente** `wss` al servidor de batallas de Render. Le pasa el ticket, la asignación y las
-      incorporaciones, y recibe el `inicio` y el `resultado`, que entrega al lanzador. Cuando llega el acuse, sale.
+   3. **Con humanos**, se conecta al servidor de batallas (`/rele/<battleId>`, con el secreto `SECRETO_RELE`). Le pasa el ticket, la
+      asignación y las incorporaciones, y recibe el `inicio` y el `resultado`, que entrega al lanzador. Cuando llega el acuse, sale.
    4. Ignora `--puerto`: no escucha nada.
-2. **El servidor de batallas** (`servidor-batalla/servidor.ts`), **un único proceso Node en un web service de Render**, con todas las
-   batallas a la vez y un solo puerto público. Enruta por `battleId`:
-   - `wss://<nombre>.onrender.com/rele/<battleId>`: el relé, con un secreto compartido entre los dos (`SECRETO_RELE`, en el entorno de los dos).
-     No es ninguna credencial del motor.
-   - `wss://<nombre>.onrender.com/batalla/<battleId>`: los jugadores, con el token de su héroe (§4.3).
-   - Hace correr las reglas de §3 a 4 Hz para cada batalla.
+2. **El servidor de batallas** (`servidor-batalla/servidor.ts`): **un solo proceso Node** con todas las batallas a la vez y **un solo
+   puerto**. Enruta por `battleId`: el relé entra por `/rele/<battleId>` y los jugadores por `/batalla/<battleId>`, con el token de su
+   héroe (§4.3). Hace correr las reglas de §3 a 4 Hz para cada batalla.
 
-**Qué acaba en `asignacion_propia`:** `host` = `LANZADOR_HOST` = `<nombre>.onrender.com`; `puerto` = el número que el lanzador tomó de
-`LANZADOR_PUERTOS`, que nadie escucha; y `protocolo` = `"udp"`, fijo. **El cliente web solo usa el `host`** y entra en
-`wss://<host>/batalla/<battleId>`. `LANZADOR_PUERTOS` queda como el tope de batallas a la vez (por ejemplo, `7777-7826` para 50), sin abrir
-ningún puerto.
+**Qué acaba en `asignacion_propia`:**
+- `host` = `LANZADOR_HOST`;
+- `puerto` = el número que el lanzador tomó de `LANZADOR_PUERTOS`, que nadie escucha;
+- `protocolo` = `"udp"`, fijo.
 
-**Por qué así:**
-- El motor no se expone: el relé solo hace conexiones salientes, y la cuenta de servidor de batalla se queda con el lanzador, junto al motor.
-- Vale esté donde esté el motor. Si el motor estuviera también en Render, el lanzador y el relé irían con él, en su mismo servicio o como un
-  *background worker* que le habla por la red privada.
-- Si el relé y Render están en la misma máquina (desarrollo), todo funciona igual con `ws://localhost`.
+**El cliente web solo usa el `host`**, y se conecta a `<host>/batalla/<battleId>`. `LANZADOR_PUERTOS` queda como el tope de batallas a la
+vez (por ejemplo, `7777-7826` para 50), sin abrir ningún puerto.
+
+**En local (fases 0 y 1).** El motor, el lanzador, el relé y el servidor de batallas corren en la misma máquina, con el panel del motor:
+- `LANZADOR_MOTOR` es el de siempre (`127.0.0.1:7878`) y `LANZADOR_HOST` es `localhost`;
+- el servidor de batallas escucha en `ws://localhost:<puerto>`, por ejemplo el 8790;
+- el cliente, en desarrollo, sabe ese puerto por una variable de Vite (`VITE_BATALLAS`).
+
+**En Render (fase 2).** El motor ya corre en Render. Hay tres formas de colocar el lanzador sin tocar el motor:
+
+| | **Un servicio nuevo de batallas con todo dentro** (recomendada) | El lanzador y el relé en el servicio del motor | El lanzador y el relé en un *background worker* |
+|---|---|---|---|
+| Qué es | Un *web service* nuevo cuyo arranque levanta el lanzador (el binario de `crates/lanzador`, compilado sin cambios) y el servidor de batallas. El relé lo arranca el lanzador en ese mismo contenedor y habla con el servidor de batallas por `localhost` | El arranque del servicio del motor levanta también el lanzador y Node | Un servicio aparte, solo con el lanzador y el relé, que habla con el servidor de batallas por `wss` público |
+| Cómo llega al motor | `LANZADOR_MOTOR` = la dirección privada del motor (`<servicio-motor>:<puerto>`), por la red privada, sin cifrar | `127.0.0.1:<puerto>`, como en local | Por la red privada, como la primera |
+| Qué exige | Que el motor sea **de pago**, porque un servicio gratis no recibe tráfico privado. Y el servicio de batallas también de pago, porque lleva dentro el lanzador, que tiene que estar siempre despierto (abajo) | Cambiar el despliegue del motor (su imagen y su orden de arranque). No es su código, pero sí su servicio, y no está en el repo del motor | Motor de pago y otro servicio más, de pago (Render no tiene *background workers* gratis) |
+| Piezas en Render | 2 (motor y batallas) | 1, pero mezclada | 3 |
+
+**Recomiendo el servicio nuevo de batallas con todo dentro:** no toca ni el código ni el despliegue del motor, todo lo nuestro va junto y se
+despliega desde este repo, y el relé y el servidor de batallas se hablan por `localhost`. `LANZADOR_HOST` es `<batallas>.onrender.com`, y
+los jugadores entran por `wss://<batallas>.onrender.com/batalla/<battleId>`. Si el motor se quedara en un plan gratis, la única forma sería
+la segunda.
 
 **Lo que hay que saber de Render:**
-- Un web service **gratis se duerme** tras un rato sin tráfico y tarda en despertar. El relé reintenta la conexión, y el plazo de inicio
-  (5 min) da margen, pero el primer jugador esperaría. Una instancia de pago no se duerme.
-- **Un despliegue o un reinicio** del servicio corta las batallas en curso: vencen como `fallida`, sin castigo.
+- **Un servicio gratis se duerme** tras un rato sin tráfico de entrada, y con él todo lo que lleva dentro. Un lanzador dormido no reclama
+  los tickets, y las batallas vencerían sin jugarse. Por eso el servicio de batallas tiene que ser **de pago**, o al menos no dormirse.
+- Un despliegue o un reinicio corta las batallas en curso, que vencen como `fallida` sin castigo.
 
 **Cómo se sabe que funciona:**
 - **En local:** una prueba de punta a punta con un motor con `batallas_en_unity`, el lanzador apuntando al relé y el servidor de batallas
   en `localhost`. Un cliente de prueba entra con el token, manda sus bloques contra el campamento y el motor aplica el resultado. Es la
-  prueba de `crates/lanzador/tests/lanzador.rs`, con órdenes de verdad.
-- **Además:** una batalla de bots que se resuelve con números sin tocar Render.
+  prueba de `crates/lanzador/tests/lanzador.rs`, con órdenes de verdad. Además, una batalla de bots que se resuelve con números sin tocar el
+  servidor de batallas.
+- **En Render:** la misma partida jugada desde el cliente publicado.
 
 ### 4.3 El protocolo entre el cliente y el servidor de batallas
 
@@ -422,7 +509,9 @@ versión en un campo `v`.
 - **Entrar:** el primer mensaje es `{ v, entrar: { token } }`, en `/batalla/<battleId>`. El token dice qué héroe es y qué bloques manda. La
   última conexión de un héroe se queda el mando.
 - **Del servidor:**
-  - `campo` al entrar: el tipo, la fase, el plazo, los decorados, la muralla, los bloques y cuáles mandas;
+  - `campo` al entrar: el tipo, la fase, el plazo, **los spawns del servidor** (placas, eje y zonas de despliegue), la muralla de un asedio,
+    los bloques y cuáles mandas. Si se añade lo de «no se pisa» (§3.1), también esa rejilla. El relieve no viaja: el cliente genera el
+    campo con el ticket, que ya recibe en `BATALLA:<uuid>`;
   - `paso` 4 veces por segundo, con los bloques que cambian;
   - `fin`, con el ganador, la razón y las bajas por escuadra.
 - **Del cliente:** `orden { id, bloques[], accion }`, con estas acciones:
@@ -434,80 +523,116 @@ versión en un campo `v`.
   - `retirada`;
   - `listo`.
 
-  Cada orden recibe `ok` o un rechazo con su código (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`,
-  `fuera_de_la_franja` o `acabada`).
+  Las posiciones van en metros del campo, desde su centro, como en la mesa. Cada orden recibe `ok` o un rechazo con su código
+  (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja` o `acabada`).
 
-### 4.4 El cliente
+### 4.4 El cliente, y dónde vive el código de la mesa
 
-- **`src/batalla/`**:
-  - `conexion.ts`: el `wss` con `asignacion_propia`.
-  - `estado.ts`: interpola entre los dos últimos pasos. Es puro, con vitest.
-  - `vista.ts`: una escena de three.js con cámara de general. En la fase 0, rectángulos con una flecha de rumbo; en la fase 1, figuras
-    instanciadas (`mundo3d/figuras.ts`) con su estandarte y su barra de moral.
-  - `mando.ts`: qué orden sale de cada gesto, como en un Total War:
-    - clic o recuadro para seleccionar;
-    - clic derecho en el suelo para mover; arrastrar fija el frente;
-    - clic derecho en un enemigo para atacar; doble, corriendo;
-    - F1-F4 para la formación.
-  - `hud.ts`: las tarjetas de escuadra, Alto, Retirada, Listo, el reloj y los avisos.
-- **El flujo:** «Atacar» o «Unirse» → llega `asignacion_propia` → se abre la vista. Cerrarla no para la batalla, y la ficha gana «Volver a
-  la batalla». Si te atacan, sale un aviso con «Entrar en la batalla». Al acabar, el informe.
-- **El cliente no decide nada:** lo pinta y lo pide.
+**Lo que se reutiliza de la mesa tal cual:**
+- **La generación del campo:** `generarCampo` y lo que usa (`leerElLugar`, el relieve, los ríos y vados, el bosque, la decoración y los
+  spawns), con sus `PARAMETROS`.
+- **El pintado del terreno:** la clase `Vista3D` de `banco.ts`, con su `pintar(campo)` (suelo con color por zona, lámina de agua, árboles y
+  decoración instanciados) y sus ayudas (`nieblaDelCampo`, `alturaDelMundo` y `superficieEn`).
+- **Los spawns:** `Campo.spawns` (placas, puntos y eje). El servidor los usa para el despliegue, y la vista los pinta como en la mesa.
+- **La consulta del campo:** `alturaDelCampo` y `zonaDelCampo`, para poner los bloques sobre el suelo.
+
+**Lo que es nuevo:**
+- `recorteDelTicket`, el lector del protobuf real (§2.5);
+- el campo llano de pueblos y avanzadas;
+- los bloques, el mando y el HUD.
+
+**Dónde vive:**
+
+| Qué | De | A | Quién lo usa |
+|---|---|---|---|
+| El generador | `pruebas/campo3d/generador.ts` | `src/batalla/campo/generador.ts` (se mueve, no se copia) | El cliente, el servidor de batallas y la mesa |
+| El lector del ticket real y el campo llano | (nuevo) | `src/batalla/campo/ticket.ts` | El cliente y el servidor de batallas |
+| El pintado del campo | la clase `Vista3D` de `pruebas/campo3d/banco.ts` | `src/batalla/vistaCampo.ts` | El cliente y la mesa |
+| La mesa (la fase del mundo, el panel y las cifras) | `pruebas/campo3d/banco.ts` | se queda, importando de `src/batalla/` | La calibración |
+
+El servidor de batallas importa de `src/batalla/campo/` y nunca de la vista, así que no arrastra three.js por el pintado. Pero hay un
+detalle que comprobar en la fase 0: el generador importa `chaikin` de `src/mundo3d/lineas.ts` y `probabilidades` y `TIPOS_DE_MATA` de
+`src/mundo3d/matas.ts`, y esos dos módulos importan `three` y otros de `mundo3d`. Si en Node eso tira de algo del navegador, se separan esas
+tres funciones a un módulo puro. Es un cambio pequeño, solo de imports.
+
+**`src/batalla/`, además:**
+- `conexion.ts`: el WebSocket con `asignacion_propia` (o `VITE_BATALLAS` en local).
+- `estado.ts`: interpola entre los dos últimos pasos. Es puro, con vitest.
+- `vista.ts`: monta `vistaCampo` con el campo del ticket, una cámara de general y los bloques encima. En la fase 0, rectángulos con una
+  flecha de rumbo, puestos sobre el suelo con `alturaDelCampo`; en la fase 1, figuras instanciadas (`mundo3d/figuras.ts`), como las de los
+  spawns de la mesa, con su estandarte y su barra de moral.
+- `mando.ts`: qué orden sale de cada gesto, como en un Total War:
+  - clic o recuadro para seleccionar;
+  - clic derecho en el suelo para mover; arrastrar fija el frente;
+  - clic derecho en un enemigo para atacar; doble, corriendo;
+  - F1-F4 para la formación.
+- `hud.ts`: las tarjetas de escuadra, Alto, Retirada, Listo, el reloj y los avisos.
+
+**El flujo:** «Atacar» o «Unirse» → llega `asignacion_propia` → se abre la vista. Cerrarla no para la batalla, y la ficha gana «Volver a la
+batalla». Si te atacan, sale un aviso con «Entrar en la batalla». Al acabar, el informe. **El cliente no decide nada:** lo pinta y lo
+pide.
 
 ### 4.5 Lo que no se toca
 
-El motor queda como está. Solo cambia la **configuración**:
+El motor queda como está, código y despliegue. Solo cambia la **configuración**:
 - la partida se crea con «batallas en Unity»;
-- el lanzador lleva `LANZADOR_PROCESO=node`, `LANZADOR_ARGUMENTOS` con el relé, `LANZADOR_HOST` con el nombre de Render y
-  `LANZADOR_PUERTOS` con el tope de batallas;
-- el relé y Render llevan `SECRETO_RELE`.
+- el lanzador lleva `LANZADOR_PROCESO=node`, `LANZADOR_ARGUMENTOS` con el relé, `LANZADOR_HOST` (`localhost` o el nombre de Render),
+  `LANZADOR_MOTOR` (en Render, la dirección privada del motor) y `LANZADOR_PUERTOS` con el tope de batallas;
+- el relé y el servidor de batallas llevan `SECRETO_RELE`.
 
 ---
 
 ## 5. Fases
 
-Cada fase se puede jugar. Respecto a la versión anterior se recortan, por el encuadre:
-- **el lugar** (relieve, bosque y ríos): fuera, el campo es siempre llano;
+Cada fase se puede jugar. Las dos primeras, en local. Por el encuadre, se recortan:
+- **las reglas del terreno**: se ve y no cuenta (§3.1);
 - **las reglas de carros** de las caravanas;
 - **el objetivo y el trazado** del pueblo y de la avanzada;
 - **los grupos** con Ctrl+número.
 
 | Fase | Qué se hace | Qué se ve | Cómo se sabe que está hecha |
 |---|---|---|---|
-| **0. Una batalla contra bandidos que se manda, aunque sea fea** | Las reglas mínimas (mover, contacto, cuerpo a cuerpo, moral y final), el relé con la resolución con números de las batallas sin humanos, el servidor de batallas, el protocolo, y la vista con rectángulos para seleccionar, mover, atacar y dar el alto. Todo en local. Mientras tanto, las batallas con humanos de otros tipos se juegan en el mismo campo, sin sus añadidos | Atacas un campamento, mueves tus bloques, rodeas a los bandidos, huyen y el campamento cae en el mapa | La prueba de punta a punta de §4.2 y que Víctor la juegue contra un motor local |
-| **1. Que se sienta Total War, y en Render** | Formaciones, correr y cargar, tiro, desengancharse, despliegue a mano, el aura del héroe, figuras, HUD con moral y avisos. El servidor de batallas en Render | La batalla de bandidos con buen aspecto, jugable desde cualquier sitio | Víctor la juega y le gusta. Un batch IA contra IA da como mucho +15 puntos de victorias frente a los números (decisión 10) |
-| **2. Columna contra columna** | Varios humanos por bando y en los dos bandos, los mercenarios con su comandante, las incorporaciones y el aviso de «te atacan» | Dos jugadores se enfrentan, cada uno con lo suyo | Una prueba con dos clientes que mandan a la vez y una partida entre dos personas |
-| **3. Caravanas, pueblos y avanzadas** | Los decorados, la guarnición como defensora y los `carros_perdidos` | Asaltar una caravana o saquear un pueblo | El motor acepta el resultado en cada contexto y aplica sus consecuencias |
-| **4. Asedio** | Muralla, puertas, edificios, el bonus en la muralla y la plaza central; hasta 15 héroes por bando | El asalto a una plaza | Una conquista aplicada tras un asedio jugado, y fluido con 40 bloques |
+| **0. Una batalla contra bandidos que se manda, aunque sea fea, en el campo real** | Mover el generador y el pintado de la mesa a `src/batalla/` y escribir `recorteDelTicket`. Las reglas mínimas (mover, contacto, cuerpo a cuerpo, moral y final). El relé, con la resolución con números de las batallas sin humanos. El servidor de batallas y el protocolo. La vista con el campo de la mesa y rectángulos para seleccionar, mover, atacar y dar el alto. Mientras tanto, las batallas con humanos de otros tipos se juegan en el campo llano, sin sus añadidos | Atacas un campamento y se abre su campo, con el relieve y los ríos del sitio. Mueves tus bloques, rodeas a los bandidos, huyen y el campamento cae en el mapa | La prueba de punta a punta de §4.2 en local, la mesa sigue funcionando con el código movido, y Víctor la juega |
+| **1. Que se sienta Total War** | Formaciones, correr y cargar, tiro, desengancharse, despliegue a mano alrededor de la placa, el aura del héroe, figuras, HUD con moral y avisos. Se decide si hace falta «no se pisa» (§3.1) | La batalla de bandidos con buen aspecto | Víctor la juega en local y le gusta. Un batch IA contra IA da como mucho +15 puntos de victorias frente a los números (decisión 10) |
+| **2. En Render** | El servicio nuevo de batallas con el lanzador, el relé y el servidor de batallas, unido al motor por la red privada | La misma batalla, desde el cliente publicado | Una batalla jugada en producción y aplicada por el motor |
+| **3. Columna contra columna** | Varios humanos por bando y en los dos bandos, los mercenarios con su comandante, las incorporaciones y el aviso de «te atacan» | Dos jugadores se enfrentan, cada uno con lo suyo | Una prueba con dos clientes que mandan a la vez y una partida entre dos personas |
+| **4. Caravanas, pueblos y avanzadas** | El campo llano de pueblos y avanzadas, la guarnición como defensora, los carros de decorado y los `carros_perdidos` | Asaltar una caravana o saquear un pueblo | El motor acepta el resultado en cada contexto y aplica sus consecuencias |
+| **5. Asedio** | Muralla, puertas, edificios, el bonus en la muralla y la plaza central; hasta 15 héroes por bando | El asalto a una plaza | Una conquista aplicada tras un asedio jugado, y fluido con 40 bloques |
 
 ---
 
 ## 6. Riesgos
 
-- **Todas las batallas de la partida pasan por el relé.** Si el lanzador o el relé fallan, ningún combate se resuelve, y vencen como
-  `fallida` sin castigo a los 5 min. Con humanos, también dependen de que Render esté arriba.
-- **Los puertos ya no son un problema.** Las batallas sin humanos se resuelven en el acto y sueltan su puerto enseguida. Las demás ocupan un
-  número de `LANZADOR_PUERTOS`, que solo es un tope y se puede subir con la configuración.
-- **Render:** un servicio gratis que se duerme retrasa el primer arranque, y un despliegue corta las batallas en curso (§4.2).
-- **No convive con Conquest** en la misma partida: el lanzador arranca siempre el mismo ejecutable y reclama todo ticket. Está decidido: estas
-  partidas no usan Conquest (decisión 4).
-- **La economía:** con buen mando se gana más que con números. Lo acota la decisión 10 (como mucho +15 puntos) y lo frena la ventana de 24 h
-  del botín. Por el camino de Unity la experiencia es fija por escuadra (4 si gana y 2 si pierde).
-- **La latencia entre dos jugadores:** una orden se aplica en el paso siguiente (entre 250 ms y la ida y vuelta). Con bloques que tardan
-  segundos en llegar pesa poco, pero hay que medirla en la fase 2.
+- **Todas las batallas de la partida pasan por el relé.** Si el lanzador o el relé fallan, ningún combate se resuelve: vencen como
+  `fallida` sin castigo a los 5 min. Con humanos, también dependen del servidor de batallas.
+- **Los puertos ya no son un problema.** Las batallas sin humanos se resuelven en el acto. Las demás ocupan un número de
+  `LANZADOR_PUERTOS`, que solo es un tope y se sube con la configuración.
+- **El terreno que no cuenta** puede verse raro: bloques que cruzan un río o suben un acantilado. Se decide en la fase 1 si hace falta «no
+  se pisa» (§3.1).
+- **El generador en Node.** Arrastra módulos de `mundo3d` que importan `three`. Se comprueba en la fase 0, y la salida es separar tres
+  funciones (§4.4).
+- **Generar el campo cuesta** en cada entrada (la mesa lo mide en `informe.ms`). Se hace una vez por batalla en el servidor y una en el
+  cliente. Si pesa en móviles, se puede bajar la decoración.
+- **Render:** el motor y el servicio de batallas tienen que ser de pago: el motor, para recibir por la red privada; el de batallas, para no
+  dormirse con el lanzador dentro. Un despliegue corta las batallas en curso (§4.2).
+- **No convive con Conquest** en la misma partida. Está decidido: estas partidas no lo usan (decisión 4).
+- **La economía:** con buen mando se gana más que con números. Lo acota la decisión 10 y lo frena la ventana de 24 h del botín. Por el
+  camino de Unity, la experiencia es fija por escuadra (4 si gana y 2 si pierde).
+- **La latencia entre dos jugadores:** una orden se aplica en el paso siguiente. Pesa poco con bloques que tardan segundos en llegar, pero se
+  mide en la fase 3.
 - **El asedio** es la pieza más grande. Va el último y en su versión mínima.
 
 ---
 
 ## 7. Lo que sigue abierto
 
-1. **¿Dónde corre el motor en producción?** Decide dónde va el lanzador con el relé, que siempre va junto al motor (§4.2). Si el motor está
-   en Render, los dos van en su servicio o en un *background worker* a su lado. Si está en otra máquina, van en esa máquina.
-2. **¿Instancia gratis o de pago en Render?** La gratis se duerme y el primer jugador esperaría a que despierte. Recomiendo una de pago
-   desde que se juegue en serio (fase 1); para probar, vale la gratis.
+1. **¿Instancia gratis o de pago en Render?** No bloquea nada hasta la fase 2. Con la colocación recomendada, **los dos tienen que ser de
+   pago**: el motor, para recibir por la red privada; el servicio de batallas, para que el lanzador que lleva dentro no se duerma. Si el
+   motor está en un plan gratis, la única forma es meter el lanzador y el relé en su servicio, cambiando su despliegue (§4.2).
+2. **¿Hace falta «no se pisa» en el agua honda y el acantilado?** Se decide jugando la fase 1 (§3.1). Recomiendo empezar sin.
 
-Los puntos 3, 9 y 12 no dejan nada abierto: el código confirma la presencia (§2.4) y las capacidades (§2.1), y las tropas de tiro no tienen
-cuerpo a cuerpo en ningún sitio (§3.5).
+Los puntos 3, 9 y 12 no dejan nada abierto: el código confirma la presencia (§2.4) y las capacidades (§2.1), y las tropas de tiro no
+tienen cuerpo a cuerpo en ningún sitio (§3.5). El punto 14 cierra dónde corre el motor.
 
 ---
 
