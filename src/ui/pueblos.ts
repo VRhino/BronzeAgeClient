@@ -463,7 +463,8 @@ function tarjetaObra(p: ProyeccionJugador, a: Asentamiento, o: ObraDeMapa, gesti
   const deAvanzada = o.tipo === 'avanzada' || o.tipo === 'mejoraAvanzada' || o.tipo === 'reparacion';
   // la subida de nivel de un pueblo se cancela con `cancelarObra` sobre su obra (motor 2026-11-19): el pueblo sigue en su nivel y lo entregado se pierde
   const porObra = deAvanzada || o.tipo === 'mejoraAldea';
-  const cancelar = gestiona ? `<div class="anillo-acciones"><button class="anillo-abandonar" type="button" ${porObra ? `data-pueblo-accion="cancelar-obra" data-obra="${e(o.id)}"` : `data-pueblo-accion="destruir" data-pueblo="${e(puebloDeObra(o.id))}"`} title="${o.tipo === 'mejoraAldea' ? 'Cancela la subida de nivel: el pueblo sigue en su nivel y no se devuelve lo entregado.' : 'Cancela la obra: no devuelve lo entregado.'}">✕ ${o.tipo === 'mejoraAldea' ? 'Cancelar la mejora' : 'Cancelar'}</button></div>` : '';
+  // la primera obra de una avanzada no se cancela: se destruye la avanzada (el motor rechaza `cancelarObra` sobre ella)
+  const cancelar = gestiona ? `<div class="anillo-acciones"><button class="anillo-abandonar" type="button" ${o.tipo === 'avanzada' ? `data-pueblo-accion="destruir-avanzada" data-avanzada="${e(o.id.replace(/^obra-/, 'av-'))}"` : porObra ? `data-pueblo-accion="cancelar-obra" data-obra="${e(o.id)}"` : `data-pueblo-accion="destruir" data-pueblo="${e(puebloDeObra(o.id))}"`} title="${o.tipo === 'mejoraAldea' ? 'Cancela la subida de nivel: el pueblo sigue en su nivel y no se devuelve lo entregado.' : 'Cancela la obra: no devuelve lo entregado.'}">✕ ${o.tipo === 'mejoraAldea' ? 'Cancelar la mejora' : 'Cancelar'}</button></div>` : '';
   return `<div class="obra-mapa ${estado}">
     <div class="anillo-cab"><span class="pueblo-emblema" aria-hidden="true">${iconoDeObra(o)}</span>
       <span class="anillo-titulo"><strong>${e(nombreDeObra(o, p))}</strong><small>${e(sub)}</small></span>

@@ -133,3 +133,12 @@ describe('Territorio: los pueblos en botones', () => {
     });
   });
 });
+
+describe('Territorio: la primera obra de una avanzada', () => {
+  test('su «Cancelar» destruye la avanzada: el motor no cancela esa obra', () => {
+    const nueva = { ...obra, id: 'obra-6', tipo: 'avanzada' } as ObraDeMapa;
+    const html = SUBPESTANA_PUEBLOS.html(contexto([], [nueva], { id: 'as-av' }));
+    expect(html).toContain('data-pueblo-accion="destruir-avanzada" data-avanzada="av-6"');
+    expect(html).not.toContain('data-obra="obra-6"');
+  });
+});

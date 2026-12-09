@@ -2624,7 +2624,7 @@ const RIEL: { id: VentanaPlaza; titulo: string; icono: string; requiere?: { tipo
 ];
 
 /** Un clic en uno de estos edificios (en pie) en la vista 3D abre su ventana, además de su ficha. */
-const VENTANA_DE_EDIFICIO: Record<string, VentanaPlaza> = { barracon: 'reclutamiento', galeriaDeTiro: 'reclutamiento', caballerizas: 'reclutamiento', taberna: 'taberna', mercado: 'mercado', albergueCaravanas: 'mercado', armeria: 'armeria' };
+const VENTANA_DE_EDIFICIO: Record<string, VentanaPlaza> = { barracon: 'reclutamiento', galeriaDeTiro: 'reclutamiento', caballerizas: 'reclutamiento', taberna: 'taberna', mercado: 'mercado', albergueCaravanas: 'mercado', armeria: 'armeria', centroUrbano: 'ascenso' };
 /** La subpestaña de esa ventana que abre el clic, si no es la primera: el Albergue de caravanas lleva a las Caravanas del Mercado. */
 const SUB_DE_EDIFICIO: Record<string, string> = { albergueCaravanas: 'caravanas' };
 

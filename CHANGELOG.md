@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.258.0] — 2026-12-09 · El Centro Urbano abre su ventana y la avanzada a medias se puede quitar · motor a977f7c (nucleo 0.92.0, contrato 0.53.0)
+
+Novedades:
+- Un clic en el Centro Urbano de tu plaza abre la ventana para subir de nivel la plaza.
+- Cancelar la primera obra de una avanzada ya no falla: el botón quita la avanzada entera, como pide el juego, tras preguntarte.
+- La política «Vía Rápida de Construcción» ya no se ofrece.
+
+- `VENTANA_DE_EDIFICIO.centroUrbano = 'ascenso'` (`main.ts`).
+- `tarjetaObra` (`ui/pueblos.ts`): con `tipo === 'avanzada'` el ✕ lleva `destruir-avanzada` sobre `av-N` (de `obra-N`) en vez de `cancelarObra`, que el motor rechaza
+  con `AVANZADA_NADA_QUE_CANCELAR`. Prueba en `pruebas/territorioPueblos.test.ts`.
+- `htmlPoliticas` (`ui/panelTesoreria.ts`): `via_rapida` fuera de las que se pueden activar (`OCULTAS`).
+
 ## [0.257.0] — 2026-12-09 · La obra de una aldea dice qué aldea es · motor 74b35bd (nucleo 0.92.0, contrato 0.53.0)
 
 Novedades:
