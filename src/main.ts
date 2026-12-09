@@ -1008,8 +1008,7 @@ let avisoMapaTimer: ReturnType<typeof setTimeout> | undefined;
 function avisoMapa(texto: string): void {
   const el = document.querySelector<HTMLElement>('.mapa-aviso');
   // Fuera del mapa (campamento, plaza) no hay `.mapa-aviso`: el mensaje se perdía en silencio y el botón parecía no hacer nada.
-  // Con el modo mapa abierto, `.mapa-aviso` queda debajo: el aviso flotante sí se ve.
-  if (!el || vistaMapaAbierta) { mostrarAviso(texto, true); return; }
+  if (!el) { mostrarAviso(texto, true); return; }
   el.textContent = texto;
   el.hidden = false;
   clearTimeout(avisoMapaTimer);
@@ -1027,7 +1026,7 @@ const ORDEN_DEL_CLIC = ['batalla', 'ejercito', 'formacion', 'ejercitoAjeno', 'ca
 const rangoDelClic = (tipo: string): number => { const i = ORDEN_DEL_CLIC.indexOf(tipo); return i < 0 ? ORDEN_DEL_CLIC.indexOf('formacion') + 0.5 : i; };
 
 /** Todo lo que hay bajo un clic en `punto` (unidades de mundo), cada cosa con su radio de agarre, en el orden de `ORDEN_DEL_CLIC`. Vacío: suelo.
- * Lo usan el modo mundo y el modo mapa. */
+ * Lo usan el modo mundo y el modo mapa (en este, solo los elementos: un clic en el suelo no mueve a nadie). */
 function objetosBajoElClic(proy: ProyeccionJugador, punto: { x: number; y: number }): ObjetoBajoElClic[] {
   const cerca = <T extends { posicion: { x: number; y: number } }>(lista: readonly T[], radio: number): T[] =>
     lista.map((c) => ({ c, d: Math.hypot(c.posicion.x - punto.x, c.posicion.y - punto.y) })).filter((x) => x.d < radio).sort((a, b) => a.d - b.d).map((x) => x.c);
@@ -1053,13 +1052,6 @@ function resolverClic(proy: ProyeccionJugador, objetos: readonly ObjetoBajoElCli
   if (objetos.length === 0) enElSuelo();
   else if (objetos.length === 1) elegir(objetos[0]!);
   else abrirEleccionClic(proy, objetos, elegir, escaparHtml);
-}
-
-/** Un clic en el suelo, en el modo mundo o en el modo mapa: se suelta lo seleccionado y la columna marcha a `punto` (unidades de mundo). */
-function marcharAlSuelo(punto: { x: number; y: number }): void {
-  seleccionMapa = null;
-  renderSeleccionMapa();
-  void marcharAObjetivo({ tipo: 'punto', punto });
 }
 
 async function marcharAObjetivo(objetivo: Objetivo): Promise<void> {
@@ -2021,7 +2013,7 @@ function seguirLoQueSeMira(): Promise<void> | null {
 let cargaDelMapa = false;
 
 /** Abre o cierra el MODO MAPA (botón Mapa de la barra, en cualquier pantalla): el mapa del mundo con la visión de ahora y zoom libre. En el
- * mundo, un clic marcha hacia lo que haya debajo o, en el suelo, a ese punto (como en el modo mundo). Se abre centrado en el héroe, o en `centro` («Mis cosas», el panel de ejército). */
+ * mundo, un clic sobre un elemento marcha hacia él (como en el modo mundo); en el suelo, nada. Se abre centrado en el héroe, o en `centro` («Mis cosas», el panel de ejército). */
 function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: number; y: number }): void {
   const pantalla = document.querySelector<HTMLElement>('.asent-screen') ?? document.querySelector<HTMLElement>('.mapa-screen:not(.mapa-interior)');
   const proyeccion = estadoCliente.proyeccionUltima;
@@ -2048,20 +2040,18 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
       const eleccion = eleccionEnMapa;
       if (!controlVistaMapa) return;
       // Sin elegir sitio, en el mundo: un clic sobre un elemento (plaza, campamento, pueblo, avanzada…) lo selecciona y marcha hacia él, como en
-      // el modo mundo; se vuelve al mundo para verlo. Un clic en el suelo marcha allí y el mapa sigue abierto, con la ruta a la vista; desde
-      // dentro de una plaza el mapa sigue siendo para mirar.
+      // el modo mundo; se vuelve al mundo para verlo. Un clic en el suelo no mueve a nadie, y desde dentro de una plaza el mapa sigue siendo para mirar.
       if (!eleccion) {
         const p = estadoCliente.proyeccionUltima;
         if (!p || !enModoMundo) return;
         // con la lista de qué hay bajo el clic abierta, otro clic en el mapa solo la cierra
         if (eleccionClicAbierta()) { cerrarEleccionClic(); return; }
-        const punto = controlVistaMapa.aMundo(evento);
-        resolverClic(p, objetosBajoElClic(p, punto), (bajo) => {
+        resolverClic(p, objetosBajoElClic(p, controlVistaMapa.aMundo(evento)), (bajo) => {
           seleccionMapa = bajo.seleccion;
           alternarVistaMapa(false);
           renderSeleccionMapa();
           if (bajo.ir) void marcharAObjetivo(bajo.ir);
-        }, () => marcharAlSuelo(punto));
+        }, () => {});
         return;
       }
       const q = controlVistaMapa.aMundo(evento);
@@ -2396,7 +2386,11 @@ function montarMapa(): void {
       seleccionMapa = bajo.seleccion;
       renderSeleccionMapa();
       if (bajo.ir) void marcharAObjetivo(bajo.ir);
-    }, () => marcharAlSuelo(punto));
+    }, () => {
+      seleccionMapa = null;
+      renderSeleccionMapa();
+      void marcharAObjetivo({ tipo: 'punto', punto });
+    });
   };
   // MODO MUNDO, en 3D (docs/Mundo_3D.md): la cámara sigue al héroe y en pantalla cabe lo que dice su visión (15 o 22 u el héroe solo, 30 o 45
   // con soldados; de cerca, 0,6 veces lo normal); lo que no se ve lo tapa la niebla. Mirar más lejos es el modo mapa, en 2D (botón Mapa). La vista guardada solo aporta panel

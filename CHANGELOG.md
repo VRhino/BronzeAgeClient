@@ -3,16 +3,6 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.255.16] — 2026-12-09 · En el mapa, un clic en el suelo manda tu columna allí · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
-
-Novedades:
-- En el mapa, un clic en el suelo manda tu columna a ese punto, igual que en el mundo: verás su ruta y el destino marcados en el mapa, que sigue abierto. Si no se puede llegar, te lo dice encima del mapa.
-
-- `main.ts`: el clic en el suelo del modo mapa, que no hacía nada, llama a `marcharAlSuelo`, la misma función que el del modo mundo (suelta
-  la selección y manda `marcharA` al punto). Los clics sobre elementos y la elección de un sitio siguen igual; desde dentro de una plaza el
-  mapa sigue siendo solo para mirar. Con el modo mapa abierto, `avisoMapa` usa el aviso flotante: `.mapa-aviso` queda debajo del mapa y el
-  rechazo de la marcha («no hay ruta por tierra hasta el destino») no se veía.
-
 ## [0.255.15] — 2026-12-08 · Los pueblos, las aldeas y las avanzadas, en la guía · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
