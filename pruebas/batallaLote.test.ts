@@ -1,0 +1,58 @@
+// Decisión 10 de docs/Analisis_Batallas_Bandidos.md (criterio de la fase 1): con la misma IA en los dos bandos, las reglas de la batalla
+// dan como mucho 15 puntos más de victorias del atacante que la resolución con números del relé. Un lote de batallas contra bandidos,
+// con varias tropas, tamaños y niveles, con las cifras reales de los datos de juego (`pruebas/plaza/datos.json`).
+import { create } from '@bufbuild/protobuf';
+import { describe, expect, test } from 'vitest';
+import { BattleServerAssignmentSchema, BattleTicketSchema, LadoId } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { crearBatalla, datosDe, resolverConNumeros } from '../servidor-batalla/batalla';
+import { final, paso } from '../servidor-batalla/reglas';
+import datosJson from './plaza/datos.json';
+import type { Spawns } from '../src/batalla/campo/generador';
+
+const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
+const SPAWNS: Spawns = { atacante: { x: 0, y: -100 }, defensor: { x: 0, y: 100 }, puntos: [], eje: { x: 0, y: -1 }, giro: 0, distancia: 100, radio: 25 };
+const TROPAS = ['milicia_lanceros', 'lanceros_mimbre', 'espadachines_cobre', 'honderos'];
+const TAMANOS = [5, 10, 15, 20, 30, 40, 60];
+const SEMILLAS = 4;
+
+function ticket(id: string, tropa: string, n: number, nivel: number) {
+  return create(BattleTicketSchema, {
+    battleId: id,
+    atacante: { participantes: [{ heroeId: 'bot', esBot: true, escuadras: [{ squadId: `${id}-e`, heroeId: 'bot', tropaId: tropa, efectivosAutorizados: n, nivel: 1, moral: 100n }] }] },
+    defensor: {},
+    contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel } } },
+    reglas: { duracionMaximaSegundos: 900 },
+  });
+}
+
+describe('el lote IA contra IA frente a los números (decisión 10)', () => {
+  test('las reglas dan como mucho +15 puntos de victorias del atacante frente a los números', () => {
+    let jugadas = 0, conReglas = 0, conNumeros = 0;
+    const filas: string[] = [], porTropa = new Map<string, [number, number, number]>();
+    for (const tropa of TROPAS) for (const nivel of [1, 2, 3]) for (const n of TAMANOS) {
+      let r = 0, nu = 0;
+      for (let s = 0; s < SEMILLAS; s++) {
+        const t = ticket(`lote-${tropa}-${nivel}-${n}-${s}`, tropa, n, nivel);
+        const b = crearBatalla(t, datos, SPAWNS, 600);
+        let f = final(b);
+        while (!f) {
+          paso(b);
+          f = final(b);
+        }
+        if (f.ganador === 'atacante') r++;
+        const numeros = resolverConNumeros(t, create(BattleServerAssignmentSchema, { intentoAsignacionId: 'lote' }), [], datos, 0, 'lote');
+        if (numeros.ganador === LadoId.ATACANTE) nu++;
+      }
+      jugadas += SEMILLAS;
+      conReglas += r;
+      conNumeros += nu;
+      filas.push(`${tropa.padEnd(20)} nivel ${nivel} · ${String(n).padStart(2)} hombres: reglas ${r}/${SEMILLAS}, números ${nu}/${SEMILLAS}`);
+      const [pr, pn, pj] = porTropa.get(tropa) ?? [0, 0, 0];
+      porTropa.set(tropa, [pr + r, pn + nu, pj + SEMILLAS]);
+    }
+    const puntos = (100 * (conReglas - conNumeros)) / jugadas;
+    for (const [t, [r, nu, j]] of porTropa) filas.push(`${t.padEnd(20)} reglas ${r}/${j}, números ${nu}/${j} → ${((100 * (r - nu)) / j).toFixed(1)} puntos`);
+    console.log(`${filas.join('\n')}\nvictorias del atacante: reglas ${conReglas}/${jugadas}, números ${conNumeros}/${jugadas} → ${puntos.toFixed(1)} puntos`);
+    expect(puntos).toBeLessThanOrEqual(15);
+  }, 120_000);
+});

@@ -115,6 +115,10 @@ describe('las reglas de la batalla', () => {
     expect(ladoTocado(d, bloque('a', 'atacante', 10, 1, Math.PI))).toBe('frente');
     expect(ladoTocado(d, bloque('a', 'atacante', 0, 10, 0))).toBe('flanco');
     expect(ladoTocado(d, bloque('a', 'atacante', -10, 0, 0))).toBe('retaguardia');
+    // en un bloque ancho (60 hombres, 20 de frente), el que choca de frente contra un ala sigue siendo frente
+    const ancho = bloque('w', 'defensor', 0, 0, 0, { columnas: 20, soldados: 60 });
+    expect(ladoTocado(ancho, bloque('a', 'atacante', 5, 8, Math.PI))).toBe('frente');
+    expect(ladoTocado(ancho, bloque('a', 'atacante', 0, 14, 0))).toBe('flanco');
   });
 
   test('cuerpo a cuerpo: 25 milicianos contra 25, de frente, causan unas 0,29 bajas por segundo', () => {

@@ -173,11 +173,13 @@ export function distancia(a: Bloque, b: Bloque): number {
   return d;
 }
 
-/** Por qué lado toca `otro` a `tocado`: el ángulo desde el frente de `tocado` hasta `otro` (hasta 45°, frente; más de 135°, retaguardia). */
+/** Por qué lado toca `otro` a `tocado`: el lado del rectángulo de `tocado` que da a `otro`, con las distancias medidas en medios
+ * fondos (adelante) y medios frentes (de lado). Es el «hasta 45°, frente» de §3.3, pero estirado con el bloque: medido desde el centro,
+ * en un bloque ancho el que choca de frente contra un ala contaría como flanco. */
 export function ladoTocado(tocado: Bloque, otro: Bloque): LadoDelBloque {
-  const vx = otro.x - tocado.x, vy = otro.y - tocado.y, l = Math.hypot(vx, vy) || 1;
-  const c = (vx * Math.cos(tocado.rumbo) + vy * Math.sin(tocado.rumbo)) / l;
-  return c >= Math.SQRT1_2 ? 'frente' : c <= -Math.SQRT1_2 ? 'retaguardia' : 'flanco';
+  const vx = otro.x - tocado.x, vy = otro.y - tocado.y, c = Math.cos(tocado.rumbo), s = Math.sin(tocado.rumbo);
+  const adelante = (vx * c + vy * s) / (fondo(tocado) / 2), lateral = Math.abs(-vx * s + vy * c) / (frente(tocado) / 2);
+  return adelante >= lateral ? 'frente' : adelante <= -lateral ? 'retaguardia' : 'flanco';
 }
 
 const largoDelLado = (b: Bloque, l: LadoDelBloque) => (l === 'flanco' ? fondo(b) : frente(b));

@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.7] — 2026-12-09 · Batallas, fase 1: el lote contra los números y los bloques anchos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Arreglado: en la batalla, un bloque muy ancho al que atacaban de frente por un extremo se llevaba golpes y sustos como si lo pillaran de lado. Ahora solo cuenta como flanco lo que de verdad le llega por el costado.
+
+- `servidor-batalla/reglas.ts`: `ladoTocado` mide el lado contra el rectángulo del bloque (distancias en medios fondos y medios frentes)
+  y no por el ángulo desde el centro: un bloque de 60 hombres (20 de frente) perdía contra los bandidos de nivel 3 y uno de 40 ganaba,
+  porque los que le chocaban de frente contra las alas contaban como flanco (×1,5 y −2 de moral por segundo).
+- `pruebas/batallaLote.test.ts` (nuevo, decisión 10): 336 batallas IA contra IA contra bandidos (4 tropas, 7 tamaños, 3 niveles, 4
+  semillas) frente a `resolverConNumeros`, con las cifras de `pruebas/plaza/datos.json`. Hoy: −12,2 puntos para el atacante en total
+  (el límite es +15). Por tropa: milicia −1,2, lanceros de mimbre +17,9, espadachines de cobre +2,4 y honderos −67,9: solos no luchan
+  cuerpo a cuerpo (decisión 12) y los bandidos los alcanzan, mientras que los números les cuentan todo su poder.
+
 ## [0.257.6] — 2026-12-09 · Batallas, fase 1: movimiento suave, moral a la vista y avisos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
