@@ -1,0 +1,342 @@
+// Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
+// daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
+// servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Formaciones, correr y
+// cargar, tiro, desenganche con castigo y el aura del héroe llegan con la fase 1.
+import type { EstadoBloque, Lado } from './protocolo';
+
+export interface PorTipo {
+  perforante: number;
+  cortante: number;
+  contundente: number;
+}
+/** El bloque `combate` de una tropa (`TROPAS_RECLUTABLES` del motor); `alivio` en %. */
+export interface Combate {
+  vida: number;
+  dano: PorTipo;
+  penetracion: PorTipo;
+  defensa: PorTipo;
+  alivio: PorTipo;
+  bloqueo: number;
+  cadencia: number;
+  alcance: number;
+  municion?: number;
+}
+export interface Tropa {
+  id: string;
+  nombre: string;
+  velocidad: number;
+  tier: number;
+  poderBase: number;
+  combate: Combate;
+}
+
+interface P {
+  x: number;
+  y: number;
+}
+
+/** Quién decide las órdenes del bloque: un humano (sus órdenes; si no está, se queda quieto y devuelve los golpes) o la IA de §3.8. */
+export type Mando = { humano: string } | { ia: 'bandido' | 'defensor' | 'atacante' };
+
+export type OrdenDeBloque = { quieto: true } | { mover: P } | { atacar: string };
+
+export interface Bloque {
+  id: string;
+  /** La escuadra del ticket; null en los bandidos de un campamento, que no van en el resultado. */
+  squadId: string | null;
+  lado: Lado;
+  nombre: string;
+  mando: Mando;
+  tropa: Tropa;
+  nivel: number;
+  x: number;
+  y: number;
+  rumbo: number;
+  /** Columnas del frente, fijas: al perder hombres el bloque pierde filas. */
+  columnas: number;
+  soldados: number;
+  iniciales: number;
+  /** El daño recibido que aún no llega a una baja. */
+  herida: number;
+  moral: number;
+  moralInicial: number;
+  estado: EstadoBloque;
+  /** Ya se rehízo una vez de una desbandada (solo se puede una). */
+  rehecho: boolean;
+  orden: OrdenDeBloque;
+  /** Los enemigos con los que estaba trabado al recibir la orden: con ellos no se para (se desengancha). */
+  ignorar: string[];
+  /** La tirada del día: daño × (1 ± varianza), una por bloque al empezar. */
+  dia: number;
+  /** Los aliados cuya desbandada ya le restó moral. */
+  vistos: string[];
+}
+
+export interface Batalla {
+  bloques: Bloque[];
+  /** Segundos de combate. */
+  t: number;
+  /** El lado del área jugable (m) y la duración máxima (s). */
+  jugable: number;
+  duracion: number;
+  /** Hacia dónde huye cada bando (unitario): hacia el borde de detrás de su placa. */
+  huida: Record<Lado, P>;
+}
+
+/** Las cifras de §3, primer borrador por ajustar jugando. */
+export const REGLAS = {
+  paso: 0.25,
+  filas: 3,
+  separacionLateral: 1.0,
+  separacionFilas: 1.2,
+  contacto: 1,
+  giro: 30,
+  giroCaballeria: 45,
+  huida: 2.2,
+  acierto: 0.6,
+  lado: { frente: 1, flanco: 1.5, retaguardia: 2 },
+  bloqueoBase: 500,
+  porNivel: 0.03,
+  alivioMaximo: 0.75,
+  danoMinimo: 0.05,
+  vacilante: 0.85,
+  moral: { porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
+  radioIa: 40,
+};
+
+const VELOCIDAD_CABALLERIA = 60;
+export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
+
+// ─────────────────────────── geometría ───────────────────────────
+
+export const frente = (b: Bloque) => b.columnas * REGLAS.separacionLateral;
+export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * REGLAS.separacionFilas;
+
+function esquinas(b: Bloque): P[] {
+  const f = { x: Math.cos(b.rumbo), y: Math.sin(b.rumbo) }, l = { x: -f.y, y: f.x }, a = frente(b) / 2, d = fondo(b) / 2;
+  return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([sf, sl]) => ({ x: b.x + f.x * d * sf! + l.x * a * sl!, y: b.y + f.y * d * sf! + l.y * a * sl! }));
+}
+
+function aPuntoSegmento(p: P, a: P, b: P): number {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+  return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+}
+
+/** La distancia entre los bordes de dos bloques (0 si se solapan). */
+export function distancia(a: Bloque, b: Bloque): number {
+  const ea = esquinas(a), eb = esquinas(b);
+  // se solapan si ningún eje de los dos rectángulos los separa
+  const separa = (e: P[], otro: P[]) =>
+    [0, 1].some((k) => {
+      const ex = e[k + 1]!.x - e[k]!.x, ey = e[k + 1]!.y - e[k]!.y, pr = (q: P) => q.x * ex + q.y * ey;
+      const [a0, a1] = [Math.min(...e.map(pr)), Math.max(...e.map(pr))], [b0, b1] = [Math.min(...otro.map(pr)), Math.max(...otro.map(pr))];
+      return a1 < b0 || b1 < a0;
+    });
+  if (!separa(ea, eb) && !separa(eb, ea)) return 0;
+  let d = Infinity;
+  for (const [ps, qs] of [[ea, eb], [eb, ea]] as const) for (const p of ps) for (let k = 0; k < 4; k++) d = Math.min(d, aPuntoSegmento(p, qs[k]!, qs[(k + 1) % 4]!));
+  return d;
+}
+
+/** Por qué lado toca `otro` a `tocado`: el ángulo desde el frente de `tocado` hasta `otro` (hasta 45°, frente; más de 135°, retaguardia). */
+export function ladoTocado(tocado: Bloque, otro: Bloque): LadoDelBloque {
+  const vx = otro.x - tocado.x, vy = otro.y - tocado.y, l = Math.hypot(vx, vy) || 1;
+  const c = (vx * Math.cos(tocado.rumbo) + vy * Math.sin(tocado.rumbo)) / l;
+  return c >= Math.SQRT1_2 ? 'frente' : c <= -Math.SQRT1_2 ? 'retaguardia' : 'flanco';
+}
+
+const largoDelLado = (b: Bloque, l: LadoDelBloque) => (l === 'flanco' ? fondo(b) : frente(b));
+
+/** Cuántos de `a` luchan contra `b`: la primera fila a lo ancho del contacto (§3.3). */
+export function combatientes(a: Bloque, b: Bloque): number {
+  const ancho = Math.min(largoDelLado(a, ladoTocado(a, b)), largoDelLado(b, ladoTocado(b, a)));
+  return Math.min(a.soldados, Math.floor(ancho / REGLAS.separacionLateral));
+}
+
+// ─────────────────────────── daño (§3.4) ───────────────────────────
+
+/** El daño de un golpe de `a` a `b`: la fórmula de Conquest, por tipo de daño. */
+export function danoGolpe(a: Combate, b: Combate): number {
+  let d = 0;
+  for (const t of ['perforante', 'cortante', 'contundente'] as const) {
+    const bruto = a.dano[t];
+    if (bruto <= 0) continue;
+    d += Math.max(REGLAS.danoMinimo * bruto, bruto - Math.max(0, b.defensa[t] - a.penetracion[t])) * (1 - Math.min(b.alivio[t] / 100, REGLAS.alivioMaximo));
+  }
+  return d;
+}
+
+/** Las tropas de tiro no tienen cuerpo a cuerpo (§3.5, decisión 12). */
+export const esDeTiro = (t: Tropa) => (t.combate.municion ?? 0) > 0;
+export const activo = (b: Bloque) => b.estado === 'firme' || b.estado === 'vacilante';
+const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
+
+/** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo. */
+export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
+  if (!activo(a) || esDeTiro(a.tropa)) return 0;
+  const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoTocado(b, a);
+  const bl = b.tropa.combate.bloqueo, bloqueo = lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
+  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueo * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
+}
+
+// ─────────────────────────── órdenes ───────────────────────────
+
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe';
+
+/** Una orden de `heroe` a uno de sus bloques; null si vale. */
+export function ordenar(batalla: Batalla, heroe: string, id: string, orden: OrdenDeBloque): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if ('mover' in orden && (Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
+  if ('atacar' in orden) {
+    const o = batalla.bloques.find((x) => x.id === orden.atacar);
+    if (!o || o.lado === b.lado || !enCampo(o)) return 'no_existe';
+  }
+  b.orden = orden;
+  b.ignorar = trabados(batalla, b).map((e) => e.id);
+  return null;
+}
+
+/** Los enemigos en contacto con `b`. */
+export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
+  return batalla.bloques.filter((e) => e.lado !== b.lado && enCampo(e) && distancia(b, e) <= REGLAS.contacto);
+}
+
+// ─────────────────────────── el paso ───────────────────────────
+
+/** La IA de §3.8 (fase 0): los bandidos y los demás defensores cargan contra el más cercano a 40 m; un atacante bot ataca al más cercano. */
+function pensar(batalla: Batalla, b: Bloque): void {
+  if ('humano' in b.mando || !activo(b) || !('quieto' in b.orden)) return;
+  let mejor: Bloque | null = null, dm = b.mando.ia === 'atacante' ? Infinity : REGLAS.radioIa;
+  for (const e of batalla.bloques) {
+    if (e.lado === b.lado || !activo(e)) continue;
+    const d = distancia(b, e);
+    if (d <= dm) [mejor, dm] = [e, d];
+  }
+  if (mejor) b.orden = { atacar: mejor.id };
+}
+
+/** Mueve `b` hacia `destino` lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya llegó. */
+function andar(b: Bloque, destino: P, velocidad: number, dt: number): boolean {
+  const dx = destino.x - b.x, dy = destino.y - b.y, d = Math.hypot(dx, dy);
+  if (d < 0.01) return true;
+  const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
+  let delta = Math.atan2(dy, dx) - b.rumbo;
+  delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+  b.rumbo += Math.max(-giro, Math.min(giro, delta));
+  const paso = Math.min(d, velocidad * dt);
+  b.x += (dx / d) * paso;
+  b.y += (dy / d) * paso;
+  return paso >= d;
+}
+
+/** Avanza la batalla `dt` segundos (el servidor lo llama cada 250 ms). */
+export function paso(batalla: Batalla, dt = REGLAS.paso): void {
+  const bs = batalla.bloques, m = REGLAS.moral;
+  for (const b of bs) pensar(batalla, b);
+
+  // el movimiento: el que toca a un enemigo nuevo se para y queda trabado; el que huye corre hacia su borde
+  for (const b of bs) {
+    if (!enCampo(b)) continue;
+    const andando = b.tropa.velocidad / 20;
+    if (b.estado === 'desbandada') {
+      const h = batalla.huida[b.lado];
+      andar(b, { x: b.x + h.x * 100, y: b.y + h.y * 100 }, andando * REGLAS.huida, dt);
+      continue;
+    }
+    if ('quieto' in b.orden) continue;
+    const nuevos = () => trabados(batalla, b).some((e) => !b.ignorar.includes(e.id));
+    if (nuevos()) {
+      if ('mover' in b.orden) b.orden = { quieto: true };
+      continue;
+    }
+    if ('mover' in b.orden) {
+      if (andar(b, b.orden.mover, andando, dt)) b.orden = { quieto: true };
+    } else {
+      const o = bs.find((x) => x.id === (b.orden as { atacar: string }).atacar);
+      if (!o || !enCampo(o)) b.orden = { quieto: true };
+      else andar(b, o, andando, dt);
+    }
+  }
+
+  // el cuerpo a cuerpo: todo a la vez, y luego las bajas
+  const recibido = new Map<Bloque, number>();
+  const pares: [Bloque, Bloque][] = [];
+  for (const a of bs) {
+    if (!enCampo(a)) continue;
+    for (const e of trabados(batalla, a)) {
+      pares.push([a, e]);
+      recibido.set(e, (recibido.get(e) ?? 0) + danoCuerpoACuerpo(a, e, dt));
+    }
+  }
+  const bajas = new Map<Bloque, number>();
+  for (const [b, d] of recibido) {
+    b.herida += d;
+    const n = Math.min(b.soldados, Math.floor(b.herida / b.tropa.combate.vida));
+    b.herida -= n * b.tropa.combate.vida;
+    b.soldados -= n;
+    bajas.set(b, n);
+  }
+
+  // la moral (§3.6)
+  const huyenAhora = bs.filter((b) => b.estado === 'desbandada');
+  for (const b of bs) {
+    if (!enCampo(b)) continue;
+    const disciplina = 1.2 - 0.1 * b.tropa.tier;
+    let perdida = (m.porBajas * (bajas.get(b) ?? 0)) / b.iniciales;
+    const lados = pares.filter(([a, e]) => e === b && a.lado !== b.lado).map(([a]) => ladoTocado(b, a));
+    if (lados.includes('retaguardia')) perdida += m.retaguardia * dt;
+    else if (lados.includes('flanco')) perdida += m.flanco * dt;
+    for (const h of huyenAhora) {
+      if (h === b || h.lado !== b.lado || b.vistos.includes(h.id) || distancia(b, h) > m.radioAliado) continue;
+      b.vistos.push(h.id);
+      perdida += m.aliadoHuye;
+    }
+    b.moral -= perdida * disciplina;
+    const calma = !bs.some((e) => e.lado !== b.lado && activo(e) && distancia(b, e) <= m.radioCalma);
+    if (calma && b.estado === 'desbandada') b.moral += m.rehacer * dt;
+    else if (calma && b.moral < m.tope * b.moralInicial) b.moral = Math.min(m.tope * b.moralInicial, b.moral + m.recupera * dt);
+    b.moral = Math.max(0, Math.min(100, b.moral));
+  }
+
+  // los estados: muerto, fuera del campo, desbandada y rehacerse (una vez)
+  for (const b of bs) {
+    if (!enCampo(b)) continue;
+    if (b.soldados <= 0) b.estado = 'muerto';
+    else if (Math.abs(b.x) > batalla.jugable / 2 || Math.abs(b.y) > batalla.jugable / 2) b.estado = 'fuera';
+    else if (b.estado === 'desbandada') {
+      if (!b.rehecho && b.moral >= m.obedece) {
+        b.rehecho = true;
+        b.estado = 'vacilante';
+        b.orden = { quieto: true };
+      }
+    } else if (b.moral < m.desbandada) {
+      b.estado = 'desbandada';
+      b.orden = { quieto: true };
+    } else b.estado = b.moral >= m.firme ? 'firme' : 'vacilante';
+  }
+  batalla.t += dt;
+}
+
+/** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante; si se acaba el tiempo, el defensor. */
+export function final(batalla: Batalla): { ganador: Lado; razon: 'aniquilacion' | 'tiempo_agotado' } | null {
+  const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b));
+  if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
+  if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
+  if (batalla.t >= batalla.duracion) return { ganador: 'defensor', razon: 'tiempo_agotado' };
+  return null;
+}
+
+/** Un azar con semilla (mulberry32), para repetir una batalla: la semilla sale del `battle_id`. */
+export function azarDe(semilla: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < semilla.length; i++) h = Math.imul(h ^ semilla.charCodeAt(i), 16777619);
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

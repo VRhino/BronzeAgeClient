@@ -1,0 +1,513 @@
+// El pintado del campo de batalla de la mesa (`pruebas/campo3d/`, `npm run campo3d`): la clase `Vista3D`, sacada de `banco.ts` para que la
+// usen la mesa y la vista de la batalla del cliente (`src/batalla/vista.ts`). Pinta el `Campo` de `campo/generador.ts` con three.js.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { colorDeCopa, especieDe, geometrias } from '../mundo3d/especies';
+import { azar } from '../mundo3d/ruido';
+import { colorDeMata, GEO as GEO_MATAS, TIPOS_DE_MATA } from '../mundo3d/matas';
+import { colorDelSuelo } from '../mundo3d/terreno';
+import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from './campo/generador';
+
+export const COLOR_ZONA: Record<number, number> = {
+  [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
+  [ZONA.somero]: 0xc9b98f, [ZONA.honda]: 0x6f6650, [ZONA.camino]: 0xb39a6a, [ZONA.acantilado]: 0x6b5f58,
+};
+const clampN = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
+
+// ─────────────────────────── la vista 3D ───────────────────────────
+
+/** Coordenadas: x del campo → x, y del campo (sur) → z, altura → y. El norte es −z. */
+export class Vista3D {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly escena = new THREE.Scene();
+  readonly camara: THREE.PerspectiveCamera;
+  readonly mandos: OrbitControls;
+  /** Lo que se hace en cada cuadro, antes de pintarlo (la batalla mueve sus bloques). */
+  alCuadro: (dt: number) => void = () => {};
+  /** El texto de la regla, o null para esconderla (la mesa lo enseña). */
+  alRegla: (texto: string | null) => void = () => {};
+  /** Las escuadras de referencia en los puntos de spawn: la mesa las enseña; la batalla, que tiene las suyas, no. */
+  soldadosDeReferencia = true;
+  private conArboles = true;
+  private conDecoracion = true;
+  private grupo = new THREE.Group();
+  private arboles: THREE.Group | null = null;
+  private decoracion: THREE.Group | null = null;
+  private suelo: THREE.Mesh | null = null;
+  private campo: Campo | null = null;
+  private regla = false;
+  private readonly marcasRegla = new THREE.Group();
+  private puntosRegla: THREE.Vector3[] = [];
+  // WASD (y Mayús) mientras la vista está en marcha
+  private readonly pulsadas = new Set<string>();
+  private enMarcha = false;
+  private antes = 0;
+
+  constructor(private readonly caja: HTMLElement) {
+    const escribiendo = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (!this.enMarcha || escribiendo(e) || !['w', 'a', 's', 'd', 'shift'].includes(k)) return;
+      this.pulsadas.add(k);
+      if (k !== 'shift') e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => this.pulsadas.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => this.pulsadas.clear());
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    caja.append(this.renderer.domElement);
+    this.escena.background = new THREE.Color(COLOR_NIEBLA);
+    this.escena.fog = new THREE.Fog(COLOR_NIEBLA, 1400, 3200);
+    this.camara = new THREE.PerspectiveCamera(45, 1, 1, 6000);
+    this.camara.position.set(0, 520, 760);
+    this.mandos = new OrbitControls(this.camara, this.renderer.domElement);
+    this.mandos.target.set(0, 0, 0);
+    this.mandos.maxPolarAngle = Math.PI * 0.49;
+    this.escena.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a3f2a, 1.3));
+    const sol = new THREE.DirectionalLight(0xfff0d8, 1.9);
+    sol.position.set(-400, 600, 300);
+    this.escena.add(sol, this.grupo, this.marcasRegla);
+    this.escena.add(etiqueta('N', 0xffffff, 60, new THREE.Vector3(0, 60, -560)));
+    new ResizeObserver(() => this.ajustar()).observe(caja);
+    this.ajustar();
+    // la regla: un clic (sin arrastrar) sobre el terreno
+    let abajo: { x: number; y: number } | null = null;
+    this.renderer.domElement.addEventListener('pointerdown', (e) => (abajo = { x: e.clientX, y: e.clientY }));
+    this.renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!this.regla || !abajo || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) return;
+      const toque = this.sueloEn(e.clientX, e.clientY);
+      if (toque) this.marcarRegla(toque);
+    });
+  }
+
+  /** El punto del suelo bajo (x, y) de la pantalla, o null. */
+  sueloEn(x: number, y: number): THREE.Vector3 | null {
+    if (!this.suelo) return null;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camara);
+    return ray.intersectObject(this.suelo)[0]?.point ?? null;
+  }
+
+  /** Pinta (en la fase de la batalla) o deja de pintar (oculta, en la del mundo). */
+  activa(si: boolean): void {
+    this.enMarcha = si;
+    this.pulsadas.clear();
+    this.antes = performance.now();
+    this.renderer.setAnimationLoop(si ? () => {
+      const ahora = performance.now(), dt = Math.min(0.1, (ahora - this.antes) / 1000);
+      this.antes = ahora;
+      this.andar(dt);
+      this.alCuadro(dt);
+      this.limitar();
+      this.mandos.update();
+      this.renderer.render(this.escena, this.camara);
+    } : null);
+    if (si) this.ajustar();
+  }
+
+  /** La cámara, dentro de la batalla (autor, 2026-11-23): el punto al que mira no sale del área jugable, se mueva con WASD o arrastrando; si
+   * sale, la cámara entera vuelve lo que se pasó. (El alejamiento lo topa `maxDistance`, en `pintar`.) */
+  private limitar(): void {
+    if (!this.campo) return;
+    const h = this.campo.jugable / 2, t = this.mandos.target, c = this.camara.position;
+    const x = clampN(t.x, -h, h), z = clampN(t.z, -h, h);
+    if (x === t.x && z === t.z) return;
+    c.x += x - t.x;
+    c.z += z - t.z;
+    t.x = x;
+    t.z = z;
+  }
+
+  /** WASD: la cámara y el punto al que mira se desplazan por el suelo, hacia donde mira la cámara (W adelante, D a la derecha); más deprisa
+   * cuanto más lejos está la cámara, y ×3 con Mayús. El punto al que mira sigue la altura del terreno. */
+  private andar(dt: number): void {
+    const f = (this.pulsadas.has('w') ? 1 : 0) - (this.pulsadas.has('s') ? 1 : 0), l = (this.pulsadas.has('d') ? 1 : 0) - (this.pulsadas.has('a') ? 1 : 0);
+    if (!f && !l) return;
+    const c = this.camara.position, t = this.mandos.target;
+    let fx = t.x - c.x, fz = t.z - c.z;
+    const lf = Math.hypot(fx, fz) || 1;
+    fx /= lf;
+    fz /= lf;
+    // a la derecha de (fx, fz) en el suelo: (−fz, fx)
+    let mx = fx * f - fz * l, mz = fz * f + fx * l;
+    const lm = Math.hypot(mx, mz);
+    mx /= lm;
+    mz /= lm;
+    const paso = Math.max(15, c.distanceTo(t) * 0.25) * (this.pulsadas.has('shift') ? 3 : 1) * dt;
+    const x = t.x + mx * paso, z = t.z + mz * paso, y = this.campo ? alturaDelCampo(this.campo, x, z) + 1 : t.y;
+    const dy = y - t.y;
+    t.set(x, y, z);
+    c.set(c.x + mx * paso, c.y + dy, c.z + mz * paso);
+  }
+
+  private ajustar(): void {
+    const w = this.caja.clientWidth, h = this.caja.clientHeight;
+    this.renderer.setSize(w, h, false);
+    this.camara.aspect = w / Math.max(1, h);
+    this.camara.updateProjectionMatrix();
+  }
+
+  verArboles(si: boolean): void {
+    this.conArboles = si;
+    if (this.arboles) this.arboles.visible = si;
+  }
+
+  verDecoracion(si: boolean): void {
+    this.conDecoracion = si;
+    if (this.decoracion) this.decoracion.visible = si;
+  }
+
+  usarRegla(si: boolean): void {
+    this.regla = si;
+    this.alRegla(si ? 'Regla: clic en dos puntos del terreno' : null);
+    this.puntosRegla = [];
+    this.marcasRegla.clear();
+  }
+
+  private marcarRegla(q: THREE.Vector3): void {
+    if (this.puntosRegla.length >= 2) {
+      this.puntosRegla = [];
+      this.marcasRegla.clear();
+    }
+    this.puntosRegla.push(q.clone());
+    const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 10), new THREE.MeshBasicMaterial({ color: 0xff40ff }));
+    poste.position.copy(q).add(new THREE.Vector3(0, 5, 0));
+    this.marcasRegla.add(poste);
+    const [a, b] = this.puntosRegla;
+    if (!a || !b || !this.campo) {
+      this.alRegla('Regla: clic en el segundo punto');
+      return;
+    }
+    const puntos: THREE.Vector3[] = [];
+    let suelo = 0;
+    for (let i = 0; i <= 100; i++) {
+      const x = a.x + ((b.x - a.x) * i) / 100, z = a.z + ((b.z - a.z) * i) / 100, p = new THREE.Vector3(x, alturaDelCampo(this.campo, x, z) + 1, z);
+      if (i) suelo += p.distanceTo(puntos[i - 1]!);
+      puntos.push(p);
+    }
+    this.marcasRegla.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(puntos), new THREE.LineBasicMaterial({ color: 0xff40ff })));
+    this.alRegla(`Regla: ${Math.round(Math.hypot(b.x - a.x, b.z - a.z))} m en planta · ${Math.round(suelo)} m por el suelo · desnivel ${(b.y - a.y).toFixed(1)} m`);
+  }
+
+  pintar(c: Campo): void {
+    this.campo = c;
+    // no alejarse más que lo que abarca el campo entero, ni meterse bajo el suelo
+    this.mandos.maxDistance = c.lado * 1.2;
+    this.mandos.minDistance = 3;
+    this.limitar();
+    this.grupo.traverse((o) => {
+      if (o instanceof THREE.Mesh || o instanceof THREE.Line || o instanceof THREE.Sprite) {
+        o.geometry.dispose();
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const mt of mats) { (mt as THREE.Material & { map?: THREE.Texture | null }).map?.dispose(); mt.dispose(); }
+      }
+    });
+    this.escena.remove(this.grupo);
+    this.grupo = new THREE.Group();
+    this.escena.add(this.grupo);
+    this.puntosRegla = [];
+    this.marcasRegla.clear();
+    const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
+
+    // el suelo, con el color del mapa de mundo (`colorDelSuelo`): por la altura de verdad, la pendiente, el bosque y la fertilidad del sitio;
+    // bajo el agua, el color del lecho
+    const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), color = new THREE.Color();
+    const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
+    for (let j = 0, k = 0; j < n; j++) {
+      for (let i = 0; i < n; i++, k++) {
+        const x = -L / 2 + i * c.pasoAlturas, z = -L / 2 + j * c.pasoAlturas, zona = zonaDelCampo(c, x, z);
+        pos.set([x, c.alturas[k]!, z], k * 3);
+        // bajo el agua, el lecho por la profundidad de ese vértice: grava clara donde hay poca (el vado), oscuro donde cubre
+        if (!Number.isNaN(c.lamina[k]!)) color.copy(COLOR_GRAVA).lerp(COLOR_LECHO, suaveEntre(0.6, 1.6, c.lamina[k]! - c.alturas[k]!));
+        else if (zona === ZONA.somero || zona === ZONA.honda) color.setHex(COLOR_ZONA[zona]!);
+        else {
+          const h = (di: number, dj: number) => c.alturas[Math.min(n - 1, Math.max(0, j + dj)) * n + Math.min(n - 1, Math.max(0, i + di))]!;
+          const pendiente = Math.hypot(h(1, 0) - h(-1, 0), h(0, 1) - h(0, -1)) / (2 * c.pasoAlturas), w = aMundo(x, z);
+          const bosque = Math.min(1, Math.max(0, celdaDeZonas(c, c.bosque, x, z)));
+          color.setRGB(...colorDelSuelo(alturaDelMundo(c, c.alturas[k]!), pendiente, bosque, muestra(c.recorte.fertilidad, w.x, w.y), w.x, w.y));
+          // la tierra mojada junto al agua, como la orilla del río del mapa de mundo (1,2 u, oscura junto al agua y desvaída hacia fuera)
+          const dAgua = celdaDeZonas(c, c.aAgua, x, z), t = dAgua / (ORILLA_MUNDO * c.escala);
+          if (zona !== ZONA.arena && t < 1) color.lerp(COLOR_ORILLA, 0.8 * (1 - suaveEntre(0.1, 1, t)));
+          // la bajada al vado: tierra pisada, como el camino de grava del vado del mapa de mundo, desvaída hacia los lados y ladera arriba
+          if (c.pisado[k]! > 0) color.lerp(COLOR_BAJADA, 0.75 * c.pisado[k]!);
+        }
+        if (fuera(x, z)) color.multiplyScalar(0.8);
+        col.set([color.r, color.g, color.b], k * 3);
+      }
+    }
+    const indices = new Uint32Array((n - 1) * (n - 1) * 6);
+    for (let j = 0, q = 0; j < n - 1; j++) {
+      for (let i = 0; i < n - 1; i++) {
+        const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
+        indices.set([a, d, b, b, d, e], q);
+        q += 6;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setIndex(new THREE.BufferAttribute(indices, 1));
+    geo.computeVertexNormals();
+    this.suelo = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    this.grupo.add(this.suelo);
+
+    // el agua: una lámina por celda de zonas con agua
+    // el agua, a la resolución de las alturas (2 m): una lámina por vértice con agua (y su vecino en seco, que el suelo tapa, para que la orilla
+    // no salga en escalera); clara y muy transparente donde hay poca agua (el vado, se ve el lecho de grava) y verdosa y opaca donde cubre
+    const lam = Float32Array.from(c.lamina);
+    for (let j = 0, k = 0; j < n; j++) {
+      for (let i = 0; i < n; i++, k++) {
+        if (!Number.isNaN(c.lamina[k]!)) continue;
+        for (const v of [i > 0 ? k - 1 : -1, i + 1 < n ? k + 1 : -1, j > 0 ? k - n : -1, j + 1 < n ? k + n : -1]) if (v >= 0 && !Number.isNaN(c.lamina[v]!)) { lam[k] = c.lamina[v]!; break; }
+      }
+    }
+    const somera = new THREE.Color(0xa8d8d0), honda = new THREE.Color(0x3f8f9c), aPos: number[] = [], aCol: number[] = [], aIdx: number[] = [], indice = new Int32Array(n * n).fill(-1);
+    const verticeDeAgua = (k: number): number => {
+      if (indice[k]! >= 0) return indice[k]!;
+      const i = k % n, j = (k - i) / n, x = -L / 2 + i * c.pasoAlturas, z = -L / 2 + j * c.pasoAlturas, t = suaveEntre(0.4, 1.4, lam[k]! - c.alturas[k]!);
+      // los rápidos: donde la lámina baja deprisa (un salto del río suavizado en rampa), espuma blanca, como agua que corre y cae
+      const en = (v: number) => (v >= 0 && v < n * n && !Number.isNaN(lam[v]!) ? lam[v]! : lam[k]!);
+      const caida = Math.hypot(en(i + 1 < n ? k + 1 : -1) - en(i > 0 ? k - 1 : -1), en(k + n) - en(k - n)) / (2 * c.pasoAlturas), espuma = suaveEntre(0.03, 0.15, caida);
+      color.copy(somera).lerp(honda, t).lerp(COLOR_ESPUMA, 0.85 * espuma);
+      if (fuera(x, z)) color.multiplyScalar(0.7);
+      aPos.push(x, lam[k]! + 0.05, z);
+      aCol.push(color.r, color.g, color.b, Math.max(0.3 + 0.55 * t, 0.9 * espuma));
+      return (indice[k] = aPos.length / 3 - 1);
+    };
+    for (let j = 0; j < n - 1; j++) {
+      for (let i = 0; i < n - 1; i++) {
+        const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
+        if ([a, b, d, e].some((v) => Number.isNaN(lam[v]!))) continue;
+        aIdx.push(verticeDeAgua(a), verticeDeAgua(d), verticeDeAgua(b), verticeDeAgua(b), verticeDeAgua(d), verticeDeAgua(e));
+      }
+    }
+    if (aIdx.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(aPos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(aCol, 4));
+      g.setIndex(aIdx);
+      g.computeVertexNormals();
+      this.grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false })));
+    }
+
+    // los árboles, como en el mapa de mundo: la especie de cada sitio (`especieDe`: por la altura y el agua cercana), sus geometrías y el
+    // color de su copa, a su tamaño de verdad (la copa de 0,5 u son 6 m)
+    const nArboles = c.arboles.length / 2;
+    this.arboles = new THREE.Group();
+    if (nArboles) {
+      const lista: { x: number; z: number; e: number; r: number; r2: number }[] = [];
+      for (let t = 0; t < nArboles; t++) {
+        const x = c.arboles[2 * t]!, z = c.arboles[2 * t + 1]!, w = aMundo(x, z), r = azar(Math.round(x * 8), Math.round(z * 8), 41);
+        const e = especieDe(w.x, w.y, alturaDelMundo(c, alturaDelCampo(c, x, z)), celdaDeZonas(c, c.aAgua, x, z) / c.escala, azar(Math.round(x * 8), Math.round(z * 8), 67));
+        lista.push({ x, z, e, r, r2: azar(Math.round(x * 8), Math.round(z * 8), 5) });
+      }
+      const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+      const mt = new THREE.Matrix4(), s = new THREE.Vector3(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), copa = new THREE.Color();
+      GEO_ARBOLES.cerca.forEach((geo, e) => {
+        const suyos = lista.filter((a) => a.e === e);
+        if (!suyos.length) return;
+        const malla = new THREE.InstancedMesh(geo, material, suyos.length);
+        suyos.forEach((a, k) => {
+          const esc = ESCALA_ARBOL * (0.75 + 0.5 * a.r), alto = 0.9 + 0.3 * a.r2;
+          qt.setFromEuler(eu.set(0, a.r * 6.28, 0));
+          mt.compose(p.set(a.x, alturaDelCampo(c, a.x, a.z) - 0.3, a.z), qt, s.set(esc, esc * alto, esc));
+          malla.setMatrixAt(k, mt);
+          malla.setColorAt(k, colorDeCopa(e, a.r, a.r2, copa));
+        });
+        this.arboles!.add(malla);
+      });
+    }
+    this.arboles.visible = this.conArboles;
+    this.grupo.add(this.arboles);
+
+    // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
+    // las laderas (peñascos)
+    this.decoracion = new THREE.Group();
+    const nDeco = c.decoracion.length / 5;
+    if (nDeco) {
+      const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+      const porTipo: number[][] = TIPOS_DE_MATA.map(() => []);
+      for (let k = 0; k < nDeco; k++) porTipo[c.decoracion[5 * k + 2]!]!.push(k);
+      const mt = new THREE.Matrix4(), s = new THREE.Vector3(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), tono = new THREE.Color();
+      porTipo.forEach((lista, t) => {
+        if (!lista.length) return;
+        const malla = new THREE.InstancedMesh(GEO_MATAS[t]!, material, lista.length);
+        lista.forEach((k, n) => {
+          const x = c.decoracion[5 * k]!, z = c.decoracion[5 * k + 1]!, r = c.decoracion[5 * k + 3]!, f = c.decoracion[5 * k + 4]!, w = aMundo(x, z), h = alturaDelCampo(c, x, z);
+          const ladera = t === PIEDRA ? Math.hypot(alturaDelCampo(c, x + 2, z) - alturaDelCampo(c, x - 2, z), alturaDelCampo(c, x, z + 2) - alturaDelCampo(c, x, z - 2)) / 4 : 0;
+          // los cantos del vado, mayores, para que asomen del agua
+          const enElAgua = t === PIEDRA && zonaDelCampo(c, x, z) === ZONA.somero ? 1.8 : 1;
+          const esc = TAMANO_DECORACION[t]! * (0.7 + 0.6 * r) * (1 + 3 * ladera) * enElAgua;
+          qt.setFromEuler(eu.set(0, r * 6.28, 0));
+          mt.compose(p.set(x, h - 0.05, z), qt, s.set(esc, esc, esc));
+          malla.setMatrixAt(n, mt);
+          malla.setColorAt(n, colorDeMata(t, w.x, w.y, r, f, tono));
+        });
+        this.decoracion!.add(malla);
+      });
+    }
+    this.decoracion.visible = this.conDecoracion;
+    this.grupo.add(this.decoracion);
+
+    // el borde del área jugable
+    const borde: THREE.Vector3[] = [];
+    const esquinas = [[-J / 2, -J / 2], [J / 2, -J / 2], [J / 2, J / 2], [-J / 2, J / 2], [-J / 2, -J / 2]] as const;
+    for (let e = 0; e < 4; e++) {
+      const [x0, z0] = esquinas[e]!, [x1, z1] = esquinas[e + 1]!;
+      for (let i = 0; i <= 60; i++) {
+        const x = x0 + ((x1 - x0) * i) / 60, z = z0 + ((z1 - z0) * i) / 60;
+        borde.push(new THREE.Vector3(x, Math.max(alturaDelCampo(c, x, z), superficieEn(c, x, z)) + 1, z));
+      }
+    }
+    this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(borde), new THREE.LineBasicMaterial({ color: 0xf0d060 })));
+
+    // los vados
+    for (const v of c.vados) {
+      const r = c.anchoVado / 2 + 6;
+      const anillo = new THREE.Mesh(new THREE.RingGeometry(r - 2.5, r, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf0d060, side: THREE.DoubleSide }));
+      anillo.position.set(v.x, Math.max(alturaDelCampo(c, v.x, v.y), superficieEn(c, v.x, v.y)) + 0.4, v.y);
+      this.grupo.add(anillo);
+    }
+
+    // los spawns: las placas, los seis puntos y el eje
+    const sp = c.spawns;
+    if (sp && this.soldadosDeReferencia) {
+      const R = sp.radio;
+      [[sp.atacante, 0xe0533f], [sp.defensor, 0x4f7fe8]].forEach(([q, hex]) => {
+        const p = q as P, h = alturaDelCampo(c, p.x, p.y);
+        const placa = new THREE.Mesh(new THREE.RingGeometry(R - 1.5, R, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: hex as number, side: THREE.DoubleSide }));
+        placa.position.set(p.x, h + 0.3, p.y);
+        this.grupo.add(placa);
+      });
+      // en cada punto, una escuadra de referencia (20 soldados de `ALTO_SOLDADO`, 5 de frente y 4 de fondo, a 1,5 m) mirando al enemigo, y su
+      // estandarte: para ver la escala de los árboles, las matas y el relieve
+      const porPunto = 20, cuerpos = new THREE.InstancedMesh(GEO_CUERPO, new THREE.MeshLambertMaterial({ color: 0xffffff }), sp.puntos.length * porPunto);
+      const cabezas = new THREE.InstancedMesh(GEO_CABEZA, new THREE.MeshLambertMaterial({ color: 0xd9b38c }), sp.puntos.length * porPunto);
+      const mt = new THREE.Matrix4(), uno = new THREE.Vector3(1, 1, 1), qt = new THREE.Quaternion(), tono = new THREE.Color();
+      let n = 0;
+      sp.puntos.forEach((p, i) => {
+        const h = alturaDelCampo(c, p.x, p.y), hex = i < 3 ? 0xe0533f : 0x4f7fe8;
+        // de frente al enemigo: el atacante mira hacia −eje y el defensor hacia +eje
+        const frente = i < 3 ? { x: -sp.eje.x, y: -sp.eje.y } : { x: sp.eje.x, y: sp.eje.y }, lado = { x: -frente.y, y: frente.x };
+        qt.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(frente.x, frente.y));
+        for (let fila = 0; fila < 4; fila++) {
+          for (let col = 0; col < 5; col++, n++) {
+            const x = p.x + lado.x * (col - 2) * 1.5 - frente.x * fila * 1.5, z = p.y + lado.y * (col - 2) * 1.5 - frente.y * fila * 1.5, y = alturaDelCampo(c, x, z);
+            mt.compose(new THREE.Vector3(x, y, z), qt, uno);
+            cuerpos.setMatrixAt(n, mt);
+            cuerpos.setColorAt(n, tono.setHex(hex));
+            cabezas.setMatrixAt(n, mt);
+          }
+        }
+        const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4), new THREE.MeshLambertMaterial({ color: 0x6b5d40 }));
+        asta.position.set(p.x + frente.x * 2, h + 2, p.y + frente.y * 2);
+        const pano = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshLambertMaterial({ color: hex, side: THREE.DoubleSide }));
+        pano.position.set(p.x + frente.x * 2 + lado.x * 0.6, h + 3.5, p.y + frente.y * 2 + lado.y * 0.6);
+        pano.rotation.y = Math.atan2(lado.x, lado.y) + Math.PI / 2;
+        this.grupo.add(asta, pano, etiqueta(String(i + 1), hex, 4, new THREE.Vector3(p.x, h + 6, p.y)));
+      });
+      this.grupo.add(cuerpos, cabezas);
+      const eje: THREE.Vector3[] = [];
+      for (let i = 0; i <= 100; i++) {
+        const x = sp.defensor.x + ((sp.atacante.x - sp.defensor.x) * i) / 100, z = sp.defensor.y + ((sp.atacante.y - sp.defensor.y) * i) / 100;
+        eje.push(new THREE.Vector3(x, Math.max(alturaDelCampo(c, x, z), superficieEn(c, x, z)) + 1.2, z));
+      }
+      this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
+    }
+
+    // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
+    // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.
+    const anillo = (L - J) / 2;
+    this.escena.fog = new THREE.Fog(COLOR_NIEBLA, J / 2 + anillo * NIEBLA_DESDE, L / 2);
+    this.grupo.traverse((o) => {
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.Line)) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) nieblaDelCampo(m as THREE.Material);
+    });
+  }
+}
+
+/** El color de la niebla y del cielo de la batalla, y dónde empieza la niebla (parte del anillo de fondo, desde dentro). */
+const COLOR_NIEBLA = 0x9fb6cc;
+const NIEBLA_DESDE = 0.25;
+/** La niebla de un material de la batalla por la distancia de cada punto al centro del campo en planta (máx. de |x| y |z|: el borde del
+ * campo es un cuadrado), en vez de por la distancia a la cámara. */
+function nieblaDelCampo(m: THREE.Material): void {
+  if (m.userData.nieblaDelCampo) return;
+  m.userData.nieblaDelCampo = true;
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <fog_vertex>', `#ifdef USE_FOG
+      vec4 nieblaPos = vec4( transformed, 1.0 );
+      #ifdef USE_INSTANCING
+        nieblaPos = instanceMatrix * nieblaPos;
+      #endif
+      nieblaPos = modelMatrix * nieblaPos;
+      vFogDepth = max( abs( nieblaPos.x ), abs( nieblaPos.z ) );
+    #endif`);
+  };
+  m.customProgramCacheKey = () => 'niebla-del-campo';
+  m.needsUpdate = true;
+}
+
+/** Las geometrías de los árboles del mapa de mundo, una por especie (las de cerca). */
+const GEO_ARBOLES = geometrias();
+/** Lo que mide cada pieza de la decoración (m, con el azar de cada una entre ×0,7 y ×1,3), en el orden de `TIPOS_DE_MATA`: hierba, flor,
+ * mata, junco, piedra. */
+const TAMANO_DECORACION = [0.35, 0.3, 0.9, 1.3, 0.5];
+/** Todo a escala del soldado (autor, 2026-11-23): un soldado mide `ALTO_SOLDADO` (los personajes de Synty, 1,8 m). La escala de las
+ * geometrías de los árboles del mapa de mundo (una encina de escala 1 mide algo más de 1 de alto): con 8,5 m, de 7 a 12 m de alto y copas
+ * de 6 a 10 m, unas cinco veces el soldado; la hierba le llega a la rodilla, la mata a la cintura y el junco al pecho. */
+const ALTO_SOLDADO = 1.8;
+const ESCALA_ARBOL = 8.5;
+/** El soldado de referencia: cuerpo (con escudo y piernas, en un solo bloque redondeado) y cabeza, de pie sobre el suelo. */
+const GEO_CUERPO = new THREE.CapsuleGeometry(0.24, ALTO_SOLDADO - 0.24 * 2 - 0.26, 2, 8).translate(0, (ALTO_SOLDADO - 0.26) / 2, 0);
+const GEO_CABEZA = new THREE.SphereGeometry(0.13, 8, 6).translate(0, ALTO_SOLDADO - 0.13, 0);
+const PIEDRA = TIPOS_DE_MATA.indexOf('piedra');
+
+/** La altura del mundo (m) de una altura del campo: la que miran el color del suelo y las especies (costa, colina, montaña). */
+const alturaDelMundo = (c: Campo, h: number) => c.alturaBase + h / c.zoomAltura;
+/** La orilla mojada de los ríos del mapa de mundo (`src/mundo3d/paisaje.ts`): su ancho en u y su color. */
+const ORILLA_MUNDO = 1.2;
+const COLOR_ORILLA = new THREE.Color(0x6b5d40);
+/** La bajada al vado: el color de la grava del vado del mapa de mundo (`paisaje.ts`), algo más oscura por pisada. */
+const COLOR_BAJADA = new THREE.Color(0xb8a57c);
+/** El lecho bajo el agua: grava clara donde hay poca y oscuro donde cubre. */
+const COLOR_GRAVA = new THREE.Color(0xc9b98f);
+/** La espuma de los rápidos y las cascadas. */
+const COLOR_ESPUMA = new THREE.Color(0xf2f6f4);
+const COLOR_LECHO = new THREE.Color(0x6f6650);
+const suaveEntre = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** El valor de una rejilla por celda de zonas (`bosque`, `aAgua`) en (x, z) del campo. */
+function celdaDeZonas(c: Campo, datos: Float32Array, x: number, z: number): number {
+  const n = c.nZonas, i = clampN(Math.floor((x + c.lado / 2) / c.celdaZonas), 0, n - 1), j = clampN(Math.floor((z + c.lado / 2) / c.celdaZonas), 0, n - 1);
+  return datos[j * n + i]!;
+}
+
+function superficieEn(c: Campo, x: number, z: number): number {
+  const n = c.nZonas, i = clampN(Math.floor((x + c.lado / 2) / c.celdaZonas), 0, n - 1), j = clampN(Math.floor((z + c.lado / 2) / c.celdaZonas), 0, n - 1);
+  const s = c.superficie[j * n + i]!;
+  return Number.isNaN(s) ? -Infinity : s;
+}
+
+/** Un cartel de texto que siempre mira a la cámara, de `alto` metros. */
+function etiqueta(texto: string, color: number, alto: number, en: THREE.Vector3): THREE.Sprite {
+  const lienzo = document.createElement('canvas');
+  lienzo.width = lienzo.height = 64;
+  const g = lienzo.getContext('2d')!;
+  g.font = 'bold 48px system-ui';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 6;
+  g.strokeStyle = '#000';
+  g.strokeText(texto, 32, 34);
+  g.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+  g.fillText(texto, 32, 34);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lienzo), depthTest: false }));
+  sprite.scale.set(alto, alto, 1);
+  sprite.position.copy(en);
+  return sprite;
+}

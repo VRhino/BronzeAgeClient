@@ -1,7 +1,7 @@
-// El prototipo del generador del campo de batalla del lugar (`pruebas/campo3d/generador.ts`) con mundos de mentira: el tipo de campo, los
+// El prototipo del generador del campo de batalla del lugar (`src/batalla/campo/generador.ts`) con mundos de mentira: el tipo de campo, los
 // spawns a la misma distancia del centro y en su lado, y el recorte que se desplaza hacia la tierra.
 import { describe, expect, test } from 'vitest';
-import { bytesEnProtobuf, crearTicket, generarCampo, leerTicket, PARAMETROS, recortar, ZONA, type Mundo, type P, type Procedencias, type TicketDelLugar } from './campo3d/generador';
+import { bytesEnProtobuf, crearTicket, generarCampo, leerTicket, PARAMETROS, recortar, ZONA, type Mundo, type P, type Procedencias, type TicketDelLugar } from '../src/batalla/campo/generador';
 
 /** Un mundo llano de 200 × 200 u a 100 m, con un río norte-sur en x = 100 (con o sin vado en el medio) o mar al este de x = 100. */
 function mundo(opciones: { rio?: 'vado' | 'sinVado'; marAlEste?: boolean; altura?: (x: number, y: number) => number; clase?: number }): Mundo {

@@ -3,10 +3,10 @@
 // verdad será el de C# de Conquest, con aritmética entera; este calcula con `number` y el ruido de `src/mundo3d/ruido.ts`, porque solo sirve
 // para ver cómo queda el campo y cerrar las cifras.
 // Coordenadas: el mundo, en u (x al este, y al sur); el campo, en metros desde su centro (x al este, y al sur).
-import { chaikin } from '../../src/mundo3d/lineas';
-import { anchoJunto } from '../../src/terreno/tipos';
-import { probabilidades, TIPOS_DE_MATA } from '../../src/mundo3d/matas';
-import { azar, manchas } from '../../src/mundo3d/ruido';
+import { chaikin } from '../../mundo3d/lineas';
+import { anchoJunto } from '../../terreno/tipos';
+import { probabilidades, TIPOS_DE_MATA } from '../../mundo3d/matas';
+import { azar, manchas } from '../../mundo3d/ruido';
 
 export interface P {
   x: number;
