@@ -49,6 +49,18 @@ export function aMundo(c: Camara, px: number, py: number): { x: number; y: numbe
   return { x: c.cx + px / c.escala, y: c.cy + py / c.escala };
 }
 
+/** Cuánto mide en px del lienzo un px de pantalla: 1, salvo con `zoom` de CSS por encima (el móvil apaisado pone 0,6 a `.mapa-screen`; ahí
+ * `getBoundingClientRect` y el puntero van en px de pantalla y `clientWidth`, en los del lienzo). */
+export function pxDeLienzo(anchoLienzo: number, anchoEnPantalla: number): number {
+  return anchoEnPantalla > 0 ? anchoLienzo / anchoEnPantalla : 1;
+}
+
+/** El puntero (`clientX`, `clientY`) en px del lienzo desde su CENTRO, con el rectángulo del lienzo en pantalla y su ancho y alto propios. */
+export function desdeElCentro(clienteX: number, clienteY: number, rect: { left: number; top: number; width: number; height: number }, lienzo: Tamano): [number, number] {
+  const k = pxDeLienzo(lienzo.ancho, rect.width);
+  return [(clienteX - rect.left) * k - lienzo.ancho / 2, (clienteY - rect.top) * k - lienzo.alto / 2];
+}
+
 /** La esquina superior izquierda del lienzo, en el mundo. */
 export function origen(c: Camara, lienzo: Tamano): { x: number; y: number } {
   return aMundo(c, -lienzo.ancho / 2, -lienzo.alto / 2);

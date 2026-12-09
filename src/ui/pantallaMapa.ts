@@ -8,7 +8,7 @@
 // propia cámara: `src/mundo3d/camara.ts`.)
 
 import { fijarEscalaDeAgarre } from './agarre';
-import { acotar, aMundo, arrastrar, escalaDeVision, escalaMinima, origen, zoomHacia, type Camara } from './geometriaVista';
+import { acotar, aMundo, arrastrar, desdeElCentro, escalaDeVision, escalaMinima, origen, pxDeLienzo, zoomHacia, type Camara } from './geometriaVista';
 
 /** Radio de visión de un héroe solo (`VISION.jugadorSolo`) hasta que lleguen los datos de juego del servidor. */
 export const RADIO_VISION_POR_DEFECTO = 15;
@@ -92,10 +92,9 @@ export function instalarZoomPan(
     aplicar();
   }
 
-  const desdeCentro = (evento: { clientX: number; clientY: number }): [number, number] => {
-    const rect = contenedor.getBoundingClientRect();
-    return [evento.clientX - rect.left - rect.width / 2, evento.clientY - rect.top - rect.height / 2];
-  };
+  // En px del lienzo, no de pantalla: con el `zoom` 0,6 del móvil apaisado el toque caía 0,6 veces más cerca del centro (playtest 2026-12-09).
+  const desdeCentro = (evento: { clientX: number; clientY: number }): [number, number] =>
+    desdeElCentro(evento.clientX, evento.clientY, contenedor.getBoundingClientRect(), tamano());
 
   const onWheel = (evento: WheelEvent): void => {
     evento.preventDefault();
@@ -121,7 +120,8 @@ export function instalarZoomPan(
     if (!arrastrando || !camara) return;
     if (Math.hypot(evento.clientX - inicioX, evento.clientY - inicioY) < 5) return; // aún puede ser un clic
     foco = null;
-    camara = arrastrar(camara, evento.clientX - ultimoX, evento.clientY - ultimoY);
+    const k = pxDeLienzo(contenedor.clientWidth, contenedor.getBoundingClientRect().width);
+    camara = arrastrar(camara, (evento.clientX - ultimoX) * k, (evento.clientY - ultimoY) * k);
     ultimoX = evento.clientX;
     ultimoY = evento.clientY;
     aplicar();
