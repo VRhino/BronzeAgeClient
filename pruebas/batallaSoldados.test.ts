@@ -1,0 +1,62 @@
+import { describe, expect, test } from 'vitest';
+import type { BloqueVisto } from '../servidor-batalla/protocolo';
+import { enElCampo, repartir, sitios, Tropa } from '../src/batalla/soldados';
+
+const bloque = (extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
+  id: 'b', lado: 'atacante', nombre: 'b', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'muro_escudos', heroe: false,
+  soldados: 25, moral: 100, estado: 'firme', ...extra,
+});
+
+/** Corre `segundos` a 60 cuadros por segundo, con el bloque en `b(t)`. */
+function correr(t: Tropa, b: (s: number) => BloqueVisto, segundos: number, desde = 0) {
+  for (let s = desde; s < desde + segundos; s += 1 / 60) t.actualizar(b(s), 1 / 60);
+}
+
+describe('los soldados de un bloque', () => {
+  test('los sitios: filas desde el frente, la última centrada, y la cuña en punta', () => {
+    const s = sitios('muro_escudos', 25, 9, 9, 3.6, 'b');
+    expect(s.filter((x) => x.fila === 0)).toHaveLength(9);
+    expect(s.filter((x) => x.fila === 2).map((x) => x.lado)).toEqual([-3, -2, -1, 0, 1, 2, 3]);
+    expect(s[0]!.delante).toBeGreaterThan(s[24]!.delante);
+    const cuna = sitios('cuna', 10, 5, 5, 3, 'b');
+    expect([0, 1, 2].map((f) => cuna.filter((x) => x.fila === f).length)).toEqual([1, 3, 5]);
+  });
+
+  test('el desvío es fijo por bloque y sitio, y la dispersa está más desordenada que la línea', () => {
+    expect(sitios('linea', 20, 7, 7, 3.6, 'x')).toEqual(sitios('linea', 20, 7, 7, 3.6, 'x'));
+    const fuera = (f: string) => Math.max(...sitios(f, 20, 10, 10, 2, 'x').map((s, i) => Math.abs(s.lado - ((i % 10) - 4.5))));
+    expect(fuera('dispersa')).toBeGreaterThan(2 * fuera('linea'));
+  });
+
+  test('repartir: nadie se cruza (dos soldados que se cambian de lado no se pisan el camino)', () => {
+    const de = repartir([{ x: 0, y: 0 }, { x: 1, y: 0 }], [{ x: 0, y: 5 }, { x: 1, y: 5 }]);
+    expect(de).toEqual([0, 1]);
+    expect(repartir([{ x: 1, y: 0 }, { x: 0, y: 0 }], [{ x: 0, y: 5 }, { x: 1, y: 5 }])).toEqual([1, 0]);
+  });
+
+  test('siguen al bloque: arrancan en onda desde la primera fila y van en su sitio cuando el bloque marcha', () => {
+    const t = new Tropa(), anda = (s: number) => bloque({ x: s < 1 ? 0 : (s - 1) * 1.5 });
+    correr(t, anda, 1);
+    correr(t, anda, 0.25, 1);
+    const fila = (f: number) => t.soldados.filter((s) => sitios('muro_escudos', 25, 9, 9, 3.6, 'b')[s.sitio]!.fila === f);
+    const avance = (f: number) => Math.max(...fila(f).map((s) => s.x - enElCampo(bloque(), sitios('muro_escudos', 25, 9, 9, 3.6, 'b')[s.sitio]!).x));
+    expect(avance(0)).toBeGreaterThan(avance(2));
+    correr(t, anda, 6, 1.25);
+    const b = anda(7.25), s = sitios('muro_escudos', 25, 9, 9, 3.6, 'b');
+    for (const x of t.soldados) expect(Math.hypot(x.x - enElCampo(b, s[x.sitio]!).x, x.y - enElCampo(b, s[x.sitio]!).y)).toBeLessThan(0.3);
+  });
+
+  test('al caer hombres, caen los de delante y los de atrás se adelantan andando, sin saltos', () => {
+    const t = new Tropa();
+    correr(t, () => bloque(), 0.5);
+    t.actualizar(bloque({ soldados: 20 }), 1 / 60);
+    expect(t.soldados).toHaveLength(20);
+    expect(new Set(t.soldados.map((s) => s.sitio)).size).toBe(20);
+    const antes = t.soldados.map((s) => ({ ...s }));
+    t.actualizar(bloque({ soldados: 20 }), 1 / 60);
+    t.soldados.forEach((s, i) => expect(Math.hypot(s.x - antes[i]!.x, s.y - antes[i]!.y)).toBeLessThan(0.1));
+    correr(t, () => bloque({ soldados: 20 }), 4);
+    const s = sitios('muro_escudos', 20, 9, 9, 3.6, 'b');
+    for (const x of t.soldados) expect(Math.hypot(x.x - enElCampo(bloque(), s[x.sitio]!).x, x.y - enElCampo(bloque(), s[x.sitio]!).y)).toBeLessThan(0.15);
+  });
+});
