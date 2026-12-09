@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.256.1] — 2026-12-09 · En la batalla, un soldado por cada hombre · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, cada bloque son sus soldados: uno por cada hombre que le queda, con la misma figura que en el mapa, en sus filas y con su abanderado. Al caer hombres, se van las últimas filas; el bloque entero se mueve y gira junto.
+- Debajo de cada bloque hay una mancha de su color (amarilla si lo tienes elegido) que se ve aunque esté entre árboles.
+- Arreglado: la batalla salía oscurecida y no respondía al ratón hasta que acababa.
+
+- `src/batalla/vista.ts`: los bloques se pintan con `soldado()` de `src/mundo3d/figuras.ts` (ahora exportado), instanciados con su `Tropel`
+  (`pintar` acepta cualquier lista con `figuras`), a 1,8 m; la caja de antes queda como huella plana y transparente, que es la que se
+  elige con el clic. La capa del final usaba `hidden` con un `display:grid` en línea que lo pisaba: tapaba la batalla desde el principio
+  (la mesa tiene una regla CSS que la escondía y por eso no se vio). Ahora se enseña con `style.display`.
+
 ## [0.256.0] — 2026-12-09 · Batallas contra bandidos en el campo, en local (fase 0) · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

@@ -97,7 +97,7 @@ function heroe(color: number): THREE.Group {
   return g;
 }
 
-function soldado(color: number, abanderado: boolean): THREE.Group {
+export function soldado(color: number, abanderado: boolean): THREE.Group {
   const p = PIEZAS, g = new THREE.Group();
   g.add(new THREE.Mesh(p.cuerpo, tunica(color)), new THREE.Mesh(p.cabeza, p.piel), new THREE.Mesh(p.lanza, p.madera), new THREE.Mesh(p.escudo, p.bronce));
   if (abanderado) g.add(new THREE.Mesh(p.bandera, tunica(color)));
@@ -187,7 +187,7 @@ export class Tropel {
   private readonly piezas = new Map<THREE.BufferGeometry, Map<THREE.Material, { n: number; malla: THREE.InstancedMesh | null }>>();
   private readonly m = new THREE.Matrix4();
 
-  pintar(columnas: readonly FigurasDeColumna[]): void {
+  pintar(columnas: readonly { readonly figuras: readonly THREE.Group[] }[]): void {
     for (const porMat of this.piezas.values()) for (const p of porMat.values()) p.n = 0;
     // primero se cuentan, para que cada malla tenga sitio; luego se escriben las matrices directamente en ella
     for (const c of columnas) for (const f of c.figuras) for (const o of f.children as THREE.Mesh[]) this.pieza(o).n++;

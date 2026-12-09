@@ -7,8 +7,11 @@ import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type 
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
+import { soldado, Tropel } from '../mundo3d/figuras';
 
 const COLOR = { atacante: 0xc8402f, defensor: 0x3a63c4 } as const;
+/** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
+const ESCALA_SOLDADO = 1.8 / 0.136;
 const ESTADO = { firme: 'firme', vacilante: 'vacila', desbandada: 'huye', fuera: 'fuera', muerto: 'caído' } as const;
 const FASE = { esperando: 'Esperando a los demás', preparacion: 'Preparación', en_curso: 'En combate', acabada: 'Acabada' } as const;
 
@@ -29,7 +32,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div>
       <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
       <div class="batalla-aviso" style="margin-top:6px;color:#fc6"></div></div>
-    <div class="batalla-fin" hidden style="position:absolute;inset:0;display:grid;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
+    <div class="batalla-fin" style="position:absolute;inset:0;display:none;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
   const $ = <T extends HTMLElement>(s: string) => caja.querySelector(s) as T;
   const vista = new Vista3D($('.batalla-campo'));
   vista.soldadosDeReferencia = false;
@@ -39,11 +42,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 
   let info: CampoDeBatalla | null = null, paso: Paso | null = null, ordenes = 0;
   const elegidos = new Set<string>();
+  /** Por bloque, su huella en el suelo (para elegirlo y verlo en el bosque) y un soldado por hombre que tuvo. */
   const mallas = new Map<string, THREE.Mesh>();
+  const soldados = new Map<string, THREE.Group[]>();
+  const tropel = new Tropel();
+  vista.escena.add(tropel.grupo);
   const ws = new WebSocket(`${op.url}/batalla/${op.battleId}`);
   const mandar = (m: object) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ v: VERSION, ...m }));
   ws.onopen = () => mandar({ entrar: { token: op.token } });
-  ws.onclose = () => { if (!$('.batalla-fin').hidden) return; $('.batalla-aviso').textContent = 'Se perdió la conexión con la batalla.'; };
+  ws.onclose = () => { if ($('.batalla-fin').style.display !== 'none') return; $('.batalla-aviso').textContent = 'Se perdió la conexión con la batalla.'; };
   ws.onmessage = (e) => {
     const m = JSON.parse(String(e.data)) as DelServidor;
     if ('campo' in m) { info = m.campo; paso = m.campo; mirarA(m.campo); }
@@ -87,7 +94,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   function bloqueEn(x: number, y: number): BloqueVisto | undefined {
     const r = lienzo.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), vista.camara);
-    const toque = ray.intersectObjects([...mallas.values()])[0];
+    const toque = ray.intersectObjects([...mallas.values()].filter((m) => m.visible))[0];
     return paso?.bloques.find((b) => mallas.get(b.id) === toque?.object);
   }
 
@@ -98,26 +105,42 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.camara.position.set(p.x - c.spawns.eje.x * 90 * (c.lado === 'atacante' ? -1 : 1), h + 70, p.y - c.spawns.eje.y * 90 * (c.lado === 'atacante' ? -1 : 1));
   }
 
-  // shortcut: un rectángulo plano por bloque, sin soldados ni interpolación entre pasos (saltan cada 250 ms); con la fase 1, soldados y estado.ts
+  // shortcut: los soldados saltan a su sitio en cada paso (cada 250 ms), sin interpolar ni animar; con la fase 1, estado.ts
+  /** Cada bloque, con un soldado de la miniatura del mapa por cada hombre que le queda: en filas desde el frente, y todos se mueven con el bloque. */
   function pintarBloques(bloques: BloqueVisto[]): void {
+    const figuras: THREE.Group[] = [];
     for (const b of bloques) {
       let m = mallas.get(b.id);
       const vivo = b.estado !== 'muerto' && b.estado !== 'fuera';
       if (!m) {
-        // por encima de los árboles: en un bosque, si no, no se verían
-        m = new THREE.Mesh(new THREE.BoxGeometry(1, 1.8, 1), new THREE.MeshLambertMaterial({ color: COLOR[b.lado], depthTest: false }));
+        // la huella, por encima de los árboles: en un bosque, si no, no se vería dónde está el bloque
+        m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 1), new THREE.MeshBasicMaterial({ color: COLOR[b.lado], depthTest: false, transparent: true, opacity: 0.35 }));
         m.renderOrder = 10;
         mallas.set(b.id, m);
         vista.escena.add(m);
+        soldados.set(b.id, Array.from({ length: b.soldados }, (_, i) => soldado(COLOR[b.lado], i === Math.floor(Math.min(b.soldados, Math.round(b.frente)) / 2))));
       }
       m.visible = vivo;
-      m.scale.set(b.fondo, 1, b.frente);
-      m.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 0.9, b.y);
+      m.scale.set(b.fondo + 0.6, 1, b.frente + 0.4);
+      m.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 0.1, b.y);
       m.rotation.y = -b.rumbo;
-      const mat = m.material as THREE.MeshLambertMaterial;
+      const mat = m.material as THREE.MeshBasicMaterial;
       mat.color.setHex(elegidos.has(b.id) ? 0xffd23f : COLOR[b.lado]);
       mat.color.multiplyScalar(b.estado === 'desbandada' ? 0.5 : 1);
+      if (!vivo) continue;
+      // las filas, de `frente` columnas fijas, desde la primera; adelante es (cos, sin) del rumbo y la miniatura mira a su +z
+      const columnas = Math.max(1, Math.round(b.frente)), filas = Math.ceil(b.soldados / columnas), pasoFila = b.fondo / filas;
+      const ax = Math.cos(b.rumbo), ay = Math.sin(b.rumbo), lx = -ay, ly = ax, ancho = b.frente / columnas;
+      soldados.get(b.id)!.slice(0, b.soldados).forEach((g, i) => {
+        const lat = ((i % columnas) - (columnas - 1) / 2) * ancho, delante = b.fondo / 2 - pasoFila / 2 - Math.floor(i / columnas) * pasoFila;
+        const x = b.x + ax * delante + lx * lat, y = b.y + ay * delante + ly * lat;
+        g.position.set(x, alturaDelCampo(campo, x, y), y);
+        g.rotation.y = Math.PI / 2 - b.rumbo;
+        g.scale.setScalar(ESCALA_SOLDADO);
+        figuras.push(g);
+      });
     }
+    tropel.pintar([{ figuras }]);
     for (const id of elegidos) if (!bloques.some((b) => b.id === id && b.estado !== 'muerto' && b.estado !== 'fuera')) elegidos.delete(id);
     const quedan = paso?.plazo ? ` · ${Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000))} s` : '';
     $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}` : '';
@@ -129,7 +152,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const gano = f.ganador === info?.lado;
     const caidos = f.escuadras.reduce((s, e) => s + e.muertos, 0);
     const fin = $('.batalla-fin');
-    fin.hidden = false;
+    fin.style.display = 'grid'; // no `hidden`: el display del estilo lo pisaba y la capa tapaba la batalla desde el principio
     fin.innerHTML = `<div style="text-align:center"><div style="font-size:28px">${gano ? 'Victoria' : 'Derrota'}</div>
       <div>${f.razon === 'aniquilacion' ? 'Un bando quedó deshecho.' : 'Se acabó el tiempo: el defensor aguanta.'} Caídos: ${caidos}.</div>
       <button type="button" class="batalla-volver" style="margin-top:12px">Volver al mapa</button></div>`;
@@ -141,6 +164,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ws.close();
     window.removeEventListener('keydown', tecla);
     vista.activa(false);
+    tropel.destruir();
     vista.renderer.dispose();
     caja.innerHTML = '';
   }
