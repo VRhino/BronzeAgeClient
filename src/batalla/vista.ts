@@ -31,8 +31,8 @@ export interface Opciones {
   battleId: string;
   token: string;
   ticket: BattleTicket;
-  /** Al cerrar la batalla (con «Volver al mapa»). */
-  alSalir: () => void;
+  /** Al cerrar la vista: con «Volver al mapa» al acabar (`true`) o con «Al mapa» a mitad, que no para la batalla (`false`). */
+  alSalir: (acabada: boolean) => void;
 }
 
 /** Abre la batalla a pantalla completa dentro de `caja`. Devuelve con qué cerrarla. */
@@ -42,6 +42,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div><div class="batalla-suministros" style="margin-top:6px"></div>
       <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
       <button class="batalla-retirada" type="button" style="margin-top:6px">Retirada (R)</button>
+      <button class="batalla-al-mapa" type="button" style="margin-top:6px">Al mapa</button>
       <button class="batalla-listo" type="button" style="margin-top:6px;display:none">Listo</button>
       <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
       <div class="batalla-aviso" style="margin-top:6px;color:#fc6"></div></div>
@@ -124,6 +125,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   $('.batalla-alto').onclick = () => ordenar({ alto: true });
   $('.batalla-retirada').onclick = () => ordenar({ retirada: true });
+  $('.batalla-al-mapa').onclick = () => { cerrar(); op.alSalir(false); };
   $('.batalla-listo').onclick = () => {
     mandar({ orden: { id: ++ordenes, bloques: [], accion: { listo: true } } });
     $('.batalla-aviso').textContent = '';
@@ -322,7 +324,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     fin.innerHTML = `<div style="text-align:center"><div style="font-size:28px">${gano ? 'Victoria' : 'Derrota'}</div>
       <div>${f.razon === 'aniquilacion' ? 'Un bando quedó deshecho.' : 'Se acabó el tiempo: el defensor aguanta.'} Caídos: ${caidos}.</div>
       <button type="button" class="batalla-volver" style="margin-top:12px">Volver al mapa</button></div>`;
-    $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(); };
+    $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(true); };
   }
 
   function cerrar(): void {

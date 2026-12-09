@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.14] — 2026-12-09 · Batallas, fase 2: «te atacan» y volver a la batalla · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Si te atacan, ya no se abre la batalla de golpe: sale arriba un aviso con «Entrar en la batalla». Si atacas tú, se abre como siempre.
+- En la batalla, el botón «Al mapa» te deja volver al mapa sin pararla. Un aviso con «Volver a la batalla» te lleva de nuevo a ella.
+
+- `src/main.ts` (§4.4): `alAsignarBatalla` abre la vista si `iniciada_por` es tu héroe y, si no, `avisoDeBatalla`, que también sale al
+  cerrar la vista a mitad (shortcut: no se quita solo si la batalla acaba sin que entres). `vista.ts`: el botón y `alSalir(acabada)`.
+
 ## [0.257.13] — 2026-12-09 · Batallas, fase 2: los que se unen a mitad · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
