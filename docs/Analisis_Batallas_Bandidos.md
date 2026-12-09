@@ -16,6 +16,9 @@ Las tres condiciones de Víctor:
   por debajo, sin colliders.
 - **Todos los tipos de batalla van por ahí**: bandidos, columna contra columna, caravanas, pueblos, avanzadas y asedios.
 
+**Se trabaja fuera de `main`** (Víctor: «vamos a trabajar fuera de main hasta que tengamos algo usable real»): el desarrollo va en una
+rama propia y no entra en `main` hasta que haya algo que se pueda usar de verdad.
+
 Y tres precisiones posteriores: el motor corre en Render en producción; de momento se prueba en local; y el campo de batalla sale de la
 **mesa de batalla** que ya existe en este repo (`pruebas/campo3d/`), que se reutiliza (§2.5).
 
@@ -49,7 +52,7 @@ Fuentes revisadas:
    - **el servidor de batallas**, donde entran los jugadores por WebSocket.
 
    El relé recibe el ticket, se lo pasa al servidor de batallas y devuelve al motor `inicio` y `BattleResult`, que el motor aplica con su
-   `aplicar_resultado` de siempre. **De momento, todo en local.** En Render, el lanzador, el relé y el servidor de batallas irán juntos en un
+   `aplicar_resultado` de siempre. **Todo se prueba en local hasta después del asedio**; Render es la última fase (fase 5). En Render, el lanzador, el relé y el servidor de batallas irán juntos en un
    servicio nuevo, que le habla al motor por la red privada (§4.2).
 3. **Las batallas sin ningún humano se resuelven con la tirada de números** en el propio relé, en el acto.
 4. **El campo es el de la mesa de batalla**: el mismo generador que ya hace el campo con el recorte del lugar que manda el motor en el
@@ -80,7 +83,7 @@ Fuentes revisadas:
 | 12 | Tropas de tiro en cuerpo a cuerpo | «ya hay toda la data… no hay que inventar más»: como en Conquest, no tienen cuerpo a cuerpo. Comprobado | §3.5 |
 | 13 | Frenar cargas con las lanzas | Fuera de la primera versión | §3.4 |
 | 14 | Dónde corre el motor | «en producción el motor también corre en render» | §4.2 |
-| 15 | Dónde se prueba | «de momento probemos en local»: las fases 0 y 1, en local; Render, en una fase propia después | §5 |
+| 15 | Dónde se prueba | «de momento probemos en local» y «a render lo llevamos al final luego de que tengamos asedios»: las fases 0-4, en local; Render, la fase 5 | §5 |
 | 16 | El campo | «la mesa de batalla… vamos a reutilizarlo»: el generador y el pintado de `pruebas/campo3d/`, movidos al cliente | §2.5, §3.1 y §4.4 |
 
 ---
@@ -470,12 +473,12 @@ Sin tocar el lanzador, la solución más simple es separar al que habla con el l
 **El cliente web solo usa el `host`**, y se conecta a `<host>/batalla/<battleId>`. `LANZADOR_PUERTOS` queda como el tope de batallas a la
 vez (por ejemplo, `7777-7826` para 50), sin abrir ningún puerto.
 
-**En local (fases 0 y 1).** El motor, el lanzador, el relé y el servidor de batallas corren en la misma máquina, con el panel del motor:
+**En local (fases 0-4).** El motor, el lanzador, el relé y el servidor de batallas corren en la misma máquina, con el panel del motor:
 - `LANZADOR_MOTOR` es el de siempre (`127.0.0.1:7878`) y `LANZADOR_HOST` es `localhost`;
 - el servidor de batallas escucha en `ws://localhost:<puerto>`, por ejemplo el 8790;
 - el cliente, en desarrollo, sabe ese puerto por una variable de Vite (`VITE_BATALLAS`).
 
-**En Render (fase 2).** El motor ya corre en Render. Hay tres formas de colocar el lanzador sin tocar el motor:
+**En Render (fase 5, después del asedio).** El motor ya corre en Render. Hay tres formas de colocar el lanzador sin tocar el motor:
 
 | | **Un servicio nuevo de batallas con todo dentro** (recomendada) | El lanzador y el relé en el servicio del motor | El lanzador y el relé en un *background worker* |
 |---|---|---|---|
@@ -584,7 +587,7 @@ El motor queda como está, código y despliegue. Solo cambia la **configuración
 
 ## 5. Fases
 
-Cada fase se puede jugar. Las dos primeras, en local. Por el encuadre, se recortan:
+Cada fase se puede jugar. Todas hasta el asedio se prueban en local; Render es la última. Todo va en una rama propia, fuera de `main`, hasta que haya algo usable de verdad. Por el encuadre, se recortan:
 - **las reglas del terreno**: se ve y no cuenta (§3.1);
 - **las reglas de carros** de las caravanas;
 - **el objetivo y el trazado** del pueblo y de la avanzada;
@@ -594,10 +597,10 @@ Cada fase se puede jugar. Las dos primeras, en local. Por el encuadre, se recort
 |---|---|---|---|
 | **0. Una batalla contra bandidos que se manda, aunque sea fea, en el campo real** | Mover el generador y el pintado de la mesa a `src/batalla/` y escribir `recorteDelTicket`. Las reglas mínimas (mover, contacto, cuerpo a cuerpo, moral y final). El relé, con la resolución con números de las batallas sin humanos. El servidor de batallas y el protocolo. La vista con el campo de la mesa y rectángulos para seleccionar, mover, atacar y dar el alto. Mientras tanto, las batallas con humanos de otros tipos se juegan en el campo llano, sin sus añadidos | Atacas un campamento y se abre su campo, con el relieve y los ríos del sitio. Mueves tus bloques, rodeas a los bandidos, huyen y el campamento cae en el mapa | La prueba de punta a punta de §4.2 en local, la mesa sigue funcionando con el código movido, y Víctor la juega |
 | **1. Que se sienta Total War** | Formaciones, correr y cargar, tiro, desengancharse, despliegue a mano alrededor de la placa, el aura del héroe, figuras, HUD con moral y avisos. Se decide si hace falta «no se pisa» (§3.1) | La batalla de bandidos con buen aspecto | Víctor la juega en local y le gusta. Un batch IA contra IA da como mucho +15 puntos de victorias frente a los números (decisión 10) |
-| **2. En Render** | El servicio nuevo de batallas con el lanzador, el relé y el servidor de batallas, unido al motor por la red privada | La misma batalla, desde el cliente publicado | Una batalla jugada en producción y aplicada por el motor |
-| **3. Columna contra columna** | Varios humanos por bando y en los dos bandos, los mercenarios con su comandante, las incorporaciones y el aviso de «te atacan» | Dos jugadores se enfrentan, cada uno con lo suyo | Una prueba con dos clientes que mandan a la vez y una partida entre dos personas |
-| **4. Caravanas, pueblos y avanzadas** | El campo llano de pueblos y avanzadas, la guarnición como defensora, los carros de decorado y los `carros_perdidos` | Asaltar una caravana o saquear un pueblo | El motor acepta el resultado en cada contexto y aplica sus consecuencias |
-| **5. Asedio** | Muralla, puertas, edificios, el bonus en la muralla y la plaza central; hasta 15 héroes por bando | El asalto a una plaza | Una conquista aplicada tras un asedio jugado, y fluido con 40 bloques |
+| **2. Columna contra columna** | Varios humanos por bando y en los dos bandos, los mercenarios con su comandante, las incorporaciones y el aviso de «te atacan» | Dos jugadores se enfrentan, cada uno con lo suyo | Una prueba con dos clientes que mandan a la vez y una partida entre dos personas |
+| **3. Caravanas, pueblos y avanzadas** | El campo llano de pueblos y avanzadas, la guarnición como defensora, los carros de decorado y los `carros_perdidos` | Asaltar una caravana o saquear un pueblo | El motor acepta el resultado en cada contexto y aplica sus consecuencias |
+| **4. Asedio** | Muralla, puertas, edificios, el bonus en la muralla y la plaza central; hasta 15 héroes por bando | El asalto a una plaza | Una conquista aplicada tras un asedio jugado, y fluido con 40 bloques |
+| **5. En Render** | El servicio nuevo de batallas con el lanzador, el relé y el servidor de batallas, unido al motor por la red privada | Todas las batallas, desde el cliente publicado | Una batalla jugada en producción y aplicada por el motor |
 
 ---
 
@@ -613,20 +616,20 @@ Cada fase se puede jugar. Las dos primeras, en local. Por el encuadre, se recort
   funciones (§4.4).
 - **Generar el campo cuesta** en cada entrada (la mesa lo mide en `informe.ms`). Se hace una vez por batalla en el servidor y una en el
   cliente. Si pesa en móviles, se puede bajar la decoración.
-- **Render:** el motor y el servicio de batallas tienen que ser de pago: el motor, para recibir por la red privada; el de batallas, para no
+- **Render (fase 5):** el motor y el servicio de batallas tienen que ser de pago: el motor, para recibir por la red privada; el de batallas, para no
   dormirse con el lanzador dentro. Un despliegue corta las batallas en curso (§4.2).
 - **No convive con Conquest** en la misma partida. Está decidido: estas partidas no lo usan (decisión 4).
 - **La economía:** con buen mando se gana más que con números. Lo acota la decisión 10 y lo frena la ventana de 24 h del botín. Por el
   camino de Unity, la experiencia es fija por escuadra (4 si gana y 2 si pierde).
 - **La latencia entre dos jugadores:** una orden se aplica en el paso siguiente. Pesa poco con bloques que tardan segundos en llegar, pero se
-  mide en la fase 3.
-- **El asedio** es la pieza más grande. Va el último y en su versión mínima.
+  mide en la fase 2.
+- **El asedio** es la pieza más grande. Va el último de los tipos, antes de Render, y en su versión mínima.
 
 ---
 
 ## 7. Lo que sigue abierto
 
-1. **¿Instancia gratis o de pago en Render?** No bloquea nada hasta la fase 2. Con la colocación recomendada, **los dos tienen que ser de
+1. **¿Instancia gratis o de pago en Render?** Se decide en la fase de Render (fase 5) y no bloquea nada antes. Con la colocación recomendada, **los dos tienen que ser de
    pago**: el motor, para recibir por la red privada; el servicio de batallas, para que el lanzador que lleva dentro no se duerma. Si el
    motor está en un plan gratis, la única forma es meter el lanzador y el relé en su servicio, cambiando su despliegue (§4.2).
 2. **¿Hace falta «no se pisa» en el agua honda y el acantilado?** Se decide jugando la fase 1 (§3.1). Recomiendo empezar sin.
