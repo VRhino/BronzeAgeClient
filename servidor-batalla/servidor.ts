@@ -118,13 +118,14 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const o = m.orden;
     if (!quien.heroe) return enviar(ws, { v: VERSION, error: 'sin_entrar' });
     if (sala.fin) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'acabada' } });
-    const a = o.accion, orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover } : 'atacar' in a ? { atacar: a.atacar.bloque } : { quieto: true };
+    const a = o.accion, correr = 'alto' in a ? false : a.correr === true;
+    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr } : 'atacar' in a ? { atacar: a.atacar.bloque, correr } : { quieto: true };
     // varios bloques a un punto del campo: cada uno a su sitio en una línea (fuera del campo, la orden tal cual, que se rechaza)
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));
     const fila = 'mover' in a && juntos.length > 1 && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? enLinea(sala.batalla, juntos, a.mover) : null;
     for (const b of o.bloques) {
       const sitio = fila?.get(b);
-      const rechazo = ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio } : orden);
+      const rechazo = ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio, correr } : orden);
       if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
     }
     enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });

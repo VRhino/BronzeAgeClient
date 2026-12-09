@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
-// servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Formaciones, correr y
-// cargar, tiro, desenganche con castigo y el aura del héroe llegan con la fase 1.
+// servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar;
+// formaciones, tiro, desenganche con castigo y el aura del héroe, aún no.
 import type { EstadoBloque, Lado } from './protocolo';
 
 export interface PorTipo {
@@ -38,7 +38,7 @@ interface P {
 /** Quién decide las órdenes del bloque: un humano (sus órdenes; si no está, se queda quieto y devuelve los golpes) o la IA de §3.8. */
 export type Mando = { humano: string } | { ia: 'defensor' | 'atacante' };
 
-export type OrdenDeBloque = { quieto: true } | { mover: P } | { atacar: string };
+export type OrdenDeBloque = { quieto: true } | { mover: P; correr?: boolean } | { atacar: string; correr?: boolean };
 
 export interface Bloque {
   id: string;
@@ -70,6 +70,10 @@ export interface Bloque {
   dia: number;
   /** Los aliados cuya desbandada ya le restó moral. */
   vistos: string[];
+  /** Los metros corridos en cada uno de los últimos pasos (4 s): si suman 12 al tocar a un enemigo, es una carga (§3.4). */
+  carrera?: number[];
+  /** Los segundos que le quedan del bonus de carga. */
+  carga?: number;
 }
 
 export interface Batalla {
@@ -102,6 +106,9 @@ export const REGLAS = {
   vacilante: 0.85,
   moral: { porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
+  correr: 2.2,
+  // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
+  carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
 };
 
 const VELOCIDAD_CABALLERIA = 60;
@@ -176,7 +183,8 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
   if (!activo(a) || esDeTiro(a.tropa)) return 0;
   const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoTocado(b, a);
   const bl = b.tropa.combate.bloqueo, bloqueo = lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
-  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueo * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
+  const carga = (a.carga ?? 0) > 0 ? 1 + (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) : 1;
+  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueo * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
 }
 
 // ─────────────────────────── órdenes ───────────────────────────
@@ -225,7 +233,7 @@ export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
 
 // ─────────────────────────── el paso ───────────────────────────
 
-/** La IA de §3.8 (fase 0): los bandidos y los demás defensores cargan contra el más cercano a 40 m; un atacante bot ataca al más cercano. */
+/** La IA de §3.8: los bandidos y los demás defensores cargan (corriendo) contra el más cercano a 40 m; un atacante bot, contra el más cercano. */
 function pensar(batalla: Batalla, b: Bloque): void {
   if ('humano' in b.mando || !activo(b) || !('quieto' in b.orden)) return;
   let mejor: Bloque | null = null, dm = b.mando.ia === 'atacante' ? Infinity : REGLAS.radioIa;
@@ -234,11 +242,11 @@ function pensar(batalla: Batalla, b: Bloque): void {
     const d = distancia(b, e);
     if (d <= dm) [mejor, dm] = [e, d];
   }
-  if (mejor) b.orden = { atacar: mejor.id };
+  if (mejor) b.orden = { atacar: mejor.id, correr: true };
 }
 
-/** Mueve `b` hacia `destino` lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya llegó. */
-function andar(b: Bloque, destino: P, velocidad: number, dt: number): boolean {
+/** Mueve `b` hacia `destino` lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya llegó. Corriendo, apunta lo corrido. */
+function andar(b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
   const dx = destino.x - b.x, dy = destino.y - b.y, d = Math.hypot(dx, dy);
   if (d < 0.01) return true;
   const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
@@ -246,6 +254,7 @@ function andar(b: Bloque, destino: P, velocidad: number, dt: number): boolean {
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
   b.rumbo += Math.max(-giro, Math.min(giro, delta));
   const paso = Math.min(d, velocidad * dt);
+  if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   b.x += (dx / d) * paso;
   b.y += (dy / d) * paso;
   return paso >= d;
@@ -256,27 +265,36 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   const bs = batalla.bloques, m = REGLAS.moral;
   for (const b of bs) pensar(batalla, b);
 
-  // el movimiento: el que toca a un enemigo nuevo se para y queda trabado; el que huye corre hacia su borde
+  // el movimiento: el que toca a un enemigo nuevo se para y queda trabado (si llega corriendo, carga); el que huye corre hacia su borde
+  const cargados = new Map<Bloque, number>();
   for (const b of bs) {
     if (!enCampo(b)) continue;
     const andando = b.tropa.velocidad / 20;
+    b.carga = Math.max(0, (b.carga ?? 0) - dt);
+    b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
       const h = batalla.huida[b.lado];
       andar(b, { x: b.x + h.x * 100, y: b.y + h.y * 100 }, andando * REGLAS.huida, dt);
       continue;
     }
     if ('quieto' in b.orden) continue;
-    const nuevos = () => trabados(batalla, b).some((e) => !b.ignorar.includes(e.id));
-    if (nuevos()) {
+    const nuevos = trabados(batalla, b).filter((e) => !b.ignorar.includes(e.id));
+    if (nuevos.length) {
+      if (b.carrera.reduce((s, x) => s + x, 0) >= REGLAS.carga.metros) {
+        b.carga = REGLAS.carga.dura;
+        for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + REGLAS.carga.moral);
+      }
+      b.carrera = [];
       if ('mover' in b.orden) b.orden = { quieto: true };
       continue;
     }
+    const correr = b.orden.correr === true, v = correr ? andando * REGLAS.correr : andando;
     if ('mover' in b.orden) {
-      if (andar(b, b.orden.mover, andando, dt)) b.orden = { quieto: true };
+      if (andar(b, b.orden.mover, v, dt, correr)) b.orden = { quieto: true };
     } else {
       const o = bs.find((x) => x.id === (b.orden as { atacar: string }).atacar);
       if (!o || !enCampo(o)) b.orden = { quieto: true };
-      else andar(b, o, andando, dt);
+      else andar(b, o, v, dt, correr);
     }
   }
 
@@ -304,7 +322,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   for (const b of bs) {
     if (!enCampo(b)) continue;
     const disciplina = 1.2 - 0.1 * b.tropa.tier;
-    let perdida = (m.porBajas * (bajas.get(b) ?? 0)) / b.iniciales;
+    let perdida = (m.porBajas * (bajas.get(b) ?? 0)) / b.iniciales + (cargados.get(b) ?? 0);
     const lados = pares.filter(([a, e]) => e === b && a.lado !== b.lado).map(([a]) => ladoTocado(b, a));
     if (lados.includes('retaguardia')) perdida += m.retaguardia * dt;
     else if (lados.includes('flanco')) perdida += m.flanco * dt;

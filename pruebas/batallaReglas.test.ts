@@ -39,6 +39,27 @@ describe('las reglas de la batalla', () => {
     expect('quieto' in a.orden).toBe(true);
   });
 
+  test('correr: ×2,2; llegar corriendo 12 m al contacto es una carga (daño ×1,3 tres segundos, −10 de moral al cargado)', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    ordenar(b, 'ana', 'a', { mover: { x: 100, y: 0 }, correr: true });
+    correr(b, 10);
+    expect(a.x).toBeCloseTo(33, 5);
+
+    const choque = (corriendo: boolean) => {
+      const at = bloque('a', 'atacante', 0, 0, 0), de = bloque('d', 'defensor', 40, 0, Math.PI, { mando: { humano: 'beto' } }), bt = batalla(at, de);
+      ordenar(bt, 'ana', 'a', { atacar: 'd', correr: corriendo });
+      while (!trabados(bt, at).length) paso(bt);
+      const vivos = de.soldados * MILICIA.combate.vida - de.herida;
+      correr(bt, 2.75);
+      return { carga: at.carga ?? 0, moral: de.moral, dano: vivos - (de.soldados * MILICIA.combate.vida - de.herida) };
+    };
+    const corriendo = choque(true), andando = choque(false);
+    expect(corriendo.carga).toBeGreaterThan(0);
+    expect(andando.carga).toBe(0);
+    expect(corriendo.moral).toBeLessThanOrEqual(andando.moral - 10); // disciplina del tier 2: ×1; y más bajas por la carga
+    expect(corriendo.dano / andando.dano).toBeCloseTo(1.3, 1);
+  });
+
   test('las órdenes solo valen para tus bloques, vivos y dentro del campo', () => {
     const b = batalla(bloque('a', 'atacante', 0, 0, 0), bloque('d', 'defensor', 50, 0, Math.PI));
     expect(ordenar(b, 'beto', 'a', { quieto: true })).toBe('no_es_tuyo');
@@ -140,7 +161,7 @@ describe('las reglas de la batalla', () => {
     expect('quieto' in d.orden).toBe(true);
     a.x = -30;
     paso(b);
-    expect(d.orden).toEqual({ atacar: 'a' });
+    expect(d.orden).toEqual({ atacar: 'a', correr: true });
   });
 
   test('final: aniquilación cuando a un bando no le queda nada firme ni vacilante; si se acaba el tiempo, gana el defensor', () => {

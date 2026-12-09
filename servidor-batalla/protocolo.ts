@@ -1,6 +1,6 @@
 // El protocolo entre el cliente y el servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.3): JSON por WebSocket, en
 // `/batalla/<battleId>`, con la versión en `v`. Es de este repo, fuera del contrato del motor; el cliente lo importa.
-// Fase 0: solo mover, atacar y alto. El resto de órdenes (desplegar, formación, retirada, listo) llega con la fase 1.
+// Mover y atacar (andando o a la carrera) y alto. El resto de órdenes (desplegar, formación, retirada, listo) llega con la fase 1.
 // Las posiciones van en metros del campo, desde su centro (x al este, y al sur), como en la mesa.
 
 export const VERSION = 1;
@@ -49,7 +49,8 @@ export interface Fin {
   escuadras: { squadId: string; desplegados: number; supervivientes: number; muertos: number }[];
 }
 
-export type Accion = { mover: { x: number; y: number } } | { atacar: { bloque: string } } | { alto: true };
+/** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. */
+export type Accion = { mover: { x: number; y: number }; correr?: boolean } | { atacar: { bloque: string }; correr?: boolean } | { alto: true };
 export interface Orden {
   id: number;
   bloques: string[];

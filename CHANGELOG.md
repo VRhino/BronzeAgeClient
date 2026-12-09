@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.0] — 2026-12-09 · Batallas, fase 1: correr y cargar · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, con doble clic derecho tus hombres van a la carrera, al doble de deprisa.
+- Si un bloque llega corriendo al choque, carga: golpea más fuerte los primeros segundos y el enemigo se asusta.
+- Los bandidos también cargan cuando te acercas a su campamento.
+
+- `servidor-batalla/reglas.ts`: `correr` en mover y atacar (velocidad ×2,2). Carga si el bloque corrió 12 m en los 4 s antes de tocar a
+  un enemigo nuevo: daño ×1,3 (×2 la caballería) durante 3 s y −10 de moral (por la disciplina) al cargado. Son 12 m y no los 15 de §3.4,
+  porque la infantería corriendo no llega a 15 en 4 s. La IA ataca corriendo. Pruebas en `pruebas/batallaReglas.test.ts`.
+- Protocolo: `correr` opcional en las acciones `mover` y `atacar`; el cliente lo manda con un doble clic derecho (400 ms, 20 px).
+
 ## [0.256.2] — 2026-12-09 · En la batalla, varios bloques mandados juntos se ponen en línea · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

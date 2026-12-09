@@ -70,9 +70,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const tecla = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'h') ordenar({ alto: true }); };
   window.addEventListener('keydown', tecla);
 
-  // clic (sin arrastrar): el izquierdo elige, el derecho manda
+  // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
   const lienzo = vista.renderer.domElement;
-  let abajo: { x: number; y: number } | null = null;
+  let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 };
   lienzo.addEventListener('pointerdown', (e) => (abajo = { x: e.clientX, y: e.clientY }));
   lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
   lienzo.addEventListener('pointerup', (e) => {
@@ -83,10 +83,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (bloque && info.tuyos.includes(bloque.id)) elegidos.add(bloque.id);
       if (paso) pintarBloques(paso.bloques);
     } else if (e.button === 2) {
-      if (bloque && bloque.lado !== info.lado) ordenar({ atacar: { bloque: bloque.id } });
+      const correr = e.timeStamp - ultimoDerecho.t < 400 && Math.hypot(e.clientX - ultimoDerecho.x, e.clientY - ultimoDerecho.y) < 20;
+      ultimoDerecho = { t: correr ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
+      if (bloque && bloque.lado !== info.lado) ordenar({ atacar: { bloque: bloque.id }, correr });
       else {
         const q = vista.sueloEn(e.clientX, e.clientY);
-        if (q) ordenar({ mover: { x: q.x, y: q.z } });
+        if (q) ordenar({ mover: { x: q.x, y: q.z }, correr });
       }
     }
   });
