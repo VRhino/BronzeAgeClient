@@ -7,7 +7,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - En la batalla, cada soldado camina a su sitio dentro de su bloque: arrancan por filas, se recolocan andando al girar, cambiar de formación o caer compañeros, y se balancean al andar.
-- Las formaciones se distinguen a simple vista: la línea con algún hombre un poco fuera de sitio, la dispersa desordenada, la cuña en punta y el muro y el testudo bien prietos.
+- Las formaciones se distinguen a simple vista: la línea con algún hombre un poco fuera de sitio, la dispersa sin filas, la cuña en punta y el muro y el testudo bien prietos.
 
 - `src/batalla/soldados.ts` (nuevo), con el patrón de Conquest (`Movimiento_Formaciones.md` §2 y §11): `sitios` por formación con un
   desvío fijo por bloque y sitio; `Tropa` sigue cada sitio con persecución proporcional con tope (×1,25), adelanto de 0,4 s y arranque
