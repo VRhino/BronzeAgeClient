@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.9] — 2026-12-09 · Batallas, fase 1: cada soldado anda por su cuenta · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, cada soldado camina a su sitio dentro de su bloque: arrancan por filas, se recolocan andando al girar, cambiar de formación o caer compañeros, y se balancean al andar.
+- Las formaciones se distinguen a simple vista: la línea con algún hombre un poco fuera de sitio, la dispersa desordenada, la cuña en punta y el muro y el testudo bien prietos.
+
+- `src/batalla/soldados.ts` (nuevo), con el patrón de Conquest (`Movimiento_Formaciones.md` §2 y §11): `sitios` por formación con un
+  desvío fijo por bloque y sitio; `Tropa` sigue cada sitio con persecución proporcional con tope (×1,25), adelanto de 0,4 s y arranque
+  en onda por filas; `repartir` da a cada uno el sitio libre más cercano y deshace cruces. Caen los de delante. Pruebas en
+  `pruebas/batallaSoldados.test.ts`.
+- `vista.ts`: pinta cada soldado desde su `Tropa`, con su rumbo y el vaivén (shortcut: sin piernas ni golpes). Las separaciones son las
+  de las reglas, no las de Conquest, para que las figuras llenen el rectángulo que lucha (el muro: 0,8 m aquí y 0,65 m allí).
+
 ## [0.257.8] — 2026-12-09 · Batallas, fase 1: el agua honda y el acantilado no se pisan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

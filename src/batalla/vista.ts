@@ -10,6 +10,7 @@ import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
 import { soldado, Tropel } from '../mundo3d/figuras';
 import { avisosDe, entre, type Toma } from './estado';
+import { Tropa, type Soldado } from './soldados';
 
 /** El paso del servidor (s): se pinta uno por detrás, entre los dos últimos. */
 const PASO_S = 0.25;
@@ -56,6 +57,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Por bloque, su huella en el suelo (para elegirlo y verlo en el bosque) y un soldado por hombre que tuvo. */
   const mallas = new Map<string, THREE.Mesh>();
   const soldados = new Map<string, THREE.Group[]>();
+  /** Por bloque, dónde va cada soldado (`soldados.ts`), y la figura de cada uno. */
+  const tropas = new Map<string, Tropa>();
+  const figuraDe = new WeakMap<Soldado, THREE.Group>();
   /** Por bloque, su barra de moral, encima: un sprite con su lienzo, que se redibuja si cambia. */
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
@@ -84,8 +88,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     hud(paso.bloques);
   };
   // cada cuadro, los bloques entre los dos últimos pasos
+  let ultimo = performance.now();
   let cuadro = requestAnimationFrame(function pintar() {
-    if (ahora) pintarBloques(entre(antes, ahora, performance.now() - 1000 * PASO_S));
+    const t = performance.now(), dt = Math.min(0.1, (t - ultimo) / 1000);
+    ultimo = t;
+    if (ahora) pintarBloques(entre(antes, ahora, t - 1000 * PASO_S), dt);
     cuadro = requestAnimationFrame(pintar);
   });
 
@@ -162,10 +169,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.camara.position.set(p.x - c.spawns.eje.x * 90 * (c.lado === 'atacante' ? -1 : 1), h + 70, p.y - c.spawns.eje.y * 90 * (c.lado === 'atacante' ? -1 : 1));
   }
 
-  // shortcut: los soldados se deslizan con su bloque, sin andar ni golpear; con las animaciones de las figuras, si se hacen
-  /** Cada bloque, con un soldado de la miniatura del mapa por cada hombre que le queda (en filas desde el frente, y todos se mueven con el
-   * bloque), su huella y su barra de moral. Cada cuadro. */
-  function pintarBloques(bloques: BloqueVisto[]): void {
+  // shortcut: los soldados andan con un vaivén, sin piernas ni golpes; con las animaciones de las figuras, si se hacen
+  /** Cada bloque, con un soldado de la miniatura del mapa por cada hombre que le queda (cada uno camina a su sitio de la formación,
+   * `soldados.ts`), su huella y su barra de moral. Cada cuadro, `dt` segundos después del anterior. */
+  function pintarBloques(bloques: BloqueVisto[], dt: number): void {
     const figuras: THREE.Group[] = [];
     for (const b of bloques) {
       let m = mallas.get(b.id);
@@ -187,14 +194,16 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       mat.color.setHex(elegidos.has(b.id) ? 0xffd23f : COLOR[b.lado]);
       mat.color.multiplyScalar(b.estado === 'desbandada' ? 0.5 : 1);
       if (!vivo) continue;
-      // las filas, de `columnas` hombres, desde la primera; adelante es (cos, sin) del rumbo y la miniatura mira a su +z
-      const columnas = b.columnas, filas = Math.ceil(b.soldados / columnas), pasoFila = b.fondo / filas;
-      const ax = Math.cos(b.rumbo), ay = Math.sin(b.rumbo), lx = -ay, ly = ax, ancho = b.frente / columnas;
-      soldados.get(b.id)!.slice(0, b.soldados).forEach((g, i) => {
-        const lat = ((i % columnas) - (columnas - 1) / 2) * ancho, delante = b.fondo / 2 - pasoFila / 2 - Math.floor(i / columnas) * pasoFila;
-        const x = b.x + ax * delante + lx * lat, y = b.y + ay * delante + ly * lat;
-        g.position.set(x, alturaDelCampo(campo, x, y), y);
-        g.rotation.y = Math.PI / 2 - b.rumbo;
+      // cada soldado, en su sitio o andando hacia él; adelante es (cos, sin) de su rumbo y la miniatura mira a su +z
+      let tropa = tropas.get(b.id);
+      if (!tropa) tropas.set(b.id, (tropa = new Tropa()));
+      tropa.actualizar(b, dt);
+      const libres = soldados.get(b.id)!;
+      tropa.soldados.forEach((s, i) => {
+        let g = figuraDe.get(s);
+        if (!g) figuraDe.set(s, (g = libres[i]!));
+        g.position.set(s.x, alturaDelCampo(campo, s.x, s.y) + s.alto, s.y);
+        g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
         g.scale.setScalar(ESCALA_SOLDADO);
         figuras.push(g);
       });
