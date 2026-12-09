@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
-// servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar;
-// formaciones, tiro, desenganche con castigo y el aura del héroe, aún no.
+// servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
+// y desengancharse con castigo; formaciones, tiro y el aura del héroe, aún no.
 import type { EstadoBloque, Lado } from './protocolo';
 
 export interface PorTipo {
@@ -74,6 +74,8 @@ export interface Bloque {
   carrera?: number[];
   /** Los segundos que le quedan del bonus de carga. */
   carga?: number;
+  /** Los segundos que le quedan de desengancharse: los de `ignorar` le siguen dando, por la retaguardia (§3.3). */
+  desengancha?: number;
 }
 
 export interface Batalla {
@@ -107,6 +109,7 @@ export const REGLAS = {
   moral: { porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
   correr: 2.2,
+  desenganche: { dura: 3, alcance: 5 },
   // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
 };
@@ -178,10 +181,13 @@ export const esDeTiro = (t: Tropa) => (t.combate.municion ?? 0) > 0;
 export const activo = (b: Bloque) => b.estado === 'firme' || b.estado === 'vacilante';
 const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
 
+/** Por dónde recibe `b` los golpes de `a`: por la retaguardia si se está desenganchando de él. */
+const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : ladoTocado(b, a));
+
 /** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo. */
 export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
   if (!activo(a) || esDeTiro(a.tropa)) return 0;
-  const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoTocado(b, a);
+  const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoRecibido(b, a);
   const bl = b.tropa.combate.bloqueo, bloqueo = lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
   const carga = (a.carga ?? 0) > 0 ? 1 + (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) : 1;
   return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueo * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
@@ -204,6 +210,9 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   }
   b.orden = orden;
   b.ignorar = trabados(batalla, b).map((e) => e.id);
+  // salir de un choque (no seguir atacando al mismo) cuesta 3 s de golpes por la espalda
+  const sale = b.ignorar.length > 0 && !('quieto' in orden) && !('atacar' in orden && b.ignorar.includes(orden.atacar));
+  b.desengancha = sale ? REGLAS.desenganche.dura : 0;
   return null;
 }
 
@@ -271,6 +280,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (!enCampo(b)) continue;
     const andando = b.tropa.velocidad / 20;
     b.carga = Math.max(0, (b.carga ?? 0) - dt);
+    b.desengancha = Math.max(0, (b.desengancha ?? 0) - dt);
     b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
       const h = batalla.huida[b.lado];
@@ -308,6 +318,17 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       recibido.set(e, (recibido.get(e) ?? 0) + danoCuerpoACuerpo(a, e, dt));
     }
   }
+  // el que se desengancha: los que tenía trabados le siguen dando mientras estén cerca
+  for (const b of bs) {
+    if (!(b.desengancha! > 0) || !enCampo(b)) continue;
+    for (const a of bs) {
+      if (!b.ignorar.includes(a.id) || !enCampo(a)) continue;
+      const d = distancia(a, b);
+      if (d <= REGLAS.contacto || d > REGLAS.desenganche.alcance) continue;
+      pares.push([a, b]);
+      recibido.set(b, (recibido.get(b) ?? 0) + danoCuerpoACuerpo(a, b, dt));
+    }
+  }
   const bajas = new Map<Bloque, number>();
   for (const [b, d] of recibido) {
     b.herida += d;
@@ -323,7 +344,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (!enCampo(b)) continue;
     const disciplina = 1.2 - 0.1 * b.tropa.tier;
     let perdida = (m.porBajas * (bajas.get(b) ?? 0)) / b.iniciales + (cargados.get(b) ?? 0);
-    const lados = pares.filter(([a, e]) => e === b && a.lado !== b.lado).map(([a]) => ladoTocado(b, a));
+    const lados = pares.filter(([a, e]) => e === b && a.lado !== b.lado).map(([a]) => ladoRecibido(b, a));
     if (lados.includes('retaguardia')) perdida += m.retaguardia * dt;
     else if (lados.includes('flanco')) perdida += m.flanco * dt;
     for (const h of huyenAhora) {

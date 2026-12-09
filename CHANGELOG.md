@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.1] — 2026-12-09 · Batallas, fase 1: salir de un choque se paga · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, puedes sacar a un bloque de una pelea mandándolo a otro sitio, pero los primeros segundos el enemigo le sigue golpeando por la espalda, más fuerte y quitándole más moral. Mejor salir corriendo.
+
+- `servidor-batalla/reglas.ts` (§3.3): una orden que saca a un bloque de un contacto (que no sea seguir atacando al mismo) le pone 3 s de
+  `desengancha`. Mientras dura, los que tenía trabados le dan como por la retaguardia (×2, sin bloqueo, −4 de moral por segundo) aunque ya
+  esté despegado, hasta 5 m. Prueba en `pruebas/batallaReglas.test.ts`.
+
 ## [0.257.0] — 2026-12-09 · Batallas, fase 1: correr y cargar · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

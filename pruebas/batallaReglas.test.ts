@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { combatientes, distancia, danoCuerpoACuerpo, enLinea, final, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { combatientes, distancia, danoCuerpoACuerpo, enLinea, final, fondo, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -58,6 +58,33 @@ describe('las reglas de la batalla', () => {
     expect(andando.carga).toBe(0);
     expect(corriendo.moral).toBeLessThanOrEqual(andando.moral - 10); // disciplina del tier 2: ×1; y más bajas por la carga
     expect(corriendo.dano / andando.dano).toBeCloseTo(1.3, 1);
+  });
+
+  test('desengancharse: los 3 primeros segundos recibe golpes por la retaguardia, aunque ya no esté pegado; luego ya no', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 0, 0, Math.PI, { mando: { humano: 'beto' } }), b = batalla(a, d);
+    d.x = a.x + fondo(a) / 2 + fondo(d) / 2 + 0.5; // pegados de frente
+    expect(trabados(b, a)).toEqual([d]);
+    const vida = () => a.soldados * MILICIA.combate.vida - a.herida;
+    expect(ordenar(b, 'ana', 'a', { mover: { x: -100, y: 0 }, correr: true })).toBeNull();
+    expect(a.desengancha).toBe(3);
+    let antes = vida();
+    paso(b);
+    const primero = antes - vida();
+    const deFrente = danoCuerpoACuerpo(d, { ...a, desengancha: 0 }, 0.25);
+    expect(primero).toBeCloseTo(2 * deFrente / (1 - MILICIA.combate.bloqueo / (MILICIA.combate.bloqueo + 500)), 5); // ×2 y sin bloqueo
+    correr(b, 1.5);
+    expect(distancia(a, d)).toBeGreaterThan(1);
+    antes = vida();
+    paso(b);
+    expect(vida()).toBeLessThan(antes); // ya despegado, le siguen dando
+    correr(b, 2);
+    antes = vida();
+    correr(b, 2);
+    expect(vida()).toBe(antes);
+    // seguir atacando al mismo no es desengancharse
+    const a2 = bloque('a', 'atacante', 0, 0, 0), d2 = bloque('d', 'defensor', fondo(a) + 0.5, 0, Math.PI), b2 = batalla(a2, d2);
+    ordenar(b2, 'ana', 'a', { atacar: 'd' });
+    expect(a2.desengancha).toBe(0);
   });
 
   test('las órdenes solo valen para tus bloques, vivos y dentro del campo', () => {
