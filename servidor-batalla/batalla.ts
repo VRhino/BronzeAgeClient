@@ -110,6 +110,14 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       conHeroe.add(p.heroeId);
     }
   }
+  // el héroe humano sin soldados vivos en su columna entra como un bloque mínimo, sin fuerza, que solo puede retirarse (§3.7): él solo
+  for (const { lado, p } of participantesDe(t, [])) {
+    if (p.esBot || conHeroe.has(p.heroeId)) continue;
+    bloque(lado, `heroe-${p.heroeId}`, null, p.escuadras[0]?.tropaId ?? TROPA_BANDIDOS, 1, 0, 100, { humano: p.heroeId }, 'linea', SIN_TECNOLOGIA);
+    const b = porLado[lado].at(-1)!;
+    [b.heroe, b.sinFuerza, b.nombre] = [p.heroeId, true, p.heroe?.displayName || 'Héroe'];
+    conHeroe.add(p.heroeId);
+  }
   (PLANTILLA_BANDIDOS[bandidosDelCampamento(t)] ?? []).forEach((n, i) => {
     bloque('defensor', `bandidos-${i + 1}`, null, TROPA_BANDIDOS, n, 1, 100, { ia: 'defensor' }, 'linea', SIN_TECNOLOGIA);
     porLado.defensor.at(-1)!.nombre = 'Bandidos';

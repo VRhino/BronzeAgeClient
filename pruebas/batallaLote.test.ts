@@ -25,6 +25,15 @@ function ticket(id: string, tropa: string, n: number, nivel: number) {
   });
 }
 
+test('un héroe humano sin soldados entra como un bloque mínimo, sin fuerza', () => {
+  const t = create(BattleTicketSchema, {
+    battleId: 'solo', atacante: { participantes: [{ heroeId: 'ana', esBot: false, heroe: { displayName: 'Ana' }, escuadras: [] }] }, defensor: {},
+    contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } }, reglas: { duracionMaximaSegundos: 900 },
+  });
+  const h = crearBatalla(t, datos, SPAWNS, 600).bloques.find((b) => b.lado === 'atacante');
+  expect(h && [h.id, h.nombre, h.soldados, h.sinFuerza, h.heroe, h.mando]).toEqual(['heroe-ana', 'Ana', 1, true, 'ana', { humano: 'ana' }]);
+});
+
 describe('el lote IA contra IA frente a los números (decisión 10)', () => {
   test('las reglas dan como mucho +15 puntos de victorias del atacante frente a los números', () => {
     let jugadas = 0, conReglas = 0, conNumeros = 0;

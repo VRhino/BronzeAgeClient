@@ -47,6 +47,7 @@ export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado)
     if (b.lado !== lado) {
       if (b.estado === 'desbandada') avisos.push(`¡El enemigo huye! (${quien})`);
     } else if (b.estado === 'muerto') avisos.push(`${quien} ha caído.`);
+    else if (b.estado === 'fuera') avisos.push(`${quien} ha salido del campo.`);
     else if (b.estado === 'desbandada') avisos.push(`¡${quien} huye!`);
     else if (p.estado === 'desbandada') avisos.push(`${quien} se rehace.`);
     else if (b.estado === 'vacilante') avisos.push(`${quien} vacila.`);

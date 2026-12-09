@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
-// desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado) y los puntos de suministro.
+// desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro y la retirada.
 import type { EstadoBloque, Lado } from './protocolo';
 
 export interface PorTipo {
@@ -40,7 +40,7 @@ interface P {
 /** Quién decide las órdenes del bloque: un humano (sus órdenes; si no está, se queda quieto y devuelve los golpes) o la IA de §3.8. */
 export type Mando = { humano: string } | { ia: 'defensor' | 'atacante' };
 
-export type OrdenDeBloque = { quieto: true } | { mover: P; correr?: boolean } | { atacar: string; correr?: boolean };
+export type OrdenDeBloque = { quieto: true } | { mover: P; correr?: boolean } | { atacar: string; correr?: boolean } | { retirada: true };
 
 export interface Bloque {
   id: string;
@@ -89,6 +89,8 @@ export interface Bloque {
   tiros?: number;
   /** El héroe que va con este bloque (su primera escuadra, §3.7): da el aura y, si se desbanda, los suyos pierden moral. */
   heroe?: string;
+  /** El bloque mínimo de un héroe sin soldados vivos en su columna (§3.7): no hace daño, no cuenta para ganar y solo puede retirarse. */
+  sinFuerza?: boolean;
 }
 
 export interface Batalla {
@@ -276,7 +278,7 @@ const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ??
 
 /** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo. */
 export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
-  if (!activo(a) || esDeTiro(a.tropa)) return 0;
+  if (!activo(a) || esDeTiro(a.tropa) || a.sinFuerza) return 0;
   const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoRecibido(b, a);
   const bonus = (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
   const carga = (a.carga ?? 0) > 0 ? 1 + bonus : 1;
@@ -285,7 +287,7 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa';
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada';
 
 /** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera a 60 m o menos de la placa de su bando. */
 export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, placa: P): RechazoDeOrden | null {
@@ -318,6 +320,7 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   if (!b) return 'no_existe';
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
   if (!activo(b)) return 'huyendo';
+  if (b.sinFuerza && !('retirada' in orden)) return 'solo_retirada';
   if ('mover' in orden && (!Number.isFinite(orden.mover.x) || !Number.isFinite(orden.mover.y) || Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
   if ('mover' in orden && !pisable(batalla, orden.mover)) return 'no_se_pisa';
   if ('atacar' in orden) {
@@ -416,6 +419,13 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       }
       b.carrera = [];
       if ('mover' in b.orden) b.orden = { quieto: true };
+      continue;
+    }
+    // la retirada (§3.6): corre hacia el borde de su bando, como el que huye pero obedeciendo; al salir, sus hombres cuentan como vivos
+    // shortcut: sin buscar camino, el que se retira contra el agua honda o un acantilado se para en la orilla; con el rodeo de `andar`
+    if ('retirada' in b.orden) {
+      const h = batalla.huida[b.lado];
+      if (andar(batalla, b, { x: b.x + h.x * 1000, y: b.y + h.y * 1000 }, andando * REGLAS.correr, dt)) b.orden = { quieto: true };
       continue;
     }
     const correr = b.orden.correr === true, v = correr ? andando * REGLAS.correr : andando;
@@ -521,7 +531,7 @@ function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
   s.tomando = null;
   if (s.dueno && lados.has(s.dueno)) s.progreso = 0;
   if (lados.size !== 1) return;
-  const [lado] = lados as Set<Lado>;
+  const lado = [...lados][0]!;
   if (lado === s.dueno) {
     for (const b of dentro) {
       const vida = b.tropa.combate.vida;
@@ -540,7 +550,7 @@ function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
 
 /** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante; si se acaba el tiempo, el defensor. */
 export function final(batalla: Batalla): { ganador: Lado; razon: 'aniquilacion' | 'tiempo_agotado' } | null {
-  const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b));
+  const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
   if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
   if (batalla.t >= batalla.duracion) return { ganador: 'defensor', razon: 'tiempo_agotado' };

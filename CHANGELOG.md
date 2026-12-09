@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.11] — 2026-12-09 · Batallas, fase 1: la retirada y el héroe sin soldados · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, el botón «Retirada» (o la tecla R) saca a tus bloques elegidos corriendo por el borde de tu lado. Los que salen se salvan: sus hombres siguen vivos.
+- Si tu héroe llega a una batalla sin soldados, entra él solo: no lucha y solo puede retirarse.
+- Arreglado: cuando un bloque que huía salía del campo, el aviso decía que se rehacía. Ahora avisa de que ha salido del campo.
+
+- `servidor-batalla/reglas.ts`: la orden `{ retirada: true }` (§4.3), que corre hacia el borde de su bando como la huida pero obedeciendo;
+  el bloque sale con el estado `fuera` de siempre (shortcut: sin rodeo ante el agua honda). `Bloque.sinFuerza` (§3.7): no hace daño, no
+  cuenta para ganar y `ordenar` le rechaza todo menos la retirada (`solo_retirada`). Con tipos estrictos en `suministrar`.
+- `batalla.ts`: el héroe humano sin bloque entra con uno mínimo de un hombre, `heroe-<id>`, sin escuadra en el resultado.
+- `protocolo.ts` y `servidor.ts`: la acción, el rechazo y `BloqueVisto.sinFuerza`. `vista.ts`: el botón, la R y el texto del HUD.
+  `estado.ts`: el aviso del que sale del campo.
+
 ## [0.257.10] — 2026-12-09 · Batallas, fase 1: minimapa y puntos de suministro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

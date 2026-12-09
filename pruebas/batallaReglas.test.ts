@@ -28,6 +28,24 @@ const correr = (b: Batalla, segundos: number) => {
 };
 
 describe('las reglas de la batalla', () => {
+  test('la retirada: corre hacia el borde de su bando y sale del campo; sus hombres siguen vivos', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 200, 0, Math.PI, { mando: { humano: 'bea' } }), b = batalla(a, d);
+    b.jugable = 100;
+    expect(ordenar(b, 'ana', 'a', { retirada: true })).toBeNull();
+    correr(b, 30);
+    expect([a.estado, a.soldados, a.x < -50]).toEqual(['fuera', 25, true]);
+    expect(final(b)).toEqual({ ganador: 'defensor', razon: 'aniquilacion' });
+  });
+
+  test('el héroe sin soldados: solo puede retirarse, no hace daño y no cuenta para ganar', () => {
+    const h = bloque('h', 'atacante', 0, 0, 0, { soldados: 1, iniciales: 1, heroe: 'ana', sinFuerza: true });
+    const d = bloque('d', 'defensor', 4.1, 0, Math.PI), b = batalla(h, d);
+    expect(ordenar(b, 'ana', 'h', { mover: { x: 10, y: 0 } })).toBe('solo_retirada');
+    expect(ordenar(b, 'ana', 'h', { retirada: true })).toBeNull();
+    expect(danoCuerpoACuerpo(h, d, 1)).toBe(0);
+    expect(final(b)).toEqual({ ganador: 'defensor', razon: 'aniquilacion' });
+  });
+
   test('el suministro: cura un 10 % de la vida por minuto a los suyos, se toma en 30 s y, disputado, ni cura ni se toma', () => {
     const s = { id: 's', x: 0, y: 0, dueno: 'atacante' as const, progreso: 0, tomando: null, disputado: false };
     const a = bloque('a', 'atacante', 0, 0, 0, { soldados: 20, iniciales: 25 }), b = batalla(a);

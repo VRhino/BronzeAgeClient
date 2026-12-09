@@ -1,6 +1,7 @@
 // La batalla en el cliente (docs/Analisis_Batallas_Bandidos.md, fases 0 y 1): el campo de la mesa (`vistaCampo.ts`) con los bloques como
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
-// Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para.
+// Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
+// y «Retirada» (o la R) los saca del campo por el borde de tu bando.
 // F1-F5 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
 import * as THREE from 'three';
@@ -40,6 +41,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     <div class="batalla-hud" style="position:absolute;top:8px;left:8px;padding:8px 12px;background:#0009;color:#fff;font:14px sans-serif;border-radius:6px;max-width:320px">
       <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div><div class="batalla-suministros" style="margin-top:6px"></div>
       <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
+      <button class="batalla-retirada" type="button" style="margin-top:6px">Retirada (R)</button>
       <button class="batalla-listo" type="button" style="margin-top:6px;display:none">Listo</button>
       <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
       <div class="batalla-aviso" style="margin-top:6px;color:#fc6"></div></div>
@@ -120,6 +122,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
   $('.batalla-alto').onclick = () => ordenar({ alto: true });
+  $('.batalla-retirada').onclick = () => ordenar({ retirada: true });
   $('.batalla-listo').onclick = () => {
     mandar({ orden: { id: ++ordenes, bloques: [], accion: { listo: true } } });
     $('.batalla-aviso').textContent = '';
@@ -147,6 +150,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
   const tecla = (e: KeyboardEvent) => {
     if (e.key.toLowerCase() === 'h') ordenar({ alto: true });
+    if (e.key.toLowerCase() === 'r') ordenar({ retirada: true });
     const f = FORMACION[Number(e.key.slice(1)) - 1];
     if (/^F[1-5]$/.test(e.key) && f) { e.preventDefault(); if (puedenFormar().includes(f[0])) ordenar({ formacion: f[0] }); }
   };
@@ -297,7 +301,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     circulo.visible = sinEmpezar && !!info;
     $('.batalla-listo').style.display = sinEmpezar ? '' : 'none';
     $('.batalla-tuyos').innerHTML = bloques.filter((b) => info?.tuyos.includes(b.id)).map((b) =>
-      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.heroe ? '★ ' : ''}${b.nombre}: ${b.soldados} · ${nombreDe(b.formacion)} · ${ESTADO[b.estado]}
+      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.heroe ? '★ ' : ''}${b.nombre}: ${b.sinFuerza ? 'sin soldados, solo puede retirarse' : `${b.soldados} · ${nombreDe(b.formacion)}`} · ${ESTADO[b.estado]}
         <div style="height:4px;background:#0006;margin:2px 0 4px"><div style="height:4px;width:${Math.round(b.moral)}%;background:${b.estado === 'desbandada' ? '#d33' : b.estado === 'vacilante' ? '#ec3' : '#4c4'}"></div></div></div>`).join('');
     // los botones solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const botones = puedenFormar().map((f) => `<button type="button" data-f="${f}">${nombreDe(f)} (F${FORMACION.findIndex(([x]) => x === f) + 1})</button>`).join('');
@@ -348,4 +352,5 @@ const RECHAZO = {
   formacion_no_permitida: 'Ese bloque no sabe formar así.',
   fuera_del_despliegue: 'Ahí no: despliega dentro del círculo de tu placa.',
   no_se_pisa: 'Ahí no se puede ir: es agua honda o un acantilado.',
+  solo_retirada: 'Tu héroe va sin soldados: solo puede retirarse.',
 } as const;

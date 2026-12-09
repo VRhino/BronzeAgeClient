@@ -3,7 +3,7 @@ import type { BloqueVisto } from '../servidor-batalla/protocolo';
 import { enElCampo, repartir, sitios, Tropa } from '../src/batalla/soldados';
 
 const bloque = (extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
-  id: 'b', lado: 'atacante', nombre: 'b', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'muro_escudos', heroe: false,
+  id: 'b', lado: 'atacante', nombre: 'b', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'muro_escudos', heroe: false, sinFuerza: false,
   soldados: 25, moral: 100, estado: 'firme', ...extra,
 });
 

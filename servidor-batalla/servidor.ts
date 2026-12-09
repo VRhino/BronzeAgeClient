@@ -49,7 +49,7 @@ interface Sala {
 }
 
 function visto(b: Batalla['bloques'][number]): BloqueVisto {
-  return { id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado };
+  return { id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza, soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado };
 }
 
 const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele) => {
@@ -142,8 +142,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       }
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
     }
-    const correr = 'alto' in a ? false : a.correr === true;
-    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr } : 'atacar' in a ? { atacar: a.atacar.bloque, correr } : { quieto: true };
+    const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true;
+    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr } : 'atacar' in a ? { atacar: a.atacar.bloque, correr } : 'retirada' in a ? { retirada: true } : { quieto: true };
     // varios bloques a un punto del campo: cada uno a su sitio en una línea (fuera del campo, la orden tal cual, que se rechaza)
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));
     const fila = 'mover' in a && juntos.length > 1 && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? enLinea(sala.batalla, juntos, a.mover) : null;

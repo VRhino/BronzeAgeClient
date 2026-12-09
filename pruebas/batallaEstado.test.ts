@@ -4,7 +4,7 @@ import { avisosDe, avisosDeSuministros, entre } from '../src/batalla/estado';
 import type { BloqueVisto, SuministroVisto } from '../servidor-batalla/protocolo';
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
-  id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false,
+  id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
   soldados: 25, moral: 100, estado: 'firme', ...extra,
 });
 
