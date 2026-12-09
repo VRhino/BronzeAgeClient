@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.5] — 2026-12-09 · Batallas, fase 1: despliegas tú · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Antes de empezar la batalla tienes un minuto para colocar tus bloques: elígelos y haz clic derecho donde quieras dentro del círculo amarillo de tu lado.
+- Cuando lo tengas, pulsa «Listo»: si todos los que están en la batalla lo pulsan, empieza sin esperar al minuto.
+
+- `servidor-batalla/reglas.ts` (§3.1): `desplegar` pone el bloque a 60 m o menos de la placa de su bando (`fuera_del_despliegue` si no).
+  `servidor.ts`: durante la espera y la preparación, `mover` despliega (también varios bloques en línea); la acción `listo` y, cuando
+  la dicen todos los conectados, empieza la batalla. La preparación pasa de 15 a 60 s (`PREPARACION_S`). Protocolo: `despliegue` (el radio)
+  en `campo`. `vista.ts`: el círculo de la placa y el botón «Listo» hasta que empieza. La prueba de punta a punta dice «listo» al entrar.
+
 ## [0.257.4] — 2026-12-09 · Batallas, fase 1: el aura del héroe · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

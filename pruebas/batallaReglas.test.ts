@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { combatientes, danoDeTiro, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { combatientes, danoDeTiro, desplegar, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -207,6 +207,16 @@ describe('las reglas de la batalla', () => {
     paso(b);
     expect(conHeroe.estado).toBe('desbandada');
     expect(lejos.moral).toBeCloseTo(70, 5); // tier 2: disciplina ×1
+  });
+
+  test('desplegar: tus bloques, donde quieras a 60 m o menos de tu placa', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a, bloque('d', 'defensor', 100, 0, Math.PI)), placa = { x: -10, y: 0 };
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 59 }, placa)).toBeNull();
+    expect([a.x, a.y]).toEqual([-10, 59]);
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 61 }, placa)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: Number.NaN, y: 0 }, placa)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'd', { x: -10, y: 0 }, placa)).toBe('no_es_tuyo');
+    expect([a.x, a.y]).toEqual([-10, 59]);
   });
 
   test('las bajas: el daño acumulado mata a un soldado por cada `vida` y baja la moral', () => {

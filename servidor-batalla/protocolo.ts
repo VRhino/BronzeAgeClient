@@ -1,6 +1,7 @@
 // El protocolo entre el cliente y el servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.3): JSON por WebSocket, en
 // `/batalla/<battleId>`, con la versión en `v`. Es de este repo, fuera del contrato del motor; el cliente lo importa.
-// Mover y atacar (andando o a la carrera), alto y formación. Desplegar, retirada y listo llegan después en la fase 1.
+// Mover y atacar (andando o a la carrera), alto, formación y listo. Antes de empezar, mover despliega: pone el bloque allí, cerca de la placa.
+// La retirada llega después.
 // Las posiciones van en metros del campo, desde su centro (x al este, y al sur), como en la mesa.
 
 export const VERSION = 1;
@@ -46,6 +47,8 @@ export interface CampoDeBatalla extends Paso {
   /** Tu bando y los bloques que mandas. */
   lado: Lado;
   tuyos: string[];
+  /** El radio (m) alrededor de tu placa en el que despliegas antes de empezar. */
+  despliegue: number;
   /** Las formaciones que puede tomar cada uno de tus bloques. */
   formaciones: Record<string, string[]>;
 }
@@ -57,14 +60,14 @@ export interface Fin {
 }
 
 /** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. */
-export type Accion = { mover: { x: number; y: number }; correr?: boolean } | { atacar: { bloque: string }; correr?: boolean } | { alto: true } | { formacion: string };
+export type Accion = { mover: { x: number; y: number }; correr?: boolean } | { atacar: { bloque: string }; correr?: boolean } | { alto: true } | { formacion: string } | { listo: true };
 export interface Orden {
   id: number;
   bloques: string[];
   accion: Accion;
 }
 
-export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida';
+export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue';
 
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden };
 

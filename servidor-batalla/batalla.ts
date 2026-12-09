@@ -70,8 +70,9 @@ export function bandidosDelCampamento(t: BattleTicket): number {
 /** 1, 2 o 3 bloques de milicia de 10, 15 y 20 hombres según el nivel (§3.8, decisión 11). */
 const PLANTILLA_BANDIDOS: Record<number, number[]> = { 1: [10], 2: [15, 15], 3: [20, 20, 20] };
 const TROPA_BANDIDOS = 'milicia_lanceros';
-/** Fase 0: 15 s de preparación, el despliegue en línea delante de la placa y la duración del ticket menos 5 min de margen (§3.1). */
-export const PREPARACION_S = 15;
+/** 60 s para desplegar a mano (o hasta que todos digan «listo»), empezando en línea delante de la placa, y la duración del ticket menos 5
+ * min de margen (§3.1). */
+export const PREPARACION_S = 60;
 const MARGEN_S = 300;
 const HUECO = 4;
 const DELANTE = 10;

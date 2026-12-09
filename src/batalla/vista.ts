@@ -1,7 +1,7 @@
 // La batalla en el cliente (fase 0 de docs/Analisis_Batallas_Bandidos.md): el campo de la mesa (`vistaCampo.ts`) con los bloques como
 // rectángulos, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para.
-// F1-F5 (o los botones), la formación de los elegidos.
+// F1-F5 (o los botones), la formación de los elegidos. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type Fin, type Paso } from '../../servidor-batalla/protocolo';
@@ -34,6 +34,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     <div class="batalla-hud" style="position:absolute;top:8px;left:8px;padding:8px 12px;background:#0009;color:#fff;font:14px sans-serif;border-radius:6px;max-width:320px">
       <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div>
       <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
+      <button class="batalla-listo" type="button" style="margin-top:6px;display:none">Listo</button>
       <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
       <div class="batalla-aviso" style="margin-top:6px;color:#fc6"></div></div>
     <div class="batalla-fin" style="position:absolute;inset:0;display:none;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
@@ -57,7 +58,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   ws.onclose = () => { if ($('.batalla-fin').style.display !== 'none') return; $('.batalla-aviso').textContent = 'Se perdió la conexión con la batalla.'; };
   ws.onmessage = (e) => {
     const m = JSON.parse(String(e.data)) as DelServidor;
-    if ('campo' in m) { info = m.campo; paso = m.campo; mirarA(m.campo); }
+    if ('campo' in m) {
+      info = m.campo;
+      paso = m.campo;
+      mirarA(m.campo);
+      const p = m.campo.spawns[m.campo.lado];
+      circulo.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + 1, p.y);
+      circulo.scale.setScalar(m.campo.despliegue);
+    }
     else if ('paso' in m) paso = m.paso;
     else if ('fin' in m) acabar(m.fin);
     else if ('respuesta' in m && 'rechazo' in m.respuesta) $('.batalla-aviso').textContent = RECHAZO[m.respuesta.rechazo];
@@ -71,6 +79,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
   $('.batalla-alto').onclick = () => ordenar({ alto: true });
+  $('.batalla-listo').onclick = () => {
+    mandar({ orden: { id: ++ordenes, bloques: [], accion: { listo: true } } });
+    $('.batalla-aviso').textContent = '';
+    $<HTMLButtonElement>('.batalla-listo').disabled = true;
+    $('.batalla-listo').textContent = 'Esperando a los demás…';
+  };
+  /** El círculo de despliegue alrededor de tu placa, mientras no empieza. */
+  const circulo = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+  circulo.rotation.x = -Math.PI / 2;
+  circulo.renderOrder = 11;
+  circulo.visible = false;
+  vista.escena.add(circulo);
   const tecla = (e: KeyboardEvent) => {
     if (e.key.toLowerCase() === 'h') ordenar({ alto: true });
     const f = FORMACION[Number(e.key.slice(1)) - 1];
@@ -156,7 +176,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     tropel.pintar([{ figuras }]);
     for (const id of elegidos) if (!bloques.some((b) => b.id === id && b.estado !== 'muerto' && b.estado !== 'fuera')) elegidos.delete(id);
     const quedan = paso?.plazo ? ` · ${Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000))} s` : '';
-    $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}` : '';
+    const antes = paso?.fase === 'esperando' || paso?.fase === 'preparacion';
+    $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}${antes ? ': coloca tus bloques con clic derecho dentro del círculo' : ''}` : '';
+    circulo.visible = antes && !!info;
+    $('.batalla-listo').style.display = antes ? '' : 'none';
     $('.batalla-tuyos').innerHTML = bloques.filter((b) => info?.tuyos.includes(b.id)).map((b) =>
       `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.heroe ? '★ ' : ''}${b.nombre}: ${b.soldados} · ${nombreDe(b.formacion)} · moral ${Math.round(b.moral)} · ${ESTADO[b.estado]}</div>`).join('');
     // los botones solo se rehacen si cambian: rehacerlos cada paso se comería los clics
@@ -196,4 +219,5 @@ const RECHAZO = {
   acabada: 'La batalla ya acabó.',
   no_existe: 'Ese bloque ya no está.',
   formacion_no_permitida: 'Ese bloque no sabe formar así.',
+  fuera_del_despliegue: 'Ahí no: despliega dentro del círculo de tu placa.',
 } as const;

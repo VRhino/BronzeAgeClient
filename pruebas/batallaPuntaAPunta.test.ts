@@ -91,14 +91,18 @@ describe.skipIf(!activa)('batallas de punta a punta', () => {
     const asignada = await hasta(() => batallaDe(s)?.asignacionPropia && batallaDe(s), 30_000, 'la asignación del lanzador');
     const token = asignada.asignacionPropia!.token;
 
-    // el servidor de batallas: entra con su token, ataca con todos sus bloques al bandido más cercano y espera el final
+    // el servidor de batallas: entra con su token, dice «listo» (sin desplegar a mano), ataca con todos sus bloques al bandido más cercano y
+    // espera el final
     const ws = new WebSocket(`${BATALLAS}/batalla/${asignada.id}`);
     let tuyos: string[] = [], bloques: BloqueVisto[] = [], fin: Fin | null = null, orden = 0;
     ws.onopen = () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } }));
     ws.onmessage = (e) => {
       const m = JSON.parse(String(e.data)) as DelServidor;
       if ('error' in m) throw new Error(m.error);
-      if ('campo' in m) [tuyos, bloques] = [m.campo.tuyos, m.campo.bloques];
+      if ('campo' in m) {
+        [tuyos, bloques] = [m.campo.tuyos, m.campo.bloques];
+        ws.send(JSON.stringify({ v: VERSION, orden: { id: 1e6, bloques: [], accion: { listo: true } } }));
+      }
       if ('paso' in m) bloques = m.paso.bloques;
       if ('fin' in m) fin = m.fin;
       if (('campo' in m || 'paso' in m) && !fin && orden++ % 8 === 0) {

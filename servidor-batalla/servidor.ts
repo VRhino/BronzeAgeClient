@@ -15,7 +15,7 @@ import {
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { bajasPorEscuadra, crearBatalla, participantesDe, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { VERSION, type BloqueVisto, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
-import { enLinea, final, fondo, formar, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
+import { desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -41,6 +41,8 @@ interface Sala {
   /** token → héroe, y la conexión de cada héroe (la última se queda el mando). */
   tokens: Map<string, string>;
   jugadores: Map<string, WebSocket>;
+  /** Los que ya dijeron «listo»: cuando lo dicen todos los que están, empieza sin esperar al plazo. */
+  listos: Set<string>;
   fin: Fin | null;
   resultado: BattleResult | null;
 }
@@ -66,7 +68,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const sala: Sala = {
       ticket, asignacion, incorporaciones: [], batalla: crearBatalla(ticket, m.datos, campo.spawns, campo.jugable), spawns: campo.spawns,
       fase: 'esperando', plazo: Date.now() + ESPERA_HUMANOS_MS, inicioMs: Date.now(), rele,
-      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), fin: null, resultado: null,
+      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fin: null, resultado: null,
     };
     salas.set(id, sala);
     registro(`${id}: abierta (${campo.informe.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
@@ -112,7 +114,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       const formaciones = Object.fromEntries(suyos.map((b) => [b.id, b.permitidas]));
       const tipo = sala.ticket.contextoEstrategico?.tipo.case ?? '';
       registro(`${id}: entra ${heroe} (${tuyos.length} bloques)`);
-      enviar(ws, { v: VERSION, campo: { ...pasoDe(sala), tipo, spawns: sala.spawns, jugable: sala.batalla.jugable, lado, tuyos, formaciones } });
+      enviar(ws, { v: VERSION, campo: { ...pasoDe(sala), tipo, spawns: sala.spawns, jugable: sala.batalla.jugable, lado, tuyos, formaciones, despliegue: REGLAS.despliegue } });
       if (sala.fin) enviar(ws, { v: VERSION, fin: sala.fin });
       return;
     }
@@ -120,6 +122,11 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if (!quien.heroe) return enviar(ws, { v: VERSION, error: 'sin_entrar' });
     if (sala.fin) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'acabada' } });
     const a = o.accion;
+    if ('listo' in a) {
+      sala.listos.add(quien.heroe);
+      if (sala.fase === 'preparacion' && [...sala.jugadores.keys()].every((h) => sala.listos.has(h))) empezar(sala);
+      return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
+    }
     if ('formacion' in a) {
       for (const b of o.bloques) {
         const rechazo = formar(sala.batalla, quien.heroe, b, String(a.formacion));
@@ -132,12 +139,23 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     // varios bloques a un punto del campo: cada uno a su sitio en una línea (fuera del campo, la orden tal cual, que se rechaza)
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));
     const fila = 'mover' in a && juntos.length > 1 && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? enLinea(sala.batalla, juntos, a.mover) : null;
+    const placa = sala.spawns[participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === quien.heroe)?.lado ?? 'atacante'];
     for (const b of o.bloques) {
       const sitio = fila?.get(b);
+      // antes de empezar, mover despliega
+      if (sala.fase !== 'en_curso' && 'mover' in a) {
+        const rechazo = desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, placa);
+        if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
+        continue;
+      }
       const rechazo = ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio, correr } : orden);
       if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
     }
     enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
+  }
+
+  function empezar(s: Sala): void {
+    [s.fase, s.plazo] = ['en_curso', Date.now() + s.batalla.duracion * 1000];
   }
 
   function acabar(id: string, sala: Sala, ganador: Lado, razon: Fin['razon']): void {
@@ -156,7 +174,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     for (const [id, s] of salas) {
       if (s.fin) continue;
       if (s.fase === 'esperando' && ahora >= s.plazo!) [s.fase, s.plazo] = ['preparacion', ahora + PREPARACION_S * 1000];
-      else if (s.fase === 'preparacion' && ahora >= s.plazo!) [s.fase, s.plazo] = ['en_curso', ahora + s.batalla.duracion * 1000];
+      else if (s.fase === 'preparacion' && ahora >= s.plazo!) empezar(s);
       else if (s.fase === 'en_curso') {
         paso(s.batalla, REGLAS.paso);
         const f = final(s.batalla);

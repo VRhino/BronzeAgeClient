@@ -117,6 +117,7 @@ export const REGLAS = {
   moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
   correr: 2.2,
+  despliegue: 60,
   cambio: { dura: 3, dano: 1.25 },
   desenganche: { dura: 3, alcance: 5 },
   // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
@@ -251,7 +252,17 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida';
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue';
+
+/** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera a 60 m o menos de la placa de su bando. */
+export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, placa: P): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.hypot(p.x - placa.x, p.y - placa.y) > REGLAS.despliegue) return 'fuera_del_despliegue';
+  [b.x, b.y, b.orden] = [p.x, p.y, { quieto: true }];
+  return null;
+}
 
 /** Cambiar de formación (§3.2): solo a una que permita el ticket; tarda 3 s y mantiene el centro, el rumbo y la orden. */
 export function formar(batalla: Batalla, heroe: string, id: string, formacion: string): RechazoDeOrden | null {
