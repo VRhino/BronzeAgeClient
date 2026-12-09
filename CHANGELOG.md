@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.13] — 2026-12-09 · Batallas, fase 2: los que se unen a mitad · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Si te unes a una batalla ya empezada, tus tropas entran por el borde de tu lado, mirando al centro, y luchan desde ese momento. Si llegas en los últimos 30 segundos, ya no entran.
+
+- `servidor-batalla/batalla.ts` (§3.8): `bloquesNuevos` sale de `crearBatalla` (quién manda, el héroe en su primera escuadra o en su bloque
+  mínimo) e `incorporar` lo usa con lo que aún no está desplegado: en línea a 15 m del borde de su bando. Se va el shortcut de la fase 0.
+- `servidor.ts`: despliega al recibir la incorporación y manda otra vez el campo a quien recibe bloques (un comandante ya dentro y su
+  mercenario); `campoPara`. `vista.ts`: con el campo repetido, la cámara se queda donde está.
+
 ## [0.257.12] — 2026-12-09 · Batallas, fase 2: los mercenarios con su comandante · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

@@ -75,9 +75,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   ws.onmessage = (e) => {
     const m = JSON.parse(String(e.data)) as DelServidor;
     if ('campo' in m) {
+      // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está
+      if (!info) mirarA(m.campo);
       info = m.campo;
       paso = m.campo;
-      mirarA(m.campo);
       const p = m.campo.spawns[m.campo.lado];
       circulo.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + 1, p.y);
       circulo.scale.setScalar(m.campo.despliegue);

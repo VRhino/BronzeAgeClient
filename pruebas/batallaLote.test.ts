@@ -3,8 +3,8 @@
 // con varias tropas, tamaños y niveles, con las cifras reales de los datos de juego (`pruebas/plaza/datos.json`).
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, test } from 'vitest';
-import { BattleServerAssignmentSchema, BattleTicketSchema, LadoId } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { crearBatalla, datosDe, resolverConNumeros } from '../servidor-batalla/batalla';
+import { BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, LadoId } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { bajasPorEscuadra, crearBatalla, datosDe, incorporar, resolverConNumeros } from '../servidor-batalla/batalla';
 import { final, paso } from '../servidor-batalla/reglas';
 import datosJson from './plaza/datos.json';
 import type { Spawns } from '../src/batalla/campo/generador';
@@ -43,6 +43,24 @@ test('un mercenario de Séquito lo manda su comandante si está en la batalla; s
   });
   const mandos = Object.fromEntries(crearBatalla(t, datos, SPAWNS, 600).bloques.map((b) => [b.id, b.mando]));
   expect([mandos['e-m1'], mandos['e-m2']]).toEqual([{ humano: 'ana' }, { ia: 'atacante' }]);
+});
+
+test('el que se une entra por el borde de su bando mirando al centro; en los últimos 30 s, no se despliega', () => {
+  const t = create(BattleTicketSchema, {
+    battleId: 'unirse', atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [{ squadId: 'e-ana', heroeId: 'ana', tropaId: 'milicia_lanceros', efectivosAutorizados: 10, nivel: 1, moral: 100n }] }] },
+    defensor: {}, contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } }, reglas: { duracionMaximaSegundos: 900 },
+  });
+  const b = crearBatalla(t, datos, SPAWNS, 600);
+  const una = (id: string) => create(IncorporacionBatallaSchema, { lado: LadoId.ATACANTE, participante: { heroeId: id, esBot: false, escuadras: [{ squadId: `e-${id}`, heroeId: id, tropaId: 'milicia_lanceros', efectivosAutorizados: 12, nivel: 1, moral: 100n }] } });
+  const incs = [una('bea')];
+  const [nuevo] = incorporar(b, t, incs, datos);
+  // el atacante huye hacia y = −1: entra a 15 m de su borde (y = −285), mirando al centro (+y)
+  expect(nuevo && [nuevo.id, nuevo.mando, nuevo.heroe, Math.round(nuevo.y), Math.round(nuevo.rumbo * 100) / 100]).toEqual(['e-bea', { humano: 'bea' }, 'bea', -285, 1.57]);
+  expect(incorporar(b, t, incs, datos)).toEqual([]); // no se repite
+  b.t = b.duracion - 20;
+  incs.push(una('cai'));
+  expect(incorporar(b, t, incs, datos)).toEqual([]);
+  expect(bajasPorEscuadra(t, incs, b).find((e) => e.squadId === 'e-cai')).toEqual({ squadId: 'e-cai', desplegados: 0, supervivientes: 12, muertos: 0 });
 });
 
 describe('el lote IA contra IA frente a los números (decisión 10)', () => {

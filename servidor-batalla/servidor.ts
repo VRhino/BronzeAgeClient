@@ -14,8 +14,8 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { ZONA } from '../src/batalla/campo/generador';
-import { bajasPorEscuadra, crearBatalla, participantesDe, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
-import { VERSION, type BloqueVisto, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
+import { bajasPorEscuadra, crearBatalla, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
+import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
 import { desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, pisable, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
@@ -34,6 +34,8 @@ interface Sala {
   asignacion: BattleServerAssignment;
   incorporaciones: IncorporacionBatalla[];
   batalla: Batalla;
+  /** Los datos de juego del relé, para desplegar a los que se unen. */
+  datos: DatosDeBatalla;
   spawns: { atacante: { x: number; y: number }; defensor: { x: number; y: number }; eje: { x: number; y: number }; radio: number };
   fase: Fase;
   plazo: number | null;
@@ -60,6 +62,16 @@ const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele) => {
 export async function arrancarServidor(puerto: number, secreto: string, registro: (s: string) => void = console.log): Promise<{ puerto: number; cerrar: () => Promise<void> }> {
   const salas = new Map<string, Sala>();
 
+  /** Lo que ve `heroe` al entrar: el campo, su bando, sus bloques y sus formaciones. */
+  function campoPara(sala: Sala, heroe: string): CampoDeBatalla {
+    const lado: Lado = participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === heroe)?.lado ?? 'atacante';
+    const suyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe);
+    return {
+      ...pasoDe(sala), tipo: sala.ticket.contextoEstrategico?.tipo.case ?? '', spawns: sala.spawns, jugable: sala.batalla.jugable, lado,
+      tuyos: suyos.map((b) => b.id), formaciones: Object.fromEntries(suyos.map((b) => [b.id, b.permitidas])), despliegue: REGLAS.despliegue,
+    };
+  }
+
   const pasoDe = (s: Sala): Paso => ({
     fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.map(visto),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
@@ -70,7 +82,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const campo = campoDelTicket(ticket);
     if (!campo.spawns) throw new Error('el campo no tiene sitio para los spawns');
     const sala: Sala = {
-      ticket, asignacion, incorporaciones: [], batalla: crearBatalla(ticket, m.datos, campo.spawns, campo.jugable), spawns: campo.spawns,
+      ticket, asignacion, incorporaciones: [], batalla: crearBatalla(ticket, m.datos, campo.spawns, campo.jugable), datos: m.datos, spawns: campo.spawns,
       fase: 'esperando', plazo: Date.now() + ESPERA_HUMANOS_MS, inicioMs: Date.now(), rele,
       tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fin: null, resultado: null,
     };
@@ -92,7 +104,14 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       // un relé que vuelve a entrar con la batalla ya acabada: su resultado otra vez
       if (sala.resultado) enviar(ws, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });
     } else if (!sala) return;
-    else if ('incorporacion' in m) sala.incorporaciones.push(fromBinary(IncorporacionBatallaSchema, deB64(m.incorporacion)));
+    else if ('incorporacion' in m) {
+      sala.incorporaciones.push(fromBinary(IncorporacionBatallaSchema, deB64(m.incorporacion)));
+      if (sala.fin) return;
+      // los que se unen entran por el borde de su bando; a quien ya está y recibe bloques (un comandante y su mercenario), su campo otra vez
+      const nuevos = incorporar(sala.batalla, sala.ticket, sala.incorporaciones, sala.datos);
+      registro(`${id}: se unen ${nuevos.length} bloques`);
+      for (const h of new Set(nuevos.flatMap((b) => ('humano' in b.mando ? [b.mando.humano] : [])))) enviar(sala.jugadores.get(h), { v: VERSION, campo: campoPara(sala, h) });
+    }
     else for (const t of fromBinary(TokensBatallaSchema, deB64(m.tokens)).tokensParticipante) sala.tokens.set(t.token, t.heroeId);
   }
 
@@ -117,12 +136,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       if (antes && antes !== ws) antes.close(4000, 'otra conexión');
       sala.jugadores.set(heroe, ws);
       if (sala.fase === 'esperando') [sala.fase, sala.plazo] = ['preparacion', Date.now() + PREPARACION_S * 1000];
-      const lado: Lado = participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === heroe)?.lado ?? 'atacante';
-      const suyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe), tuyos = suyos.map((b) => b.id);
-      const formaciones = Object.fromEntries(suyos.map((b) => [b.id, b.permitidas]));
-      const tipo = sala.ticket.contextoEstrategico?.tipo.case ?? '';
-      registro(`${id}: entra ${heroe} (${tuyos.length} bloques)`);
-      enviar(ws, { v: VERSION, campo: { ...pasoDe(sala), tipo, spawns: sala.spawns, jugable: sala.batalla.jugable, lado, tuyos, formaciones, despliegue: REGLAS.despliegue } });
+      const campo = campoPara(sala, heroe);
+      registro(`${id}: entra ${heroe} (${campo.tuyos.length} bloques)`);
+      enviar(ws, { v: VERSION, campo });
       if (sala.fin) enviar(ws, { v: VERSION, fin: sala.fin });
       return;
     }

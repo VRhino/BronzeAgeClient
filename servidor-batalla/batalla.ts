@@ -76,16 +76,19 @@ export const PREPARACION_S = 60;
 const MARGEN_S = 300;
 const HUECO = 4;
 const DELANTE = 10;
+/** Quien se une en los últimos 30 s no se despliega (§3.8); el que sí, a 15 m del borde de su bando. */
+const UNIRSE_HASTA_S = 30;
+const DEL_BORDE = 15;
 
-/** La batalla del ticket, con cada bloque desplegado en línea delante de la placa de su bando, en el orden del ticket. */
-export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spawns, jugable: number): Batalla {
-  const azar = azarDe(t.battleId);
+/** Los bloques de las escuadras y los héroes del ticket y de `incorporaciones` que aún no están en `ya`, por lado y sin desplegar: quién
+ * los manda, con el héroe en su primera escuadra o, si no tiene soldados, en un bloque mínimo. */
+function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla, azar: () => number, ya: Bloque[]): Record<Lado, Bloque[]> {
   const tropa = (id: string) => {
     const x = datos.tropas.find((q) => q.id === id);
     if (!x) throw new Error(`la tropa «${id}» no está en los datos de juego`);
     return x;
   };
-  const heroes = new Map(participantesDe(t, []).map(({ p }) => [p.heroeId, p]));
+  const participantes = participantesDe(t, incorporaciones), heroes = new Map(participantes.map(({ p }) => [p.heroeId, p]));
   const porLado: Record<Lado, Bloque[]> = { atacante: [], defensor: [] };
   const bloque = (lado: Lado, id: string, squadId: string | null, tropaId: string, n: number, nivel: number, moral: number, mando: Mando, formacion: string, permitidas: string[]): void => {
     if (n <= 0) return;
@@ -95,13 +98,13 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   };
-  const conHeroe = new Set<string>();
-  // shortcut: las incorporaciones no se despliegan (el héroe que se une entra sin bloques y sus escuadras salen intactas); con la fase 1, desplegarlas al llegar
-  for (const { lado, e } of escuadrasDe(t, [])) {
+  const conHeroe = new Set(ya.flatMap((b) => (b.heroe ? [b.heroe] : []))), desplegadas = new Set(ya.map((b) => b.squadId));
+  for (const { lado, e } of escuadrasDe(t, incorporaciones)) {
+    if (desplegadas.has(e.squadId)) continue;
     const p = e.heroeId ? heroes.get(e.heroeId) : undefined;
     // un mercenario de Séquito lo manda su comandante si es un humano de su bando en la batalla; si no, la IA (§3.8)
     const comandante = p?.comandanteId ? heroes.get(p.comandanteId) : undefined;
-    const delComandante = comandante && !comandante.esBot && participantesDe(t, []).some((x) => x.p === comandante && x.lado === lado);
+    const delComandante = comandante && !comandante.esBot && participantes.some((x) => x.p === comandante && x.lado === lado);
     const mando: Mando = p && !p.esBot ? { humano: p.heroeId } : delComandante ? { humano: comandante.heroeId } : { ia: lado };
     const moral = Number(e.moral) > 0 ? Math.min(100, Number(e.moral)) : 100;
     const permitidas = e.formacionesPermitidas.length ? e.formacionesPermitidas : SIN_TECNOLOGIA;
@@ -114,16 +117,26 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     }
   }
   // el héroe humano sin soldados vivos en su columna entra como un bloque mínimo, sin fuerza, que solo puede retirarse (§3.7): él solo
-  for (const { lado, p } of participantesDe(t, [])) {
+  for (const { lado, p } of participantes) {
     if (p.esBot || conHeroe.has(p.heroeId)) continue;
     bloque(lado, `heroe-${p.heroeId}`, null, p.escuadras[0]?.tropaId ?? TROPA_BANDIDOS, 1, 0, 100, { humano: p.heroeId }, 'linea', SIN_TECNOLOGIA);
     const b = porLado[lado].at(-1)!;
     [b.heroe, b.sinFuerza, b.nombre] = [p.heroeId, true, p.heroe?.displayName || 'Héroe'];
     conHeroe.add(p.heroeId);
   }
+  return porLado;
+}
+
+/** La batalla del ticket, con cada bloque desplegado en línea delante de la placa de su bando, en el orden del ticket. */
+export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spawns, jugable: number): Batalla {
+  const azar = azarDe(t.battleId), porLado = bloquesNuevos(t, [], datos, azar, []);
+  const tropa = datos.tropas.find((q) => q.id === TROPA_BANDIDOS)!;
   (PLANTILLA_BANDIDOS[bandidosDelCampamento(t)] ?? []).forEach((n, i) => {
-    bloque('defensor', `bandidos-${i + 1}`, null, TROPA_BANDIDOS, n, 1, 100, { ia: 'defensor' }, 'linea', SIN_TECNOLOGIA);
-    porLado.defensor.at(-1)!.nombre = 'Bandidos';
+    porLado.defensor.push({
+      id: `bandidos-${i + 1}`, squadId: null, lado: 'defensor', nombre: 'Bandidos', mando: { ia: 'defensor' }, tropa, nivel: 1, x: 0, y: 0, rumbo: 0,
+      columnas: columnasPara('linea', n), formacion: 'linea', permitidas: SIN_TECNOLOGIA, soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,
+      estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
+    });
   });
 
   // en línea, delante de la placa, mirando al otro bando (el eje va del defensor al atacante)
@@ -159,7 +172,26 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   };
 }
 
-/** Las bajas de cada escuadra: el bloque si se desplegó; si no (sin hombres o incorporada en la fase 0), entera y sin desplegar. */
+/** Despliega lo que trae la última incorporación (§3.8): sus bloques entran en línea a 15 m del borde de su bando, mirando al centro. En los
+ * últimos 30 s no se despliega: sus escuadras salen enteras y sin desplegar. Devuelve los bloques nuevos. */
+export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla): Bloque[] {
+  if (batalla.duracion - batalla.t < UNIRSE_HASTA_S) return [];
+  const porLado = bloquesNuevos(t, incorporaciones, datos, azarDe(`${t.battleId}-${incorporaciones.length}`), batalla.bloques);
+  for (const lado of ['atacante', 'defensor'] as const) {
+    const h = batalla.huida[lado], d = batalla.jugable / 2 - DEL_BORDE, l = { x: -h.y, y: h.x }, bs = porLado[lado];
+    let x = -(bs.reduce((s, b) => s + frente(b), 0) + HUECO * Math.max(0, bs.length - 1)) / 2;
+    for (const b of bs) {
+      const c = x + frente(b) / 2;
+      [b.x, b.y, b.rumbo] = [h.x * d + l.x * c, h.y * d + l.y * c, Math.atan2(-h.y, -h.x)];
+      x += frente(b) + HUECO;
+    }
+  }
+  const nuevos = [...porLado.atacante, ...porLado.defensor];
+  batalla.bloques.push(...nuevos);
+  return nuevos;
+}
+
+/** Las bajas de cada escuadra: el bloque si se desplegó; si no (sin hombres o llegó en los últimos 30 s), entera y sin desplegar. */
 export function bajasPorEscuadra(t: BattleTicket, incorporaciones: IncorporacionBatalla[], batalla: Batalla): { squadId: string; desplegados: number; supervivientes: number; muertos: number }[] {
   return escuadrasDe(t, incorporaciones).map(({ e }) => {
     const b = batalla.bloques.find((x) => x.squadId === e.squadId);
