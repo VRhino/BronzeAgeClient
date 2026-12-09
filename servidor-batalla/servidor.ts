@@ -1,0 +1,204 @@
+// El servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.2): un solo proceso Node, con todas las batallas a la vez y un solo
+// puerto, que enruta por `battleId`. El relé entra por `/rele/<battleId>` (con el secreto `SECRETO_RELE` en la cabecera
+// `x-secreto-rele`) y le pasa el ticket, la asignación y los datos de juego; los jugadores entran por `/batalla/<battleId>` con el token
+// de su héroe (protocolo.ts). Las reglas (reglas.ts) corren a 4 Hz; al acabar, el resultado vuelve al relé, que se lo da al lanzador.
+//
+//   SECRETO_RELE=… PUERTO_BATALLAS=8790 npx tsx servidor-batalla/servidor.ts
+import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { fromBinary, toBinary } from '@bufbuild/protobuf';
+import { WebSocketServer, type WebSocket } from 'ws';
+import {
+  BattleResultSchema, BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, TokensBatallaSchema,
+  type BattleResult, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla,
+} from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { campoDelTicket } from '../src/batalla/campo/ticket';
+import { bajasPorEscuadra, crearBatalla, participantesDe, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
+import { VERSION, type BloqueVisto, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
+import { final, fondo, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
+import type { AlRele, DelRele } from './rele';
+
+/** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
+const ESPERA_HUMANOS_MS = 60_000;
+/** Un jugador que llega antes que el relé (el motor le da el token al asignar) espera su sala hasta esto. */
+const ESPERA_SALA_MS = 30_000;
+/** Lo que se guarda una batalla acabada, por si el relé vuelve a por su resultado. */
+const CONSERVAR_MS = 60_000;
+
+const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
+const deB64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64'));
+
+interface Sala {
+  ticket: BattleTicket;
+  asignacion: BattleServerAssignment;
+  incorporaciones: IncorporacionBatalla[];
+  batalla: Batalla;
+  spawns: { atacante: { x: number; y: number }; defensor: { x: number; y: number }; eje: { x: number; y: number }; radio: number };
+  fase: Fase;
+  plazo: number | null;
+  inicioMs: number;
+  rele: WebSocket | null;
+  /** token → héroe, y la conexión de cada héroe (la última se queda el mando). */
+  tokens: Map<string, string>;
+  jugadores: Map<string, WebSocket>;
+  fin: Fin | null;
+  resultado: BattleResult | null;
+}
+
+function visto(b: Batalla['bloques'][number]): BloqueVisto {
+  return { id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado };
+}
+
+const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele) => {
+  if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(m));
+};
+
+/** Arranca el servidor en `puerto` (0: uno libre). Devuelve el puerto y cómo pararlo. */
+export async function arrancarServidor(puerto: number, secreto: string, registro: (s: string) => void = console.log): Promise<{ puerto: number; cerrar: () => Promise<void> }> {
+  const salas = new Map<string, Sala>();
+
+  const pasoDe = (s: Sala): Paso => ({ fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.map(visto) });
+
+  function abrir(id: string, m: Extract<DelRele, { ticket: string }>, rele: WebSocket): Sala {
+    const ticket = fromBinary(BattleTicketSchema, deB64(m.ticket)), asignacion = fromBinary(BattleServerAssignmentSchema, deB64(m.asignacion));
+    const campo = campoDelTicket(ticket);
+    if (!campo.spawns) throw new Error('el campo no tiene sitio para los spawns');
+    const sala: Sala = {
+      ticket, asignacion, incorporaciones: [], batalla: crearBatalla(ticket, m.datos, campo.spawns, campo.jugable), spawns: campo.spawns,
+      fase: 'esperando', plazo: Date.now() + ESPERA_HUMANOS_MS, inicioMs: Date.now(), rele,
+      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), fin: null, resultado: null,
+    };
+    salas.set(id, sala);
+    registro(`${id}: abierta (${campo.informe.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
+    return sala;
+  }
+
+  function delRele(id: string, ws: WebSocket, texto: string): void {
+    const m = JSON.parse(texto) as DelRele;
+    let sala = salas.get(id);
+    if ('ticket' in m) {
+      if (!sala) sala = abrir(id, m, ws);
+      sala.rele = ws;
+      // un relé que vuelve a entrar con la batalla ya acabada: su resultado otra vez
+      if (sala.resultado) enviar(ws, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });
+    } else if (!sala) return;
+    else if ('incorporacion' in m) sala.incorporaciones.push(fromBinary(IncorporacionBatallaSchema, deB64(m.incorporacion)));
+    else for (const t of fromBinary(TokensBatallaSchema, deB64(m.tokens)).tokensParticipante) sala.tokens.set(t.token, t.heroeId);
+  }
+
+  function delJugador(id: string, ws: WebSocket, texto: string, quien: { heroe: string | null }, espera = 0): void {
+    const sala = salas.get(id);
+    let m: DelCliente;
+    try {
+      m = JSON.parse(texto) as DelCliente;
+    } catch {
+      return;
+    }
+    if (!sala) {
+      if (espera < ESPERA_SALA_MS) setTimeout(() => delJugador(id, ws, texto, quien, espera + 250), 250);
+      else enviar(ws, { v: VERSION, error: 'no_existe' });
+      return;
+    }
+    if ('entrar' in m) {
+      const heroe = sala.tokens.get(m.entrar.token);
+      if (!heroe) return enviar(ws, { v: VERSION, error: 'token_invalido' });
+      quien.heroe = heroe;
+      const antes = sala.jugadores.get(heroe);
+      if (antes && antes !== ws) antes.close(4000, 'otra conexión');
+      sala.jugadores.set(heroe, ws);
+      if (sala.fase === 'esperando') [sala.fase, sala.plazo] = ['preparacion', Date.now() + PREPARACION_S * 1000];
+      const lado: Lado = participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === heroe)?.lado ?? 'atacante';
+      const tuyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe).map((b) => b.id);
+      const tipo = sala.ticket.contextoEstrategico?.tipo.case ?? '';
+      registro(`${id}: entra ${heroe} (${tuyos.length} bloques)`);
+      enviar(ws, { v: VERSION, campo: { ...pasoDe(sala), tipo, spawns: sala.spawns, jugable: sala.batalla.jugable, lado, tuyos } });
+      if (sala.fin) enviar(ws, { v: VERSION, fin: sala.fin });
+      return;
+    }
+    const o = m.orden;
+    if (!quien.heroe) return enviar(ws, { v: VERSION, error: 'sin_entrar' });
+    if (sala.fin) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'acabada' } });
+    const a = o.accion, orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover } : 'atacar' in a ? { atacar: a.atacar.bloque } : { quieto: true };
+    for (const b of o.bloques) {
+      const rechazo = ordenar(sala.batalla, quien.heroe, b, orden);
+      if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
+    }
+    enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
+  }
+
+  function acabar(id: string, sala: Sala, ganador: Lado, razon: Fin['razon']): void {
+    const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla);
+    sala.fin = { ganador, razon, escuadras };
+    [sala.fase, sala.plazo] = ['acabada', null];
+    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR);
+    registro(`${id}: acabada, gana el ${ganador} (${razon}, ${Math.round(sala.batalla.t)} s)`);
+    for (const ws of sala.jugadores.values()) enviar(ws, { v: VERSION, fin: sala.fin });
+    enviar(sala.rele, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });
+    setTimeout(() => salas.delete(id), CONSERVAR_MS).unref();
+  }
+
+  const reloj = setInterval(() => {
+    const ahora = Date.now();
+    for (const [id, s] of salas) {
+      if (s.fin) continue;
+      if (s.fase === 'esperando' && ahora >= s.plazo!) [s.fase, s.plazo] = ['preparacion', ahora + PREPARACION_S * 1000];
+      else if (s.fase === 'preparacion' && ahora >= s.plazo!) [s.fase, s.plazo] = ['en_curso', ahora + s.batalla.duracion * 1000];
+      else if (s.fase === 'en_curso') {
+        paso(s.batalla, REGLAS.paso);
+        const f = final(s.batalla);
+        if (f) {
+          acabar(id, s, f.ganador, f.razon);
+          continue;
+        }
+      }
+      const m: DelServidor = { v: VERSION, paso: pasoDe(s) };
+      for (const ws of s.jugadores.values()) enviar(ws, m);
+    }
+  }, REGLAS.paso * 1000);
+
+  const http = createServer((_, res) => res.writeHead(404).end());
+  const wss = new WebSocketServer({ noServer: true });
+  http.on('upgrade', (req, socket, cabeza) => {
+    const [, ruta, id] = (req.url ?? '').split('?')[0]!.split('/');
+    const rele = ruta === 'rele' && req.headers['x-secreto-rele'] === secreto;
+    if (!id || (!rele && ruta !== 'batalla')) {
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(req, socket, cabeza, (ws) => {
+      const quien = { heroe: null as string | null };
+      ws.on('message', (d) => {
+        try {
+          if (rele) delRele(id, ws, String(d));
+          else delJugador(id, ws, String(d), quien);
+        } catch (e) {
+          registro(`${id}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      });
+      ws.on('close', () => {
+        const s = salas.get(id);
+        if (s && quien.heroe && s.jugadores.get(quien.heroe) === ws) s.jugadores.delete(quien.heroe);
+      });
+    });
+  });
+  await new Promise<void>((ok) => http.listen(puerto, ok));
+  const real = (http.address() as { port: number }).port;
+  return {
+    puerto: real,
+    cerrar: async () => {
+      clearInterval(reloj);
+      for (const c of wss.clients) c.terminate();
+      await new Promise((ok) => http.close(ok));
+    },
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const secreto = process.env.SECRETO_RELE;
+  if (!secreto) {
+    console.error('falta SECRETO_RELE');
+    process.exit(2);
+  }
+  const { puerto } = await arrancarServidor(Number(process.env.PUERTO_BATALLAS ?? 8790), secreto);
+  console.log(`servidor de batallas en ws://localhost:${puerto} (/rele/<battleId> y /batalla/<battleId>)`);
+}

@@ -36,7 +36,7 @@ interface P {
 }
 
 /** Quién decide las órdenes del bloque: un humano (sus órdenes; si no está, se queda quieto y devuelve los golpes) o la IA de §3.8. */
-export type Mando = { humano: string } | { ia: 'bandido' | 'defensor' | 'atacante' };
+export type Mando = { humano: string } | { ia: 'defensor' | 'atacante' };
 
 export type OrdenDeBloque = { quieto: true } | { mover: P } | { atacar: string };
 
@@ -189,7 +189,7 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   if (!b) return 'no_existe';
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
   if (!activo(b)) return 'huyendo';
-  if ('mover' in orden && (Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
+  if ('mover' in orden && (!Number.isFinite(orden.mover.x) || !Number.isFinite(orden.mover.y) || Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
   if ('atacar' in orden) {
     const o = batalla.bloques.find((x) => x.id === orden.atacar);
     if (!o || o.lado === b.lado || !enCampo(o)) return 'no_existe';

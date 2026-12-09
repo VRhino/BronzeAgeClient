@@ -3,6 +3,27 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.256.0] — 2026-12-09 · Batallas contra bandidos en el campo, en local (fase 0) · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Al atacar un campamento de bandidos se abre la batalla: el campo del sitio donde estás, con tus tropas y las de los bandidos como bloques. Elige tus bloques con un clic (con Mayús, varios), mándalos a un punto o contra un bloque enemigo con el botón derecho, y páralos con «Alto» o la H.
+- Los bloques pierden hombres y moral al chocar; si la moral cae mucho, huyen. Gana quien deshace al otro; si se acaba el tiempo, aguanta el defensor.
+- Las batallas sin nadie que las mande se resuelven solas, como hasta ahora.
+- De momento solo en una partida local con las batallas en el campo encendidas: es una primera versión, fea a propósito.
+
+- Fase 0 de `docs/Analisis_Batallas_Bandidos.md`, fuera de `main`. El generador y el pintado del campo de la mesa pasan de `pruebas/campo3d/`
+  a `src/batalla/` (`campo/generador.ts`, `vistaCampo.ts` con la clase `Vista3D`); la mesa (`npm run campo3d`) los importa de allí.
+  `src/batalla/campo/ticket.ts`: `recorteDelTicket` y `campoDelTicket` (el campo del `BattleTicket`, o uno llano para los tipos sin recorte).
+- `servidor-batalla/`: las reglas mínimas, puras y con pruebas (`reglas.ts`: mover, contacto, cuerpo a cuerpo, moral, desbandada y final);
+  `batalla.ts` (los bloques del ticket, los bandidos de la plantilla, el resultado y la resolución con números); el relé (`rele.ts`), que
+  arranca el lanzador del motor por configuración; el servidor de batallas (`servidor.ts`, `npm run batallas`), un proceso para todas por
+  `battleId`, con el protocolo JSON de `protocolo.ts`.
+- El cliente abre `src/batalla/vista.ts` a pantalla completa cuando el lanzador asigna una batalla del héroe (`alBatallaAsignada`). El
+  servidor de batallas es `VITE_BATALLAS` o el mismo host en el 8790.
+- `pruebas/batallaPuntaAPunta.test.ts`: la prueba de punta a punta (§4.2) contra motor, lanzador, relé y servidor de batallas en local; solo
+  con `BATALLAS_E2E=1`. Dependencias de desarrollo nuevas: `ws`, `@types/ws` y `tsx`.
+
+## [0.255.16] — 2026-12-09 · En el mapa, un clic en el suelo manda tu columna allí · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 ## [0.260.1] — 2026-12-11 · Las mejoras se distinguen en la cola y en obras · sin cambio de motor ni contrato
 
 Novedades:

@@ -43,6 +43,7 @@ export class Vista3D {
   private enMarcha = false;
   private antes = 0;
 
+  // shortcut: los oyentes de teclado de window y el ResizeObserver no se quitan nunca (cada batalla abierta deja los suyos, inertes); con un destruir() si se abren muchas sin recargar
   constructor(private readonly caja: HTMLElement) {
     const escribiendo = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
     window.addEventListener('keydown', (e) => {

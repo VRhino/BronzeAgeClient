@@ -1,9 +1,11 @@
 import { textoTiempoHasta, velocidadEstimadaDeColumna } from './mundo/tiempoDeMarcha';
+import type { Batalla } from './contrato/gen/bronzeage/v1/battle_pb';
 import { htmlIndicadorVelocidad } from './ui/velocidadColumna';
 import { textoDeEspera, vueltaABase } from './ui/volverABase';
 import {
   ApiError,
   alSesionReemplazada,
+  alBatallaAsignada,
   retomarSesion,
   cargarSesionLocal,
   cerrarSesion,
@@ -3697,6 +3699,19 @@ function mostrarSesionReemplazada(): void {
   });
 }
 
+/** La batalla del héroe, a pantalla completa encima del mapa (fase 0 de las batallas): se abre al asignarla el lanzador. El servidor de batallas
+ * es `VITE_BATALLAS` o, sin ella, el mismo host en el 8790. */
+// shortcut: un solo servidor de batallas para todas, no la instancia de la asignación; con Render (fase 4), la de `asignacionPropia.instancia`
+function abrirLaBatalla(b: Batalla): void {
+  if (document.querySelector('#batalla') || !b.ticket) return;
+  document.body.insertAdjacentHTML('beforeend', '<div id="batalla" style="position:fixed;inset:0;z-index:900;background:#000"></div>');
+  const caja = document.querySelector('#batalla') as HTMLElement;
+  void import('./batalla/vista').then(({ abrirBatalla }) => abrirBatalla(caja, {
+    url: import.meta.env.VITE_BATALLAS ?? `ws://${location.hostname}:8790`, battleId: b.id, token: b.asignacionPropia!.token, ticket: b.ticket!,
+    alSalir: () => { caja.remove(); void refrescarDatosJuego().catch(() => {}); },
+  }));
+}
+
 function arrancar(): void {
   montarPanelRendimiento(); // F3: panel de rendimiento (solo mide abierto)
   window.addEventListener('hashchange', enrutar);
@@ -3705,6 +3720,7 @@ function arrancar(): void {
   alTickDeMundo(alEventoDelServidor); // el tick del reloj de mundo avisa de que hay que pedir la proyección (backend 4e037c4)
   alLlegarInforme(mostrarInforme);
   alSesionReemplazada(mostrarSesionReemplazada);
+  alBatallaAsignada(abrirLaBatalla);
   alCambiarAvisos(() => renderPanelJugador());
   // Cerrar la pestaña o la ventana cierra el socket de presencia (lo haría el navegador, pero así es explícito y también vale al recargar).
   window.addEventListener('pagehide', () => cerrarPresencia());

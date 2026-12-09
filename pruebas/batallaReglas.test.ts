@@ -12,7 +12,7 @@ const HONDEROS: Tropa = { ...MILICIA, id: 'honderos', combate: { ...MILICIA.comb
 
 /** Un bloque de 25 en línea (9 de frente) en (x, y), mirando a `rumbo` (0 = este). */
 function bloque(id: string, lado: 'atacante' | 'defensor', x: number, y: number, rumbo: number, extra: Partial<Bloque> = {}): Bloque {
-  const mando: Mando = lado === 'atacante' ? { humano: 'ana' } : { ia: 'bandido' };
+  const mando: Mando = lado === 'atacante' ? { humano: 'ana' } : { ia: 'defensor' };
   return {
     id, squadId: id, lado, nombre: id, mando, tropa: MILICIA, nivel: 0, x, y, rumbo, columnas: 9, soldados: 25, iniciales: 25, herida: 0,
     moral: 100, moralInicial: 100, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1, vistos: [], ...extra,
@@ -44,6 +44,7 @@ describe('las reglas de la batalla', () => {
     expect(ordenar(b, 'beto', 'a', { quieto: true })).toBe('no_es_tuyo');
     expect(ordenar(b, 'ana', 'd', { quieto: true })).toBe('no_es_tuyo');
     expect(ordenar(b, 'ana', 'a', { mover: { x: 400, y: 0 } })).toBe('fuera_del_campo');
+    expect(ordenar(b, 'ana', 'a', { mover: { x: Number.NaN, y: 0 } })).toBe('fuera_del_campo');
     expect(ordenar(b, 'ana', 'x', { quieto: true })).toBe('no_existe');
     b.bloques[0]!.estado = 'desbandada';
     expect(ordenar(b, 'ana', 'a', { quieto: true })).toBe('huyendo');

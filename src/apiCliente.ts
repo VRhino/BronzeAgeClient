@@ -5,6 +5,7 @@ import { explicarError } from './ui/erroresServidor';
 import { ErrorDeSesion, Sesion } from './contrato/sesion';
 import { Resultado } from './contrato/gen/bronzeage/v1/session_pb';
 import { TipoEntidad } from './contrato/gen/bronzeage/v1/common_pb';
+import { EstadoBatalla, type Batalla } from './contrato/gen/bronzeage/v1/battle_pb';
 import type { EventoDominio as EventoPb } from './contrato/gen/bronzeage/v1/events_pb';
 import { cargarMundo } from './mundo/artefacto';
 import { ampliar, cubre, rectanguloDe, type Zona } from './mundo/zonaMirada';
@@ -232,6 +233,13 @@ function avisarTick(): void {
 /** La sesión se cerró porque la partida se abrió en otra pestaña con la misma cuenta (`sesion.reemplazada`): no se reabre sola, o las dos
  * pestañas se echarían una a la otra sin parar. Se reabre con `retomarSesion` cuando el jugador lo pide. */
 let reemplazada = false;
+/** Una batalla del héroe que el lanzador ya asignó (con el token para entrar en ella), una vez por batalla. */
+let oyenteBatalla: ((b: Batalla) => void) | null = null;
+const batallasAvisadas = new Set<string>();
+export function alBatallaAsignada(f: (b: Batalla) => void): void {
+  oyenteBatalla = f;
+}
+
 let oyenteReemplazo: (() => void) | null = null;
 export function alSesionReemplazada(f: () => void): void {
   oyenteReemplazo = f;
@@ -246,7 +254,14 @@ async function sesionAbierta(): Promise<Sesion> {
   if (reemplazada) throw new ApiError(409, 'La partida está abierta en otra pestaña.');
   if (!sesionIdMemoria && !cargarSesionLocal()) throw new ApiError(401, 'No hay ninguna sesión activa. Inicie sesión primero.');
   const s = new Sesion({ url: URL_WS, token: sesionIdMemoria!, versionCliente: VERSION_CLIENTE, mundoHash: mapaCargado?.hash });
-  s.alCambiar(() => avisarTick());
+  s.alCambiar(() => {
+    avisarTick();
+    for (const b of s.almacen.todas('batalla')) {
+      if (!b.asignacionPropia || batallasAvisadas.has(b.id) || (b.estado !== EstadoBatalla.BATALLA_ASIGNADA && b.estado !== EstadoBatalla.BATALLA_EN_CURSO)) continue;
+      batallasAvisadas.add(b.id);
+      oyenteBatalla?.(b);
+    }
+  });
   s.alEvento((_ambito, e) => {
     const evento = eventoDeDominio(e);
     guardarEvento(evento);

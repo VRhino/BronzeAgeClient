@@ -12,7 +12,8 @@
     "test": "vitest run",
     "mundo3d": "vite --open /pruebas/mundo3d/",
     "ciudad3d": "vite --open /pruebas/ciudad3d/",
-    "campo3d": "vite --open /pruebas/campo3d/"
+    "campo3d": "vite --open /pruebas/campo3d/",
+    "batallas": "node --import tsx servidor-batalla/servidor.ts"
   },
   "devDependencies": {
     "@bufbuild/buf": "1.73.0",
