@@ -262,6 +262,7 @@ describe('los sitios de la aldea, con la tierra de su cultivo', () => {
     expect(vid.validos.length).toBeGreaterThan(0);
     expect(vid.validos.every((q) => q.x >= 5)).toBe(true);
     expect(vid.mejor).toBeCloseTo(200 / 255);
+    expect(vid.validos.every((q) => q.f === 200 / 255)).toBe(true);
     expect(sitiosDeAldea(mapa, zona, [], 0.3, 1, 'oliva')!.validos).toHaveLength(0);
   });
 
@@ -428,5 +429,16 @@ describe('la aldea guarda una distancia a las plazas y otra a los pueblos (23-11
   });
   test('a 15 de una plaza no sirve nada de una zona de 4', () => {
     expect(sitiosDeAldea(mapa, zona, { plazas: [{ x: 5, y: 5 }], pueblos: [] }, 0.3, { plaza: 15, pueblo: 5 })!.validos).toHaveLength(0);
+  });
+  test('pegado al río no sirve: gris, como lo pegado a un pueblo', () => {
+    const conRio = { ...mapa, rios: [{ id: 'r', puntos: [{ x: 5, y: 0 }, { x: 5, y: 10 }], terminaEnLago: false, navegable: false }] } as unknown as typeof mapa;
+    const s = sitiosDeAldea(conRio, { ...zona, rio: { media: 0.75, mediaNavegable: 1.5, radio: 2 } }, { plazas: [], pueblos: [] }, 0.3, 1)!;
+    expect(s.validos.every((q) => Math.abs(q.x - 5) >= 2.75)).toBe(true);
+    expect(s.cerca.length).toBeGreaterThan(0);
+    expect(s.cerca.every((q) => Math.abs(q.x - 5) < 2.75)).toBe(true);
+  });
+  test('los aros: la plaza propia a 15 y el pueblo a 5; lo que no toca la zona, fuera', () => {
+    const { aros } = sitiosDeAldea(mapa, zona, { plazas: [{ x: 5, y: 5 }, { x: 100, y: 100 }], pueblos: [{ x: 3, y: 5 }] }, 0.3, { plaza: 15, pueblo: 5 })!;
+    expect(aros).toEqual([{ centro: { x: 5, y: 5 }, radio: 15 }, { centro: { x: 3, y: 5 }, radio: 5 }]);
   });
 });
