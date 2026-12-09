@@ -15,7 +15,7 @@ import {
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { bajasPorEscuadra, crearBatalla, participantesDe, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { VERSION, type BloqueVisto, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
-import { final, fondo, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
+import { enLinea, final, fondo, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -119,8 +119,12 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if (!quien.heroe) return enviar(ws, { v: VERSION, error: 'sin_entrar' });
     if (sala.fin) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'acabada' } });
     const a = o.accion, orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover } : 'atacar' in a ? { atacar: a.atacar.bloque } : { quieto: true };
+    // varios bloques a un punto del campo: cada uno a su sitio en una línea (fuera del campo, la orden tal cual, que se rechaza)
+    const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));
+    const fila = 'mover' in a && juntos.length > 1 && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? enLinea(sala.batalla, juntos, a.mover) : null;
     for (const b of o.bloques) {
-      const rechazo = ordenar(sala.batalla, quien.heroe, b, orden);
+      const sitio = fila?.get(b);
+      const rechazo = ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio } : orden);
       if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
     }
     enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });

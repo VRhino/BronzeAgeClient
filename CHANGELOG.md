@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.256.2] — 2026-12-09 · En la batalla, varios bloques mandados juntos se ponen en línea · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, si mandas varios bloques a la vez a un punto, ya no se amontonan: forman una línea allí, uno al lado de otro con un hueco entre ellos, sin cruzarse y mirando hacia donde marchaban.
+
+- `servidor-batalla/reglas.ts`: `enLinea` reparte los destinos (perpendicular a la marcha desde el centro de los bloques, 4 m entre
+  uno y otro, ordenados por su posición lateral para que no se crucen, centrada en el punto y dentro del campo), con su prueba en
+  `pruebas/batallaReglas.test.ts`. `servidor.ts` la usa cuando una orden `mover` lleva más de un bloque; un punto fuera del campo sigue
+  rechazándose como antes.
+
 ## [0.256.1] — 2026-12-09 · En la batalla, un soldado por cada hombre · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

@@ -199,6 +199,25 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   return null;
 }
 
+/** Los destinos de varios bloques mandados juntos a `destino`: en línea, de cara a hacia donde van, con 4 m entre uno y otro y en el
+ * mismo orden de izquierda a derecha que llevan, para que no se crucen; centrada en el punto y dentro del campo. */
+export function enLinea(batalla: Batalla, bloques: Bloque[], destino: P): Map<string, P> {
+  const n = bloques.length, c = { x: bloques.reduce((s, b) => s + b.x, 0) / n, y: bloques.reduce((s, b) => s + b.y, 0) / n };
+  const d = Math.hypot(destino.x - c.x, destino.y - c.y);
+  const f = d > 0.1 ? { x: (destino.x - c.x) / d, y: (destino.y - c.y) / d } : { x: Math.cos(bloques[0]!.rumbo), y: Math.sin(bloques[0]!.rumbo) };
+  const l = { x: -f.y, y: f.x }, lim = batalla.jugable / 2 - 1, dentro = (v: number) => Math.min(lim, Math.max(-lim, v));
+  const orden = [...bloques].sort((a, b) => a.x * l.x + a.y * l.y - (b.x * l.x + b.y * l.y));
+  let lat = -(orden.reduce((s, b) => s + frente(b), 0) + HUECO_EN_LINEA * (n - 1)) / 2;
+  const destinos = new Map<string, P>();
+  for (const b of orden) {
+    const m = lat + frente(b) / 2;
+    destinos.set(b.id, { x: dentro(destino.x + l.x * m), y: dentro(destino.y + l.y * m) });
+    lat += frente(b) + HUECO_EN_LINEA;
+  }
+  return destinos;
+}
+const HUECO_EN_LINEA = 4;
+
 /** Los enemigos en contacto con `b`. */
 export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
   return batalla.bloques.filter((e) => e.lado !== b.lado && enCampo(e) && distancia(b, e) <= REGLAS.contacto);

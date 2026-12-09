@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { combatientes, distancia, danoCuerpoACuerpo, final, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { combatientes, distancia, danoCuerpoACuerpo, enLinea, final, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -167,5 +167,15 @@ describe('las reglas de la batalla', () => {
     expect(final(b)?.ganador).toBe('atacante');
     expect(t).toBeGreaterThan(30);
     expect(t).toBeLessThan(150);
+  });
+  test('varios bloques al mismo punto: en línea, de cara a donde van, sin cruzarse ni pisarse', () => {
+    const a = bloque('a', 'atacante', 0, -10, 0), b = bloque('b', 'atacante', 0, 10, 0), bt = batalla(a, b);
+    const d = enLinea(bt, [b, a], { x: 100, y: 0 });
+    expect(d.get('a')).toEqual({ x: 100, y: -6.5 }); // 9 m de frente cada uno y 4 de hueco, centrados en el punto
+    expect(d.get('b')).toEqual({ x: 100, y: 6.5 });
+    for (const x of [a, b]) ordenar(bt, 'ana', x.id, { mover: d.get(x.id)! });
+    correr(bt, 120);
+    expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(13 - 0.01);
+    expect(enLinea(bt, [a], { x: 400, y: 0 }).get('a')!.x).toBe(299); // dentro del campo
   });
 });
