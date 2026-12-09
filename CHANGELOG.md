@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.0] — 2026-12-09 · La obra de una aldea dice qué aldea es · motor 74b35bd (nucleo 0.92.0, contrato 0.53.0)
+
+Novedades:
+- La obra de una aldea ya no sale siempre como «aldea agrícola» con el trigo. Con la partida de ahora sale como «Obra de aldea», con unas casitas.
+- En cuanto el servidor se ponga al día, sale con su nombre y su icono: «Obra de aldea ganadera» con la oveja, «Obra de aldea de viñas» con la uva, y así.
+
+- `ObraDeMapa.cultivo` (contrato 0.53.0, solo en `OBRA_ALDEA`) llega a `ObraDeMapa` del dominio; `aldeaDeObra` e `iconoDeObra` (`ui/pueblos.ts`)
+  dan el nombre y el icono de lo que dará, como la aldea activa, en Territorio, la ficha de la obra y el HUD de obras de la plaza (`ui/hudPlaza.ts`).
+  Sin el dato (motor de antes), neutra («Obra de aldea», 🏘️) en vez de «agrícola» con 🌾. Prueba en `pruebas/obraDeAldea.test.ts`.
+
 ## [0.256.1] — 2026-12-09 · El toque en el mapa cae donde pones el dedo · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

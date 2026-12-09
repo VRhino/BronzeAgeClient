@@ -14,6 +14,7 @@ import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip } from './tipsPlaza';
 import { lineaDeNutricion } from './consumoPausado';
 import { htmlPiezaNutricion, lineasDeEstado } from './raciones';
+import { aldeaDeObra, iconoDeObra } from './pueblos';
 
 type Escapar = (valor: string) => string;
 
@@ -400,13 +401,14 @@ export function htmlOcupacion(a: Asentamiento): string {
  * lo que le falta (las 4 que antes acaban; el resto, en un «N más»); debajo, la cola en casillas numeradas por orden de arranque. Quien puede
  * tocarla (Gobernador o Maestro de Obras, `puedeTocar`) ve ◀ ✕ ▶ en cada casilla; los demás, solo la cola. Vacío sin obras. */
 /** Las obras de pueblo y de aldea de la plaza que salen en «Obras» del panel izquierdo (Víctor, 2026-11-04). */
-const OBRA_MAPA: Partial<Record<ObraDeMapa['tipo'], [string, string]>> = { pueblo: ['⛏️', 'Pueblo'], aldea: ['🌾', 'Aldea agrícola'], mejoraAldea: ['⬆️', 'Mejora de aldea'] };
+const OBRA_MAPA: Partial<Record<ObraDeMapa['tipo'], [string, string]>> = { pueblo: ['⛏️', 'Pueblo'], aldea: ['🏘️', 'Aldea'], mejoraAldea: ['⬆️', 'Mejora de aldea'] };
 /** Y las de avanzada, en su propia sección debajo (Víctor, 2026-11-04 18:48). */
 const OBRA_AVANZADA: Partial<Record<ObraDeMapa['tipo'], [string, string]>> = { avanzada: ['🗼', 'Atalaya'], mejoraAvanzada: ['⬆️', 'Mejora de avanzada'], reparacion: ['🔧', 'Reparación de avanzada'] };
 
 /** El tiempo que le queda, en tiempo real al ritmo del mundo, como en la tarjeta de Territorio (0.149.1). */
 function filaObraMapa(o: ObraDeMapa, esc: Escapar): string {
-  const [icono, nombre] = OBRA_MAPA[o.tipo] ?? OBRA_AVANZADA[o.tipo] ?? ['🔨', 'Obra'];
+  const c = aldeaDeObra(o);
+  const [icono, nombre] = c ? [iconoDeObra(o), c.aldea] : OBRA_MAPA[o.tipo] ?? OBRA_AVANZADA[o.tipo] ?? ['🔨', 'Obra'];
   const pedido = Object.values(o.requerido).reduce((t, n) => t + n, 0);
   const hecho = Object.entries(o.requerido).reduce((t, [r, n]) => t + Math.min(n, o.entregado[r] ?? 0), 0);
   const avance = pedido > 0 ? hecho / pedido : 1;
