@@ -1,5 +1,5 @@
-// La batalla en el cliente (fase 0 de docs/Analisis_Batallas_Bandidos.md): el campo de la mesa (`vistaCampo.ts`) con los bloques como
-// rectángulos, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
+// La batalla en el cliente (docs/Analisis_Batallas_Bandidos.md, fases 0 y 1): el campo de la mesa (`vistaCampo.ts`) con los bloques como
+// soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para.
 // F1-F5 (o los botones), la formación de los elegidos. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
 import * as THREE from 'three';
@@ -9,7 +9,10 @@ import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
 import { soldado, Tropel } from '../mundo3d/figuras';
+import { avisosDe, entre, type Toma } from './estado';
 
+/** El paso del servidor (s): se pinta uno por detrás, entre los dos últimos. */
+const PASO_S = 0.25;
 const COLOR = { atacante: 0xc8402f, defensor: 0x3a63c4 } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
@@ -37,6 +40,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       <button class="batalla-listo" type="button" style="margin-top:6px;display:none">Listo</button>
       <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
       <div class="batalla-aviso" style="margin-top:6px;color:#fc6"></div></div>
+    <div class="batalla-avisos" style="position:absolute;top:8px;left:50%;transform:translateX(-50%);display:grid;gap:4px;font:15px sans-serif;color:#fff;text-align:center;pointer-events:none"></div>
     <div class="batalla-fin" style="position:absolute;inset:0;display:none;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
   const $ = <T extends HTMLElement>(s: string) => caja.querySelector(s) as T;
   const vista = new Vista3D($('.batalla-campo'));
@@ -46,10 +50,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   vista.activa(true);
 
   let info: CampoDeBatalla | null = null, paso: Paso | null = null, ordenes = 0;
+  /** Los dos últimos pasos, para pintar entre ellos (un paso por detrás, para tener siempre los dos extremos). */
+  let antes: Toma | null = null, ahora: Toma | null = null;
   const elegidos = new Set<string>();
   /** Por bloque, su huella en el suelo (para elegirlo y verlo en el bosque) y un soldado por hombre que tuvo. */
   const mallas = new Map<string, THREE.Mesh>();
   const soldados = new Map<string, THREE.Group[]>();
+  /** Por bloque, su barra de moral, encima: un sprite con su lienzo, que se redibuja si cambia. */
+  const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
   vista.escena.add(tropel.grupo);
   const ws = new WebSocket(`${op.url}/batalla/${op.battleId}`);
@@ -70,8 +78,24 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if ('fin' in m) acabar(m.fin);
     else if ('respuesta' in m && 'rechazo' in m.respuesta) $('.batalla-aviso').textContent = RECHAZO[m.respuesta.rechazo];
     else if ('error' in m) $('.batalla-aviso').textContent = m.error;
-    if (paso) pintarBloques(paso.bloques);
+    if (!paso || !('campo' in m || 'paso' in m)) return;
+    [antes, ahora] = [ahora, { t: performance.now(), bloques: paso.bloques }];
+    if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado)) avisar(a);
+    hud(paso.bloques);
   };
+  // cada cuadro, los bloques entre los dos últimos pasos
+  let cuadro = requestAnimationFrame(function pintar() {
+    if (ahora) pintarBloques(entre(antes, ahora, performance.now() - 1000 * PASO_S));
+    cuadro = requestAnimationFrame(pintar);
+  });
+
+  function avisar(texto: string): void {
+    const d = document.createElement('div');
+    d.style.cssText = 'background:#000a;padding:4px 10px;border-radius:4px';
+    d.textContent = texto;
+    $('.batalla-avisos').append(d);
+    setTimeout(() => d.remove(), 6000);
+  }
 
   const ordenar = (accion: object) => {
     if (!elegidos.size) return;
@@ -112,7 +136,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (e.button === 0) {
       if (!e.shiftKey) elegidos.clear();
       if (bloque && info.tuyos.includes(bloque.id)) elegidos.add(bloque.id);
-      if (paso) pintarBloques(paso.bloques);
+      if (paso) hud(paso.bloques);
     } else if (e.button === 2) {
       const correr = e.timeStamp - ultimoDerecho.t < 400 && Math.hypot(e.clientX - ultimoDerecho.x, e.clientY - ultimoDerecho.y) < 20;
       ultimoDerecho = { t: correr ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
@@ -138,8 +162,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.camara.position.set(p.x - c.spawns.eje.x * 90 * (c.lado === 'atacante' ? -1 : 1), h + 70, p.y - c.spawns.eje.y * 90 * (c.lado === 'atacante' ? -1 : 1));
   }
 
-  // shortcut: los soldados saltan a su sitio en cada paso (cada 250 ms), sin interpolar ni animar; con la fase 1, estado.ts
-  /** Cada bloque, con un soldado de la miniatura del mapa por cada hombre que le queda: en filas desde el frente, y todos se mueven con el bloque. */
+  // shortcut: los soldados se deslizan con su bloque, sin andar ni golpear; con las animaciones de las figuras, si se hacen
+  /** Cada bloque, con un soldado de la miniatura del mapa por cada hombre que le queda (en filas desde el frente, y todos se mueven con el
+   * bloque), su huella y su barra de moral. Cada cuadro. */
   function pintarBloques(bloques: BloqueVisto[]): void {
     const figuras: THREE.Group[] = [];
     for (const b of bloques) {
@@ -154,6 +179,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         soldados.set(b.id, Array.from({ length: b.soldados }, (_, i) => soldado(COLOR[b.lado], i === Math.floor(Math.min(b.soldados, b.columnas) / 2))));
       }
       m.visible = vivo;
+      barra(b, vivo);
       m.scale.set(b.fondo + 0.6, 1, b.frente + 0.4);
       m.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 0.1, b.y);
       m.rotation.y = -b.rumbo;
@@ -174,14 +200,43 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       });
     }
     tropel.pintar([{ figuras }]);
+  }
+
+  /** La barra de moral encima del bloque: verde firme, amarilla si vacila, roja si huye. */
+  function barra(b: BloqueVisto, vivo: boolean): void {
+    let r = barras.get(b.id);
+    if (!r) {
+      const lienzo = Object.assign(document.createElement('canvas'), { width: 64, height: 8 });
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lienzo), depthTest: false }));
+      sprite.renderOrder = 12;
+      sprite.scale.set(5, 0.6, 1);
+      vista.escena.add(sprite);
+      barras.set(b.id, (r = { sprite, lienzo, dibujada: '' }));
+    }
+    r.sprite.visible = vivo;
+    r.sprite.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 4, b.y);
+    const clave = `${Math.round(b.moral)} ${b.estado}`;
+    if (!vivo || clave === r.dibujada) return;
+    const g = r.lienzo.getContext('2d')!;
+    g.fillStyle = '#000b';
+    g.fillRect(0, 0, 64, 8);
+    g.fillStyle = b.estado === 'desbandada' ? '#d33' : b.estado === 'vacilante' ? '#ec3' : '#4c4';
+    g.fillRect(1, 1, Math.round((62 * b.moral) / 100), 6);
+    (r.sprite.material.map as THREE.CanvasTexture).needsUpdate = true;
+    r.dibujada = clave;
+  }
+
+  /** El reloj, tus bloques con su moral, los botones de formación y el despliegue: en cada paso. */
+  function hud(bloques: BloqueVisto[]): void {
     for (const id of elegidos) if (!bloques.some((b) => b.id === id && b.estado !== 'muerto' && b.estado !== 'fuera')) elegidos.delete(id);
     const quedan = paso?.plazo ? ` · ${Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000))} s` : '';
-    const antes = paso?.fase === 'esperando' || paso?.fase === 'preparacion';
-    $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}${antes ? ': coloca tus bloques con clic derecho dentro del círculo' : ''}` : '';
-    circulo.visible = antes && !!info;
-    $('.batalla-listo').style.display = antes ? '' : 'none';
+    const sinEmpezar = paso?.fase === 'esperando' || paso?.fase === 'preparacion';
+    $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}${sinEmpezar ? ': coloca tus bloques con clic derecho dentro del círculo' : ''}` : '';
+    circulo.visible = sinEmpezar && !!info;
+    $('.batalla-listo').style.display = sinEmpezar ? '' : 'none';
     $('.batalla-tuyos').innerHTML = bloques.filter((b) => info?.tuyos.includes(b.id)).map((b) =>
-      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.heroe ? '★ ' : ''}${b.nombre}: ${b.soldados} · ${nombreDe(b.formacion)} · moral ${Math.round(b.moral)} · ${ESTADO[b.estado]}</div>`).join('');
+      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.heroe ? '★ ' : ''}${b.nombre}: ${b.soldados} · ${nombreDe(b.formacion)} · ${ESTADO[b.estado]}
+        <div style="height:4px;background:#0006;margin:2px 0 4px"><div style="height:4px;width:${Math.round(b.moral)}%;background:${b.estado === 'desbandada' ? '#d33' : b.estado === 'vacilante' ? '#ec3' : '#4c4'}"></div></div></div>`).join('');
     // los botones solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const botones = puedenFormar().map((f) => `<button type="button" data-f="${f}">${nombreDe(f)} (F${FORMACION.findIndex(([x]) => x === f) + 1})</button>`).join('');
     if ($('.batalla-formaciones').innerHTML !== botones) $('.batalla-formaciones').innerHTML = botones;
@@ -202,6 +257,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ws.onclose = null;
     ws.close();
     window.removeEventListener('keydown', tecla);
+    cancelAnimationFrame(cuadro);
+    for (const { sprite } of barras.values()) {
+      sprite.material.map?.dispose();
+      sprite.material.dispose();
+    }
     vista.activa(false);
     tropel.destruir();
     vista.renderer.dispose();

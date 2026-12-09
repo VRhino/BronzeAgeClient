@@ -110,7 +110,10 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       conHeroe.add(p.heroeId);
     }
   }
-  (PLANTILLA_BANDIDOS[bandidosDelCampamento(t)] ?? []).forEach((n, i) => bloque('defensor', `bandidos-${i + 1}`, null, TROPA_BANDIDOS, n, 1, 100, { ia: 'defensor' }, 'linea', SIN_TECNOLOGIA));
+  (PLANTILLA_BANDIDOS[bandidosDelCampamento(t)] ?? []).forEach((n, i) => {
+    bloque('defensor', `bandidos-${i + 1}`, null, TROPA_BANDIDOS, n, 1, 100, { ia: 'defensor' }, 'linea', SIN_TECNOLOGIA);
+    porLado.defensor.at(-1)!.nombre = 'Bandidos';
+  });
 
   // en línea, delante de la placa, mirando al otro bando (el eje va del defensor al atacante)
   for (const lado of ['atacante', 'defensor'] as const) {

@@ -173,18 +173,17 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const ahora = Date.now();
     for (const [id, s] of salas) {
       if (s.fin) continue;
+      let f: ReturnType<typeof final> = null;
       if (s.fase === 'esperando' && ahora >= s.plazo!) [s.fase, s.plazo] = ['preparacion', ahora + PREPARACION_S * 1000];
       else if (s.fase === 'preparacion' && ahora >= s.plazo!) empezar(s);
       else if (s.fase === 'en_curso') {
         paso(s.batalla, REGLAS.paso);
-        const f = final(s.batalla);
-        if (f) {
-          acabar(id, s, f.ganador, f.razon);
-          continue;
-        }
+        f = final(s.batalla);
       }
+      // también el último paso, antes del final: así se ve cómo acaba (la huida del último bloque)
       const m: DelServidor = { v: VERSION, paso: pasoDe(s) };
       for (const ws of s.jugadores.values()) enviar(ws, m);
+      if (f) acabar(id, s, f.ganador, f.razon);
     }
   }, REGLAS.paso * 1000);
 

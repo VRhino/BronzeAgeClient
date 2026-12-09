@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.6] — 2026-12-09 · Batallas, fase 1: movimiento suave, moral a la vista y avisos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, los soldados se mueven suaves, sin saltitos.
+- Encima de cada bloque hay una barra con su moral: verde si está firme, amarilla si vacila y roja si huye. También en la lista de tus bloques.
+- Arriba salen avisos cuando uno de tus bloques vacila, huye, se rehace o cae, y cuando el enemigo huye.
+- Al acabar se ve cómo huye el último bloque antes de la pantalla final, y los bandidos se llaman «Bandidos».
+
+- `src/batalla/estado.ts` (nuevo, §4.4): `entre` interpola posición y rumbo entre los dos últimos pasos (la vista pinta un paso por
+  detrás, cada cuadro) y `avisosDe` saca los avisos de los cambios de estado. Pruebas en `pruebas/batallaEstado.test.ts`.
+- `vista.ts`: un bucle por cuadro para los bloques y las barras de moral (un sprite con su lienzo, que se redibuja si cambia); el HUD y
+  los avisos, en cada paso.
+- `servidor.ts`: manda el último paso antes del `fin`. `batalla.ts`: los bloques de bandidos se llaman «Bandidos».
+
 ## [0.257.5] — 2026-12-09 · Batallas, fase 1: despliegas tú · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

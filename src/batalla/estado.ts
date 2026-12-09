@@ -1,0 +1,40 @@
+// Lo que el cliente saca de los pasos del servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.4), puro: los bloques entre los dos
+// últimos pasos, para que se muevan suaves y no a saltos de 250 ms, y los avisos que deja cada paso nuevo.
+import type { BloqueVisto, Lado } from '../../servidor-batalla/protocolo';
+
+/** Un paso tal como llegó: cuándo (ms, `performance.now()`) y sus bloques. */
+export interface Toma {
+  t: number;
+  bloques: BloqueVisto[];
+}
+
+/** Los bloques en el instante `t`, entre la toma de antes y la de ahora: la posición y el rumbo (por el giro más corto) interpolados; lo
+ * demás, lo de ahora. Fuera del intervalo, se queda en el extremo. */
+export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[] {
+  if (!antes || ahora.t <= antes.t) return ahora.bloques;
+  const k = Math.min(1, Math.max(0, (t - antes.t) / (ahora.t - antes.t)));
+  const previo = new Map(antes.bloques.map((b) => [b.id, b]));
+  return ahora.bloques.map((b) => {
+    const p = previo.get(b.id);
+    if (!p) return b;
+    const giro = Math.atan2(Math.sin(b.rumbo - p.rumbo), Math.cos(b.rumbo - p.rumbo));
+    return { ...b, x: p.x + (b.x - p.x) * k, y: p.y + (b.y - p.y) * k, rumbo: p.rumbo + giro * k };
+  });
+}
+
+/** Lo que pasó de un paso al siguiente, para el jugador de `lado`: tus bloques que vacilan, huyen, se rehacen o caen, y los enemigos que huyen. */
+export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado): string[] {
+  const previo = new Map(antes.map((b) => [b.id, b])), avisos: string[] = [];
+  for (const b of ahora) {
+    const p = previo.get(b.id);
+    if (!p || p.estado === b.estado) continue;
+    const quien = `${b.heroe ? '★ ' : ''}${b.nombre}`;
+    if (b.lado !== lado) {
+      if (b.estado === 'desbandada') avisos.push(`¡El enemigo huye! (${quien})`);
+    } else if (b.estado === 'muerto') avisos.push(`${quien} ha caído.`);
+    else if (b.estado === 'desbandada') avisos.push(`¡${quien} huye!`);
+    else if (p.estado === 'desbandada') avisos.push(`${quien} se rehace.`);
+    else if (b.estado === 'vacilante') avisos.push(`${quien} vacila.`);
+  }
+  return avisos;
+}
