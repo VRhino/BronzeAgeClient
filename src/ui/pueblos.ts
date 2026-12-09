@@ -24,7 +24,8 @@ import { ayuda } from './ayuda';
 import { agarre } from './agarre';
 import { columnaALaPuerta, miColumna } from './ejercitos';
 import { dibujarIconoMapa } from '../mundo/iconosMapa';
-import { capaDe, capaDeCultivo, esCultivo, sitiosDeAldea, type Cultivo, type SitiosDeAldea } from '../mundo/fertilidad';
+import { capaDe, capaDeCultivo, esCultivo, sitiosDeAldea, type Cultivo, type OrillaDeAldea, type SitiosDeAldea } from '../mundo/fertilidad';
+import { radioDelMapa } from '../mundo/tamanos';
 import { NOMBRE_DE_CULTIVO } from './capasMapa';
 import type { ContextoFicha, ContextoPlaza, FichaMapaExtra, ObjetoBajoElClic, SubpestanaPlaza } from './ganchos';
 import { cablearEscolta, escolta, htmlMercenariosPuestos, puntosDeEscoltaDelCarro } from './panelMercado';
@@ -756,14 +757,19 @@ function pueblosParaElNivel2(): string {
   return n === 1 ? 'un pueblo activo' : `${n} pueblos activos`;
 }
 
+/** La orilla que guarda la aldea (`ORILLA_RIO` del motor, `junto_al_rio` con el radio de la aldea mayor); 0,75 y 1,5 mientras no lleguen los datos. */
+function orillaDeAldea(): OrillaDeAldea {
+  const o = bloqueDeDatos<{ mediaAnchura?: number; mediaAnchuraNavegable?: number }>('ORILLA_RIO', alLlegarDatos);
+  return { media: Number(o?.mediaAnchura ?? 0.75), mediaNavegable: Number(o?.mediaAnchuraNavegable ?? 1.5), radio: radioDelMapa('aldea', 3) };
+}
+
 /** Dónde cabe la aldea de ese cultivo en esta plaza, con el mapa ya bajado; `null` si aún no está o no trae la capa de fertilidad del cultivo. */
-export
-function sitiosDeLaPlaza(p: ProyeccionJugador, a: Asentamiento, cultivo: Cultivo): SitiosDeAldea | null {
+export function sitiosDeLaPlaza(p: ProyeccionJugador, a: Asentamiento, cultivo: Cultivo): SitiosDeAldea | null {
   const mapa = estadoCliente.mapaCache?.mapa;
   if (!mapa) return null;
   const { fertilidadMinima, separacionAPlaza, separacionAPueblo } = reglasDeAldea();
   const radio = Math.max(...(a.zonaReal ?? []).map((q) => Math.hypot(q.x - a.posicion.x, q.y - a.posicion.y)), 6);
-  return sitiosDeAldea(mapa, { centro: a.posicion, radio, poligono: a.zonaReal, anillo: anilloDeAldea(p, a) }, ocupadosParaAldea(p), fertilidadMinima, { plaza: separacionAPlaza, pueblo: separacionAPueblo }, cultivo);
+  return sitiosDeAldea(mapa, { centro: a.posicion, radio, poligono: a.zonaReal, anillo: anilloDeAldea(p, a), rio: orillaDeAldea() }, ocupadosParaAldea(p), fertilidadMinima, { plaza: separacionAPlaza, pueblo: separacionAPueblo }, cultivo);
 }
 
 function cablearPueblos(c: ContextoPlaza): void {
@@ -839,7 +845,7 @@ function cablearPueblos(c: ContextoPlaza): void {
         // los cuadritos verdes son la tierra buena de SU cultivo (`sitiosDeLaPlaza` con su capa); el modo mapa pone además la capa de
         // fertilidad en ese cultivo si está puesta (0.194.0, Víctor 2026-11-10)
         const sinCapa = capaQueFalta(cult.id);
-        selectorDePunto.abrir?.(sinCapa ? `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}. ${sinCapa}` : `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}: en color, la tierra buena para ${cult.conArticulo} de la zona donde cabe, del amarillo (justa) al verde oscuro (la más fértil) (en gris, buena pero pegada a una plaza o un pueblo). Dentro de los aros rojos no cabe: van alrededor de cada plaza, la tuya también, y de cada pueblo.`, a.posicion, a.zonaReal,
+        selectorDePunto.abrir?.(sinCapa ? `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}. ${sinCapa}` : `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}: en color, la tierra buena para ${cult.conArticulo} de la zona donde cabe, del amarillo (justa) al verde oscuro (la más fértil) (en gris, buena pero pegada a una plaza, un pueblo o un río). Dentro de los aros rojos no cabe: van alrededor de cada plaza, la tuya también, y de cada pueblo.`, a.posicion, a.zonaReal,
           (punto) => c.ejecutar('marcarAldea', { asentamientoId: a.id, heroeId: p.heroeId, punto, cultivo: cult.id }), sitiosDeLaPlaza(p, a, cult.id), cult.id);
         return;
       }

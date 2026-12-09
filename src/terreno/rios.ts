@@ -6,7 +6,7 @@ function distancia(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-function distanciaASegmento(p: Point, a: Point, b: Point): number {
+export function distanciaASegmento(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const largoCuadrado = dx * dx + dy * dy;

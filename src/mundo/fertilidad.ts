@@ -5,6 +5,7 @@
 // para enseñarlos al elegir el sitio y al fundar. El camino hasta la plaza no se puede saber
 // aquí (es el A* del motor): un punto válido puede salir rechazado por eso.
 import type { MapaGenerado, Point, RasterU8 } from '../terreno';
+import { distanciaASegmento } from '../terreno/rios';
 
 /** El cultivo de una aldea (tanda 69, Economia_Construccion §14.0; la cebada y el sésamo desde el motor b55e90f; el ganado, la aldea ganadera,
  * desde el motor 3d05872): cada uno mira su capa de fertilidad, y el ganado la del trigo (pasta donde se daría el trigo). */
@@ -38,7 +39,7 @@ const PASO = 0.5;
 export interface SitiosDeAldea {
   /** Puntos donde la aldea cabría hoy (salvo el camino). */
   validos: (Point & { f: number })[];
-  /** Fértiles, pero demasiado cerca de una plaza o un pueblo. */
+  /** Fértiles, pero demasiado cerca de una plaza, un pueblo o un río. */
   cerca: Point[];
   /** La mejor fertilidad (0..1) entre los válidos; 0 si no hay. */
   mejor: number;
@@ -77,6 +78,9 @@ function dentroDelPoligono(p: Point, poligono: readonly Point[]): boolean {
   return dentro;
 }
 
+/** La orilla que guarda la aldea (`ORILLA_RIO` del motor): la media anchura del cauce, normal y navegable, y el radio de la aldea mayor. */
+export interface OrillaDeAldea { media: number; mediaNavegable: number; radio: number }
+
 /**
  * Los sitios de aldea de una zona: un polígono (la zona real de la plaza) o un círculo (`radio` alrededor de `centro`, la zona al fundar).
  * `ocupados` son las plazas y los pueblos (y obras de pueblo) que se conocen; los que no se ven no cuentan, y el motor sí los mira. `cultivo`
@@ -84,7 +88,7 @@ function dentroDelPoligono(p: Point, poligono: readonly Point[]): boolean {
  */
 export function sitiosDeAldea(
   mapa: MapaGenerado,
-  zona: { centro: Point; radio: number; poligono?: readonly Point[]; anillo?: { desde: number; hasta: number } },
+  zona: { centro: Point; radio: number; poligono?: readonly Point[]; anillo?: { desde: number; hasta: number }; rio?: OrillaDeAldea },
   ocupados: readonly Point[] | { plazas: readonly Point[]; pueblos: readonly Point[] },
   fertilidadMinima: number,
   separacion: number | { plaza: number; pueblo: number },
@@ -102,6 +106,12 @@ export function sitiosDeAldea(
   const sPlaza = (typeof separacion === 'number' ? separacion : separacion.plaza) ** 2, sPueblo = (typeof separacion === 'number' ? separacion : separacion.pueblo) ** 2;
   const aros = [...plazas.map((centro) => ({ centro, radio: Math.sqrt(sPlaza) })), ...pueblos.map((centro) => ({ centro, radio: Math.sqrt(sPueblo) }))]
     .filter(({ centro: c, radio }) => c.x + radio >= caja.x0 && c.x - radio <= caja.x1 && c.y + radio >= caja.y0 && c.y - radio <= caja.y1);
+  // los tramos de río que pueden tocar la caja, con su distancia mínima (media anchura del cauce más lo que mide la aldea mayor)
+  const tramos = zona.rio ? (mapa.rios ?? []).flatMap((rio) => {
+    const limite = (rio.navegable ? zona.rio!.mediaNavegable : zona.rio!.media) + zona.rio!.radio;
+    return rio.puntos.slice(1).map((b, k) => ({ a: rio.puntos[k]!, b, limite }))
+      .filter(({ a, b }) => Math.max(a.x, b.x) + limite >= caja.x0 && Math.min(a.x, b.x) - limite <= caja.x1 && Math.max(a.y, b.y) + limite >= caja.y0 && Math.min(a.y, b.y) - limite <= caja.y1);
+  }) : [];
   const r: SitiosDeAldea = { validos: [], cerca: [], mejor: 0, paso: PASO, aros };
   for (let y = Math.ceil(caja.y0 / PASO) * PASO; y <= caja.y1; y += PASO) {
     for (let x = Math.ceil(caja.x0 / PASO) * PASO; x <= caja.x1; x += PASO) {
@@ -111,7 +121,7 @@ export function sitiosDeAldea(
       if (zona.anillo) { const d = Math.hypot(x - zona.centro.x, y - zona.centro.y); if (d <= zona.anillo.desde || d > zona.anillo.hasta) continue; }
       const f = fertilidadEn(mapa, p, cultivo) ?? 0;
       if (f < fertilidadMinima) continue;
-      if (plazas.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < sPlaza) || pueblos.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < sPueblo)) { r.cerca.push(p); continue; }
+      if (plazas.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < sPlaza) || pueblos.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < sPueblo) || tramos.some((t) => distanciaASegmento(p, t.a, t.b) < t.limite)) { r.cerca.push(p); continue; }
       r.validos.push({ ...p, f });
       r.mejor = Math.max(r.mejor, f);
     }
