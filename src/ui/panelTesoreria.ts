@@ -105,6 +105,9 @@ export function htmlReservaRecursos(c: ContextoPlaza): string {
   return reserva;
 }
 
+/** Las que no se ofrecen al jugador: la Vía Rápida de Construcción (obras al 1 % del tiempo) es de pruebas (Víctor, 2026-12-09). */
+const OCULTAS = new Set(['via_rapida']);
+
 /** Políticas de cargo, en la pestaña «Políticas» de Gobierno (Víctor, 2026-11-04: la reserva pasó al Almacén). */
 export function htmlPoliticas(c: ContextoPlaza): string {
   const { proyeccion: p, asentamiento: a, resideAqui: reside, escapar: e } = c;
@@ -140,7 +143,7 @@ export function htmlPoliticas(c: ContextoPlaza): string {
       }).join('');
       let ofrecidas = '';
       if (titular && mio) {
-        const pool = catalogo.filter((d) => cargo === 'gobernador' || d.cargo === cargo).filter((d) => !activas.some((x) => x.politicaId === d.id));
+        const pool = catalogo.filter((d) => cargo === 'gobernador' || d.cargo === cargo).filter((d) => !activas.some((x) => x.politicaId === d.id) && !OCULTAS.has(d.id));
         const carta = (d: PoliticaDelCatalogo): string => {
             const bloqueo = !puede ? motivo : lleno ? 'Sin slots libres' : '';
             const ajena = cargo === 'gobernador' && d.cargo !== 'gobernador' ? `<span class="politica-pool" title="Del pool de ${e(CARGOS.find((x) => x[0] === d.cargo)?.[1] ?? d.cargo)}">${CARGO_EMBLEMA[d.cargo] ?? ''}</span>` : '';
