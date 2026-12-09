@@ -1,6 +1,6 @@
 // Lo que el cliente saca de los pasos del servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.4), puro: los bloques entre los dos
 // últimos pasos, para que se muevan suaves y no a saltos de 250 ms, y los avisos que deja cada paso nuevo.
-import type { BloqueVisto, Lado } from '../../servidor-batalla/protocolo';
+import type { BloqueVisto, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
 
 /** Un paso tal como llegó: cuándo (ms, `performance.now()`) y sus bloques. */
 export interface Toma {
@@ -20,6 +20,21 @@ export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[]
     const giro = Math.atan2(Math.sin(b.rumbo - p.rumbo), Math.cos(b.rumbo - p.rumbo));
     return { ...b, x: p.x + (b.x - p.x) * k, y: p.y + (b.y - p.y) * k, rumbo: p.rumbo + giro * k };
   });
+}
+
+/** Cómo llama el jugador de `lado` a un suministro: el suyo, el del enemigo o el del centro. */
+export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.id === 'centro' ? 'el suministro del centro' : s.id === lado ? 'tu suministro' : 'el suministro enemigo');
+
+/** Los avisos de los suministros, de un paso al siguiente: el que cambia de dueño y el que el enemigo empieza a tomarte. */
+export function avisosDeSuministros(antes: SuministroVisto[], ahora: SuministroVisto[], lado: Lado): string[] {
+  const previo = new Map(antes.map((s) => [s.id, s])), avisos: string[] = [];
+  for (const s of ahora) {
+    const p = previo.get(s.id), nombre = nombreDelSuministro(s, lado);
+    if (!p) continue;
+    if (s.dueno !== p.dueno) avisos.push(s.dueno === lado ? `Has tomado ${nombre}.` : `El enemigo ha tomado ${nombre}.`);
+    else if (s.tomando && s.tomando !== lado && p.tomando !== s.tomando && s.dueno === lado) avisos.push(`El enemigo está tomando ${nombre}.`);
+  }
+  return avisos;
 }
 
 /** Lo que pasó de un paso al siguiente, para el jugador de `lado`: tus bloques que vacilan, huyen, se rehacen o caen, y los enemigos que huyen. */

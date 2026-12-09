@@ -16,7 +16,7 @@ import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { ZONA } from '../src/batalla/campo/generador';
 import { bajasPorEscuadra, crearBatalla, participantesDe, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { VERSION, type BloqueVisto, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
-import { desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
+import { desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, pisable, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -60,7 +60,10 @@ const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele) => {
 export async function arrancarServidor(puerto: number, secreto: string, registro: (s: string) => void = console.log): Promise<{ puerto: number; cerrar: () => Promise<void> }> {
   const salas = new Map<string, Sala>();
 
-  const pasoDe = (s: Sala): Paso => ({ fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.map(visto) });
+  const pasoDe = (s: Sala): Paso => ({
+    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.map(visto),
+    suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
+  });
 
   function abrir(id: string, m: Extract<DelRele, { ticket: string }>, rele: WebSocket): Sala {
     const ticket = fromBinary(BattleTicketSchema, deB64(m.ticket)), asignacion = fromBinary(BattleServerAssignmentSchema, deB64(m.asignacion));
@@ -74,6 +77,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     salas.set(id, sala);
     // el mismo campo que pinta el cliente: lo que se ve como agua honda o acantilado no se pisa (§3.1)
     sala.batalla.noSePisa = { lado: campo.lado, celda: campo.celdaZonas, n: campo.nZonas, celdas: campo.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? 1 : 0)) };
+    // el del centro, si cae en agua honda o en un acantilado, no se pone (las placas siempre se pisan)
+    sala.batalla.suministros = sala.batalla.suministros?.filter((x) => pisable(sala.batalla, x));
     registro(`${id}: abierta (${campo.informe.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }

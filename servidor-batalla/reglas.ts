@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
-// desengancharse con castigo, el tiro, las formaciones, el aura del héroe y el terreno que no se pisa (agua honda y acantilado).
+// desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado) y los puntos de suministro.
 import type { EstadoBloque, Lado } from './protocolo';
 
 export interface PorTipo {
@@ -65,6 +65,8 @@ export interface Bloque {
   iniciales: number;
   /** El daño recibido que aún no llega a una baja. */
   herida: number;
+  /** Lo curado en un suministro que aún no llega a un hombre entero. */
+  curado?: number;
   moral: number;
   moralInicial: number;
   estado: EstadoBloque;
@@ -101,6 +103,19 @@ export interface Batalla {
   /** Lo que no se pisa (§3.1): el agua honda y el acantilado del campo del servidor, por celdas de `celda` m desde la esquina (−lado/2,
    * −lado/2); 1, no se pisa. Sin rejilla, todo se pisa. */
   noSePisa?: { lado: number; celda: number; n: number; celdas: Uint8Array };
+  /** Los puntos de suministro (como los de Conquest): curan a los bloques de su dueño y se conquistan. */
+  suministros?: Suministro[];
+}
+
+/** Un punto de suministro: su dueño (null, de nadie), lo que lleva tomado (0-100) y quién lo toma, y si está disputado (los dos bandos dentro). */
+export interface Suministro {
+  id: string;
+  x: number;
+  y: number;
+  dueno: Lado | null;
+  progreso: number;
+  tomando: Lado | null;
+  disputado: boolean;
 }
 
 /** ¿Se puede pisar (x, y)? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
@@ -133,6 +148,10 @@ export const REGLAS = {
   desenganche: { dura: 3, alcance: 5 },
   // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
+  // los suministros (Víctor, 2026-12-09: «curar el 10 % de la vida de las unidades aliadas dentro… y se pueden conquistar»). El ritmo, el
+  // 10 % de la vida de todo el bloque por minuto, y el radio, 20 m al centro del bloque (los 10 de Conquest son para un héroe), por ajustar
+  // jugando. La toma, la de Conquest: 1 % por segundo sin el dueño dentro (100 s); si entra el dueño, vuelve a 0; disputado, se para.
+  suministro: { radio: 20, cura: 0.1, toma: 1 },
 };
 
 const VELOCIDAD_CABALLERIA = 60;
@@ -488,7 +507,34 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       if (b.heroe) for (const o of bs) if (o !== b && o.lado === b.lado && enCampo(o)) o.moral = Math.max(0, o.moral - m.heroeHuye * (1.2 - 0.1 * o.tropa.tier));
     } else b.estado = b.moral >= m.firme ? 'firme' : 'vacilante';
   }
+  for (const s of batalla.suministros ?? []) suministrar(bs, s, dt);
   batalla.t += dt;
+}
+
+/** Un paso de un suministro: con un solo bando dentro, si es el dueño cura a sus bloques (primero la herida, luego devuelve hombres, hasta los
+ * que tenía) y, si no, lo va tomando. */
+function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
+  const r = REGLAS.suministro, dentro = bs.filter((b) => activo(b) && Math.hypot(b.x - s.x, b.y - s.y) <= r.radio);
+  const lados = new Set(dentro.map((b) => b.lado));
+  s.disputado = lados.size === 2;
+  s.tomando = null;
+  if (s.dueno && lados.has(s.dueno)) s.progreso = 0;
+  if (lados.size !== 1) return;
+  const [lado] = lados as Set<Lado>;
+  if (lado === s.dueno) {
+    for (const b of dentro) {
+      const vida = b.tropa.combate.vida;
+      let cura = (r.cura * b.iniciales * vida * dt) / 60 + (b.curado ?? 0);
+      const herida = Math.min(b.herida, cura);
+      [b.herida, cura] = [b.herida - herida, cura - herida];
+      const hombres = Math.min(b.iniciales - b.soldados, Math.floor(cura / vida));
+      [b.soldados, b.curado] = [b.soldados + hombres, b.soldados + hombres < b.iniciales ? cura - hombres * vida : 0];
+    }
+    return;
+  }
+  s.tomando = lado;
+  s.progreso = Math.min(100, s.progreso + r.toma * dt);
+  if (s.progreso >= 100) [s.dueno, s.progreso, s.tomando] = [lado, 0, null];
 }
 
 /** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante; si se acaba el tiempo, el defensor. */

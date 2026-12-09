@@ -1,15 +1,17 @@
 // La batalla en el cliente (docs/Analisis_Batallas_Bandidos.md, fases 0 y 1): el campo de la mesa (`vistaCampo.ts`) con los bloques como
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para.
-// F1-F5 (o los botones), la formación de los elegidos. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
+// F1-F5 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
+// puntos de suministro con su bandera del color de su dueño. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
-import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type Fin, type Paso } from '../../servidor-batalla/protocolo';
+import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
 import { soldado, Tropel } from '../mundo3d/figuras';
-import { avisosDe, entre, type Toma } from './estado';
+import { avisosDe, avisosDeSuministros, entre, nombreDelSuministro, type Toma } from './estado';
+import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
 
 /** El paso del servidor (s): se pinta uno por detrás, entre los dos últimos. */
@@ -36,7 +38,7 @@ export interface Opciones {
 export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   caja.innerHTML = `<div class="batalla-campo" style="position:absolute;inset:0"></div>
     <div class="batalla-hud" style="position:absolute;top:8px;left:8px;padding:8px 12px;background:#0009;color:#fff;font:14px sans-serif;border-radius:6px;max-width:320px">
-      <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div>
+      <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div><div class="batalla-suministros" style="margin-top:6px"></div>
       <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
       <button class="batalla-listo" type="button" style="margin-top:6px;display:none">Listo</button>
       <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
@@ -77,6 +79,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const p = m.campo.spawns[m.campo.lado];
       circulo.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + 1, p.y);
       circulo.scale.setScalar(m.campo.despliegue);
+      minimapa.orientar(p, m.campo.spawns[m.campo.lado === 'atacante' ? 'defensor' : 'atacante']);
     }
     else if ('paso' in m) paso = m.paso;
     else if ('fin' in m) acabar(m.fin);
@@ -85,6 +88,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!paso || !('campo' in m || 'paso' in m)) return;
     [antes, ahora] = [ahora, { t: performance.now(), bloques: paso.bloques }];
     if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado)) avisar(a);
+    if (info) for (const a of avisosDeSuministros(suministros, paso.suministros, info.lado)) avisar(a);
+    suministros = paso.suministros;
+    pintarSuministros();
     hud(paso.bloques);
   };
   // cada cuadro, los bloques entre los dos últimos pasos
@@ -92,7 +98,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let cuadro = requestAnimationFrame(function pintar() {
     const t = performance.now(), dt = Math.min(0.1, (t - ultimo) / 1000);
     ultimo = t;
-    if (ahora) pintarBloques(entre(antes, ahora, t - 1000 * PASO_S), dt);
+    if (ahora) {
+      const bloques = entre(antes, ahora, t - 1000 * PASO_S);
+      pintarBloques(bloques, dt);
+      minimapa.pintar(bloques, suministros, elegidos, { x: vista.mandos.target.x, y: vista.mandos.target.z });
+    }
     cuadro = requestAnimationFrame(pintar);
   });
 
@@ -122,6 +132,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   circulo.renderOrder = 11;
   circulo.visible = false;
   vista.escena.add(circulo);
+  /** El minimapa: un clic mueve la cámara, sin girarla, para que mire a ese punto. */
+  const minimapa = new Minimapa(campo, (p) => {
+    const t = vista.mandos.target, dx = p.x - t.x, dz = p.y - t.z, dy = alturaDelCampo(campo, p.x, p.y) - t.y;
+    t.set(p.x, t.y + dy, p.y);
+    vista.camara.position.x += dx;
+    vista.camara.position.y += dy;
+    vista.camara.position.z += dz;
+  });
+  caja.append(minimapa.lienzo);
+  /** Los suministros del último paso y, por cada uno, su bandera en el campo (el aro de su zona, el mástil y el paño). */
+  let suministros: SuministroVisto[] = [];
+  const banderas = new Map<string, { aro: THREE.Mesh; pano: THREE.Mesh }>();
   const tecla = (e: KeyboardEvent) => {
     if (e.key.toLowerCase() === 'h') ordenar({ alto: true });
     const f = FORMACION[Number(e.key.slice(1)) - 1];
@@ -211,6 +233,31 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     tropel.pintar([{ figuras }]);
   }
 
+  /** Las banderas de los suministros, del color de su dueño (blanca si es de nadie). */
+  function pintarSuministros(): void {
+    for (const s of suministros) {
+      let b = banderas.get(s.id);
+      if (!b) {
+        const h = alturaDelCampo(campo, s.x, s.y), grupo = new THREE.Group();
+        const aro = new THREE.Mesh(new THREE.RingGeometry(s.radio - 0.8, s.radio, 64), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        aro.rotation.x = -Math.PI / 2;
+        aro.position.y = 0.6;
+        aro.renderOrder = 9;
+        const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 7), new THREE.MeshLambertMaterial({ color: 0x6b4a2a }));
+        mastil.position.y = 3.5;
+        const pano = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 0.06), new THREE.MeshLambertMaterial());
+        pano.position.set(1.2, 6.2, 0);
+        grupo.add(aro, mastil, pano);
+        grupo.position.set(s.x, h, s.y);
+        vista.escena.add(grupo);
+        banderas.set(s.id, (b = { aro, pano }));
+      }
+      const color = s.dueno ? COLOR[s.dueno] : 0xeeeeee;
+      (b.pano.material as THREE.MeshLambertMaterial).color.setHex(color);
+      (b.aro.material as THREE.MeshBasicMaterial).color.setHex(s.disputado ? 0xffd23f : color);
+    }
+  }
+
   /** La barra de moral encima del bloque: verde firme, amarilla si vacila, roja si huye. */
   function barra(b: BloqueVisto, vivo: boolean): void {
     let r = barras.get(b.id);
@@ -249,6 +296,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     // los botones solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const botones = puedenFormar().map((f) => `<button type="button" data-f="${f}">${nombreDe(f)} (F${FORMACION.findIndex(([x]) => x === f) + 1})</button>`).join('');
     if ($('.batalla-formaciones').innerHTML !== botones) $('.batalla-formaciones').innerHTML = botones;
+    // los suministros que alguien está tomando o que están disputados
+    $('.batalla-suministros').innerHTML = info ? suministros.filter((s) => s.tomando || s.disputado).map((s) => {
+      const nombre = nombreDelSuministro(s, info!.lado);
+      return `<div>${s.disputado ? `Se lucha por ${nombre}` : `${s.tomando === info!.lado ? 'Tomas' : 'El enemigo toma'} ${nombre}: ${s.progreso} %`}</div>`;
+    }).join('') : '';
   }
 
   function acabar(f: Fin): void {

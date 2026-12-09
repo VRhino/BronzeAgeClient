@@ -1,0 +1,105 @@
+// El minimapa de la batalla, arriba a la derecha: el terreno del área jugable (pintado una vez), los suministros con lo que llevan tomado,
+// los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
+import type { BloqueVisto, SuministroVisto } from '../../servidor-batalla/protocolo';
+import { ZONA, zonaDelCampo, type Campo } from './campo/generador';
+
+const LADO_PX = 200;
+const COLOR_ZONA: Record<number, string> = {
+  [ZONA.llano]: '#6b8a3a', [ZONA.colina]: '#8a9550', [ZONA.bosqueClaro]: '#4a7330', [ZONA.bosqueCerrado]: '#2e5222', [ZONA.arena]: '#cdb57a',
+  [ZONA.somero]: '#6fa6c9', [ZONA.honda]: '#2c5d8a', [ZONA.camino]: '#9a7b4f', [ZONA.acantilado]: '#6b6b6b',
+};
+const COLOR_LADO = { atacante: '#e0503a', defensor: '#4a7be0' } as const;
+
+export class Minimapa {
+  readonly lienzo = document.createElement('canvas');
+  private readonly fondo = document.createElement('canvas');
+  private readonly escala: number;
+  /** El giro del minimapa (rad): el campo se gira esto alrededor de su centro. */
+  private giro = 0;
+
+  /** `alClicar` recibe el punto del campo (m) en el que se hizo clic. */
+  constructor(private readonly campo: Campo, alClicar: (p: { x: number; y: number }) => void) {
+    this.escala = LADO_PX / campo.jugable;
+    for (const c of [this.lienzo, this.fondo]) [c.width, c.height] = [LADO_PX, LADO_PX];
+    this.lienzo.style.cssText = `position:absolute;top:8px;right:8px;width:${LADO_PX}px;height:${LADO_PX}px;border:2px solid #0009;border-radius:4px;cursor:pointer`;
+    this.pintarFondo();
+    this.lienzo.onclick = (e) => {
+      const r = this.lienzo.getBoundingClientRect();
+      alClicar(this.alCampo(((e.clientX - r.left) * LADO_PX) / r.width, ((e.clientY - r.top) * LADO_PX) / r.height));
+    };
+  }
+
+  /** Gira el minimapa para que de `desde` a `hacia` (m del campo) se vaya hacia arriba. */
+  orientar(desde: { x: number; y: number }, hacia: { x: number; y: number }): void {
+    this.giro = -Math.PI / 2 - Math.atan2(hacia.y - desde.y, hacia.x - desde.x);
+    this.pintarFondo();
+  }
+
+  private pintarFondo(): void {
+    const campo = this.campo, g = this.fondo.getContext('2d')!, imagen = g.createImageData(LADO_PX, LADO_PX);
+    for (let j = 0; j < LADO_PX; j++) for (let i = 0; i < LADO_PX; i++) {
+      const p = this.alCampo(i + 0.5, j + 0.5), hex = COLOR_ZONA[zonaDelCampo(campo, p.x, p.y)] ?? '#6b8a3a', k = 4 * (j * LADO_PX + i);
+      for (let c = 0; c < 3; c++) imagen.data[k + c] = parseInt(hex.slice(1 + 2 * c, 3 + 2 * c), 16);
+      imagen.data[k + 3] = 255;
+    }
+    g.putImageData(imagen, 0, 0);
+  }
+
+  private alCampo(px: number, py: number) {
+    const u = px / this.escala - this.campo.jugable / 2, v = py / this.escala - this.campo.jugable / 2, c = Math.cos(-this.giro), s = Math.sin(-this.giro);
+    return { x: u * c - v * s, y: u * s + v * c };
+  }
+
+  private alLienzo(x: number, y: number) {
+    const c = Math.cos(this.giro), s = Math.sin(this.giro);
+    return { px: (x * c - y * s + this.campo.jugable / 2) * this.escala, py: (x * s + y * c + this.campo.jugable / 2) * this.escala };
+  }
+
+  /** Cada cuadro: los suministros (un círculo del color de su dueño, gris si es de nadie, con un arco de lo tomado), los bloques (su
+   * rectángulo, amarillo si está elegido, apagado si huye) y la cámara (una cruz blanca). */
+  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], elegidos: Set<string>, camara: { x: number; y: number }): void {
+    const g = this.lienzo.getContext('2d')!;
+    g.drawImage(this.fondo, 0, 0);
+    for (const s of suministros) {
+      const { px, py } = this.alLienzo(s.x, s.y), r = Math.max(4, s.radio * this.escala);
+      g.beginPath();
+      g.arc(px, py, r, 0, 2 * Math.PI);
+      g.fillStyle = s.dueno ? `${COLOR_LADO[s.dueno]}66` : '#ffffff44';
+      g.fill();
+      g.lineWidth = 1.5;
+      g.strokeStyle = s.disputado ? '#ffd23f' : '#fff';
+      g.stroke();
+      if (s.tomando && s.progreso > 0) {
+        g.beginPath();
+        g.arc(px, py, r + 2, -Math.PI / 2, -Math.PI / 2 + (2 * Math.PI * s.progreso) / 100);
+        g.lineWidth = 3;
+        g.strokeStyle = COLOR_LADO[s.tomando];
+        g.stroke();
+      }
+    }
+    for (const b of bloques) {
+      if (b.estado === 'muerto' || b.estado === 'fuera') continue;
+      const { px, py } = this.alLienzo(b.x, b.y);
+      g.save();
+      g.translate(px, py);
+      g.rotate(b.rumbo + this.giro);
+      g.globalAlpha = b.estado === 'desbandada' ? 0.5 : 1;
+      g.fillStyle = elegidos.has(b.id) ? '#ffd23f' : COLOR_LADO[b.lado];
+      const fondo = Math.max(4, b.fondo * this.escala), frente = Math.max(7, b.frente * this.escala);
+      g.fillRect(-fondo / 2, -frente / 2, fondo, frente);
+      g.lineWidth = 1;
+      g.strokeStyle = '#000';
+      g.strokeRect(-fondo / 2, -frente / 2, fondo, frente);
+      g.restore();
+    }
+    const { px, py } = this.alLienzo(camara.x, camara.y);
+    g.strokeStyle = '#fff';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(px - 5, py);
+    g.lineTo(px + 5, py);
+    g.moveTo(px, py - 5);
+    g.lineTo(px, py + 5);
+    g.stroke();
+  }
+}

@@ -1,11 +1,21 @@
 // El movimiento suave y los avisos de la batalla en el cliente (`src/batalla/estado.ts`).
 import { describe, expect, test } from 'vitest';
-import { avisosDe, entre } from '../src/batalla/estado';
-import type { BloqueVisto } from '../servidor-batalla/protocolo';
+import { avisosDe, avisosDeSuministros, entre } from '../src/batalla/estado';
+import type { BloqueVisto, SuministroVisto } from '../servidor-batalla/protocolo';
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false,
   soldados: 25, moral: 100, estado: 'firme', ...extra,
+});
+
+const suministro = (extra: Partial<SuministroVisto> = {}): SuministroVisto => ({ id: 'centro', x: 0, y: 0, radio: 20, dueno: null, progreso: 0, tomando: null, disputado: false, ...extra });
+
+test('los avisos de los suministros: cambian de dueño o el enemigo empieza a tomar uno tuyo', () => {
+  expect(avisosDeSuministros([suministro()], [suministro({ dueno: 'atacante' })], 'atacante')).toEqual(['Has tomado el suministro del centro.']);
+  expect(avisosDeSuministros([suministro({ id: 'atacante', dueno: 'atacante' })], [suministro({ id: 'atacante', dueno: 'defensor' })], 'atacante')).toEqual(['El enemigo ha tomado tu suministro.']);
+  const mio = suministro({ id: 'atacante', dueno: 'atacante' }), tomando = { ...mio, tomando: 'defensor' as const, progreso: 1 };
+  expect(avisosDeSuministros([mio], [tomando], 'atacante')).toEqual(['El enemigo está tomando tu suministro.']);
+  expect(avisosDeSuministros([tomando], [{ ...tomando, progreso: 2 }], 'atacante')).toEqual([]);
 });
 
 describe('la batalla en el cliente', () => {

@@ -28,6 +28,32 @@ const correr = (b: Batalla, segundos: number) => {
 };
 
 describe('las reglas de la batalla', () => {
+  test('el suministro: cura un 10 % de la vida por minuto a los suyos, se toma en 100 s y, disputado, ni cura ni se toma', () => {
+    const s = { id: 's', x: 0, y: 0, dueno: 'atacante' as const, progreso: 0, tomando: null, disputado: false };
+    const a = bloque('a', 'atacante', 0, 0, 0, { soldados: 20, iniciales: 25 }), b = batalla(a);
+    b.suministros = [s];
+    correr(b, 60);
+    expect(a.soldados).toBe(22); // 2,5 hombres en un minuto
+    a.soldados = 25;
+    correr(b, 60);
+    expect(a.soldados).toBe(25); // no pasa de los que tenía
+    const d = bloque('d', 'defensor', 10, 0, Math.PI, { mando: { humano: 'bea' } });
+    b.bloques.push(d);
+    a.x = 90; // el atacante se va: el defensor lo toma
+    correr(b, 50);
+    expect([s.tomando, Math.round(s.progreso)]).toEqual(['defensor', 50]);
+    d.x = 5;
+    a.x = 10; // los dos dentro: disputado y parado
+    a.soldados = 20;
+    const p = s.progreso;
+    correr(b, 10);
+    expect([s.disputado, s.progreso, a.soldados]).toEqual([true, 0, 20]); // el dueño dentro lo devuelve a 0
+    a.x = 90;
+    correr(b, 101);
+    expect([s.dueno, s.progreso]).toEqual(['defensor', 0]);
+    expect(p).toBeGreaterThan(0);
+  });
+
   test('lo que no se pisa: no se manda ahí, y el que va hacia ello se para en la orilla', () => {
     // una franja de agua honda de x = 20 a x = 40 (celdas de 4 m en un campo de 200)
     const celdas = new Uint8Array(50 * 50);

@@ -129,8 +129,15 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     }
   }
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;
+  const suministro = (id: string, p: { x: number; y: number }, dueno: Lado | null) => ({ id, x: p.x, y: p.y, dueno, progreso: 0, tomando: null, disputado: false });
   return {
     bloques: [...porLado.atacante, ...porLado.defensor],
+    // uno en cada placa y otro de nadie en medio
+    suministros: [
+      suministro('atacante', spawns.atacante, 'atacante'),
+      suministro('centro', { x: (spawns.atacante.x + spawns.defensor.x) / 2, y: (spawns.atacante.y + spawns.defensor.y) / 2 }, null),
+      suministro('defensor', spawns.defensor, 'defensor'),
+    ],
     t: 0,
     jugable,
     duracion: Math.max(60, (t.reglas?.duracionMaximaSegundos ?? 900) - MARGEN_S),

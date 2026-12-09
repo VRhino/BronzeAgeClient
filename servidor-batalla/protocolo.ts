@@ -35,6 +35,19 @@ export interface Paso {
   /** Cuándo acaba la fase (ms de reloj), o null si no tiene plazo. */
   plazo: number | null;
   bloques: BloqueVisto[];
+  suministros: SuministroVisto[];
+}
+
+/** Un punto de suministro: dónde y su radio (m), su dueño (null, de nadie), lo tomado (0-100) y por quién, y si están los dos bandos dentro. */
+export interface SuministroVisto {
+  id: string;
+  x: number;
+  y: number;
+  radio: number;
+  dueno: Lado | null;
+  progreso: number;
+  tomando: Lado | null;
+  disputado: boolean;
 }
 
 export interface CampoDeBatalla extends Paso {
