@@ -51,7 +51,7 @@ import { minutosHerido } from './ui/panelHeroe';
 import { baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
 import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
 import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, type CapasTematicas } from './render';
-import { capasDelMapa, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
+import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
 import { cablearCapas, cultivoVisible, htmlCapas } from './ui/capasMapa';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from './paletas';
 import type { Alijo, Asentamiento, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, EscenaCampamento, Faccion, ParamsCrearHeroe, PuebloDeMapa, Sigilo } from './tiposDominio';
@@ -2168,7 +2168,12 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
     ctx.setLineDash([]);
   }
   // y encima los aros de separación de las plazas (la propia también) y los pueblos, para ver por qué un sitio no vale
-  if (eleccionEnMapa?.sitios) { pintarSitiosDeAldea(ctx, eleccionEnMapa.sitios, escala); pintarArosDeAldea(ctx, eleccionEnMapa.sitios, escala); }
+  // Los cuadritos buenos llevan el color de su fertilidad en la capa de su cultivo (la rampa de la capa de fertilidad del mapa).
+  if (eleccionEnMapa?.sitios) {
+    const minima = reglasDeAldea().fertilidadMinima;
+    pintarSitiosDeAldea(ctx, eleccionEnMapa.sitios, escala, (f) => { const [r, g, b] = colorDeFertilidad(f, minima); return `rgba(${r}, ${g}, ${b}, 0.9)`; });
+    pintarArosDeAldea(ctx, eleccionEnMapa.sitios, escala);
+  }
   // con la Caravana de Fundación (o el panel ⌂ abierto), dónde se fundaría y dónde no: a esta escala se ven los círculos de los campamentos
   const pos = estadoCliente.modoFundacionActivo ? estadoCliente.posicionFundacion : null;
   if (pos) {

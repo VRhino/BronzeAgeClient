@@ -262,6 +262,7 @@ describe('los sitios de la aldea, con la tierra de su cultivo', () => {
     expect(vid.validos.length).toBeGreaterThan(0);
     expect(vid.validos.every((q) => q.x >= 5)).toBe(true);
     expect(vid.mejor).toBeCloseTo(200 / 255);
+    expect(vid.validos.every((q) => q.f === 200 / 255)).toBe(true);
     expect(sitiosDeAldea(mapa, zona, [], 0.3, 1, 'oliva')!.validos).toHaveLength(0);
   });
 

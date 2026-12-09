@@ -37,7 +37,7 @@ const PASO = 0.5;
 
 export interface SitiosDeAldea {
   /** Puntos donde la aldea cabría hoy (salvo el camino). */
-  validos: Point[];
+  validos: (Point & { f: number })[];
   /** Fértiles, pero demasiado cerca de una plaza o un pueblo. */
   cerca: Point[];
   /** La mejor fertilidad (0..1) entre los válidos; 0 si no hay. */
@@ -112,7 +112,7 @@ export function sitiosDeAldea(
       const f = fertilidadEn(mapa, p, cultivo) ?? 0;
       if (f < fertilidadMinima) continue;
       if (plazas.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < sPlaza) || pueblos.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < sPueblo)) { r.cerca.push(p); continue; }
-      r.validos.push(p);
+      r.validos.push({ ...p, f });
       r.mejor = Math.max(r.mejor, f);
     }
   }
@@ -135,20 +135,23 @@ export function pintarArosDeAldea(ctx: CanvasRenderingContext2D, s: SitiosDeAlde
   ctx.restore();
 }
 
-/** Pinta los sitios sobre el mapa (en `escala` px por unidad): los válidos en verde, los fértiles pero cerca de algo en gris. Cada mancha lleva un
+/** Pinta los sitios sobre el mapa (en `escala` px por unidad): los válidos en verde (o, con `colorDe`, del color de su fertilidad), los fértiles
+ * pero cerca de algo en gris. Cada mancha lleva un
  * borde oscuro (0.194.0: sobre el pasto verde del modo mapa el verde solo apenas se veía): primero los cuadritos un poco más grandes en oscuro y
  * encima los de color, así el borde queda solo alrededor de la mancha. */
-export function pintarSitiosDeAldea(ctx: CanvasRenderingContext2D, s: SitiosDeAldea, escala: number): void {
+export function pintarSitiosDeAldea(ctx: CanvasRenderingContext2D, s: SitiosDeAldea, escala: number, colorDe?: (f: number) => string): void {
   const lado = Math.max(1.5, s.paso * escala);
   const borde = Math.max(1, Math.min(2.5, lado * 0.25));
-  const capa = (puntos: Point[], color: string, oscuro: string): void => {
+  const capa = <T extends Point>(puntos: T[], color: string | ((p: T) => string), oscuro: string): void => {
     ctx.fillStyle = oscuro;
     for (const p of puntos) ctx.fillRect(p.x * escala - lado / 2 - borde, p.y * escala - lado / 2 - borde, lado + 2 * borde, lado + 2 * borde);
-    ctx.fillStyle = color;
-    for (const p of puntos) ctx.fillRect(p.x * escala - lado / 2, p.y * escala - lado / 2, lado, lado);
+    for (const p of puntos) {
+      ctx.fillStyle = typeof color === 'string' ? color : color(p);
+      ctx.fillRect(p.x * escala - lado / 2, p.y * escala - lado / 2, lado, lado);
+    }
   };
   ctx.save();
   capa(s.cerca, 'rgba(176, 172, 160, 0.7)', 'rgba(40, 36, 30, 0.75)');
-  capa(s.validos, 'rgba(96, 226, 92, 0.78)', 'rgba(10, 46, 16, 0.9)');
+  capa(s.validos, colorDe ? (p) => colorDe(p.f) : 'rgba(96, 226, 92, 0.78)', 'rgba(10, 46, 16, 0.9)');
   ctx.restore();
 }
