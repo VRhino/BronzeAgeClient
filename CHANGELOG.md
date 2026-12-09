@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.256.1] — 2026-12-09 · El toque en el mapa cae donde pones el dedo · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En el móvil en horizontal, tocar el mapa elige el sitio que tienes bajo el dedo. Antes caía más cerca del centro de la pantalla, y por eso una aldea puesta en un sitio de color podía no caber donde la pusiste.
+- Arrastrar el mapa con el dedo lo mueve al mismo paso que el dedo.
+
+- `ui/pantallaMapa.ts`: el `zoom: 0.6` de `.mapa-screen` en el móvil apaisado hace que `getBoundingClientRect` y el puntero vayan en px de
+  pantalla y `clientWidth` en px del lienzo; `desdeElCentro` y `pxDeLienzo` (`ui/geometriaVista.ts`) pasan el toque y el arrastre a px del
+  lienzo. Prueba en `pruebas/toqueConZoom.test.ts`.
+
 ## [0.256.0] — 2026-12-09 · Los aros de la aldea al elegir su sitio · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
