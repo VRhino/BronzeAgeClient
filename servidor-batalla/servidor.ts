@@ -13,6 +13,7 @@ import {
   type BattleResult, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
+import { ZONA } from '../src/batalla/campo/generador';
 import { bajasPorEscuadra, crearBatalla, participantesDe, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { VERSION, type BloqueVisto, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
 import { desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
@@ -71,6 +72,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fin: null, resultado: null,
     };
     salas.set(id, sala);
+    // el mismo campo que pinta el cliente: lo que se ve como agua honda o acantilado no se pisa (§3.1)
+    sala.batalla.noSePisa = { lado: campo.lado, celda: campo.celdaZonas, n: campo.nZonas, celdas: campo.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? 1 : 0)) };
     registro(`${id}: abierta (${campo.informe.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }

@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { combatientes, danoDeTiro, desplegar, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { pisable, combatientes, danoDeTiro, desplegar, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -28,6 +28,21 @@ const correr = (b: Batalla, segundos: number) => {
 };
 
 describe('las reglas de la batalla', () => {
+  test('lo que no se pisa: no se manda ahí, y el que va hacia ello se para en la orilla', () => {
+    // una franja de agua honda de x = 20 a x = 40 (celdas de 4 m en un campo de 200)
+    const celdas = new Uint8Array(50 * 50);
+    for (let j = 0; j < 50; j++) for (let i = 30; i < 35; i++) celdas[j * 50 + i] = 1;
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    b.noSePisa = { lado: 200, celda: 4, n: 50, celdas };
+    expect(pisable(b, { x: 30, y: 0 })).toBe(false);
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 30, y: 0 } })).toBe('no_se_pisa');
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 60, y: 0 } })).toBeNull();
+    correr(b, 20);
+    expect(a.x).toBeLessThan(20);
+    expect(a.x).toBeGreaterThan(17);
+    expect(a.orden).toEqual({ quieto: true });
+  });
+
   test('mover: andando a velocidad/20 m/s, en línea recta, y se para al llegar', () => {
     const a = bloque('a', 'atacante', 0, 0, 0);
     const b = batalla(a);

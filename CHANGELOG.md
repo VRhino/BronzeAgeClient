@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.8] — 2026-12-09 · Batallas, fase 1: el agua honda y el acantilado no se pisan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, el agua honda y los acantilados ya no se pueden cruzar: tus bloques se paran en la orilla o al pie del cortado, y si mandas a uno ahí te avisa.
+
+- `servidor-batalla/reglas.ts` (§3.1, decisión de Víctor «si hace falta»): `Batalla.noSePisa`, una rejilla de celdas, y `pisable`. `ordenar` y
+  `desplegar` rechazan un destino que no se pisa (`no_se_pisa`), y `andar` para el bloque antes de que su centro entre (también al
+  huir). Sin buscar camino: shortcut en `andar`.
+- `servidor.ts`: la rejilla sale de las zonas `honda` y `acantilado` del mismo campo que pinta el cliente. `protocolo.ts` y `vista.ts`:
+  el rechazo nuevo y su texto.
+
 ## [0.257.7] — 2026-12-09 · Batallas, fase 1: el lote contra los números y los bloques anchos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

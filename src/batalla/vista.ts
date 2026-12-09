@@ -280,4 +280,5 @@ const RECHAZO = {
   no_existe: 'Ese bloque ya no está.',
   formacion_no_permitida: 'Ese bloque no sabe formar así.',
   fuera_del_despliegue: 'Ahí no: despliega dentro del círculo de tu placa.',
+  no_se_pisa: 'Ahí no se puede ir: es agua honda o un acantilado.',
 } as const;

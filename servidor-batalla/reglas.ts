@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
-// desengancharse con castigo, el tiro, las formaciones y el aura del héroe.
+// desengancharse con castigo, el tiro, las formaciones, el aura del héroe y el terreno que no se pisa (agua honda y acantilado).
 import type { EstadoBloque, Lado } from './protocolo';
 
 export interface PorTipo {
@@ -98,6 +98,17 @@ export interface Batalla {
   duracion: number;
   /** Hacia dónde huye cada bando (unitario): hacia el borde de detrás de su placa. */
   huida: Record<Lado, P>;
+  /** Lo que no se pisa (§3.1): el agua honda y el acantilado del campo del servidor, por celdas de `celda` m desde la esquina (−lado/2,
+   * −lado/2); 1, no se pisa. Sin rejilla, todo se pisa. */
+  noSePisa?: { lado: number; celda: number; n: number; celdas: Uint8Array };
+}
+
+/** ¿Se puede pisar (x, y)? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
+export function pisable(batalla: Batalla, p: P): boolean {
+  const r = batalla.noSePisa;
+  if (!r) return true;
+  const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);
+  return i < 0 || j < 0 || i >= r.n || j >= r.n || r.celdas[j * r.n + i] === 0;
 }
 
 /** Las cifras de §3, primer borrador por ajustar jugando. */
@@ -254,7 +265,7 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue';
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa';
 
 /** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera a 60 m o menos de la placa de su bando. */
 export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, placa: P): RechazoDeOrden | null {
@@ -262,6 +273,7 @@ export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, pla
   if (!b) return 'no_existe';
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.hypot(p.x - placa.x, p.y - placa.y) > REGLAS.despliegue) return 'fuera_del_despliegue';
+  if (!pisable(batalla, p)) return 'no_se_pisa';
   [b.x, b.y, b.orden] = [p.x, p.y, { quieto: true }];
   return null;
 }
@@ -287,6 +299,7 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
   if (!activo(b)) return 'huyendo';
   if ('mover' in orden && (!Number.isFinite(orden.mover.x) || !Number.isFinite(orden.mover.y) || Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
+  if ('mover' in orden && !pisable(batalla, orden.mover)) return 'no_se_pisa';
   if ('atacar' in orden) {
     const o = batalla.bloques.find((x) => x.id === orden.atacar);
     if (!o || o.lado === b.lado || !enCampo(o)) return 'no_existe';
@@ -337,18 +350,21 @@ function pensar(batalla: Batalla, b: Bloque): void {
   if (mejor) b.orden = { atacar: mejor.id, correr: true };
 }
 
-/** Mueve `b` hacia `destino` lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya llegó. Corriendo, apunta lo corrido. */
-function andar(b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
+/** Mueve `b` hacia `destino` lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya llegó o si se paró ante lo que no se
+ * pisa (su centro no entra). Corriendo, apunta lo corrido. */
+function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
   const dx = destino.x - b.x, dy = destino.y - b.y, d = Math.hypot(dx, dy);
   if (d < 0.01) return true;
   const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
   let delta = Math.atan2(dy, dx) - b.rumbo;
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
   b.rumbo += Math.max(-giro, Math.min(giro, delta));
-  const paso = Math.min(d, velocidad * dt);
+  const paso = Math.min(d, velocidad * dt), siguiente = { x: b.x + (dx / d) * paso, y: b.y + (dy / d) * paso };
+  // shortcut: sin buscar camino, el que va en línea recta hacia algo al otro lado del agua se para en la orilla; con un rodeo (A* sobre
+  // la rejilla) si jugando se queda la IA atascada
+  if (!pisable(batalla, siguiente)) return true;
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
-  b.x += (dx / d) * paso;
-  b.y += (dy / d) * paso;
+  [b.x, b.y] = [siguiente.x, siguiente.y];
   return paso >= d;
 }
 
@@ -368,7 +384,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
       const h = batalla.huida[b.lado];
-      andar(b, { x: b.x + h.x * 100, y: b.y + h.y * 100 }, andando * REGLAS.huida, dt);
+      andar(batalla, b, { x: b.x + h.x * 100, y: b.y + h.y * 100 }, andando * REGLAS.huida, dt);
       continue;
     }
     if ('quieto' in b.orden) continue;
@@ -385,11 +401,11 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     const correr = b.orden.correr === true, v = correr ? andando * REGLAS.correr : andando;
     if ('atacar' in b.orden && blancoDeTiro(batalla, b)?.id === b.orden.atacar) continue; // el de tiro se para a su alcance
     if ('mover' in b.orden) {
-      if (andar(b, b.orden.mover, v, dt, correr)) b.orden = { quieto: true };
+      if (andar(batalla, b, b.orden.mover, v, dt, correr)) b.orden = { quieto: true };
     } else {
       const o = bs.find((x) => x.id === (b.orden as { atacar: string }).atacar);
       if (!o || !enCampo(o)) b.orden = { quieto: true };
-      else andar(b, o, v, dt, correr);
+      else if (andar(batalla, b, o, v, dt, correr)) b.orden = { quieto: true }; // no llega: se para
     }
   }
 
