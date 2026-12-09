@@ -34,6 +34,17 @@ test('un héroe humano sin soldados entra como un bloque mínimo, sin fuerza', (
   expect(h && [h.id, h.nombre, h.soldados, h.sinFuerza, h.heroe, h.mando]).toEqual(['heroe-ana', 'Ana', 1, true, 'ana', { humano: 'ana' }]);
 });
 
+test('un mercenario de Séquito lo manda su comandante si está en la batalla; si no, la IA', () => {
+  const merc = (id: string, comandanteId: string) => ({ heroeId: id, esBot: true, comandanteId, escuadras: [{ squadId: `e-${id}`, heroeId: id, tropaId: 'milicia_lanceros', efectivosAutorizados: 10, nivel: 1, moral: 100n }] });
+  const t = create(BattleTicketSchema, {
+    battleId: 'sequito',
+    atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [{ squadId: 'e-ana', heroeId: 'ana', tropaId: 'milicia_lanceros', efectivosAutorizados: 10, nivel: 1, moral: 100n }] }, merc('m1', 'ana'), merc('m2', 'otro')] },
+    defensor: {}, contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } }, reglas: { duracionMaximaSegundos: 900 },
+  });
+  const mandos = Object.fromEntries(crearBatalla(t, datos, SPAWNS, 600).bloques.map((b) => [b.id, b.mando]));
+  expect([mandos['e-m1'], mandos['e-m2']]).toEqual([{ humano: 'ana' }, { ia: 'atacante' }]);
+});
+
 describe('el lote IA contra IA frente a los números (decisión 10)', () => {
   test('las reglas dan como mucho +15 puntos de victorias del atacante frente a los números', () => {
     let jugadas = 0, conReglas = 0, conNumeros = 0;

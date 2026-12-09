@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.12] — 2026-12-09 · Batallas, fase 2: los mercenarios con su comandante · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, los mercenarios de tu séquito que luchan a tu lado los mandas tú, como tus propios bloques. Si no estás en esa batalla, luchan solos.
+
+- `servidor-batalla/batalla.ts` (§3.8): el bloque de un participante con `comandante_id` lo manda su comandante si es un humano de su
+  bando en el ticket; si no, la IA de su bando. Prueba en `pruebas/batallaLote.test.ts`.
+
 ## [0.257.11] — 2026-12-09 · Batallas, fase 1: la retirada y el héroe sin soldados · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

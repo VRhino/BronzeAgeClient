@@ -99,7 +99,10 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   // shortcut: las incorporaciones no se despliegan (el héroe que se une entra sin bloques y sus escuadras salen intactas); con la fase 1, desplegarlas al llegar
   for (const { lado, e } of escuadrasDe(t, [])) {
     const p = e.heroeId ? heroes.get(e.heroeId) : undefined;
-    const mando: Mando = p && !p.esBot ? { humano: p.heroeId } : { ia: lado };
+    // un mercenario de Séquito lo manda su comandante si es un humano de su bando en la batalla; si no, la IA (§3.8)
+    const comandante = p?.comandanteId ? heroes.get(p.comandanteId) : undefined;
+    const delComandante = comandante && !comandante.esBot && participantesDe(t, []).some((x) => x.p === comandante && x.lado === lado);
+    const mando: Mando = p && !p.esBot ? { humano: p.heroeId } : delComandante ? { humano: comandante.heroeId } : { ia: lado };
     const moral = Number(e.moral) > 0 ? Math.min(100, Number(e.moral)) : 100;
     const permitidas = e.formacionesPermitidas.length ? e.formacionesPermitidas : SIN_TECNOLOGIA;
     bloque(lado, e.squadId, e.squadId, e.tropaId, e.efectivosAutorizados, e.nivel, moral, mando, permitidas.includes(e.formacion) ? e.formacion : permitidas[0]!, permitidas);
