@@ -915,6 +915,8 @@ export interface ObraDeMapa {
   entregado: Record<string, number>;
   /** Presente cuando ya arrancó (todo entregado). */
   terminaEn?: number;
+  /** La aldea que se levanta: su cultivo (motor contrato 0.53.0); ausente con un motor de antes. */
+  cultivo?: string;
 }
 
 /** Un alijo de exploración a la vista que aún no abriste (Doc 1.9b): trae una sola cosa (oro, madera, piedra o trigo) y va al carro de tu columna. */

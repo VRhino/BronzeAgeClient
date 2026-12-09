@@ -127,7 +127,7 @@ export function nombreDePueblo(x: PuebloDeMapa): string {
 /** El nivel de un pueblo; sin el dato (un extractor de antes del motor c1ad93d), 1. */
 export const nivelDePueblo = (x: PuebloDeMapa): number => x.nivelAldea ?? 1;
 const NOMBRE_OBRA: Record<ObraDeMapa['tipo'], string> = {
-  pueblo: 'Obra de pueblo', aldea: 'Obra de aldea agrícola', mejoraAldea: 'Mejora de aldea', avanzada: 'Obra de avanzada', mejoraAvanzada: 'Mejora de avanzada', reparacion: 'Reparación de avanzada',
+  pueblo: 'Obra de pueblo', aldea: 'Obra de aldea', mejoraAldea: 'Mejora de aldea', avanzada: 'Obra de avanzada', mejoraAvanzada: 'Mejora de avanzada', reparacion: 'Reparación de avanzada',
 };
 
 // ---------------------------------------------------------------- los niveles de la Cantera y las minas (motor c1ad93d, 2026-11-10)
@@ -440,7 +440,14 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
   </div>`;
 }
 
-const ICONO_OBRA: Record<ObraDeMapa['tipo'], string> = { pueblo: '⛏️', aldea: '🌾', mejoraAldea: '⬆️', avanzada: '🗼', mejoraAvanzada: '⬆️', reparacion: '🔧' };
+const ICONO_OBRA: Record<ObraDeMapa['tipo'], string> = { pueblo: '⛏️', aldea: '🏘️', mejoraAldea: '⬆️', avanzada: '🗼', mejoraAvanzada: '⬆️', reparacion: '🔧' };
+/** El cultivo de la aldea que se levanta, si el motor lo dice (contrato 0.53.0); sin él (motor de antes), ninguno: no se da por trigo. */
+export const aldeaDeObra = (o: ObraDeMapa): (typeof CULTIVOS)[number] | undefined => (o.tipo === 'aldea' && esCultivo(o.cultivo) ? cultivo(o.cultivo) : undefined);
+/** El icono de una obra de mapa: la aldea, el de lo que dará, como la aldea ya activa. */
+export function iconoDeObra(o: ObraDeMapa): string {
+  const c = aldeaDeObra(o);
+  return c ? RECURSO_ICONO[c.produce] ?? ICONO_OBRA.aldea : ICONO_OBRA[o.tipo];
+}
 
 /** Una obra de mapa como tarjeta: lo entregado de cada material en fichas con barra (como un trueque) o, levantándose, lo que le queda y sus materiales. */
 function tarjetaObra(p: ProyeccionJugador, a: Asentamiento, o: ObraDeMapa, gestiona: boolean, e: Escapar): string {
@@ -458,7 +465,7 @@ function tarjetaObra(p: ProyeccionJugador, a: Asentamiento, o: ObraDeMapa, gesti
   const porObra = deAvanzada || o.tipo === 'mejoraAldea';
   const cancelar = gestiona ? `<div class="anillo-acciones"><button class="anillo-abandonar" type="button" ${porObra ? `data-pueblo-accion="cancelar-obra" data-obra="${e(o.id)}"` : `data-pueblo-accion="destruir" data-pueblo="${e(puebloDeObra(o.id))}"`} title="${o.tipo === 'mejoraAldea' ? 'Cancela la subida de nivel: el pueblo sigue en su nivel y no se devuelve lo entregado.' : 'Cancela la obra: no devuelve lo entregado.'}">✕ ${o.tipo === 'mejoraAldea' ? 'Cancelar la mejora' : 'Cancelar'}</button></div>` : '';
   return `<div class="obra-mapa ${estado}">
-    <div class="anillo-cab"><span class="pueblo-emblema" aria-hidden="true">${ICONO_OBRA[o.tipo]}</span>
+    <div class="anillo-cab"><span class="pueblo-emblema" aria-hidden="true">${iconoDeObra(o)}</span>
       <span class="anillo-titulo"><strong>${e(nombreDeObra(o, p))}</strong><small>${e(sub)}</small></span>
       <span class="anillo-estado">${levantando ? '🔨 Levantándose' : completa ? '✓ Materiales' : '📦 Faltan materiales'}</span></div>
     ${levantando ? `<div class="anillo-avance">${barraAvance(null)}<small>⏳ ${e(textoEnTiempoReal(o.terminaEn! - p.instante))}</small></div>${lineas ? `<div class="pacto-lineas">${lineas}</div>` : ''}`
@@ -680,7 +687,7 @@ function htmlPueblos(c: ContextoPlaza): string {
       const levantando = o.terminaEn !== undefined;
       const completa = !levantando && Object.keys(faltan(o)).length === 0;
       const estado = levantando ? 'levantándose' : completa ? 'con todos los materiales' : 'faltan materiales';
-      return botonPueblo(o.id, ICONO_OBRA[o.tipo], `${nombreDeObra(o, p)} · ${estado}`, levantando ? 'obra levantando' : completa ? 'obra completa' : 'obra faltan', '', abierto === o.id, e);
+      return botonPueblo(o.id, iconoDeObra(o), `${nombreDeObra(o, p)} · ${estado}`, levantando ? 'obra levantando' : completa ? 'obra completa' : 'obra faltan', '', abierto === o.id, e);
     }),
   ].join('');
   const x = pueblos.find((y) => y.id === abierto), o = obras.find((y) => y.id === abierto);
@@ -923,7 +930,8 @@ export const nombreDeAvanzada = (etapa: number): string => ETAPA_AVANZADA[etapa]
 export function nombreDeObra(o: ObraDeMapa, p: ProyeccionJugador | null | undefined = estadoCliente.proyeccionUltima): string {
   const x = o.tipo === 'mejoraAldea' ? (p?.pueblos ?? []).find((y) => y.id === o.destinoId) : undefined;
   if (x && !esAldea(x)) return `Mejora de ${x.tipo === 'cantera' ? 'la cantera' : 'la mina'} a nivel ${nivelDePueblo(x) + 1}`;
-  return NOMBRE_OBRA[o.tipo] ?? 'Obra';
+  const c = aldeaDeObra(o);
+  return c ? `Obra de ${c.aldea.toLowerCase()}` : NOMBRE_OBRA[o.tipo] ?? 'Obra';
 }
 
 /** La obra pendiente de la avanzada (mejora o reparación) o de la aldea (subida de nivel) `destinoId`, si la hay. */

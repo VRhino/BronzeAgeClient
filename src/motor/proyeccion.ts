@@ -397,6 +397,7 @@ function obraDeMapa(o: pb.ObraDeMapa, propia: boolean): d.ObraDeMapa {
   return {
     id: o.id, madreId: o.asentamientoMadreId, propia, tipo: TIPO_OBRA[o.tipo] ?? 'pueblo', posicion: punto(o.posicion), nodoId: opcional(o.nodoId),
     destinoId: opcional(o.destinoId), requerido: cantidades(o.requerido), entregado: cantidades(o.entregado), terminaEn: instante(o.terminaEnMs),
+    ...(o.cultivo ? { cultivo: o.cultivo } : {}),
   };
 }
 
