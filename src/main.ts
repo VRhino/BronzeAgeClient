@@ -2167,8 +2167,8 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  // y los aros de separación de las plazas (la propia también) y los pueblos, para ver por qué un sitio no vale
-  if (eleccionEnMapa?.sitios) { pintarArosDeAldea(ctx, eleccionEnMapa.sitios, escala); pintarSitiosDeAldea(ctx, eleccionEnMapa.sitios, escala); }
+  // y encima los aros de separación de las plazas (la propia también) y los pueblos, para ver por qué un sitio no vale
+  if (eleccionEnMapa?.sitios) { pintarSitiosDeAldea(ctx, eleccionEnMapa.sitios, escala); pintarArosDeAldea(ctx, eleccionEnMapa.sitios, escala); }
   // con la Caravana de Fundación (o el panel ⌂ abierto), dónde se fundaría y dónde no: a esta escala se ven los círculos de los campamentos
   const pos = estadoCliente.modoFundacionActivo ? estadoCliente.posicionFundacion : null;
   if (pos) {
