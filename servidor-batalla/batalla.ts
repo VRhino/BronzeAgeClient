@@ -7,7 +7,7 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
 import type { Lado } from './protocolo';
-import { azarDe, type Batalla, type Bloque, type Mando, type Tropa } from './reglas';
+import { azarDe, columnasPara, frente, SIN_TECNOLOGIA, type Batalla, type Bloque, type Mando, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -86,11 +86,11 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   };
   const heroes = new Map(participantesDe(t, []).map(({ p }) => [p.heroeId, p]));
   const porLado: Record<Lado, Bloque[]> = { atacante: [], defensor: [] };
-  const bloque = (lado: Lado, id: string, squadId: string | null, tropaId: string, n: number, nivel: number, moral: number, mando: Mando): void => {
+  const bloque = (lado: Lado, id: string, squadId: string | null, tropaId: string, n: number, nivel: number, moral: number, mando: Mando, formacion: string, permitidas: string[]): void => {
     if (n <= 0) return;
     const tr = tropa(tropaId);
     porLado[lado].push({
-      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, x: 0, y: 0, rumbo: 0, columnas: Math.ceil(n / 3), soldados: n, iniciales: n, herida: 0,
+      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, x: 0, y: 0, rumbo: 0, columnas: columnasPara(formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   };
@@ -99,21 +99,22 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     const p = e.heroeId ? heroes.get(e.heroeId) : undefined;
     const mando: Mando = p && !p.esBot ? { humano: p.heroeId } : { ia: lado };
     const moral = Number(e.moral) > 0 ? Math.min(100, Number(e.moral)) : 100;
-    bloque(lado, e.squadId, e.squadId, e.tropaId, e.efectivosAutorizados, e.nivel, moral, mando);
+    const permitidas = e.formacionesPermitidas.length ? e.formacionesPermitidas : SIN_TECNOLOGIA;
+    bloque(lado, e.squadId, e.squadId, e.tropaId, e.efectivosAutorizados, e.nivel, moral, mando, permitidas.includes(e.formacion) ? e.formacion : permitidas[0]!, permitidas);
   }
-  (PLANTILLA_BANDIDOS[bandidosDelCampamento(t)] ?? []).forEach((n, i) => bloque('defensor', `bandidos-${i + 1}`, null, TROPA_BANDIDOS, n, 1, 100, { ia: 'defensor' }));
+  (PLANTILLA_BANDIDOS[bandidosDelCampamento(t)] ?? []).forEach((n, i) => bloque('defensor', `bandidos-${i + 1}`, null, TROPA_BANDIDOS, n, 1, 100, { ia: 'defensor' }, 'linea', SIN_TECNOLOGIA));
 
   // en línea, delante de la placa, mirando al otro bando (el eje va del defensor al atacante)
   for (const lado of ['atacante', 'defensor'] as const) {
     const placa = spawns[lado], f = lado === 'atacante' ? { x: -spawns.eje.x, y: -spawns.eje.y } : spawns.eje, l = { x: -f.y, y: f.x };
-    const bs = porLado[lado], ancho = bs.reduce((s, b) => s + b.columnas, 0) + HUECO * Math.max(0, bs.length - 1);
+    const bs = porLado[lado], ancho = bs.reduce((s, b) => s + frente(b), 0) + HUECO * Math.max(0, bs.length - 1);
     let x = -ancho / 2;
     for (const b of bs) {
-      const c = x + b.columnas / 2;
+      const c = x + frente(b) / 2;
       b.x = placa.x + f.x * DELANTE + l.x * c;
       b.y = placa.y + f.y * DELANTE + l.y * c;
       b.rumbo = Math.atan2(f.y, f.x);
-      x += b.columnas + HUECO;
+      x += frente(b) + HUECO;
     }
   }
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;

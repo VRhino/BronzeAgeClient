@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
-// desengancharse con castigo y el tiro; formaciones y el aura del héroe, aún no.
+// desengancharse con castigo, el tiro y las formaciones; el aura del héroe, aún no.
 import type { EstadoBloque, Lado } from './protocolo';
 
 export interface PorTipo {
@@ -54,8 +54,13 @@ export interface Bloque {
   x: number;
   y: number;
   rumbo: number;
-  /** Columnas del frente, fijas: al perder hombres el bloque pierde filas. */
+  /** Columnas del frente, fijas: al perder hombres el bloque pierde filas. Se recalculan al cambiar de formación. */
   columnas: number;
+  /** La familia de formación del motor (`FORMACIONES`: reposo, linea, muro_escudos…) y las que le permite el ticket. */
+  formacion: string;
+  permitidas: string[];
+  /** Los segundos que le quedan de cambiar de formación: recibe un 25 % más de daño. */
+  cambiando?: number;
   soldados: number;
   iniciales: number;
   /** El daño recibido que aún no llega a una baja. */
@@ -96,9 +101,6 @@ export interface Batalla {
 /** Las cifras de §3, primer borrador por ajustar jugando. */
 export const REGLAS = {
   paso: 0.25,
-  filas: 3,
-  separacionLateral: 1.0,
-  separacionFilas: 1.2,
   contacto: 1,
   giro: 30,
   giroCaballeria: 45,
@@ -113,18 +115,34 @@ export const REGLAS = {
   moral: { porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
   correr: 2.2,
+  cambio: { dura: 3, dano: 1.25 },
   desenganche: { dura: 3, alcance: 5 },
   // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
 };
 
 const VELOCIDAD_CABALLERIA = 60;
+
+/** Las formaciones de §3.2: cuántas columnas por hombres, la separación (lateral × entre filas, m) y sus efectos. `bloqueo` es frontal;
+ * `tiro` y `cuerpo`, sobre lo que recibe; `carga`, sobre el bonus de su carga. */
+const FORMACIONES = {
+  linea: { columnas: (n: number) => n / 3, lateral: 1.0, filas: 1.2, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
+  muro_escudos: { columnas: (n: number) => n / 4, lateral: 0.8, filas: 1.0, velocidad: 0.6, bloqueo: 1.5, tiro: 1, cuerpo: 1, carga: 1 },
+  testudo: { columnas: (n: number) => Math.sqrt(n), lateral: 0.8, filas: 0.8, velocidad: 0.5, bloqueo: 1, tiro: 0.2, cuerpo: 0.8, carga: 1 },
+  cuna: { columnas: (n: number) => n / 5, lateral: 1.0, filas: 1.2, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1.3 },
+  dispersa: { columnas: (n: number) => n / 2, lateral: 2.0, filas: 2.4, velocidad: 1, bloqueo: 1, tiro: 0.5, cuerpo: 0.7, carga: 1 },
+};
+// shortcut: reposo, columna y cuadro (familias del motor sin fila en §3.2) forman como la línea; con sus cifras, si Víctor las da
+const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
+export const columnasPara = (formacion: string, soldados: number) => Math.max(1, Math.ceil(forma(formacion).columnas(soldados)));
+/** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
+export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
 export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
 
 // ─────────────────────────── geometría ───────────────────────────
 
-export const frente = (b: Bloque) => b.columnas * REGLAS.separacionLateral;
-export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * REGLAS.separacionFilas;
+export const frente = (b: Bloque) => b.columnas * forma(b.formacion).lateral;
+export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * forma(b.formacion).filas;
 
 function esquinas(b: Bloque): P[] {
   const f = { x: Math.cos(b.rumbo), y: Math.sin(b.rumbo) }, l = { x: -f.y, y: f.x }, a = frente(b) / 2, d = fondo(b) / 2;
@@ -164,7 +182,7 @@ const largoDelLado = (b: Bloque, l: LadoDelBloque) => (l === 'flanco' ? fondo(b)
 /** Cuántos de `a` luchan contra `b`: la primera fila a lo ancho del contacto (§3.3). */
 export function combatientes(a: Bloque, b: Bloque): number {
   const ancho = Math.min(largoDelLado(a, ladoTocado(a, b)), largoDelLado(b, ladoTocado(b, a)));
-  return Math.min(a.soldados, Math.floor(ancho / REGLAS.separacionLateral));
+  return Math.min(a.soldados, Math.floor(ancho / forma(a.formacion).lateral));
 }
 
 // ─────────────────────────── daño (§3.4) ───────────────────────────
@@ -205,10 +223,17 @@ export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
 export function danoDeTiro(a: Bloque, b: Bloque, dt: number): number {
   const c = a.tropa.combate, d = distancia(a, b), lado = ladoTocado(b, a);
   const porDistancia = d <= c.alcance / 2 ? 1 : 1 - 0.5 * ((d - c.alcance / 2) / (c.alcance / 2));
-  const bl = b.tropa.combate.bloqueo, bloqueo = lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
-  const aciertos = ((a.soldados * dt) / c.cadencia) * ((c.precision ?? 0) / 100) * porDistancia;
-  return aciertos * danoGolpe(c, b.tropa.combate) * REGLAS.lado[lado] * bloqueo * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+  const aciertos = ((a.soldados * dt) / c.cadencia) * ((c.precision ?? 0) / 100) * porDistancia * forma(b.formacion).tiro;
+  return aciertos * danoGolpe(c, b.tropa.combate) * REGLAS.lado[lado] * bloqueoDe(b, lado) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
 }
+
+/** Lo que deja pasar el bloqueo de `b` (solo de frente; el muro de escudos, ×1,5). */
+function bloqueoDe(b: Bloque, lado: LadoDelBloque): number {
+  const bl = b.tropa.combate.bloqueo * forma(b.formacion).bloqueo;
+  return lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
+}
+/** Cambiando de formación, recibe un 25 % más. */
+const recibe = (b: Bloque) => ((b.cambiando ?? 0) > 0 ? REGLAS.cambio.dano : 1);
 
 /** Por dónde recibe `b` los golpes de `a`: por la retaguardia si se está desenganchando de él. */
 const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : ladoTocado(b, a));
@@ -217,14 +242,28 @@ const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ??
 export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
   if (!activo(a) || esDeTiro(a.tropa)) return 0;
   const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoRecibido(b, a);
-  const bl = b.tropa.combate.bloqueo, bloqueo = lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
-  const carga = (a.carga ?? 0) > 0 ? 1 + (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) : 1;
-  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueo * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
+  const bonus = (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
+  const carga = (a.carga ?? 0) > 0 ? 1 + bonus : 1;
+  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
 }
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe';
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida';
+
+/** Cambiar de formación (§3.2): solo a una que permita el ticket; tarda 3 s y mantiene el centro, el rumbo y la orden. */
+export function formar(batalla: Batalla, heroe: string, id: string, formacion: string): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (!b.permitidas.includes(formacion)) return 'formacion_no_permitida';
+  if (formacion === b.formacion) return null;
+  b.formacion = formacion;
+  b.columnas = columnasPara(formacion, b.soldados);
+  b.cambiando = REGLAS.cambio.dura;
+  return null;
+}
 
 /** Una orden de `heroe` a uno de sus bloques; null si vale. */
 export function ordenar(batalla: Batalla, heroe: string, id: string, orden: OrdenDeBloque): RechazoDeOrden | null {
@@ -307,9 +346,10 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   const cargados = new Map<Bloque, number>();
   for (const b of bs) {
     if (!enCampo(b)) continue;
-    const andando = b.tropa.velocidad / 20;
+    const andando = (b.tropa.velocidad / 20) * forma(b.formacion).velocidad;
     b.carga = Math.max(0, (b.carga ?? 0) - dt);
     b.desengancha = Math.max(0, (b.desengancha ?? 0) - dt);
+    b.cambiando = Math.max(0, (b.cambiando ?? 0) - dt);
     b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
       const h = batalla.huida[b.lado];

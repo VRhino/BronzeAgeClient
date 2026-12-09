@@ -15,7 +15,7 @@ import {
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { bajasPorEscuadra, crearBatalla, participantesDe, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { VERSION, type BloqueVisto, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
-import { enLinea, final, fondo, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
+import { enLinea, final, fondo, formar, frente, ordenar, paso, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -46,7 +46,7 @@ interface Sala {
 }
 
 function visto(b: Batalla['bloques'][number]): BloqueVisto {
-  return { id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado };
+  return { id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado };
 }
 
 const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele) => {
@@ -108,17 +108,26 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       sala.jugadores.set(heroe, ws);
       if (sala.fase === 'esperando') [sala.fase, sala.plazo] = ['preparacion', Date.now() + PREPARACION_S * 1000];
       const lado: Lado = participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === heroe)?.lado ?? 'atacante';
-      const tuyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe).map((b) => b.id);
+      const suyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe), tuyos = suyos.map((b) => b.id);
+      const formaciones = Object.fromEntries(suyos.map((b) => [b.id, b.permitidas]));
       const tipo = sala.ticket.contextoEstrategico?.tipo.case ?? '';
       registro(`${id}: entra ${heroe} (${tuyos.length} bloques)`);
-      enviar(ws, { v: VERSION, campo: { ...pasoDe(sala), tipo, spawns: sala.spawns, jugable: sala.batalla.jugable, lado, tuyos } });
+      enviar(ws, { v: VERSION, campo: { ...pasoDe(sala), tipo, spawns: sala.spawns, jugable: sala.batalla.jugable, lado, tuyos, formaciones } });
       if (sala.fin) enviar(ws, { v: VERSION, fin: sala.fin });
       return;
     }
     const o = m.orden;
     if (!quien.heroe) return enviar(ws, { v: VERSION, error: 'sin_entrar' });
     if (sala.fin) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'acabada' } });
-    const a = o.accion, correr = 'alto' in a ? false : a.correr === true;
+    const a = o.accion;
+    if ('formacion' in a) {
+      for (const b of o.bloques) {
+        const rechazo = formar(sala.batalla, quien.heroe, b, String(a.formacion));
+        if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
+      }
+      return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
+    }
+    const correr = 'alto' in a ? false : a.correr === true;
     const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr } : 'atacar' in a ? { atacar: a.atacar.bloque, correr } : { quieto: true };
     // varios bloques a un punto del campo: cada uno a su sitio en una línea (fuera del campo, la orden tal cual, que se rechaza)
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));

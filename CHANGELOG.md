@@ -3,6 +3,22 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.3] — 2026-12-09 · Batallas, fase 1: las formaciones · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, cada bloque puede cambiar de formación con F1 a F5 o con sus botones: línea, dispersa, muro de escudos, testudo y cuña. Solo salen las que tu escuadra sabe hacer.
+- El muro de escudos para mejor los golpes de frente pero va despacio; el testudo apenas sufre flechas ni piedras; la dispersa sufre menos a distancia y en la pelea; la cuña carga más fuerte.
+- Cambiar de formación lleva 3 segundos y, mientras tanto, el bloque está más expuesto.
+- Al empezar, cada escuadra forma como la tenías elegida en el mapa.
+
+- `servidor-batalla/reglas.ts` (§3.2): `FORMACIONES` con columnas por hombres, separación y efectos (velocidad, bloqueo frontal, tiro y
+  cuerpo a cuerpo recibidos, bonus de carga); `formar` comprueba `formaciones_permitidas` del ticket (sin dueño, las que no piden
+  tecnología) y pone 3 s de `cambiando` (daño recibido ×1,25). `frente`, `fondo` y `combatientes` usan la separación de la formación.
+  `reposo`, `columna` y `cuadro` forman como la línea (marcado con `shortcut:`). La cuña multiplica el bonus de carga ×1,3.
+- `batalla.ts`: cada bloque nace con la `formacion` del ticket y el despliegue usa su frente real.
+- Protocolo: la acción `{ formacion }`, el rechazo `formacion_no_permitida`, `columnas` y `formacion` en cada bloque y `formaciones` (las
+  permitidas de cada bloque tuyo) en `campo`. `vista.ts`: F1-F5 y los botones de los elegidos; las filas de soldados con las columnas reales.
+
 ## [0.257.2] — 2026-12-09 · Batallas, fase 1: el tiro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

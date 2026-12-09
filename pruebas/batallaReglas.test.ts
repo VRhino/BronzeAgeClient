@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { combatientes, distancia, danoCuerpoACuerpo, enLinea, final, fondo, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { combatientes, danoDeTiro, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -14,7 +14,7 @@ const HONDEROS: Tropa = { ...MILICIA, id: 'honderos', combate: { ...MILICIA.comb
 function bloque(id: string, lado: 'atacante' | 'defensor', x: number, y: number, rumbo: number, extra: Partial<Bloque> = {}): Bloque {
   const mando: Mando = lado === 'atacante' ? { humano: 'ana' } : { ia: 'defensor' };
   return {
-    id, squadId: id, lado, nombre: id, mando, tropa: MILICIA, nivel: 0, x, y, rumbo, columnas: 9, soldados: 25, iniciales: 25, herida: 0,
+    id, squadId: id, lado, nombre: id, mando, tropa: MILICIA, nivel: 0, x, y, rumbo, columnas: 9, formacion: 'linea', permitidas: ['reposo', 'linea', 'dispersa', 'muro_escudos', 'testudo', 'cuna'], soldados: 25, iniciales: 25, herida: 0,
     moral: 100, moralInicial: 100, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1, vistos: [], ...extra,
   };
 }
@@ -162,6 +162,36 @@ describe('las reglas de la batalla', () => {
     expect(distancia(h4, d)).toBeLessThanOrEqual(30);
     expect(distancia(h4, d)).toBeGreaterThan(29);
     expect(vida(d)).toBeLessThan(25 * 800);
+  });
+
+  test('formaciones: solo las permitidas; cambian el frente y el fondo, la velocidad y el daño recibido, y cambiar cuesta 3 s', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    expect(formar(b, 'ana', 'a', 'cuadro')).toBe('formacion_no_permitida');
+    expect(formar(b, 'beto', 'a', 'testudo')).toBe('no_es_tuyo');
+    expect([frente(a), fondo(a)]).toEqual([9, 3 * 1.2]);
+    expect(formar(b, 'ana', 'a', 'muro_escudos')).toBeNull();
+    expect(a.columnas).toBe(7); // 4 filas: 25 / 4
+    expect(frente(a)).toBeCloseTo(7 * 0.8, 5);
+    expect(fondo(a)).toBeCloseTo(4 * 1.0, 5);
+    expect(a.cambiando).toBe(3);
+    ordenar(b, 'ana', 'a', { mover: { x: 100, y: 0 } });
+    correr(b, 10);
+    expect(a.x).toBeCloseTo(1.5 * 0.6 * 10, 5); // el muro va a ×0,6
+
+    // lo que recibe un bloque según su formación: cuerpo a cuerpo y tiro
+    const golpea = bloque('g', 'defensor', 5, 0, Math.PI, { columnas: 3 }); // estrecho: luchan los mismos con cualquier frente del tocado
+    const recibe = (f: string, extra: Partial<Bloque> = {}) => {
+      const t = bloque('t', 'atacante', 0, 0, 0, extra);
+      t.formacion = f;
+      return danoCuerpoACuerpo(golpea, t, 1) / danoCuerpoACuerpo(golpea, bloque('t', 'atacante', 0, 0, 0), 1);
+    };
+    expect(recibe('testudo')).toBeCloseTo(0.8, 5);
+    expect(recibe('dispersa')).toBeCloseTo(0.7, 5);
+    expect(recibe('linea', { cambiando: 1 })).toBeCloseTo(1.25, 5);
+    const honderos = bloque('h', 'defensor', 15, 0, Math.PI, { tropa: HONDEROS });
+    const tiro = (f: string) => danoDeTiro(honderos, { ...bloque('t', 'atacante', 0, 0, 0), formacion: f }, 1);
+    expect(tiro('testudo') / tiro('linea')).toBeCloseTo(0.2, 5);
+    expect(tiro('dispersa') / tiro('linea')).toBeCloseTo(0.5, 5);
   });
 
   test('las bajas: el daño acumulado mata a un soldado por cada `vida` y baja la moral', () => {

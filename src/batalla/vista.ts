@@ -1,6 +1,7 @@
 // La batalla en el cliente (fase 0 de docs/Analisis_Batallas_Bandidos.md): el campo de la mesa (`vistaCampo.ts`) con los bloques como
 // rectángulos, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para.
+// F1-F5 (o los botones), la formación de los elegidos.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type Fin, type Paso } from '../../servidor-batalla/protocolo';
@@ -13,6 +14,8 @@ const COLOR = { atacante: 0xc8402f, defensor: 0x3a63c4 } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
 const ESTADO = { firme: 'firme', vacilante: 'vacila', desbandada: 'huye', fuera: 'fuera', muerto: 'caído' } as const;
+/** Las formaciones que se pueden elegir, con su tecla; reposo, columna y cuadro forman como la línea y no salen. */
+const FORMACION = [['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña']] as const;
 const FASE = { esperando: 'Esperando a los demás', preparacion: 'Preparación', en_curso: 'En combate', acabada: 'Acabada' } as const;
 
 export interface Opciones {
@@ -31,6 +34,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     <div class="batalla-hud" style="position:absolute;top:8px;left:8px;padding:8px 12px;background:#0009;color:#fff;font:14px sans-serif;border-radius:6px;max-width:320px">
       <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div>
       <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
+      <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
       <div class="batalla-aviso" style="margin-top:6px;color:#fc6"></div></div>
     <div class="batalla-fin" style="position:absolute;inset:0;display:none;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
   const $ = <T extends HTMLElement>(s: string) => caja.querySelector(s) as T;
@@ -67,7 +71,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
   $('.batalla-alto').onclick = () => ordenar({ alto: true });
-  const tecla = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'h') ordenar({ alto: true }); };
+  const tecla = (e: KeyboardEvent) => {
+    if (e.key.toLowerCase() === 'h') ordenar({ alto: true });
+    const f = FORMACION[Number(e.key.slice(1)) - 1];
+    if (/^F[1-5]$/.test(e.key) && f) { e.preventDefault(); if (puedenFormar().includes(f[0])) ordenar({ formacion: f[0] }); }
+  };
+  /** Las formaciones que pueden tomar todos los elegidos. */
+  const puedenFormar = () => FORMACION.map(([f]) => f as string).filter((f) => elegidos.size > 0 && [...elegidos].every((id) => info?.formaciones[id]?.includes(f)));
+  $('.batalla-formaciones').onclick = (e) => { const f = (e.target as HTMLElement).dataset.f; if (f) ordenar({ formacion: f }); };
   window.addEventListener('keydown', tecla);
 
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
@@ -120,7 +131,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         m.renderOrder = 10;
         mallas.set(b.id, m);
         vista.escena.add(m);
-        soldados.set(b.id, Array.from({ length: b.soldados }, (_, i) => soldado(COLOR[b.lado], i === Math.floor(Math.min(b.soldados, Math.round(b.frente)) / 2))));
+        soldados.set(b.id, Array.from({ length: b.soldados }, (_, i) => soldado(COLOR[b.lado], i === Math.floor(Math.min(b.soldados, b.columnas) / 2))));
       }
       m.visible = vivo;
       m.scale.set(b.fondo + 0.6, 1, b.frente + 0.4);
@@ -130,8 +141,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       mat.color.setHex(elegidos.has(b.id) ? 0xffd23f : COLOR[b.lado]);
       mat.color.multiplyScalar(b.estado === 'desbandada' ? 0.5 : 1);
       if (!vivo) continue;
-      // las filas, de `frente` columnas fijas, desde la primera; adelante es (cos, sin) del rumbo y la miniatura mira a su +z
-      const columnas = Math.max(1, Math.round(b.frente)), filas = Math.ceil(b.soldados / columnas), pasoFila = b.fondo / filas;
+      // las filas, de `columnas` hombres, desde la primera; adelante es (cos, sin) del rumbo y la miniatura mira a su +z
+      const columnas = b.columnas, filas = Math.ceil(b.soldados / columnas), pasoFila = b.fondo / filas;
       const ax = Math.cos(b.rumbo), ay = Math.sin(b.rumbo), lx = -ay, ly = ax, ancho = b.frente / columnas;
       soldados.get(b.id)!.slice(0, b.soldados).forEach((g, i) => {
         const lat = ((i % columnas) - (columnas - 1) / 2) * ancho, delante = b.fondo / 2 - pasoFila / 2 - Math.floor(i / columnas) * pasoFila;
@@ -147,7 +158,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const quedan = paso?.plazo ? ` · ${Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000))} s` : '';
     $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}` : '';
     $('.batalla-tuyos').innerHTML = bloques.filter((b) => info?.tuyos.includes(b.id)).map((b) =>
-      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.nombre}: ${b.soldados} · moral ${Math.round(b.moral)} · ${ESTADO[b.estado]}</div>`).join('');
+      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.nombre}: ${b.soldados} · ${nombreDe(b.formacion)} · moral ${Math.round(b.moral)} · ${ESTADO[b.estado]}</div>`).join('');
+    // los botones solo se rehacen si cambian: rehacerlos cada paso se comería los clics
+    const botones = puedenFormar().map((f) => `<button type="button" data-f="${f}">${nombreDe(f)} (F${FORMACION.findIndex(([x]) => x === f) + 1})</button>`).join('');
+    if ($('.batalla-formaciones').innerHTML !== botones) $('.batalla-formaciones').innerHTML = botones;
   }
 
   function acabar(f: Fin): void {
@@ -173,10 +187,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   return cerrar;
 }
 
+const nombreDe = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
+
 const RECHAZO = {
   no_es_tuyo: 'Ese bloque no es tuyo.',
   huyendo: 'Huyen: no obedecen.',
   fuera_del_campo: 'Ese punto está fuera del campo.',
   acabada: 'La batalla ya acabó.',
   no_existe: 'Ese bloque ya no está.',
+  formacion_no_permitida: 'Ese bloque no sabe formar así.',
 } as const;
