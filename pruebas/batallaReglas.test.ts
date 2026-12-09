@@ -194,6 +194,21 @@ describe('las reglas de la batalla', () => {
     expect(tiro('dispersa') / tiro('linea')).toBeCloseTo(0.5, 5);
   });
 
+  test('el héroe: +1 de moral por segundo a los suyos a 30 m, hasta la inicial; si su bloque se desbanda, su bando pierde 10', () => {
+    const conHeroe = bloque('h', 'atacante', 0, 0, 0, { heroe: 'ana' });
+    const cerca = bloque('c', 'atacante', 0, 20, 0, { moral: 80 }), lejos = bloque('l', 'atacante', 0, 60, 0, { moral: 80 });
+    const b = batalla(conHeroe, cerca, lejos, bloque('d', 'defensor', 200, 0, Math.PI, { mando: { humano: 'beto' } }));
+    correr(b, 4);
+    expect(cerca.moral).toBeCloseTo(84, 5);
+    expect(lejos.moral).toBe(80); // por encima del 70 %, la calma no sube
+    correr(b, 30);
+    expect(cerca.moral).toBe(100);
+    conHeroe.moral = 20;
+    paso(b);
+    expect(conHeroe.estado).toBe('desbandada');
+    expect(lejos.moral).toBeCloseTo(70, 5); // tier 2: disciplina ×1
+  });
+
   test('las bajas: el daño acumulado mata a un soldado por cada `vida` y baja la moral', () => {
     const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 4.1, 0, Math.PI, { herida: 790 });
     const b = batalla(a, d);

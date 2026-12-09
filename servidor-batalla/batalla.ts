@@ -94,6 +94,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   };
+  const conHeroe = new Set<string>();
   // shortcut: las incorporaciones no se despliegan (el héroe que se une entra sin bloques y sus escuadras salen intactas); con la fase 1, desplegarlas al llegar
   for (const { lado, e } of escuadrasDe(t, [])) {
     const p = e.heroeId ? heroes.get(e.heroeId) : undefined;
@@ -101,6 +102,12 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     const moral = Number(e.moral) > 0 ? Math.min(100, Number(e.moral)) : 100;
     const permitidas = e.formacionesPermitidas.length ? e.formacionesPermitidas : SIN_TECNOLOGIA;
     bloque(lado, e.squadId, e.squadId, e.tropaId, e.efectivosAutorizados, e.nivel, moral, mando, permitidas.includes(e.formacion) ? e.formacion : permitidas[0]!, permitidas);
+    // el héroe va con su primera escuadra (§3.7)
+    const b = porLado[lado].at(-1);
+    if (p && b?.squadId === e.squadId && !conHeroe.has(p.heroeId)) {
+      b.heroe = p.heroeId;
+      conHeroe.add(p.heroeId);
+    }
   }
   (PLANTILLA_BANDIDOS[bandidosDelCampamento(t)] ?? []).forEach((n, i) => bloque('defensor', `bandidos-${i + 1}`, null, TROPA_BANDIDOS, n, 1, 100, { ia: 'defensor' }, 'linea', SIN_TECNOLOGIA));
 

@@ -158,7 +158,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const quedan = paso?.plazo ? ` · ${Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000))} s` : '';
     $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}` : '';
     $('.batalla-tuyos').innerHTML = bloques.filter((b) => info?.tuyos.includes(b.id)).map((b) =>
-      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.nombre}: ${b.soldados} · ${nombreDe(b.formacion)} · moral ${Math.round(b.moral)} · ${ESTADO[b.estado]}</div>`).join('');
+      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.heroe ? '★ ' : ''}${b.nombre}: ${b.soldados} · ${nombreDe(b.formacion)} · moral ${Math.round(b.moral)} · ${ESTADO[b.estado]}</div>`).join('');
     // los botones solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const botones = puedenFormar().map((f) => `<button type="button" data-f="${f}">${nombreDe(f)} (F${FORMACION.findIndex(([x]) => x === f) + 1})</button>`).join('');
     if ($('.batalla-formaciones').innerHTML !== botones) $('.batalla-formaciones').innerHTML = botones;

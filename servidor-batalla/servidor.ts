@@ -46,7 +46,7 @@ interface Sala {
 }
 
 function visto(b: Batalla['bloques'][number]): BloqueVisto {
-  return { id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado };
+  return { id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado };
 }
 
 const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele) => {

@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.4] — 2026-12-09 · Batallas, fase 1: el aura del héroe · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, tu héroe va con tu primera escuadra, marcada con una estrella. Los bloques de su bando que tiene cerca recuperan el ánimo poco a poco.
+- Si el bloque del héroe sale huyendo, todo su bando se desanima: protégelo.
+
+- `servidor-batalla/reglas.ts` (§3.6, §3.7): `heroe` en el bloque de la primera escuadra de cada héroe (`batalla.ts`). Aura: +1 de
+  moral por segundo, hasta la inicial, a los bloques de su bando a 30 m o menos (también el suyo; se suma a la calma). Al desbandarse el
+  bloque del héroe, −10 (por la disciplina) a los demás de su bando. Protocolo: `heroe` en cada bloque; el HUD lo marca con ★. Aún falta
+  el bloque mínimo del héroe sin soldados, que llega con la retirada.
+
 ## [0.257.3] — 2026-12-09 · Batallas, fase 1: las formaciones · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

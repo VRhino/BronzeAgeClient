@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
-// desengancharse con castigo, el tiro y las formaciones; el aura del héroe, aún no.
+// desengancharse con castigo, el tiro, las formaciones y el aura del héroe.
 import type { EstadoBloque, Lado } from './protocolo';
 
 export interface PorTipo {
@@ -85,6 +85,8 @@ export interface Bloque {
   desengancha?: number;
   /** Los disparos que le quedan a cada hombre (las tropas de tiro; empieza en su `municion`). */
   tiros?: number;
+  /** El héroe que va con este bloque (su primera escuadra, §3.7): da el aura y, si se desbanda, los suyos pierden moral. */
+  heroe?: string;
 }
 
 export interface Batalla {
@@ -112,7 +114,7 @@ export const REGLAS = {
   alivioMaximo: 0.75,
   danoMinimo: 0.05,
   vacilante: 0.85,
-  moral: { porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
+  moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
   correr: 2.2,
   cambio: { dura: 3, dano: 1.25 },
@@ -430,6 +432,9 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       perdida += m.aliadoHuye;
     }
     b.moral -= perdida * disciplina;
+    // el aura: un héroe de su bando a 30 m o menos (también el suyo propio) le sube la moral hasta la inicial
+    if (b.estado !== 'desbandada' && b.moral < b.moralInicial && bs.some((h) => h.heroe && h.lado === b.lado && activo(h) && distancia(b, h) <= m.radioHeroe))
+      b.moral = Math.min(b.moralInicial, b.moral + m.aura * dt);
     const calma = !bs.some((e) => e.lado !== b.lado && activo(e) && distancia(b, e) <= m.radioCalma);
     if (calma && b.estado === 'desbandada') b.moral += m.rehacer * dt;
     else if (calma && b.moral < m.tope * b.moralInicial) b.moral = Math.min(m.tope * b.moralInicial, b.moral + m.recupera * dt);
@@ -450,6 +455,8 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     } else if (b.moral < m.desbandada) {
       b.estado = 'desbandada';
       b.orden = { quieto: true };
+      // se desbanda el bloque del héroe: todo su bando pierde moral
+      if (b.heroe) for (const o of bs) if (o !== b && o.lado === b.lado && enCampo(o)) o.moral = Math.max(0, o.moral - m.heroeHuye * (1.2 - 0.1 * o.tropa.tier));
     } else b.estado = b.moral >= m.firme ? 'firme' : 'vacilante';
   }
   batalla.t += dt;

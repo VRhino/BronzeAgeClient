@@ -22,6 +22,8 @@ export interface BloqueVisto {
   fondo: number;
   columnas: number;
   formacion: string;
+  /** Va con él su héroe. */
+  heroe: boolean;
   soldados: number;
   moral: number;
   estado: EstadoBloque;
