@@ -7,15 +7,16 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - En la batalla hay un minimapa arriba a la derecha, con tu lado abajo: el terreno, los bloques de los dos bandos y los puntos de suministro. Un clic en él lleva la cámara allí.
-- Tres puntos de suministro con su bandera: uno junto a tu placa, otro junto a la del enemigo y uno de nadie en el centro. Tus bloques dentro de uno tuyo se curan: un 10 % de su vida por minuto, y recuperan hombres caídos.
-- Los suministros se conquistan: un bloque dentro de uno que no es tuyo, sin enemigos dentro, lo toma en 100 segundos. Si entra el dueño, vuelve a empezar, y con los dos bandos dentro ni se cura ni se toma. Avisa al tomar uno o cuando el enemigo empieza a tomarte el tuyo.
+- Tres puntos de suministro, cada uno una casita con el tejado del color de su dueño: uno junto a tu placa, otro junto a la del enemigo y uno de nadie en el centro. Tus bloques dentro de uno tuyo se curan: un 10 % de su vida por minuto, y recuperan hombres caídos.
+- Los suministros se conquistan: un bloque dentro de uno que no es tuyo, sin enemigos dentro, lo toma en 30 segundos. Si entra el dueño, vuelve a empezar, y con los dos bandos dentro ni se cura ni se toma. Avisa al tomar uno o cuando el enemigo empieza a tomarte el tuyo.
 
-- `servidor-batalla/reglas.ts`: `Suministro` y `suministrar` en `paso`, con la toma de Conquest (`SupplyInteraction.System.cs`: 1 % por segundo, a 0 si
-  está el dueño, parada si hay disputa) y la cura que pidió Víctor (10 % de la vida del bloque; el ritmo, por minuto, y el radio, 20 m al
+- `servidor-batalla/reglas.ts`: `Suministro` y `suministrar` en `paso`, con la toma de Conquest (`SupplyInteraction.System.cs`: a 0 si está el dueño,
+  parada si hay disputa) pero en 30 s y no en 100 (Víctor: «muy lenta») y la cura que pidió Víctor (10 % de la vida del bloque; el ritmo, por minuto, y el radio, 20 m al
   centro del bloque, por ajustar jugando). Lo curado se acumula en `curado` hasta un hombre entero.
 - `batalla.ts`: uno en cada placa y otro en medio; `servidor.ts`: los manda en cada paso y quita el del centro si no se pisa.
   `protocolo.ts`: `SuministroVisto` en `Paso`.
-- `src/batalla/minimapa.ts` (nuevo) y `vista.ts`: el minimapa, las banderas y las líneas del HUD; `estado.ts`: `avisosDeSuministros`.
+- `src/batalla/minimapa.ts` (nuevo) y `vista.ts`: el minimapa, las casitas (y no banderas, que serán los puntos de
+  captura) y las líneas del HUD; `estado.ts`: `avisosDeSuministros`.
 - El lote de la decisión 10 no cambia (−12,2 puntos): la IA atacante no usa los suministros.
 
 ## [0.257.9] — 2026-12-09 · Batallas, fase 1: cada soldado anda por su cuenta · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)

@@ -150,8 +150,9 @@ export const REGLAS = {
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
   // los suministros (Víctor, 2026-12-09: «curar el 10 % de la vida de las unidades aliadas dentro… y se pueden conquistar»). El ritmo, el
   // 10 % de la vida de todo el bloque por minuto, y el radio, 20 m al centro del bloque (los 10 de Conquest son para un héroe), por ajustar
-  // jugando. La toma, la de Conquest: 1 % por segundo sin el dueño dentro (100 s); si entra el dueño, vuelve a 0; disputado, se para.
-  suministro: { radio: 20, cura: 0.1, toma: 1 },
+  // jugando. La toma, como en Conquest pero en 30 s (Víctor: los 100 de Conquest, «muy lenta»): sin el dueño dentro; si entra el dueño,
+  // vuelve a 0; disputado, se para.
+  suministro: { radio: 20, cura: 0.1, toma: 100 / 30 },
 };
 
 const VELOCIDAD_CABALLERIA = 60;

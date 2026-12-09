@@ -2,7 +2,7 @@
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para.
 // F1-F5 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
-// puntos de suministro con su bandera del color de su dueño. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
+// puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
@@ -141,9 +141,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.camara.position.z += dz;
   });
   caja.append(minimapa.lienzo);
-  /** Los suministros del último paso y, por cada uno, su bandera en el campo (el aro de su zona, el mástil y el paño). */
+  /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
+   * banderas: las banderas serán los puntos de captura. */
   let suministros: SuministroVisto[] = [];
-  const banderas = new Map<string, { aro: THREE.Mesh; pano: THREE.Mesh }>();
+  const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
   const tecla = (e: KeyboardEvent) => {
     if (e.key.toLowerCase() === 'h') ordenar({ alto: true });
     const f = FORMACION[Number(e.key.slice(1)) - 1];
@@ -233,27 +234,32 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     tropel.pintar([{ figuras }]);
   }
 
-  /** Las banderas de los suministros, del color de su dueño (blanca si es de nadie). */
+  /** Las casitas de los suministros, con el tejado del color de su dueño (blanco si es de nadie). */
   function pintarSuministros(): void {
     for (const s of suministros) {
-      let b = banderas.get(s.id);
+      let b = casitas.get(s.id);
       if (!b) {
         const h = alturaDelCampo(campo, s.x, s.y), grupo = new THREE.Group();
         const aro = new THREE.Mesh(new THREE.RingGeometry(s.radio - 0.8, s.radio, 64), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
         aro.rotation.x = -Math.PI / 2;
         aro.position.y = 0.6;
         aro.renderOrder = 9;
-        const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 7), new THREE.MeshLambertMaterial({ color: 0x6b4a2a }));
-        mastil.position.y = 3.5;
-        const pano = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 0.06), new THREE.MeshLambertMaterial());
-        pano.position.set(1.2, 6.2, 0);
-        grupo.add(aro, mastil, pano);
+        const paredes = new THREE.Mesh(new THREE.BoxGeometry(4, 2.6, 3.2), new THREE.MeshLambertMaterial({ color: 0xc9b48a }));
+        paredes.position.y = 1.3;
+        const puerta = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.6, 0.05), new THREE.MeshLambertMaterial({ color: 0x5a3c22 }));
+        puerta.position.set(0, 0.8, 1.62);
+        // un tejado a cuatro aguas: un cono de cuatro lados, girado para que sus aristas caigan en las esquinas
+        const tejado = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.8, 4), new THREE.MeshLambertMaterial());
+        tejado.rotation.y = Math.PI / 4;
+        tejado.scale.set(1.15, 1, 0.9);
+        tejado.position.y = 3.5;
+        grupo.add(aro, paredes, puerta, tejado);
         grupo.position.set(s.x, h, s.y);
         vista.escena.add(grupo);
-        banderas.set(s.id, (b = { aro, pano }));
+        casitas.set(s.id, (b = { aro, tejado }));
       }
       const color = s.dueno ? COLOR[s.dueno] : 0xeeeeee;
-      (b.pano.material as THREE.MeshLambertMaterial).color.setHex(color);
+      (b.tejado.material as THREE.MeshLambertMaterial).color.setHex(color);
       (b.aro.material as THREE.MeshBasicMaterial).color.setHex(s.disputado ? 0xffd23f : color);
     }
   }
