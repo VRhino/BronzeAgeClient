@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
-// y desengancharse con castigo; formaciones, tiro y el aura del héroe, aún no.
+// desengancharse con castigo y el tiro; formaciones y el aura del héroe, aún no.
 import type { EstadoBloque, Lado } from './protocolo';
 
 export interface PorTipo {
@@ -19,6 +19,8 @@ export interface Combate {
   bloqueo: number;
   cadencia: number;
   alcance: number;
+  /** Solo las de tiro: el % de acierto y los disparos de cada hombre. */
+  precision?: number;
   municion?: number;
 }
 export interface Tropa {
@@ -76,6 +78,8 @@ export interface Bloque {
   carga?: number;
   /** Los segundos que le quedan de desengancharse: los de `ignorar` le siguen dando, por la retaguardia (§3.3). */
   desengancha?: number;
+  /** Los disparos que le quedan a cada hombre (las tropas de tiro; empieza en su `municion`). */
+  tiros?: number;
 }
 
 export interface Batalla {
@@ -180,6 +184,31 @@ export function danoGolpe(a: Combate, b: Combate): number {
 export const esDeTiro = (t: Tropa) => (t.combate.municion ?? 0) > 0;
 export const activo = (b: Bloque) => b.estado === 'firme' || b.estado === 'vacilante';
 const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
+
+// ─────────────────────────── tiro (§3.5) ───────────────────────────
+
+/** A quién dispara `a` (que no está trabado ni andando): al que le mandaron atacar si está a su alcance; si no, al más cercano. */
+export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
+  if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden) return null;
+  const alcance = a.tropa.combate.alcance, orden = 'atacar' in a.orden ? batalla.bloques.find((x) => x.id === (a.orden as { atacar: string }).atacar) : undefined;
+  if (orden && activo(orden) && distancia(a, orden) <= alcance) return orden;
+  let mejor: Bloque | null = null, dm = alcance;
+  for (const e of batalla.bloques) {
+    if (e.lado === a.lado || !enCampo(e)) continue;
+    const d = distancia(a, e);
+    if (d <= dm) [mejor, dm] = [e, d];
+  }
+  return mejor;
+}
+
+/** El daño de `dt` segundos de tiro de `a` a `b`: acierto por precisión y por distancia (1 hasta la mitad del alcance, 0,5 en el máximo). */
+export function danoDeTiro(a: Bloque, b: Bloque, dt: number): number {
+  const c = a.tropa.combate, d = distancia(a, b), lado = ladoTocado(b, a);
+  const porDistancia = d <= c.alcance / 2 ? 1 : 1 - 0.5 * ((d - c.alcance / 2) / (c.alcance / 2));
+  const bl = b.tropa.combate.bloqueo, bloqueo = lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
+  const aciertos = ((a.soldados * dt) / c.cadencia) * ((c.precision ?? 0) / 100) * porDistancia;
+  return aciertos * danoGolpe(c, b.tropa.combate) * REGLAS.lado[lado] * bloqueo * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+}
 
 /** Por dónde recibe `b` los golpes de `a`: por la retaguardia si se está desenganchando de él. */
 const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : ladoTocado(b, a));
@@ -299,6 +328,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       continue;
     }
     const correr = b.orden.correr === true, v = correr ? andando * REGLAS.correr : andando;
+    if ('atacar' in b.orden && blancoDeTiro(batalla, b)?.id === b.orden.atacar) continue; // el de tiro se para a su alcance
     if ('mover' in b.orden) {
       if (andar(b, b.orden.mover, v, dt, correr)) b.orden = { quieto: true };
     } else {
@@ -317,6 +347,13 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       pares.push([a, e]);
       recibido.set(e, (recibido.get(e) ?? 0) + danoCuerpoACuerpo(a, e, dt));
     }
+  }
+  // el tiro: el que no está trabado ni andando dispara, y gasta munición
+  for (const a of bs) {
+    const blanco = trabados(batalla, a).length ? null : blancoDeTiro(batalla, a);
+    if (!blanco) continue;
+    a.tiros = (a.tiros ?? a.tropa.combate.municion!) - dt / a.tropa.combate.cadencia;
+    recibido.set(blanco, (recibido.get(blanco) ?? 0) + danoDeTiro(a, blanco, dt));
   }
   // el que se desengancha: los que tenía trabados le siguen dando mientras estén cerca
   for (const b of bs) {

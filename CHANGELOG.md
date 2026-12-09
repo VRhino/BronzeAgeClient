@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.2] — 2026-12-09 · Batallas, fase 1: el tiro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, los honderos y los arqueros disparan: quietos, al enemigo que les mandes o al más cercano, siempre que esté a su alcance. De cerca aciertan más.
+- Si les mandas atacar desde lejos, se acercan hasta tenerlo a tiro y se paran a disparar. Cada hombre lleva sus disparos contados.
+- Si el enemigo los alcanza, no pelean cuerpo a cuerpo: sácalos antes.
+
+- `servidor-batalla/reglas.ts` (§3.5): `blancoDeTiro` y `danoDeTiro`. Dispara el bloque con `municion` que no está trabado ni con una
+  orden de mover: disparos = soldados × dt / cadencia, por `precision` y por distancia (1 hasta la mitad del alcance, 0,5 en el máximo),
+  por el lado, el bloqueo de frente, el nivel y el día. Cada hombre gasta un disparo por golpe (`tiros`, desde `municion`). Con la orden de
+  atacar se para en cuanto el blanco está a su alcance. Aún sin el ×formación del blanco, que llega con las formaciones. Prueba en
+  `pruebas/batallaReglas.test.ts`.
+
 ## [0.257.1] — 2026-12-09 · Batallas, fase 1: salir de un choque se paga · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

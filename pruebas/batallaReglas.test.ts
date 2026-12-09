@@ -8,7 +8,7 @@ const MILICIA: Tropa = {
   id: 'milicia_lanceros', nombre: 'Milicia de lanceros', velocidad: 30, tier: 2, poderBase: 2,
   combate: { vida: 800, dano: { ...cero, perforante: 64 }, penetracion: cero, defensa: cero, alivio: cero, bloqueo: 0, cadencia: 1.5, alcance: 2 },
 };
-const HONDEROS: Tropa = { ...MILICIA, id: 'honderos', combate: { ...MILICIA.combate, dano: { ...cero, contundente: 126 }, alcance: 30, municion: 30 } };
+const HONDEROS: Tropa = { ...MILICIA, id: 'honderos', combate: { ...MILICIA.combate, dano: { ...cero, contundente: 126 }, alcance: 30, precision: 30, municion: 30 } };
 
 /** Un bloque de 25 en línea (9 de frente) en (x, y), mirando a `rumbo` (0 = este). */
 function bloque(id: string, lado: 'atacante' | 'defensor', x: number, y: number, rumbo: number, extra: Partial<Bloque> = {}): Bloque {
@@ -129,6 +129,39 @@ describe('las reglas de la batalla', () => {
     expect(ladoTocado(tocado, flanco)).toBe('flanco');
     const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS });
     expect(danoCuerpoACuerpo(honderos, d, 1)).toBe(0);
+  });
+
+  test('tiro: dispara quieto a su alcance, con acierto por precisión y por distancia, gasta munición y no si está trabado o andando', () => {
+    const h = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS, mando: { humano: 'ana' } });
+    const lejos = (dist: number) => bloque('d', 'defensor', fondo(h) / 2 + dist + fondo(h) / 2, 0, Math.PI, { mando: { humano: 'beto' } });
+    const vida = (x: Bloque) => x.soldados * MILICIA.combate.vida - x.herida;
+    // a 15 m (la mitad del alcance): 25 hombres × 0,25 s / 1,5 × 30 % × 126 de frente
+    let d = lejos(15), b = batalla(h, d);
+    paso(b);
+    expect(25 * 800 - vida(d)).toBeCloseTo((25 * 0.25 / 1.5) * 0.3 * 126, 5);
+    expect(h.tiros).toBeCloseTo(30 - 0.25 / 1.5, 5);
+    // a 30 m, la mitad; a 31, nada
+    const h2 = { ...h, tiros: undefined }; d = lejos(30); b = batalla(h2, d);
+    paso(b);
+    expect(25 * 800 - vida(d)).toBeCloseTo((25 * 0.25 / 1.5) * 0.3 * 126 * 0.5, 5);
+    d = lejos(31); b = batalla({ ...h, tiros: undefined }, d);
+    paso(b);
+    expect(vida(d)).toBe(25 * 800);
+    // sin munición, o andando, no dispara
+    d = lejos(15); b = batalla({ ...h, tiros: 0 }, d);
+    paso(b);
+    expect(vida(d)).toBe(25 * 800);
+    const h3 = { ...h, tiros: undefined }; d = lejos(15); b = batalla(h3, d);
+    ordenar(b, 'ana', 'h', { mover: { x: 0, y: 50 } });
+    paso(b);
+    expect(vida(d)).toBe(25 * 800);
+    // mandado a atacar desde lejos: se acerca hasta su alcance, se para y dispara
+    const h4 = { ...h, tiros: undefined }; d = lejos(80); b = batalla(h4, d);
+    ordenar(b, 'ana', 'h', { atacar: 'd' });
+    correr(b, 60);
+    expect(distancia(h4, d)).toBeLessThanOrEqual(30);
+    expect(distancia(h4, d)).toBeGreaterThan(29);
+    expect(vida(d)).toBeLessThan(25 * 800);
   });
 
   test('las bajas: el daño acumulado mata a un soldado por cada `vida` y baja la moral', () => {
