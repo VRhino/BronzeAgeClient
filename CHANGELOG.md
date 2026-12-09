@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.15] — 2026-12-09 · Batallas, fase 2: dos jugadores frente a frente · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Dos jugadores pueden enfrentarse en la misma batalla, uno en cada bando: cada uno manda solo sus tropas y las dos responden al momento.
+
+- `pruebas/batallaDosJugadores.test.ts` (fase 2): el servidor de batallas de verdad, la prueba de relé y dos clientes, uno por bando y con
+  un mercenario: cada uno ve y manda lo suyo (lo ajeno, `no_es_tuyo`), los dos dicen «listo» y se atacan a la vez. Una orden se ve aplicada
+  en el paso siguiente (por debajo de 600 ms en la prueba, 250 ms de paso).
+
 ## [0.257.14] — 2026-12-09 · Batallas, fase 2: «te atacan» y volver a la batalla · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
