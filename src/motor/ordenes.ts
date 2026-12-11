@@ -111,6 +111,8 @@ function escalar(t: ScalarType, nombre: string, v: unknown): unknown {
     // Salvo los índices (`carroIndice`), que el motor lee como entero tal cual, y los instantes `salirEn` y `salirEnMs` (el del encargo).
     case ScalarType.SINT64:
       if (nombre.endsWith('Indice')) return BigInt(Math.round(Number(v)));
+      // El precio de una orden de mercado y los topes de las líneas de un encargo van en millonésimas de oro por unidad (`OrdenMercado.precio_unitario`, ppm).
+      if (nombre === 'precio' || nombre === 'precioMax' || nombre === 'precioMin') return BigInt(Math.round(Number(v) * 1_000_000));
       if (nombre === 'salirEn' || nombre.endsWith('Ms')) return aContrato(Number(v));
       return milesimas(v);
     default: return Math.round(Number(v));

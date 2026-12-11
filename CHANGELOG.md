@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.6] — 2026-12-11 · El precio de lo que se vende y se compra en el Mercado · sin cambio de motor ni contrato
+
+Novedades:
+- Arreglado: el precio que ponías al vender o comprar en el Mercado, y el tope de precio de las caravanas, se guardaba mil veces más bajo de lo que veías. 200 de queso a 1 de oro se pagaban con 1 de oro en lugar de 200. Lo que pusiste antes de este arreglo se verá casi a 0: bórralo y vuelve a ponerlo.
+
+- `motor/ordenes.ts`: `precio`, `precioMax` y `precioMin` van al motor en millonésimas (`OrdenMercado.precio_unitario` es ppm), no en milésimas. `motor/proyeccion.ts`: `precioUnitario` y los topes de las líneas del encargo se leen en ppm. Prueba en `pruebas/comercioEntreFacciones.test.ts`.
+
 ## [0.261.5] — 2026-12-11 · Taberna: con el almacén de la plaza no sale «Para mí» · sin cambio de motor ni contrato
 
 Novedades:
