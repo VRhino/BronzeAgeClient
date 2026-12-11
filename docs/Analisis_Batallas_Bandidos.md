@@ -436,13 +436,57 @@ Al acabar:
   70 % que se salva. Quien defiende y pierde sale además herido.
 - Las **comerciales** pierden los carros que diga el resultado; disputa o aguante según la zona (§3.10), como hasta ahora.
 - Toda batalla de caravana queda **abierta en el mundo**: los jugadores se unen mientras quede sitio en su bando y quede tiempo.
-- **Pendiente**: robar o destruir la caravana del otro bando dentro de la batalla (con una de Fundación en cada bando). Se estudia
-  después del resto.
+- Lo que se disputa son los **carros**, no las caravanas, y se pueden robar todos (§3.10.2). Lo que cada bando se queda va a los **ejércitos
+  que iniciaron la batalla** (solo un ejército lleva caravanas e inicia una de caravana; una columna personal puede unirse a cualquiera de los
+  dos bandos, y lo que logre es para el ejército inicial de su bando). Un carro de la de Fundación robado da su carga como materiales a los
+  carros de ese ejército; los carros comerciales robados se van con él como una **caravana nueva** con esos carros y lo que llevan. Los
+  bandidos destruyen lo que se llevan.
 
 Lo que cambia en el motor (hoy, contrato 0.55): la batalla contra una columna con una de Fundación en cualquier bando pasa de campo abierto a
 caravana, con todas sus caravanas en juego; la emboscada de bandidos a una columna con solo la de Fundación abre batalla en vez de resolverse
 con números; la de Fundación del bando que pierde se destruye entera, sin el 70 % del aguante; y el validador del resultado lee `car-N:i`, el
 formato de su propio contrato (hoy solo `N:i`, ver `carrosPerdidos` en `servidor-batalla/batalla.ts`).
+
+#### 3.10.2 La batalla de carros, dentro del campo (Víctor, 2026-12-11)
+
+Ejemplo: Tercios-1 con 3 carros (TA, TB, TC) contra Hafa-1 con 2 (HA, HB).
+
+- **Al empezar**: cada ejército aparece a un lado del centro, separado del otro, con sus carros detrás en una **zona de arranque**
+  rectangular. Cada bando tiene un **círculo de llegada** cerca de su borde. Al principio cada carro lo controla su dueño. Un bando sin
+  carros (el que asalta una caravana en ruta o sola, o los bandidos) arranca sin ellos: su trabajo es robar los del otro o acabar con sus tropas.
+- **El control**: cada carro tiene un **círculo de influencia** y se conquista como una bandera: una barra de 30 s que llena el bando que
+  tiene soldados dentro, más deprisa cuantos más. Con soldados de los dos bandos dentro, la barra se para. Si el que conquista se va, la
+  barra se vacía poco a poco hasta 0 y el carro sigue del bando que lo tenía. Sin nadie dentro, el carro sigue del último que lo controló.
+  Los carros no reciben daño.
+- **El movimiento**: el carro de un bando se mueve solo, como una tropa más, a paso lento (la infantería lo alcanza); mientras se disputa,
+  no se mueve. Lo manda **cualquier jugador** de su bando; si el que lo movía se desconecta, el carro sigue de su bando, quieto, hasta que
+  otro jugador lo mueva.
+- **Asegurar**: un carro que pasa **1 minuto** dentro del círculo de llegada de un bando desaparece del campo y queda **asegurado** para
+  ese bando: ya no se disputa y nada se lo quita, tampoco la rendición ni el exterminio.
+- **Quien se une** a mitad aparece en el círculo de llegada de su bando.
+
+Cómo acaba:
+
+| Final | Quién gana | Los carros | Heridos |
+|---|---|---|---|
+| **Rendición** (la vota la mitad más uno de los jugadores conectados del bando; que todo un bando se retire cuenta igual). La IA no se rinde | El otro | El que se rinde pierde todos los que no tenía asegurados | Los del que se rinde |
+| **Exterminio** de todas las tropas de un bando | El que extermina | Se queda con todos los que no estén asegurados por el otro | Los exterminados |
+| **Todos los carros asegurados** | **Empate** | Cada uno los suyos | Nadie |
+| **Se acaba el tiempo** | **Empate** | Cada carro, del bando en cuyo lado esté | Nadie: los vivos salen sin herida |
+
+Los bandidos llevan carros a su círculo como cualquiera, y al acabar se destruyen.
+
+Valores provisionales, para equilibrar: 120 m entre los dos ejércitos al empezar; zona de arranque de 40 × 20 m detrás de cada ejército;
+círculo de llegada de 25 m de radio a 40 m del borde; círculo de influencia de 15 m; conquista de 30 s con un soldado, hasta 3 veces más
+rápida con muchos; el carro a 1,0 m/s (la infantería anda a 1,5 y corre a 3); 60 s para asegurar.
+
+Pendiente de decidir: si el enemigo entra en tu círculo de llegada mientras un carro tuyo lleva menos de 1 minuto asegurándose, ¿se para la
+cuenta, vuelve a empezar o puede disputarlo?; y, al acabar el tiempo, de quién es un carro que no está en ningún círculo de llegada (¿del
+último bando que lo controló?).
+
+Lo que pide al contrato y al motor: el ticket dice de qué bando es cada caravana y cada carro; el resultado dice, por carro, qué bando se lo
+queda (`objetivos`, `{ objetivo_id, capturado_por }`, que hoy el motor lee y no usa); una razón **rendición** y un **empate**, que hoy no
+existe (el ganador es atacante o defensor), sin heridos; y el motor reparte los carros a los ejércitos iniciales y crea la caravana nueva.
 
 ### 3.11 Las batallas sin ningún humano (decisión 1)
 
