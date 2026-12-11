@@ -566,10 +566,10 @@ function seccionViaje(c: Caravana, p: ProyeccionJugador, a: Asentamiento, almace
   const filas = Object.entries(almacen).filter(([r, n]) => n >= 1 && r !== 'oro');
   const preparacion = textoEnTiempoReal(msDePreparacion(catalogoDeCaravanas()?.preparacionKPorCarro ?? 0, carros.length));
   return `<div class="caravana-seccion">
-      <div class="caravana-seccion-cab"><strong class="heroe-sub">Destino</strong>${destinos.length === 0 ? '<small class="asent-lado-nota">No conoces otra plaza.</small>' : htmlEleccion(`data-viaje-destino="${e(c.id)}"`, destinos.map((x) => ({ valor: x.id, etiqueta: x.nombre ?? x.id, icono: '🏛', detalle: `a ${Math.ceil(x.d)}` })), undefined, e, 'fila', 'Destino')}</div>
+      <div class="caravana-seccion-cab"><strong class="heroe-sub">Destino</strong>${destinos.length === 0 ? '<small class="asent-lado-nota">El viaje solo va a otra plaza de tu Facción y no tienes ninguna; para ir a una plaza de otra Facción, usa «Encargo».</small>' : htmlEleccion(`data-viaje-destino="${e(c.id)}"`, destinos.map((x) => ({ valor: x.id, etiqueta: x.nombre ?? x.id, icono: '🏛', detalle: `a ${Math.ceil(x.d)}` })), undefined, e, 'fila', 'Destino')}</div>
       ${filas.length === 0 ? '<p class="asent-lado-nota">No hay nada que cargar en el almacén.</p>' : `<div class="carga-grid">${filas.map(([r, n]) => `<label class="carga-celda" title="${e(RECURSO_NOMBRE[r] ?? r)}: hay ${Math.floor(n)} en el almacén"><span>${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)}</span><input class="form-input" type="number" min="0" max="${Math.floor(n)}" value="0" data-viaje-carga="${e(c.id)}:${e(r)}" /><small>/${Math.floor(n)}</small></label>`).join('')}</div>`}
       <div class="carga-total" data-carga-total="${e(c.id)}" data-capacidad="${capacidad}"><div class="escolta-barra"><i style="width:0%"></i></div><small class="escolta-cifras"><strong>0/${capacidad}</strong> de carga</small></div>
-      <button class="btn-primary btn-chico" type="button" data-preparar="${e(c.id)}"${destinos.length === 0 ? ' disabled title="No conoces otra plaza"' : ''}>Preparar (${preparacion}) y lanzar</button>
+      <button class="btn-primary btn-chico" type="button" data-preparar="${e(c.id)}"${destinos.length === 0 ? ' disabled title="No tienes otra plaza de tu Facción"' : ''}>Preparar (${preparacion}) y lanzar</button>
     </div>`;
 }
 
