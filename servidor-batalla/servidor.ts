@@ -16,7 +16,7 @@ import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { ZONA } from '../src/batalla/campo/generador';
 import { bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
-import { aLaIA, desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, pisable, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
+import { desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, pisable, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -193,21 +193,24 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     return [...new Set(s.tokens.values())].every((h) => s.salidos.has(h) || (s.jugadores.has(h) && s.listos.has(h)));
   }
 
-  /** `h` agotó sus reintentos: sale derrotado, herido y con todas sus tropas, con las bajas de hasta ahora (`SALIDA_DESCONEXION`, §8.4). Sus
-   * bloques dejan el campo; los de sus mercenarios, que no salen, los lleva la IA. */
+  /** `h` agotó sus reintentos: sale derrotado, herido y con todas sus tropas, con las bajas de hasta ahora (`SALIDA_DESCONEXION`, §8.4); con
+   * él, los mercenarios de su Séquito que manda: si se quedaran, el motor no soltaría la columna, que es la de todos, hasta el final. Todos
+   * sus bloques dejan el campo. */
   // shortcut: sin relé conectado en ese instante, la salida no llega al motor y el héroe cuenta como derrotado en el resultado; con una cola de salidas en la sala, reenviarla al volver el relé
   function expulsar(s: Sala, id: string, h: string): void {
     s.fuera.delete(h);
-    s.salidos.add(h);
-    const escuadras = escuadrasDeLaSalida(s.ticket, s.incorporaciones, s.batalla, h), suyas = new Set(escuadras.map((e) => e.squadId));
-    for (const b of s.batalla.bloques) if (b.squadId ? suyas.has(b.squadId) : b.id === `heroe-${h}`) b.estado = 'fuera';
-    const otros = aLaIA(s.batalla, h);
-    const salida = create(SalidaBatallaSchema, {
-      schemaVersion: 1, battleId: s.ticket.battleId, ticketRevision: s.ticket.ticketRevision, intentoAsignacionId: s.asignacion.intentoAsignacionId,
-      heroeId: h, motivo: MotivoSalida.SALIDA_DESCONEXION, derrotado: true, escuadras,
-    });
-    enviar(s.rele, { salida: b64(toBinary(SalidaBatallaSchema, salida)) });
-    registro(`${id}: ${h} sin conexión: sale derrotado con ${escuadras.length} escuadras; la IA lleva ${otros} bloques`);
+    const quienes = [h, ...participantesDe(s.ticket, s.incorporaciones).filter(({ p }) => p.comandanteId === h && !s.salidos.has(p.heroeId)).map(({ p }) => p.heroeId)];
+    for (const q of quienes) {
+      s.salidos.add(q);
+      const escuadras = escuadrasDeLaSalida(s.ticket, s.incorporaciones, s.batalla, q), suyas = new Set(escuadras.map((e) => e.squadId));
+      for (const b of s.batalla.bloques) if (b.squadId ? suyas.has(b.squadId) : b.id === `heroe-${q}`) b.estado = 'fuera';
+      const salida = create(SalidaBatallaSchema, {
+        schemaVersion: 1, battleId: s.ticket.battleId, ticketRevision: s.ticket.ticketRevision, intentoAsignacionId: s.asignacion.intentoAsignacionId,
+        heroeId: q, motivo: MotivoSalida.SALIDA_DESCONEXION, derrotado: true, escuadras,
+      });
+      enviar(s.rele, { salida: b64(toBinary(SalidaBatallaSchema, salida)) });
+    }
+    registro(`${id}: ${h} sin conexión: sale derrotado con ${quienes.length - 1} mercenarios`);
   }
 
   function empezar(s: Sala): void {

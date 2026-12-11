@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.21] — 2026-12-11 · Batallas: el que se desconecta sale con sus mercenarios · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Arreglado: si te desconectabas de una batalla y llevabas mercenarios de tu séquito, ellos se quedaban luchando y tu columna seguía atrapada en la batalla hasta que acababa. Ahora salen contigo, derrotados como tú, y puedes moverte en cuanto vuelves al mapa.
+
+- `servidor-batalla/servidor.ts`: `expulsar` saca también a los participantes con `comandante_id` del desconectado, cada uno con su
+  `SalidaBatalla` derrotada y sus bajas; el motor solo suelta la columna cuando no queda nadie de ella dentro. Fuera `aLaIA` (`reglas.ts`),
+  que se queda sin uso. Prueba en `batallaDosJugadores` (Bea con un mercenario).
+
 ## [0.257.20] — 2026-12-11 · Batallas: los aros siguen el terreno · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

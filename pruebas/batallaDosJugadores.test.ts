@@ -112,7 +112,10 @@ test('quien se queda sin conexión 15 s sale derrotado con sus tropas: el relé 
   const ticket = create(BattleTicketSchema, {
     battleId: 'corte',
     atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [escuadra('ana', 15)] }] },
-    defensor: { participantes: [{ heroeId: 'bea', esBot: false, escuadras: [escuadra('bea', 20)] }] },
+    defensor: { participantes: [
+      { heroeId: 'bea', esBot: false, escuadras: [escuadra('bea', 20)] },
+      { heroeId: 'mb', esBot: true, comandanteId: 'bea', escuadras: [escuadra('mb', 6)] },
+    ] },
     contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } },
     reglas: { duracionMaximaSegundos: 900 },
   });
@@ -129,10 +132,14 @@ test('quien se queda sin conexión 15 s sale derrotado con sus tropas: el relé 
   bea.ordenar(1, [], { listo: true });
   await hasta(() => ana.yo.fase === 'en_curso', 'el comienzo');
   bea.yo.ws.close();
-  const salida = fromBinary(SalidaBatallaSchema, Buffer.from(await hasta(() => salidas[0], 'la salida de Bea', 20_000), 'base64'));
-  expect([salida.heroeId, salida.motivo, salida.derrotado, salida.intentoAsignacionId, salida.escuadras.map((e) => [e.squadId, e.supervivientes + e.muertos])])
-    .toEqual(['bea', MotivoSalida.SALIDA_DESCONEXION, true, 'i1', [['e-bea', 20]]]);
-  await hasta(() => ana.yo.bloques.find((b) => b.id === 'e-bea')?.estado === 'fuera', 'los bloques de Bea fuera del campo');
+  // sale ella y, con ella, su mercenario: si se quedara, el motor no soltaría su columna hasta el final
+  await hasta(() => salidas.length === 2, 'las salidas de Bea y su mercenario', 20_000);
+  const vistas = salidas.map((x) => fromBinary(SalidaBatallaSchema, Buffer.from(x, 'base64')));
+  expect(vistas.map((x) => [x.heroeId, x.motivo, x.derrotado, x.intentoAsignacionId, x.escuadras.map((e) => [e.squadId, e.supervivientes + e.muertos])])).toEqual([
+    ['bea', MotivoSalida.SALIDA_DESCONEXION, true, 'i1', [['e-bea', 20]]],
+    ['mb', MotivoSalida.SALIDA_DESCONEXION, true, 'i1', [['e-mb', 6]]],
+  ]);
+  await hasta(() => ['e-bea', 'e-mb'].every((id) => ana.yo.bloques.find((b) => b.id === id)?.estado === 'fuera'), 'los bloques de Bea y su mercenario fuera del campo');
   const vuelve = jugador('c-bea', 'corte');
   await hasta(() => vuelve.yo.error, 'la respuesta a Bea');
   expect(vuelve.yo.error).toBe(EXPULSADO);
