@@ -102,6 +102,8 @@ export interface Faccion {
   topeAlianzas?: number;
   /** Solo la propia: los informes de región que compró en sus tabernas y aún no puede repetir (tanda 69 §7). */
   informesRegion?: InformeRegion[];
+  /** Los acuerdos comerciales que firmó con otras Facciones (aparte de la alianza y el vasallaje, que ya traen el comercio). No caducan. Públicos. */
+  acuerdosComerciales?: { faccionId: string; desde: number }[];
   // ... ignoramos otros campos que no impactan el render ...
 }
 
@@ -1245,10 +1247,10 @@ export interface PropuestaAnexion {
 
 // --- Alianza y vasallaje con aceptación (backend 2026-10-09, Doc 2.3 y 2.4) ---
 
-/** Una propuesta de alianza o vasallaje vigente que hace o recibe tu Facción: la relación nace si la acepta el Rey de B. En vasallaje A es la señora. Caduca en `expiraEn`. */
+/** Una propuesta de alianza, vasallaje o acuerdo comercial vigente que hace o recibe tu Facción: nace si la acepta el Rey de B. En vasallaje A es la señora. Caduca en `expiraEn`. */
 export interface PropuestaRelacion {
   id: string;
-  tipo: 'alianza' | 'vasallaje';
+  tipo: 'alianza' | 'vasallaje' | 'comercio';
   faccionAId: string;
   faccionBId: string;
   /** Solo en vasallaje: lo que pagaría B a A. */
