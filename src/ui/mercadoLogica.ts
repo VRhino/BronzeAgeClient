@@ -8,6 +8,16 @@ export function recursosParaOrden(recursos: string[], ordenes: OrdenMercado[], p
   return recursos.filter((r) => !ocupados.has(r));
 }
 
+/** Cómo se ofrece un recurso en la boleta (Víctor, 2026-12-11): oculto si ya tiene orden de ese sentido o, al vender, si no hay; apagado al comprar si su almacén
+ * ya está lleno; si no, libre. Sin capacidad conocida, se ofrece. */
+export function casillaDeOrden(a: Asentamiento, recurso: string, ordenes: OrdenMercado[], tipo: 'compra' | 'venta'): 'oculta' | 'apagada' | 'libre' {
+  if (recursosParaOrden([recurso], ordenes, a.id, tipo).length === 0) return 'oculta';
+  const g = a.almacen?.[recurso];
+  const hay = Math.floor(g?.cantidad ?? 0);
+  if (tipo === 'venta') return hay > 0 ? 'libre' : 'oculta';
+  return g && hay >= Math.floor(g.capacidad) ? 'apagada' : 'libre';
+}
+
 /** Lo que aparta una orden del almacén, en unidades: la mercancía en una venta; en una compra, el oro (cantidad × precio, 1 de oro = 1 unidad). `null` en una compra sin precio (el de mercado lo pone el servidor). */
 export function apartadoDeOrden(tipo: 'compra' | 'venta', cantidad: number, precio?: number): number | null {
   return tipo === 'venta' ? cantidad : precio ? cantidad * precio : null;

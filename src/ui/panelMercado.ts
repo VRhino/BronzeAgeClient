@@ -26,7 +26,7 @@ import { duracion, ICONO_CARRETA } from './juegoVisual';
 import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
-import { accionesDeCarros, motivoOrden, precioDeTotal, recursosParaOrden } from './mercadoLogica';
+import { accionesDeCarros, casillaDeOrden, motivoOrden, precioDeTotal } from './mercadoLogica';
 import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
 import { htmlEleccion } from './eleccion';
@@ -97,9 +97,10 @@ const vistaOrden = { ver: null as null | string };
 export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const reside = resideAqui(p, a);
   const mias = p.ordenes.filter((o) => o.asentamientoId === a.id && o.estado === 'activa');
-  // Una orden activa por recurso y sentido: el recurso que ya la tiene no se ofrece en ese sentido. Borrar, solo el Gobernador o el Tesorero residente.
-  const sentidos = (r: string): string => (['venta', 'compra'] as const).filter((t) => recursosParaOrden([r], p.ordenes, a.id, t).length > 0).join(' ');
-  const libres = recursosParaOrden(RECURSOS_ORDEN, p.ordenes, a.id, boleta.tipo);
+  // Una orden activa por recurso y sentido; al vender, solo lo que hay; al comprar, apagado lo que ya llena su almacén (`casillaDeOrden`). Borrar, solo el Gobernador o
+  // el Tesorero residente.
+  const casilla = (r: string, t: 'venta' | 'compra') => casillaDeOrden(a, r, p.ordenes, t);
+  const libres = RECURSOS_ORDEN.filter((r) => casilla(r, boleta.tipo) === 'libre');
   const recurso = libres.includes(boleta.recurso) ? boleta.recurso : libres[0] ?? boleta.recurso;
   boleta.recurso = recurso;
   const puedeBorrar = reside && [a.cargos?.gobernadorId, a.cargos?.tesoreroId].includes(p.heroeId);
@@ -113,7 +114,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
   const hay = (r: string): number => Math.floor(a.almacen?.[r]?.cantidad ?? 0);
   const info = ayuda('mercado:ordenes', 'Una orden de <strong>venta</strong> ofrece recursos de tu almacén por oro; una de <strong>compra</strong> pide recursos pagando con el oro de la plaza. Lo que ofreces queda apartado en el espacio de mercancía de tu Mercado, y el oro que pagas en el de oro, hasta que se sirva, se borre o caduque; solo cabe una orden por recurso y sentido. Cualquiera de tu Facción (o de fuera) con una columna a la puerta puede tomarla en persona. Sin precio, se usa el de mercado.');
   // Lo que hay en el almacén va primero (para vender); lo que falta, después y apagado (para pedirlo).
-  const casillas = [...RECURSOS_ORDEN.filter((r) => hay(r) > 0), ...RECURSOS_ORDEN.filter((r) => hay(r) <= 0)].map((r) => `<button class="orden-recurso${r === boleta.recurso ? ' elegido' : ''}${hay(r) > 0 ? '' : ' vacio'}" type="button" data-orden-recurso="${e(r)}" data-sentidos="${sentidos(r)}"${libres.includes(r) ? '' : ' hidden'} title="${e(`${RECURSO_NOMBRE[r] ?? r}: hay ${hay(r)}`)}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)}" aria-pressed="${r === boleta.recurso}">
+  const casillas = [...RECURSOS_ORDEN.filter((r) => hay(r) > 0), ...RECURSOS_ORDEN.filter((r) => hay(r) <= 0)].map((r) => `<button class="orden-recurso${r === boleta.recurso ? ' elegido' : ''}${hay(r) > 0 ? '' : ' vacio'}" type="button" data-orden-recurso="${e(r)}" data-venta="${casilla(r, 'venta')}" data-compra="${casilla(r, 'compra')}"${casilla(r, boleta.tipo) === 'oculta' ? ' hidden' : ''}${casilla(r, boleta.tipo) === 'apagada' ? ' disabled' : ''} title="${e(`${RECURSO_NOMBRE[r] ?? r}: hay ${hay(r)}`)}${casilla(r, 'compra') === 'apagada' ? e(' (almacén lleno)') : ''}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)}" aria-pressed="${r === boleta.recurso}">
       <span aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><small>${hay(r)}</small></button>`).join('');
   const boletaHtml = `<div class="orden-boleta ${boleta.tipo}">
       <input type="hidden" data-orden="tipo" value="${boleta.tipo}" /><input type="hidden" data-orden="recurso" value="${e(boleta.recurso)}" />
@@ -204,10 +205,11 @@ export function cablearOrdenes(raiz: HTMLElement, a: Asentamiento, ejecutar: Eje
     raiz.querySelectorAll<HTMLButtonElement>('[data-orden-tipo]').forEach((x) => { x.classList.toggle('elegido', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     raiz.querySelector('.orden-boleta')?.classList.remove('venta', 'compra');
     raiz.querySelector('.orden-boleta')?.classList.add(boleta.tipo);
-    // el recurso que ya tiene orden de este sentido no se ofrece; si era el elegido, pasa al primero que quede
+    // cada casilla, como la deja `casillaDeOrden` para este sentido; si la elegida ya no vale, pasa a la primera libre
     const casillas = Array.from(raiz.querySelectorAll<HTMLButtonElement>('[data-orden-recurso]'));
-    casillas.forEach((x) => { x.hidden = !x.dataset.sentidos!.split(' ').includes(boleta.tipo); });
-    if (casillas.find((x) => x.dataset.ordenRecurso === boleta.recurso)?.hidden) casillas.find((x) => !x.hidden)?.click();
+    casillas.forEach((x) => { const c = x.dataset[boleta.tipo]; x.hidden = c === 'oculta'; x.disabled = c === 'apagada'; });
+    const elegida = casillas.find((x) => x.dataset.ordenRecurso === boleta.recurso);
+    if (!elegida || elegida.hidden || elegida.disabled) casillas.find((x) => !x.hidden && !x.disabled)?.click();
     const colocar = raiz.querySelector('[data-orden-colocar]');
     if (colocar) colocar.textContent = boleta.tipo === 'venta' ? 'Poner a la venta' : 'Pedir';
     total();

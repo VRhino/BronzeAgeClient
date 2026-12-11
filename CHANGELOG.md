@@ -10,8 +10,9 @@ Novedades:
 - Las fichas de lo que tienes en pie son más grandes y enseñan de un vistazo el avance, el precio, lo que falta por cobrar o pagar y cuánto les queda.
 - Al pulsar lo que tienes a la venta o a la compra se abre un pergamino sellado: la cuenta de cantidad por precio igual a total, una barra con lo vendido o comprado, lo cobrado o pagado y lo que falta, lo apartado, el ritmo y el tiempo que lleva y el que le queda. Desde ahí se puede romper el trato.
 - Los tiempos del Mercado salen con minutos: «1 h 30 min» en vez de «2 h».
+- Al vender solo salen los recursos que tienes; al comprar salen todos, pero apagados los que ya tienen el almacén lleno.
 
-- `ui/panelMercado.ts`: `.orden-espacios` (dos tarjetas con su tono), ficha con `.orden-ficha-avance` y `.orden-ficha-datos`, detalle como contrato sellado (`.contrato-*`, el ⏳ con `.contrato-vida`; fuera `.orden-detalle-fila`); `tiempo` usa `duracion` de `juegoVisual.ts`; estilos en `style.css`. Prueba en `pruebas/ordenesLista.test.ts`.
+- `ui/panelMercado.ts`: `.orden-espacios` (dos tarjetas con su tono), ficha con `.orden-ficha-avance` y `.orden-ficha-datos`, detalle como contrato sellado (`.contrato-*`, el ⏳ con `.contrato-vida`; fuera `.orden-detalle-fila`); `tiempo` usa `duracion` de `juegoVisual.ts`; la boleta ofrece cada recurso según `casillaDeOrden` (`ui/mercadoLogica.ts`: oculto al vender sin existencias, apagado al comprar con el almacén lleno); estilos en `style.css`. Prueba en `pruebas/ordenesLista.test.ts`.
 
 ## [0.261.8] — 2026-12-11 · Mercado: dos espacios, uno de mercancía y otro de oro · motor `8770e92d` (nucleo 0.96.0), contrato 0.56.0
 

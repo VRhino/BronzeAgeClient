@@ -1,7 +1,7 @@
 // Órdenes de mercado y carros libres (diseño comercio y caravanas, 2026-12-11, §1-§3): qué recursos se ofrecen, cuánto aparta una orden y si cabe, y qué
 // se le puede hacer a una caravana. Más la proyección de lo nuevo del contrato.
 import { describe, expect, it } from 'vitest';
-import { accionesDeCarros, apartadoDeOrden, motivoOrden, recursosParaOrden } from '../src/ui/mercadoLogica';
+import { accionesDeCarros, apartadoDeOrden, casillaDeOrden, motivoOrden, recursosParaOrden } from '../src/ui/mercadoLogica';
 import { explicarError } from '../src/ui/erroresServidor';
 import { traducirOrden } from '../src/motor/ordenes';
 import type { Asentamiento, Caravana, OrdenMercado } from '../src/tiposDominio';
@@ -73,5 +73,17 @@ describe('órdenes nuevas y textos', () => {
     for (const c of ['orden.repetida', 'orden.recurso_oro', 'orden.precio_no_positivo', 'orden.sin_oro', 'orden.sin_espacio', 'caravana.carro_libre_inexistente', 'caravana.con_carga', 'caravana.con_carros']) {
       expect(explicarError(c)).not.toBe(c);
     }
+  });
+});
+
+describe('casillaDeOrden: qué recursos ofrece la boleta (Víctor, 2026-12-11)', () => {
+  const a = { id: 'as-1', almacen: { madera: { cantidad: 100, capacidad: 2000 }, cobre: { cantidad: 0, capacidad: 2000 }, queso: { cantidad: 2000, capacidad: 2000 } } } as unknown as Asentamiento;
+  const ventaMadera = [{ asentamientoId: 'as-1', estado: 'activa', tipo: 'venta', recurso: 'madera' }] as unknown as OrdenMercado[];
+  it('al vender, solo lo que hay y sin orden de venta', () => {
+    expect(['madera', 'cobre', 'queso', 'estano'].map((r) => casillaDeOrden(a, r, [], 'venta'))).toEqual(['libre', 'oculta', 'libre', 'oculta']);
+    expect(casillaDeOrden(a, 'madera', ventaMadera, 'venta')).toBe('oculta');
+  });
+  it('al comprar, apagado lo que ya llena su almacén; lo vacío sí se ofrece', () => {
+    expect(['madera', 'cobre', 'queso', 'estano'].map((r) => casillaDeOrden(a, r, ventaMadera, 'compra'))).toEqual(['libre', 'libre', 'apagada', 'libre']);
   });
 });
