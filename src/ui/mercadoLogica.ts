@@ -13,6 +13,10 @@ export function apartadoDeOrden(tipo: 'compra' | 'venta', cantidad: number, prec
   return tipo === 'venta' ? cantidad : precio ? cantidad * precio : null;
 }
 
+/** El precio por unidad de una orden de `total` de oro por `cantidad` (Víctor, 2026-12-11: se pide el total, en enteros), en millonésimas hacia abajo para que
+ * `⌈cantidad × precio⌉` del motor no pase del total. */
+export const precioDeTotal = (total: number, cantidad: number): number => Math.floor((total * 1_000_000) / cantidad) / 1_000_000;
+
 /** Por qué la orden no se puede poner (sin existencias, sin oro o sin espacio de comercio), o `null` si cabe o no se puede saber. */
 export function motivoOrden(a: Asentamiento, tipo: 'compra' | 'venta', recurso: string, cantidad: number, precio?: number): string | null {
   const apartado = apartadoDeOrden(tipo, cantidad, precio);

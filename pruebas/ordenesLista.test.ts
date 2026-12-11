@@ -41,3 +41,12 @@ test('el «＋» abre la boleta; una ficha, su detalle con «Borrar»; pulsarla 
   pulsar('o-2');
   expect(htmlOrdenes(p, a, e)).toMatch(/data-orden-panel="o-2" hidden/);
 });
+
+test('la boleta pide el total de la orden en enteros y el precio por unidad sale de él, hacia abajo para no pasar del total', async () => {
+  const { precioDeTotal } = await import('../src/ui/mercadoLogica');
+  const html = htmlOrdenes(p, a, e);
+  expect(html).toContain('🪙 Total</span><input class="form-input" type="number" min="1" step="1" placeholder="mercado" data-orden="importe"');
+  expect(html).not.toContain('data-orden="precio"');
+  expect(precioDeTotal(500, 1673)).toBe(0.298864);
+  expect(Math.ceil(3 * precioDeTotal(2, 3))).toBe(2); // 0,666666 × 3 no pasa de 2
+});

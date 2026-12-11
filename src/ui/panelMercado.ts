@@ -26,7 +26,7 @@ import { ICONO_CARRETA } from './juegoVisual';
 import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
-import { accionesDeCarros, motivoOrden, recursosParaOrden } from './mercadoLogica';
+import { accionesDeCarros, motivoOrden, precioDeTotal, recursosParaOrden } from './mercadoLogica';
 import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
 import { htmlEleccion } from './eleccion';
@@ -79,6 +79,8 @@ function falta(hasta: number, p: ProyeccionJugador): string {
 
 /** Lo elegido en la boleta de la orden (sobrevive a los repintados del sondeo). */
 const boleta = { tipo: 'venta' as 'venta' | 'compra', recurso: RECURSOS_ORDEN[0] ?? 'madera' };
+/** El precio por unidad, el único número con decimales de la boleta: tres por debajo de 1 de oro, dos por encima. */
+const precioTxt = (n: number): string => n.toFixed(n < 1 ? 3 : 2);
 /** Qué enseña el hueco junto a la lista: nada, la boleta («crear») o el detalle de una orden (su id). */
 const vistaOrden = { ver: null as null | string };
 
@@ -111,7 +113,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
       <div class="orden-elegido"><span class="orden-elegido-icono" data-orden-icono>${RECURSO_ICONO[boleta.recurso] ?? '📦'}</span><strong data-orden-nombre>${e(RECURSO_NOMBRE[boleta.recurso] ?? boleta.recurso)}</strong><small data-orden-hay>hay ${hay(boleta.recurso)}</small></div>
       <div class="orden-campos">
         <label><span>Cantidad</span><input class="form-input" type="number" min="1" step="1" placeholder="0" data-orden="cantidad" /></label>
-        <label><span>🪙 c/u</span><input class="form-input" type="number" min="0" step="0.01" placeholder="mercado" data-orden="precio" /></label>
+        <label><span>🪙 Total</span><input class="form-input" type="number" min="1" step="1" placeholder="mercado" data-orden="importe" /></label>
       </div>
       <div class="orden-pie"><span class="orden-total" data-orden-total>a precio de mercado</span><button class="orden-colocar" type="button" data-orden-colocar>${boleta.tipo === 'venta' ? 'Poner a la venta' : 'Pedir'}</button></div>
     </div>`;
@@ -122,7 +124,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
     return `<button type="button" class="orden-ficha ${o.tipo}${vistaOrden.ver === o.id ? ' elegida' : ''}" data-orden-ver="${e(o.id)}" aria-pressed="${vistaOrden.ver === o.id}" title="${e(`${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${RECURSO_NOMBRE[o.recurso] ?? o.recurso}: ver el detalle`)}">
       <span class="orden-ficha-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}<i>${o.tipo === 'venta' ? '▲' : '▼'}</i></span>
-      <span class="orden-ficha-cuerpo"><b>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${Math.floor(o.cantidad)}</b><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span><small>${Math.floor(o.cantidadCumplida)}/${Math.floor(o.cantidad)} · 🪙 ${o.precioUnitario.toFixed(2)}</small></span>
+      <span class="orden-ficha-cuerpo"><b>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${Math.floor(o.cantidad)}</b><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span><small>${Math.floor(o.cantidadCumplida)}/${Math.floor(o.cantidad)} · 🪙 ${precioTxt(o.precioUnitario)}</small></span>
     </button>`;
   };
   const detalle = (o: (typeof mias)[number]): string => {
@@ -132,7 +134,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
       <div class="orden-elegido"><span class="orden-elegido-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}</span><strong>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</strong><button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button></div>
       <span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span>
       ${fila(o.tipo === 'venta' ? 'Vendido' : 'Comprado', `${Math.floor(o.cantidadCumplida)} de ${Math.floor(o.cantidad)}`)}
-      ${fila('Precio', `🪙 ${o.precioUnitario.toFixed(2)} c/u`)}
+      ${fila('Precio', `🪙 ${precioTxt(o.precioUnitario)} c/u`)}
       ${fila(o.tipo === 'venta' ? 'Cobrarás por lo que queda' : 'Pagarás por lo que queda', `🪙 ${Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario)}`)}
       ${o.apartado ? fila('Apartado', o.tipo === 'venta' ? `${Math.floor(o.apartado)} ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}` : `🪙 ${Math.floor(o.apartado)}`) : ''}
       ${fila('Caduca en', falta(o.expiraEn, p))}
@@ -153,8 +155,9 @@ export function cablearOrdenes(raiz: HTMLElement, a: Asentamiento, ejecutar: Eje
   const campo = (n: string): HTMLInputElement | HTMLSelectElement | null => raiz.querySelector(`[data-orden="${n}"]`);
   const total = (): void => {
     const el = raiz.querySelector<HTMLElement>('[data-orden-total]');
-    const n = Number(campo('cantidad')?.value), precio = Number(campo('precio')?.value);
-    if (el) el.textContent = n >= 1 && precio > 0 ? `${boleta.tipo === 'venta' ? 'cobras' : 'pagas'} 🪙 ${Math.round(n * precio * 100) / 100}` : 'a precio de mercado';
+    const n = Number(campo('cantidad')?.value), importe = Number(campo('importe')?.value);
+    const precio = n >= 1 && importe > 0 ? precioDeTotal(importe, n) : 0;
+    if (el) el.textContent = precio > 0 ? `🪙 ${precioTxt(precio)} c/u` : 'a precio de mercado';
   };
   raiz.querySelectorAll<HTMLButtonElement>('[data-orden-recurso]').forEach((b) => b.addEventListener('click', () => {
     boleta.recurso = b.dataset.ordenRecurso!;
@@ -181,17 +184,20 @@ export function cablearOrdenes(raiz: HTMLElement, a: Asentamiento, ejecutar: Eje
     total();
   }));
   campo('cantidad')?.addEventListener('input', total);
-  campo('precio')?.addEventListener('input', total);
+  campo('importe')?.addEventListener('input', total);
   total();
   const boton = raiz.querySelector<HTMLButtonElement>('[data-orden-colocar]');
   boton?.addEventListener('click', async () => {
     const cantidad = Number(campo('cantidad')?.value);
     if (!(cantidad >= 1)) { mostrarAviso('Pon una cantidad de 1 o más.', true); return; }
-    const precio = campo('precio')?.value;
-    const motivo = motivoOrden(a, boleta.tipo, boleta.recurso, cantidad, precio ? Number(precio) : undefined);
+    // Se pide el total de la orden en oro entero; el precio por unidad sale de él (Víctor, 2026-12-11).
+    const importe = campo('importe')?.value ? Number(campo('importe')!.value) : undefined;
+    if (!Number.isInteger(cantidad) || (importe !== undefined && !(Number.isInteger(importe) && importe >= 1))) { mostrarAviso('La cantidad y el total van en números enteros, de 1 o más.', true); return; }
+    const precio = importe !== undefined ? precioDeTotal(importe, cantidad) : undefined;
+    const motivo = motivoOrden(a, boleta.tipo, boleta.recurso, cantidad, precio);
     if (motivo) { mostrarAviso(motivo, true); return; }
     boton.disabled = true;
-    const mensaje = await ejecutar('colocarOrdenMercado', { asentamientoId: a.id, tipo: boleta.tipo, recurso: boleta.recurso, cantidad, ...(precio ? { precio: Number(precio) } : {}) });
+    const mensaje = await ejecutar('colocarOrdenMercado', { asentamientoId: a.id, tipo: boleta.tipo, recurso: boleta.recurso, cantidad, ...(precio !== undefined ? { precio } : {}) });
     boton.disabled = false;
     if (mensaje) mostrarAviso(mensaje, true);
   });

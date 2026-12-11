@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.7] — 2026-12-11 · Mercado: se pide el total en oro y debajo sale el precio por unidad · sin cambio de motor ni contrato
+
+Novedades:
+- Al vender o comprar en el Mercado ya no se escribe el precio por unidad: se pone el total en oro, en números enteros, y debajo sale lo que toca por unidad. Igual al vender que al comprar.
+- Sin total, sigue saliendo a precio de mercado.
+
+- `ui/panelMercado.ts`: el campo «🪙 Total» (`data-orden="importe"`, enteros) sustituye a «🪙 c/u»; el precio que se manda es `precioDeTotal` (`ui/mercadoLogica.ts`), en millonésimas hacia abajo para que `⌈cantidad × precio⌉` no pase del total. Los precios por unidad se ven con tres decimales por debajo de 1 de oro. Prueba en `pruebas/ordenesLista.test.ts`.
+
 ## [0.261.6] — 2026-12-11 · El precio de lo que se vende y se compra en el Mercado · sin cambio de motor ni contrato
 
 Novedades:
