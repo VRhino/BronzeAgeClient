@@ -416,6 +416,34 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 3 | **Saqueo de pueblo** y **avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ellos). **No hay objetivo que tomar ni trazado por etapa** | Aniquilación; el tiempo, para el defensor |
 | 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. Hay una plaza central que tomar | La plaza central (atacantes en ella y ningún defensor durante 60 s), aniquilación o el tiempo, para el defensor |
 
+#### 3.10.1 Batallas de caravana: cuándo hay una y qué se juega (Víctor, 2026-12-11)
+
+Hay dos clases de caravana: la **comercial** (con carros, de una plaza) y la **de Fundación** (la que funda o refunda; un solo «carro», `car-N:0`).
+Lo de fuera de la batalla, que es lo que toca al motor:
+
+| Situación | Qué batalla es |
+|---|---|
+| Un ejército ataca a otro y ninguno lleva una de Fundación (lleven comerciales o no) | **Batalla de ejércitos** (campo abierto). Si pierde el que lleva comerciales, cada una pierde la mitad de sus carros, hacia arriba |
+| Un ejército ataca a otro y **alguno de los dos, o los dos, lleva una de Fundación** | **Batalla de caravana**: se juegan **todas** las caravanas de los dos bandos, las de Fundación y las comerciales |
+| Se ataca a una caravana comercial en ruta (en tránsito o volviendo) | **Batalla de caravana**: defiende su escolta, los mercenarios que van en ella o, sin ellos, los carreteros |
+| Se ataca a una caravana que va sola (comercial o de Fundación) | **Batalla de caravana**: defienden la escolta o los carreteros |
+| Los bandidos atacan a una columna que lleva **cualquier** caravana (comercial o de Fundación) | **Emboscada de bandidos** (PvE): una batalla de caravana en la que atacan los bandidos y defienden los héroes **sanos** de la columna. Si todos sus héroes están heridos, se resuelve con números |
+| Una caravana que ya está en una batalla | No se puede atacar: está dentro de la batalla, fuera del mundo, como los héroes |
+
+Al acabar:
+
+- **La caravana de Fundación de quien pierde se destruye entera**, vaya sola o con un ejército, y también en aguante: para la de Fundación no hay
+  70 % que se salva. Quien defiende y pierde sale además herido.
+- Las **comerciales** pierden los carros que diga el resultado; disputa o aguante según la zona (§3.10), como hasta ahora.
+- Toda batalla de caravana queda **abierta en el mundo**: los jugadores se unen mientras quede sitio en su bando y quede tiempo.
+- **Pendiente**: robar o destruir la caravana del otro bando dentro de la batalla (con una de Fundación en cada bando). Se estudia
+  después del resto.
+
+Lo que cambia en el motor (hoy, contrato 0.55): la batalla contra una columna con una de Fundación en cualquier bando pasa de campo abierto a
+caravana, con todas sus caravanas en juego; la emboscada de bandidos a una columna con solo la de Fundación abre batalla en vez de resolverse
+con números; la de Fundación del bando que pierde se destruye entera, sin el 70 % del aguante; y el validador del resultado lee `car-N:i`, el
+formato de su propio contrato (hoy solo `N:i`, ver `carrosPerdidos` en `servidor-batalla/batalla.ts`).
+
 ### 3.11 Las batallas sin ningún humano (decisión 1)
 
 Si en el ticket no hay ningún participante humano (`es_bot` en todos, o solo escuadras sin héroe), **el relé la resuelve con números en el
