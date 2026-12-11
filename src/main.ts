@@ -3699,22 +3699,31 @@ function mostrarSesionReemplazada(): void {
   });
 }
 
-/** Al asignarse una batalla del héroe: si la empezó él, se abre; si le atacan, sale el aviso con «Entrar en la batalla» (§4.4). */
+/** Al asignarse una batalla del héroe, los dos bandos ven 10 s el aviso y entran a la fuerza al acabar (o antes, con el botón). */
+// shortcut: la cuenta empieza cuando este cliente recibe la asignación, no a la vez en los dos; con un instante del motor en la asignación, contar desde él
+const ENTRAR_EN_S = 10;
 function alAsignarBatalla(b: Batalla): void {
-  if (b.iniciadaPor && b.iniciadaPor === estadoCliente.proyeccionUltima?.heroeId) abrirLaBatalla(b);
-  else avisoDeBatalla(b, '¡Te atacan! Tus tropas ya están en una batalla.', 'Entrar en la batalla');
+  const ataco = !!b.iniciadaPor && b.iniciadaPor === estadoCliente.proyeccionUltima?.heroeId;
+  avisoDeBatalla(b, ataco ? 'Vas a la batalla' : '¡Te atacan!', 'Entrar en la batalla', ENTRAR_EN_S);
 }
 
-/** El aviso fijo arriba para entrar (o volver) a una batalla en curso; uno a la vez. */
-// shortcut: el aviso no se quita solo si la batalla acaba sin que entres (al pulsarlo, la vista dice cómo acabó); quitarlo al cerrarse en la proyección
-function avisoDeBatalla(b: Batalla, texto: string, boton: string): void {
+/** El aviso fijo arriba para entrar (o volver) a una batalla en curso; uno a la vez. Con `segundos`, cuenta atrás y entra solo al acabar. */
+// shortcut: el aviso de volver no se quita solo si la batalla acaba sin que entres (al pulsarlo, la vista dice cómo acabó); quitarlo al cerrarse en la proyección
+function avisoDeBatalla(b: Batalla, texto: string, boton: string, segundos = 0): void {
   document.querySelector('#aviso-batalla')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div id="aviso-batalla" class="login-card" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:950;display:flex;gap:12px;align-items:center;padding:10px 14px">
-    <span>${texto}</span><button class="btn-primary" type="button">${boton}</button></div>`);
-  document.querySelector('#aviso-batalla button')?.addEventListener('click', () => {
-    document.querySelector('#aviso-batalla')?.remove();
-    abrirLaBatalla(b);
-  });
+    <span>${texto}<span class="aviso-batalla-cuenta"></span></span><button class="btn-primary" type="button">${boton}</button></div>`);
+  const aviso = document.querySelector('#aviso-batalla')!, cuenta = aviso.querySelector('.aviso-batalla-cuenta')!;
+  let quedan = segundos, reloj = 0;
+  const entrar = () => { clearInterval(reloj); aviso.remove(); abrirLaBatalla(b); };
+  aviso.querySelector('button')!.addEventListener('click', entrar);
+  if (!segundos) return;
+  cuenta.textContent = `: entras en ${quedan} s`;
+  reloj = window.setInterval(() => {
+    if (!aviso.isConnected) return clearInterval(reloj);
+    if (--quedan <= 0) return entrar();
+    cuenta.textContent = `: entras en ${quedan} s`;
+  }, 1000);
 }
 
 /** La batalla del héroe, a pantalla completa encima del mapa. Cerrarla a mitad no la para: deja el aviso para volver. El servidor de batallas

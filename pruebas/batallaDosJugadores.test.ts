@@ -60,7 +60,7 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   await new Promise((r) => rele.on('open', r));
   rele.send(JSON.stringify({ ticket: b64(toBinary(BattleTicketSchema, ticket)), asignacion: b64(toBinary(BattleServerAssignmentSchema, asignacion)), datos: datosDe(datosJson as never) }));
 
-  // Ana, que atacó, entra primero y dice «listo»: no empieza sin Bea, que tiene 30 s para entrar
+  // Ana, que atacó, entra primero y dice «listo»: no empieza sin Bea
   const ana = jugador('t-ana');
   await hasta(() => ana.yo.campo, 'el campo de Ana');
   ana.ordenar(2, [], { listo: true });

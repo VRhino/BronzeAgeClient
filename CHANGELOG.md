@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.17] — 2026-12-11 · Batallas: 10 segundos de aviso y entráis los dos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Cuando atacas a otro jugador, a él le sale «¡Te atacan!» y a ti «Vas a la batalla», con una cuenta atrás de 10 segundos. Al acabar, entráis los dos en la batalla. Con el botón puedes entrar antes.
+- La batalla no empieza antes de tiempo sin el atacado: el «Listo» solo vale cuando los dos estáis dentro y lo habéis dicho. Si no, empieza al acabar la preparación.
+
+- `src/main.ts`: `alAsignarBatalla` muestra a los dos bandos el aviso con cuenta atrás (`ENTRAR_EN_S`, 10 s) y abre la vista al acabar
+  (shortcut: la cuenta empieza al recibir la asignación cada cliente). `servidor-batalla/servidor.ts`: `todosListos` pide a todos los humanos
+  con token dentro y listos; fuera los 30 s de la 0.257.16.
+
 ## [0.257.16] — 2026-12-11 · Batallas: se espera al que atacan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

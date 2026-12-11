@@ -21,8 +21,6 @@ import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
 const ESPERA_HUMANOS_MS = 60_000;
-/** Lo que tiene para entrar el humano que aún no está (el atacado, que no la abrió) antes de que «listo» de los demás empiece sin él. */
-const ENTRAR_S = 30;
 /** Un jugador que llega antes que el relé (el motor le da el token al asignar) espera su sala hasta esto. */
 const ESPERA_SALA_MS = 30_000;
 /** Lo que se guarda una batalla acabada, por si el relé vuelve a por su resultado. */
@@ -150,7 +148,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const a = o.accion;
     if ('listo' in a) {
       sala.listos.add(quien.heroe);
-      if (sala.fase === 'preparacion' && todosListos(sala, Date.now())) empezar(sala);
+      if (sala.fase === 'preparacion' && todosListos(sala)) empezar(sala);
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
     }
     if ('formacion' in a) {
@@ -180,11 +178,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
   }
 
-  /** ¿Puede empezar antes del plazo? Si los que están dicen «listo» y no falta nadie del ticket o ya pasaron los 30 s para entrar. */
-  function todosListos(s: Sala, ahora: number): boolean {
-    const faltan = [...new Set(s.tokens.values())].some((h) => !s.jugadores.has(h));
-    const paraEntrar = s.plazo! - (PREPARACION_S - ENTRAR_S) * 1000;
-    return s.jugadores.size > 0 && [...s.jugadores.keys()].every((h) => s.listos.has(h)) && (!faltan || ahora >= paraEntrar);
+  /** ¿Puede empezar antes del plazo? Solo si han entrado todos los humanos con token y todos dicen «listo»: nunca sin el atacado. */
+  function todosListos(s: Sala): boolean {
+    return [...new Set(s.tokens.values())].every((h) => s.jugadores.has(h) && s.listos.has(h));
   }
 
   function empezar(s: Sala): void {
@@ -208,7 +204,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       if (s.fin) continue;
       let f: ReturnType<typeof final> = null;
       if (s.fase === 'esperando' && ahora >= s.plazo!) [s.fase, s.plazo] = ['preparacion', ahora + PREPARACION_S * 1000];
-      else if (s.fase === 'preparacion' && (ahora >= s.plazo! || todosListos(s, ahora))) empezar(s);
+      else if (s.fase === 'preparacion' && (ahora >= s.plazo! || todosListos(s))) empezar(s);
       else if (s.fase === 'en_curso') {
         paso(s.batalla, REGLAS.paso);
         f = final(s.batalla);
