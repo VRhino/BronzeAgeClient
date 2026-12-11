@@ -2714,6 +2714,7 @@ kbd {
 .cc-cargar, .cc-entregas { grid-column: 1 / -1; }
 .cc-cargar { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; }
 .cc-cargar .eleccion { grid-column: 1 / -1; }
+.cc-cargar .eleccion-texto { display: flex; } /* la fila de ejército pone sus span en bloque y montaba el nombre y lo que hay */
 .cc-cargar small { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.7rem; }
 .ejercito-lista { margin: 4px 0 8px 16px; padding: 0; font-size: 0.85rem; }
 .salida-ejercito { margin: 10px 0; padding: 8px 10px; border: 1px solid #4a4538; border-radius: 6px; display: grid; gap: 6px; }
