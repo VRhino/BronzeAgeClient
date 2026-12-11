@@ -407,9 +407,10 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   const el = eleccion.get(o.heroeId) ?? { trabajo: disponibles[0] ?? 'defender', plazo: 3 };
   const trabajo = disponibles.includes(el.trabajo) ? el.trabajo : disponibles[0] ?? el.trabajo;
   const puede = !herido && disponibles.length > 0;
-  // Para ti, desde la taberna, solo se paga con tus monedas (§3.4).
+  // Para ti, desde la taberna, se paga con tus monedas o con tu vale (§3.4, §5.1): nunca con el almacén de la plaza.
   const personal = trabajo === 'servicio_personal';
-  if (personal && region) fuente = region.fuentes.find((f) => f.pagarCon === 'monedas');
+  const conMonedas = personal && region && fuente?.vale === undefined && fuente?.pagarCon !== 'monedas';
+  if (personal && region && fuente?.vale === undefined) fuente = region.fuentes.find((f) => f.pagarCon === 'monedas');
   const carro = fuente?.saldo ?? 0, enMonedas = fuente?.enMonedas ?? false;
   // Con el vale la firma sale gratis, pero solo la de sus días: ni otro plazo ni el permanente.
   const conVale = fuente?.vale !== undefined;
@@ -448,6 +449,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
     ${tropa}
     <div class="merc-seccion">Plazo y precio</div>
     <div class="merc-tarifas">${fichas}</div>
+    ${conMonedas && fuente ? '<small class="asent-lado-nota">Para ti se paga con tus monedas: el almacén de la plaza no paga tu Séquito.</small>' : ''}
     ${puede ? `<div class="merc-seccion">Trabajo</div>
     <div class="merc-trabajos">${trabajos}</div>
     <div class="merc-contratar">${objetivos}</div>

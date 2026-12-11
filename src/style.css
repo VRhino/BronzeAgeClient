@@ -4186,6 +4186,18 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .orden-ficha-cuerpo small { font-size: 0.66rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .orden-ficha .obra-barra { height: 5px; }
 .orden-ficha .obra-barra i { background: var(--tono); box-shadow: none; }
+.orden-ficha[data-orden-ver] { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.orden-ficha[data-orden-ver]:hover { border-color: var(--bronce); }
+.orden-ficha.elegida { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro) inset; }
+.orden-ficha.orden-nueva { --tono: var(--bronce); border-style: dashed; border-left-style: solid; }
+.orden-nueva .orden-ficha-icono { color: var(--oro); font-size: 1.3rem; }
+.orden-detalle { --tono: var(--orden-venta); display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--bronce); border-top: 3px solid var(--tono); border-radius: 3px; background: linear-gradient(180deg, rgba(40, 30, 18, 0.95), rgba(18, 14, 9, 0.95)); }
+.orden-detalle.compra { --tono: var(--orden-compra); }
+.orden-detalle[hidden] { display: none; }
+.orden-detalle .obra-barra i { background: var(--tono); box-shadow: none; }
+.orden-detalle-fila { display: flex; justify-content: space-between; gap: 12px; font-size: 0.8rem; color: var(--text-secondary); }
+.orden-detalle-fila strong { color: var(--pergamino); }
+.orden-detalle-cerrar { margin-left: auto; padding: 0 6px; border: 1px solid rgba(107, 74, 41, 0.6); border-radius: 3px; background: none; color: var(--pergamino); cursor: pointer; }
 
 /* Caravanas: cabecera de la flota (Mercado, cupos en casillas, Crear) y una tarjeta por caravana con su carreta, estado, cifras y carros. */
 .flota-cab { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid rgba(169, 121, 63, 0.55); border-radius: 3px; background: radial-gradient(ellipse at 0% 50%, rgba(169, 121, 63, 0.25), transparent 65%), linear-gradient(180deg, rgba(40, 30, 18, 0.95), rgba(18, 14, 9, 0.95)); }

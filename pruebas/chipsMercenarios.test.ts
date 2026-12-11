@@ -52,6 +52,17 @@ describe('5.5: pagar con', () => {
     expect(h).toContain('<small>🪙 300</small>');
     expect(h).not.toContain('<select');
   });
+  test('para ti desde la taberna: el vale paga la firma y el almacén de la plaza no, que paga con tus monedas y lo dice (fallo de Víctor, 2026-12-11)', () => {
+    const region = (pagarCon: string) => ({ plaza: { posicion: { x: 0, y: 0 } }, fuentes: [
+      ...(pagarCon === 'vale' ? [{ pagarCon: 'vale', nombre: 'tu vale de 3 días', saldo: 1, enMonedas: false, vale: 3 }] : []),
+      { pagarCon: 'almacen', nombre: 'el almacén de la plaza', saldo: 3000, enMonedas: false }, { pagarCon: 'monedas', nombre: 'tus monedas', saldo: 5000, enMonedas: true }] });
+    const conVale = htmlTablonMercenarios(proy(), tablon as never, e, undefined, region('vale') as never);
+    expect(conVale).toContain('data-merc-trabajo="servicio_personal"');
+    expect(conVale).toContain('gratis con tu vale');
+    const conAlmacen = htmlTablonMercenarios(proy(), tablon as never, e, undefined, region('almacen') as never);
+    expect(conAlmacen).toContain('💰');
+    expect(conAlmacen).toContain('Para ti se paga con tus monedas');
+  });
   test('el mercado del campamento: almacén o carro, con su oro', () => {
     const p = proy();
     p.heroe.ubicacion = { tipo: 'mercenarios', campamentoId: 'camp-1' } as never;
