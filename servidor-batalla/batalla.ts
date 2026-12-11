@@ -1,13 +1,14 @@
 // Del ticket a la batalla y de la batalla al resultado (docs/Analisis_Batallas_Bandidos.md §3.1, §3.8 y §3.9): quién manda cada bloque,
-// el despliegue automático de la fase 0 y el `BattleResult` que pasa el checklist del motor (Batalla_Unity_Ciclo §8.5).
+// el despliegue automático de la fase 0 y el `BattleResult` que pasa el checklist del motor (Batalla_Unity_Ciclo §8.5). En una caravana
+// (§3.10.1), los carros de cada bando detrás de su placa, los círculos de llegada y un objetivo por carro en el resultado.
 import { create } from '@bufbuild/protobuf';
 import {
   BattleResultSchema, LadoId, MotivoSalida, RazonVictoria, SalidaBatallaSchema,
   type BattleParticipantSnapshot, type BattleResult, type SalidaBatalla, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla, type SquadSnapshot,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
-import type { Lado } from './protocolo';
-import { azarDe, columnasPara, frente, SIN_TECNOLOGIA, type Batalla, type Bloque, type Mando, type Tropa } from './reglas';
+import type { Lado, Razon } from './protocolo';
+import { azarDe, columnasPara, frente, REGLAS, SIN_TECNOLOGIA, type Batalla, type Bloque, type Carro, type Mando, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -20,8 +21,6 @@ export interface DatosDeBatalla {
   porNivel: number;
   /** Los campamentos de bandidos por nivel: su poder y sus hombres. */
   bandidos: Record<string, { poder: number; unidades: number }>;
-  /** La parte de los carros de una caravana que pierde su dueño si gana el atacante (la mitad, hacia arriba). */
-  fraccionCarrosPerdidos: number;
 }
 
 /** El subconjunto de `/v1/datos` que usan las batallas. */
@@ -33,7 +32,6 @@ export function datosDe(json: { documentos: Record<string, Record<string, unknow
     poderPorHeroe: militar.poderPorHeroe,
     porNivel: militar.bonusPoderPorNivelEscuadra,
     bandidos: (d.Generacion_Del_Mundo!.CAMPAMENTOS_BANDIDOS as { niveles: DatosDeBatalla['bandidos'] }).niveles,
-    fraccionCarrosPerdidos: (d.Combate!.COMBATE_NUMERICO as { fraccionCarrosPerdidos: number }).fraccionCarrosPerdidos,
   };
 }
 
@@ -68,6 +66,15 @@ export function bandidosDelCampamento(t: BattleTicket): number {
   const c = t.contextoEstrategico?.tipo;
   const vacio = !t.defensor?.participantes.length && !t.defensor?.escuadrasSinHeroe.length;
   return c?.case === 'campamentoBandidos' && vacio ? c.value.nivel : 0;
+}
+
+/** Los carros de una batalla de caravana, con el bando de su caravana (`CaravanaEnJuego.lado`), en el orden del ticket; fuera de una
+ * caravana, ninguno. Un ticket sin `caravanas` (anterior al contrato 0.56) trae una sola, la del defensor. */
+export function carrosDelTicket(t: BattleTicket): { id: string; lado: Lado }[] {
+  const c = t.contextoEstrategico?.tipo;
+  if (c?.case !== 'caravana') return [];
+  const caravanas = c.value.caravanas.length ? c.value.caravanas : [{ carros: c.value.carros, lado: LadoId.DEFENSOR }];
+  return caravanas.flatMap((k) => k.carros.map((x) => ({ id: x.carroId, lado: (k.lado === LadoId.ATACANTE ? 'atacante' : 'defensor') as Lado })));
 }
 
 /** 1, 2 o 3 bloques de milicia de 10, 15 y 20 hombres según el nivel (§3.8, decisión 11). */
@@ -157,6 +164,23 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   }
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;
   const suministro = (id: string, p: { x: number; y: number }, dueno: Lado | null) => ({ id, x: p.x, y: p.y, dueno, progreso: 0, tomando: null, disputado: false });
+  const huida = {
+    atacante: { x: spawns.atacante.x / norma(spawns.atacante), y: spawns.atacante.y / norma(spawns.atacante) },
+    defensor: { x: spawns.defensor.x / norma(spawns.defensor), y: spawns.defensor.y / norma(spawns.defensor) },
+  };
+  // en una caravana, los carros de cada bando en la zona de arranque (40 × 20 m, filas de 8 a 5 m, 20 m detrás de su placa) y el círculo de
+  // llegada a 40 m del borde de su bando (§3.10.1, apartados 5 y 8)
+  // shortcut: los ejércitos salen de las placas de siempre (100 o 150 m del centro), no a 120 m uno del otro, y ni los carros ni el círculo
+  // miran si caen en agua honda o en un acantilado; si jugando molesta, buscarles sitio como a las placas en el generador
+  const enJuego = carrosDelTicket(t), carros: Carro[] = [];
+  for (const lado of ['atacante', 'defensor'] as const) {
+    const suyos = enJuego.filter((c) => c.lado === lado), h = huida[lado], l = { x: -h.y, y: h.x }, placa = spawns[lado];
+    suyos.forEach(({ id }, k) => {
+      const fila = Math.floor(k / 8), enFila = Math.min(8, suyos.length - fila * 8), lat = (k % 8 - (enFila - 1) / 2) * 5, fondo = 15 + fila * 10;
+      carros.push({ id, x: placa.x + h.x * fondo + l.x * lat, y: placa.y + h.y * fondo + l.y * lat, dueno: lado, progreso: 0, tomando: null, disputado: false, destino: null, movidoPor: null, asegurando: 0, asegurado: null });
+    });
+  }
+  const borde = jugable / 2 - REGLAS.carro.delBorde;
   return {
     bloques: [...porLado.atacante, ...porLado.defensor],
     // uno en cada placa y otro de nadie en medio
@@ -168,20 +192,22 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     t: 0,
     jugable,
     duracion: Math.max(60, (t.reglas?.duracionMaximaSegundos ?? 900) - MARGEN_S),
-    huida: {
-      atacante: { x: spawns.atacante.x / norma(spawns.atacante), y: spawns.atacante.y / norma(spawns.atacante) },
-      defensor: { x: spawns.defensor.x / norma(spawns.defensor), y: spawns.defensor.y / norma(spawns.defensor) },
-    },
+    huida,
+    ...(t.contextoEstrategico?.tipo.case === 'caravana' ? {
+      carros,
+      llegadas: { atacante: { x: huida.atacante.x * borde, y: huida.atacante.y * borde }, defensor: { x: huida.defensor.x * borde, y: huida.defensor.y * borde } },
+    } : {}),
   };
 }
 
-/** Despliega lo que trae la última incorporación (§3.8): sus bloques entran en línea a 15 m del borde de su bando, mirando al centro. En los
+/** Despliega lo que trae la última incorporación (§3.8): sus bloques entran en línea a 15 m del borde de su bando (en una caravana, en su
+ * círculo de llegada, §3.10.1), mirando al centro. En los
  * últimos 30 s no se despliega: sus escuadras salen enteras y sin desplegar. Devuelve los bloques nuevos. */
 export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla): Bloque[] {
   if (batalla.duracion - batalla.t < UNIRSE_HASTA_S) return [];
   const porLado = bloquesNuevos(t, incorporaciones, datos, azarDe(`${t.battleId}-${incorporaciones.length}`), batalla.bloques);
   for (const lado of ['atacante', 'defensor'] as const) {
-    const h = batalla.huida[lado], d = batalla.jugable / 2 - DEL_BORDE, l = { x: -h.y, y: h.x }, bs = porLado[lado];
+    const h = batalla.huida[lado], d = batalla.jugable / 2 - (batalla.llegadas ? REGLAS.carro.delBorde : DEL_BORDE), l = { x: -h.y, y: h.x }, bs = porLado[lado];
     let x = -(bs.reduce((s, b) => s + frente(b), 0) + HUECO * Math.max(0, bs.length - 1)) / 2;
     for (const b of bs) {
       const c = x + frente(b) / 2;
@@ -224,26 +250,15 @@ export function salidasSinCastigo(t: BattleTicket, a: BattleServerAssignment, in
   }));
 }
 
-/** Los carros que pierde el dueño de cada caravana en juego si gana el atacante (§3.10): los últimos ⌈n × fracción⌉ de cada una, los añadidos
- * más tarde, como `número de la caravana:posición` (`"7:0"` para `car-7`); la misma regla que con números (`carros_a_perder` del motor). Sin
- * caravana o si gana el defensor, ninguno. */
-// shortcut: el contrato dice `"car-7:0"` (el `carro_id` del ticket), pero el validador del motor (combate/src/resultado.rs) solo lee `"7:0"` y rechaza lo otro; cuando el motor lea el formato del contrato, volver al `carro_id`
-export function carrosPerdidos(t: BattleTicket, ganador: Lado, fraccion: number): string[] {
-  const c = t.contextoEstrategico?.tipo;
-  if (c?.case !== 'caravana' || ganador !== 'atacante') return [];
-  const caravanas = c.value.caravanas.length ? c.value.caravanas : [{ caravanaId: c.value.caravanaId, carros: c.value.carros }];
-  return caravanas.flatMap(({ caravanaId, carros }) => {
-    const n = carros.length, perdidos = Math.min(n, Math.ceil(n * fraccion));
-    return Array.from({ length: perdidos }, (_, i) => `${caravanaId.replace(/^car-/, '')}:${n - perdidos + i}`);
-  });
-}
+const RAZON = { aniquilacion: RazonVictoria.ANIQUILACION, tiempo_agotado: RazonVictoria.TIEMPO_AGOTADO, rendicion: RazonVictoria.RENDICION, todos_asegurados: RazonVictoria.TODOS_ASEGURADOS };
+const LADO = { atacante: LadoId.ATACANTE, defensor: LadoId.DEFENSOR };
 
-/** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro, los carros perdidos y, con `tiempo_agotado`,
- * gana el defensor. */
+/** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, en una caravana, un objetivo por carro
+ * con el bando que se lo queda. Sin `ganador`, empate: nadie sale derrotado. */
 export function resultadoDe(
   t: BattleTicket, a: BattleServerAssignment, incorporaciones: IncorporacionBatalla[],
-  ganador: Lado, razon: 'aniquilacion' | 'tiempo_agotado', escuadras: { squadId: string; desplegados: number; supervivientes: number; muertos: number }[],
-  inicioMs: number, finMs: number, version: string, fraccionCarros: number, salidos: ReadonlySet<string> = new Set(),
+  ganador: Lado | null, razon: Razon, escuadras: { squadId: string; desplegados: number; supervivientes: number; muertos: number }[],
+  inicioMs: number, finMs: number, version: string, carros: { id: string; lado: Lado }[], salidos: ReadonlySet<string> = new Set(),
 ): BattleResult {
   return create(BattleResultSchema, {
     schemaVersion: 1,
@@ -253,17 +268,19 @@ export function resultadoDe(
     intentoAsignacionId: a.intentoAsignacionId,
     inicioMs: BigInt(inicioMs),
     finMs: BigInt(finMs),
-    ganador: ganador === 'atacante' ? LadoId.ATACANTE : LadoId.DEFENSOR,
-    razon: razon === 'aniquilacion' ? RazonVictoria.ANIQUILACION : RazonVictoria.TIEMPO_AGOTADO,
+    ganador: ganador ? LADO[ganador] : LadoId.LADO_NO_ESPECIFICADO,
+    empate: !ganador,
+    razon: RAZON[razon],
+    objetivos: carros.map((c) => ({ objetivoId: c.id, capturadoPor: LADO[c.lado] })),
     porEscuadra: escuadras.map((e) => ({ squadId: e.squadId, desplegados: e.desplegados, supervivientesAlCierre: e.supervivientes, muertos: e.muertos })),
-    porHeroe: participantesDe(t, incorporaciones).filter(({ p }) => !salidos.has(p.heroeId)).map(({ lado, p }) => ({ heroeId: p.heroeId, participo: true, sobrevivioAlCierre: true, derrotado: lado !== ganador })),
+    porHeroe: participantesDe(t, incorporaciones).filter(({ p }) => !salidos.has(p.heroeId)).map(({ lado, p }) => ({ heroeId: p.heroeId, participo: true, sobrevivioAlCierre: true, derrotado: !!ganador && lado !== ganador })),
     versionServidor: version,
-    carrosPerdidos: carrosPerdidos(t, ganador, fraccionCarros),
   });
 }
 
 /** Las batallas sin ningún humano, con números (§3.11): el poder de cada bando, una tirada `poder × (1 ± varianza)` cada uno (el empate, para
- * el defensor) y un 5 % de bajas al ganador y un 25 % al perdedor, por escuadra. Dura 1 s. */
+ * el defensor) y un 5 % de bajas al ganador y un 25 % al perdedor, por escuadra. Dura 1 s. En una caravana cuenta como un exterminio: todos
+ * los carros, para el que gana (en caravana, `tiempo_agotado` sería empate). */
 export function resolverConNumeros(t: BattleTicket, a: BattleServerAssignment, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla, ahoraMs: number, version: string): BattleResult {
   const azar = azarDe(t.battleId), escuadras = escuadrasDe(t, incorporaciones);
   const poder = (l: Lado) => {
@@ -279,5 +296,7 @@ export function resolverConNumeros(t: BattleTicket, a: BattleServerAssignment, i
     const muertos = Math.round(e.efectivosAutorizados * (lado === ganador ? 0.05 : 0.25));
     return { squadId: e.squadId, desplegados: e.efectivosAutorizados, supervivientes: e.efectivosAutorizados - muertos, muertos };
   });
-  return resultadoDe(t, a, incorporaciones, ganador, ganador === 'atacante' ? 'aniquilacion' : 'tiempo_agotado', bajas, ahoraMs - 1000, ahoraMs, version, datos.fraccionCarrosPerdidos);
+  const carros = carrosDelTicket(t).map((c) => ({ ...c, lado: ganador }));
+  const razon = ganador === 'atacante' || carros.length ? 'aniquilacion' : 'tiempo_agotado';
+  return resultadoDe(t, a, incorporaciones, ganador, razon, bajas, ahoraMs - 1000, ahoraMs, version, carros);
 }

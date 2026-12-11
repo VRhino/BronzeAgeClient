@@ -1,7 +1,8 @@
 // El servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.2): un solo proceso Node, con todas las batallas a la vez y un solo
 // puerto, que enruta por `battleId`. El relé entra por `/rele/<battleId>` (con el secreto `SECRETO_RELE` en la cabecera
 // `x-secreto-rele`) y le pasa el ticket, la asignación y los datos de juego; los jugadores entran por `/batalla/<battleId>` con el token
-// de su héroe (protocolo.ts). Las reglas (reglas.ts) corren a 4 Hz; al acabar, el resultado vuelve al relé, que se lo da al lanzador.
+// de su héroe (protocolo.ts). Las reglas (reglas.ts) corren a 4 Hz; al acabar, el resultado vuelve al relé, que se lo da al lanzador. En una
+// caravana (§3.10.1) cualquier jugador mueve los carros de su bando, y el bando se rinde si lo vota la mitad más uno de sus conectados.
 //
 //   SECRETO_RELE=… PUERTO_BATALLAS=8790 npx tsx servidor-batalla/servidor.ts
 import { createServer } from 'node:http';
@@ -15,8 +16,8 @@ import {
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { ZONA } from '../src/batalla/campo/generador';
 import { bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
-import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
-import { desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, pisable, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
+import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso, type Razon } from './protocolo';
+import { desplegar, enLinea, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -52,6 +53,8 @@ interface Sala {
   fuera: Map<string, number>;
   /** Los que salieron así: ya no entran ni cuentan en el resultado. */
   salidos: Set<string>;
+  /** En una caravana, los que votan rendirse. */
+  votos: Set<string>;
   fin: Fin | null;
   resultado: BattleResult | null;
 }
@@ -68,20 +71,31 @@ const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele) => {
 export async function arrancarServidor(puerto: number, secreto: string, registro: (s: string) => void = console.log): Promise<{ puerto: number; cerrar: () => Promise<void> }> {
   const salas = new Map<string, Sala>();
 
-  /** Lo que ve `heroe` al entrar: el campo, su bando, sus bloques y sus formaciones. */
+  const ladoDe = (sala: Sala, heroe: string): Lado => participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === heroe)?.lado ?? 'atacante';
+
+  /** Lo que ve `heroe` al entrar: el campo, su bando, sus bloques y sus formaciones; en una caravana, los círculos de llegada. */
   function campoPara(sala: Sala, heroe: string): CampoDeBatalla {
-    const lado: Lado = participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === heroe)?.lado ?? 'atacante';
+    const lado = ladoDe(sala, heroe), l = sala.batalla.llegadas, radio = REGLAS.carro.llegada;
     const suyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe);
     return {
       ...pasoDe(sala), tipo: sala.ticket.contextoEstrategico?.tipo.case ?? '', spawns: sala.spawns, jugable: sala.batalla.jugable, lado,
       tuyos: suyos.map((b) => b.id), formaciones: Object.fromEntries(suyos.map((b) => [b.id, b.permitidas])), despliegue: REGLAS.despliegue,
+      llegadas: l ? { atacante: { ...l.atacante, radio }, defensor: { ...l.defensor, radio } } : null, radioCarro: REGLAS.carro.radio,
     };
   }
 
   const pasoDe = (s: Sala): Paso => ({
     fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.map(visto),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
+    carros: (s.batalla.carros ?? []).map((c) => ({ id: c.id, x: c.x, y: c.y, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado })),
+    rendicion: s.batalla.llegadas ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
   });
+
+  /** Los votos de rendición de un bando y sus jugadores conectados. */
+  function rendicion(s: Sala, lado: Lado): { votos: number; conectados: number } {
+    const conectados = [...s.jugadores.keys()].filter((h) => !s.salidos.has(h) && ladoDe(s, h) === lado);
+    return { votos: conectados.filter((h) => s.votos.has(h)).length, conectados: conectados.length };
+  }
 
   function abrir(id: string, m: Extract<DelRele, { ticket: string }>, rele: WebSocket): Sala {
     const ticket = fromBinary(BattleTicketSchema, deB64(m.ticket)), asignacion = fromBinary(BattleServerAssignmentSchema, deB64(m.asignacion));
@@ -90,7 +104,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const sala: Sala = {
       ticket, asignacion, incorporaciones: [], batalla: crearBatalla(ticket, m.datos, campo.spawns, campo.jugable), datos: m.datos, spawns: campo.spawns,
       fase: 'esperando', plazo: Date.now() + ESPERA_HUMANOS_MS, inicioMs: Date.now(), rele,
-      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fuera: new Map(), salidos: new Set(), fin: null, resultado: null,
+      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fuera: new Map(), salidos: new Set(), votos: new Set(), fin: null, resultado: null,
     };
     salas.set(id, sala);
     // el mismo campo que pinta el cliente: lo que se ve como agua honda o acantilado no se pisa (§3.1)
@@ -156,6 +170,16 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if (!quien.heroe) return enviar(ws, { v: VERSION, error: 'sin_entrar' });
     if (sala.fin) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'acabada' } });
     const a = o.accion;
+    if ('carro' in a) {
+      const rechazo = sala.fase === 'en_curso' ? moverCarro(sala.batalla, quien.heroe, ladoDe(sala, quien.heroe), a.carro.id, a.carro.mover) : 'no_existe';
+      return enviar(ws, { v: VERSION, respuesta: rechazo ? { id: o.id, rechazo } : { id: o.id, ok: true } });
+    }
+    if ('rendirse' in a) {
+      if (!sala.batalla.llegadas) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'sin_carros' } });
+      if (a.rendirse) sala.votos.add(quien.heroe);
+      else sala.votos.delete(quien.heroe);
+      return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
+    }
     if ('listo' in a) {
       sala.listos.add(quien.heroe);
       if (sala.fase === 'preparacion' && todosListos(sala)) empezar(sala);
@@ -217,12 +241,12 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     [s.fase, s.plazo] = ['en_curso', Date.now() + s.batalla.duracion * 1000];
   }
 
-  function acabar(id: string, sala: Sala, ganador: Lado, razon: Fin['razon']): void {
-    const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla, sala.salidos);
-    sala.fin = { ganador, razon, escuadras };
+  function acabar(id: string, sala: Sala, ganador: Lado | null, razon: Razon): void {
+    const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla, sala.salidos), carros = repartoDeCarros(sala.batalla, ganador);
+    sala.fin = { ganador, razon, escuadras, carros };
     [sala.fase, sala.plazo] = ['acabada', null];
-    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, sala.datos.fraccionCarrosPerdidos, sala.salidos);
-    registro(`${id}: acabada, gana el ${ganador} (${razon}, ${Math.round(sala.batalla.t)} s)`);
+    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, carros, sala.salidos);
+    registro(`${id}: acabada, ${ganador ? `gana el ${ganador}` : 'empate'} (${razon}, ${Math.round(sala.batalla.t)} s)`);
     for (const ws of sala.jugadores.values()) enviar(ws, { v: VERSION, fin: sala.fin });
     enviar(sala.rele, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });
     setTimeout(() => salas.delete(id), CONSERVAR_MS).unref();
@@ -238,7 +262,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       else if (s.fase === 'preparacion' && (ahora >= s.plazo! || todosListos(s))) empezar(s);
       else if (s.fase === 'en_curso') {
         paso(s.batalla, REGLAS.paso);
-        f = final(s.batalla);
+        // se rinde el bando que lo vota la mitad más uno de sus conectados (la IA no vota: un bando sin nadie conectado no se rinde)
+        const rinde = s.batalla.llegadas && (['atacante', 'defensor'] as const).find((l) => { const r = rendicion(s, l); return r.conectados > 0 && r.votos > r.conectados / 2; });
+        f = rinde ? { ganador: rinde === 'atacante' ? 'defensor' : 'atacante', razon: 'rendicion' } : final(s.batalla);
       }
       // también el último paso, antes del final: así se ve cómo acaba (la huida del último bloque)
       const m: DelServidor = { v: VERSION, paso: pasoDe(s) };
@@ -271,6 +297,10 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
         if (s && quien.heroe && s.jugadores.get(quien.heroe) === ws) {
           s.jugadores.delete(quien.heroe);
           s.fuera.set(quien.heroe, Date.now());
+          // los carros que movía se quedan quietos, de su bando, hasta que otro los mueva
+          for (const c of s.batalla.carros ?? []) if (c.movidoPor === quien.heroe) [c.destino, c.movidoPor] = [null, null];
+          // y su voto de rendición se va con él: al volver, su botón empieza sin votar
+          s.votos.delete(quien.heroe);
         }
       });
     });

@@ -397,7 +397,8 @@ sin fuerza que solo puede retirarse.
 
 - **Gana un bando** cuando el otro no tiene ningún bloque firme ni vacilante: `aniquilacion`.
 - **En un asedio**, también si el atacante toma la plaza central: `objetivos_capturados` (§3.10).
-- **Si se acaba el tiempo**, gana el defensor: `tiempo_agotado`.
+- **Si se acaba el tiempo**, gana el defensor: `tiempo_agotado`. En una batalla de caravana es empate, y hay dos finales más: la rendición y
+  todos los carros asegurados (§3.10.1, apartado 6).
 - **El resultado** lleva `porEscuadra` (desplegados, supervivientes y muertos, una entrada por cada escuadra del ticket y de las
   incorporaciones) y `porHeroe` (`participo` y `derrotado`). Los bandidos de un campamento no van, porque no estaban en el ticket. El
   servidor comprueba el checklist de §2.3 antes de mandarlo.
@@ -412,7 +413,7 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 |---|---|---|---|
 | 1 | **Campamento de bandidos** | El campamento como decorado y la plantilla de bandidos | Aniquilación; el tiempo, para el campamento |
 | 2 | **Columna contra columna** | Humanos en los dos bandos y varios por bando, cada uno con su token; los mercenarios con su comandante | Aniquilación; el tiempo, para el defensor |
-| 3 | **Caravana** (disputa, aguante y emboscada de bandidos) | La batalla de carros (§3.10.1): cada bando lleva carros a su círculo de llegada y los asegura; se roban como banderas que se mueven. Hasta que cambie el motor, el resultado nombra en `carros_perdidos` los últimos ⌈n/2⌉ carros de cada caravana si gana el atacante | Rendición o aniquilación; todos los carros asegurados o el tiempo, empate (§3.10.1) |
+| 3 | **Caravana** (disputa, aguante y emboscada de bandidos) | La batalla de carros (§3.10.1): cada bando lleva carros a su círculo de llegada y los asegura; se roban como banderas que se mueven. El resultado lleva un objetivo por carro (`car-N:i`) con el bando que se lo queda | Rendición o aniquilación; todos los carros asegurados o el tiempo, empate (§3.10.1) |
 | 3 | **Saqueo de pueblo** y **avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ellos). **No hay objetivo que tomar ni trazado por etapa** | Aniquilación; el tiempo, para el defensor |
 | 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. Hay una plaza central que tomar | La plaza central (atacantes en ella y ningún defensor durante 60 s), aniquilación o el tiempo, para el defensor |
 
@@ -421,7 +422,8 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 Una batalla de caravana es una disputa por los **carros**: cada bando intenta llevar carros a su círculo de llegada y asegurarlos. Sustituye a
 la fila «Caravana» de arriba tal como se pensó al principio (carros de decorado y `carros_perdidos`). El diseño está cerrado y pide cambiar
 el motor y el contrato (apartado 9): es la excepción a «el motor no se toca» de §8. Punto de partida: contrato 0.55, motor de `main` 441bede3,
-cliente 0.262.23.
+cliente 0.262.23. Recoge también la segunda y la tercera ronda de decisiones de Víctor (2026-12-11), que el motor ya cumple (contrato 0.56.0,
+rama `claude/batallas-caravana` del motor).
 
 ##### 1. Caravanas y carros
 
@@ -435,6 +437,8 @@ Lo que se disputa son los carros, no las caravanas. Una caravana es un grupo de 
 - Solo un **ejército** lleva caravanas. Una columna personal no lleva ninguna.
 - Todos los carros se pueden robar, de las dos clases.
 - Los carros no reciben daño: no se destruyen en la batalla.
+- **La carga va dentro de los carros** (segunda ronda): quien gana un carro gana lo que lleva, y quien lo pierde lo pierde con su carga.
+  Nada se desvía a la carga del ejército.
 
 ##### 2. Cuándo hay batalla de caravana
 
@@ -450,6 +454,8 @@ La caravana de fundación es la que decide: en cuanto un bando lleva una, ejérc
 | Una caravana que ya está en una batalla | No se puede atacar: está dentro de la batalla, fuera del mundo, como los héroes | — | No |
 
 - **Iniciar:** solo un ejército inicia una batalla de caravana. Una columna personal no puede iniciarla.
+- **Columna con todos sus héroes heridos** (tercera ronda): ningún jugador puede atacarla; los bandidos sí la emboscan, y entonces no hay
+  batalla (apartado 3).
 - **Batalla abierta:** toda batalla de caravana queda abierta en el mundo; se unen jugadores mientras quede sitio en su bando y quede tiempo.
 - **Disputa o aguante:** en zona del dueño o de un aliado es aguante; fuera, disputa. Para las comerciales, igual que hoy.
 
@@ -460,6 +466,7 @@ Los bandidos atacan una columna que lleva cualquier caravana. Es una batalla de 
 - **Atacan** los bandidos, que arrancan sin carros.
 - **Defienden** solo los héroes sanos de la columna.
 - **Si todos los héroes están heridos**, no hay batalla: se resuelve con números, y si pierde la columna pierde sus caravanas.
+- **Si ganan los bandidos**, se llevan y destruyen solo los carros que tengan al acabar; la carga del ejército de la columna no se toca.
 - **Lo que se llevan los bandidos** a su círculo se destruye al acabar.
 - **Los bandidos nunca se rinden**, y nadie se une a su bando.
 
@@ -474,6 +481,9 @@ A cada bando solo se unen las **facciones amigas** de la facción de ese bando, 
 - **No se unen:** un ejército sin bandera ni un héroe sin facción.
 - **Con caravanas no se une nadie:** el ejército recibe el aviso de que no puede unirse porque lleva caravanas.
 - **Al bando de los bandidos** no se une nadie.
+- **La regla del Rey es de los ataques a plazas** (segunda ronda), no de esta batalla: en asedios, saqueos de pueblos y aldeas y avanzadas, al
+  bando atacante solo se unen la Facción atacante y sus amigas, salvo que su Rey admita otras Facciones en sus ataques; entonces se une
+  también cualquiera que no sea amiga del defensor. El defensor no cambia.
 
 ##### 5. La batalla de carros en el campo
 
@@ -520,16 +530,33 @@ Hay cuatro finales; dos acaban en empate, y en el empate nadie sale herido.
 | Se acaba el tiempo | Empate | Cada carro, para el último bando que lo controló | Nadie: los vivos salen sin herida |
 
 - Los carros ya asegurados no cambian de manos en ningún final.
-- La IA (escolta, carreteros, bandidos) nunca se rinde: solo pierde por exterminio o por tiempo.
-- Experiencia: 4 al ganador y 2 al perdedor, como hoy; en empate, 4 para todos.
+- La IA (escolta, carreteros, bandidos) nunca se rinde: solo pierde por exterminio o por tiempo. El motor rechaza la rendición de un bando
+  sin humanos.
+- Experiencia: 4 al ganador y 2 al perdedor, como hoy; en empate, 4 para todos. La experiencia de Facción se da por participar, gane o
+  pierda, también en empate (tercera ronda).
+- El atacado y quien lleva caravanas en la batalla están obligados a pelear: no pueden bajarse de ella.
 
 ##### 7. Qué se lleva cada bando
 
 Cada bando se queda con los carros que defendió más los que capturó, y todo va al ejército que inició la batalla por ese bando.
 
 - **Quien se une** juega para su bando, y lo que logra es para el ejército inicial de ese bando. Si el ejército inicial ya no está, recibe el siguiente ejército de ese bando.
-- **Un carro de la caravana de fundación** ganado por el otro bando le da su carga como materiales, en los carros de su ejército, hasta donde quepa; el resto se destruye. La caravana de fundación de quien la pierde se destruye entera, también en aguante: no hay 70 % que se salve.
-- **Los carros comerciales robados** se van con el ejército que los roba como una **caravana nueva**, con esos carros y lo que llevan. Su plaza de origen es la plaza desde la que se movilizó ese ejército; si ya no es de su facción, la plaza de su facción más cercana a la batalla; si la facción no tiene plazas, sin origen (si alguna vez va sola, se pierde).
+- **Sin «mitad del carro»** (segunda ronda): el bando que pierde no entrega la mitad de la carga de su ejército. Solo cambian de manos los
+  carros. La chatarra de las bajas sigue como en el resto de batallas: al ganador, hasta su capacidad.
+- **Sin el 70 % del aguante:** disputa y aguante no cambian nada en esta batalla. Un carro perdido se pierde entero con su carga, y no se
+  salva ningún carro con tracción.
+- **Los carros robados**, comerciales o el de fundación, se van con el ejército que los roba como **una caravana nueva por bando**, con esos
+  carros y lo que llevan. El carro de fundación pasa con sus materiales dentro, como un carro más; la caravana de fundación de quien lo
+  pierde deja de existir, también en aguante.
+- **Origen de la caravana nueva:** la plaza de su facción más cercana a la batalla. Si la facción no tiene plazas, el diseño pedía el
+  campamento de mercenarios más cercano, pero el modelo de caravana no admite un campamento como origen: el motor destruye esos carros
+  (atajo marcado en el motor).
+- **Cupo** (tercera ronda): la caravana nueva cuenta en el cupo de caravanas y de carros de su plaza de origen aunque lo supere; esa plaza no
+  puede crear caravanas ni añadir carros hasta que se libere sitio.
+- **Carros sin ejército que los reciba** (el inicial se fue y no queda otro en su bando): se quedan parados en la plaza de origen como
+  caravana de ese bando.
+- **La escolta** cedida a una caravana solo cae (a 0, de vuelta al campamento de su héroe) si su bando pierde. Si gana o hay empate, conserva
+  a sus soldados y sigue con su caravana, aunque pierda un carro.
 - **Los bandidos** destruyen todo lo que se llevan.
 - **Quien pierde** (rendición o exterminio) sale herido, además de perder sus carros.
 
@@ -546,10 +573,13 @@ Son un punto de partida para probar; se ajustan jugando.
 | Conquista de un carro | 30 s con 1 soldado, hasta 3 veces más rápida con muchos | Que una escuadra de 20 lo gane en unos 10 s |
 | Velocidad del carro | 1,0 m/s | La infantería anda a unos 1,5 m/s y corre a unos 3 |
 | Tiempo para asegurar | 60 s dentro del círculo de llegada | Decidido |
+| Héroes por bando y duración | 15 héroes y 30 minutos, como un asedio, también en la emboscada de bandidos | Decidido (tercera ronda) |
 
 ##### 9. Cambios en el motor
 
-Se hacen en una rama del motor, en este orden.
+**Hechos** en la rama `claude/batallas-caravana` del motor (contrato 0.56.0, sin push), con la segunda y la tercera ronda; su descripción
+al día está en `Docs/Mechanics/Batalla_Unity_Ciclo.md`, «Batallas de caravana». Lo que sigue es el plan tal como se pensó, con lo que
+cambiaron las rondas siguientes.
 
 **9.1 Contrato (`proto/bronzeage/v1/battle.proto`)**
 
@@ -575,7 +605,8 @@ Se hacen en una rama del motor, en este orden.
 
 - Reparte los carros al ejército inicial de cada bando (o al siguiente de ese bando), como dice apartado 7.
 - Destruye entera la de fundación de quien la pierde; sustituye a `caer_fundacion` (`fundacion.rs`) y a su 70 % del aguante.
-- Crea la caravana nueva con los carros comerciales robados, enganchada al ejército que los recibe, con la plaza de origen de apartado 7.
+- Crea una caravana nueva por bando con los carros robados (el de fundación incluido, con sus materiales), enganchada al ejército que los
+  recibe, con la plaza de origen de apartado 7. Sin «mitad del carro» del ejército que pierde.
 - Lo que ganan los bandidos se destruye.
 - Heridos con `herir_heroes` (`combates.rs`): en rendición y exterminio, el bando que pierde; en empate, nadie.
 - Experiencia: en empate, 4 para todos.
@@ -600,38 +631,52 @@ Se hacen en una rama del motor, en este orden.
 
 Van después del cambio del motor.
 
-**10.1 Lo que ya funciona (cliente 0.262.23)**
+**10.1 Lo que ya funcionaba (cliente 0.262.23)**
 
 - El asalto a una caravana de fundación que vuelve sola se jugó de punta a punta en local, contra el motor real: se vio el carro detrás de los carreteros y ganó el atacante en 103 s.
-- El motor rechazó el resultado por el formato del carro (`car-5:0` frente a `5:0`). El servidor de batallas manda `5:0` (`carrosPerdidos`, `servidor-batalla/batalla.ts`, marcado `shortcut:`) hasta que el motor lea su propio formato.
 - El cliente pinta los carros detrás del defensor, y los aros de suministro siguen el relieve.
 - Un jugador desconectado sale con sus mercenarios y ya no deja la columna atrapada.
 
-**10.2 Servidor de batallas (`servidor-batalla/`)**
+**10.2 Servidor de batallas (`servidor-batalla/`): hecho en el cliente 0.263.0**
 
-- Leer del ticket el bando y la clase de cada caravana.
-- Colocar en el campo la zona de arranque de cada bando, sus carros y su círculo de llegada; quien se une aparece en el círculo de llegada de su bando.
-- Llevar el estado de cada carro: bando que lo controla, barra de conquista (llenarse, pararse con los dos bandos, vaciarse), quieto mientras se disputa, asegurando (cuenta de 60 s que se para con el enemigo dentro) y asegurado.
-- Mover los carros con las órdenes de cualquier jugador de su bando, a su velocidad; parado si el que lo movía se desconecta.
-- La votación de rendición: la mitad más uno de los conectados del bando.
-- Detectar los cuatro finales: rendición, exterminio, todos asegurados y tiempo.
-- Mandar al motor `objetivos` (cada carro y su bando), la razón y el ganador o el empate. Quitar entonces el atajo de `carrosPerdidos`.
-- La IA de los bandos sin humanos: defender sus carros y, los bandidos, llevarse los del otro a su círculo.
+- Lee del ticket el bando de cada caravana (`carrosDelTicket`); un ticket sin `caravanas` cuenta sus carros como del defensor.
+- Coloca los carros de cada bando 15 m detrás de su zona de arranque (filas de 8, a 5 m) y su círculo de llegada a 40 m del borde, del lado
+  por el que huye; quien se une aparece en el círculo de llegada de su bando.
+- El estado de cada carro (`carrear`, `servidor-batalla/reglas.ts`): bando que lo controla, barra de conquista (30 s con un soldado, hasta
+  tres veces más rápida con 20; parada con los dos bandos; se vacía sin el que la toma), quieto con enemigos en su círculo, asegurando (60 s
+  que se paran con el enemigo en el círculo de llegada) y asegurado.
+- Las órdenes `carro` de cualquier jugador del bando lo llevan a 1 m/s; se para si el que lo movía se desconecta.
+- La rendición, con la mitad más uno de los conectados del bando que no han salido.
+- Los cuatro finales: rendición, exterminio, todos asegurados (empate) y tiempo (empate en una caravana).
+- Manda al motor `objetivos` (cada carro y su bando: el asegurado se queda con su bando; el resto, para el que gana, o con quien lo
+  controle en un empate), la razón y el ganador o el empate. Fuera el atajo de `carrosPerdidos`.
+- La IA de un bando sin humanos lleva sus carros a su círculo; sus bloques pelean como siempre. Los bandidos se llevan así los que roban.
+- Con números (sin humanos), una caravana cuenta como un exterminio: todos los carros, para el que gana.
+- Desviaciones, marcadas `shortcut:` en el código: los ejércitos siguen en las zonas de arranque de siempre (separadas 200 o 300 m, y no a
+  120 m); no se mira si un carro o un círculo de llegada caen en agua; un carro se para si lo siguiente no se pisa, sin buscar camino.
 
-**10.3 Cliente (`src/batalla/vista.ts` y su interfaz)**
+**10.3 Cliente (`src/batalla/vista.ts` y su interfaz): hecho en el cliente 0.263.0**
 
-- Pintar los carros de cada bando detrás de su ejército, y no solo detrás del defensor.
-- Pintar los círculos de llegada y el círculo de influencia de cada carro, siguiendo el relieve como los aros.
-- La barra de conquista de cada carro y la cuenta de asegurar.
-- Seleccionar un carro del propio bando y darle órdenes de movimiento como a una tropa.
-- Mostrar los carros asegurados de cada bando.
-- El botón de rendición, la votación y su recuento.
-- La pantalla de fin: quién gana o empate, y qué carros se queda cada bando.
+- Los carros de cada bando, vivos, con su círculo de influencia (amarillo si se disputa o está elegido) y una barra con la conquista, del
+  color de quien lo toma, o la cuenta de asegurar.
+- Los círculos de llegada con el color de cada bando, siguiendo el relieve.
+- Clic izquierdo en un carro propio lo elige; con un carro elegido, el clic derecho lo manda allí.
+- Un recuadro con los carros de cada bando y su estado, y los avisos al tomar, perder o asegurar uno.
+- El botón de rendición y su recuento.
+- La pantalla de fin: victoria, derrota o empate, y cuántos carros se queda cada bando.
+- Falta: los carros en el minimapa. La vista no se ha probado a mano en el navegador.
 
-**10.4 Pruebas pendientes en local**
+**10.4 Pruebas**
 
-- El asalto a una caravana comercial: Víctor prepara una partida con dos asentamientos; se respalda antes del ataque y se restaura antes de cada prueba.
-- La caravana de fundación que sale del campamento de mercenarios.
+- `pruebas/batallaCaravana.test.ts`: la colocación, la conquista, mover y asegurar, la IA, los finales, el reparto, el resultado, los
+  números, los textos y la rendición en el servidor real.
+- De punta a punta en local (`pruebas/batallaPuntaAPunta.test.ts`), contra el motor de la rama `claude/batallas-caravana` (e84fde7f):
+  la emboscada de bandidos a un ejército con su caravana de fundación, defendida (gana el defensor por aniquilación en 58 s), la
+  misma emboscada rendida (gana el atacante por rendición y se lleva el carro) y un ejército humano contra uno bot que lleva la de fundación
+  (gana el atacante en 127 s). Una emboscada sin humanos dentro acabó en empate con todos los carros asegurados (la IA llevó el carro a su
+  círculo en 180 s). El motor aceptó los cuatro resultados, con un objetivo por carro.
+- Siguen pendientes el asalto a una caravana comercial (Víctor prepara una partida con dos asentamientos; se respalda antes del ataque y se
+  restaura antes de cada prueba) y la caravana de fundación que sale del campamento de mercenarios.
 
 ### 3.11 Las batallas sin ningún humano (decisión 1)
 
@@ -641,10 +686,10 @@ acto**, sin pasar por Render, y libera el puerto enseguida:
   con el poder de su nivel;
 - **una tirada** `poder × (1 ± varianza)` por bando; el empate lo gana el defensor;
 - **las bajas**: un 5 % al ganador y un 25 % al perdedor, repartidas por escuadra y redondeadas para que cuadren con los autorizados;
-- en una caravana, los carros como dice §3.10.1 para la resolución con números (hasta que cambie el motor, los `carros_perdidos` de §3.10);
-- `razon`, `aniquilacion` (o `tiempo_agotado` si gana el defensor) y una duración de 1 s.
+- en una caravana, la tirada cuenta como un exterminio: todos los carros, para el que gana (§3.10.1, apartado 6);
+- `razon`, `aniquilacion` (o `tiempo_agotado` si gana el defensor, salvo en una caravana, donde el tiempo sería empate) y una duración de 1 s.
 
-`aplicar_resultado` pone el resto: botín, conquista, heridos y la mitad del carro.
+`aplicar_resultado` pone el resto: botín, conquista, heridos y la mitad del carro (en una caravana, sin la mitad del carro: §3.10.1, apartado 7).
 
 ---
 
@@ -733,7 +778,10 @@ versión en un campo `v`.
     los bloques y cuáles mandas. Si se añade lo de «no se pisa» (§3.1), también esa rejilla. El relieve no viaja: el cliente genera el
     campo con el ticket, que ya recibe en `BATALLA:<uuid>`;
   - `paso` 4 veces por segundo, con los bloques que cambian;
-  - `fin`, con el ganador, la razón y las bajas por escuadra.
+  - `fin`, con el ganador (o `null`, empate), la razón y las bajas por escuadra; en una caravana, también con quién se queda cada carro.
+  - En una caravana (§3.10.1), `campo` trae además el círculo de llegada de cada bando (`llegadas`) y el radio del círculo de un carro, y
+    cada `paso` trae los carros (quién los controla, la barra de conquista, si se disputan, la cuenta de asegurar y si ya están asegurados)
+    y, por bando, los votos de rendición y los jugadores conectados.
 - **Del cliente:** `orden { id, bloques[], accion }`, con estas acciones:
   - `desplegar { x, y, rumbo }`, en la preparación;
   - `mover { x, y, rumbo?, correr }`;
@@ -741,10 +789,13 @@ versión en un campo `v`.
   - `formacion { familia }`;
   - `alto`;
   - `retirada`;
-  - `listo`.
+  - `listo`;
+  - en una caravana, `carro { id, mover { x, y } }` (cualquier jugador del bando que controla el carro) y `rendirse` (`true` vota la
+    rendición de tu bando, `false` retira el voto).
 
   Las posiciones van en metros del campo, desde su centro, como en la mesa. Cada orden recibe `ok` o un rechazo con su código
-  (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja` o `acabada`).
+  (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja`, `acabada`, `carro_ajeno`,
+  `carro_asegurado` o `sin_carros`).
 
 ### 4.4 El cliente, y dónde vive el código de la mesa
 

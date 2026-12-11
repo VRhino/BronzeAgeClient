@@ -1,6 +1,6 @@
 // Lo que el cliente saca de los pasos del servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.4), puro: los bloques entre los dos
 // últimos pasos, para que se muevan suaves y no a saltos de 250 ms, y los avisos que deja cada paso nuevo.
-import type { BloqueVisto, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
+import type { BloqueVisto, CarroVisto, Fin, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
 
 /** Un paso tal como llegó: cuándo (ms, `performance.now()`) y sus bloques. */
 export interface Toma {
@@ -53,4 +53,31 @@ export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado)
     else if (b.estado === 'vacilante') avisos.push(`${quien} vacila.`);
   }
   return avisos;
+}
+
+/** Los avisos de los carros (§3.10.1), de un paso al siguiente: el que cambia de manos, el que se asegura y el tuyo que el enemigo empieza a tomar. */
+export function avisosDeCarros(antes: CarroVisto[], ahora: CarroVisto[], lado: Lado): string[] {
+  const previo = new Map(antes.map((c) => [c.id, c])), avisos: string[] = [];
+  for (const c of ahora) {
+    const p = previo.get(c.id);
+    if (!p) continue;
+    if (c.asegurado && !p.asegurado) avisos.push(c.asegurado === lado ? 'Has asegurado un carro.' : 'El enemigo ha asegurado un carro.');
+    else if (c.dueno !== p.dueno) avisos.push(c.dueno === lado ? 'Has tomado un carro.' : 'El enemigo te ha quitado un carro.');
+    else if (c.dueno === lado && c.tomando && !p.tomando) avisos.push('El enemigo está tomando uno de tus carros.');
+  }
+  return avisos;
+}
+
+/** La pantalla de fin para el jugador de `lado`: el título (victoria, derrota o empate), por qué acabó y, en una caravana, cuántos carros se
+ * queda cada bando. */
+export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: string; detalle: string } {
+  const razon = {
+    aniquilacion: 'Un bando quedó deshecho.',
+    tiempo_agotado: f.carros.length ? 'Se acabó el tiempo: cada carro se queda con el último bando que lo controló.' : 'Se acabó el tiempo: el defensor aguanta.',
+    rendicion: f.ganador === lado ? 'El enemigo se rindió.' : 'Tu bando se rindió.',
+    todos_asegurados: 'Todos los carros están asegurados.',
+  }[f.razon];
+  const tuyos = f.carros.filter((c) => c.lado === lado).length;
+  const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';
+  return { titulo: !f.ganador ? 'Empate' : f.ganador === lado ? 'Victoria' : 'Derrota', detalle: `${razon}${carros} Caídos: ${caidos}.` };
 }

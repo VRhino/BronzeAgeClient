@@ -1,7 +1,7 @@
 // El protocolo entre el cliente y el servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.3): JSON por WebSocket, en
 // `/batalla/<battleId>`, con la versión en `v`. Es de este repo, fuera del contrato del motor; el cliente lo importa.
 // Mover y atacar (andando o a la carrera), alto, formación y listo. Antes de empezar, mover despliega: pone el bloque allí, cerca de la placa.
-// La retirada llega después.
+// La retirada llega después. En una batalla de caravana (§3.10.1): mover un carro de tu bando y votar la rendición.
 // Las posiciones van en metros del campo, desde su centro (x al este, y al sur), como en la mesa.
 
 export const VERSION = 1;
@@ -40,6 +40,23 @@ export interface Paso {
   plazo: number | null;
   bloques: BloqueVisto[];
   suministros: SuministroVisto[];
+  /** Solo en una batalla de caravana: sus carros y, por bando, los votos de rendición y los jugadores conectados. */
+  carros: CarroVisto[];
+  rendicion: Record<Lado, { votos: number; conectados: number }> | null;
+}
+
+/** Un carro (`car-N:i`, el `carro_id` del ticket): quién lo controla, la barra de conquista (0-100) del que lo toma, si está disputado (los
+ * dos bandos en su círculo), los segundos que lleva asegurándose (de 60) y, si ya se aseguró, para quién. */
+export interface CarroVisto {
+  id: string;
+  x: number;
+  y: number;
+  dueno: Lado;
+  progreso: number;
+  tomando: Lado | null;
+  disputado: boolean;
+  asegurando: number;
+  asegurado: Lado | null;
 }
 
 /** Un punto de suministro: dónde y su radio (m), su dueño (null, de nadie), lo tomado (0-100) y por quién, y si están los dos bandos dentro. */
@@ -68,23 +85,31 @@ export interface CampoDeBatalla extends Paso {
   despliegue: number;
   /** Las formaciones que puede tomar cada uno de tus bloques. */
   formaciones: Record<string, string[]>;
+  /** Solo en una batalla de caravana: el círculo de llegada de cada bando y el radio (m) del círculo de influencia de un carro. */
+  llegadas: Record<Lado, { x: number; y: number; radio: number }> | null;
+  radioCarro: number;
 }
 
+export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados';
 export interface Fin {
-  ganador: Lado;
-  razon: 'aniquilacion' | 'tiempo_agotado';
+  /** null: empate (en una caravana, con todos asegurados o con el tiempo). */
+  ganador: Lado | null;
+  razon: Razon;
+  /** En una caravana, cada carro y el bando que se lo queda. */
+  carros: { id: string; lado: Lado }[];
   escuadras: { squadId: string; desplegados: number; supervivientes: number; muertos: number }[];
 }
 
 /** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. */
-export type Accion = { mover: { x: number; y: number }; correr?: boolean } | { atacar: { bloque: string }; correr?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true };
+export type Accion = { mover: { x: number; y: number }; correr?: boolean } | { atacar: { bloque: string }; correr?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
+  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean };
 export interface Orden {
   id: number;
   bloques: string[];
   accion: Accion;
 }
 
-export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada';
+export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros';
 
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden };
 

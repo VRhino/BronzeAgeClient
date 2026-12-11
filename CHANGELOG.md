@@ -3,6 +3,34 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.263.0] — 2026-12-11 · Batallas de caravana: la batalla de carros · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- En las batallas de caravana se pelea por los carros: cada bando los lleva a su círculo de llegada y, si aguantan allí un minuto, quedan a salvo.
+- Para robar un carro rodéalo con tus soldados hasta llenar su barra; con más soldados va más deprisa, y si el enemigo también está, se para.
+- Elige un carro de tu bando con un clic y llévalo con el clic derecho, como a tus tropas.
+- Tu bando puede rendirse: hace falta que lo vote más de la mitad de los jugadores conectados.
+- Una batalla de caravana puede acabar en empate: con todos los carros a salvo o al acabarse el tiempo. Al final ves cuántos carros se queda cada bando.
+- Tus aliados que se unen a mitad aparecen en tu círculo de llegada.
+
+- Contrato regenerado desde el motor e84fde7f (`npm run contrato` con `MOTOR=` la copia de la rama): `CaravanaEnJuego.lado` y `.clase`,
+  `RazonVictoria.RENDICION` y `TODOS_ASEGURADOS`, `BattleResult.empate`.
+- `servidor-batalla/reglas.ts`: los carros (`Carro`, `carrear`): conquista como bandera (30 s con un soldado, hasta 3 veces más rápida con
+  20), parada con los dos bandos, se vacía sin el que la toma, se mueven a 1 m/s sin enemigos en su círculo, se aseguran en 60 s en el
+  círculo de llegada de su bando (la cuenta se para con el enemigo dentro); los de un bando sin humanos los lleva la IA a su círculo.
+  `moverCarro`, `repartoDeCarros` y `final` con empate (todos asegurados o el tiempo en una caravana).
+- `servidor-batalla/batalla.ts`: `carrosDelTicket`; en `crearBatalla`, los carros de cada bando 15 m detrás de su placa (filas de 8 a 5 m)
+  y los círculos de llegada a 40 m del borde; `incorporar` despliega en el círculo de llegada. `resultadoDe` manda un objetivo por carro,
+  `empate` y la razón; fuera el atajo de `carrosPerdidos` y `fraccionCarrosPerdidos`. Con números, una caravana cuenta como exterminio.
+- `servidor-batalla/servidor.ts` y `protocolo.ts`: las órdenes `carro` y `rendirse`, la rendición con la mitad más uno de los conectados del
+  bando, los carros y los votos en cada paso, los círculos en el campo y el `fin` con `ganador: null` y los carros de cada bando. Si se
+  desconecta quien movía un carro, se queda quieto; su voto de rendición se borra.
+- `src/batalla/vista.ts` y `estado.ts`: los carros vivos con su círculo, su barra y su cuenta de asegurar, los círculos de llegada, elegir y
+  mover un carro, el botón y el recuento de la rendición, los avisos de los carros y la pantalla de fin con empate y reparto de carros.
+- Pruebas: `pruebas/batallaCaravana.test.ts` (reglas, resultado, números y la rendición en el servidor) y tres de punta a punta en
+  `pruebas/batallaPuntaAPunta.test.ts` contra el motor de la rama: emboscada defendida, emboscada rendida y ejército contra ejército con
+  la caravana de fundación.
+
 ## [0.262.23] — 2026-12-11 · Batallas: los carros perdidos como los lee el motor · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

@@ -4,14 +4,16 @@
 // y «Retirada» (o la R) los saca del campo por el borde de tu bando.
 // F1-F5 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
+// En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, y el círculo de llegada de cada bando;
+// clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
-import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
 import { soldado, Tropel } from '../mundo3d/figuras';
-import { avisosDe, avisosDeSuministros, entre, nombreDelSuministro, type Toma } from './estado';
+import { avisosDe, avisosDeCarros, avisosDeSuministros, entre, nombreDelSuministro, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
 
@@ -62,10 +64,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   caja.innerHTML = `<div class="batalla-campo" style="position:absolute;inset:0"></div>
     <div class="batalla-hud" style="position:absolute;top:8px;left:8px;padding:8px 12px;background:#0009;color:#fff;font:14px sans-serif;border-radius:6px;max-width:320px">
       <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div><div class="batalla-suministros" style="margin-top:6px"></div>
+      <div class="batalla-carros" style="margin-top:6px"></div>
       <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
       <button class="batalla-retirada" type="button" style="margin-top:6px">Retirada (R)</button>
       <button class="batalla-al-mapa" type="button" style="margin-top:6px">Al mapa</button>
       <button class="batalla-listo" type="button" style="margin-top:6px;display:none">Listo</button>
+      <button class="batalla-rendirse" type="button" style="margin-top:6px;display:none">Rendirse</button>
       <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
       <div class="batalla-aviso" style="margin-top:6px;color:#fc6"></div></div>
     <div class="batalla-avisos" style="position:absolute;top:8px;left:50%;transform:translateX(-50%);display:grid;gap:4px;font:15px sans-serif;color:#fff;text-align:center;pointer-events:none"></div>
@@ -119,7 +123,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if ('campo' in m) {
       // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está
       if (!info) mirarA(m.campo);
-      if (!info) ponerCarros(m.campo.spawns.defensor, m.campo.spawns.atacante);
+      if (!info) ponerLlegadas(m.campo);
       info = m.campo;
       paso = m.campo;
       const p = m.campo.spawns[m.campo.lado];
@@ -135,8 +139,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     [antes, ahora] = [ahora, { t: performance.now(), bloques: paso.bloques }];
     if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado)) avisar(a);
     if (info) for (const a of avisosDeSuministros(suministros, paso.suministros, info.lado)) avisar(a);
+    if (info) for (const a of avisosDeCarros(carros, paso.carros, info.lado)) avisar(a);
     suministros = paso.suministros;
+    carros = paso.carros;
     pintarSuministros();
+    pintarCarros();
     hud(paso.bloques);
   };
   conectar();
@@ -163,6 +170,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 
   const ordenar = (accion: object) => {
     if (!elegidos.size) return;
+    carroElegido = null;
     $('.batalla-aviso').textContent = '';
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
@@ -175,16 +183,68 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     $<HTMLButtonElement>('.batalla-listo').disabled = true;
     $('.batalla-listo').textContent = 'Esperando a los demás…';
   };
-  /** En una caravana, sus carros de decorado (§3.10: no hay reglas de carros en el campo), en fila 25 m detrás de la placa del defensor,
-   * de lado al eje de la batalla. */
-  function ponerCarros(defensor: { x: number; y: number }, atacante: { x: number; y: number }): void {
-    const c = op.ticket.contextoEstrategico?.tipo;
-    if (c?.case !== 'caravana') return;
-    const n = c.value.caravanas.length ? c.value.caravanas.reduce((s, k) => s + k.carros.length, 0) : c.value.carros.length;
-    const d = Math.hypot(defensor.x - atacante.x, defensor.y - atacante.y) || 1, [ex, ey] = [(defensor.x - atacante.x) / d, (defensor.y - atacante.y) / d];
+  $('.batalla-rendirse').onclick = () => {
+    rindo = !rindo;
+    mandar({ orden: { id: ++ordenes, bloques: [], accion: { rendirse: rindo } } });
+    if (paso) hud(paso.bloques);
+  };
+  /** En una caravana, el círculo de llegada de cada bando, del color de su bando. */
+  function ponerLlegadas(c: CampoDeBatalla): void {
+    for (const lado of ['atacante', 'defensor'] as const) {
+      const l = c.llegadas?.[lado];
+      if (!l) continue;
+      const aro = new THREE.Mesh(aroSobreElCampo(campo, l.x, l.y, l.radio - 1.2, l.radio), new THREE.MeshBasicMaterial({ color: COLOR[lado], depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+      aro.renderOrder = 9;
+      vista.escena.add(aro);
+    }
+  }
+  /** Los carros del último paso y, por cada uno, su figura, su círculo de influencia (del color de quien lo controla; amarillo si se disputa
+   * o si lo tienes elegido) y su barra (la conquista, del color de quien lo toma, o la cuenta de asegurar, en blanco). */
+  let carros: CarroVisto[] = [], carroElegido: string | null = null, rindo = false;
+  const figurasCarro = new Map<string, { grupo: THREE.Group; aro: THREE.Mesh; donde: { x: number; y: number }; barra: { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string } }>();
+  function pintarCarros(): void {
+    for (const c of carros) {
+      let f = figurasCarro.get(c.id);
+      if (!f) {
+        const grupo = nuevoCarro(), aro = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        aro.renderOrder = 9;
+        const lienzo = Object.assign(document.createElement('canvas'), { width: 64, height: 8 });
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lienzo), depthTest: false }));
+        sprite.renderOrder = 12;
+        sprite.scale.set(5, 0.6, 1);
+        vista.escena.add(grupo, aro, sprite);
+        figurasCarro.set(c.id, (f = { grupo, aro, donde: { x: NaN, y: NaN }, barra: { sprite, lienzo, dibujada: '' } }));
+      }
+      const h = alturaDelCampo(campo, c.x, c.y), visible = !c.asegurado;
+      [f.grupo.visible, f.aro.visible, f.barra.sprite.visible] = [visible, visible, visible];
+      if (!visible) continue;
+      f.grupo.position.set(c.x, h, c.y);
+      // el aro sigue el relieve: se rehace solo si el carro se movió
+      if (Math.hypot(c.x - f.donde.x, c.y - f.donde.y) > 0.5) {
+        f.aro.geometry.dispose();
+        f.aro.geometry = aroSobreElCampo(campo, c.x, c.y, (info?.radioCarro ?? 15) - 0.6, info?.radioCarro ?? 15);
+        f.donde = { x: c.x, y: c.y };
+      }
+      (f.aro.material as THREE.MeshBasicMaterial).color.setHex(c.disputado || carroElegido === c.id ? 0xffd23f : COLOR[c.dueno]);
+      f.barra.sprite.position.set(c.x, h + 4, c.y);
+      const clave = `${c.tomando} ${c.progreso} ${c.asegurando}`;
+      if (clave === f.barra.dibujada) continue;
+      const g = f.barra.lienzo.getContext('2d')!;
+      g.clearRect(0, 0, 64, 8);
+      if (c.tomando || c.asegurando) {
+        g.fillStyle = '#000b';
+        g.fillRect(0, 0, 64, 8);
+        g.fillStyle = c.tomando ? `#${COLOR[c.tomando].toString(16).padStart(6, '0')}` : '#eee';
+        g.fillRect(1, 1, Math.round(62 * (c.tomando ? c.progreso / 100 : c.asegurando / 60)), 6);
+      }
+      (f.barra.sprite.material.map as THREE.CanvasTexture).needsUpdate = true;
+      f.barra.dibujada = clave;
+    }
+  }
+  /** Un carro: caja, toldo y cuatro ruedas, de lado al eje del campo. */
+  function nuevoCarro(): THREE.Group {
     const madera = new THREE.MeshLambertMaterial({ color: 0x8a6440 }), lona = new THREE.MeshLambertMaterial({ color: 0xe0d2b0 });
-    for (let i = 0; i < n; i++) {
-      const lado = (i - (n - 1) / 2) * 6, x = defensor.x + ex * 25 - ey * lado, y = defensor.y + ey * 25 + ex * lado;
+    {
       const carro = new THREE.Group(), caja = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 3.2), madera), toldo = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3, 10, 1, false, 0, Math.PI), lona);
       caja.position.y = 1.1;
       toldo.rotation.x = Math.PI / 2;
@@ -197,9 +257,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         carro.add(rueda);
       }
       carro.add(caja, toldo);
-      carro.position.set(x, alturaDelCampo(campo, x, y), y);
-      carro.rotation.y = Math.atan2(ex, ey);
-      vista.escena.add(carro);
+      return carro;
     }
   }
 
@@ -243,7 +301,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (e.button === 0) {
       if (!e.shiftKey) elegidos.clear();
       if (bloque && info.tuyos.includes(bloque.id)) elegidos.add(bloque.id);
+      // un carro de tu bando se elige solo (sin bloques): el clic derecho lo mueve
+      const carro = bloque ? undefined : carroEn(e.clientX, e.clientY);
+      carroElegido = carro && carro.dueno === info.lado ? carro.id : null;
+      if (carroElegido) elegidos.clear();
+      pintarCarros();
       if (paso) hud(paso.bloques);
+    } else if (e.button === 2 && carroElegido) {
+      const q = vista.sueloEn(e.clientX, e.clientY);
+      if (q) mandar({ orden: { id: ++ordenes, bloques: [], accion: { carro: { id: carroElegido, mover: { x: q.x, y: q.z } } } } });
     } else if (e.button === 2) {
       const correr = e.timeStamp - ultimoDerecho.t < 400 && Math.hypot(e.clientX - ultimoDerecho.x, e.clientY - ultimoDerecho.y) < 20;
       ultimoDerecho = { t: correr ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
@@ -260,6 +326,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), vista.camara);
     const toque = ray.intersectObjects([...mallas.values()].filter((m) => m.visible))[0];
     return paso?.bloques.find((b) => mallas.get(b.id) === toque?.object);
+  }
+
+  function carroEn(x: number, y: number): CarroVisto | undefined {
+    const r = lienzo.getBoundingClientRect(), ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), vista.camara);
+    const toque = ray.intersectObjects([...figurasCarro.values()].filter((f) => f.grupo.visible).map((f) => f.grupo), true)[0];
+    return carros.find((c) => { const g = figurasCarro.get(c.id)?.grupo; return !!toque && !!g && (toque.object === g || toque.object.parent === g); });
   }
 
   function mirarA(c: CampoDeBatalla): void {
@@ -383,15 +456,26 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const nombre = nombreDelSuministro(s, info!.lado);
       return `<div>${s.disputado ? `Se lucha por ${nombre}` : `${s.tomando === info!.lado ? 'Tomas' : 'El enemigo toma'} ${nombre}: ${s.progreso} %`}</div>`;
     }).join('') : '';
+    // en una caravana: los carros de cada bando, los que se disputan, se toman o se aseguran, y la rendición de tu bando
+    const r = paso?.rendicion?.[info?.lado ?? 'atacante'];
+    $('.batalla-rendirse').style.display = r && paso?.fase === 'en_curso' ? '' : 'none';
+    $('.batalla-rendirse').textContent = rindo ? 'Retirar mi voto de rendición' : 'Rendirse';
+    if (!info || !carros.length) return;
+    const lado = info.lado, de = (l: boolean) => carros.filter((c) => (c.asegurado ?? c.dueno) === lado === l);
+    const cuenta = (cs: CarroVisto[]) => `${cs.length} (${cs.filter((c) => c.asegurado).length} asegurados)`;
+    const estado = (c: CarroVisto) => (c.asegurado ? '' : c.disputado ? 'Se lucha por un carro' : c.tomando ? `${c.tomando === lado ? 'Tomas un carro' : 'El enemigo toma un carro tuyo'}: ${c.progreso} %` : c.asegurando ? `${c.dueno === lado ? 'Aseguras un carro' : 'El enemigo asegura un carro'}: ${c.asegurando} de 60 s` : '');
+    $('.batalla-carros').innerHTML = `<div>Carros: tuyos ${cuenta(de(true))} · del enemigo ${cuenta(de(false))}</div>` +
+      carros.map(estado).filter(Boolean).map((t) => `<div>${t}</div>`).join('') +
+      (carroElegido ? '<div style="color:#ffd23f">Carro elegido: clic derecho para llevarlo</div>' : '<div style="opacity:.7">Clic en un carro tuyo para moverlo; llévalo a tu círculo y aguanta 60 s</div>') +
+      (r ? `<div>Rendición de tu bando: ${r.votos} de ${r.conectados} (hace falta más de la mitad)</div>` : '');
   }
 
   function acabar(f: Fin): void {
-    const gano = f.ganador === info?.lado;
-    const caidos = f.escuadras.reduce((s, e) => s + e.muertos, 0);
+    const { titulo, detalle } = textoDelFin(f, info?.lado ?? 'atacante', f.escuadras.reduce((s, e) => s + e.muertos, 0));
     const fin = $('.batalla-fin');
     fin.style.display = 'grid'; // no `hidden`: el display del estilo lo pisaba y la capa tapaba la batalla desde el principio
-    fin.innerHTML = `<div style="text-align:center"><div style="font-size:28px">${gano ? 'Victoria' : 'Derrota'}</div>
-      <div>${f.razon === 'aniquilacion' ? 'Un bando quedó deshecho.' : 'Se acabó el tiempo: el defensor aguanta.'} Caídos: ${caidos}.</div>
+    fin.innerHTML = `<div style="text-align:center;max-width:460px"><div style="font-size:28px">${titulo}</div>
+      <div>${detalle}</div>
       <button type="button" class="batalla-volver" style="margin-top:12px">Volver al mapa</button></div>`;
     $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(true); };
   }
@@ -416,7 +500,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ws.close();
     window.removeEventListener('keydown', tecla);
     cancelAnimationFrame(cuadro);
-    for (const { sprite } of barras.values()) {
+    for (const { sprite } of [...barras.values(), ...[...figurasCarro.values()].map((f) => f.barra)]) {
       sprite.material.map?.dispose();
       sprite.material.dispose();
     }
@@ -440,4 +524,7 @@ const RECHAZO = {
   fuera_del_despliegue: 'Ahí no: despliega dentro del círculo de tu placa.',
   no_se_pisa: 'Ahí no se puede ir: es agua honda o un acantilado.',
   solo_retirada: 'Tu héroe va sin soldados: solo puede retirarse.',
+  carro_ajeno: 'Ese carro no es de tu bando: rodéalo con tus soldados para tomarlo.',
+  carro_asegurado: 'Ese carro ya está asegurado.',
+  sin_carros: 'En esta batalla no hay rendición.',
 } as const;

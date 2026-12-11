@@ -2,7 +2,8 @@
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro y la retirada.
-import type { EstadoBloque, Lado } from './protocolo';
+// Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
+import type { EstadoBloque, Lado, Razon } from './protocolo';
 
 export interface PorTipo {
   perforante: number;
@@ -107,6 +108,25 @@ export interface Batalla {
   noSePisa?: { lado: number; celda: number; n: number; celdas: Uint8Array };
   /** Los puntos de suministro (como los de Conquest): curan a los bloques de su dueño y se conquistan. */
   suministros?: Suministro[];
+  /** Solo en una batalla de caravana: sus carros y el centro del círculo de llegada de cada bando. */
+  carros?: Carro[];
+  llegadas?: Record<Lado, P>;
+}
+
+/** Un carro de una batalla de caravana (§3.10.1, apartado 5): el bando que lo controla, la barra de quien lo toma (0-100), si está disputado,
+ * adónde va y quién lo mandó, los segundos que lleva asegurándose y, si ya se aseguró, para quién (entonces sale del campo). */
+export interface Carro {
+  id: string;
+  x: number;
+  y: number;
+  dueno: Lado;
+  progreso: number;
+  tomando: Lado | null;
+  disputado: boolean;
+  destino: P | null;
+  movidoPor: string | null;
+  asegurando: number;
+  asegurado: Lado | null;
 }
 
 /** Un punto de suministro: su dueño (null, de nadie), lo que lleva tomado (0-100) y quién lo toma, y si está disputado (los dos bandos dentro). */
@@ -155,6 +175,9 @@ export const REGLAS = {
   // jugando. La toma, como en Conquest pero en 30 s (Víctor: los 100 de Conquest, «muy lenta»): sin el dueño dentro; si entra el dueño,
   // vuelve a 0; disputado, se para.
   suministro: { radio: 20, cura: 0.1, toma: 100 / 30 },
+  // los carros, con los valores provisionales de §3.10.1 apartado 8: su círculo de influencia, 30 s de conquista con un soldado y hasta 3
+  // veces más rápida con 20 (una escuadra), 1 m/s, el círculo de llegada (25 m de radio a 40 m del borde de su bando) y 60 s para asegurar
+  carro: { radio: 15, toma: 30, rapidez: 3, conTodos: 20, velocidad: 1, llegada: 25, delBorde: 40, asegura: 60 },
 };
 
 const VELOCIDAD_CABALLERIA = 60;
@@ -287,7 +310,7 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada';
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado';
 
 /** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera a 60 m o menos de la placa de su bando. */
 export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, placa: P): RechazoDeOrden | null {
@@ -519,8 +542,64 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     } else b.estado = b.moral >= m.firme ? 'firme' : 'vacilante';
   }
   for (const s of batalla.suministros ?? []) suministrar(bs, s, dt);
+  for (const c of batalla.carros ?? []) carrear(batalla, c, dt);
   batalla.t += dt;
 }
+
+const otroLado = (l: Lado): Lado => (l === 'atacante' ? 'defensor' : 'atacante');
+/** Los soldados de cada bando que cuentan en un círculo: los de los bloques firmes o vacilantes, sin el héroe sin soldados. */
+function enCirculo(bs: Bloque[], c: P, radio: number): Record<Lado, number> {
+  const n = { atacante: 0, defensor: 0 };
+  for (const b of bs) if (activo(b) && !b.sinFuerza && Math.hypot(b.x - c.x, b.y - c.y) <= radio) n[b.lado] += b.soldados;
+  return n;
+}
+
+/** Un paso de un carro (§3.10.1, apartado 5): con soldados de un solo bando en su círculo, si no es el suyo, se lo va tomando (más deprisa
+ * cuantos más); con los dos, se para la barra; sin el que lo toma, se vacía. Se mueve mientras no haya enemigos en su círculo y, dentro del
+ * círculo de llegada de su bando, se asegura en 60 s (la cuenta se para si entra el enemigo en el círculo). Los carros de un bando sin
+ * humanos los lleva la IA a su círculo de llegada. */
+function carrear(batalla: Batalla, c: Carro, dt: number): void {
+  if (c.asegurado) return;
+  const r = REGLAS.carro, otro = otroLado(c.dueno), n = enCirculo(batalla.bloques, c, r.radio);
+  c.disputado = n.atacante > 0 && n.defensor > 0;
+  if (!c.disputado && n[otro] > 0) {
+    c.tomando = otro;
+    c.progreso += (100 / r.toma) * Math.min(r.rapidez, 1 + ((n[otro] - 1) * (r.rapidez - 1)) / (r.conTodos - 1)) * dt;
+    if (c.progreso >= 100) Object.assign(c, { dueno: otro, progreso: 0, tomando: null, destino: null, movidoPor: null, asegurando: 0 });
+    return;
+  }
+  if (!c.disputado && c.progreso > 0) c.progreso = Math.max(0, c.progreso - (100 / r.toma) * dt);
+  if (!c.progreso) c.tomando = null;
+  if (n[otro] > 0) return;
+  const llegada = batalla.llegadas![c.dueno];
+  if (!c.destino && !batalla.bloques.some((b) => b.lado === c.dueno && 'humano' in b.mando && enCampo(b))) c.destino = llegada;
+  if (c.destino) {
+    const dx = c.destino.x - c.x, dy = c.destino.y - c.y, d = Math.hypot(dx, dy), k = Math.min(d, r.velocidad * dt) / (d || 1);
+    const siguiente = { x: c.x + dx * k, y: c.y + dy * k };
+    // shortcut: sin buscar camino, como los bloques: el carro se para en la orilla del agua honda o del acantilado; con el rodeo de `andar`
+    if (!pisable(batalla, siguiente) || d <= r.velocidad * dt) c.destino = null;
+    if (pisable(batalla, siguiente)) [c.x, c.y] = [siguiente.x, siguiente.y];
+  }
+  if (Math.hypot(c.x - llegada.x, c.y - llegada.y) > r.llegada || enCirculo(batalla.bloques, llegada, r.llegada)[otro] > 0) return;
+  c.asegurando += dt;
+  if (c.asegurando >= r.asegura) [c.asegurado, c.destino] = [c.dueno, null];
+}
+
+/** Mandar un carro (§3.10.1): cualquier jugador de su bando lo lleva a `p`. */
+export function moverCarro(batalla: Batalla, heroe: string, lado: Lado, id: string, p: P): RechazoDeOrden | null {
+  const c = batalla.carros?.find((x) => x.id === id);
+  if (!c) return 'no_existe';
+  if (c.asegurado) return 'carro_asegurado';
+  if (c.dueno !== lado) return 'carro_ajeno';
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.abs(p.x) > batalla.jugable / 2 || Math.abs(p.y) > batalla.jugable / 2) return 'fuera_del_campo';
+  if (!pisable(batalla, p)) return 'no_se_pisa';
+  [c.destino, c.movidoPor] = [p, heroe];
+  return null;
+}
+
+/** Con quién se queda cada carro al acabar (§3.10.1, apartado 6): el asegurado, con quien lo aseguró; si no, con el que gana o, en empate,
+ * con el último que lo controló. */
+export const repartoDeCarros = (batalla: Batalla, ganador: Lado | null) => (batalla.carros ?? []).map((c) => ({ id: c.id, lado: c.asegurado ?? ganador ?? c.dueno }));
 
 /** Un paso de un suministro: con un solo bando dentro, si es el dueño cura a sus bloques (primero la herida, luego devuelve hombres, hasta los
  * que tenía) y, si no, lo va tomando. */
@@ -548,12 +627,14 @@ function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
   if (s.progreso >= 100) [s.dueno, s.progreso, s.tomando] = [lado, 0, null];
 }
 
-/** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante; si se acaba el tiempo, el defensor. */
-export function final(batalla: Batalla): { ganador: Lado; razon: 'aniquilacion' | 'tiempo_agotado' } | null {
+/** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante; si se acaba el tiempo, el defensor. En una caravana
+ * (§3.10.1), con todos los carros asegurados o con el tiempo es empate (`ganador` null). La rendición la decide el servidor. */
+export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } | null {
   const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
   if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
-  if (batalla.t >= batalla.duracion) return { ganador: 'defensor', razon: 'tiempo_agotado' };
+  if (batalla.carros?.length && batalla.carros.every((c) => c.asegurado)) return { ganador: null, razon: 'todos_asegurados' };
+  if (batalla.t >= batalla.duracion) return { ganador: batalla.llegadas ? null : 'defensor', razon: 'tiempo_agotado' };
   return null;
 }
 
