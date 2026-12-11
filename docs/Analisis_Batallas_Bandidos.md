@@ -462,7 +462,8 @@ Ejemplo: Tercios-1 con 3 carros (TA, TB, TC) contra Hafa-1 con 2 (HA, HB).
   no se mueve. Lo manda **cualquier jugador** de su bando; si el que lo movía se desconecta, el carro sigue de su bando, quieto, hasta que
   otro jugador lo mueva.
 - **Asegurar**: un carro que pasa **1 minuto** dentro del círculo de llegada de un bando desaparece del campo y queda **asegurado** para
-  ese bando: ya no se disputa y nada se lo quita, tampoco la rendición ni el exterminio.
+  ese bando: ya no se disputa y nada se lo quita, tampoco la rendición ni el exterminio. Si entra el enemigo mientras se asegura, la cuenta
+  se para (no vuelve a empezar) hasta que se vaya.
 - **Quien se une** a mitad aparece en el círculo de llegada de su bando.
 
 Cómo acaba:
@@ -472,17 +473,13 @@ Cómo acaba:
 | **Rendición** (la vota la mitad más uno de los jugadores conectados del bando; que todo un bando se retire cuenta igual). La IA no se rinde | El otro | El que se rinde pierde todos los que no tenía asegurados | Los del que se rinde |
 | **Exterminio** de todas las tropas de un bando | El que extermina | Se queda con todos los que no estén asegurados por el otro | Los exterminados |
 | **Todos los carros asegurados** | **Empate** | Cada uno los suyos | Nadie |
-| **Se acaba el tiempo** | **Empate** | Cada carro, del bando en cuyo lado esté | Nadie: los vivos salen sin herida |
+| **Se acaba el tiempo** | **Empate** | Cada carro, del último bando que lo controló | Nadie: los vivos salen sin herida |
 
 Los bandidos llevan carros a su círculo como cualquiera, y al acabar se destruyen.
 
 Valores provisionales, para equilibrar: 120 m entre los dos ejércitos al empezar; zona de arranque de 40 × 20 m detrás de cada ejército;
 círculo de llegada de 25 m de radio a 40 m del borde; círculo de influencia de 15 m; conquista de 30 s con un soldado, hasta 3 veces más
 rápida con muchos; el carro a 1,0 m/s (la infantería anda a 1,5 y corre a 3); 60 s para asegurar.
-
-Pendiente de decidir: si el enemigo entra en tu círculo de llegada mientras un carro tuyo lleva menos de 1 minuto asegurándose, ¿se para la
-cuenta, vuelve a empezar o puede disputarlo?; y, al acabar el tiempo, de quién es un carro que no está en ningún círculo de llegada (¿del
-último bando que lo controló?).
 
 Lo que pide al contrato y al motor: el ticket dice de qué bando es cada caravana y cada carro; el resultado dice, por carro, qué bando se lo
 queda (`objetivos`, `{ objetivo_id, capturado_por }`, que hoy el motor lee y no usa); una razón **rendición** y un **empate**, que hoy no
