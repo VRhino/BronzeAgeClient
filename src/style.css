@@ -5369,6 +5369,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .carro-ficha-datos strong { color: var(--oro-claro); font-size: 0.95rem; }
 .carro-ficha .carro-acciones { margin-top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .carro-ficha .carro-acciones > button { width: auto; }
+.carro-libre .carro-acciones > button { width: auto; }
 .carro-nuevo { margin-top: 8px; padding: 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.25); display: grid; gap: 8px; }
 .carro-nuevo-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .carro-nuevo-grupo > small { width: 52px; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }

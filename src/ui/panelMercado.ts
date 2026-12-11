@@ -714,11 +714,11 @@ function htmlCarrosLibres(a: Asentamiento, flota: Caravana[], e: Escapar): strin
   const libres = a.carrosLibres ?? [];
   if (libres.length === 0) return '';
   const destinos = flota.filter((x) => (x.estado ?? 'disponible') === 'disponible' && mismoSitio(x.posicionActual, a.posicion));
-  const fila = (r: (typeof libres)[number], i: number): string => `<div class="mapa-lista-item">
+  const fila = (r: (typeof libres)[number], i: number): string => `<div class="mapa-lista-item carro-libre">
       <span class="salida-hueco-icono carro-hueco-icono"><span aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><i>${r.tipoCarro === 'reforzado' ? 'R' : 'B'}</i></span>
-      <div><strong>${e(CARRO[r.tipoCarro] ?? r.tipoCarro)}</strong><span>${r.animal ? `con ${e((ANIMAL[r.animal] ?? r.animal).toLowerCase())}` : 'sin animal'}</span></div>
-      ${destinos.length > 0 ? `${htmlEleccion(`data-libre-destino="${i}"`, destinos.map((x) => ({ valor: x.id, etiqueta: nombreDeCaravana(x), icono: '🛞', detalle: `${(x.carros ?? []).length} carros` })), undefined, e, 'fila', 'Asignar a')}<button class="btn-primary btn-chico" type="button" data-libre-asignar="${i}">Asignar</button>` : ''}
-      <button class="btn-secondary btn-chico" type="button" data-libre-destruir="${i}" title="Se pierde: no se recupera nada">Destruir</button></div>`;
+      <div><strong>${e(CARRO[r.tipoCarro] ?? r.tipoCarro)}</strong> <span>${r.animal ? `con ${e((ANIMAL[r.animal] ?? r.animal).toLowerCase())}` : 'sin animal'}</span></div>
+      <div class="carro-acciones">${destinos.length > 0 ? `${htmlEleccion(`data-libre-destino="${i}"`, destinos.map((x) => ({ valor: x.id, etiqueta: nombreDeCaravana(x), icono: '🛞', detalle: `${(x.carros ?? []).length} carros` })), undefined, e, 'fila', 'Asignar a')}<button class="btn-primary btn-chico" type="button" data-libre-asignar="${i}">Asignar</button>` : ''}
+      <button class="btn-secondary btn-chico" type="button" data-libre-destruir="${i}" title="Se pierde: no se recupera nada">Destruir</button></div></div>`;
   return `<div class="caravana-seccion"><div class="caravana-seccion-cab"><strong class="heroe-sub">Carros libres</strong><small class="asent-lado-nota">Siguen contando en el cupo de carros.</small></div>
     <div class="mapa-lista">${libres.map(fila).join('')}</div></div>`;
 }
