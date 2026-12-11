@@ -5009,6 +5009,7 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .obras-hud-casilla.danado { border-color: rgba(226, 103, 90, 0.6); }
 /* Una mejora en cola: borde lleno y el nivel al que sube, para no confundirla con un edificio nuevo. */
 .obras-hud-casilla.mejora { border-style: solid; border-color: var(--oro); }
+.obras-hud-icono.mejora { position: relative; margin: -4px; padding: 3px; border: 1px solid var(--oro); border-radius: 3px; background: rgba(10, 8, 5, 0.55); }
 .obras-hud-mejora { position: absolute; bottom: -5px; right: -5px; padding: 0 3px; line-height: 13px; font-size: 0.6rem; font-weight: 700; color: var(--oro-claro); background: rgba(0, 0, 0, 0.85); border: 1px solid var(--oro); border-radius: 7px; }
 .obras-hud-n { position: absolute; top: -5px; left: -5px; min-width: 14px; padding: 0 3px; line-height: 14px; text-align: center; font-size: 0.6rem; font-weight: 700; color: #1b1308; background: var(--oro); border-radius: 7px; }
 .obras-hud-ctl { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); display: none; gap: 1px; z-index: 2; }

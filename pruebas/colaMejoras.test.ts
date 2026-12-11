@@ -32,6 +32,12 @@ describe('cola de obras con mejoras', () => {
     expect(html).toContain('data-cola-quitar="m"');
     expect(html).toContain('data-cola-mover="arriba" data-edificio="m"');
   });
+
+  test('una mejora en marcha lleva la misma marca que en la cola', () => {
+    const html = htmlObrasHud(plaza([ed('m', { mejora: { nivelObjetivo: 3, completaEn: Date.now() + 60_000 } } as Partial<Edificio>)]), (s) => s, true);
+    expect(html).toContain('obras-hud-icono mejora');
+    expect(html).toContain('<span class="obras-hud-mejora">↑3</span>');
+  });
 });
 
 describe('cuándo se ofrece mejorar', () => {

@@ -428,7 +428,7 @@ export function htmlObrasHud(a: Asentamiento, esc: Escapar, puedeTocar = false, 
   }).sort((x, y) => x.fin - y.fin);
   const esperan = colaDeObras(a);
   if (!enMarcha.length && !esperan.length && !deMapa.length && !deAvanzada.length) return '';
-  const filas = enMarcha.slice(0, 4).map(({ e, fin, que }) => `<div class="obras-hud-fila"><span class="obras-hud-icono">${iconoEdificio(e.tipo, 22)}</span>`
+  const filas = enMarcha.slice(0, 4).map(({ e, fin, que }) => `<div class="obras-hud-fila"><span class="obras-hud-icono${e.mejora ? ' mejora' : ''}">${iconoEdificio(e.tipo, 22)}${e.mejora ? `<span class="obras-hud-mejora">↑${e.mejora.nivelObjetivo}</span>` : ''}</span>`
     + `<span class="obras-hud-texto"><span class="obras-hud-linea"><strong>${esc(EDIFICIO_NOMBRE[e.tipo] ?? e.tipo)}</strong><b class="obras-hud-falta">${cuentaAtras(fin)}</b>${puedeTocar ? `<button type="button" class="obras-hud-cancelar" data-obra-cancelar="${esc(e.id)}" title="${e.mejora ? 'Cancelar la mejora' : 'Cancelar la obra'} (no se devuelve nada)" aria-label="${e.mejora ? 'Cancelar la mejora' : 'Cancelar la obra'}">✕</button>` : ''}</span>`
     + `<small>${que}</small>${barraAvance(avanceDeObra(a, e))}</span></div>`).join('');
   const mas = enMarcha.length > 4 ? `<small class="obras-hud-mas">${enMarcha.length - 4} más en marcha</small>` : '';
