@@ -105,8 +105,9 @@ export function htmlReservaRecursos(c: ContextoPlaza): string {
   return reserva;
 }
 
-/** Las que no se ofrecen al jugador: la Vía Rápida de Construcción (obras al 1 % del tiempo) es de pruebas (Víctor, 2026-12-09). */
-const OCULTAS = new Set(['via_rapida']);
+/** Las que no se ofrecen al jugador: la Vía Rápida de Construcción (obras al 1 % del tiempo) es de pruebas (Víctor, 2026-12-09).
+ *  Para probar, en la consola del navegador: `localStorage.setItem('bronzeage.pruebas', '1')` y recargar (Víctor, 2026-12-11). */
+const OCULTAS = (() => { try { return localStorage.getItem('bronzeage.pruebas') === '1'; } catch { return false; } })() ? new Set<string>() : new Set(['via_rapida']);
 
 /** Políticas de cargo, en la pestaña «Políticas» de Gobierno (Víctor, 2026-11-04: la reserva pasó al Almacén). */
 export function htmlPoliticas(c: ContextoPlaza): string {

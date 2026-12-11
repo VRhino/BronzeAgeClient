@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.260.2] — 2026-12-11 · Interruptor de pruebas para la Vía Rápida · sin cambio de motor ni contrato
+
+Novedades:
+- Sin cambios para el jugador.
+
+- `ui/panelTesoreria.ts`: con `localStorage['bronzeage.pruebas'] = '1'` (consola del navegador y recargar) la política `via_rapida` vuelve a ofrecerse en Gobierno → Políticas; sin él sigue oculta.
+
 ## [0.260.1] — 2026-12-11 · Las mejoras se distinguen en la cola y en obras · sin cambio de motor ni contrato
 
 Novedades:
