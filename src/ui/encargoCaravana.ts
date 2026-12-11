@@ -11,6 +11,7 @@ import type { Ejecutar } from './panelCarro';
 import { mostrar as mostrarAviso } from './avisos';
 import { confirmar } from './dialogo';
 import { columnaALaPuerta } from './ejercitos';
+import { recursosDeParadaAjena, seOfreceComoParada } from './comercioEntreFacciones';
 import { htmlEleccion } from './eleccion';
 
 type Escapar = (valor: string) => string;
@@ -24,17 +25,20 @@ const cifra = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixe
 /** Formularios abiertos (por caravana): se conservan entre repintados. */
 const abiertos = new Set<string>();
 
-interface Plaza { id: string; nombre: string; propia: boolean }
+interface Plaza { id: string; nombre: string; propia: boolean; faccionId?: string }
 
 /** Las plazas a las que puede ir: las de la Facción (para una ruta o un envío) y las demás que conoces (solo envío). */
 function destinos(p: ProyeccionJugador, origen: string): Plaza[] {
   const todas: Plaza[] = [
-    ...p.asentamientos.map((x) => ({ id: x.id, nombre: x.nombre ?? x.id, propia: x.faccionId === p.faccionId })),
-    ...p.asentamientosAvistados.map((x) => ({ id: x.id, nombre: x.nombre ?? x.id, propia: x.faccionId === p.faccionId })),
-    ...p.asentamientosConocidos.map((x) => ({ id: x.asentamientoId, nombre: x.nombre ?? x.asentamientoId, propia: x.faccionId === p.faccionId })),
+    ...p.asentamientos.map((x) => ({ id: x.id, nombre: x.nombre ?? x.id, propia: x.faccionId === p.faccionId, faccionId: x.faccionId })),
+    ...p.asentamientosAvistados.map((x) => ({ id: x.id, nombre: x.nombre ?? x.id, propia: x.faccionId === p.faccionId, faccionId: x.faccionId })),
+    ...p.asentamientosConocidos.map((x) => ({ id: x.asentamientoId, nombre: x.nombre ?? x.asentamientoId, propia: x.faccionId === p.faccionId, faccionId: x.faccionId })),
   ];
   return todas.filter((x, i, l) => x.id !== origen && l.findIndex((y) => y.id === x.id) === i).sort((a, b) => Number(b.propia) - Number(a.propia) || a.nombre.localeCompare(b.nombre));
 }
+
+/** Lo que se ofrece como parada (`elegida` siempre, para no quitarle la suya a un encargo ya dado): tus plazas y las ajenas con las que comercias que tienen órdenes. */
+const ofrecidas = (p: ProyeccionJugador, origen: string, elegida?: string): Plaza[] => destinos(p, origen).filter((x) => x.id === elegida || seOfreceComoParada(p, x));
 
 function nombrePlaza(p: ProyeccionJugador, id: string): string {
   return destinos(p, '').find((x) => x.id === id)?.nombre ?? id;
@@ -212,7 +216,7 @@ function borradorDe(c: Caravana, p: ProyeccionJugador, a: Asentamiento): Borrado
   if (!b) {
     const k = c.encargo;
     if (k) b = { paradas: [copia(k.paradaOrigen), copia(k.paradaDestino), ...(k.masParadas ?? []).map((m) => copia(m.parada))], plazas: plazasDeFuera(k) };
-    else { const lista = destinos(p, a.id); b = { paradas: [vacia(), vacia()], plazas: [lista.find((x) => x.propia)?.id ?? lista[0]?.id ?? ''] }; }
+    else { const lista = ofrecidas(p, a.id); b = { paradas: [vacia(), vacia()], plazas: [lista.find((x) => x.propia)?.id ?? lista[0]?.id ?? ''] }; }
     borradores.set(c.id, b);
   }
   return b;
@@ -220,13 +224,14 @@ function borradorDe(c: Caravana, p: ProyeccionJugador, a: Asentamiento): Borrado
 
 const esAjena = (p: ProyeccionJugador, plazaId: string): boolean => !(destinos(p, '').find((x) => x.id === plazaId)?.propia ?? true);
 
-/** Lo que se puede recoger en una parada: lo que hay en su almacén (más de 1) si se conoce, o todos los recursos (en una plaza ajena, sin oro). */
+/** Lo que se puede recoger en una parada: en una plaza ajena, lo que tiene en órdenes de venta; si no, lo que hay en su almacén (más de 1) si se conoce, o todos los recursos. */
 function recogibles(p: ProyeccionJugador, a: Asentamiento, indice: number, plazaId: string, ajena: boolean): { recurso: string; hay?: number }[] {
-  const almacen = indice === 0 ? a.almacen : ajena ? undefined : (p.plazasPropias?.find((x) => x.id === plazaId) ?? p.asentamientos.find((x) => x.id === plazaId))?.almacen;
+  if (ajena) return recursosDeParadaAjena(p, plazaId, 'recoger').map((x) => ({ recurso: x.recurso, hay: x.pendiente }));
+  const almacen = indice === 0 ? a.almacen : (p.plazasPropias?.find((x) => x.id === plazaId) ?? p.asentamientos.find((x) => x.id === plazaId))?.almacen;
   const orden = Object.keys(RECURSO_ICONO);
   const pos = (r: string): number => { const i = orden.indexOf(r); return i < 0 ? orden.length : i; };
   if (almacen) return Object.entries(almacen).filter(([, x]) => x.cantidad >= 1).sort(([x], [y]) => pos(x) - pos(y)).map(([recurso, x]) => ({ recurso, hay: Math.floor(x.cantidad) }));
-  return Object.keys(RECURSO_NOMBRE).filter((r) => !(ajena && r === 'oro')).map((recurso) => ({ recurso }));
+  return Object.keys(RECURSO_NOMBRE).map((recurso) => ({ recurso }));
 }
 
 /** La plaza de una parada, en chips de una fila: de la más cercana a la más lejana de `desdeId` (el origen o la parada anterior), con la distancia. */
@@ -234,7 +239,7 @@ export function htmlPlazaDeParada(p: ProyeccionJugador, a: Asentamiento, desdeId
   const desde = desdeId === a.id ? a.posicion : posicionPlaza(p, desdeId);
   const lejos = (id: string): number => { const q = posicionPlaza(p, id); return q && desde ? Math.hypot(q.x - desde.x, q.y - desde.y) : Infinity; };
   // la parada anterior no se ofrece (la misma plaza no va dos veces seguidas), salvo si ya está elegida
-  const plazas = destinos(p, a.id).filter((q) => q.id !== desdeId || q.id === plazaId).map((q) => ({ q, d: lejos(q.id) })).sort((x, y) => x.d - y.d);
+  const plazas = ofrecidas(p, a.id, plazaId).filter((q) => q.id !== desdeId || q.id === plazaId).map((q) => ({ q, d: lejos(q.id) })).sort((x, y) => x.d - y.d);
   const fija = 'Las plazas del circuito solo cambian con la caravana esperando en su origen';
   const opciones = plazas.length === 0
     ? [{ valor: '', etiqueta: '— no conoces otra plaza —', deshabilitada: true }]
@@ -265,7 +270,9 @@ function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: 
       ${ajena ? `<input class="form-input" type="number" min="0" step="0.1" placeholder="Precio máx." value="${l.precioMax !== undefined ? cifra(l.precioMax) : ''}" ${d('rec-precio', l.recurso)} />` : ''}
       ${quitar('rec-quitar', l.recurso)}</div>`).join('');
   // Deja: lo que se recoge en alguna parada del circuito
-  const dejables = [...new Set(b.paradas.flatMap((q) => q.recoger.map((l) => l.recurso)))];
+  const recogidos = [...new Set(b.paradas.flatMap((q) => q.recoger.map((l) => l.recurso)))];
+  const compran = ajena ? new Set(recursosDeParadaAjena(p, plazaId, 'dejar').map((o) => o.recurso)) : undefined;
+  const dejables = compran ? recogidos.filter((r) => compran.has(r)) : recogidos;
   const botonesDejar = dejables.map((r) => boton(r, enDejar.has(r), 'dej-poner', '')).join('');
   const filasDejar = x.dejar.map((l) => `<div class="encargo-fila"><span class="encargo-fila-recurso"><i aria-hidden="true">${icono(l.recurso)}</i>${e(nombre(l.recurso))}</span>
       ${paso(l.tope !== undefined ? cifra(l.tope) : 'Todo', d('dej-menos', l.recurso), d('dej-mas', l.recurso), 'Tope: «Todo» = todo lo que lleve')}
@@ -278,11 +285,11 @@ function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: 
   return `<fieldset class="encargo-parada">
       <legend>${cabecera}</legend>${indice === 0 ? '' : htmlPlazaDeParada(p, a, indice === 1 ? a.id : b.plazas[indice - 2] ?? a.id, plazaId, plazasFijas, d('plaza'), e)}
       <strong class="heroe-sub">${ajena ? 'Vende' : 'Deja'}</strong>
-      ${dejables.length ? `<div class="encargo-recursos">${botonesDejar}</div>` : '<p class="asent-lado-nota">Deja lo que se recoge en alguna parada: elige allí qué recoger.</p>'}
+      ${dejables.length ? `<div class="encargo-recursos">${botonesDejar}</div>` : `<p class="asent-lado-nota">${compran ? 'Solo vende lo que esta plaza compra ahora y alguna parada recoge.' : 'Deja lo que se recoge en alguna parada: elige allí qué recoger.'}</p>`}
       ${filasDejar}
       ${x.dejar.length ? `<label class="asent-toggle"><input type="checkbox" ${d('desechar')}${x.desecharSobrante ? ' checked' : ''} /> Tirar lo que no quepa en el almacén</label>` : ''}
       <strong class="heroe-sub">${ajena ? 'Compra' : 'Recoge'}</strong>
-      ${disponibles.length ? `<div class="encargo-recursos">${botonesRecoger}</div>` : '<p class="asent-lado-nota">El almacén no tiene nada que recoger.</p>'}
+      ${disponibles.length ? `<div class="encargo-recursos">${botonesRecoger}</div>` : `<p class="asent-lado-nota">${ajena ? 'Esta plaza no vende nada ahora.' : 'El almacén no tiene nada que recoger.'}</p>`}
       ${filasRecoger}
       ${x.recoger.length ? `<label class="asent-toggle"><input type="checkbox" ${d('esperar')}${x.esperarExistencias ? ' checked' : ''} /> Esperar a que haya todo</label>` : ''}
       ${quitarParada}
@@ -309,15 +316,20 @@ function cablearParadas(caja: HTMLElement, c: Caravana, p: ProyeccionJugador, a:
     caja.querySelectorAll<HTMLElement>(`[data-enc-${accion}]`).forEach((el) => el.addEventListener(evento, () => { const [i, recurso] = partes(el.getAttribute(`data-enc-${accion}`)!); fn(i, recurso, el); }));
   // lo que ninguna parada recoge ya no se puede dejar
   const limpiarDejar = (): void => { const hay = new Set(b.paradas.flatMap((q) => q.recoger.map((l) => l.recurso))); for (const q of b.paradas) q.dejar = q.dejar.filter((l) => hay.has(l.recurso)); };
+  // En una plaza ajena el precio de la línea sale por defecto de la orden que la sirve.
+  const precioDeOrden = (i: number, lado: 'dejar' | 'recoger', recurso: string): number | undefined => {
+    const plazaId = i === 0 ? a.id : b.plazas[i - 1] ?? '';
+    return i > 0 && esAjena(p, plazaId) ? recursosDeParadaAjena(p, plazaId, lado).find((o) => o.recurso === recurso)?.precio : undefined;
+  };
   al('rec-poner', (i, recurso) => {
     const x = b.paradas[i]!;
-    if (x.recoger.some((l) => l.recurso === recurso)) { x.recoger = x.recoger.filter((l) => l.recurso !== recurso); limpiarDejar(); } else x.recoger.push({ recurso, cantidad: 0 });
+    if (x.recoger.some((l) => l.recurso === recurso)) { x.recoger = x.recoger.filter((l) => l.recurso !== recurso); limpiarDejar(); } else x.recoger.push({ recurso, cantidad: 0, precioMax: precioDeOrden(i, 'recoger', recurso) });
     repintar();
   });
   al('rec-quitar', (i, recurso) => { b.paradas[i]!.recoger = b.paradas[i]!.recoger.filter((l) => l.recurso !== recurso); limpiarDejar(); repintar(); });
   al('dej-poner', (i, recurso) => {
     const x = b.paradas[i]!;
-    if (x.dejar.some((l) => l.recurso === recurso)) x.dejar = x.dejar.filter((l) => l.recurso !== recurso); else x.dejar.push({ recurso });
+    if (x.dejar.some((l) => l.recurso === recurso)) x.dejar = x.dejar.filter((l) => l.recurso !== recurso); else x.dejar.push({ recurso, precioMin: precioDeOrden(i, 'dejar', recurso) });
     repintar();
   });
   al('dej-quitar', (i, recurso) => { b.paradas[i]!.dejar = b.paradas[i]!.dejar.filter((l) => l.recurso !== recurso); repintar(); });
@@ -331,10 +343,20 @@ function cablearParadas(caja: HTMLElement, c: Caravana, p: ProyeccionJugador, a:
   al('desechar', (i, _r, el) => { b.paradas[i]!.desecharSobrante = (el as HTMLInputElement).checked; }, 'change');
   al('esperar', (i, _r, el) => { b.paradas[i]!.esperarExistencias = (el as HTMLInputElement).checked; }, 'change');
   // el circuito: la plaza de cada parada, y añadir o quitar paradas
-  al('plaza', (i, _r, el) => { b.plazas[i - 1] = (el as HTMLInputElement).value; repintar(); }, 'change');
+  al('plaza', (i, _r, el) => {
+    b.plazas[i - 1] = (el as HTMLInputElement).value;
+    // Lo que la plaza nueva no sirve (en una ajena, sin orden que lo atienda) sale de la parada; lo que sirve toma el precio de su orden.
+    const x = b.paradas[i]!;
+    if (esAjena(p, b.plazas[i - 1]!)) {
+      x.recoger = x.recoger.flatMap((l) => { const precioMax = precioDeOrden(i, 'recoger', l.recurso); return precioMax === undefined ? [] : [{ ...l, precioMax }]; });
+      x.dejar = x.dejar.flatMap((l) => { const precioMin = precioDeOrden(i, 'dejar', l.recurso); return precioMin === undefined ? [] : [{ ...l, precioMin }]; });
+      limpiarDejar();
+    }
+    repintar();
+  }, 'change');
   caja.querySelector<HTMLButtonElement>('[data-enc-mas-parada]')?.addEventListener('click', () => {
     if (b.paradas.length >= MAX_PARADAS) return;
-    const lista = destinos(p, a.id);
+    const lista = ofrecidas(p, a.id);
     const ultima = b.plazas[b.plazas.length - 1];
     b.plazas.push(lista.find((x) => x.propia && x.id !== ultima)?.id ?? lista.find((x) => x.id !== ultima)?.id ?? lista[0]?.id ?? '');
     b.paradas.push(vacia());
@@ -357,7 +379,7 @@ function paradaParaEnviar(x: ParadaEncargo, conPrecio: boolean): ParadaEncargo |
 export function htmlFormulario(c: Caravana, p: ProyeccionJugador, a: Asentamiento, capacidad: number, e: Escapar): string {
   const k = c.encargo;
   const id = c.id;
-  const lista = destinos(p, a.id);
+  const lista = ofrecidas(p, a.id);
   // Las plazas del circuito solo cambian con la caravana esperando en su origen; las líneas, siempre.
   const plazasFijas = k !== undefined && !(c.estado === 'esperando' && k.paradaActual === 'origen');
   const maxDias = bloqueDeDatos<{ maxProgramacionDias?: number }>('CARAVANA_PREPARACION')?.maxProgramacionDias;

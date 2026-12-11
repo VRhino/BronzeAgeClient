@@ -152,6 +152,7 @@ function faccion(f: pb.Faccion, ahora: number): d.Faccion {
     capFundacion: f.capFundacion ? { cap: f.capFundacion.cap, plazas: f.capFundacion.plazas, caravanas: f.capFundacion.caravanas } : undefined,
     cuposDeNivel: f.cuposDeNivel.length ? f.cuposDeNivel.map((c) => ({ nivel: c.nivel, cupo: c.cupo, ocupadas: c.ocupadas })) : undefined,
     prestigio: Number(f.prestigio), topeAlianzas: f.topeAlianzas,
+    acuerdosComerciales: f.acuerdosComerciales.length ? f.acuerdosComerciales.map((x) => ({ faccionId: x.faccionId, desde: instante(x.desdeMs)! })) : undefined,
     informesRegion: f.informesRegion.length
       ? f.informesRegion.map((x) => ({ region: x.region, tipo: x.tipo === 'ordenes' ? 'ordenes' : 'plazas', compradoEn: instante(x.compradoEnMs)!, caducaEn: instante(x.caducaEnMs), libreEn: instante(x.libreEnMs)! }))
       : undefined,
@@ -965,7 +966,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       const base = (x: pb.Propuesta) => ({ id: x.id, propuestaPor: x.propuestaPor, creadaEn: instante(x.creadaEnMs)!, expiraEn: instante(x.expiraEnMs)! });
       return {
         propuestasRelacion: todas.flatMap((x): d.PropuestaRelacion[] => x.clase.case === 'relacion' ? [{
-          ...base(x), tipo: x.clase.value.tipo === pb.TipoRelacion.RELACION_VASALLAJE ? 'vasallaje' : 'alianza', faccionAId: x.clase.value.faccionAId, faccionBId: x.clase.value.faccionBId,
+          ...base(x), tipo: x.clase.value.tipo === pb.TipoRelacion.RELACION_VASALLAJE ? 'vasallaje' : x.clase.value.tipo === pb.TipoRelacion.RELACION_COMERCIO ? 'comercio' : 'alianza', faccionAId: x.clase.value.faccionAId, faccionBId: x.clase.value.faccionBId,
           tributo: x.clase.value.tributo ? { recurso: x.clase.value.tributo.recurso, cantidadPorMinuto: mil(x.clase.value.tributo.cantidadPorMinuto) } : undefined,
         }] : []),
         propuestasAnexion: todas.flatMap((x): d.PropuestaAnexion[] => x.clase.case === 'anexion' ? [{ ...base(x), absorbenteId: x.clase.value.absorbenteId, absorbidaId: x.clase.value.absorbidaId }] : []),

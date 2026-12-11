@@ -1,4 +1,4 @@
-// Relaciones diplomáticas de la Facción (backend Doc 2.4 y 2.7): alianza y vasallaje (son propuestas que solo el Rey de la otra Facción acepta), guerra
+// Relaciones diplomáticas de la Facción (backend Doc 2.4 y 2.7): alianza, vasallaje y acuerdo comercial (son propuestas que solo el Rey de la otra Facción acepta), guerra
 // (la paz exige que la ofrezcan las dos), romper una relación y rebelión del vasallo. Las propone el Rey o el Embajador. Vive en la pestaña Facción.
 // Quien valida es el backend (ya hay relación, reputación demasiado baja…): su rechazo sale tal cual.
 import type { ProyeccionJugador } from '../apiCliente';
@@ -10,6 +10,7 @@ import { caduca, crearEnvio, type Ejecutar } from './panelAnexion';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
+import { tieneAcuerdoComercial } from './comercioEntreFacciones';
 
 const TRIBUTOS = ['trigo', 'madera', 'piedra', 'cobre', 'estano', 'oro'];
 type Escapar = (valor: string) => string;
@@ -42,17 +43,21 @@ export function htmlDiplomacia(proyeccion: ProyeccionJugador, faccion: Faccion, 
     const yoSoyA = r.faccionAId === faccion.id;
     const otra = nombreDe(yoSoyA ? r.faccionBId : r.faccionAId);
     if (r.tipo === 'alianza') {
-      return `<div class="faction-list-item"><div><strong>Alianza con ${otra}</strong></div>${conAutoridad ? boton('data-dipl-romper', id, 'Romper alianza').replace('<button ', '<button title="Romperla sin más cuesta 12 puntos de reputación" ') : ''}</div>`;
+      return `<div class="faction-list-item"><div><strong>Alianza con ${otra}</strong><span>Ya comerciáis, sin firmar acuerdo</span></div>${conAutoridad ? boton('data-dipl-romper', id, 'Romper alianza').replace('<button ', '<button title="Romperla sin más cuesta 12 puntos de reputación" ') : ''}</div>`;
     }
     if (r.tipo === 'vasallaje') {
       return yoSoyA
-        ? `<div class="faction-list-item"><div><strong>${otra} es tu vasalla</strong><span>Tributo: ${tributo(r)}</span></div>${conAutoridad ? boton('data-dipl-romper', id, 'Liberar vasallo').replace('<button ', '<button title="Liberarla da 6 puntos de reputación" ') : ''}</div>`
-        : `<div class="faction-list-item"><div><strong>Eres vasalla de ${otra}</strong><span>Tributo: ${tributo(r)}</span></div>${conAutoridad ? boton('data-dipl-rebelion', id, 'Rebelarse') : ''}</div>`;
+        ? `<div class="faction-list-item"><div><strong>${otra} es tu vasalla</strong><span>Tributo: ${tributo(r)} · Ya comerciáis</span></div>${conAutoridad ? boton('data-dipl-romper', id, 'Liberar vasallo').replace('<button ', '<button title="Liberarla da 6 puntos de reputación" ') : ''}</div>`
+        : `<div class="faction-list-item"><div><strong>Eres vasalla de ${otra}</strong><span>Tributo: ${tributo(r)} · Ya comerciáis</span></div>${conAutoridad ? boton('data-dipl-rebelion', id, 'Rebelarse') : ''}</div>`;
     }
     const estado = r.pazPropuestaPor === faccion.id ? 'Has ofrecido la paz: falta que la ofrezca la otra' : r.pazPropuestaPor ? `${otra} ofrece la paz` : 'La paz exige que la ofrezcan las dos';
     const accion = r.pazPropuestaPor === faccion.id ? '' : boton('data-dipl-paz', id, r.pazPropuestaPor ? 'Aceptar la paz' : 'Ofrecer la paz');
     return `<div class="faction-list-item"><div><strong>En guerra con ${otra}</strong><span>${estado}</span></div>${conAutoridad ? accion : ''}</div>`;
   };
+
+  // Los acuerdos comerciales firmados (`Faccion.acuerdosComerciales`): no son una relación, conviven con la alianza y el vasallaje, y no caducan.
+  const acuerdos = (faccion.acuerdosComerciales ?? []).filter((x) => toca(faccion.id, x.faccionId))
+    .map((x) => `<div class="faction-list-item"><div><strong>Acuerdo comercial con ${nombreDe(x.faccionId)}</strong><span>Vuestras caravanas comercian y veis las órdenes de sus plazas</span></div>${conAutoridad ? boton('data-dipl-romper-acuerdo', x.faccionId, 'Romper acuerdo') : ''}</div>`).join('');
 
   // Alianza y vasallaje piden aceptación: las recibe el Rey de la Facción destino (los demás solo las leen) y las retira quien tiene autoridad en la que propone.
   const propuestas = (proyeccion.propuestasRelacion ?? []).filter((p) => toca(p.faccionAId, p.faccionBId));
@@ -69,27 +74,27 @@ export function htmlDiplomacia(proyeccion: ProyeccionJugador, faccion: Faccion, 
   };
   const filaRecibida = (p: PropuestaRelacion) => {
     const lleno = sinHueco(p);
-    return `<div class="faction-list-item faction-list-item-texto"><div><strong>${nombreDe(p.faccionAId)} te propone ${p.tipo === 'alianza' ? 'una alianza' : `un vasallaje: serías su vasalla y pagarías ${tributo(p)}`}</strong><span>${plazo(p.expiraEn, proyeccion.instante)}${esRey ? '' : ' · solo tu Rey responde'}${lleno ? ` · ${lleno}` : ''}</span></div>${esRey ? (lleno ? '' : botonResponder(p, true)) + botonResponder(p, false) : ''}</div>`;
+    return `<div class="faction-list-item faction-list-item-texto"><div><strong>${nombreDe(p.faccionAId)} te propone ${p.tipo === 'alianza' ? 'una alianza' : p.tipo === 'comercio' ? 'un acuerdo comercial' : `un vasallaje: serías su vasalla y pagarías ${tributo(p)}`}</strong><span>${plazo(p.expiraEn, proyeccion.instante)}${esRey ? '' : ' · solo tu Rey responde'}${lleno ? ` · ${lleno}` : ''}</span></div>${esRey ? (lleno ? '' : botonResponder(p, true)) + botonResponder(p, false) : ''}</div>`;
   };
-  const filaEnviada = (p: PropuestaRelacion) => `<div class="faction-list-item faction-list-item-texto"><div><strong>Propones ${p.tipo === 'alianza' ? 'una alianza' : `un vasallaje (${tributo(p)})`} a ${nombreDe(p.faccionBId)}</strong><span>${plazo(p.expiraEn, proyeccion.instante)}</span></div>${conAutoridad ? boton('data-dipl-retirar', p.id, 'Retirar') : ''}</div>`;
+  const filaEnviada = (p: PropuestaRelacion) => `<div class="faction-list-item faction-list-item-texto"><div><strong>Propones ${p.tipo === 'alianza' ? 'una alianza' : p.tipo === 'comercio' ? 'un acuerdo comercial' : `un vasallaje (${tributo(p)})`} a ${nombreDe(p.faccionBId)}</strong><span>${plazo(p.expiraEn, proyeccion.instante)}</span></div>${conAutoridad ? boton('data-dipl-retirar', p.id, 'Retirar') : ''}</div>`;
   const bloquePropuestas = (titulo: string, lista: PropuestaRelacion[], pintarFila: (p: PropuestaRelacion) => string) => lista.length > 0 ? `<span class="faction-kicker">${titulo}</span>${lista.map(pintarFila).join('')}` : '';
 
-  const info = ayuda('faccion:diplomacia', 'Tributo por minuto, solo en vasallaje. Alianza y vasallaje son propuestas: solo nacen si el Rey de la otra Facción las acepta antes de que caduquen (3 días de mundo); mientras tanto las puedes retirar. Una Facción con reputación por debajo de −40 no puede proponer alianzas, y cada una tiene las alianzas a la vez que le da su prestigio (una más cada 100). La guerra es libre y arrastra a señor y vasallos del rival; solo se acaba con la paz de las dos. Romper una alianza sin más cuesta 12 puntos de reputación; liberar a un vasallo da 6.');
+  const info = ayuda('faccion:diplomacia', 'Tributo por minuto, solo en vasallaje. Alianza, vasallaje y acuerdo comercial son propuestas: solo nacen si el Rey de la otra Facción las acepta antes de que caduquen (3 días de mundo); mientras tanto las puedes retirar. El acuerdo comercial no caduca ni cuesta reputación y se rompe cuando quieras; la alianza y el vasallaje ya traen el comercio, y la guerra lo rompe. Una Facción con reputación por debajo de −40 no puede proponer alianzas, y cada una tiene las alianzas a la vez que le da su prestigio (una más cada 100). La guerra es libre y arrastra a señor y vasallos del rival; solo se acaba con la paz de las dos. Romper una alianza sin más cuesta 12 puntos de reputación; liberar a un vasallo da 6.');
 
   if (con) {
     // La ficha de otra Facción (0.144.0, Víctor 2026-11-04): las relaciones con ella, todas las propuestas en curso entre las dos (relación, anexión,
     // fusión) y el constructor de la propuesta.
     const enCurso = propuestasEntre(proyeccion, faccion, con.id, escaparHtml, { filaRecibida, filaEnviada });
-    return `<div class="faction-list faction-list-libre"><span class="faction-kicker">Diplomacia${info}</span>${mias.map(fila).join('')}
+    return `<div class="faction-list faction-list-libre"><span class="faction-kicker">Diplomacia${info}</span>${mias.map(fila).join('')}${acuerdos}
       <span class="faction-kicker">Propuestas activas (${enCurso.length})</span>
       ${enCurso.length ? enCurso.join('') : '<p class="legend-note">Ninguna propuesta en curso con ella.</p>'}
       ${htmlPropuesta(proyeccion, faccion, con.id, escaparHtml)}
-      ${conAutoridad ? '' : '<p class="legend-note">Proponer alianzas, vasallajes, anexiones o la guerra es cosa del Rey o del Embajador; la fusión, del Rey.</p>'}
+      ${conAutoridad ? '' : '<p class="legend-note">Proponer alianzas, vasallajes, acuerdos comerciales, anexiones o la guerra es cosa del Rey o del Embajador; la fusión, del Rey.</p>'}
       <p id="error-diplomacia" class="faction-error" role="alert"></p></div>`;
   }
   const aviso = conAutoridad ? '<p class="legend-note">Para proponer algo a otra Facción, elígela en la lista de la derecha.</p>' : '';
-  if (mias.length === 0 && propuestas.length === 0 && !aviso) return '';
-  return `<div class="faction-list faction-list-libre"><span class="faction-kicker">Diplomacia${info}</span>${mias.map(fila).join('')}${bloquePropuestas('Propuestas recibidas', recibidas, filaRecibida)}${bloquePropuestas('Propuestas enviadas', enviadas, filaEnviada)}${aviso}<p id="error-diplomacia" class="faction-error" role="alert"></p></div>`;
+  if (mias.length === 0 && !acuerdos && propuestas.length === 0 && !aviso) return '';
+  return `<div class="faction-list faction-list-libre"><span class="faction-kicker">Diplomacia${info}</span>${mias.map(fila).join('')}${acuerdos}${bloquePropuestas('Propuestas recibidas', recibidas, filaRecibida)}${bloquePropuestas('Propuestas enviadas', enviadas, filaEnviada)}${aviso}<p id="error-diplomacia" class="faction-error" role="alert"></p></div>`;
 }
 
 /** Cablea los botones de `htmlDiplomacia` tras cada render. */
@@ -136,6 +141,10 @@ export function cablearDiplomacia(raiz: ParentNode, proyeccion: ProyeccionJugado
   raiz.querySelectorAll<HTMLButtonElement>('[data-dipl-romper]').forEach((b) => b.addEventListener('click', () => {
     void confirmar('Es inmediato.', { titulo: '¿Terminar esta relación?', aceptar: 'Terminarla', peligro: true }).then((ok) => { if (ok) void enviar(b, 'romperRelacion', { relacionId: b.dataset.diplRomper, iniciadorFaccionId: yo }); });
   }));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-dipl-romper-acuerdo]').forEach((b) => b.addEventListener('click', () => {
+    void confirmar('Es inmediato. Las rutas que lleven a sus plazas se cancelan al llegar, salvo que os una una alianza o un vasallaje.', { titulo: '¿Romper el acuerdo comercial?', aceptar: 'Romper el acuerdo', peligro: true })
+      .then((ok) => { if (ok) void enviar(b, 'romperAcuerdoComercial', { faccionAId: yo, faccionBId: b.dataset.diplRomperAcuerdo }); });
+  }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-dipl-rebelion]').forEach((b) => b.addEventListener('click', () => {
     void confirmar('Rompes el vasallaje, declaras la guerra a tu señor y al resto de sus vasallos, y se cancelan al instante los acuerdos de trueque entre vuestras plazas. Tu señor pierde 10 puntos de reputación. No hay vuelta atrás.', { titulo: '¿Rebelarse?', aceptar: 'Rebelarse', peligro: true })
       .then((ok) => { if (ok) void enviar(b, 'rebelionVasallo', { relacionId: b.dataset.diplRebelion }); });
@@ -172,6 +181,7 @@ function propuestasEntre(p: ProyeccionJugador, faccion: Faccion, otraId: string,
 type Clausula =
   | { tipo: 'alianza' }
   | { tipo: 'vasallaje'; recurso: string; cantidad: number }
+  | { tipo: 'comercio' }
   | { tipo: 'guerra' }
   | { tipo: 'anexion' }
   | { tipo: 'fusion'; nombre: string; rey: 'yo' | 'otro' };
@@ -182,6 +192,7 @@ const borradores = new Map<string, Clausula[]>();
 const OPCIONES: { tipo: Clausula['tipo']; icono: string; nombre: string; ayuda: string }[] = [
   { tipo: 'alianza', icono: '🤝', nombre: 'Alianza', ayuda: 'Os defendéis y comerciáis como aliadas. Nace si su Rey acepta.' },
   { tipo: 'vasallaje', icono: '👑', nombre: 'Vasallaje', ayuda: 'Tú serías la señora: te pagan un tributo por minuto y tú las defiendes. Nace si su Rey acepta.' },
+  { tipo: 'comercio', icono: '⚖', nombre: 'Acuerdo comercial', ayuda: 'Vuestras caravanas comercian con las plazas de la otra y veis sus órdenes de mercado. No caduca. La alianza y el vasallaje ya lo traen; firmado aparte, sobrevive si se rompen. Nace si su Rey acepta.' },
   { tipo: 'anexion', icono: '🏛', nombre: 'Anexión', ayuda: 'Su Facción desaparece y todo lo suyo pasa a la tuya. Nace si su Rey acepta.' },
   { tipo: 'fusion', icono: '🔗', nombre: 'Fusión', ayuda: 'Las dos desaparecen y nace una nueva con el nombre y el Rey que elijas. Nace si su Rey acepta.' },
   { tipo: 'guerra', icono: '⚔', nombre: 'Guerra', ayuda: 'No se propone: se declara al momento y arrastra a señor y vasallos del rival.' },
@@ -197,7 +208,7 @@ function opcionesPosibles(p: ProyeccionJugador, faccion: Faccion, otraId: string
   if (!conAutoridad || otraId === faccion.id) return posibles;
   const entre = (a: string, b: string): boolean => (a === faccion.id && b === otraId) || (a === otraId && b === faccion.id);
   const relacion = (p.relaciones ?? []).some((r) => r.estado === 'activa' && entre(r.faccionAId, r.faccionBId));
-  const pendiente = (p.propuestasRelacion ?? []).some((x) => entre(x.faccionAId, x.faccionBId));
+  const pendiente = (p.propuestasRelacion ?? []).some((x) => x.tipo !== 'comercio' && entre(x.faccionAId, x.faccionBId));
   const otra = p.facciones.find((f) => f.id === otraId);
   if (!relacion && !pendiente) {
     // la alianza, solo si a las dos les cabe otra (el prestigio topa las alianzas activas, tanda 69)
@@ -205,6 +216,10 @@ function opcionesPosibles(p: ProyeccionJugador, faccion: Faccion, otraId: string
     posibles.add('vasallaje');
   }
   if (!relacion) posibles.add('guerra');
+  // El acuerdo comercial convive con la alianza y el vasallaje; no se firma en guerra, ni dos veces, ni con otro igual pendiente.
+  const enGuerra = (p.relaciones ?? []).some((r) => r.estado === 'activa' && r.tipo === 'guerra' && entre(r.faccionAId, r.faccionBId));
+  const comercioPendiente = (p.propuestasRelacion ?? []).some((x) => x.tipo === 'comercio' && entre(x.faccionAId, x.faccionBId));
+  if (!enGuerra && !comercioPendiente && !tieneAcuerdoComercial(p, otraId)) posibles.add('comercio');
   const anexando = new Set((p.propuestasAnexion ?? []).flatMap((x) => [x.absorbenteId, x.absorbidaId]));
   if (otra && !anexando.has(otraId)) posibles.add('anexion');
   const fusionando = new Set((p.propuestasFusion ?? []).flatMap((x) => [x.faccionAId, x.faccionBId]));
@@ -297,6 +312,8 @@ function cablearPropuesta(raiz: ParentNode, proyeccion: ProyeccionJugador, ejecu
       await enviar(boton, 'proponerRelacion', { tipo: 'vasallaje', faccionAId: yo, faccionBId: otraId, tributoRecurso: c.recurso, tributoCantidad: c.cantidad });
     } else if (c.tipo === 'alianza') {
       await enviar(boton, 'proponerRelacion', { tipo: 'alianza', faccionAId: yo, faccionBId: otraId });
+    } else if (c.tipo === 'comercio') {
+      await enviar(boton, 'proponerAcuerdoComercial', { faccionAId: yo, faccionBId: otraId });
     } else if (c.tipo === 'anexion') {
       if (!(await pedir('Si su Rey acepta, su Facción desaparece y todo lo suyo pasa a la tuya.', '¿Proponer la anexión?', 'Proponer'))) return;
       await enviar(boton, 'proponerAnexion', { faccionAId: yo, faccionBId: otraId });
