@@ -119,6 +119,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if ('campo' in m) {
       // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está
       if (!info) mirarA(m.campo);
+      if (!info) ponerCarros(m.campo.spawns.defensor, m.campo.spawns.atacante);
       info = m.campo;
       paso = m.campo;
       const p = m.campo.spawns[m.campo.lado];
@@ -174,6 +175,34 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     $<HTMLButtonElement>('.batalla-listo').disabled = true;
     $('.batalla-listo').textContent = 'Esperando a los demás…';
   };
+  /** En una caravana, sus carros de decorado (§3.10: no hay reglas de carros en el campo), en fila 25 m detrás de la placa del defensor,
+   * de lado al eje de la batalla. */
+  function ponerCarros(defensor: { x: number; y: number }, atacante: { x: number; y: number }): void {
+    const c = op.ticket.contextoEstrategico?.tipo;
+    if (c?.case !== 'caravana') return;
+    const n = c.value.caravanas.length ? c.value.caravanas.reduce((s, k) => s + k.carros.length, 0) : c.value.carros.length;
+    const d = Math.hypot(defensor.x - atacante.x, defensor.y - atacante.y) || 1, [ex, ey] = [(defensor.x - atacante.x) / d, (defensor.y - atacante.y) / d];
+    const madera = new THREE.MeshLambertMaterial({ color: 0x8a6440 }), lona = new THREE.MeshLambertMaterial({ color: 0xe0d2b0 });
+    for (let i = 0; i < n; i++) {
+      const lado = (i - (n - 1) / 2) * 6, x = defensor.x + ex * 25 - ey * lado, y = defensor.y + ey * 25 + ex * lado;
+      const carro = new THREE.Group(), caja = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 3.2), madera), toldo = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3, 10, 1, false, 0, Math.PI), lona);
+      caja.position.y = 1.1;
+      toldo.rotation.x = Math.PI / 2;
+      toldo.rotation.z = -Math.PI / 2;
+      toldo.position.y = 1.5;
+      for (const [rx, rz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+        const rueda = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.15, 12), madera);
+        rueda.rotation.z = Math.PI / 2;
+        rueda.position.set(rx * 0.98, 0.55, rz * 1.1);
+        carro.add(rueda);
+      }
+      carro.add(caja, toldo);
+      carro.position.set(x, alturaDelCampo(campo, x, y), y);
+      carro.rotation.y = Math.atan2(ex, ey);
+      vista.escena.add(carro);
+    }
+  }
+
   /** El círculo de despliegue alrededor de tu placa, mientras no empieza. */
   const circulo = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
   circulo.renderOrder = 11;

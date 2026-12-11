@@ -4,7 +4,7 @@
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, test } from 'vitest';
 import { BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, LadoId, MotivoSalida } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { bajasPorEscuadra, crearBatalla, datosDe, escuadrasDeLaSalida, incorporar, resolverConNumeros, resultadoDe, salidasSinCastigo } from '../servidor-batalla/batalla';
+import { bajasPorEscuadra, carrosPerdidos, crearBatalla, datosDe, escuadrasDeLaSalida, incorporar, resolverConNumeros, resultadoDe, salidasSinCastigo } from '../servidor-batalla/batalla';
 import { final, paso } from '../servidor-batalla/reglas';
 import datosJson from './plaza/datos.json';
 import type { Spawns } from '../src/batalla/campo/generador';
@@ -76,7 +76,7 @@ test('quien sale lleva sus escuadras con sus bajas, no las de su mercenario; el 
   expect(escuadrasDeLaSalida(t, [], b, 'ana')).toEqual([{ squadId: 'e-ana', supervivientes: 7, muertos: 3 }]);
   const salidos = new Set(['ana']), bajas = bajasPorEscuadra(t, [], b, salidos);
   expect(bajas.map((e) => e.squadId)).toEqual(['e-m', 'e-bea']);
-  const r = resultadoDe(t, create(BattleServerAssignmentSchema, {}), [], 'defensor', 'aniquilacion', bajas, 0, 1, 'v', salidos);
+  const r = resultadoDe(t, create(BattleServerAssignmentSchema, {}), [], 'defensor', 'aniquilacion', bajas, 0, 1, 'v', 0.5, salidos);
   expect(r.porHeroe.map((h) => h.heroeId)).toEqual(['m', 'bea']);
 });
 
@@ -125,4 +125,13 @@ describe('el lote IA contra IA frente a los números (decisión 10)', () => {
     console.log(`${filas.join('\n')}\nvictorias del atacante: reglas ${conReglas}/${jugadas}, números ${conNumeros}/${jugadas} → ${puntos.toFixed(1)} puntos`);
     expect(puntos).toBeLessThanOrEqual(15);
   }, 120_000);
+});
+
+test('en una caravana, si gana el atacante, el dueño pierde los últimos ⌈n/2⌉ carros de cada una; si gana el defensor, ninguno', () => {
+  const carros = (n: number) => Array.from({ length: n }, (_, i) => ({ carroId: `c${i}` }));
+  const t = create(BattleTicketSchema, {
+    battleId: 'car', contextoEstrategico: { tipo: { case: 'caravana', value: { caravanaId: 'k1', carros: carros(3), caravanas: [{ caravanaId: 'k1', carros: carros(3) }, { caravanaId: 'k2', carros: carros(1) }] } } },
+  });
+  expect(carrosPerdidos(t, 'atacante', 0.5)).toEqual(['k1:1', 'k1:2', 'k2:0']);
+  expect(carrosPerdidos(t, 'defensor', 0.5)).toEqual([]);
 });

@@ -221,7 +221,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla, sala.salidos);
     sala.fin = { ganador, razon, escuadras };
     [sala.fase, sala.plazo] = ['acabada', null];
-    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, sala.salidos);
+    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, sala.datos.fraccionCarrosPerdidos, sala.salidos);
     registro(`${id}: acabada, gana el ${ganador} (${razon}, ${Math.round(sala.batalla.t)} s)`);
     for (const ws of sala.jugadores.values()) enviar(ws, { v: VERSION, fin: sala.fin });
     enviar(sala.rele, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });

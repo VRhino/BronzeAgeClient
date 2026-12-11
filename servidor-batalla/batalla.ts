@@ -20,6 +20,8 @@ export interface DatosDeBatalla {
   porNivel: number;
   /** Los campamentos de bandidos por nivel: su poder y sus hombres. */
   bandidos: Record<string, { poder: number; unidades: number }>;
+  /** La parte de los carros de una caravana que pierde su dueño si gana el atacante (la mitad, hacia arriba). */
+  fraccionCarrosPerdidos: number;
 }
 
 /** El subconjunto de `/v1/datos` que usan las batallas. */
@@ -31,6 +33,7 @@ export function datosDe(json: { documentos: Record<string, Record<string, unknow
     poderPorHeroe: militar.poderPorHeroe,
     porNivel: militar.bonusPoderPorNivelEscuadra,
     bandidos: (d.Generacion_Del_Mundo!.CAMPAMENTOS_BANDIDOS as { niveles: DatosDeBatalla['bandidos'] }).niveles,
+    fraccionCarrosPerdidos: (d.Combate!.COMBATE_NUMERICO as { fraccionCarrosPerdidos: number }).fraccionCarrosPerdidos,
   };
 }
 
@@ -221,11 +224,25 @@ export function salidasSinCastigo(t: BattleTicket, a: BattleServerAssignment, in
   }));
 }
 
-/** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, con `tiempo_agotado`, gana el defensor. */
+/** Los carros que pierde el dueño de cada caravana en juego si gana el atacante (§3.10): los últimos ⌈n × fracción⌉ de cada una, los añadidos
+ * más tarde, como `caravanaId:posición`; la misma regla que con números (`carros_a_perder` del motor). Sin caravana o si gana el defensor, ninguno. */
+// shortcut: el motor (combate/src/resultado.rs) solo acepta `"7:0"` aunque el contrato y su ticket dicen `"car-7:0"`, y rechaza el resultado; cuando el motor lea su propio formato, nada que cambiar aquí
+export function carrosPerdidos(t: BattleTicket, ganador: Lado, fraccion: number): string[] {
+  const c = t.contextoEstrategico?.tipo;
+  if (c?.case !== 'caravana' || ganador !== 'atacante') return [];
+  const caravanas = c.value.caravanas.length ? c.value.caravanas : [{ caravanaId: c.value.caravanaId, carros: c.value.carros }];
+  return caravanas.flatMap(({ caravanaId, carros }) => {
+    const n = carros.length, perdidos = Math.min(n, Math.ceil(n * fraccion));
+    return Array.from({ length: perdidos }, (_, i) => `${caravanaId}:${n - perdidos + i}`);
+  });
+}
+
+/** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro, los carros perdidos y, con `tiempo_agotado`,
+ * gana el defensor. */
 export function resultadoDe(
   t: BattleTicket, a: BattleServerAssignment, incorporaciones: IncorporacionBatalla[],
   ganador: Lado, razon: 'aniquilacion' | 'tiempo_agotado', escuadras: { squadId: string; desplegados: number; supervivientes: number; muertos: number }[],
-  inicioMs: number, finMs: number, version: string, salidos: ReadonlySet<string> = new Set(),
+  inicioMs: number, finMs: number, version: string, fraccionCarros: number, salidos: ReadonlySet<string> = new Set(),
 ): BattleResult {
   return create(BattleResultSchema, {
     schemaVersion: 1,
@@ -240,6 +257,7 @@ export function resultadoDe(
     porEscuadra: escuadras.map((e) => ({ squadId: e.squadId, desplegados: e.desplegados, supervivientesAlCierre: e.supervivientes, muertos: e.muertos })),
     porHeroe: participantesDe(t, incorporaciones).filter(({ p }) => !salidos.has(p.heroeId)).map(({ lado, p }) => ({ heroeId: p.heroeId, participo: true, sobrevivioAlCierre: true, derrotado: lado !== ganador })),
     versionServidor: version,
+    carrosPerdidos: carrosPerdidos(t, ganador, fraccionCarros),
   });
 }
 
@@ -260,5 +278,5 @@ export function resolverConNumeros(t: BattleTicket, a: BattleServerAssignment, i
     const muertos = Math.round(e.efectivosAutorizados * (lado === ganador ? 0.05 : 0.25));
     return { squadId: e.squadId, desplegados: e.efectivosAutorizados, supervivientes: e.efectivosAutorizados - muertos, muertos };
   });
-  return resultadoDe(t, a, incorporaciones, ganador, ganador === 'atacante' ? 'aniquilacion' : 'tiempo_agotado', bajas, ahoraMs - 1000, ahoraMs, version);
+  return resultadoDe(t, a, incorporaciones, ganador, ganador === 'atacante' ? 'aniquilacion' : 'tiempo_agotado', bajas, ahoraMs - 1000, ahoraMs, version, datos.fraccionCarrosPerdidos);
 }

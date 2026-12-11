@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.22] — 2026-12-11 · Batallas: caravanas · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En el asalto a una caravana se ven sus carros en el campo, detrás de los que la defienden.
+
+- `servidor-batalla/batalla.ts`: `carrosPerdidos` nombra, si gana el atacante, los últimos ⌈n × `fraccionCarrosPerdidos`⌉ carros de cada
+  caravana en juego (§3.10), en el `BattleResult` jugado y en el resuelto con números. `DatosDeBatalla` lee la fracción de `/v1/datos`.
+- `src/batalla/vista.ts`: `ponerCarros`, los carros de decorado en fila 25 m detrás de la placa del defensor.
+- Probado contra el motor local (caravana de fundación que vuelve sola, asaltada y ganada): el motor rechaza el resultado con
+  `CarroInexistente("car-5:0")`. Su validador espera `"5:0"` aunque el contrato dice `"car-7:0"`: fallo del motor, anotado con `shortcut:`.
+
 ## [0.257.21] — 2026-12-11 · Batallas: el que se desconecta sale con sus mercenarios · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
