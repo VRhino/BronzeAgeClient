@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.262.0] — 2026-12-11 · El oro de cada parada ajena del encargo · sin cambio de motor ni contrato
+## [0.261.2] — 2026-12-11 · El oro de cada parada ajena del encargo · sin cambio de motor ni contrato
 
 Novedades:
 - En un encargo a una plaza de otra Facción, cada parada dice cuánto oro pagarás por lo que compras y cuánto cobrarás por lo que vendes, ya con la comisión, y que sale del oro de tu capital y entra en él.
