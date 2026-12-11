@@ -2703,6 +2703,7 @@ kbd {
 /* Víveres: selector «añadir desde el carro». */
 .mapa-comida { flex-wrap: wrap; justify-content: center; max-width: 92vw; }
 .mapa-comida > button { padding: 2px 8px; font-size: 12px; }
+.mapa-volver-espera { opacity: 0.7; font-size: 12px; }
 .mapa-comida-selector { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .mapa-comida-selector .form-input { width: 80px; }
 

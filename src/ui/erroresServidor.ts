@@ -42,6 +42,8 @@ const MENSAJES: Record<string, string> = {
   'mision.no_cumplida': 'Esa misión aún no está cumplida.',
   'mision.ya_reclamada': 'Esa recompensa ya se reclamó.',
   'almacen_personal.lleno': 'La recompensa no cabe entera en tu almacén personal: haz sitio y vuelve a reclamarla (no se da nada a medias).',
+  'heroe.volver_base_perseguido': 'Te están persiguiendo: no puedes volver ahora.',
+  'heroe.volver_base_enfriamiento': 'Aún no puedes volver a la base: solo se puede una vez cada 24 horas.',
   'heroe.sin_residencia': 'Necesitas una residencia: ahí están tu almacén personal y tu almacén de objetos (y, en una recompensa de misión, ahí nace la tropa).',
   'mision.almacen_lleno': 'La recompensa no cabe entera en el almacén (de la plaza o de la capital): haz sitio y vuelve a reclamarla.',
   'mision.sin_capital': 'Tu Facción no tiene ninguna plaza donde dejar la recompensa.',
@@ -124,6 +126,7 @@ const MENSAJES: Record<string, string> = {
   'ascenso.invalido': 'La plaza aún no puede subir de nivel.',
   'ascenso.falta_aldea': 'Para subir a nivel 2 la plaza necesita un pueblo activo: una aldea agrícola o un extractor.',
   'obra.falta_edificio': 'Falta el edificio que pide: el Albergue de caravanas se levanta junto a un Mercado activo.',
+  'obra.cola_llena': 'La cola de obras está llena: espera a que arranque alguna o quita una.',
   'obra.solo_en_aldea': 'El Corral ya no se construye en la ciudad: va en la aldea agrícola.',
   // Aldea agrícola (motor 7086ebc)
   'pueblo.fertilidad_insuficiente': 'Tierra poco fértil para una aldea de ese cultivo (hace falta al menos 0,3).',

@@ -3,6 +3,25 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.260.0] — 2026-12-11 · Volver a la base, mejoras en la cola, recompensas de objeto y alijos de monedas · motor 11892965 (nucleo 0.95.0, contrato 0.55.0)
+
+Novedades:
+- Nuevo botón «Volver a la base» junto a tus víveres: una vez al día, gratis, te lleva al instante a tu plaza o campamento con tu columna.
+- Las mejoras de edificio esperan en la cola de construcción junto a los edificios nuevos: puedes pedirlas aunque no haya constructores libres, moverlas y quitarlas (te devuelve lo pagado).
+- Las misiones que dan objetos (medallas, vales de mercenario) ya enseñan su recompensa.
+- Tu primera misión te regala una milicia de lanceros completa.
+- Los alijos de trigo suelto ahora dan 100 monedas, y los alijos pueden traer planos de forja con algo de suerte.
+- Los bandidos siempre dan monedas, aunque ya hayas limpiado muchos campamentos ese día.
+- Marchar gasta el doble de víveres que antes.
+- Los campamentos de bandidos se ven más pequeños en el mapa.
+
+- Contrato regenerado desde el motor 9239cbf: `OrdenVolverABase` (246), `Heroe.volver_a_base_desde_ms`, `Edificio.mejora_en_cola`, `Mision.titulo/texto`, `Alijo.monedas`, `AlijoAbierto.monedas`.
+- Misiones (`motor/proyeccion.ts`, `ui/misiones.ts`): las recompensas `objeto` ya no se descartan (cantidad en piezas); título y texto propios de una misión cuando el motor los trae.
+- Volver a la base (`ui/volverABase.ts` nuevo, `main.ts`, `style.css`): botón con confirmación en la barra de víveres solo cuando se puede, y la espera del enfriamiento; textos de `heroe.volver_base_perseguido` y `heroe.volver_base_enfriamiento`.
+- Cola de obras (`ui/panelObras.ts`, `ui/hudPlaza.ts`, `ui/vistaCiudad.ts`): mejoras en cola con «→ nivel N», mover y quitar; «Mejorar» ya no depende de una cuadrilla libre; texto de `obra.cola_llena`.
+- Alijos de monedas en la ficha y el aviso; respaldo del radio de bandidos 1,29 (`mundo/tamanos.ts`); el título de los víveres dice «una vigésima parte» acampada.
+- Pruebas: `pruebas/volverABase.test.ts`, `pruebas/colaMejoras.test.ts`.
+
 ## [0.259.0] — 2026-12-11 · Comercio y caravanas: órdenes que apartan, carros libres y acuerdo comercial · motor 725bbab (nucleo 0.94.0, contrato 0.54.0)
 
 Novedades:

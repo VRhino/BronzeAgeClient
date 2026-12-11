@@ -75,9 +75,10 @@ const CONTADOR: Record<string, string> = {
 };
 
 /** Título y texto de una misión: los del motor (catálogo de `GET /v1/datos`) si ya los publica, si no los de reserva. */
-export function textoDeMision(id: string): { titulo: string; texto: string; explicacion?: string } {
+export function textoDeMision(id: string, propio?: { titulo?: string; texto?: string }): { titulo: string; texto: string; explicacion?: string } {
   const delMotor = textosDeMisiones(() => estadoCliente.proyeccionUltima && alCambiar?.());
-  return delMotor?.misiones[id] ?? TEXTOS[id] ?? { titulo: id, texto: '' };
+  const base = delMotor?.misiones[id] ?? TEXTOS[id] ?? { titulo: id, texto: '' };
+  return { ...base, ...(propio?.titulo && { titulo: propio.titulo }), ...(propio?.texto && { texto: propio.texto }) };
 }
 
 /** El nombre de un contador bajo su barra: el del motor si ya lo publica, si no el de reserva. */
@@ -167,7 +168,7 @@ export function actualizarSeguimiento(p: ProyeccionJugador, avisar: (texto: stri
     previo.conocidas.push(k);
     previo.nuevas.push(k);
     if (d === 'heroe' && previo.seguidas.length < MAX_SEGUIDAS) previo.seguidas.push(k);
-    avisar(`Nueva misión: ${textoDeMision(m.id).titulo}`);
+    avisar(`Nueva misión: ${textoDeMision(m.id, m).titulo}`);
     cambio = true;
   }
   // Las reclamadas salen del rastreador (las de una plaza que ya no se ve se quedan: siguen siendo tuyas).
@@ -184,7 +185,7 @@ export function actualizarSeguimiento(p: ProyeccionJugador, avisar: (texto: stri
  * barras, la recompensa en etiquetas con icono como en el diario, «🎁 Reclamar» que brilla cuando está cumplida y ◆ para seguirla.
  */
 function tarjeta(p: ProyeccionJugador, d: DuenoMision, m: Mision, e: Escapar): string {
-  const t = textoDeMision(m.id);
+  const t = textoDeMision(m.id, m);
   const k = claveDe(d, m.id);
   const s = cargarSeguimiento(p);
   const seguida = s?.seguidas.includes(k) ?? false;
@@ -215,7 +216,7 @@ export function htmlListaMisiones(p: ProyeccionJugador, d: DuenoMision, e: Escap
   const vivas = [...cumplidas, ...de('activa')];
   const cab = `<div class="obra-titulo"><span class="faction-kicker">${d === 'plaza' ? 'Misiones de la plaza' : d === 'faccion' ? 'Misiones de la Facción' : 'Tus misiones'}</span><span class="obra-chip" title="En marcha">📜 ${vivas.length - cumplidas.length}</span>${cumplidas.length ? `<span class="obra-chip activa" title="Cumplidas, por reclamar">🏆 ${cumplidas.length}</span>` : ''}${ayuda('plaza:misiones', `Se activan solas: cuando se cumple una, aparecen las que venían detrás. Sigue hasta ${MAX_SEGUIDAS} para verlas en pantalla. La recompensa no llega sola: pulsa Reclamar cuando esté cumplida.`)}</div>`;
   return `${cab}${vivas.length ? `<div class="misiones-cartas">${vivas.map((m) => tarjeta(p, d, m, e)).join('')}</div>` : '<p class="mapa-lista-vacia">Ninguna en marcha ahora.</p>'}
-    ${hechas.length ? `<details class="misiones-hechas"><summary>✔ Hechas: ${hechas.length}</summary><div class="misiones-hechas-lista">${hechas.map((m) => `<span class="mision-hecha" title="${e(recompensa(d, m))}">✔ ${e(textoDeMision(m.id).titulo)}</span>`).join('')}</div></details>` : ''}`;
+    ${hechas.length ? `<details class="misiones-hechas"><summary>✔ Hechas: ${hechas.length}</summary><div class="misiones-hechas-lista">${hechas.map((m) => `<span class="mision-hecha" title="${e(recompensa(d, m))}">✔ ${e(textoDeMision(m.id, m).titulo)}</span>`).join('')}</div></details>` : ''}`;
 }
 
 // ---------------------------------------------------------------- la ventana (como el diario de misiones de WoW)
@@ -249,7 +250,7 @@ function htmlIndice(p: ProyeccionJugador, abierta: string | undefined, e: Escapa
     const k = claveDe(d, m.id);
     const marcas = `${s?.seguidas.includes(k) ? '<i class="diario-seguida" title="La sigues">◆</i>' : ''}${s?.nuevas.includes(k) ? '<i class="diario-nueva" title="Nueva">nueva</i>' : ''}`;
     const nueva = s?.nuevas.includes(k) && k !== abierta;
-    return `<button class="diario-item diario-${m.estado}${nueva ? ' diario-item-nueva' : ''}${k === abierta ? ' activo' : ''}" type="button" data-mision-abrir="${e(k)}"><span>${e(textoDeMision(m.id).titulo)}</span>${marcas}${m.estado === 'cumplida' ? '<i class="diario-lista">✓</i>' : ''}</button>`;
+    return `<button class="diario-item diario-${m.estado}${nueva ? ' diario-item-nueva' : ''}${k === abierta ? ' activo' : ''}" type="button" data-mision-abrir="${e(k)}"><span>${e(textoDeMision(m.id, m).titulo)}</span>${marcas}${m.estado === 'cumplida' ? '<i class="diario-lista">✓</i>' : ''}</button>`;
   };
   return PESTANAS.map(([d, nombre]) => {
     const { misiones, duenoId } = delDueno(p, d);
@@ -269,7 +270,7 @@ function htmlIndice(p: ProyeccionJugador, abierta: string | undefined, e: Escapa
 function htmlDetalle(p: ProyeccionJugador, x: { d: DuenoMision; m: Mision } | undefined, e: Escapar): { cuerpo: string; pie: string } {
   if (!x) return { cuerpo: '<p class="diario-vacio">No tienes misiones todavía. Se activan solas a medida que juegas.</p>', pie: '' };
   const { d, m } = x;
-  const t = textoDeMision(m.id);
+  const t = textoDeMision(m.id, m);
   const k = claveDe(d, m.id);
   const s = cargarSeguimiento(p);
   const seguida = s?.seguidas.includes(k) ?? false;
@@ -403,7 +404,7 @@ export function pintarRastreador(p: ProyeccionJugador, abrir: (d: DuenoMision, i
     if (camino) camino.after(el); else sitio.prepend(el);
   }
   const html = `<button class="rastreador-cab" type="button" data-rastreador-plegar aria-expanded="${s?.plegado ? 'false' : 'true'}">Misiones ${seguidas.length}/${MAX_SEGUIDAS} <span>${s?.plegado ? '▸' : '▾'}</span></button>
-    ${s?.plegado ? '' : seguidas.map(({ d, m }) => `<button class="rastreador-item${m.estado === 'cumplida' ? ' cumplida' : ''}" type="button" data-rastreador-abrir="${d}" data-rastreador-mision="${e(m.id)}"><strong>${e(textoDeMision(m.id).titulo)}</strong>${m.estado === 'cumplida' ? '<small>¡Cumplida! Reclámala</small>' : barras(m, e, true)}</button>`).join('')}`;
+    ${s?.plegado ? '' : seguidas.map(({ d, m }) => `<button class="rastreador-item${m.estado === 'cumplida' ? ' cumplida' : ''}" type="button" data-rastreador-abrir="${d}" data-rastreador-mision="${e(m.id)}"><strong>${e(textoDeMision(m.id, m).titulo)}</strong>${m.estado === 'cumplida' ? '<small>¡Cumplida! Reclámala</small>' : barras(m, e, true)}</button>`).join('')}`;
   if (el.dataset.pintado === html) return;
   el.dataset.pintado = html;
   el.innerHTML = html;

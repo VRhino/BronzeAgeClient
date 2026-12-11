@@ -202,6 +202,8 @@ export interface Edificio {
   /** Mejora de nivel interno en marcha (backend 2026-09-26): sigue `activo` y produciendo con su nivel actual, ocupa
    * una cuadrilla de obra, y `nivelInterno` sube al llegar `completaEn`. Ausente = no se está mejorando. */
   mejora?: { nivelObjetivo: number; completaEn: number };
+  /** Mejora pagada que espera cuadrilla en la cola de obras: el nivel objetivo. El edificio sigue `activo` y lleva su `prioridad` de cola. */
+  mejoraEnCola?: number;
   /** El molino tiene su buey y produce el doble (tanda 69 §10). */
   buey?: boolean;
   /** Bodega y prensa (motor b55e90f): el insumo de su única receta activa (`uva` o `cebada`; `aceituna` o `sesamo`). Ausente en los demás. */
@@ -499,6 +501,9 @@ export interface Mision {
   participacion: number;
   /** La lista libre (recompensas flexibles, motor 168a3be). */
   recompensas: RecompensaMision[];
+  /** Solo en una misión creada o cambiada desde el admin con texto propio: manda sobre el de `textoDeMision`. */
+  titulo?: string;
+  texto?: string;
 }
 
 /** Un elemento de la lista libre de una recompensa de misión (Misiones §4): recurso, oro y xp en unidades; una tropa, en soldados. */
@@ -932,8 +937,11 @@ export interface ObraDeMapa {
 export interface Alijo {
   id: string;
   posicion: Point;
+  /** Vacío en un alijo de monedas. */
   recurso: string;
   cantidad: number;
+  /** Las monedas que da al héroe que lo abre (el alijo de 1 de trigo del mundo); 0 si da un recurso. */
+  monedas: number;
 }
 
 export type AtributoHeroe = 'fuerza' | 'destreza' | 'armadura' | 'vitalidad';
@@ -1081,6 +1089,8 @@ export interface HeroeProyectado {
   bandidosDestruidos?: number[];
   /** Alijos que ha abierto (los ids del artefacto). */
   alijosAbiertos?: string[];
+  /** Desde cuándo puede volver a usar `volverABase` (instante del servidor); ausente = ya puede. Solo en el héroe propio. */
+  volverABaseDesde?: number;
   /** La foto que se llevó de su plaza al salir al mundo (`plazas_recordadas`, Niebla_De_Guerra §4.5): el almacén, las obras y la guarnición. */
   plazasRecordadas?: PlazaRecordada[];
 }
