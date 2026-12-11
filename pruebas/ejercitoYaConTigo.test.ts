@@ -42,6 +42,15 @@ describe('la tropa de tu columna al salir de tu plaza', () => {
     expect(html).toContain('Liderazgo 6 / 10');
   });
 
+  it('con una caravana enganchada a tu columna, su carga se gestiona en la carga de la salida', () => {
+    const p = proy([]);
+    (p.ejercitos[0] as { caravanasAdjuntasIds?: string[] }).caravanasAdjuntasIds = ['car-1'];
+    (p as { caravanas: object[] }).caravanas = [{ id: 'car-1', tipo: 'comercial', estado: 'adjunta', contenido: { madera: 30 } }];
+    const html = ventana(p, residencia);
+    expect(html).toContain('Caravanas de tu columna');
+    expect(html).toContain('data-cc="cargar"');
+  });
+
   it('sin tropa en el campamento, la de la columna basta: no hay aviso de «sin tropa» y se puede salir', () => {
     const html = ventana(proy([escuadra('s-1', columna)]), residencia);
     expect(html).toContain('Liderazgo 3 / 10');

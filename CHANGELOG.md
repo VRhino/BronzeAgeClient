@@ -7,7 +7,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - Si entras en una plaza con tu ejército, al salir las escuadras que traes siguen contigo: ya no te dice que no tienes tropa.
-- Las caravanas de tu columna se cargan desde la ventana Almacén de tu plaza, a su puerta o dentro de ella.
+- Las caravanas de tu columna se cargan desde la ventana Almacén de tu plaza, a su puerta o dentro de ella, y también en la carga al salir al mundo.
 - La Caravana de Fundación que espera donde estás sale marcada al salir; si la llevas, sales como ejército. Si no la quieres, la desmarcas.
 - Tu ejército, o tú con tu Séquito, ya podéis entrar en las plazas de vuestros aliados (su puerta ha de abrirse a todos).
 - Nuevo botón «Seguir» en la ficha de otra columna: la tuya la acompaña mientras la veas, hasta que la dejes de seguir o la mandes a otro sitio.
@@ -15,7 +15,7 @@ Novedades:
 - Las misiones hechas salen siempre plegadas en el diario.
 - Cada plaza recuerda qué recursos eliges ver en la barra de arriba; lo que elijas en una no cambia las demás.
 
-- `ui/convocatoria.ts` (`escuadrasDeMiColumna`) y `ui/ventanaSalida.ts` (`yaVan`): las escuadras de tu columna cuentan como «ya vienen contigo» (Liderazgo, velocidad) sin mandarse como elegidas; la caravana de Fundación marcada de entrada (`teLaLlevas`, `eleccionDeCaravana`, `caravanasDeSalida.ts` `marcadasEn`), sin `faccionConPlaza`. `ui/caravanasAdjuntas.ts` `htmlCaravanasEnPlaza` en la ventana Almacén (`ui/almacenPuerta.ts`). `main.ts` `puertaDePlaza`: un ejército entra en una plaza aliada (`faccionAmiga`) como en el motor (`guarnecer`). `ui/seguir.ts` nuevo (marcha al punto del otro cada 1 s si se movió; ficha ajena en `ui/interaccionAjena.ts` y ficha de ejército de tu Facción). `ui/avisos.ts` (`marcarAvisoLeido`, `borrarAvisosLeidos`) y `ui/panelAvisos.ts`. `ui/misiones.ts` «Hechas» con `plegable` cerrado. `ui/hudPlaza.ts` barra por plaza (`bronzeage:barra-almacen-por-plaza`). Pruebas: `ejercitoYaConTigo`, `caravanasEnAlmacen`, `seguir`, `misionesHechasYAvisos`, `barraAlmacen`.
+- `ui/convocatoria.ts` (`escuadrasDeMiColumna`) y `ui/ventanaSalida.ts` (`yaVan`): las escuadras de tu columna cuentan como «ya vienen contigo» (Liderazgo, velocidad) sin mandarse como elegidas; la caravana de Fundación marcada de entrada (`teLaLlevas`, `eleccionDeCaravana`, `caravanasDeSalida.ts` `marcadasEn`), sin `faccionConPlaza`. `ui/caravanasAdjuntas.ts` `htmlCaravanasEnPlaza` en la ventana Almacén (`ui/almacenPuerta.ts`) y en la carga de `ui/ventanaSalida.ts`. `main.ts` `puertaDePlaza`: un ejército entra en una plaza aliada (`faccionAmiga`) como en el motor (`guarnecer`). `ui/seguir.ts` nuevo (marcha al punto del otro cada 1 s si se movió; ficha ajena en `ui/interaccionAjena.ts` y ficha de ejército de tu Facción). `ui/avisos.ts` (`marcarAvisoLeido`, `borrarAvisosLeidos`) y `ui/panelAvisos.ts`. `ui/misiones.ts` «Hechas» con `plegable` cerrado. `ui/hudPlaza.ts` barra por plaza (`bronzeage:barra-almacen-por-plaza`). Pruebas: `ejercitoYaConTigo`, `caravanasEnAlmacen`, `seguir`, `misionesHechasYAvisos`, `barraAlmacen`.
 
 ## [0.261.9] — 2026-12-11 · Mercado: barras de venta y compra, fichas más grandes y detalle más visual · sin cambio de motor ni contrato
 

@@ -27,6 +27,7 @@ import { htmlEleccion } from './eleccion';
 import { cablearPreparacion, escuadrasDeMiColumna, htmlPreparacion } from './convocatoria';
 import { actualizarConvocatorias, cablearSalidaComoEjercito, htmlSalidaComoEjercito } from './salidaComoEjercito';
 import { cablearCarro, htmlCarro, type Ejecutar } from './panelCarro';
+import { cablearCaravanasAdjuntas, htmlCaravanasEnPlaza } from './caravanasAdjuntas';
 import { htmlLineaVelocidad, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, type VelocidadEstimada } from './velocidadColumna';
 import { velocidadEstimadaDeColumna } from '../mundo/tiempoDeMarcha';
 import { ICONO_CARRETA } from './juegoVisual';
@@ -211,10 +212,12 @@ const seCarga = (p: ProyeccionJugador, l: LugarDeSalida): boolean => seElige(p, 
 
 /** El carro: lo que cargas (donde se elige) o lo que lleva la columna (de visita). */
 function htmlCarga(p: ProyeccionJugador, l: LugarDeSalida, valores: Record<string, number>, e: Escapar): string {
-  if (intercambia(p, l)) return htmlCarro(p, e, false, true, false, false);
+  // las caravanas enganchadas a tu columna se cargan del almacén de esta plaza, como en la ventana Almacén
+  const caravanas = l.tipo === 'residencia' || l.tipo === 'plazaAjena' ? htmlCaravanasEnPlaza(p, l.asentamiento.id, e) : '';
+  if (intercambia(p, l)) return htmlCarro(p, e, false, true, false, false) + caravanas;
   if (l.tipo === 'residencia') {
     const almacen = Object.fromEntries(Object.entries(l.asentamiento.almacen ?? {}).map(([r, v]) => [r, v.cantidad]));
-    return htmlCargaDeSalida(almacen, 'el almacén de la plaza', e, p.heroe.carro, valores);
+    return htmlCargaDeSalida(almacen, 'el almacén de la plaza', e, p.heroe.carro, valores) + caravanas;
   }
   if (resideEnCampamento(p, l)) return htmlCargaDeSalida(p.heroe.almacenPersonal ?? {}, 'tu almacén personal', e, p.heroe.carro, valores);
   const columna = miColumna(p);
@@ -312,6 +315,7 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
     if (seCarga(p, l)) cablearCargaDeSalida(raiz);
     cablearCaravanasDeSalida(raiz, p, l, ejecutar, avisar, repintar);
     if (intercambia(p, l)) cablearCarro(raiz, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; }, p.heroeId);
+    cablearCaravanasAdjuntas(raiz, p, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; });
     const sel = seElige(p, l) ? prepararEleccion(p, l) : null;
     raiz.querySelector('[data-salida-mas]')?.addEventListener('click', () => { if (sel) { sel.eligiendo = !sel.eligiendo; repintar(); } });
     raiz.querySelectorAll<HTMLButtonElement>('[data-salida-anadir]').forEach((b) => b.addEventListener('click', () => {
