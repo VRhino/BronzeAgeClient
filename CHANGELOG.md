@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.262.0] — 2026-12-11 · El oro de cada parada ajena del encargo · sin cambio de motor ni contrato
+
+Novedades:
+- En un encargo a una plaza de otra Facción, cada parada dice cuánto oro pagarás por lo que compras y cuánto cobrarás por lo que vendes, ya con la comisión, y que sale del oro de tu capital y entra en él.
+- Si tu capital no tiene oro bastante para todas las compras, la línea sale en rojo y avisa de que comprará menos.
+
+- `ui/comercioEntreFacciones.ts`: `oroDelCircuito` sigue la carga parada a parada y calcula lo pagado y cobrado en cada parada ajena (precio × (1 ± tasaExterna), lote redondeado hacia arriba, primero vende) y el saldo de la capital; sin las políticas de la plaza ajena (`shortcut:`). `ui/encargoCaravana.ts`: la línea bajo la plaza de cada parada ajena, repintada al escribir un precio; el ajuste de las plazas a los chips pasa de `htmlParada` a `htmlParadas` para calcular el oro con las plazas ya ajustadas. Pruebas en `pruebas/comercioEntreFacciones.test.ts` y `pruebas/oroParadaAjena.test.ts`.
+
 ## [0.261.1] — 2026-12-11 · Dibujos para los carros y parada ajena del encargo · sin cambio de motor ni contrato
 
 Novedades:
