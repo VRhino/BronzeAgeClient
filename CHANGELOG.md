@@ -6,14 +6,14 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.259.0] — 2026-12-11 · Comercio y caravanas: órdenes que apartan, carros libres y acuerdo comercial · motor 725bbab (nucleo 0.94.0, contrato 0.54.0)
 
 Novedades:
-- Ya puedes borrar tus órdenes de compra y venta del Mercado; lo que tenían apartado vuelve al almacén.
-- Solo puedes tener una orden de venta y una de compra de cada recurso en cada plaza.
-- Lo que pones en una orden queda apartado en el espacio de comercio de tu Mercado, que ves en una barra; si no cabe, te avisa antes.
+- Ya puedes borrar tus ofertas de compra y venta del Mercado; lo que tenían apartado vuelve al almacén.
+- Solo puedes tener una oferta de venta y una de compra de cada recurso en cada plaza.
+- Lo que pones en una oferta queda apartado en el espacio de comercio de tu Mercado, que ves en una barra; si no cabe, te avisa antes.
 - Puedes quitar un carro de una caravana y dejarlo libre en la plaza, pasarlo a otra caravana o destruirlo, y disolver una caravana vacía.
 - Nuevo acuerdo comercial entre Facciones: se propone, se acepta y se rompe desde Diplomacia; la alianza y el vasallaje ya lo incluyen.
-- Con un acuerdo comercial ves las órdenes de sus plazas y puedes mandarles tus caravanas, solo con lo que compran o venden.
+- Con un acuerdo comercial ves las ofertas de sus plazas y puedes mandarles tus caravanas, solo con lo que compran o venden.
 - Si al llegar la plaza ya no compra o vende lo pedido, o ya no hay acuerdo, la ruta se cancela, te avisa y la caravana vuelve a casa.
-- Tomar órdenes a distancia pide acuerdo comercial; el informe de la Taberna queda para verlas.
+- Tomar ofertas a distancia pide acuerdo comercial; el informe de la Taberna queda para verlas.
 - «Preparar caravana» solo va a plazas de tu Facción.
 
 - Contrato regenerado desde el motor 725bbab (PR del motor «comercio y caravanas»): `Asentamiento.espacio_comercio_*`, `carros_libres`, `OrdenMercado.apartado`, `ORDEN_CANCELADA`,
