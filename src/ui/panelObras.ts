@@ -110,6 +110,19 @@ export function avanceDeObra(a: Asentamiento, e: Edificio): number | null {
   return Math.max(0, Math.min(1, 1 - (fin - ahora()) / (minutos * 60_000)));
 }
 
+/** La cola de obras de la plaza en el orden en que arranca: edificios nuevos (o dañados) y mejoras pagadas, de más a menos prioridad; a igual
+ * prioridad, el de la lista (el motor ordena igual: `arrancar_obras`). */
+export function colaDeObras(a: Asentamiento): Edificio[] {
+  return (a.edificios ?? []).filter((e) => e.estado === 'en_cola' || e.mejoraEnCola !== undefined).sort((x, y) => (y.prioridad ?? 0) - (x.prioridad ?? 0));
+}
+
+/** Si la ficha ofrece «Mejorar»: el edificio activo, sin mejora en curso ni en cola, y sitio en la cola (`NECESIDADES.maximoEnCola`). La falta de
+ * cuadrilla ya no cuenta: la mejora espera su turno en la cola. */
+export function seOfreceMejorar(a: Asentamiento, e: Edificio): boolean {
+  const tope = bloqueDeDatos<{ maximoEnCola?: number }>('NECESIDADES')?.maximoEnCola ?? Infinity;
+  return e.estado === 'activo' && !e.mejora && e.mejoraEnCola === undefined && colaDeObras(a).length < tope;
+}
+
 /** Los tipos de edificio para las pestañas de «Construir» (petición de Víctor, 2026-11-02). El catálogo del motor no los agrupa: es solo cómo se
  * enseñan. Un edificio nuevo del catálogo que no esté en ninguno cae en «Otros». */
 const GRUPOS_CONSTRUIR: { id: string; nombre: string; icono: string; tipos: string[] }[] = [

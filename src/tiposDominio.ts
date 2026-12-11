@@ -202,6 +202,8 @@ export interface Edificio {
   /** Mejora de nivel interno en marcha (backend 2026-09-26): sigue `activo` y produciendo con su nivel actual, ocupa
    * una cuadrilla de obra, y `nivelInterno` sube al llegar `completaEn`. Ausente = no se está mejorando. */
   mejora?: { nivelObjetivo: number; completaEn: number };
+  /** Mejora pagada que espera cuadrilla en la cola de obras: el nivel objetivo. El edificio sigue `activo` y lleva su `prioridad` de cola. */
+  mejoraEnCola?: number;
   /** El molino tiene su buey y produce el doble (tanda 69 §10). */
   buey?: boolean;
   /** Bodega y prensa (motor b55e90f): el insumo de su única receta activa (`uva` o `cebada`; `aceituna` o `sesamo`). Ausente en los demás. */

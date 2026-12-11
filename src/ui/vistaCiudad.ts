@@ -18,7 +18,7 @@ import { cablearPlegables } from './plegable';
 import { mostrar as mostrarAviso } from './avisos';
 import { iconoEdificio } from './iconosEdificio';
 import { barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, cuentaAtras, duracion, medidor, miles } from './juegoVisual';
-import { avanceDeObra } from './panelObras';
+import { avanceDeObra, seOfreceMejorar } from './panelObras';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip, flujosDe, textoDeExistencias, type Existencia } from './tipsPlaza';
 import { confirmar } from './dialogo';
@@ -170,7 +170,7 @@ function htmlFicha(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e:
   // rojo lo que falta). Solo con cargo, y solo si el cliente no sabe ya que no se puede (nivel de plaza, edificio o tecnología que pide): «si no lo
   // puedo hacer, para qué lo muestro» (Víctor, 2026-11-03). Lo demás lo valida el servidor y su rechazo sale flotando.
   let acciones = '';
-  if (cargo && edificio.tipo !== 'centroUrbano' && edificio.estado === 'activo' && !edificio.mejora) {
+  if (cargo && edificio.tipo !== 'centroUrbano' && seOfreceMejorar(a, edificio)) {
     const siguiente = niveles?.[String(nivel + 1)];
     const plazaNivel = a.nivelActual ?? a.nivel;
     const adoptadas = adoptadasDe(p);
@@ -188,7 +188,7 @@ function htmlFicha(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e:
           <button class="btn-primary" type="button" data-ficha-mejorar="${e(edificio.id)}"${caro ? ` title="${e('No hay bastante en el almacén todavía')}"` : ''}>⬆ Mejorar a N${nivel + 1}</button>
         </div>`;
     }
-  } else if (cargo && edificio.estado === 'en_cola') {
+  } else if (cargo && (edificio.estado === 'en_cola' || edificio.mejoraEnCola !== undefined)) {
     acciones = `<button class="btn-secondary" type="button" data-ficha-quitar="${e(edificio.id)}">Quitar de la cola</button>`;
   }
   // Cancelar la obra o la mejora en curso (motor 87f74932, `cancelarConstruccion`): solo con cargo y solo en marcha; no devuelve nada, se confirma.
