@@ -225,15 +225,16 @@ export function salidasSinCastigo(t: BattleTicket, a: BattleServerAssignment, in
 }
 
 /** Los carros que pierde el dueño de cada caravana en juego si gana el atacante (§3.10): los últimos ⌈n × fracción⌉ de cada una, los añadidos
- * más tarde, como `caravanaId:posición`; la misma regla que con números (`carros_a_perder` del motor). Sin caravana o si gana el defensor, ninguno. */
-// shortcut: el motor (combate/src/resultado.rs) solo acepta `"7:0"` aunque el contrato y su ticket dicen `"car-7:0"`, y rechaza el resultado; cuando el motor lea su propio formato, nada que cambiar aquí
+ * más tarde, como `número de la caravana:posición` (`"7:0"` para `car-7`); la misma regla que con números (`carros_a_perder` del motor). Sin
+ * caravana o si gana el defensor, ninguno. */
+// shortcut: el contrato dice `"car-7:0"` (el `carro_id` del ticket), pero el validador del motor (combate/src/resultado.rs) solo lee `"7:0"` y rechaza lo otro; cuando el motor lea el formato del contrato, volver al `carro_id`
 export function carrosPerdidos(t: BattleTicket, ganador: Lado, fraccion: number): string[] {
   const c = t.contextoEstrategico?.tipo;
   if (c?.case !== 'caravana' || ganador !== 'atacante') return [];
   const caravanas = c.value.caravanas.length ? c.value.caravanas : [{ caravanaId: c.value.caravanaId, carros: c.value.carros }];
   return caravanas.flatMap(({ caravanaId, carros }) => {
     const n = carros.length, perdidos = Math.min(n, Math.ceil(n * fraccion));
-    return Array.from({ length: perdidos }, (_, i) => `${caravanaId}:${n - perdidos + i}`);
+    return Array.from({ length: perdidos }, (_, i) => `${caravanaId.replace(/^car-/, '')}:${n - perdidos + i}`);
   });
 }
 

@@ -127,11 +127,11 @@ describe('el lote IA contra IA frente a los números (decisión 10)', () => {
   }, 120_000);
 });
 
-test('en una caravana, si gana el atacante, el dueño pierde los últimos ⌈n/2⌉ carros de cada una; si gana el defensor, ninguno', () => {
+test('en una caravana, si gana el atacante, el dueño pierde los últimos ⌈n/2⌉ carros de cada una, con el número de la caravana como los lee el motor; si gana el defensor, ninguno', () => {
   const carros = (n: number) => Array.from({ length: n }, (_, i) => ({ carroId: `c${i}` }));
   const t = create(BattleTicketSchema, {
-    battleId: 'car', contextoEstrategico: { tipo: { case: 'caravana', value: { caravanaId: 'k1', carros: carros(3), caravanas: [{ caravanaId: 'k1', carros: carros(3) }, { caravanaId: 'k2', carros: carros(1) }] } } },
+    battleId: 'car', contextoEstrategico: { tipo: { case: 'caravana', value: { caravanaId: 'car-1', carros: carros(3), caravanas: [{ caravanaId: 'car-1', carros: carros(3) }, { caravanaId: 'car-2', carros: carros(1) }] } } },
   });
-  expect(carrosPerdidos(t, 'atacante', 0.5)).toEqual(['k1:1', 'k1:2', 'k2:0']);
+  expect(carrosPerdidos(t, 'atacante', 0.5)).toEqual(['1:1', '1:2', '2:0']);
   expect(carrosPerdidos(t, 'defensor', 0.5)).toEqual([]);
 });

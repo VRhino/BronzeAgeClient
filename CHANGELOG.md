@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.23] — 2026-12-11 · Batallas: los carros perdidos como los lee el motor · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Arreglado: si ganabas el asalto a una caravana, la batalla no se daba por terminada y tu ejército se quedaba bloqueado hasta que se anulaba.
+
+- `servidor-batalla/batalla.ts`: `carrosPerdidos` manda `"5:0"` en vez de `"car-5:0"`, el formato que acepta el validador del motor
+  (el contrato dice el otro). Se adapta el servidor de batallas y no el motor (decisión de Víctor, 2026-12-11); anotado con `shortcut:`.
+
 ## [0.257.22] — 2026-12-11 · Batallas: caravanas · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
