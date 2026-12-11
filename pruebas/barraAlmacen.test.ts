@@ -11,7 +11,7 @@ const plaza = (id: string, cantidades: Record<string, number>): Asentamiento =>
 
 describe('barra del Almacén', () => {
   it('va sola: entra lo nuevo al final, sale lo que se acaba y el noveno espera', () => {
-    expect(barraAutomaticaActiva()).toBe(true);
+    expect(barraAutomaticaActiva(plaza('p1', {}))).toBe(true);
     const base = { oro: 50, trigo: 100, piedra: 80, madera: 90, cobre: 0 };
     const inicio = recursosDeLaBarra(plaza('p1', base));
     expect(inicio.sort()).toEqual(['madera', 'oro', 'piedra', 'trigo']);
@@ -34,8 +34,18 @@ describe('barra del Almacén', () => {
     const a = plaza('p2', { oro: 50, trigo: 100 });
     const vistos = recursosDeLaBarra(a);
     expect(alternarRecursoDeLaBarra(a, 'cobre')).toBe(true);
-    expect(barraAutomaticaActiva()).toBe(false);
+    expect(barraAutomaticaActiva(a)).toBe(false);
     // el oro se acaba y el cobre está a 0, pero la elección no cambia sola
     expect(recursosDeLaBarra(plaza('p2', { trigo: 100 }))).toEqual([...vistos, 'cobre']);
+  });
+
+  it('la elección es de cada plaza: otra plaza sigue yendo sola', () => {
+    const a = plaza('p3', { oro: 50 });
+    const otra = plaza('p4', { oro: 50, trigo: 10 });
+    alternarRecursoDeLaBarra(a, 'oro'); // p3 elige: queda sin oro
+    expect(recursosDeLaBarra(a)).toEqual([]);
+    expect(barraAutomaticaActiva(a)).toBe(false);
+    expect(barraAutomaticaActiva(otra)).toBe(true);
+    expect(recursosDeLaBarra(otra).sort()).toEqual(['oro', 'trigo']);
   });
 });

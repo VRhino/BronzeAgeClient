@@ -14,6 +14,7 @@ import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { aplicarAyudas, ayuda } from './ayuda';
 import { almacenPersonalAMano, ocupacion } from './panelCarro';
 import { CAPACIDAD_CARRO_SALIDA } from './cargaDeSalida';
+import { cablearCaravanasAdjuntas, htmlCaravanasEnPlaza } from './caravanasAdjuntas';
 
 type Escapar = (valor: string) => string;
 type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
@@ -254,7 +255,9 @@ export function htmlAlmacenes(p: ProyeccionJugador, sitios: SitioAlmacen[], e: E
     ? `<div class="asent-tabs alm-selector">${sitios.map((x) => `<button class="asent-tab${x === s ? ' activo' : ''}" type="button" data-alm-sitio="${e(x.clave)}"${x === s ? ' aria-pressed="true"' : ''}>${e(x.etiqueta ?? x.nombre)}</button>`).join('')}</div>`
     : '';
   const pie = pieDe(p, s, e);
-  return `<div class="alm-varios">${selector}${htmlAlmacenPuerta(p, s, e)}${pie ? `<div class="alm-extra">${pie}</div>` : ''}</div>`;
+  // En el almacén de una plaza (a la puerta o dentro), las caravanas enganchadas se cargan de él
+  const caravanas = s.clave.startsWith('plaza:') ? htmlCaravanasEnPlaza(p, s.clave.slice('plaza:'.length), e) : '';
+  return `<div class="alm-varios">${selector}${htmlAlmacenPuerta(p, s, e)}${pie ? `<div class="alm-extra">${pie}</div>` : ''}${caravanas}</div>`;
 }
 
 /** Los clics de `htmlAlmacenes`: el selector cambia de almacén (cada uno guarda su borrador) y el resto, como en la puerta. */
@@ -263,6 +266,7 @@ export function cablearAlmacenes(raiz: HTMLElement, p: ProyeccionJugador, sitios
   if (!caja || !sitios.length) return;
   const cablearDentro = (): void => {
     cablearAlmacenPuerta(caja, p, elegido(sitios), ejecutar, e);
+    cablearCaravanasAdjuntas(caja, p, ejecutar);
     const error = (m: string | null): void => { const x = caja.querySelector<HTMLElement>('[data-alm-error]'); if (x) x.textContent = m ?? ''; };
     caja.querySelector<HTMLButtonElement>('[data-vaciar-carro]')?.addEventListener('click', async (ev) => {
       (ev.currentTarget as HTMLButtonElement).disabled = true;

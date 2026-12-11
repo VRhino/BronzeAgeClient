@@ -84,6 +84,7 @@ import { cablearProduccionYRecetas, cablearVistaCiudad, confirmarCancelarObra, e
 import { campamentoEnVista } from './ciudad3d/campamento';
 import { puebloEnVista } from './ciudad3d/pueblo';
 import { avanzadaEnVista, svgPlanoAvanzada } from './ciudad3d/avanzada';
+import { dejarDeSeguir, puedeSeguir, quienSigo, seguirA } from './ui/seguir';
 import { almacenDelPie, avanzadaActual, cablearAvanzada, faccionAmiga, htmlParteAvanzada, iconoDeAvanzada, madreDe, nombreDeEtapa, partesDeAvanzada, type ParteAvanzada } from './ui/avanzadas';
 import { ciudadEnVista } from './ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from './ciudad3d/minimapa';
@@ -1058,6 +1059,7 @@ function resolverClic(proy: ProyeccionJugador, objetos: readonly ObjetoBajoElCli
 async function marcharAObjetivo(objetivo: Objetivo): Promise<void> {
   const proyeccion = estadoCliente.proyeccionUltima;
   if (!proyeccion) return;
+  dejarDeSeguir(); // una orden del jugador corta el seguimiento
   // Un ejército lo dirige su Líder con sus clics (backend 2026-10-08); una formación sin 3 héroes no se mueve. Si el clic abrió una ficha, no se avisa.
   const mia = miColumna(proyeccion);
   const impide = mia?.formacion ? 'Una formación espera a ser un ejército (hacen falta 3 héroes): no se mueve.' : mia?.tipo === 'ejercito' && mia.liderId !== proyeccion.heroeId ? 'Solo el Líder decide a dónde va el ejército.' : '';
@@ -1117,9 +1119,16 @@ function renderSeleccionMapaCuerpo(): void {
   const ejercito = seleccionMapa?.tipo === 'ejercito' ? proyeccion?.ejercitos.find((x) => x.id === seleccionMapa!.id) : undefined;
   if (proyeccion && ejercito) {
     cont.hidden = false;
-    if (!pintar(cont, htmlFichaEjercito(proyeccion, ejercito, escaparHtml), undefined, claveSeleccion())) return;
+    // «Seguir» (solo cliente) también a un ejército de tu Facción, como a uno ajeno
+    const seguir = puedeSeguir(proyeccion) ? `<button class="btn-secondary" type="button" data-seguir-ejercito>${quienSigo() === ejercito.id ? 'Dejar de seguir' : 'Seguir'}</button>` : '';
+    if (!pintar(cont, `${htmlFichaEjercito(proyeccion, ejercito, escaparHtml)}${seguir}`, undefined, claveSeleccion())) return;
     cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
     cablearPanelEjercito(cont, proyeccion, ejecutarYRefrescar, avisoMapa);
+    cont.querySelector('[data-seguir-ejercito]')?.addEventListener('click', () => {
+      if (quienSigo() === ejercito.id) dejarDeSeguir();
+      else seguirA(ejercito.id, ejercito.liderId ? nombreDeHeroe(proyeccion, ejercito.liderId) : 'el ejército', () => estadoCliente.proyeccionUltima, async (punto) => (await ejecutarComando(estadoCliente.gameIdActivo, 'marcharA', { heroeId: proyeccion.heroeId, objetivo: { tipo: 'punto', punto } })).resultado.ok, avisoMapa, radioDePuerta);
+      renderSeleccionMapa();
+    });
     return;
   }
   const campamento = seleccionMapa?.tipo === 'campamento' ? proyeccion?.campamentosBandidos.find((c) => c.id === seleccionMapa!.id) : undefined;
@@ -1183,14 +1192,14 @@ function renderSeleccionMapaCuerpo(): void {
   if (ataque && protegida) ataque.impide = protegida;
   cont.hidden = false;
   // Lo largo (cómo entra un ejército, qué es atacar) va tras ⓘ; el motivo de una línea de un botón apagado se queda a la vista.
-  const motivoEntrada = !entraEjercito ? '' : !propio ? 'Un ejército solo entra entero en una plaza de su Facción.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.';
+  const motivoEntrada = !entraEjercito ? '' : !propio && !faccionAmiga(proyeccion, asentamiento.faccionId) ? 'Un ejército solo entra entero en una plaza de su Facción o de una aliada.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.';
   const motivoAtaque = ataque ? ataque.impide : '';
   const motivoInspeccion = ataque?.distancia == null ? 'Sal al mundo con tu columna para mirar de cerca.'
     : ataque.distancia > radioDeInspeccion() ? `Acércate: estás a ${ataque.distancia} y se inspecciona a ${radioDeInspeccion()}. Su Facción recibe un aviso.` : '';
   const puerta = puertaDePlaza(proyeccion, asentamiento, { propio, ataque, motivoInspeccion, entraEjercito, soyLider });
   ofrecerVentanas(claveSeleccion(), puerta.ventanas);
   const ayudaPlaza = [
-    entraEjercito && propio && soyLider ? 'Tu ejército entra entero y se desarma: los que residen aquí entran como siempre; los demás, de visita. Si lleva caravanas adjuntas, tienen que ser de esta plaza.' : '',
+    entraEjercito && soyLider && (propio || faccionAmiga(proyeccion, asentamiento.faccionId)) ? 'Tu ejército entra entero y se desarma: los que residen aquí entran como siempre; los demás, de visita. En una plaza aliada, la puerta ha de abrirse a todos sus héroes. Las caravanas adjuntas entran con él, sean de donde sean.' : '',
     ataque && !motivoAtaque ? 'Atacar es asediarla: si cae pasa a tu Facción; si aguanta, quedas herido.' : '',
     motivoAtaque.length > 70 ? motivoAtaque : '',
   ].filter(Boolean).map(escaparHtml).join('<br>');
@@ -1252,9 +1261,9 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
   const aLaPuerta = col !== undefined && estaALaPuerta(p, col.posicionActual, a.posicion);
   const lider = col !== undefined && (col.participantes.length === 1 || col.liderId === p.heroeId);
   // Entrar sale solo cuando se puede (Víctor 2026-11-10): con la columna a la puerta, sin formación, en una plaza que te abre (tuya, aliada o tu residencia);
-  // un ejército, solo en una de tu Facción y por su Líder.
+  // un ejército, en una de tu Facción o aliada y por su Líder (el motor comprueba que la puerta abra a todos sus héroes).
   const abre = x.propio || p.heroe.residenciaId === a.id || faccionAmiga(p, a.faccionId);
-  const puedeEntrar = aLaPuerta && !col?.formacion && (x.entraEjercito ? x.propio && x.soyLider : abre);
+  const puedeEntrar = aLaPuerta && !col?.formacion && (x.entraEjercito ? abre && x.soyLider : abre);
   if (puedeEntrar) acciones.push({ id: 'entrar', etiqueta: x.entraEjercito ? 'Entrar con el ejército' : 'Entrar', icono: '🚪', principal: true });
   // de una aliada o vasalla no se sabe desde fuera si abre su almacén: solo la de tu Facción
   const abreAlmacen = x.propio;

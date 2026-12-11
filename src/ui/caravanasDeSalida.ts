@@ -57,9 +57,10 @@ export function enganchables(p: ProyeccionJugador, l: LugarDeSalida): Caravana[]
     : c.tipo === 'construccion' && c.estado === 'disponible' && !col.caravanaFundacionId && c.origenAsentamientoId === l.asentamiento.id);
 }
 
-function marcadasEn(l: LugarDeSalida): Set<string> {
+/** Las marcadas en este sitio; la de Fundación que espera aquí sale marcada de entrada (decisión del autor), las demás no. */
+function marcadasEn(p: ProyeccionJugador, l: LugarDeSalida): Set<string> {
   const clave = l.tipo === 'plazaAjena' ? l.asentamiento.id : '';
-  if (marcadas?.clave !== clave) marcadas = { clave, ids: new Set() };
+  if (marcadas?.clave !== clave) marcadas = { clave, ids: new Set(enganchables(p, l).filter((c) => c.tipo === 'construccion').map((c) => c.id)) };
   return marcadas.ids;
 }
 
@@ -76,7 +77,7 @@ const nombre = (c: Caravana): string => (c.tipo === 'construccion' ? 'Caravana d
 export function htmlCaravanasDeSalida(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
   const dejar = soltables(p, l);
   const llevar = enganchables(p, l);
-  const elegidas = marcadasEn(l);
+  const elegidas = marcadasEn(p, l);
   const cartaDejar = ({ caravana: c, enCasa }: { caravana: Caravana; enCasa: boolean }): string => {
     const [boton, nota] = c.tipo === 'construccion' ? ['Dejarla aquí', 'Vuelve a esperar aquí y a contar su caducidad.']
       : enCasa ? ['Devolver a la flota', 'Vuelve a la flota de esta plaza: su carga pasa al almacén y lo que no quepa se queda en ella.']
@@ -110,7 +111,7 @@ export function cablearCaravanasDeSalida(raiz: ParentNode, p: ProyeccionJugador,
     if (mensaje) { b.disabled = false; avisar(mensaje); } else repintar();
   }));
   raiz.querySelectorAll<HTMLInputElement>('[data-salida-enganchar]').forEach((i) => i.addEventListener('change', () => {
-    const ids = marcadasEn(l);
+    const ids = marcadasEn(p, l);
     if (i.checked) ids.add(i.dataset.salidaEnganchar!); else ids.delete(i.dataset.salidaEnganchar!);
     repintar();
   }));
@@ -119,7 +120,7 @@ export function cablearCaravanasDeSalida(raiz: ParentNode, p: ProyeccionJugador,
 /** Tras salir de la plaza: engancha las aparcadas marcadas que sigan aquí. Devuelve los rechazos, para enseñarlos (la ventana ya está cerrada). */
 export async function engancharAlSalir(p: ProyeccionJugador, l: LugarDeSalida, ejecutar: Ejecutar): Promise<string[]> {
   const col = columnaQueMandas(p);
-  const ids = enganchables(p, l).map((c) => c.id).filter((id) => marcadasEn(l).has(id));
+  const ids = enganchables(p, l).map((c) => c.id).filter((id) => marcadasEn(p, l).has(id));
   marcadas = null;
   const rechazos: string[] = [];
   for (const caravanaId of col ? ids : []) {
