@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.16] — 2026-12-11 · Batallas: se espera al que atacan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Arreglado: si atacabas a otro jugador y decías «Listo», la batalla empezaba sin él. Ahora tiene 30 segundos para entrar. Si entra, la batalla no empieza hasta que los dos digáis «Listo» o se acabe la preparación.
+
+- `servidor-batalla/servidor.ts`: `todosListos`, el «listo» de los que están solo adelanta el comienzo si han entrado todos los humanos con
+  token o han pasado los 30 s para entrar (`ENTRAR_S`) desde que se abrió la preparación; también lo mira el reloj. Lo reproduce
+  `pruebas/batallaDosJugadores.test.ts` (Ana entra sola y dice «listo»).
+
 ## [0.257.15] — 2026-12-09 · Batallas, fase 2: dos jugadores frente a frente · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

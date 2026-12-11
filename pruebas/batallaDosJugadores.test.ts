@@ -60,7 +60,13 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   await new Promise((r) => rele.on('open', r));
   rele.send(JSON.stringify({ ticket: b64(toBinary(BattleTicketSchema, ticket)), asignacion: b64(toBinary(BattleServerAssignmentSchema, asignacion)), datos: datosDe(datosJson as never) }));
 
-  const ana = jugador('t-ana'), bea = jugador('t-bea');
+  // Ana, que atacó, entra primero y dice «listo»: no empieza sin Bea, que tiene 30 s para entrar
+  const ana = jugador('t-ana');
+  await hasta(() => ana.yo.campo, 'el campo de Ana');
+  ana.ordenar(2, [], { listo: true });
+  await new Promise((r) => setTimeout(r, 1000));
+  expect(ana.yo.fase).toBe('preparacion');
+  const bea = jugador('t-bea');
   const [ca, cb] = await Promise.all([hasta(() => ana.yo.campo, 'el campo de Ana'), hasta(() => bea.yo.campo, 'el campo de Bea')]);
   // cada una ve su bando y manda lo suyo: Ana, también a su mercenario
   expect([ca.lado, [...ca.tuyos].sort(), cb.lado, cb.tuyos]).toEqual(['atacante', ['e-ana', 'e-merc'], 'defensor', ['e-bea']]);
@@ -68,8 +74,8 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   await hasta(() => ana.yo.respuestas.get(1), 'el rechazo');
   expect(ana.yo.respuestas.get(1)).toBe('no_es_tuyo');
 
-  // las dos dicen «listo» y la batalla empieza sin esperar al plazo
-  ana.ordenar(2, [], { listo: true });
+  // Bea dice «listo» también y la batalla empieza sin esperar al plazo
+  expect(ana.yo.fase).toBe('preparacion');
   bea.ordenar(2, [], { listo: true });
   await hasta(() => ana.yo.fase === 'en_curso' && bea.yo.fase === 'en_curso', 'el comienzo');
 
