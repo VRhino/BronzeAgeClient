@@ -10,7 +10,7 @@ Novedades:
 - Las caravanas de tu columna se cargan desde la ventana Almacén de tu plaza, a su puerta o dentro de ella.
 - La Caravana de Fundación que espera donde estás sale marcada al salir; si la llevas, sales como ejército. Si no la quieres, la desmarcas.
 - Tu ejército, o tú con tu Séquito, ya podéis entrar en las plazas de vuestros aliados (su puerta ha de abrirse a todos).
-- Nuevo botón «Seguir» en la ficha de otra columna: la tuya la acompaña mientras la veas, hasta que la dejes de seguir o des otra orden.
+- Nuevo botón «Seguir» en la ficha de otra columna: la tuya la acompaña mientras la veas, hasta que la dejes de seguir o la mandes a otro sitio.
 - Cada aviso tiene su ✕, cada sección un «Borrar leídos», y un aviso se marca como leído al pulsarlo.
 - Las misiones hechas salen siempre plegadas en el diario.
 - Cada plaza recuerda qué recursos eliges ver en la barra de arriba; lo que elijas en una no cambia las demás.
