@@ -470,7 +470,7 @@ Cómo acaba:
 
 | Final | Quién gana | Los carros | Heridos |
 |---|---|---|---|
-| **Rendición** (la vota la mitad más uno de los jugadores conectados del bando; que todo un bando se retire cuenta igual). La IA no se rinde | El otro | El que se rinde pierde todos los que no tenía asegurados | Los del que se rinde |
+| **Rendición** (la vota la mitad más uno de los jugadores conectados del bando; retirarse no es rendirse: un jugador solo tiene que rendirse él). La IA no se rinde | El otro | El que se rinde pierde todos los que no tenía asegurados | Los del que se rinde |
 | **Exterminio** de todas las tropas de un bando | El que extermina | Se queda con todos los que no estén asegurados por el otro | Los exterminados |
 | **Todos los carros asegurados** | **Empate** | Cada uno los suyos | Nadie |
 | **Se acaba el tiempo** | **Empate** | Cada carro, del último bando que lo controló | Nadie: los vivos salen sin herida |
@@ -480,6 +480,16 @@ Los bandidos llevan carros a su círculo como cualquiera, y al acabar se destruy
 Valores provisionales, para equilibrar: 120 m entre los dos ejércitos al empezar; zona de arranque de 40 × 20 m detrás de cada ejército;
 círculo de llegada de 25 m de radio a 40 m del borde; círculo de influencia de 15 m; conquista de 30 s con un soldado, hasta 3 veces más
 rápida con muchos; el carro a 1,0 m/s (la infantería anda a 1,5 y corre a 3); 60 s para asegurar.
+
+Quién se une a un bando: solo las **facciones amigas** de la facción del bando (la del ejército que lo inició o, si es una caravana sola, la
+dueña de la caravana): la misma, sus aliadas, sus vasallas, su señora y las otras vasallas de su señora. No se unen un ejército sin bandera, un
+héroe sin facción ni un ejército que lleve caravanas (se le dice que es porque las lleva); al bando de los bandidos no se une nadie.
+
+Reparto y casos raros (Víctor, 2026-12-11): recibe el ejército inicial de cada bando y, si ya no está, el siguiente de ese bando. La caravana
+nueva de carros comerciales robados tiene por origen la plaza desde la que se movilizó ese ejército; si ya no es de su facción, la plaza de su
+facción más cercana a la batalla; sin plazas, sin origen (se pierde si va sola). En empate, 4 de experiencia para todos. Un carro que el
+resultado no nombre hace que se rechace el resultado. Sin servidores de batalla (con números), si gana el atacante cada comercial del perdedor
+pierde la mitad de sus carros, hacia arriba, y la de Fundación del perdedor se destruye.
 
 Lo que pide al contrato y al motor: el ticket dice de qué bando es cada caravana y cada carro; el resultado dice, por carro, qué bando se lo
 queda (`objetivos`, `{ objetivo_id, capturado_por }`, que hoy el motor lee y no usa); una razón **rendición** y un **empate**, que hoy no
