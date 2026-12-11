@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.257.23] — 2026-12-11 · Batallas: los carros perdidos como los lee el motor · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.23] — 2026-12-11 · Batallas: los carros perdidos como los lee el motor · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Arreglado: si ganabas el asalto a una caravana, la batalla no se daba por terminada y tu ejército se quedaba bloqueado hasta que se anulaba.
@@ -11,7 +11,7 @@ Novedades:
 - `servidor-batalla/batalla.ts`: `carrosPerdidos` manda `"5:0"` en vez de `"car-5:0"`, el formato que acepta el validador del motor
   (el contrato dice el otro). Se adapta el servidor de batallas y no el motor (decisión de Víctor, 2026-12-11); anotado con `shortcut:`.
 
-## [0.257.22] — 2026-12-11 · Batallas: caravanas · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.22] — 2026-12-11 · Batallas: caravanas · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En el asalto a una caravana se ven sus carros en el campo, detrás de los que la defienden.
@@ -22,7 +22,7 @@ Novedades:
 - Probado contra el motor local (caravana de fundación que vuelve sola, asaltada y ganada): el motor rechaza el resultado con
   `CarroInexistente("car-5:0")`. Su validador espera `"5:0"` aunque el contrato dice `"car-7:0"`: fallo del motor, anotado con `shortcut:`.
 
-## [0.257.21] — 2026-12-11 · Batallas: el que se desconecta sale con sus mercenarios · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.21] — 2026-12-11 · Batallas: el que se desconecta sale con sus mercenarios · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Arreglado: si te desconectabas de una batalla y llevabas mercenarios de tu séquito, ellos se quedaban luchando y tu columna seguía atrapada en la batalla hasta que acababa. Ahora salen contigo, derrotados como tú, y puedes moverte en cuanto vuelves al mapa.
@@ -31,7 +31,7 @@ Novedades:
   `SalidaBatalla` derrotada y sus bajas; el motor solo suelta la columna cuando no queda nadie de ella dentro. Fuera `aLaIA` (`reglas.ts`),
   que se queda sin uso. Prueba en `batallaDosJugadores` (Bea con un mercenario).
 
-## [0.257.20] — 2026-12-11 · Batallas: los aros siguen el terreno · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.20] — 2026-12-11 · Batallas: los aros siguen el terreno · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, el círculo donde colocas tus tropas y los de los puntos de suministro van pegados al suelo y siguen sus cuestas: ya no flotan.
@@ -39,7 +39,7 @@ Novedades:
 - `src/batalla/vista.ts`: `aroSobreElCampo` sustituye al `RingGeometry` plano del despliegue y de los suministros: cada vértice a la altura
   del campo bajo él (+0,5 m), con un segmento cada 2 m de borde. El de los suministros cuelga de la escena, no de la casita.
 
-## [0.257.19] — 2026-12-11 · Batallas en el mapa · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.19] — 2026-12-11 · Batallas en el mapa · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Mientras dura una batalla, en el mapa se ve la batalla en su sitio, y no los héroes ni las tropas que luchan dentro. Al acabar, la batalla desaparece y vuelven a verse y a poder moverse.
@@ -52,7 +52,7 @@ Novedades:
   con sus escuadras enteras, y el motor los suelta en el acto; la batalla se queda en fallida al vencer su plazo (shortcut: el campamento
   de bandidos sigue apartado hasta entonces).
 
-## [0.257.18] — 2026-12-11 · Batallas: cortes de conexión · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.18] — 2026-12-11 · Batallas: cortes de conexión · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Si se corta la conexión con la batalla, el juego vuelve a intentarlo 5 veces, cada 3 segundos, y sigues donde estabas.
@@ -70,7 +70,7 @@ Novedades:
   reenvía la salida al lanzador (shortcut: sin relé conectado en ese instante, la salida se pierde). Pruebas en `batallaReglas`,
   `batallaLote` y `batallaDosJugadores`.
 
-## [0.257.17] — 2026-12-11 · Batallas: 10 segundos de aviso y entráis los dos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.17] — 2026-12-11 · Batallas: 10 segundos de aviso y entráis los dos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Cuando atacas a otro jugador, a él le sale «¡Te atacan!» y a ti «Vas a la batalla», con una cuenta atrás de 10 segundos. Al acabar, entráis los dos en la batalla. Con el botón puedes entrar antes.
@@ -80,7 +80,7 @@ Novedades:
   (shortcut: la cuenta empieza al recibir la asignación cada cliente). `servidor-batalla/servidor.ts`: `todosListos` pide a todos los humanos
   con token dentro y listos; fuera los 30 s de la 0.257.16.
 
-## [0.257.16] — 2026-12-11 · Batallas: se espera al que atacan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.16] — 2026-12-11 · Batallas: se espera al que atacan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Arreglado: si atacabas a otro jugador y decías «Listo», la batalla empezaba sin él. Ahora tiene 30 segundos para entrar. Si entra, la batalla no empieza hasta que los dos digáis «Listo» o se acabe la preparación.
@@ -89,7 +89,7 @@ Novedades:
   token o han pasado los 30 s para entrar (`ENTRAR_S`) desde que se abrió la preparación; también lo mira el reloj. Lo reproduce
   `pruebas/batallaDosJugadores.test.ts` (Ana entra sola y dice «listo»).
 
-## [0.257.15] — 2026-12-09 · Batallas, fase 2: dos jugadores frente a frente · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.15] — 2026-12-09 · Batallas, fase 2: dos jugadores frente a frente · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Dos jugadores pueden enfrentarse en la misma batalla, uno en cada bando: cada uno manda solo sus tropas y las dos responden al momento.
@@ -98,7 +98,7 @@ Novedades:
   un mercenario: cada uno ve y manda lo suyo (lo ajeno, `no_es_tuyo`), los dos dicen «listo» y se atacan a la vez. Una orden se ve aplicada
   en el paso siguiente (por debajo de 600 ms en la prueba, 250 ms de paso).
 
-## [0.257.14] — 2026-12-09 · Batallas, fase 2: «te atacan» y volver a la batalla · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.14] — 2026-12-09 · Batallas, fase 2: «te atacan» y volver a la batalla · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Si te atacan, ya no se abre la batalla de golpe: sale arriba un aviso con «Entrar en la batalla». Si atacas tú, se abre como siempre.
@@ -107,7 +107,7 @@ Novedades:
 - `src/main.ts` (§4.4): `alAsignarBatalla` abre la vista si `iniciada_por` es tu héroe y, si no, `avisoDeBatalla`, que también sale al
   cerrar la vista a mitad (shortcut: no se quita solo si la batalla acaba sin que entres). `vista.ts`: el botón y `alSalir(acabada)`.
 
-## [0.257.13] — 2026-12-09 · Batallas, fase 2: los que se unen a mitad · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.13] — 2026-12-09 · Batallas, fase 2: los que se unen a mitad · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Si te unes a una batalla ya empezada, tus tropas entran por el borde de tu lado, mirando al centro, y luchan desde ese momento. Si llegas en los últimos 30 segundos, ya no entran.
@@ -117,7 +117,7 @@ Novedades:
 - `servidor.ts`: despliega al recibir la incorporación y manda otra vez el campo a quien recibe bloques (un comandante ya dentro y su
   mercenario); `campoPara`. `vista.ts`: con el campo repetido, la cámara se queda donde está.
 
-## [0.257.12] — 2026-12-09 · Batallas, fase 2: los mercenarios con su comandante · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.12] — 2026-12-09 · Batallas, fase 2: los mercenarios con su comandante · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, los mercenarios de tu séquito que luchan a tu lado los mandas tú, como tus propios bloques. Si no estás en esa batalla, luchan solos.
@@ -125,7 +125,7 @@ Novedades:
 - `servidor-batalla/batalla.ts` (§3.8): el bloque de un participante con `comandante_id` lo manda su comandante si es un humano de su
   bando en el ticket; si no, la IA de su bando. Prueba en `pruebas/batallaLote.test.ts`.
 
-## [0.257.11] — 2026-12-09 · Batallas, fase 1: la retirada y el héroe sin soldados · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.11] — 2026-12-09 · Batallas, fase 1: la retirada y el héroe sin soldados · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, el botón «Retirada» (o la tecla R) saca a tus bloques elegidos corriendo por el borde de tu lado. Los que salen se salvan: sus hombres siguen vivos.
@@ -139,7 +139,7 @@ Novedades:
 - `protocolo.ts` y `servidor.ts`: la acción, el rechazo y `BloqueVisto.sinFuerza`. `vista.ts`: el botón, la R y el texto del HUD.
   `estado.ts`: el aviso del que sale del campo.
 
-## [0.257.10] — 2026-12-09 · Batallas, fase 1: minimapa y puntos de suministro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.10] — 2026-12-09 · Batallas, fase 1: minimapa y puntos de suministro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla hay un minimapa arriba a la derecha, con tu lado abajo: el terreno, los bloques de los dos bandos y los puntos de suministro. Un clic en él lleva la cámara allí.
@@ -155,7 +155,7 @@ Novedades:
   captura) y las líneas del HUD; `estado.ts`: `avisosDeSuministros`.
 - El lote de la decisión 10 no cambia (−12,2 puntos): la IA atacante no usa los suministros.
 
-## [0.257.9] — 2026-12-09 · Batallas, fase 1: cada soldado anda por su cuenta · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.9] — 2026-12-09 · Batallas, fase 1: cada soldado anda por su cuenta · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, cada soldado camina a su sitio dentro de su bloque: arrancan por filas, se recolocan andando al girar, cambiar de formación o caer compañeros, y se balancean al andar.
@@ -168,7 +168,7 @@ Novedades:
 - `vista.ts`: pinta cada soldado desde su `Tropa`, con su rumbo y el vaivén (shortcut: sin piernas ni golpes). Las separaciones son las
   de las reglas, no las de Conquest, para que las figuras llenen el rectángulo que lucha (el muro: 0,8 m aquí y 0,65 m allí).
 
-## [0.257.8] — 2026-12-09 · Batallas, fase 1: el agua honda y el acantilado no se pisan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.8] — 2026-12-09 · Batallas, fase 1: el agua honda y el acantilado no se pisan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, el agua honda y los acantilados ya no se pueden cruzar: tus bloques se paran en la orilla o al pie del cortado, y si mandas a uno ahí te avisa.
@@ -179,7 +179,7 @@ Novedades:
 - `servidor.ts`: la rejilla sale de las zonas `honda` y `acantilado` del mismo campo que pinta el cliente. `protocolo.ts` y `vista.ts`:
   el rechazo nuevo y su texto.
 
-## [0.257.7] — 2026-12-09 · Batallas, fase 1: el lote contra los números y los bloques anchos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.7] — 2026-12-09 · Batallas, fase 1: el lote contra los números y los bloques anchos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Arreglado: en la batalla, un bloque muy ancho al que atacaban de frente por un extremo se llevaba golpes y sustos como si lo pillaran de lado. Ahora solo cuenta como flanco lo que de verdad le llega por el costado.
@@ -192,7 +192,7 @@ Novedades:
   (el límite es +15). Por tropa: milicia −1,2, lanceros de mimbre +17,9, espadachines de cobre +2,4 y honderos −67,9: solos no luchan
   cuerpo a cuerpo (decisión 12) y los bandidos los alcanzan, mientras que los números les cuentan todo su poder.
 
-## [0.257.6] — 2026-12-09 · Batallas, fase 1: movimiento suave, moral a la vista y avisos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.6] — 2026-12-09 · Batallas, fase 1: movimiento suave, moral a la vista y avisos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, los soldados se mueven suaves, sin saltitos.
@@ -206,7 +206,7 @@ Novedades:
   los avisos, en cada paso.
 - `servidor.ts`: manda el último paso antes del `fin`. `batalla.ts`: los bloques de bandidos se llaman «Bandidos».
 
-## [0.257.5] — 2026-12-09 · Batallas, fase 1: despliegas tú · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.5] — 2026-12-09 · Batallas, fase 1: despliegas tú · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Antes de empezar la batalla tienes un minuto para colocar tus bloques: elígelos y haz clic derecho donde quieras dentro del círculo amarillo de tu lado.
@@ -217,7 +217,7 @@ Novedades:
   la dicen todos los conectados, empieza la batalla. La preparación pasa de 15 a 60 s (`PREPARACION_S`). Protocolo: `despliegue` (el radio)
   en `campo`. `vista.ts`: el círculo de la placa y el botón «Listo» hasta que empieza. La prueba de punta a punta dice «listo» al entrar.
 
-## [0.257.4] — 2026-12-09 · Batallas, fase 1: el aura del héroe · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.4] — 2026-12-09 · Batallas, fase 1: el aura del héroe · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, tu héroe va con tu primera escuadra, marcada con una estrella. Los bloques de su bando que tiene cerca recuperan el ánimo poco a poco.
@@ -228,7 +228,7 @@ Novedades:
   bloque del héroe, −10 (por la disciplina) a los demás de su bando. Protocolo: `heroe` en cada bloque; el HUD lo marca con ★. Aún falta
   el bloque mínimo del héroe sin soldados, que llega con la retirada.
 
-## [0.257.3] — 2026-12-09 · Batallas, fase 1: las formaciones · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.3] — 2026-12-09 · Batallas, fase 1: las formaciones · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, cada bloque puede cambiar de formación con F1 a F5 o con sus botones: línea, dispersa, muro de escudos, testudo y cuña. Solo salen las que tu escuadra sabe hacer.
@@ -244,7 +244,7 @@ Novedades:
 - Protocolo: la acción `{ formacion }`, el rechazo `formacion_no_permitida`, `columnas` y `formacion` en cada bloque y `formaciones` (las
   permitidas de cada bloque tuyo) en `campo`. `vista.ts`: F1-F5 y los botones de los elegidos; las filas de soldados con las columnas reales.
 
-## [0.257.2] — 2026-12-09 · Batallas, fase 1: el tiro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.2] — 2026-12-09 · Batallas, fase 1: el tiro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, los honderos y los arqueros disparan: quietos, al enemigo que les mandes o al más cercano, siempre que esté a su alcance. De cerca aciertan más.
@@ -257,7 +257,7 @@ Novedades:
   atacar se para en cuanto el blanco está a su alcance. Aún sin el ×formación del blanco, que llega con las formaciones. Prueba en
   `pruebas/batallaReglas.test.ts`.
 
-## [0.257.1] — 2026-12-09 · Batallas, fase 1: salir de un choque se paga · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.1] — 2026-12-09 · Batallas, fase 1: salir de un choque se paga · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, puedes sacar a un bloque de una pelea mandándolo a otro sitio, pero los primeros segundos el enemigo le sigue golpeando por la espalda, más fuerte y quitándole más moral. Mejor salir corriendo.
@@ -266,7 +266,7 @@ Novedades:
   `desengancha`. Mientras dura, los que tenía trabados le dan como por la retaguardia (×2, sin bloqueo, −4 de moral por segundo) aunque ya
   esté despegado, hasta 5 m. Prueba en `pruebas/batallaReglas.test.ts`.
 
-## [0.257.0] — 2026-12-09 · Batallas, fase 1: correr y cargar · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.262.0] — 2026-12-09 · Batallas, fase 1: correr y cargar · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, con doble clic derecho tus hombres van a la carrera, al doble de deprisa.
@@ -278,7 +278,7 @@ Novedades:
   porque la infantería corriendo no llega a 15 en 4 s. La IA ataca corriendo. Pruebas en `pruebas/batallaReglas.test.ts`.
 - Protocolo: `correr` opcional en las acciones `mover` y `atacar`; el cliente lo manda con un doble clic derecho (400 ms, 20 px).
 
-## [0.256.2] — 2026-12-09 · En la batalla, varios bloques mandados juntos se ponen en línea · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.261.2] — 2026-12-09 · En la batalla, varios bloques mandados juntos se ponen en línea · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, si mandas varios bloques a la vez a un punto, ya no se amontonan: forman una línea allí, uno al lado de otro con un hueco entre ellos, sin cruzarse y mirando hacia donde marchaban.
@@ -288,7 +288,7 @@ Novedades:
   `pruebas/batallaReglas.test.ts`. `servidor.ts` la usa cuando una orden `mover` lleva más de un bloque; un punto fuera del campo sigue
   rechazándose como antes.
 
-## [0.256.1] — 2026-12-09 · En la batalla, un soldado por cada hombre · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.261.1] — 2026-12-09 · En la batalla, un soldado por cada hombre · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, cada bloque son sus soldados: uno por cada hombre que le queda, con la misma figura que en el mapa, en sus filas y con su abanderado. Al caer hombres, se van las últimas filas; el bloque entero se mueve y gira junto.
@@ -300,7 +300,7 @@ Novedades:
   elige con el clic. La capa del final usaba `hidden` con un `display:grid` en línea que lo pisaba: tapaba la batalla desde el principio
   (la mesa tiene una regla CSS que la escondía y por eso no se vio). Ahora se enseña con `style.display`.
 
-## [0.256.0] — 2026-12-09 · Batallas contra bandidos en el campo, en local (fase 0) · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+## [0.261.0] — 2026-12-09 · Batallas contra bandidos en el campo, en local (fase 0) · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Al atacar un campamento de bandidos se abre la batalla: el campo del sitio donde estás, con tus tropas y las de los bandidos como bloques. Elige tus bloques con un clic (con Mayús, varios), mándalos a un punto o contra un bloque enemigo con el botón derecho, y páralos con «Alto» o la H.
@@ -320,7 +320,6 @@ Novedades:
 - `pruebas/batallaPuntaAPunta.test.ts`: la prueba de punta a punta (§4.2) contra motor, lanzador, relé y servidor de batallas en local; solo
   con `BATALLAS_E2E=1`. Dependencias de desarrollo nuevas: `ws`, `@types/ws` y `tsx`.
 
-## [0.255.16] — 2026-12-09 · En el mapa, un clic en el suelo manda tu columna allí · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 ## [0.260.1] — 2026-12-11 · Las mejoras se distinguen en la cola y en obras · sin cambio de motor ni contrato
 
 Novedades:
