@@ -79,6 +79,8 @@ function falta(hasta: number, p: ProyeccionJugador): string {
 
 /** Lo elegido en la boleta de la orden (sobrevive a los repintados del sondeo). */
 const boleta = { tipo: 'venta' as 'venta' | 'compra', recurso: RECURSOS_ORDEN[0] ?? 'madera' };
+/** Qué enseña el hueco junto a la lista: nada, la boleta («crear») o el detalle de una orden (su id). */
+const vistaOrden = { ver: null as null | string };
 
 /**
  * Órdenes, con aire de juego (2026-11-02): una boleta con Vender / Comprar, el almacén como inventario de casillas (icono y lo que hay) para elegir el
@@ -99,7 +101,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
   // Lo que hay en el almacén va primero (para vender); lo que falta, después y apagado (para pedirlo).
   const casillas = [...RECURSOS_ORDEN.filter((r) => hay(r) > 0), ...RECURSOS_ORDEN.filter((r) => hay(r) <= 0)].map((r) => `<button class="orden-recurso${r === boleta.recurso ? ' elegido' : ''}${hay(r) > 0 ? '' : ' vacio'}" type="button" data-orden-recurso="${e(r)}" data-sentidos="${sentidos(r)}"${libres.includes(r) ? '' : ' hidden'} title="${e(`${RECURSO_NOMBRE[r] ?? r}: hay ${hay(r)}`)}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)}" aria-pressed="${r === boleta.recurso}">
       <span aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><small>${hay(r)}</small></button>`).join('');
-  const boletaHtml = reside ? `<div class="orden-boleta ${boleta.tipo}">
+  const boletaHtml = `<div class="orden-boleta ${boleta.tipo}">
       <input type="hidden" data-orden="tipo" value="${boleta.tipo}" /><input type="hidden" data-orden="recurso" value="${e(boleta.recurso)}" />
       <div class="orden-tipos" role="radiogroup">
         <button class="orden-tipo venta${boleta.tipo === 'venta' ? ' elegido' : ''}" type="button" data-orden-tipo="venta" aria-pressed="${boleta.tipo === 'venta'}">▲ Vender</button>
@@ -112,20 +114,39 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
         <label><span>🪙 c/u</span><input class="form-input" type="number" min="0" step="0.01" placeholder="mercado" data-orden="precio" /></label>
       </div>
       <div class="orden-pie"><span class="orden-total" data-orden-total>a precio de mercado</span><button class="orden-colocar" type="button" data-orden-colocar>${boleta.tipo === 'venta' ? 'Poner a la venta' : 'Pedir'}</button></div>
-    </div>` : '<p class="asent-lado-nota">Solo quien reside en esta plaza coloca órdenes.</p>';
+    </div>`;
+  // La lista de órdenes en pie con el «＋» delante (Víctor, 2026-12-11): el «＋» abre la boleta y una ficha su detalle, en el mismo hueco.
+  if (vistaOrden.ver !== null && vistaOrden.ver !== 'crear' && !mias.some((o) => o.id === vistaOrden.ver)) vistaOrden.ver = null;
+  if (vistaOrden.ver === 'crear' && !reside) vistaOrden.ver = null;
   const ficha = (o: (typeof mias)[number]): string => {
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
-    return `<div class="orden-ficha ${o.tipo}" title="${e(`${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${RECURSO_NOMBRE[o.recurso] ?? o.recurso}: ${Math.floor(o.cantidadCumplida)} de ${Math.floor(o.cantidad)} · ${o.precioUnitario.toFixed(2)} de oro c/u · caduca en ${falta(o.expiraEn, p)}`)}">
+    return `<button type="button" class="orden-ficha ${o.tipo}${vistaOrden.ver === o.id ? ' elegida' : ''}" data-orden-ver="${e(o.id)}" aria-pressed="${vistaOrden.ver === o.id}" title="${e(`${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${RECURSO_NOMBRE[o.recurso] ?? o.recurso}: ver el detalle`)}">
       <span class="orden-ficha-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}<i>${o.tipo === 'venta' ? '▲' : '▼'}</i></span>
-      <span class="orden-ficha-cuerpo"><b>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${Math.floor(o.cantidad)}</b><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span><small>${Math.floor(o.cantidadCumplida)}/${Math.floor(o.cantidad)} · 🪙 ${o.precioUnitario.toFixed(2)} · ⏳ ${falta(o.expiraEn, p)}${o.apartado ? ` · apartado ${o.tipo === 'venta' ? Math.floor(o.apartado) : `🪙 ${Math.floor(o.apartado)}`}` : ''}</small></span>
-      ${puedeBorrar ? `<button class="btn-secondary btn-chico" type="button" data-orden-borrar="${e(o.id)}" title="Borrar la orden: lo apartado vuelve al almacén" aria-label="Borrar la orden">✕ Borrar</button>` : ''}
+      <span class="orden-ficha-cuerpo"><b>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${Math.floor(o.cantidad)}</b><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span><small>${Math.floor(o.cantidadCumplida)}/${Math.floor(o.cantidad)} · 🪙 ${o.precioUnitario.toFixed(2)}</small></span>
+    </button>`;
+  };
+  const detalle = (o: (typeof mias)[number]): string => {
+    const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
+    const fila = (k: string, v: string): string => `<div class="orden-detalle-fila"><span>${k}</span><strong>${v}</strong></div>`;
+    return `<div class="orden-detalle ${o.tipo}" data-orden-panel="${e(o.id)}"${vistaOrden.ver === o.id ? '' : ' hidden'}>
+      <div class="orden-elegido"><span class="orden-elegido-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}</span><strong>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</strong><button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button></div>
+      <span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span>
+      ${fila(o.tipo === 'venta' ? 'Vendido' : 'Comprado', `${Math.floor(o.cantidadCumplida)} de ${Math.floor(o.cantidad)}`)}
+      ${fila('Precio', `🪙 ${o.precioUnitario.toFixed(2)} c/u`)}
+      ${fila(o.tipo === 'venta' ? 'Cobrarás por lo que queda' : 'Pagarás por lo que queda', `🪙 ${Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario)}`)}
+      ${o.apartado ? fila('Apartado', o.tipo === 'venta' ? `${Math.floor(o.apartado)} ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}` : `🪙 ${Math.floor(o.apartado)}`) : ''}
+      ${fila('Caduca en', falta(o.expiraEn, p))}
+      ${puedeBorrar ? `<div class="orden-pie"><span class="orden-total">Lo apartado vuelve al almacén</span><button class="btn-secondary btn-chico" type="button" data-orden-borrar="${e(o.id)}" aria-label="Borrar la orden">✕ Borrar</button></div>` : ''}
     </div>`;
   };
-  // A pantalla completa, la boleta a la izquierda y las órdenes en pie a la derecha (`cols-completa`, sin efecto en una ventana estrecha).
+  const nueva = reside ? `<button type="button" class="orden-ficha orden-nueva${vistaOrden.ver === 'crear' ? ' elegida' : ''}" data-orden-ver="crear" aria-pressed="${vistaOrden.ver === 'crear'}" title="Colocar una orden nueva"><span class="orden-ficha-icono">＋</span><span class="orden-ficha-cuerpo"><b>Nueva orden</b></span></button>` : '';
+  // A pantalla completa, la lista a la izquierda y la boleta o el detalle a la derecha (`cols-completa`, sin efecto en una ventana estrecha).
   return `<div class="cols-completa"><div class="col-completa"><div class="obra-titulo"><span class="faction-kicker">Órdenes de mercado</span><span class="obra-chip" title="Oro de la plaza">🪙 ${hay('oro')}</span>${info}</div>
-    ${espacio}${boletaHtml}</div><div class="col-completa">
+    ${espacio}
     <div class="obra-titulo"><span class="faction-kicker">En pie</span><span class="obra-chip">${mias.length}</span></div>
-    ${mias.length === 0 ? '<p class="mapa-lista-vacia">No hay órdenes en pie.</p>' : `<div class="orden-fichas">${mias.map(ficha).join('')}</div>`}</div></div>`;
+    <div class="orden-fichas">${nueva}${mias.map(ficha).join('')}</div>
+    ${mias.length === 0 ? '<p class="mapa-lista-vacia">No hay órdenes en pie.</p>' : ''}${reside ? '' : '<p class="asent-lado-nota">Solo quien reside en esta plaza coloca órdenes.</p>'}</div>
+    <div class="col-completa">${reside ? `<div data-orden-panel="crear"${vistaOrden.ver === 'crear' ? '' : ' hidden'}>${boletaHtml}</div>` : ''}${mias.map(detalle).join('')}</div></div>`;
 }
 
 export function cablearOrdenes(raiz: HTMLElement, a: Asentamiento, ejecutar: Ejecutar): void {
@@ -174,6 +195,13 @@ export function cablearOrdenes(raiz: HTMLElement, a: Asentamiento, ejecutar: Eje
     boton.disabled = false;
     if (mensaje) mostrarAviso(mensaje, true);
   });
+  // El «＋» o una ficha abren su panel en el hueco de al lado; pulsar el mismo otra vez (o su ✕) lo cierra.
+  raiz.querySelectorAll<HTMLButtonElement>('[data-orden-ver]').forEach((b) => b.addEventListener('click', () => {
+    const ver = b.dataset.ordenVer!;
+    vistaOrden.ver = vistaOrden.ver === ver ? null : ver;
+    raiz.querySelectorAll<HTMLElement>('[data-orden-panel]').forEach((x) => { x.hidden = x.dataset.ordenPanel !== vistaOrden.ver; });
+    raiz.querySelectorAll<HTMLButtonElement>('.orden-ficha[data-orden-ver]').forEach((x) => { const si = x.dataset.ordenVer === vistaOrden.ver; x.classList.toggle('elegida', si); x.setAttribute('aria-pressed', String(si)); });
+  }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-orden-borrar]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     const mensaje = await ejecutar('cancelarOrdenMercado', { ordenId: b.dataset.ordenBorrar! });

@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.4] — 2026-12-11 · Mercado: primero la lista, luego la boleta o el detalle · sin cambio de motor ni contrato
+
+Novedades:
+- En el Mercado, la pestaña de vender y comprar abre con lo que tienes en pie y una ficha «＋» delante.
+- El «＋» abre al lado la boleta para poner algo a la venta o pedirlo.
+- Al pulsar una ficha se ve su detalle en ese mismo hueco: cuánto lleva vendido o comprado, el precio, lo que queda por cobrar o pagar, lo apartado y cuándo caduca, con «Borrar» si puedes. Pulsarla otra vez lo cierra.
+
+- `ui/panelMercado.ts`: `htmlOrdenes` pinta la lista con el «＋» y, en la otra columna, la boleta y el detalle de cada orden ocultos según `vistaOrden`; `cablearOrdenes` los muestra u oculta sin repintar. «Borrar» pasa de la ficha al detalle. `style.css`: ficha pulsable, elegida, «＋» y detalle. Prueba en `pruebas/ordenesLista.test.ts`.
+
 ## [0.261.3] — 2026-12-11 · Pagar con el vale al contratar para ti desde la taberna · sin cambio de motor ni contrato
 
 Novedades:
