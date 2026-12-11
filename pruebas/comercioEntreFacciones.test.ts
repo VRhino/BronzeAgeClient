@@ -76,6 +76,17 @@ describe('las paradas de otra Facción', () => {
     expect(parada).not.toContain('data-enc-rec-poner="1:cobre"'); // la orden cancelada no sirve
     expect(parada).not.toContain('data-enc-rec-poner="1:trigo"'); // nadie le vende trigo
   });
+  it('si el borrador se abrió sin plazas que ofrecer y luego llegan las órdenes, la parada es la que marcan los chips (fallo de Víctor, 2026-12-11)', () => {
+    const caravana = { id: 'car-3', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: { x: 0, y: 0 } } as never;
+    const sola = (ordenes: object[]) => { const p = proy({ acuerdos: ['f-2'], ordenes }); (p as { asentamientos: unknown[] }).asentamientos = [p.asentamientos[0]]; return p; };
+    htmlFormulario(caravana, sola([]), sola([]).asentamientos[0]!, 100, (t) => t); // sin órdenes: el borrador nace sin plaza
+    const p = sola(ordenesArgos);
+    const html = htmlFormulario(caravana, p, p.asentamientos[0]!, 100, (t) => t);
+    const parada = html.slice(html.indexOf('Parada 1'));
+    expect(parada).toContain('plaza ajena: vende y compra a sus órdenes');
+    expect(parada).toContain('data-enc-rec-poner="1:vino"');
+    expect(parada).not.toContain('data-enc-rec-poner="1:madera"');
+  });
 });
 
 describe('la caravana simple', () => {

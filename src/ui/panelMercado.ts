@@ -16,7 +16,7 @@ import { ayuda } from './ayuda';
 import { textoEnTiempoReal } from './estadoCliente';
 import { chipLiderazgo } from './liderazgo';
 import type { Ejecutar } from './panelCarro';
-import { iconoEdificio } from './iconosEdificio';
+import { iconoCarro, iconoEdificio } from './iconosEdificio';
 import { iconoEnFila, iconoTropa } from './iconosTropa';
 import { cablearEncargo, htmlEncargo, motivoSinEncargo } from './encargoCaravana';
 import { destinosDeCaravanaSimple } from './comercioEntreFacciones';
@@ -415,7 +415,7 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
     const an = r.animal ? d?.cat.animales[r.animal] : undefined;
     const cap = def && an ? Math.floor(def.capacidadBase * an.factorCarga * (d?.fCapacidad ?? 1)) : null;
     const accion = editable;
-    const cuerpo = `<span class="salida-hueco-icono carro-hueco-icono"><span aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><i>${r.tipoCarro === 'reforzado' ? 'R' : 'B'}</i></span>
+    const cuerpo = `<span class="salida-hueco-icono carro-hueco-icono"><span aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><i>${iconoCarro(r.tipoCarro, 14)}</i></span>
       <span class="salida-hueco-nombre">${e(r.tipoCarro === 'reforzado' ? 'Reforzado' : r.tipoCarro === 'basico' ? 'Básico' : r.tipoCarro)}</span>
       <small>${r.animal ? `${e(ANIMAL[r.animal] ?? r.animal)}${cap !== null ? ` · 📦 ${cap}` : ''}` : 'sin animal: no tira'}</small>`;
     return accion
@@ -427,7 +427,7 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
   const libres = a.carrosLibres ?? [];
   if (editable) for (const [i, r] of libres.entries()) {
     huecos.push(`<div class="salida-hueco carro-fantasma"><span class="carro-fantasma-marca">⛓ libre</span>
-      <button type="button" class="carro-fantasma-enganchar" data-libre-enganchar="${e(c.id)}:${i}" title="Engancharlo a esta caravana"><span class="salida-hueco-icono carro-hueco-icono"><span aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><i>${r.tipoCarro === 'reforzado' ? 'R' : 'B'}</i></span>
+      <button type="button" class="carro-fantasma-enganchar" data-libre-enganchar="${e(c.id)}:${i}" title="Engancharlo a esta caravana"><span class="salida-hueco-icono carro-hueco-icono"><span aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><i>${iconoCarro(r.tipoCarro, 14)}</i></span>
         <span class="salida-hueco-nombre">${e(r.tipoCarro === 'reforzado' ? 'Reforzado' : r.tipoCarro === 'basico' ? 'Básico' : r.tipoCarro)}</span><small>${r.animal ? `${e(ANIMAL[r.animal] ?? r.animal)} · enganchar` : 'sin animal · enganchar'}</small></button>
       <button type="button" class="carro-fantasma-destruir" data-libre-destruir="${i}" title="Destruirlo: se pierde y no se recupera nada" aria-label="Destruir">✕</button></div>`);
   }
@@ -483,10 +483,10 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
     const vel = an ? Math.round(an.velocidad * (d.fVelocidad ?? 1) * 10) / 10 : null;
     taller = `<div class="carro-taller"><span class="carro-taller-titulo">🔨 Taller del carretero</span>
       <div class="carro-taller-cuerpo"><div class="carro-taller-fichas">
-        <small>Carro</small><div class="carro-taller-fila">${tipos.map(([id, x]) => ficha('tipo', id, tipo, id === 'reforzado' ? 'R' : 'B', CARRO[id] ?? id, `capacidad ${x.capacidadBase}`, x.costo)).join('')}</div>
+        <small>Carro</small><div class="carro-taller-fila">${tipos.map(([id, x]) => ficha('tipo', id, tipo, iconoCarro(id, 30), CARRO[id] ?? id, `capacidad ${x.capacidadBase}`, x.costo)).join('')}</div>
         <small>Animal</small><div class="carro-taller-fila">${animales.map(([id, x]) => ficha('animal', id, animal, ANIMAL_ICONO[id] ?? '🐾', ANIMAL[id] ?? id, `×${x.factorCarga} de carga · vel. ${x.velocidad}`, x.costo)).join('')}</div>
       </div>
-      <div class="carro-taller-carta"><span class="carro-taller-dibujo" aria-hidden="true">${an ? ANIMAL_ICONO[animal!] ?? '🐾' : ''}<b>${tipo === 'reforzado' ? 'R' : 'B'}</b></span>
+      <div class="carro-taller-carta"><span class="carro-taller-dibujo" aria-hidden="true"><span class="carro-taller-carro">${iconoCarro(tipo ?? 'basico', 52)}</span>${an ? `<span class="carro-taller-animal">${ANIMAL_ICONO[animal!] ?? '🐾'}</span>` : ''}</span>
         <strong>${e(def ? CARRO[tipo!] ?? tipo! : '—')}${an ? ` con ${e((ANIMAL[animal!] ?? animal!).toLowerCase())}` : ''}</strong>
         <span class="carro-taller-datos"><span><b>${cap ?? '—'}</b>carga</span><span><b>${vel ?? '—'}</b>velocidad</span></span>
         <span class="carro-taller-sello${motivoCosto(costo, almacen) ? ' caro' : ''}">${iconos(costo)}</span>
@@ -566,10 +566,10 @@ function seccionViaje(c: Caravana, p: ProyeccionJugador, a: Asentamiento, almace
   const filas = Object.entries(almacen).filter(([r, n]) => n >= 1 && r !== 'oro');
   const preparacion = textoEnTiempoReal(msDePreparacion(catalogoDeCaravanas()?.preparacionKPorCarro ?? 0, carros.length));
   return `<div class="caravana-seccion">
-      <div class="caravana-seccion-cab"><strong class="heroe-sub">Destino</strong>${destinos.length === 0 ? '<small class="asent-lado-nota">No conoces otra plaza.</small>' : htmlEleccion(`data-viaje-destino="${e(c.id)}"`, destinos.map((x) => ({ valor: x.id, etiqueta: x.nombre ?? x.id, icono: '🏛', detalle: `a ${Math.ceil(x.d)}` })), undefined, e, 'fila', 'Destino')}</div>
+      <div class="caravana-seccion-cab"><strong class="heroe-sub">Destino</strong>${destinos.length === 0 ? '<small class="asent-lado-nota">El viaje solo va a otra plaza de tu Facción y no tienes ninguna; para ir a una plaza de otra Facción, usa «Encargo».</small>' : htmlEleccion(`data-viaje-destino="${e(c.id)}"`, destinos.map((x) => ({ valor: x.id, etiqueta: x.nombre ?? x.id, icono: '🏛', detalle: `a ${Math.ceil(x.d)}` })), undefined, e, 'fila', 'Destino')}</div>
       ${filas.length === 0 ? '<p class="asent-lado-nota">No hay nada que cargar en el almacén.</p>' : `<div class="carga-grid">${filas.map(([r, n]) => `<label class="carga-celda" title="${e(RECURSO_NOMBRE[r] ?? r)}: hay ${Math.floor(n)} en el almacén"><span>${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)}</span><input class="form-input" type="number" min="0" max="${Math.floor(n)}" value="0" data-viaje-carga="${e(c.id)}:${e(r)}" /><small>/${Math.floor(n)}</small></label>`).join('')}</div>`}
       <div class="carga-total" data-carga-total="${e(c.id)}" data-capacidad="${capacidad}"><div class="escolta-barra"><i style="width:0%"></i></div><small class="escolta-cifras"><strong>0/${capacidad}</strong> de carga</small></div>
-      <button class="btn-primary btn-chico" type="button" data-preparar="${e(c.id)}"${destinos.length === 0 ? ' disabled title="No conoces otra plaza"' : ''}>Preparar (${preparacion}) y lanzar</button>
+      <button class="btn-primary btn-chico" type="button" data-preparar="${e(c.id)}"${destinos.length === 0 ? ' disabled title="No tienes otra plaza de tu Facción"' : ''}>Preparar (${preparacion}) y lanzar</button>
     </div>`;
 }
 

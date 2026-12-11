@@ -5359,7 +5359,7 @@ button.carro-hueco { cursor: pointer; }
 button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro); }
 .carro-hueco.sin-animal { border-color: rgba(226, 103, 90, 0.6); }
 .carro-hueco-icono { position: relative; width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.4rem; border: 1px solid rgba(169, 121, 63, 0.5); border-radius: 50%; background: rgba(0, 0, 0, 0.25); }
-.carro-hueco-icono i { position: absolute; right: -4px; bottom: -3px; font-style: normal; font-size: 0.6rem; font-weight: 700; padding: 0 3px; border-radius: 3px; background: var(--bronce); color: #1a1209; }
+.carro-hueco-icono i { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; padding: 1px; border-radius: 3px; background: var(--bronce); color: #1a1209; --relleno: rgba(26, 18, 9, 0.25); }
 .carro-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; color: var(--text-secondary); }
 .carro-acciones .form-input { width: auto; min-width: 180px; }
 .carro-acciones > .eleccion, .caravana-seccion-cab > .eleccion { flex: 1; }
@@ -5400,8 +5400,10 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .taller-ficha-coste { font-size: 0.65rem; color: #e8b860; }
 .taller-ficha.caro .taller-ficha-coste { color: #e2675a; }
 .carro-taller-carta { width: 200px; margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 2px solid #c99a4a; border-radius: 8px; background: linear-gradient(180deg, #3b2a16, #22180d); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); text-align: center; }
-.carro-taller-dibujo { position: relative; font-size: 2.4rem; line-height: 1.1; }
-.carro-taller-dibujo b { position: absolute; right: -14px; bottom: 0; padding: 0 4px; border-radius: 3px; background: #c8883a; color: #1b1308; font: 700 0.7rem Georgia, serif; }
+/* El animal tira del carro: el carro, del mismo tamaño y girado con las varas hacia él, detrás y a su derecha. */
+.carro-taller-dibujo { position: relative; width: 92px; height: 54px; }
+.carro-taller-carro { position: absolute; right: 0; bottom: 0; color: var(--oro); transform: scaleX(-1); }
+.carro-taller-animal { position: absolute; left: 0; bottom: 2px; font-size: 2.4rem; line-height: 1; z-index: 1; }
 .carro-taller-carta > strong { font-family: Georgia, serif; font-size: 0.88rem; color: #fff1cf; }
 .carro-taller-datos { display: flex; gap: 26px; font-size: 0.7rem; color: var(--text-secondary); }
 .carro-taller-datos span { display: flex; flex-direction: column; }

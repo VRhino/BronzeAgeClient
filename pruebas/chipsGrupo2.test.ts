@@ -78,7 +78,7 @@ describe('Mercado › Caravanas', () => {
     const solo = proyeccion({ asentamientosAvistados: [], asentamientosConocidos: [], caravanas: [caravana('car-1')] });
     const h = htmlCaravanas(solo, plaza as never, e);
     expect(h).not.toContain('data-viaje-destino');
-    expect(h).toContain('No conoces otra plaza.');
+    expect(h).toContain('El viaje solo va a otra plaza de tu Facción');
   });
 
   test('5.12 descargar: fichas de lo que lleva, con lo que lleva y cabe', () => {

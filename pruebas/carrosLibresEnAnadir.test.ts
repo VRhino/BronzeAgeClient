@@ -54,6 +54,8 @@ describe('carros libres en el añadir de la caravana', () => {
     expect(html).toContain('Taller del carretero');
     expect(html).toContain('carro-taller-carta');
     expect(html).toContain('data-carro-agregar="car-24"');
+    expect(html).toContain('icono-carro');
+    expect(html).not.toMatch(/taller-ficha-icono" aria-hidden="true">[BR]</);
   });
 
   // El «+» sigue abierto (se abrió arriba): la prueba siguiente lo pinta sin pulsarlo otra vez.
