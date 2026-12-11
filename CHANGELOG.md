@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.0] — 2026-12-11 · Taller del carretero y carros libres en la tira de la caravana · sin cambio de motor ni contrato
+
+Novedades:
+- El contador de carros de la flota pinta en ámbar los que van en una caravana y en azul los que esperan libres en la plaza.
+- Los carros libres aparecen en azul junto a los carros de cada caravana: un clic y quedan enganchados; la ✕ los destruye.
+- El «+» abre el Taller del carretero: eliges carro y animal con fichas y a la derecha ves la carta del carro que vas a fabricar, con su carga, su velocidad y su precio.
+
+- `ui/panelMercado.ts`: fuera la tarjeta «Carros libres» (`htmlCarrosLibres`); los libres son huecos `carro-fantasma` en la tira (`data-libre-enganchar` → `asignarCarroLibre`, `data-libre-destruir`) y pips `i.libre` en el cupo; el añadir pasa a `carro-taller` (fichas + carta con «Fabricar»). `style.css`: fuera `carro-nuevo*` y `carro-opcion*`. Prueba: `pruebas/carrosLibresEnAnadir.test.ts`.
+
 ## [0.260.1] — 2026-12-11 · Las mejoras se distinguen en la cola y en obras · sin cambio de motor ni contrato
 
 Novedades:
