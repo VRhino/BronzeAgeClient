@@ -143,7 +143,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
   };
   const detalle = (o: (typeof mias)[number]): string => {
     // Un contrato sellado (Víctor, 2026-12-11, de las cinco propuestas la 4): la cuenta cantidad × precio = total, la barra de lo servido, apartado y ritmo, y al pie
-    // el reloj de arena con la vida de la orden, el lacre y romper el contrato. Todo sale de lo que trae la orden.
+    // el ⏳ del juego con la vida de la orden, el lacre y romper el contrato. Todo sale de lo que trae la orden.
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
     const icono = RECURSO_ICONO[o.recurso] ?? '📦';
     const nombre = e(RECURSO_NOMBRE[o.recurso] ?? o.recurso);
@@ -164,7 +164,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
         <div title="Unidades servidas por hora desde que se puso"><b>${ritmo === null ? '—' : `${ritmo}/h`}</b><small>📈 ritmo</small></div>
       </div>
       <div class="contrato-pie">
-        <div class="contrato-reloj" title="La arena cae con la vida de la orden"><span class="reloj-arena"><span><i style="height:${((1 - arena) * 100).toFixed(1)}%"></i></span><span><i style="height:${(arena * 100).toFixed(1)}%"></i></span></span><div><b>Lleva ${lleva(o.creadoEn, p)}</b><small>quedan ${falta(o.expiraEn, p)}</small></div></div>
+        <div class="contrato-reloj" title="Lo que lleva en pie, sobre todo su plazo"><span aria-hidden="true">⏳</span><div><b>Lleva ${lleva(o.creadoEn, p)}</b><small>quedan ${falta(o.expiraEn, p)}</small><span class="contrato-vida"><i style="width:${(arena * 100).toFixed(1)}%"></i></span></div></div>
         <span class="contrato-lacre" aria-hidden="true">${icono}</span>
         ${puedeBorrar ? `<button class="contrato-romper" type="button" data-orden-borrar="${e(o.id)}" aria-label="Borrar la orden" title="Se borra la orden y lo apartado vuelve al almacén">Romper el contrato</button>` : '<span></span>'}
       </div>
