@@ -23,8 +23,8 @@ export function motivoOrden(a: Asentamiento, tipo: 'compra' | 'venta', recurso: 
   if (apartado === null) return null;
   const tiene = Math.floor(a.almacen?.[tipo === 'venta' ? recurso : 'oro']?.cantidad ?? 0);
   if (tiene < Math.ceil(apartado)) return tipo === 'venta' ? 'No tienes tanto en el almacén para ponerlo a la venta.' : `No hay oro para pagarlo: pide ${Math.ceil(apartado)} y hay ${tiene}.`;
-  const libre = (a.espacioComercioTotal ?? 0) - (a.espacioComercioUsado ?? 0);
-  if (a.espacioComercioTotal !== undefined && apartado > libre) return `No cabe en el espacio de comercio: pide ${Math.ceil(apartado)} y quedan ${Math.max(0, Math.floor(libre))}.`;
+  const libre = (a.espacioComercioTotal ?? 0) - ((tipo === 'venta' ? a.espacioComercioUsado : a.espacioComercioOroUsado) ?? 0);
+  if (a.espacioComercioTotal !== undefined && apartado > libre) return `No cabe en el espacio de ${tipo === 'venta' ? 'mercancía' : 'oro'} del Mercado: pide ${Math.ceil(apartado)} y quedan ${Math.max(0, Math.floor(libre))}.`;
   return null;
 }
 

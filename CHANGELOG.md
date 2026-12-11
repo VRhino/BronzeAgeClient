@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.8] — 2026-12-11 · Mercado: dos espacios, uno de mercancía y otro de oro · motor `8770e92d` (nucleo 0.96.0), contrato 0.56.0
+
+Novedades:
+- El Mercado guarda por separado lo que pones a la venta y el oro con el que compras: cada uno tiene su propio espacio (1.000, 3.000 o 5.000 según el nivel del Mercado). Vender ya no te quita sitio para comprar, ni al revés.
+- La pestaña de vender y comprar enseña las dos barras: 📦 Mercancía y 🪙 Oro.
+
+- Contrato 0.56.0 (`src/contrato/REVISION` 8770e92d): `Asentamiento.espacio_comercio_oro_usado` (83); `espacio_comercio_usado` pasa a ser solo el de las ventas. `motor/proyeccion.ts` lo lee a `espacioComercioOroUsado`; `ui/mercadoLogica.ts` `motivoOrden` mira el espacio de su sentido; `ui/panelMercado.ts` pinta dos barras. Pruebas en `pruebas/mercadoOrdenesYCarros.test.ts`.
+
 ## [0.261.7] — 2026-12-11 · Mercado: se pide el total en oro y debajo sale el precio por unidad · sin cambio de motor ni contrato
 
 Novedades:

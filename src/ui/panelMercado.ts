@@ -97,9 +97,15 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
   const recurso = libres.includes(boleta.recurso) ? boleta.recurso : libres[0] ?? boleta.recurso;
   boleta.recurso = recurso;
   const puedeBorrar = reside && [a.cargos?.gobernadorId, a.cargos?.tesoreroId].includes(p.heroeId);
-  const espacio = a.espacioComercioTotal ? `<div class="orden-espacio" title="Lo que tus órdenes tienen apartado del almacén, sobre lo que da el Mercado"><div class="escolta-barra${(a.espacioComercioUsado ?? 0) >= a.espacioComercioTotal ? ' llena' : ''}"><i style="width:${Math.min(100, ((a.espacioComercioUsado ?? 0) / a.espacioComercioTotal) * 100).toFixed(1)}%"></i></div><small class="escolta-cifras"><strong>Comercio ${Math.floor(a.espacioComercioUsado ?? 0)}/${Math.floor(a.espacioComercioTotal)}</strong></small></div>` : '';
+  const barra = (total: number, usado: number, nombre: string, titulo: string): string =>
+    `<div class="orden-espacio" title="${titulo}"><div class="escolta-barra${usado >= total ? ' llena' : ''}"><i style="width:${Math.min(100, (usado / total) * 100).toFixed(1)}%"></i></div><small class="escolta-cifras"><strong>${nombre} ${Math.floor(usado)}/${Math.floor(total)}</strong></small></div>`;
+  const total = a.espacioComercioTotal;
+  const espacio = total
+    ? barra(total, a.espacioComercioUsado ?? 0, '📦 Mercancía', 'Lo que tus ventas tienen apartado del almacén, sobre lo que da el Mercado') +
+      barra(total, a.espacioComercioOroUsado ?? 0, '🪙 Oro', 'El oro que tus compras tienen apartado, sobre lo que da el Mercado')
+    : '';
   const hay = (r: string): number => Math.floor(a.almacen?.[r]?.cantidad ?? 0);
-  const info = ayuda('mercado:ordenes', 'Una orden de <strong>venta</strong> ofrece recursos de tu almacén por oro; una de <strong>compra</strong> pide recursos pagando con el oro de la plaza. Lo que ofreces o pagas queda apartado en el espacio de comercio de tu Mercado hasta que se sirva, se borre o caduque; solo cabe una orden por recurso y sentido. Cualquiera de tu Facción (o de fuera) con una columna a la puerta puede tomarla en persona. Sin precio, se usa el de mercado.');
+  const info = ayuda('mercado:ordenes', 'Una orden de <strong>venta</strong> ofrece recursos de tu almacén por oro; una de <strong>compra</strong> pide recursos pagando con el oro de la plaza. Lo que ofreces queda apartado en el espacio de mercancía de tu Mercado, y el oro que pagas en el de oro, hasta que se sirva, se borre o caduque; solo cabe una orden por recurso y sentido. Cualquiera de tu Facción (o de fuera) con una columna a la puerta puede tomarla en persona. Sin precio, se usa el de mercado.');
   // Lo que hay en el almacén va primero (para vender); lo que falta, después y apagado (para pedirlo).
   const casillas = [...RECURSOS_ORDEN.filter((r) => hay(r) > 0), ...RECURSOS_ORDEN.filter((r) => hay(r) <= 0)].map((r) => `<button class="orden-recurso${r === boleta.recurso ? ' elegido' : ''}${hay(r) > 0 ? '' : ' vacio'}" type="button" data-orden-recurso="${e(r)}" data-sentidos="${sentidos(r)}"${libres.includes(r) ? '' : ' hidden'} title="${e(`${RECURSO_NOMBRE[r] ?? r}: hay ${hay(r)}`)}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)}" aria-pressed="${r === boleta.recurso}">
       <span aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><small>${hay(r)}</small></button>`).join('');

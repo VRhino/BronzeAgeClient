@@ -282,8 +282,9 @@ export interface Asentamiento {
   politicasActivas?: { id: string; politicaId: string; cargo: string; activadaEn: number; expiraEn: number }[];
   /** Instante de mundo en que esta plaza creó su última caravana (de Fundación o comercial): arranca el cooldown compartido. */
   ultimaCaravanaCreadaEn?: number;
-  /** Espacio de comercio de la plaza en unidades: lo apartado por sus órdenes y lo que da su Mercado (1.000, 3.000 o 5.000). */
+  /** Espacios de comercio de la plaza en unidades, dos espejo: lo apartado por sus ventas (mercancía), por sus compras (oro) y lo que da su Mercado a cada uno (1.000, 3.000 o 5.000). */
   espacioComercioUsado?: number;
+  espacioComercioOroUsado?: number;
   espacioComercioTotal?: number;
   /** Carros sin caravana en la plaza (con su animal), por su posición; siguen contando en el cupo de carros. */
   carrosLibres?: NonNullable<Caravana['carros']>;

@@ -34,8 +34,13 @@ describe('apartadoDeOrden y motivoOrden', () => {
     expect(motivoOrden(plaza(), 'compra', 'madera', 10, 6)).toMatch(/oro/);
   });
   it('sin espacio de comercio, contando lo ya usado', () => {
-    expect(motivoOrden(plaza({ espacioComercioUsado: 950 }), 'venta', 'madera', 60)).toMatch(/espacio de comercio.*quedan 50/);
-    expect(motivoOrden(plaza({ espacioComercioTotal: 10 }), 'compra', 'madera', 10, 5)).toMatch(/espacio de comercio/);
+    expect(motivoOrden(plaza({ espacioComercioUsado: 950 }), 'venta', 'madera', 60)).toMatch(/espacio de mercancía.*quedan 50/);
+    expect(motivoOrden(plaza({ espacioComercioTotal: 10 }), 'compra', 'madera', 10, 5)).toMatch(/espacio de oro/);
+  });
+  it('dos espacios espejo: las ventas no quitan sitio a las compras ni al revés', () => {
+    expect(motivoOrden(plaza({ espacioComercioUsado: 1000 }), 'compra', 'madera', 10, 5)).toBeNull();
+    expect(motivoOrden(plaza({ espacioComercioOroUsado: 1000 }), 'venta', 'madera', 60)).toBeNull();
+    expect(motivoOrden(plaza({ espacioComercioOroUsado: 990 }), 'compra', 'madera', 10, 5)).toMatch(/espacio de oro.*quedan 10/);
   });
   it('sin precio en una compra no se puede saber: lo decide el servidor', () => {
     expect(motivoOrden(plaza(), 'compra', 'madera', 5000)).toBeNull();
