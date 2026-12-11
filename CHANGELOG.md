@@ -8,9 +8,10 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - Encima de cada barra del Mercado pone ahora «Venta» o «Compra», cada una con su color.
 - Las fichas de lo que tienes en pie son más grandes y enseñan de un vistazo el avance, el precio, lo que falta por cobrar o pagar y cuánto les queda.
-- El detalle es ahora una carta: el recurso en un medallón con su cinta de venta o compra, el avance grabado en la barra y ocho fichas redondas: precio, lo ya cobrado o pagado, lo que falta, el total, lo apartado, a qué ritmo se vende o se compra, cuánto lleva puesta y cuánto le queda. Debajo del avance, una barra fina con el tiempo de vida que lleva.
+- El detalle de cada orden es ahora un contrato en pergamino: la cuenta de cantidad por precio igual a total, una barra con lo vendido o comprado, lo cobrado o pagado y lo que falta, lo apartado y el ritmo, y un reloj de arena con el tiempo que lleva y el que le queda. Desde ahí se rompe el contrato.
+- Los tiempos del Mercado salen con minutos: «1 h 30 min» en vez de «2 h».
 
-- `ui/panelMercado.ts`: `.orden-espacios` (dos tarjetas con su tono), ficha con `.orden-ficha-avance` y `.orden-ficha-datos`, detalle como carta (`.orden-medallon`, `.orden-cinta`, `.orden-detalle-avance` con la cifra dentro, `.orden-datos` con `.orden-dato-ficha`; fuera `.orden-detalle-fila`); estilos en `style.css`. Prueba en `pruebas/ordenesLista.test.ts`.
+- `ui/panelMercado.ts`: `.orden-espacios` (dos tarjetas con su tono), ficha con `.orden-ficha-avance` y `.orden-ficha-datos`, detalle como contrato sellado (`.contrato-*`, reloj de arena `.reloj-arena` con la vida de la orden; fuera `.orden-detalle-fila`); `tiempo` usa `duracion` de `juegoVisual.ts`; estilos en `style.css`. Prueba en `pruebas/ordenesLista.test.ts`.
 
 ## [0.261.8] — 2026-12-11 · Mercado: dos espacios, uno de mercancía y otro de oro · motor `8770e92d` (nucleo 0.96.0), contrato 0.56.0
 

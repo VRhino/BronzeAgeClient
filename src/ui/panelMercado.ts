@@ -22,7 +22,7 @@ import { cablearEncargo, htmlEncargo, motivoSinEncargo } from './encargoCaravana
 import { destinosDeCaravanaSimple } from './comercioEntreFacciones';
 import { mostrar as mostrarAviso } from './avisos';
 import { olvidarEdicion } from './repintado';
-import { ICONO_CARRETA } from './juegoVisual';
+import { duracion, ICONO_CARRETA } from './juegoVisual';
 import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
@@ -78,7 +78,7 @@ const lleva = (desde: number, p: ProyeccionJugador): string => tiempo(Math.max(0
 
 function tiempo(ms: number): string {
   const min = ms / 60_000;
-  return min >= 60 ? `${Math.round(min / 60)} h` : min >= 1 ? `${Math.round(min)} min` : `${Math.round(ms / 1000)} s`;
+  return min >= 1 ? duracion(min) : `${Math.round(ms / 1000)} s`;
 }
 
 // ---------------------------------------------------------------- Órdenes
@@ -142,32 +142,32 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
     </button>`;
   };
   const detalle = (o: (typeof mias)[number]): string => {
+    // Un contrato sellado (Víctor, 2026-12-11, de las cinco propuestas la 4): la cuenta cantidad × precio = total, la barra de lo servido, apartado y ritmo, y al pie
+    // el reloj de arena con la vida de la orden, el lacre y romper el contrato. Todo sale de lo que trae la orden.
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
-    // Una carta de bronce (Víctor, 2026-12-11: «que parezca más un juego»): medallón con el recurso, cinta del sentido, el avance grabado en la barra y
-    // los datos como fichas redondas con una palabra debajo.
-    const casilla = (icono: string, cifra: string, que: string, titulo: string): string => `<div class="orden-dato" title="${titulo}"><span class="orden-dato-ficha">${icono}</span><strong>${cifra}</strong><small>${que}</small></div>`;
     const icono = RECURSO_ICONO[o.recurso] ?? '📦';
+    const nombre = e(RECURSO_NOMBRE[o.recurso] ?? o.recurso);
     const venta = o.tipo === 'venta';
-    // Lo que sale de lo que ya trae la orden (Víctor, 2026-12-11): lo cobrado o pagado, el total, lo que lleva en pie y a qué ritmo se sirve.
     const vida = Math.max(0, p.instante - o.creadoEn), plazo = Math.max(1, o.expiraEn - o.creadoEn);
+    const arena = Math.min(1, vida / plazo);
     const ritmo = vida >= 60_000 ? Math.round((o.cantidadCumplida / vida) * 3_600_000) : null;
     const oro = (n: number): string => String(Math.round(n));
-    return `<div class="orden-detalle ${o.tipo}" data-orden-panel="${e(o.id)}"${vistaOrden.ver === o.id ? '' : ' hidden'}>
+    const pieza = (ico: string, cifra: string, que: string, clase = ''): string => `<div class="contrato-pieza${clase}"><span class="contrato-ico">${ico}</span><b>${cifra}</b><small>${que}</small></div>`;
+    return `<div class="orden-detalle contrato ${o.tipo}" data-orden-panel="${e(o.id)}"${vistaOrden.ver === o.id ? '' : ' hidden'}>
       <button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button>
-      <div class="orden-detalle-cab"><span class="orden-medallon">${icono}</span><span class="orden-cinta">${venta ? '▲ Venta' : '▼ Compra'}</span><strong class="orden-detalle-nombre">${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</strong></div>
-      <div class="orden-detalle-avance"><i style="width:${(hecho * 100).toFixed(1)}%"></i><span><strong>${Math.floor(o.cantidadCumplida)}</strong> / ${Math.floor(o.cantidad)} ${venta ? 'vendido' : 'comprado'} · ${Math.round(hecho * 100)} %</span></div>
-      <div class="orden-detalle-vida" title="Lleva ${lleva(o.creadoEn, p)} en pie; caduca en ${falta(o.expiraEn, p)}"><i style="width:${Math.min(100, (vida / plazo) * 100).toFixed(1)}%"></i></div>
-      <div class="orden-datos">
-        ${casilla('🪙', precioTxt(o.precioUnitario), 'c/u', 'Precio por unidad')}
-        ${casilla('✅', oro(o.cantidadCumplida * o.precioUnitario), venta ? 'cobrado' : 'pagado', venta ? 'Oro cobrado por lo ya vendido' : 'Oro pagado por lo ya comprado')}
-        ${casilla('💰', oro((o.cantidad - o.cantidadCumplida) * o.precioUnitario), venta ? 'por cobrar' : 'por pagar', venta ? 'Lo que cobrarás por lo que queda' : 'Lo que pagarás por lo que queda')}
-        ${casilla('🏛️', oro(o.cantidad * o.precioUnitario), 'total', 'Lo que vale la orden entera')}
-        ${casilla(venta ? icono : '🪙', String(Math.floor(o.apartado ?? 0)), 'apartado', 'Apartado del almacén para esta orden: si la borras, vuelve')}
-        ${casilla('📈', ritmo === null ? '—' : `${ritmo}/h`, venta ? 'vende' : 'compra', 'Unidades servidas por hora desde que se puso')}
-        ${casilla('⏱️', lleva(o.creadoEn, p), 'lleva', 'Tiempo en pie desde que se puso')}
-        ${casilla('⏳', falta(o.expiraEn, p), 'caduca', 'Tiempo hasta que caduca')}
+      <h4 class="contrato-titulo">${venta ? '▲ Contrato de venta' : '▼ Contrato de compra'}</h4>
+      <div class="contrato-cuenta">${pieza(icono, String(Math.floor(o.cantidad)), nombre, ' grande')}<span class="contrato-op">×</span>${pieza('🪙', precioTxt(o.precioUnitario), 'c/u')}<span class="contrato-op">=</span>${pieza('🏛️', oro(o.cantidad * o.precioUnitario), 'total')}</div>
+      <div class="contrato-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i><span><strong>${Math.floor(o.cantidadCumplida)}</strong> / ${Math.floor(o.cantidad)} ${venta ? 'vendido' : 'comprado'} · ${Math.round(hecho * 100)} %</span></div>
+      <div class="contrato-ley"><span>✅ <b>${oro(o.cantidadCumplida * o.precioUnitario)}</b> ${venta ? 'cobrado' : 'pagado'}</span><span>💰 <b>${oro((o.cantidad - o.cantidadCumplida) * o.precioUnitario)}</b> ${venta ? 'por cobrar' : 'por pagar'}</span></div>
+      <div class="contrato-filas">
+        <div title="Apartado del almacén para esta orden: si la borras, vuelve"><b>${Math.floor(o.apartado ?? 0)}</b><small>${venta ? icono : '🪙'} apartado</small></div>
+        <div title="Unidades servidas por hora desde que se puso"><b>${ritmo === null ? '—' : `${ritmo}/h`}</b><small>📈 ritmo</small></div>
       </div>
-      ${puedeBorrar ? `<button class="btn-secondary btn-chico orden-borrar" type="button" data-orden-borrar="${e(o.id)}" aria-label="Borrar la orden" title="Lo apartado vuelve al almacén">✕ Borrar</button>` : ''}
+      <div class="contrato-pie">
+        <div class="contrato-reloj" title="La arena cae con la vida de la orden"><span class="reloj-arena"><span><i style="height:${((1 - arena) * 100).toFixed(1)}%"></i></span><span><i style="height:${(arena * 100).toFixed(1)}%"></i></span></span><div><b>Lleva ${lleva(o.creadoEn, p)}</b><small>quedan ${falta(o.expiraEn, p)}</small></div></div>
+        <span class="contrato-lacre" aria-hidden="true">${icono}</span>
+        ${puedeBorrar ? `<button class="contrato-romper" type="button" data-orden-borrar="${e(o.id)}" aria-label="Borrar la orden" title="Se borra la orden y lo apartado vuelve al almacén">Romper el contrato</button>` : '<span></span>'}
+      </div>
     </div>`;
   };
   const nueva = reside ? `<button type="button" class="orden-ficha orden-nueva${vistaOrden.ver === 'crear' ? ' elegida' : ''}" data-orden-ver="crear" aria-pressed="${vistaOrden.ver === 'crear'}" title="Colocar una orden nueva"><span class="orden-ficha-icono">＋</span><span class="orden-ficha-cuerpo"><b>Nueva orden</b></span></button>` : '';
