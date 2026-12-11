@@ -40,6 +40,24 @@ export interface Opciones {
 const REINTENTOS = 5;
 const ENTRE_REINTENTOS_MS = 3000;
 
+/** Un aro de `interior` a `exterior` metros alrededor de (cx, cy) pegado al relieve: cada vértice a la altura del campo bajo él, medio metro
+ * por encima, y un segmento cada 2 m de borde, para que siga las cuestas en vez de flotar o hundirse. */
+function aroSobreElCampo(campo: Campo, cx: number, cy: number, interior: number, exterior: number): THREE.BufferGeometry {
+  const segmentos = Math.max(48, Math.ceil((2 * Math.PI * exterior) / 2)), pos: number[] = [], indices: number[] = [];
+  for (let i = 0; i <= segmentos; i++) {
+    const a = (i / segmentos) * 2 * Math.PI, [c, s] = [Math.cos(a), Math.sin(a)];
+    for (const r of [interior, exterior]) {
+      const x = cx + c * r, y = cy + s * r;
+      pos.push(x, alturaDelCampo(campo, x, y) + 0.5, y);
+    }
+    if (i < segmentos) indices.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(indices);
+  return g;
+}
+
 export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   caja.innerHTML = `<div class="batalla-campo" style="position:absolute;inset:0"></div>
     <div class="batalla-hud" style="position:absolute;top:8px;left:8px;padding:8px 12px;background:#0009;color:#fff;font:14px sans-serif;border-radius:6px;max-width:320px">
@@ -104,8 +122,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       info = m.campo;
       paso = m.campo;
       const p = m.campo.spawns[m.campo.lado];
-      circulo.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + 1, p.y);
-      circulo.scale.setScalar(m.campo.despliegue);
+      circulo.geometry.dispose();
+      circulo.geometry = aroSobreElCampo(campo, p.x, p.y, m.campo.despliegue * 0.97, m.campo.despliegue);
       minimapa.orientar(p, m.campo.spawns[m.campo.lado === 'atacante' ? 'defensor' : 'atacante']);
     }
     else if ('paso' in m) paso = m.paso;
@@ -157,8 +175,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     $('.batalla-listo').textContent = 'Esperando a los demás…';
   };
   /** El círculo de despliegue alrededor de tu placa, mientras no empieza. */
-  const circulo = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
-  circulo.rotation.x = -Math.PI / 2;
+  const circulo = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
   circulo.renderOrder = 11;
   circulo.visible = false;
   vista.escena.add(circulo);
@@ -271,10 +288,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       let b = casitas.get(s.id);
       if (!b) {
         const h = alturaDelCampo(campo, s.x, s.y), grupo = new THREE.Group();
-        const aro = new THREE.Mesh(new THREE.RingGeometry(s.radio - 0.8, s.radio, 64), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
-        aro.rotation.x = -Math.PI / 2;
-        aro.position.y = 0.6;
+        const aro = new THREE.Mesh(aroSobreElCampo(campo, s.x, s.y, s.radio - 0.8, s.radio), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
         aro.renderOrder = 9;
+        vista.escena.add(aro);
         const paredes = new THREE.Mesh(new THREE.BoxGeometry(4, 2.6, 3.2), new THREE.MeshLambertMaterial({ color: 0xc9b48a }));
         paredes.position.y = 1.3;
         const puerta = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.6, 0.05), new THREE.MeshLambertMaterial({ color: 0x5a3c22 }));
@@ -284,7 +300,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         tejado.rotation.y = Math.PI / 4;
         tejado.scale.set(1.15, 1, 0.9);
         tejado.position.y = 3.5;
-        grupo.add(aro, paredes, puerta, tejado);
+        grupo.add(paredes, puerta, tejado);
         grupo.position.set(s.x, h, s.y);
         vista.escena.add(grupo);
         casitas.set(s.id, (b = { aro, tejado }));

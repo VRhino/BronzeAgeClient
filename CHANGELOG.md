@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.20] — 2026-12-11 · Batallas: los aros siguen el terreno · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, el círculo donde colocas tus tropas y los de los puntos de suministro van pegados al suelo y siguen sus cuestas: ya no flotan.
+
+- `src/batalla/vista.ts`: `aroSobreElCampo` sustituye al `RingGeometry` plano del despliegue y de los suministros: cada vértice a la altura
+  del campo bajo él (+0,5 m), con un segmento cada 2 m de borde. El de los suministros cuelga de la escena, no de la casita.
+
 ## [0.257.19] — 2026-12-11 · Batallas en el mapa · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
