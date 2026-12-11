@@ -6,7 +6,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.261.5] — 2026-12-11 · Taberna: con el almacén de la plaza no sale «Para mí» · sin cambio de motor ni contrato
 
 Novedades:
-- En los mercenarios de la región, si eliges pagar con el almacén de la plaza ya no aparece «Para mí», porque el almacén no paga tu Séquito: la tarjeta abre en el primer trabajo que sí puede pagar y con sus precios en oro. «Para mí» vuelve a salir pagando con tus monedas o con tu vale.
+- En los mercenarios de la región, si eliges pagar con el almacén de la plaza ya no aparece «Para mí», porque el almacén no paga tu Séquito: la tarjeta abre en el primer trabajo que sí puede pagar y con sus precios en oro. «Para mí» vuelve a salir pagando con tus monedas o con tu vale, y si era lo único que podías contratar la tarjeta te lo dice.
 
 - `ui/mercenarios.ts`: «Para mí» solo se ofrece si no paga el almacén ni el fondo de la plaza; fuera el cambio forzado a monedas y la nota de la 0.261.3. Prueba en `pruebas/chipsMercenarios.test.ts`.
 
