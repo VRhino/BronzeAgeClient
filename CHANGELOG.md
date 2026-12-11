@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.260.0] — 2026-12-11 · Volver a la base, mejoras en la cola, recompensas de objeto y alijos de monedas · motor 9239cbf (nucleo 0.94.0, contrato 0.54.0)
+## [0.260.0] — 2026-12-11 · Volver a la base, mejoras en la cola, recompensas de objeto y alijos de monedas · motor 11892965 (nucleo 0.95.0, contrato 0.55.0)
 
 Novedades:
 - Nuevo botón «Volver a la base» junto a tus víveres: una vez al día, gratis, te lleva al instante a tu plaza o campamento con tu columna.
