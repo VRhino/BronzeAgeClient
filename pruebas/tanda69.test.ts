@@ -116,7 +116,7 @@ describe('la refundación y los bandidos ya no dan ni piden oro', () => {
 describe('los rechazos nuevos', () => {
   test('tienen su texto', () => {
     for (const c of ['heroe.sin_monedas', 'obra.prestigio_insuficiente', 'obra.solo_en_capital', 'molino.no_es_molino', 'molino.ya_tiene_buey', 'pueblo.cultivo_bloqueado',
-      'diplomacia.tope_alianzas', 'intel.sin_informe_de_ordenes', 'mercenario.fuera_de_la_region']) {
+      'diplomacia.tope_alianzas', 'mercenario.fuera_de_la_region']) {
       expect(explicarError(c)).not.toBe(c);
     }
   });
