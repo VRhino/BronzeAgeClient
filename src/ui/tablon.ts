@@ -43,7 +43,7 @@ function reclamasGrupal(p: ProyeccionJugador, d: DuenoTablon): boolean {
   if (!a) return false;
   const gobernador = a.cargos?.gobernadorId;
   if (gobernador) return gobernador === p.heroeId;
-  return [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+  return (a.casasCompradas ?? []).includes(p.heroeId);
 }
 
 /** Tus cargos (para las misiones que solo acepta el titular de uno). */

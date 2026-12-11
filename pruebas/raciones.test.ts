@@ -27,7 +27,7 @@ type Comida = NonNullable<Asentamiento['comida']>;
 const COMIDA: Comida = { politica: 'normal', estado: 'bien', coberturaInstantanea: 1, coberturaMedia: 1, tramoDesde: 80, mortalidad: false, umbralRecuperacion: 40, enRecuperacion: false, bonusBonanza: 1, crecimiento: 1, talleres: 1, recaudacion: 1 };
 
 const plaza = (c: Partial<Comida> = {}, x: Partial<Asentamiento> = {}): Asentamiento =>
-  ({ id: 'as-1', nombre: 'Tebas', faccionId: 'f-1', nivel: 2, posicion: { x: 5, y: 5 }, edificios: [], heroesFundadoresIds: ['heroe-1'], casasCompradas: [], nutricionPoblacion: 92, comida: { ...COMIDA, ...c }, ...x }) as Asentamiento;
+  ({ id: 'as-1', nombre: 'Tebas', faccionId: 'f-1', nivel: 2, posicion: { x: 5, y: 5 }, edificios: [], heroesFundadoresIds: [], casasCompradas: ['heroe-1'], nutricionPoblacion: 92, comida: { ...COMIDA, ...c }, ...x }) as Asentamiento;
 
 /** heroe-1 dentro de `a`, residente, con esos cargos. */
 const proy = (a: Asentamiento, o: { cargos?: string[]; instante?: number } = {}): ProyeccionJugador =>

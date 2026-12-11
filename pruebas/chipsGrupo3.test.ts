@@ -84,7 +84,7 @@ describe('5.13 héroes en chips con desplazamiento', () => {
   });
 
   test('vetar en la puerta: los que no residen ni están vetados', () => {
-    const a = { id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', heroesFundadoresIds: ['h-1', 'h-2'], vetadosIds: ['h-3'] };
+    const a = { id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', casasCompradas: ['h-1', 'h-2'], vetadosIds: ['h-3'] };
     const html = SUBPESTANA_PUERTA.html({ proyeccion: proy(), asentamiento: a, escapar: e, cargo: 'gobernador', resideAqui: true } as never);
     expect(grupo(html, 'data-campo="vetado"')).toEqual({ forma: 'fila', valores: ['h-4'], activo: 'h-4' });
   });

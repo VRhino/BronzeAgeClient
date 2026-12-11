@@ -38,7 +38,7 @@ let borrador: { convocatoriaId: string; ids: string[] } | null = null;
 function resideEnElLugar(p: ProyeccionJugador, c: Convocatoria): boolean {
   if (c.lugar.tipo === 'campamento') return p.campamentosMercenarios.find((x) => x.id === c.lugar.id)?.residentesIds.includes(p.heroeId) ?? false;
   const a = p.asentamientos.find((x) => x.id === c.lugar.id);
-  return Boolean(a && [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId));
+  return Boolean(a && (a.casasCompradas ?? []).includes(p.heroeId));
 }
 
 /** Las escuadras que ya van en TU columna retenida: al salir van contigo aunque no elijas ninguna (el motor, `validar_salida`: `retoma`), no se quitan y cuentan para el Liderazgo. */

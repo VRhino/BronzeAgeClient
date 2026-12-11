@@ -105,7 +105,7 @@ function quienReclama(p: ProyeccionJugador, d: DuenoMision): string | null {
   if (!a) return 'La reclama el Gobernador de la plaza.';
   const gobernador = a.cargos?.gobernadorId;
   if (gobernador) return gobernador === p.heroeId ? null : 'La reclama el Gobernador de la plaza.';
-  const reside = [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+  const reside = (a.casasCompradas ?? []).includes(p.heroeId);
   return reside ? null : 'Sin Gobernador, la reclama un residente de la plaza.';
 }
 

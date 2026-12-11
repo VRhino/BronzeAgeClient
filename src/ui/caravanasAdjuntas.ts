@@ -4,7 +4,7 @@
 // Enganchar (al salir) y soltar (solo dentro, motor `caravana.soltar_solo_dentro`) van en la convocatoria y en la ventana de salida (caravanasDeSalida.ts), no aquí.
 // Los manda cualquiera que vaya en la columna (no solo el Líder). Aquí no se decide ninguna regla: el backend valida y el rechazo se enseña con su motivo;
 // los avisos (por qué no se puede) son orientativos y salen de los mismos datos que el motor mira (Facción, estado, distancia, lado pendiente del trueque).
-// La capacidad de una caravana no viaja en la proyección ni en el balance público (necesita Backend): se enseña lo cargado y el servidor topa al cargar.
+// La capacidad de la caravana propia viaja desde el contrato 0.57 (`Caravana.capacidad`): se enseña «lleva X / Y» y el servidor topa al cargar.
 import type { ProyeccionJugador } from '../apiCliente';
 import { radioDeReabastecimiento } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
@@ -98,7 +98,7 @@ function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Esc
   }).join('');
   const fundacion = c.titularId !== undefined;
   return `<div class="ejercito-fila">
-    <div><strong>${fundacion ? `Caravana de Fundación ${e(c.id)}` : e(nombreDeCaravana(c))}</strong><span>${ESTADO[c.estado ?? 'adjunta']} · lleva ${Math.floor(cargaTotal(c))}: ${contenido(c, e)}</span></div>
+    <div><strong>${fundacion ? `Caravana de Fundación ${e(c.id)}` : e(nombreDeCaravana(c))}</strong><span>${ESTADO[c.estado ?? 'adjunta']} · lleva ${Math.floor(cargaTotal(c))}${c.capacidad !== undefined ? ` / ${Math.floor(c.capacidad)}` : ''}: ${contenido(c, e)}</span></div>
     ${htmlEscoltaPuesta(c, p, e)}
     <div class="cc-cargar">${cargar}</div>
     ${entregas ? `<div class="cc-entregas">${entregas}</div>` : ''}</div>`;

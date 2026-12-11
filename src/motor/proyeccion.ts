@@ -318,12 +318,12 @@ function ejercito(e: pb.Ejercito, ahora: number): d.Ejercito {
     id: e.id, dentroDe: opcional(e.dentroDe), faccionId: e.faccionId, origenAsentamientoId: '', escuadronIds: e.escuadronIds,
     participantes: e.participantes.map((p) => ({ heroeId: p.heroeId, unidoEn: instante(p.unidoEnMs)! })),
     ruta, posicionActual: posicion, estado: marcha ? 'marchando' : 'estacionado',
-    caravanasAdjuntasIds: e.caravanasAdjuntasIds, suministro: cantidades(e.suministro), capacidadCarga: undefined,
+    caravanasAdjuntasIds: e.caravanasAdjuntasIds, suministro: cantidades(e.suministro),
     tipo: e.tipo === pb.TipoColumna.COLUMNA_EJERCITO ? 'ejercito' : 'personal', liderId: opcional(e.liderId),
     formacion: e.formacionExpiraEnMs !== undefined ? { expiraEn: instante(e.formacionExpiraEnMs)! } : undefined,
     politicaDeUnion: POLITICA_UNION[e.politicaDeUnion],
     peticionesDeUnion: e.peticionesDeUnion.map((p) => ({ heroeId: p.heroeId, pedidoEn: instante(p.pedidoEnMs)!, expiraEn: instante(p.expiraEnMs)! })),
-    marchaForzada: e.marchaForzada, caravanaFundacionId: opcional(e.caravanaFundacionId),
+    marchaForzada: e.marchaForzada, caravanaFundacionId: opcional(e.caravanaFundacionId), fundacionPendienteHasta: instante(e.fundacionPendienteHastaMs),
     persiguiendo: e.persiguiendo ? { tipo: e.persiguiendo.presaEsCaravana ? 'caravana' : 'ejercito', id: e.persiguiendo.presaId } : undefined,
   };
 }
@@ -335,7 +335,7 @@ function caravana(c: pb.Caravana, ahora: number): d.Caravana {
     estado: ESTADO_CARAVANA[c.estado], tipo: TIPO_CARAVANA[c.tipo], origenCampamentoId: c.origenCampamentoId, faccionId: c.faccionId, titularId: c.titularId,
     escoltaIds: c.escoltaIds, escolta: c.escolta.length ? c.escolta.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
     escoltaMercenarios: c.escoltaMercenarios.length ? c.escoltaMercenarios.map((m) => ({ heroeId: m.heroeId, escuadras: m.escuadras.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) })) : undefined, carros: c.carros.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
-    reservadaManual: c.reservadaManual, contenido: cantidades(c.contenido), caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs),
+    reservadaManual: c.reservadaManual, contenido: cantidades(c.contenido), capacidad: c.capacidad !== undefined ? mil(c.capacidad) : undefined, caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs),
     encargo: c.encargo ? encargo(c.encargo) : undefined,
   }, c.plan, ahora);
 }
@@ -493,6 +493,8 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     bandidosDestruidos: h.bandidosDestruidosEnMs.map((t) => instante(t)!),
     alijosAbiertos: h.alijosAbiertos,
     volverABaseDesde: instante(h.volverABaseDesdeMs),
+    llamadasCaravana: h.llamadasCaravana.length ? h.llamadasCaravana.map((x) => ({ caravanaId: x.caravanaId, llamadaPor: x.llamadaPorHeroeId, venceEn: instante(x.venceEnMs)! })) : undefined,
+    mudanzaAlFundar: h.mudanzaAlFundar ? { ejercitoId: h.mudanzaAlFundar.ejercitoId, punto: punto(h.mudanzaAlFundar.punto), venceEn: instante(h.mudanzaAlFundar.venceEnMs)!, yaContestado: h.mudanzaAlFundar.yaContestado } : undefined,
     plazasRecordadas: Object.entries(h.plazasRecordadas).map(([asentamientoId, x]) => ({
       asentamientoId, vistoEn: instante(x.vistoEnMs)!,
       // la foto se lee en el instante en que se tomó: el almacén no sigue produciendo en el recuerdo

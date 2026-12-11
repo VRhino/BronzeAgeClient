@@ -15,7 +15,7 @@ const tropas = [
 ] as TropaReclutable[];
 const esc = (tropaId: string, cantidad: number, contenedor: object, extra: object = {}) => ({ id: tropaId, tropaId, cantidad, contenedor, ...extra }) as never;
 const plaza = (reside: boolean) => ({
-  id: 'as-1', faccionId: 'f', posicion: { x: 10, y: 10 }, heroesFundadoresIds: reside ? ['h'] : [],
+  id: 'as-1', faccionId: 'f', posicion: { x: 10, y: 10 }, casasCompradas: reside ? ['h'] : [],
   edificios: [{ tipo: 'galeriaDeTiro', estado: 'activo', nivelInterno: 1 }], almacen: { armaMadera: { cantidad: 5 }, oro: { cantidad: 100 } }, poblacion: { pesants: 40 },
 });
 const enPlaza = (reside: boolean, extra: object = {}) => ({ heroeId: 'h', faccionId: 'f', heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' } }, asentamientos: [plaza(reside)], ejercitos: [], campamentosMercenarios: [], ...extra }) as unknown as ProyeccionJugador;

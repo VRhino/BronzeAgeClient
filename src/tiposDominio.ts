@@ -327,8 +327,9 @@ export interface Asentamiento {
   forja?: ForjaPlaza;
   /** Los metales de `OBJETOS.metales` que abre su Armería (los de la tecnología de la Facción de la plaza, `inicio` incluido). Solo de dentro. */
   metalesArmeria?: string[];
-  /** Héroes residentes que llegaron fundando · comprando casa (Doc 2.5). */
+  /** Quienes la fundaron: solo un título desde el motor 0.99; quién reside es `casasCompradas`. */
   heroesFundadoresIds?: string[];
+  /** Todos los héroes que residen en ella (Doc 2.5), hayan llegado fundando o comprando casa. */
   casasCompradas?: string[];
   /** Cargos designados (Doc 2.5) — quién puede ordenar qué. Llegan como id o `null`. */
   cargos?: {
@@ -440,6 +441,8 @@ export interface Caravana {
   escolta?: { tropaId: string; cantidad: number; heroeId: string }[];
   /** Los mercenarios que van dentro, con su columna entera (motor ab518c88, §7 `escolta_mercenarios`): no gastan el cupo de Liderazgo de la escolta de tropas. */
   escoltaMercenarios?: { heroeId: string; escuadras: { tropaId: string; cantidad: number; heroeId: string }[] }[];
+  /** Lo que cabe en ella, con la «Carga Ampliada» de su origen (contrato 0.57): solo en las propias. */
+  capacidad?: number;
   /** Liderazgo que gasta su escolta y cupo que le da el Mercado de su origen: derivado por el backend, solo en las comerciales de una plaza propia. */
   escoltaLiderazgo?: { usado: number; cupo: number };
   /** Revamp de caravanas (Doc 3.13): solo en las comerciales. Solo los carros con animal tiran. */
@@ -536,10 +539,10 @@ export interface Ejercito {
   caravanasAdjuntasIds?: string[];
   /** La Caravana de Fundación que lleva enganchada (motor d8ef09c, `Ejercito.caravana_fundacion_id`). */
   caravanaFundacionId?: string;
+  /** Hasta cuándo espera parada a que sus fundadores decidan si se mudan antes de fundar (motor 0.99); el Líder puede cancelar. */
+  fundacionPendienteHasta?: number;
   /** El carro: lo de todos sus héroes, ya sumado (recurso -> cantidad). En marcha se come de aquí. */
   suministro?: Record<string, number>;
-  /** Lo que cabe en el carro, con sus caravanas (DERIVADO por el backend desde 2026-10-07). */
-  capacidadCarga?: number;
   /** `personal` (un héroe que sale por su cuenta) o `ejercito`: un ejército y una columna personal nunca combaten entre sí (Doc 5.12.1). */
   tipo?: 'personal' | 'ejercito';
   liderId?: string;
@@ -1092,6 +1095,10 @@ export interface HeroeProyectado {
   alijosAbiertos?: string[];
   /** Desde cuándo puede volver a usar `volverABase` (instante del servidor); ausente = ya puede. Solo en el héroe propio. */
   volverABaseDesde?: number;
+  /** Las caravanas de su columna que un cargo de su plaza de origen ha llamado a casa y esperan su respuesta como Líder (motor 0.99): sin respuesta, se entregan. */
+  llamadasCaravana?: { caravanaId: string; llamadaPor: string; venceEn: number }[];
+  /** «¿Te mudas a la plaza nueva?» de una fundación de su columna, si reside en una plaza (motor 0.99): sin respuesta, no se muda. */
+  mudanzaAlFundar?: { ejercitoId: string; punto: Point; venceEn: number; yaContestado?: boolean };
   /** La foto que se llevó de su plaza al salir al mundo (`plazas_recordadas`, Niebla_De_Guerra §4.5): el almacén, las obras y la guarnición. */
   plazasRecordadas?: PlazaRecordada[];
 }

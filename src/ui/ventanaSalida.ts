@@ -13,6 +13,7 @@
 // con «Guardar loadout», dejar el cambio en el loadout elegido. Sin guardarlo vale solo para esta salida. De visita no hay nada que elegir: los espacios
 // enseñan lo que lleva la columna. Con un ejército en preparación se reparte igual: integrantes a la izquierda, tu carro a la derecha y tu tropa abajo.
 import type { ProyeccionJugador } from '../apiCliente';
+import { capacidadDeCarga } from '../apiCliente';
 import type { Asentamiento, AvanzadaDeMapa, CampamentoMercenarios, Escuadron, PuebloDeMapa } from '../tiposDominio';
 import { nombreDeEtapa } from './avanzadas';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
@@ -223,7 +224,7 @@ function htmlCarga(p: ProyeccionJugador, l: LugarDeSalida, valores: Record<strin
   const columna = miColumna(p);
   const carga = Object.entries(columna?.suministro ?? {}).filter(([, n]) => n >= 1);
   const total = Math.floor(carga.reduce((t, [, n]) => t + n, 0));
-  return `<strong class="heroe-sub">Carro de tu columna${columna?.capacidadCarga ? ` <span>${total} / ${Math.floor(columna.capacidadCarga)}</span>` : ''}</strong>
+  return `<strong class="heroe-sub">Carro de tu columna${columna ? ` <span>${total} / ${Math.floor(capacidadDeCarga(columna, p.caravanas))}</span>` : ''}</strong>
     ${carga.length ? carga.map(([r, n]) => `<div class="carro-fila"><span>${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)}</span><strong>${Math.floor(n)}</strong></div>`).join('') : '<p class="asent-lado-nota">Vacío.</p>'}`;
 }
 

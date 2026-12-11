@@ -53,7 +53,7 @@ function html(c: ContextoPlaza): string {
     ? `<div class="puerta-pie">${cambios ? '<button class="puerta-deshacer" type="button" data-puerta-deshacer>Deshacer</button>' : ''}<button class="puerta-fijar" type="button" data-puerta-fijar${cambios ? '' : ' disabled title="Pulsa un grupo para abrirle o cerrarle la puerta"'}>⚑ Fijar la puerta</button></div>`
     : '<p class="asent-lado-nota">Solo el Gobernador de la plaza o el Rey de su Facción pueden fijar la puerta.</p>';
 
-  const residentes = new Set([...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])]);
+  const residentes = new Set((a.casasCompradas ?? []));
   const vetados = a.vetadosIds ?? [];
   const candidatos = [...new Set([...Object.keys(p.nombresDeCompaneros), ...p.heroesVisibles.map((h) => h.heroeId)])]
     .filter((id) => id !== p.heroeId && !residentes.has(id) && !vetados.includes(id));
