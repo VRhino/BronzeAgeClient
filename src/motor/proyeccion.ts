@@ -190,6 +190,7 @@ function edificio(e: pb.Edificio): d.Edificio {
     posicion: punto(e.posicion), nivelInterno: e.nivelInterno, completaEn: instante(e.completaEnMs), prioridad: e.prioridad, fuenteId: e.fuenteId,
     pausadoPorAlmacenLleno: e.pausadoPorAlmacenLleno || undefined, danado: e.danado || undefined,
     mejora: e.mejora ? { nivelObjetivo: e.mejora.nivelObjetivo, completaEn: instante(e.mejora.completaEnMs)! } : undefined,
+    mejoraEnCola: e.mejoraEnCola,
     buey: e.buey || undefined,
     receta: opcional(e.receta), recetaParada: e.recetaParada || undefined,
   };
