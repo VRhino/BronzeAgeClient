@@ -36,7 +36,7 @@ test('el «＋» abre la boleta; una ficha, su detalle con «Borrar»; pulsarla 
   expect(html).toContain('<div data-orden-panel="crear" hidden>');
   const detalle = html.slice(html.indexOf('data-orden-panel="o-2"'));
   expect(detalle.slice(0, 40)).not.toContain('hidden');
-  expect(detalle).toContain('40 de 2000');
+  expect(detalle).toContain('<strong>40</strong> / 2000 vendido');
   expect(detalle).toContain('data-orden-borrar="o-2"');
   pulsar('o-2');
   expect(htmlOrdenes(p, a, e)).toMatch(/data-orden-panel="o-2" hidden/);

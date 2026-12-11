@@ -8,6 +8,16 @@ export function recursosParaOrden(recursos: string[], ordenes: OrdenMercado[], p
   return recursos.filter((r) => !ocupados.has(r));
 }
 
+/** Cómo se ofrece un recurso en la boleta (Víctor, 2026-12-11): oculto si ya tiene orden de ese sentido o, al vender, si no hay; apagado al comprar si su almacén
+ * ya está lleno; si no, libre. Sin capacidad conocida, se ofrece. */
+export function casillaDeOrden(a: Asentamiento, recurso: string, ordenes: OrdenMercado[], tipo: 'compra' | 'venta'): 'oculta' | 'apagada' | 'libre' {
+  if (recursosParaOrden([recurso], ordenes, a.id, tipo).length === 0) return 'oculta';
+  const g = a.almacen?.[recurso];
+  const hay = Math.floor(g?.cantidad ?? 0);
+  if (tipo === 'venta') return hay > 0 ? 'libre' : 'oculta';
+  return g && hay >= Math.floor(g.capacidad) ? 'apagada' : 'libre';
+}
+
 /** Lo que aparta una orden del almacén, en unidades: la mercancía en una venta; en una compra, el oro (cantidad × precio, 1 de oro = 1 unidad). `null` en una compra sin precio (el de mercado lo pone el servidor). */
 export function apartadoDeOrden(tipo: 'compra' | 'venta', cantidad: number, precio?: number): number | null {
   return tipo === 'venta' ? cantidad : precio ? cantidad * precio : null;
@@ -23,8 +33,8 @@ export function motivoOrden(a: Asentamiento, tipo: 'compra' | 'venta', recurso: 
   if (apartado === null) return null;
   const tiene = Math.floor(a.almacen?.[tipo === 'venta' ? recurso : 'oro']?.cantidad ?? 0);
   if (tiene < Math.ceil(apartado)) return tipo === 'venta' ? 'No tienes tanto en el almacén para ponerlo a la venta.' : `No hay oro para pagarlo: pide ${Math.ceil(apartado)} y hay ${tiene}.`;
-  const libre = (a.espacioComercioTotal ?? 0) - (a.espacioComercioUsado ?? 0);
-  if (a.espacioComercioTotal !== undefined && apartado > libre) return `No cabe en el espacio de comercio: pide ${Math.ceil(apartado)} y quedan ${Math.max(0, Math.floor(libre))}.`;
+  const libre = (a.espacioComercioTotal ?? 0) - ((tipo === 'venta' ? a.espacioComercioUsado : a.espacioComercioOroUsado) ?? 0);
+  if (a.espacioComercioTotal !== undefined && apartado > libre) return `No cabe en el espacio de ${tipo === 'venta' ? 'mercancía' : 'oro'} del Mercado: pide ${Math.ceil(apartado)} y quedan ${Math.max(0, Math.floor(libre))}.`;
   return null;
 }
 

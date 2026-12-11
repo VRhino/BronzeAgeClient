@@ -22,11 +22,11 @@ import { cablearEncargo, htmlEncargo, motivoSinEncargo } from './encargoCaravana
 import { destinosDeCaravanaSimple } from './comercioEntreFacciones';
 import { mostrar as mostrarAviso } from './avisos';
 import { olvidarEdicion } from './repintado';
-import { ICONO_CARRETA } from './juegoVisual';
+import { duracion, ICONO_CARRETA } from './juegoVisual';
 import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
-import { accionesDeCarros, motivoOrden, precioDeTotal, recursosParaOrden } from './mercadoLogica';
+import { accionesDeCarros, casillaDeOrden, motivoOrden, precioDeTotal } from './mercadoLogica';
 import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
 import { htmlEleccion } from './eleccion';
@@ -70,9 +70,15 @@ function resideAqui(p: ProyeccionJugador, a: Asentamiento): boolean {
 /** Lo que falta para un instante de mundo, en el tiempo que verá el jugador (el mundo corre más rápido que el reloj). */
 function falta(hasta: number, p: ProyeccionJugador): string {
   const ms = hasta - p.instante;
-  if (ms <= 0) return 'ya';
+  return ms <= 0 ? 'ya' : tiempo(ms);
+}
+
+/** Lo que lleva desde un instante de mundo, con la misma escala que [`falta`]. */
+const lleva = (desde: number, p: ProyeccionJugador): string => tiempo(Math.max(0, p.instante - desde));
+
+function tiempo(ms: number): string {
   const min = ms / 60_000;
-  return min >= 60 ? `${Math.round(min / 60)} h` : min >= 1 ? `${Math.round(min)} min` : `${Math.round(ms / 1000)} s`;
+  return min >= 1 ? duracion(min) : `${Math.round(ms / 1000)} s`;
 }
 
 // ---------------------------------------------------------------- Órdenes
@@ -91,17 +97,24 @@ const vistaOrden = { ver: null as null | string };
 export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const reside = resideAqui(p, a);
   const mias = p.ordenes.filter((o) => o.asentamientoId === a.id && o.estado === 'activa');
-  // Una orden activa por recurso y sentido: el recurso que ya la tiene no se ofrece en ese sentido. Borrar, solo el Gobernador o el Tesorero residente.
-  const sentidos = (r: string): string => (['venta', 'compra'] as const).filter((t) => recursosParaOrden([r], p.ordenes, a.id, t).length > 0).join(' ');
-  const libres = recursosParaOrden(RECURSOS_ORDEN, p.ordenes, a.id, boleta.tipo);
+  // Una orden activa por recurso y sentido; al vender, solo lo que hay; al comprar, apagado lo que ya llena su almacén (`casillaDeOrden`). Borrar, solo el Gobernador o
+  // el Tesorero residente.
+  const casilla = (r: string, t: 'venta' | 'compra') => casillaDeOrden(a, r, p.ordenes, t);
+  const libres = RECURSOS_ORDEN.filter((r) => casilla(r, boleta.tipo) === 'libre');
   const recurso = libres.includes(boleta.recurso) ? boleta.recurso : libres[0] ?? boleta.recurso;
   boleta.recurso = recurso;
   const puedeBorrar = reside && [a.cargos?.gobernadorId, a.cargos?.tesoreroId].includes(p.heroeId);
-  const espacio = a.espacioComercioTotal ? `<div class="orden-espacio" title="Lo que tus órdenes tienen apartado del almacén, sobre lo que da el Mercado"><div class="escolta-barra${(a.espacioComercioUsado ?? 0) >= a.espacioComercioTotal ? ' llena' : ''}"><i style="width:${Math.min(100, ((a.espacioComercioUsado ?? 0) / a.espacioComercioTotal) * 100).toFixed(1)}%"></i></div><small class="escolta-cifras"><strong>Comercio ${Math.floor(a.espacioComercioUsado ?? 0)}/${Math.floor(a.espacioComercioTotal)}</strong></small></div>` : '';
+  // Los dos espacios del Mercado (Víctor, 2026-12-11): «Venta» sobre el de mercancía y «Compra» sobre el de oro, cada uno con su color.
+  const barra = (tipo: 'venta' | 'compra', total: number, usado: number, titulo: string): string =>
+    `<div class="orden-espacio ${tipo}" title="${titulo}"><div class="orden-espacio-cab"><b>${tipo === 'venta' ? '▲ Venta' : '▼ Compra'}</b><span>${tipo === 'venta' ? '📦' : '🪙'} ${Math.floor(usado)}<small>/${Math.floor(total)}</small></span></div><span class="obra-barra"><i style="width:${Math.min(100, (usado / total) * 100).toFixed(1)}%"></i></span></div>`;
+  const total = a.espacioComercioTotal;
+  const espacio = total
+    ? `<div class="orden-espacios">${barra('venta', total, a.espacioComercioUsado ?? 0, 'Mercancía que tus ventas tienen apartada, sobre lo que da el Mercado')}${barra('compra', total, a.espacioComercioOroUsado ?? 0, 'Oro que tus compras tienen apartado, sobre lo que da el Mercado')}</div>`
+    : '';
   const hay = (r: string): number => Math.floor(a.almacen?.[r]?.cantidad ?? 0);
-  const info = ayuda('mercado:ordenes', 'Una orden de <strong>venta</strong> ofrece recursos de tu almacén por oro; una de <strong>compra</strong> pide recursos pagando con el oro de la plaza. Lo que ofreces o pagas queda apartado en el espacio de comercio de tu Mercado hasta que se sirva, se borre o caduque; solo cabe una orden por recurso y sentido. Cualquiera de tu Facción (o de fuera) con una columna a la puerta puede tomarla en persona. Sin precio, se usa el de mercado.');
+  const info = ayuda('mercado:ordenes', 'Una orden de <strong>venta</strong> ofrece recursos de tu almacén por oro; una de <strong>compra</strong> pide recursos pagando con el oro de la plaza. Lo que ofreces queda apartado en el espacio de mercancía de tu Mercado, y el oro que pagas en el de oro, hasta que se sirva, se borre o caduque; solo cabe una orden por recurso y sentido. Cualquiera de tu Facción (o de fuera) con una columna a la puerta puede tomarla en persona. Sin precio, se usa el de mercado.');
   // Lo que hay en el almacén va primero (para vender); lo que falta, después y apagado (para pedirlo).
-  const casillas = [...RECURSOS_ORDEN.filter((r) => hay(r) > 0), ...RECURSOS_ORDEN.filter((r) => hay(r) <= 0)].map((r) => `<button class="orden-recurso${r === boleta.recurso ? ' elegido' : ''}${hay(r) > 0 ? '' : ' vacio'}" type="button" data-orden-recurso="${e(r)}" data-sentidos="${sentidos(r)}"${libres.includes(r) ? '' : ' hidden'} title="${e(`${RECURSO_NOMBRE[r] ?? r}: hay ${hay(r)}`)}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)}" aria-pressed="${r === boleta.recurso}">
+  const casillas = [...RECURSOS_ORDEN.filter((r) => hay(r) > 0), ...RECURSOS_ORDEN.filter((r) => hay(r) <= 0)].map((r) => `<button class="orden-recurso${r === boleta.recurso ? ' elegido' : ''}${hay(r) > 0 ? '' : ' vacio'}" type="button" data-orden-recurso="${e(r)}" data-venta="${casilla(r, 'venta')}" data-compra="${casilla(r, 'compra')}"${casilla(r, boleta.tipo) === 'oculta' ? ' hidden' : ''}${casilla(r, boleta.tipo) === 'apagada' ? ' disabled' : ''} title="${e(`${RECURSO_NOMBRE[r] ?? r}: hay ${hay(r)}`)}${casilla(r, 'compra') === 'apagada' ? e(' (almacén lleno)') : ''}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)}" aria-pressed="${r === boleta.recurso}">
       <span aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><small>${hay(r)}</small></button>`).join('');
   const boletaHtml = `<div class="orden-boleta ${boleta.tipo}">
       <input type="hidden" data-orden="tipo" value="${boleta.tipo}" /><input type="hidden" data-orden="recurso" value="${e(boleta.recurso)}" />
@@ -122,23 +135,40 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
   if (vistaOrden.ver === 'crear' && !reside) vistaOrden.ver = null;
   const ficha = (o: (typeof mias)[number]): string => {
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
-    return `<button type="button" class="orden-ficha ${o.tipo}${vistaOrden.ver === o.id ? ' elegida' : ''}" data-orden-ver="${e(o.id)}" aria-pressed="${vistaOrden.ver === o.id}" title="${e(`${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${RECURSO_NOMBRE[o.recurso] ?? o.recurso}: ver el detalle`)}">
+    const nombre = RECURSO_NOMBRE[o.recurso] ?? o.recurso;
+    return `<button type="button" class="orden-ficha ${o.tipo}${vistaOrden.ver === o.id ? ' elegida' : ''}" data-orden-ver="${e(o.id)}" aria-pressed="${vistaOrden.ver === o.id}" title="${e(`${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${nombre}: ver el detalle`)}">
       <span class="orden-ficha-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}<i>${o.tipo === 'venta' ? '▲' : '▼'}</i></span>
-      <span class="orden-ficha-cuerpo"><b>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${Math.floor(o.cantidad)}</b><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span><small>${Math.floor(o.cantidadCumplida)}/${Math.floor(o.cantidad)} · 🪙 ${precioTxt(o.precioUnitario)}</small></span>
+      <span class="orden-ficha-cuerpo"><b>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${e(nombre)}</b><span class="orden-ficha-avance"><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span><small>${Math.floor(o.cantidadCumplida)}/${Math.floor(o.cantidad)}</small></span>
+        <span class="orden-ficha-datos"><span title="Precio por unidad">🪙 ${precioTxt(o.precioUnitario)}</span><span title="${o.tipo === 'venta' ? 'Por cobrar' : 'Por pagar'}">${o.tipo === 'venta' ? '⬇' : '⬆'} 🪙 ${Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario)}</span><span title="Caduca en">⏳ ${falta(o.expiraEn, p)}</span></span></span>
     </button>`;
   };
   const detalle = (o: (typeof mias)[number]): string => {
+    // Un contrato sellado (Víctor, 2026-12-11, de las cinco propuestas la 4): la cuenta cantidad × precio = total, la barra de lo servido, apartado y ritmo, y al pie
+    // el ⏳ del juego con la vida de la orden, el lacre y romper el contrato. Todo sale de lo que trae la orden.
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
-    const fila = (k: string, v: string): string => `<div class="orden-detalle-fila"><span>${k}</span><strong>${v}</strong></div>`;
-    return `<div class="orden-detalle ${o.tipo}" data-orden-panel="${e(o.id)}"${vistaOrden.ver === o.id ? '' : ' hidden'}>
-      <div class="orden-elegido"><span class="orden-elegido-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}</span><strong>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</strong><button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button></div>
-      <span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span>
-      ${fila(o.tipo === 'venta' ? 'Vendido' : 'Comprado', `${Math.floor(o.cantidadCumplida)} de ${Math.floor(o.cantidad)}`)}
-      ${fila('Precio', `🪙 ${precioTxt(o.precioUnitario)} c/u`)}
-      ${fila(o.tipo === 'venta' ? 'Cobrarás por lo que queda' : 'Pagarás por lo que queda', `🪙 ${Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario)}`)}
-      ${o.apartado ? fila('Apartado', o.tipo === 'venta' ? `${Math.floor(o.apartado)} ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}` : `🪙 ${Math.floor(o.apartado)}`) : ''}
-      ${fila('Caduca en', falta(o.expiraEn, p))}
-      ${puedeBorrar ? `<div class="orden-pie"><span class="orden-total">Lo apartado vuelve al almacén</span><button class="btn-secondary btn-chico" type="button" data-orden-borrar="${e(o.id)}" aria-label="Borrar la orden">✕ Borrar</button></div>` : ''}
+    const icono = RECURSO_ICONO[o.recurso] ?? '📦';
+    const nombre = e(RECURSO_NOMBRE[o.recurso] ?? o.recurso);
+    const venta = o.tipo === 'venta';
+    const vida = Math.max(0, p.instante - o.creadoEn), plazo = Math.max(1, o.expiraEn - o.creadoEn);
+    const arena = Math.min(1, vida / plazo);
+    const ritmo = vida >= 60_000 ? Math.round((o.cantidadCumplida / vida) * 3_600_000) : null;
+    const oro = (n: number): string => String(Math.round(n));
+    const pieza = (ico: string, cifra: string, que: string, clase = ''): string => `<div class="contrato-pieza${clase}"><span class="contrato-ico">${ico}</span><b>${cifra}</b><small>${que}</small></div>`;
+    return `<div class="orden-detalle contrato ${o.tipo}" data-orden-panel="${e(o.id)}"${vistaOrden.ver === o.id ? '' : ' hidden'}>
+      <button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button>
+      <h4 class="contrato-titulo">${venta ? '▲ Contrato de venta' : '▼ Contrato de compra'}</h4>
+      <div class="contrato-cuenta">${pieza(icono, String(Math.floor(o.cantidad)), nombre, ' grande')}<span class="contrato-op">×</span>${pieza('🪙', precioTxt(o.precioUnitario), 'c/u')}<span class="contrato-op">=</span>${pieza('🏛️', oro(o.cantidad * o.precioUnitario), 'total')}</div>
+      <div class="contrato-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i><span><strong>${Math.floor(o.cantidadCumplida)}</strong> / ${Math.floor(o.cantidad)} ${venta ? 'vendido' : 'comprado'} · ${Math.round(hecho * 100)} %</span></div>
+      <div class="contrato-ley"><span>✅ <b>${oro(o.cantidadCumplida * o.precioUnitario)}</b> ${venta ? 'cobrado' : 'pagado'}</span><span>💰 <b>${oro((o.cantidad - o.cantidadCumplida) * o.precioUnitario)}</b> ${venta ? 'por cobrar' : 'por pagar'}</span></div>
+      <div class="contrato-filas">
+        <div title="Apartado del almacén para esta orden: si la borras, vuelve"><b>${Math.floor(o.apartado ?? 0)}</b><small>${venta ? icono : '🪙'} apartado</small></div>
+        <div title="Unidades servidas por hora desde que se puso"><b>${ritmo === null ? '—' : `${ritmo}/h`}</b><small>📈 ritmo</small></div>
+      </div>
+      <div class="contrato-pie">
+        <div class="contrato-reloj" title="Lo que lleva en pie, sobre todo su plazo"><span aria-hidden="true">⏳</span><div><b>Lleva ${lleva(o.creadoEn, p)}</b><small>quedan ${falta(o.expiraEn, p)}</small><span class="contrato-vida"><i style="width:${(arena * 100).toFixed(1)}%"></i></span></div></div>
+        <span class="contrato-lacre" aria-hidden="true">${icono}</span>
+        ${puedeBorrar ? `<button class="contrato-romper" type="button" data-orden-borrar="${e(o.id)}" aria-label="Borrar la orden" title="Se borra la orden y lo apartado vuelve al almacén">Romper el contrato</button>` : '<span></span>'}
+      </div>
     </div>`;
   };
   const nueva = reside ? `<button type="button" class="orden-ficha orden-nueva${vistaOrden.ver === 'crear' ? ' elegida' : ''}" data-orden-ver="crear" aria-pressed="${vistaOrden.ver === 'crear'}" title="Colocar una orden nueva"><span class="orden-ficha-icono">＋</span><span class="orden-ficha-cuerpo"><b>Nueva orden</b></span></button>` : '';
@@ -175,10 +205,11 @@ export function cablearOrdenes(raiz: HTMLElement, a: Asentamiento, ejecutar: Eje
     raiz.querySelectorAll<HTMLButtonElement>('[data-orden-tipo]').forEach((x) => { x.classList.toggle('elegido', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     raiz.querySelector('.orden-boleta')?.classList.remove('venta', 'compra');
     raiz.querySelector('.orden-boleta')?.classList.add(boleta.tipo);
-    // el recurso que ya tiene orden de este sentido no se ofrece; si era el elegido, pasa al primero que quede
+    // cada casilla, como la deja `casillaDeOrden` para este sentido; si la elegida ya no vale, pasa a la primera libre
     const casillas = Array.from(raiz.querySelectorAll<HTMLButtonElement>('[data-orden-recurso]'));
-    casillas.forEach((x) => { x.hidden = !x.dataset.sentidos!.split(' ').includes(boleta.tipo); });
-    if (casillas.find((x) => x.dataset.ordenRecurso === boleta.recurso)?.hidden) casillas.find((x) => !x.hidden)?.click();
+    casillas.forEach((x) => { const c = x.dataset[boleta.tipo]; x.hidden = c === 'oculta'; x.disabled = c === 'apagada'; });
+    const elegida = casillas.find((x) => x.dataset.ordenRecurso === boleta.recurso);
+    if (!elegida || elegida.hidden || elegida.disabled) casillas.find((x) => !x.hidden && !x.disabled)?.click();
     const colocar = raiz.querySelector('[data-orden-colocar]');
     if (colocar) colocar.textContent = boleta.tipo === 'venta' ? 'Poner a la venta' : 'Pedir';
     total();
