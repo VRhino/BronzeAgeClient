@@ -107,16 +107,34 @@ export const historialDeAvisos = (): readonly EntradaAviso[] => historial;
 export const avisosNoLeidos = (): number => historial.filter((a) => !a.leido).length;
 export const hayPeligroSinLeer = (): boolean => historial.some((a) => !a.leido && a.clase === 'peligro');
 /** Marca como leído todo, solo lo urgente, o una categoría (sin los urgentes, que viven en su propia sección). */
-export function marcarAvisosLeidos(que: 'todos' | 'urgentes' | CategoriaAviso = 'todos'): void {
-  const toca = (a: EntradaAviso) => que === 'todos' || (que === 'urgentes' ? a.urgente : !a.urgente && a.categoria === que);
-  const pendientes = historial.filter((a) => !a.leido && toca(a));
+type Seccion = 'todos' | 'urgentes' | CategoriaAviso;
+const deSeccion = (a: EntradaAviso, que: Seccion): boolean => que === 'todos' || (que === 'urgentes' ? a.urgente : !a.urgente && a.categoria === que);
+export function marcarAvisosLeidos(que: Seccion = 'todos'): void {
+  const pendientes = historial.filter((a) => !a.leido && deSeccion(a, que));
   if (pendientes.length === 0) return;
   pendientes.forEach((a) => { a.leido = true; });
   guardar();
   oyentes.forEach((cb) => cb());
 }
 
-/** Quita un aviso del historial (la × de las tarjetas urgentes). */
+/** Marca como leído un solo aviso (al pulsar su fila). */
+export function marcarAvisoLeido(i: number): void {
+  if (!historial[i] || historial[i]!.leido) return;
+  historial[i]!.leido = true;
+  guardar();
+  oyentes.forEach((cb) => cb());
+}
+
+/** Borra los avisos ya leídos de una sección (o todos). */
+export function borrarAvisosLeidos(que: Seccion): void {
+  const quedan = historial.filter((a) => !(a.leido && deSeccion(a, que)));
+  if (quedan.length === historial.length) return;
+  historial = quedan;
+  guardar();
+  oyentes.forEach((cb) => cb());
+}
+
+/** Quita un aviso del historial (la × de su fila). */
 export function borrarAviso(i: number): void {
   if (!historial[i]) return;
   historial.splice(i, 1);

@@ -66,29 +66,36 @@ export function vigilarPieArriba(pantalla: HTMLElement | null): void {
 
 // Dos modos (Víctor, 2026-11-03): mientras el jugador no elija, la barra va sola y enseña lo que la plaza tiene (más de 0), hasta 8, en el orden en
 // que fue llegando: un recurso nuevo entra al final si queda sitio y uno que se acaba sale; con 8 a la vista, el noveno no entra hasta que salga
-// otro. En cuanto el jugador pone o quita uno en la ventana del Almacén, manda su elección (la misma para todas las plazas) y la barra deja de
-// cambiar sola; «Que vaya sola» la devuelve al modo automático.
-const CLAVE_BARRA = 'bronzeage:barra-almacen-elegida';
+// otro. En cuanto el jugador pone o quita uno en la ventana del Almacén, manda su elección (la de ESA plaza: cada plaza guarda la suya) y su barra deja
+// de cambiar sola; «Que vaya sola» devuelve esa plaza al modo automático.
+const CLAVE_BARRA = 'bronzeage:barra-almacen-por-plaza';
 
-/** La elección del jugador (de este navegador; el motor no guarda nada de esto), en su orden; `null` si no ha elegido: la barra va sola. */
-function eleccionGuardada(): string[] | null {
-  if (memoria !== undefined) return memoria;
+/** Las elecciones del jugador por plaza (de este navegador; el motor no guarda nada de esto), cada una en su orden; una plaza sin entrada va sola.
+ * También si el navegador no deja guardar (dura hasta recargar); `undefined`: aún no se ha mirado. */
+let memoria: Record<string, string[]> | undefined;
+
+function elecciones(): Record<string, string[]> {
+  if (memoria) return memoria;
+  memoria = {};
   try {
     const guardado = JSON.parse(localStorage.getItem(CLAVE_BARRA) ?? 'null') as unknown;
-    if (Array.isArray(guardado)) return guardado.filter((r): r is string => typeof r === 'string' && r in RECURSO_NOMBRE).slice(0, MAX_BARRA_ALMACEN);
+    if (guardado && typeof guardado === 'object' && !Array.isArray(guardado)) {
+      for (const [id, l] of Object.entries(guardado)) {
+        if (Array.isArray(l)) memoria[id] = l.filter((r): r is string => typeof r === 'string' && r in RECURSO_NOMBRE).slice(0, MAX_BARRA_ALMACEN);
+      }
+    }
   } catch { /* sin almacenamiento: va sola */ }
-  return null;
+  return memoria;
 }
 
-function guardarBarra(lista: string[] | null): void {
-  try {
-    if (lista) localStorage.setItem(CLAVE_BARRA, JSON.stringify(lista));
-    else localStorage.removeItem(CLAVE_BARRA);
-  } catch { /* sin almacenamiento: dura hasta recargar */ }
-  memoria = lista;
+/** La elección del jugador para esa plaza, en su orden; `null` si no ha elegido: su barra va sola. */
+const eleccionGuardada = (id: string): string[] | null => elecciones()[id] ?? null;
+
+function guardarBarra(id: string, lista: string[] | null): void {
+  const todas = elecciones();
+  if (lista) todas[id] = lista; else delete todas[id];
+  try { localStorage.setItem(CLAVE_BARRA, JSON.stringify(todas)); } catch { /* sin almacenamiento: dura hasta recargar */ }
 }
-/** Lo elegido, también si el navegador no deja guardar (dura hasta recargar); `undefined`: aún no se ha mirado. */
-let memoria: string[] | null | undefined;
 
 /** Lo que la barra automática enseña en cada plaza, en el orden en que llegó (en memoria: al recargar se rehace en el orden de siempre). */
 const automatica = new Map<string, string[]>();
@@ -107,21 +114,21 @@ function barraAutomatica(a: Asentamiento): string[] {
 
 /** Los recursos de la barra de esta plaza: los que eligió el jugador o, si no eligió, los de la barra automática. */
 export function recursosDeLaBarra(a: Asentamiento): string[] {
-  return eleccionGuardada() ?? barraAutomatica(a);
+  return eleccionGuardada(a.id) ?? barraAutomatica(a);
 }
 
-/** ¿La barra va sola (el jugador no ha elegido)? */
-export function barraAutomaticaActiva(): boolean {
-  return eleccionGuardada() === null;
+/** ¿La barra de esta plaza va sola (el jugador no ha elegido en ella)? */
+export function barraAutomaticaActiva(a: Asentamiento): boolean {
+  return eleccionGuardada(a.id) === null;
 }
 
 /** Pone o quita un recurso de la barra; la primera vez parte de lo que se ve ahora, y desde ahí manda el jugador. `false` si ya hay
  * `MAX_BARRA_ALMACEN` y se quería poner otro. */
 export function alternarRecursoDeLaBarra(a: Asentamiento, recurso: string): boolean {
   const lista = recursosDeLaBarra(a);
-  if (lista.includes(recurso)) { guardarBarra(lista.filter((r) => r !== recurso)); return true; }
+  if (lista.includes(recurso)) { guardarBarra(a.id, lista.filter((r) => r !== recurso)); return true; }
   if (lista.length >= MAX_BARRA_ALMACEN) return false;
-  guardarBarra([...lista, recurso]);
+  guardarBarra(a.id, [...lista, recurso]);
   return true;
 }
 
@@ -211,7 +218,7 @@ export function htmlAlmacenPie(a: Asentamiento, esc: Escapar): string {
     const llenado = capacidad > 0 ? (cantidad / capacidad) * 100 : 0;
     return pieza(RECURSO_ICONO[recurso] ?? '📦', miles(cantidad), llenado, RECURSO_NOMBRE[recurso] ?? recurso,
       [`${miles(cantidad)}${capacidad > 0 ? ` de ${miles(capacidad)}` : ''}`, 'Clic: el almacén entero y qué se ve aquí'], llenado >= 90 ? 'lleno' : '', esc);
-  }).join('') || `<span class="asent-pie-vacio">${barraAutomaticaActiva() ? 'Almacén vacío' : 'Elige qué ver'}</span>`;
+  }).join('') || `<span class="asent-pie-vacio">${barraAutomaticaActiva(a) ? 'Almacén vacío' : 'Elige qué ver'}</span>`;
   // cuántos van, para repartirlos en una fila o en dos iguales (`--n`, `--n2`) cuando la barra va arriba
   const n = Math.max(1, lista.length);
   return grupo('almacen', 'Almacén', piezas, ` data-abrir-almacen role="button" tabindex="0" title="Abrir el Almacén" style="--n:${n};--n2:${Math.ceil(n / 2)}"`);
@@ -225,7 +232,7 @@ let eleccionConTodos = false;
 export function htmlEleccionBarra(a: Asentamiento, esc: Escapar): string {
   const lista = recursosDeLaBarra(a);
   fijarPlazaDelTip(a);
-  const sola = barraAutomaticaActiva();
+  const sola = barraAutomaticaActiva(a);
   const orden = Object.keys(RECURSO_ICONO);
   const almacen = Object.entries(a.almacen ?? {});
   const conAlgo = almacen.filter(([, x]) => x.cantidad >= 1).map(([r]) => r);
@@ -245,7 +252,7 @@ export function htmlEleccionBarra(a: Asentamiento, esc: Escapar): string {
   const verTodos = ocultos || eleccionConTodos
     ? `<button type="button" class="btn-secondary barra-todos" data-barra-todos aria-pressed="${eleccionConTodos}">${eleccionConTodos ? 'Solo los que hay' : 'Mostrar todos'}</button>` : '';
   return `<div class="obra-titulo"><span class="faction-kicker">En la barra de arriba</span><span class="obra-chip${lleno ? ' activa' : ''}">${lista.length}/${MAX_BARRA_ALMACEN}</span>`
-    + `${sola ? `<span class="obra-chip" title="Enseña lo que tiene la plaza, hasta ${MAX_BARRA_ALMACEN}, y lo nuevo entra si queda sitio. Si pones o quitas uno, manda tu elección.">Automática</span>` : `<button type="button" class="btn-secondary barra-sola" data-barra-sola title="La has elegido tú (hasta ${MAX_BARRA_ALMACEN}, la misma en todas tus plazas, guardada en este navegador). Pulsa para que vaya sola.">Que vaya sola</button>`}${verTodos}</div>
+    + `${sola ? `<span class="obra-chip" title="Enseña lo que tiene la plaza, hasta ${MAX_BARRA_ALMACEN}, y lo nuevo entra si queda sitio. Si pones o quitas uno, manda tu elección.">Automática</span>` : `<button type="button" class="btn-secondary barra-sola" data-barra-sola title="La has elegido tú (hasta ${MAX_BARRA_ALMACEN}, solo en esta plaza, guardada en este navegador). Pulsa para que vaya sola.">Que vaya sola</button>`}${verTodos}</div>
     ${htmlInterruptorEstado()}
     <div class="barra-elecciones">${recursos.map(chip).join('') || '<span class="asent-pie-vacio">El almacén está vacío.</span>'}</div>`;
 }
@@ -265,7 +272,7 @@ export function cablearEleccionBarra(raiz: HTMLElement, a: Asentamiento, alCambi
     else avisar(`La barra ya lleva ${MAX_BARRA_ALMACEN} recursos: quita uno antes de poner otro.`);
   }));
   raiz.querySelector('[data-barra-estado]')?.addEventListener('click', () => { fijarEstadoVisible(!estadoVisible()); alCambiar(); });
-  raiz.querySelector('[data-barra-sola]')?.addEventListener('click', () => { guardarBarra(null); alCambiar(); });
+  raiz.querySelector('[data-barra-sola]')?.addEventListener('click', () => { guardarBarra(a.id, null); alCambiar(); });
   raiz.querySelector('[data-barra-todos]')?.addEventListener('click', () => { eleccionConTodos = !eleccionConTodos; alCambiar(); });
 }
 
