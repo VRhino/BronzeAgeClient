@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.19] — 2026-12-11 · Batallas en el mapa · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Mientras dura una batalla, en el mapa se ve la batalla en su sitio, y no los héroes ni las tropas que luchan dentro. Al acabar, la batalla desaparece y vuelven a verse y a poder moverse.
+- Arreglado: si una batalla se perdía del todo, los héroes se quedaban a la vista en el mapa sin poder moverse durante media hora. Ahora salen de ella al momento, con todas sus tropas y sin heridas.
+
+- `src/motor/proyeccion.ts`: `batallas` ya no va vacío (resto del paso al motor en Rust): las batallas convocando, asignadas o en curso,
+  con su punto, contexto, bandos y `ladoPropio`; las columnas de su `bloqueo_ejercito_ids` no se ven (las ajenas no se listan y las propias
+  llevan `enBatalla`, que saltan `mundo3d/estado.ts` y `render.ts`). Prueba en `pruebas/batallasEnElMapa.test.ts`.
+- `servidor-batalla/rele.ts`: con la batalla perdida manda `salidasSinCastigo` (`batalla.ts`): cada héroe sale desconectado, sin derrota y
+  con sus escuadras enteras, y el motor los suelta en el acto; la batalla se queda en fallida al vencer su plazo (shortcut: el campamento
+  de bandidos sigue apartado hasta entonces).
+
 ## [0.257.18] — 2026-12-11 · Batallas: cortes de conexión · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

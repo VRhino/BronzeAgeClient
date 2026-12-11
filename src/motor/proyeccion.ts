@@ -9,6 +9,7 @@ import type { Almacen, Cuerpo, CuerpoDe } from '../contrato/almacen';
 import type { Punto, Ritmo, Cantidades, ParadaEncargo, ObjetivoMercenario } from '../contrato/gen/bronzeage/v1/common_pb';
 import { TipoEntidad } from '../contrato/gen/bronzeage/v1/common_pb';
 import * as pb from '../contrato/gen/bronzeage/v1/entities_pb';
+import { EstadoBatalla, LadoId, type BattleSide } from '../contrato/gen/bronzeage/v1/battle_pb';
 import type { Bienvenida } from '../contrato/gen/bronzeage/v1/session_pb';
 import type { ProyeccionJugador, PartidaSinHeroe } from '../apiCliente';
 import type * as d from '../tiposDominio';
@@ -743,7 +744,29 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
   for (const e of [...deAmbito('VISTA:', 'ejercito'), ...deAmbito('FACCION:', 'ejercito'), ...deAmbito('HEROE:', 'ejercito')]) ejercitosTodos.set(e.id, e);
   const esPropio = (e: pb.Ejercito) => (faccionId ? e.faccionId === faccionId : false) || e.participantes.some((p) => p.heroeId === heroeId);
   const ejercitosPropios = [...ejercitosTodos.values()].filter(esPropio);
-  const ejercitosAjenos = [...ejercitosTodos.values()].filter((e) => !esPropio(e) && !e.dentroDe);
+  // las batallas activas del mapa y las columnas que tienen apartadas: mientras dura, se ve la batalla y no ellas
+  const ESTADOS: Partial<Record<EstadoBatalla, d.BatallaVisible['estado']>> = {
+    [EstadoBatalla.BATALLA_CONVOCANDO]: 'convocando', [EstadoBatalla.BATALLA_ASIGNADA]: 'asignada', [EstadoBatalla.BATALLA_EN_CURSO]: 'en_curso',
+  };
+  const lado = (l: LadoId | undefined) => (l === LadoId.ATACANTE ? 'atacante' as const : l === LadoId.DEFENSOR ? 'defensor' as const : undefined);
+  const batallas = deAmbito('', 'batalla').flatMap((b): d.BatallaVisible[] => {
+    const estado = ESTADOS[b.estado];
+    if (!estado || !b.punto) return [];
+    const c = b.ticket?.contextoEstrategico?.tipo;
+    const contexto = {
+      tipo: (c?.case ?? '').replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`),
+      ...(c?.case === 'asedio' ? { asentamientoId: c.value.asentamientoId } : {}),
+      ...(c?.case === 'campoAbierto' ? { columnas: c.value.solitarios ? 'solitarios' : 'ejercitos' } : {}),
+    };
+    const bando = (l: 'atacante' | 'defensor', s: BattleSide | undefined) => ({
+      faccionId: s?.faccionId ?? null, capacidadMaxima: s?.capacidadMaxima ?? 0,
+      heroes: (s?.participantes.length ?? 0) + b.incorporaciones.filter((i) => lado(i.lado) === l).length,
+    });
+    const propio = lado(b.ladoPropio);
+    return [{ battleId: b.id, estado, contexto, punto: punto(b.punto), bandos: { atacante: bando('atacante', b.ticket?.atacante), defensor: bando('defensor', b.ticket?.defensor) }, ...(propio ? { ladoPropio: propio } : {}) }];
+  });
+  const enBatalla = new Map(deAmbito('', 'batalla').filter((b) => ESTADOS[b.estado]).flatMap((b) => b.bloqueoEjercitoIds.map((e) => [e, b.id] as const)));
+  const ejercitosAjenos = [...ejercitosTodos.values()].filter((e) => !esPropio(e) && !e.dentroDe && !enBatalla.has(e.id));
 
   const caravanasTodas = new Map<string, pb.Caravana>();
   for (const x of [...deAmbito('VISTA:', 'caravana'), ...deAmbito('FACCION:', 'caravana'), ...deAmbito('HEROE:', 'caravana')]) caravanasTodas.set(x.id, x);
@@ -806,7 +829,10 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       : { tamanoCelda: 5, columnas: 0, filas: 0, celdas: '', visibles: '' },
     territorioPorEjercito,
     caravanas: caravanasPropias.map((x) => caravana(x, ahora)),
-    ejercitos: ejercitosPropios.map((e) => ejercito(e, ahora)),
+    ejercitos: ejercitosPropios.map((e) => {
+      const x = ejercito(e, ahora), b = enBatalla.get(e.id);
+      return b ? { ...x, enBatalla: b } : x;
+    }),
     // Los ejércitos que se preparan dentro (`Convocatoria`, la manda el motor a los de la Facción). La tropa de cada integrante solo se
     // detalla si sus escuadras se conocen (las tuyas); de las de otro héroe, su tropa (`tropaIds`, motor 3cfd61e).
     convocatorias: deAmbito('', 'convocatoria').filter((v) => v.lugarId === lugarDelHeroe || v.integrantes.some((i) => i.heroeId === heroeId)).map((v) => {
@@ -978,7 +1004,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     })(),
     titulos: deAmbito('VISTA:', 'titulo').map((t) => ({ tituloId: t.tituloId, nombre: t.nombre, poseedorId: t.poseedorId, valorMetrica: mil(t.valorMetrica) })),
     trazadoPorAsentamiento,
-    batallas: [],
+    batallas,
   };
   return proyeccion;
 }

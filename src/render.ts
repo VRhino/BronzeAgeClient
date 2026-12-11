@@ -972,7 +972,7 @@ export function pintarTerreno(
   ctx.lineWidth = anchoRuta;
   ctx.setLineDash(trazoRuta);
   // Una columna que entró en un lugar no está en el mapa (`dentroDe`): ni su ruta ni su rombo.
-  const enElMapa = (proyeccion.ejercitos || []).filter((e) => !e.dentroDe);
+  const enElMapa = (proyeccion.ejercitos || []).filter((e) => !e.dentroDe && !e.enBatalla);
   for (const ejercito of enElMapa) {
     // Estacionado acampo: no tiene trayecto pendiente que ensenar. Marchando y regresando si.
     if (ejercito.estado === 'estacionado' || !ejercito.ruta || ejercito.ruta.length < 2) continue;

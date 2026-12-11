@@ -2,8 +2,8 @@
 // el despliegue automático de la fase 0 y el `BattleResult` que pasa el checklist del motor (Batalla_Unity_Ciclo §8.5).
 import { create } from '@bufbuild/protobuf';
 import {
-  BattleResultSchema, LadoId, RazonVictoria,
-  type BattleParticipantSnapshot, type BattleResult, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla, type SquadSnapshot,
+  BattleResultSchema, LadoId, MotivoSalida, RazonVictoria, SalidaBatallaSchema,
+  type BattleParticipantSnapshot, type BattleResult, type SalidaBatalla, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla, type SquadSnapshot,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
 import type { Lado } from './protocolo';
@@ -209,6 +209,16 @@ export function bajasPorEscuadra(
 export function escuadrasDeLaSalida(t: BattleTicket, incorporaciones: IncorporacionBatalla[], batalla: Batalla, heroe: string): { squadId: string; supervivientes: number; muertos: number }[] {
   const suyas = new Set(participantesDe(t, incorporaciones).find(({ p }) => p.heroeId === heroe)?.p.escuadras.map((e) => e.squadId));
   return bajasPorEscuadra(t, incorporaciones, batalla).filter((e) => suyas.has(e.squadId)).map(({ squadId, supervivientes, muertos }) => ({ squadId, supervivientes, muertos }));
+}
+
+/** Una batalla que se perdió (el servidor de batallas cayó): cada héroe sale como desconectado, sin derrota y con sus escuadras enteras. El
+ * motor los suelta en el acto, sin bajas ni heridas, y la batalla se queda en «fallida» al vencer su plazo. */
+export function salidasSinCastigo(t: BattleTicket, a: BattleServerAssignment, incorporaciones: IncorporacionBatalla[]): SalidaBatalla[] {
+  return participantesDe(t, incorporaciones).map(({ p }) => create(SalidaBatallaSchema, {
+    schemaVersion: 1, battleId: t.battleId, ticketRevision: t.ticketRevision, intentoAsignacionId: a.intentoAsignacionId,
+    heroeId: p.heroeId, motivo: MotivoSalida.SALIDA_DESCONEXION, derrotado: false,
+    escuadras: p.escuadras.map((e) => ({ squadId: e.squadId, supervivientes: e.efectivosAutorizados, muertos: 0 })),
+  }));
 }
 
 /** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, con `tiempo_agotado`, gana el defensor. */

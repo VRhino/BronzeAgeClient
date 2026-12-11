@@ -3,8 +3,8 @@
 // con varias tropas, tamaños y niveles, con las cifras reales de los datos de juego (`pruebas/plaza/datos.json`).
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, test } from 'vitest';
-import { BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, LadoId } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { bajasPorEscuadra, crearBatalla, datosDe, escuadrasDeLaSalida, incorporar, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
+import { BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, LadoId, MotivoSalida } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { bajasPorEscuadra, crearBatalla, datosDe, escuadrasDeLaSalida, incorporar, resolverConNumeros, resultadoDe, salidasSinCastigo } from '../servidor-batalla/batalla';
 import { final, paso } from '../servidor-batalla/reglas';
 import datosJson from './plaza/datos.json';
 import type { Spawns } from '../src/batalla/campo/generador';
@@ -78,6 +78,21 @@ test('quien sale lleva sus escuadras con sus bajas, no las de su mercenario; el 
   expect(bajas.map((e) => e.squadId)).toEqual(['e-m', 'e-bea']);
   const r = resultadoDe(t, create(BattleServerAssignmentSchema, {}), [], 'defensor', 'aniquilacion', bajas, 0, 1, 'v', salidos);
   expect(r.porHeroe.map((h) => h.heroeId)).toEqual(['m', 'bea']);
+});
+
+test('una batalla perdida saca a cada héroe, también al que se unió, sin derrota y con sus escuadras enteras', () => {
+  const t = create(BattleTicketSchema, {
+    battleId: 'perdida', ticketRevision: 2,
+    atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [{ squadId: 'e-ana', heroeId: 'ana', tropaId: 'milicia_lanceros', efectivosAutorizados: 10, nivel: 1, moral: 100n }] }] },
+    defensor: { participantes: [{ heroeId: 'bot', esBot: true, escuadras: [] }] },
+  });
+  const unido = create(IncorporacionBatallaSchema, { lado: LadoId.DEFENSOR, participante: { heroeId: 'bea', esBot: false, escuadras: [{ squadId: 'e-bea', heroeId: 'bea', tropaId: 'milicia_lanceros', efectivosAutorizados: 7, nivel: 1, moral: 100n }] } });
+  const s = salidasSinCastigo(t, create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i9' }), [unido]);
+  expect(s.map((x) => [x.heroeId, x.motivo, x.derrotado, x.ticketRevision, x.intentoAsignacionId, x.escuadras.map((e) => [e.squadId, e.supervivientes, e.muertos])])).toEqual([
+    ['ana', MotivoSalida.SALIDA_DESCONEXION, false, 2, 'i9', [['e-ana', 10, 0]]],
+    ['bot', MotivoSalida.SALIDA_DESCONEXION, false, 2, 'i9', []],
+    ['bea', MotivoSalida.SALIDA_DESCONEXION, false, 2, 'i9', [['e-bea', 7, 0]]],
+  ]);
 });
 
 describe('el lote IA contra IA frente a los números (decisión 10)', () => {

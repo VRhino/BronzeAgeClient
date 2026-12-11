@@ -6,8 +6,9 @@
 // 2. Sin ningún humano, la resuelve con números en el acto (§3.11).
 // 3. Con humanos, se la pasa al servidor de batallas (`BATALLAS`/rele/<battleId>, con `SECRETO_RELE`) y le devuelve al lanzador su resultado.
 // 4. Cuando el motor acusa el resultado, sale.
-// 5. Si pierde el servidor de batallas a mitad, reintenta 5 veces cada 3 s; si el servidor ya no la tiene (se reinició) o fallan todos, sale
-//    sin resultado y el motor la da por fallida al vencer su plazo, sin que nadie pierda nada.
+// 5. Si pierde el servidor de batallas a mitad, reintenta 5 veces cada 3 s; si el servidor ya no la tiene (se reinició) o fallan todos, saca
+//    a cada héroe sin castigo (`salidasSinCastigo`: libres en el acto, con sus escuadras enteras) y sale sin resultado: el motor la da por
+//    fallida al vencer su plazo, sin que nadie pierda nada.
 //
 // Los datos de juego (tropas, poder, varianza) los pide al motor (`GET /v1/datos`), en `LANZADOR_MOTOR`, que hereda del lanzador.
 import { connect } from 'node:net';
@@ -19,7 +20,7 @@ import {
   type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { MensajeDeServidorDeBatallaSchema, MensajeParaProcesoDeBatallaSchema } from '../src/contrato/gen/bronzeage/v1/session_pb';
-import { datosDe, resolverConNumeros, VERSION_SERVIDOR, type DatosDeBatalla } from './batalla';
+import { datosDe, resolverConNumeros, salidasSinCastigo, VERSION_SERVIDOR, type DatosDeBatalla } from './batalla';
 import { PERDIDA } from './protocolo';
 
 /** Lo que el relé le dice al servidor de batallas y lo que este le contesta (JSON; lo de protobuf, en binario y base64). */
@@ -69,7 +70,10 @@ async function empezar(t: BattleTicket, a: BattleServerAssignment): Promise<void
   }
   let conectado = false, conResultado = false, fallos = 0;
   const perdida = (por: string) => {
-    log(`batalla perdida (${por}): sin resultado, el motor la da por fallida`);
+    // shortcut: el campamento de bandidos (sin héroe) sigue apartado hasta que el motor la vence por su plazo; con una salida «sin resultado» en el motor, cerrarla en el acto
+    const salidas = salidasSinCastigo(t, a, incorporaciones);
+    for (const s of salidas) mandar({ case: 'salida', value: s });
+    log(`batalla perdida (${por}): ${salidas.length} héroes fuera sin castigo; sin resultado, el motor la da por fallida`);
     socket.end();
   };
   const conectar = () => {
