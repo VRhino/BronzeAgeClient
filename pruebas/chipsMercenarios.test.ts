@@ -60,8 +60,10 @@ describe('5.5: pagar con', () => {
     expect(conVale).toContain('data-merc-trabajo="servicio_personal"');
     expect(conVale).toContain('gratis con tu vale');
     const conAlmacen = htmlTablonMercenarios(proy(), tablon as never, e, undefined, region('almacen') as never);
-    expect(conAlmacen).toContain('💰');
-    expect(conAlmacen).toContain('Para ti se paga con tus monedas');
+    // Con el almacén, «Para mí» no se ofrece y las tarifas van en oro (fallo de Víctor, 2026-12-11: salían en monedas al Gobernador).
+    expect(conAlmacen).not.toContain('data-merc-trabajo="servicio_personal"');
+    expect(conAlmacen).not.toContain(' 💰</strong>');
+    expect(conAlmacen).toContain(' 🪙</strong>');
   });
   test('el mercado del campamento: almacén o carro, con su oro', () => {
     const p = proy();

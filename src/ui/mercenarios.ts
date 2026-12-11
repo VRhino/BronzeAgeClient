@@ -401,6 +401,10 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   const alcanzables: Record<string, Opcion[]> = Object.fromEntries(TRABAJOS.map((t) => [t, porCercania(p, candidatos[t]!.filter((x) => puestoParaFirmar(p, yo, t, x)))]));
   // «Para mí» (entrada 82): cualquier jugador, con Facción o sin ella, si le queda plaza en el Séquito; el primero de la fila.
   alcanzables['servicio_personal'] = plazasLibres(p.heroe) > 0 ? [{ valor: `heroeId:${p.heroeId}`, etiqueta: 'Tú' }] : [];
+  // Desde la taberna el almacén de la plaza no paga tu Séquito (§3.4): pagando con él, «Para mí» no se ofrece y las tarifas salen en oro.
+  const conAlmacen = !!region && !!fuente && fuente.vale === undefined && fuente.pagarCon !== 'monedas';
+  const personalSinAlmacen = conAlmacen && alcanzables['servicio_personal'].length > 0;
+  if (conAlmacen) alcanzables['servicio_personal'] = [];
   // Solo se muestra lo que se puede hacer (regla de Víctor): los trabajos que alguno de tus cargos alcanza. Herido o sin ninguno, ni
   // trabajos ni objetivo ni botón: la línea de abajo dice por qué. Si lo elegido ya no se puede, vale el primero que sí.
   const disponibles = ['servicio_personal', ...TRABAJOS].filter((t) => alcanzables[t]!.length);
@@ -409,7 +413,6 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   const puede = !herido && disponibles.length > 0;
   // Para ti, desde la taberna, se paga con tus monedas o con tu vale (§3.4, §5.1): nunca con el almacén de la plaza.
   const personal = trabajo === 'servicio_personal';
-  const conMonedas = personal && region && fuente?.vale === undefined && fuente?.pagarCon !== 'monedas';
   if (personal && region && fuente?.vale === undefined) fuente = region.fuentes.find((f) => f.pagarCon === 'monedas');
   const carro = fuente?.saldo ?? 0, enMonedas = fuente?.enMonedas ?? false;
   // Con el vale la firma sale gratis, pero solo la de sus días: ni otro plazo ni el permanente.
@@ -434,7 +437,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   const firma = primero ? puestoParaFirmar(p, yo, trabajo, primero) : null;
   const elegido = conVale ? precio(fuente!.vale) : trabajo === 'permanente' ? precio(undefined) : precio(el.plazo);
   const motivo = herido ? 'Está herido: espera a que sane.'
-    : !puede ? (p.faccionId === null ? 'Tu Séquito no tiene plaza libre: sin Facción solo se contrata para ti.' : (yo.rey || yo.embajador) && !yo.resideEnPlaza ? SIN_PLAZA : 'Tu Séquito está lleno y ninguno de tus cargos puede firmarle un trabajo sobre algo que tengas a la vista.')
+    : !puede ? (personalSinAlmacen ? 'El almacén de la plaza no paga tu Séquito: para contratar para ti, paga con tus monedas o con tu vale.' : p.faccionId === null ? 'Tu Séquito no tiene plaza libre: sin Facción solo se contrata para ti.' : (yo.rey || yo.embajador) && !yo.resideEnPlaza ? SIN_PLAZA : 'Tu Séquito está lleno y ninguno de tus cargos puede firmarle un trabajo sobre algo que tengas a la vista.')
       : !fuente ? (personal && region ? 'Desde la taberna, para ti se paga solo con tus monedas, y no tienes.' : region ? SIN_PAGO_REGION : SIN_PAGO)
         : conVale && trabajo === 'permanente' ? `Tu vale paga un contrato de ${fuente.vale} días, no un permanente.`
           : elegido !== undefined && elegido > carro ? `Te faltan ${faltaDe(elegido - carro, fuente)}.` : '';
@@ -449,7 +452,6 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
     ${tropa}
     <div class="merc-seccion">Plazo y precio</div>
     <div class="merc-tarifas">${fichas}</div>
-    ${conMonedas && fuente ? '<small class="asent-lado-nota">Para ti se paga con tus monedas: el almacén de la plaza no paga tu Séquito.</small>' : ''}
     ${puede ? `<div class="merc-seccion">Trabajo</div>
     <div class="merc-trabajos">${trabajos}</div>
     <div class="merc-contratar">${objetivos}</div>

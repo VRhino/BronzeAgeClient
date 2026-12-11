@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.5] — 2026-12-11 · Taberna: con el almacén de la plaza las tarifas van en oro · sin cambio de motor ni contrato
+
+Novedades:
+- Pagando con el almacén de la plaza, la taberna ya no ofrece «Para mí» (el almacén no paga tu Séquito): el Gobernador ve las tarifas en oro, como el Rey. «Para mí» sigue con tu vale o tus monedas.
+
+- `ui/mercenarios.ts`: con la fuente del almacén se quita `servicio_personal` de los trabajos; si era el único, lo dice el motivo. Fuera la nota de 0.261.3. Prueba en `pruebas/chipsMercenarios.test.ts`.
+
 ## [0.261.4] — 2026-12-11 · Mercado: primero la lista, luego la boleta o el detalle · sin cambio de motor ni contrato
 
 Novedades:
