@@ -4200,6 +4200,7 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .flota-pips i { width: 7px; height: 11px; border: 1px solid rgba(107, 74, 41, 0.9); border-radius: 1px; background: rgba(0, 0, 0, 0.5); }
 .flota-pips i.usada { border-color: var(--oro); background: linear-gradient(180deg, #f0c062, #b07a2a); box-shadow: 0 0 4px rgba(240, 192, 98, 0.5); }
 .flota-pips.carros i { width: 5px; }
+.flota-pips i.libre { border-color: #6fa8dc; background: linear-gradient(180deg, #8cc4f2, #3f78b0); box-shadow: 0 0 4px rgba(111, 168, 220, 0.5); }
 .flota-crear { flex: none; padding: 7px 14px; border: 1px solid var(--obra-verde); border-radius: 3px; background: linear-gradient(180deg, rgba(90, 160, 70, 0.95), rgba(30, 70, 25, 0.95)); color: #eaffdf; font-family: var(--fuente-titulo); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; box-shadow: 0 0 10px rgba(127, 207, 106, 0.35); }
 .flota-crear:hover:not(:disabled) { box-shadow: 0 0 16px rgba(127, 207, 106, 0.6); }
 .flota-crear:disabled { border-color: rgba(107, 74, 41, 0.6); background: rgba(20, 16, 11, 0.8); color: rgba(160, 140, 110, 0.5); box-shadow: none; cursor: help; }
@@ -5374,7 +5375,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .carro-ficha-datos strong { color: var(--oro-claro); font-size: 0.95rem; }
 .carro-ficha .carro-acciones { margin-top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .carro-ficha .carro-acciones > button { width: auto; }
-.carro-libre .carro-acciones > button { width: auto; }
 .carro-nuevo { margin-top: 8px; padding: 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.25); display: grid; gap: 8px; }
 .carro-nuevo-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .carro-nuevo-grupo > small { width: 52px; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -5387,6 +5387,16 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .carro-opcion.caro .carro-opcion-coste { color: #e2675a; }
 .carro-opcion-icono { width: 24px; text-align: center; font-size: 1.1rem; font-weight: 700; }
 .carro-nuevo-pie { margin-top: 0; justify-content: flex-end; }
+/* Añadir un carro (2026-12-11): crear a la izquierda, los libres de la plaza a la derecha. */
+.carro-nuevo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.carro-nuevo-crear, .carro-nuevo-libres { display: grid; gap: 8px; align-content: start; }
+.carro-nuevo-libres { padding-left: 12px; border-left: 1px solid var(--bronce-osc); }
+.carro-nuevo-titulo { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.carro-libre-opcion .carro-opcion-icono { color: #8cc4f2; }
+.carro-libre-opcion > span:nth-of-type(2) { display: flex; flex-direction: column; }
+.carro-libre-destruir { margin-left: 4px; padding: 0 4px; background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.75rem; }
+.carro-libre-destruir:hover { color: var(--obra-rojo); }
+@container (max-width: 760px) { .carro-nuevo { grid-template-columns: 1fr; } .carro-nuevo-libres { padding-left: 0; border-left: 0; border-top: 1px solid var(--bronce-osc); padding-top: 8px; } }
 .salida-hueco.ajena { border-style: dotted; }
 .escolta-ajena-icono { width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.2rem; color: var(--text-muted); }
 .caravana-modos { margin: 4px 0 0; max-width: 420px; }

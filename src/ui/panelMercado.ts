@@ -423,7 +423,8 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
       : `<div class="salida-hueco lleno carro-hueco${r.animal ? '' : ' sin-animal'}">${cuerpo}</div>`;
   });
   const abierto = carroNuevoAbierto.has(c.id);
-  if (editable && !carrosLleno) huecos.push(`<button class="salida-hueco mas${abierto ? ' activo' : ''}" type="button" data-carro-mas="${e(c.id)}" title="Añadir un carro" aria-label="Añadir un carro">+</button>`);
+  const libres = a.carrosLibres ?? [];
+  if (editable && (!carrosLleno || libres.length > 0)) huecos.push(`<button class="salida-hueco mas${abierto ? ' activo' : ''}" type="button" data-carro-mas="${e(c.id)}" title="Añadir un carro" aria-label="Añadir un carro">+</button>`);
   // El carro elegido (Víctor, 2026-11-04): una ficha pequeña en el sitio del «añadir», con lo que es, lo que lleva y lo que tira, el animal que
   // le falte y pasarlo a otra caravana parada en la plaza (`moverCarroCaravana`: las dos disponibles y de esta flota).
   const r = elegido !== null ? carros[elegido] : undefined;
@@ -451,9 +452,11 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
         : '<p class="asent-lado-nota">Para pasarlo hace falta otra caravana de esta flota parada en la plaza (crea una con «＋ Crear»).</p>'}
     </div>`;
   }
-  // Añadir: el tipo de carro (solo los que se pueden fabricar aquí) y su animal; lo que no se puede pagar sale en rojo.
-  let nuevo = '';
-  if (editable && !carrosLleno && abierto && d) {
+  // Añadir (Víctor, 2026-12-11): a la izquierda crear uno nuevo (el tipo de carro, solo los que se pueden fabricar aquí, y su animal; lo que no
+  // se puede pagar sale en rojo); a la derecha los carros libres de la plaza, para elegir uno y ponérselo a esta caravana o destruirlo.
+  let crear = '';
+  if (editable && abierto && d && carrosLleno) crear = `<p class="asent-lado-nota">La flota ya tiene el tope de carros: solo puedes ponerle uno libre.</p>`;
+  else if (editable && abierto && d) {
     const tipos = Object.entries(d.cat.carros).filter(([, x]) => x.fabrica === 'mercado' || a.edificios.some((y) => y.tipo === x.fabrica && y.estado === 'activo'));
     const ele = carroNuevoEleccion.get(c.id) ?? {};
     const tipo = ele.tipo && tipos.some(([id]) => id === ele.tipo) ? ele.tipo : tipos[0]?.[0];
@@ -469,12 +472,20 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
     const costo: Record<string, number> = { ...(def?.costo ?? {}) };
     for (const [k, n] of Object.entries(an?.costo ?? {})) costo[k] = (costo[k] ?? 0) + n;
     const motivo = !def || !an ? 'Elige el carro y su animal.' : motivoCosto(costo, almacen);
-    nuevo = `<div class="carro-nuevo">
+    crear = `<div class="carro-nuevo-crear">
       <div class="carro-nuevo-grupo"><small>Carro</small>${tipos.map(([id, x]) => opcion('tipo', id, tipo, id === 'reforzado' ? 'R' : 'B', CARRO[id] ?? id, `capacidad ${x.capacidadBase}`, x.costo)).join('')}</div>
       <div class="carro-nuevo-grupo"><small>Animal</small>${animales.map(([id, x]) => opcion('animal', id, animal, ANIMAL_ICONO[id] ?? '🐾', ANIMAL[id] ?? id, `×${x.factorCarga} de carga · vel. ${x.velocidad}`, x.costo)).join('')}</div>
       <div class="carro-nuevo-pie"><span>Total: ${iconos(costo)}</span><button class="btn-primary btn-chico" type="button" data-carro-agregar="${e(c.id)}" data-tipo="${e(tipo ?? '')}" data-animal="${e(animal ?? '')}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>Agregar</button></div>
     </div>`;
   }
+  const libre = (r: (typeof libres)[number], i: number): string => `<label class="carro-opcion carro-libre-opcion"><input type="radio" name="libre-${e(c.id)}" value="${i}"${i === 0 ? ' checked' : ''} />
+      <span class="carro-opcion-icono" aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><span><strong>${e(CARRO[r.tipoCarro] ?? r.tipoCarro)}</strong><small>${r.animal ? `con ${e((ANIMAL[r.animal] ?? r.animal).toLowerCase())}` : 'sin animal'}</small></span>
+      <button class="carro-libre-destruir" type="button" data-libre-destruir="${i}" title="Destruirlo: se pierde y no se recupera nada" aria-label="Destruir">✕</button></label>`;
+  const nuevo = crear ? `<div class="carro-nuevo">${crear}
+      <div class="carro-nuevo-libres"><small class="carro-nuevo-titulo">Carros libres · ${libres.length}</small>
+        ${libres.length ? `<div class="carro-nuevo-grupo">${libres.map(libre).join('')}</div>
+        <div class="carro-nuevo-pie"><button class="btn-primary btn-chico" type="button" data-libre-agregar="${e(c.id)}">Agregar a esta caravana</button></div>` : '<p class="asent-lado-nota">No hay carros libres en la plaza. Quita uno de otra caravana para dejarlo aquí.</p>'}
+      </div></div>` : '';
   const vacio = carros.length === 0 ? `<p class="asent-lado-nota">Casco vacío: no sale hasta que le montes un carro con su animal.</p>${acc.disolver ? `<button class="btn-secondary btn-chico" type="button" data-caravana-disolver="${e(c.id)}">Disolver caravana</button>` : ''}` : '';
   return `<div class="caravana-seccion">
       <div class="caravana-seccion-cab"><strong class="heroe-sub">Carros</strong>${editable && carrosLleno ? `<small class="asent-lado-nota">La flota ya tiene el tope de carros de ${a.edificios.some((x) => x.tipo === 'albergueCaravanas' && x.estado === 'activo') ? 'tu Mercado y tu Albergue' : 'tu Mercado'}.</small>` : ''}</div>
@@ -709,20 +720,6 @@ export function cablearRutas(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: 
   cablearEncargo(raiz, p, ejecutar, repintar);
 }
 
-/** Los carros libres de la plaza (los que se quitaron de una caravana), cada uno con «Asignar a…» una caravana parada aquí y «Destruir». Vacío si no hay. */
-function htmlCarrosLibres(a: Asentamiento, flota: Caravana[], e: Escapar): string {
-  const libres = a.carrosLibres ?? [];
-  if (libres.length === 0) return '';
-  const destinos = flota.filter((x) => (x.estado ?? 'disponible') === 'disponible' && mismoSitio(x.posicionActual, a.posicion));
-  const fila = (r: (typeof libres)[number], i: number): string => `<div class="mapa-lista-item carro-libre">
-      <span class="salida-hueco-icono carro-hueco-icono"><span aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><i>${r.tipoCarro === 'reforzado' ? 'R' : 'B'}</i></span>
-      <div><strong>${e(CARRO[r.tipoCarro] ?? r.tipoCarro)}</strong> <span>${r.animal ? `con ${e((ANIMAL[r.animal] ?? r.animal).toLowerCase())}` : 'sin animal'}</span></div>
-      <div class="carro-acciones">${destinos.length > 0 ? `${htmlEleccion(`data-libre-destino="${i}"`, destinos.map((x) => ({ valor: x.id, etiqueta: nombreDeCaravana(x), icono: '🛞', detalle: `${(x.carros ?? []).length} carros` })), undefined, e, 'fila', 'Asignar a')}<button class="btn-primary btn-chico" type="button" data-libre-asignar="${i}">Asignar</button>` : ''}
-      <button class="btn-secondary btn-chico" type="button" data-libre-destruir="${i}" title="Se pierde: no se recupera nada">Destruir</button></div></div>`;
-  return `<div class="caravana-seccion"><div class="caravana-seccion-cab"><strong class="heroe-sub">Carros libres</strong><small class="asent-lado-nota">Siguen contando en el cupo de carros.</small></div>
-    <div class="mapa-lista">${libres.map(fila).join('')}</div></div>`;
-}
-
 export function htmlCaravanas(p: ProyeccionJugador, a: Asentamiento, e: Escapar, alCargar?: () => void): string {
   const reside = resideAqui(p, a);
   const flota = p.caravanas.filter((c) => c.tipo === 'comercial' && c.origenAsentamientoId === a.id);
@@ -743,10 +740,11 @@ export function htmlCaravanas(p: ProyeccionJugador, a: Asentamiento, e: Escapar,
   const flotaLlena = cupo?.caravanas !== undefined && flota.length >= cupo.caravanas;
   const cat = catalogoDeCaravanas(alCargar);
   const datos = datosDeCaravanas(a, alCargar);
-  const pips = (usadas: number, tope: number | undefined, clase: string): string => tope === undefined ? `<b>${usadas}</b>`
-    : `<span class="flota-pips ${clase}">${Array.from({ length: Math.max(tope, usadas) }, (_, i) => `<i class="${i < usadas ? 'usada' : ''}"></i>`).join('')}</span><b>${usadas}/${tope}</b>`;
+  // Los carros (Víctor, 2026-12-11): en ámbar los que van en una caravana y en azul los libres en la plaza, que también cuentan en el cupo.
+  const pips = (usadas: number, tope: number | undefined, clase: string, sueltos = 0): string => tope === undefined ? `<b>${usadas}</b>`
+    : `<span class="flota-pips ${clase}">${Array.from({ length: Math.max(tope, usadas) }, (_, i) => `<i class="${i < usadas - sueltos ? 'usada' : i < usadas ? 'libre' : ''}"></i>`).join('')}</span><b>${usadas}/${tope}</b>`;
   const topes = cupo ? `<span class="flota-cupo" title="Caravanas de la flota sobre el tope de ${deQuien}"><small>Caravanas</small>${pips(flota.length, cupo.caravanas, 'caravanas')}</span>
-    <span class="flota-cupo" title="Carros de la flota sobre el tope de ${deQuien}"><small>Carros</small>${pips(carros, cupo.carros, 'carros')}</span>
+    <span class="flota-cupo" title="Carros de la flota sobre el tope de ${deQuien}${libres.length ? ` (en azul, ${libres.length} libre${libres.length > 1 ? 's' : ''} en la plaza)` : ''}"><small>Carros</small>${pips(carros, cupo.carros, 'carros', libres.length)}</span>
     ${datos?.escoltaPts !== undefined ? `<span class="obra-chip" title="Liderazgo de escolta por caravana">♛ ${datos.escoltaPts}</span>` : ''}` : '';
   // Entre dos caravanas creadas hay una espera (`CARAVANA_COOLDOWN`), compartida con la fundación.
   const listaEn = cat && a.ultimaCaravanaCreadaEn ? a.ultimaCaravanaCreadaEn + cat.cooldownMinutos * 60_000 : 0;
@@ -763,7 +761,6 @@ export function htmlCaravanas(p: ProyeccionJugador, a: Asentamiento, e: Escapar,
       ${reside ? `<button class="flota-crear" type="button" data-caravana-crear${motivoCrear ? ` disabled title="${e(motivoCrear)}"` : ' title="Crear una caravana nueva (un casco vacío)"'}>＋ Crear</button>` : ''}
     </div>
     ${reside ? (motivoCrear ? `<p class="asent-lado-nota">${e(motivoCrear)}</p>` : '') : `<p class="asent-lado-nota">Solo quien reside en esta plaza maneja la flota.${fuenteDeEscolta(p, a, false) ? ' De visita puedes cederles escolta de tu columna mientras están en casa.' : ''}</p>`}
-    ${reside && nivelMercado > 0 ? htmlCarrosLibres(a, flota, e) : ''}
     ${todas.length === 0 ? '<p class="mapa-lista-vacia">No hay caravanas en esta plaza.</p>' : `<div class="flota-marco">
       <div class="flota-lista" role="listbox" aria-label="Caravanas">${todas.map((c) => filaFlota(c, p, a, c.id === elegida!.id, datos, e)).join('')}</div>
       ${detalleFlota(elegida!, p, a, reside, flota, almacen, carrosLleno, datos, e)}
@@ -810,11 +807,18 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
     carroElegido = null;
     repintar();
   }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-libre-asignar]').forEach((b) => b.addEventListener('click', () => {
-    const caravanaId = valor(`[data-libre-destino="${b.dataset.libreAsignar}"]`);
-    if (caravanaId) void lanzar(b, 'asignarCarroLibre', { caravanaId, carroIndice: Number(b.dataset.libreAsignar) });
+  raiz.querySelectorAll<HTMLButtonElement>('[data-libre-agregar]').forEach((b) => b.addEventListener('click', async () => {
+    const caravanaId = b.dataset.libreAgregar!;
+    const elegido = raiz.querySelector<HTMLInputElement>(`input[name="libre-${CSS.escape(caravanaId)}"]:checked`);
+    if (!elegido) return;
+    b.disabled = true;
+    const mensaje = await ejecutar('asignarCarroLibre', { caravanaId, carroIndice: Number(elegido.value) });
+    if (mensaje) { b.disabled = false; mostrarAviso(mensaje, true); return; }
+    carroNuevoAbierto.delete(caravanaId);
+    repintar();
   }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-libre-destruir]').forEach((b) => b.addEventListener('click', async () => {
+  raiz.querySelectorAll<HTMLButtonElement>('[data-libre-destruir]').forEach((b) => b.addEventListener('click', async (ev) => {
+    ev.preventDefault();
     if (await confirmar('El carro se pierde y no se recupera nada.', { titulo: '¿Destruir el carro?', aceptar: 'Destruir', peligro: true })) void lanzar(b, 'destruirCarroLibre', { asentamientoId: a.id, carroIndice: Number(b.dataset.libreDestruir) });
   }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-caravana-disolver]').forEach((b) => b.addEventListener('click', async () => {
