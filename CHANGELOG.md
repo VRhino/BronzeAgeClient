@@ -8,7 +8,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - El carro básico y el reforzado tienen ahora su propio dibujo (caja de tablas o caja con flejes y rueda claveteada) en lugar de una B y una R.
 - En el taller, la carta enseña al animal tirando del carro.
-- Arreglado: en un encargo a una plaza de otra Facción, la parada a veces ofrecía todos los recursos en lugar de solo lo que esa plaza vende y compra en sus órdenes.
+- Arreglado: en un encargo a una plaza de otra Facción, la parada a veces ofrecía todos los recursos en lugar de solo lo que esa plaza tiene a la venta o quiere comprar en su mercado.
 
 - `ui/iconosEdificio.ts`: `iconoCarro(tipo, lado)`; `ui/panelMercado.ts` lo usa en la tira, los huecos libres, las fichas del taller y la carta. `style.css`: la insignia del hueco con el dibujo y la carta con el animal delante del carro. `ui/encargoCaravana.ts`: si la plaza del borrador ya no se ofrece (el borrador nació sin plazas, antes de llegar las órdenes), pasa a la que marcan los chips, así que la parada ajena ofrece solo lo de sus órdenes; prueba en `pruebas/comercioEntreFacciones.test.ts`.
 
