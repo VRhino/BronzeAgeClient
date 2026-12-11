@@ -130,7 +130,7 @@ export const TIPO_CARAVANA: Record<number, NonNullable<d.Caravana['tipo']>> = {
   [pb.TipoCaravana.CARAVANA_COMERCIAL]: 'comercial', [pb.TipoCaravana.CARAVANA_DE_FUNDACION]: 'construccion', [pb.TipoCaravana.CARAVANA_DE_ACARREO]: 'acarreo',
 };
 const ESTADO_TRUEQUE: Record<number, d.AcuerdoTrueque['estado']> = { 1: 'propuesto', 2: 'activo', 3: 'rechazado', 4: 'cumplido', 5: 'expirado' };
-const ESTADO_ORDEN: Record<number, d.OrdenMercado['estado']> = { 1: 'activa', 2: 'cumplida', 3: 'expirada' };
+const ESTADO_ORDEN: Record<number, d.OrdenMercado['estado']> = { 1: 'activa', 2: 'cumplida', 3: 'expirada', 4: 'cancelada' };
 
 function sigilo(s: pb.Faccion['sigilo']): d.Sigilo {
   return {
@@ -223,6 +223,8 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     reservaManual: a.reservaManual ? cantidades(a.reservaManual) : undefined,
     politicasActivas: a.politicasActivas.map((p) => ({ id: p.id, politicaId: p.politicaId, cargo: p.cargo, activadaEn: instante(p.activadaEnMs)!, expiraEn: instante(p.expiraEnMs)! })),
     ultimaCaravanaCreadaEn: instante(a.ultimaCaravanaCreadaEnMs),
+    espacioComercioUsado: mil(a.espacioComercioUsado), espacioComercioTotal: mil(a.espacioComercioTotal),
+    carrosLibres: a.carrosLibres.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
     almacenCerradoACiudadanos: a.almacenCerradoACiudadanos,
     reclutamientoCerradoACiudadanos: a.reclutamientoCerradoACiudadanos || undefined,
     consumoPausado: a.consumoPausado.length ? a.consumoPausado : undefined,
@@ -894,7 +896,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     // Las de tu Facción (FACCION) y, de visita dentro de una plaza ajena, las abiertas de esa plaza (VISTA, motor bcc90a0).
     ordenes: deAmbito('', 'ordenMercado').map((o) => ({
       id: o.id, asentamientoId: o.asentamientoId, tipo: o.esCompra ? 'compra' : 'venta', recurso: o.recurso, cantidad: mil(o.cantidad), cantidadCumplida: mil(o.cantidadCumplida),
-      precioUnitario: mil(o.precioUnitario), creadoEn: instante(o.creadoEnMs)!, expiraEn: instante(o.expiraEnMs)!, estado: ESTADO_ORDEN[o.estado] ?? 'activa',
+      precioUnitario: mil(o.precioUnitario), creadoEn: instante(o.creadoEnMs)!, expiraEn: instante(o.expiraEnMs)!, estado: ESTADO_ORDEN[o.estado] ?? 'activa', apartado: mil(o.apartado),
     })),
     acuerdos: deAmbito('FACCION:', 'acuerdoTrueque').map((t) => ({
       id: t.id, asentamientoAId: t.asentamientoAId, asentamientoBId: t.asentamientoBId,

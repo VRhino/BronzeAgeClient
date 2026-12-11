@@ -278,6 +278,11 @@ export interface Asentamiento {
   politicasActivas?: { id: string; politicaId: string; cargo: string; activadaEn: number; expiraEn: number }[];
   /** Instante de mundo en que esta plaza creó su última caravana (de Fundación o comercial): arranca el cooldown compartido. */
   ultimaCaravanaCreadaEn?: number;
+  /** Espacio de comercio de la plaza en unidades: lo apartado por sus órdenes y lo que da su Mercado (1.000, 3.000 o 5.000). */
+  espacioComercioUsado?: number;
+  espacioComercioTotal?: number;
+  /** Carros sin caravana en la plaza (con su animal), por su posición; siguen contando en el cupo de carros. */
+  carrosLibres?: NonNullable<Caravana['carros']>;
   /** El Gobernador cerró el sacar al carro a los ciudadanos (`cerrarAlmacenACiudadanos`); dejar sigue abierto. */
   almacenCerradoACiudadanos?: boolean;
   /** El Gobernador o un General cerró a los ciudadanos que no residen el reclutar escuadras nuevas (`cerrarReclutamientoACiudadanos`, contrato 0.21.0):
@@ -730,7 +735,9 @@ export interface OrdenMercado {
   /** Instante de MUNDO (ms desde la época Unix), como el resto de instantes del contrato. */
   creadoEn: number;
   expiraEn: number;
-  estado: 'activa' | 'cumplida' | 'expirada';
+  estado: 'activa' | 'cumplida' | 'expirada' | 'cancelada';
+  /** Lo que la orden tiene apartado del almacén (mercancía en una venta, oro en una compra), en unidades; solo lo ve su Facción. */
+  apartado?: number;
 }
 
 /** Una línea de un trueque (motor, `LineaTrueque`): un recurso, lo pactado y lo ya entregado por caravana. */
