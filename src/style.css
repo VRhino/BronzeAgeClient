@@ -6922,3 +6922,8 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .eleccion-fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 .eleccion-fichas .eleccion-op { padding: 4px 6px; }
 .eleccion-fichas .eleccion-icono { font-size: 1.15rem; }
+.encargo-oro { margin: 2px 0 4px; font-size: 0.85rem; color: var(--pergamino); }
+.encargo-oro b { color: var(--oro); }
+.encargo-oro small { opacity: 0.75; }
+.encargo-oro.falta, .encargo-oro.falta b { color: var(--terracota); }
+.encargo-oro.falta small { opacity: 1; }

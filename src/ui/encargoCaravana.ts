@@ -11,7 +11,7 @@ import type { Ejecutar } from './panelCarro';
 import { mostrar as mostrarAviso } from './avisos';
 import { confirmar } from './dialogo';
 import { columnaALaPuerta } from './ejercitos';
-import { recursosDeParadaAjena, seOfreceComoParada } from './comercioEntreFacciones';
+import { oroDelCircuito, recursosDeParadaAjena, seOfreceComoParada } from './comercioEntreFacciones';
 import { htmlEleccion } from './eleccion';
 
 type Escapar = (valor: string) => string;
@@ -256,16 +256,28 @@ export function htmlPlazaDeParada(p: ProyeccionJugador, a: Asentamiento, desdeId
   return htmlEleccion(atributos, opciones, plazaId, e, 'fila', 'Plaza de la parada');
 }
 
-function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: number, plazasFijas: boolean, e: Escapar): string {
+/** El oro de cada parada ajena del circuito (Víctor, 2026-12-11): lo que paga y cobra, que sale del oro de la capital de tu Facción y entra en él; en rojo si
+ * la capital no llega y comprará menos. Vacío en las paradas propias o sin el balance. */
+function oroDeParadas(p: ProyeccionJugador, a: Asentamiento, b: Borrador, e: Escapar): string[] {
+  const tasa = bloqueDeDatos<{ tasaExterna?: number }>('COMISION')?.tasaExterna;
+  if (tasa === undefined) return [];
+  const plazas = [a.id, ...b.plazas];
+  const capitalId = p.facciones.find((f) => f.id === p.faccionId)?.capitalId ?? p.tecnologia?.capitalId ?? a.id;
+  const capital = p.asentamientos.find((x) => x.id === capitalId);
+  const oroCapital = capital?.almacen?.oro?.cantidad;
+  const ajenas = b.paradas.map((_, i) => i > 0 && esAjena(p, plazas[i] ?? ''));
+  const de = capital ? `${e(capital.nombre ?? 'tu capital')}${oroCapital !== undefined ? `: ${cifra(Math.floor(oroCapital))} 🪙` : ''}` : 'tu capital';
+  return oroDelCircuito(p, plazas, b.paradas, ajenas, tasa, oroCapital ?? Infinity).map((x) => {
+    if (!x) return '';
+    const falta = x.saldo < 0;
+    return `<p class="encargo-oro${falta ? ' falta' : ''}">Pagas ≈ <b>${cifra(x.paga)} 🪙</b> · Cobras ≈ <b>${cifra(x.cobra)} 🪙</b> <small>del oro de tu capital (${de})${falta ? ' · no llega: comprará menos' : ''}</small></p>`;
+  });
+}
+
+function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: number, plazasFijas: boolean, e: Escapar, oro: string): string {
   const b = borradorDe(c, p, a);
   const x = b.paradas[indice]!;
   const desdeId = indice === 1 ? a.id : b.plazas[indice - 2] ?? a.id;
-  // La plaza que marcan los chips manda (Víctor, 2026-12-11): si la del borrador ya no se ofrece (o no había ninguna al abrirlo), los chips
-  // marcan la primera y el borrador pasa a ella, para que «Vende»/«Compra» y lo que se ofrece sean los de esa plaza.
-  if (indice > 0 && !plazasFijas) {
-    const lista = plazasDeParada(p, a, desdeId, b.plazas[indice - 1] ?? '');
-    if (!lista.some(({ q }) => q.id === b.plazas[indice - 1]) && lista[0]) b.plazas[indice - 1] = lista[0].q.id;
-  }
   const plazaId = indice === 0 ? a.id : b.plazas[indice - 1] ?? '';
   const ajena = indice > 0 && esAjena(p, plazaId);
   const d = (accion: string, recurso = ''): string => `data-enc-${accion}="${indice}${recurso ? `:${e(recurso)}` : ''}"`;
@@ -296,6 +308,7 @@ function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: 
   const quitarParada = indice >= 2 && !plazasFijas ? `<button type="button" class="btn-secondary btn-chico" data-enc-quitar-parada="${indice}" title="Quitar esta parada del circuito">✕ Quitar parada</button>` : '';
   return `<fieldset class="encargo-parada">
       <legend>${cabecera}</legend>${indice === 0 ? '' : htmlPlazaDeParada(p, a, desdeId, plazaId, plazasFijas, d('plaza'), e)}
+      ${ajena ? `<div data-enc-oro="${indice}">${oro}</div>` : ''}
       <strong class="heroe-sub">${ajena ? 'Vende' : 'Deja'}</strong>
       ${dejables.length ? `<div class="encargo-recursos">${botonesDejar}</div>` : `<p class="asent-lado-nota">${compran ? 'Solo vende lo que esta plaza compra ahora y alguna parada recoge.' : 'Deja lo que se recoge en alguna parada: elige allí qué recoger.'}</p>`}
       ${filasDejar}
@@ -314,7 +327,16 @@ function htmlParadas(c: Caravana, p: ProyeccionJugador, a: Asentamiento, plazasF
   const mas = b.paradas.length < MAX_PARADAS && !plazasFijas
     ? `<button type="button" class="btn-secondary btn-chico" data-enc-mas-parada title="Añade otra plaza al circuito (hasta ${MAX_PARADAS} paradas con el origen)">＋ Añadir parada (${b.paradas.length}/${MAX_PARADAS})</button>`
     : `<p class="asent-lado-nota">${b.paradas.length} de ${MAX_PARADAS} paradas.</p>`;
-  return `${b.paradas.map((_, i) => htmlParada(c, p, a, i, plazasFijas, e)).join('')}<div class="mercado-acciones">${mas}</div>`;
+  // La plaza que marcan los chips manda (Víctor, 2026-12-11): si la del borrador ya no se ofrece (o no había ninguna al abrirlo), los chips
+  // marcan la primera y el borrador pasa a ella, para que «Vende»/«Compra» y lo que se ofrece sean los de esa plaza.
+  if (!plazasFijas) {
+    for (let i = 1; i < b.paradas.length; i++) {
+      const lista = plazasDeParada(p, a, i === 1 ? a.id : b.plazas[i - 2] ?? a.id, b.plazas[i - 1] ?? '');
+      if (!lista.some(({ q }) => q.id === b.plazas[i - 1]) && lista[0]) b.plazas[i - 1] = lista[0].q.id;
+    }
+  }
+  const oro = oroDeParadas(p, a, b, e);
+  return `${b.paradas.map((_, i) => htmlParada(c, p, a, i, plazasFijas, e, oro[i] ?? '')).join('')}<div class="mercado-acciones">${mas}</div>`;
 }
 
 /** Cablea las paradas de un formulario y las repinta en su sitio al poner o quitar un recurso o una parada (los números se guardan al escribir). */
@@ -348,10 +370,12 @@ function cablearParadas(caja: HTMLElement, c: Caravana, p: ProyeccionJugador, a:
   const linea = <T extends { recurso: string }>(lista: T[], recurso: string): T | undefined => lista.find((l) => l.recurso === recurso);
   al('rec-mas', (i, recurso) => { const l = linea(b.paradas[i]!.recoger, recurso); if (l) { l.cantidad = (l.cantidad || 0) + PASO_ENCARGO; repintar(); } });
   al('rec-menos', (i, recurso) => { const l = linea(b.paradas[i]!.recoger, recurso); if (l) { l.cantidad = Math.max(0, (l.cantidad || 0) - PASO_ENCARGO); repintar(); } });
-  al('rec-precio', (i, recurso, el) => { const l = linea(b.paradas[i]!.recoger, recurso); if (l) l.precioMax = num((el as HTMLInputElement).value); }, 'input');
+  // Al escribir un precio solo se repinta el oro de las paradas, para no perder el foco del campo.
+  const repintarOro = (): void => { const oro = oroDeParadas(p, a, b, e); caja.querySelectorAll<HTMLElement>('[data-enc-oro]').forEach((el) => { el.innerHTML = oro[Number(el.dataset.encOro)] ?? ''; }); };
+  al('rec-precio', (i, recurso, el) => { const l = linea(b.paradas[i]!.recoger, recurso); if (l) { l.precioMax = num((el as HTMLInputElement).value); repintarOro(); } }, 'input');
   al('dej-mas', (i, recurso) => { const l = linea(b.paradas[i]!.dejar, recurso); if (l) { l.tope = (l.tope ?? 0) + PASO_ENCARGO; repintar(); } });
   al('dej-menos', (i, recurso) => { const l = linea(b.paradas[i]!.dejar, recurso); if (l && l.tope !== undefined) { l.tope = l.tope - PASO_ENCARGO > 0 ? l.tope - PASO_ENCARGO : undefined; repintar(); } });
-  al('dej-precio', (i, recurso, el) => { const l = linea(b.paradas[i]!.dejar, recurso); if (l) l.precioMin = num((el as HTMLInputElement).value); }, 'input');
+  al('dej-precio', (i, recurso, el) => { const l = linea(b.paradas[i]!.dejar, recurso); if (l) { l.precioMin = num((el as HTMLInputElement).value); repintarOro(); } }, 'input');
   al('desechar', (i, _r, el) => { b.paradas[i]!.desecharSobrante = (el as HTMLInputElement).checked; }, 'change');
   al('esperar', (i, _r, el) => { b.paradas[i]!.esperarExistencias = (el as HTMLInputElement).checked; }, 'change');
   // el circuito: la plaza de cada parada, y añadir o quitar paradas

@@ -6,7 +6,7 @@ import { traducirOrden } from '../src/motor/ordenes';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
-const { comerciaCon, destinosDeCaravanaSimple, recursosDeParadaAjena, seOfreceComoParada, tieneAcuerdoComercial } = await import('../src/ui/comercioEntreFacciones');
+const { comerciaCon, destinosDeCaravanaSimple, oroDelCircuito, recursosDeParadaAjena, seOfreceComoParada, tieneAcuerdoComercial } = await import('../src/ui/comercioEntreFacciones');
 const { htmlDiplomacia, htmlPropuesta } = await import('../src/ui/panelDiplomacia');
 const { htmlFormulario } = await import('../src/ui/encargoCaravana');
 const { SUBPESTANA_REGION } = await import('../src/ui/tabernaRegion');
@@ -134,6 +134,22 @@ describe('el acuerdo comercial en la diplomacia', () => {
     expect(traducirOrden('romperAcuerdoComercial', { faccionAId: 'f-1', faccionBId: 'f-2' })).toMatchObject({ case: 'romperAcuerdoComercial' });
     for (const c of ['diplomacia.en_guerra', 'diplomacia.ya_hay_acuerdo', 'diplomacia.sin_acuerdo', 'caravana.destino_de_otra_faccion', 'encargo.sin_acuerdo', 'encargo.sin_orden']) expect(explicarError(c)).not.toBe(c);
     expect(explicarError('intel.sin_informe_de_ordenes')).toBe('intel.sin_informe_de_ordenes');
+  });
+});
+
+describe('el oro de una parada ajena', () => {
+  const parada = (recoger: object[] = [], dejar: object[] = []) => ({ recoger, dejar, esperarExistencias: false, desecharSobrante: false }) as never;
+  const p = proy({ acuerdos: ['f-2'], ordenes: ordenesArgos });
+  it('cobra lo que vende a sus órdenes de compra y paga lo que compra a las de venta, con la tasa y redondeando hacia arriba; primero vende', () => {
+    // origen recoge 100 de trigo; en Argos vende todo a 2 (100 × 2 × 0,92 = 184) y compra 20 de vino a 5 (20 × 5 × 1,08 = 108)
+    const r = oroDelCircuito(p, ['as-1', 'as-9'], [parada([{ recurso: 'trigo', cantidad: 100 }]), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }], [{ recurso: 'trigo', precioMin: 2 }])], [false, true], 0.08, 50);
+    expect(r).toEqual([undefined, { paga: 108, cobra: 184, saldo: 126 }]);
+  });
+  it('sin bastante oro en la capital el saldo queda en negativo; un precio que la orden no cumple no mueve nada', () => {
+    const r = oroDelCircuito(p, ['as-1', 'as-9'], [parada(), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }])], [false, true], 0.08, 100);
+    expect(r[1]).toEqual({ paga: 108, cobra: 0, saldo: -8 });
+    const barato = oroDelCircuito(p, ['as-1', 'as-9'], [parada([{ recurso: 'trigo', cantidad: 10 }]), parada([{ recurso: 'vino', cantidad: 20, precioMax: 4 }], [{ recurso: 'trigo', precioMin: 3 }])], [false, true], 0.08, 0);
+    expect(barato[1]).toEqual({ paga: 0, cobra: 0, saldo: 0 });
   });
 });
 
