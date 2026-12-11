@@ -80,7 +80,7 @@ export function minutosHerido(proyeccion: ProyeccionJugador): number | null {
 /** ¿Está el héroe dentro de su residencia? Solo ahí defiende su loadout activo (Doc 5.12.4). */
 export function dentroDeSuResidencia(proyeccion: ProyeccionJugador): boolean {
   const aqui = proyeccion.asentamientos[0];
-  return Boolean(aqui && [...(aqui.heroesFundadoresIds ?? []), ...(aqui.casasCompradas ?? [])].includes(proyeccion.heroeId));
+  return Boolean(aqui && (aqui.casasCompradas ?? []).includes(proyeccion.heroeId));
 }
 
 export function dondeEsta(heroe: HeroeProyectado, proyeccion: ProyeccionJugador): string {

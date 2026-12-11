@@ -31,7 +31,7 @@ function grupo(html: string, atributo: string): { forma: string; valor: string; 
 }
 
 const AQUI = { x: 0, y: 0 };
-const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, heroesFundadoresIds: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }],
+const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, casasCompradas: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }],
   almacen: { trigo: { cantidad: 100, capacidad: 1000 }, madera: { cantidad: 50, capacidad: 1000 } }, cargos: { tesoreroId: 'h' } };
 const caravana = (id: string, extra: object = {}) => ({ id, tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: AQUI, carros: [{ tipoCarro: 'basico', animal: 'buey' }], ...extra });
 const proyeccion = (extra: object = {}) => ({

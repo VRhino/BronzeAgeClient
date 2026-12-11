@@ -53,7 +53,7 @@ function proy(x: { dentroDe?: string; era?: number; monedas?: number; mochila?: 
       almacenPersonal: x.personal ?? {}, carro: x.carro ?? {},
     },
     // Micenas es su residencia (la fundó): ahí no va en ninguna columna (`columnaQuePaga`)
-    asentamientos: [{ id: 'as-1', heroesFundadoresIds: ['heroe-1'] }], campamentosMercenarios: [],
+    asentamientos: [{ id: 'as-1', casasCompradas: ['heroe-1'] }], campamentosMercenarios: [],
     ejercitos: x.columna ? [{ id: 'ej-1', liderId: 'heroe-1', participantes: [{ heroeId: 'heroe-1' }], posicionActual: { x: 0, y: 0 }, suministro: x.columna }] : [],
     relaciones: x.relacion ? [{ tipo: x.relacion, faccionAId: 'f-2', faccionBId: 'f-1', estado: 'activa' }] : [],
     facciones: [{ id: 'f-1', nombre: 'Casa de Micenas', reyId: 'heroe-1' }],

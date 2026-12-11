@@ -97,7 +97,7 @@ import { FICHAS_MAPA_EXTRA, SELECTORES_MAPA_EXTRA, SUBPESTANAS_CENTRO_EXTRA, SUB
 import { abrirEleccionClic, cerrarEleccionClic, eleccionClicAbierta, sinRepetir, type ObjetoDelClic } from './ui/eleccionClic';
 import { montarAcceso } from './ui/pantallaAcceso';
 import { montarPartidas } from './ui/pantallaPartidas';
-import { cablearCaravanas, cablearOrdenes, cablearRutas, htmlCaravanas, htmlOrdenes, htmlRutas } from './ui/panelMercado';
+import { cablearCaravanas, cablearOrdenes, cablearRutas, htmlCaravanas, htmlOrdenes, htmlRutas, nombreDeCaravana } from './ui/panelMercado';
 import { cablearReclutamiento, htmlReclutamiento } from './ui/reclutamiento';
 import { peticionesNuevasConv } from './ui/convocatoria';
 import { cablearUnirseDesdePlaza, ejercitosParaUnirse, htmlUnirseDesdePlaza } from './ui/unirseDesdePlaza';
@@ -148,6 +148,7 @@ import { pintarCamino, type AccionCamino } from './ui/caminoPrimeraPlaza';
 import { sitioDeFundacion, type SitioDeFundacion } from './ui/sitioDeFundacion';
 import { aLaPuerta as estaALaPuerta, distanciaAlBorde } from './ui/puerta';
 import { confirmar } from './ui/dialogo';
+import { preguntarPendientes } from './ui/preguntasPendientes';
 import { instalarMenuJugadorMovil } from './ui/menuJugadorMovil';
 import { alrededor, type Zona } from './mundo/zonaMirada';
 import { abrirCarga, cargaAbierta, cargarCatalogoDeCarga, cerrarCarga, type VistaDeCarga } from './ui/pantallaCarga';
@@ -1662,10 +1663,14 @@ async function fundarAqui(): Promise<void> {
       const explicado = explicarError(codigo);
       throw new ApiError(409, explicado !== codigo ? explicado : respuesta.resultado.detalleError ?? (codigo || 'No se pudo fundar aquí.'));
     }
+    await refrescarDatosJuego(); // fundar te deja DENTRO: el router lleva a la pantalla Asentamiento
+    // Con fundadores que residen en una plaza, la fundación espera a que decidan si se mudan (motor 0.99): el panel enseña la espera.
+    const p = estadoCliente.proyeccionUltima;
+    if (p && miColumna(p)?.fundacionPendienteHasta) { renderPanelRiel(); return; }
     estadoCliente.modoFundacionActivo = false;
     estadoCliente.posicionFundacion = null;
     panelMapaAbierto = null;
-    await refrescarDatosJuego(); // fundar te deja DENTRO: el router lleva a la pantalla Asentamiento
+    renderPanelRiel();
   } catch (err) {
     const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
     if (error) error.textContent = mensajeError(err);
@@ -2256,7 +2261,10 @@ function renderPanelRiel(): void {
       <span class="faction-kicker">Fundar asentamiento${!caravana && !enganchada
         ? ayuda('mapa:fundar', 'Una Facción sin plaza la compra en un campamento de mercenarios con el fondo de sus héroes; con plaza, se lanza desde Centro urbano › Fundación. Quien la compra o la lanza la lleva.')
         : enganchada ? ayuda('mapa:fundar', `Se funda donde está ahora tu columna: en tierra firme y llana, fuera del bosque cerrado y de la orilla del río, fuera del territorio de otra plaza, a ${distanciasDeFundar().plazas} o más de cualquier plaza y a ${distanciasDeFundar().campamentos} o más de cualquier campamento de mercenarios. El aro de la zona sale verde donde se puede y rojo donde no; los círculos rojos son donde no se funda.`) : ''}</span>
-      ${!caravana && !enganchada
+      ${columna?.fundacionPendienteHasta && columna.fundacionPendienteHasta > proyeccion.instante
+        ? `<p class="fundacion-gate ok">Fundando: cada fundador que vive en otra plaza decide si se muda. Quedan ${Math.ceil((columna.fundacionPendienteHasta - proyeccion.instante) / 1000)} s; la columna espera parada.</p>
+          ${esLider ? '<button id="btn-cancelar-fundacion" class="btn-secondary" type="button">Cancelar la fundación</button>' : ''}`
+        : !caravana && !enganchada
         ? '<p>Se funda con una Caravana de Fundación.</p>'
         : enganchada && !esLider
           ? `<p>Tu ejército lleva la Caravana de Fundación. Funda su Líder, ${escaparHtml(nombreDeHeroe(proyeccion, columna!.liderId!))}, donde esté la columna.</p>`
@@ -2272,6 +2280,11 @@ function renderPanelRiel(): void {
       <p id="mapa-fundar-error" class="faction-error" role="alert"></p>`;
     pintar(panel, htmlFundar, () => {
       panel.querySelector('#btn-fundar-aqui')?.addEventListener('click', () => void fundarAqui());
+      panel.querySelector('#btn-cancelar-fundacion')?.addEventListener('click', async () => {
+        const mensaje = await ejecutarYRefrescar('cancelarFundacionPendiente', { heroeId: proyeccion.heroeId });
+        const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
+        if (error) error.textContent = mensaje ?? '';
+      });
       panel.querySelector('#btn-enganchar-caravana')?.addEventListener('click', async () => {
         const mensaje = await ejecutarYRefrescar('adjuntarCaravana', { ejercitoId: columna?.id, caravanaId: caravana?.id, heroeId: proyeccion.heroeId });
         const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
@@ -2544,7 +2557,7 @@ let editandoNombrePlaza = false;
 
 /** ¿Resides en la plaza donde estás? (fundadores y quienes compraron casa: así lo cuenta la proyección). */
 function resideEnLaPlaza(p: ProyeccionJugador, a: Asentamiento): boolean {
-  return [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+  return (a.casasCompradas ?? []).includes(p.heroeId);
 }
 
 /**
@@ -3462,6 +3475,10 @@ async function refrescarDatosJuego(): Promise<void> {
       mostrarAviso(`${nombreDeHeroe(respuesta, x.heroeId)} pide unirse a tu ejército: ${Math.max(0, Math.ceil((x.expiraEn - respuesta.instante) / 1000))} s para contestar (botón ⚑ del mapa).`, true);
     }
     actualizarSeguimiento(respuesta, (texto) => mostrarAviso(texto));
+    preguntarPendientes(respuesta, (id) => nombreDeHeroe(respuesta, id), (id) => {
+      const c = respuesta.caravanas.find((x) => x.id === id);
+      return c ? `«${nombreDeCaravana(c)}»` : 'una caravana de tu columna';
+    }, ejecutarYRefrescar);
     repostarAlEntrar(respuesta);
     fijarCanalesTiempoReal(canalesDe(respuesta));
     void avisarDeEventos(estadoCliente.gameIdActivo, respuesta.version);

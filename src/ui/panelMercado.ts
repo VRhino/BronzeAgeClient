@@ -64,7 +64,7 @@ function nombreEnTarjeta(c: Caravana, renombrable: boolean, e: Escapar): string 
 const estaDentro = (p: ProyeccionJugador, a: Asentamiento): boolean => p.heroe.ubicacion.tipo === 'asentamiento' && p.heroe.ubicacion.asentamientoId === a.id;
 
 function resideAqui(p: ProyeccionJugador, a: Asentamiento): boolean {
-  return [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+  return (a.casasCompradas ?? []).includes(p.heroeId);
 }
 
 /** Lo que falta para un instante de mundo, en el tiempo que verá el jugador (el mundo corre más rápido que el reloj). */
@@ -653,7 +653,13 @@ function detalleFlota(c: Caravana, p: ProyeccionJugador, a: Asentamiento, reside
   // Fuera de la plaza no se toca y no se enseña lo de dentro.
   if (!enPlaza) {
     const situacion = c.encargo ? `${c.encargo.modo === 'ruta' ? 'Ruta' : 'Envío'} → ${nombrePlaza(p, c.encargo.destinoAsentamientoId)}.` : '';
-    return `<div class="caravana-tarjeta flota-detalle ${e(estado)}">${cab}<p class="asent-lado-nota">${e(situacion)} Está fuera de la plaza: se maneja cuando vuelva.</p></div>`;
+    // Con un ejército o aparcada en otra plaza, sus cargos la llaman a casa (motor 0.99): el Líder que la lleva tiene 30 s para quedársela.
+    const cargos = a.cargos;
+    const mando = cargos && [cargos.gobernadorId, cargos.tesoreroId, cargos.maestroCaravanasId].includes(p.heroeId);
+    const llamar = mando && c.tipo === 'comercial' && (estado === 'adjunta' || estado === 'aparcada')
+      ? `<button class="btn-secondary btn-chico" type="button" data-llamar-casa="${e(c.id)}" title="${e(estado === 'adjunta' ? 'Quien manda el ejército tiene 30 s para quedársela; si no contesta, vuelve sola' : 'Sale ya de vuelta a la plaza')}">↩ Llamar a casa</button>`
+      : '';
+    return `<div class="caravana-tarjeta flota-detalle ${e(estado)}">${cab}<p class="asent-lado-nota">${e(situacion)} Está fuera de la plaza: se maneja cuando vuelva.</p>${llamar}</div>`;
   }
   const carros = c.carros ?? [];
   const parada = estado === 'disponible';
@@ -1028,4 +1034,5 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
     if (error) mostrarAviso(error, true);
   }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-aparcada-origen]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'enviarCaravanaAlOrigen', { ...base, caravanaId: b.dataset.aparcadaOrigen! })));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-llamar-casa]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'llamarCaravanaACasa', { ...base, caravanaId: b.dataset.llamarCasa! })));
 }

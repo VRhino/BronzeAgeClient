@@ -41,7 +41,6 @@ export function htmlResidentesPlaza(p: ProyeccionJugador, a: Asentamiento, e: Es
   const f = p.facciones.find((x) => x.id === a.faccionId);
   const puntos = a.participacion ?? {};
   const residentes = new Set([
-    ...(a.heroesFundadoresIds ?? []),
     ...(a.casasCompradas ?? []),
     ...(f?.miembros ?? []).filter((m) => m.residenciaId === a.id).map((m) => m.heroeId),
   ]);
@@ -50,7 +49,9 @@ export function htmlResidentesPlaza(p: ProyeccionJugador, a: Asentamiento, e: Es
   const MEDALLA = ['🥇', '🥈', '🥉'];
   const fila = (id: string, i: number, visita: boolean) => {
     const cargos = cargosEnPlaza(a, f, id);
-    const emblemas = cargos.map((c) => `<span title="${e(nombreCargo(c))}">${CARGO_EMBLEMA[c] ?? '•'}</span>`).join('');
+    // «Fundador» es solo un título desde el motor 0.99 (2026-12-11): quien fundó y no se mudó no reside aquí, pero lo lleva.
+    const fundador = (a.heroesFundadoresIds ?? []).includes(id) ? '<span title="Fundador">🏛️</span>' : '';
+    const emblemas = fundador + cargos.map((c) => `<span title="${e(nombreCargo(c))}">${CARGO_EMBLEMA[c] ?? '•'}</span>`).join('');
     const pts = puntos[id] ?? 0;
     const puesto = !visita && pts > 0 && i < 3 ? MEDALLA[i] : String(i + 1);
     const ac = visita ? undefined : accion?.(id);

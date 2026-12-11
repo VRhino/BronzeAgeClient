@@ -61,7 +61,7 @@ function columnaDe(p: ProyeccionJugador) {
 /** El carro: el de tu columna o, dentro de tu residencia sin ella, el que traes contigo (`heroe.carro`, entrar no lo vacía). */
 function carroDe(p: ProyeccionJugador): { bienes: Record<string, number>; capacidad: number; titulo: string } {
   const col = columnaDe(p);
-  return col ? { bienes: col.suministro ?? {}, capacidad: capacidadDeCarga(col), titulo: 'Carro de tu columna' } : { bienes: p.heroe.carro ?? {}, capacidad: CAPACIDAD_CARRO_SALIDA, titulo: 'Tu carro' };
+  return col ? { bienes: col.suministro ?? {}, capacidad: capacidadDeCarga(col, p.caravanas), titulo: 'Carro de tu columna' } : { bienes: p.heroe.carro ?? {}, capacidad: CAPACIDAD_CARRO_SALIDA, titulo: 'Tu carro' };
 }
 
 /** El almacén y el carro como quedarían con el borrador, en unidades enteras. */

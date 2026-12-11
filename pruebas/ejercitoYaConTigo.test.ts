@@ -14,7 +14,7 @@ const { htmlPreparacion } = await import('../src/ui/convocatoria');
 
 const e = (s: string): string => s;
 const escuadra = (id: string, contenedor: object, coste = 3) => ({ id, nombre: `Esc ${id}`, tropaId: 'lanceros', cantidad: 20, nivel: 1, moral: 100, costeLiderazgo: coste, enGuarnicion: false, contenedor });
-const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 1, y: 1 }, heroesFundadoresIds: ['h'] };
+const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 1, y: 1 }, casasCompradas: ['h'] };
 const proy = (escuadrones: object[], extra: object = {}): ProyeccionJugador => ({
   heroeId: 'h', faccionId: 'f-1', instante: 0, miConvocatoriaId: null, convocatorias: [], caravanas: [], campamentosMercenarios: [],
   asentamientos: [plaza], asentamientosAvistados: [], asentamientosConocidos: [],

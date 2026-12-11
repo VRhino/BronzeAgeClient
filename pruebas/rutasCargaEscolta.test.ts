@@ -9,7 +9,7 @@ const { htmlPanelEjercito } = await import('../src/ui/ejercitos');
 
 const e = (v: string): string => v;
 const AQUI = { x: 0, y: 0 };
-const origen = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, edificios: [], heroesFundadoresIds: ['h'], cargos: { gobernadorId: 'otro' } };
+const origen = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, edificios: [], casasCompradas: ['h'], cargos: { gobernadorId: 'otro' } };
 const parada = { recoger: [], esperarExistencias: false, dejar: [], desecharSobrante: false };
 const encargo = { modo: 'ruta', destinoAsentamientoId: 'as-2', paradaOrigen: parada, paradaDestino: parada, vueltas: 0, paradaActual: 'origen', fase: '', cancelado: false };
 const caravana = (extra: object = {}) => ({

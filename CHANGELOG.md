@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.11] — 2026-12-11 · Pruebas, bloque cliente/motor: título de las misiones, carga real del ejército, llamar a casa a una caravana y fundar con mudanza · motor nucleo 0.99.0, contrato 0.58.0
+
+Novedades:
+- El aviso de misión cumplida de los tablones dice el nombre de la misión.
+- La carga de tu ejército cuenta el hueco libre de las caravanas que lleva enganchadas, y cada caravana dice cuánto lleva de lo que le cabe.
+- El Gobernador, el Tesorero y el Maestro de Caravanas pueden llamar a casa a una caravana de su plaza que vaya con un ejército o esté en otra plaza. Quien manda ese ejército tiene 30 s para quedársela; si no contesta, vuelve sola.
+- Al fundar, cada fundador que vive en otra plaza elige si se muda (pierde allí sus cargos y espera 3 días para volver a cambiar de residencia) o se queda como fundador sin mudarse. Hay 60 s para elegir; mientras tanto la columna espera y quien la manda puede cancelar.
+- La plaza nueva nace sin Gobernador hasta que el Rey nombre uno. Quien la fundó lleva el título de fundador 🏛️ en la lista de residentes.
+
+- `motor/proyeccion.ts`: `Caravana.capacidad`, `Heroe.llamadasCaravana`, `Heroe.mudanzaAlFundar`, `Ejercito.fundacionPendienteHasta`; fuera `Ejercito.capacidadCarga` (siempre vacía). `apiCliente.ts` `capacidadDeCarga(columna, caravanas)` suma el hueco libre de las adjuntas (ventana de salida, panel del ejército, carro y almacén). `ui/avisos.ts` lee `titulo` del hecho. `ui/preguntasPendientes.ts` nuevo (cuadro de bronce para `responderMudanzaAlFundar` y `responderLlamadaDeCaravana`; cerrar sin elegir = lo de no contestar). `ui/panelMercado.ts` «↩ Llamar a casa» (`llamarCaravanaACasa`). `main.ts`: panel ⌂ con la espera y «Cancelar la fundación» (`cancelarFundacionPendiente`). Quién reside sale solo de `casasCompradas` (los fundadores son solo un título; `ui/participacion.ts` los marca). Contrato regenerado. Pruebas: `tituloMisionEnAviso`, `capacidadDeCarga`, `preguntasPendientes`; las de residencia usan `casasCompradas`.
+
 ## [0.261.10] — 2026-12-11 · Detalles de las pruebas: salir con tu ejército, caravanas en el almacén, seguir, avisos, misiones y barra del almacén · sin cambio de motor ni contrato
 
 Novedades:

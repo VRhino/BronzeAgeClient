@@ -11,7 +11,7 @@ const proyeccion = (ubicacion: unknown, residentes: string[] = [], carro?: Recor
     heroeId: 'heroe-1',
     heroe: { id: 'heroe-1', ubicacion, carro, almacenPersonal, escuadrones: [] },
     ejercitos: [columna],
-    asentamientos: [{ id: 'as-1', heroesFundadoresIds: ['heroe-1'] }],
+    asentamientos: [{ id: 'as-1', casasCompradas: ['heroe-1'] }],
     campamentosMercenarios: [{ id: 'camp-2', residentesIds: residentes }],
   }) as unknown as ProyeccionJugador;
 

@@ -10,7 +10,7 @@
 // La marcha forzada se pone junto a los víveres, abajo en el mapa (`main.ts`); desde la 0.132.0 ya no sale aquí.
 // La política de unión («abierto» = aceptar, «decide el Líder» = preguntar, «cerrado» = rechazar) la fija el Líder al formar y no cambia.
 import type { ProyeccionJugador } from '../apiCliente';
-import { radioDeEncuentro } from '../apiCliente';
+import { capacidadDeCarga, radioDeEncuentro } from '../apiCliente';
 import { aLaPuerta } from './puerta';
 import type { Ejercito } from '../tiposDominio';
 import { ayuda } from './ayuda';
@@ -181,7 +181,7 @@ export function htmlPanelEjercito(p: ProyeccionJugador, e: Escapar): string {
   const hombres = mi ? mi.participantes.reduce((t, x) => t + (tropaDe(p, mi, x.heroeId) ?? []).reduce((u, s) => u + s.cantidad, 0), 0) : 0;
   const resumen = mi ? `${mi.participantes.length} héroe(s) · ${hombres} hombres${mi.formacion ? '' : ` · ${ESTADO[mi.estado]}`}` : '';
   const carga = mi
-    ? `${ocupacion('Carga', mi.suministro ?? {}, mi.capacidadCarga)}${recursos(mi.suministro, e)}<small class="asent-lado-nota">Se carga y descarga en «Lo que llevas» (⚔).</small>`
+    ? `${ocupacion('Carga', mi.suministro ?? {}, capacidadDeCarga(mi, p.caravanas))}${recursos(mi.suministro, e)}<small class="asent-lado-nota">Se carga y descarga en «Lo que llevas» (⚔).</small>`
     : '';
   return `<header class="diario-cab"><span class="diario-cab-titulo">${e(titulo)}</span>${resumen ? `<small>${e(resumen)}</small>` : ''}<button class="btn-secondary" type="button" data-cerrar-ejercito aria-label="Cerrar">✕</button></header>
     <div class="ejv-cuerpo">

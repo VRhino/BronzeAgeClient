@@ -10,7 +10,7 @@ const { cablearOrdenes, htmlOrdenes } = await import('../src/ui/panelMercado');
 const e = (s: string): string => s;
 const orden = (id: string, tipo: 'venta' | 'compra', recurso: string, cantidad: number, cumplida: number) =>
   ({ id, asentamientoId: 'as-1', tipo, recurso, cantidad, cantidadCumplida: cumplida, precioUnitario: 1, creadoEn: 0, expiraEn: 3_600_000, estado: 'activa', apartado: cantidad - cumplida });
-const a = { id: 'as-1', nombre: 'Eretria', posicion: { x: 0, y: 0 }, nivel: 2, heroesFundadoresIds: ['h'], cargos: { gobernadorId: 'h' }, almacen: { oro: { cantidad: 1538, capacidad: 2000 }, queso: { cantidad: 10, capacidad: 2000 } }, espacioComercioUsado: 2600, espacioComercioTotal: 3000 } as never;
+const a = { id: 'as-1', nombre: 'Eretria', posicion: { x: 0, y: 0 }, nivel: 2, casasCompradas: ['h'], cargos: { gobernadorId: 'h' }, almacen: { oro: { cantidad: 1538, capacidad: 2000 }, queso: { cantidad: 10, capacidad: 2000 } }, espacioComercioUsado: 2600, espacioComercioTotal: 3000 } as never;
 const p = { heroeId: 'h', instante: 0, ordenes: [orden('o-1', 'venta', 'madera', 1000, 0), orden('o-2', 'venta', 'queso', 2000, 40)] } as never;
 
 /** Pulsa el botón `data-orden-ver="ver"` como lo haría el clic (sin DOM). */

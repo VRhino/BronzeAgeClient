@@ -14,7 +14,7 @@ const caravana = (id: string, extra: object = {}) => ({ id, tipo: 'comercial', e
 const proy = (soyLider: boolean, caravanas: object[]): ProyeccionJugador => ({
   heroeId: 'h', faccionId: 'f-1', instante: 0, miConvocatoriaId: 'conv-1',
   heroe: { id: 'h', escuadrones: [], almacenPersonal: {}, carro: {}, liderazgoBase: 10 },
-  asentamientos: [{ id: 'as-1', posicion: { x: 50, y: 50 }, heroesFundadoresIds: ['h'], almacen: {} }], asentamientosAvistados: [], asentamientosConocidos: [],
+  asentamientos: [{ id: 'as-1', posicion: { x: 50, y: 50 }, casasCompradas: ['h'], almacen: {} }], asentamientosAvistados: [], asentamientosConocidos: [],
   facciones: [], campamentosMercenarios: [], ejercitos: [], caravanas,
   convocatorias: [{ id: 'conv-1', lugar: { tipo: 'asentamiento', id: 'as-1' }, liderId: 'h', soyLider, politicaDeUnion: 'aceptar', peticiones: [], integrantes: [{ heroeId: 'h', escuadronIds: [], tropaIds: [], tropas: [], carga: {} }] }],
 }) as unknown as ProyeccionJugador;

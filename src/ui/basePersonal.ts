@@ -84,7 +84,7 @@ const nombrePlaza = (p: ProyeccionJugador, id: string): string => plaza(p, id)?.
 /** La residencia: su nombre, si es plaza o campamento y dónde está. */
 function residencia(p: ProyeccionJugador): { nombre: string; tipo: 'plaza' | 'campamento'; posicion?: { x: number; y: number } } | null {
   const id = p.heroe.residenciaId
-    ?? p.asentamientos.find((a) => [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId))?.id
+    ?? p.asentamientos.find((a) => (a.casasCompradas ?? []).includes(p.heroeId))?.id
     ?? p.campamentosMercenarios.find((c) => c.residentesIds.includes(p.heroeId))?.id;
   if (!id) return null;
   if (id.startsWith('camp-')) return { nombre: `Campamento ${id}`, tipo: 'campamento', posicion: p.campamentosMercenarios.find((c) => c.id === id)?.posicion };
@@ -165,7 +165,7 @@ export function comoReponer(p: ProyeccionJugador, s: Escuadron, tropas: TropaRec
   if (u.tipo === 'asentamiento') {
     const a = p.asentamientos.find((x) => x.id === u.asentamientoId);
     if (!a || !a.almacen) return null;
-    const reside = [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+    const reside = (a.casasCompradas ?? []).includes(p.heroeId);
     const ciudadano = Boolean(p.faccionId) && a.faccionId === p.faccionId && !(a.vetadosIds ?? []).includes(p.heroeId);
     if (!reside && !ciudadano) return null;
     const aqui = s.contenedor.tipo === 'campamento' ? reside : s.contenedor.tipo === 'ejercito' && aLaPuerta(p, s.contenedor.ejercitoId, a.posicion);

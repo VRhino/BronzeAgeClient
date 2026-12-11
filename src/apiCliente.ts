@@ -884,11 +884,15 @@ export function nivelesBandidos(alCargar?: () => void): Record<string, NivelDeBa
   return balance(alCargar)?.internas?.CAMPAMENTOS_BANDIDOS?.niveles ?? null;
 }
 
-/** Lo que cabe en el carro de una columna: un carro por héroe (`LOGISTICA.capacidadCarroPorJugador`, 500 mientras no llegue el balance), como
- * `Columna::capacidad_de_carga` del motor. La VISTA no lo manda; las caravanas adjuntas suman más, que aquí no se cuenta (el motor carga hasta
- * lo que quepa de verdad). */
-export function capacidadDeCarga(c: { capacidadCarga?: number; participantes: unknown[] }): number {
-  return c.capacidadCarga ?? Math.max(1, c.participantes.length) * (balance()?.mundoYMilitar?.LOGISTICA?.capacidadCarroPorJugador ?? 500);
+/** Lo que cabe en el carro de una columna, como `Nucleo::capacidad_de_carga` del motor: un carro por héroe (`LOGISTICA.capacidadCarroPorJugador`, 500
+ * mientras no llegue el balance) más el hueco libre (capacidad − lo que lleva) de cada caravana adjunta que esté en `caravanas`. */
+export function capacidadDeCarga(c: { participantes: unknown[]; caravanasAdjuntasIds?: string[] }, caravanas: readonly Caravana[]): number {
+  const carros = Math.max(1, c.participantes.length) * (balance()?.mundoYMilitar?.LOGISTICA?.capacidadCarroPorJugador ?? 500);
+  const hueco = (id: string): number => {
+    const k = caravanas.find((x) => x.id === id);
+    return k?.capacidad === undefined ? 0 : Math.max(0, k.capacidad - Object.values(k.contenido ?? {}).reduce((t, n) => t + n, 0));
+  };
+  return carros + (c.caravanasAdjuntasIds ?? []).reduce((t, id) => t + hueco(id), 0);
 }
 
 /**

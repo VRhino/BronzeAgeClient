@@ -344,9 +344,9 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   if (e.codigo === 'mision.cumplida' || e.codigo === 'mision.reclamada') {
     // Misiones (motor, mecánica 49): `mision` y `dueno` (`heroe-N`, `as-N`, `f-N`). Al reclamar (recompensas flexibles, motor 168a3be), solo
     // lo que se dio: `participacion` (la de cada uno), `xp` y `oro` en milésimas, `recursos` ([recurso, milésimas]) y `escuadras` ([tropa, soldados, id]).
-    const p = e.payload as { mision?: string; dueno?: string; participacion?: number; oro?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
-    // Una recurrente (mecánica 55) es del tablón de su plaza o Facción: su título viaja en el catálogo del tablón.
-    const recurrente = tituloRecurrente(p?.mision ?? '');
+    const p = e.payload as { mision?: string; titulo?: string; dueno?: string; participacion?: number; oro?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
+    // Una recurrente (mecánica 55) trae su título en el hecho (motor 0.98, 2026-12-11); antes solo viajaba en el catálogo del tablón.
+    const recurrente = p?.titulo || tituloRecurrente(p?.mision ?? '');
     const titulo = recurrente ?? textoDeMision(p?.mision ?? '').titulo;
     const deQuien = p?.dueno?.startsWith('as-') ? ' de la plaza' : p?.dueno?.startsWith('f-') ? ' de la Facción' : '';
     const cumplida = e.codigo === 'mision.cumplida';

@@ -15,7 +15,7 @@ export function columnaQuePaga(p: ProyeccionJugador): Ejercito | null {
   if (u.tipo === 'mercenarios' && p.campamentosMercenarios.find((c) => c.id === u.campamentoId)?.residentesIds.includes(p.heroeId)) return null;
   if (u.tipo === 'asentamiento') {
     const a = p.asentamientos.find((x) => x.id === u.asentamientoId);
-    if (a && [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId)) return null;
+    if (a && (a.casasCompradas ?? []).includes(p.heroeId)) return null;
   }
   return p.ejercitos.find((x) => x.liderId === p.heroeId || x.participantes.some((h) => h.heroeId === p.heroeId)) ?? null;
 }

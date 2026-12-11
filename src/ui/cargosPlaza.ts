@@ -15,7 +15,7 @@ export function tieneCargoEnPlaza(p: ProyeccionJugador, a: Asentamiento, cargo: 
 
 /** ¿Reside el jugador en `a`? (fundador o con casa comprada, como `resideEnLaPlaza` de la plaza). */
 export function resideEnPlaza(p: ProyeccionJugador, a: Asentamiento): boolean {
-  return [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+  return (a.casasCompradas ?? []).includes(p.heroeId);
 }
 
 /** ¿Está el jugador dentro de `a`? */

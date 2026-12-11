@@ -30,7 +30,7 @@ function marcadasPorDefecto(p: ProyeccionJugador, tropa: ReturnType<typeof tropa
   return dentro;
 }
 
-const resideAqui = (p: ProyeccionJugador, a: Asentamiento): boolean => [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+const resideAqui = (p: ProyeccionJugador, a: Asentamiento): boolean => (a.casasCompradas ?? []).includes(p.heroeId);
 
 const tropaLibre = (p: ProyeccionJugador) => p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'campamento' && !s.enGuarnicion && s.cantidad > 0);
 const distancia = (c: { posicionActual: { x: number; y: number } }, a: Asentamiento): number => Math.round(Math.hypot(c.posicionActual.x - a.posicion.x, c.posicionActual.y - a.posicion.y));
