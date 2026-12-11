@@ -76,9 +76,9 @@ const CONTADOR: Record<string, string> = {
 
 /** Título y texto de una misión: los del motor (catálogo de `GET /v1/datos`) si ya los publica, si no los de reserva. */
 export function textoDeMision(id: string, propio?: { titulo?: string; texto?: string }): { titulo: string; texto: string; explicacion?: string } {
-  if (propio?.titulo) return { titulo: propio.titulo, texto: propio.texto ?? '' };
   const delMotor = textosDeMisiones(() => estadoCliente.proyeccionUltima && alCambiar?.());
-  return delMotor?.misiones[id] ?? TEXTOS[id] ?? { titulo: id, texto: '' };
+  const base = delMotor?.misiones[id] ?? TEXTOS[id] ?? { titulo: id, texto: '' };
+  return { ...base, ...(propio?.titulo && { titulo: propio.titulo }), ...(propio?.texto && { texto: propio.texto }) };
 }
 
 /** El nombre de un contador bajo su barra: el del motor si ya lo publica, si no el de reserva. */

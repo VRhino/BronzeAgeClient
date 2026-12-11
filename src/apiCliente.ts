@@ -1067,7 +1067,7 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
 }
 
 /** Rechazos cuyo mensaje del motor lleva un instante crudo (`desde 582300140`): se pasa a lo que falta, en el tiempo del jugador. */
-const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'economia.politica_alimentaria_en_enfriamiento']);
+const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'economia.politica_alimentaria_en_enfriamiento', 'heroe.volver_base_enfriamiento']);
 
 function detalleLegible(codigo: string | undefined, mensaje: string | undefined, ahora: number): string | undefined {
   if (mensaje && codigo && RECHAZOS_CON_INSTANTE.has(codigo)) {

@@ -2323,8 +2323,8 @@ function pintarComida(p: ProyeccionJugador): void {
       if (mensaje) avisoMapa(mensaje);
     });
     caja.querySelector<HTMLButtonElement>('[data-viveres="volver"]')?.addEventListener('click', async (ev) => {
+      const boton = ev.currentTarget as HTMLButtonElement; // antes del await: después, currentTarget ya es null
       if (vuelta?.estado !== 'lista' || !(await confirmar('No podrás volver a usarlo en 24 h.', { titulo: `¿Volver ahora a ${vuelta.destino}?`, aceptar: 'Volver' }))) return;
-      const boton = ev.currentTarget as HTMLButtonElement;
       boton.disabled = true;
       const mensaje = await ejecutarYRefrescar('volverABase', { heroeId: p.heroeId });
       boton.disabled = false;

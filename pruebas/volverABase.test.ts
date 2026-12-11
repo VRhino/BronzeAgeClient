@@ -42,7 +42,8 @@ describe('Recompensas de misión', () => {
 
 describe('Título de misión', () => {
   it('el título propio manda sobre el de reserva; sin él, el de siempre', () => {
-    expect(textoDeMision('H1', { titulo: 'Mi misión', texto: 'Haz algo.' })).toEqual({ titulo: 'Mi misión', texto: 'Haz algo.' });
+    expect(textoDeMision('H1', { titulo: 'Mi misión', texto: 'Haz algo.' })).toMatchObject({ titulo: 'Mi misión', texto: 'Haz algo.' });
+    expect(textoDeMision('H1', { titulo: 'Mi misión' }).texto).toBe(textoDeMision('H1').texto); // solo el título: el texto de siempre se queda
     expect(textoDeMision('H1', {}).titulo).toBe('Primeros pasos');
   });
 });
