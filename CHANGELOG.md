@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.260.1] — 2026-12-11 · La mejora en cola se ve en la cola · sin cambio de motor ni contrato
+
+Novedades:
+- En la cola de obras, una mejora de edificio se distingue a simple vista: borde lleno y el nivel al que sube (↑2, ↑3).
+
+- Cola de obras (`ui/hudPlaza.ts`, `style.css`): casilla `mejora` con la insignia `obras-hud-mejora`; prueba en `pruebas/colaMejoras.test.ts`.
+
 ## [0.260.0] — 2026-12-11 · Volver a la base, mejoras en la cola, recompensas de objeto y alijos de monedas · motor 11892965 (nucleo 0.95.0, contrato 0.55.0)
 
 Novedades:

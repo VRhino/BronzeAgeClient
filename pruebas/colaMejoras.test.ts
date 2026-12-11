@@ -27,6 +27,8 @@ describe('cola de obras con mejoras', () => {
   test('el panel de obras enseña «Edificio → nivel N» y deja mover y quitar la mejora', () => {
     const html = htmlObrasHud(plaza([ed('m', { mejoraEnCola: 2, prioridad: 900 })]), (s) => s, true);
     expect(html).toContain('Granja → nivel 2');
+    expect(html).toContain('obras-hud-casilla mejora');
+    expect(html).toContain('<span class="obras-hud-mejora">↑2</span>');
     expect(html).toContain('data-cola-quitar="m"');
     expect(html).toContain('data-cola-mover="arriba" data-edificio="m"');
   });
