@@ -8,9 +8,9 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - Encima de cada barra del Mercado pone ahora «Venta» o «Compra», cada una con su color.
 - Las fichas de lo que tienes en pie son más grandes y enseñan de un vistazo el avance, el precio, lo que falta por cobrar o pagar y cuánto les queda.
-- El detalle se lee de un vistazo: el avance grande y cuatro casillas con el precio, lo que falta por cobrar o pagar, lo apartado y cuánto queda para que caduque.
+- El detalle es ahora una carta: el recurso en un medallón con su cinta de venta o compra, el avance grabado en la barra y cuatro fichas redondas con el precio, lo que falta por cobrar o pagar, lo apartado y cuánto queda para que caduque.
 
-- `ui/panelMercado.ts`: `.orden-espacios` (dos tarjetas con su tono), ficha con `.orden-ficha-avance` y `.orden-ficha-datos`, detalle con `.orden-detalle-avance` y `.orden-datos` (fuera `.orden-detalle-fila`); estilos en `style.css`. Prueba en `pruebas/ordenesLista.test.ts`.
+- `ui/panelMercado.ts`: `.orden-espacios` (dos tarjetas con su tono), ficha con `.orden-ficha-avance` y `.orden-ficha-datos`, detalle como carta (`.orden-medallon`, `.orden-cinta`, `.orden-detalle-avance` con la cifra dentro, `.orden-datos` con `.orden-dato-ficha`; fuera `.orden-detalle-fila`); estilos en `style.css`. Prueba en `pruebas/ordenesLista.test.ts`.
 
 ## [0.261.8] — 2026-12-11 · Mercado: dos espacios, uno de mercancía y otro de oro · motor `8770e92d` (nucleo 0.96.0), contrato 0.56.0
 

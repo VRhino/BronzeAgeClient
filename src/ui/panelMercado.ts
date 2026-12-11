@@ -137,15 +137,17 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
   };
   const detalle = (o: (typeof mias)[number]): string => {
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
-    // Menos texto y más a la vista (Víctor, 2026-12-11): el avance grande con sus cifras y cuatro casillas con icono, cifra y una palabra.
-    const casilla = (icono: string, cifra: string, que: string, titulo: string): string => `<div class="orden-dato" title="${titulo}"><span>${icono}</span><strong>${cifra}</strong><small>${que}</small></div>`;
+    // Una carta de bronce (Víctor, 2026-12-11: «que parezca más un juego»): medallón con el recurso, cinta del sentido, el avance grabado en la barra y
+    // los datos como fichas redondas con una palabra debajo.
+    const casilla = (icono: string, cifra: string, que: string, titulo: string): string => `<div class="orden-dato" title="${titulo}"><span class="orden-dato-ficha">${icono}</span><strong>${cifra}</strong><small>${que}</small></div>`;
     const icono = RECURSO_ICONO[o.recurso] ?? '📦';
     return `<div class="orden-detalle ${o.tipo}" data-orden-panel="${e(o.id)}"${vistaOrden.ver === o.id ? '' : ' hidden'}>
-      <div class="orden-elegido"><span class="orden-ficha-icono orden-detalle-icono">${icono}<i>${o.tipo === 'venta' ? '▲' : '▼'}</i></span><strong>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</strong><button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button></div>
-      <div class="orden-detalle-avance"><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span><span><strong>${Math.floor(o.cantidadCumplida)}</strong> / ${Math.floor(o.cantidad)} ${o.tipo === 'venta' ? 'vendido' : 'comprado'}</span></div>
+      <button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button>
+      <div class="orden-detalle-cab"><span class="orden-medallon">${icono}</span><span class="orden-cinta">${o.tipo === 'venta' ? '▲ Venta' : '▼ Compra'}</span><strong class="orden-detalle-nombre">${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</strong></div>
+      <div class="orden-detalle-avance"><i style="width:${(hecho * 100).toFixed(1)}%"></i><span><strong>${Math.floor(o.cantidadCumplida)}</strong> / ${Math.floor(o.cantidad)} ${o.tipo === 'venta' ? 'vendido' : 'comprado'}</span></div>
       <div class="orden-datos">
         ${casilla('🪙', precioTxt(o.precioUnitario), 'c/u', 'Precio por unidad')}
-        ${casilla(o.tipo === 'venta' ? '⬇🪙' : '⬆🪙', String(Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario)), o.tipo === 'venta' ? 'por cobrar' : 'por pagar', o.tipo === 'venta' ? 'Lo que cobrarás por lo que queda' : 'Lo que pagarás por lo que queda')}
+        ${casilla('💰', String(Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario)), o.tipo === 'venta' ? 'por cobrar' : 'por pagar', o.tipo === 'venta' ? 'Lo que cobrarás por lo que queda' : 'Lo que pagarás por lo que queda')}
         ${casilla(o.tipo === 'venta' ? icono : '🪙', String(Math.floor(o.apartado ?? 0)), 'apartado', 'Apartado del almacén para esta orden: si la borras, vuelve')}
         ${casilla('⏳', falta(o.expiraEn, p), 'caduca', 'Tiempo hasta que caduca')}
       </div>
