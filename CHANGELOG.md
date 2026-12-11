@@ -3,6 +3,28 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.7] — 2026-12-11 · Mercado: se pide el total en oro y debajo sale el precio por unidad · sin cambio de motor ni contrato
+
+Novedades:
+- Al vender o comprar en el Mercado ya no se escribe el precio por unidad: se pone el total en oro, en números enteros, y debajo sale lo que toca por unidad. Igual al vender que al comprar.
+- Sin total, sigue saliendo a precio de mercado.
+
+- `ui/panelMercado.ts`: el campo «🪙 Total» (`data-orden="importe"`, enteros) sustituye a «🪙 c/u»; el precio que se manda es `precioDeTotal` (`ui/mercadoLogica.ts`), en millonésimas hacia abajo para que `⌈cantidad × precio⌉` no pase del total. Los precios por unidad se ven con tres decimales por debajo de 1 de oro. Prueba en `pruebas/ordenesLista.test.ts`.
+
+## [0.261.6] — 2026-12-11 · El precio de lo que se vende y se compra en el Mercado · sin cambio de motor ni contrato
+
+Novedades:
+- Arreglado: el precio que ponías al vender o comprar en el Mercado, y el tope de precio de las caravanas, se guardaba mil veces más bajo de lo que veías. 200 de queso a 1 de oro se pagaban con 1 de oro en lugar de 200. Lo que pusiste antes de este arreglo se verá casi a 0: bórralo y vuelve a ponerlo.
+
+- `motor/ordenes.ts`: `precio`, `precioMax` y `precioMin` van al motor en millonésimas (`OrdenMercado.precio_unitario` es ppm), no en milésimas. `motor/proyeccion.ts`: `precioUnitario` y los topes de las líneas del encargo se leen en ppm. Prueba en `pruebas/comercioEntreFacciones.test.ts`.
+
+## [0.261.5] — 2026-12-11 · Taberna: con el almacén de la plaza no sale «Para mí» · sin cambio de motor ni contrato
+
+Novedades:
+- En los mercenarios de la región, si eliges pagar con el almacén de la plaza ya no aparece «Para mí», porque el almacén no paga tu Séquito: la tarjeta abre en el primer trabajo que sí puede pagar y con sus precios en oro. «Para mí» vuelve a salir pagando con tus monedas o con tu vale, y si era lo único que podías contratar la tarjeta te lo dice.
+
+- `ui/mercenarios.ts`: «Para mí» solo se ofrece si no paga el almacén ni el fondo de la plaza; fuera el cambio forzado a monedas y la nota de la 0.261.3. Prueba en `pruebas/chipsMercenarios.test.ts`.
+
 ## [0.261.4] — 2026-12-11 · Mercado: primero la lista, luego la boleta o el detalle · sin cambio de motor ni contrato
 
 Novedades:

@@ -204,3 +204,12 @@ describe('los avisos', () => {
     expect(avisos.textoDeEncargo('comercio.encargo_cancelado', { ...d, motivo: 'sin_acuerdo' })).toBe('La ruta de La Veloz se canceló: Argos ya no comercia contigo; la caravana vuelve a casa.');
   });
 });
+
+describe('el precio de las órdenes va en millonésimas de oro (fallo de Víctor, 2026-12-11: 200 de queso a 1 costaban 1 oro)', () => {
+  it('al colocar una orden y en los topes de un encargo, 1 oro por unidad es 1.000.000', () => {
+    const orden = traducirOrden('colocarOrdenMercado', { asentamientoId: 'as-1', tipo: 'venta', recurso: 'queso', cantidad: 200, precio: 1.5 }) as { value: { precio: bigint; cantidad: bigint } };
+    expect([orden.value.precio, orden.value.cantidad]).toEqual([1_500_000n, 200_000n]);
+    const k = traducirOrden('encargarCaravana', { caravanaId: 'car-1', destinoAsentamientoId: 'as-9', modo: 'envio', paradaOrigen: { recoger: [], dejar: [] }, paradaDestino: { recoger: [{ recurso: 'queso', cantidad: 200, precioMax: 1 }], dejar: [{ recurso: 'trigo', precioMin: 2 }] } }) as { value: { paradaDestino: { recoger: { precioMax: bigint }[]; dejar: { precioMin: bigint }[] } } };
+    expect([k.value.paradaDestino.recoger[0]!.precioMax, k.value.paradaDestino.dejar[0]!.precioMin]).toEqual([1_000_000n, 2_000_000n]);
+  });
+});

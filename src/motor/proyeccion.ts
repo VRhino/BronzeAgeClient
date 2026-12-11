@@ -343,9 +343,9 @@ function caravana(c: pb.Caravana, ahora: number): d.Caravana {
 function parada(p: ParadaEncargo | undefined): d.ParadaEncargo | undefined {
   if (!p) return undefined;
   return {
-    recoger: p.recoger.map((l) => ({ recurso: l.recurso, cantidad: mil(l.cantidad), precioMax: l.precioMax === undefined ? undefined : mil(l.precioMax) })),
+    recoger: p.recoger.map((l) => ({ recurso: l.recurso, cantidad: mil(l.cantidad), precioMax: l.precioMax === undefined ? undefined : ppm(l.precioMax) })),
     esperarExistencias: p.esperarExistencias,
-    dejar: p.dejar.map((l) => ({ recurso: l.recurso, tope: l.tope === undefined ? undefined : mil(l.tope), precioMin: l.precioMin === undefined ? undefined : mil(l.precioMin) })),
+    dejar: p.dejar.map((l) => ({ recurso: l.recurso, tope: l.tope === undefined ? undefined : mil(l.tope), precioMin: l.precioMin === undefined ? undefined : ppm(l.precioMin) })),
     desecharSobrante: p.desecharSobrante,
   };
 }
@@ -900,7 +900,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     // Las de tu Facción (FACCION) y, de visita dentro de una plaza ajena, las abiertas de esa plaza (VISTA, motor bcc90a0).
     ordenes: deAmbito('', 'ordenMercado').map((o) => ({
       id: o.id, asentamientoId: o.asentamientoId, tipo: o.esCompra ? 'compra' : 'venta', recurso: o.recurso, cantidad: mil(o.cantidad), cantidadCumplida: mil(o.cantidadCumplida),
-      precioUnitario: mil(o.precioUnitario), creadoEn: instante(o.creadoEnMs)!, expiraEn: instante(o.expiraEnMs)!, estado: ESTADO_ORDEN[o.estado] ?? 'activa', apartado: mil(o.apartado),
+      precioUnitario: ppm(o.precioUnitario), creadoEn: instante(o.creadoEnMs)!, expiraEn: instante(o.expiraEnMs)!, estado: ESTADO_ORDEN[o.estado] ?? 'activa', apartado: mil(o.apartado),
     })),
     acuerdos: deAmbito('FACCION:', 'acuerdoTrueque').map((t) => ({
       id: t.id, asentamientoAId: t.asentamientoAId, asentamientoBId: t.asentamientoBId,

@@ -69,7 +69,7 @@ describe('traducirOrden: encargos de caravana', () => {
       value: {
         caravanaId: 'car-2', destinoAsentamientoId: 'as-9', modo: 'envio', salirEnMs: 86_400_000n,
         paradaOrigen: { recoger: [{ recurso: 'oro', cantidad: 50_000n }], esperarExistencias: true },
-        paradaDestino: { recoger: [{ recurso: 'cobre', cantidad: 20_000n, precioMax: 1500n }], dejar: [{ recurso: 'trigo', tope: 100_000n, precioMin: 800n }] },
+        paradaDestino: { recoger: [{ recurso: 'cobre', cantidad: 20_000n, precioMax: 1_500_000n }], dejar: [{ recurso: 'trigo', tope: 100_000n, precioMin: 800_000n }] },
       },
     });
   });
