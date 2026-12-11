@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.9] — 2026-12-11 · Mercado: barras de venta y compra, fichas más grandes y detalle más visual · sin cambio de motor ni contrato
+
+Novedades:
+- Encima de cada barra del Mercado pone ahora «Venta» o «Compra», cada una con su color.
+- Las fichas de lo que tienes en pie son más grandes y enseñan de un vistazo el avance, el precio, lo que falta por cobrar o pagar y cuánto les queda.
+- El detalle se lee de un vistazo: el avance grande y cuatro casillas con el precio, lo que falta por cobrar o pagar, lo apartado y cuánto queda para que caduque.
+
+- `ui/panelMercado.ts`: `.orden-espacios` (dos tarjetas con su tono), ficha con `.orden-ficha-avance` y `.orden-ficha-datos`, detalle con `.orden-detalle-avance` y `.orden-datos` (fuera `.orden-detalle-fila`); estilos en `style.css`. Prueba en `pruebas/ordenesLista.test.ts`.
+
 ## [0.261.8] — 2026-12-11 · Mercado: dos espacios, uno de mercancía y otro de oro · motor `8770e92d` (nucleo 0.96.0), contrato 0.56.0
 
 Novedades:
