@@ -42,6 +42,8 @@ const MENSAJES: Record<string, string> = {
   'mision.no_cumplida': 'Esa misión aún no está cumplida.',
   'mision.ya_reclamada': 'Esa recompensa ya se reclamó.',
   'almacen_personal.lleno': 'La recompensa no cabe entera en tu almacén personal: haz sitio y vuelve a reclamarla (no se da nada a medias).',
+  'heroe.volver_base_perseguido': 'Te están persiguiendo: no puedes volver ahora.',
+  'heroe.volver_base_enfriamiento': 'Aún no puedes volver a la base: solo se puede una vez cada 24 horas.',
   'heroe.sin_residencia': 'Necesitas una residencia: ahí están tu almacén personal y tu almacén de objetos (y, en una recompensa de misión, ahí nace la tropa).',
   'mision.almacen_lleno': 'La recompensa no cabe entera en el almacén (de la plaza o de la capital): haz sitio y vuelve a reclamarla.',
   'mision.sin_capital': 'Tu Facción no tiene ninguna plaza donde dejar la recompensa.',

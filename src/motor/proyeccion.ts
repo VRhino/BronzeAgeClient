@@ -411,17 +411,18 @@ function mision(m: pb.Mision): d.Mision {
     id: m.id, estado: ESTADO_MISION[m.estado] ?? 'activa', previa: opcional(m.previa),
     condiciones: m.condiciones.map((c) => ({ contador: c.contador, avance: Number(c.avance), umbral: Number(c.umbral) })),
     recompensaExperiencia: mil(m.recompensaExperiencia), participacion: Number(m.participacion), recompensas: recompensasMision(m.recompensas),
+    ...(m.titulo ? { titulo: m.titulo } : {}), ...(m.texto ? { texto: m.texto } : {}),
   };
 }
 
-const TIPOS_RECOMPENSA = new Set(['recurso', 'oro', 'xp', 'tropa']);
-/** La lista libre de una recompensa de misión: recurso, oro y xp vienen en milésimas; una tropa, en soldados. Un tipo que este cliente no
+const TIPOS_RECOMPENSA = new Set(['recurso', 'oro', 'xp', 'tropa', 'objeto']);
+/** La lista libre de una recompensa de misión: recurso, oro y xp vienen en milésimas; una tropa, en soldados; un objeto, en piezas. Un tipo que este cliente no
  * conoce no se enseña. */
-function recompensasMision(rs: pb.RecompensaMision[]): d.RecompensaMision[] {
+export function recompensasMision(rs: pb.RecompensaMision[]): d.RecompensaMision[] {
   return rs.filter((r) => TIPOS_RECOMPENSA.has(r.tipo)).map((r) => ({
     tipo: r.tipo as d.RecompensaMision['tipo'],
     ...(r.clave ? { clave: r.clave } : {}),
-    cantidad: r.tipo === 'tropa' ? Number(r.cantidad) : mil(r.cantidad),
+    cantidad: r.tipo === 'tropa' || r.tipo === 'objeto' ? Number(r.cantidad) : mil(r.cantidad),
   }));
 }
 
@@ -490,6 +491,7 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     residenciaId: h.residenciaId,
     bandidosDestruidos: h.bandidosDestruidosEnMs.map((t) => instante(t)!),
     alijosAbiertos: h.alijosAbiertos,
+    volverABaseDesde: instante(h.volverABaseDesdeMs),
     plazasRecordadas: Object.entries(h.plazasRecordadas).map(([asentamientoId, x]) => ({
       asentamientoId, vistoEn: instante(x.vistoEnMs)!,
       // la foto se lee en el instante en que se tomó: el almacén no sigue produciendo en el recuerdo
@@ -951,7 +953,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       const propias = new Map([...deAmbito('FACCION:', 'obra'), ...deAmbito('ASENTAMIENTO:', 'obra')].map((x) => [x.id, x]));
       return [...[...propias.values()].map((x) => obraDeMapa(x, true)), ...deAmbito('VISTA:', 'obra').filter((x) => !propias.has(x.id)).map((x) => obraDeMapa(x, false))];
     })(),
-    alijos: deAmbito('HEROE:', 'alijo').map((x) => ({ id: x.id, posicion: punto(x.posicion), recurso: x.recurso || 'oro', cantidad: mil(x.cantidad) })),
+    alijos: deAmbito('HEROE:', 'alijo').map((x) => ({ id: x.id, posicion: punto(x.posicion), recurso: x.recurso, cantidad: mil(x.cantidad), monedas: Number(x.monedas) })),
     miradasIntel: deAmbito('VISTA:', 'mirada').map((m) => ({
       id: m.id, faccionId: m.faccionId, origenId: m.origenId, centro: punto(m.centro), radio: mil(m.radio),
       compradaEn: instante(m.compradaEnMs)!, expiraEn: instante(m.expiraEnMs)!, libreEn: instante(m.libreEnMs)!,

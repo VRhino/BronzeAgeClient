@@ -17,7 +17,7 @@ export const RADIOS_DE_SERIE: Required<RadiosDelMapa> = {
   aldea: { 1: 2.3, 2: 3.0, 3: 3.58 },
   avanzada: { atalaya: 0.9, fuerte: 1.69, ciudadela: 2.28 },
   campamentoMercenarios: 2.2,
-  campamentoBandidos: 1.61,
+  campamentoBandidos: 1.29,
   alijo: 0.52,
 };
 

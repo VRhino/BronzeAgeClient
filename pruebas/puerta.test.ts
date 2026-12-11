@@ -30,9 +30,9 @@ describe('la puerta es el contorno', () => {
     expect(radioDelLugarEn(p, { x: 50, y: 50 })).toBe(2.28);
     expect(distanciaAlBorde(p, { x: 15, y: 10 }, { x: 10, y: 10 })).toBeCloseTo(2.8);
   });
-  it('bandidos y alijos miden desde su borde (tanda 6): 1,61 y 0,52', () => {
+  it('bandidos y alijos miden desde su borde (tanda 6): 1,29 y 0,52', () => {
     const p = proy({ campamentosBandidos: [{ id: 'b', posicion: { x: 20, y: 20 } }], alijos: [{ id: 'a', posicion: { x: 30, y: 30 } }] });
-    expect(radioDelLugarEn(p, { x: 20, y: 20 })).toBe(1.61);
+    expect(radioDelLugarEn(p, { x: 20, y: 20 })).toBe(1.29);
     expect(radioDelLugarEn(p, { x: 30, y: 30 })).toBe(0.52);
     expect(aLaPuerta(p, { x: 30.5, y: 30 }, { x: 30, y: 30 })).toBe(true);
   });

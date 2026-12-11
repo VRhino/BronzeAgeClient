@@ -1,5 +1,6 @@
 import { textoTiempoHasta, velocidadEstimadaDeColumna } from './mundo/tiempoDeMarcha';
 import { htmlIndicadorVelocidad } from './ui/velocidadColumna';
+import { textoDeEspera, vueltaABase } from './ui/volverABase';
 import {
   ApiError,
   alSesionReemplazada,
@@ -1526,16 +1527,16 @@ function puertaDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios, dist
 
 /** Ficha de un alijo de exploración (Doc 1.9b): se abre estando en el sitio, y lo que trae va al carro de la columna. */
 function renderSeleccionAlijo(cont: HTMLElement, alijo: Alijo): void {
-  const contenido = `${alijo.cantidad} de ${(RECURSO_NOMBRE[alijo.recurso] ?? alijo.recurso).toLowerCase()}`;
+  const contenido = alijo.monedas > 0 ? `${alijo.monedas} monedas` : `${alijo.cantidad} de ${(RECURSO_NOMBRE[alijo.recurso] ?? alijo.recurso).toLowerCase()}`;
   if (!pintar(cont, `
     <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">Alijo${ayuda('mapa:ficha-alijo', 'Hay que estar en el sitio. Lo que trae va al carro de tu columna (lo que no quepa se pierde).')}</span>
+    <span class="faction-kicker">Alijo${ayuda('mapa:ficha-alijo', 'Hay que estar en el sitio. Lo que trae va al carro de tu columna (lo que no quepa se pierde); las monedas, a tu bolsa.')}</span>
     <h3>${escaparHtml(contenido)}</h3>
     ${htmlAccionesPuerta([{ id: 'marchar', etiqueta: 'Marchar aquí', icono: '➜' }, { id: 'abrir', etiqueta: 'Abrir', icono: '🎁', principal: true }], escaparHtml)}
     <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`, undefined, claveSeleccion())) return;
   cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
   cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo({ tipo: 'punto', punto: alijo.posicion }));
-  cablearAccionSeleccion(cont, '[data-puerta="abrir"]', 'abrirAlijo', { alijoId: alijo.id }, () => { seleccionMapa = null; avisoMapa(`Alijo abierto: ${contenido} al carro.`); });
+  cablearAccionSeleccion(cont, '[data-puerta="abrir"]', 'abrirAlijo', { alijoId: alijo.id }, () => { seleccionMapa = null; avisoMapa(`Alijo abierto: ${contenido} ${alijo.monedas > 0 ? 'a tu bolsa' : 'al carro'}.`); });
 }
 
 // --- INTEL DE LAS TABERNAS (Doc 5.12.10) ---------------------------------------------------------
@@ -2303,7 +2304,10 @@ function pintarComida(p: ProyeccionJugador): void {
   const botonForzada = `<button type="button" class="mapa-forzada${forzada ? ' activa' : ''}" data-viveres="forzada" aria-pressed="${forzada}"${esLider ? '' : ' disabled'} title="${escaparHtml(`Marcha forzada ${forzada ? 'puesta' : 'quitada'}: ×1,5 de velocidad y, solo mientras marcha, ×2 de víveres.${esLider ? ` Pulsa para ${forzada ? 'quitarla' : 'ponerla'}.` : ' Solo el Líder la cambia.'}`)}">» Marcha forzada</button>`;
   // Al lado, la velocidad de la columna en iconos, del color de su ritmo frente a la infantería ligera (ui/velocidadColumna.ts).
   const velocidad = htmlIndicadorVelocidad(velocidadEstimadaDeColumna(p, columna), escaparHtml);
-  const html = `${botonForzada}${velocidad}<span>🌾 Víveres</span><div class="mapa-comida-barra"><i style="width:${(fraccion * 100).toFixed(1)}%"></i></div><strong>${viveres} / ${capacidad}</strong>
+  const vuelta = vueltaABase(p, columna);
+  const botonVuelta = vuelta?.estado === 'lista' ? `<button type="button" class="btn-secondary" data-viveres="volver" title="Gratis: entras al instante en ${escaparHtml(vuelta.destino)}. Se puede usar una vez al día.">🏠 Volver a la base</button>`
+    : vuelta ? `<small class="mapa-volver-espera" title="Volver a la base: podrás usarlo de nuevo dentro de ${textoDeEspera(vuelta.faltaMs)}.">🏠 ${textoDeEspera(vuelta.faltaMs)}</small>` : '';
+  const html = `${botonForzada}${botonVuelta}${velocidad}<span>🌾 Víveres</span><div class="mapa-comida-barra"><i style="width:${(fraccion * 100).toFixed(1)}%"></i></div><strong>${viveres} / ${capacidad}</strong>
     <button type="button" class="btn-secondary" data-viveres="abrir"${motivo ? ' disabled' : ''} title="${escaparHtml(motivo || 'Pasa trigo del carro a tus víveres: lo que cabe.')}">＋ desde el carro</button>
     ${selectorViveres.abierto ? `<div class="mapa-comida-selector"><span>Trigo del carro: ${enElCarro} · cabe ${hueco}</span><input type="range" min="1" max="${maximo}" value="${selectorViveres.cantidad}" data-viveres="barra" /><input type="number" class="form-input" min="1" max="${maximo}" value="${selectorViveres.cantidad}" data-viveres="cantidad" /><button type="button" class="btn-primary" data-viveres="confirmar">Pasar a víveres</button><p class="faction-error" data-campo="error-viveres" role="alert"></p></div>` : ''}`;
   caja.hidden = false;
@@ -2315,6 +2319,14 @@ function pintarComida(p: ProyeccionJugador): void {
       const boton = ev.currentTarget as HTMLButtonElement;
       boton.disabled = true;
       const mensaje = await ejecutarYRefrescar('marchaForzada', { ejercitoId: columna.id, activa: !forzada });
+      boton.disabled = false;
+      if (mensaje) avisoMapa(mensaje);
+    });
+    caja.querySelector<HTMLButtonElement>('[data-viveres="volver"]')?.addEventListener('click', async (ev) => {
+      if (vuelta?.estado !== 'lista' || !(await confirmar('No podrás volver a usarlo en 24 h.', { titulo: `¿Volver ahora a ${vuelta.destino}?`, aceptar: 'Volver' }))) return;
+      const boton = ev.currentTarget as HTMLButtonElement;
+      boton.disabled = true;
+      const mensaje = await ejecutarYRefrescar('volverABase', { heroeId: p.heroeId });
       boton.disabled = false;
       if (mensaje) avisoMapa(mensaje);
     });
