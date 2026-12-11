@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.3] — 2026-12-11 · Pagar con el vale al contratar para ti desde la taberna · sin cambio de motor ni contrato
+
+Novedades:
+- Al contratar un mercenario para ti desde la taberna, tu vale ya cuenta: la firma sale gratis en lugar de pedirte monedas.
+- Si eliges pagar con el almacén de la plaza y contratas para ti, la tarjeta avisa de que se paga con tus monedas, porque el almacén no paga tu Séquito.
+
+- `ui/mercenarios.ts`: con «Para mí» desde la región ya no se cambia el vale por las monedas (el motor lo admite, firma.rs `con_vale`); con el almacén se sigue pagando con monedas y sale una nota. Prueba en `pruebas/chipsMercenarios.test.ts`.
+
 ## [0.261.2] — 2026-12-11 · El oro de cada parada ajena del encargo · sin cambio de motor ni contrato
 
 Novedades:
