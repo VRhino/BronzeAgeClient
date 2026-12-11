@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.1] — 2026-12-11 · Dibujos para los carros · sin cambio de motor ni contrato
+
+Novedades:
+- El carro básico y el reforzado tienen ahora su propio dibujo (caja de tablas o caja con flejes y rueda claveteada) en lugar de una B y una R.
+
+- `ui/iconosEdificio.ts`: `iconoCarro(tipo, lado)`; `ui/panelMercado.ts` lo usa en la tira, los huecos libres, las fichas del taller y la carta. `style.css`: la insignia del hueco y de la carta con el dibujo.
+
 ## [0.261.0] — 2026-12-11 · Taller del carretero y carros libres en la tira de la caravana · sin cambio de motor ni contrato
 
 Novedades:

@@ -58,6 +58,19 @@ const DIBUJOS: Record<string, string> = {
   estatua: `<path ${R} d="M10 22h12v5H10z"/><circle ${R} cx="16" cy="6.5" r="2.6"/><path ${T} d="M16 9.5v6.5M16 11.5l-4.5 3M16 11.5l4.5-2.5M16 16l-2.5 6M16 16l2.5 6M7 27h18"/>`,
 };
 
+/** Los dos carros de caravana (Víctor, 2026-12-11: dibujos en lugar de una B y una R), de lado: la caja, la rueda y las varas. */
+const CARROS: Record<string, string> = {
+  /** El básico: caja abierta de tablas, una rueda de radios y las varas. */
+  basico: `<path ${R} d="M4 12h19l-2 7H6Z"/><path ${T} d="M8 12v7M13 12v7M18 12v7M23 15l7-2"/><circle ${R} cx="13" cy="23" r="5"/><path ${T} d="M13 18v10M8 23h10M3 28h26"/>`,
+  /** El reforzado: caja alta con flejes de metal y aspa, rueda con llanta doble y clavos, y las varas. */
+  reforzado: `<path ${R} d="M3 8h21v11H3Z"/><path ${T} d="M3 8l21 11M24 8L3 19M9 8v11M18 8v11M24 13l6-2"/><circle ${R} cx="13" cy="23" r="5.5"/><circle ${T} cx="13" cy="23" r="3.6"/><path ${T} d="M13 19.4v7.2M9.4 23h7.2M3 29h26"/><circle cx="13" cy="17.5" r="0.9" fill="currentColor"/><circle cx="13" cy="28.5" r="0.9" fill="currentColor"/><circle cx="7.5" cy="23" r="0.9" fill="currentColor"/><circle cx="18.5" cy="23" r="0.9" fill="currentColor"/>`,
+};
+
+/** El icono SVG de un tipo de carro de caravana (el básico si no tiene dibujo). */
+export function iconoCarro(tipo: string, lado = 32): string {
+  return `<svg class="icono-edificio icono-carro" width="${lado}" height="${lado}" viewBox="0 0 32 32" aria-hidden="true">${CARROS[tipo] ?? CARROS.basico}</svg>`;
+}
+
 /** El icono SVG de un tipo de edificio (uno genérico si no tiene dibujo). */
 export function iconoEdificio(tipo: string, lado = 32): string {
   const d = DIBUJOS[tipo] ?? casa(8, 8, 16, 18);
