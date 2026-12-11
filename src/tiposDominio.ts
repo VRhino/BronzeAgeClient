@@ -102,6 +102,8 @@ export interface Faccion {
   topeAlianzas?: number;
   /** Solo la propia: los informes de región que compró en sus tabernas y aún no puede repetir (tanda 69 §7). */
   informesRegion?: InformeRegion[];
+  /** Los acuerdos comerciales que firmó con otras Facciones (aparte de la alianza y el vasallaje, que ya traen el comercio). No caducan. Públicos. */
+  acuerdosComerciales?: { faccionId: string; desde: number }[];
   // ... ignoramos otros campos que no impactan el render ...
 }
 
@@ -278,6 +280,11 @@ export interface Asentamiento {
   politicasActivas?: { id: string; politicaId: string; cargo: string; activadaEn: number; expiraEn: number }[];
   /** Instante de mundo en que esta plaza creó su última caravana (de Fundación o comercial): arranca el cooldown compartido. */
   ultimaCaravanaCreadaEn?: number;
+  /** Espacio de comercio de la plaza en unidades: lo apartado por sus órdenes y lo que da su Mercado (1.000, 3.000 o 5.000). */
+  espacioComercioUsado?: number;
+  espacioComercioTotal?: number;
+  /** Carros sin caravana en la plaza (con su animal), por su posición; siguen contando en el cupo de carros. */
+  carrosLibres?: NonNullable<Caravana['carros']>;
   /** El Gobernador cerró el sacar al carro a los ciudadanos (`cerrarAlmacenACiudadanos`); dejar sigue abierto. */
   almacenCerradoACiudadanos?: boolean;
   /** El Gobernador o un General cerró a los ciudadanos que no residen el reclutar escuadras nuevas (`cerrarReclutamientoACiudadanos`, contrato 0.21.0):
@@ -730,7 +737,9 @@ export interface OrdenMercado {
   /** Instante de MUNDO (ms desde la época Unix), como el resto de instantes del contrato. */
   creadoEn: number;
   expiraEn: number;
-  estado: 'activa' | 'cumplida' | 'expirada';
+  estado: 'activa' | 'cumplida' | 'expirada' | 'cancelada';
+  /** Lo que la orden tiene apartado del almacén (mercancía en una venta, oro en una compra), en unidades; solo lo ve su Facción. */
+  apartado?: number;
 }
 
 /** Una línea de un trueque (motor, `LineaTrueque`): un recurso, lo pactado y lo ya entregado por caravana. */
@@ -1245,10 +1254,10 @@ export interface PropuestaAnexion {
 
 // --- Alianza y vasallaje con aceptación (backend 2026-10-09, Doc 2.3 y 2.4) ---
 
-/** Una propuesta de alianza o vasallaje vigente que hace o recibe tu Facción: la relación nace si la acepta el Rey de B. En vasallaje A es la señora. Caduca en `expiraEn`. */
+/** Una propuesta de alianza, vasallaje o acuerdo comercial vigente que hace o recibe tu Facción: nace si la acepta el Rey de B. En vasallaje A es la señora. Caduca en `expiraEn`. */
 export interface PropuestaRelacion {
   id: string;
-  tipo: 'alianza' | 'vasallaje';
+  tipo: 'alianza' | 'vasallaje' | 'comercio';
   faccionAId: string;
   faccionBId: string;
   /** Solo en vasallaje: lo que pagaría B a A. */

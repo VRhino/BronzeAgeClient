@@ -130,7 +130,7 @@ export const TIPO_CARAVANA: Record<number, NonNullable<d.Caravana['tipo']>> = {
   [pb.TipoCaravana.CARAVANA_COMERCIAL]: 'comercial', [pb.TipoCaravana.CARAVANA_DE_FUNDACION]: 'construccion', [pb.TipoCaravana.CARAVANA_DE_ACARREO]: 'acarreo',
 };
 const ESTADO_TRUEQUE: Record<number, d.AcuerdoTrueque['estado']> = { 1: 'propuesto', 2: 'activo', 3: 'rechazado', 4: 'cumplido', 5: 'expirado' };
-const ESTADO_ORDEN: Record<number, d.OrdenMercado['estado']> = { 1: 'activa', 2: 'cumplida', 3: 'expirada' };
+const ESTADO_ORDEN: Record<number, d.OrdenMercado['estado']> = { 1: 'activa', 2: 'cumplida', 3: 'expirada', 4: 'cancelada' };
 
 function sigilo(s: pb.Faccion['sigilo']): d.Sigilo {
   return {
@@ -152,6 +152,7 @@ function faccion(f: pb.Faccion, ahora: number): d.Faccion {
     capFundacion: f.capFundacion ? { cap: f.capFundacion.cap, plazas: f.capFundacion.plazas, caravanas: f.capFundacion.caravanas } : undefined,
     cuposDeNivel: f.cuposDeNivel.length ? f.cuposDeNivel.map((c) => ({ nivel: c.nivel, cupo: c.cupo, ocupadas: c.ocupadas })) : undefined,
     prestigio: Number(f.prestigio), topeAlianzas: f.topeAlianzas,
+    acuerdosComerciales: f.acuerdosComerciales.length ? f.acuerdosComerciales.map((x) => ({ faccionId: x.faccionId, desde: instante(x.desdeMs)! })) : undefined,
     informesRegion: f.informesRegion.length
       ? f.informesRegion.map((x) => ({ region: x.region, tipo: x.tipo === 'ordenes' ? 'ordenes' : 'plazas', compradoEn: instante(x.compradoEnMs)!, caducaEn: instante(x.caducaEnMs), libreEn: instante(x.libreEnMs)! }))
       : undefined,
@@ -223,6 +224,8 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     reservaManual: a.reservaManual ? cantidades(a.reservaManual) : undefined,
     politicasActivas: a.politicasActivas.map((p) => ({ id: p.id, politicaId: p.politicaId, cargo: p.cargo, activadaEn: instante(p.activadaEnMs)!, expiraEn: instante(p.expiraEnMs)! })),
     ultimaCaravanaCreadaEn: instante(a.ultimaCaravanaCreadaEnMs),
+    espacioComercioUsado: mil(a.espacioComercioUsado), espacioComercioTotal: mil(a.espacioComercioTotal),
+    carrosLibres: a.carrosLibres.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
     almacenCerradoACiudadanos: a.almacenCerradoACiudadanos,
     reclutamientoCerradoACiudadanos: a.reclutamientoCerradoACiudadanos || undefined,
     consumoPausado: a.consumoPausado.length ? a.consumoPausado : undefined,
@@ -894,7 +897,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     // Las de tu Facción (FACCION) y, de visita dentro de una plaza ajena, las abiertas de esa plaza (VISTA, motor bcc90a0).
     ordenes: deAmbito('', 'ordenMercado').map((o) => ({
       id: o.id, asentamientoId: o.asentamientoId, tipo: o.esCompra ? 'compra' : 'venta', recurso: o.recurso, cantidad: mil(o.cantidad), cantidadCumplida: mil(o.cantidadCumplida),
-      precioUnitario: mil(o.precioUnitario), creadoEn: instante(o.creadoEnMs)!, expiraEn: instante(o.expiraEnMs)!, estado: ESTADO_ORDEN[o.estado] ?? 'activa',
+      precioUnitario: mil(o.precioUnitario), creadoEn: instante(o.creadoEnMs)!, expiraEn: instante(o.expiraEnMs)!, estado: ESTADO_ORDEN[o.estado] ?? 'activa', apartado: mil(o.apartado),
     })),
     acuerdos: deAmbito('FACCION:', 'acuerdoTrueque').map((t) => ({
       id: t.id, asentamientoAId: t.asentamientoAId, asentamientoBId: t.asentamientoBId,
@@ -963,7 +966,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       const base = (x: pb.Propuesta) => ({ id: x.id, propuestaPor: x.propuestaPor, creadaEn: instante(x.creadaEnMs)!, expiraEn: instante(x.expiraEnMs)! });
       return {
         propuestasRelacion: todas.flatMap((x): d.PropuestaRelacion[] => x.clase.case === 'relacion' ? [{
-          ...base(x), tipo: x.clase.value.tipo === pb.TipoRelacion.RELACION_VASALLAJE ? 'vasallaje' : 'alianza', faccionAId: x.clase.value.faccionAId, faccionBId: x.clase.value.faccionBId,
+          ...base(x), tipo: x.clase.value.tipo === pb.TipoRelacion.RELACION_VASALLAJE ? 'vasallaje' : x.clase.value.tipo === pb.TipoRelacion.RELACION_COMERCIO ? 'comercio' : 'alianza', faccionAId: x.clase.value.faccionAId, faccionBId: x.clase.value.faccionBId,
           tributo: x.clase.value.tributo ? { recurso: x.clase.value.tributo.recurso, cantidadPorMinuto: mil(x.clase.value.tributo.cantidadPorMinuto) } : undefined,
         }] : []),
         propuestasAnexion: todas.flatMap((x): d.PropuestaAnexion[] => x.clase.case === 'anexion' ? [{ ...base(x), absorbenteId: x.clase.value.absorbenteId, absorbidaId: x.clase.value.absorbidaId }] : []),

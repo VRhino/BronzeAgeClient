@@ -212,27 +212,33 @@ function avisarDeDesercion(eventos: readonly EventoDominio[], heroeId: string, m
   anotar({ version: ultimo.version, momento: ultimo.momento, texto, clase: 'baja', titulo: 'Deserción', categoria: 'combate', urgente: true }, modo, true);
 }
 
-// --- bloque J1: alianza y vasallaje con aceptación (backend 2026-10-09). Los eventos llegan a todos: solo se avisa a las Facciones implicadas.
+// --- bloque J1: alianza, vasallaje y acuerdo comercial con aceptación (backend 2026-10-09). Los eventos llegan a todos: solo se avisa a las Facciones implicadas.
 function avisoDeRelacion(e: EventoDominio): { texto: string; pideDecision: boolean } | null {
-  const p = e.payload as { tipo?: string | number; faccionAId?: string; faccionBId?: string; expiraEn?: number; propuestaId?: string; relacionId?: string } | undefined;
+  const p = e.payload as { tipo?: string | number; faccionAId?: string; faccionBId?: string; faccionId?: string; expiraEn?: number; propuestaId?: string; relacionId?: string } | undefined;
   const proy = estadoCliente.proyeccionUltima;
-  if (!proy?.faccionId || !p?.faccionAId || !p.faccionBId || !e.codigo.startsWith('diplomacia.relacion_')) return null;
+  if (!proy?.faccionId || !p?.faccionAId || !p.faccionBId || !(e.codigo.startsWith('diplomacia.relacion_') || e.codigo === 'diplomacia.acuerdo_roto')) return null;
   const nombre = (id: string) => proy.facciones.find((f) => f.id === id)?.nombre ?? proy.directorioFacciones?.find((f) => f.id === id)?.nombre ?? id;
-  // El motor manda el tipo como enumerado (1 vasallaje, 2 alianza) solo en la propuesta; al resolverla se busca en la relación que nace o en la propuesta.
-  const tipo = typeof p.tipo === 'number' ? ({ 1: 'vasallaje', 2: 'alianza' } as Record<number, string>)[p.tipo]
+  // El motor manda el tipo como número (0 alianza, 1 vasallaje, 2 acuerdo comercial) solo en la propuesta; al resolverla se busca en la relación que nace o en la propuesta.
+  const tipo = typeof p.tipo === 'number' ? ({ 0: 'alianza', 1: 'vasallaje', 2: 'comercio' } as Record<number, string>)[p.tipo]
     : p.tipo ?? proy.relaciones?.find((r) => r.id === p.relacionId)?.tipo ?? proy.propuestasRelacion?.find((x) => x.id === p.propuestaId)?.tipo;
-  const que = tipo === 'alianza' ? 'la alianza' : tipo === 'vasallaje' ? 'el vasallaje' : 'la propuesta';
+  const que = tipo === 'alianza' ? 'la alianza' : tipo === 'vasallaje' ? 'el vasallaje' : tipo === 'comercio' ? 'el acuerdo comercial' : 'la propuesta';
   const soyA = p.faccionAId === proy.faccionId;
   const soyB = p.faccionBId === proy.faccionId;
   switch (e.codigo) {
     case 'diplomacia.relacion_propuesta':
-      return soyB ? { texto: `${nombre(p.faccionAId)} te propone ${tipo === 'alianza' ? 'una alianza' : 'un vasallaje'}: decide en la pestaña Facción (solo tu Rey responde)${p.expiraEn ? `, ${plazo(p.expiraEn, proy.instante)}` : ''}.`, pideDecision: true } : null;
+      return soyB ? { texto: `${nombre(p.faccionAId)} te propone ${tipo === 'alianza' ? 'una alianza' : tipo === 'comercio' ? 'un acuerdo comercial' : 'un vasallaje'}: decide en la pestaña Facción (solo tu Rey responde)${p.expiraEn ? `, ${plazo(p.expiraEn, proy.instante)}` : ''}.`, pideDecision: true } : null;
     case 'diplomacia.relacion_aceptada':
       return soyA || soyB ? { texto: `${nombre(p.faccionBId)} acepta ${que} de ${nombre(p.faccionAId)}.`, pideDecision: false } : null;
     case 'diplomacia.relacion_rechazada':
       return soyA ? { texto: `${nombre(p.faccionBId)} rechaza ${que} que le proponías.`, pideDecision: false } : null;
     case 'diplomacia.relacion_retirada':
       return soyB ? { texto: `${nombre(p.faccionAId)} retira ${que} que te proponía.`, pideDecision: false } : null;
+    case 'diplomacia.acuerdo_roto': {
+      // `faccionId`: quien lo rompió; ausente si lo acabó la guerra, una anexión o una fusión.
+      if (!soyA && !soyB) return null;
+      const otra = nombre(soyA ? p.faccionBId : p.faccionAId);
+      return { texto: !p.faccionId ? `Se acaba el acuerdo comercial con ${otra}.` : p.faccionId === proy.faccionId ? `Rompes el acuerdo comercial con ${otra}.` : `${otra} rompe el acuerdo comercial contigo.`, pideDecision: false };
+    }
     default: return null;
   }
 }
@@ -447,8 +453,8 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const texto = textoDeEncargo(e.codigo, (e.payload ?? {}) as Record<string, unknown>);
     if (!texto) return;
     const terminado = e.codigo === 'comercio.encargo_terminado';
-    const p = e.payload as { caravana?: number } | undefined;
-    anotar({ ...base, texto, clase: 'mirada', titulo: terminado ? 'Encargo terminado' : 'Caravanas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.caravana ?? ''}` }, modo);
+    const p = e.payload as { caravana?: number; caravanaId?: string } | undefined;
+    anotar({ ...base, texto, clase: 'mirada', titulo: terminado ? 'Encargo terminado' : 'Caravanas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.caravanaId ?? p?.caravana ?? ''}` }, modo);
     return;
   }
   if (e.codigo === 'escuadra.repuesta_a_distancia' || e.codigo === 'escuadra.combatio') {
@@ -512,7 +518,7 @@ export function textoDeCedida(codigo: string, d: Record<string, unknown>, p: Pro
   return `Tu escuadra de ${tropa} combatió en ${donde} y ${d.gana ? 'ganó' : 'perdió'}: ${Number(d.bajas ?? 0)} bajas, +${xp} de experiencia${d.aniquilada ? ', y quedó aniquilada' : ''}.`;
 }
 
-const CODIGOS_DE_ENCARGO = new Set(['comercio.encargo_dado', 'comercio.caravana_espera', 'comercio.caravana_carga', 'comercio.caravana_descarga', 'comercio.encargo_terminado', 'comercio.parada_saltada', 'comercio.caravana_sale_de_batalla']);
+const CODIGOS_DE_ENCARGO = new Set(['comercio.encargo_dado', 'comercio.caravana_espera', 'comercio.caravana_carga', 'comercio.caravana_descarga', 'comercio.encargo_terminado', 'comercio.parada_saltada', 'comercio.caravana_sale_de_batalla', 'comercio.encargo_cancelado']);
 const DATOS_DE_ENCARGO = new Set(['caravana', 'plaza', 'destino', 'modo', 'carros', 'finPaso', 'tirado', 'aBordo', 'comision', 'motivo', 'volcado', 'perdido']);
 
 /** El texto de un hecho del encargo de una caravana; las cifras llegan en milésimas y los recursos, como claves sueltas del payload. */
@@ -521,13 +527,14 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
   const num = (k: string): number => Number(p[k] ?? 0) / 1000;
   const cifra = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const plaza = (k: string): string => {
-    const id = `as-${String(p[k] ?? '')}`;
+    const id = String(p[`${k}Id`] ?? `as-${String(p[k] ?? '')}`);
     return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? id;
   };
-  const caravana = `La caravana car-${String(p.caravana ?? '?')}`;
+  const idCaravana = String(p.caravanaId ?? `car-${String(p.caravana ?? '?')}`);
+  const caravana = `La caravana ${idCaravana}`;
   const recursos = Object.entries(p).filter(([k, v]) => !DATOS_DE_ENCARGO.has(k) && Number(v) > 0).map(([k, v]) => `${cifra(Number(v) / 1000)} ${RECURSO_NOMBRE[k]?.toLowerCase() ?? k}`).join(', ');
   const ajena = (k: string): boolean => {
-    const id = `as-${String(p[k] ?? '')}`;
+    const id = String(p[`${k}Id`] ?? `as-${String(p[k] ?? '')}`);
     const x = proy?.asentamientos.find((y) => y.id === id) ?? proy?.asentamientosAvistados.find((y) => y.id === id);
     return !!proy && !!x && x.faccionId !== proy.faccionId;
   };
@@ -540,6 +547,17 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
       return `${caravana} ${ajena('plaza') ? 'vende' : 'descarga'} en ${plaza('plaza')}${recursos ? ` ${recursos}` : ''}${tirado > 0 ? ` (tira ${cifra(tirado)} que no cabe)` : ''}${comision > 0 ? ` · comisión ${cifra(comision)} oro` : ''}.`;
     }
     case 'comercio.caravana_sale_de_batalla': return `${caravana} sale de la batalla y reanuda su camino.`;
+    case 'comercio.encargo_cancelado': {
+      // El motor da el motivo y, si falta una orden, el recurso; si la plaza ya no la compra o ya no la vende se mira en la parada de la caravana.
+      const c = proy?.caravanas.find((x) => x.id === idCaravana);
+      const k = c?.encargo;
+      const fuera = k ? [k.destinoAsentamientoId, ...(k.masParadas ?? []).map((m) => m.asentamientoId)] : [];
+      const parada = k ? [k.paradaDestino, ...(k.masParadas ?? []).map((m) => m.parada)][fuera.indexOf(String(p.plazaId ?? `as-${String(p.plaza ?? '')}`))] : undefined;
+      const recurso = RECURSO_NOMBRE[String(p.recurso ?? '')]?.toLowerCase() ?? String(p.recurso ?? '');
+      const lado = parada?.dejar.some((l) => l.recurso === p.recurso) ? 'compra' : parada?.recoger.some((l) => l.recurso === p.recurso) ? 'vende' : 'compra ni vende';
+      const motivo = p.motivo === 'sin_acuerdo' ? 'comercia contigo' : p.motivo === 'sin_mercado' ? 'tiene Mercado' : `${lado} ${recurso}`;
+      return `La ruta de ${c ? nombreDeCaravana(c) : idCaravana} se canceló: ${plaza('plaza')} ya no ${motivo}; la caravana vuelve a casa.`;
+    }
     case 'comercio.parada_saltada': return `${caravana} se salta la parada en ${plaza('plaza')}: ya no vale.`;
     case 'comercio.encargo_terminado': {
       const motivo = ['cumplido', 'cancelado', 'su destino se perdió', 'la caravana fue destruida'][Number(p.motivo ?? 0)] ?? 'terminado';

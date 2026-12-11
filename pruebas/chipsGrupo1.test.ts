@@ -47,7 +47,9 @@ describe('5.2 y 5.14 el encargo de caravana', () => {
   const pos = (x: number, y: number) => ({ x, y });
   const a = { id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', posicion: pos(0, 0) } as unknown as Asentamiento;
   const p = {
-    faccionId: 'f-1', asentamientos: [a, { id: 'as-2', nombre: 'Argos', faccionId: 'f-1', posicion: pos(300, 0) }, { id: 'as-3', nombre: 'Tirinto', faccionId: 'f-1', posicion: pos(100, 0) }],
+    faccionId: 'f-1', facciones: [{ id: 'f-1' }], relaciones: [{ id: 'r-1', tipo: 'alianza', estado: 'activa', faccionAId: 'f-1', faccionBId: 'f-2' }],
+    ordenes: [{ id: 'o-1', asentamientoId: 'as-9', tipo: 'venta', recurso: 'trigo', cantidad: 10, cantidadCumplida: 0, precioUnitario: 1, estado: 'activa' }],
+    asentamientos: [a, { id: 'as-2', nombre: 'Argos', faccionId: 'f-1', posicion: pos(300, 0) }, { id: 'as-3', nombre: 'Tirinto', faccionId: 'f-1', posicion: pos(100, 0) }],
     asentamientosAvistados: [{ id: 'as-9', nombre: 'Hattusa', faccionId: 'f-2', posicion: pos(320, 0) }], asentamientosConocidos: [], caravanas: [],
   } as unknown as ProyeccionJugador;
 

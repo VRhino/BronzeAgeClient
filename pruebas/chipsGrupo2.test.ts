@@ -69,7 +69,8 @@ describe('Mercado › Caravanas', () => {
 
   test('5.14 el destino del viaje: fila por cercanía a la plaza, con la distancia', () => {
     const g = grupo(html, 'data-viaje-destino="car-1"');
-    expect(g).toMatchObject({ forma: 'fila', valor: 'as-cerca', opciones: ['as-cerca', 'as-lejos'] });
+    // una caravana sin encargo solo va a plazas de tu Facción: la de f-2 (as-lejos) no se ofrece
+    expect(g).toMatchObject({ forma: 'fila', valor: 'as-cerca', opciones: ['as-cerca'] });
     expect(html).toContain('<small>a 50</small>');
   });
 

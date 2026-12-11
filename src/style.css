@@ -4098,6 +4098,8 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .orden-recurso { position: relative; display: grid; place-items: center; height: 44px; padding: 0; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: radial-gradient(circle at 50% 35%, rgba(169, 121, 63, 0.3), rgba(0, 0, 0, 0.55)); font-size: 1.2rem; cursor: pointer; transition: transform 0.1s, box-shadow 0.15s; }
 .orden-recurso small { position: absolute; right: 2px; bottom: 1px; padding: 0 2px; border-radius: 2px; background: rgba(0, 0, 0, 0.7); font-size: 0.58rem; font-weight: 700; line-height: 1.3; color: var(--oro-claro); }
 .orden-recurso:hover { transform: translateY(-1px); border-color: var(--oro); }
+.orden-recurso[hidden] { display: none; }
+.orden-espacio { margin: 4px 0 6px; }
 .orden-recurso.vacio > span { filter: grayscale(1); opacity: 0.45; }
 .orden-recurso.vacio small { color: var(--text-muted); }
 .orden-recurso.elegido { border-color: var(--tono); box-shadow: 0 0 0 1px var(--tono), 0 0 12px color-mix(in srgb, var(--tono) 50%, transparent); }
@@ -5367,6 +5369,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .carro-ficha-datos strong { color: var(--oro-claro); font-size: 0.95rem; }
 .carro-ficha .carro-acciones { margin-top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .carro-ficha .carro-acciones > button { width: auto; }
+.carro-libre .carro-acciones > button { width: auto; }
 .carro-nuevo { margin-top: 8px; padding: 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.25); display: grid; gap: 8px; }
 .carro-nuevo-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .carro-nuevo-grupo > small { width: 52px; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }

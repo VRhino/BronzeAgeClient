@@ -10,7 +10,7 @@ const { explicarError } = await import('../src/ui/erroresServidor');
 const e = (v: string): string => v;
 const origen = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 0, y: 0 }, nivel: 3, almacen: { trigo: { cantidad: 500, capacidad: 1000 } }, cargos: { gobernadorId: 'h' } };
 const p = (extra: object = {}) => ({
-  heroeId: 'h', faccionId: 'f-1', instante: 0,
+  heroeId: 'h', faccionId: 'f-1', instante: 0, facciones: [{ id: 'f-1' }], relaciones: [], ordenes: [],
   heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
   asentamientos: [origen, { id: 'as-2', nombre: 'Micenas', faccionId: 'f-1', posicion: { x: 50, y: 0 }, nivel: 2 }, { id: 'as-3', nombre: 'Pilos', faccionId: 'f-1', posicion: { x: 90, y: 0 }, nivel: 2 }],
   asentamientosAvistados: [{ id: 'as-9', nombre: 'Argos', faccionId: 'f-2', posicion: { x: 0, y: 80 }, nivel: 2 }], asentamientosConocidos: [], ejercitos: [], caravanas: [], plazasPropias: [],
@@ -21,13 +21,19 @@ const caravana = (encargo?: object, id = 'car-1') => ({ id, tipo: 'comercial', o
 
 describe('el formulario del circuito', () => {
   it('sin encargo: origen, destino y el botón para añadir paradas (2 de 5)', () => {
-    const html = htmlEncargo(caravana(), p(), origen as never, true, 100, true, e, true);
+    const conAcuerdo = p({ facciones: [{ id: 'f-1', acuerdosComerciales: [{ faccionId: 'f-2', desde: 0 }] }], ordenes: [{ id: 'o-1', asentamientoId: 'as-9', tipo: 'compra', recurso: 'trigo', cantidad: 50, cantidadCumplida: 0, precioUnitario: 2, estado: 'activa' }] });
+    const html = htmlEncargo(caravana(), conAcuerdo, origen as never, true, 100, true, e, true);
     expect(html).toContain('En el origen');
     expect(html).toContain('Parada 1');
     expect(html).toContain('data-enc-mas-parada');
     expect(html).toContain('2/5');
     expect(html).toContain('Argos');
     expect(html).toContain('(ajena)');
+  });
+  it('sin acuerdo comercial, o sin órdenes, la plaza de otra Facción no se ofrece', () => {
+    expect(htmlEncargo(caravana(), p(), origen as never, true, 100, true, e, true)).not.toContain('Argos');
+    const sinOrdenes = p({ facciones: [{ id: 'f-1', acuerdosComerciales: [{ faccionId: 'f-2', desde: 0 }] }] });
+    expect(htmlEncargo(caravana(), sinOrdenes, origen as never, true, 100, true, e, true)).not.toContain('Argos');
   });
   it('con un circuito de cinco paradas ya no se puede añadir otra', () => {
     const k = { modo: 'ruta', destinoAsentamientoId: 'as-2', paradaOrigen: parada, paradaDestino: parada, masParadas: [{ asentamientoId: 'as-3', parada }, { asentamientoId: 'as-9', parada }, { asentamientoId: 'as-2', parada }], vueltas: 0, paradaActual: 'origen', fase: '', cancelado: false };

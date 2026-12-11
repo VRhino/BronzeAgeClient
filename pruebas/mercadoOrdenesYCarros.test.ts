@@ -1,0 +1,72 @@
+// Órdenes de mercado y carros libres (diseño comercio y caravanas, 2026-12-11, §1-§3): qué recursos se ofrecen, cuánto aparta una orden y si cabe, y qué
+// se le puede hacer a una caravana. Más la proyección de lo nuevo del contrato.
+import { describe, expect, it } from 'vitest';
+import { accionesDeCarros, apartadoDeOrden, motivoOrden, recursosParaOrden } from '../src/ui/mercadoLogica';
+import { explicarError } from '../src/ui/erroresServidor';
+import { traducirOrden } from '../src/motor/ordenes';
+import type { Asentamiento, Caravana, OrdenMercado } from '../src/tiposDominio';
+
+const orden = (o: Partial<OrdenMercado>): OrdenMercado => ({ id: 'o1', asentamientoId: 'as-1', tipo: 'venta', recurso: 'madera', cantidad: 10, cantidadCumplida: 0, precioUnitario: 2, creadoEn: 0, expiraEn: 1, estado: 'activa', ...o });
+const plaza = (extra: Partial<Asentamiento> = {}): Asentamiento => ({ almacen: { madera: { cantidad: 100 }, oro: { cantidad: 50 } }, espacioComercioUsado: 0, espacioComercioTotal: 1000, ...extra } as unknown as Asentamiento);
+const caravana = (extra: Partial<Caravana> = {}): Caravana => ({ id: 'car-1', tipo: 'comercial', estado: 'disponible', carros: [{ tipoCarro: 'basico', animal: 'buey' }], contenido: {}, ...extra } as unknown as Caravana);
+
+describe('recursosParaOrden: una por recurso y sentido', () => {
+  const ordenes = [orden({ recurso: 'madera', tipo: 'venta' }), orden({ id: 'o2', recurso: 'piedra', tipo: 'compra' }), orden({ id: 'o3', recurso: 'trigo', estado: 'cancelada' }), orden({ id: 'o4', recurso: 'cuero', asentamientoId: 'as-2' })];
+  const todos = ['madera', 'piedra', 'trigo', 'cuero'];
+  it('quita el que ya tiene orden activa de ese sentido en esta plaza', () => {
+    expect(recursosParaOrden(todos, ordenes, 'as-1', 'venta')).toEqual(['piedra', 'trigo', 'cuero']);
+    expect(recursosParaOrden(todos, ordenes, 'as-1', 'compra')).toEqual(['madera', 'trigo', 'cuero']);
+  });
+});
+
+describe('apartadoDeOrden y motivoOrden', () => {
+  it('una venta aparta la cantidad; una compra, el oro que cuesta', () => {
+    expect(apartadoDeOrden('venta', 10, 3)).toBe(10);
+    expect(apartadoDeOrden('compra', 10, 3)).toBe(30);
+    expect(apartadoDeOrden('compra', 10)).toBeNull();
+  });
+  it('cabe: nada que avisar', () => {
+    expect(motivoOrden(plaza(), 'venta', 'madera', 100)).toBeNull();
+    expect(motivoOrden(plaza(), 'compra', 'madera', 10, 5)).toBeNull();
+  });
+  it('sin existencias o sin oro', () => {
+    expect(motivoOrden(plaza(), 'venta', 'madera', 101)).toMatch(/almacén/);
+    expect(motivoOrden(plaza(), 'compra', 'madera', 10, 6)).toMatch(/oro/);
+  });
+  it('sin espacio de comercio, contando lo ya usado', () => {
+    expect(motivoOrden(plaza({ espacioComercioUsado: 950 }), 'venta', 'madera', 60)).toMatch(/espacio de comercio.*quedan 50/);
+    expect(motivoOrden(plaza({ espacioComercioTotal: 10 }), 'compra', 'madera', 10, 5)).toMatch(/espacio de comercio/);
+  });
+  it('sin precio en una compra no se puede saber: lo decide el servidor', () => {
+    expect(motivoOrden(plaza(), 'compra', 'madera', 5000)).toBeNull();
+  });
+});
+
+describe('accionesDeCarros: qué se ofrece según la caravana', () => {
+  it('con carros y sin carga: quitar', () => expect(accionesDeCarros(caravana(), true, true, true)).toEqual({ quitar: true, disolver: false }));
+  it('sin carros y sin carga: disolver', () => expect(accionesDeCarros(caravana({ carros: [] }), true, true, true)).toEqual({ quitar: false, disolver: true }));
+  it('con carga, nada', () => expect(accionesDeCarros(caravana({ contenido: { madera: 5 } }), true, true, true)).toEqual({ quitar: false, disolver: false }));
+  it('no disponible, sin Mercado, sin residir, fuera de la plaza o no comercial: nada', () => {
+    const nada = { quitar: false, disolver: false };
+    expect(accionesDeCarros(caravana({ estado: 'en_transito' }), true, true, true)).toEqual(nada);
+    expect(accionesDeCarros(caravana(), true, true, false)).toEqual(nada);
+    expect(accionesDeCarros(caravana(), false, true, true)).toEqual(nada);
+    expect(accionesDeCarros(caravana(), true, false, true)).toEqual(nada);
+    expect(accionesDeCarros(caravana({ tipo: 'acarreo' }), true, true, true)).toEqual(nada);
+  });
+});
+
+describe('órdenes nuevas y textos', () => {
+  it('las órdenes del contrato se traducen', () => {
+    expect(traducirOrden('cancelarOrdenMercado', { ordenId: 'ord-3' })).toMatchObject({ case: 'cancelarOrdenMercado', value: { ordenId: 'ord-3' } });
+    expect(traducirOrden('quitarCarroCaravana', { caravanaId: 'car-2', carroIndice: 1 })).toMatchObject({ value: { caravanaId: 'car-2', carroIndice: 1n } });
+    expect(traducirOrden('asignarCarroLibre', { caravanaId: 'car-2', carroIndice: 0 })).toMatchObject({ value: { carroIndice: 0n } });
+    expect(traducirOrden('destruirCarroLibre', { asentamientoId: 'as-1', carroIndice: 2 })).toMatchObject({ value: { asentamientoId: 'as-1', carroIndice: 2n } });
+    expect(traducirOrden('disolverCaravana', { caravanaId: 'car-2' })).toMatchObject({ value: { caravanaId: 'car-2' } });
+  });
+  it('los rechazos nuevos tienen texto', () => {
+    for (const c of ['orden.repetida', 'orden.recurso_oro', 'orden.precio_no_positivo', 'orden.sin_oro', 'orden.sin_espacio', 'caravana.carro_libre_inexistente', 'caravana.con_carga', 'caravana.con_carros']) {
+      expect(explicarError(c)).not.toBe(c);
+    }
+  });
+});
