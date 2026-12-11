@@ -486,7 +486,7 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
         <small>Carro</small><div class="carro-taller-fila">${tipos.map(([id, x]) => ficha('tipo', id, tipo, iconoCarro(id, 30), CARRO[id] ?? id, `capacidad ${x.capacidadBase}`, x.costo)).join('')}</div>
         <small>Animal</small><div class="carro-taller-fila">${animales.map(([id, x]) => ficha('animal', id, animal, ANIMAL_ICONO[id] ?? '🐾', ANIMAL[id] ?? id, `×${x.factorCarga} de carga · vel. ${x.velocidad}`, x.costo)).join('')}</div>
       </div>
-      <div class="carro-taller-carta"><span class="carro-taller-dibujo" aria-hidden="true">${an ? ANIMAL_ICONO[animal!] ?? '🐾' : ''}<b>${iconoCarro(tipo ?? 'basico', 22)}</b></span>
+      <div class="carro-taller-carta"><span class="carro-taller-dibujo" aria-hidden="true"><span class="carro-taller-carro">${iconoCarro(tipo ?? 'basico', 52)}</span>${an ? `<span class="carro-taller-animal">${ANIMAL_ICONO[animal!] ?? '🐾'}</span>` : ''}</span>
         <strong>${e(def ? CARRO[tipo!] ?? tipo! : '—')}${an ? ` con ${e((ANIMAL[animal!] ?? animal!).toLowerCase())}` : ''}</strong>
         <span class="carro-taller-datos"><span><b>${cap ?? '—'}</b>carga</span><span><b>${vel ?? '—'}</b>velocidad</span></span>
         <span class="carro-taller-sello${motivoCosto(costo, almacen) ? ' caro' : ''}">${iconos(costo)}</span>

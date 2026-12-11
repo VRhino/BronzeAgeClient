@@ -5400,8 +5400,10 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .taller-ficha-coste { font-size: 0.65rem; color: #e8b860; }
 .taller-ficha.caro .taller-ficha-coste { color: #e2675a; }
 .carro-taller-carta { width: 200px; margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 2px solid #c99a4a; border-radius: 8px; background: linear-gradient(180deg, #3b2a16, #22180d); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); text-align: center; }
-.carro-taller-dibujo { position: relative; font-size: 2.4rem; line-height: 1.1; }
-.carro-taller-dibujo b { position: absolute; right: -20px; bottom: -2px; display: grid; place-items: center; padding: 1px 2px; border-radius: 4px; background: #c8883a; color: #1b1308; --relleno: rgba(27, 19, 8, 0.25); }
+/* El animal tira del carro: el carro, del mismo tamaño y girado con las varas hacia él, detrás y a su derecha. */
+.carro-taller-dibujo { position: relative; width: 76px; height: 54px; }
+.carro-taller-carro { position: absolute; right: 0; bottom: 0; color: var(--oro); transform: scaleX(-1); }
+.carro-taller-animal { position: absolute; left: 0; bottom: 2px; font-size: 2.4rem; line-height: 1; z-index: 1; }
 .carro-taller-carta > strong { font-family: Georgia, serif; font-size: 0.88rem; color: #fff1cf; }
 .carro-taller-datos { display: flex; gap: 26px; font-size: 0.7rem; color: var(--text-secondary); }
 .carro-taller-datos span { display: flex; flex-direction: column; }

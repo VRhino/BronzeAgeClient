@@ -234,12 +234,17 @@ function recogibles(p: ProyeccionJugador, a: Asentamiento, indice: number, plaza
   return Object.keys(RECURSO_NOMBRE).map((recurso) => ({ recurso }));
 }
 
-/** La plaza de una parada, en chips de una fila: de la más cercana a la más lejana de `desdeId` (el origen o la parada anterior), con la distancia. */
-export function htmlPlazaDeParada(p: ProyeccionJugador, a: Asentamiento, desdeId: string, plazaId: string, plazasFijas: boolean, atributos: string, e: Escapar): string {
+/** Las plazas que se ofrecen para una parada, de la más cercana a la más lejana de `desdeId` (el origen o la parada anterior), con la distancia. */
+function plazasDeParada(p: ProyeccionJugador, a: Asentamiento, desdeId: string, plazaId: string): { q: Plaza; d: number }[] {
   const desde = desdeId === a.id ? a.posicion : posicionPlaza(p, desdeId);
   const lejos = (id: string): number => { const q = posicionPlaza(p, id); return q && desde ? Math.hypot(q.x - desde.x, q.y - desde.y) : Infinity; };
   // la parada anterior no se ofrece (la misma plaza no va dos veces seguidas), salvo si ya está elegida
-  const plazas = ofrecidas(p, a.id, plazaId).filter((q) => q.id !== desdeId || q.id === plazaId).map((q) => ({ q, d: lejos(q.id) })).sort((x, y) => x.d - y.d);
+  return ofrecidas(p, a.id, plazaId).filter((q) => q.id !== desdeId || q.id === plazaId).map((q) => ({ q, d: lejos(q.id) })).sort((x, y) => x.d - y.d);
+}
+
+/** La plaza de una parada, en chips de una fila: de la más cercana a la más lejana de `desdeId` (el origen o la parada anterior), con la distancia. */
+export function htmlPlazaDeParada(p: ProyeccionJugador, a: Asentamiento, desdeId: string, plazaId: string, plazasFijas: boolean, atributos: string, e: Escapar): string {
+  const plazas = plazasDeParada(p, a, desdeId, plazaId);
   const fija = 'Las plazas del circuito solo cambian con la caravana esperando en su origen';
   const opciones = plazas.length === 0
     ? [{ valor: '', etiqueta: '— no conoces otra plaza —', deshabilitada: true }]
@@ -254,6 +259,13 @@ export function htmlPlazaDeParada(p: ProyeccionJugador, a: Asentamiento, desdeId
 function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: number, plazasFijas: boolean, e: Escapar): string {
   const b = borradorDe(c, p, a);
   const x = b.paradas[indice]!;
+  const desdeId = indice === 1 ? a.id : b.plazas[indice - 2] ?? a.id;
+  // La plaza que marcan los chips manda (Víctor, 2026-12-11): si la del borrador ya no se ofrece (o no había ninguna al abrirlo), los chips
+  // marcan la primera y el borrador pasa a ella, para que «Vende»/«Compra» y lo que se ofrece sean los de esa plaza.
+  if (indice > 0 && !plazasFijas) {
+    const lista = plazasDeParada(p, a, desdeId, b.plazas[indice - 1] ?? '');
+    if (!lista.some(({ q }) => q.id === b.plazas[indice - 1]) && lista[0]) b.plazas[indice - 1] = lista[0].q.id;
+  }
   const plazaId = indice === 0 ? a.id : b.plazas[indice - 1] ?? '';
   const ajena = indice > 0 && esAjena(p, plazaId);
   const d = (accion: string, recurso = ''): string => `data-enc-${accion}="${indice}${recurso ? `:${e(recurso)}` : ''}"`;
@@ -283,7 +295,7 @@ function htmlParada(c: Caravana, p: ProyeccionJugador, a: Asentamiento, indice: 
     : `Parada ${indice}${ajena ? ' <small>(plaza ajena: vende y compra a sus órdenes)</small>' : ''}`;
   const quitarParada = indice >= 2 && !plazasFijas ? `<button type="button" class="btn-secondary btn-chico" data-enc-quitar-parada="${indice}" title="Quitar esta parada del circuito">✕ Quitar parada</button>` : '';
   return `<fieldset class="encargo-parada">
-      <legend>${cabecera}</legend>${indice === 0 ? '' : htmlPlazaDeParada(p, a, indice === 1 ? a.id : b.plazas[indice - 2] ?? a.id, plazaId, plazasFijas, d('plaza'), e)}
+      <legend>${cabecera}</legend>${indice === 0 ? '' : htmlPlazaDeParada(p, a, desdeId, plazaId, plazasFijas, d('plaza'), e)}
       <strong class="heroe-sub">${ajena ? 'Vende' : 'Deja'}</strong>
       ${dejables.length ? `<div class="encargo-recursos">${botonesDejar}</div>` : `<p class="asent-lado-nota">${compran ? 'Solo vende lo que esta plaza compra ahora y alguna parada recoge.' : 'Deja lo que se recoge en alguna parada: elige allí qué recoger.'}</p>`}
       ${filasDejar}
