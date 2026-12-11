@@ -70,7 +70,13 @@ function resideAqui(p: ProyeccionJugador, a: Asentamiento): boolean {
 /** Lo que falta para un instante de mundo, en el tiempo que verá el jugador (el mundo corre más rápido que el reloj). */
 function falta(hasta: number, p: ProyeccionJugador): string {
   const ms = hasta - p.instante;
-  if (ms <= 0) return 'ya';
+  return ms <= 0 ? 'ya' : tiempo(ms);
+}
+
+/** Lo que lleva desde un instante de mundo, con la misma escala que [`falta`]. */
+const lleva = (desde: number, p: ProyeccionJugador): string => tiempo(Math.max(0, p.instante - desde));
+
+function tiempo(ms: number): string {
   const min = ms / 60_000;
   return min >= 60 ? `${Math.round(min / 60)} h` : min >= 1 ? `${Math.round(min)} min` : `${Math.round(ms / 1000)} s`;
 }
@@ -141,14 +147,24 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
     // los datos como fichas redondas con una palabra debajo.
     const casilla = (icono: string, cifra: string, que: string, titulo: string): string => `<div class="orden-dato" title="${titulo}"><span class="orden-dato-ficha">${icono}</span><strong>${cifra}</strong><small>${que}</small></div>`;
     const icono = RECURSO_ICONO[o.recurso] ?? '📦';
+    const venta = o.tipo === 'venta';
+    // Lo que sale de lo que ya trae la orden (Víctor, 2026-12-11): lo cobrado o pagado, el total, lo que lleva en pie y a qué ritmo se sirve.
+    const vida = Math.max(0, p.instante - o.creadoEn), plazo = Math.max(1, o.expiraEn - o.creadoEn);
+    const ritmo = vida >= 60_000 ? Math.round((o.cantidadCumplida / vida) * 3_600_000) : null;
+    const oro = (n: number): string => String(Math.round(n));
     return `<div class="orden-detalle ${o.tipo}" data-orden-panel="${e(o.id)}"${vistaOrden.ver === o.id ? '' : ' hidden'}>
       <button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button>
-      <div class="orden-detalle-cab"><span class="orden-medallon">${icono}</span><span class="orden-cinta">${o.tipo === 'venta' ? '▲ Venta' : '▼ Compra'}</span><strong class="orden-detalle-nombre">${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</strong></div>
-      <div class="orden-detalle-avance"><i style="width:${(hecho * 100).toFixed(1)}%"></i><span><strong>${Math.floor(o.cantidadCumplida)}</strong> / ${Math.floor(o.cantidad)} ${o.tipo === 'venta' ? 'vendido' : 'comprado'}</span></div>
+      <div class="orden-detalle-cab"><span class="orden-medallon">${icono}</span><span class="orden-cinta">${venta ? '▲ Venta' : '▼ Compra'}</span><strong class="orden-detalle-nombre">${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</strong></div>
+      <div class="orden-detalle-avance"><i style="width:${(hecho * 100).toFixed(1)}%"></i><span><strong>${Math.floor(o.cantidadCumplida)}</strong> / ${Math.floor(o.cantidad)} ${venta ? 'vendido' : 'comprado'} · ${Math.round(hecho * 100)} %</span></div>
+      <div class="orden-detalle-vida" title="Lleva ${lleva(o.creadoEn, p)} en pie; caduca en ${falta(o.expiraEn, p)}"><i style="width:${Math.min(100, (vida / plazo) * 100).toFixed(1)}%"></i></div>
       <div class="orden-datos">
         ${casilla('🪙', precioTxt(o.precioUnitario), 'c/u', 'Precio por unidad')}
-        ${casilla('💰', String(Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario)), o.tipo === 'venta' ? 'por cobrar' : 'por pagar', o.tipo === 'venta' ? 'Lo que cobrarás por lo que queda' : 'Lo que pagarás por lo que queda')}
-        ${casilla(o.tipo === 'venta' ? icono : '🪙', String(Math.floor(o.apartado ?? 0)), 'apartado', 'Apartado del almacén para esta orden: si la borras, vuelve')}
+        ${casilla('✅', oro(o.cantidadCumplida * o.precioUnitario), venta ? 'cobrado' : 'pagado', venta ? 'Oro cobrado por lo ya vendido' : 'Oro pagado por lo ya comprado')}
+        ${casilla('💰', oro((o.cantidad - o.cantidadCumplida) * o.precioUnitario), venta ? 'por cobrar' : 'por pagar', venta ? 'Lo que cobrarás por lo que queda' : 'Lo que pagarás por lo que queda')}
+        ${casilla('🏛️', oro(o.cantidad * o.precioUnitario), 'total', 'Lo que vale la orden entera')}
+        ${casilla(venta ? icono : '🪙', String(Math.floor(o.apartado ?? 0)), 'apartado', 'Apartado del almacén para esta orden: si la borras, vuelve')}
+        ${casilla('📈', ritmo === null ? '—' : `${ritmo}/h`, venta ? 'vende' : 'compra', 'Unidades servidas por hora desde que se puso')}
+        ${casilla('⏱️', lleva(o.creadoEn, p), 'lleva', 'Tiempo en pie desde que se puso')}
         ${casilla('⏳', falta(o.expiraEn, p), 'caduca', 'Tiempo hasta que caduca')}
       </div>
       ${puedeBorrar ? `<button class="btn-secondary btn-chico orden-borrar" type="button" data-orden-borrar="${e(o.id)}" aria-label="Borrar la orden" title="Lo apartado vuelve al almacén">✕ Borrar</button>` : ''}

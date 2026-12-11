@@ -4215,9 +4215,11 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .orden-detalle-avance > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 85%, white), var(--tono) 55%, color-mix(in srgb, var(--tono) 60%, black)); box-shadow: 0 0 10px color-mix(in srgb, var(--tono) 60%, transparent); transition: width 0.6s linear; }
 .orden-detalle-avance > span { position: relative; display: flex; justify-content: center; align-items: center; gap: 0.3em; height: 100%; white-space: pre; font-size: 0.78rem; color: var(--pergamino); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .orden-detalle-avance strong { font-size: 0.95rem; color: #fff; }
-.orden-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.orden-detalle-vida { height: 5px; margin-top: -6px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); overflow: hidden; }
+.orden-detalle-vida > i { display: block; height: 100%; background: linear-gradient(90deg, #7a6a52, #c9b48a); }
+.orden-datos { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 12px; column-gap: 4px; }
 .orden-dato { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.orden-dato + .orden-dato { border-left: 1px dashed rgba(169, 121, 63, 0.35); }
+.orden-dato:not(:nth-child(4n + 1)) { border-left: 1px dashed rgba(169, 121, 63, 0.35); }
 .orden-dato-ficha { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 1.15rem; background: radial-gradient(circle at 35% 30%, #3a2c1c, #140e08 75%); box-shadow: 0 0 0 1px var(--tinta), 0 0 0 2px var(--bronce), 0 3px 6px rgba(0, 0, 0, 0.5); }
 .orden-dato strong { font: 700 1.05rem var(--fuente-titulo); color: var(--pergamino); }
 .orden-dato small { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-secondary); }
