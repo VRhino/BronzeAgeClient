@@ -1,12 +1,12 @@
 // Dos jugadores en la misma batalla, uno en cada bando, contra el servidor de batallas de verdad (docs/Analisis_Batallas_Bandidos.md, fase 2):
 // la prueba hace de relé y abre la batalla; Ana (con un mercenario de su Séquito) y Bea entran cada una con su token, solo pueden mandar lo
 // suyo, dicen «listo» y se lanzan la una contra la otra en el mismo instante. Mide lo que tarda una orden en verse aplicada en un paso.
-import { create, toBinary } from '@bufbuild/protobuf';
+import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { afterAll, expect, test } from 'vitest';
 import WebSocket from 'ws';
-import { BattleServerAssignmentSchema, BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { BattleServerAssignmentSchema, BattleTicketSchema, MotivoSalida, SalidaBatallaSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { datosDe } from '../servidor-batalla/batalla';
-import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor } from '../servidor-batalla/protocolo';
+import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor } from '../servidor-batalla/protocolo';
 import { arrancarServidor } from '../servidor-batalla/servidor';
 import datosJson from './plaza/datos.json';
 
@@ -17,9 +17,9 @@ const servidor = await arrancarServidor(0, 'secreto', () => {});
 afterAll(() => servidor.cerrar());
 
 /** Un jugador conectado: lo último que vio, las respuestas a sus órdenes y cuándo llegó cada paso. */
-function jugador(token: string) {
-  const ws = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/batalla/dos`);
-  const yo = { ws, campo: null as CampoDeBatalla | null, bloques: [] as BloqueVisto[], fase: '', respuestas: new Map<number, string>(), pasos: [] as { t: number; bloques: BloqueVisto[] }[] };
+function jugador(token: string, batalla = 'dos') {
+  const ws = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/batalla/${batalla}`);
+  const yo = { ws, campo: null as CampoDeBatalla | null, bloques: [] as BloqueVisto[], fase: '', error: '', respuestas: new Map<number, string>(), pasos: [] as { t: number; bloques: BloqueVisto[] }[] };
   ws.on('open', () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } })));
   ws.on('message', (d) => {
     const m = JSON.parse(String(d)) as DelServidor;
@@ -28,6 +28,7 @@ function jugador(token: string) {
       [yo.bloques, yo.fase] = [m.paso.bloques, m.paso.fase];
       yo.pasos.push({ t: Date.now(), bloques: m.paso.bloques });
     }
+    if ('error' in m) yo.error = m.error;
     if ('respuesta' in m) yo.respuestas.set(m.respuesta.id, 'ok' in m.respuesta ? 'ok' : m.respuesta.rechazo);
   });
   const ordenar = (id: number, bloques: string[], accion: unknown) => ws.send(JSON.stringify({ v: VERSION, orden: { id, bloques, accion } }));
@@ -97,3 +98,43 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   expect(d(bea.yo.bloques)).toBeLessThan(al - 5);
   for (const ws of [ana.yo.ws, bea.yo.ws, rele]) ws.close();
 }, 30_000);
+
+test('el relé que vuelve a por una batalla que el servidor ya no tiene (se reinició) la da por perdida', async () => {
+  const rele = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/rele/olvidada`, { headers: { 'x-secreto-rele': 'secreto' } });
+  await new Promise((r) => rele.on('open', r));
+  const cierre = new Promise<number>((r) => rele.on('close', r));
+  const ticket = create(BattleTicketSchema, { battleId: 'olvidada', atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [escuadra('ana', 10)] }] }, defensor: {} });
+  rele.send(JSON.stringify({ ticket: b64(toBinary(BattleTicketSchema, ticket)), asignacion: b64(toBinary(BattleServerAssignmentSchema, create(BattleServerAssignmentSchema, {}))), datos: datosDe(datosJson as never), retomar: true }));
+  expect(await cierre).toBe(PERDIDA);
+});
+
+test('quien se queda sin conexión 15 s sale derrotado con sus tropas: el relé recibe su salida y ya no puede volver', async () => {
+  const ticket = create(BattleTicketSchema, {
+    battleId: 'corte',
+    atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [escuadra('ana', 15)] }] },
+    defensor: { participantes: [{ heroeId: 'bea', esBot: false, escuadras: [escuadra('bea', 20)] }] },
+    contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } },
+    reglas: { duracionMaximaSegundos: 900 },
+  });
+  const asignacion = create(BattleServerAssignmentSchema, { battleId: 'corte', intentoAsignacionId: 'i1', tokensParticipante: [{ heroeId: 'ana', token: 'c-ana' }, { heroeId: 'bea', token: 'c-bea' }] });
+  const rele = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/rele/corte`, { headers: { 'x-secreto-rele': 'secreto' } });
+  await new Promise((r) => rele.on('open', r));
+  const salidas: string[] = [];
+  rele.on('message', (d) => { const m = JSON.parse(String(d)) as { salida?: string }; if (m.salida) salidas.push(m.salida); });
+  rele.send(JSON.stringify({ ticket: b64(toBinary(BattleTicketSchema, ticket)), asignacion: b64(toBinary(BattleServerAssignmentSchema, asignacion)), datos: datosDe(datosJson as never) }));
+
+  const ana = jugador('c-ana', 'corte'), bea = jugador('c-bea', 'corte');
+  await Promise.all([hasta(() => ana.yo.campo, 'el campo de Ana'), hasta(() => bea.yo.campo, 'el campo de Bea')]);
+  ana.ordenar(1, [], { listo: true });
+  bea.ordenar(1, [], { listo: true });
+  await hasta(() => ana.yo.fase === 'en_curso', 'el comienzo');
+  bea.yo.ws.close();
+  const salida = fromBinary(SalidaBatallaSchema, Buffer.from(await hasta(() => salidas[0], 'la salida de Bea', 20_000), 'base64'));
+  expect([salida.heroeId, salida.motivo, salida.derrotado, salida.intentoAsignacionId, salida.escuadras.map((e) => [e.squadId, e.supervivientes + e.muertos])])
+    .toEqual(['bea', MotivoSalida.SALIDA_DESCONEXION, true, 'i1', [['e-bea', 20]]]);
+  await hasta(() => ana.yo.bloques.find((b) => b.id === 'e-bea')?.estado === 'fuera', 'los bloques de Bea fuera del campo');
+  const vuelve = jugador('c-bea', 'corte');
+  await hasta(() => vuelve.yo.error, 'la respuesta a Bea');
+  expect(vuelve.yo.error).toBe(EXPULSADO);
+  for (const ws of [ana.yo.ws, vuelve.yo.ws, rele]) ws.close();
+}, 40_000);

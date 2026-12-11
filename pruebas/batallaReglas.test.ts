@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { pisable, combatientes, danoDeTiro, desplegar, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { aLaIA, pisable, combatientes, danoDeTiro, desplegar, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -376,5 +376,13 @@ describe('las reglas de la batalla', () => {
     correr(bt, 120);
     expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(13 - 0.01);
     expect(enLinea(bt, [a], { x: 400, y: 0 }).get('a')!.x).toBe(299); // dentro del campo
+  });
+
+  test('los bloques que mandaba quien sale (sus mercenarios) pasan a la IA de su bando, que carga contra el enemigo', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = bloque('b', 'defensor', 60, 0, Math.PI), bt = batalla(a, b);
+    expect(aLaIA(bt, 'ana')).toBe(1);
+    expect(ordenar(bt, 'ana', 'a', { quieto: true })).toBe('no_es_tuyo');
+    paso(bt);
+    expect(a.orden).toEqual({ atacar: 'b', correr: true });
   });
 });

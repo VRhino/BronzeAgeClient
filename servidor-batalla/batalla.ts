@@ -192,8 +192,12 @@ export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: I
 }
 
 /** Las bajas de cada escuadra: el bloque si se desplegó; si no (sin hombres o llegó en los últimos 30 s), entera y sin desplegar. */
-export function bajasPorEscuadra(t: BattleTicket, incorporaciones: IncorporacionBatalla[], batalla: Batalla): { squadId: string; desplegados: number; supervivientes: number; muertos: number }[] {
-  return escuadrasDe(t, incorporaciones).map(({ e }) => {
+export function bajasPorEscuadra(
+  t: BattleTicket, incorporaciones: IncorporacionBatalla[], batalla: Batalla, salidos: ReadonlySet<string> = new Set(),
+): { squadId: string; desplegados: number; supervivientes: number; muertos: number }[] {
+  // las de quien ya salió se cerraron con su salida: el motor no las quiere en el resultado
+  const cerradas = new Set(participantesDe(t, incorporaciones).filter(({ p }) => salidos.has(p.heroeId)).flatMap(({ p }) => p.escuadras.map((e) => e.squadId)));
+  return escuadrasDe(t, incorporaciones).filter(({ e }) => !cerradas.has(e.squadId)).map(({ e }) => {
     const b = batalla.bloques.find((x) => x.squadId === e.squadId);
     if (!b) return { squadId: e.squadId, desplegados: 0, supervivientes: e.efectivosAutorizados, muertos: 0 };
     const muertos = b.iniciales - b.soldados;
@@ -201,11 +205,17 @@ export function bajasPorEscuadra(t: BattleTicket, incorporaciones: Incorporacion
   });
 }
 
+/** Las escuadras de `heroe` (las suyas, no las de sus mercenarios) con sus bajas hasta ahora: lo que lleva su salida (§8.4). */
+export function escuadrasDeLaSalida(t: BattleTicket, incorporaciones: IncorporacionBatalla[], batalla: Batalla, heroe: string): { squadId: string; supervivientes: number; muertos: number }[] {
+  const suyas = new Set(participantesDe(t, incorporaciones).find(({ p }) => p.heroeId === heroe)?.p.escuadras.map((e) => e.squadId));
+  return bajasPorEscuadra(t, incorporaciones, batalla).filter((e) => suyas.has(e.squadId)).map(({ squadId, supervivientes, muertos }) => ({ squadId, supervivientes, muertos }));
+}
+
 /** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, con `tiempo_agotado`, gana el defensor. */
 export function resultadoDe(
   t: BattleTicket, a: BattleServerAssignment, incorporaciones: IncorporacionBatalla[],
   ganador: Lado, razon: 'aniquilacion' | 'tiempo_agotado', escuadras: { squadId: string; desplegados: number; supervivientes: number; muertos: number }[],
-  inicioMs: number, finMs: number, version: string,
+  inicioMs: number, finMs: number, version: string, salidos: ReadonlySet<string> = new Set(),
 ): BattleResult {
   return create(BattleResultSchema, {
     schemaVersion: 1,
@@ -218,7 +228,7 @@ export function resultadoDe(
     ganador: ganador === 'atacante' ? LadoId.ATACANTE : LadoId.DEFENSOR,
     razon: razon === 'aniquilacion' ? RazonVictoria.ANIQUILACION : RazonVictoria.TIEMPO_AGOTADO,
     porEscuadra: escuadras.map((e) => ({ squadId: e.squadId, desplegados: e.desplegados, supervivientesAlCierre: e.supervivientes, muertos: e.muertos })),
-    porHeroe: participantesDe(t, incorporaciones).map(({ lado, p }) => ({ heroeId: p.heroeId, participo: true, sobrevivioAlCierre: true, derrotado: lado !== ganador })),
+    porHeroe: participantesDe(t, incorporaciones).filter(({ p }) => !salidos.has(p.heroeId)).map(({ lado, p }) => ({ heroeId: p.heroeId, participo: true, sobrevivioAlCierre: true, derrotado: lado !== ganador })),
     versionServidor: version,
   });
 }

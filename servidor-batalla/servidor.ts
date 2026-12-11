@@ -6,21 +6,23 @@
 //   SECRETO_RELE=… PUERTO_BATALLAS=8790 npx tsx servidor-batalla/servidor.ts
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { fromBinary, toBinary } from '@bufbuild/protobuf';
+import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
-  BattleResultSchema, BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, TokensBatallaSchema,
+  BattleResultSchema, BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, MotivoSalida, SalidaBatallaSchema, TokensBatallaSchema,
   type BattleResult, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { ZONA } from '../src/batalla/campo/generador';
-import { bajasPorEscuadra, crearBatalla, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
-import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
-import { desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, pisable, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
+import { bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
+import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso } from './protocolo';
+import { aLaIA, desplegar, enLinea, final, fondo, formar, frente, ordenar, paso, pisable, REGLAS, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
 const ESPERA_HUMANOS_MS = 60_000;
+/** Lo que espera a un jugador desconectado antes de sacarlo derrotado con sus tropas: lo que duran los reintentos del cliente (5 cada 3 s). */
+const SIN_CONEXION_MS = 15_000;
 /** Un jugador que llega antes que el relé (el motor le da el token al asignar) espera su sala hasta esto. */
 const ESPERA_SALA_MS = 30_000;
 /** Lo que se guarda una batalla acabada, por si el relé vuelve a por su resultado. */
@@ -46,6 +48,10 @@ interface Sala {
   jugadores: Map<string, WebSocket>;
   /** Los que ya dijeron «listo»: cuando lo dicen todos los que están, empieza sin esperar al plazo. */
   listos: Set<string>;
+  /** Los que se desconectaron, con desde cuándo: pasados `SIN_CONEXION_MS` sin volver, salen de la batalla (`expulsar`). */
+  fuera: Map<string, number>;
+  /** Los que salieron así: ya no entran ni cuentan en el resultado. */
+  salidos: Set<string>;
   fin: Fin | null;
   resultado: BattleResult | null;
 }
@@ -84,7 +90,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const sala: Sala = {
       ticket, asignacion, incorporaciones: [], batalla: crearBatalla(ticket, m.datos, campo.spawns, campo.jugable), datos: m.datos, spawns: campo.spawns,
       fase: 'esperando', plazo: Date.now() + ESPERA_HUMANOS_MS, inicioMs: Date.now(), rele,
-      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fin: null, resultado: null,
+      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fuera: new Map(), salidos: new Set(), fin: null, resultado: null,
     };
     salas.set(id, sala);
     // el mismo campo que pinta el cliente: lo que se ve como agua honda o acantilado no se pisa (§3.1)
@@ -99,6 +105,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const m = JSON.parse(texto) as DelRele;
     let sala = salas.get(id);
     if ('ticket' in m) {
+      // el relé que vuelve a por una batalla que este servidor no tiene (se reinició): perdida, y el relé sale sin resultado
+      if (!sala && m.retomar) return ws.close(PERDIDA, 'perdida');
       if (!sala) sala = abrir(id, m, ws);
       sala.rele = ws;
       // un relé que vuelve a entrar con la batalla ya acabada: su resultado otra vez
@@ -131,10 +139,12 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if ('entrar' in m) {
       const heroe = sala.tokens.get(m.entrar.token);
       if (!heroe) return enviar(ws, { v: VERSION, error: 'token_invalido' });
+      if (sala.salidos.has(heroe)) return enviar(ws, { v: VERSION, error: EXPULSADO });
       quien.heroe = heroe;
       const antes = sala.jugadores.get(heroe);
       if (antes && antes !== ws) antes.close(4000, 'otra conexión');
       sala.jugadores.set(heroe, ws);
+      sala.fuera.delete(heroe);
       if (sala.fase === 'esperando') [sala.fase, sala.plazo] = ['preparacion', Date.now() + PREPARACION_S * 1000];
       const campo = campoPara(sala, heroe);
       registro(`${id}: entra ${heroe} (${campo.tuyos.length} bloques)`);
@@ -180,7 +190,24 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
 
   /** ¿Puede empezar antes del plazo? Solo si han entrado todos los humanos con token y todos dicen «listo»: nunca sin el atacado. */
   function todosListos(s: Sala): boolean {
-    return [...new Set(s.tokens.values())].every((h) => s.jugadores.has(h) && s.listos.has(h));
+    return [...new Set(s.tokens.values())].every((h) => s.salidos.has(h) || (s.jugadores.has(h) && s.listos.has(h)));
+  }
+
+  /** `h` agotó sus reintentos: sale derrotado, herido y con todas sus tropas, con las bajas de hasta ahora (`SALIDA_DESCONEXION`, §8.4). Sus
+   * bloques dejan el campo; los de sus mercenarios, que no salen, los lleva la IA. */
+  // shortcut: sin relé conectado en ese instante, la salida no llega al motor y el héroe cuenta como derrotado en el resultado; con una cola de salidas en la sala, reenviarla al volver el relé
+  function expulsar(s: Sala, id: string, h: string): void {
+    s.fuera.delete(h);
+    s.salidos.add(h);
+    const escuadras = escuadrasDeLaSalida(s.ticket, s.incorporaciones, s.batalla, h), suyas = new Set(escuadras.map((e) => e.squadId));
+    for (const b of s.batalla.bloques) if (b.squadId ? suyas.has(b.squadId) : b.id === `heroe-${h}`) b.estado = 'fuera';
+    const otros = aLaIA(s.batalla, h);
+    const salida = create(SalidaBatallaSchema, {
+      schemaVersion: 1, battleId: s.ticket.battleId, ticketRevision: s.ticket.ticketRevision, intentoAsignacionId: s.asignacion.intentoAsignacionId,
+      heroeId: h, motivo: MotivoSalida.SALIDA_DESCONEXION, derrotado: true, escuadras,
+    });
+    enviar(s.rele, { salida: b64(toBinary(SalidaBatallaSchema, salida)) });
+    registro(`${id}: ${h} sin conexión: sale derrotado con ${escuadras.length} escuadras; la IA lleva ${otros} bloques`);
   }
 
   function empezar(s: Sala): void {
@@ -188,10 +215,10 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
   }
 
   function acabar(id: string, sala: Sala, ganador: Lado, razon: Fin['razon']): void {
-    const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla);
+    const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla, sala.salidos);
     sala.fin = { ganador, razon, escuadras };
     [sala.fase, sala.plazo] = ['acabada', null];
-    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR);
+    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, sala.salidos);
     registro(`${id}: acabada, gana el ${ganador} (${razon}, ${Math.round(sala.batalla.t)} s)`);
     for (const ws of sala.jugadores.values()) enviar(ws, { v: VERSION, fin: sala.fin });
     enviar(sala.rele, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });
@@ -203,6 +230,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     for (const [id, s] of salas) {
       if (s.fin) continue;
       let f: ReturnType<typeof final> = null;
+      for (const [h, desde] of s.fuera) if (ahora - desde >= SIN_CONEXION_MS) expulsar(s, id, h);
       if (s.fase === 'esperando' && ahora >= s.plazo!) [s.fase, s.plazo] = ['preparacion', ahora + PREPARACION_S * 1000];
       else if (s.fase === 'preparacion' && (ahora >= s.plazo! || todosListos(s))) empezar(s);
       else if (s.fase === 'en_curso') {
@@ -237,7 +265,10 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       });
       ws.on('close', () => {
         const s = salas.get(id);
-        if (s && quien.heroe && s.jugadores.get(quien.heroe) === ws) s.jugadores.delete(quien.heroe);
+        if (s && quien.heroe && s.jugadores.get(quien.heroe) === ws) {
+          s.jugadores.delete(quien.heroe);
+          s.fuera.set(quien.heroe, Date.now());
+        }
       });
     });
   });

@@ -5,6 +5,8 @@
 // Las posiciones van en metros del campo, desde su centro (x al este, y al sur), como en la mesa.
 
 export const VERSION = 1;
+/** El cierre del servidor de batallas cuando el relé quiere retomar una batalla que ya no tiene (se reinició). */
+export const PERDIDA = 4004;
 
 export type Lado = 'atacante' | 'defensor';
 export type Fase = 'esperando' | 'preparacion' | 'en_curso' | 'acabada';
@@ -92,3 +94,5 @@ export type DelServidor =
   | { v: number; fin: Fin }
   | { v: number; respuesta: { id: number; ok: true } | { id: number; rechazo: Rechazo } }
   | { v: number; error: string };
+/** El `error` a quien vuelve a entrar después de agotar sus reintentos: ya salió de la batalla, derrotado. */
+export const EXPULSADO = 'expulsado';

@@ -3,6 +3,24 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.257.18] — 2026-12-11 · Batallas: cortes de conexión · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Si se corta la conexión con la batalla, el juego vuelve a intentarlo 5 veces, cada 3 segundos, y sigues donde estabas.
+- Si la batalla se pierde del todo, queda anulada: nadie gana y nadie pierde hombres, y todos vuelven al mapa como estaban.
+- Si solo se te corta a ti y no vuelves en esos intentos, la batalla sigue para los demás y tú sales de ella derrotado: vuelves al mapa herido, con tus tropas y las bajas que llevaran. Los mercenarios de tu séquito siguen luchando solos.
+
+- `src/batalla/vista.ts`: `REINTENTOS` (5) cada `ENTRE_REINTENTOS_MS` (3 s), cada uno con 3 s para que llegue el campo; un error al volver
+  cuenta como fallo; agotados, o con `expulsado` al entrar, la pantalla «Fuera de la batalla».
+- `servidor-batalla/rele.ts`: si pierde el servidor a mitad, reintenta igual con `retomar`; si el servidor ya no la tiene (cierra con
+  `PERDIDA`, 4004) o se agotan, sale sin resultado y el motor la da por fallida al vencer su plazo (shortcut: hasta entonces las columnas
+  siguen apartadas; adelantarlo pide al motor una salida «sin resultado»).
+- `servidor.ts`: tras `SIN_CONEXION_MS` (15 s) sin volver, `expulsar` manda al relé una `SalidaBatalla` (`SALIDA_DESCONEXION`, derrotado,
+  sus escuadras con las bajas de `escuadrasDeLaSalida`), saca sus bloques del campo y da a la IA los de sus mercenarios (`aLaIA`); ya no
+  entra (`EXPULSADO`), no frena el «listo» y el resultado final no le nombra (`salidos` en `bajasPorEscuadra` y `resultadoDe`). El relé
+  reenvía la salida al lanzador (shortcut: sin relé conectado en ese instante, la salida se pierde). Pruebas en `batallaReglas`,
+  `batallaLote` y `batallaDosJugadores`.
+
 ## [0.257.17] — 2026-12-11 · Batallas: 10 segundos de aviso y entráis los dos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:

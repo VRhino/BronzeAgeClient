@@ -4,7 +4,7 @@
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, test } from 'vitest';
 import { BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, LadoId } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { bajasPorEscuadra, crearBatalla, datosDe, incorporar, resolverConNumeros } from '../servidor-batalla/batalla';
+import { bajasPorEscuadra, crearBatalla, datosDe, escuadrasDeLaSalida, incorporar, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
 import { final, paso } from '../servidor-batalla/reglas';
 import datosJson from './plaza/datos.json';
 import type { Spawns } from '../src/batalla/campo/generador';
@@ -61,6 +61,23 @@ test('el que se une entra por el borde de su bando mirando al centro; en los úl
   incs.push(una('cai'));
   expect(incorporar(b, t, incs, datos)).toEqual([]);
   expect(bajasPorEscuadra(t, incs, b).find((e) => e.squadId === 'e-cai')).toEqual({ squadId: 'e-cai', desplegados: 0, supervivientes: 12, muertos: 0 });
+});
+
+test('quien sale lleva sus escuadras con sus bajas, no las de su mercenario; el resultado final ya no le nombra', () => {
+  const esc = (id: string, n: number) => ({ squadId: `e-${id}`, heroeId: id, tropaId: 'milicia_lanceros', efectivosAutorizados: n, nivel: 1, moral: 100n });
+  const t = create(BattleTicketSchema, {
+    battleId: 'salida',
+    atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [esc('ana', 10)] }, { heroeId: 'm', esBot: true, comandanteId: 'ana', escuadras: [esc('m', 8)] }] },
+    defensor: { participantes: [{ heroeId: 'bea', esBot: false, escuadras: [esc('bea', 12)] }] },
+    contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } }, reglas: { duracionMaximaSegundos: 900 },
+  });
+  const b = crearBatalla(t, datos, SPAWNS, 600);
+  b.bloques.find((x) => x.id === 'e-ana')!.soldados = 7;
+  expect(escuadrasDeLaSalida(t, [], b, 'ana')).toEqual([{ squadId: 'e-ana', supervivientes: 7, muertos: 3 }]);
+  const salidos = new Set(['ana']), bajas = bajasPorEscuadra(t, [], b, salidos);
+  expect(bajas.map((e) => e.squadId)).toEqual(['e-m', 'e-bea']);
+  const r = resultadoDe(t, create(BattleServerAssignmentSchema, {}), [], 'defensor', 'aniquilacion', bajas, 0, 1, 'v', salidos);
+  expect(r.porHeroe.map((h) => h.heroeId)).toEqual(['m', 'bea']);
 });
 
 describe('el lote IA contra IA frente a los números (decisión 10)', () => {

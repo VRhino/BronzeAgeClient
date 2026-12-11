@@ -6,7 +6,7 @@
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
-import { VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
@@ -36,6 +36,10 @@ export interface Opciones {
 }
 
 /** Abre la batalla a pantalla completa dentro de `caja`. Devuelve con qué cerrarla. */
+/** Si se corta la conexión con la batalla: tantos reintentos, con esta espera entre ellos. */
+const REINTENTOS = 5;
+const ENTRE_REINTENTOS_MS = 3000;
+
 export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   caja.innerHTML = `<div class="batalla-campo" style="position:absolute;inset:0"></div>
     <div class="batalla-hud" style="position:absolute;top:8px;left:8px;padding:8px 12px;background:#0009;color:#fff;font:14px sans-serif;border-radius:6px;max-width:320px">
@@ -69,12 +73,31 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
   vista.escena.add(tropel.grupo);
-  const ws = new WebSocket(`${op.url}/batalla/${op.battleId}`);
+  // si se corta, 5 reintentos cada 3 s (cada uno, hasta 3 s para que llegue el campo); si fallan todos, sales de la batalla (`sinConexion`)
+  let ws: WebSocket, fallos = 0, cerrada = false, espera = 0;
   const mandar = (m: object) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ v: VERSION, ...m }));
-  ws.onopen = () => mandar({ entrar: { token: op.token } });
-  ws.onclose = () => { if ($('.batalla-fin').style.display !== 'none') return; $('.batalla-aviso').textContent = 'Se perdió la conexión con la batalla.'; };
-  ws.onmessage = (e) => {
+  const conectar = () => {
+    if (cerrada) return;
+    ws = new WebSocket(`${op.url}/batalla/${op.battleId}`);
+    ws.onopen = () => mandar({ entrar: { token: op.token } });
+    if (fallos) espera = window.setTimeout(() => ws.close(), ENTRE_REINTENTOS_MS);
+    ws.onclose = () => {
+      clearTimeout(espera);
+      if (cerrada || $('.batalla-fin').style.display !== 'none') return;
+      if (++fallos > REINTENTOS) return sinConexion();
+      $('.batalla-aviso').textContent = `Se perdió la conexión con la batalla. Reintento ${fallos} de ${REINTENTOS}…`;
+      setTimeout(conectar, ENTRE_REINTENTOS_MS);
+    };
+    ws.onmessage = alMensaje;
+  };
+  const alMensaje = (e: MessageEvent) => {
     const m = JSON.parse(String(e.data)) as DelServidor;
+    // ya saliste por agotar los reintentos (o vuelves desde el mapa después): fuera
+    if ('error' in m && m.error === EXPULSADO) return sinConexion();
+    // al volver a entrar, otro error (la batalla ya no está) cuenta como un reintento fallido
+    if ('error' in m && fallos) return ws.close();
+    if ('campo' in m && fallos) [fallos, $('.batalla-aviso').textContent] = [0, ''];
+    if ('campo' in m) clearTimeout(espera);
     if ('campo' in m) {
       // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está
       if (!info) mirarA(m.campo);
@@ -97,6 +120,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     pintarSuministros();
     hud(paso.bloques);
   };
+  conectar();
   // cada cuadro, los bloques entre los dos últimos pasos
   let ultimo = performance.now();
   let cuadro = requestAnimationFrame(function pintar() {
@@ -327,7 +351,22 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(true); };
   }
 
+  /** Se agotaron los reintentos: si la batalla seguía, sales derrotado, herido y con tus tropas; si se perdió para todos, queda anulada. */
+  function sinConexion(): void {
+    cerrada = true;
+    ws.onclose = null;
+    ws.close();
+    const fin = $('.batalla-fin');
+    fin.style.display = 'grid';
+    fin.innerHTML = `<div style="text-align:center;max-width:460px"><div style="font-size:28px">Fuera de la batalla</div>
+      <div>Se perdió la conexión. Si la batalla seguía, has salido de ella derrotado: vuelves al mapa herido, con tus tropas. Si se perdió para todos, queda anulada y nadie pierde nada.</div>
+      <button type="button" class="batalla-volver" style="margin-top:12px">Volver al mapa</button></div>`;
+    $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(true); };
+  }
+
   function cerrar(): void {
+    cerrada = true;
+    clearTimeout(espera);
     ws.onclose = null;
     ws.close();
     window.removeEventListener('keydown', tecla);

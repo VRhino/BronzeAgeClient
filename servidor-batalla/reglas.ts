@@ -315,6 +315,13 @@ export function formar(batalla: Batalla, heroe: string, id: string, formacion: s
 }
 
 /** Una orden de `heroe` a uno de sus bloques; null si vale. */
+/** Los bloques que mandaba `heroe` y no salen con él (los de sus mercenarios) pasan a la IA de su bando. Devuelve cuántos. */
+export function aLaIA(batalla: Batalla, heroe: string): number {
+  const suyos = batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe);
+  for (const b of suyos) b.mando = { ia: b.lado };
+  return suyos.length;
+}
+
 export function ordenar(batalla: Batalla, heroe: string, id: string, orden: OrdenDeBloque): RechazoDeOrden | null {
   const b = batalla.bloques.find((x) => x.id === id);
   if (!b) return 'no_existe';
