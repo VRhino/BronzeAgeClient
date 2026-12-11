@@ -9,6 +9,7 @@ Novedades:
 - El contador de carros de la flota pinta en ámbar los que van en una caravana y en azul los que esperan libres en la plaza.
 - Al pulsar «+» en una caravana, a la izquierda creas un carro nuevo y a la derecha eliges uno de los carros libres de la plaza para ponérselo (o lo destruyes con la ✕).
 - Con el tope de carros lleno ya no puedes crear más, pero sí ponerle a la caravana uno libre.
+- El tipo de carro, el animal y los carros libres van cada uno en su recuadro con el título arriba.
 
 - `ui/panelMercado.ts`: fuera la tarjeta «Carros libres» (`htmlCarrosLibres`) y su elección de destino; los libres van en la mitad derecha del añadir (`data-libre-agregar`, `asignarCarroLibre` a la caravana abierta) y en los pips del cupo (`i.libre`). `style.css`: pip azul y las dos mitades. Prueba: `pruebas/carrosLibresEnAnadir.test.ts`.
 

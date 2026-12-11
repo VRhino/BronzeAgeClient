@@ -5376,8 +5376,8 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .carro-ficha .carro-acciones { margin-top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .carro-ficha .carro-acciones > button { width: auto; }
 .carro-nuevo { margin-top: 8px; padding: 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.25); display: grid; gap: 8px; }
-.carro-nuevo-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.carro-nuevo-grupo > small { width: 52px; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.carro-nuevo-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; min-width: 0; padding: 8px 10px 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; }
+.carro-nuevo-grupo > legend { padding: 0 6px; color: var(--oro); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .carro-opcion { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 1px solid var(--bronce); border-radius: 3px; background: rgba(40, 30, 18, 0.9); color: var(--oro-claro); cursor: pointer; }
 .carro-opcion input { position: absolute; opacity: 0; pointer-events: none; }
 .carro-opcion:has(input:checked) { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro); background: rgba(90, 66, 34, 0.95); }
@@ -5390,13 +5390,11 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 /* Añadir un carro (2026-12-11): crear a la izquierda, los libres de la plaza a la derecha. */
 .carro-nuevo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 .carro-nuevo-crear, .carro-nuevo-libres { display: grid; gap: 8px; align-content: start; }
-.carro-nuevo-libres { padding-left: 12px; border-left: 1px solid var(--bronce-osc); }
-.carro-nuevo-titulo { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
 .carro-libre-opcion .carro-opcion-icono { color: #8cc4f2; }
 .carro-libre-opcion > span:nth-of-type(2) { display: flex; flex-direction: column; }
 .carro-libre-destruir { margin-left: 4px; padding: 0 4px; background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.75rem; }
 .carro-libre-destruir:hover { color: var(--obra-rojo); }
-@container (max-width: 760px) { .carro-nuevo { grid-template-columns: 1fr; } .carro-nuevo-libres { padding-left: 0; border-left: 0; border-top: 1px solid var(--bronce-osc); padding-top: 8px; } }
+@container (max-width: 760px) { .carro-nuevo { grid-template-columns: 1fr; } }
 .salida-hueco.ajena { border-style: dotted; }
 .escolta-ajena-icono { width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.2rem; color: var(--text-muted); }
 .caravana-modos { margin: 4px 0 0; max-width: 420px; }
