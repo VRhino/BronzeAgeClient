@@ -75,7 +75,7 @@ function contenido(c: Caravana, e: Escapar): string {
   return lista.length === 0 ? 'vacía' : lista.map(([r, n]) => `${icono(r)} ${e(nombre(r))} ${Math.floor(n)}`).join(' · ');
 }
 
-/** `soloPlaza`: desde el almacén de esa plaza (a la puerta o dentro) se carga de ella y de ninguna otra, sin mirar la distancia, y no se ofrecen entregas. */
+/** `soloPlaza`: desde el almacén de esa plaza (a la puerta o dentro) se carga de ella y de ninguna otra, sin mirar la distancia ni elegir plaza, solo de lo que tiene, y no se ofrecen entregas. */
 function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Escapar, soloPlaza?: string): string {
   const radio = radioDeReabastecimiento();
   // Se carga de una plaza de tu Facción a tu alcance (la propia siempre abre su puerta). Su almacén solo llega con la columna a su puerta; si no, el servidor topa.
@@ -85,8 +85,8 @@ function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Esc
   const almacen = [...p.asentamientos, ...p.asentamientosAvistados].find((x) => x.id === plazas[0]?.id)?.almacen;
   const cargar = plazas.length === 0
     ? `<small>Para cargar tienes que estar a ${radio} o menos de una plaza de tu Facción.</small>`
-    : `${htmlEleccion(`data-cc-plaza="${e(c.id)}"`, plazas.map((a) => ({ valor: a.id, etiqueta: a.nombre ?? a.id, icono: '🏛', detalle: `a ${Math.ceil(distancia(a.posicion, col.posicionActual))}` })), undefined, e, 'fila', 'De qué plaza')}
-       ${htmlEleccion(`data-cc-recurso="${e(c.id)}"`, Object.keys(RECURSO_NOMBRE).map((r) => ({ valor: r, etiqueta: nombre(r), icono: icono(r), detalle: almacen ? `hay ${Math.floor(almacen[r]?.cantidad ?? 0)}` : undefined })), undefined, e, 'fichas', 'Recurso')}
+    : `${soloPlaza ? `<input type="hidden" data-cc-plaza="${e(c.id)}" value="${e(soloPlaza)}" />` : htmlEleccion(`data-cc-plaza="${e(c.id)}"`, plazas.map((a) => ({ valor: a.id, etiqueta: a.nombre ?? a.id, icono: '🏛', detalle: `a ${Math.ceil(distancia(a.posicion, col.posicionActual))}` })), undefined, e, 'fila', 'De qué plaza')}
+       ${htmlEleccion(`data-cc-recurso="${e(c.id)}"`, Object.keys(RECURSO_NOMBRE).filter((r) => !soloPlaza || !almacen || (almacen[r]?.cantidad ?? 0) >= 1).map((r) => ({ valor: r, etiqueta: nombre(r), icono: icono(r), detalle: almacen ? `hay ${Math.floor(almacen[r]?.cantidad ?? 0)}` : undefined })), undefined, e, 'fichas', 'Recurso')}
        <input class="form-input" type="number" min="1" value="100" data-cc-cantidad="${e(c.id)}" /><button class="btn-secondary" type="button" data-cc="cargar" data-caravana="${e(c.id)}">Cargar</button>${htmlStock(p, plazas, e)}`;
   const entregas = soloPlaza ? '' : truequesPendientes(p).map(({ acuerdo, faltan, destinoId }) => {
     const pos = conocidos(p).find((x) => x.id === destinoId)?.posicion;
