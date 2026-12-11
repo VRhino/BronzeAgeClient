@@ -422,9 +422,17 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
       ? `<button type="button" class="salida-hueco lleno carro-hueco${r.animal ? '' : ' sin-animal'}${elegido === i ? ' activo' : ''}" data-carro-elegir="${e(c.id)}:${i}" title="Ver el carro y pasarlo a otra caravana">${cuerpo}</button>`
       : `<div class="salida-hueco lleno carro-hueco${r.animal ? '' : ' sin-animal'}">${cuerpo}</div>`;
   });
-  const abierto = carroNuevoAbierto.has(c.id);
+  // Los carros libres de la plaza (Víctor, 2026-12-11): huecos «fantasma» en azul en la misma tira; un clic los engancha a esta caravana
+  // (`asignarCarroLibre`) y la ✕ los destruye. Siguen contando en el cupo, así que se pueden enganchar aunque esté lleno.
   const libres = a.carrosLibres ?? [];
-  if (editable && (!carrosLleno || libres.length > 0)) huecos.push(`<button class="salida-hueco mas${abierto ? ' activo' : ''}" type="button" data-carro-mas="${e(c.id)}" title="Añadir un carro" aria-label="Añadir un carro">+</button>`);
+  if (editable) for (const [i, r] of libres.entries()) {
+    huecos.push(`<div class="salida-hueco carro-fantasma"><span class="carro-fantasma-marca">⛓ libre</span>
+      <button type="button" class="carro-fantasma-enganchar" data-libre-enganchar="${e(c.id)}:${i}" title="Engancharlo a esta caravana"><span class="salida-hueco-icono carro-hueco-icono"><span aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><i>${r.tipoCarro === 'reforzado' ? 'R' : 'B'}</i></span>
+        <span class="salida-hueco-nombre">${e(r.tipoCarro === 'reforzado' ? 'Reforzado' : r.tipoCarro === 'basico' ? 'Básico' : r.tipoCarro)}</span><small>${r.animal ? `${e(ANIMAL[r.animal] ?? r.animal)} · enganchar` : 'sin animal · enganchar'}</small></button>
+      <button type="button" class="carro-fantasma-destruir" data-libre-destruir="${i}" title="Destruirlo: se pierde y no se recupera nada" aria-label="Destruir">✕</button></div>`);
+  }
+  const abierto = carroNuevoAbierto.has(c.id);
+  if (editable && !carrosLleno) huecos.push(`<button class="salida-hueco mas${abierto ? ' activo' : ''}" type="button" data-carro-mas="${e(c.id)}" title="Añadir un carro" aria-label="Añadir un carro">+</button>`);
   // El carro elegido (Víctor, 2026-11-04): una ficha pequeña en el sitio del «añadir», con lo que es, lo que lleva y lo que tira, el animal que
   // le falte y pasarlo a otra caravana parada en la plaza (`moverCarroCaravana`: las dos disponibles y de esta flota).
   const r = elegido !== null ? carros[elegido] : undefined;
@@ -452,44 +460,43 @@ function carrosEnHuecos(c: Caravana, a: Asentamiento, editable: boolean, otras: 
         : '<p class="asent-lado-nota">Para pasarlo hace falta otra caravana de esta flota parada en la plaza (crea una con «＋ Crear»).</p>'}
     </div>`;
   }
-  // Añadir (Víctor, 2026-12-11): a la izquierda crear uno nuevo (el tipo de carro, solo los que se pueden fabricar aquí, y su animal; lo que no
-  // se puede pagar sale en rojo); a la derecha los carros libres de la plaza, para elegir uno y ponérselo a esta caravana o destruirlo.
-  let crear = '';
-  if (editable && abierto && d && carrosLleno) crear = `<p class="asent-lado-nota">La flota ya tiene el tope de carros: solo puedes ponerle uno libre.</p>`;
-  else if (editable && abierto && d) {
+  // El «+» abre el taller (Víctor, 2026-12-11): fichas del tipo de carro (solo los que se pueden fabricar aquí) y del animal, y a la derecha la
+  // carta del carro que saldría, con su capacidad, su velocidad, el coste (en rojo lo que no se puede pagar) y «Fabricar».
+  let taller = '';
+  if (editable && !carrosLleno && abierto && d) {
     const tipos = Object.entries(d.cat.carros).filter(([, x]) => x.fabrica === 'mercado' || a.edificios.some((y) => y.tipo === x.fabrica && y.estado === 'activo'));
     const ele = carroNuevoEleccion.get(c.id) ?? {};
     const tipo = ele.tipo && tipos.some(([id]) => id === ele.tipo) ? ele.tipo : tipos[0]?.[0];
     const animales = Object.entries(d.cat.animales);
     const animal = ele.animal && animales.some(([id]) => id === ele.animal) ? ele.animal : animales[0]?.[0];
-    const opcion = (grupo: string, id: string, actual: string | undefined, icono: string, nombre: string, detalle: string, costo: Record<string, number>): string => {
+    const ficha = (grupo: string, id: string, actual: string | undefined, icono: string, nombre: string, detalle: string, costo: Record<string, number>): string => {
       const m = motivoCosto(costo, almacen);
-      return `<label class="carro-opcion${m ? ' caro' : ''}" title="${e(m ?? nombre)}"><input type="radio" name="${grupo}-${e(c.id)}" value="${e(id)}" data-carro-nuevo-${grupo}="${e(c.id)}"${id === actual ? ' checked' : ''} />
-        <span class="carro-opcion-icono" aria-hidden="true">${icono}</span><span><strong>${e(nombre)}</strong><small>${e(detalle)}</small><small class="carro-opcion-coste">${iconos(costo)}</small></span></label>`;
+      return `<label class="taller-ficha${m ? ' caro' : ''}" title="${e(m ?? `${nombre}: ${detalle}`)}"><input type="radio" name="${grupo}-${e(c.id)}" value="${e(id)}" data-carro-nuevo-${grupo}="${e(c.id)}"${id === actual ? ' checked' : ''} />
+        <span class="taller-ficha-icono" aria-hidden="true">${icono}</span><strong>${e(nombre)}</strong><small class="taller-ficha-coste">${iconos(costo)}</small></label>`;
     };
     const def = tipo ? d.cat.carros[tipo] : undefined;
     const an = animal ? d.cat.animales[animal] : undefined;
     const costo: Record<string, number> = { ...(def?.costo ?? {}) };
     for (const [k, n] of Object.entries(an?.costo ?? {})) costo[k] = (costo[k] ?? 0) + n;
     const motivo = !def || !an ? 'Elige el carro y su animal.' : motivoCosto(costo, almacen);
-    crear = `<div class="carro-nuevo-crear">
-      <fieldset class="carro-nuevo-grupo"><legend>Carro</legend>${tipos.map(([id, x]) => opcion('tipo', id, tipo, id === 'reforzado' ? 'R' : 'B', CARRO[id] ?? id, `capacidad ${x.capacidadBase}`, x.costo)).join('')}</fieldset>
-      <fieldset class="carro-nuevo-grupo"><legend>Animal</legend>${animales.map(([id, x]) => opcion('animal', id, animal, ANIMAL_ICONO[id] ?? '🐾', ANIMAL[id] ?? id, `×${x.factorCarga} de carga · vel. ${x.velocidad}`, x.costo)).join('')}</fieldset>
-      <div class="carro-nuevo-pie"><span>Total: ${iconos(costo)}</span><button class="btn-primary btn-chico" type="button" data-carro-agregar="${e(c.id)}" data-tipo="${e(tipo ?? '')}" data-animal="${e(animal ?? '')}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>Agregar</button></div>
-    </div>`;
+    const cap = def && an ? Math.floor(def.capacidadBase * an.factorCarga * (d.fCapacidad ?? 1)) : null;
+    const vel = an ? Math.round(an.velocidad * (d.fVelocidad ?? 1) * 10) / 10 : null;
+    taller = `<div class="carro-taller"><span class="carro-taller-titulo">🔨 Taller del carretero</span>
+      <div class="carro-taller-cuerpo"><div class="carro-taller-fichas">
+        <small>Carro</small><div class="carro-taller-fila">${tipos.map(([id, x]) => ficha('tipo', id, tipo, id === 'reforzado' ? 'R' : 'B', CARRO[id] ?? id, `capacidad ${x.capacidadBase}`, x.costo)).join('')}</div>
+        <small>Animal</small><div class="carro-taller-fila">${animales.map(([id, x]) => ficha('animal', id, animal, ANIMAL_ICONO[id] ?? '🐾', ANIMAL[id] ?? id, `×${x.factorCarga} de carga · vel. ${x.velocidad}`, x.costo)).join('')}</div>
+      </div>
+      <div class="carro-taller-carta"><span class="carro-taller-dibujo" aria-hidden="true">${an ? ANIMAL_ICONO[animal!] ?? '🐾' : ''}<b>${tipo === 'reforzado' ? 'R' : 'B'}</b></span>
+        <strong>${e(def ? CARRO[tipo!] ?? tipo! : '—')}${an ? ` con ${e((ANIMAL[animal!] ?? animal!).toLowerCase())}` : ''}</strong>
+        <span class="carro-taller-datos"><span><b>${cap ?? '—'}</b>carga</span><span><b>${vel ?? '—'}</b>velocidad</span></span>
+        <span class="carro-taller-sello${motivoCosto(costo, almacen) ? ' caro' : ''}">${iconos(costo)}</span>
+        <button class="btn-primary btn-chico" type="button" data-carro-agregar="${e(c.id)}" data-tipo="${e(tipo ?? '')}" data-animal="${e(animal ?? '')}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>⚒ Fabricar</button></div>
+      </div></div>`;
   }
-  const libre = (r: (typeof libres)[number], i: number): string => `<label class="carro-opcion carro-libre-opcion"><input type="radio" name="libre-${e(c.id)}" value="${i}"${i === 0 ? ' checked' : ''} />
-      <span class="carro-opcion-icono" aria-hidden="true">${r.animal ? ANIMAL_ICONO[r.animal] ?? '🐾' : '∅'}</span><span><strong>${e(CARRO[r.tipoCarro] ?? r.tipoCarro)}</strong><small>${r.animal ? `con ${e((ANIMAL[r.animal] ?? r.animal).toLowerCase())}` : 'sin animal'}</small></span>
-      <button class="carro-libre-destruir" type="button" data-libre-destruir="${i}" title="Destruirlo: se pierde y no se recupera nada" aria-label="Destruir">✕</button></label>`;
-  const nuevo = crear ? `<div class="carro-nuevo">${crear}
-      <div class="carro-nuevo-libres"><fieldset class="carro-nuevo-grupo"><legend>Carros libres · ${libres.length}</legend>
-        ${libres.length ? `${libres.map(libre).join('')}</fieldset>
-        <div class="carro-nuevo-pie"><button class="btn-primary btn-chico" type="button" data-libre-agregar="${e(c.id)}">Agregar a esta caravana</button></div>` : '<p class="asent-lado-nota">No hay carros libres en la plaza. Quita uno de otra caravana para dejarlo aquí.</p></fieldset>'}
-      </div></div>` : '';
   const vacio = carros.length === 0 ? `<p class="asent-lado-nota">Casco vacío: no sale hasta que le montes un carro con su animal.</p>${acc.disolver ? `<button class="btn-secondary btn-chico" type="button" data-caravana-disolver="${e(c.id)}">Disolver caravana</button>` : ''}` : '';
   return `<div class="caravana-seccion">
       <div class="caravana-seccion-cab"><strong class="heroe-sub">Carros</strong>${editable && carrosLleno ? `<small class="asent-lado-nota">La flota ya tiene el tope de carros de ${a.edificios.some((x) => x.tipo === 'albergueCaravanas' && x.estado === 'activo') ? 'tu Mercado y tu Albergue' : 'tu Mercado'}.</small>` : ''}</div>
-      ${vacio}<div class="salida-huecos carro-huecos">${huecos.join('')}</div>${acciones}${nuevo}
+      ${vacio}<div class="salida-huecos carro-huecos">${huecos.join('')}</div>${acciones}${taller}
     </div>`;
 }
 
@@ -807,18 +814,12 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
     carroElegido = null;
     repintar();
   }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-libre-agregar]').forEach((b) => b.addEventListener('click', async () => {
-    const caravanaId = b.dataset.libreAgregar!;
-    const elegido = raiz.querySelector<HTMLInputElement>(`input[name="libre-${CSS.escape(caravanaId)}"]:checked`);
-    if (!elegido) return;
-    b.disabled = true;
-    const mensaje = await ejecutar('asignarCarroLibre', { caravanaId, carroIndice: Number(elegido.value) });
-    if (mensaje) { b.disabled = false; mostrarAviso(mensaje, true); return; }
-    carroNuevoAbierto.delete(caravanaId);
-    repintar();
+  raiz.querySelectorAll<HTMLButtonElement>('[data-libre-enganchar]').forEach((b) => b.addEventListener('click', () => {
+    const clave = b.dataset.libreEnganchar!;
+    const corte = clave.lastIndexOf(':');
+    void lanzar(b, 'asignarCarroLibre', { caravanaId: clave.slice(0, corte), carroIndice: Number(clave.slice(corte + 1)) });
   }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-libre-destruir]').forEach((b) => b.addEventListener('click', async (ev) => {
-    ev.preventDefault();
+  raiz.querySelectorAll<HTMLButtonElement>('[data-libre-destruir]').forEach((b) => b.addEventListener('click', async () => {
     if (await confirmar('El carro se pierde y no se recupera nada.', { titulo: '¿Destruir el carro?', aceptar: 'Destruir', peligro: true })) void lanzar(b, 'destruirCarroLibre', { asentamientoId: a.id, carroIndice: Number(b.dataset.libreDestruir) });
   }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-caravana-disolver]').forEach((b) => b.addEventListener('click', async () => {

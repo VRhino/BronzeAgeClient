@@ -5360,7 +5360,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .carro-hueco.sin-animal { border-color: rgba(226, 103, 90, 0.6); }
 .carro-hueco-icono { position: relative; width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.4rem; border: 1px solid rgba(169, 121, 63, 0.5); border-radius: 50%; background: rgba(0, 0, 0, 0.25); }
 .carro-hueco-icono i { position: absolute; right: -4px; bottom: -3px; font-style: normal; font-size: 0.6rem; font-weight: 700; padding: 0 3px; border-radius: 3px; background: var(--bronce); color: #1a1209; }
-.carro-acciones, .carro-nuevo-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; color: var(--text-secondary); }
+.carro-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; color: var(--text-secondary); }
 .carro-acciones .form-input { width: auto; min-width: 180px; }
 .carro-acciones > .eleccion, .caravana-seccion-cab > .eleccion { flex: 1; }
 .carro-ficha { margin-top: 8px; padding: 10px; border: 1px solid var(--bronce); border-radius: 3px; background: rgba(0, 0, 0, 0.25); display: grid; gap: 8px; }
@@ -5375,26 +5375,40 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .carro-ficha-datos strong { color: var(--oro-claro); font-size: 0.95rem; }
 .carro-ficha .carro-acciones { margin-top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .carro-ficha .carro-acciones > button { width: auto; }
-.carro-nuevo { margin-top: 8px; padding: 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.25); display: grid; gap: 8px; }
-.carro-nuevo-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; min-width: 0; padding: 8px 10px 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; }
-.carro-nuevo-grupo > legend { padding: 0 6px; color: var(--oro); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
-.carro-opcion { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 1px solid var(--bronce); border-radius: 3px; background: rgba(40, 30, 18, 0.9); color: var(--oro-claro); cursor: pointer; }
-.carro-opcion input { position: absolute; opacity: 0; pointer-events: none; }
-.carro-opcion:has(input:checked) { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro); background: rgba(90, 66, 34, 0.95); }
-.carro-opcion > span:last-child { display: flex; flex-direction: column; }
-.carro-opcion strong { font-size: 0.8rem; color: var(--pergamino); }
-.carro-opcion small { font-size: 0.7rem; color: var(--text-secondary); }
-.carro-opcion.caro .carro-opcion-coste { color: #e2675a; }
-.carro-opcion-icono { width: 24px; text-align: center; font-size: 1.1rem; font-weight: 700; }
-.carro-nuevo-pie { margin-top: 0; justify-content: flex-end; }
-/* Añadir un carro (2026-12-11): crear a la izquierda, los libres de la plaza a la derecha. */
-.carro-nuevo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-.carro-nuevo-crear, .carro-nuevo-libres { display: grid; gap: 8px; align-content: start; }
-.carro-libre-opcion .carro-opcion-icono { color: #8cc4f2; }
-.carro-libre-opcion > span:nth-of-type(2) { display: flex; flex-direction: column; }
-.carro-libre-destruir { margin-left: 4px; padding: 0 4px; background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.75rem; }
-.carro-libre-destruir:hover { color: var(--obra-rojo); }
-@container (max-width: 760px) { .carro-nuevo { grid-template-columns: 1fr; } }
+/* Los carros libres en la tira (2026-12-11): huecos «fantasma» azules que se enganchan con un clic. */
+.carro-fantasma { padding: 0; display: block; border: 1px dashed #6fa8dc; background: rgba(63, 120, 176, 0.12); }
+.carro-fantasma:hover { background: rgba(63, 120, 176, 0.26); }
+.carro-fantasma-enganchar { width: 100%; height: 100%; min-height: 62px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 8px; padding: 6px 8px; background: none; border: 0; color: #cfe3f6; text-align: left; cursor: pointer; }
+.carro-fantasma .salida-hueco-nombre { color: #e3eef8; }
+.carro-fantasma small { color: #9fb6cc; }
+.carro-fantasma .carro-hueco-icono i { background: #6fa8dc; color: #0d1a26; }
+.carro-fantasma-marca { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); padding: 0 6px; border: 1px solid #6fa8dc; border-radius: 8px; background: #1a130c; color: #8cc4f2; font-size: 0.62rem; white-space: nowrap; pointer-events: none; }
+.carro-fantasma-destruir { position: absolute; top: 2px; right: 3px; padding: 2px; background: none; border: 0; color: #7d8fa3; cursor: pointer; font-size: 0.7rem; }
+.carro-fantasma-destruir:hover { color: var(--obra-rojo); }
+/* El taller del carretero: fichas a la izquierda y la carta del carro, con «Fabricar», a la derecha. */
+.carro-taller { margin-top: 10px; padding: 10px 12px 12px; border: 1px solid #b07a2a; border-radius: 6px; background: radial-gradient(120% 90% at 0 0, rgba(240, 192, 98, 0.14), transparent 60%), repeating-linear-gradient(90deg, #2a1d10 0 22px, #2e2012 22px 44px); }
+.carro-taller-titulo { display: block; margin-bottom: 8px; font-family: var(--fuente-titulo, Georgia, serif); font-size: 0.95rem; letter-spacing: 0.06em; color: var(--oro); }
+.carro-taller-cuerpo { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.carro-taller-fichas > small { display: block; margin: 4px 0; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #a8885a; }
+.carro-taller-fila { display: flex; flex-wrap: wrap; gap: 6px; }
+.taller-ficha { position: relative; width: 78px; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; border: 1px solid var(--bronce-osc); border-radius: 4px; background: #22180e; color: var(--text-secondary); cursor: pointer; text-align: center; }
+.taller-ficha input { position: absolute; opacity: 0; pointer-events: none; }
+.taller-ficha:hover { border-color: var(--bronce); }
+.taller-ficha:has(input:checked) { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 10px rgba(240, 192, 98, 0.35); background: #3a2a16; color: #fff1cf; }
+.taller-ficha-icono { font-family: Georgia, serif; font-size: 1.35rem; font-weight: 700; color: var(--oro); line-height: 1.1; }
+.taller-ficha strong { font-size: 0.72rem; font-weight: 500; }
+.taller-ficha-coste { font-size: 0.65rem; color: #e8b860; }
+.taller-ficha.caro .taller-ficha-coste { color: #e2675a; }
+.carro-taller-carta { width: 200px; margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 2px solid #c99a4a; border-radius: 8px; background: linear-gradient(180deg, #3b2a16, #22180d); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); text-align: center; }
+.carro-taller-dibujo { position: relative; font-size: 2.4rem; line-height: 1.1; }
+.carro-taller-dibujo b { position: absolute; right: -14px; bottom: 0; padding: 0 4px; border-radius: 3px; background: #c8883a; color: #1b1308; font: 700 0.7rem Georgia, serif; }
+.carro-taller-carta > strong { font-family: Georgia, serif; font-size: 0.88rem; color: #fff1cf; }
+.carro-taller-datos { display: flex; gap: 26px; font-size: 0.7rem; color: var(--text-secondary); }
+.carro-taller-datos span { display: flex; flex-direction: column; }
+.carro-taller-datos b { color: var(--oro); font-size: 0.95rem; }
+.carro-taller-sello { padding: 2px 10px; border: 1px dashed #c99a4a; border-radius: 14px; font-size: 0.75rem; color: #f3d48a; }
+.carro-taller-sello.caro { border-color: #e2675a; color: #e2675a; }
+.carro-taller-carta .btn-primary { width: auto; padding: 6px 22px; }
 .salida-hueco.ajena { border-style: dotted; }
 .escolta-ajena-icono { width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.2rem; color: var(--text-muted); }
 .caravana-modos { margin: 4px 0 0; max-width: 420px; }
@@ -5402,7 +5416,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
   .flota-marco { grid-template-columns: 1fr; }
 }
 .flota-lista { position: sticky; top: 0; }
-.carro-nuevo-pie .btn-primary { width: auto; padding: 6px 22px; }
 
 /* ── 0.138.0 · El dibujo de una ruta de caravana (encargoCaravana.htmlRutaVisual) y la pestaña Rutas del Mercado ── */
 .ruta-vis { display: grid; gap: 10px; margin-top: 6px; }

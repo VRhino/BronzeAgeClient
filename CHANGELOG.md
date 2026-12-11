@@ -3,15 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.261.0] — 2026-12-11 · Los carros libres, dentro del añadir de la caravana · sin cambio de motor ni contrato
+## [0.261.0] — 2026-12-11 · Taller del carretero y carros libres en la tira de la caravana · sin cambio de motor ni contrato
 
 Novedades:
 - El contador de carros de la flota pinta en ámbar los que van en una caravana y en azul los que esperan libres en la plaza.
-- Al pulsar «+» en una caravana, a la izquierda creas un carro nuevo y a la derecha eliges uno de los carros libres de la plaza para ponérselo (o lo destruyes con la ✕).
-- Con el tope de carros lleno ya no puedes crear más, pero sí ponerle a la caravana uno libre.
-- El tipo de carro, el animal y los carros libres van cada uno en su recuadro con el título arriba.
+- Los carros libres aparecen en azul junto a los carros de cada caravana: un clic y quedan enganchados; la ✕ los destruye.
+- El «+» abre el Taller del carretero: eliges carro y animal con fichas y a la derecha ves la carta del carro que vas a fabricar, con su carga, su velocidad y su precio.
 
-- `ui/panelMercado.ts`: fuera la tarjeta «Carros libres» (`htmlCarrosLibres`) y su elección de destino; los libres van en la mitad derecha del añadir (`data-libre-agregar`, `asignarCarroLibre` a la caravana abierta) y en los pips del cupo (`i.libre`). `style.css`: pip azul y las dos mitades. Prueba: `pruebas/carrosLibresEnAnadir.test.ts`.
+- `ui/panelMercado.ts`: fuera la tarjeta «Carros libres» (`htmlCarrosLibres`); los libres son huecos `carro-fantasma` en la tira (`data-libre-enganchar` → `asignarCarroLibre`, `data-libre-destruir`) y pips `i.libre` en el cupo; el añadir pasa a `carro-taller` (fichas + carta con «Fabricar»). `style.css`: fuera `carro-nuevo*` y `carro-opcion*`. Prueba: `pruebas/carrosLibresEnAnadir.test.ts`.
 
 ## [0.260.1] — 2026-12-11 · Las mejoras se distinguen en la cola y en obras · sin cambio de motor ni contrato
 

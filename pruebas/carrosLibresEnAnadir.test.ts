@@ -1,5 +1,5 @@
-// Los carros libres (Víctor, 2026-12-11): ya no van en una tarjeta aparte; el cupo de carros los pinta en azul (los asignados en ámbar) y el «+»
-// de una caravana abre dos mitades: crear un carro nuevo a la izquierda y, a la derecha, los libres de la plaza para ponerle uno.
+// Los carros libres (Víctor, 2026-12-11): ya no van en una tarjeta aparte; el cupo de carros los pinta en azul (los asignados en ámbar), salen
+// como huecos «fantasma» en la tira de cada caravana (un clic los engancha) y el «+» abre el taller del carretero para fabricar uno nuevo.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import datos from './plaza/datos.json';
@@ -44,25 +44,24 @@ describe('carros libres en el añadir de la caravana', () => {
     expect([...pips.matchAll(/<i class="(\w*)">/g)].map((m) => m[1])).toEqual(['usada', 'libre', '']);
   });
 
-  test('el añadir tiene las dos mitades: crear y los libres con «Agregar a esta caravana»', () => {
-    expect(html).toContain('carro-nuevo-crear');
-    expect(html).toContain('Carros libres · 1');
-    expect(html).toContain('name="libre-car-24" value="0" checked');
-    expect(html).toContain('data-libre-agregar="car-24"');
+  test('los libres son huecos fantasma en la tira: enganchar con un clic y ✕ para destruir', () => {
+    expect(html).toContain('carro-fantasma');
+    expect(html).toContain('data-libre-enganchar="car-24:0"');
     expect(html).toContain('data-libre-destruir="0"');
   });
 
-  // El «+» sigue abierto (se abrió arriba): las dos pruebas siguientes lo pintan sin pulsarlo otra vez.
-  test('con el cupo lleno no se crea, pero se puede poner un libre', () => {
-    const b = plaza([{ tipoCarro: 'basico', animal: 'buey' }, { tipoCarro: 'reforzado', animal: 'caballo' }]);
-    const h = htmlCaravanas(proyeccion(b), b as never, e);
-    expect(h).not.toContain('carro-nuevo-crear');
-    expect(h).toContain('solo puedes ponerle uno libre');
-    expect(h).toContain('data-libre-agregar="car-24"');
+  test('el «+» abre el taller con la carta y «Fabricar»', () => {
+    expect(html).toContain('Taller del carretero');
+    expect(html).toContain('carro-taller-carta');
+    expect(html).toContain('data-carro-agregar="car-24"');
   });
 
-  test('sin libres, la mitad derecha lo dice', () => {
-    const b = plaza([]);
-    expect(htmlCaravanas(proyeccion(b), b as never, e)).toContain('No hay carros libres en la plaza.');
+  // El «+» sigue abierto (se abrió arriba): la prueba siguiente lo pinta sin pulsarlo otra vez.
+  test('con el cupo lleno no hay «+» ni taller, pero los libres se pueden enganchar', () => {
+    const b = plaza([{ tipoCarro: 'basico', animal: 'buey' }, { tipoCarro: 'reforzado', animal: 'caballo' }]);
+    const h = htmlCaravanas(proyeccion(b), b as never, e);
+    expect(h).not.toContain('data-carro-mas');
+    expect(h).not.toContain('Taller del carretero');
+    expect(h).toContain('data-libre-enganchar="car-24:1"');
   });
 });
