@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.264.4] — 2026-12-12 · Los bordes de la batalla, sobre el suelo · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- Los bordes y círculos de la batalla se pintan sobre el suelo: los árboles y lo que haya delante ya los tapan, en vez de verse por encima de todo.
+
+- `src/batalla/vista.ts`: los aros y bordes del suelo (despliegue, llegadas, zona de los carros, aro de cada carro y de cada suministro)
+  dejan `depthTest: false` por `SOBRE_EL_SUELO` (prueban la profundidad sin escribirla, con `polygonOffset` para no parpadear con el relieve).
+  Las barras de los carros y de moral siguen encima de todo.
+
 ## [0.264.3] — 2026-12-12 · Despliegue en rectángulo y la zona de los carros a la vista · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:

@@ -21,6 +21,8 @@ import { Tropa, type Soldado } from './soldados';
 const PASO_S = 0.25;
 const COLOR = { atacante: 0xc8402f, defensor: 0x3a63c4 } as const;
 const BLANCO = new THREE.Color(0xffffff);
+/** Lo que se pinta en el suelo (aros y bordes): lo tapan los árboles y lo que haya delante, y se adelanta un poco para no parpadear con el relieve. */
+const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
 const ESTADO = { firme: 'firme', vacilante: 'vacila', desbandada: 'huye', fuera: 'fuera', muerto: 'caído' } as const;
@@ -215,7 +217,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** En una caravana, el círculo de llegada de cada bando y el rectángulo en el que salen sus carros, del color de su bando. */
   function ponerLlegadas(c: CampoDeBatalla): void {
     for (const lado of ['atacante', 'defensor'] as const) {
-      const color = () => new THREE.MeshBasicMaterial({ color: COLOR[lado], depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+      const color = () => new THREE.MeshBasicMaterial({ color: COLOR[lado], ...SOBRE_EL_SUELO, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
       const l = c.llegadas?.[lado], a = c.arranques?.[lado];
       for (const g of [l && aroSobreElCampo(campo, l.x, l.y, l.radio - 1.2, l.radio), a && marcoSobreElCampo(campo, a, 1)]) {
         if (!g) continue;
@@ -233,7 +235,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     for (const c of carros) {
       let f = figurasCarro.get(c.id);
       if (!f) {
-        const { grupo, lona } = nuevoCarro(), aro = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        const { grupo, lona } = nuevoCarro(), aro = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
         aro.renderOrder = 9;
         const lienzo = Object.assign(document.createElement('canvas'), { width: 64, height: 8 });
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lienzo), depthTest: false }));
@@ -314,7 +316,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
 
   /** El rectángulo de despliegue de tu placa, mientras no empieza. */
-  const marcoDespliegue = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+  const marcoDespliegue = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffd23f, ...SOBRE_EL_SUELO, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
   marcoDespliegue.renderOrder = 11;
   marcoDespliegue.visible = false;
   vista.escena.add(marcoDespliegue);
@@ -444,7 +446,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       let b = casitas.get(s.id);
       if (!b) {
         const h = alturaDelCampo(campo, s.x, s.y), grupo = new THREE.Group();
-        const aro = new THREE.Mesh(aroSobreElCampo(campo, s.x, s.y, s.radio - 0.8, s.radio), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        const aro = new THREE.Mesh(aroSobreElCampo(campo, s.x, s.y, s.radio - 0.8, s.radio), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
         aro.renderOrder = 9;
         vista.escena.add(aro);
         const paredes = new THREE.Mesh(new THREE.BoxGeometry(4, 2.6, 3.2), new THREE.MeshLambertMaterial({ color: 0xc9b48a }));
