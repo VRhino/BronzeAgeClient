@@ -1,8 +1,8 @@
 // EL SÉQUITO (entrada 82, motor 10edb1a y 6dcb484; Mercenarios_Por_Contrato §3.4-§3.7, §6.7, §8.4 y §8.5): la pestaña «Séquito» de la Base personal.
 // Hasta cuatro mercenarios bot a tus órdenes, contratados para ti («Para mí» en el tablón) o cedidos por tu Facción; el Mando abre las plazas.
 // Diseño cerrado con Víctor el 2026-12-02 sobre su maqueta: arriba el Mando con sus cuatro plazas, las cesiones que te proponen, y una carta de bronce
-// por mercenario en su orden de entrada en batalla (flechas ▲▼ y arrastrar). Cada carta: lealtad y su descuento, el plazo, la orden (Contigo, Guardar,
-// Ir a), renovar a distancia con monedas y la renovación automática, Despedir o Devolver; y, solo estando juntos, Equipo y Loadout.
+// por mercenario en su orden de entrada en batalla (flechas ▲▼ y arrastrar). Cada carta: lealtad y su descuento, el plazo, la orden (Contigo, Guardar),
+// renovar a distancia con monedas y la renovación automática, Despedir o Devolver; y, solo estando juntos, Equipo y Loadout.
 // Lo del mercenario (escuadras, Liderazgo y dónde está) llega solo al comandante (`Heroe.sequito`). Quien decide es el motor.
 import { bloqueDeDatos, tropasReclutables, type ProyeccionJugador } from '../apiCliente';
 import type { ContratoMercenario, EscuadraDelSequito, ItemInstancia, SlotEquipo } from '../tiposDominio';
@@ -13,7 +13,7 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeTropa } from './ejercitos';
 import { claveDeRareza } from './fichaCombate';
 import { iconoTropa } from './iconosTropa';
-import { cablearValorar, htmlLugares, htmlValorar, insigniaDeRango, miPosicion, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlSelect, textoDeObjetivo } from './mercenarios';
+import { cablearValorar, htmlValorar, insigniaDeRango, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlSelect, textoDeObjetivo } from './mercenarios';
 import { pintarLoQueDecides } from './mercenarioDecide';
 import { tieneQueDecidir } from './mercenarioDecideReglas';
 import { nombreDeHeroe } from './nombres';
@@ -29,7 +29,7 @@ const dias = (d: number): string => `${d} día${d === 1 ? '' : 's'}`;
 
 // Lo elegido vive entre repintados.
 let abierto: { id: string; que: Panel } | null = null;
-let ordenAbierta: { id: string; tipo: 'guardar' | 'ir_a' } | null = null;
+let ordenAbierta: { id: string; tipo: 'guardar' } | null = null;
 let pieza: { de: 'mia' | 'puesta'; clave: number | SlotEquipo } | null = null;
 const borradorLoadout = new Map<string, Set<string>>();
 
@@ -107,14 +107,10 @@ function htmlOrden(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): str
   return `<span class="merc-orden-icono">${ORDEN[o.tipo]?.icono ?? '•'}</span><span><strong>${e(ORDEN[o.tipo]?.nombre ?? o.tipo)}</strong> ${e(textoDeObjetivo(p, o.objetivo))}${o.venceEn !== undefined ? `<small>caduca en ${textoEnTiempoReal(Math.max(0, o.venceEn - p.instante))}</small>` : ''}</span>`;
 }
 
-/** La fila para elegir el objetivo de Guardar o Ir a, abierta bajo los botones de órdenes. */
-function htmlFilaDeOrden(p: ProyeccionJugador, c: ContratoMercenario, tipo: 'guardar' | 'ir_a', e: Escapar): string {
+/** La fila para elegir lo que guarda, abierta bajo los botones de órdenes. */
+function htmlFilaDeOrden(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): string {
   const propios = objetivosPropios(p);
-  if (tipo === 'guardar') {
-    return `<div class="merc-ordenar-fila">${htmlSelect('data-seq-objetivo', porCercania(p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas, ...propios.caravanas]), e)}<button class="btn-primary" type="button" data-seq-ordenar="${e(c.mercenarioId)}" data-tipo="guardar">Dar la orden</button></div>`;
-  }
-  const yo = miPosicion(p);
-  return `<div class="merc-ordenar-fila"><span class="merc-punto">${htmlLugares('data-seq-lugar', p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas], e)}x <input class="form-input merc-num" type="number" data-seq-x value="${Math.round(yo?.x ?? 0)}"> y <input class="form-input merc-num" type="number" data-seq-y value="${Math.round(yo?.y ?? 0)}"></span><button class="btn-primary" type="button" data-seq-ordenar="${e(c.mercenarioId)}" data-tipo="ir_a">Dar la orden</button></div>`;
+  return `<div class="merc-ordenar-fila">${htmlSelect('data-seq-objetivo', porCercania(p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas, ...propios.caravanas]), e)}<button class="btn-primary" type="button" data-seq-ordenar="${e(c.mercenarioId)}" data-tipo="guardar">Dar la orden</button></div>`;
 }
 
 function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total: number, e: Escapar): string {
@@ -136,8 +132,8 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const o = c.orden;
   const conmigo = o?.tipo === 'unirse' && o.objetivo?.campo === 'heroeId' && o.objetivo.id === p.heroeId;
   const boton = (k: string, icono: string, nombre: string, activo: boolean) => `<button type="button" class="merc-orden${activo ? ' activo' : ''}" data-seq-orden="${k}" data-merc="${id}"><span>${icono}</span>${nombre}</button>`;
-  const ordenes = acabando ? '' : `<div class="merc-ordenes">${boton('conmigo', '⚑', 'Contigo', conmigo)}${p.faccionId ? boton('guardar', '🛡', 'Guardar', o?.tipo === 'guardar' || ordenAbierta?.id === c.mercenarioId && ordenAbierta.tipo === 'guardar') : ''}${boton('ir_a', '➜', 'Ir a', o?.tipo === 'ir_a' || ordenAbierta?.id === c.mercenarioId && ordenAbierta.tipo === 'ir_a')}</div>
-    ${ordenAbierta?.id === c.mercenarioId ? htmlFilaDeOrden(p, c, ordenAbierta.tipo, e) : ''}`;
+  const ordenes = acabando ? '' : `<div class="merc-ordenes">${boton('conmigo', '⚑', 'Contigo', conmigo)}${p.faccionId ? boton('guardar', '🛡', 'Guardar', o?.tipo === 'guardar' || ordenAbierta?.id === c.mercenarioId && ordenAbierta.tipo === 'guardar') : ''}</div>
+    ${ordenAbierta?.id === c.mercenarioId ? htmlFilaDeOrden(p, c, e) : ''}`;
   const descuento = l?.descuentoPct ? ` con tu −${l.descuentoPct} %` : '';
   // El precio de hoy, que manda el motor; el que cobra lo calcula él al renovar.
   const cuesta = (d: number) => c.tarifas?.find((t) => t.plazoDias === d)?.monedas;
@@ -302,23 +298,15 @@ export function cablearSequito(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
     });
   });
 
-  // Órdenes: Contigo va directa; Guardar e Ir a abren su fila.
+  // Órdenes: Contigo va directa; Guardar abre su fila.
   raiz.querySelectorAll<HTMLButtonElement>('[data-seq-orden]').forEach((b) => b.addEventListener('click', async () => {
     const id = b.dataset.merc!, k = b.dataset.seqOrden!;
     if (k === 'conmigo') { error(await ejecutar('ordenarMercenario', { mercenarioIds: [id], tipo: 'unirse', objetivo: { heroeId: p.heroeId } })); ordenAbierta = null; repintar(); return; }
-    ordenAbierta = ordenAbierta?.id === id && ordenAbierta.tipo === k ? null : { id, tipo: k as 'guardar' | 'ir_a' };
+    ordenAbierta = ordenAbierta?.id === id ? null : { id, tipo: 'guardar' };
     repintar();
   }));
-  raiz.querySelector<HTMLInputElement>('[data-seq-lugar]')?.addEventListener('change', (ev) => {
-    const [x, y] = (ev.target as HTMLInputElement).value.split(',');
-    if (!y) return;
-    raiz.querySelector<HTMLInputElement>('[data-seq-x]')!.value = x!;
-    raiz.querySelector<HTMLInputElement>('[data-seq-y]')!.value = y;
-  });
   con('[data-seq-ordenar]', 'ordenarMercenario', (b) => {
-    const objetivo = b.dataset.tipo === 'ir_a'
-      ? { punto: { x: Number(raiz.querySelector<HTMLInputElement>('[data-seq-x]')?.value ?? 0), y: Number(raiz.querySelector<HTMLInputElement>('[data-seq-y]')?.value ?? 0) } }
-      : objetivoDe(raiz.querySelector<HTMLSelectElement>('[data-seq-objetivo]')?.value);
+    const objetivo = objetivoDe(raiz.querySelector<HTMLSelectElement>('[data-seq-objetivo]')?.value);
     if (!objetivo) { error('Elige lo que guarda.'); return null; }
     return { mercenarioIds: [b.dataset.seqOrdenar], tipo: b.dataset.tipo, objetivo };
   }, () => { ordenAbierta = null; repintar(); });

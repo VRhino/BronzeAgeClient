@@ -4,7 +4,7 @@ import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, CampamentoMercenarios, ContratoMercenario } from '../src/tiposDominio';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
-const { htmlLugares, htmlMercenariosPlaza, htmlSelect, htmlTablonMercenarios, objetivosPropios, porCercania } = await import('../src/ui/mercenarios');
+const { htmlMercenariosPlaza, htmlSelect, htmlTablonMercenarios, objetivosPropios, porCercania } = await import('../src/ui/mercenarios');
 const { pintarLoQueDecides } = await import('../src/ui/mercenarioDecide');
 const { htmlSeccionCampamento } = await import('../src/ui/pantallaCampamento');
 
@@ -107,9 +107,6 @@ describe('5.14: objetivos y lugares por cercanía', () => {
     const h = htmlSelect('data-merc-objetivo="defender"', porCercania(p, objetivosPropios(p).plazas), e);
     expect(chips(h, 'data-merc-objetivo="defender"')).toEqual(['asentamientoId:as-1', 'asentamientoId:as-cerca', 'asentamientoId:as-lejos']);
     expect(h).toContain('<small>a 10 u</small>');
-  });
-  test('lugares de «Ir a» (barra y Séquito): «Donde estás» y luego por cercanía; el valor es el punto', () => {
-    expect(chips(htmlLugares('data-seq-lugar', p, objetivosPropios(p).plazas, e), 'data-seq-lugar')).toEqual(['0,0', '0,0', '10,0', '50,0']);
   });
   test('sin opciones, el input vacío y la nota', () => {
     expect(htmlSelect('data-merc-ceder-a="x"', [], e, 'Nadie')).toBe('<input type="hidden" data-merc-ceder-a="x" value="" /><small class="asent-lado-nota">Nadie</small>');

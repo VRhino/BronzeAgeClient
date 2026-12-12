@@ -55,9 +55,11 @@ export const ORDEN: Record<string, { nombre: string; icono: string; texto: strin
 const CARGO: Record<string, string> = { rey: 'Rey', embajador: 'Embajador', general: 'General', gobernador: 'Gobernador', maestroCaravanas: 'Maestro de Caravanas' };
 const FIN: Record<string, string> = { plazo: 'se cumplió el plazo', despido: 'despedido', plaza_perdida: 'se perdió la plaza que lo firmó', sin_ciudadanos: 'no quedan ciudadanos sin marca', faccion_perdida: 'dejó de ser ciudadano' };
 const TRABAJOS = ['defender', 'escoltar', 'atacar', 'acompanar', 'permanente'] as const;
+// Los tipos de orden como los numera el motor (`textoDeHechoMercenario` los indexa); «ir_a» ya no se da desde la interfaz (sus contratos viejos siguen mostrándose).
 const TIPOS_ORDEN = ['guardar', 'ir_a', 'atacar', 'unirse'] as const;
+const ORDENES_QUE_SE_DAN = TIPOS_ORDEN.filter((t) => t !== 'ir_a');
 /** Qué órdenes admite cada trabajo (`TRABAJOS_MERCENARIOS.admite`); en defender y escoltar, `guardar` solo sobre el objetivo del contrato y `atacar` cerca de él. */
-const ADMITE: Record<string, string[]> = { defender: ['guardar', 'ir_a', 'atacar'], escoltar: ['guardar', 'ir_a'], atacar: ['atacar', 'ir_a'], acompanar: ['unirse', 'atacar', 'ir_a', 'guardar'], permanente: ['guardar', 'ir_a', 'atacar', 'unirse'] };
+const ADMITE: Record<string, string[]> = { defender: ['guardar', 'atacar'], escoltar: ['guardar'], atacar: ['atacar'], acompanar: ['unirse', 'atacar', 'guardar'], permanente: ['guardar', 'atacar', 'unirse'] };
 const PLAZOS = [1, 3, 7];
 
 const oro = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -289,9 +291,9 @@ function ordenesPosibles(yo: Puestos, c: ContratoMercenario): Set<string> {
   if (yo.rey || yo.embajador) return new Set(admite);
   const plaza = c.asentamientoId;
   const mias = new Set<string>();
-  if (yo.local('general', plaza)) ['guardar', 'atacar', 'unirse', 'ir_a'].forEach((x) => mias.add(x));
-  if (yo.local('gobernador', plaza)) ['guardar', 'atacar', 'ir_a'].forEach((x) => mias.add(x));
-  if (c.trabajo === 'escoltar' && yo.local('maestroCaravanas', plaza)) ['guardar', 'ir_a'].forEach((x) => mias.add(x));
+  if (yo.local('general', plaza)) ['guardar', 'atacar', 'unirse'].forEach((x) => mias.add(x));
+  if (yo.local('gobernador', plaza)) ['guardar', 'atacar'].forEach((x) => mias.add(x));
+  if (c.trabajo === 'escoltar' && yo.local('maestroCaravanas', plaza)) ['guardar'].forEach((x) => mias.add(x));
   return new Set(admite.filter((x) => mias.has(x)));
 }
 
@@ -315,14 +317,6 @@ export function puedeSacarDeCaravana(p: ProyeccionJugador, a: Asentamiento, hero
 /** Objetivos, lugares y héroes como chips en una fila con desplazamiento (el input oculto lleva `atributos`); sin opciones, `vacio`. */
 export const htmlSelect = (atributos: string, opciones: Opcion[], e: Escapar, vacio = 'Ninguno a la vista'): string =>
   opciones.length ? htmlEleccion(atributos, opciones, undefined, e, 'fila') : `<input type="hidden" ${atributos} value="" />${vacio ? `<small class="asent-lado-nota">${e(vacio)}</small>` : ''}`;
-
-/** Los lugares para «Ir a» como chips, de más cerca a más lejos, con «Donde estás» delante (los campos x e y empiezan ahí). El valor es «x,y». */
-export function htmlLugares(atributos: string, p: ProyeccionJugador, lista: Opcion[], e: Escapar): string {
-  const yo = miPosicion(p);
-  const punto = (q: Point): string => `${Math.round(q.x)},${Math.round(q.y)}`;
-  const lugares = porCercania(p, lista).filter((x) => x.posicion).map((x) => ({ ...x, valor: punto(x.posicion!) }));
-  return lugares.length ? htmlEleccion(atributos, [...(yo ? [{ valor: punto(yo), etiqueta: 'Donde estás', icono: '📍' }] : []), ...lugares], undefined, e, 'fila', 'Un lugar tuyo') : '';
-}
 
 /** `campo:id` → `{ campo: id }`, la forma del `oneof` que traduce `ordenes.ts`. */
 export function objetivoDe(valor: string | undefined): Record<string, string> | null {
@@ -694,17 +688,13 @@ function htmlBarraOrdenes(p: ProyeccionJugador, contratos: ContratoMercenario[],
     if (t === 'unirse') return [...propios.convocatorias, ...propios.ejercitos];
     return [];
   };
-  const yoPos = miPosicion(p);
-  const botones = TIPOS_ORDEN.map((t) => {
+  const botones = ORDENES_QUE_SE_DAN.map((t) => {
     const vale = (posibles as string[]).includes(t);
     const porque = vale || !elegidos.length ? '' : ' (algún marcado no la admite, o no le alcanzan tus cargos)';
     return `<button type="button" class="merc-orden${t === tipoElegido && vale ? ' activo' : ''}" data-merc-tipo="${t}"${vale ? '' : ' disabled'} title="${e(ORDEN[t]!.texto + porque)}"><span>${ORDEN[t]!.icono}</span>${ORDEN[t]!.nombre}</button>`;
   }).join('');
-  const objetivo = tipoElegido === 'ir_a'
-    ? `<span class="merc-punto">${htmlLugares('data-merc-lugar', p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas], e)}x <input class="form-input merc-num" type="number" data-merc-x value="${Math.round(yoPos?.x ?? 0)}"> y <input class="form-input merc-num" type="number" data-merc-y value="${Math.round(yoPos?.y ?? 0)}"></span>`
-    : htmlSelect(`data-merc-orden-objetivo="${tipoElegido}"`, porCercania(p, objetivosDe(tipoElegido)), e, fijos.length > 1 ? 'Los marcados guardan cosas distintas' : 'Ninguno a la vista');
-  const nota = tipoElegido === 'ir_a' ? 'Elige un lugar tuyo o escribe el punto (empieza en tu posición).'
-    : elegidos.some((c) => c.trabajo === 'defender') && tipoElegido === 'atacar' ? 'Un defensor solo ataca lo que esté cerca de lo que defiende.' : '';
+  const objetivo = htmlSelect(`data-merc-orden-objetivo="${tipoElegido}"`, porCercania(p, objetivosDe(tipoElegido)), e, fijos.length > 1 ? 'Los marcados guardan cosas distintas' : 'Ninguno a la vista');
+  const nota = elegidos.some((c) => c.trabajo === 'defender') && tipoElegido === 'atacar' ? 'Un defensor solo ataca lo que esté cerca de lo que defiende.' : '';
   return `<div class="merc-barra-ordenes${elegidos.length ? '' : ' vacia'}">
     <div class="merc-barra-cab"><strong>${elegidos.length ? `${elegidos.length} marcado${elegidos.length === 1 ? '' : 's'} de 16` : 'Marca mercenarios para darles una orden'}</strong>
       <span><button type="button" class="merc-chip" data-merc-todos>Marcar todos</button><button type="button" class="merc-chip" data-merc-ninguno${elegidos.length ? '' : ' disabled'}>Ninguno</button></span></div>
@@ -766,19 +756,11 @@ export function cablearMercenariosPlaza(raiz: HTMLElement, p: ProyeccionJugador,
     repintar();
   });
   raiz.querySelector('[data-merc-ninguno]')?.addEventListener('click', () => { marcados.clear(); repintar(); });
-  raiz.querySelector<HTMLInputElement>('[data-merc-lugar]')?.addEventListener('change', (ev) => {
-    const [x, y] = (ev.target as HTMLInputElement).value.split(',');
-    if (!y) return;
-    raiz.querySelector<HTMLInputElement>('[data-merc-x]')!.value = x!;
-    raiz.querySelector<HTMLInputElement>('[data-merc-y]')!.value = y;
-  });
   raiz.querySelectorAll<HTMLButtonElement>('[data-merc-tipo]').forEach((b) => b.addEventListener('click', () => { tipoElegido = b.dataset.mercTipo!; repintar(); }));
   con('[data-merc-ordenar]', 'ordenarMercenario', () => {
     const ids = [...marcados];
     if (ids.length === 0 || ids.length > 16) { error('Marca entre 1 y 16 mercenarios.'); return null; }
-    const objetivo = tipoElegido === 'ir_a'
-      ? { punto: { x: Number(raiz.querySelector<HTMLInputElement>('[data-merc-x]')?.value ?? 0), y: Number(raiz.querySelector<HTMLInputElement>('[data-merc-y]')?.value ?? 0) } }
-      : objetivoDe(raiz.querySelector<HTMLSelectElement>(`[data-merc-orden-objetivo="${tipoElegido}"]`)?.value);
+    const objetivo = objetivoDe(raiz.querySelector<HTMLSelectElement>(`[data-merc-orden-objetivo="${tipoElegido}"]`)?.value);
     if (!objetivo) { error('Elige el objetivo de la orden.'); return null; }
     return { mercenarioIds: ids, tipo: tipoElegido, objetivo };
   }, () => { marcados.clear(); repintar(); });

@@ -3435,7 +3435,7 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-oferta-pie small { font-size: 0.78rem; color: var(--text-secondary); }
 .merc-oferta-pie strong { color: var(--oro-claro); }
 .merc-ordenar-fila .btn-primary { width: auto; padding: 7px 12px; font-size: 0.85rem; white-space: nowrap; }
-.merc-ordenar-fila > .eleccion, .merc-punto > .eleccion, .merc-acciones-botones > .eleccion-fila { flex: 1 1 160px; }
+.merc-ordenar-fila > .eleccion, .merc-acciones-botones > .eleccion-fila { flex: 1 1 160px; }
 .merc-oferta-pie .btn-primary { width: 100%; padding: 10px 12px; font-size: 0.85rem; }
 .merc-oferta-pie .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 .merc-motivo { font-size: 0.72rem; color: var(--terracota); }
@@ -3446,8 +3446,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-barra-cab { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 0.85rem; color: var(--oro-claro); }
 .merc-barra-cab span { display: flex; gap: 4px; }
 .merc-ordenar-fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.merc-punto { display: inline-flex; align-items: center; gap: 4px; flex: 1; font-size: 0.8rem; color: var(--text-secondary); }
-.merc-num { width: 80px; }
 .merc-contrato.marcado { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro) inset, 0 0 14px rgba(216, 184, 120, 0.18); }
 .merc-contrato.pronto { border-color: var(--terracota); }
 .merc-contrato.acabado { opacity: 0.6; }

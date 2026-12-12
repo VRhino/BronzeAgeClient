@@ -27,7 +27,7 @@ describe('guardar el loadout desde Salir al mundo', () => {
   it('manda solo las escuadras de aquí, no las que están en guarnición o escolta', async () => {
     reiniciarVentanaSalida();
     let guardar: (() => Promise<void>) | undefined;
-    const boton = { disabled: false, addEventListener: (_: string, f: () => Promise<void>) => { guardar = () => f.call(boton, { currentTarget: boton } as unknown as Event); } };
+    const boton = { disabled: false, addEventListener: (_: string, f: (ev: Event) => Promise<void>) => { guardar = () => f({ currentTarget: boton } as unknown as Event); } };
     const raiz = { classList: { toggle() {} }, querySelector: (s: string) => (s === '[data-salida-guardar]' ? boton : null), querySelectorAll: () => [] };
     const enviado: [string, { squadIds?: string[] }][] = [];
     const ejecutar = async (tipo: string, params: object) => { enviado.push([tipo, params]); return null; };
