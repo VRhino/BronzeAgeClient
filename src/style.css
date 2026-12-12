@@ -6904,6 +6904,7 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .panel-admin-entrar[hidden] { display: none; }
 .panel-admin input, .panel-admin select, .panel-admin textarea, .panel-admin button { font: inherit; color: var(--pergamino); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--bronce-osc); border-radius: 2px; padding: 3px 6px; min-width: 0; }
 .panel-admin-entrar input { flex: 1; }
+.panel-admin option { color: var(--pergamino); background: #1a1612; }
 .panel-admin textarea { resize: vertical; }
 .panel-admin button { cursor: pointer; }
 .panel-admin button:disabled { opacity: 0.5; cursor: default; }

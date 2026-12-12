@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.264.1] — 2026-12-12 · La lista del panel F4 se lee · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- La lista desplegable del panel de administración (F4) ya se lee: letras claras sobre fondo oscuro.
+
+- `style.css`: `.panel-admin option` con el fondo oscuro del panel (la lista nativa salía blanca con las letras del pergamino).
+
 ## [0.264.0] — 2026-12-12 · Panel de administración (F4) · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
