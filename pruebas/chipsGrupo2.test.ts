@@ -126,6 +126,14 @@ describe('plaza', () => {
     expect(html).toContain('data-trueque-lado="A" aria-pressed="true"');
     expect(html.match(/class="trato-med vacia" data-trueque-lado="[AB]"/g)).toHaveLength(2);
     expect(html).toContain('data-trueque-proponer');
+    expect(html.indexOf('value="as-cerca"')).toBeLessThan(html.indexOf('value="as-lejos"')); // de la más cercana a la más lejana
+  });
+
+  test('trueque: el blasón de la Facción dueña sale aunque solo esté en el directorio', () => {
+    const sigilo = { formaId: 'f', campoId: 'c', emblemaId: 'e', colorPrimarioId: 'a', colorSecundarioId: 'b', colorEmblemaId: 'c', orlaId: 'o', colorOrlaId: 'd' };
+    const html = SUBPESTANA_TRUEQUES.html(ctx({ proyeccion: proyeccion({ directorioFacciones: [{ id: 'f-2', nombre: 'Los Atridas', nivel: 1, sigilo }] }) }));
+    const lejos = html.slice(html.indexOf('value="as-lejos"'));
+    expect(lejos.slice(0, lejos.indexOf('</label>'))).toContain('ciudad-emblema');
   });
 
   test('trueque propuesto: quien lo propuso ve «Retirar»; quien lo recibe, Aceptar y Rechazar', () => {

@@ -129,8 +129,13 @@ function html(c: ContextoPlaza): string {
   const porContestar = vivos.filter((x) => x.estado === 'propuesto' && x.asentamientoBId === a.id);
   // De entrada se abre el primero que espera tu respuesta, si no el primero en curso.
   if (vista.ver === null || !mios.some((x) => x.id === vista.ver)) vista.ver = (porContestar[0] ?? vivos[0])?.id ?? null;
-  const destinos = [...p.asentamientos.map((x) => x.id), ...p.asentamientosAvistados.map((x) => x.id), ...p.asentamientosConocidos.map((x) => x.asentamientoId)]
-    .filter((id, i, v) => id !== a.id && v.indexOf(id) === i);
+  // Las plazas con las que pactar, de la más cercana a la más lejana (con muchas, la lista tiene tope de alto y se desplaza).
+  const lugar = new Map<string, { x: number; y: number }>();
+  for (const x of [...p.asentamientos, ...p.asentamientosAvistados]) if (!lugar.has(x.id)) lugar.set(x.id, x.posicion);
+  for (const x of p.asentamientosConocidos) if (!lugar.has(x.asentamientoId)) lugar.set(x.asentamientoId, x.posicion);
+  lugar.delete(a.id);
+  const lejos = (q: { x: number; y: number }): number => Math.hypot(q.x - a.posicion.x, q.y - a.posicion.y);
+  const destinos = [...lugar.keys()].sort((x, y) => lejos(lugar.get(x)!) - lejos(lugar.get(y)!));
   if (!destinos.includes(borrador.destino)) borrador.destino = destinos[0] ?? '';
   const nueva = c.resideAqui && destinos.length > 0 ? '<button type="button" class="trato-ficha nueva" data-trueque-nuevo><span class="trato-par" aria-hidden="true">＋</span><span class="trato-ficha-cuerpo"><b>Nuevo trueque</b><small>proponer a otra plaza</small></span></button>' : '';
   const proponer = !c.resideAqui ? '<p class="asent-lado-nota">Solo quien reside en esta plaza propone trueques en su nombre.</p>'

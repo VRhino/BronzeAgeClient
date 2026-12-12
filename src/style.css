@@ -4352,7 +4352,7 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .pacto-linea .obra-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border: none; border-radius: 0; }
 .pacto-linea .obra-barra i { background: var(--obra-verde); box-shadow: none; }
 .pacto-linea.entregada { border-color: var(--obra-verde); }
-.trueque-destinos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; margin-bottom: 8px; }
+.trueque-destinos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; max-height: 124px; overflow-y: auto; margin-bottom: 8px; padding: 2px; }
 .trueque-destino { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px; background: rgba(18, 14, 9, 0.85); cursor: pointer; min-width: 0; }
 .trueque-destino input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .trueque-destino .ciudad-texto { min-width: 0; }
