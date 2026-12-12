@@ -3,7 +3,7 @@ import type { MapaGenerado } from './terreno';
 import { anularSesion, entrar, ErrorDeAcceso, registrar } from './contrato/acceso';
 import { explicarError } from './ui/erroresServidor';
 import { ErrorDeSesion, Sesion } from './contrato/sesion';
-import { Resultado } from './contrato/gen/bronzeage/v1/session_pb';
+import { Resultado, TipoCliente } from './contrato/gen/bronzeage/v1/session_pb';
 import { TipoEntidad } from './contrato/gen/bronzeage/v1/common_pb';
 import { EstadoBatalla, type Batalla } from './contrato/gen/bronzeage/v1/battle_pb';
 import type { EventoDominio as EventoPb } from './contrato/gen/bronzeage/v1/events_pb';
@@ -364,6 +364,39 @@ export async function loginConClave(nick: string, clave: string): Promise<Respue
   } catch (e) {
     throw aApiError(e);
   }
+}
+
+/** La sesión de administración del panel F4 (`ui/panelAdmin.ts`), con otra cuenta: el motor deja una sola sesión por cuenta. */
+export async function entrarComoAdmin(nick: string, clave: string): Promise<Sesion> {
+  try {
+    const r = await entrar(BASE, nick.trim(), clave);
+    if (r.cuentaId === (await cuentaPropia())) throw new Error('Esa es la cuenta con la que juegas: entra con otra, o el motor cerraría tu partida.');
+    const s = new Sesion({ url: URL_WS, token: r.token, versionCliente: VERSION_CLIENTE, cliente: TipoCliente.CLIENTE_ADMIN_WEB });
+    await s.abrir();
+    return s;
+  } catch (e) {
+    throw e instanceof ErrorDeAcceso || e instanceof ErrorDeSesion ? aApiError(e) : e;
+  }
+}
+
+/** Tu cuenta: el contrato no la lleva y tras recargar la página no está en memoria (`GET /v1/sesiones/actual`). */
+async function cuentaPropia(): Promise<string | null> {
+  if (cuentaIdMemoria || !sesionIdMemoria) return cuentaIdMemoria;
+  const r = await fetch(`${BASE}/v1/sesiones/actual`, { headers: { authorization: `sesion ${sesionIdMemoria}` } }).catch(() => null);
+  if (r?.ok) cuentaIdMemoria = ((await r.json()) as { cuenta_id: string }).cuenta_id;
+  return cuentaIdMemoria;
+}
+
+/** Lo tuyo para las plantillas del panel F4: ids y la posición de tu primer ejército, en milésimas como las quiere la administración. */
+export async function datosParaAdmin(): Promise<{ cuenta?: string; heroe?: string; faccion?: string; ejercito?: string; posicion?: { x: number; y: number } }> {
+  const p = estadoCliente.proyeccionUltima, e = p?.ejercitos[0];
+  return {
+    cuenta: (await cuentaPropia()) ?? undefined,
+    heroe: p?.heroeId,
+    faccion: p?.faccionId ?? undefined,
+    ejercito: e?.id,
+    posicion: e && { x: Math.round(e.posicionActual.x * 1000), y: Math.round(e.posicionActual.y * 1000) },
+  };
 }
 
 export function guardarSesionLocal(sesionId: string, usuario: string, gameId: string): void {

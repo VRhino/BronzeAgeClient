@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.264.0] — 2026-12-12 · Panel de administración (F4) · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- Con F4 se abre un panel para quien administra la partida: elige qué hacer en la lista, rellena los datos y envíalo; debajo ves la respuesta.
+
+- `src/ui/panelAdmin.ts`: el panel (combo con los 23 códigos de `administracion`, plantilla JSON de cada uno rellena con tus ids y la
+  posición de tu primer ejército, Enviar y el resultado con los ids creados o el rechazo). Lo que se puede romper (leer el JSON, mandar la
+  orden, el texto del resultado) en `pruebas/panelAdmin.test.ts`.
+- `apiCliente.ts`: `entrarComoAdmin` abre una sesión `CLIENTE_ADMIN_WEB` con otra cuenta y rechaza la tuya (el motor reemplaza la sesión
+  por cuenta, así que echaría tu partida); `datosParaAdmin`, y la cuenta propia por `GET /v1/sesiones/actual` cuando no está en memoria
+  (tras recargar la página). El README lo cuenta en «Uso».
+
 ## [0.263.0] — 2026-12-11 · Batallas de caravana: la batalla de carros · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
