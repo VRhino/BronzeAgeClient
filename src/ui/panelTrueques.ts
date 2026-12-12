@@ -9,7 +9,6 @@ import { ayuda } from './ayuda';
 import { etiquetaCiudad } from './etiquetaCiudad';
 import { mostrar as mostrarAviso } from './avisos';
 import { barraAvance } from './juegoVisual';
-import { htmlEleccion } from './eleccion';
 
 const RECURSOS = Object.keys(RECURSO_NOMBRE);
 const FILAS_POR_LADO = 3;
@@ -69,14 +68,19 @@ function tarjeta(a: AcuerdoTrueque, c: ContextoPlaza): string {
     </div>`;
 }
 
-/** `almacen`: el de esta plaza en el lado que da, para enseñar lo que hay de cada recurso. */
-function filasLado(lado: 'A' | 'B', almacen?: Record<string, { cantidad: number }>): string {
-  // «nada» deja la línea sin usar (y es la de entrada).
-  const opciones = [{ valor: '', etiqueta: 'Nada', icono: '∅' }, ...RECURSOS.map((r) => ({ valor: r, etiqueta: RECURSO_NOMBRE[r] ?? r, icono: RECURSO_ICONO[r] ?? '📦', detalle: almacen ? `hay ${Math.floor(almacen[r]?.cantidad ?? 0)}` : undefined }))];
-  return Array.from({ length: FILAS_POR_LADO }, (_, i) => `<div class="trueque-linea">
-      ${htmlEleccion(`data-trueque-recurso="${lado}${i}"`, opciones, '', (s) => s, 'fichas', 'Recurso')}
-      <input class="form-input" type="number" min="1" step="1" placeholder="0" aria-label="Cantidad" data-trueque-cantidad="${lado}${i}" />
-    </div>`).join('');
+/** Un lado: una sola tira de fichas de recurso (tocar una añade o quita su línea, hasta `FILAS_POR_LADO`) y debajo las líneas elegidas con su cantidad.
+ * `almacen`: el de esta plaza en el lado que da: solo salen los recursos que tiene, con lo que hay (como al vender en el Mercado). */
+function platilloLado(lado: 'A' | 'B', almacen?: Record<string, { cantidad: number }>): string {
+  const recursos = almacen ? RECURSOS.filter((r) => Math.floor(almacen[r]?.cantidad ?? 0) >= 1) : RECURSOS;
+  if (recursos.length === 0) return '<p class="trueque-vacio">No hay nada en el almacén que dar.</p>';
+  const fichas = recursos.map((r) => `<button class="trueque-ficha" type="button" data-trueque-ficha="${lado}" data-recurso="${r}" title="${RECURSO_NOMBRE[r] ?? r}" aria-pressed="false"><span aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span>${almacen ? `<small>${Math.floor(almacen[r]?.cantidad ?? 0)}</small>` : ''}</button>`).join('');
+  return `<div class="trueque-fichas" role="group" aria-label="Recursos">${fichas}</div>
+      <div class="trueque-lineas" data-trueque-lineas="${lado}"><p class="trueque-vacio">Toca un recurso para añadirlo (hasta ${FILAS_POR_LADO}).</p></div>`;
+}
+
+/** La línea de un recurso elegido: icono y nombre, cantidad y ✕ para quitarla. */
+function htmlLinea(r: string): string {
+  return `<div class="trueque-linea" data-recurso="${r}"><span class="trueque-linea-rec">${RECURSO_ICONO[r] ?? '📦'} ${RECURSO_NOMBRE[r] ?? r}</span><input class="form-input" type="number" min="1" step="1" placeholder="0" aria-label="Cantidad de ${RECURSO_NOMBRE[r] ?? r}" data-trueque-cantidad /><button class="btn-secondary btn-chico" type="button" data-trueque-quitar title="Quitar">✕</button></div>`;
 }
 
 function html(c: ContextoPlaza): string {
@@ -93,9 +97,9 @@ function html(c: ContextoPlaza): string {
     : destinos.length === 0 ? '<p class="asent-lado-nota">No conoces otra plaza con la que pactar.</p>'
       : `<div class="trueque-destinos" role="radiogroup" aria-label="Con qué plaza" data-trueque-destino>${destinos.map((id, i) => `<label class="trueque-destino"><input type="radio" name="trueque-destino" value="${e(id)}"${i === 0 ? ' checked' : ''} />${etiquetaCiudad(p, id, e)}</label>`).join('')}</div>
       <div class="trueque-balanza">
-        <div class="trueque-platillo da"><strong><i aria-hidden="true">▲</i> Das <small>${e(a.nombre ?? a.id)}</small></strong>${filasLado('A', a.almacen)}</div>
+        <div class="trueque-platillo da"><strong><i aria-hidden="true">▲</i> Das <small>${e(a.nombre ?? a.id)}</small></strong>${platilloLado('A', a.almacen)}</div>
         <span class="trueque-fiel" aria-hidden="true">⚖</span>
-        <div class="trueque-platillo recibe"><strong><i aria-hidden="true">▼</i> Recibes <small>la otra plaza</small></strong>${filasLado('B')}</div>
+        <div class="trueque-platillo recibe"><strong><i aria-hidden="true">▼</i> Recibes <small>la otra plaza</small></strong>${platilloLado('B')}</div>
       </div>
       <div class="trueque-pie"><button class="trueque-proponer" type="button" data-trueque-proponer>🤝 Proponer trueque</button></div>`;
   // A pantalla completa, los trueques a la izquierda y el formulario de proponer a la derecha (`cols-completa`).
@@ -103,7 +107,7 @@ function html(c: ContextoPlaza): string {
     ${vivos.length === 0 ? '<p class="mapa-lista-vacia">No hay trueques propuestos ni en vigor.</p>' : `<div class="pactos">${vivos.map((x) => tarjeta(x, c)).join('')}</div>`}
     ${cerrados.length === 0 ? '' : `<div class="obra-titulo"><span class="faction-kicker">Cerrados</span><span class="obra-chip">${cerrados.length}</span></div><div class="pactos cerrados">${cerrados.map((x) => tarjeta(x, c)).join('')}</div>`}
 </div><div class="col-completa">
-    <div class="obra-titulo"><span class="faction-kicker">Proponer un trueque</span>${ayuda('mercado:trueques-proponer', `Elige la plaza y hasta ${FILAS_POR_LADO} líneas por lado, sin repetir recurso. Deja en «nada» las que no uses.`)}</div>
+    <div class="obra-titulo"><span class="faction-kicker">Proponer un trueque</span>${ayuda('mercado:trueques-proponer', `Elige la plaza y hasta ${FILAS_POR_LADO} líneas por lado, sin repetir recurso: toca un recurso para añadir su línea y vuelve a tocarlo (o ✕) para quitarla.`)}</div>
     ${proponer}</div></div>`;
 }
 
@@ -119,14 +123,38 @@ function cablear(c: ContextoPlaza): void {
   raiz.querySelectorAll<HTMLButtonElement>('[data-trueque-retirar]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'retirarTrueque', { acuerdoId: b.dataset.truequeRetirar! })));
   raiz.querySelectorAll<HTMLButtonElement>('[data-trueque-rechazar]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'rechazarTrueque', { acuerdoId: b.dataset.truequeRechazar! })));
   const proponer = raiz.querySelector<HTMLButtonElement>('[data-trueque-proponer]');
-  const leer = (lado: 'A' | 'B'): { recurso: string; cantidad: number }[] => Array.from({ length: FILAS_POR_LADO }, (_, i) => ({
-    recurso: raiz.querySelector<HTMLInputElement>(`[data-trueque-recurso="${lado}${i}"]`)?.value ?? '',
-    cantidad: Number(raiz.querySelector<HTMLInputElement>(`[data-trueque-cantidad="${lado}${i}"]`)?.value),
-  })).filter((l) => l.recurso !== '' || l.cantidad > 0);
+  const lineasDe = (lado: string): HTMLElement | null => raiz.querySelector<HTMLElement>(`[data-trueque-lineas="${lado}"]`);
+  const marcar = (lado: string): void => {
+    const caja = lineasDe(lado)!;
+    const elegidos = new Set(Array.from(caja.querySelectorAll<HTMLElement>('.trueque-linea'), (l) => l.dataset.recurso!));
+    caja.querySelector('.trueque-vacio')?.toggleAttribute('hidden', elegidos.size > 0);
+    raiz.querySelectorAll<HTMLButtonElement>(`[data-trueque-ficha="${lado}"]`).forEach((f) => {
+      const si = elegidos.has(f.dataset.recurso!);
+      f.setAttribute('aria-pressed', String(si));
+      f.disabled = !si && elegidos.size >= FILAS_POR_LADO;
+    });
+  };
+  raiz.querySelectorAll<HTMLButtonElement>('[data-trueque-ficha]').forEach((f) => f.addEventListener('click', () => {
+    const lado = f.dataset.truequeFicha!;
+    const caja = lineasDe(lado)!;
+    const ya = caja.querySelector(`.trueque-linea[data-recurso="${f.dataset.recurso}"]`);
+    if (ya) ya.remove();
+    else {
+      caja.insertAdjacentHTML('beforeend', htmlLinea(f.dataset.recurso!));
+      const linea = caja.lastElementChild!;
+      linea.querySelector('[data-trueque-quitar]')!.addEventListener('click', () => { linea.remove(); marcar(lado); });
+      linea.querySelector<HTMLInputElement>('input')!.focus();
+    }
+    marcar(lado);
+  }));
+  const leer = (lado: 'A' | 'B'): { recurso: string; cantidad: number }[] => Array.from(lineasDe(lado)?.querySelectorAll<HTMLElement>('.trueque-linea') ?? [], (l) => ({
+    recurso: l.dataset.recurso!,
+    cantidad: Number(l.querySelector<HTMLInputElement>('[data-trueque-cantidad]')!.value),
+  }));
   proponer?.addEventListener('click', () => {
     const lineasA = leer('A');
     const lineasB = leer('B');
-    if ([...lineasA, ...lineasB].some((l) => !l.recurso || !(l.cantidad >= 1))) { mostrarAviso('Cada línea necesita recurso y una cantidad de 1 o más.', true); return; }
+    if ([...lineasA, ...lineasB].some((l) => !(l.cantidad >= 1))) { mostrarAviso('Cada línea necesita una cantidad de 1 o más.', true); return; }
     if (lineasA.length === 0 || lineasB.length === 0) { mostrarAviso('Cada lado tiene que ofrecer al menos una línea.', true); return; }
     void lanzar(proponer, 'proponerTrueque', { asentamientoAId: c.asentamiento.id, lineasA, asentamientoBId: raiz.querySelector<HTMLInputElement>('input[name="trueque-destino"]:checked')!.value, lineasB });
   });
