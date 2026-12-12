@@ -7,6 +7,8 @@ import { generarCampo, leerTicket, PARAMETROS, type Campo, type P, type Proceden
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
 export const PARAMETROS_BATALLA = { ...PARAMETROS, distancia_pequena: 100, distancia_grande: 150 };
+/** En una caravana, los ejércitos a 120 m uno del otro (§3.10.1, apartado 8): unos 40 s de infantería al paso hasta el contacto. */
+const PARAMETROS_CARAVANA = { ...PARAMETROS_BATALLA, distancia_pequena: 60, distancia_grande: 60 };
 
 /** Los umbrales de altura del generador del mundo (agua, costa, colina, montaña y cima), como en `ticket_del_lugar.rs` del motor. */
 const UMBRALES = [0.375, 0.42, 0.545, 0.6, 0.685];
@@ -102,5 +104,5 @@ export function recorteLlano(centro: P): { recorte: Recorte; procedencias: Proce
 /** El campo de la batalla: el del recorte del ticket o, sin él, el llano. Lo mismo en el servidor y en el cliente. */
 export function campoDelTicket(t: BattleTicket): Campo {
   const r = recorteDelTicket(t) ?? recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
-  return generarCampo(r.recorte, r.procedencias, PARAMETROS_BATALLA);
+  return generarCampo(r.recorte, r.procedencias, t.contextoEstrategico?.tipo.case === 'caravana' ? PARAMETROS_CARAVANA : PARAMETROS_BATALLA);
 }

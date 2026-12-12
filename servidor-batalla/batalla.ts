@@ -8,7 +8,7 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, columnasPara, frente, REGLAS, SIN_TECNOLOGIA, type Batalla, type Bloque, type Carro, type Mando, type Tropa } from './reglas';
+import { azarDe, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Batalla, type Bloque, type Carro, type Mando, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -170,8 +170,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   };
   // en una caravana, los carros de cada bando en la zona de arranque (40 × 20 m, filas de 8 a 5 m, 20 m detrás de su placa) y el círculo de
   // llegada a 40 m del borde de su bando (§3.10.1, apartados 5 y 8)
-  // shortcut: los ejércitos salen de las placas de siempre (100 o 150 m del centro), no a 120 m uno del otro, y ni los carros ni el círculo
-  // miran si caen en agua honda o en un acantilado; si jugando molesta, buscarles sitio como a las placas en el generador
+  // (si caen en agua honda o en un acantilado, `alSeco` los acerca a su placa al abrir la sala, cuando ya se sabe qué se pisa)
   const enJuego = carrosDelTicket(t), carros: Carro[] = [], arranques: Partial<Record<Lado, Rect>> = {};
   for (const lado of ['atacante', 'defensor'] as const) {
     const suyos = enJuego.filter((c) => c.lado === lado), h = huida[lado], l = { x: -h.y, y: h.x }, placa = spawns[lado];
@@ -203,6 +202,17 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       llegadas: { atacante: { x: huida.atacante.x * borde, y: huida.atacante.y * borde }, defensor: { x: huida.defensor.x * borde, y: huida.defensor.y * borde } },
     } : {}),
   };
+}
+
+/** Los carros y el círculo de llegada que caen en agua honda o en un acantilado se acercan a la placa de su bando (que siempre se pisa) de 2 en
+ * 2 m hasta dar con suelo que se pise. */
+export function alSeco(batalla: Batalla, spawns: Spawns): void {
+  const acercar = (p: { x: number; y: number }, placa: { x: number; y: number }) => {
+    const d = Math.hypot(placa.x - p.x, placa.y - p.y);
+    for (let k = 0; k < d && !pisable(batalla, p); k += 2) [p.x, p.y] = [p.x + ((placa.x - p.x) * 2) / (d - k), p.y + ((placa.y - p.y) * 2) / (d - k)];
+  };
+  for (const c of batalla.carros ?? []) acercar(c, spawns[c.dueno]);
+  for (const lado of ['atacante', 'defensor'] as const) if (batalla.llegadas) acercar(batalla.llegadas[lado], spawns[lado]);
 }
 
 /** Despliega lo que trae la última incorporación (§3.8): sus bloques entran en línea a 15 m del borde de su bando (en una caravana, en su

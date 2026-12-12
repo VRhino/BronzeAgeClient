@@ -181,7 +181,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (ahora) {
       const bloques = entre(antes, ahora, t - 1000 * PASO_S);
       pintarBloques(bloques, dt);
-      minimapa.pintar(bloques, suministros, elegidos, { x: vista.mandos.target.x, y: vista.mandos.target.z });
+      minimapa.pintar(bloques, suministros, carros, elegidos, { x: vista.mandos.target.x, y: vista.mandos.target.z });
     }
     cuadro = requestAnimationFrame(pintar);
   });

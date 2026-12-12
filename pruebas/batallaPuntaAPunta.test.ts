@@ -83,7 +83,9 @@ async function preparar(admin: Admin, bot: boolean) {
   throw new Error('no hay sitio para los bandidos cerca del campamento');
 }
 
-const batallaDe = (s: Sesion): Batalla | undefined => s.almacen.todas('batalla')[0];
+/** La batalla `id` que ve `s`; y la primera que no estaba en `antes` (las ids de las que ya veía): con varias a la vista, la de esta prueba. */
+const laBatalla = (s: Sesion, id: string): Batalla | undefined => s.almacen.todas('batalla').find((b) => b.id === id);
+const nuevaDe = (s: Sesion, antes: Set<string>): Batalla | undefined => s.almacen.todas('batalla').find((b) => !antes.has(b.id));
 /** La batalla a la que entra el héroe de `s`: con varias a la vista (las de pruebas anteriores junto al mismo campamento), la que trae su token. */
 const asignadaDe = (s: Sesion): Batalla | undefined => s.almacen.todas('batalla').find((b) => b.asignacionPropia);
 
@@ -149,8 +151,7 @@ async function jugarCaravana(battleId: string, token: string, rendirse = false) 
 
 /** El motor aplicó el resultado de la batalla de caravana: el mismo final y un objetivo por carro, con el bando que dijo el servidor. */
 async function aplicadaCon(s: Sesion, id: string, fin: Fin): Promise<Batalla> {
-  const de = () => s.almacen.todas('batalla').find((b) => b.id === id);
-  const aplicada = await hasta(() => de()?.estado === EstadoBatalla.BATALLA_APLICADA && de(), 60_000, 'el resultado aplicado');
+  const aplicada = await hasta(() => laBatalla(s, id)?.estado === EstadoBatalla.BATALLA_APLICADA && laBatalla(s, id), 60_000, 'el resultado aplicado');
   const r = aplicada.resultado!;
   expect(r.empate).toBe(fin.ganador === null);
   if (fin.ganador) expect(r.ganador).toBe(fin.ganador === 'atacante' ? LadoId.ATACANTE : LadoId.DEFENSOR);
@@ -164,7 +165,7 @@ describe.skipIf(!activa)('batallas de punta a punta', () => {
     const { s, heroe, bandidos } = await preparar(admin, false);
     const r = await s.ordenar({ case: 'atacar', value: { heroeId: heroe, objetivo: { tipo: { case: 'campamentoId', value: bandidos } } } });
     expect(r.resultado, r.rechazo?.mensaje).toBe(Resultado.ORDEN_ACEPTADA);
-    const asignada = await hasta(() => batallaDe(s)?.asignacionPropia && batallaDe(s), 30_000, 'la asignación del lanzador');
+    const asignada = await hasta(() => asignadaDe(s), 30_000, 'la asignación del lanzador');
     const token = asignada.asignacionPropia!.token;
 
     // el servidor de batallas: entra con su token, dice «listo» (sin desplegar a mano), ataca con todos sus bloques al bandido más cercano y
@@ -193,7 +194,7 @@ describe.skipIf(!activa)('batallas de punta a punta', () => {
     expect(acabada.escuadras.length).toBeGreaterThan(0);
 
     // el motor aplica el resultado: el campamento cae si ganó el héroe; la columna queda libre
-    const aplicada = await hasta(() => batallaDe(s)?.estado === EstadoBatalla.BATALLA_APLICADA && batallaDe(s), 60_000, 'el resultado aplicado');
+    const aplicada = await hasta(() => laBatalla(s, asignada.id)?.estado === EstadoBatalla.BATALLA_APLICADA && laBatalla(s, asignada.id), 60_000, 'el resultado aplicado');
     expect(aplicada.resultado?.ganador).toBe(acabada.ganador === 'atacante' ? LadoId.ATACANTE : LadoId.DEFENSOR);
     const libre = await s.ordenar({ case: 'marcharA', value: { heroeId: heroe, objetivo: { tipo: { case: 'punto', value: { x: 0n, y: 0n } } } } });
     expect(libre.resultado, libre.rechazo?.mensaje).toBe(Resultado.ORDEN_ACEPTADA);
@@ -204,9 +205,10 @@ describe.skipIf(!activa)('batallas de punta a punta', () => {
     const admin = await administracion();
     const { s, heroe, bandidos } = await preparar(admin, true);
     // el héroe ya es bot: ataca la administración en su nombre no se puede; ataca él (la orden sigue siendo suya)
+    const antes = new Set(s.almacen.todas('batalla').map((b) => b.id));
     const r = await s.ordenar({ case: 'atacar', value: { heroeId: heroe, objetivo: { tipo: { case: 'campamentoId', value: bandidos } } } });
     expect(r.resultado, r.rechazo?.mensaje).toBe(Resultado.ORDEN_ACEPTADA);
-    const aplicada = await hasta(() => batallaDe(s)?.estado === EstadoBatalla.BATALLA_APLICADA && batallaDe(s), 60_000, 'el resultado aplicado');
+    const aplicada = await hasta(() => nuevaDe(s, antes)?.estado === EstadoBatalla.BATALLA_APLICADA && nuevaDe(s, antes), 60_000, 'el resultado aplicado');
     expect(aplicada.resultado?.versionServidor).toMatch(/^bronzeage-client-batallas/);
     expect(Number(aplicada.resultado!.finMs - aplicada.resultado!.inicioMs)).toBe(1000);
     s.cerrar();

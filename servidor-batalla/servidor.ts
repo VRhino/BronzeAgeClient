@@ -15,7 +15,7 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { ZONA } from '../src/batalla/campo/generador';
-import { bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
+import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso, type Razon } from './protocolo';
 import { desplegar, enLinea, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
@@ -111,6 +111,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     sala.batalla.noSePisa = { lado: campo.lado, celda: campo.celdaZonas, n: campo.nZonas, celdas: campo.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? 1 : 0)) };
     // el del centro, si cae en agua honda o en un acantilado, no se pone (las placas siempre se pisan)
     sala.batalla.suministros = sala.batalla.suministros?.filter((x) => pisable(sala.batalla, x));
+    alSeco(sala.batalla, campo.spawns);
     registro(`${id}: abierta (${campo.informe.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }

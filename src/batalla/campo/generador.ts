@@ -1138,7 +1138,7 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
   // por qué se descartó cada par de spawns probado (para el aviso cuando no queda ninguno)
   const descartes = { placa: 0, alcance: 0, vado: 0, orilla: 0 };
   const buscarSpawns = (conOrillas: boolean, alcanzarse = true): Spawns | null => {
-    for (let d = med.distancia_al_centro; d >= DISTANCIA_MINIMA_SPAWN; d -= PASO_ACORTE) {
+    for (let d = med.distancia_al_centro; d >= Math.min(DISTANCIA_MINIMA_SPAWN, med.distancia_al_centro); d -= PASO_ACORTE) {
       for (const g of giros) {
         const e = girar(eje, g), A = { x: e.x * d, y: e.y * d }, D = { x: -e.x * d, y: -e.y * d };
         if (!placaValida(A) || !placaValida(D)) { descartes.placa++; continue; }
@@ -1174,7 +1174,7 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
     return true;
   };
   const buscarEnElVado = (ladoAtacante: number): Spawns | null => {
-    for (let d = med.distancia_al_centro; d >= DISTANCIA_MINIMA_SPAWN; d -= PASO_ACORTE) {
+    for (let d = med.distancia_al_centro; d >= Math.min(DISTANCIA_MINIMA_SPAWN, med.distancia_al_centro); d -= PASO_ACORTE) {
       for (const g of giros) {
         const e = girar(eje, g), A = { x: e.x * d, y: e.y * d }, D = { x: -e.x * d, y: -e.y * d };
         const la = ladoDelRio(A), ld = ladoDelRio(D);

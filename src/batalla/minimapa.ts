@@ -1,6 +1,6 @@
 // El minimapa de la batalla, arriba a la derecha: el terreno del área jugable (pintado una vez), los suministros con lo que llevan tomado,
-// los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
-import type { BloqueVisto, SuministroVisto } from '../../servidor-batalla/protocolo';
+// los carros de una caravana, los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
+import type { BloqueVisto, CarroVisto, SuministroVisto } from '../../servidor-batalla/protocolo';
 import { ZONA, zonaDelCampo, type Campo } from './campo/generador';
 
 const LADO_PX = 200;
@@ -56,8 +56,9 @@ export class Minimapa {
   }
 
   /** Cada cuadro: los suministros (un círculo del color de su dueño, gris si es de nadie, con un arco de lo tomado), los bloques (su
-   * rectángulo, amarillo si está elegido, apagado si huye) y la cámara (una cruz blanca). */
-  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], elegidos: Set<string>, camara: { x: number; y: number }): void {
+   * rectángulo, amarillo si está elegido, apagado si huye), los carros que siguen en el campo (un rombo del color de su dueño, borde amarillo si
+   * se disputa) y la cámara (una cruz blanca). */
+  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], carros: CarroVisto[], elegidos: Set<string>, camara: { x: number; y: number }): void {
     const g = this.lienzo.getContext('2d')!;
     g.drawImage(this.fondo, 0, 0);
     for (const s of suministros) {
@@ -91,6 +92,21 @@ export class Minimapa {
       g.strokeStyle = '#000';
       g.strokeRect(-fondo / 2, -frente / 2, fondo, frente);
       g.restore();
+    }
+    for (const c of carros) {
+      if (c.asegurado) continue;
+      const { px, py } = this.alLienzo(c.x, c.y);
+      g.beginPath();
+      g.moveTo(px, py - 5);
+      g.lineTo(px + 4, py);
+      g.lineTo(px, py + 5);
+      g.lineTo(px - 4, py);
+      g.closePath();
+      g.fillStyle = COLOR_LADO[c.dueno];
+      g.fill();
+      g.lineWidth = 1.5;
+      g.strokeStyle = c.disputado ? '#ffd23f' : '#000';
+      g.stroke();
     }
     const { px, py } = this.alLienzo(camara.x, camara.y);
     g.strokeStyle = '#fff';

@@ -72,5 +72,8 @@ describe('el campo de una batalla de verdad', { timeout: 30_000 }, () => {
     expect(llano.recorte.centro).toEqual({ x: 5, y: 7 });
     expect(llano.informe.tipo).toBe('llano');
     expect(llano.spawns?.distancia).toBe(100);
+    // en una caravana, los ejércitos a 120 m uno del otro
+    const caravana = campoDelTicket(create(BattleTicketSchema, { battleId: 'b-3', contextoEstrategico: { tipo: { case: 'caravana', value: { caravanaId: 'car-1', punto: { x: 5000n, y: 7000n } } } } }));
+    expect(caravana.spawns?.distancia).toBe(60);
   });
 });

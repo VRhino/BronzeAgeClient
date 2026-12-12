@@ -653,8 +653,9 @@ Van después del cambio del motor.
   controle en un empate), la razón y el ganador o el empate. Fuera el atajo de `carrosPerdidos`.
 - La IA de un bando sin humanos lleva sus carros a su círculo; sus bloques pelean como siempre. Los bandidos se llevan así los que roban.
 - Con números (sin humanos), una caravana cuenta como un exterminio: todos los carros, para el que gana.
-- Desviaciones, marcadas `shortcut:` en el código: los ejércitos siguen en las zonas de arranque de siempre (separadas 200 o 300 m, y no a
-  120 m); no se mira si un carro o un círculo de llegada caen en agua; un carro se para si lo siguiente no se pisa, sin buscar camino.
+- Desde el cliente 0.264.7, las placas de una caravana están a 60 m del centro (los ejércitos, a 120 m uno del otro), y el carro o el
+  círculo de llegada que cae en agua honda o en un acantilado se acerca a la placa de su bando hasta pisar tierra (`alSeco`).
+- Desviación, marcada `shortcut:` en el código: un carro se para si lo siguiente no se pisa, sin buscar camino.
 
 **10.3 Cliente (`src/batalla/vista.ts` y su interfaz): hecho en el cliente 0.263.0**
 
@@ -665,7 +666,7 @@ Van después del cambio del motor.
 - Un recuadro con los carros de cada bando y su estado, y los avisos al tomar, perder o asegurar uno.
 - El botón de rendición y su recuento.
 - La pantalla de fin: victoria, derrota o empate, y cuántos carros se queda cada bando.
-- Falta: los carros en el minimapa. La vista no se ha probado a mano en el navegador.
+- En el minimapa, cada carro que sigue en el campo es un rombo del color de quien lo controla, con borde amarillo si se disputa (0.264.7).
 
 **10.4 Pruebas**
 

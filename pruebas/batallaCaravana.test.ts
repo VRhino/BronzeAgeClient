@@ -4,7 +4,7 @@ import { create, toBinary } from '@bufbuild/protobuf';
 import WebSocket from 'ws';
 import { expect, test } from 'vitest';
 import { BattleServerAssignmentSchema, BattleTicketSchema, ClaseCaravana, IncorporacionBatallaSchema, LadoId, RazonVictoria } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { carrosDelTicket, crearBatalla, datosDe, incorporar, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
+import { alSeco, carrosDelTicket, crearBatalla, datosDe, incorporar, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
 import { dentroDe, final, moverCarro, paso, repartoDeCarros, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import { arrancarServidor } from '../servidor-batalla/servidor';
 import datosJson from './plaza/datos.json';
@@ -49,6 +49,18 @@ test('cada bando tiene sus carros detrás de su placa y su círculo de llegada a
   // quien se une aparece en el círculo de llegada de su bando
   const una = create(IncorporacionBatallaSchema, { lado: LadoId.ATACANTE, participante: { heroeId: 'bea', esBot: false, escuadras: [esc('bea', 10)] } });
   expect(Math.round(incorporar(b, ticket(), [una], datos)[0]!.y)).toBe(-260);
+});
+
+test('el carro y el círculo de llegada que caen en agua honda se acercan a su placa hasta pisar tierra', () => {
+  const b = batalla();
+  // agua honda en la franja y > 110 (celdas de 10 m desde −300): los carros del defensor (y = 115) y su círculo (y = 260) caen en ella
+  const n = 60, celdas = new Uint8Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) celdas[j * n + i] = -300 + j * 10 >= 110 ? 1 : 0;
+  b.noSePisa = { lado: 600, celda: 10, n, celdas };
+  alSeco(b, SPAWNS);
+  expect(b.carros!.map((c) => [c.id, Math.round(c.y)])).toEqual([['car-9:0', -115], ['car-7:0', 109], ['car-7:1', 109]]);
+  expect(Math.round(b.llegadas!.defensor.y)).toBe(108);
+  expect(b.llegadas!.atacante).toEqual({ x: 0, y: -260 });
 });
 
 test('un carro se conquista como una bandera: más deprisa con más soldados, parado con los dos bandos y se vacía sin el que lo toma', () => {

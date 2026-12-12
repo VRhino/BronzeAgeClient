@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.264.7] — 2026-12-12 · Batallas de caravana más cortas y carros a la vista · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- En las batallas de caravana los dos ejércitos empiezan a unos 120 m uno del otro: se llega antes al choque.
+- Un carro o un círculo de llegada ya no aparece dentro del agua o de un acantilado: se coloca en tierra, hacia su bando.
+- Los carros salen en el minimapa de la batalla, del color de su bando y con borde amarillo si se disputan.
+
+`src/batalla/campo/ticket.ts`: en una caravana las placas van a 60 m del centro (`PARAMETROS_CARAVANA`); el generador deja de acortar por debajo de 100 m solo si ya empieza por debajo. `servidor-batalla/batalla.ts`: `alSeco` acerca a su placa los carros y el círculo de llegada que no se pisan, al abrir la sala. `src/batalla/minimapa.ts`: los carros. README: la sección «Batallas en local». `pruebas/batallaPuntaAPunta.test.ts`: la prueba del campamento busca su batalla por su id, no la primera de la lista.
+
 ## [0.264.6] — 2026-12-12 · La Vía Rápida de Construcción vuelve a ofrecerse · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
