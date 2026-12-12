@@ -90,19 +90,19 @@ describe('reponer la tropa del mercenario (contrato 0.43.0)', () => {
   });
 });
 
-describe('la carta del Séquito: sin «Ir a»', () => {
-  test('ofrece Contigo y Guardar, no «Ir a»; una orden ir_a ya dada sigue mostrando su etiqueta', async () => {
+describe('la carta del Séquito: Contigo y Guardar', () => {
+  test('ofrece Contigo y Guardar, no «Ir a»; una orden guardar dada muestra su etiqueta', async () => {
     vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
     const { htmlSequito } = await import('../src/ui/sequito');
     const p = {
       heroeId: 'h1', faccionId: 'f-1', facciones: [], instante: 0, heroesVisibles: [], nombresDeCompaneros: { h7: 'Arnth' }, asentamientos: [], asentamientosConocidos: [], asentamientosAvistados: [], pueblos: [], avanzadas: [], caravanas: [], ejercitos: [], convocatorias: [], ejercitosAvistados: [], caravanasAvistadas: [], campamentosMercenarios: [],
       heroe: { id: 'h1', ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, monedas: 0, mando: { xp: 0, nivel: 1, plazas: 1 }, lealtades: [], escuadrones: [],
-        sequito: [{ mercenarioId: 'h7', trabajo: 'servicio_personal', orden: { tipo: 'ir_a', objetivo: { campo: 'punto', x: 1, y: 2 } }, escuadras: [] }] },
+        sequito: [{ mercenarioId: 'h7', trabajo: 'servicio_personal', orden: { tipo: 'guardar', objetivo: { campo: 'asentamientoId', id: 'as-1' } }, escuadras: [] }] },
     } as unknown as ProyeccionJugador;
     const html = htmlSequito(p, (s) => s);
     expect(html).toContain('data-seq-orden="conmigo"');
     expect(html).toContain('data-seq-orden="guardar"');
     expect(html).not.toContain('data-seq-orden="ir_a"');
-    expect(html).toContain('<strong>Ir a</strong>');
+    expect(html).toContain('<strong>Guardar</strong>');
   });
 });

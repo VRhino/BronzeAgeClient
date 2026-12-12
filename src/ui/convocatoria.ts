@@ -10,6 +10,7 @@ import { esPeticionNueva, miColumna, POLITICA } from './ejercitos';
 import { chipLiderazgo } from './liderazgo';
 import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
+import { mercenariosParaEjercito, puedeQuitarle } from './mercenarios';
 import { sequitoDelEjercito } from './sequitoReglas';
 import type { Ejecutar } from './panelCarro';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
@@ -337,6 +338,16 @@ function htmlTuSequito(p: ProyeccionJugador, c: Convocatoria, e: Escapar): strin
     ${disponibles.map((x) => fila(x, `<button class="btn-primary" type="button" data-conv-seq-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
 }
 
+/** «Mercenarios de la plaza» en el ejército que preparas: los disponibles presentes con «Añadir» (se unen a esta convocatoria) y los que ya van, con «Quitar». Vacío si no hay ninguno. */
+function htmlMercenariosDeLaPlaza(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string {
+  const { van, libres } = mercenariosParaEjercito(p, c);
+  if (van.length + libres.length === 0) return '';
+  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
+  return `<strong class="heroe-sub">Mercenarios de la plaza${ayuda('convocatoria:mercenarios', 'Los mercenarios disponibles de esta plaza pueden ir en el ejército: se unen a esta convocatoria y salen con ella. Al quitarlos vuelven a estar disponibles.')}</strong>
+    ${van.map((x) => fila(x, puedeQuitarle(p, x) ? `<button class="btn-secondary" type="button" data-conv-merc-quitar="${e(x.mercenarioId)}">Quitar</button>` : '')).join('')}
+    ${libres.map((x) => fila(x, `<button class="btn-primary" type="button" data-conv-merc-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
+}
+
 /**
  * Tu convocatoria repartida como la ventana de salida (vacía si no estás en ninguna): a la izquierda quiénes van (nombre e iconos de su tropa), las
  * peticiones y la Caravana; a la derecha tu carro; abajo tu tropa en espacios y los botones que le tocan a tu papel.
@@ -352,6 +363,7 @@ export function htmlPreparacion(p: ProyeccionJugador, e: Escapar): { izquierda: 
     <strong class="heroe-sub">Integrantes</strong>
     <ul class="conv-integrantes">${c.integrantes.map((x) => htmlIntegrante(p, c, x, e)).join('')}</ul>
     ${htmlTuSequito(p, c, e)}
+    ${htmlMercenariosDeLaPlaza(p, c, e)}
     ${peticiones.length > 0 ? `<strong class="heroe-sub">Piden unirse</strong>${peticiones.map((x) => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong><span>${e(textoEnTiempoReal(x.expiraEn - p.instante))} para contestar · ${x.escuadronIds.length} escuadra(s)</span></div>
         <button class="btn-primary" type="button" data-conv-peticion="${e(x.heroeId)}" data-aceptar="si">Aceptar</button><button class="btn-secondary" type="button" data-conv-peticion="${e(x.heroeId)}" data-aceptar="no">Rechazar</button></div>`).join('')}` : ''}`;
   const derecha = `${htmlMiCarga(p, c, e) || '<p class="asent-lado-nota">No resides aquí: sales con el carro de tu columna, tal cual.</p>'}${htmlCargaDeCaravanas(p, c, e)}`;
@@ -438,6 +450,8 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
   }
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-seq-anadir]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'anadirAlEjercito', { mercenarioId: b.dataset.convSeqAnadir })));
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-seq-quitar]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'quitarDelEjercito', { mercenarioId: b.dataset.convSeqQuitar })));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-conv-merc-anadir]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'ordenarMercenario', { mercenarioIds: [b.dataset.convMercAnadir], tipo: 'unirse', objetivo: { convocatoriaId: c.id } })));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-conv-merc-quitar]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'terminarOrdenMercenario', { mercenarioIds: [b.dataset.convMercQuitar] })));
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-peticion]').forEach((b) => b.addEventListener('click', () =>
     void enviar(b, 'responderPeticionDeConvocatoria', { heroeId: p.heroeId, convocatoriaId: c.id, solicitanteId: b.dataset.convPeticion, aceptar: b.dataset.aceptar === 'si' })));
 }

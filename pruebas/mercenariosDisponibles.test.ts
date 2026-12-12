@@ -5,11 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })));
 const { estaContigo } = await import('../src/ui/sequitoReglas');
-const { mercenariosParaCaravana, mercenariosParaGuarnicion, htmlMercenariosPlaza } = await import('../src/ui/mercenarios');
+const { mercenariosParaCaravana, mercenariosParaEjercito, mercenariosParaGuarnicion, htmlMercenariosPlaza, htmlMercenariosGuarnicion, esDisponible } = await import('../src/ui/mercenarios');
+const { htmlPreparacion } = await import('../src/ui/convocatoria');
 const { SUBPESTANA_GUARNICION } = await import('../src/ui/panelGuarnicion');
 const { htmlCuerpoPueblo } = await import('../src/ui/pueblos');
 const { htmlParteAvanzada } = await import('../src/ui/avanzadas');
 const PLAZA = { campo: 'asentamientoId', id: 'as-1' } as const;
+const htmlMercenariosGuarnicionDe = (pro: unknown, a: object): string => htmlMercenariosGuarnicion(pro as never, a as never, PLAZA, 'la plaza', (v: string) => v);
 
 const EN_PLAZA = { tipo: 'asentamiento', asentamientoId: 'as-1' };
 const orden = (tipo: string, objetivo: object) => ({ tipo, objetivo, dadaPorId: 'h', unido: false });
@@ -49,9 +51,21 @@ describe('mercenarios disponibles', () => {
     expect(guardando.map((c) => c.mercenarioId)).toEqual(['heroe-7']);
     expect(libres.map((c) => c.mercenarioId)).toEqual(['heroe-6']);
   });
-  it('un defensor de otra plaza no se ofrece a esta', () => {
-    const a = plaza([contrato('heroe-6', { trabajo: 'defender', objetivo: { campo: 'asentamientoId', id: 'as-9' } }), contrato('heroe-7', { trabajo: 'defender', objetivo: { campo: 'asentamientoId', id: 'as-1' } })]);
+  it('solo es disponible el del pool sin orden, sin ser cedido y con el contrato sin acabar', () => {
+    expect(esDisponible(contrato('x') as never)).toBe(true);
+    expect(esDisponible(contrato('x', { orden: guarda }) as never)).toBe(false);
+    expect(esDisponible(contrato('x', { comandanteId: 'otro' }) as never)).toBe(false);
+    expect(esDisponible(contrato('x', { finAplazado: 'plazo' }) as never)).toBe(false);
+  });
+  it('a la guarnición solo se manda a los disponibles: el que guarda otra cosa no se ofrece', () => {
+    const otra = orden('guardar', { campo: 'asentamientoId', id: 'as-9' });
+    const a = plaza([contrato('heroe-6', { orden: otra }), contrato('heroe-7')]);
     expect(mercenariosParaGuarnicion(p(a), a as never, PLAZA).libres.map((c) => c.mercenarioId)).toEqual(['heroe-7']);
+  });
+  it('la escolta ofrece los disponibles presentes en la plaza (la ubicación llega en el pool), no los ausentes ni los que ya tienen orden', () => {
+    const lejos = { tipo: 'asentamiento', asentamientoId: 'as-9' };
+    const a = plaza([contrato('heroe-6'), contrato('heroe-7', { ubicacion: lejos }), contrato('heroe-8', { orden: guarda })]);
+    expect(mercenariosParaCaravana(p(a), a as never).map((c) => c.mercenarioId)).toEqual(['heroe-6']);
   });
   it('el panel de guarnición los enseña: botón para los libres y carta de los que ya guardan', () => {
     const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: guarda })]);
@@ -59,6 +73,15 @@ describe('mercenarios disponibles', () => {
     expect(html).toContain('data-guarnicion-mercenario="heroe-6"');
     expect(html).not.toContain('data-guarnicion-mercenario="heroe-7"');
     expect(html).toContain('Patroclo');
+    expect(html).toContain('data-guarnicion-quitar="heroe-7"');
+  });
+  it('«Quitar» solo a quien le alcanza la orden', () => {
+    const a = plaza([contrato('heroe-7', { orden: guarda })]);
+    const sinCargo = p(a) as unknown as { facciones: { reyId: string; miembros: { cargos: string[] }[] }[] };
+    sinCargo.facciones[0]!.reyId = 'otro';
+    sinCargo.facciones[0]!.miembros[0]!.cargos = [];
+    expect(htmlMercenariosGuarnicionDe(sinCargo, a)).not.toContain('data-guarnicion-quitar');
+    expect(htmlMercenariosGuarnicionDe(p(a), a)).toContain('data-guarnicion-quitar="heroe-7"');
   });
 
   it('para la guarnición solo vale el pool: ni el Séquito ni los cedidos, y no hace falta que estén presentes', () => {
@@ -85,5 +108,26 @@ describe('mercenarios disponibles', () => {
     expect(ha).not.toContain('Guarda la avanzada');
     const b = plaza([contrato('heroe-7', { orden: { tipo: 'guardar', objetivo: { campo: 'avanzadaId', id: 'av-1' }, dadaPorId: 'h', unido: false } })]);
     expect(htmlParteAvanzada(p(b), avanzada as never, 'guarnicion', (v) => v)).toContain('Guarda la avanzada');
+  });
+});
+
+describe('Salir al mundo, Ejército: los mercenarios de la plaza', () => {
+  const unida = orden('unirse', { campo: 'convocatoriaId', id: 'conv-1' });
+  const convocatoria = { id: 'conv-1', lugar: { tipo: 'asentamiento', id: 'as-1' }, liderId: 'h', politicaDeUnion: 'aceptar', creadaEn: 0, integrantes: [], peticiones: [], soyLider: true, soyIntegrante: true };
+  const pro = (a: object, conv: object = convocatoria) => Object.assign(p(a), { convocatorias: [conv], miConvocatoriaId: 'conv-1' }) as never;
+
+  it('ofrece los disponibles presentes y deja quitar a los que ya van', () => {
+    const lejos = { tipo: 'asentamiento', asentamientoId: 'as-9' };
+    const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: unida }), contrato('heroe-8', { ubicacion: lejos }), contrato('heroe-9', { orden: guarda })]);
+    const { van, libres } = mercenariosParaEjercito(pro(a), convocatoria as never);
+    expect(van.map((c) => c.mercenarioId)).toEqual(['heroe-7']);
+    expect(libres.map((c) => c.mercenarioId)).toEqual(['heroe-6']);
+  });
+  it('la preparación los enseña con «Añadir» y «Quitar»; sin ser el Líder, no', () => {
+    const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: unida })]);
+    const h = htmlPreparacion(pro(a), (v) => v)!.izquierda;
+    expect(h).toContain('data-conv-merc-anadir="heroe-6"');
+    expect(h).toContain('data-conv-merc-quitar="heroe-7"');
+    expect(mercenariosParaEjercito(pro(a, { ...convocatoria, soyLider: false }), { ...convocatoria, soyLider: false } as never)).toEqual({ van: [], libres: [] });
   });
 });

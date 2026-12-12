@@ -79,31 +79,37 @@ describe('traducirOrden: encargos de caravana', () => {
   });
 });
 
-// Mercenarios por contrato (motor 7aa44b9): el objetivo es el `oneof` de `ObjetivoMercenario`; `ir_a` va a un punto en milésimas.
+// Mercenarios por contrato (2026-12-12): se contrata sin objetivo (temporal | permanente | servicio_personal); el objetivo es el `oneof` de `ObjetivoMercenario` solo al ordenar.
 describe('traducirOrden: mercenarios', () => {
-  it('contratar a un temporal para escoltar una caravana', () => {
-    expect(traducirOrden('contratarMercenario', { mercenarioId: 'heroe-31', trabajo: 'escoltar', objetivo: { caravanaId: 'car-5' }, plazoDias: 7 })).toMatchObject({
-      case: 'contratarMercenario', value: { mercenarioId: 'heroe-31', trabajo: 'escoltar', objetivo: { tipo: { case: 'caravanaId', value: 'car-5' } }, plazoDias: 7 },
-    });
+  it('contratar a un temporal, sin objetivo', () => {
+    const o = traducirOrden('contratarMercenario', { mercenarioId: 'heroe-31', trabajo: 'temporal', plazoDias: 7 });
+    expect(o).toMatchObject({ case: 'contratarMercenario', value: { mercenarioId: 'heroe-31', trabajo: 'temporal', plazoDias: 7 } });
+    expect(Object.keys(o.value as object)).not.toContain('objetivo');
   });
 
-  it('contratar a un permanente con su residencia', () => {
-    expect(traducirOrden('contratarMercenario', { mercenarioId: 'heroe-31', trabajo: 'permanente', objetivo: { faccionId: 'fac-1' }, residenciaAsentamientoId: 'as-4' })).toMatchObject({
-      value: { objetivo: { tipo: { case: 'faccionId', value: 'fac-1' } }, residenciaAsentamientoId: 'as-4' },
+  it('contratar a un permanente con su residencia, sin plazo ni objetivo', () => {
+    expect(traducirOrden('contratarMercenario', { mercenarioId: 'heroe-31', trabajo: 'permanente', residenciaAsentamientoId: 'as-4' })).toMatchObject({
+      value: { trabajo: 'permanente', residenciaAsentamientoId: 'as-4' },
     });
   });
 
   it('pagar la firma con el almacén personal, y la orden sin pagar_con si no se dice (motor 2b2c2a58)', () => {
-    expect(traducirOrden('contratarMercenario', { mercenarioId: 'heroe-31', trabajo: 'defender', objetivo: { asentamientoId: 'as-4' }, plazoDias: 3, pagarCon: 'almacenPersonal' })).toMatchObject({
+    expect(traducirOrden('contratarMercenario', { mercenarioId: 'heroe-31', trabajo: 'temporal', plazoDias: 3, pagarCon: 'almacenPersonal' })).toMatchObject({
       value: { pagarCon: 'almacenPersonal' },
     });
-    const sin = traducirOrden('contratarMercenario', { mercenarioId: 'heroe-31', trabajo: 'defender', objetivo: { asentamientoId: 'as-4' }, plazoDias: 3, pagarCon: undefined });
+    const sin = traducirOrden('contratarMercenario', { mercenarioId: 'heroe-31', trabajo: 'temporal', plazoDias: 3, pagarCon: undefined });
     expect((sin.value as { pagarCon?: string }).pagarCon).toBeUndefined();
   });
 
-  it('ordenar a varios ir a un punto', () => {
-    expect(traducirOrden('ordenarMercenario', { mercenarioIds: ['heroe-21', 'heroe-23'], tipo: 'ir_a', objetivo: { punto: { x: 392, y: 318.5 } } })).toMatchObject({
-      case: 'ordenarMercenario', value: { mercenarioIds: ['heroe-21', 'heroe-23'], tipo: 'ir_a', objetivo: { tipo: { case: 'punto', value: { x: 392_000n, y: 318_500n } } } },
+  it('ordenar a varios atacar unos bandidos', () => {
+    expect(traducirOrden('ordenarMercenario', { mercenarioIds: ['heroe-21', 'heroe-23'], tipo: 'atacar', objetivo: { campamentoId: 'bandidos-3' } })).toMatchObject({
+      case: 'ordenarMercenario', value: { mercenarioIds: ['heroe-21', 'heroe-23'], tipo: 'atacar', objetivo: { tipo: { case: 'campamentoId', value: 'bandidos-3' } } },
+    });
+  });
+
+  it('terminar la orden de varios', () => {
+    expect(traducirOrden('terminarOrdenMercenario', { mercenarioIds: ['heroe-21', 'heroe-23'] })).toMatchObject({
+      case: 'terminarOrdenMercenario', value: { mercenarioIds: ['heroe-21', 'heroe-23'] },
     });
   });
 

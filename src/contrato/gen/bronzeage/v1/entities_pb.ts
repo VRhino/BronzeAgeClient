@@ -398,7 +398,7 @@ export type Contrato = Message<"bronzeage.v1.Contrato"> & {
   asentamientoId?: string | undefined;
 
   /**
-   * defender | escoltar | atacar | acompanar | permanente | servicio_personal
+   * temporal | permanente | servicio_personal (2026-12-12; antes defender | escoltar | atacar | acompanar)
    *
    * @generated from field: string trabajo = 4;
    */
@@ -518,7 +518,7 @@ export type Contrato = Message<"bronzeage.v1.Contrato"> & {
   loadoutFijadoId?: string | undefined;
 
   /**
-   * Lo que el comandante necesita para equiparlo, fijar su loadout y saber si están juntos (Mercenarios_Por_Contrato §10): solo en `Heroe.sequito`, nunca en `Asentamiento.contratos` ni en el `Heroe.contrato` del mercenario.
+   * Lo que el comandante necesita para equiparlo, fijar su loadout y saber si están juntos (Mercenarios_Por_Contrato §10): solo en `Heroe.sequito`, nunca en `Asentamiento.contratos` ni en el `Heroe.contrato` del mercenario, salvo `ubicacion`.
    *
    * sus escuadras, las que puede llevar `fijar_loadout_de_mercenario`
    *
@@ -534,7 +534,7 @@ export type Contrato = Message<"bronzeage.v1.Contrato"> & {
   liderazgo?: number | undefined;
 
   /**
-   * dónde está
+   * dónde está; también en `Asentamiento.contratos` (2026-12-12), nunca en el `Heroe.contrato` del mercenario
    *
    * @generated from field: optional bronzeage.v1.UbicacionHeroe ubicacion = 27;
    */
@@ -843,7 +843,7 @@ export const PropuestaCesionSchema: GenMessage<PropuestaCesion> = /*@__PURE__*/
  */
 export type OrdenMercenario = Message<"bronzeage.v1.OrdenMercenario"> & {
   /**
-   * guardar | ir_a | atacar | unirse
+   * guardar | atacar | unirse (2026-12-12: sin `ir_a`; `atacar`, solo a unos bandidos)
    *
    * @generated from field: string tipo = 1;
    */

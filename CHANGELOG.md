@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.13] — 2026-12-12 · Mercenarios sin orden: se contratan sin objetivo, quedan disponibles y se les quita la orden con «Terminar» · proto c4b1ce9 (contrato 0.59.0), el motor lo cambia a la vez
+
+Novedades:
+- Al contratar a un mercenario ya no eliges a qué se dedica ni a qué apunta: solo el plazo (1, 3 o 7 días), permanente o «Para mí».
+- Los mercenarios contratados para la plaza llegan libres y disponibles: defienden la plaza si la atacan, y si se alejan, vuelven solos a ella.
+- En «Contratados» cada mercenario dice qué está haciendo: Disponible, Volviendo a la plaza, Guarnición de un lugar, Escolta de una caravana, En el ejército de alguien o Atacando bandidos.
+- Un mercenario con tarea tiene el botón «Terminar»: la deja y queda disponible. Ya no están Guardar, Atacar ni Unirse en su carta.
+- Los disponibles tienen «Atacar bandidos»: se abre el mapa y, al tocar un campamento de bandidos, va a por él.
+- En la Guarnición de la plaza, de los pueblos, las aldeas y las avanzadas salen los mercenarios disponibles para ponerlos a guardar y los que ya guardan, con su ✕ para quitarlos.
+- Las caravanas admiten como escolta a los disponibles que están en la plaza.
+- Al preparar un ejército en Salir al mundo puedes añadir a los mercenarios disponibles de la plaza, y quitarlos.
+- «Solo disponibles» enseña a los que no tienen tarea.
+
+- `ui/mercenarios.ts`: `TRABAJO` = temporal | permanente | servicio_personal, `ADMITE` y `TIPOS_ORDEN` sin `ir_a`; fuera `TRABAJOS`, `ORDENES_QUE_SE_DAN`, `objetivosAtacables`, `objetivosDe`, `htmlFilaDeOrden`, `data-merc-tipo`/`data-merc-ordenar` y los objetivos del tablón. `contratarMercenario` sin `objetivo` (temporal y «Para mí» con `plazoDias`, permanente con `residenciaAsentamientoId`). `esDisponible`, `actividadDeMercenario`, `puedeTerminar` («Terminar» → `terminarOrdenMercenario`), «Atacar bandidos» (`selectorDePunto` del mapa, `ordenarMercenario` atacar al campamento tocado), `mercenariosParaEjercito`. `ordenesPosibles(yo, c, caravana)`: el Maestro de Caravanas solo manda guardar sobre una caravana. Guarnición con «Quitar» (se quita el `shortcut:`), escolta con `ubicacion` del pool, `ui/convocatoria.ts` «Mercenarios de la plaza» (`ordenarMercenario` unirse a la convocatoria). `main.ts` pasa el selector de punto a la ventana Mercenarios. `src/contrato/gen` regenerado desde c4b1ce9. Pruebas: `mercenariosPlaza`, `mercenariosDisponibles`, `ordenes`, `sequito`.
+
 ## [0.261.12] — 2026-12-12 · Detalles de mercenarios, tropas con su color, Territorio y loadout · sin cambio de motor ni contrato
 
 Novedades:
