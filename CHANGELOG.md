@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.264.6] — 2026-12-12 · La Vía Rápida de Construcción vuelve a ofrecerse · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- La política Vía Rápida de Construcción vuelve a salir entre las que puedes promulgar en Gobierno.
+
+`src/ui/panelTesoreria.ts`: `OCULTAS` queda vacío; el filtro sigue para la próxima que haya que esconder.
+
 ## [0.264.5] — 2026-12-12 · El carro de la batalla gira y es el del mapa · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
