@@ -23,3 +23,13 @@ export function tropaConColor(tropaId: string, partes: { lado?: number; nombre?:
   const nombre = partes.nombre === undefined ? '' : `<span class="tropa-nombre ${rareza}">${escapar(partes.nombre)}</span>`;
   return icono + nombre;
 }
+
+type EscuadraEnCarta = { tropaId: string; nombre: string };
+
+/** La carta de una escuadra puesta (guarnición, escolta): icono y nombre por rareza, `detalle` debajo y, si se puede quitar, `quitar` (el botón ✕). */
+export const cartaDeEscuadra = (s: EscuadraEnCarta, detalle: string, quitar = '', clase = ''): string =>
+  `<div class="salida-hueco lleno${clase ? ` ${clase}` : ''}"><span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span><small>${detalle}</small>${quitar}</div>`;
+
+/** Una escuadra que se puede poner (dejar en guarnición, escoltar): botón con su icono, su nombre y `detalle`; `atributos` lleva los `data-*` y, si no cabe, `disabled`. */
+export const candidataDeEscuadra = (s: EscuadraEnCarta, atributos: string, detalle: string): string =>
+  `<button class="salida-candidata" type="button" ${atributos}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${detalle}</small></span></button>`;

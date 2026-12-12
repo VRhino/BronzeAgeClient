@@ -16,7 +16,7 @@ import { ayuda } from './ayuda';
 import { miColumna } from './ejercitos';
 import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
-import { tropaConColor } from './tropaConColor';
+import { cartaDeEscuadra, candidataDeEscuadra, tropaConColor } from './tropaConColor';
 import { nombreDeHeroe } from './nombres';
 import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
 import type { Ejecutar } from './panelCarro';
@@ -98,10 +98,6 @@ const barra = (valor: number, tope: number): string => {
   const pct = tope > 0 ? Math.min(100, Math.round((valor / tope) * 100)) : 0;
   return `<div class="carro-barra carro-barra-${pct >= 100 ? 'llena' : pct >= 80 ? 'casi' : 'ok'}"><span style="width:${pct}%"></span></div>`;
 };
-
-/** Una escuadra tuya como en la guarnición de la plaza: carta con su icono y su nombre por rareza; `quitar` es el botón ✕ (Retirar). */
-const carta = (s: Escuadron, quitar: string): string =>
-  `<div class="salida-hueco lleno"><span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span><small>${s.cantidad} hombres · ${s.costeLiderazgo} pts</small>${quitar}</div>`;
 
 // ---------------------------------------------------------------- en el mapa: entrar, guarnecer, depositar y repostar a la puerta
 
@@ -199,10 +195,10 @@ function htmlGuarnicionTuya(p: ProyeccionJugador, x: AvanzadaDeMapa, acciones: b
   if (!tuyas.length && !columna.length) return '';
   return `<div class="carro-ocupacion"><strong class="heroe-sub">Tu guarnición${ayuda('avanzada:guarnicion', 'Quien reside en la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo de esta etapa. Defienden la avanzada aunque no estés y se quedan al salir; si cae en ruinas, vuelven a tu campamento.')}</strong>${cupo !== undefined ? `<span>${usado} / ${cupo}</span>` : ''}</div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
-    ${tuyas.length ? `<div class="salida-huecos">${tuyas.map((s) => carta(s, acciones ? `<button class="salida-hueco-quitar" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
+    ${tuyas.length ? `<div class="salida-huecos">${tuyas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres · ${s.costeLiderazgo} pts`, acciones ? `<button class="salida-hueco-quitar" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
     ${columna.length ? `<small class="asent-lado-nota">De tu columna:</small><div class="salida-elegir">${columna.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return `<button class="salida-candidata" type="button" data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo · Dejar</small></span></button>`;
+      return candidataDeEscuadra(s, `data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo · Dejar`);
     }).join('')}</div>` : ''}`;
 }
 
@@ -268,7 +264,7 @@ function htmlGuarnicion(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): st
   const total = filas.reduce((t, s) => t + s.escuadras, 0);
   const minutos = combate()?.reposicionMinutos;
   const deSerie = filas.length ? `<strong class="heroe-sub">De serie${ayuda('avanzada:serie', 'La avanzada trae su propia guarnición, fuera de cupo, que defiende sola. Si cae una escuadra, vuelve a los pocos minutos de mundo. Su tropa la elige el Gobernador de la plaza madre.')}</strong>
-    <div class="salida-huecos">${filas.map((s) => `<div class="salida-hueco lleno ajena"><span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: nombreDeTropa(s.tropaId, catalogo) })}</span><small>${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}</small></div>`).join('')}</div>
+    <div class="salida-huecos">${filas.map((s) => cartaDeEscuadra({ tropaId: s.tropaId, nombre: nombreDeTropa(s.tropaId, catalogo) }, `${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}`, '', 'ajena')).join('')}</div>
     ${hay !== undefined && hay < total ? `<p class="asent-lado-nota">Mermada: ${hay} de ${total}${minutos ? `; cada escuadra caída vuelve en ${minutos >= 60 ? `${n0(minutos / 60)} h` : `${minutos} min`}` : ''}.</p>` : ''}` : '';
   const tuyas = tuyasEn(p, x).length;
   const otros = Math.max(0, (x.guarnicionJugadoresIds?.length ?? 0) - tuyas);
