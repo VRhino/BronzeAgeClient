@@ -12,7 +12,7 @@ import { confirmar } from './dialogo';
 import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeTropa } from './ejercitos';
 import { claveDeRareza } from './fichaCombate';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { cablearValorar, htmlLugares, htmlValorar, insigniaDeRango, miPosicion, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlSelect, textoDeObjetivo } from './mercenarios';
 import { pintarLoQueDecides } from './mercenarioDecide';
 import { tieneQueDecidir } from './mercenarioDecideReglas';
@@ -150,7 +150,7 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const mermadas = (c.escuadras ?? []).filter((x) => x.precioReponer !== undefined);
   const tropa = c.precioReponerTodo === undefined ? '' : `<div class="seq-seccion">Tropa${ayuda('base:reponer', 'Completas con tus monedas las escuadras de tu mercenario. Pagas todo o no se repone nada.')}</div>
     ${mermadas.length > 1 ? `<div class="seq-renovar"><button type="button" class="seq-ficha" data-seq-reponer="${id}"${sinMonedas(c.precioReponerTodo)}>Reponer todo${conPrecio(c.precioReponerTodo)}</button></div>` : ''}
-    ${mermadas.map((x) => `<div class="seq-fila"><span>${iconoTropa(x.tropaId, 24)}</span><span>${e(nombreDeTropa(x.tropaId))}</span><div class="seq-barra"><i style="width:${x.unidades ? Math.min(100, (x.cantidad / x.unidades) * 100).toFixed(1) : 0}%"></i></div><span>${x.cantidad}/${x.unidades}</span><button type="button" class="seq-ficha" data-seq-reponer="${id}" data-escuadra="${e(x.id)}"${sinMonedas(x.precioReponer)}>Reponer${conPrecio(x.precioReponer)}</button></div>`).join('')}`;
+    ${mermadas.map((x) => `<div class="seq-fila"><span>${tropaConColor(x.tropaId, { lado: 24 })}</span><span>${tropaConColor(x.tropaId, { nombre: nombreDeTropa(x.tropaId) })}</span><div class="seq-barra"><i style="width:${x.unidades ? Math.min(100, (x.cantidad / x.unidades) * 100).toFixed(1) : 0}%"></i></div><span>${x.cantidad}/${x.unidades}</span><button type="button" class="seq-ficha" data-seq-reponer="${id}" data-escuadra="${e(x.id)}"${sinMonedas(x.precioReponer)}>Reponer${conPrecio(x.precioReponer)}</button></div>`).join('')}`;
   const j = juntos(p, c);
   const panelBtn = (que: Panel, nombre: string) => (`<button class="btn-secondary${abierto?.id === c.mercenarioId && abierto.que === que ? ' activo' : ''}" type="button" data-seq-panel="${que}" data-merc="${id}">${nombre}</button>`);
   const juntosHtml = acabando ? '' : j
@@ -222,8 +222,8 @@ function htmlCartaEscuadra(x: EscuadraDelSequito, elegida: boolean, libre: numbe
   const cabe = elegida || x.liderazgo <= libre;
   const dato = (icono: string, valor: number | undefined, titulo: string): string => (valor === undefined ? '' : `<span class="seq-esc-dato" title="${titulo}"><i aria-hidden="true">${icono}</i>${valor}</span>`);
   return `<button type="button" class="seq-esc${t?.tier ? ` r-${claveDeRareza(t.tier)}` : ''}${elegida ? ' activo' : ''}" data-seq-escuadra="${e(x.id)}"${cabe ? '' : ' disabled title="No le queda Liderazgo para ella"'}>
-    <span class="seq-esc-cab"><span class="seq-esc-ico">${iconoTropa(x.tropaId, 34)}</span><span class="seq-esc-marca" aria-hidden="true">${elegida ? '✓' : ''}</span></span>
-    <strong class="seq-esc-nombre">${e(nombreDeTropa(x.tropaId))}</strong>
+    <span class="seq-esc-cab"><span class="seq-esc-ico">${tropaConColor(x.tropaId, { lado: 34 })}</span><span class="seq-esc-marca" aria-hidden="true">${elegida ? '✓' : ''}</span></span>
+    <strong class="seq-esc-nombre">${tropaConColor(x.tropaId, { nombre: nombreDeTropa(x.tropaId) })}</strong>
     <span class="seq-esc-sub">Nivel ${x.nivel}${x.prestada ? ' · prestada' : ''}</span>
     <span class="seq-esc-cifras"><span title="Hombres"><b>${x.cantidad}/${x.unidades}</b> hombres</span><span title="Liderazgo que ocupa"><b>${x.liderazgo}</b> ♛</span></span>
     <span class="seq-esc-datos">${dato('❤', t?.combate?.vida, 'Vida por soldado')}${dato('⚔️', t?.poderBase, 'Poder')}${dato('➹', t?.velocidad, 'Velocidad (u/min)')}</span>

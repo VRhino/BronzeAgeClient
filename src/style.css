@@ -6981,3 +6981,10 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .encargo-oro small { opacity: 0.75; }
 .encargo-oro.falta, .encargo-oro.falta b { color: var(--terracota); }
 .encargo-oro.falta small { opacity: 1; }
+
+/* El nombre de toda tropa (`tropaConColor`, ui/tropaConColor.ts) con el tono claro de su rareza en el texto, legible sobre el fondo oscuro. */
+.tropa-nombre.r-comun { color: #c9c2b0; }
+.tropa-nombre.r-pocoComun { color: #9fd49a; }
+.tropa-nombre.r-rara { color: #8fbcef; }
+.tropa-nombre.r-epica { color: #cba6ee; }
+.tropa-nombre.r-legendaria { color: #efbb6a; }

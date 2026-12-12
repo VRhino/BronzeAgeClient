@@ -15,7 +15,8 @@ import { distanciaAlBorde } from './puerta';
 import { ayuda } from './ayuda';
 import { miColumna } from './ejercitos';
 import { htmlEleccion } from './eleccion';
-import { iconoEnFila, iconoTropa } from './iconosTropa';
+import { iconoEnFila } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { chipLiderazgo } from './liderazgo';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
@@ -98,8 +99,8 @@ const barra = (valor: number, tope: number): string => {
   return `<div class="carro-barra carro-barra-${pct >= 100 ? 'llena' : pct >= 80 ? 'casi' : 'ok'}"><span style="width:${pct}%"></span></div>`;
 };
 
-const fila = (s: Escuadron, boton: string, e: Escapar): string =>
-  `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(s.nombre)}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres</span></div>${boton}</div>`;
+const fila = (s: Escuadron, boton: string): string =>
+  `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres</span></div>${boton}</div>`;
 
 // ---------------------------------------------------------------- en el mapa: entrar, guarnecer, depositar y repostar a la puerta
 
@@ -196,10 +197,10 @@ function htmlGuarnicionTuya(p: ProyeccionJugador, x: AvanzadaDeMapa, acciones: b
   if (!tuyas.length && !columna.length) return '';
   return `<div class="carro-ocupacion"><strong class="heroe-sub">Tu guarnición${ayuda('avanzada:guarnicion', 'Quien reside en la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo de esta etapa. Defienden la avanzada aunque no estés y se quedan al salir; si cae en ruinas, vuelven a tu campamento.')}</strong>${cupo !== undefined ? `<span>${usado} / ${cupo}</span>` : ''}</div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
-    ${tuyas.length ? `<div class="mapa-lista">${tuyas.map((s) => fila(s, acciones ? `<button class="btn-secondary" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}">Retirar</button>` : '', e)).join('')}</div>` : ''}
+    ${tuyas.length ? `<div class="mapa-lista">${tuyas.map((s) => fila(s, acciones ? `<button class="btn-secondary" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}">Retirar</button>` : '')).join('')}</div>` : ''}
     ${columna.length ? `<small class="asent-lado-nota">De tu columna:</small><div class="mapa-lista">${columna.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return fila(s, `<button class="btn-secondary" type="button" data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>Dejar</button>`, e);
+      return fila(s, `<button class="btn-secondary" type="button" data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>Dejar</button>`);
     }).join('')}</div>` : ''}`;
 }
 
@@ -261,7 +262,7 @@ function htmlGuarnicion(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): st
   const total = filas.reduce((t, s) => t + s.escuadras, 0);
   const minutos = combate()?.reposicionMinutos;
   const deSerie = filas.length ? `<strong class="heroe-sub">De serie${ayuda('avanzada:serie', 'La avanzada trae su propia guarnición, fuera de cupo, que defiende sola. Si cae una escuadra, vuelve a los pocos minutos de mundo. Su tropa la elige el Gobernador de la plaza madre.')}</strong>
-    <div class="mapa-lista">${filas.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(nombreDeTropa(s.tropaId, catalogo))}</strong><span>${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}</span></div></div>`).join('')}</div>
+    <div class="mapa-lista">${filas.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: nombreDeTropa(s.tropaId, catalogo) })}</strong><span>${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}</span></div></div>`).join('')}</div>
     ${hay !== undefined && hay < total ? `<p class="asent-lado-nota">Mermada: ${hay} de ${total}${minutos ? `; cada escuadra caída vuelve en ${minutos >= 60 ? `${n0(minutos / 60)} h` : `${minutos} min`}` : ''}.</p>` : ''}` : '';
   const tuyas = tuyasEn(p, x).length;
   const otros = Math.max(0, (x.guarnicionJugadoresIds?.length ?? 0) - tuyas);
@@ -294,8 +295,8 @@ export function htmlEleccionDeTropa(p: ProyeccionJugador, x: AvanzadaDeMapa, acc
   const filas = serie(x).map((s) => {
     const opciones = elige ? (catalogo ?? []).filter((t) => t.escalon === s.escalon && (recluta(t) || t.id === s.tropaId)) : [];
     const control = opciones.length > 1
-      ? htmlEleccion(`data-avanzada-tropa="${s.escalon}"`, opciones.map((t) => ({ valor: t.id, etiqueta: t.nombre, icono: iconoTropa(t.id, 32) })), s.tropaId, e, 'cartas', `Tropa del escalón ${s.escalon}`)
-      : `<strong>${e(nombreDeTropa(s.tropaId, catalogo))}</strong>`;
+      ? htmlEleccion(`data-avanzada-tropa="${s.escalon}"`, opciones.map((t) => ({ valor: t.id, etiqueta: t.nombre, icono: tropaConColor(t.id, { lado: 32 }) })), s.tropaId, e, 'cartas', `Tropa del escalón ${s.escalon}`)
+      : `<strong>${tropaConColor(s.tropaId, { nombre: nombreDeTropa(s.tropaId, catalogo) })}</strong>`;
     return `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><span>Escalón ${s.escalon} · ${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'}</span>${control}</div></div>`;
   });
   if (!filas.length) return '';

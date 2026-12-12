@@ -20,6 +20,7 @@ import { ocupacion, type Ejecutar } from './panelCarro';
 import { tropasReclutables } from '../apiCliente';
 import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 
@@ -143,7 +144,7 @@ function htmlIntegrantes(p: ProyeccionJugador, c: Ejercito, e: Escapar): string 
     return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong>${papel ? ` <em>${papel}</em>` : ''}<span>${tropa ? `${tropa.length} escuadra(s) · ${hombres} hombres` : ''}</span></div>
       ${tropa === null ? '<small class="asent-lado-nota">Su tropa no se ve desde aquí.</small>'
         : tropa.length === 0 ? '<small class="asent-lado-nota">Sin tropa.</small>'
-        : `<ul class="ejv-tropas">${tropa.map((s) => `<li class="ejv-tropa">${iconoEnFila(s.tropaId)}<strong>${e(s.nombre)}</strong><span class="ejv-tropa-dato">${s.cantidad} hombres · nivel ${s.nivel}${s.nota ? ` · ${s.nota}` : ''}</span></li>`).join('')}</ul>`}</li>`;
+        : `<ul class="ejv-tropas">${tropa.map((s) => `<li class="ejv-tropa">${iconoEnFila(s.tropaId)}<strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><span class="ejv-tropa-dato">${s.cantidad} hombres · nivel ${s.nivel}${s.nota ? ` · ${s.nota}` : ''}</span></li>`).join('')}</ul>`}</li>`;
   }).join('');
   return `<strong class="heroe-sub">Integrantes</strong><ul class="conv-integrantes">${filas}</ul>`;
 }

@@ -15,7 +15,7 @@ import type { Asentamiento } from '../tiposDominio';
 import { datosDelArbol, requisitos, ultimaEraVisible, cupoEra, eraOrd, erasOrdenadas, duracionDeEra, tecsDeEra, adoptadasEn, BRUTO, type Acc, type DatosArbol } from './arbolTecnologias';
 import { fijarDibujo, htmlTablero, montarTablero, muestraLinea, type CartaTablero, type ContextoArbol, type NodoTablero, type TipoArista } from './arbolTablero';
 import { iconoEdificio } from './iconosEdificio';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { iconoRitmo, piezaDeTropa, velocidadDePiezas } from './velocidadColumna';
 
 type Escapar = (s: string) => string;
@@ -217,7 +217,7 @@ function piezas(G: GrafoTropas, e: Escapar, icono: (tipo: string, n: number) => 
   const IC = (icono: string, n: number | undefined, titulo: string): string => `<span class="ta-rec" title="${e(titulo)}"><i aria-hidden="true">${icono}</i>${n !== undefined ? `<b>${n}</b>` : ''}<span class="ta-sr">${e(titulo)}</span></span>`;
   const ritmo = (t: TropaReclutable): string => iconoRitmo(velocidadDePiezas([piezaDeTropa(t.id)]), 11);
   const stats = (t: TropaReclutable): string => `${IC('⚔️', t.poderBase, 'Poder')}${IC(ritmo(t), t.velocidad, `Velocidad: ${t.velocidad ?? '?'} u/min`)}${IC('♛', liderazgoDe(t.escalon), 'Liderazgo que ocupa la escuadra')}`;
-  const mini = (t: TropaReclutable, n: number): string => `<span class="ta-mini-tropa" title="${e(t.nombre)}">${iconoTropa(t.id, n)}<span class="ta-sr">${e(t.nombre)}</span></span>`;
+  const mini = (t: TropaReclutable, n: number): string => `<span class="ta-mini-tropa" title="${e(t.nombre)}">${tropaConColor(t.id, { lado: n })}<span class="ta-sr">${e(t.nombre)}</span></span>`;
   const PI = (donde: string): string => (PUEBLO[donde] ? EI(PUEBLO[donde]![0], null, PUEBLO[donde]![1]) : e(donde));
   return { TN, RI, EI, IC, stats, mini, PI };
 }
@@ -354,7 +354,7 @@ export function htmlArbolDeLugar(D: DatosArbol, L: LugarDeReclutamiento, e: Esca
     const porTipo = (['hito', 'implicita', 'logro'] as const).map((tp) => [tp, cruces.filter((x) => x.tipo === tp)] as const).filter(([, l]) => l.length);
     const edificio = t.edificio === 'centroUrbano' ? EI(L.centro.icono, null, L.centro.nombre) : EI(t.edificio, t.nivelRequerido);
     cartas.push({ carril: n.carril, col: n.col!, fila: n.fila!, html: (estilo) => `<button type="button" class="ta-carta ta-tropa ${est}${t.tier ? ` r-${claveDeRareza(t.tier)}` : ''}" data-nodo="${e(id)}" style="${estilo}" aria-label="${e(t.nombre)}">
-      <span class="ta-carta-cab"><span class="ta-carta-ico">${iconoTropa(t.id, 30)}</span><span class="ta-carta-nombre">${e(t.nombre)}</span><span class="ta-medalla" aria-hidden="true">${MEDALLA[est] ?? ''}</span></span>
+      <span class="ta-carta-cab"><span class="ta-carta-ico">${tropaConColor(t.id, { lado: 30 })}</span><span class="ta-carta-nombre">${tropaConColor(t.id, { nombre: t.nombre })}</span><span class="ta-medalla" aria-hidden="true">${MEDALLA[est] ?? ''}</span></span>
       <span class="ta-carta-datos">${edificio}<span>escalón ${t.escalon}</span><span>${t.unidadesPorDefecto} ${ORIGEN_ICONO[origenDeTropa(t)]}</span></span>
       <span class="ta-carta-stats">${stats(t)}</span>
       ${porTipo.length ? `<span class="ta-carta-pide">${porTipo.map(([tp, l]) => `<span class="ta-pide">${muestraLinea(tp)}Tras ${l.map((x) => mini(G.nodos.get(x.de)!.d, 20)).join('')}${l.length === 1 ? `<span class="ta-pide-nombre">${e(corta(G.nodos.get(l[0]!.de)!.d.nombre, 26))}</span>` : ''}</span>`).join('')}</span>` : ''}
@@ -412,7 +412,7 @@ function tipTropa(d: Dibujo, id: string): string {
   const origen = origenDeTropa(t);
   const oroEsc = oroPorSoldado(t);
   const centro = t.edificio === 'centroUrbano';
-  let h = `<div class="ta-tip-cab">${iconoTropa(t.id, 34)}<div><h3>${e(t.nombre)}</h3><div class="ta-meta">${e(centro ? L.centro.nombre : `${nombreEdificio(t.edificio)} ${t.nivelRequerido}`)} · Era ${ROMANO[n.era]} · escalón ${t.escalon} · escuadra de ${t.unidadesPorDefecto} ${ORIGEN_ICONO[origen]}</div></div></div>`;
+  let h = `<div class="ta-tip-cab">${tropaConColor(t.id, { lado: 34 })}<div><h3>${tropaConColor(t.id, { nombre: t.nombre })}</h3><div class="ta-meta">${e(centro ? L.centro.nombre : `${nombreEdificio(t.edificio)} ${t.nivelRequerido}`)} · Era ${ROMANO[n.era]} · escalón ${t.escalon} · escuadra de ${t.unidadesPorDefecto} ${ORIGEN_ICONO[origen]}</div></div></div>`;
   // «Lista para reclutar» ya lo dice la medalla de la carta: la caja solo sale cuando explica qué falta.
   if (est !== 'lista') h += `<div class="ta-estado-caja ${est}">${L.caja(id, pz)}</div>`;
   // Sin Facción no hay tecnologías adoptadas que marcar.

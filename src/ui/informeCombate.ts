@@ -17,6 +17,7 @@ import type { EventoDominio } from '../tiposDominio';
 import { nombreDeHeroe } from './nombres';
 import { RECURSO_NOMBRE } from '../paletas';
 import { iconoMini } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 
 export interface BajaDeEscuadra { escuadronId: string; tropaId: string; antes: number; despues: number }
 export interface LadoDelInforme {
@@ -197,10 +198,10 @@ export function informeEntreJugadores(e: EventoDominio, heroeId: string, p?: Pro
   };
 }
 
-function tablaBajas(lado: LadoDelInforme, nombre: (b: BajaDeEscuadra) => string, e: (s: string) => string): string {
+function tablaBajas(lado: LadoDelInforme, nombre: (b: BajaDeEscuadra) => string): string {
   if (lado.bajas.length === 0) return `<p class="mapa-lista-vacia">${lado.bajasTotales ? `${lado.bajasTotales} bajas en total (sin detalle por escuadra).` : 'Sin escuadras.'}</p>`;
   return `<table class="briefing-bajas"><thead><tr><th>Escuadra</th><th>Antes</th><th>Después</th><th>Bajas</th></tr></thead><tbody>${lado.bajas
-    .map((b) => `<tr><td>${iconoMini(b.tropaId)}${e(nombre(b))}</td><td>${b.antes}</td><td>${b.despues}</td><td class="${b.antes - b.despues > 0 ? 'baja' : ''}">${b.antes - b.despues > 0 ? `−${b.antes - b.despues}` : '0'}</td></tr>`)
+    .map((b) => `<tr><td>${iconoMini(b.tropaId)}${tropaConColor(b.tropaId, { nombre: nombre(b) })}</td><td>${b.antes}</td><td>${b.despues}</td><td class="${b.antes - b.despues > 0 ? 'baja' : ''}">${b.antes - b.despues > 0 ? `−${b.antes - b.despues}` : '0'}</td></tr>`)
     .join('')}</tbody></table>`;
 }
 
@@ -231,8 +232,8 @@ export function htmlInforme(i: InformeDeCombate, p: ProyeccionJugador, e: (s: st
       <div><span>${e(i.rivalNombre)}</span><strong>Poder ${redondea(i.poderRival)}</strong><small>${i.rival ? linea(i.rival) : 'los defiende el campamento'}</small></div>
     </div>
     ${entreJugadores && i.propio.bajas.length === 0 ? '' : `<strong class="heroe-sub">Tus escuadras</strong>
-    ${tablaBajas(i.propio, mia, e)}
-    ${i.rival ? `<strong class="heroe-sub">Escuadras rivales</strong>${tablaBajas(i.rival, (b) => nombreTropa(b.tropaId), e)}` : ''}`}
+    ${tablaBajas(i.propio, mia)}
+    ${i.rival ? `<strong class="heroe-sub">Escuadras rivales</strong>${tablaBajas(i.rival, (b) => nombreTropa(b.tropaId))}` : ''}`}
     ${i.botin ? htmlBotin(i.botin, e) : ''}
     ${htmlCargaEntreJugadores(i, e)}
     ${i.carroPerdido !== undefined ? `<div class="briefing-botin derrota"><span>Pierdes del carro</span><strong>${Object.entries(i.carroPerdido).filter(([, n]) => n >= 1).map(([r, n]) => `${Math.floor(n)} ${e(RECURSO_NOMBRE[r] ?? r)}`).join(', ') || 'nada: el carro iba vacío'}</strong><small>Quedas herido: no atacas ni persigues durante 2 minutos.</small></div>` : ''}`;

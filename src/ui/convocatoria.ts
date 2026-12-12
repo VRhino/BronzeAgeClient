@@ -13,7 +13,7 @@ import { nombreDeHeroe } from './nombres';
 import { sequitoDelEjercito } from './sequitoReglas';
 import type { Ejecutar } from './panelCarro';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { ICONO_CARRETA as CARRETA } from './juegoVisual';
 import { proyeccionAlInstante, tropasReclutables } from '../apiCliente';
 import { capacidadDeCaravana, mismoSitio, nombreDeCaravana } from './panelMercado';
@@ -109,13 +109,13 @@ function htmlMiTropa(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string 
   const puestas = fijas.length + elegidas.length;
   const espacios = Math.max(ESPACIOS, puestas + (caben.length > 0 ? 1 : 0));
   const fija = (s: Escuadron): string => `<div class="salida-hueco lleno" title="${e(`${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel} · ya viene contigo, en tu columna`)}">
-      <span class="salida-hueco-icono">${iconoTropa(s.tropaId, 34)}</span>
-      <span class="salida-hueco-nombre">${e(s.nombre)}</span>
+      <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span>
+      <span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
       <small>ya vienen contigo · ${s.cantidad} hombres ${chipLiderazgo(s)}</small>
     </div>`;
   const hueco = (s: (typeof propias)[number], pos: number): string => `<div class="salida-hueco lleno quitable" role="button" tabindex="0" data-conv-quitar="${e(s.id)}" title="${e(`Puesto ${pos + 1} · ${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel} · moral ${Math.round(s.moral)} · toca para quitarla`)}">
-      <span class="salida-hueco-icono">${iconoTropa(s.tropaId, 34)}</span>
-      <span class="salida-hueco-nombre">${pos + 1}. ${e(s.nombre)}</span>
+      <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span>
+      <span class="salida-hueco-nombre">${pos + 1}. ${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
       <small>${s.cantidad} hombres ${chipLiderazgo(s)}</small>
       <span class="salida-hueco-mover"><button type="button" data-conv-mover="${e(s.id)}" data-dir="-1"${pos === 0 ? ' disabled' : ''} aria-label="Antes">‹</button><button type="button" data-conv-mover="${e(s.id)}" data-dir="1"${pos === elegidas.length - 1 ? ' disabled' : ''} aria-label="Después">›</button></span>
     </div>`;
@@ -129,7 +129,7 @@ function htmlMiTropa(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string 
   const lista = eligiendo && libres.length > 0
     ? `<div class="salida-elegir">${libres.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return `<button class="salida-candidata" type="button" data-conv-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${iconoTropa(s.tropaId, 26)}<span><strong>${e(s.nombre)}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo</small></span></button>`;
+      return `<button class="salida-candidata" type="button" data-conv-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo</small></span></button>`;
     }).join('')}</div>`
     : '';
   return `<div class="salida-tropa-cab">
@@ -313,7 +313,7 @@ const ESPACIOS = 5;
 /** Un integrante: su nombre y, debajo, los iconos de la tropa que lleva. */
 function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['integrantes'][number], e: Escapar): string {
   const papel = [x.heroeId === c.liderId ? 'Líder' : '', x.heroeId === p.heroeId ? 'tú' : ''].filter(Boolean).join(' · ');
-  const iconos = x.tropas.map((t) => `<span class="conv-integrante-tropa" title="${e(`${t.nombre} · nivel ${t.nivel} · moral ${Math.round(t.moral)} · ${t.cantidad} hombres`)}">${iconoTropa(t.tropaId, 26)}</span>`).join('');
+  const iconos = x.tropas.map((t) => `<span class="conv-integrante-tropa" title="${e(`${t.nombre} · nivel ${t.nivel} · moral ${Math.round(t.moral)} · ${t.cantidad} hombres`)}">${tropaConColor(t.tropaId, { lado: 26 })}</span>`).join('');
   // De las escuadras ajenas solo se conoce su tropa (`tropaIds`); el nombre sale del catálogo.
   const conocidas = new Set(x.tropas.map((t) => t.escuadronId));
   const catalogo = tropasReclutables() ?? [];
@@ -321,7 +321,7 @@ function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['
     const tropaId = x.tropaIds[i];
     if (conocidas.has(id) || !tropaId) return [];
     const nombre = catalogo.find((t) => t.id === tropaId)?.nombre ?? tropaId;
-    return [`<span class="conv-integrante-tropa" title="${e(nombre)}">${iconoTropa(tropaId, 26)}</span>`];
+    return [`<span class="conv-integrante-tropa" title="${e(nombre)}">${tropaConColor(tropaId, { lado: 26 })}</span>`];
   }).join('');
   return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong>${papel ? ` <em>${papel}</em>` : ''}<span>${x.escuadronIds.length} escuadra(s)${x.tropas.length > 0 ? ` · ${hombres(x)} hombres` : ''}</span></div>
     <div class="conv-integrante-tropas">${iconos + ajenas || '<small>Sin tropa</small>'}</div></li>`;

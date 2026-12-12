@@ -8,7 +8,7 @@
 // El cupo es por héroe y en Liderazgo (`Asentamiento.cupoGuarnicion`, el mismo de visita). La guarnición defiende en un asedio y no sale, ni escolta, ni ataca.
 import type { Escuadron } from '../tiposDominio';
 import type { ContextoPlaza, SubpestanaPlaza } from './ganchos';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { mostrar as mostrarAviso } from './avisos';
 import { columnaALaPuerta, miColumna, nombreDeTropa } from './ejercitos';
 import { nombreDeHeroe } from './nombres';
@@ -53,13 +53,13 @@ function html(c: ContextoPlaza): string {
 
   const huecos = [
     ...mias.map((s) => `<div class="salida-hueco lleno" title="${e(`${s.nombre} · ${s.cantidad} hombres`)}">
-        <span class="salida-hueco-icono">${iconoTropa(s.tropaId, 34)}</span><span class="salida-hueco-nombre">${e(s.nombre)}</span>
+        <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
         <small>Tuya${s.contenedor.tipo === 'plaza' ? ' · de visita' : ''} · ${s.cantidad} hombres · ${s.costeLiderazgo} pts</small>
         ${dentroDe(c) || resideAqui || aLaPuertaDe(c) ? `<button class="salida-hueco-quitar" type="button" data-guarnicion-retirar="${e(s.id)}" title="${s.contenedor.tipo === 'plaza' || aLaPuertaDe(c) ? 'Recogerla a tu columna' : 'Sacarla al campamento'}" aria-label="Sacar ${e(s.nombre)}">✕</button>` : ''}
       </div>`),
     ...ajenas.map(({ info }) => info
       ? `<div class="salida-hueco lleno ajena" title="${e(`${nombreDeTropa(info.tropaId)} · ${info.cantidad} hombres · de ${nombreDeHeroe(p, info.heroeId)}`)}">
-          <span class="salida-hueco-icono">${iconoTropa(info.tropaId, 34)}</span><span class="salida-hueco-nombre">${e(nombreDeTropa(info.tropaId))}</span>
+          <span class="salida-hueco-icono">${tropaConColor(info.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(info.tropaId, { nombre: nombreDeTropa(info.tropaId) })}</span>
           <small>${info.cantidad} hombres · de <strong class="guarnicion-dueno">${e(nombreDeHeroe(p, info.heroeId))}</strong></small></div>`
       : '<div class="salida-hueco lleno ajena"><span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span class="salida-hueco-nombre">Escuadra</span><small>De otro héroe</small></div>'),
   ];
@@ -67,7 +67,7 @@ function html(c: ContextoPlaza): string {
 
   const lista = abierta ? `<div class="salida-elegir">${candidatas.map((s) => {
     const cabe = s.costeLiderazgo <= libre;
-    return `<button class="salida-candidata" type="button" data-guarnicion-asignar="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} pts"`}>${iconoTropa(s.tropaId, 26)}<span><strong>${e(s.nombre)}</strong><small>${s.cantidad} hombres · <span class="${cabe ? '' : 'falta'}">${s.costeLiderazgo} de Liderazgo</span></small></span></button>`;
+    return `<button class="salida-candidata" type="button" data-guarnicion-asignar="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} pts"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres · <span class="${cabe ? '' : 'falta'}">${s.costeLiderazgo} de Liderazgo</span></small></span></button>`;
   }).join('')}</div>` : '';
 
   const total = mias.length + ajenas.length;

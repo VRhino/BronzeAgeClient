@@ -4,7 +4,10 @@
 import { describe, expect, test } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { EventoDominio } from '../src/tiposDominio';
-import { htmlInforme, informeDeEvento } from '../src/ui/informeCombate';
+
+// `apiCliente` lee `location` al cargar (el informe pinta el nombre de la tropa con el color de su rareza)
+(globalThis as Record<string, unknown>).location = { protocol: 'http:', host: 'x', hostname: 'x', search: '' };
+const { htmlInforme, informeDeEvento } = await import('../src/ui/informeCombate');
 
 const esc = (s: string): string => s;
 const proyeccion = (o: Record<string, unknown> = {}): ProyeccionJugador => ({

@@ -6,7 +6,7 @@
 import type { ProyeccionJugador } from '../apiCliente';
 import type { ContratoMercenario } from '../tiposDominio';
 import { ayuda } from './ayuda';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { nombreDeHeroe } from './nombres';
 import { juntos } from './sequitoReglas';
 import { htmlConvocatoriasAbiertas } from './convocatoria';
@@ -34,7 +34,7 @@ function htmlConContigo(p: ProyeccionJugador, van: ContratoMercenario[], e: Esca
     <ul class="conv-integrantes">${van.map((c) => {
       const escuadras = c.escuadras ?? [];
       return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><span>${escuadras.reduce((t, x) => t + x.cantidad, 0)} hombres</span>${plaza ? `<button class="btn-secondary" type="button" data-salida-seq-quitar="${e(c.mercenarioId)}" data-plaza="${e(plaza)}">Quitar</button>` : ''}</div>
-        <div class="conv-integrante-tropas">${escuadras.map((x) => `<span class="conv-integrante-tropa" title="${e(`${x.cantidad} hombres · nivel ${x.nivel}`)}">${iconoTropa(x.tropaId, 26)}</span>`).join('') || '<small>Sin tropa</small>'}</div></li>`;
+        <div class="conv-integrante-tropas">${escuadras.map((x) => `<span class="conv-integrante-tropa" title="${e(`${x.cantidad} hombres · nivel ${x.nivel}`)}">${tropaConColor(x.tropaId, { lado: 26 })}</span>`).join('') || '<small>Sin tropa</small>'}</div></li>`;
     }).join('')}</ul>`;
 }
 

@@ -20,6 +20,7 @@ import { fuentesDePago, type PagarCon } from './columnaQuePaga';
 import { htmlEleccion } from './eleccion';
 import type { InformeDeCombate } from './informeCombate';
 import { iconoEnFila } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { chipsDeCoste } from './juegoVisual';
 import { chipLiderazgo } from './liderazgo';
 import { estadoCliente } from './estadoCliente';
@@ -297,7 +298,7 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
       <span class="base-orden"><button class="btn-secondary" type="button" data-base-mover="${i}" data-dir="-1" aria-label="Subir ${e(s.nombre)}"${i === 0 ? ' disabled' : ''}>↑</button><button class="btn-secondary" type="button" data-base-mover="${i}" data-dir="1" aria-label="Bajar ${e(s.nombre)}"${i === escuadras.length - 1 ? ' disabled' : ''}>↓</button></span>
       ${iconoEnFila(s.tropaId)}
       <div class="base-escuadra-cuerpo">
-        <strong>${e(s.nombre)} ${chipLiderazgo(s)}${s.prestada ? ' <em class="heroe-marca">prestada</em>' : ''}${s.enGuarnicion ? ' <em class="heroe-marca">en guarnición</em>' : ''}${defiende ? ' <em class="heroe-marca">defiende</em>' : ''}</strong>
+        <strong>${tropaConColor(s.tropaId, { nombre: s.nombre })} ${chipLiderazgo(s)}${s.prestada ? ' <em class="heroe-marca">prestada</em>' : ''}${s.enGuarnicion ? ' <em class="heroe-marca">en guarnición</em>' : ''}${defiende ? ' <em class="heroe-marca">defiende</em>' : ''}</strong>
         <span class="base-hombres"><span class="obra-barra"><i style="width:${pct}%"></i></span><b>${s.cantidad}/${tope}</b> hombres · moral ${Math.round(s.moral)}</span>
         <span class="base-esc-progreso">${htmlExperienciaEscuadra(s)}${htmlSelectorFormacion(s, permitidas, e)}</span>
         <span class="base-sitio">📍 ${e(dondeEstaLaEscuadra(p, s))}</span>
