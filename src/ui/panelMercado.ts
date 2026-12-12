@@ -17,7 +17,8 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { chipLiderazgo } from './liderazgo';
 import type { Ejecutar } from './panelCarro';
 import { iconoCarro, iconoEdificio } from './iconosEdificio';
-import { iconoEnFila, iconoTropa } from './iconosTropa';
+import { iconoEnFila } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { cablearEncargo, htmlEncargo, motivoSinEncargo } from './encargoCaravana';
 import { destinosDeCaravanaSimple } from './comercioEntreFacciones';
 import { mostrar as mostrarAviso } from './avisos';
@@ -294,7 +295,7 @@ function huecoAjeno(p: ProyeccionJugador, info: { tropaId: string; cantidad: num
   if (!info) return '<div class="salida-hueco lleno ajena"><span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span class="salida-hueco-nombre">Escuadra</span><small>De otro héroe</small></div>';
   const tropa = nombreDeTropa(info.tropaId), heroe = nombreDeHeroe(p, info.heroeId);
   return `<div class="salida-hueco lleno ajena" title="${e(`${tropa} · ${info.cantidad} hombres · de ${heroe}`)}">
-    <span class="salida-hueco-icono">${iconoTropa(info.tropaId, 34)}</span><span class="salida-hueco-nombre">${e(tropa)}</span>
+    <span class="salida-hueco-icono">${tropaConColor(info.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(info.tropaId, { nombre: tropa })}</span>
     <small>${info.cantidad} hombres · de <strong class="guarnicion-dueno">${e(heroe)}</strong></small></div>`;
 }
 
@@ -349,14 +350,14 @@ export function escolta(c: Caravana, p: ProyeccionJugador, reside: boolean, para
         : candidatas.every((s) => s.costeLiderazgo > libre) ? `No cabe ninguna: quedan ${Math.max(0, libre)} pts.` : null;
   const abierta = motivo === null && escoltaAbierta.has(c.id);
   const cedidasHtml = cedidas.length > 0
-    ? `<div class="mapa-lista">${cedidas.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(s.nombre)}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres</span></div>${parada ? `<button class="btn-secondary" type="button" data-quitar-escolta="${e(s.id)}" data-caravana="${e(c.id)}">Retirar</button>` : ''}</div>`).join('')}</div>`
+    ? `<div class="mapa-lista">${cedidas.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres</span></div>${parada ? `<button class="btn-secondary" type="button" data-quitar-escolta="${e(s.id)}" data-caravana="${e(c.id)}">Retirar</button>` : ''}</div>`).join('')}</div>`
     : '<p class="asent-lado-nota">No has cedido ninguna escuadra.</p>';
   const libresHtml = candidatas.map((s) => {
     const cabe = s.costeLiderazgo <= libre;
-    return `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(s.nombre)}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres${cabe ? '' : ` · no cabe: quedan ${Math.max(0, libre)} pts`}</span></div><button class="btn-secondary" type="button" data-ceder-escolta="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ' disabled'}>Ceder</button></div>`;
+    return `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres${cabe ? '' : ` · no cabe: quedan ${Math.max(0, libre)} pts`}</span></div><button class="btn-secondary" type="button" data-ceder-escolta="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ' disabled'}>Ceder</button></div>`;
   }).join('');
   const conDueno = deOtrosLista.filter((x) => x.info);
-  const otrosHtml = conDueno.length ? `<small class="asent-lado-nota">De otros héroes:</small><div class="mapa-lista">${conDueno.map(({ info }) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(info!.tropaId)}<div><strong>${e(nombreDeTropa(info!.tropaId))}</strong><span>${info!.cantidad} hombres · de <strong class="guarnicion-dueno">${e(nombreDeHeroe(p, info!.heroeId))}</strong></span></div></div>`).join('')}</div>` : '';
+  const otrosHtml = conDueno.length ? `<small class="asent-lado-nota">De otros héroes:</small><div class="mapa-lista">${conDueno.map(({ info }) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(info!.tropaId)}<div><strong>${tropaConColor(info!.tropaId, { nombre: nombreDeTropa(info!.tropaId) })}</strong><span>${info!.cantidad} hombres · de <strong class="guarnicion-dueno">${e(nombreDeHeroe(p, info!.heroeId))}</strong></span></div></div>`).join('')}</div>` : '';
   const otros = conDueno.length ? '' : deOtros > 0 ? `Otros residentes han cedido ${deOtros} pts.`
     : !c.escoltaLiderazgo && ajenas > 0 ? `Además van ${ajenas === 1 ? '1 escuadra' : `${ajenas} escuadras`} de otros residentes: la barra no cuenta su coste y el servidor sí.` : '';
   return `<div class="caravana-seccion-cab"><strong class="heroe-sub">Escolta</strong><button class="btn-secondary btn-chico" type="button" data-escolta-abrir="${e(c.id)}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>${abierta ? '▾' : '＋'} Añadir escolta</button></div>
@@ -602,7 +603,7 @@ function escoltaEnHuecos(c: Caravana, p: ProyeccionJugador, a: Asentamiento, fue
   const abierta = escoltaAbierta.has(c.id) && candidatas.length > 0;
   const huecos = [
     ...cedidas.map((s) => `<div class="salida-hueco lleno" title="${e(`${s.nombre} · ${s.cantidad} hombres`)}">
-        <span class="salida-hueco-icono">${iconoTropa(s.tropaId, 34)}</span><span class="salida-hueco-nombre">${e(s.nombre)}</span>
+        <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
         <small>Tuya · ${s.cantidad} hombres ${chipLiderazgo(s)}</small>
         ${editable ? `<button class="salida-hueco-quitar" type="button" data-quitar-escolta="${e(s.id)}" data-caravana="${e(c.id)}" title="Retirarla" aria-label="Retirar ${e(s.nombre)}">✕</button>` : ''}
       </div>`),
@@ -611,7 +612,7 @@ function escoltaEnHuecos(c: Caravana, p: ProyeccionJugador, a: Asentamiento, fue
   if (editable && caben.length > 0) huecos.push(`<button class="salida-hueco mas${abierta ? ' activo' : ''}" type="button" data-escolta-mas="${e(c.id)}" title="Ceder una escuadra ${fuente.de === 'columna' ? 'de tu columna' : 'de tu campamento'}" aria-label="Ceder una escuadra">+</button>`);
   const lista = abierta ? `<div class="salida-elegir">${candidatas.map((s) => {
     const cabe = s.costeLiderazgo <= libre;
-    return `<button class="salida-candidata" type="button" data-ceder-escolta="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} pts"`}>${iconoTropa(s.tropaId, 26)}<span><strong>${e(s.nombre)}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo</small></span></button>`;
+    return `<button class="salida-candidata" type="button" data-ceder-escolta="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} pts"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
   }).join('')}</div>` : '';
   const deOtros = Math.max(0, usado - mias);
   return `<div class="caravana-seccion">

@@ -6,7 +6,7 @@
 import type { ProyeccionJugador } from '../apiCliente';
 import type { ContratoMercenario } from '../tiposDominio';
 import { ayuda } from './ayuda';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { nombreDeHeroe } from './nombres';
 import { juntos } from './sequitoReglas';
 import { htmlConvocatoriasAbiertas } from './convocatoria';
@@ -21,9 +21,21 @@ const eleccion: { ejercito: boolean; politica: Politica } = { ejercito: false, p
 
 export interface Seleccion { escuadronIds: string[]; carga: Record<string, number> }
 
+const esContigo = (p: ProyeccionJugador, c: ContratoMercenario): boolean => c.orden?.tipo === 'unirse' && c.orden.objetivo?.campo === 'heroeId' && c.orden.objetivo.id === p.heroeId;
 /** Los de tu Séquito con la orden «Contigo» que están contigo aquí dentro: al salir, el motor los suma a tu columna y la hace ejército (`sequito/contigo.rs`). */
-export const contigoAlSalir = (p: ProyeccionJugador): ContratoMercenario[] =>
-  (p.heroe.sequito ?? []).filter((c) => c.orden?.tipo === 'unirse' && c.orden.objetivo?.campo === 'heroeId' && c.orden.objetivo.id === p.heroeId && juntos(p, c));
+export const contigoAlSalir = (p: ProyeccionJugador): ContratoMercenario[] => (p.heroe.sequito ?? []).filter((c) => esContigo(p, c) && juntos(p, c));
+/** Los de tu Séquito contigo aquí dentro que no van «Contigo»: se pueden añadir (los que quitaste, o los que nunca llevaste). */
+export const paraAnadirAlSalir = (p: ProyeccionJugador): ContratoMercenario[] => (p.heroe.sequito ?? []).filter((c) => !esContigo(p, c) && juntos(p, c));
+
+/** «Tu Séquito aquí»: una carta por mercenario que no va «Contigo», con «Añadir» (la orden «Contigo» de Tu Séquito). */
+function htmlParaAnadir(p: ProyeccionJugador, lista: ContratoMercenario[], e: Escapar): string {
+  if (lista.length === 0) return '';
+  return `<strong class="heroe-sub">Tu Séquito aquí${ayuda('salida:anadir', 'Los de tu Séquito que están contigo en este lugar y no van «Contigo». Añádelos y salen contigo, en ejército.')}</strong>
+    <ul class="conv-integrantes">${lista.map((c) => {
+      const escuadras = c.escuadras ?? [];
+      return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><span>${escuadras.reduce((t, x) => t + x.cantidad, 0)} hombres</span><button class="btn-secondary" type="button" data-salida-seq-anadir="${e(c.mercenarioId)}">Añadir</button></div></li>`;
+    }).join('')}</ul>`;
+}
 
 /** «Sales en ejército con»: una carta por mercenario «Contigo», con «Quitar» si se le puede dejar guardando la plaza en la que estáis (tuya o de tu Facción). */
 function htmlConContigo(p: ProyeccionJugador, van: ContratoMercenario[], e: Escapar): string {
@@ -34,7 +46,7 @@ function htmlConContigo(p: ProyeccionJugador, van: ContratoMercenario[], e: Esca
     <ul class="conv-integrantes">${van.map((c) => {
       const escuadras = c.escuadras ?? [];
       return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><span>${escuadras.reduce((t, x) => t + x.cantidad, 0)} hombres</span>${plaza ? `<button class="btn-secondary" type="button" data-salida-seq-quitar="${e(c.mercenarioId)}" data-plaza="${e(plaza)}">Quitar</button>` : ''}</div>
-        <div class="conv-integrante-tropas">${escuadras.map((x) => `<span class="conv-integrante-tropa" title="${e(`${x.cantidad} hombres · nivel ${x.nivel}`)}">${iconoTropa(x.tropaId, 26)}</span>`).join('') || '<small>Sin tropa</small>'}</div></li>`;
+        <div class="conv-integrante-tropas">${escuadras.map((x) => `<span class="conv-integrante-tropa" title="${e(`${x.cantidad} hombres · nivel ${x.nivel}`)}">${tropaConColor(x.tropaId, { lado: 26 })}</span>`).join('') || '<small>Sin tropa</small>'}</div></li>`;
     }).join('')}</ul>`;
 }
 
@@ -44,6 +56,7 @@ export function htmlSalidaComoEjercito(p: ProyeccionJugador, e: Escapar): string
   return `<div class="salida-ejercito">
     <strong class="heroe-sub">Cómo sales${ayuda('salida:modo', '<strong>Columna personal</strong>: por tu cuenta, con el rumbo libre.<br><strong>Ejército</strong>: salís juntos varios héroes de tu Facción; lo dirige su Líder con clics en el mapa.<br>Para unirte a uno que se prepara, pulsa «Unirme»: sales con la tropa y la carga que marques aquí abajo. Para convocar el tuyo, elige quién puede unirse y pulsa «Convocar ejército». Un ejército espera dentro, sin límite de tiempo, hasta que su Líder pulse «Salir con el ejército» o cancele. Necesita al menos una escuadra. Un ejército lo componen ciudadanos de una sola Facción.')}</strong>
     ${van.length > 0 ? htmlConContigo(p, van, e) : '<label class="form-check"><input type="radio" name="salida-modo" value="personal" checked /> Columna personal</label>'}
+    ${htmlParaAnadir(p, paraAnadirAlSalir(p), e)}
     <label class="form-check"><input type="radio" name="salida-modo" value="ejercito" /> Ejército</label>
     <div data-salida-ejercito hidden>
       ${p.faccionId ? '' : '<p class="asent-lado-nota"><strong>No tienes Facción: nadie podrá unirse a tu ejército.</strong></p>'}
@@ -90,6 +103,9 @@ export function cablearSalidaComoEjercito(
   // el motor solo lo admite para el que se añadió a una convocatoria (`anadido`).
   raiz.querySelectorAll<HTMLButtonElement>('[data-salida-seq-quitar]').forEach((b) => b.addEventListener('click', () =>
     void enviar(b, 'ordenarMercenario', { mercenarioIds: [b.dataset.salidaSeqQuitar], tipo: 'guardar', objetivo: { asentamientoId: b.dataset.plaza } })));
+  // Volver a añadir a uno de tu Séquito: la orden «Contigo» de Tu Séquito (`sequito.ts`).
+  raiz.querySelectorAll<HTMLButtonElement>('[data-salida-seq-anadir]').forEach((b) => b.addEventListener('click', () =>
+    void enviar(b, 'ordenarMercenario', { mercenarioIds: [b.dataset.salidaSeqAnadir], tipo: 'unirse', objetivo: { heroeId: p.heroeId } })));
   // En modo ejército el botón principal convoca, y el formulario de salida no llega a salir.
   boton?.addEventListener('click', (ev) => {
     if (!eleccion.ejercito) return;

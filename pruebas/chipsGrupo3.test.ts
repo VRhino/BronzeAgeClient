@@ -56,7 +56,7 @@ describe('5.9 tropa del escalón de la avanzada, en cartas de tropa', () => {
     const html = htmlEleccionDeTropa(proy(), x as never, true, e);
     expect(html).not.toContain('<select');
     expect(grupo(html, 'data-avanzada-tropa="1"')).toEqual({ forma: 'cartas', valores: ['lanceros', 'honderos'], activo: 'honderos' });
-    expect(html).toMatch(/eleccion-icono" aria-hidden="true"><svg/);
+    expect(html).toMatch(/eleccion-icono" aria-hidden="true"><span class="tropa-cuadro[^"]*"[^>]*><svg/);
   });
 });
 

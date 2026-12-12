@@ -3,12 +3,14 @@
 // (coste de Liderazgo de cada escuadra, lo que suma cada loadout, cupo y ocupación de la guarnición): aquí no se
 // decide ninguna regla, solo se suma el loadout que se está editando para avisar antes de guardar. Quien valida
 // es el backend (`heroe.invalido`).
+import { chipLiderazgo } from './liderazgo';
 import { borrarLoadout, guardarLoadout, repartirPuntos, type ProyeccionJugador, type RespuestaComando } from '../apiCliente';
 import type { AtributoHeroe, HeroeProyectado, Loadout } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { estadoCliente } from './estadoCliente';
 import { confirmar } from './dialogo';
 import { iconoEnFila } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 
 /** Manda el comando, comprueba `resultado.ok` y refresca; devuelve el mensaje de error o `null`. Lo pone `main.ts`. */
 export type Aplicar = (peticion: Promise<RespuestaComando>) => Promise<string | null>;
@@ -116,7 +118,7 @@ function renderEditor(h: HeroeProyectado, e: Escapar): string {
     <input class="asent-cargo-sel" type="text" data-campo="nombre" value="${e(b.displayName)}" placeholder="Nombre" maxlength="32" autocomplete="off" />
     <div class="mapa-lista">${
       h.escuadrones
-        .map((s) => `<label class="mapa-lista-item heroe-fila con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(s.nombre)}</strong><span>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo · ${DONDE[s.contenedor.tipo]}</span></div><input type="checkbox" data-squad="${e(s.id)}"${b.squadIds.has(s.id) ? ' checked' : ''} /></label>`)
+        .map((s) => `<label class="mapa-lista-item heroe-fila con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><span>${s.cantidad} hombres ${chipLiderazgo(s)} · ${DONDE[s.contenedor.tipo]}</span></div><input type="checkbox" data-squad="${e(s.id)}"${b.squadIds.has(s.id) ? ' checked' : ''} /></label>`)
         .join('') || '<p class="mapa-lista-vacia">No tienes escuadras: el loadout irá vacío.</p>'
     }</div>
     <label class="heroe-check"><input type="checkbox" data-campo="activo"${b.activo ? ' checked' : ''} /> Activo (defiende tu residencia)</label>

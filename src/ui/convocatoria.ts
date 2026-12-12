@@ -10,10 +10,11 @@ import { esPeticionNueva, miColumna, POLITICA } from './ejercitos';
 import { chipLiderazgo } from './liderazgo';
 import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
+import { insigniaConNivel, mercenariosParaEjercito, puedeQuitarle } from './mercenarios';
 import { sequitoDelEjercito } from './sequitoReglas';
 import type { Ejecutar } from './panelCarro';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { ICONO_CARRETA as CARRETA } from './juegoVisual';
 import { proyeccionAlInstante, tropasReclutables } from '../apiCliente';
 import { capacidadDeCaravana, mismoSitio, nombreDeCaravana } from './panelMercado';
@@ -109,13 +110,13 @@ function htmlMiTropa(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string 
   const puestas = fijas.length + elegidas.length;
   const espacios = Math.max(ESPACIOS, puestas + (caben.length > 0 ? 1 : 0));
   const fija = (s: Escuadron): string => `<div class="salida-hueco lleno" title="${e(`${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel} · ya viene contigo, en tu columna`)}">
-      <span class="salida-hueco-icono">${iconoTropa(s.tropaId, 34)}</span>
-      <span class="salida-hueco-nombre">${e(s.nombre)}</span>
+      <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span>
+      <span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
       <small>ya vienen contigo · ${s.cantidad} hombres ${chipLiderazgo(s)}</small>
     </div>`;
   const hueco = (s: (typeof propias)[number], pos: number): string => `<div class="salida-hueco lleno quitable" role="button" tabindex="0" data-conv-quitar="${e(s.id)}" title="${e(`Puesto ${pos + 1} · ${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel} · moral ${Math.round(s.moral)} · toca para quitarla`)}">
-      <span class="salida-hueco-icono">${iconoTropa(s.tropaId, 34)}</span>
-      <span class="salida-hueco-nombre">${pos + 1}. ${e(s.nombre)}</span>
+      <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span>
+      <span class="salida-hueco-nombre">${pos + 1}. ${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
       <small>${s.cantidad} hombres ${chipLiderazgo(s)}</small>
       <span class="salida-hueco-mover"><button type="button" data-conv-mover="${e(s.id)}" data-dir="-1"${pos === 0 ? ' disabled' : ''} aria-label="Antes">‹</button><button type="button" data-conv-mover="${e(s.id)}" data-dir="1"${pos === elegidas.length - 1 ? ' disabled' : ''} aria-label="Después">›</button></span>
     </div>`;
@@ -129,7 +130,7 @@ function htmlMiTropa(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string 
   const lista = eligiendo && libres.length > 0
     ? `<div class="salida-elegir">${libres.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return `<button class="salida-candidata" type="button" data-conv-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${iconoTropa(s.tropaId, 26)}<span><strong>${e(s.nombre)}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo</small></span></button>`;
+      return `<button class="salida-candidata" type="button" data-conv-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
     }).join('')}</div>`
     : '';
   return `<div class="salida-tropa-cab">
@@ -313,7 +314,7 @@ const ESPACIOS = 5;
 /** Un integrante: su nombre y, debajo, los iconos de la tropa que lleva. */
 function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['integrantes'][number], e: Escapar): string {
   const papel = [x.heroeId === c.liderId ? 'Líder' : '', x.heroeId === p.heroeId ? 'tú' : ''].filter(Boolean).join(' · ');
-  const iconos = x.tropas.map((t) => `<span class="conv-integrante-tropa" title="${e(`${t.nombre} · nivel ${t.nivel} · moral ${Math.round(t.moral)} · ${t.cantidad} hombres`)}">${iconoTropa(t.tropaId, 26)}</span>`).join('');
+  const iconos = x.tropas.map((t) => `<span class="conv-integrante-tropa" title="${e(`${t.nombre} · nivel ${t.nivel} · moral ${Math.round(t.moral)} · ${t.cantidad} hombres`)}">${tropaConColor(t.tropaId, { lado: 26 })}</span>`).join('');
   // De las escuadras ajenas solo se conoce su tropa (`tropaIds`); el nombre sale del catálogo.
   const conocidas = new Set(x.tropas.map((t) => t.escuadronId));
   const catalogo = tropasReclutables() ?? [];
@@ -321,7 +322,7 @@ function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['
     const tropaId = x.tropaIds[i];
     if (conocidas.has(id) || !tropaId) return [];
     const nombre = catalogo.find((t) => t.id === tropaId)?.nombre ?? tropaId;
-    return [`<span class="conv-integrante-tropa" title="${e(nombre)}">${iconoTropa(tropaId, 26)}</span>`];
+    return [`<span class="conv-integrante-tropa" title="${e(nombre)}">${tropaConColor(tropaId, { lado: 26 })}</span>`];
   }).join('');
   return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong>${papel ? ` <em>${papel}</em>` : ''}<span>${x.escuadronIds.length} escuadra(s)${x.tropas.length > 0 ? ` · ${hombres(x)} hombres` : ''}</span></div>
     <div class="conv-integrante-tropas">${iconos + ajenas || '<small>Sin tropa</small>'}</div></li>`;
@@ -331,10 +332,20 @@ function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['
 function htmlTuSequito(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string {
   const { van, disponibles } = sequitoDelEjercito(p.heroe, c.id);
   if (van.length + disponibles.length === 0) return '';
-  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
+  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila merc-ejercito-fila">${insigniaConNivel(p, x.mercenarioId)}<div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
   return `<strong class="heroe-sub">Tu Séquito${ayuda('convocatoria:sequito', 'Los de tu Séquito que estén contigo en este lugar pueden ir en el ejército aunque su orden no sea «Contigo». Al quitarlos vuelven a su orden anterior.')}</strong>
     ${van.map((x) => fila(x, `<button class="btn-secondary" type="button" data-conv-seq-quitar="${e(x.mercenarioId)}">Quitar</button>`)).join('')}
-    ${disponibles.map((x) => fila(x, `<button class="btn-primary" type="button" data-conv-seq-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
+    ${disponibles.map((x) => fila(x, `<button class="btn-secondary" type="button" data-conv-seq-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
+}
+
+/** «Mercenarios de la plaza» en el ejército que preparas: los disponibles presentes con «Añadir» (se unen a esta convocatoria) y los que ya van, con «Quitar». Vacío si no hay ninguno. */
+function htmlMercenariosDeLaPlaza(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string {
+  const { van, libres } = mercenariosParaEjercito(p, c);
+  if (van.length + libres.length === 0) return '';
+  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila merc-ejercito-fila">${insigniaConNivel(p, x.mercenarioId)}<div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
+  return `<strong class="heroe-sub">Mercenarios de la plaza${ayuda('convocatoria:mercenarios', 'Los mercenarios disponibles de esta plaza pueden ir en el ejército: se unen a esta convocatoria y salen con ella. Al quitarlos vuelven a estar disponibles.')}</strong>
+    ${van.map((x) => fila(x, puedeQuitarle(p, x) ? `<button class="btn-secondary" type="button" data-conv-merc-quitar="${e(x.mercenarioId)}">Quitar</button>` : '')).join('')}
+    ${libres.map((x) => fila(x, `<button class="btn-secondary" type="button" data-conv-merc-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
 }
 
 /**
@@ -352,6 +363,7 @@ export function htmlPreparacion(p: ProyeccionJugador, e: Escapar): { izquierda: 
     <strong class="heroe-sub">Integrantes</strong>
     <ul class="conv-integrantes">${c.integrantes.map((x) => htmlIntegrante(p, c, x, e)).join('')}</ul>
     ${htmlTuSequito(p, c, e)}
+    ${htmlMercenariosDeLaPlaza(p, c, e)}
     ${peticiones.length > 0 ? `<strong class="heroe-sub">Piden unirse</strong>${peticiones.map((x) => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong><span>${e(textoEnTiempoReal(x.expiraEn - p.instante))} para contestar · ${x.escuadronIds.length} escuadra(s)</span></div>
         <button class="btn-primary" type="button" data-conv-peticion="${e(x.heroeId)}" data-aceptar="si">Aceptar</button><button class="btn-secondary" type="button" data-conv-peticion="${e(x.heroeId)}" data-aceptar="no">Rechazar</button></div>`).join('')}` : ''}`;
   const derecha = `${htmlMiCarga(p, c, e) || '<p class="asent-lado-nota">No resides aquí: sales con el carro de tu columna, tal cual.</p>'}${htmlCargaDeCaravanas(p, c, e)}`;
@@ -438,6 +450,8 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
   }
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-seq-anadir]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'anadirAlEjercito', { mercenarioId: b.dataset.convSeqAnadir })));
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-seq-quitar]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'quitarDelEjercito', { mercenarioId: b.dataset.convSeqQuitar })));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-conv-merc-anadir]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'ordenarMercenario', { mercenarioIds: [b.dataset.convMercAnadir], tipo: 'unirse', objetivo: { convocatoriaId: c.id } })));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-conv-merc-quitar]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'terminarOrdenMercenario', { mercenarioIds: [b.dataset.convMercQuitar] })));
   raiz.querySelectorAll<HTMLButtonElement>('[data-conv-peticion]').forEach((b) => b.addEventListener('click', () =>
     void enviar(b, 'responderPeticionDeConvocatoria', { heroeId: p.heroeId, convocatoriaId: c.id, solicitanteId: b.dataset.convPeticion, aceptar: b.dataset.aceptar === 'si' })));
 }

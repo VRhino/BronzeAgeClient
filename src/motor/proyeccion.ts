@@ -523,13 +523,13 @@ function heroePublico(h: pb.Heroe): d.HeroePublico {
 
 function objetivoMercenario(o: ObjetivoMercenario | undefined): d.ObjetivoMercenario | undefined {
   if (!o?.tipo.case) return undefined;
-  return o.tipo.case === 'punto' ? { campo: 'punto', punto: punto(o.tipo.value) } : { campo: o.tipo.case, id: o.tipo.value };
+  return { campo: o.tipo.case, id: o.tipo.value };
 }
 
 function ordenMercenario(o: pb.OrdenMercenario): d.OrdenMercenario {
   return {
     tipo: o.tipo, objetivo: objetivoMercenario(o.objetivo), dadaPorId: o.dadaPorId, puesto: o.puesto, dadaEn: instante(o.dadaEnMs), venceEn: instante(o.venceEnMs),
-    contraFaccionId: o.contraFaccionId, unido: o.unido,
+    unido: o.unido,
   };
 }
 

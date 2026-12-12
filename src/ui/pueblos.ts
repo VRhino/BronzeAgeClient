@@ -14,7 +14,8 @@
 //   ascenso    la subida de nivel de la plaza (el nivel 2 pide un pueblo activo, aldea o extractor) se pinta en `panelCentro.ts`
 //   dentro     se entra en un pueblo activo como de visita, con la columna entera (`entrarEnPueblo` / `salirDePueblo`); dentro se gestiona con esa
 //              columna (`htmlPestanasPueblo`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
-import { bloqueDeDatos, catalogoDeCaravanas, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
+import { chipLiderazgo } from './liderazgo';
+import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { distanciaAlBorde } from './puerta';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, faccionColor } from '../paletas';
@@ -31,9 +32,8 @@ import type { ContextoFicha, ContextoPlaza, FichaMapaExtra, ObjetoBajoElClic, Su
 import { cablearEscolta, escolta, htmlMercenariosPuestos, puntosDeEscoltaDelCarro } from './panelMercado';
 import type { Ejecutar } from './panelCarro';
 import { nombreDeHeroe } from './nombres';
-import { chipLiderazgo } from './liderazgo';
 import { confirmar } from './dialogo';
-import { iconoEnFila } from './iconosTropa';
+import { cartaDeEscuadra, candidataDeEscuadra } from './tropaConColor';
 import { ICONO_CARRETA, barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, medallonNivel } from './juegoVisual';
 import { mostrar as mostrarAviso } from './avisos';
 import { cablearPuertaDeAvanzada, claveDeEtapa, faccionAmiga, iconoDeAvanzada, htmlEleccionDeTropa, madreDe, nombreDeEtapa, puertaDeAvanzada, reglasDeObra as reglasDeObraDeAvanzada } from './avanzadas';
@@ -41,8 +41,10 @@ import { htmlAccionesPuerta, type AccionPuerta, type VentanaPuerta } from './acc
 import { cablearAlmacenes, cablearAlmacenPuerta, htmlAlmacenPuerta, htmlAlmacenes, sitioDePueblo } from './almacenPuerta';
 import { tieneCargoEnPlaza } from './cargosPlaza';
 import { recursoDeExtractor } from '../motor/proyeccion';
+import { nombreDeTecnologia } from './aedas';
 import { textoComida } from './consumoPausado';
 import { olvidarEdicion } from './repintado';
+import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
 
 type Escapar = (valor: string) => string;
 
@@ -237,15 +239,22 @@ function cupo(p: ProyeccionJugador, a: Asentamiento): { usados: number; total: n
   return { usados: pueblos.length + obras.filter((o) => o.tipo !== 'mejoraAldea').length, total: total ?? null };
 }
 
-/** Nodos de piedra o mineral dentro de la zona real de la plaza que aún no tienen pueblo ni obra. */
-function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo: string; d: number }[] {
+/** Nodos de piedra o mineral dentro de la zona real de la plaza que aún no tienen pueblo ni obra. `pide`: el nombre de la tecnología que su
+ * extractor exige (del catálogo de edificios) y la Facción no ha adoptado. */
+function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo: string; d: number; pide?: string }[] {
   const zona = a.zonaReal;
   const nodos = estadoCliente.mapaCache?.mapa.nodos ?? [];
   if (!zona || zona.length < 3) return [];
   const ocupados = new Set([...(p.pueblos ?? []).map((x) => x.nodoId), ...(p.obrasDeMapa ?? []).map((o) => o.nodoId)].filter(Boolean));
+  const catalogo = bloqueDeDatos<Record<string, { requiereTecnologia?: string }>>('EDIFICIO_CATALOGO', alLlegarDatos) ?? {};
+  const tecnologiaDe = (tipo: string): string | undefined => {
+    const edificio = Object.keys(catalogo).find((k) => recursoDeExtractor(k) === tipo);
+    const tec = edificio ? catalogo[edificio]?.requiereTecnologia : undefined;
+    return tec && !(p.tecnologiasAdoptadas ?? []).includes(tec) ? nombreDeTecnologia(catalogoDeTecnologia(alLlegarDatos), tec) : undefined;
+  };
   return nodos
     .filter((n) => NODOS_EXTRAIBLES.has(n.tipo) && !ocupados.has(n.id) && dentro(n.posicion, zona))
-    .map((n) => ({ id: n.id, tipo: n.tipo, d: distancia(n.posicion, a.posicion) }))
+    .map((n) => ({ id: n.id, tipo: n.tipo, d: distancia(n.posicion, a.posicion), pide: tecnologiaDe(n.tipo) }))
     .sort((x, y) => x.d - y.d);
 }
 
@@ -517,7 +526,8 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const costeAldea = aldea1 ? sumar(aldea1.coste, pr?.costeAdicional, costeCarro()) : null;
   const nivelAldea = pr?.nivelMadreMinimo?.aldea ?? 1, nivelExtractor = pr?.nivelMadreMinimo?.extractor ?? 1;
   const libres = nivel >= nivelExtractor ? nodosLibres(p, a) : [];
-  const elegido = libres.some((n) => n.id === nodoElegido) ? nodoElegido : libres[0]?.id;
+  const abiertos = libres.filter((n) => !n.pide);
+  const elegido = abiertos.some((n) => n.id === nodoElegido) ? nodoElegido : abiertos[0]?.id;
   const anillo = anilloDeAldea(p, a);
   const sinAldea = nivel < nivelAldea;
   // El cultivo (tanda 69): trigo siempre; los demás, en cuanto una plaza de la Facción llega a su nivel. Con uno solo posible no hay nada que elegir.
@@ -526,7 +536,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const cultivos = posibles.length > 1
     ? `<div class="pueblo-cultivos" role="radiogroup" aria-label="Cultivo de la aldea">${posibles.map((c) => `<label class="pueblo-nodo pueblo-cultivo"><input type="radio" name="pueblo-cultivo" value="${c.id}" data-pueblo-cultivo${c.id === deLaAldea.id ? ' checked' : ''}><span aria-hidden="true">${RECURSO_ICONO[c.produce] ?? '🌾'}</span><b>${e(c.nombre)}</b></label>`).join('')}</div>`
     : '';
-  const sinExtractor = nivel < nivelExtractor || libres.length === 0;
+  const sinExtractor = nivel < nivelExtractor || abiertos.length === 0;
   const carta = (bloqueada: boolean, cuerpo: string): string => `<div class="pueblo-opcion${bloqueada ? ' bloqueada' : ''}">${cuerpo}</div>`;
   return `${titulo}<div class="pueblo-opciones">
     ${carta(sinAldea, `<span class="pueblo-opcion-icono" aria-hidden="true">${RECURSO_ICONO[deLaAldea.produce] ?? '🌾'}</span>
@@ -543,7 +553,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
       <small>Cantera o mina sobre un nodo libre.</small>
       ${nivel < nivelExtractor ? `<span class="anillo-opcion-pide">Desde el nivel ${nivelExtractor} de la plaza</span>`
         : libres.length === 0 ? '<span class="anillo-opcion-pide">No hay nodos de piedra ni de mineral libres en la zona</span>'
-          : `<div class="pueblo-nodos">${libres.map((n) => `<label class="pueblo-nodo"><input type="radio" name="pueblo-nodo" value="${e(n.id)}" data-pueblo-nodo${n.id === elegido ? ' checked' : ''}><span aria-hidden="true">${iconoNodo(n.tipo)}</span><b>${e(RECURSO_NOMBRE[n.tipo] ?? n.tipo)}</b><small>a ${n0(n.d)} u</small></label>`).join('')}</div>`}
+          : `<div class="pueblo-nodos">${libres.map((n) => `<label class="pueblo-nodo${n.pide ? ' bloqueada' : ''}"${n.pide ? ` title="Pide ${e(n.pide)}"` : ''}><input type="radio" name="pueblo-nodo" value="${e(n.id)}" data-pueblo-nodo${n.id === elegido ? ' checked' : ''}${n.pide ? ' disabled' : ''}><span aria-hidden="true">${iconoNodo(n.tipo)}</span><b>${e(RECURSO_NOMBRE[n.tipo] ?? n.tipo)}</b><small>a ${n0(n.d)} u</small></label>`).join('')}</div>`}
       <button class="pueblo-boton principal" type="button" data-pueblo-accion="marcar-nodo"${sinExtractor ? ' disabled' : ''}>⛏ Marcar</button>`)}
   </div>`;
 }
@@ -1190,9 +1200,6 @@ export function produce(x: PuebloDeMapa): string[] {
   return [...new Set([...(c.granjas ? [c.produce] : []), ...rebano])];
 }
 
-const fila = (s: { id: string; tropaId: string; nombre: string; cantidad: number; costeLiderazgo: number }, boton: string, e: Escapar): string =>
-  `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(s.nombre)}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres</span></div>${boton}</div>`;
-
 /** La guarnición: los de serie, la tuya (con «Retirar») y lo que puedes dejar de tu columna (con «Dejar»), dentro de tu cupo de Liderazgo. */
 function htmlGuarnicion(p: ProyeccionJugador, x: PuebloDeMapa, ciudadano: boolean, e: Escapar): string {
   const aldea = esAldea(x);
@@ -1207,13 +1214,15 @@ function htmlGuarnicion(p: ProyeccionJugador, x: PuebloDeMapa, ciudadano: boolea
   const cabecera = `<div class="carro-ocupacion"><strong class="heroe-sub">Guarnición${ayuda('pueblo:guarnicion', 'Además de los de serie, cada ciudadano de la Facción de la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo. Defienden el pueblo aunque tú no estés y se quedan al salir; vuelven solas a tu campamento si el pueblo desaparece o dejas la Facción.')}</strong>${cupo !== undefined ? `<span>tu cupo ${usado} / ${cupo}</span>` : ''}</div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
     <p class="asent-lado-nota">${serie}${deOtros ? ` y ${deOtros} escuadra(s) de otros héroes` : ''}.</p>`;
-  if (!ciudadano) return cabecera;
-  const tuyas = mias.length ? `<div class="mapa-lista">${mias.map((s) => fila(s, `<button class="btn-secondary" type="button" data-pueblo-dentro="retirar" data-escuadra="${e(s.id)}">Retirar</button>`, e)).join('')}</div>` : '';
-  const dejar = libres.length ? `<div class="mapa-lista">${libres.map((s) => {
+  // Los mercenarios del pool de la plaza madre (sin ella a la vista, ninguno).
+  const mercenarios = htmlMercenariosGuarnicion(p, p.asentamientos.find((a) => a.id === x.madreId), { campo: 'puebloId', id: x.id }, aldea ? 'la aldea' : 'el pueblo', e);
+  if (!ciudadano) return `${cabecera}${mercenarios}`;
+  const tuyas = mias.length ? `<div class="salida-huecos">${mias.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>`)).join('')}</div>` : '';
+  const dejar = libres.length ? `<div class="salida-elegir">${libres.map((s) => {
     const cabe = s.costeLiderazgo <= libre;
-    return fila(s, `<button class="btn-secondary" type="button" data-pueblo-dentro="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>Dejar</button>`, e);
+    return candidataDeEscuadra(s, `data-pueblo-dentro="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Dejar`);
   }).join('')}</div>` : '<p class="asent-lado-nota">Tu columna no trae escuadras que dejar.</p>';
-  return `${cabecera}${tuyas}<strong class="heroe-sub">De tu columna</strong>${dejar}`;
+  return `${cabecera}${tuyas}<strong class="heroe-sub">De tu columna</strong>${dejar}${mercenarios}`;
 }
 
 /** Escolta del carro de acarreo desde dentro: escuadras de tu columna, con el carro parado aquí. */
@@ -1233,10 +1242,10 @@ function htmlEscoltaDentro(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
   return `<div class="carro-ocupacion"><strong class="heroe-sub">Escolta del carro${ayuda('pueblo:escolta', 'Cede escuadras de tu columna al carro de acarreo mientras está parado aquí: viajan con él a la plaza y vuelven. El cupo de escolta, en Liderazgo, es el del Mercado de la plaza madre o, si no tiene, el del primer nivel. «Retirar» las devuelve a tu columna.')}</strong><span>${cupo !== undefined ? `cupo ${usado} / ${cupo}` : madre ? 'la madre no tiene Mercado: sin cupo' : 'cupo desconocido'}</span></div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
     <p class="asent-lado-nota">${cedidas.length + otros ? `${cedidas.length + otros} escuadra(s) de escolta${otros ? `, ${otros} de otros héroes` : ''}` : 'Sin escolta'}.${parada ? '' : ' Solo se cambia con el carro parado aquí.'}</p>
-    ${cedidas.length ? `<div class="mapa-lista">${cedidas.map((s) => fila(s, parada ? `<button class="btn-secondary" type="button" data-pueblo-dentro="quitar-escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}">Retirar</button>` : '', e)).join('')}</div>` : ''}
-    ${parada && libres.length ? `<div class="mapa-lista">${libres.map((s) => {
+    ${cedidas.length ? `<div class="salida-huecos">${cedidas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, parada ? `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="quitar-escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}" title="Devolverla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
+    ${parada && libres.length ? `<div class="salida-elegir">${libres.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return fila(s, `<button class="btn-secondary" type="button" data-pueblo-dentro="escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} de Liderazgo"`}>Escoltar</button>`, e);
+      return candidataDeEscuadra(s, `data-pueblo-dentro="escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Escoltar`);
     }).join('')}</div>` : ''}`;
 }
 
@@ -1377,6 +1386,7 @@ export function cablearInteriorPueblo(raiz: HTMLElement, p: ProyeccionJugador, x
     b.disabled = false;
     if (error) error.textContent = mensaje ?? '';
   };
+  cablearMercenariosGuarnicion(raiz, { campo: 'puebloId', id: x.id }, ejecutar, (m) => { if (error) error.textContent = m ?? ''; });
   raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-pestana]').forEach((b) => b.addEventListener('click', () => { pestanaPueblo = b.dataset.puebloPestana as PestanaPueblo; alCargar(); }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-dentro]').forEach((b) => b.addEventListener('click', () => {
     const escuadronIds = b.dataset.escuadra ? [b.dataset.escuadra] : [];

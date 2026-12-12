@@ -3,6 +3,37 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.13] — 2026-12-12 · Mercenarios sin orden: se contratan sin objetivo, quedan disponibles y se les quita la orden con «Terminar» · proto c4b1ce9 (contrato 0.59.0), el motor lo cambia a la vez
+
+Novedades:
+- Al contratar a un mercenario ya no eliges a qué se dedica ni a qué apunta: solo el plazo (1, 3 o 7 días), permanente o «Para mí».
+- Los mercenarios contratados para la plaza llegan libres y disponibles: defienden la plaza si la atacan, y si se alejan, vuelven solos a ella.
+- En «Contratados» cada mercenario dice qué está haciendo: Disponible, Volviendo a la plaza, Guarnición de un lugar, Escolta de una caravana, En el ejército de alguien o Atacando bandidos.
+- Un mercenario con tarea tiene el botón «Terminar»: la deja y queda disponible. Ya no están Guardar, Atacar ni Unirse en su carta.
+- Los disponibles tienen «Atacar bandidos»: se abre el mapa y, al tocar un campamento de bandidos, va a por él.
+- En la Guarnición de la plaza, de los pueblos, las aldeas y las avanzadas salen los mercenarios disponibles para ponerlos a guardar y los que ya guardan, con su ✕ para quitarlos.
+- Las caravanas admiten como escolta a los disponibles que están en la plaza.
+- Al preparar un ejército en Salir al mundo puedes añadir a los mercenarios disponibles de la plaza, y quitarlos.
+- «Solo disponibles» enseña a los que no tienen tarea.
+
+- `ui/mercenarios.ts`: `TRABAJO` = temporal | permanente | servicio_personal, `ADMITE` y `TIPOS_ORDEN` sin `ir_a`; fuera `TRABAJOS`, `ORDENES_QUE_SE_DAN`, `objetivosAtacables`, `objetivosDe`, `htmlFilaDeOrden`, `data-merc-tipo`/`data-merc-ordenar` y los objetivos del tablón. `contratarMercenario` sin `objetivo` (temporal y «Para mí» con `plazoDias`, permanente con `residenciaAsentamientoId`). `esDisponible`, `actividadDeMercenario`, `puedeTerminar` («Terminar» → `terminarOrdenMercenario`), «Atacar bandidos» (`selectorDePunto` del mapa, `ordenarMercenario` atacar al campamento tocado), `mercenariosParaEjercito`. `ordenesPosibles(yo, c, caravana)`: el Maestro de Caravanas solo manda guardar sobre una caravana. Guarnición con «Quitar» (se quita el `shortcut:`), escolta con `ubicacion` del pool, `ui/convocatoria.ts` «Mercenarios de la plaza» (`ordenarMercenario` unirse a la convocatoria). `main.ts` pasa el selector de punto a la ventana Mercenarios. `src/contrato/gen` regenerado desde c4b1ce9. Pruebas: `mercenariosPlaza`, `mercenariosDisponibles`, `ordenes`, `sequito`.
+
+## [0.261.12] — 2026-12-12 · Detalles de mercenarios, tropas con su color, Territorio y loadout · sin cambio de motor ni contrato
+
+Novedades:
+- Cada tropa se ve con el color de su rareza en todas las ventanas donde sale: su nombre y el cuadro de su icono.
+- En Territorio, los nodos cuyo pueblo pide una tecnología que tu Facción aún no tiene salen apagados; al pasar por encima dicen cuál falta (por ahora, el hierro).
+- Guardar un loadout desde Salir al mundo ya no avisa de que no cabe en tu Liderazgo cuando sí cabe: guarda solo la tropa que tienes ahí.
+- En Salir al mundo puedes volver a añadir a los de tu Séquito que están contigo y no te acompañan.
+- En el Séquito y en la ventana Mercenarios ya no está «Ir a»: quedan «Contigo» y «Guardar».
+- Los mercenarios que van contigo ya no salen como disponibles en otras ventanas.
+- Los mercenarios contratados de la plaza se pueden poner a guardar desde la Guarnición de la plaza, de sus pueblos, aldeas y avanzadas, con la insignia de su rango y su nivel; siguen pudiendo escoltar caravanas.
+- La pestaña «Contratados» de la ventana Mercenarios: cada mercenario con sus propios botones (Guardar, Atacar, Unirse), un buscador por nombre, verlos por duración, nombre o nivel, y «Solo disponibles».
+- La guarnición de las avanzadas enseña su tropa en cartas, como la de la plaza.
+- Los mercenarios de la región se contratan ahora en la ventana Mercenarios de la plaza (pestaña «Contratar», con la Taberna activa); la Taberna queda para sus informes.
+
+- `ui/tropaConColor.ts` nuevo: icono en un cuadro del color de su rareza (`.tropa-cuadro.r-*`) y nombre con su rareza (`.tropa-nombre.r-*`), usado en todas las ventanas con tropa. `ui/pueblos.ts` `nodosLibres` cruza `requiereTecnologia` del catálogo con `tecnologiasAdoptadas`. `ui/ventanaSalida.ts` guarda el loadout solo con `sel.ids`. `ui/salidaComoEjercito.ts` «Tu Séquito aquí» con «Añadir» (`ordenarMercenario` unirse). `ui/sequito.ts` y `ui/mercenarios.ts` sin «Ir a». `ui/sequitoReglas.ts` `estaContigo` filtra el pool, la escolta y la guarnición; `ui/mercenarios.ts` `mercenariosParaGuarnicion` y sección «Mercenarios» en `ui/panelGuarnicion.ts` con `insigniaConNivel` y `htmlMercenariosGuarnicion` (también en `ui/pueblos.ts` y `ui/avanzadas.ts`, pool de la plaza madre, sin Séquito ni cedidos); pestaña «Contratados» con órdenes por carta, buscador, orden y filtro. `main.ts`: ventana Mercenarios con pestañas «Contratar»/«Mercenarios»; Taberna solo Intel. Pruebas: `tropaConColor`, `nodosSinTecnologia`, `guardarLoadoutDeSalida`, `salidaSequito`, `mercenariosDisponibles`, `sequito`, `mercenariosPlaza`.
+
 ## [0.261.11] — 2026-12-11 · Pruebas, bloque cliente/motor: título de las misiones, carga real del ejército, llamar a casa a una caravana y fundar con mudanza · motor nucleo 0.99.0, contrato 0.58.0
 
 Novedades:

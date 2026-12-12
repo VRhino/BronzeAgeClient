@@ -8,6 +8,7 @@
 // Guarnecer, retirar, depositar y repostar se hacen dentro, con la columna con la que se entró, o a la puerta, desde la ficha del mapa; elegir la
 // tropa, el Gobernador de la madre dentro de ella o de la avanzada (motor 0e283fb, cliente 0.179.0). Mejorar, reparar, destruir y cancelar su obra
 // son de la madre: Territorio, tarjeta de la avanzada.
+import { chipLiderazgo } from './liderazgo';
 import { bloqueDeDatos, capacidadDeViveres, radioDePuerta, tropasReclutables, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, AvanzadaDeMapa, Escuadron } from '../tiposDominio';
@@ -15,9 +16,10 @@ import { distanciaAlBorde } from './puerta';
 import { ayuda } from './ayuda';
 import { miColumna } from './ejercitos';
 import { htmlEleccion } from './eleccion';
-import { iconoEnFila, iconoTropa } from './iconosTropa';
-import { chipLiderazgo } from './liderazgo';
+import { iconoEnFila } from './iconosTropa';
+import { cartaDeEscuadra, candidataDeEscuadra, tropaConColor } from './tropaConColor';
 import { nombreDeHeroe } from './nombres';
+import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
 import type { Ejecutar } from './panelCarro';
 import { textoEnTiempoReal } from './estadoCliente';
 import type { AccionPuerta, VentanaPuerta } from './accionesPuerta';
@@ -98,9 +100,6 @@ const barra = (valor: number, tope: number): string => {
   return `<div class="carro-barra carro-barra-${pct >= 100 ? 'llena' : pct >= 80 ? 'casi' : 'ok'}"><span style="width:${pct}%"></span></div>`;
 };
 
-const fila = (s: Escuadron, boton: string, e: Escapar): string =>
-  `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(s.nombre)}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres</span></div>${boton}</div>`;
-
 // ---------------------------------------------------------------- en el mapa: entrar, guarnecer, depositar y repostar a la puerta
 
 /** Lo que se hace en la ficha del mapa con tu columna a su puerta (0.193.0, Víctor 2026-11-10: un botón por acción, abajo a la derecha). Entrar
@@ -124,9 +123,9 @@ export function puertaDeAvanzada(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Esc
   const ventanas: Record<string, () => VentanaPuerta> = {};
   const pie = '<p class="faction-error" data-avanzada-error role="alert"></p>';
   const cablear = (cuerpo: HTMLElement): void => cablearAvanzada(cuerpo, p, x, ejecutar);
-  if (x.propia && htmlGuarnicionTuya(p, x, true, e)) {
+  if (x.propia && (htmlGuarnicionTuya(p, x, true, e) || mercenariosDeAvanzada(p, x, e))) {
     acciones.push({ id: 'guarnicion', etiqueta: 'Guarnición', icono: '🛡', ventana: true });
-    ventanas.guarnicion = () => ({ titulo: 'Tu guarnición', icono: iconoDeAvanzada(x.etapa), ancho: 'estrecha', html: `${htmlGuarnicionTuya(p, x, true, e)}${pie}`, cablear });
+    ventanas.guarnicion = () => ({ titulo: 'Tu guarnición', icono: iconoDeAvanzada(x.etapa), ancho: 'estrecha', html: `${htmlGuarnicionTuya(p, x, true, e)}${mercenariosDeAvanzada(p, x, e)}${pie}`, cablear });
   }
   if (x.propia && htmlCargaAlAlmacen(p, x, true, e, false)) {
     acciones.push({ id: 'carga', etiqueta: 'Carga', icono: '📦', ventana: true });
@@ -160,6 +159,7 @@ export function cablearAvanzada(raiz: HTMLElement, p: ProyeccionJugador, x: Avan
     b.disabled = false;
     if (error) error.textContent = mensaje ?? '';
   };
+  cablearMercenariosGuarnicion(raiz, { campo: 'avanzadaId', id: x.id }, ejecutar, (m) => { if (error) error.textContent = m ?? ''; });
   raiz.querySelectorAll<HTMLButtonElement>('[data-avanzada-mapa]').forEach((b) => b.addEventListener('click', () => {
     const escuadronIds = b.dataset.escuadra ? [b.dataset.escuadra] : [];
     const recurso = b.dataset.recurso ?? '';
@@ -196,10 +196,10 @@ function htmlGuarnicionTuya(p: ProyeccionJugador, x: AvanzadaDeMapa, acciones: b
   if (!tuyas.length && !columna.length) return '';
   return `<div class="carro-ocupacion"><strong class="heroe-sub">Tu guarnición${ayuda('avanzada:guarnicion', 'Quien reside en la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo de esta etapa. Defienden la avanzada aunque no estés y se quedan al salir; si cae en ruinas, vuelven a tu campamento.')}</strong>${cupo !== undefined ? `<span>${usado} / ${cupo}</span>` : ''}</div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
-    ${tuyas.length ? `<div class="mapa-lista">${tuyas.map((s) => fila(s, acciones ? `<button class="btn-secondary" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}">Retirar</button>` : '', e)).join('')}</div>` : ''}
-    ${columna.length ? `<small class="asent-lado-nota">De tu columna:</small><div class="mapa-lista">${columna.map((s) => {
+    ${tuyas.length ? `<div class="salida-huecos">${tuyas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, acciones ? `<button class="salida-hueco-quitar" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
+    ${columna.length ? `<small class="asent-lado-nota">De tu columna:</small><div class="salida-elegir">${columna.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return fila(s, `<button class="btn-secondary" type="button" data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>Dejar</button>`, e);
+      return candidataDeEscuadra(s, `data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Dejar`);
     }).join('')}</div>` : ''}`;
 }
 
@@ -254,6 +254,10 @@ function htmlResumen(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): strin
     <p class="asent-lado-nota">${dentro ? `Tu columna (${e(dentro)}), fuera del mapa: nadie la ve y sigue comiendo de sus víveres.` : 'Tú.'} Al salir vuelve a la puerta con todo lo que trajo; tu guarnición se queda.</p>`;
 }
 
+/** Los mercenarios del pool de la plaza madre que guardan o pueden guardar la avanzada (solo la tuya y en pie). */
+const mercenariosDeAvanzada = (p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): string =>
+  x.propia && operativa(x) ? htmlMercenariosGuarnicion(p, madreDe(p, x).a, { campo: 'avanzadaId', id: x.id }, 'la avanzada', e) : '';
+
 function htmlGuarnicion(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): string {
   const catalogo = tropasReclutables();
   const filas = serie(x);
@@ -261,12 +265,12 @@ function htmlGuarnicion(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): st
   const total = filas.reduce((t, s) => t + s.escuadras, 0);
   const minutos = combate()?.reposicionMinutos;
   const deSerie = filas.length ? `<strong class="heroe-sub">De serie${ayuda('avanzada:serie', 'La avanzada trae su propia guarnición, fuera de cupo, que defiende sola. Si cae una escuadra, vuelve a los pocos minutos de mundo. Su tropa la elige el Gobernador de la plaza madre.')}</strong>
-    <div class="mapa-lista">${filas.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(nombreDeTropa(s.tropaId, catalogo))}</strong><span>${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}</span></div></div>`).join('')}</div>
+    <div class="salida-huecos">${filas.map((s) => cartaDeEscuadra({ tropaId: s.tropaId, nombre: nombreDeTropa(s.tropaId, catalogo) }, `${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}`, '', 'ajena')).join('')}</div>
     ${hay !== undefined && hay < total ? `<p class="asent-lado-nota">Mermada: ${hay} de ${total}${minutos ? `; cada escuadra caída vuelve en ${minutos >= 60 ? `${n0(minutos / 60)} h` : `${minutos} min`}` : ''}.</p>` : ''}` : '';
   const tuyas = tuyasEn(p, x).length;
   const otros = Math.max(0, (x.guarnicionJugadoresIds?.length ?? 0) - tuyas);
   const jugadores = x.propia ? `<p class="asent-lado-nota">${otros ? `${otros} escuadra${otros === 1 ? '' : 's'} de otros héroes de guarnición.` : 'Ningún otro héroe ha dejado escuadras.'}</p>` : '';
-  return `${deSerie}${htmlGuarnicionTuya(p, x, true, e)}${jugadores}`;
+  return `${deSerie}${htmlGuarnicionTuya(p, x, true, e)}${mercenariosDeAvanzada(p, x, e)}${jugadores}`;
 }
 
 function htmlAlmacen(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): string {
@@ -294,8 +298,8 @@ export function htmlEleccionDeTropa(p: ProyeccionJugador, x: AvanzadaDeMapa, acc
   const filas = serie(x).map((s) => {
     const opciones = elige ? (catalogo ?? []).filter((t) => t.escalon === s.escalon && (recluta(t) || t.id === s.tropaId)) : [];
     const control = opciones.length > 1
-      ? htmlEleccion(`data-avanzada-tropa="${s.escalon}"`, opciones.map((t) => ({ valor: t.id, etiqueta: t.nombre, icono: iconoTropa(t.id, 32) })), s.tropaId, e, 'cartas', `Tropa del escalón ${s.escalon}`)
-      : `<strong>${e(nombreDeTropa(s.tropaId, catalogo))}</strong>`;
+      ? htmlEleccion(`data-avanzada-tropa="${s.escalon}"`, opciones.map((t) => ({ valor: t.id, etiqueta: t.nombre, icono: tropaConColor(t.id, { lado: 32 }) })), s.tropaId, e, 'cartas', `Tropa del escalón ${s.escalon}`)
+      : `<strong>${tropaConColor(s.tropaId, { nombre: nombreDeTropa(s.tropaId, catalogo) })}</strong>`;
     return `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><span>Escalón ${s.escalon} · ${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'}</span>${control}</div></div>`;
   });
   if (!filas.length) return '';

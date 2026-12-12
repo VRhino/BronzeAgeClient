@@ -2711,6 +2711,8 @@ kbd {
 .ejercito-fila { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; margin: 6px 0; padding: 6px 8px; border: 1px solid #4a4538; border-radius: 6px; font-size: 0.85rem; }
 .ejercito-fila > div span { display: block; color: var(--text-secondary); font-size: 0.78rem; }
 .ejercito-fila small { grid-column: 1 / -1; color: var(--text-secondary); }
+.merc-ejercito-fila { grid-template-columns: auto 1fr auto; }
+.merc-ejercito-fila .merc-insignia-nivel small { grid-column: auto; }
 .cc-cargar, .cc-entregas { grid-column: 1 / -1; }
 .cc-cargar { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; }
 .cc-cargar .eleccion { grid-column: 1 / -1; }
@@ -3229,7 +3231,7 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .conv-integrante-cab span { margin-left: auto; font-size: 0.75rem; color: var(--text-secondary); }
 .conv-integrante-tropas { display: flex; flex-wrap: wrap; gap: 4px; color: var(--oro-claro); --relleno: rgba(205, 160, 90, 0.3); }
 .conv-integrante-tropas small { font-size: 0.75rem; color: var(--text-muted); }
-.conv-integrante-tropa { display: flex; padding: 2px; border: 1px solid rgba(169, 121, 63, 0.45); border-radius: 3px; background: rgba(40, 30, 18, 0.9); }
+.conv-integrante-tropa { display: flex; padding: 0; border: 1px solid rgba(169, 121, 63, 0.45); background: rgba(40, 30, 18, 0.9); }
 .salida-hueco-mover { position: absolute; bottom: 2px; right: 3px; display: flex; gap: 2px; }
 .salida-hueco-mover button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 1px 3px; }
 .salida-hueco-mover button:hover:not(:disabled) { color: var(--oro-claro); }
@@ -3435,23 +3437,16 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-oferta-pie small { font-size: 0.78rem; color: var(--text-secondary); }
 .merc-oferta-pie strong { color: var(--oro-claro); }
 .merc-ordenar-fila .btn-primary { width: auto; padding: 7px 12px; font-size: 0.85rem; white-space: nowrap; }
-.merc-ordenar-fila > .eleccion, .merc-punto > .eleccion, .merc-acciones-botones > .eleccion-fila { flex: 1 1 160px; }
+.merc-ordenar-fila > .eleccion, .merc-acciones-botones > .eleccion-fila { flex: 1 1 160px; }
 .merc-oferta-pie .btn-primary { width: 100%; padding: 10px 12px; font-size: 0.85rem; }
 .merc-oferta-pie .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 .merc-motivo { font-size: 0.72rem; color: var(--terracota); }
-.merc-resumen { margin-bottom: 8px; }
 .merc-aviso, .merc-aviso strong { color: var(--terracota) !important; }
-.merc-barra-ordenes { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-bottom: 10px; background: rgba(14, 10, 7, 0.94); border: 1px solid var(--bronce); border-radius: 8px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
-.merc-barra-ordenes.vacia { border-color: var(--bronce-osc); }
-.merc-barra-cab { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 0.85rem; color: var(--oro-claro); }
-.merc-barra-cab span { display: flex; gap: 4px; }
+.merc-herramientas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.merc-buscar { flex: 1 1 160px; height: 30px; padding: 0 8px; font-size: 0.85rem; }
 .merc-ordenar-fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.merc-punto { display: inline-flex; align-items: center; gap: 4px; flex: 1; font-size: 0.8rem; color: var(--text-secondary); }
-.merc-num { width: 80px; }
-.merc-contrato.marcado { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro) inset, 0 0 14px rgba(216, 184, 120, 0.18); }
 .merc-contrato.pronto { border-color: var(--terracota); }
 .merc-contrato.acabado { opacity: 0.6; }
-.merc-contrato-cab input { width: 16px; height: 16px; accent-color: var(--oro); cursor: pointer; }
 .merc-icono-btn { flex: none; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); border-radius: 6px; padding: 1px 5px; cursor: pointer; font-size: 0.85rem; }
 .merc-icono-btn:hover { border-color: var(--oro); }
 .merc-linea { display: flex; align-items: center; gap: 7px; font-size: 0.82rem; min-width: 0; }
@@ -3469,7 +3464,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-firma { font-size: 0.7rem; color: var(--text-muted); }
 .merc-acciones-botones { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .merc-acciones-botones .btn-secondary { padding: 4px 9px; font-size: 0.78rem; }
-.merc-acciones-botones button:disabled { opacity: 0.35; cursor: not-allowed; }
 .merc-peligro:not(:disabled):hover { border-color: var(--terracota); color: var(--terracota); }
 .merc-valorar { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-bottom: 10px; border: 1px dashed var(--oro); border-radius: 8px; background: rgba(216, 184, 120, 0.06); }
 .merc-valorar-fila { display: flex; align-items: center; gap: 6px; }
@@ -3477,11 +3471,9 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-valorar-fila small { font-size: 0.72rem; color: var(--text-secondary); }
 .merc-marca { display: inline-flex; align-items: center; gap: 2px; font-size: 0.66rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--bronce); color: var(--oro); background: rgba(0, 0, 0, 0.3); vertical-align: middle; }
 .merc-marca-perm { border-color: var(--oro); }
-.merc-oferta [hidden], .merc-contrato [hidden], .merc-barra-ordenes [hidden] { display: none !important; }
+.merc-oferta [hidden], .merc-contrato [hidden] { display: none !important; }
 .merc-rango-nombre { color: var(--oro); font-weight: 700; }
 .merc-renombre-texto { font-size: 0.72rem; color: var(--text-secondary); }
-.merc-resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.merc-resumen > div { padding: 6px 8px; }
 .merc-publico { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; padding: 4px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--bronce-osc); }
 .merc-publico > span:nth-child(2) { display: flex; flex-direction: column; line-height: 1.2; }
 .merc-publico strong { color: var(--oro-claro); font-size: 0.8rem; }
@@ -4716,6 +4708,7 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .pueblo-nodo:hover { border-color: var(--oro); }
 .pueblo-nodo:has(input:checked) { border-color: #ffd24a; background: rgba(120, 90, 30, 0.4); box-shadow: 0 0 0 1px #ffd24a, 0 0 10px rgba(255, 210, 74, 0.3); }
 .pueblo-nodo:has(input:focus-visible) { outline: 2px solid var(--oro); outline-offset: 2px; }
+.pueblo-nodo.bloqueada { opacity: 0.5; cursor: not-allowed; border-color: rgba(107, 74, 41, 0.8); }
 .avanzada-coste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 0.76rem; color: var(--pergamino); }
 .avanzada-coste small { font-size: 0.7rem; color: var(--text-secondary); }
 .pueblo-tarjeta .anillo-cab, .obra-mapa .anillo-cab { flex-wrap: wrap; }
@@ -6787,7 +6780,7 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .seq-carta.arrastrando { opacity: 0.45; }
 .seq-carta.destino { outline: 2px dashed var(--oro); outline-offset: 2px; }
 .seq-cedido { border-color: #5f6f86; }
-.seq-carta .merc-ordenes { grid-template-columns: repeat(3, 1fr); }
+.merc-contrato .merc-ordenes { grid-template-columns: repeat(3, 1fr); }
 .seq-prio { display: flex; flex-direction: column; align-items: center; }
 .seq-prio b { font-family: var(--fuente-titulo); color: var(--oro); line-height: 1; }
 .seq-prio button { width: 22px; height: 16px; padding: 0; font-size: 0.6rem; line-height: 1; border: 1px solid var(--bronce-osc); border-radius: 3px; background: var(--tinta); color: var(--oro); cursor: pointer; }
@@ -6981,3 +6974,14 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .encargo-oro small { opacity: 0.75; }
 .encargo-oro.falta, .encargo-oro.falta b { color: var(--terracota); }
 .encargo-oro.falta small { opacity: 1; }
+
+/* El nombre de toda tropa (`tropaConColor`, ui/tropaConColor.ts) con el tono claro de su rareza en el texto, legible sobre el fondo oscuro. */
+.tropa-nombre.r-comun { color: #c9c2b0; }
+.tropa-nombre.r-pocoComun { color: #9fd49a; }
+.tropa-nombre.r-rara { color: #8fbcef; }
+.tropa-nombre.r-epica { color: #cba6ee; }
+.tropa-nombre.r-legendaria { color: #efbb6a; }
+span.tropa-cuadro { display: inline-grid; place-items: center; flex: none; background: #4a463d; }
+.tropa-cuadro.r-pocoComun { background: #2f5a2c; } .tropa-cuadro.r-rara { background: #24476e; } .tropa-cuadro.r-epica { background: #52346e; } .tropa-cuadro.r-legendaria { background: #7a4a12; }
+span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-items: center; flex: none; }
+.merc-insignia-nivel small { font-size: 0.65rem; color: var(--oro-claro); line-height: 1; }

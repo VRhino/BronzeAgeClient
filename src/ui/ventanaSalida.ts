@@ -19,7 +19,7 @@ import { nombreDeEtapa } from './avanzadas';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { ayuda } from './ayuda';
 import { chipLiderazgo } from './liderazgo';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { miColumna } from './ejercitos';
 import { pintar } from './repintado';
 import { mostrar as mostrarAviso } from './avisos';
@@ -124,8 +124,8 @@ function htmlHueco(s: Escuadron, quitar: boolean, e: Escapar, yaViene = false): 
   // Con `quitar`, tocar la escuadra elegida la quita de la salida (antes era una ✕ pequeña en la esquina).
   const gesto = quitar ? ` quitable" role="button" tabindex="0" data-salida-quitar="${e(s.id)}` : '';
   return `<div class="salida-hueco lleno${gesto}" title="${e(`${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel}${quitar ? ' · toca para quitarla de esta salida' : ''}${yaViene ? ' · ya viene contigo, en tu columna' : ''}`)}">
-    <span class="salida-hueco-icono">${iconoTropa(s.tropaId, 34)}</span>
-    <span class="salida-hueco-nombre">${e(s.nombre)}</span>
+    <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span>
+    <span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
     <small>${s.cantidad} hombres ${chipLiderazgo(s)}</small>
   </div>`;
 }
@@ -160,7 +160,7 @@ function htmlTropa(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
   const lista = editable && sel!.eligiendo && candidatas.length > 0
     ? `<div class="salida-elegir">${candidatas.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return `<button class="salida-candidata" type="button" data-salida-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${iconoTropa(s.tropaId, 26)}<span><strong>${e(s.nombre)}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo</small></span></button>`;
+      return `<button class="salida-candidata" type="button" data-salida-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
     }).join('')}</div>`
     : '';
   const loadouts = editable && h.loadouts.length > 0
@@ -347,13 +347,9 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
       if (!sel || !loadout) return;
       const motivo = bloqueo();
       if (motivo) { avisar(motivo); return; }
-      // Las escuadras del loadout que no están aquí (en guarnición, escoltando…) se quedan en él, si siguen siendo del héroe: un loadout viejo
-      // puede guardar escuadras que ya no tiene (tropa prestada que se devolvió), y el motor rechaza el loadout entero por ellas.
-      const aqui = new Set(tropaDe(p, l).map((s) => s.id));
-      const suyas = new Set(p.heroe.escuadrones.map((s) => s.id));
-      const squadIds = [...loadout.squadIds.filter((id) => !aqui.has(id) && suyas.has(id)), ...sel.ids];
+      // Un loadout guardado desde aquí lleva solo las escuadras de aquí: las de fuera (guarnición, escolta) sumarían al Liderazgo y el motor lo rechazaría.
       boton.disabled = true;
-      const mensaje = await ejecutar('guardarLoadout', { loadoutId: loadout.id, displayName: loadout.displayName, squadIds });
+      const mensaje = await ejecutar('guardarLoadout', { loadoutId: loadout.id, displayName: loadout.displayName, squadIds: sel.ids });
       if (mensaje) { boton.disabled = false; avisar(mensaje); }
       else mostrarAviso(`Loadout «${loadout.displayName}» guardado.`);
     });
