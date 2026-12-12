@@ -13,7 +13,7 @@ Novedades:
 - En el Séquito y en la ventana Mercenarios ya no está «Ir a»: quedan «Contigo» y «Guardar».
 - Los mercenarios que van contigo ya no salen como disponibles en otras ventanas.
 - Los mercenarios contratados de la plaza se pueden poner a guardar desde la Guarnición de la plaza, de sus pueblos, aldeas y avanzadas, con la insignia de su rango y su nivel; siguen pudiendo escoltar caravanas.
-- La pestaña «Contratados» de la ventana Mercenarios: cada mercenario con sus propias órdenes, un buscador por nombre, ordenar por duración, nombre o nivel, y «Solo disponibles».
+- La pestaña «Contratados» de la ventana Mercenarios: cada mercenario con sus propios botones (Guardar, Atacar, Unirse), un buscador por nombre, ordenar por duración, nombre o nivel, y «Solo disponibles».
 - La guarnición de las avanzadas enseña su tropa en cartas, como la de la plaza.
 - Los mercenarios de la región se contratan ahora en la ventana Mercenarios de la plaza (pestaña «Contratar», con la Taberna activa); la Taberna queda para sus informes.
 
