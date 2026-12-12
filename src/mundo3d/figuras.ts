@@ -127,8 +127,8 @@ function animal(a: AnimalDeTiro): THREE.Mesh[] {
   return [mesh(p.buey, p.buey_), mesh(p.testuz, p.buey_), mesh(p.cuernos, p.blanco)];
 }
 
-/** Un carro de caravana con su animal; el de fundación, con la lona puesta. */
-function carro(fundacion: boolean, tiro: AnimalDeTiro): THREE.Group {
+/** Un carro de caravana con su animal; el de fundación, con la lona puesta (la batalla le pasa su propio material, para teñirla del dueño). */
+export function carro(fundacion: boolean, tiro: AnimalDeTiro, lona: THREE.Material = PIEZAS.blanco): THREE.Group {
   const p = PIEZAS, g = new THREE.Group();
   g.add(new THREE.Mesh(p.caja, p.madera), new THREE.Mesh(p.vara, p.madera), ...animal(tiro));
   for (const [x, z] of [[-0.058, -0.05], [0.058, -0.05], [-0.058, 0.05], [0.058, 0.05]] as const) {
@@ -136,7 +136,7 @@ function carro(fundacion: boolean, tiro: AnimalDeTiro): THREE.Group {
     r.position.set(x, 0.032, z);
     g.add(r);
   }
-  if (fundacion) g.add(new THREE.Mesh(p.lona, p.blanco));
+  if (fundacion) g.add(new THREE.Mesh(p.lona, lona));
   return g;
 }
 

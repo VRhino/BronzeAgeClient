@@ -12,7 +12,7 @@ import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVi
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
-import { soldado, Tropel } from '../mundo3d/figuras';
+import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { avisosDe, avisosDeCarros, avisosDeSuministros, entre, nombreDelSuministro, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
@@ -251,8 +251,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       // el toldo, del color de quien lo controla ahora
       f.lona.color.setHex(COLOR[c.dueno]).lerp(BLANCO, 0.25);
       // el aro sigue el relieve: se rehace solo si el carro se movió; y el carro mira hacia donde va (su eje largo es el z)
-      if (Math.hypot(c.x - f.donde.x, c.y - f.donde.y) > 0.5) {
-        if (!Number.isNaN(f.donde.x)) f.grupo.rotation.y = Math.atan2(c.x - f.donde.x, c.y - f.donde.y);
+      // (la primera vez `donde` es NaN y la distancia también: `!(… <= 0,5)` la cuenta como movida)
+      if (!(Math.hypot(c.x - f.donde.x, c.y - f.donde.y) <= 0.5)) {
+        // la primera vez, mirando al centro del campo
+        f.grupo.rotation.y = Number.isNaN(f.donde.x) ? Math.atan2(-c.x, -c.y) : Math.atan2(c.x - f.donde.x, c.y - f.donde.y);
         f.aro.geometry.dispose();
         f.aro.geometry = aroSobreElCampo(campo, c.x, c.y, (info?.radioCarro ?? 15) - 0.6, info?.radioCarro ?? 15);
         f.donde = { x: c.x, y: c.y };
@@ -273,46 +275,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       f.barra.dibujada = clave;
     }
   }
-  /** Un carro: caja, toldo (su material, para teñirlo del dueño) y cuatro ruedas, con el buey que tira de él delante, hacia +z. */
+  /** Un carro: el de las caravanas del mundo con su buey delante (+z), a la escala de los soldados y algo más grande para que se vea y se
+   * pueda pinchar; su lona, con material propio para teñirla del dueño. */
   function nuevoCarro(): { grupo: THREE.Group; lona: THREE.MeshLambertMaterial } {
-    const madera = new THREE.MeshLambertMaterial({ color: 0x8a6440 }), lona = new THREE.MeshLambertMaterial({ color: 0xe0d2b0 });
-    const piel = new THREE.MeshLambertMaterial({ color: 0x5a3f2a });
-    const buey = (): THREE.Group => {
-      const b = new THREE.Group(), cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.85, 2), piel), cabeza = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.7), piel);
-      cuerpo.position.set(0, 1.25, 0);
-      cabeza.position.set(0, 1.4, 1.25);
-      b.add(cuerpo, cabeza);
-      for (const [px, pz] of [[-0.3, -0.75], [0.3, -0.75], [-0.3, 0.75], [0.3, 0.75]] as const) {
-        const pata = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.85, 0.2), piel);
-        pata.position.set(px, 0.42, pz);
-        b.add(pata);
-      }
-      for (const lado of [-1, 1]) {
-        const cuerno = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.08), lona);
-        cuerno.position.set(lado * 0.38, 1.72, 1.35);
-        b.add(cuerno);
-      }
-      b.position.z = 3.6;
-      return b;
-    };
-    {
-      const carro = new THREE.Group(), caja = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 3.2), madera), toldo = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3, 10, 1, false, 0, Math.PI), lona);
-      caja.position.y = 1.1;
-      toldo.rotation.x = Math.PI / 2;
-      toldo.rotation.z = -Math.PI / 2;
-      toldo.position.y = 1.5;
-      for (const [rx, rz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
-        const rueda = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.15, 12), madera);
-        rueda.rotation.z = Math.PI / 2;
-        rueda.position.set(rx * 0.98, 0.55, rz * 1.1);
-        carro.add(rueda);
-      }
-      // la lanza, de la caja al yugo del buey
-      const lanza = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 2.2), madera);
-      lanza.position.set(0, 0.95, 2.6);
-      carro.add(caja, toldo, lanza, buey());
-      return { grupo: carro, lona };
-    }
+    const lona = new THREE.MeshLambertMaterial(), grupo = carroDelMundo(true, 'buey', lona);
+    grupo.scale.setScalar(ESCALA_SOLDADO * 1.5);
+    return { grupo, lona };
   }
 
   /** El rectángulo de despliegue de tu placa, mientras no empieza. */
@@ -386,7 +354,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const r = lienzo.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), vista.camara);
     const toque = ray.intersectObjects([...figurasCarro.values()].filter((f) => f.grupo.visible).map((f) => f.grupo), true)[0];
-    // el buey es un grupo dentro del carro: se sube hasta dar con el carro
+    // se sube desde la pieza tocada hasta dar con el carro
     const dentro = (g: THREE.Object3D): boolean => { for (let o: THREE.Object3D | null = toque?.object ?? null; o; o = o.parent) if (o === g) return true; return false; };
     return carros.find((c) => { const g = figurasCarro.get(c.id)?.grupo; return !!g && dentro(g); });
   }

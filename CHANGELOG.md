@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.264.5] — 2026-12-12 · El carro de la batalla gira y es el del mapa · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- En las batallas de caravana los carros giran hacia donde van, con el buey delante, y al empezar miran al centro del campo.
+- Los carros de la batalla son los mismos que ves en el mapa, con la lona del color de su bando.
+- Alrededor de cada carro se ve ya el círculo en el que hay que meter soldados para robarlo.
+
+- `src/batalla/vista.ts`: `pintarCarros` nunca entraba en el bloque «se movió», porque la primera distancia es NaN y `NaN > 0.5` es falso:
+  ni el carro giraba ni se dibujaba su aro (desde el 0.263.0). Ahora `!(d <= 0.5)`. `nuevoCarro` usa el carro del mapa
+  (`mundo3d/figuras.ts`, `carro`, ahora exportado y con la lona como parámetro) a 1,5 veces la escala de los soldados.
+
 ## [0.264.4] — 2026-12-12 · Los bordes de la batalla, sobre el suelo · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
