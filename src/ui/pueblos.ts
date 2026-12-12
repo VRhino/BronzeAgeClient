@@ -45,6 +45,7 @@ import { recursoDeExtractor } from '../motor/proyeccion';
 import { nombreDeTecnologia } from './aedas';
 import { textoComida } from './consumoPausado';
 import { olvidarEdicion } from './repintado';
+import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
 
 type Escapar = (valor: string) => string;
 
@@ -1217,13 +1218,15 @@ function htmlGuarnicion(p: ProyeccionJugador, x: PuebloDeMapa, ciudadano: boolea
   const cabecera = `<div class="carro-ocupacion"><strong class="heroe-sub">Guarnición${ayuda('pueblo:guarnicion', 'Además de los de serie, cada ciudadano de la Facción de la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo. Defienden el pueblo aunque tú no estés y se quedan al salir; vuelven solas a tu campamento si el pueblo desaparece o dejas la Facción.')}</strong>${cupo !== undefined ? `<span>tu cupo ${usado} / ${cupo}</span>` : ''}</div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
     <p class="asent-lado-nota">${serie}${deOtros ? ` y ${deOtros} escuadra(s) de otros héroes` : ''}.</p>`;
-  if (!ciudadano) return cabecera;
+  // Los mercenarios del pool de la plaza madre (sin ella a la vista, ninguno).
+  const mercenarios = htmlMercenariosGuarnicion(p, p.asentamientos.find((a) => a.id === x.madreId), { campo: 'puebloId', id: x.id }, aldea ? 'la aldea' : 'el pueblo', e);
+  if (!ciudadano) return `${cabecera}${mercenarios}`;
   const tuyas = mias.length ? `<div class="mapa-lista">${mias.map((s) => fila(s, `<button class="btn-secondary" type="button" data-pueblo-dentro="retirar" data-escuadra="${e(s.id)}">Retirar</button>`)).join('')}</div>` : '';
   const dejar = libres.length ? `<div class="mapa-lista">${libres.map((s) => {
     const cabe = s.costeLiderazgo <= libre;
     return fila(s, `<button class="btn-secondary" type="button" data-pueblo-dentro="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>Dejar</button>`);
   }).join('')}</div>` : '<p class="asent-lado-nota">Tu columna no trae escuadras que dejar.</p>';
-  return `${cabecera}${tuyas}<strong class="heroe-sub">De tu columna</strong>${dejar}`;
+  return `${cabecera}${tuyas}<strong class="heroe-sub">De tu columna</strong>${dejar}${mercenarios}`;
 }
 
 /** Escolta del carro de acarreo desde dentro: escuadras de tu columna, con el carro parado aquí. */
@@ -1387,6 +1390,7 @@ export function cablearInteriorPueblo(raiz: HTMLElement, p: ProyeccionJugador, x
     b.disabled = false;
     if (error) error.textContent = mensaje ?? '';
   };
+  cablearMercenariosGuarnicion(raiz, { campo: 'puebloId', id: x.id }, ejecutar, (m) => { if (error) error.textContent = m ?? ''; });
   raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-pestana]').forEach((b) => b.addEventListener('click', () => { pestanaPueblo = b.dataset.puebloPestana as PestanaPueblo; alCargar(); }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-dentro]').forEach((b) => b.addEventListener('click', () => {
     const escuadronIds = b.dataset.escuadra ? [b.dataset.escuadra] : [];

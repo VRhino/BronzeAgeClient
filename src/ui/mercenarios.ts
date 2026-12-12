@@ -298,7 +298,7 @@ function ordenesPosibles(yo: Puestos, c: ContratoMercenario): Set<string> {
   return new Set(admite.filter((x) => mias.has(x)));
 }
 
-/** Los mercenarios disponibles presentes en la plaza `a` que el jugador puede mandar `guardar` (los de su Séquito y los del pool, sin los «Contigo» ni los cedidos): para meterlos en una caravana parada en ella (§6.9) o en su guarnición. Quien decide es el motor. */
+/** Los mercenarios disponibles presentes en la plaza `a` que el jugador puede mandar `guardar` (los de su Séquito y los del pool, sin los «Contigo» ni los cedidos): para meterlos en una caravana parada en ella (§6.9). Quien decide es el motor. */
 export function mercenariosParaCaravana(p: ProyeccionJugador, a: Asentamiento): ContratoMercenario[] {
   const aqui = (c: ContratoMercenario): boolean => c.ubicacion?.tipo === 'asentamiento' && c.ubicacion.asentamientoId === a.id && !c.finAplazado;
   const yo = misPuestos(p);
@@ -306,20 +306,45 @@ export function mercenariosParaCaravana(p: ProyeccionJugador, a: Asentamiento): 
   return [...(p.heroe.sequito ?? []), ...pool].filter((c, i, l) => aqui(c) && !estaContigo(c) && l.findIndex((x) => x.mercenarioId === c.mercenarioId) === i);
 }
 
-const guardaLaPlaza = (c: ContratoMercenario, a: Asentamiento): boolean => c.orden?.tipo === 'guardar' && c.orden.objetivo?.campo === 'asentamientoId' && c.orden.objetivo.id === a.id;
+/** Lo que se guarda: una plaza (`asentamientoId`), un pueblo o aldea (`puebloId`) o una avanzada (`avanzadaId`), como el `oneof` de `ObjetivoMercenario`. */
+export interface ObjetivoDeGuarnicion { campo: 'asentamientoId' | 'puebloId' | 'avanzadaId'; id: string }
 
-/** La guarnición de la plaza `a` en mercenarios: los que ya la guardan (con orden `guardar` sobre ella) y los disponibles que puedes mandarle. Un defensor o escolta
- * solo guarda el objetivo de su contrato (`ADMITE`): no se ofrece a otra plaza. */
-export function mercenariosParaGuarnicion(p: ProyeccionJugador, a: Asentamiento): { guardando: ContratoMercenario[]; libres: ContratoMercenario[] } {
-  const guardando = [...(p.heroe.sequito ?? []), ...(a.contratos ?? [])].filter((c, i, l) => !estaContigo(c) && guardaLaPlaza(c, a) && l.findIndex((x) => x.mercenarioId === c.mercenarioId) === i);
-  const propioDelContrato = (c: ContratoMercenario): boolean => (c.trabajo !== 'defender' && c.trabajo !== 'escoltar') || (c.objetivo?.campo === 'asentamientoId' && c.objetivo.id === a.id);
-  return { guardando, libres: mercenariosParaCaravana(p, a).filter((c) => !guardaLaPlaza(c, a) && propioDelContrato(c)) };
+const guarda = (c: ContratoMercenario, o: ObjetivoDeGuarnicion): boolean => c.orden?.tipo === 'guardar' && c.orden.objetivo?.campo === o.campo && c.orden.objetivo.id === o.id;
+
+/** La guarnición de `o` en mercenarios, solo con el pool de su plaza madre `madre` (sin los del Séquito, los cedidos ni los «Contigo»): los que ya la guardan (orden `guardar` sobre ella)
+ * y los que puedes mandarle. La orden se da a distancia (el motor lo lleva), así que no se pide que estén presentes. Un defensor o escolta solo guarda el objetivo de su contrato (`ADMITE`). */
+export function mercenariosParaGuarnicion(p: ProyeccionJugador, madre: Asentamiento | undefined, o: ObjetivoDeGuarnicion): { guardando: ContratoMercenario[]; libres: ContratoMercenario[] } {
+  const yo = misPuestos(p);
+  const pool = (madre?.contratos ?? []).filter((c) => !c.comandanteId && !estaContigo(c) && !c.finAplazado);
+  const propioDelContrato = (c: ContratoMercenario): boolean => (c.trabajo !== 'defender' && c.trabajo !== 'escoltar') || (c.objetivo?.campo === o.campo && c.objetivo.id === o.id);
+  return { guardando: pool.filter((c) => guarda(c, o)), libres: pool.filter((c) => !guarda(c, o) && ordenesPosibles(yo, c).has('guardar') && propioDelContrato(c)) };
 }
 
-/** El escudo de un mercenario con su nivel dentro (sin nivel a la vista, vacío): su icono en las cartas de guarnición. */
-export function escudoDeNivel(p: ProyeccionJugador, heroeId: string): string {
-  const nivel = p.heroesVisibles.find((h) => h.heroeId === heroeId)?.nivel;
-  return `<span class="merc-escudo-nivel"${nivel ? ` title="Nivel ${nivel}"` : ''}><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 2 L21 5 V12 C21 17 17 21 12 23 C7 21 3 17 3 12 V5 Z"/></svg><b>${nivel ?? ''}</b></span>`;
+/** El rango de un mercenario en su insignia (la de las cartas de «Contratados») con su nivel pequeño debajo (sin nivel a la vista, solo la insignia): su icono en las cartas de guarnición. */
+export function insigniaConNivel(p: ProyeccionJugador, heroeId: string): string {
+  const h = p.heroesVisibles.find((x) => x.heroeId === heroeId);
+  return `<span class="merc-insignia-nivel">${insigniaDeRango(h?.fichaMercenario?.rango ?? 1, 30)}${h?.nivel ? `<small>Nv ${h.nivel}</small>` : ''}</span>`;
+}
+
+/** La sección «Mercenarios» de una guarnición (plaza, pueblo, aldea o avanzada): los que ya la guardan y los que puedes mandarle; vacía si no hay ninguno. `lugar`: «la plaza», «el pueblo»... */
+export function htmlMercenariosGuarnicion(p: ProyeccionJugador, madre: Asentamiento | undefined, o: ObjetivoDeGuarnicion, lugar: string, e: Escapar): string {
+  const { guardando, libres } = mercenariosParaGuarnicion(p, madre, o);
+  if (!guardando.length && !libres.length) return '';
+  const nombre = (m: ContratoMercenario): string => e(nombreDeHeroe(p, m.mercenarioId));
+  return `<div class="salida-tropa-cab"><strong class="heroe-sub">Mercenarios</strong></div>
+      ${guardando.length ? `<div class="salida-huecos">${guardando.map((m) => `<div class="salida-hueco lleno" title="${nombre(m)} guarda ${lugar}"><span class="salida-hueco-icono">${insigniaConNivel(p, m.mercenarioId)}</span><span class="salida-hueco-nombre">${nombre(m)}</span><small>Guarda ${lugar}</small></div>`).join('')}</div>` : ''}
+      ${libres.length ? `<div class="salida-elegir">${libres.map((m) => `<button class="salida-candidata" type="button" data-guarnicion-mercenario="${e(m.mercenarioId)}">${insigniaConNivel(p, m.mercenarioId)}<span><strong>${nombre(m)}</strong><small>Ponerlo a guardar ${lugar}</small></span></button>`).join('')}</div>` : ''}`;
+}
+
+/** Cablea los botones de `htmlMercenariosGuarnicion`: `ordenarMercenario` guardar sobre `o`; `alTerminar` recibe el mensaje de rechazo (o `null`). */
+export function cablearMercenariosGuarnicion(raiz: HTMLElement, o: ObjetivoDeGuarnicion, ejecutar: Ejecutar, alTerminar: (mensaje: string | null) => void): void {
+  // shortcut: sin «Quitar» a un mercenario que guarda (no hay orden neutra); se le da otra orden desde la ventana Mercenarios. Mejorar si el motor ofrece soltar la orden.
+  raiz.querySelectorAll<HTMLButtonElement>('[data-guarnicion-mercenario]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const m = await ejecutar('ordenarMercenario', { mercenarioIds: [b.dataset.guarnicionMercenario], tipo: 'guardar', objetivo: { [o.campo]: o.id } });
+    b.disabled = false;
+    alTerminar(m);
+  }));
 }
 
 /** ¿Puede el jugador sacar a ese mercenario de una caravana? Quien lo puso: su comandante o quien le da la orden (el motor rechaza lo demás). */

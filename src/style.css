@@ -6981,6 +6981,5 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .tropa-nombre.r-legendaria { color: #efbb6a; }
 span.tropa-cuadro { display: inline-grid; place-items: center; flex: none; background: #4a463d; }
 .tropa-cuadro.r-pocoComun { background: #2f5a2c; } .tropa-cuadro.r-rara { background: #24476e; } .tropa-cuadro.r-epica { background: #52346e; } .tropa-cuadro.r-legendaria { background: #7a4a12; }
-span.merc-escudo-nivel { position: relative; display: inline-grid; place-items: center; flex: none; width: 30px; height: 34px; }
-.merc-escudo-nivel svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--bronce-osc); stroke: var(--oro); stroke-width: 1.3; }
-.merc-escudo-nivel b { position: relative; margin-top: -3px; font-size: 0.8rem; color: var(--oro-claro); }
+span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-items: center; flex: none; }
+.merc-insignia-nivel small { font-size: 0.65rem; color: var(--oro-claro); line-height: 1; }

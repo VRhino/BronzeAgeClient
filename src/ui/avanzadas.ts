@@ -17,8 +17,8 @@ import { miColumna } from './ejercitos';
 import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
 import { tropaConColor } from './tropaConColor';
-import { chipLiderazgo } from './liderazgo';
 import { nombreDeHeroe } from './nombres';
+import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
 import type { Ejecutar } from './panelCarro';
 import { textoEnTiempoReal } from './estadoCliente';
 import type { AccionPuerta, VentanaPuerta } from './accionesPuerta';
@@ -99,8 +99,9 @@ const barra = (valor: number, tope: number): string => {
   return `<div class="carro-barra carro-barra-${pct >= 100 ? 'llena' : pct >= 80 ? 'casi' : 'ok'}"><span style="width:${pct}%"></span></div>`;
 };
 
-const fila = (s: Escuadron, boton: string): string =>
-  `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres</span></div>${boton}</div>`;
+/** Una escuadra tuya como en la guarnición de la plaza: carta con su icono y su nombre por rareza; `quitar` es el botón ✕ (Retirar). */
+const carta = (s: Escuadron, quitar: string): string =>
+  `<div class="salida-hueco lleno"><span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span><small>${s.cantidad} hombres · ${s.costeLiderazgo} pts</small>${quitar}</div>`;
 
 // ---------------------------------------------------------------- en el mapa: entrar, guarnecer, depositar y repostar a la puerta
 
@@ -125,9 +126,9 @@ export function puertaDeAvanzada(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Esc
   const ventanas: Record<string, () => VentanaPuerta> = {};
   const pie = '<p class="faction-error" data-avanzada-error role="alert"></p>';
   const cablear = (cuerpo: HTMLElement): void => cablearAvanzada(cuerpo, p, x, ejecutar);
-  if (x.propia && htmlGuarnicionTuya(p, x, true, e)) {
+  if (x.propia && (htmlGuarnicionTuya(p, x, true, e) || mercenariosDeAvanzada(p, x, e))) {
     acciones.push({ id: 'guarnicion', etiqueta: 'Guarnición', icono: '🛡', ventana: true });
-    ventanas.guarnicion = () => ({ titulo: 'Tu guarnición', icono: iconoDeAvanzada(x.etapa), ancho: 'estrecha', html: `${htmlGuarnicionTuya(p, x, true, e)}${pie}`, cablear });
+    ventanas.guarnicion = () => ({ titulo: 'Tu guarnición', icono: iconoDeAvanzada(x.etapa), ancho: 'estrecha', html: `${htmlGuarnicionTuya(p, x, true, e)}${mercenariosDeAvanzada(p, x, e)}${pie}`, cablear });
   }
   if (x.propia && htmlCargaAlAlmacen(p, x, true, e, false)) {
     acciones.push({ id: 'carga', etiqueta: 'Carga', icono: '📦', ventana: true });
@@ -161,6 +162,7 @@ export function cablearAvanzada(raiz: HTMLElement, p: ProyeccionJugador, x: Avan
     b.disabled = false;
     if (error) error.textContent = mensaje ?? '';
   };
+  cablearMercenariosGuarnicion(raiz, { campo: 'avanzadaId', id: x.id }, ejecutar, (m) => { if (error) error.textContent = m ?? ''; });
   raiz.querySelectorAll<HTMLButtonElement>('[data-avanzada-mapa]').forEach((b) => b.addEventListener('click', () => {
     const escuadronIds = b.dataset.escuadra ? [b.dataset.escuadra] : [];
     const recurso = b.dataset.recurso ?? '';
@@ -197,10 +199,10 @@ function htmlGuarnicionTuya(p: ProyeccionJugador, x: AvanzadaDeMapa, acciones: b
   if (!tuyas.length && !columna.length) return '';
   return `<div class="carro-ocupacion"><strong class="heroe-sub">Tu guarnición${ayuda('avanzada:guarnicion', 'Quien reside en la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo de esta etapa. Defienden la avanzada aunque no estés y se quedan al salir; si cae en ruinas, vuelven a tu campamento.')}</strong>${cupo !== undefined ? `<span>${usado} / ${cupo}</span>` : ''}</div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
-    ${tuyas.length ? `<div class="mapa-lista">${tuyas.map((s) => fila(s, acciones ? `<button class="btn-secondary" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}">Retirar</button>` : '')).join('')}</div>` : ''}
-    ${columna.length ? `<small class="asent-lado-nota">De tu columna:</small><div class="mapa-lista">${columna.map((s) => {
+    ${tuyas.length ? `<div class="salida-huecos">${tuyas.map((s) => carta(s, acciones ? `<button class="salida-hueco-quitar" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
+    ${columna.length ? `<small class="asent-lado-nota">De tu columna:</small><div class="salida-elegir">${columna.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return fila(s, `<button class="btn-secondary" type="button" data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>Dejar</button>`);
+      return `<button class="salida-candidata" type="button" data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo · Dejar</small></span></button>`;
     }).join('')}</div>` : ''}`;
 }
 
@@ -255,6 +257,10 @@ function htmlResumen(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): strin
     <p class="asent-lado-nota">${dentro ? `Tu columna (${e(dentro)}), fuera del mapa: nadie la ve y sigue comiendo de sus víveres.` : 'Tú.'} Al salir vuelve a la puerta con todo lo que trajo; tu guarnición se queda.</p>`;
 }
 
+/** Los mercenarios del pool de la plaza madre que guardan o pueden guardar la avanzada (solo la tuya y en pie). */
+const mercenariosDeAvanzada = (p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): string =>
+  x.propia && operativa(x) ? htmlMercenariosGuarnicion(p, madreDe(p, x).a, { campo: 'avanzadaId', id: x.id }, 'la avanzada', e) : '';
+
 function htmlGuarnicion(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): string {
   const catalogo = tropasReclutables();
   const filas = serie(x);
@@ -262,12 +268,12 @@ function htmlGuarnicion(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): st
   const total = filas.reduce((t, s) => t + s.escuadras, 0);
   const minutos = combate()?.reposicionMinutos;
   const deSerie = filas.length ? `<strong class="heroe-sub">De serie${ayuda('avanzada:serie', 'La avanzada trae su propia guarnición, fuera de cupo, que defiende sola. Si cae una escuadra, vuelve a los pocos minutos de mundo. Su tropa la elige el Gobernador de la plaza madre.')}</strong>
-    <div class="mapa-lista">${filas.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: nombreDeTropa(s.tropaId, catalogo) })}</strong><span>${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}</span></div></div>`).join('')}</div>
+    <div class="salida-huecos">${filas.map((s) => `<div class="salida-hueco lleno ajena"><span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: nombreDeTropa(s.tropaId, catalogo) })}</span><small>${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}</small></div>`).join('')}</div>
     ${hay !== undefined && hay < total ? `<p class="asent-lado-nota">Mermada: ${hay} de ${total}${minutos ? `; cada escuadra caída vuelve en ${minutos >= 60 ? `${n0(minutos / 60)} h` : `${minutos} min`}` : ''}.</p>` : ''}` : '';
   const tuyas = tuyasEn(p, x).length;
   const otros = Math.max(0, (x.guarnicionJugadoresIds?.length ?? 0) - tuyas);
   const jugadores = x.propia ? `<p class="asent-lado-nota">${otros ? `${otros} escuadra${otros === 1 ? '' : 's'} de otros héroes de guarnición.` : 'Ningún otro héroe ha dejado escuadras.'}</p>` : '';
-  return `${deSerie}${htmlGuarnicionTuya(p, x, true, e)}${jugadores}`;
+  return `${deSerie}${htmlGuarnicionTuya(p, x, true, e)}${mercenariosDeAvanzada(p, x, e)}${jugadores}`;
 }
 
 function htmlAlmacen(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): string {
