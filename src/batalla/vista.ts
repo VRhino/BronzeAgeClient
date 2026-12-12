@@ -20,6 +20,7 @@ import { Tropa, type Soldado } from './soldados';
 /** El paso del servidor (s): se pinta uno por detrás, entre los dos últimos. */
 const PASO_S = 0.25;
 const COLOR = { atacante: 0xc8402f, defensor: 0x3a63c4 } as const;
+const BLANCO = new THREE.Color(0xffffff);
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
 const ESTADO = { firme: 'firme', vacilante: 'vacila', desbandada: 'huye', fuera: 'fuera', muerto: 'caído' } as const;
@@ -201,26 +202,29 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los carros del último paso y, por cada uno, su figura, su círculo de influencia (del color de quien lo controla; amarillo si se disputa
    * o si lo tienes elegido) y su barra (la conquista, del color de quien lo toma, o la cuenta de asegurar, en blanco). */
   let carros: CarroVisto[] = [], carroElegido: string | null = null, rindo = false;
-  const figurasCarro = new Map<string, { grupo: THREE.Group; aro: THREE.Mesh; donde: { x: number; y: number }; barra: { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string } }>();
+  const figurasCarro = new Map<string, { grupo: THREE.Group; lona: THREE.MeshLambertMaterial; aro: THREE.Mesh; donde: { x: number; y: number }; barra: { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string } }>();
   function pintarCarros(): void {
     for (const c of carros) {
       let f = figurasCarro.get(c.id);
       if (!f) {
-        const grupo = nuevoCarro(), aro = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        const { grupo, lona } = nuevoCarro(), aro = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
         aro.renderOrder = 9;
         const lienzo = Object.assign(document.createElement('canvas'), { width: 64, height: 8 });
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lienzo), depthTest: false }));
         sprite.renderOrder = 12;
         sprite.scale.set(5, 0.6, 1);
         vista.escena.add(grupo, aro, sprite);
-        figurasCarro.set(c.id, (f = { grupo, aro, donde: { x: NaN, y: NaN }, barra: { sprite, lienzo, dibujada: '' } }));
+        figurasCarro.set(c.id, (f = { grupo, lona, aro, donde: { x: NaN, y: NaN }, barra: { sprite, lienzo, dibujada: '' } }));
       }
       const h = alturaDelCampo(campo, c.x, c.y), visible = !c.asegurado;
       [f.grupo.visible, f.aro.visible, f.barra.sprite.visible] = [visible, visible, visible];
       if (!visible) continue;
       f.grupo.position.set(c.x, h, c.y);
-      // el aro sigue el relieve: se rehace solo si el carro se movió
+      // el toldo, del color de quien lo controla ahora
+      f.lona.color.setHex(COLOR[c.dueno]).lerp(BLANCO, 0.25);
+      // el aro sigue el relieve: se rehace solo si el carro se movió; y el carro mira hacia donde va (su eje largo es el z)
       if (Math.hypot(c.x - f.donde.x, c.y - f.donde.y) > 0.5) {
+        if (!Number.isNaN(f.donde.x)) f.grupo.rotation.y = Math.atan2(c.x - f.donde.x, c.y - f.donde.y);
         f.aro.geometry.dispose();
         f.aro.geometry = aroSobreElCampo(campo, c.x, c.y, (info?.radioCarro ?? 15) - 0.6, info?.radioCarro ?? 15);
         f.donde = { x: c.x, y: c.y };
@@ -241,9 +245,28 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       f.barra.dibujada = clave;
     }
   }
-  /** Un carro: caja, toldo y cuatro ruedas, de lado al eje del campo. */
-  function nuevoCarro(): THREE.Group {
+  /** Un carro: caja, toldo (su material, para teñirlo del dueño) y cuatro ruedas, con el buey que tira de él delante, hacia +z. */
+  function nuevoCarro(): { grupo: THREE.Group; lona: THREE.MeshLambertMaterial } {
     const madera = new THREE.MeshLambertMaterial({ color: 0x8a6440 }), lona = new THREE.MeshLambertMaterial({ color: 0xe0d2b0 });
+    const piel = new THREE.MeshLambertMaterial({ color: 0x5a3f2a });
+    const buey = (): THREE.Group => {
+      const b = new THREE.Group(), cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.85, 2), piel), cabeza = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.7), piel);
+      cuerpo.position.set(0, 1.25, 0);
+      cabeza.position.set(0, 1.4, 1.25);
+      b.add(cuerpo, cabeza);
+      for (const [px, pz] of [[-0.3, -0.75], [0.3, -0.75], [-0.3, 0.75], [0.3, 0.75]] as const) {
+        const pata = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.85, 0.2), piel);
+        pata.position.set(px, 0.42, pz);
+        b.add(pata);
+      }
+      for (const lado of [-1, 1]) {
+        const cuerno = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.08), lona);
+        cuerno.position.set(lado * 0.38, 1.72, 1.35);
+        b.add(cuerno);
+      }
+      b.position.z = 3.6;
+      return b;
+    };
     {
       const carro = new THREE.Group(), caja = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 3.2), madera), toldo = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3, 10, 1, false, 0, Math.PI), lona);
       caja.position.y = 1.1;
@@ -256,8 +279,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         rueda.position.set(rx * 0.98, 0.55, rz * 1.1);
         carro.add(rueda);
       }
-      carro.add(caja, toldo);
-      return carro;
+      // la lanza, de la caja al yugo del buey
+      const lanza = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 2.2), madera);
+      lanza.position.set(0, 0.95, 2.6);
+      carro.add(caja, toldo, lanza, buey());
+      return { grupo: carro, lona };
     }
   }
 
@@ -332,7 +358,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const r = lienzo.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), vista.camara);
     const toque = ray.intersectObjects([...figurasCarro.values()].filter((f) => f.grupo.visible).map((f) => f.grupo), true)[0];
-    return carros.find((c) => { const g = figurasCarro.get(c.id)?.grupo; return !!toque && !!g && (toque.object === g || toque.object.parent === g); });
+    // el buey es un grupo dentro del carro: se sube hasta dar con el carro
+    const dentro = (g: THREE.Object3D): boolean => { for (let o: THREE.Object3D | null = toque?.object ?? null; o; o = o.parent) if (o === g) return true; return false; };
+    return carros.find((c) => { const g = figurasCarro.get(c.id)?.grupo; return !!g && dentro(g); });
   }
 
   function mirarA(c: CampoDeBatalla): void {

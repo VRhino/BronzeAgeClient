@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.264.2] — 2026-12-12 · Los carros de la batalla, con buey y del color de su dueño · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- En las batallas de caravana el toldo de cada carro es del color del bando que lo tiene, y cambia cuando te lo roban.
+- Los carros avanzan de frente, mirando hacia donde van, y un buey tira de cada uno.
+
+- `src/batalla/vista.ts`: `nuevoCarro` devuelve también el material del toldo, que `pintarCarros` tiñe con `COLOR[dueno]`; el carro gira
+  hacia su último desplazamiento (`atan2` sobre el eje z, que es su eje largo); buey y lanza delante del carro; `carroEn` sube por los padres
+  para que el clic en el buey también elija el carro.
+
 ## [0.264.1] — 2026-12-12 · La lista del panel F4 se lee · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
