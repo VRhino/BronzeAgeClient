@@ -43,29 +43,30 @@ describe('la ventana de la plaza: solo lo que puedes hacer', () => {
   const a = plaza([contrato('heroe-5', { venceEn: AHORA + DIA, plazoDias: 3 })]);
   const botonOn = (h: string, atributo: string): boolean => new RegExp(`<button[^>]*${atributo}="heroe-5"(?![^>]*disabled)`).test(h);
 
-  test('un ciudadano sin cargo ve el contrato pero no puede despedir, prorrogar ni marcar', () => {
+  test('un ciudadano sin cargo ve el contrato pero no puede despedir, prorrogar ni dar órdenes', () => {
     const h = html(proy(), a);
     expect(h).toContain('Defender');
     expect(botonOn(h, 'data-merc-despedir')).toBe(false);
-    expect(botonOn(h, 'data-merc-prorrogar')).toBe(false);
-    expect(h).toMatch(/data-merc-marcado="heroe-5" disabled/);
+    expect(h).not.toContain('data-merc-despedir');
+    expect(h).not.toContain('data-merc-prorrogar');
+    expect(h).not.toContain('data-merc-tipo=');
   });
   test('el Gobernador de esa plaza despide, prorroga y da órdenes; el de otra plaza, no', () => {
     const h = html(proy(['gobernador@as-1']), a);
     expect(botonOn(h, 'data-merc-despedir')).toBe(true);
-    expect(botonOn(h, 'data-merc-prorrogar')).toBe(true);
-    expect(h).not.toMatch(/data-merc-marcado="heroe-5" disabled/);
-    expect(botonOn(html(proy(['gobernador@as-2']), a), 'data-merc-despedir')).toBe(false);
+    expect(botonOn(h, 'data-merc-prorrogar-abrir')).toBe(true);
+    expect(h).toContain('data-merc-tipo="guardar"');
+    expect(html(proy(['gobernador@as-2']), a)).not.toContain('data-merc-despedir');
   });
   test('el Rey lo gestiona todo; mudar solo en un permanente, y a otra plaza', () => {
     const perm = plaza([contrato('heroe-5', { trabajo: 'permanente' })]);
     const p = proy([], 'heroe-1');
     p.asentamientos = [perm, { id: 'as-2', nombre: 'Argos', faccionId: 'f-1', posicion: { x: 9, y: 9 } } as Asentamiento];
     expect(botonOn(html(p, perm), 'data-merc-mudar')).toBe(true);
-    expect(botonOn(html(proy([], 'heroe-1'), a), 'data-merc-mudar')).toBe(false);
-    expect(botonOn(html(proy(['gobernador@as-1']), perm), 'data-merc-mudar')).toBe(false);
+    expect(html(proy([], 'heroe-1'), a)).not.toContain('data-merc-mudar');
+    expect(html(proy(['gobernador@as-1']), perm)).not.toContain('data-merc-mudar');
   });
-  test('la barra de órdenes no ofrece «Ir a» (ya no se da), pero un contrato con esa orden sigue enseñando su etiqueta', () => {
+  test('las órdenes de la carta no ofrecen «Ir a» (ya no se da), pero un contrato con esa orden sigue enseñando su etiqueta', () => {
     const conOrden = plaza([contrato('heroe-5', { orden: { tipo: 'ir_a', objetivo: { campo: 'punto', x: 1, y: 2 } } as never })]);
     const h = html(proy([], 'heroe-1'), conOrden);
     expect(h).toContain('data-merc-tipo="guardar"');
@@ -73,9 +74,17 @@ describe('la ventana de la plaza: solo lo que puedes hacer', () => {
     expect(h).not.toContain('data-merc-lugar');
     expect(h).toContain('Ir a');
   });
-  test('un cedido solo obedece a su comandante: nadie lo marca', () => {
+  test('un cedido solo obedece a su comandante: ninguna orden en su carta', () => {
     const h = html(proy([], 'heroe-1'), plaza([contrato('heroe-5', { trabajo: 'permanente', comandanteId: 'heroe-7' })]));
-    expect(h).toMatch(/data-merc-marcado="heroe-5" disabled/);
+    expect(h).not.toContain('data-merc-tipo=');
+  });
+  test('cada carta solo trae los botones de las órdenes que admite su trabajo y le alcanzan al jugador', () => {
+    const tipos = (h: string): string[] => [...h.matchAll(/data-merc-tipo="(\w+)"/g)].map((m) => m[1]!);
+    expect(tipos(html(proy([], 'heroe-1'), plaza([contrato('heroe-5', { trabajo: 'defender' })])))).toEqual(['guardar', 'atacar']);
+    expect(tipos(html(proy([], 'heroe-1'), plaza([contrato('heroe-5', { trabajo: 'escoltar' })])))).toEqual(['guardar']);
+    expect(tipos(html(proy([], 'heroe-1'), plaza([contrato('heroe-5', { trabajo: 'permanente' })])))).toEqual(['guardar', 'atacar', 'unirse']);
+    expect(tipos(html(proy(['gobernador@as-1']), plaza([contrato('heroe-5', { trabajo: 'permanente' })])))).toEqual(['guardar', 'atacar']);
+    expect(html(proy([], 'heroe-1'), plaza([contrato('heroe-5')]))).not.toContain('data-merc-marcado');
   });
   test('el retenido lo dice', () => {
     expect(html(proy(), plaza([contrato('heroe-5', { retenidoHasta: AHORA + 3_600_000 })]))).toContain('Retenido');
@@ -133,3 +142,80 @@ describe('el tablón enseña lo que lleva puesto cada ofrecido', () => {
     expect(htmlTablonMercenarios(proy(), [{ ...tablon[0], equipamiento: undefined }] as never, (t) => t, { id: 'camp-1', residentesIds: [] })).not.toContain('merc-equipo');
   });
 });
+
+describe('la ventana de la plaza: buscar, ordenar y solo disponibles', () => {
+  const aqui = { tipo: 'asentamiento', asentamientoId: 'as-1' } as never;
+  const lista = (h: string): string[] => [...h.matchAll(/<article class="merc-contrato[^"]*" data-merc-texto="[^"]*"( hidden)?>[\s\S]*?<strong>([^<]+)<\/strong>/g)].map((m) => m[2]! + (m[1] ? '*' : ''));
+  const p = (): ProyeccionJugador => {
+    const x = proy([], 'heroe-1');
+    x.heroesVisibles = [{ heroeId: 'heroe-5', nivel: 3 }, { heroeId: 'heroe-6', nivel: 9 }] as never;
+    x.nombresDeCompaneros = { 'heroe-5': 'Ayax', 'heroe-6': 'Briseida', 'heroe-7': 'Cástor' };
+    return x;
+  };
+  const a = plaza([
+    contrato('heroe-5', { venceEn: AHORA + 3 * DIA, plazoDias: 7, ubicacion: aqui }),
+    contrato('heroe-6', { venceEn: AHORA + DIA, plazoDias: 7, finAplazado: 'plazo' as never, ubicacion: aqui }),
+    contrato('heroe-7', { trabajo: 'permanente' }),
+  ]);
+
+  test('por defecto, el que vence antes primero y el permanente al final; sin los cuatro contadores', () => {
+    const h = html(p(), a);
+    expect(lista(h)).toEqual(['Briseida', 'Ayax', 'Cástor']);
+    expect(h).not.toContain('merc-resumen');
+    expect(h).not.toContain('merc-barra-ordenes');
+  });
+  test('la búsqueda esconde (sin tildes ni mayúsculas) a los que no casan', async () => {
+    const m = await import('../src/ui/mercenarios');
+    const raiz = fingirRaiz();
+    m.cablearMercenariosPlaza(raiz as never, p(), a, async () => null, () => undefined);
+    raiz.disparar('[data-merc-buscar]', 'input', { target: { value: 'CASTOR' } });
+    expect(lista(html(p(), a))).toEqual(['Briseida*', 'Ayax*', 'Cástor']);
+    raiz.disparar('[data-merc-buscar]', 'input', { target: { value: '' } });
+  });
+  test('ordenar por nivel (el más alto primero, sin nivel al final) y por nombre; «Solo disponibles» quita al ausente y al de contrato acabado', async () => {
+    const m = await import('../src/ui/mercenarios');
+    const raiz = fingirRaiz();
+    m.cablearMercenariosPlaza(raiz as never, p(), a, async () => null, () => undefined);
+    raiz.disparar('[data-merc-ordenar-por]', 'change', { target: { value: 'nivel' } });
+    expect(lista(html(p(), a))).toEqual(['Briseida', 'Ayax', 'Cástor']);
+    raiz.disparar('[data-merc-ordenar-por]', 'change', { target: { value: 'nombre' } });
+    expect(lista(html(p(), a))).toEqual(['Ayax', 'Briseida', 'Cástor']);
+    raiz.disparar('[data-merc-solo]', 'click');
+    expect(lista(html(p(), a))).toEqual(['Ayax']);
+    raiz.disparar('[data-merc-solo]', 'click');
+    raiz.disparar('[data-merc-ordenar-por]', 'change', { target: { value: 'duracion' } });
+  });
+  test('pulsar «Guardar» abre bajo la carta la fila del objetivo con «Dar la orden»; Prorrogar abre sus plazos', async () => {
+    const m = await import('../src/ui/mercenarios');
+    const b = plaza([contrato('heroe-5', { trabajo: 'permanente' })]);
+    const guardar = { merc: 'heroe-5', mercTipo: 'guardar' };
+    const raiz = fingirRaiz({ '[data-merc-tipo]': guardar });
+    m.cablearMercenariosPlaza(raiz as never, p(), b, async () => null, () => undefined);
+    expect(html(p(), b)).not.toContain('data-merc-ordenar=');
+    raiz.disparar('[data-merc-tipo]', 'click');
+    expect(html(p(), b)).toContain('data-merc-ordenar="heroe-5" data-tipo="guardar"');
+    raiz.disparar('[data-merc-tipo]', 'click');
+    expect(html(p(), b)).not.toContain('data-merc-ordenar=');
+    const c = plaza([contrato('heroe-5', { venceEn: AHORA + DIA, plazoDias: 3 })]);
+    const rc = fingirRaiz({ '[data-merc-prorrogar-abrir]': { mercProrrogarAbrir: 'heroe-5' } });
+    m.cablearMercenariosPlaza(rc as never, p(), c, async () => null, () => undefined);
+    const gob = proy(['gobernador@as-1']);
+    expect(html(gob, c)).not.toContain('data-merc-prorroga=');
+    rc.disparar('[data-merc-prorrogar-abrir]', 'click');
+    expect(html(gob, c)).toContain('data-merc-prorroga="heroe-5"');
+    rc.disparar('[data-merc-prorrogar-abrir]', 'click');
+  });
+});
+
+/** Una raíz de mentira (las pruebas corren sin DOM): guarda los oyentes que cablea la ventana y deja dispararlos. `botones`: selector → dataset de su único elemento. */
+function fingirRaiz(botones: Record<string, Record<string, string>> = {}) {
+  const oyentes: { selector: string; tipo: string; f: (ev: unknown) => void }[] = [];
+  const el = (selector: string, dataset: Record<string, string> = {}) => ({ dataset, hidden: false, addEventListener: (tipo: string, f: (ev: unknown) => void) => oyentes.push({ selector, tipo, f }) });
+  const unicos = new Map<string, ReturnType<typeof el>>();
+  const unico = (s: string) => unicos.get(s) ?? (unicos.set(s, el(s)), unicos.get(s)!);
+  return {
+    querySelector: (s: string) => (['[data-merc-buscar]', '[data-merc-ordenar-por]', '[data-merc-solo]'].includes(s) ? unico(s) : null),
+    querySelectorAll: (s: string) => (botones[s] ? [el(s, botones[s])] : []),
+    disparar: (selector: string, tipo: string, ev: unknown = {}) => oyentes.filter((o) => o.selector === selector && o.tipo === tipo).forEach((o) => o.f(ev)),
+  };
+}

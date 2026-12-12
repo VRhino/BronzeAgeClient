@@ -3439,17 +3439,12 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-oferta-pie .btn-primary { width: 100%; padding: 10px 12px; font-size: 0.85rem; }
 .merc-oferta-pie .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 .merc-motivo { font-size: 0.72rem; color: var(--terracota); }
-.merc-resumen { margin-bottom: 8px; }
 .merc-aviso, .merc-aviso strong { color: var(--terracota) !important; }
-.merc-barra-ordenes { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-bottom: 10px; background: rgba(14, 10, 7, 0.94); border: 1px solid var(--bronce); border-radius: 8px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
-.merc-barra-ordenes.vacia { border-color: var(--bronce-osc); }
-.merc-barra-cab { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 0.85rem; color: var(--oro-claro); }
-.merc-barra-cab span { display: flex; gap: 4px; }
+.merc-herramientas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.merc-buscar { flex: 1 1 160px; height: 30px; padding: 0 8px; font-size: 0.85rem; }
 .merc-ordenar-fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.merc-contrato.marcado { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro) inset, 0 0 14px rgba(216, 184, 120, 0.18); }
 .merc-contrato.pronto { border-color: var(--terracota); }
 .merc-contrato.acabado { opacity: 0.6; }
-.merc-contrato-cab input { width: 16px; height: 16px; accent-color: var(--oro); cursor: pointer; }
 .merc-icono-btn { flex: none; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); border-radius: 6px; padding: 1px 5px; cursor: pointer; font-size: 0.85rem; }
 .merc-icono-btn:hover { border-color: var(--oro); }
 .merc-linea { display: flex; align-items: center; gap: 7px; font-size: 0.82rem; min-width: 0; }
@@ -3467,7 +3462,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-firma { font-size: 0.7rem; color: var(--text-muted); }
 .merc-acciones-botones { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .merc-acciones-botones .btn-secondary { padding: 4px 9px; font-size: 0.78rem; }
-.merc-acciones-botones button:disabled { opacity: 0.35; cursor: not-allowed; }
 .merc-peligro:not(:disabled):hover { border-color: var(--terracota); color: var(--terracota); }
 .merc-valorar { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-bottom: 10px; border: 1px dashed var(--oro); border-radius: 8px; background: rgba(216, 184, 120, 0.06); }
 .merc-valorar-fila { display: flex; align-items: center; gap: 6px; }
@@ -3475,11 +3469,9 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-valorar-fila small { font-size: 0.72rem; color: var(--text-secondary); }
 .merc-marca { display: inline-flex; align-items: center; gap: 2px; font-size: 0.66rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--bronce); color: var(--oro); background: rgba(0, 0, 0, 0.3); vertical-align: middle; }
 .merc-marca-perm { border-color: var(--oro); }
-.merc-oferta [hidden], .merc-contrato [hidden], .merc-barra-ordenes [hidden] { display: none !important; }
+.merc-oferta [hidden], .merc-contrato [hidden] { display: none !important; }
 .merc-rango-nombre { color: var(--oro); font-weight: 700; }
 .merc-renombre-texto { font-size: 0.72rem; color: var(--text-secondary); }
-.merc-resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.merc-resumen > div { padding: 6px 8px; }
 .merc-publico { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; padding: 4px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--bronce-osc); }
 .merc-publico > span:nth-child(2) { display: flex; flex-direction: column; line-height: 1.2; }
 .merc-publico strong { color: var(--oro-claro); font-size: 0.8rem; }
@@ -6786,7 +6778,7 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .seq-carta.arrastrando { opacity: 0.45; }
 .seq-carta.destino { outline: 2px dashed var(--oro); outline-offset: 2px; }
 .seq-cedido { border-color: #5f6f86; }
-.seq-carta .merc-ordenes { grid-template-columns: repeat(3, 1fr); }
+.merc-contrato .merc-ordenes { grid-template-columns: repeat(3, 1fr); }
 .seq-prio { display: flex; flex-direction: column; align-items: center; }
 .seq-prio b { font-family: var(--fuente-titulo); color: var(--oro); line-height: 1; }
 .seq-prio button { width: 22px; height: 16px; padding: 0; font-size: 0.6rem; line-height: 1; border: 1px solid var(--bronce-osc); border-radius: 3px; background: var(--tinta); color: var(--oro); cursor: pointer; }

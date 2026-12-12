@@ -78,10 +78,16 @@ describe('5.5: pagar con', () => {
 });
 
 describe('la ventana de la plaza', () => {
-  test('5.6: la prórroga, días y pago en chips', () => {
+  test('5.6: la prórroga, días y pago en chips (se abren con el botón «Prorrogar»)', async () => {
     const p = proy(['gobernador@as-1']);
     p.heroe.monedas = 700;
-    const h = htmlMercenariosPlaza(p, plaza('as-1', 0, [contrato('heroe-5', { venceEn: 86_400_000, plazoDias: 3 })]), e);
+    const a = plaza('as-1', 0, [contrato('heroe-5', { venceEn: 86_400_000, plazoDias: 3 })]);
+    const oyentes: (() => void)[] = [];
+    const boton = { dataset: { mercProrrogarAbrir: 'heroe-5' }, addEventListener: (_: string, f: () => void) => oyentes.push(f) };
+    (await import('../src/ui/mercenarios')).cablearMercenariosPlaza({ querySelector: () => null, querySelectorAll: (s: string) => (s === '[data-merc-prorrogar-abrir]' ? [boton] : []) } as never, p, a, async () => null, () => undefined);
+    oyentes[0]!();
+    const h = htmlMercenariosPlaza(p, a, e);
+    oyentes[0]!();
     expect(chips(h, 'data-merc-prorroga="heroe-5"')).toEqual(['1', '3', '7']);
     expect(chips(h, 'data-merc-prorroga-pago="heroe-5"')).toEqual(['', 'monedas']);
     expect(h).not.toContain('<select');
