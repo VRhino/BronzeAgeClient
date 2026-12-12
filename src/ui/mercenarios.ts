@@ -52,8 +52,8 @@ export const ORDEN: Record<string, { nombre: string; icono: string; texto: strin
 };
 const CARGO: Record<string, string> = { rey: 'Rey', embajador: 'Embajador', general: 'General', gobernador: 'Gobernador', maestroCaravanas: 'Maestro de Caravanas' };
 const FIN: Record<string, string> = { plazo: 'se cumplió el plazo', despido: 'despedido', plaza_perdida: 'se perdió la plaza que lo firmó', sin_ciudadanos: 'no quedan ciudadanos sin marca', faccion_perdida: 'dejó de ser ciudadano' };
-// Los tipos de orden como los numera el motor (`textoDeHechoMercenario` los indexa).
-const TIPOS_ORDEN = ['guardar', 'atacar', 'unirse'] as const;
+// Los tipos de orden como los numera el motor (`tipo_orden_a_u8`; el 1 era `ir_a`, ya quitado).
+const TIPOS_ORDEN: Record<number, string> = { 0: 'guardar', 2: 'atacar', 3: 'unirse' };
 /** Qué órdenes admite cada trabajo (`TRABAJOS_MERCENARIOS.admite`); `atacar`, solo a unos bandidos. */
 const ADMITE: Record<string, string[]> = { temporal: ['guardar', 'unirse', 'atacar'], permanente: ['guardar', 'unirse', 'atacar'], servicio_personal: ['guardar', 'unirse'] };
 const PLAZOS = [1, 3, 7];
@@ -140,7 +140,6 @@ function posicionDeObjetivo(p: ProyeccionJugador, o?: ObjetivoMercenario): Point
       if (!c) return undefined;
       return c.lugar.tipo === 'asentamiento' ? posicionDePlaza(p, c.lugar.id) : p.campamentosMercenarios.find((x) => x.id === c.lugar.id)?.posicion;
     }
-    case 'punto': return o.punto;
     default: return undefined;
   }
 }
@@ -180,7 +179,6 @@ export function textoDeObjetivo(p: ProyeccionJugador, o?: ObjetivoMercenario): s
       return x ? `Convocatoria de ${nombreDeHeroe(p, x.liderId)}` : `Convocatoria ${id}`;
     }
     case 'faccionId': return p.facciones.find((f) => f.id === id)?.nombre ?? id;
-    case 'punto': return `Punto (${Math.round(o.punto?.x ?? 0)}, ${Math.round(o.punto?.y ?? 0)})`;
     default: return id;
   }
 }
@@ -852,6 +850,7 @@ export function textoDeHechoMercenario(codigo: string, d: Record<string, unknown
     case 'mercenarios.valorado': return `${quien} recibe su valoración.`;
     case 'mercenarios.ordenado': return `${quien} recibe la orden ${orden}.`;
     case 'mercenarios.orden_cumplida': return `${quien} cumple la orden ${orden}.`;
+    case 'mercenarios.orden_terminada': return `${quien} deja la orden ${orden} y queda libre.`;
     case 'mercenarios.orden_caducada': {
       const motivo: Record<string, string> = { plazo: 'venció el plazo', objetivo: 'el objetivo ya no vale', paz: 'llegó la paz', salida: 'salió de lo que acompañaba' };
       return `Caduca la orden ${orden} de ${quien}: ${motivo[String(d.motivo ?? '')] ?? String(d.motivo ?? '')}. Vuelve a su estado inicial.`;

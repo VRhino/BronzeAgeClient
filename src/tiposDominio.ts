@@ -1134,11 +1134,11 @@ export interface HeroePublico {
 
 // ── Mercenarios por contrato (motor 7aa44b9, Mercenarios_Por_Contrato) ──
 
-/** A qué apunta un contrato o una orden: el caso del `oneof ObjetivoMercenario` (`asentamientoId`, `caravanaId`… o `punto`). */
-export interface ObjetivoMercenario { campo: string; id?: string; punto?: Point }
+/** A qué apunta un contrato o una orden: el caso del `oneof ObjetivoMercenario` (`asentamientoId`, `caravanaId`…). */
+export interface ObjetivoMercenario { campo: string; id?: string }
 
 export interface OrdenMercenario {
-  /** guardar | ir_a | atacar | unirse */
+  /** guardar | atacar | unirse */
   tipo: string;
   objetivo?: ObjetivoMercenario;
   dadaPorId: string;
@@ -1146,7 +1146,6 @@ export interface OrdenMercenario {
   puesto?: string;
   dadaEn?: number;
   venceEn?: number;
-  contraFaccionId?: string;
   unido: boolean;
 }
 
