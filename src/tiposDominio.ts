@@ -288,6 +288,8 @@ export interface Asentamiento {
   espacioComercioTotal?: number;
   /** Carros sin caravana en la plaza (con su animal), por su posición; siguen contando en el cupo de carros. */
   carrosLibres?: NonNullable<Caravana['carros']>;
+  /** Las caravanas de esta plaza perdidas en las últimas 24 h (contrato 0.63.0): nombre, causa, dónde, lo que llevaba y sus carros. Las descartadas en el taller no salen. */
+  caravanasPerdidas?: CaravanaPerdida[];
   /** El Gobernador cerró el sacar al carro a los ciudadanos (`cerrarAlmacenACiudadanos`); dejar sigue abierto. */
   almacenCerradoACiudadanos?: boolean;
   /** El Gobernador o un General cerró a los ciudadanos que no residen el reclutar escuadras nuevas (`cerrarReclutamientoACiudadanos`, contrato 0.21.0):
@@ -409,6 +411,20 @@ export interface BatallaVisible {
   bandos: Record<'atacante' | 'defensor', { faccionId: string | null; heroes: number; capacidadMaxima: number }>;
   /** Tu bando, si combates en ella. */
   ladoPropio?: 'atacante' | 'defensor';
+}
+
+/** Por qué se perdió una caravana (contrato 0.63.0). */
+export type CausaPerdida = 'batalla' | 'bandidos' | 'sin_camino' | 'sin_plaza' | 'sin_pueblo' | 'ruina';
+export interface CaravanaPerdida {
+  caravanaId: string;
+  nombre: string;
+  tipo?: Caravana['tipo'];
+  causa?: CausaPerdida;
+  posicion: Point;
+  contenido: Record<string, number>;
+  carros: number;
+  /** Instante de mundo de la pérdida: la ficha dura 24 h desde aquí. */
+  perdidaEn: number;
 }
 
 export interface Caravana {
@@ -772,7 +788,7 @@ export interface AcuerdoTrueque {
   creadoEn: number;
   /** Propuesto: plazo para contestar; activo: plazo para cumplir (se recuenta desde el sí). */
   expiraEn: number;
-  estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado';
+  estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado' | 'retirado';
 }
 
 /** Tirada rectangular de celdas, en coordenadas locales — la calle/camino/muro OCUPA suelo (área), no es una

@@ -3,6 +3,27 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.16] — 2026-12-12 · Caravanas perdidas: aviso y ficha gris en la flota · proto 36ab617 (contrato 0.63.0), el motor lo cambia a la vez
+
+Novedades:
+- Cuando pierdes una caravana te llega un aviso con su nombre, por qué se perdió (batalla, bandidos, sin camino…), los carros y la carga que se pierden, y «📍 Ver en el mapa» para ir al sitio.
+- Si en una batalla la caravana solo pierde algunos carros, también te avisa de cuántos y de la carga que se va con ellos.
+- La caravana perdida se queda 24 horas en tu flota como ficha gris «Perdida», con la causa y lo que llevaba; con ✕ la quitas de tu pantalla.
+- Una caravana que descartas en el taller no avisa ni deja ficha.
+
+- `src/contrato/gen` regenerado (`Asentamiento.caravanasPerdidas`, `CausaPerdidaCaravana`). Proyección: `caravanasPerdidas` con causa por nombre. `avisos.ts`: `comercio.caravana_perdida` (urgente) y `comercio.carros_perdidos`, con `punto` en la entrada; `panelAvisos.ts`: botón `data-aviso-mapa` que cierra y centra el mapa. `panelMercado.ts`: `.flota-fila.perdida` al final de la lista; el ✕ se guarda en `localStorage` (`bac_caravanas_perdidas_ocultas`, solo las que siguen vivas). Pruebas en `caravanasPerdidas`.
+
+## [0.261.15] — 2026-12-12 · Retirar un trueque propuesto y Trueques como contrato sellado · proto c030b7c (contrato 0.62.0), el motor lo cambia a la vez
+
+Novedades:
+- Si propusiste un trueque y la otra plaza aún no ha contestado, puedes retirarlo con «↩ Retirar».
+- Un trueque retirado pasa a «Cerrados» marcado como «retirado»; una vez aceptado ya no se puede retirar.
+- La pestaña Trueques estrena aspecto de pergamino sellado, como los pedidos del Mercado: a la izquierda, fichas de tus trueques y el elegido en pergamino con lo que entrega cada plaza y lo ya entregado.
+- Proponer un trueque: el borrador en pergamino y debajo una sola fila de recursos; con «▲ Das / ▼ Pides» eliges el lado, tocas un recurso para ponerlo (hasta 3 por lado) y escribes la cantidad. Toca un medallón para cambiarla y ✕ para quitarlo. En lo que das solo salen los recursos que tienes.
+- Las plazas con las que pactar salen con el blasón de su Facción, de la más cercana a la más lejana; si son muchas, la lista se desplaza.
+
+- `src/contrato/gen` regenerado (`TRUEQUE_RETIRADO = 6`, `retirarTrueque { acuerdoId }`). Proyección: estado `retirado`. `panelTrueques.ts`: botón «↩ Retirar» (`btn-secondary btn-chico`, `data-trueque-retirar`) en los propuestos que mandó esta plaza, apagado para quien no reside. Aspecto «contrato sellado» (boceto 1 de 5): fichas `.trato-ficha` + pergamino `.orden-detalle.trato` por pacto (`vista.ver`), borrador en pergamino con medallones y la boleta de órdenes (`.orden-tipos`, `.orden-inventario`) con estado en `borrador` (destino, lado, elegido, líneas) que sobrevive al repintado; fuera las 3 filas de `htmlEleccion` por lado y el CSS `.pacto*`/`.trueque-*` que quedó huérfano (se queda `.pacto-linea(s)`, que usan pueblos y caravanas). Pruebas en `chipsGrupo2`.
+
 ## [0.261.14] — 2026-12-12 · Caravana en taller: se crea y se edita en el taller y se termina para usarla · proto 19ce9f2 (el motor lo cambia a la vez)
 
 Novedades:
