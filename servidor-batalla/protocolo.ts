@@ -45,6 +45,16 @@ export interface Paso {
   rendicion: Record<Lado, { votos: number; conectados: number }> | null;
 }
 
+/** Un rectángulo del campo (m): su centro, el eje de su fondo (unitario, hacia el borde de detrás de su bando), su ancho de lado a lado y
+ * su fondo. */
+export interface Rect {
+  x: number;
+  y: number;
+  eje: { x: number; y: number };
+  ancho: number;
+  fondo: number;
+}
+
 /** Un carro (`car-N:i`, el `carro_id` del ticket): quién lo controla, la barra de conquista (0-100) del que lo toma, si está disputado (los
  * dos bandos en su círculo), los segundos que lleva asegurándose (de 60) y, si ya se aseguró, para quién. */
 export interface CarroVisto {
@@ -81,8 +91,10 @@ export interface CampoDeBatalla extends Paso {
   /** Tu bando y los bloques que mandas. */
   lado: Lado;
   tuyos: string[];
-  /** El radio (m) alrededor de tu placa en el que despliegas antes de empezar. */
-  despliegue: number;
+  /** El rectángulo de tu placa en el que despliegas antes de empezar. */
+  despliegue: Rect;
+  /** Solo en una batalla de caravana: el rectángulo en el que salen los carros de cada bando que lleva alguno. */
+  arranques: Partial<Record<Lado, Rect>> | null;
   /** Las formaciones que puede tomar cada uno de tus bloques. */
   formaciones: Record<string, string[]>;
   /** Solo en una batalla de caravana: el círculo de llegada de cada bando y el radio (m) del círculo de influencia de un carro. */

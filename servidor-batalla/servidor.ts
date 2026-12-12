@@ -17,7 +17,7 @@ import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { ZONA } from '../src/batalla/campo/generador';
 import { bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso, type Razon } from './protocolo';
-import { desplegar, enLinea, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
+import { desplegar, enLinea, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -79,7 +79,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const suyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe);
     return {
       ...pasoDe(sala), tipo: sala.ticket.contextoEstrategico?.tipo.case ?? '', spawns: sala.spawns, jugable: sala.batalla.jugable, lado,
-      tuyos: suyos.map((b) => b.id), formaciones: Object.fromEntries(suyos.map((b) => [b.id, b.permitidas])), despliegue: REGLAS.despliegue,
+      tuyos: suyos.map((b) => b.id), formaciones: Object.fromEntries(suyos.map((b) => [b.id, b.permitidas])), despliegue: zonaDeDespliegue(sala.batalla, lado, sala.spawns[lado]), arranques: sala.batalla.arranques ?? null,
       llegadas: l ? { atacante: { ...l.atacante, radio }, defensor: { ...l.defensor, radio } } : null, radioCarro: REGLAS.carro.radio,
     };
   }
@@ -197,12 +197,13 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     // varios bloques a un punto del campo: cada uno a su sitio en una línea (fuera del campo, la orden tal cual, que se rechaza)
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));
     const fila = 'mover' in a && juntos.length > 1 && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? enLinea(sala.batalla, juntos, a.mover) : null;
-    const placa = sala.spawns[participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === quien.heroe)?.lado ?? 'atacante'];
+    const suLado = ladoDe(sala, quien.heroe);
+    const zona = zonaDeDespliegue(sala.batalla, suLado, sala.spawns[suLado]);
     for (const b of o.bloques) {
       const sitio = fila?.get(b);
       // antes de empezar, mover despliega
       if (sala.fase !== 'en_curso' && 'mover' in a) {
-        const rechazo = desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, placa);
+        const rechazo = desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, zona);
         if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
         continue;
       }

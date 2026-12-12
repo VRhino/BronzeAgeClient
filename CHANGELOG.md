@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.264.3] — 2026-12-12 · Despliegue en rectángulo y la zona de los carros a la vista · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- Antes de empezar la batalla colocas tus tropas dentro de un rectángulo delante de tu bandera, en lugar de un círculo.
+- En las batallas de caravana se ve el borde del rectángulo donde salen los carros de cada bando, de su color.
+
+- `servidor-batalla/reglas.ts`: `REGLAS.despliegue` pasa de un radio de 60 m a `{ ancho: 120, fondo: 60 }`; `zonaDeDespliegue` (centrada en
+  la placa, con el eje de huida del bando) y `dentroDe`; `desplegar` recibe la zona. `Batalla.arranques`, el rectángulo de los carros.
+- `servidor-batalla/batalla.ts`: `crearBatalla` calcula el rectángulo de los carros de cada bando (5 m de margen alrededor de sus filas).
+- `servidor-batalla/protocolo.ts`: `Rect`; `CampoDeBatalla.despliegue` es un `Rect` y `CampoDeBatalla.arranques` es nuevo.
+- `src/batalla/vista.ts`: `marcoSobreElCampo` dibuja el borde de un rectángulo pegado al relieve: el de despliegue, en amarillo antes de
+  empezar, y el de los carros de cada bando, de su color, toda la batalla.
+- Pruebas: el despliegue en el rectángulo (también en la esquina, a más de 60 m de la placa) y cada carro dentro del rectángulo de su bando.
+
 ## [0.264.2] — 2026-12-12 · Los carros de la batalla, con buey y del color de su dueño · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:

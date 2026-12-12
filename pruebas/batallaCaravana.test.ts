@@ -5,7 +5,7 @@ import WebSocket from 'ws';
 import { expect, test } from 'vitest';
 import { BattleServerAssignmentSchema, BattleTicketSchema, ClaseCaravana, IncorporacionBatallaSchema, LadoId, RazonVictoria } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { carrosDelTicket, crearBatalla, datosDe, incorporar, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
-import { final, moverCarro, paso, repartoDeCarros, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { dentroDe, final, moverCarro, paso, repartoDeCarros, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import { arrancarServidor } from '../servidor-batalla/servidor';
 import datosJson from './plaza/datos.json';
 import type { Spawns } from '../src/batalla/campo/generador';
@@ -43,6 +43,9 @@ test('cada bando tiene sus carros detrás de su placa y su círculo de llegada a
   // el atacante huye hacia y = −1: su carro, 15 m detrás de su placa (y = −115); los del defensor, en fila a 5 m (x = ∓2,5)
   expect(b.carros!.map((c) => [c.id, c.dueno, Math.round(c.x * 10) / 10, Math.round(c.y)])).toEqual([['car-9:0', 'atacante', 0, -115], ['car-7:0', 'defensor', 2.5, 115], ['car-7:1', 'defensor', -2.5, 115]]);
   expect(b.llegadas).toEqual({ atacante: { x: 0, y: -260 }, defensor: { x: 0, y: 260 } });
+  // el rectángulo en el que salen, con 5 m de margen: cada carro dentro del de su bando y fuera del otro
+  expect(b.arranques!.defensor).toEqual({ x: 0, y: 115, eje: { x: 0, y: 1 }, ancho: 15, fondo: 10 });
+  for (const c of b.carros!) expect([dentroDe(b.arranques![c.dueno]!, c), dentroDe(b.arranques![c.dueno === 'atacante' ? 'defensor' : 'atacante']!, c)]).toEqual([true, false]);
   // quien se une aparece en el círculo de llegada de su bando
   const una = create(IncorporacionBatallaSchema, { lado: LadoId.ATACANTE, participante: { heroeId: 'bea', esBot: false, escuadras: [esc('bea', 10)] } });
   expect(Math.round(incorporar(b, ticket(), [una], datos)[0]!.y)).toBe(-260);

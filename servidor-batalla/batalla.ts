@@ -7,7 +7,7 @@ import {
   type BattleParticipantSnapshot, type BattleResult, type SalidaBatalla, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla, type SquadSnapshot,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
-import type { Lado, Razon } from './protocolo';
+import type { Lado, Razon, Rect } from './protocolo';
 import { azarDe, columnasPara, frente, REGLAS, SIN_TECNOLOGIA, type Batalla, type Bloque, type Carro, type Mando, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
@@ -172,13 +172,17 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   // llegada a 40 m del borde de su bando (§3.10.1, apartados 5 y 8)
   // shortcut: los ejércitos salen de las placas de siempre (100 o 150 m del centro), no a 120 m uno del otro, y ni los carros ni el círculo
   // miran si caen en agua honda o en un acantilado; si jugando molesta, buscarles sitio como a las placas en el generador
-  const enJuego = carrosDelTicket(t), carros: Carro[] = [];
+  const enJuego = carrosDelTicket(t), carros: Carro[] = [], arranques: Partial<Record<Lado, Rect>> = {};
   for (const lado of ['atacante', 'defensor'] as const) {
     const suyos = enJuego.filter((c) => c.lado === lado), h = huida[lado], l = { x: -h.y, y: h.x }, placa = spawns[lado];
     suyos.forEach(({ id }, k) => {
       const fila = Math.floor(k / 8), enFila = Math.min(8, suyos.length - fila * 8), lat = (k % 8 - (enFila - 1) / 2) * 5, fondo = 15 + fila * 10;
       carros.push({ id, x: placa.x + h.x * fondo + l.x * lat, y: placa.y + h.y * fondo + l.y * lat, dueno: lado, progreso: 0, tomando: null, disputado: false, destino: null, movidoPor: null, asegurando: 0, asegurado: null });
     });
+    // el rectángulo que los encierra, con 5 m de margen alrededor (cada carro ocupa unos 2 × 7 m con su buey)
+    if (!suyos.length) continue;
+    const filas = Math.ceil(suyos.length / 8), centro = 15 + (filas - 1) * 5;
+    arranques[lado] = { x: placa.x + h.x * centro, y: placa.y + h.y * centro, eje: h, ancho: (Math.min(8, suyos.length) - 1) * 5 + 10, fondo: (filas - 1) * 10 + 10 };
   }
   const borde = jugable / 2 - REGLAS.carro.delBorde;
   return {
@@ -195,6 +199,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     huida,
     ...(t.contextoEstrategico?.tipo.case === 'caravana' ? {
       carros,
+      arranques,
       llegadas: { atacante: { x: huida.atacante.x * borde, y: huida.atacante.y * borde }, defensor: { x: huida.defensor.x * borde, y: huida.defensor.y * borde } },
     } : {}),
   };

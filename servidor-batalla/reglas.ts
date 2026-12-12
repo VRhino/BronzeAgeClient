@@ -3,7 +3,7 @@
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
-import type { EstadoBloque, Lado, Razon } from './protocolo';
+import type { EstadoBloque, Lado, Razon, Rect } from './protocolo';
 
 export interface PorTipo {
   perforante: number;
@@ -111,6 +111,8 @@ export interface Batalla {
   /** Solo en una batalla de caravana: sus carros y el centro del círculo de llegada de cada bando. */
   carros?: Carro[];
   llegadas?: Record<Lado, P>;
+  /** Y el rectángulo en el que salieron los carros de cada bando. */
+  arranques?: Partial<Record<Lado, Rect>>;
 }
 
 /** Un carro de una batalla de caravana (§3.10.1, apartado 5): el bando que lo controla, la barra de quien lo toma (0-100), si está disputado,
@@ -165,7 +167,7 @@ export const REGLAS = {
   moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
   correr: 2.2,
-  despliegue: 60,
+  despliegue: { ancho: 120, fondo: 60 },
   cambio: { dura: 3, dano: 1.25 },
   desenganche: { dura: 3, alcance: 5 },
   // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
@@ -312,12 +314,23 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado';
 
-/** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera a 60 m o menos de la placa de su bando. */
-export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, placa: P): RechazoDeOrden | null {
+/** ¿Está `p` dentro del rectángulo `r`? */
+export function dentroDe(r: Rect, p: P): boolean {
+  const dx = p.x - r.x, dy = p.y - r.y;
+  return Math.abs(dx * r.eje.x + dy * r.eje.y) <= r.fondo / 2 && Math.abs(-dx * r.eje.y + dy * r.eje.x) <= r.ancho / 2;
+}
+
+/** La zona de despliegue de un bando (§3.1): 120 m de lado a lado y 60 de fondo, centrada en su placa y de cara al enemigo. */
+export function zonaDeDespliegue(batalla: Batalla, lado: Lado, placa: P): Rect {
+  return { x: placa.x, y: placa.y, eje: batalla.huida[lado], ...REGLAS.despliegue };
+}
+
+/** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera dentro de la zona de despliegue de su bando. */
+export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, zona: Rect): RechazoDeOrden | null {
   const b = batalla.bloques.find((x) => x.id === id);
   if (!b) return 'no_existe';
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.hypot(p.x - placa.x, p.y - placa.y) > REGLAS.despliegue) return 'fuera_del_despliegue';
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !dentroDe(zona, p)) return 'fuera_del_despliegue';
   if (!pisable(batalla, p)) return 'no_se_pisa';
   [b.x, b.y, b.orden] = [p.x, p.y, { quieto: true }];
   return null;

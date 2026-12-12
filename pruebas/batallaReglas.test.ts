@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { pisable, combatientes, danoDeTiro, desplegar, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -272,14 +272,20 @@ describe('las reglas de la batalla', () => {
     expect(lejos.moral).toBeCloseTo(70, 5); // tier 2: disciplina ×1
   });
 
-  test('desplegar: tus bloques, donde quieras a 60 m o menos de tu placa', () => {
-    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a, bloque('d', 'defensor', 100, 0, Math.PI)), placa = { x: -10, y: 0 };
-    expect(desplegar(b, 'ana', 'a', { x: -10, y: 59 }, placa)).toBeNull();
+  test('desplegar: tus bloques, donde quieras en el rectángulo de tu placa (120 m de lado a lado, 60 de fondo)', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a, bloque('d', 'defensor', 100, 0, Math.PI));
+    // el atacante huye hacia −x: el fondo va por x (de −40 a 20) y el ancho por y (de −60 a 60)
+    const zona = zonaDeDespliegue(b, 'atacante', { x: -10, y: 0 });
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 59 }, zona)).toBeNull();
     expect([a.x, a.y]).toEqual([-10, 59]);
-    expect(desplegar(b, 'ana', 'a', { x: -10, y: 61 }, placa)).toBe('fuera_del_despliegue');
-    expect(desplegar(b, 'ana', 'a', { x: Number.NaN, y: 0 }, placa)).toBe('fuera_del_despliegue');
-    expect(desplegar(b, 'ana', 'd', { x: -10, y: 0 }, placa)).toBe('no_es_tuyo');
-    expect([a.x, a.y]).toEqual([-10, 59]);
+    // la esquina: a más de 60 m de la placa, pero dentro del rectángulo
+    expect(desplegar(b, 'ana', 'a', { x: -38, y: 58 }, zona)).toBeNull();
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 61 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: 21, y: 0 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: -41, y: 0 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: Number.NaN, y: 0 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'd', { x: -10, y: 0 }, zona)).toBe('no_es_tuyo');
+    expect([a.x, a.y]).toEqual([-38, 58]);
   });
 
   test('las bajas: el daño acumulado mata a un soldado por cada `vida` y baja la moral', () => {

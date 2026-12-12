@@ -3,12 +3,12 @@
 // Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
 // y «Retirada» (o la R) los saca del campo por el borde de tu bando.
 // F1-F5 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
-// puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del círculo de tu placa, y «Listo».
-// En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, y el círculo de llegada de cada bando;
+// puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
+// En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
-import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
@@ -54,6 +54,29 @@ function aroSobreElCampo(campo: Campo, cx: number, cy: number, interior: number,
       pos.push(x, alturaDelCampo(campo, x, y) + 0.5, y);
     }
     if (i < segmentos) indices.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(indices);
+  return g;
+}
+
+/** El borde de un rectángulo, de `grosor` m hacia dentro, pegado al relieve (cada lado en tramos de unos 2 m). */
+function marcoSobreElCampo(campo: Campo, r: Rect, grosor: number): THREE.BufferGeometry {
+  const lat = { x: -r.eje.y, y: r.eje.x }, pos: number[] = [], indices: number[] = [];
+  const esquinas = [[1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]] as const;
+  const punto = (f: number, l: number) => {
+    const x = r.x + r.eje.x * f + lat.x * l, y = r.y + r.eje.y * f + lat.y * l;
+    pos.push(x, alturaDelCampo(campo, x, y) + 0.5, y);
+  };
+  for (let e = 0, i = 0; e < 4; e++) {
+    const [a, b] = [esquinas[e]!, esquinas[e + 1]!], n = Math.max(1, Math.ceil(Math.hypot(((b[0] - a[0]) * r.fondo) / 2, ((b[1] - a[1]) * r.ancho) / 2) / 2));
+    for (let k = 0; k <= n; k++, i++) {
+      const f = a[0] + ((b[0] - a[0]) * k) / n, l = a[1] + ((b[1] - a[1]) * k) / n;
+      punto((f * r.fondo) / 2, (l * r.ancho) / 2);
+      punto(f * (r.fondo / 2 - grosor), l * (r.ancho / 2 - grosor));
+      if (k < n) indices.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -128,8 +151,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       info = m.campo;
       paso = m.campo;
       const p = m.campo.spawns[m.campo.lado];
-      circulo.geometry.dispose();
-      circulo.geometry = aroSobreElCampo(campo, p.x, p.y, m.campo.despliegue * 0.97, m.campo.despliegue);
+      marcoDespliegue.geometry.dispose();
+      marcoDespliegue.geometry = marcoSobreElCampo(campo, m.campo.despliegue, 1.5);
       minimapa.orientar(p, m.campo.spawns[m.campo.lado === 'atacante' ? 'defensor' : 'atacante']);
     }
     else if ('paso' in m) paso = m.paso;
@@ -189,14 +212,17 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     mandar({ orden: { id: ++ordenes, bloques: [], accion: { rendirse: rindo } } });
     if (paso) hud(paso.bloques);
   };
-  /** En una caravana, el círculo de llegada de cada bando, del color de su bando. */
+  /** En una caravana, el círculo de llegada de cada bando y el rectángulo en el que salen sus carros, del color de su bando. */
   function ponerLlegadas(c: CampoDeBatalla): void {
     for (const lado of ['atacante', 'defensor'] as const) {
-      const l = c.llegadas?.[lado];
-      if (!l) continue;
-      const aro = new THREE.Mesh(aroSobreElCampo(campo, l.x, l.y, l.radio - 1.2, l.radio), new THREE.MeshBasicMaterial({ color: COLOR[lado], depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
-      aro.renderOrder = 9;
-      vista.escena.add(aro);
+      const color = () => new THREE.MeshBasicMaterial({ color: COLOR[lado], depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+      const l = c.llegadas?.[lado], a = c.arranques?.[lado];
+      for (const g of [l && aroSobreElCampo(campo, l.x, l.y, l.radio - 1.2, l.radio), a && marcoSobreElCampo(campo, a, 1)]) {
+        if (!g) continue;
+        const borde = new THREE.Mesh(g, color());
+        borde.renderOrder = 9;
+        vista.escena.add(borde);
+      }
     }
   }
   /** Los carros del último paso y, por cada uno, su figura, su círculo de influencia (del color de quien lo controla; amarillo si se disputa
@@ -287,11 +313,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
   }
 
-  /** El círculo de despliegue alrededor de tu placa, mientras no empieza. */
-  const circulo = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
-  circulo.renderOrder = 11;
-  circulo.visible = false;
-  vista.escena.add(circulo);
+  /** El rectángulo de despliegue de tu placa, mientras no empieza. */
+  const marcoDespliegue = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+  marcoDespliegue.renderOrder = 11;
+  marcoDespliegue.visible = false;
+  vista.escena.add(marcoDespliegue);
   /** El minimapa: un clic mueve la cámara, sin girarla, para que mire a ese punto. */
   const minimapa = new Minimapa(campo, (p) => {
     const t = vista.mandos.target, dx = p.x - t.x, dz = p.y - t.z, dy = alturaDelCampo(campo, p.x, p.y) - t.y;
@@ -471,7 +497,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const quedan = paso?.plazo ? ` · ${Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000))} s` : '';
     const sinEmpezar = paso?.fase === 'esperando' || paso?.fase === 'preparacion';
     $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}${sinEmpezar ? ': coloca tus bloques con clic derecho dentro del círculo' : ''}` : '';
-    circulo.visible = sinEmpezar && !!info;
+    marcoDespliegue.visible = sinEmpezar && !!info;
     $('.batalla-listo').style.display = sinEmpezar ? '' : 'none';
     $('.batalla-tuyos').innerHTML = bloques.filter((b) => info?.tuyos.includes(b.id)).map((b) =>
       `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.heroe ? '★ ' : ''}${b.nombre}: ${b.sinFuerza ? 'sin soldados, solo puede retirarse' : `${b.soldados} · ${nombreDe(b.formacion)}`} · ${ESTADO[b.estado]}
@@ -549,7 +575,7 @@ const RECHAZO = {
   acabada: 'La batalla ya acabó.',
   no_existe: 'Ese bloque ya no está.',
   formacion_no_permitida: 'Ese bloque no sabe formar así.',
-  fuera_del_despliegue: 'Ahí no: despliega dentro del círculo de tu placa.',
+  fuera_del_despliegue: 'Ahí no: despliega dentro del rectángulo de tu placa.',
   no_se_pisa: 'Ahí no se puede ir: es agua honda o un acantilado.',
   solo_retirada: 'Tu héroe va sin soldados: solo puede retirarse.',
   carro_ajeno: 'Ese carro no es de tu bando: rodéalo con tus soldados para tomarlo.',

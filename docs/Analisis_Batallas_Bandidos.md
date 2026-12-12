@@ -254,7 +254,7 @@ batalla en las pruebas. El cliente solo pinta.
     grande**. Son cifras de la mesa, no código nuevo, y el generador ya sabe acortar hasta 100 m si el terreno lo pide.
   - En la fase 0 hay 15 s de preparación, el despliegue es automático (en línea delante de la placa, en el orden del ticket) y solo se
     cambia la formación.
-  - Desde la fase 1, cada humano coloca sus bloques en un radio de 60 m alrededor de su placa durante 60 s, o hasta que todos los de su
+  - Desde la fase 1, cada humano coloca sus bloques en un rectángulo de 120 m de lado a lado y 60 de fondo, centrado en su placa y de cara al enemigo, durante 60 s (hasta el 2026-12-12, un radio de 60 m; Víctor pidió el rectángulo al jugarlo), o hasta que todos los de su
     bando digan «listo».
 - **El borde:** un bloque sale de la batalla al cruzar el borde del área jugable. El que huye va hacia el borde que tiene detrás de su
   placa.
@@ -641,7 +641,8 @@ Van después del cambio del motor.
 
 - Lee del ticket el bando de cada caravana (`carrosDelTicket`); un ticket sin `caravanas` cuenta sus carros como del defensor.
 - Coloca los carros de cada bando 15 m detrás de su zona de arranque (filas de 8, a 5 m) y su círculo de llegada a 40 m del borde, del lado
-  por el que huye; quien se une aparece en el círculo de llegada de su bando.
+  por el que huye; quien se une aparece en el círculo de llegada de su bando. Desde el 0.264.3 el campo manda el rectángulo que los encierra
+  (`CampoDeBatalla.arranques`, con 5 m de margen) y la vista dibuja su borde, del color del bando.
 - El estado de cada carro (`carrear`, `servidor-batalla/reglas.ts`): bando que lo controla, barra de conquista (30 s con un soldado, hasta
   tres veces más rápida con 20; parada con los dos bandos; se vacía sin el que la toma), quieto con enemigos en su círculo, asegurando (60 s
   que se paran con el enemigo en el círculo de llegada) y asegurado.
