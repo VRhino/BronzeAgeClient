@@ -2711,6 +2711,8 @@ kbd {
 .ejercito-fila { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; margin: 6px 0; padding: 6px 8px; border: 1px solid #4a4538; border-radius: 6px; font-size: 0.85rem; }
 .ejercito-fila > div span { display: block; color: var(--text-secondary); font-size: 0.78rem; }
 .ejercito-fila small { grid-column: 1 / -1; color: var(--text-secondary); }
+.merc-ejercito-fila { grid-template-columns: auto 1fr auto; }
+.merc-ejercito-fila .merc-insignia-nivel small { grid-column: auto; }
 .cc-cargar, .cc-entregas { grid-column: 1 / -1; }
 .cc-cargar { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; }
 .cc-cargar .eleccion { grid-column: 1 / -1; }

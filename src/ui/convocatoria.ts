@@ -10,7 +10,7 @@ import { esPeticionNueva, miColumna, POLITICA } from './ejercitos';
 import { chipLiderazgo } from './liderazgo';
 import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
-import { mercenariosParaEjercito, puedeQuitarle } from './mercenarios';
+import { insigniaConNivel, mercenariosParaEjercito, puedeQuitarle } from './mercenarios';
 import { sequitoDelEjercito } from './sequitoReglas';
 import type { Ejecutar } from './panelCarro';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
@@ -332,20 +332,20 @@ function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['
 function htmlTuSequito(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string {
   const { van, disponibles } = sequitoDelEjercito(p.heroe, c.id);
   if (van.length + disponibles.length === 0) return '';
-  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
+  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila merc-ejercito-fila">${insigniaConNivel(p, x.mercenarioId)}<div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
   return `<strong class="heroe-sub">Tu Séquito${ayuda('convocatoria:sequito', 'Los de tu Séquito que estén contigo en este lugar pueden ir en el ejército aunque su orden no sea «Contigo». Al quitarlos vuelven a su orden anterior.')}</strong>
     ${van.map((x) => fila(x, `<button class="btn-secondary" type="button" data-conv-seq-quitar="${e(x.mercenarioId)}">Quitar</button>`)).join('')}
-    ${disponibles.map((x) => fila(x, `<button class="btn-primary" type="button" data-conv-seq-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
+    ${disponibles.map((x) => fila(x, `<button class="btn-secondary" type="button" data-conv-seq-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
 }
 
 /** «Mercenarios de la plaza» en el ejército que preparas: los disponibles presentes con «Añadir» (se unen a esta convocatoria) y los que ya van, con «Quitar». Vacío si no hay ninguno. */
 function htmlMercenariosDeLaPlaza(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string {
   const { van, libres } = mercenariosParaEjercito(p, c);
   if (van.length + libres.length === 0) return '';
-  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
+  const fila = (x: (typeof van)[number], boton: string): string => `<div class="ejercito-fila merc-ejercito-fila">${insigniaConNivel(p, x.mercenarioId)}<div><strong>${e(nombreDeHeroe(p, x.mercenarioId))}</strong></div>${boton}</div>`;
   return `<strong class="heroe-sub">Mercenarios de la plaza${ayuda('convocatoria:mercenarios', 'Los mercenarios disponibles de esta plaza pueden ir en el ejército: se unen a esta convocatoria y salen con ella. Al quitarlos vuelven a estar disponibles.')}</strong>
     ${van.map((x) => fila(x, puedeQuitarle(p, x) ? `<button class="btn-secondary" type="button" data-conv-merc-quitar="${e(x.mercenarioId)}">Quitar</button>` : '')).join('')}
-    ${libres.map((x) => fila(x, `<button class="btn-primary" type="button" data-conv-merc-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
+    ${libres.map((x) => fila(x, `<button class="btn-secondary" type="button" data-conv-merc-anadir="${e(x.mercenarioId)}">Añadir</button>`)).join('')}`;
 }
 
 /**
