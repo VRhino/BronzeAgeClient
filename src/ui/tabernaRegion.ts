@@ -3,7 +3,7 @@
 //    el de `plazas` (sus fichas pasan a la memoria de la Facción) o el de `ordenes` (sus órdenes de mercado llegan en la VISTA unos minutos);
 //  - con un informe de órdenes vigente, el Mercado de cualquier plaza propia enseña esas órdenes (solo para ver) y, con una Facción con la que se comercia
 //    (acuerdo comercial, alianza o vasallaje), las toma a distancia con una caravana libre (`tomarOrdenADistancia`), con los cargos de los encargos;
-//  - la taberna enseña además el tablón de los campamentos de su región (`Asentamiento.mercenariosRegion`) y se contrata desde ahí, pagando con
+//  - con la Taberna activa, la ventana Mercenarios de la plaza (pestaña «Contratar») enseña el tablón de los campamentos de su región (`Asentamiento.mercenariosRegion`) y se contrata desde ahí, pagando con
 //    el almacén de la plaza (los mismos tres cargos) o con monedas;
 //  - en «Tus informes de región», cada informe con algo que ver abre lo que trae (0.198.0): sus plazas con un buscador y, en el de órdenes, las
 //    órdenes de compra y de venta de cada plaza.
@@ -250,7 +250,7 @@ export function fuentesDeRegion(p: ProyeccionJugador, a: Asentamiento): FuenteDe
   return [...fuenteDeVale(p), ...fuentes];
 }
 
-/** La subpestaña «Mercenarios» de la taberna: el tablón de los campamentos de la región, con contratar desde aquí. */
+/** La pestaña «Contratar» de la ventana Mercenarios: el tablón de los campamentos de la región, con contratar desde aquí. */
 export function htmlMercenariosDeRegion(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   return `${htmlTablonMercenarios(p, a.mercenariosRegion, e, undefined, { plaza: a, fuentes: fuentesDeRegion(p, a) })}<p id="camp-error" class="faction-error" role="alert"></p>`;
 }

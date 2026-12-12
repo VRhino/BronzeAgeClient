@@ -18,7 +18,7 @@ import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { nombreDeClase } from './clasesHeroe';
 import { HUECOS, ICONO_HUECO, htmlFichaDePieza, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto } from './objetosHeroe';
-import { plazasLibres } from './sequitoReglas';
+import { estaContigo, plazasLibres } from './sequitoReglas';
 import { atributoTip, registrarTip } from './tipFicha';
 
 type Escapar = (s: string) => string;
@@ -295,13 +295,22 @@ function ordenesPosibles(yo: Puestos, c: ContratoMercenario): Set<string> {
   return new Set(admite.filter((x) => mias.has(x)));
 }
 
-/** Los mercenarios presentes en la plaza `a` que el jugador puede meter en una caravana parada en ella (§6.9): los de su Séquito y los del pool que puede mandar
- * (`guardar`), sin los que ya van dentro de una caravana. Quien decide es el motor. */
+/** Los mercenarios disponibles presentes en la plaza `a` que el jugador puede mandar `guardar` (los de su Séquito y los del pool, sin los «Contigo» ni los cedidos): para meterlos en una caravana parada en ella (§6.9) o en su guarnición. Quien decide es el motor. */
 export function mercenariosParaCaravana(p: ProyeccionJugador, a: Asentamiento): ContratoMercenario[] {
   const aqui = (c: ContratoMercenario): boolean => c.ubicacion?.tipo === 'asentamiento' && c.ubicacion.asentamientoId === a.id && !c.finAplazado;
   const yo = misPuestos(p);
   const pool = (a.contratos ?? []).filter((c) => !c.comandanteId && ordenesPosibles(yo, c).has('guardar'));
-  return [...(p.heroe.sequito ?? []), ...pool].filter((c, i, l) => aqui(c) && l.findIndex((x) => x.mercenarioId === c.mercenarioId) === i);
+  return [...(p.heroe.sequito ?? []), ...pool].filter((c, i, l) => aqui(c) && !estaContigo(c) && l.findIndex((x) => x.mercenarioId === c.mercenarioId) === i);
+}
+
+const guardaLaPlaza = (c: ContratoMercenario, a: Asentamiento): boolean => c.orden?.tipo === 'guardar' && c.orden.objetivo?.campo === 'asentamientoId' && c.orden.objetivo.id === a.id;
+
+/** La guarnición de la plaza `a` en mercenarios: los que ya la guardan (con orden `guardar` sobre ella) y los disponibles que puedes mandarle. Un defensor o escolta
+ * solo guarda el objetivo de su contrato (`ADMITE`): no se ofrece a otra plaza. */
+export function mercenariosParaGuarnicion(p: ProyeccionJugador, a: Asentamiento): { guardando: ContratoMercenario[]; libres: ContratoMercenario[] } {
+  const guardando = [...(p.heroe.sequito ?? []), ...(a.contratos ?? [])].filter((c, i, l) => !estaContigo(c) && guardaLaPlaza(c, a) && l.findIndex((x) => x.mercenarioId === c.mercenarioId) === i);
+  const propioDelContrato = (c: ContratoMercenario): boolean => (c.trabajo !== 'defender' && c.trabajo !== 'escoltar') || (c.objetivo?.campo === 'asentamientoId' && c.objetivo.id === a.id);
+  return { guardando, libres: mercenariosParaCaravana(p, a).filter((c) => !guardaLaPlaza(c, a) && propioDelContrato(c)) };
 }
 
 /** ¿Puede el jugador sacar a ese mercenario de una caravana? Quien lo puso: su comandante o quien le da la orden (el motor rechaza lo demás). */
@@ -584,7 +593,7 @@ const vencePronto = (p: ProyeccionJugador, c: ContratoMercenario): boolean =>
 
 /** Lo que pide atención en la ventana de la plaza (contratos a punto de vencer y valoraciones pendientes): la cifra de su botón. */
 export function mercenariosQuePidenAtencion(p: ProyeccionJugador, a: Asentamiento): number {
-  return (a.contratos ?? []).filter((c) => vencePronto(p, c)).length + porValorar(p, false).length;
+  return (a.contratos ?? []).filter((c) => !estaContigo(c) && vencePronto(p, c)).length + porValorar(p, false).length;
 }
 
 /** Dónde anda un mercenario: su columna (va en un ejército de la Facción) o su residencia. */
@@ -716,7 +725,7 @@ function htmlBarraOrdenes(p: ProyeccionJugador, contratos: ContratoMercenario[],
 /** La ventana «Mercenarios» de la plaza: lo que pide atención arriba, la barra de órdenes y los contratos de la plaza, del que vence antes al permanente. */
 export function htmlMercenariosPlaza(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const f = p.facciones.find((x) => x.id === p.faccionId);
-  const contratos = a.contratos ?? [];
+  const contratos = (a.contratos ?? []).filter((c) => !estaContigo(c));
   for (const c of contratos) vistos.set(c.mercenarioId, c);
   const yo = misPuestos(p);
   // Fuera de la selección quien ya no está o ya no recibe órdenes tuyas (otro cargo, contrato acabado).
@@ -724,7 +733,7 @@ export function htmlMercenariosPlaza(p: ProyeccionJugador, a: Asentamiento, e: E
     const c = contratos.find((x) => x.mercenarioId === id);
     if (!c || ordenesPosibles(yo, c).size === 0) marcados.delete(id);
   }
-  const info = ayuda('plaza:mercenarios', 'Los mercenarios a sueldo de esta plaza. Se contratan en persona, en el tablón de un campamento de mercenarios. Sin orden un mercenario solo se defiende. Ordena quien le alcanza: el Rey y el Embajador a todos; el General, el Gobernador y el Maestro de Caravanas a los de su plaza. Una orden solo la cambia un cargo de igual o más rango que quien la dio.');
+  const info = ayuda('plaza:mercenarios', 'Los mercenarios a sueldo de esta plaza. Se contratan en la pestaña «Contratar» (con una Taberna activa) o en persona, en el tablón de un campamento de mercenarios. Sin orden un mercenario solo se defiende. Ordena quien le alcanza: el Rey y el Embajador a todos; el General, el Gobernador y el Maestro de Caravanas a los de su plaza. Una orden solo la cambia un cargo de igual o más rango que quien la dio.');
   const temporales = contratos.filter((c) => c.trabajo !== 'permanente').length;
   const resumen = `<div class="faction-stats merc-resumen">
     <div><span>A sueldo</span><strong>${contratos.length}</strong></div>
