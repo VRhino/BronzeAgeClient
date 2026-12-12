@@ -8,7 +8,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - Si propusiste un trueque y la otra plaza aún no ha contestado, puedes retirarlo con «↩ Retirar».
 - Un trueque retirado pasa a «Cerrados» marcado como «retirado»; una vez aceptado ya no se puede retirar.
-- La pestaña Trueques estrena aspecto de contrato sellado, como las órdenes del Mercado: a la izquierda, fichas de tus trueques y el elegido en pergamino con lo que entrega cada plaza y lo ya entregado.
+- La pestaña Trueques estrena aspecto de pergamino sellado, como los pedidos del Mercado: a la izquierda, fichas de tus trueques y el elegido en pergamino con lo que entrega cada plaza y lo ya entregado.
 - Proponer un trueque: el borrador en pergamino y debajo una sola fila de recursos; con «▲ Das / ▼ Pides» eliges el lado, tocas un recurso para ponerlo (hasta 3 por lado) y escribes la cantidad. Toca un medallón para cambiarla y ✕ para quitarlo. En lo que das solo salen los recursos que tienes.
 
 - `src/contrato/gen` regenerado (`TRUEQUE_RETIRADO = 6`, `retirarTrueque { acuerdoId }`). Proyección: estado `retirado`. `panelTrueques.ts`: botón «↩ Retirar» (`btn-secondary btn-chico`, `data-trueque-retirar`) en los propuestos que mandó esta plaza, apagado para quien no reside. Aspecto «contrato sellado» (boceto 1 de 5): fichas `.trato-ficha` + pergamino `.orden-detalle.trato` por pacto (`vista.ver`), borrador en pergamino con medallones y la boleta de órdenes (`.orden-tipos`, `.orden-inventario`) con estado en `borrador` (destino, lado, elegido, líneas) que sobrevive al repintado; fuera las 3 filas de `htmlEleccion` por lado y el CSS `.pacto*`/`.trueque-*` que quedó huérfano (se queda `.pacto-linea(s)`, que usan pueblos y caravanas). Pruebas en `chipsGrupo2`.
