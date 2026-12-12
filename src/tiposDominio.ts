@@ -789,6 +789,8 @@ export interface AcuerdoTrueque {
   /** Propuesto: plazo para contestar; activo: plazo para cumplir (se recuenta desde el sí). */
   expiraEn: number;
   estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado' | 'retirado';
+  /** El héroe que lo propuso, el único que puede retirarlo (contrato 0.64.0); sin él, lo puso la administración. */
+  propuestoPor?: string;
 }
 
 /** Tirada rectangular de celdas, en coordenadas locales — la calle/camino/muro OCUPA suelo (área), no es una

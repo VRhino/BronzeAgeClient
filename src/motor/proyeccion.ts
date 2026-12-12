@@ -913,7 +913,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       id: t.id, asentamientoAId: t.asentamientoAId, asentamientoBId: t.asentamientoBId,
       lineasA: t.lineasA.map((l) => ({ recurso: l.recurso, cantidadTotal: mil(l.cantidadTotal), cantidadEntregada: mil(l.cantidadEntregada) })),
       lineasB: t.lineasB.map((l) => ({ recurso: l.recurso, cantidadTotal: mil(l.cantidadTotal), cantidadEntregada: mil(l.cantidadEntregada) })),
-      creadoEn: instante(t.creadoEnMs)!, expiraEn: instante(t.expiraEnMs)!, estado: ESTADO_TRUEQUE[t.estado] ?? 'propuesto',
+      creadoEn: instante(t.creadoEnMs)!, expiraEn: instante(t.expiraEnMs)!, estado: ESTADO_TRUEQUE[t.estado] ?? 'propuesto', propuestoPor: opcional(t.propuestoPorHeroeId),
     })),
     campamentosBandidos: deAmbito('VISTA:', 'campamentoBandidos').map((b) => ({
       id: b.id, posicion: punto(b.posicion), poder: b.poder, nivel: Math.min(3, Math.max(1, b.nivel)) as 1 | 2 | 3, bosqueId: opcional(b.bosqueId),

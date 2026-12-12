@@ -1,6 +1,6 @@
 // Subpestaña «TRUEQUES» de Mercado (backend Doc 3.2): contratos marco entre DOS plazas, cada lado con una o varias líneas (recurso + cantidad).
 // `proponerTrueque { asentamientoAId, lineasA, asentamientoBId, lineasB }` (A = esta plaza; solo sus residentes), y el lado receptor (B) contesta con
-// `aceptarTrueque`/`rechazarTrueque { acuerdoId }` (solo sus residentes); A la retira con `retirarTrueque` mientras siga sin contestar. Una propuesta no obliga a nadie hasta el sí; el plazo para cumplir se cuenta desde el sí.
+// `aceptarTrueque`/`rechazarTrueque { acuerdoId }` (solo sus residentes); el héroe que la propuso la retira con `retirarTrueque` mientras siga sin contestar. Una propuesta no obliga a nadie hasta el sí; el plazo para cumplir se cuenta desde el sí.
 // Plazos, reparto en caravanas y penalizaciones los decide el servidor: su rechazo sale flotando, tal cual.
 // Aspecto «contrato sellado», como las órdenes (Víctor, 2026-12-12, de cinco bocetos el 1): a la izquierda fichas y el pacto elegido en pergamino; a la derecha el
 // borrador en pergamino y debajo la tira de recursos con «▲ Das / ▼ Pides».
@@ -79,8 +79,9 @@ function pergamino(a: AcuerdoTrueque, c: ContextoPlaza): string {
     : a.estado === 'activo' ? `⏳ <b>Quedan ${falta(a.expiraEn, p.instante)}</b> para cumplir` : `${ESTADO_ICONO[a.estado]} <b>${ESTADO[a.estado]}</b>`;
   const acciones = pendiente && recibido
     ? `<span class="trato-acciones"><button class="trato-si" type="button" data-trueque-aceptar="${e(a.id)}"${apagado}>✓ Aceptar</button><button class="trato-no" type="button" data-trueque-rechazar="${e(a.id)}"${apagado}>✕ Rechazar</button></span>`
-    : pendiente
-      ? `<button class="trato-romper" type="button" data-trueque-retirar="${e(a.id)}"${c.resideAqui ? '' : ' disabled title="Solo la retiran los residentes de esta plaza"'} title="Retirar la propuesta mientras no la acepten">↩ Retirar la propuesta</button>`
+    // solo quien la propuso la retira (Víctor, 2026-12-12): a los demás no se les enseña
+    : pendiente && a.propuestoPor === p.heroeId
+      ? `<button class="trato-romper" type="button" data-trueque-retirar="${e(a.id)}" title="Retirar la propuesta mientras no la acepten">↩ Retirar la propuesta</button>`
       : '';
   return `<div class="orden-detalle trato" data-trueque-panel="${e(a.id)}"${vista.ver === a.id ? '' : ' hidden'}>
       <h4 class="contrato-titulo">${ESTADO_ICONO[a.estado]} Pacto de trueque</h4>
