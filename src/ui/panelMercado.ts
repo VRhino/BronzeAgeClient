@@ -26,7 +26,7 @@ import { olvidarEdicion } from './repintado';
 import { duracion, ICONO_CARRETA } from './juegoVisual';
 import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
 import { miColumna, nombreDeTropa } from './ejercitos';
-import { mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
+import { insigniaConNivel, mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
 import { accionesDeCarros, casillaDeOrden, motivoOrden, precioDeTotal } from './mercadoLogica';
 import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
@@ -304,7 +304,7 @@ function huecoMercenario(p: ProyeccionJugador, m: NonNullable<Caravana['escoltaM
   const nombre = nombreDeHeroe(p, m.heroeId);
   const tropas = m.escuadras.filter((x) => x.tropaId).map((x) => `${nombreDeTropa(x.tropaId)} ${x.cantidad}`).join(', ');
   return `<div class="salida-hueco lleno ajena" title="${e(`${nombre}${tropas ? ` · ${tropas}` : ''}`)}">
-    <span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span class="salida-hueco-nombre">${e(nombre)}</span>
+    ${insigniaConNivel(p, m.heroeId)}<span class="salida-hueco-nombre">${e(nombre)}</span>
     <small>${e(tropas || 'Sin tropa')}</small>
     ${quitar ? `<button class="salida-hueco-quitar" type="button" data-quitar-mercenario="${e(m.heroeId)}" data-caravana="${e(caravanaId)}" title="Sacarlo de la caravana" aria-label="Sacar a ${e(nombre)} de la caravana">✕</button>` : ''}</div>`;
 }
@@ -583,7 +583,7 @@ function mercenariosEnHuecos(c: Caravana, p: ProyeccionJugador, a: Asentamiento,
   const ofrecidos = editable ? mercenariosParaCaravana(p, a).filter((m) => !dentro.some((x) => x.heroeId === m.mercenarioId)) : [];
   if (!dentro.length && !ofrecidos.length) return '';
   const huecos = dentro.map((m) => huecoMercenario(p, m, c.id, editable && puedeSacarDeCaravana(p, a, m.heroeId), e));
-  const lista = ofrecidos.map((m) => `<button class="salida-candidata" type="button" data-anadir-mercenario="${e(m.mercenarioId)}" data-caravana="${e(c.id)}"><span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span><strong>${e(nombreDeHeroe(p, m.mercenarioId))}</strong><small>Añadirlo a la caravana con su columna</small></span></button>`).join('');
+  const lista = ofrecidos.map((m) => `<button class="salida-candidata" type="button" data-anadir-mercenario="${e(m.mercenarioId)}" data-caravana="${e(c.id)}">${insigniaConNivel(p, m.mercenarioId)}<span><strong>${e(nombreDeHeroe(p, m.mercenarioId))}</strong><small>Añadirlo a la escolta</small></span></button>`).join('');
   return `<div class="caravana-seccion"><div class="salida-tropa-cab"><strong class="heroe-sub">Mercenarios</strong></div>
       ${huecos.length ? `<div class="salida-huecos">${huecos.join('')}</div>` : ''}${lista ? `<div class="salida-elegir">${lista}</div>` : ''}</div>`;
 }

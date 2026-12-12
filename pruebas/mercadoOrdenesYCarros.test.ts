@@ -72,7 +72,7 @@ describe('órdenes nuevas y textos', () => {
     expect(traducirOrden('disolverCaravana', { caravanaId: 'car-2' })).toMatchObject({ value: { caravanaId: 'car-2' } });
   });
   it('los rechazos nuevos tienen texto', () => {
-    for (const c of ['orden.repetida', 'orden.recurso_oro', 'orden.precio_no_positivo', 'orden.sin_oro', 'orden.sin_espacio', 'caravana.carro_libre_inexistente', 'caravana.con_carga', 'caravana.con_carros']) {
+    for (const c of ['orden.repetida', 'orden.recurso_oro', 'orden.precio_no_positivo', 'orden.sin_oro', 'orden.sin_espacio', 'caravana.carro_libre_inexistente', 'caravana.con_carga', 'caravana.no_en_taller', 'caravana.sin_carro_con_animal']) {
       expect(explicarError(c)).not.toBe(c);
     }
   });
