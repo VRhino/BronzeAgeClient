@@ -160,7 +160,7 @@ function htmlTropa(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
   const lista = editable && sel!.eligiendo && candidatas.length > 0
     ? `<div class="salida-elegir">${candidatas.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return `<button class="salida-candidata" type="button" data-salida-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo</small></span></button>`;
+      return `<button class="salida-candidata" type="button" data-salida-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
     }).join('')}</div>`
     : '';
   const loadouts = editable && h.loadouts.length > 0

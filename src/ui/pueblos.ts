@@ -14,6 +14,7 @@
 //   ascenso    la subida de nivel de la plaza (el nivel 2 pide un pueblo activo, aldea o extractor) se pinta en `panelCentro.ts`
 //   dentro     se entra en un pueblo activo como de visita, con la columna entera (`entrarEnPueblo` / `salirDePueblo`); dentro se gestiona con esa
 //              columna (`htmlPestanasPueblo`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
+import { chipLiderazgo } from './liderazgo';
 import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { distanciaAlBorde } from './puerta';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
@@ -1216,10 +1217,10 @@ function htmlGuarnicion(p: ProyeccionJugador, x: PuebloDeMapa, ciudadano: boolea
   // Los mercenarios del pool de la plaza madre (sin ella a la vista, ninguno).
   const mercenarios = htmlMercenariosGuarnicion(p, p.asentamientos.find((a) => a.id === x.madreId), { campo: 'puebloId', id: x.id }, aldea ? 'la aldea' : 'el pueblo', e);
   if (!ciudadano) return `${cabecera}${mercenarios}`;
-  const tuyas = mias.length ? `<div class="salida-huecos">${mias.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres · ${s.costeLiderazgo} pts`, `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>`)).join('')}</div>` : '';
+  const tuyas = mias.length ? `<div class="salida-huecos">${mias.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>`)).join('')}</div>` : '';
   const dejar = libres.length ? `<div class="salida-elegir">${libres.map((s) => {
     const cabe = s.costeLiderazgo <= libre;
-    return candidataDeEscuadra(s, `data-pueblo-dentro="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo · Dejar`);
+    return candidataDeEscuadra(s, `data-pueblo-dentro="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Dejar`);
   }).join('')}</div>` : '<p class="asent-lado-nota">Tu columna no trae escuadras que dejar.</p>';
   return `${cabecera}${tuyas}<strong class="heroe-sub">De tu columna</strong>${dejar}${mercenarios}`;
 }
@@ -1241,10 +1242,10 @@ function htmlEscoltaDentro(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
   return `<div class="carro-ocupacion"><strong class="heroe-sub">Escolta del carro${ayuda('pueblo:escolta', 'Cede escuadras de tu columna al carro de acarreo mientras está parado aquí: viajan con él a la plaza y vuelven. El cupo de escolta, en Liderazgo, es el del Mercado de la plaza madre o, si no tiene, el del primer nivel. «Retirar» las devuelve a tu columna.')}</strong><span>${cupo !== undefined ? `cupo ${usado} / ${cupo}` : madre ? 'la madre no tiene Mercado: sin cupo' : 'cupo desconocido'}</span></div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
     <p class="asent-lado-nota">${cedidas.length + otros ? `${cedidas.length + otros} escuadra(s) de escolta${otros ? `, ${otros} de otros héroes` : ''}` : 'Sin escolta'}.${parada ? '' : ' Solo se cambia con el carro parado aquí.'}</p>
-    ${cedidas.length ? `<div class="salida-huecos">${cedidas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres · ${s.costeLiderazgo} pts`, parada ? `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="quitar-escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}" title="Devolverla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
+    ${cedidas.length ? `<div class="salida-huecos">${cedidas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, parada ? `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="quitar-escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}" title="Devolverla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
     ${parada && libres.length ? `<div class="salida-elegir">${libres.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return candidataDeEscuadra(s, `data-pueblo-dentro="escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo · Escoltar`);
+      return candidataDeEscuadra(s, `data-pueblo-dentro="escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Escoltar`);
     }).join('')}</div>` : ''}`;
 }
 

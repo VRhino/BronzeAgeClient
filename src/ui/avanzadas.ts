@@ -8,6 +8,7 @@
 // Guarnecer, retirar, depositar y repostar se hacen dentro, con la columna con la que se entró, o a la puerta, desde la ficha del mapa; elegir la
 // tropa, el Gobernador de la madre dentro de ella o de la avanzada (motor 0e283fb, cliente 0.179.0). Mejorar, reparar, destruir y cancelar su obra
 // son de la madre: Territorio, tarjeta de la avanzada.
+import { chipLiderazgo } from './liderazgo';
 import { bloqueDeDatos, capacidadDeViveres, radioDePuerta, tropasReclutables, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, AvanzadaDeMapa, Escuadron } from '../tiposDominio';
@@ -195,10 +196,10 @@ function htmlGuarnicionTuya(p: ProyeccionJugador, x: AvanzadaDeMapa, acciones: b
   if (!tuyas.length && !columna.length) return '';
   return `<div class="carro-ocupacion"><strong class="heroe-sub">Tu guarnición${ayuda('avanzada:guarnicion', 'Quien reside en la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo de esta etapa. Defienden la avanzada aunque no estés y se quedan al salir; si cae en ruinas, vuelven a tu campamento.')}</strong>${cupo !== undefined ? `<span>${usado} / ${cupo}</span>` : ''}</div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
-    ${tuyas.length ? `<div class="salida-huecos">${tuyas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres · ${s.costeLiderazgo} pts`, acciones ? `<button class="salida-hueco-quitar" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
+    ${tuyas.length ? `<div class="salida-huecos">${tuyas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, acciones ? `<button class="salida-hueco-quitar" type="button" data-avanzada-mapa="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
     ${columna.length ? `<small class="asent-lado-nota">De tu columna:</small><div class="salida-elegir">${columna.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return candidataDeEscuadra(s, `data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo · Dejar`);
+      return candidataDeEscuadra(s, `data-avanzada-mapa="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Dejar`);
     }).join('')}</div>` : ''}`;
 }
 
