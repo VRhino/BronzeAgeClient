@@ -142,6 +142,7 @@ import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDe
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
 import { cablearTablon, htmlTablon } from './ui/tablon';
+import { estaContigo } from './ui/sequitoReglas';
 import { cablearMercenariosPlaza, htmlMercenariosPlaza, mercenariosQuePidenAtencion, pendientesDeValorar } from './ui/mercenarios';
 import { actualizarSeguimiento, cablearMisiones, elegirPestanaMisiones, htmlListaMisiones, htmlPanelMisiones, misionesPorReclamar, pintarRastreador } from './ui/misiones';
 import { pintarCamino, type AccionCamino } from './ui/caminoPrimeraPlaza';
@@ -2694,7 +2695,8 @@ function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamient
   if (v === 'ejercito') return !ajena && ejercitosParaUnirse(p, a).length > 0;
   if (v === 'aedas') return hayAedasEnPlaza(p, a);
   // con mercenarios en la plaza o, ya sin ellos, mientras quede un contrato acabado por valorar (se valora en esta ventana)
-  if (v === 'mercenarios') return !ajena && ((a.contratos?.length ?? 0) > 0 || pendientesDeValorar(p, false) > 0);
+  // (o con Taberna activa: ahí se contrata el tablón de la región)
+  if (v === 'mercenarios') return !ajena && ((a.contratos ?? []).some((c) => !estaContigo(c)) || pendientesDeValorar(p, false) > 0 || tabernaActiva(a));
   // la Armería activa: lo dice la plaza (`armeriaActiva`, también la ajena) o, si no llega, sus edificios
   if (v === 'armeria') return Boolean(a.armeriaActiva) || a.edificios.some((e) => e.tipo === 'armeria' && e.estado === 'activo');
   // de visita en una plaza ajena, Territorio solo sale si hay algo que ver (su zona con nodos, pueblos o avanzadas a la vista)
@@ -2890,19 +2892,19 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
         },
       };
     }
-    case 'mercenarios':
-      return { ...base, ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
+    case 'mercenarios': {
+      // «Contratar» (el tablón de los campamentos de la región, con Taberna activa) y «Mercenarios» (los de la plaza)
+      const subs: [string, string][] = tabernaActiva(a) ? [['contratar', 'Contratar'], ['mercenarios', 'Mercenarios']] : [];
+      const repintar = (): void => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); };
+      if (elegir(subs) === 'contratar') {
+        return { ...base, subs, sub: 'contratar', ancho: 'completa', html: htmlMercenariosDeRegion(p, a, escaparHtml), cablear: () => cablearMercenariosDeRegion(cuerpo, ejecutarYRefrescar, repintar) };
+      }
+      return { ...base, subs, sub: subs.length ? 'mercenarios' : '', ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, repintar) };
+    }
     case 'reclutamiento':
       return { ...base, ancho: 'completa', html: htmlReclutamiento(p, a, escaparHtml, renderPanelEdificios), cablear: () => cablearReclutamiento(cuerpo, p, a, ejecutarYRefrescar, renderPanelEdificios) };
-    case 'taberna': {
-      // la taberna de una plaza propia con Taberna activa enseña además el tablón de los campamentos de su región (tanda 69)
-      const subs: [string, string][] = !ajena && tabernaActiva(a) ? [['intel', 'Intel'], ['mercenarios', 'Mercenarios de la región']] : [];
-      const repintarTaberna = (): void => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); };
-      if (elegir(subs) === 'mercenarios') {
-        return { ...base, subs, sub: 'mercenarios', ancho: 'completa', html: htmlMercenariosDeRegion(p, a, escaparHtml), cablear: () => cablearMercenariosDeRegion(cuerpo, ejecutarYRefrescar, repintarTaberna) };
-      }
-      return { ...base, subs, sub: subs.length ? 'intel' : '', ancho: 'completa', html: renderPanelIntel(p, escaparHtml), cablear: () => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, repintarTaberna) };
-    }
+    case 'taberna':
+      return { ...base, ancho: 'completa', html: renderPanelIntel(p, escaparHtml), cablear: () => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
     case 'mercado': {
       if (ajena) {
         // las órdenes abiertas de la plaza, que se toman con el carro de tu columna (`comerciarEnPlaza`), como desde su ficha en el mapa
