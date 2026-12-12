@@ -5387,6 +5387,7 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 .flota-lista { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .flota-fila { --tono: var(--oro); display: grid; gap: 4px; padding: 8px 10px; text-align: left; border: 1px solid rgba(107, 74, 41, 0.8); border-left: 3px solid var(--tono); border-radius: 3px; background: linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); color: var(--pergamino); cursor: pointer; }
 .flota-fila.preparando, .flota-fila.esperando, .flota-fila.aparcada { --tono: var(--obra-ambar); }
+.flota-fila.en_taller { --tono: var(--obra-azul); }
 .flota-fila.en_transito, .flota-fila.retornando { --tono: var(--obra-azul); }
 .flota-fila.adjunta { --tono: #b58cff; }
 .flota-fila:hover { border-color: var(--oro); }
@@ -5410,6 +5411,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .carro-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; color: var(--text-secondary); }
 .carro-acciones .form-input { width: auto; min-width: 180px; }
 .carro-acciones > .eleccion, .caravana-seccion-cab > .eleccion { flex: 1; }
+.carro-acciones > button { width: auto; }
 .carro-ficha { margin-top: 8px; padding: 10px; border: 1px solid var(--bronce); border-radius: 3px; background: rgba(0, 0, 0, 0.25); display: grid; gap: 8px; }
 .carro-ficha-cab { display: flex; align-items: center; gap: 8px; }
 .carro-ficha-cab strong { flex: 1; color: var(--pergamino); }

@@ -38,9 +38,8 @@ export function motivoOrden(a: Asentamiento, tipo: 'compra' | 'venta', recurso: 
   return null;
 }
 
-/** Qué se le puede hacer a una caravana de la plaza: quitarle un carro (con carros) o disolverla (sin ellos). Parada en la plaza, vacía de carga y con Mercado activo. */
-export function accionesDeCarros(c: Caravana, reside: boolean, enPlaza: boolean, conMercado: boolean): { quitar: boolean; disolver: boolean } {
-  const lista = reside && enPlaza && conMercado && c.tipo === 'comercial' && (c.estado ?? 'disponible') === 'disponible' && Object.values(c.contenido ?? {}).every((n) => n < 1);
-  const carros = c.carros?.length ?? 0;
-  return { quitar: lista && carros > 0, disolver: lista && carros === 0 };
+/** Qué se le puede hacer a una caravana de la plaza: quitarle un carro (con carros) o descartarla. Solo en el taller, en la plaza, vacía de carga y con Mercado activo. */
+export function accionesDeCarros(c: Caravana, reside: boolean, enPlaza: boolean, conMercado: boolean): { quitar: boolean; descartar: boolean } {
+  const lista = reside && enPlaza && conMercado && c.tipo === 'comercial' && c.estado === 'en_taller' && Object.values(c.contenido ?? {}).every((n) => n < 1);
+  return { quitar: lista && (c.carros?.length ?? 0) > 0, descartar: lista };
 }

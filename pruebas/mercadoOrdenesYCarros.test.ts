@@ -48,16 +48,18 @@ describe('apartadoDeOrden y motivoOrden', () => {
 });
 
 describe('accionesDeCarros: qué se ofrece según la caravana', () => {
-  it('con carros y sin carga: quitar', () => expect(accionesDeCarros(caravana(), true, true, true)).toEqual({ quitar: true, disolver: false }));
-  it('sin carros y sin carga: disolver', () => expect(accionesDeCarros(caravana({ carros: [] }), true, true, true)).toEqual({ quitar: false, disolver: true }));
-  it('con carga, nada', () => expect(accionesDeCarros(caravana({ contenido: { madera: 5 } }), true, true, true)).toEqual({ quitar: false, disolver: false }));
-  it('no disponible, sin Mercado, sin residir, fuera de la plaza o no comercial: nada', () => {
-    const nada = { quitar: false, disolver: false };
+  const taller = (extra: Partial<Caravana> = {}) => caravana({ estado: 'en_taller', ...extra });
+  it('en el taller con carros y sin carga: quitar y descartar', () => expect(accionesDeCarros(taller(), true, true, true)).toEqual({ quitar: true, descartar: true }));
+  it('en el taller sin carros: solo descartar', () => expect(accionesDeCarros(taller({ carros: [] }), true, true, true)).toEqual({ quitar: false, descartar: true }));
+  it('con carga, nada', () => expect(accionesDeCarros(taller({ contenido: { madera: 5 } }), true, true, true)).toEqual({ quitar: false, descartar: false }));
+  it('disponible o de viaje, sin Mercado, sin residir, fuera de la plaza o no comercial: nada', () => {
+    const nada = { quitar: false, descartar: false };
+    expect(accionesDeCarros(caravana(), true, true, true)).toEqual(nada);
     expect(accionesDeCarros(caravana({ estado: 'en_transito' }), true, true, true)).toEqual(nada);
-    expect(accionesDeCarros(caravana(), true, true, false)).toEqual(nada);
-    expect(accionesDeCarros(caravana(), false, true, true)).toEqual(nada);
-    expect(accionesDeCarros(caravana(), true, false, true)).toEqual(nada);
-    expect(accionesDeCarros(caravana({ tipo: 'acarreo' }), true, true, true)).toEqual(nada);
+    expect(accionesDeCarros(taller(), true, true, false)).toEqual(nada);
+    expect(accionesDeCarros(taller(), false, true, true)).toEqual(nada);
+    expect(accionesDeCarros(taller(), true, false, true)).toEqual(nada);
+    expect(accionesDeCarros(taller({ tipo: 'acarreo' }), true, true, true)).toEqual(nada);
   });
 });
 
@@ -70,7 +72,7 @@ describe('órdenes nuevas y textos', () => {
     expect(traducirOrden('disolverCaravana', { caravanaId: 'car-2' })).toMatchObject({ value: { caravanaId: 'car-2' } });
   });
   it('los rechazos nuevos tienen texto', () => {
-    for (const c of ['orden.repetida', 'orden.recurso_oro', 'orden.precio_no_positivo', 'orden.sin_oro', 'orden.sin_espacio', 'caravana.carro_libre_inexistente', 'caravana.con_carga', 'caravana.con_carros']) {
+    for (const c of ['orden.repetida', 'orden.recurso_oro', 'orden.precio_no_positivo', 'orden.sin_oro', 'orden.sin_espacio', 'caravana.carro_libre_inexistente', 'caravana.con_carga', 'caravana.no_en_taller', 'caravana.sin_carro_con_animal']) {
       expect(explicarError(c)).not.toBe(c);
     }
   });

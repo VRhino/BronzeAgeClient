@@ -124,7 +124,7 @@ const GRUPO_PUERTA: Record<number, d.GrupoPuerta> = { 1: 'neutrales', 2: 'aliado
 const CLASE_CELDA: Record<number, d.CeldaMuro['clase']> = { 1: 'muro', 2: 'puerta', 3: 'torre' };
 const TIPO_RELACION: Record<number, string> = { 1: 'vasallaje', 2: 'alianza', 3: 'guerra' };
 const POLITICA_UNION: Record<number, 'rechazar' | 'aceptar' | 'preguntar'> = { 1: 'rechazar', 2: 'aceptar', 3: 'preguntar' };
-const ESTADO_CARAVANA: Record<number, NonNullable<d.Caravana['estado']>> = { 1: 'disponible', 2: 'preparando', 3: 'adjunta', 4: 'aparcada', 5: 'en_transito', 6: 'retornando', 7: 'esperando' };
+const ESTADO_CARAVANA: Record<number, NonNullable<d.Caravana['estado']>> = { 1: 'disponible', 2: 'preparando', 3: 'adjunta', 4: 'aparcada', 5: 'en_transito', 6: 'retornando', 7: 'esperando', 8: 'en_taller' };
 // Por el nombre del contrato: con números a mano el acarreo (3) salía como comercial (playtest del 2026-12-07).
 export const TIPO_CARAVANA: Record<number, NonNullable<d.Caravana['tipo']>> = {
   [pb.TipoCaravana.CARAVANA_COMERCIAL]: 'comercial', [pb.TipoCaravana.CARAVANA_DE_FUNDACION]: 'construccion', [pb.TipoCaravana.CARAVANA_DE_ACARREO]: 'acarreo',
