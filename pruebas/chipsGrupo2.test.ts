@@ -128,6 +128,18 @@ describe('plaza', () => {
     expect(html).toContain('<small>hay 100</small>');
   });
 
+  test('trueque propuesto: quien lo propuso ve «Retirar»; quien lo recibe, Aceptar y Rechazar', () => {
+    const acuerdo = (id: string, a: string, b: string, estado = 'propuesto') => ({ id, asentamientoAId: a, asentamientoBId: b, lineasA: [], lineasB: [], creadoEn: 0, expiraEn: 600_000, estado });
+    const p = proyeccion({ acuerdos: [acuerdo('t-1', 'as-1', 'as-cerca'), acuerdo('t-2', 'as-cerca', 'as-1'), acuerdo('t-3', 'as-1', 'as-cerca', 'retirado')] });
+    const html = SUBPESTANA_TRUEQUES.html(ctx({ proyeccion: p }));
+    expect(html).toContain('data-trueque-retirar="t-1"');
+    expect(html).not.toContain('data-trueque-retirar="t-2"');
+    expect(html).toContain('data-trueque-aceptar="t-2"');
+    expect(html).not.toContain('data-trueque-retirar="t-3"');
+    expect(html).toContain('↩ retirado');
+    expect(SUBPESTANA_TRUEQUES.html(ctx({ proyeccion: p, resideAqui: false }))).toMatch(/data-trueque-retirar="t-1" disabled/);
+  });
+
   test('5.12 añadir a la reserva: fichas de los recursos que aún no están', () => {
     const g = grupo(htmlReservaRecursos(ctx()), 'data-reserva-anadir');
     expect(g.forma).toBe('fichas');

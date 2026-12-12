@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.15] — 2026-12-12 · Retirar un trueque propuesto · proto c030b7c (contrato 0.62.0), el motor lo cambia a la vez
+
+Novedades:
+- Si propusiste un trueque y la otra plaza aún no ha contestado, puedes retirarlo con «↩ Retirar».
+- Un trueque retirado pasa a «Cerrados» marcado como «retirado»; una vez aceptado ya no se puede retirar.
+
+- `src/contrato/gen` regenerado (`TRUEQUE_RETIRADO = 6`, `retirarTrueque { acuerdoId }`). Proyección: estado `retirado`. `panelTrueques.ts`: botón «↩ Retirar» (`btn-secondary btn-chico`, `data-trueque-retirar`) en los propuestos que mandó esta plaza, apagado para quien no reside. Prueba en `chipsGrupo2`.
+
 ## [0.261.14] — 2026-12-12 · Caravana en taller: se crea y se edita en el taller y se termina para usarla · proto 19ce9f2 (el motor lo cambia a la vez)
 
 Novedades:

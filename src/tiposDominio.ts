@@ -772,7 +772,7 @@ export interface AcuerdoTrueque {
   creadoEn: number;
   /** Propuesto: plazo para contestar; activo: plazo para cumplir (se recuenta desde el sí). */
   expiraEn: number;
-  estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado';
+  estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado' | 'retirado';
 }
 
 /** Tirada rectangular de celdas, en coordenadas locales — la calle/camino/muro OCUPA suelo (área), no es una

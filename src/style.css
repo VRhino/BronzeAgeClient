@@ -4317,6 +4317,7 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .pacto-quien { font-size: 0.72rem; color: var(--text-secondary); }
 .pacto.te-toca .pacto-quien { color: #ffd590; font-weight: 600; }
 .pacto-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pacto-acciones .btn-chico { justify-self: end; grid-column: 2; width: auto; }
 .pacto-si, .pacto-no { padding: 7px 10px; border-radius: 3px; font-family: var(--fuente-titulo); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; }
 .pacto-si { border: 1px solid var(--obra-verde); background: linear-gradient(180deg, rgba(90, 160, 70, 0.95), rgba(30, 70, 25, 0.95)); color: #eaffdf; box-shadow: 0 0 10px rgba(127, 207, 106, 0.3); }
 .pacto-no { border: 1px solid var(--obra-rojo); background: linear-gradient(180deg, rgba(140, 50, 40, 0.9), rgba(60, 20, 15, 0.95)); color: #ffd9d2; }

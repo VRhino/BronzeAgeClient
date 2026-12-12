@@ -1,6 +1,6 @@
 // Subpestaña «TRUEQUES» de Mercado (backend Doc 3.2): contratos marco entre DOS plazas, cada lado con una o varias líneas (recurso + cantidad).
 // `proponerTrueque { asentamientoAId, lineasA, asentamientoBId, lineasB }` (A = esta plaza; solo sus residentes), y el lado receptor (B) contesta con
-// `aceptarTrueque`/`rechazarTrueque { acuerdoId }` (solo sus residentes). Una propuesta no obliga a nadie hasta el sí; el plazo para cumplir se cuenta desde el sí.
+// `aceptarTrueque`/`rechazarTrueque { acuerdoId }` (solo sus residentes); A la retira con `retirarTrueque` mientras siga sin contestar. Una propuesta no obliga a nadie hasta el sí; el plazo para cumplir se cuenta desde el sí.
 // Plazos, reparto en caravanas y penalizaciones los decide el servidor: su rechazo sale flotando, tal cual.
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { AcuerdoTrueque, LineaTrueque } from '../tiposDominio';
@@ -19,6 +19,7 @@ const ESTADO: Record<AcuerdoTrueque['estado'], string> = {
   rechazado: 'rechazado',
   cumplido: 'cumplido',
   expirado: 'expirado',
+  retirado: 'retirado',
 };
 
 function falta(hasta: number, instante: number): string {
@@ -28,7 +29,7 @@ function falta(hasta: number, instante: number): string {
   return min >= 60 ? `${Math.round(min / 60)} h` : min >= 1 ? `${Math.round(min)} min` : `${Math.round(ms / 1000)} s`;
 }
 
-const ESTADO_ICONO: Record<AcuerdoTrueque['estado'], string> = { propuesto: '📜', activo: '🤝', rechazado: '✕', cumplido: '✔', expirado: '⌛' };
+const ESTADO_ICONO: Record<AcuerdoTrueque['estado'], string> = { propuesto: '📜', activo: '🤝', rechazado: '✕', cumplido: '✔', expirado: '⌛', retirado: '↩' };
 
 /** Las líneas de un lado como fichas con icono y cantidad; en vigor, con lo entregado y su barra. */
 function lineas(ls: LineaTrueque[], progreso: boolean, c: ContextoPlaza): string {
@@ -50,13 +51,16 @@ function tarjeta(a: AcuerdoTrueque, c: ContextoPlaza): string {
   const pendiente = a.estado === 'propuesto';
   const progreso = a.estado === 'activo' || a.estado === 'cumplido';
   const plazo = pendiente ? `contestar en ${falta(a.expiraEn, c.proyeccion.instante)}` : a.estado === 'activo' ? `cumplir en ${falta(a.expiraEn, c.proyeccion.instante)}` : '';
-  const quien = pendiente ? (recibido ? 'Te toca contestar a ti.' : 'Espera la respuesta de la otra plaza.') : '';
+  const quien = pendiente ? (recibido ? 'Te toca contestar a ti.' : 'Espera la respuesta de la otra plaza. Puedes retirarla mientras no la acepten.') : '';
   const apagado = c.resideAqui ? '' : ' disabled title="Solo contestan los residentes de esta plaza"';
   const acciones = pendiente && recibido
     ? `<div class="pacto-acciones">
         <button class="pacto-si" type="button" data-trueque-aceptar="${e(a.id)}"${apagado}>✓ Aceptar</button>
         <button class="pacto-no" type="button" data-trueque-rechazar="${e(a.id)}"${apagado}>✕ Rechazar</button>
-      </div>` : '';
+      </div>`
+    : pendiente
+      ? `<div class="pacto-acciones"><button class="btn-secondary btn-chico" type="button" data-trueque-retirar="${e(a.id)}"${c.resideAqui ? '' : ' disabled title="Solo la retiran los residentes de esta plaza"'}>↩ Retirar</button></div>`
+      : '';
   const lado = (plaza: string, ls: LineaTrueque[]): string => `<div class="pacto-lado">${etiquetaCiudad(c.proyeccion, plaza, e)}<div class="pacto-lineas">${lineas(ls, progreso, c)}</div></div>`;
   return `<div class="pacto ${a.estado}${pendiente && recibido ? ' te-toca' : ''}">
       <div class="pacto-cab"><span class="pacto-estado ${a.estado}">${ESTADO_ICONO[a.estado]} ${ESTADO[a.estado]}</span>${plazo ? `<span class="pacto-plazo">⏳ ${plazo}</span>` : ''}</div>
@@ -112,6 +116,7 @@ function cablear(c: ContextoPlaza): void {
     if (mensaje) mostrarAviso(mensaje, true);
   };
   raiz.querySelectorAll<HTMLButtonElement>('[data-trueque-aceptar]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'aceptarTrueque', { acuerdoId: b.dataset.truequeAceptar! })));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-trueque-retirar]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'retirarTrueque', { acuerdoId: b.dataset.truequeRetirar! })));
   raiz.querySelectorAll<HTMLButtonElement>('[data-trueque-rechazar]').forEach((b) => b.addEventListener('click', () => void lanzar(b, 'rechazarTrueque', { acuerdoId: b.dataset.truequeRechazar! })));
   const proponer = raiz.querySelector<HTMLButtonElement>('[data-trueque-proponer]');
   const leer = (lado: 'A' | 'B'): { recurso: string; cantidad: number }[] => Array.from({ length: FILAS_POR_LADO }, (_, i) => ({
