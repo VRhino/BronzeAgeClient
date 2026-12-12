@@ -14,7 +14,7 @@
 //   ascenso    la subida de nivel de la plaza (el nivel 2 pide un pueblo activo, aldea o extractor) se pinta en `panelCentro.ts`
 //   dentro     se entra en un pueblo activo como de visita, con la columna entera (`entrarEnPueblo` / `salirDePueblo`); dentro se gestiona con esa
 //              columna (`htmlPestanasPueblo`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
-import { bloqueDeDatos, catalogoDeCaravanas, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { distanciaAlBorde } from './puerta';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, faccionColor } from '../paletas';
@@ -42,6 +42,7 @@ import { htmlAccionesPuerta, type AccionPuerta, type VentanaPuerta } from './acc
 import { cablearAlmacenes, cablearAlmacenPuerta, htmlAlmacenPuerta, htmlAlmacenes, sitioDePueblo } from './almacenPuerta';
 import { tieneCargoEnPlaza } from './cargosPlaza';
 import { recursoDeExtractor } from '../motor/proyeccion';
+import { nombreDeTecnologia } from './aedas';
 import { textoComida } from './consumoPausado';
 import { olvidarEdicion } from './repintado';
 
@@ -238,15 +239,22 @@ function cupo(p: ProyeccionJugador, a: Asentamiento): { usados: number; total: n
   return { usados: pueblos.length + obras.filter((o) => o.tipo !== 'mejoraAldea').length, total: total ?? null };
 }
 
-/** Nodos de piedra o mineral dentro de la zona real de la plaza que aún no tienen pueblo ni obra. */
-function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo: string; d: number }[] {
+/** Nodos de piedra o mineral dentro de la zona real de la plaza que aún no tienen pueblo ni obra. `pide`: el nombre de la tecnología que su
+ * extractor exige (del catálogo de edificios) y la Facción no ha adoptado. */
+function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo: string; d: number; pide?: string }[] {
   const zona = a.zonaReal;
   const nodos = estadoCliente.mapaCache?.mapa.nodos ?? [];
   if (!zona || zona.length < 3) return [];
   const ocupados = new Set([...(p.pueblos ?? []).map((x) => x.nodoId), ...(p.obrasDeMapa ?? []).map((o) => o.nodoId)].filter(Boolean));
+  const catalogo = bloqueDeDatos<Record<string, { requiereTecnologia?: string }>>('EDIFICIO_CATALOGO', alLlegarDatos) ?? {};
+  const tecnologiaDe = (tipo: string): string | undefined => {
+    const edificio = Object.keys(catalogo).find((k) => recursoDeExtractor(k) === tipo);
+    const tec = edificio ? catalogo[edificio]?.requiereTecnologia : undefined;
+    return tec && !(p.tecnologiasAdoptadas ?? []).includes(tec) ? nombreDeTecnologia(catalogoDeTecnologia(alLlegarDatos), tec) : undefined;
+  };
   return nodos
     .filter((n) => NODOS_EXTRAIBLES.has(n.tipo) && !ocupados.has(n.id) && dentro(n.posicion, zona))
-    .map((n) => ({ id: n.id, tipo: n.tipo, d: distancia(n.posicion, a.posicion) }))
+    .map((n) => ({ id: n.id, tipo: n.tipo, d: distancia(n.posicion, a.posicion), pide: tecnologiaDe(n.tipo) }))
     .sort((x, y) => x.d - y.d);
 }
 
@@ -518,7 +526,8 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const costeAldea = aldea1 ? sumar(aldea1.coste, pr?.costeAdicional, costeCarro()) : null;
   const nivelAldea = pr?.nivelMadreMinimo?.aldea ?? 1, nivelExtractor = pr?.nivelMadreMinimo?.extractor ?? 1;
   const libres = nivel >= nivelExtractor ? nodosLibres(p, a) : [];
-  const elegido = libres.some((n) => n.id === nodoElegido) ? nodoElegido : libres[0]?.id;
+  const abiertos = libres.filter((n) => !n.pide);
+  const elegido = abiertos.some((n) => n.id === nodoElegido) ? nodoElegido : abiertos[0]?.id;
   const anillo = anilloDeAldea(p, a);
   const sinAldea = nivel < nivelAldea;
   // El cultivo (tanda 69): trigo siempre; los demás, en cuanto una plaza de la Facción llega a su nivel. Con uno solo posible no hay nada que elegir.
@@ -527,7 +536,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const cultivos = posibles.length > 1
     ? `<div class="pueblo-cultivos" role="radiogroup" aria-label="Cultivo de la aldea">${posibles.map((c) => `<label class="pueblo-nodo pueblo-cultivo"><input type="radio" name="pueblo-cultivo" value="${c.id}" data-pueblo-cultivo${c.id === deLaAldea.id ? ' checked' : ''}><span aria-hidden="true">${RECURSO_ICONO[c.produce] ?? '🌾'}</span><b>${e(c.nombre)}</b></label>`).join('')}</div>`
     : '';
-  const sinExtractor = nivel < nivelExtractor || libres.length === 0;
+  const sinExtractor = nivel < nivelExtractor || abiertos.length === 0;
   const carta = (bloqueada: boolean, cuerpo: string): string => `<div class="pueblo-opcion${bloqueada ? ' bloqueada' : ''}">${cuerpo}</div>`;
   return `${titulo}<div class="pueblo-opciones">
     ${carta(sinAldea, `<span class="pueblo-opcion-icono" aria-hidden="true">${RECURSO_ICONO[deLaAldea.produce] ?? '🌾'}</span>
@@ -544,7 +553,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
       <small>Cantera o mina sobre un nodo libre.</small>
       ${nivel < nivelExtractor ? `<span class="anillo-opcion-pide">Desde el nivel ${nivelExtractor} de la plaza</span>`
         : libres.length === 0 ? '<span class="anillo-opcion-pide">No hay nodos de piedra ni de mineral libres en la zona</span>'
-          : `<div class="pueblo-nodos">${libres.map((n) => `<label class="pueblo-nodo"><input type="radio" name="pueblo-nodo" value="${e(n.id)}" data-pueblo-nodo${n.id === elegido ? ' checked' : ''}><span aria-hidden="true">${iconoNodo(n.tipo)}</span><b>${e(RECURSO_NOMBRE[n.tipo] ?? n.tipo)}</b><small>a ${n0(n.d)} u</small></label>`).join('')}</div>`}
+          : `<div class="pueblo-nodos">${libres.map((n) => `<label class="pueblo-nodo${n.pide ? ' bloqueada' : ''}"${n.pide ? ` title="Pide ${e(n.pide)}"` : ''}><input type="radio" name="pueblo-nodo" value="${e(n.id)}" data-pueblo-nodo${n.id === elegido ? ' checked' : ''}${n.pide ? ' disabled' : ''}><span aria-hidden="true">${iconoNodo(n.tipo)}</span><b>${e(RECURSO_NOMBRE[n.tipo] ?? n.tipo)}</b><small>${n.pide ? `Pide ${e(n.pide)}` : `a ${n0(n.d)} u`}</small></label>`).join('')}</div>`}
       <button class="pueblo-boton principal" type="button" data-pueblo-accion="marcar-nodo"${sinExtractor ? ' disabled' : ''}>⛏ Marcar</button>`)}
   </div>`;
 }

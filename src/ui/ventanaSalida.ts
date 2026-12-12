@@ -347,13 +347,9 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
       if (!sel || !loadout) return;
       const motivo = bloqueo();
       if (motivo) { avisar(motivo); return; }
-      // Las escuadras del loadout que no están aquí (en guarnición, escoltando…) se quedan en él, si siguen siendo del héroe: un loadout viejo
-      // puede guardar escuadras que ya no tiene (tropa prestada que se devolvió), y el motor rechaza el loadout entero por ellas.
-      const aqui = new Set(tropaDe(p, l).map((s) => s.id));
-      const suyas = new Set(p.heroe.escuadrones.map((s) => s.id));
-      const squadIds = [...loadout.squadIds.filter((id) => !aqui.has(id) && suyas.has(id)), ...sel.ids];
+      // Un loadout guardado desde aquí lleva solo las escuadras de aquí: las de fuera (guarnición, escolta) sumarían al Liderazgo y el motor lo rechazaría.
       boton.disabled = true;
-      const mensaje = await ejecutar('guardarLoadout', { loadoutId: loadout.id, displayName: loadout.displayName, squadIds });
+      const mensaje = await ejecutar('guardarLoadout', { loadoutId: loadout.id, displayName: loadout.displayName, squadIds: sel.ids });
       if (mensaje) { boton.disabled = false; avisar(mensaje); }
       else mostrarAviso(`Loadout «${loadout.displayName}» guardado.`);
     });

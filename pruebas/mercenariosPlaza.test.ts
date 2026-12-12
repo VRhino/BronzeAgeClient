@@ -65,6 +65,14 @@ describe('la ventana de la plaza: solo lo que puedes hacer', () => {
     expect(botonOn(html(proy([], 'heroe-1'), a), 'data-merc-mudar')).toBe(false);
     expect(botonOn(html(proy(['gobernador@as-1']), perm), 'data-merc-mudar')).toBe(false);
   });
+  test('la barra de órdenes no ofrece «Ir a» (ya no se da), pero un contrato con esa orden sigue enseñando su etiqueta', () => {
+    const conOrden = plaza([contrato('heroe-5', { orden: { tipo: 'ir_a', objetivo: { campo: 'punto', x: 1, y: 2 } } as never })]);
+    const h = html(proy([], 'heroe-1'), conOrden);
+    expect(h).toContain('data-merc-tipo="guardar"');
+    expect(h).not.toContain('data-merc-tipo="ir_a"');
+    expect(h).not.toContain('data-merc-lugar');
+    expect(h).toContain('Ir a');
+  });
   test('un cedido solo obedece a su comandante: nadie lo marca', () => {
     const h = html(proy([], 'heroe-1'), plaza([contrato('heroe-5', { trabajo: 'permanente', comandanteId: 'heroe-7' })]));
     expect(h).toMatch(/data-merc-marcado="heroe-5" disabled/);
