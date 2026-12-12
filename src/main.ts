@@ -2894,7 +2894,7 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
     }
     case 'mercenarios': {
       // «Contratar» (el tablón de los campamentos de la región, con Taberna activa) y «Mercenarios» (los de la plaza)
-      const subs: [string, string][] = tabernaActiva(a) ? [['contratar', 'Contratar'], ['mercenarios', 'Mercenarios']] : [];
+      const subs: [string, string][] = tabernaActiva(a) ? [['contratar', 'Contratar'], ['mercenarios', 'Contratados']] : [];
       const repintar = (): void => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); };
       if (elegir(subs) === 'contratar') {
         return { ...base, subs, sub: 'contratar', ancho: 'completa', html: htmlMercenariosDeRegion(p, a, escaparHtml), cablear: () => cablearMercenariosDeRegion(cuerpo, ejecutarYRefrescar, repintar) };
