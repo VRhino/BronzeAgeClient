@@ -3,14 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.261.15] — 2026-12-12 · Retirar un trueque propuesto y proponer con una sola fila de recursos · proto c030b7c (contrato 0.62.0), el motor lo cambia a la vez
+## [0.261.15] — 2026-12-12 · Retirar un trueque propuesto y Trueques como contrato sellado · proto c030b7c (contrato 0.62.0), el motor lo cambia a la vez
 
 Novedades:
 - Si propusiste un trueque y la otra plaza aún no ha contestado, puedes retirarlo con «↩ Retirar».
 - Un trueque retirado pasa a «Cerrados» marcado como «retirado»; una vez aceptado ya no se puede retirar.
-- Proponer un trueque es más limpio: cada lado tiene una sola fila de recursos; toca uno para añadirlo (hasta 3), pon la cantidad y quítalo con ✕ o tocándolo otra vez. En lo que das solo salen los recursos que tienes.
+- La pestaña Trueques estrena aspecto de contrato sellado, como las órdenes del Mercado: a la izquierda, fichas de tus trueques y el elegido en pergamino con lo que entrega cada plaza y lo ya entregado.
+- Proponer un trueque: el borrador en pergamino y debajo una sola fila de recursos; con «▲ Das / ▼ Pides» eliges el lado, tocas un recurso para ponerlo (hasta 3 por lado) y escribes la cantidad. Toca un medallón para cambiarla y ✕ para quitarlo. En lo que das solo salen los recursos que tienes.
 
-- `src/contrato/gen` regenerado (`TRUEQUE_RETIRADO = 6`, `retirarTrueque { acuerdoId }`). Proyección: estado `retirado`. `panelTrueques.ts`: botón «↩ Retirar» (`btn-secondary btn-chico`, `data-trueque-retirar`) en los propuestos que mandó esta plaza, apagado para quien no reside. Proponer: fuera las 3 filas de `htmlEleccion` por lado; una tira `.trueque-ficha` por lado (A solo con existencias) que añade/quita `.trueque-linea` (recurso, cantidad, ✕), tope `FILAS_POR_LADO`. Pruebas en `chipsGrupo2`.
+- `src/contrato/gen` regenerado (`TRUEQUE_RETIRADO = 6`, `retirarTrueque { acuerdoId }`). Proyección: estado `retirado`. `panelTrueques.ts`: botón «↩ Retirar» (`btn-secondary btn-chico`, `data-trueque-retirar`) en los propuestos que mandó esta plaza, apagado para quien no reside. Aspecto «contrato sellado» (boceto 1 de 5): fichas `.trato-ficha` + pergamino `.orden-detalle.trato` por pacto (`vista.ver`), borrador en pergamino con medallones y la boleta de órdenes (`.orden-tipos`, `.orden-inventario`) con estado en `borrador` (destino, lado, elegido, líneas) que sobrevive al repintado; fuera las 3 filas de `htmlEleccion` por lado y el CSS `.pacto*`/`.trueque-*` que quedó huérfano (se queda `.pacto-linea(s)`, que usan pueblos y caravanas). Pruebas en `chipsGrupo2`.
 
 ## [0.261.14] — 2026-12-12 · Caravana en taller: se crea y se edita en el taller y se termina para usarla · proto 19ce9f2 (el motor lo cambia a la vez)
 

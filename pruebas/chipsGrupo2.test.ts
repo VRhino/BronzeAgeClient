@@ -118,15 +118,14 @@ describe('caravana enganchada a tu columna', () => {
 describe('plaza', () => {
   const ctx = (extra: object = {}) => ({ proyeccion: proyeccion(), asentamiento: plaza, resideAqui: true, escapar: e, refrescar: () => {}, cargo: null, ...extra }) as unknown as ContextoPlaza;
 
-  test('trueque: una sola tira de recursos por lado; el que da, solo lo que tiene, y sin líneas de entrada', () => {
+  test('trueque, borrador: «▲ Das» de entrada, con la tira solo de lo que hay y su cantidad, y los dos lados con su hueco «＋»', () => {
     const html = SUBPESTANA_TRUEQUES.html(ctx());
-    const tira = (lado: string) => [...html.matchAll(new RegExp(`data-trueque-ficha="${lado}" data-recurso="(\\w+)"`, 'g'))].map((m) => m[1]);
-    expect(tira('A')).toContain('trigo');
-    expect(new Set(tira('A')).size).toBe(tira('A').length);
-    expect(tira('A')).toEqual(['madera', 'trigo']); // solo lo que hay
-    expect(tira('B')).toContain('cobre');
-    expect(html).toMatch(/data-recurso="trigo"[^>]*>.*?<small>100<\/small>/);
-    expect(html).not.toContain('class="trueque-linea"');
+    const tira = [...html.matchAll(/data-trueque-recurso="(\w+)"/g)].map((m) => m[1]);
+    expect(tira).toEqual(['madera', 'trigo']);
+    expect(html).toMatch(/data-trueque-recurso="trigo"[^>]*>.*?<small>100<\/small>/s);
+    expect(html).toContain('data-trueque-lado="A" aria-pressed="true"');
+    expect(html.match(/class="trato-med vacia" data-trueque-lado="[AB]"/g)).toHaveLength(2);
+    expect(html).toContain('data-trueque-proponer');
   });
 
   test('trueque propuesto: quien lo propuso ve «Retirar»; quien lo recibe, Aceptar y Rechazar', () => {
