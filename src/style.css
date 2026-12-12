@@ -4716,6 +4716,7 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .pueblo-nodo:hover { border-color: var(--oro); }
 .pueblo-nodo:has(input:checked) { border-color: #ffd24a; background: rgba(120, 90, 30, 0.4); box-shadow: 0 0 0 1px #ffd24a, 0 0 10px rgba(255, 210, 74, 0.3); }
 .pueblo-nodo:has(input:focus-visible) { outline: 2px solid var(--oro); outline-offset: 2px; }
+.pueblo-nodo.bloqueada { opacity: 0.5; cursor: not-allowed; border-color: rgba(107, 74, 41, 0.8); }
 .avanzada-coste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 0.76rem; color: var(--pergamino); }
 .avanzada-coste small { font-size: 0.7rem; color: var(--text-secondary); }
 .pueblo-tarjeta .anillo-cab, .obra-mapa .anillo-cab { flex-wrap: wrap; }
