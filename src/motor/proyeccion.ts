@@ -129,6 +129,7 @@ const ESTADO_CARAVANA: Record<number, NonNullable<d.Caravana['estado']>> = { 1: 
 export const TIPO_CARAVANA: Record<number, NonNullable<d.Caravana['tipo']>> = {
   [pb.TipoCaravana.CARAVANA_COMERCIAL]: 'comercial', [pb.TipoCaravana.CARAVANA_DE_FUNDACION]: 'construccion', [pb.TipoCaravana.CARAVANA_DE_ACARREO]: 'acarreo',
 };
+const CAUSA_PERDIDA: Record<number, d.CausaPerdida> = { 1: 'batalla', 2: 'bandidos', 3: 'sin_camino', 4: 'sin_plaza', 5: 'sin_pueblo', 6: 'ruina' };
 const ESTADO_TRUEQUE: Record<number, d.AcuerdoTrueque['estado']> = { 1: 'propuesto', 2: 'activo', 3: 'rechazado', 4: 'cumplido', 5: 'expirado', 6: 'retirado' };
 const ESTADO_ORDEN: Record<number, d.OrdenMercado['estado']> = { 1: 'activa', 2: 'cumplida', 3: 'expirada', 4: 'cancelada' };
 
@@ -227,6 +228,10 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     ultimaCaravanaCreadaEn: instante(a.ultimaCaravanaCreadaEnMs),
     espacioComercioUsado: mil(a.espacioComercioUsado), espacioComercioOroUsado: mil(a.espacioComercioOroUsado), espacioComercioTotal: mil(a.espacioComercioTotal),
     carrosLibres: a.carrosLibres.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
+    caravanasPerdidas: a.caravanasPerdidas.length ? a.caravanasPerdidas.map((x) => ({
+      caravanaId: x.caravanaId, nombre: x.nombre, tipo: TIPO_CARAVANA[x.tipo], causa: CAUSA_PERDIDA[x.causa], posicion: punto(x.posicion),
+      contenido: cantidades(x.contenido), carros: x.carros, perdidaEn: instante(x.perdidaEnMs)!,
+    })) : undefined,
     almacenCerradoACiudadanos: a.almacenCerradoACiudadanos,
     reclutamientoCerradoACiudadanos: a.reclutamientoCerradoACiudadanos || undefined,
     consumoPausado: a.consumoPausado.length ? a.consumoPausado : undefined,

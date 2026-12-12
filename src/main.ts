@@ -1820,7 +1820,8 @@ function renderPanelJugador(forzar = false): void {
     return;
   }
   if (panelJugador === 'avisos') {
-    pintar(panel, htmlAvisos(historialDeAvisos(), escaparHtml), () => cablearAvisos(panel, () => renderPanelJugador(), mostrarInforme, () => { panelJugador = null; renderPanelJugador(true); }), panelJugador);
+    const cerrar = (): void => { panelJugador = null; renderPanelJugador(true); };
+    pintar(panel, htmlAvisos(historialDeAvisos(), escaparHtml), () => cablearAvisos(panel, () => renderPanelJugador(), mostrarInforme, cerrar, (punto) => { cerrar(); alternarVistaMapa(true, punto); }), panelJugador);
     return;
   }
   if (panelJugador === 'base') {

@@ -11,7 +11,7 @@ function msDePreparacion(preparacionKPorCarro: number, carros: number): number {
   return Math.max(minimo, preparacionKPorCarro * Math.max(0, carros - 1)) * 60_000;
 }
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
-import type { Asentamiento, Caravana, Escuadron } from '../tiposDominio';
+import type { Asentamiento, Caravana, CaravanaPerdida, Escuadron } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { textoEnTiempoReal } from './estadoCliente';
 import { chipLiderazgo } from './liderazgo';
@@ -21,7 +21,7 @@ import { iconoEnFila } from './iconosTropa';
 import { tropaConColor } from './tropaConColor';
 import { cablearEncargo, htmlEncargo, motivoSinEncargo } from './encargoCaravana';
 import { destinosDeCaravanaSimple } from './comercioEntreFacciones';
-import { mostrar as mostrarAviso } from './avisos';
+import { mostrar as mostrarAviso, TEXTO_CAUSA_PERDIDA } from './avisos';
 import { olvidarEdicion } from './repintado';
 import { duracion, ICONO_CARRETA } from './juegoVisual';
 import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
@@ -454,6 +454,33 @@ export function caravanasLibres(p: ProyeccionJugador, a: Asentamiento, alCargar?
 const cargaDe = (c: Caravana): number => Math.floor(Object.values(c.contenido ?? {}).reduce((t, n) => t + n, 0));
 
 /** Una fila de la lista de la izquierda. */
+// Las caravanas perdidas (contrato 0.63.0, Víctor 2026-12-12): ficha gris 24 h al final de la flota, con su ✕ que la quita SOLO de esta pantalla
+// (se recuerda en este navegador; los demás la siguen viendo hasta que caduque).
+const OCULTAS_PERDIDAS = 'bac_caravanas_perdidas_ocultas';
+const clavePerdida = (x: CaravanaPerdida): string => `${x.caravanaId}|${x.perdidaEn}`;
+function perdidasOcultas(): Set<string> {
+  try { const v = JSON.parse(localStorage.getItem(OCULTAS_PERDIDAS) ?? '[]'); return new Set(Array.isArray(v) ? v : []); } catch { return new Set(); }
+}
+function ocultarPerdida(clave: string, vivas: readonly CaravanaPerdida[]): void {
+  // solo se guardan las que aún salen: las caducadas se olvidan solas
+  const ocultas = [...perdidasOcultas()].filter((k) => vivas.some((x) => clavePerdida(x) === k));
+  try { localStorage.setItem(OCULTAS_PERDIDAS, JSON.stringify([...ocultas, clave])); } catch { /* sin almacenamiento: vuelve a salir al recargar */ }
+}
+/** Las perdidas de la plaza que aún se enseñan (menos de 24 h y sin quitar). */
+function perdidasVisibles(a: Asentamiento, p: ProyeccionJugador): CaravanaPerdida[] {
+  const ocultas = perdidasOcultas();
+  return (a.caravanasPerdidas ?? []).filter((x) => p.instante - x.perdidaEn < 24 * 3_600_000 && !ocultas.has(clavePerdida(x)));
+}
+function fichaPerdida(x: CaravanaPerdida, p: ProyeccionJugador, e: Escapar): string {
+  const carga = Math.floor(Object.values(x.contenido).reduce((t, n) => t + n, 0));
+  const lleva = Object.entries(x.contenido).filter(([, n]) => n >= 1).map(([r, n]) => `${Math.floor(n)} ${RECURSO_NOMBRE[r]?.toLowerCase() ?? r}`).join(', ');
+  return `<div class="flota-fila perdida">
+      <span class="flota-fila-cab"><span class="caravana-icono">${ICONO_CARRETA}</span><strong>${e(x.nombre || x.caravanaId)}</strong><button type="button" class="flota-perdida-quitar" data-perdida-quitar="${e(clavePerdida(x))}" title="Quitar esta ficha (solo para ti)" aria-label="Quitar esta ficha">✕</button></span>
+      <small class="flota-fila-donde">✖ Perdida: ${e(TEXTO_CAUSA_PERDIDA[x.causa ?? ''] ?? 'se perdió')}</small>
+      <span class="flota-fila-datos"><span title="Carros perdidos">🛞 ${x.carros}</span><small title="${e(lleva || 'Iba vacía')}">📦 ${carga ? `${carga} perdidos` : 'vacía'}</small><small class="flota-perdida-hace">hace ${e(textoEnTiempoReal(p.instante - x.perdidaEn))}</small></span>
+    </div>`;
+}
+
 function filaFlota(c: Caravana, p: ProyeccionJugador, a: Asentamiento, elegida: boolean, d: DatosCaravana | null, e: Escapar): string {
   const estado = c.estado ?? 'disponible';
   const ajena = estado === 'aparcada' && c.origenAsentamientoId !== a.id;
@@ -857,6 +884,7 @@ export function htmlCaravanas(p: ProyeccionJugador, a: Asentamiento, e: Escapar,
   const rango = (c: Caravana): number => (c.origenAsentamientoId !== a.id ? 1 : ubicacionDe(c, p, a).enPlaza ? 0 : 2);
   const todas = [...flota, ...aparcadas].map((c, i) => ({ c, i, r: rango(c) })).sort((x, y) => x.r - y.r || x.i - y.i).map((x) => x.c);
   const elegida = todas.find((c) => c.id === caravanaElegida) ?? todas[0];
+  const perdidas = perdidasVisibles(a, p);
   const info = ayuda('mercado:caravanas', 'Tu flota: un casco se arma con carros (que pagas con materiales del almacén) y un animal por carro, y sale a mano hacia otra plaza con la carga que elijas. Solo cuentan los carros con animal. El cupo de flota y los costes los decide el servidor. Los carros se reparten como quieras entre las caravanas; mover un carro no gasta cupo.<br>La carga sale del almacén al prepararla; si la cancelas antes de salir, vuelve entera.<br><strong>Escolta:</strong> cede escuadras de tu campamento a una caravana parada en su origen: viajarán con ella y volverán al campamento al acabar el viaje. El cupo es de la caravana, en puntos de Liderazgo (lo da tu Mercado) y lo comparten los residentes; ceder no gasta tu Liderazgo.<br><strong>Aparcadas:</strong> caravanas de tu Facción que un ejército dejó aquí al entrar. No las usa esta plaza: puedes pasar carga entre su carro y el almacén, y solo salen enganchadas a un ejército (su Líder la elige en «Salir al mundo») o enviadas a su origen. Vacía, aparece en su origen al instante; con carga, vuelve por el camino y la deja allí al llegar.');
   return `<div class="obra-titulo"><span class="faction-kicker">Caravanas comerciales</span>${info}</div>
     <div class="flota-cab">
@@ -865,8 +893,8 @@ export function htmlCaravanas(p: ProyeccionJugador, a: Asentamiento, e: Escapar,
       ${reside ? `<button class="flota-crear" type="button" data-caravana-crear${motivoCrear ? ` disabled title="${e(motivoCrear)}"` : ' title="Crear una caravana nueva (un casco vacío)"'}>＋ Crear</button>` : ''}
     </div>
     ${reside ? (motivoCrear ? `<p class="asent-lado-nota">${e(motivoCrear)}</p>` : '') : `<p class="asent-lado-nota">Solo quien reside en esta plaza maneja la flota.${fuenteDeEscolta(p, a, false) ? ' De visita puedes cederles escolta de tu columna mientras están en casa.' : ''}</p>`}
-    ${todas.length === 0 ? '<p class="mapa-lista-vacia">No hay caravanas en esta plaza.</p>' : `<div class="flota-marco">
-      <div class="flota-lista" role="listbox" aria-label="Caravanas">${todas.map((c) => filaFlota(c, p, a, c.id === elegida!.id, datos, e)).join('')}</div>
+    ${todas.length === 0 ? `<p class="mapa-lista-vacia">No hay caravanas en esta plaza.</p>${perdidas.length ? `<div class="flota-lista">${perdidas.map((x) => fichaPerdida(x, p, e)).join('')}</div>` : ''}` : `<div class="flota-marco">
+      <div class="flota-lista" role="listbox" aria-label="Caravanas">${todas.map((c) => filaFlota(c, p, a, c.id === elegida!.id, datos, e)).join('')}${perdidas.map((x) => fichaPerdida(x, p, e)).join('')}</div>
       ${detalleFlota(elegida!, p, a, reside, flota, almacen, carrosLleno, datos, e)}
     </div>`}`;
 }
@@ -996,6 +1024,7 @@ export function cablearCaravanas(raiz: HTMLElement, p: ProyeccionJugador, a: Ase
   }));
 
   // La vista de flota: elegir caravana, un carro de la tira, abrir «añadir carro» o ceder escolta, y Viaje o Encargo.
+  raiz.querySelectorAll<HTMLButtonElement>('[data-perdida-quitar]').forEach((b) => b.addEventListener('click', () => { ocultarPerdida(b.dataset.perdidaQuitar!, a.caravanasPerdidas ?? []); repintar(); }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-flota-elegir]').forEach((b) => b.addEventListener('click', () => { caravanaElegida = b.dataset.flotaElegir!; carroElegido = null; repintar(); }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-carro-elegir]').forEach((b) => b.addEventListener('click', () => {
     carroElegido = carroElegido === b.dataset.carroElegir ? null : b.dataset.carroElegir!;

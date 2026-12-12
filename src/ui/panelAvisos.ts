@@ -34,7 +34,7 @@ function htmlEntrada(a: EntradaAviso, i: number, e: (s: string) => string): stri
   return `<div class="aviso-fila"><button class="mapa-lista-item aviso-${a.clase}${a.urgente ? ' aviso-urgente' : ''}${a.leido ? '' : ' aviso-nuevo'}" type="button" data-aviso="${i}">
       <strong>${e(a.titulo ?? ETIQUETA[a.clase])}${veces}${a.informe ? ` · ${e(a.informe.resultado)}` : ''}${a.leido ? '' : ' •'}</strong>
       <span>${e(a.texto)}</span>
-      <span>${e(cuando)}${a.informe ? ' · ver informe' : ''}</span></button><button type="button" class="aviso-borrar" data-borrar-aviso="${i}" title="Borrar este aviso" aria-label="Borrar este aviso">×</button></div>`;
+      <span>${e(cuando)}${a.informe ? ' · ver informe' : ''}</span></button>${a.punto ? `<button type="button" class="btn-secondary btn-chico aviso-mapa" data-aviso-mapa="${i}" title="Ver dónde fue en el mapa">📍 Ver en el mapa</button>` : ''}<button type="button" class="aviso-borrar" data-borrar-aviso="${i}" title="Borrar este aviso" aria-label="Borrar este aviso">×</button></div>`;
 }
 
 /** La cabecera de la ventana: el título y la ✕ arriba a la derecha, como las demás ventanas. */
@@ -66,7 +66,7 @@ export function htmlAvisos(entradas: readonly EntradaAviso[], e: (s: string) => 
 }
 
 /** Cablea el panel recién pintado: informes, plegar/desplegar y marcar leído. Lo urgente se da por visto al abrir el panel; lo demás, solo al marcarlo. */
-export function cablearAvisos(panel: HTMLElement, repintar: () => void, abrirInforme: (informe: NonNullable<EntradaAviso['informe']>) => void, cerrar?: () => void): void {
+export function cablearAvisos(panel: HTMLElement, repintar: () => void, abrirInforme: (informe: NonNullable<EntradaAviso['informe']>) => void, cerrar?: () => void, verEnMapa?: (p: { x: number; y: number }) => void): void {
   panel.querySelector('[data-avisos-cerrar]')?.addEventListener('click', () => cerrar?.());
   panel.querySelectorAll<HTMLButtonElement>('[data-aviso]').forEach((b) => b.addEventListener('click', () => {
     const i = Number(b.dataset.aviso);
@@ -77,6 +77,12 @@ export function cablearAvisos(panel: HTMLElement, repintar: () => void, abrirInf
   panel.querySelectorAll<HTMLButtonElement>('[data-borrar-leidos]').forEach((b) => b.addEventListener('click', () => borrarAvisosLeidos(b.dataset.borrarLeidos as 'urgentes' | CategoriaAviso)));
   panel.querySelectorAll<HTMLButtonElement>('[data-plegar]').forEach((b) => b.addEventListener('click', () => { alternarPlegado(b.dataset.plegar!); repintar(); }));
   panel.querySelectorAll<HTMLButtonElement>('[data-leer]').forEach((b) => b.addEventListener('click', () => marcarAvisosLeidos(b.dataset.leer as 'urgentes' | CategoriaAviso)));
+  panel.querySelectorAll<HTMLButtonElement>('[data-aviso-mapa]').forEach((b) => b.addEventListener('click', () => {
+    const i = Number(b.dataset.avisoMapa);
+    const punto = historialDeAvisos()[i]?.punto;
+    marcarAvisoLeido(i);
+    if (punto) verEnMapa?.(punto);
+  }));
   panel.querySelectorAll<HTMLButtonElement>('[data-borrar-aviso]').forEach((b) => b.addEventListener('click', () => borrarAviso(Number(b.dataset.borrarAviso))));
   marcarAvisosLeidos('urgentes');
 }

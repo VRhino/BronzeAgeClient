@@ -80,12 +80,14 @@ export interface EntradaAviso {
   veces: number;
   /** Tipo + origen: solo los NO urgentes con `clave` se agrupan. */
   clave?: string;
+  /** Dónde ocurrió, para «Ver en el mapa» (en unidades del mapa). */
+  punto?: { x: number; y: number };
   /** Primera y última llegada, en hora real (ms): el rango se enseña como horas, que no cambian con el reloj del panel. */
   desde: number;
   hasta: number;
 }
 /** Lo que aporta cada rama de `procesar`; `anotar` rellena el resto. */
-type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe' | 'buscaInforme'>>;
+type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe' | 'buscaInforme' | 'punto'>>;
 type Modo = 'vivo' | 'recuperado' | 'historico';
 
 let ultimaVersion: number | null = null;
@@ -466,6 +468,14 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: 'mirada', titulo: 'Caravanas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.caravana ?? ''}|${e.version}` }, modo);
     return;
   }
+  if (e.codigo === 'comercio.caravana_perdida' || e.codigo === 'comercio.carros_perdidos') {
+    // Una caravana de tu plaza se pierde o pierde carros (contrato 0.63.0): a los residentes de su origen y al Líder de la columna que la llevaba.
+    const p = (e.payload ?? {}) as Record<string, unknown>;
+    const entera = e.codigo === 'comercio.caravana_perdida';
+    const punto = p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
+    anotar({ ...base, texto: textoDeCaravanaPerdida(e.codigo, p), clase: 'baja', titulo: entera ? 'Caravana perdida' : 'Carros perdidos', categoria: 'economia', urgente: entera, clave: `${e.codigo}|${String(p.caravanaId ?? '')}|${e.version}`, punto }, modo);
+    return;
+  }
   if (CODIGOS_DE_ENCARGO.has(e.codigo)) {
     // Encargos de caravana (motor 2c4bca6, Comercio_Caravanas §12): narración de economía, agrupada por caravana y tipo.
     const texto = textoDeEncargo(e.codigo, (e.payload ?? {}) as Record<string, unknown>);
@@ -584,6 +594,26 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
     }
   }
   return null;
+}
+
+/** Por qué se perdió una caravana, en boca del jugador (`causa` del hecho o de la ficha de la flota). */
+export const TEXTO_CAUSA_PERDIDA: Record<string, string> = {
+  batalla: 'la destruyeron en una batalla', bandidos: 'la asaltaron los bandidos', sin_camino: 'no encontró camino de vuelta',
+  sin_plaza: 'se quedó sin plaza a la que ir', sin_pueblo: 'su pueblo dejó de existir', ruina: 'su plaza cayó en ruina',
+};
+const CAUSA_POR_NUMERO = ['', 'batalla', 'bandidos', 'sin_camino', 'sin_plaza', 'sin_pueblo', 'ruina'];
+
+/** El texto de `comercio.caravana_perdida` (la caravana entera) y `comercio.carros_perdidos` (solo unos carros, en una batalla): nombre, causa, carros
+ * y carga (en milésimas). */
+export function textoDeCaravanaPerdida(codigo: string, p: Record<string, unknown>): string {
+  const nombre = String(p.nombre || p.caravanaId || 'Una caravana');
+  const carros = Number(p.carros ?? 0);
+  const n = Number(p.carga ?? 0) / 1000;
+  const carga = n > 0 ? `${Number.isInteger(n) ? n : n.toFixed(1)} de carga` : '';
+  if (codigo === 'comercio.carros_perdidos') return `${nombre} pierde ${carros} ${carros === 1 ? 'carro' : 'carros'} en una batalla${carga ? ` con ${carga}` : ''}; sigue con los demás.`;
+  const causa = TEXTO_CAUSA_PERDIDA[CAUSA_POR_NUMERO[Number(p.causa ?? 0)] ?? ''] ?? 'se perdió';
+  const lleva = [carros ? `${carros} ${carros === 1 ? 'carro' : 'carros'}` : '', carga].filter(Boolean).join(' y ');
+  return `${nombre} se ha perdido: ${causa}.${lleva ? ` Se pierden ${lleva}.` : ''}`;
 }
 
 /** El texto de una caravana que deja tu columna: `ejercito.caravana_en_casa` (entra en su origen) o `ejercito.caravana_soltada` (la deja su Líder dentro;

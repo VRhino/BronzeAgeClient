@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.16] — 2026-12-12 · Caravanas perdidas: aviso y ficha gris en la flota · proto 36ab617 (contrato 0.63.0), el motor lo cambia a la vez
+
+Novedades:
+- Cuando pierdes una caravana te llega un aviso con su nombre, por qué se perdió (batalla, bandidos, sin camino…), los carros y la carga que se pierden, y «📍 Ver en el mapa» para ir al sitio.
+- Si en una batalla la caravana solo pierde algunos carros, también te avisa de cuántos y de la carga que se va con ellos.
+- La caravana perdida se queda 24 horas en tu flota como ficha gris «Perdida», con la causa y lo que llevaba; con ✕ la quitas de tu pantalla.
+- Una caravana que descartas en el taller no avisa ni deja ficha.
+
+- `src/contrato/gen` regenerado (`Asentamiento.caravanasPerdidas`, `CausaPerdidaCaravana`). Proyección: `caravanasPerdidas` con causa por nombre. `avisos.ts`: `comercio.caravana_perdida` (urgente) y `comercio.carros_perdidos`, con `punto` en la entrada; `panelAvisos.ts`: botón `data-aviso-mapa` que cierra y centra el mapa. `panelMercado.ts`: `.flota-fila.perdida` al final de la lista; el ✕ se guarda en `localStorage` (`bac_caravanas_perdidas_ocultas`, solo las que siguen vivas). Pruebas en `caravanasPerdidas`.
+
 ## [0.261.15] — 2026-12-12 · Retirar un trueque propuesto y Trueques como contrato sellado · proto c030b7c (contrato 0.62.0), el motor lo cambia a la vez
 
 Novedades:
