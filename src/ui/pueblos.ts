@@ -553,7 +553,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
       <small>Cantera o mina sobre un nodo libre.</small>
       ${nivel < nivelExtractor ? `<span class="anillo-opcion-pide">Desde el nivel ${nivelExtractor} de la plaza</span>`
         : libres.length === 0 ? '<span class="anillo-opcion-pide">No hay nodos de piedra ni de mineral libres en la zona</span>'
-          : `<div class="pueblo-nodos">${libres.map((n) => `<label class="pueblo-nodo${n.pide ? ' bloqueada' : ''}"${n.pide ? ` title="Pide ${e(n.pide)}"` : ''}><input type="radio" name="pueblo-nodo" value="${e(n.id)}" data-pueblo-nodo${n.id === elegido ? ' checked' : ''}${n.pide ? ' disabled' : ''}><span aria-hidden="true">${iconoNodo(n.tipo)}</span><b>${e(RECURSO_NOMBRE[n.tipo] ?? n.tipo)}</b><small>${n.pide ? `Pide ${e(n.pide)}` : `a ${n0(n.d)} u`}</small></label>`).join('')}</div>`}
+          : `<div class="pueblo-nodos">${libres.map((n) => `<label class="pueblo-nodo${n.pide ? ' bloqueada' : ''}"${n.pide ? ` title="Pide ${e(n.pide)}"` : ''}><input type="radio" name="pueblo-nodo" value="${e(n.id)}" data-pueblo-nodo${n.id === elegido ? ' checked' : ''}${n.pide ? ' disabled' : ''}><span aria-hidden="true">${iconoNodo(n.tipo)}</span><b>${e(RECURSO_NOMBRE[n.tipo] ?? n.tipo)}</b><small>a ${n0(n.d)} u</small></label>`).join('')}</div>`}
       <button class="pueblo-boton principal" type="button" data-pueblo-accion="marcar-nodo"${sinExtractor ? ' disabled' : ''}>⛏ Marcar</button>`)}
   </div>`;
 }

@@ -315,6 +315,12 @@ export function mercenariosParaGuarnicion(p: ProyeccionJugador, a: Asentamiento)
   return { guardando, libres: mercenariosParaCaravana(p, a).filter((c) => !guardaLaPlaza(c, a) && propioDelContrato(c)) };
 }
 
+/** El escudo de un mercenario con su nivel dentro (sin nivel a la vista, vacío): su icono en las cartas de guarnición. */
+export function escudoDeNivel(p: ProyeccionJugador, heroeId: string): string {
+  const nivel = p.heroesVisibles.find((h) => h.heroeId === heroeId)?.nivel;
+  return `<span class="merc-escudo-nivel"${nivel ? ` title="Nivel ${nivel}"` : ''}><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 2 L21 5 V12 C21 17 17 21 12 23 C7 21 3 17 3 12 V5 Z"/></svg><b>${nivel ?? ''}</b></span>`;
+}
+
 /** ¿Puede el jugador sacar a ese mercenario de una caravana? Quien lo puso: su comandante o quien le da la orden (el motor rechaza lo demás). */
 export function puedeSacarDeCaravana(p: ProyeccionJugador, a: Asentamiento, heroeId: string): boolean {
   const c = [...(p.heroe.sequito ?? []), ...(a.contratos ?? [])].find((x) => x.mercenarioId === heroeId);

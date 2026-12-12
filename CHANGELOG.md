@@ -6,16 +6,16 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.261.12] — 2026-12-12 · Detalles de mercenarios, tropas con su color, Territorio y loadout · sin cambio de motor ni contrato
 
 Novedades:
-- Cada tropa se ve con el color de su rareza en todas las ventanas donde sale.
-- En Territorio, los nodos cuyo pueblo pide una tecnología que tu Facción aún no tiene salen apagados y dicen cuál falta (por ahora, el hierro).
+- Cada tropa se ve con el color de su rareza en todas las ventanas donde sale: su nombre y el cuadro de su icono.
+- En Territorio, los nodos cuyo pueblo pide una tecnología que tu Facción aún no tiene salen apagados; al pasar por encima dicen cuál falta (por ahora, el hierro).
 - Guardar un loadout desde Salir al mundo ya no avisa de que no cabe en tu Liderazgo cuando sí cabe: guarda solo la tropa que tienes ahí.
 - En Salir al mundo puedes volver a añadir a los de tu Séquito que están contigo y no te acompañan.
-- La orden «Ir a» desaparece del Séquito y de la ventana Mercenarios: quedan «Contigo» y «Guardar».
+- En el Séquito y en la ventana Mercenarios ya no está «Ir a»: quedan «Contigo» y «Guardar».
 - Los mercenarios que van contigo ya no salen como disponibles en otras ventanas.
-- Los mercenarios disponibles de la plaza se pueden poner a guardarla desde la Guarnición, y siguen pudiendo escoltar caravanas.
+- Los mercenarios disponibles de la plaza se pueden poner a guardarla desde la Guarnición, cada uno con un escudo con su nivel, y siguen pudiendo escoltar caravanas.
 - Los mercenarios de la región se contratan ahora en la ventana Mercenarios de la plaza (pestaña «Contratar», con la Taberna activa); la Taberna queda para sus informes.
 
-- `ui/tropaConColor.ts` nuevo: icono y nombre de tropa con su rareza (`.tropa-nombre.r-*`), usado en todas las ventanas con tropa. `ui/pueblos.ts` `nodosLibres` cruza `requiereTecnologia` del catálogo con `tecnologiasAdoptadas`. `ui/ventanaSalida.ts` guarda el loadout solo con `sel.ids`. `ui/salidaComoEjercito.ts` «Tu Séquito aquí» con «Añadir» (`ordenarMercenario` unirse). `ui/sequito.ts` y `ui/mercenarios.ts` sin «Ir a». `ui/sequitoReglas.ts` `estaContigo` filtra el pool, la escolta y la guarnición; `ui/mercenarios.ts` `mercenariosParaGuarnicion` y sección «Mercenarios» en `ui/panelGuarnicion.ts`. `main.ts`: ventana Mercenarios con pestañas «Contratar»/«Mercenarios»; Taberna solo Intel. Pruebas: `tropaConColor`, `nodosSinTecnologia`, `guardarLoadoutDeSalida`, `salidaSequito`, `mercenariosDisponibles`, `sequito`, `mercenariosPlaza`.
+- `ui/tropaConColor.ts` nuevo: icono en un cuadro del color de su rareza (`.tropa-cuadro.r-*`) y nombre con su rareza (`.tropa-nombre.r-*`), usado en todas las ventanas con tropa. `ui/pueblos.ts` `nodosLibres` cruza `requiereTecnologia` del catálogo con `tecnologiasAdoptadas`. `ui/ventanaSalida.ts` guarda el loadout solo con `sel.ids`. `ui/salidaComoEjercito.ts` «Tu Séquito aquí» con «Añadir» (`ordenarMercenario` unirse). `ui/sequito.ts` y `ui/mercenarios.ts` sin «Ir a». `ui/sequitoReglas.ts` `estaContigo` filtra el pool, la escolta y la guarnición; `ui/mercenarios.ts` `mercenariosParaGuarnicion` y sección «Mercenarios» en `ui/panelGuarnicion.ts` con `escudoDeNivel`. `main.ts`: ventana Mercenarios con pestañas «Contratar»/«Mercenarios»; Taberna solo Intel. Pruebas: `tropaConColor`, `nodosSinTecnologia`, `guardarLoadoutDeSalida`, `salidaSequito`, `mercenariosDisponibles`, `sequito`, `mercenariosPlaza`.
 
 ## [0.261.11] — 2026-12-11 · Pruebas, bloque cliente/motor: título de las misiones, carga real del ejército, llamar a casa a una caravana y fundar con mudanza · motor nucleo 0.99.0, contrato 0.58.0
 

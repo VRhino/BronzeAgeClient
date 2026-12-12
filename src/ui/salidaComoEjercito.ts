@@ -33,7 +33,7 @@ function htmlParaAnadir(p: ProyeccionJugador, lista: ContratoMercenario[], e: Es
   return `<strong class="heroe-sub">Tu Séquito aquí${ayuda('salida:anadir', 'Los de tu Séquito que están contigo en este lugar y no van «Contigo». Añádelos y salen contigo, en ejército.')}</strong>
     <ul class="conv-integrantes">${lista.map((c) => {
       const escuadras = c.escuadras ?? [];
-      return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><span>${escuadras.reduce((t, x) => t + x.cantidad, 0)} hombres</span><button class="btn-primary" type="button" data-salida-seq-anadir="${e(c.mercenarioId)}">Añadir</button></div></li>`;
+      return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><span>${escuadras.reduce((t, x) => t + x.cantidad, 0)} hombres</span><button class="btn-secondary" type="button" data-salida-seq-anadir="${e(c.mercenarioId)}">Añadir</button></div></li>`;
     }).join('')}</ul>`;
 }
 

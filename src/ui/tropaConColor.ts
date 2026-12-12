@@ -13,11 +13,13 @@ export function rarezaDeTropa(tropaId: string): string {
 }
 
 /**
- * La tropa en HTML: con `lado` su icono y con `nombre` su nombre coloreado por rareza; con los dos, uno tras otro. Los sitios cuyo diseño separa
+ * La tropa en HTML: con `lado` su icono en un cuadro del color de su rareza y con `nombre` su nombre coloreado por rareza; con los dos, uno tras otro. Los sitios cuyo diseño separa
  * el icono del nombre en dos cajas la llaman dos veces, una con cada parte.
  */
 export function tropaConColor(tropaId: string, partes: { lado?: number; nombre?: string }): string {
-  const icono = partes.lado ? iconoTropa(tropaId, partes.lado) : '';
-  const nombre = partes.nombre === undefined ? '' : `<span class="tropa-nombre ${rarezaDeTropa(tropaId)}">${escapar(partes.nombre)}</span>`;
+  const rareza = rarezaDeTropa(tropaId);
+  // el icono va dentro de un cuadro del color de su rareza, del mismo `lado` que el icono suelto para no mover nada alrededor
+  const icono = partes.lado ? `<span class="tropa-cuadro ${rareza}" style="width:${partes.lado}px;height:${partes.lado}px">${iconoTropa(tropaId, Math.round(partes.lado * 0.78))}</span>` : '';
+  const nombre = partes.nombre === undefined ? '' : `<span class="tropa-nombre ${rareza}">${escapar(partes.nombre)}</span>`;
   return icono + nombre;
 }

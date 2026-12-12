@@ -12,7 +12,7 @@ import { tropaConColor } from './tropaConColor';
 import { mostrar as mostrarAviso } from './avisos';
 import { columnaALaPuerta, miColumna, nombreDeTropa } from './ejercitos';
 import { nombreDeHeroe } from './nombres';
-import { mercenariosParaGuarnicion } from './mercenarios';
+import { escudoDeNivel, mercenariosParaGuarnicion } from './mercenarios';
 
 /** El desplegable de escuadras para dejar abierto: sobrevive a los repintados del sondeo. */
 let eligiendo = false;
@@ -75,8 +75,8 @@ function html(c: ContextoPlaza): string {
   const { guardando, libres } = dentroDe(c) ? mercenariosParaGuarnicion(p, a) : { guardando: [], libres: [] };
   const mercenarios = guardando.length || libres.length
     ? `<div class="salida-tropa-cab"><strong class="heroe-sub">Mercenarios</strong></div>
-      ${guardando.length ? `<div class="salida-huecos">${guardando.map((m) => `<div class="salida-hueco lleno" title="${e(`${nombreDeHeroe(p, m.mercenarioId)} guarda esta plaza`)}"><span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span class="salida-hueco-nombre">${e(nombreDeHeroe(p, m.mercenarioId))}</span><small>Guarda la plaza</small></div>`).join('')}</div>` : ''}
-      ${libres.length ? `<div class="salida-elegir">${libres.map((m) => `<button class="salida-candidata" type="button" data-guarnicion-mercenario="${e(m.mercenarioId)}"><span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span><strong>${e(nombreDeHeroe(p, m.mercenarioId))}</strong><small>Ponerlo a guardar la plaza</small></span></button>`).join('')}</div>` : ''}`
+      ${guardando.length ? `<div class="salida-huecos">${guardando.map((m) => `<div class="salida-hueco lleno" title="${e(`${nombreDeHeroe(p, m.mercenarioId)} guarda esta plaza`)}"><span class="salida-hueco-icono">${escudoDeNivel(p, m.mercenarioId)}</span><span class="salida-hueco-nombre">${e(nombreDeHeroe(p, m.mercenarioId))}</span><small>Guarda la plaza</small></div>`).join('')}</div>` : ''}
+      ${libres.length ? `<div class="salida-elegir">${libres.map((m) => `<button class="salida-candidata" type="button" data-guarnicion-mercenario="${e(m.mercenarioId)}">${escudoDeNivel(p, m.mercenarioId)}<span><strong>${e(nombreDeHeroe(p, m.mercenarioId))}</strong><small>Ponerlo a guardar la plaza</small></span></button>`).join('')}</div>` : ''}`
     : '';
   const total = mias.length + ajenas.length;
   const cabecera = puede || mias.length
