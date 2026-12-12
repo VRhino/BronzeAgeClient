@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.17] — 2026-12-12 · Solo quien propuso un trueque lo retira · proto 5e53280 (contrato 0.64.0), el motor lo cambia a la vez
+
+Novedades:
+- Un trueque propuesto solo lo puede retirar el héroe que lo propuso; a los demás de la plaza ya no les sale «↩ Retirar».
+
+- `src/contrato/gen` regenerado (`AcuerdoTrueque.propuestoPorHeroeId`). Proyección: `propuestoPor`. `panelTrueques.ts`: «↩ Retirar la propuesta» solo si `propuestoPor` es el héroe de la sesión. Prueba en `chipsGrupo2`.
+
 ## [0.261.16] — 2026-12-12 · Caravanas perdidas: aviso y ficha gris en la flota · proto 36ab617 (contrato 0.63.0), el motor lo cambia a la vez
 
 Novedades:
