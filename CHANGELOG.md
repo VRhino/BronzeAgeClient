@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.14] — 2026-12-12 · Caravana en taller: se crea y se edita en el taller y se termina para usarla · proto 19ce9f2 (el motor lo cambia a la vez)
+
+Novedades:
+- «＋ Crear» te abre la caravana nueva en el taller: le pones carros, animales y escolta y pulsas «Terminar creación» para dejarla lista.
+- Las caravanas listas tienen el botón «Al taller»: la abres para cambiarle carros, animales o escolta y la dejas con «Terminar edición».
+- «Terminar» pide al menos un carro con su animal; si falta, el botón sale apagado y te dice por qué.
+- «Descartar» tira la caravana del taller con sus carros y animales (te pide confirmación); su escolta queda libre.
+- Una caravana en el taller sale marcada «En el taller» en la lista y no se puede elegir para comerciar, salir, encargos ni escolta hasta que la termines.
+
+- `src/contrato/gen` regenerado desde 19ce9f2 (`CARAVANA_EN_TALLER = 8`, `llevarCaravanaAlTaller`, `terminarCaravana`; `disolverCaravana` = descartar en el taller). Proyección: estado `en_taller`. `panelMercado.ts`: carros, animales, libres y escolta solo con la caravana en taller (`editable`); `botonAlTaller`, `htmlTallerAcciones` (Terminar creación/edición con motivo si no hay carro con animal, Descartar con confirmación), fuera `data-caravana-disolver`; `accionesDeCarros` devuelve `{quitar, descartar}` solo en taller; «＋ Crear» abre la que aparece nueva y la apunta en localStorage (`shortcut:` con su límite). Fuera de los selectores: `mercenarios.ts` (objetivos de caravana). Pruebas: `caravanaTaller`, `mercadoOrdenesYCarros`, `carrosLibresEnAnadir`, `chipsGrupo2`.
+
 ## [0.261.13] — 2026-12-12 · Mercenarios sin orden: se contratan sin objetivo, quedan disponibles y se les quita la orden con «Terminar» · proto c4b1ce9 (contrato 0.59.0), el motor lo cambia a la vez
 
 Novedades:

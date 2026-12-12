@@ -209,7 +209,7 @@ export function objetivosPropios(p: ProyeccionJugador) {
     plazas: plazasDe(p, (f) => f === p.faccionId).map((x) => o('asentamientoId', x.id, { etiqueta: `🏰 ${x.nombre}`, plaza: x.id, posicion: x.posicion })),
     pueblos: (p.pueblos ?? []).filter((x) => x.propio).map((x) => o('puebloId', x.id, { etiqueta: `${x.tipo === 'aldeaAgricola' ? (x.cultivo === 'ganado' ? '🐄 Aldea' : '🌾 Aldea') : '⛏ Pueblo'} de ${nombreDePlaza(p, x.madreId)}`, plaza: x.madreId, posicion: x.posicion })),
     avanzadas: (p.avanzadas ?? []).filter((x) => x.propia && !x.enRuinas).map((x) => o('avanzadaId', x.id, { etiqueta: `🗼 Avanzada de ${nombreDePlaza(p, x.madreId)}`, plaza: x.madreId, posicion: x.posicion })),
-    caravanas: p.caravanas.filter((x) => !x.faccionId || x.faccionId === p.faccionId).map((x) => o('caravanaId', x.id, { etiqueta: `🐂 ${textoDeObjetivo(p, { campo: 'caravanaId', id: x.id })}`, plaza: x.origenAsentamientoId, posicion: x.posicionActual })),
+    caravanas: p.caravanas.filter((x) => x.estado !== 'en_taller' && (!x.faccionId || x.faccionId === p.faccionId)).map((x) => o('caravanaId', x.id, { etiqueta: `🐂 ${textoDeObjetivo(p, { campo: 'caravanaId', id: x.id })}`, plaza: x.origenAsentamientoId, posicion: x.posicionActual })),
   };
 }
 

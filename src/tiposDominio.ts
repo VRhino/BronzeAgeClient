@@ -422,7 +422,7 @@ export interface Caravana {
   /** Estado de la caravana (motor, Doc 3.13). `'aparcada'` (2026-09-09, Doc 3.13.7) = una caravana adjunta
    * que su ejército dejó en una plaza de la Facción al `guarnecer`: sigue siendo de su origen, no la usa la
    * anfitriona. Sin interfaz que lo lea todavía — el mapa solo pinta la posición. */
-  estado?: 'disponible' | 'preparando' | 'adjunta' | 'aparcada' | 'en_transito' | 'retornando' | 'esperando';
+  estado?: 'disponible' | 'preparando' | 'adjunta' | 'aparcada' | 'en_transito' | 'retornando' | 'esperando' | 'en_taller';
   /** Dentro de una plaza mientras descarga, con su plan aún sin empezar (el carro de acarreo que entrega): no está en el mapa. */
   enEstancia?: true;
   /** Su ruta o envío automático (motor 2c4bca6, Comercio_Caravanas §5.8): solo en las propias. `esperando` = dentro de una parada. */

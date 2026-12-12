@@ -22,7 +22,7 @@ const proyeccion = (a: object) => ({
   heroeId: 'h', faccionId: 'f-1', instante: 0, facciones: [], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [],
   heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
   asentamientos: [a], asentamientosAvistados: [], asentamientosConocidos: [],
-  caravanas: [{ id: 'car-24', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: AQUI, carros: [{ tipoCarro: 'basico', animal: 'buey' }] }],
+  caravanas: [{ id: 'car-24', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'en_taller', posicionActual: AQUI, carros: [{ tipoCarro: 'basico', animal: 'buey' }] }],
 }) as never;
 
 /** Pulsa el «+» de la caravana como lo haría el clic (sin DOM). */

@@ -52,18 +52,20 @@ function elegirCarro(p: never, clave: string): void {
 
 describe('Mercado › Caravanas', () => {
   const p = proyeccion({ caravanas: [caravana('car-1', { carros: [{ tipoCarro: 'basico', animal: 'buey' }, { tipoCarro: 'basico' }], contenido: { trigo: 40 } }), caravana('car-2')] });
-  let html = '';
-  beforeAll(() => { elegirCarro(p, 'car-1:1'); html = htmlCaravanas(p, plaza as never, e); });
+  // los carros solo se tocan en el taller: el animal y el pasarlo se prueban con las dos en taller
+  const pTaller = proyeccion({ caravanas: [caravana('car-1', { estado: 'en_taller', carros: [{ tipoCarro: 'basico', animal: 'buey' }, { tipoCarro: 'basico' }] }), caravana('car-2', { estado: 'en_taller' })] });
+  let html = '', htmlTaller = '';
+  beforeAll(() => { html = htmlCaravanas(p, plaza as never, e); elegirCarro(pTaller, 'car-1:1'); htmlTaller = htmlCaravanas(pTaller, plaza as never, e); });
 
   test('5.11 el animal que le falta al carro: chips con el animal y su precio', () => {
-    const g = grupo(html, 'data-animal-tipo="car-1:1"');
+    const g = grupo(htmlTaller, 'data-animal-tipo="car-1:1"');
     expect(g.forma).toBe('chips');
     expect(g.opciones).toContain('buey');
-    expect(html).toMatch(/data-eleccion-valor="buey"[^>]*>.*🐂/);
+    expect(htmlTaller).toMatch(/data-eleccion-valor="buey"[^>]*>.*🐂/);
   });
 
   test('5.14 pasar el carro a otra caravana parada: fila de chips', () => {
-    const g = grupo(html, 'data-mover-destino="car-1:1"');
+    const g = grupo(htmlTaller, 'data-mover-destino="car-1:1"');
     expect(g).toMatchObject({ forma: 'fila', valor: 'car-2', opciones: ['car-2'] });
   });
 
