@@ -28,6 +28,8 @@ type Incidente = 'resistencia' | 'ocupacion' | undefined;
 /** Lo que se pinta de una plaza con orden público roto (fase 4): con un levantamiento convocado, el corro de estandartes negros con hogueras y tiendas fuera de la muralla; tomada, banderas rebeldes,
  * carros volcados en la puerta, hogueras y casas ardiendo. */
 export type EstadoPlaza = 'tomada' | 'levantamiento' | undefined;
+/** A qué distancia del borde de la ciudad va el corro de estandartes del levantamiento, en unidades del adorno. */
+const CORRO = 0.12;
 /** Una hoguera: leña y fuego (el humo sale aparte, con el del mundo: `chimeneas` de vida.ts). */
 function hoguera(p: Piezas, x: number, y: number, s: number): void {
   for (let k = 0; k < 4; k++) p.caja('madera', x, y, 0.09 * s, 0.018 * s, 0.018 * s, k * 0.8, 0.005 * s);
@@ -183,17 +185,17 @@ function ciudad(p: Piezas, x: number, y: number, rc: number, nivel: number, colo
   if (estado) adornoDePlaza(p, x, y, rc, nivel, sem, muralla, estado);
 }
 
-/** Dónde arde algo en el adorno de una plaza con estado, como desplazamientos desde su centro y antes de agrandarla hasta su borde real: las hogueras y las casas ardiendo; `M` es la unidad del adorno
- * (más grande que la de la ciudad para que se lea de lejos) y `borde` lo que mide la ciudad dibujada. */
+/** Dónde arde algo en el adorno de una plaza con estado, como desplazamientos desde su centro y antes de agrandarla hasta su borde real: las hogueras y las casas ardiendo; `C` es la unidad de la
+ * ciudad (la de sus casas), `M` la del adorno (algo mayor, para que se lea de lejos) y `borde` lo que mide la ciudad dibujada. */
 function fuegosDelAdorno(rc: number, nivel: number, sem: number, muralla: boolean | undefined, estado: NonNullable<EstadoPlaza>) {
-  const n = Math.max(1, Math.min(5, Math.round(nivel))), M = MUNDO3D.maqueta * Math.max(1, rc / 2) * 2.2;
+  const n = Math.max(1, Math.min(5, Math.round(nivel))), C = MUNDO3D.maqueta * Math.max(1, rc / 2), M = C * 1.5;
   const borde = n >= 3 && muralla !== false ? rc * MUNDO3D.maqueta : dibujadoDePlaza(rc, n);
   const hogueras: [number, number][] = [], casas: [number, number][] = [];
   // la puerta (tramo 7½ del anillo) o, sin muralla, el mismo sitio del borde
   const seg = Math.max(14, Math.round((2 * Math.PI * borde) / 0.25)), puerta = (7.5 / seg) * 2 * Math.PI;
   if (estado === 'levantamiento') {
-    const R = borde + 0.25 * M;
-    for (let k = 0; k < 8; k += 2) { const a = (k / 8) * 2 * Math.PI + 0.2 + 0.12; hogueras.push([(R + 0.12 * M) * Math.cos(a), (R + 0.12 * M) * Math.sin(a)]); }
+    const R = borde + CORRO * M;
+    for (let k = 0; k < 8; k += 2) { const a = (k / 8) * 2 * Math.PI + 0.2 + 0.12; hogueras.push([(R + 0.03 * M) * Math.cos(a), (R + 0.03 * M) * Math.sin(a)]); }
   } else {
     hogueras.push([(borde - 0.15 * M) * Math.cos(puerta), (borde - 0.15 * M) * Math.sin(puerta)], [-0.12 * M, 0.14 * M], [0.14 * M, 0.13 * M]);
     for (let k = 0; k < 3; k++) {
@@ -201,30 +203,31 @@ function fuegosDelAdorno(rc: number, nivel: number, sem: number, muralla: boolea
       casas.push([rr * Math.cos(ang), rr * Math.sin(ang)]);
     }
   }
-  return { n, M, borde, puerta, hogueras, casas };
+  return { n, C, M, borde, puerta, hogueras, casas };
 }
 
 /** El adorno de una plaza con levantamiento convocado o tomada (maqueta 37 y 38; el humo sale aparte, de `fuegosDePlaza`). */
 function adornoDePlaza(p: Piezas, x: number, y: number, rc: number, nivel: number, sem: number, muralla: boolean | undefined, estado: NonNullable<EstadoPlaza>): void {
-  const { M, borde, puerta, hogueras, casas } = fuegosDelAdorno(rc, nivel, sem, muralla, estado);
+  const { C, M, borde, puerta, hogueras, casas } = fuegosDelAdorno(rc, nivel, sem, muralla, estado);
   for (const [dx, dy] of hogueras) hoguera(p, x + dx, y + dy, M);
   if (estado === 'levantamiento') {
-    // estandartes negros en corro fuera de la muralla, y junto a cada hoguera dos tiendas oscuras
-    const R = borde + 0.25 * M;
+    // estandartes negros en corro pegado a la ciudad, por fuera, y junto a cada hoguera dos tiendas oscuras
+    const R = borde + CORRO * M;
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * 2 * Math.PI + 0.2;
       p.bandera(x + R * Math.cos(a), y + R * Math.sin(a), 0.4 * M, COLOR_REBELDES);
-      if (k % 2 === 0) for (let j = 0; j < 2; j++) p.add('lonaOscura', { x: x + (R + 0.22 * M) * Math.cos(a - 0.1 + j * 0.22), y: y + (R + 0.22 * M) * Math.sin(a - 0.1 + j * 0.22), ancho: 0.2 * M, fondo: 0.2 * M, alto: 0.16 * M, giro: a + j, base: 0 });
+      if (k % 2 === 0) for (let j = 0; j < 2; j++) p.add('lonaOscura', { x: x + (R + 0.17 * M) * Math.cos(a - 0.1 + j * 0.22), y: y + (R + 0.17 * M) * Math.sin(a - 0.1 + j * 0.22), ancho: 0.2 * M, fondo: 0.2 * M, alto: 0.16 * M, giro: a + j, base: 0 });
     }
     return;
   }
-  // la entrada cortada con carros volcados, un poco por fuera
-  const bx = x + (borde + 0.08 * M) * Math.cos(puerta), by = y + (borde + 0.08 * M) * Math.sin(puerta);
-  for (let k = -2; k <= 2; k++) p.add('madera', { x: bx + k * 0.14 * M * -Math.sin(puerta), y: by + k * 0.14 * M * Math.cos(puerta), ancho: 0.2 * M, fondo: 0.11 * M, alto: 0.11 * M, giro: puerta + k * 0.45, base: 0.01 * M, inclina: 0.45 * k || 0.35 });
-  // casas ardiendo: la casa negra con su fuego
+  // la entrada cortada con carros volcados, un poco por fuera: a escala de carro (menores que una casa), no del adorno
+  const bx = x + (borde + 0.1 * C) * Math.cos(puerta), by = y + (borde + 0.1 * C) * Math.sin(puerta);
+  for (let k = -2; k <= 2; k++) p.add('madera', { x: bx + k * 0.12 * C * -Math.sin(puerta), y: by + k * 0.12 * C * Math.cos(puerta), ancho: 0.15 * C, fondo: 0.08 * C, alto: 0.08 * C, giro: puerta + k * 0.45, base: 0.01 * C, inclina: 0.45 * k || 0.35 });
+  // casas ardiendo: la casa quemada, del tamaño de una casa, con una llama alta y estrecha (no un dado) y sus ascuas
   for (const [dx, dy] of casas) {
-    p.caja('ruina', x + dx, y + dy, 0.1 * M, 0.09 * M, 0.07 * M, dx);
-    p.caja('fuego', x + dx, y + dy, 0.05 * M, 0.045 * M, 0.04 * M, dx, 0.07 * M);
+    p.caja('ruina', x + dx, y + dy, 0.24 * C, 0.22 * C, 0.1 * C, dx);
+    p.caja('fuego', x + dx, y + dy, 0.06 * C, 0.06 * C, 0.13 * C, 0.4 + dx, 0.1 * C);
+    p.caja('ascuas', x + dx, y + dy, 0.03 * C, 0.03 * C, 0.07 * C, 0.9 + dx, 0.2 * C);
   }
 }
 
@@ -596,7 +599,7 @@ export class Maquetas {
       const n = Math.max(1, Math.min(5, Math.round(x.nivel))), r = radioDePlaza(n, x.muralla), p = x.recordada ? bajo : encima;
       p.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDePlaza(x.radioCiudad, n), () => ciudad(p, x.posicion.x, x.posicion.y, x.radioCiudad, x.nivel, x.color, semilla(x.posicion.x, x.posicion.y), x.muralla, x.estado));
       // con el corro de estandartes fuera de la muralla, el claro del bosque es mayor
-      claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + (x.estado === 'levantamiento' ? 1.6 : 0.3) });
+      claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + (x.estado === 'levantamiento' ? 1 : 0.3) });
     }
     for (const x of m.pueblos) {
       const r = radioDePueblo(x.aldea, x.nivel);
