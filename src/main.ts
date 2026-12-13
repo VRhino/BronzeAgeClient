@@ -68,6 +68,8 @@ import { cablearListaDiplomacia, cablearPlazasFaccion, elegirFaccion, elegirPiez
 import { cablearAnexion } from './ui/panelAnexion';
 import { cablearFusion } from './ui/panelFusion';
 import { cablearAdmision } from './ui/panelAdmision';
+import { cablearAvisoSaqueo } from './ui/avisoSaqueo';
+import { esSaqueo, impideUnirseASaqueo } from './ui/saqueo';
 import { cablearFichaBatalla, cablearFichaFormacion, formacionesVisibles, htmlFichaBatalla, htmlFichaFormacion } from './ui/panelBatalla';
 import { cablearPanelEjercito, ejercitosDeLaFaccion, htmlEjercitosFaccion, htmlFichaEjercito, htmlPanelEjercito, peticionesNuevas } from './ui/ejercitos';
 import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
@@ -138,7 +140,7 @@ import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
-import { htmlPestanaOrden } from './ui/ordenPublico';
+import { campamentosDeDescontento, htmlPestanaOrden } from './ui/ordenPublico';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
@@ -1106,7 +1108,7 @@ function renderSeleccionMapaCuerpo(): void {
   const batalla = seleccionMapa?.tipo === 'batalla' ? proyeccion?.batallas?.find((b) => b.battleId === seleccionMapa!.id) : undefined;
   if (proyeccion && batalla) {
     cont.hidden = false;
-    if (!pintar(cont, htmlFichaBatalla(proyeccion, batalla, alcanceDeAtaque(proyeccion, batalla.punto).impide, escaparHtml), undefined, claveSeleccion())) return;
+    if (!pintar(cont, htmlFichaBatalla(proyeccion, batalla, esSaqueo(batalla) ? impideUnirseASaqueo(batalla) : alcanceDeAtaque(proyeccion, batalla.punto).impide, escaparHtml), undefined, claveSeleccion())) return;
     cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
     cablearFichaBatalla(cont, proyeccion, batalla, ejecutarYRefrescar, avisoMapa);
     return;
@@ -2887,9 +2889,14 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       const sub = elegir(subs);
       if (sub === 'orden') {
         return {
-          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml),
+          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a)),
           cablear: () => cuerpo.querySelectorAll<HTMLElement>('[data-orden-ir]').forEach((b) => b.addEventListener('click', () => {
-            const [ventana, destino] = b.dataset.ordenIr!.split(':') as [VentanaPlaza, string];
+            const [ventana, destino] = b.dataset.ordenIr!.split(':') as [VentanaPlaza | 'mapa', string];
+            if (ventana === 'mapa') {
+              const donde = estadoCliente.proyeccionUltima?.campamentosBandidos.find((c) => c.id === destino)?.posicion;
+              if (donde) { abrirVentanaPlaza(null); alternarVistaMapa(true, donde); }
+              return;
+            }
             subDeVentana[ventana] = destino;
             abrirVentanaPlaza(ventana);
           })),
@@ -3750,6 +3757,7 @@ function arrancar(): void {
   alEventoTiempoReal(alEventoDelServidor);
   alTickDeMundo(alEventoDelServidor); // el tick del reloj de mundo avisa de que hay que pedir la proyección (backend 4e037c4)
   alLlegarInforme(mostrarInforme);
+  cablearAvisoSaqueo({ unirse: (battleId) => ejecutarYRefrescar('unirseABatalla', { heroeId: estadoCliente.proyeccionUltima!.heroeId, battleId }), escapar: escaparHtml });
   alSesionReemplazada(mostrarSesionReemplazada);
   alCambiarAvisos(() => renderPanelJugador());
   // Cerrar la pestaña o la ventana cierra el socket de presencia (lo haría el navegador, pero así es explícito y también vale al recargar).

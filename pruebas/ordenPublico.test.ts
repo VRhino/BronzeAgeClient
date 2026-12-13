@@ -12,6 +12,7 @@ const BLOQUE = {
     { id: 'prosperidad', desde: 80 }, { id: 'estabilidad', desde: 50 }, { id: 'normalidad', desde: 20 }, { id: 'tension', desde: -10 }, { id: 'descontento', desde: -40 },
     { id: 'insurgencia', desde: -70 }, { id: 'rebelion', desde: -99.999 }, { id: 'colapso', desde: -100 },
   ],
+  descontento: { tramos: [{ desde: -10, tope: 0 }, { desde: -25, tope: 1 }, { desde: -40, tope: 2 }, { desde: -70, tope: 4 }, { desde: -100, tope: 6 }], puntosPorCampamento: -5, puntosMaximo: -30 },
 };
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ ...datos, documentos: { ...datos.documentos, Orden_Publico: { ORDEN_PUBLICO: BLOQUE } } }) })));
@@ -30,7 +31,7 @@ beforeAll(async () => {
 
 const e = (s: string): string => s;
 const orden = (o: Partial<OrdenPublico>): OrdenPublico => ({
-  efectivo: 30, hacia: 30, sinTopeDeComida: 30, estado: 'normalidad', factores: [], guarnicion: 0, guarnicionRequerida: 0, factorProduccion: 1, factorDemografico: 1, ...o,
+  efectivo: 30, hacia: 30, sinTopeDeComida: 30, sinIncidentes: 30, estado: 'normalidad', factores: [], guarnicion: 0, guarnicionRequerida: 0, factorProduccion: 1, factorDemografico: 1, ...o,
 });
 const plaza = (o: Partial<OrdenPublico> | null, extra: Partial<Asentamiento> = {}): Asentamiento => ({ id: 'as-1', nombre: 'Micenas', faccionId: 'f', nivel: 3, edificios: [], ...(o ? { ordenPublico: orden(o) } : {}), ...extra }) as Asentamiento;
 
@@ -39,12 +40,12 @@ describe('proyección', () => {
     const pb = create(AsentamientoSchema, {
       id: 'as-1',
       ordenPublico: create(OrdenPublicoSchema, {
-        efectivo: -28_500n, hacia: -35_000n, sinTopeDeComida: 15_000n, estado: 'descontento', guarnicion: 62_000n, guarnicionRequerida: 90_000n, factorProduccion: 950_000n, factorDemografico: 900_000n,
+        efectivo: -28_500n, hacia: -35_000n, sinTopeDeComida: 15_000n, sinIncidentes: -30_000n, estado: 'descontento', guarnicion: 62_000n, guarnicionRequerida: 90_000n, factorProduccion: 950_000n, factorDemografico: 900_000n,
         factores: [create(FactorDeOrdenSchema, { id: 'hambre', puntos: -45_000n })],
       }),
     });
     const o = plazaDeContrato(pb, 0).asentamiento.ordenPublico!;
-    expect(o).toEqual({ efectivo: -28.5, hacia: -35, sinTopeDeComida: 15, estado: 'descontento', guarnicion: 62, guarnicionRequerida: 90, factorProduccion: 0.95, factorDemografico: 0.9, factores: [{ id: 'hambre', puntos: -45 }] });
+    expect(o).toEqual({ efectivo: -28.5, hacia: -35, sinTopeDeComida: 15, sinIncidentes: -30, estado: 'descontento', guarnicion: 62, guarnicionRequerida: 90, factorProduccion: 0.95, factorDemografico: 0.9, factores: [{ id: 'hambre', puntos: -45 }] });
     expect(plazaDeContrato(create(AsentamientoSchema, { id: 'as-2' }), 0).asentamiento.ordenPublico).toBeUndefined();
   });
 });
@@ -97,9 +98,6 @@ describe('el tope de comida', () => {
     expect(libre).toContain('llega a <b>−25</b> en <b>~70 min</b>');
   });
 
-  test('sin la carta «Qué está pasando»: es de otra fase', () => {
-    expect(htmlPestanaOrden(conHambre, e)).not.toContain('Qué está pasando');
-  });
 });
 
 describe('la placa de la barra', () => {

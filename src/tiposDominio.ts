@@ -407,12 +407,18 @@ export interface BatallaVisible {
   battleId: string;
   estado: 'convocando' | 'asignada' | 'en_curso' | 'aplicada' | 'cancelada' | 'fallida';
   /** `tipo`: `asedio` (con `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
-   * `caravana` o `campamento_bandidos` (un evento PvE). */
+   * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`) o `campamento_bandidos` (un evento PvE). */
   contexto: { tipo: string; [campo: string]: unknown };
   punto: Point;
   bandos: Record<'atacante' | 'defensor', { faccionId: string | null; heroes: number; capacidadMaxima: number }>;
   /** Tu bando, si combates en ella. */
   ladoPropio?: 'atacante' | 'defensor';
+  /** Hasta cuándo dura la convocatoria (ms de época), mientras `estado` es `convocando`. */
+  convocatoriaHasta?: number;
+  /** El lado al que podrías unirte ahora (lo calcula el motor para ti); ausente si no puedes. */
+  ladoParaUnirse?: 'atacante' | 'defensor';
+  /** Las caravanas que la batalla tiene paradas: la que asaltan, mientras dura. */
+  bloqueoCaravanaIds?: string[];
 }
 
 /** El orden público de una plaza (contrato 0.65.0), en puntos con signo (de −100 a +100) salvo los factores del tramo, que son multiplicadores (1,1 = +10 %).
@@ -421,9 +427,11 @@ export interface OrdenPublico {
   efectivo: number;
   hacia: number;
   sinTopeDeComida: number;
+  /** Lo que valdría `hacia` sin los campamentos de descontento (contrato 0.66.0). */
+  sinIncidentes: number;
   /** El tramo: prosperidad | estabilidad | normalidad | tension | descontento | insurgencia | rebelion | colapso. */
   estado: string;
-  /** Lo que suma o resta, solo lo que no vale 0: `hambre`, `politica:<id>`, `mantenimiento`, `conquista`, `bonanza`, `aedas`, `guarnicion`, `abundancia`. */
+  /** Lo que suma o resta, solo lo que no vale 0: `hambre`, `politica:<id>`, `mantenimiento`, `conquista`, `bonanza`, `aedas`, `guarnicion`, `abundancia`, `campamentos`. */
   factores: { id: string; puntos: number }[];
   guarnicion: number;
   guarnicionRequerida: number;
@@ -432,7 +440,7 @@ export interface OrdenPublico {
 }
 
 /** Por qué se perdió una caravana (contrato 0.63.0). */
-export type CausaPerdida = 'batalla' | 'bandidos' | 'sin_camino' | 'sin_plaza' | 'sin_pueblo' | 'ruina';
+export type CausaPerdida = 'batalla' | 'sin_camino' | 'sin_plaza' | 'sin_pueblo' | 'ruina';
 export interface CaravanaPerdida {
   caravanaId: string;
   nombre: string;
@@ -489,6 +497,8 @@ export interface Caravana {
   caducaEn?: number;
   /** Instante de mundo en que sale, solo en `preparando`. */
   preparaHasta?: number;
+  /** Hasta cuándo está a salvo de los bandidos tras un saqueo (instante de mundo; contrato 0.66.0): solo en las propias y el carro de acarreo. */
+  protegidaHasta?: number;
 }
 
 /** Lo que se deja y se recoge en una parada de un encargo (cantidades, topes y precios en unidades; los precios solo en una plaza ajena). */
@@ -752,6 +762,8 @@ export interface CampamentoBandido {
   bosqueId?: string;
   asentamientoId?: string;
   campamentoMercenariosId?: string;
+  /** De dónde sale (contrato 0.66.0): `exterior`, `fundacional` (los tres de la plaza recién fundada) o `descontento` (el que aparece dentro de la zona por el orden bajo). */
+  origen: 'exterior' | 'fundacional' | 'descontento';
 }
 
 /** Copia local de `CaminoProyectado` (motor, Doc 1.6): un tramo de la red de caminos ya fusionado por el servidor,

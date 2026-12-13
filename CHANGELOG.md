@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.19] — 2026-12-13 · Orden público: campamentos de descontento y saqueo de caravanas · proto 901a0a09 (contrato 0.66.0), el motor lo cambia a la vez
+
+Novedades:
+- Cuando el orden de tu plaza cae demasiado, aparecen campamentos de descontento dentro de tu zona. En el mapa se reconocen por su bandera negra (los de siempre llevan la roja), y te llega un aviso cuando aparece uno, con «📍 Ver en el mapa», y otro cuando se dispersa.
+- En la pestaña «Orden» hay una carta nueva, «Qué está pasando»: los campamentos de descontento de tu plaza con su nivel y «Ver en el mapa», y cuántos admite el orden de ahora. «Por qué» cuenta lo que restan, y el tramo dice cómo estaría el orden «sin incidentes».
+- Los bandidos ya no se llevan la caravana entera: le roban una parte de la carga y sigue su camino. Te llega un aviso con lo robado y «Ver en el mapa», o con que tu escolta paró el asalto y el campamento cae.
+- Tras un saqueo la caravana queda a salvo de los bandidos un rato: en la flota del Mercado lleva «🛡» con los minutos que le quedan.
+- Cuando unos bandidos asaltan una caravana de tu Facción, la caravana se para 30 segundos y te sale un aviso urgente con el reloj y «Unirse» para defenderla. Si la batalla sigue abierta al acabar el reloj, el aviso cambia a «Entrar».
+- En la flota, la caravana asaltada lleva «¡Asaltada!» con la cuenta atrás hasta que empieza la batalla, y la ficha de esa batalla en el mapa cuenta qué es: saqueo de caravana, nivel del campamento, lo que queda para entrar y la escolta.
+
+- `src/contrato/gen` regenerado desde el motor 901a0a09 (`CampamentoBandidos.origen`, `Caravana.protegidaHastaMs`, `OrdenPublico.sinIncidentes`; `CausaPerdidaCaravana` sin «por bandidos»). Proyección y `tiposDominio`: `CampamentoBandido.origen` (`exterior`/`fundacional`/`descontento`), `Caravana.protegidaHasta`, `OrdenPublico.sinIncidentes`; `CausaPerdida` sin `bandidos` (y fuera su texto). `ordenPublico.ts`: carta «Qué está pasando» (`htmlPestanaOrden` recibe los campamentos de descontento de la plaza), factor `campamentos` en `filasDeOrden`, `topeDeDescontento`; las cifras salen de `descontento` del bloque `ORDEN_PUBLICO`. `avisos.ts`: `bandidos.campamento_aparece`/`_disperso` (solo los de descontento, mismo criterio de quién lo ve que `orden.tramo_cambio`, que comparte `plazaConVoz`), `bandidos.caravana_saqueada`/`saqueo_rechazado`. Mapa: bandera negra en 3D (`maquetas.ts`) y halo claro en el 2D (`render.ts`). `panelMercado.ts`: «🛡 N min». Pruebas en `campamentosYSaqueo`. Convocatoria del saqueo (`bandidos.saqueo_convocado`, `ContextoEstrategico.saqueoCaravana`): `proyeccion.batallas` ya no sale vacía (`batallaVisible` en `motor/proyeccion.ts`; `BatallaVisible` gana `convocatoriaHasta`, `ladoParaUnirse`, `bloqueoCaravanaIds` y el contexto `saqueo_caravana`), `ui/saqueo.ts` (quién ve el aviso, cuenta atrás, texto, «¡Asaltada!»), `ui/avisoSaqueo.ts` (toast con reloj; «Unirse»/«Entrar» mandan `unirseABatalla` como la ficha), contexto del saqueo en `panelBatalla.ts` y «¡Asaltada!» en `panelMercado.ts`. Pruebas en `saqueoConvocado`.
+
 ## [0.261.18] — 2026-12-13 · Orden público: medidor de la plaza · proto cbee163a (contrato 0.65.0), el motor lo cambia a la vez
 
 Novedades:

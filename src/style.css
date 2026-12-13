@@ -5020,8 +5020,10 @@ button.asent-blason-medallon:hover .medallon-nivel, button.asent-blason-medallon
 .asent-ocupacion strong { font-family: var(--fuente-titulo); letter-spacing: 0.05em; color: #ffe2d6; }
 .asent-ocupacion span:last-child { font-size: 0.78rem; color: #f0b39f; }
 body:has(.plaza-3d .asent-pie:not([hidden])) .aviso-global,
+body:has(.plaza-3d .asent-pie:not([hidden])) .aviso-saqueo,
 body:has(.plaza-3d .asent-pie:not([hidden])) .eleccion-clic { top: calc(var(--pie-fin, var(--jugador-alto)) + 12px); }
 body:has(.asent-ocupacion:not([hidden])) .aviso-global,
+body:has(.asent-ocupacion:not([hidden])) .aviso-saqueo,
 body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fin, var(--jugador-alto)) + 58px); }
 
 /* El riel: una columna de iconos, uno por ventana; al pasar, su nombre a la derecha. */
@@ -5419,6 +5421,7 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 .flota-fila-cab .caravana-icono { flex: none; display: flex; }
 .flota-reservada { font-style: normal; font-size: 0.8rem; }
 .flota-fila-donde { font-size: 0.74rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flota-protegida { margin-left: 6px; padding: 0 5px; border-left: 1px solid var(--bronce-osc); border-right: 1px solid var(--bronce-osc); color: var(--obra-verde); white-space: nowrap; }
 .flota-fila-datos { display: flex; align-items: center; gap: 10px; font-size: 0.74rem; color: var(--text-secondary); }
 .flota-fila-carga { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .flota-fila-carga .escolta-barra { flex: 1; margin: 0; }
@@ -7062,6 +7065,15 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 .ord-factor.suma .ord-f-cifra { color: var(--obra-verde); }
 .ord-ir { padding: 2px 8px; font-size: 0.7rem; color: var(--oro); background: linear-gradient(180deg, #2a1f14, #16110b); border: 1px solid var(--bronce-osc); border-radius: 2px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.1); }
 .ord-ir:hover { border-color: var(--oro); }
+/* la carta «Qué está pasando» (fase 2: los campamentos de descontento), junto a «Por qué» */
+.ord-dos { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 14px; align-items: start; }
+@media (max-width: 900px) { .ord-dos { grid-template-columns: 1fr; } }
+.ord-cuenta { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--oro); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
+.ord-cuenta b { display: block; font-family: var(--fuente-titulo); font-size: 1.3rem; color: var(--oro-claro); }
+.ord-cuenta small { color: var(--text-secondary); font-size: 0.78rem; }
+.ord-med.grande { width: 52px; height: 52px; flex: none; }
+.ord-camp { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid rgba(169, 121, 63, 0.2); }
+.ord-nota { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid #cf5330; background: rgba(120, 50, 30, 0.18); font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
 .ord-destino { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, #241b12, #14100b); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12); }
 .ord-igual { font-family: var(--fuente-titulo); font-size: 1.6rem; color: var(--oro); line-height: 1; }
 .ord-destino-txt b { display: block; font-family: var(--fuente-titulo); font-size: 0.95rem; letter-spacing: 0.06em; color: var(--oro-claro); }
@@ -7076,3 +7088,24 @@ svg.sol { width: 15px; height: 15px; vertical-align: -3px; }
 .chip-orden svg.sol { width: 14px; height: 14px; }
 .chip-orden.apag { border-color: var(--bronce-osc); background: #191410; color: #8a7a60; }
 .chip-orden.apag svg.sol { filter: grayscale(1); opacity: 0.55; }
+
+/* Saqueo de caravanas (0.261.19): el aviso urgente con reloj redondo, la fila «¡Asaltada!» de la flota y la espera de la ficha de la batalla. Mismo sitio que `.aviso-global`, algo más abajo si hay uno. */
+.aviso-saqueo { position: fixed; left: 50%; top: calc(var(--jugador-alto) + 12px); transform: translateX(-50%); z-index: 51; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: linear-gradient(180deg, #3a1610, #170a07); border: 1px solid #d9573f; border-radius: 3px; box-shadow: 0 0 16px rgba(217, 87, 63, 0.45), 0 6px 18px rgba(0, 0, 0, 0.6); color: #f4d6c8; text-align: left; flex-wrap: wrap; max-width: calc(100vw - 32px); animation: aviso-global-entra 0.25s ease-out; }
+body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-alto) + 76px); }
+.aviso-saqueo .fr-med { --c: #d9573f; width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2a1a, #120d08); box-shadow: 0 0 0 2px var(--c); color: #f1dcae; }
+.aviso-saqueo .fr-med svg { width: 24px; height: 24px; }
+.car-f { position: relative; display: inline-flex; color: #f1dcae; }
+.car-f svg { width: 26px; height: 18px; }
+.car-f .llama { position: absolute; right: -7px; top: -9px; font-style: normal; font-size: 12px; line-height: 1; }
+.aviso-saqueo .tx { display: flex; flex-direction: column; gap: 1px; }
+.aviso-saqueo .tx b { font-family: var(--fuente-titulo); font-size: 0.95rem; color: #ffe2d6; letter-spacing: 0.03em; }
+.aviso-saqueo .tx small { font-size: 0.78rem; color: #f0b39f; }
+.aviso-saqueo .rl { position: relative; width: 44px; height: 44px; display: grid; place-items: center; }
+.aviso-saqueo .rl svg { position: absolute; inset: 0; }
+.aviso-saqueo .rl b { position: relative; font-family: var(--fuente-titulo); font-size: 1rem; color: #ffe2d6; }
+.aviso-saqueo .faction-error:empty { display: none; }
+.aviso-saqueo .faction-error { flex-basis: 100%; }
+.flota-fila.asaltada { --tono: #d9573f; border-color: #d9573f; }
+.flota-fila.asaltada .flota-fila-donde { color: #ffe2d6; font-weight: 700; }
+.saqueo-espera { display: grid; gap: 4px; margin: 4px 0; }
+.saqueo-espera .escolta-barra i { background: linear-gradient(90deg, #b8352a, #ff8a3a); }

@@ -113,7 +113,7 @@ export interface MundoEnVista {
   obras: ObraEnVista[];
   campamentos: CampamentoEnVista[];
   /** Campamentos de bandidos: solo los que se ven ahora (no tienen memoria). */
-  bandidos: { id: string; posicion: Punto; nivel: number }[];
+  bandidos: { id: string; posicion: Punto; nivel: number; /** Los de descontento (bandera negra). */ rebelde?: true }[];
   alijos: { id: string; posicion: Punto }[];
   /** Batallas de Unity: donde se libran; `propia` = combates en ella. */
   batallas: { id: string; posicion: Punto; propia: boolean }[];
@@ -506,7 +506,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
     // la mejora de una aldea no se pinta aparte: la aldea ya está
     obras: (p.obrasDeMapa ?? []).filter((o) => o.tipo !== 'mejoraAldea').map((o) => ({ id: o.id, posicion: o.posicion, arrancada: o.terminaEn !== undefined, color: colorDeMadre(o.madreId, o.propia), tipo: o.tipo })),
     campamentos,
-    bandidos: (p.campamentosBandidos ?? []).map((c) => ({ id: c.id, posicion: c.posicion, nivel: c.nivel })),
+    bandidos: (p.campamentosBandidos ?? []).map((c) => ({ id: c.id, posicion: c.posicion, nivel: c.nivel, ...(c.origen === 'descontento' ? { rebelde: true as const } : {}) })),
     alijos: (p.alijos ?? []).map((a) => ({ id: a.id, posicion: a.posicion })),
     batallas: (p.batallas ?? []).map((b) => ({ id: b.battleId, posicion: b.punto, propia: !!b.ladoPropio })),
     trazos,
