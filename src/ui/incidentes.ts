@@ -72,6 +72,7 @@ export function motivoSinRecuperar(p: ProyeccionJugador, x: Estructura): string 
   if (!ocupada(x)) return 'Solo se recupera lo que está ocupado.';
   if (!esDeTuFaccion(x)) return 'Solo la Facción dueña lanza la recuperación.';
   if (x.batallaId) return 'Ya se lucha aquí.';
+  if ([...(p.asentamientos ?? []), ...(p.plazasPropias ?? []), ...(p.asentamientosAvistados ?? [])].some((a) => a.id === x.madreId && a.tomada)) return 'Su plaza está tomada por los rebeldes: retómala y quedará libre.';
   if (!columnaALaPuerta(p, x.posicion)) return 'Acerca tu columna a su puerta.';
   return '';
 }
