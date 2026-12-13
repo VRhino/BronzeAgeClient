@@ -12,7 +12,7 @@ import { estadoCliente } from './estadoCliente';
 import { nombreDeCampamento } from '../mundo/analisisCampamento';
 import { htmlEleccion } from './eleccion';
 import { iconoEdificio } from './iconosEdificio';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { medallonNivel } from './juegoVisual';
 import { miPosicion } from './mercenarios';
 import { htmlServicioRumores } from './rumores';
@@ -170,7 +170,7 @@ export function detalleInforme(inf: InformePlaza, p: ProyeccionJugador, e: Escap
       <div class="obra-titulo"><span class="faction-kicker">Edificios</span></div>
       <div class="intel-iconos">${[...porTipo].map(([t, n]) => `<span class="intel-icono" title="${e(EDIFICIO_NOMBRE[t] ?? t)}: ${n}" style="--swatch:${EDIFICIO_COLOR[t] ?? '#888'}">${iconoEdificio(t, 24)}<b>${n}</b></span>`).join('')}</div>
       <div class="obra-titulo"><span class="faction-kicker">Guarnición</span></div>
-      ${tropas.size > 0 ? `<div class="intel-iconos">${[...tropas].map(([t, n]) => `<span class="intel-icono tropa" title="${e(nombreTropa(t))}: ${n}">${iconoTropa(t, 24)}<b>${n}</b></span>`).join('')}</div>` : '<p class="mapa-lista-vacia">Sin guarnición.</p>'}
+      ${tropas.size > 0 ? `<div class="intel-iconos">${[...tropas].map(([t, n]) => `<span class="intel-icono tropa" title="${e(nombreTropa(t))}: ${n}">${tropaConColor(t, { lado: 24 })}<b>${n}</b></span>`).join('')}</div>` : '<p class="mapa-lista-vacia">Sin guarnición.</p>'}
       <div class="obra-titulo"><span class="faction-kicker">Murallas</span></div>
       ${inf.recintos.length > 0 ? inf.recintos.map((r) => {
         const hechas = Math.max(0, Math.min(r.celdas.length, r.avance + 1));

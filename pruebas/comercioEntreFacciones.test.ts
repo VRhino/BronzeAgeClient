@@ -6,7 +6,7 @@ import { traducirOrden } from '../src/motor/ordenes';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
-const { comerciaCon, destinosDeCaravanaSimple, recursosDeParadaAjena, seOfreceComoParada, tieneAcuerdoComercial } = await import('../src/ui/comercioEntreFacciones');
+const { comerciaCon, destinosDeCaravanaSimple, oroDelCircuito, recursosDeParadaAjena, seOfreceComoParada, tieneAcuerdoComercial } = await import('../src/ui/comercioEntreFacciones');
 const { htmlDiplomacia, htmlPropuesta } = await import('../src/ui/panelDiplomacia');
 const { htmlFormulario } = await import('../src/ui/encargoCaravana');
 const { SUBPESTANA_REGION } = await import('../src/ui/tabernaRegion');
@@ -76,6 +76,17 @@ describe('las paradas de otra Facción', () => {
     expect(parada).not.toContain('data-enc-rec-poner="1:cobre"'); // la orden cancelada no sirve
     expect(parada).not.toContain('data-enc-rec-poner="1:trigo"'); // nadie le vende trigo
   });
+  it('si el borrador se abrió sin plazas que ofrecer y luego llegan las órdenes, la parada es la que marcan los chips (fallo de Víctor, 2026-12-11)', () => {
+    const caravana = { id: 'car-3', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: { x: 0, y: 0 } } as never;
+    const sola = (ordenes: object[]) => { const p = proy({ acuerdos: ['f-2'], ordenes }); (p as { asentamientos: unknown[] }).asentamientos = [p.asentamientos[0]]; return p; };
+    htmlFormulario(caravana, sola([]), sola([]).asentamientos[0]!, 100, (t) => t); // sin órdenes: el borrador nace sin plaza
+    const p = sola(ordenesArgos);
+    const html = htmlFormulario(caravana, p, p.asentamientos[0]!, 100, (t) => t);
+    const parada = html.slice(html.indexOf('Parada 1'));
+    expect(parada).toContain('plaza ajena: vende y compra a sus órdenes');
+    expect(parada).toContain('data-enc-rec-poner="1:vino"');
+    expect(parada).not.toContain('data-enc-rec-poner="1:madera"');
+  });
 });
 
 describe('la caravana simple', () => {
@@ -123,6 +134,22 @@ describe('el acuerdo comercial en la diplomacia', () => {
     expect(traducirOrden('romperAcuerdoComercial', { faccionAId: 'f-1', faccionBId: 'f-2' })).toMatchObject({ case: 'romperAcuerdoComercial' });
     for (const c of ['diplomacia.en_guerra', 'diplomacia.ya_hay_acuerdo', 'diplomacia.sin_acuerdo', 'caravana.destino_de_otra_faccion', 'encargo.sin_acuerdo', 'encargo.sin_orden']) expect(explicarError(c)).not.toBe(c);
     expect(explicarError('intel.sin_informe_de_ordenes')).toBe('intel.sin_informe_de_ordenes');
+  });
+});
+
+describe('el oro de una parada ajena', () => {
+  const parada = (recoger: object[] = [], dejar: object[] = []) => ({ recoger, dejar, esperarExistencias: false, desecharSobrante: false }) as never;
+  const p = proy({ acuerdos: ['f-2'], ordenes: ordenesArgos });
+  it('cobra lo que vende a sus órdenes de compra y paga lo que compra a las de venta, con la tasa y redondeando hacia arriba; primero vende', () => {
+    // origen recoge 100 de trigo; en Argos vende todo a 2 (100 × 2 × 0,92 = 184) y compra 20 de vino a 5 (20 × 5 × 1,08 = 108)
+    const r = oroDelCircuito(p, ['as-1', 'as-9'], [parada([{ recurso: 'trigo', cantidad: 100 }]), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }], [{ recurso: 'trigo', precioMin: 2 }])], [false, true], 0.08, 50);
+    expect(r).toEqual([undefined, { paga: 108, cobra: 184, saldo: 126 }]);
+  });
+  it('sin bastante oro en la capital el saldo queda en negativo; un precio que la orden no cumple no mueve nada', () => {
+    const r = oroDelCircuito(p, ['as-1', 'as-9'], [parada(), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }])], [false, true], 0.08, 100);
+    expect(r[1]).toEqual({ paga: 108, cobra: 0, saldo: -8 });
+    const barato = oroDelCircuito(p, ['as-1', 'as-9'], [parada([{ recurso: 'trigo', cantidad: 10 }]), parada([{ recurso: 'vino', cantidad: 20, precioMax: 4 }], [{ recurso: 'trigo', precioMin: 3 }])], [false, true], 0.08, 0);
+    expect(barato[1]).toEqual({ paga: 0, cobra: 0, saldo: 0 });
   });
 });
 
@@ -175,5 +202,14 @@ describe('los avisos', () => {
     expect(avisos.textoDeEncargo('comercio.encargo_cancelado', { ...d, motivo: 'sin_orden', recurso: 'vino' })).toBe('La ruta de La Veloz se canceló: Argos ya no vende vino; la caravana vuelve a casa.');
     expect(avisos.textoDeEncargo('comercio.encargo_cancelado', { ...d, motivo: 'sin_mercado' })).toBe('La ruta de La Veloz se canceló: Argos ya no tiene Mercado; la caravana vuelve a casa.');
     expect(avisos.textoDeEncargo('comercio.encargo_cancelado', { ...d, motivo: 'sin_acuerdo' })).toBe('La ruta de La Veloz se canceló: Argos ya no comercia contigo; la caravana vuelve a casa.');
+  });
+});
+
+describe('el precio de las órdenes va en millonésimas de oro (fallo de Víctor, 2026-12-11: 200 de queso a 1 costaban 1 oro)', () => {
+  it('al colocar una orden y en los topes de un encargo, 1 oro por unidad es 1.000.000', () => {
+    const orden = traducirOrden('colocarOrdenMercado', { asentamientoId: 'as-1', tipo: 'venta', recurso: 'queso', cantidad: 200, precio: 1.5 }) as { value: { precio: bigint; cantidad: bigint } };
+    expect([orden.value.precio, orden.value.cantidad]).toEqual([1_500_000n, 200_000n]);
+    const k = traducirOrden('encargarCaravana', { caravanaId: 'car-1', destinoAsentamientoId: 'as-9', modo: 'envio', paradaOrigen: { recoger: [], dejar: [] }, paradaDestino: { recoger: [{ recurso: 'queso', cantidad: 200, precioMax: 1 }], dejar: [{ recurso: 'trigo', precioMin: 2 }] } }) as { value: { paradaDestino: { recoger: { precioMax: bigint }[]; dejar: { precioMin: bigint }[] } } };
+    expect([k.value.paradaDestino.recoger[0]!.precioMax, k.value.paradaDestino.dejar[0]!.precioMin]).toEqual([1_000_000n, 2_000_000n]);
   });
 });

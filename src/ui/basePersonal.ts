@@ -20,6 +20,7 @@ import { fuentesDePago, type PagarCon } from './columnaQuePaga';
 import { htmlEleccion } from './eleccion';
 import type { InformeDeCombate } from './informeCombate';
 import { iconoEnFila } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { chipsDeCoste } from './juegoVisual';
 import { chipLiderazgo } from './liderazgo';
 import { estadoCliente } from './estadoCliente';
@@ -84,7 +85,7 @@ const nombrePlaza = (p: ProyeccionJugador, id: string): string => plaza(p, id)?.
 /** La residencia: su nombre, si es plaza o campamento y dónde está. */
 function residencia(p: ProyeccionJugador): { nombre: string; tipo: 'plaza' | 'campamento'; posicion?: { x: number; y: number } } | null {
   const id = p.heroe.residenciaId
-    ?? p.asentamientos.find((a) => [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId))?.id
+    ?? p.asentamientos.find((a) => (a.casasCompradas ?? []).includes(p.heroeId))?.id
     ?? p.campamentosMercenarios.find((c) => c.residentesIds.includes(p.heroeId))?.id;
   if (!id) return null;
   if (id.startsWith('camp-')) return { nombre: `Campamento ${id}`, tipo: 'campamento', posicion: p.campamentosMercenarios.find((c) => c.id === id)?.posicion };
@@ -165,7 +166,7 @@ export function comoReponer(p: ProyeccionJugador, s: Escuadron, tropas: TropaRec
   if (u.tipo === 'asentamiento') {
     const a = p.asentamientos.find((x) => x.id === u.asentamientoId);
     if (!a || !a.almacen) return null;
-    const reside = [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+    const reside = (a.casasCompradas ?? []).includes(p.heroeId);
     const ciudadano = Boolean(p.faccionId) && a.faccionId === p.faccionId && !(a.vetadosIds ?? []).includes(p.heroeId);
     if (!reside && !ciudadano) return null;
     const aqui = s.contenedor.tipo === 'campamento' ? reside : s.contenedor.tipo === 'ejercito' && aLaPuerta(p, s.contenedor.ejercitoId, a.posicion);
@@ -297,7 +298,7 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
       <span class="base-orden"><button class="btn-secondary" type="button" data-base-mover="${i}" data-dir="-1" aria-label="Subir ${e(s.nombre)}"${i === 0 ? ' disabled' : ''}>↑</button><button class="btn-secondary" type="button" data-base-mover="${i}" data-dir="1" aria-label="Bajar ${e(s.nombre)}"${i === escuadras.length - 1 ? ' disabled' : ''}>↓</button></span>
       ${iconoEnFila(s.tropaId)}
       <div class="base-escuadra-cuerpo">
-        <strong>${e(s.nombre)} ${chipLiderazgo(s)}${s.prestada ? ' <em class="heroe-marca">prestada</em>' : ''}${s.enGuarnicion ? ' <em class="heroe-marca">en guarnición</em>' : ''}${defiende ? ' <em class="heroe-marca">defiende</em>' : ''}</strong>
+        <strong>${tropaConColor(s.tropaId, { nombre: s.nombre })} ${chipLiderazgo(s)}${s.prestada ? ' <em class="heroe-marca">prestada</em>' : ''}${s.enGuarnicion ? ' <em class="heroe-marca">en guarnición</em>' : ''}${defiende ? ' <em class="heroe-marca">defiende</em>' : ''}</strong>
         <span class="base-hombres"><span class="obra-barra"><i style="width:${pct}%"></i></span><b>${s.cantidad}/${tope}</b> hombres · moral ${Math.round(s.moral)}</span>
         <span class="base-esc-progreso">${htmlExperienciaEscuadra(s)}${htmlSelectorFormacion(s, permitidas, e)}</span>
         <span class="base-sitio">📍 ${e(dondeEstaLaEscuadra(p, s))}</span>

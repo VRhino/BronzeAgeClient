@@ -12,7 +12,8 @@ export function datosCiudad(p: ProyeccionJugador, id: string): { nombre: string;
 
 export function etiquetaCiudad(p: ProyeccionJugador, id: string, escapar: (s: string) => string): string {
   const d = datosCiudad(p, id);
-  const f = d.faccionId ? p.facciones.find((x) => x.id === d.faccionId) : undefined;
+  // La Facción dueña: completa si llega, si no la del directorio ligero (todas las Facciones, con su sigilo): sin él, las ajenas salían sin blasón.
+  const f = d.faccionId ? (p.facciones.find((x) => x.id === d.faccionId) ?? p.directorioFacciones?.find((x) => x.id === d.faccionId)) : undefined;
   // El sigilo COMPLETO de la Facción (escudo, campo, orla y emblema), como en la pestaña Facción y en el mapa: no solo el símbolo.
   const emblema = f?.sigilo ? `<span class="ciudad-emblema">${svgSigilo(f.sigilo, 30)}</span>` : '';
   const sub = [f?.nombre ?? d.faccionId, d.nivel !== undefined ? `Nivel ${d.nivel}` : ''].filter(Boolean).join(' · ');

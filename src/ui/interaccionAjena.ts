@@ -11,17 +11,19 @@
 import { HUECOS, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto, textoDeTipoDeObjeto } from './objetosHeroe';
 import { textoTiempoHasta } from '../mundo/tiempoDeMarcha';
 import type { ProyeccionJugador } from '../apiCliente';
-import { radioDeEncuentro, radioDeInspeccion, radioDeProteccionMercenarios, tropasReclutables } from '../apiCliente';
+import { ejecutarComando, radioDeEncuentro, radioDePuerta, radioDeInspeccion, radioDeProteccionMercenarios, tropasReclutables } from '../apiCliente';
 import { agarre } from './agarre';
 import { RECURSO_NOMBRE } from '../paletas';
 import type { CaravanaAvistada, EjercitoAvistado, InformeDeInspeccion } from '../tiposDominio';
 import { ayuda } from './ayuda';
-import { textoEnTiempoReal } from './estadoCliente';
+import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import { dejarDeSeguir, puedeSeguir, quienSigo, seguirA } from './seguir';
 import { miColumna } from './ejercitos';
 import type { FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { nombreDeHeroe } from './nombres';
 import { minutosHerido } from './panelHeroe';
 import { iconoEnFila, iconoMini } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { htmlMercenarioPublico } from './mercenarios';
 import { nombreDeClase } from './clasesHeroe';
 
@@ -47,7 +49,7 @@ export function ajenosBajoElClic(p: ProyeccionJugador, punto: Punto): ObjetoBajo
 
 // --- Qué se puede hacer ----------------------------------------------------------------------------------------------------------------------
 
-type Accion = 'inspeccionar' | 'perseguir' | 'atacar' | 'soltar';
+type Accion = 'inspeccionar' | 'perseguir' | 'atacar' | 'soltar' | 'seguir';
 interface Estado { accion: Accion; etiqueta: string; motivo: string }
 
 interface Objetivo {
@@ -115,6 +117,8 @@ function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
     { accion: 'inspeccionar', etiqueta: 'Inspeccionar', motivo: inspeccionar },
     siguiendo ? { accion: 'soltar', etiqueta: 'Dejar de perseguir', motivo: '' } : { accion: 'perseguir', etiqueta: 'Perseguir', motivo: persigue },
     { accion: 'atacar', etiqueta: esCaravana ? 'Interceptar' : o.teSigue ? 'Plantar cara' : 'Atacar', motivo: ataca },
+    // seguir (solo cliente): solo columnas, y solo quien decide a dónde va su columna; si no, no sale
+    ...(!esCaravana && mi && puedeSeguir(p) ? [{ accion: 'seguir' as const, etiqueta: quienSigo() === o.id ? 'Dejar de seguir' : 'Seguir', motivo: '' }] : []),
   ];
 }
 
@@ -124,7 +128,7 @@ function htmlHeroe(p: ProyeccionJugador, id: string, e: Escapar): string {
   const h = p.heroesVisibles.find((x) => x.heroeId === id);
   if (!h) return `<div class="mapa-lista-item"><div><strong>${e(nombreDeHeroe(p, id))}</strong>${linea('sin ficha a la vista')}</div></div>`;
   const herido = heridoAhora(p, id) ? ` · herido ${Math.ceil((h.heridoHasta! - p.instante) / 60_000)} min` : '';
-  const tropa = h.escuadrasQueLleva.length > 0 ? h.escuadrasQueLleva.map((s) => `${iconoMini(s.tropaId)}${e(nombreTropa(s.tropaId))} ×${s.cantidad} (nv ${s.nivel})`).join(', ') : 'sin tropa';
+  const tropa = h.escuadrasQueLleva.length > 0 ? h.escuadrasQueLleva.map((s) => `${iconoMini(s.tropaId)}${tropaConColor(s.tropaId, { nombre: nombreTropa(s.tropaId) })} ×${s.cantidad} (nv ${s.nivel})`).join(', ') : 'sin tropa';
   // su equipo puesto (motor 457c278: la clase y los siete huecos, sin mochila ni atributos), en el orden de los huecos y con el nombre de su ficha
   const puesto = HUECOS.map(([k]) => h.equipamiento?.[k]).filter((x): x is string => Boolean(x));
   return `<div class="mapa-lista-item"><div><strong>${e(h.displayName)}</strong>${linea(`${e(nombreDeClase(h.classDefinitionId))} · nivel ${h.nivel}${herido}`)}${linea(tropa)}${htmlMercenarioPublico(h.contratado, h.fichaMercenario, e)}${puesto.length > 0 ? linea(`Equipo: ${puesto.map((x) => `<span class="obj-puesto ${rarezaDeObjeto(x)}" title="${e(textoDeTipoDeObjeto(x))}">${iconoDeObjeto(x)} ${e(nombreDeObjeto(x))}</span>`).join(', ')}`) : ''}</div></div>`;
@@ -137,7 +141,7 @@ function informeDe(p: ProyeccionJugador, tipo: InformeDeInspeccion['objetivo']['
 
 const filasDeTropa = (p: ProyeccionJugador, lista: { tropaId: string; cantidad: number; heroeId: string }[], vacio: string, e: Escapar): string =>
   lista.length > 0
-    ? `<div class="mapa-lista">${lista.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(nombreTropa(s.tropaId))} ×${s.cantidad}</strong>${linea(`de ${e(nombreDeHeroe(p, s.heroeId))}`)}</div></div>`).join('')}</div>`
+    ? `<div class="mapa-lista">${lista.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: nombreTropa(s.tropaId) })} ×${s.cantidad}</strong>${linea(`de ${e(nombreDeHeroe(p, s.heroeId))}`)}</div></div>`).join('')}</div>`
     : `<p class="mapa-lista-vacia">${vacio}</p>`;
 
 /** Lo que dio `inspeccionar` de una columna, caravana o plaza ajena, con «visto hace X»; vacío si no hay informe vigente. También lo usa la ficha de plaza del mapa. */
@@ -204,6 +208,20 @@ const deCaravana = (p: ProyeccionJugador, c: CaravanaAvistada): Objetivo => ({ t
 function cablear(cont: HTMLElement, o: Objetivo, heroeId: string, ctx: Parameters<NonNullable<FichaMapaExtra['cablear']>>[3]): void {
   cont.querySelectorAll<HTMLButtonElement>('[data-ajeno]').forEach((boton) => boton.addEventListener('click', async () => {
     const accion = boton.dataset.ajeno as Accion;
+    if (accion === 'seguir') {
+      if (quienSigo() === o.id) dejarDeSeguir();
+      else {
+        const nombre = o.heroeIds?.[0] ? nombreDeHeroe(estadoCliente.proyeccionUltima!, o.heroeIds[0]) : 'la columna';
+        seguirA(o.id, nombre, () => estadoCliente.proyeccionUltima, async (punto) => {
+          const r = await ejecutarComando(estadoCliente.gameIdActivo, 'marcharA', { heroeId, objetivo: { tipo: 'punto', punto } });
+          return r.resultado.ok;
+        }, ctx.aviso, radioDePuerta);
+      }
+      ctx.repintar();
+      return;
+    }
+    // otra orden de movimiento del jugador corta el seguimiento
+    if (accion === 'perseguir' || accion === 'atacar') dejarDeSeguir();
     const objetivo = { tipo: o.tipo, id: o.id };
     boton.disabled = true;
     const { error, datos } = await ctx.ejecutarConDatos(accion === 'soltar' ? 'dejarDePerseguir' : accion, accion === 'soltar' ? { heroeId } : { heroeId, objetivo });

@@ -11,7 +11,7 @@ import { dibujarIconoMapa, ICONOS_MAPA } from '../mundo/iconosMapa';
 import { analizarCampamentos, edificioMilitarDe, nombresDeCampamentosDelMapa, numeroDe, RADIO_FOCO, RADIO_FRONTERA, valorarCampamentos, type AnalisisCampamento, type ClaseDeSuelo, type Valoracion } from '../mundo/analisisCampamento';
 import { RECURSO_COLOR, RECURSO_NOMBRE } from '../paletas';
 import { iconoEdificio } from './iconosEdificio';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { htmlSelectorDeClase, type ClaseHeroe, type FichaObjeto } from './clasesHeroe';
 
 type Escapar = (s: string) => string;
@@ -212,7 +212,7 @@ export function montarEleccionCampamento(raiz: HTMLElement, o: OpcionesEleccion)
     const orden = [...suyas].sort((a, b) => Number(hoy(b)) - Number(hoy(a)) || a.escalon - b.escalon || a.nivelRequerido - b.nivelRequerido);
     const ya = orden.filter(hoy);
     const luego = orden.filter((t) => !hoy(t));
-    const chip = (t: TropaReclutable, conNombre: boolean): string => `<span class="elegir-tropa${hoy(t) ? ' ya' : ''}${conNombre ? '' : ' solo-icono'}" title="${e(t.nombre)} · ${hoy(t) ? 'se recluta desde el primer día' : 'cuando alguien descubra su tecnología'} · escalón ${t.escalon} · ${t.unidadesPorDefecto} hombres">${iconoTropa(t.id, 24)}${conNombre ? `<span>${e(t.nombre)}</span>` : ''}</span>`;
+    const chip = (t: TropaReclutable, conNombre: boolean): string => `<span class="elegir-tropa${hoy(t) ? ' ya' : ''}${conNombre ? '' : ' solo-icono'}" title="${e(t.nombre)} · ${hoy(t) ? 'se recluta desde el primer día' : 'cuando alguien descubra su tecnología'} · escalón ${t.escalon} · ${t.unidadesPorDefecto} hombres">${tropaConColor(t.id, { lado: 24 })}${conNombre ? `<span>${tropaConColor(t.id, { nombre: t.nombre })}</span>` : ''}</span>`;
     return `<div class="elegir-edificio">${iconoEdificio(ed, 34)}<div><strong>${e(EDIFICIO_NOMBRE[ed] ?? ed)}</strong><span>Su tropa típica: ${e(EDIFICIO_LEMA[ed] ?? 'tropa')}</span></div></div>
       ${!catalogo ? '<p class="elegir-nota">Cargando las tropas…</p>' : `
         <p class="elegir-sub">Desde el primer día</p>

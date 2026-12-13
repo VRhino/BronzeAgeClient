@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.265.0] — 2026-12-13 · Las batallas de caravana junto a todo lo nuevo del juego · motor e84fde7f + main 5c06a8ac, rama claude/batallas-caravana-sync (contrato 0.68.0)
+
+Novedades:
+- Llega a esta versión todo lo nuevo del juego: el orden público de las plazas (con sus campamentos de descontento, la resistencia y la ocupación de pueblos y atalayas), el saqueo de caravanas por los bandidos, retirar un trueque, la caravana que se monta en el taller, las caravanas perdidas en la flota y los mercenarios sin orden.
+- Las batallas de caravana, el panel de administración y todo lo de las versiones anteriores siguen igual.
+
+Une `main` del cliente (0.261.0–0.261.21) a la rama de las batallas de caravana (0.264.7). Las entradas de abajo vienen de los dos lados: primero las de la rama (0.264.7 a 0.261.0, batallas) y después las de `main` (0.261.21 a 0.261.0); los números 0.261.0–0.261.2 se repiten porque las dos ramas los usaron por su cuenta. Contrato regenerado desde el `proto/` de la unión del motor (`claude/batallas-caravana-sync`, aún sin commit), por eso `REVISION` dice `e84fde7f+5c06a8ac`. `src/motor/proyeccion.ts`: las batallas de la proyección salen de `batallaVisible` (de `main`), solo las que están en marcha (de la rama), y los héroes de cada bando cuentan los que se unieron (de la rama). `src/style.css`: los estilos de los dos lados.
+
 ## [0.264.7] — 2026-12-12 · Batallas de caravana más cortas y carros a la vista · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
@@ -426,6 +434,227 @@ Novedades:
   servidor de batallas es `VITE_BATALLAS` o el mismo host en el 8790.
 - `pruebas/batallaPuntaAPunta.test.ts`: la prueba de punta a punta (§4.2) contra motor, lanzador, relé y servidor de batallas en local; solo
   con `BATALLAS_E2E=1`. Dependencias de desarrollo nuevas: `ws`, `@types/ws` y `tsx`.
+## [0.261.21] — 2026-12-13 · Orden público: el humo y los rebeldes se ven mejor en el mundo · sin cambio de contrato
+
+Novedades:
+- Las hogueras de los pueblos en resistencia y de las estructuras ocupadas echan el mismo humo suave que el resto del mundo, en lugar de una columna de bloques.
+- Las tiendas de los rebeldes y los carros volcados de la entrada son más grandes y se distinguen mejor desde lejos.
+
+Técnico: `hoguera()` de maquetas.ts sin columna de cajas; `chimeneas()` de vida.ts añade una columna a pueblos y avanzadas con incidente (también atalayas). Fuera los colores `humo` y `humoClaro`.
+
+## [0.261.20] — 2026-12-13 · Orden público: resistencia y ocupación de pueblos y atalayas · proto 94c77f20 (contrato de la fase 3), el motor lo cambia a la vez
+
+Novedades:
+- Si el orden de tu plaza se hunde, tus pueblos pueden ponerse en resistencia: la mina produce la mitad y la aldea sigue igual, y cada uno resta 5 al orden. Su tarjeta lo cuenta y avisa de cuándo se acaba sola.
+- Si sigue cayendo, los rebeldes ocupan pueblos y atalayas: no producen, no vigilan y restan 10 al orden. Se reconocen en la fila de pueblos, en el mapa y en el mundo (bandera negra, carros volcados, fuego).
+- Con tu columna a su puerta, la Facción dueña pulsa «Recuperar»: hay 30 segundos para que otros se unan, y quien la lanzó puede cancelarla. Recuperar da experiencia.
+- La pestaña «Orden» cuenta los pueblos en resistencia y las estructuras ocupadas, con «Ver en el mapa» y «Recuperar».
+- Nuevos avisos cuando un pueblo entra o sale de la resistencia, cuando lo ocupan o lo recuperas, y cuando los rebeldes aguantan o tu guarnición los frena. Un héroe expulsado por la ocupación te sale como aviso urgente.
+
+Técnico: contrato regenerado desde 94c77f20 (`ContextoIntentoOcupacion`, `ContextoContraRebeldes`, incidentes en pueblo y avanzada, `recuperarEstructura`); proyección `incidente`, `src/ui/incidentes.ts` (franja, Recuperar), fichas en la pestaña Orden, avisos y convocatorias (`avisarDeConvocatoriaDeOrden`), maquetas 3D y marca en el mapa 2D. Las cifras salen del bloque `ORDEN_PUBLICO` de /v1/datos.
+
+## [0.261.19] — 2026-12-13 · Orden público: campamentos de descontento y saqueo de caravanas · proto 901a0a09 (contrato 0.66.0), el motor lo cambia a la vez
+
+Novedades:
+- Cuando el orden de tu plaza cae demasiado, aparecen campamentos de descontento dentro de tu zona. En el mapa se reconocen por su bandera negra (los de siempre llevan la roja), y te llega un aviso cuando aparece uno, con «📍 Ver en el mapa», y otro cuando se dispersa.
+- En la pestaña «Orden» hay una carta nueva, «Qué está pasando»: los campamentos de descontento de tu plaza con su nivel y «Ver en el mapa», y cuántos admite el orden de ahora. «Por qué» cuenta lo que restan, y el tramo dice cómo estaría el orden «sin incidentes».
+- Los bandidos ya no se llevan la caravana entera: le roban una parte de la carga y sigue su camino. Te llega un aviso con lo robado y «Ver en el mapa», o con que tu escolta paró el asalto y el campamento cae.
+- Tras un saqueo la caravana queda a salvo de los bandidos un rato: en la flota del Mercado lleva «🛡» con los minutos que le quedan.
+- Cuando unos bandidos asaltan una caravana de tu Facción, la caravana se para 30 segundos y te sale un aviso urgente con el reloj y «Unirse» para defenderla. Si la batalla sigue abierta al acabar el reloj, el aviso cambia a «Entrar».
+- En la flota, la caravana asaltada lleva «¡Asaltada!» con la cuenta atrás hasta que empieza la batalla, y la ficha de esa batalla en el mapa cuenta qué es: saqueo de caravana, nivel del campamento, lo que queda para entrar y la escolta.
+
+- `src/contrato/gen` regenerado desde el motor 901a0a09 (`CampamentoBandidos.origen`, `Caravana.protegidaHastaMs`, `OrdenPublico.sinIncidentes`; `CausaPerdidaCaravana` sin «por bandidos»). Proyección y `tiposDominio`: `CampamentoBandido.origen` (`exterior`/`fundacional`/`descontento`), `Caravana.protegidaHasta`, `OrdenPublico.sinIncidentes`; `CausaPerdida` sin `bandidos` (y fuera su texto). `ordenPublico.ts`: carta «Qué está pasando» (`htmlPestanaOrden` recibe los campamentos de descontento de la plaza), factor `campamentos` en `filasDeOrden`, `topeDeDescontento`; las cifras salen de `descontento` del bloque `ORDEN_PUBLICO`. `avisos.ts`: `bandidos.campamento_aparece`/`_disperso` (solo los de descontento, mismo criterio de quién lo ve que `orden.tramo_cambio`, que comparte `plazaConVoz`), `bandidos.caravana_saqueada`/`saqueo_rechazado`. Mapa: bandera negra en 3D (`maquetas.ts`) y halo claro en el 2D (`render.ts`). `panelMercado.ts`: «🛡 N min». Pruebas en `campamentosYSaqueo`. Convocatoria del saqueo (`bandidos.saqueo_convocado`, `ContextoEstrategico.saqueoCaravana`): `proyeccion.batallas` ya no sale vacía (`batallaVisible` en `motor/proyeccion.ts`; `BatallaVisible` gana `convocatoriaHasta`, `ladoParaUnirse`, `bloqueoCaravanaIds` y el contexto `saqueo_caravana`), `ui/saqueo.ts` (quién ve el aviso, cuenta atrás, texto, «¡Asaltada!»), `ui/avisoSaqueo.ts` (toast con reloj; «Unirse»/«Entrar» mandan `unirseABatalla` como la ficha), contexto del saqueo en `panelBatalla.ts` y «¡Asaltada!» en `panelMercado.ts`. Pruebas en `saqueoConvocado`.
+
+## [0.261.18] — 2026-12-13 · Orden público: medidor de la plaza · proto cbee163a (contrato 0.65.0), el motor lo cambia a la vez
+
+Novedades:
+- Cada plaza tiene ahora un orden público: una placa nueva en la barra de arriba de la plaza lo enseña con una cifra, y al pulsarla se abre la pestaña «Orden» del Estado.
+- En esa pestaña ves en qué tramo está tu plaza (de Prosperidad a Colapso), qué le hace eso a la producción y al crecimiento, hacia dónde va el orden y cuánto tarda en llegar.
+- «Por qué» te cuenta qué lo sube y qué lo baja (hambre, políticas, mantenimiento, guarnición, Aedas…) y te lleva a la ventana donde puedes cambiarlo. Con hambre te dice hasta dónde puede subir el orden aunque lo demás vaya bien.
+- Las políticas Presión Fiscal (−20) y Plazas Mayores (+10) muestran lo que dan o quitan al orden, y la Guarnición enseña cuánto orden aporta (en una plaza de nivel 1 no aporta).
+- Te llega un aviso cuando el orden de tu plaza cae en Descontento o peor, y cuando se recupera hasta Tensión o mejor.
+
+- `src/contrato/gen` regenerado desde el motor cbee163a (`Asentamiento.ordenPublico`, `OrdenPublico`, `FactorDeOrden`). Proyección y `tiposDominio`: `ordenPublico` (puntos, no milésimas; factores del tramo en multiplicador). Nuevo `ui/ordenPublico.ts` (placa de la barra, pestaña `orden` del Estado en `main.ts`, chips de `panelTesoreria` y `panelGuarnicion`, `avisoDeTramo`); las cifras salen del bloque `ORDEN_PUBLICO` de `/v1/datos` y sin él no se pinta nada. `hudPlaza.ts`: `htmlPieDePlaza` añade la placa y `vigilarPieArriba` cuenta lo que cuelga su etiqueta. `avisos.ts`: `orden.tramo_cambio` (categoría `orden`, solo dentro de la plaza o con cargo en ella). Pruebas en `ordenPublico`.
+
+## [0.261.17] — 2026-12-12 · Solo quien propuso un trueque lo retira · proto 5e53280 (contrato 0.64.0), el motor lo cambia a la vez
+
+Novedades:
+- Un trueque propuesto solo lo puede retirar el héroe que lo propuso; a los demás de la plaza ya no les sale «↩ Retirar».
+
+- `src/contrato/gen` regenerado (`AcuerdoTrueque.propuestoPorHeroeId`). Proyección: `propuestoPor`. `panelTrueques.ts`: «↩ Retirar la propuesta» solo si `propuestoPor` es el héroe de la sesión. Prueba en `chipsGrupo2`.
+
+## [0.261.16] — 2026-12-12 · Caravanas perdidas: aviso y ficha gris en la flota · proto 36ab617 (contrato 0.63.0), el motor lo cambia a la vez
+
+Novedades:
+- Cuando pierdes una caravana te llega un aviso con su nombre, por qué se perdió (batalla, bandidos, sin camino…), los carros y la carga que se pierden, y «📍 Ver en el mapa» para ir al sitio.
+- Si en una batalla la caravana solo pierde algunos carros, también te avisa de cuántos y de la carga que se va con ellos.
+- La caravana perdida se queda 24 horas en tu flota como ficha gris «Perdida», con la causa y lo que llevaba; con ✕ la quitas de tu pantalla.
+- Una caravana que descartas en el taller no avisa ni deja ficha.
+
+- `src/contrato/gen` regenerado (`Asentamiento.caravanasPerdidas`, `CausaPerdidaCaravana`). Proyección: `caravanasPerdidas` con causa por nombre. `avisos.ts`: `comercio.caravana_perdida` (urgente) y `comercio.carros_perdidos`, con `punto` en la entrada; `panelAvisos.ts`: botón `data-aviso-mapa` que cierra y centra el mapa. `panelMercado.ts`: `.flota-fila.perdida` al final de la lista; el ✕ se guarda en `localStorage` (`bac_caravanas_perdidas_ocultas`, solo las que siguen vivas). Pruebas en `caravanasPerdidas`.
+
+## [0.261.15] — 2026-12-12 · Retirar un trueque propuesto y Trueques como contrato sellado · proto c030b7c (contrato 0.62.0), el motor lo cambia a la vez
+
+Novedades:
+- Si propusiste un trueque y la otra plaza aún no ha contestado, puedes retirarlo con «↩ Retirar».
+- Un trueque retirado pasa a «Cerrados» marcado como «retirado»; una vez aceptado ya no se puede retirar.
+- La pestaña Trueques estrena aspecto de pergamino sellado, como los pedidos del Mercado: a la izquierda, fichas de tus trueques y el elegido en pergamino con lo que entrega cada plaza y lo ya entregado.
+- Proponer un trueque: el borrador en pergamino y debajo una sola fila de recursos; con «▲ Das / ▼ Pides» eliges el lado, tocas un recurso para ponerlo (hasta 3 por lado) y escribes la cantidad. Toca un medallón para cambiarla y ✕ para quitarlo. En lo que das solo salen los recursos que tienes.
+- Las plazas con las que pactar salen con el blasón de su Facción, de la más cercana a la más lejana; si son muchas, la lista se desplaza.
+
+- `src/contrato/gen` regenerado (`TRUEQUE_RETIRADO = 6`, `retirarTrueque { acuerdoId }`). Proyección: estado `retirado`. `panelTrueques.ts`: botón «↩ Retirar» (`btn-secondary btn-chico`, `data-trueque-retirar`) en los propuestos que mandó esta plaza, apagado para quien no reside. Aspecto «contrato sellado» (boceto 1 de 5): fichas `.trato-ficha` + pergamino `.orden-detalle.trato` por pacto (`vista.ver`), borrador en pergamino con medallones y la boleta de órdenes (`.orden-tipos`, `.orden-inventario`) con estado en `borrador` (destino, lado, elegido, líneas) que sobrevive al repintado; fuera las 3 filas de `htmlEleccion` por lado y el CSS `.pacto*`/`.trueque-*` que quedó huérfano (se queda `.pacto-linea(s)`, que usan pueblos y caravanas). Pruebas en `chipsGrupo2`.
+
+## [0.261.14] — 2026-12-12 · Caravana en taller: se crea y se edita en el taller y se termina para usarla · proto 19ce9f2 (el motor lo cambia a la vez)
+
+Novedades:
+- «＋ Crear» te abre la caravana nueva en el taller: le pones carros, animales y escolta y pulsas «Terminar creación» para dejarla lista.
+- Las caravanas listas tienen el botón «Al taller»: la abres para cambiarle carros, animales o escolta y la dejas con «Terminar edición».
+- «Terminar» pide al menos un carro con su animal; si falta, el botón sale apagado y te dice por qué.
+- «Descartar» tira la caravana del taller con sus carros y animales (te pide confirmación); su escolta queda libre.
+- Una caravana en el taller sale marcada «En el taller» en la lista y no se puede elegir para comerciar, salir, encargos ni escolta hasta que la termines.
+
+- `src/contrato/gen` regenerado desde 19ce9f2 (`CARAVANA_EN_TALLER = 8`, `llevarCaravanaAlTaller`, `terminarCaravana`; `disolverCaravana` = descartar en el taller). Proyección: estado `en_taller`. `panelMercado.ts`: carros, animales, libres y escolta solo con la caravana en taller (`editable`); `botonAlTaller`, `htmlTallerAcciones` (Terminar creación/edición con motivo si no hay carro con animal, Descartar con confirmación), fuera `data-caravana-disolver`; `accionesDeCarros` devuelve `{quitar, descartar}` solo en taller; «＋ Crear» abre la que aparece nueva y la apunta en localStorage (`shortcut:` con su límite). Fuera de los selectores: `mercenarios.ts` (objetivos de caravana). Pruebas: `caravanaTaller`, `mercadoOrdenesYCarros`, `carrosLibresEnAnadir`, `chipsGrupo2`.
+
+## [0.261.13] — 2026-12-12 · Mercenarios sin orden: se contratan sin objetivo, quedan disponibles y se les quita la orden con «Terminar» · proto c4b1ce9 (contrato 0.59.0), el motor lo cambia a la vez
+
+Novedades:
+- Al contratar a un mercenario ya no eliges a qué se dedica ni a qué apunta: solo el plazo (1, 3 o 7 días), permanente o «Para mí».
+- Los mercenarios contratados para la plaza llegan libres y disponibles: defienden la plaza si la atacan, y si se alejan, vuelven solos a ella.
+- En «Contratados» cada mercenario dice qué está haciendo: Disponible, Volviendo a la plaza, Guarnición de un lugar, Escolta de una caravana, En el ejército de alguien o Atacando bandidos.
+- Un mercenario con tarea tiene el botón «Terminar»: la deja y queda disponible. Ya no están Guardar, Atacar ni Unirse en su carta.
+- Los disponibles tienen «Atacar bandidos»: se abre el mapa y, al tocar un campamento de bandidos, va a por él.
+- En la Guarnición de la plaza, de los pueblos, las aldeas y las avanzadas salen los mercenarios disponibles para ponerlos a guardar y los que ya guardan, con su ✕ para quitarlos.
+- Las caravanas admiten como escolta a los disponibles que están en la plaza.
+- Al preparar un ejército en Salir al mundo puedes añadir a los mercenarios disponibles de la plaza, y quitarlos.
+- «Solo disponibles» enseña a los que no tienen tarea.
+
+- `ui/mercenarios.ts`: `TRABAJO` = temporal | permanente | servicio_personal, `ADMITE` y `TIPOS_ORDEN` sin `ir_a`; fuera `TRABAJOS`, `ORDENES_QUE_SE_DAN`, `objetivosAtacables`, `objetivosDe`, `htmlFilaDeOrden`, `data-merc-tipo`/`data-merc-ordenar` y los objetivos del tablón. `contratarMercenario` sin `objetivo` (temporal y «Para mí» con `plazoDias`, permanente con `residenciaAsentamientoId`). `esDisponible`, `actividadDeMercenario`, `puedeTerminar` («Terminar» → `terminarOrdenMercenario`), «Atacar bandidos» (`selectorDePunto` del mapa, `ordenarMercenario` atacar al campamento tocado), `mercenariosParaEjercito`. `ordenesPosibles(yo, c, caravana)`: el Maestro de Caravanas solo manda guardar sobre una caravana. Guarnición con «Quitar» (se quita el `shortcut:`), escolta con `ubicacion` del pool, `ui/convocatoria.ts` «Mercenarios de la plaza» (`ordenarMercenario` unirse a la convocatoria). `main.ts` pasa el selector de punto a la ventana Mercenarios. `src/contrato/gen` regenerado desde c4b1ce9. Pruebas: `mercenariosPlaza`, `mercenariosDisponibles`, `ordenes`, `sequito`.
+
+## [0.261.12] — 2026-12-12 · Detalles de mercenarios, tropas con su color, Territorio y loadout · sin cambio de motor ni contrato
+
+Novedades:
+- Cada tropa se ve con el color de su rareza en todas las ventanas donde sale: su nombre y el cuadro de su icono.
+- En Territorio, los nodos cuyo pueblo pide una tecnología que tu Facción aún no tiene salen apagados; al pasar por encima dicen cuál falta (por ahora, el hierro).
+- Guardar un loadout desde Salir al mundo ya no avisa de que no cabe en tu Liderazgo cuando sí cabe: guarda solo la tropa que tienes ahí.
+- En Salir al mundo puedes volver a añadir a los de tu Séquito que están contigo y no te acompañan.
+- En el Séquito y en la ventana Mercenarios ya no está «Ir a»: quedan «Contigo» y «Guardar».
+- Los mercenarios que van contigo ya no salen como disponibles en otras ventanas.
+- Los mercenarios contratados de la plaza se pueden poner a guardar desde la Guarnición de la plaza, de sus pueblos, aldeas y avanzadas, con la insignia de su rango y su nivel; siguen pudiendo escoltar caravanas.
+- La pestaña «Contratados» de la ventana Mercenarios: cada mercenario con sus propios botones (Guardar, Atacar, Unirse), un buscador por nombre, verlos por duración, nombre o nivel, y «Solo disponibles».
+- La guarnición de las avanzadas enseña su tropa en cartas, como la de la plaza.
+- Los mercenarios de la región se contratan ahora en la ventana Mercenarios de la plaza (pestaña «Contratar», con la Taberna activa); la Taberna queda para sus informes.
+
+- `ui/tropaConColor.ts` nuevo: icono en un cuadro del color de su rareza (`.tropa-cuadro.r-*`) y nombre con su rareza (`.tropa-nombre.r-*`), usado en todas las ventanas con tropa. `ui/pueblos.ts` `nodosLibres` cruza `requiereTecnologia` del catálogo con `tecnologiasAdoptadas`. `ui/ventanaSalida.ts` guarda el loadout solo con `sel.ids`. `ui/salidaComoEjercito.ts` «Tu Séquito aquí» con «Añadir» (`ordenarMercenario` unirse). `ui/sequito.ts` y `ui/mercenarios.ts` sin «Ir a». `ui/sequitoReglas.ts` `estaContigo` filtra el pool, la escolta y la guarnición; `ui/mercenarios.ts` `mercenariosParaGuarnicion` y sección «Mercenarios» en `ui/panelGuarnicion.ts` con `insigniaConNivel` y `htmlMercenariosGuarnicion` (también en `ui/pueblos.ts` y `ui/avanzadas.ts`, pool de la plaza madre, sin Séquito ni cedidos); pestaña «Contratados» con órdenes por carta, buscador, orden y filtro. `main.ts`: ventana Mercenarios con pestañas «Contratar»/«Mercenarios»; Taberna solo Intel. Pruebas: `tropaConColor`, `nodosSinTecnologia`, `guardarLoadoutDeSalida`, `salidaSequito`, `mercenariosDisponibles`, `sequito`, `mercenariosPlaza`.
+
+## [0.261.11] — 2026-12-11 · Pruebas, bloque cliente/motor: título de las misiones, carga real del ejército, llamar a casa a una caravana y fundar con mudanza · motor nucleo 0.99.0, contrato 0.58.0
+
+Novedades:
+- El aviso de misión cumplida de los tablones dice el nombre de la misión.
+- La carga de tu ejército cuenta el hueco libre de las caravanas que lleva enganchadas, y cada caravana dice cuánto lleva de lo que le cabe.
+- El Gobernador, el Tesorero y el Maestro de Caravanas pueden llamar a casa a una caravana de su plaza que vaya con un ejército o esté en otra plaza. Quien manda ese ejército tiene 30 s para quedársela; si no contesta, vuelve sola.
+- Al fundar, cada fundador que vive en otra plaza elige si se muda (pierde allí sus cargos y espera 3 días para volver a cambiar de residencia) o se queda como fundador sin mudarse. Hay 60 s para elegir; mientras tanto la columna espera y quien la manda puede cancelar.
+- La plaza nueva nace sin Gobernador hasta que el Rey nombre uno. Quien la fundó lleva el título de fundador 🏛️ en la lista de residentes.
+
+- `motor/proyeccion.ts`: `Caravana.capacidad`, `Heroe.llamadasCaravana`, `Heroe.mudanzaAlFundar`, `Ejercito.fundacionPendienteHasta`; fuera `Ejercito.capacidadCarga` (siempre vacía). `apiCliente.ts` `capacidadDeCarga(columna, caravanas)` suma el hueco libre de las adjuntas (ventana de salida, panel del ejército, carro y almacén). `ui/avisos.ts` lee `titulo` del hecho. `ui/preguntasPendientes.ts` nuevo (cuadro de bronce para `responderMudanzaAlFundar` y `responderLlamadaDeCaravana`; cerrar sin elegir = lo de no contestar). `ui/panelMercado.ts` «↩ Llamar a casa» (`llamarCaravanaACasa`). `main.ts`: panel ⌂ con la espera y «Cancelar la fundación» (`cancelarFundacionPendiente`). Quién reside sale solo de `casasCompradas` (los fundadores son solo un título; `ui/participacion.ts` los marca). Contrato regenerado. Pruebas: `tituloMisionEnAviso`, `capacidadDeCarga`, `preguntasPendientes`; las de residencia usan `casasCompradas`.
+
+## [0.261.10] — 2026-12-11 · Detalles de las pruebas: salir con tu ejército, caravanas en el almacén, seguir, avisos, misiones y barra del almacén · sin cambio de motor ni contrato
+
+Novedades:
+- Si entras en una plaza con tu ejército, al salir las escuadras que traes siguen contigo: ya no te dice que no tienes tropa.
+- Las caravanas de tu columna se cargan desde la ventana Almacén de tu plaza, a su puerta o dentro de ella, y también en la carga al salir al mundo.
+- La Caravana de Fundación que espera donde estás sale marcada al salir; si la llevas, sales como ejército. Si no la quieres, la desmarcas.
+- Tu ejército, o tú con tu Séquito, ya podéis entrar en las plazas de vuestros aliados (su puerta ha de abrirse a todos).
+- Nuevo botón «Seguir» en la ficha de otra columna: la tuya la acompaña mientras la veas, hasta que la dejes de seguir o la mandes a otro sitio.
+- Cada aviso tiene su ✕, cada sección un «Borrar leídos», y un aviso se marca como leído al pulsarlo.
+- Las misiones hechas salen siempre plegadas en el diario.
+- Cada plaza recuerda qué recursos eliges ver en la barra de arriba; lo que elijas en una no cambia las demás.
+
+- `ui/convocatoria.ts` (`escuadrasDeMiColumna`) y `ui/ventanaSalida.ts` (`yaVan`): las escuadras de tu columna cuentan como «ya vienen contigo» (Liderazgo, velocidad) sin mandarse como elegidas; la caravana de Fundación marcada de entrada (`teLaLlevas`, `eleccionDeCaravana`, `caravanasDeSalida.ts` `marcadasEn`), sin `faccionConPlaza`. `ui/caravanasAdjuntas.ts` `htmlCaravanasEnPlaza` en la ventana Almacén (`ui/almacenPuerta.ts`) y en la carga de `ui/ventanaSalida.ts`. `main.ts` `puertaDePlaza`: un ejército entra en una plaza aliada (`faccionAmiga`) como en el motor (`guarnecer`). `ui/seguir.ts` nuevo (marcha al punto del otro cada 1 s si se movió; ficha ajena en `ui/interaccionAjena.ts` y ficha de ejército de tu Facción). `ui/avisos.ts` (`marcarAvisoLeido`, `borrarAvisosLeidos`) y `ui/panelAvisos.ts`. `ui/misiones.ts` «Hechas» con `plegable` cerrado. `ui/hudPlaza.ts` barra por plaza (`bronzeage:barra-almacen-por-plaza`). Pruebas: `ejercitoYaConTigo`, `caravanasEnAlmacen`, `seguir`, `misionesHechasYAvisos`, `barraAlmacen`.
+
+## [0.261.9] — 2026-12-11 · Mercado: barras de venta y compra, fichas más grandes y detalle más visual · sin cambio de motor ni contrato
+
+Novedades:
+- Encima de cada barra del Mercado pone ahora «Venta» o «Compra», cada una con su color.
+- Las fichas de lo que tienes en pie son más grandes y enseñan de un vistazo el avance, el precio, lo que falta por cobrar o pagar y cuánto les queda.
+- Al pulsar lo que tienes a la venta o a la compra se abre un pergamino sellado: la cuenta de cantidad por precio igual a total, una barra con lo vendido o comprado, lo cobrado o pagado y lo que falta, lo apartado, el ritmo y el tiempo que lleva y el que le queda. Desde ahí se puede romper el trato.
+- Los tiempos del Mercado salen con minutos: «1 h 30 min» en vez de «2 h».
+- Al vender solo salen los recursos que tienes; al comprar salen todos, pero apagados los que ya tienen el almacén lleno.
+
+- `ui/panelMercado.ts`: `.orden-espacios` (dos tarjetas con su tono), ficha con `.orden-ficha-avance` y `.orden-ficha-datos`, detalle como contrato sellado (`.contrato-*`, el ⏳ con `.contrato-vida`; fuera `.orden-detalle-fila`); `tiempo` usa `duracion` de `juegoVisual.ts`; la boleta ofrece cada recurso según `casillaDeOrden` (`ui/mercadoLogica.ts`: oculto al vender sin existencias, apagado al comprar con el almacén lleno); estilos en `style.css`. Prueba en `pruebas/ordenesLista.test.ts`.
+
+## [0.261.8] — 2026-12-11 · Mercado: dos espacios, uno de mercancía y otro de oro · motor `8770e92d` (nucleo 0.96.0), contrato 0.56.0
+
+Novedades:
+- El Mercado guarda por separado lo que pones a la venta y el oro con el que compras: cada uno tiene su propio espacio (1.000, 3.000 o 5.000 según el nivel del Mercado). Vender ya no te quita sitio para comprar, ni al revés.
+- La pestaña de vender y comprar enseña las dos barras: 📦 Mercancía y 🪙 Oro.
+
+- Contrato 0.56.0 (`src/contrato/REVISION` 8770e92d): `Asentamiento.espacio_comercio_oro_usado` (83); `espacio_comercio_usado` pasa a ser solo el de las ventas. `motor/proyeccion.ts` lo lee a `espacioComercioOroUsado`; `ui/mercadoLogica.ts` `motivoOrden` mira el espacio de su sentido; `ui/panelMercado.ts` pinta dos barras. Pruebas en `pruebas/mercadoOrdenesYCarros.test.ts`.
+
+## [0.261.7] — 2026-12-11 · Mercado: se pide el total en oro y debajo sale el precio por unidad · sin cambio de motor ni contrato
+
+Novedades:
+- Al vender o comprar en el Mercado ya no se escribe el precio por unidad: se pone el total en oro, en números enteros, y debajo sale lo que toca por unidad. Igual al vender que al comprar.
+- Sin total, sigue saliendo a precio de mercado.
+
+- `ui/panelMercado.ts`: el campo «🪙 Total» (`data-orden="importe"`, enteros) sustituye a «🪙 c/u»; el precio que se manda es `precioDeTotal` (`ui/mercadoLogica.ts`), en millonésimas hacia abajo para que `⌈cantidad × precio⌉` no pase del total. Los precios por unidad se ven con tres decimales por debajo de 1 de oro. Prueba en `pruebas/ordenesLista.test.ts`.
+
+## [0.261.6] — 2026-12-11 · El precio de lo que se vende y se compra en el Mercado · sin cambio de motor ni contrato
+
+Novedades:
+- Arreglado: el precio que ponías al vender o comprar en el Mercado, y el tope de precio de las caravanas, se guardaba mil veces más bajo de lo que veías. 200 de queso a 1 de oro se pagaban con 1 de oro en lugar de 200. Lo que pusiste antes de este arreglo se verá casi a 0: bórralo y vuelve a ponerlo.
+
+- `motor/ordenes.ts`: `precio`, `precioMax` y `precioMin` van al motor en millonésimas (`OrdenMercado.precio_unitario` es ppm), no en milésimas. `motor/proyeccion.ts`: `precioUnitario` y los topes de las líneas del encargo se leen en ppm. Prueba en `pruebas/comercioEntreFacciones.test.ts`.
+
+## [0.261.5] — 2026-12-11 · Taberna: con el almacén de la plaza no sale «Para mí» · sin cambio de motor ni contrato
+
+Novedades:
+- En los mercenarios de la región, si eliges pagar con el almacén de la plaza ya no aparece «Para mí», porque el almacén no paga tu Séquito: la tarjeta abre en el primer trabajo que sí puede pagar y con sus precios en oro. «Para mí» vuelve a salir pagando con tus monedas o con tu vale, y si era lo único que podías contratar la tarjeta te lo dice.
+
+- `ui/mercenarios.ts`: «Para mí» solo se ofrece si no paga el almacén ni el fondo de la plaza; fuera el cambio forzado a monedas y la nota de la 0.261.3. Prueba en `pruebas/chipsMercenarios.test.ts`.
+
+## [0.261.4] — 2026-12-11 · Mercado: primero la lista, luego la boleta o el detalle · sin cambio de motor ni contrato
+
+Novedades:
+- En el Mercado, la pestaña de vender y comprar abre con lo que tienes en pie y una ficha «＋» delante.
+- El «＋» abre al lado la boleta para poner algo a la venta o pedirlo.
+- Al pulsar una ficha se ve su detalle en ese mismo hueco: cuánto lleva vendido o comprado, el precio, lo que queda por cobrar o pagar, lo apartado y cuándo caduca, con «Borrar» si puedes. Pulsarla otra vez lo cierra.
+
+- `ui/panelMercado.ts`: `htmlOrdenes` pinta la lista con el «＋» y, en la otra columna, la boleta y el detalle de cada orden ocultos según `vistaOrden`; `cablearOrdenes` los muestra u oculta sin repintar. «Borrar» pasa de la ficha al detalle. `style.css`: ficha pulsable, elegida, «＋» y detalle. Prueba en `pruebas/ordenesLista.test.ts`.
+
+## [0.261.3] — 2026-12-11 · Pagar con el vale al contratar para ti desde la taberna · sin cambio de motor ni contrato
+
+Novedades:
+- Al contratar un mercenario para ti desde la taberna, tu vale ya cuenta: la firma sale gratis en lugar de pedirte monedas.
+- Si eliges pagar con el almacén de la plaza y contratas para ti, la tarjeta avisa de que se paga con tus monedas, porque el almacén no paga tu Séquito.
+
+- `ui/mercenarios.ts`: con «Para mí» desde la región ya no se cambia el vale por las monedas (el motor lo admite, firma.rs `con_vale`); con el almacén se sigue pagando con monedas y sale una nota. Prueba en `pruebas/chipsMercenarios.test.ts`.
+
+## [0.261.2] — 2026-12-11 · El oro de cada parada ajena del encargo · sin cambio de motor ni contrato
+
+Novedades:
+- En un encargo a una plaza de otra Facción, cada parada dice cuánto oro pagarás por lo que compras y cuánto cobrarás por lo que vendes, ya con la comisión, y que sale del oro de tu capital y entra en él.
+- Si tu capital no tiene oro bastante para todas las compras, la línea sale en rojo y avisa de que comprará menos.
+
+- `ui/comercioEntreFacciones.ts`: `oroDelCircuito` sigue la carga parada a parada y calcula lo pagado y cobrado en cada parada ajena (precio × (1 ± tasaExterna), lote redondeado hacia arriba, primero vende) y el saldo de la capital; sin las políticas de la plaza ajena (`shortcut:`). `ui/encargoCaravana.ts`: la línea bajo la plaza de cada parada ajena, repintada al escribir un precio; el ajuste de las plazas a los chips pasa de `htmlParada` a `htmlParadas` para calcular el oro con las plazas ya ajustadas. Pruebas en `pruebas/comercioEntreFacciones.test.ts` y `pruebas/oroParadaAjena.test.ts`.
+
+## [0.261.1] — 2026-12-11 · Dibujos para los carros y parada ajena del encargo · sin cambio de motor ni contrato
+
+Novedades:
+- El carro básico y el reforzado tienen ahora su propio dibujo (caja de tablas o caja con flejes y rueda claveteada) en lugar de una B y una R.
+- En el taller, la carta enseña al animal tirando del carro.
+- Si no tienes otra plaza de tu Facción, el viaje de la caravana ya explica que solo va a plazas propias y que a las de otra Facción se va con un encargo.
+- Arreglado: en un encargo a una plaza de otra Facción, la parada a veces ofrecía todos los recursos en lugar de solo lo que esa plaza tiene a la venta o quiere comprar en su mercado.
+
+- `ui/iconosEdificio.ts`: `iconoCarro(tipo, lado)`; `ui/panelMercado.ts` lo usa en la tira, los huecos libres, las fichas del taller y la carta. `style.css`: la insignia del hueco con el dibujo y la carta con el animal delante del carro. `ui/encargoCaravana.ts`: si la plaza del borrador ya no se ofrece (el borrador nació sin plazas, antes de llegar las órdenes), pasa a la que marcan los chips, así que la parada ajena ofrece solo lo de sus órdenes; prueba en `pruebas/comercioEntreFacciones.test.ts`.
+
+## [0.261.0] — 2026-12-11 · Taller del carretero y carros libres en la tira de la caravana · sin cambio de motor ni contrato
+
+Novedades:
+- El contador de carros de la flota pinta en ámbar los que van en una caravana y en azul los que esperan libres en la plaza.
+- Los carros libres aparecen en azul junto a los carros de cada caravana: un clic y quedan enganchados; la ✕ los destruye.
+- El «+» abre el Taller del carretero: eliges carro y animal con fichas y a la derecha ves la carta del carro que vas a fabricar, con su carga, su velocidad y su precio.
+
+- `ui/panelMercado.ts`: fuera la tarjeta «Carros libres» (`htmlCarrosLibres`); los libres son huecos `carro-fantasma` en la tira (`data-libre-enganchar` → `asignarCarroLibre`, `data-libre-destruir`) y pips `i.libre` en el cupo; el añadir pasa a `carro-taller` (fichas + carta con «Fabricar»). `style.css`: fuera `carro-nuevo*` y `carro-opcion*`. Prueba: `pruebas/carrosLibresEnAnadir.test.ts`.
 
 ## [0.260.1] — 2026-12-11 · Las mejoras se distinguen en la cola y en obras · sin cambio de motor ni contrato
 

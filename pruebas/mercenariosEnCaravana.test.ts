@@ -12,7 +12,7 @@ const e = (v: string): string => v;
 const AQUI = { x: 0, y: 0 };
 const EN_PLAZA = { tipo: 'asentamiento', asentamientoId: 'as-1' };
 const contrato = (id: string, extra: object = {}) => ({ mercenarioId: id, trabajo: 'permanente', ubicacion: EN_PLAZA, ...extra });
-const origen = (contratos: object[]) => ({ id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, edificios: [], heroesFundadoresIds: ['h'], cargos: { gobernadorId: 'otro' }, contratos });
+const origen = (contratos: object[]) => ({ id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, edificios: [], casasCompradas: ['h'], cargos: { gobernadorId: 'otro' }, contratos });
 const parada = { recoger: [], esperarExistencias: false, dejar: [], desecharSobrante: false };
 const encargo = { modo: 'ruta', destinoAsentamientoId: 'as-2', paradaOrigen: parada, paradaDestino: parada, vueltas: 0, paradaActual: 'origen', fase: '', cancelado: false };
 const caravana = (extra: object = {}) => ({ id: 'car-1', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'esperando', posicionActual: AQUI, encargo, contenido: {}, escoltaIds: [], escoltaLiderazgo: { usado: 0, cupo: 100 }, ...extra });

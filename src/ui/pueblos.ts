@@ -14,12 +14,15 @@
 //   ascenso    la subida de nivel de la plaza (el nivel 2 pide un pueblo activo, aldea o extractor) se pinta en `panelCentro.ts`
 //   dentro     se entra en un pueblo activo como de visita, con la columna entera (`entrarEnPueblo` / `salirDePueblo`); dentro se gestiona con esa
 //              columna (`htmlPestanasPueblo`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
-import { bloqueDeDatos, catalogoDeCaravanas, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
+import { chipLiderazgo } from './liderazgo';
+import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { distanciaAlBorde } from './puerta';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { iconoEdificio } from './iconosEdificio';
 import type { Asentamiento, AvanzadaDeMapa, Caravana, ObraDeMapa, Point, PuebloDeMapa } from '../tiposDominio';
+import type { FichaDeIncidente } from './ordenPublico';
+import { claseDe, claseDeIncidente, htmlBotonRecuperar, htmlIncidente, motivoSinRecuperar, ocupada } from './incidentes';
 import { ayuda } from './ayuda';
 import { agarre } from './agarre';
 import { columnaALaPuerta, miColumna } from './ejercitos';
@@ -31,9 +34,8 @@ import type { ContextoFicha, ContextoPlaza, FichaMapaExtra, ObjetoBajoElClic, Su
 import { cablearEscolta, escolta, htmlMercenariosPuestos, puntosDeEscoltaDelCarro } from './panelMercado';
 import type { Ejecutar } from './panelCarro';
 import { nombreDeHeroe } from './nombres';
-import { chipLiderazgo } from './liderazgo';
 import { confirmar } from './dialogo';
-import { iconoEnFila } from './iconosTropa';
+import { cartaDeEscuadra, candidataDeEscuadra } from './tropaConColor';
 import { ICONO_CARRETA, barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, medallonNivel } from './juegoVisual';
 import { mostrar as mostrarAviso } from './avisos';
 import { cablearPuertaDeAvanzada, claveDeEtapa, faccionAmiga, iconoDeAvanzada, htmlEleccionDeTropa, madreDe, nombreDeEtapa, puertaDeAvanzada, reglasDeObra as reglasDeObraDeAvanzada } from './avanzadas';
@@ -41,8 +43,10 @@ import { htmlAccionesPuerta, type AccionPuerta, type VentanaPuerta } from './acc
 import { cablearAlmacenes, cablearAlmacenPuerta, htmlAlmacenPuerta, htmlAlmacenes, sitioDePueblo } from './almacenPuerta';
 import { tieneCargoEnPlaza } from './cargosPlaza';
 import { recursoDeExtractor } from '../motor/proyeccion';
+import { nombreDeTecnologia } from './aedas';
 import { textoComida } from './consumoPausado';
 import { olvidarEdicion } from './repintado';
+import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
 
 type Escapar = (valor: string) => string;
 
@@ -237,15 +241,22 @@ function cupo(p: ProyeccionJugador, a: Asentamiento): { usados: number; total: n
   return { usados: pueblos.length + obras.filter((o) => o.tipo !== 'mejoraAldea').length, total: total ?? null };
 }
 
-/** Nodos de piedra o mineral dentro de la zona real de la plaza que aún no tienen pueblo ni obra. */
-function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo: string; d: number }[] {
+/** Nodos de piedra o mineral dentro de la zona real de la plaza que aún no tienen pueblo ni obra. `pide`: el nombre de la tecnología que su
+ * extractor exige (del catálogo de edificios) y la Facción no ha adoptado. */
+function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo: string; d: number; pide?: string }[] {
   const zona = a.zonaReal;
   const nodos = estadoCliente.mapaCache?.mapa.nodos ?? [];
   if (!zona || zona.length < 3) return [];
   const ocupados = new Set([...(p.pueblos ?? []).map((x) => x.nodoId), ...(p.obrasDeMapa ?? []).map((o) => o.nodoId)].filter(Boolean));
+  const catalogo = bloqueDeDatos<Record<string, { requiereTecnologia?: string }>>('EDIFICIO_CATALOGO', alLlegarDatos) ?? {};
+  const tecnologiaDe = (tipo: string): string | undefined => {
+    const edificio = Object.keys(catalogo).find((k) => recursoDeExtractor(k) === tipo);
+    const tec = edificio ? catalogo[edificio]?.requiereTecnologia : undefined;
+    return tec && !(p.tecnologiasAdoptadas ?? []).includes(tec) ? nombreDeTecnologia(catalogoDeTecnologia(alLlegarDatos), tec) : undefined;
+  };
   return nodos
     .filter((n) => NODOS_EXTRAIBLES.has(n.tipo) && !ocupados.has(n.id) && dentro(n.posicion, zona))
-    .map((n) => ({ id: n.id, tipo: n.tipo, d: distancia(n.posicion, a.posicion) }))
+    .map((n) => ({ id: n.id, tipo: n.tipo, d: distancia(n.posicion, a.posicion), pide: tecnologiaDe(n.tipo) }))
     .sort((x, y) => x.d - y.d);
 }
 
@@ -366,7 +377,7 @@ function carroEnTarjeta(p: ProyeccionJugador, x: PuebloDeMapa, madre: Asentamien
   if (!c) return `<div class="pueblo-carro"><span class="pueblo-carro-icono">${ICONO_CARRETA}</span><span class="pueblo-carro-texto"><b>Carro de acarreo</b></span></div>`;
   const estado = c.estado ?? '';
   const carga = Object.entries(c.contenido ?? {}).filter(([, n]) => n > 0);
-  const reside = [...(madre.heroesFundadoresIds ?? []), ...(madre.casasCompradas ?? [])].includes(p.heroeId);
+  const reside = (madre.casasCompradas ?? []).includes(p.heroeId);
   return `<div class="pueblo-carro ${e(estado)}"><span class="pueblo-carro-icono">${ICONO_CARRETA}</span>
       <span class="pueblo-carro-texto"><b>Carro de acarreo</b><small>${ESTADO_CARRO_ICONO[estado] ?? ''} ${e(ESTADO_CARRO[estado] ?? estado)}${textoDelCarro(p, x)}</small></span>
       ${carga.length ? `<span class="pueblo-carro-carga">${carga.map(([r, n]) => fichaRecurso(r, n, e)).join('')}</span>` : ''}</div>
@@ -418,17 +429,20 @@ function tarjetaPueblo(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa, g
   ].join('');
   const coste = costeCarro();
   const mejoraCarro = gestiona ? ofertaMejoraDeCarro(p, a, x) : undefined;
+  // ocupado: los rebeldes lo tienen y el motor rechaza mejorar, reponer el carro o mejorarlo; solo queda destruirlo
+  const libre = !ocupada(x);
   const acciones = !gestiona ? '' : `<div class="anillo-acciones pueblo-acciones">
-      ${aldea && siguiente && !mejorando ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="mejorar" data-pueblo="${e(x.id)}" title="${e(`Al nivel ${nivel + 1}: ${piezasDeAldea(cult, siguiente)}. Lo que pide se lleva a la aldea como una obra.`)}">⬆ Nivel ${nivel + 1} <span class="pueblo-boton-coste">${costeLlano(siguiente.coste, e)}</span></button>` : ''}
-      ${sigExtractor && !mejorando ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="mejorar" data-pueblo="${e(x.id)}" title="${e(textoMejoraExtractor(sigExtractor))}">⬆ Nivel ${sigExtractor.nivel} <span class="pueblo-boton-coste">${costeLlano(sigExtractor.coste, e)}</span></button>` : ''}
-      ${x.carroId ? '' : `<button class="pueblo-boton" type="button" data-pueblo-accion="carro" data-pueblo="${e(x.id)}" title="Compra en la plaza un carro con su buey para el acarreo (si no, la plaza lo repone sola en cuanto puede pagarlo).">🛒 Reponer carro${coste ? ` <span class="pueblo-boton-coste">${chipsDeCoste(a, coste, e)}</span>` : ''}</button>`}
-      ${mejoraCarro ? `<button class="pueblo-boton" type="button" data-pueblo-accion="mejorar-carro" data-pueblo="${e(x.id)}" title="Pasa el carro de acarreo de ${mejoraCarro.basica} a ${mejoraCarro.reforzada} de capacidad, con lo que cuesta el carro reforzado (se paga del almacén de la plaza).">🛞 Mejorar a reforzado <span class="pueblo-boton-coste">${chipsDeCoste(a, mejoraCarro.costo, e)}</span></button>` : ''}
+      ${libre && aldea && siguiente && !mejorando ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="mejorar" data-pueblo="${e(x.id)}" title="${e(`Al nivel ${nivel + 1}: ${piezasDeAldea(cult, siguiente)}. Lo que pide se lleva a la aldea como una obra.`)}">⬆ Nivel ${nivel + 1} <span class="pueblo-boton-coste">${costeLlano(siguiente.coste, e)}</span></button>` : ''}
+      ${libre && sigExtractor && !mejorando ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="mejorar" data-pueblo="${e(x.id)}" title="${e(textoMejoraExtractor(sigExtractor))}">⬆ Nivel ${sigExtractor.nivel} <span class="pueblo-boton-coste">${costeLlano(sigExtractor.coste, e)}</span></button>` : ''}
+      ${x.carroId || !libre ? '' : `<button class="pueblo-boton" type="button" data-pueblo-accion="carro" data-pueblo="${e(x.id)}" title="Compra en la plaza un carro con su buey para el acarreo (si no, la plaza lo repone sola en cuanto puede pagarlo).">🛒 Reponer carro${coste ? ` <span class="pueblo-boton-coste">${chipsDeCoste(a, coste, e)}</span>` : ''}</button>`}
+      ${libre && mejoraCarro ? `<button class="pueblo-boton" type="button" data-pueblo-accion="mejorar-carro" data-pueblo="${e(x.id)}" title="Pasa el carro de acarreo de ${mejoraCarro.basica} a ${mejoraCarro.reforzada} de capacidad, con lo que cuesta el carro reforzado (se paga del almacén de la plaza).">🛞 Mejorar a reforzado <span class="pueblo-boton-coste">${chipsDeCoste(a, mejoraCarro.costo, e)}</span></button>` : ''}
       <button class="anillo-abandonar" type="button" data-pueblo-accion="destruir" data-pueblo="${e(x.id)}">✕ Destruir</button></div>
-    ${madreFalta && !mejorando ? `<small class="obra-mapa-nota">${e(textoMadreQueFalta(madreFalta, a.nombre ?? 'la plaza'))}</small>` : ''}`;
-  return `<div class="pueblo-tarjeta ${aldea ? 'aldea' : 'extractor'}${x.batallaId ? ' atacado' : ''}">
+    ${libre && madreFalta && !mejorando ? `<small class="obra-mapa-nota">${e(textoMadreQueFalta(madreFalta, a.nombre ?? 'la plaza'))}</small>` : ''}`;
+  return `<div class="pueblo-tarjeta ${aldea ? 'aldea' : 'extractor'}${x.batallaId ? ' atacado' : ''}${x.incidente ? ` ${claseDeIncidente(x)}` : ''}">
     <div class="anillo-cab"><span class="pueblo-emblema" aria-hidden="true">${aldea ? RECURSO_ICONO[cult.produce] ?? '🌾' : iconoEdificio(x.tipo, 26)}</span>
       <span class="anillo-titulo">${tituloDePueblo(x, gobernador, e)}<small>${e(sub)}</small></span>
       ${abreObra(medallonNivel(nivel, mejorando ? 'en-obra' : '', `${aldea ? 'Aldea' : x.tipo === 'cantera' ? 'Cantera' : 'Mina'} de nivel ${nivel}`), 'medallon-boton')}</div>
+    ${htmlIncidente(x, a, p, htmlBotonRecuperar(p, x, e), e)}
     ${chips ? `<div class="anillo-chips">${chips}</div>` : ''}
     <div class="pueblo-medida${k >= 0.9 ? ' lleno' : ''}" title="Almacén del pueblo: lo acarrea su carro a la plaza; lleno, deja de producir"><span>📦 Almacén</span>${barraAvance(k)}<small>${n0(guardado)} / ${n0(x.capacidad)}</small></div>
     ${recursos.length ? `<div class="pueblo-recursos">${recursos.map(([rr, n]) => fichaRecurso(rr, n, e)).join('')}</div>` : ''}
@@ -517,7 +531,8 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const costeAldea = aldea1 ? sumar(aldea1.coste, pr?.costeAdicional, costeCarro()) : null;
   const nivelAldea = pr?.nivelMadreMinimo?.aldea ?? 1, nivelExtractor = pr?.nivelMadreMinimo?.extractor ?? 1;
   const libres = nivel >= nivelExtractor ? nodosLibres(p, a) : [];
-  const elegido = libres.some((n) => n.id === nodoElegido) ? nodoElegido : libres[0]?.id;
+  const abiertos = libres.filter((n) => !n.pide);
+  const elegido = abiertos.some((n) => n.id === nodoElegido) ? nodoElegido : abiertos[0]?.id;
   const anillo = anilloDeAldea(p, a);
   const sinAldea = nivel < nivelAldea;
   // El cultivo (tanda 69): trigo siempre; los demás, en cuanto una plaza de la Facción llega a su nivel. Con uno solo posible no hay nada que elegir.
@@ -526,7 +541,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const cultivos = posibles.length > 1
     ? `<div class="pueblo-cultivos" role="radiogroup" aria-label="Cultivo de la aldea">${posibles.map((c) => `<label class="pueblo-nodo pueblo-cultivo"><input type="radio" name="pueblo-cultivo" value="${c.id}" data-pueblo-cultivo${c.id === deLaAldea.id ? ' checked' : ''}><span aria-hidden="true">${RECURSO_ICONO[c.produce] ?? '🌾'}</span><b>${e(c.nombre)}</b></label>`).join('')}</div>`
     : '';
-  const sinExtractor = nivel < nivelExtractor || libres.length === 0;
+  const sinExtractor = nivel < nivelExtractor || abiertos.length === 0;
   const carta = (bloqueada: boolean, cuerpo: string): string => `<div class="pueblo-opcion${bloqueada ? ' bloqueada' : ''}">${cuerpo}</div>`;
   return `${titulo}<div class="pueblo-opciones">
     ${carta(sinAldea, `<span class="pueblo-opcion-icono" aria-hidden="true">${RECURSO_ICONO[deLaAldea.produce] ?? '🌾'}</span>
@@ -543,7 +558,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
       <small>Cantera o mina sobre un nodo libre.</small>
       ${nivel < nivelExtractor ? `<span class="anillo-opcion-pide">Desde el nivel ${nivelExtractor} de la plaza</span>`
         : libres.length === 0 ? '<span class="anillo-opcion-pide">No hay nodos de piedra ni de mineral libres en la zona</span>'
-          : `<div class="pueblo-nodos">${libres.map((n) => `<label class="pueblo-nodo"><input type="radio" name="pueblo-nodo" value="${e(n.id)}" data-pueblo-nodo${n.id === elegido ? ' checked' : ''}><span aria-hidden="true">${iconoNodo(n.tipo)}</span><b>${e(RECURSO_NOMBRE[n.tipo] ?? n.tipo)}</b><small>a ${n0(n.d)} u</small></label>`).join('')}</div>`}
+          : `<div class="pueblo-nodos">${libres.map((n) => `<label class="pueblo-nodo${n.pide ? ' bloqueada' : ''}"${n.pide ? ` title="Pide ${e(n.pide)}"` : ''}><input type="radio" name="pueblo-nodo" value="${e(n.id)}" data-pueblo-nodo${n.id === elegido ? ' checked' : ''}${n.pide ? ' disabled' : ''}><span aria-hidden="true">${iconoNodo(n.tipo)}</span><b>${e(RECURSO_NOMBRE[n.tipo] ?? n.tipo)}</b><small>a ${n0(n.d)} u</small></label>`).join('')}</div>`}
       <button class="pueblo-boton principal" type="button" data-pueblo-accion="marcar-nodo"${sinExtractor ? ' disabled' : ''}>⛏ Marcar</button>`)}
   </div>`;
 }
@@ -624,20 +639,20 @@ function tarjetaPuebloAjeno(a: Asentamiento, x: PuebloDeMapa, e: Escapar): strin
   const aldea = esAldea(x);
   const nodo = x.nodoId ? estadoCliente.mapaCache?.mapa.nodos.find((n) => n.id === x.nodoId) : undefined;
   const sub = `${nodo ? `${NOMBRE_NODO[nodo.tipo] ?? nodo.tipo} · ` : ''}a ${n0(distancia(x.posicion, a.posicion))} u de la plaza`;
-  return `<div class="pueblo-tarjeta ${aldea ? 'aldea' : 'extractor'}${x.batallaId ? ' atacado' : ''}">
+  return `<div class="pueblo-tarjeta ${aldea ? 'aldea' : 'extractor'}${x.batallaId ? ' atacado' : ''}${x.incidente ? ` ${claseDeIncidente(x)}` : ''}">
     <div class="anillo-cab"><span class="pueblo-emblema" aria-hidden="true">${iconoDePuebloAjeno(x, 26)}</span>
       <span class="anillo-titulo"><strong>${e(nombreDePuebloAjeno(x))}</strong><small>${e(sub)}</small></span>
-      ${x.batallaId ? '<span class="pueblo-alerta">⚔ ¡Atacado!</span>' : ''}</div></div>`;
+      ${x.batallaId ? '<span class="pueblo-alerta">⚔ ¡Atacado!</span>' : ''}</div>${htmlIncidente(x, undefined, undefined, '', e)}</div>`;
 }
 const nombreDePuebloAjeno = (x: PuebloDeMapa): string => x.nombre || (esAldea(x) ? 'Aldea agrícola' : EDIFICIO_NOMBRE[x.tipo] ?? x.tipo);
 const iconoDePuebloAjeno = (x: PuebloDeMapa, tam: number): string => (esAldea(x) ? '🏘️' : iconoEdificio(x.tipo, tam));
 
 /** Una avanzada ajena como tarjeta: su etapa, a cuánto de su plaza y si está en ruinas o la asedian. */
 function tarjetaAvanzadaAjena(a: Asentamiento, x: AvanzadaDeMapa, e: Escapar): string {
-  return `<div class="pueblo-tarjeta avanzada${x.enRuinas ? ' ruinas' : ''}${x.batallaId ? ' atacado' : ''}">
+  return `<div class="pueblo-tarjeta avanzada${x.enRuinas ? ' ruinas' : ''}${x.batallaId ? ' atacado' : ''}${x.incidente ? ` ${claseDeIncidente(x)}` : ''}">
     <div class="anillo-cab"><span class="pueblo-emblema avanzada" aria-hidden="true">${iconoDeAvanzada(x.etapa, 26)}</span>
       <span class="anillo-titulo"><strong>${e(nombreDeEtapa(x.etapa))}</strong><small>a ${n0(distancia(x.posicion, a.posicion))} u de la plaza</small></span>
-      ${x.batallaId ? '<span class="pueblo-alerta">⚔ ¡Atacada!</span>' : x.enRuinas ? '<span class="pueblo-alerta ruinas">🏚 En ruinas</span>' : ''}</div></div>`;
+      ${x.batallaId ? '<span class="pueblo-alerta">⚔ ¡Atacada!</span>' : x.enRuinas ? '<span class="pueblo-alerta ruinas">🏚 En ruinas</span>' : ''}</div>${htmlIncidente(x, undefined, undefined, '', e)}</div>`;
 }
 
 /** El Territorio de una plaza ajena, solo para mirar: su zona, los pueblos y las avanzadas que se ven. Sin cupos, sin obras ni nada que gestionar. */
@@ -680,9 +695,9 @@ function htmlPueblos(c: ContextoPlaza): string {
     ...pueblos.map((x) => {
       const aldea = esAldea(x);
       const cult = cultivo(cultivoDe(x));
-      const nombre = `${nombreSinNivel(x)}${x.batallaId ? ' · ¡atacado!' : ''}`;
+      const nombre = `${nombreSinNivel(x)}${x.batallaId ? ' · ¡atacado!' : ''}${x.incidente ? (ocupada(x) ? ' · ocupado por los rebeldes' : ' · en resistencia') : ''}`;
       const distintivo = `<b class="pueblo-icono-nivel">${nivelDePueblo(x)}</b>${x.batallaId ? '<b class="pueblo-icono-alerta" aria-hidden="true">⚔</b>' : ''}`;
-      return botonPueblo(x.id, aldea ? RECURSO_ICONO[cult.produce] ?? '🌾' : iconoEdificio(x.tipo, 22), nombre, x.batallaId ? 'atacado' : '', distintivo, abierto === x.id, e);
+      return botonPueblo(x.id, aldea ? RECURSO_ICONO[cult.produce] ?? '🌾' : iconoEdificio(x.tipo, 22), nombre, [x.batallaId ? 'atacado' : '', claseDeIncidente(x)].filter(Boolean).join(' '), distintivo, abierto === x.id, e);
     }),
     ...obras.map((o) => {
       const levantando = o.terminaEn !== undefined;
@@ -717,7 +732,7 @@ function htmlCarroDeAcarreo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar, m
   const cedidas = (c.escoltaIds ?? []).length;
   const linea = `<p class="asent-lado-nota">Carro de acarreo${e(textoDelCarro(p, x))} ${e(ESTADO_CARRO[c.estado ?? ''] ?? c.estado ?? '')}${lleva ? ` con ${e(lleva)}` : ''}${cedidas ? ` · ${cedidas} escuadra(s) de escolta` : ' · sin escolta'}.</p>`;
   if (!madre) return linea;
-  const reside = [...(madre.heroesFundadoresIds ?? []), ...(madre.casasCompradas ?? [])].includes(p.heroeId);
+  const reside = (madre.casasCompradas ?? []).includes(p.heroeId);
   return `${linea}<div class="escolta-caravana">${escolta(c, p, reside, c.estado === 'disponible', puntosDeEscoltaDelCarro(madre, alLlegarDatos), e)}${htmlMercenariosPuestos(c, p, e)}</div>`;
 }
 
@@ -790,6 +805,7 @@ function cablearPueblos(c: ContextoPlaza): void {
     b.disabled = false;
     if (mensaje) mostrarAviso(mensaje, true);
   };
+  cuerpo.querySelectorAll<HTMLButtonElement>('[data-recuperar-cancelar]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'cancelarBatalla', { battleId: b.dataset.recuperarCancelar })));
   cuerpo.querySelectorAll<HTMLSelectElement>('[data-avanzada-tropa]').forEach((sel) => sel.addEventListener('change', () => {
     const avanzadaId = sel.closest<HTMLElement>('[data-avanzada-tarjeta]')?.dataset.avanzadaTarjeta;
     if (!avanzadaId) return;
@@ -857,6 +873,7 @@ function cablearPueblos(c: ContextoPlaza): void {
           (punto) => c.ejecutar('marcarAldea', { asentamientoId: a.id, heroeId: p.heroeId, punto, cultivo: cult.id }), sitiosDeLaPlaza(p, a, cult.id), cult.id);
         return;
       }
+      case 'recuperar': return void enviar(b, 'recuperarEstructura', { heroeId: p.heroeId, ...(b.dataset.avanzada ? { avanzadaId: b.dataset.avanzada } : { puebloId }) });
       case 'mejorar-avanzada': return void enviar(b, 'mejorarAvanzada', { heroeId: p.heroeId, avanzadaId: b.dataset.avanzada });
       case 'reparar-avanzada': return void enviar(b, 'repararAvanzada', { heroeId: p.heroeId, avanzadaId: b.dataset.avanzada });
       case 'destruir-avanzada':
@@ -881,6 +898,30 @@ export const SUBPESTANA_PUEBLOS: SubpestanaPlaza = { id: 'pueblos', etiqueta: 'T
 
 const COLOR_AJENO = '#9a927f';
 
+const COLOR_REBELDES = '#15110e';
+/** El anillo y la llama de un incidente sobre su icono del mapa: naranja en resistencia, rojo en ocupación. */
+function marcaDeIncidente(ctx: CanvasRenderingContext2D, x: number, y: number, tam: number, tipo: 'resistencia' | 'ocupacion'): void {
+  const r = tam * 0.62;
+  ctx.save();
+  ctx.lineWidth = Math.max(2, tam * 0.14);
+  ctx.strokeStyle = tipo === 'ocupacion' ? '#c9402f' : '#df8530';
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.stroke();
+  // la llama, arriba a la derecha
+  const fx = x + r * 0.9, fy = y - r * 0.9, f = tam * 0.42;
+  ctx.fillStyle = '#f0a040';
+  ctx.strokeStyle = '#1a120c';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy - f);
+  ctx.bezierCurveTo(fx + f * 0.9, fy - f * 0.3, fx + f * 0.7, fy + f * 0.8, fx, fy + f * 0.8);
+  ctx.bezierCurveTo(fx - f * 0.7, fy + f * 0.8, fx - f * 0.8, fy - f * 0.1, fx, fy - f);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Pinta pueblos (casa; granero si es aldea) y obras (martillo, más tenue). Los propios en el color de tu Facción. */
 export function dibujarPueblosYObras(ctx: CanvasRenderingContext2D, p: ProyeccionJugador, escala: number, k: number): void {
   const color = (madreId: string, propio: boolean): string => {
@@ -890,13 +931,17 @@ export function dibujarPueblosYObras(ctx: CanvasRenderingContext2D, p: Proyeccio
     }
     return faccionColor(p.faccionId ?? '', p.facciones);
   };
+  // ocupado: de la bandera rebelde (negra); en resistencia: el suyo, con su anillo de brasa (`marcaDeIncidente`)
+  const deIncidente = (x: PuebloDeMapa | AvanzadaDeMapa, propio: string): string => (ocupada(x) ? COLOR_REBELDES : propio);
   for (const x of p.pueblos ?? []) {
-    dibujarIconoMapa(ctx, esAldea(x) ? 'aldea' : 'pueblo', x.posicion.x * escala, x.posicion.y * escala, 14 * k, color(x.madreId, x.propio));
+    dibujarIconoMapa(ctx, esAldea(x) ? 'aldea' : 'pueblo', x.posicion.x * escala, x.posicion.y * escala, 14 * k, deIncidente(x, color(x.madreId, x.propio)));
+    if (x.incidente) marcaDeIncidente(ctx, x.posicion.x * escala, x.posicion.y * escala, 14 * k, x.incidente.tipo);
   }
   for (const x of p.avanzadas ?? []) {
     ctx.save();
     if (x.enRuinas) ctx.globalAlpha = 0.5;
-    dibujarIconoMapa(ctx, 'avanzada', x.posicion.x * escala, x.posicion.y * escala, (11 + 2 * x.etapa) * k, color(x.madreId, x.propia));
+    dibujarIconoMapa(ctx, 'avanzada', x.posicion.x * escala, x.posicion.y * escala, (11 + 2 * x.etapa) * k, deIncidente(x, color(x.madreId, x.propia)));
+    if (x.incidente) marcaDeIncidente(ctx, x.posicion.x * escala, x.posicion.y * escala, (11 + 2 * x.etapa) * k, x.incidente.tipo);
     ctx.restore();
   }
   ctx.save();
@@ -961,7 +1006,25 @@ function puertaDeAtaque(p: ProyeccionJugador, x: { madreId: string; posicion: Po
   return acciones;
 }
 
+/** Lo que la ficha del mapa añade de un incidente: en resistencia o ocupada por los rebeldes (con su gravedad). */
+const notaDeIncidente = (x: PuebloDeMapa | AvanzadaDeMapa): string => (!x.incidente ? '' : x.incidente.tipo === 'resistencia' ? ' <strong>En resistencia.</strong>' : ` <strong>Ocupada por los rebeldes (gravedad ${x.incidente.gravedad} de 4).</strong>`);
+
+/** «Recuperar» a la puerta de una estructura ocupada de tu Facción: apagado, con el motivo, hasta que tu columna esté en su puerta. */
+function accionRecuperar(p: ProyeccionJugador, x: PuebloDeMapa | AvanzadaDeMapa): AccionPuerta[] {
+  if (!ocupada(x) || !('propio' in x ? x.propio : x.propia)) return [];
+  return [{ id: 'recuperar', etiqueta: 'Recuperar', icono: '⚔', principal: true, motivo: motivoSinRecuperar(p, x) || undefined, titulo: 'Lanza la lucha contra los rebeldes: 30 segundos de convocatoria para que se unan los héroes de tu Facción y sus aliadas.' }];
+}
+
 function cablearAtaque(cont: HTMLElement, p: ProyeccionJugador, x: { id: string; batallaId?: string }, tipo: 'pueblo' | 'avanzada', c: ContextoFicha): void {
+  const r = cont.querySelector<HTMLButtonElement>('[data-puerta="recuperar"]');
+  r?.addEventListener('click', async () => {
+    r.disabled = true;
+    const mensaje = await c.ejecutar('recuperarEstructura', { heroeId: p.heroeId, ...(tipo === 'pueblo' ? { puebloId: x.id } : { avanzadaId: x.id }) });
+    r.disabled = false;
+    const err = cont.querySelector<HTMLElement>('[data-puerta-error]');
+    if (err) err.textContent = mensaje ?? '';
+    if (!mensaje) c.aviso('Lanzas la recuperación: 30 segundos para que se unan.');
+  });
   const b = cont.querySelector<HTMLButtonElement>('[data-puerta="atacar"]');
   b?.addEventListener('click', async () => {
     b.disabled = true;
@@ -982,10 +1045,10 @@ export const FICHA_AVANZADA: FichaMapaExtra = {
     const e = c.escapar;
     const puerta = puertaDeAvanzada(p, x, e, c.ejecutar);
     const obra = puertaDeObra(p, obraSobre(p, x.id), c);
-    const acciones = [...puerta.acciones, ...(obra.accion ? [obra.accion] : []), ...puertaDeAtaque(p, x, x.propia, c)];
+    const acciones = [...puerta.acciones, ...(obra.accion ? [obra.accion] : []), ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propia, c)];
     return `<span class="faction-kicker">${x.propia ? 'Avanzada de tu Facción' : 'Avanzada ajena'}</span>
       <h3>${e(ETAPA_AVANZADA[x.etapa] ?? 'Avanzada')}</h3>
-      <p class="asent-lado-nota">De ${e(nombrePlaza(p, x.madreId))}.${x.enRuinas ? ' En ruinas.' : ''}${x.batallaId ? ' <strong>La están atacando.</strong>' : ''}</p>
+      <p class="asent-lado-nota">De ${e(nombrePlaza(p, x.madreId))}.${x.enRuinas ? ' En ruinas.' : ''}${x.batallaId ? ' <strong>La están atacando.</strong>' : ''}${notaDeIncidente(x)}</p>
       ${obra.nota}${htmlAccionesPuerta(acciones, e)}${puerta.nota}<p class="faction-error" data-puerta-error role="alert"></p>`;
   },
   cablear: (cont, p, x: AvanzadaDeMapa, c) => { cablearPuertaDeAvanzada(cont, p, x, c.ejecutar); cablearAtaque(cont, p, x, 'avanzada', c); },
@@ -1004,12 +1067,12 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
     const e = c.escapar;
     const entrar = puertaDePueblo(p, x);
     const obra = puertaDeObra(p, obraSobre(p, x.id), c);
-    const guarnicion: AccionPuerta[] = x.propio && columnaALaPuerta(p, x.posicion) ? [{ id: 'guarnicion', etiqueta: 'Guarnición', icono: '🛡', ventana: true, titulo: 'Deja o recoge tropa de tu columna sin entrar.' }] : [];
+    const guarnicion: AccionPuerta[] = x.propio && !ocupada(x) && columnaALaPuerta(p, x.posicion) ? [{ id: 'guarnicion', etiqueta: 'Guarnición', icono: '🛡', ventana: true, titulo: 'Deja o recoge tropa de tu columna sin entrar.' }] : [];
     if (cargaALaPuerta(p, x)) guarnicion.push({ id: 'almacen', etiqueta: 'Almacén', icono: '📦', ventana: true, titulo: 'Pasa bienes entre el almacén del pueblo y el carro de tu columna sin entrar.' });
-    const acciones = [...entrar.acciones, ...(obra.accion ? [obra.accion] : []), ...guarnicion, ...puertaDeAtaque(p, x, x.propio, c)];
+    const acciones = [...entrar.acciones, ...(obra.accion ? [obra.accion] : []), ...guarnicion, ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propio, c)];
     return `<span class="faction-kicker">${x.propio ? 'Pueblo de tu Facción' : 'Pueblo ajeno'}</span>
       <h3>${e(nombreDePueblo(x))}</h3>
-      <p class="asent-lado-nota">De ${e(nombrePlaza(p, x.madreId))}.${x.batallaId ? ' <strong>Lo están atacando.</strong>' : ''}</p>
+      <p class="asent-lado-nota">De ${e(nombrePlaza(p, x.madreId))}.${x.batallaId ? ' <strong>Lo están atacando.</strong>' : ''}${notaDeIncidente(x)}</p>
       ${x.propio ? `<p class="asent-lado-nota">${x.fertilidad !== undefined ? `Fertilidad ${x.fertilidad.toFixed(2).replace('.', ',')}. ` : ''}${x.carroId ? 'Su carro acarrea a la plaza.' : 'Sin carro de acarreo.'}</p>` : ''}
       ${obra.nota}${htmlAccionesPuerta(acciones, e)}${entrar.nota ? `<p class="asent-lado-nota">${e(entrar.nota)}</p>` : ''}<p class="faction-error" data-puerta-error role="alert"></p>`;
   },
@@ -1029,7 +1092,7 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
     const ventanas: Record<string, () => VentanaPuerta> = {};
     if (obra.ventana) ventanas.obra = obra.ventana;
     // la guarnición de un pueblo o una aldea de tu Facción, con la columna a su puerta (motor 906fb24: guarnecerPueblo / retirarDePueblo)
-    if (x.propio && columnaALaPuerta(p, x.posicion)) {
+    if (x.propio && !ocupada(x) && columnaALaPuerta(p, x.posicion)) {
       ventanas.guarnicion = () => ({
         titulo: 'Guarnición', icono: '🛡', ancho: 'normal',
         html: `${htmlGuarnicion(p, x, true, c.escapar)}<p class="faction-error" data-pueblo-dentro-error role="alert"></p>`,
@@ -1052,7 +1115,7 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
  * produce, en el carro) (motor 2026-11-19, nucleo 0.50.0). */
 function cargaALaPuerta(p: ProyeccionJugador, x: PuebloDeMapa): boolean {
   const mi = miColumna(p);
-  if (!x.propio || mi === undefined || !(mi.participantes.length === 1 || mi.liderId === p.heroeId) || !columnaALaPuerta(p, x.posicion)) return false;
+  if (!x.propio || ocupada(x) || mi === undefined || !(mi.participantes.length === 1 || mi.liderId === p.heroeId) || !columnaALaPuerta(p, x.posicion)) return false;
   const suyos = produce(x);
   return Object.values(x.almacen).some((n) => n >= 1) || Object.entries(mi.suministro ?? {}).some(([r, n]) => n >= 1 && suyos.includes(r));
 }
@@ -1068,7 +1131,7 @@ const escaparTexto = (t: string): string => t.replace(/[&<>"']/g, (c) => `&#${c.
  * el que va solo; un ejército, por orden de su Líder. Si aún no se puede, no hay botón y la nota dice por qué. */
 function puertaDePueblo(p: ProyeccionJugador, x: PuebloDeMapa): { acciones: AccionPuerta[]; nota: string } {
   const mi = miColumna(p);
-  if (!mi || !(x.propio || faccionAmiga(p, madreDe(p, x).faccionId))) return { acciones: [], nota: '' };
+  if (!mi || ocupada(x) || !(x.propio || faccionAmiga(p, madreDe(p, x).faccionId))) return { acciones: [], nota: '' };
   const d = distanciaAlBorde(p, mi.posicionActual, x.posicion);
   const puerta = radioDePuerta();
   const solo = mi.participantes.length === 1;
@@ -1190,9 +1253,6 @@ export function produce(x: PuebloDeMapa): string[] {
   return [...new Set([...(c.granjas ? [c.produce] : []), ...rebano])];
 }
 
-const fila = (s: { id: string; tropaId: string; nombre: string; cantidad: number; costeLiderazgo: number }, boton: string, e: Escapar): string =>
-  `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${e(s.nombre)}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres</span></div>${boton}</div>`;
-
 /** La guarnición: los de serie, la tuya (con «Retirar») y lo que puedes dejar de tu columna (con «Dejar»), dentro de tu cupo de Liderazgo. */
 function htmlGuarnicion(p: ProyeccionJugador, x: PuebloDeMapa, ciudadano: boolean, e: Escapar): string {
   const aldea = esAldea(x);
@@ -1207,13 +1267,15 @@ function htmlGuarnicion(p: ProyeccionJugador, x: PuebloDeMapa, ciudadano: boolea
   const cabecera = `<div class="carro-ocupacion"><strong class="heroe-sub">Guarnición${ayuda('pueblo:guarnicion', 'Además de los de serie, cada ciudadano de la Facción de la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo. Defienden el pueblo aunque tú no estés y se quedan al salir; vuelven solas a tu campamento si el pueblo desaparece o dejas la Facción.')}</strong>${cupo !== undefined ? `<span>tu cupo ${usado} / ${cupo}</span>` : ''}</div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
     <p class="asent-lado-nota">${serie}${deOtros ? ` y ${deOtros} escuadra(s) de otros héroes` : ''}.</p>`;
-  if (!ciudadano) return cabecera;
-  const tuyas = mias.length ? `<div class="mapa-lista">${mias.map((s) => fila(s, `<button class="btn-secondary" type="button" data-pueblo-dentro="retirar" data-escuadra="${e(s.id)}">Retirar</button>`, e)).join('')}</div>` : '';
-  const dejar = libres.length ? `<div class="mapa-lista">${libres.map((s) => {
+  // Los mercenarios del pool de la plaza madre (sin ella a la vista, ninguno).
+  const mercenarios = htmlMercenariosGuarnicion(p, p.asentamientos.find((a) => a.id === x.madreId), { campo: 'puebloId', id: x.id }, aldea ? 'la aldea' : 'el pueblo', e);
+  if (!ciudadano) return `${cabecera}${mercenarios}`;
+  const tuyas = mias.length ? `<div class="salida-huecos">${mias.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>`)).join('')}</div>` : '';
+  const dejar = libres.length ? `<div class="salida-elegir">${libres.map((s) => {
     const cabe = s.costeLiderazgo <= libre;
-    return fila(s, `<button class="btn-secondary" type="button" data-pueblo-dentro="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>Dejar</button>`, e);
+    return candidataDeEscuadra(s, `data-pueblo-dentro="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Dejar`);
   }).join('')}</div>` : '<p class="asent-lado-nota">Tu columna no trae escuadras que dejar.</p>';
-  return `${cabecera}${tuyas}<strong class="heroe-sub">De tu columna</strong>${dejar}`;
+  return `${cabecera}${tuyas}<strong class="heroe-sub">De tu columna</strong>${dejar}${mercenarios}`;
 }
 
 /** Escolta del carro de acarreo desde dentro: escuadras de tu columna, con el carro parado aquí. */
@@ -1233,10 +1295,10 @@ function htmlEscoltaDentro(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
   return `<div class="carro-ocupacion"><strong class="heroe-sub">Escolta del carro${ayuda('pueblo:escolta', 'Cede escuadras de tu columna al carro de acarreo mientras está parado aquí: viajan con él a la plaza y vuelven. El cupo de escolta, en Liderazgo, es el del Mercado de la plaza madre o, si no tiene, el del primer nivel. «Retirar» las devuelve a tu columna.')}</strong><span>${cupo !== undefined ? `cupo ${usado} / ${cupo}` : madre ? 'la madre no tiene Mercado: sin cupo' : 'cupo desconocido'}</span></div>
     ${cupo !== undefined ? barra(usado, cupo) : ''}
     <p class="asent-lado-nota">${cedidas.length + otros ? `${cedidas.length + otros} escuadra(s) de escolta${otros ? `, ${otros} de otros héroes` : ''}` : 'Sin escolta'}.${parada ? '' : ' Solo se cambia con el carro parado aquí.'}</p>
-    ${cedidas.length ? `<div class="mapa-lista">${cedidas.map((s) => fila(s, parada ? `<button class="btn-secondary" type="button" data-pueblo-dentro="quitar-escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}">Retirar</button>` : '', e)).join('')}</div>` : ''}
-    ${parada && libres.length ? `<div class="mapa-lista">${libres.map((s) => {
+    ${cedidas.length ? `<div class="salida-huecos">${cedidas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, parada ? `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="quitar-escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}" title="Devolverla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
+    ${parada && libres.length ? `<div class="salida-elegir">${libres.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return fila(s, `<button class="btn-secondary" type="button" data-pueblo-dentro="escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} de Liderazgo"`}>Escoltar</button>`, e);
+      return candidataDeEscuadra(s, `data-pueblo-dentro="escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Escoltar`);
     }).join('')}</div>` : ''}`;
 }
 
@@ -1377,6 +1439,7 @@ export function cablearInteriorPueblo(raiz: HTMLElement, p: ProyeccionJugador, x
     b.disabled = false;
     if (error) error.textContent = mensaje ?? '';
   };
+  cablearMercenariosGuarnicion(raiz, { campo: 'puebloId', id: x.id }, ejecutar, (m) => { if (error) error.textContent = m ?? ''; });
   raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-pestana]').forEach((b) => b.addEventListener('click', () => { pestanaPueblo = b.dataset.puebloPestana as PestanaPueblo; alCargar(); }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-dentro]').forEach((b) => b.addEventListener('click', () => {
     const escuadronIds = b.dataset.escuadra ? [b.dataset.escuadra] : [];
@@ -1433,19 +1496,32 @@ function tarjetaAvanzada(p: ProyeccionJugador, a: Asentamiento, x: AvanzadaDeMap
   const guardado = Object.values(x.almacen ?? {}).reduce((t, n) => t + n, 0);
   const conAlmacen = Object.values(x.capacidad ?? {}).some((n) => n > 0);
   const motivoMejora = nivelPide !== undefined && nivel < nivelPide ? `La plaza tiene que estar a nivel ${nivelPide}.` : '';
+  const libre = !ocupada(x);
   const acciones = !gestiona ? '' : `<div class="anillo-acciones pueblo-acciones">
-      ${siguiente && !x.enRuinas && !obra ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="mejorar-avanzada" data-avanzada="${e(x.id)}"${motivoMejora ? ` disabled title="${e(motivoMejora)}"` : ` title="${e(`A ${nombreDeEtapa(x.etapa + 1).toLowerCase()}: lo que pide se lleva a su puerta como una obra.`)}"`}>⬆ ${e(nombreDeEtapa(x.etapa + 1))}${costoMejora ? ` <span class="pueblo-boton-coste">${costeLlano(costoMejora, e)}</span>` : ''}</button>` : ''}
+      ${libre && siguiente && !x.enRuinas && !obra ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="mejorar-avanzada" data-avanzada="${e(x.id)}"${motivoMejora ? ` disabled title="${e(motivoMejora)}"` : ` title="${e(`A ${nombreDeEtapa(x.etapa + 1).toLowerCase()}: lo que pide se lleva a su puerta como una obra.`)}"`}>⬆ ${e(nombreDeEtapa(x.etapa + 1))}${costoMejora ? ` <span class="pueblo-boton-coste">${costeLlano(costoMejora, e)}</span>` : ''}</button>` : ''}
       ${x.enRuinas && !obra ? `<button class="anillo-mejorar" type="button" data-pueblo-accion="reparar-avanzada" data-avanzada="${e(x.id)}" title="La deja operativa: lo que pide se lleva a su puerta como una obra.">🔧 Reparar${costoReparar ? ` <span class="pueblo-boton-coste">${costeLlano(costoReparar, e)}</span>` : ''}</button>` : ''}
       <button class="anillo-abandonar" type="button" data-pueblo-accion="destruir-avanzada" data-avanzada="${e(x.id)}">✕ Destruir</button></div>`;
-  const tropa = gobernador && !x.enRuinas ? htmlEleccionDeTropa(p, x, true, e) : '';
-  return `<div class="pueblo-tarjeta avanzada${x.enRuinas ? ' ruinas' : ''}${x.batallaId ? ' atacado' : ''}" data-avanzada-tarjeta="${e(x.id)}">
+  const tropa = gobernador && !x.enRuinas && libre ? htmlEleccionDeTropa(p, x, true, e) : '';
+  return `<div class="pueblo-tarjeta avanzada${x.enRuinas ? ' ruinas' : ''}${x.batallaId ? ' atacado' : ''}${x.incidente ? ` ${claseDeIncidente(x)}` : ''}" data-avanzada-tarjeta="${e(x.id)}">
       <div class="anillo-cab"><span class="pueblo-emblema avanzada" aria-hidden="true">${iconoDeAvanzada(x.etapa, 26)}</span>
         <span class="anillo-titulo"><strong>${e(nombreDeEtapa(x.etapa))}</strong><small>a ${n0(distancia(x.posicion, a.posicion))} u de la plaza</small></span>
         ${x.batallaId ? '<span class="pueblo-alerta">⚔ ¡Atacada!</span>' : x.enRuinas ? '<span class="pueblo-alerta ruinas">🏚 En ruinas</span>' : obra ? `<span class="anillo-estado">${obra.tipo === 'reparacion' ? '🔧 En reparación' : '⬆ Mejorando'}</span>` : ''}</div>
+      ${htmlIncidente(x, a, p, htmlBotonRecuperar(p, x, e), e)}
       <div class="avanzada-cifras"><span class="obra-chip" title="Escuadras de serie y de jugadores en su guarnición">⚔ ${serie} de serie${jugadores ? ` · 🛡 ${jugadores} de jugadores` : ''}</span>${conAlmacen ? `<span class="obra-chip" title="Lo que guarda su almacén">📦 ${n0(guardado)}</span>` : ''}</div>
       ${tropa ? `<div class="avanzada-tropa"><small class="asent-lado-nota">Tropa de serie</small>${tropa}</div>` : ''}
       ${acciones}
     </div>${obra ? tarjetaObra(p, a, obra, gestiona, e) : ''}`;
+}
+
+/** Los pueblos y atalayas de la plaza `a` con resistencia u ocupación, los más antiguos primero, para «Qué está pasando» de la pestaña Orden. */
+export function fichasDeIncidentes(p: ProyeccionJugador, a: Asentamiento): FichaDeIncidente[] {
+  const propia = esDeMiFaccion(p, a);
+  const de = (x: PuebloDeMapa | AvanzadaDeMapa): FichaDeIncidente => ({
+    id: x.id, nombre: 'tipo' in x ? nombreDePueblo(x) : nombreDeAvanzada(x.etapa), clase: claseDe(x), tipo: x.incidente!.tipo, gravedad: x.incidente!.gravedad,
+    recuperar: propia ? motivoSinRecuperar(p, x) : 'Solo la Facción dueña lanza la recuperación.', propia,
+  });
+  return [...(p.pueblos ?? []).filter((x) => x.madreId === a.id && x.incidente), ...(p.avanzadas ?? []).filter((x) => x.madreId === a.id && x.incidente)]
+    .sort((x, y) => x.incidente!.desde - y.incidente!.desde).map(de);
 }
 
 /** Las avanzadas en Territorio: las que tiene la plaza en tarjetas, su cupo en casillas, sus obras y cómo se coloca una (con lo que pide la atalaya). */

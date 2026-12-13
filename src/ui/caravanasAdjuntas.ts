@@ -4,7 +4,7 @@
 // Enganchar (al salir) y soltar (solo dentro, motor `caravana.soltar_solo_dentro`) van en la convocatoria y en la ventana de salida (caravanasDeSalida.ts), no aquí.
 // Los manda cualquiera que vaya en la columna (no solo el Líder). Aquí no se decide ninguna regla: el backend valida y el rechazo se enseña con su motivo;
 // los avisos (por qué no se puede) son orientativos y salen de los mismos datos que el motor mira (Facción, estado, distancia, lado pendiente del trueque).
-// La capacidad de una caravana no viaja en la proyección ni en el balance público (necesita Backend): se enseña lo cargado y el servidor topa al cargar.
+// La capacidad de la caravana propia viaja desde el contrato 0.57 (`Caravana.capacidad`): se enseña «lleva X / Y» y el servidor topa al cargar.
 import type { ProyeccionJugador } from '../apiCliente';
 import { radioDeReabastecimiento } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
@@ -18,7 +18,7 @@ type Escapar = (valor: string) => string;
 type Punto = { x: number; y: number };
 
 const ESTADO: Record<NonNullable<Caravana['estado']>, string> = {
-  disponible: 'suelta', preparando: 'preparándose', adjunta: 'enganchada', aparcada: 'aparcada', en_transito: 'en camino', retornando: 'de vuelta', esperando: 'esperando en una parada',
+  disponible: 'suelta', preparando: 'preparándose', adjunta: 'enganchada', aparcada: 'aparcada', en_transito: 'en camino', retornando: 'de vuelta', esperando: 'esperando en una parada', en_taller: 'en el taller',
 };
 const nombre = (r: string): string => RECURSO_NOMBRE[r] ?? r;
 const icono = (r: string): string => RECURSO_ICONO[r] ?? '📦';
@@ -75,19 +75,20 @@ function contenido(c: Caravana, e: Escapar): string {
   return lista.length === 0 ? 'vacía' : lista.map(([r, n]) => `${icono(r)} ${e(nombre(r))} ${Math.floor(n)}`).join(' · ');
 }
 
-function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Escapar): string {
+/** `soloPlaza`: desde el almacén de esa plaza (a la puerta o dentro) se carga de ella y de ninguna otra, sin mirar la distancia ni elegir plaza, solo de lo que tiene, y no se ofrecen entregas. */
+function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Escapar, soloPlaza?: string): string {
   const radio = radioDeReabastecimiento();
   // Se carga de una plaza de tu Facción a tu alcance (la propia siempre abre su puerta). Su almacén solo llega con la columna a su puerta; si no, el servidor topa.
-  const plazas = conocidos(p).filter((a) => a.faccionId === p.faccionId && distancia(a.posicion, col.posicionActual) <= radio)
+  const plazas = conocidos(p).filter((a) => a.faccionId === p.faccionId && (soloPlaza ? a.id === soloPlaza : distancia(a.posicion, col.posicionActual) <= radio))
     .sort((x, y) => distancia(x.posicion, col.posicionActual) - distancia(y.posicion, col.posicionActual));
   // Lo que hay de cada recurso en la más cercana (la elegida de entrada), si su almacén llega.
   const almacen = [...p.asentamientos, ...p.asentamientosAvistados].find((x) => x.id === plazas[0]?.id)?.almacen;
   const cargar = plazas.length === 0
     ? `<small>Para cargar tienes que estar a ${radio} o menos de una plaza de tu Facción.</small>`
-    : `${htmlEleccion(`data-cc-plaza="${e(c.id)}"`, plazas.map((a) => ({ valor: a.id, etiqueta: a.nombre ?? a.id, icono: '🏛', detalle: `a ${Math.ceil(distancia(a.posicion, col.posicionActual))}` })), undefined, e, 'fila', 'De qué plaza')}
-       ${htmlEleccion(`data-cc-recurso="${e(c.id)}"`, Object.keys(RECURSO_NOMBRE).map((r) => ({ valor: r, etiqueta: nombre(r), icono: icono(r), detalle: almacen ? `hay ${Math.floor(almacen[r]?.cantidad ?? 0)}` : undefined })), undefined, e, 'fichas', 'Recurso')}
+    : `${soloPlaza ? `<input type="hidden" data-cc-plaza="${e(c.id)}" value="${e(soloPlaza)}" />` : htmlEleccion(`data-cc-plaza="${e(c.id)}"`, plazas.map((a) => ({ valor: a.id, etiqueta: a.nombre ?? a.id, icono: '🏛', detalle: `a ${Math.ceil(distancia(a.posicion, col.posicionActual))}` })), undefined, e, 'fila', 'De qué plaza')}
+       ${htmlEleccion(`data-cc-recurso="${e(c.id)}"`, Object.keys(RECURSO_NOMBRE).filter((r) => !soloPlaza || !almacen || (almacen[r]?.cantidad ?? 0) >= 1).map((r) => ({ valor: r, etiqueta: nombre(r), icono: icono(r), detalle: almacen ? `hay ${Math.floor(almacen[r]?.cantidad ?? 0)}` : undefined })), undefined, e, 'fichas', 'Recurso')}
        <input class="form-input" type="number" min="1" value="100" data-cc-cantidad="${e(c.id)}" /><button class="btn-secondary" type="button" data-cc="cargar" data-caravana="${e(c.id)}">Cargar</button>${htmlStock(p, plazas, e)}`;
-  const entregas = truequesPendientes(p).map(({ acuerdo, faltan, destinoId }) => {
+  const entregas = soloPlaza ? '' : truequesPendientes(p).map(({ acuerdo, faltan, destinoId }) => {
     const pos = conocidos(p).find((x) => x.id === destinoId)?.posicion;
     const motivo = cargaTotal(c) < 1 ? 'La caravana va vacía.'
       : !pos ? 'No ves dónde está el que recibe.'
@@ -97,7 +98,7 @@ function htmlEnganchada(p: ProyeccionJugador, col: Ejercito, c: Caravana, e: Esc
   }).join('');
   const fundacion = c.titularId !== undefined;
   return `<div class="ejercito-fila">
-    <div><strong>${fundacion ? `Caravana de Fundación ${e(c.id)}` : e(nombreDeCaravana(c))}</strong><span>${ESTADO[c.estado ?? 'adjunta']} · lleva ${Math.floor(cargaTotal(c))}: ${contenido(c, e)}</span></div>
+    <div><strong>${fundacion ? `Caravana de Fundación ${e(c.id)}` : e(nombreDeCaravana(c))}</strong><span>${ESTADO[c.estado ?? 'adjunta']} · lleva ${Math.floor(cargaTotal(c))}${c.capacidad !== undefined ? ` / ${Math.floor(c.capacidad)}` : ''}: ${contenido(c, e)}</span></div>
     ${htmlEscoltaPuesta(c, p, e)}
     <div class="cc-cargar">${cargar}</div>
     ${entregas ? `<div class="cc-entregas">${entregas}</div>` : ''}</div>`;
@@ -114,6 +115,17 @@ export function htmlCaravanasAdjuntas(p: ProyeccionJugador, e: Escapar): string 
     ${enganchadas.length > 0 ? enganchadas.map((c) => htmlEnganchada(p, col, c, e)).join('') : '<p class="mapa-lista-vacia">Ninguna enganchada.</p>'}
     ${idsEnganchadas.length > enganchadas.length ? '<p class="asent-lado-nota">Alguna caravana enganchada no llega en tu proyección.</p>' : ''}
     <p class="faction-error" data-campo="error-caravanas" role="alert"></p>`;
+}
+
+/** Las caravanas de tu columna con su carga y «Cargar» contra el almacén de la plaza `plazaId` (la ventana Almacén, a la puerta o dentro): sin distancia que mirar. Vacío si no hay
+ * ninguna enganchada o la plaza no es de tu Facción. Se cablea con `cablearCaravanasAdjuntas`. */
+export function htmlCaravanasEnPlaza(p: ProyeccionJugador, plazaId: string, e: Escapar): string {
+  const col = p.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === p.heroeId));
+  const enganchadas = (col?.caravanasAdjuntasIds ?? []).flatMap((id) => p.caravanas.find((c) => c.id === id) ?? []);
+  if (!col || enganchadas.length === 0 || conocidos(p).find((a) => a.id === plazaId)?.faccionId !== p.faccionId) return '';
+  return `<div class="alm-caravanas"><strong class="heroe-sub">Caravanas de tu columna</strong>
+    ${enganchadas.map((c) => htmlEnganchada(p, col, c, e, plazaId)).join('')}
+    <p class="faction-error" data-campo="error-caravanas" role="alert"></p></div>`;
 }
 
 export function cablearCaravanasAdjuntas(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar): void {

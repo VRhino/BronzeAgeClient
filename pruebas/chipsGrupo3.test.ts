@@ -56,7 +56,7 @@ describe('5.9 tropa del escalón de la avanzada, en cartas de tropa', () => {
     const html = htmlEleccionDeTropa(proy(), x as never, true, e);
     expect(html).not.toContain('<select');
     expect(grupo(html, 'data-avanzada-tropa="1"')).toEqual({ forma: 'cartas', valores: ['lanceros', 'honderos'], activo: 'honderos' });
-    expect(html).toMatch(/eleccion-icono" aria-hidden="true"><svg/);
+    expect(html).toMatch(/eleccion-icono" aria-hidden="true"><span class="tropa-cuadro[^"]*"[^>]*><svg/);
   });
 });
 
@@ -84,7 +84,7 @@ describe('5.13 héroes en chips con desplazamiento', () => {
   });
 
   test('vetar en la puerta: los que no residen ni están vetados', () => {
-    const a = { id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', heroesFundadoresIds: ['h-1', 'h-2'], vetadosIds: ['h-3'] };
+    const a = { id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', casasCompradas: ['h-1', 'h-2'], vetadosIds: ['h-3'] };
     const html = SUBPESTANA_PUERTA.html({ proyeccion: proy(), asentamiento: a, escapar: e, cargo: 'gobernador', resideAqui: true } as never);
     expect(grupo(html, 'data-campo="vetado"')).toEqual({ forma: 'fila', valores: ['h-4'], activo: 'h-4' });
   });

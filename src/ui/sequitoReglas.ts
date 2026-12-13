@@ -32,6 +32,9 @@ export function juntos(p: ProyeccionJugador, c: ContratoMercenario): boolean {
   return !!yo && yo === sitio(c.ubicacion) && !yo.startsWith('columna:') && !yo.startsWith('avanzada:');
 }
 
+/** ¿Va «Contigo» (orden `unirse` a un héroe, el suyo o el de cualquiera)? Ese no está disponible: solo sale en el Séquito y en la salida/convocatoria, no en escoltas, guarniciones ni en el pool de la plaza. */
+export const estaContigo = (c: ContratoMercenario): boolean => c.orden?.tipo === 'unirse' && c.orden.objetivo?.campo === 'heroeId';
+
 /** Las plazas del Séquito que quedan libres: las del Mando menos los que ya están y las cesiones aceptadas que esperan su batalla. */
 export const plazasLibres = (h: HeroeProyectado): number =>
   Math.max(0, (h.mando?.plazas ?? 1) - (h.sequito?.length ?? 0) - (h.cesiones ?? []).filter((x) => x.aceptada).length);

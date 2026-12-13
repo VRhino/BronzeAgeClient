@@ -4,7 +4,7 @@ import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { grupo, htmlEstadoPie, htmlPoblacionPie, pieza } from './hudPlaza';
 import { textoPausados } from './consumoPausado';
 import { iconoEdificio } from './iconosEdificio';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { ahora, barraAvance, cuentaAtras, medallonNivel, miles } from './juegoVisual';
 import { avanceDeObra } from './panelObras';
 import { nombreDeTropa } from './ejercitos';
@@ -274,7 +274,7 @@ function htmlInteriorPlaza(p: ProyeccionJugador, a: Asentamiento, abierta: boole
     porDueno.set(g.heroeId, m);
   }
   const guarnicion = porDueno.size
-    ? [...porDueno.entries()].map(([h, m]) => `<div class="fplaza-guarnicion"><strong class="guarnicion-dueno">${e(h === p.heroeId ? 'Tuya' : nombreDeHeroe(p, h))}</strong>${[...m.entries()].map(([t, n]) => `<span class="fplaza-tropa" title="${e(`${nombreDeTropa(t)} · ${n} hombres`)}">${iconoTropa(t, 22)}<small>${n}</small></span>`).join('')}</div>`).join('')
+    ? [...porDueno.entries()].map(([h, m]) => `<div class="fplaza-guarnicion"><strong class="guarnicion-dueno">${e(h === p.heroeId ? 'Tuya' : nombreDeHeroe(p, h))}</strong>${[...m.entries()].map(([t, n]) => `<span class="fplaza-tropa" title="${e(`${nombreDeTropa(t)} · ${n} hombres`)}">${tropaConColor(t, { lado: 22 })}<small>${n}</small></span>`).join('')}</div>`).join('')
     : escuadras ? `<p class="legend-note">${escuadras} escuadra(s).</p>` : '<p class="mapa-lista-vacia">Nadie ha dejado tropa en la guarnición.</p>';
   const cupo = a.cupoGuarnicion !== undefined ? `<small>cupo ${a.cupoGuarnicion} pts por héroe</small>` : '';
   const detalle = `<div class="fplaza-detalle">

@@ -105,7 +105,7 @@ function quienReclama(p: ProyeccionJugador, d: DuenoMision): string | null {
   if (!a) return 'La reclama el Gobernador de la plaza.';
   const gobernador = a.cargos?.gobernadorId;
   if (gobernador) return gobernador === p.heroeId ? null : 'La reclama el Gobernador de la plaza.';
-  const reside = [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+  const reside = (a.casasCompradas ?? []).includes(p.heroeId);
   return reside ? null : 'Sin Gobernador, la reclama un residente de la plaza.';
 }
 
@@ -260,7 +260,7 @@ function htmlIndice(p: ProyeccionJugador, abierta: string | undefined, e: Escapa
     const nuevas = s?.nuevas.filter((k) => k.startsWith(`${d}:`) && k !== abierta).length ?? 0;
     const cab = `<span class="diario-grupo-nombre">${nombre}</span>${nuevas ? `<i class="diario-nueva" title="Sin leer">${nuevas}</i>` : ''}<small>${vivas.length}</small>`;
     const cuerpo = `${vivas.map((m) => item(d, m)).join('')}${vacio ? `<p class="diario-vacio">${vacio}</p>` : ''}
-      ${hechas.length ? `<details class="diario-hechas"${hechas.some((m) => claveDe(d, m.id) === abierta) ? ' open' : ''}><summary>Hechas (${hechas.length})</summary>${hechas.map((m) => item(d, m)).join('')}</details>` : ''}`;
+      ${hechas.length ? `<div class="diario-hechas">${plegable(`diario-hechas:${d}`, `Hechas (${hechas.length})`, hechas.map((m) => item(d, m)).join(''))}</div>` : ''}`;
     // Cada grupo se pliega; recuerda cómo lo dejó el jugador mientras dura la sesión.
     return `<div class="diario-grupo">${plegable(`diario:${d}`, cab, cuerpo, true)}</div>`;
   }).join('');

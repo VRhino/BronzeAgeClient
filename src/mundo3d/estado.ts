@@ -89,9 +89,9 @@ export interface EtiquetaEnVista { id: string; posicion: Punto; texto: string; t
  * `muralla`: si tiene muralla (una empezada cuenta), lo que se sabe desde fuera; sin saberlo (recordada), lo de su nivel. */
 export interface PlazaEnVista { id: string; posicion: Punto; radioCiudad: number; color: string; recordada: boolean; nivel: number; muralla?: boolean }
 /** Un pueblo: extractor sobre su nodo o aldea agrícola; la aldea, con su `cultivo` (tanda 69: `trigo`, `vid` u `oliva`) si se sabe. */
-export interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; color: string; cultivo?: string; nivel?: number }
+export interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; color: string; cultivo?: string; nivel?: number; /** Resistencia u ocupación rebelde (orden público, fase 3). */ incidente?: 'resistencia' | 'ocupacion' }
 /** Una avanzada: 1 atalaya, 2 fuerte, 3 ciudadela. */
-export interface AvanzadaEnVista { id: string; posicion: Punto; etapa: number; ruinas: boolean; color: string }
+export interface AvanzadaEnVista { id: string; posicion: Punto; etapa: number; ruinas: boolean; color: string; /** Ocupación rebelde (orden público, fase 3). */ incidente?: 'ocupacion' }
 /** Una obra de mapa a la espera de materiales o ya en marcha (`arrancada`). */
 export interface ObraEnVista { id: string; posicion: Punto; arrancada: boolean; color: string; tipo: string }
 /** Un campamento de mercenarios con su anillo de protección. */
@@ -113,7 +113,7 @@ export interface MundoEnVista {
   obras: ObraEnVista[];
   campamentos: CampamentoEnVista[];
   /** Campamentos de bandidos: solo los que se ven ahora (no tienen memoria). */
-  bandidos: { id: string; posicion: Punto; nivel: number }[];
+  bandidos: { id: string; posicion: Punto; nivel: number; /** Los de descontento (bandera negra). */ rebelde?: true }[];
   alijos: { id: string; posicion: Punto }[];
   /** Batallas de Unity: donde se libran; `propia` = combates en ella. */
   batallas: { id: string; posicion: Punto; propia: boolean }[];
@@ -502,12 +502,12 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   for (const c of campamentos) trazos.push({ puntos: circulo(c.posicion, c.radioProteccion), ancho: ANCHOS.anillo, color: COLOR_ANILLO, bajoNiebla: false, tipo: 'anillo' });
   return {
     plazas,
-    pueblos: (p.pueblos ?? []).map((x) => ({ id: x.id, posicion: x.posicion, aldea: x.tipo === 'aldeaAgricola', color: colorDeMadre(x.madreId, x.propio), cultivo: x.cultivo, nivel: x.nivelAldea })),
-    avanzadas: (p.avanzadas ?? []).map((x) => ({ id: x.id, posicion: x.posicion, etapa: x.etapa, ruinas: x.enRuinas, color: colorDeMadre(x.madreId, x.propia) })),
+    pueblos: (p.pueblos ?? []).map((x) => ({ id: x.id, posicion: x.posicion, aldea: x.tipo === 'aldeaAgricola', color: colorDeMadre(x.madreId, x.propio), cultivo: x.cultivo, nivel: x.nivelAldea, ...(x.incidente ? { incidente: x.incidente.tipo } : {}) })),
+    avanzadas: (p.avanzadas ?? []).map((x) => ({ id: x.id, posicion: x.posicion, etapa: x.etapa, ruinas: x.enRuinas, color: colorDeMadre(x.madreId, x.propia), ...(x.incidente?.tipo === 'ocupacion' ? { incidente: 'ocupacion' as const } : {}) })),
     // la mejora de una aldea no se pinta aparte: la aldea ya está
     obras: (p.obrasDeMapa ?? []).filter((o) => o.tipo !== 'mejoraAldea').map((o) => ({ id: o.id, posicion: o.posicion, arrancada: o.terminaEn !== undefined, color: colorDeMadre(o.madreId, o.propia), tipo: o.tipo })),
     campamentos,
-    bandidos: (p.campamentosBandidos ?? []).map((c) => ({ id: c.id, posicion: c.posicion, nivel: c.nivel })),
+    bandidos: (p.campamentosBandidos ?? []).map((c) => ({ id: c.id, posicion: c.posicion, nivel: c.nivel, ...(c.origen === 'descontento' ? { rebelde: true as const } : {}) })),
     alijos: (p.alijos ?? []).map((a) => ({ id: a.id, posicion: a.posicion })),
     batallas: (p.batallas ?? []).map((b) => ({ id: b.battleId, posicion: b.punto, propia: !!b.ladoPropio })),
     trazos,

@@ -72,6 +72,8 @@ import { cablearListaDiplomacia, cablearPlazasFaccion, elegirFaccion, elegirPiez
 import { cablearAnexion } from './ui/panelAnexion';
 import { cablearFusion } from './ui/panelFusion';
 import { cablearAdmision } from './ui/panelAdmision';
+import { cablearAvisoSaqueo } from './ui/avisoSaqueo';
+import { esSaqueo, impideUnirseASaqueo } from './ui/saqueo';
 import { cablearFichaBatalla, cablearFichaFormacion, formacionesVisibles, htmlFichaBatalla, htmlFichaFormacion } from './ui/panelBatalla';
 import { cablearPanelEjercito, ejercitosDeLaFaccion, htmlEjercitosFaccion, htmlFichaEjercito, htmlPanelEjercito, peticionesNuevas } from './ui/ejercitos';
 import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
@@ -89,6 +91,7 @@ import { cablearProduccionYRecetas, cablearVistaCiudad, confirmarCancelarObra, e
 import { campamentoEnVista } from './ciudad3d/campamento';
 import { puebloEnVista } from './ciudad3d/pueblo';
 import { avanzadaEnVista, svgPlanoAvanzada } from './ciudad3d/avanzada';
+import { dejarDeSeguir, puedeSeguir, quienSigo, seguirA } from './ui/seguir';
 import { almacenDelPie, avanzadaActual, cablearAvanzada, faccionAmiga, htmlParteAvanzada, iconoDeAvanzada, madreDe, nombreDeEtapa, partesDeAvanzada, type ParteAvanzada } from './ui/avanzadas';
 import { ciudadEnVista } from './ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from './ciudad3d/minimapa';
@@ -101,7 +104,7 @@ import { FICHAS_MAPA_EXTRA, SELECTORES_MAPA_EXTRA, SUBPESTANAS_CENTRO_EXTRA, SUB
 import { abrirEleccionClic, cerrarEleccionClic, eleccionClicAbierta, sinRepetir, type ObjetoDelClic } from './ui/eleccionClic';
 import { montarAcceso } from './ui/pantallaAcceso';
 import { montarPartidas } from './ui/pantallaPartidas';
-import { cablearCaravanas, cablearOrdenes, cablearRutas, htmlCaravanas, htmlOrdenes, htmlRutas } from './ui/panelMercado';
+import { cablearCaravanas, cablearOrdenes, cablearRutas, htmlCaravanas, htmlOrdenes, htmlRutas, nombreDeCaravana } from './ui/panelMercado';
 import { cablearReclutamiento, htmlReclutamiento } from './ui/reclutamiento';
 import { peticionesNuevasConv } from './ui/convocatoria';
 import { cablearUnirseDesdePlaza, ejercitosParaUnirse, htmlUnirseDesdePlaza } from './ui/unirseDesdePlaza';
@@ -136,22 +139,25 @@ import { motivosParaCrearFaccion } from './ui/validarFaccion';
 import { nombreDeHeroe } from './ui/nombres';
 import { htmlEstados } from './ui/estados';
 import { htmlFilaProteccion, motivoProtegida } from './ui/proteccionPlaza';
-import { cablearInteriorPueblo, cultivosDesbloqueados, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
+import { cablearInteriorPueblo, cultivosDesbloqueados, fichasDeIncidentes, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
 import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
 import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
+import { campamentosDeDescontento, htmlPestanaOrden } from './ui/ordenPublico';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
 import { cablearTablon, htmlTablon } from './ui/tablon';
+import { estaContigo } from './ui/sequitoReglas';
 import { cablearMercenariosPlaza, htmlMercenariosPlaza, mercenariosQuePidenAtencion, pendientesDeValorar } from './ui/mercenarios';
 import { actualizarSeguimiento, cablearMisiones, elegirPestanaMisiones, htmlListaMisiones, htmlPanelMisiones, misionesPorReclamar, pintarRastreador } from './ui/misiones';
 import { pintarCamino, type AccionCamino } from './ui/caminoPrimeraPlaza';
 import { sitioDeFundacion, type SitioDeFundacion } from './ui/sitioDeFundacion';
 import { aLaPuerta as estaALaPuerta, distanciaAlBorde } from './ui/puerta';
 import { confirmar } from './ui/dialogo';
+import { preguntarPendientes } from './ui/preguntasPendientes';
 import { instalarMenuJugadorMovil } from './ui/menuJugadorMovil';
 import { alrededor, type Zona } from './mundo/zonaMirada';
 import { abrirCarga, cargaAbierta, cargarCatalogoDeCarga, cerrarCarga, type VistaDeCarga } from './ui/pantallaCarga';
@@ -1063,6 +1069,7 @@ function resolverClic(proy: ProyeccionJugador, objetos: readonly ObjetoBajoElCli
 async function marcharAObjetivo(objetivo: Objetivo): Promise<void> {
   const proyeccion = estadoCliente.proyeccionUltima;
   if (!proyeccion) return;
+  dejarDeSeguir(); // una orden del jugador corta el seguimiento
   // Un ejército lo dirige su Líder con sus clics (backend 2026-10-08); una formación sin 3 héroes no se mueve. Si el clic abrió una ficha, no se avisa.
   const mia = miColumna(proyeccion);
   const impide = mia?.formacion ? 'Una formación espera a ser un ejército (hacen falta 3 héroes): no se mueve.' : mia?.tipo === 'ejercito' && mia.liderId !== proyeccion.heroeId ? 'Solo el Líder decide a dónde va el ejército.' : '';
@@ -1106,7 +1113,7 @@ function renderSeleccionMapaCuerpo(): void {
   const batalla = seleccionMapa?.tipo === 'batalla' ? proyeccion?.batallas?.find((b) => b.battleId === seleccionMapa!.id) : undefined;
   if (proyeccion && batalla) {
     cont.hidden = false;
-    if (!pintar(cont, htmlFichaBatalla(proyeccion, batalla, alcanceDeAtaque(proyeccion, batalla.punto).impide, escaparHtml), undefined, claveSeleccion())) return;
+    if (!pintar(cont, htmlFichaBatalla(proyeccion, batalla, esSaqueo(batalla) ? impideUnirseASaqueo(batalla) : alcanceDeAtaque(proyeccion, batalla.punto).impide, escaparHtml), undefined, claveSeleccion())) return;
     cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
     cablearFichaBatalla(cont, proyeccion, batalla, ejecutarYRefrescar, avisoMapa);
     return;
@@ -1122,9 +1129,16 @@ function renderSeleccionMapaCuerpo(): void {
   const ejercito = seleccionMapa?.tipo === 'ejercito' ? proyeccion?.ejercitos.find((x) => x.id === seleccionMapa!.id) : undefined;
   if (proyeccion && ejercito) {
     cont.hidden = false;
-    if (!pintar(cont, htmlFichaEjercito(proyeccion, ejercito, escaparHtml), undefined, claveSeleccion())) return;
+    // «Seguir» (solo cliente) también a un ejército de tu Facción, como a uno ajeno
+    const seguir = puedeSeguir(proyeccion) ? `<button class="btn-secondary" type="button" data-seguir-ejercito>${quienSigo() === ejercito.id ? 'Dejar de seguir' : 'Seguir'}</button>` : '';
+    if (!pintar(cont, `${htmlFichaEjercito(proyeccion, ejercito, escaparHtml)}${seguir}`, undefined, claveSeleccion())) return;
     cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
     cablearPanelEjercito(cont, proyeccion, ejecutarYRefrescar, avisoMapa);
+    cont.querySelector('[data-seguir-ejercito]')?.addEventListener('click', () => {
+      if (quienSigo() === ejercito.id) dejarDeSeguir();
+      else seguirA(ejercito.id, ejercito.liderId ? nombreDeHeroe(proyeccion, ejercito.liderId) : 'el ejército', () => estadoCliente.proyeccionUltima, async (punto) => (await ejecutarComando(estadoCliente.gameIdActivo, 'marcharA', { heroeId: proyeccion.heroeId, objetivo: { tipo: 'punto', punto } })).resultado.ok, avisoMapa, radioDePuerta);
+      renderSeleccionMapa();
+    });
     return;
   }
   const campamento = seleccionMapa?.tipo === 'campamento' ? proyeccion?.campamentosBandidos.find((c) => c.id === seleccionMapa!.id) : undefined;
@@ -1188,14 +1202,14 @@ function renderSeleccionMapaCuerpo(): void {
   if (ataque && protegida) ataque.impide = protegida;
   cont.hidden = false;
   // Lo largo (cómo entra un ejército, qué es atacar) va tras ⓘ; el motivo de una línea de un botón apagado se queda a la vista.
-  const motivoEntrada = !entraEjercito ? '' : !propio ? 'Un ejército solo entra entero en una plaza de su Facción.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.';
+  const motivoEntrada = !entraEjercito ? '' : !propio && !faccionAmiga(proyeccion, asentamiento.faccionId) ? 'Un ejército solo entra entero en una plaza de su Facción o de una aliada.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.';
   const motivoAtaque = ataque ? ataque.impide : '';
   const motivoInspeccion = ataque?.distancia == null ? 'Sal al mundo con tu columna para mirar de cerca.'
     : ataque.distancia > radioDeInspeccion() ? `Acércate: estás a ${ataque.distancia} y se inspecciona a ${radioDeInspeccion()}. Su Facción recibe un aviso.` : '';
   const puerta = puertaDePlaza(proyeccion, asentamiento, { propio, ataque, motivoInspeccion, entraEjercito, soyLider });
   ofrecerVentanas(claveSeleccion(), puerta.ventanas);
   const ayudaPlaza = [
-    entraEjercito && propio && soyLider ? 'Tu ejército entra entero y se desarma: los que residen aquí entran como siempre; los demás, de visita. Si lleva caravanas adjuntas, tienen que ser de esta plaza.' : '',
+    entraEjercito && soyLider && (propio || faccionAmiga(proyeccion, asentamiento.faccionId)) ? 'Tu ejército entra entero y se desarma: los que residen aquí entran como siempre; los demás, de visita. En una plaza aliada, la puerta ha de abrirse a todos sus héroes. Las caravanas adjuntas entran con él, sean de donde sean.' : '',
     ataque && !motivoAtaque ? 'Atacar es asediarla: si cae pasa a tu Facción; si aguanta, quedas herido.' : '',
     motivoAtaque.length > 70 ? motivoAtaque : '',
   ].filter(Boolean).map(escaparHtml).join('<br>');
@@ -1257,9 +1271,9 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
   const aLaPuerta = col !== undefined && estaALaPuerta(p, col.posicionActual, a.posicion);
   const lider = col !== undefined && (col.participantes.length === 1 || col.liderId === p.heroeId);
   // Entrar sale solo cuando se puede (Víctor 2026-11-10): con la columna a la puerta, sin formación, en una plaza que te abre (tuya, aliada o tu residencia);
-  // un ejército, solo en una de tu Facción y por su Líder.
+  // un ejército, en una de tu Facción o aliada y por su Líder (el motor comprueba que la puerta abra a todos sus héroes).
   const abre = x.propio || p.heroe.residenciaId === a.id || faccionAmiga(p, a.faccionId);
-  const puedeEntrar = aLaPuerta && !col?.formacion && (x.entraEjercito ? x.propio && x.soyLider : abre);
+  const puedeEntrar = aLaPuerta && !col?.formacion && (x.entraEjercito ? abre && x.soyLider : abre);
   if (puedeEntrar) acciones.push({ id: 'entrar', etiqueta: x.entraEjercito ? 'Entrar con el ejército' : 'Entrar', icono: '🚪', principal: true });
   // de una aliada o vasalla no se sabe desde fuera si abre su almacén: solo la de tu Facción
   const abreAlmacen = x.propio;
@@ -1658,10 +1672,14 @@ async function fundarAqui(): Promise<void> {
       const explicado = explicarError(codigo);
       throw new ApiError(409, explicado !== codigo ? explicado : respuesta.resultado.detalleError ?? (codigo || 'No se pudo fundar aquí.'));
     }
+    await refrescarDatosJuego(); // fundar te deja DENTRO: el router lleva a la pantalla Asentamiento
+    // Con fundadores que residen en una plaza, la fundación espera a que decidan si se mudan (motor 0.99): el panel enseña la espera.
+    const p = estadoCliente.proyeccionUltima;
+    if (p && miColumna(p)?.fundacionPendienteHasta) { renderPanelRiel(); return; }
     estadoCliente.modoFundacionActivo = false;
     estadoCliente.posicionFundacion = null;
     panelMapaAbierto = null;
-    await refrescarDatosJuego(); // fundar te deja DENTRO: el router lleva a la pantalla Asentamiento
+    renderPanelRiel();
   } catch (err) {
     const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
     if (error) error.textContent = mensajeError(err);
@@ -1810,7 +1828,8 @@ function renderPanelJugador(forzar = false): void {
     return;
   }
   if (panelJugador === 'avisos') {
-    pintar(panel, htmlAvisos(historialDeAvisos(), escaparHtml), () => cablearAvisos(panel, () => renderPanelJugador(), mostrarInforme, () => { panelJugador = null; renderPanelJugador(true); }), panelJugador);
+    const cerrar = (): void => { panelJugador = null; renderPanelJugador(true); };
+    pintar(panel, htmlAvisos(historialDeAvisos(), escaparHtml), () => cablearAvisos(panel, () => renderPanelJugador(), mostrarInforme, cerrar, (punto) => { cerrar(); alternarVistaMapa(true, punto); }), panelJugador);
     return;
   }
   if (panelJugador === 'base') {
@@ -2252,7 +2271,10 @@ function renderPanelRiel(): void {
       <span class="faction-kicker">Fundar asentamiento${!caravana && !enganchada
         ? ayuda('mapa:fundar', 'Una Facción sin plaza la compra en un campamento de mercenarios con el fondo de sus héroes; con plaza, se lanza desde Centro urbano › Fundación. Quien la compra o la lanza la lleva.')
         : enganchada ? ayuda('mapa:fundar', `Se funda donde está ahora tu columna: en tierra firme y llana, fuera del bosque cerrado y de la orilla del río, fuera del territorio de otra plaza, a ${distanciasDeFundar().plazas} o más de cualquier plaza y a ${distanciasDeFundar().campamentos} o más de cualquier campamento de mercenarios. El aro de la zona sale verde donde se puede y rojo donde no; los círculos rojos son donde no se funda.`) : ''}</span>
-      ${!caravana && !enganchada
+      ${columna?.fundacionPendienteHasta && columna.fundacionPendienteHasta > proyeccion.instante
+        ? `<p class="fundacion-gate ok">Fundando: cada fundador que vive en otra plaza decide si se muda. Quedan ${Math.ceil((columna.fundacionPendienteHasta - proyeccion.instante) / 1000)} s; la columna espera parada.</p>
+          ${esLider ? '<button id="btn-cancelar-fundacion" class="btn-secondary" type="button">Cancelar la fundación</button>' : ''}`
+        : !caravana && !enganchada
         ? '<p>Se funda con una Caravana de Fundación.</p>'
         : enganchada && !esLider
           ? `<p>Tu ejército lleva la Caravana de Fundación. Funda su Líder, ${escaparHtml(nombreDeHeroe(proyeccion, columna!.liderId!))}, donde esté la columna.</p>`
@@ -2268,6 +2290,11 @@ function renderPanelRiel(): void {
       <p id="mapa-fundar-error" class="faction-error" role="alert"></p>`;
     pintar(panel, htmlFundar, () => {
       panel.querySelector('#btn-fundar-aqui')?.addEventListener('click', () => void fundarAqui());
+      panel.querySelector('#btn-cancelar-fundacion')?.addEventListener('click', async () => {
+        const mensaje = await ejecutarYRefrescar('cancelarFundacionPendiente', { heroeId: proyeccion.heroeId });
+        const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
+        if (error) error.textContent = mensaje ?? '';
+      });
       panel.querySelector('#btn-enganchar-caravana')?.addEventListener('click', async () => {
         const mensaje = await ejecutarYRefrescar('adjuntarCaravana', { ejercitoId: columna?.id, caravanaId: caravana?.id, heroeId: proyeccion.heroeId });
         const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
@@ -2540,7 +2567,7 @@ let editandoNombrePlaza = false;
 
 /** ¿Resides en la plaza donde estás? (fundadores y quienes compraron casa: así lo cuenta la proyección). */
 function resideEnLaPlaza(p: ProyeccionJugador, a: Asentamiento): boolean {
-  return [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId);
+  return (a.casasCompradas ?? []).includes(p.heroeId);
 }
 
 /**
@@ -2677,7 +2704,8 @@ function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamient
   if (v === 'ejercito') return !ajena && ejercitosParaUnirse(p, a).length > 0;
   if (v === 'aedas') return hayAedasEnPlaza(p, a);
   // con mercenarios en la plaza o, ya sin ellos, mientras quede un contrato acabado por valorar (se valora en esta ventana)
-  if (v === 'mercenarios') return !ajena && ((a.contratos?.length ?? 0) > 0 || pendientesDeValorar(p, false) > 0);
+  // (o con Taberna activa: ahí se contrata el tablón de la región)
+  if (v === 'mercenarios') return !ajena && ((a.contratos ?? []).some((c) => !estaContigo(c)) || pendientesDeValorar(p, false) > 0 || tabernaActiva(a));
   // la Armería activa: lo dice la plaza (`armeriaActiva`, también la ajena) o, si no llega, sus edificios
   if (v === 'armeria') return Boolean(a.armeriaActiva) || a.edificios.some((e) => e.tipo === 'armeria' && e.estado === 'activo');
   // de visita en una plaza ajena, Territorio solo sale si hay algo que ver (su zona con nodos, pueblos o avanzadas a la vista)
@@ -2861,8 +2889,32 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
     case 'estado': {
       // las raciones, cómo come la plaza, la despensa y pausar el consumo (Víctor, 2026-12-02 y 2026-12-05). 0.251.1 (Víctor 2026-12-07): dos
       // pestañas, Consumo y Mantenimiento (esta, si la plaza paga); cómo come y la despensa a la izquierda, las raciones a la derecha; se pausa tocando el alimento
-      const subs: [string, string][] = a.mantenimiento ? [['consumo', 'Consumo'], ['mantenimiento', 'Mantenimiento']] : [];
+      // 0.261.18: y Orden, si llega el orden público de la plaza
+      const subs: [string, string][] = a.mantenimiento || a.ordenPublico ? [['consumo', 'Consumo'], ...(a.mantenimiento ? [['mantenimiento', 'Mantenimiento'] as [string, string]] : []), ...(a.ordenPublico ? [['orden', 'Orden'] as [string, string]] : [])] : [];
       const sub = elegir(subs);
+      if (sub === 'orden') {
+        return {
+          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a), fichasDeIncidentes(p, a)),
+          cablear: () => {
+            cuerpo.querySelectorAll<HTMLButtonElement>('[data-orden-recuperar]').forEach((b) => b.addEventListener('click', () => {
+              const id = b.dataset.ordenRecuperar!;
+              b.disabled = true;
+              void ejecutarYRefrescar('recuperarEstructura', { heroeId: p.heroeId, ...(id.startsWith('av-') ? { avanzadaId: id } : { puebloId: id }) }).then((m) => { b.disabled = false; if (m) mostrarAviso(m, true); });
+            }));
+            cuerpo.querySelectorAll<HTMLElement>('[data-orden-ir]').forEach((b) => b.addEventListener('click', () => {
+            const [ventana, destino] = b.dataset.ordenIr!.split(':') as [VentanaPlaza | 'mapa', string];
+            if (ventana === 'mapa') {
+              const pr = estadoCliente.proyeccionUltima;
+              const donde = (pr?.campamentosBandidos.find((c) => c.id === destino) ?? pr?.pueblos?.find((x) => x.id === destino) ?? pr?.avanzadas?.find((x) => x.id === destino))?.posicion;
+              if (donde) { abrirVentanaPlaza(null); alternarVistaMapa(true, donde); }
+              return;
+            }
+            subDeVentana[ventana] = destino;
+            abrirVentanaPlaza(ventana);
+          }));
+          },
+        };
+      }
       if (sub === 'mantenimiento') return { titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlMantenimiento(a, escaparHtml), cablear: () => undefined };
       return {
         titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa',
@@ -2873,19 +2925,19 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
         },
       };
     }
-    case 'mercenarios':
-      return { ...base, ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
+    case 'mercenarios': {
+      // «Contratar» (el tablón de los campamentos de la región, con Taberna activa) y «Mercenarios» (los de la plaza)
+      const subs: [string, string][] = tabernaActiva(a) ? [['contratar', 'Contratar'], ['mercenarios', 'Contratados']] : [];
+      const repintar = (): void => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); };
+      if (elegir(subs) === 'contratar') {
+        return { ...base, subs, sub: 'contratar', ancho: 'completa', html: htmlMercenariosDeRegion(p, a, escaparHtml), cablear: () => cablearMercenariosDeRegion(cuerpo, ejecutarYRefrescar, repintar) };
+      }
+      return { ...base, subs, sub: subs.length ? 'mercenarios' : '', ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, repintar, (texto, centro, alElegir) => selectorDePunto.abrir?.(texto, centro, undefined, alElegir)) };
+    }
     case 'reclutamiento':
       return { ...base, ancho: 'completa', html: htmlReclutamiento(p, a, escaparHtml, renderPanelEdificios), cablear: () => cablearReclutamiento(cuerpo, p, a, ejecutarYRefrescar, renderPanelEdificios) };
-    case 'taberna': {
-      // la taberna de una plaza propia con Taberna activa enseña además el tablón de los campamentos de su región (tanda 69)
-      const subs: [string, string][] = !ajena && tabernaActiva(a) ? [['intel', 'Intel'], ['mercenarios', 'Mercenarios de la región']] : [];
-      const repintarTaberna = (): void => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); };
-      if (elegir(subs) === 'mercenarios') {
-        return { ...base, subs, sub: 'mercenarios', ancho: 'completa', html: htmlMercenariosDeRegion(p, a, escaparHtml), cablear: () => cablearMercenariosDeRegion(cuerpo, ejecutarYRefrescar, repintarTaberna) };
-      }
-      return { ...base, subs, sub: subs.length ? 'intel' : '', ancho: 'completa', html: renderPanelIntel(p, escaparHtml), cablear: () => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, repintarTaberna) };
-    }
+    case 'taberna':
+      return { ...base, ancho: 'completa', html: renderPanelIntel(p, escaparHtml), cablear: () => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
     case 'mercado': {
       if (ajena) {
         // las órdenes abiertas de la plaza, que se toman con el carro de tu columna (`comerciarEnPlaza`), como desde su ficha en el mapa
@@ -2993,6 +3045,11 @@ function renderPieDePlaza(): void {
     const estado = pie.querySelector<HTMLElement>('[data-abrir-estado]');
     estado?.addEventListener('click', () => alternarVentanaPlaza('estado'));
     estado?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarVentanaPlaza('estado'); } });
+    // la placa de Orden abre la pestaña Orden del Estado
+    const orden = pie.querySelector<HTMLElement>('[data-abrir-orden]');
+    const abrirOrden = (): void => { subDeVentana.estado = 'orden'; abrirVentanaPlaza('estado'); };
+    orden?.addEventListener('click', abrirOrden);
+    orden?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirOrden(); } });
   }, 'pie');
 }
 
@@ -3458,6 +3515,10 @@ async function refrescarDatosJuego(): Promise<void> {
       mostrarAviso(`${nombreDeHeroe(respuesta, x.heroeId)} pide unirse a tu ejército: ${Math.max(0, Math.ceil((x.expiraEn - respuesta.instante) / 1000))} s para contestar (botón ⚑ del mapa).`, true);
     }
     actualizarSeguimiento(respuesta, (texto) => mostrarAviso(texto));
+    preguntarPendientes(respuesta, (id) => nombreDeHeroe(respuesta, id), (id) => {
+      const c = respuesta.caravanas.find((x) => x.id === id);
+      return c ? `«${nombreDeCaravana(c)}»` : 'una caravana de tu columna';
+    }, ejecutarYRefrescar);
     repostarAlEntrar(respuesta);
     fijarCanalesTiempoReal(canalesDe(respuesta));
     void avisarDeEventos(estadoCliente.gameIdActivo, respuesta.version);
@@ -3754,6 +3815,10 @@ function arrancar(): void {
   alEventoTiempoReal(alEventoDelServidor);
   alTickDeMundo(alEventoDelServidor); // el tick del reloj de mundo avisa de que hay que pedir la proyección (backend 4e037c4)
   alLlegarInforme(mostrarInforme);
+  cablearAvisoSaqueo({
+    unirse: (battleId) => ejecutarYRefrescar('unirseABatalla', { heroeId: estadoCliente.proyeccionUltima!.heroeId, battleId }),
+    cancelar: (battleId) => ejecutarYRefrescar('cancelarBatalla', { battleId }), escapar: escaparHtml,
+  });
   alSesionReemplazada(mostrarSesionReemplazada);
   alBatallaAsignada(alAsignarBatalla);
   alCambiarAvisos(() => renderPanelJugador());

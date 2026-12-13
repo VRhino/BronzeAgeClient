@@ -4,7 +4,7 @@ import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, CampamentoMercenarios, ContratoMercenario } from '../src/tiposDominio';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
-const { htmlLugares, htmlMercenariosPlaza, htmlSelect, htmlTablonMercenarios, objetivosPropios, porCercania } = await import('../src/ui/mercenarios');
+const { htmlMercenariosPlaza, htmlSelect, htmlTablonMercenarios, objetivosPropios, porCercania } = await import('../src/ui/mercenarios');
 const { pintarLoQueDecides } = await import('../src/ui/mercenarioDecide');
 const { htmlSeccionCampamento } = await import('../src/ui/pantallaCampamento');
 
@@ -52,6 +52,19 @@ describe('5.5: pagar con', () => {
     expect(h).toContain('<small>🪙 300</small>');
     expect(h).not.toContain('<select');
   });
+  test('para ti desde la taberna: el vale paga la firma; pagando con el almacén de la plaza «Para mí» no se ofrece (fallo de Víctor, 2026-12-11)', () => {
+    const region = (pagarCon: string) => ({ plaza: { posicion: { x: 0, y: 0 } }, fuentes: [
+      ...(pagarCon === 'vale' ? [{ pagarCon: 'vale', nombre: 'tu vale de 3 días', saldo: 1, enMonedas: false, vale: 3 }] : []),
+      { pagarCon: 'almacenPlaza', nombre: 'el almacén de la plaza', saldo: 3000, enMonedas: false }, { pagarCon: 'monedas', nombre: 'tus monedas', saldo: 5000, enMonedas: true }] });
+    const conVale = htmlTablonMercenarios(proy(), tablon as never, e, undefined, region('vale') as never);
+    expect(conVale).toContain('data-merc-trabajo="servicio_personal"');
+    expect(conVale).toContain('gratis con tu vale');
+    const conAlmacen = htmlTablonMercenarios(proy(), tablon as never, e, undefined, region('almacenPlaza') as never);
+    expect(conAlmacen).not.toContain('data-merc-trabajo="servicio_personal"');
+    const tarifas = conAlmacen.slice(conAlmacen.indexOf('merc-tarifas'), conAlmacen.indexOf('merc-tarifas') + 600);
+    expect(tarifas).toContain('🪙');
+    expect(tarifas).not.toContain('💰');
+  });
   test('el mercado del campamento: almacén o carro, con su oro', () => {
     const p = proy();
     p.heroe.ubicacion = { tipo: 'mercenarios', campamentoId: 'camp-1' } as never;
@@ -65,10 +78,16 @@ describe('5.5: pagar con', () => {
 });
 
 describe('la ventana de la plaza', () => {
-  test('5.6: la prórroga, días y pago en chips', () => {
+  test('5.6: la prórroga, días y pago en chips (se abren con el botón «Prorrogar»)', async () => {
     const p = proy(['gobernador@as-1']);
     p.heroe.monedas = 700;
-    const h = htmlMercenariosPlaza(p, plaza('as-1', 0, [contrato('heroe-5', { venceEn: 86_400_000, plazoDias: 3 })]), e);
+    const a = plaza('as-1', 0, [contrato('heroe-5', { venceEn: 86_400_000, plazoDias: 3 })]);
+    const oyentes: (() => void)[] = [];
+    const boton = { dataset: { mercProrrogarAbrir: 'heroe-5' }, addEventListener: (_: string, f: () => void) => oyentes.push(f) };
+    (await import('../src/ui/mercenarios')).cablearMercenariosPlaza({ querySelector: () => null, querySelectorAll: (s: string) => (s === '[data-merc-prorrogar-abrir]' ? [boton] : []) } as never, p, a, async () => null, () => undefined);
+    oyentes[0]!();
+    const h = htmlMercenariosPlaza(p, a, e);
+    oyentes[0]!();
     expect(chips(h, 'data-merc-prorroga="heroe-5"')).toEqual(['1', '3', '7']);
     expect(chips(h, 'data-merc-prorroga-pago="heroe-5"')).toEqual(['', 'monedas']);
     expect(h).not.toContain('<select');
@@ -94,9 +113,6 @@ describe('5.14: objetivos y lugares por cercanía', () => {
     const h = htmlSelect('data-merc-objetivo="defender"', porCercania(p, objetivosPropios(p).plazas), e);
     expect(chips(h, 'data-merc-objetivo="defender"')).toEqual(['asentamientoId:as-1', 'asentamientoId:as-cerca', 'asentamientoId:as-lejos']);
     expect(h).toContain('<small>a 10 u</small>');
-  });
-  test('lugares de «Ir a» (barra y Séquito): «Donde estás» y luego por cercanía; el valor es el punto', () => {
-    expect(chips(htmlLugares('data-seq-lugar', p, objetivosPropios(p).plazas, e), 'data-seq-lugar')).toEqual(['0,0', '0,0', '10,0', '50,0']);
   });
   test('sin opciones, el input vacío y la nota', () => {
     expect(htmlSelect('data-merc-ceder-a="x"', [], e, 'Nadie')).toBe('<input type="hidden" data-merc-ceder-a="x" value="" /><small class="asent-lado-nota">Nadie</small>');

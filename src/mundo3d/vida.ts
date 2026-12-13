@@ -17,7 +17,8 @@ export const HUMO = { bocanadas: 8, vida: 10, alto: 3, tamano: 0.24, viento: [0.
 export const AVES = { celda: 24, anillo: 2, parte: 0.35, envergadura: 0.22 };
 
 /** De dónde sale humo: las plazas que se ven (más columnas cuanto más nivel), los pueblos, las avanzadas en pie desde el fuerte y los
- * campamentos (de mercenarios y de bandidos, su fuego). Cada columna en un sitio fijo del asentamiento. */
+ * campamentos (de mercenarios y de bandidos, su fuego); un pueblo en resistencia o una estructura ocupada, una columna más (sus hogueras).
+ * Cada columna en un sitio fijo del asentamiento. */
 export function chimeneas(m: MundoEnVista): Punto[] {
   const out: Punto[] = [];
   const alrededor = (c: Punto, n: number, r0: number, r1: number) => {
@@ -27,8 +28,8 @@ export function chimeneas(m: MundoEnVista): Punto[] {
     }
   };
   for (const p of m.plazas) if (!p.recordada) alrededor(p.posicion, Math.min(4, 1 + p.nivel), p.radioCiudad * MUNDO3D.maqueta * 0.2, p.radioCiudad * MUNDO3D.maqueta * 0.6);
-  for (const p of m.pueblos) alrededor(p.posicion, 1, 0.15 * MUNDO3D.pueblo, 0.4 * MUNDO3D.pueblo);
-  for (const a of m.avanzadas) if (!a.ruinas && a.etapa >= 2) alrededor(a.posicion, 1, 0.15 * MUNDO3D.avanzada, 0.3 * MUNDO3D.avanzada);
+  for (const p of m.pueblos) alrededor(p.posicion, p.incidente ? 2 : 1, 0.15 * MUNDO3D.pueblo, 0.4 * MUNDO3D.pueblo);
+  for (const a of m.avanzadas) if (!a.ruinas && (a.etapa >= 2 || a.incidente)) alrededor(a.posicion, a.incidente ? 2 : 1, 0.15 * MUNDO3D.avanzada, 0.3 * MUNDO3D.avanzada);
   for (const c of m.campamentos) out.push(c.posicion);
   for (const b of m.bandidos) out.push(b.posicion);
   return out;

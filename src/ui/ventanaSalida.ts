@@ -13,23 +13,24 @@
 // con «Guardar loadout», dejar el cambio en el loadout elegido. Sin guardarlo vale solo para esta salida. De visita no hay nada que elegir: los espacios
 // enseñan lo que lleva la columna. Con un ejército en preparación se reparte igual: integrantes a la izquierda, tu carro a la derecha y tu tropa abajo.
 import type { ProyeccionJugador } from '../apiCliente';
+import { capacidadDeCarga } from '../apiCliente';
 import type { Asentamiento, AvanzadaDeMapa, CampamentoMercenarios, Escuadron, PuebloDeMapa } from '../tiposDominio';
 import { nombreDeEtapa } from './avanzadas';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { ayuda } from './ayuda';
 import { chipLiderazgo } from './liderazgo';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { miColumna } from './ejercitos';
 import { pintar } from './repintado';
 import { mostrar as mostrarAviso } from './avisos';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
 import { htmlEleccion } from './eleccion';
-import { cablearPreparacion, htmlPreparacion } from './convocatoria';
+import { cablearPreparacion, escuadrasDeMiColumna, htmlPreparacion } from './convocatoria';
 import { actualizarConvocatorias, cablearSalidaComoEjercito, htmlSalidaComoEjercito } from './salidaComoEjercito';
 import { cablearCarro, htmlCarro, type Ejecutar } from './panelCarro';
+import { cablearCaravanasAdjuntas, htmlCaravanasEnPlaza } from './caravanasAdjuntas';
 import { htmlLineaVelocidad, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, type VelocidadEstimada } from './velocidadColumna';
 import { velocidadEstimadaDeColumna } from '../mundo/tiempoDeMarcha';
-import { faccionConPlaza } from './caminoPrimeraPlaza';
 import { ICONO_CARRETA } from './juegoVisual';
 import { estadoCliente } from './estadoCliente';
 import { nombreDeCampamento } from '../mundo/analisisCampamento';
@@ -71,6 +72,9 @@ function tropaDe(p: ProyeccionJugador, l: LugarDeSalida): Escuadron[] {
   return h.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && (!columna || s.contenedor.ejercitoId === columna.id));
 }
 
+/** Donde se elige, las escuadras que ya van en tu columna retenida: salen contigo aunque no elijas ninguna, no se quitan y cuentan para el Liderazgo (motor, `validar_salida`). */
+const yaVan = (p: ProyeccionJugador, l?: LugarDeSalida): Escuadron[] => (!l || seElige(p, l) ? escuadrasDeMiColumna(p) : []);
+
 /** Las escuadras de un loadout que están aquí; si el loadout no tiene ninguna, todas. */
 function idsDelLoadout(p: ProyeccionJugador, loadoutId: string | null, disponibles: Escuadron[]): string[] {
   const l = p.heroe.loadouts.find((x) => x.id === loadoutId);
@@ -78,9 +82,9 @@ function idsDelLoadout(p: ProyeccionJugador, loadoutId: string | null, disponibl
   return queCaben(p, disponibles.filter((s) => l.squadIds.includes(s.id))).map((s) => s.id);
 }
 
-/** De una lista, en orden, las que caben en el Liderazgo del héroe: la que se pasaría no entra (y las siguientes que sí quepan, sí). */
+/** De una lista, en orden, las que caben en el Liderazgo del héroe (menos lo que ya viene en tu columna): la que se pasaría no entra (y las siguientes que sí quepan, sí). */
 function queCaben(p: ProyeccionJugador, lista: Escuadron[]): Escuadron[] {
-  let libre = p.heroe.liderazgoBase;
+  let libre = p.heroe.liderazgoBase - liderazgoDe(yaVan(p));
   return lista.filter((s) => { if (s.costeLiderazgo > libre) return false; libre -= s.costeLiderazgo; return true; });
 }
 
@@ -111,17 +115,17 @@ const liderazgoDe = (lista: Escuadron[]): number => lista.reduce((t, s) => t + s
 function excesoDeLiderazgo(p: ProyeccionJugador, l: LugarDeSalida): number | null {
   if (!seElige(p, l)) return null;
   const disponibles = tropaDe(p, l);
-  const usado = liderazgoDe(prepararEleccion(p, l).ids.flatMap((id) => disponibles.filter((s) => s.id === id)));
+  const usado = liderazgoDe(yaVan(p, l)) + liderazgoDe(prepararEleccion(p, l).ids.flatMap((id) => disponibles.filter((s) => s.id === id)));
   return usado > p.heroe.liderazgoBase ? usado : null;
 }
 const avisoExceso = (usado: number, tope: number): string => `Te pasas de Liderazgo (${usado} / ${tope}): quita escuadras para poder salir.`;
 
-function htmlHueco(s: Escuadron, quitar: boolean, e: Escapar): string {
+function htmlHueco(s: Escuadron, quitar: boolean, e: Escapar, yaViene = false): string {
   // Con `quitar`, tocar la escuadra elegida la quita de la salida (antes era una ✕ pequeña en la esquina).
   const gesto = quitar ? ` quitable" role="button" tabindex="0" data-salida-quitar="${e(s.id)}` : '';
-  return `<div class="salida-hueco lleno${gesto}" title="${e(`${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel}${quitar ? ' · toca para quitarla de esta salida' : ''}`)}">
-    <span class="salida-hueco-icono">${iconoTropa(s.tropaId, 34)}</span>
-    <span class="salida-hueco-nombre">${e(s.nombre)}</span>
+  return `<div class="salida-hueco lleno${gesto}" title="${e(`${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel}${quitar ? ' · toca para quitarla de esta salida' : ''}${yaViene ? ' · ya viene contigo, en tu columna' : ''}`)}">
+    <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span>
+    <span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
     <small>${s.cantidad} hombres ${chipLiderazgo(s)}</small>
   </div>`;
 }
@@ -137,15 +141,18 @@ function htmlTropa(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
   const editable = seElige(p, l);
   const sel = editable ? prepararEleccion(p, l) : null;
   const elegidas = sel ? sel.ids.map((id) => disponibles.find((s) => s.id === id)!).filter(Boolean) : disponibles;
-  const usado = liderazgoDe(elegidas);
+  const fijas = yaVan(p, l);
+  const usado = liderazgoDe(fijas) + liderazgoDe(elegidas);
   const libre = h.liderazgoBase - usado;
   const candidatas = editable ? disponibles.filter((s) => !sel!.ids.includes(s.id)) : [];
   const caben = candidatas.filter((s) => s.costeLiderazgo <= libre);
-  const espacios = Math.max(ESPACIOS, elegidas.length + (caben.length > 0 ? 1 : 0));
+  const puestas = fijas.length + elegidas.length;
+  const espacios = Math.max(ESPACIOS, puestas + (caben.length > 0 ? 1 : 0));
   const huecos = Array.from({ length: espacios }, (_, i) => {
-    const s = elegidas[i];
+    if (i < fijas.length) return htmlHueco(fijas[i]!, false, e, true);
+    const s = elegidas[i - fijas.length];
     if (s) return htmlHueco(s, editable, e);
-    if (editable && i === elegidas.length && candidatas.length > 0) {
+    if (editable && i === puestas && candidatas.length > 0) {
       return `<button class="salida-hueco mas${sel!.eligiendo ? ' activo' : ''}" type="button" data-salida-mas title="Añadir una escuadra" aria-label="Añadir una escuadra">+</button>`;
     }
     return '<div class="salida-hueco vacio"></div>';
@@ -153,7 +160,7 @@ function htmlTropa(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
   const lista = editable && sel!.eligiendo && candidatas.length > 0
     ? `<div class="salida-elegir">${candidatas.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return `<button class="salida-candidata" type="button" data-salida-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${iconoTropa(s.tropaId, 26)}<span><strong>${e(s.nombre)}</strong><small>${s.cantidad} hombres · ${s.costeLiderazgo} de Liderazgo</small></span></button>`;
+      return `<button class="salida-candidata" type="button" data-salida-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
     }).join('')}</div>`
     : '';
   const loadouts = editable && h.loadouts.length > 0
@@ -161,7 +168,8 @@ function htmlTropa(p: ProyeccionJugador, l: LugarDeSalida, e: Escapar): string {
       <button class="btn-secondary salida-guardar" type="button" data-salida-guardar${libre < 0 ? ' disabled title="Te pasas de Liderazgo"' : cambiado(p, l) ? '' : ' disabled title="La tropa elegida ya es la del loadout"'}>Guardar loadout</button>`
     : '';
   const nota = editable
-    ? (disponibles.length === 0 ? `<p class="asent-lado-nota">${l.tipo === 'residencia' ? 'No tienes tropa libre en la plaza (la de guarnición no sale). Puedes salir solo.' : 'No tienes tropa en el campamento. Puedes salir solo.'}</p>` : '')
+    ? (fijas.length > 0 ? '<p class="asent-lado-nota">Las escuadras de tu columna ya vienen contigo y no se quitan.</p>' : '')
+      + (disponibles.length === 0 && fijas.length === 0 ? `<p class="asent-lado-nota">${l.tipo === 'residencia' ? 'No tienes tropa libre en la plaza (la de guarnición no sale). Puedes salir solo.' : 'No tienes tropa en el campamento. Puedes salir solo.'}</p>` : '')
     : `<p class="asent-lado-nota">${elegidas.length ? 'Sales con la columna con la que entraste, tal cual.' : 'Tu columna no lleva escuadras.'}</p>`;
   return `${htmlLineaVelocidad(velocidadDeSalida(p, l), e)}
     <div class="salida-tropa-cab">
@@ -181,7 +189,7 @@ function velocidadDeSalida(p: ProyeccionJugador, l: LugarDeSalida): VelocidadEst
   }
   const disponibles = tropaDe(p, l);
   const ids = seElige(p, l) ? prepararEleccion(p, l).ids : disponibles.map((s) => s.id);
-  const tropa = ids.flatMap((id) => disponibles.filter((s) => s.id === id && s.cantidad > 0)).map((s) => piezaDeTropa(s.tropaId));
+  const tropa = [...yaVan(p, l), ...ids.flatMap((id) => disponibles.filter((s) => s.id === id && s.cantidad > 0))].map((s) => piezaDeTropa(s.tropaId));
   return velocidadDePiezas(teLaLlevas(p, l) ? [...tropa, piezaDeFundacion()] : tropa);
 }
 
@@ -205,16 +213,18 @@ const seCarga = (p: ProyeccionJugador, l: LugarDeSalida): boolean => seElige(p, 
 
 /** El carro: lo que cargas (donde se elige) o lo que lleva la columna (de visita). */
 function htmlCarga(p: ProyeccionJugador, l: LugarDeSalida, valores: Record<string, number>, e: Escapar): string {
-  if (intercambia(p, l)) return htmlCarro(p, e, false, true, false, false);
+  // las caravanas enganchadas a tu columna se cargan del almacén de esta plaza, como en la ventana Almacén
+  const caravanas = l.tipo === 'residencia' || l.tipo === 'plazaAjena' ? htmlCaravanasEnPlaza(p, l.asentamiento.id, e) : '';
+  if (intercambia(p, l)) return htmlCarro(p, e, false, true, false, false) + caravanas;
   if (l.tipo === 'residencia') {
     const almacen = Object.fromEntries(Object.entries(l.asentamiento.almacen ?? {}).map(([r, v]) => [r, v.cantidad]));
-    return htmlCargaDeSalida(almacen, 'el almacén de la plaza', e, p.heroe.carro, valores);
+    return htmlCargaDeSalida(almacen, 'el almacén de la plaza', e, p.heroe.carro, valores) + caravanas;
   }
   if (resideEnCampamento(p, l)) return htmlCargaDeSalida(p.heroe.almacenPersonal ?? {}, 'tu almacén personal', e, p.heroe.carro, valores);
   const columna = miColumna(p);
   const carga = Object.entries(columna?.suministro ?? {}).filter(([, n]) => n >= 1);
   const total = Math.floor(carga.reduce((t, [, n]) => t + n, 0));
-  return `<strong class="heroe-sub">Carro de tu columna${columna?.capacidadCarga ? ` <span>${total} / ${Math.floor(columna.capacidadCarga)}</span>` : ''}</strong>
+  return `<strong class="heroe-sub">Carro de tu columna${columna ? ` <span>${total} / ${Math.floor(capacidadDeCarga(columna, p.caravanas))}</span>` : ''}</strong>
     ${carga.length ? carga.map(([r, n]) => `<div class="carro-fila"><span>${RECURSO_ICONO[r] ?? '📦'} ${e(RECURSO_NOMBRE[r] ?? r)}</span><strong>${Math.floor(n)}</strong></div>`).join('') : '<p class="asent-lado-nota">Vacío.</p>'}`;
 }
 
@@ -224,11 +234,11 @@ function caravanaQueEspera(p: ProyeccionJugador, l: LugarDeSalida) {
   return p.caravanas.find((x) => x.tipo === 'construccion' && x.estado === 'disponible' && x.origenCampamentoId === l.campamento.id && x.faccionId === p.faccionId);
 }
 
-/** ¿Te la llevas? Sin tocarlo, sí si tu Facción va a por su primera plaza (Víctor, 2026-11-22: era un cepo, una columna personal no la lleva). */
+/** ¿Te la llevas? Sin tocarlo, sí: sale como ejército, el único que la lleva (decisión del autor; antes solo si tu Facción iba a por su primera plaza). */
 let llevarCaravana: { clave: string; si: boolean } | null = null;
 function teLaLlevas(p: ProyeccionJugador, l: LugarDeSalida): boolean {
   if (!caravanaQueEspera(p, l)) return false;
-  if (llevarCaravana?.clave !== claveDe(l)) llevarCaravana = { clave: claveDe(l), si: !faccionConPlaza(p) };
+  if (llevarCaravana?.clave !== claveDe(l)) llevarCaravana = { clave: claveDe(l), si: true };
   return llevarCaravana.si;
 }
 
@@ -306,6 +316,7 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
     if (seCarga(p, l)) cablearCargaDeSalida(raiz);
     cablearCaravanasDeSalida(raiz, p, l, ejecutar, avisar, repintar);
     if (intercambia(p, l)) cablearCarro(raiz, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; }, p.heroeId);
+    cablearCaravanasAdjuntas(raiz, p, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; });
     const sel = seElige(p, l) ? prepararEleccion(p, l) : null;
     raiz.querySelector('[data-salida-mas]')?.addEventListener('click', () => { if (sel) { sel.eligiendo = !sel.eligiendo; repintar(); } });
     raiz.querySelectorAll<HTMLButtonElement>('[data-salida-anadir]').forEach((b) => b.addEventListener('click', () => {
@@ -336,13 +347,9 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
       if (!sel || !loadout) return;
       const motivo = bloqueo();
       if (motivo) { avisar(motivo); return; }
-      // Las escuadras del loadout que no están aquí (en guarnición, escoltando…) se quedan en él, si siguen siendo del héroe: un loadout viejo
-      // puede guardar escuadras que ya no tiene (tropa prestada que se devolvió), y el motor rechaza el loadout entero por ellas.
-      const aqui = new Set(tropaDe(p, l).map((s) => s.id));
-      const suyas = new Set(p.heroe.escuadrones.map((s) => s.id));
-      const squadIds = [...loadout.squadIds.filter((id) => !aqui.has(id) && suyas.has(id)), ...sel.ids];
+      // Un loadout guardado desde aquí lleva solo las escuadras de aquí: las de fuera (guarnición, escolta) sumarían al Liderazgo y el motor lo rechazaría.
       boton.disabled = true;
-      const mensaje = await ejecutar('guardarLoadout', { loadoutId: loadout.id, displayName: loadout.displayName, squadIds });
+      const mensaje = await ejecutar('guardarLoadout', { loadoutId: loadout.id, displayName: loadout.displayName, squadIds: sel.ids });
       if (mensaje) { boton.disabled = false; avisar(mensaje); }
       else mostrarAviso(`Loadout «${loadout.displayName}» guardado.`);
     });

@@ -282,11 +282,16 @@ export interface Asentamiento {
   politicasActivas?: { id: string; politicaId: string; cargo: string; activadaEn: number; expiraEn: number }[];
   /** Instante de mundo en que esta plaza creó su última caravana (de Fundación o comercial): arranca el cooldown compartido. */
   ultimaCaravanaCreadaEn?: number;
-  /** Espacio de comercio de la plaza en unidades: lo apartado por sus órdenes y lo que da su Mercado (1.000, 3.000 o 5.000). */
+  /** Espacios de comercio de la plaza en unidades, dos espejo: lo apartado por sus ventas (mercancía), por sus compras (oro) y lo que da su Mercado a cada uno (1.000, 3.000 o 5.000). */
   espacioComercioUsado?: number;
+  espacioComercioOroUsado?: number;
   espacioComercioTotal?: number;
   /** Carros sin caravana en la plaza (con su animal), por su posición; siguen contando en el cupo de carros. */
   carrosLibres?: NonNullable<Caravana['carros']>;
+  /** Las caravanas de esta plaza perdidas en las últimas 24 h (contrato 0.63.0): nombre, causa, dónde, lo que llevaba y sus carros. Las descartadas en el taller no salen. */
+  caravanasPerdidas?: CaravanaPerdida[];
+  /** El orden público de la plaza (contrato 0.65.0). Solo llega a quien está dentro; sin él no se pinta nada del orden. */
+  ordenPublico?: OrdenPublico;
   /** El Gobernador cerró el sacar al carro a los ciudadanos (`cerrarAlmacenACiudadanos`); dejar sigue abierto. */
   almacenCerradoACiudadanos?: boolean;
   /** El Gobernador o un General cerró a los ciudadanos que no residen el reclutar escuadras nuevas (`cerrarReclutamientoACiudadanos`, contrato 0.21.0):
@@ -326,8 +331,9 @@ export interface Asentamiento {
   forja?: ForjaPlaza;
   /** Los metales de `OBJETOS.metales` que abre su Armería (los de la tecnología de la Facción de la plaza, `inicio` incluido). Solo de dentro. */
   metalesArmeria?: string[];
-  /** Héroes residentes que llegaron fundando · comprando casa (Doc 2.5). */
+  /** Quienes la fundaron: solo un título desde el motor 0.99; quién reside es `casasCompradas`. */
   heroesFundadoresIds?: string[];
+  /** Todos los héroes que residen en ella (Doc 2.5), hayan llegado fundando o comprando casa. */
   casasCompradas?: string[];
   /** Cargos designados (Doc 2.5) — quién puede ordenar qué. Llegan como id o `null`. */
   cargos?: {
@@ -401,12 +407,52 @@ export interface BatallaVisible {
   battleId: string;
   estado: 'convocando' | 'asignada' | 'en_curso' | 'aplicada' | 'cancelada' | 'fallida';
   /** `tipo`: `asedio` (con `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
-   * `caravana` o `campamento_bandidos` (un evento PvE). */
+   * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`), `campamento_bandidos` (un evento PvE), `intento_ocupacion` (los rebeldes
+   * intentan ocupar) o `contra_rebeldes` (la lucha contra los de una ocupada; con `recuperacion` la lanzó la Facción dueña): ambos con `puebloId` o `avanzadaId`,
+   * `estructura` (`extractor`, `aldea` o `atalaya`), `nivel`, `nivelPlaza` y `gravedad`. */
   contexto: { tipo: string; [campo: string]: unknown };
   punto: Point;
   bandos: Record<'atacante' | 'defensor', { faccionId: string | null; heroes: number; capacidadMaxima: number }>;
   /** Tu bando, si combates en ella. */
   ladoPropio?: 'atacante' | 'defensor';
+  /** Hasta cuándo dura la convocatoria (ms de época), mientras `estado` es `convocando`. */
+  convocatoriaHasta?: number;
+  /** El lado al que podrías unirte ahora (lo calcula el motor para ti); ausente si no puedes. */
+  ladoParaUnirse?: 'atacante' | 'defensor';
+  /** Las caravanas que la batalla tiene paradas: la que asaltan, mientras dura. */
+  bloqueoCaravanaIds?: string[];
+}
+
+/** El orden público de una plaza (contrato 0.65.0), en puntos con signo (de −100 a +100) salvo los factores del tramo, que son multiplicadores (1,1 = +10 %).
+ * `hacia`: adonde va el efectivo; `sinTopeDeComida`: lo mismo sin el máximo del estado alimentario. `guarnicion` y `guarnicionRequerida` en Liderazgo (0 = plaza de nivel 1). */
+export interface OrdenPublico {
+  efectivo: number;
+  hacia: number;
+  sinTopeDeComida: number;
+  /** Lo que valdría `hacia` sin los campamentos de descontento (contrato 0.66.0). */
+  sinIncidentes: number;
+  /** El tramo: prosperidad | estabilidad | normalidad | tension | descontento | insurgencia | rebelion | colapso. */
+  estado: string;
+  /** Lo que suma o resta, solo lo que no vale 0: `hambre`, `politica:<id>`, `mantenimiento`, `conquista`, `bonanza`, `aedas`, `guarnicion`, `abundancia`, `campamentos`. */
+  factores: { id: string; puntos: number }[];
+  guarnicion: number;
+  guarnicionRequerida: number;
+  factorProduccion: number;
+  factorDemografico: number;
+}
+
+/** Por qué se perdió una caravana (contrato 0.63.0). */
+export type CausaPerdida = 'batalla' | 'sin_camino' | 'sin_plaza' | 'sin_pueblo' | 'ruina';
+export interface CaravanaPerdida {
+  caravanaId: string;
+  nombre: string;
+  tipo?: Caravana['tipo'];
+  causa?: CausaPerdida;
+  posicion: Point;
+  contenido: Record<string, number>;
+  carros: number;
+  /** Instante de mundo de la pérdida: la ficha dura 24 h desde aquí. */
+  perdidaEn: number;
 }
 
 export interface Caravana {
@@ -420,7 +466,7 @@ export interface Caravana {
   /** Estado de la caravana (motor, Doc 3.13). `'aparcada'` (2026-09-09, Doc 3.13.7) = una caravana adjunta
    * que su ejército dejó en una plaza de la Facción al `guarnecer`: sigue siendo de su origen, no la usa la
    * anfitriona. Sin interfaz que lo lea todavía — el mapa solo pinta la posición. */
-  estado?: 'disponible' | 'preparando' | 'adjunta' | 'aparcada' | 'en_transito' | 'retornando' | 'esperando';
+  estado?: 'disponible' | 'preparando' | 'adjunta' | 'aparcada' | 'en_transito' | 'retornando' | 'esperando' | 'en_taller';
   /** Dentro de una plaza mientras descarga, con su plan aún sin empezar (el carro de acarreo que entrega): no está en el mapa. */
   enEstancia?: true;
   /** Su ruta o envío automático (motor 2c4bca6, Comercio_Caravanas §5.8): solo en las propias. `esperando` = dentro de una parada. */
@@ -439,6 +485,8 @@ export interface Caravana {
   escolta?: { tropaId: string; cantidad: number; heroeId: string }[];
   /** Los mercenarios que van dentro, con su columna entera (motor ab518c88, §7 `escolta_mercenarios`): no gastan el cupo de Liderazgo de la escolta de tropas. */
   escoltaMercenarios?: { heroeId: string; escuadras: { tropaId: string; cantidad: number; heroeId: string }[] }[];
+  /** Lo que cabe en ella, con la «Carga Ampliada» de su origen (contrato 0.57): solo en las propias. */
+  capacidad?: number;
   /** Liderazgo que gasta su escolta y cupo que le da el Mercado de su origen: derivado por el backend, solo en las comerciales de una plaza propia. */
   escoltaLiderazgo?: { usado: number; cupo: number };
   /** Revamp de caravanas (Doc 3.13): solo en las comerciales. Solo los carros con animal tiran. */
@@ -451,6 +499,8 @@ export interface Caravana {
   caducaEn?: number;
   /** Instante de mundo en que sale, solo en `preparando`. */
   preparaHasta?: number;
+  /** Hasta cuándo está a salvo de los bandidos tras un saqueo (instante de mundo; contrato 0.66.0): solo en las propias y el carro de acarreo. */
+  protegidaHasta?: number;
 }
 
 /** Lo que se deja y se recoge en una parada de un encargo (cantidades, topes y precios en unidades; los precios solo en una plaza ajena). */
@@ -537,10 +587,10 @@ export interface Ejercito {
   caravanasAdjuntasIds?: string[];
   /** La Caravana de Fundación que lleva enganchada (motor d8ef09c, `Ejercito.caravana_fundacion_id`). */
   caravanaFundacionId?: string;
+  /** Hasta cuándo espera parada a que sus fundadores decidan si se mudan antes de fundar (motor 0.99); el Líder puede cancelar. */
+  fundacionPendienteHasta?: number;
   /** El carro: lo de todos sus héroes, ya sumado (recurso -> cantidad). En marcha se come de aquí. */
   suministro?: Record<string, number>;
-  /** Lo que cabe en el carro, con sus caravanas (DERIVADO por el backend desde 2026-10-07). */
-  capacidadCarga?: number;
   /** `personal` (un héroe que sale por su cuenta) o `ejercito`: un ejército y una columna personal nunca combaten entre sí (Doc 5.12.1). */
   tipo?: 'personal' | 'ejercito';
   liderId?: string;
@@ -716,6 +766,8 @@ export interface CampamentoBandido {
   bosqueId?: string;
   asentamientoId?: string;
   campamentoMercenariosId?: string;
+  /** De dónde sale (contrato 0.66.0): `exterior`, `fundacional` (los tres de la plaza recién fundada) o `descontento` (el que aparece dentro de la zona por el orden bajo). */
+  origen: 'exterior' | 'fundacional' | 'descontento';
 }
 
 /** Copia local de `CaminoProyectado` (motor, Doc 1.6): un tramo de la red de caminos ya fusionado por el servidor,
@@ -770,7 +822,9 @@ export interface AcuerdoTrueque {
   creadoEn: number;
   /** Propuesto: plazo para contestar; activo: plazo para cumplir (se recuenta desde el sí). */
   expiraEn: number;
-  estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado';
+  estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado' | 'retirado';
+  /** El héroe que lo propuso, el único que puede retirarlo (contrato 0.64.0); sin él, lo puso la administración. */
+  propuestoPor?: string;
 }
 
 /** Tirada rectangular de celdas, en coordenadas locales — la calle/camino/muro OCUPA suelo (área), no es una
@@ -857,6 +911,17 @@ export interface CampamentoMercenarios {
   tablon?: OfertaMercenario[];
 }
 
+/** Resistencia u ocupación rebelde de un pueblo, una aldea o una atalaya (Orden_Publico §9 y §10, contrato de la fase 3): la ve todo el mundo. Sin incidente, ausente. */
+export interface IncidenteDeEstructura {
+  tipo: 'resistencia' | 'ocupacion';
+  /** 1 baja, 2 media, 3 alta, 4 colapso; 0 en la resistencia. */
+  gravedad: number;
+  /** Instante de mundo en que empezó. */
+  desde: number;
+  /** El nivel de la plaza madre fijado al ocupar; 0 en la resistencia. */
+  nivelPlaza: number;
+}
+
 /** Una avanzada en el mapa (atalaya, fuerte o ciudadela de una plaza madre). `propia` = de tu Facción. */
 export interface AvanzadaDeMapa {
   id: string;
@@ -871,6 +936,8 @@ export interface AvanzadaDeMapa {
   invulnerableHasta?: number;
   /** El estilo de época de su plaza madre (motor 810cbf1, `Avanzada.estilo_epoca_madre`): a su Facción y a quien está dentro de una ajena. */
   estiloEpocaMadre?: EstiloEpoca;
+  /** Su ocupación rebelde (solo la atalaya se ocupa), a la vista de todos. */
+  incidente?: IncidenteDeEstructura;
   /** Solo la propia (FACCION/ASENTAMIENTO): lo que guarda de cada recurso y su tope (fuerte y ciudadela; la atalaya no tiene almacén). */
   almacen?: Record<string, number>;
   capacidad?: Record<string, number>;
@@ -915,6 +982,8 @@ export interface PuebloDeMapa {
   guarnicionJugadoresIds?: string[];
   /** Liderazgo que puede dejar cada héroe en su guarnición: 30 en nivel 1 y 15 más por nivel del pueblo (la aldea o, desde el motor c1ad93d, el extractor). */
   cupoGuarnicionPorHeroe?: number;
+  /** Su resistencia u ocupación rebelde, a la vista de todos. */
+  incidente?: IncidenteDeEstructura;
 }
 
 /** Una obra de mapa (§14): la de un pueblo o una aldea (pendiente de materiales o levantándose), la subida de nivel de una aldea, o una avanzada. */
@@ -1093,6 +1162,10 @@ export interface HeroeProyectado {
   alijosAbiertos?: string[];
   /** Desde cuándo puede volver a usar `volverABase` (instante del servidor); ausente = ya puede. Solo en el héroe propio. */
   volverABaseDesde?: number;
+  /** Las caravanas de su columna que un cargo de su plaza de origen ha llamado a casa y esperan su respuesta como Líder (motor 0.99): sin respuesta, se entregan. */
+  llamadasCaravana?: { caravanaId: string; llamadaPor: string; venceEn: number }[];
+  /** «¿Te mudas a la plaza nueva?» de una fundación de su columna, si reside en una plaza (motor 0.99): sin respuesta, no se muda. */
+  mudanzaAlFundar?: { ejercitoId: string; punto: Point; venceEn: number; yaContestado?: boolean };
   /** La foto que se llevó de su plaza al salir al mundo (`plazas_recordadas`, Niebla_De_Guerra §4.5): el almacén, las obras y la guarnición. */
   plazasRecordadas?: PlazaRecordada[];
 }
@@ -1128,11 +1201,11 @@ export interface HeroePublico {
 
 // ── Mercenarios por contrato (motor 7aa44b9, Mercenarios_Por_Contrato) ──
 
-/** A qué apunta un contrato o una orden: el caso del `oneof ObjetivoMercenario` (`asentamientoId`, `caravanaId`… o `punto`). */
-export interface ObjetivoMercenario { campo: string; id?: string; punto?: Point }
+/** A qué apunta un contrato o una orden: el caso del `oneof ObjetivoMercenario` (`asentamientoId`, `caravanaId`…). */
+export interface ObjetivoMercenario { campo: string; id?: string }
 
 export interface OrdenMercenario {
-  /** guardar | ir_a | atacar | unirse */
+  /** guardar | atacar | unirse */
   tipo: string;
   objetivo?: ObjetivoMercenario;
   dadaPorId: string;
@@ -1140,7 +1213,6 @@ export interface OrdenMercenario {
   puesto?: string;
   dadaEn?: number;
   venceEn?: number;
-  contraFaccionId?: string;
   unido: boolean;
 }
 

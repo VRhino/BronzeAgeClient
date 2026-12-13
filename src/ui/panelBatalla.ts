@@ -6,6 +6,8 @@ import type { BatallaVisible, EjercitoAvistado } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { crearEnvio, type Ejecutar } from './panelAnexion';
 import { MINIMO_FORMACION } from './ejercitos';
+import { esSaqueo, fraccionQueQueda, reloj, segundosParaEntrar } from './saqueo';
+import { instanteDeMundo } from '../apiCliente';
 
 type Escapar = (valor: string) => string;
 
@@ -16,6 +18,7 @@ export function nombreDeBatalla(batalla: BatallaVisible): string {
     case 'asedio': return 'Asedio';
     case 'campo_abierto': return batalla.contexto['columnas'] === 'ejercitos' ? 'Batalla campal' : 'Persecución';
     case 'caravana': return 'Asalto a una caravana';
+    case 'saqueo_caravana': return 'Saqueo de caravana';
     case 'campamento_bandidos': return 'Evento: campamento de bandidos';
     default: return 'Batalla';
   }
@@ -29,6 +32,19 @@ const ESTADO: Record<BatallaVisible['estado'], string> = {
   cancelada: 'cancelada',
   fallida: 'fallida',
 };
+
+/** Lo que la ficha del saqueo añade (maqueta 33): el nivel del campamento, lo que queda para entrar (reloj y barra) y la escolta de las caravanas asaltadas que se ven. */
+function contextoDeSaqueo(proyeccion: ProyeccionJugador, batalla: BatallaVisible): string {
+  const ahora = instanteDeMundo() ?? proyeccion.instante;
+  const hasta = batalla.estado === 'convocando' ? batalla.convocatoriaHasta : undefined;
+  const falta = hasta !== undefined ? segundosParaEntrar(hasta, ahora) : 0;
+  const caravanas = proyeccion.caravanas.filter((c) => ((batalla.contexto['caravanaIds'] as string[] | undefined) ?? []).includes(c.id));
+  const soldados = caravanas.reduce((n, c) => n + (c.escolta ?? []).reduce((m, x) => m + x.cantidad, 0), 0);
+  const mercenarios = caravanas.reduce((n, c) => n + (c.escoltaMercenarios ?? []).length, 0);
+  const escolta = soldados + mercenarios > 0 ? `<div><span>Escolta</span><strong>🛡 ${soldados}${mercenarios ? ` · 🗡 ${mercenarios} ${mercenarios === 1 ? 'mercenario' : 'mercenarios'}` : ''}</strong></div>` : '';
+  return `${falta > 0 && hasta !== undefined ? `<div class="saqueo-espera"><span class="escolta-barra"><i style="width:${(fraccionQueQueda(hasta, ahora) * 100).toFixed(1)}%"></i></span><small>⏳ ${reloj(falta)} para entrar</small></div>` : ''}
+    <div class="mapa-seleccion-datos"><div><span>Campamento</span><strong>Nivel ${Number(batalla.contexto['nivel'] ?? 0)}</strong></div>${escolta}</div>`;
+}
 
 /** Ficha de una batalla a la vista. `impide` es el aviso de alcance o herida (vacío = puedes unirte). */
 export function htmlFichaBatalla(proyeccion: ProyeccionJugador, batalla: BatallaVisible, impide: string, escapar: Escapar): string {
@@ -51,6 +67,7 @@ export function htmlFichaBatalla(proyeccion: ProyeccionJugador, batalla: Batalla
     <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
     <span class="faction-kicker">${nombreDeBatalla(batalla)} · ${ESTADO[batalla.estado]}</span>
     <h3>${batalla.bandos.defensor.faccionId === null ? 'Contra bandidos' : 'Batalla'}</h3>
+    ${esSaqueo(batalla) ? contextoDeSaqueo(proyeccion, batalla) : ''}
     <div class="mapa-seleccion-datos">${bando('atacante')}${bando('defensor')}</div>
     ${acciones}
     ${!batalla.ladoPropio && !campal && impide ? `<p class="mapa-lista-vacia">${escapar(impide)}</p>` : ''}

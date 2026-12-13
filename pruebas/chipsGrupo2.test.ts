@@ -31,7 +31,7 @@ function grupo(html: string, atributo: string): { forma: string; valor: string; 
 }
 
 const AQUI = { x: 0, y: 0 };
-const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, heroesFundadoresIds: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }],
+const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, casasCompradas: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }],
   almacen: { trigo: { cantidad: 100, capacidad: 1000 }, madera: { cantidad: 50, capacidad: 1000 } }, cargos: { tesoreroId: 'h' } };
 const caravana = (id: string, extra: object = {}) => ({ id, tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: AQUI, carros: [{ tipoCarro: 'basico', animal: 'buey' }], ...extra });
 const proyeccion = (extra: object = {}) => ({
@@ -52,18 +52,20 @@ function elegirCarro(p: never, clave: string): void {
 
 describe('Mercado › Caravanas', () => {
   const p = proyeccion({ caravanas: [caravana('car-1', { carros: [{ tipoCarro: 'basico', animal: 'buey' }, { tipoCarro: 'basico' }], contenido: { trigo: 40 } }), caravana('car-2')] });
-  let html = '';
-  beforeAll(() => { elegirCarro(p, 'car-1:1'); html = htmlCaravanas(p, plaza as never, e); });
+  // los carros solo se tocan en el taller: el animal y el pasarlo se prueban con las dos en taller
+  const pTaller = proyeccion({ caravanas: [caravana('car-1', { estado: 'en_taller', carros: [{ tipoCarro: 'basico', animal: 'buey' }, { tipoCarro: 'basico' }] }), caravana('car-2', { estado: 'en_taller' })] });
+  let html = '', htmlTaller = '';
+  beforeAll(() => { html = htmlCaravanas(p, plaza as never, e); elegirCarro(pTaller, 'car-1:1'); htmlTaller = htmlCaravanas(pTaller, plaza as never, e); });
 
   test('5.11 el animal que le falta al carro: chips con el animal y su precio', () => {
-    const g = grupo(html, 'data-animal-tipo="car-1:1"');
+    const g = grupo(htmlTaller, 'data-animal-tipo="car-1:1"');
     expect(g.forma).toBe('chips');
     expect(g.opciones).toContain('buey');
-    expect(html).toMatch(/data-eleccion-valor="buey"[^>]*>.*🐂/);
+    expect(htmlTaller).toMatch(/data-eleccion-valor="buey"[^>]*>.*🐂/);
   });
 
   test('5.14 pasar el carro a otra caravana parada: fila de chips', () => {
-    const g = grupo(html, 'data-mover-destino="car-1:1"');
+    const g = grupo(htmlTaller, 'data-mover-destino="car-1:1"');
     expect(g).toMatchObject({ forma: 'fila', valor: 'car-2', opciones: ['car-2'] });
   });
 
@@ -78,7 +80,7 @@ describe('Mercado › Caravanas', () => {
     const solo = proyeccion({ asentamientosAvistados: [], asentamientosConocidos: [], caravanas: [caravana('car-1')] });
     const h = htmlCaravanas(solo, plaza as never, e);
     expect(h).not.toContain('data-viaje-destino');
-    expect(h).toContain('No conoces otra plaza.');
+    expect(h).toContain('El viaje solo va a otra plaza de tu Facción');
   });
 
   test('5.12 descargar: fichas de lo que lleva, con lo que lleva y cabe', () => {
@@ -116,14 +118,35 @@ describe('caravana enganchada a tu columna', () => {
 describe('plaza', () => {
   const ctx = (extra: object = {}) => ({ proyeccion: proyeccion(), asentamiento: plaza, resideAqui: true, escapar: e, refrescar: () => {}, cargo: null, ...extra }) as unknown as ContextoPlaza;
 
-  test('5.12 trueque: fichas con «Nada» elegida de entrada y lo que hay en el lado que da', () => {
+  test('trueque, borrador: «▲ Das» de entrada, con la tira solo de lo que hay y su cantidad, y los dos lados con su hueco «＋»', () => {
     const html = SUBPESTANA_TRUEQUES.html(ctx());
-    const g = grupo(html, 'data-trueque-recurso="A0"');
-    expect(g).toMatchObject({ forma: 'fichas', valor: '' });
-    expect(g.opciones[0]).toBe('');
-    expect(g.opciones).toContain('trigo');
-    expect(grupo(html, 'data-trueque-recurso="B2"').valor).toBe('');
-    expect(html).toContain('<small>hay 100</small>');
+    const tira = [...html.matchAll(/data-trueque-recurso="(\w+)"/g)].map((m) => m[1]);
+    expect(tira).toEqual(['madera', 'trigo']);
+    expect(html).toMatch(/data-trueque-recurso="trigo"[^>]*>.*?<small>100<\/small>/s);
+    expect(html).toContain('data-trueque-lado="A" aria-pressed="true"');
+    expect(html.match(/class="trato-med vacia" data-trueque-lado="[AB]"/g)).toHaveLength(2);
+    expect(html).toContain('data-trueque-proponer');
+    expect(html.indexOf('value="as-cerca"')).toBeLessThan(html.indexOf('value="as-lejos"')); // de la más cercana a la más lejana
+  });
+
+  test('trueque: el blasón de la Facción dueña sale aunque solo esté en el directorio', () => {
+    const sigilo = { formaId: 'f', campoId: 'c', emblemaId: 'e', colorPrimarioId: 'a', colorSecundarioId: 'b', colorEmblemaId: 'c', orlaId: 'o', colorOrlaId: 'd' };
+    const html = SUBPESTANA_TRUEQUES.html(ctx({ proyeccion: proyeccion({ directorioFacciones: [{ id: 'f-2', nombre: 'Los Atridas', nivel: 1, sigilo }] }) }));
+    const lejos = html.slice(html.indexOf('value="as-lejos"'));
+    expect(lejos.slice(0, lejos.indexOf('</label>'))).toContain('ciudad-emblema');
+  });
+
+  test('trueque propuesto: solo el héroe que lo propuso ve «Retirar»; quien lo recibe, Aceptar y Rechazar', () => {
+    const acuerdo = (id: string, a: string, b: string, estado = 'propuesto', propuestoPor = 'h') => ({ id, asentamientoAId: a, asentamientoBId: b, lineasA: [], lineasB: [], creadoEn: 0, expiraEn: 600_000, estado, propuestoPor });
+    const p = proyeccion({ acuerdos: [acuerdo('t-1', 'as-1', 'as-cerca'), acuerdo('t-2', 'as-cerca', 'as-1'), acuerdo('t-3', 'as-1', 'as-cerca', 'retirado'), acuerdo('t-4', 'as-1', 'as-cerca', 'propuesto', 'h-otro')] });
+    const html = SUBPESTANA_TRUEQUES.html(ctx({ proyeccion: p }));
+    expect(html).toContain('data-trueque-retirar="t-1"');
+    expect(html).not.toContain('data-trueque-retirar="t-2"');
+    expect(html).toContain('data-trueque-aceptar="t-2"');
+    expect(html).not.toContain('data-trueque-retirar="t-3"');
+    expect(html).toContain('↩ retirado');
+    // otro héroe de la plaza, aunque tenga el cargo, no lo ve
+    expect(html).not.toContain('data-trueque-retirar="t-4"');
   });
 
   test('5.12 añadir a la reserva: fichas de los recursos que aún no están', () => {

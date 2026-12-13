@@ -16,7 +16,7 @@ import type { CondicionHito } from '../tiposDominio';
 import { NOMBRE_TEC_EN_PANTALLA } from '../nombresEnPantalla';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { iconoEdificio } from './iconosEdificio';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { catalogoDeObjetos } from './clasesHeroe';
 import { fijarDibujo, htmlTablero, montarTablero, muestraLinea, type CartaTablero, type ContextoArbol } from './arbolTablero';
 
@@ -411,7 +411,7 @@ function abreDe(G: Grafo, id: string, e: Escapar): string {
   const D = G.D, k = D.tec[id]!;
   const ico = (svg: string, nombre: string, nivel?: string): string => `<span class="ta-abre-ico" title="${e(nombre)}">${tam(svg, 24)}${nivel ? `<b class="nivel">${nivel}</b>` : ''}<span class="ta-sr">${e(nombre)}</span></span>`;
   const h: string[] = [];
-  D.tropas.filter((t) => t.tecnologia === id).forEach((t) => h.push(ico(iconoTropa(t.id, 24), t.nombre)));
+  D.tropas.filter((t) => t.tecnologia === id).forEach((t) => h.push(ico(tropaConColor(t.id, { lado: 24 }), t.nombre)));
   Object.entries(D.edificios).filter(([, x]) => x.construir.tec === id).forEach(([t]) => h.push(ico(iconoEdificio(t, 24), EN(t))));
   Object.entries(D.edificios).forEach(([t, x]) => Object.entries(x.niveles).filter(([, l]) => l.tec === id).forEach(([nv]) => h.push(ico(iconoEdificio(t, 24), `${EN(t)} ${nv}`, nv))));
   Object.entries(D.recetas).filter(([, r]) => r.tec === id).forEach(([prod]) => h.push(`<span class="ta-abre-rec" title="${e(RN(prod))}"><span aria-hidden="true">${RECURSO_ICONO[prod] ?? '📦'}</span><span class="ta-sr">${e(RN(prod))}</span></span>`));
@@ -563,7 +563,7 @@ function tipTec(d: Dibujo, id: string, precioAeda: (id: string) => number | null
     if (otras.length) piden.push(`${piden.length ? 'y ' : ''}${otras.map((x) => e(TN(x))).join(', ')}`);
     if (piden.length) h += `<div class="ta-nota">Esos edificios piden ${piden.join(', ')}.</div>`;
   }
-  const tropaChip = (x: TropaReclutable): string => `<span class="ta-rec ta-edi" title="${e(x.nombre)}">${iconoTropa(x.id, 18)}<span class="ta-sr">${e(x.nombre)}</span></span>`;
+  const tropaChip = (x: TropaReclutable): string => `<span class="ta-rec ta-edi" title="${e(x.nombre)}">${tropaConColor(x.id, { lado: 18 })}<span class="ta-sr">${e(x.nombre)}</span></span>`;
   const tropas = D.tropas.filter((x) => x.tecnologia === id);
   const pide = D.tropas.filter((x) => x.tecnologia !== id && G.accTropa.get(x.id)?.tecs.has(id) && [...G.accTropa.get(x.id)!.tecs.keys()].every((q) => !G.nodos.has(q) || visibles.has(q)));
   const recetas = Object.entries(D.recetas).filter(([, r]) => r.tec === id).map(([prod]) => RI(prod));

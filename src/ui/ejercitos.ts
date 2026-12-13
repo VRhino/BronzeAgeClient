@@ -10,7 +10,7 @@
 // La marcha forzada se pone junto a los víveres, abajo en el mapa (`main.ts`); desde la 0.132.0 ya no sale aquí.
 // La política de unión («abierto» = aceptar, «decide el Líder» = preguntar, «cerrado» = rechazar) la fija el Líder al formar y no cambia.
 import type { ProyeccionJugador } from '../apiCliente';
-import { radioDeEncuentro } from '../apiCliente';
+import { capacidadDeCarga, radioDeEncuentro } from '../apiCliente';
 import { aLaPuerta } from './puerta';
 import type { Ejercito } from '../tiposDominio';
 import { ayuda } from './ayuda';
@@ -20,6 +20,7 @@ import { ocupacion, type Ejecutar } from './panelCarro';
 import { tropasReclutables } from '../apiCliente';
 import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 
@@ -143,7 +144,7 @@ function htmlIntegrantes(p: ProyeccionJugador, c: Ejercito, e: Escapar): string 
     return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong>${papel ? ` <em>${papel}</em>` : ''}<span>${tropa ? `${tropa.length} escuadra(s) · ${hombres} hombres` : ''}</span></div>
       ${tropa === null ? '<small class="asent-lado-nota">Su tropa no se ve desde aquí.</small>'
         : tropa.length === 0 ? '<small class="asent-lado-nota">Sin tropa.</small>'
-        : `<ul class="ejv-tropas">${tropa.map((s) => `<li class="ejv-tropa">${iconoEnFila(s.tropaId)}<strong>${e(s.nombre)}</strong><span class="ejv-tropa-dato">${s.cantidad} hombres · nivel ${s.nivel}${s.nota ? ` · ${s.nota}` : ''}</span></li>`).join('')}</ul>`}</li>`;
+        : `<ul class="ejv-tropas">${tropa.map((s) => `<li class="ejv-tropa">${iconoEnFila(s.tropaId)}<strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><span class="ejv-tropa-dato">${s.cantidad} hombres · nivel ${s.nivel}${s.nota ? ` · ${s.nota}` : ''}</span></li>`).join('')}</ul>`}</li>`;
   }).join('');
   return `<strong class="heroe-sub">Integrantes</strong><ul class="conv-integrantes">${filas}</ul>`;
 }
@@ -181,7 +182,7 @@ export function htmlPanelEjercito(p: ProyeccionJugador, e: Escapar): string {
   const hombres = mi ? mi.participantes.reduce((t, x) => t + (tropaDe(p, mi, x.heroeId) ?? []).reduce((u, s) => u + s.cantidad, 0), 0) : 0;
   const resumen = mi ? `${mi.participantes.length} héroe(s) · ${hombres} hombres${mi.formacion ? '' : ` · ${ESTADO[mi.estado]}`}` : '';
   const carga = mi
-    ? `${ocupacion('Carga', mi.suministro ?? {}, mi.capacidadCarga)}${recursos(mi.suministro, e)}<small class="asent-lado-nota">Se carga y descarga en «Lo que llevas» (⚔).</small>`
+    ? `${ocupacion('Carga', mi.suministro ?? {}, capacidadDeCarga(mi, p.caravanas))}${recursos(mi.suministro, e)}<small class="asent-lado-nota">Se carga y descarga en «Lo que llevas» (⚔).</small>`
     : '';
   return `<header class="diario-cab"><span class="diario-cab-titulo">${e(titulo)}</span>${resumen ? `<small>${e(resumen)}</small>` : ''}<button class="btn-secondary" type="button" data-cerrar-ejercito aria-label="Cerrar">✕</button></header>
     <div class="ejv-cuerpo">

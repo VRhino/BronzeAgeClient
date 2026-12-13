@@ -1083,7 +1083,9 @@ export function pintarTerreno(
   for (const campamento of proyeccion.campamentosBandidos || []) {
     const x = campamento.posicion.x * escalaCanvas;
     const y = campamento.posicion.y * escalaCanvas;
-    dibujarIconoMapa(ctx, 'bandidos', x, y, 22 * k, '#2a2320', '#c0392b'); // oscuro con halo rojo: el rojo puede ser el color de una Facción
+    // oscuro con halo rojo: el rojo puede ser el color de una Facción; los de descontento, negros con halo claro (bandera negra)
+    if (campamento.origen === 'descontento') dibujarIconoMapa(ctx, 'bandidos', x, y, 22 * k, '#15110e', '#d8d2c4');
+    else dibujarIconoMapa(ctx, 'bandidos', x, y, 22 * k, '#2a2320', '#c0392b');
   }
 
   // 18b. CAMPAMENTOS DE MERCENARIOS (tienda parda) y ALIJOS (punto dorado), backend 2026-10-04 (Doc 1.9b). Los

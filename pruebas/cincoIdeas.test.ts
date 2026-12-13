@@ -76,7 +76,7 @@ describe('el contrato 0.21.0', () => {
 
 describe('reclutar en una plaza de tu Facción donde no resides', () => {
   test('el permiso, como el motor', () => {
-    expect(permisoDeReclutar(proy(plaza({ heroesFundadoresIds: ['heroe-1'] })), plaza({ heroesFundadoresIds: ['heroe-1'] }))).toBe('todo');
+    expect(permisoDeReclutar(proy(plaza({ casasCompradas: ['heroe-1'] })), plaza({ casasCompradas: ['heroe-1'] }))).toBe('todo');
     const a = plaza();
     expect(permisoDeReclutar(proy(a), a)).toBe('ciudadano');
     const cerrada = plaza({ reclutamientoCerradoACiudadanos: true });
@@ -101,22 +101,22 @@ describe('reclutar en una plaza de tu Facción donde no resides', () => {
     expect(htmlNotaDeCiudadano(proy(a), a)).toContain('has entrado sin columna');
     const cerrada = plaza({ reclutamientoCerradoACiudadanos: true });
     expect(htmlNotaDeCiudadano(proy(cerrada, { columna: true }), cerrada)).toContain('solo repones');
-    const suya = plaza({ heroesFundadoresIds: ['heroe-1'], reclutamientoCerradoACiudadanos: true });
+    const suya = plaza({ casasCompradas: ['heroe-1'], reclutamientoCerradoACiudadanos: true });
     expect(htmlNotaDeCiudadano(proy(suya), suya)).toBe('');
   });
 
   test('el interruptor sale al Gobernador y al General que residen, a nadie más', () => {
-    const a = plaza({ heroesFundadoresIds: ['heroe-1'] });
+    const a = plaza({ casasCompradas: ['heroe-1'] });
     expect(mandaReclutamiento(proy(a), a)).toBe(false);
     expect(htmlCierreACiudadanos(proy(a), a)).toBe('');
-    const gob = plaza({ heroesFundadoresIds: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' } });
+    const gob = plaza({ casasCompradas: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' } });
     expect(htmlCierreACiudadanos(proy(gob), gob)).toContain('data-recl-cerrar="as-1"');
-    const general = plaza({ heroesFundadoresIds: ['heroe-1'] });
+    const general = plaza({ casasCompradas: ['heroe-1'] });
     expect(mandaReclutamiento(proy(general, { cargos: ['general@as-1'] }), general)).toBe(true);
     // el General que no reside no lo toca
     const fuera = plaza({ cargos: { generalId: 'heroe-1' } });
     expect(mandaReclutamiento(proy(fuera), fuera)).toBe(false);
-    const cerrada = plaza({ heroesFundadoresIds: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' }, reclutamientoCerradoACiudadanos: true });
+    const cerrada = plaza({ casasCompradas: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' }, reclutamientoCerradoACiudadanos: true });
     const html = htmlCierreACiudadanos(proy(cerrada), cerrada);
     expect(html).toContain(' checked');
     expect(html).toContain('solo reponen');
@@ -124,13 +124,13 @@ describe('reclutar en una plaza de tu Facción donde no resides', () => {
 });
 
 describe('pausar el consumo', () => {
-  const tesorero = plaza({ heroesFundadoresIds: ['heroe-1'], cargos: { tesoreroId: 'heroe-1' }, almacen: { carne: { cantidad: 40, capacidad: 100 }, pan: { cantidad: 0, capacidad: 100, produccion: 2 }, vino: { cantidad: 0, capacidad: 100 }, trigo: { cantidad: 90, capacidad: 100 } } });
+  const tesorero = plaza({ casasCompradas: ['heroe-1'], cargos: { tesoreroId: 'heroe-1' }, almacen: { carne: { cantidad: 40, capacidad: 100 }, pan: { cantidad: 0, capacidad: 100, produccion: 2 }, vino: { cantidad: 0, capacidad: 100 }, trigo: { cantidad: 90, capacidad: 100 } } });
 
   test('el Gobernador y el Tesorero que residen y están dentro', () => {
     expect(pausaConsumo(proy(tesorero), tesorero)).toBe(true);
-    const gob = plaza({ heroesFundadoresIds: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' } });
+    const gob = plaza({ casasCompradas: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' } });
     expect(pausaConsumo(proy(gob), gob)).toBe(true);
-    const general = plaza({ heroesFundadoresIds: ['heroe-1'], cargos: { generalId: 'heroe-1' } });
+    const general = plaza({ casasCompradas: ['heroe-1'], cargos: { generalId: 'heroe-1' } });
     expect(pausaConsumo(proy(general), general)).toBe(false);
     const deVisita = plaza({ cargos: { tesoreroId: 'heroe-1' } });
     expect(pausaConsumo(proy(deVisita), deVisita)).toBe(false);

@@ -34,7 +34,7 @@ export function ocupacion(titulo: string, recursos: Record<string, number>, capa
 
 /** La puerta de tu residencia: tu plaza (fundador o con casa) o el campamento de mercenarios donde resides. */
 function puertaDeResidencia(p: ProyeccionJugador): Point | undefined {
-  const plaza = p.asentamientos.find((a) => [...(a.heroesFundadoresIds ?? []), ...(a.casasCompradas ?? [])].includes(p.heroeId));
+  const plaza = p.asentamientos.find((a) => (a.casasCompradas ?? []).includes(p.heroeId));
   if (plaza) return plaza.posicion;
   return p.campamentosMercenarios.find((c) => c.residentesIds.includes(p.heroeId))?.posicion;
 }
@@ -95,7 +95,7 @@ export function htmlCarro(p: ProyeccionJugador, e: Escapar, cabecera = true, con
   const aparcadas = p.ejercitos.filter((c) => c !== columna && c.liderId === p.heroeId && Object.values(c.suministro ?? {}).some((n) => n >= 1));
   // Dentro de tu residencia el carro sigue contigo (`heroe.carro`): entrar no lo vacía. De visita en una plaza, el carro es el de la columna con la que entraste.
   const carro = columna ? (columna.suministro ?? {}) : (p.heroe.carro ?? {});
-  const capacidad = columna ? capacidadDeCarga(columna) : CAPACIDAD_CARRO_SALIDA;
+  const capacidad = columna ? capacidadDeCarga(columna, p.caravanas) : CAPACIDAD_CARRO_SALIDA;
   const libre = capacidad !== undefined ? Math.max(0, Math.floor(capacidad - Object.values(carro).reduce((t, n) => t + n, 0))) : undefined;
   const hayCarro = Object.values(carro).some((n) => n >= 1);
   const plaza = conPlaza ? plazaDondeEstas(p) : undefined;

@@ -30,6 +30,10 @@ import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { anotarCalidadDeForja, textoDeHechoArmeria } from './armeria';
+import { avisoDeTramo } from './ordenPublico';
+import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
+import { nombreDeEstructura } from './saqueo';
+import { TEXTO_DE_LIBERACION } from './ordenPublico';
 
 /** Los eventos de «alguien te ha mirado»: el backend los emite sin decir quién. */
 const CODIGOS_DE_AVISO = new Set(['asentamiento.observado', 'columna.observada', 'caravana.observada', 'asentamiento.informe_pedido']);
@@ -53,10 +57,10 @@ export function loQueAbreElPrestigio(antes: number, ahora: number): string[] {
   ].filter(Boolean);
 }
 
-export type CategoriaAviso = 'combate' | 'diplomacia' | 'movimientos' | 'inteligencia' | 'economia' | 'aedas';
+export type CategoriaAviso = 'combate' | 'diplomacia' | 'movimientos' | 'inteligencia' | 'economia' | 'aedas' | 'orden';
 /** Orden y nombre de las categorías en el panel. */
 export const CATEGORIAS: readonly (readonly [CategoriaAviso, string])[] = [
-  ['combate', 'Combate'], ['diplomacia', 'Diplomacia'], ['movimientos', 'Movimientos'], ['inteligencia', 'Inteligencia'], ['economia', 'Economía y tropas'],
+  ['combate', 'Combate'], ['diplomacia', 'Diplomacia'], ['orden', 'Orden público'], ['movimientos', 'Movimientos'], ['inteligencia', 'Inteligencia'], ['economia', 'Economía y tropas'],
   ['aedas', 'Aedas y tecnología'],
 ];
 
@@ -80,12 +84,14 @@ export interface EntradaAviso {
   veces: number;
   /** Tipo + origen: solo los NO urgentes con `clave` se agrupan. */
   clave?: string;
+  /** Dónde ocurrió, para «Ver en el mapa» (en unidades del mapa). */
+  punto?: { x: number; y: number };
   /** Primera y última llegada, en hora real (ms): el rango se enseña como horas, que no cambian con el reloj del panel. */
   desde: number;
   hasta: number;
 }
 /** Lo que aporta cada rama de `procesar`; `anotar` rellena el resto. */
-type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe' | 'buscaInforme'>>;
+type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe' | 'buscaInforme' | 'punto'>>;
 type Modo = 'vivo' | 'recuperado' | 'historico';
 
 let ultimaVersion: number | null = null;
@@ -107,16 +113,34 @@ export const historialDeAvisos = (): readonly EntradaAviso[] => historial;
 export const avisosNoLeidos = (): number => historial.filter((a) => !a.leido).length;
 export const hayPeligroSinLeer = (): boolean => historial.some((a) => !a.leido && a.clase === 'peligro');
 /** Marca como leído todo, solo lo urgente, o una categoría (sin los urgentes, que viven en su propia sección). */
-export function marcarAvisosLeidos(que: 'todos' | 'urgentes' | CategoriaAviso = 'todos'): void {
-  const toca = (a: EntradaAviso) => que === 'todos' || (que === 'urgentes' ? a.urgente : !a.urgente && a.categoria === que);
-  const pendientes = historial.filter((a) => !a.leido && toca(a));
+type Seccion = 'todos' | 'urgentes' | CategoriaAviso;
+const deSeccion = (a: EntradaAviso, que: Seccion): boolean => que === 'todos' || (que === 'urgentes' ? a.urgente : !a.urgente && a.categoria === que);
+export function marcarAvisosLeidos(que: Seccion = 'todos'): void {
+  const pendientes = historial.filter((a) => !a.leido && deSeccion(a, que));
   if (pendientes.length === 0) return;
   pendientes.forEach((a) => { a.leido = true; });
   guardar();
   oyentes.forEach((cb) => cb());
 }
 
-/** Quita un aviso del historial (la × de las tarjetas urgentes). */
+/** Marca como leído un solo aviso (al pulsar su fila). */
+export function marcarAvisoLeido(i: number): void {
+  if (!historial[i] || historial[i]!.leido) return;
+  historial[i]!.leido = true;
+  guardar();
+  oyentes.forEach((cb) => cb());
+}
+
+/** Borra los avisos ya leídos de una sección (o todos). */
+export function borrarAvisosLeidos(que: Seccion): void {
+  const quedan = historial.filter((a) => !(a.leido && deSeccion(a, que)));
+  if (quedan.length === historial.length) return;
+  historial = quedan;
+  guardar();
+  oyentes.forEach((cb) => cb());
+}
+
+/** Quita un aviso del historial (la × de su fila). */
 export function borrarAviso(i: number): void {
   if (!historial[i]) return;
   historial.splice(i, 1);
@@ -256,6 +280,34 @@ function tituloRecurrente(id: string): string | undefined {
   return undefined;
 }
 
+/** Los de descontento que se han visto en la proyección: al dispersarse ya no están en ella y el hecho no dice su origen. */
+const descontentosVistos = new Set<string>();
+
+/** El nombre de la plaza `id` si estás dentro o tienes cargo en ella (a quien avisan los hechos del orden de una plaza); `null` si no. */
+function plazaConVoz(id: string): string | null {
+  const proy = estadoCliente.proyeccionUltima;
+  const propia = [...(proy?.asentamientos ?? []), ...(proy?.plazasPropias ?? [])].find((x) => x.id === id);
+  const dentro = proy?.heroe.ubicacion.tipo === 'asentamiento' && proy.heroe.ubicacion.asentamientoId === id;
+  if (!proy || !(dentro || Object.values(propia?.cargos ?? {}).includes(proy.heroeId))) return null;
+  return propia?.nombre ?? proy.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? 'tu plaza';
+}
+
+const CODIGOS_DE_INCIDENTE = new Set(['orden.resistencia', 'orden.resistencia_fin', 'orden.ocupacion', 'orden.ocupacion_rechazada', 'orden.liberada', 'orden.recuperacion_fallida']);
+
+/** Lo que dice un aviso de resistencia u ocupación (`estructura`: «Mina de cobre», «la aldea», «la atalaya»…; `q.causa` de `orden.liberada`: 0 administrativa, 1 conquista, 2 ruina, 3 batalla). */
+export function textoDeIncidente(codigo: string, estructura: string, plaza: string, q: Record<string, unknown>): string | null {
+  const de = `${estructura} de ${plaza}`;
+  switch (codigo) {
+    case 'orden.resistencia': return `${de} se pone en resistencia: ${Number(q.tipo) === 1 ? 'resta orden, la comida no se toca' : 'produce la mitad'}.`;
+    case 'orden.resistencia_fin': return `${de} deja la resistencia y vuelve a trabajar.`;
+    case 'orden.ocupacion': return `Los rebeldes ocupan ${de} (gravedad ${Number(q.gravedad ?? 0)} de 4).`;
+    case 'orden.ocupacion_rechazada': return `La guarnición de ${plaza} rechaza a los rebeldes que intentaban ocupar ${estructura}.`;
+    case 'orden.liberada': return `${de} queda libre: ${TEXTO_DE_LIBERACION[Number(q.causa)] ?? 'ya no la ocupan'}.`;
+    case 'orden.recuperacion_fallida': return `Los rebeldes aguantan: no recuperas ${de}.`;
+    default: return null;
+  }
+}
+
 export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   const silencioso = modo !== 'vivo';
   const base = { version: e.version, momento: e.momento };
@@ -326,9 +378,9 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   if (e.codigo === 'mision.cumplida' || e.codigo === 'mision.reclamada') {
     // Misiones (motor, mecánica 49): `mision` y `dueno` (`heroe-N`, `as-N`, `f-N`). Al reclamar (recompensas flexibles, motor 168a3be), solo
     // lo que se dio: `participacion` (la de cada uno), `xp` y `oro` en milésimas, `recursos` ([recurso, milésimas]) y `escuadras` ([tropa, soldados, id]).
-    const p = e.payload as { mision?: string; dueno?: string; participacion?: number; oro?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
-    // Una recurrente (mecánica 55) es del tablón de su plaza o Facción: su título viaja en el catálogo del tablón.
-    const recurrente = tituloRecurrente(p?.mision ?? '');
+    const p = e.payload as { mision?: string; titulo?: string; dueno?: string; participacion?: number; oro?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
+    // Una recurrente (mecánica 55) trae su título en el hecho (motor 0.98, 2026-12-11); antes solo viajaba en el catálogo del tablón.
+    const recurrente = p?.titulo || tituloRecurrente(p?.mision ?? '');
     const titulo = recurrente ?? textoDeMision(p?.mision ?? '').titulo;
     const deQuien = p?.dueno?.startsWith('as-') ? ' de la plaza' : p?.dueno?.startsWith('f-') ? ' de la Facción' : '';
     const cumplida = e.codigo === 'mision.cumplida';
@@ -446,6 +498,76 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const texto = textoDeCaravanaDejada(e.codigo, (e.payload ?? {}) as Record<string, unknown>);
     const p = e.payload as { caravana?: number } | undefined;
     anotar({ ...base, texto, clase: 'mirada', titulo: 'Caravanas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.caravana ?? ''}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'comercio.caravana_perdida' || e.codigo === 'comercio.carros_perdidos') {
+    // Una caravana de tu plaza se pierde o pierde carros (contrato 0.63.0): a los residentes de su origen y al Líder de la columna que la llevaba.
+    const p = (e.payload ?? {}) as Record<string, unknown>;
+    const entera = e.codigo === 'comercio.caravana_perdida';
+    const punto = p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
+    anotar({ ...base, texto: textoDeCaravanaPerdida(e.codigo, p), clase: 'baja', titulo: entera ? 'Caravana perdida' : 'Carros perdidos', categoria: 'economia', urgente: entera, clave: `${e.codigo}|${String(p.caravanaId ?? '')}|${e.version}`, punto }, modo);
+    return;
+  }
+  if (e.codigo === 'orden.tramo_cambio') {
+    // El orden de una plaza cruza un tramo (contrato 0.65.0): solo a quien está dentro o tiene cargo en ella, y solo si el cambio importa (`avisoDeTramo`).
+    const plaza = plazaConVoz(e.asentamientoId ?? '');
+    if (!plaza) return;
+    const p = (e.payload ?? {}) as Record<string, number>;
+    const texto = avisoDeTramo(Number(p.antes), Number(p.ahora), plaza);
+    if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${e.asentamientoId ?? ''}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'bandidos.campamento_aparece' || e.codigo === 'bandidos.campamento_disperso') {
+    // Un campamento de descontento aparece o se dispersa junto a tu plaza (contrato 0.66.0): mismo criterio que `orden.tramo_cambio`. El hecho no dice de qué origen es: al aparecer
+    // se mira en la proyección (si sigue a la vista) y al dispersarse en los de descontento que se vieron (`descontentosVistos`).
+    // shortcut: uno que aparece y se dispersa entre dos sondeos no se ve en la proyección y no avisa, cuando el hecho traiga el origen.
+    const plaza = plazaConVoz(e.asentamientoId ?? '');
+    const p = (e.payload ?? {}) as { campamentoId?: string; x?: number; y?: number };
+    const sale = e.codigo === 'bandidos.campamento_disperso';
+    if (!plaza || !p.campamentoId) return;
+    if (!sale && estadoCliente.proyeccionUltima?.campamentosBandidos.find((c) => c.id === p.campamentoId)?.origen === 'descontento') descontentosVistos.add(p.campamentoId);
+    if (!descontentosVistos.has(p.campamentoId)) return;
+    const punto = !sale && p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
+    anotar({ ...base, texto: sale ? `Se dispersa un campamento de descontento junto a ${plaza}.` : `Aparece un campamento de descontento junto a ${plaza}.`, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${p.campamentoId}|${e.version}`, punto }, modo);
+    return;
+  }
+  if (e.codigo === 'orden.ocupacion_convocada' || e.codigo === 'orden.recuperacion_convocada') {
+    // Los 30 s para defender una estructura de los rebeldes o para recuperarla (fase 3): aviso urgente con reloj, solo en vivo (el resultado llega con los de abajo).
+    if (!silencioso) avisarDeConvocatoriaDeOrden(e.codigo, e.payload);
+    return;
+  }
+  if (CODIGOS_DE_INCIDENTE.has(e.codigo)) {
+    const plaza = plazaConVoz(e.asentamientoId ?? '');
+    const q = (e.payload ?? {}) as Record<string, unknown>;
+    const proy = estadoCliente.proyeccionUltima;
+    const ids = { puebloId: typeof q.puebloId === 'string' ? q.puebloId : undefined, avanzadaId: typeof q.avanzadaId === 'string' ? q.avanzadaId : undefined, tipo: q.tipo === undefined ? undefined : Number(q.tipo) };
+    const sitio = ids.puebloId ? proy?.pueblos?.find((x) => x.id === ids.puebloId)?.posicion : ids.avanzadaId ? proy?.avanzadas?.find((x) => x.id === ids.avanzadaId)?.posicion : undefined;
+    const punto = sitio ?? (q.x !== undefined && q.y !== undefined ? { x: Number(q.x) / 1000, y: Number(q.y) / 1000 } : undefined);
+    const texto = plaza ? textoDeIncidente(e.codigo, nombreDeEstructura(proy, ids), plaza, q) : null;
+    if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${ids.puebloId ?? ids.avanzadaId ?? ''}|${e.version}`, punto }, modo);
+    return;
+  }
+  if (e.codigo === 'heroe.expulsado' && Number((e.payload as Record<string, unknown> | undefined)?.motivo) === 4) {
+    // Los rebeldes ocupan el pueblo o la atalaya donde estabas: sales a la puerta (contrato de la fase 3, motivo 4).
+    if (!e.heroesIds?.includes(heroeId)) return;
+    const q = (e.payload ?? {}) as Record<string, unknown>;
+    const ids = typeof q.sitioId === 'string' ? (q.sitioId.startsWith('av-') ? { avanzadaId: q.sitioId, tipo: 2 } : { puebloId: q.sitioId }) : {};
+    const proy = estadoCliente.proyeccionUltima;
+    const sitio = 'puebloId' in ids ? proy?.pueblos?.find((x) => x.id === ids.puebloId)?.posicion : 'avanzadaId' in ids ? proy?.avanzadas?.find((x) => x.id === ids.avanzadaId)?.posicion : undefined;
+    anotar({ ...base, texto: `Los rebeldes ocupan ${nombreDeEstructura(proy, ids)} y te echan: sales a la puerta.`, clase: 'peligro', titulo: 'Orden público', categoria: 'orden', urgente: true, clave: `${e.codigo}|${String(q.sitioId ?? '')}|${e.version}`, punto: sitio }, modo, true);
+    return;
+  }
+  if (e.codigo === 'bandidos.saqueo_convocado') {
+    // La caravana se para 30 s y la Facción del defensor puede unirse (contrato 0.66.0): aviso urgente con reloj, solo en vivo (el resultado llega con los de abajo).
+    if (!silencioso) avisarDeConvocatoriaDeSaqueo(e.payload);
+    return;
+  }
+  if (e.codigo === 'bandidos.caravana_saqueada' || e.codigo === 'bandidos.saqueo_rechazado') {
+    // El saqueo de una caravana (contrato 0.66.0): le roban un porcentaje y sigue, o su escolta rechaza el asalto y cae el campamento (el botín lo cuenta `bandidos.campamento_vencido`).
+    const p = (e.payload ?? {}) as Record<string, unknown>;
+    const punto = p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
+    const robo = e.codigo === 'bandidos.caravana_saqueada';
+    anotar({ ...base, texto: textoDeSaqueo(e.codigo, p), clase: robo ? 'peligro' : 'mirada', titulo: 'Saqueo', categoria: 'combate', urgente: true, clave: `${e.codigo}|${String(p.caravanaId ?? '')}|${e.version}`, punto }, modo, robo);
     return;
   }
   if (CODIGOS_DE_ENCARGO.has(e.codigo)) {
@@ -568,6 +690,38 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
   return null;
 }
 
+/** Por qué se perdió una caravana, en boca del jugador (`causa` del hecho o de la ficha de la flota). */
+export const TEXTO_CAUSA_PERDIDA: Record<string, string> = {
+  batalla: 'la destruyeron en una batalla', sin_camino: 'no encontró camino de vuelta',
+  sin_plaza: 'se quedó sin plaza a la que ir', sin_pueblo: 'su pueblo dejó de existir', ruina: 'su plaza cayó en ruina',
+};
+const CAUSA_POR_NUMERO = ['', 'batalla', '', 'sin_camino', 'sin_plaza', 'sin_pueblo', 'ruina'];
+
+/** El texto de `comercio.caravana_perdida` (la caravana entera) y `comercio.carros_perdidos` (solo unos carros, en una batalla): nombre, causa, carros
+ * y carga (en milésimas). */
+export function textoDeCaravanaPerdida(codigo: string, p: Record<string, unknown>): string {
+  const nombre = String(p.nombre || p.caravanaId || 'Una caravana');
+  const carros = Number(p.carros ?? 0);
+  const n = Number(p.carga ?? 0) / 1000;
+  const carga = n > 0 ? `${Number.isInteger(n) ? n : n.toFixed(1)} de carga` : '';
+  if (codigo === 'comercio.carros_perdidos') return `${nombre} pierde ${carros} ${carros === 1 ? 'carro' : 'carros'} en una batalla${carga ? ` con ${carga}` : ''}; sigue con los demás.`;
+  const causa = TEXTO_CAUSA_PERDIDA[CAUSA_POR_NUMERO[Number(p.causa ?? 0)] ?? ''] ?? 'se perdió';
+  const lleva = [carros ? `${carros} ${carros === 1 ? 'carro' : 'carros'}` : '', carga].filter(Boolean).join(' y ');
+  return `${nombre} se ha perdido: ${causa}.${lleva ? ` Se pierden ${lleva}.` : ''}`;
+}
+
+/** El texto de `bandidos.caravana_saqueada` (el porcentaje en ppm y lo robado en milésimas) y `bandidos.saqueo_rechazado`: la caravana por su nombre, o «Una caravana» si no está a la vista. */
+export function textoDeSaqueo(codigo: string, p: Record<string, unknown>): string {
+  const c = estadoCliente.proyeccionUltima?.caravanas.find((x) => x.id === p.caravanaId);
+  const nombre = c ? nombreDeCaravana(c) : 'Una caravana';
+  const bajas = Number(p.bajasEscolta ?? 0);
+  const escolta = bajas ? `; caen ${bajas} de su escolta` : '';
+  if (codigo === 'bandidos.saqueo_rechazado') return `La escolta de ${nombre} rechaza el asalto del campamento de nivel ${Number(p.nivel ?? 0)} y el campamento cae${escolta}.`;
+  const robado = Number(p.robado ?? 0) / 1000;
+  const pct = Number(p.porcentaje ?? 0) / 10_000;
+  return `Los bandidos saquean ${nombre} y se llevan el ${pct} % de la carga${robado > 0 ? ` (${Number.isInteger(robado) ? robado : robado.toFixed(1)})` : ''}${Number(p.directo ?? 0) ? ', sin escolta que la defienda' : escolta}. Sigue su camino.`;
+}
+
 /** El texto de una caravana que deja tu columna: `ejercito.caravana_en_casa` (entra en su origen) o `ejercito.caravana_soltada` (la deja su Líder dentro;
  * con `enCasa`, en su origen). `volcado` (al almacén) y `dejado` (lo que la columna ya no puede llevar y se queda en ella) llegan en milésimas. La de
  * Fundación no trae plaza. */
@@ -614,6 +768,7 @@ export async function avisarDeEventos(gameId: string, version: number): Promise<
   try {
     const eventos = await consultarEventos(gameId, desde);
     for (const e of eventos) procesar(e, heroeId, modo);
+    for (const c of estadoCliente.proyeccionUltima?.campamentosBandidos ?? []) if (c.origen === 'descontento') descontentosVistos.add(c.id);
     avisarDeDesercion(eventos, heroeId, modo);
     refrescarAvisos();
   } catch {

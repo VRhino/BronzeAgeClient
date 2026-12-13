@@ -15,6 +15,7 @@ import type { CampamentoMercenarios, Escuadron } from '../tiposDominio';
 import { confirmar } from './dialogo';
 import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { cablearTablonMercenarios, htmlTablonMercenarios } from './mercenarios';
 
 /** Manda el comando y refresca; devuelve el mensaje de error o `null`. Lo pone `main.ts`. */
@@ -94,8 +95,8 @@ function dondeEstaLaEscuadra(s: Escuadron, p: ProyeccionJugador): string {
   return columna?.estado === 'estacionado' ? 'en tu columna, aparcada en la puerta' : 'en tu columna';
 }
 
-function filaEscuadra(s: Escuadron, p: ProyeccionJugador, e: Escapar): string {
-  return `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><div><strong>${e(s.nombre)}</strong> ${chipLiderazgo(s)}</div><span>${s.cantidad} hombres · ${dondeEstaLaEscuadra(s, p)}${s.prestada ? ' · prestada' : ''}</span></div></div>`;
+function filaEscuadra(s: Escuadron, p: ProyeccionJugador): string {
+  return `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}</div><span>${s.cantidad} hombres · ${dondeEstaLaEscuadra(s, p)}${s.prestada ? ' · prestada' : ''}</span></div></div>`;
 }
 
 function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): string {
@@ -113,7 +114,7 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
     </div>
     ${resides ? '' : '<button class="btn-secondary" type="button" id="btn-residir">Residir aquí</button>'}
     <strong class="heroe-sub">Tu tropa</strong>
-    ${heroe.escuadrones.length > 0 ? `<div class="mapa-lista">${heroe.escuadrones.map((s) => filaEscuadra(s, p, e)).join('')}</div>` : '<p class="asent-lado-nota">No tienes tropa. En la pestaña Tropa te prestan una.</p>'}
+    ${heroe.escuadrones.length > 0 ? `<div class="mapa-lista">${heroe.escuadrones.map((s) => filaEscuadra(s, p)).join('')}</div>` : '<p class="asent-lado-nota">No tienes tropa. En la pestaña Tropa te prestan una.</p>'}
     <strong class="heroe-sub">Tu almacén</strong>
     ${listaRecursos(heroe.almacenPersonal ?? {}, e)}
     <strong class="heroe-sub">Edificios del campamento</strong>

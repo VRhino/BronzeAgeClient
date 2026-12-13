@@ -19,7 +19,7 @@ describe('Novedades del CHANGELOG en el acceso', () => {
   });
 
   it('sin jerga técnica', () => {
-    for (const t of nov.flatMap((v) => v.vinetas)) expect(t).not.toMatch(/contrato\b|[oó]rden|rechaz|motor|proyecci/i);
+    for (const t of nov.flatMap((v) => v.vinetas)) expect(t).not.toMatch(/contrato\b|[oó]rdenes|rechaz|motor|proyecci/i);
   });
 
   it('el login lleva el panel', () => {

@@ -4,7 +4,7 @@
 import type { RecompensaMision } from '../tiposDominio';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { bloqueDeDatos, tropasReclutables } from '../apiCliente';
-import { iconoTropa } from './iconosTropa';
+import { tropaConColor } from './tropaConColor';
 import { premioDeObjeto } from './objetosHeroe';
 
 /** Quién cobra: el héroe (cadena de héroe, recurrente individual), la plaza o la Facción (cadenas y grupales de su tablón). */
@@ -48,7 +48,7 @@ export function premiosDeMision(fija: { participacion?: number; xp?: number }, l
     if (r.tipo === 'xp') premios.push({ tipo: 'xp', icono: '⭐', cifra: cifra(r.cantidad), nombre: 'XP de Facción', destino: cobro === 'personal' ? 'Experiencia para tu Facción (sin Facción no suma)' : 'Experiencia para la Facción de la plaza', fija: false });
     else if (r.tipo === 'oro') premios.push({ tipo: 'oro', icono: RECURSO_ICONO.oro ?? '🪙', cifra: cifra(r.cantidad), nombre: 'oro', destino: `Oro ${ALMACEN[cobro]}`, fija: false });
     else if (r.tipo === 'recurso' && r.clave) premios.push({ tipo: 'recurso', icono: RECURSO_ICONO[r.clave] ?? '📦', cifra: cifra(r.cantidad), nombre: (RECURSO_NOMBRE[r.clave] ?? r.clave).toLowerCase(), destino: `${RECURSO_NOMBRE[r.clave] ?? r.clave} ${ALMACEN[cobro]}`, fija: false });
-    else if (r.tipo === 'tropa' && r.clave) premios.push({ tipo: 'tropa', icono: iconoTropa(r.clave, 16), cifra: cifra(r.cantidad), nombre: nombreDeTropa(r.clave), destino: 'Soldados que nacen en el campamento donde resides: completan tu escuadra de esa tropa hasta su tope y lo que sobra se pierde', fija: false });
+    else if (r.tipo === 'tropa' && r.clave) premios.push({ tipo: 'tropa', icono: tropaConColor(r.clave, { lado: 16 }), cifra: cifra(r.cantidad), nombre: nombreDeTropa(r.clave), destino: 'Soldados que nacen en el campamento donde resides: completan tu escuadra de esa tropa hasta su tope y lo que sobra se pierde', fija: false });
     else if (r.tipo === 'objeto' && r.clave) { const o = premioDeObjeto(r.clave); premios.push({ tipo: 'objeto', icono: o.icono, cifra: cifra(r.cantidad), nombre: o.nombre, destino: DESTINO_OBJETO, fija: false }); }
   }
   return premios;

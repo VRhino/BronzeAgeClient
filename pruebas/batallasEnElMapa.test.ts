@@ -27,7 +27,7 @@ describe('las batallas en el mapa', () => {
   test('una batalla en curso se ve en su punto, y las columnas que tiene dentro no', () => {
     const p = proyeccion(mundo(EstadoBatalla.BATALLA_EN_CURSO));
     expect(p.batallas).toEqual([{ battleId: 'b-1', estado: 'en_curso', contexto: { tipo: 'campo_abierto', columnas: 'ejercitos' }, punto: { x: 2, y: 3 },
-      bandos: { atacante: { faccionId: 'f-1', heroes: 1, capacidadMaxima: 0 }, defensor: { faccionId: 'f-2', heroes: 1, capacidadMaxima: 0 } }, ladoPropio: 'atacante' }]);
+      bandos: { atacante: { faccionId: 'f-1', heroes: 1, capacidadMaxima: 0 }, defensor: { faccionId: 'f-2', heroes: 1, capacidadMaxima: 0 } }, ladoPropio: 'atacante', bloqueoCaravanaIds: [] }]);
     expect(p.ejercitos.map((e) => [e.id, e.enBatalla])).toEqual([['ej-1', 'b-1']]);
     expect(p.ejercitosAvistados?.map((e) => e.id)).toEqual(['ej-3']);
   });
