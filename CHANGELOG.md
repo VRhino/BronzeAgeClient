@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.266.1] — 2026-12-13 · Lo de pruebas se queda en pruebas · motor 2f5a523 (rama claude/project-thread-73tpl2, contrato 0.69.0)
+
+Novedades:
+- La Vía Rápida de Construcción ya no está entre las políticas que puedes promulgar.
+
+Las batallas de caravana pasan a main (decisiones de Víctor, 2026-12-13). La Vía Rápida (`OCULTAS` en `src/ui/panelTesoreria.ts`) y el
+panel de administración F4 (`src/main.ts`, con `import()` dinámico) solo salen con `import.meta.env.DEV` (`npm run dev`): el paquete de
+producción no los lleva. El CHANGELOG deja de repetir números: las entradas 0.261.0–0.261.2 de la rama de las batallas pasan a ir dentro
+de la 0.262.0; las novedades de la 0.264.0, 0.264.1, 0.264.6 y 0.265.0 ya no anuncian al jugador lo que es de pruebas. README: el F4, solo
+con `npm run dev`.
+
 ## [0.266.0] — 2026-12-13 · Las batallas de caravana con el saqueo de los bandidos y el levantamiento · motor c7fc60c7 (main 1e325a3b), rama claude/batallas-caravana-sync (contrato 0.69.0)
 
 Novedades:
@@ -20,9 +31,9 @@ Contrato regenerado desde `claude/batallas-caravana-sync` c7fc60c7. Pruebas: `ba
 
 Novedades:
 - Llega a esta versión todo lo nuevo del juego: el orden público de las plazas (con sus campamentos de descontento, la resistencia y la ocupación de pueblos y atalayas), el saqueo de caravanas por los bandidos, retirar un trueque, la caravana que se monta en el taller, las caravanas perdidas en la flota y los mercenarios sin orden.
-- Las batallas de caravana, el panel de administración y todo lo de las versiones anteriores siguen igual.
+- Las batallas de caravana y todo lo de las versiones anteriores siguen igual.
 
-Une `main` del cliente (0.261.0–0.261.21) a la rama de las batallas de caravana (0.264.7). Las entradas de abajo vienen de los dos lados: primero las de la rama (0.264.7 a 0.261.0, batallas) y después las de `main` (0.261.21 a 0.261.0); los números 0.261.0–0.261.2 se repiten porque las dos ramas los usaron por su cuenta. Contrato regenerado desde el `proto/` de la unión del motor (`claude/batallas-caravana-sync`, aún sin commit), por eso `REVISION` dice `e84fde7f+5c06a8ac`. `src/motor/proyeccion.ts`: las batallas de la proyección salen de `batallaVisible` (de `main`), solo las que están en marcha (de la rama), y los héroes de cada bando cuentan los que se unieron (de la rama). `src/style.css`: los estilos de los dos lados.
+Une `main` del cliente (0.261.0–0.261.21) a la rama de las batallas de caravana (0.264.7). Las entradas de abajo vienen de los dos lados: primero las de la rama (0.264.7 a 0.261.0, batallas) y después las de `main` (0.261.21 a 0.261.0); los números 0.261.0–0.261.2 se repetían porque las dos ramas los usaron por su cuenta (desde la 0.266.1 los de la rama van dentro de la 0.262.0). Contrato regenerado desde el `proto/` de la unión del motor (`claude/batallas-caravana-sync`, aún sin commit), por eso `REVISION` dice `e84fde7f+5c06a8ac`. `src/motor/proyeccion.ts`: las batallas de la proyección salen de `batallaVisible` (de `main`), solo las que están en marcha (de la rama), y los héroes de cada bando cuentan los que se unieron (de la rama). `src/style.css`: los estilos de los dos lados.
 
 ## [0.264.7] — 2026-12-12 · Batallas de caravana más cortas y carros a la vista · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
@@ -36,7 +47,7 @@ Novedades:
 ## [0.264.6] — 2026-12-12 · La Vía Rápida de Construcción vuelve a ofrecerse · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
-- La política Vía Rápida de Construcción vuelve a salir entre las que puedes promulgar en Gobierno.
+- Nada nuevo para el jugador: la Vía Rápida de Construcción solo sale en las partidas de prueba (desde la 0.266.1).
 
 `src/ui/panelTesoreria.ts`: `OCULTAS` queda vacío; el filtro sigue para la próxima que haya que esconder.
 
@@ -87,14 +98,14 @@ Novedades:
 ## [0.264.1] — 2026-12-12 · La lista del panel F4 se lee · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
-- La lista desplegable del panel de administración (F4) ya se lee: letras claras sobre fondo oscuro.
+- Nada nuevo para el jugador: es un arreglo de una herramienta de pruebas.
 
 - `style.css`: `.panel-admin option` con el fondo oscuro del panel (la lista nativa salía blanca con las letras del pergamino).
 
 ## [0.264.0] — 2026-12-12 · Panel de administración (F4) · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
 
 Novedades:
-- Con F4 se abre un panel para quien administra la partida: elige qué hacer en la lista, rellena los datos y envíalo; debajo ves la respuesta.
+- Nada nuevo para el jugador: es una herramienta para probar la partida, que solo sale en las partidas de prueba (desde la 0.266.1).
 
 - `src/ui/panelAdmin.ts`: el panel (combo con los 23 códigos de `administracion`, plantilla JSON de cada uno rellena con tus ids y la
   posición de tu primer ejército, Enviar y el resultado con los ids creados o el rechazo). Lo que se puede romper (leer el JSON, mandar la
@@ -406,7 +417,7 @@ Novedades:
   porque la infantería corriendo no llega a 15 en 4 s. La IA ataca corriendo. Pruebas en `pruebas/batallaReglas.test.ts`.
 - Protocolo: `correr` opcional en las acciones `mover` y `atacar`; el cliente lo manda con un doble clic derecho (400 ms, 20 px).
 
-## [0.261.2] — 2026-12-09 · En la batalla, varios bloques mandados juntos se ponen en línea · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+### Antes 0.261.2, dentro de la 0.262.0 (fase 0 de las batallas) — 2026-12-09 · En la batalla, varios bloques mandados juntos se ponen en línea · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, si mandas varios bloques a la vez a un punto, ya no se amontonan: forman una línea allí, uno al lado de otro con un hueco entre ellos, sin cruzarse y mirando hacia donde marchaban.
@@ -416,7 +427,7 @@ Novedades:
   `pruebas/batallaReglas.test.ts`. `servidor.ts` la usa cuando una orden `mover` lleva más de un bloque; un punto fuera del campo sigue
   rechazándose como antes.
 
-## [0.261.1] — 2026-12-09 · En la batalla, un soldado por cada hombre · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+### Antes 0.261.1, dentro de la 0.262.0 (fase 0 de las batallas) — 2026-12-09 · En la batalla, un soldado por cada hombre · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - En la batalla, cada bloque son sus soldados: uno por cada hombre que le queda, con la misma figura que en el mapa, en sus filas y con su abanderado. Al caer hombres, se van las últimas filas; el bloque entero se mueve y gira junto.
@@ -428,7 +439,7 @@ Novedades:
   elige con el clic. La capa del final usaba `hidden` con un `display:grid` en línea que lo pisaba: tapaba la batalla desde el principio
   (la mesa tiene una regla CSS que la escondía y por eso no se vio). Ahora se enseña con `style.display`.
 
-## [0.261.0] — 2026-12-09 · Batallas contra bandidos en el campo, en local (fase 0) · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+### Antes 0.261.0, dentro de la 0.262.0 (fase 0 de las batallas) — 2026-12-09 · Batallas contra bandidos en el campo, en local (fase 0) · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
 
 Novedades:
 - Al atacar un campamento de bandidos se abre la batalla: el campo del sitio donde estás, con tus tropas y las de los bandidos como bloques. Elige tus bloques con un clic (con Mayús, varios), mándalos a un punto o contra un bloque enemigo con el botón derecho, y páralos con «Alto» o la H.

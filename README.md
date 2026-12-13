@@ -104,7 +104,7 @@ busca en el mismo host, puerto 7878; `VITE_API_BASE=http://<host>:<puerto>` lo a
 En `npm run dev`, `?sinNiebla` en la URL quita la niebla del mapa (para mirar el terreno entero) y `sesionBronzeAge` en la consola es la
 sesión, con su almacén.
 
-**F4** abre el panel de órdenes de administración (`src/ui/panelAdmin.ts`): se entra con una cuenta de administración que no sea
+**F4** abre, solo con `npm run dev` (nunca en producción), el panel de órdenes de administración (`src/ui/panelAdmin.ts`): se entra con una cuenta de administración que no sea
 la tuya (el motor deja una sola sesión por cuenta y cerraría tu partida), se elige la orden, se rellena su JSON (la plantilla ya lleva tus
 ids y la posición de tu primer ejército, en milésimas) y debajo sale lo que contestó el motor. La forma de cada orden está en
 `Docs/Mechanics/Comandos_Parametros.md` del motor. **F3** abre el de rendimiento.

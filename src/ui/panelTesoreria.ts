@@ -106,8 +106,8 @@ export function htmlReservaRecursos(c: ContextoPlaza): string {
   return reserva;
 }
 
-/** Las que no se ofrecen al jugador. La Vía Rápida de Construcción (obras al 1 % del tiempo, de pruebas) estuvo aquí desde 2026-12-09; Víctor la volvió a mostrar el 2026-12-12. */
-const OCULTAS = new Set<string>([]);
+/** Las que no se ofrecen al jugador. La Vía Rápida de Construcción (obras al 1 % del tiempo) es solo de pruebas: sale con `npm run dev` y nunca en producción (Víctor, 2026-12-13). */
+const OCULTAS = new Set<string>(import.meta.env.DEV ? [] : ['via_rapida']);
 
 /** Políticas de cargo, en la pestaña «Políticas» de Gobierno (Víctor, 2026-11-04: la reserva pasó al Almacén). */
 export function htmlPoliticas(c: ContextoPlaza): string {

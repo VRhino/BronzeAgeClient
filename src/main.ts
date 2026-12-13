@@ -85,7 +85,6 @@ import { cablearTesoreria, htmlReservaRecursos } from './ui/panelTesoreria';
 import { cablearPausarConsumo, pausaConsumo } from './ui/consumoPausado';
 import { cablearRaciones, htmlComoCome, htmlDespensa, htmlMantenimiento, htmlRaciones } from './ui/raciones';
 import { montarPanelRendimiento } from './ui/panelRendimiento';
-import { montarPanelAdmin } from './ui/panelAdmin';
 import { armeriaDeCampamento, cablearArmeria, htmlArmeria, htmlArmeriaDeCampamento, pestanasDeArmeria } from './ui/armeria';
 import { cablearProduccionYRecetas, cablearVistaCiudad, confirmarCancelarObra, edificioSeleccionado, elegirEdificio, htmlExtraccion, htmlRecetas, htmlTooltipEdificio, repintarFicha } from './ui/vistaCiudad';
 import { campamentoEnVista } from './ciudad3d/campamento';
@@ -3825,7 +3824,8 @@ function abrirLaBatalla(b: Batalla): void {
 
 function arrancar(): void {
   montarPanelRendimiento(); // F3: panel de rendimiento (solo mide abierto)
-  montarPanelAdmin({ entrar: entrarComoAdmin, datos: datosParaAdmin }); // F4: órdenes de administración con otra cuenta
+  // F4: órdenes de administración con otra cuenta; solo de pruebas, fuera del paquete de producción (Víctor, 2026-12-13)
+  if (import.meta.env.DEV) void import('./ui/panelAdmin').then(({ montarPanelAdmin }) => montarPanelAdmin({ entrar: entrarComoAdmin, datos: datosParaAdmin }));
   window.addEventListener('hashchange', enrutar);
   alCargarSigilos(() => { const p = estadoCliente.proyeccionUltima; if (p) void dibujarPantallaSegunModo(p); });
   alEventoTiempoReal(alEventoDelServidor);
