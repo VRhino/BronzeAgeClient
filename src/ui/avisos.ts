@@ -31,7 +31,9 @@ import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { anotarCalidadDeForja, textoDeHechoArmeria } from './armeria';
 import { avisoDeTramo } from './ordenPublico';
-import { avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
+import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
+import { nombreDeEstructura } from './saqueo';
+import { TEXTO_DE_LIBERACION } from './ordenPublico';
 
 /** Los eventos de «alguien te ha mirado»: el backend los emite sin decir quién. */
 const CODIGOS_DE_AVISO = new Set(['asentamiento.observado', 'columna.observada', 'caravana.observada', 'asentamiento.informe_pedido']);
@@ -290,6 +292,22 @@ function plazaConVoz(id: string): string | null {
   return propia?.nombre ?? proy.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? 'tu plaza';
 }
 
+const CODIGOS_DE_INCIDENTE = new Set(['orden.resistencia', 'orden.resistencia_fin', 'orden.ocupacion', 'orden.ocupacion_rechazada', 'orden.liberada', 'orden.recuperacion_fallida']);
+
+/** Lo que dice un aviso de resistencia u ocupación (`estructura`: «Mina de cobre», «la aldea», «la atalaya»…; `q.causa` de `orden.liberada`: 0 administrativa, 1 conquista, 2 ruina, 3 batalla). */
+export function textoDeIncidente(codigo: string, estructura: string, plaza: string, q: Record<string, unknown>): string | null {
+  const de = `${estructura} de ${plaza}`;
+  switch (codigo) {
+    case 'orden.resistencia': return `${de} se pone en resistencia: ${Number(q.tipo) === 1 ? 'resta orden, la comida no se toca' : 'produce la mitad'}.`;
+    case 'orden.resistencia_fin': return `${de} deja la resistencia y vuelve a trabajar.`;
+    case 'orden.ocupacion': return `Los rebeldes ocupan ${de} (gravedad ${Number(q.gravedad ?? 0)} de 4).`;
+    case 'orden.ocupacion_rechazada': return `La guarnición de ${plaza} rechaza a los rebeldes que intentaban ocupar ${estructura}.`;
+    case 'orden.liberada': return `${de} queda libre: ${TEXTO_DE_LIBERACION[Number(q.causa)] ?? 'ya no la ocupan'}.`;
+    case 'orden.recuperacion_fallida': return `Los rebeldes aguantan: no recuperas ${de}.`;
+    default: return null;
+  }
+}
+
 export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   const silencioso = modo !== 'vivo';
   const base = { version: e.version, momento: e.momento };
@@ -511,6 +529,32 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     if (!descontentosVistos.has(p.campamentoId)) return;
     const punto = !sale && p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
     anotar({ ...base, texto: sale ? `Se dispersa un campamento de descontento junto a ${plaza}.` : `Aparece un campamento de descontento junto a ${plaza}.`, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${p.campamentoId}|${e.version}`, punto }, modo);
+    return;
+  }
+  if (e.codigo === 'orden.ocupacion_convocada' || e.codigo === 'orden.recuperacion_convocada') {
+    // Los 30 s para defender una estructura de los rebeldes o para recuperarla (fase 3): aviso urgente con reloj, solo en vivo (el resultado llega con los de abajo).
+    if (!silencioso) avisarDeConvocatoriaDeOrden(e.codigo, e.payload);
+    return;
+  }
+  if (CODIGOS_DE_INCIDENTE.has(e.codigo)) {
+    const plaza = plazaConVoz(e.asentamientoId ?? '');
+    const q = (e.payload ?? {}) as Record<string, unknown>;
+    const proy = estadoCliente.proyeccionUltima;
+    const ids = { puebloId: typeof q.puebloId === 'string' ? q.puebloId : undefined, avanzadaId: typeof q.avanzadaId === 'string' ? q.avanzadaId : undefined, tipo: q.tipo === undefined ? undefined : Number(q.tipo) };
+    const sitio = ids.puebloId ? proy?.pueblos?.find((x) => x.id === ids.puebloId)?.posicion : ids.avanzadaId ? proy?.avanzadas?.find((x) => x.id === ids.avanzadaId)?.posicion : undefined;
+    const punto = sitio ?? (q.x !== undefined && q.y !== undefined ? { x: Number(q.x) / 1000, y: Number(q.y) / 1000 } : undefined);
+    const texto = plaza ? textoDeIncidente(e.codigo, nombreDeEstructura(proy, ids), plaza, q) : null;
+    if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${ids.puebloId ?? ids.avanzadaId ?? ''}|${e.version}`, punto }, modo);
+    return;
+  }
+  if (e.codigo === 'heroe.expulsado' && Number((e.payload as Record<string, unknown> | undefined)?.motivo) === 4) {
+    // Los rebeldes ocupan el pueblo o la atalaya donde estabas: sales a la puerta (contrato de la fase 3, motivo 4).
+    if (!e.heroesIds?.includes(heroeId)) return;
+    const q = (e.payload ?? {}) as Record<string, unknown>;
+    const ids = typeof q.sitioId === 'string' ? (q.sitioId.startsWith('av-') ? { avanzadaId: q.sitioId, tipo: 2 } : { puebloId: q.sitioId }) : {};
+    const proy = estadoCliente.proyeccionUltima;
+    const sitio = 'puebloId' in ids ? proy?.pueblos?.find((x) => x.id === ids.puebloId)?.posicion : 'avanzadaId' in ids ? proy?.avanzadas?.find((x) => x.id === ids.avanzadaId)?.posicion : undefined;
+    anotar({ ...base, texto: `Los rebeldes ocupan ${nombreDeEstructura(proy, ids)} y te echan: sales a la puerta.`, clase: 'peligro', titulo: 'Orden público', categoria: 'orden', urgente: true, clave: `${e.codigo}|${String(q.sitioId ?? '')}|${e.version}`, punto: sitio }, modo, true);
     return;
   }
   if (e.codigo === 'bandidos.saqueo_convocado') {

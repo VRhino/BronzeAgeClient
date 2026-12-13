@@ -14,7 +14,7 @@ const COLORES = {
   muro: 0xc9b48f, adobe: 0xd2bf9a, techo: 0xa8714a, madera: 0x8a6440, lona: 0xd8cfbd, ruina: 0x7d7466, campo: 0xb59a3a, mina: 0x4a4038,
   lonaOscura: 0x4a3f36, fuego: 0xd35400, oro: 0xe0b422, filo: 0xf4ead2, batallaPropia: 0x2f6b3a, batallaAjena: 0x8a3b12,
   // las aldeas de viñas y de olivos (tanda 69): la tierra labrada, las hileras de cepas y los olivos
-  tierra: 0x8b6e4e, rastrojo: 0xa89064, vid: 0x4f7a2e, olivo: 0x7d8a58,
+  tierra: 0x8b6e4e, rastrojo: 0xa89064, humo: 0x5e5a55, humoClaro: 0x8a857e, ascuas: 0xffb347, vid: 0x4f7a2e, olivo: 0x7d8a58,
   // las de cebada y de sésamo (motor b55e90f): la cebada pálida en surcos verdes, las matas de sésamo y su flor
   cebada: 0xcdbb74, cebadaVerde: 0x95a256, sesamo: 0x5a8a40, florSesamo: 0xeed6dc,
   // la ganadera (motor 3d05872): el suelo pisado de los corrales y su rebaño, reses pardas y ovejas
@@ -23,6 +23,15 @@ const COLORES = {
 type Material = keyof typeof COLORES;
 /** Color de la bandera de los campamentos de mercenarios y de los de bandidos (los del 2D). */
 const COLOR_MERCENARIOS = '#6fa3d6', COLOR_BANDIDOS = '#c0392b', COLOR_REBELDES = '#15110e';
+/** Lo que se pinta de un incidente de orden público (maqueta 14): en resistencia, su bandera a media asta, una hoguera y los campos en rastrojo; ocupado, la bandera rebelde, la entrada cortada con carros volcados, hogueras y tiendas oscuras. */
+type Incidente = 'resistencia' | 'ocupacion' | undefined;
+/** Una hoguera con su columna de humo. */
+function hoguera(p: Piezas, x: number, y: number, s: number, humo = true): void {
+  for (let k = 0; k < 4; k++) p.caja('madera', x, y, 0.09 * s, 0.018 * s, 0.018 * s, k * 0.8, 0.005 * s);
+  p.caja('fuego', x, y, 0.05 * s, 0.05 * s, 0.05 * s, 0.4, 0.01 * s);
+  p.caja('ascuas', x, y, 0.025 * s, 0.025 * s, 0.035 * s, 0.9, 0.05 * s);
+  if (humo) for (let k = 0; k < 6; k++) p.caja(k % 2 ? 'humoClaro' : 'humo', x + 0.02 * s * k, y - 0.012 * s * k, (0.03 + 0.008 * k) * s, (0.03 + 0.008 * k) * s, 0.035 * s, k * 0.7, (0.08 + 0.06 * k) * s);
+}
 
 /** Una pieza: caja (o tienda) en (x, y) de `ancho` × `fondo` × `alto` u, girada `giro` rad, inclinada `inclina` rad de lado y subida `base` u
  * sobre el suelo. */
@@ -261,7 +270,8 @@ function ciudadPlana(p: Piezas, x: number, y: number, rc: number, nivel: number,
  * b55e90f: de cebada, pálidos con surcos verdes y una hacina; de sésamo, tierra con hileras de matas altas salpicadas de flor. La ganadera (motor
  * 3d05872), sin campos: en su lugar, corrales redondos de estacas sobre la tierra pisada, con reses y ovejas dentro.
  */
-function pueblo(p: Piezas, x: number, y: number, aldea: boolean, color: string, sem: number, cultivo?: string): void {
+function pueblo(p: Piezas, x: number, y: number, aldea: boolean, color: string, sem: number, cultivo?: string, incidente?: Incidente): void {
+  if (incidente) cultivo = 'parado';
   // más grande que la maqueta (`MUNDO3D.pueblo`, Víctor 2026-11-07)
   const M = MUNDO3D.maqueta * MUNDO3D.pueblo;
   p.anillo(x, y, 0.55 * M, 0.06 * M, 0.03 * M, 'madera');
@@ -304,14 +314,32 @@ function pueblo(p: Piezas, x: number, y: number, aldea: boolean, color: string, 
           const [rx, ry] = en((-0.1 + (i % 2) * 0.13 + 0.03 * hash(sem, k, 11 + i)) * M, (-0.06 + Math.floor(i / 2) * 0.11) * M);
           p.caja(i === 3 ? 'oveja' : 'res', rx, ry, 0.075 * M, 0.035 * M, 0.035 * M, a + 2 * hash(sem, k, 15 + i), 0.02 * M);
         }
+      } else if (cultivo === 'parado') {
+        // sin trabajar: rastrojo y tierra suelta
+        p.caja('rastrojo', cx, cy, 0.42 * M, 0.3 * M, 0.012 * M, a);
+        for (let i = 0; i < 3; i++) { const [rx, ry] = en((-0.1 + i * 0.1) * M, (0.06 * (i - 1)) * M); p.caja('tierra', rx, ry, 0.07 * M, 0.05 * M, 0.015 * M, a + i); }
       } else {
         p.caja('campo', cx, cy, 0.42 * M, 0.3 * M, 0.015 * M, a);
       }
     }
   } else {
     p.caja('mina', x + 0.2 * M, y - 0.15 * M, 0.2 * M, 0.16 * M, 0.08 * M, hash(sem, 0, 9));
+    if (incidente) p.caja('ruina', x + 0.2 * M, y - 0.15 * M, 0.12 * M, 0.1 * M, 0.04 * M, 0.7, 0.08 * M);
   }
-  p.bandera(x - 0.1 * M, y + 0.05 * M, 0.4 * M, color);
+  if (incidente === 'resistencia') {
+    // la bandera de su Facción, a media asta, y una hoguera en medio
+    p.bandera(x - 0.1 * M, y + 0.05 * M, 0.22 * M, color);
+    p.caja('madera', x - 0.1 * M, y + 0.05 * M, 0.02 * M, 0.02 * M, 0.18 * M, 0, 0.22 * M);
+    hoguera(p, x + 0.05 * M, y - 0.02 * M, M);
+  } else if (incidente === 'ocupacion') {
+    // la bandera rebelde en lugar de la suya, la entrada cortada con carros volcados, hogueras y tiendas oscuras dentro
+    p.bandera(x - 0.1 * M, y + 0.05 * M, 0.46 * M, COLOR_REBELDES);
+    const a = (7.5 / Math.max(14, Math.round((2 * Math.PI * 0.55 * M) / 0.25))) * 2 * Math.PI, bx = x + 0.6 * M * Math.cos(a), by = y + 0.6 * M * Math.sin(a);
+    for (let k = -1; k <= 1; k++) p.add('madera', { x: bx + k * 0.07 * M * -Math.sin(a), y: by + k * 0.07 * M * Math.cos(a), ancho: 0.1 * M, fondo: 0.06 * M, alto: 0.06 * M, giro: a + k * 0.5, base: 0.01 * M, inclina: 0.5 * k || 0.35 });
+    hoguera(p, x + 0.08 * M, y - 0.05 * M, M);
+    hoguera(p, bx - 0.12 * M * Math.cos(a), by - 0.12 * M * Math.sin(a), M, false);
+    for (let k = 0; k < 2; k++) p.add('lonaOscura', { x: x + (0.25 - 0.45 * k) * M, y: y + (0.2 - 0.05 * k) * M, ancho: 0.12 * M, fondo: 0.12 * M, alto: 0.1 * M, giro: k, base: 0 });
+  } else p.bandera(x - 0.1 * M, y + 0.05 * M, 0.4 * M, color);
 }
 
 /**
@@ -319,7 +347,7 @@ function pueblo(p: Piezas, x: number, y: number, aldea: boolean, color: string, 
  * un recinto cuadrado de piedra con torres en las esquinas y la torre del homenaje; la CIUDADELA, un recinto redondo y alto con torres,
  * su torre mayor, cuartel y almacén. En ruinas, baja y gris, sin bandera.
  */
-function avanzada(p: Piezas, x: number, y: number, etapa: number, ruinas: boolean, color: string): void {
+function avanzada(p: Piezas, x: number, y: number, etapa: number, ruinas: boolean, color: string, incidente?: Incidente): void {
   // más grande que la maqueta (`MUNDO3D.avanzada`, Víctor 2026-11-07)
   const M = MUNDO3D.maqueta * MUNDO3D.avanzada, e = Math.max(1, Math.min(3, etapa)), b = ruinas ? 0.4 : 1;
   const mat = (m: Material): Material => (ruinas ? 'ruina' : m);
@@ -360,7 +388,11 @@ function avanzada(p: Piezas, x: number, y: number, etapa: number, ruinas: boolea
     p.caja(mat('madera'), x + 0.22 * M, y - 0.12 * M, 0.12 * M, 0.12 * M, 0.08 * M, -0.4);
     cima = mayor + 0.055 * M;
   }
-  if (!ruinas) p.bandera(x, y, 0.14 * M, color, cima);
+  if (incidente === 'ocupacion') {
+    p.bandera(x, y, 0.14 * M, COLOR_REBELDES, cima);
+    hoguera(p, x + 0.12 * M, y - 0.1 * M, M);
+    p.add('lonaOscura', { x: x - 0.14 * M, y: y - 0.12 * M, ancho: 0.1 * M, fondo: 0.1 * M, alto: 0.09 * M, giro: 0.3, base: 0 });
+  } else if (!ruinas) p.bandera(x, y, 0.14 * M, color, cima);
 }
 
 /** Una obra: andamio de cuatro postes y el montón de material; ya arrancada, con los muros a media altura. */
@@ -488,8 +520,8 @@ export class Maquetas {
     const f = (v: number) => v.toFixed(2);
     const clave = [
       ...m.plazas.map((x) => `P${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${f(x.radioCiudad)}:${x.nivel}:${x.color}:${x.recordada}:${x.muralla}`),
-      ...m.pueblos.map((x) => `U${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.aldea}:${x.nivel ?? 1}:${x.color}:${x.cultivo ?? ''}`),
-      ...m.avanzadas.map((x) => `A${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.etapa}:${x.ruinas}:${x.color}`),
+      ...m.pueblos.map((x) => `U${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.aldea}:${x.nivel ?? 1}:${x.color}:${x.cultivo ?? ''}:${x.incidente ?? ''}`),
+      ...m.avanzadas.map((x) => `A${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.etapa}:${x.ruinas}:${x.color}:${x.incidente ?? ''}`),
       ...m.obras.map((x) => `O${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.arrancada}:${x.color}:${x.tipo}`),
       ...m.campamentos.map((x) => `C${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}`),
       ...m.bandidos.map((x) => `B${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.nivel}:${x.rebelde ?? ''}`),
@@ -512,12 +544,12 @@ export class Maquetas {
     }
     for (const x of m.pueblos) {
       const r = radioDePueblo(x.aldea, x.nivel);
-      encima.aEscala(x.posicion.x, x.posicion.y, r / (x.aldea ? dibujadoDeAldea() : dibujadoDePueblo()), () => pueblo(encima, x.posicion.x, x.posicion.y, x.aldea, x.color, semilla(x.posicion.x, x.posicion.y), x.cultivo));
+      encima.aEscala(x.posicion.x, x.posicion.y, r / (x.aldea ? dibujadoDeAldea() : dibujadoDePueblo()), () => pueblo(encima, x.posicion.x, x.posicion.y, x.aldea, x.color, semilla(x.posicion.x, x.posicion.y), x.cultivo, x.incidente));
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + 0.3 });
     }
     for (const x of m.avanzadas) {
       const r = radioDeAvanzada(x.etapa);
-      encima.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDeAvanzada(x.etapa), () => avanzada(encima, x.posicion.x, x.posicion.y, x.etapa, x.ruinas, x.color));
+      encima.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDeAvanzada(x.etapa), () => avanzada(encima, x.posicion.x, x.posicion.y, x.etapa, x.ruinas, x.color, x.incidente));
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + 0.3 });
     }
     for (const x of m.obras) {

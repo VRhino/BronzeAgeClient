@@ -7109,3 +7109,60 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
 .flota-fila.asaltada .flota-fila-donde { color: #ffe2d6; font-weight: 700; }
 .saqueo-espera { display: grid; gap: 4px; margin: 4px 0; }
 .saqueo-espera .escolta-barra i { background: linear-gradient(90deg, #b8352a, #ff8a3a); }
+
+/* Orden público, fase 3: resistencia y ocupación de pueblos, aldeas y atalayas (maquetas 14, 26 y 27). Fila de pueblos: brasas desde el borde de abajo; ocupado, además oscurecido. */
+.pueblo-icono-boton.resistencia { --tono: #df8530; background: radial-gradient(ellipse at 50% 120%, rgba(223, 133, 48, 0.55), transparent 65%), linear-gradient(180deg, rgba(52, 39, 23, 0.95), rgba(22, 16, 10, 0.95)); }
+.pueblo-icono-boton.ocupada { --tono: #8e2a20; background: radial-gradient(ellipse at 50% 125%, rgba(201, 64, 47, 0.7), transparent 70%), linear-gradient(180deg, rgba(26, 18, 14, 0.97), rgba(10, 7, 5, 0.97)); }
+.pueblo-icono-boton.ocupada .pueblo-emblema { filter: grayscale(0.9) brightness(0.55); }
+.pueblo-icono-boton.ocupada .pueblo-icono-nivel { color: #8a7a60; }
+.pueblo-tarjeta.resistencia { --tono: #df8530; }
+.pueblo-tarjeta.ocupada { --tono: #8e2a20; }
+/* La franja del incidente dentro de la tarjeta */
+.incidente-franja { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; padding: 6px; border: 1px dashed rgba(241, 220, 174, 0.55); border-radius: 3px; }
+.incidente-franja .duelo { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #c9402f; border-radius: 3px; background: linear-gradient(90deg, rgba(201, 64, 47, 0.18), rgba(12, 9, 6, 0.6)); }
+.incidente-franja .duelo.r { border-color: #df8530; background: linear-gradient(90deg, rgba(223, 133, 48, 0.18), rgba(12, 9, 6, 0.6)); }
+.incidente-franja .duelo .pueblo-boton { margin-left: auto; }
+.incidente-franja .pueblo-boton.grande { padding: 7px 16px; font-size: 0.9rem; }
+.incidente-franja .lado { display: flex; align-items: center; gap: 10px; }
+.incidente-franja .lado b { display: block; font-family: var(--fuente-titulo); color: #f0a08e; }
+.incidente-franja .lado b.rn { color: #f6c27f; }
+.incidente-franja .lado small { display: inline-flex; align-items: center; gap: 8px; font-family: var(--fuente-titulo); font-size: 0.95rem; color: var(--oro-claro); }
+.incidente-franja .lado small.sub { white-space: nowrap; font-family: inherit; font-size: 0.8rem; color: var(--text-secondary); gap: 6px; }
+.incidente-franja .inc-med { --c: #c9402f; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2a1a, #120d08); box-shadow: 0 0 0 2px var(--c); color: #f1dcae; }
+.incidente-franja .inc-med.r { --c: #df8530; }
+.incidente-franja .inc-med svg { width: 28px; height: 28px; }
+.incidente-franja .pz { font-family: var(--fuente-titulo); }
+.incidente-franja .marcas { display: inline-flex; gap: 2px; }
+.incidente-franja .marcas i { display: inline-grid; width: 15px; height: 16px; }
+.incidente-franja .marcas svg { width: 15px; height: 16px; }
+.incidente-franja .marcas i.on svg { fill: #f0a040; stroke: #ffd27a; stroke-width: 0.8; }
+.incidente-franja .marcas i.off svg { fill: #1c1410; stroke: #6b4a29; stroke-width: 1.4; }
+.incidente-franja .efectos-linea { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; padding: 0 4px; }
+.incidente-franja .ef { display: inline-flex; align-items: center; gap: 8px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
+.incidente-franja .ef svg { width: 18px; height: 18px; }
+.incidente-franja .ef small { font-family: inherit; font-size: 0.74rem; color: var(--text-secondary); }
+.incidente-franja .ef b.mal { color: #f0a08e; }
+.incidente-franja .ef-orden { margin-left: auto; font-size: 1.15rem; }
+.incidente-franja .ef-orden svg { width: 20px; height: 20px; }
+.incidente-franja .gl { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; }
+.incidente-franja .gl > svg { width: 26px; height: 26px; color: var(--oro-claro); }
+.incidente-franja .gl.apag > svg:first-child { color: #8a7a60; opacity: 0.75; }
+.incidente-franja .gl.mini { width: 22px; height: 22px; }
+.incidente-franja .gl.mini > svg { width: 18px; height: 18px; }
+.incidente-franja .gl .badge { position: absolute; right: -4px; bottom: -3px; width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; background: #b8352a; box-shadow: 0 0 0 1.5px #1a120c; }
+.incidente-franja .gl .badge svg { width: 11px; height: 11px; }
+.incidente-franja .gl .badge.na { background: #c96a1c; }
+.incidente-franja .gl.mini .badge { width: 12px; height: 12px; right: -5px; bottom: -4px; }
+.incidente-franja .espera-c { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 2px 4px; }
+.incidente-franja .espera-c small { font-size: 0.74rem; color: var(--text-secondary); }
+.incidente-franja .hueco { width: 70px; }
+.incidente-franja .barrita { position: relative; height: 24px; min-width: 120px; }
+.incidente-franja .bt-segs { display: grid; grid-template-columns: repeat(20, 1fr); gap: 1px; height: 9px; padding: 1px; border: 1px solid var(--bronce); background: #120d08; }
+.incidente-franja .bt-segs i { opacity: 0.85; }
+.incidente-franja .bt-umbral { position: absolute; top: -4px; height: 17px; border-left: 2px dashed var(--oro-claro); }
+.incidente-franja .bt-yo { position: absolute; top: 10px; transform: translateX(-50%); }
+.incidente-franja .bt-yo::before { content: ""; display: block; margin: 0 auto; width: 0; height: 0; border: 5px solid transparent; border-bottom: 6px solid #f0a08e; border-top: 0; }
+.incidente-franja .bt-yo b { display: block; font-family: var(--fuente-titulo); font-size: 0.75rem; color: #f0a08e; text-align: center; }
+.incidente-franja .recuperando { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid var(--oro); border-radius: 3px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
+.incidente-franja .recuperando .pueblo-boton { margin-left: auto; }
+.ord-camp.rec { grid-template-columns: 30px 1fr auto auto; }

@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.20] — 2026-12-13 · Orden público: resistencia y ocupación de pueblos y atalayas · proto 94c77f20 (contrato de la fase 3), el motor lo cambia a la vez
+
+Novedades:
+- Si el orden de tu plaza se hunde, tus pueblos pueden ponerse en resistencia: la mina produce la mitad y la aldea sigue igual, y cada uno resta 5 al orden. Su tarjeta lo cuenta y avisa de cuándo se acaba sola.
+- Si sigue cayendo, los rebeldes ocupan pueblos y atalayas: no producen, no vigilan y restan 10 al orden. Se reconocen en la fila de pueblos, en el mapa y en el mundo (bandera negra, carros volcados, fuego).
+- Con tu columna a su puerta, la Facción dueña pulsa «Recuperar»: hay 30 segundos para que otros se unan, y quien la lanzó puede cancelarla. Recuperar da experiencia.
+- La pestaña «Orden» cuenta los pueblos en resistencia y las estructuras ocupadas, con «Ver en el mapa» y «Recuperar».
+- Nuevos avisos cuando un pueblo entra o sale de la resistencia, cuando lo ocupan o lo recuperas, y cuando los rebeldes aguantan o tu guarnición los frena. Un héroe expulsado por la ocupación te sale como aviso urgente.
+
+Técnico: contrato regenerado desde 94c77f20 (`ContextoIntentoOcupacion`, `ContextoContraRebeldes`, incidentes en pueblo y avanzada, `recuperarEstructura`); proyección `incidente`, `src/ui/incidentes.ts` (franja, Recuperar), fichas en la pestaña Orden, avisos y convocatorias (`avisarDeConvocatoriaDeOrden`), maquetas 3D y marca en el mapa 2D. Las cifras salen del bloque `ORDEN_PUBLICO` de /v1/datos.
+
 ## [0.261.19] — 2026-12-13 · Orden público: campamentos de descontento y saqueo de caravanas · proto 901a0a09 (contrato 0.66.0), el motor lo cambia a la vez
 
 Novedades:

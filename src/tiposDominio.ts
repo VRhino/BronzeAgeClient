@@ -407,7 +407,9 @@ export interface BatallaVisible {
   battleId: string;
   estado: 'convocando' | 'asignada' | 'en_curso' | 'aplicada' | 'cancelada' | 'fallida';
   /** `tipo`: `asedio` (con `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
-   * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`) o `campamento_bandidos` (un evento PvE). */
+   * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`), `campamento_bandidos` (un evento PvE), `intento_ocupacion` (los rebeldes
+   * intentan ocupar) o `contra_rebeldes` (la lucha contra los de una ocupada; con `recuperacion` la lanzó la Facción dueña): ambos con `puebloId` o `avanzadaId`,
+   * `estructura` (`extractor`, `aldea` o `atalaya`), `nivel`, `nivelPlaza` y `gravedad`. */
   contexto: { tipo: string; [campo: string]: unknown };
   punto: Point;
   bandos: Record<'atacante' | 'defensor', { faccionId: string | null; heroes: number; capacidadMaxima: number }>;
@@ -907,6 +909,17 @@ export interface CampamentoMercenarios {
   tablon?: OfertaMercenario[];
 }
 
+/** Resistencia u ocupación rebelde de un pueblo, una aldea o una atalaya (Orden_Publico §9 y §10, contrato de la fase 3): la ve todo el mundo. Sin incidente, ausente. */
+export interface IncidenteDeEstructura {
+  tipo: 'resistencia' | 'ocupacion';
+  /** 1 baja, 2 media, 3 alta, 4 colapso; 0 en la resistencia. */
+  gravedad: number;
+  /** Instante de mundo en que empezó. */
+  desde: number;
+  /** El nivel de la plaza madre fijado al ocupar; 0 en la resistencia. */
+  nivelPlaza: number;
+}
+
 /** Una avanzada en el mapa (atalaya, fuerte o ciudadela de una plaza madre). `propia` = de tu Facción. */
 export interface AvanzadaDeMapa {
   id: string;
@@ -921,6 +934,8 @@ export interface AvanzadaDeMapa {
   invulnerableHasta?: number;
   /** El estilo de época de su plaza madre (motor 810cbf1, `Avanzada.estilo_epoca_madre`): a su Facción y a quien está dentro de una ajena. */
   estiloEpocaMadre?: EstiloEpoca;
+  /** Su ocupación rebelde (solo la atalaya se ocupa), a la vista de todos. */
+  incidente?: IncidenteDeEstructura;
   /** Solo la propia (FACCION/ASENTAMIENTO): lo que guarda de cada recurso y su tope (fuerte y ciudadela; la atalaya no tiene almacén). */
   almacen?: Record<string, number>;
   capacidad?: Record<string, number>;
@@ -965,6 +980,8 @@ export interface PuebloDeMapa {
   guarnicionJugadoresIds?: string[];
   /** Liderazgo que puede dejar cada héroe en su guarnición: 30 en nivel 1 y 15 más por nivel del pueblo (la aldea o, desde el motor c1ad93d, el extractor). */
   cupoGuarnicionPorHeroe?: number;
+  /** Su resistencia u ocupación rebelde, a la vista de todos. */
+  incidente?: IncidenteDeEstructura;
 }
 
 /** Una obra de mapa (§14): la de un pueblo o una aldea (pendiente de materiales o levantándose), la subida de nivel de una aldea, o una avanzada. */
