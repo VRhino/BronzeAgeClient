@@ -107,7 +107,8 @@ export function movimientoDePoblacion(a: Asentamiento, alCargar?: () => void): M
   // --- lo que la mueve
   const ayuda: FactorPob[] = [], frena: FactorPob[] = [], podria: FactorPob[] = [];
   const nombreEstado = ESTADO_NOMBRE[estado] ?? estado;
-  if (fEstado >= 1 && estado === 'bien') ayuda.push({ titulo: nombreEstado, valor: veces(fEstado), nota: fEstado > 1 ? 'Come todo lo que necesita y le sobra.' : 'Come todo lo que necesita.', m: fEstado });
+  // el plus de Bonanza va en su propia línea («Raciones: Bonanza»); aquí solo el estado
+  if (fEstado >= 1 && estado === 'bien') ayuda.push({ titulo: nombreEstado, valor: veces(1), nota: 'Come todo lo que necesita.', m: 1 });
   else frena.push({ titulo: nombreEstado, valor: veces(fEstado), nota: fEstado > 0 ? 'Come menos de lo que necesita: crece a medias.' : 'Come tan poco que no crece nadie.', m: fEstado });
   if (recuperando) {
     const umbral = comida?.umbralRecuperacion ?? 40;

@@ -36,6 +36,17 @@ describe('Salir al mundo con el Séquito', () => {
       expect(html).not.toContain('Sales en ejército con');
     }
   });
+  it('en un campamento de mercenarios, «Quitar» lo deja guardando tu plaza de residencia; sin Facción no hay Quitar', () => {
+    const campo = { tipo: 'mercenarios', campamentoId: 'cm-1' };
+    const enCampo = (faccionId: string | null): ProyeccionJugador => ({
+      heroeId: 'h', faccionId, nombresDeCompaneros: { 'm-7': 'Arnth' },
+      heroe: { displayName: 'Yo', ubicacion: campo, residenciaId: 'as-3', sequito: [contigo(campo)] },
+    }) as unknown as ProyeccionJugador;
+    expect(htmlSalidaComoEjercito(enCampo('f-1'), e)).toContain('data-salida-seq-quitar="m-7" data-plaza="as-3">Quitar');
+    const sinFaccion = htmlSalidaComoEjercito(enCampo(null), e);
+    expect(sinFaccion).toContain('Sales en ejército con');
+    expect(sinFaccion).not.toContain('data-salida-seq-quitar');
+  });
   it('el loadout sale como cartas con su input oculto data-salida-loadout', () => {
     const html = htmlLoadouts([{ id: 'l-1', displayName: 'Asalto', activo: true }, { id: 'l-2', displayName: 'Ligero' }], 'l-2', e);
     expect(html).toContain('class="eleccion eleccion-cartas"');
