@@ -80,7 +80,7 @@ import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { SUBPESTANA_GUARNICION } from './ui/panelGuarnicion';
 import { ayuda } from './ui/ayuda';
 import { htmlInformeDeInspeccion } from './ui/interaccionAjena';
-import { cablearPanelObras, construidoAlClicar, cuantosConstruidos, elegirGrupoDe, htmlConstruidosVentana, htmlConstruir, minutosDeObra } from './ui/panelObras';
+import { cablearPanelObras, construidoAlClicar, cuantosConstruidos, htmlConstruidosVentana, htmlConstruir, minutosDeObra } from './ui/panelObras';
 import { cablearTesoreria, htmlReservaRecursos } from './ui/panelTesoreria';
 import { cablearPausarConsumo, pausaConsumo } from './ui/consumoPausado';
 import { cablearRaciones, htmlComoCome, htmlDespensa, htmlMantenimiento, htmlRaciones } from './ui/raciones';
@@ -143,7 +143,7 @@ import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAlde
 import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
-import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
+import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
 import { campamentosDeDescontento, htmlPestanaOrden } from './ui/ordenPublico';
 import { CANDADO, htmlFilaDeRebeldes, motivoSinRetomar } from './ui/incidentes';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
@@ -3042,18 +3042,15 @@ function cablearAccionesAsentLado(cont: HTMLElement, a: Asentamiento, cargo: 'go
   });
 }
 
-/** La barra de arriba de la plaza (antes, abajo): Población, Almacén y Estado, cada placa solo si llega lo suyo (`ui/hudPlaza.ts`). */
+/** La barra de arriba de la plaza (antes, abajo): Almacén, Estado y Orden en una sola barra, cada placa solo si llega lo suyo (`ui/hudPlaza.ts`). */
 function renderPieDePlaza(): void {
   const pie = document.querySelector<HTMLElement>('.asent-pie');
   if (!pie) return;
   const p = estadoCliente.proyeccionUltima, a = p?.asentamientos[0];
-  // el «+» de la Vivienda se pulsa si puedes poner obras aquí: abre Construcción en su pestaña, con la Vivienda marcada
-  const construir = Boolean(p && a && !esPlazaAjena(p, a) && cargoConstructor(a, p.heroeId));
-  const html = a ? htmlPieDePlaza(a, escaparHtml, renderPieDePlaza, { construir }) : '';
+  const html = a ? htmlPieDePlaza(a, escaparHtml) : '';
   pie.hidden = !html;
   pie.classList.toggle('tomada', Boolean(a?.tomada));
   pintar(pie, html, () => {
-    pie.querySelectorAll('[data-pedir-vivienda]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); elegirGrupoDe('vivienda'); abrirVentanaPlaza('construccion'); }));
     const almacen = pie.querySelector<HTMLElement>('[data-abrir-almacen]');
     almacen?.addEventListener('click', () => alternarVentanaPlaza('almacen'));
     almacen?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarVentanaPlaza('almacen'); } });
@@ -3187,8 +3184,8 @@ function faccionDuena(p: ProyeccionJugador, a: Asentamiento): { nombre: string; 
 
 /**
  * El blasón de la plaza, arriba a la izquierda de la vista 3D (`ui/hudPlaza.ts`): el escudo de la Facción dueña con el medallón del nivel (abre la
- * subida; brilla si ya se puede pedir), el nombre con su lápiz si resides aquí, la Facción (y su Rey, si es ajena), la casa de la residencia y la
- * corona de la capital. Debajo, la tarjeta que cuelga de la casa o de la corona, y la subida en curso. Solo se repinta lo que cambió.
+ * subida; brilla si ya se puede pedir), el nombre con su lápiz si resides aquí, la Facción (con su población y lo que le pasa, si llega; y su Rey, si es ajena),
+ * la casa de la residencia y la corona de la capital. Debajo, la tarjeta que cuelga de la casa o de la corona, y la subida en curso. Solo se repinta lo que cambió.
  */
 function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
   const hud = document.querySelector<HTMLElement>('.asent-blason');
@@ -3215,6 +3212,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       abierto: popBlason,
       // titila con su «!» solo para quien puede pedir la subida, el Gobernador; los demás de la Facción ven el medallón quieto
       ascenso: propia ? (a.cargos?.gobernadorId === p.heroeId && ascensoPosible(p, a, renderPanelEdificios) ? 'listo' : 'abrir') : null,
+      poblacion: poblacionDelBlason(a, renderPanelEdificios),
     };
     pintar(hud, htmlBlasonHud(b, escaparHtml), () => cablearBlasonHud(hud, {
       editar: () => {
@@ -3235,6 +3233,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       residencia: () => { popBlason = popBlason === 'residencia' ? null : 'residencia'; renderPanelEdificios(); },
       capital: () => { popBlason = popBlason === 'capital' ? null : 'capital'; renderPanelEdificios(); },
       ascenso: () => alternarVentanaPlaza('ascenso'),
+      poblacion: () => { subDeVentana.ascenso = 'poblacion'; abrirVentanaPlaza('ascenso'); },
     }), 'blason');
   }
   pintarPopBlason(p, a);
