@@ -3073,14 +3073,21 @@ function renderPieDePlaza(): void {
     const almacen = pie.querySelector<HTMLElement>('[data-abrir-almacen]');
     almacen?.addEventListener('click', () => alternarVentanaPlaza('almacen'));
     almacen?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarVentanaPlaza('almacen'); } });
+    // cada pieza abre el Estado en su pestaña (mantenimiento, nutrición y raciones → Consumo, Orden); otro clic en la misma, con esa pestaña abierta, lo cierra
+    const pestanaDe = (el: Element | null): string | undefined =>
+      el?.closest('.nutricion, .raciones-medalla') ? 'consumo' : el?.closest('[data-nombre="Mantenimiento"]') ? 'mantenimiento' : undefined;
+    const alternarEstado = (sub: string | undefined): void => {
+      if (!sub) { alternarVentanaPlaza('estado'); return; }
+      if (ventanaPlaza === 'estado' && subDeVentana.estado === sub) { abrirVentanaPlaza(null); return; }
+      subDeVentana.estado = sub;
+      abrirVentanaPlaza('estado');
+    };
     const estado = pie.querySelector<HTMLElement>('[data-abrir-estado]');
-    estado?.addEventListener('click', () => alternarVentanaPlaza('estado'));
-    estado?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarVentanaPlaza('estado'); } });
-    // la placa de Orden abre la pestaña Orden del Estado
+    estado?.addEventListener('click', (ev) => alternarEstado(pestanaDe(ev.target as Element)));
+    estado?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarEstado(undefined); } });
     const orden = pie.querySelector<HTMLElement>('[data-abrir-orden]');
-    const abrirOrden = (): void => { subDeVentana.estado = 'orden'; abrirVentanaPlaza('estado'); };
-    orden?.addEventListener('click', abrirOrden);
-    orden?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirOrden(); } });
+    orden?.addEventListener('click', () => alternarEstado('orden'));
+    orden?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarEstado('orden'); } });
   }, 'pie');
 }
 

@@ -63,7 +63,6 @@ del héroe solo (`radioDeVision`); el 3D tiene que seguir a la de la columna. El
 | Plazas, pueblos, avanzadas, obras, campamentos, bandidos, alijos, batallas | `src/mundo3d/maquetas.ts` (hecho) | Proyección |
 | Caminos, fronteras, zona propia, anillo de los mercenarios | `src/mundo3d/trazos.ts` (hecho) | Proyección |
 | Textura de los caminos (sendero, camino de tierra) | `src/mundo3d/caminos.ts` (hecho) | Escalón del camino |
-| Relleno de las zonas de influencia sobre el suelo | `src/mundo3d/territorio.ts` (hecho) | Zonas de la proyección |
 | Capa de fertilidad sobre el suelo (botón de capas) | `src/mundo3d/capaFertilidad.ts` (hecho) | Raster de fertilidad del artefacto |
 | Columnas (de la Facción y avistadas), sus carros y las caravanas | `src/mundo3d/figuras.ts` (hecho) | Proyección: ruta y posición en el instante |
 | Formaciones, Miradas, lo seleccionado, la vista previa de fundar | `src/mundo3d/marcas.ts` (hecho) | Proyección, `seleccionMapa` y el panel Fundar |
@@ -151,12 +150,14 @@ suelo, luego el paisaje, los árboles y la vegetación baja. Lo que se aleja se 
   Cada una lleva una bandera del color de su Facción. Una malla instanciada por material. Las plazas recordadas van bajo la niebla; lo
   demás, encima.
 - **Rayas** (`trazos.ts`). Cintas pegadas al relieve, recortadas a 240 u del héroe:
-  - bajo la niebla: los caminos y las fronteras (0,12 u), con la silueta real de lo que se ve y un círculo discontinuo con el radio
-    recordado de lo que no;
-  - encima: la zona propia (0,18 u) y el anillo de protección de los campamentos de mercenarios (0,1 u).
+  - bajo la niebla: los caminos y las fronteras, con la silueta real de lo que se ve y un círculo a trazos con el radio recordado de lo que no;
+  - encima: la zona propia y el anillo de protección de los campamentos de mercenarios (0,1 u).
 
-  Son más anchas que en la realidad para que se lean desde la cámara. Desde 0.124.0 las zonas llevan además su relleno en el suelo
-  (`territorio.ts`, ver «Territorio y caminos»).
+  Son más anchas que en la realidad para que se lean desde la cámara. Desde 0.266.3 (Víctor, 2026-12-14: «greca y degradado, pero el
+  degradado solo abarque la profundidad de 3 veces el ancho de la banda de la greca», y que el resto de la zona no tiña el suelo) la
+  frontera y la zona propia son una banda de greca de 0,8 u en el color de la Facción y, por dentro, una cinta de 2,4 u en la que ese color
+  se desvanece hacia el centro (40 % junto a la raya, hasta 1,6 veces más opaco si el color es oscuro). Fuera de esa franja la zona no
+  tiñe el suelo: el relleno de 0.124.0 (`territorio.ts`) se quitó.
 - **Caminos** (0.93.0, `caminos.ts`). El servidor manda cada tramo nodo a nodo de su red (cada 4 u, en ocho direcciones): una escalera. Se
   pinta pasando por el punto medio de cada tramo (que sigue sobre la red), sin los vértices que no doblan (se apartan menos de 0,3 u) y con
   las curvas redondeadas (tres vueltas de Chaikin, sin cortar más de 1,5 u por esquina). Los extremos, donde se juntan los caminos, no se
@@ -397,7 +398,7 @@ sombreado (en cada fotograma solo cambia el reloj; el JS del fotograma no cambia
 
 Peticiones de Víctor del 2026-11-03:
 
-- **El territorio sobre el relieve** (`territorio.ts`): «una capa con un opacity suave sobre el interior de la zona de influencia, para que se
+- **El territorio sobre el relieve** (`territorio.ts`, quitado en 0.266.3: ver «Rayas»): «una capa con un opacity suave sobre el interior de la zona de influencia, para que se
   note bien el territorio». Las zonas se pintan en un lienzo de 1024 px que cubre 1200 u alrededor del héroe (se vuelve a centrar al cruzar
   una celda de 128 u: siempre cubre más que la distancia de carga más larga) y el suelo lo mezcla con su color antes de la luz, así el tinte
   sigue las laderas. Como en el 2D: uno por Facción ajena con sus zonas juntas (vistas y recordadas) al 13 %, y el tuyo con la zona fusionada
@@ -468,7 +469,7 @@ cada 3 fotogramas rehechos).
 Petición de Víctor del 2026-11-04: la fertilidad del suelo se pone y se quita en el botón de capas del modo mundo, como los nombres de los
 nodos (la casilla es la misma que en el modo mapa). La rampa es la del modo mapa (`pixelesDeFertilidad`: rojiza la yerma, amarilla en el corte
 de la aldea agrícola, verde la fértil), en una textura del raster de fertilidad que se hace una vez por mundo. El suelo la mezcla antes de la
-luz, encima del tinte del territorio. Solo sobre lo explorado (lo lee de la textura de la niebla, en el mismo sombreado) y nunca en el agua.
+luz. Solo sobre lo explorado (lo lee de la textura de la niebla, en el mismo sombreado) y nunca en el agua.
 
 ## El suelo que se pisa (0.136.1 y 0.137.0)
 
@@ -496,8 +497,7 @@ héroe va solo, delante.
 Petición de Víctor del 2026-11-04. De una plaza que se vio y ya no se ve, el servidor guarda el radio y no la silueta (`AsentamientoConocido`);
 como círculo entero, su zona se metía en las vecinas. El cliente la recorta como el motor (`mundo/zonasRecordadas.ts`, el mismo corte que
 `territorio::zona::poligono`) contra los discos de otras Facciones que conoce: las plazas que se ven, con el radio de su silueta, y las
-recordadas. Donde chocan dos zonas sale la frontera. Se pinta con el trazo de lo que se ve; vale también para el relleno del territorio y
-para el modo mapa.
+recordadas. Donde chocan dos zonas sale la frontera. Se pinta con el trazo de lo que se ve; vale también para el modo mapa.
 
 Desde 0.198.2 (Víctor, 2026-11-10) cuentan también las plazas de tu Facción con su zona real (`asentamientos` y `plazasPropias`): la plaza
 en la que estás dentro no va entre las avistadas y, al abrir el modo mapa desde dentro (colocar una avanzada o una aldea desde Territorio),
@@ -520,7 +520,6 @@ de mercenarios son los del artefacto, y junto al héroe hay maquetas de mentira:
 - una plaza ajena que se ve y otra que se recuerda;
 - caminos (en escalera como los manda el servidor) con el trazado suavizado del juego: uno de tierra que sale del héroe, cruza la plaza propia
   y sigue hasta la ajena, y un sendero a la aldea;
-- el relleno del territorio de cada zona;
 - tu columna con su carrito y un carro tirado por un caballo;
 - una columna ajena en formación, una caravana propia que va y viene (dos escuadras de escolta y dos carros, de buey y de camello) y otra
   ajena con una de escolta;

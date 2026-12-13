@@ -495,7 +495,7 @@ async function arrancar(): Promise<void> {
     centroArea = c;
     vacio.trazos = [
       { puntos: cuadro(c, d.lado_mundo), ancho: ANCHOS.zona, color: '#f0d060', bajoNiebla: false, tipo: 'zona' },
-      { puntos: cuadro(c, d.lado_recorte), ancho: ANCHOS.anillo, color: '#f0d060', bajoNiebla: false, discontinuo: true, tipo: 'anillo' },
+      { puntos: cuadro(c, d.lado_recorte), ancho: ANCHOS.anillo, color: '#f0d060', bajoNiebla: false, tipo: 'anillo' },
     ];
   };
   const estadoMundo = (): EstadoVista => {
