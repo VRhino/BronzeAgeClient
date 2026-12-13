@@ -24,7 +24,6 @@ import { Maquetas } from './maquetas';
 import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 import { MarcasEnSuelo } from './marcas';
 import { NieblaDeGuerra } from './niebla';
-import { Territorio } from './territorio';
 import { CapaDeFertilidad } from './capaFertilidad';
 import type { Cultivo } from '../mundo/fertilidad';
 import { Cielo, colorHorizonte } from './cielo';
@@ -75,7 +74,6 @@ export class VistaMundo3D {
   private readonly cielo = new Cielo(VistaMundo3D.SOL);
   private readonly niebla = new NieblaDeGuerra();
   private readonly agua = new Agua(this.niebla);
-  private readonly territorio: Territorio;
   private readonly fertilidad: CapaDeFertilidad;
   private readonly terreno: Terreno;
   private readonly paisaje: Paisaje;
@@ -157,11 +155,10 @@ export class VistaMundo3D {
     this.sol.shadow.normalBias = 0.03;
     this.escena.add(this.sol, this.sol.target);
 
-    this.territorio = new Territorio();
     this.fertilidad = new CapaDeFertilidad(o.mapa);
     // los ríos: su cauce y su agua son parte del suelo (`rios.ts`); el paisaje pone sus vados
     const rios = new CampoDeRios(o.mapa.rios, o.fuente);
-    this.terreno = new Terreno(o.fuente, o.mapa, rios, this.niebla, this.agua.mar, this.territorio, this.fertilidad);
+    this.terreno = new Terreno(o.fuente, o.mapa, rios, this.niebla, this.agua.mar, this.fertilidad);
     this.paisaje = new Paisaje(o.fuente, o.mapa, this.niebla, this.suelo, rios);
     this.arboles = new Arboles(o.fuente, o.mapa, this.niebla, this.suelo);
     this.matas = new Matas(o.fuente, o.mapa, this.niebla, this.suelo);
@@ -313,7 +310,6 @@ export class VistaMundo3D {
     this.niebla.actualizar(estado.niebla, this.sinNiebla);
     this.camara.radioVision = estado.radioVision;
     const w = this.lienzo.clientWidth || 1, h = this.lienzo.clientHeight || 1, { x, y } = estado.heroe;
-    this.territorio.actualizar(estado.mundo.territorios, x, y);
     this.objetivo.set(x, this.alturaU(x, y), y);
     // Un salto grande (otra columna, entrar al mundo) se corta; lo demás se sigue suave.
     if (!this.foco || this.foco.distanceTo(this.objetivo) > MUNDO3D.camaraSuave.corte) this.foco = this.objetivo.clone();
@@ -478,7 +474,7 @@ export class VistaMundo3D {
       plazas: m.plazas.filter((p) => dentro(p.posicion)), pueblos: m.pueblos.filter((p) => dentro(p.posicion)),
       avanzadas: m.avanzadas.filter((p) => dentro(p.posicion)), obras: m.obras.filter((p) => dentro(p.posicion)),
       campamentos: m.campamentos.filter((p) => dentro(p.posicion)), bandidos: m.bandidos.filter((p) => dentro(p.posicion)),
-      alijos: m.alijos.filter((p) => dentro(p.posicion)), batallas: m.batallas.filter((p) => dentro(p.posicion)), trazos: m.trazos, territorios: m.territorios,
+      alijos: m.alijos.filter((p) => dentro(p.posicion)), batallas: m.batallas.filter((p) => dentro(p.posicion)), trazos: m.trazos,
     };
     this.cercano = { de: m, clave, mundo };
     return mundo;
@@ -535,7 +531,6 @@ export class VistaMundo3D {
     this.maquetas.destruir();
     this.trazos.destruir();
     this.niebla.destruir();
-    this.territorio.destruir();
     this.fertilidad.destruir();
     this.cielo.destruir();
     this.agua.destruir();

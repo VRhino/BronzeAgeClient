@@ -7,8 +7,8 @@ import type { ProyeccionJugador } from '../src/apiCliente';
 import { Arboles, arbolesDelTrozo, caucesDe, franjas, POR_ARBOL, type Entorno } from '../src/mundo3d/arboles';
 import { CamaraDeJuego, distanciaDeEncuadre } from '../src/mundo3d/camara';
 import { ACERCADO, encuadres, MUNDO3D } from '../src/mundo3d/config';
-import { ALFA_TERRITORIO, ANCHOS, dondeEstaLaSeleccion, estadoDesdeProyeccion, etiquetasDesdeProyeccion, mundoDesdeProyeccion } from '../src/mundo3d/estado';
-import { refuerzo, Territorio } from '../src/mundo3d/territorio';
+import { ANCHOS, dondeEstaLaSeleccion, estadoDesdeProyeccion, etiquetasDesdeProyeccion, mundoDesdeProyeccion } from '../src/mundo3d/estado';
+import { refuerzo } from '../src/mundo3d/trazos';
 import { zonasDeLoRecordado } from '../src/mundo/zonasRecordadas';
 import { Terreno } from '../src/mundo3d/terreno';
 import { CapaDeFertilidad } from '../src/mundo3d/capaFertilidad';
@@ -227,12 +227,7 @@ describe('lo que hay en el mundo, sacado de la proyección', () => {
     expect(cerca(mundoDesdeProyeccion(sinPlaza, REGLAS).trazos.find((x) => x.tipo === 'camino')!.puntos)).toBeGreaterThan(1);
   });
 
-  test('el relleno del territorio: uno por Facción ajena con sus zonas (vistas y recordadas) y el tuyo con la zona fusionada, más marcado', () => {
-    expect(m.territorios.map((r) => [r.contornos.length, r.alfa, r.regla])).toEqual([[2, ALFA_TERRITORIO.ajeno, 'nonzero'], [1, ALFA_TERRITORIO.propio, 'evenodd']]);
-    expect(m.territorios[0]!.color).toBe(m.plazas[0]!.color);
-  });
-
-  test('un color de Facción oscuro tiñe más fuerte (si no, se confunde con la sombra de una nube); uno claro, igual', () => {
+  test('el degradado de un color de Facción oscuro tiñe más fuerte (si no, se confunde con la sombra de una nube); uno claro, igual', () => {
     expect(refuerzo('#000000')).toBeCloseTo(1.6, 6);
     expect(refuerzo('#d4a017')).toBe(1);
     expect(refuerzo('#1c1c1c')).toBeGreaterThan(1.4);
@@ -443,7 +438,7 @@ describe('lo que camina pisa el suelo que se pinta', () => {
   };
   const mapa = { config: { ancho: 256, alto: 256, seed: 0 }, rios: [] } as unknown as MapaGenerado;
   const agua = new THREE.MeshBasicMaterial();
-  const terreno = new Terreno(fuente, mapa, new CampoDeRios([], fuente), {} as NieblaDeGuerra, agua, new Territorio(), new CapaDeFertilidad(mapa));
+  const terreno = new Terreno(fuente, mapa, new CampoDeRios([], fuente), {} as NieblaDeGuerra, agua, new CapaDeFertilidad(mapa));
   terreno.actualizar(10, 10, 200, Number.POSITIVE_INFINITY);
   terreno.grupo.updateMatrixWorld(true);
   const rayo = new THREE.Raycaster();

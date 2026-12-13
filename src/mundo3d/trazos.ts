@@ -9,7 +9,6 @@ import { ANCHOS, type TrazoEnVista } from './estado';
 import { cinta, recorridos, tramosEnCaja } from './lineas';
 import type { NieblaDeGuerra } from './niebla';
 import type { SueloPintado } from './terreno';
-import { refuerzo } from './territorio';
 
 type Punto = { x: number; y: number };
 
@@ -69,6 +68,16 @@ function degradado(haciaDentro: 1 | -1): THREE.DataTexture {
   return t;
 }
 
+/** Cuánto más opaco va el degradado de un color oscuro: sobre el suelo, un tinte negro solo oscurece, y con la misma opacidad que uno claro se
+ * confunde con la sombra de una nube. Hasta ×1,6 para el negro; nada desde una luminancia de 0,35. */
+export function refuerzo(color: string): number {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color);
+  if (!m) return 1;
+  const [r, g, b] = [m[1]!, m[2]!, m[3]!].map((h) => parseInt(h, 16) / 255);
+  const luz = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  return 1 + 0.6 * Math.min(1, Math.max(0, (0.35 - luz) / 0.35));
+}
+
 /** ¿Va en greca? La frontera y la zona; la raya tenue entre provincias no. */
 const enGreca = (t: TrazoEnVista): boolean => (t.tipo === 'frontera' || t.tipo === 'zona') && !t.tenue;
 /** Lo que tarda en u un camino de tierra en nacer de un sendero (estrecharse y fundirse). */
@@ -116,7 +125,8 @@ export class Trazos {
     return m;
   }
 
-  /** El del degradado por dentro de una greca: su color, más opaco si es oscuro (como el relleno, `territorio.ts`). */
+  /** El del degradado por dentro de una greca: su color, más opaco si es oscuro (`refuerzo`). Es el único tinte del territorio: el resto de la
+   * zona deja el suelo como es (0.266.3, Víctor). */
   private materialDegradado(t: TrazoEnVista, haciaDentro: 1 | -1): THREE.Material {
     const clave = `degradado|${t.color}|${t.bajoNiebla}|${haciaDentro}`;
     let m = this.materiales.get(clave);

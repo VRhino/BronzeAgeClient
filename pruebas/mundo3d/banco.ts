@@ -11,7 +11,7 @@ import { fromBinary } from '@bufbuild/protobuf';
 import { ArtefactoDeMundoSchema, PaqueteRelieveSchema } from '../../src/contrato/gen/bronzeage/v1/world_pb';
 import { mapaDesdeArtefacto } from '../../src/mundo/artefacto';
 import { Relieve } from '../../src/mundo/relieve';
-import { ANCHOS, etiquetasDesdeProyeccion, mundoVacio, rellenosDeTerritorio, trazosDeFronteras, type CaravanaEnVista, type ColumnaEnVista, type EstadoVista, type EtiquetaEnVista, type FundacionEnVista, type MiradaEnVista, type MundoEnVista, type SeleccionEnVista } from '../../src/mundo3d/estado';
+import { ANCHOS, etiquetasDesdeProyeccion, mundoVacio, trazosDeFronteras, type CaravanaEnVista, type ColumnaEnVista, type EstadoVista, type EtiquetaEnVista, type FundacionEnVista, type MiradaEnVista, type MundoEnVista, type SeleccionEnVista } from '../../src/mundo3d/estado';
 import { circulo, suavizarCamino } from '../../src/mundo3d/lineas';
 import { fuenteDesdeMapa, fuenteDesdeRelieve } from '../../src/mundo3d/fuente';
 import { VistaMundo3D } from '../../src/mundo3d/vista';
@@ -203,11 +203,6 @@ function mundoDePrueba(c: Punto, vacio: boolean): { mundo: MundoEnVista; ajenas:
     { faccionId: 'b', contorno: cuadro(4, 12), recordada: false, color: OTRO },
   ];
   m.trazos.push(...trazosDeFronteras(zonasChoque, (f) => colores[f] ?? OTRO, 'propia', true));
-  // el relleno del territorio, como lo saca `mundoDesdeProyeccion`
-  m.territorios.push(...rellenosDeTerritorio(
-    [{ faccionId: 'ajena', contorno: circulo(ajena, 10, 48).slice(0, -1), recordada: false, color: AJENO }, { faccionId: 'otra', contorno: circulo(recordada, 10).slice(0, -1), recordada: true, color: OTRO }, ...zonasChoque],
-    [{ faccionId: 'propia', contornos: [circulo(plaza, 15, 48).slice(0, -1)] }], () => PROPIO, 'propia', true,
-  ));
   // caminos (en escalera, nodo a nodo como los manda el servidor), con el trazado suavizado como en el juego: un solo tramo del héroe a la ajena
   // que cruza la plaza (pasa por ella: ese vértice no se suaviza) y un sendero a la aldea
   const camino = (puntos: Punto[], escalon: 0 | 1, fijos: number[] = []) => m.trazos.push({ puntos: suavizarCamino(puntos, fijos), ancho: ANCHOS.caminos[escalon], color: '#8b5a2b', bajoNiebla: true, tipo: 'camino', escalon });

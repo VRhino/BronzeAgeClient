@@ -14,7 +14,6 @@ import { circulo, sentidoDe, suavizarCamino } from './lineas';
 import { partirFronteras, type ZonaDeFaccion } from '../mundo/fronteras';
 import { zonasDeLoRecordado } from '../mundo/zonasRecordadas';
 import { COLOR_AEDA, nombreDeAeda } from '../mundo/aedas';
-import type { RellenoDeTerritorio } from './territorio';
 
 type Punto = { x: number; y: number };
 
@@ -124,11 +123,9 @@ export interface MundoEnVista {
   /** Batallas de Unity: donde se libran; `propia` = combates en ella. */
   batallas: { id: string; posicion: Punto; propia: boolean }[];
   trazos: TrazoEnVista[];
-  /** El relleno suave de las zonas de influencia sobre el suelo, uno por Facción (`territorio.ts`). */
-  territorios: RellenoDeTerritorio[];
 }
 
-export const mundoVacio = (): MundoEnVista => ({ plazas: [], pueblos: [], avanzadas: [], obras: [], campamentos: [], bandidos: [], alijos: [], batallas: [], trazos: [], territorios: [] });
+export const mundoVacio = (): MundoEnVista => ({ plazas: [], pueblos: [], avanzadas: [], obras: [], campamentos: [], bandidos: [], alijos: [], batallas: [], trazos: [] });
 
 export interface EstadoVista {
   /** Donde mira la cámara: la cabeza de la columna del jugador o, si no va en una, el sitio donde está. */
@@ -162,10 +159,8 @@ const FRACCION_CIUDAD = 0.1;
 /** Anchura de las rayas, en u: caminos por escalón (sendero, camino de tierra), fronteras, la zona propia y el anillo de los mercenarios. Más
  * gruesas que en la realidad para que se lean desde la cámara de juego. De un camino es la cinta entera: lo que se ve es algo menos, que sus
  * bordes se funden con el suelo (`caminos.ts`). La frontera y la zona son una banda de greca (0.266.3, Víctor: «greca y degradado»); por dentro, el
- * degradado del territorio ocupa tres veces su ancho (`territorio.ts`). */
+ * degradado ocupa tres veces su ancho (`trazos.ts`). */
 export const ANCHOS = { caminos: [0.4, 0.65], frontera: 0.8, zona: 0.8, provincia: 0.06, anillo: 0.1 } as const;
-/** Opacidad del relleno de las zonas de influencia sobre el suelo: la propia y las ajenas (`territorio.ts`). */
-export const ALFA_TERRITORIO = { propio: 0.18, ajeno: 0.13 } as const;
 const COLOR_AJENO = '#9a927f', COLOR_CAMINO = '#8b5a2b', COLOR_ANILLO = '#2e5e8c';
 /** La tropa de quien aún no tiene Facción. */
 const COLOR_SIN_FACCION = '#c0392b';
@@ -430,27 +425,6 @@ function anclasDe(sitios: readonly Punto[]): Set<string> {
   return out;
 }
 
-/** El relleno de las zonas, como en el 2D (`render.ts`): uno por Facción con sus zonas juntas (las que se ven y las que se recuerdan) y el de
- * tu Facción con su zona fusionada, que respeta los huecos. */
-export function rellenosDeTerritorio(
-  zonas: readonly (ZonaDeFaccion & { color: string })[],
-  fusionadas: readonly { faccionId: string; contornos: Punto[][] }[],
-  color: (faccionId: string) => string,
-  miFaccion: string | null | undefined,
-  conZonaPropia: boolean,
-): RellenoDeTerritorio[] {
-  const porFaccion = new Map<string, RellenoDeTerritorio>();
-  for (const z of zonas) {
-    if (conZonaPropia && z.faccionId === miFaccion) continue;
-    let r = porFaccion.get(z.faccionId);
-    if (!r) porFaccion.set(z.faccionId, (r = { color: z.color, alfa: z.faccionId === miFaccion ? ALFA_TERRITORIO.propio : ALFA_TERRITORIO.ajeno, contornos: [], regla: 'nonzero' }));
-    (r.contornos as Punto[][]).push(z.contorno as Punto[]);
-  }
-  const out = [...porFaccion.values()];
-  for (const z of fusionadas) if (z.contornos.length) out.push({ color: color(z.faccionId), alfa: ALFA_TERRITORIO.propio, contornos: z.contornos, regla: 'evenodd' });
-  return out;
-}
-
 /** El trazado suavizado de cada camino (`suavizarCamino`), guardado por su lista de puntos: la proyección del instante, que se rehace en cada
  * fotograma mientras algo marcha, trae los mismos. Un vértice en una plaza o un pueblo no se suaviza: el camino que la cruza pasa por ella y no
  * le corta la esquina por dentro de la ciudad (Víctor, 2026-11-03). */
@@ -487,11 +461,11 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   // Las zonas de una misma Facción, fusionadas (`mundo/fronteras.ts`): frontera por fuera y una línea tenue entre sus provincias. La frontera
   // exterior de lo tuyo la traza la zona fusionada, encima; de ti solo salen aquí las líneas entre provincias, también encima.
   const conZonaPropia = (p.zonasFusionadas ?? []).some((z) => z.faccionId === p.faccionId && z.contornos.length > 0);
-  const zonas: (ZonaDeFaccion & { recordada: boolean; color: string })[] = [];
+  const zonas: (ZonaDeFaccion & { recordada: boolean })[] = [];
   for (const a of p.asentamientosAvistados ?? []) {
     const zona = a.zona ?? [], radioZona = zona.length >= 3 ? radioDelContorno(a.posicion, zona) : reglas.radioZonaInicial;
     plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla, estado: estadoDePlaza(a) });
-    if (zona.length >= 3) zonas.push({ faccionId: a.faccionId || `sin-${a.id}`, contorno: zona, recordada: false, color: color(a.faccionId) });
+    if (zona.length >= 3) zonas.push({ faccionId: a.faccionId || `sin-${a.id}`, contorno: zona, recordada: false });
   }
   // lo que solo se recuerda: el disco de su radio recortado por los de otras Facciones que se conocen, como lo recorta el motor
   // (`zonasRecordadas.ts`); con el trazo de lo que se ve
@@ -499,10 +473,9 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   for (const c of p.asentamientosConocidos ?? []) {
     const radioZona = c.radioPotencial ?? reglas.radioZonaInicial, zona = recordadas.get(c.asentamientoId);
     plazas.push({ id: c.asentamientoId, posicion: c.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(c.faccionId), recordada: true, nivel: c.nivel ?? 1 });
-    if (zona) zonas.push({ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contorno: zona, recordada: false, color: color(c.faccionId) });
+    if (zona) zonas.push({ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contorno: zona, recordada: false });
   }
   trazos.push(...trazosDeFronteras(zonas, color, p.faccionId, conZonaPropia));
-  const territorios = rellenosDeTerritorio(zonas, p.zonasFusionadas ?? [], color, p.faccionId, conZonaPropia);
   // encima: la zona propia y el anillo de protección de los campamentos de mercenarios
   for (const z of p.zonasFusionadas ?? []) for (const c of z.contornos) if (c.length >= 3) trazos.push({ puntos: [...c, c[0]!], ancho: ANCHOS.zona, color: color(z.faccionId), bajoNiebla: false, tipo: 'zona', haciaDentro: sentidoDe(c) });
   const campamentos = (p.campamentosMercenarios ?? []).map((c) => ({ id: c.id, posicion: c.posicion, radioProteccion: reglas.radioProteccion }));
@@ -518,6 +491,5 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
     alijos: (p.alijos ?? []).map((a) => ({ id: a.id, posicion: a.posicion })),
     batallas: (p.batallas ?? []).map((b) => ({ id: b.battleId, posicion: b.punto, propia: !!b.ladoPropio })),
     trazos,
-    territorios,
   };
 }
