@@ -30,6 +30,7 @@ import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { anotarCalidadDeForja, textoDeHechoArmeria } from './armeria';
+import { avisoDeTramo } from './ordenPublico';
 
 /** Los eventos de «alguien te ha mirado»: el backend los emite sin decir quién. */
 const CODIGOS_DE_AVISO = new Set(['asentamiento.observado', 'columna.observada', 'caravana.observada', 'asentamiento.informe_pedido']);
@@ -53,10 +54,10 @@ export function loQueAbreElPrestigio(antes: number, ahora: number): string[] {
   ].filter(Boolean);
 }
 
-export type CategoriaAviso = 'combate' | 'diplomacia' | 'movimientos' | 'inteligencia' | 'economia' | 'aedas';
+export type CategoriaAviso = 'combate' | 'diplomacia' | 'movimientos' | 'inteligencia' | 'economia' | 'aedas' | 'orden';
 /** Orden y nombre de las categorías en el panel. */
 export const CATEGORIAS: readonly (readonly [CategoriaAviso, string])[] = [
-  ['combate', 'Combate'], ['diplomacia', 'Diplomacia'], ['movimientos', 'Movimientos'], ['inteligencia', 'Inteligencia'], ['economia', 'Economía y tropas'],
+  ['combate', 'Combate'], ['diplomacia', 'Diplomacia'], ['orden', 'Orden público'], ['movimientos', 'Movimientos'], ['inteligencia', 'Inteligencia'], ['economia', 'Economía y tropas'],
   ['aedas', 'Aedas y tecnología'],
 ];
 
@@ -474,6 +475,18 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const entera = e.codigo === 'comercio.caravana_perdida';
     const punto = p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
     anotar({ ...base, texto: textoDeCaravanaPerdida(e.codigo, p), clase: 'baja', titulo: entera ? 'Caravana perdida' : 'Carros perdidos', categoria: 'economia', urgente: entera, clave: `${e.codigo}|${String(p.caravanaId ?? '')}|${e.version}`, punto }, modo);
+    return;
+  }
+  if (e.codigo === 'orden.tramo_cambio') {
+    // El orden de una plaza cruza un tramo (contrato 0.65.0): solo a quien está dentro o tiene cargo en ella, y solo si el cambio importa (`avisoDeTramo`).
+    const proy = estadoCliente.proyeccionUltima;
+    const id = e.asentamientoId ?? '';
+    const propia = [...(proy?.asentamientos ?? []), ...(proy?.plazasPropias ?? [])].find((x) => x.id === id);
+    const dentro = proy?.heroe.ubicacion.tipo === 'asentamiento' && proy.heroe.ubicacion.asentamientoId === id;
+    if (!proy || !(dentro || Object.values(propia?.cargos ?? {}).includes(proy.heroeId))) return;
+    const p = (e.payload ?? {}) as Record<string, number>;
+    const texto = avisoDeTramo(Number(p.antes), Number(p.ahora), propia?.nombre ?? proy.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? 'tu plaza');
+    if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${id}|${e.version}` }, modo);
     return;
   }
   if (CODIGOS_DE_ENCARGO.has(e.codigo)) {

@@ -7009,3 +7009,70 @@ span.tropa-cuadro { display: inline-grid; place-items: center; flex: none; backg
 .tropa-cuadro.r-pocoComun { background: #2f5a2c; } .tropa-cuadro.r-rara { background: #24476e; } .tropa-cuadro.r-epica { background: #52346e; } .tropa-cuadro.r-legendaria { background: #7a4a12; }
 span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-items: center; flex: none; }
 .merc-insignia-nivel small { font-size: 0.65rem; color: var(--oro-claro); line-height: 1; }
+
+/* El orden público (0.261.18): la placa de la barra de arriba, la pestaña «Orden» del Estado y los chips de Políticas y Guarnición. */
+.asent-pie-orden[data-abrir-orden] { cursor: pointer; }
+.asent-pie-orden[data-abrir-orden]:hover, .asent-pie-orden[data-abrir-orden]:focus-visible { border-color: var(--oro); outline: none; }
+.plaza-3d .asent-pie-orden { padding: 8px; }
+.plaza-3d .asent-pie-orden.tit-der .asent-pie-titulo { left: auto; right: 10px; }
+.ord-pista { position: relative; width: 340px; }
+.ord-tira-svg { display: block; width: 100%; height: auto; }
+.ord-eti { position: absolute; top: 100%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 7; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)); }
+.ord-eti i { display: block; width: 2px; height: 4px; background: linear-gradient(90deg, #6b4a29, #f1dcae, #6b4a29); }
+.ord-eti svg { margin-top: -4px; }
+.ord-eti.grande { top: calc(100% - 6px); }
+.ord-eti.grande i { width: 3px; height: 6px; }
+/* móvil apaisado: la placa en versión corta */
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) { .ord-pista { width: 200px; } }
+.ord-carta { position: relative; margin-bottom: 14px; padding: 14px 18px 16px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(38, 29, 20, 0.95), rgba(20, 16, 12, 0.95)); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12), inset 0 0 0 3px rgba(0, 0, 0, 0.35), 0 3px 10px rgba(0, 0, 0, 0.45); }
+.ord-carta::before, .ord-carta::after { content: ""; position: absolute; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f1dcae, #6b4a29); box-shadow: 0 1px 1px #000; }
+.ord-carta::before { left: 6px; }
+.ord-carta::after { right: 6px; }
+.ord-cab-fila { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.ord-cab-fila small { color: var(--text-secondary); font-size: 0.78rem; }
+.ord-greca-tit { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-family: var(--fuente-titulo); font-size: 0.82rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--oro); }
+.ord-greca-tit::before, .ord-greca-tit::after { content: ""; width: 34px; height: 7px; background: repeating-linear-gradient(90deg, var(--bronce) 0 2px, transparent 2px 9px), linear-gradient(var(--bronce), var(--bronce)) top / 100% 1px no-repeat, linear-gradient(var(--bronce), var(--bronce)) bottom / 100% 1px no-repeat; opacity: 0.8; }
+.ord-cab { margin-bottom: 14px; }
+.ord-tira { position: relative; width: 100%; max-width: 1040px; margin: 4px auto 0; padding-bottom: 62px; }
+.ord-nombres { position: relative; height: 24px; }
+.ord-tramo-nom { position: absolute; top: 2px; transform: translateX(-50%); font-family: var(--fuente-titulo); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); opacity: 0.55; white-space: nowrap; }
+.ord-tramo-nom.este { opacity: 1; text-shadow: 0 0 8px var(--c); }
+.ord-pista-grande { position: relative; }
+.ord-cotas { position: absolute; left: 0; right: 0; top: 100%; }
+.ord-cota { position: absolute; top: 6px; transform: translateX(-50%); font-size: 0.66rem; color: var(--text-muted); }
+.ord-tramo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 4px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--bronce)); border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), rgba(14, 10, 7, 0.6)); }
+.ord-tramo-txt b { display: block; font-family: var(--fuente-titulo); font-size: 1.15rem; letter-spacing: 0.06em; color: var(--c); }
+.ord-tramo-txt small { color: var(--text-secondary); font-size: 0.82rem; }
+.ord-ritmo { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--text-secondary); text-align: right; }
+.ord-ritmo b { color: var(--oro-claro); }
+.ord-ritmo em { font-style: normal; color: var(--c); }
+.ord-ley { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.ord-ley i { width: 16px; border-top: 2px dashed var(--oro-claro); }
+@media (max-width: 760px) { .ord-tramo { grid-template-columns: auto 1fr; } .ord-ritmo { grid-column: 1 / -1; text-align: left; } .ord-ley { justify-content: flex-start; } }
+.ord-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 18px; }
+.ord-cols h4 { margin: 0 0 4px; font-family: var(--fuente-titulo); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.ord-cols h4.resta { color: #f0a08e; }
+.ord-cols h4.suma { color: var(--obra-verde); }
+.ord-factor { display: grid; grid-template-columns: 30px 1fr auto auto; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid rgba(169, 121, 63, 0.2); }
+.ord-med { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2a1a, #120d08); box-shadow: 0 0 0 1px var(--bronce), inset 0 1px 2px rgba(0, 0, 0, 0.6); }
+.ord-f-txt b { display: block; font-weight: 600; font-size: 0.84rem; color: var(--text-primary); }
+.ord-f-txt small { color: var(--text-secondary); font-size: 0.72rem; }
+.ord-f-cifra { font-family: var(--fuente-titulo); font-weight: 700; font-size: 1rem; }
+.ord-factor.resta .ord-f-cifra { color: #f0a08e; }
+.ord-factor.suma .ord-f-cifra { color: var(--obra-verde); }
+.ord-ir { padding: 2px 8px; font-size: 0.7rem; color: var(--oro); background: linear-gradient(180deg, #2a1f14, #16110b); border: 1px solid var(--bronce-osc); border-radius: 2px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.1); }
+.ord-ir:hover { border-color: var(--oro); }
+.ord-destino { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, #241b12, #14100b); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12); }
+.ord-igual { font-family: var(--fuente-titulo); font-size: 1.6rem; color: var(--oro); line-height: 1; }
+.ord-destino-txt b { display: block; font-family: var(--fuente-titulo); font-size: 0.95rem; letter-spacing: 0.06em; color: var(--oro-claro); }
+.ord-destino-txt small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
+.ord-destino-txt s { color: var(--text-muted); }
+.ord-destino-txt b.ord-pan { display: inline; font-family: inherit; font-size: inherit; letter-spacing: 0; color: #f0a08e; }
+.ord-cifra { min-width: 76px; text-align: center; padding: 4px 10px; font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.6rem; color: var(--c); border: 1px solid var(--oro); border-radius: 2px; background: #191410; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.5); }
+/* los chips del orden: en Políticas (el sol en el chip de efecto) y en la cabecera de Guarnición */
+svg.sol { width: 15px; height: 15px; vertical-align: -3px; }
+.efecto svg.sol { width: 13px; height: 13px; }
+.chip-orden { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid #5d7a3a; border-radius: 10px; background: rgba(80, 110, 50, 0.25); color: #cfe6a8; font-family: var(--fuente-titulo); font-size: 0.82rem; }
+.chip-orden svg.sol { width: 14px; height: 14px; }
+.chip-orden.apag { border-color: var(--bronce-osc); background: #191410; color: #8a7a60; }
+.chip-orden.apag svg.sol { filter: grayscale(1); opacity: 0.55; }

@@ -290,6 +290,8 @@ export interface Asentamiento {
   carrosLibres?: NonNullable<Caravana['carros']>;
   /** Las caravanas de esta plaza perdidas en las últimas 24 h (contrato 0.63.0): nombre, causa, dónde, lo que llevaba y sus carros. Las descartadas en el taller no salen. */
   caravanasPerdidas?: CaravanaPerdida[];
+  /** El orden público de la plaza (contrato 0.65.0). Solo llega a quien está dentro; sin él no se pinta nada del orden. */
+  ordenPublico?: OrdenPublico;
   /** El Gobernador cerró el sacar al carro a los ciudadanos (`cerrarAlmacenACiudadanos`); dejar sigue abierto. */
   almacenCerradoACiudadanos?: boolean;
   /** El Gobernador o un General cerró a los ciudadanos que no residen el reclutar escuadras nuevas (`cerrarReclutamientoACiudadanos`, contrato 0.21.0):
@@ -411,6 +413,22 @@ export interface BatallaVisible {
   bandos: Record<'atacante' | 'defensor', { faccionId: string | null; heroes: number; capacidadMaxima: number }>;
   /** Tu bando, si combates en ella. */
   ladoPropio?: 'atacante' | 'defensor';
+}
+
+/** El orden público de una plaza (contrato 0.65.0), en puntos con signo (de −100 a +100) salvo los factores del tramo, que son multiplicadores (1,1 = +10 %).
+ * `hacia`: adonde va el efectivo; `sinTopeDeComida`: lo mismo sin el máximo del estado alimentario. `guarnicion` y `guarnicionRequerida` en Liderazgo (0 = plaza de nivel 1). */
+export interface OrdenPublico {
+  efectivo: number;
+  hacia: number;
+  sinTopeDeComida: number;
+  /** El tramo: prosperidad | estabilidad | normalidad | tension | descontento | insurgencia | rebelion | colapso. */
+  estado: string;
+  /** Lo que suma o resta, solo lo que no vale 0: `hambre`, `politica:<id>`, `mantenimiento`, `conquista`, `bonanza`, `aedas`, `guarnicion`, `abundancia`. */
+  factores: { id: string; puntos: number }[];
+  guarnicion: number;
+  guarnicionRequerida: number;
+  factorProduccion: number;
+  factorDemografico: number;
 }
 
 /** Por qué se perdió una caravana (contrato 0.63.0). */

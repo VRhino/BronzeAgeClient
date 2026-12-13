@@ -15,6 +15,7 @@ import { fijarPlazaDelTip } from './tipsPlaza';
 import { lineaDeNutricion } from './consumoPausado';
 import { htmlPiezaNutricion, lineasDeEstado } from './raciones';
 import { aldeaDeObra, iconoDeObra } from './pueblos';
+import { htmlPlacaOrden } from './ordenPublico';
 
 type Escapar = (valor: string) => string;
 
@@ -52,8 +53,8 @@ export function vigilarPieArriba(pantalla: HTMLElement | null): void {
     const arriba = pantalla.getBoundingClientRect();
     // con `zoom` (móvil apaisado) las medidas del navegador son de pantalla y las del CSS, de dentro: se pasan a las de dentro
     const zoom = parseFloat(getComputedStyle(pantalla).zoom) || 1;
-    // los letreros de las placas cuelgan 9 px por debajo de la barra
-    const fin = pie.hidden ? (barra?.getBoundingClientRect().bottom ?? arriba.top) : pie.getBoundingClientRect().bottom + 10;
+    // los letreros de las placas cuelgan 9 px por debajo de la barra, y la etiqueta de la placa de Orden, unos 30
+    const fin = pie.hidden ? (barra?.getBoundingClientRect().bottom ?? arriba.top) : Math.max(pie.getBoundingClientRect().bottom + 10, (pie.querySelector('.ord-eti')?.getBoundingClientRect().bottom ?? 0) + 4);
     raiz.setProperty('--pie-fin', `${Math.ceil((fin - arriba.top) / zoom)}px`);
     if (botones) raiz.setProperty('--botones-ancho', `${Math.ceil((arriba.right - botones.getBoundingClientRect().left) / zoom)}px`);
   };
@@ -326,9 +327,9 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): str
   return piezas ? grupo('estado', 'Estado', piezas, abrir ? ' data-abrir-estado role="button" tabindex="0" title="Abrir el Estado"' : '') : '';
 }
 
-/** Las tres placas, cada una solo si tiene algo (de una plaza ajena no llegan ni la población ni los medidores ni el almacén). */
+/** Las placas de la barra, cada una solo si tiene algo (de una plaza ajena no llegan ni la población ni los medidores ni el almacén ni el orden). */
 export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, alCargar?: () => void, o: { construir?: boolean } = {}): string {
-  return htmlPoblacionPie(a, esc, alCargar, o) + htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true);
+  return htmlPoblacionPie(a, esc, alCargar, o) + htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true) + htmlPlacaOrden(a);
 }
 
 // ---------------------------------------------------------------- el blasón
