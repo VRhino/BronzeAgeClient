@@ -260,6 +260,12 @@ export interface Asentamiento {
   protegidaHasta?: number;
   /** Cuándo se fundó (`fundado_en_ms`). */
   fundadoEn?: number;
+  /** Tomada por los rebeldes (fase 4); la ve todo el mundo. */
+  tomada?: PlazaTomada;
+  /** Tiene un levantamiento convocado (fase 4); lo ve todo el mundo. */
+  levantamiento?: LevantamientoConvocado;
+  /** Hasta cuándo dura la bonificación por haberla retomado (factor `retoma` del orden). */
+  retomadaHasta?: number;
   poblacion?: { pesants: number; artesanos: number; nobleza: number };
   /** Nutrición de la población 0-100 (hambruna). Ausente = 100. */
   nutricionPoblacion?: number;
@@ -400,6 +406,11 @@ export interface EvaluacionAscenso {
   puede: boolean;
 }
 
+/** Una plaza tomada por los rebeldes. `poblacionMinima` y `proximoDeterioro` (instante de mundo; ausente si ya está en el nivel 1) solo llegan a su Facción. */
+export interface PlazaTomada { desde: number; nivel: number; poblacionMinima?: number; proximoDeterioro?: number }
+/** Un levantamiento convocado contra una plaza; `batallaEn` (instante de mundo) solo lo ve la Facción dueña. */
+export interface LevantamientoConvocado { batallaEn?: number }
+
 /** Una batalla de Unity que se ve en el mapa o en la que combates (backend `BatallaVisible`, doc 02 §4.1). Solo existen
  * si el backend declara `SERVIDORES_BATALLA`; sin ellos todo combate se resuelve con números y el array llega vacío.
  * Las columnas y caravanas que están en una no viajan en `ejercitosAvistados`: la batalla las sustituye. */
@@ -409,7 +420,8 @@ export interface BatallaVisible {
   /** `tipo`: `asedio` (con `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
    * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`), `campamento_bandidos` (un evento PvE), `intento_ocupacion` (los rebeldes
    * intentan ocupar) o `contra_rebeldes` (la lucha contra los de una ocupada; con `recuperacion` la lanzó la Facción dueña): ambos con `puebloId` o `avanzadaId`,
-   * `estructura` (`extractor`, `aldea` o `atalaya`), `nivel`, `nivelPlaza` y `gravedad`. */
+   * `estructura` (`extractor`, `aldea` o `atalaya`), `nivel`, `nivelPlaza` y `gravedad`; `levantamiento` (los rebeldes asaltan la plaza `asentamientoId`, con `nivelPlaza`, `gravedad`
+   * y los `campamentos`) y `retoma` (la Facción dueña retoma la plaza `asentamientoId` tomada, con `nivelPlaza`). */
   contexto: { tipo: string; [campo: string]: unknown };
   punto: Point;
   bandos: Record<'atacante' | 'defensor', { faccionId: string | null; heroes: number; capacidadMaxima: number }>;
@@ -679,6 +691,9 @@ export interface AsentamientoAvistado {
   protegidaHasta?: number;
   /** Cuándo se fundó (`fundado_en_ms`): toda plaza nace protegida `OCUPACION.proteccionMinutos`. */
   fundadoEn?: number;
+  /** Tomada por los rebeldes y con levantamiento convocado (fase 4): los ve todo el mundo; la hora del levantamiento y lo demás de la tomada, solo su Facción. */
+  tomada?: PlazaTomada;
+  levantamiento?: LevantamientoConvocado;
 }
 
 /** Lo que dio `inspeccionar` (backend 2026-10-09): composición de una columna, carga de una caravana o defensa de una plaza. */

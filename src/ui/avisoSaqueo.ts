@@ -67,15 +67,23 @@ export function avisarDeConvocatoriaDeSaqueo(payload: unknown): void {
   abrirAviso(c.battleId, (proy) => faseDelAviso(proy, c, instanteDeMundo() ?? proy.instante), (proy) => textoDelAviso(proy, c.caravanaId), DE_SAQUEO, enlaces.unirse);
 }
 
-/** `orden.ocupacion_convocada` y `orden.recuperacion_convocada` en vivo: «Unirse» para defender o recuperar, con el reloj de los 30 s; a quien lanzó la recuperación, «Cancelar» hasta que acabe. */
+/** El aviso de cada convocatoria a la que te unes: defender un pueblo, recuperarlo, defender la plaza del levantamiento («Unirse a la defensa») o retomarla. */
+const ESTILO_DE_UNIRSE: Record<ConvocatoriaDeOrden['clase'], EstiloDeAviso> = {
+  defender: { icono: REBELDES, titulo: '¡Rebeldes!', boton: '⚔ Unirse' },
+  recuperar: { icono: REBELDES, titulo: 'Recuperar', boton: '⚔ Unirse' },
+  levantamiento: { icono: REBELDES, titulo: '¡Levantamiento!', boton: '🛡 Unirse a la defensa' },
+  retomar: { icono: REBELDES, titulo: 'Retomar', boton: '⚔ Unirse' },
+};
+
+/** `orden.ocupacion_convocada`, `orden.recuperacion_convocada`, `orden.levantamiento_empieza` y `orden.retoma_convocada` en vivo: «Unirse» para defender o recuperar, con el reloj de los 30 s; a quien lanzó la recuperación o la retoma, «Cancelar» hasta que acabe. */
 export function avisarDeConvocatoriaDeOrden(codigo: string, payload: unknown): void {
   const c: ConvocatoriaDeOrden | null = convocatoriaDeOrden(codigo, payload);
   const p = estadoCliente.proyeccionUltima;
   if (!c || !p || !enlaces) return;
-  if (c.clase === 'recuperar' && c.heroeId === p.heroeId) {
-    abrirAviso(c.battleId, (proy) => faseDelLanzador(proy, c, instanteDeMundo() ?? proy.instante), (proy) => textoDeOrden(proy, c), { icono: REBELDES, titulo: 'Recuperar', boton: '✕ Cancelar' }, enlaces.cancelar);
+  if ((c.clase === 'recuperar' || c.clase === 'retomar') && c.heroeId === p.heroeId) {
+    abrirAviso(c.battleId, (proy) => faseDelLanzador(proy, c, instanteDeMundo() ?? proy.instante), (proy) => textoDeOrden(proy, c), { icono: REBELDES, titulo: c.clase === 'retomar' ? 'Retomar' : 'Recuperar', boton: '✕ Cancelar' }, enlaces.cancelar);
     return;
   }
   if (!veElAvisoDeOrden(p, c)) return;
-  abrirAviso(c.battleId, (proy) => faseDelAviso(proy, c, instanteDeMundo() ?? proy.instante), (proy) => textoDeOrden(proy, c), { icono: REBELDES, titulo: c.clase === 'defender' ? '¡Rebeldes!' : 'Recuperar', boton: '⚔ Unirse' }, enlaces.unirse);
+  abrirAviso(c.battleId, (proy) => faseDelAviso(proy, c, instanteDeMundo() ?? proy.instante), (proy) => textoDeOrden(proy, c), ESTILO_DE_UNIRSE[c.clase], enlaces.unirse);
 }

@@ -269,6 +269,22 @@ function dibujarAsentamiento(
   ctx.stroke();
 }
 
+/** La marca de una plaza con orden público roto (fase 4), junto a su sigilo: una bandera negra si está tomada por los rebeldes y una llama si tiene un levantamiento convocado. */
+function dibujarMarcaDePlaza(ctx: CanvasRenderingContext2D, x: number, y: number, plaza: { tomada?: unknown; levantamiento?: unknown }): void {
+  if (!plaza.tomada && !plaza.levantamiento) return;
+  const bx = x + ANCHO_SIGILO / 2 + 1, by = y - ANCHO_SIGILO * 0.6;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#d8d2c4';
+  ctx.fillStyle = plaza.tomada ? '#15110e' : '#e8761f';
+  ctx.beginPath();
+  if (plaza.tomada) { ctx.moveTo(bx, by + 14); ctx.lineTo(bx, by); ctx.lineTo(bx + 11, by + 4); ctx.lineTo(bx, by + 8); } else { ctx.moveTo(bx + 6, by); ctx.bezierCurveTo(bx + 12, by + 7, bx + 13, by + 10, bx + 6, by + 14); ctx.bezierCurveTo(bx - 1, by + 10, bx + 1, by + 7, bx + 6, by); }
+  ctx.stroke();
+  ctx.fill();
+  ctx.restore();
+}
+
 /** Añade un contorno cerrado al camino actual, en píxeles del lienzo. */
 function trazarContorno(ctx: CanvasRenderingContext2D, contorno: readonly Point[], escalaCanvas: number): void {
   contorno.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x * escalaCanvas, p.y * escalaCanvas) : ctx.lineTo(p.x * escalaCanvas, p.y * escalaCanvas)));
@@ -901,6 +917,7 @@ export function pintarTerreno(
       true,
       sigiloDe(proyeccion, asentamiento.faccionId)
     );
+    dibujarMarcaDePlaza(ctx, asentamiento.posicion.x * escalaCanvas, asentamiento.posicion.y * escalaCanvas, asentamiento);
   }
 
   // 12. ASENTAMIENTOS AVISTADOS: los ajenos que se ven AHORA. Mismo glifo relleno que los propios —es la
@@ -915,6 +932,7 @@ export function pintarTerreno(
       true,
       sigiloDe(proyeccion, avistado.faccionId)
     );
+    dibujarMarcaDePlaza(ctx, avistado.posicion.x * escalaCanvas, avistado.posicion.y * escalaCanvas, avistado);
   }
 
   // 13. RUTAS EN TRÁNSITO (Rastros tenues, discontinuos). El grosor y el trazo van con el zoom, como el glifo de la columna.
