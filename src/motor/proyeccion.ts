@@ -9,7 +9,7 @@ import type { Almacen, Cuerpo, CuerpoDe } from '../contrato/almacen';
 import type { Punto, Ritmo, Cantidades, ParadaEncargo, ObjetivoMercenario } from '../contrato/gen/bronzeage/v1/common_pb';
 import { TipoEntidad } from '../contrato/gen/bronzeage/v1/common_pb';
 import * as pb from '../contrato/gen/bronzeage/v1/entities_pb';
-import { EstadoBatalla, LadoId, TipoEstructuraOcupable, type Batalla, type ContextoContraRebeldes, type ContextoIntentoOcupacion } from '../contrato/gen/bronzeage/v1/battle_pb';
+import { EstadoBatalla, LadoId, TipoEstructuraOcupable, type Batalla, type ContextoContraRebeldes, type ContextoIntentoOcupacion, type ContextoLevantamiento, type ContextoRetoma } from '../contrato/gen/bronzeage/v1/battle_pb';
 import type { Bienvenida } from '../contrato/gen/bronzeage/v1/session_pb';
 import type { ProyeccionJugador, PartidaSinHeroe } from '../apiCliente';
 import type * as d from '../tiposDominio';
@@ -206,6 +206,14 @@ function recinto(r: pb.Recinto): d.Recinto {
   };
 }
 
+/** La plaza tomada y el levantamiento convocado de una plaza (`PlazaTomada`, `LevantamientoConvocado`); `poblacionMinima` 0 = no llega. */
+function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | 'levantamiento'> {
+  return {
+    ...(a.tomada ? { tomada: { desde: instante(a.tomada.desdeMs)!, nivel: a.tomada.nivel, poblacionMinima: a.tomada.poblacionMinima > 0n ? Number(a.tomada.poblacionMinima) : undefined, proximoDeterioro: instante(a.tomada.proximoDeterioroMs) } } : {}),
+    ...(a.levantamiento ? { levantamiento: { batallaEn: instante(a.levantamiento.batallaEnMs) } } : {}),
+  };
+}
+
 function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
   return {
     id: a.id, nombre: a.nombre, faccionId: a.faccionId, posicion: punto(a.posicion), nivel: a.nivel, nivelActual: a.nivelActual,
@@ -213,6 +221,8 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     medidorMantenimiento: a.medidorMantenimiento ? valorDeRitmo(a.medidorMantenimiento, ahora) : undefined,
     ocupacionHasta: instante(a.ocupacionHastaMs),
     protegidaHasta: instante(a.protegidaHastaMs), fundadoEn: instante(a.fundadoEnMs),
+    ...estadoDeRebeldes(a),
+    retomadaHasta: instante(a.retomadaHastaMs),
     poblacion: a.poblacion
       ? { pesants: valorDeRitmo(a.poblacion.pesants, ahora), artesanos: valorDeRitmo(a.poblacion.artesanos, ahora), nobleza: valorDeRitmo(a.poblacion.nobleza, ahora) }
       : undefined,
@@ -453,6 +463,11 @@ const ESTADO_BATALLA: Record<number, d.BatallaVisible['estado']> = {
 const LADO: Record<number, 'atacante' | 'defensor'> = { [LadoId.ATACANTE]: 'atacante', [LadoId.DEFENSOR]: 'defensor' };
 
 const ESTRUCTURA_OCUPABLE: Record<number, string> = { [TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR]: 'extractor', [TipoEstructuraOcupable.ESTRUCTURA_ALDEA]: 'aldea', [TipoEstructuraOcupable.ESTRUCTURA_ATALAYA]: 'atalaya' };
+function contextoDeRebeldes(c: { case: 'levantamiento'; value: ContextoLevantamiento } | { case: 'retoma'; value: ContextoRetoma }): d.BatallaVisible['contexto'] {
+  return c.case === 'levantamiento'
+    ? { tipo: 'levantamiento', asentamientoId: c.value.asentamientoId, nivelPlaza: c.value.nivelPlaza, gravedad: c.value.gravedad, campamentos: c.value.campamentos }
+    : { tipo: 'retoma', asentamientoId: c.value.asentamientoId, nivelPlaza: c.value.nivelPlaza };
+}
 function contextoDeOcupacion(c: { case: 'intentoOcupacion'; value: ContextoIntentoOcupacion } | { case: 'contraRebeldes'; value: ContextoContraRebeldes }): d.BatallaVisible['contexto'] {
   const v = c.value;
   return {
@@ -473,6 +488,7 @@ function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
     : c?.case === 'caravana' ? { tipo: 'caravana' }
     : c?.case === 'campamentoBandidos' ? { tipo: 'campamento_bandidos' }
     : c?.case === 'intentoOcupacion' || c?.case === 'contraRebeldes' ? contextoDeOcupacion(c)
+    : c?.case === 'levantamiento' || c?.case === 'retoma' ? contextoDeRebeldes(c)
     : c?.case === 'saqueoCaravana' ? { tipo: 'saqueo_caravana', campamentoId: c.value.campamentoId, nivel: c.value.nivel, origen: ORIGEN_CAMPAMENTO[c.value.origen] ?? 'exterior', caravanaIds: c.value.caravanas.map((x) => x.caravanaId) }
     : { tipo: 'otro' };
   const bando = (s: typeof t.atacante) => ({ faccionId: s?.faccionId ?? null, heroes: s?.participantes.length ?? 0, capacidadMaxima: s?.capacidadMaxima ?? 0 });
@@ -852,6 +868,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       mercadoActivo: p.mercadoActivo, tieneMuralla: p.tieneMuralla, armeriaActiva: p.armeriaActiva || undefined,
       // la protección: su fin si llega (las de tu Facción) y la fundación, de la que sale la del primer día de una ajena
       protegidaHasta: instante(p.protegidaHastaMs), fundadoEn: instante(p.fundadoEnMs),
+      ...estadoDeRebeldes(p),
       almacen: Object.keys(p.almacen).length ? Object.fromEntries(Object.entries(p.almacen).map(([k, x]) => [k, { cantidad: valorDeRitmo(x.cantidad, ahora), capacidad: mil(x.capacidad) }])) : undefined,
     })),
     asentamientosConocidos: fichas.map((f) => ({

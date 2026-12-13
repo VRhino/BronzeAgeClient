@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.22] — 2026-12-13 · Orden público: levantamiento y plaza tomada · proto 87f6bdaf (contrato de la fase 4), el motor lo cambia a la vez
+
+Novedades:
+- Si el orden de tu plaza se hunde del todo, los rebeldes pueden convocar un levantamiento: un estandarte rojo cuelga junto a la placa «Orden» con lo que falta para el asalto. La pestaña «Orden» cuenta cuándo es y cómo pararlo: subir el orden o dejar pocos campamentos de descontento.
+- Cuando empieza el asalto sale un aviso urgente con «Unirse a la defensa»: defienden la guarnición y los héroes que estén dentro de la plaza.
+- Si los rebeldes ganan, la plaza queda tomada: la barra se oscurece con el sello «TOMADA», la plaza no produce ni se administra, y va perdiendo un nivel cada día. Muchas ventanas salen apagadas con candado; el almacén solo admite dejar comida.
+- Se retoma con «Retomar» desde la ficha de la plaza en el mapa, con un ejército con soldados a su puerta. Quien la lanza puede cancelarla durante 30 segundos y la Facción y sus aliadas pueden unirse. Al retomarla, el orden se recupera y la gente se anima unas horas.
+- En el mapa y en el mundo se ven las plazas tomadas (banderas negras, carros volcados, hogueras y casas ardiendo) y las que tienen un levantamiento convocado (estandartes negros, hogueras y tiendas fuera de la muralla).
+- Nuevos avisos de «Orden público»: levantamiento convocado, cancelado o sofocado, plaza tomada y retomada, y retoma fallida. No se puede volver a la base a una plaza tomada ni con un levantamiento convocado.
+
+Técnico: contrato regenerado desde 87f6bdaf (`Asentamiento.tomada`, `.levantamiento`, `.retomadaHastaMs`, `ContextoLevantamiento`, `ContextoRetoma`, `recuperarEstructura.asentamientoId`); proyección `tomada`/`levantamiento`/`retomadaHasta` y contextos de batalla; `htmlPlacaOrden` (estandarte, sello), ficha en `htmlPestanaOrden`, `htmlOcupacion` (franja de la tomada), `motivoSinRetomar`, convocatorias `levantamiento` y `retomar` (`saqueo.ts`, `avisoSaqueo.ts`), avisos (`textoDeRebeldes`), rechazos `orden.plaza_tomada`, `orden.levantamiento_convocado` y `orden.no_tomada`, riel apagado (`VENTANAS_DE_TOMADA` en main.ts), `vueltaABase` impedida, almacén y salida de una tomada, `adornoDePlaza` y `fuegosDePlaza` (humo en `chimeneas`, sin cajas) y marca en el mapa 2D. Pruebas en `pruebas/levantamientoYTomada.test.ts`.
+
 ## [0.261.21] — 2026-12-13 · Orden público: el humo y los rebeldes se ven mejor en el mundo · sin cambio de contrato
 
 Novedades:

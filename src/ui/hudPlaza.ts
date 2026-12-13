@@ -15,7 +15,8 @@ import { fijarPlazaDelTip } from './tipsPlaza';
 import { lineaDeNutricion } from './consumoPausado';
 import { htmlPiezaNutricion, lineasDeEstado } from './raciones';
 import { aldeaDeObra, iconoDeObra } from './pueblos';
-import { htmlPlacaOrden } from './ordenPublico';
+import { htmlPlacaOrden, reglas } from './ordenPublico';
+import { htmlGravedad } from './incidentes';
 
 type Escapar = (valor: string) => string;
 
@@ -53,8 +54,8 @@ export function vigilarPieArriba(pantalla: HTMLElement | null): void {
     const arriba = pantalla.getBoundingClientRect();
     // con `zoom` (móvil apaisado) las medidas del navegador son de pantalla y las del CSS, de dentro: se pasan a las de dentro
     const zoom = parseFloat(getComputedStyle(pantalla).zoom) || 1;
-    // los letreros de las placas cuelgan 9 px por debajo de la barra, y la etiqueta de la placa de Orden, unos 30
-    const fin = pie.hidden ? (barra?.getBoundingClientRect().bottom ?? arriba.top) : Math.max(pie.getBoundingClientRect().bottom + 10, (pie.querySelector('.ord-eti')?.getBoundingClientRect().bottom ?? 0) + 4);
+    // los letreros de las placas cuelgan 9 px por debajo de la barra, y la etiqueta de la placa de Orden (o el estandarte del levantamiento), unos 30
+    const fin = pie.hidden ? (barra?.getBoundingClientRect().bottom ?? arriba.top) : Math.max(pie.getBoundingClientRect().bottom + 10, (pie.querySelector('.ord-eti, .ord-estandarte')?.getBoundingClientRect().bottom ?? 0) + 4);
     raiz.setProperty('--pie-fin', `${Math.ceil((fin - arriba.top) / zoom)}px`);
     if (botones) raiz.setProperty('--botones-ancho', `${Math.ceil((arriba.right - botones.getBoundingClientRect().left) / zoom)}px`);
   };
@@ -399,8 +400,23 @@ export function cablearBlasonHud(el: HTMLElement, x: AccionesBlason): void {
 
 // ---------------------------------------------------------------- ocupación, obras y riel
 
-/** La franja de la ocupación militar, arriba al centro mientras dura (antes, en el Resumen). Vacía sin ocupación. */
+const ESCUDO = (n: number): string => `<span class="fr-escudo" aria-label="Nivel ${n}">${n}</span>`;
+
+/** La franja de la plaza tomada: el nivel que tiene y el que baja con su reloj, los habitantes por debajo de los cuales ya no muere nadie (solo su Facción lo sabe), las llamas del colapso
+ * y «Retomar», que dentro de la plaza va apagado: se lanza desde fuera con un ejército a la puerta. */
+function htmlTomada(a: Asentamiento, tomada: NonNullable<Asentamiento['tomada']>): string {
+  const nivel = a.nivelActual ?? tomada.nivel;
+  const baja = tomada.proximoDeterioro !== undefined && nivel > 1;
+  const fuerza = reglas()?.rebeldes?.poderDePlazaPorNivel;
+  return `<span class="fr-tomada" data-tomada><strong class="fr-titulo">Tomada</strong>${ESCUDO(nivel)}${baja ? `<i class="fr-flecha">→</i>${ESCUDO(nivel - 1)}<span class="fr-dato" title="Cuándo pierde el siguiente nivel">⏳ ${cuentaAtras(tomada.proximoDeterioro)}</span>` : ''}`
+    + `${tomada.poblacionMinima !== undefined ? `<span class="fr-dato" title="Por debajo de esta población ya no muere nadie de hambre">👥 no baja de <b>${tomada.poblacionMinima}</b></span>` : ''}`
+    + `<span class="fr-sep"></span>${htmlGravedad(4)}`
+    + `<button type="button" class="pueblo-boton principal" data-retomar disabled title="Se retoma desde fuera: lleva un ejército con soldados a su puerta${fuerza !== undefined ? ` (los rebeldes pesan ${fuerza * tomada.nivel})` : ''}.">⚔ Retomar</button></span>`;
+}
+
+/** La franja de arriba al centro, bajo la barra: la plaza tomada o, mientras dura, la ocupación militar (antes, en el Resumen). Vacía si no hay ninguna de las dos. */
 export function htmlOcupacion(a: Asentamiento): string {
+  if (a.tomada) return htmlTomada(a, a.tomada);
   return typeof a.ocupacionHasta === 'number' && a.ocupacionHasta > ahora()
     ? `<span aria-hidden="true">⚔️</span><strong>Bajo ocupación militar</strong><span>faltan ${cuentaAtras(a.ocupacionHasta)}</span>` : '';
 }

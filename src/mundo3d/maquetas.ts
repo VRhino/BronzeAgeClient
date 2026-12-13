@@ -25,6 +25,9 @@ type Material = keyof typeof COLORES;
 const COLOR_MERCENARIOS = '#6fa3d6', COLOR_BANDIDOS = '#c0392b', COLOR_REBELDES = '#15110e';
 /** Lo que se pinta de un incidente de orden público (maqueta 14): en resistencia, su bandera a media asta, una hoguera y los campos en rastrojo; ocupado, la bandera rebelde, la entrada cortada con carros volcados, hogueras y tiendas oscuras. */
 type Incidente = 'resistencia' | 'ocupacion' | undefined;
+/** Lo que se pinta de una plaza con orden público roto (fase 4): con un levantamiento convocado, el corro de estandartes negros con hogueras y tiendas fuera de la muralla; tomada, banderas rebeldes,
+ * carros volcados en la puerta, hogueras y casas ardiendo. */
+export type EstadoPlaza = 'tomada' | 'levantamiento' | undefined;
 /** Una hoguera: leña y fuego (el humo sale aparte, con el del mundo: `chimeneas` de vida.ts). */
 function hoguera(p: Piezas, x: number, y: number, s: number): void {
   for (let k = 0; k < 4; k++) p.caja('madera', x, y, 0.09 * s, 0.018 * s, 0.018 * s, k * 0.8, 0.005 * s);
@@ -169,13 +172,66 @@ function casas(p: Piezas, x: number, y: number, n: number, desde: number, hasta:
  * `muralla` (lo que la VISTA dice de fuera, `tiene_muralla`; 0.179.0): sin ella, la de piedra no se dibuja aunque el nivel la tuviera; con ella
  * en el nivel 1 o 2, una empalizada al borde. Sin saberlo (la plaza recordada), lo del nivel.
  */
-function ciudad(p: Piezas, x: number, y: number, rc: number, nivel: number, color: string, sem: number, muralla?: boolean): void {
+function ciudad(p: Piezas, x: number, y: number, rc: number, nivel: number, color: string, sem: number, muralla?: boolean, estado?: EstadoPlaza): void {
   // más altas sin ocupar más suelo (0.175.0, Víctor 2026-11-07): todo sube `MUNDO3D.altoPlaza` (la tela de la bandera, no)
   const antes = new Map([...p.por].map(([mat, l]) => [mat, l.length])), banderas = new Map([...p.banderas].map(([c, l]) => [c, l.length]));
-  ciudadPlana(p, x, y, rc, nivel, color, sem, muralla);
+  ciudadPlana(p, x, y, rc, nivel, estado === 'tomada' ? COLOR_REBELDES : color, sem, muralla);
   const H = MUNDO3D.altoPlaza;
   for (const [mat, l] of p.por) for (let k = antes.get(mat) ?? 0; k < l.length; k++) { l[k]!.alto *= H; l[k]!.base *= H; }
   for (const [c, l] of p.banderas) for (let k = banderas.get(c) ?? 0; k < l.length; k++) l[k]!.base *= H;
+  // el adorno va después de subir la ciudad, para que no se estire con ella
+  if (estado) adornoDePlaza(p, x, y, rc, nivel, sem, muralla, estado);
+}
+
+/** Dónde arde algo en el adorno de una plaza con estado, como desplazamientos desde su centro y antes de agrandarla hasta su borde real: las hogueras y las casas ardiendo; `M` es la unidad del adorno
+ * (más grande que la de la ciudad para que se lea de lejos) y `borde` lo que mide la ciudad dibujada. */
+function fuegosDelAdorno(rc: number, nivel: number, sem: number, muralla: boolean | undefined, estado: NonNullable<EstadoPlaza>) {
+  const n = Math.max(1, Math.min(5, Math.round(nivel))), M = MUNDO3D.maqueta * Math.max(1, rc / 2) * 2.2;
+  const borde = n >= 3 && muralla !== false ? rc * MUNDO3D.maqueta : dibujadoDePlaza(rc, n);
+  const hogueras: [number, number][] = [], casas: [number, number][] = [];
+  // la puerta (tramo 7½ del anillo) o, sin muralla, el mismo sitio del borde
+  const seg = Math.max(14, Math.round((2 * Math.PI * borde) / 0.25)), puerta = (7.5 / seg) * 2 * Math.PI;
+  if (estado === 'levantamiento') {
+    const R = borde + 0.25 * M;
+    for (let k = 0; k < 8; k += 2) { const a = (k / 8) * 2 * Math.PI + 0.2 + 0.12; hogueras.push([(R + 0.12 * M) * Math.cos(a), (R + 0.12 * M) * Math.sin(a)]); }
+  } else {
+    hogueras.push([(borde - 0.15 * M) * Math.cos(puerta), (borde - 0.15 * M) * Math.sin(puerta)], [-0.12 * M, 0.14 * M], [0.14 * M, 0.13 * M]);
+    for (let k = 0; k < 3; k++) {
+      const ang = azar(sem, k, 31) * 2 * Math.PI, rr = (0.35 + 0.55 * azar(sem, k, 37)) * Math.max(0.15 * M, borde - 0.05 * M);
+      casas.push([rr * Math.cos(ang), rr * Math.sin(ang)]);
+    }
+  }
+  return { n, M, borde, puerta, hogueras, casas };
+}
+
+/** El adorno de una plaza con levantamiento convocado o tomada (maqueta 37 y 38; el humo sale aparte, de `fuegosDePlaza`). */
+function adornoDePlaza(p: Piezas, x: number, y: number, rc: number, nivel: number, sem: number, muralla: boolean | undefined, estado: NonNullable<EstadoPlaza>): void {
+  const { M, borde, puerta, hogueras, casas } = fuegosDelAdorno(rc, nivel, sem, muralla, estado);
+  for (const [dx, dy] of hogueras) hoguera(p, x + dx, y + dy, M);
+  if (estado === 'levantamiento') {
+    // estandartes negros en corro fuera de la muralla, y junto a cada hoguera dos tiendas oscuras
+    const R = borde + 0.25 * M;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * 2 * Math.PI + 0.2;
+      p.bandera(x + R * Math.cos(a), y + R * Math.sin(a), 0.4 * M, COLOR_REBELDES);
+      if (k % 2 === 0) for (let j = 0; j < 2; j++) p.add('lonaOscura', { x: x + (R + 0.22 * M) * Math.cos(a - 0.1 + j * 0.22), y: y + (R + 0.22 * M) * Math.sin(a - 0.1 + j * 0.22), ancho: 0.2 * M, fondo: 0.2 * M, alto: 0.16 * M, giro: a + j, base: 0 });
+    }
+    return;
+  }
+  // la entrada cortada con carros volcados, un poco por fuera
+  const bx = x + (borde + 0.08 * M) * Math.cos(puerta), by = y + (borde + 0.08 * M) * Math.sin(puerta);
+  for (let k = -2; k <= 2; k++) p.add('madera', { x: bx + k * 0.14 * M * -Math.sin(puerta), y: by + k * 0.14 * M * Math.cos(puerta), ancho: 0.2 * M, fondo: 0.11 * M, alto: 0.11 * M, giro: puerta + k * 0.45, base: 0.01 * M, inclina: 0.45 * k || 0.35 });
+  // casas ardiendo: la casa negra con su fuego
+  for (const [dx, dy] of casas) {
+    p.caja('ruina', x + dx, y + dy, 0.1 * M, 0.09 * M, 0.07 * M, dx);
+    p.caja('fuego', x + dx, y + dy, 0.05 * M, 0.045 * M, 0.04 * M, dx, 0.07 * M);
+  }
+}
+
+/** Los sitios del mundo de donde sale humo en una plaza con estado: sus hogueras y sus casas ardiendo, ya agrandados hasta su borde real (`chimeneas`, vida.ts). */
+export function fuegosDePlaza(pos: { x: number; y: number }, rc: number, nivel: number, muralla: boolean | undefined, estado: NonNullable<EstadoPlaza>): { x: number; y: number }[] {
+  const { n, hogueras, casas } = fuegosDelAdorno(rc, nivel, semilla(pos.x, pos.y), muralla, estado), k = radioDePlaza(n, muralla) / dibujadoDePlaza(rc, n);
+  return [...hogueras, ...casas].map(([dx, dy]) => ({ x: pos.x + dx * k, y: pos.y + dy * k }));
 }
 
 function ciudadPlana(p: Piezas, x: number, y: number, rc: number, nivel: number, color: string, sem: number, muralla?: boolean): void {
@@ -518,7 +574,7 @@ export class Maquetas {
   actualizar(m: MundoEnVista): boolean {
     const f = (v: number) => v.toFixed(2);
     const clave = [
-      ...m.plazas.map((x) => `P${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${f(x.radioCiudad)}:${x.nivel}:${x.color}:${x.recordada}:${x.muralla}`),
+      ...m.plazas.map((x) => `P${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${f(x.radioCiudad)}:${x.nivel}:${x.color}:${x.recordada}:${x.muralla}:${x.estado ?? ''}`),
       ...m.pueblos.map((x) => `U${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.aldea}:${x.nivel ?? 1}:${x.color}:${x.cultivo ?? ''}:${x.incidente ?? ''}`),
       ...m.avanzadas.map((x) => `A${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.etapa}:${x.ruinas}:${x.color}:${x.incidente ?? ''}`),
       ...m.obras.map((x) => `O${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.arrancada}:${x.color}:${x.tipo}`),
@@ -538,8 +594,9 @@ export class Maquetas {
     // cada maqueta, agrandada desde lo que mide dibujada hasta su borde real (`huellas.ts`)
     for (const x of m.plazas) {
       const n = Math.max(1, Math.min(5, Math.round(x.nivel))), r = radioDePlaza(n, x.muralla), p = x.recordada ? bajo : encima;
-      p.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDePlaza(x.radioCiudad, n), () => ciudad(p, x.posicion.x, x.posicion.y, x.radioCiudad, x.nivel, x.color, semilla(x.posicion.x, x.posicion.y), x.muralla));
-      claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + 0.3 });
+      p.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDePlaza(x.radioCiudad, n), () => ciudad(p, x.posicion.x, x.posicion.y, x.radioCiudad, x.nivel, x.color, semilla(x.posicion.x, x.posicion.y), x.muralla, x.estado));
+      // con el corro de estandartes fuera de la muralla, el claro del bosque es mayor
+      claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + (x.estado === 'levantamiento' ? 1.6 : 0.3) });
     }
     for (const x of m.pueblos) {
       const r = radioDePueblo(x.aldea, x.nivel);

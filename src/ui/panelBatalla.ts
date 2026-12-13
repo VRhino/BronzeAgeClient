@@ -20,6 +20,8 @@ export function nombreDeBatalla(batalla: BatallaVisible): string {
     case 'caravana': return 'Asalto a una caravana';
     case 'saqueo_caravana': return 'Saqueo de caravana';
     case 'campamento_bandidos': return 'Evento: campamento de bandidos';
+    case 'levantamiento': return 'Levantamiento';
+    case 'retoma': return 'Retoma de la plaza';
     default: return 'Batalla';
   }
 }

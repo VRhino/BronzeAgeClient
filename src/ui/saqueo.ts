@@ -75,15 +75,21 @@ export const impideUnirseASaqueo = (b: BatallaVisible): string => (b.ladoParaUni
 
 // ---------------------------------------------------------------- las convocatorias del orden público (fase 3)
 
-/** Lo que trae `orden.ocupacion_convocada` (los rebeldes intentan ocupar: se defiende) y `orden.recuperacion_convocada` (se recupera; `heroeId` es quien la lanzó). Los ids llegan con su sufijo. */
-export interface ConvocatoriaDeOrden { battleId: string; empiezaEn?: number; clase: 'defender' | 'recuperar'; plazaId: string; puebloId?: string; avanzadaId?: string; heroeId?: string }
+/** Lo que traen las convocatorias del orden: `orden.ocupacion_convocada` (los rebeldes intentan ocupar: se defiende), `orden.recuperacion_convocada` (se recupera), `orden.levantamiento_empieza`
+ * (los rebeldes asaltan la plaza: se defiende) y `orden.retoma_convocada` (se retoma una plaza tomada); `heroeId` es quien lanzó la recuperación o la retoma. Los ids llegan con su sufijo. */
+export interface ConvocatoriaDeOrden { battleId: string; empiezaEn?: number; clase: 'defender' | 'recuperar' | 'levantamiento' | 'retomar'; plazaId: string; puebloId?: string; avanzadaId?: string; heroeId?: string }
+
+const CLASE_DE_CONVOCATORIA: Record<string, ConvocatoriaDeOrden['clase']> = {
+  'orden.ocupacion_convocada': 'defender', 'orden.recuperacion_convocada': 'recuperar', 'orden.levantamiento_empieza': 'levantamiento', 'orden.retoma_convocada': 'retomar',
+};
 
 export function convocatoriaDeOrden(codigo: string, payload: unknown): ConvocatoriaDeOrden | null {
   const q = (payload ?? {}) as Record<string, unknown>;
   const texto = (k: string): string | undefined => (typeof q[k] === 'string' ? (q[k] as string) : undefined);
-  if (typeof q.battleId !== 'string' || (codigo !== 'orden.ocupacion_convocada' && codigo !== 'orden.recuperacion_convocada')) return null;
+  const clase = CLASE_DE_CONVOCATORIA[codigo];
+  if (typeof q.battleId !== 'string' || !clase) return null;
   return {
-    battleId: q.battleId, empiezaEn: q.empiezaEn === undefined ? undefined : Number(q.empiezaEn) + EPOCA_CONTRATO, clase: codigo === 'orden.ocupacion_convocada' ? 'defender' : 'recuperar',
+    battleId: q.battleId, empiezaEn: q.empiezaEn === undefined ? undefined : Number(q.empiezaEn) + EPOCA_CONTRATO, clase,
     plazaId: texto('plazaId') ?? '', puebloId: texto('puebloId'), avanzadaId: texto('avanzadaId'), heroeId: texto('heroeId'),
   };
 }
@@ -115,6 +121,8 @@ export function nombreDeEstructura(p: ProyeccionJugador | null | undefined, q: {
 /** Lo que dice el aviso de una convocatoria del orden: qué estructura y de qué plaza. */
 export function textoDeOrden(p: ProyeccionJugador, c: ConvocatoriaDeOrden): string {
   const plaza = [...p.asentamientos, ...(p.plazasPropias ?? []), ...p.asentamientosAvistados].find((x) => x.id === c.plazaId)?.nombre;
+  if (c.clase === 'levantamiento') return `Los rebeldes asaltan ${plaza ?? 'la plaza'}.`;
+  if (c.clase === 'retomar') return `Retoma ${plaza ?? 'la plaza'} de los rebeldes.`;
   const que = `${nombreDeEstructura(p, c)}${plaza ? ` de ${plaza}` : ''}`;
   return c.clase === 'defender' ? `Los rebeldes intentan ocupar ${que}: defiéndela.` : `Recupera ${que} de los rebeldes.`;
 }
