@@ -7,8 +7,7 @@ import { ayuda } from './ayuda';
 import { cablearCaravanasAdjuntas, htmlCaravanasAdjuntas } from './caravanasAdjuntas';
 import { chipLiderazgo } from './liderazgo';
 import { cablearCarro, htmlCarro, type Ejecutar } from './panelCarro';
-import { iconoEnFila } from './iconosTropa';
-import { tropaConColor } from './tropaConColor';
+import { htmlFlechasDeOrden, tropaConColor } from './tropaConColor';
 
 type Escapar = (valor: string) => string;
 
@@ -40,9 +39,11 @@ export function htmlColumna(p: ProyeccionJugador, e: Escapar): string {
     ${mias.length === 0
       ? '<p class="mapa-lista-vacia">Tu columna no lleva tropa tuya.</p>'
       : `<ol class="columna-orden">${mias
-          .map((s, i) => `<li><span class="columna-pos">${i + 1}</span>${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}<span>${s.cantidad} hombres · moral ${Math.round(s.moral)}${s.prestada ? ' · prestada' : ''}</span></div>
-            <button class="btn-secondary" type="button" data-mover="${i}" data-dir="-1" aria-label="Subir ${e(s.nombre)}"${i === 0 ? ' disabled' : ''}>↑</button>
-            <button class="btn-secondary" type="button" data-mover="${i}" data-dir="1" aria-label="Bajar ${e(s.nombre)}"${i === mias.length - 1 ? ' disabled' : ''}>↓</button></li>`)
+          // la placa de la Base en pequeño (Víctor, 2026-12-14): cuadro de rareza con la cinta si es prestada, nombre, Hombres y Moral, y las flechas del orden
+          .map((s, i) => `<li><span class="columna-cuadro">${tropaConColor(s.tropaId, { lado: 40, prestada: Boolean(s.prestada) })}</span>
+            <div class="columna-cuerpo"><div class="base-esc-cab">${tropaConColor(s.tropaId, { nombre: s.nombre })} ${chipLiderazgo(s)}</div>
+            <div class="base-esc-datos"><span class="base-dato"><small>Hombres</small><b>${s.cantidad}</b></span><span class="base-dato"><small>Moral</small><b>${Math.round(s.moral)}</b></span></div></div>
+            ${htmlFlechasDeOrden('data-mover', i, mias.length, s.nombre, e)}</li>`)
           .join('')}</ol>`}
     ${deOtros > 0 ? `<p class="asent-lado-nota">Además van ${deOtros} escuadras de los otros héroes del ejército.</p>` : ''}
     <p class="faction-error" data-campo="error-orden" role="alert"></p>

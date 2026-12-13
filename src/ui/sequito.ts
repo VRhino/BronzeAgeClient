@@ -218,7 +218,7 @@ function htmlCartaEscuadra(x: EscuadraDelSequito, elegida: boolean, libre: numbe
   const cabe = elegida || x.liderazgo <= libre;
   const dato = (icono: string, valor: number | undefined, titulo: string): string => (valor === undefined ? '' : `<span class="seq-esc-dato" title="${titulo}"><i aria-hidden="true">${icono}</i>${valor}</span>`);
   return `<button type="button" class="seq-esc${t?.tier ? ` r-${claveDeRareza(t.tier)}` : ''}${elegida ? ' activo' : ''}" data-seq-escuadra="${e(x.id)}"${cabe ? '' : ' disabled title="No le queda Liderazgo para ella"'}>
-    <span class="seq-esc-cab"><span class="seq-esc-ico">${tropaConColor(x.tropaId, { lado: 34 })}</span><span class="seq-esc-marca" aria-hidden="true">${elegida ? '✓' : ''}</span></span>
+    <span class="seq-esc-cab"><span class="seq-esc-ico">${tropaConColor(x.tropaId, { lado: 34, prestada: x.prestada })}</span><span class="seq-esc-marca" aria-hidden="true">${elegida ? '✓' : ''}</span></span>
     <strong class="seq-esc-nombre">${tropaConColor(x.tropaId, { nombre: nombreDeTropa(x.tropaId) })}</strong>
     <span class="seq-esc-sub">Nivel ${x.nivel}${x.prestada ? ' · prestada' : ''}</span>
     <span class="seq-esc-cifras"><span title="Hombres"><b>${x.cantidad}/${x.unidades}</b> hombres</span><span title="Liderazgo que ocupa"><b>${x.liderazgo}</b> ♛</span></span>

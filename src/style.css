@@ -2588,12 +2588,10 @@ kbd {
 
 /* Panel «Lo que llevas» del riel del mapa: la tropa en su orden de combate. */
 .columna-orden { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.columna-orden li { display: grid; grid-template-columns: 22px auto 1fr auto auto; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: rgba(0, 0, 0, 0.25); }
-.columna-orden li div { display: flex; flex-direction: column; min-width: 0; }
-.columna-orden li strong { font-size: 0.82rem; color: var(--pergamino); }
-.columna-orden li span { font-size: 0.72rem; color: var(--text-secondary); }
-.columna-orden .columna-pos { font-family: var(--fuente-titulo); font-size: 0.95rem; color: var(--oro); text-align: center; }
-.columna-orden button { padding: 2px 8px; }
+/* «Lo que llevas»: la placa de la Base en pequeño (cuadro, nombre, Hombres y Moral, flechas); sus piezas comparten CSS con la Base (`.base-esc-*`). */
+.columna-orden li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; }
+.columna-orden .tropa-orden { flex-direction: column; }
+.columna-cuerpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .briefing-botin { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 2px; border: 1px solid var(--bronce-osc); background: rgba(0, 0, 0, 0.25); }
 .briefing-botin span { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 .briefing-botin.victoria strong { color: #e8c76a; }
@@ -5884,19 +5882,29 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .base-cargo { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; }
 .base-cargo small { display: block; color: var(--text-secondary); font-size: 0.75rem; }
 .base-escuadras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.base-escuadra { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.22); }
-.base-escuadra.mermada { border-color: rgba(226, 150, 90, 0.6); }
-.base-orden { display: flex; flex-direction: column; gap: 2px; }
-.base-orden .btn-secondary { padding: 0 6px; min-height: 0; line-height: 1.2; font-size: 0.75rem; }
-.base-escuadra-cuerpo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.base-escuadra-cuerpo strong { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.base-hombres { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.85rem; }
+/* La escuadra como placa de bronce (0.266.2, Víctor 2026-12-14): el cuadro de rareza grande con las flechas del orden debajo y, a su derecha, los datos
+   con su letrero. «Lo que llevas» (`.columna-orden li`) usa la misma placa en pequeño. */
+.base-escuadra, .columna-orden li { position: relative; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(60, 44, 26, 0.9), rgba(30, 22, 14, 0.9)); color: var(--oro-claro); --relleno: rgba(205, 160, 90, 0.3); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12); }
+.base-escuadra { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 10px 12px; }
+.base-escuadra.mermada { border-color: rgba(226, 150, 90, 0.75); }
+.base-esc-izq { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.base-esc-izq .tropa-cuadro, .columna-cuadro .tropa-cuadro { border: 2px solid #6b4a29; box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.25); }
+.columna-cuadro { display: flex; }
+.base-escuadra-cuerpo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.base-esc-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-family: var(--fuente-titulo); font-size: 0.95rem; }
+.base-esc-cab .lid-chip, .base-marca { font-family: 'Inter', system-ui, sans-serif; }
+.base-marca { font-style: normal; font-size: 0.7rem; color: var(--oro); border: 1px solid var(--bronce-osc); border-radius: 2px; padding: 0 5px; white-space: nowrap; }
+.base-esc-datos { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.base-dato { display: flex; flex-direction: column; gap: 1px; font-size: 0.85rem; color: var(--text-secondary); }
+.base-dato > small { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--oro); opacity: 0.8; }
+.base-dato > b { color: var(--pergamino); }
+.base-hombres { display: flex; align-items: center; gap: 8px; }
 .base-hombres .obra-barra { width: 90px; flex: none; }
 .base-hombres b { color: var(--pergamino); }
 .base-escuadra.mermada .base-hombres .obra-barra i { background: linear-gradient(90deg, #a2482e, #e2965a); }
+.base-esc-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 6px; border-top: 1px solid rgba(169, 121, 63, 0.35); color: var(--text-secondary); font-size: 0.8rem; }
+.base-esc-pie .base-escuadra-acciones { margin-left: auto; }
 .base-sitio { color: var(--text-secondary); font-size: 0.8rem; }
-/* 0.205.0: la experiencia de la escuadra hacia su siguiente nivel y su formación (ui/progresionEscuadra.ts). */
-.base-esc-progreso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--text-secondary); font-size: 0.8rem; }
 .base-esc-nivel { display: inline-flex; align-items: center; gap: 6px; }
 .base-esc-nivel .base-esc-xp { width: 70px; height: 5px; flex: none; }
 .base-esc-nivel .base-esc-xp i { background: linear-gradient(90deg, #6d8fb8, #a9c6e6); }
@@ -6004,8 +6012,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .base-recuerdo-datos, .base-recuerdo-almacen { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 760px) {
   .base-bienes { grid-template-columns: 1fr; }
-  .base-escuadra { grid-template-columns: auto auto minmax(0, 1fr); }
-  .base-escuadra-acciones { grid-column: 1 / -1; justify-content: flex-start; }
+  .base-esc-pie .base-escuadra-acciones { margin-left: 0; justify-content: flex-start; }
   .base-hazanas, .base-slots { grid-template-columns: 1fr 1fr; }
 }
 .btn-primary.base-reponer, .btn-primary.base-reponer-prestadas { width: auto; margin: 0; padding: 5px 12px; font-size: 0.85rem; display: inline-flex; align-items: center; }
@@ -6912,6 +6919,14 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .tropa-nombre.r-epica { color: #cba6ee; }
 .tropa-nombre.r-legendaria { color: #efbb6a; }
 span.tropa-cuadro { display: inline-grid; place-items: center; flex: none; background: #4a463d; }
+/* La escuadra prestada por un campamento: una cinta de pátina cruzada en la esquina de abajo del cuadro (Víctor, 2026-12-14). */
+span.tropa-cuadro.prestada { position: relative; overflow: hidden; }
+.tropa-cinta { position: absolute; bottom: 20%; right: -24%; width: 130%; transform: rotate(-40deg); transform-origin: center; text-align: center; font-weight: 700; line-height: 1.45; font-family: 'Inter', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #e8f6f1; background: #2f5a52; border-block: 1px solid #9fd4c4; pointer-events: auto; }
+/* Las flechas ▲▼ del orden de combate (Base y «Lo que llevas»). */
+.tropa-orden { display: flex; gap: 2px; }
+.tropa-orden button { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); color: var(--oro); border-radius: 2px; cursor: pointer; font-size: 0.62rem; line-height: 1; padding: 3px 5px; }
+.tropa-orden button:hover:not(:disabled) { color: var(--oro-claro); border-color: var(--oro); }
+.tropa-orden button:disabled { opacity: 0.3; cursor: default; }
 .tropa-cuadro.r-pocoComun { background: #2f5a2c; } .tropa-cuadro.r-rara { background: #24476e; } .tropa-cuadro.r-epica { background: #52346e; } .tropa-cuadro.r-legendaria { background: #7a4a12; }
 span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-items: center; flex: none; }
 .merc-insignia-nivel small { font-size: 0.65rem; color: var(--oro-claro); line-height: 1; }
