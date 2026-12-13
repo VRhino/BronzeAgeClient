@@ -2378,7 +2378,7 @@ body {
 }
 .mapa-screen > .jugador-barra {
   position: absolute;
-  top: 10px;
+  top: 0;
   left: 0;
   right: 0;
 }
@@ -2419,8 +2419,9 @@ kbd {
   background: rgba(0, 0, 0, 0.3);
 }
 
-/* El avatar de sesión vive en el extremo derecho de la barra. La barra y el avatar, algo separados de la esquina de la pantalla
-   (Víctor, 2026-12-14): 10 px más abajo y a la izquierda. */
+/* El avatar de sesión vive en el extremo derecho de la barra. Los botones y el avatar, algo separados de la esquina de la pantalla
+   (Víctor, 2026-12-14): 10 px más abajo y a la izquierda; la barra (y su sombra de arriba) no se mueve. */
+.plaza-3d .jugador-botones, .mapa-screen .jugador-botones { position: relative; top: 10px; }
 .mapa-avatar { top: 13px; right: 22px; width: 40px; height: 40px; z-index: 7; }
 .mapa-menu { top: 60px; right: 22px; z-index: 8; }
 .mapa-panel { top: calc(var(--jugador-alto) + 14px); max-height: calc(100% - var(--jugador-alto) - 28px); }
@@ -4686,7 +4687,7 @@ button.obra-chip { cursor: pointer; font: inherit; }
 /* La barra del jugador, transparente sobre la escena y con los botones en icono (igual que en el mundo). */
 .plaza-3d > .jugador-barra {
   position: absolute;
-  top: 10px;
+  top: 0;
   left: 0;
   right: 0;
   background: linear-gradient(180deg, rgba(8, 6, 4, 0.55), rgba(8, 6, 4, 0));

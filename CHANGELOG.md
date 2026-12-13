@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.266.3] — 2026-12-14 · La sombra de arriba vuelve a su sitio · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- La sombra que cae desde arriba de la pantalla vuelve a verse bien: ahora solo bajan los botones de arriba a la derecha y tu avatar, no la barra entera.
+
+En la 0.266.2 se bajó la barra del jugador entera (`top: 10px`), con su degradado; ahora la barra vuelve a `top: 0` y solo `.jugador-botones` baja 10 px (`src/style.css`).
+
 ## [0.266.2] — 2026-12-13 · La plaza en bronce y greca: barra, riel, blasón y la ventana de nivel, Fundación y Población · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:
