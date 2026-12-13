@@ -55,7 +55,7 @@ import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisuali
 import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
 import { cablearCapas, cultivoVisible, htmlCapas } from './ui/capasMapa';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from './paletas';
-import type { Alijo, Asentamiento, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, EscenaCampamento, Faccion, ParamsCrearHeroe, PuebloDeMapa, Sigilo } from './tiposDominio';
+import type { Alijo, Asentamiento, AsentamientoAvistado, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, EscenaCampamento, Faccion, ParamsCrearHeroe, PuebloDeMapa, Sigilo } from './tiposDominio';
 import { svgSigilo } from './sigilo/sigilo';
 import { alCargarSigilos } from './sigilo/lienzo';
 import { anchoDeParteCampamento, cablearCampamento, campamentoActual, htmlSeccionCampamento, seccionesDeCampamento, type SeccionCampamento } from './ui/pantallaCampamento';
@@ -141,6 +141,7 @@ import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstrucc
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
 import { campamentosDeDescontento, htmlPestanaOrden } from './ui/ordenPublico';
+import { CANDADO, htmlFilaDeRebeldes, motivoSinRetomar } from './ui/incidentes';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
@@ -992,13 +993,16 @@ interface AsentamientoEnMapa {
   /** Su protección (Víctor, 2026-11-10): el fin si llega y su fundación (`ui/proteccionPlaza.ts`). Solo en las avistadas. */
   protegidaHasta?: number;
   fundadoEn?: number;
+  /** Tomada por los rebeldes o con levantamiento convocado (fase 4): se ve en toda plaza avistada. */
+  tomada?: AsentamientoAvistado['tomada'];
+  levantamiento?: AsentamientoAvistado['levantamiento'];
 }
 
 /** Los asentamientos que hay en la proyección con posición en el mapa: los avistados (en vivo) y los
  * recordados (última foto). Los propios llegan por una de esas dos listas cuando no se está dentro. */
 function asentamientosDelMapa(proyeccion: ProyeccionJugador): AsentamientoEnMapa[] {
   return [
-    ...proyeccion.asentamientosAvistados.map((a) => ({ id: a.id, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: null, tieneMuralla: a.tieneMuralla, mercadoActivo: a.mercadoActivo, armeriaActiva: a.armeriaActiva, protegidaHasta: a.protegidaHasta, fundadoEn: a.fundadoEn })),
+    ...proyeccion.asentamientosAvistados.map((a) => ({ id: a.id, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: null, tieneMuralla: a.tieneMuralla, mercadoActivo: a.mercadoActivo, armeriaActiva: a.armeriaActiva, protegidaHasta: a.protegidaHasta, fundadoEn: a.fundadoEn, tomada: a.tomada, levantamiento: a.levantamiento })),
     ...proyeccion.asentamientosConocidos.map((a) => ({ id: a.asentamientoId, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: a.conocidoEn })),
   ];
 }
@@ -1218,7 +1222,7 @@ function renderSeleccionMapaCuerpo(): void {
       ${asentamiento.tieneMuralla !== undefined ? `<div><span>Muralla</span><strong>${asentamiento.tieneMuralla ? 'Sí' : 'No'}</strong></div>` : ''}
       ${asentamiento.mercadoActivo !== undefined ? `<div><span>Mercado</span><strong>${asentamiento.mercadoActivo ? 'Sí' : 'No'}</strong></div>` : ''}
       ${asentamiento.recordado === null && asentamiento.armeriaActiva ? '<div><span>Armería</span><strong>⚒️ Tienda y forja</strong></div>' : ''}
-      ${asentamiento.recordado === null ? htmlFilaProteccion(asentamiento, proyeccion.instante, escaparHtml, renderSeleccionMapa) : ''}
+      ${asentamiento.recordado === null ? htmlFilaProteccion(asentamiento, proyeccion.instante, escaparHtml, renderSeleccionMapa) + htmlFilaDeRebeldes(asentamiento) : ''}
       ${asentamiento.recordado !== null ? `<div><span>Visto</span><strong>${escaparHtml(fechaDeMundo(asentamiento.recordado))}</strong></div>` : ''}
       ${ataque?.distancia != null ? `<div><span>Distancia</span><strong>${ataque.distancia}</strong></div>` : ''}
       ${((t) => t ? `<div class="dato-largo"><span>Tiempo hasta allí</span><strong>${escaparHtml(t)}</strong></div>` : '')(textoTiempoHasta(proyeccion, asentamiento.posicion))}
@@ -1230,6 +1234,7 @@ function renderSeleccionMapaCuerpo(): void {
     <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`, undefined, claveSeleccion())) return;
   cablearBotonesDeVentana(cont, claveSeleccion(), renderSeleccionMapa);
   cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
+  cablearAccionSeleccion(cont, '[data-puerta="retomar"]', 'recuperarEstructura', { heroeId: proyeccion.heroeId, asentamientoId: asentamiento.id });
   cablearAccionSeleccion(cont, '[data-puerta="viveres"]', 'repostar', { heroeId: proyeccion.heroeId, lugarId: asentamiento.id }, () => avisoMapa('Víveres llenos con el trigo de la plaza.'));
   cont.querySelector('[data-puerta="batalla"]')?.addEventListener('click', () => { if (puerta.batallaId) { seleccionMapa = { tipo: 'batalla', id: puerta.batallaId }; renderSeleccionMapa(); } });
   cont.querySelector<HTMLButtonElement>('[data-puerta="inspeccionar"]')?.addEventListener('click', async (evento) => {
@@ -1276,6 +1281,8 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
   if (aLaPuerta && lider && abreAlmacen && hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: '🌾', titulo: 'Llena los víveres de tu columna con el trigo de la plaza (sin bajar de su reserva).' });
   if (x.ataque) acciones.push({ id: 'atacar', etiqueta: 'Atacar', icono: '⚔', principal: true, motivo: x.ataque.impide || undefined });
   if (x.ataque && a.recordado === null) acciones.push({ id: 'inspeccionar', etiqueta: 'Inspeccionar', icono: '👁', motivo: x.motivoInspeccion || undefined });
+  // «Retomar» (fase 4): la plaza tomada de tu Facción, con tu ejército a la puerta; apagado, con el motivo
+  if (a.tomada && x.propio) acciones.push({ id: 'retomar', etiqueta: 'Retomar', icono: '⚔', principal: true, motivo: motivoSinRetomar(p, a) || undefined, titulo: 'Lanza la retoma: 30 segundos de convocatoria para que se unan los héroes de tu Facción y sus aliadas.' });
   const batalla = (p.batallas ?? []).find((b) => b.contexto.asentamientoId === a.id);
   if (batalla) acciones.push({ id: 'batalla', etiqueta: 'La batalla', icono: '⚔', titulo: 'Abre el asedio: desde él te unes a un lado.' });
   // ventanas
@@ -2333,6 +2340,7 @@ function pintarComida(p: ProyeccionJugador): void {
   const velocidad = htmlIndicadorVelocidad(velocidadEstimadaDeColumna(p, columna), escaparHtml);
   const vuelta = vueltaABase(p, columna);
   const botonVuelta = vuelta?.estado === 'lista' ? `<button type="button" class="btn-secondary" data-viveres="volver" title="Gratis: entras al instante en ${escaparHtml(vuelta.destino)}. Se puede usar una vez al día.">🏠 Volver a la base</button>`
+    : vuelta?.estado === 'impedida' ? `<button type="button" class="btn-secondary" disabled title="${escaparHtml(vuelta.motivo)}">🏠 Volver a la base</button>`
     : vuelta ? `<small class="mapa-volver-espera" title="Volver a la base: podrás usarlo de nuevo dentro de ${textoDeEspera(vuelta.faltaMs)}.">🏠 ${textoDeEspera(vuelta.faltaMs)}</small>` : '';
   const html = `${botonForzada}${botonVuelta}${velocidad}<span>🌾 Víveres</span><div class="mapa-comida-barra"><i style="width:${(fraccion * 100).toFixed(1)}%"></i></div><strong>${viveres} / ${capacidad}</strong>
     <button type="button" class="btn-secondary" data-viveres="abrir"${motivo ? ' disabled' : ''} title="${escaparHtml(motivo || 'Pasa trigo del carro a tus víveres: lo que cabe.')}">＋ desde el carro</button>
@@ -2685,6 +2693,10 @@ function contextoPlaza(p: ProyeccionJugador, a: Asentamiento, cuerpo: HTMLElemen
   return { proyeccion: p, asentamiento: a, cuerpo, ejecutar: ejecutarYRefrescar, refrescar: renderPanelEdificios, cargo: cargoConstructor(a, p.heroeId), resideAqui: resideEnLaPlaza(p, a), escapar: escaparHtml };
 }
 
+/** Con la plaza tomada solo siguen Defensa, Territorio, Estado y Almacén (y la Información); el resto sale en el riel apagado con su candado. */
+const VENTANAS_DE_TOMADA = new Set<VentanaPlaza>(['defensa', 'territorio', 'estado', 'almacen', 'informacion']);
+const ventanaUsable = (v: VentanaPlaza, a: Asentamiento): boolean => !a.tomada || VENTANAS_DE_TOMADA.has(v);
+
 /** ¿Se puede abrir ahora esa ventana en esta plaza? */
 function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamiento): boolean {
   const ajena = esPlazaAjena(p, a);
@@ -2712,6 +2724,8 @@ function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamient
 
 /** Abre una ventana de la plaza (o ninguna, con `null`) y repinta. */
 function abrirVentanaPlaza(v: VentanaPlaza | null): void {
+  const plaza = estadoCliente.proyeccionUltima?.asentamientos[0];
+  if (v && plaza && !ventanaUsable(v, plaza)) return;
   ventanaPlaza = v;
   renderPanelEdificios();
 }
@@ -2739,7 +2753,7 @@ function renderPanelEdificios(): void {
     pintar(obras, html, () => cablearAccionesAsentLado(obras, a, cargo), 'obras');
   }
   repintarFicha();
-  if (ventanaPlaza && !ventanaDisponible(ventanaPlaza, p, a)) ventanaPlaza = null;
+  if (ventanaPlaza && (!ventanaDisponible(ventanaPlaza, p, a) || !ventanaUsable(ventanaPlaza, a))) ventanaPlaza = null;
   // Construcción no abre ventana: su cajón ocupa el sitio del riel, con «Volver» para recuperarlo (Víctor, 2026-11-03)
   const construyendo = ventanaPlaza === 'construccion';
   riel.closest('.plaza-3d')?.classList.toggle('construyendo', construyendo);
@@ -2771,7 +2785,8 @@ function renderPanelEdificios(): void {
         : v.id === 'construccion' && enMarcha ? `<b class="asent-riel-insignia">${enMarcha}</b>`
         : v.id === 'territorio' && !ajena && fundacionListaEn(p, a) ? '<b class="asent-aviso-atencion" title="Ya puedes lanzar una Caravana de Fundación">!</b>'
         : v.id === 'mercenarios' && mercenariosQuePidenAtencion(p, a) ? `<b class="asent-riel-insignia" title="Contratos a punto de vencer o por valorar">${mercenariosQuePidenAtencion(p, a)}</b>` : '';
-      return `<button type="button" class="asent-riel-boton${v.id === ventanaPlaza ? ' activo' : ''}" data-ventana-plaza="${v.id}" data-etiqueta="${escaparHtml(v.titulo)}" aria-label="${escaparHtml(v.titulo)}" aria-pressed="${v.id === ventanaPlaza}">${v.icono}${insignia}</button>`;
+      const apagada = !ventanaUsable(v.id, a);
+      return `<button type="button" class="asent-riel-boton${v.id === ventanaPlaza ? ' activo' : ''}${apagada ? ' apagado' : ''}" data-ventana-plaza="${v.id}" data-etiqueta="${escaparHtml(apagada ? 'Tomada: no se puede usar' : v.titulo)}" aria-label="${escaparHtml(v.titulo)}" aria-pressed="${v.id === ventanaPlaza}"${apagada ? ' aria-disabled="true"' : ''}>${v.icono}${apagada ? CANDADO : insignia}</button>`;
     }).join('');
     pintar(riel, botones, () => riel.querySelectorAll<HTMLButtonElement>('[data-ventana-plaza]').forEach((b) => b.addEventListener('click', () => alternarVentanaPlaza(b.dataset.ventanaPlaza as VentanaPlaza))), 'riel');
   }
@@ -3032,6 +3047,7 @@ function renderPieDePlaza(): void {
   const construir = Boolean(p && a && !esPlazaAjena(p, a) && cargoConstructor(a, p.heroeId));
   const html = a ? htmlPieDePlaza(a, escaparHtml, renderPieDePlaza, { construir }) : '';
   pie.hidden = !html;
+  pie.classList.toggle('tomada', Boolean(a?.tomada));
   pintar(pie, html, () => {
     pie.querySelectorAll('[data-pedir-vivienda]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); elegirGrupoDe('vivienda'); abrirVentanaPlaza('construccion'); }));
     const almacen = pie.querySelector<HTMLElement>('[data-abrir-almacen]');

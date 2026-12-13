@@ -7,7 +7,7 @@ import { textoDeMision } from '../src/ui/misiones';
 import { textoDeEspera, vueltaABase } from '../src/ui/volverABase';
 
 const columna = (extra: object = {}) => ({ id: 'e1', tipo: 'personal', participantes: [{ heroeId: 'h', unidoEn: 0 }], ...extra }) as never;
-const proy = (heroe: object = {}) => ({ instante: 1_000_000, heroeId: 'h', heroe: { residenciaId: 'as-1', ...heroe }, asentamientos: [{ id: 'as-1', nombre: 'Alba' }] }) as unknown as ProyeccionJugador;
+const proy = (heroe: object = {}) => ({ instante: 1_000_000, heroeId: 'h', heroe: { residenciaId: 'as-1', ...heroe }, asentamientos: [{ id: 'as-1', nombre: 'Alba' }], asentamientosAvistados: [] }) as unknown as ProyeccionJugador;
 
 describe('Volver a la base: cuándo se ofrece', () => {
   it('héroe con columna personal en el mapa y residencia: lista, con el nombre de la plaza', () => {

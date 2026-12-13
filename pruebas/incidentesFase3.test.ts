@@ -133,6 +133,7 @@ describe('«Recuperar»', () => {
     expect(motivoSinRecuperar(proy(), mina({ propio: false, incidente: ocu(2) }))).toBe('Solo la Facción dueña lanza la recuperación.');
     expect(motivoSinRecuperar(proy(), mina({ incidente: res }))).toBe('Solo se recupera lo que está ocupado.');
     expect(motivoSinRecuperar(proy(), mina({ incidente: ocu(2), batallaId: 'b' }))).toBe('Ya se lucha aquí.');
+    expect(motivoSinRecuperar(proy({ asentamientos: [{ ...plaza(-100), tomada: { desde: 0, nivel: 3 } }] }), x)).toBe('Su plaza está tomada por los rebeldes: retómala y quedará libre.');
     expect(htmlBotonRecuperar(proy(), x, e)).toContain('disabled');
     expect(htmlBotonRecuperar(proy(), mina({ propio: false, incidente: ocu(2) }), e)).toBe('');
     expect(htmlBotonRecuperar(proy(), x, e)).toContain('data-pueblo-accion="recuperar" data-pueblo="pueblo-1"');

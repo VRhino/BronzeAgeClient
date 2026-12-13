@@ -30,7 +30,7 @@ import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { anotarCalidadDeForja, textoDeHechoArmeria } from './armeria';
-import { avisoDeTramo } from './ordenPublico';
+import { avisoDeTramo, reglas, textoDeOrden } from './ordenPublico';
 import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
 import { nombreDeEstructura } from './saqueo';
 import { TEXTO_DE_LIBERACION } from './ordenPublico';
@@ -292,6 +292,36 @@ function plazaConVoz(id: string): string | null {
   return propia?.nombre ?? proy.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? 'tu plaza';
 }
 
+/** La plaza de tu Facción con ese id, con su nombre y dónde está: a quien avisan el levantamiento y la plaza tomada (a todos los de la Facción dueña, no solo a quien está dentro). */
+function plazaDeTuFaccion(id: string): { nombre: string; punto: { x: number; y: number } } | null {
+  const proy = estadoCliente.proyeccionUltima;
+  const plaza = proy && [...proy.asentamientos, ...(proy.plazasPropias ?? []), ...proy.asentamientosAvistados].find((x) => x.id === id);
+  return plaza && plaza.faccionId === proy.faccionId ? { nombre: plaza.nombre ?? 'tu plaza', punto: plaza.posicion } : null;
+}
+
+/** Los hechos del levantamiento y de la plaza tomada que se avisan en la lista (las convocatorias de batalla, además, con su toast). */
+const CODIGOS_DE_REBELDES = new Set(['orden.levantamiento_convocado', 'orden.levantamiento_cancelado', 'orden.levantamiento_empieza', 'orden.levantamiento_sofocado', 'orden.plaza_tomada', 'orden.retoma_fallida', 'orden.plaza_retomada']);
+/** Los que son urgentes: la convocatoria, el comienzo y la caída de la plaza. */
+const URGENTES_DE_REBELDES = new Set(['orden.levantamiento_convocado', 'orden.levantamiento_empieza', 'orden.plaza_tomada']);
+/** Por qué se cancela un levantamiento (`causa` de `orden.levantamiento_cancelado`). */
+const TEXTO_DE_CANCELACION = ['el orden de la plaza se recuperó', 'quedan pocos campamentos de descontento', 'la plaza cambió de dueño', 'la plaza cayó en ruina'];
+
+/** Lo que dice el aviso de un hecho del levantamiento o de la plaza tomada; las cifras (24 h de aviso, orden que lo para, 48 h de calma) salen de las reglas del orden. */
+export function textoDeRebeldes(codigo: string, plaza: string, q: Record<string, unknown>): string | null {
+  const l = reglas()?.levantamiento;
+  const en = (minutos: number | undefined): string => (minutos === undefined ? 'poco' : textoEnTiempoReal(minutos * 60_000));
+  switch (codigo) {
+    case 'orden.levantamiento_convocado': return `Los rebeldes de ${plaza} se levantarán en ${en(l?.avisoMinutos)} si el orden no sube a ${textoDeOrden(l?.cancelaDesde ?? -40)}.`;
+    case 'orden.levantamiento_cancelado': return `Se cancela el levantamiento de ${plaza}: ${TEXTO_DE_CANCELACION[Number(q.causa)] ?? 'ya no se levantan'}.`;
+    case 'orden.levantamiento_empieza': return `¡Los rebeldes asaltan ${plaza}! Defiéndela.`;
+    case 'orden.levantamiento_sofocado': return `${plaza} sofoca el levantamiento: los rebeldes no lo intentarán de nuevo en ${en(l?.calmaMinutos)}.`;
+    case 'orden.plaza_tomada': return `Los rebeldes toman ${plaza}: no produce ni se administra hasta que la retomes.`;
+    case 'orden.retoma_fallida': return `Los rebeldes aguantan: no retomas ${plaza}.`;
+    case 'orden.plaza_retomada': return `Retomas ${plaza}: vuelve a funcionar y la gente se anima unas horas.`;
+    default: return null;
+  }
+}
+
 const CODIGOS_DE_INCIDENTE = new Set(['orden.resistencia', 'orden.resistencia_fin', 'orden.ocupacion', 'orden.ocupacion_rechazada', 'orden.liberada', 'orden.recuperacion_fallida']);
 
 /** Lo que dice un aviso de resistencia u ocupación (`estructura`: «Mina de cobre», «la aldea», «la atalaya»…; `q.causa` de `orden.liberada`: 0 administrativa, 1 conquista, 2 ruina, 3 batalla). */
@@ -531,9 +561,18 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto: sale ? `Se dispersa un campamento de descontento junto a ${plaza}.` : `Aparece un campamento de descontento junto a ${plaza}.`, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${p.campamentoId}|${e.version}`, punto }, modo);
     return;
   }
-  if (e.codigo === 'orden.ocupacion_convocada' || e.codigo === 'orden.recuperacion_convocada') {
-    // Los 30 s para defender una estructura de los rebeldes o para recuperarla (fase 3): aviso urgente con reloj, solo en vivo (el resultado llega con los de abajo).
+  if (e.codigo === 'orden.ocupacion_convocada' || e.codigo === 'orden.recuperacion_convocada' || e.codigo === 'orden.levantamiento_empieza' || e.codigo === 'orden.retoma_convocada') {
+    // Los 30 s para defender una estructura o la plaza de los rebeldes, para recuperarla o para retomarla (fases 3 y 4): aviso urgente con reloj, solo en vivo (el resultado llega con los de abajo).
     if (!silencioso) avisarDeConvocatoriaDeOrden(e.codigo, e.payload);
+    if (e.codigo !== 'orden.levantamiento_empieza') return;
+  }
+  if (CODIGOS_DE_REBELDES.has(e.codigo)) {
+    const q = (e.payload ?? {}) as Record<string, unknown>;
+    const plaza = plazaDeTuFaccion(e.asentamientoId ?? (typeof q.plazaId === 'string' ? q.plazaId : ''));
+    const texto = plaza ? textoDeRebeldes(e.codigo, plaza.nombre, q) : null;
+    if (!plaza || !texto) return;
+    const urgente = URGENTES_DE_REBELDES.has(e.codigo);
+    anotar({ ...base, texto, clase: urgente ? 'peligro' : 'mirada', titulo: e.codigo === 'orden.plaza_tomada' ? 'Plaza tomada' : urgente ? 'Levantamiento' : 'Orden público', categoria: 'orden', urgente, clave: `${e.codigo}|${e.asentamientoId ?? ''}|${e.version}`, punto: plaza.punto }, modo);
     return;
   }
   if (CODIGOS_DE_INCIDENTE.has(e.codigo)) {

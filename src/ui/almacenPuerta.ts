@@ -15,6 +15,7 @@ import { aplicarAyudas, ayuda } from './ayuda';
 import { almacenPersonalAMano, ocupacion } from './panelCarro';
 import { CAPACIDAD_CARRO_SALIDA } from './cargaDeSalida';
 import { cablearCaravanasAdjuntas, htmlCaravanasEnPlaza } from './caravanasAdjuntas';
+import { bienesDeConsumo } from './consumoPausado';
 
 type Escapar = (valor: string) => string;
 type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
@@ -166,7 +167,7 @@ export function cablearAlmacenPuerta(raiz: HTMLElement, p: ProyeccionJugador, s:
 }
 
 /** El sitio de una plaza de tu Facción vista a la puerta. Sacar: ciudadano; cerrado, el Gobernador o el Tesorero. Dejar: hasta su capacidad. */
-export function sitioDePlaza(p: ProyeccionJugador, a: { id: string; nombre?: string | null; faccionId?: string | null; almacen?: Record<string, { cantidad: number; capacidad?: number }>; almacenCerradoACiudadanos?: boolean; cargos?: { gobernadorId?: string | null; tesoreroId?: string | null } }): SitioAlmacen {
+export function sitioDePlaza(p: ProyeccionJugador, a: { id: string; nombre?: string | null; faccionId?: string | null; almacen?: Record<string, { cantidad: number; capacidad?: number }>; almacenCerradoACiudadanos?: boolean; cargos?: { gobernadorId?: string | null; tesoreroId?: string | null }; tomada?: unknown }): SitioAlmacen {
   // el cargo, por la ficha de la plaza o por los cargos de tu Facción (`gobernador@as-1`, `tesorero@as-1`)
   const yo = p.facciones.find((f) => f.id === p.faccionId)?.miembros?.find((m) => m.heroeId === p.heroeId);
   const conCargo = [a.cargos?.gobernadorId, a.cargos?.tesoreroId].includes(p.heroeId) || Boolean(yo?.cargos.some((c) => c === `gobernador@${a.id}` || c === `tesorero@${a.id}`));
@@ -178,9 +179,9 @@ export function sitioDePlaza(p: ProyeccionJugador, a: { id: string; nombre?: str
     etiqueta: 'Plaza ↔ carro',
     almacen: Object.fromEntries(Object.entries(a.almacen ?? {}).map(([r, v]) => [r, v.cantidad])),
     hueco: (r, almacen) => capacidad(r) - (almacen[r] ?? 0),
-    motivoSacar: !ciudadano ? 'Solo sus ciudadanos sacan de este almacén; si es de una Facción aliada o vasalla, puedes dejarle lo del carro.'
+    motivoSacar: a.tomada ? 'La plaza está tomada por los rebeldes: no se saca nada de su almacén, solo se puede dejar comida.' : !ciudadano ? 'Solo sus ciudadanos sacan de este almacén; si es de una Facción aliada o vasalla, puedes dejarle lo del carro.'
       : a.almacenCerradoACiudadanos && !conCargo ? 'El Gobernador ha cerrado el almacén a los ciudadanos: no se saca al carro, pero se puede dejar.' : null,
-    motivoDejar: (r) => (a.almacen?.[r] || r in RECURSO_NOMBRE ? null : 'Este almacén no guarda eso.'),
+    motivoDejar: (r) => (a.tomada && !bienesDeConsumo().includes(r) ? 'La plaza está tomada por los rebeldes: solo se puede dejar comida.' : a.almacen?.[r] || r in RECURSO_NOMBRE ? null : 'Este almacén no guarda eso.'),
     sacar: (r, n) => ['cargarDePlaza', { asentamientoId: a.id, recurso: r, cantidad: n }],
     dejar: (r, n) => ['dejarEnPlaza', { asentamientoId: a.id, recurso: r, cantidad: n }],
   };

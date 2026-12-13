@@ -4,9 +4,10 @@
 // (umbrales, poder de los rebeldes, ritmo de la liberación) salen del bloque `ORDEN_PUBLICO` de `/v1/datos`, como en la fase 1.
 import { instanteDeMundo, type ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, AvanzadaDeMapa, BatallaVisible, PuebloDeMapa } from '../tiposDominio';
-import { columnaALaPuerta } from './ejercitos';
+import { columnaALaPuerta, miColumna } from './ejercitos';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
 import { colorDe, reglas, svgSol, textoDeOrden, tramoDe } from './ordenPublico';
+import { cuentaAtras } from './juegoVisual';
 import { reloj, segundosParaEntrar } from './saqueo';
 
 type Escapar = (valor: string) => string;
@@ -36,7 +37,9 @@ const GLIFOS = {
   llama: '<path d="M12 2.5C15.5 6.5 17.5 9 17.5 13a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.3-5.2.2 1.8 1 2.8 2.2 3.2C11 8 11 5.5 12 2.5Z"/>',
 };
 const svg = (g: keyof typeof GLIFOS): string => `<svg viewBox="0 0 24 24" aria-hidden="true">${GLIFOS[g]}</svg>`;
-const CANDADO = '<b class="badge"><svg viewBox="0 0 12 12"><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="#fff2e0" stroke-width="1.2"/><rect x="2.8" y="5.3" width="6.4" height="4.6" rx=".8" fill="#fff2e0"/></svg></b>';
+/** El puño con lanza de los rebeldes, suelto, para el estandarte, el sello y las fichas del levantamiento. */
+export const svgRebeldes = svg('rebeldes');
+export const CANDADO = '<b class="badge"><svg viewBox="0 0 12 12"><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="#fff2e0" stroke-width="1.2"/><rect x="2.8" y="5.3" width="6.4" height="4.6" rx=".8" fill="#fff2e0"/></svg></b>';
 const MEDIA = '<b class="badge na"><svg viewBox="0 0 12 12"><text x="6" y="9.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff2e0" font-family="sans-serif">½</text></svg></b>';
 /** Un efecto como icono apagado con candado (o con su insignia) y su rótulo. */
 const efecto = (g: keyof typeof GLIFOS, texto: string, insignia = CANDADO): string => `<span class="ef"><span class="gl apag">${svg(g)}${insignia}</span><small>${texto}</small></span>`;
@@ -69,8 +72,26 @@ export function motivoSinRecuperar(p: ProyeccionJugador, x: Estructura): string 
   if (!ocupada(x)) return 'Solo se recupera lo que está ocupado.';
   if (!esDeTuFaccion(x)) return 'Solo la Facción dueña lanza la recuperación.';
   if (x.batallaId) return 'Ya se lucha aquí.';
+  if ([...(p.asentamientos ?? []), ...(p.plazasPropias ?? []), ...(p.asentamientosAvistados ?? [])].some((a) => a.id === x.madreId && a.tomada)) return 'Su plaza está tomada por los rebeldes: retómala y quedará libre.';
   if (!columnaALaPuerta(p, x.posicion)) return 'Acerca tu columna a su puerta.';
   return '';
+}
+
+/** Por qué no se puede lanzar «Retomar» sobre esta plaza tomada desde aquí; vacío = se puede. Solo la Facción dueña lanza (las aliadas se unen), con un ejército con soldados a su puerta. */
+export function motivoSinRetomar(p: ProyeccionJugador, a: { id: string; faccionId: string; posicion: { x: number; y: number }; tomada?: unknown }): string {
+  if (!a.tomada) return 'Solo se retoma una plaza tomada.';
+  if (a.faccionId !== p.faccionId) return 'Solo la Facción dueña la retoma.';
+  if (p.batallas?.some((b) => b.contexto['asentamientoId'] === a.id && ['convocando', 'asignada', 'en_curso'].includes(b.estado))) return 'Ya se lucha aquí.';
+  if (!columnaALaPuerta(p, a.posicion)) return 'Acerca tu ejército a su puerta.';
+  const columna = miColumna(p);
+  return columna?.tipo === 'personal' || columna?.escuadronIds.length === 0 ? 'Retomarla es cosa de un ejército con soldados: tu columna sola no basta.' : '';
+}
+
+/** Las filas de la ficha de una plaza en el mapa: tomada por los rebeldes o con un levantamiento convocado (con su hora, si la ves); vacío si no hay ninguna. */
+export function htmlFilaDeRebeldes(a: { tomada?: unknown; levantamiento?: { batallaEn?: number } }): string {
+  if (a.tomada) return '<div><span>Estado</span><strong>⛓ Tomada por los rebeldes</strong></div>';
+  if (!a.levantamiento) return '';
+  return `<div><span>Estado</span><strong>🔥 Levantamiento convocado${a.levantamiento.batallaEn !== undefined ? ` · ${cuentaAtras(a.levantamiento.batallaEn)}` : ''}</strong></div>`;
 }
 
 /** La recuperación que lanzaste y sigue en convocatoria sobre esta estructura (la lucha contra los rebeldes con `recuperacion`), con sus segundos reales. */

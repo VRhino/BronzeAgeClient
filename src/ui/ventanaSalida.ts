@@ -207,15 +207,18 @@ function cambiado(p: ProyeccionJugador, l: LugarDeSalida): boolean {
 /** En una plaza de tu Facción en la que no resides, con tu columna: se cambia al momento entre su carro y el almacén de la plaza (`htmlCarro`).
  * Como el motor (`a_mano.rs`): sacar, ciudadano de la Facción dueña salvo que su Gobernador lo cierre; dejar, también; sin hacer falta ser el Líder. */
 const intercambia = (p: ProyeccionJugador, l: LugarDeSalida): boolean =>
-  l.tipo === 'plazaAjena' && Boolean(p.faccionId) && l.asentamiento.faccionId === p.faccionId && miColumna(p) !== undefined;
+  !tomada(l) && l.tipo === 'plazaAjena' && Boolean(p.faccionId) && l.asentamiento.faccionId === p.faccionId && miColumna(p) !== undefined;
+/** Una plaza tomada por los rebeldes: se puede salir de ella, pero sin carga de su almacén ni caravanas (`orden.plaza_tomada`). */
+const tomada = (l: LugarDeSalida): boolean => (l.tipo === 'residencia' || l.tipo === 'plazaAjena') && l.asentamiento.tomada !== undefined;
 /** ¿Se elige carga en esta salida? Tu residencia o tu campamento. */
-const seCarga = (p: ProyeccionJugador, l: LugarDeSalida): boolean => seElige(p, l);
+const seCarga = (p: ProyeccionJugador, l: LugarDeSalida): boolean => seElige(p, l) && !tomada(l);
 
 /** El carro: lo que cargas (donde se elige) o lo que lleva la columna (de visita). */
 function htmlCarga(p: ProyeccionJugador, l: LugarDeSalida, valores: Record<string, number>, e: Escapar): string {
   // las caravanas enganchadas a tu columna se cargan del almacén de esta plaza, como en la ventana Almacén
-  const caravanas = l.tipo === 'residencia' || l.tipo === 'plazaAjena' ? htmlCaravanasEnPlaza(p, l.asentamiento.id, e) : '';
+  const caravanas = (l.tipo === 'residencia' || l.tipo === 'plazaAjena') && !tomada(l) ? htmlCaravanasEnPlaza(p, l.asentamiento.id, e) : '';
   if (intercambia(p, l)) return htmlCarro(p, e, false, true, false, false) + caravanas;
+  if (l.tipo === 'residencia' && tomada(l)) return '<p class="asent-lado-nota">La plaza está tomada por los rebeldes: no puedes cargar nada de su almacén.</p>';
   if (l.tipo === 'residencia') {
     const almacen = Object.fromEntries(Object.entries(l.asentamiento.almacen ?? {}).map(([r, v]) => [r, v.cantidad]));
     return htmlCargaDeSalida(almacen, 'el almacén de la plaza', e, p.heroe.carro, valores) + caravanas;

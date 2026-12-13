@@ -8,6 +8,8 @@
 import { bloqueDeDatos, catalogoDePoliticas } from '../apiCliente';
 import type { Asentamiento, CampamentoBandido, OrdenPublico } from '../tiposDominio';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
+import { htmlGravedad, svgRebeldes } from './incidentes';
+import { cuentaAtras } from './juegoVisual';
 import { NOMBRE_ESTADO } from './raciones';
 
 type Escapar = (valor: string) => string;
@@ -22,8 +24,10 @@ interface ReglasOrden {
   descontento: { tramos: { desde: number; tope: number }[]; puntosPorCampamento: number; puntosMaximo: number };
   /** Resistencia y ocupación (fase 3): lo que restan al orden, el poder fijo de los rebeldes por gravedad (1 a 4) y las cadencias (cuántas admite el orden y cada cuánto se liberan). */
   incidentes?: { resistenciaFactorExtractor: number; resistenciaPuntos: number; ocupacionPuntos: number };
-  rebeldes?: { poder: { puebloOAldea: number[]; atalaya: number[] } };
-  cadencias?: { resistencias: { tramos: { desde: number; tope: number }[] }; ocupaciones: { bajoDe: number; tope: number; liberacionMinutos: number } };
+  rebeldes?: { poder: { puebloOAldea: number[]; atalaya: number[] }; poderDePlazaPorNivel: number };
+  /** El levantamiento (fase 4): con qué orden se para (`cancelaDesde`) y con cuántos campamentos de descontento o menos (`cancelaConMenosDe`). */
+  levantamiento?: { cancelaDesde: number; cancelaConMenosDe: number; avisoMinutos: number; calmaMinutos: number };
+  cadencias?: { resistencias: { tramos: { desde: number; tope: number }[] }; ocupaciones: { bajoDe: number; tope: number; liberacionMinutos: number; gravedad: number[] } };
 }
 export const reglas = (): ReglasOrden | null => bloqueDeDatos<ReglasOrden>('ORDEN_PUBLICO');
 
@@ -151,9 +155,21 @@ export function htmlPlacaOrden(a: Asentamiento): string {
   const o = a.ordenPublico, r = reglas();
   if (!o || !r) return '';
   const nombre = TRAMOS[o.estado]?.nombre ?? o.estado;
-  return `<section class="asent-pie-grupo asent-pie-orden${o.efectivo < 0 ? ' tit-der' : ''}" style="--acento:${colorDe(o.estado)}" aria-label="Orden: ${textoDeOrden(o.efectivo)}, ${nombre}" `
+  const tomada = a.tomada !== undefined;
+  return `<section class="asent-pie-grupo asent-pie-orden${o.efectivo < 0 ? ' tit-der' : ''}${tomada ? ' tomada' : ''}" style="--acento:${colorDe(o.estado)}" aria-label="Orden: ${tomada ? 'plaza tomada por los rebeldes' : `${textoDeOrden(o.efectivo)}, ${nombre}`}" `
     + 'data-abrir-orden role="button" tabindex="0" title="Abrir el Orden"><span class="asent-pie-titulo">Orden</span>'
-    + `<div class="ord-pista">${svgTira(PEQUENA, o, r)}${etiqueta(o, PEQUENA, 50, 11, 'chica')}</div></section>`;
+    + `<div class="ord-pista">${svgTira(PEQUENA, o, r)}${tomada ? '' : etiqueta(o, PEQUENA, 50, 11, 'chica')}</div>`
+    + `${tomada ? `<span class="ord-sello"><i>${svgRebeldes}</i>TOMADA</span>` : a.levantamiento ? htmlEstandarte(a, o, r) : ''}</section>`;
+}
+
+/** La gravedad de los rebeldes con ese orden (1 a 4), con la misma tabla que usa el motor al abrir la batalla (`cadencias.ocupaciones.gravedad`: baja, media, alta y colapso). */
+export const gravedadDeOrden = (efectivo: number, r: ReglasOrden): number => 1 + (r.cadencias?.ocupaciones.gravedad.slice(1).filter((limite) => efectivo <= limite).length ?? 0);
+
+/** El estandarte del levantamiento, colgado a la derecha de la placa: el puño con lanza, lo que falta para la batalla (solo con la hora, que ve la Facción dueña) y las llamas de la gravedad de ahora. */
+function htmlEstandarte(a: Asentamiento, o: OrdenPublico, r: ReglasOrden): string {
+  const hora = a.levantamiento?.batallaEn;
+  return `<span class="ord-estandarte" title="Levantamiento convocado: los rebeldes asaltarán la plaza"><i></i><span class="ord-est-tela"><span class="ord-est-ico">${svgRebeldes}</span>`
+    + `${hora !== undefined ? `<b>${cuentaAtras(hora)}</b>` : ''}${htmlGravedad(gravedadDeOrden(o.efectivo, r))}</span></span>`;
 }
 
 // ---------------------------------------------------------------- la pestaña «Orden» del Estado
@@ -230,6 +246,7 @@ export function filasDeOrden(a: Asentamiento, campamentos: CampamentoBandido[] =
       return { id: f.id, glifo: ocup ? 'ocupacion' : 'resistencia', nombre: ocup ? 'Estructuras ocupadas' : 'Pueblos en resistencia', detalle: cada !== undefined ? `${textoDeOrden(cada)} cada ${ocup ? 'una' : 'uno'}` : '', puntos, ...(primera ? { ir: [`mapa:${primera.id}`, 'Ver en el mapa'] as [string, string] } : {}) };
     }
     if (f.id === 'aedas') return { id: f.id, glifo: 'aedas', nombre: 'Aedas residentes', detalle: 'los Aedas que viven aquí animan a la gente', puntos };
+    if (f.id === 'retoma') return { id: f.id, glifo: 'conquista', nombre: 'Plaza retomada', detalle: a.retomadaHasta !== undefined ? `la gente celebra haberla recuperado: aún ${cuentaAtras(a.retomadaHasta)}` : 'la gente celebra haberla recuperado', puntos };
     if (f.id === 'conquista') return { id: f.id, glifo: 'conquista', nombre: 'Plaza conquistada', detalle: 'la ocupación pesa mientras dura la protección', puntos };
     if (f.id === 'bonanza') return { id: f.id, glifo: 'trigo', nombre: 'Bonanza', detalle: 'la plaza come mejor de lo que necesita', puntos };
     if (f.id === 'abundancia') return { id: f.id, glifo: 'trigo', nombre: 'Abundancia', detalle: 'lleva un día bien alimentada', puntos };
@@ -248,6 +265,17 @@ export const campamentosDeDescontento = (campamentos: CampamentoBandido[], a: As
 export function topeDeDescontento(o: OrdenPublico, r: ReglasOrden): { tope: number; siguiente?: { debajoDe: number; tope: number } } {
   const t = r.descontento.tramos, hallado = t.findIndex((x) => o.efectivo >= x.desde), i = hallado < 0 ? t.length - 1 : hallado;
   return { tope: t[i]!.tope, ...(t[i + 1] ? { siguiente: { debajoDe: t[i]!.desde, tope: t[i + 1]!.tope } } : {}) };
+}
+
+/** La ficha del levantamiento convocado, arriba de «Qué está pasando»: cuándo es (si se sabe) y las dos formas de pararlo con lo que hay ahora; vacía sin levantamiento. */
+function htmlFichaDeLevantamiento(a: Asentamiento, o: OrdenPublico, r: ReglasOrden, descontento: number, e: Escapar): string {
+  const l = r.levantamiento;
+  if (!a.levantamiento || !l) return '';
+  const hora = a.levantamiento.batallaEn;
+  return `<div class="ord-carta ord-levantamiento"><div class="ord-cab-fila"><span class="ord-greca-tit">Levantamiento convocado</span></div>`
+    + `<div class="ord-cuenta"><span class="ord-med grande">${svgRebeldes}</span><span><b>${hora !== undefined ? `Dentro de ${e(cuentaAtras(hora))}` : 'Los rebeldes se levantarán'}</b>`
+    + `<small>Los rebeldes asaltarán ${e(a.nombre ?? 'la plaza')}: defienden la guarnición y los héroes que estén dentro. Si los vencen, la plaza queda tomada.</small></span></div>`
+    + `<p class="ord-nota">Se para si el orden sube a <b>${textoDeOrden(l.cancelaDesde)}</b> (ahora ${textoDeOrden(o.efectivo)}) o si quedan menos de <b>${l.cancelaConMenosDe}</b> campamentos de descontento (ahora ${descontento}).</p></div>`;
 }
 
 /** La carta «Qué está pasando»: lo que hay ahora en la plaza por el orden bajo (fase 2: los campamentos de descontento) y cuántos admite el orden de ahora. */
@@ -319,7 +347,7 @@ export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: Campa
     <div class="ord-cols"><div><h4 class="resta">Lo que resta</h4>${filas.filter((f) => f.puntos < 0).map((f) => htmlFila(f, e)).join('') || '<p class="asent-lado-nota">Nada resta ahora.</p>'}</div>
       <div><h4 class="suma">Lo que suma</h4>${filas.filter((f) => f.puntos > 0).map((f) => htmlFila(f, e)).join('') || '<p class="asent-lado-nota">Nada suma ahora.</p>'}</div></div>
     <div class="ord-destino${tope ? ' tope' : ''}" style="--c:${colorDe(tramoDe(o.hacia, r))}"><span class="ord-igual">=</span><span class="ord-destino-txt"><b>Hacia aquí va el orden</b>${destino}</span><span class="ord-cifra">${textoDeOrden(o.hacia)}</span></div></div>
-  ${htmlQuePasa(o, r, campamentos, incidentes, e)}</div>`;
+  <div>${htmlFichaDeLevantamiento(a, o, r, campamentos.length, e)}${htmlQuePasa(o, r, campamentos, incidentes, e)}</div></div>`;
 }
 
 // ---------------------------------------------------------------- chips de Políticas y de Guarnición

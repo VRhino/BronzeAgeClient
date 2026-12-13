@@ -9,6 +9,7 @@ import { svgSigilo } from '../sigilo/sigilo';
 import type { NieblaProyectada } from '../tiposDominio';
 import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 import type { TropaDeColumna } from './figuras';
+import type { EstadoPlaza } from './maquetas';
 import { circulo, sentidoDe, suavizarCamino } from './lineas';
 import { partirFronteras, type ZonaDeFaccion } from '../mundo/fronteras';
 import { zonasDeLoRecordado } from '../mundo/zonasRecordadas';
@@ -85,9 +86,14 @@ export interface SeleccionEnVista { posicion: Punto; radio: number }
  * lleva además el escudo de su Facción (`sigilo`, SVG en línea) y debajo del nombre `subtexto` («Nivel n»). */
 export interface EtiquetaEnVista { id: string; posicion: Punto; texto: string; tipo: 'plaza' | 'pueblo' | 'mirada' | 'territorio' | 'nodo' | 'campamento' | 'columna' | 'ejercito' | 'caravana' | 'aeda'; color?: string; tenue?: boolean; subtexto?: string; sigilo?: string }
 
+/** Lo que le pasa a una plaza avistada por los rebeldes: tomada, o con un levantamiento convocado (fase 4). */
+export const estadoDePlaza = (a: { tomada?: unknown; levantamiento?: unknown }): EstadoPlaza => (a.tomada ? 'tomada' : a.levantamiento ? 'levantamiento' : undefined);
+
+const TEXTO_DE_ESTADO: Record<string, string> = { tomada: ' · ⛓ Tomada', levantamiento: ' · 🔥 Levantamiento' };
+
 /** Una plaza: la ciudad del juego ocupa el 10 % del radio de su zona. `recordada` = se vio alguna vez y ahora no (va bajo la niebla).
  * `muralla`: si tiene muralla (una empezada cuenta), lo que se sabe desde fuera; sin saberlo (recordada), lo de su nivel. */
-export interface PlazaEnVista { id: string; posicion: Punto; radioCiudad: number; color: string; recordada: boolean; nivel: number; muralla?: boolean }
+export interface PlazaEnVista { id: string; posicion: Punto; radioCiudad: number; color: string; recordada: boolean; nivel: number; muralla?: boolean; /** Tomada por los rebeldes o con un levantamiento convocado (fase 4); las recordadas no lo traen. */ estado?: EstadoPlaza }
 /** Un pueblo: extractor sobre su nodo o aldea agrícola; la aldea, con su `cultivo` (tanda 69: `trigo`, `vid` u `oliva`) si se sabe. */
 export interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; color: string; cultivo?: string; nivel?: number; /** Resistencia u ocupación rebelde (orden público, fase 3). */ incidente?: 'resistencia' | 'ocupacion' }
 /** Una avanzada: 1 atalaya, 2 fuerte, 3 ciudadela. */
@@ -323,7 +329,7 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   };
   // Un Aeda parado en una plaza no anda por ella: lo dice el cartel de la plaza, como su Armería activa (motor 457c278, donde se compra y se forja).
   const conAeda = new Set((p.aedasAvistados ?? []).map((a) => a.enAsentamientoId).filter(Boolean));
-  for (const a of p.asentamientosAvistados ?? []) out.push({ id: `plaza:${a.id}`, posicion: a.posicion, texto: a.nombre || a.id, tipo: 'plaza', color: color(a.faccionId), subtexto: `Nivel ${a.nivel}${a.armeriaActiva ? ' · ⚒️ Armería' : ''}${conAeda.has(a.id) ? ' · 📜 Aeda' : ''}`, sigilo: escudo(a.faccionId) });
+  for (const a of p.asentamientosAvistados ?? []) out.push({ id: `plaza:${a.id}`, posicion: a.posicion, texto: a.nombre || a.id, tipo: 'plaza', color: color(a.faccionId), subtexto: `Nivel ${a.nivel}${a.armeriaActiva ? ' · ⚒️ Armería' : ''}${conAeda.has(a.id) ? ' · 📜 Aeda' : ''}${TEXTO_DE_ESTADO[estadoDePlaza(a) ?? 'ninguno'] ?? ''}`, sigilo: escudo(a.faccionId) });
   for (const c of p.asentamientosConocidos ?? []) out.push({ id: `plaza:${c.asentamientoId}`, posicion: c.posicion, texto: c.nombre || c.asentamientoId, tipo: 'plaza', color: color(c.faccionId), tenue: true, subtexto: `Nivel ${c.nivel}`, sigilo: escudo(c.faccionId) });
   // Los pueblos con nombre (propios y avistados), con su cartel como las plazas; sin nombre, sin cartel (el icono basta).
   for (const x of p.pueblos ?? []) if (x.nombre) out.push({ id: `pueblo:${x.id}`, posicion: x.posicion, texto: x.nombre, tipo: 'pueblo', color: color(p.asentamientos.find((a) => a.id === x.madreId)?.faccionId ?? p.asentamientosAvistados?.find((a) => a.id === x.madreId)?.faccionId ?? '') });
@@ -482,7 +488,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   const zonas: (ZonaDeFaccion & { recordada: boolean; color: string })[] = [];
   for (const a of p.asentamientosAvistados ?? []) {
     const zona = a.zona ?? [], radioZona = zona.length >= 3 ? radioDelContorno(a.posicion, zona) : reglas.radioZonaInicial;
-    plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla });
+    plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla, estado: estadoDePlaza(a) });
     if (zona.length >= 3) zonas.push({ faccionId: a.faccionId || `sin-${a.id}`, contorno: zona, recordada: false, color: color(a.faccionId) });
   }
   // lo que solo se recuerda: el disco de su radio recortado por los de otras Facciones que se conocen, como lo recorta el motor
