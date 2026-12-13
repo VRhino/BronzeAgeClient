@@ -31,6 +31,7 @@ import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { anotarCalidadDeForja, textoDeHechoArmeria } from './armeria';
 import { avisoDeTramo } from './ordenPublico';
+import { avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
 
 /** Los eventos de «alguien te ha mirado»: el backend los emite sin decir quién. */
 const CODIGOS_DE_AVISO = new Set(['asentamiento.observado', 'columna.observada', 'caravana.observada', 'asentamiento.informe_pedido']);
@@ -510,6 +511,11 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     if (!descontentosVistos.has(p.campamentoId)) return;
     const punto = !sale && p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
     anotar({ ...base, texto: sale ? `Se dispersa un campamento de descontento junto a ${plaza}.` : `Aparece un campamento de descontento junto a ${plaza}.`, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${p.campamentoId}|${e.version}`, punto }, modo);
+    return;
+  }
+  if (e.codigo === 'bandidos.saqueo_convocado') {
+    // La caravana se para 30 s y la Facción del defensor puede unirse (contrato 0.66.0): aviso urgente con reloj, solo en vivo (el resultado llega con los de abajo).
+    if (!silencioso) avisarDeConvocatoriaDeSaqueo(e.payload);
     return;
   }
   if (e.codigo === 'bandidos.caravana_saqueada' || e.codigo === 'bandidos.saqueo_rechazado') {

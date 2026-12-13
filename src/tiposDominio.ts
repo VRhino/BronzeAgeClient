@@ -407,12 +407,18 @@ export interface BatallaVisible {
   battleId: string;
   estado: 'convocando' | 'asignada' | 'en_curso' | 'aplicada' | 'cancelada' | 'fallida';
   /** `tipo`: `asedio` (con `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
-   * `caravana` o `campamento_bandidos` (un evento PvE). */
+   * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`) o `campamento_bandidos` (un evento PvE). */
   contexto: { tipo: string; [campo: string]: unknown };
   punto: Point;
   bandos: Record<'atacante' | 'defensor', { faccionId: string | null; heroes: number; capacidadMaxima: number }>;
   /** Tu bando, si combates en ella. */
   ladoPropio?: 'atacante' | 'defensor';
+  /** Hasta cuándo dura la convocatoria (ms de época), mientras `estado` es `convocando`. */
+  convocatoriaHasta?: number;
+  /** El lado al que podrías unirte ahora (lo calcula el motor para ti); ausente si no puedes. */
+  ladoParaUnirse?: 'atacante' | 'defensor';
+  /** Las caravanas que la batalla tiene paradas: la que asaltan, mientras dura. */
+  bloqueoCaravanaIds?: string[];
 }
 
 /** El orden público de una plaza (contrato 0.65.0), en puntos con signo (de −100 a +100) salvo los factores del tramo, que son multiplicadores (1,1 = +10 %).

@@ -68,6 +68,8 @@ import { cablearListaDiplomacia, cablearPlazasFaccion, elegirFaccion, elegirPiez
 import { cablearAnexion } from './ui/panelAnexion';
 import { cablearFusion } from './ui/panelFusion';
 import { cablearAdmision } from './ui/panelAdmision';
+import { cablearAvisoSaqueo } from './ui/avisoSaqueo';
+import { esSaqueo, impideUnirseASaqueo } from './ui/saqueo';
 import { cablearFichaBatalla, cablearFichaFormacion, formacionesVisibles, htmlFichaBatalla, htmlFichaFormacion } from './ui/panelBatalla';
 import { cablearPanelEjercito, ejercitosDeLaFaccion, htmlEjercitosFaccion, htmlFichaEjercito, htmlPanelEjercito, peticionesNuevas } from './ui/ejercitos';
 import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
@@ -1106,7 +1108,7 @@ function renderSeleccionMapaCuerpo(): void {
   const batalla = seleccionMapa?.tipo === 'batalla' ? proyeccion?.batallas?.find((b) => b.battleId === seleccionMapa!.id) : undefined;
   if (proyeccion && batalla) {
     cont.hidden = false;
-    if (!pintar(cont, htmlFichaBatalla(proyeccion, batalla, alcanceDeAtaque(proyeccion, batalla.punto).impide, escaparHtml), undefined, claveSeleccion())) return;
+    if (!pintar(cont, htmlFichaBatalla(proyeccion, batalla, esSaqueo(batalla) ? impideUnirseASaqueo(batalla) : alcanceDeAtaque(proyeccion, batalla.punto).impide, escaparHtml), undefined, claveSeleccion())) return;
     cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
     cablearFichaBatalla(cont, proyeccion, batalla, ejecutarYRefrescar, avisoMapa);
     return;
@@ -3755,6 +3757,7 @@ function arrancar(): void {
   alEventoTiempoReal(alEventoDelServidor);
   alTickDeMundo(alEventoDelServidor); // el tick del reloj de mundo avisa de que hay que pedir la proyección (backend 4e037c4)
   alLlegarInforme(mostrarInforme);
+  cablearAvisoSaqueo({ unirse: (battleId) => ejecutarYRefrescar('unirseABatalla', { heroeId: estadoCliente.proyeccionUltima!.heroeId, battleId }), escapar: escaparHtml });
   alSesionReemplazada(mostrarSesionReemplazada);
   alCambiarAvisos(() => renderPanelJugador());
   // Cerrar la pestaña o la ventana cierra el socket de presencia (lo haría el navegador, pero así es explícito y también vale al recargar).

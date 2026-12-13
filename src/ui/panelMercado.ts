@@ -3,7 +3,7 @@
 // `cancelarCaravana`), la escolta de cada caravana (`asignarEscolta`, `quitarEscolta`: Doc 3.13.4) y las caravanas aparcadas aquí por un ejército
 // (`moverCargaCaravanaAparcada`, `enviarCaravanaAlOrigen`: Doc 3.13.7), todo en la misma tarjeta por caravana. Costes de carros y animales, capacidad, velocidad, preparación y cupos salen del balance; quien valida es el servidor y su rechazo sale flotando.
 // Tomar una orden AJENA es otra cosa (`comerciarEnPlaza`: con una columna tuya a la puerta de esa plaza) y no se hace desde dentro de la tuya.
-import { bloqueDeDatos, catalogoDeCaravanas, catalogoDePoliticas, cupoDeFlota, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, catalogoDeCaravanas, catalogoDePoliticas, cupoDeFlota, instanteDeMundo, type ProyeccionJugador } from '../apiCliente';
 
 /** Lo que tarda en salir una caravana a mano: el tiempo de preparar los carros y, como mínimo, la parada mínima del encargo (2 min desde el 23-11, también con 1 carro). */
 function msDePreparacion(preparacionKPorCarro: number, carros: number): number {
@@ -14,6 +14,7 @@ import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, Caravana, CaravanaPerdida, Escuadron } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { textoEnTiempoReal } from './estadoCliente';
+import { saqueoDeCaravana, textoAsaltada } from './saqueo';
 import { chipLiderazgo } from './liderazgo';
 import type { Ejecutar } from './panelCarro';
 import { iconoCarro, iconoEdificio } from './iconosEdificio';
@@ -492,9 +493,10 @@ function filaFlota(c: Caravana, p: ProyeccionJugador, a: Asentamiento, elegida: 
   const llenado = cap ? Math.min(100, (carga / cap) * 100) : 0;
   // a salvo de los bandidos tras un saqueo (contrato 0.66.0): cuenta atrás hasta `protegidaHasta`
   const protegida = c.protegidaHasta !== undefined && c.protegidaHasta > p.instante ? ` <span class="flota-protegida" title="A salvo de los bandidos tras un saqueo">🛡 ${e(textoEnTiempoReal(c.protegidaHasta - p.instante))}</span>` : '';
-  return `<button type="button" class="flota-fila ${e(estado)}${elegida ? ' activo' : ''}" data-flota-elegir="${e(c.id)}" aria-pressed="${elegida}">
+  const asaltada = saqueoDeCaravana(p, c.id);
+  return `<button type="button" class="flota-fila ${e(estado)}${asaltada ? ' asaltada' : ''}${elegida ? ' activo' : ''}" data-flota-elegir="${e(c.id)}" aria-pressed="${elegida}">
       <span class="flota-fila-cab"><span class="caravana-icono">${ICONO_CARRETA}</span><strong>${e(nombreDeCaravana(c))}</strong>${c.reservadaManual ? '<i class="flota-reservada" title="Reservada: la plaza no la usa en sus envíos automáticos">🔒</i>' : ''}</span>
-      <small class="flota-fila-donde">${ESTADO_ICONO[estado] ?? ''} ${e(ajena ? `Aparcada aquí · de ${nombrePlaza(p, c.origenAsentamientoId)}` : texto)}${protegida}</small>
+      <small class="flota-fila-donde">${asaltada ? `⚔ ${e(textoAsaltada(asaltada, instanteDeMundo() ?? p.instante))}` : `${ESTADO_ICONO[estado] ?? ''} ${e(ajena ? `Aparcada aquí · de ${nombrePlaza(p, c.origenAsentamientoId)}` : texto)}${protegida}`}</small>
       <span class="flota-fila-datos"><span title="Carros con animal / carros">🛞 ${tiran}/${carros.length}</span>
         <span class="flota-fila-carga" title="Carga: ${carga}${cap !== null ? ` de ${cap}` : ''}"><span class="escolta-barra${llenado >= 100 ? ' llena' : ''}"><i style="width:${llenado.toFixed(1)}%"></i></span><small>📦 ${carga}${cap !== null ? `/${cap}` : ''}</small></span></span>
     </button>`;
