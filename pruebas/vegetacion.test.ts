@@ -131,6 +131,9 @@ describe('vida: humo y pájaros', () => {
       bandidos: [{ id: 'f', posicion: { x: 60, y: 60 }, nivel: 1 }],
     });
     expect(resto).toHaveLength(4);
+    // un pueblo en resistencia o una atalaya ocupada echan el humo de sus hogueras: una columna más
+    expect(chimeneas({ ...vacio, pueblos: [{ id: 'a', posicion: { x: 10, y: 10 }, aldea: true, color: '#fff', incidente: 'resistencia' }] })).toHaveLength(2);
+    expect(chimeneas({ ...vacio, avanzadas: [{ id: 'b', posicion: { x: 20, y: 20 }, etapa: 1, ruinas: false, color: '#fff', incidente: 'ocupacion' }] })).toHaveLength(2);
     // dentro de la ciudad, siempre en el mismo sitio
     const [a] = chimeneas({ ...vacio, plazas: [plaza(1)] }), [b] = chimeneas({ ...vacio, plazas: [plaza(1)] });
     expect(a).toEqual(b);

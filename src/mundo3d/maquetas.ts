@@ -14,7 +14,7 @@ const COLORES = {
   muro: 0xc9b48f, adobe: 0xd2bf9a, techo: 0xa8714a, madera: 0x8a6440, lona: 0xd8cfbd, ruina: 0x7d7466, campo: 0xb59a3a, mina: 0x4a4038,
   lonaOscura: 0x4a3f36, fuego: 0xd35400, oro: 0xe0b422, filo: 0xf4ead2, batallaPropia: 0x2f6b3a, batallaAjena: 0x8a3b12,
   // las aldeas de viñas y de olivos (tanda 69): la tierra labrada, las hileras de cepas y los olivos
-  tierra: 0x8b6e4e, rastrojo: 0xa89064, humo: 0x5e5a55, humoClaro: 0x8a857e, ascuas: 0xffb347, vid: 0x4f7a2e, olivo: 0x7d8a58,
+  tierra: 0x8b6e4e, rastrojo: 0xa89064, ascuas: 0xffb347, vid: 0x4f7a2e, olivo: 0x7d8a58,
   // las de cebada y de sésamo (motor b55e90f): la cebada pálida en surcos verdes, las matas de sésamo y su flor
   cebada: 0xcdbb74, cebadaVerde: 0x95a256, sesamo: 0x5a8a40, florSesamo: 0xeed6dc,
   // la ganadera (motor 3d05872): el suelo pisado de los corrales y su rebaño, reses pardas y ovejas
@@ -25,12 +25,11 @@ type Material = keyof typeof COLORES;
 const COLOR_MERCENARIOS = '#6fa3d6', COLOR_BANDIDOS = '#c0392b', COLOR_REBELDES = '#15110e';
 /** Lo que se pinta de un incidente de orden público (maqueta 14): en resistencia, su bandera a media asta, una hoguera y los campos en rastrojo; ocupado, la bandera rebelde, la entrada cortada con carros volcados, hogueras y tiendas oscuras. */
 type Incidente = 'resistencia' | 'ocupacion' | undefined;
-/** Una hoguera con su columna de humo. */
-function hoguera(p: Piezas, x: number, y: number, s: number, humo = true): void {
+/** Una hoguera: leña y fuego (el humo sale aparte, con el del mundo: `chimeneas` de vida.ts). */
+function hoguera(p: Piezas, x: number, y: number, s: number): void {
   for (let k = 0; k < 4; k++) p.caja('madera', x, y, 0.09 * s, 0.018 * s, 0.018 * s, k * 0.8, 0.005 * s);
   p.caja('fuego', x, y, 0.05 * s, 0.05 * s, 0.05 * s, 0.4, 0.01 * s);
   p.caja('ascuas', x, y, 0.025 * s, 0.025 * s, 0.035 * s, 0.9, 0.05 * s);
-  if (humo) for (let k = 0; k < 6; k++) p.caja(k % 2 ? 'humoClaro' : 'humo', x + 0.02 * s * k, y - 0.012 * s * k, (0.03 + 0.008 * k) * s, (0.03 + 0.008 * k) * s, 0.035 * s, k * 0.7, (0.08 + 0.06 * k) * s);
 }
 
 /** Una pieza: caja (o tienda) en (x, y) de `ancho` × `fondo` × `alto` u, girada `giro` rad, inclinada `inclina` rad de lado y subida `base` u
@@ -335,10 +334,10 @@ function pueblo(p: Piezas, x: number, y: number, aldea: boolean, color: string, 
     // la bandera rebelde en lugar de la suya, la entrada cortada con carros volcados, hogueras y tiendas oscuras dentro
     p.bandera(x - 0.1 * M, y + 0.05 * M, 0.46 * M, COLOR_REBELDES);
     const a = (7.5 / Math.max(14, Math.round((2 * Math.PI * 0.55 * M) / 0.25))) * 2 * Math.PI, bx = x + 0.6 * M * Math.cos(a), by = y + 0.6 * M * Math.sin(a);
-    for (let k = -1; k <= 1; k++) p.add('madera', { x: bx + k * 0.07 * M * -Math.sin(a), y: by + k * 0.07 * M * Math.cos(a), ancho: 0.1 * M, fondo: 0.06 * M, alto: 0.06 * M, giro: a + k * 0.5, base: 0.01 * M, inclina: 0.5 * k || 0.35 });
+    for (let k = -1; k <= 1; k++) p.add('madera', { x: bx + k * 0.11 * M * -Math.sin(a), y: by + k * 0.11 * M * Math.cos(a), ancho: 0.16 * M, fondo: 0.09 * M, alto: 0.09 * M, giro: a + k * 0.5, base: 0.01 * M, inclina: 0.5 * k || 0.35 });
     hoguera(p, x + 0.08 * M, y - 0.05 * M, M);
-    hoguera(p, bx - 0.12 * M * Math.cos(a), by - 0.12 * M * Math.sin(a), M, false);
-    for (let k = 0; k < 2; k++) p.add('lonaOscura', { x: x + (0.25 - 0.45 * k) * M, y: y + (0.2 - 0.05 * k) * M, ancho: 0.12 * M, fondo: 0.12 * M, alto: 0.1 * M, giro: k, base: 0 });
+    hoguera(p, bx - 0.14 * M * Math.cos(a), by - 0.14 * M * Math.sin(a), M);
+    for (let k = 0; k < 2; k++) p.add('lonaOscura', { x: x + (0.25 - 0.45 * k) * M, y: y + (0.2 - 0.05 * k) * M, ancho: 0.18 * M, fondo: 0.18 * M, alto: 0.15 * M, giro: k, base: 0 });
   } else p.bandera(x - 0.1 * M, y + 0.05 * M, 0.4 * M, color);
 }
 
@@ -391,7 +390,7 @@ function avanzada(p: Piezas, x: number, y: number, etapa: number, ruinas: boolea
   if (incidente === 'ocupacion') {
     p.bandera(x, y, 0.14 * M, COLOR_REBELDES, cima);
     hoguera(p, x + 0.12 * M, y - 0.1 * M, M);
-    p.add('lonaOscura', { x: x - 0.14 * M, y: y - 0.12 * M, ancho: 0.1 * M, fondo: 0.1 * M, alto: 0.09 * M, giro: 0.3, base: 0 });
+    p.add('lonaOscura', { x: x - 0.16 * M, y: y - 0.14 * M, ancho: 0.15 * M, fondo: 0.15 * M, alto: 0.13 * M, giro: 0.3, base: 0 });
   } else if (!ruinas) p.bandera(x, y, 0.14 * M, color, cima);
 }
 

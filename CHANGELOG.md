@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.21] — 2026-12-13 · Orden público: el humo y los rebeldes se ven mejor en el mundo · sin cambio de contrato
+
+Novedades:
+- Las hogueras de los pueblos en resistencia y de las estructuras ocupadas echan el mismo humo suave que el resto del mundo, en lugar de una columna de bloques.
+- Las tiendas de los rebeldes y los carros volcados de la entrada son más grandes y se distinguen mejor desde lejos.
+
+Técnico: `hoguera()` de maquetas.ts sin columna de cajas; `chimeneas()` de vida.ts añade una columna a pueblos y avanzadas con incidente (también atalayas). Fuera los colores `humo` y `humoClaro`.
+
 ## [0.261.20] — 2026-12-13 · Orden público: resistencia y ocupación de pueblos y atalayas · proto 94c77f20 (contrato de la fase 3), el motor lo cambia a la vez
 
 Novedades:
