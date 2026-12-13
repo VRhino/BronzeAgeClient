@@ -3,12 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.266.3] — 2026-12-14 · La sombra de arriba vuelve a su sitio · motor 4436f43 (main, contrato 0.69.0)
+## [0.266.3] — 2026-12-14 · Fronteras en greca, la barra abre cada pestaña y la sombra de arriba en su sitio · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:
 - La sombra que cae desde arriba de la pantalla vuelve a verse bien: ahora solo bajan los botones de arriba a la derecha y tu avatar, no la barra entera.
+- Las fronteras y tu zona se dibujan en el mundo con una banda de greca del color de cada Facción, y por dentro el color se desvanece poco a poco. Las zonas que solo recuerdas siguen a trazos.
+- En la barra de arriba de la plaza, tocar el mantenimiento, la nutrición o el orden abre el Estado justo en esa pestaña; tocarlo otra vez lo cierra.
 
 En la 0.266.2 se bajó la barra del jugador entera (`top: 10px`), con su degradado; ahora la barra vuelve a `top: 0` y solo `.jugador-botones` baja 10 px (`src/style.css`).
+Frontera y zona en el 3D: cinta con textura de greca (`trazos.ts`, `ANCHOS.frontera`/`zona` 0.8 u) y, debajo, una cinta de degradado de 3 anchos de banda hacia dentro; el lienzo del territorio ya no pinta su borde (`territorio.ts`). Fuera `discontinuo` de `TrazoEnVista`. El mapa 2D no cambia.
+Barra de la plaza (`main.ts` `renderPieDePlaza`): la pieza tocada elige la pestaña del Estado (mantenimiento, consumo u orden) y otro clic con esa pestaña abierta la cierra.
 
 ## [0.266.2] — 2026-12-13 · La plaza en bronce y greca: barra, riel, blasón y la ventana de nivel, Fundación y Población · motor 4436f43 (main, contrato 0.69.0)
 

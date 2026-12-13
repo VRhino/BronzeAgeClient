@@ -240,13 +240,13 @@ describe('lo que hay en el mundo, sacado de la proyección', () => {
   });
 
   test('cada raya en su lado de la niebla: caminos y fronteras debajo, la zona propia y el anillo de los mercenarios encima', () => {
-    const t = m.trazos.map((x) => [x.tipo, x.bajoNiebla, x.ancho, x.discontinuo ?? false]);
+    const t = m.trazos.map((x) => [x.tipo, x.bajoNiebla, x.ancho, x.recordada ?? false]);
     expect(t).toEqual([
       ['camino', true, ANCHOS.caminos[1], false],
       ['camino', true, ANCHOS.caminos[0], false],
-      ['frontera', true, ANCHOS.frontera, true],
-      ['frontera', true, ANCHOS.frontera, true],
-      ['zona', false, ANCHOS.zona, true],
+      ['frontera', true, ANCHOS.frontera, false],
+      ['frontera', true, ANCHOS.frontera, false],
+      ['zona', false, ANCHOS.zona, false],
       ['anillo', false, ANCHOS.anillo, false],
     ]);
     // los contornos se cierran

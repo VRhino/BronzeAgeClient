@@ -103,7 +103,7 @@ export interface ObraEnVista { id: string; posicion: Punto; arrancada: boolean; 
 /** Un campamento de mercenarios con su anillo de protección. */
 export interface CampamentoEnVista { id: string; posicion: Punto; radioProteccion: number }
 /** Una raya sobre el terreno: camino, frontera o zona. `bajoNiebla` = la oscurece la niebla, como en el 2D; si no, va encima. */
-export interface TrazoEnVista { puntos: Punto[]; ancho: number; color: string; bajoNiebla: boolean; discontinuo?: boolean; tipo: 'camino' | 'frontera' | 'zona' | 'anillo'; recordada?: boolean;
+export interface TrazoEnVista { puntos: Punto[]; ancho: number; color: string; bajoNiebla: boolean; tipo: 'camino' | 'frontera' | 'zona' | 'anillo'; recordada?: boolean;
   /** De un camino: 0 sendero, 1 camino de tierra (su textura). En el mundo abierto no hay calzadas: el escalón 2 del servidor va como 1. */
   escalon?: 0 | 1;
   /** De un contorno: 1 o -1 según su sentido, para correr la raya hacia dentro y que, donde chocan dos zonas, se vean las dos. */
@@ -161,8 +161,9 @@ export interface ReglasDeVista { vision: RadiosDeVision; radioZonaInicial: numbe
 const FRACCION_CIUDAD = 0.1;
 /** Anchura de las rayas, en u: caminos por escalón (sendero, camino de tierra), fronteras, la zona propia y el anillo de los mercenarios. Más
  * gruesas que en la realidad para que se lean desde la cámara de juego. De un camino es la cinta entera: lo que se ve es algo menos, que sus
- * bordes se funden con el suelo (`caminos.ts`). La frontera y la zona, la mitad que antes de 0.124.0 (Víctor: «reducimos el grosor»). */
-export const ANCHOS = { caminos: [0.4, 0.65], frontera: 0.12, zona: 0.18, provincia: 0.06, anillo: 0.1 } as const;
+ * bordes se funden con el suelo (`caminos.ts`). La frontera y la zona son una banda de greca (0.266.3, Víctor: «greca y degradado»); por dentro, el
+ * degradado del territorio ocupa tres veces su ancho (`territorio.ts`). */
+export const ANCHOS = { caminos: [0.4, 0.65], frontera: 0.8, zona: 0.8, provincia: 0.06, anillo: 0.1 } as const;
 /** Opacidad del relleno de las zonas de influencia sobre el suelo: la propia y las ajenas (`territorio.ts`). */
 export const ALFA_TERRITORIO = { propio: 0.18, ajeno: 0.13 } as const;
 const COLOR_AJENO = '#9a927f', COLOR_CAMINO = '#8b5a2b', COLOR_ANILLO = '#2e5e8c';
@@ -413,7 +414,7 @@ export function trazosDeFronteras(zonas: readonly (ZonaDeFaccion & { recordada: 
   for (const t of partirFronteras(zonas)) {
     const z = zonas[t.zona]!, mia = z.faccionId === miFaccion;
     if (t.tipo === 'interior') out.push({ puntos: t.puntos, ancho: ANCHOS.provincia, color: color(z.faccionId), bajoNiebla: !mia, tenue: true, tipo: 'frontera' });
-    else if (!(mia && conZonaPropia)) out.push({ puntos: t.puntos, ancho: ANCHOS.frontera, color: color(z.faccionId), bajoNiebla: true, discontinuo: true, recordada: z.recordada, tipo: 'frontera', haciaDentro: sentidoDe(z.contorno) });
+    else if (!(mia && conZonaPropia)) out.push({ puntos: t.puntos, ancho: ANCHOS.frontera, color: color(z.faccionId), bajoNiebla: true, recordada: z.recordada, tipo: 'frontera', haciaDentro: sentidoDe(z.contorno) });
   }
   return out;
 }
@@ -503,7 +504,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   trazos.push(...trazosDeFronteras(zonas, color, p.faccionId, conZonaPropia));
   const territorios = rellenosDeTerritorio(zonas, p.zonasFusionadas ?? [], color, p.faccionId, conZonaPropia);
   // encima: la zona propia y el anillo de protección de los campamentos de mercenarios
-  for (const z of p.zonasFusionadas ?? []) for (const c of z.contornos) if (c.length >= 3) trazos.push({ puntos: [...c, c[0]!], ancho: ANCHOS.zona, color: color(z.faccionId), bajoNiebla: false, discontinuo: true, tipo: 'zona', haciaDentro: sentidoDe(c) });
+  for (const z of p.zonasFusionadas ?? []) for (const c of z.contornos) if (c.length >= 3) trazos.push({ puntos: [...c, c[0]!], ancho: ANCHOS.zona, color: color(z.faccionId), bajoNiebla: false, tipo: 'zona', haciaDentro: sentidoDe(c) });
   const campamentos = (p.campamentosMercenarios ?? []).map((c) => ({ id: c.id, posicion: c.posicion, radioProteccion: reglas.radioProteccion }));
   for (const c of campamentos) trazos.push({ puntos: circulo(c.posicion, c.radioProteccion), ancho: ANCHOS.anillo, color: COLOR_ANILLO, bajoNiebla: false, tipo: 'anillo' });
   return {

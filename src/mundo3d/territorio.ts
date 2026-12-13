@@ -1,7 +1,7 @@
 // El territorio sobre el relieve (Víctor, 2026-11-03: «una capa con un opacity suave sobre el interior de la zona de influencia, para que se
 // note bien el territorio»). Las zonas de influencia se pintan en un lienzo que cubre lo que se carga alrededor del héroe, con el color de su
-// Facción y poca opacidad, como el relleno del 2D (`render.ts`), y un borde algo más marcado por dentro que se desvanece hacia el centro (así
-// se lee también un color oscuro). El suelo lo mezcla con su color antes de la luz: el tinte sigue las laderas y la sombra del relieve se sigue
+// Facción y poca opacidad, como el relleno del 2D (`render.ts`); el borde, más marcado y desvaneciéndose hacia dentro, va con la greca de la
+// frontera (`trazos.ts`). El suelo lo mezcla con su color antes de la luz: el tinte sigue las laderas y la sombra del relieve se sigue
 // leyendo. Solo el suelo: árboles, matas y agua quedan con su color.
 import * as THREE from 'three';
 
@@ -10,7 +10,7 @@ type Punto = { x: number; y: number };
 /** El relleno de una Facción: sus contornos (cerrados o no) y con qué opacidad y regla se rellena. */
 export interface RellenoDeTerritorio {
   color: string;
-  /** 0..1, la del interior; el borde, algo más. */
+  /** 0..1. */
   alfa: number;
   contornos: readonly (readonly Punto[])[];
   /** `nonzero` junta las zonas que se solapan; `evenodd` respeta los huecos de la zona fusionada. */
@@ -18,9 +18,8 @@ export interface RellenoDeTerritorio {
 }
 
 /** El lienzo: `px` de lado, que cubren `lado` u alrededor del héroe; se vuelve a centrar cuando el héroe cruza una celda de `paso` u (así
- * siempre cubre, como poco, lado / 2 − paso · √2 / 2 ≈ 510 u: más que la distancia de carga más larga). El borde: `ancho` u hacia dentro, en
- * `capas` trazos que se suman. */
-export const TERRITORIO = { px: 1024, lado: 1200, paso: 128, borde: { ancho: 4, capas: 6, alfa: 0.05 } } as const;
+ * siempre cubre, como poco, lado / 2 − paso · √2 / 2 ≈ 510 u: más que la distancia de carga más larga). */
+export const TERRITORIO = { px: 1024, lado: 1200, paso: 128 } as const;
 
 export class Territorio {
   private readonly uniformes = {
@@ -33,7 +32,7 @@ export class Territorio {
 
   /** Repinta si cambiaron los rellenos (su color, opacidad y la forma de sus contornos) o si el héroe, en (`cx`, `cy`), cambió de celda. */
   actualizar(rellenos: readonly RellenoDeTerritorio[], cx: number, cy: number): void {
-    const { px, lado, paso, borde } = TERRITORIO;
+    const { px, lado, paso } = TERRITORIO;
     const ox = Math.round(cx / paso) * paso - lado / 2, oy = Math.round(cy / paso) * paso - lado / 2;
     const clave = `${ox},${oy}|${claveDe(rellenos)}`;
     if (clave === this.clave || !this.lienzo) return;
@@ -51,20 +50,9 @@ export class Territorio {
         c.forEach((p, i) => (i === 0 ? camino.moveTo(p.x, p.y) : camino.lineTo(p.x, p.y)));
         camino.closePath();
       }
-      ctx.save();
-      const k = refuerzo(r.color);
-      ctx.fillStyle = ctx.strokeStyle = r.color;
-      ctx.globalAlpha = Math.min(1, r.alfa * k);
+      ctx.fillStyle = r.color;
+      ctx.globalAlpha = Math.min(1, r.alfa * refuerzo(r.color));
       ctx.fill(camino, r.regla);
-      // el borde por dentro: trazos cada vez más estrechos sobre el contorno, recortados a la zona; se suman hacia fuera
-      ctx.clip(camino, r.regla);
-      ctx.globalAlpha = Math.min(1, borde.alfa * k);
-      ctx.lineJoin = 'round';
-      for (let i = 0; i < borde.capas; i++) {
-        ctx.lineWidth = (2 * borde.ancho * (borde.capas - i)) / borde.capas;
-        ctx.stroke(camino);
-      }
-      ctx.restore();
     }
     let t = this.uniformes.uTerritorio.value;
     if (!t) {
