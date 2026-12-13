@@ -1,4 +1,4 @@
-// Subpestaña «Fundación» de Centro urbano (Doc 1.8): lanzar la Caravana de Fundación desde la plaza (`lanzarCaravanaFundacion`) y desarmarla (`desarmarCaravanaFundacion`).
+// Pestaña «Fundación» de la ventana de la plaza (Doc 1.8; antes subpestaña de Territorio, maqueta fund5 opción 5 cerrada con Víctor el 2026-12-13): lanzar la Caravana de Fundación desde la plaza (`lanzarCaravanaFundacion`) y desarmarla (`desarmarCaravanaFundacion`).
 // La lanza un residente presente, que pasa a ser su titular; nace parada en la plaza y sin destino: se engancha a la columna y se funda con `fundar` donde se esté (riel «Fundar» del mapa).
 // Gates a la vez (los valida el servidor, y su rechazo sale flotando; aquí se enseñan con su motivo): coste completo en el almacén, nivel 2, cooldown de creación y cupo del Cap de Fundación.
 import { bloqueDeDatos, capDeFundacion, cooldownDeCaravanaMinutos, costoCompletoDeCaravanaDeFundacion } from '../apiCliente';
@@ -11,6 +11,7 @@ import { nombreDeHeroe } from './nombres';
 import { confirmar } from './dialogo';
 import { mostrar as mostrarAviso } from './avisos';
 import { barraAvance, ICONO_CARRETA } from './juegoVisual';
+import { htmlPieDePlaca, htmlSello } from './ventanaNivel';
 
 const ESTADO: Record<string, string> = {
   disponible: 'esperando dentro',
@@ -22,12 +23,7 @@ const ESTADO: Record<string, string> = {
 
 const ESTADO_ICONO: Record<string, string> = { disponible: '⚓', adjunta: '🔗', aparcada: '🅿️', en_transito: '➜', retornando: '↩' };
 
-/**
- * Fundación, con aire de juego (2026-11-02): la carreta con su coste en fichas (lo que hay frente a lo que pide, con su barra; en rojo lo que falta),
- * los requisitos como pilotos (verde cumplido, rojo no, con el porqué) y «Lanzar»; las caravanas de la plaza en tarjetas con su estado, su titular y
- * la barra de lo que les queda antes de caducar.
- */
-/** Los requisitos para lanzar una Caravana de Fundación ahora: [cumplido, icono, texto, por qué no]. Los usan la subpestaña y el «!» del riel. */
+/** Los requisitos para lanzar una Caravana de Fundación ahora: [cumplido, icono, texto, por qué no]. Los usan la pestaña y su «!». */
 function requisitosDeFundacion(c: Pick<ContextoPlaza, 'proyeccion' | 'asentamiento' | 'resideAqui' | 'escapar' | 'refrescar'>): [boolean, string, string, string][] {
   const { proyeccion: p, asentamiento: a, resideAqui: reside, escapar: e } = c;
   const presente = p.heroe.ubicacion.tipo === 'asentamiento' && p.heroe.ubicacion.asentamientoId === a.id;
@@ -49,30 +45,32 @@ function requisitosDeFundacion(c: Pick<ContextoPlaza, 'proyeccion' | 'asentamien
   ];
 }
 
-/** ¿Puedes lanzar ya una Caravana de Fundación desde esta plaza? Enciende el «!» de Territorio y de su pestaña Fundación (0.136.0) hasta que la lanzas. */
+/** ¿Puedes lanzar ya una Caravana de Fundación desde esta plaza? Enciende el «!» de la pestaña Fundación (0.136.0) hasta que la lanzas. */
 export function fundacionLista(c: Pick<ContextoPlaza, 'proyeccion' | 'asentamiento' | 'resideAqui' | 'escapar' | 'refrescar'>): boolean {
   return requisitosDeFundacion(c).every(([ok]) => ok);
 }
 
+/**
+ * Fundación en dos placas: «Preparar» (los requisitos como pasos con su sello y el porqué, el coste con lo que hay en el almacén y el pie que lanza) y «En marcha»
+ * (las caravanas de la plaza con su estado, su titular y lo que les queda antes de caducar).
+ */
 export function htmlFundacionDePlaza(c: ContextoPlaza): string {
   const { proyeccion: p, asentamiento: a, escapar: e } = c;
   const costo = costoCompletoDeCaravanaDeFundacion(c.refrescar);
-
-  const fichas = costo
-    ? Object.entries(costo).map(([r, n]) => {
-        const hay = Math.floor(a.almacen?.[r]?.cantidad ?? 0);
-        const falta = Math.max(0, n - hay);
-        return `<span class="fundar-coste${falta ? ' falta' : ''}" title="${e(`${RECURSO_NOMBRE[r] ?? r}: ${falta ? `faltan ${falta}` : 'en el almacén'}`)}"><i aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</i><b>${Math.min(hay, n)}<small>/${n}</small></b>${barraAvance(Math.min(1, hay / n))}</span>`;
-      }).join('')
-    : '<p class="asent-lado-nota">Cargando el coste de la caravana…</p>';
+  // lo que pide la caravana, con lo que hay en el almacén: en rojo lo que falta
+  const fichas = costo ? Object.entries(costo).map(([r, n]) => {
+    const hay = Math.floor(a.almacen?.[r]?.cantidad ?? 0);
+    return `<span class="vn-ficha${hay < n ? ' falta' : ''}" title="${e(RECURSO_NOMBRE[r] ?? r)}">${RECURSO_ICONO[r] ?? '📦'} ${hay < n ? `${hay}<small>/${n}</small>` : n}</span>`;
+  }).join('') : '';
   // Cada gate: ¿se cumple? y, si no, por qué.
   const gates = requisitosDeFundacion(c);
   const lanzable = gates.every(([ok]) => ok);
   const pendientes = gates.filter(([ok]) => !ok).length;
+  const pasos = gates.map(([ok, icono, texto, porque], k) => `<li class="${ok ? 'ok' : 'falta'}"><span><span aria-hidden="true">${icono}</span> <b>${texto}</b>${k === gates.length - 1 && fichas ? ` <span class="vn-fichas">${fichas}</span>` : ''}${ok ? '' : `<small>${porque}</small>`}</span>${htmlSello(ok)}</li>`).join('');
 
   const caducidadMs = (bloqueDeDatos<{ caducidadCaravanaHoras?: number }>('FUNDACION', c.refrescar)?.caducidadCaravanaHoras ?? 0) * 3_600_000;
   const mias = p.caravanas.filter((k) => k.tipo === 'construccion' && k.origenAsentamientoId === a.id && k.origenCampamentoId === undefined);
-  const lista = mias.length === 0 ? '<p class="mapa-lista-vacia">Esta plaza no tiene ninguna Caravana de Fundación en pie.</p>' : mias.map((k) => {
+  const lista = mias.length === 0 ? `<div class="vn-vacia"><span class="vn-carreta">${ICONO_CARRETA}</span>Esta plaza no tiene ninguna Caravana de Fundación en pie.</div>` : mias.map((k) => {
     const estado = k.estado ?? 'disponible';
     const suelta = estado === 'disponible' || estado === 'aparcada';
     const enLaPuerta = aLaPuerta(p, k.posicionActual, a.posicion);
@@ -82,24 +80,25 @@ export function htmlFundacionDePlaza(c: ContextoPlaza): string {
       : estado !== 'disponible' ? 'Para desarmarla tiene que estar suelta (desengánchala primero).'
         : !enLaPuerta ? 'Para desarmarla tiene que estar en la puerta de su plaza.' : '';
     const caduca = suelta && k.caducaEn !== undefined
-      ? `<div class="fundar-caduca" title="Si nadie la lleva, caduca y el coste vuelve al almacén"><small>⌛ caduca en ${textoEnTiempoReal(k.caducaEn - p.instante)}</small>${caducidadMs > 0 ? barraAvance(Math.max(0, Math.min(1, (k.caducaEn - p.instante) / caducidadMs))) : ''}</div>` : '';
-    return `<div class="caravana-tarjeta ${e(estado)}">
-      <div class="caravana-cab"><span class="caravana-icono">${ICONO_CARRETA}</span><span class="caravana-titulo"><strong>Caravana ${e(k.id)}</strong><small>👤 ${e(k.titularId ? nombreDeHeroe(p, k.titularId) : '—')}${titular ? ' (tú)' : ''}</small></span><span class="caravana-estado ${e(estado)}">${ESTADO_ICONO[estado] ?? ''} ${ESTADO[estado] ?? e(estado)}</span></div>
+      ? `<div class="vn-caduca" title="Si nadie la lleva, caduca y el coste vuelve al almacén"><span>⌛ caduca en ${textoEnTiempoReal(k.caducaEn - p.instante)}</span>${caducidadMs > 0 ? barraAvance(Math.max(0, Math.min(1, (k.caducaEn - p.instante) / caducidadMs))) : ''}</div>` : '';
+    return `<div class="vn-carav ${e(estado)}">
+      <span class="vn-carreta">${ICONO_CARRETA}</span>
+      <span class="vn-carav-texto"><strong>Caravana ${e(k.id)}</strong><small>👤 ${e(k.titularId ? nombreDeHeroe(p, k.titularId) : '—')}${titular ? ' (tú)' : ''}</small><span class="vn-estado ${e(estado)}">${ESTADO_ICONO[estado] ?? ''} ${ESTADO[estado] ?? e(estado)}</span></span>
       ${caduca}
-      ${nota ? `<small class="asent-lado-nota">${nota}</small>` : ''}
-      ${titular ? `<div class="anillo-acciones"><button class="anillo-abandonar" type="button" data-desarmar="${e(k.id)}"${desarmar ? ' title="El coste vuelve al almacén de la plaza"' : ` disabled title="${e(nota)}"`}>✕ Desarmar</button></div>` : ''}
+      ${nota ? `<small class="vn-carav-nota">${nota}</small>` : ''}
+      ${titular ? `<button class="vn-desarmar" type="button" data-desarmar="${e(k.id)}"${desarmar ? ' title="El coste vuelve al almacén de la plaza"' : ` disabled title="${e(nota)}"`}>✕ Desarmar</button>` : ''}
     </div>`;
   }).join('');
 
-  return `<div class="obra-titulo"><span class="faction-kicker">Caravana de Fundación</span>${ayuda('plaza:fundacion', 'Fundar un asentamiento nuevo exige una Caravana de Fundación. La plaza paga su coste entero del almacén; quien la lanza es su titular. Espera aquí dentro: cualquiera de tu Facción que salga como ejército puede llevársela (al partir, el Líder elige). Luego funda donde estés. Si nadie la lleva caduca y el coste vuelve al almacén; desarmarla a mano también lo devuelve.')}</div>
-    <div class="fundar-tarjeta${lanzable ? ' lista' : ''}">
-      <div class="fundar-cab"><span class="fundar-icono">${ICONO_CARRETA}</span><span class="fundar-titulo"><strong>Nueva caravana</strong><small>${lanzable ? 'Todo listo: sale del almacén de la plaza' : `Falta${pendientes === 1 ? '' : 'n'} ${pendientes} requisito${pendientes === 1 ? '' : 's'}`}</small></span></div>
-      <div class="fundar-costes">${fichas}</div>
-      <div class="fundar-reqs">${gates.map(([ok, icono, texto, porque]) => `<div class="fundar-req ${ok ? 'ok' : 'falta'}"><i aria-hidden="true">${ok ? '✓' : '✗'}</i><span aria-hidden="true">${icono}</span><span><b>${texto}</b>${ok ? '' : `<small>${porque}</small>`}</span></div>`).join('')}</div>
-      <div class="fundar-pie"><button class="fundar-lanzar" type="button" data-lanzar-fundacion${lanzable ? '' : ' disabled'}>🏕️ Lanzar caravana</button></div>
-    </div>
-    <div class="obra-titulo"><span class="faction-kicker">De esta plaza</span><span class="obra-chip">${mias.length}</span></div>
-    ${lista}`;
+  return `<div class="vn-par">
+    <section class="vn-placa vn-preparar">
+      <h4 class="vn-h4">Preparar${ayuda('plaza:fundacion', 'Fundar un asentamiento nuevo exige una Caravana de Fundación. La plaza paga su coste entero del almacén; quien la lanza es su titular. Espera aquí dentro: cualquiera de tu Facción que salga como ejército puede llevársela (al partir, el Líder elige). Luego funda donde estés. Si nadie la lleva caduca y el coste vuelve al almacén; desarmarla a mano también lo devuelve.')}</h4>
+      <ol class="vn-pasos">${pasos}</ol>
+      <p class="vn-resumen${lanzable ? ' ok' : ''}">${lanzable ? 'Todo listo: sale del almacén de la plaza' : `Falta${pendientes === 1 ? '' : 'n'} ${pendientes} requisito${pendientes === 1 ? '' : 's'}`}</p>
+      ${htmlPieDePlaca('data-lanzar-fundacion', `<span class="vn-carreta">${ICONO_CARRETA}</span>`, 'Lanzar caravana', !lanzable)}
+    </section>
+    <section class="vn-placa vn-enmarcha"><h4 class="vn-h4">En marcha · ${mias.length}</h4>${lista}</section>
+  </div>`;
 }
 
 export function cablearFundacionDePlaza(c: ContextoPlaza): void {

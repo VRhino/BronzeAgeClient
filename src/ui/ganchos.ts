@@ -9,7 +9,6 @@ import { SUBPESTANA_MURALLA } from './panelMuralla';
 import { SUBPESTANA_PUERTA } from './panelPuerta';
 import { SUBPESTANA_GUARNICION } from './panelGuarnicion';
 import { SUBPESTANA_RESIDENCIA } from './panelResidencia';
-import { cablearFundacionDePlaza, htmlFundacionDePlaza } from './panelFundacionDePlaza';
 import { cablearTesoreria, htmlPoliticas } from './panelTesoreria';
 import { SUBPESTANA_INFORMACION } from './vistaCiudad';
 import { SUBPESTANA_TRUEQUES } from './panelTrueques';
@@ -58,9 +57,8 @@ export const SUBPESTANAS_CENTRO_EXTRA: SubpestanaPlaza[] = [
   SUBPESTANA_PUERTA,
   SUBPESTANA_RESIDENCIA,
 
-  // --- hueco bloque A2 (plaza › Centro urbano: tesorero y caravana de fundación)
+  // --- hueco bloque A2 (plaza › Centro urbano: tesorero; la Fundación tiene su pestaña en la ventana de la plaza)
   { id: 'tesoreria', etiqueta: 'Políticas', html: htmlPoliticas, cablear: cablearTesoreria },
-  { id: 'fundacion', etiqueta: 'Fundación', html: htmlFundacionDePlaza, cablear: cablearFundacionDePlaza },
 
   // (las recetas van dentro de «Producción»; reabastecer a los aliados, al final de «Puerta»)
 

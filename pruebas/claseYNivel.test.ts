@@ -87,7 +87,7 @@ describe('el aceite de sésamo y el nivel 5', () => {
   test('una plaza de nivel 4 ofrece subir al 5, con los dos aceites en el coste', () => {
     const p = { heroeId: 'h', faccionId: 'f-1', pueblos: [], asentamientos: [], facciones: [] } as unknown as ProyeccionJugador;
     const a = { id: 'as-1', nivel: 4, nivelActual: 4, faccionId: 'f-1', cargos: { gobernadorId: 'h' }, almacen: {}, edificios: [], poblacion: { pesants: 100, artesanos: 10, nobleza: 1 } } as unknown as Asentamiento;
-    const html = htmlAscensoPlaza(p, a, true, esc, undefined, true);
+    const html = htmlAscensoPlaza(p, a, true, esc);
     expect(sinEtiquetas(html)).toContain('nivel 5');
     expect(html).toContain('Aceite de sésamo');
     expect(html).toContain('Aceite de oliva');
