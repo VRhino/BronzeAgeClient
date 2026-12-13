@@ -3,6 +3,24 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.266.2] — 2026-12-13 · La plaza en bronce y greca: barra, riel, blasón y la ventana de nivel, Fundación y Población · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- La barra de arriba de la plaza es una sola pieza, sin letreros, y la nutrición se ve en una barra de bronce con sus tramos y una marca de dónde estás.
+- La medalla de las raciones va junto a la barra de nutrición.
+- El riel de abajo lleva bandas de greca y botones sin recuadro.
+- La carta del blasón enseña la gente de la plaza: cuántas almas hay, si crece, no crece o baja, y cuánto sitio queda en las casas. Al tocarla se abre su detalle.
+- El medallón del nivel abre una ventana grande con tres pestañas: Subir de nivel, Fundación (antes en Territorio) y Población.
+- La pestaña Población dice cuánto crece cada clase por minuto, qué la está ayudando, qué la frena y qué podría ayudarla.
+- Al salir al mundo desde un campamento de mercenarios ya puedes quitar a los de tu Séquito que van contigo: se quedan guardando la plaza donde resides.
+
+Maquetas cerradas con Víctor el 2026-12-13 (docs/Diseno_Interfaz.md §8). `src/ui/crecimientoPoblacion.ts` rehace en el cliente la cuenta del
+crecimiento del motor (`Poblacion::crecer`/`nutrir`) con lo que ya llega de la plaza, sin tocar el motor (aproximada: el resto fraccionario no llega
+y la cobertura de cada bien se toma entera). Barra, riel y blasón: `src/ui/hudPlaza.ts`, `src/ui/raciones.ts`, `src/estilos/hudBronce.css`. La ventana
+'ascenso' pasa a grande con pestañas `subir`, `fundacion` y `poblacion` (`src/ui/ventanaNivel.ts`, `src/ui/pestanaPoblacion.ts`,
+`src/estilos/ventanaNivel.css`); Territorio se queda con Pueblos y aldeas. «Quitar» del Contigo en el campamento manda `ordenarMercenario` guardar la
+plaza de residencia (`src/ui/salidaComoEjercito.ts`).
+
 ## [0.266.1] — 2026-12-13 · Lo de pruebas se queda en pruebas · motor 2f5a523 (rama claude/project-thread-73tpl2, contrato 0.69.0)
 
 Novedades:

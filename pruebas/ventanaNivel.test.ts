@@ -76,7 +76,7 @@ describe('pestaña Subir de nivel', () => {
 
 describe('pestaña Fundación', () => {
   test('los cinco pasos con su sello, el pie que lanza y «En marcha»', () => {
-    const h = htmlFundacionDePlaza({ ...contexto(plaza()) } as never);
+    const h = htmlFundacionDePlaza(contexto(plaza()));
     expect((h.match(/<li class="(ok|falta)"/g) ?? []).length).toBe(5);
     expect(h).toContain('data-lanzar-fundacion');
     expect(h).toContain('En marcha · 0');

@@ -80,7 +80,7 @@ import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { SUBPESTANA_GUARNICION } from './ui/panelGuarnicion';
 import { ayuda } from './ui/ayuda';
 import { htmlInformeDeInspeccion } from './ui/interaccionAjena';
-import { cablearPanelObras, construidoAlClicar, cuantosConstruidos, htmlConstruidosVentana, htmlConstruir, minutosDeObra } from './ui/panelObras';
+import { cablearPanelObras, construidoAlClicar, cuantosConstruidos, elegirGrupoDe, htmlConstruidosVentana, htmlConstruir, minutosDeObra } from './ui/panelObras';
 import { cablearTesoreria, htmlReservaRecursos } from './ui/panelTesoreria';
 import { cablearPausarConsumo, pausaConsumo } from './ui/consumoPausado';
 import { cablearRaciones, htmlComoCome, htmlDespensa, htmlMantenimiento, htmlRaciones } from './ui/raciones';
@@ -3242,7 +3242,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       })(),
       residencia: () => { popBlason = popBlason === 'residencia' ? null : 'residencia'; renderPanelEdificios(); },
       capital: () => { popBlason = popBlason === 'capital' ? null : 'capital'; renderPanelEdificios(); },
-      ascenso: () => alternarVentanaPlaza('ascenso'),
+      ascenso: () => { if (ventanaPlaza !== 'ascenso') subDeVentana.ascenso = 'subir'; alternarVentanaPlaza('ascenso'); },
       poblacion: () => { subDeVentana.ascenso = 'poblacion'; abrirVentanaPlaza('ascenso'); },
     }), 'blason');
   }

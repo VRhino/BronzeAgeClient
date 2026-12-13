@@ -37,10 +37,12 @@ function htmlParaAnadir(p: ProyeccionJugador, lista: ContratoMercenario[], e: Es
     }).join('')}</ul>`;
 }
 
-/** «Sales en ejército con»: una carta por mercenario «Contigo», con «Quitar» si se le puede dejar guardando la plaza en la que estáis (tuya o de tu Facción). */
+/** «Sales en ejército con»: una carta por mercenario «Contigo», con «Quitar» si se le puede dejar guardando la plaza en la que estáis (tuya o de tu Facción) o,
+ * desde un campamento de mercenarios, la plaza donde resides (Víctor, 2026-12-13); sin Facción no hay plaza que guardar. */
 function htmlConContigo(p: ProyeccionJugador, van: ContratoMercenario[], e: Escapar): string {
   const u = p.heroe.ubicacion;
-  const plaza = u?.tipo === 'asentamiento' && p.faccionId ? u.asentamientoId : null;
+  const residencia = p.heroe.residenciaId?.startsWith('as-') ? p.heroe.residenciaId : null;
+  const plaza = !p.faccionId ? null : u?.tipo === 'asentamiento' ? u.asentamientoId : u?.tipo === 'mercenarios' ? residencia : null;
   // shortcut: enseña todas sus escuadras; el motor saca las que caben en su Liderazgo o las de su loadout fijado (`conducta::que_lleva`). Mejorar si la proyección publica cuáles saldrían.
   return `<label class="form-check"><input type="radio" name="salida-modo" value="personal" checked /> Sales en ejército con:${ayuda('salida:contigo', 'Los de tu Séquito con la orden «Contigo» salen contigo y tu columna sale como ejército. Quítalos y se quedan guardando la plaza; sin ninguno, vuelves a salir en columna personal.')}</label>
     <ul class="conv-integrantes">${van.map((c) => {
