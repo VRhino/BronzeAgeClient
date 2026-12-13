@@ -8,6 +8,7 @@ import { BOTON_MENU_JUGADOR } from './menuJugadorMovil';
 
 // Tecnología ya no tiene botón: es una pestaña de la Facción (Víctor, 2026-11-03: «las tecnologías afectan al jugador a través de la Facción»).
 // Héroe, Escuadras y Carro son desde la 0.161.0 una sola ventana, la Base personal (`basePersonal.ts`; también con la tecla B).
+// La Crónica no tiene botón en la barra desde la 0.266.2: se abre desde el menú del avatar, junto a «Cerrar sesión» (Víctor, 2026-12-14).
 export type PanelJugador = 'base' | 'faccion' | 'misiones' | 'avisos' | 'cronica';
 
 const BOTONES: [PanelJugador, string][] = [
@@ -15,7 +16,6 @@ const BOTONES: [PanelJugador, string][] = [
   ['faccion', 'Facción'],
   ['misiones', 'Misiones'],
   ['avisos', 'Avisos'],
-  ['cronica', 'Crónica'],
 ];
 
 /** El icono de cada botón (trazo en `currentColor`, 24×24). En el mundo la barra solo enseña el icono; el nombre queda en el `title`. */
@@ -52,15 +52,14 @@ function dondeEstas(p: ProyeccionJugador): string {
 
 /**
  * La barra, con el botón «Mapa» (el modo mapa: zoom libre, solo para mirar) en todas las pantallas, también en el mundo. El avatar y su
- * menú de sesión los pone `main.ts` (`menuEsquinaHtml`) fuera de la barra, anclados a su esquina. `extra`: botones propios de la pantalla, al
- * principio (en la plaza, «Asentamiento», que abre su ventana).
+ * menú de sesión los pone `main.ts` (`menuEsquinaHtml`) fuera de la barra, anclados a su esquina.
  */
-export function htmlBarraJugador(p: ProyeccionJugador, e: (valor: string) => string, extra = ''): string {
+export function htmlBarraJugador(p: ProyeccionJugador, e: (valor: string) => string): string {
   return `<header class="jugador-barra">
     <span class="jugador-quien"><strong>${e(p.heroe.displayName)}</strong><small>${e(dondeEstas(p))}</small></span>
     <div class="jugador-estados" aria-label="Estados activos"></div>
     <div class="jugador-alerta" role="status" hidden></div>
-    <nav class="jugador-botones" aria-label="Menús del jugador">${extra}
+    <nav class="jugador-botones" aria-label="Menús del jugador">
       ${BOTONES.map(([id, nombre]) => `<button type="button" data-panel-jugador="${id}" title="${id === 'base' ? 'Base personal (B)' : nombre}" aria-label="${nombre}">${icono(id)}<span class="jugador-nombre">${nombre}</span>${id === 'avisos' ? '<b class="jugador-badge" hidden></b>' : id === 'misiones' ? '<b class="jugador-badge misiones-badge" hidden title="Misiones cumplidas por reclamar"></b>' : ''}</button>`).join('')}
       <button type="button" data-ver-mapa title="Mapa: la visión que tienes, con zoom libre (solo para mirar)" aria-label="Mapa">${icono('mapa')}<span class="jugador-nombre">Mapa</span></button>
       ${BOTON_MENU_JUGADOR}

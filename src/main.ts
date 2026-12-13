@@ -1709,13 +1709,16 @@ function abrirPanelRiel(panel: PanelRiel): void {
 // --- MENÚ DE ESQUINA (compartido entre las pantallas Mapa y Asentamiento) -----------------------
 
 /** Markup del avatar + menú desplegable + overlay JSON. Las clases llevan prefijo `mapa-` por herencia,
- * pero el componente es común a las dos pantallas a pantalla completa. */
-function menuEsquinaHtml(): string {
+ * pero el componente es común a las dos pantallas a pantalla completa. Crónica e Información (esta, solo en la plaza) salieron de la barra
+ * del jugador a este menú, junto a «Cerrar sesión» (Víctor, 2026-12-14). */
+function menuEsquinaHtml(conInformacion = false): string {
   const nombre = estadoCliente.proyeccionUltima?.heroe.displayName ?? estadoCliente.usuarioActivo;
   const iniciales = escaparHtml(nombre.substring(0, 2).toUpperCase());
   return `
     <button class="mapa-avatar" type="button" aria-label="Menú de sesión">${iniciales}</button>
     <div class="mapa-menu" hidden>
+      <button data-menu="cronica" type="button">Crónica</button>
+      ${conInformacion ? '<button data-menu="informacion" type="button">Información</button>' : ''}
       <button data-menu="refrescar" type="button">Refrescar</button>
       <button data-menu="rejilla" type="button">${textoRejilla()}</button>
       <button data-menu="pantalla" type="button">${textoPantallaCompleta()}</button>
@@ -1772,6 +1775,13 @@ function sincronizarMenuEsquina(): void {
 
 function cablearMenuEsquina(contenedor: HTMLElement): void {
   contenedor.querySelector('.mapa-avatar')?.addEventListener('click', () => { menuEsquinaAbierto = !menuEsquinaAbierto; sincronizarMenuEsquina(); });
+  contenedor.querySelector('[data-menu="cronica"]')?.addEventListener('click', () => {
+    menuEsquinaAbierto = false;
+    sincronizarMenuEsquina();
+    panelJugador = panelJugador === 'cronica' ? null : 'cronica';
+    renderPanelJugador(true);
+  });
+  contenedor.querySelector('[data-menu="informacion"]')?.addEventListener('click', () => { menuEsquinaAbierto = false; sincronizarMenuEsquina(); alternarVentanaPlaza('informacion'); });
   contenedor.querySelector('[data-menu="refrescar"]')?.addEventListener('click', () => { menuEsquinaAbierto = false; sincronizarMenuEsquina(); void refrescarDatosJuego(); });
   contenedor.querySelector<HTMLButtonElement>('[data-menu="rejilla"]')?.addEventListener('click', (ev) => {
     rejillaVisible = !rejillaVisible;
@@ -2564,7 +2574,7 @@ function renderVentanaSalida(): void {
 // --- PANTALLA ASENTAMIENTO (T6) -----------------------------------------------------------------
 
 /** Las ventanas de la plaza (Víctor, 2026-11-02, «rehacer la interfaz de asentamiento»): cada una con su icono en el riel de la izquierda, salvo la
- * subida de nivel (el medallón del blasón) e Información (el «?» de la barra). Solo hay una abierta, a media pantalla, junto al riel. */
+ * subida de nivel (el medallón del blasón) e Información (el menú del avatar). Solo hay una abierta, a media pantalla, junto al riel. */
 type VentanaPlaza = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'ascenso' | 'informacion' | 'almacen' | 'estado';
 let ventanaPlaza: VentanaPlaza | null = null;
 /** La subpestaña elegida en cada ventana que tiene varias. */
@@ -2682,7 +2692,7 @@ const VENTANA_DE_EDIFICIO: Record<string, VentanaPlaza> = { barracon: 'reclutami
 const SUB_DE_EDIFICIO: Record<string, string> = { albergueCaravanas: 'caravanas', centroUrbano: 'subir' };
 
 /** Las subpestañas extra de Centro urbano que ya tienen ventana; las que se añadan sin sitio salen en Gobierno. Misiones y Tablón van en el botón
- * Misiones de la barra; la Residencia, en la casa del blasón; Información, en el «?». */
+ * Misiones de la barra; la Residencia, en la casa del blasón; Información, en el menú del avatar. */
 const EXTRAS_CON_SITIO = new Set(['guarnicion', 'muralla', 'puerta', 'residencia', 'tesoreria', 'misiones', 'tablon', 'pueblos', 'informacion']);
 
 function subpestanas(lista: [string, string][], actual: string, avisos: readonly string[] = []): string {
@@ -2826,7 +2836,6 @@ function pintarVentanaPlaza(p: ProyeccionJugador, a: Asentamiento, ajena: boolea
   const ventana = document.querySelector<HTMLElement>('.asent-ventana');
   const titulo = ventana?.querySelector<HTMLElement>('.asent-ventana-titulo');
   const cuerpo = ventana?.querySelector<HTMLElement>('.asent-edif-cuerpo');
-  document.querySelector('[data-ventana-info]')?.classList.toggle('activo', ventanaPlaza === 'informacion');
   if (!ventana || !titulo || !cuerpo) return;
   if (!ventanaPlaza || ventanaPlaza === 'construccion') { ventana.hidden = true; vaciar(cuerpo); return; }
   const v = ventanaPlaza;
@@ -3100,9 +3109,8 @@ function montarAsentamiento(): void {
   ventanaPlaza = null;
   popBlason = null;
   editandoNombrePlaza = false;
-  const botonInfo = '<button type="button" class="jugador-boton-info" data-ventana-info title="Información: qué es cada cosa de la plaza" aria-label="Información">?</button>';
   app.innerHTML = `<div class="asent-screen plaza-3d">
-    ${htmlBarraJugador(proyeccion, escaparHtml, botonInfo)}
+    ${htmlBarraJugador(proyeccion, escaparHtml)}
     <div class="asent-cuerpo">
       <div class="asent-centro">
         <div class="asent-mapa asent-mapa-3d">
@@ -3133,12 +3141,11 @@ function montarAsentamiento(): void {
     <div class="asent-tooltip" hidden></div>
     ${HTML_VELO_SALIDA}
     <aside class="jugador-panel" hidden></aside>
-    ${menuEsquinaHtml()}
+    ${menuEsquinaHtml(true)}
   </div>`;
   vigilarPieArriba(app.querySelector<HTMLElement>('.plaza-3d'));
   const contenedor = document.querySelector<HTMLElement>('.asent-screen')!;
   contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', () => { menuEsquinaAbierto = false; sincronizarMenuEsquina(); abrirVentanaSalida(); });
-  contenedor.querySelector('[data-ventana-info]')?.addEventListener('click', () => alternarVentanaPlaza('informacion'));
   contenedor.querySelector('[data-ventana-cerrar]')?.addEventListener('click', () => abrirVentanaPlaza(null));
   document.addEventListener('pointerdown', cerrarPopFuera, true);
   cablearMenuEsquina(contenedor);

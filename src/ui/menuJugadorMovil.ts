@@ -13,9 +13,8 @@ function cerrar(): void {
 function abrir(botones: HTMLElement): void {
   cerrar();
   const filas = Array.from(botones.querySelectorAll<HTMLButtonElement>(':scope > button:not(.jugador-menu-boton)')).map((b, i) => {
-    const nombre = b.getAttribute('aria-label') || b.title || ((b.textContent ?? '').trim() === '?' ? 'Información' : '');
-    const svg = b.querySelector('svg');
-    const icono = svg ? svg.outerHTML : `<span class="menu-jugador-glifo" aria-hidden="true">${(b.textContent ?? '').trim().slice(0, 2)}</span>`;
+    const nombre = b.getAttribute('aria-label') || b.title || '';
+    const icono = b.querySelector('svg')?.outerHTML ?? '';
     const aviso = Array.from(b.querySelectorAll<HTMLElement>('.jugador-badge')).find((x) => !x.hidden && (x.textContent ?? '').trim() !== '');
     return `<button type="button" class="menu-jugador-fila${b.classList.contains('activo') ? ' activo' : ''}" data-menu-jugador-fila="${i}">`
       + `<span class="menu-jugador-icono">${icono}</span><span class="menu-jugador-nombre">${nombre.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</span>`

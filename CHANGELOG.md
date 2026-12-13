@@ -13,13 +13,16 @@ Novedades:
 - El medallón del nivel abre una ventana grande con tres pestañas: Subir de nivel, Fundación (antes en Territorio) y Población.
 - La pestaña Población dice cuánto crece cada clase por minuto, qué la está ayudando, qué la frena y qué podría ayudarla.
 - Al salir al mundo desde un campamento de mercenarios ya puedes quitar a los de tu Séquito que van contigo: se quedan guardando la plaza donde resides.
+- Los botones de arriba a la derecha y tu avatar se separan un poco de la esquina de la pantalla.
+- La Crónica y la Información de la plaza se abren ahora desde el menú de tu avatar, junto a «Cerrar sesión».
 
 Maquetas cerradas con Víctor el 2026-12-13 (docs/Diseno_Interfaz.md §8). `src/ui/crecimientoPoblacion.ts` rehace en el cliente la cuenta del
 crecimiento del motor (`Poblacion::crecer`/`nutrir`) con lo que ya llega de la plaza, sin tocar el motor (aproximada: el resto fraccionario no llega
 y la cobertura de cada bien se toma entera). Barra, riel y blasón: `src/ui/hudPlaza.ts`, `src/ui/raciones.ts`, `src/estilos/hudBronce.css`. La ventana
 'ascenso' pasa a grande con pestañas `subir`, `fundacion` y `poblacion` (`src/ui/ventanaNivel.ts`, `src/ui/pestanaPoblacion.ts`,
 `src/estilos/ventanaNivel.css`); Territorio se queda con Pueblos y aldeas. «Quitar» del Contigo en el campamento manda `ordenarMercenario` guardar la
-plaza de residencia (`src/ui/salidaComoEjercito.ts`).
+plaza de residencia (`src/ui/salidaComoEjercito.ts`). Crónica sale de la barra del jugador y el «?» de la plaza desaparece: los dos pasan al menú
+del avatar (`menuEsquinaHtml`, `src/main.ts`); barra y avatar bajan 10 px y se apartan 10 px del borde (`src/style.css`).
 
 ## [0.266.1] — 2026-12-13 · Lo de pruebas se queda en pruebas · motor 2f5a523 (rama claude/project-thread-73tpl2, contrato 0.69.0)
 

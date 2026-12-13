@@ -2371,14 +2371,14 @@ body {
   align-items: center;
   gap: 18px;
   height: var(--jugador-alto);
-  padding: 0 64px 0 20px;
+  padding: 0 74px 0 20px;
   background: linear-gradient(180deg, rgba(20, 15, 10, 0.97), rgba(20, 15, 10, 0.84));
   border-bottom: 2px solid var(--bronce-osc);
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.4);
 }
 .mapa-screen > .jugador-barra {
   position: absolute;
-  top: 0;
+  top: 10px;
   left: 0;
   right: 0;
 }
@@ -2419,9 +2419,10 @@ kbd {
   background: rgba(0, 0, 0, 0.3);
 }
 
-/* El avatar de sesión vive en el extremo derecho de la barra. */
-.mapa-avatar { top: 3px; right: 12px; width: 40px; height: 40px; z-index: 7; }
-.mapa-menu { top: 50px; right: 12px; z-index: 8; }
+/* El avatar de sesión vive en el extremo derecho de la barra. La barra y el avatar, algo separados de la esquina de la pantalla
+   (Víctor, 2026-12-14): 10 px más abajo y a la izquierda. */
+.mapa-avatar { top: 13px; right: 22px; width: 40px; height: 40px; z-index: 7; }
+.mapa-menu { top: 60px; right: 22px; z-index: 8; }
 .mapa-panel { top: calc(var(--jugador-alto) + 14px); max-height: calc(100% - var(--jugador-alto) - 28px); }
 .asent-barra { padding-right: 26px; }
 
@@ -4687,7 +4688,7 @@ button.obra-chip { cursor: pointer; font: inherit; }
 /* La barra del jugador, transparente sobre la escena y con los botones en icono (igual que en el mundo). */
 .plaza-3d > .jugador-barra {
   position: absolute;
-  top: 0;
+  top: 10px;
   left: 0;
   right: 0;
   background: linear-gradient(180deg, rgba(8, 6, 4, 0.55), rgba(8, 6, 4, 0));
@@ -4718,16 +4719,6 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .plaza-3d .jugador-botones button.activo { background: rgba(48, 34, 18, 0.9); border-color: var(--oro); }
 .plaza-3d .jugador-nombre { display: none; }
 .plaza-3d .jugador-botones .jugador-badge { position: absolute; top: -5px; right: -6px; margin: 0; min-width: 16px; line-height: 16px; text-align: center; padding: 0 4px; }
-/* «?»: Información (el glosario de la plaza), el primero de la derecha, en oro. */
-.plaza-3d .jugador-botones .jugador-boton-info {
-  margin-right: 6px;
-  border-color: var(--oro);
-  color: var(--oro-claro);
-  font-family: var(--fuente-titulo);
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-.plaza-3d .jugador-botones .jugador-boton-info.activo { box-shadow: 0 0 0 1px #ffd24a, 0 0 14px rgba(255, 210, 74, 0.4); }
 
 /* La escena, a toda la pantalla (también bajo la barra). */
 .plaza-3d .asent-cuerpo,
@@ -6453,7 +6444,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .menu-jugador-fila.activo { color: var(--oro-claro); border-color: var(--oro); }
 .menu-jugador-icono { flex: none; width: 22px; height: 22px; display: grid; place-items: center; color: var(--oro); }
 .menu-jugador-icono svg { width: 20px; height: 20px; }
-.menu-jugador-glifo { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--oro); border-radius: 50%; font-family: var(--fuente-titulo); font-size: 0.85rem; color: var(--oro-claro); }
 .menu-jugador-nombre { flex: 1; min-width: 0; }
 .menu-jugador-aviso { flex: none; min-width: 18px; padding: 0 5px; line-height: 18px; text-align: center; font-size: 0.72rem; color: #1a130c; background: var(--oro); border-radius: 9px; }
 
