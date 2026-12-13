@@ -6,7 +6,7 @@
 // Todo lo que cuenta lo manda el motor (`Asentamiento.ordenPublico`); aquí solo se dice. Las cifras de las reglas (umbrales, ritmo, lo que da cada política)
 // salen del bloque `ORDEN_PUBLICO` de `/v1/datos`: sin él no se pinta nada del orden.
 import { bloqueDeDatos, catalogoDePoliticas } from '../apiCliente';
-import type { Asentamiento, OrdenPublico } from '../tiposDominio';
+import type { Asentamiento, CampamentoBandido, OrdenPublico } from '../tiposDominio';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
 import { NOMBRE_ESTADO } from './raciones';
 
@@ -18,6 +18,8 @@ interface ReglasOrden {
   /** De mejor a peor; cada uno empieza en su `desde`. */
   estados: { id: string; desde: number }[];
   politicas: Record<string, number>;
+  /** Los campamentos de descontento: `tramos` de mejor a peor, cada uno desde su `desde` con su `tope` de vivos; y lo que pesa cada uno en el medidor (puntos, con signo). */
+  descontento: { tramos: { desde: number; tope: number }[]; puntosPorCampamento: number; puntosMaximo: number };
 }
 const reglas = (): ReglasOrden | null => bloqueDeDatos<ReglasOrden>('ORDEN_PUBLICO');
 
@@ -186,9 +188,11 @@ const GLIFO: Record<string, string> = {
   guarnicion: '<path d="M12 2l9 3.6v6.6c0 5.9-4.2 9.3-9 11-4.8-1.7-9-5.1-9-11V5.6Z" fill="url(#ord-bronce)" stroke="#2a1a0c"/><path d="M12 6v13M7 11h10" stroke="#2a1a0c" stroke-width="1.4"/>',
   aedas: '<path d="M7 20c0 2 10 2 10 0v-2H7Z" fill="url(#ord-bronce)" stroke="#2a1a0c"/><path d="M8 18C5 14 5 8 7.5 4M16 18c3-4 3-10 .5-14M6 6h12M10 6v12M12 6v12M14 6v12" fill="none" stroke="#c4955a" stroke-width="1.2"/>',
   conquista: '<path d="M5 22V3" stroke="#8a6440" stroke-width="1.8"/><path d="M5 4h13l-3 4 3 4H5Z" fill="#b8352a" stroke="#2a1a0c"/>',
+  campamento: '<path d="M2 20 12 5l10 15Z" fill="#4a3a2c" stroke="#1a120a"/><path d="M12 5v15M8 20l4-7 4 7" stroke="#1a120a" stroke-width="1" fill="none"/><path d="M12 5V1.5l4 1.3-4 1.3" fill="#15110e" stroke="#6b4a29" stroke-width=".6"/>',
   trigo: '<path d="M12 21V6" stroke="#8a6440" stroke-width="1.6"/><path d="M12 9c-2-.5-3.5-2-3.5-4 2 0 3.5 1.5 3.5 4zm0 5c-2-.5-3.5-2-3.5-4 2 0 3.5 1.5 3.5 4zm0 5c-2-.5-3.5-2-3.5-4 2 0 3.5 1.5 3.5 4zM12 9c2-.5 3.5-2 3.5-4-2 0-3.5 1.5-3.5 4zm0 5c2-.5 3.5-2 3.5-4-2 0-3.5 1.5-3.5 4zm0 5c2-.5 3.5-2 3.5-4-2 0-3.5 1.5-3.5 4z" fill="#d9b44a" stroke="#6b4a12" stroke-width=".6"/>',
 };
-const medallon = (glifo: string): string => `<span class="ord-med"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${DEFS}${GLIFO[glifo] ?? GLIFO.base}</svg></span>`;
+const svgGlifo = (glifo: string, px = 22): string => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true">${DEFS}${GLIFO[glifo] ?? GLIFO.base}</svg>`;
+const medallon = (glifo: string): string => `<span class="ord-med">${svgGlifo(glifo)}</span>`;
 
 /** Una fila de «Por qué»: lo que mueve el orden, con su nombre para el jugador, y adónde ir a cambiarlo (`ir`: `ventana:subpestaña` y su rótulo). */
 export interface FilaDeOrden { id: string; glifo: string; nombre: string; detalle: string; puntos: number; ir?: [string, string] }
@@ -196,7 +200,7 @@ export interface FilaDeOrden { id: string; glifo: string; nombre: string; detall
 const CARGO_DE_POLITICA: Record<string, string> = { gobernador: 'del Gobernador', tesorero: 'del Tesorero', maestroObras: 'del Maestro de Obras', general: 'del General' };
 
 /** Cada factor que mueve el orden como se lo cuenta la plaza al jugador; la base es lo que queda al quitar los factores del objetivo sin tope de comida. */
-export function filasDeOrden(a: Asentamiento): FilaDeOrden[] {
+export function filasDeOrden(a: Asentamiento, campamentos: CampamentoBandido[] = []): FilaDeOrden[] {
   const o = a.ordenPublico;
   if (!o) return [];
   const base = o.sinTopeDeComida - o.factores.reduce((t, f) => t + f.puntos, 0);
@@ -210,6 +214,10 @@ export function filasDeOrden(a: Asentamiento): FilaDeOrden[] {
     }
     if (f.id === 'mantenimiento') return { id: f.id, glifo: 'mantenimiento', nombre: 'Mantenimiento', detalle: a.nivelActual !== undefined && a.nivelActual !== a.nivel ? `rinde como nivel ${a.nivelActual}` : 'no se cubre del todo', puntos, ...(a.mantenimiento ? { ir: ['estado:mantenimiento', 'Mantenimiento'] as [string, string] } : {}) };
     if (f.id === 'guarnicion') return { id: f.id, glifo: 'guarnicion', nombre: 'Guarnición', detalle: `autoridad ${Math.round(o.guarnicion)} de ${Math.round(o.guarnicionRequerida)}`, puntos, ir: ['defensa:guarnicion', 'Guarnición'] };
+    if (f.id === 'campamentos') {
+      const d = reglas()?.descontento;
+      return { id: f.id, glifo: 'campamento', nombre: 'Campamentos de descontento', detalle: d ? `${textoDeOrden(d.puntosPorCampamento)} cada uno, hasta ${textoDeOrden(d.puntosMaximo)}` : '', puntos, ...(campamentos[0] ? { ir: [`mapa:${campamentos[0].id}`, 'Ver en el mapa'] as [string, string] } : {}) };
+    }
     if (f.id === 'aedas') return { id: f.id, glifo: 'aedas', nombre: 'Aedas residentes', detalle: 'los Aedas que viven aquí animan a la gente', puntos };
     if (f.id === 'conquista') return { id: f.id, glifo: 'conquista', nombre: 'Plaza conquistada', detalle: 'la ocupación pesa mientras dura la protección', puntos };
     if (f.id === 'bonanza') return { id: f.id, glifo: 'trigo', nombre: 'Bonanza', detalle: 'la plaza come mejor de lo que necesita', puntos };
@@ -219,11 +227,31 @@ export function filasDeOrden(a: Asentamiento): FilaDeOrden[] {
   return base !== 0 ? [{ id: 'base', glifo: 'base', nombre: 'Base de la plaza', detalle: '', puntos: base }, ...filas] : filas;
 }
 
+/** Los campamentos de descontento vivos de la plaza `a` que se ven ahora (los fundacionales y los exteriores no son suyos). */
+export const campamentosDeDescontento = (campamentos: CampamentoBandido[], a: Asentamiento): CampamentoBandido[] => campamentos.filter((c) => c.origen === 'descontento' && c.asentamientoId === a.id);
+
+/** Cuántos campamentos de descontento deja el orden de ahora y, si lo hay, por debajo de qué orden se admiten más y cuántos. */
+export function topeDeDescontento(o: OrdenPublico, r: ReglasOrden): { tope: number; siguiente?: { debajoDe: number; tope: number } } {
+  const t = r.descontento.tramos, hallado = t.findIndex((x) => o.efectivo >= x.desde), i = hallado < 0 ? t.length - 1 : hallado;
+  return { tope: t[i]!.tope, ...(t[i + 1] ? { siguiente: { debajoDe: t[i]!.desde, tope: t[i + 1]!.tope } } : {}) };
+}
+
+/** La carta «Qué está pasando»: lo que hay ahora en la plaza por el orden bajo (fase 2: los campamentos de descontento) y cuántos admite el orden de ahora. */
+function htmlQuePasa(o: OrdenPublico, r: ReglasOrden, campamentos: CampamentoBandido[], e: Escapar): string {
+  const { tope, siguiente } = topeDeDescontento(o, r);
+  const fichas = campamentos.map((c) => `<div class="ord-camp"><span class="ord-med">${svgGlifo('campamento')}</span><span class="ord-f-txt"><b>Campamento de descontento</b><small>nivel ${c.nivel}</small></span>`
+    + `<button type="button" class="ord-ir" data-orden-ir="mapa:${e(c.id)}">Ver en el mapa ›</button></div>`).join('');
+  const nota = tope === 0 ? 'Con este orden no aparecen campamentos de descontento.'
+    : siguiente ? `Con el orden por debajo de ${textoDeOrden(siguiente.debajoDe)} se admiten hasta ${siguiente.tope}.` : 'Es lo más que admite el orden: no caben más.';
+  return `<div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Qué está pasando</span><small>lo que trae el tramo de ahora</small></div>`
+    + `<div class="ord-cuenta"><span class="ord-med grande">${svgGlifo('campamento', 34)}</span><span><b>${campamentos.length} de ${tope}</b><small>campamentos de descontento dentro de la zona</small></span></div>${fichas}<p class="ord-nota">${nota}</p></div>`;
+}
+
 const htmlFila = (f: FilaDeOrden, e: Escapar): string => `<div class="ord-factor ${f.puntos < 0 ? 'resta' : 'suma'}">${medallon(f.glifo)}<span class="ord-f-txt"><b>${e(f.nombre)}</b>${f.detalle ? `<small>${e(f.detalle)}</small>` : ''}</span>`
   + `<span class="ord-f-cifra">${textoDeOrden(f.puntos)}</span>${f.ir ? `<button type="button" class="ord-ir" data-orden-ir="${e(f.ir[0])}">${e(f.ir[1])} ›</button>` : '<span></span>'}</div>`;
 
 /** La pestaña «Orden» de la ventana Estado: la tira grande, el tramo con su efecto y su ritmo, y «Por qué» con cada factor y adónde va el orden. */
-export function htmlPestanaOrden(a: Asentamiento, e: Escapar): string {
+export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: CampamentoBandido[] = []): string {
   const o = a.ordenPublico, r = reglas();
   if (!o || !r) return '<p class="asent-lado-nota">El orden de la plaza no llega todavía.</p>';
   const color = colorDe(o.estado);
@@ -238,7 +266,8 @@ export function htmlPestanaOrden(a: Asentamiento, e: Escapar): string {
   const lineasRitmo = ritmo.dir === 'igual'
     ? `<span>se queda en <b>${textoDeOrden(o.hacia)}</b></span>`
     : `<span><em>${ritmo.dir === 'baja' ? '▼' : '▲'}</em> ${ritmo.dir} <b>${ritmo.porHora}</b> por hora</span><span>llega a <b>${textoDeOrden(o.hacia)}</b> en <b>~${ritmo.falta}</b></span>`;
-  const filas = filasDeOrden(a);
+  const sinIncidentes = Math.round(o.sinIncidentes) !== Math.round(o.hacia) ? `<span>sin incidentes sería <b>${textoDeOrden(o.sinIncidentes)}</b></span>` : '';
+  const filas = filasDeOrden(a, campamentos);
   const tope = topeDeComida(a);
   const destino = tope
     ? `<small>Lo de arriba suma <s>${textoDeOrden(tope.suma)}</s>, pero <b class="ord-pan">con ${e(tope.estado)} el orden no pasa de ${textoDeOrden(tope.maximo)}</b>: con hambre, ni la guarnición ni las fiestas calman a la gente.</small>`
@@ -246,11 +275,12 @@ export function htmlPestanaOrden(a: Asentamiento, e: Escapar): string {
   return `<div class="ord-carta ord-cab" style="--c:${color}"><div class="ord-cab-fila"><span class="ord-greca-tit">El orden de la plaza</span></div>
     <div class="ord-tira"><div class="ord-nombres">${nombres}</div><div class="ord-pista-grande">${svgTira(GRANDE, o, r)}${etiqueta(o, GRANDE, 80, 12, 'grande')}<div class="ord-cotas">${cotas}</div></div></div>
     <div class="ord-tramo"><span class="ord-tramo-ico">${svgSol(34, 'ord-sol')}</span><span class="ord-tramo-txt"><b>${TRAMOS[o.estado]?.nombre ?? e(o.estado)}</b><small>${e(textoDeEfectoDelTramo(o))}</small></span>
-      <span class="ord-ritmo">${lineasRitmo}<span class="ord-ley"><i></i> hacia dónde va</span></span></div></div>
-  <div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Por qué</span><small>lo que sube y baja el orden</small></div>
+      <span class="ord-ritmo">${lineasRitmo}${sinIncidentes}<span class="ord-ley"><i></i> hacia dónde va</span></span></div></div>
+  <div class="ord-dos"><div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Por qué</span><small>lo que sube y baja el orden</small></div>
     <div class="ord-cols"><div><h4 class="resta">Lo que resta</h4>${filas.filter((f) => f.puntos < 0).map((f) => htmlFila(f, e)).join('') || '<p class="asent-lado-nota">Nada resta ahora.</p>'}</div>
       <div><h4 class="suma">Lo que suma</h4>${filas.filter((f) => f.puntos > 0).map((f) => htmlFila(f, e)).join('') || '<p class="asent-lado-nota">Nada suma ahora.</p>'}</div></div>
-    <div class="ord-destino${tope ? ' tope' : ''}" style="--c:${colorDe(tramoDe(o.hacia, r))}"><span class="ord-igual">=</span><span class="ord-destino-txt"><b>Hacia aquí va el orden</b>${destino}</span><span class="ord-cifra">${textoDeOrden(o.hacia)}</span></div></div>`;
+    <div class="ord-destino${tope ? ' tope' : ''}" style="--c:${colorDe(tramoDe(o.hacia, r))}"><span class="ord-igual">=</span><span class="ord-destino-txt"><b>Hacia aquí va el orden</b>${destino}</span><span class="ord-cifra">${textoDeOrden(o.hacia)}</span></div></div>
+  ${htmlQuePasa(o, r, campamentos, e)}</div>`;
 }
 
 // ---------------------------------------------------------------- chips de Políticas y de Guarnición

@@ -22,7 +22,7 @@ const COLORES = {
 };
 type Material = keyof typeof COLORES;
 /** Color de la bandera de los campamentos de mercenarios y de los de bandidos (los del 2D). */
-const COLOR_MERCENARIOS = '#6fa3d6', COLOR_BANDIDOS = '#c0392b';
+const COLOR_MERCENARIOS = '#6fa3d6', COLOR_BANDIDOS = '#c0392b', COLOR_REBELDES = '#15110e';
 
 /** Una pieza: caja (o tienda) en (x, y) de `ancho` × `fondo` × `alto` u, girada `giro` rad, inclinada `inclina` rad de lado y subida `base` u
  * sobre el suelo. */
@@ -430,15 +430,15 @@ function campamento(p: Piezas, x: number, y: number, sem: number): void {
   p.bandera(x, y, 0.5 * M, COLOR_MERCENARIOS);
 }
 
-/** Un campamento de bandidos: tiendas oscuras en corro (más cuanto más nivel), la hoguera y su bandera roja. */
-function bandidos(p: Piezas, x: number, y: number, nivel: number, sem: number): void {
+/** Un campamento de bandidos: tiendas oscuras en corro (más cuanto más nivel), la hoguera y su bandera roja (negra si es de descontento). */
+function bandidos(p: Piezas, x: number, y: number, nivel: number, sem: number, rebelde = false): void {
   const M = MUNDO3D.maqueta * MUNDO3D.campamento, n = 2 + 2 * Math.max(1, Math.min(3, nivel));
   for (let k = 0; k < n; k++) {
     const a = (k / n) * 2 * Math.PI + hash(sem, k, 1) * 0.5, d = (0.3 + 0.12 * hash(sem, k, 2)) * M;
     p.add('lonaOscura', { x: x + d * Math.cos(a), y: y + d * Math.sin(a), ancho: 0.16 * M, fondo: 0.16 * M, alto: 0.12 * M, giro: a, base: 0 });
   }
   p.caja('fuego', x, y, 0.07 * M, 0.07 * M, 0.04 * M, 0.4);
-  p.bandera(x + 0.1 * M, y - 0.12 * M, 0.42 * M, COLOR_BANDIDOS);
+  p.bandera(x + 0.1 * M, y - 0.12 * M, 0.42 * M, rebelde ? COLOR_REBELDES : COLOR_BANDIDOS);
 }
 
 /** Un alijo: fardos y un cofre con el oro encima. */
@@ -492,7 +492,7 @@ export class Maquetas {
       ...m.avanzadas.map((x) => `A${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.etapa}:${x.ruinas}:${x.color}`),
       ...m.obras.map((x) => `O${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.arrancada}:${x.color}:${x.tipo}`),
       ...m.campamentos.map((x) => `C${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}`),
-      ...m.bandidos.map((x) => `B${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.nivel}`),
+      ...m.bandidos.map((x) => `B${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.nivel}:${x.rebelde ?? ''}`),
       ...m.alijos.map((x) => `J${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}`),
       ...m.batallas.map((x) => `T${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.propia}`),
     ].join('|');
@@ -531,7 +531,7 @@ export class Maquetas {
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeCampamento() + 0.3 });
     }
     for (const x of m.bandidos) {
-      encima.aEscala(x.posicion.x, x.posicion.y, radioDeBandidos() / dibujadoDeBandidos(), () => bandidos(encima, x.posicion.x, x.posicion.y, x.nivel, semilla(x.posicion.x, x.posicion.y)));
+      encima.aEscala(x.posicion.x, x.posicion.y, radioDeBandidos() / dibujadoDeBandidos(), () => bandidos(encima, x.posicion.x, x.posicion.y, x.nivel, semilla(x.posicion.x, x.posicion.y), x.rebelde));
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeBandidos() + 0.25 });
     }
     for (const x of m.alijos) encima.aEscala(x.posicion.x, x.posicion.y, radioDeAlijo() / dibujadoDeAlijo(), () => alijo(encima, x.posicion.x, x.posicion.y));

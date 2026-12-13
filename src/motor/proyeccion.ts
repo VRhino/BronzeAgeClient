@@ -129,7 +129,8 @@ const ESTADO_CARAVANA: Record<number, NonNullable<d.Caravana['estado']>> = { 1: 
 export const TIPO_CARAVANA: Record<number, NonNullable<d.Caravana['tipo']>> = {
   [pb.TipoCaravana.CARAVANA_COMERCIAL]: 'comercial', [pb.TipoCaravana.CARAVANA_DE_FUNDACION]: 'construccion', [pb.TipoCaravana.CARAVANA_DE_ACARREO]: 'acarreo',
 };
-const CAUSA_PERDIDA: Record<number, d.CausaPerdida> = { 1: 'batalla', 2: 'bandidos', 3: 'sin_camino', 4: 'sin_plaza', 5: 'sin_pueblo', 6: 'ruina' };
+const CAUSA_PERDIDA: Record<number, d.CausaPerdida> = { 1: 'batalla', 3: 'sin_camino', 4: 'sin_plaza', 5: 'sin_pueblo', 6: 'ruina' };
+const ORIGEN_CAMPAMENTO: Record<number, d.CampamentoBandido['origen']> = { [pb.OrigenCampamento.ORIGEN_FUNDACIONAL]: 'fundacional', [pb.OrigenCampamento.ORIGEN_DESCONTENTO]: 'descontento' };
 const ESTADO_TRUEQUE: Record<number, d.AcuerdoTrueque['estado']> = { 1: 'propuesto', 2: 'activo', 3: 'rechazado', 4: 'cumplido', 5: 'expirado', 6: 'retirado' };
 const ESTADO_ORDEN: Record<number, d.OrdenMercado['estado']> = { 1: 'activa', 2: 'cumplida', 3: 'expirada', 4: 'cancelada' };
 
@@ -233,7 +234,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
       contenido: cantidades(x.contenido), carros: x.carros, perdidaEn: instante(x.perdidaEnMs)!,
     })) : undefined,
     ordenPublico: a.ordenPublico ? {
-      efectivo: mil(a.ordenPublico.efectivo), hacia: mil(a.ordenPublico.hacia), sinTopeDeComida: mil(a.ordenPublico.sinTopeDeComida), estado: a.ordenPublico.estado,
+      efectivo: mil(a.ordenPublico.efectivo), hacia: mil(a.ordenPublico.hacia), sinTopeDeComida: mil(a.ordenPublico.sinTopeDeComida), sinIncidentes: mil(a.ordenPublico.sinIncidentes), estado: a.ordenPublico.estado,
       factores: a.ordenPublico.factores.map((f) => ({ id: f.id, puntos: mil(f.puntos) })), guarnicion: mil(a.ordenPublico.guarnicion), guarnicionRequerida: mil(a.ordenPublico.guarnicionRequerida),
       factorProduccion: ppm(a.ordenPublico.factorProduccion), factorDemografico: ppm(a.ordenPublico.factorDemografico),
     } : undefined,
@@ -345,7 +346,7 @@ function caravana(c: pb.Caravana, ahora: number): d.Caravana {
     estado: ESTADO_CARAVANA[c.estado], tipo: TIPO_CARAVANA[c.tipo], origenCampamentoId: c.origenCampamentoId, faccionId: c.faccionId, titularId: c.titularId,
     escoltaIds: c.escoltaIds, escolta: c.escolta.length ? c.escolta.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
     escoltaMercenarios: c.escoltaMercenarios.length ? c.escoltaMercenarios.map((m) => ({ heroeId: m.heroeId, escuadras: m.escuadras.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) })) : undefined, carros: c.carros.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
-    reservadaManual: c.reservadaManual, contenido: cantidades(c.contenido), capacidad: c.capacidad !== undefined ? mil(c.capacidad) : undefined, caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs),
+    reservadaManual: c.reservadaManual, contenido: cantidades(c.contenido), capacidad: c.capacidad !== undefined ? mil(c.capacidad) : undefined, caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs), protegidaHasta: instante(c.protegidaHastaMs),
     encargo: c.encargo ? encargo(c.encargo) : undefined,
   }, c.plan, ahora);
 }
@@ -922,7 +923,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     })),
     campamentosBandidos: deAmbito('VISTA:', 'campamentoBandidos').map((b) => ({
       id: b.id, posicion: punto(b.posicion), poder: b.poder, nivel: Math.min(3, Math.max(1, b.nivel)) as 1 | 2 | 3, bosqueId: opcional(b.bosqueId),
-      asentamientoId: b.asentamientoId, campamentoMercenariosId: b.campamentoMercenariosId,
+      asentamientoId: b.asentamientoId, campamentoMercenariosId: b.campamentoMercenariosId, origen: ORIGEN_CAMPAMENTO[b.origen] ?? 'exterior',
     })),
     campamentosMercenarios: (() => {
       const m = new Map<string, pb.CampamentoMercenarios>();

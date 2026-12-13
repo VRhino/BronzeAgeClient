@@ -20,7 +20,7 @@ beforeAll(async () => {
 const e = (s: string): string => s;
 const AQUI = { x: 0, y: 0 };
 const HORA = 3_600_000;
-const perdida = { caravanaId: 'car-9', nombre: 'La Gaviota', tipo: 'comercial', causa: 'bandidos', posicion: { x: 40, y: 12 }, contenido: { trigo: 30, madera: 20 }, carros: 3, perdidaEn: 0 };
+const perdida = { caravanaId: 'car-9', nombre: 'La Gaviota', tipo: 'comercial', causa: 'sin_camino', posicion: { x: 40, y: 12 }, contenido: { trigo: 30, madera: 20 }, carros: 3, perdidaEn: 0 };
 const a = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, casasCompradas: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }],
   almacen: {}, cargos: { tesoreroId: 'h' }, caravanasPerdidas: [perdida] };
 const proyeccion = (instante: number, caravanas: object[] = []) => ({
@@ -31,8 +31,8 @@ const proyeccion = (instante: number, caravanas: object[] = []) => ({
 
 describe('aviso', () => {
   test('caravana entera: nombre, causa, carros y carga; urgente y con sitio para el mapa', () => {
-    expect(textoDeCaravanaPerdida('comercio.caravana_perdida', { nombre: 'La Gaviota', causa: 2, carros: 3, carga: 50_000 }))
-      .toBe('La Gaviota se ha perdido: la asaltaron los bandidos. Se pierden 3 carros y 50 de carga.');
+    expect(textoDeCaravanaPerdida('comercio.caravana_perdida', { nombre: 'La Gaviota', causa: 3, carros: 3, carga: 50_000 }))
+      .toBe('La Gaviota se ha perdido: no encontró camino de vuelta. Se pierden 3 carros y 50 de carga.');
     procesar({ codigo: 'comercio.caravana_perdida', mensaje: '', version: 7, payload: { nombre: 'La Gaviota', causa: 1, carros: 2, carga: 0, x: 40_000, y: 12_000, caravanaId: 'car-9' } }, 'h', 'recuperado');
     const aviso = historialDeAvisos()[0];
     expect(aviso.texto).toBe('La Gaviota se ha perdido: la destruyeron en una batalla. Se pierden 2 carros.');
@@ -52,7 +52,7 @@ describe('ficha en la flota', () => {
     const h = htmlCaravanas(proyeccion(HORA), a as never, e);
     expect(h).toContain('flota-fila perdida');
     expect(h).toContain('La Gaviota');
-    expect(h).toContain('Perdida: la asaltaron los bandidos');
+    expect(h).toContain('Perdida: no encontró camino de vuelta');
     expect(h).toContain('🛞 3');
     expect(h).toContain('50 perdidos');
   });

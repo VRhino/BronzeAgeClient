@@ -490,9 +490,11 @@ function filaFlota(c: Caravana, p: ProyeccionJugador, a: Asentamiento, elegida: 
   const cap = capacidadDe(c, d);
   const carga = cargaDe(c);
   const llenado = cap ? Math.min(100, (carga / cap) * 100) : 0;
+  // a salvo de los bandidos tras un saqueo (contrato 0.66.0): cuenta atrás hasta `protegidaHasta`
+  const protegida = c.protegidaHasta !== undefined && c.protegidaHasta > p.instante ? ` <span class="flota-protegida" title="A salvo de los bandidos tras un saqueo">🛡 ${e(textoEnTiempoReal(c.protegidaHasta - p.instante))}</span>` : '';
   return `<button type="button" class="flota-fila ${e(estado)}${elegida ? ' activo' : ''}" data-flota-elegir="${e(c.id)}" aria-pressed="${elegida}">
       <span class="flota-fila-cab"><span class="caravana-icono">${ICONO_CARRETA}</span><strong>${e(nombreDeCaravana(c))}</strong>${c.reservadaManual ? '<i class="flota-reservada" title="Reservada: la plaza no la usa en sus envíos automáticos">🔒</i>' : ''}</span>
-      <small class="flota-fila-donde">${ESTADO_ICONO[estado] ?? ''} ${e(ajena ? `Aparcada aquí · de ${nombrePlaza(p, c.origenAsentamientoId)}` : texto)}</small>
+      <small class="flota-fila-donde">${ESTADO_ICONO[estado] ?? ''} ${e(ajena ? `Aparcada aquí · de ${nombrePlaza(p, c.origenAsentamientoId)}` : texto)}${protegida}</small>
       <span class="flota-fila-datos"><span title="Carros con animal / carros">🛞 ${tiran}/${carros.length}</span>
         <span class="flota-fila-carga" title="Carga: ${carga}${cap !== null ? ` de ${cap}` : ''}"><span class="escolta-barra${llenado >= 100 ? ' llena' : ''}"><i style="width:${llenado.toFixed(1)}%"></i></span><small>📦 ${carga}${cap !== null ? `/${cap}` : ''}</small></span></span>
     </button>`;

@@ -5419,6 +5419,7 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 .flota-fila-cab .caravana-icono { flex: none; display: flex; }
 .flota-reservada { font-style: normal; font-size: 0.8rem; }
 .flota-fila-donde { font-size: 0.74rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flota-protegida { margin-left: 6px; padding: 0 5px; border-left: 1px solid var(--bronce-osc); border-right: 1px solid var(--bronce-osc); color: var(--obra-verde); white-space: nowrap; }
 .flota-fila-datos { display: flex; align-items: center; gap: 10px; font-size: 0.74rem; color: var(--text-secondary); }
 .flota-fila-carga { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .flota-fila-carga .escolta-barra { flex: 1; margin: 0; }
@@ -7062,6 +7063,15 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 .ord-factor.suma .ord-f-cifra { color: var(--obra-verde); }
 .ord-ir { padding: 2px 8px; font-size: 0.7rem; color: var(--oro); background: linear-gradient(180deg, #2a1f14, #16110b); border: 1px solid var(--bronce-osc); border-radius: 2px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.1); }
 .ord-ir:hover { border-color: var(--oro); }
+/* la carta «Qué está pasando» (fase 2: los campamentos de descontento), junto a «Por qué» */
+.ord-dos { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 14px; align-items: start; }
+@media (max-width: 900px) { .ord-dos { grid-template-columns: 1fr; } }
+.ord-cuenta { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--oro); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
+.ord-cuenta b { display: block; font-family: var(--fuente-titulo); font-size: 1.3rem; color: var(--oro-claro); }
+.ord-cuenta small { color: var(--text-secondary); font-size: 0.78rem; }
+.ord-med.grande { width: 52px; height: 52px; flex: none; }
+.ord-camp { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid rgba(169, 121, 63, 0.2); }
+.ord-nota { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid #cf5330; background: rgba(120, 50, 30, 0.18); font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
 .ord-destino { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, #241b12, #14100b); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12); }
 .ord-igual { font-family: var(--fuente-titulo); font-size: 1.6rem; color: var(--oro); line-height: 1; }
 .ord-destino-txt b { display: block; font-family: var(--fuente-titulo); font-size: 0.95rem; letter-spacing: 0.06em; color: var(--oro-claro); }

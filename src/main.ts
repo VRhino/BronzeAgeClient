@@ -138,7 +138,7 @@ import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
-import { htmlPestanaOrden } from './ui/ordenPublico';
+import { campamentosDeDescontento, htmlPestanaOrden } from './ui/ordenPublico';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
@@ -2887,9 +2887,14 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       const sub = elegir(subs);
       if (sub === 'orden') {
         return {
-          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml),
+          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a)),
           cablear: () => cuerpo.querySelectorAll<HTMLElement>('[data-orden-ir]').forEach((b) => b.addEventListener('click', () => {
-            const [ventana, destino] = b.dataset.ordenIr!.split(':') as [VentanaPlaza, string];
+            const [ventana, destino] = b.dataset.ordenIr!.split(':') as [VentanaPlaza | 'mapa', string];
+            if (ventana === 'mapa') {
+              const donde = estadoCliente.proyeccionUltima?.campamentosBandidos.find((c) => c.id === destino)?.posicion;
+              if (donde) { abrirVentanaPlaza(null); alternarVistaMapa(true, donde); }
+              return;
+            }
             subDeVentana[ventana] = destino;
             abrirVentanaPlaza(ventana);
           })),
