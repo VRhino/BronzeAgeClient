@@ -160,6 +160,13 @@ describe('saqueo', () => {
     expect(textoDeSaqueo('bandidos.saqueo_rechazado', { caravanaId: 'car-3', nivel: 3, poderBandido: 50, defensa: 80, bajasEscolta: 0 })).toBe('La escolta de Eretria rechaza el asalto del campamento de nivel 3 y el campamento cae.');
     expect(textoDeSaqueo('bandidos.saqueo_rechazado', { caravanaId: 'car-9', nivel: 1, bajasEscolta: 4 })).toBe('La escolta de Una caravana rechaza el asalto del campamento de nivel 1 y el campamento cae; caen 4 de su escolta.');
   });
+
+  test('tras la batalla de saqueo: los carros que destruyen los bandidos, sin porcentaje', () => {
+    estadoCliente.proyeccionUltima = { heroeId: 'h', caravanas: [{ id: 'car-3', nombre: 'Eretria' }] } as never;
+    expect(textoDeSaqueo('bandidos.caravana_saqueada', { caravanaId: 'car-3', nivel: 2, carrosPerdidos: 2, bajasEscolta: 3 })).toBe('Los bandidos saquean Eretria y destruyen 2 carros; caen 3 de su escolta.');
+    expect(textoDeSaqueo('bandidos.caravana_saqueada', { caravanaId: 'car-3', nivel: 2, carrosPerdidos: 0, bajasEscolta: 0 })).toBe('Los bandidos saquean Eretria.');
+    expect(textoDeSaqueo('bandidos.saqueo_rechazado', { caravanaId: 'car-3', nivel: 2, carrosPerdidos: 1, bajasEscolta: 0 })).toBe('La escolta de Eretria rechaza el asalto del campamento de nivel 2 y el campamento cae, aunque pierde un carro.');
+  });
 });
 
 describe('flota', () => {

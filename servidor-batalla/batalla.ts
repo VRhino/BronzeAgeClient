@@ -61,19 +61,25 @@ export function escuadrasDe(t: BattleTicket, incorporaciones: IncorporacionBatal
   return v;
 }
 
-/** ¿Es una batalla contra un campamento cuyo defensor viene vacío? Lo de dentro lo pone el servidor con la plantilla del nivel (§2.1). */
-export function bandidosDelCampamento(t: BattleTicket): number {
+/** Los bandidos que pone el servidor con la plantilla de su nivel (§2.1): los de un campamento atacado, cuyo defensor viene vacío, o los que saquean una
+ * caravana (`saqueoCaravana`, motor del 2026-12-13), cuyo atacante viene vacío. */
+export function bandidosDeLaBatalla(t: BattleTicket): { lado: Lado; nivel: number } | null {
   const c = t.contextoEstrategico?.tipo;
-  const vacio = !t.defensor?.participantes.length && !t.defensor?.escuadrasSinHeroe.length;
-  return c?.case === 'campamentoBandidos' && vacio ? c.value.nivel : 0;
+  const vacio = (b: BattleTicket['defensor']) => !b?.participantes.length && !b?.escuadrasSinHeroe.length;
+  if (c?.case === 'campamentoBandidos' && vacio(t.defensor)) return { lado: 'defensor', nivel: c.value.nivel };
+  if (c?.case === 'saqueoCaravana' && vacio(t.atacante)) return { lado: 'atacante', nivel: c.value.nivel };
+  return null;
 }
 
-/** Los carros de una batalla de caravana, con el bando de su caravana (`CaravanaEnJuego.lado`), en el orden del ticket; fuera de una
- * caravana, ninguno. Un ticket sin `caravanas` (anterior al contrato 0.56) trae una sola, la del defensor. */
+/** ¿Se juegan carros? Una batalla de caravana y el saqueo de una, que se juega igual pero sin empate ni rendición (motor del 2026-12-13). */
+export const conCarros = (t: BattleTicket): boolean => t.contextoEstrategico?.tipo.case === 'caravana' || t.contextoEstrategico?.tipo.case === 'saqueoCaravana';
+
+/** Los carros de una batalla de caravana o del saqueo de una, con el bando de su caravana (`CaravanaEnJuego.lado`), en el orden del ticket; fuera de ellas,
+ * ninguno. Un ticket de caravana sin `caravanas` (anterior al contrato 0.56) trae una sola, la del defensor. */
 export function carrosDelTicket(t: BattleTicket): { id: string; lado: Lado }[] {
   const c = t.contextoEstrategico?.tipo;
-  if (c?.case !== 'caravana') return [];
-  const caravanas = c.value.caravanas.length ? c.value.caravanas : [{ carros: c.value.carros, lado: LadoId.DEFENSOR }];
+  if (c?.case !== 'caravana' && c?.case !== 'saqueoCaravana') return [];
+  const caravanas = c.case === 'saqueoCaravana' || c.value.caravanas.length ? c.value.caravanas : [{ carros: c.value.carros, lado: LadoId.DEFENSOR }];
   return caravanas.flatMap((k) => k.carros.map((x) => ({ id: x.carroId, lado: (k.lado === LadoId.ATACANTE ? 'atacante' : 'defensor') as Lado })));
 }
 
@@ -140,10 +146,11 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
 /** La batalla del ticket, con cada bloque desplegado en línea delante de la placa de su bando, en el orden del ticket. */
 export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spawns, jugable: number): Batalla {
   const azar = azarDe(t.battleId), porLado = bloquesNuevos(t, [], datos, azar, []);
-  const tropa = datos.tropas.find((q) => q.id === TROPA_BANDIDOS)!;
-  (PLANTILLA_BANDIDOS[bandidosDelCampamento(t)] ?? []).forEach((n, i) => {
-    porLado.defensor.push({
-      id: `bandidos-${i + 1}`, squadId: null, lado: 'defensor', nombre: 'Bandidos', mando: { ia: 'defensor' }, tropa, nivel: 1, x: 0, y: 0, rumbo: 0,
+  const tropa = datos.tropas.find((q) => q.id === TROPA_BANDIDOS)!, bandidos = bandidosDeLaBatalla(t);
+  (PLANTILLA_BANDIDOS[bandidos?.nivel ?? 0] ?? []).forEach((n, i) => {
+    const lado = bandidos!.lado;
+    porLado[lado].push({
+      id: `bandidos-${i + 1}`, squadId: null, lado, nombre: 'Bandidos', mando: { ia: lado }, tropa, nivel: 1, x: 0, y: 0, rumbo: 0,
       columnas: columnasPara('linea', n), formacion: 'linea', permitidas: SIN_TECNOLOGIA, soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,
       estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
@@ -196,7 +203,8 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     jugable,
     duracion: Math.max(60, (t.reglas?.duracionMaximaSegundos ?? 900) - MARGEN_S),
     huida,
-    ...(t.contextoEstrategico?.tipo.case === 'caravana' ? {
+    ...(conCarros(t) ? {
+      ...(t.contextoEstrategico?.tipo.case === 'saqueoCaravana' ? { saqueo: true } : {}),
       carros,
       arranques,
       llegadas: { atacante: { x: huida.atacante.x * borde, y: huida.atacante.y * borde }, defensor: { x: huida.defensor.x * borde, y: huida.defensor.y * borde } },
@@ -302,8 +310,8 @@ export function resolverConNumeros(t: BattleTicket, a: BattleServerAssignment, i
     let p = 0;
     for (const { lado, e } of escuadras) if (lado === l) p += (datos.tropas.find((q) => q.id === e.tropaId)?.poderBase ?? 0) * e.efectivosAutorizados * (1 + datos.porNivel * e.nivel);
     p += datos.poderPorHeroe * participantesDe(t, incorporaciones).filter((x) => x.lado === l).length;
-    const nivel = l === 'defensor' ? bandidosDelCampamento(t) : 0;
-    return p + (nivel ? (datos.bandidos[String(nivel)]?.poder ?? 0) : 0);
+    const bandidos = bandidosDeLaBatalla(t);
+    return p + (bandidos?.lado === l ? (datos.bandidos[String(bandidos.nivel)]?.poder ?? 0) : 0);
   };
   const tirada = (l: Lado) => poder(l) * (1 + (azar() * 2 - 1) * datos.varianza);
   const pa = tirada('atacante'), pd = tirada('defensor'), ganador: Lado = pa > pd ? 'atacante' : 'defensor';

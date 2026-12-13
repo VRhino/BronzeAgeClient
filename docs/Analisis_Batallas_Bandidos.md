@@ -414,6 +414,7 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 1 | **Campamento de bandidos** | El campamento como decorado y la plantilla de bandidos | Aniquilación; el tiempo, para el campamento |
 | 2 | **Columna contra columna** | Humanos en los dos bandos y varios por bando, cada uno con su token; los mercenarios con su comandante | Aniquilación; el tiempo, para el defensor |
 | 3 | **Caravana** (disputa, aguante y emboscada de bandidos) | La batalla de carros (§3.10.1): cada bando lleva carros a su círculo de llegada y los asegura; se roban como banderas que se mueven. El resultado lleva un objetivo por carro (`car-N:i`) con el bando que se lo queda | Rendición o aniquilación; todos los carros asegurados o el tiempo, empate (§3.10.1) |
+| 3 | **Saqueo de caravana** (`saqueo_caravana`, motor del 2026-12-13) | La misma batalla de carros, con los bandidos de la plantilla de su nivel en el bando **atacante** (el ticket lo trae vacío). Los carros que se quedan los bandidos, el motor los destruye | Aniquilación; el tiempo, para el defensor. **Sin empate ni rendición**: los carros asegurados se quedan con su bando, pero no acaban la batalla |
 | 3 | **Saqueo de pueblo** y **avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ellos). **No hay objetivo que tomar ni trazado por etapa** | Aniquilación; el tiempo, para el defensor |
 | 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. Hay una plaza central que tomar | La plaza central (atacantes en ella y ningún defensor durante 60 s), aniquilación o el tiempo, para el defensor |
 
@@ -656,6 +657,9 @@ Van después del cambio del motor.
 - Desde el cliente 0.264.7, las placas de una caravana están a 60 m del centro (los ejércitos, a 120 m uno del otro), y el carro o el
   círculo de llegada que cae en agua honda o en un acantilado se acerca a la placa de su bando hasta pisar tierra (`alSeco`).
 - Desviación, marcada `shortcut:` en el código: un carro se para si lo siguiente no se pisa, sin buscar camino.
+- Desde el cliente 0.266.0, el saqueo de una caravana (`saqueoCaravana`) se juega con los mismos carros: `bandidosDeLaBatalla` pone a los
+  bandidos de su nivel en el bando atacante, y `Batalla.saqueo` quita el empate (todos asegurados no acaba; el tiempo es del defensor) y la
+  rendición (`sin_carros`), que el motor no admite fuera de una batalla de caravana.
 
 **10.3 Cliente (`src/batalla/vista.ts` y su interfaz): hecho en el cliente 0.263.0**
 

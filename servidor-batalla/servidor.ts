@@ -88,7 +88,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.map(visto),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
     carros: (s.batalla.carros ?? []).map((c) => ({ id: c.id, x: c.x, y: c.y, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado })),
-    rendicion: s.batalla.llegadas ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
+    rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
   });
 
   /** Los votos de rendición de un bando y sus jugadores conectados. */
@@ -176,7 +176,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       return enviar(ws, { v: VERSION, respuesta: rechazo ? { id: o.id, rechazo } : { id: o.id, ok: true } });
     }
     if ('rendirse' in a) {
-      if (!sala.batalla.llegadas) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'sin_carros' } });
+      if (!sala.batalla.llegadas || sala.batalla.saqueo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'sin_carros' } });
       if (a.rendirse) sala.votos.add(quien.heroe);
       else sala.votos.delete(quien.heroe);
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
@@ -265,7 +265,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       else if (s.fase === 'en_curso') {
         paso(s.batalla, REGLAS.paso);
         // se rinde el bando que lo vota la mitad más uno de sus conectados (la IA no vota: un bando sin nadie conectado no se rinde)
-        const rinde = s.batalla.llegadas && (['atacante', 'defensor'] as const).find((l) => { const r = rendicion(s, l); return r.conectados > 0 && r.votos > r.conectados / 2; });
+        const rinde = s.batalla.llegadas && !s.batalla.saqueo && (['atacante', 'defensor'] as const).find((l) => { const r = rendicion(s, l); return r.conectados > 0 && r.votos > r.conectados / 2; });
         f = rinde ? { ganador: rinde === 'atacante' ? 'defensor' : 'atacante', razon: 'rendicion' } : final(s.batalla);
       }
       // también el último paso, antes del final: así se ve cómo acaba (la huida del último bloque)

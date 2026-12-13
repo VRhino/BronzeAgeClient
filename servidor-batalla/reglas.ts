@@ -113,6 +113,8 @@ export interface Batalla {
   llegadas?: Record<Lado, P>;
   /** Y el rectángulo en el que salieron los carros de cada bando. */
   arranques?: Partial<Record<Lado, Rect>>;
+  /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
+  saqueo?: boolean;
 }
 
 /** Un carro de una batalla de caravana (§3.10.1, apartado 5): el bando que lo controla, la barra de quien lo toma (0-100), si está disputado,
@@ -641,13 +643,14 @@ function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
 }
 
 /** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante; si se acaba el tiempo, el defensor. En una caravana
- * (§3.10.1), con todos los carros asegurados o con el tiempo es empate (`ganador` null). La rendición la decide el servidor. */
+ * (§3.10.1), con todos los carros asegurados o con el tiempo es empate (`ganador` null); en un saqueo no hay empate: los carros asegurados no
+ * acaban la batalla y con el tiempo gana el defensor. La rendición la decide el servidor. */
 export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } | null {
   const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
   if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
-  if (batalla.carros?.length && batalla.carros.every((c) => c.asegurado)) return { ganador: null, razon: 'todos_asegurados' };
-  if (batalla.t >= batalla.duracion) return { ganador: batalla.llegadas ? null : 'defensor', razon: 'tiempo_agotado' };
+  if (batalla.carros?.length && !batalla.saqueo && batalla.carros.every((c) => c.asegurado)) return { ganador: null, razon: 'todos_asegurados' };
+  if (batalla.t >= batalla.duracion) return { ganador: batalla.llegadas && !batalla.saqueo ? null : 'defensor', razon: 'tiempo_agotado' };
   return null;
 }
 

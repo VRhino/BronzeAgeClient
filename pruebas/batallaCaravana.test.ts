@@ -153,6 +153,35 @@ test('con números, una caravana cuenta como un exterminio: todos los carros par
   expect(r.objetivos.map((o) => o.capturadoPor)).toEqual([gana, gana, gana]);
 });
 
+/** El saqueo de una caravana (motor del 2026-12-13): los bandidos de nivel 2 atacan sin escuadras en el ticket y defiende Ana, con una comercial de 2 carros y la de fundación. */
+function saqueo() {
+  return create(BattleTicketSchema, {
+    battleId: 'saqueo',
+    atacante: {},
+    defensor: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [esc('ana', 20)] }] },
+    contextoEstrategico: { tipo: { case: 'saqueoCaravana', value: { campamentoId: 'ban-3', nivel: 2, caravanas: [
+      { caravanaId: 'car-7', carros: carros(7, 2), lado: LadoId.DEFENSOR, clase: ClaseCaravana.COMERCIAL },
+      { caravanaId: 'car-9', carros: carros(9, 1), lado: LadoId.DEFENSOR, clase: ClaseCaravana.FUNDACION },
+    ] } } },
+    reglas: { duracionMaximaSegundos: 900 },
+  });
+}
+
+test('el saqueo se juega con carros: los bandidos atacan, no hay empate y con el tiempo gana el defensor', () => {
+  const b = crearBatalla(saqueo(), datos, SPAWNS, 600);
+  // los dos bloques de bandidos del nivel 2, del lado atacante y de la IA; los tres carros, del defensor
+  expect(b.bloques.filter((x) => x.nombre === 'Bandidos').map((x) => [x.lado, x.soldados, x.mando])).toEqual([['atacante', 15, { ia: 'atacante' }], ['atacante', 15, { ia: 'atacante' }]]);
+  expect([b.saqueo, b.carros!.map((c) => [c.id, c.dueno])]).toEqual([true, [['car-7:0', 'defensor'], ['car-7:1', 'defensor'], ['car-9:0', 'defensor']]]);
+  // todos asegurados no acaba la batalla; el tiempo, sí, y gana el defensor
+  b.carros!.forEach((c) => (c.asegurado = 'defensor'));
+  expect(final(b)).toBeNull();
+  b.t = b.duracion;
+  expect(final(b)).toEqual({ ganador: 'defensor', razon: 'tiempo_agotado' });
+  // con números, el poder de los bandidos cuenta para el atacante y todos los carros son del que gana
+  const r = resolverConNumeros(saqueo(), create(BattleServerAssignmentSchema, {}), [], datos, 5000, 'v');
+  expect([r.empate, r.objetivos.map((o) => o.capturadoPor)]).toEqual([false, [r.ganador, r.ganador, r.ganador]]);
+});
+
 test('el cliente avisa de los carros que cambian de manos o se aseguran y dice en el fin cuántos se queda cada bando', () => {
   const c = { id: 'car-1:0', x: 0, y: 0, dueno: 'defensor' as const, progreso: 0, tomando: null, disputado: false, asegurando: 0, asegurado: null };
   expect(avisosDeCarros([c], [{ ...c, dueno: 'atacante' }], 'atacante')).toEqual(['Has tomado un carro.']);
