@@ -77,10 +77,10 @@ describe('la Granja, el ganado y la guarnición', () => {
   test('el nivel 2 pide la Leñera y dos pueblos activos, y ya no la Granja a nivel 2', () => {
     const p = { heroeId: 'h', faccionId: 'f-1', pueblos: [{ ...aldea('ganado'), madreId: 'as-1' }] } as unknown as ProyeccionJugador;
     const a = { ...plaza, nivel: 1, nivelActual: 1, poblacion: { pesants: 400, artesanos: 0, nobleza: 0 } } as unknown as Asentamiento;
-    const t = sinEtiquetas(htmlAscensoPlaza(p, a, true, esc, undefined, true));
+    const t = sinEtiquetas(htmlAscensoPlaza(p, a, true, esc));
     expect(t).toContain('2 pueblos activos');
     expect(t).not.toContain('Granja a nivel 2');
-    expect(htmlAscensoPlaza(p, a, true, esc, undefined, true)).toContain('Leñera');
+    expect(htmlAscensoPlaza(p, a, true, esc)).toContain('Leñera');
   });
 
   test('la Granja de la fundación, de un solo nivel: no ofrece mejora', () => {

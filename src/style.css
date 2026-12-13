@@ -3791,46 +3791,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 
 /* Subida de nivel: tarjeta con los dos escudos, pilotos de requisitos, tiempo y botón. */
 .asent-ascenso { gap: 6px; }
-.ascenso-tarjeta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid rgba(169, 121, 63, 0.6); border-radius: 3px; background: radial-gradient(ellipse at 15% 50%, rgba(169, 121, 63, 0.22), transparent 60%), linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); }
-.ascenso-tarjeta.lista { border-color: rgba(127, 207, 106, 0.6); box-shadow: 0 0 12px rgba(127, 207, 106, 0.18); }
-.ascenso-tarjeta.en-obra { border-color: rgba(224, 165, 58, 0.6); grid-template-columns: auto minmax(0, 1fr); }
-.ascenso-tarjeta.tope { grid-template-columns: auto minmax(0, 1fr); }
-.ascenso-niveles { display: flex; align-items: center; gap: 4px; }
-.ascenso-flecha { color: var(--oro); font-size: 0.9rem; }
-.ascenso-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ascenso-info strong { display: flex; align-items: center; gap: 4px; font-family: var(--fuente-titulo); font-size: 0.86rem; letter-spacing: 0.03em; color: var(--oro-claro); }
-.ascenso-info > small { color: var(--text-secondary); font-size: 0.72rem; }
-.ascenso-info .obra-tiempo { margin-left: 0; }
-.ascenso-pilotos { display: flex; align-items: center; gap: 4px; }
-.ascenso-pilotos i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.6); }
-.ascenso-pilotos i.ok { background: var(--obra-verde); box-shadow: 0 0 4px rgba(127, 207, 106, 0.7); }
-.ascenso-pilotos i.falta { background: var(--obra-rojo); }
-.ascenso-pilotos i.servidor { background: #7a7266; }
-.ascenso-pilotos small { margin-left: 2px; font-size: 0.7rem; color: var(--text-secondary); }
-.ascenso-obra { color: #ffd590 !important; }
-.ascenso-boton { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--obra-verde); border-radius: 4px; background: radial-gradient(circle at 50% 35%, rgba(90, 160, 70, 0.95), rgba(30, 70, 25, 0.95)); color: #eaffdf; font-size: 1.3rem; font-weight: 700; cursor: pointer; box-shadow: 0 0 10px rgba(127, 207, 106, 0.45); transition: transform 0.1s, box-shadow 0.15s; }
-.ascenso-boton:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 16px rgba(127, 207, 106, 0.7); }
-.ascenso-boton:disabled { border-color: rgba(107, 74, 41, 0.6); background: rgba(20, 16, 11, 0.8); color: rgba(160, 140, 110, 0.45); box-shadow: none; cursor: help; }
-.ascenso-reqs { list-style: none; margin: 0; padding: 6px 2px 2px; display: flex; flex-direction: column; gap: 6px; }
-.ascenso-req { display: grid; grid-template-columns: 16px 24px minmax(0, 1fr); align-items: start; gap: 6px; font-size: 0.8rem; color: var(--pergamino); }
-.ascenso-req-marca { font-weight: 800; text-align: center; line-height: 22px; }
-.ascenso-req.ok .ascenso-req-marca { color: var(--obra-verde); }
-.ascenso-req.falta .ascenso-req-marca { color: var(--obra-rojo); }
-.ascenso-req.servidor .ascenso-req-marca { color: #9a927f; }
-.ascenso-req.servidor { color: var(--text-secondary); }
-.ascenso-req-icono { display: grid; place-items: center; width: 24px; height: 22px; font-size: 1rem; color: var(--oro-claro); --relleno: rgba(205, 160, 90, 0.3); }
-.ascenso-req-cuerpo { display: flex; flex-direction: column; gap: 3px; min-width: 0; line-height: 22px; }
-.ascenso-req-cuerpo > span:first-child { line-height: 1.3; padding-top: 3px; }
-.ascenso-req-medida { display: flex; align-items: center; gap: 6px; }
-.ascenso-req-medida small { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
-.ascenso-req-barra { flex: 1; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(107, 74, 41, 0.8); overflow: hidden; }
-.ascenso-req-barra i { display: block; height: 100%; background: var(--obra-rojo); }
-.ascenso-req.ok .ascenso-req-barra i { background: var(--obra-verde); }
-.ascenso-req-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.ascenso-edif { display: grid; place-items: center; width: 30px; height: 30px; border: 1px dashed rgba(169, 121, 63, 0.5); border-radius: 3px; background: rgba(10, 8, 5, 0.6); color: rgba(160, 140, 110, 0.45); --relleno: rgba(120, 100, 80, 0.12); }
-.ascenso-edif.hecho { border-style: solid; border-color: var(--obra-verde); background: rgba(40, 70, 30, 0.45); color: var(--oro-claro); --relleno: rgba(205, 160, 90, 0.35); }
-.ascenso-chips { display: flex; flex-wrap: wrap; gap: 3px 8px; }
-.ascenso-chips .obra-coste { font-size: 0.76rem; }
 
 /* Resumen: cabecera con escudo, nombre y nivel. */
 .resumen-cab { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid rgba(169, 121, 63, 0.55); border-radius: 3px; background: radial-gradient(ellipse at 0% 50%, rgba(169, 121, 63, 0.25), transparent 65%), linear-gradient(180deg, rgba(40, 30, 18, 0.95), rgba(18, 14, 9, 0.95)); }
@@ -4443,10 +4403,10 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .anillo-opcion:has(input:focus-visible) { outline: 2px solid var(--oro); outline-offset: 2px; }
 .anillo-opcion.bloqueada { opacity: 0.55; cursor: not-allowed; }
 .anillo-opcion.bloqueada .anillo-opcion-icono { filter: grayscale(1); }
-.muralla-pie, .puerta-pie, .fundar-pie, .reserva-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
-.muralla-trazar, .puerta-fijar, .fundar-lanzar, .reserva-guardar { padding: 7px 16px; border: 1px solid var(--obra-verde); border-radius: 3px; background: linear-gradient(180deg, rgba(90, 160, 70, 0.95), rgba(30, 70, 25, 0.95)); color: #eaffdf; font-family: var(--fuente-titulo); font-size: 0.84rem; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; box-shadow: 0 0 10px rgba(127, 207, 106, 0.35); transition: transform 0.1s, box-shadow 0.15s; }
-.muralla-trazar:hover:not(:disabled), .puerta-fijar:hover:not(:disabled), .fundar-lanzar:hover:not(:disabled), .reserva-guardar:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 16px rgba(127, 207, 106, 0.6); }
-.muralla-trazar:disabled, .puerta-fijar:disabled, .fundar-lanzar:disabled, .reserva-guardar:disabled { border-color: rgba(107, 74, 41, 0.6); background: rgba(20, 16, 11, 0.8); color: rgba(160, 140, 110, 0.5); box-shadow: none; cursor: help; }
+.muralla-pie, .puerta-pie, .reserva-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.muralla-trazar, .puerta-fijar, .reserva-guardar { padding: 7px 16px; border: 1px solid var(--obra-verde); border-radius: 3px; background: linear-gradient(180deg, rgba(90, 160, 70, 0.95), rgba(30, 70, 25, 0.95)); color: #eaffdf; font-family: var(--fuente-titulo); font-size: 0.84rem; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; box-shadow: 0 0 10px rgba(127, 207, 106, 0.35); transition: transform 0.1s, box-shadow 0.15s; }
+.muralla-trazar:hover:not(:disabled), .puerta-fijar:hover:not(:disabled), .reserva-guardar:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 16px rgba(127, 207, 106, 0.6); }
+.muralla-trazar:disabled, .puerta-fijar:disabled, .reserva-guardar:disabled { border-color: rgba(107, 74, 41, 0.6); background: rgba(20, 16, 11, 0.8); color: rgba(160, 140, 110, 0.5); box-shadow: none; cursor: help; }
 /* Puerta: el portón con su estado, una casilla por grupo con candado y los vetados en fichas. */
 .puerta-cab { --tono: var(--obra-verde); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid rgba(169, 121, 63, 0.55); border-left: 3px solid var(--tono); border-radius: 3px; background: radial-gradient(ellipse at 0% 50%, rgba(169, 121, 63, 0.25), transparent 65%), linear-gradient(180deg, rgba(40, 30, 18, 0.95), rgba(18, 14, 9, 0.95)); }
 .puerta-cab.entornada { --tono: var(--obra-ambar); }
@@ -4530,35 +4490,6 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .politica-activar { align-self: flex-end; margin-top: auto; padding: 3px 10px; border: 1px solid var(--obra-azul); border-radius: 3px; background: linear-gradient(180deg, rgba(40, 90, 150, 0.85), rgba(16, 36, 62, 0.9)); color: #d8ecff; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
 .politica-activar:disabled { opacity: 0.4; cursor: help; }
 /* Fundación: la carreta con su coste, los requisitos como pilotos y las caravanas de la plaza. */
-.fundar-tarjeta { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin-bottom: 4px; border: 1px solid var(--bronce); border-top: 3px solid var(--obra-ambar); border-radius: 3px; background: radial-gradient(ellipse at 10% 0%, rgba(224, 165, 58, 0.15), transparent 60%), linear-gradient(180deg, rgba(40, 30, 18, 0.95), rgba(18, 14, 9, 0.95)); }
-.fundar-tarjeta.lista { border-top-color: var(--obra-verde); }
-.fundar-cab { display: flex; align-items: center; gap: 10px; }
-.fundar-icono { display: grid; place-items: center; width: 56px; height: 44px; flex: none; border: 1px solid var(--bronce); border-radius: 3px; background: radial-gradient(circle at 50% 40%, rgba(169, 121, 63, 0.4), rgba(0, 0, 0, 0.55)); color: var(--oro-claro); --relleno: rgba(205, 160, 90, 0.35); }
-.fundar-titulo { display: flex; flex-direction: column; }
-.fundar-titulo strong { font-family: var(--fuente-titulo); font-size: 0.95rem; color: var(--oro-claro); }
-.fundar-titulo small { font-size: 0.72rem; color: var(--text-secondary); }
-.fundar-tarjeta.lista .fundar-titulo small { color: var(--obra-verde); }
-.fundar-costes { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 4px; }
-.fundar-coste { position: relative; display: flex; align-items: center; gap: 4px; padding: 3px 6px 6px; border: 1px solid rgba(127, 207, 106, 0.5); border-radius: 3px; background: rgba(0, 0, 0, 0.4); font-size: 0.8rem; overflow: hidden; }
-.fundar-coste i { font-style: normal; }
-.fundar-coste b { color: var(--pergamino); }
-.fundar-coste b small { font-weight: 400; color: var(--text-muted); }
-.fundar-coste .obra-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border: none; border-radius: 0; }
-.fundar-coste .obra-barra i { background: var(--obra-verde); box-shadow: none; }
-.fundar-coste.falta { border-color: rgba(226, 103, 90, 0.6); }
-.fundar-coste.falta b { color: #ffb3a8; }
-.fundar-coste.falta .obra-barra i { background: var(--obra-rojo); }
-.fundar-reqs { display: flex; flex-direction: column; gap: 3px; }
-.fundar-req { display: grid; grid-template-columns: 18px 20px minmax(0, 1fr); align-items: start; gap: 4px; font-size: 0.78rem; color: var(--pergamino); }
-.fundar-req > i { display: grid; place-items: center; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; font-style: normal; font-size: 0.65rem; font-weight: 700; }
-.fundar-req.ok > i { background: var(--obra-verde); color: #10200a; box-shadow: 0 0 5px rgba(127, 207, 106, 0.6); }
-.fundar-req.falta > i { background: var(--obra-rojo); color: #2a0a06; box-shadow: 0 0 5px rgba(226, 103, 90, 0.6); }
-.fundar-req > span:last-child { display: flex; flex-direction: column; }
-.fundar-req b { font-weight: 600; }
-.fundar-req.ok b { color: var(--text-secondary); font-weight: 400; }
-.fundar-req small { font-size: 0.7rem; color: #ffb3a8; }
-.fundar-caduca { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px; }
-.fundar-caduca small { font-size: 0.72rem; color: var(--text-secondary); }
 @media (max-width: 420px) {
   .puerta-grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

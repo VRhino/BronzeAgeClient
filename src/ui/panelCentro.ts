@@ -12,11 +12,11 @@ import { ayuda } from './ayuda';
 import { mostrar as mostrarAviso } from './avisos';
 import type { ContextoPlaza } from './ganchos';
 import { iconoEdificio } from './iconosEdificio';
-import { ahora, barraAvance, chipsDeCoste, cuentaAtras, duracion, marcasNivel, medallonNivel, miles } from './juegoVisual';
+import { ahora, barraAvance, cuentaAtras, duracion, marcasNivel, medallonNivel, miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { CARGO_EMBLEMA, htmlResidentesPlaza } from './participacion';
-import { plegable } from './plegable';
 import { esAldea } from './pueblos';
+import { barraBronce, htmlSello } from './ventanaNivel';
 
 type Escapar = (valor: string) => string;
 
@@ -30,7 +30,7 @@ const nombreEdificio = (t: string): string => EDIFICIO_NOMBRE[t] ?? t;
 // ---------------------------------------------------------------- subida de nivel
 
 /** Un requisito del nivel siguiente: cumplido, no cumplido o `null` (lo comprueba el servidor al pedirla). */
-interface Requisito { ok: boolean | null; icono: string; texto: string; barra?: [number, number]; extra?: string }
+interface Requisito { ok: boolean | null; icono: string; texto: string; barra?: [number, number]; extra?: string; nota?: string }
 
 /** Los requisitos del nivel `objetivo`, como el motor (`NIVEL_ASENTAMIENTO` y `ASCENSO_ASENTAMIENTO`). */
 function requisitosDeNivel(p: ProyeccionJugador, a: Asentamiento, r: RequisitoNivel, coste: Record<string, number>, esc: Escapar): Requisito[] {
@@ -41,8 +41,11 @@ function requisitosDeNivel(p: ProyeccionJugador, a: Asentamiento, r: RequisitoNi
   const minimo = r.edificiosMinimo ?? pedidos.length;
   const deLaPlaza = (p.pueblos ?? []).filter((x) => x.propio && x.madreId === a.id);
   const aldeas = deLaPlaza.filter(esAldea).length;
-  const faltan = Object.entries(coste).filter(([k, n]) => (a.almacen?.[k]?.cantidad ?? 0) < n);
-  const iconos = (tipos: string[], hecho: (t: string) => boolean): string => tipos.map((t) => `<span class="ascenso-edif${hecho(t) ? ' hecho' : ''}" title="${esc(`${nombreEdificio(t)}${hecho(t) ? ': en marcha' : ': falta'}`)}">${iconoEdificio(t, 22)}</span>`).join('');
+  const hay = (k: string): number => Math.floor(a.almacen?.[k]?.cantidad ?? 0);
+  const faltan = Object.entries(coste).filter(([k, n]) => hay(k) < n);
+  const iconos = (tipos: string[], hecho: (t: string) => boolean): string => tipos.map((t) => `<span class="vn-edif${hecho(t) ? ' hecho' : ''}" title="${esc(`${nombreEdificio(t)}${hecho(t) ? ': en marcha' : ': falta'}`)}">${iconoEdificio(t, 22)}</span>`).join('');
+  // lo que hay frente a lo que pide cada recurso, en rojo el que falta
+  const fichas = Object.entries(coste).map(([k, n]) => `<span class="vn-ficha${hay(k) < n ? ' falta' : ''}" title="${esc(RECURSO_NOMBRE[k] ?? k)}">${RECURSO_ICONO[k] ?? '📦'} ${miles(Math.min(hay(k), n))}<small>/${miles(n)}</small></span>`).join('');
   return [
     { ok: Math.floor(pob.pesants) >= (r.pesants ?? 0), icono: '🌾', texto: 'Pesants', barra: [Math.floor(pob.pesants), r.pesants ?? 0] },
     ...((r.artesanos ?? 0) > 0 ? [{ ok: Math.floor(pob.artesanos) >= r.artesanos!, icono: '⚒️', texto: 'Artesanos', barra: [Math.floor(pob.artesanos), r.artesanos!] as [number, number] }] : []),
@@ -59,64 +62,70 @@ function requisitosDeNivel(p: ProyeccionJugador, a: Asentamiento, r: RequisitoNi
     ...((r.aldeasAgricolas ?? 0) > 0 ? [{ ok: aldeas >= r.aldeasAgricolas!, icono: '🌾', texto: 'Una aldea agrícola activa (pestaña Territorio)' }] : []),
     // desde el 2026-10-31 vale cualquier pueblo activo, aldea o extractor (`pueblosActivos`)
     ...((r.pueblosActivos ?? 0) > 0 ? [{ ok: deLaPlaza.length >= r.pueblosActivos!, icono: '🏘️', texto: `${r.pueblosActivos === 1 ? 'Un pueblo activo' : `${r.pueblosActivos} pueblos activos`}, aldea o extractor (pestaña Territorio)`, barra: [deLaPlaza.length, r.pueblosActivos!] as [number, number] }] : []),
-    ...(r.recintoCompletoNivelMinimo ? [{ ok: null, icono: '🧱', texto: `Un recinto de muralla completo de nivel ${r.recintoCompletoNivelMinimo} o más (lo comprueba el servidor)` }] : []),
-    { ok: faltan.length === 0, icono: '📦', texto: faltan.length ? 'En el almacén (en rojo, lo que falta)' : 'En el almacén', extra: `<span class="ascenso-chips">${chipsDeCoste(a, coste, esc) || 'sin coste'}</span>` },
+    ...(r.recintoCompletoNivelMinimo ? [{ ok: null, icono: '🧱', texto: `Un recinto de muralla completo de nivel ${r.recintoCompletoNivelMinimo} o más`, nota: 'lo comprueba el servidor' }] : []),
+    { ok: faltan.length === 0, icono: '📦', texto: 'En el almacén', extra: `<span class="vn-fichas">${fichas || 'sin coste'}</span>` },
   ];
 }
 
 function htmlRequisito(x: Requisito, esc: Escapar): string {
-  const clase = x.ok === null ? 'servidor' : x.ok ? 'ok' : 'falta';
-  const marca = x.ok === null ? '?' : x.ok ? '✓' : '✗';
   const barra = x.barra
-    ? `<span class="ascenso-req-medida"><span class="ascenso-req-barra"><i style="width:${(Math.min(1, x.barra[1] > 0 ? x.barra[0] / x.barra[1] : 1) * 100).toFixed(1)}%"></i></span><small>${miles(x.barra[0])} / ${miles(x.barra[1])}</small></span>`
+    ? `<span class="vn-req-medida">${barraBronce(x.barra[1] > 0 ? x.barra[0] / x.barra[1] : 1, x.ok === true)}<small${x.ok ? '' : ' class="falta"'}>${miles(x.barra[0])} / ${miles(x.barra[1])}</small></span>`
     : '';
-  return `<li class="ascenso-req ${clase}"><span class="ascenso-req-marca" aria-hidden="true">${marca}</span><span class="ascenso-req-icono" aria-hidden="true">${x.icono}</span>
-    <span class="ascenso-req-cuerpo"><span>${esc(x.texto)}</span>${barra}${x.extra ? `<span class="ascenso-req-extra">${x.extra}</span>` : ''}</span></li>`;
+  return `<li class="vn-placa vn-req">${htmlSello(x.ok)}<span class="vn-req-ic" aria-hidden="true">${x.icono}</span>
+    <span class="vn-req-cuerpo"><b>${esc(x.texto)}</b>${barra}${x.extra ?? ''}${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</span></li>`;
+}
+
+/** La fila de niveles de arriba: los que ya tiene la plaza llenos, el que sigue resaltado y el resto apagados (`siguiente`: el que se pide o se está subiendo). */
+function htmlEscalon(nivel: number, maximo: number, siguiente: number | null): string {
+  return `<div class="vn-escalon">${Array.from({ length: maximo }, (_, i) => i + 1).map((n) =>
+    `${n > 1 ? `<i${n > nivel ? ' class="apag"' : ''}></i>` : ''}<span${n === siguiente ? ' class="sig"' : ''}>${medallonNivel(n, n <= nivel ? '' : 'apagado')}</span>`).join('')}</div>`;
 }
 
 /**
- * La subida de nivel (Doc 4.5): no es automática, la pide el Gobernador, se paga entera del almacén y tarda una obra. Una tarjeta con el escudo de
- * ahora y el del nivel siguiente, un piloto por requisito (verde cumplido, rojo no), el coste y el tiempo, y el botón; los requisitos, plegados
- * debajo, con barras. Durante la obra, su avance.
+ * La subida de nivel (Doc 4.5): no es automática, la pide el Gobernador, se paga entera del almacén y tarda una obra. La pestaña «Subir de nivel» de la
+ * ventana de la plaza: la fila de niveles, una placa con el nivel de ahora y el siguiente, un piloto por requisito (verde cumplido, rojo no) y el botón; debajo,
+ * los requisitos con sus barras, el coste y el aviso de solvencia. Durante la obra, su avance.
  */
-export function htmlAscensoPlaza(p: ProyeccionJugador, a: Asentamiento, soyGobernador: boolean, esc: Escapar, alCargar?: () => void, requisitosAbiertos = false): string {
+export function htmlAscensoPlaza(p: ProyeccionJugador, a: Asentamiento, soyGobernador: boolean, esc: Escapar, alCargar?: () => void): string {
   const reqs = bloqueDeDatos<NivelAsentamiento>('NIVEL_ASENTAMIENTO', alCargar);
   const asc = bloqueDeDatos<AscensoAsentamiento>('ASCENSO_ASENTAMIENTO', alCargar);
   if (!reqs || !asc) return '';
   const info = ayuda('plaza:ascenso', 'La subida de nivel no es automática: la pide el Gobernador, se paga entera del almacén y tarda una obra. Si conquistan la plaza durante la obra, se pierde. El servidor comprueba además el cupo de tu Facción. Si lo que llega a la plaza no cubre el mantenimiento del nivel nuevo, lo verás aquí como aviso, pero puedes subir igual.');
+  // hasta el nivel máximo, el 5 (motor c82d6ed: ya no hay techo provisional en el 4)
+  const techo = reqs.nivelMaximo ?? 5;
   if (a.ascenso) {
     const total = a.ascenso.completaEn - a.ascenso.iniciadoEn;
     const hecho = total > 0 ? Math.max(0, Math.min(1, (ahora() - a.ascenso.iniciadoEn) / total)) : 1;
-    return `<div class="ascenso-tarjeta en-obra">
-      <span class="ascenso-niveles">${medallonNivel(a.nivel)}<span class="ascenso-flecha" aria-hidden="true">➜</span>${medallonNivel(a.ascenso.nivelObjetivo, 'en-obra', `Subiendo al nivel ${a.ascenso.nivelObjetivo}`)}</span>
-      <span class="ascenso-info"><strong>Subiendo a nivel ${a.ascenso.nivelObjetivo}${info}</strong>${barraAvance(hecho)}<small class="obra-tiempo">⏳ faltan ${cuentaAtras(a.ascenso.completaEn)}</small></span>
+    return `${htmlEscalon(a.nivel, techo, a.ascenso.nivelObjetivo)}<div class="vn-placa vn-tarjeta en-obra">
+      <span class="vn-niveles">${medallonNivel(a.nivel)}<span class="vn-flecha" aria-hidden="true">➜</span>${medallonNivel(a.ascenso.nivelObjetivo, 'en-obra', `Subiendo al nivel ${a.ascenso.nivelObjetivo}`)}</span>
+      <span class="vn-info"><strong>Subiendo a nivel ${a.ascenso.nivelObjetivo}${info}</strong>${barraAvance(hecho)}<small class="obra-tiempo">⏳ faltan ${cuentaAtras(a.ascenso.completaEn)}</small></span>
     </div>`;
   }
   const objetivo = a.nivel + 1;
-  // hasta el nivel máximo, el 5 (motor c82d6ed: ya no hay techo provisional en el 4)
-  const techo = reqs.nivelMaximo ?? 5;
   if (objetivo > techo) {
-    return `<div class="ascenso-tarjeta tope"><span class="ascenso-niveles">${medallonNivel(a.nivel, 'listo')}</span>
-      <span class="ascenso-info"><strong>Nivel más alto de hoy${info}</strong><small>La plaza no puede subir más por ahora.</small></span></div>`;
+    return `${htmlEscalon(a.nivel, techo, null)}<div class="vn-placa vn-tarjeta tope"><span class="vn-niveles">${medallonNivel(a.nivel, 'listo')}</span>
+      <span class="vn-info"><strong>Nivel más alto de hoy${info}</strong><small>La plaza no puede subir más por ahora.</small></span></div>`;
   }
   const coste = asc.porNivelObjetivo?.[String(objetivo)];
   const lista = requisitosDeNivel(p, a, reqs.requisitos?.[String(objetivo)] ?? {}, coste?.costo ?? {}, esc);
   const cumplidos = lista.filter((x) => x.ok !== false).length;
-  const puede = lista.every((x) => x.ok !== false);
-  const motivo = !soyGobernador ? 'Solo el Gobernador puede pedir la subida.' : puede ? `Subir a nivel ${objetivo}` : 'Aún no cumple todos los requisitos (despliégalos debajo).';
-  const pilotos = lista.map((x) => `<i class="${x.ok === null ? 'servidor' : x.ok ? 'ok' : 'falta'}" title="${esc(x.texto)}"></i>`).join('');
-  return `<div class="ascenso-tarjeta${puede ? ' lista' : ''}">
-      <span class="ascenso-niveles">${medallonNivel(a.nivel)}<span class="ascenso-flecha" aria-hidden="true">➜</span>${medallonNivel(objetivo, puede ? 'listo' : 'apagado', `Nivel ${objetivo}`)}</span>
-      <span class="ascenso-info">
+  const faltan = lista.length - cumplidos;
+  const puede = faltan === 0;
+  const motivo = !soyGobernador ? 'Solo el Gobernador puede pedir la subida.' : puede ? `Subir a nivel ${objetivo}` : 'Aún no cumple todos los requisitos.';
+  const pilotos = lista.map((x) => `<i class="${x.ok === null ? 'serv' : x.ok ? 'ok' : 'falta'}" title="${esc(x.texto)}"></i>`).join('');
+  const pie = !soyGobernador ? 'solo el Gobernador' : puede ? '' : `falta${faltan === 1 ? '' : 'n'} ${faltan} requisito${faltan === 1 ? '' : 's'}`;
+  return `${htmlEscalon(a.nivel, techo, objetivo)}<div class="vn-placa vn-tarjeta${puede ? ' lista' : ''}">
+      <span class="vn-niveles">${medallonNivel(a.nivel)}<span class="vn-flecha" aria-hidden="true">➜</span>${medallonNivel(objetivo, puede ? 'listo' : 'apagado', `Nivel ${objetivo}`)}</span>
+      <span class="vn-info">
         <strong>Subir a nivel ${objetivo}${info}</strong>
-        <span class="ascenso-pilotos" title="${cumplidos} de ${lista.length} requisitos">${pilotos}<small>${cumplidos}/${lista.length}</small></span>
-        ${coste ? `<small class="ascenso-obra">⏳ obra de ${duracion(coste.obraMinutos)}</small>` : ''}
+        <span class="vn-pilotos" title="${cumplidos} de ${lista.length} requisitos">${pilotos}<small>${cumplidos}/${lista.length}</small></span>
+        <small>${coste ? `⏳ obra de ${duracion(coste.obraMinutos)} · ` : ''}la pide el Gobernador y se paga del almacén</small>
       </span>
-      <button id="btn-solicitar-ascenso" class="ascenso-boton" type="button"${puede && soyGobernador ? '' : ' disabled'} title="${esc(motivo)}" aria-label="${esc(motivo)}">⬆</button>
+      <button id="btn-solicitar-ascenso" class="vn-boton-oro" type="button"${puede && soyGobernador ? '' : ' disabled'} title="${esc(motivo)}" aria-label="${esc(motivo)}">⬆ Subir a nivel ${objetivo}${pie ? `<small>${pie}</small>` : ''}</button>
     </div>
     ${htmlAvisoSolvencia(a, objetivo, esc)}
-    ${plegable('ascenso:requisitos', `<span class="plegable-titulo">Requisitos del nivel ${objetivo}</span><span class="plegable-meta${puede ? '' : ' falta'}">${cumplidos} de ${lista.length}</span>`,
-      `<ul class="ascenso-reqs">${lista.map((x) => htmlRequisito(x, esc)).join('')}</ul>${soyGobernador ? '' : '<p class="asent-lado-nota">Solo el Gobernador puede pedir la subida.</p>'}`, requisitosAbiertos)}`;
+    <h3 class="vn-h3">Requisitos del nivel ${objetivo}<span class="${puede ? '' : 'falta'}">${cumplidos} de ${lista.length}</span></h3>
+    <ul class="vn-reqs">${lista.map((x) => htmlRequisito(x, esc)).join('')}</ul>`;
 }
 
 /** El aviso de solvencia (`insolvenciaAscenso`): cada recurso del mantenimiento del nivel `objetivo` que lo que llega por minuto no cubre. No bloquea. */
