@@ -134,7 +134,7 @@ import { motivosParaCrearFaccion } from './ui/validarFaccion';
 import { nombreDeHeroe } from './ui/nombres';
 import { htmlEstados } from './ui/estados';
 import { htmlFilaProteccion, motivoProtegida } from './ui/proteccionPlaza';
-import { cablearInteriorPueblo, cultivosDesbloqueados, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
+import { cablearInteriorPueblo, cultivosDesbloqueados, fichasDeIncidentes, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
 import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
 import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
@@ -2889,17 +2889,25 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       const sub = elegir(subs);
       if (sub === 'orden') {
         return {
-          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a)),
-          cablear: () => cuerpo.querySelectorAll<HTMLElement>('[data-orden-ir]').forEach((b) => b.addEventListener('click', () => {
+          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a), fichasDeIncidentes(p, a)),
+          cablear: () => {
+            cuerpo.querySelectorAll<HTMLButtonElement>('[data-orden-recuperar]').forEach((b) => b.addEventListener('click', () => {
+              const id = b.dataset.ordenRecuperar!;
+              b.disabled = true;
+              void ejecutarYRefrescar('recuperarEstructura', { heroeId: p.heroeId, ...(id.startsWith('av-') ? { avanzadaId: id } : { puebloId: id }) }).then((m) => { b.disabled = false; if (m) mostrarAviso(m, true); });
+            }));
+            cuerpo.querySelectorAll<HTMLElement>('[data-orden-ir]').forEach((b) => b.addEventListener('click', () => {
             const [ventana, destino] = b.dataset.ordenIr!.split(':') as [VentanaPlaza | 'mapa', string];
             if (ventana === 'mapa') {
-              const donde = estadoCliente.proyeccionUltima?.campamentosBandidos.find((c) => c.id === destino)?.posicion;
+              const pr = estadoCliente.proyeccionUltima;
+              const donde = (pr?.campamentosBandidos.find((c) => c.id === destino) ?? pr?.pueblos?.find((x) => x.id === destino) ?? pr?.avanzadas?.find((x) => x.id === destino))?.posicion;
               if (donde) { abrirVentanaPlaza(null); alternarVistaMapa(true, donde); }
               return;
             }
             subDeVentana[ventana] = destino;
             abrirVentanaPlaza(ventana);
-          })),
+          }));
+          },
         };
       }
       if (sub === 'mantenimiento') return { titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlMantenimiento(a, escaparHtml), cablear: () => undefined };
@@ -3757,7 +3765,10 @@ function arrancar(): void {
   alEventoTiempoReal(alEventoDelServidor);
   alTickDeMundo(alEventoDelServidor); // el tick del reloj de mundo avisa de que hay que pedir la proyección (backend 4e037c4)
   alLlegarInforme(mostrarInforme);
-  cablearAvisoSaqueo({ unirse: (battleId) => ejecutarYRefrescar('unirseABatalla', { heroeId: estadoCliente.proyeccionUltima!.heroeId, battleId }), escapar: escaparHtml });
+  cablearAvisoSaqueo({
+    unirse: (battleId) => ejecutarYRefrescar('unirseABatalla', { heroeId: estadoCliente.proyeccionUltima!.heroeId, battleId }),
+    cancelar: (battleId) => ejecutarYRefrescar('cancelarBatalla', { battleId }), escapar: escaparHtml,
+  });
   alSesionReemplazada(mostrarSesionReemplazada);
   alCambiarAvisos(() => renderPanelJugador());
   // Cerrar la pestaña o la ventana cierra el socket de presencia (lo haría el navegador, pero así es explícito y también vale al recargar).

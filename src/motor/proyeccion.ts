@@ -9,7 +9,7 @@ import type { Almacen, Cuerpo, CuerpoDe } from '../contrato/almacen';
 import type { Punto, Ritmo, Cantidades, ParadaEncargo, ObjetivoMercenario } from '../contrato/gen/bronzeage/v1/common_pb';
 import { TipoEntidad } from '../contrato/gen/bronzeage/v1/common_pb';
 import * as pb from '../contrato/gen/bronzeage/v1/entities_pb';
-import { EstadoBatalla, LadoId, type Batalla } from '../contrato/gen/bronzeage/v1/battle_pb';
+import { EstadoBatalla, LadoId, TipoEstructuraOcupable, type Batalla, type ContextoContraRebeldes, type ContextoIntentoOcupacion } from '../contrato/gen/bronzeage/v1/battle_pb';
 import type { Bienvenida } from '../contrato/gen/bronzeage/v1/session_pb';
 import type { ProyeccionJugador, PartidaSinHeroe } from '../apiCliente';
 import type * as d from '../tiposDominio';
@@ -389,6 +389,12 @@ export function puebloDeContrato(x: pb.Pueblo, propio: boolean, ahora: number): 
   return pueblo(x, propio, ahora);
 }
 
+const TIPO_INCIDENTE: Record<number, d.IncidenteDeEstructura['tipo']> = { [pb.TipoIncidente.RESISTENCIA]: 'resistencia', [pb.TipoIncidente.OCUPACION]: 'ocupacion' };
+function incidente(i: pb.Incidente | undefined): d.IncidenteDeEstructura | undefined {
+  const tipo = i && TIPO_INCIDENTE[i.tipo];
+  return i && tipo ? { tipo, gravedad: i.gravedad, desde: instante(i.desde)!, nivelPlaza: i.nivelPlaza } : undefined;
+}
+
 function pueblo(x: pb.Pueblo, propio: boolean, ahora: number): d.PuebloDeMapa {
   const almacen: Record<string, number> = {};
   for (const [r, e] of Object.entries(x.almacenPorRecurso)) almacen[r] = valorDeRitmo(e.cantidad, ahora);
@@ -406,6 +412,7 @@ function pueblo(x: pb.Pueblo, propio: boolean, ahora: number): d.PuebloDeMapa {
     produccion: rinde.length ? Object.fromEntries(rinde) : undefined,
     cultivo: opcional(x.cultivo),
     guarnicionJugadoresIds: x.guarnicionJugadoresIds, cupoGuarnicionPorHeroe: x.cupoGuarnicionPorHeroe ? Number(x.cupoGuarnicionPorHeroe) : undefined,
+    incidente: incidente(x.incidente),
   };
 }
 
@@ -445,6 +452,15 @@ const ESTADO_BATALLA: Record<number, d.BatallaVisible['estado']> = {
 };
 const LADO: Record<number, 'atacante' | 'defensor'> = { [LadoId.ATACANTE]: 'atacante', [LadoId.DEFENSOR]: 'defensor' };
 
+const ESTRUCTURA_OCUPABLE: Record<number, string> = { [TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR]: 'extractor', [TipoEstructuraOcupable.ESTRUCTURA_ALDEA]: 'aldea', [TipoEstructuraOcupable.ESTRUCTURA_ATALAYA]: 'atalaya' };
+function contextoDeOcupacion(c: { case: 'intentoOcupacion'; value: ContextoIntentoOcupacion } | { case: 'contraRebeldes'; value: ContextoContraRebeldes }): d.BatallaVisible['contexto'] {
+  const v = c.value;
+  return {
+    tipo: c.case === 'intentoOcupacion' ? 'intento_ocupacion' : 'contra_rebeldes', puebloId: v.puebloId, avanzadaId: v.avanzadaId, estructura: ESTRUCTURA_OCUPABLE[v.tipo] ?? 'extractor',
+    nivel: v.nivel, nivelPlaza: v.nivelPlaza, gravedad: v.gravedad, ...(c.case === 'contraRebeldes' ? { recuperacion: c.value.recuperacion } : {}),
+  };
+}
+
 /** Una batalla del contrato como la lee la interfaz (ficha del mapa, «Unirse»). Solo el contexto que alguna ficha usa; el resto, `tipo: 'otro'`. */
 function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
   const t = b.ticket;
@@ -456,6 +472,7 @@ function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
     : c?.case === 'campoAbierto' ? { tipo: 'campo_abierto', columnas: c.value.solitarios ? 'solitarios' : 'ejercitos' }
     : c?.case === 'caravana' ? { tipo: 'caravana' }
     : c?.case === 'campamentoBandidos' ? { tipo: 'campamento_bandidos' }
+    : c?.case === 'intentoOcupacion' || c?.case === 'contraRebeldes' ? contextoDeOcupacion(c)
     : c?.case === 'saqueoCaravana' ? { tipo: 'saqueo_caravana', campamentoId: c.value.campamentoId, nivel: c.value.nivel, origen: ORIGEN_CAMPAMENTO[c.value.origen] ?? 'exterior', caravanaIds: c.value.caravanas.map((x) => x.caravanaId) }
     : { tipo: 'otro' };
   const bando = (s: typeof t.atacante) => ({ faccionId: s?.faccionId ?? null, heroes: s?.participantes.length ?? 0, capacidadMaxima: s?.capacidadMaxima ?? 0 });
@@ -980,7 +997,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       const propias = new Map([...deAmbito('FACCION:', 'avanzada'), ...deAmbito('ASENTAMIENTO:', 'avanzada')].map((x) => [x.id, x]));
       const de = (x: pb.Avanzada, propia: boolean): d.AvanzadaDeMapa => ({
         id: x.id, madreId: x.asentamientoMadreId, etapa: x.etapa, posicion: punto(x.posicion), enRuinas: x.estado === pb.EstadoAvanzada.AVANZADA_EN_RUINAS,
-        batallaId: opcional(x.batallaId), propia, invulnerableHasta: instante(x.invulnerableHastaMs), estiloEpocaMadre: estiloEpoca(x.estiloEpocaMadre),
+        batallaId: opcional(x.batallaId), propia, invulnerableHasta: instante(x.invulnerableHastaMs), estiloEpocaMadre: estiloEpoca(x.estiloEpocaMadre), incidente: incidente(x.incidente),
         ...(propia ? {
           almacen: Object.fromEntries(Object.entries(x.almacenPorRecurso).map(([r, e]) => [r, valorDeRitmo(e.cantidad, ahora)])),
           capacidad: Object.fromEntries(Object.entries(x.almacenPorRecurso).map(([r, e]) => [r, mil(e.capacidad)])),

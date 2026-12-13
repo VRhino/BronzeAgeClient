@@ -20,8 +20,12 @@ interface ReglasOrden {
   politicas: Record<string, number>;
   /** Los campamentos de descontento: `tramos` de mejor a peor, cada uno desde su `desde` con su `tope` de vivos; y lo que pesa cada uno en el medidor (puntos, con signo). */
   descontento: { tramos: { desde: number; tope: number }[]; puntosPorCampamento: number; puntosMaximo: number };
+  /** Resistencia y ocupación (fase 3): lo que restan al orden, el poder fijo de los rebeldes por gravedad (1 a 4) y las cadencias (cuántas admite el orden y cada cuánto se liberan). */
+  incidentes?: { resistenciaFactorExtractor: number; resistenciaPuntos: number; ocupacionPuntos: number };
+  rebeldes?: { poder: { puebloOAldea: number[]; atalaya: number[] } };
+  cadencias?: { resistencias: { tramos: { desde: number; tope: number }[] }; ocupaciones: { bajoDe: number; tope: number; liberacionMinutos: number } };
 }
-const reglas = (): ReglasOrden | null => bloqueDeDatos<ReglasOrden>('ORDEN_PUBLICO');
+export const reglas = (): ReglasOrden | null => bloqueDeDatos<ReglasOrden>('ORDEN_PUBLICO');
 
 /** Cómo se llama y de qué color es cada tramo; el orden es el del índice de `orden.tramo_cambio` (0 prosperidad … 7 colapso). */
 const TRAMOS: Record<string, { nombre: string; color: string }> = {
@@ -35,10 +39,10 @@ const TRAMOS: Record<string, { nombre: string; color: string }> = {
   colapso: { nombre: 'Colapso', color: '#e2675a' },
 };
 const ID_DE_TRAMO = Object.keys(TRAMOS);
-const colorDe = (id: string): string => TRAMOS[id]?.color ?? '#c9b27a';
+export const colorDe = (id: string): string => TRAMOS[id]?.color ?? '#c9b27a';
 
 /** El tramo de un valor de orden. */
-const tramoDe = (valor: number, r: ReglasOrden): string => r.estados.find((e) => valor >= e.desde)?.id ?? 'colapso';
+export const tramoDe = (valor: number, r: ReglasOrden): string => r.estados.find((e) => valor >= e.desde)?.id ?? 'colapso';
 
 /** Un valor de orden como se lee: con signo y el menos de verdad («−28», «+30», «0»). */
 export function textoDeOrden(n: number): string {
@@ -189,6 +193,8 @@ const GLIFO: Record<string, string> = {
   aedas: '<path d="M7 20c0 2 10 2 10 0v-2H7Z" fill="url(#ord-bronce)" stroke="#2a1a0c"/><path d="M8 18C5 14 5 8 7.5 4M16 18c3-4 3-10 .5-14M6 6h12M10 6v12M12 6v12M14 6v12" fill="none" stroke="#c4955a" stroke-width="1.2"/>',
   conquista: '<path d="M5 22V3" stroke="#8a6440" stroke-width="1.8"/><path d="M5 4h13l-3 4 3 4H5Z" fill="#b8352a" stroke="#2a1a0c"/>',
   campamento: '<path d="M2 20 12 5l10 15Z" fill="#4a3a2c" stroke="#1a120a"/><path d="M12 5v15M8 20l4-7 4 7" stroke="#1a120a" stroke-width="1" fill="none"/><path d="M12 5V1.5l4 1.3-4 1.3" fill="#15110e" stroke="#6b4a29" stroke-width=".6"/>',
+  resistencia: '<path fill="#f0a040" transform="translate(4.5 6) scale(.62)" d="M12 2.5C15.5 6.5 17.5 9 17.5 13a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.3-5.2.2 1.8 1 2.8 2.2 3.2C11 8 11 5.5 12 2.5Z"/><path d="M5 20.5h14M7.5 18l9 3M16.5 18l-9 3" fill="none" stroke="#c4955a" stroke-width="2" stroke-linecap="round"/>',
+  ocupacion: '<path d="M12 22V5M8 10.5h8v4.2c0 2.3-1.7 3.8-4 3.8s-4-1.5-4-3.8Z" fill="none" stroke="#e8be64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path fill="#e8be64" d="M12 1.2l2.4 4.4h-4.8Z"/>',
   trigo: '<path d="M12 21V6" stroke="#8a6440" stroke-width="1.6"/><path d="M12 9c-2-.5-3.5-2-3.5-4 2 0 3.5 1.5 3.5 4zm0 5c-2-.5-3.5-2-3.5-4 2 0 3.5 1.5 3.5 4zm0 5c-2-.5-3.5-2-3.5-4 2 0 3.5 1.5 3.5 4zM12 9c2-.5 3.5-2 3.5-4-2 0-3.5 1.5-3.5 4zm0 5c2-.5 3.5-2 3.5-4-2 0-3.5 1.5-3.5 4zm0 5c2-.5 3.5-2 3.5-4-2 0-3.5 1.5-3.5 4z" fill="#d9b44a" stroke="#6b4a12" stroke-width=".6"/>',
 };
 const svgGlifo = (glifo: string, px = 22): string => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" aria-hidden="true">${DEFS}${GLIFO[glifo] ?? GLIFO.base}</svg>`;
@@ -200,7 +206,7 @@ export interface FilaDeOrden { id: string; glifo: string; nombre: string; detall
 const CARGO_DE_POLITICA: Record<string, string> = { gobernador: 'del Gobernador', tesorero: 'del Tesorero', maestroObras: 'del Maestro de Obras', general: 'del General' };
 
 /** Cada factor que mueve el orden como se lo cuenta la plaza al jugador; la base es lo que queda al quitar los factores del objetivo sin tope de comida. */
-export function filasDeOrden(a: Asentamiento, campamentos: CampamentoBandido[] = []): FilaDeOrden[] {
+export function filasDeOrden(a: Asentamiento, campamentos: CampamentoBandido[] = [], incidentes: FichaDeIncidente[] = []): FilaDeOrden[] {
   const o = a.ordenPublico;
   if (!o) return [];
   const base = o.sinTopeDeComida - o.factores.reduce((t, f) => t + f.puntos, 0);
@@ -218,6 +224,11 @@ export function filasDeOrden(a: Asentamiento, campamentos: CampamentoBandido[] =
       const d = reglas()?.descontento;
       return { id: f.id, glifo: 'campamento', nombre: 'Campamentos de descontento', detalle: d ? `${textoDeOrden(d.puntosPorCampamento)} cada uno, hasta ${textoDeOrden(d.puntosMaximo)}` : '', puntos, ...(campamentos[0] ? { ir: [`mapa:${campamentos[0].id}`, 'Ver en el mapa'] as [string, string] } : {}) };
     }
+    if (f.id === 'resistencias' || f.id === 'ocupaciones') {
+      const ocup = f.id === 'ocupaciones', cada = reglas()?.incidentes?.[ocup ? 'ocupacionPuntos' : 'resistenciaPuntos'];
+      const primera = incidentes.find((x) => (x.tipo === 'ocupacion') === ocup);
+      return { id: f.id, glifo: ocup ? 'ocupacion' : 'resistencia', nombre: ocup ? 'Estructuras ocupadas' : 'Pueblos en resistencia', detalle: cada !== undefined ? `${textoDeOrden(cada)} cada ${ocup ? 'una' : 'uno'}` : '', puntos, ...(primera ? { ir: [`mapa:${primera.id}`, 'Ver en el mapa'] as [string, string] } : {}) };
+    }
     if (f.id === 'aedas') return { id: f.id, glifo: 'aedas', nombre: 'Aedas residentes', detalle: 'los Aedas que viven aquí animan a la gente', puntos };
     if (f.id === 'conquista') return { id: f.id, glifo: 'conquista', nombre: 'Plaza conquistada', detalle: 'la ocupación pesa mientras dura la protección', puntos };
     if (f.id === 'bonanza') return { id: f.id, glifo: 'trigo', nombre: 'Bonanza', detalle: 'la plaza come mejor de lo que necesita', puntos };
@@ -226,6 +237,9 @@ export function filasDeOrden(a: Asentamiento, campamentos: CampamentoBandido[] =
   });
   return base !== 0 ? [{ id: 'base', glifo: 'base', nombre: 'Base de la plaza', detalle: '', puntos: base }, ...filas] : filas;
 }
+
+/** Una estructura de la plaza con incidente (resistencia u ocupación) para «Qué está pasando»; `recuperar` es el motivo por el que no se puede lanzar «Recuperar» (vacío = se puede). */
+export interface FichaDeIncidente { id: string; nombre: string; clase: 'extractor' | 'aldea' | 'atalaya'; tipo: 'resistencia' | 'ocupacion'; gravedad: number; recuperar: string; propia: boolean }
 
 /** Los campamentos de descontento vivos de la plaza `a` que se ven ahora (los fundacionales y los exteriores no son suyos). */
 export const campamentosDeDescontento = (campamentos: CampamentoBandido[], a: Asentamiento): CampamentoBandido[] => campamentos.filter((c) => c.origen === 'descontento' && c.asentamientoId === a.id);
@@ -237,21 +251,46 @@ export function topeDeDescontento(o: OrdenPublico, r: ReglasOrden): { tope: numb
 }
 
 /** La carta «Qué está pasando»: lo que hay ahora en la plaza por el orden bajo (fase 2: los campamentos de descontento) y cuántos admite el orden de ahora. */
-function htmlQuePasa(o: OrdenPublico, r: ReglasOrden, campamentos: CampamentoBandido[], e: Escapar): string {
+function htmlQuePasa(o: OrdenPublico, r: ReglasOrden, campamentos: CampamentoBandido[], incidentes: FichaDeIncidente[], e: Escapar): string {
   const { tope, siguiente } = topeDeDescontento(o, r);
+  const admite = admitidosDeIncidentes(o, r);
   const fichas = campamentos.map((c) => `<div class="ord-camp"><span class="ord-med">${svgGlifo('campamento')}</span><span class="ord-f-txt"><b>Campamento de descontento</b><small>nivel ${c.nivel}</small></span>`
     + `<button type="button" class="ord-ir" data-orden-ir="mapa:${e(c.id)}">Ver en el mapa ›</button></div>`).join('');
   const nota = tope === 0 ? 'Con este orden no aparecen campamentos de descontento.'
     : siguiente ? `Con el orden por debajo de ${textoDeOrden(siguiente.debajoDe)} se admiten hasta ${siguiente.tope}.` : 'Es lo más que admite el orden: no caben más.';
+  const cuenta = (glifo: string, n: number, tope: number, texto: string): string => `<div class="ord-cuenta"><span class="ord-med grande">${svgGlifo(glifo, 34)}</span><span><b>${n} de ${tope}</b><small>${texto}</small></span></div>`;
+  const deIncidentes = (tipo: FichaDeIncidente['tipo']): string => incidentes.filter((x) => x.tipo === tipo).map((x) => htmlFichaDeIncidente(x, e)).join('');
+  const nResistencias = incidentes.filter((x) => x.tipo === 'resistencia').length, nOcupaciones = incidentes.length - nResistencias;
+  const notaIncidentes = admite.resistencias === 0 && admite.ocupaciones === 0 ? 'Con este orden ningún pueblo ni atalaya se pone en resistencia ni lo ocupan los rebeldes.'
+    : `Con este orden caben hasta ${admite.resistencias} en resistencia${admite.ocupaciones ? ` y ${admite.ocupaciones} ocupadas` : ''}. Se van solas al mejorar el orden.`;
   return `<div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Qué está pasando</span><small>lo que trae el tramo de ahora</small></div>`
-    + `<div class="ord-cuenta"><span class="ord-med grande">${svgGlifo('campamento', 34)}</span><span><b>${campamentos.length} de ${tope}</b><small>campamentos de descontento dentro de la zona</small></span></div>${fichas}<p class="ord-nota">${nota}</p></div>`;
+    + `<div class="ord-cuenta"><span class="ord-med grande">${svgGlifo('campamento', 34)}</span><span><b>${campamentos.length} de ${tope}</b><small>campamentos de descontento dentro de la zona</small></span></div>${fichas}<p class="ord-nota">${nota}</p>`
+    + `${cuenta('resistencia', nResistencias, admite.resistencias, 'pueblos en resistencia')}${deIncidentes('resistencia')}`
+    + `${cuenta('ocupacion', nOcupaciones, admite.ocupaciones, 'pueblos y atalayas ocupados por los rebeldes')}${deIncidentes('ocupacion')}<p class="ord-nota">${notaIncidentes}</p></div>`;
+}
+
+/** Cuántas resistencias y ocupaciones admite el orden de ahora (de las cadencias de las reglas; 0 si aún no llegan). */
+function admitidosDeIncidentes(o: OrdenPublico, r: ReglasOrden): { resistencias: number; ocupaciones: number } {
+  const t = r.cadencias?.resistencias.tramos ?? [];
+  const hallado = t.findIndex((x) => o.efectivo >= x.desde);
+  const oc = r.cadencias?.ocupaciones;
+  return { resistencias: t[hallado < 0 ? t.length - 1 : hallado]?.tope ?? 0, ocupaciones: oc && o.efectivo < oc.bajoDe ? oc.tope : 0 };
+}
+
+/** La ficha de un pueblo o una atalaya con incidente: su medallón, qué le pasa, «Ver en el mapa» y, si está ocupada y es tuya, «Recuperar» (apagado con el motivo). */
+function htmlFichaDeIncidente(f: FichaDeIncidente, e: Escapar): string {
+  const ocup = f.tipo === 'ocupacion';
+  const que = ocup ? `ocupad${f.clase === 'extractor' ? 'o' : 'a'} · gravedad ${f.gravedad} de 4` : f.clase === 'aldea' ? 'resta orden, produce igual' : 'produce la mitad';
+  const recuperar = ocup && f.propia ? `<button type="button" class="pueblo-boton principal" data-orden-recuperar="${e(f.id)}"${f.recuperar ? ` disabled title="${e(f.recuperar)}"` : ''}>⚔ Recuperar</button>` : '';
+  return `<div class="ord-camp${recuperar ? ' rec' : ''}"><span class="ord-med">${svgGlifo(ocup ? 'ocupacion' : 'resistencia')}</span><span class="ord-f-txt"><b>${e(f.nombre)}</b><small>${que}</small></span>${recuperar}`
+    + `<button type="button" class="ord-ir" data-orden-ir="mapa:${e(f.id)}">Ver en el mapa ›</button></div>`;
 }
 
 const htmlFila = (f: FilaDeOrden, e: Escapar): string => `<div class="ord-factor ${f.puntos < 0 ? 'resta' : 'suma'}">${medallon(f.glifo)}<span class="ord-f-txt"><b>${e(f.nombre)}</b>${f.detalle ? `<small>${e(f.detalle)}</small>` : ''}</span>`
   + `<span class="ord-f-cifra">${textoDeOrden(f.puntos)}</span>${f.ir ? `<button type="button" class="ord-ir" data-orden-ir="${e(f.ir[0])}">${e(f.ir[1])} ›</button>` : '<span></span>'}</div>`;
 
 /** La pestaña «Orden» de la ventana Estado: la tira grande, el tramo con su efecto y su ritmo, y «Por qué» con cada factor y adónde va el orden. */
-export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: CampamentoBandido[] = []): string {
+export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: CampamentoBandido[] = [], incidentes: FichaDeIncidente[] = []): string {
   const o = a.ordenPublico, r = reglas();
   if (!o || !r) return '<p class="asent-lado-nota">El orden de la plaza no llega todavía.</p>';
   const color = colorDe(o.estado);
@@ -267,7 +306,7 @@ export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: Campa
     ? `<span>se queda en <b>${textoDeOrden(o.hacia)}</b></span>`
     : `<span><em>${ritmo.dir === 'baja' ? '▼' : '▲'}</em> ${ritmo.dir} <b>${ritmo.porHora}</b> por hora</span><span>llega a <b>${textoDeOrden(o.hacia)}</b> en <b>~${ritmo.falta}</b></span>`;
   const sinIncidentes = Math.round(o.sinIncidentes) !== Math.round(o.hacia) ? `<span>sin incidentes sería <b>${textoDeOrden(o.sinIncidentes)}</b></span>` : '';
-  const filas = filasDeOrden(a, campamentos);
+  const filas = filasDeOrden(a, campamentos, incidentes);
   const tope = topeDeComida(a);
   const destino = tope
     ? `<small>Lo de arriba suma <s>${textoDeOrden(tope.suma)}</s>, pero <b class="ord-pan">con ${e(tope.estado)} el orden no pasa de ${textoDeOrden(tope.maximo)}</b>: con hambre, ni la guarnición ni las fiestas calman a la gente.</small>`
@@ -280,7 +319,7 @@ export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: Campa
     <div class="ord-cols"><div><h4 class="resta">Lo que resta</h4>${filas.filter((f) => f.puntos < 0).map((f) => htmlFila(f, e)).join('') || '<p class="asent-lado-nota">Nada resta ahora.</p>'}</div>
       <div><h4 class="suma">Lo que suma</h4>${filas.filter((f) => f.puntos > 0).map((f) => htmlFila(f, e)).join('') || '<p class="asent-lado-nota">Nada suma ahora.</p>'}</div></div>
     <div class="ord-destino${tope ? ' tope' : ''}" style="--c:${colorDe(tramoDe(o.hacia, r))}"><span class="ord-igual">=</span><span class="ord-destino-txt"><b>Hacia aquí va el orden</b>${destino}</span><span class="ord-cifra">${textoDeOrden(o.hacia)}</span></div></div>
-  ${htmlQuePasa(o, r, campamentos, e)}</div>`;
+  ${htmlQuePasa(o, r, campamentos, incidentes, e)}</div>`;
 }
 
 // ---------------------------------------------------------------- chips de Políticas y de Guarnición
@@ -303,6 +342,9 @@ export function chipAutoridad(a: Asentamiento, e: Escapar): string {
 }
 
 // ---------------------------------------------------------------- los avisos
+
+/** Por qué se libera una estructura ocupada (`causa` de `orden.liberada`), en palabras. */
+export const TEXTO_DE_LIBERACION = ['el orden de la plaza mejoró', 'la plaza cambió de dueño', 'la plaza cayó en ruina', 'la reconquistaron en batalla'];
 
 const TEXTO_AL_EMPEORAR: Record<string, string> = {
   descontento: '{plaza} cae en Descontento: produce y crece menos.',

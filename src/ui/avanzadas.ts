@@ -73,7 +73,8 @@ function cargosEnLaMadre(p: ProyeccionJugador, madreId: string): { gobernador: b
 }
 
 const resideEnLaMadre = (p: ProyeccionJugador, x: AvanzadaDeMapa): boolean => p.heroe.residenciaId === x.madreId;
-const operativa = (x: AvanzadaDeMapa): boolean => !x.enRuinas;
+// ocupada por los rebeldes pierde entrada, guarnecer, carga y reposición de serie (Orden_Publico §10)
+const operativa = (x: AvanzadaDeMapa): boolean => !x.enRuinas && x.incidente?.tipo !== 'ocupacion';
 
 /** Tus escuadras en la guarnición de esa avanzada. */
 const tuyasEn = (p: ProyeccionJugador, x: AvanzadaDeMapa): Escuadron[] => p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'avanzada' && s.contenedor.avanzadaId === x.id);

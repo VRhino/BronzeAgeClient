@@ -39,11 +39,11 @@ export function fraccionQueQueda(hasta: number, ahoraMundo: number): number {
 }
 
 /** Cuándo acaba la convocatoria: la de la batalla si ya llegó a la proyección; si no, la que dice el hecho. */
-export const convocatoriaHasta = (p: ProyeccionJugador, c: ConvocatoriaDeSaqueo): number | undefined => p.batallas?.find((b) => b.battleId === c.battleId)?.convocatoriaHasta ?? c.empiezaEn;
+export const convocatoriaHasta = (p: ProyeccionJugador, c: { battleId: string; empiezaEn?: number }): number | undefined => p.batallas?.find((b) => b.battleId === c.battleId)?.convocatoriaHasta ?? c.empiezaEn;
 
 /** Qué enseña el aviso ahora: el reloj mientras dura la convocatoria; «Entrar» si la batalla sigue abierta y el motor admite entrar (`ladoParaUnirse`); nada si no. */
 export type FaseDelAviso = { fase: 'convocatoria'; segundos: number; fraccion: number } | { fase: 'entrar' } | null;
-export function faseDelAviso(p: ProyeccionJugador, c: ConvocatoriaDeSaqueo, ahoraMundo: number): FaseDelAviso {
+export function faseDelAviso(p: ProyeccionJugador, c: { battleId: string; empiezaEn?: number }, ahoraMundo: number): FaseDelAviso {
   const b = p.batallas?.find((x) => x.battleId === c.battleId);
   if (b && (!abierta(b) || b.ladoPropio !== undefined)) return null;
   const hasta = convocatoriaHasta(p, c);
@@ -72,3 +72,49 @@ export function textoAsaltada(b: BatallaVisible, ahoraMundo: number): string {
 
 /** Qué impide unirse a una batalla de saqueo: lo decide el motor (`ladoParaUnirse`: relación, sitio y cupo); vacío = puedes. */
 export const impideUnirseASaqueo = (b: BatallaVisible): string => (b.ladoParaUnirse !== undefined ? '' : 'Ahora no puedes unirte a esta batalla: ya combates en ella, no llegas o no es de tu bando.');
+
+// ---------------------------------------------------------------- las convocatorias del orden público (fase 3)
+
+/** Lo que trae `orden.ocupacion_convocada` (los rebeldes intentan ocupar: se defiende) y `orden.recuperacion_convocada` (se recupera; `heroeId` es quien la lanzó). Los ids llegan con su sufijo. */
+export interface ConvocatoriaDeOrden { battleId: string; empiezaEn?: number; clase: 'defender' | 'recuperar'; plazaId: string; puebloId?: string; avanzadaId?: string; heroeId?: string }
+
+export function convocatoriaDeOrden(codigo: string, payload: unknown): ConvocatoriaDeOrden | null {
+  const q = (payload ?? {}) as Record<string, unknown>;
+  const texto = (k: string): string | undefined => (typeof q[k] === 'string' ? (q[k] as string) : undefined);
+  if (typeof q.battleId !== 'string' || (codigo !== 'orden.ocupacion_convocada' && codigo !== 'orden.recuperacion_convocada')) return null;
+  return {
+    battleId: q.battleId, empiezaEn: q.empiezaEn === undefined ? undefined : Number(q.empiezaEn) + EPOCA_CONTRATO, clase: codigo === 'orden.ocupacion_convocada' ? 'defender' : 'recuperar',
+    plazaId: texto('plazaId') ?? '', puebloId: texto('puebloId'), avanzadaId: texto('avanzadaId'), heroeId: texto('heroeId'),
+  };
+}
+
+/** ¿Lo ve este jugador? Si la batalla ya está en la proyección, el motor dice si puede unirse (`ladoParaUnirse`: la Facción dueña y sus aliadas); si no, los de la Facción dueña de la plaza. */
+// shortcut: antes de que la batalla llegue a la proyección solo avisa a la Facción dueña, no a sus aliadas (que la ven al llegar la batalla); cuando el hecho llegue también a las aliadas.
+export function veElAvisoDeOrden(p: ProyeccionJugador, c: ConvocatoriaDeOrden): boolean {
+  const b = p.batallas?.find((x) => x.battleId === c.battleId);
+  if (b) return abierta(b) && b.ladoPropio === undefined && b.ladoParaUnirse !== undefined;
+  const plaza = [...p.asentamientos, ...(p.plazasPropias ?? []), ...p.asentamientosAvistados].find((x) => x.id === c.plazaId);
+  return Boolean(p.faccionId) && plaza?.faccionId === p.faccionId;
+}
+
+/** Lo que ve quien lanzó la recuperación: el reloj de los 30 s mientras la batalla siga convocándose (aunque él ya combata en ella); nada si no. */
+export function faseDelLanzador(p: ProyeccionJugador, c: { battleId: string; empiezaEn?: number }, ahoraMundo: number): FaseDelAviso {
+  const b = p.batallas?.find((x) => x.battleId === c.battleId);
+  const hasta = convocatoriaHasta(p, c);
+  return (!b || b.estado === 'convocando') && hasta !== undefined && hasta > ahoraMundo ? { fase: 'convocatoria', segundos: segundosParaEntrar(hasta, ahoraMundo), fraccion: fraccionQueQueda(hasta, ahoraMundo) } : null;
+}
+
+/** El nombre de la estructura de un hecho del orden: el del pueblo si lo tiene; si no, «la aldea», «la atalaya» o «un pueblo» (por `tipo`: 0 extractor, 1 aldea, 2 atalaya, o lo que haya en la proyección). */
+export function nombreDeEstructura(p: ProyeccionJugador | null | undefined, q: { puebloId?: string; avanzadaId?: string; tipo?: number }): string {
+  const pueblo = q.puebloId ? p?.pueblos?.find((x) => x.id === q.puebloId) : undefined;
+  if (pueblo?.nombre) return pueblo.nombre;
+  const tipo = q.tipo ?? (q.avanzadaId ? 2 : pueblo ? (pueblo.tipo === 'aldeaAgricola' ? 1 : 0) : undefined);
+  return tipo === 2 ? 'la atalaya' : tipo === 1 ? 'la aldea' : 'un pueblo';
+}
+
+/** Lo que dice el aviso de una convocatoria del orden: qué estructura y de qué plaza. */
+export function textoDeOrden(p: ProyeccionJugador, c: ConvocatoriaDeOrden): string {
+  const plaza = [...p.asentamientos, ...(p.plazasPropias ?? []), ...p.asentamientosAvistados].find((x) => x.id === c.plazaId)?.nombre;
+  const que = `${nombreDeEstructura(p, c)}${plaza ? ` de ${plaza}` : ''}`;
+  return c.clase === 'defender' ? `Los rebeldes intentan ocupar ${que}: defiéndela.` : `Recupera ${que} de los rebeldes.`;
+}
