@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.261.18] — 2026-12-13 · Orden público: medidor de la plaza · proto cbee163a (contrato 0.65.0), el motor lo cambia a la vez
+
+Novedades:
+- Cada plaza tiene ahora un orden público: una placa nueva en la barra de arriba de la plaza lo enseña con una cifra, y al pulsarla se abre la pestaña «Orden» del Estado.
+- En esa pestaña ves en qué tramo está tu plaza (de Prosperidad a Colapso), qué le hace eso a la producción y al crecimiento, hacia dónde va el orden y cuánto tarda en llegar.
+- «Por qué» te cuenta qué lo sube y qué lo baja (hambre, políticas, mantenimiento, guarnición, Aedas…) y te lleva a la ventana donde puedes cambiarlo. Con hambre te dice hasta dónde puede subir el orden aunque lo demás vaya bien.
+- Las políticas Presión Fiscal (−20) y Plazas Mayores (+10) muestran lo que dan o quitan al orden, y la Guarnición enseña cuánto orden aporta (en una plaza de nivel 1 no aporta).
+- Te llega un aviso cuando el orden de tu plaza cae en Descontento o peor, y cuando se recupera hasta Tensión o mejor.
+
+- `src/contrato/gen` regenerado desde el motor cbee163a (`Asentamiento.ordenPublico`, `OrdenPublico`, `FactorDeOrden`). Proyección y `tiposDominio`: `ordenPublico` (puntos, no milésimas; factores del tramo en multiplicador). Nuevo `ui/ordenPublico.ts` (placa de la barra, pestaña `orden` del Estado en `main.ts`, chips de `panelTesoreria` y `panelGuarnicion`, `avisoDeTramo`); las cifras salen del bloque `ORDEN_PUBLICO` de `/v1/datos` y sin él no se pinta nada. `hudPlaza.ts`: `htmlPieDePlaza` añade la placa y `vigilarPieArriba` cuenta lo que cuelga su etiqueta. `avisos.ts`: `orden.tramo_cambio` (categoría `orden`, solo dentro de la plaza o con cargo en ella). Pruebas en `ordenPublico`.
+
 ## [0.261.17] — 2026-12-12 · Solo quien propuso un trueque lo retira · proto 5e53280 (contrato 0.64.0), el motor lo cambia a la vez
 
 Novedades:

@@ -138,6 +138,7 @@ import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
+import { htmlPestanaOrden } from './ui/ordenPublico';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
@@ -2881,8 +2882,19 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
     case 'estado': {
       // las raciones, cómo come la plaza, la despensa y pausar el consumo (Víctor, 2026-12-02 y 2026-12-05). 0.251.1 (Víctor 2026-12-07): dos
       // pestañas, Consumo y Mantenimiento (esta, si la plaza paga); cómo come y la despensa a la izquierda, las raciones a la derecha; se pausa tocando el alimento
-      const subs: [string, string][] = a.mantenimiento ? [['consumo', 'Consumo'], ['mantenimiento', 'Mantenimiento']] : [];
+      // 0.261.18: y Orden, si llega el orden público de la plaza
+      const subs: [string, string][] = a.mantenimiento || a.ordenPublico ? [['consumo', 'Consumo'], ...(a.mantenimiento ? [['mantenimiento', 'Mantenimiento'] as [string, string]] : []), ...(a.ordenPublico ? [['orden', 'Orden'] as [string, string]] : [])] : [];
       const sub = elegir(subs);
+      if (sub === 'orden') {
+        return {
+          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml),
+          cablear: () => cuerpo.querySelectorAll<HTMLElement>('[data-orden-ir]').forEach((b) => b.addEventListener('click', () => {
+            const [ventana, destino] = b.dataset.ordenIr!.split(':') as [VentanaPlaza, string];
+            subDeVentana[ventana] = destino;
+            abrirVentanaPlaza(ventana);
+          })),
+        };
+      }
       if (sub === 'mantenimiento') return { titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlMantenimiento(a, escaparHtml), cablear: () => undefined };
       return {
         titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa',
@@ -3013,6 +3025,11 @@ function renderPieDePlaza(): void {
     const estado = pie.querySelector<HTMLElement>('[data-abrir-estado]');
     estado?.addEventListener('click', () => alternarVentanaPlaza('estado'));
     estado?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarVentanaPlaza('estado'); } });
+    // la placa de Orden abre la pestaña Orden del Estado
+    const orden = pie.querySelector<HTMLElement>('[data-abrir-orden]');
+    const abrirOrden = (): void => { subDeVentana.estado = 'orden'; abrirVentanaPlaza('estado'); };
+    orden?.addEventListener('click', abrirOrden);
+    orden?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirOrden(); } });
   }, 'pie');
 }
 

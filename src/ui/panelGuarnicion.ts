@@ -14,6 +14,7 @@ import { mostrar as mostrarAviso } from './avisos';
 import { columnaALaPuerta, miColumna, nombreDeTropa } from './ejercitos';
 import { nombreDeHeroe } from './nombres';
 import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
+import { chipAutoridad } from './ordenPublico';
 
 /** El desplegable de escuadras para dejar abierto: sobrevive a los repintados del sondeo. */
 let eligiendo = false;
@@ -88,7 +89,7 @@ function html(c: ContextoPlaza): string {
         : aLaPuertaDe(c) ? '<p class="asent-lado-nota">A la puerta: dejas tropa de tu columna y la recoges de vuelta a ella sin entrar.</p>'
           : de === 'columna' ? '<p class="asent-lado-nota">De visita: dejas tropa de la columna con la que entraste. No sale contigo; la recoges a tu columna estando dentro o a la puerta.</p>' : '';
   return `<div class="caravana-seccion guarnicion-plaza">
-      <div class="salida-tropa-cab"><strong class="heroe-sub">Guarnición · ${total} ${total === 1 ? 'escuadra' : 'escuadras'}</strong>${cabecera}</div>
+      <div class="salida-tropa-cab"><strong class="heroe-sub">Guarnición · ${total} ${total === 1 ? 'escuadra' : 'escuadras'}</strong>${cabecera}${chipAutoridad(a, e)}</div>
       ${barra}
       <p class="asent-lado-nota">Defiende la plaza en un asedio. Lo que dejas aquí no sale contigo, ni escolta, ni ataca, hasta que lo saques.</p>
       ${huecos.length ? `<div class="salida-huecos">${huecos.join('')}</div>` : '<p class="asent-lado-nota">Nadie ha dejado tropa en la guarnición.</p>'}${lista}

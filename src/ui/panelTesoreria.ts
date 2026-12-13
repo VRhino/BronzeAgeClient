@@ -14,6 +14,7 @@ import { mostrar as mostrarAviso } from './avisos';
 import { barraAvance } from './juegoVisual';
 import { CARGO_EMBLEMA } from './participacion';
 import { htmlEleccion } from './eleccion';
+import { chipOrdenDePolitica } from './ordenPublico';
 
 type Cargo = 'gobernador' | 'tesorero' | 'general' | 'maestroObras';
 const CARGOS: [Cargo, string, keyof NonNullable<Asentamiento['cargos']>][] = [
@@ -44,7 +45,7 @@ const EFECTOS: Record<string, [string, string, boolean]> = {
 };
 const SUMAS: Record<string, [string, string]> = { cupoCaravanaExtra: ['🐂', 'caravana de flota'], cupoGuarnicionExtra: ['🛡️', 'de guarnición por héroe'] };
 
-/** Los efectos de una política como chips: icono y porcentaje, en verde lo que favorece a la plaza y en rojo lo que la castiga. */
+/** Los efectos de una política como chips: icono y porcentaje, en verde lo que favorece a la plaza y en rojo lo que la castiga; al final, el orden que da o quita. */
 function chipsEfecto(def: PoliticaDelCatalogo, e: (s: string) => string): string {
   return Object.entries(def).flatMap(([campo, v]) => {
     if (typeof v === 'number' && EFECTOS[campo]) {
@@ -55,7 +56,7 @@ function chipsEfecto(def: PoliticaDelCatalogo, e: (s: string) => string): string
     }
     if (typeof v === 'number' && SUMAS[campo]) return [`<span class="efecto bueno" title="${e(`+${v} ${SUMAS[campo][1]}`)}">${SUMAS[campo][0]} +${v}</span>`];
     return campo === 'perfilTrazado' ? [`<span class="efecto neutro" title="${e(`El trazado de la ciudad tiende a «${v}»`)}">🗺️ ${e(String(v))}</span>`] : [];
-  }).join('');
+  }).join('') + chipOrdenDePolitica(def.id, e);
 }
 
 /**

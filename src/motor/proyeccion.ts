@@ -232,6 +232,11 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
       caravanaId: x.caravanaId, nombre: x.nombre, tipo: TIPO_CARAVANA[x.tipo], causa: CAUSA_PERDIDA[x.causa], posicion: punto(x.posicion),
       contenido: cantidades(x.contenido), carros: x.carros, perdidaEn: instante(x.perdidaEnMs)!,
     })) : undefined,
+    ordenPublico: a.ordenPublico ? {
+      efectivo: mil(a.ordenPublico.efectivo), hacia: mil(a.ordenPublico.hacia), sinTopeDeComida: mil(a.ordenPublico.sinTopeDeComida), estado: a.ordenPublico.estado,
+      factores: a.ordenPublico.factores.map((f) => ({ id: f.id, puntos: mil(f.puntos) })), guarnicion: mil(a.ordenPublico.guarnicion), guarnicionRequerida: mil(a.ordenPublico.guarnicionRequerida),
+      factorProduccion: ppm(a.ordenPublico.factorProduccion), factorDemografico: ppm(a.ordenPublico.factorDemografico),
+    } : undefined,
     almacenCerradoACiudadanos: a.almacenCerradoACiudadanos,
     reclutamientoCerradoACiudadanos: a.reclutamientoCerradoACiudadanos || undefined,
     consumoPausado: a.consumoPausado.length ? a.consumoPausado : undefined,
