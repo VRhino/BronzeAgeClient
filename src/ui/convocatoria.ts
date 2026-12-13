@@ -110,12 +110,12 @@ function htmlMiTropa(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string 
   const puestas = fijas.length + elegidas.length;
   const espacios = Math.max(ESPACIOS, puestas + (caben.length > 0 ? 1 : 0));
   const fija = (s: Escuadron): string => `<div class="salida-hueco lleno" title="${e(`${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel} · ya viene contigo, en tu columna`)}">
-      <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span>
+      <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34, prestada: Boolean(s.prestada) })}</span>
       <span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
       <small>ya vienen contigo · ${s.cantidad} hombres ${chipLiderazgo(s)}</small>
     </div>`;
   const hueco = (s: (typeof propias)[number], pos: number): string => `<div class="salida-hueco lleno quitable" role="button" tabindex="0" data-conv-quitar="${e(s.id)}" title="${e(`Puesto ${pos + 1} · ${s.nombre} · ${s.cantidad} hombres · nivel ${s.nivel} · moral ${Math.round(s.moral)} · toca para quitarla`)}">
-      <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span>
+      <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34, prestada: Boolean(s.prestada) })}</span>
       <span class="salida-hueco-nombre">${pos + 1}. ${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
       <small>${s.cantidad} hombres ${chipLiderazgo(s)}</small>
       <span class="salida-hueco-mover"><button type="button" data-conv-mover="${e(s.id)}" data-dir="-1"${pos === 0 ? ' disabled' : ''} aria-label="Antes">‹</button><button type="button" data-conv-mover="${e(s.id)}" data-dir="1"${pos === elegidas.length - 1 ? ' disabled' : ''} aria-label="Después">›</button></span>
@@ -130,7 +130,7 @@ function htmlMiTropa(p: ProyeccionJugador, c: Convocatoria, e: Escapar): string 
   const lista = eligiendo && libres.length > 0
     ? `<div class="salida-elegir">${libres.map((s) => {
       const cabe = s.costeLiderazgo <= libre;
-      return `<button class="salida-candidata" type="button" data-conv-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
+      return `<button class="salida-candidata" type="button" data-conv-anadir="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}>${tropaConColor(s.tropaId, { lado: 26, prestada: Boolean(s.prestada) })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
     }).join('')}</div>`
     : '';
   return `<div class="salida-tropa-cab">
@@ -314,7 +314,9 @@ const ESPACIOS = 5;
 /** Un integrante: su nombre y, debajo, los iconos de la tropa que lleva. */
 function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['integrantes'][number], e: Escapar): string {
   const papel = [x.heroeId === c.liderId ? 'Líder' : '', x.heroeId === p.heroeId ? 'tú' : ''].filter(Boolean).join(' · ');
-  const iconos = x.tropas.map((t) => `<span class="conv-integrante-tropa" title="${e(`${t.nombre} · nivel ${t.nivel} · moral ${Math.round(t.moral)} · ${t.cantidad} hombres`)}">${tropaConColor(t.tropaId, { lado: 26 })}</span>`).join('');
+  // shortcut: solo se sabe si es prestada en las tuyas (la convocatoria no lo manda de las ajenas); mejorar si el motor lo manda en `tropas`.
+  const prestada = (id: string): boolean => Boolean(p.heroe.escuadrones.find((s) => s.id === id)?.prestada);
+  const iconos = x.tropas.map((t) => `<span class="conv-integrante-tropa" title="${e(`${t.nombre} · nivel ${t.nivel} · moral ${Math.round(t.moral)} · ${t.cantidad} hombres`)}">${tropaConColor(t.tropaId, { lado: 26, prestada: prestada(t.escuadronId) })}</span>`).join('');
   // De las escuadras ajenas solo se conoce su tropa (`tropaIds`); el nombre sale del catálogo.
   const conocidas = new Set(x.tropas.map((t) => t.escuadronId));
   const catalogo = tropasReclutables() ?? [];

@@ -65,17 +65,32 @@ describe('la pieza de Nutrición', () => {
   test('lleva el color y el icono del estado, la flecha y, con Normal, sin medalla', () => {
     const html = htmlPiezaNutricion(plaza(), e, []);
     expect(html).toContain('nutricion estado-bien');
-    expect(html).toContain('width:92.0%');
-    expect(html).toContain('▲');
     expect(html).not.toContain('raciones-medalla');
+  });
+
+  test('la barra no lleva número, tiene los cortes de los tramos (20, 40, 60 y 80) y el marcador donde está la plaza', () => {
+    const html = htmlPiezaNutricion(plaza(), e, []);
+    expect(html).toContain('<svg class="nutricion-barra"');
+    expect(html).not.toMatch(/<\/svg>\s*92/);
+    expect(html.match(/fill="url\(#nut-v\)"/g)).toHaveLength(4);
+    // 92 de 100 sobre 132 px: el marcador (triángulo) arranca a 121,44 − 5
+    expect(html).toContain('M116.44 0 H126.44 L121.44 10 Z');
+    // el llenado: un tramo por cada banda que alcanza el valor, con el color de su estado
+    expect(html.match(/<rect x="[\d.]+" y="6" width="[\d.]+" height="20" fill="#/g)).toHaveLength(5);
+    expect(html).not.toContain('nutricion-umbral');
+  });
+
+  test('con la medalla a la derecha de la barra y el candado en el umbral de recuperación', () => {
+    const html = htmlPiezaNutricion(plaza({ politica: 'bonanza', enRecuperacion: true, umbralRecuperacion: 40 }), e, []);
+    expect(html.indexOf('raciones-medalla')).toBeGreaterThan(html.indexOf('nutricion-barra'));
+    expect(html).toContain('class="nutricion-umbral" transform="translate(48.80 12)');
   });
 
   test('con otra política sale su medalla; en recuperación, la raya en el umbral; con mortalidad, late', () => {
     const html = htmlPiezaNutricion(plaza({ politica: 'racionamiento', estado: 'hambruna', mortalidad: true, enRecuperacion: true }, { nutricionPoblacion: 0 }), e, []);
     expect(html).toContain('Raciones: Racionamiento');
-    expect(html).toContain('nutricion-umbral" style="left:40%"');
+    expect(html).toContain('class="nutricion-umbral"');
     expect(html).toContain(' muere');
-    expect(html).not.toContain('▼'); // a 0 ya no baja
   });
 
   test('el letrero dice el estado, lo que recorta y la política', () => {

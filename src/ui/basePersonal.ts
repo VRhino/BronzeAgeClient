@@ -19,8 +19,7 @@ import { historialDeAvisos } from './avisos';
 import { fuentesDePago, type PagarCon } from './columnaQuePaga';
 import { htmlEleccion } from './eleccion';
 import type { InformeDeCombate } from './informeCombate';
-import { iconoEnFila } from './iconosTropa';
-import { tropaConColor } from './tropaConColor';
+import { htmlFlechasDeOrden, tropaConColor } from './tropaConColor';
 import { chipsDeCoste } from './juegoVisual';
 import { chipLiderazgo } from './liderazgo';
 import { estadoCliente } from './estadoCliente';
@@ -294,16 +293,19 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
     const cedida = reposicionCedida(p, s);
     const botonCedida = cedida && t
       ? `<button class="btn-primary base-reponer" type="button" data-base-reponer-cedida="${e(s.id)}"${cedida.llega ? '' : ' disabled title="Tu almacén personal no llega."'}>Reponer ${tope - s.cantidad} <span class="recl-costes">${Object.entries(cedida.coste).map(([r, n]) => `<span class="obra-coste${(p.heroe.almacenPersonal?.[r] ?? 0) < n ? ' falta' : ''}">${RECURSO_ICONO[r] ?? '📦'}${Math.floor(n)}</span>`).join('')}</span></button>` : '';
+    // La carta de la escuadra como placa (Víctor, 2026-12-14, opción B): el cuadro de rareza grande con las flechas del orden debajo (el orden se lee
+    // por el sitio, sin número) y, a su derecha, los datos con su letrero; la prestada lleva la cinta en el cuadro.
     return `<li class="base-escuadra${s.cantidad < tope ? ' mermada' : ''}">
-      <span class="base-orden"><button class="btn-secondary" type="button" data-base-mover="${i}" data-dir="-1" aria-label="Subir ${e(s.nombre)}"${i === 0 ? ' disabled' : ''}>↑</button><button class="btn-secondary" type="button" data-base-mover="${i}" data-dir="1" aria-label="Bajar ${e(s.nombre)}"${i === escuadras.length - 1 ? ' disabled' : ''}>↓</button></span>
-      ${iconoEnFila(s.tropaId)}
+      <div class="base-esc-izq">${tropaConColor(s.tropaId, { lado: 56, prestada: Boolean(s.prestada) })}${htmlFlechasDeOrden('data-base-mover', i, escuadras.length, s.nombre, e)}</div>
       <div class="base-escuadra-cuerpo">
-        <strong>${tropaConColor(s.tropaId, { nombre: s.nombre })} ${chipLiderazgo(s)}${s.prestada ? ' <em class="heroe-marca">prestada</em>' : ''}${s.enGuarnicion ? ' <em class="heroe-marca">en guarnición</em>' : ''}${defiende ? ' <em class="heroe-marca">defiende</em>' : ''}</strong>
-        <span class="base-hombres"><span class="obra-barra"><i style="width:${pct}%"></i></span><b>${s.cantidad}/${tope}</b> hombres · moral ${Math.round(s.moral)}</span>
-        <span class="base-esc-progreso">${htmlExperienciaEscuadra(s)}${htmlSelectorFormacion(s, permitidas, e)}</span>
-        <span class="base-sitio">📍 ${e(dondeEstaLaEscuadra(p, s))}</span>
+        <div class="base-esc-cab">${tropaConColor(s.tropaId, { nombre: s.nombre })} ${chipLiderazgo(s)}${s.enGuarnicion ? '<em class="base-marca">en guarnición</em>' : ''}${defiende ? '<em class="base-marca">defiende</em>' : ''}</div>
+        <div class="base-esc-datos">
+          <span class="base-dato"><small>Hombres</small><span class="base-hombres"><span class="obra-barra"><i style="width:${pct}%"></i></span><b>${s.cantidad}/${tope}</b></span></span>
+          <span class="base-dato"><small>Moral</small><b>${Math.round(s.moral)}</b></span>
+          <span class="base-dato"><small>Nivel</small>${htmlExperienciaEscuadra(s)}</span>
+        </div>
+        <div class="base-esc-pie"><span class="base-sitio">📍 ${e(dondeEstaLaEscuadra(p, s))}</span>${htmlSelectorFormacion(s, permitidas, e)}<span class="base-escuadra-acciones">${boton}${botonCedida}${guarnicion}</span></div>
       </div>
-      <div class="base-escuadra-acciones">${boton}${botonCedida}${guarnicion}</div>
     </li>`;
   }).join('');
   return `${cabecera}${botonPrestadas}<ol class="base-escuadras">${filas}</ol><p class="faction-error" data-campo="error-base" role="alert"></p>`;

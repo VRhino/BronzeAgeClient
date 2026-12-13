@@ -14,7 +14,6 @@ import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { CampamentoMercenarios, Escuadron } from '../tiposDominio';
 import { confirmar } from './dialogo';
 import { htmlEleccion } from './eleccion';
-import { iconoEnFila } from './iconosTropa';
 import { tropaConColor } from './tropaConColor';
 import { cablearTablonMercenarios, htmlTablonMercenarios } from './mercenarios';
 
@@ -96,7 +95,7 @@ function dondeEstaLaEscuadra(s: Escuadron, p: ProyeccionJugador): string {
 }
 
 function filaEscuadra(s: Escuadron, p: ProyeccionJugador): string {
-  return `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}</div><span>${s.cantidad} hombres · ${dondeEstaLaEscuadra(s, p)}${s.prestada ? ' · prestada' : ''}</span></div></div>`;
+  return `<div class="mapa-lista-item con-tropa">${tropaConColor(s.tropaId, { lado: 26, prestada: Boolean(s.prestada) })}<div><div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}</div><span>${s.cantidad} hombres · ${dondeEstaLaEscuadra(s, p)}</span></div></div>`;
 }
 
 function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): string {

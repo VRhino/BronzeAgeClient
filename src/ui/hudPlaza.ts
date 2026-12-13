@@ -1,7 +1,7 @@
-// El HUD de la plaza en 3D tras «rehacer la interfaz de asentamiento» (Víctor, 2026-11-02). Arriba al centro (desde 0.111.0; antes abajo), una barra en tres placas separadas:
-// Población (total y clases, que antes iban en el Resumen), Almacén (hasta 8 recursos elegidos; un clic abre su ventana) y Estado (mantenimiento y nutrición, los medidores del
-// Resumen). Arriba a la izquierda, el blasón: el lápiz para cambiar el nombre, la casa (resides aquí o no), la corona (capital) y el medallón
-// del nivel, que abre la subida. Debajo del blasón, las obras en marcha. Abajo, el riel de iconos de las ventanas de la
+// El HUD de la plaza en 3D tras «rehacer la interfaz de asentamiento» (Víctor, 2026-11-02). Arriba al centro (desde 0.111.0; antes abajo), una sola barra con las placas
+// separadas por una raya fina y sin letreros (Víctor, 2026-12-13): Almacén (hasta 8 recursos elegidos; un clic abre su ventana), Estado (mantenimiento y nutrición,
+// los medidores del Resumen) y Orden. Arriba a la izquierda, el blasón: el lápiz para cambiar el nombre, la población con su sello y su sarta de cuentas, la casa
+// (resides aquí o no), la corona (capital) y el medallón del nivel, que abre la subida. Debajo del blasón, las obras en marcha. Abajo, el riel de iconos de las ventanas de la
 // plaza (0.104.0). Arriba al centro, la franja de la ocupación militar. Aquí está el HTML y su cableado; quien lo pinta y ejecuta los comandos es `main.ts`.
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, ObraDeMapa } from '../tiposDominio';
@@ -10,6 +10,7 @@ import { iconoEdificio } from './iconosEdificio';
 import { ahora, barraAvance, cuentaAtras, medallonNivel, miles, tonoDe, type Tono } from './juegoVisual';
 import { avanceDeObra, colaDeObras } from './panelObras';
 import { poblacionDePlaza } from './panelCentro';
+import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimientoPoblacion';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip } from './tipsPlaza';
 import { lineaDeNutricion } from './consumoPausado';
@@ -20,7 +21,7 @@ import { htmlGravedad } from './incidentes';
 
 type Escapar = (valor: string) => string;
 
-// ---------------------------------------------------------------- la barra de Población, Almacén y Estado (arriba al centro)
+// ---------------------------------------------------------------- la barra de Almacén, Estado y Orden (arriba al centro)
 
 /** Una pieza de la barra: icono, cifra y barrita de llenado; al pasar, un letrero con el nombre y el detalle (una línea por elemento). */
 export function pieza(icono: string, cifra: string, llenado: number, nombre: string, detalle: string[], clase: string, esc: Escapar): string {
@@ -29,9 +30,9 @@ export function pieza(icono: string, cifra: string, llenado: number, nombre: str
     + `<span class="asent-recurso-icono" aria-hidden="true">${icono}</span>${cifra}<span class="asent-recurso-barra" style="--llenado:${pct.toFixed(1)}%"></span></span>`;
 }
 
-/** Una placa de la barra, con su letrero encima. `extra`: atributos más (la del Almacén se pulsa). */
+/** Una placa de la barra (sin letrero: `titulo` es solo su nombre para quien no la ve). `extra`: atributos más (la del Almacén se pulsa). */
 export function grupo(clase: string, titulo: string, piezas: string, extra = ''): string {
-  return `<section class="asent-pie-grupo asent-pie-${clase}" aria-label="${titulo}"${extra}><span class="asent-pie-titulo">${titulo}</span><div class="asent-pie-piezas">${piezas}</div></section>`;
+  return `<section class="asent-pie-grupo asent-pie-${clase}" aria-label="${titulo}"${extra}><div class="asent-pie-piezas">${piezas}</div></section>`;
 }
 
 // ---------------------------------------------------------------- qué recursos van en la barra
@@ -39,7 +40,7 @@ export function grupo(clase: string, titulo: string, piezas: string, extra = '')
 /** Cuántos recursos caben en la placa del Almacén (Víctor, 2026-11-03). */
 export const MAX_BARRA_ALMACEN = 8;
 
-/** La barra de Población, Almacén y Estado va arriba al centro (Víctor, 2026-11-03), junto al blasón y a la izquierda de los botones del jugador,
+/** La barra de Almacén, Estado y Orden va arriba al centro (Víctor, 2026-11-03), junto al blasón y a la izquierda de los botones del jugador,
  * y su alto cambia (en pantallas medianas pasa a dos o tres filas). Se mide y se deja en la raíz (los avisos flotantes cuelgan del body):
  * `--pie-fin`, dónde acaba por abajo (o la barra del jugador, si no hay), para que las ventanas, la franja de ocupación y los avisos se pongan
  * debajo; y `--botones-ancho`, lo que ocupan a la derecha los botones del jugador, hasta donde llega la barra. */
@@ -139,8 +140,8 @@ export function alternarRecursoDeLaBarra(a: Asentamiento, recurso: string): bool
 //   raya clara     hasta dónde cabe ahora (las Viviendas para pesants y artesanos, el Palacio para la nobleza; en 👥, el menor del sitio y el techo)
 //   rombo dorado   lo que pide el nivel siguiente; si la raya queda antes que el rombo, el tramo entre los dos va rayado en rojo
 //   tramo oscuro   en 👥, del límite de ahora al techo del nivel: lo que el nivel deja y no cabe
-// Sin sitio, la Vivienda con un «+» late junto a la cifra (un clic abre Construcción con ella marcada) y una flecha dice si la gente llega (▲),
-// se va (▼) o está parada por falta de sitio (⏸). El ritmo no lo manda el motor: se mira de una proyección a otra.
+// Sin sitio, la Vivienda con un «+» junto a la cifra y una flecha dice si la gente llega (▲), se va (▼) o está parada por falta de sitio (⏸). El ritmo no lo
+// manda el motor: se mira de una proyección a otra. Ya no va en la barra de arriba (la población está en el blasón); queda en la pestaña de la Facción.
 
 /** Lo último que se vio de cada clase de cada plaza, para la flecha: el valor, hacia dónde cambió la última vez y cuándo. */
 const vistoPob = new Map<string, { valor: number; dir: 1 | -1 | 0; en: number }>();
@@ -179,9 +180,9 @@ export function faltaVivienda(a: Asentamiento): boolean {
 }
 
 /** Población: el total contra lo que cabe ahora y el techo del nivel y, tras una raya, cada clase contra su sitio y lo que pide el nivel
- * siguiente. `construir`: quien mira puede poner obras (el «+» de la Vivienda se pulsa). */
-export function htmlPoblacionPie(a: Asentamiento, esc: Escapar, alCargar?: () => void, o: { construir?: boolean } = {}): string {
-  const pob = poblacionDePlaza(a, alCargar);
+ * siguiente. */
+export function htmlPoblacionPie(a: Asentamiento, esc: Escapar): string {
+  const pob = poblacionDePlaza(a);
   if (!pob) return '';
   const { techo } = pob;
   const sitioTotal = pob.clases.every((c) => c.sitio !== null) ? pob.clases.reduce((t, c) => t + (c.sitio ?? 0), 0) : null;
@@ -196,11 +197,7 @@ export function htmlPoblacionPie(a: Asentamiento, esc: Escapar, alCargar?: () =>
     const sinSitio = c.sitio !== null && (c.vivienda ? c.tiene >= c.sitio * 0.95 : c.sitio > 0 && c.tiene >= c.sitio * 0.95);
     const escalaC = Math.max(c.tiene, c.sitio ?? 0, c.meta ?? 0, 1);
     const flecha = flechaPob(`${a.id}:${c.nombre}`, c.tiene, sinSitio);
-    const mas = sinSitio && c.vivienda
-      ? (o.construir
-        ? `<button type="button" class="pob-vivienda" data-pedir-vivienda aria-label="Construir una Vivienda">${iconoEdificio('vivienda', 16)}<b>+</b></button>`
-        : `<span class="pob-vivienda" aria-hidden="true">${iconoEdificio('vivienda', 16)}<b>+</b></span>`)
-      : '';
+    const mas = sinSitio && c.vivienda ? `<span class="pob-vivienda" aria-hidden="true">${iconoEdificio('vivienda', 16)}<b>+</b></span>` : '';
     return `<span class="asent-recurso pob-pieza${sinSitio ? ' lleno' : ''}" data-nombre="${esc(c.nombre)}" data-detalle="${[
       c.sitio !== null ? `${miles(c.tiene)} de ${miles(c.sitio)} que caben` : miles(c.tiene),
       ...(c.meta ? [`El nivel ${pob.nivelMeta} pide ${miles(c.meta)}`] : []),
@@ -328,9 +325,10 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): str
   return piezas ? grupo('estado', 'Estado', piezas, abrir ? ' data-abrir-estado role="button" tabindex="0" title="Abrir el Estado"' : '') : '';
 }
 
-/** Las placas de la barra, cada una solo si tiene algo (de una plaza ajena no llegan ni la población ni los medidores ni el almacén ni el orden). */
-export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, alCargar?: () => void, o: { construir?: boolean } = {}): string {
-  return htmlPoblacionPie(a, esc, alCargar, o) + htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true) + htmlPlacaOrden(a);
+/** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden). */
+export function htmlPieDePlaza(a: Asentamiento, esc: Escapar): string {
+  const placas = htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true) + htmlPlacaOrden(a);
+  return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 
 // ---------------------------------------------------------------- el blasón
@@ -354,12 +352,57 @@ export interface BlasonHud {
   abierto: 'residencia' | 'capital' | null;
   /** El medallón abre la subida de nivel (plaza de tu Facción); `listo`, se puede pedir ya y brilla. */
   ascenso: 'listo' | 'abrir' | null;
+  /** La línea de la población, bajo la Facción; `null` si no llega (plaza ajena). */
+  poblacion: PoblacionBlason | null;
+}
+
+/** Lo que enseña la línea de población del blasón: las almas, el sitio que hay en las casas (`null` sin el catálogo: sin sarta), lo que pasa y su letrero. */
+export interface PoblacionBlason { total: number; caben: number | null; tendencia: MovimientoPob['tendencia']; sello: string }
+
+/** La población del blasón con lo que le pasa, o `null` si no llega la población de la plaza o aún no han llegado las reglas (`alCargar` repinta cuando lleguen). */
+export function poblacionDelBlason(a: Asentamiento, alCargar?: () => void): PoblacionBlason | null {
+  const pob = poblacionDePlaza(a, alCargar);
+  const mov = movimientoDePoblacion(a, alCargar);
+  if (!pob || !mov) return null;
+  const caben = pob.clases.every((c) => c.sitio !== null) ? pob.clases.reduce((t, c) => t + (c.sitio ?? 0), 0) : null;
+  const sello = mov.tendencia === 'sube' ? `Crece ${textoRitmo(mov.total)} almas por minuto` : mov.tendencia === 'baja' ? `Baja ${textoRitmo(mov.total)} almas por minuto` : `No crece: ${mov.motivo}`;
+  return { total: pob.total, caben, tendencia: mov.tendencia, sello };
 }
 
 const CASA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>';
 const CORONA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18 3 7l5 4 4-6 4 6 5-4-1 11Z"/><path d="M4 21h16"/></svg>';
 
-/** El blasón: escudo con el medallón del nivel, el nombre (con su lápiz, o el campo para cambiarlo), la Facción y, a la derecha, casa y corona. */
+// La figura Ψ micénica (brazos alzados, cabeza con gorro y pie de columna), fundida en bronce, y los sellos de lo que pasa con la población.
+const FIGURA_PSI = '<svg class="asent-blason-figura" viewBox="0 0 20 24" width="16" height="19" aria-hidden="true"><defs><linearGradient id="pob-bronce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5dc9a"/><stop offset=".5" stop-color="#c9973a"/><stop offset="1" stop-color="#7a5418"/></linearGradient></defs>'
+  + '<path d="M3.2 2.6q.6 5.6 5.4 6.8M16.8 2.6q-.6 5.6-5.4 6.8" stroke="#2a1608" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="M3.2 2.6q.6 5.6 5.4 6.8M16.8 2.6q-.6 5.6-5.4 6.8" stroke="url(#pob-bronce)" stroke-width="2.2" stroke-linecap="round" fill="none"/>'
+  + '<path d="M8.6 2.2h2.8v1.4H8.6z" fill="url(#pob-bronce)" stroke="#2a1608" stroke-width=".7" stroke-linejoin="round"/><circle cx="10" cy="5.2" r="1.9" fill="url(#pob-bronce)" stroke="#2a1608" stroke-width=".7" stroke-linejoin="round"/>'
+  + '<path d="M8.2 7.8h3.6l1 13.2H7.2z" fill="url(#pob-bronce)" stroke="#2a1608" stroke-width=".7" stroke-linejoin="round"/><ellipse cx="10" cy="21.6" rx="3.8" ry="1.3" fill="url(#pob-bronce)" stroke="#2a1608" stroke-width=".7" stroke-linejoin="round"/><path d="M8.4 11h3.2M8.2 13.4h3.6" stroke="#2a1608" stroke-width=".55"/></svg>';
+const SELLO_POBLACION: Record<PoblacionBlason['tendencia'], string> = {
+  sube: '<svg viewBox="0 0 14 12" width="12" height="11" aria-hidden="true"><path d="M7 1 L13 11 H1 Z" fill="#7fcf6a" stroke="#14300c" stroke-width="1"/></svg>',
+  quieta: '<svg viewBox="0 0 16 14" width="13" height="12" aria-hidden="true"><path d="M8 1 L15 13 H1 Z" fill="#dcae3c" stroke="#3a2808" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 5v4" stroke="#2a1a08" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11" r="1" fill="#2a1a08"/></svg>',
+  baja: '<svg viewBox="0 0 14 12" width="12" height="11" aria-hidden="true"><path d="M7 11 L13 1 H1 Z" fill="#e2675a" stroke="#3a0c08" stroke-width="1"/></svg>',
+};
+
+/** La sarta de cuentas: llenas, la gente; huecas, el sitio libre en las casas; más tenues, lo que queda pasado el sitio. */
+const CUENTAS = 20;
+function htmlSarta(total: number, caben: number): string {
+  // cada cuenta vale lo mismo, redondeado a 50 para que la sarta no baile de un repintado a otro
+  const valor = Math.max(50, Math.ceil(caben * 1.15 / CUENTAS / 50) * 50);
+  return Array.from({ length: CUENTAS }, (_, i) => {
+    const hasta = (i + 1) * valor;
+    return `<i${hasta <= total + valor / 2 ? ' class="ll"' : hasta > caben ? ' class="ce"' : ''}></i>`;
+  }).join('');
+}
+
+/** La línea de población del blasón: la figura, las almas, el sello de lo que pasa y la sarta. Un botón: abre la pestaña Población. */
+function htmlPoblacionBlason(p: PoblacionBlason, esc: Escapar): string {
+  const sarta = p.caben === null ? '' : `<span class="asent-blason-sarta" title="${esc(`${miles(p.total)} de ${miles(p.caben)} que caben en las casas`)}">${htmlSarta(p.total, p.caben)}</span>`;
+  return `<button type="button" class="asent-blason-pob" data-abrir-poblacion title="Población: abrir el detalle" aria-label="${esc(`Población: ${miles(p.total)} ${p.total === 1 ? 'alma' : 'almas'}. ${p.sello}`)}">`
+    + `<span class="asent-blason-pob-fila">${FIGURA_PSI}<b>${miles(p.total)}</b><small>${p.total === 1 ? 'alma' : 'almas'}</small>`
+    + `<span class="asent-blason-sello ${p.tendencia}" title="${esc(p.sello)}">${SELLO_POBLACION[p.tendencia]}</span></span>${sarta}</button>`;
+}
+
+/** El blasón: escudo con el medallón del nivel, el nombre (con su lápiz, o el campo para cambiarlo), la Facción, la población y, a la derecha, casa y corona. */
 export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
   const opera = b.nivelActual !== undefined && b.nivelActual !== b.nivel
     ? `<small class="asent-blason-opera" title="Por el mantenimiento, funciona como una plaza de nivel ${b.nivelActual}">rinde como ${b.nivelActual}</small>` : '';
@@ -375,14 +418,13 @@ export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
   ].join('');
   const medallon = medallonNivel(b.nivel, '', `Plaza de nivel ${b.nivel}`);
   const titulo = b.ascenso === 'listo' ? `Plaza de nivel ${b.nivel}: ya puede subir a nivel ${b.nivel + 1}` : `Plaza de nivel ${b.nivel}: subir de nivel`;
-  return `<span class="asent-blason-escudo">${b.escudo}</span>
-    <span class="asent-blason-texto">${nombre}<small>${esc(b.faccion)}</small>${b.rey ? `<small>Rey: ${esc(b.rey)}</small>` : ''}${opera}</span>
-    ${b.ascenso ? `<button type="button" class="asent-blason-medallon${b.ascenso === 'listo' ? ' listo' : ''}" data-ascenso title="${titulo}" aria-label="${titulo}">${medallon}</button>` : `<span class="asent-blason-medallon">${medallon}</span>`}
+  return `<span class="asent-blason-escudo">${b.escudo}${b.ascenso ? `<button type="button" class="asent-blason-medallon${b.ascenso === 'listo' ? ' listo' : ''}" data-ascenso title="${titulo}" aria-label="${titulo}">${medallon}</button>` : `<span class="asent-blason-medallon">${medallon}</span>`}</span>
+    <span class="asent-blason-texto">${nombre}<small>${esc(b.faccion)}</small>${b.poblacion ? htmlPoblacionBlason(b.poblacion, esc) : ''}${b.rey ? `<small>Rey: ${esc(b.rey)}</small>` : ''}${opera}</span>
     ${iconos ? `<span class="asent-blason-iconos">${iconos}</span>` : ''}`;
 }
 
 /** Qué hace cada cosa del blasón. */
-export interface AccionesBlason { editar: () => void; guardar: (nombre: string) => void; cancelar: () => void; residencia: () => void; capital: () => void; ascenso: () => void }
+export interface AccionesBlason { editar: () => void; guardar: (nombre: string) => void; cancelar: () => void; residencia: () => void; capital: () => void; ascenso: () => void; poblacion: () => void }
 
 export function cablearBlasonHud(el: HTMLElement, x: AccionesBlason): void {
   const campo = el.querySelector<HTMLInputElement>('[data-campo="nombre-plaza"]');
@@ -396,6 +438,7 @@ export function cablearBlasonHud(el: HTMLElement, x: AccionesBlason): void {
   el.querySelector('[data-residencia]')?.addEventListener('click', x.residencia);
   el.querySelector('[data-capital]')?.addEventListener('click', x.capital);
   el.querySelector('[data-ascenso]')?.addEventListener('click', x.ascenso);
+  el.querySelector('[data-abrir-poblacion]')?.addEventListener('click', x.poblacion);
 }
 
 // ---------------------------------------------------------------- ocupación, obras y riel
