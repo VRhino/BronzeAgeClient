@@ -7,8 +7,9 @@
 //    lanzador la asigna, el héroe entra en el servidor de batallas con su token, manda sus bloques contra los bandidos y el motor aplica
 //    el resultado: el campamento cae o aguanta, y la columna queda libre.
 // 2. Un héroe bot hace lo mismo: el relé la resuelve con números sin pasar por el servidor de batallas.
-// 3. Batallas de caravana (§3.10.1), con ejércitos de la administración en Facciones sin plaza: los bandidos emboscan a un ejército humano con
-//    su caravana de fundación (el humano lleva el carro a su círculo y pelea), la misma emboscada acabada en rendición, y un ejército humano
+// 3. Batallas de caravana (§3.10.1), con ejércitos de la administración en Facciones sin plaza: los bandidos saquean a un ejército humano con
+//    su caravana de fundación (desde el motor del 2026-12-13 es el saqueo de una caravana: el humano lleva el carro a su círculo y pelea), el
+//    mismo saqueo en el que el humano intenta rendirse (en un saqueo no hay rendición: se rechaza y la batalla sigue), y un ejército humano
 //    ataca a uno bot que lleva la de fundación. En las tres, el motor acepta el resultado con un objetivo por carro.
 import { describe, expect, test } from 'vitest';
 import { entrar, ErrorDeAcceso, registrar } from '../src/contrato/acceso';
@@ -105,7 +106,7 @@ async function ejercitoDe(admin: Admin, faccion: string, lanceros: number[], jun
   return { s, ejercito: ejercito!, heroe, p };
 }
 
-/** Pone un campamento de bandidos en el camino del ejército y lo hace marchar a través de él: la emboscada abre una batalla de caravana. */
+/** Pone un campamento de bandidos en el camino del ejército y lo hace marchar a través de él: la emboscada abre el saqueo de su caravana. */
 async function emboscar(admin: Admin, s: Sesion, ejercito: string, p: { x: bigint; y: bigint }): Promise<void> {
   // lejos del campamento: nunca hacia él
   for (const d of [10, 15, 20, 30]) for (const [dx, dy] of [[1, 0], [0, 1], [0, -1]]) {
@@ -120,10 +121,11 @@ async function emboscar(admin: Admin, s: Sesion, ejercito: string, p: { x: bigin
 }
 
 /** Juega la batalla de caravana con el token del héroe: dice «listo» y, cada 2 s, lleva sus carros a su círculo de llegada y ataca con todos
- * sus bloques al enemigo más cercano; con `rendirse`, en cuanto empieza vota la rendición. Devuelve el fin y lo que vio. */
+ * sus bloques al enemigo más cercano; con `rendirse`, en cuanto empieza vota la rendición. Devuelve el fin, lo que vio y los rechazos de sus órdenes. */
 async function jugarCaravana(battleId: string, token: string, rendirse = false) {
   const ws = new WebSocket(`${BATALLAS}/batalla/${battleId}`);
   let campo: CampoDeBatalla | null = null, bloques: BloqueVisto[] = [], carros: CarroVisto[] = [], fin: Fin | null = null, n = 0, pasos = 0, enCurso = false;
+  const rechazos: string[] = [];
   const ordenar = (bloques: string[], accion: unknown) => ws.send(JSON.stringify({ v: VERSION, orden: { id: ++n, bloques, accion } }));
   ws.onopen = () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } }));
   ws.onmessage = (e) => {
@@ -133,6 +135,7 @@ async function jugarCaravana(battleId: string, token: string, rendirse = false) 
     if ('campo' in m) ordenar([], { listo: true });
     if ('paso' in m) [bloques, carros, enCurso] = [m.paso.bloques, m.paso.carros, m.paso.fase === 'en_curso'];
     if ('fin' in m) fin = m.fin;
+    if ('respuesta' in m && 'rechazo' in m.respuesta) rechazos.push(m.respuesta.rechazo);
     if (!campo || fin || !enCurso || pasos++ % 8) return;
     if (rendirse) return ordenar([], { rendirse: true });
     const yo = campo.lado, l = campo.llegadas![yo];
@@ -146,7 +149,7 @@ async function jugarCaravana(battleId: string, token: string, rendirse = false) 
   await hasta(() => campo, 30_000, 'el campo');
   const acabada = await hasta(() => fin, 25 * 60_000, 'el final de la batalla');
   ws.close();
-  return { campo: campo!, fin: acabada };
+  return { campo: campo!, fin: acabada, rechazos };
 }
 
 /** El motor aplicó el resultado de la batalla de caravana: el mismo final y un objetivo por carro, con el bando que dijo el servidor. */
@@ -214,28 +217,30 @@ describe.skipIf(!activa)('batallas de punta a punta', () => {
     s.cerrar();
   }, 8 * 60_000);
 
-  test('los bandidos emboscan a un ejército con su caravana de fundación: el humano la defiende y el motor acepta el resultado', async () => {
+  test('los bandidos saquean a un ejército con su caravana de fundación: el humano la defiende y el motor acepta el resultado', async () => {
     const admin = await administracion();
     const { s, ejercito, p } = await ejercitoDe(admin, 'f-1', [25, 25]);
     await admin('dar_caravana_fundacion', { ejercito_id: ejercito });
     await emboscar(admin, s, ejercito, p);
-    const asignada = await hasta(() => asignadaDe(s), 5 * 60_000, 'la emboscada asignada');
+    const asignada = await hasta(() => asignadaDe(s), 5 * 60_000, 'el saqueo asignado');
     const { campo, fin } = await jugarCaravana(asignada.id, asignada.asignacionPropia!.token);
-    expect([campo.tipo, campo.lado, campo.carros.length, campo.carros[0]!.dueno]).toEqual(['caravana', 'defensor', 1, 'defensor']);
+    expect([campo.tipo, campo.lado, campo.carros.length, campo.carros[0]!.dueno]).toEqual(['saqueoCaravana', 'defensor', 1, 'defensor']);
     expect(fin.carros).toHaveLength(1);
     await aplicadaCon(s, asignada.id, fin);
     s.cerrar();
   }, 30 * 60_000);
 
-  test('la misma emboscada con el humano rindiéndose: los bandidos se quedan el carro y el motor acepta la rendición', async () => {
+  test('el mismo saqueo con el humano intentando rendirse: no hay rendición, la batalla sigue hasta su final y el motor la acepta', async () => {
     const admin = await administracion();
     const { s, ejercito, p } = await ejercitoDe(admin, 'f-1', [25, 25]);
     await admin('dar_caravana_fundacion', { ejercito_id: ejercito });
     await emboscar(admin, s, ejercito, p);
-    const asignada = await hasta(() => asignadaDe(s), 5 * 60_000, 'la emboscada asignada');
-    const { fin } = await jugarCaravana(asignada.id, asignada.asignacionPropia!.token, true);
-    expect([fin.ganador, fin.razon, fin.carros.map((c) => c.lado)]).toEqual(['atacante', 'rendicion', ['atacante']]);
-    expect((await aplicadaCon(s, asignada.id, fin)).resultado!.razon).toBe(RazonVictoria.RENDICION);
+    const asignada = await hasta(() => asignadaDe(s), 5 * 60_000, 'el saqueo asignado');
+    const { fin, rechazos } = await jugarCaravana(asignada.id, asignada.asignacionPropia!.token, true);
+    expect(rechazos).toContain('sin_carros');
+    expect(fin.razon).not.toBe('rendicion');
+    expect(fin.carros).toHaveLength(1);
+    expect((await aplicadaCon(s, asignada.id, fin)).resultado!.razon).not.toBe(RazonVictoria.RENDICION);
     s.cerrar();
   }, 15 * 60_000);
 
