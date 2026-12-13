@@ -1,9 +1,11 @@
 import { textoTiempoHasta, velocidadEstimadaDeColumna } from './mundo/tiempoDeMarcha';
+import type { Batalla } from './contrato/gen/bronzeage/v1/battle_pb';
 import { htmlIndicadorVelocidad } from './ui/velocidadColumna';
 import { textoDeEspera, vueltaABase } from './ui/volverABase';
 import {
   ApiError,
   alSesionReemplazada,
+  alBatallaAsignada,
   retomarSesion,
   cargarSesionLocal,
   cerrarSesion,
@@ -42,6 +44,8 @@ import {
   radiosDeVisionDelServidor,
   unirseAPartida,
   mirarMapa,
+  entrarComoAdmin,
+  datosParaAdmin,
   type ProyeccionJugador,
   type RespuestaComando,
 } from './apiCliente';
@@ -3774,8 +3778,54 @@ function mostrarSesionReemplazada(): void {
   });
 }
 
+/** Al asignarse una batalla del héroe, los dos bandos ven 10 s el aviso y entran a la fuerza al acabar (o antes, con el botón). */
+// shortcut: la cuenta empieza cuando este cliente recibe la asignación, no a la vez en los dos; con un instante del motor en la asignación, contar desde él
+const ENTRAR_EN_S = 10;
+function alAsignarBatalla(b: Batalla): void {
+  const ataco = !!b.iniciadaPor && b.iniciadaPor === estadoCliente.proyeccionUltima?.heroeId;
+  avisoDeBatalla(b, ataco ? 'Vas a la batalla' : '¡Te atacan!', 'Entrar en la batalla', ENTRAR_EN_S);
+}
+
+/** El aviso fijo arriba para entrar (o volver) a una batalla en curso; uno a la vez. Con `segundos`, cuenta atrás y entra solo al acabar. */
+// shortcut: el aviso de volver no se quita solo si la batalla acaba sin que entres (al pulsarlo, la vista dice cómo acabó); quitarlo al cerrarse en la proyección
+function avisoDeBatalla(b: Batalla, texto: string, boton: string, segundos = 0): void {
+  document.querySelector('#aviso-batalla')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div id="aviso-batalla" class="login-card" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:950;display:flex;gap:12px;align-items:center;padding:10px 14px">
+    <span>${texto}<span class="aviso-batalla-cuenta"></span></span><button class="btn-primary" type="button">${boton}</button></div>`);
+  const aviso = document.querySelector('#aviso-batalla')!, cuenta = aviso.querySelector('.aviso-batalla-cuenta')!;
+  let quedan = segundos, reloj = 0;
+  const entrar = () => { clearInterval(reloj); aviso.remove(); abrirLaBatalla(b); };
+  aviso.querySelector('button')!.addEventListener('click', entrar);
+  if (!segundos) return;
+  cuenta.textContent = `: entras en ${quedan} s`;
+  reloj = window.setInterval(() => {
+    if (!aviso.isConnected) return clearInterval(reloj);
+    if (--quedan <= 0) return entrar();
+    cuenta.textContent = `: entras en ${quedan} s`;
+  }, 1000);
+}
+
+/** La batalla del héroe, a pantalla completa encima del mapa. Cerrarla a mitad no la para: deja el aviso para volver. El servidor de batallas
+ * es `VITE_BATALLAS` o, sin ella, el mismo host en el 8790. */
+// shortcut: un solo servidor de batallas para todas, no la instancia de la asignación; con Render (fase 4), la de `asignacionPropia.instancia`
+function abrirLaBatalla(b: Batalla): void {
+  if (document.querySelector('#batalla') || !b.ticket) return;
+  document.body.insertAdjacentHTML('beforeend', '<div id="batalla" style="position:fixed;inset:0;z-index:900;background:#000"></div>');
+  const caja = document.querySelector('#batalla') as HTMLElement;
+  void import('./batalla/vista').then(({ abrirBatalla }) => abrirBatalla(caja, {
+    url: import.meta.env.VITE_BATALLAS ?? `ws://${location.hostname}:8790`, battleId: b.id, token: b.asignacionPropia!.token, ticket: b.ticket!,
+    alSalir: (acabada) => {
+      caja.remove();
+      if (!acabada) avisoDeBatalla(b, 'Tu batalla sigue.', 'Volver a la batalla');
+      void refrescarDatosJuego().catch(() => {});
+    },
+  }));
+}
+
 function arrancar(): void {
   montarPanelRendimiento(); // F3: panel de rendimiento (solo mide abierto)
+  // F4: órdenes de administración con otra cuenta; solo de pruebas, fuera del paquete de producción (Víctor, 2026-12-13)
+  if (import.meta.env.DEV) void import('./ui/panelAdmin').then(({ montarPanelAdmin }) => montarPanelAdmin({ entrar: entrarComoAdmin, datos: datosParaAdmin }));
   window.addEventListener('hashchange', enrutar);
   alCargarSigilos(() => { const p = estadoCliente.proyeccionUltima; if (p) void dibujarPantallaSegunModo(p); });
   alEventoTiempoReal(alEventoDelServidor);
@@ -3786,6 +3836,7 @@ function arrancar(): void {
     cancelar: (battleId) => ejecutarYRefrescar('cancelarBatalla', { battleId }), escapar: escaparHtml,
   });
   alSesionReemplazada(mostrarSesionReemplazada);
+  alBatallaAsignada(alAsignarBatalla);
   alCambiarAvisos(() => renderPanelJugador());
   // Cerrar la pestaña o la ventana cierra el socket de presencia (lo haría el navegador, pero así es explícito y también vale al recargar).
   window.addEventListener('pagehide', () => cerrarPresencia());

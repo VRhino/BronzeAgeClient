@@ -3,6 +3,462 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.266.1] — 2026-12-13 · Lo de pruebas se queda en pruebas · motor 2f5a523 (rama claude/project-thread-73tpl2, contrato 0.69.0)
+
+Novedades:
+- La Vía Rápida de Construcción ya no está entre las políticas que puedes promulgar.
+
+Las batallas de caravana pasan a main (decisiones de Víctor, 2026-12-13). La Vía Rápida (`OCULTAS` en `src/ui/panelTesoreria.ts`) y el
+panel de administración F4 (`src/main.ts`, con `import()` dinámico) solo salen con `import.meta.env.DEV` (`npm run dev`): el paquete de
+producción no los lleva. El CHANGELOG deja de repetir números: las entradas 0.261.0–0.261.2 de la rama de las batallas pasan a ir dentro
+de la 0.262.0; las novedades de la 0.264.0, 0.264.1, 0.264.6 y 0.265.0 ya no anuncian al jugador lo que es de pruebas. README: el F4, solo
+con `npm run dev`.
+
+## [0.266.0] — 2026-12-13 · Las batallas de caravana con el saqueo de los bandidos y el levantamiento · motor c7fc60c7 (main 1e325a3b), rama claude/batallas-caravana-sync (contrato 0.69.0)
+
+Novedades:
+- Llega a esta versión el levantamiento de los rebeldes y la plaza tomada, con su retoma.
+- Cuando los bandidos asaltan una caravana se lucha por los carros en el campo de batalla: los carros que se quedan los bandidos se pierden, y los que salvas siguen su camino.
+- La caravana de fundación también se defiende en batalla cuando la asaltan los bandidos.
+- Los avisos del saqueo dicen cuántos carros se han perdido.
+
+Une `main` del cliente (0.261.22) y del motor (1e325a3b, orden público fase 4). El saqueo de caravana de los bandidos (contexto `SaqueoCaravana`)
+abre la batalla de caravana con carros en `servidor-batalla/`: los bandidos van al lado vacío (`bandidosDeLaBatalla`), sin rendición, y con el
+tiempo agotado gana el defensor; `resolverConNumeros` suma su poder a su lado. `src/ui/avisos.ts`: `carrosPerdidos` en los textos del saqueo.
+Contrato regenerado desde `claude/batallas-caravana-sync` c7fc60c7. Pruebas: `batallaCaravana` (el saqueo) y `campamentosYSaqueo` (textos).
+
+## [0.265.0] — 2026-12-13 · Las batallas de caravana junto a todo lo nuevo del juego · motor e84fde7f + main 5c06a8ac, rama claude/batallas-caravana-sync (contrato 0.68.0)
+
+Novedades:
+- Llega a esta versión todo lo nuevo del juego: el orden público de las plazas (con sus campamentos de descontento, la resistencia y la ocupación de pueblos y atalayas), el saqueo de caravanas por los bandidos, retirar un trueque, la caravana que se monta en el taller, las caravanas perdidas en la flota y los mercenarios sin orden.
+- Las batallas de caravana y todo lo de las versiones anteriores siguen igual.
+
+Une `main` del cliente (0.261.0–0.261.21) a la rama de las batallas de caravana (0.264.7). Las entradas de abajo vienen de los dos lados: primero las de la rama (0.264.7 a 0.261.0, batallas) y después las de `main` (0.261.21 a 0.261.0); los números 0.261.0–0.261.2 se repetían porque las dos ramas los usaron por su cuenta (desde la 0.266.1 los de la rama van dentro de la 0.262.0). Contrato regenerado desde el `proto/` de la unión del motor (`claude/batallas-caravana-sync`, aún sin commit), por eso `REVISION` dice `e84fde7f+5c06a8ac`. `src/motor/proyeccion.ts`: las batallas de la proyección salen de `batallaVisible` (de `main`), solo las que están en marcha (de la rama), y los héroes de cada bando cuentan los que se unieron (de la rama). `src/style.css`: los estilos de los dos lados.
+
+## [0.264.7] — 2026-12-12 · Batallas de caravana más cortas y carros a la vista · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- En las batallas de caravana los dos ejércitos empiezan a unos 120 m uno del otro: se llega antes al choque.
+- Un carro o un círculo de llegada ya no aparece dentro del agua o de un acantilado: se coloca en tierra, hacia su bando.
+- Los carros salen en el minimapa de la batalla, del color de su bando y con borde amarillo si se disputan.
+
+`src/batalla/campo/ticket.ts`: en una caravana las placas van a 60 m del centro (`PARAMETROS_CARAVANA`); el generador deja de acortar por debajo de 100 m solo si ya empieza por debajo. `servidor-batalla/batalla.ts`: `alSeco` acerca a su placa los carros y el círculo de llegada que no se pisan, al abrir la sala. `src/batalla/minimapa.ts`: los carros. README: la sección «Batallas en local». `pruebas/batallaPuntaAPunta.test.ts`: la prueba del campamento busca su batalla por su id, no la primera de la lista.
+
+## [0.264.6] — 2026-12-12 · La Vía Rápida de Construcción vuelve a ofrecerse · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- Nada nuevo para el jugador: la Vía Rápida de Construcción solo sale en las partidas de prueba (desde la 0.266.1).
+
+`src/ui/panelTesoreria.ts`: `OCULTAS` queda vacío; el filtro sigue para la próxima que haya que esconder.
+
+## [0.264.5] — 2026-12-12 · El carro de la batalla gira y es el del mapa · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- En las batallas de caravana los carros giran hacia donde van, con el buey delante, y al empezar miran al centro del campo.
+- Los carros de la batalla son los mismos que ves en el mapa, con la lona del color de su bando.
+- Alrededor de cada carro se ve ya el círculo en el que hay que meter soldados para robarlo.
+
+- `src/batalla/vista.ts`: `pintarCarros` nunca entraba en el bloque «se movió», porque la primera distancia es NaN y `NaN > 0.5` es falso:
+  ni el carro giraba ni se dibujaba su aro (desde el 0.263.0). Ahora `!(d <= 0.5)`. `nuevoCarro` usa el carro del mapa
+  (`mundo3d/figuras.ts`, `carro`, ahora exportado y con la lona como parámetro) a 1,5 veces la escala de los soldados.
+
+## [0.264.4] — 2026-12-12 · Los bordes de la batalla, sobre el suelo · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- Los bordes y círculos de la batalla se pintan sobre el suelo: los árboles y lo que haya delante ya los tapan, en vez de verse por encima de todo.
+
+- `src/batalla/vista.ts`: los aros y bordes del suelo (despliegue, llegadas, zona de los carros, aro de cada carro y de cada suministro)
+  dejan `depthTest: false` por `SOBRE_EL_SUELO` (prueban la profundidad sin escribirla, con `polygonOffset` para no parpadear con el relieve).
+  Las barras de los carros y de moral siguen encima de todo.
+
+## [0.264.3] — 2026-12-12 · Despliegue en rectángulo y la zona de los carros a la vista · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- Antes de empezar la batalla colocas tus tropas dentro de un rectángulo delante de tu bandera, en lugar de un círculo.
+- En las batallas de caravana se ve el borde del rectángulo donde salen los carros de cada bando, de su color.
+
+- `servidor-batalla/reglas.ts`: `REGLAS.despliegue` pasa de un radio de 60 m a `{ ancho: 120, fondo: 60 }`; `zonaDeDespliegue` (centrada en
+  la placa, con el eje de huida del bando) y `dentroDe`; `desplegar` recibe la zona. `Batalla.arranques`, el rectángulo de los carros.
+- `servidor-batalla/batalla.ts`: `crearBatalla` calcula el rectángulo de los carros de cada bando (5 m de margen alrededor de sus filas).
+- `servidor-batalla/protocolo.ts`: `Rect`; `CampoDeBatalla.despliegue` es un `Rect` y `CampoDeBatalla.arranques` es nuevo.
+- `src/batalla/vista.ts`: `marcoSobreElCampo` dibuja el borde de un rectángulo pegado al relieve: el de despliegue, en amarillo antes de
+  empezar, y el de los carros de cada bando, de su color, toda la batalla.
+- Pruebas: el despliegue en el rectángulo (también en la esquina, a más de 60 m de la placa) y cada carro dentro del rectángulo de su bando.
+
+## [0.264.2] — 2026-12-12 · Los carros de la batalla, con buey y del color de su dueño · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- En las batallas de caravana el toldo de cada carro es del color del bando que lo tiene, y cambia cuando te lo roban.
+- Los carros avanzan de frente, mirando hacia donde van, y un buey tira de cada uno.
+
+- `src/batalla/vista.ts`: `nuevoCarro` devuelve también el material del toldo, que `pintarCarros` tiñe con `COLOR[dueno]`; el carro gira
+  hacia su último desplazamiento (`atan2` sobre el eje z, que es su eje largo); buey y lanza delante del carro; `carroEn` sube por los padres
+  para que el clic en el buey también elija el carro.
+
+## [0.264.1] — 2026-12-12 · La lista del panel F4 se lee · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- Nada nuevo para el jugador: es un arreglo de una herramienta de pruebas.
+
+- `style.css`: `.panel-admin option` con el fondo oscuro del panel (la lista nativa salía blanca con las letras del pergamino).
+
+## [0.264.0] — 2026-12-12 · Panel de administración (F4) · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- Nada nuevo para el jugador: es una herramienta para probar la partida, que solo sale en las partidas de prueba (desde la 0.266.1).
+
+- `src/ui/panelAdmin.ts`: el panel (combo con los 23 códigos de `administracion`, plantilla JSON de cada uno rellena con tus ids y la
+  posición de tu primer ejército, Enviar y el resultado con los ids creados o el rechazo). Lo que se puede romper (leer el JSON, mandar la
+  orden, el texto del resultado) en `pruebas/panelAdmin.test.ts`.
+- `apiCliente.ts`: `entrarComoAdmin` abre una sesión `CLIENTE_ADMIN_WEB` con otra cuenta y rechaza la tuya (el motor reemplaza la sesión
+  por cuenta, así que echaría tu partida); `datosParaAdmin`, y la cuenta propia por `GET /v1/sesiones/actual` cuando no está en memoria
+  (tras recargar la página). El README lo cuenta en «Uso».
+
+## [0.263.0] — 2026-12-11 · Batallas de caravana: la batalla de carros · motor e84fde7f, rama claude/batallas-caravana (contrato 0.56.0)
+
+Novedades:
+- En las batallas de caravana se pelea por los carros: cada bando los lleva a su círculo de llegada y, si aguantan allí un minuto, quedan a salvo.
+- Para robar un carro rodéalo con tus soldados hasta llenar su barra; con más soldados va más deprisa, y si el enemigo también está, se para.
+- Elige un carro de tu bando con un clic y llévalo con el clic derecho, como a tus tropas.
+- Tu bando puede rendirse: hace falta que lo vote más de la mitad de los jugadores conectados.
+- Una batalla de caravana puede acabar en empate: con todos los carros a salvo o al acabarse el tiempo. Al final ves cuántos carros se queda cada bando.
+- Tus aliados que se unen a mitad aparecen en tu círculo de llegada.
+
+- Contrato regenerado desde el motor e84fde7f (`npm run contrato` con `MOTOR=` la copia de la rama): `CaravanaEnJuego.lado` y `.clase`,
+  `RazonVictoria.RENDICION` y `TODOS_ASEGURADOS`, `BattleResult.empate`.
+- `servidor-batalla/reglas.ts`: los carros (`Carro`, `carrear`): conquista como bandera (30 s con un soldado, hasta 3 veces más rápida con
+  20), parada con los dos bandos, se vacía sin el que la toma, se mueven a 1 m/s sin enemigos en su círculo, se aseguran en 60 s en el
+  círculo de llegada de su bando (la cuenta se para con el enemigo dentro); los de un bando sin humanos los lleva la IA a su círculo.
+  `moverCarro`, `repartoDeCarros` y `final` con empate (todos asegurados o el tiempo en una caravana).
+- `servidor-batalla/batalla.ts`: `carrosDelTicket`; en `crearBatalla`, los carros de cada bando 15 m detrás de su placa (filas de 8 a 5 m)
+  y los círculos de llegada a 40 m del borde; `incorporar` despliega en el círculo de llegada. `resultadoDe` manda un objetivo por carro,
+  `empate` y la razón; fuera el atajo de `carrosPerdidos` y `fraccionCarrosPerdidos`. Con números, una caravana cuenta como exterminio.
+- `servidor-batalla/servidor.ts` y `protocolo.ts`: las órdenes `carro` y `rendirse`, la rendición con la mitad más uno de los conectados del
+  bando, los carros y los votos en cada paso, los círculos en el campo y el `fin` con `ganador: null` y los carros de cada bando. Si se
+  desconecta quien movía un carro, se queda quieto; su voto de rendición se borra.
+- `src/batalla/vista.ts` y `estado.ts`: los carros vivos con su círculo, su barra y su cuenta de asegurar, los círculos de llegada, elegir y
+  mover un carro, el botón y el recuento de la rendición, los avisos de los carros y la pantalla de fin con empate y reparto de carros.
+- Pruebas: `pruebas/batallaCaravana.test.ts` (reglas, resultado, números y la rendición en el servidor) y tres de punta a punta en
+  `pruebas/batallaPuntaAPunta.test.ts` contra el motor de la rama: emboscada defendida, emboscada rendida y ejército contra ejército con
+  la caravana de fundación.
+
+## [0.262.23] — 2026-12-11 · Batallas: los carros perdidos como los lee el motor · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Arreglado: si ganabas el asalto a una caravana, la batalla no se daba por terminada y tu ejército se quedaba bloqueado hasta que se anulaba.
+
+- `servidor-batalla/batalla.ts`: `carrosPerdidos` manda `"5:0"` en vez de `"car-5:0"`, el formato que acepta el validador del motor
+  (el contrato dice el otro). Se adapta el servidor de batallas y no el motor (decisión de Víctor, 2026-12-11); anotado con `shortcut:`.
+
+## [0.262.22] — 2026-12-11 · Batallas: caravanas · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En el asalto a una caravana se ven sus carros en el campo, detrás de los que la defienden.
+
+- `servidor-batalla/batalla.ts`: `carrosPerdidos` nombra, si gana el atacante, los últimos ⌈n × `fraccionCarrosPerdidos`⌉ carros de cada
+  caravana en juego (§3.10), en el `BattleResult` jugado y en el resuelto con números. `DatosDeBatalla` lee la fracción de `/v1/datos`.
+- `src/batalla/vista.ts`: `ponerCarros`, los carros de decorado en fila 25 m detrás de la placa del defensor.
+- Probado contra el motor local (caravana de fundación que vuelve sola, asaltada y ganada): el motor rechaza el resultado con
+  `CarroInexistente("car-5:0")`. Su validador espera `"5:0"` aunque el contrato dice `"car-7:0"`: fallo del motor, anotado con `shortcut:`.
+
+## [0.262.21] — 2026-12-11 · Batallas: el que se desconecta sale con sus mercenarios · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Arreglado: si te desconectabas de una batalla y llevabas mercenarios de tu séquito, ellos se quedaban luchando y tu columna seguía atrapada en la batalla hasta que acababa. Ahora salen contigo, derrotados como tú, y puedes moverte en cuanto vuelves al mapa.
+
+- `servidor-batalla/servidor.ts`: `expulsar` saca también a los participantes con `comandante_id` del desconectado, cada uno con su
+  `SalidaBatalla` derrotada y sus bajas; el motor solo suelta la columna cuando no queda nadie de ella dentro. Fuera `aLaIA` (`reglas.ts`),
+  que se queda sin uso. Prueba en `batallaDosJugadores` (Bea con un mercenario).
+
+## [0.262.20] — 2026-12-11 · Batallas: los aros siguen el terreno · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, el círculo donde colocas tus tropas y los de los puntos de suministro van pegados al suelo y siguen sus cuestas: ya no flotan.
+
+- `src/batalla/vista.ts`: `aroSobreElCampo` sustituye al `RingGeometry` plano del despliegue y de los suministros: cada vértice a la altura
+  del campo bajo él (+0,5 m), con un segmento cada 2 m de borde. El de los suministros cuelga de la escena, no de la casita.
+
+## [0.262.19] — 2026-12-11 · Batallas en el mapa · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Mientras dura una batalla, en el mapa se ve la batalla en su sitio, y no los héroes ni las tropas que luchan dentro. Al acabar, la batalla desaparece y vuelven a verse y a poder moverse.
+- Arreglado: si una batalla se perdía del todo, los héroes se quedaban a la vista en el mapa sin poder moverse durante media hora. Ahora salen de ella al momento, con todas sus tropas y sin heridas.
+
+- `src/motor/proyeccion.ts`: `batallas` ya no va vacío (resto del paso al motor en Rust): las batallas convocando, asignadas o en curso,
+  con su punto, contexto, bandos y `ladoPropio`; las columnas de su `bloqueo_ejercito_ids` no se ven (las ajenas no se listan y las propias
+  llevan `enBatalla`, que saltan `mundo3d/estado.ts` y `render.ts`). Prueba en `pruebas/batallasEnElMapa.test.ts`.
+- `servidor-batalla/rele.ts`: con la batalla perdida manda `salidasSinCastigo` (`batalla.ts`): cada héroe sale desconectado, sin derrota y
+  con sus escuadras enteras, y el motor los suelta en el acto; la batalla se queda en fallida al vencer su plazo (shortcut: el campamento
+  de bandidos sigue apartado hasta entonces).
+
+## [0.262.18] — 2026-12-11 · Batallas: cortes de conexión · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Si se corta la conexión con la batalla, el juego vuelve a intentarlo 5 veces, cada 3 segundos, y sigues donde estabas.
+- Si la batalla se pierde del todo, queda anulada: nadie gana y nadie pierde hombres, y todos vuelven al mapa como estaban.
+- Si solo se te corta a ti y no vuelves en esos intentos, la batalla sigue para los demás y tú sales de ella derrotado: vuelves al mapa herido, con tus tropas y las bajas que llevaran. Los mercenarios de tu séquito siguen luchando solos.
+
+- `src/batalla/vista.ts`: `REINTENTOS` (5) cada `ENTRE_REINTENTOS_MS` (3 s), cada uno con 3 s para que llegue el campo; un error al volver
+  cuenta como fallo; agotados, o con `expulsado` al entrar, la pantalla «Fuera de la batalla».
+- `servidor-batalla/rele.ts`: si pierde el servidor a mitad, reintenta igual con `retomar`; si el servidor ya no la tiene (cierra con
+  `PERDIDA`, 4004) o se agotan, sale sin resultado y el motor la da por fallida al vencer su plazo (shortcut: hasta entonces las columnas
+  siguen apartadas; adelantarlo pide al motor una salida «sin resultado»).
+- `servidor.ts`: tras `SIN_CONEXION_MS` (15 s) sin volver, `expulsar` manda al relé una `SalidaBatalla` (`SALIDA_DESCONEXION`, derrotado,
+  sus escuadras con las bajas de `escuadrasDeLaSalida`), saca sus bloques del campo y da a la IA los de sus mercenarios (`aLaIA`); ya no
+  entra (`EXPULSADO`), no frena el «listo» y el resultado final no le nombra (`salidos` en `bajasPorEscuadra` y `resultadoDe`). El relé
+  reenvía la salida al lanzador (shortcut: sin relé conectado en ese instante, la salida se pierde). Pruebas en `batallaReglas`,
+  `batallaLote` y `batallaDosJugadores`.
+
+## [0.262.17] — 2026-12-11 · Batallas: 10 segundos de aviso y entráis los dos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Cuando atacas a otro jugador, a él le sale «¡Te atacan!» y a ti «Vas a la batalla», con una cuenta atrás de 10 segundos. Al acabar, entráis los dos en la batalla. Con el botón puedes entrar antes.
+- La batalla no empieza antes de tiempo sin el atacado: el «Listo» solo vale cuando los dos estáis dentro y lo habéis dicho. Si no, empieza al acabar la preparación.
+
+- `src/main.ts`: `alAsignarBatalla` muestra a los dos bandos el aviso con cuenta atrás (`ENTRAR_EN_S`, 10 s) y abre la vista al acabar
+  (shortcut: la cuenta empieza al recibir la asignación cada cliente). `servidor-batalla/servidor.ts`: `todosListos` pide a todos los humanos
+  con token dentro y listos; fuera los 30 s de la 0.257.16.
+
+## [0.262.16] — 2026-12-11 · Batallas: se espera al que atacan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Arreglado: si atacabas a otro jugador y decías «Listo», la batalla empezaba sin él. Ahora tiene 30 segundos para entrar. Si entra, la batalla no empieza hasta que los dos digáis «Listo» o se acabe la preparación.
+
+- `servidor-batalla/servidor.ts`: `todosListos`, el «listo» de los que están solo adelanta el comienzo si han entrado todos los humanos con
+  token o han pasado los 30 s para entrar (`ENTRAR_S`) desde que se abrió la preparación; también lo mira el reloj. Lo reproduce
+  `pruebas/batallaDosJugadores.test.ts` (Ana entra sola y dice «listo»).
+
+## [0.262.15] — 2026-12-09 · Batallas, fase 2: dos jugadores frente a frente · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Dos jugadores pueden enfrentarse en la misma batalla, uno en cada bando: cada uno manda solo sus tropas y las dos responden al momento.
+
+- `pruebas/batallaDosJugadores.test.ts` (fase 2): el servidor de batallas de verdad, la prueba de relé y dos clientes, uno por bando y con
+  un mercenario: cada uno ve y manda lo suyo (lo ajeno, `no_es_tuyo`), los dos dicen «listo» y se atacan a la vez. Una orden se ve aplicada
+  en el paso siguiente (por debajo de 600 ms en la prueba, 250 ms de paso).
+
+## [0.262.14] — 2026-12-09 · Batallas, fase 2: «te atacan» y volver a la batalla · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Si te atacan, ya no se abre la batalla de golpe: sale arriba un aviso con «Entrar en la batalla». Si atacas tú, se abre como siempre.
+- En la batalla, el botón «Al mapa» te deja volver al mapa sin pararla. Un aviso con «Volver a la batalla» te lleva de nuevo a ella.
+
+- `src/main.ts` (§4.4): `alAsignarBatalla` abre la vista si `iniciada_por` es tu héroe y, si no, `avisoDeBatalla`, que también sale al
+  cerrar la vista a mitad (shortcut: no se quita solo si la batalla acaba sin que entres). `vista.ts`: el botón y `alSalir(acabada)`.
+
+## [0.262.13] — 2026-12-09 · Batallas, fase 2: los que se unen a mitad · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Si te unes a una batalla ya empezada, tus tropas entran por el borde de tu lado, mirando al centro, y luchan desde ese momento. Si llegas en los últimos 30 segundos, ya no entran.
+
+- `servidor-batalla/batalla.ts` (§3.8): `bloquesNuevos` sale de `crearBatalla` (quién manda, el héroe en su primera escuadra o en su bloque
+  mínimo) e `incorporar` lo usa con lo que aún no está desplegado: en línea a 15 m del borde de su bando. Se va el shortcut de la fase 0.
+- `servidor.ts`: despliega al recibir la incorporación y manda otra vez el campo a quien recibe bloques (un comandante ya dentro y su
+  mercenario); `campoPara`. `vista.ts`: con el campo repetido, la cámara se queda donde está.
+
+## [0.262.12] — 2026-12-09 · Batallas, fase 2: los mercenarios con su comandante · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, los mercenarios de tu séquito que luchan a tu lado los mandas tú, como tus propios bloques. Si no estás en esa batalla, luchan solos.
+
+- `servidor-batalla/batalla.ts` (§3.8): el bloque de un participante con `comandante_id` lo manda su comandante si es un humano de su
+  bando en el ticket; si no, la IA de su bando. Prueba en `pruebas/batallaLote.test.ts`.
+
+## [0.262.11] — 2026-12-09 · Batallas, fase 1: la retirada y el héroe sin soldados · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, el botón «Retirada» (o la tecla R) saca a tus bloques elegidos corriendo por el borde de tu lado. Los que salen se salvan: sus hombres siguen vivos.
+- Si tu héroe llega a una batalla sin soldados, entra él solo: no lucha y solo puede retirarse.
+- Arreglado: cuando un bloque que huía salía del campo, el aviso decía que se rehacía. Ahora avisa de que ha salido del campo.
+
+- `servidor-batalla/reglas.ts`: la orden `{ retirada: true }` (§4.3), que corre hacia el borde de su bando como la huida pero obedeciendo;
+  el bloque sale con el estado `fuera` de siempre (shortcut: sin rodeo ante el agua honda). `Bloque.sinFuerza` (§3.7): no hace daño, no
+  cuenta para ganar y `ordenar` le rechaza todo menos la retirada (`solo_retirada`). Con tipos estrictos en `suministrar`.
+- `batalla.ts`: el héroe humano sin bloque entra con uno mínimo de un hombre, `heroe-<id>`, sin escuadra en el resultado.
+- `protocolo.ts` y `servidor.ts`: la acción, el rechazo y `BloqueVisto.sinFuerza`. `vista.ts`: el botón, la R y el texto del HUD.
+  `estado.ts`: el aviso del que sale del campo.
+
+## [0.262.10] — 2026-12-09 · Batallas, fase 1: minimapa y puntos de suministro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla hay un minimapa arriba a la derecha, con tu lado abajo: el terreno, los bloques de los dos bandos y los puntos de suministro. Un clic en él lleva la cámara allí.
+- Tres puntos de suministro, cada uno una casita con el tejado del color de su dueño: uno junto a tu placa, otro junto a la del enemigo y uno de nadie en el centro. Tus bloques dentro de uno tuyo se curan: un 10 % de su vida por minuto, y recuperan hombres caídos.
+- Los suministros se conquistan: un bloque dentro de uno que no es tuyo, sin enemigos dentro, lo toma en 30 segundos. Si entra el dueño, vuelve a empezar, y con los dos bandos dentro ni se cura ni se toma. Avisa al tomar uno o cuando el enemigo empieza a tomarte el tuyo.
+
+- `servidor-batalla/reglas.ts`: `Suministro` y `suministrar` en `paso`, con la toma de Conquest (`SupplyInteraction.System.cs`: a 0 si está el dueño,
+  parada si hay disputa) pero en 30 s y no en 100 (Víctor: «muy lenta») y la cura que pidió Víctor (10 % de la vida del bloque; el ritmo, por minuto, y el radio, 20 m al
+  centro del bloque, por ajustar jugando). Lo curado se acumula en `curado` hasta un hombre entero.
+- `batalla.ts`: uno en cada placa y otro en medio; `servidor.ts`: los manda en cada paso y quita el del centro si no se pisa.
+  `protocolo.ts`: `SuministroVisto` en `Paso`.
+- `src/batalla/minimapa.ts` (nuevo) y `vista.ts`: el minimapa, las casitas (y no banderas, que serán los puntos de
+  captura) y las líneas del HUD; `estado.ts`: `avisosDeSuministros`.
+- El lote de la decisión 10 no cambia (−12,2 puntos): la IA atacante no usa los suministros.
+
+## [0.262.9] — 2026-12-09 · Batallas, fase 1: cada soldado anda por su cuenta · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, cada soldado camina a su sitio dentro de su bloque: arrancan por filas, se recolocan andando al girar, cambiar de formación o caer compañeros, y se balancean al andar.
+- Las formaciones se distinguen a simple vista: la línea con algún hombre un poco fuera de sitio, la dispersa sin filas, la cuña en punta y el muro y el testudo bien prietos.
+
+- `src/batalla/soldados.ts` (nuevo), con el patrón de Conquest (`Movimiento_Formaciones.md` §2 y §11): `sitios` por formación con un
+  desvío fijo por bloque y sitio; `Tropa` sigue cada sitio con persecución proporcional con tope (×1,25), adelanto de 0,4 s y arranque
+  en onda por filas; `repartir` da a cada uno el sitio libre más cercano y deshace cruces. Caen los de delante. Pruebas en
+  `pruebas/batallaSoldados.test.ts`.
+- `vista.ts`: pinta cada soldado desde su `Tropa`, con su rumbo y el vaivén (shortcut: sin piernas ni golpes). Las separaciones son las
+  de las reglas, no las de Conquest, para que las figuras llenen el rectángulo que lucha (el muro: 0,8 m aquí y 0,65 m allí).
+
+## [0.262.8] — 2026-12-09 · Batallas, fase 1: el agua honda y el acantilado no se pisan · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, el agua honda y los acantilados ya no se pueden cruzar: tus bloques se paran en la orilla o al pie del cortado, y si mandas a uno ahí te avisa.
+
+- `servidor-batalla/reglas.ts` (§3.1, decisión de Víctor «si hace falta»): `Batalla.noSePisa`, una rejilla de celdas, y `pisable`. `ordenar` y
+  `desplegar` rechazan un destino que no se pisa (`no_se_pisa`), y `andar` para el bloque antes de que su centro entre (también al
+  huir). Sin buscar camino: shortcut en `andar`.
+- `servidor.ts`: la rejilla sale de las zonas `honda` y `acantilado` del mismo campo que pinta el cliente. `protocolo.ts` y `vista.ts`:
+  el rechazo nuevo y su texto.
+
+## [0.262.7] — 2026-12-09 · Batallas, fase 1: el lote contra los números y los bloques anchos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Arreglado: en la batalla, un bloque muy ancho al que atacaban de frente por un extremo se llevaba golpes y sustos como si lo pillaran de lado. Ahora solo cuenta como flanco lo que de verdad le llega por el costado.
+
+- `servidor-batalla/reglas.ts`: `ladoTocado` mide el lado contra el rectángulo del bloque (distancias en medios fondos y medios frentes)
+  y no por el ángulo desde el centro: un bloque de 60 hombres (20 de frente) perdía contra los bandidos de nivel 3 y uno de 40 ganaba,
+  porque los que le chocaban de frente contra las alas contaban como flanco (×1,5 y −2 de moral por segundo).
+- `pruebas/batallaLote.test.ts` (nuevo, decisión 10): 336 batallas IA contra IA contra bandidos (4 tropas, 7 tamaños, 3 niveles, 4
+  semillas) frente a `resolverConNumeros`, con las cifras de `pruebas/plaza/datos.json`. Hoy: −12,2 puntos para el atacante en total
+  (el límite es +15). Por tropa: milicia −1,2, lanceros de mimbre +17,9, espadachines de cobre +2,4 y honderos −67,9: solos no luchan
+  cuerpo a cuerpo (decisión 12) y los bandidos los alcanzan, mientras que los números les cuentan todo su poder.
+
+## [0.262.6] — 2026-12-09 · Batallas, fase 1: movimiento suave, moral a la vista y avisos · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, los soldados se mueven suaves, sin saltitos.
+- Encima de cada bloque hay una barra con su moral: verde si está firme, amarilla si vacila y roja si huye. También en la lista de tus bloques.
+- Arriba salen avisos cuando uno de tus bloques vacila, huye, se rehace o cae, y cuando el enemigo huye.
+- Al acabar se ve cómo huye el último bloque antes de la pantalla final, y los bandidos se llaman «Bandidos».
+
+- `src/batalla/estado.ts` (nuevo, §4.4): `entre` interpola posición y rumbo entre los dos últimos pasos (la vista pinta un paso por
+  detrás, cada cuadro) y `avisosDe` saca los avisos de los cambios de estado. Pruebas en `pruebas/batallaEstado.test.ts`.
+- `vista.ts`: un bucle por cuadro para los bloques y las barras de moral (un sprite con su lienzo, que se redibuja si cambia); el HUD y
+  los avisos, en cada paso.
+- `servidor.ts`: manda el último paso antes del `fin`. `batalla.ts`: los bloques de bandidos se llaman «Bandidos».
+
+## [0.262.5] — 2026-12-09 · Batallas, fase 1: despliegas tú · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Antes de empezar la batalla tienes un minuto para colocar tus bloques: elígelos y haz clic derecho donde quieras dentro del círculo amarillo de tu lado.
+- Cuando lo tengas, pulsa «Listo»: si todos los que están en la batalla lo pulsan, empieza sin esperar al minuto.
+
+- `servidor-batalla/reglas.ts` (§3.1): `desplegar` pone el bloque a 60 m o menos de la placa de su bando (`fuera_del_despliegue` si no).
+  `servidor.ts`: durante la espera y la preparación, `mover` despliega (también varios bloques en línea); la acción `listo` y, cuando
+  la dicen todos los conectados, empieza la batalla. La preparación pasa de 15 a 60 s (`PREPARACION_S`). Protocolo: `despliegue` (el radio)
+  en `campo`. `vista.ts`: el círculo de la placa y el botón «Listo» hasta que empieza. La prueba de punta a punta dice «listo» al entrar.
+
+## [0.262.4] — 2026-12-09 · Batallas, fase 1: el aura del héroe · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, tu héroe va con tu primera escuadra, marcada con una estrella. Los bloques de su bando que tiene cerca recuperan el ánimo poco a poco.
+- Si el bloque del héroe sale huyendo, todo su bando se desanima: protégelo.
+
+- `servidor-batalla/reglas.ts` (§3.6, §3.7): `heroe` en el bloque de la primera escuadra de cada héroe (`batalla.ts`). Aura: +1 de
+  moral por segundo, hasta la inicial, a los bloques de su bando a 30 m o menos (también el suyo; se suma a la calma). Al desbandarse el
+  bloque del héroe, −10 (por la disciplina) a los demás de su bando. Protocolo: `heroe` en cada bloque; el HUD lo marca con ★. Aún falta
+  el bloque mínimo del héroe sin soldados, que llega con la retirada.
+
+## [0.262.3] — 2026-12-09 · Batallas, fase 1: las formaciones · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, cada bloque puede cambiar de formación con F1 a F5 o con sus botones: línea, dispersa, muro de escudos, testudo y cuña. Solo salen las que tu escuadra sabe hacer.
+- El muro de escudos para mejor los golpes de frente pero va despacio; el testudo apenas sufre flechas ni piedras; la dispersa sufre menos a distancia y en la pelea; la cuña carga más fuerte.
+- Cambiar de formación lleva 3 segundos y, mientras tanto, el bloque está más expuesto.
+- Al empezar, cada escuadra forma como la tenías elegida en el mapa.
+
+- `servidor-batalla/reglas.ts` (§3.2): `FORMACIONES` con columnas por hombres, separación y efectos (velocidad, bloqueo frontal, tiro y
+  cuerpo a cuerpo recibidos, bonus de carga); `formar` comprueba `formaciones_permitidas` del ticket (sin dueño, las que no piden
+  tecnología) y pone 3 s de `cambiando` (daño recibido ×1,25). `frente`, `fondo` y `combatientes` usan la separación de la formación.
+  `reposo`, `columna` y `cuadro` forman como la línea (marcado con `shortcut:`). La cuña multiplica el bonus de carga ×1,3.
+- `batalla.ts`: cada bloque nace con la `formacion` del ticket y el despliegue usa su frente real.
+- Protocolo: la acción `{ formacion }`, el rechazo `formacion_no_permitida`, `columnas` y `formacion` en cada bloque y `formaciones` (las
+  permitidas de cada bloque tuyo) en `campo`. `vista.ts`: F1-F5 y los botones de los elegidos; las filas de soldados con las columnas reales.
+
+## [0.262.2] — 2026-12-09 · Batallas, fase 1: el tiro · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, los honderos y los arqueros disparan: quietos, al enemigo que les mandes o al más cercano, siempre que esté a su alcance. De cerca aciertan más.
+- Si les mandas atacar desde lejos, se acercan hasta tenerlo a tiro y se paran a disparar. Cada hombre lleva sus disparos contados.
+- Si el enemigo los alcanza, no pelean cuerpo a cuerpo: sácalos antes.
+
+- `servidor-batalla/reglas.ts` (§3.5): `blancoDeTiro` y `danoDeTiro`. Dispara el bloque con `municion` que no está trabado ni con una
+  orden de mover: disparos = soldados × dt / cadencia, por `precision` y por distancia (1 hasta la mitad del alcance, 0,5 en el máximo),
+  por el lado, el bloqueo de frente, el nivel y el día. Cada hombre gasta un disparo por golpe (`tiros`, desde `municion`). Con la orden de
+  atacar se para en cuanto el blanco está a su alcance. Aún sin el ×formación del blanco, que llega con las formaciones. Prueba en
+  `pruebas/batallaReglas.test.ts`.
+
+## [0.262.1] — 2026-12-09 · Batallas, fase 1: salir de un choque se paga · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, puedes sacar a un bloque de una pelea mandándolo a otro sitio, pero los primeros segundos el enemigo le sigue golpeando por la espalda, más fuerte y quitándole más moral. Mejor salir corriendo.
+
+- `servidor-batalla/reglas.ts` (§3.3): una orden que saca a un bloque de un contacto (que no sea seguir atacando al mismo) le pone 3 s de
+  `desengancha`. Mientras dura, los que tenía trabados le dan como por la retaguardia (×2, sin bloqueo, −4 de moral por segundo) aunque ya
+  esté despegado, hasta 5 m. Prueba en `pruebas/batallaReglas.test.ts`.
+
+## [0.262.0] — 2026-12-09 · Batallas, fase 1: correr y cargar · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, con doble clic derecho tus hombres van a la carrera, al doble de deprisa.
+- Si un bloque llega corriendo al choque, carga: golpea más fuerte los primeros segundos y el enemigo se asusta.
+- Los bandidos también cargan cuando te acercas a su campamento.
+
+- `servidor-batalla/reglas.ts`: `correr` en mover y atacar (velocidad ×2,2). Carga si el bloque corrió 12 m en los 4 s antes de tocar a
+  un enemigo nuevo: daño ×1,3 (×2 la caballería) durante 3 s y −10 de moral (por la disciplina) al cargado. Son 12 m y no los 15 de §3.4,
+  porque la infantería corriendo no llega a 15 en 4 s. La IA ataca corriendo. Pruebas en `pruebas/batallaReglas.test.ts`.
+- Protocolo: `correr` opcional en las acciones `mover` y `atacar`; el cliente lo manda con un doble clic derecho (400 ms, 20 px).
+
+### Antes 0.261.2, dentro de la 0.262.0 (fase 0 de las batallas) — 2026-12-09 · En la batalla, varios bloques mandados juntos se ponen en línea · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, si mandas varios bloques a la vez a un punto, ya no se amontonan: forman una línea allí, uno al lado de otro con un hueco entre ellos, sin cruzarse y mirando hacia donde marchaban.
+
+- `servidor-batalla/reglas.ts`: `enLinea` reparte los destinos (perpendicular a la marcha desde el centro de los bloques, 4 m entre
+  uno y otro, ordenados por su posición lateral para que no se crucen, centrada en el punto y dentro del campo), con su prueba en
+  `pruebas/batallaReglas.test.ts`. `servidor.ts` la usa cuando una orden `mover` lleva más de un bloque; un punto fuera del campo sigue
+  rechazándose como antes.
+
+### Antes 0.261.1, dentro de la 0.262.0 (fase 0 de las batallas) — 2026-12-09 · En la batalla, un soldado por cada hombre · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- En la batalla, cada bloque son sus soldados: uno por cada hombre que le queda, con la misma figura que en el mapa, en sus filas y con su abanderado. Al caer hombres, se van las últimas filas; el bloque entero se mueve y gira junto.
+- Debajo de cada bloque hay una mancha de su color (amarilla si lo tienes elegido) que se ve aunque esté entre árboles.
+- Arreglado: la batalla salía oscurecida y no respondía al ratón hasta que acababa.
+
+- `src/batalla/vista.ts`: los bloques se pintan con `soldado()` de `src/mundo3d/figuras.ts` (ahora exportado), instanciados con su `Tropel`
+  (`pintar` acepta cualquier lista con `figuras`), a 1,8 m; la caja de antes queda como huella plana y transparente, que es la que se
+  elige con el clic. La capa del final usaba `hidden` con un `display:grid` en línea que lo pisaba: tapaba la batalla desde el principio
+  (la mesa tiene una regla CSS que la escondía y por eso no se vio). Ahora se enseña con `style.display`.
+
+### Antes 0.261.0, dentro de la 0.262.0 (fase 0 de las batallas) — 2026-12-09 · Batallas contra bandidos en el campo, en local (fase 0) · motor fefe4014 (nucleo 0.91.0, contrato 0.52.0)
+
+Novedades:
+- Al atacar un campamento de bandidos se abre la batalla: el campo del sitio donde estás, con tus tropas y las de los bandidos como bloques. Elige tus bloques con un clic (con Mayús, varios), mándalos a un punto o contra un bloque enemigo con el botón derecho, y páralos con «Alto» o la H.
+- Los bloques pierden hombres y moral al chocar; si la moral cae mucho, huyen. Gana quien deshace al otro; si se acaba el tiempo, aguanta el defensor.
+- Las batallas sin nadie que las mande se resuelven solas, como hasta ahora.
+- De momento solo en una partida local con las batallas en el campo encendidas: es una primera versión, fea a propósito.
+
+- Fase 0 de `docs/Analisis_Batallas_Bandidos.md`, fuera de `main`. El generador y el pintado del campo de la mesa pasan de `pruebas/campo3d/`
+  a `src/batalla/` (`campo/generador.ts`, `vistaCampo.ts` con la clase `Vista3D`); la mesa (`npm run campo3d`) los importa de allí.
+  `src/batalla/campo/ticket.ts`: `recorteDelTicket` y `campoDelTicket` (el campo del `BattleTicket`, o uno llano para los tipos sin recorte).
+- `servidor-batalla/`: las reglas mínimas, puras y con pruebas (`reglas.ts`: mover, contacto, cuerpo a cuerpo, moral, desbandada y final);
+  `batalla.ts` (los bloques del ticket, los bandidos de la plantilla, el resultado y la resolución con números); el relé (`rele.ts`), que
+  arranca el lanzador del motor por configuración; el servidor de batallas (`servidor.ts`, `npm run batallas`), un proceso para todas por
+  `battleId`, con el protocolo JSON de `protocolo.ts`.
+- El cliente abre `src/batalla/vista.ts` a pantalla completa cuando el lanzador asigna una batalla del héroe (`alBatallaAsignada`). El
+  servidor de batallas es `VITE_BATALLAS` o el mismo host en el 8790.
+- `pruebas/batallaPuntaAPunta.test.ts`: la prueba de punta a punta (§4.2) contra motor, lanzador, relé y servidor de batallas en local; solo
+  con `BATALLAS_E2E=1`. Dependencias de desarrollo nuevas: `ws`, `@types/ws` y `tsx`.
+
 ## [0.261.22] — 2026-12-13 · Orden público: levantamiento y plaza tomada · proto 87f6bdaf (contrato de la fase 4), el motor lo cambia a la vez
 
 Novedades:

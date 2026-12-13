@@ -491,9 +491,9 @@ function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
     : c?.case === 'levantamiento' || c?.case === 'retoma' ? contextoDeRebeldes(c)
     : c?.case === 'saqueoCaravana' ? { tipo: 'saqueo_caravana', campamentoId: c.value.campamentoId, nivel: c.value.nivel, origen: ORIGEN_CAMPAMENTO[c.value.origen] ?? 'exterior', caravanaIds: c.value.caravanas.map((x) => x.caravanaId) }
     : { tipo: 'otro' };
-  const bando = (s: typeof t.atacante) => ({ faccionId: s?.faccionId ?? null, heroes: s?.participantes.length ?? 0, capacidadMaxima: s?.capacidadMaxima ?? 0 });
+  const bando = (s: typeof t.atacante, l: 'atacante' | 'defensor') => ({ faccionId: s?.faccionId ?? null, heroes: (s?.participantes.length ?? 0) + b.incorporaciones.filter((i) => LADO[i.lado] === l).length, capacidadMaxima: s?.capacidadMaxima ?? 0 });
   return {
-    battleId: b.id, estado, contexto, punto: punto(b.punto), bandos: { atacante: bando(t.atacante), defensor: bando(t.defensor) },
+    battleId: b.id, estado, contexto, punto: punto(b.punto), bandos: { atacante: bando(t.atacante, 'atacante'), defensor: bando(t.defensor, 'defensor') },
     ladoPropio: LADO[b.ladoPropio ?? 0], ladoParaUnirse: LADO[b.ladoParaUnirse ?? 0], convocatoriaHasta: instante(b.convocatoriaHastaMs), bloqueoCaravanaIds: b.bloqueoCaravanaIds,
   };
 }
@@ -816,7 +816,13 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
   for (const e of [...deAmbito('VISTA:', 'ejercito'), ...deAmbito('FACCION:', 'ejercito'), ...deAmbito('HEROE:', 'ejercito')]) ejercitosTodos.set(e.id, e);
   const esPropio = (e: pb.Ejercito) => (faccionId ? e.faccionId === faccionId : false) || e.participantes.some((p) => p.heroeId === heroeId);
   const ejercitosPropios = [...ejercitosTodos.values()].filter(esPropio);
-  const ejercitosAjenos = [...ejercitosTodos.values()].filter((e) => !esPropio(e) && !e.dentroDe);
+  // las batallas activas del mapa y las columnas que tienen apartadas: mientras dura, se ve la batalla y no ellas
+  const ESTADOS: Partial<Record<EstadoBatalla, d.BatallaVisible['estado']>> = {
+    [EstadoBatalla.BATALLA_CONVOCANDO]: 'convocando', [EstadoBatalla.BATALLA_ASIGNADA]: 'asignada', [EstadoBatalla.BATALLA_EN_CURSO]: 'en_curso',
+  };
+  const batallas = deAmbito('', 'batalla').filter((b) => ESTADOS[b.estado]).flatMap((b) => batallaVisible(b) ?? []);
+  const enBatalla = new Map(deAmbito('', 'batalla').filter((b) => ESTADOS[b.estado]).flatMap((b) => b.bloqueoEjercitoIds.map((e) => [e, b.id] as const)));
+  const ejercitosAjenos = [...ejercitosTodos.values()].filter((e) => !esPropio(e) && !e.dentroDe && !enBatalla.has(e.id));
 
   const caravanasTodas = new Map<string, pb.Caravana>();
   for (const x of [...deAmbito('VISTA:', 'caravana'), ...deAmbito('FACCION:', 'caravana'), ...deAmbito('HEROE:', 'caravana')]) caravanasTodas.set(x.id, x);
@@ -880,7 +886,10 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       : { tamanoCelda: 5, columnas: 0, filas: 0, celdas: '', visibles: '' },
     territorioPorEjercito,
     caravanas: caravanasPropias.map((x) => caravana(x, ahora)),
-    ejercitos: ejercitosPropios.map((e) => ejercito(e, ahora)),
+    ejercitos: ejercitosPropios.map((e) => {
+      const x = ejercito(e, ahora), b = enBatalla.get(e.id);
+      return b ? { ...x, enBatalla: b } : x;
+    }),
     // Los ejércitos que se preparan dentro (`Convocatoria`, la manda el motor a los de la Facción). La tropa de cada integrante solo se
     // detalla si sus escuadras se conocen (las tuyas); de las de otro héroe, su tropa (`tropaIds`, motor 3cfd61e).
     convocatorias: deAmbito('', 'convocatoria').filter((v) => v.lugarId === lugarDelHeroe || v.integrantes.some((i) => i.heroeId === heroeId)).map((v) => {
@@ -1052,7 +1061,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     })(),
     titulos: deAmbito('VISTA:', 'titulo').map((t) => ({ tituloId: t.tituloId, nombre: t.nombre, poseedorId: t.poseedorId, valorMetrica: mil(t.valorMetrica) })),
     trazadoPorAsentamiento,
-    batallas: deAmbito('', 'batalla').flatMap((b) => batallaVisible(b) ?? []),
+    batallas,
   };
   return proyeccion;
 }

@@ -103,3 +103,38 @@ busca en el mismo host, puerto 7878; `VITE_API_BASE=http://<host>:<puerto>` lo a
 
 En `npm run dev`, `?sinNiebla` en la URL quita la niebla del mapa (para mirar el terreno entero) y `sesionBronzeAge` en la consola es la
 sesión, con su almacén.
+
+**F4** abre, solo con `npm run dev` (nunca en producción), el panel de órdenes de administración (`src/ui/panelAdmin.ts`): se entra con una cuenta de administración que no sea
+la tuya (el motor deja una sola sesión por cuenta y cerraría tu partida), se elige la orden, se rellena su JSON (la plantilla ya lleva tus
+ids y la posición de tu primer ejército, en milésimas) y debajo sale lo que contestó el motor. La forma de cada orden está en
+`Docs/Mechanics/Comandos_Parametros.md` del motor. **F3** abre el de rendimiento.
+
+### Batallas en local
+
+Las batallas se juegan en el servidor de batallas de este repo (`servidor-batalla/`), con el motor y su lanzador en local. Hacen falta
+cuatro procesos, cada uno en su terminal (en PowerShell; en el motor se compilan `bronzeage-servidor` y `bronzeage-lanzador`):
+
+```powershell
+# 1. el motor, con las batallas en Unity y un código para dar de alta al lanzador
+$env:BRONZEAGE_BATALLAS_EN_UNITY = '1'; $env:CODIGO_REGISTRO_SERVIDORES = 'srv-local'; <motor>\target\debug\bronzeage-servidor.exe
+# 2. el servidor de batallas (ws://127.0.0.1:8792)
+$env:SECRETO_RELE = 'rele-local'; $env:PUERTO_BATALLAS = '8792'; npm run batallas
+# 3. el lanzador del motor, que arranca el relé de este repo por cada batalla
+$env:LANZADOR_MOTOR = '127.0.0.1:7878'; $env:LANZADOR_NICK = 'lanzador-local'; $env:LANZADOR_CLAVE = 'clave-lanzador-local'
+$env:CODIGO_REGISTRO_SERVIDORES = 'srv-local'; $env:LANZADOR_HOST = 'ws://127.0.0.1:8792'; $env:LANZADOR_PUERTOS = '7801-7810'
+$env:LANZADOR_PROCESO = 'node'; $env:LANZADOR_ARGUMENTOS = '--import tsx <este repo>/servidor-batalla/rele.ts'
+$env:BATALLAS = 'ws://127.0.0.1:8792'; $env:SECRETO_RELE = 'rele-local'; <motor>\target\debug\bronzeage-lanzador.exe
+# 4. el cliente
+npm run dev
+```
+
+`LANZADOR_ARGUMENTOS` se parte por espacios: la ruta del relé no puede llevar ninguno. Cambiar algo de `servidor-batalla/` pide reiniciar
+el servidor de batallas (las batallas abiertas se pierden); al guardar un fichero del cliente, Vite recarga la página y quien esté en una
+batalla sale de ella.
+
+Las pruebas de punta a punta (`pruebas/batallaPuntaAPunta.test.ts`) van contra todo esto levantado, con una cuenta de administración:
+
+```powershell
+$env:BATALLAS_E2E = '1'; $env:BRONZEAGE_URL = 'http://127.0.0.1:7878'; $env:ADMIN_NICK = '<nick>'; $env:ADMIN_CLAVE = '<clave>'
+$env:BATALLAS = 'ws://127.0.0.1:8792'; npx vitest run pruebas/batallaPuntaAPunta.test.ts
+```

@@ -1,0 +1,83 @@
+// Lo que el cliente saca de los pasos del servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.4), puro: los bloques entre los dos
+// últimos pasos, para que se muevan suaves y no a saltos de 250 ms, y los avisos que deja cada paso nuevo.
+import type { BloqueVisto, CarroVisto, Fin, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
+
+/** Un paso tal como llegó: cuándo (ms, `performance.now()`) y sus bloques. */
+export interface Toma {
+  t: number;
+  bloques: BloqueVisto[];
+}
+
+/** Los bloques en el instante `t`, entre la toma de antes y la de ahora: la posición y el rumbo (por el giro más corto) interpolados; lo
+ * demás, lo de ahora. Fuera del intervalo, se queda en el extremo. */
+export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[] {
+  if (!antes || ahora.t <= antes.t) return ahora.bloques;
+  const k = Math.min(1, Math.max(0, (t - antes.t) / (ahora.t - antes.t)));
+  const previo = new Map(antes.bloques.map((b) => [b.id, b]));
+  return ahora.bloques.map((b) => {
+    const p = previo.get(b.id);
+    if (!p) return b;
+    const giro = Math.atan2(Math.sin(b.rumbo - p.rumbo), Math.cos(b.rumbo - p.rumbo));
+    return { ...b, x: p.x + (b.x - p.x) * k, y: p.y + (b.y - p.y) * k, rumbo: p.rumbo + giro * k };
+  });
+}
+
+/** Cómo llama el jugador de `lado` a un suministro: el suyo, el del enemigo o el del centro. */
+export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.id === 'centro' ? 'el suministro del centro' : s.id === lado ? 'tu suministro' : 'el suministro enemigo');
+
+/** Los avisos de los suministros, de un paso al siguiente: el que cambia de dueño y el que el enemigo empieza a tomarte. */
+export function avisosDeSuministros(antes: SuministroVisto[], ahora: SuministroVisto[], lado: Lado): string[] {
+  const previo = new Map(antes.map((s) => [s.id, s])), avisos: string[] = [];
+  for (const s of ahora) {
+    const p = previo.get(s.id), nombre = nombreDelSuministro(s, lado);
+    if (!p) continue;
+    if (s.dueno !== p.dueno) avisos.push(s.dueno === lado ? `Has tomado ${nombre}.` : `El enemigo ha tomado ${nombre}.`);
+    else if (s.tomando && s.tomando !== lado && p.tomando !== s.tomando && s.dueno === lado) avisos.push(`El enemigo está tomando ${nombre}.`);
+  }
+  return avisos;
+}
+
+/** Lo que pasó de un paso al siguiente, para el jugador de `lado`: tus bloques que vacilan, huyen, se rehacen o caen, y los enemigos que huyen. */
+export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado): string[] {
+  const previo = new Map(antes.map((b) => [b.id, b])), avisos: string[] = [];
+  for (const b of ahora) {
+    const p = previo.get(b.id);
+    if (!p || p.estado === b.estado) continue;
+    const quien = `${b.heroe ? '★ ' : ''}${b.nombre}`;
+    if (b.lado !== lado) {
+      if (b.estado === 'desbandada') avisos.push(`¡El enemigo huye! (${quien})`);
+    } else if (b.estado === 'muerto') avisos.push(`${quien} ha caído.`);
+    else if (b.estado === 'fuera') avisos.push(`${quien} ha salido del campo.`);
+    else if (b.estado === 'desbandada') avisos.push(`¡${quien} huye!`);
+    else if (p.estado === 'desbandada') avisos.push(`${quien} se rehace.`);
+    else if (b.estado === 'vacilante') avisos.push(`${quien} vacila.`);
+  }
+  return avisos;
+}
+
+/** Los avisos de los carros (§3.10.1), de un paso al siguiente: el que cambia de manos, el que se asegura y el tuyo que el enemigo empieza a tomar. */
+export function avisosDeCarros(antes: CarroVisto[], ahora: CarroVisto[], lado: Lado): string[] {
+  const previo = new Map(antes.map((c) => [c.id, c])), avisos: string[] = [];
+  for (const c of ahora) {
+    const p = previo.get(c.id);
+    if (!p) continue;
+    if (c.asegurado && !p.asegurado) avisos.push(c.asegurado === lado ? 'Has asegurado un carro.' : 'El enemigo ha asegurado un carro.');
+    else if (c.dueno !== p.dueno) avisos.push(c.dueno === lado ? 'Has tomado un carro.' : 'El enemigo te ha quitado un carro.');
+    else if (c.dueno === lado && c.tomando && !p.tomando) avisos.push('El enemigo está tomando uno de tus carros.');
+  }
+  return avisos;
+}
+
+/** La pantalla de fin para el jugador de `lado`: el título (victoria, derrota o empate), por qué acabó y, en una caravana, cuántos carros se
+ * queda cada bando. */
+export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: string; detalle: string } {
+  const razon = {
+    aniquilacion: 'Un bando quedó deshecho.',
+    tiempo_agotado: f.carros.length ? 'Se acabó el tiempo: cada carro se queda con el último bando que lo controló.' : 'Se acabó el tiempo: el defensor aguanta.',
+    rendicion: f.ganador === lado ? 'El enemigo se rindió.' : 'Tu bando se rindió.',
+    todos_asegurados: 'Todos los carros están asegurados.',
+  }[f.razon];
+  const tuyos = f.carros.filter((c) => c.lado === lado).length;
+  const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';
+  return { titulo: !f.ganador ? 'Empate' : f.ganador === lado ? 'Victoria' : 'Derrota', detalle: `${razon}${carros} Caídos: ${caidos}.` };
+}

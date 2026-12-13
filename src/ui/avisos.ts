@@ -749,13 +749,17 @@ export function textoDeCaravanaPerdida(codigo: string, p: Record<string, unknown
   return `${nombre} se ha perdido: ${causa}.${lleva ? ` Se pierden ${lleva}.` : ''}`;
 }
 
-/** El texto de `bandidos.caravana_saqueada` (el porcentaje en ppm y lo robado en milésimas) y `bandidos.saqueo_rechazado`: la caravana por su nombre, o «Una caravana» si no está a la vista. */
+/** El texto de `bandidos.caravana_saqueada` (el porcentaje en ppm y lo robado en milésimas) y `bandidos.saqueo_rechazado`: la caravana por su nombre, o «Una caravana» si no está a la vista. Tras una batalla
+ * (el saqueo jugado como batalla de caravana, motor del 2026-12-13) trae `carrosPerdidos` en lugar del porcentaje: los carros que se quedaron los bandidos, destruidos. */
 export function textoDeSaqueo(codigo: string, p: Record<string, unknown>): string {
   const c = estadoCliente.proyeccionUltima?.caravanas.find((x) => x.id === p.caravanaId);
   const nombre = c ? nombreDeCaravana(c) : 'Una caravana';
   const bajas = Number(p.bajasEscolta ?? 0);
   const escolta = bajas ? `; caen ${bajas} de su escolta` : '';
-  if (codigo === 'bandidos.saqueo_rechazado') return `La escolta de ${nombre} rechaza el asalto del campamento de nivel ${Number(p.nivel ?? 0)} y el campamento cae${escolta}.`;
+  const carros = p.carrosPerdidos === undefined ? null : Number(p.carrosPerdidos);
+  const perdidos = !carros ? '' : carros === 1 ? 'un carro' : `${carros} carros`;
+  if (codigo === 'bandidos.saqueo_rechazado') return `La escolta de ${nombre} rechaza el asalto del campamento de nivel ${Number(p.nivel ?? 0)} y el campamento cae${perdidos ? `, aunque pierde ${perdidos}` : ''}${escolta}.`;
+  if (carros !== null) return `Los bandidos saquean ${nombre}${perdidos ? ` y destruyen ${perdidos}` : ''}${escolta}.`;
   const robado = Number(p.robado ?? 0) / 1000;
   const pct = Number(p.porcentaje ?? 0) / 10_000;
   return `Los bandidos saquean ${nombre} y se llevan el ${pct} % de la carga${robado > 0 ? ` (${Number.isInteger(robado) ? robado : robado.toFixed(1)})` : ''}${Number(p.directo ?? 0) ? ', sin escolta que la defienda' : escolta}. Sigue su camino.`;

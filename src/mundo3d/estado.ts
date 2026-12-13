@@ -213,7 +213,7 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
     if (faltan > 0) { if (porHeroe.length === 0) porHeroe.push(0); porHeroe[porHeroe.length - 1]! += faltan; }
     return { porHeroe, ejercito: e.tipo === 'ejercito' };
   };
-  const enElMapa = mia && !mia.dentroDe ? mia : undefined;
+  const enElMapa = mia && !mia.dentroDe && !mia.enBatalla ? mia : undefined;
   // el nombre del héroe que lleva una columna: el tuyo de tu ficha, el de otro de su ficha pública (si se ve)
   const conNombre = (heroeId: string | undefined): { heroe?: string } => {
     const nombre = heroeId === undefined ? undefined : heroeId === p.heroeId ? p.heroe?.displayName : p.heroesVisibles?.find((h) => h.heroeId === heroeId)?.displayName;
@@ -222,7 +222,8 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
   const columnas: ColumnaEnVista[] = [];
   // las de la Facción, con su ruta y lo que arrastran; una columna que entró en un lugar no está en el mapa
   for (const e of p.ejercitos) {
-    if (e.dentroDe) continue;
+    // la que entró en un lugar o está en una batalla no está en el mapa (en su lugar se ve la batalla)
+    if (e.dentroDe || e.enBatalla) continue;
     const lleva = new Set(e.caravanasAdjuntasIds ?? []);
     const deFundacion = (c: { id: string; tipo?: string; estado?: string; titularId?: string }) =>
       c.tipo === 'construccion' && (lleva.has(c.id) || (c.estado === 'adjunta' && !!c.titularId && e.participantes.some((x) => x.heroeId === c.titularId)));

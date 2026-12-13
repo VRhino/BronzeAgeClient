@@ -1,0 +1,387 @@
+// Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
+// mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
+import { describe, expect, test } from 'vitest';
+import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+
+const cero = { perforante: 0, cortante: 0, contundente: 0 };
+const MILICIA: Tropa = {
+  id: 'milicia_lanceros', nombre: 'Milicia de lanceros', velocidad: 30, tier: 2, poderBase: 2,
+  combate: { vida: 800, dano: { ...cero, perforante: 64 }, penetracion: cero, defensa: cero, alivio: cero, bloqueo: 0, cadencia: 1.5, alcance: 2 },
+};
+const HONDEROS: Tropa = { ...MILICIA, id: 'honderos', combate: { ...MILICIA.combate, dano: { ...cero, contundente: 126 }, alcance: 30, precision: 30, municion: 30 } };
+
+/** Un bloque de 25 en línea (9 de frente) en (x, y), mirando a `rumbo` (0 = este). */
+function bloque(id: string, lado: 'atacante' | 'defensor', x: number, y: number, rumbo: number, extra: Partial<Bloque> = {}): Bloque {
+  const mando: Mando = lado === 'atacante' ? { humano: 'ana' } : { ia: 'defensor' };
+  return {
+    id, squadId: id, lado, nombre: id, mando, tropa: MILICIA, nivel: 0, x, y, rumbo, columnas: 9, formacion: 'linea', permitidas: ['reposo', 'linea', 'dispersa', 'muro_escudos', 'testudo', 'cuna'], soldados: 25, iniciales: 25, herida: 0,
+    moral: 100, moralInicial: 100, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1, vistos: [], ...extra,
+  };
+}
+
+function batalla(...bloques: Bloque[]): Batalla {
+  return { bloques, t: 0, jugable: 600, duracion: 600, huida: { atacante: { x: -1, y: 0 }, defensor: { x: 1, y: 0 } } };
+}
+
+const correr = (b: Batalla, segundos: number) => {
+  for (let t = 0; t < segundos; t += 0.25) paso(b);
+};
+
+describe('las reglas de la batalla', () => {
+  test('la retirada: corre hacia el borde de su bando y sale del campo; sus hombres siguen vivos', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 200, 0, Math.PI, { mando: { humano: 'bea' } }), b = batalla(a, d);
+    b.jugable = 100;
+    expect(ordenar(b, 'ana', 'a', { retirada: true })).toBeNull();
+    correr(b, 30);
+    expect([a.estado, a.soldados, a.x < -50]).toEqual(['fuera', 25, true]);
+    expect(final(b)).toEqual({ ganador: 'defensor', razon: 'aniquilacion' });
+  });
+
+  test('el héroe sin soldados: solo puede retirarse, no hace daño y no cuenta para ganar', () => {
+    const h = bloque('h', 'atacante', 0, 0, 0, { soldados: 1, iniciales: 1, heroe: 'ana', sinFuerza: true });
+    const d = bloque('d', 'defensor', 4.1, 0, Math.PI), b = batalla(h, d);
+    expect(ordenar(b, 'ana', 'h', { mover: { x: 10, y: 0 } })).toBe('solo_retirada');
+    expect(ordenar(b, 'ana', 'h', { retirada: true })).toBeNull();
+    expect(danoCuerpoACuerpo(h, d, 1)).toBe(0);
+    expect(final(b)).toEqual({ ganador: 'defensor', razon: 'aniquilacion' });
+  });
+
+  test('el suministro: cura un 10 % de la vida por minuto a los suyos, se toma en 30 s y, disputado, ni cura ni se toma', () => {
+    const s = { id: 's', x: 0, y: 0, dueno: 'atacante' as const, progreso: 0, tomando: null, disputado: false };
+    const a = bloque('a', 'atacante', 0, 0, 0, { soldados: 20, iniciales: 25 }), b = batalla(a);
+    b.suministros = [s];
+    correr(b, 60);
+    expect(a.soldados).toBe(22); // 2,5 hombres en un minuto
+    a.soldados = 25;
+    correr(b, 60);
+    expect(a.soldados).toBe(25); // no pasa de los que tenía
+    const d = bloque('d', 'defensor', 10, 0, Math.PI, { mando: { humano: 'bea' } });
+    b.bloques.push(d);
+    a.x = 90; // el atacante se va: el defensor lo toma
+    correr(b, 15);
+    expect([s.tomando, Math.round(s.progreso)]).toEqual(['defensor', 50]);
+    d.x = 5;
+    a.x = 10; // los dos dentro: disputado y parado
+    a.soldados = 20;
+    const p = s.progreso;
+    correr(b, 10);
+    expect([s.disputado, s.progreso, a.soldados]).toEqual([true, 0, 20]); // el dueño dentro lo devuelve a 0
+    a.x = 90;
+    correr(b, 31);
+    expect([s.dueno, s.progreso]).toEqual(['defensor', 0]);
+    expect(p).toBeGreaterThan(0);
+  });
+
+  test('lo que no se pisa: no se manda ahí, y el que va hacia ello se para en la orilla', () => {
+    // una franja de agua honda de x = 20 a x = 40 (celdas de 4 m en un campo de 200)
+    const celdas = new Uint8Array(50 * 50);
+    for (let j = 0; j < 50; j++) for (let i = 30; i < 35; i++) celdas[j * 50 + i] = 1;
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    b.noSePisa = { lado: 200, celda: 4, n: 50, celdas };
+    expect(pisable(b, { x: 30, y: 0 })).toBe(false);
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 30, y: 0 } })).toBe('no_se_pisa');
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 60, y: 0 } })).toBeNull();
+    correr(b, 20);
+    expect(a.x).toBeLessThan(20);
+    expect(a.x).toBeGreaterThan(17);
+    expect(a.orden).toEqual({ quieto: true });
+  });
+
+  test('mover: andando a velocidad/20 m/s, en línea recta, y se para al llegar', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0);
+    const b = batalla(a);
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 30, y: 0 } })).toBeNull();
+    correr(b, 10);
+    expect(a.x).toBeCloseTo(15, 5);
+    correr(b, 20);
+    expect(a.x).toBeCloseTo(30, 5);
+    expect('quieto' in a.orden).toBe(true);
+  });
+
+  test('correr: ×2,2; llegar corriendo 12 m al contacto es una carga (daño ×1,3 tres segundos, −10 de moral al cargado)', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    ordenar(b, 'ana', 'a', { mover: { x: 100, y: 0 }, correr: true });
+    correr(b, 10);
+    expect(a.x).toBeCloseTo(33, 5);
+
+    const choque = (corriendo: boolean) => {
+      const at = bloque('a', 'atacante', 0, 0, 0), de = bloque('d', 'defensor', 40, 0, Math.PI, { mando: { humano: 'beto' } }), bt = batalla(at, de);
+      ordenar(bt, 'ana', 'a', { atacar: 'd', correr: corriendo });
+      while (!trabados(bt, at).length) paso(bt);
+      const vivos = de.soldados * MILICIA.combate.vida - de.herida;
+      correr(bt, 2.75);
+      return { carga: at.carga ?? 0, moral: de.moral, dano: vivos - (de.soldados * MILICIA.combate.vida - de.herida) };
+    };
+    const corriendo = choque(true), andando = choque(false);
+    expect(corriendo.carga).toBeGreaterThan(0);
+    expect(andando.carga).toBe(0);
+    expect(corriendo.moral).toBeLessThanOrEqual(andando.moral - 10); // disciplina del tier 2: ×1; y más bajas por la carga
+    expect(corriendo.dano / andando.dano).toBeCloseTo(1.3, 1);
+  });
+
+  test('desengancharse: los 3 primeros segundos recibe golpes por la retaguardia, aunque ya no esté pegado; luego ya no', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 0, 0, Math.PI, { mando: { humano: 'beto' } }), b = batalla(a, d);
+    d.x = a.x + fondo(a) / 2 + fondo(d) / 2 + 0.5; // pegados de frente
+    expect(trabados(b, a)).toEqual([d]);
+    const vida = () => a.soldados * MILICIA.combate.vida - a.herida;
+    expect(ordenar(b, 'ana', 'a', { mover: { x: -100, y: 0 }, correr: true })).toBeNull();
+    expect(a.desengancha).toBe(3);
+    let antes = vida();
+    paso(b);
+    const primero = antes - vida();
+    const deFrente = danoCuerpoACuerpo(d, { ...a, desengancha: 0 }, 0.25);
+    expect(primero).toBeCloseTo(2 * deFrente / (1 - MILICIA.combate.bloqueo / (MILICIA.combate.bloqueo + 500)), 5); // ×2 y sin bloqueo
+    correr(b, 1.5);
+    expect(distancia(a, d)).toBeGreaterThan(1);
+    antes = vida();
+    paso(b);
+    expect(vida()).toBeLessThan(antes); // ya despegado, le siguen dando
+    correr(b, 2);
+    antes = vida();
+    correr(b, 2);
+    expect(vida()).toBe(antes);
+    // seguir atacando al mismo no es desengancharse
+    const a2 = bloque('a', 'atacante', 0, 0, 0), d2 = bloque('d', 'defensor', fondo(a) + 0.5, 0, Math.PI), b2 = batalla(a2, d2);
+    ordenar(b2, 'ana', 'a', { atacar: 'd' });
+    expect(a2.desengancha).toBe(0);
+  });
+
+  test('las órdenes solo valen para tus bloques, vivos y dentro del campo', () => {
+    const b = batalla(bloque('a', 'atacante', 0, 0, 0), bloque('d', 'defensor', 50, 0, Math.PI));
+    expect(ordenar(b, 'beto', 'a', { quieto: true })).toBe('no_es_tuyo');
+    expect(ordenar(b, 'ana', 'd', { quieto: true })).toBe('no_es_tuyo');
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 400, y: 0 } })).toBe('fuera_del_campo');
+    expect(ordenar(b, 'ana', 'a', { mover: { x: Number.NaN, y: 0 } })).toBe('fuera_del_campo');
+    expect(ordenar(b, 'ana', 'x', { quieto: true })).toBe('no_existe');
+    b.bloques[0]!.estado = 'desbandada';
+    expect(ordenar(b, 'ana', 'a', { quieto: true })).toBe('huyendo');
+  });
+
+  test('contacto: el que se mueve se para a 1 m del enemigo y los dos quedan trabados', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 40, 0, Math.PI, { mando: { ia: 'defensor' }, moral: 100 });
+    const b = batalla(a, d);
+    ordenar(b, 'ana', 'a', { mover: { x: 60, y: 0 } });
+    // el defensor no se mueve si no lo atacan desde lejos: se le quita el radio dejándolo con una orden de alto
+    d.orden = { mover: { x: 40, y: 0 } };
+    correr(b, 30);
+    expect(distancia(a, d)).toBeLessThanOrEqual(1);
+    expect(a.x).toBeLessThan(40);
+    expect(trabados(b, a).map((e) => e.id)).toEqual(['d']);
+  });
+
+  test('el lado: frente hasta 45°, flanco de 45° a 135° y retaguardia después', () => {
+    const d = bloque('d', 'defensor', 0, 0, 0);
+    expect(ladoTocado(d, bloque('a', 'atacante', 10, 1, Math.PI))).toBe('frente');
+    expect(ladoTocado(d, bloque('a', 'atacante', 0, 10, 0))).toBe('flanco');
+    expect(ladoTocado(d, bloque('a', 'atacante', -10, 0, 0))).toBe('retaguardia');
+    // en un bloque ancho (60 hombres, 20 de frente), el que choca de frente contra un ala sigue siendo frente
+    const ancho = bloque('w', 'defensor', 0, 0, 0, { columnas: 20, soldados: 60 });
+    expect(ladoTocado(ancho, bloque('a', 'atacante', 5, 8, Math.PI))).toBe('frente');
+    expect(ladoTocado(ancho, bloque('a', 'atacante', 0, 14, 0))).toBe('flanco');
+  });
+
+  test('cuerpo a cuerpo: 25 milicianos contra 25, de frente, causan unas 0,29 bajas por segundo', () => {
+    // frente con frente: 9 m de contacto, 9 combatientes
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 4.1, 0, Math.PI);
+    expect(distancia(a, d)).toBeLessThanOrEqual(1);
+    expect(combatientes(a, d)).toBe(9);
+    const porSegundo = danoCuerpoACuerpo(a, d, 1) / MILICIA.combate.vida;
+    expect(porSegundo).toBeCloseTo(0.288, 2);
+    // por el flanco, ×1,5; las tropas de tiro no hacen daño cuerpo a cuerpo
+    const flanco = bloque('f', 'atacante', 0, 0, Math.PI / 2), tocado = bloque('t', 'defensor', 0, 8, 0);
+    expect(ladoTocado(tocado, flanco)).toBe('flanco');
+    const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS });
+    expect(danoCuerpoACuerpo(honderos, d, 1)).toBe(0);
+  });
+
+  test('tiro: dispara quieto a su alcance, con acierto por precisión y por distancia, gasta munición y no si está trabado o andando', () => {
+    const h = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS, mando: { humano: 'ana' } });
+    const lejos = (dist: number) => bloque('d', 'defensor', fondo(h) / 2 + dist + fondo(h) / 2, 0, Math.PI, { mando: { humano: 'beto' } });
+    const vida = (x: Bloque) => x.soldados * MILICIA.combate.vida - x.herida;
+    // a 15 m (la mitad del alcance): 25 hombres × 0,25 s / 1,5 × 30 % × 126 de frente
+    let d = lejos(15), b = batalla(h, d);
+    paso(b);
+    expect(25 * 800 - vida(d)).toBeCloseTo((25 * 0.25 / 1.5) * 0.3 * 126, 5);
+    expect(h.tiros).toBeCloseTo(30 - 0.25 / 1.5, 5);
+    // a 30 m, la mitad; a 31, nada
+    const h2 = { ...h, tiros: undefined }; d = lejos(30); b = batalla(h2, d);
+    paso(b);
+    expect(25 * 800 - vida(d)).toBeCloseTo((25 * 0.25 / 1.5) * 0.3 * 126 * 0.5, 5);
+    d = lejos(31); b = batalla({ ...h, tiros: undefined }, d);
+    paso(b);
+    expect(vida(d)).toBe(25 * 800);
+    // sin munición, o andando, no dispara
+    d = lejos(15); b = batalla({ ...h, tiros: 0 }, d);
+    paso(b);
+    expect(vida(d)).toBe(25 * 800);
+    const h3 = { ...h, tiros: undefined }; d = lejos(15); b = batalla(h3, d);
+    ordenar(b, 'ana', 'h', { mover: { x: 0, y: 50 } });
+    paso(b);
+    expect(vida(d)).toBe(25 * 800);
+    // mandado a atacar desde lejos: se acerca hasta su alcance, se para y dispara
+    const h4 = { ...h, tiros: undefined }; d = lejos(80); b = batalla(h4, d);
+    ordenar(b, 'ana', 'h', { atacar: 'd' });
+    correr(b, 60);
+    expect(distancia(h4, d)).toBeLessThanOrEqual(30);
+    expect(distancia(h4, d)).toBeGreaterThan(29);
+    expect(vida(d)).toBeLessThan(25 * 800);
+  });
+
+  test('formaciones: solo las permitidas; cambian el frente y el fondo, la velocidad y el daño recibido, y cambiar cuesta 3 s', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    expect(formar(b, 'ana', 'a', 'cuadro')).toBe('formacion_no_permitida');
+    expect(formar(b, 'beto', 'a', 'testudo')).toBe('no_es_tuyo');
+    expect([frente(a), fondo(a)]).toEqual([9, 3 * 1.2]);
+    expect(formar(b, 'ana', 'a', 'muro_escudos')).toBeNull();
+    expect(a.columnas).toBe(7); // 4 filas: 25 / 4
+    expect(frente(a)).toBeCloseTo(7 * 0.8, 5);
+    expect(fondo(a)).toBeCloseTo(4 * 1.0, 5);
+    expect(a.cambiando).toBe(3);
+    ordenar(b, 'ana', 'a', { mover: { x: 100, y: 0 } });
+    correr(b, 10);
+    expect(a.x).toBeCloseTo(1.5 * 0.6 * 10, 5); // el muro va a ×0,6
+
+    // lo que recibe un bloque según su formación: cuerpo a cuerpo y tiro
+    const golpea = bloque('g', 'defensor', 5, 0, Math.PI, { columnas: 3 }); // estrecho: luchan los mismos con cualquier frente del tocado
+    const recibe = (f: string, extra: Partial<Bloque> = {}) => {
+      const t = bloque('t', 'atacante', 0, 0, 0, extra);
+      t.formacion = f;
+      return danoCuerpoACuerpo(golpea, t, 1) / danoCuerpoACuerpo(golpea, bloque('t', 'atacante', 0, 0, 0), 1);
+    };
+    expect(recibe('testudo')).toBeCloseTo(0.8, 5);
+    expect(recibe('dispersa')).toBeCloseTo(0.7, 5);
+    expect(recibe('linea', { cambiando: 1 })).toBeCloseTo(1.25, 5);
+    const honderos = bloque('h', 'defensor', 15, 0, Math.PI, { tropa: HONDEROS });
+    const tiro = (f: string) => danoDeTiro(honderos, { ...bloque('t', 'atacante', 0, 0, 0), formacion: f }, 1);
+    expect(tiro('testudo') / tiro('linea')).toBeCloseTo(0.2, 5);
+    expect(tiro('dispersa') / tiro('linea')).toBeCloseTo(0.5, 5);
+  });
+
+  test('el héroe: +1 de moral por segundo a los suyos a 30 m, hasta la inicial; si su bloque se desbanda, su bando pierde 10', () => {
+    const conHeroe = bloque('h', 'atacante', 0, 0, 0, { heroe: 'ana' });
+    const cerca = bloque('c', 'atacante', 0, 20, 0, { moral: 80 }), lejos = bloque('l', 'atacante', 0, 60, 0, { moral: 80 });
+    const b = batalla(conHeroe, cerca, lejos, bloque('d', 'defensor', 200, 0, Math.PI, { mando: { humano: 'beto' } }));
+    correr(b, 4);
+    expect(cerca.moral).toBeCloseTo(84, 5);
+    expect(lejos.moral).toBe(80); // por encima del 70 %, la calma no sube
+    correr(b, 30);
+    expect(cerca.moral).toBe(100);
+    conHeroe.moral = 20;
+    paso(b);
+    expect(conHeroe.estado).toBe('desbandada');
+    expect(lejos.moral).toBeCloseTo(70, 5); // tier 2: disciplina ×1
+  });
+
+  test('desplegar: tus bloques, donde quieras en el rectángulo de tu placa (120 m de lado a lado, 60 de fondo)', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a, bloque('d', 'defensor', 100, 0, Math.PI));
+    // el atacante huye hacia −x: el fondo va por x (de −40 a 20) y el ancho por y (de −60 a 60)
+    const zona = zonaDeDespliegue(b, 'atacante', { x: -10, y: 0 });
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 59 }, zona)).toBeNull();
+    expect([a.x, a.y]).toEqual([-10, 59]);
+    // la esquina: a más de 60 m de la placa, pero dentro del rectángulo
+    expect(desplegar(b, 'ana', 'a', { x: -38, y: 58 }, zona)).toBeNull();
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 61 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: 21, y: 0 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: -41, y: 0 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: Number.NaN, y: 0 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'd', { x: -10, y: 0 }, zona)).toBe('no_es_tuyo');
+    expect([a.x, a.y]).toEqual([-38, 58]);
+  });
+
+  test('las bajas: el daño acumulado mata a un soldado por cada `vida` y baja la moral', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 4.1, 0, Math.PI, { herida: 790 });
+    const b = batalla(a, d);
+    paso(b);
+    expect(d.soldados).toBe(24);
+    // −150 × 1/25 por la baja, × la disciplina de tier 2 (1,0)
+    expect(d.moral).toBeCloseTo(94, 5);
+  });
+
+  test('moral: trabado por la retaguardia pierde 4 por segundo, y sin enemigos a 30 m se recupera hasta el 70 %', () => {
+    const d = bloque('d', 'defensor', 0, 0, 0, { tropa: { ...MILICIA, combate: { ...MILICIA.combate, vida: 1e9 } } });
+    const a = bloque('a', 'atacante', -4.1, 0, 0, { tropa: { ...MILICIA, combate: { ...MILICIA.combate, dano: cero } } });
+    const b = batalla(a, d);
+    correr(b, 2);
+    expect(d.moral).toBeCloseTo(92, 5);
+    const solo = bloque('s', 'atacante', 0, 0, 0, { moral: 60 });
+    const b2 = batalla(solo);
+    correr(b2, 20);
+    expect(solo.moral).toBeCloseTo(70, 5);
+  });
+
+  test('desbandada: por debajo de 25 huye hacia su borde, no obedece ni devuelve golpes, y se rehace una sola vez', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0, { moral: 20 });
+    const b = batalla(a, bloque('d', 'defensor', 4.1, 0, Math.PI));
+    paso(b);
+    expect(a.estado).toBe('desbandada');
+    expect(danoCuerpoACuerpo(a, b.bloques[1]!, 1)).toBe(0);
+    expect(ordenar(b, 'ana', 'a', { quieto: true })).toBe('huyendo');
+    const x0 = a.x;
+    correr(b, 4);
+    expect(a.x).toBeLessThan(x0 - 10);
+    // lejos de enemigos, +2 por segundo: a los 40 vuelve a obedecer
+    b.bloques[1]!.x = 500;
+    b.bloques[1]!.estado = 'fuera';
+    correr(b, 20);
+    expect(['firme', 'vacilante']).toContain(a.estado);
+    expect(a.rehecho).toBe(true);
+    a.moral = 10;
+    correr(b, 30);
+    expect(a.estado === 'desbandada' || a.estado === 'fuera').toBe(true);
+  });
+
+  test('salir del campo: el que cruza el borde del área jugable sale, con sus supervivientes', () => {
+    const a = bloque('a', 'atacante', -295, 0, Math.PI, { moral: 10 });
+    const b = batalla(a);
+    correr(b, 3);
+    expect(a.estado).toBe('fuera');
+    expect(a.soldados).toBe(25);
+  });
+
+  test('IA: los bandidos cargan contra el más cercano cuando se acerca a 40 m, y no antes', () => {
+    const d = bloque('d', 'defensor', 0, 0, Math.PI), a = bloque('a', 'atacante', -60, 0, 0);
+    const b = batalla(a, d);
+    paso(b);
+    expect('quieto' in d.orden).toBe(true);
+    a.x = -30;
+    paso(b);
+    expect(d.orden).toEqual({ atacar: 'a', correr: true });
+  });
+
+  test('final: aniquilación cuando a un bando no le queda nada firme ni vacilante; si se acaba el tiempo, gana el defensor', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 100, 0, Math.PI);
+    const b = batalla(a, d);
+    expect(final(b)).toBeNull();
+    b.t = 600;
+    expect(final(b)).toEqual({ ganador: 'defensor', razon: 'tiempo_agotado' });
+    b.t = 0;
+    d.estado = 'desbandada';
+    expect(final(b)).toEqual({ ganador: 'atacante', razon: 'aniquilacion' });
+    a.estado = 'muerto';
+    expect(final(b)).toEqual({ ganador: 'defensor', razon: 'aniquilacion' });
+  });
+
+  test('un choque de igual a igual lo decide la moral en uno o dos minutos', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 4.1, 0, Math.PI, { dia: 0.9 });
+    const b = batalla(a, d);
+    let t = 0;
+    while (!final(b) && t < 300) {
+      paso(b);
+      t += 0.25;
+    }
+    expect(final(b)?.ganador).toBe('atacante');
+    expect(t).toBeGreaterThan(30);
+    expect(t).toBeLessThan(150);
+  });
+  test('varios bloques al mismo punto: en línea, de cara a donde van, sin cruzarse ni pisarse', () => {
+    const a = bloque('a', 'atacante', 0, -10, 0), b = bloque('b', 'atacante', 0, 10, 0), bt = batalla(a, b);
+    const d = enLinea(bt, [b, a], { x: 100, y: 0 });
+    expect(d.get('a')).toEqual({ x: 100, y: -6.5 }); // 9 m de frente cada uno y 4 de hueco, centrados en el punto
+    expect(d.get('b')).toEqual({ x: 100, y: 6.5 });
+    for (const x of [a, b]) ordenar(bt, 'ana', x.id, { mover: d.get(x.id)! });
+    correr(bt, 120);
+    expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(13 - 0.01);
+    expect(enLinea(bt, [a], { x: 400, y: 0 }).get('a')!.x).toBe(299); // dentro del campo
+  });
+
+});

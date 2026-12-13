@@ -1,0 +1,667 @@
+// Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
+// daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
+// servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
+// desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro y la retirada.
+// Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
+import type { EstadoBloque, Lado, Razon, Rect } from './protocolo';
+
+export interface PorTipo {
+  perforante: number;
+  cortante: number;
+  contundente: number;
+}
+/** El bloque `combate` de una tropa (`TROPAS_RECLUTABLES` del motor); `alivio` en %. */
+export interface Combate {
+  vida: number;
+  dano: PorTipo;
+  penetracion: PorTipo;
+  defensa: PorTipo;
+  alivio: PorTipo;
+  bloqueo: number;
+  cadencia: number;
+  alcance: number;
+  /** Solo las de tiro: el % de acierto y los disparos de cada hombre. */
+  precision?: number;
+  municion?: number;
+}
+export interface Tropa {
+  id: string;
+  nombre: string;
+  velocidad: number;
+  tier: number;
+  poderBase: number;
+  combate: Combate;
+}
+
+interface P {
+  x: number;
+  y: number;
+}
+
+/** Quién decide las órdenes del bloque: un humano (sus órdenes; si no está, se queda quieto y devuelve los golpes) o la IA de §3.8. */
+export type Mando = { humano: string } | { ia: 'defensor' | 'atacante' };
+
+export type OrdenDeBloque = { quieto: true } | { mover: P; correr?: boolean } | { atacar: string; correr?: boolean } | { retirada: true };
+
+export interface Bloque {
+  id: string;
+  /** La escuadra del ticket; null en los bandidos de un campamento, que no van en el resultado. */
+  squadId: string | null;
+  lado: Lado;
+  nombre: string;
+  mando: Mando;
+  tropa: Tropa;
+  nivel: number;
+  x: number;
+  y: number;
+  rumbo: number;
+  /** Columnas del frente, fijas: al perder hombres el bloque pierde filas. Se recalculan al cambiar de formación. */
+  columnas: number;
+  /** La familia de formación del motor (`FORMACIONES`: reposo, linea, muro_escudos…) y las que le permite el ticket. */
+  formacion: string;
+  permitidas: string[];
+  /** Los segundos que le quedan de cambiar de formación: recibe un 25 % más de daño. */
+  cambiando?: number;
+  soldados: number;
+  iniciales: number;
+  /** El daño recibido que aún no llega a una baja. */
+  herida: number;
+  /** Lo curado en un suministro que aún no llega a un hombre entero. */
+  curado?: number;
+  moral: number;
+  moralInicial: number;
+  estado: EstadoBloque;
+  /** Ya se rehízo una vez de una desbandada (solo se puede una). */
+  rehecho: boolean;
+  orden: OrdenDeBloque;
+  /** Los enemigos con los que estaba trabado al recibir la orden: con ellos no se para (se desengancha). */
+  ignorar: string[];
+  /** La tirada del día: daño × (1 ± varianza), una por bloque al empezar. */
+  dia: number;
+  /** Los aliados cuya desbandada ya le restó moral. */
+  vistos: string[];
+  /** Los metros corridos en cada uno de los últimos pasos (4 s): si suman 12 al tocar a un enemigo, es una carga (§3.4). */
+  carrera?: number[];
+  /** Los segundos que le quedan del bonus de carga. */
+  carga?: number;
+  /** Los segundos que le quedan de desengancharse: los de `ignorar` le siguen dando, por la retaguardia (§3.3). */
+  desengancha?: number;
+  /** Los disparos que le quedan a cada hombre (las tropas de tiro; empieza en su `municion`). */
+  tiros?: number;
+  /** El héroe que va con este bloque (su primera escuadra, §3.7): da el aura y, si se desbanda, los suyos pierden moral. */
+  heroe?: string;
+  /** El bloque mínimo de un héroe sin soldados vivos en su columna (§3.7): no hace daño, no cuenta para ganar y solo puede retirarse. */
+  sinFuerza?: boolean;
+}
+
+export interface Batalla {
+  bloques: Bloque[];
+  /** Segundos de combate. */
+  t: number;
+  /** El lado del área jugable (m) y la duración máxima (s). */
+  jugable: number;
+  duracion: number;
+  /** Hacia dónde huye cada bando (unitario): hacia el borde de detrás de su placa. */
+  huida: Record<Lado, P>;
+  /** Lo que no se pisa (§3.1): el agua honda y el acantilado del campo del servidor, por celdas de `celda` m desde la esquina (−lado/2,
+   * −lado/2); 1, no se pisa. Sin rejilla, todo se pisa. */
+  noSePisa?: { lado: number; celda: number; n: number; celdas: Uint8Array };
+  /** Los puntos de suministro (como los de Conquest): curan a los bloques de su dueño y se conquistan. */
+  suministros?: Suministro[];
+  /** Solo en una batalla de caravana: sus carros y el centro del círculo de llegada de cada bando. */
+  carros?: Carro[];
+  llegadas?: Record<Lado, P>;
+  /** Y el rectángulo en el que salieron los carros de cada bando. */
+  arranques?: Partial<Record<Lado, Rect>>;
+  /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
+  saqueo?: boolean;
+}
+
+/** Un carro de una batalla de caravana (§3.10.1, apartado 5): el bando que lo controla, la barra de quien lo toma (0-100), si está disputado,
+ * adónde va y quién lo mandó, los segundos que lleva asegurándose y, si ya se aseguró, para quién (entonces sale del campo). */
+export interface Carro {
+  id: string;
+  x: number;
+  y: number;
+  dueno: Lado;
+  progreso: number;
+  tomando: Lado | null;
+  disputado: boolean;
+  destino: P | null;
+  movidoPor: string | null;
+  asegurando: number;
+  asegurado: Lado | null;
+}
+
+/** Un punto de suministro: su dueño (null, de nadie), lo que lleva tomado (0-100) y quién lo toma, y si está disputado (los dos bandos dentro). */
+export interface Suministro {
+  id: string;
+  x: number;
+  y: number;
+  dueno: Lado | null;
+  progreso: number;
+  tomando: Lado | null;
+  disputado: boolean;
+}
+
+/** ¿Se puede pisar (x, y)? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
+export function pisable(batalla: Batalla, p: P): boolean {
+  const r = batalla.noSePisa;
+  if (!r) return true;
+  const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);
+  return i < 0 || j < 0 || i >= r.n || j >= r.n || r.celdas[j * r.n + i] === 0;
+}
+
+/** Las cifras de §3, primer borrador por ajustar jugando. */
+export const REGLAS = {
+  paso: 0.25,
+  contacto: 1,
+  giro: 30,
+  giroCaballeria: 45,
+  huida: 2.2,
+  acierto: 0.6,
+  lado: { frente: 1, flanco: 1.5, retaguardia: 2 },
+  bloqueoBase: 500,
+  porNivel: 0.03,
+  alivioMaximo: 0.75,
+  danoMinimo: 0.05,
+  vacilante: 0.85,
+  moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
+  radioIa: 40,
+  correr: 2.2,
+  despliegue: { ancho: 120, fondo: 60 },
+  cambio: { dura: 3, dano: 1.25 },
+  desenganche: { dura: 3, alcance: 5 },
+  // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
+  carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
+  // los suministros (Víctor, 2026-12-09: «curar el 10 % de la vida de las unidades aliadas dentro… y se pueden conquistar»). El ritmo, el
+  // 10 % de la vida de todo el bloque por minuto, y el radio, 20 m al centro del bloque (los 10 de Conquest son para un héroe), por ajustar
+  // jugando. La toma, como en Conquest pero en 30 s (Víctor: los 100 de Conquest, «muy lenta»): sin el dueño dentro; si entra el dueño,
+  // vuelve a 0; disputado, se para.
+  suministro: { radio: 20, cura: 0.1, toma: 100 / 30 },
+  // los carros, con los valores provisionales de §3.10.1 apartado 8: su círculo de influencia, 30 s de conquista con un soldado y hasta 3
+  // veces más rápida con 20 (una escuadra), 1 m/s, el círculo de llegada (25 m de radio a 40 m del borde de su bando) y 60 s para asegurar
+  carro: { radio: 15, toma: 30, rapidez: 3, conTodos: 20, velocidad: 1, llegada: 25, delBorde: 40, asegura: 60 },
+};
+
+const VELOCIDAD_CABALLERIA = 60;
+
+/** Las formaciones de §3.2: cuántas columnas por hombres, la separación (lateral × entre filas, m) y sus efectos. `bloqueo` es frontal;
+ * `tiro` y `cuerpo`, sobre lo que recibe; `carga`, sobre el bonus de su carga. */
+const FORMACIONES = {
+  linea: { columnas: (n: number) => n / 3, lateral: 1.0, filas: 1.2, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
+  muro_escudos: { columnas: (n: number) => n / 4, lateral: 0.8, filas: 1.0, velocidad: 0.6, bloqueo: 1.5, tiro: 1, cuerpo: 1, carga: 1 },
+  testudo: { columnas: (n: number) => Math.sqrt(n), lateral: 0.8, filas: 0.8, velocidad: 0.5, bloqueo: 1, tiro: 0.2, cuerpo: 0.8, carga: 1 },
+  cuna: { columnas: (n: number) => n / 5, lateral: 1.0, filas: 1.2, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1.3 },
+  dispersa: { columnas: (n: number) => n / 2, lateral: 2.0, filas: 2.4, velocidad: 1, bloqueo: 1, tiro: 0.5, cuerpo: 0.7, carga: 1 },
+};
+// shortcut: reposo, columna y cuadro (familias del motor sin fila en §3.2) forman como la línea; con sus cifras, si Víctor las da
+const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
+export const columnasPara = (formacion: string, soldados: number) => Math.max(1, Math.ceil(forma(formacion).columnas(soldados)));
+/** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
+export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
+export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
+
+// ─────────────────────────── geometría ───────────────────────────
+
+export const frente = (b: Bloque) => b.columnas * forma(b.formacion).lateral;
+export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * forma(b.formacion).filas;
+
+function esquinas(b: Bloque): P[] {
+  const f = { x: Math.cos(b.rumbo), y: Math.sin(b.rumbo) }, l = { x: -f.y, y: f.x }, a = frente(b) / 2, d = fondo(b) / 2;
+  return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([sf, sl]) => ({ x: b.x + f.x * d * sf! + l.x * a * sl!, y: b.y + f.y * d * sf! + l.y * a * sl! }));
+}
+
+function aPuntoSegmento(p: P, a: P, b: P): number {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+  return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+}
+
+/** La distancia entre los bordes de dos bloques (0 si se solapan). */
+export function distancia(a: Bloque, b: Bloque): number {
+  const ea = esquinas(a), eb = esquinas(b);
+  // se solapan si ningún eje de los dos rectángulos los separa
+  const separa = (e: P[], otro: P[]) =>
+    [0, 1].some((k) => {
+      const ex = e[k + 1]!.x - e[k]!.x, ey = e[k + 1]!.y - e[k]!.y, pr = (q: P) => q.x * ex + q.y * ey;
+      const [a0, a1] = [Math.min(...e.map(pr)), Math.max(...e.map(pr))], [b0, b1] = [Math.min(...otro.map(pr)), Math.max(...otro.map(pr))];
+      return a1 < b0 || b1 < a0;
+    });
+  if (!separa(ea, eb) && !separa(eb, ea)) return 0;
+  let d = Infinity;
+  for (const [ps, qs] of [[ea, eb], [eb, ea]] as const) for (const p of ps) for (let k = 0; k < 4; k++) d = Math.min(d, aPuntoSegmento(p, qs[k]!, qs[(k + 1) % 4]!));
+  return d;
+}
+
+/** Por qué lado toca `otro` a `tocado`: el lado del rectángulo de `tocado` que da a `otro`, con las distancias medidas en medios
+ * fondos (adelante) y medios frentes (de lado). Es el «hasta 45°, frente» de §3.3, pero estirado con el bloque: medido desde el centro,
+ * en un bloque ancho el que choca de frente contra un ala contaría como flanco. */
+export function ladoTocado(tocado: Bloque, otro: Bloque): LadoDelBloque {
+  const vx = otro.x - tocado.x, vy = otro.y - tocado.y, c = Math.cos(tocado.rumbo), s = Math.sin(tocado.rumbo);
+  const adelante = (vx * c + vy * s) / (fondo(tocado) / 2), lateral = Math.abs(-vx * s + vy * c) / (frente(tocado) / 2);
+  return adelante >= lateral ? 'frente' : adelante <= -lateral ? 'retaguardia' : 'flanco';
+}
+
+const largoDelLado = (b: Bloque, l: LadoDelBloque) => (l === 'flanco' ? fondo(b) : frente(b));
+
+/** Cuántos de `a` luchan contra `b`: la primera fila a lo ancho del contacto (§3.3). */
+export function combatientes(a: Bloque, b: Bloque): number {
+  const ancho = Math.min(largoDelLado(a, ladoTocado(a, b)), largoDelLado(b, ladoTocado(b, a)));
+  return Math.min(a.soldados, Math.floor(ancho / forma(a.formacion).lateral));
+}
+
+// ─────────────────────────── daño (§3.4) ───────────────────────────
+
+/** El daño de un golpe de `a` a `b`: la fórmula de Conquest, por tipo de daño. */
+export function danoGolpe(a: Combate, b: Combate): number {
+  let d = 0;
+  for (const t of ['perforante', 'cortante', 'contundente'] as const) {
+    const bruto = a.dano[t];
+    if (bruto <= 0) continue;
+    d += Math.max(REGLAS.danoMinimo * bruto, bruto - Math.max(0, b.defensa[t] - a.penetracion[t])) * (1 - Math.min(b.alivio[t] / 100, REGLAS.alivioMaximo));
+  }
+  return d;
+}
+
+/** Las tropas de tiro no tienen cuerpo a cuerpo (§3.5, decisión 12). */
+export const esDeTiro = (t: Tropa) => (t.combate.municion ?? 0) > 0;
+export const activo = (b: Bloque) => b.estado === 'firme' || b.estado === 'vacilante';
+const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
+
+// ─────────────────────────── tiro (§3.5) ───────────────────────────
+
+/** A quién dispara `a` (que no está trabado ni andando): al que le mandaron atacar si está a su alcance; si no, al más cercano. */
+export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
+  if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden) return null;
+  const alcance = a.tropa.combate.alcance, orden = 'atacar' in a.orden ? batalla.bloques.find((x) => x.id === (a.orden as { atacar: string }).atacar) : undefined;
+  if (orden && activo(orden) && distancia(a, orden) <= alcance) return orden;
+  let mejor: Bloque | null = null, dm = alcance;
+  for (const e of batalla.bloques) {
+    if (e.lado === a.lado || !enCampo(e)) continue;
+    const d = distancia(a, e);
+    if (d <= dm) [mejor, dm] = [e, d];
+  }
+  return mejor;
+}
+
+/** El daño de `dt` segundos de tiro de `a` a `b`: acierto por precisión y por distancia (1 hasta la mitad del alcance, 0,5 en el máximo). */
+export function danoDeTiro(a: Bloque, b: Bloque, dt: number): number {
+  const c = a.tropa.combate, d = distancia(a, b), lado = ladoTocado(b, a);
+  const porDistancia = d <= c.alcance / 2 ? 1 : 1 - 0.5 * ((d - c.alcance / 2) / (c.alcance / 2));
+  const aciertos = ((a.soldados * dt) / c.cadencia) * ((c.precision ?? 0) / 100) * porDistancia * forma(b.formacion).tiro;
+  return aciertos * danoGolpe(c, b.tropa.combate) * REGLAS.lado[lado] * bloqueoDe(b, lado) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+}
+
+/** Lo que deja pasar el bloqueo de `b` (solo de frente; el muro de escudos, ×1,5). */
+function bloqueoDe(b: Bloque, lado: LadoDelBloque): number {
+  const bl = b.tropa.combate.bloqueo * forma(b.formacion).bloqueo;
+  return lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
+}
+/** Cambiando de formación, recibe un 25 % más. */
+const recibe = (b: Bloque) => ((b.cambiando ?? 0) > 0 ? REGLAS.cambio.dano : 1);
+
+/** Por dónde recibe `b` los golpes de `a`: por la retaguardia si se está desenganchando de él. */
+const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : ladoTocado(b, a));
+
+/** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo. */
+export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
+  if (!activo(a) || esDeTiro(a.tropa) || a.sinFuerza) return 0;
+  const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoRecibido(b, a);
+  const bonus = (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
+  const carga = (a.carga ?? 0) > 0 ? 1 + bonus : 1;
+  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
+}
+
+// ─────────────────────────── órdenes ───────────────────────────
+
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado';
+
+/** ¿Está `p` dentro del rectángulo `r`? */
+export function dentroDe(r: Rect, p: P): boolean {
+  const dx = p.x - r.x, dy = p.y - r.y;
+  return Math.abs(dx * r.eje.x + dy * r.eje.y) <= r.fondo / 2 && Math.abs(-dx * r.eje.y + dy * r.eje.x) <= r.ancho / 2;
+}
+
+/** La zona de despliegue de un bando (§3.1): 120 m de lado a lado y 60 de fondo, centrada en su placa y de cara al enemigo. */
+export function zonaDeDespliegue(batalla: Batalla, lado: Lado, placa: P): Rect {
+  return { x: placa.x, y: placa.y, eje: batalla.huida[lado], ...REGLAS.despliegue };
+}
+
+/** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera dentro de la zona de despliegue de su bando. */
+export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, zona: Rect): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !dentroDe(zona, p)) return 'fuera_del_despliegue';
+  if (!pisable(batalla, p)) return 'no_se_pisa';
+  [b.x, b.y, b.orden] = [p.x, p.y, { quieto: true }];
+  return null;
+}
+
+/** Cambiar de formación (§3.2): solo a una que permita el ticket; tarda 3 s y mantiene el centro, el rumbo y la orden. */
+export function formar(batalla: Batalla, heroe: string, id: string, formacion: string): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (!b.permitidas.includes(formacion)) return 'formacion_no_permitida';
+  if (formacion === b.formacion) return null;
+  b.formacion = formacion;
+  b.columnas = columnasPara(formacion, b.soldados);
+  b.cambiando = REGLAS.cambio.dura;
+  return null;
+}
+
+/** Una orden de `heroe` a uno de sus bloques; null si vale. */
+export function ordenar(batalla: Batalla, heroe: string, id: string, orden: OrdenDeBloque): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (b.sinFuerza && !('retirada' in orden)) return 'solo_retirada';
+  if ('mover' in orden && (!Number.isFinite(orden.mover.x) || !Number.isFinite(orden.mover.y) || Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
+  if ('mover' in orden && !pisable(batalla, orden.mover)) return 'no_se_pisa';
+  if ('atacar' in orden) {
+    const o = batalla.bloques.find((x) => x.id === orden.atacar);
+    if (!o || o.lado === b.lado || !enCampo(o)) return 'no_existe';
+  }
+  b.orden = orden;
+  b.ignorar = trabados(batalla, b).map((e) => e.id);
+  // salir de un choque (no seguir atacando al mismo) cuesta 3 s de golpes por la espalda
+  const sale = b.ignorar.length > 0 && !('quieto' in orden) && !('atacar' in orden && b.ignorar.includes(orden.atacar));
+  b.desengancha = sale ? REGLAS.desenganche.dura : 0;
+  return null;
+}
+
+/** Los destinos de varios bloques mandados juntos a `destino`: en línea, de cara a hacia donde van, con 4 m entre uno y otro y en el
+ * mismo orden de izquierda a derecha que llevan, para que no se crucen; centrada en el punto y dentro del campo. */
+export function enLinea(batalla: Batalla, bloques: Bloque[], destino: P): Map<string, P> {
+  const n = bloques.length, c = { x: bloques.reduce((s, b) => s + b.x, 0) / n, y: bloques.reduce((s, b) => s + b.y, 0) / n };
+  const d = Math.hypot(destino.x - c.x, destino.y - c.y);
+  const f = d > 0.1 ? { x: (destino.x - c.x) / d, y: (destino.y - c.y) / d } : { x: Math.cos(bloques[0]!.rumbo), y: Math.sin(bloques[0]!.rumbo) };
+  const l = { x: -f.y, y: f.x }, lim = batalla.jugable / 2 - 1, dentro = (v: number) => Math.min(lim, Math.max(-lim, v));
+  const orden = [...bloques].sort((a, b) => a.x * l.x + a.y * l.y - (b.x * l.x + b.y * l.y));
+  let lat = -(orden.reduce((s, b) => s + frente(b), 0) + HUECO_EN_LINEA * (n - 1)) / 2;
+  const destinos = new Map<string, P>();
+  for (const b of orden) {
+    const m = lat + frente(b) / 2;
+    destinos.set(b.id, { x: dentro(destino.x + l.x * m), y: dentro(destino.y + l.y * m) });
+    lat += frente(b) + HUECO_EN_LINEA;
+  }
+  return destinos;
+}
+const HUECO_EN_LINEA = 4;
+
+/** Los enemigos en contacto con `b`. */
+export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
+  return batalla.bloques.filter((e) => e.lado !== b.lado && enCampo(e) && distancia(b, e) <= REGLAS.contacto);
+}
+
+// ─────────────────────────── el paso ───────────────────────────
+
+/** La IA de §3.8: los bandidos y los demás defensores cargan (corriendo) contra el más cercano a 40 m; un atacante bot, contra el más cercano. */
+function pensar(batalla: Batalla, b: Bloque): void {
+  if ('humano' in b.mando || !activo(b) || !('quieto' in b.orden)) return;
+  let mejor: Bloque | null = null, dm = b.mando.ia === 'atacante' ? Infinity : REGLAS.radioIa;
+  for (const e of batalla.bloques) {
+    if (e.lado === b.lado || !activo(e)) continue;
+    const d = distancia(b, e);
+    if (d <= dm) [mejor, dm] = [e, d];
+  }
+  if (mejor) b.orden = { atacar: mejor.id, correr: true };
+}
+
+/** Mueve `b` hacia `destino` lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya llegó o si se paró ante lo que no se
+ * pisa (su centro no entra). Corriendo, apunta lo corrido. */
+function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
+  const dx = destino.x - b.x, dy = destino.y - b.y, d = Math.hypot(dx, dy);
+  if (d < 0.01) return true;
+  const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
+  let delta = Math.atan2(dy, dx) - b.rumbo;
+  delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+  b.rumbo += Math.max(-giro, Math.min(giro, delta));
+  const paso = Math.min(d, velocidad * dt), siguiente = { x: b.x + (dx / d) * paso, y: b.y + (dy / d) * paso };
+  // shortcut: sin buscar camino, el que va en línea recta hacia algo al otro lado del agua se para en la orilla; con un rodeo (A* sobre
+  // la rejilla) si jugando se queda la IA atascada
+  if (!pisable(batalla, siguiente)) return true;
+  if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
+  [b.x, b.y] = [siguiente.x, siguiente.y];
+  return paso >= d;
+}
+
+/** Avanza la batalla `dt` segundos (el servidor lo llama cada 250 ms). */
+export function paso(batalla: Batalla, dt = REGLAS.paso): void {
+  const bs = batalla.bloques, m = REGLAS.moral;
+  for (const b of bs) pensar(batalla, b);
+
+  // el movimiento: el que toca a un enemigo nuevo se para y queda trabado (si llega corriendo, carga); el que huye corre hacia su borde
+  const cargados = new Map<Bloque, number>();
+  for (const b of bs) {
+    if (!enCampo(b)) continue;
+    const andando = (b.tropa.velocidad / 20) * forma(b.formacion).velocidad;
+    b.carga = Math.max(0, (b.carga ?? 0) - dt);
+    b.desengancha = Math.max(0, (b.desengancha ?? 0) - dt);
+    b.cambiando = Math.max(0, (b.cambiando ?? 0) - dt);
+    b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
+    if (b.estado === 'desbandada') {
+      const h = batalla.huida[b.lado];
+      andar(batalla, b, { x: b.x + h.x * 100, y: b.y + h.y * 100 }, andando * REGLAS.huida, dt);
+      continue;
+    }
+    if ('quieto' in b.orden) continue;
+    const nuevos = trabados(batalla, b).filter((e) => !b.ignorar.includes(e.id));
+    if (nuevos.length) {
+      if (b.carrera.reduce((s, x) => s + x, 0) >= REGLAS.carga.metros) {
+        b.carga = REGLAS.carga.dura;
+        for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + REGLAS.carga.moral);
+      }
+      b.carrera = [];
+      if ('mover' in b.orden) b.orden = { quieto: true };
+      continue;
+    }
+    // la retirada (§3.6): corre hacia el borde de su bando, como el que huye pero obedeciendo; al salir, sus hombres cuentan como vivos
+    // shortcut: sin buscar camino, el que se retira contra el agua honda o un acantilado se para en la orilla; con el rodeo de `andar`
+    if ('retirada' in b.orden) {
+      const h = batalla.huida[b.lado];
+      if (andar(batalla, b, { x: b.x + h.x * 1000, y: b.y + h.y * 1000 }, andando * REGLAS.correr, dt)) b.orden = { quieto: true };
+      continue;
+    }
+    const correr = b.orden.correr === true, v = correr ? andando * REGLAS.correr : andando;
+    if ('atacar' in b.orden && blancoDeTiro(batalla, b)?.id === b.orden.atacar) continue; // el de tiro se para a su alcance
+    if ('mover' in b.orden) {
+      if (andar(batalla, b, b.orden.mover, v, dt, correr)) b.orden = { quieto: true };
+    } else {
+      const o = bs.find((x) => x.id === (b.orden as { atacar: string }).atacar);
+      if (!o || !enCampo(o)) b.orden = { quieto: true };
+      else if (andar(batalla, b, o, v, dt, correr)) b.orden = { quieto: true }; // no llega: se para
+    }
+  }
+
+  // el cuerpo a cuerpo: todo a la vez, y luego las bajas
+  const recibido = new Map<Bloque, number>();
+  const pares: [Bloque, Bloque][] = [];
+  for (const a of bs) {
+    if (!enCampo(a)) continue;
+    for (const e of trabados(batalla, a)) {
+      pares.push([a, e]);
+      recibido.set(e, (recibido.get(e) ?? 0) + danoCuerpoACuerpo(a, e, dt));
+    }
+  }
+  // el tiro: el que no está trabado ni andando dispara, y gasta munición
+  for (const a of bs) {
+    const blanco = trabados(batalla, a).length ? null : blancoDeTiro(batalla, a);
+    if (!blanco) continue;
+    a.tiros = (a.tiros ?? a.tropa.combate.municion!) - dt / a.tropa.combate.cadencia;
+    recibido.set(blanco, (recibido.get(blanco) ?? 0) + danoDeTiro(a, blanco, dt));
+  }
+  // el que se desengancha: los que tenía trabados le siguen dando mientras estén cerca
+  for (const b of bs) {
+    if (!(b.desengancha! > 0) || !enCampo(b)) continue;
+    for (const a of bs) {
+      if (!b.ignorar.includes(a.id) || !enCampo(a)) continue;
+      const d = distancia(a, b);
+      if (d <= REGLAS.contacto || d > REGLAS.desenganche.alcance) continue;
+      pares.push([a, b]);
+      recibido.set(b, (recibido.get(b) ?? 0) + danoCuerpoACuerpo(a, b, dt));
+    }
+  }
+  const bajas = new Map<Bloque, number>();
+  for (const [b, d] of recibido) {
+    b.herida += d;
+    const n = Math.min(b.soldados, Math.floor(b.herida / b.tropa.combate.vida));
+    b.herida -= n * b.tropa.combate.vida;
+    b.soldados -= n;
+    bajas.set(b, n);
+  }
+
+  // la moral (§3.6)
+  const huyenAhora = bs.filter((b) => b.estado === 'desbandada');
+  for (const b of bs) {
+    if (!enCampo(b)) continue;
+    const disciplina = 1.2 - 0.1 * b.tropa.tier;
+    let perdida = (m.porBajas * (bajas.get(b) ?? 0)) / b.iniciales + (cargados.get(b) ?? 0);
+    const lados = pares.filter(([a, e]) => e === b && a.lado !== b.lado).map(([a]) => ladoRecibido(b, a));
+    if (lados.includes('retaguardia')) perdida += m.retaguardia * dt;
+    else if (lados.includes('flanco')) perdida += m.flanco * dt;
+    for (const h of huyenAhora) {
+      if (h === b || h.lado !== b.lado || b.vistos.includes(h.id) || distancia(b, h) > m.radioAliado) continue;
+      b.vistos.push(h.id);
+      perdida += m.aliadoHuye;
+    }
+    b.moral -= perdida * disciplina;
+    // el aura: un héroe de su bando a 30 m o menos (también el suyo propio) le sube la moral hasta la inicial
+    if (b.estado !== 'desbandada' && b.moral < b.moralInicial && bs.some((h) => h.heroe && h.lado === b.lado && activo(h) && distancia(b, h) <= m.radioHeroe))
+      b.moral = Math.min(b.moralInicial, b.moral + m.aura * dt);
+    const calma = !bs.some((e) => e.lado !== b.lado && activo(e) && distancia(b, e) <= m.radioCalma);
+    if (calma && b.estado === 'desbandada') b.moral += m.rehacer * dt;
+    else if (calma && b.moral < m.tope * b.moralInicial) b.moral = Math.min(m.tope * b.moralInicial, b.moral + m.recupera * dt);
+    b.moral = Math.max(0, Math.min(100, b.moral));
+  }
+
+  // los estados: muerto, fuera del campo, desbandada y rehacerse (una vez)
+  for (const b of bs) {
+    if (!enCampo(b)) continue;
+    if (b.soldados <= 0) b.estado = 'muerto';
+    else if (Math.abs(b.x) > batalla.jugable / 2 || Math.abs(b.y) > batalla.jugable / 2) b.estado = 'fuera';
+    else if (b.estado === 'desbandada') {
+      if (!b.rehecho && b.moral >= m.obedece) {
+        b.rehecho = true;
+        b.estado = 'vacilante';
+        b.orden = { quieto: true };
+      }
+    } else if (b.moral < m.desbandada) {
+      b.estado = 'desbandada';
+      b.orden = { quieto: true };
+      // se desbanda el bloque del héroe: todo su bando pierde moral
+      if (b.heroe) for (const o of bs) if (o !== b && o.lado === b.lado && enCampo(o)) o.moral = Math.max(0, o.moral - m.heroeHuye * (1.2 - 0.1 * o.tropa.tier));
+    } else b.estado = b.moral >= m.firme ? 'firme' : 'vacilante';
+  }
+  for (const s of batalla.suministros ?? []) suministrar(bs, s, dt);
+  for (const c of batalla.carros ?? []) carrear(batalla, c, dt);
+  batalla.t += dt;
+}
+
+const otroLado = (l: Lado): Lado => (l === 'atacante' ? 'defensor' : 'atacante');
+/** Los soldados de cada bando que cuentan en un círculo: los de los bloques firmes o vacilantes, sin el héroe sin soldados. */
+function enCirculo(bs: Bloque[], c: P, radio: number): Record<Lado, number> {
+  const n = { atacante: 0, defensor: 0 };
+  for (const b of bs) if (activo(b) && !b.sinFuerza && Math.hypot(b.x - c.x, b.y - c.y) <= radio) n[b.lado] += b.soldados;
+  return n;
+}
+
+/** Un paso de un carro (§3.10.1, apartado 5): con soldados de un solo bando en su círculo, si no es el suyo, se lo va tomando (más deprisa
+ * cuantos más); con los dos, se para la barra; sin el que lo toma, se vacía. Se mueve mientras no haya enemigos en su círculo y, dentro del
+ * círculo de llegada de su bando, se asegura en 60 s (la cuenta se para si entra el enemigo en el círculo). Los carros de un bando sin
+ * humanos los lleva la IA a su círculo de llegada. */
+function carrear(batalla: Batalla, c: Carro, dt: number): void {
+  if (c.asegurado) return;
+  const r = REGLAS.carro, otro = otroLado(c.dueno), n = enCirculo(batalla.bloques, c, r.radio);
+  c.disputado = n.atacante > 0 && n.defensor > 0;
+  if (!c.disputado && n[otro] > 0) {
+    c.tomando = otro;
+    c.progreso += (100 / r.toma) * Math.min(r.rapidez, 1 + ((n[otro] - 1) * (r.rapidez - 1)) / (r.conTodos - 1)) * dt;
+    if (c.progreso >= 100) Object.assign(c, { dueno: otro, progreso: 0, tomando: null, destino: null, movidoPor: null, asegurando: 0 });
+    return;
+  }
+  if (!c.disputado && c.progreso > 0) c.progreso = Math.max(0, c.progreso - (100 / r.toma) * dt);
+  if (!c.progreso) c.tomando = null;
+  if (n[otro] > 0) return;
+  const llegada = batalla.llegadas![c.dueno];
+  if (!c.destino && !batalla.bloques.some((b) => b.lado === c.dueno && 'humano' in b.mando && enCampo(b))) c.destino = llegada;
+  if (c.destino) {
+    const dx = c.destino.x - c.x, dy = c.destino.y - c.y, d = Math.hypot(dx, dy), k = Math.min(d, r.velocidad * dt) / (d || 1);
+    const siguiente = { x: c.x + dx * k, y: c.y + dy * k };
+    // shortcut: sin buscar camino, como los bloques: el carro se para en la orilla del agua honda o del acantilado; con el rodeo de `andar`
+    if (!pisable(batalla, siguiente) || d <= r.velocidad * dt) c.destino = null;
+    if (pisable(batalla, siguiente)) [c.x, c.y] = [siguiente.x, siguiente.y];
+  }
+  if (Math.hypot(c.x - llegada.x, c.y - llegada.y) > r.llegada || enCirculo(batalla.bloques, llegada, r.llegada)[otro] > 0) return;
+  c.asegurando += dt;
+  if (c.asegurando >= r.asegura) [c.asegurado, c.destino] = [c.dueno, null];
+}
+
+/** Mandar un carro (§3.10.1): cualquier jugador de su bando lo lleva a `p`. */
+export function moverCarro(batalla: Batalla, heroe: string, lado: Lado, id: string, p: P): RechazoDeOrden | null {
+  const c = batalla.carros?.find((x) => x.id === id);
+  if (!c) return 'no_existe';
+  if (c.asegurado) return 'carro_asegurado';
+  if (c.dueno !== lado) return 'carro_ajeno';
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.abs(p.x) > batalla.jugable / 2 || Math.abs(p.y) > batalla.jugable / 2) return 'fuera_del_campo';
+  if (!pisable(batalla, p)) return 'no_se_pisa';
+  [c.destino, c.movidoPor] = [p, heroe];
+  return null;
+}
+
+/** Con quién se queda cada carro al acabar (§3.10.1, apartado 6): el asegurado, con quien lo aseguró; si no, con el que gana o, en empate,
+ * con el último que lo controló. */
+export const repartoDeCarros = (batalla: Batalla, ganador: Lado | null) => (batalla.carros ?? []).map((c) => ({ id: c.id, lado: c.asegurado ?? ganador ?? c.dueno }));
+
+/** Un paso de un suministro: con un solo bando dentro, si es el dueño cura a sus bloques (primero la herida, luego devuelve hombres, hasta los
+ * que tenía) y, si no, lo va tomando. */
+function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
+  const r = REGLAS.suministro, dentro = bs.filter((b) => activo(b) && Math.hypot(b.x - s.x, b.y - s.y) <= r.radio);
+  const lados = new Set(dentro.map((b) => b.lado));
+  s.disputado = lados.size === 2;
+  s.tomando = null;
+  if (s.dueno && lados.has(s.dueno)) s.progreso = 0;
+  if (lados.size !== 1) return;
+  const lado = [...lados][0]!;
+  if (lado === s.dueno) {
+    for (const b of dentro) {
+      const vida = b.tropa.combate.vida;
+      let cura = (r.cura * b.iniciales * vida * dt) / 60 + (b.curado ?? 0);
+      const herida = Math.min(b.herida, cura);
+      [b.herida, cura] = [b.herida - herida, cura - herida];
+      const hombres = Math.min(b.iniciales - b.soldados, Math.floor(cura / vida));
+      [b.soldados, b.curado] = [b.soldados + hombres, b.soldados + hombres < b.iniciales ? cura - hombres * vida : 0];
+    }
+    return;
+  }
+  s.tomando = lado;
+  s.progreso = Math.min(100, s.progreso + r.toma * dt);
+  if (s.progreso >= 100) [s.dueno, s.progreso, s.tomando] = [lado, 0, null];
+}
+
+/** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante; si se acaba el tiempo, el defensor. En una caravana
+ * (§3.10.1), con todos los carros asegurados o con el tiempo es empate (`ganador` null); en un saqueo no hay empate: los carros asegurados no
+ * acaban la batalla y con el tiempo gana el defensor. La rendición la decide el servidor. */
+export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } | null {
+  const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
+  if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
+  if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
+  if (batalla.carros?.length && !batalla.saqueo && batalla.carros.every((c) => c.asegurado)) return { ganador: null, razon: 'todos_asegurados' };
+  if (batalla.t >= batalla.duracion) return { ganador: batalla.llegadas && !batalla.saqueo ? null : 'defensor', razon: 'tiempo_agotado' };
+  return null;
+}
+
+/** Un azar con semilla (mulberry32), para repetir una batalla: la semilla sale del `battle_id`. */
+export function azarDe(semilla: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < semilla.length; i++) h = Math.imul(h ^ semilla.charCodeAt(i), 16777619);
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

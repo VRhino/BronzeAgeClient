@@ -1,0 +1,176 @@
+// Los soldados de un bloque en la vista de la batalla, cada uno por su cuenta (docs/Analisis_Batallas_Bandidos.md §4.4), con el patrón de
+// Conquest (`Conquest_prototype/Docs/Design/Movimiento_Formaciones.md` §2 y §11): cada soldado tiene un sitio en la formación, relativo al
+// bloque y con un pequeño desvío fijo, y lo persigue andando; arrancan en onda desde la primera fila y, al cambiar la formación o caer
+// hombres, cada uno toma el sitio libre más cercano sin cruzarse con otro. Solo es lo que se ve: el que lucha es el bloque del servidor.
+// Puro (sin three): `vista.ts` lo pinta.
+import type { BloqueVisto } from '../../servidor-batalla/protocolo';
+
+/** Un sitio de la formación, en metros desde el centro del bloque: hacia delante y a su izquierda; su fila (0, la primera) y su desvío de
+ * rumbo (rad). */
+export interface Sitio {
+  delante: number;
+  lado: number;
+  fila: number;
+  giro: number;
+}
+
+/** Un soldado: dónde está, hacia dónde mira, su sitio y lo que le queda para arrancar; `alto` y `balanceo` son el vaivén al andar. */
+export interface Soldado {
+  x: number;
+  y: number;
+  rumbo: number;
+  sitio: number;
+  espera: number;
+  fase: number;
+  velocidad: number;
+  alto: number;
+  balanceo: number;
+}
+
+const LLEGADA = 0.1; // m: holgura de llegada al sitio (h de Conquest L-3)
+const RECUPERA_S = 0.8; // s en cerrar la distancia al sitio (T_rec)
+const ADELANTO_S = 0.4; // s: apunta adonde estará su sitio (t_lead)
+const ANDAR = 1.4; // m/s: el paso de un soldado con el bloque quieto (rehacer la formación)
+const TOPE = 1.25; // sobre la velocidad del bloque, para alcanzar su sitio (k_rec)
+const ONDA_FILA_S = 0.08, ONDA_AZAR_S = 0.1; // el arranque por filas (L-4)
+const GIRO = 6; // rad/s
+const ZANCADA = 1.4; // m por ciclo de vaivén
+
+/** Un número de 0 a 1 fijo para cada (semilla, i, k). */
+function azar(semilla: string, i: number, k: number): number {
+  let h = 2166136261 ^ (i * 374761393) ^ (k * 668265263);
+  for (let c = 0; c < semilla.length; c++) h = Math.imul(h ^ semilla.charCodeAt(c), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** El desvío de cada formación, en fracción del ancho de un hombre y en grados (los de Conquest: el reposo, 0,15 m y 8° en 1,2 m; el muro y
+ * el testudo, ninguno). */
+const DESVIO: Record<string, { radio: number; grados: number }> = {
+  reposo: { radio: 0.12, grados: 8 },
+  linea: { radio: 0.05, grados: 3 },
+  cuna: { radio: 0.07, grados: 3 },
+  muro_escudos: { radio: 0, grados: 0 },
+  testudo: { radio: 0, grados: 0 },
+  dispersa: { radio: 0.35, grados: 25 },
+};
+
+/** Los `n` sitios del bloque, desde la primera fila: en filas de `columnas` (la última, centrada) en el rectángulo `frente` × `fondo` del
+ * servidor; la cuña, en punta (cada fila, dos más que la de delante, hasta `columnas`). Con su desvío, fijo por `semilla` y sitio. */
+export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string): Sitio[] {
+  const c = Math.max(1, columnas), ancho = frente / c, d = DESVIO[formacion] ?? DESVIO.linea!;
+  const anchos: number[] = [];
+  for (let quedan = n, f = 0; quedan > 0; f++) {
+    const a = Math.min(quedan, formacion === 'cuna' ? Math.min(c, 1 + 2 * f) : c);
+    anchos.push(a);
+    quedan -= a;
+  }
+  // la cuña tiene más filas que el rectángulo del servidor: se aparta como la línea (1,2 m por 1 de ancho) y se centra en el bloque
+  const pasoFila = formacion === 'cuna' ? ancho * 1.2 : fondo / anchos.length, primera = ((anchos.length - 1) * pasoFila) / 2;
+  const r: Sitio[] = [];
+  anchos.forEach((a, fila) => {
+    for (let k = 0; k < a; k++) {
+      const i = r.length, angulo = azar(semilla, i, 1) * 2 * Math.PI, radio = d.radio * ancho * Math.sqrt(azar(semilla, i, 2));
+      r.push({
+        delante: primera - fila * pasoFila + Math.cos(angulo) * radio,
+        lado: (k - (a - 1) / 2) * ancho + Math.sin(angulo) * radio,
+        fila,
+        giro: ((azar(semilla, i, 3) * 2 - 1) * d.grados * Math.PI) / 180,
+      });
+    }
+  });
+  return r;
+}
+
+/** Dónde cae el sitio `s` con el bloque en (x, y) mirando a `rumbo`. */
+export function enElCampo(b: { x: number; y: number; rumbo: number }, s: Sitio): { x: number; y: number } {
+  const ax = Math.cos(b.rumbo), ay = Math.sin(b.rumbo);
+  return { x: b.x + ax * s.delante - ay * s.lado, y: b.y + ay * s.delante + ax * s.lado };
+}
+
+/** Reparte los sitios entre los soldados: cada uno, el libre más cercano (voraz, como Conquest L-2), y luego cambia sitios por parejas mientras
+ * eso acorte lo que andan; dos caminos rectos que se cruzan siempre se acortan al cambiar, así que no queda ninguno cruzado. */
+export function repartir(soldados: { x: number; y: number }[], destinos: { x: number; y: number }[]): number[] {
+  const n = soldados.length, de = new Array<number>(n).fill(-1), libre = destinos.map(() => true);
+  const dist = (u: number, k: number) => Math.hypot(soldados[u]!.x - destinos[k]!.x, soldados[u]!.y - destinos[k]!.y);
+  for (let vuelta = 0; vuelta < Math.min(n, destinos.length); vuelta++) {
+    let mejor = Infinity, u0 = -1, k0 = -1;
+    for (let u = 0; u < n; u++) if (de[u] === -1) for (let k = 0; k < destinos.length; k++) if (libre[k] && dist(u, k) < mejor) [mejor, u0, k0] = [dist(u, k), u, k];
+    de[u0] = k0;
+    libre[k0] = false;
+  }
+  for (let cambio = true; cambio; ) {
+    cambio = false;
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+      if (de[a]! < 0 || de[b]! < 0) continue;
+      if (dist(a, de[b]!) + dist(b, de[a]!) < dist(a, de[a]!) + dist(b, de[b]!) - 0.001) {
+        [de[a], de[b]] = [de[b]!, de[a]!];
+        cambio = true;
+      }
+    }
+  }
+  return de;
+}
+
+/** Los soldados de un bloque, de un cuadro al siguiente. */
+export class Tropa {
+  soldados: Soldado[] = [];
+  private sitios: Sitio[] = [];
+  private clave = '';
+  private previo: { x: number; y: number } | null = null;
+  private v = { x: 0, y: 0 };
+  private quieto = true;
+
+  /** Pone los soldados al día con el bloque `b`, `dt` segundos después del cuadro anterior. */
+  actualizar(b: BloqueVisto, dt: number): void {
+    const clave = `${b.formacion}|${b.soldados}|${b.columnas}|${b.frente.toFixed(2)}|${b.fondo.toFixed(2)}`;
+    if (clave !== this.clave) this.rehacer(b, clave);
+    // la velocidad del bloque, suavizada (llega interpolado, a tramos de 250 ms)
+    if (this.previo && dt > 0) {
+      const k = Math.min(1, dt * 8);
+      this.v.x += ((b.x - this.previo.x) / dt - this.v.x) * k;
+      this.v.y += ((b.y - this.previo.y) / dt - this.v.y) * k;
+    }
+    this.previo = { x: b.x, y: b.y };
+    const vb = Math.hypot(this.v.x, this.v.y), tope = TOPE * Math.max(vb, ANDAR);
+    if (this.quieto && vb > 0.05) for (const s of this.soldados) s.espera = this.sitios[s.sitio]!.fila * ONDA_FILA_S + azar(b.id, s.sitio, 4) * ONDA_AZAR_S;
+    this.quieto = vb < 0.05;
+    for (const s of this.soldados) {
+      const sitio = this.sitios[s.sitio]!, p = enElCampo(b, sitio);
+      const ex = p.x + this.v.x * ADELANTO_S - s.x, ey = p.y + this.v.y * ADELANTO_S - s.y, e = Math.hypot(ex, ey);
+      const lejos = Math.hypot(p.x - s.x, p.y - s.y);
+      let v = 0;
+      if (s.espera > 0) s.espera -= dt;
+      else if (lejos > LLEGADA / 2) v = Math.min(tope, vb + Math.max(0, (lejos - LLEGADA) / RECUPERA_S), (lejos / Math.max(dt, 1e-3)));
+      const paso = Math.min(e, v * dt);
+      if (paso > 0 && e > 0) [s.x, s.y] = [s.x + (ex / e) * paso, s.y + (ey / e) * paso];
+      s.velocidad = dt > 0 ? paso / dt : 0;
+      // mira adonde anda y, quieto, al frente del bloque con su desvío
+      const quiere = s.velocidad > 0.3 && e > 0 ? Math.atan2(ey, ex) : b.rumbo + sitio.giro;
+      const delta = Math.atan2(Math.sin(quiere - s.rumbo), Math.cos(quiere - s.rumbo));
+      s.rumbo += Math.max(-GIRO * dt, Math.min(GIRO * dt, delta));
+      // el vaivén: sube y baja dos veces por zancada y se mece; quieto, se apaga
+      s.fase += (paso / ZANCADA) * 2 * Math.PI;
+      const fuerza = Math.min(1, s.velocidad / 1);
+      s.alto = Math.abs(Math.sin(s.fase)) * 0.08 * fuerza;
+      s.balanceo = Math.sin(s.fase) * 0.06 * fuerza;
+    }
+  }
+
+  /** Los sitios nuevos y quién va a cuál: los que caen son los de delante (es donde se lucha) y los demás se reparten los sitios. */
+  private rehacer(b: BloqueVisto, clave: string): void {
+    this.clave = clave;
+    this.sitios = sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id);
+    if (this.soldados.length === 0) {
+      this.soldados = this.sitios.map((sitio, i) => {
+        const p = enElCampo(b, sitio);
+        return { x: p.x, y: p.y, rumbo: b.rumbo + sitio.giro, sitio: i, espera: 0, fase: azar(b.id, i, 5) * Math.PI, velocidad: 0, alto: 0, balanceo: 0 };
+      });
+      return;
+    }
+    if (this.soldados.length > b.soldados) this.soldados = [...this.soldados].sort((p, q) => q.sitio - p.sitio).slice(0, b.soldados);
+    const de = repartir(this.soldados, this.sitios.map((s) => enElCampo(b, s)));
+    this.soldados.forEach((s, u) => (s.sitio = de[u]!));
+  }
+}

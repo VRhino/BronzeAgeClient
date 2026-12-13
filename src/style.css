@@ -6996,6 +6996,17 @@ button.pob-vivienda:hover { border-color: var(--oro); background: rgba(255, 176,
 .eleccion-fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 .eleccion-fichas .eleccion-op { padding: 4px 6px; }
 .eleccion-fichas .eleccion-icono { font-size: 1.15rem; }
+.panel-admin { left: 12px; right: auto; width: min(420px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 6px; }
+.panel-admin-entrar { display: flex; gap: 4px; }
+.panel-admin-entrar[hidden] { display: none; }
+.panel-admin input, .panel-admin select, .panel-admin textarea, .panel-admin button { font: inherit; color: var(--pergamino); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--bronce-osc); border-radius: 2px; padding: 3px 6px; min-width: 0; }
+.panel-admin-entrar input { flex: 1; }
+.panel-admin option { color: var(--pergamino); background: #1a1612; }
+.panel-admin textarea { resize: vertical; }
+.panel-admin button { cursor: pointer; }
+.panel-admin button:disabled { opacity: 0.5; cursor: default; }
+.panel-admin-datos { color: var(--text-muted); }
+.panel-admin-resultado { margin: 0; white-space: pre-wrap; color: var(--oro-claro); min-height: 1.4em; }
 .encargo-oro { margin: 2px 0 4px; font-size: 0.85rem; color: var(--pergamino); }
 .encargo-oro b { color: var(--oro); }
 .encargo-oro small { opacity: 0.75; }
