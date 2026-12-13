@@ -13,6 +13,7 @@ y **no** sigue esta guía — no la toques.
 5. [Estructura de pantalla](#5-estructura-de-pantalla)
 6. [Reglas al añadir UI](#6-reglas-al-añadir-ui)
 7. [Dónde vive en el código](#7-dónde-vive-en-el-código)
+8. [El listón: interfaces de juego](#8-el-listón-interfaces-de-juego)
 
 ---
 
@@ -26,6 +27,8 @@ biseles) pero sin ruido.
 Tono: sobrio, "arqueológico". Titulares en versales serif (como una inscripción). Datos en sans,
 legibles. El oro es para lo importante (acción principal, valores destacados), el bronce para el
 chasis, la terracota para avisos.
+
+**Antes de diseñar una interfaz nueva, mira el §8**: ahí están las pantallas que marcan el listón (Víctor, 2026-12-13).
 
 ## 2. Referencias
 
@@ -215,3 +218,33 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   `menuEsquinaHtml` en `src/main.ts`. El panel del héroe, que comparten Mapa y Asentamiento, en
   `src/ui/panelHeroe.ts` (estilos: bloque `PANEL DEL HÉROE` al final de `src/style.css`).
 - Pendientes visuales conocidos: `docs/Features_Pendientes.md` §9.
+
+## 8. El listón: interfaces de juego
+
+Víctor, 2026-12-13: el cliente tiene que parecer **un juego ambientado en la Edad del Bronce y no una consola de administración**. Se irá
+logrando poco a poco, y toda interfaz nueva (o la que se rehaga) se mide contra estas, que son las que marcan el tipo de interfaz que
+queremos:
+
+| Modelo | Dónde | Qué lo hace de juego |
+|---|---|---|
+| **Tira del Orden público** | `ui/ordenPublico.ts` (`htmlPlacaOrden` en la barra de arriba, `htmlPestanaOrden` en Estado › Orden) | El valor no es una barra: son placas de bronce con remaches, esmaltadas del color de su tramo, con greca arriba y abajo, el fuego a un lado, el disco solar en el 0 y la corona de olivo al otro. La cifra cuelga en una cinta con cola de golondrina. **No se toca**: es la referencia. |
+| **Órdenes de compra y venta del Mercado** | `ui/panelMercado.ts` (detalle de orden, «contrato sellado», 2026-12-11) | La orden es un contrato: la cuenta cantidad × precio = total, lo servido, el reloj de arena con su vida, el lacre y «romper el contrato». |
+| **Trueques** | `ui/panelTrueques.ts` («contrato sellado», 2026-12-12) | El pacto en pergamino, el borrador en pergamino y la boleta «▲ Das / ▼ Pides» con la tira de recursos. |
+| **Pestaña Población del Estado** (diseñada, sin implementar) | maqueta en `docs/maquetas/poblacion-micenica.html` | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
+| **Barra de la plaza** (diseñada, sin implementar) | maqueta en `docs/maquetas/barra-de-la-plaza.html` | Una sola barra sin letreros, con raya fina y aire entre grupos; las piezas, placas de bronce oscuro con el llenado en esmalte, como la tira del Orden. |
+
+Lo que tienen en común, y lo que se pide a cualquier interfaz nueva:
+
+1. **El dato se dibuja como un objeto de la época**: placas, contratos, sellos, vasijas, figuras… no barras, tablas ni formularios.
+   Cuanto más importante es el dato, más objeto es.
+2. **Motivos del Egeo de la Edad del Bronce**: grecas, espiral corrida, lunares, disco solar, olivo, cinta con cola de golondrina.
+   Ojo con lo que parece de otro sitio: las figuras de perfil con piel rojiza y coronas de plumas se leen egipcias, y las figuras
+   negras sobre terracota son de la Grecia arcaica (posterior). Si dudas, lo micénico.
+3. **Un solo panel con remate arriba y abajo**, y dentro separaciones sutiles: no una pila de cajas con borde cada una.
+4. **La cifra que importa, grande y en `--fuente-titulo`**; el resto, en letra pequeña debajo. Nada de letreros que no dicen nada.
+5. **El estado, con su remedio al lado**: si algo va mal, junto al aviso va el botón que lo arregla (p. ej. «Construir una Vivienda»).
+6. **Tendencias con signos, no con texto**: ▲ verde crece, triángulo amarillo de aviso si no crece, ▼ rojo baja.
+7. **La leyenda va dentro del panel**, nunca fuera: sin ella se pierde el sentido.
+8. **Color con significado**: el del tramo, el de la rareza, el del estado; nunca de adorno.
+9. **Se enseña antes en maqueta** y se cierra con Víctor pieza a pieza antes de tocar el código.
+

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barra de la plaza: propuesta A</title>
+<meta name="claude:search" content="Maqueta de la barra superior de una plaza en un juego de estrategia de la Edad del Bronce: una sola barra con población, almacén, estado y la tira de orden público, separadas por rayas finas. Muestra la población creciendo, parada y bajando. Estilo oscuro con placas de bronce y remaches.">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0b08;--br:#a9793f;--bro:#6b4a29;--oro:#d8b878;--oc:#f1dcae}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--oc);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
+h1{font:700 32px/1.1 Cinzel,serif;color:var(--oro);margin:0 0 6px}
+h2{font:700 19px/1.2 Cinzel,serif;color:var(--oro);margin:30px 0 4px}
+p{max-width:75ch;color:#d9c9a8;margin:6px 0}
+.nota{font-size:13px;color:#b39d78}
+.escena{margin:10px 0;padding:16px 12px 56px;background:radial-gradient(ellipse at 50% 120%,#3a3020,#14100b 70%);border:1px solid #2a2016;border-radius:4px;overflow-x:auto}
+/* el marco: como la carta del Orden (canto claro arriba, anillo oscuro dentro) */
+.barra{display:flex;width:max-content;margin:0 auto;align-items:center;padding:7px 4px;background:linear-gradient(180deg,rgba(38,29,20,.97),rgba(20,16,12,.97));border:1px solid var(--br);border-radius:3px;box-shadow:inset 0 1px 0 rgba(241,220,174,.12),inset 0 0 0 3px rgba(0,0,0,.35),0 4px 14px #000a}
+.g{display:flex;gap:5px;align-items:center;padding:0 12px}
+.g+.g{border-left:1px solid rgba(169,121,63,.45)}
+/* la pieza: placa de bronce oscuro con dos remaches de oro y el llenado en esmalte, como las placas de la tira */
+.pz{position:relative;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px 4px;background:#2a1d12;border:1px solid #0e0806;box-shadow:inset 0 1px 0 rgba(241,220,174,.10),0 0 0 1px rgba(169,121,63,.55);border-radius:1px;font:600 13px Inter;color:var(--oc);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+
+.pz i.b{position:absolute;left:3px;right:3px;bottom:3px;height:4px;background:#140d07;border:1px solid #0e0806}
+.pz i.b::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--l);background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 45%,rgba(0,0,0,.45)),var(--c,#c9b27a)}
+.ok{--c:#93b64a}.am{--c:#dcae3c}.rojo{--c:#cf5330}
+.pob{cursor:pointer}.pob:hover{box-shadow:inset 0 1px 0 rgba(241,220,174,.1),0 0 0 1px var(--oro)}
+.ten{font-size:12px;line-height:1}
+.ten.sube{color:#7fc25a}.ten.baja{color:#e2584a}
+.ten.alto svg{display:block}
+/* la tira del Orden, sin tocar (copia de style.css) */
+.ord-pista{position:relative;width:340px}
+.ord-tira-svg{display:block;width:100%;height:auto}
+.ord-eti{position:absolute;top:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:7;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+.ord-eti i{display:block;width:2px;height:4px;background:linear-gradient(90deg,#6b4a29,#f1dcae,#6b4a29)}
+.ord-eti svg{margin-top:-4px}
+.ley{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:13px;color:#d9c9a8}
+.ley span{display:inline-flex;align-items:center;gap:6px}
+</style></head><body><main>
+<h1>Barra de la plaza: A con el estilo del Orden</h1>
+<p>Una sola barra, sin letreros, con una raya fina entre grupos. La tira del Orden va tal cual, sacada del código. El resto toma un poco de su estilo: cada pieza es una placa de bronce oscuro, el llenado va en esmalte como las placas de la tira, y el marco tiene el canto y el anillo de la carta del Orden.</p>
+<div id="filas"></div>
+<div class="ley"><span><b class="ten sube">▲</b> la gente crece</span><span id="ley-aviso"></span><span><b class="ten baja">▼</b> la gente baja</span></div>
+<p class="nota" style="text-align:center;margin-top:14px">Datos de ejemplo. Al tocar 👥 se abre el Estado por la pestaña Población: es la maqueta siguiente.</p>
+</main>
+<script>
+(() => {
+  const TRAMOS = {
+    prosperidad: { nombre: "Prosperidad", color: "#4fae5a" },
+    estabilidad: { nombre: "Estabilidad", color: "#93b64a" },
+    normalidad: { nombre: "Normalidad", color: "#c9b27a" },
+    tension: { nombre: "Tensi\xF3n", color: "#dcae3c" },
+    descontento: { nombre: "Descontento", color: "#df8530" },
+    insurgencia: { nombre: "Insurgencia", color: "#cf5330" },
+    rebelion: { nombre: "Rebeli\xF3n", color: "#b8352a" },
+    colapso: { nombre: "Colapso", color: "#e2675a" }
+  };
+  const ID_DE_TRAMO = Object.keys(TRAMOS);
+  const colorDe = (id) => TRAMOS[id]?.color ?? "#c9b27a";
+  const tramoDe = (valor, r) => r.estados.find((e) => valor >= e.desde)?.id ?? "colapso";
+  function textoDeOrden(n) {
+    const v = Math.round(n);
+    return v < 0 ? `\u2212${-v}` : v > 0 ? `+${v}` : "0";
+  }
+  const DEFS = '<defs><radialGradient id="ord-bronce" cx="40%" cy="35%"><stop offset="0" stop-color="#f1dcae"/><stop offset=".55" stop-color="#a9793f"/><stop offset="1" stop-color="#5a3c1c"/></radialGradient><radialGradient id="ord-oro" cx="40%" cy="35%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".5" stop-color="#d9b44a"/><stop offset="1" stop-color="#6b4a12"/></radialGradient><linearGradient id="ord-esmalte" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient><linearGradient id="ord-canto" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dcae"/><stop offset=".35" stop-color="#c4955a"/><stop offset=".7" stop-color="#8a6234"/><stop offset="1" stop-color="#4a3018"/></linearGradient></defs>';
+  const usa = (s) => s.replace(/url\(#(bronce|oro)\)/g, "url(#ord-$1)");
+  const SOL = usa('<circle cx="12" cy="12" r="11" fill="url(#bronce)" stroke="#2a1a0c" stroke-width=".8"/><path d="M17.20 12.00 L21.52 13.24 L21.52 10.76Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M16.80 13.99 L20.32 16.79 L21.27 14.49Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M15.68 15.68 L17.85 19.61 L19.61 17.85Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M13.99 16.80 L14.49 21.27 L16.79 20.32Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M12.00 17.20 L10.76 21.52 L13.24 21.52Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M10.01 16.80 L7.21 20.32 L9.51 21.27Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M8.32 15.68 L4.39 17.85 L6.15 19.61Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M7.20 13.99 L2.73 14.49 L3.68 16.79Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M6.80 12.00 L2.48 10.76 L2.48 13.24Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M7.20 10.01 L3.68 7.21 L2.73 9.51Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M8.32 8.32 L6.15 4.39 L4.39 6.15Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M10.01 7.20 L9.51 2.73 L7.21 3.68Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M12.00 6.80 L13.24 2.48 L10.76 2.48Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M13.99 7.20 L16.79 3.68 L14.49 2.73Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M15.68 8.32 L19.61 6.15 L17.85 4.39Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><path d="M16.80 10.01 L21.27 9.51 L20.32 7.21Z" fill="#e0b422" stroke="#6b4a12" stroke-width=".3"/><circle cx="12" cy="12" r="4.8" fill="url(#oro)" stroke="#3a2614" stroke-width=".7"/><circle cx="12" cy="12" r="2" fill="none" stroke="#6b4a12" stroke-width=".6"/><circle cx="12" cy="12" r="10.4" fill="none" stroke="#f1dcae" stroke-width=".5" stroke-dasharray="1 1.2" opacity=".7"/>');
+  const FUEGO = '<path d="M12 2c1 4 5 5.5 5 10.5A5 5 0 0 1 7 12.5c0-2.4 1.3-3.6 2.4-5 .3 2 1.2 3 2.3 3.4C11 8 11 5 12 2Z" fill="#e07a2e" stroke="#3a1408" stroke-width="1"/><path d="M12 11c.8 1.6 2.4 2.3 2.4 4.2a2.4 2.4 0 0 1-4.8 0c0-1.2.9-2 2.4-4.2Z" fill="#ffd36a"/><path d="M8 20h8M9.5 22h5" stroke="#a9793f" stroke-width="1.6" stroke-linecap="round"/>';
+  const OLIVO = usa('<path d="M7 20 A9 9 0 0 1 10 4.5" fill="none" stroke="#c9b27a" stroke-width="1.1"/><path d="M17 20 A9 9 0 0 0 14 4.5" fill="none" stroke="#c9b27a" stroke-width="1.1"/><ellipse cx="11.25" cy="21.07" rx="2.6" ry="1.1" transform="rotate(150 11.25 21.07)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="7.59" cy="19.88" rx="2.6" ry="1.1" transform="rotate(176 7.59 19.88)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="4.81" cy="17.23" rx="2.6" ry="1.1" transform="rotate(202 4.81 17.23)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="3.47" cy="13.62" rx="2.6" ry="1.1" transform="rotate(228 3.47 13.62)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="3.84" cy="9.79" rx="2.6" ry="1.1" transform="rotate(253 3.84 9.79)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="5.83" cy="6.51" rx="2.6" ry="1.1" transform="rotate(279 5.83 6.51)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="9.06" cy="4.42" rx="2.6" ry="1.1" transform="rotate(305 9.06 4.42)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="12.75" cy="21.07" rx="2.6" ry="1.1" transform="rotate(210 12.75 21.07)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="16.41" cy="19.88" rx="2.6" ry="1.1" transform="rotate(184 16.41 19.88)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="19.19" cy="17.23" rx="2.6" ry="1.1" transform="rotate(158 19.19 17.23)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="20.53" cy="13.62" rx="2.6" ry="1.1" transform="rotate(132 20.53 13.62)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="20.16" cy="9.79" rx="2.6" ry="1.1" transform="rotate(107 20.16 9.79)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="18.17" cy="6.51" rx="2.6" ry="1.1" transform="rotate(81 18.17 6.51)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><ellipse cx="14.94" cy="4.42" rx="2.6" ry="1.1" transform="rotate(55 14.94 4.42)" fill="#8fae5a" stroke="#2a3a14" stroke-width=".4"/><circle cx="12" cy="21" r="1.6" fill="url(#oro)" stroke="#3a2614" stroke-width=".5"/><path d="M11 21.5l-2 2.3M13 21.5l2 2.3" stroke="#b33a2a" stroke-width="1.2" stroke-linecap="round"/>');
+  const PEQUENA = {
+    prefijo: "p",
+    ancho: 340,
+    alto: 28,
+    k: 1.2,
+    ceroIzq: 150,
+    ceroDer: 190,
+    puntos: 20,
+    paso: 24,
+    w: 22,
+    y: 7,
+    h: 14,
+    rx: 1,
+    remache: 2.5,
+    radio: 1.3,
+    grecaPaso: 7,
+    grecaN: 18,
+    grecaIzq: 28,
+    grecaDer: 189,
+    largo: 6,
+    caida: 3,
+    yArriba: 2,
+    yAbajo: 26,
+    grosor: 0.9,
+    fuego: [2, 2, 1],
+    sol: [157, 1, 26 / 24],
+    olivo: [312, 1, 26 / 24],
+    raya: { y1: 1, y2: 27, grosor: 2, trazo: "3 2" },
+    umbrales: false
+  };
+  const xDe = (t, v) => v < 0 ? t.ceroIzq + v * t.k : t.ceroDer + v * t.k;
+  const f1 = (n) => n.toFixed(1);
+  function svgTira(t, o, r) {
+    const n = Math.round(100 / t.puntos);
+    const clips = [];
+    const placas = [];
+    const grecas = (inicio) => Array.from({ length: t.grecaN }, (_, i) => {
+      const x = inicio + i * t.grecaPaso;
+      return `M${x} ${t.yArriba} h${t.largo} v${t.caida} h${-t.largo / 2} v${-t.caida / 2}M${x} ${t.yAbajo} h${t.largo} v${-t.caida} h${-t.largo / 2} v${t.caida / 2}`;
+    }).join("");
+    for (const lado of [-1, 1]) {
+      const cero = lado < 0 ? t.ceroIzq : t.ceroDer;
+      const ini = lado < 0 ? t.ceroIzq - n * t.paso : t.ceroDer;
+      const xv = xDe(t, o.efectivo);
+      for (let i = 0; i < n; i++) {
+        const sitio = ini + i * t.paso;
+        const x = sitio + (t.paso - t.w) / 2;
+        const medio = lado < 0 ? -100 + (i + 0.5) * t.puntos : (i + 0.5) * t.puntos;
+        const color = colorDe(tramoDe(medio, r));
+        const desde = lado < 0 ? Math.max(xv, sitio) : Math.max(cero, sitio);
+        const hasta = lado < 0 ? Math.min(cero, sitio + t.paso) : Math.min(xv, sitio + t.paso);
+        const lleno = hasta > desde;
+        const rect = (relleno, extra = "") => `<rect x="${f1(x)}" y="${t.y}" width="${t.w}" height="${t.h}" rx="${t.rx}" fill="${relleno}"${extra}/>`;
+        const id = `ord-${t.prefijo}${clips.length}`;
+        if (lleno) clips.push(`<clipPath id="${id}"><rect x="${f1(desde)}" y="-5" width="${f1(hasta - desde)}" height="${t.alto + 10}"/></clipPath>`);
+        placas.push(`<rect x="${f1(x)}" y="${t.y}" width="${t.w}" height="${t.h}" rx="${t.rx}" fill="#2a1d12" stroke="#0e0806"/>` + (lleno ? `<g clip-path="url(#${id})">${rect(color)}${rect("url(#ord-esmalte)")}</g>` : t.umbrales ? rect(color, ' opacity=".13"') : "") + `<circle cx="${f1(x + t.remache)}" cy="${t.y + t.h / 2}" r="${t.radio}" fill="url(#ord-oro)" stroke="#2a1a0c" stroke-width=".5"/><circle cx="${f1(x + t.w - t.remache)}" cy="${t.y + t.h / 2}" r="${t.radio}" fill="url(#ord-oro)" stroke="#2a1a0c" stroke-width=".5"/>`);
+      }
+    }
+    const umbrales = t.umbrales ? r.estados.slice(0, -2).map((e) => `<line x1="${f1(xDe(t, e.desde))}" y1="10" x2="${f1(xDe(t, e.desde))}" y2="44" stroke="#f1dcae" stroke-width="1.2" opacity=".55"/>`).join("") : "";
+    const g = (c, dentro) => `<g transform="translate(${c[0]} ${c[1]}) scale(${c[2]})">${dentro}</g>`;
+    const xh = f1(xDe(t, o.hacia));
+    return `<svg class="ord-tira-svg" viewBox="0 0 ${t.ancho} ${t.alto}" width="${t.ancho}" height="${t.alto}" aria-hidden="true">${DEFS}<defs>${clips.join("")}</defs><path d="${grecas(t.grecaIzq)}${grecas(t.grecaDer)}" fill="none" stroke="#a9793f" stroke-width="${t.grosor}"/>${placas.join("")}${umbrales}${g(t.fuego, FUEGO)}${g(t.sol, SOL)}${g(t.olivo, OLIVO)}<line x1="${xh}" y1="${t.raya.y1}" x2="${xh}" y2="${t.raya.y2}" stroke="#f1dcae" stroke-width="${t.raya.grosor}" stroke-dasharray="${t.raya.trazo}"/></svg>`;
+  }
+  function etiqueta(o, t, px, tam, clase) {
+    return `<span class="ord-eti ${clase}" style="left:${(xDe(t, o.efectivo) / t.ancho * 100).toFixed(2)}%"><i></i><svg viewBox="0 0 50 37" width="${px}" height="${Math.round(px * 37 / 50)}">${DEFS}<rect x="2" y="3.5" width="46" height="3.5" rx="1.7" fill="url(#ord-canto)" stroke="#2a1a0c"/><path d="M5 6 H45 V33 L35 28 L25 34 L15 28 L5 33 Z" fill="url(#ord-canto)" stroke="#2a1a0c"/><path d="M8 8 H42 V28.5 L35 25 L25 30.5 L15 25 L8 28.5 Z" fill="#191410" stroke="#0b0805"/><circle cx="2.5" cy="5.2" r="1.5" fill="url(#ord-oro)" stroke="#2a1a0c" stroke-width=".5"/><circle cx="47.5" cy="5.2" r="1.5" fill="url(#ord-oro)" stroke="#2a1a0c" stroke-width=".5"/><text x="25" y="20" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${tam}" fill="${colorDe(o.estado)}" stroke="#0b0805" stroke-width=".5" paint-order="stroke">${textoDeOrden(o.efectivo)}</text></svg></span>`;
+  }
+  globalThis.ORD = { svgTira, etiqueta, PEQUENA };
+})();
+{
+const {svgTira,etiqueta,PEQUENA}=globalThis.ORD;
+const R={estados:[['prosperidad',80],['estabilidad',50],['normalidad',20],['tension',-10],['descontento',-40],['insurgencia',-70],['rebelion',-99.999],['colapso',-100]].map(([id,desde])=>({id,desde}))};
+let nT=0;const orden=(ef,ha,es)=>`<div class="ord-pista">${svgTira({...PEQUENA,prefijo:"p"+(nT++)},{efectivo:ef,hacia:ha,estado:es},R)}${etiqueta({efectivo:ef,hacia:ha,estado:es},PEQUENA,50,11,'chica')}</div>`;
+const AVISO='<svg viewBox="0 0 16 14" width="15" height="13" aria-hidden="true"><path d="M8 1 L15 13 H1 Z" fill="#dcae3c" stroke="#3a2808" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 5v4" stroke="#2a1a08" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11" r="1" fill="#2a1a08"/></svg>';
+document.getElementById('ley-aviso').innerHTML=`<b class="ten alto">${AVISO}</b> no crece (sin sitio o parada)`;
+const ten={sube:'<b class="ten sube">▲</b>',alto:`<b class="ten alto">${AVISO}</b>`,baja:'<b class="ten baja">▼</b>'};
+const pob=(t,n,l)=>`<span class="pz pob" title="Población: clic para el detalle">👥 ${n} ${ten[t]}<i class="b" style="--l:${l}%"></i></span>`;
+const alm=[['🪵','1.410',70],['🪨','960',48],['🌾','212',20],['🪙','842',55]].map(([i,c,l])=>`<span class="pz">${i} ${c}<i class="b" style="--l:${l}%"></i></span>`).join('');
+const est=(m,n)=>`<span class="pz ${m<40?'rojo':m<70?'am':'ok'}">🛠️ ${m}<i class="b" style="--l:${m}%"></i></span><span class="pz ${n<40?'rojo':n<70?'am':'ok'}">🍲 ${n}<i class="b" style="--l:${n}%"></i></span>`;
+const F=[['La gente crece','sube','1.240',62,82,74,34,40,'estabilidad'],['La gente no crece: falta sitio','alto','1.600',80,48,41,-18,-10,'tension'],['La gente baja','baja','1.130',56,25,22,-55,-70,'descontento']];
+document.getElementById('filas').innerHTML=F.map(([t,k,n,l,m,nu,ef,ha,es])=>`<h2>${t}</h2><div class="escena"><div class="barra"><div class="g">${pob(k,n,l)}</div><div class="g">${alm}</div><div class="g">${est(m,nu)}</div><div class="g">${orden(ef,ha,es)}</div></div></div>`).join('');
+}
+</script></body></html>
