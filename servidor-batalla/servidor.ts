@@ -17,7 +17,7 @@ import {
 import { hiloDeCampos } from './campoAparte';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
-import { desplegar, enLinea, esDeTiro, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
+import { desplegar, enLinea, esDeTiro, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -228,18 +228,16 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const fila = 'mover' in a && juntos.length > 1 && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? enLinea(sala.batalla, juntos, a.mover) : null;
     const suLado = ladoDe(sala, quien.heroe);
     const zona = zonaDeDespliegue(sala.batalla, suLado, sala.spawns[suLado]);
+    // a varios elegidos: la cumplen los que pueden (uno que huye no para a los demás); se rechaza solo si no la cumple ninguno
+    let rechazo: RechazoDeOrden | null = null, cumplen = 0;
     for (const b of o.bloques) {
       const sitio = fila?.get(b);
       // antes de empezar, mover despliega
-      if (sala.fase !== 'en_curso' && 'mover' in a) {
-        const rechazo = desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, zona);
-        if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
-        continue;
-      }
-      const rechazo = ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio, correr } : orden);
-      if (rechazo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo } });
+      const r = sala.fase !== 'en_curso' && 'mover' in a ? desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, zona) : ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio, correr } : orden);
+      if (r) rechazo ??= r;
+      else cumplen++;
     }
-    enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
+    enviar(ws, { v: VERSION, respuesta: cumplen || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
   }
 
   /** ¿Puede empezar antes del plazo? Solo si han entrado todos los humanos con token y todos dicen «listo»: nunca sin el atacado. */

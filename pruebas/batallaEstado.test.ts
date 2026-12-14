@@ -1,6 +1,6 @@
 // El movimiento suave y los avisos de la batalla en el cliente (`src/batalla/estado.ts`).
 import { describe, expect, test } from 'vitest';
-import { avisosDe, avisosDeSuministros, entre } from '../src/batalla/estado';
+import { avisosDe, avisosDeSuministros, elegir, entre } from '../src/batalla/estado';
 import type { BloqueVisto, SuministroVisto } from '../servidor-batalla/protocolo';
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
@@ -37,4 +37,21 @@ describe('la batalla en el cliente', () => {
     expect(avisosDe(antes, ahora, 'atacante')).toEqual(['Milicia vacila.', '¡★ Milicia huye!', 'Milicia se rehace.', 'Milicia ha caído.', '¡El enemigo huye! (Bandidos)']);
     expect(avisosDe(ahora, ahora, 'atacante')).toEqual([]);
   });
+});
+
+test('elegir escuadras: el clic solo, con Mayús suma, con Ctrl (o ⌘) suma o quita sin tocar las demás', () => {
+  const sin = { shiftKey: false, ctrlKey: false, metaKey: false }, ctrl = { ...sin, ctrlKey: true }, elegidos = new Set(['a']);
+  elegir(elegidos, 'b', ctrl);
+  expect([...elegidos]).toEqual(['a', 'b']);
+  elegir(elegidos, 'c', { ...sin, metaKey: true });
+  elegir(elegidos, 'a', ctrl);
+  expect([...elegidos]).toEqual(['b', 'c']);
+  elegir(elegidos, null, ctrl);
+  expect([...elegidos]).toEqual(['b', 'c']);
+  elegir(elegidos, 'a', { ...sin, shiftKey: true });
+  expect([...elegidos]).toEqual(['b', 'c', 'a']);
+  elegir(elegidos, 'd', sin);
+  expect([...elegidos]).toEqual(['d']);
+  elegir(elegidos, null, sin);
+  expect(elegidos.size).toBe(0);
 });

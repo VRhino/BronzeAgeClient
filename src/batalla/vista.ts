@@ -1,6 +1,6 @@
 // La batalla en el cliente (docs/Analisis_Batallas_Bandidos.md, fases 0 y 1): el campo de la mesa (`vistaCampo.ts`) con los bloques como
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
-// Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
+// Clic en un bloque tuyo lo elige (Mayús suma, Ctrl suma o quita); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
 // y «Retirada» (o la R) los saca del campo por el borde de tu bando.
 // F1-F6 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
@@ -13,7 +13,7 @@ import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
-import { avisosDe, avisosDeCarros, avisosDeSuministros, entre, textoDelFin, type Toma } from './estado';
+import { avisosDe, avisosDeCarros, avisosDeSuministros, elegir, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
@@ -297,12 +297,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ordenar({ ...accion, correr: correr || carrera });
     carrera = false;
   };
-  /** Clic en una carta: la elige (Mayús suma); en el riel, las órdenes, las formaciones, «Listo» y «Rendirse». */
+  /** Clic en una carta: la elige (Mayús suma, Ctrl suma o quita); en el riel, las órdenes, las formaciones, «Listo» y «Rendirse». */
   $('.bc-cartas').onclick = (e) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-bloque]')?.dataset.bloque;
     if (!id) return;
-    if (!e.shiftKey) elegidos.clear();
-    elegidos.add(id);
+    elegir(elegidos, id, e);
     carroElegido = null;
     if (paso) hud(paso.bloques);
   };
@@ -449,8 +448,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!abajo || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4 || !info) return;
     const bloque = bloqueEn(e.clientX, e.clientY);
     if (e.button === 0) {
-      if (!e.shiftKey) elegidos.clear();
-      if (bloque && info.tuyos.includes(bloque.id)) elegidos.add(bloque.id);
+      elegir(elegidos, bloque && info.tuyos.includes(bloque.id) ? bloque.id : null, e);
       // un carro de tu bando se elige solo (sin bloques): el clic derecho lo mueve
       const carro = bloque ? undefined : carroEn(e.clientX, e.clientY);
       carroElegido = carro && carro.dueno === info.lado ? carro.id : null;

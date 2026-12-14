@@ -81,3 +81,14 @@ export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: strin
   const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';
   return { titulo: !f.ganador ? 'Empate' : f.ganador === lado ? 'Victoria' : 'Derrota', detalle: `${razon}${carros} Caídos: ${caidos}.` };
 }
+
+/** Un clic de elegir sobre la escuadra `id` (o sobre nada): sin tecla, solo esa; con Mayús, la suma; con Ctrl (⌘ en Mac), la suma o la
+ * quita sin tocar las demás (Víctor, 2026-12-14). Cambia `elegidos`. */
+export function elegir(elegidos: Set<string>, id: string | null, teclas: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void {
+  if (teclas.ctrlKey || teclas.metaKey) {
+    if (id && !elegidos.delete(id)) elegidos.add(id);
+    return;
+  }
+  if (!teclas.shiftKey) elegidos.clear();
+  if (id) elegidos.add(id);
+}
