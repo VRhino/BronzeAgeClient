@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { piezaDeVisto, sitiosDeMover } from '../src/batalla/trazo';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
-import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, final, fondo, formar, frente, ladoTocado, MAX_COLA, ordenar, paso, pieza, queHace, rutaDe, trabados, trazoValido, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
+import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, final, fondo, formar, frente, ladoTocado, MAX_COLA, meterEnZona, ordenar, paso, pieza, queHace, REGLAS, rutaDe, trabados, trazoValido, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 // ids de prueba: sin formas propias (`src/batalla/formasDeTropa.ts`), para probar las de cada formación; las propias, en su prueba
@@ -274,11 +274,13 @@ describe('las reglas de la batalla', () => {
     expect(combatientes(a, d)).toBe(9);
     const porSegundo = danoCuerpoACuerpo(a, d, 1) / MILICIA.combate.vida;
     expect(porSegundo).toBeCloseTo(0.288, 2);
-    // por el flanco, ×1,5; las tropas de tiro no hacen daño cuerpo a cuerpo
+    // por el flanco, ×1,5; las tropas de tiro, el golpe de su proyectil por `REGLAS.cuerpoDeTiro` (mínimo)
     const flanco = bloque('f', 'atacante', 0, 0, Math.PI / 2), tocado = bloque('t', 'defensor', 0, 8, 0);
     expect(ladoTocado(tocado, flanco)).toBe('flanco');
     const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS });
-    expect(danoCuerpoACuerpo(honderos, d, 1)).toBe(0);
+    const sinHondas = bloque('s', 'atacante', 0, 0, 0, { tropa: { ...HONDEROS, combate: { ...HONDEROS.combate, municion: 0 } } });
+    expect(danoCuerpoACuerpo(honderos, d, 1)).toBeGreaterThan(0);
+    expect(danoCuerpoACuerpo(honderos, d, 1)).toBeCloseTo(danoCuerpoACuerpo(sinHondas, d, 1) * REGLAS.cuerpoDeTiro, 9);
   });
 
   test('tiro: dispara quieto a su alcance, con acierto por precisión y por distancia, gasta munición y no si está trabado o andando', () => {
@@ -567,6 +569,25 @@ describe('las reglas de la batalla', () => {
     expect(desplegar(b, 'ana', 'a', { x: -10, y: 70 }, zona, { rumbo: 2, columnas: 7 })).toBe('fuera_del_despliegue');
     expect(desplegar(b, 'ana', 'a', { x: -10, y: 0 }, zona, { rumbo: NaN })).toBe('orden_invalida');
     expect([a.y, a.rumbo, a.columnas]).toEqual([20, 1, 13]);
+  });
+
+  test('en el despliegue, un grupo que se sale de la zona se corre entero lo justo para entrar; si no cabe, por ese lado se queda', () => {
+    const b = batalla(bloque('a', 'atacante', 0, 0, 0)), zona = zonaDeDespliegue(b, 'atacante', { x: -10, y: 0 });
+    // fondo por x (de −40 a 20), ancho por y (de −60 a 60): la fila de detrás (x = −45) se sale 5 m
+    const sitios = new Map([['delante', { x: -30, y: 50 }], ['detras', { x: -45, y: 50 }]]);
+    meterEnZona(sitios, zona);
+    expect([...sitios.values()]).toEqual([{ x: -25, y: 50 }, { x: -40, y: 50 }]);
+    const ancho = new Map([['izq', { x: 0, y: -70 }], ['der', { x: 0, y: 70 }]]);
+    meterEnZona(ancho, zona);
+    expect([...ancho.values()]).toEqual([{ x: 0, y: -70 }, { x: 0, y: 70 }]);
+  });
+
+  test('rehacer el frente con un trazo en combate cuesta como cambiar de formación; el mismo frente, nada', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 10, y: 0 }, columnas: a.columnas })).toBeNull();
+    expect(a.cambiando ?? 0).toBe(0);
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 10, y: 0 }, columnas: a.columnas - 2 })).toBeNull();
+    expect(a.cambiando).toBe(REGLAS.cambio.dura);
   });
 
   test('la escuadra para el reparto: la separación del servidor es la que deduce el navegador de su frente y su fondo, y las de tiro se distinguen', () => {

@@ -195,6 +195,9 @@ export const REGLAS = {
   porNivel: 0.03,
   alivioMaximo: 0.75,
   danoMinimo: 0.05,
+  // el cuerpo a cuerpo de las de tiro (Víctor, 2026-12-14: «mínimo»): su golpe (el del proyectil) por esto. Con 0,1, la más fuerte (arqueros escitas,
+  // 348 de daño cada 2 s) da 17 por hombre y segundo, la mitad de la tropa de cuerpo a cuerpo más floja (granjeros y mineros, 36)
+  cuerpoDeTiro: 0.1,
   vacilante: 0.85,
   moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
@@ -329,7 +332,7 @@ export function danoGolpe(a: Combate, b: Combate): number {
   return d;
 }
 
-/** Las tropas de tiro no tienen cuerpo a cuerpo (§3.5, decisión 12). */
+/** Las tropas de tiro: su cuerpo a cuerpo es mínimo (`REGLAS.cuerpoDeTiro`, §3.5, decisión 12). */
 export const esDeTiro = (t: Tropa) => (t.combate.municion ?? 0) > 0;
 export const activo = (b: Bloque) => b.estado === 'firme' || b.estado === 'vacilante';
 const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
@@ -385,11 +388,11 @@ const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ??
 
 /** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo. */
 export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
-  if (!activo(a) || esDeTiro(a.tropa) || a.sinFuerza) return 0;
+  if (!activo(a) || a.sinFuerza) return 0;
   const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoRecibido(b, a);
   const bonus = (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
   const carga = (a.carga ?? 0) > 0 ? 1 + bonus : 1;
-  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
+  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) ? REGLAS.cuerpoDeTiro : 1);
 }
 
 // ─────────────────────────── órdenes ───────────────────────────
@@ -400,6 +403,19 @@ export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_
 export function dentroDe(r: Rect, p: P): boolean {
   const dx = p.x - r.x, dy = p.y - r.y;
   return Math.abs(dx * r.eje.x + dy * r.eje.y) <= r.fondo / 2 && Math.abs(-dx * r.eje.y + dy * r.eje.x) <= r.ancho / 2;
+}
+
+/** Los sitios de un grupo o de un trazo en el despliegue, metidos en la zona (Víctor, 2026-12-14): si alguno se sale, se corren todos juntos lo justo
+ * para entrar, así no se pisan. Si el grupo no cabe de fondo o de ancho, por ese lado se queda como está (y lo que se salga se rechaza). */
+export function meterEnZona(sitios: Map<string, P>, r: Rect): void {
+  const l = { x: -r.eje.y, y: r.eje.x };
+  const correr = (eje: P, medio: number) => {
+    const v = [...sitios.values()].map((p) => (p.x - r.x) * eje.x + (p.y - r.y) * eje.y);
+    const [lo, hi] = [Math.min(...v), Math.max(...v)];
+    return hi - lo > 2 * medio ? 0 : Math.max(-medio - lo, 0) + Math.min(medio - hi, 0);
+  };
+  const f = correr(r.eje, r.fondo / 2), a = correr(l, r.ancho / 2);
+  for (const p of sitios.values()) [p.x, p.y] = [p.x + r.eje.x * f + l.x * a, p.y + r.eje.y * f + l.y * a];
 }
 
 /** La zona de despliegue de un bando (§3.1): 120 m de lado a lado y 60 de fondo, centrada en su placa y de cara al enemigo. */
@@ -461,10 +477,15 @@ export const MAX_COLA = 16;
 /** Deja quieto a `b` y vacía su cola. */
 const parar = (b: Bloque): void => void ([b.orden, b.cola] = [{ quieto: true }, []]);
 
+/** Rehacer el frente con un trazo cuesta como cambiar de formación (Víctor, 2026-12-14): 3 s recibiendo más daño. El mismo frente, nada. */
+const rehacerFrente = (b: Bloque, o: OrdenDeBloque): void => {
+  if ('mover' in o && o.columnas && o.columnas !== b.columnas) [b.columnas, b.cambiando] = [o.columnas, REGLAS.cambio.dura];
+};
+
 /** Su orden acabó (llegó, o ya no hay a quién atacar): sigue la siguiente de la cola, o se queda quieto. Un ataque que empieza así guarda su puesto (Guardia). */
 const acabada = (b: Bloque): void => {
   b.orden = b.cola?.shift() ?? { quieto: true };
-  if ('mover' in b.orden && b.orden.columnas) b.columnas = b.orden.columnas; // un trazo encadenado se rehace al empezar
+  rehacerFrente(b, b.orden); // un trazo encadenado se rehace al empezar
   if ('atacar' in b.orden) b.puesto = { x: b.x, y: b.y };
 };
 
@@ -497,7 +518,7 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
     return null;
   }
   b.cola = [];
-  if ('mover' in orden && orden.columnas) b.columnas = orden.columnas;
+  rehacerFrente(b, orden);
   if ('atacar' in orden && !('atacar' in b.orden)) b.puesto = { x: b.x, y: b.y };
   b.orden = orden;
   b.ignorar = trabados(batalla, b).map((e) => e.id);

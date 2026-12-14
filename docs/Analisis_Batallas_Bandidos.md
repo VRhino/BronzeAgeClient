@@ -348,6 +348,11 @@ daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel
     `meleeData: {fileID: 0}` en `Levy Archers.asset`, igual que en las tropas importadas `honderos.asset` y `arqueros.asset`.
 - Así que no hay nada que inventar. Trabado, un bloque de tiro **no hace daño**: recibe golpes y pierde moral. Hay que sacarlo antes del
   contacto, como en un Total War. Queda descartado el 30 % que se proponía antes.
+- **Revisado (Víctor, 2026-12-14, cliente 0.268.2): cuerpo a cuerpo mínimo.** Trabado, un bloque de tiro golpea con el daño de su proyectil
+  por `REGLAS.cuerpoDeTiro` = 0,1, con su cadencia y las mismas cuentas que el cuerpo a cuerpo. Sale de las cifras del catálogo: la tropa de
+  tiro más fuerte (arqueros escitas, 348 cada 2 s) da así 17 por hombre y segundo, la mitad que la de cuerpo a cuerpo más floja (granjeros y
+  mineros, 58 cada 1,6 s: 36); unos arqueros dan 10 y unos honderos 7. Siguen sin ganar a nadie trabados: sacarlos antes del contacto sigue
+  siendo lo suyo.
 
 ### 3.6 Moral y desbandada
 
@@ -389,8 +394,10 @@ sin fuerza que solo puede retirarse.
   `x, y`. Cada escuadra toma una parte del frente, en el orden de izquierda a derecha que ya lleva, y de esa parte salen sus hombres de
   frente, recortados a lo que admite su tropa (de la raíz cuadrada de sus hombres a la mitad: dos filas como mínimo). Con cuerpo a cuerpo y
   tiro elegidos a la vez (formación de ejército), el cuerpo a cuerpo va en la fila de delante, con su borde en la línea, y los tiradores en
-  otra detrás, del mismo frente. En la preparación, `mover` despliega con el mismo reparto, y cada una ha de caer dentro de la zona de
-  despliegue (la fila de detrás puede salirse y no se coloca). El doble clic derecho y la C (a la carrera) valen también con el trazo. Una
+  otra detrás, del mismo frente. En la preparación, `mover` despliega con el mismo reparto; si algún sitio se sale de la zona de
+  despliegue, el grupo entero se corre lo justo para entrar (`meterEnZona`, Víctor 2026-12-14: así no se pisan); si no cabe de fondo o de
+  ancho, lo que se salga no se coloca. En combate, un trazo que cambia los hombres de frente cuesta como cambiar de formación (§3.2: 3 s
+  recibiendo más daño); con el mismo frente, nada. El doble clic derecho y la C (a la carrera) valen también con el trazo. Una
   escuadra que llega a su sitio se gira de golpe al rumbo del trazo.
 - **Cada humano manda los bloques de sus escuadras** (las de su `heroe_id`) y ve los de todos.
 - **Un mercenario de Séquito** (`comandante_id`) lo manda su comandante si está en la batalla. Si no, la IA.
@@ -778,8 +785,8 @@ dueño, que esté en pie y que la tropa pueda usar el modo). De serie, todos apa
 | Escaramuza | V | tiro | Si un cuerpo a cuerpo enemigo en pie y no trabado con ella se acerca a menos de `REGLAS.escaramuza.radio` (20 m), retrocede a la carrera sin girar y ese paso no dispara. No actúa con una orden de mover o de retirada |
 | Disparar a voluntad | T | tiro | Encendido (de serie), tira al más cercano en su abanico si no tiene objetivo mandado; apagado, solo al objetivo de su orden `atacar` |
 
-**Alt+clic derecho** sobre un enemigo manda `atacar` con `cuerpo`: las de tiro no disparan ni se paran a su alcance, se acercan hasta el contacto. Hoy las
-tropas de tiro no tienen cuerpo a cuerpo (§3.5, decisión 12), así que en el contacto no hacen daño: queda a decisión de Víctor si lo han de tener. Las teclas
+**Alt+clic derecho** sobre un enemigo manda `atacar` con `cuerpo`: las de tiro no disparan ni se paran a su alcance, se acercan hasta el contacto. En el
+contacto golpean con su cuerpo a cuerpo mínimo (§3.5, decisión 12 revisada: una décima parte del golpe de su proyectil). Las teclas
 G, V y T no chocan con las de la batalla ni con las de Chrome; el botón de cada modo, solo si alguna de las elegidas puede usarlo, está en el riel junto a las
 formaciones. Pruebas: `pruebas/batallaModos.test.ts`, `batallaHud.test.ts` y `batallaEstado.test.ts`.
 
