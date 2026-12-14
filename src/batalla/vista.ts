@@ -342,6 +342,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.camara.position.y += dy;
     vista.camara.position.z += dz;
   });
+  minimapa.lienzo.classList.add('bt-minimapa');
   caja.append(minimapa.lienzo);
   /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
    * banderas: las banderas serán los puntos de captura. */
