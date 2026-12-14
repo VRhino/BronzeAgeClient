@@ -83,6 +83,10 @@ export function figuraDeTropa(tropaId: string, color: number): THREE.Group | nul
   return g;
 }
 
+/** El tamaño de cada figura frente a la milicia (Víctor, 2026-12-14: la milicia tiene el tamaño bueno; las levas, con sombrero, piel o
+ * gorro y juntas, se veían más grandes). */
+export const escalaDeTropa = (tropaId: string): number => (tropaId === 'granjeros' || tropaId === 'lenadores' || tropaId === 'mineros' ? 0.85 : 1);
+
 /** Cómo lleva el arma cada tropa: inclinada hacia delante (rad, sobre el eje x) en reposo y cuánto se mueve al golpear. */
 const ARMA: Record<string, { reposo: number; golpe: number }> = {
   granjeros: { reposo: 0.35, golpe: 0.9 },

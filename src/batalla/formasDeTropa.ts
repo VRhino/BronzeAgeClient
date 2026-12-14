@@ -1,6 +1,6 @@
 // Las formaciones propias de las tropas iniciales en las batallas del navegador (Víctor, 2026-12-14): qué formaciones puede tomar cada una y
-// cómo se colocan sus hombres. Solo en el navegador, no en el motor. Las medidas salen del reposo de Conquest (levas: unos 1,2 m entre
-// hombres, desordenados) y de su línea de la milicia (la fila de delante de rodillas, la de detrás de pie, al tresbolillo).
+// cómo se colocan sus hombres. Solo en el navegador, no en el motor. Las medidas salen del reposo de Conquest (levas: 1,7 m entre
+// hombres, desordenados, más que en Conquest por petición de Víctor) y de su línea de la milicia (la fila de delante de rodillas, la de detrás de pie, al tresbolillo).
 // shortcut: solo se ve así; el servidor de batallas sigue con su rectángulo de cada formación (reglas.ts), y su línea de la milicia, a 3
 // filas y no a 2. Se lleva al servidor al final, tras la prueba de Víctor.
 
@@ -15,8 +15,8 @@ export interface FormaDeTropa {
   rodillas?: boolean;
 }
 
-/** La turba de las levas: dispersa pero junta. */
-const TURBA: FormaDeTropa = { columnas: (n) => n / 4, lateral: 1.2, filas: 1.2, radio: 0.45 };
+/** La turba de las levas: dispersa, algo menos que los honderos dispersos. */
+const TURBA: FormaDeTropa = { columnas: (n) => n / 4, lateral: 1.7, filas: 1.7, radio: 0.45 };
 
 const FORMAS: Record<string, Record<string, FormaDeTropa>> = {
   granjeros: { reposo: TURBA },

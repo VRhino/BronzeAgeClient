@@ -16,7 +16,7 @@ import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { avisosDe, avisosDeCarros, avisosDeSuministros, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
-import { figuraDeTropa, ponerPostura } from './figurasTropa';
+import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlRiel, type DelTicket } from './hud';
@@ -489,7 +489,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         if (!g) figuraDe.set(s, (g = libres[i]!));
         g.position.set(s.x, alturaDelCampo(campo, s.x, s.y) + s.alto, s.y);
         g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
-        g.scale.setScalar(ESCALA_SOLDADO);
+        g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
         ponerPostura(g, b.tropaId, rodilla, b.hace === 'combate' ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0);
