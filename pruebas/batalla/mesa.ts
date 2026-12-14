@@ -1,5 +1,5 @@
 // La mesa de batalla (`npm run mesa-batalla`): la vista de dentro de una batalla (`src/batalla/vista.ts`) contra el servidor de batallas de
-// verdad, con un ticket de muestra (`tickets.ts`) y sin mapa, motor ni convocatoria. `?tipo=caravana` abre la muestra de ese tipo; F4 abre el
+// verdad, con un ticket de muestra (`tickets.ts`) y sin mapa, motor ni convocatoria. `?tipo=caravana` abre la muestra de ese tipo; F9 abre el
 // panel del ticket (`panel.ts`), y lo que se cambia en él se guarda en el navegador y se juega desde la batalla siguiente. Cada carga de la
 // página, también la recarga de Vite al guardar, abre una batalla nueva con el ticket guardado.
 import { fromBinary, toBinary } from '@bufbuild/protobuf';
@@ -25,9 +25,9 @@ guardar(ticket);
 
 const panel = document.querySelector<HTMLElement>('#mesa')!;
 montarPanel(panel, ticket, guardar, () => location.reload(), (t) => (location.search = `?tipo=${t}`));
-// F4 abre y cierra el panel; en la mesa no pone el Testudo (que sigue en su botón)
+// F9 abre y cierra el panel: una tecla que la batalla no usa (Víctor, 2026-12-14)
 window.addEventListener('keydown', (e) => {
-  if (e.key !== 'F4') return;
+  if (e.key !== 'F9') return;
   e.preventDefault();
   e.stopImmediatePropagation();
   panel.hidden = !panel.hidden;

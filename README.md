@@ -124,10 +124,10 @@ ticket de muestra (`pruebas/batalla/tickets.ts`, el `BattleTicket` del contrato,
 la muestra: `campamento`, `campo-abierto`, `caravana`, `asedio`, `saqueo-pueblo`, `avanzada`, `saqueo-caravana`, `intento-ocupacion`,
 `contra-rebeldes`, `levantamiento` y `retoma`.
 
-**F4** abre el panel del ticket (`pruebas/batalla/panel.ts`): el tipo, la duración, los héroes de cada bando (nombre, clase, si van a tus
+**F9** abre el panel del ticket (`pruebas/batalla/panel.ts`): el tipo, la duración, los héroes de cada bando (nombre, clase, si van a tus
 órdenes) con sus escuadras (tropa, efectivos, nivel), las escuadras sin héroe y el resto del contexto en JSON. Lo que cambias se guarda en el
-navegador; «Abrir con este ticket» lo juega, y «Volver a la muestra» (o `?tipo=`) empieza de cero. En la mesa, F4 no pone el Testudo: sigue en
-su botón. Cada carga abre una batalla nueva con el ticket guardado, también la recarga de Vite al guardar un fichero de la interfaz
+navegador; «Abrir con este ticket» lo juega, y «Volver a la muestra» (o `?tipo=`) empieza de cero. F9 es una tecla que la batalla no usa.
+Cada carga abre una batalla nueva con el ticket guardado, también la recarga de Vite al guardar un fichero de la interfaz
 (`src/batalla/`); un cambio en `servidor-batalla/` vale desde la siguiente.
 
 La mesa solo existe en local: el plugin es solo de `vite` en desarrollo (`apply: 'serve'`) y `npm run build` no construye `pruebas/`, así que

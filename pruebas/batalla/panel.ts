@@ -1,4 +1,4 @@
-// El panel de la mesa de batalla (F4): enseña el ticket y deja cambiarlo. Tipo y duración, los héroes de cada bando (nombre, clase, a tus órdenes)
+// El panel de la mesa de batalla (F9): enseña el ticket y deja cambiarlo. Tipo y duración, los héroes de cada bando (nombre, clase, a tus órdenes)
 // con sus escuadras (tropa, efectivos, nivel), las escuadras sin héroe y el resto del contexto en JSON. Edita el `BattleTicket` tal cual y
 // avisa con `alCambiar`; «Abrir con este ticket» llama a `alAbrir`.
 import { create, fromJsonString, toJsonString } from '@bufbuild/protobuf';
@@ -46,7 +46,7 @@ export function montarPanel(caja: HTMLElement, inicial: BattleTicket, alCambiar:
   }
 
   function pintar(): void {
-    caja.innerHTML = `<h3>Ticket de la batalla <small>(F4 lo cierra)</small></h3>
+    caja.innerHTML = `<h3>Ticket de la batalla <small>(F9 lo cierra)</small></h3>
       <div class="fila">Tipo <select data-k="tipo">${opciones(Object.entries(MESAS).map(([k, m]) => [k, m.nombre]), tipoDe(t))}</select></div>
       <div class="fila">Duración <input data-k="duracion" type="number" min="60" value="${t.reglas?.duracionMaximaSegundos ?? 1800}" style="width:5em"> s</div>
       ${htmlBando('atacante')}${htmlBando('defensor')}

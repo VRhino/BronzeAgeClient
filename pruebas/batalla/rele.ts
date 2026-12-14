@@ -1,5 +1,5 @@
 // El lado de Node de la mesa de batalla: arranca el servidor de batallas de verdad (`servidor-batalla/servidor.ts`) y hace de relé, como
-// `pruebas/batallaDosJugadores.test.ts`: le pasa el ticket (el de muestra o el que editaste con F4), la asignación con tu token y los datos de juego de
+// `pruebas/batallaDosJugadores.test.ts`: le pasa el ticket (el de muestra o el que editaste con F9), la asignación con tu token y los datos de juego de
 // `pruebas/plaza/datos.json`. Sin motor ni lanzador. Lo carga el plugin `mesaBatalla` de `vite.config.ts`.
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import WebSocket from 'ws';
