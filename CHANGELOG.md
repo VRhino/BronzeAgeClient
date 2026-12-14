@@ -3,6 +3,30 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.3] — 2026-12-14 · Batallas: sin «Al mapa», árboles que dejan ver tus tropas e informe al acabar · motor 85154aa (main, contrato 0.69.0)
+
+Novedades:
+- En una batalla ya no puedes salir al mapa a mitad (te dejaba derrotado): te quedas hasta el final, y no te llega nada del mundo mientras luchas.
+- Los árboles que tapan a tus tropas o a las del enemigo se quedan en el tronco, como en otros juegos de estrategia, para que veas siempre la lucha.
+- Al acabar una batalla tienes su informe en los avisos: si ganaste o perdiste, las bajas de cada escuadra, el botín o lo que perdiste.
+- Al atacar un campamento ya no sale «Campamento destruido» antes de luchar.
+- Cuando en un mismo sitio hay varios campamentos de bandidos, la lista dice a qué distancia está cada uno.
+
+Fallos del análisis del 14-12 (capturas en `/mnt/project-files/batallas-navegador/`):
+- «Al mapa» cerraba el socket y el servidor de batallas te expulsaba derrotado a los 15 s, mientras el mapa decía «Tu batalla sigue». Fuera el botón
+  (`vista.ts`) y la rama de volver (`main.ts`, `alSalir` sin argumento). Con `#batalla` abierta, `style.css` oculta todo lo demás del `body` (avisos,
+  cargas, paneles) salvo la sesión reemplazada y F3, y las teclas se cogen en captura en `window` (`stopImmediatePropagation`, salvo F3): la B o el Esc
+  ya no tocan el mapa de debajo.
+- Copas que tapan: `materialDeArbolesConHuecos` (`vistaCampo.ts`) descarta en el shader la copa (`tinte` 1 de `mundo3d/especies.ts`) de un árbol cuyo
+  centro de copa está a menos de radio del bloque + 5 m de la línea cámara-bloque; la batalla da los bloques vivos en cada cuadro (`Vista3D.huecos`,
+  hasta 64). `nieblaDelCampo` encadena el `onBeforeCompile` y la clave de programa que ya tuviera el material.
+- Informe: con batallas jugadas el motor no manda `combate.*`, solo `heroe.cierre_batalla` a cada héroe (Batalla_Unity_Ciclo, 2026-11-16), que el
+  cliente no oía. `informeDeCierre` (`informeCombate.ts`) lo convierte en informe (`jugada`: sin poderes; bajas por escuadra, botín, carro perdido,
+  herido). Prueba: `pruebas/informeCierreBatalla.test.ts`.
+- El «Campamento destruido» falso: tras `atacar`, si tu héroe está en una batalla abierta no se avisa (el campamento deja de verse mientras se lucha).
+- «Aquí hay N cosas»: eran campamentos distintos del mismo nivel; `rotuloDe` añade la distancia al héroe (`abrirEleccionClic(..., desde)`).
+- El saqueo de caravana «sin aviso» no se reproduce en el código: el «¡Te atacan!» sale siempre y entra solo a los 10 s.
+
 ## [0.267.2] — 2026-12-14 · El juego pesa menos al cargar: fuera las notas internas del registro de cambios · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:

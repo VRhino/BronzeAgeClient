@@ -1,6 +1,6 @@
 // Avisos de eventos del backend que le tocan al jugador (cursor `GET .../eventos?desde=`):
 //  - que alguien mire su defensa, una columna suya, una caravana, o pida el plano de una plaza (intel de la taberna, Doc 5.12.10);
-//  - los INFORMES DE COMBATE (doc 02 §4.1b: `combate.resuelto`, `combate.campamento_destruido`, `combate.ataque_campamento_fallido`) en los
+//  - los INFORMES DE COMBATE (doc 02 §4.1b: `combate.resuelto`, `combate.campamento_destruido`, `combate.ataque_campamento_fallido`; y de una batalla jugada, `heroe.cierre_batalla`) en los
 //    que va tu héroe: un briefing con ganador, poder de cada bando y bajas por escuadra (`ui/informeCombate.ts`).
 // Todo se guarda en un HISTORIAL consultable (localStorage, por partida y héroe) con un contador de no leídos, de modo que lo ocurrido mientras
 // estabas dentro, o con la pestaña cerrada, no se pierde. El backend entrega los que nombran a tu héroe (doc 02 §4.1b, 2026-10-07); aquí se mira

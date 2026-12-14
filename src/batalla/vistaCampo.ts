@@ -51,7 +51,8 @@ export class Vista3D {
       if (!this.enMarcha || escribiendo(e) || !['w', 'a', 's', 'd', 'shift'].includes(k)) return;
       this.pulsadas.add(k);
       if (k !== 'shift') e.preventDefault();
-    });
+      // en captura: la batalla se queda las teclas en captura en `window` (`vista.ts`) y, después de ella, nadie más las oye
+    }, true);
     window.addEventListener('keyup', (e) => this.pulsadas.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => this.pulsadas.clear());
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -147,6 +148,17 @@ export class Vista3D {
     this.renderer.setSize(w, h, false);
     this.camara.aspect = w / Math.max(1, h);
     this.camara.updateProjectionMatrix();
+  }
+
+  /** Los bloques que no deben tapar las copas (x, y del campo y su radio en m): un árbol entre la cámara y uno de ellos se queda en el tronco.
+   * Hasta `MAX_HUECOS`; la batalla los da en cada cuadro. */
+  huecos(bloques: readonly { x: number; y: number; radio: number }[]): void {
+    const n = Math.min(bloques.length, MAX_HUECOS);
+    for (let i = 0; i < n; i++) {
+      const b = bloques[i]!;
+      HUECOS.uBloques.value[i]!.set(b.x, this.campo ? alturaDelCampo(this.campo, b.x, b.y) + 1 : 0, b.y, b.radio);
+    }
+    HUECOS.uNBloques.value = n;
   }
 
   verArboles(si: boolean): void {
@@ -303,7 +315,7 @@ export class Vista3D {
         const e = especieDe(w.x, w.y, alturaDelMundo(c, alturaDelCampo(c, x, z)), celdaDeZonas(c, c.aAgua, x, z) / c.escala, azar(Math.round(x * 8), Math.round(z * 8), 67));
         lista.push({ x, z, e, r, r2: azar(Math.round(x * 8), Math.round(z * 8), 5) });
       }
-      const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+      const material = materialDeArbolesConHuecos();
       const mt = new THREE.Matrix4(), s = new THREE.Vector3(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), copa = new THREE.Color();
       GEO_ARBOLES.cerca.forEach((geo, e) => {
         const suyos = lista.filter((a) => a.e === e);
@@ -436,7 +448,9 @@ const NIEBLA_DESDE = 0.25;
 function nieblaDelCampo(m: THREE.Material): void {
   if (m.userData.nieblaDelCampo) return;
   m.userData.nieblaDelCampo = true;
-  m.onBeforeCompile = (s) => {
+  const antes = m.onBeforeCompile.bind(m), clave = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    antes(s, r);
     s.vertexShader = s.vertexShader.replace('#include <fog_vertex>', `#ifdef USE_FOG
       vec4 nieblaPos = vec4( transformed, 1.0 );
       #ifdef USE_INSTANCING
@@ -446,8 +460,41 @@ function nieblaDelCampo(m: THREE.Material): void {
       vFogDepth = max( abs( nieblaPos.x ), abs( nieblaPos.z ) );
     #endif`);
   };
-  m.customProgramCacheKey = () => 'niebla-del-campo';
+  m.customProgramCacheKey = () => `niebla-del-campo ${clave}`;
   m.needsUpdate = true;
+}
+
+/** Cuántos bloques a la vez abren hueco en las copas (un asedio llega a unos 40). */
+const MAX_HUECOS = 64;
+/** Los bloques de `Vista3D.huecos` (x, altura, y del campo y radio), compartidos por los árboles de la batalla. */
+const HUECOS = { uBloques: { value: Array.from({ length: MAX_HUECOS }, () => new THREE.Vector4()) }, uNBloques: { value: 0 } };
+/** Lo que se suma al radio del bloque: la copa más ancha (la de escala 1,25) mide unos 5 m de radio. */
+const RADIO_COPA = 5;
+
+/** El material de los árboles de la batalla: si la copa de un árbol (a media altura del árbol) está entre la cámara y un bloque (a menos de su
+ * radio y el de la copa de la línea que los une), la copa no se pinta y queda el tronco (Víctor, 2026-12-14). La copa y el tronco se distinguen
+ * por el `tinte` de la geometría (`mundo3d/especies.ts`). */
+function materialDeArbolesConHuecos(): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, HUECOS);
+    s.vertexShader = `attribute float tinte;\nuniform vec4 uBloques[${MAX_HUECOS}];\nuniform int uNBloques;\nvarying float vQuitar;\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vQuitar = 0.0;
+      #ifdef USE_INSTANCING
+      if (tinte > 0.5) {
+        vec3 copa = (modelMatrix * instanceMatrix * vec4(0.0, 0.55, 0.0, 1.0)).xyz;
+        for (int i = 0; i < ${MAX_HUECOS}; i++) {
+          if (i >= uNBloques) break;
+          vec3 d = uBloques[i].xyz - cameraPosition;
+          float t = clamp(dot(copa - cameraPosition, d) / dot(d, d), 0.0, 1.0);
+          if (distance(copa, cameraPosition + t * d) < uBloques[i].w + ${RADIO_COPA.toFixed(1)}) { vQuitar = 1.0; break; }
+        }
+      }
+      #endif`);
+    s.fragmentShader = 'varying float vQuitar;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n  if (vQuitar > 0.5) discard;');
+  };
+  m.customProgramCacheKey = () => 'arboles-con-huecos';
+  return m;
 }
 
 /** Las geometrías de los árboles del mapa de mundo, una por especie (las de cerca). */

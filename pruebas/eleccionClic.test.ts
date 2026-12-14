@@ -38,6 +38,10 @@ describe('qué hay bajo el clic', () => {
     expect(r('batalla', 'bt-1')).toEqual(['Batalla', 'Combates en ella']);
   });
 
+  test('dos campamentos de bandidos del mismo nivel se distinguen por la distancia a tu héroe', () => {
+    expect(rotuloDe(p, { tipo: 'campamento', id: 'b-1' }, { x: 3, y: 4 }).detalle).toBe('Nivel 3 · a 5 de ti');
+  });
+
   test('la misma cosa encontrada desde dos centros sale una vez, la primera', () => {
     const a = { seleccion: { tipo: 'asentamiento', id: 'as-4' }, ir: 1 }, b = { seleccion: { tipo: 'alijo', id: 'x' } };
     expect(sinRepetir([a, b, { seleccion: { tipo: 'asentamiento', id: 'as-4' }, ir: 2 }])).toEqual([a, b]);

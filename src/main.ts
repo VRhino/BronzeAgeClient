@@ -1069,7 +1069,7 @@ const ordenarDelClic = (lista: readonly ObjetoBajoElClic[]): ObjetoBajoElClic[] 
 function resolverClic(proy: ProyeccionJugador, objetos: readonly ObjetoBajoElClic[], elegir: (o: ObjetoBajoElClic) => void, enElSuelo: () => void): void {
   if (objetos.length === 0) enElSuelo();
   else if (objetos.length === 1) elegir(objetos[0]!);
-  else abrirEleccionClic(proy, objetos, elegir, escaparHtml);
+  else abrirEleccionClic(proy, objetos, elegir, escaparHtml, posicionDelHeroe(proy));
 }
 
 async function marcharAObjetivo(objetivo: Objetivo): Promise<void> {
@@ -1464,6 +1464,9 @@ function renderSeleccionCampamento(cont: HTMLElement, proyeccion: ProyeccionJuga
       if (error) error.textContent = mensaje;
       return;
     }
+    // con las batallas jugadas, atacar solo abre la batalla: lo que pase lo cuentan su aviso y su informe (antes salía «destruido» porque
+    // el campamento deja de verse mientras se lucha)
+    if (estadoCliente.proyeccionUltima?.batallas.some((b) => b.ladoPropio && ['convocando', 'asignada', 'en_curso'].includes(b.estado))) return;
     const sigue = estadoCliente.proyeccionUltima?.campamentosBandidos.some((c) => c.id === campamento.id);
     avisoMapa(sigue ? 'El campamento aguanta: quedas herido y pierdes la mitad del carro.' : 'Campamento destruido: su botín va a tu carro.');
   });
@@ -3859,8 +3862,7 @@ function alAsignarBatalla(b: Batalla): void {
   avisoDeBatalla(b, ataco ? 'Vas a la batalla' : '¡Te atacan!', 'Entrar en la batalla', ENTRAR_EN_S);
 }
 
-/** El aviso fijo arriba para entrar (o volver) a una batalla en curso; uno a la vez. Con `segundos`, cuenta atrás y entra solo al acabar. */
-// shortcut: el aviso de volver no se quita solo si la batalla acaba sin que entres (al pulsarlo, la vista dice cómo acabó); quitarlo al cerrarse en la proyección
+/** El aviso fijo arriba para entrar en una batalla asignada; uno a la vez. Con `segundos`, cuenta atrás y entra solo al acabar. */
 function avisoDeBatalla(b: Batalla, texto: string, boton: string, segundos = 0): void {
   document.querySelector('#aviso-batalla')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div id="aviso-batalla" class="login-card" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:950;display:flex;gap:12px;align-items:center;padding:10px 14px">
@@ -3878,7 +3880,7 @@ function avisoDeBatalla(b: Batalla, texto: string, boton: string, segundos = 0):
   }, 1000);
 }
 
-/** La batalla del héroe, a pantalla completa encima del mapa. Cerrarla a mitad no la para: deja el aviso para volver. El servidor de batallas
+/** La batalla del héroe, a pantalla completa encima del mapa, que no se cierra hasta que acaba: mientras, el mundo no enseña nada encima (style.css). El servidor de batallas
  * es `VITE_BATALLAS` o, sin ella, el mismo host en el 8790. */
 // shortcut: un solo servidor de batallas para todas, no la instancia de la asignación; con Render (fase 4), la de `asignacionPropia.instancia`
 function abrirLaBatalla(b: Batalla): void {
@@ -3887,9 +3889,8 @@ function abrirLaBatalla(b: Batalla): void {
   const caja = document.querySelector('#batalla') as HTMLElement;
   void import('./batalla/vista').then(({ abrirBatalla }) => abrirBatalla(caja, {
     url: import.meta.env.VITE_BATALLAS ?? `ws://${location.hostname}:8790`, battleId: b.id, token: b.asignacionPropia!.token, ticket: b.ticket!,
-    alSalir: (acabada) => {
+    alSalir: () => {
       caja.remove();
-      if (!acabada) avisoDeBatalla(b, 'Tu batalla sigue.', 'Volver a la batalla');
       void refrescarDatosJuego().catch(() => {});
     },
   }));

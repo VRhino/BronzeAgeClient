@@ -36,8 +36,8 @@ export interface Opciones {
   battleId: string;
   token: string;
   ticket: BattleTicket;
-  /** Al cerrar la vista: con «Volver al mapa» al acabar (`true`) o con «Al mapa» a mitad, que no para la batalla (`false`). */
-  alSalir: (acabada: boolean) => void;
+  /** Al cerrar la vista con «Volver al mapa», cuando la batalla acabó o te quedaste fuera. */
+  alSalir: () => void;
 }
 
 /** Abre la batalla a pantalla completa dentro de `caja`. Devuelve con qué cerrarla. */
@@ -93,7 +93,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       <div class="batalla-carros" style="margin-top:6px"></div>
       <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
       <button class="batalla-retirada" type="button" style="margin-top:6px">Retirada (R)</button>
-      <button class="batalla-al-mapa" type="button" style="margin-top:6px">Al mapa</button>
       <button class="batalla-listo" type="button" style="margin-top:6px;display:none">Listo</button>
       <button class="batalla-rendirse" type="button" style="margin-top:6px;display:none">Rendirse</button>
       <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
@@ -140,7 +139,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   const alMensaje = (e: MessageEvent) => {
     const m = JSON.parse(String(e.data)) as DelServidor;
-    // ya saliste por agotar los reintentos (o vuelves desde el mapa después): fuera
+    // ya saliste por agotar los reintentos (o vuelves después, tras recargar): fuera
     if ('error' in m && m.error === EXPULSADO) return sinConexion();
     // al volver a entrar, otro error (la batalla ya no está) cuenta como un reintento fallido
     if ('error' in m && fallos) return ws.close();
@@ -202,7 +201,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   $('.batalla-alto').onclick = () => ordenar({ alto: true });
   $('.batalla-retirada').onclick = () => ordenar({ retirada: true });
-  $('.batalla-al-mapa').onclick = () => { cerrar(); op.alSalir(false); };
   $('.batalla-listo').onclick = () => {
     mandar({ orden: { id: ++ordenes, bloques: [], accion: { listo: true } } });
     $('.batalla-aviso').textContent = '';
@@ -301,7 +299,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
    * banderas: las banderas serán los puntos de captura. */
   let suministros: SuministroVisto[] = [];
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
+  // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
+    if (e.key !== 'F3') e.stopImmediatePropagation();
     if (e.key.toLowerCase() === 'h') ordenar({ alto: true });
     if (e.key.toLowerCase() === 'r') ordenar({ retirada: true });
     const f = FORMACION[Number(e.key.slice(1)) - 1];
@@ -310,7 +310,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Las formaciones que pueden tomar todos los elegidos. */
   const puedenFormar = () => FORMACION.map(([f]) => f as string).filter((f) => elegidos.size > 0 && [...elegidos].every((id) => info?.formaciones[id]?.includes(f)));
   $('.batalla-formaciones').onclick = (e) => { const f = (e.target as HTMLElement).dataset.f; if (f) ordenar({ formacion: f }); };
-  window.addEventListener('keydown', tecla);
+  window.addEventListener('keydown', tecla, true);
 
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
   const lienzo = vista.renderer.domElement;
@@ -371,6 +371,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
    * `soldados.ts`), su huella y su barra de moral. Cada cuadro, `dt` segundos después del anterior. */
   function pintarBloques(bloques: BloqueVisto[], dt: number): void {
     const figuras: THREE.Group[] = [];
+    vista.huecos(bloques.filter((b) => b.estado !== 'muerto' && b.estado !== 'fuera').map((b) => ({ x: b.x, y: b.y, radio: Math.hypot(b.frente, b.fondo) / 2 })));
     for (const b of bloques) {
       let m = mallas.get(b.id);
       const vivo = b.estado !== 'muerto' && b.estado !== 'fuera';
@@ -501,7 +502,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     fin.innerHTML = `<div style="text-align:center;max-width:460px"><div style="font-size:28px">${titulo}</div>
       <div>${detalle}</div>
       <button type="button" class="batalla-volver" style="margin-top:12px">Volver al mapa</button></div>`;
-    $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(true); };
+    $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(); };
   }
 
   /** Se agotaron los reintentos: si la batalla seguía, sales derrotado, herido y con tus tropas; si se perdió para todos, queda anulada. */
@@ -514,7 +515,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     fin.innerHTML = `<div style="text-align:center;max-width:460px"><div style="font-size:28px">Fuera de la batalla</div>
       <div>Se perdió la conexión. Si la batalla seguía, has salido de ella derrotado: vuelves al mapa herido, con tus tropas. Si se perdió para todos, queda anulada y nadie pierde nada.</div>
       <button type="button" class="batalla-volver" style="margin-top:12px">Volver al mapa</button></div>`;
-    $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(true); };
+    $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(); };
   }
 
   function cerrar(): void {
@@ -522,7 +523,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     clearTimeout(espera);
     ws.onclose = null;
     ws.close();
-    window.removeEventListener('keydown', tecla);
+    window.removeEventListener('keydown', tecla, true);
     cancelAnimationFrame(cuadro);
     for (const { sprite } of [...barras.values(), ...[...figurasCarro.values()].map((f) => f.barra)]) {
       sprite.material.map?.dispose();

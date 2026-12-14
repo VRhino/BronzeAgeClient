@@ -38,6 +38,6 @@ if (!r.ok) throw new Error(await r.text());
 const b = (await r.json()) as { puerto: number; battleId: string; token: string };
 abrirBatalla(document.querySelector('#batalla')!, {
   url: `ws://${location.hostname}:${b.puerto}`, battleId: b.battleId, token: b.token, ticket,
-  // «Al mapa» o «Volver al mapa»: aquí no hay mapa, otra batalla igual
+  // «Volver al mapa»: aquí no hay mapa, otra batalla igual
   alSalir: () => location.reload(),
 });

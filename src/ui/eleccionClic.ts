@@ -29,7 +29,7 @@ function nombreDePlaza(p: ProyeccionJugador, id: string): string {
 const junta = (...partes: (string | false | undefined)[]): string => partes.filter(Boolean).join(' · ');
 
 /** Cómo se llama en la lista lo que se seleccionaría (`seleccionMapa`), sacado de la proyección. */
-export function rotuloDe(p: ProyeccionJugador, sel: { tipo: string; id: string }): Rotulo {
+export function rotuloDe(p: ProyeccionJugador, sel: { tipo: string; id: string }, desde: { x: number; y: number } | null = null): Rotulo {
   switch (sel.tipo) {
     case 'batalla': {
       const b = (p.batallas ?? []).find((x) => x.battleId === sel.id);
@@ -76,7 +76,9 @@ export function rotuloDe(p: ProyeccionJugador, sel: { tipo: string; id: string }
     case 'mercenarios': return { icono: '⛺', titulo: 'Campamento de mercenarios', detalle: '' };
     case 'campamento': {
       const c = (p.campamentosBandidos ?? []).find((x) => x.id === sel.id);
-      return { icono: '☠', titulo: 'Campamento de bandidos', detalle: c ? `Nivel ${c.nivel}` : '' };
+      // varios del mismo nivel salen iguales: la distancia a tu héroe los distingue (Víctor, 2026-12-14)
+      const lejos = c && desde ? Math.round(Math.hypot(c.posicion.x - desde.x, c.posicion.y - desde.y)) : null;
+      return { icono: '☠', titulo: 'Campamento de bandidos', detalle: c ? junta(`Nivel ${c.nivel}`, lejos !== null && `a ${lejos} de ti`) : '' };
     }
     case 'asentamiento': {
       const a = p.asentamientos.find((x) => x.id === sel.id), v = p.asentamientosAvistados?.find((x) => x.id === sel.id), c = p.asentamientosConocidos?.find((x) => x.asentamientoId === sel.id);
@@ -110,7 +112,8 @@ export function cerrarEleccionClic(): void {
 export const eleccionClicAbierta = (): boolean => abierta !== null;
 
 /** Saca la lista con `opciones` arriba al centro. `alElegir` recibe la elegida. */
-export function abrirEleccionClic<T extends ObjetoDelClic>(p: ProyeccionJugador, opciones: readonly T[], alElegir: (o: T) => void, escapar: (v: string) => string): void {
+/** `desde`: dónde está tu héroe, para la distancia de lo que la necesita. */
+export function abrirEleccionClic<T extends ObjetoDelClic>(p: ProyeccionJugador, opciones: readonly T[], alElegir: (o: T) => void, escapar: (v: string) => string, desde: { x: number; y: number } | null = null): void {
   cerrarEleccionClic();
   const el = document.createElement('div');
   el.className = 'eleccion-clic';
@@ -118,7 +121,7 @@ export function abrirEleccionClic<T extends ObjetoDelClic>(p: ProyeccionJugador,
   el.setAttribute('aria-label', '¿Con qué quieres interactuar?');
   el.innerHTML = `<span class="eleccion-clic-cab">Aquí hay ${opciones.length} cosas</span>
     <ul>${opciones.map((o, i) => {
-      const r = rotuloDe(p, o.seleccion);
+      const r = rotuloDe(p, o.seleccion, desde);
       return `<li><button type="button" data-eleccion="${i}"><span class="eleccion-clic-icono" aria-hidden="true">${escapar(r.icono)}</span><span class="eleccion-clic-texto"><strong>${escapar(r.titulo)}</strong>${r.detalle ? `<small>${escapar(r.detalle)}</small>` : ''}</span></button></li>`;
     }).join('')}</ul>`;
   // un clic en el mapa (el lienzo) la cierra en su sitio, sin hacer nada más (lo mira quien recibe el clic: `eleccionClicAbierta`)

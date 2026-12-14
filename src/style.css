@@ -7176,3 +7176,7 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
 .incidente-franja .recuperando { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid var(--oro); border-radius: 3px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
 .incidente-franja .recuperando .pueblo-boton { margin-left: auto; }
 .ord-camp.rec { grid-template-columns: 30px 1fr auto auto; }
+
+/* En batalla (`#batalla`, a pantalla completa) no se ve nada del mundo encima: avisos, cargas ni paneles (Víctor, 2026-12-14). Solo el aviso de
+   sesión reemplazada (otra pestaña con la misma cuenta) y el panel de rendimiento (F3). */
+body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin)) { visibility: hidden; }
