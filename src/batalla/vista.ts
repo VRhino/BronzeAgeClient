@@ -491,8 +491,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   function bloqueEn(x: number, y: number): BloqueVisto | undefined {
     const r = lienzo.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), vista.camara);
-    const toque = ray.intersectObjects([...mallas.values()].filter((m) => m.visible))[0];
-    return paso?.bloques.find((b) => mallas.get(b.id) === toque?.object);
+    // su huella o su estandarte (Víctor, 2026-12-14: clic en el estandarte elige la tropa)
+    const toque = ray.intersectObjects([...mallas.values(), ...[...barras.values()].map((e) => e.sprite)].filter((m) => m.visible))[0];
+    return paso?.bloques.find((b) => mallas.get(b.id) === toque?.object || barras.get(b.id)?.sprite === toque?.object);
   }
 
   function carroEn(x: number, y: number): CarroVisto | undefined {
