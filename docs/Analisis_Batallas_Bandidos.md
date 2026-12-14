@@ -379,6 +379,19 @@ sin fuerza que solo puede retirarse.
 
 - **Se eligen** con un clic en el bloque o en su carta; con Mayús se suma y con Ctrl (⌘ en Mac) se suma o se quita sin tocar los
   demás (cliente 0.267.8). Las órdenes van a todos los elegidos.
+- **Mover varias a la vez guardando la forma** (cliente 0.268.1): un clic derecho en el suelo con varias elegidas manda a cada una a su
+  punto desplazado respecto al centro del grupo (antes iban en una fila delante del punto). El reparto lo hace el servidor, que recibe una
+  sola orden con todos los bloques y un punto; el navegador repite la misma cuenta (`src/batalla/trazo.ts`, común a los dos) para
+  pintar las huellas y guardar el destino de «Espacio».
+- **Trazar la línea** (cliente 0.268.1, el gesto de Total War): arrastrar con el botón derecho (más de 12 px; menos es un clic) pinta
+  una huella en el suelo por escuadra elegida, con una raya hacia donde mira. La longitud del trazo es el frente y miran a la izquierda de
+  quien lo traza (perpendicular al trazo). Al soltar va una sola orden `mover { x, y, rumbo, frente }`, con el centro del trazo en
+  `x, y`. Cada escuadra toma una parte del frente, en el orden de izquierda a derecha que ya lleva, y de esa parte salen sus hombres de
+  frente, recortados a lo que admite su tropa (de la raíz cuadrada de sus hombres a la mitad: dos filas como mínimo). Con cuerpo a cuerpo y
+  tiro elegidos a la vez (formación de ejército), el cuerpo a cuerpo va en la fila de delante, con su borde en la línea, y los tiradores en
+  otra detrás, del mismo frente. En la preparación, `mover` despliega con el mismo reparto, y cada una ha de caer dentro de la zona de
+  despliegue (la fila de detrás puede salirse y no se coloca). El doble clic derecho y la C (a la carrera) valen también con el trazo. Una
+  escuadra que llega a su sitio se gira de golpe al rumbo del trazo.
 - **Cada humano manda los bloques de sus escuadras** (las de su `heroe_id`) y ve los de todos.
 - **Un mercenario de Séquito** (`comandante_id`) lo manda su comandante si está en la batalla. Si no, la IA.
 - **Los héroes bot y las escuadras sin héroe** (guarniciones, escoltas, carreteros y bandidos) los maneja la IA de su bando.
@@ -861,7 +874,8 @@ versión en un campo `v`.
     y, por bando, los votos de rendición y los jugadores conectados.
 - **Del cliente:** `orden { id, bloques[], accion }`, con estas acciones:
   - `desplegar { x, y, rumbo }`, en la preparación;
-  - `mover { x, y, rumbo?, correr }`;
+  - `mover { x, y, correr, rumbo?, frente? }`; `rumbo` y `frente` (m) son el trazo (§3.8): `x, y` es su centro. `rumbo` solo gira;
+    `frente` sin `rumbo`, o no positivo o no finito, se rechaza;
   - `atacar { bloque, correr, cuerpo? }` (`cuerpo`, con Alt+clic derecho: las de tiro van al contacto en vez de tirar, §3.13);
   - `modo { cual, activo }`, con `cual` en `guardia`, `escaramuza` o `voluntad` (§3.13);
   - `formacion { familia }`;
@@ -873,7 +887,7 @@ versión en un campo `v`.
 
   Las posiciones van en metros del campo, desde su centro, como en la mesa. Cada orden recibe `ok` o un rechazo con su código
   (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja`, `acabada`, `carro_ajeno`,
-  `carro_asegurado`, `sin_carros` o `modo_no_permitido`). Una orden de mover, atacar, alto o retirada a varios bloques la cumplen los que pueden: el rechazo
+  `carro_asegurado`, `sin_carros`, `modo_no_permitido` u `orden_invalida`, un rumbo o un frente que no valen). Una orden de mover, atacar, alto o retirada a varios bloques la cumplen los que pueden: el rechazo
   solo llega si no la cumple ninguno (cliente 0.267.8).
 
 ### 4.4 El cliente, y dónde vive el código de la mesa

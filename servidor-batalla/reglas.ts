@@ -4,6 +4,7 @@
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
+import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 
 export interface PorTipo {
@@ -42,7 +43,7 @@ interface P {
 /** Quién decide las órdenes del bloque: un humano (sus órdenes; si no está, se queda quieto y devuelve los golpes) o la IA de §3.8. */
 export type Mando = { humano: string } | { ia: 'defensor' | 'atacante' };
 
-export type OrdenDeBloque = { quieto: true } | { mover: P; correr?: boolean } | { atacar: string; correr?: boolean; cuerpo?: boolean } | { retirada: true };
+export type OrdenDeBloque = { quieto: true } | { mover: P; correr?: boolean; rumbo?: number; columnas?: number } | { atacar: string; correr?: boolean; cuerpo?: boolean } | { retirada: true };
 
 export interface Bloque {
   id: string;
@@ -391,7 +392,7 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido';
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -405,14 +406,36 @@ export function zonaDeDespliegue(batalla: Batalla, lado: Lado, placa: P): Rect {
 }
 
 /** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera dentro de la zona de despliegue de su bando. */
-export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, zona: Rect): RechazoDeOrden | null {
+export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, zona: Rect, forma: { rumbo?: number; columnas?: number } = {}): RechazoDeOrden | null {
   const b = batalla.bloques.find((x) => x.id === id);
   if (!b) return 'no_existe';
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  const f = aFormar(b, forma);
+  if (!f) return 'orden_invalida';
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !dentroDe(zona, p)) return 'fuera_del_despliegue';
   if (!pisable(batalla, p)) return 'no_se_pisa';
   [b.x, b.y, b.orden] = [p.x, p.y, { quieto: true }];
+  b.rumbo = f.rumbo ?? b.rumbo;
+  b.columnas = f.columnas ?? b.columnas;
   return null;
+}
+
+/** El rumbo y los hombres de frente que pide una orden de mover, o null si no valen (no son números); los hombres de frente, recortados a los
+ * límites de la escuadra. */
+function aFormar(b: Bloque, o: { rumbo?: number; columnas?: number }): { rumbo?: number; columnas?: number } | null {
+  if ((o.rumbo !== undefined && !Number.isFinite(o.rumbo)) || (o.columnas !== undefined && !Number.isFinite(o.columnas))) return null;
+  const [min, max] = limitesDeColumnas(b.soldados);
+  return { rumbo: o.rumbo, columnas: o.columnas === undefined ? undefined : Math.min(max, Math.max(min, Math.round(o.columnas))) };
+}
+
+/** ¿Vale el trazo de una orden de mover? `rumbo`, si viene, es un número; `frente`, si viene, es positivo y trae `rumbo`. */
+export const trazoValido = (a: { rumbo?: number; frente?: number }) =>
+  (a.rumbo === undefined || Number.isFinite(a.rumbo)) && (a.frente === undefined || (Number.isFinite(a.frente) && a.frente > 0 && a.rumbo !== undefined));
+
+/** La escuadra tal como la coloca `src/batalla/trazo.ts`. */
+export function pieza(b: Bloque): Pieza {
+  const { lateral, filas } = colocacion(b.tropa.id, b.formacion);
+  return { id: b.id, x: b.x, y: b.y, soldados: b.soldados, lateral, filas, tiro: esDeTiro(b.tropa) };
 }
 
 /** Cambiar de formación (§3.2): solo a una que permita el ticket; tarda 3 s y mantiene el centro, el rumbo y la orden. */
@@ -438,6 +461,12 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   if (b.sinFuerza && !('retirada' in orden)) return 'solo_retirada';
   if ('mover' in orden && (!Number.isFinite(orden.mover.x) || !Number.isFinite(orden.mover.y) || Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
   if ('mover' in orden && !pisable(batalla, orden.mover)) return 'no_se_pisa';
+  if ('mover' in orden) {
+    const f = aFormar(b, orden);
+    if (!f) return 'orden_invalida';
+    orden = { ...orden, ...f };
+    if (f.columnas) b.columnas = f.columnas;
+  }
   if ('atacar' in orden) {
     const o = batalla.bloques.find((x) => x.id === orden.atacar);
     if (!o || o.lado === b.lado || !enCampo(o)) return 'no_existe';
@@ -464,25 +493,6 @@ export function ponerModo(batalla: Batalla, heroe: string, id: string, modo: Mod
   else b.sinVoluntad = !encender;
   return null;
 }
-
-/** Los destinos de varios bloques mandados juntos a `destino`: en línea, de cara a hacia donde van, con 4 m entre uno y otro y en el
- * mismo orden de izquierda a derecha que llevan, para que no se crucen; centrada en el punto y dentro del campo. */
-export function enLinea(batalla: Batalla, bloques: Bloque[], destino: P): Map<string, P> {
-  const n = bloques.length, c = { x: bloques.reduce((s, b) => s + b.x, 0) / n, y: bloques.reduce((s, b) => s + b.y, 0) / n };
-  const d = Math.hypot(destino.x - c.x, destino.y - c.y);
-  const f = d > 0.1 ? { x: (destino.x - c.x) / d, y: (destino.y - c.y) / d } : { x: Math.cos(bloques[0]!.rumbo), y: Math.sin(bloques[0]!.rumbo) };
-  const l = { x: -f.y, y: f.x }, lim = batalla.jugable / 2 - 1, dentro = (v: number) => Math.min(lim, Math.max(-lim, v));
-  const orden = [...bloques].sort((a, b) => a.x * l.x + a.y * l.y - (b.x * l.x + b.y * l.y));
-  let lat = -(orden.reduce((s, b) => s + frente(b), 0) + HUECO_EN_LINEA * (n - 1)) / 2;
-  const destinos = new Map<string, P>();
-  for (const b of orden) {
-    const m = lat + frente(b) / 2;
-    destinos.set(b.id, { x: dentro(destino.x + l.x * m), y: dentro(destino.y + l.y * m) });
-    lat += frente(b) + HUECO_EN_LINEA;
-  }
-  return destinos;
-}
-const HUECO_EN_LINEA = 4;
 
 /** Los enemigos en contacto con `b`. */
 export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
@@ -597,7 +607,8 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     const correr = b.orden.correr === true, v = correr ? andando * REGLAS.correr : andando;
     if ('atacar' in b.orden && blancoDeTiro(batalla, b)?.id === b.orden.atacar) continue; // el de tiro se para a su alcance
     if ('mover' in b.orden) {
-      if (andar(batalla, b, b.orden.mover, v, dt, correr)) b.orden = { quieto: true };
+      // shortcut: al llegar, gira de golpe al rumbo del trazo; con un giro a su ritmo (como en `andar`) si se ve brusco
+      if (andar(batalla, b, b.orden.mover, v, dt, correr)) [b.rumbo, b.orden] = [b.orden.rumbo ?? b.rumbo, { quieto: true }];
     } else {
       const o = bs.find((x) => x.id === (b.orden as { atacar: string }).atacar);
       // en guardia no persigue más allá de su radio desde el puesto: lo da por perdido y vuelve
