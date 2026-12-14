@@ -20,7 +20,8 @@ const SPAWNS: Spawns = { atacante: { x: 0, y: -100 }, defensor: { x: 0, y: 100 }
 const redondo = (p: { x: number; y: number }) => [Math.round(p.x), Math.round(p.y)];
 
 describe('las banderas por tipo de batalla', () => {
-  test.each(Object.entries(MESAS))('la mesa «%s»', (tipo, mesa) => {
+  // las de un pueblo, con las banderas de su trazado: en batallaPuebloBanderas.test.ts
+  test.each(Object.entries(MESAS).filter(([, m]) => !(m.contexto.value && 'pueblo' in m.contexto.value && m.contexto.value.pueblo)))('la mesa «%s»', (tipo, mesa) => {
     const b = crearBatalla(ticketDe(tipo), datos, SPAWNS, 600), plan = BANDERAS_POR_TIPO[mesa.contexto.case!];
     // el del centro ya no existe
     expect(b.suministros!.some((s) => s.id === 'centro')).toBe(false);
@@ -74,8 +75,8 @@ describe('las banderas en el cliente', () => {
     expect(avisosDeBanderas([bandera()], [bandera({ dueno: 'atacante' })], 'atacante')).toEqual(['Has tomado la bandera A.']);
     expect(avisosDeBanderas([bandera()], [bandera({ dueno: 'atacante' })], 'defensor')).toEqual(['El enemigo ha tomado la bandera A.']);
     expect(avisosDeBanderas([bandera()], [bandera({ tomando: 'atacante', progreso: 1 })], 'defensor')).toEqual(['El enemigo está tomando la bandera A.']);
-    expect(avisosDeBanderas([base], [{ ...base, bloqueada: false }], 'atacante')).toEqual(['La base del defensor ya se puede tomar.']);
-    expect(avisosDeBanderas([{ ...base, bloqueada: false }], [base], 'atacante')).toEqual(['La base del defensor vuelve a estar bloqueada.']);
+    expect(avisosDeBanderas([base], [{ ...base, bloqueada: false }], 'atacante')).toEqual(['La base enemiga ya se puede tomar.']);
+    expect(avisosDeBanderas([{ ...base, bloqueada: false }], [base], 'atacante')).toEqual(['La base enemiga vuelve a estar bloqueada.']);
     expect(avisosDeBanderas([{ ...base, bloqueada: false }], [{ ...base, bloqueada: false, dueno: 'atacante' }], 'defensor')).toEqual(['El enemigo ha tomado tu base.']);
   });
 

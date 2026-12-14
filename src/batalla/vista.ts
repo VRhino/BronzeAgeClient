@@ -904,7 +904,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         vista.escena.add(grupo);
         mastiles.set(f.id, (m = { aro, pano }));
       }
-      const color = f.bloqueada ? 0x808080 : colorDelBando(f.dueno);
+      // la del centro de un pueblo, mientras no es de nadie, blanca
+      const color = f.bloqueada ? 0x808080 : f.dueno ? colorDelBando(f.dueno) : 0xe8e0c8;
       (m.pano.material as THREE.MeshLambertMaterial).color.setHex(color);
       (m.aro.material as THREE.MeshBasicMaterial).color.setHex(f.disputado ? 0xffd23f : color);
     }

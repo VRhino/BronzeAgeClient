@@ -89,7 +89,7 @@ export class Minimapa {
       }
     }
     for (const f of banderas) {
-      const { px, py } = this.alLienzo(f.x, f.y), r = Math.max(4, f.radio * this.escala), color = f.bloqueada ? '#8a8a8a' : this.colorDelBando(f.dueno);
+      const { px, py } = this.alLienzo(f.x, f.y), r = Math.max(4, f.radio * this.escala), color = f.bloqueada ? '#8a8a8a' : f.dueno ? this.colorDelBando(f.dueno) : '#e8e0c8';
       g.beginPath();
       g.arc(px, py, r, 0, 2 * Math.PI);
       g.setLineDash(f.bloqueada ? [3, 3] : []);

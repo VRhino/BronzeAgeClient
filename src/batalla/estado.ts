@@ -26,8 +26,8 @@ export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[]
 /** Cómo llama el jugador de `lado` a un suministro: el de su bando o el del enemigo. */
 export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
 
-/** Cómo llama el jugador de `lado` a una bandera: la base de uno de los dos bandos o la bandera con su letra. */
-export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : `la bandera ${b.id.slice(-1)}`);
+/** Cómo llama el jugador de `lado` a una bandera: la base de uno de los dos bandos, la del centro de un pueblo o la bandera con su letra. */
+export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : b.centro ? 'la bandera del centro' : `la bandera ${b.id.slice(-1)}`);
 
 /** Los avisos de los puntos que se toman (suministros y banderas), de un paso al siguiente: el que cambia de dueño y el que el enemigo empieza a tomarte. */
 function avisosDePuntos<T extends { id: string; dueno: Lado | null; tomando: Lado | null }>(antes: T[], ahora: T[], lado: Lado, nombreDe: (p: T) => string): string[] {
@@ -49,7 +49,7 @@ export function avisosDeBanderas(antes: BanderaVisto[], ahora: BanderaVisto[], l
   const previo = new Map(antes.map((b) => [b.id, b])), avisos = avisosDePuntos(antes, ahora, lado, (b) => nombreDeLaBandera(b, lado));
   for (const b of ahora) {
     const p = previo.get(b.id);
-    if (p && b.bloqueada !== p.bloqueada) avisos.push(`La base del defensor ${b.bloqueada ? 'vuelve a estar bloqueada' : 'ya se puede tomar'}.`);
+    if (p && b.bloqueada !== p.bloqueada) avisos.push(`${b.de === lado ? 'Tu base' : 'La base enemiga'} ${b.bloqueada ? 'vuelve a estar bloqueada' : 'ya se puede tomar'}.`);
   }
   return avisos;
 }

@@ -25,7 +25,8 @@ const DEFENSOR_CON_DOS: PlanDeBandera[] = [
   { bandera: { adelante: 70, lateral: 45 }, suministro: { adelante: 45, lateral: 45 } },
   { bandera: { adelante: 0, lateral: 0 }, suministro: { adelante: 0, lateral: 25 } },
 ];
-/** Saqueo de pueblo, avanzada y batallas contra rebeldes: el defensor, con la bandera A delante de su placa y la base en ella. */
+/** Avanzada, levantamiento y, si el ticket no dice cómo es el pueblo (un motor anterior al contrato 0.73), saqueo de pueblo y batallas contra
+ * rebeldes: el defensor, con la bandera A delante de su placa y la base en ella. Con el pueblo, sus banderas son las de su trazado (`batalla.ts`). */
 const DEFENSOR_CON_UNA: PlanDeBandera[] = [
   { bandera: { adelante: 70, lateral: 0 }, suministro: { adelante: 45, lateral: 0 } },
   { bandera: { adelante: 0, lateral: 0 }, suministro: { adelante: 0, lateral: 25 } },

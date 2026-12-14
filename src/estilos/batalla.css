@@ -30,7 +30,7 @@
 .bt-cuenta small { font-size: 10px; color: #8d7c63; }
 .bt-carro { position: relative; display: inline-grid; padding: 1px; border-radius: 2px; }
 /* la bandera del carro: azul si lo tiene tu bando, roja si el enemigo */
-.bt-carro.a .bandera { fill: #4a7be0; } .bt-carro.d .bandera { fill: #e0503a; }
+.bt-carro.a .bandera { fill: #4a7be0; } .bt-carro.d .bandera { fill: #e0503a; } .bt-carro.n .bandera { fill: #d8d0bc; }
 .bt-carro.elegido { outline: 2px solid #ffd23f; }
 .bt-carro.cambiado { padding-bottom: 11px; }
 .bt-bandera.bloqueada svg { opacity: 0.45; }

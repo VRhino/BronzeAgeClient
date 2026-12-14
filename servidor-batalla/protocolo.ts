@@ -140,7 +140,9 @@ export interface BanderaVisto {
   de: Lado;
   base: boolean;
   bloqueada: boolean;
-  dueno: Lado;
+  /** La del centro de un pueblo: empieza de nadie (`dueno` null). */
+  centro?: boolean;
+  dueno: Lado | null;
   progreso: number;
   tomando: Lado | null;
   disputado: boolean;

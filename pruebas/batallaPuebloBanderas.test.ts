@@ -1,0 +1,101 @@
+// Las banderas de las batallas de pueblo y sus rebeldes (Víctor, 2026-12-14; `servidor-batalla/batalla.ts` y `reglas.ts`): la del centro empieza
+// de nadie; la base de un bando solo la toma el otro con el centro, y si lo pierde, lo tomado vuelve a 0; en la ocupación y la recuperación,
+// el atacante gana con las dos; aniquilado, pierde; con el tiempo, gana el defensor. Los rebeldes, de más tier cuanto más grave.
+import { describe, expect, test } from 'vitest';
+import { create } from '@bufbuild/protobuf';
+import { BattleServerAssignmentSchema, RazonVictoria } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { crearBatalla, datosDe, escuadrasRebeldes, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
+import { final, paso, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import type { Spawns } from '../src/batalla/campo/generador';
+import { ticketDe } from './batalla/tickets';
+import datosJson from './plaza/datos.json';
+
+const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
+const SPAWNS: Spawns = { atacante: { x: -100, y: 0 }, defensor: { x: 100, y: 0 }, puntos: [], eje: { x: -1, y: 0 }, giro: 0, distancia: 100, radio: 25 };
+const PUEBLOS = ['saqueo-pueblo', 'intento-ocupacion', 'contra-rebeldes'];
+const batalla = (tipo: string) => crearBatalla(ticketDe(tipo), datos, SPAWNS, 600);
+const bandera = (b: Batalla, id: string) => b.banderas!.find((f) => f.id === id)!;
+/** Todos quietos y lejos, salvo `b`, que se pone en (x, y). */
+function soloEn(bt: Batalla, b: Bloque, x: number, y: number): void {
+  for (const o of bt.bloques) [o.x, o.y, o.orden] = [o.lado === 'atacante' ? -280 : 280, o.y, { quieto: true }];
+  [b.x, b.y] = [x, y];
+  for (const o of bt.bloques) o.mando = { humano: 'nadie' };
+}
+const pasos = (b: Batalla, s: number) => { for (let k = 0; k < s / 0.25; k++) paso(b); };
+
+describe('las banderas de un pueblo', () => {
+  test('el saqueo: centro de nadie y una base por bando; la ocupación y la recuperación, centro y la base del defensor', () => {
+    expect(batalla('saqueo-pueblo').banderas!.map((f) => [f.id, f.dueno, f.base, f.bloqueada])).toEqual([['centro', null, false, false], ['atacante-base', 'atacante', true, true], ['defensor-base', 'defensor', true, true]]);
+    for (const t of ['intento-ocupacion', 'contra-rebeldes']) expect(batalla(t).banderas!.map((f) => [f.id, f.dueno, f.base])).toEqual([['centro', null, false], ['defensor-base', 'defensor', true]]);
+    // el centro, en el centro del pueblo; las bases, en la placa de cada bando; un suministro en cada campamento
+    const b = batalla('saqueo-pueblo');
+    expect([bandera(b, 'centro').x, bandera(b, 'atacante-base').x, bandera(b, 'defensor-base').x]).toEqual([0, -100, 100]);
+    expect(b.suministros!.map((s) => [s.id, s.de, Math.round(s.x)])).toEqual([['atacante-A', 'atacante', -122], ['defensor-A', 'defensor', 122]]);
+  });
+
+  test('sin el centro, la base enemiga no se toma; con él, sí; y si lo pierde, lo tomado vuelve a 0', () => {
+    const b = batalla('saqueo-pueblo'), a = b.bloques.find((x) => x.lado === 'atacante')!, d = b.bloques.find((x) => x.lado === 'defensor')!;
+    soloEn(b, a, 100, 0);
+    pasos(b, 10);
+    expect([bandera(b, 'defensor-base').progreso, bandera(b, 'defensor-base').bloqueada]).toEqual([0, true]);
+    // toma el centro (60 s) y vuelve a la base
+    [a.x, a.y] = [0, 0];
+    pasos(b, 61);
+    expect(bandera(b, 'centro').dueno).toBe('atacante');
+    [a.x, a.y] = [100, 0];
+    pasos(b, 20);
+    expect(bandera(b, 'defensor-base').progreso).toBeGreaterThan(30);
+    // se aparta (lo tomado se queda) y el defensor le quita el centro: la base vuelve a estar bloqueada y lo tomado, a 0
+    [a.x, a.y] = [-280, 0];
+    [d.x, d.y] = [0, 0];
+    pasos(b, 30);
+    expect(bandera(b, 'defensor-base').progreso).toBeGreaterThan(30);
+    pasos(b, 31);
+    expect([bandera(b, 'centro').dueno, bandera(b, 'defensor-base').bloqueada, bandera(b, 'defensor-base').progreso]).toEqual(['defensor', true, 0]);
+    expect(final(b)).toBeNull();
+  });
+
+  test.each(PUEBLOS)('%s: el atacante con el centro y la base enemiga gana; aniquilado, pierde; con el tiempo, gana el defensor', (tipo) => {
+    const b = batalla(tipo);
+    bandera(b, 'centro').dueno = 'atacante';
+    bandera(b, 'defensor-base').dueno = 'atacante';
+    expect(final(b)).toEqual({ ganador: 'atacante', razon: 'bandera_base' });
+    const c = batalla(tipo);
+    for (const x of c.bloques) if (x.lado === 'atacante') x.soldados = 0;
+    paso(c);
+    expect(final(c)).toEqual({ ganador: 'defensor', razon: 'aniquilacion' });
+    const t = batalla(tipo);
+    t.t = t.duracion;
+    expect(final(t)).toEqual({ ganador: 'defensor', razon: 'tiempo_agotado' });
+  });
+
+  test('el resultado para el motor: tomar las banderas son objetivos capturados, sin rebeldes en las escuadras', () => {
+    const t = ticketDe('intento-ocupacion'), b = crearBatalla(t, datos, SPAWNS, 600), a = create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' });
+    const r = resultadoDe(t, a, [], 'atacante', 'bandera_base', [], 0, 1, 'v', []);
+    expect([r.razon, r.ganador, r.porEscuadra.length]).toEqual([RazonVictoria.OBJETIVOS_CAPTURADOS, 1, 0]);
+    expect(b.bloques.filter((x) => x.nombre === 'Rebeldes').every((x) => x.squadId === null)).toBe(true);
+  });
+});
+
+describe('los rebeldes', () => {
+  test('atacan en la ocupación y defienden en la recuperación, con la IA', () => {
+    for (const [tipo, lado] of [['intento-ocupacion', 'atacante'], ['contra-rebeldes', 'defensor']] as const) {
+      const rebeldes = batalla(tipo).bloques.filter((x) => x.nombre === 'Rebeldes');
+      expect(rebeldes.length).toBeGreaterThan(0);
+      expect(rebeldes.every((x) => x.lado === lado && 'ia' in x.mando)).toBe(true);
+    }
+  });
+
+  test('cuanto más grave, de más tier; y suman el poder fijo del motor', () => {
+    const poder = (g: number) => escuadrasRebeldes(datos, { gravedad: g, atalaya: false }).reduce((s, e) => s + e.hombres * e.tropa.poderBase, 0);
+    const tiers = [1, 2, 3, 4].map((g) => Math.max(...escuadrasRebeldes(datos, { gravedad: g, atalaya: false }).map((e) => e.tropa.tier)));
+    expect(tiers).toEqual([2, 3, 4, 5]);
+    [200, 250, 300, 400].forEach((p, i) => expect(Math.abs(poder(i + 1) - p) / p).toBeLessThan(0.1));
+    expect(escuadrasRebeldes(datos, { gravedad: 1, atalaya: false }).every((e) => e.hombres <= 30)).toBe(true);
+  });
+
+  test('sin humanos, con números: cuentan con su poder fijo', () => {
+    const t = ticketDe('contra-rebeldes'), a = create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' });
+    expect(resolverConNumeros(t, a, [], datos, 1000, 'v').ganador).toBeGreaterThan(0);
+  });
+});
