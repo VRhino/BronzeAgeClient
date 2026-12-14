@@ -1297,7 +1297,8 @@ pre#proyeccion {
 /* La carta de una caravana al tocarla en el mundo (`ui/fichaCaravana.ts`, maqueta A de Víctor 2026-12-14): placa de bronce con greca en vez del cristal. */
 .mapa-seleccion:has(> .cv) { padding: 0; gap: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .cv { padding: 14px 16px 0; color: var(--text-primary); font: 500 13px Inter, system-ui, sans-serif; }
-.cv-cab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding-right: 18px; }
+/* el escudo de la cabecera a 54 px sin que crezca: menos hueco y 4 px menos de borde a la izquierda (Víctor 2026-12-14) */
+.cv-cab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; padding-right: 18px; margin-left: -4px; }
 .cv-cab h3 { margin: 0; font: 700 20px var(--fuente-titulo); color: var(--oro-claro); }
 .cv-cab small { display: block; font-size: 12px; color: var(--text-secondary); }
 .cv-escudo { display: flex; flex: none; filter: drop-shadow(0 2px 3px #000a); }
@@ -1328,6 +1329,69 @@ pre#proyeccion {
 .cv .vn-pie-placa[data-peligro] { border-top-color: #c8402f; }
 .cv .vn-pie-placa span:last-of-type { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .cv-peligro { display: block; font: 600 11px Inter, system-ui, sans-serif; color: #f0a594; letter-spacing: 0; }
+
+/* La carta de una columna ajena (`ui/fichaColumna.ts`, Víctor 2026-12-14): cada héroe en su placa, con el ojo a todo lo alto a la derecha. */
+.cl-heroes { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 2px; }
+.cl-heroe { display: grid; grid-template-columns: auto minmax(0, 1fr) 34px; gap: 6px; align-items: stretch; padding: 4px 0 4px 4px; background: linear-gradient(180deg, #2a1f15, #18120c); box-shadow: inset 0 0 0 1px #6b4a29, 0 2px 4px #0006; border-radius: 2px; overflow: hidden; }
+.cl-escudo { display: flex; align-self: center; filter: drop-shadow(0 1px 2px #000a); }
+.cl-txt { display: flex; flex-direction: column; min-width: 0; padding-left: 4px; }
+.cl-txt b { font: 700 15px var(--fuente-titulo); color: var(--oro-claro); }
+.cl-clase { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-secondary); }
+.cl-tropas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin-top: 4px; }
+.cl-tropa { display: inline-flex; }
+.cl-sin { font-size: 11.5px; color: var(--text-muted); }
+.cl-nivel { margin-left: 4px; font: 700 12px var(--fuente-titulo); letter-spacing: 0.06em; color: var(--oro-claro); white-space: nowrap; }
+.cl-herido { font-size: 11px; font-weight: 600; color: #f0a594; white-space: nowrap; }
+.cl-ojo { display: grid; place-items: center; margin: -4px 0; border: 0; border-left: 1px solid #a9793f; background: linear-gradient(180deg, #3a2a18, #1d140c); color: #f1d49a; cursor: pointer; }
+.cl-ojo:hover, .cl-ojo[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #4a3620, #261a0f); }
+.cl-aviso { display: block; margin-bottom: 4px; color: var(--text-primary); }
+
+/* La ventana de un héroe ajeno (`ui/ventanaHeroeAjeno.ts`): centrada, sin la barra de título del marco (la placa lleva el suyo), solo su ✕. */
+.mapa-screen > .puerta-ventana[data-ancho="heroe"] {
+  top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%);
+  width: min(840px, calc(100vw - 32px)); max-height: calc(100vh - 32px); z-index: 6;
+  animation-name: ventana-almacen-entra;
+}
+.puerta-ventana[data-ancho="heroe"] .asent-ventana-cab { position: absolute; top: 10px; right: 12px; z-index: 2; padding: 0; border: 0; }
+.puerta-ventana[data-ancho="heroe"] .asent-ventana-titulo { display: none; }
+.puerta-ventana[data-ancho="heroe"] .asent-edif-cuerpo { padding: 0; }
+@media (max-width: 760px) {
+  .mapa-screen > .puerta-ventana[data-ancho="heroe"] { inset: 6px; width: auto; max-height: none; transform: none; z-index: 20; animation-name: none; }
+}
+.ha { padding: 26px 32px 0; color: var(--text-primary); font: 500 13px Inter, system-ui, sans-serif; }
+.ha-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding-right: 34px; }
+.ha-cab h2 { margin: 0; font: 700 26px var(--fuente-titulo); color: var(--oro-claro); }
+.ha-sub { display: block; font-size: 12.5px; color: var(--text-secondary); }
+.ha-herido { color: #f0a594; font-weight: 600; }
+.ha .merc-publico { margin: 16px 0 0; padding: 8px 12px; }
+.ha .cv-greca { margin: 20px -32px 24px; }
+.ha-cuerpo { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.ha-tit { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 700 12px var(--fuente-titulo); letter-spacing: 0.18em; text-transform: uppercase; color: var(--oro); }
+.ha-tit::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #a9793f, transparent); }
+.ha-tit-pieza { margin-top: 24px; }
+.ha .obj-huecos { grid-template-columns: 1fr 1fr; gap: 10px; }
+.ha .obj-ficha { margin: 0; }
+.ha-tropas { display: flex; flex-direction: column; gap: 10px; }
+.ha-tropa { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px rgba(169, 121, 63, 0.35); border-radius: 2px; }
+.ha-tropa b { font: 700 14px var(--fuente-titulo); color: var(--oro-claro); }
+.ha-oculto { display: block; margin-top: 4px; font-size: 11.5px; font-style: italic; color: var(--text-muted); }
+.ha-hombres { display: flex; flex-wrap: wrap; gap: 6px 4px; width: 206px; margin: 7px 0 2px 1px; }
+.ha-hombres i { width: 7px; height: 7px; margin: 0 1px; }
+.ha-hombres i:nth-child(5n):not(:nth-child(15n)) { margin-right: 7px; }
+.ha-romano { display: flex; flex-direction: column; align-items: center; min-width: 44px; font: 700 20px/1 var(--fuente-titulo); letter-spacing: 0.04em; color: var(--oro-claro); }
+.ha-romano small { margin-bottom: 3px; font: 600 9.5px var(--fuente-titulo); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
+.ha-romano.oculto { color: var(--text-muted); }
+.ha-vacio { margin: 0; color: var(--text-muted); font-size: 12.5px; }
+.ha-informe { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 26px -32px 0; padding: 16px 32px 22px; border-top: 1px solid rgba(169, 121, 63, 0.4); background: rgba(0, 0, 0, 0.18); }
+.ha-informe .vn-pie-placa { min-width: 300px; margin: 4px 0 0; }
+.ha-informe .vn-pie-placa span:last-of-type { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.ha-pie-sub { font: 500 11px Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; opacity: 0.8; }
+.ha-explica { margin: 0; max-width: 620px; text-align: center; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.ha-motivo { margin: 0; color: #f0a594; font-size: 12.5px; }
+.ha-motivo:empty { display: none; }
+.ha-visto { display: inline-flex; align-items: center; gap: 8px; color: var(--oro-claro); font: 600 12.5px Inter, system-ui, sans-serif; }
+.ha-visto svg { color: var(--oro); }
+@media (max-width: 760px) { .ha-cuerpo { grid-template-columns: 1fr; } }
 
 .mapa-aviso {
   /* Abajo a la izquierda: en el centro quedaba debajo de la barra de víveres y no se veía. */
@@ -6024,7 +6088,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .obj-casilla.r-rara, .obj-hueco.r-rara { border-color: #6fa8e6; }
 .obj-casilla.r-epica, .obj-hueco.r-epica { border-color: #b98ae6; }
 .obj-casilla.r-legendaria, .obj-hueco.r-legendaria { border-color: #e6a64a; }
-.obj-puesto.r-pocoComun { color: #9fd49a; } .obj-puesto.r-rara { color: #8fbcef; } .obj-puesto.r-epica { color: #cba6ee; } .obj-puesto.r-legendaria { color: #efbb6a; }
 .obj-nota { margin: 0; color: var(--text-secondary); font-size: 0.78rem; }
 .obj-ficha { padding: 12px 14px; border: 1px solid var(--bronce-osc); border-radius: 4px; background: rgba(0, 0, 0, 0.25); gap: 8px; }
 .obj-ficha p { margin: 0; font-size: 0.86rem; }
