@@ -1294,6 +1294,41 @@ pre#proyeccion {
   flex: 1 1 40%;
 }
 
+/* La carta de una caravana al tocarla en el mundo (`ui/fichaCaravana.ts`, maqueta A de Víctor 2026-12-14): placa de bronce con greca en vez del cristal. */
+.mapa-seleccion:has(> .cv) { padding: 0; gap: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.cv { padding: 14px 16px 0; color: var(--text-primary); font: 500 13px Inter, system-ui, sans-serif; }
+.cv-cab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding-right: 18px; }
+.cv-cab h3 { margin: 0; font: 700 20px var(--fuente-titulo); color: var(--oro-claro); }
+.cv-cab small { display: block; font-size: 12px; color: var(--text-secondary); }
+.cv-escudo { display: flex; flex: none; filter: drop-shadow(0 2px 3px #000a); }
+.cv-rel { display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; font: 700 11px var(--fuente-titulo); letter-spacing: 0.1em; text-transform: uppercase; }
+.cv-rel.tuya { background: #3a2c12; color: #f1d49a; box-shadow: inset 0 0 0 1px #a9793f; }
+.cv-rel.neutral { background: #2a2620; color: #d9c9a8; box-shadow: inset 0 0 0 1px #7a6a50; }
+.cv-rel.guerra { background: #3a140e; color: #f0a594; box-shadow: inset 0 0 0 1px #8a3020; }
+.cv-rel.aliada { background: #1d3a2e; color: #bfe8d8; box-shadow: inset 0 0 0 1px #3f7a6a; }
+.cv-greca { height: 9px; margin: 10px -16px 0; border-top: 1px solid #a9793f; border-bottom: 1px solid #a9793f; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E") repeat-x left center / auto 8px, #2f5a52; }
+.cv-cuerpo { display: flex; flex-direction: column; padding-top: 4px; }
+.cv-fila { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(169, 121, 63, 0.22); }
+.cv-fila .vn-fichas { margin: 0; }
+.cv-et { flex: none; width: 74px; font: 700 11px var(--fuente-titulo); letter-spacing: 0.12em; text-transform: uppercase; color: var(--oro); }
+.cv-escolta { display: flex; flex-direction: column; gap: 3px; }
+.cv-esc { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.cv-esc small, .cv-gris { color: var(--text-muted); font-weight: 500; font-size: 11.5px; }
+.cv-carros { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cv-informe { margin-top: 8px; padding: 7px 10px; border-left: 3px solid #a9793f; background: rgba(169, 121, 63, 0.12); font-size: 12px; color: var(--text-secondary); }
+.cv-informe .mapa-lista-vacia { margin: 2px 0 0; }
+.cv-nota { margin: 8px 0 0; font-size: 12px; color: var(--text-secondary); }
+.cv-motivo { margin: 8px 0 0; font-size: 12px; color: #f0a594; }
+.cv-motivo:empty { display: none; }
+.cv-secs { display: flex; gap: 8px; margin-top: 12px; }
+.cv-sec { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; border: 0; border-radius: 2px; background: linear-gradient(180deg, #3a2a18, #1d140c); box-shadow: inset 0 0 0 1px #a9793f, inset 0 1px 0 rgba(241, 220, 174, 0.2); color: #fff2c0; font: 700 14px var(--fuente-titulo); cursor: pointer; }
+.cv-sec:hover:not(:disabled) { color: #fff; box-shadow: inset 0 0 0 1px #d8a85a, inset 0 0 12px #ffd24a33; }
+.cv-sec:disabled { filter: grayscale(0.7) brightness(0.65); cursor: not-allowed; }
+.cv .vn-pie-placa { margin-top: 12px; }
+.cv .vn-pie-placa[data-peligro] { border-top-color: #c8402f; }
+.cv .vn-pie-placa span:last-of-type { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.cv-peligro { display: block; font: 600 11px Inter, system-ui, sans-serif; color: #f0a594; letter-spacing: 0; }
+
 .mapa-aviso {
   /* Abajo a la izquierda: en el centro quedaba debajo de la barra de víveres y no se veía. */
   position: absolute;

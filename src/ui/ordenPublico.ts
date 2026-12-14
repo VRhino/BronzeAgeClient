@@ -280,8 +280,15 @@ function htmlFichaDeLevantamiento(a: Asentamiento, o: OrdenPublico, r: ReglasOrd
 
 /** La carta «Qué está pasando»: lo que hay ahora en la plaza por el orden bajo (fase 2: los campamentos de descontento) y cuántos admite el orden de ahora. */
 function htmlQuePasa(o: OrdenPublico, r: ReglasOrden, campamentos: CampamentoBandido[], incidentes: FichaDeIncidente[], e: Escapar): string {
+  const cab = '<div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Qué está pasando</span><small>lo que trae el tramo de ahora</small></div>';
   const { tope, siguiente } = topeDeDescontento(o, r);
   const admite = admitidosDeIncidentes(o, r);
+  // sin nada que contar, «Todo en orden» (Víctor 2026-12-14); si el tramo de ahora ya admite algo, se avisa debajo
+  if (!campamentos.length && !incidentes.length) {
+    const puede = [tope ? `${tope} ${tope === 1 ? 'campamento' : 'campamentos'} de descontento` : '', admite.resistencias ? `${admite.resistencias} ${admite.resistencias === 1 ? 'pueblo' : 'pueblos'} en resistencia` : '', admite.ocupaciones ? `${admite.ocupaciones} ocupados por los rebeldes` : ''].filter(Boolean);
+    return `${cab}<div class="ord-cuenta"><span class="ord-med grande">${svgGlifo('base', 34)}</span><span><b>Todo en orden</b><small>Ni campamentos de descontento ni pueblos en resistencia u ocupados.</small></span></div>`
+      + `${puede.length ? `<p class="ord-nota">Con este orden puede haber hasta ${puede.length > 1 ? `${puede.slice(0, -1).join(', ')} y ${puede.at(-1)}` : puede[0]}.</p>` : ''}</div>`;
+  }
   const fichas = campamentos.map((c) => `<div class="ord-camp"><span class="ord-med">${svgGlifo('campamento')}</span><span class="ord-f-txt"><b>Campamento de descontento</b><small>nivel ${c.nivel}</small></span>`
     + `<button type="button" class="ord-ir" data-orden-ir="mapa:${e(c.id)}">Ver en el mapa ›</button></div>`).join('');
   const nota = tope === 0 ? 'Con este orden no aparecen campamentos de descontento.'
@@ -291,7 +298,7 @@ function htmlQuePasa(o: OrdenPublico, r: ReglasOrden, campamentos: CampamentoBan
   const nResistencias = incidentes.filter((x) => x.tipo === 'resistencia').length, nOcupaciones = incidentes.length - nResistencias;
   const notaIncidentes = admite.resistencias === 0 && admite.ocupaciones === 0 ? 'Con este orden ningún pueblo ni atalaya se pone en resistencia ni lo ocupan los rebeldes.'
     : `Con este orden caben hasta ${admite.resistencias} en resistencia${admite.ocupaciones ? ` y ${admite.ocupaciones} ocupadas` : ''}. Se van solas al mejorar el orden.`;
-  return `<div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Qué está pasando</span><small>lo que trae el tramo de ahora</small></div>`
+  return cab
     + `<div class="ord-cuenta"><span class="ord-med grande">${svgGlifo('campamento', 34)}</span><span><b>${campamentos.length} de ${tope}</b><small>campamentos de descontento dentro de la zona</small></span></div>${fichas}<p class="ord-nota">${nota}</p>`
     + `${cuenta('resistencia', nResistencias, admite.resistencias, 'pueblos en resistencia')}${deIncidentes('resistencia')}`
     + `${cuenta('ocupacion', nOcupaciones, admite.ocupaciones, 'pueblos y atalayas ocupados por los rebeldes')}${deIncidentes('ocupacion')}<p class="ord-nota">${notaIncidentes}</p></div>`;

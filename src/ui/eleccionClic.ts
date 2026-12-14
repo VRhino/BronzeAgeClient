@@ -6,6 +6,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import { nombreDeHeroe } from './nombres';
 import { nombreDeAeda } from '../mundo/aedas';
 import { nombreDeAvanzada, nombreDeObra, nombreDePueblo } from './pueblos';
+import { nombreDeCaravana } from './panelMercado';
 
 /** Lo que hay bajo el clic: qué se selecciona y adónde se marcha (opcional). */
 export interface ObjetoDelClic<O = unknown> { seleccion: { tipo: string; id: string }; ir?: O }
@@ -50,6 +51,10 @@ export function rotuloDe(p: ProyeccionJugador, sel: { tipo: string; id: string }
     case 'caravanaAjena': {
       const c = (p.caravanasAvistadas ?? []).find((x) => x.id === sel.id);
       return { icono: '⛟', titulo: 'Caravana ajena', detalle: junta(faccion(p, c?.faccionId), c?.escoltada && 'escoltada') };
+    }
+    case 'caravana': {
+      const c = p.caravanas.find((x) => x.id === sel.id);
+      return { icono: '⛟', titulo: c?.tipo === 'construccion' ? 'Tu Caravana de Fundación' : 'Tu caravana', detalle: c ? nombreDeCaravana(c) : '' };
     }
     case 'puebloMapa': {
       const x = (p.pueblos ?? []).find((y) => y.id === sel.id);

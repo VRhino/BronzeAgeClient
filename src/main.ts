@@ -1040,7 +1040,7 @@ type ObjetoBajoElClic = ObjetoDelClic<Objetivo>;
 
 /** En qué orden salen en la lista las cosas bajo un mismo clic, por tipo (lo de los selectores de `ui/ganchos.ts` que no esté aquí, tras la
  * formación); dentro de un tipo, de la más cercana a la más lejana. */
-const ORDEN_DEL_CLIC = ['batalla', 'ejercito', 'formacion', 'ejercitoAjeno', 'caravanaAjena', 'puebloMapa', 'avanzadaMapa', 'obraMapa', 'alijo', 'mercenarios', 'campamento', 'asentamiento'];
+const ORDEN_DEL_CLIC = ['batalla', 'ejercito', 'formacion', 'ejercitoAjeno', 'caravanaAjena', 'caravana', 'puebloMapa', 'avanzadaMapa', 'obraMapa', 'alijo', 'mercenarios', 'campamento', 'asentamiento'];
 const rangoDelClic = (tipo: string): number => { const i = ORDEN_DEL_CLIC.indexOf(tipo); return i < 0 ? ORDEN_DEL_CLIC.indexOf('formacion') + 0.5 : i; };
 
 /** Todo lo que hay bajo un clic en `punto` (unidades de mundo), cada cosa con su radio de agarre, en el orden de `ORDEN_DEL_CLIC`. Vacío: suelo.
@@ -2087,7 +2087,8 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
       // Sin elegir sitio, en el mundo: un clic sobre un elemento (plaza, campamento, pueblo, avanzada…) lo selecciona y marcha hacia él, como en
       // el modo mundo; se vuelve al mundo para verlo. Un clic en el suelo no mueve a nadie, y desde dentro de una plaza el mapa sigue siendo para mirar.
       if (!eleccion) {
-        const p = estadoCliente.proyeccionUltima;
+        // lo que anda, donde está ahora (como se pinta): la última proyección lo tiene donde lo dejó el servidor, a veces minutos atrás
+        const p = proyeccionAlInstante() ?? estadoCliente.proyeccionUltima;
         if (!p || !enModoMundo) return;
         // con la lista de qué hay bajo el clic abierta, otro clic en el mapa solo la cierra
         if (eleccionClicAbierta()) { cerrarEleccionClic(); return; }
@@ -2495,7 +2496,8 @@ function montarMapa(): void {
   // columna marcha hacia ello; si son varias cosas, primero se elige una en la lista; en el suelo, se marcha allí. Con la lista abierta, un
   // clic en el mapa solo la cierra.
   const alClicar = (punto: { x: number; y: number }, _evento?: PointerEvent, centros?: { x: number; y: number }[]): void => {
-    const proy = estadoCliente.proyeccionUltima;
+    // lo que anda, donde está ahora (como lo pinta la vista): la última proyección lo tiene donde lo dejó el servidor, a veces minutos atrás
+    const proy = proyeccionAlInstante() ?? estadoCliente.proyeccionUltima;
     if (!proy) return;
     if (eleccionClicAbierta()) { cerrarEleccionClic(); return; }
     const objetos = ordenarDelClic((centros?.length ? centros : [punto]).flatMap((c) => objetosBajoElClic(proy, c)));

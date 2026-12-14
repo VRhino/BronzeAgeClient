@@ -171,8 +171,12 @@ describe('la pestaña Orden', () => {
     expect(h).toContain('<b>2 de 2</b><small>pueblos y atalayas ocupados');
     expect(h.match(/data-orden-recuperar=/g)).toHaveLength(2);
     expect(h).toContain('data-orden-ir="mapa:av-1"');
-    expect(htmlPestanaOrden(plaza(-20), e, [], [])).toContain('ningún pueblo ni atalaya se pone en resistencia');
-    expect(htmlPestanaOrden(plaza(-50), e, [], [])).toContain('hasta 1 en resistencia');
+    expect(htmlPestanaOrden(plaza(-74), e, [], [fichasDeIncidentes(p, a)[0]!])).toContain('Con este orden caben hasta 2 en resistencia y 2 ocupadas');
+    // sin nada en la plaza, «Todo en orden», y debajo lo que el tramo de ahora ya admite
+    expect(htmlPestanaOrden(plaza(-5), e, [], [])).toContain('<b>Todo en orden</b>');
+    expect(htmlPestanaOrden(plaza(-5), e, [], [])).not.toContain('ord-nota');
+    expect(htmlPestanaOrden(plaza(-50), e, [], [])).toContain('<b>Todo en orden</b>');
+    expect(htmlPestanaOrden(plaza(-50), e, [], [])).toMatch(/puede haber hasta .*1 pueblo en resistencia/);
   });
 });
 

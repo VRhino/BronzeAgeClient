@@ -8,6 +8,7 @@ const proy = (mi: object | null, objetivo: { x: number; y: number } | null): Pro
   heroeId: 'h1',
   ejercitos: mi ? [{ id: 'e1', participantes: [{ heroeId: 'h1' }], posicionActual: { x: 0, y: 0 }, estado: 'estacionado', tipo: 'personal', ...mi }] : [],
   ejercitosAvistados: objetivo ? [{ id: 'x', posicionActual: objetivo }] : [],
+  caravanas: [],
 }) as unknown as ProyeccionJugador;
 
 describe('seguir a otra columna', () => {
