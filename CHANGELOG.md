@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.2] — 2026-12-14 · El juego pesa menos al cargar: fuera las notas internas del registro de cambios · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- El juego tarda un poco menos en cargar la primera vez: ya no descarga las notas internas de cada versión, solo las novedades que se ven al entrar.
+
+El paquete del jugador llevaba `CHANGELOG.md` entero (≈550 KB, con rutas, atajos y trucos de desarrollo) por el `?raw` de `pantallaAcceso.ts`. El
+plugin `changelogDelJugador` de `vite.config.ts` (`recortarChangelog`) lo deja en versión, fecha y `Novedades:` de las tres últimas entradas, en
+`npm run dev` y en el build. Bundle principal de 3.066 KB a 2.502 KB (gzip de 984 a 796 KB). Prueba en `pruebas/novedades.test.ts`: las mismas
+Novedades y nada técnico. Repaso del build: el panel F4 de administración, `sesionBronzeAge`, `?sinNiebla`, la Vía Rápida y la mesa de batalla ya
+no viajaban o salían apagados; `wiki/` y `carga/` son del jugador.
+
 ## [0.267.1] — 2026-12-14 · Mesa de batalla: el ticket se edita con F4 · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:

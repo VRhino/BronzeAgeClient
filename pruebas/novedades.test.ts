@@ -31,3 +31,13 @@ describe('Novedades del CHANGELOG en el acceso', () => {
     expect(app.innerHTML).toContain('form-entrar');
   });
 });
+
+describe('el CHANGELOG del paquete del jugador (`recortarChangelog` de vite.config.ts)', () => {
+  it('lleva las mismas Novedades y nada más: ni las notas técnicas ni las versiones que no se enseñan', async () => {
+    const { recortarChangelog } = await import('../vite.config');
+    const recortado = recortarChangelog(changelog);
+    expect(leerNovedades(recortado)).toEqual(leerNovedades(changelog));
+    expect(recortado).not.toMatch(/shortcut:|`|\.ts\b|motor/);
+    expect(recortado.length).toBeLessThan(5000);
+  });
+});

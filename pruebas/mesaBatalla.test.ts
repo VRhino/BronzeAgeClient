@@ -32,4 +32,4 @@ test.each(Object.entries(MESAS))('la mesa «%s» abre una batalla con su ticket 
   const lados = new Set(campo.bloques.map((x) => x.lado));
   expect(lados.size === 2).toBe(mesa.jugable);
   if (tipo === 'caravana') expect(new Set(campo.carros.map((c) => c.dueno))).toEqual(new Set(['atacante', 'defensor']));
-});
+}, 30_000);

@@ -62,9 +62,34 @@ function mesaBatalla(): Plugin {
   };
 }
 
+/** Del CHANGELOG, solo lo que enseña la pantalla de acceso (`leerNovedades`, las tres primeras): la versión y la fecha de cada entrada y sus `Novedades:`.
+ * El resto (notas técnicas, rutas, atajos) no viaja en el paquete del jugador. */
+export function recortarChangelog(md: string, n = 3): string {
+  const entradas = md.replace(/\r\n/g, '\n').split(/^## /m).slice(1).flatMap((e) => {
+    const lineas = e.split('\n'), i = lineas.findIndex((l) => l.trim() === 'Novedades:');
+    if (i < 0) return [];
+    const fin = lineas.findIndex((l, k) => k > i && !l.startsWith('- '));
+    // del título, solo la versión y la fecha
+    const titulo = /^\[[^\]]+\](?:\s*—\s*\d{4}-\d{2}-\d{2})?/.exec(lineas[0]!)?.[0] ?? lineas[0];
+    return [`## ${[titulo, ...lineas.slice(i, fin < 0 ? undefined : fin)].join('\n')}\n`];
+  });
+  return entradas.slice(0, n).join('\n');
+}
+
+function changelogDelJugador(): Plugin {
+  return {
+    name: 'changelog-del-jugador',
+    enforce: 'pre',
+    load(id) {
+      if (!id.endsWith('/CHANGELOG.md?raw')) return;
+      return `export default ${JSON.stringify(recortarChangelog(readFileSync(id.slice(0, -'?raw'.length), 'utf8')))};`;
+    },
+  };
+}
+
 export default defineConfig({
   root: '.',
-  plugins: [bancoMundo3d(), mesaBatalla()],
+  plugins: [bancoMundo3d(), mesaBatalla(), changelogDelJugador()],
   server: {
     port: 5174,
   },

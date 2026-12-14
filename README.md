@@ -109,6 +109,9 @@ la tuya (el motor deja una sola sesión por cuenta y cerraría tu partida), se e
 ids y la posición de tu primer ejército, en milésimas) y debajo sale lo que contestó el motor. La forma de cada orden está en
 `Docs/Mechanics/Comandos_Parametros.md` del motor. **F3** abre el de rendimiento.
 
+La pantalla de acceso enseña las Novedades del `CHANGELOG.md`, pero el paquete no lleva el fichero entero: el plugin `changelogDelJugador`
+de `vite.config.ts` lo deja en la versión, la fecha y las líneas `Novedades:` de las tres últimas entradas. Las notas técnicas no salen del repo.
+
 ### Mesa de batalla (la interfaz de dentro de una batalla, sin partida)
 
 ```powershell
