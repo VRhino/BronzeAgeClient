@@ -116,3 +116,10 @@ export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: numbe
   }).join('');
   return barra + ayuda + carros + (tomas ? `<div class="bt-tomas">${tomas}</div>` : '');
 }
+
+/** Las pestañas de encima de las cartas: una por grupo guardado (Mayús+número lo guarda, el número lo elige; encendida si es justo la elegida)
+ * y, si hay escuadras ociosas, el botón con cuántas son (`.` salta a la siguiente). */
+export function htmlPestanas(grupos: { n: number; cuantas: number; elegido: boolean }[], ociosas: number): string {
+  return grupos.map((g) => `<button type="button" class="bc-pestana${g.elegido ? ' elegida' : ''}" data-grupo="${g.n}" title="Grupo ${g.n}: ${g.cuantas} ${g.cuantas === 1 ? 'escuadra' : 'escuadras'} (${g.n}; Mayús+${g.n} lo guarda)">${g.n}<small>${g.cuantas}</small></button>`).join('')
+    + (ociosas ? `<button type="button" class="bc-pestana bc-ociosas" title="Escuadras ociosas: quietas y sin combatir (. salta a la siguiente; Mayús+. las elige todas)">⏸<small>${ociosas}</small></button>` : '');
+}

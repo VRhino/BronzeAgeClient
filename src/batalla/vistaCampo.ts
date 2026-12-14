@@ -14,6 +14,18 @@ export const COLOR_ZONA: Record<number, number> = {
 };
 const clampN = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 
+/** Q/E y Z/X (Víctor, 2026-12-14, como en Total War): `giro` 1 gira la vista a la derecha (E) y −1 a la izquierda (Q), 90° por segundo,
+ * alrededor del punto al que mira; `sube` 1 sube la cámara (Z) y −1 la baja (X), más deprisa cuanto más lejos está, como WASD. Los topes
+ * (distancia y ángulo) los pone después `OrbitControls.update`. `dt` ya viene ×3 con Mayús. */
+export function girarYSubir(c: THREE.Vector3, t: THREE.Vector3, giro: number, sube: number, dt: number): void {
+  if (giro) {
+    const a = -giro * (Math.PI / 2) * dt, ox = c.x - t.x, oz = c.z - t.z;
+    c.x = t.x + ox * Math.cos(a) + oz * Math.sin(a);
+    c.z = t.z - ox * Math.sin(a) + oz * Math.cos(a);
+  }
+  if (sube) c.y += sube * Math.max(15, c.distanceTo(t) * 0.5) * dt;
+}
+
 // ─────────────────────────── la vista 3D ───────────────────────────
 
 /** Coordenadas: x del campo → x, y del campo (sur) → z, altura → y. El norte es −z. */
@@ -38,7 +50,7 @@ export class Vista3D {
   private regla = false;
   private readonly marcasRegla = new THREE.Group();
   private puntosRegla: THREE.Vector3[] = [];
-  // WASD (y Mayús) mientras la vista está en marcha
+  // WASD, Q/E, Z/X (y Mayús) mientras la vista está en marcha
   private readonly pulsadas = new Set<string>();
   private enMarcha = false;
   private antes = 0;
@@ -48,7 +60,7 @@ export class Vista3D {
     const escribiendo = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
-      if (!this.enMarcha || escribiendo(e) || !['w', 'a', 's', 'd', 'shift'].includes(k)) return;
+      if (!this.enMarcha || escribiendo(e) || e.ctrlKey || e.metaKey || !['w', 'a', 's', 'd', 'q', 'e', 'z', 'x', 'shift'].includes(k)) return;
       this.pulsadas.add(k);
       if (k !== 'shift') e.preventDefault();
       // en captura: la batalla se queda las teclas en captura en `window` (`vista.ts`) y, después de ella, nadie más las oye
@@ -64,6 +76,8 @@ export class Vista3D {
     this.camara.position.set(0, 520, 760);
     this.mandos = new OrbitControls(this.camara, this.renderer.domElement);
     this.mandos.target.set(0, 0, 0);
+    // el izquierdo es de la selección (recuadro), el central gira la cámara y el derecho solo da órdenes (Víctor, 2026-12-14); desplazar, con WASD
+    this.mandos.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: null };
     this.mandos.maxPolarAngle = Math.PI * 0.49;
     this.escena.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a3f2a, 1.3));
     const sol = new THREE.DirectionalLight(0xfff0d8, 1.9);
@@ -100,6 +114,8 @@ export class Vista3D {
       const ahora = performance.now(), dt = Math.min(0.1, (ahora - this.antes) / 1000);
       this.antes = ahora;
       this.andar(dt);
+      const p = (k: string) => (this.pulsadas.has(k) ? 1 : 0);
+      girarYSubir(this.camara.position, this.mandos.target, p('e') - p('q'), p('z') - p('x'), dt * (this.pulsadas.has('shift') ? 3 : 1));
       this.alCuadro(dt);
       this.limitar();
       this.mandos.update();
