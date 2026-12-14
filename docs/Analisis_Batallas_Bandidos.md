@@ -398,9 +398,9 @@ sin fuerza que solo puede retirarse.
 ### 3.9 El final
 
 - **Gana un bando** cuando el otro no tiene ningún bloque firme ni vacilante: `aniquilacion`.
-- **En un asedio**, también si el atacante toma la plaza central: `objetivos_capturados` (§3.10).
-- **En los tipos con banderas** (§3.12), también quien toma la bandera base del otro bando, sea el atacante o el defensor:
-  `objetivos_capturados` (en el protocolo del servidor de batallas, `bandera_base`).
+- **En los tipos con banderas** (§3.12, el asedio entre ellos), también quien toma la bandera base del otro bando, sea el atacante o el
+  defensor: `objetivos_capturados` (en el protocolo del servidor de batallas, `bandera_base`). Si caen las dos en el mismo paso, gana el
+  atacante.
 - **Si se acaba el tiempo**, gana el defensor: `tiempo_agotado`. En una batalla de caravana es empate, y hay dos finales más: la rendición y
   todos los carros asegurados (§3.10.1, apartado 6).
 - **El resultado** lleva `porEscuadra` (desplegados, supervivientes y muertos, una entrada por cada escuadra del ticket y de las
@@ -420,7 +420,7 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 3 | **Caravana** (disputa, aguante y emboscada de bandidos) | La batalla de carros (§3.10.1): cada bando lleva carros a su círculo de llegada y los asegura; se roban como banderas que se mueven. El resultado lleva un objetivo por carro (`car-N:i`) con el bando que se lo queda | Rendición o aniquilación; todos los carros asegurados o el tiempo, empate (§3.10.1) |
 | 3 | **Saqueo de caravana** (`saqueo_caravana`, motor del 2026-12-13) | La misma batalla de carros, con los bandidos de la plantilla de su nivel en el bando **atacante** (el ticket lo trae vacío). Los carros que se quedan los bandidos, el motor los destruye | Aniquilación; el tiempo, para el defensor. **Sin empate ni rendición**: los carros asegurados se quedan con su bando, pero no acaban la batalla |
 | 3 | **Saqueo de pueblo** y **avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ellos). **No hay objetivo que tomar ni trazado por etapa** | Aniquilación; el tiempo, para el defensor |
-| 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. Hay una plaza central que tomar | La plaza central (atacantes en ella y ningún defensor durante 60 s), aniquilación o el tiempo, para el defensor |
+| 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. El defensor tiene las banderas A y B y su base C (§3.12), que sustituyen a la plaza central | La bandera base del otro bando (§3.12), aniquilación o el tiempo, para el defensor |
 
 #### 3.10.1 Batallas de caravana (Víctor, 2026-12-11)
 
@@ -724,6 +724,7 @@ círculo de 20 m, si no es el dueño, la barra sube; si entra el dueño, vuelve 
   se vuelve a bloquear y **pierde lo que llevara tomado**.
 - El **atacante** tiene en su placa su bandera base, con un suministro a 25 m. Su base no está bloqueada: el defensor puede intentar
   tomarla desde el principio (si la pierde, pierde el atacante).
+- Si las dos bases caen en el **mismo paso**, gana el atacante (Víctor, 2026-12-14).
 - Con el **tiempo agotado**, gana el defensor, como ya era (en una caravana sigue siendo el empate de §3.10.1).
 
 La configuración va como datos, por tipo de batalla, en `servidor-batalla/banderas.ts` (`BANDERAS_POR_TIPO`: por bando, cada bandera
@@ -916,7 +917,7 @@ Cada fase se puede jugar. Todas hasta el asedio se prueban en local; Render es l
 | **1. Que se sienta Total War** | Formaciones, correr y cargar, tiro, desengancharse, despliegue a mano alrededor de la placa, el aura del héroe, figuras, HUD con moral y avisos. Se decide si hace falta «no se pisa» (§3.1) | La batalla de bandidos con buen aspecto | Víctor la juega en local y le gusta. Un batch IA contra IA da como mucho +15 puntos de victorias frente a los números (decisión 10) |
 | **2. Columna contra columna** | Varios humanos por bando y en los dos bandos, los mercenarios con su comandante, las incorporaciones y el aviso de «te atacan» | Dos jugadores se enfrentan, cada uno con lo suyo | Una prueba con dos clientes que mandan a la vez y una partida entre dos personas |
 | **3. Caravanas, pueblos y avanzadas** | El campo llano de pueblos y avanzadas, la guarnición como defensora y la batalla de carros de §3.10.1, tras el cambio del motor y del contrato | Asaltar una caravana o saquear un pueblo | El motor acepta el resultado en cada contexto y aplica sus consecuencias |
-| **4. Asedio** | Muralla, puertas, edificios, el bonus en la muralla y la plaza central; hasta 15 héroes por bando | El asalto a una plaza | Una conquista aplicada tras un asedio jugado, y fluido con 40 bloques |
+| **4. Asedio** | Muralla, puertas, edificios, el bonus en la muralla y las banderas (§3.12); hasta 15 héroes por bando | El asalto a una plaza | Una conquista aplicada tras un asedio jugado, y fluido con 40 bloques |
 | **5. En Render** | El servicio nuevo de batallas con el lanzador, el relé y el servidor de batallas, unido al motor por la red privada | Todas las batallas, desde el cliente publicado | Una batalla jugada en producción y aplicada por el motor |
 
 ---

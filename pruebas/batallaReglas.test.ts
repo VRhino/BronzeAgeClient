@@ -144,6 +144,11 @@ describe('las reglas de la batalla', () => {
     suya.dueno = 'defensor';
     nuestra.dueno = 'defensor';
     expect(final(b)).toEqual({ ganador: 'defensor', razon: 'bandera_base' });
+    // las dos bases en el mismo paso: gana el atacante (aunque su base vaya antes en la lista)
+    b.banderas = [nuestra, otra, suya];
+    suya.dueno = 'atacante';
+    expect(final(b)).toEqual({ ganador: 'atacante', razon: 'bandera_base' });
+    suya.dueno = 'defensor';
     nuestra.dueno = 'atacante';
     b.t = b.duracion;
     expect(final(b)).toEqual({ ganador: 'defensor', razon: 'tiempo_agotado' }); // con una bandera tomada y el tiempo agotado, aguanta el defensor

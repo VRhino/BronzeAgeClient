@@ -7,7 +7,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - Las batallas de asedio, retoma, saqueo de pueblo, avanzada y contra rebeldes tienen banderas: el defensor guarda las suyas y su base, y el atacante, su base. Se toman en 60 s; las banderas no curan ni reponen nada.
-- Gana quien toma la bandera base del enemigo (y también pierde el atacante que pierde la suya), además de dejar sin tropas al otro bando. Si se acaba el tiempo, gana el defensor.
+- Gana quien toma la bandera base del enemigo (y también pierde el atacante que pierde la suya), además de dejar sin tropas al otro bando. Si caen las dos bases a la vez, gana el atacante. Si se acaba el tiempo, gana el defensor.
 - La base del defensor está bloqueada hasta que caigan sus otras banderas; si las recupera, vuelve a bloquearse y se pierde lo que se llevara tomado de ella.
 - Las banderas se ven en el campo, en el minimapa y arriba, con su dueño, lo que llevan tomado y si están bloqueadas, y avisan cuando cambian de manos.
 - Los suministros (las casitas) ya no devuelven a los hombres caídos: curan a los heridos y reponen la munición de tus escuadras, un 10 % por segundo, mientras estén dentro y nadie del enemigo se lo dispute.
@@ -16,7 +16,7 @@ Novedades:
 `servidor-batalla/banderas.ts` es la tabla, por tipo de batalla, de las banderas de cada bando y del suministro que va junto a cada una. `reglas.ts` reúne la toma de
 suministros y banderas en `tomar`; `Paso.banderas` y `SuministroVisto.de` (el bando de cada suministro, que sustituye al nombre «centro») viajan por el protocolo, y `Razon`
 gana `bandera_base` (en el `BattleResult`, `OBJETIVOS_CAPTURADOS`). `Bloque.curado` desaparece. El cliente pinta las banderas (`vista.ts`, `minimapa.ts`, `hud.ts`) y
-`estado.ts` trae sus avisos y el texto del final. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.12.
+`estado.ts` trae sus avisos y el texto del final. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.12; §3.9, §3.10 y §5 dejan la plaza central del asedio por sus banderas.
 
 ## [0.267.8] — 2026-12-14 · Batallas: elegir varias escuadras con Ctrl+clic · motor 2621c120 (main, contrato 0.72.0)
 

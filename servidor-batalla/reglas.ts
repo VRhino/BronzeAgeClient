@@ -749,10 +749,11 @@ export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } 
   const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
   if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
-  // shortcut: si las dos bases caen en el mismo paso, gana el atacante (la primera de la lista); no pasa con 60 s de toma, pero sin desempate propio
   // shortcut: la IA no sabe de banderas (no las toma ni las defiende, solo pelea), hasta que Víctor decida cómo juega un bot por ellas
-  const base = batalla.banderas?.find((f) => f.base && f.dueno !== f.de);
-  if (base) return { ganador: otroLado(base.de), razon: 'bandera_base' };
+  // si las dos bases caen en el mismo paso, gana el atacante (Víctor, 2026-12-14): se mira antes la del defensor
+  const caida = (de: Lado) => batalla.banderas?.some((f) => f.base && f.de === de && f.dueno !== de);
+  if (caida('defensor')) return { ganador: 'atacante', razon: 'bandera_base' };
+  if (caida('atacante')) return { ganador: 'defensor', razon: 'bandera_base' };
   if (batalla.carros?.length && !batalla.saqueo && batalla.carros.every((c) => c.asegurado)) return { ganador: null, razon: 'todos_asegurados' };
   if (batalla.t >= batalla.duracion) return { ganador: batalla.llegadas && !batalla.saqueo ? null : 'defensor', razon: 'tiempo_agotado' };
   return null;
