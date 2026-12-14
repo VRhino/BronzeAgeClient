@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.7] — 2026-12-14 · Batallas de pueblo: la cerca y las empalizadas no se cruzan, y las escuadras pasan en columna · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- La cerca del pueblo y la empalizada de los campamentos ya no se pueden saltar: solo se entra por sus entradas y por la puerta del campamento. Las escuadras las rodean solas hasta la entrada más cercana, así que esas entradas son los sitios para cerrar el paso.
+- Por una calle estrecha, la entrada de la cerca o la puerta de un campamento, la escuadra se estrecha sola para caber y al salir vuelve a abrir su frente.
+
+`estampar` marca la cerca y las empalizadas como lo que no se pisa (`SUELO` se queda en libre y no se pisa); fuera `FRENA` y el freno de `reglas.ts`, y `enRecta` dice si la recta se ve
+libre. `porElPaso` (`reglas.ts`): al andar, las columnas que caben en el paso (`Bloque.estrecho` guarda las de antes), sin `cambiando`. Pruebas en `pruebas/batallaPueblo.test.ts`: desde cada placa y cada campamento se llega al centro, y un bloque que entra por una esquina rodea hasta la entrada sin pisar la cerca; una escuadra en línea pasa en columna por una calle y sale con su frente.
+Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.1 y §3.10.
+
 ## [0.268.6] — 2026-12-14 · Batallas de pueblo: la bandera del centro, las bases y los rebeldes · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:

@@ -1,6 +1,6 @@
 // El pueblo en el campo de una batalla de pueblo (saqueo, intento de ocupación y contra rebeldes; Víctor, 2026-12-14): sus casas, la cerca con
 // cuatro entradas, los campos de la aldea o la extracción del extractor, y a las afueras, delante de la placa de cada bando, su campamento con
-// empalizada. Banderas: una delante de cada campamento y otra en el centro del pueblo. Lo mismo en el servidor (lo que no se pisa y lo que frena)
+// empalizada. Banderas: una delante de cada campamento y otra en el centro del pueblo. Lo mismo en el servidor (lo que no se pisa: casas, cerca y empalizadas)
 // y en el navegador (lo que se pinta): sale del ticket y de los spawns, y el azar, del `pueblo_id`.
 import { TipoEstructuraOcupable, type BattleTicket, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import { azar } from '../../mundo3d/ruido';
@@ -36,13 +36,13 @@ export interface Trazado {
   centro: P;
   /** No se pisan. */
   casas: Caja[];
-  /** La cerca del pueblo: frena. */
+  /** La cerca del pueblo: no se cruza, se entra por sus entradas (Víctor, 2026-12-14). */
   cerca: Tramo[];
   /** Los campos de la aldea: se pisan. */
   campos: Caja[];
   /** La extracción del extractor (mina o cantera, según el recurso): no se pisa. */
   extraccion: Caja | null;
-  /** Los campamentos de cada bando, con su empalizada: frena. */
+  /** Los campamentos de cada bando, con su empalizada: como la cerca, se entra por su puerta. */
   campamentos: Record<Lado, Campamento>;
   banderas: Record<Lado | 'centro', P>;
   suministros: Record<Lado, P>;
@@ -129,7 +129,7 @@ export function trazadoDelPueblo(puebloId: string, pueblo: PuebloEnBatalla, spaw
 }
 
 /** Lo que hay en cada celda de la rejilla de lo que no se pisa. */
-export const SUELO = { libre: 0, noSePisa: 1, frena: 2 } as const;
+export const SUELO = { libre: 0, noSePisa: 1 } as const;
 /** La rejilla del servidor (`noSePisa`): (n × n) celdas de `celda` m desde la esquina (−lado/2, −lado/2). */
 export interface Rejilla {
   lado: number;
@@ -139,7 +139,7 @@ export interface Rejilla {
 }
 
 /** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen), y la
- * cerca y las empalizadas, que frenan (las celdas que cruzan, si se pisaban). */
+ * cerca y las empalizadas, que tampoco (las celdas que cruzan). */
 export function estampar(t: Trazado, r: Rejilla): void {
   const celda = (p: P) => {
     const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);
@@ -161,7 +161,7 @@ export function estampar(t: Trazado, r: Rejilla): void {
     const largo = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
     for (let d = 0; d <= largo; d += 0.5) {
       const k = celda({ x: s.a.x + ((s.b.x - s.a.x) * d) / largo, y: s.a.y + ((s.b.y - s.a.y) * d) / largo });
-      if (k >= 0 && r.celdas[k] === SUELO.libre) r.celdas[k] = SUELO.frena;
+      if (k >= 0) r.celdas[k] = SUELO.noSePisa;
     }
   }
 }

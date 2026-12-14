@@ -1090,7 +1090,7 @@ const RECHAZO = {
   no_existe: 'Ese bloque ya no está.',
   formacion_no_permitida: 'Ese bloque no sabe formar así.',
   fuera_del_despliegue: 'Ahí no: despliega dentro del rectángulo de tu placa.',
-  no_se_pisa: 'Ahí no se puede ir: es agua honda, un acantilado o una casa.',
+  no_se_pisa: 'Ahí no se puede ir: es agua honda, un acantilado, una casa o una cerca.',
   solo_retirada: 'Tu héroe va sin soldados: solo puede retirarse.',
   carro_ajeno: 'Ese carro no es de tu bando: rodéalo con tus soldados para tomarlo.',
   carro_asegurado: 'Ese carro ya está asegurado.',
