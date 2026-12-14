@@ -12,6 +12,14 @@
 .bt-reloj-barra { width: 240px; height: 8px; background: #0008; border: 1px solid #3a2a18; }
 .bt-reloj-barra i { display: block; height: 100%; background: linear-gradient(90deg, #a9793f, #e0b46a); }
 .bt-reloj b { min-width: 38px; font: 700 15px/1 var(--fuente-titulo); color: #fff2c0; font-variant-numeric: tabular-nums; text-align: right; }
+/* la barra de fuerzas, bajo el reloj: los hombres en pie de cada bando (azul el tuyo, rojo el enemigo), cada uno desde fuera hacia el centro */
+.bt-fuerzas { display: flex; align-items: center; gap: 8px; padding: 2px 12px; background: linear-gradient(180deg, rgba(38, 29, 20, 0.95), rgba(20, 16, 12, 0.95)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: 0 4px 14px #000a; }
+.bt-fuerzas b { min-width: 34px; font: 700 15px/1 var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+.bt-fuerzas b.a { color: #8fb0f0; text-align: right; } .bt-fuerzas b.d { color: #f0a594; }
+.bt-fuerza { display: flex; width: 120px; height: 9px; background: #0008; border: 1px solid #3a2a18; }
+.bt-fuerza.a { justify-content: flex-end; }
+.bt-fuerza i { display: block; height: 100%; }
+.bt-fuerza.a i { background: linear-gradient(90deg, #2f55b0, #4a7be0); } .bt-fuerza.d i { background: linear-gradient(90deg, #e0503a, #a83420); }
 .bt-ayuda { margin: 0; padding: 2px 12px; background: rgba(20, 16, 12, 0.85); border: 1px solid #3a2a18; color: #c9b896; font-size: 12px; }
 .bt-carros { display: flex; align-items: center; gap: 12px; padding: 3px 12px 5px; background: linear-gradient(180deg, rgba(34, 26, 18, 0.93), rgba(20, 16, 12, 0.93)); border: 1px solid var(--bronce-osc); border-radius: 2px; }
 .bt-grupo { display: grid; justify-items: center; }
@@ -72,6 +80,15 @@ i.bc-est.sinpiedras { color: #fff; background: #6a5a4a; border-color: #2a1f15; }
 .bc-barra, .bc-moral { display: block; width: 100%; height: 4px; background: #0008; border: 1px solid #3a2a18; }
 .bc-barra i, .bc-moral i { display: block; height: 100%; background: #7fc27a; }
 .bc-moral i { background: linear-gradient(90deg, #4c9a3c, #7fd06a); }
+/* la barra de hombres: marcas al 75, 50 y 25 %, y lo recién perdido en otro tono, que se vacía (empieza a los 0,4 s de la baja) */
+.bc-barra { position: relative; }
+.bc-barra i { position: relative; }
+.bc-barra i.perdido { position: absolute; inset: 0 auto 0 0; background: #e8b04a; animation: bc-vaciar 1.2s ease-out both; }
+.bc-barra::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent calc(25% - 0.5px), #f1dcae99 0 calc(25% + 0.5px), transparent 0 calc(50% - 0.5px), #f1dcae99 0 calc(50% + 0.5px), transparent 0 calc(75% - 0.5px), #f1dcae99 0 calc(75% + 0.5px), transparent 0); }
+@keyframes bc-vaciar { 0%, 33% { width: var(--de); } 100% { width: var(--a); } }
+/* la carta que recibe ataque parpadea en rojo */
+.bc-carta.atacada { animation: bc-ataque 0.7s ease-out infinite; }
+@keyframes bc-ataque { from { border-color: #ff5a48; box-shadow: 0 0 0 1px #ff5a48, 0 0 16px rgba(255, 70, 50, 0.9), inset 0 0 14px rgba(226, 60, 40, 0.6); } }
 .bc-moral.ambar i { background: #ec3; } .bc-moral.roja i { background: #d33; }
 /* la munición de las de tiro: bajo la moral, en piedra */
 .bc-municion { display: block; width: 100%; height: 3px; background: #0008; border: 1px solid #3a2a18; margin-top: -2px; }
@@ -85,7 +102,7 @@ i.bc-est.sinpiedras { color: #fff; background: #6a5a4a; border-color: #2a1f15; }
 .bc-riel .asent-riel-boton svg { width: 24px; height: 24px; }
 .bc-riel .asent-riel-boton:disabled { opacity: 0.3; cursor: default; }
 .bc-riel kbd { font: 600 9px Inter, sans-serif; color: #b9a88b; }
-.bc-orden span { font-size: 20px; line-height: 1; color: var(--oro-claro); }
+.bc-orden span, .bc-modo span { font-size: 20px; line-height: 1; color: var(--oro-claro); }
 .bc-riel .bc-listo { position: relative; z-index: 1; width: auto; min-width: 190px; min-height: 48px; margin: 0 0 0 14px; }
 .bc-rendirse { position: relative; z-index: 1; margin-left: 14px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: linear-gradient(180deg, #3a2a18, #1d140c); border: 0; border-left: 1px solid #a9793f; color: #fff2c0; cursor: pointer; text-align: left; }
 .bc-rendirse .lacre { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #c2402c, #6e160c); box-shadow: 0 0 0 2px #3a0f08, inset 0 0 6px #0006; color: #ffe; font-size: 15px; }

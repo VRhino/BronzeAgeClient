@@ -2,9 +2,10 @@
 // abajo la fila de cartas de tus escuadras sobre el riel de la plaza (órdenes, formaciones y «Listo» o «Rendirse»); a la izquierda el detalle
 // de la elegida; arriba el reloj en una barra, los carros de la caravana y las tomas en marcha; bajo el minimapa la calavera con tus abatidos.
 // Su CSS, `estilos/batalla.css`.
-import type { BanderaVisto, BloqueVisto, CarroVisto, Fase, Hace, Lado, Paso } from '../../servidor-batalla/protocolo';
+import { MODOS, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
-import { nombreDeLaBandera } from './estado';
+import { fuerzas, nombreDeLaBandera, type Perdida } from './estado';
+import { viva } from './seleccion';
 import { htmlFichaCombate, textoDeTier } from '../ui/fichaCombate';
 import { iconoDeFormacion, progresoDeEscuadra } from '../ui/progresionEscuadra';
 import { tropaConColor } from '../ui/tropaConColor';
@@ -32,14 +33,16 @@ const SIN_PIEDRAS = '<i class="bc-est sinpiedras" title="Sin munición: ya no pu
 const sinEmpezar = (f: Fase) => f === 'esperando' || f === 'preparacion';
 
 /** La carta de una escuadra tuya: encima ★ si va tu héroe, su formación, lo que hace y su moral si no está firme; los soldados con su
- * barra, el cuadro de rareza con el icono, la moral y el nivel. La elegida sube con borde de oro; la que huye, roja; la caída, gris. */
-export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined, piedras: Piedras | null = null): string {
+ * barra (con marcas al 75, 50 y 25 %, y en otro tono lo recién perdido, que se vacía), el cuadro de rareza con el icono, la moral y el
+ * nivel. La elegida sube con borde de oro; la que huye, roja; la caída, gris; la atacada parpadea en rojo. `perdida`: lo recién perdido
+ * y `hace` los segundos que lleva, para seguir el vaciado donde va aunque la carta se rehaga. */
+export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined, piedras: Piedras | null = null, atacada = false, perdida: (Perdida & { hace: number }) | null = null): string {
   const [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace], viva = b.estado !== 'muerto' && b.estado !== 'fuera';
   const encima = [b.heroe ? '<i class="bc-heroe" title="Va tu héroe">★</i>' : '', viva ? `<i title="${nombreDeFormacion(b.formacion)}">${iconoDeFormacion(b.formacion)}</i>` : '', hi && viva ? `<i class="bc-hace" title="${ht}">${hi}</i>` : '', ei ? `<i class="bc-est ${ec}" title="${et}">${ei}</i>` : '', piedras?.quedan === 0 && viva ? SIN_PIEDRAS : ''].join('');
   const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
-  return `<button class="bc-carta${elegida ? ' elegida' : ''}${ec ? ` ${ec}` : ''}" type="button" data-bloque="${escapar(b.id)}" title="${escapar(b.nombre)}: ${et}${b.sinFuerza ? ', sin soldados: solo puede retirarse' : ''}">
+  return `<button class="bc-carta${elegida ? ' elegida' : ''}${ec ? ` ${ec}` : ''}${atacada && viva ? ' atacada' : ''}" type="button" data-bloque="${escapar(b.id)}" title="${escapar(b.nombre)}: ${et}${b.sinFuerza ? ', sin soldados: solo puede retirarse' : ''}">
     <span class="bc-encima">${encima}</span>
-    <span class="bc-cifra"><b>${b.soldados}</b><span class="bc-barra"><i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></span>
+    <span class="bc-cifra"><b>${b.soldados}</b><span class="bc-barra">${perdida ? `<i class="perdido" style="--de:${perdida.de}%;--a:${perdida.a}%;animation-delay:-${perdida.hace}s"></i>` : ''}<i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></span>
     ${tropaConColor(b.tropaId, { lado: 58 })}
     <span class="bc-moral${moral}" title="Moral ${b.moral}"><i style="width:${b.moral}%"></i></span>
     ${piedras ? `<span class="bc-municion" title="Munición: ${piedras.quedan} de ${piedras.de} por hombre"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span>` : ''}
@@ -47,14 +50,33 @@ export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undef
   </button>`;
 }
 
-/** El riel de abajo: en combate Alto, A la carrera y Retirada; las formaciones (encendidas las que pueden tomar todas las elegidas); y a la
- * derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
-export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean): string {
+/** Los modos de comportamiento, con su tecla, su icono y lo que hacen (Víctor, 2026-12-14). Disparar a voluntad está encendido de serie. */
+export const MODO: Record<Modo, { nombre: string; tecla: string; icono: string; ayuda: string }> = {
+  guardia: { nombre: 'Guardia', tecla: 'g', icono: '🛡', ayuda: 'mantiene el sitio: si les mandas atacar, no persiguen a más de 30 m de donde estaban, y vuelven' },
+  escaramuza: { nombre: 'Escaramuza', tecla: 'v', icono: '↯', ayuda: 'se apartan cuando el cuerpo a cuerpo enemigo se les acerca' },
+  voluntad: { nombre: 'Disparar a voluntad', tecla: 't', icono: '◎', ayuda: 'apagado, solo tiran al objetivo que les mandas' },
+};
+
+/** Los modos que pueden usar las escuadras elegidas (solo los de tiro, Escaramuza y Disparar a voluntad), y si están encendidos en todas las que los usan. */
+export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean }[] {
+  const aptas = elegidas.filter((b) => viva(b) && !b.sinFuerza);
+  return MODOS.flatMap((modo) => {
+    const usan = aptas.filter((b) => modo === 'guardia' || b.tiros !== null);
+    return usan.length ? [{ modo, activo: usan.every((b) => (modo === 'guardia' ? !!b.guardia : modo === 'escaramuza' ? !!b.escaramuza : !b.sinVoluntad)) }] : [];
+  });
+}
+
+/** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (encendidas las que pueden tomar todas
+ * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
+export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = []): string {
   const ordenes = fase === 'en_curso'
     ? `<div class="bc-grupo">
       <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (H)"><span>✋</span><kbd>H</kbd></button>
       <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (C, o doble clic derecho)"><span>»</span><kbd>C</kbd></button>
       <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="Retirada (R)"><span>↩</span><kbd>R</kbd></button></div>`
+    : '';
+  const comportamiento = modos.length && fase !== 'acabada'
+    ? `<div class="bc-grupo">${modos.map(({ modo, activo }) => `<button class="asent-riel-boton bc-modo${activo ? ' activo' : ''}" type="button" data-modo="${modo}" title="${MODO[modo].nombre} (${MODO[modo].tecla.toUpperCase()}): ${MODO[modo].ayuda}"><span>${MODO[modo].icono}</span><kbd>${MODO[modo].tecla.toUpperCase()}</kbd></button>`).join('')}</div>`
     : '';
   const formas = `<div class="bc-grupo">${FORMACION.map(([f, n], i) => `<button type="button" class="asent-riel-boton${f === actual ? ' activo' : ''}" data-f="${f}" title="${n} (F${i + 1})"${pueden.includes(f) ? '' : ' disabled'}>${iconoDeFormacion(f)}<kbd>F${i + 1}</kbd></button>`).join('')}</div>`;
   const derecha = sinEmpezar(fase)
@@ -62,7 +84,7 @@ export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, ca
     : fase === 'en_curso' && rendicion
       ? `<button class="bc-rendirse${rindo ? ' votado' : ''}" type="button" data-orden="rendirse" title="Hace falta más de la mitad de tu bando"><span class="lacre">⚑</span><span><b>${rindo ? 'Retirar mi voto' : 'Rendirse'}</b><small>${rendicion.votos} de ${rendicion.conectados} votos</small></span></button>`
       : '';
-  return `${ordenes}${formas}${derecha}`;
+  return `${ordenes}${comportamiento}${formas}${derecha}`;
 }
 
 /** El detalle de la escuadra elegida: nombre y tier, lo que hace, soldados, moral, abatidos, formación, nivel y experiencia, y la ficha de
@@ -103,13 +125,21 @@ function htmlBanderaCima(b: BanderaVisto, lado: Lado): string {
     + `${b.bloqueada ? '<b class="sello">🔒</b>' : ''}</span>`;
 }
 
-/** La cima: el reloj en una sola barra (con lo que queda de la fase); en una caravana, los carros en dos grupos (los tuyos y los suyos,
+/** La barra de fuerzas, bajo el reloj: los hombres en pie de tu bando (a la izquierda, azul) y del enemigo (a la derecha, rojo), cada uno sobre los
+ * que entraron. Antes de empezar no se ve al enemigo, y no se enseña. */
+function htmlFuerzas(paso: Paso, lado: Lado): string {
+  if (paso.fase !== 'en_curso' && paso.fase !== 'acabada') return '';
+  const { tuyos, suyos } = fuerzas(paso.bloques, lado), pct = (f: { quedan: number; de: number }) => (f.de ? Math.round((100 * f.quedan) / f.de) : 0);
+  return `<div class="bt-fuerzas" title="Fuerzas: hombres en pie de cada bando, sobre los que entraron"><b class="a">${tuyos.quedan}</b><span class="bt-fuerza a"><i style="width:${pct(tuyos)}%"></i></span><span class="bt-fuerza d"><i style="width:${pct(suyos)}%"></i></span><b class="d">${suyos.quedan}</b></div>`;
+}
+
+/** La cima: el reloj en una sola barra (con lo que queda de la fase) y bajo ella las fuerzas; en una caravana, los carros en dos grupos (los tuyos y los suyos,
  * con cuántos tiene cada bando) y, donde hay banderas, las banderas igual; y una barra por cada toma o aseguramiento en marcha. Antes de
  * empezar, debajo, qué hacer. */
 export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: number, carroElegido: string | null): string {
   const reloj = `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}`;
   const titulo = { esperando: 'Esperando a los demás', preparacion: 'Preparación', en_curso: 'Para el final', acabada: 'Acabada' }[paso.fase];
-  const barra = `<div class="bt-reloj" title="${titulo}"><span class="ord-greca-tit">${titulo}</span><span class="bt-reloj-barra"><i style="width:${Math.round(fraccion * 100)}%"></i></span><b>${paso.plazo ? reloj : ''}</b></div>`;
+  const barra = `<div class="bt-reloj" title="${titulo}"><span class="ord-greca-tit">${titulo}</span><span class="bt-reloj-barra"><i style="width:${Math.round(fraccion * 100)}%"></i></span><b>${paso.plazo ? reloj : ''}</b></div>${htmlFuerzas(paso, lado)}`;
   const ayuda = sinEmpezar(paso.fase) ? '<p class="bt-ayuda">Elige una escuadra (abajo o en el campo) y colócala con clic derecho dentro del rectángulo</p>' : '';
   const cs = paso.carros, bs = paso.banderas;
   if (!cs.length && !bs.length) return barra + ayuda;

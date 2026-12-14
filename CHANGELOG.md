@@ -3,6 +3,22 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.2] — 2026-12-14 · Batallas: cartas que avisan, barra de fuerzas y modos de comportamiento · motor 2621c120 (main, contrato 0.72.0)
+
+Novedades:
+- La carta de una escuadra que recibe ataque parpadea en rojo. En su barra de hombres, lo que acabas de perder se ve un momento en otro tono y se va vaciando, y la barra lleva marcas al 75, 50 y 25 %.
+- Arriba, bajo el reloj, una barra con las fuerzas de los dos bandos: los hombres en pie de cada uno, el tuyo en azul y el del enemigo en rojo.
+- Cada escuadra tiene modos de comportamiento, con botones junto a las formaciones (solo salen los que sus tropas pueden usar) y con tecla. Guardia (G): mantiene el sitio; si le mandas atacar no persigue a más de 30 m de donde estaba, y vuelve. Escaramuza (V, solo tropas de tiro): se apartan cuando el cuerpo a cuerpo enemigo se les acerca. Disparar a voluntad (T, solo tropas de tiro, encendido de serie): apagado, solo tiran al objetivo que les mandas.
+- Alt+clic derecho sobre un enemigo, con escuadras de tiro elegidas: van al cuerpo a cuerpo en vez de tirar.
+- Los tiradores ya hacen algo de daño cuerpo a cuerpo, muy poco: menos que cualquier tropa de cuerpo a cuerpo.
+- Si no tocas nada, las escuadras se portan igual que antes, y las que manda el ordenador no usan los modos.
+
+El protocolo gana la acción `{ modo: { cual, activo } }` (`MODOS`: guardia, escaramuza, voluntad), el campo `cuerpo` en `atacar`, el rechazo `modo_no_permitido` y, en `BloqueVisto`, `guardia`,
+`escaramuza` y `sinVoluntad` (solo viajan si se apartan de lo de siempre). `reglas.ts`: `ponerModo` (validada en el servidor), `Bloque.puesto` y `replegando`, `REGLAS.guardia` y
+`REGLAS.escaramuza` (30 y 20 m, por ajustar jugando); `servidor.ts` reparte con `aTodos` las órdenes a varios bloques. El cliente: `estado.ts` (`atacadas`, `anotarPerdidas`, `fuerzas`),
+`hud.ts` (`htmlCarta`, la barra de `htmlCima`, `MODO`, `modosDe`, el riel), `batalla.css` y `vista.ts` (teclas G, V y T; Alt con `preventDefault`). Documentado en
+`docs/Analisis_Batallas_Bandidos.md` §3.13.
+
 ## [0.268.1] — 2026-12-14 · Batallas: mover guardando la forma y trazar la línea con el botón derecho · motor 2621c120 (main, contrato 0.72.0)
 
 Novedades:

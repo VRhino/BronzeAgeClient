@@ -348,6 +348,11 @@ daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel
     `meleeData: {fileID: 0}` en `Levy Archers.asset`, igual que en las tropas importadas `honderos.asset` y `arqueros.asset`.
 - Así que no hay nada que inventar. Trabado, un bloque de tiro **no hace daño**: recibe golpes y pierde moral. Hay que sacarlo antes del
   contacto, como en un Total War. Queda descartado el 30 % que se proponía antes.
+- **Revisado (Víctor, 2026-12-14, cliente 0.268.2): cuerpo a cuerpo mínimo.** Trabado, un bloque de tiro golpea con el daño de su proyectil
+  por `REGLAS.cuerpoDeTiro` = 0,1, con su cadencia y las mismas cuentas que el cuerpo a cuerpo. Sale de las cifras del catálogo: la tropa de
+  tiro más fuerte (arqueros escitas, 348 cada 2 s) da así 17 por hombre y segundo, la mitad que la de cuerpo a cuerpo más floja (granjeros y
+  mineros, 58 cada 1,6 s: 36); unos arqueros dan 10 y unos honderos 7. Siguen sin ganar a nadie trabados: sacarlos antes del contacto sigue
+  siendo lo suyo.
 
 ### 3.6 Moral y desbandada
 
@@ -757,6 +762,34 @@ arco con lo tomado), en la cima del HUD (las tuyas y las suyas con cuántas tien
 cada toma en marcha) y en los avisos y el texto del final. En `BattleResult`, tomar la base es `OBJETIVOS_CAPTURADOS` y no lleva `objetivos`
 (no hay objetivos con id en el ticket para las banderas).
 
+### 3.13 Cartas que avisan, fuerzas y modos de comportamiento (Víctor, 2026-12-14; cliente 0.268.2)
+
+**En el cliente, solo con lo que ya manda el servidor:**
+- **La carta parpadea en rojo** (`estado.ts`, `atacadas`) cuando su escuadra pierde hombres de un paso al siguiente, cuando una escuadra enemiga de tiro la
+  tiene de `blanco`, o cuando lucha (`hace`) pegada a un enemigo que no es de tiro; sigue 1,5 s tras el último ataque. *Atajo:* «pegada» es a menos de la
+  suma de las medias diagonales de los dos bloques, no de borde a borde.
+- **La barra de hombres de la carta** lleva marcas al 75, 50 y 25 %, y lo recién perdido sale en otro tono y se vacía en 1,2 s (`anotarPerdidas`,
+  `htmlCarta`): el vaciado es una animación CSS (`bc-vaciar`) con el retraso negativo de lo que lleva, porque las cartas se rehacen en cada cambio y una
+  transición no sobreviviría.
+- **La barra de fuerzas** (`htmlCima`), bajo el reloj y en el centro: los hombres en pie de cada bando sobre los que entraron (`fuerzas`); el tuyo,
+  azul y a la izquierda; el enemigo, rojo y a la derecha. Sin el héroe suelto y sin los caídos ni los que salieron del campo. Antes de empezar no se enseña
+  (no se ve al enemigo).
+
+**En el servidor, los modos de comportamiento** de las escuadras de un humano (`Bloque.guardia`, `escaramuza` y `sinVoluntad`; `ponerModo`, que valida el
+dueño, que esté en pie y que la tropa pueda usar el modo). De serie, todos apagados salvo Disparar a voluntad: el comportamiento es el de antes, y la IA
+(bandidos, bots, mercenarios sin comandante humano) nunca los toca. En el paso solo viajan los que se apartan de lo de serie.
+
+| Modo | Tecla | Quién | Qué hace |
+|---|---|---|---|
+| Guardia | G | todas | Al mandarle atacar guarda su `puesto`; si el objetivo se aleja más de `REGLAS.guardia.radio` (30 m) del puesto, lo da por perdido y vuelve a él, y lo mismo al morir el objetivo. No cambia mover ni lo que hace al estar trabada |
+| Escaramuza | V | tiro | Si un cuerpo a cuerpo enemigo en pie y no trabado con ella se acerca a menos de `REGLAS.escaramuza.radio` (20 m), retrocede a la carrera sin girar y ese paso no dispara. No actúa con una orden de mover o de retirada |
+| Disparar a voluntad | T | tiro | Encendido (de serie), tira al más cercano en su abanico si no tiene objetivo mandado; apagado, solo al objetivo de su orden `atacar` |
+
+**Alt+clic derecho** sobre un enemigo manda `atacar` con `cuerpo`: las de tiro no disparan ni se paran a su alcance, se acercan hasta el contacto. En el
+contacto golpean con su cuerpo a cuerpo mínimo (§3.5, decisión 12 revisada: una décima parte del golpe de su proyectil). Las teclas
+G, V y T no chocan con las de la batalla ni con las de Chrome; el botón de cada modo, solo si alguna de las elegidas puede usarlo, está en el riel junto a las
+formaciones. Pruebas: `pruebas/batallaModos.test.ts`, `batallaHud.test.ts` y `batallaEstado.test.ts`.
+
 ## 4. La arquitectura
 
 ### 4.1 Por qué no todo en el navegador
@@ -850,7 +883,8 @@ versión en un campo `v`.
   - `desplegar { x, y, rumbo }`, en la preparación;
   - `mover { x, y, correr, rumbo?, frente? }`; `rumbo` y `frente` (m) son el trazo (§3.8): `x, y` es su centro. `rumbo` solo gira;
     `frente` sin `rumbo`, o no positivo o no finito, se rechaza;
-  - `atacar { bloque, correr }`;
+  - `atacar { bloque, correr, cuerpo? }` (`cuerpo`, con Alt+clic derecho: las de tiro van al contacto en vez de tirar, §3.13);
+  - `modo { cual, activo }`, con `cual` en `guardia`, `escaramuza` o `voluntad` (§3.13);
   - `formacion { familia }`;
   - `alto`;
   - `retirada`;
@@ -860,7 +894,7 @@ versión en un campo `v`.
 
   Las posiciones van en metros del campo, desde su centro, como en la mesa. Cada orden recibe `ok` o un rechazo con su código
   (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja`, `acabada`, `carro_ajeno`,
-  `carro_asegurado`, `sin_carros` u `orden_invalida`, un rumbo o un frente que no valen). Una orden de mover, atacar, alto o retirada a varios bloques la cumplen los que pueden: el rechazo
+  `carro_asegurado`, `sin_carros`, `modo_no_permitido` u `orden_invalida`, un rumbo o un frente que no valen). Una orden de mover, atacar, alto o retirada a varios bloques la cumplen los que pueden: el rechazo
   solo llega si no la cumple ninguno (cliente 0.267.8).
 
 ### 4.4 El cliente, y dónde vive el código de la mesa
