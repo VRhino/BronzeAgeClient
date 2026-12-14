@@ -484,22 +484,26 @@ function contextoDeOcupacion(c: { case: 'intentoOcupacion'; value: ContextoInten
 
 /** Una batalla del contrato como la lee la interfaz (ficha del mapa, «Unirse»). Solo el contexto que alguna ficha usa; el resto, `tipo: 'otro'`. */
 function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
-  const t = b.ticket;
+  // quien combate la ve con su ticket; quien no, con su resumen (contrato 0.72.0): de qué es y cuántos hay y caben en cada bando
+  const t = b.ticket, r = b.resumen;
   const estado = ESTADO_BATALLA[b.estado];
-  if (!t || !estado) return undefined;
-  const c = t.contextoEstrategico?.tipo;
+  if ((!t && !r) || !estado) return undefined;
+  const c = (t?.contextoEstrategico ?? r?.contexto)?.tipo;
   const contexto: d.BatallaVisible['contexto'] =
     c?.case === 'asedio' ? { tipo: 'asedio', asentamientoId: c.value.asentamientoId }
     : c?.case === 'campoAbierto' ? { tipo: 'campo_abierto', columnas: c.value.solitarios ? 'solitarios' : 'ejercitos' }
     : c?.case === 'caravana' ? { tipo: 'caravana' }
-    : c?.case === 'campamentoBandidos' ? { tipo: 'campamento_bandidos' }
+    : c?.case === 'campamentoBandidos' ? { tipo: 'campamento_bandidos', campamentoId: c.value.campamentoId, nivel: c.value.nivel }
     : c?.case === 'intentoOcupacion' || c?.case === 'contraRebeldes' ? contextoDeOcupacion(c)
     : c?.case === 'levantamiento' || c?.case === 'retoma' ? contextoDeRebeldes(c)
     : c?.case === 'saqueoCaravana' ? { tipo: 'saqueo_caravana', campamentoId: c.value.campamentoId, nivel: c.value.nivel, origen: ORIGEN_CAMPAMENTO[c.value.origen] ?? 'exterior', caravanaIds: c.value.caravanas.map((x) => x.caravanaId) }
     : { tipo: 'otro' };
-  const bando = (s: typeof t.atacante, l: 'atacante' | 'defensor') => ({ faccionId: s?.faccionId ?? null, heroes: (s?.participantes.length ?? 0) + b.incorporaciones.filter((i) => LADO[i.lado] === l).length, capacidadMaxima: s?.capacidadMaxima ?? 0 });
+  const bando = (l: 'atacante' | 'defensor') => {
+    const s = t?.[l], x = r?.[l];
+    return { faccionId: (s ?? x)?.faccionId ?? null, heroes: s ? s.participantes.length + b.incorporaciones.filter((i) => LADO[i.lado] === l).length : x?.heroes ?? 0, capacidadMaxima: (s ?? x)?.capacidadMaxima ?? 0 };
+  };
   return {
-    battleId: b.id, estado, contexto, punto: punto(b.punto), bandos: { atacante: bando(t.atacante, 'atacante'), defensor: bando(t.defensor, 'defensor') },
+    battleId: b.id, estado, contexto, punto: punto(b.punto), bandos: { atacante: bando('atacante'), defensor: bando('defensor') }, bloqueoCampamentoId: b.bloqueoCampamentoId,
     ladoPropio: LADO[b.ladoPropio ?? 0], ladoParaUnirse: LADO[b.ladoParaUnirse ?? 0], convocatoriaHasta: instante(b.convocatoriaHastaMs), bloqueoCaravanaIds: b.bloqueoCaravanaIds,
   };
 }

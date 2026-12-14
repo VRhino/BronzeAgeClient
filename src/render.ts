@@ -17,6 +17,7 @@ import { capaDe, pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from '.
 import { colorDelSueloEn, esDeCerca, hayArtefacto, pintarArbolesDelArtefacto, pintarSueloDelArtefacto, vistaDelLienzo } from './mundo/pintarArtefacto';
 import { dibujarPueblosYObras } from './ui/pueblos';
 import { dibujarAedasEnMapa } from './ui/aedas';
+import { bandidosEnElMapa } from './mundo/bandidos';
 import { partirFronteras, type ZonaDeFaccion } from './mundo/fronteras';
 import { zonasDeLoRecordado } from './mundo/zonasRecordadas';
 import { exploradoDe, pixelesDeFertilidad, RADIO_PARCELA, type Explorado } from './mundo/capasDelMapa';
@@ -1098,7 +1099,7 @@ export function pintarTerreno(
   // 18. CAMPAMENTOS DE BANDIDOS (diamantes rojos). Van SOBRE la niebla: el servidor solo manda los que la
   // Faccion esta viendo AHORA —no tienen memoria, como los ejercitos avistados y a diferencia de los
   // asentamientos—, asi que taparlos seria taparle al jugador informacion que acaba de ganarse.
-  for (const campamento of proyeccion.campamentosBandidos || []) {
+  for (const campamento of bandidosEnElMapa(proyeccion)) {
     const x = campamento.posicion.x * escalaCanvas;
     const y = campamento.posicion.y * escalaCanvas;
     // oscuro con halo rojo: el rojo puede ser el color de una Facción; los de descontento, negros con halo claro (bandera negra)
