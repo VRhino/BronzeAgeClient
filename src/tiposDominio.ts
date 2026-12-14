@@ -698,9 +698,20 @@ export interface AsentamientoAvistado {
 
 /** Lo que dio `inspeccionar` (backend 2026-10-09): composición de una columna, carga de una caravana o defensa de una plaza. */
 export type ContenidoInforme =
-  | { ejercitoId: string; faccionId: string; heroesIds: string[]; escuadrones: { tropaId: string; cantidad: number; heroeId: string }[] }
+  | { ejercitoId: string; faccionId: string; heroesIds: string[]; escuadrones: { tropaId: string; cantidad: number; heroeId: string }[]; heroes: HeroeInspeccionado[] }
   | { caravanaId: string; escoltada: boolean; recursos: string[] }
   | { asentamientoId: string; faccionId: string; heroesIds: string[]; guarnicion: { tropaId: string; cantidad: number; heroeId: string }[] };
+
+/** Lo que de un héroe de otra Facción solo se sabe mirando su columna de cerca (contrato 0.70.0): el héroe público ya no lo trae. */
+export interface HeroeInspeccionado {
+  heroeId: string;
+  nivel: number;
+  heridoHasta?: number;
+  contratado?: string;
+  fichaMercenario?: FichaMercenario;
+  /** Las suyas con soldados en pie, con cantidad y nivel. */
+  escuadras: { tropaId: string; cantidad: number; nivel: number }[];
+}
 
 /** Lo último que inspeccionó un héroe tuyo, vigente hasta `expiraEn` (10 min de mundo). Uno por objetivo. */
 export interface InformeDeInspeccion {
@@ -1197,6 +1208,8 @@ export interface PlazaRecordada {
 }
 
 /** Un héroe ajeno que se ve (Doc 5.16.7): solo su parte pública. */
+/** El héroe que no es tuyo. Del de otra Facción (o sin ella) llegan 0 o ausentes su nivel, su herida, `contratado`, su ficha y la cantidad y el nivel de
+ * cada escuadra (contrato 0.70.0): se saben con el informe de su columna (`HeroeInspeccionado`). */
 export interface HeroePublico {
   heroeId: string;
   displayName: string;
@@ -1315,6 +1328,8 @@ export interface FichaMercenario {
 export interface OfertaMercenario {
   heroeId: string;
   desde?: number;
+  /** El nivel del héroe (contrato 0.71.0): el héroe público de uno sin Facción ya no lo trae. */
+  nivel: number;
   ficha?: FichaMercenario;
   tropa: { tropaId: string; cantidad: number; nivel: number }[];
   heridoHasta?: number;

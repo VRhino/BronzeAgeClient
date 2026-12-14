@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.6] — 2026-12-14 · Lo de cada héroe de otra Facción llega solo mirando de cerca · motor a362aa6 (main, contrato 0.71.0)
+
+Novedades:
+- Lo que ves al mirar de cerca una columna de otra Facción (nivel, heridas, si es mercenario, cuántos hombres y de qué nivel) sale de lo que viste en ese momento y vale sus 10 minutos.
+- Cuando no se sabe el nivel de un héroe, ya no aparece «nivel 0».
+- El tablón de mercenarios enseña el nivel de cada uno, para que sepas a quién contratas.
+
+Contrato regenerado desde el motor a362aa6 (`InspeccionColumna.heroes`, `HeroeInspeccionado`; el héroe público de otra Facción llega sin nivel, herida,
+`contratado`, ficha ni cantidades). `ContenidoInforme` de columna con `heroes`; `deCerca` (`ui/interaccionAjena.ts`) da lo que el informe sabe de un héroe
+y lo leen la carta, la ventana y el motivo «Solo lleva héroes heridos». Fuera el `shortcut:` de `ventanaHeroeAjeno.ts`. En mercenarios y Séquito, un
+nivel 0 no se pinta (un mercenario sin Facción ya no lo manda); el del tablón sale de `OfertaMercenario.nivel` (contrato 0.71.0).
+
 ## [0.267.4] — 2026-12-14 · La columna ajena en bronce y la ventana de cada héroe · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:
