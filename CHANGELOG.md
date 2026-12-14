@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.7] — 2026-12-14 · Batalla contra bandidos a la vista de los demás · motor cd03327 (rama claude/project-thread-5g04pd, contrato 0.72.0)
+
+Novedades:
+- Cuando alguien ataca un campamento de bandidos, en el mapa se ve la batalla en lugar del campamento.
+- Al tocarla, cualquier jugador que llegue a tiempo puede unirse a ella, y se ve cuántos héroes hay y cuántos caben; si ya no queda hueco, lo dice.
+
+Contrato regenerado desde el motor cd03327 (`Batalla.resumen`: contexto y cupo por bando para quien no combate; `bloqueo_campamento_id` con el id
+`band-N`). `batallaVisible` (`motor/proyeccion.ts`) ya no tira la batalla sin ticket: lee el resumen; trae `bloqueoCampamentoId` y, contra bandidos,
+`campamentoId` y `nivel`. `mundo/bandidos.ts` (`bandidosEnElMapa`) quita del mapa 2D, del 3D y del clic el campamento que está en una batalla. La ficha
+de la batalla contra bandidos enseña el nivel del campamento y apaga «Unirse» con el bando lleno.
+
 ## [0.267.6] — 2026-12-14 · Lo de cada héroe de otra Facción llega solo mirando de cerca · motor a362aa6 (main, contrato 0.71.0)
 
 Novedades:

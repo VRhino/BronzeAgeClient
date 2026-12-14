@@ -51,6 +51,7 @@ import {
 } from './apiCliente';
 import { montarEleccionCampamento } from './ui/eleccionCampamento';
 import { nombreDeCampamento, nombresDeCampamentosDelMapa } from './mundo/analisisCampamento';
+import { bandidosEnElMapa } from './mundo/bandidos';
 import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from './ui/ventanaSalida';
 import { minutosHerido } from './ui/panelHeroe';
 import { baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
@@ -1055,7 +1056,7 @@ function objetosBajoElClic(proy: ProyeccionJugador, punto: { x: number; y: numbe
   for (const selector of SELECTORES_MAPA_EXTRA) for (const bajo of selector(proy, punto)) out.push({ seleccion: { tipo: bajo.tipo, id: bajo.id }, ...(bajo.ir ? { ir: bajo.ir } : {}) });
   for (const a of cerca(proy.alijos ?? [], agarre(15))) out.push({ seleccion: { tipo: 'alijo', id: a.id }, ir: { tipo: 'punto', punto: a.posicion } });
   for (const m of cerca(proy.campamentosMercenarios ?? [], agarre(30))) out.push({ seleccion: { tipo: 'mercenarios', id: m.id }, ir: { tipo: 'punto', punto: m.posicion } });
-  for (const c of cerca(proy.campamentosBandidos ?? [], agarre(25))) out.push({ seleccion: { tipo: 'campamento', id: c.id }, ir: { tipo: 'punto', punto: c.posicion } });
+  for (const c of cerca(bandidosEnElMapa(proy), agarre(25))) out.push({ seleccion: { tipo: 'campamento', id: c.id }, ir: { tipo: 'punto', punto: c.posicion } });
   // un pelo más que el glifo del asentamiento (`ui/agarre.ts`)
   for (const a of cerca(asentamientosDelMapa(proy), agarre(45))) out.push({ seleccion: { tipo: 'asentamiento', id: a.id }, ir: { tipo: 'asentamiento', id: a.id } });
   return ordenarDelClic(out);

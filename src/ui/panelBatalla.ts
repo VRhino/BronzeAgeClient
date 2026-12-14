@@ -49,12 +49,17 @@ function contextoDeSaqueo(proyeccion: ProyeccionJugador, batalla: BatallaVisible
 }
 
 /** Ficha de una batalla a la vista. `impide` es el aviso de alcance o herida (vacío = puedes unirte). */
-export function htmlFichaBatalla(proyeccion: ProyeccionJugador, batalla: BatallaVisible, impide: string, escapar: Escapar): string {
+export function htmlFichaBatalla(proyeccion: ProyeccionJugador, batalla: BatallaVisible, impideFuera: string, escapar: Escapar): string {
   const nombreFaccion = (id: string | null) => (id === null ? 'Bandidos' : escapar(proyeccion.facciones.find((f) => f.id === id)?.nombre ?? id));
   const bando = (lado: 'atacante' | 'defensor') => {
     const b = batalla.bandos[lado];
     return `<div><span>${lado === 'atacante' ? 'Atacan' : 'Defienden'}</span><strong>${nombreFaccion(b.faccionId)} · ${b.heroes}/${b.capacidadMaxima}</strong></div>`;
   };
+  // contra bandidos se entra siempre al ataque; si el bando que te toca ya está lleno, no hay hueco (el motor lo rechazaría)
+  const bandidos = batalla.contexto.tipo === 'campamento_bandidos';
+  const tuyo = batalla.ladoParaUnirse ?? (bandidos ? 'atacante' : undefined);
+  const lleno = tuyo !== undefined && batalla.bandos[tuyo].capacidadMaxima > 0 && batalla.bandos[tuyo].heroes >= batalla.bandos[tuyo].capacidadMaxima;
+  const impide = impideFuera || (lleno ? 'No queda hueco: ese bando ya está lleno.' : '');
   const persecucion = batalla.contexto.tipo === 'campo_abierto' && batalla.contexto['columnas'] === 'solitarios';
   const campal = batalla.contexto.tipo === 'campo_abierto' && batalla.contexto['columnas'] === 'ejercitos';
   const deshabilitado = impide ? ' disabled' : '';
@@ -70,7 +75,7 @@ export function htmlFichaBatalla(proyeccion: ProyeccionJugador, batalla: Batalla
     <span class="faction-kicker">${nombreDeBatalla(batalla)} · ${ESTADO[batalla.estado]}</span>
     <h3>${batalla.bandos.defensor.faccionId === null ? 'Contra bandidos' : 'Batalla'}</h3>
     ${esSaqueo(batalla) ? contextoDeSaqueo(proyeccion, batalla) : ''}
-    <div class="mapa-seleccion-datos">${bando('atacante')}${bando('defensor')}</div>
+    <div class="mapa-seleccion-datos">${bando('atacante')}${bandidos ? `<div><span>Campamento</span><strong>Bandidos · nivel ${Number(batalla.contexto['nivel'] ?? 0)}</strong></div>` : bando('defensor')}</div>
     ${acciones}
     ${!batalla.ladoPropio && !campal && impide ? `<p class="mapa-lista-vacia">${escapar(impide)}</p>` : ''}
     <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`;

@@ -418,7 +418,7 @@ export interface BatallaVisible {
   battleId: string;
   estado: 'convocando' | 'asignada' | 'en_curso' | 'aplicada' | 'cancelada' | 'fallida';
   /** `tipo`: `asedio` (con `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
-   * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`), `campamento_bandidos` (un evento PvE), `intento_ocupacion` (los rebeldes
+   * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`), `campamento_bandidos` (un evento PvE, con `campamentoId` y `nivel`), `intento_ocupacion` (los rebeldes
    * intentan ocupar) o `contra_rebeldes` (la lucha contra los de una ocupada; con `recuperacion` la lanzó la Facción dueña): ambos con `puebloId` o `avanzadaId`,
    * `estructura` (`extractor`, `aldea` o `atalaya`), `nivel`, `nivelPlaza` y `gravedad`; `levantamiento` (los rebeldes asaltan la plaza `asentamientoId`, con `nivelPlaza`, `gravedad`
    * y los `campamentos`) y `retoma` (la Facción dueña retoma la plaza `asentamientoId` tomada, con `nivelPlaza`). */
@@ -433,6 +433,8 @@ export interface BatallaVisible {
   ladoParaUnirse?: 'atacante' | 'defensor';
   /** Las caravanas que la batalla tiene paradas: la que asaltan, mientras dura. */
   bloqueoCaravanaIds?: string[];
+  /** El campamento de bandidos que se ataca: mientras dura, el mapa pinta la batalla en su lugar. */
+  bloqueoCampamentoId?: string;
 }
 
 /** El orden público de una plaza (contrato 0.65.0), en puntos con signo (de −100 a +100) salvo los factores del tramo, que son multiplicadores (1,1 = +10 %).

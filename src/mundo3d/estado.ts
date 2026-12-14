@@ -2,6 +2,7 @@
 // cada capa, como en `render.ts`), las Miradas, los nombres, lo seleccionado y la vista previa de fundar. La vista no lee la proyección
 // directamente: así se prueba sola (y el banco de pruebas de `pruebas/mundo3d/` le da un estado de mentira).
 import { caravanaEnElMapa } from '../mundo/caravanas';
+import { bandidosEnElMapa } from '../mundo/bandidos';
 import type { ProyeccionJugador } from '../apiCliente';
 import type { SitiosDeAldea } from '../mundo/fertilidad';
 import { faccionColor } from '../paletas';
@@ -487,7 +488,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
     // la mejora de una aldea no se pinta aparte: la aldea ya está
     obras: (p.obrasDeMapa ?? []).filter((o) => o.tipo !== 'mejoraAldea').map((o) => ({ id: o.id, posicion: o.posicion, arrancada: o.terminaEn !== undefined, color: colorDeMadre(o.madreId, o.propia), tipo: o.tipo })),
     campamentos,
-    bandidos: (p.campamentosBandidos ?? []).map((c) => ({ id: c.id, posicion: c.posicion, nivel: c.nivel, ...(c.origen === 'descontento' ? { rebelde: true as const } : {}) })),
+    bandidos: bandidosEnElMapa(p).map((c) => ({ id: c.id, posicion: c.posicion, nivel: c.nivel, ...(c.origen === 'descontento' ? { rebelde: true as const } : {}) })),
     alijos: (p.alijos ?? []).map((a) => ({ id: a.id, posicion: a.posicion })),
     batallas: (p.batallas ?? []).map((b) => ({ id: b.battleId, posicion: b.punto, propia: !!b.ladoPropio })),
     trazos,
