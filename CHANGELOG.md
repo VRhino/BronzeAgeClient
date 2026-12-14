@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.4] — 2026-12-14 · La columna ajena en bronce y la ventana de cada héroe · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- Al tocar una columna o un ejército ajeno sale una carta de bronce: cada héroe en su placa, con su escudo, su clase, la tropa que lleva y un ojo.
+- El ojo abre la ventana del héroe: su equipo pieza a pieza (toca una para ver su ficha) y la tropa que lleva.
+- De lejos solo se ve lo que se ve en el mapa. Su nivel, si está herido, si es mercenario y cuántos hombres lleva cada escuadra y de qué nivel se saben mirando de cerca: el botón «Mirar de cerca» de la ventana, a 8 o menos, y él recibe un aviso. Lo visto vale 10 minutos.
+- La cantidad de cada escuadra se ve con un rombo por hombre, y su nivel en números romanos.
+- El escudo de arriba de las cartas de columnas y caravanas es algo más grande.
+
+`ui/fichaColumna.ts` (carta, sustituye a la ficha de `interaccionAjena.ts`, que pierde `htmlFicha`, `htmlHeroe` y el «Composición» del informe) y
+`ui/ventanaHeroeAjeno.ts` (ventana de la puerta con `ancho: 'heroe'`, centrada y sin barra de título). El motor sigue mandando nivel, heridas, ficha de
+mercenario y cantidades en el héroe público: el cliente los esconde sin informe vigente de esa columna (`shortcut:`; pasarán al informe cuando cambie el
+motor). El motivo «Solo lleva héroes heridos» tampoco sale sin informe. `.cv-cab` con el escudo a 54 px (gap 8, −4 px a la izquierda). Prueba
+`pruebas/fichaColumna.test.ts`.
+
 ## [0.267.2] — 2026-12-14 · El juego pesa menos al cargar: fuera las notas internas del registro de cambios · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:

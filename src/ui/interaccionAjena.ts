@@ -6,16 +6,14 @@
 //                  De una caravana se llama «Interceptar» y es el mismo comando `atacar`; si va adjunta a un ejército se ataca al ejército.
 //   Perseguir      un ejército solo persigue a otro ejército; una columna personal, a otra o a una caravana suelta.
 //   Dejar de perseguir   si ya vas tras esa presa.
-// Lo que da `inspeccionar` (composición de la columna, carga de la caravana o defensa de la plaza) se lee SIEMPRE de `informesDeInspeccion` de la
-// proyección (10 min de mundo): así sobrevive a recargar y a cerrar la ficha.
-import { HUECOS, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto, textoDeTipoDeObjeto } from './objetosHeroe';
-import { textoTiempoHasta } from '../mundo/tiempoDeMarcha';
+// Lo que da `inspeccionar` (de una columna, lo que enseña la ventana de cada héroe; la carga de la caravana o la defensa de la plaza) se lee SIEMPRE
+// de `informesDeInspeccion` de la proyección (10 min de mundo): así sobrevive a recargar y a cerrar la ficha. Las cartas: `ui/fichaColumna.ts` y
+// `ui/fichaCaravana.ts`.
 import type { ProyeccionJugador } from '../apiCliente';
 import { ejecutarComando, proyeccionAlInstante, radioDeEncuentro, radioDePuerta, radioDeInspeccion, radioDeProteccionMercenarios, tropasReclutables } from '../apiCliente';
 import { agarre } from './agarre';
 import { RECURSO_NOMBRE } from '../paletas';
 import type { CaravanaAvistada, EjercitoAvistado, InformeDeInspeccion } from '../tiposDominio';
-import { ayuda } from './ayuda';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { dejarDeSeguir, motivoParaSeguir, puedeSeguir, quienSigo, seguirA } from './seguir';
 import { confirmar } from './dialogo';
@@ -23,10 +21,8 @@ import { miColumna } from './ejercitos';
 import type { FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { nombreDeHeroe } from './nombres';
 import { minutosHerido } from './panelHeroe';
-import { iconoEnFila, iconoMini } from './iconosTropa';
+import { iconoEnFila } from './iconosTropa';
 import { tropaConColor } from './tropaConColor';
-import { htmlMercenarioPublico } from './mercenarios';
-import { nombreDeClase } from './clasesHeroe';
 
 type Escapar = (valor: string) => string;
 type Punto = { x: number; y: number };
@@ -107,7 +103,8 @@ export function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
         : aliada(p, o.faccionId) ? 'No se ataca a un aliado.'
           : relacionCon(p, o.faccionId) === 'vasallaje' ? 'No se ataca a la propia señora ni a la propia vasalla.'
           : !esCaravana && clase(mi.tipo) !== clase(o.clase) ? 'Un ejército y una columna personal no combaten entre sí: solo se pueden inspeccionar.'
-            : !esCaravana && (o.heroeIds ?? []).length > 0 && (o.heroeIds ?? []).every((id) => heridoAhora(p, id)) ? 'Solo lleva héroes heridos: no se la puede tocar.'
+            // si van heridos solo se sabe mirando de cerca (Víctor 2026-12-14): sin informe, lo rechaza el motor
+            : !esCaravana && informeDe(p, 'ejercito', o.id) && (o.heroeIds ?? []).length > 0 && (o.heroeIds ?? []).every((id) => heridoAhora(p, id)) ? 'Solo lleva héroes heridos: no se la puede tocar.'
               : '';
 
   const persigue = hostil
@@ -136,18 +133,8 @@ export function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
 
 // --- Fichas ----------------------------------------------------------------------------------------------------------------------------------
 
-function htmlHeroe(p: ProyeccionJugador, id: string, e: Escapar): string {
-  const h = p.heroesVisibles.find((x) => x.heroeId === id);
-  if (!h) return `<div class="mapa-lista-item"><div><strong>${e(nombreDeHeroe(p, id))}</strong>${linea('sin ficha a la vista')}</div></div>`;
-  const herido = heridoAhora(p, id) ? ` · herido ${Math.ceil((h.heridoHasta! - p.instante) / 60_000)} min` : '';
-  const tropa = h.escuadrasQueLleva.length > 0 ? h.escuadrasQueLleva.map((s) => `${iconoMini(s.tropaId)}${tropaConColor(s.tropaId, { nombre: nombreTropa(s.tropaId) })} ×${s.cantidad} (nv ${s.nivel})`).join(', ') : 'sin tropa';
-  // su equipo puesto (motor 457c278: la clase y los siete huecos, sin mochila ni atributos), en el orden de los huecos y con el nombre de su ficha
-  const puesto = HUECOS.map(([k]) => h.equipamiento?.[k]).filter((x): x is string => Boolean(x));
-  return `<div class="mapa-lista-item"><div><strong>${e(h.displayName)}</strong>${linea(`${e(nombreDeClase(h.classDefinitionId))} · nivel ${h.nivel}${herido}`)}${linea(tropa)}${htmlMercenarioPublico(h.contratado, h.fichaMercenario, e)}${puesto.length > 0 ? linea(`Equipo: ${puesto.map((x) => `<span class="obj-puesto ${rarezaDeObjeto(x)}" title="${e(textoDeTipoDeObjeto(x))}">${iconoDeObjeto(x)} ${e(nombreDeObjeto(x))}</span>`).join(', ')}`) : ''}</div></div>`;
-}
-
 /** El informe vigente de lo que ese héroe tuyo inspeccionó (lo anota el servidor y viaja en la proyección). */
-function informeDe(p: ProyeccionJugador, tipo: InformeDeInspeccion['objetivo']['tipo'], id: string): InformeDeInspeccion | undefined {
+export function informeDe(p: ProyeccionJugador, tipo: InformeDeInspeccion['objetivo']['tipo'], id: string): InformeDeInspeccion | undefined {
   return (p.informesDeInspeccion ?? []).find((i) => i.heroeId === p.heroeId && i.objetivo.tipo === tipo && i.objetivo.id === id && i.expiraEn > p.instante);
 }
 
@@ -156,59 +143,23 @@ const filasDeTropa = (p: ProyeccionJugador, lista: { tropaId: string; cantidad: 
     ? `<div class="mapa-lista">${lista.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: nombreTropa(s.tropaId) })} ×${s.cantidad}</strong>${linea(`de ${e(nombreDeHeroe(p, s.heroeId))}`)}</div></div>`).join('')}</div>`
     : `<p class="mapa-lista-vacia">${vacio}</p>`;
 
-/** Lo que dio `inspeccionar` de una columna, caravana o plaza ajena, con «visto hace X»; vacío si no hay informe vigente. También lo usa la ficha de plaza del mapa. */
-export function htmlInformeDeInspeccion(p: ProyeccionJugador, tipo: InformeDeInspeccion['objetivo']['tipo'], id: string, e: Escapar): string {
+/** Lo que dio `inspeccionar` de una caravana o una plaza ajena, con «visto hace X»; vacío si no hay informe vigente. Lo de una columna lo enseña la
+ * ventana de cada héroe (`ui/ventanaHeroeAjeno.ts`). */
+export function htmlInformeDeInspeccion(p: ProyeccionJugador, tipo: 'caravana' | 'asentamiento', id: string, e: Escapar): string {
   const informe = informeDe(p, tipo, id);
   if (!informe) return '';
   const hace = `visto hace ${textoEnTiempoReal(Math.max(0, p.instante - informe.vistoEn))}`;
   const c = informe.contenido;
-  if ('escuadrones' in c) return `<strong class="heroe-sub">Composición (${hace})</strong>${filasDeTropa(p, c.escuadrones, 'Sin tropa: solo héroes.', e)}`;
   if ('guarnicion' in c) {
     const dentro = c.heroesIds.length > 0 ? `<p class="mapa-lista-vacia">Héroes dentro: ${c.heroesIds.map((h) => e(nombreDeHeroe(p, h))).join(', ')}.</p>` : '';
     return `<strong class="heroe-sub">Defensa (${hace})</strong>${filasDeTropa(p, c.guarnicion, 'Sin guarnición.', e)}${dentro}`;
   }
+  if (!('recursos' in c)) return '';
   const lleva = c.recursos.map((r) => e(RECURSO_NOMBRE[r] ?? r)).join(', ');
   return `<strong class="heroe-sub">Carga (${hace})</strong><p class="mapa-lista-vacia">${c.escoltada ? 'Con escolta' : 'Sin escolta'} · lleva ${lleva || 'nada'} (nunca se ve cuánto).</p>`;
 }
 
-function htmlFicha(p: ProyeccionJugador, o: Objetivo, kicker: string, e: Escapar): string {
-  const mi = miColumna(p);
-  const d = mi ? Math.round(distancia(mi.posicionActual, o.posicion)) : null;
-  const faccion = o.faccionId ? p.facciones.find((f) => f.id === o.faccionId)?.nombre ?? o.faccionId : 'Sin Facción';
-  const acciones = estados(p, o);
-  const botones = acciones.map((a) => `<button class="btn-primary" type="button" data-ajeno="${a.accion}"${a.peligro ? ` data-peligro="${e(a.peligro)}"` : ''}${a.motivo ? ` disabled title="${e(a.motivo)}"` : ''}>${a.etiqueta}</button>`).join('');
-  // Los motivos de una línea se quedan a la vista; todos (también los largos) están en la ayuda y en el `title` de su botón.
-  const apagadas = acciones.filter((a) => a.motivo);
-  const agrupados = (lista: Estado[]): [string, string][] => [...new Set(lista.map((a) => a.motivo))].map((m) => [lista.filter((a) => a.motivo === m).map((a) => a.etiqueta).join(' y '), m]);
-  const motivos = agrupados(apagadas.filter((a) => a.motivo.length <= 70)).map(([etiquetas, m]) => `<p class="mapa-lista-vacia">${etiquetas}: ${e(m)}</p>`).join('')
-    + (apagadas.length > 0 ? `<p class="mapa-lista-vacia">Por qué no se puede${ayuda('ajeno:motivos',agrupados(apagadas).map(([etiquetas, m]) => `<strong>${etiquetas}</strong>: ${e(m)}`).join('<br>'), 'Por qué no se puede')}</p>` : '');
-  const heroes = (o.heroeIds ?? []).length > 0 ? `<strong class="heroe-sub">Héroes que van</strong><div class="mapa-lista">${o.heroeIds!.map((id) => htmlHeroe(p, id, e)).join('')}</div>` : '';
-  // solo columnas: la caravana ajena tiene su carta (`ui/fichaCaravana.ts`)
-  const datos = `<div><span>Héroes</span><strong>${(o.heroeIds ?? []).length}</strong></div>${htmlCaravanasDeColumna(o.caravanas ?? [], e)}`;
-  const persecucion = o.teSigue
-    ? `<p class="faction-error">⚠ Va tras tu columna.${ayuda('ajeno:persecucion', `Puedes huir —marcha a otro sitio: si eres más rápido no te alcanza, y entrar en una plaza o campamento la suelta— o plantarle cara con «Plantar cara» cuando esté a ${radioDeEncuentro()}.`)}</p>`
-    : '';
-  return `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">${kicker}</span>
-    <h3>${e(faccion)}</h3>
-    <div class="mapa-seleccion-datos">${datos}<div><span>Distancia a tu columna</span><strong>${d ?? '—'}</strong></div>${((t) => t ? `<div><span>Tiempo hasta allí</span><strong>${e(t)}</strong></div>` : '')(textoTiempoHasta(p, o.posicion))}</div>
-    ${persecucion}
-    ${heroes}
-    ${htmlInformeDeInspeccion(p, o.tipo, o.id, e)}
-    <div class="mapa-seleccion-acciones">${botones}</div>
-    ${motivos}
-    <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`;
-}
-
-/** Las caravanas que arrastra una columna ajena: cuántas y qué llevan, sin cantidades. */
-function htmlCaravanasDeColumna(caravanas: string[][], e: Escapar): string {
-  if (caravanas.length === 0) return '';
-  const lleva = [...new Set(caravanas.flat())].map((r) => e(RECURSO_NOMBRE[r] ?? r)).join(', ');
-  return `<div><span>Caravanas</span><strong>${caravanas.length}${lleva ? ` · ${lleva}` : ''}</strong></div>`;
-}
-
-const deColumna = (p: ProyeccionJugador, x: EjercitoAvistado): Objetivo => ({
+export const deColumna = (p: ProyeccionJugador, x: EjercitoAvistado): Objetivo => ({
   tipo: 'ejercito', id: x.id, posicion: x.posicionActual, faccionId: x.faccionId, clase: x.tipo, heroeIds: x.heroeIds, teSigue: x.teSigue === true,
   caravanas: x.caravanasAdjuntasIds.map((id) => (p.caravanasAvistadas ?? []).find((c) => c.id === id)?.recursos ?? []),
 });
@@ -255,10 +206,3 @@ export function cablear(cont: HTMLElement, o: Objetivo, heroeId: string, ctx: Pa
     else ctx.aviso((datos as { battleId?: string } | undefined)?.battleId ? 'Se abre una batalla: te unes desde Avisos.' : 'Combate resuelto: el informe llega en Avisos.');
   }));
 }
-
-export const FICHA_COLUMNA_AJENA: FichaMapaExtra = {
-  tipo: 'ejercitoAjeno',
-  buscar: (p, id) => (p.ejercitosAvistados ?? []).find((x) => x.id === id),
-  html: (p, x: EjercitoAvistado, c) => htmlFicha(p, deColumna(p, x), clase(x.tipo) === 'ejercito' ? 'Ejército ajeno' : 'Columna personal ajena', c.escapar),
-  cablear: (cont, p, x: EjercitoAvistado, c) => cablear(cont, deColumna(p, x), p.heroeId, c),
-};

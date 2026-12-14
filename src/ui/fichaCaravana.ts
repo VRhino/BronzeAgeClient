@@ -32,7 +32,7 @@ const PILDORA: Record<Relacion, [string, string]> = {
 };
 
 /** Un botón de la carta: las acciones de la ajena (`data-ajeno`, las cablea `interaccionAjena.ts`) y Reclamar, que es solo de la tuya. */
-type Boton = Estado | { accion: 'reclamar'; etiqueta: string; motivo: string; peligro?: undefined };
+export type Boton = Estado | { accion: 'reclamar'; etiqueta: string; motivo: string; peligro?: undefined };
 
 const distancia = (a: Punto, b: Punto): number => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -42,7 +42,7 @@ const nombreDePlaza = (p: ProyeccionJugador, id: string): string =>
 
 const escudo = (p: ProyeccionJugador, faccionId?: string): string => {
   const f = faccionId ? p.facciones.find((x) => x.id === faccionId) ?? p.directorioFacciones?.find((x) => x.id === faccionId) : undefined;
-  return `<span class="cv-escudo">${svgSigilo(f?.sigilo, 46)}</span>`;
+  return `<span class="cv-escudo">${svgSigilo(f?.sigilo, 54)}</span>`;
 };
 
 /** Tus caravanas sueltas en el mapa bajo el clic (las enganchadas van con su columna y se tocan en ella). */
@@ -53,9 +53,9 @@ export function caravanasPropiasBajoElClic(p: ProyeccionJugador, punto: Punto): 
 
 // --- Piezas de la carta ----------------------------------------------------------------------------------------------------------------------
 
-const fila = (etiqueta: string, cuerpo: string): string => `<div class="cv-fila"><span class="cv-et">${etiqueta}</span>${cuerpo}</div>`;
+export const fila = (etiqueta: string, cuerpo: string): string => `<div class="cv-fila"><span class="cv-et">${etiqueta}</span>${cuerpo}</div>`;
 
-function htmlDistancia(p: ProyeccionJugador, punto: Punto): string {
+export function htmlDistancia(p: ProyeccionJugador, punto: Punto): string {
   const mi = miColumna(p);
   if (!mi) return '';
   const t = textoTiempoHasta(p, punto);
@@ -79,7 +79,7 @@ function htmlEscolta(p: ProyeccionJugador, c: Caravana, e: Escapar): string {
 }
 
 /** Cabecera, greca y el cuerpo de la carta; `acciones` = botones secundarios, motivos y el pie. */
-function htmlCarta(p: ProyeccionJugador, c: { faccionId?: string; kicker: string; titulo: string; sub: string; relacion: Relacion; filas: string; nota: string; acciones: string }, e: Escapar): string {
+export function htmlCarta(p: ProyeccionJugador, c: { faccionId?: string; kicker: string; titulo: string; sub: string; relacion: Relacion; filas: string; nota: string; acciones: string }, e: Escapar): string {
   const [clase, texto] = PILDORA[c.relacion];
   return `<div class="cv vn-placa"><button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
     <div class="cv-cab">${escudo(p, c.faccionId)}<span><span class="vn-kick">${c.kicker}</span><h3>${e(c.titulo)}</h3>${c.sub ? `<small>${e(c.sub)}</small>` : ''}<span class="cv-rel ${clase}">${texto}</span></span></div>
@@ -88,7 +88,7 @@ function htmlCarta(p: ProyeccionJugador, c: { faccionId?: string; kicker: string
 }
 
 /** Los botones de bronce de arriba, los motivos de los apagados y la acción principal como pie de la placa. */
-function htmlAcciones(secundarias: Boton[], principal: Boton, e: Escapar): string {
+export function htmlAcciones(secundarias: Boton[], principal: Boton, e: Escapar): string {
   const datos = (a: Boton): string => a.accion === 'reclamar' ? 'data-reclamar' : `data-ajeno="${a.accion}"${a.peligro ? ` data-peligro="${e(a.peligro)}"` : ''}`;
   const botones = secundarias.map((a) => `<button class="cv-sec" type="button" ${datos(a)}${a.motivo ? ` disabled title="${e(a.motivo)}"` : ''}><span aria-hidden="true">${ICONO[a.accion]}</span>${a.etiqueta}</button>`).join('');
   const apagadas = [...secundarias, principal].filter((a) => a.motivo);
