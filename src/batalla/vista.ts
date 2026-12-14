@@ -18,7 +18,7 @@ import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
-import { abanico, acierto, blancoDe, deTiro, distanciaEntre, enAbanico, Municion, type DeTiro } from './tiro';
+import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
 import { Piedras } from './piedras';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlRiel, type DelTicket } from './hud';
@@ -182,10 +182,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
   vista.escena.add(tropel.grupo);
-  /** El tiro a distancia (`tiro.ts`): a quién mandaste atacar a cada bloque tuyo, las piedras que le quedan a cada bloque de tiro, las que
-   * vuelan, en qué vuelta de su honda va cada hondero y el abanico de tiro de cada bloque de tiro elegido. */
-  const mandados = new Map<string, string>();
-  const municion = new Municion();
+  /** El tiro a distancia (`tiro.ts`; a quién dispara cada bloque y sus piedras los manda el servidor): las piedras que vuelan, en qué vuelta
+   * de su honda va cada hondero y el abanico de tiro de cada bloque de tiro elegido. */
   const piedras = new Piedras();
   vista.escena.add(piedras.grupo);
   const vuelta = new WeakMap<Soldado, number>();
@@ -292,9 +290,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!elegidos.size) return;
     carroElegido = null;
     aviso('');
-    // a quién disparan: al que les mandaste atacar, hasta que les mandes otra cosa que no sea cambiar de formación
-    const atacar = (accion as { atacar?: { bloque: string } }).atacar?.bloque;
-    for (const id of elegidos) if (atacar) mandados.set(id, atacar); else if (!('formacion' in accion)) mandados.delete(id);
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
   /** Una orden de mover o atacar: a la carrera si se pidió (doble clic derecho) o si está encendido «A la carrera», que se apaga. */
@@ -547,9 +542,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (!tropa) tropas.set(b.id, (tropa = new Tropa()));
       tropa.actualizar(b, dt);
       const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion), t = performance.now() / 1000;
-      // el tiro: a quién dispara y, disparando, las piedras que gasta
-      const tiro = deTiro(b.tropaId), blanco = tiro ? blancoDe(b, bloques, tiro, municion.de(b, tiro), mandados.get(b.id)) : null;
-      if (tiro && blanco) municion.gastar(b, tiro, dt);
+      // el tiro: a quién dispara (lo dice el servidor)
+      const tiro = deTiro(b.tropaId), blanco = tiro && b.blanco ? (bloques.find((e) => e.id === b.blanco) ?? null) : null;
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
@@ -690,7 +684,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     $('.bt-cima').innerHTML = htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, carroElegido);
     const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
-    const piedrasDe = (b: BloqueVisto) => { const tiro = deTiro(b.tropaId); return tiro ? { quedan: Math.ceil(municion.de(b, tiro)), de: tiro.municion } : null; };
+    const piedrasDe = (b: BloqueVisto) => { const tiro = deTiro(b.tropaId); return tiro && b.tiros !== null ? { quedan: b.tiros, de: tiro.municion } : null; };
     const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b))).join('');
     rehacer($('.bc-cartas'), cartas);
     const primero = tuyos.find((b) => elegidos.has(b.id));

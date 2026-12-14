@@ -1,8 +1,7 @@
 // Las formaciones propias de las tropas iniciales en las batallas del navegador (Víctor, 2026-12-14): qué formaciones puede tomar cada una y
-// cómo se colocan sus hombres. Solo en el navegador, no en el motor. Las medidas salen del reposo de Conquest (levas: 1,7 m entre
-// hombres, desordenados, más que en Conquest por petición de Víctor) y de su línea de la milicia (la fila de delante de rodillas, la de detrás de pie, al tresbolillo).
-// shortcut: solo se ve así; el servidor de batallas sigue con su rectángulo de cada formación (reglas.ts), y su línea de la milicia, a 3
-// filas y no a 2. Se lleva al servidor al final, tras la prueba de Víctor.
+// cómo se colocan sus hombres. La usan el navegador y el servidor de batallas (reglas.ts), no el motor. Las medidas salen del reposo de
+// Conquest (levas: 1,7 m entre hombres, desordenados, más que en Conquest por petición de Víctor) y de su línea de la milicia (la fila de
+// delante de rodillas, la de detrás de pie, al tresbolillo).
 
 /** Cómo forma una tropa: columnas por hombres, separación (lateral × entre filas, m), desorden (en fracción de la separación) y,
  * en la línea de la milicia, las filas al tresbolillo con la primera de rodillas. */

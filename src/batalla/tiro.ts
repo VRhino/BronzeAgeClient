@@ -1,10 +1,8 @@
-// El tiro a distancia visto desde el navegador (Víctor, 2026-12-14, empezando por los honderos): a quién dispara cada bloque de tiro y
-// cuántas piedras le quedan. El servidor ya dispara (servidor-batalla/reglas.ts, blancoDeTiro y danoDeTiro) pero no manda ni el blanco ni
-// la munición: aquí se adivinan con su misma regla.
-// shortcut: blanco y munición adivinados en el navegador; con los tuyos sale exacto (sabemos sus órdenes), con los del enemigo es
-// aproximado y la munición se cuenta por el tiempo disparando. Cuando el servidor mande `blanco` y `tiros` en cada bloque, leerlos de ahí.
+// El tiro a distancia en el navegador (Víctor, 2026-12-14, empezando por los honderos): la ficha de tiro de cada tropa, la distancia y el
+// abanico (para el «a tiro» al pasar el ratón y para pintarlo) y la parte que acierta. A quién dispara cada bloque y las piedras que le
+// quedan los manda el servidor (BloqueVisto.blanco y .tiros).
 import type { BloqueVisto } from '../../servidor-batalla/protocolo';
-import { REGLAS } from '../../servidor-batalla/reglas';
+import { APERTURA } from '../../servidor-batalla/reglas';
 import { tropasReclutables } from '../apiCliente';
 
 /** Lo que hace falta del tiro de una tropa (de su ficha de combate). */
@@ -52,11 +50,8 @@ export function distanciaEntre(a: Rectangulo, b: Rectangulo): number {
   return d;
 }
 
-/** La apertura del abanico de tiro a cada lado (Víctor, 2026-12-14, con la de otros juegos de estrategia): solo se dispara hacia delante. */
-export const APERTURA = (35 * Math.PI) / 180;
-
-/** Si `e` cae en el abanico de tiro de `a`: por delante de su frente, entre las dos rayas que salen de sus esquinas abiertas `APERTURA`
- * (su centro, que un bloque medio dentro cuenta). El alcance se mira aparte, de borde a borde. */
+/** Si `e` cae en el abanico de tiro de `a`: la `enAbanico` del servidor (reglas.ts), con el frente y el fondo que manda en cada bloque
+ * (la del servidor los saca de la tropa, que el navegador no tiene). El alcance se mira aparte, de borde a borde. */
 export function enAbanico(a: Rectangulo, e: Pick<BloqueVisto, 'x' | 'y'>): boolean {
   const f = { x: Math.cos(a.rumbo), y: Math.sin(a.rumbo) }, vx = e.x - (a.x + (f.x * a.fondo) / 2), vy = e.y - (a.y + (f.y * a.fondo) / 2);
   const delante = vx * f.x + vy * f.y, lado = -vx * f.y + vy * f.x;
@@ -83,47 +78,9 @@ export function abanico(b: Rectangulo, alcance: number, paso = 2): P[] {
   return [...recta(esquina(1), izq[0]!), ...izq, ...der, ...recta(der[der.length - 1]!, esquina(-1)), ...recta(esquina(-1), esquina(1))];
 }
 
-const activo = (b: BloqueVisto) => b.estado === 'firme' || b.estado === 'vacilante';
-const enCampo = (b: BloqueVisto) => b.estado !== 'fuera' && b.estado !== 'muerto';
-
-/** A quién dispara `a` (la regla de blancoDeTiro del servidor, más el abanico): solo si está combatiendo, le quedan piedras y no tiene a
- * nadie encima; al que le mandaron atacar (`mandado`) si está a tiro; si no, al enemigo más cercano a tiro. A tiro: en su abanico y a su
- * alcance.
- * shortcut: el servidor aún dispara a su alcance en todas direcciones (sin abanico); hasta que lo haga, uno de lado recibe daño sin
- * piedras a la vista. */
-export function blancoDe(a: BloqueVisto, bloques: readonly BloqueVisto[], tiro: DeTiro, piedras: number, mandado?: string): BloqueVisto | null {
-  if (!activo(a) || a.hace !== 'combate' || piedras <= 0) return null;
-  const enemigos = bloques.filter((e) => e.lado !== a.lado && enCampo(e));
-  if (enemigos.some((e) => distanciaEntre(a, e) <= REGLAS.contacto)) return null;
-  const orden = mandado ? enemigos.find((e) => e.id === mandado) : undefined;
-  if (orden && activo(orden) && enAbanico(a, orden) && distanciaEntre(a, orden) <= tiro.alcance) return orden;
-  let mejor: BloqueVisto | null = null, dm = tiro.alcance;
-  for (const e of enemigos) {
-    if (!enAbanico(a, e)) continue;
-    const d = distanciaEntre(a, e);
-    if (d <= dm) [mejor, dm] = [e, d];
-  }
-  return mejor;
-}
-
 /** La parte de los tiros que acierta a distancia `d` (la del servidor: entera hasta la mitad del alcance, la mitad en el máximo), por su
  * precisión. */
 export function acierto(tiro: DeTiro, d: number): number {
   const porDistancia = d <= tiro.alcance / 2 ? 1 : 1 - 0.5 * ((d - tiro.alcance / 2) / (tiro.alcance / 2));
   return (tiro.precision / 100) * porDistancia;
-}
-
-/** Las piedras que le quedan a cada hombre de cada bloque de tiro: empiezan en su munición y bajan una cada `cadencia` s disparando. */
-export class Municion {
-  private quedan = new Map<string, number>();
-
-  /** Las de `b` (todas si aún no disparó). */
-  de(b: BloqueVisto, tiro: DeTiro): number {
-    return this.quedan.get(b.id) ?? tiro.municion;
-  }
-
-  /** `dt` segundos disparando. */
-  gastar(b: BloqueVisto, tiro: DeTiro, dt: number): void {
-    this.quedan.set(b.id, Math.max(0, this.de(b, tiro) - dt / tiro.cadencia));
-  }
 }

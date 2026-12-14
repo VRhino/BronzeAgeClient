@@ -127,6 +127,8 @@ async function jugarCaravana(battleId: string, token: string, rendirse = false) 
   const ws = new WebSocket(`${BATALLAS}/batalla/${battleId}`);
   ws.binaryType = 'arraybuffer';
   let campo: CampoDeBatalla | null = null, bloques: BloqueVisto[] = [], carros: CarroVisto[] = [], fin: Fin | null = null, n = 0, pasos = 0, enCurso = false;
+  // los carros al empezar: en la preparación solo se ven los de tu bando
+  let alEmpezar: CarroVisto[] | null = null;
   const rechazos: string[] = [];
   const ordenar = (bloques: string[], accion: unknown) => ws.send(JSON.stringify({ v: VERSION, orden: { id: ++n, bloques, accion } }));
   ws.onopen = () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } }));
@@ -136,6 +138,7 @@ async function jugarCaravana(battleId: string, token: string, rendirse = false) 
     if ('campo' in m) [campo, bloques, carros] = [m.campo, m.campo.bloques, m.campo.carros];
     if ('campo' in m) ordenar([], { listo: true });
     if ('paso' in m) [bloques, carros, enCurso] = [m.paso.bloques, m.paso.carros, m.paso.fase === 'en_curso'];
+    if (enCurso && !alEmpezar) alEmpezar = carros;
     if ('fin' in m) fin = m.fin;
     if ('respuesta' in m && 'rechazo' in m.respuesta) rechazos.push(m.respuesta.rechazo);
     if (!campo || fin || !enCurso || pasos++ % 8) return;
@@ -151,7 +154,7 @@ async function jugarCaravana(battleId: string, token: string, rendirse = false) 
   await hasta(() => campo, 30_000, 'el campo');
   const acabada = await hasta(() => fin, 25 * 60_000, 'el final de la batalla');
   ws.close();
-  return { campo: campo!, fin: acabada, rechazos };
+  return { campo: campo!, fin: acabada, rechazos, alEmpezar: alEmpezar ?? [] };
 }
 
 /** El motor aplicó el resultado de la batalla de caravana: el mismo final y un objetivo por carro, con el bando que dijo el servidor. */
@@ -255,8 +258,10 @@ describe.skipIf(!activa)('batallas de punta a punta', () => {
     const r = await a.s.ordenar({ case: 'atacar', value: { heroeId: a.heroe, objetivo: { tipo: { case: 'ejercitoId', value: b.ejercito } }, declaraGuerra: true } });
     expect(r.resultado, r.rechazo?.mensaje).toBe(Resultado.ORDEN_ACEPTADA);
     const asignada = await hasta(() => asignadaDe(a.s), 60_000, 'la batalla asignada');
-    const { campo, fin } = await jugarCaravana(asignada.id, asignada.asignacionPropia!.token);
-    expect([campo.tipo, campo.lado, campo.carros.map((c) => c.dueno)]).toEqual(['caravana', 'atacante', ['defensor']]);
+    const { campo, fin, alEmpezar } = await jugarCaravana(asignada.id, asignada.asignacionPropia!.token);
+    // en la preparación el atacante no ve el carro del defensor (solo los de su bando); al empezar, sí
+    expect([campo.tipo, campo.lado, campo.carros.map((c) => c.dueno)]).toEqual(['caravana', 'atacante', []]);
+    expect(alEmpezar.map((c) => c.dueno)).toEqual(['defensor']);
     await aplicadaCon(a.s, asignada.id, fin);
     a.s.cerrar();
     b.s.cerrar();
