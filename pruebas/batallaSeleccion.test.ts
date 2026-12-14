@@ -1,0 +1,63 @@
+// La selección de escuadras en la batalla (`src/batalla/seleccion.ts`) y las pestañas del HUD.
+import { expect, test, vi } from 'vitest';
+import { delMismoTipo, destinosEnMarcha, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, type Grupos } from '../src/batalla/seleccion';
+import type { BloqueVisto } from '../servidor-batalla/protocolo';
+
+vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
+const { htmlPestanas } = await import('../src/batalla/hud');
+
+const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
+  id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
+  soldados: 25, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', blanco: null, tiros: null, ...extra,
+});
+const tuyos = ['a', 'b', 'c', 'd'];
+const bloques = [b('a'), b('b', { tropaId: 'arqueros', hace: 'marcha' }), b('c', { estado: 'muerto' }), b('d', { hace: 'combate' }), b('e')];
+
+test('el recuadro elige los centros de dentro, con las esquinas en cualquier orden', () => {
+  const puntos = [{ id: 'a', x: 10, y: 10 }, { id: 'b', x: 50, y: 50 }, { id: 'c', x: 200, y: 5 }];
+  expect(enRecuadro(puntos, { x: 60, y: 60 }, { x: 0, y: 0 })).toEqual(['a', 'b']);
+  expect(enRecuadro(puntos, { x: 100, y: 100 }, { x: 150, y: 150 })).toEqual([]);
+});
+
+test('Ctrl+A: todo el ejército propio en pie; Ctrl+doble clic: el de su mismo tipo', () => {
+  expect(todas(bloques, tuyos)).toEqual(['a', 'b', 'd']);
+  expect(delMismoTipo(bloques, tuyos, 'a')).toEqual(['a', 'd']);
+});
+
+test('ociosas: quietas, propias, en pie y sin huir; `siguiente` da la vuelta', () => {
+  const con = [...bloques, b('f', { estado: 'desbandada' })];
+  expect(ociosas(con, [...tuyos, 'f'])).toEqual(['a']);
+  expect(siguiente(['a', 'b', 'c'], 'b')).toBe('c');
+  expect(siguiente(['a', 'b', 'c'], 'c')).toBe('a');
+  expect(siguiente(['a', 'b'], undefined)).toBe('a');
+  expect(siguiente([], 'a')).toBeNull();
+});
+
+test('los grupos pierden las escuadras muertas, y desaparecen si quedan vacíos', () => {
+  const g: Grupos = new Map([[1, new Set(['a', 'c'])], [2, new Set(['c'])]]);
+  purgarGrupos(g, bloques);
+  expect([...g.keys()]).toEqual([1]);
+  expect([...g.get(1)!]).toEqual(['a']);
+});
+
+test('dos pulsaciones del mismo número en menos de 400 ms centran la cámara', () => {
+  expect(esDoble({ n: 3, t: 1000 }, 3, 1300)).toBe(true);
+  expect(esDoble({ n: 3, t: 1000 }, 3, 1400)).toBe(false);
+  expect(esDoble({ n: 3, t: 1000 }, 4, 1100)).toBe(false);
+});
+
+test('Espacio: solo las que van en marcha dan línea; la quieta pierde el destino pasada la gracia', () => {
+  const d = new Map([['a', { x: 5, y: 5, t: 0 }], ['b', { x: 9, y: 9, t: 0 }]]);
+  expect(destinosEnMarcha(d, [b('a', { hace: 'marcha', x: 1, y: 2 }), b('b')], 500)).toEqual([{ desde: expect.objectContaining({ x: 1, y: 2 }), hasta: expect.objectContaining({ x: 5, y: 5 }) }]);
+  expect(d.has('b')).toBe(true);
+  destinosEnMarcha(d, [b('a', { hace: 'marcha' }), b('b')], 2000);
+  expect(d.has('b')).toBe(false);
+});
+
+test('las pestañas: una por grupo con su número y cuántas, y el botón de ociosas solo si las hay', () => {
+  const html = htmlPestanas([{ n: 2, cuantas: 3, elegido: true }], 0);
+  expect(html).toContain('data-grupo="2"');
+  expect(html).toContain('elegida');
+  expect(html).not.toContain('bc-ociosas');
+  expect(htmlPestanas([], 4)).toContain('bc-ociosas');
+});

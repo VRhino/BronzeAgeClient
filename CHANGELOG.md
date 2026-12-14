@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.9] — 2026-12-14 · Batallas: recuadro, grupos y escuadras ociosas · motor 2621c120 (main, contrato 0.72.0)
+
+Novedades:
+- En batalla, arrastra con el botón izquierdo sobre el campo para elegir con un recuadro las escuadras que quedan dentro (con Mayús o Ctrl suma a las que ya llevas).
+- La cámara se gira arrastrando con el botón central; Ctrl+A elige todo tu ejército, Ctrl+doble clic en una escuadra elige todas las de su tipo, e Intro quita la selección.
+- Ctrl+1…9 guarda las escuadras elegidas en un grupo y 1…9 lo vuelve a elegir; pulsado dos veces seguidas, centra la cámara en él. Los grupos se ven como pestañas sobre las cartas.
+- Manteniendo Espacio, cada escuadra en marcha enseña la línea hasta donde va.
+- La tecla . salta a la siguiente escuadra ociosa (quieta y sin combatir) y Mayús+. las elige todas; un botón sobre las cartas dice cuántas hay.
+
+Todo en el cliente (`src/batalla/seleccion.ts`, `vista.ts`, `hud.ts`): el izquierdo ya no mueve la cámara (`mouseButtons` de OrbitControls: izquierdo nada, central gira,
+derecho sigue igual). El destino de Espacio se guarda al dar la orden de mover (el servidor no lo manda).
+
 ## [0.267.8] — 2026-12-14 · Batallas: elegir varias escuadras con Ctrl+clic · motor 2621c120 (main, contrato 0.72.0)
 
 Novedades:

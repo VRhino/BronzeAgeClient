@@ -48,7 +48,7 @@ export class Vista3D {
     const escribiendo = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
-      if (!this.enMarcha || escribiendo(e) || !['w', 'a', 's', 'd', 'shift'].includes(k)) return;
+      if (!this.enMarcha || escribiendo(e) || e.ctrlKey || e.metaKey || !['w', 'a', 's', 'd', 'shift'].includes(k)) return;
       this.pulsadas.add(k);
       if (k !== 'shift') e.preventDefault();
       // en captura: la batalla se queda las teclas en captura en `window` (`vista.ts`) y, después de ella, nadie más las oye
@@ -64,6 +64,8 @@ export class Vista3D {
     this.camara.position.set(0, 520, 760);
     this.mandos = new OrbitControls(this.camara, this.renderer.domElement);
     this.mandos.target.set(0, 0, 0);
+    // el izquierdo es de la selección (recuadro) y el central gira la cámara; el derecho sigue igual (órdenes con clic, desplazar arrastrando)
+    this.mandos.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
     this.mandos.maxPolarAngle = Math.PI * 0.49;
     this.escena.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a3f2a, 1.3));
     const sol = new THREE.DirectionalLight(0xfff0d8, 1.9);
