@@ -9,6 +9,7 @@ import { viva } from './seleccion';
 import { htmlFichaCombate, textoDeTier } from '../ui/fichaCombate';
 import { iconoDeFormacion, progresoDeEscuadra } from '../ui/progresionEscuadra';
 import { tropaConColor } from '../ui/tropaConColor';
+import { ACCIONES, nombreDeTecla, POR_DEFECTO, type Tabla } from './teclas';
 
 const escapar = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -50,11 +51,11 @@ export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undef
   </button>`;
 }
 
-/** Los modos de comportamiento, con su tecla, su icono y lo que hacen (Víctor, 2026-12-14). Disparar a voluntad está encendido de serie. */
-export const MODO: Record<Modo, { nombre: string; tecla: string; icono: string; ayuda: string }> = {
-  guardia: { nombre: 'Guardia', tecla: 'g', icono: '🛡', ayuda: 'mantiene el sitio: si les mandas atacar, no persiguen a más de 30 m de donde estaban, y vuelven' },
-  escaramuza: { nombre: 'Escaramuza', tecla: 'v', icono: '↯', ayuda: 'se apartan cuando el cuerpo a cuerpo enemigo se les acerca' },
-  voluntad: { nombre: 'Disparar a voluntad', tecla: 't', icono: '◎', ayuda: 'apagado, solo tiran al objetivo que les mandas' },
+/** Los modos de comportamiento (su tecla, en `teclas.ts`), con su icono y lo que hacen (Víctor, 2026-12-14). Disparar a voluntad está encendido de serie. */
+export const MODO: Record<Modo, { nombre: string; icono: string; ayuda: string }> = {
+  guardia: { nombre: 'Guardia', icono: '🛡', ayuda: 'mantiene el sitio: si les mandas atacar, no persiguen a más de 30 m de donde estaban, y vuelven' },
+  escaramuza: { nombre: 'Escaramuza', icono: '↯', ayuda: 'se apartan cuando el cuerpo a cuerpo enemigo se les acerca' },
+  voluntad: { nombre: 'Disparar a voluntad', icono: '◎', ayuda: 'apagado, solo tiran al objetivo que les mandas' },
 };
 
 /** Los modos que pueden usar las escuadras elegidas (solo los de tiro, Escaramuza y Disparar a voluntad), y si están encendidos en todas las que los usan. */
@@ -68,17 +69,18 @@ export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean 
 
 /** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (encendidas las que pueden tomar todas
  * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
-export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = []): string {
+export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO()): string {
+  const k = (id: string) => nombreDeTecla(teclas[id]!);
   const ordenes = fase === 'en_curso'
     ? `<div class="bc-grupo">
-      <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (H)"><span>✋</span><kbd>H</kbd></button>
-      <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (C, o doble clic derecho)"><span>»</span><kbd>C</kbd></button>
-      <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="Retirada (R)"><span>↩</span><kbd>R</kbd></button></div>`
+      <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (${k('alto')})"><span>✋</span><kbd>${k('alto')}</kbd></button>
+      <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (${k('carrera')}, o doble clic derecho)"><span>»</span><kbd>${k('carrera')}</kbd></button>
+      <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="Retirada (${k('retirada')})"><span>↩</span><kbd>${k('retirada')}</kbd></button></div>`
     : '';
   const comportamiento = modos.length && fase !== 'acabada'
-    ? `<div class="bc-grupo">${modos.map(({ modo, activo }) => `<button class="asent-riel-boton bc-modo${activo ? ' activo' : ''}" type="button" data-modo="${modo}" title="${MODO[modo].nombre} (${MODO[modo].tecla.toUpperCase()}): ${MODO[modo].ayuda}"><span>${MODO[modo].icono}</span><kbd>${MODO[modo].tecla.toUpperCase()}</kbd></button>`).join('')}</div>`
+    ? `<div class="bc-grupo">${modos.map(({ modo, activo }) => `<button class="asent-riel-boton bc-modo${activo ? ' activo' : ''}" type="button" data-modo="${modo}" title="${MODO[modo].nombre} (${k(modo)}): ${MODO[modo].ayuda}"><span>${MODO[modo].icono}</span><kbd>${k(modo)}</kbd></button>`).join('')}</div>`
     : '';
-  const formas = `<div class="bc-grupo">${FORMACION.map(([f, n], i) => `<button type="button" class="asent-riel-boton${f === actual ? ' activo' : ''}" data-f="${f}" title="${n} (F${i + 1})"${pueden.includes(f) ? '' : ' disabled'}>${iconoDeFormacion(f)}<kbd>F${i + 1}</kbd></button>`).join('')}</div>`;
+  const formas = `<div class="bc-grupo">${FORMACION.map(([f, n], i) => `<button type="button" class="asent-riel-boton${f === actual ? ' activo' : ''}" data-f="${f}" title="${n} (${k(`formacion${i + 1}`)})"${pueden.includes(f) ? '' : ' disabled'}>${iconoDeFormacion(f)}<kbd>${k(`formacion${i + 1}`)}</kbd></button>`).join('')}</div>`;
   const derecha = sinEmpezar(fase)
     ? `<button class="vn-pie-placa bc-listo" type="button" data-orden="listo"${listo ? ' disabled' : ''}><i></i><span>${listo ? 'Esperando a los demás…' : 'Listo'}</span><i></i></button>`
     : fase === 'en_curso' && rendicion
@@ -165,7 +167,19 @@ export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: numbe
 
 /** Las pestañas de encima de las cartas: una por grupo guardado (Mayús+número lo guarda, el número lo elige; encendida si es justo la elegida)
  * y, si hay escuadras ociosas, el botón con cuántas son (`.` salta a la siguiente). */
-export function htmlPestanas(grupos: { n: number; cuantas: number; elegido: boolean }[], ociosas: number): string {
-  return grupos.map((g) => `<button type="button" class="bc-pestana${g.elegido ? ' elegida' : ''}" data-grupo="${g.n}" title="Grupo ${g.n}: ${g.cuantas} ${g.cuantas === 1 ? 'escuadra' : 'escuadras'} (${g.n}; Mayús+${g.n} lo guarda)">${g.n}<small>${g.cuantas}</small></button>`).join('')
-    + (ociosas ? `<button type="button" class="bc-pestana bc-ociosas" title="Escuadras ociosas: quietas y sin combatir (. salta a la siguiente; Mayús+. las elige todas)">⏸<small>${ociosas}</small></button>` : '');
+export function htmlPestanas(grupos: { n: number; cuantas: number; elegido: boolean }[], ociosas: number, teclas: Tabla = POR_DEFECTO()): string {
+  const k = (id: string) => nombreDeTecla(teclas[id]!);
+  return grupos.map((g) => `<button type="button" class="bc-pestana${g.elegido ? ' elegida' : ''}" data-grupo="${g.n}" title="Grupo ${g.n}: ${g.cuantas} ${g.cuantas === 1 ? 'escuadra' : 'escuadras'} (${k(`grupo${g.n}`)}; Mayús+${k(`grupo${g.n}`)} lo guarda)">${g.n}<small>${g.cuantas}</small></button>`).join('')
+    + (ociosas ? `<button type="button" class="bc-pestana bc-ociosas" title="Escuadras ociosas: quietas y sin combatir (${k('ociosa')} salta a la siguiente; Mayús+${k('ociosa')} las elige todas)">⏸<small>${ociosas}</small></button>` : '');
+}
+
+/** El panel de teclas: las acciones por secciones, cada una con su tecla en una placa (pulsarla es cambiarla: la siguiente tecla que pulses
+ * será la suya), el motivo si esa tecla no vale, la leyenda de Mayús y «Restablecer». */
+export function htmlTeclas(tabla: Tabla, capturando: string | null, error: string): string {
+  const secciones = [...new Set(ACCIONES.map((a) => a.seccion))].map((s) => `<section><h4>${s}</h4>${ACCIONES.filter((a) => a.seccion === s).map((a) => `<div class="bk-fila"><span>${a.nombre}</span><button type="button" class="bk-tecla${capturando === a.id ? ' esperando' : ''}" data-tecla="${a.id}"${a.fija ? ' disabled title="Esta no se cambia"' : ''}>${capturando === a.id ? 'Pulsa…' : `${a.ctrl ? 'Ctrl+' : ''}${nombreDeTecla(tabla[a.id]!)}`}</button></div>`).join('')}</section>`).join('');
+  return `<div class="bk-cab"><h3>Teclas</h3><button type="button" class="bk-cerrar" data-cerrar title="Cerrar (Esc)">×</button></div>
+    <div class="bk-lista">${secciones}</div>
+    <p class="bk-nota">Pulsa una tecla para cambiarla y luego la nueva. Con Mayús, el grupo se guarda, las ociosas se eligen todas y la cámara va más deprisa.</p>
+    ${error ? `<p class="bk-error">${error}</p>` : ''}
+    <button type="button" class="bk-restablecer" data-restablecer>Restablecer</button>`;
 }

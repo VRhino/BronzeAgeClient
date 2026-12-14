@@ -8,7 +8,7 @@ const { htmlCarta, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
-  soldados: 25, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', blanco: null, tiros: null, ...extra,
+  soldados: 25, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', ruta: [], blanco: null, tiros: null, ...extra,
 });
 const paso = (bloques: BloqueVisto[], fase: Paso['fase'] = 'en_curso'): Paso => ({ fase, plazo: null, bloques, suministros: [], banderas: [], carros: [], rendicion: null });
 

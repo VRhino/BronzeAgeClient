@@ -74,6 +74,8 @@ export interface Bloque {
   /** Ya se rehízo una vez de una desbandada (solo se puede una). */
   rehecho: boolean;
   orden: OrdenDeBloque;
+  /** Las órdenes de mover y atacar que siguen a la actual (Mayús+clic derecho, §3.14): al acabar una, empieza la siguiente. Una orden normal la vacía. */
+  cola?: OrdenDeBloque[];
   /** Los enemigos con los que estaba trabado al recibir la orden: con ellos no se para (se desengancha). */
   ignorar: string[];
   /** La tirada del día: daño × (1 ± varianza), una por bloque al empezar. */
@@ -395,7 +397,7 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida';
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -430,7 +432,8 @@ export function desplegar(batalla: Batalla, heroe: string, id: string, p: P, zon
   if (!f) return 'orden_invalida';
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !dentroDe(zona, p)) return 'fuera_del_despliegue';
   if (!pisable(batalla, p)) return 'no_se_pisa';
-  [b.x, b.y, b.orden] = [p.x, p.y, { quieto: true }];
+  [b.x, b.y] = [p.x, p.y];
+  parar(b);
   b.rumbo = f.rumbo ?? b.rumbo;
   b.columnas = f.columnas ?? b.columnas;
   return null;
@@ -468,8 +471,31 @@ export function formar(batalla: Batalla, heroe: string, id: string, formacion: s
   return null;
 }
 
-/** Una orden de `heroe` a uno de sus bloques; null si vale. */
-export function ordenar(batalla: Batalla, heroe: string, id: string, orden: OrdenDeBloque): RechazoDeOrden | null {
+/** Los puntos como mucho de la cola de órdenes de un bloque (§3.14). */
+export const MAX_COLA = 16;
+
+/** Deja quieto a `b` y vacía su cola. */
+const parar = (b: Bloque): void => void ([b.orden, b.cola] = [{ quieto: true }, []]);
+
+/** Rehacer el frente con un trazo cuesta como cambiar de formación (Víctor, 2026-12-14): 3 s recibiendo más daño. El mismo frente, nada. */
+const rehacerFrente = (b: Bloque, o: OrdenDeBloque): void => {
+  if ('mover' in o && o.columnas && o.columnas !== b.columnas) [b.columnas, b.cambiando] = [o.columnas, REGLAS.cambio.dura];
+};
+
+/** Su orden acabó (llegó, o ya no hay a quién atacar): sigue la siguiente de la cola, o se queda quieto. Un ataque que empieza así guarda su puesto (Guardia). */
+const acabada = (b: Bloque): void => {
+  b.orden = b.cola?.shift() ?? { quieto: true };
+  rehacerFrente(b, b.orden); // un trazo encadenado se rehace al empezar
+  if ('atacar' in b.orden) b.puesto = { x: b.x, y: b.y };
+};
+
+/** Adónde va `b`, en orden: el punto de su orden y los de su cola; en un ataque, donde está ahora el enemigo. */
+export function rutaDe(batalla: Batalla, b: Bloque): P[] {
+  return [b.orden, ...(b.cola ?? [])].flatMap((o) => 'mover' in o ? [o.mover] : 'atacar' in o ? batalla.bloques.filter((x) => x.id === o.atacar && enCampo(x)).map((x) => ({ x: x.x, y: x.y })) : []);
+}
+
+/** Una orden de `heroe` a uno de sus bloques; null si vale. Con `encadenar`, una de mover o atacar se pone detrás de la que lleva (§3.14); si no lleva ninguna, es la orden. */
+export function ordenar(batalla: Batalla, heroe: string, id: string, orden: OrdenDeBloque, encadenar = false): RechazoDeOrden | null {
   const b = batalla.bloques.find((x) => x.id === id);
   if (!b) return 'no_existe';
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
@@ -481,13 +507,18 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
     const f = aFormar(b, orden);
     if (!f) return 'orden_invalida';
     orden = { ...orden, ...f };
-    // rehacer el frente con un trazo cuesta como cambiar de formación (Víctor, 2026-12-14): 3 s recibiendo más daño
-    if (f.columnas && f.columnas !== b.columnas) [b.columnas, b.cambiando] = [f.columnas, REGLAS.cambio.dura];
   }
   if ('atacar' in orden) {
     const o = batalla.bloques.find((x) => x.id === orden.atacar);
     if (!o || o.lado === b.lado || !enCampo(o)) return 'no_existe';
   }
+  if (encadenar && ('mover' in b.orden || 'atacar' in b.orden) && ('mover' in orden || 'atacar' in orden)) {
+    if ((b.cola?.length ?? 0) >= MAX_COLA) return 'cola_llena';
+    (b.cola ??= []).push(orden);
+    return null;
+  }
+  b.cola = [];
+  rehacerFrente(b, orden);
   if ('atacar' in orden && !('atacar' in b.orden)) b.puesto = { x: b.x, y: b.y };
   b.orden = orden;
   b.ignorar = trabados(batalla, b).map((e) => e.id);
@@ -611,7 +642,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
         for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + REGLAS.carga.moral);
       }
       b.carrera = [];
-      if ('mover' in b.orden) b.orden = { quieto: true };
+      if ('mover' in b.orden) parar(b); // un choque en el camino rompe la ruta
       continue;
     }
     // la retirada (§3.6): corre hacia el borde de su bando, como el que huye pero obedeciendo; al salir, sus hombres cuentan como vivos
@@ -625,12 +656,17 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if ('atacar' in b.orden && blancoDeTiro(batalla, b)?.id === b.orden.atacar) continue; // el de tiro se para a su alcance
     if ('mover' in b.orden) {
       // shortcut: al llegar, gira de golpe al rumbo del trazo; con un giro a su ritmo (como en `andar`) si se ve brusco
-      if (andar(batalla, b, b.orden.mover, v, dt, correr)) [b.rumbo, b.orden] = [b.orden.rumbo ?? b.rumbo, { quieto: true }];
+      if (andar(batalla, b, b.orden.mover, v, dt, correr)) {
+        b.rumbo = b.orden.rumbo ?? b.rumbo;
+        acabada(b);
+      }
     } else {
       const o = bs.find((x) => x.id === (b.orden as { atacar: string }).atacar);
-      // en guardia no persigue más allá de su radio desde el puesto: lo da por perdido y vuelve
-      if (!o || !enCampo(o) || (b.guardia && b.puesto && Math.hypot(o.x - b.puesto.x, o.y - b.puesto.y) > REGLAS.guardia.radio)) b.orden = b.guardia && b.puesto ? { mover: b.puesto } : { quieto: true };
-      else if (andar(batalla, b, o, v, dt, correr)) b.orden = { quieto: true }; // no llega: se para
+      // en guardia no persigue más allá de su radio desde el puesto: lo da por perdido y vuelve (y luego sigue su cola)
+      if (!o || !enCampo(o) || (b.guardia && b.puesto && Math.hypot(o.x - b.puesto.x, o.y - b.puesto.y) > REGLAS.guardia.radio)) {
+        if (b.guardia && b.puesto) b.orden = { mover: b.puesto };
+        else acabada(b);
+      } else if (andar(batalla, b, o, v, dt, correr)) acabada(b); // no llega: se para
     }
   }
 
@@ -713,11 +749,11 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       if (!b.rehecho && b.moral >= m.obedece) {
         b.rehecho = true;
         b.estado = 'vacilante';
-        b.orden = { quieto: true };
+        parar(b);
       }
     } else if (b.moral < m.desbandada) {
       b.estado = 'desbandada';
-      b.orden = { quieto: true };
+      parar(b);
       // se desbanda el bloque del héroe: todo su bando pierde moral
       if (b.heroe) for (const o of bs) if (o !== b && o.lado === b.lado && enCampo(o)) o.moral = Math.max(0, o.moral - m.heroeHuye * (1.2 - 0.1 * o.tropa.tier));
     } else b.estado = b.moral >= m.firme ? 'firme' : 'vacilante';

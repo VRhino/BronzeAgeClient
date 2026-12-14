@@ -1,6 +1,6 @@
 // La selección de escuadras en la batalla (`src/batalla/seleccion.ts`) y las pestañas del HUD.
 import { expect, test, vi } from 'vitest';
-import { delMismoTipo, destinosEnMarcha, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, teclaDeGrupo, todas, type Grupos } from '../src/batalla/seleccion';
+import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, type Grupos } from '../src/batalla/seleccion';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
@@ -8,7 +8,7 @@ const { htmlPestanas } = await import('../src/batalla/hud');
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
-  soldados: 25, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', blanco: null, tiros: null, ...extra,
+  soldados: 25, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', ruta: [], blanco: null, tiros: null, ...extra,
 });
 const tuyos = ['a', 'b', 'c', 'd'];
 const bloques = [b('a'), b('b', { tropaId: 'arqueros', hace: 'marcha' }), b('c', { estado: 'muerto' }), b('d', { hace: 'combate' }), b('e')];
@@ -41,16 +41,6 @@ test('los grupos pierden las escuadras muertas, y desaparecen si quedan vacíos'
   expect([...g.get(1)!]).toEqual(['a']);
 });
 
-test('grupos: Mayús+número guarda (por la tecla física, aunque dé «!»), el número elige, y con Ctrl o Alt no es de la batalla', () => {
-  const t = (code: string, o: { shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean } = {}) => teclaDeGrupo({ code, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, ...o });
-  expect(t('Digit1', { shiftKey: true })).toEqual({ n: 1, guardar: true });
-  expect(t('Digit9')).toEqual({ n: 9, guardar: false });
-  expect(t('Digit3', { ctrlKey: true })).toBeNull();
-  expect(t('Digit3', { altKey: true })).toBeNull();
-  expect(t('Digit0')).toBeNull();
-  expect(t('Numpad1')).toBeNull();
-});
-
 test('la cámara con teclado: E gira la vista a la derecha y Q a la izquierda sobre el punto al que mira; Z sube y X baja', async () => {
   const { girarYSubir } = await import('../src/batalla/vistaCampo');
   const { Vector3 } = await import('three');
@@ -72,14 +62,24 @@ test('dos pulsaciones del mismo número en menos de 400 ms centran la cámara', 
   expect(esDoble({ n: 3, t: 1000 }, 3, 1300)).toBe(true);
   expect(esDoble({ n: 3, t: 1000 }, 3, 1400)).toBe(false);
   expect(esDoble({ n: 3, t: 1000 }, 4, 1100)).toBe(false);
+  // también vale para el id de una carta (doble clic en ella)
+  expect(esDoble({ n: 'a', t: 1000 }, 'a', 1200)).toBe(true);
+  expect(esDoble({ n: 'a', t: 1000 }, 'b', 1200)).toBe(false);
 });
 
-test('Espacio: solo las que van en marcha dan línea; la quieta pierde el destino pasada la gracia', () => {
-  const d = new Map([['a', { x: 5, y: 5, t: 0 }], ['b', { x: 9, y: 9, t: 0 }]]);
-  expect(destinosEnMarcha(d, [b('a', { hace: 'marcha', x: 1, y: 2 }), b('b')], 500)).toEqual([{ desde: expect.objectContaining({ x: 1, y: 2 }), hasta: expect.objectContaining({ x: 5, y: 5 }) }]);
-  expect(d.has('b')).toBe(true);
-  destinosEnMarcha(d, [b('a', { hace: 'marcha' }), b('b')], 2000);
-  expect(d.has('b')).toBe(false);
+test('la cámara sigue el centro de las escuadras que quedan en pie; sin ninguna, no hay centro', () => {
+  const cs = [b('a', { x: 0, y: 0 }), b('b', { x: 10, y: 20 }), b('c', { x: 500, y: 500, estado: 'muerto' })];
+  expect(centroDe(cs, ['a', 'b', 'c'])).toEqual({ x: 5, y: 10 });
+  expect(centroDe(cs, ['c'])).toBeNull();
+  expect(centroDe(cs, [])).toBeNull();
+});
+
+test('Espacio: la ruta entera de cada escuadra en pie con ruta, tramo a tramo; la que no tiene ruta o ha muerto no da línea', () => {
+  const ruta = [{ x: 5, y: 5 }, { x: 9, y: 1 }];
+  expect(tramosDeRuta([b('a', { x: 1, y: 2, ruta }), b('b'), b('c', { estado: 'muerto', ruta })])).toEqual([
+    { desde: expect.objectContaining({ x: 1, y: 2 }), hasta: { x: 5, y: 5 } },
+    { desde: { x: 5, y: 5 }, hasta: { x: 9, y: 1 } },
+  ]);
 });
 
 test('las pestañas: una por grupo con su número y cuántas, y el botón de ociosas solo si las hay', () => {
