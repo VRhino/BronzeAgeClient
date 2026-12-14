@@ -11,13 +11,14 @@
 import { HUECOS, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto, textoDeTipoDeObjeto } from './objetosHeroe';
 import { textoTiempoHasta } from '../mundo/tiempoDeMarcha';
 import type { ProyeccionJugador } from '../apiCliente';
-import { ejecutarComando, radioDeEncuentro, radioDePuerta, radioDeInspeccion, radioDeProteccionMercenarios, tropasReclutables } from '../apiCliente';
+import { ejecutarComando, proyeccionAlInstante, radioDeEncuentro, radioDePuerta, radioDeInspeccion, radioDeProteccionMercenarios, tropasReclutables } from '../apiCliente';
 import { agarre } from './agarre';
 import { RECURSO_NOMBRE } from '../paletas';
 import type { CaravanaAvistada, EjercitoAvistado, InformeDeInspeccion } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
-import { dejarDeSeguir, puedeSeguir, quienSigo, seguirA } from './seguir';
+import { dejarDeSeguir, motivoParaSeguir, puedeSeguir, quienSigo, seguirA } from './seguir';
+import { confirmar } from './dialogo';
 import { miColumna } from './ejercitos';
 import type { FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { nombreDeHeroe } from './nombres';
@@ -50,11 +51,14 @@ export function ajenosBajoElClic(p: ProyeccionJugador, punto: Punto): ObjetoBajo
 // --- Qué se puede hacer ----------------------------------------------------------------------------------------------------------------------
 
 type Accion = 'inspeccionar' | 'perseguir' | 'atacar' | 'soltar' | 'seguir';
-interface Estado { accion: Accion; etiqueta: string; motivo: string }
+/** `peligro`: atacar declara la guerra a esa Facción (el nombre); se confirma antes. */
+export interface Estado { accion: Accion; etiqueta: string; motivo: string; peligro?: string }
 
-interface Objetivo {
+export interface Objetivo {
   tipo: 'ejercito' | 'caravana';
   id: string;
+  /** Cómo se la nombra al seguirla (sin él, su primer héroe). */
+  nombre?: string;
   posicion: Punto;
   faccionId?: string;
   /** Solo columnas. */
@@ -62,18 +66,23 @@ interface Objetivo {
   heroeIds?: string[];
   /** Solo columnas: lo que lleva cada caravana enganchada (qué, nunca cuánto). */
   caravanas?: string[][];
-  /** Solo caravanas: lleva escolta (adjunta a un ejército o con escuadras cedidas). */
-  escoltada?: boolean;
   /** Solo caravanas: va pegada a un ejército avistado, o sea adjunta (entonces se ataca/persigue al ejército). */
   adjunta?: boolean;
-  recursos?: string[];
   teSigue?: boolean;
 }
 
-function aliada(p: ProyeccionJugador, faccionId?: string): boolean {
-  return faccionId !== undefined && (p.relaciones ?? []).some((r) => r.estado === 'activa' && r.tipo === 'alianza'
-    && ((r.faccionAId === faccionId && r.faccionBId === p.faccionId) || (r.faccionBId === faccionId && r.faccionAId === p.faccionId)));
+/** Qué es esa Facción para la tuya, por su relación activa directa (la que mira el motor al atacar). Sin Facción una de las dos, no hay guerra que declarar. */
+export type Relacion = 'tuya' | 'aliada' | 'guerra' | 'vasallaje' | 'neutral' | 'sinFaccion';
+export function relacionCon(p: ProyeccionJugador, faccionId?: string): Relacion {
+  if (!faccionId || !p.faccionId) return 'sinFaccion';
+  if (faccionId === p.faccionId) return 'tuya';
+  const r = (p.relaciones ?? []).find((x) => x.estado === 'activa' && ['alianza', 'guerra', 'vasallaje'].includes(x.tipo)
+    && ((x.faccionAId === faccionId && x.faccionBId === p.faccionId) || (x.faccionBId === faccionId && x.faccionAId === p.faccionId)));
+  return r?.tipo === 'alianza' ? 'aliada' : r?.tipo === 'guerra' ? 'guerra' : r?.tipo === 'vasallaje' ? 'vasallaje' : 'neutral';
 }
+const aliada = (p: ProyeccionJugador, faccionId?: string): boolean => relacionCon(p, faccionId) === 'aliada';
+export const nombreDeFaccion = (p: ProyeccionJugador, faccionId: string): string =>
+  p.facciones.find((f) => f.id === faccionId)?.nombre ?? p.directorioFacciones?.find((f) => f.id === faccionId)?.nombre ?? faccionId;
 
 /** Un héroe ajeno herido no se persigue ni se ataca; una columna con todos sus héroes (a la vista) heridos es intocable (Doc 5.16.4). */
 const heridoAhora = (p: ProyeccionJugador, id: string): boolean => {
@@ -81,7 +90,7 @@ const heridoAhora = (p: ProyeccionJugador, id: string): boolean => {
   return h?.heridoHasta !== undefined && h.heridoHasta > p.instante;
 };
 
-function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
+export function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
   const mi = miColumna(p);
   const d = mi ? distancia(mi.posicionActual, o.posicion) : null;
   const encuentro = radioDeEncuentro();
@@ -96,6 +105,7 @@ function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
     : herido !== null ? `Estás herido (${herido} min): no atacas ni persigues.`
       : o.faccionId === p.faccionId && p.faccionId ? 'No se ataca a los tuyos.'
         : aliada(p, o.faccionId) ? 'No se ataca a un aliado.'
+          : relacionCon(p, o.faccionId) === 'vasallaje' ? 'No se ataca a la propia señora ni a la propia vasalla.'
           : !esCaravana && clase(mi.tipo) !== clase(o.clase) ? 'Un ejército y una columna personal no combaten entre sí: solo se pueden inspeccionar.'
             : !esCaravana && (o.heroeIds ?? []).length > 0 && (o.heroeIds ?? []).every((id) => heridoAhora(p, id)) ? 'Solo lleva héroes heridos: no se la puede tocar.'
               : '';
@@ -116,9 +126,11 @@ function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
   return [
     { accion: 'inspeccionar', etiqueta: 'Inspeccionar', motivo: inspeccionar },
     siguiendo ? { accion: 'soltar', etiqueta: 'Dejar de perseguir', motivo: '' } : { accion: 'perseguir', etiqueta: 'Perseguir', motivo: persigue },
-    { accion: 'atacar', etiqueta: esCaravana ? 'Interceptar' : o.teSigue ? 'Plantar cara' : 'Atacar', motivo: ataca },
-    // seguir (solo cliente): solo columnas, y solo quien decide a dónde va su columna; si no, no sale
-    ...(!esCaravana && mi && puedeSeguir(p) ? [{ accion: 'seguir' as const, etiqueta: quienSigo() === o.id ? 'Dejar de seguir' : 'Seguir', motivo: '' }] : []),
+    // sin guerra con su Facción, atacar la declara (el motor pide `declaraGuerra`, con el arrastre por vasallaje)
+    { accion: 'atacar', etiqueta: esCaravana ? 'Interceptar' : o.teSigue ? 'Plantar cara' : 'Atacar', motivo: ataca, ...(relacionCon(p, o.faccionId) === 'neutral' ? { peligro: nombreDeFaccion(p, o.faccionId!) } : {}) },
+    // seguir (solo cliente): solo quien decide a dónde va su columna; en una columna, si no, no sale; en una caravana sale apagado con su motivo
+    ...(esCaravana ? [{ accion: 'seguir' as const, etiqueta: quienSigo() === o.id ? 'Dejar de seguir' : 'Seguir', motivo: motivoParaSeguir(p) }]
+      : mi && puedeSeguir(p) ? [{ accion: 'seguir' as const, etiqueta: quienSigo() === o.id ? 'Dejar de seguir' : 'Seguir', motivo: '' }] : []),
   ];
 }
 
@@ -164,16 +176,15 @@ function htmlFicha(p: ProyeccionJugador, o: Objetivo, kicker: string, e: Escapar
   const d = mi ? Math.round(distancia(mi.posicionActual, o.posicion)) : null;
   const faccion = o.faccionId ? p.facciones.find((f) => f.id === o.faccionId)?.nombre ?? o.faccionId : 'Sin Facción';
   const acciones = estados(p, o);
-  const botones = acciones.map((a) => `<button class="btn-primary" type="button" data-ajeno="${a.accion}"${a.motivo ? ` disabled title="${e(a.motivo)}"` : ''}>${a.etiqueta}</button>`).join('');
+  const botones = acciones.map((a) => `<button class="btn-primary" type="button" data-ajeno="${a.accion}"${a.peligro ? ` data-peligro="${e(a.peligro)}"` : ''}${a.motivo ? ` disabled title="${e(a.motivo)}"` : ''}>${a.etiqueta}</button>`).join('');
   // Los motivos de una línea se quedan a la vista; todos (también los largos) están en la ayuda y en el `title` de su botón.
   const apagadas = acciones.filter((a) => a.motivo);
   const agrupados = (lista: Estado[]): [string, string][] => [...new Set(lista.map((a) => a.motivo))].map((m) => [lista.filter((a) => a.motivo === m).map((a) => a.etiqueta).join(' y '), m]);
   const motivos = agrupados(apagadas.filter((a) => a.motivo.length <= 70)).map(([etiquetas, m]) => `<p class="mapa-lista-vacia">${etiquetas}: ${e(m)}</p>`).join('')
     + (apagadas.length > 0 ? `<p class="mapa-lista-vacia">Por qué no se puede${ayuda('ajeno:motivos',agrupados(apagadas).map(([etiquetas, m]) => `<strong>${etiquetas}</strong>: ${e(m)}`).join('<br>'), 'Por qué no se puede')}</p>` : '');
   const heroes = (o.heroeIds ?? []).length > 0 ? `<strong class="heroe-sub">Héroes que van</strong><div class="mapa-lista">${o.heroeIds!.map((id) => htmlHeroe(p, id, e)).join('')}</div>` : '';
-  const datos = o.tipo === 'ejercito'
-    ? `<div><span>Héroes</span><strong>${(o.heroeIds ?? []).length}</strong></div>${htmlCaravanasDeColumna(o.caravanas ?? [], e)}`
-    : `<div><span>Escolta</span><strong>${o.escoltada ? 'Sí' : 'No'}</strong></div><div><span>Lleva</span><strong>${o.recursos?.map((r) => e(RECURSO_NOMBRE[r] ?? r)).join(', ') || 'nada'}</strong></div>`;
+  // solo columnas: la caravana ajena tiene su carta (`ui/fichaCaravana.ts`)
+  const datos = `<div><span>Héroes</span><strong>${(o.heroeIds ?? []).length}</strong></div>${htmlCaravanasDeColumna(o.caravanas ?? [], e)}`;
   const persecucion = o.teSigue
     ? `<p class="faction-error">⚠ Va tras tu columna.${ayuda('ajeno:persecucion', `Puedes huir —marcha a otro sitio: si eres más rápido no te alcanza, y entrar en una plaza o campamento la suelta— o plantarle cara con «Plantar cara» cuando esté a ${radioDeEncuentro()}.`)}</p>`
     : '';
@@ -202,17 +213,19 @@ const deColumna = (p: ProyeccionJugador, x: EjercitoAvistado): Objetivo => ({
   caravanas: x.caravanasAdjuntasIds.map((id) => (p.caravanasAvistadas ?? []).find((c) => c.id === id)?.recursos ?? []),
 });
 // Adjunta = viaja pegada a un ejército avistado (misma posición): `escoltada` también es true con escolta cedida, que sí se puede perseguir e interceptar.
-const deCaravana = (p: ProyeccionJugador, c: CaravanaAvistada): Objetivo => ({ tipo: 'caravana', id: c.id, posicion: c.posicionActual, faccionId: c.faccionId, escoltada: c.escoltada, recursos: c.recursos,
+export const deCaravana = (p: ProyeccionJugador, c: CaravanaAvistada): Objetivo => ({ tipo: 'caravana', id: c.id, posicion: c.posicionActual, faccionId: c.faccionId,
   adjunta: (p.ejercitosAvistados ?? []).some((x) => x.caravanasAdjuntasIds.includes(c.id)) || (c.escoltada && (p.ejercitosAvistados ?? []).some((x) => distancia(x.posicionActual, c.posicionActual) < 0.5)) });
 
-function cablear(cont: HTMLElement, o: Objetivo, heroeId: string, ctx: Parameters<NonNullable<FichaMapaExtra['cablear']>>[3]): void {
+/** Las acciones de la ficha (`data-ajeno`): las de la columna ajena y las de la carta de la caravana. */
+export function cablear(cont: HTMLElement, o: Objetivo, heroeId: string, ctx: Parameters<NonNullable<FichaMapaExtra['cablear']>>[3]): void {
   cont.querySelectorAll<HTMLButtonElement>('[data-ajeno]').forEach((boton) => boton.addEventListener('click', async () => {
     const accion = boton.dataset.ajeno as Accion;
     if (accion === 'seguir') {
       if (quienSigo() === o.id) dejarDeSeguir();
       else {
-        const nombre = o.heroeIds?.[0] ? nombreDeHeroe(estadoCliente.proyeccionUltima!, o.heroeIds[0]) : 'la columna';
-        seguirA(o.id, nombre, () => estadoCliente.proyeccionUltima, async (punto) => {
+        const nombre = o.nombre ?? (o.heroeIds?.[0] ? nombreDeHeroe(estadoCliente.proyeccionUltima!, o.heroeIds[0]) : 'la columna');
+        // a donde está AHORA (lo que pinta el mapa): entre sondeos lo que marcha sigue su plan y la última proyección se queda atrás
+        seguirA(o.id, nombre, () => proyeccionAlInstante() ?? estadoCliente.proyeccionUltima, async (punto) => {
           const r = await ejecutarComando(estadoCliente.gameIdActivo, 'marcharA', { heroeId, objetivo: { tipo: 'punto', punto } });
           return r.resultado.ok;
         }, ctx.aviso, radioDePuerta);
@@ -220,11 +233,15 @@ function cablear(cont: HTMLElement, o: Objetivo, heroeId: string, ctx: Parameter
       ctx.repintar();
       return;
     }
+    // sin guerra, atacar la declara: se confirma antes (Víctor 2026-12-14, como en Diplomacia)
+    const peligro = accion === 'atacar' ? boton.dataset.peligro : undefined;
+    if (peligro && !await confirmar(`${o.tipo === 'caravana' ? 'Interceptar su caravana' : 'Atacar su columna'} es declararles la guerra, y con ellos a su señor y a sus vasallos. Solo termina con la paz de las dos Facciones.`,
+      { titulo: `¿Declarar la guerra a ${peligro}?`, aceptar: o.tipo === 'caravana' ? 'Declarar la guerra e interceptar' : 'Declarar la guerra y atacar', peligro: true })) return;
     // otra orden de movimiento del jugador corta el seguimiento
     if (accion === 'perseguir' || accion === 'atacar') dejarDeSeguir();
     const objetivo = { tipo: o.tipo, id: o.id };
     boton.disabled = true;
-    const { error, datos } = await ctx.ejecutarConDatos(accion === 'soltar' ? 'dejarDePerseguir' : accion, accion === 'soltar' ? { heroeId } : { heroeId, objetivo });
+    const { error, datos } = await ctx.ejecutarConDatos(accion === 'soltar' ? 'dejarDePerseguir' : accion, accion === 'soltar' ? { heroeId } : { heroeId, objetivo, ...(peligro ? { declaraGuerra: true } : {}) });
     if (error) {
       boton.disabled = false;
       const el = cont.querySelector<HTMLElement>('#mapa-seleccion-error');
@@ -244,11 +261,4 @@ export const FICHA_COLUMNA_AJENA: FichaMapaExtra = {
   buscar: (p, id) => (p.ejercitosAvistados ?? []).find((x) => x.id === id),
   html: (p, x: EjercitoAvistado, c) => htmlFicha(p, deColumna(p, x), clase(x.tipo) === 'ejercito' ? 'Ejército ajeno' : 'Columna personal ajena', c.escapar),
   cablear: (cont, p, x: EjercitoAvistado, c) => cablear(cont, deColumna(p, x), p.heroeId, c),
-};
-
-export const FICHA_CARAVANA_AJENA: FichaMapaExtra = {
-  tipo: 'caravanaAjena',
-  buscar: (p, id) => (p.caravanasAvistadas ?? []).find((x) => x.id === id),
-  html: (p, x: CaravanaAvistada, c) => htmlFicha(p, deCaravana(p, x), 'Caravana ajena', c.escapar),
-  cablear: (cont, p, x: CaravanaAvistada, c) => cablear(cont, deCaravana(p, x), p.heroeId, c),
 };

@@ -2,6 +2,7 @@
 // Se corta si el jugador lo apaga o da otra orden de movimiento, si el objetivo se pierde de vista o si tu columna ya no está en el mapa.
 import type { ProyeccionJugador } from '../apiCliente';
 import { miColumna } from './ejercitos';
+import { caravanaEnElMapa } from '../mundo/caravanas';
 
 type Punto = { x: number; y: number };
 /** Cuánto ha de moverse el objetivo desde la última orden para repetirla (unidades del mapa). */
@@ -10,17 +11,19 @@ export const UMBRAL_SEGUIR = 0.5;
 export interface Seguimiento { id: string; nombre: string; ultimaOrden: Punto | null }
 export type PasoSeguir = { accion: 'parar' } | { accion: 'nada' } | { accion: 'marchar'; punto: Punto };
 
-/** Solo la columna personal o el Líder de un ejército decide a dónde va; una formación no se mueve. */
-export function puedeSeguir(p: ProyeccionJugador): boolean {
+/** Por qué no puedes seguir a nadie (vacío = puedes): solo la columna personal o el Líder de un ejército decide a dónde va; una formación no se mueve. */
+export function motivoParaSeguir(p: ProyeccionJugador): string {
   const mi = miColumna(p);
-  return mi !== undefined && !mi.formacion && (mi.tipo !== 'ejercito' || mi.liderId === p.heroeId);
+  return !mi ? 'Sal al mundo con tu columna.' : mi.formacion ? 'Tu formación espera a ser ejército: no se mueve.'
+    : mi.tipo === 'ejercito' && mi.liderId !== p.heroeId ? 'Solo el Líder decide a dónde va el ejército.' : '';
 }
+export const puedeSeguir = (p: ProyeccionJugador): boolean => motivoParaSeguir(p) === '';
 
 /** Qué hace el tick: parar (objetivo perdido o columna fuera del mapa), nada (ya a la puerta, o el objetivo apenas se movió) o marchar a su posición. */
 export function pasoDeSeguir(p: ProyeccionJugador, s: Seguimiento, radioPuerta: number): PasoSeguir {
   const mi = miColumna(p);
-  // ajena (avistada) o de tu Facción
-  const objetivo = [...(p.ejercitosAvistados ?? []), ...p.ejercitos].find((x) => x.id === s.id);
+  // columna o caravana, ajena (avistada) o de tu Facción; tu caravana, mientras esté suelta en el mapa
+  const objetivo = [...(p.ejercitosAvistados ?? []), ...p.ejercitos, ...(p.caravanasAvistadas ?? []), ...p.caravanas.filter(caravanaEnElMapa)].find((x) => x.id === s.id);
   if (!mi || !objetivo || !puedeSeguir(p)) return { accion: 'parar' };
   const punto = objetivo.posicionActual;
   if (Math.hypot(mi.posicionActual.x - punto.x, mi.posicionActual.y - punto.y) <= radioPuerta) return { accion: 'nada' };

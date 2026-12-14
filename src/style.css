@@ -1294,6 +1294,41 @@ pre#proyeccion {
   flex: 1 1 40%;
 }
 
+/* La carta de una caravana al tocarla en el mundo (`ui/fichaCaravana.ts`, maqueta A de Víctor 2026-12-14): placa de bronce con greca en vez del cristal. */
+.mapa-seleccion:has(> .cv) { padding: 0; gap: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.cv { padding: 14px 16px 0; color: var(--text-primary); font: 500 13px Inter, system-ui, sans-serif; }
+.cv-cab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding-right: 18px; }
+.cv-cab h3 { margin: 0; font: 700 20px var(--fuente-titulo); color: var(--oro-claro); }
+.cv-cab small { display: block; font-size: 12px; color: var(--text-secondary); }
+.cv-escudo { display: flex; flex: none; filter: drop-shadow(0 2px 3px #000a); }
+.cv-rel { display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; font: 700 11px var(--fuente-titulo); letter-spacing: 0.1em; text-transform: uppercase; }
+.cv-rel.tuya { background: #3a2c12; color: #f1d49a; box-shadow: inset 0 0 0 1px #a9793f; }
+.cv-rel.neutral { background: #2a2620; color: #d9c9a8; box-shadow: inset 0 0 0 1px #7a6a50; }
+.cv-rel.guerra { background: #3a140e; color: #f0a594; box-shadow: inset 0 0 0 1px #8a3020; }
+.cv-rel.aliada { background: #1d3a2e; color: #bfe8d8; box-shadow: inset 0 0 0 1px #3f7a6a; }
+.cv-greca { height: 9px; margin: 10px -16px 0; border-top: 1px solid #a9793f; border-bottom: 1px solid #a9793f; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E") repeat-x left center / auto 8px, #2f5a52; }
+.cv-cuerpo { display: flex; flex-direction: column; padding-top: 4px; }
+.cv-fila { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(169, 121, 63, 0.22); }
+.cv-fila .vn-fichas { margin: 0; }
+.cv-et { flex: none; width: 74px; font: 700 11px var(--fuente-titulo); letter-spacing: 0.12em; text-transform: uppercase; color: var(--oro); }
+.cv-escolta { display: flex; flex-direction: column; gap: 3px; }
+.cv-esc { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.cv-esc small, .cv-gris { color: var(--text-muted); font-weight: 500; font-size: 11.5px; }
+.cv-carros { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cv-informe { margin-top: 8px; padding: 7px 10px; border-left: 3px solid #a9793f; background: rgba(169, 121, 63, 0.12); font-size: 12px; color: var(--text-secondary); }
+.cv-informe .mapa-lista-vacia { margin: 2px 0 0; }
+.cv-nota { margin: 8px 0 0; font-size: 12px; color: var(--text-secondary); }
+.cv-motivo { margin: 8px 0 0; font-size: 12px; color: #f0a594; }
+.cv-motivo:empty { display: none; }
+.cv-secs { display: flex; gap: 8px; margin-top: 12px; }
+.cv-sec { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; border: 0; border-radius: 2px; background: linear-gradient(180deg, #3a2a18, #1d140c); box-shadow: inset 0 0 0 1px #a9793f, inset 0 1px 0 rgba(241, 220, 174, 0.2); color: #fff2c0; font: 700 14px var(--fuente-titulo); cursor: pointer; }
+.cv-sec:hover:not(:disabled) { color: #fff; box-shadow: inset 0 0 0 1px #d8a85a, inset 0 0 12px #ffd24a33; }
+.cv-sec:disabled { filter: grayscale(0.7) brightness(0.65); cursor: not-allowed; }
+.cv .vn-pie-placa { margin-top: 12px; }
+.cv .vn-pie-placa[data-peligro] { border-top-color: #c8402f; }
+.cv .vn-pie-placa span:last-of-type { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.cv-peligro { display: block; font: 600 11px Inter, system-ui, sans-serif; color: #f0a594; letter-spacing: 0; }
+
 .mapa-aviso {
   /* Abajo a la izquierda: en el centro quedaba debajo de la barra de víveres y no se veía. */
   position: absolute;
@@ -2924,6 +2959,35 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .mapa-eleccion { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: min(560px, calc(100% - 32px)); padding: 8px 14px; background: rgba(20, 16, 12, 0.92); border: 1px solid var(--oro); border-radius: 4px; color: var(--pergamino); font-size: 0.85rem; text-align: center; }
 .mapa-eleccion .faction-error:empty { display: none; }
 .mapa-interior:has(.mapa-eleccion) canvas { cursor: crosshair; }
+.eleccion-carta { position: absolute; z-index: 5; width: 340px; max-width: calc(100% - 16px); }
+/* La carta de la aldea en el sitio tocado (punto 7, 0.266.4): el pergamino de los contratos (`.orden-detalle`, con sus varillas) junto al punto. */
+.carta-aldea { margin: 8px 0; padding: 22px 24px 18px; font: 600 13px Inter, system-ui, sans-serif; }
+.carta-aldea .contrato-titulo { margin-bottom: 8px; }
+.carta-aldea-cab { display: flex; align-items: center; gap: 10px; }
+.carta-aldea-cab h3 { margin: 0; font: 700 18px var(--fuente-titulo); color: #2a1606; letter-spacing: 0.02em; }
+.carta-aldea-cab small { display: block; font: 500 12px Inter, system-ui, sans-serif; color: #6a4a24; }
+.carta-aldea-ico { font-size: 28px; line-height: 1; filter: sepia(0.5); }
+.carta-aldea-fila { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(90, 60, 20, 0.3); }
+.carta-aldea-fila:last-of-type { border-bottom: 0; }
+.carta-aldea-fila > span:not([class]) { white-space: nowrap; }
+.carta-aldea-fila small { font-weight: 500; color: #6a4a24; }
+.carta-aldea-et { flex: none; width: 74px; font: 700 11px var(--fuente-titulo); letter-spacing: 0.12em; text-transform: uppercase; color: #7a5418; }
+.carta-aldea-num { min-width: 38px; text-align: right; font: 800 16px var(--fuente-titulo); color: #2a1606; }
+.carta-aldea-tierra { position: relative; flex: 1; height: 14px; border: 1.5px solid #5e4520; border-radius: 1px; background: rgba(90, 60, 20, 0.18); box-shadow: inset 0 1px 2px rgba(60, 35, 10, 0.4); }
+.carta-aldea-tierra b { position: absolute; inset: 0; }
+.carta-aldea-tierra i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #2a1606; opacity: 0.6; }
+.carta-aldea-tierra em { position: absolute; top: -9px; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #2a1606; transform: translateX(-6px); }
+.carta-aldea-fichas { display: flex; flex-wrap: wrap; gap: 6px; }
+.carta-aldea-ficha { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid rgba(90, 60, 20, 0.5); border-radius: 2px; font-weight: 700; color: #2a1606; }
+.carta-aldea-ficha small { font-weight: 500; }
+.carta-aldea-ficha.falta { border-color: #8a1a10; color: #8a1a10; }
+.carta-aldea-motivo { margin: 6px 0; padding: 7px 10px; border-left: 3px solid #8a1a10; background: rgba(138, 26, 16, 0.1); font-weight: 700; color: #7a1a10; }
+.carta-aldea-motivo small { display: block; margin-top: 2px; font-weight: 500; color: #6a3a24; }
+.carta-aldea-botones { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.carta-aldea-colocar { flex: 1; min-height: 44px; border: 1.5px solid #5e4520; border-radius: 3px; background: linear-gradient(180deg, #6b4a29, #3a2410); color: #f4e6c4; font: 700 14px var(--fuente-titulo); letter-spacing: 0.04em; box-shadow: 0 2px 4px rgba(60, 35, 10, 0.4), inset 0 1px 0 rgba(255, 240, 200, 0.2); cursor: pointer; }
+.carta-aldea-colocar:hover { color: #fff; }
+.carta-aldea-otro { min-height: 44px; padding: 6px 4px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; font: 700 13px Inter, system-ui, sans-serif; color: #5a3a18; cursor: pointer; }
+.carta-aldea-otro:hover { color: #2a1606; }
 
 /* Subida de nivel: entre las pestañas de edificio y las subpestañas del Centro urbano. */
 .asent-ascenso { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; padding: 8px 0 10px; border-bottom: 1px solid var(--bronce-osc); }

@@ -54,7 +54,7 @@ describe('el contrato llega al cliente', () => {
     ]);
     foto(AmbitoTipo.AMBITO_HEROE, 'heroe-1', [
       { cuerpo: { case: 'heroe', value: { id: 'heroe-1', displayName: 'V', faccionId: 'f-1' } } },
-      { cuerpo: { case: 'caravana', value: { id: 'car-1', origenId: 'as-1', protegidaHastaMs: 5_000n } } },
+      { cuerpo: { case: 'caravana', value: { id: 'car-1', origenAsentamientoId: 'as-1', protegidaHastaMs: 5_000n } } },
     ]);
     const p = proyectar({ almacen, bienvenida: { heroeId: 'heroe-1', faccionId: 'f-1' } as never, ahora: 0, gameId: 'x', mapaId: 'm' }) as ProyeccionJugador;
     expect(p.campamentosBandidos.map((c) => [c.id, c.origen])).toEqual([['band-1', 'descontento'], ['band-2', 'fundacional'], ['band-3', 'exterior']]);
@@ -86,10 +86,10 @@ describe('Orden: «Qué está pasando»', () => {
     expect(h).toContain('Con el orden por debajo de −70 se admiten hasta 6.');
   });
 
-  test('sin campamentos y con orden sano: 0 de 0, sin fichas y sin la palabra «objetivo»', () => {
+  test('sin campamentos ni incidentes: «Todo en orden», sin cuentas ni fichas y sin la palabra «objetivo»', () => {
     const h = htmlPestanaOrden(plaza({ efectivo: -5, hacia: -5, sinIncidentes: -5, estado: 'tension' }), e);
-    expect(h).toContain('<b>0 de 0</b>');
-    expect(h).toContain('Con este orden no aparecen campamentos de descontento.');
+    expect(h).toContain('<b>Todo en orden</b>');
+    expect(h).not.toContain(' de 0</b>');
     expect(h).not.toContain('ord-camp"');
     expect(h.toLowerCase()).not.toContain('objetivo');
   });
