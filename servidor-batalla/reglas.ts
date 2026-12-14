@@ -6,7 +6,7 @@
 import { formaDe } from '../src/batalla/formasDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
-import { buscarCamino, enRecta, FRENA, sueloEn } from './camino';
+import { buscarCamino, enRecta } from './camino';
 import { pensarIa } from './ia';
 import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 
@@ -67,6 +67,8 @@ export interface Bloque {
   permitidas: string[];
   /** Los segundos que le quedan de cambiar de formación: recibe un 25 % más de daño. */
   cambiando?: number;
+  /** Pasando en columna por un paso más estrecho que su frente: las columnas que recupera al salir. */
+  estrecho?: number;
   soldados: number;
   iniciales: number;
   /** El daño recibido que aún no llega a una baja. */
@@ -135,7 +137,7 @@ export interface Batalla {
   /** Hacia dónde huye cada bando (unitario): hacia el borde de detrás de su placa. */
   huida: Record<Lado, P>;
   /** Lo que no se pisa (§3.1): el agua honda, el acantilado y las casas del campo del servidor, por celdas de `celda` m desde la esquina (−lado/2,
-   * −lado/2): `SUELO` (1, no se pisa; 2, frena: cercas y empalizadas). Sin rejilla, todo se pisa. */
+   * −lado/2): `SUELO` (1, no se pisa). Sin rejilla, todo se pisa. */
   noSePisa?: Rejilla;
   /** Los puntos de suministro (como los de Conquest): curan los heridos y reponen la munición de los bloques de su dueño, y se conquistan. */
   suministros?: Suministro[];
@@ -200,18 +202,15 @@ export function pisable(batalla: Batalla, p: P): boolean {
   return i < 0 || j < 0 || i >= r.n || j >= r.n || r.celdas[j * r.n + i] !== SUELO.noSePisa;
 }
 
-/** Lo que anda en `p` por lo que pisa: dentro de una cerca, `FRENA`. */
-const freno = (batalla: Batalla, p: P) => (batalla.noSePisa && sueloEn(batalla.noSePisa, p) === SUELO.frena ? FRENA : 1);
-
 /** Adónde apunta ahora `q` (un bloque o un carro) camino de `destino`: al siguiente punto de su camino, o al destino si lo ve en línea recta. El
- * camino se busca al cambiar de destino (más de dos celdas); en línea recta sin nada que frene, sin buscar. */
+ * camino se busca al cambiar de destino (más de dos celdas); si se ve en línea recta, sin buscar. */
 // shortcut: un destino que se mueve poco (un enemigo al que se persigue) no se rebusca hasta que se aleja dos celdas; si da vueltas raras persiguiendo, rebuscar cada pocos segundos
 function haciaPorCamino(batalla: Batalla, q: { x: number; y: number; ruta?: Ruta }, destino: P): P {
   const r = batalla.noSePisa;
   if (!r) return destino;
   if (q.ruta) q.ruta.nuevo = false;
   if (!q.ruta || Math.hypot(q.ruta.hacia.x - destino.x, q.ruta.hacia.y - destino.y) > 2 * r.celda) {
-    const camino = enRecta(r, q, destino) === 0 ? [] : (buscarCamino(r, q, destino, batalla.jugable / 2 + 2 * r.celda) ?? []);
+    const camino = enRecta(r, q, destino) ? [] : (buscarCamino(r, q, destino, batalla.jugable / 2 + 2 * r.celda) ?? []);
     q.ruta = { hacia: { x: destino.x, y: destino.y }, puntos: camino.slice(0, -1), nuevo: true };
   }
   const ps = q.ruta.puntos;
@@ -518,6 +517,7 @@ export function ponerFormacion(b: Bloque, formacion: string): void {
   b.formacion = formacion;
   b.columnas = columnasPara(b.tropa.id, formacion, b.soldados);
   b.cambiando = REGLAS.cambio.dura;
+  b.estrecho = undefined;
 }
 
 /** Los puntos como mucho de la cola de órdenes de un bloque (§3.14). */
@@ -528,7 +528,7 @@ const parar = (b: Bloque): void => void ([b.orden, b.cola] = [{ quieto: true }, 
 
 /** Rehacer el frente con un trazo cuesta como cambiar de formación (Víctor, 2026-12-14): 3 s recibiendo más daño. El mismo frente, nada. */
 const rehacerFrente = (b: Bloque, o: OrdenDeBloque): void => {
-  if ('mover' in o && o.columnas && o.columnas !== b.columnas) [b.columnas, b.cambiando] = [o.columnas, REGLAS.cambio.dura];
+  if ('mover' in o && o.columnas && o.columnas !== b.columnas) [b.columnas, b.cambiando, b.estrecho] = [o.columnas, REGLAS.cambio.dura, undefined];
 };
 
 /** Su orden acabó (llegó, o ya no hay a quién atacar): sigue la siguiente de la cola, o se queda quieto. Un ataque que empieza así guarda su puesto (Guardia). */
@@ -614,19 +614,36 @@ function replegar(batalla: Batalla, b: Bloque, velocidad: number, dt: number): b
     if (d <= dm) [amenaza, dm] = [e, d];
   }
   if (!amenaza) return false;
-  const dx = b.x - amenaza.x, dy = b.y - amenaza.y, n = Math.hypot(dx, dy) || 1, limite = batalla.jugable / 2 - 1, v = velocidad * freno(batalla, b);
+  const dx = b.x - amenaza.x, dy = b.y - amenaza.y, n = Math.hypot(dx, dy) || 1, limite = batalla.jugable / 2 - 1, v = velocidad;
   const siguiente = { x: b.x + (dx / n) * v * dt, y: b.y + (dy / n) * v * dt };
   if (!pisable(batalla, siguiente) || Math.abs(siguiente.x) > limite || Math.abs(siguiente.y) > limite) return false;
   [b.x, b.y] = [siguiente.x, siguiente.y];
   return true;
 }
 
-/** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt` (dentro de una cerca, menos), girando a su ritmo; devuelve si ya
+/** El ancho libre (m) en `p` de través a `n` (unitario): el doble de lo que hay hasta lo que no se pisa por el lado más cercano, mirando hasta
+ * `hasta` m por cada lado. */
+function anchoLibre(batalla: Batalla, p: P, n: P, hasta: number): number {
+  for (let s = 1; s <= hasta; s++) if (!pisable(batalla, { x: p.x + n.x * s, y: p.y + n.y * s }) || !pisable(batalla, { x: p.x - n.x * s, y: p.y - n.y * s })) return 2 * (s - 1);
+  return 2 * hasta;
+}
+
+/** Por un paso más estrecho que su frente (una calle entre casas, la entrada de la cerca, la puerta de una empalizada), `b` se pone en columna
+ * para caber, mirando 4 m por delante y por detrás; al salir recupera su frente, sola (Víctor, 2026-12-14). Sin el coste de cambiar de
+ * formación: es marchar, no formar. */
+function porElPaso(batalla: Batalla, b: Bloque, u: P): void {
+  const { lateral } = colocacion(b.tropa.id, b.formacion), quiere = b.estrecho ?? b.columnas, n = { x: -u.y, y: u.x };
+  const libre = Math.min(...[-4, 0, 4].map((a) => anchoLibre(batalla, { x: b.x + u.x * a, y: b.y + u.y * a }, n, (quiere * lateral) / 2)));
+  const caben = Math.max(1, Math.min(quiere, Math.floor(libre / lateral)));
+  if (caben !== b.columnas) [b.columnas, b.estrecho] = [caben, caben < quiere ? quiere : undefined];
+}
+
+/** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya
  * llegó o si no hay camino (se para ante lo que no se pisa: su centro no entra). Corriendo, apunta lo corrido. */
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
   if (Math.hypot(destino.x - b.x, destino.y - b.y) < 0.01) return true;
   const meta = haciaPorCamino(batalla, b, destino), dx = meta.x - b.x, dy = meta.y - b.y, d = Math.hypot(dx, dy) || 0.01;
-  velocidad *= freno(batalla, b);
+  if (batalla.noSePisa) porElPaso(batalla, b, { x: dx / d, y: dy / d });
   const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
   let delta = Math.atan2(dy, dx) - b.rumbo;
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
@@ -833,7 +850,7 @@ function carrear(batalla: Batalla, c: Carro, dt: number): void {
   if (!c.destino && !batalla.bloques.some((b) => b.lado === c.dueno && 'humano' in b.mando && enCampo(b))) c.destino = llegada;
   if (c.destino) {
     // por su camino, como los bloques; sin camino, se para
-    const meta = haciaPorCamino(batalla, c, c.destino), v = r.velocidad * freno(batalla, c);
+    const meta = haciaPorCamino(batalla, c, c.destino), v = r.velocidad;
     const dx = meta.x - c.x, dy = meta.y - c.y, d = Math.hypot(dx, dy), k = Math.min(d, v * dt) / (d || 1);
     const siguiente = { x: c.x + dx * k, y: c.y + dy * k };
     if (!pisable(batalla, siguiente)) c.ruta = undefined;

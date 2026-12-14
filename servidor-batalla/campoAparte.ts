@@ -12,7 +12,7 @@ export interface CampoDelServidor {
   tipo: string;
   spawns: NonNullable<ReturnType<typeof campoDelTicket>['spawns']> | null;
   jugable: number;
-  /** Lo que no se pisa (agua honda, acantilados y las casas de un pueblo) y lo que frena (su cerca y las empalizadas), por celda de zonas (`SUELO`). */
+  /** Lo que no se pisa (agua honda, acantilados, y las casas, la cerca y las empalizadas de un pueblo), por celda de zonas (`SUELO`). */
   noSePisa: Rejilla;
 }
 
