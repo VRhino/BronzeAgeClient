@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.8] — 2026-12-14 · Batallas de pueblo: el defensor sale a por los rebeldes · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En la ocupación, cuando tus banderas no corren peligro, las escuadras de reserva que lleva el ordenador salen a por los rebeldes que quedan. Si a los rebeldes solo les quedan arqueros u honderos, salen todas a por ellos, así que la batalla acaba con los rebeldes vencidos en vez de por tiempo.
+
+`servidor-batalla/ia.ts` (`repartir`): contra bloques `rebeldes-`, la reserva del defensor sin banderas en peligro va libre, y sin rebeldes de cuerpo a cuerpo no deja Guardia. `pruebas/batallaIaFin.test.ts`
+ya no deja pasar el plazo en la ocupación (acaba por aniquilación). Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.8.
+
 ## [0.268.7] — 2026-12-14 · Batallas de pueblo: la cerca y las empalizadas no se cruzan, y las escuadras pasan en columna · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:

@@ -422,7 +422,8 @@ sin fuerza que solo puede retirarse.
   - **El plan del bando.** Con **banderas**: cada bando deja una escuadra de cuerpo a cuerpo en Guardia en cada bandera suya (la más cercana a ella; el
     atacante, que solo tiene la base, deja siempre al menos una libre para atacar). El atacante va a por la bandera del defensor sin tomar y sin
     bloquear más cercana, y a por la base en cuanto se desbloquea. La reserva del defensor acude a la bandera que le toman o ha perdido, y si no hay
-    ninguna, espera y reacciona a 40 m. Con **carros** (caravana y saqueo): quien tiene carros escolta el más cercano, en Guardia y atacando a quien lo
+    ninguna, espera y reacciona a 40 m; contra **rebeldes** (ocupación), sale a por los que quedan, y cuando a los rebeldes solo les quedan
+    tiradores, salen también los de la Guardia, para acabar aniquilándolos (cliente 0.268.8, Víctor 2026-12-14). Con **carros** (caravana y saqueo): quien tiene carros escolta el más cercano, en Guardia y atacando a quien lo
     toma; quien no los tiene, o los asalta, va a por los carros del otro. La IA no mueve carros: los de un bando sin humanos los lleva solo el motor
     (§3.10.1). En **campo abierto** y en lo que quede sin tarea, a por el enemigo más cercano.
   - **Cuerpo a cuerpo:** va delante de sus tiradores; ataca andando y, a menos de 40 m del enemigo, corriendo (carga); acude a quien ataca a sus tiradores
