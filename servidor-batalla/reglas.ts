@@ -4,7 +4,7 @@
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
-import type { EstadoBloque, Hace, Lado, Razon, Rect } from './protocolo';
+import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 
 export interface PorTipo {
   perforante: number;
@@ -42,7 +42,7 @@ interface P {
 /** Quién decide las órdenes del bloque: un humano (sus órdenes; si no está, se queda quieto y devuelve los golpes) o la IA de §3.8. */
 export type Mando = { humano: string } | { ia: 'defensor' | 'atacante' };
 
-export type OrdenDeBloque = { quieto: true } | { mover: P; correr?: boolean } | { atacar: string; correr?: boolean } | { retirada: true };
+export type OrdenDeBloque = { quieto: true } | { mover: P; correr?: boolean } | { atacar: string; correr?: boolean; cuerpo?: boolean } | { retirada: true };
 
 export interface Bloque {
   id: string;
@@ -95,6 +95,14 @@ export interface Bloque {
   sinFuerza?: boolean;
   /** El héroe del que es la escuadra (`heroeId` del ticket); sin él, de nadie (bandidos, escolta de una caravana). */
   de?: string;
+  /** Los modos de comportamiento (`MODOS`), de las escuadras de un humano; sin tocar, el de siempre: sin guardia, sin escaramuza y disparando a voluntad. */
+  guardia?: boolean;
+  escaramuza?: boolean;
+  sinVoluntad?: boolean;
+  /** Donde estaba al mandarle atacar: en guardia, no persigue a más de `REGLAS.guardia.radio` de aquí, y al acabar vuelve. */
+  puesto?: P;
+  /** Se está apartando del cuerpo a cuerpo (escaramuza) en este paso: no dispara. */
+  replegando?: boolean;
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
 }
@@ -187,6 +195,9 @@ export const REGLAS = {
   vacilante: 0.85,
   moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
+  // los modos de comportamiento (Víctor, 2026-12-14), por ajustar jugando: hasta dónde persigue una escuadra en guardia y a qué distancia del cuerpo a cuerpo se aparta una en escaramuza
+  guardia: { radio: 30 },
+  escaramuza: { radio: 20 },
   correr: 2.2,
   despliegue: { ancho: 120, fondo: 60 },
   cambio: { dura: 3, dano: 1.25 },
@@ -333,11 +344,14 @@ export function enAbanico(a: Bloque, e: P): boolean {
   return delante >= 0 && Math.abs(lado) <= frente(a) / 2 + delante * Math.tan(APERTURA);
 }
 
-/** A quién dispara `a` (que no está trabado ni andando), dentro de su abanico: al que le mandaron atacar si está a su alcance; si no, al más cercano. */
+/** A quién dispara `a` (que no está trabado ni andando), dentro de su abanico: al que le mandaron atacar si está a su alcance; si no, al más cercano (a voluntad). */
 export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
-  if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden) return null;
+  if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden || a.replegando) return null;
+  // Alt+clic derecho: va al contacto en vez de tirar
+  if ('atacar' in a.orden && a.orden.cuerpo) return null;
   const alcance = a.tropa.combate.alcance, orden = 'atacar' in a.orden ? batalla.bloques.find((x) => x.id === (a.orden as { atacar: string }).atacar) : undefined;
   if (orden && activo(orden) && enAbanico(a, orden) && cerca(a, orden, alcance)) return orden;
+  if (a.sinVoluntad) return null;
   let mejor: Bloque | null = null, dm = alcance;
   for (const e of batalla.bloques) {
     if (e.lado === a.lado || !enCampo(e) || lejos(a, e, dm) || !enAbanico(a, e)) continue;
@@ -377,7 +391,7 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado';
+export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -428,11 +442,26 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
     const o = batalla.bloques.find((x) => x.id === orden.atacar);
     if (!o || o.lado === b.lado || !enCampo(o)) return 'no_existe';
   }
+  if ('atacar' in orden && !('atacar' in b.orden)) b.puesto = { x: b.x, y: b.y };
   b.orden = orden;
   b.ignorar = trabados(batalla, b).map((e) => e.id);
   // salir de un choque (no seguir atacando al mismo) cuesta 3 s de golpes por la espalda
   const sale = b.ignorar.length > 0 && !('quieto' in orden) && !('atacar' in orden && b.ignorar.includes(orden.atacar));
   b.desengancha = sale ? REGLAS.desenganche.dura : 0;
+  return null;
+}
+
+/** Enciende o apaga un modo de comportamiento de un bloque de `heroe`: Guardia, de cualquiera; Escaramuza y Disparar a voluntad, de las de tiro. */
+export function ponerModo(batalla: Batalla, heroe: string, id: string, modo: Modo, encender: boolean): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (b.sinFuerza) return 'solo_retirada';
+  if (!MODOS.includes(modo) || typeof encender !== 'boolean' || (modo !== 'guardia' && !esDeTiro(b.tropa))) return 'modo_no_permitido';
+  if (modo === 'guardia') b.guardia = encender;
+  else if (modo === 'escaramuza') b.escaramuza = encender;
+  else b.sinVoluntad = !encender;
   return null;
 }
 
@@ -476,6 +505,25 @@ function pensar(batalla: Batalla, b: Bloque): void {
   if (mejor) b.orden = { atacar: mejor.id, correr: true };
 }
 
+/** Escaramuza: si el cuerpo a cuerpo enemigo (en pie y sin estar ya trabado con él) se les acerca a menos de `REGLAS.escaramuza.radio`, `b` retrocede, sin
+ * girar, a la carrera; devuelve si se movió. */
+// shortcut: retrocede en línea recta sin girar ni mirar a otros enemigos, y contra el borde o el agua se queda quieta y tira; con una huida con rumbo si jugando se queda acorralada
+function replegar(batalla: Batalla, b: Bloque, velocidad: number, dt: number): boolean {
+  if (trabados(batalla, b).length) return false;
+  let amenaza: Bloque | null = null, dm = REGLAS.escaramuza.radio;
+  for (const e of batalla.bloques) {
+    if (e.lado === b.lado || !activo(e) || e.sinFuerza || esDeTiro(e.tropa) || lejos(b, e, dm)) continue;
+    const d = distancia(b, e);
+    if (d <= dm) [amenaza, dm] = [e, d];
+  }
+  if (!amenaza) return false;
+  const dx = b.x - amenaza.x, dy = b.y - amenaza.y, n = Math.hypot(dx, dy) || 1, limite = batalla.jugable / 2 - 1;
+  const siguiente = { x: b.x + (dx / n) * velocidad * dt, y: b.y + (dy / n) * velocidad * dt };
+  if (!pisable(batalla, siguiente) || Math.abs(siguiente.x) > limite || Math.abs(siguiente.y) > limite) return false;
+  [b.x, b.y] = [siguiente.x, siguiente.y];
+  return true;
+}
+
 /** Mueve `b` hacia `destino` lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya llegó o si se paró ante lo que no se
  * pisa (su centro no entra). Corriendo, apunta lo corrido. */
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
@@ -500,6 +548,7 @@ export function queHace(batalla: Batalla, b: Bloque): Hace {
   if (!enCampo(b) || b.estado === 'desbandada') return 'quieto';
   if ('retirada' in o) return 'retirada';
   if ((b.carga ?? 0) > 0) return 'carga';
+  if (b.replegando) return 'carrera';
   if (batalla.bloques.some((e) => toca(b, e)) || blancoDeTiro(batalla, b)) return 'combate';
   if ('quieto' in o) return 'quieto';
   return o.correr ? 'carrera' : 'marcha';
@@ -524,6 +573,9 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       andar(batalla, b, { x: b.x + h.x * 100, y: b.y + h.y * 100 }, andando * REGLAS.huida, dt);
       continue;
     }
+    // escaramuza: las de tiro se apartan, salvo que vayan a un sitio o se retiren por orden
+    b.replegando = !!b.escaramuza && esDeTiro(b.tropa) && !b.sinFuerza && !('mover' in b.orden) && !('retirada' in b.orden) && replegar(batalla, b, andando * REGLAS.correr, dt);
+    if (b.replegando) continue;
     if ('quieto' in b.orden) continue;
     const nuevos = trabados(batalla, b).filter((e) => !b.ignorar.includes(e.id));
     if (nuevos.length) {
@@ -548,7 +600,8 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       if (andar(batalla, b, b.orden.mover, v, dt, correr)) b.orden = { quieto: true };
     } else {
       const o = bs.find((x) => x.id === (b.orden as { atacar: string }).atacar);
-      if (!o || !enCampo(o)) b.orden = { quieto: true };
+      // en guardia no persigue más allá de su radio desde el puesto: lo da por perdido y vuelve
+      if (!o || !enCampo(o) || (b.guardia && b.puesto && Math.hypot(o.x - b.puesto.x, o.y - b.puesto.y) > REGLAS.guardia.radio)) b.orden = b.guardia && b.puesto ? { mover: b.puesto } : { quieto: true };
       else if (andar(batalla, b, o, v, dt, correr)) b.orden = { quieto: true }; // no llega: se para
     }
   }
