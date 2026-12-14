@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.4] — 2026-12-14 · Batallas: el ordenador juega las banderas, los carros y el campo, con tiradores detrás y suministros · motor 2621c120 (main, contrato 0.72.0)
+
+Novedades:
+- Las escuadras que maneja el ordenador ya no se limitan a cargar contra lo más cercano. Con banderas, el atacante va a por las del defensor, y a por la base en cuanto se desbloquea, y deja una escuadra guardando la suya; el defensor guarda cada bandera con una escuadra y manda a las demás adonde se la toman.
+- En una caravana, las escuadras escoltan sus carros y atacan a quien se los esté tomando; el que no tiene carros va a por los del otro.
+- Los arqueros y honderos del ordenador ya no cargan: se quedan detrás de su cuerpo a cuerpo, se apartan si el enemigo se les echa encima y tiran, si pueden, a quien no esté peleando con los suyos. Las escuadras de cuerpo a cuerpo acuden a defenderlos.
+- Las escuadras muy mermadas o sin flechas van a su suministro y vuelven a lo suyo al reponerse. Si les llueven flechas, forman en muro de escudos (si saben) y luego vuelven a la línea.
+- Los bandidos de un campamento se portan igual que antes, y las escuadras de un jugador nunca las toca el ordenador.
+
+`servidor-batalla/ia.ts` (nuevo): `pensarIa`, que `paso` llama cada 2 s de juego (`Batalla.iaEn`) y que sustituye a `pensar` de `reglas.ts`; reparte las tareas del bando (`repartir`) y cada escuadra
+las cumple con `mover`, `atacar`, Guardia, Escaramuza y la formación (`ponerFormacion`, sacada de `formar`), sin reglas de combate nuevas. `Bloque.repone` y `curada` llevan la cuenta del suministro. Las cifras, en
+`IA`. Fuera el `shortcut` de `final` sobre las banderas. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.8; pruebas en `pruebas/batallaIa.test.ts`.
+
 ## [0.268.3] — 2026-12-14 · Batallas: rutas de varias órdenes, cámara que sigue a la escuadra, despliegue recordado y teclas a tu gusto · motor 2621c120 (main, contrato 0.72.0)
 
 Novedades:

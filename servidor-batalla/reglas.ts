@@ -5,6 +5,7 @@
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
+import { pensarIa } from './ia';
 import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 
 export interface PorTipo {
@@ -106,6 +107,9 @@ export interface Bloque {
   puesto?: P;
   /** Se está apartando del cuerpo a cuerpo (escaramuza) en este paso: no dispara. */
   replegando?: boolean;
+  /** La IA (`ia.ts`): va a su suministro a reponerse; y si ya se curó de las heridas, no vuelve por ellas (el suministro no devuelve a los muertos). */
+  repone?: boolean;
+  curada?: boolean;
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
 }
@@ -133,6 +137,8 @@ export interface Batalla {
   arranques?: Partial<Record<Lado, Rect>>;
   /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
   saqueo?: boolean;
+  /** Los segundos que faltan para que la IA vuelva a decidir (`ia.ts`). */
+  iaEn?: number;
 }
 
 /** Un carro de una batalla de caravana (§3.10.1, apartado 5): el bando que lo controla, la barra de quien lo toma (0-100), si está disputado,
@@ -465,10 +471,15 @@ export function formar(batalla: Batalla, heroe: string, id: string, formacion: s
   if (!activo(b)) return 'huyendo';
   if (!b.permitidas.includes(formacion)) return 'formacion_no_permitida';
   if (formacion === b.formacion) return null;
+  ponerFormacion(b, formacion);
+  return null;
+}
+
+/** Cambia la formación de `b`, que tarda 3 s en cambiar (los humanos, con `formar`; la IA, directamente). */
+export function ponerFormacion(b: Bloque, formacion: string): void {
   b.formacion = formacion;
   b.columnas = columnasPara(b.tropa.id, formacion, b.soldados);
   b.cambiando = REGLAS.cambio.dura;
-  return null;
 }
 
 /** Los puntos como mucho de la cola de órdenes de un bloque (§3.14). */
@@ -551,18 +562,6 @@ const toca = (b: Bloque, e: Bloque) => e.lado !== b.lado && enCampo(e) && cerca(
 
 // ─────────────────────────── el paso ───────────────────────────
 
-/** La IA de §3.8: los bandidos y los demás defensores cargan (corriendo) contra el más cercano a 40 m; un atacante bot, contra el más cercano. */
-function pensar(batalla: Batalla, b: Bloque): void {
-  if ('humano' in b.mando || !activo(b) || !('quieto' in b.orden)) return;
-  let mejor: Bloque | null = null, dm = b.mando.ia === 'atacante' ? Infinity : REGLAS.radioIa;
-  for (const e of batalla.bloques) {
-    if (e.lado === b.lado || !activo(e) || lejos(b, e, dm)) continue;
-    const d = distancia(b, e);
-    if (d <= dm) [mejor, dm] = [e, d];
-  }
-  if (mejor) b.orden = { atacar: mejor.id, correr: true };
-}
-
 /** Escaramuza: si el cuerpo a cuerpo enemigo (en pie y sin estar ya trabado con él) se les acerca a menos de `REGLAS.escaramuza.radio`, `b` retrocede, sin
  * girar, a la carrera; devuelve si se movió. */
 // shortcut: retrocede en línea recta sin girar ni mirar a otros enemigos, y contra el borde o el agua se queda quieta y tira; con una huida con rumbo si jugando se queda acorralada
@@ -615,7 +614,7 @@ export function queHace(batalla: Batalla, b: Bloque): Hace {
 /** Avanza la batalla `dt` segundos (el servidor lo llama cada 250 ms). */
 export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   const bs = batalla.bloques, m = REGLAS.moral;
-  for (const b of bs) pensar(batalla, b);
+  pensarIa(batalla, dt);
 
   // el movimiento: el que toca a un enemigo nuevo se para y queda trabado (si llega corriendo, carga); el que huye corre hacia su borde
   const cargados = new Map<Bloque, number>();
@@ -866,7 +865,6 @@ export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } 
   const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
   if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
-  // shortcut: la IA no sabe de banderas (no las toma ni las defiende, solo pelea), hasta que Víctor decida cómo juega un bot por ellas
   // si las dos bases caen en el mismo paso, gana el atacante (Víctor, 2026-12-14): se mira antes la del defensor
   const caida = (de: Lado) => batalla.banderas?.some((f) => f.base && f.de === de && f.dueno !== de);
   if (caida('defensor')) return { ganador: 'atacante', razon: 'bandera_base' };

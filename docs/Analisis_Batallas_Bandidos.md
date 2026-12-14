@@ -408,11 +408,28 @@ sin fuerza que solo puede retirarse.
   disparan al enemigo más cercano a su alcance. Puede entrar o volver con su token mientras dure la batalla. No se manda `salida`.
 - **Si no entra ningún humano** de los que hay en el ticket, se espera **60 s** y la batalla empieza en tiempo real con la IA, para que
   puedan entrar a mitad (decisión 2).
-- **La IA**, simple:
-  - **los bandidos de un campamento**: 1, 2 o 3 bloques de milicia, de 10, 15 y 20 hombres por bloque según el nivel (decisión 11). Esperan
-    delante del campamento y cargan contra el más cercano cuando se acerca a 40 m;
-  - **los demás defensores** forman delante de lo que defienden y atacan lo que entre en su radio;
-  - **un atacante bot** avanza en línea y ataca al más cercano.
+- **La IA** (0.268.4, fase 1: «lo más básico, que se mueva»; `servidor-batalla/ia.ts`). No hay niebla: ve todo. Cada 2 s de juego reparte tareas a
+  las escuadras de cada bando que no manda un humano (las de un humano no las toca nunca, ni si no está) y cada una las cumple con las órdenes y los
+  modos de siempre; no hay reglas de combate propias. Las cifras (`IA` en `ia.ts`) están por ajustar jugando.
+  - **El plan del bando.** Con **banderas**: cada bando deja una escuadra de cuerpo a cuerpo en Guardia en cada bandera suya (la más cercana a ella; el
+    atacante, que solo tiene la base, deja siempre al menos una libre para atacar). El atacante va a por la bandera del defensor sin tomar y sin
+    bloquear más cercana, y a por la base en cuanto se desbloquea. La reserva del defensor acude a la bandera que le toman o ha perdido, y si no hay
+    ninguna, espera y reacciona a 40 m. Con **carros** (caravana y saqueo): quien tiene carros escolta el más cercano, en Guardia y atacando a quien lo
+    toma; quien no los tiene, o los asalta, va a por los carros del otro. La IA no mueve carros: los de un bando sin humanos los lleva solo el motor
+    (§3.10.1). En **campo abierto** y en lo que quede sin tarea, a por el enemigo más cercano.
+  - **Cuerpo a cuerpo:** va delante de sus tiradores; ataca andando y, a menos de 40 m del enemigo, corriendo (carga); acude a quien ataca a sus tiradores
+    (hasta 60 m), salvo si guarda un puesto. Trabada, sigue peleando.
+  - **Tiradores:** no cargan. Con Escaramuza, tiran al enemigo más cercano a su alcance que no esté trabado con los suyos (si todos lo están, al más
+    cercano igualmente) y, sin blanco, se colocan detrás del cuerpo a cuerpo aliado más cercano, mirando hacia el enemigo. Sin cuerpo a cuerpo al que seguir,
+    van hacia el enemigo y se paran a su alcance.
+  - **Muy heridas** (menos de la mitad de sus hombres) **o sin munición**, y sin estar trabadas: van a su suministro y se quedan hasta reponerse. Como el
+    suministro no devuelve a los muertos, por las heridas van una sola vez (`curada`); por la munición, las que haga falta.
+  - **Formación:** muro de escudos si los tiradores que les apuntan suman la mitad de sus hombres y la tropa lo permite; de vuelta a línea cuando no
+    queda ninguno a su alcance. No cambia de formación en otro caso (cuesta 3 s recibiendo más daño). Sin tecnología para el muro, no lo usa.
+  - **Los bandidos de un campamento** (`bandidos-N`): 1, 2 o 3 bloques de milicia, de 10, 15 y 20 hombres por bloque según el nivel (decisión 11).
+    Esperan delante del campamento y cargan contra el más cercano cuando se acerca a 40 m, como siempre. Los de un saqueo de caravana siguen el plan.
+  - **Lo que no hace** (fases siguientes): buscar camino o rodear el agua, flanquear, caballería a los flancos, un frente único de todo el ejército,
+    emparejar enemigos por tipo, reservas por moral, retirarse ni calles de asedio. Un solo nivel de dificultad.
 - **Quien se une después** aparece por el borde de su bando. Si llega en los últimos 30 s, no se despliega (`desplegados = 0`).
 
 ### 3.9 El final
@@ -676,7 +693,7 @@ Van después del cambio del motor.
 - Los cuatro finales: rendición, exterminio, todos asegurados (empate) y tiempo (empate en una caravana).
 - Manda al motor `objetivos` (cada carro y su bando: el asegurado se queda con su bando; el resto, para el que gana, o con quien lo
   controle en un empate), la razón y el ganador o el empate. Fuera el atajo de `carrosPerdidos`.
-- La IA de un bando sin humanos lleva sus carros a su círculo; sus bloques pelean como siempre. Los bandidos se llevan así los que roban.
+- La IA de un bando sin humanos lleva sus carros a su círculo; sus bloques siguen el plan de §3.8. Los bandidos se llevan así los que roban.
 - Con números (sin humanos), una caravana cuenta como un exterminio: todos los carros, para el que gana.
 - Desde el cliente 0.264.7, las placas de una caravana están a 60 m del centro (los ejércitos, a 120 m uno del otro), y el carro o el
   círculo de llegada que cae en agua honda o en un acantilado se acerca a la placa de su bando hasta pisar tierra (`alSeco`).
@@ -776,8 +793,8 @@ cada toma en marcha) y en los avisos y el texto del final. En `BattleResult`, to
   (no se ve al enemigo).
 
 **En el servidor, los modos de comportamiento** de las escuadras de un humano (`Bloque.guardia`, `escaramuza` y `sinVoluntad`; `ponerModo`, que valida el
-dueño, que esté en pie y que la tropa pueda usar el modo). De serie, todos apagados salvo Disparar a voluntad: el comportamiento es el de antes, y la IA
-(bandidos, bots, mercenarios sin comandante humano) nunca los toca. En el paso solo viajan los que se apartan de lo de serie.
+dueño, que esté en pie y que la tropa pueda usar el modo). De serie, todos apagados salvo Disparar a voluntad: el comportamiento es el de antes; la IA (§3.8) usa Guardia y Escaramuza
+por su cuenta, pero no los de los humanos. En el paso solo viajan los que se apartan de lo de serie.
 
 | Modo | Tecla | Quién | Qué hace |
 |---|---|---|---|
