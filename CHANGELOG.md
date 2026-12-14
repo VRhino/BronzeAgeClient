@@ -34,6 +34,19 @@ Novedades:
 de muestra del contrato, uno por contexto (`pruebas/batalla/tickets.ts`, `?tipo=`), con tropas y clases de héroe del juego. Los cuatro de rebeldes
 abren pero no se juegan: el servidor de batallas no pone a los rebeldes de poder fijo. `pruebas/mesaBatalla.test.ts` abre cada uno y entra.
 
+## [0.266.4] — 2026-12-14 · Elegir el sitio de una aldea con su pergamino, tocar caravanas en el mundo y «Todo en orden» · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- Al elegir dónde levantar una aldea, tocar el mapa ya no la marca a la primera: sale un pergamino junto al punto con la tierra que tiene (y la mejor de la zona), lo que daría por minuto, lo lejos que queda de la plaza, el coste y lo que tarda la obra. La pones con «Colocar aquí» o pruebas «Otro punto».
+- Si el sitio no vale, el pergamino te dice por qué (fuera de la zona, tierra pobre, pegada a una plaza, a un pueblo o al río) y te deja elegir otro punto.
+- Ya puedes tocar las caravanas en el mundo. Sale su carta de bronce con su escudo, lo que lleva, la escolta y lo lejos que está, y lo que puedes hacer: a la tuya, seguirla (y reclamar la Caravana de Fundación que vuelve sola); a una ajena, inspeccionarla, seguirla o interceptarla; a una enemiga, perseguirla o interceptarla; a una aliada, inspeccionarla o seguirla. De la tuya ves también la carga y sus carros.
+- Interceptar la caravana (o atacar la columna) de una Facción con la que no estás en guerra te pide confirmarlo: es declararle la guerra.
+- En el Orden de la plaza, «Qué está pasando» dice «Todo en orden» cuando no hay campamentos de descontento ni pueblos en resistencia u ocupados, y avisa de lo que este orden ya permitiría.
+
+`selectorDePunto.abrir` acepta una carta (`htmlCartaDeAldea`, `ui/pueblos.ts`): con ella el clic solo fija `eleccionEnMapa.punto` y la carta (`.orden-detalle`, el pergamino de varillas del Mercado) se pinta junto al punto en cada repintado (`main.ts` `pintarCartaDeEleccion`); el sitio se marca en el lienzo con el aro de la aldea. El porqué sale de `sitioDeAldea` (`mundo/fertilidad.ts`), que comparte la comprobación con `sitiosDeAldea`. Prueba nueva `pruebas/cartaDeAldea.test.ts`.
+
+Caravanas al tocarlas: el clic (2D y 3D) busca en `proyeccionAlInstante()` (lo que pinta la vista; la última proyección se queda atrás mientras marchan) y una ajena vacía ya no pasa por propia (`esCaravanaPropia`, `motor/proyeccion.ts`: la avistada nunca trae su plaza de origen). Carta nueva `ui/fichaCaravana.ts` (`FICHA_CARAVANA_AJENA` sale de `interaccionAjena.ts`; `FICHA_CARAVANA_PROPIA` y `caravanasPropiasBajoElClic`, tipo `caravana`); `interaccionAjena.ts` gana `relacionCon`, el vasallaje como motivo y `peligro` en atacar: sin guerra se confirma y se manda `declaraGuerra`. Seguir llega a las caravanas (`pasoDeSeguir`, `motivoParaSeguir`) y sigue la posición al instante. Reclamar manda `reclamarCaravana` sin `politicaDeUnion`. Orden: `htmlQuePasa` (`ui/ordenPublico.ts`). Pruebas nuevas `pruebas/fichaCaravana.test.ts` y `pruebas/caravanasAlTocar.test.ts`.
+
 ## [0.266.3] — 2026-12-14 · Fronteras en greca, la barra abre cada pestaña y la sombra de arriba en su sitio · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:

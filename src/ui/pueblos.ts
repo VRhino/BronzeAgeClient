@@ -27,7 +27,8 @@ import { ayuda } from './ayuda';
 import { agarre } from './agarre';
 import { columnaALaPuerta, miColumna } from './ejercitos';
 import { dibujarIconoMapa } from '../mundo/iconosMapa';
-import { capaDe, capaDeCultivo, esCultivo, sitiosDeAldea, type Cultivo, type OrillaDeAldea, type SitiosDeAldea } from '../mundo/fertilidad';
+import { capaDe, capaDeCultivo, esCultivo, sitioDeAldea, sitiosDeAldea, type Cultivo, type MotivoDeSitio, type OrillaDeAldea, type SitiosDeAldea } from '../mundo/fertilidad';
+import { colorDeFertilidad } from '../mundo/capasDelMapa';
 import { radioDelMapa } from '../mundo/tamanos';
 import { NOMBRE_DE_CULTIVO } from './capasMapa';
 import type { ContextoFicha, ContextoPlaza, FichaMapaExtra, ObjetoBajoElClic, SubpestanaPlaza } from './ganchos';
@@ -36,7 +37,7 @@ import type { Ejecutar } from './panelCarro';
 import { nombreDeHeroe } from './nombres';
 import { confirmar } from './dialogo';
 import { cartaDeEscuadra, candidataDeEscuadra } from './tropaConColor';
-import { ICONO_CARRETA, barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, medallonNivel } from './juegoVisual';
+import { ICONO_CARRETA, barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, duracion, medallonNivel } from './juegoVisual';
 import { mostrar as mostrarAviso } from './avisos';
 import { cablearPuertaDeAvanzada, claveDeEtapa, faccionAmiga, iconoDeAvanzada, htmlEleccionDeTropa, madreDe, nombreDeEtapa, puertaDeAvanzada, reglasDeObra as reglasDeObraDeAvanzada } from './avanzadas';
 import { htmlAccionesPuerta, type AccionPuerta, type VentanaPuerta } from './accionesPuerta';
@@ -64,7 +65,7 @@ interface ParamsPueblos {
     /** Tanda 69: lo que da cada cultivo, desde qué nivel, si lleva corrales y si lleva granjas (`granjas`, por defecto sí). Desde el motor
      * 3d05872 los corrales son solo de la ganadera, que no lleva granjas. El nivel (`nivelMadre`) es, desde el motor b55e90f, el que ha
      * alcanzado alguna plaza de la Facción, no el de la madre. */
-    cultivos?: Partial<Record<Cultivo, { produce: string; nivelMadre: number; corrales: boolean; granjas?: boolean }>>;
+    cultivos?: Partial<Record<Cultivo, { produce: string; nivelMadre: number; corrales: boolean; granjas?: boolean; /** Lo que da cada granja por minuto con fertilidad 1 (trigo 8). */ produccion?: number }>>;
   };
   /** La Cantera y las minas de pueblo por nivel (motor c1ad93d, 2026-11-10): el `factor` multiplica lo que sacan y los trabajadores que piden;
    * el nivel 2 y el 3 piden la plaza madre en ese nivel operativo (`nivelMadre`) y su `coste`, que se lleva como una obra. */
@@ -520,6 +521,12 @@ const cultivosPosibles = (p: ProyeccionJugador, a: Asentamiento): (typeof CULTIV
 };
 const cultivoDeLaAldeaNueva = (p: ProyeccionJugador, a: Asentamiento): (typeof CULTIVOS)[number] => cultivosPosibles(p, a).find((c) => c.id === cultivoElegido) ?? cultivo('trigo');
 
+/** Lo que cuesta una aldea nueva: su nivel 1, lo que pide todo pueblo y el carro de acarreo con su buey; `null` sin los datos. */
+function costeDeAldeaNueva(): Record<string, number> | null {
+  const pr = params(), aldea1 = pr?.aldea?.niveles?.['1'];
+  return aldea1 ? sumar(aldea1.coste, pr?.costeAdicional, costeCarro()) : null;
+}
+
 /** Marcar un pueblo nuevo: dos cartas, la aldea (con su coste, su anillo y si hay tierra) y el extractor (los nodos libres como casillas). */
 function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const pr = params();
@@ -527,8 +534,7 @@ function htmlMarcar(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const { usados, total } = cupo(p, a);
   const titulo = '<div class="obra-titulo"><span class="faction-kicker">Marcar un pueblo nuevo</span></div>';
   if (total !== null && usados >= total) return `${titulo}<p class="pueblo-aviso">🏘 Cupo lleno: para marcar otro pueblo, sube la plaza de nivel o destruye uno.</p>`;
-  const aldea1 = pr?.aldea?.niveles?.['1'];
-  const costeAldea = aldea1 ? sumar(aldea1.coste, pr?.costeAdicional, costeCarro()) : null;
+  const costeAldea = costeDeAldeaNueva();
   const nivelAldea = pr?.nivelMadreMinimo?.aldea ?? 1, nivelExtractor = pr?.nivelMadreMinimo?.extractor ?? 1;
   const libres = nivel >= nivelExtractor ? nodosLibres(p, a) : [];
   const abiertos = libres.filter((n) => !n.pide);
@@ -737,8 +743,9 @@ function htmlCarroDeAcarreo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar, m
 }
 
 /** Quien abre el mapa para elegir un punto (lo pone `main.ts`): `alElegir` devuelve el error del motor, o `null` si salió bien (y el mapa se cierra).
- * `sitios`, si los hay, se pintan sobre el mapa (los de la aldea). */
-export const selectorDePunto: { abrir: ((texto: string, centro: Point, zona: Point[] | undefined, alElegir: (q: Point) => Promise<string | null>, sitios?: SitiosDeAldea | null, cultivo?: Cultivo) => void) | null } = { abrir: null };
+ * `sitios`, si los hay, se pintan sobre el mapa (los de la aldea). Con `carta`, tocar solo elige el sitio y sale esa carta junto a él, con
+ * «Colocar aquí» (que llama a `alElegir`) y «Otro punto». */
+export const selectorDePunto: { abrir: ((texto: string, centro: Point, zona: Point[] | undefined, alElegir: (q: Point) => Promise<string | null>, sitios?: SitiosDeAldea | null, cultivo?: Cultivo, carta?: (q: Point) => string) => void) | null } = { abrir: null };
 
 /** Lo que ocupa sitio para una aldea: las plazas por un lado y los pueblos (y sus obras) por otro, que piden separaciones distintas. */
 export function ocupadosParaAldea(p: ProyeccionJugador): { plazas: Point[]; pueblos: Point[] } {
@@ -791,8 +798,78 @@ export function sitiosDeLaPlaza(p: ProyeccionJugador, a: Asentamiento, cultivo: 
   const mapa = estadoCliente.mapaCache?.mapa;
   if (!mapa) return null;
   const { fertilidadMinima, separacionAPlaza, separacionAPueblo } = reglasDeAldea();
+  return sitiosDeAldea(mapa, zonaDeAldeaNueva(p, a), ocupadosParaAldea(p), fertilidadMinima, { plaza: separacionAPlaza, pueblo: separacionAPueblo }, cultivo);
+}
+
+/** Donde va la siguiente aldea de la plaza: su zona real, el anillo que le toca y la orilla de los ríos. */
+function zonaDeAldeaNueva(p: ProyeccionJugador, a: Asentamiento) {
   const radio = Math.max(...(a.zonaReal ?? []).map((q) => Math.hypot(q.x - a.posicion.x, q.y - a.posicion.y)), 6);
-  return sitiosDeAldea(mapa, { centro: a.posicion, radio, poligono: a.zonaReal, anillo: anilloDeAldea(p, a), rio: orillaDeAldea() }, ocupadosParaAldea(p), fertilidadMinima, { plaza: separacionAPlaza, pueblo: separacionAPueblo }, cultivo);
+  return { centro: a.posicion, radio, poligono: a.zonaReal, anillo: anilloDeAldea(p, a), rio: orillaDeAldea() };
+}
+
+/** Lo que estorba en un punto, dicho al jugador: [qué pasa, por qué]. Las plazas y los pueblos se nombran si se conocen. */
+function textoDeMotivo(p: ProyeccionJugador, a: Asentamiento, m: MotivoDeSitio, conArticulo: string, f: number): [string, string] {
+  const en = (q: Point, r: Point): boolean => Math.hypot(q.x - r.x, q.y - r.y) < 0.01;
+  switch (m.tipo) {
+    case 'fuera': return ['Fuera de la zona de la plaza', `La aldea va dentro de la zona de ${a.nombre ?? 'la plaza'}.`];
+    case 'agua': return ['Ahí no hay tierra firme', 'Ni en el agua ni en las cumbres.'];
+    case 'anillo': return ['Fuera del anillo de esta aldea', `Esta va ${m.desde > 0 ? `de ${n0(m.desde)} a` : 'hasta'} ${n0(m.hasta)} u de la plaza, y aquí queda a ${n0(m.d)} u.`];
+    case 'pobre': return [`Tierra pobre para ${conArticulo}`, `Hace falta ${coma(m.minima)} de fertilidad, y aquí hay ${coma(f)}.`];
+    case 'rio': return ['Pegada al río', 'Una aldea no puede pisar la orilla.'];
+    case 'plaza': {
+      const plaza = [...p.asentamientos, ...(p.asentamientosAvistados ?? [])].find((x) => en(x.posicion, m.centro));
+      return [plaza?.nombre ? `Pegada a ${plaza.nombre}` : 'Pegada a una plaza', `Una aldea va a ${cifra(m.radio)} u de toda plaza, y esta queda a ${n0(m.d)} u.`];
+    }
+    case 'pueblo': {
+      const pueblo = (p.pueblos ?? []).find((x) => en(x.posicion, m.centro));
+      return [pueblo ? `Pegada a ${nombreSinNivel(pueblo)}` : 'Pegada a una obra de pueblo', `Una aldea va a ${cifra(m.radio)} u de todo pueblo o aldea, y esta queda a ${n0(m.d)} u.`];
+    }
+  }
+}
+
+/**
+ * La carta de la aldea en el punto tocado del mapa (punto 7, maqueta «rollo con varillas» cerrada con Víctor el 2026-12-14): el pergamino de los
+ * contratos con la tierra del punto en la rampa de la capa de fertilidad (y la mejor de la zona), lo que daría, a cuánto queda de la plaza, el
+ * coste y la obra, y «Colocar aquí» / «Otro punto»; si no cabe, por qué y solo «Elegir otro punto». El camino hasta la plaza solo lo mira el motor.
+ */
+export function htmlCartaDeAldea(p: ProyeccionJugador, a: Asentamiento, cultivoId: Cultivo, punto: Point, e: Escapar): string {
+  const cult = cultivo(cultivoId), pr = params();
+  const mapa = estadoCliente.mapaCache?.mapa;
+  const { fertilidadMinima, separacionAPlaza, separacionAPueblo } = reglasDeAldea();
+  const zona = zonaDeAldeaNueva(p, a), separacion = { plaza: separacionAPlaza, pueblo: separacionAPueblo };
+  const sitio = mapa ? sitioDeAldea(mapa, zona, ocupadosParaAldea(p), fertilidadMinima, separacion, capaDeCultivo(cult.id), punto) : null;
+  const mejor = sitiosDeLaPlaza(p, a, cult.id)?.mejor ?? 0;
+  const motivo = sitio?.motivo ? textoDeMotivo(p, a, sitio.motivo, cult.conArticulo, sitio.f) : null;
+  const { pueblos, obras } = deLaPlaza(p, a);
+  const k = pueblos.filter(esAldea).length + obras.filter((o) => o.tipo === 'aldea').length + 1;
+  const n1 = pr?.aldea?.niveles?.['1'], porGranja = pr?.aldea?.cultivos?.[cult.id]?.produccion;
+  const coste = costeDeAldeaNueva();
+  const fila = (etiqueta: string, cuerpo: string): string => `<div class="carta-aldea-fila"><span class="carta-aldea-et">${etiqueta}</span>${cuerpo}</div>`;
+  // la tierra en la rampa de la capa de fertilidad, de la mínima a 1: el triángulo es este punto y la raya, la mejor de la zona
+  const enBarra = (x: number): string => `${(Math.max(0, Math.min(1, (x - fertilidadMinima) / (1 - fertilidadMinima))) * 100).toFixed(1)}%`;
+  const rampa = Array.from({ length: 8 }, (_, i) => { const [r, g, b] = colorDeFertilidad(fertilidadMinima + ((1 - fertilidadMinima) * i) / 7, fertilidadMinima); return `rgb(${r},${g},${b}) ${((i / 7) * 100).toFixed(1)}%`; }).join(',');
+  const tierra = sitio && cult.granjas ? fila('Tierra', `<span class="carta-aldea-tierra"><b style="background:linear-gradient(90deg,${rampa})"></b>${mejor ? `<i style="left:${enBarra(mejor)}" title="La mejor de la zona"></i>` : ''}${sitio.f >= fertilidadMinima ? `<em style="left:${enBarra(sitio.f)}"></em>` : ''}</span><span class="carta-aldea-num">${coma(sitio.f)}</span>`)
+    + fila('', `<small>${mejor && sitio.f >= mejor - 0.005 ? 'La mejor de la zona.' : mejor ? `La mejor de la zona da ${coma(mejor)}.` : ''}</small>`) : '';
+  const daria = !n1 ? '' : cult.granjas
+    ? (sitio && porGranja ? fila('Daría', `<span>${RECURSO_ICONO[cult.produce] ?? '🌾'} ${String(Math.round(n1.granjas * porGranja * sitio.f * 10) / 10).replace('.', ',')} por minuto</span><small>${piezasDeAldea(cult, n1)}, con toda la gente</small>`) : '')
+    : fila('Tendría', `<span>🐄 ${piezasDeAldea(cult, n1)}</span><small>con su rebaño</small>`);
+  const hay = (r: string): number => Math.floor(a.almacen?.[r]?.cantidad ?? 0);
+  const fichas = coste ? Object.entries(coste).filter(([, n]) => n > 0).map(([r, n]) => `<span class="carta-aldea-ficha${hay(r) < n ? ' falta' : ''}" title="${e(`${Math.ceil(n)} ${RECURSO_NOMBRE[r] ?? r}`)}">${RECURSO_ICONO[r] ?? '📦'} ${Math.ceil(n)}<small>/${hay(r)}</small></span>`).join('') : '';
+  const datos = motivo ? '' : [
+    daria,
+    fila('Distancia', `<span>📍 a ${n0(distancia(punto, a.posicion))} u de la plaza</span>`),
+    fichas ? fila('Coste', `<span class="carta-aldea-fichas">${fichas}</span>`) : '',
+    n1 ? fila('Obra', `<span>${duracion(n1.obraMinutos)}</span><small>se lleva al sitio con su carro</small>`) : '',
+  ].join('');
+  const botones = motivo
+    ? '<button class="carta-aldea-colocar" type="button" data-aldea-otro>⌖ Elegir otro punto</button>'
+    : `<button class="carta-aldea-colocar" type="button" data-aldea-colocar>${RECURSO_ICONO[cult.produce] ?? '🌾'} Colocar aquí</button><button class="carta-aldea-otro" type="button" data-aldea-otro>Otro punto</button>`;
+  return `<div class="orden-detalle carta-aldea" data-aldea-carta>
+    <p class="contrato-titulo">Nueva aldea</p>
+    <div class="carta-aldea-cab"><span class="carta-aldea-ico" aria-hidden="true">${RECURSO_ICONO[cult.produce] ?? '🌾'}</span><span><h3>${e(cult.aldea)}</h3><small>${e(a.nombre ?? 'La plaza')} · su ${k}.ª aldea</small></span></div>
+    ${motivo ? `<div class="carta-aldea-motivo">✗ ${e(motivo[0])}<small>${e(motivo[1])}</small></div>` : ''}
+    ${tierra}${datos}
+    <div class="carta-aldea-botones">${botones}</div></div>`;
 }
 
 function cablearPueblos(c: ContextoPlaza): void {
@@ -870,7 +947,8 @@ function cablearPueblos(c: ContextoPlaza): void {
         // fertilidad en ese cultivo si está puesta (0.194.0, Víctor 2026-11-10)
         const sinCapa = capaQueFalta(cult.id);
         selectorDePunto.abrir?.(sinCapa ? `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}. ${sinCapa}` : `Pulsa en el mapa donde levantar la ${cult.aldea.toLowerCase()}: en color, la tierra buena para ${cult.conArticulo} de la zona donde cabe, del amarillo (justa) al verde oscuro (la más fértil) (en gris, buena pero pegada a una plaza, un pueblo o un río). Dentro de los aros rojos no cabe: van alrededor de cada plaza, la tuya también, y de cada pueblo.`, a.posicion, a.zonaReal,
-          (punto) => c.ejecutar('marcarAldea', { asentamientoId: a.id, heroeId: p.heroeId, punto, cultivo: cult.id }), sitiosDeLaPlaza(p, a, cult.id), cult.id);
+          (punto) => c.ejecutar('marcarAldea', { asentamientoId: a.id, heroeId: p.heroeId, punto, cultivo: cult.id }), sitiosDeLaPlaza(p, a, cult.id), cult.id,
+          (punto) => { const q = estadoCliente.proyeccionUltima ?? p; return htmlCartaDeAldea(q, q.asentamientos.find((x) => x.id === a.id) ?? a, cult.id, punto, c.escapar); });
         return;
       }
       case 'recuperar': return void enviar(b, 'recuperarEstructura', { heroeId: p.heroeId, ...(b.dataset.avanzada ? { avanzadaId: b.dataset.avanzada } : { puebloId }) });

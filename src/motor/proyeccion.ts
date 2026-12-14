@@ -66,6 +66,12 @@ function enPlan(plan: pb.Ejercito['plan'], posicion: Punto | undefined, ahora: n
   return ruta.length ? { posicionActual, enMarcha: true } : { posicionActual };
 }
 
+/** ¿Es tuya (o de tu Facción) esta caravana? La avistada (`caravana_avistada`/`fundacion_avistada` del motor) nunca lleva su plaza de origen; la
+ * propia siempre (salvo la de Fundación de la administración, que no tiene, y es tuya si eres su titular). Antes se miraba que no llevase
+ * `recursosAvistados`, y una ajena que volvía vacía pasaba por tuya: sin ficha al tocarla (Víctor, 2026-12-14). */
+export const esCaravanaPropia = (x: Pick<pb.Caravana, 'faccionId' | 'titularId' | 'origenAsentamientoId'>, faccionId: string | null | undefined, heroeId: string): boolean =>
+  Boolean(faccionId && x.faccionId === faccionId) || x.titularId === heroeId || x.origenAsentamientoId !== '';
+
 /** La proyección `p` con lo único que cambia con el reloj en el mapa rehecho en `ahora` (ms del contrato): dónde va cada columna y caravana que
  * anda y lo que le queda de ruta. Lo demás se queda como estaba: rehacer la proyección entera en cada fotograma de la vista 3D reservaba unos
  * 70 MB/s con 50 columnas en marcha, y la recogida de basura daba tirones. Lo que no andaba en `p` no echa a andar sin que cambie el almacén, y
@@ -826,7 +832,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
 
   const caravanasTodas = new Map<string, pb.Caravana>();
   for (const x of [...deAmbito('VISTA:', 'caravana'), ...deAmbito('FACCION:', 'caravana'), ...deAmbito('HEROE:', 'caravana')]) caravanasTodas.set(x.id, x);
-  const carPropia = (x: pb.Caravana) => (faccionId && x.faccionId === faccionId) || x.titularId === heroeId || x.recursosAvistados.length === 0;
+  const carPropia = (x: pb.Caravana) => esCaravanaPropia(x, faccionId, heroeId);
   const caravanasPropias = [...caravanasTodas.values()].filter(carPropia);
   const caravanasAjenas = [...caravanasTodas.values()].filter((x) => !carPropia(x));
 

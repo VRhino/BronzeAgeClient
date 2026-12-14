@@ -15,7 +15,8 @@ import { SUBPESTANA_TRUEQUES } from './panelTrueques';
 import { SUBPESTANA_REGION } from './tabernaRegion';
 import { SUBPESTANA_MISIONES } from './misiones';
 import { FICHA_AVANZADA, FICHA_OBRA, FICHA_PUEBLO, SUBPESTANA_PUEBLOS, pueblosYObrasBajoElClic } from './pueblos';
-import { FICHA_CARAVANA_AJENA, FICHA_COLUMNA_AJENA, ajenosBajoElClic } from './interaccionAjena';
+import { FICHA_COLUMNA_AJENA, ajenosBajoElClic } from './interaccionAjena';
+import { FICHA_CARAVANA_AJENA, FICHA_CARAVANA_PROPIA, caravanasPropiasBajoElClic } from './fichaCaravana';
 import { FICHA_AEDA, aedasBajoElClic } from './aedas';
 import type { VentanaPuerta } from './accionesPuerta';
 
@@ -117,6 +118,7 @@ export const FICHAS_MAPA_EXTRA: FichaMapaExtra[] = [
   // --- hueco bloque C1 (columnas y caravanas ajenas, héroes ajenos)
   FICHA_COLUMNA_AJENA,
   FICHA_CARAVANA_AJENA,
+  FICHA_CARAVANA_PROPIA,
 
   // --- hueco pueblos (pueblos y obras de mapa)
   FICHA_PUEBLO,
@@ -137,6 +139,7 @@ export interface ObjetoBajoElClic {
 export const SELECTORES_MAPA_EXTRA: ((p: ProyeccionJugador, punto: { x: number; y: number }) => ObjetoBajoElClic[])[] = [
   // --- hueco bloque C1
   ajenosBajoElClic,
+  caravanasPropiasBajoElClic,
 
   // --- hueco pueblos
   pueblosYObrasBajoElClic,
