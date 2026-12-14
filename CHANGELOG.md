@@ -3,9 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.267.3] — 2026-12-14 · Batallas: sin «Al mapa», árboles que dejan ver tus tropas e informe al acabar · motor 85154aa (main, contrato 0.69.0)
+## [0.267.5] — 2026-12-14 · Batallas: cartas de escuadra, estandartes, pantalla del Tab, sin «Al mapa» e informe al acabar · motor 85154aa (main, contrato 0.69.0)
 
 Novedades:
+- Las batallas tienen interfaz nueva: abajo una carta por escuadra (la de la tropa, con sus hombres, su moral y su nivel) y encima de cada carta lo que hace o le pasa (huye, sin fuerza, va tu héroe…); al elegir una ves su ficha de combate y cuántos enemigos lleva abatidos.
+- Cada escuadra lleva en el campo un estandarte con el icono de su tropa y, arriba, el color de su categoría.
+- Antes de empezar solo ves a tu bando: el enemigo aparece al empezar la batalla. Mientras preparas, el riel solo trae las formaciones y «Listo».
+- Arriba, el tiempo en una sola barra y, debajo, los carros de cada bando (cuáles te han robado y cuáles les has quitado) y las barras de lo que se está tomando.
+- Bajo el minimapa, la calavera con cuántos enemigos llevan abatidos tus escuadras, y avisos cortos (2 segundos, como mucho 3 a la vez).
+- Con Tab ves la batalla entera: los héroes de cada bando con sus escuadras (en pie, caídos, abatidos y si siguen conectados) y en el centro un minimapa grande.
 - En una batalla ya no puedes salir al mapa a mitad (te dejaba derrotado): te quedas hasta el final, y no te llega nada del mundo mientras luchas.
 - Los árboles que tapan a tus tropas o a las del enemigo se quedan en el tronco, como en otros juegos de estrategia, para que veas siempre la lucha.
 - Al acabar una batalla tienes su informe en los avisos: si ganaste o perdiste, las bajas de cada escuadra, el botín o lo que perdiste.
@@ -26,6 +32,30 @@ Fallos del análisis del 14-12 (capturas en `/mnt/project-files/batallas-navegad
 - El «Campamento destruido» falso: tras `atacar`, si tu héroe está en una batalla abierta no se avisa (el campamento deja de verse mientras se lucha).
 - «Aquí hay N cosas»: eran campamentos distintos del mismo nivel; `rotuloDe` añade la distancia al héroe (`abrirEleccionClic(..., desde)`).
 - El saqueo de caravana «sin aviso» no se reproduce en el código: el «¡Te atacan!» sale siempre y entra solo a los 10 s.
+HUD de la batalla (maquetas aprobadas por Víctor el 14-12: preparación, Tab y combate):
+- Servidor (`servidor-batalla/`): cada bloque manda `tropaId`, `iniciales`, `de` (héroe dueño), `abatidos` (bajas causadas, repartidas por el daño dado:
+  `reglas.ts paso`) y `hace` (`queHace`); el paso lleva `heroes` (estado conectado / sin conexión / salió / bot, y si se unió a mitad) solo cuando
+  cambia; los carros llevan su bando de origen `de`. Antes de empezar, cada bando recibe su paso sin bloques, carros ni héroes del enemigo.
+- Carga (prueba 15 contra 15): WebSocket comprimido (`perMessageDeflate`, desde 1 KB, nivel 1); el campo se genera en un hilo aparte
+  (`campoAparte.ts`, un `worker_thread` para todas las salas) y lo del relé de cada batalla va en cola mientras; cada paso se pasa a JSON una vez por bando.
+- Cliente: `batalla/hud.ts` (cartas, riel, detalle, cima), `batalla/estandarte.ts` (sprite del estandarte), `batalla/tab.ts` + `estilos/batallaTab.css`,
+  `estilos/batalla.css`; `vista.ts` monta la HUD nueva y deja fuera Alto/Carrera/Retirada en la preparación. La mesa (`npm run mesa-batalla`) sirve
+  `/v1/datos` con los datos de `pruebas/plaza/datos.json`.
+
+## [0.267.4] — 2026-12-14 · La columna ajena en bronce y la ventana de cada héroe · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- Al tocar una columna o un ejército ajeno sale una carta de bronce: cada héroe en su placa, con su escudo, su clase, la tropa que lleva y un ojo.
+- El ojo abre la ventana del héroe: su equipo pieza a pieza (toca una para ver su ficha) y la tropa que lleva.
+- De lejos solo se ve lo que se ve en el mapa. Su nivel, si está herido, si es mercenario y cuántos hombres lleva cada escuadra y de qué nivel se saben mirando de cerca: el botón «Mirar de cerca» de la ventana, a 8 o menos, y él recibe un aviso. Lo visto vale 10 minutos.
+- La cantidad de cada escuadra se ve con un rombo por hombre, y su nivel en números romanos.
+- El escudo de arriba de las cartas de columnas y caravanas es algo más grande.
+
+`ui/fichaColumna.ts` (carta, sustituye a la ficha de `interaccionAjena.ts`, que pierde `htmlFicha`, `htmlHeroe` y el «Composición» del informe) y
+`ui/ventanaHeroeAjeno.ts` (ventana de la puerta con `ancho: 'heroe'`, centrada y sin barra de título). El motor sigue mandando nivel, heridas, ficha de
+mercenario y cantidades en el héroe público: el cliente los esconde sin informe vigente de esa columna (`shortcut:`; pasarán al informe cuando cambie el
+motor). El motivo «Solo lleva héroes heridos» tampoco sale sin informe. `.cv-cab` con el escudo a 54 px (gap 8, −4 px a la izquierda). Prueba
+`pruebas/fichaColumna.test.ts`.
 
 ## [0.267.2] — 2026-12-14 · El juego pesa menos al cargar: fuera las notas internas del registro de cambios · motor 4436f43 (main, contrato 0.69.0)
 

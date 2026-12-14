@@ -48,8 +48,8 @@ export function chipsDeCoste(a: { almacen?: Record<string, { cantidad: number }>
   }).join('') + (resto ? `<span class="obra-coste${faltaEnResto ? ' falta' : ''}">+${resto}</span>` : '');
 }
 
-/** Un medallón de nivel (escudo con la cifra). `clase`: 'apagado' (aún no), 'listo' (se puede subir) o '' (el de ahora). */
-export function medallonNivel(nivel: number, clase = '', titulo = `Nivel ${nivel}`): string {
+/** Un medallón de nivel (escudo con la cifra). `clase`: 'apagado' (aún no), 'listo' (se puede subir) o '' (el de ahora). `'?'`: un nivel que no se sabe. */
+export function medallonNivel(nivel: number | '?', clase = '', titulo = `Nivel ${nivel}`): string {
   return `<span class="medallon-nivel${clase ? ` ${clase}` : ''}" title="${titulo}" aria-label="${titulo}">
     <svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2 37 10v14c0 10-7.4 17.4-17 20C10.4 41.4 3 34 3 24V10Z"/></svg><b>${nivel}</b></span>`;
 }
