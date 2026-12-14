@@ -6,13 +6,12 @@
 import type { BloqueVisto } from '../../servidor-batalla/protocolo';
 import { formaDe, type FormaDeTropa } from './formasDeTropa';
 
-/** Un sitio de la formación, en metros desde el centro del bloque: hacia delante y a su izquierda; su fila (0, la primera) y su desvío de
- * rumbo (rad). */
+/** Un sitio de la formación, en metros desde el centro del bloque: hacia delante y a su izquierda; y su fila (0, la primera). Todos miran
+ * hacia donde mira el bloque, también en dispersa (Víctor, 2026-12-14). */
 export interface Sitio {
   delante: number;
   lado: number;
   fila: number;
-  giro: number;
 }
 
 /** Un soldado: dónde está, hacia dónde mira, su sitio y lo que le queda para arrancar; `alto` y `balanceo` son el vaivén al andar. */
@@ -46,15 +45,15 @@ function azar(semilla: string, i: number, k: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** El desvío de cada formación, en fracción del ancho de un hombre y en grados (los de Conquest: el reposo, 0,15 m y 8° en 1,2 m; el muro y
- * el testudo, ninguno). */
-const DESVIO: Record<string, { radio: number; grados: number }> = {
-  reposo: { radio: 0.12, grados: 8 },
-  linea: { radio: 0.05, grados: 3 },
-  cuna: { radio: 0.07, grados: 3 },
-  muro_escudos: { radio: 0, grados: 0 },
-  testudo: { radio: 0, grados: 0 },
-  dispersa: { radio: 0.35, grados: 25 },
+/** El desvío de cada formación, en fracción del ancho de un hombre (los de Conquest: el reposo, 0,15 m en 1,2 m; el muro y el testudo,
+ * ninguno). */
+const DESVIO: Record<string, { radio: number }> = {
+  reposo: { radio: 0.12 },
+  linea: { radio: 0.05 },
+  cuna: { radio: 0.07 },
+  muro_escudos: { radio: 0 },
+  testudo: { radio: 0 },
+  dispersa: { radio: 0.35 },
 };
 
 /** Los `n` sitios del bloque, desde la primera fila: en filas de `columnas` (la última, centrada) en el rectángulo `frente` × `fondo` del
@@ -84,7 +83,6 @@ export function sitios(formacion: string, n: number, columnas: number, frente: n
         delante: primera - fila * pasoFila + Math.cos(angulo) * radio,
         lado: (k - (a - 1) / 2 + (forma?.tresbolillo && fila % 2 ? 0.5 : 0)) * ancho + Math.sin(angulo) * radio,
         fila,
-        giro: ((azar(semilla, i, 3) * 2 - 1) * d.grados * Math.PI) / 180,
       });
     }
   });
@@ -156,7 +154,7 @@ export class Tropa {
       if (paso > 0 && e > 0) [s.x, s.y] = [s.x + (ex / e) * paso, s.y + (ey / e) * paso];
       s.velocidad = dt > 0 ? paso / dt : 0;
       // mira adonde anda y, quieto, al frente del bloque con su desvío
-      const quiere = s.velocidad > 0.3 && e > 0 ? Math.atan2(ey, ex) : b.rumbo + sitio.giro;
+      const quiere = s.velocidad > 0.3 && e > 0 ? Math.atan2(ey, ex) : b.rumbo;
       const delta = Math.atan2(Math.sin(quiere - s.rumbo), Math.cos(quiere - s.rumbo));
       s.rumbo += Math.max(-GIRO * dt, Math.min(GIRO * dt, delta));
       // el vaivén: sube y baja dos veces por zancada y se mece; quieto, se apaga
@@ -179,7 +177,7 @@ export class Tropa {
     if (this.soldados.length === 0) {
       this.soldados = this.sitios.map((sitio, i) => {
         const p = enElCampo(b, sitio);
-        return { x: p.x, y: p.y, rumbo: b.rumbo + sitio.giro, sitio: i, espera: 0, fase: azar(b.id, i, 5) * Math.PI, velocidad: 0, alto: 0, balanceo: 0 };
+        return { x: p.x, y: p.y, rumbo: b.rumbo, sitio: i, espera: 0, fase: azar(b.id, i, 5) * Math.PI, velocidad: 0, alto: 0, balanceo: 0 };
       });
       return;
     }

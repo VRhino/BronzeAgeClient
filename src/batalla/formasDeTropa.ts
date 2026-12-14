@@ -4,20 +4,19 @@
 // shortcut: solo se ve así; el servidor de batallas sigue con su rectángulo de cada formación (reglas.ts), y su línea de la milicia, a 3
 // filas y no a 2. Se lleva al servidor al final, tras la prueba de Víctor.
 
-/** Cómo forma una tropa: columnas por hombres, separación (lateral × entre filas, m), desorden (en fracción de la separación y en grados) y,
+/** Cómo forma una tropa: columnas por hombres, separación (lateral × entre filas, m), desorden (en fracción de la separación) y,
  * en la línea de la milicia, las filas al tresbolillo con la primera de rodillas. */
 export interface FormaDeTropa {
   columnas: (n: number) => number;
   lateral: number;
   filas: number;
   radio: number;
-  grados: number;
   tresbolillo?: boolean;
   rodillas?: boolean;
 }
 
 /** La turba de las levas: dispersa pero junta. */
-const TURBA: FormaDeTropa = { columnas: (n) => n / 4, lateral: 1.2, filas: 1.2, radio: 0.45, grados: 40 };
+const TURBA: FormaDeTropa = { columnas: (n) => n / 4, lateral: 1.2, filas: 1.2, radio: 0.45 };
 
 const FORMAS: Record<string, Record<string, FormaDeTropa>> = {
   granjeros: { reposo: TURBA },
@@ -25,12 +24,12 @@ const FORMAS: Record<string, Record<string, FormaDeTropa>> = {
   mineros: { reposo: TURBA },
   // en reposo, ordenados pero separados; en línea, dos filas
   milicia_lanceros: {
-    reposo: { columnas: (n) => n / 3, lateral: 1.6, filas: 1.8, radio: 0.05, grados: 3 },
-    linea: { columnas: (n) => n / 2, lateral: 0.9, filas: 0.9, radio: 0.03, grados: 2, tresbolillo: true, rodillas: true },
+    reposo: { columnas: (n) => n / 3, lateral: 1.6, filas: 1.8, radio: 0.05 },
+    linea: { columnas: (n) => n / 2, lateral: 0.9, filas: 0.9, radio: 0.03, tresbolillo: true, rodillas: true },
   },
   honderos: {
-    reposo: { columnas: (n) => n / 3, lateral: 1.3, filas: 1.5, radio: 0.12, grados: 8 },
-    dispersa: { columnas: (n) => n / 2, lateral: 2.0, filas: 2.4, radio: 0.35, grados: 25 },
+    reposo: { columnas: (n) => n / 3, lateral: 1.3, filas: 1.5, radio: 0.12 },
+    dispersa: { columnas: (n) => n / 2, lateral: 2.0, filas: 2.4, radio: 0.35 },
   },
 };
 

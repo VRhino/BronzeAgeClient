@@ -28,29 +28,30 @@ const G = {
   pierna: caja(0.05, 0.026, 0.06, 0, 0.013, 0.012),
   cuerpoRodilla: caja(0.055, 0.062, 0.045, 0, 0.057, -0.006),
   cabezaRodilla: caja(0.036, 0.036, 0.036, 0, 0.106, -0.004),
-  sombrero: new THREE.CylinderGeometry(0.006, 0.042, 0.02, 10).translate(0, 0.145, 0),
-  piel: caja(0.066, 0.045, 0.052, 0, 0.082, -0.003),
+  sombrero: new THREE.CylinderGeometry(0.006, 0.032, 0.016, 10).translate(0, 0.143, 0),
+  piel: caja(0.06, 0.04, 0.05, 0, 0.082, -0.002),
   gorro: caja(0.04, 0.012, 0.04, 0, 0.142, 0),
   cinto: caja(0.06, 0.016, 0.05, 0, 0.042, 0),
   cinta: caja(0.039, 0.008, 0.039, 0, 0.126, 0),
   zurron: caja(0.012, 0.026, 0.024, -0.035, 0.042, 0.004),
   // las armas, desde la mano
-  horcaMango: caja(0.006, 0.2, 0.006, 0, 0.04, 0),
-  horcaPuas: caja(0.02, 0.022, 0.004, 0, 0.15, 0),
-  hachaMango: caja(0.006, 0.12, 0.006, 0, 0.03, 0),
-  hachaHoja: caja(0.004, 0.028, 0.026, 0, 0.078, 0.012),
-  picoMango: caja(0.006, 0.11, 0.006, 0, 0.025, 0),
-  picoCabeza: caja(0.006, 0.008, 0.075, 0, 0.078, 0),
-  // la lanza de la milicia, de 3 m (0,227)
-  lanzaAsta: caja(0.006, 0.227, 0.006, 0, 0.07, 0),
-  lanzaPunta: new THREE.ConeGeometry(0.007, 0.026, 6).translate(0, 0.196, 0),
+  horcaMango: caja(0.006, 0.16, 0.006, 0, 0.035, 0),
+  horcaPuas: caja(0.02, 0.022, 0.004, 0, 0.12, 0),
+  hachaMango: caja(0.006, 0.15, 0.006, 0, 0.045, 0),
+  hachaHoja: caja(0.004, 0.028, 0.026, 0, 0.105, 0.012),
+  picoMango: caja(0.006, 0.15, 0.006, 0, 0.045, 0),
+  picoCabeza: caja(0.006, 0.008, 0.06, 0, 0.115, 0),
+  // la lanza de la milicia, de 2,5 m (0,19): la más larga, pero sin que el lancero parezca más grande que los demás
+  lanzaAsta: caja(0.006, 0.19, 0.006, 0, 0.05, 0),
+  lanzaPunta: new THREE.ConeGeometry(0.007, 0.024, 6).translate(0, 0.157, 0),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
 
 type Parte = [THREE.BufferGeometry, THREE.Material, 'pie' | 'rodilla' | 'arma' | 'armaRodilla' | 'cuerpo'];
 
-/** Las piezas de cada tropa (sin el cuerpo y la cabeza, que llevan todas). */
+/** Las piezas de cada tropa (sin el cuerpo y la cabeza, que llevan todas). Todas del mismo tamaño: sombreros y pieles poco más anchos
+ * que la cabeza y el cuerpo, y las herramientas acaban a la misma altura, algo por encima de la cabeza; solo la lanza sube un poco más. */
 const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   granjeros: () => [[G.sombrero, MAT.paja, 'cuerpo'], [G.horcaMango, MAT.madera, 'arma'], [G.horcaPuas, MAT.hierro, 'arma']],
   lenadores: () => [[G.piel, MAT.pelaje, 'cuerpo'], [G.hachaMango, MAT.madera, 'arma'], [G.hachaHoja, MAT.hierro, 'arma']],
