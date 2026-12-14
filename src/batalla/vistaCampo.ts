@@ -7,7 +7,10 @@ import { azar } from '../mundo3d/ruido';
 import { colorDeMata, GEO as GEO_MATAS, TIPOS_DE_MATA } from '../mundo3d/matas';
 import { colorDelSuelo } from '../mundo3d/terreno';
 import { accionDe, POR_DEFECTO, type Tabla } from './teclas';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { COLORES } from '../mundo3d/maquetas';
 import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from './campo/generador';
+import type { Trazado } from './campo/pueblo';
 
 export const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
@@ -229,7 +232,8 @@ export class Vista3D {
     this.alRegla(`Regla: ${Math.round(Math.hypot(b.x - a.x, b.z - a.z))} m en planta · ${Math.round(suelo)} m por el suelo · desnivel ${(b.y - a.y).toFixed(1)} m`);
   }
 
-  pintar(c: Campo): void {
+  /** `pueblo`: el trazado de una batalla de pueblo (`campo/pueblo.ts`), que se pinta sobre el terreno. */
+  pintar(c: Campo, pueblo: Trazado | null = null): void {
     this.campo = c;
     // no alejarse más que lo que abarca el campo entero, ni meterse bajo el suelo
     this.mandos.maxDistance = c.lado * 1.2;
@@ -455,6 +459,8 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
+    if (pueblo) this.grupo.add(pintarPueblo(c, pueblo));
+
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.
     const anillo = (L - J) / 2;
@@ -464,6 +470,56 @@ export class Vista3D {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) nieblaDelCampo(m as THREE.Material);
     });
   }
+}
+
+/** El pueblo de una batalla de pueblo, con las cajas de la maqueta del mapa (`mundo3d/maquetas.ts`) a tamaño de verdad: casas de 3 m con su
+ * tejado, cerca de 1,2 m, empalizadas de 2,5 m, campos y extracción. Una malla por material, con las cajas fundidas en una geometría. */
+function pintarPueblo(c: Campo, t: Trazado): THREE.Group {
+  const cajas = new Map<string, THREE.BufferGeometry[]>();
+  const h = (x: number, z: number) => alturaDelCampo(c, x, z);
+  /** Una caja de `ancho` (a lo largo de `giro`) × `fondo` × `alto` m con su suelo en (x, z) del campo: su base, en el punto más bajo de su huella. */
+  const caja = (mat: string, x: number, z: number, ancho: number, fondo: number, alto: number, giro: number, sube = 0, hueco = 0.4) => {
+    const cg = Math.cos(giro), sg = Math.sin(giro);
+    const base = Math.min(...[[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => h(x + (a! * ancho * cg - b! * fondo * sg) / 2, z + (a! * ancho * sg + b! * fondo * cg) / 2)));
+    const g = new THREE.BoxGeometry(ancho, alto + hueco, fondo).rotateY(-giro).translate(x, base - hueco + sube + (alto + hueco) / 2, z);
+    (cajas.get(mat) ?? cajas.set(mat, []).get(mat)!).push(g);
+  };
+  /** Un tramo de cerca o empalizada, en piezas de 2 m que siguen el terreno. */
+  const tramo = (mat: string, a: P, b: P, grueso: number, alto: number) => {
+    const largo = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(largo / 2)), giro = Math.atan2(b.y - a.y, b.x - a.x);
+    for (let i = 0; i < n; i++) caja(mat, a.x + ((b.x - a.x) * (i + 0.5)) / n, a.y + ((b.y - a.y) * (i + 0.5)) / n, largo / n + 0.05, grueso, alto, giro);
+  };
+  for (const k of t.casas) {
+    caja('adobe', k.x, k.y, k.ancho, k.fondo, 3, k.giro);
+    caja('techo', k.x, k.y, k.ancho + 0.6, k.fondo + 0.6, 0.9, k.giro, 3, 0);
+  }
+  for (const s of t.cerca) tramo('madera', s.a, s.b, 0.3, 1.2);
+  for (const cm of [t.campamentos.atacante, t.campamentos.defensor]) for (const s of cm.tramos) tramo('madera', s.a, s.b, 0.4, 2.5);
+  // los campos, en losetas de 5 m que siguen el terreno; encima, según el cultivo (como en la maqueta), las hileras o los olivos
+  const suelo: Record<string, string> = { vid: 'tierra', oliva: 'rastrojo', cebada: 'cebada', sesamo: 'tierra', ganado: 'pasto' };
+  const hilera: Record<string, [string, number]> = { vid: ['vid', 1.2], cebada: ['cebadaVerde', 0.5], sesamo: ['sesamo', 1] };
+  for (const k of t.campos) {
+    const cg = Math.cos(k.giro), sg = Math.sin(k.giro), cu = t.cultivo ?? '';
+    const en = (u: number, v: number): [number, number] => [k.x + u * cg - v * sg, k.y + u * sg + v * cg];
+    for (let u = -k.ancho / 2 + 2.5; u < k.ancho / 2; u += 5) for (let v = -k.fondo / 2 + 2.5; v < k.fondo / 2; v += 5) {
+      const [x, z] = en(u, v);
+      caja(suelo[cu] ?? 'campo', x, z, 5.05, 5.05, 0.15, k.giro, 0, 0.1);
+      if (cu === 'oliva') caja('olivo', ...en(u + 0.5 * ((Math.round(v / 5) % 2) * 2 - 1), v), 1.8, 1.8, 2.5, k.giro, 0.15, 0);
+    }
+    const [mat, alto] = hilera[cu] ?? ['', 0];
+    // shortcut: hileras en tramos de 5 m cada 3 m, sin la flor del sésamo ni los corrales y reses de la ganadera; cuando se afine el pueblo
+    if (mat) for (let v = -k.fondo / 2 + 1.5; v < k.fondo / 2; v += 3) for (let u = -k.ancho / 2 + 2.5; u < k.ancho / 2; u += 5) caja(mat, ...en(u, v), 4.6, 0.5, alto, k.giro, 0.15, 0);
+  }
+  // la extracción: el cuerpo de la mina, o la cantera, un bloque de piedra clara
+  const x = t.extraccion;
+  if (x) caja(t.recurso === 'piedra' ? 'muro' : 'mina', x.x, x.y, x.ancho, x.fondo, 3, x.giro);
+  const grupo = new THREE.Group();
+  for (const [mat, gs] of cajas) {
+    const color = COLORES[mat as keyof typeof COLORES];
+    grupo.add(new THREE.Mesh(mergeGeometries(gs)!, new THREE.MeshLambertMaterial({ color })));
+    gs.forEach((g) => g.dispose());
+  }
+  return grupo;
 }
 
 /** El color de la niebla y del cielo de la batalla, y dónde empieza la niebla (parte del anillo de fondo, desde dentro). */

@@ -5,6 +5,8 @@
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
+import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
+import { buscarCamino, enRecta, FRENA, sueloEn } from './camino';
 import { pensarIa } from './ia';
 import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 
@@ -112,6 +114,15 @@ export interface Bloque {
   curada?: boolean;
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
+  /** El camino que lleva (`haciaPorCamino`). */
+  ruta?: Ruta;
+}
+
+/** El camino de un bloque o un carro hacia `hacia`: los puntos que le quedan, sin el último (el destino, que puede moverse); `nuevo`, si se buscó en este paso. */
+export interface Ruta {
+  hacia: P;
+  puntos: P[];
+  nuevo: boolean;
 }
 
 export interface Batalla {
@@ -123,9 +134,9 @@ export interface Batalla {
   duracion: number;
   /** Hacia dónde huye cada bando (unitario): hacia el borde de detrás de su placa. */
   huida: Record<Lado, P>;
-  /** Lo que no se pisa (§3.1): el agua honda y el acantilado del campo del servidor, por celdas de `celda` m desde la esquina (−lado/2,
-   * −lado/2); 1, no se pisa. Sin rejilla, todo se pisa. */
-  noSePisa?: { lado: number; celda: number; n: number; celdas: Uint8Array };
+  /** Lo que no se pisa (§3.1): el agua honda, el acantilado y las casas del campo del servidor, por celdas de `celda` m desde la esquina (−lado/2,
+   * −lado/2): `SUELO` (1, no se pisa; 2, frena: cercas y empalizadas). Sin rejilla, todo se pisa. */
+  noSePisa?: Rejilla;
   /** Los puntos de suministro (como los de Conquest): curan los heridos y reponen la munición de los bloques de su dueño, y se conquistan. */
   suministros?: Suministro[];
   /** Las banderas de los tipos de batalla que las tienen (`banderas.ts`): no reponen nada; tomar la base enemiga gana la batalla. */
@@ -157,6 +168,7 @@ export interface Carro {
   movidoPor: string | null;
   asegurando: number;
   asegurado: Lado | null;
+  ruta?: Ruta;
 }
 
 /** Un punto de suministro: su dueño (null, de nadie), lo que lleva tomado (0-100) y quién lo toma, y si está disputado (los dos bandos dentro). */
@@ -185,7 +197,33 @@ export function pisable(batalla: Batalla, p: P): boolean {
   const r = batalla.noSePisa;
   if (!r) return true;
   const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);
-  return i < 0 || j < 0 || i >= r.n || j >= r.n || r.celdas[j * r.n + i] === 0;
+  return i < 0 || j < 0 || i >= r.n || j >= r.n || r.celdas[j * r.n + i] !== SUELO.noSePisa;
+}
+
+/** Lo que anda en `p` por lo que pisa: dentro de una cerca, `FRENA`. */
+const freno = (batalla: Batalla, p: P) => (batalla.noSePisa && sueloEn(batalla.noSePisa, p) === SUELO.frena ? FRENA : 1);
+
+/** Adónde apunta ahora `q` (un bloque o un carro) camino de `destino`: al siguiente punto de su camino, o al destino si lo ve en línea recta. El
+ * camino se busca al cambiar de destino (más de dos celdas); en línea recta sin nada que frene, sin buscar. */
+// shortcut: un destino que se mueve poco (un enemigo al que se persigue) no se rebusca hasta que se aleja dos celdas; si da vueltas raras persiguiendo, rebuscar cada pocos segundos
+function haciaPorCamino(batalla: Batalla, q: { x: number; y: number; ruta?: Ruta }, destino: P): P {
+  const r = batalla.noSePisa;
+  if (!r) return destino;
+  if (q.ruta) q.ruta.nuevo = false;
+  if (!q.ruta || Math.hypot(q.ruta.hacia.x - destino.x, q.ruta.hacia.y - destino.y) > 2 * r.celda) {
+    const camino = enRecta(r, q, destino) === 0 ? [] : (buscarCamino(r, q, destino, batalla.jugable / 2 + 2 * r.celda) ?? []);
+    q.ruta = { hacia: { x: destino.x, y: destino.y }, puntos: camino.slice(0, -1), nuevo: true };
+  }
+  const ps = q.ruta.puntos;
+  while (ps.length && Math.hypot(ps[0]!.x - q.x, ps[0]!.y - q.y) < 0.5) ps.shift();
+  return ps[0] ?? destino;
+}
+
+/** El punto del borde del campo (1 m fuera) al que se llega desde `b` yendo hacia `h`: adonde huye o se retira, que no se mueve con él. */
+function alBorde(batalla: Batalla, b: P, h: P): P {
+  const m = batalla.jugable / 2 + 1;
+  const t = Math.min(h.x ? (Math.sign(h.x) * m - b.x) / h.x : Infinity, h.y ? (Math.sign(h.y) * m - b.y) / h.y : Infinity);
+  return { x: b.x + h.x * t, y: b.y + h.y * t };
 }
 
 /** Las cifras de §3, primer borrador por ajustar jugando. */
@@ -502,7 +540,9 @@ const acabada = (b: Bloque): void => {
 
 /** Adónde va `b`, en orden: el punto de su orden y los de su cola; en un ataque, donde está ahora el enemigo. */
 export function rutaDe(batalla: Batalla, b: Bloque): P[] {
-  return [b.orden, ...(b.cola ?? [])].flatMap((o) => 'mover' in o ? [o.mover] : 'atacar' in o ? batalla.bloques.filter((x) => x.id === o.atacar && enCampo(x)).map((x) => ({ x: x.x, y: x.y })) : []);
+  // con los puntos del rodeo que lleva hacia el de ahora
+  const rodeo = ('mover' in b.orden || 'atacar' in b.orden) && b.ruta ? b.ruta.puntos : [];
+  return [...rodeo, ...[b.orden, ...(b.cola ?? [])].flatMap((o) => 'mover' in o ? [o.mover] : 'atacar' in o ? batalla.bloques.filter((x) => x.id === o.atacar && enCampo(x)).map((x) => ({ x: x.x, y: x.y })) : [])];
 }
 
 /** Una orden de `heroe` a uno de sus bloques; null si vale. Con `encadenar`, una de mover o atacar se pone detrás de la que lleva (§3.14); si no lleva ninguna, es la orden. */
@@ -574,29 +614,33 @@ function replegar(batalla: Batalla, b: Bloque, velocidad: number, dt: number): b
     if (d <= dm) [amenaza, dm] = [e, d];
   }
   if (!amenaza) return false;
-  const dx = b.x - amenaza.x, dy = b.y - amenaza.y, n = Math.hypot(dx, dy) || 1, limite = batalla.jugable / 2 - 1;
-  const siguiente = { x: b.x + (dx / n) * velocidad * dt, y: b.y + (dy / n) * velocidad * dt };
+  const dx = b.x - amenaza.x, dy = b.y - amenaza.y, n = Math.hypot(dx, dy) || 1, limite = batalla.jugable / 2 - 1, v = velocidad * freno(batalla, b);
+  const siguiente = { x: b.x + (dx / n) * v * dt, y: b.y + (dy / n) * v * dt };
   if (!pisable(batalla, siguiente) || Math.abs(siguiente.x) > limite || Math.abs(siguiente.y) > limite) return false;
   [b.x, b.y] = [siguiente.x, siguiente.y];
   return true;
 }
 
-/** Mueve `b` hacia `destino` lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya llegó o si se paró ante lo que no se
- * pisa (su centro no entra). Corriendo, apunta lo corrido. */
+/** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt` (dentro de una cerca, menos), girando a su ritmo; devuelve si ya
+ * llegó o si no hay camino (se para ante lo que no se pisa: su centro no entra). Corriendo, apunta lo corrido. */
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
-  const dx = destino.x - b.x, dy = destino.y - b.y, d = Math.hypot(dx, dy);
-  if (d < 0.01) return true;
+  if (Math.hypot(destino.x - b.x, destino.y - b.y) < 0.01) return true;
+  const meta = haciaPorCamino(batalla, b, destino), dx = meta.x - b.x, dy = meta.y - b.y, d = Math.hypot(dx, dy) || 0.01;
+  velocidad *= freno(batalla, b);
   const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
   let delta = Math.atan2(dy, dx) - b.rumbo;
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
   b.rumbo += Math.max(-giro, Math.min(giro, delta));
   const paso = Math.min(d, velocidad * dt), siguiente = { x: b.x + (dx / d) * paso, y: b.y + (dy / d) * paso };
-  // shortcut: sin buscar camino, el que va en línea recta hacia algo al otro lado del agua se para en la orilla; con un rodeo (A* sobre
-  // la rejilla) si jugando se queda la IA atascada
-  if (!pisable(batalla, siguiente)) return true;
+  // contra lo que no se pisa: si el camino era de antes, se rebusca en el paso siguiente; si es nuevo, no hay camino y se para
+  if (!pisable(batalla, siguiente)) {
+    if (b.ruta?.nuevo !== false) return true;
+    b.ruta = undefined;
+    return false;
+  }
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   [b.x, b.y] = [siguiente.x, siguiente.y];
-  return paso >= d;
+  return meta === destino && paso >= d;
 }
 
 /** Lo que hace `b` ahora (los iconos de su carta): retirándose, cargando, combatiendo (trabado o disparando), a la carrera, en marcha o parado. */
@@ -626,8 +670,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     b.cambiando = Math.max(0, (b.cambiando ?? 0) - dt);
     b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
-      const h = batalla.huida[b.lado];
-      andar(batalla, b, { x: b.x + h.x * 100, y: b.y + h.y * 100 }, andando * REGLAS.huida, dt);
+      andar(batalla, b, alBorde(batalla, b, batalla.huida[b.lado]), andando * REGLAS.huida, dt);
       continue;
     }
     // escaramuza: las de tiro se apartan, salvo que vayan a un sitio o se retiren por orden
@@ -645,10 +688,8 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       continue;
     }
     // la retirada (§3.6): corre hacia el borde de su bando, como el que huye pero obedeciendo; al salir, sus hombres cuentan como vivos
-    // shortcut: sin buscar camino, el que se retira contra el agua honda o un acantilado se para en la orilla; con el rodeo de `andar`
     if ('retirada' in b.orden) {
-      const h = batalla.huida[b.lado];
-      if (andar(batalla, b, { x: b.x + h.x * 1000, y: b.y + h.y * 1000 }, andando * REGLAS.correr, dt)) b.orden = { quieto: true };
+      if (andar(batalla, b, alBorde(batalla, b, batalla.huida[b.lado]), andando * REGLAS.correr, dt)) b.orden = { quieto: true };
       continue;
     }
     const correr = b.orden.correr === true, v = correr ? andando * REGLAS.correr : andando;
@@ -791,10 +832,12 @@ function carrear(batalla: Batalla, c: Carro, dt: number): void {
   const llegada = batalla.llegadas![c.dueno];
   if (!c.destino && !batalla.bloques.some((b) => b.lado === c.dueno && 'humano' in b.mando && enCampo(b))) c.destino = llegada;
   if (c.destino) {
-    const dx = c.destino.x - c.x, dy = c.destino.y - c.y, d = Math.hypot(dx, dy), k = Math.min(d, r.velocidad * dt) / (d || 1);
+    // por su camino, como los bloques; sin camino, se para
+    const meta = haciaPorCamino(batalla, c, c.destino), v = r.velocidad * freno(batalla, c);
+    const dx = meta.x - c.x, dy = meta.y - c.y, d = Math.hypot(dx, dy), k = Math.min(d, v * dt) / (d || 1);
     const siguiente = { x: c.x + dx * k, y: c.y + dy * k };
-    // shortcut: sin buscar camino, como los bloques: el carro se para en la orilla del agua honda o del acantilado; con el rodeo de `andar`
-    if (!pisable(batalla, siguiente) || d <= r.velocidad * dt) c.destino = null;
+    if (!pisable(batalla, siguiente)) c.ruta = undefined;
+    if (!pisable(batalla, siguiente) || (meta === c.destino && d <= v * dt)) c.destino = null;
     if (pisable(batalla, siguiente)) [c.x, c.y] = [siguiente.x, siguiente.y];
   }
   if (Math.hypot(c.x - llegada.x, c.y - llegada.y) > r.llegada || enCirculo(batalla.bloques, llegada, r.llegada)[otro] > 0) return;

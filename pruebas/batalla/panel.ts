@@ -3,7 +3,7 @@
 // avisa con `alCambiar`; «Abrir con este ticket» llama a `alAbrir`.
 import { create, fromJsonString, toJsonString } from '@bufbuild/protobuf';
 import {
-  BattleParticipantSnapshotSchema, BattleSideSchema, ContextoEstrategicoSchema, SquadSnapshotSchema, type BattleTicket, type SquadSnapshot,
+  BattleParticipantSnapshotSchema, BattleSideSchema, ContextoEstrategicoSchema, PuebloEnBatallaSchema, SquadSnapshotSchema, TipoEstructuraOcupable, type BattleTicket, type SquadSnapshot,
 } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
 import datosJson from '../plaza/datos.json';
 import { escuadra, heroe, MESAS, YO } from './tickets';
@@ -15,6 +15,12 @@ const CLASES = d.Objetos_Del_Heroe.CLASES_HEROE.clases.map((c) => [c.id, c.nombr
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const opciones = (lista: readonly (readonly [string, string])[], elegida: string) =>
   lista.map(([id, nombre]) => `<option value="${id}"${id === elegida ? ' selected' : ''}>${esc(nombre)}</option>`).join('');
+
+// Los recursos de los extractores (`RECURSO_DE_EXTRACTOR` de motor/proyeccion.ts) y los cultivos de la aldea
+// con lo que produce cada uno (`CULTIVOS` de ui/pueblos.ts). shortcut: copiados a mano, de ahí si cambian los de serie
+const RECURSOS = ['cobre', 'estano', 'hierro', 'oro', 'piedra'];
+const CULTIVOS: Record<string, string> = { trigo: 'trigo', cebada: 'cebada', vid: 'uva', oliva: 'aceituna', sesamo: 'sesamo', ganado: 'piel' };
+const lista = (ids: string[]) => ids.map((id) => [id, id] as const);
 
 /** La clave de `MESAS` del tipo del ticket. */
 export const tipoDe = (t: BattleTicket) => Object.keys(MESAS).find((k) => MESAS[k]!.contexto.case === t.contextoEstrategico?.tipo.case) ?? 'campamento';
@@ -45,10 +51,27 @@ export function montarPanel(caja: HTMLElement, inicial: BattleTicket, alCambiar:
       <div data-lado="${l}"><button data-a="mas-heroe">+ héroe de la IA</button></div>`;
   }
 
+  /** El contexto del ticket si es de un pueblo (saqueo, intento de ocupación o contra rebeldes), con su `tipo` propio donde lo tiene. */
+  const delPueblo = () => {
+    const c = t.contextoEstrategico?.tipo;
+    return c?.case === 'saqueoPueblo' || c?.case === 'intentoOcupacion' || c?.case === 'contraRebeldes' ? c.value : undefined;
+  };
+  function filaPueblo(): string {
+    const v = delPueblo();
+    if (!v) return '';
+    const p = (v.pueblo ??= create(PuebloEnBatallaSchema)), aldea = p.tipo === TipoEstructuraOcupable.ESTRUCTURA_ALDEA;
+    const grave = 'gravedad' in v ? `<label>gravedad <input data-k="gravedad" type="number" min="1" max="4" value="${v.gravedad}" style="width:3em"></label>` : '';
+    return `<div class="fila">Pueblo <select data-k="ptipo">${opciones([['extractor', 'Extractor'], ['aldea', 'Aldea']], aldea ? 'aldea' : 'extractor')}</select>
+      ${aldea ? `<select data-k="pcultivo">${opciones(lista(Object.keys(CULTIVOS)), p.cultivo ?? '')}</select>`
+        : `<select data-k="precurso">${opciones(lista(RECURSOS), p.recurso)}</select>`}
+      <label>nivel <input data-k="pnivel" type="number" min="1" max="5" value="${p.nivel}" style="width:3em"></label>${grave}</div>`;
+  }
+
   function pintar(): void {
     caja.innerHTML = `<h3>Ticket de la batalla <small>(F9 lo cierra)</small></h3>
       <div class="fila">Tipo <select data-k="tipo">${opciones(Object.entries(MESAS).map(([k, m]) => [k, m.nombre]), tipoDe(t))}</select></div>
       <div class="fila">Duración <input data-k="duracion" type="number" min="60" value="${t.reglas?.duracionMaximaSegundos ?? 1800}" style="width:5em"> s</div>
+      ${filaPueblo()}
       ${htmlBando('atacante')}${htmlBando('defensor')}
       <details><summary>Contexto (nivel, carros, gravedad…) en JSON</summary>
         <textarea data-k="contexto" rows="12" spellcheck="false">${esc(toJsonString(ContextoEstrategicoSchema, t.contextoEstrategico ?? create(ContextoEstrategicoSchema), { prettySpaces: 2 }))}</textarea>
@@ -69,6 +92,23 @@ export function montarPanel(caja: HTMLElement, inicial: BattleTicket, alCambiar:
         caja.querySelector('.error-json')!.textContent = String(err);
         return;
       }
+    }
+    const v = delPueblo();
+    if (v && (k === 'ptipo' || k === 'pcultivo' || k === 'precurso' || k === 'pnivel' || k === 'gravedad')) {
+      const pu = (v.pueblo ??= create(PuebloEnBatallaSchema));
+      if (k === 'ptipo') {
+        const aldea = el.value === 'aldea';
+        pu.tipo = aldea ? TipoEstructuraOcupable.ESTRUCTURA_ALDEA : TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR;
+        pu.cultivo = aldea ? 'trigo' : undefined;
+        pu.recurso = aldea ? CULTIVOS.trigo! : RECURSOS[0]!;
+      }
+      if (k === 'pcultivo') { pu.cultivo = el.value; pu.recurso = CULTIVOS[el.value] ?? el.value; }
+      if (k === 'precurso') pu.recurso = el.value;
+      if (k === 'pnivel') pu.nivel = Math.min(5, Math.max(1, Number(el.value)));
+      if (k === 'gravedad' && 'gravedad' in v) v.gravedad = Math.min(4, Math.max(1, Number(el.value)));
+      if ('tipo' in v) [v.tipo, v.nivel] = [pu.tipo, pu.nivel];
+      alCambiar(t);
+      return pintar();
     }
     const h = p && p !== 's' ? bando(l).participantes[Number(p)]! : null;
     if (k === 'nombre' && h?.heroe) h.heroe.displayName = el.value;
