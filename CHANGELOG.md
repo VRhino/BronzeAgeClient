@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.266.4] — 2026-12-14 · Elegir el sitio de una aldea con su pergamino · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- Al elegir dónde levantar una aldea, tocar el mapa ya no la marca a la primera: sale un pergamino junto al punto con la tierra que tiene (y la mejor de la zona), lo que daría por minuto, lo lejos que queda de la plaza, el coste y lo que tarda la obra. La pones con «Colocar aquí» o pruebas «Otro punto».
+- Si el sitio no vale, el pergamino te dice por qué (fuera de la zona, tierra pobre, pegada a una plaza, a un pueblo o al río) y te deja elegir otro punto.
+
+`selectorDePunto.abrir` acepta una carta (`htmlCartaDeAldea`, `ui/pueblos.ts`): con ella el clic solo fija `eleccionEnMapa.punto` y la carta (`.orden-detalle`, el pergamino de varillas del Mercado) se pinta junto al punto en cada repintado (`main.ts` `pintarCartaDeEleccion`); el sitio se marca en el lienzo con el aro de la aldea. El porqué sale de `sitioDeAldea` (`mundo/fertilidad.ts`), que comparte la comprobación con `sitiosDeAldea`. Prueba nueva `pruebas/cartaDeAldea.test.ts`.
+
 ## [0.266.3] — 2026-12-14 · Fronteras en greca, la barra abre cada pestaña y la sombra de arriba en su sitio · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:

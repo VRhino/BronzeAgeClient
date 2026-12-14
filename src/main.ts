@@ -110,6 +110,7 @@ import { cablearUnirseDesdePlaza, ejercitosParaUnirse, htmlUnirseDesdePlaza } fr
 import { cablearCargos } from './ui/panelCargos';
 import { cablearDiplomacia } from './ui/panelDiplomacia';
 import { instalarZoomPan, type ControlMapa } from './ui/pantallaMapa';
+import { radioDelMapa } from './mundo/tamanos';
 import { agarre, fijarEscalaDeAgarre } from './ui/agarre';
 import { algoSeMueve, estadoDesdeProyeccion, type EstadoVista, type FundacionEnVista, type RadiosDeVision } from './mundo3d/estado';
 import { fuenteDesdeMapa, fuenteDesdeRelieve } from './mundo3d/fuente';
@@ -1810,10 +1811,11 @@ let pestanaFaccion: PestanaFaccion = 'miembros';
 /** ¿Está abierto el mapa «desde dentro» (botón Mapa de la barra) sobre el campamento o el asentamiento? */
 let vistaMapaAbierta = false;
 let controlVistaMapa: ControlMapa | null = null;
-/** Elegir un punto en el modo mapa (la aldea agrícola, `ui/pueblos.ts`): el clic lo manda en vez de solo mirar. Se olvida al cerrar el mapa. */
-let eleccionEnMapa: { texto: string; zona?: { x: number; y: number }[]; alElegir: (q: { x: number; y: number }) => Promise<string | null>; sitios?: SitiosDeAldea | null } | null = null;
-selectorDePunto.abrir = (texto, centro, zona, alElegir, sitios, cultivo) => {
-  eleccionEnMapa = { texto, zona, alElegir, sitios };
+/** Elegir un punto en el modo mapa (la aldea agrícola, `ui/pueblos.ts`): el clic lo manda en vez de solo mirar; con `carta`, el clic elige el
+ * `punto` y sale la carta junto a él, que lo manda con «Colocar aquí». Se olvida al cerrar el mapa. */
+let eleccionEnMapa: { texto: string; zona?: { x: number; y: number }[]; alElegir: (q: { x: number; y: number }) => Promise<string | null>; sitios?: SitiosDeAldea | null; carta?: (q: { x: number; y: number }) => string; punto?: { x: number; y: number } } | null = null;
+selectorDePunto.abrir = (texto, centro, zona, alElegir, sitios, cultivo, carta) => {
+  eleccionEnMapa = { texto, zona, alElegir, sitios, carta };
   // eligiendo el sitio de una aldea con la capa de fertilidad puesta, la capa pasa a su cultivo: lo que se ve debajo de los cuadritos verdes es
   // la tierra de ese cultivo y no la de otro (0.194.0, Víctor 2026-11-10)
   if (cultivo && capasDelMapa().fertilidad && cultivosDeLasCapas().includes(cultivo)) { fijarCultivoDeLaCapa(cultivo); aplicarCapas(); }
@@ -2098,13 +2100,8 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
         return;
       }
       const q = controlVistaMapa.aMundo(evento);
-      const error = interior.querySelector<HTMLElement>('[data-eleccion-error]');
-      if (error) error.textContent = 'Enviando…';
-      void eleccion.alElegir(q).then((mensaje) => {
-        if (mensaje) { if (error) error.textContent = mensaje; return; }
-        eleccionEnMapa = null;
-        alternarVistaMapa(false);
-      });
+      if (eleccion.carta) { eleccion.punto = q; pintarCartaDeEleccion(interior); void pintarVistaMapa(); return; }
+      enviarEleccion(interior, eleccion, q);
     };
     // Arranca a un cuarto de la escala de visión (cuatro veces lo que ves de radio); de ahí, hasta el mundo entero o hasta la visión.
     const control = instalarZoomPan(interior, interior.querySelector<HTMLElement>('.mapa-lienzo')!, { alCambiar: () => void pintarVistaMapa(), factorInicial: eleccionEnMapa ? 1 : 0.25, alClicar });
@@ -2119,6 +2116,39 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
     seguirLoQueSeMira();
   }
   renderPanelJugador();
+}
+
+/** Manda el punto elegido; si el motor lo rechaza se dice por qué (en el letrero de arriba) y se puede probar otro sitio. */
+function enviarEleccion(interior: HTMLElement, eleccion: NonNullable<typeof eleccionEnMapa>, q: { x: number; y: number }): void {
+  const error = interior.querySelector<HTMLElement>('[data-eleccion-error]');
+  if (error) error.textContent = 'Enviando…';
+  void eleccion.alElegir(q).then((mensaje) => {
+    if (mensaje) { if (error) error.textContent = mensaje; return; }
+    eleccionEnMapa = null;
+    alternarVistaMapa(false);
+  });
+}
+
+/** La carta del punto elegido (la de la aldea, `htmlCartaDeAldea`), junto a él: a su derecha si cae en la mitad izquierda de la vista y a su
+ * izquierda si no. Se recoloca en cada repintado del mapa (arrastrar, zoom). */
+function pintarCartaDeEleccion(interior: HTMLElement): void {
+  const eleccion = eleccionEnMapa, vista = controlVistaMapa?.zonaVisible();
+  let carta = interior.querySelector<HTMLElement>('.eleccion-carta');
+  if (!eleccion?.punto || !eleccion.carta || !vista) { carta?.remove(); return; }
+  if (!carta || carta.dataset.punto !== `${eleccion.punto.x},${eleccion.punto.y}`) {
+    carta?.remove();
+    interior.insertAdjacentHTML('beforeend', `<div class="eleccion-carta">${eleccion.carta(eleccion.punto)}</div>`);
+    carta = interior.querySelector<HTMLElement>('.eleccion-carta')!;
+    carta.dataset.punto = `${eleccion.punto.x},${eleccion.punto.y}`;
+    const punto = eleccion.punto;
+    carta.querySelector('[data-aldea-colocar]')?.addEventListener('click', () => enviarEleccion(interior, eleccion, punto));
+    carta.querySelector('[data-aldea-otro]')?.addEventListener('click', () => { eleccion.punto = undefined; pintarCartaDeEleccion(interior); void pintarVistaMapa(); });
+  }
+  const ancho = interior.clientWidth, alto = interior.clientHeight;
+  const x = ((eleccion.punto.x - vista.minX) / (vista.maxX - vista.minX)) * ancho, y = ((eleccion.punto.y - vista.minY) / (vista.maxY - vista.minY)) * alto;
+  const separa = 46, w = carta.offsetWidth, h = carta.offsetHeight;
+  carta.style.left = `${Math.max(8, Math.min(ancho - w - 8, x < ancho / 2 ? x + separa : x - separa - w))}px`;
+  carta.style.top = `${Math.max(8, Math.min(alto - h - 8, y - h / 2))}px`;
 }
 
 /** Los cultivos con capa de fertilidad en la lista: los que tu Facción ya desbloqueó (0.192.0, Víctor 2026-11-10). */
@@ -2217,6 +2247,24 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
     pintarSitiosDeAldea(ctx, eleccionEnMapa.sitios, escala, (f) => { const [r, g, b] = colorDeFertilidad(f, minima); return `rgba(${r}, ${g}, ${b}, 0.9)`; });
     pintarArosDeAldea(ctx, eleccionEnMapa.sitios, escala);
   }
+  // el sitio tocado, con lo que mide la aldea: claro si cabe, rojo si la carta dice que no; y su carta, junto a él
+  const interior = canvas.closest<HTMLElement>('.mapa-interior');
+  if (eleccionEnMapa?.punto && interior) {
+    const q = eleccionEnMapa.punto, noCabe = Boolean(interior.querySelector('.eleccion-carta .carta-aldea-motivo'));
+    const color = noCabe ? '#e2675a' : '#fff2c0';
+    ctx.beginPath();
+    ctx.arc(q.x * escala, q.y * escala, Math.max(6, radioDelMapa('aldea', 1) * escala), 0, Math.PI * 2);
+    ctx.fillStyle = noCabe ? 'rgba(226, 103, 90, 0.25)' : 'rgba(255, 242, 192, 0.22)';
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(q.x * escala, q.y * escala, 4, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  if (interior) pintarCartaDeEleccion(interior);
   // con la Caravana de Fundación (o el panel ⌂ abierto), dónde se fundaría y dónde no: a esta escala se ven los círculos de los campamentos
   const pos = estadoCliente.modoFundacionActivo ? estadoCliente.posicionFundacion : null;
   if (pos) {

@@ -81,19 +81,17 @@ function dentroDelPoligono(p: Point, poligono: readonly Point[]): boolean {
 /** La orilla que guarda la aldea (`ORILLA_RIO` del motor): la media anchura del cauce, normal y navegable, y el radio de la aldea mayor. */
 export interface OrillaDeAldea { media: number; mediaNavegable: number; radio: number }
 
-/**
- * Los sitios de aldea de una zona: un polígono (la zona real de la plaza) o un círculo (`radio` alrededor de `centro`, la zona al fundar).
- * `ocupados` son las plazas y los pueblos (y obras de pueblo) que se conocen; los que no se ven no cuentan, y el motor sí los mira. `cultivo`
- * elige la capa de fertilidad (de serie, la del trigo).
- */
-export function sitiosDeAldea(
-  mapa: MapaGenerado,
-  zona: { centro: Point; radio: number; poligono?: readonly Point[]; anillo?: { desde: number; hasta: number }; rio?: OrillaDeAldea },
-  ocupados: readonly Point[] | { plazas: readonly Point[]; pueblos: readonly Point[] },
-  fertilidadMinima: number,
-  separacion: number | { plaza: number; pueblo: number },
-  cultivo: Cultivo = 'trigo',
-): SitiosDeAldea | null {
+/** Por qué una aldea no cabe en un punto: fuera de la zona, en agua o cumbre, fuera de su anillo (`desde`, `hasta` y lo que dista `d` de la
+ * plaza), en tierra pobre, o pegada a una plaza, a un pueblo (el `centro` que estorba, a `d` u de `radio`) o a un río. */
+export type MotivoDeSitio =
+  | { tipo: 'fuera' } | { tipo: 'agua' } | { tipo: 'anillo'; desde: number; hasta: number; d: number } | { tipo: 'pobre'; minima: number }
+  | { tipo: 'plaza' | 'pueblo'; centro: Point; radio: number; d: number } | { tipo: 'rio' };
+
+type ZonaDeAldea = { centro: Point; radio: number; poligono?: readonly Point[]; anillo?: { desde: number; hasta: number }; rio?: OrillaDeAldea };
+type Ocupados = readonly Point[] | { plazas: readonly Point[]; pueblos: readonly Point[] };
+
+/** Lo que mira cada punto, preparado una vez por zona: la caja, los aros que la tocan y los tramos de río cercanos. `null` sin la capa del cultivo. */
+function prepararSitios(mapa: MapaGenerado, zona: ZonaDeAldea, ocupados: Ocupados, fertilidadMinima: number, separacion: number | { plaza: number; pueblo: number }, cultivo: Cultivo) {
   if (!capaDe(mapa, cultivo)) return null;
   const pol = zona.poligono && zona.poligono.length > 2 ? zona.poligono : null;
   const caja = pol
@@ -103,8 +101,8 @@ export function sitiosDeAldea(
   // Desde el 23-11 la aldea guarda una distancia a las plazas y otra (menor) a otro pueblo o aldea; una lista y un número valen para ambas.
   const plazas = Array.isArray(ocupados) ? (ocupados as readonly Point[]) : (ocupados as { plazas: readonly Point[] }).plazas;
   const pueblos = Array.isArray(ocupados) ? [] : (ocupados as { pueblos: readonly Point[] }).pueblos;
-  const sPlaza = (typeof separacion === 'number' ? separacion : separacion.plaza) ** 2, sPueblo = (typeof separacion === 'number' ? separacion : separacion.pueblo) ** 2;
-  const aros = [...plazas.map((centro) => ({ centro, radio: Math.sqrt(sPlaza) })), ...pueblos.map((centro) => ({ centro, radio: Math.sqrt(sPueblo) }))]
+  const rPlaza = typeof separacion === 'number' ? separacion : separacion.plaza, rPueblo = typeof separacion === 'number' ? separacion : separacion.pueblo;
+  const aros = [...plazas.map((centro) => ({ centro, radio: rPlaza })), ...pueblos.map((centro) => ({ centro, radio: rPueblo }))]
     .filter(({ centro: c, radio }) => c.x + radio >= caja.x0 && c.x - radio <= caja.x1 && c.y + radio >= caja.y0 && c.y - radio <= caja.y1);
   // los tramos de río que pueden tocar la caja, con su distancia mínima (media anchura del cauce más lo que mide la aldea mayor)
   const tramos = zona.rio ? (mapa.rios ?? []).flatMap((rio) => {
@@ -112,21 +110,63 @@ export function sitiosDeAldea(
     return rio.puntos.slice(1).map((b, k) => ({ a: rio.puntos[k]!, b, limite }))
       .filter(({ a, b }) => Math.max(a.x, b.x) + limite >= caja.x0 && Math.min(a.x, b.x) - limite <= caja.x1 && Math.max(a.y, b.y) + limite >= caja.y0 && Math.min(a.y, b.y) - limite <= caja.y1);
   }) : [];
+  /** La fertilidad del punto y por qué no cabe (`null`: cabe, salvo el camino). */
+  const mirar = (p: Point): { f: number; motivo: MotivoDeSitio | null } => {
+    const f = fertilidadEn(mapa, p, cultivo) ?? 0;
+    if (!dentro(p)) return { f, motivo: { tipo: 'fuera' } };
+    if (!firme(mapa, p)) return { f, motivo: { tipo: 'agua' } };
+    // la siguiente aldea va en su anillo, (desde, hasta] u de la plaza
+    if (zona.anillo) { const d = Math.hypot(p.x - zona.centro.x, p.y - zona.centro.y); if (d <= zona.anillo.desde || d > zona.anillo.hasta) return { f, motivo: { tipo: 'anillo', ...zona.anillo, d } }; }
+    if (f < fertilidadMinima) return { f, motivo: { tipo: 'pobre', minima: fertilidadMinima } };
+    const plaza = plazas.find((o) => (o.x - p.x) ** 2 + (o.y - p.y) ** 2 < rPlaza ** 2);
+    if (plaza) return { f, motivo: { tipo: 'plaza', centro: plaza, radio: rPlaza, d: Math.hypot(plaza.x - p.x, plaza.y - p.y) } };
+    const pueblo = pueblos.find((o) => (o.x - p.x) ** 2 + (o.y - p.y) ** 2 < rPueblo ** 2);
+    if (pueblo) return { f, motivo: { tipo: 'pueblo', centro: pueblo, radio: rPueblo, d: Math.hypot(pueblo.x - p.x, pueblo.y - p.y) } };
+    if (tramos.some((t) => distanciaASegmento(p, t.a, t.b) < t.limite)) return { f, motivo: { tipo: 'rio' } };
+    return { f, motivo: null };
+  };
+  return { caja, aros, mirar };
+}
+
+/**
+ * Los sitios de aldea de una zona: un polígono (la zona real de la plaza) o un círculo (`radio` alrededor de `centro`, la zona al fundar).
+ * `ocupados` son las plazas y los pueblos (y obras de pueblo) que se conocen; los que no se ven no cuentan, y el motor sí los mira. `cultivo`
+ * elige la capa de fertilidad (de serie, la del trigo).
+ */
+export function sitiosDeAldea(
+  mapa: MapaGenerado,
+  zona: ZonaDeAldea,
+  ocupados: Ocupados,
+  fertilidadMinima: number,
+  separacion: number | { plaza: number; pueblo: number },
+  cultivo: Cultivo = 'trigo',
+): SitiosDeAldea | null {
+  const s = prepararSitios(mapa, zona, ocupados, fertilidadMinima, separacion, cultivo);
+  if (!s) return null;
+  const { caja, aros, mirar } = s;
   const r: SitiosDeAldea = { validos: [], cerca: [], mejor: 0, paso: PASO, aros };
   for (let y = Math.ceil(caja.y0 / PASO) * PASO; y <= caja.y1; y += PASO) {
     for (let x = Math.ceil(caja.x0 / PASO) * PASO; x <= caja.x1; x += PASO) {
-      const p = { x, y };
-      if (!dentro(p) || !firme(mapa, p)) continue;
-      // la siguiente aldea va en su anillo, (desde, hasta] u de la plaza
-      if (zona.anillo) { const d = Math.hypot(x - zona.centro.x, y - zona.centro.y); if (d <= zona.anillo.desde || d > zona.anillo.hasta) continue; }
-      const f = fertilidadEn(mapa, p, cultivo) ?? 0;
-      if (f < fertilidadMinima) continue;
-      if (plazas.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < sPlaza) || pueblos.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < sPueblo) || tramos.some((t) => distanciaASegmento(p, t.a, t.b) < t.limite)) { r.cerca.push(p); continue; }
-      r.validos.push({ ...p, f });
-      r.mejor = Math.max(r.mejor, f);
+      const p = { x, y }, { f, motivo } = mirar(p);
+      if (!motivo) { r.validos.push({ ...p, f }); r.mejor = Math.max(r.mejor, f); }
+      else if (motivo.tipo === 'plaza' || motivo.tipo === 'pueblo' || motivo.tipo === 'rio') r.cerca.push(p);
     }
   }
   return r;
+}
+
+/** Un punto suelto, con las mismas reglas que `sitiosDeAldea`: su fertilidad y por qué no cabe la aldea (`null`: cabe, salvo el camino, que
+ * solo mira el motor). `null` sin la capa del cultivo. */
+export function sitioDeAldea(
+  mapa: MapaGenerado,
+  zona: ZonaDeAldea,
+  ocupados: Ocupados,
+  fertilidadMinima: number,
+  separacion: number | { plaza: number; pueblo: number },
+  cultivo: Cultivo,
+  punto: Point,
+): { f: number; motivo: MotivoDeSitio | null } | null {
+  return prepararSitios(mapa, zona, ocupados, fertilidadMinima, separacion, cultivo)?.mirar(punto) ?? null;
 }
 
 /** Pinta los aros de separación de la aldea (en `escala` px por unidad), en rojo como los de fundar: dentro de uno no cabe la aldea. */
