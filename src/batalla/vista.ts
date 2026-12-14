@@ -32,9 +32,8 @@ const PASO_S = 0.25;
 const AZUL = 0x3a63c4, ROJO = 0xc8402f;
 const BLANCO = new THREE.Color(0xffffff);
 /** Las tropas y sus estandartes, por quién las lleva (Víctor, 2026-12-14): las tuyas amarillas, las de tus mercenarios verdes, las de tus
- * aliados azules y las del enemigo rojas. Lo elegido, en blanco. */
+ * aliados azules y las del enemigo rojas. Lo elegido, en blanco (en el estandarte y el minimapa). */
 const COLOR_RELACION: Record<Relacion, number> = { tuyo: 0xd8b020, mercenario: 0x4f9a3a, aliado: 0x3a63c4, enemigo: 0xc8402f };
-const ELEGIDO = 0xffffff;
 /** Lo que se pinta en el suelo (aros y bordes): lo tapan los árboles y lo que haya delante, y se adelanta un poco para no parpadear con el relieve. */
 const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
@@ -462,9 +461,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       let m = mallas.get(b.id);
       const vivo = b.estado !== 'muerto' && b.estado !== 'fuera';
       if (!m) {
-        // la huella, por encima de los árboles: en un bosque, si no, no se vería dónde está el bloque
-        m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 1), new THREE.MeshBasicMaterial({ color: COLOR_RELACION[relacionDe(b)], depthTest: false, transparent: true, opacity: 0.35 }));
-        m.renderOrder = 10;
+        // la huella del bloque, sin pintar (Víctor, 2026-12-14: sin cuadro bajo las tropas): solo para tocarlo con el ratón; lo elegido lo dice
+        // el estandarte
+        m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 1), new THREE.MeshBasicMaterial({ visible: false }));
         mallas.set(b.id, m);
         vista.escena.add(m);
         const color = COLOR_RELACION[relacionDe(b)];
@@ -475,9 +474,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       m.scale.set(b.fondo + 0.6, 1, b.frente + 0.4);
       m.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 0.1, b.y);
       m.rotation.y = -b.rumbo;
-      const mat = m.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(elegidos.has(b.id) ? ELEGIDO : COLOR_RELACION[relacionDe(b)]);
-      mat.color.multiplyScalar(b.estado === 'desbandada' ? 0.5 : 1);
       if (!vivo) continue;
       // cada soldado, en su sitio o andando hacia él; adelante es (cos, sin) de su rumbo y la miniatura mira a su +z
       let tropa = tropas.get(b.id);
