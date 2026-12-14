@@ -40,8 +40,12 @@ HUD de la batalla (maquetas aprobadas por Víctor el 14-12: preparación, Tab y 
 - Servidor (`servidor-batalla/`): cada bloque manda `tropaId`, `iniciales`, `de` (héroe dueño), `abatidos` (bajas causadas, repartidas por el daño dado:
   `reglas.ts paso`) y `hace` (`queHace`); el paso lleva `heroes` (estado conectado / sin conexión / salió / bot, y si se unió a mitad) solo cuando
   cambia; los carros llevan su bando de origen `de`. Antes de empezar, cada bando recibe su paso sin bloques, carros ni héroes del enemigo.
-- Carga (prueba 15 contra 15): WebSocket comprimido (`perMessageDeflate`, desde 1 KB, nivel 1); el campo se genera en un hilo aparte
-  (`campoAparte.ts`, un `worker_thread` para todas las salas) y lo del relé de cada batalla va en cola mientras; cada paso se pasa a JSON una vez por bando.
+- Carga (prueba 15 contra 15, 1 CPU): los mensajes de más de 1 KB al jugador van comprimidos una sola vez (`deflateRawSync` nivel 1, en binario) y el mismo
+  a todos; el navegador los abre en orden (`DecompressionStream('deflate-raw')`). Sin `perMessageDeflate`, que comprimía una vez por jugador y hundía el
+  servidor con 10 batallas. En combate, un solo paso para los dos bandos (en la preparación, uno por bando). `distancia` sin funciones dentro, y una cota
+  barata (`lejos`/`cerca`) para no medir a los bloques lejanos: las mismas batallas paso a paso, y con 10 batallas la CPU baja del 81 % al 12 % y la red
+  de 22 MB/s a 3,8 MB/s. El campo se genera en un hilo aparte (`campoAparte.ts`, un `worker_thread` para todas las salas) y lo del relé de cada batalla
+  va en cola mientras: el tirón al abrir una batalla baja de 2,8 s a 0,3 s. Las pruebas leen los mensajes con `pruebas/mensajeDeBatalla.ts`.
 - Cliente: `batalla/hud.ts` (cartas, riel, detalle, cima), `batalla/estandarte.ts` (sprite del estandarte), `batalla/tab.ts` + `estilos/batallaTab.css`,
   `estilos/batalla.css`; `vista.ts` monta la HUD nueva y deja fuera Alto/Carrera/Retirada en la preparación. La mesa (`npm run mesa-batalla`) sirve
   `/v1/datos` con los datos de `pruebas/plaza/datos.json`.

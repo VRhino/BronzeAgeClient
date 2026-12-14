@@ -213,9 +213,16 @@ export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
 export const frente = (b: Bloque) => b.columnas * forma(b.formacion).lateral;
 export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * forma(b.formacion).filas;
 
+// distancia, esquinas y separa se llaman miles de veces por paso: sin funciones dentro ni arrays de paso (prueba de carga 15 contra 15, 2026-12-14)
 function esquinas(b: Bloque): P[] {
-  const f = { x: Math.cos(b.rumbo), y: Math.sin(b.rumbo) }, l = { x: -f.y, y: f.x }, a = frente(b) / 2, d = fondo(b) / 2;
-  return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([sf, sl]) => ({ x: b.x + f.x * d * sf! + l.x * a * sl!, y: b.y + f.y * d * sf! + l.y * a * sl! }));
+  const fx = Math.cos(b.rumbo), fy = Math.sin(b.rumbo), a = frente(b) / 2, d = fondo(b) / 2;
+  const fdx = fx * d, fdy = fy * d, lax = -fy * a, lay = fx * a;
+  return [
+    { x: b.x + fdx + lax, y: b.y + fdy + lay },
+    { x: b.x + fdx - lax, y: b.y + fdy - lay },
+    { x: b.x - fdx - lax, y: b.y - fdy - lay },
+    { x: b.x - fdx + lax, y: b.y - fdy + lay },
+  ];
 }
 
 function aPuntoSegmento(p: P, a: P, b: P): number {
@@ -227,17 +234,38 @@ function aPuntoSegmento(p: P, a: P, b: P): number {
 export function distancia(a: Bloque, b: Bloque): number {
   const ea = esquinas(a), eb = esquinas(b);
   // se solapan si ningún eje de los dos rectángulos los separa
-  const separa = (e: P[], otro: P[]) =>
-    [0, 1].some((k) => {
-      const ex = e[k + 1]!.x - e[k]!.x, ey = e[k + 1]!.y - e[k]!.y, pr = (q: P) => q.x * ex + q.y * ey;
-      const [a0, a1] = [Math.min(...e.map(pr)), Math.max(...e.map(pr))], [b0, b1] = [Math.min(...otro.map(pr)), Math.max(...otro.map(pr))];
-      return a1 < b0 || b1 < a0;
-    });
   if (!separa(ea, eb) && !separa(eb, ea)) return 0;
   let d = Infinity;
-  for (const [ps, qs] of [[ea, eb], [eb, ea]] as const) for (const p of ps) for (let k = 0; k < 4; k++) d = Math.min(d, aPuntoSegmento(p, qs[k]!, qs[(k + 1) % 4]!));
+  for (const p of ea) for (let k = 0; k < 4; k++) d = Math.min(d, aPuntoSegmento(p, eb[k]!, eb[(k + 1) % 4]!));
+  for (const p of eb) for (let k = 0; k < 4; k++) d = Math.min(d, aPuntoSegmento(p, ea[k]!, ea[(k + 1) % 4]!));
   return d;
 }
+
+/** ¿Separa a `e` y `otro` alguno de los dos ejes de los lados de `e`? */
+function separa(e: P[], otro: P[]): boolean {
+  for (let k = 0; k < 2; k++) {
+    const ex = e[k + 1]!.x - e[k]!.x, ey = e[k + 1]!.y - e[k]!.y;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const q of e) {
+      const v = q.x * ex + q.y * ey;
+      a0 = Math.min(a0, v);
+      a1 = Math.max(a1, v);
+    }
+    for (const q of otro) {
+      const v = q.x * ex + q.y * ey;
+      b0 = Math.min(b0, v);
+      b1 = Math.max(b1, v);
+    }
+    if (a1 < b0 || b1 < a0) return true;
+  }
+  return false;
+}
+
+/** ¿Seguro que `a` y `b` están a más de `umbral`? La distancia de los centros menos la media diagonal de cada uno es una cota por debajo de
+ * [`distancia`], y mucho más barata: así no se mide de verdad a los que están lejos. */
+const lejos = (a: Bloque, b: Bloque, umbral: number) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(frente(a), fondo(a)) / 2 - Math.hypot(frente(b), fondo(b)) / 2 > umbral + 1e-6;
+/** `distancia(a, b) <= umbral`, sin medir a los que están lejos. */
+const cerca = (a: Bloque, b: Bloque, umbral: number) => !lejos(a, b, umbral) && distancia(a, b) <= umbral;
 
 /** Por qué lado toca `otro` a `tocado`: el lado del rectángulo de `tocado` que da a `otro`, con las distancias medidas en medios
  * fondos (adelante) y medios frentes (de lado). Es el «hasta 45°, frente» de §3.3, pero estirado con el bloque: medido desde el centro,
@@ -280,10 +308,10 @@ const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
 export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
   if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden) return null;
   const alcance = a.tropa.combate.alcance, orden = 'atacar' in a.orden ? batalla.bloques.find((x) => x.id === (a.orden as { atacar: string }).atacar) : undefined;
-  if (orden && activo(orden) && distancia(a, orden) <= alcance) return orden;
+  if (orden && activo(orden) && cerca(a, orden, alcance)) return orden;
   let mejor: Bloque | null = null, dm = alcance;
   for (const e of batalla.bloques) {
-    if (e.lado === a.lado || !enCampo(e)) continue;
+    if (e.lado === a.lado || !enCampo(e) || lejos(a, e, dm)) continue;
     const d = distancia(a, e);
     if (d <= dm) [mejor, dm] = [e, d];
   }
@@ -400,8 +428,10 @@ const HUECO_EN_LINEA = 4;
 
 /** Los enemigos en contacto con `b`. */
 export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
-  return batalla.bloques.filter((e) => e.lado !== b.lado && enCampo(e) && distancia(b, e) <= REGLAS.contacto);
+  return batalla.bloques.filter((e) => toca(b, e));
 }
+
+const toca = (b: Bloque, e: Bloque) => e.lado !== b.lado && enCampo(e) && cerca(b, e, REGLAS.contacto);
 
 // ─────────────────────────── el paso ───────────────────────────
 
@@ -410,7 +440,7 @@ function pensar(batalla: Batalla, b: Bloque): void {
   if ('humano' in b.mando || !activo(b) || !('quieto' in b.orden)) return;
   let mejor: Bloque | null = null, dm = b.mando.ia === 'atacante' ? Infinity : REGLAS.radioIa;
   for (const e of batalla.bloques) {
-    if (e.lado === b.lado || !activo(e)) continue;
+    if (e.lado === b.lado || !activo(e) || lejos(b, e, dm)) continue;
     const d = distancia(b, e);
     if (d <= dm) [mejor, dm] = [e, d];
   }
@@ -441,7 +471,7 @@ export function queHace(batalla: Batalla, b: Bloque): Hace {
   if (!enCampo(b) || b.estado === 'desbandada') return 'quieto';
   if ('retirada' in o) return 'retirada';
   if ((b.carga ?? 0) > 0) return 'carga';
-  if (trabados(batalla, b).length || blancoDeTiro(batalla, b)) return 'combate';
+  if (batalla.bloques.some((e) => toca(b, e)) || blancoDeTiro(batalla, b)) return 'combate';
   if ('quieto' in o) return 'quieto';
   return o.correr ? 'carrera' : 'marcha';
 }
@@ -522,7 +552,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   for (const b of bs) {
     if (!(b.desengancha! > 0) || !enCampo(b)) continue;
     for (const a of bs) {
-      if (!b.ignorar.includes(a.id) || !enCampo(a)) continue;
+      if (!b.ignorar.includes(a.id) || !enCampo(a) || lejos(a, b, REGLAS.desenganche.alcance)) continue;
       const d = distancia(a, b);
       if (d <= REGLAS.contacto || d > REGLAS.desenganche.alcance) continue;
       pares.push([a, b]);
@@ -549,15 +579,15 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (lados.includes('retaguardia')) perdida += m.retaguardia * dt;
     else if (lados.includes('flanco')) perdida += m.flanco * dt;
     for (const h of huyenAhora) {
-      if (h === b || h.lado !== b.lado || b.vistos.includes(h.id) || distancia(b, h) > m.radioAliado) continue;
+      if (h === b || h.lado !== b.lado || b.vistos.includes(h.id) || !cerca(b, h, m.radioAliado)) continue;
       b.vistos.push(h.id);
       perdida += m.aliadoHuye;
     }
     b.moral -= perdida * disciplina;
     // el aura: un héroe de su bando a 30 m o menos (también el suyo propio) le sube la moral hasta la inicial
-    if (b.estado !== 'desbandada' && b.moral < b.moralInicial && bs.some((h) => h.heroe && h.lado === b.lado && activo(h) && distancia(b, h) <= m.radioHeroe))
+    if (b.estado !== 'desbandada' && b.moral < b.moralInicial && bs.some((h) => h.heroe && h.lado === b.lado && activo(h) && cerca(b, h, m.radioHeroe)))
       b.moral = Math.min(b.moralInicial, b.moral + m.aura * dt);
-    const calma = !bs.some((e) => e.lado !== b.lado && activo(e) && distancia(b, e) <= m.radioCalma);
+    const calma = !bs.some((e) => e.lado !== b.lado && activo(e) && cerca(b, e, m.radioCalma));
     if (calma && b.estado === 'desbandada') b.moral += m.rehacer * dt;
     else if (calma && b.moral < m.tope * b.moralInicial) b.moral = Math.min(m.tope * b.moralInicial, b.moral + m.recupera * dt);
     b.moral = Math.max(0, Math.min(100, b.moral));

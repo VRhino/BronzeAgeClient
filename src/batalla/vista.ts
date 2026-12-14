@@ -202,6 +202,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const conectar = () => {
     if (cerrada) return;
     ws = new WebSocket(`${op.url}/batalla/${op.battleId}`);
+    // los mensajes largos llegan comprimidos (deflate-raw) y en binario; se abren en orden, uno detrás de otro
+    ws.binaryType = 'arraybuffer';
     ws.onopen = () => mandar({ entrar: { token: op.token } });
     if (fallos) espera = window.setTimeout(() => ws.close(), ENTRE_REINTENTOS_MS);
     ws.onclose = () => {
@@ -211,10 +213,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       aviso(`Se perdió la conexión con la batalla. Reintento ${fallos} de ${REINTENTOS}…`);
       setTimeout(conectar, ENTRE_REINTENTOS_MS);
     };
-    ws.onmessage = alMensaje;
+    ws.onmessage = (e: MessageEvent) => {
+      cola = cola.then(() => (typeof e.data === 'string' ? e.data : new Response(new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())).then((t) => alMensaje(JSON.parse(t) as DelServidor)).catch((err) => console.error('batalla: mensaje que no se abre', err));
+    };
   };
-  const alMensaje = (e: MessageEvent) => {
-    const m = JSON.parse(String(e.data)) as DelServidor;
+  let cola = Promise.resolve();
+  const alMensaje = (m: DelServidor) => {
     // ya saliste por agotar los reintentos (o vuelves después, tras recargar): fuera
     if ('error' in m && m.error === EXPULSADO) return sinConexion();
     // al volver a entrar, otro error (la batalla ya no está) cuenta como un reintento fallido

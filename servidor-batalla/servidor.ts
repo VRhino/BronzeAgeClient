@@ -7,6 +7,7 @@
 //   SECRETO_RELE=… PUERTO_BATALLAS=8790 npx tsx servidor-batalla/servidor.ts
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+import { deflateRawSync } from 'node:zlib';
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
@@ -67,8 +68,15 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number]): BloqueVisto {
   };
 }
 
-const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele | string) => {
-  if (ws && ws.readyState === ws.OPEN) ws.send(typeof m === 'string' ? m : JSON.stringify(m));
+const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele | string | Buffer) => {
+  if (ws && ws.readyState === ws.OPEN) ws.send(typeof m === 'string' || Buffer.isBuffer(m) ? m : JSON.stringify(m));
+};
+
+/** Un mensaje al jugador, ya en JSON: si pasa de 1 KB va comprimido (deflate-raw, nivel 1) y en binario; los cortos, tal cual. Se comprime una vez y se
+ * manda el mismo a todos: un paso de 15 contra 15 pasa de ~19 KB a ~1,7 KB (prueba de carga, 2026-12-14). Al relé no: lee texto. */
+const empaquetar = (m: DelServidor): string | Buffer => {
+  const texto = JSON.stringify(m);
+  return texto.length > 1024 ? deflateRawSync(texto, { level: 1 }) : texto;
 };
 
 /** Arranca el servidor en `puerto` (0: uno libre). Devuelve el puerto y cómo pararlo. */
@@ -152,7 +160,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       // los que se unen entran por el borde de su bando; a quien ya está y recibe bloques (un comandante y su mercenario), su campo otra vez
       const nuevos = incorporar(sala.batalla, sala.ticket, sala.incorporaciones, sala.datos);
       registro(`${id}: se unen ${nuevos.length} bloques`);
-      for (const h of new Set(nuevos.flatMap((b) => ('humano' in b.mando ? [b.mando.humano] : [])))) enviar(sala.jugadores.get(h), { v: VERSION, campo: campoPara(sala, h) });
+      for (const h of new Set(nuevos.flatMap((b) => ('humano' in b.mando ? [b.mando.humano] : [])))) enviar(sala.jugadores.get(h), empaquetar({ v: VERSION, campo: campoPara(sala, h) }));
     }
     else for (const t of fromBinary(TokensBatallaSchema, deB64(m.tokens)).tokensParticipante) sala.tokens.set(t.token, t.heroeId);
   }
@@ -182,7 +190,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       if (sala.fase === 'esperando') [sala.fase, sala.plazo] = ['preparacion', Date.now() + PREPARACION_S * 1000];
       const campo = campoPara(sala, heroe);
       registro(`${id}: entra ${heroe} (${campo.tuyos.length} bloques)`);
-      enviar(ws, { v: VERSION, campo });
+      enviar(ws, empaquetar({ v: VERSION, campo }));
       if (sala.fin) enviar(ws, { v: VERSION, fin: sala.fin });
       return;
     }
@@ -291,21 +299,23 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
         f = rinde ? { ganador: rinde === 'atacante' ? 'defensor' : 'atacante', razon: 'rendicion' } : final(s.batalla);
       }
       // también el último paso, antes del final: así se ve cómo acaba (la huida del último bloque)
-      // un paso por bando (antes de empezar, cada uno sin el enemigo); los héroes, solo cuando cambian
-      for (const lado of ['atacante', 'defensor'] as const) {
+      // antes de empezar, un paso por bando (cada uno sin el enemigo); en combate los dos ven lo mismo: uno para todos. Los héroes, solo cuando cambian.
+      // Se pasa a JSON y se comprime una vez, no una por jugador.
+      const lados = new Map(participantesDe(s.ticket, s.incorporaciones).map((x) => [x.p.heroeId, x.lado]));
+      const juntos = s.fase === 'en_curso' || s.fase === 'acabada';
+      for (const lado of juntos ? (['atacante'] as const) : (['atacante', 'defensor'] as const)) {
         const heroes = heroesDe(s, lado), texto = JSON.stringify(heroes), cambian = texto !== s.heroesEnviados[lado];
         s.heroesEnviados[lado] = texto;
-        // a JSON una vez por bando, no una por jugador
-        const m = JSON.stringify({ v: VERSION, paso: { ...pasoDe(s, lado), ...(cambian ? { heroes } : {}) } } satisfies DelServidor);
-        for (const [h, ws] of s.jugadores) if (ladoDe(s, h) === lado) enviar(ws, m);
+        if (juntos) s.heroesEnviados.defensor = texto;
+        const m = empaquetar({ v: VERSION, paso: { ...pasoDe(s, lado), ...(cambian ? { heroes } : {}) } });
+        for (const [h, ws] of s.jugadores) if (juntos || (lados.get(h) ?? 'atacante') === lado) enviar(ws, m);
       }
       if (f) acabar(id, s, f.ganador, f.razon);
     }
   }, REGLAS.paso * 1000);
 
   const http = createServer((_, res) => res.writeHead(404).end());
-  // comprimido: un paso de 15 contra 15 pasa de ~19 KB a ~1,7 KB (prueba de carga, 2026-12-14); los mensajes cortos van tal cual
-  const wss = new WebSocketServer({ noServer: true, perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 1 } } });
+  const wss = new WebSocketServer({ noServer: true });
   http.on('upgrade', (req, socket, cabeza) => {
     const [, ruta, id] = (req.url ?? '').split('?')[0]!.split('/');
     const rele = ruta === 'rele' && req.headers['x-secreto-rele'] === secreto;

@@ -10,6 +10,7 @@ import { arrancarServidor } from '../servidor-batalla/servidor';
 import datosJson from './plaza/datos.json';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { avisosDeCarros, textoDelFin } from '../src/batalla/estado';
+import { mensajeDeBatalla } from './mensajeDeBatalla';
 
 const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
 const SPAWNS: Spawns = { atacante: { x: 0, y: -100 }, defensor: { x: 0, y: 100 }, puntos: [], eje: { x: 0, y: -1 }, giro: 0, distancia: 100, radio: 25 };
@@ -209,7 +210,7 @@ test('en el servidor: cualquier jugador del bando mueve su carro y el bando se r
   const jugador = (token: string) => {
     const ws = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/batalla/rinde`), yo = { ws, m: [] as Record<string, any>[], n: 0 };
     ws.on('open', () => ws.send(JSON.stringify({ v: 1, entrar: { token } })));
-    ws.on('message', (d) => yo.m.push(JSON.parse(String(d))));
+    ws.on('message', (d, binario) => yo.m.push(mensajeDeBatalla(d, binario)));
     return { yo, ordenar: (accion: unknown) => ws.send(JSON.stringify({ v: 1, orden: { id: ++yo.n, bloques: [], accion } })) };
   };
   const hasta = async <T>(f: () => T | undefined, ms = 10_000): Promise<T> => {

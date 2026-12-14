@@ -17,7 +17,8 @@ import { Sesion } from '../src/contrato/sesion';
 import { EstadoBatalla, LadoId, RazonVictoria, type Batalla } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { TipoEntidad } from '../src/contrato/gen/bronzeage/v1/common_pb';
 import { Resultado, TipoCliente } from '../src/contrato/gen/bronzeage/v1/session_pb';
-import { VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type Fin } from '../servidor-batalla/protocolo';
+import { VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type Fin } from '../servidor-batalla/protocolo';
+import { mensajeDeBatalla } from './mensajeDeBatalla';
 
 const BASE = process.env.BRONZEAGE_URL ?? '';
 const WS = BASE.replace(/^http/, 'ws') + '/';
@@ -124,12 +125,13 @@ async function emboscar(admin: Admin, s: Sesion, ejercito: string, p: { x: bigin
  * sus bloques al enemigo más cercano; con `rendirse`, en cuanto empieza vota la rendición. Devuelve el fin, lo que vio y los rechazos de sus órdenes. */
 async function jugarCaravana(battleId: string, token: string, rendirse = false) {
   const ws = new WebSocket(`${BATALLAS}/batalla/${battleId}`);
+  ws.binaryType = 'arraybuffer';
   let campo: CampoDeBatalla | null = null, bloques: BloqueVisto[] = [], carros: CarroVisto[] = [], fin: Fin | null = null, n = 0, pasos = 0, enCurso = false;
   const rechazos: string[] = [];
   const ordenar = (bloques: string[], accion: unknown) => ws.send(JSON.stringify({ v: VERSION, orden: { id: ++n, bloques, accion } }));
   ws.onopen = () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } }));
   ws.onmessage = (e) => {
-    const m = JSON.parse(String(e.data)) as DelServidor;
+    const m = mensajeDeBatalla(e.data);
     if ('error' in m) throw new Error(m.error);
     if ('campo' in m) [campo, bloques, carros] = [m.campo, m.campo.bloques, m.campo.carros];
     if ('campo' in m) ordenar([], { listo: true });
@@ -174,10 +176,11 @@ describe.skipIf(!activa)('batallas de punta a punta', () => {
     // el servidor de batallas: entra con su token, dice «listo» (sin desplegar a mano), ataca con todos sus bloques al bandido más cercano y
     // espera el final
     const ws = new WebSocket(`${BATALLAS}/batalla/${asignada.id}`);
+    ws.binaryType = 'arraybuffer';
     let tuyos: string[] = [], bloques: BloqueVisto[] = [], fin: Fin | null = null, orden = 0;
     ws.onopen = () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } }));
     ws.onmessage = (e) => {
-      const m = JSON.parse(String(e.data)) as DelServidor;
+      const m = mensajeDeBatalla(e.data);
       if ('error' in m) throw new Error(m.error);
       if ('campo' in m) {
         [tuyos, bloques] = [m.campo.tuyos, m.campo.bloques];

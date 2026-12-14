@@ -3,9 +3,10 @@ import { toBinary } from '@bufbuild/protobuf';
 import { afterAll, expect, test } from 'vitest';
 import WebSocket from 'ws';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { VERSION, type CampoDeBatalla, type DelServidor } from '../servidor-batalla/protocolo';
+import { VERSION, type CampoDeBatalla } from '../servidor-batalla/protocolo';
 import { abrir, arrancar } from './batalla/rele';
 import { MESAS, ticketDe } from './batalla/tickets';
+import { mensajeDeBatalla } from './mensajeDeBatalla';
 
 const servidor = await arrancar(() => {});
 afterAll(() => servidor.cerrar());
@@ -14,8 +15,8 @@ afterAll(() => servidor.cerrar());
 async function entrar(battleId: string, token: string): Promise<CampoDeBatalla> {
   const ws = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/batalla/${battleId}`);
   ws.on('open', () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } })));
-  const campo = await new Promise<CampoDeBatalla>((ok, mal) => ws.on('message', (d) => {
-    const m = JSON.parse(String(d)) as DelServidor;
+  const campo = await new Promise<CampoDeBatalla>((ok, mal) => ws.on('message', (d, binario) => {
+    const m = mensajeDeBatalla(d, binario);
     if ('campo' in m) ok(m.campo);
     if ('error' in m) mal(new Error(m.error));
   }));

@@ -6,9 +6,10 @@ import { afterAll, expect, test } from 'vitest';
 import WebSocket from 'ws';
 import { BattleServerAssignmentSchema, BattleTicketSchema, MotivoSalida, SalidaBatallaSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { datosDe } from '../servidor-batalla/batalla';
-import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type HeroeVisto } from '../servidor-batalla/protocolo';
+import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type HeroeVisto } from '../servidor-batalla/protocolo';
 import { arrancarServidor } from '../servidor-batalla/servidor';
 import datosJson from './plaza/datos.json';
+import { mensajeDeBatalla } from './mensajeDeBatalla';
 
 const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
 const escuadra = (heroeId: string, n: number) => ({ squadId: `e-${heroeId}`, heroeId, tropaId: 'milicia_lanceros', efectivosAutorizados: n, nivel: 1, moral: 100n });
@@ -21,8 +22,8 @@ function jugador(token: string, batalla = 'dos') {
   const ws = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/batalla/${batalla}`);
   const yo = { ws, campo: null as CampoDeBatalla | null, bloques: [] as BloqueVisto[], heroes: [] as HeroeVisto[], fase: '', error: '', respuestas: new Map<number, string>(), pasos: [] as { t: number; bloques: BloqueVisto[] }[] };
   ws.on('open', () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } })));
-  ws.on('message', (d) => {
-    const m = JSON.parse(String(d)) as DelServidor;
+  ws.on('message', (d, binario) => {
+    const m = mensajeDeBatalla(d, binario);
     if ('campo' in m) [yo.campo, yo.bloques, yo.fase, yo.heroes] = [m.campo, m.campo.bloques, m.campo.fase, m.campo.heroes ?? []];
     if ('paso' in m) {
       [yo.bloques, yo.fase] = [m.paso.bloques, m.paso.fase];
