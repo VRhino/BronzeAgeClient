@@ -3,6 +3,33 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.7] — 2026-12-14 · Batallas de pueblo: la cerca y las empalizadas no se cruzan, y las escuadras pasan en columna · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- La cerca del pueblo y la empalizada de los campamentos ya no se pueden saltar: solo se entra por sus entradas y por la puerta del campamento. Las escuadras las rodean solas hasta la entrada más cercana, así que esas entradas son los sitios para cerrar el paso.
+- Por una calle estrecha, la entrada de la cerca o la puerta de un campamento, la escuadra se estrecha sola para caber y al salir (o al pararse nada más salir) vuelve a abrir su frente.
+
+`estampar` marca la cerca y las empalizadas como lo que no se pisa (`SUELO` se queda en libre y no se pisa); fuera `FRENA` y el freno de `reglas.ts`, y `enRecta` dice si la recta se ve
+libre. `porElPaso` (`reglas.ts`): al andar, las columnas que caben en el paso (`Bloque.estrecho` guarda las de antes), sin `cambiando`. Pruebas en `pruebas/batallaPueblo.test.ts`: desde cada placa y cada campamento se llega al centro, y un bloque que entra por una esquina rodea hasta la entrada sin pisar la cerca; una escuadra en línea pasa en columna por una calle y sale con su frente, también si se para a la salida.
+Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.1 y §3.10.
+
+## [0.268.5] — 2026-12-14 · Batallas de pueblo: el pueblo en el campo, y las escuadras rodean lo que no se pisa · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En el saqueo de un pueblo, en su intento de ocupación y en la lucha contra los rebeldes, la batalla se libra en el propio pueblo: sus casas, su cerca de madera con cuatro entradas, los campos de la aldea según lo que cultiva o la mina del extractor. Cada pueblo tiene su forma, y cuanto más nivel, más grande y con más casas.
+- Cada bando tiene su campamento con empalizada a las afueras, detrás de donde empieza.
+- Las escuadras ya no se quedan paradas ante una casa, el agua honda o un acantilado: lo rodean. Si mantienes Espacio, ves el rodeo que harán.
+- La cerca y las empalizadas se pueden saltar, pero despacio: por las entradas se pasa mucho más rápido, así que son buenos sitios para cerrar el paso.
+- Los carros de una caravana también rodean lo que no se puede pisar.
+- El saqueo de un pueblo lo defiende su guarnición de 30 mineros, como en el mundo.
+
+Contrato regenerado desde el motor 25e260c (`PuebloEnBatalla` en el saqueo de pueblo, el intento de ocupación y contra rebeldes). `src/batalla/campo/pueblo.ts` (nuevo): el trazado del pueblo
+(`trazadoDelTicket`, `PUEBLO`) y `estampar`, que lo marca en la rejilla del servidor (`SUELO`: libre, no se pisa, frena); `campoAparte.ts` lo estampa. `servidor-batalla/camino.ts` (nuevo): A*
+(`buscarCamino`), `enRecta`, `sueloEn` y `FRENA`. `reglas.ts`: `haciaPorCamino` (bloques y carros, con `Bloque.ruta` y `Carro.ruta`), la huida y la retirada a un punto fijo del borde (`alBorde`),
+`rutaDe` con el rodeo; fuera los `shortcut` de la orilla. `vistaCampo.ts` pinta el pueblo con los colores de la maqueta (`COLORES`, exportado de `maquetas.ts`). La mesa: el pueblo en los tres
+tickets, 30 mineros de guarnición y, en F9, el tipo, el recurso o el cultivo, el nivel y la gravedad. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.1 y §3.10; pruebas en
+`pruebas/batallaPueblo.test.ts`.
+
 ## [0.268.4] — 2026-12-14 · Batallas: el ordenador juega las banderas, los carros y el campo, con tiradores detrás y suministros · motor 2621c120 (main, contrato 0.72.0)
 
 Novedades:

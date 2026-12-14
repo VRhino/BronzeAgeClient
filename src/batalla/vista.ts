@@ -14,6 +14,7 @@ import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
+import { trazadoDelTicket } from './campo/pueblo';
 import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
@@ -164,7 +165,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const teclas = cargarTeclas(leer(CLAVE_TECLAS));
   vista.teclas = teclas;
   const campo: Campo = campoDelTicket(op.ticket);
-  vista.pintar(campo);
+  vista.pintar(campo, campo.spawns ? trazadoDelTicket(op.ticket, campo.spawns) : null);
   vista.activa(true);
 
   let info: CampoDeBatalla | null = null, paso: Paso | null = null, ordenes = 0;
@@ -1088,7 +1089,7 @@ const RECHAZO = {
   no_existe: 'Ese bloque ya no está.',
   formacion_no_permitida: 'Ese bloque no sabe formar así.',
   fuera_del_despliegue: 'Ahí no: despliega dentro del rectángulo de tu placa.',
-  no_se_pisa: 'Ahí no se puede ir: es agua honda o un acantilado.',
+  no_se_pisa: 'Ahí no se puede ir: es agua honda, un acantilado, una casa o una cerca.',
   solo_retirada: 'Tu héroe va sin soldados: solo puede retirarse.',
   carro_ajeno: 'Ese carro no es de tu bando: rodéalo con tus soldados para tomarlo.',
   carro_asegurado: 'Ese carro ya está asegurado.',

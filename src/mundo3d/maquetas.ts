@@ -10,7 +10,7 @@ import type { NieblaDeGuerra } from './niebla';
 import type { SueloPintado } from './terreno';
 import { dibujadoDeAldea, dibujadoDeAlijo, dibujadoDeAvanzada, dibujadoDeBandidos, dibujadoDeCampamento, dibujadoDePlaza, dibujadoDePueblo, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 
-const COLORES = {
+export const COLORES = {
   muro: 0xc9b48f, adobe: 0xd2bf9a, techo: 0xa8714a, madera: 0x8a6440, lona: 0xd8cfbd, ruina: 0x7d7466, campo: 0xb59a3a, mina: 0x4a4038,
   lonaOscura: 0x4a3f36, fuego: 0xd35400, oro: 0xe0b422, filo: 0xf4ead2, batallaPropia: 0x2f6b3a, batallaAjena: 0x8a3b12,
   // las aldeas de viñas y de olivos (tanda 69): la tierra labrada, las hileras de cepas y los olivos

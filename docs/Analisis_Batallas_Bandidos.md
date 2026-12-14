@@ -270,6 +270,14 @@ batalla en las pruebas. El cliente solo pinta.
     `campo` su rejilla de «no se pisa» (las zonas de 4 m de su propio campo: unos 22 KB en la pequeña, una vez). Un bloque que llega a esa
     zona se para, y el cliente usa esa misma rejilla para enseñar por dónde se puede ir. Tampoco hace falta generar lo mismo en los dos
     lados. La altura y el bosque se quedan sin efecto: eso es de Conquest.
+  - **Hecho, con camino (cliente 0.268.5, Víctor 2026-12-14: «es la base para todo lo demás»):** la rejilla de 4 m del servidor marca lo que
+    no se pisa: agua honda, acantilado, y las casas, la cerca y las empalizadas de un pueblo (cliente 0.268.7, Víctor 2026-12-14: la cerca y
+    las empalizadas «no dejar pasar», solo se entra por sus entradas; en 0.268.5 frenaban al 35 %). Bloques y carros buscan camino con A* (`servidor-batalla/camino.ts`, 8 direcciones, sin
+    cortar esquinas de lo que no se pisa) y lo alisan; se busca solo al cambiar de destino, y en línea recta sin nada en medio no se busca.
+    Así rodean las casas y el agua honda (ya no se paran en la orilla) y entran en un pueblo por sus entradas. La ruta que enseña el
+    navegador lleva los puntos del rodeo. Esquiva el centro del bloque, y por un paso más estrecho que su frente (una calle, una entrada, una puerta) la escuadra se pone en columna para caber, mirando 4 m por delante y por detrás, y al salir recupera su frente (`porElPaso`, cliente 0.268.7); sin el coste de cambiar de formación, porque es marchar y no formar.
+    Coste: 15 contra 15, 0,53 ms por paso en campo abierto (igual que antes) y 0,46 en un pueblo de nivel 5; una búsqueda de esquina a
+    esquina del campo, 1,6 ms.
 - **Duración máxima:** la del ticket menos un margen: 10 min normalmente y 25 en un asedio o una avanzada. Si se acaba el tiempo, gana el
   defensor (`tiempo_agotado`).
 - **Sin pausa:** el mundo es compartido.
@@ -456,7 +464,8 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 2 | **Columna contra columna** | Humanos en los dos bandos y varios por bando, cada uno con su token; los mercenarios con su comandante | Aniquilación; el tiempo, para el defensor |
 | 3 | **Caravana** (disputa, aguante y emboscada de bandidos) | La batalla de carros (§3.10.1): cada bando lleva carros a su círculo de llegada y los asegura; se roban como banderas que se mueven. El resultado lleva un objetivo por carro (`car-N:i`) con el bando que se lo queda | Rendición o aniquilación; todos los carros asegurados o el tiempo, empate (§3.10.1) |
 | 3 | **Saqueo de caravana** (`saqueo_caravana`, motor del 2026-12-13) | La misma batalla de carros, con los bandidos de la plantilla de su nivel en el bando **atacante** (el ticket lo trae vacío). Los carros que se quedan los bandidos, el motor los destruye | Aniquilación; el tiempo, para el defensor. **Sin empate ni rendición**: los carros asegurados se quedan con su bando, pero no acaban la batalla |
-| 3 | **Saqueo de pueblo** y **avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ellos). **No hay objetivo que tomar ni trazado por etapa** | Aniquilación; el tiempo, para el defensor |
+| 3 | **Saqueo de pueblo**, **intento de ocupación** y **contra rebeldes** (cliente 0.268.5) | El pueblo en el campo llano (el ticket trae su tipo, nivel, recurso y cultivo desde el contrato 0.73.0; `src/batalla/campo/pueblo.ts`, el mismo trazado en el servidor y en el navegador, con el azar del `pueblo_id`): casas que no se pisan, una cerca con cuatro entradas que no se cruza (§3.1), los campos de la aldea según su cultivo o la extracción del extractor, y a las afueras, detrás de la placa de cada bando, su campamento con empalizada, con su bandera delante y otra en el centro del pueblo (sitios ya trazados; sus reglas, en la tanda siguiente). Defiende el saqueo la guarnición de serie de 30 mineros, como en el motor | Aniquilación; el tiempo, para el defensor |
+| 3 | **Avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ella). **No hay trazado por etapa** | Aniquilación; el tiempo, para el defensor |
 | 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. El defensor tiene las banderas A y B y su base C (§3.12), que sustituyen a la plaza central | La bandera base del otro bando (§3.12), aniquilación o el tiempo, para el defensor |
 
 #### 3.10.1 Batallas de caravana (Víctor, 2026-12-11)
@@ -697,7 +706,7 @@ Van después del cambio del motor.
 - Con números (sin humanos), una caravana cuenta como un exterminio: todos los carros, para el que gana.
 - Desde el cliente 0.264.7, las placas de una caravana están a 60 m del centro (los ejércitos, a 120 m uno del otro), y el carro o el
   círculo de llegada que cae en agua honda o en un acantilado se acerca a la placa de su bando hasta pisar tierra (`alSeco`).
-- Desviación, marcada `shortcut:` en el código: un carro se para si lo siguiente no se pisa, sin buscar camino.
+- Desde el cliente 0.268.5 el carro busca camino como los bloques (§3.1).
 - Desde el cliente 0.266.0, el saqueo de una caravana (`saqueoCaravana`) se juega con los mismos carros: `bandidosDeLaBatalla` pone a los
   bandidos de su nivel en el bando atacante, y `Batalla.saqueo` quita el empate (todos asegurados no acaba; el tiempo es del defensor) y la
   rendición (`sin_carros`), que el motor no admite fuera de una batalla de caravana.

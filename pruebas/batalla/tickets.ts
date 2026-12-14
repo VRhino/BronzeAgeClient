@@ -29,6 +29,8 @@ const tu = () => heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['hoplitas_ciud
 const rival = () => heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]]);
 /** Sin nadie: los bandidos que pone el servidor, o los rebeldes de poder fijo del motor. */
 const vacio = (): Bando => ({});
+/** La guarnición estándar del motor: una escuadra sin héroe de 30 mineros. */
+const guarnicion = () => [escuadra(undefined, 1, 'mineros', 30)];
 const carros = (prefijo: string, n: number) => Array.from({ length: n }, (_, i) => ({ carroId: `${prefijo}-${i + 1}` }));
 
 export interface Mesa {
@@ -75,8 +77,8 @@ export const MESAS: Record<string, Mesa> = {
   },
   'saqueo-pueblo': {
     nombre: 'Saqueo de pueblo', jugable: true,
-    contexto: { case: 'saqueoPueblo', value: { puebloId: 'pueblo-mesa', punto } },
-    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ escuadrasSinHeroe: [escuadra(undefined, 1, 'milicia_lanceros', 25), escuadra(undefined, 2, 'honderos', 15)] }),
+    contexto: { case: 'saqueoPueblo', value: { puebloId: 'pueblo-mesa', punto, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, recurso: 'cobre' } } },
+    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ escuadrasSinHeroe: guarnicion() }),
   },
   avanzada: {
     nombre: 'Avanzada', jugable: true,
@@ -92,12 +94,12 @@ export const MESAS: Record<string, Mesa> = {
   },
   'intento-ocupacion': {
     nombre: 'Intento de ocupación (sin rebeldes aún)', jugable: false,
-    contexto: { case: 'intentoOcupacion', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, nivelPlaza: 2, gravedad: 2, punto } },
-    atacante: vacio, defensor: () => ({ participantes: [tu()] }),
+    contexto: { case: 'intentoOcupacion', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, nivelPlaza: 2, gravedad: 2, punto, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, recurso: 'cobre' } } },
+    atacante: vacio, defensor: () => ({ participantes: [tu()], escuadrasSinHeroe: guarnicion() }),
   },
   'contra-rebeldes': {
     nombre: 'Contra rebeldes (sin rebeldes aún)', jugable: false,
-    contexto: { case: 'contraRebeldes', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 1, nivelPlaza: 2, gravedad: 2, punto, recuperacion: true } },
+    contexto: { case: 'contraRebeldes', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 2, nivelPlaza: 2, gravedad: 2, punto, recuperacion: true, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 2, recurso: 'trigo', cultivo: 'trigo' } } },
     atacante: () => ({ participantes: [tu()] }), defensor: vacio,
   },
   levantamiento: {
