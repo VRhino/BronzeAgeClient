@@ -1328,6 +1328,8 @@ export interface FichaMercenario {
 export interface OfertaMercenario {
   heroeId: string;
   desde?: number;
+  /** El nivel del héroe (contrato 0.71.0): el héroe público de uno sin Facción ya no lo trae. */
+  nivel: number;
   ficha?: FichaMercenario;
   tropa: { tropaId: string; cantidad: number; nivel: number }[];
   heridoHasta?: number;

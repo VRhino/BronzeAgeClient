@@ -182,6 +182,15 @@ describe('el tablón enseña lo que lleva puesto cada ofrecido', () => {
     expect(plazaDeContrato(create(pb.AsentamientoSchema, { id: 'as-1', mercenariosRegion: [create(pb.OfertaMercenarioSchema, { heroeId: 'heroe-31' })] }), 0).asentamiento.mercenariosRegion![0]!.equipamiento).toBeUndefined();
   });
 
+  test('el nivel del tablón sale de la oferta (contrato 0.71.0), no del héroe público de uno sin Facción', () => {
+    const [o] = plazaDeContrato(create(pb.AsentamientoSchema, { id: 'as-1', mercenariosRegion: [create(pb.OfertaMercenarioSchema, { heroeId: 'heroe-30', nivel: 6 })] }), 0).asentamiento.mercenariosRegion!;
+    expect(o!.nivel).toBe(6);
+    const p = { ...proy(), heroesVisibles: [{ heroeId: 'heroe-30', displayName: 'Néstor', classDefinitionId: 'lanza', nivel: 0, escuadrasQueLleva: [] }] } as never;
+    const carta = (nivel: number) => htmlTablonMercenarios(p, [{ heroeId: 'heroe-30', nivel, tropa: [], tarifas: [{ plazoDias: 3, oro: 112, monedas: 11200 }] }] as never, (t) => t, { id: 'camp-1', residentesIds: [] });
+    expect(carta(6)).toContain(' · nivel 6');
+    expect(carta(0)).not.toContain('nivel 0');
+  });
+
   test('la carta pinta los siete huecos en orden, con «Vacío» en los que no lleva nada; sin equipo, ninguno', () => {
     const equipamiento = { arma: 'lanza_cobre', casco: null, torso: 'torso_media_cobre', guantes: null, pantalones: null, botas: null, montura: 'caballo_1' };
     const tablon = [{ heroeId: 'heroe-30', tropa: [], tarifas: [{ plazoDias: 3, oro: 112, monedas: 11200 }], equipamiento }];

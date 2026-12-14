@@ -654,7 +654,7 @@ function fichaMercenario(f: pb.FichaMercenario): d.FichaMercenario {
 
 function ofertaMercenario(o: pb.OfertaMercenario): d.OfertaMercenario {
   return {
-    heroeId: o.heroeId, desde: instante(o.desdeMs), ficha: o.ficha ? fichaMercenario(o.ficha) : undefined,
+    heroeId: o.heroeId, desde: instante(o.desdeMs), nivel: o.nivel, ficha: o.ficha ? fichaMercenario(o.ficha) : undefined,
     tropa: o.tropa.map((e) => ({ tropaId: e.tropaId, cantidad: e.cantidad, nivel: e.nivel })), heridoHasta: instante(o.heridoHastaMs),
     // el oro en milésimas, las monedas en unidades (tanda 69: la tarifa en oro × `monedasPorOro`)
     tarifas: o.tarifas.map((t) => ({ plazoDias: t.plazoDias, oro: mil(t.oro), monedas: Number(t.monedas) })),
