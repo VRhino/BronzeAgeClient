@@ -10,8 +10,8 @@ import { tropaConColor } from '../ui/tropaConColor';
 
 const escapar = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** Las formaciones que se pueden elegir, con su tecla; reposo, columna y cuadro forman como la línea y no salen. */
-export const FORMACION = [['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña']] as const;
+/** Las formaciones que se pueden elegir, con su tecla (F1-F6); columna y cuadro forman como la línea y no salen. */
+export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña']] as const;
 export const nombreDeFormacion = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
 
 /** Lo que hace (encima de la carta) y cómo está su moral (si no está firme), con su icono. */

@@ -2,7 +2,7 @@
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
 // y «Retirada» (o la R) los saca del campo por el borde de tu bando.
-// F1-F5 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
+// F1-F6 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
 // En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
@@ -16,6 +16,8 @@ import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { avisosDe, avisosDeCarros, avisosDeSuministros, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
+import { figuraDeTropa, ponerPostura } from './figurasTropa';
+import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlRiel, type DelTicket } from './hud';
 import { htmlTab } from './tab';
@@ -387,10 +389,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (paso) hud(paso.bloques);
     }
     const f = FORMACION[Number(e.key.slice(1)) - 1];
-    if (/^F[1-5]$/.test(e.key) && f) { e.preventDefault(); if (puedenFormar().includes(f[0])) ordenar({ formacion: f[0] }); }
+    if (/^F[1-6]$/.test(e.key) && f) { e.preventDefault(); if (puedenFormar().includes(f[0])) ordenar({ formacion: f[0] }); }
   };
   /** Las formaciones que pueden tomar todos los elegidos. */
-  const puedenFormar = () => FORMACION.map(([f]) => f as string).filter((f) => elegidos.size > 0 && [...elegidos].every((id) => info?.formaciones[id]?.includes(f)));
+  const puedenFormar = () => FORMACION.map(([f]) => f as string).filter((f) => elegidos.size > 0 && [...elegidos].every((id) => {
+    const b = paso?.bloques.find((x) => x.id === id);
+    return formacionesDe(b?.tropaId ?? '', info?.formaciones[id] ?? []).includes(f);
+  }));
   window.addEventListener('keydown', tecla, true);
 
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
@@ -462,7 +467,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         m.renderOrder = 10;
         mallas.set(b.id, m);
         vista.escena.add(m);
-        soldados.set(b.id, Array.from({ length: b.soldados }, (_, i) => soldado(COLOR_RELACION[relacionDe(b)], i === Math.floor(Math.min(b.soldados, b.columnas) / 2))));
+        const color = COLOR_RELACION[relacionDe(b)];
+        soldados.set(b.id, Array.from({ length: b.soldados }, (_, i) => figuraDeTropa(b.tropaId, color) ?? soldado(color, i === Math.floor(Math.min(b.soldados, b.columnas) / 2))));
       }
       m.visible = vivo;
       barra(b, vivo);
@@ -477,13 +483,16 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       let tropa = tropas.get(b.id);
       if (!tropa) tropas.set(b.id, (tropa = new Tropa()));
       tropa.actualizar(b, dt);
-      const libres = soldados.get(b.id)!;
+      const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion), t = performance.now() / 1000;
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
         g.position.set(s.x, alturaDelCampo(campo, s.x, s.y) + s.alto, s.y);
         g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
         g.scale.setScalar(ESCALA_SOLDADO);
+        // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
+        const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
+        ponerPostura(g, b.tropaId, rodilla, b.hace === 'combate' ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0);
         figuras.push(g);
       });
     }
@@ -551,7 +560,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const sinEmpezar = paso.fase === 'esperando' || paso.fase === 'preparacion', enCombate = paso.fase === 'en_curso';
     marcoDespliegue.visible = sinEmpezar;
     $('.bt-cima').innerHTML = htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, carroElegido);
-    const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id));
+    const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id))).join('');
     rehacer($('.bc-cartas'), cartas);

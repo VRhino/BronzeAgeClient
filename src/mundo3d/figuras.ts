@@ -190,7 +190,8 @@ export class Tropel {
   pintar(columnas: readonly { readonly figuras: readonly THREE.Group[] }[]): void {
     for (const porMat of this.piezas.values()) for (const p of porMat.values()) p.n = 0;
     // primero se cuentan, para que cada malla tenga sitio; luego se escriben las matrices directamente en ella
-    for (const c of columnas) for (const f of c.figuras) for (const o of f.children as THREE.Mesh[]) this.pieza(o).n++;
+    // las piezas apagadas (la figura de rodillas de la milicia en la batalla, cuando va de pie) no se pintan
+    for (const c of columnas) for (const f of c.figuras) for (const o of f.children as THREE.Mesh[]) if (o.visible) this.pieza(o).n++;
     for (const [geo, porMat] of this.piezas) for (const [mat, p] of porMat) {
       if (p.malla && p.malla.instanceMatrix.count < p.n) { p.malla.removeFromParent(); p.malla.dispose(); p.malla = null; }
       if (!p.malla && p.n) {
@@ -204,6 +205,7 @@ export class Tropel {
     for (const c of columnas) for (const f of c.figuras) {
       f.updateMatrix();
       for (const o of f.children as THREE.Mesh[]) {
+        if (!o.visible) continue;
         const malla = this.pieza(o).malla!;
         this.m.multiplyMatrices(f.matrix, o.matrix).toArray(malla.instanceMatrix.array, 16 * malla.count++);
       }

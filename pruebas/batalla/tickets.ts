@@ -24,6 +24,7 @@ export const heroe = (heroeId: string, nombre: string, clase: string, tropas: [s
   escuadras: tropas.map(([t, e], i) => escuadra(heroeId, i + 1, t, e)),
 });
 
+const INICIALES: [string, number][] = [['granjeros', 30], ['lenadores', 30], ['mineros', 30], ['milicia_lanceros', 25], ['honderos', 20]];
 const tu = () => heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['exploradores_caballo', 10]]);
 const rival = () => heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]]);
 /** Sin nadie: los bandidos que pone el servidor, o los rebeldes de poder fijo del motor. */
@@ -50,6 +51,13 @@ export const MESAS: Record<string, Mesa> = {
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [tu(), heroe('mercenario', 'Mercenario', 'hacha_dos_manos', [['hacheros_armados', 20]], { comandanteId: YO })] }),
     defensor: () => ({ participantes: [rival()] }),
+  },
+  // las cinco tropas iniciales con sus figuras y sus formaciones propias (batalla/formasDeTropa.ts), en los dos bandos
+  'tropas-iniciales': {
+    nombre: 'Tropas iniciales (figuras y formaciones)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', INICIALES)] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', INICIALES)] }),
   },
   caravana: {
     nombre: 'Caravana (carros de los dos bandos)', jugable: true,

@@ -4,6 +4,7 @@
 // hombres, cada uno toma el sitio libre más cercano sin cruzarse con otro. Solo es lo que se ve: el que lucha es el bloque del servidor.
 // Puro (sin three): `vista.ts` lo pinta.
 import type { BloqueVisto } from '../../servidor-batalla/protocolo';
+import { formaDe, type FormaDeTropa } from './formasDeTropa';
 
 /** Un sitio de la formación, en metros desde el centro del bloque: hacia delante y a su izquierda; su fila (0, la primera) y su desvío de
  * rumbo (rad). */
@@ -57,9 +58,16 @@ const DESVIO: Record<string, { radio: number; grados: number }> = {
 };
 
 /** Los `n` sitios del bloque, desde la primera fila: en filas de `columnas` (la última, centrada) en el rectángulo `frente` × `fondo` del
- * servidor; la cuña, en punta (cada fila, dos más que la de delante, hasta `columnas`). Con su desvío, fijo por `semilla` y sitio. */
-export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string): Sitio[] {
-  const c = Math.max(1, columnas), ancho = frente / c, d = DESVIO[formacion] ?? DESVIO.linea!;
+ * servidor; la cuña, en punta (cada fila, dos más que la de delante, hasta `columnas`). Con su desvío, fijo por `semilla` y sitio. Con la
+ * `forma` propia de la tropa (formasDeTropa.ts), sus columnas, su separación y su desorden, y, al tresbolillo, cada fila impar medio paso
+ * corrida. */
+export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string, forma: FormaDeTropa | null = null): Sitio[] {
+  if (forma) {
+    columnas = Math.max(1, Math.ceil(forma.columnas(n)));
+    frente = columnas * forma.lateral;
+    fondo = Math.ceil(n / columnas) * forma.filas;
+  }
+  const c = Math.max(1, columnas), ancho = frente / c, d = forma ?? DESVIO[formacion] ?? DESVIO.linea!;
   const anchos: number[] = [];
   for (let quedan = n, f = 0; quedan > 0; f++) {
     const a = Math.min(quedan, formacion === 'cuna' ? Math.min(c, 1 + 2 * f) : c);
@@ -74,7 +82,7 @@ export function sitios(formacion: string, n: number, columnas: number, frente: n
       const i = r.length, angulo = azar(semilla, i, 1) * 2 * Math.PI, radio = d.radio * ancho * Math.sqrt(azar(semilla, i, 2));
       r.push({
         delante: primera - fila * pasoFila + Math.cos(angulo) * radio,
-        lado: (k - (a - 1) / 2) * ancho + Math.sin(angulo) * radio,
+        lado: (k - (a - 1) / 2 + (forma?.tresbolillo && fila % 2 ? 0.5 : 0)) * ancho + Math.sin(angulo) * radio,
         fila,
         giro: ((azar(semilla, i, 3) * 2 - 1) * d.grados * Math.PI) / 180,
       });
@@ -120,11 +128,12 @@ export class Tropa {
   private clave = '';
   private previo: { x: number; y: number } | null = null;
   private v = { x: 0, y: 0 };
-  private quieto = true;
+  /** El bloque está parado (sus hombres, en su sitio o llegando). */
+  quieto = true;
 
   /** Pone los soldados al día con el bloque `b`, `dt` segundos después del cuadro anterior. */
   actualizar(b: BloqueVisto, dt: number): void {
-    const clave = `${b.formacion}|${b.soldados}|${b.columnas}|${b.frente.toFixed(2)}|${b.fondo.toFixed(2)}`;
+    const clave = `${b.tropaId}|${b.formacion}|${b.soldados}|${b.columnas}|${b.frente.toFixed(2)}|${b.fondo.toFixed(2)}`;
     if (clave !== this.clave) this.rehacer(b, clave);
     // la velocidad del bloque, suavizada (llega interpolado, a tramos de 250 ms)
     if (this.previo && dt > 0) {
@@ -158,10 +167,15 @@ export class Tropa {
     }
   }
 
+  /** La fila del sitio de `s` (0, la primera). */
+  filaDe(s: Soldado): number {
+    return this.sitios[s.sitio]?.fila ?? 0;
+  }
+
   /** Los sitios nuevos y quién va a cuál: los que caen son los de delante (es donde se lucha) y los demás se reparten los sitios. */
   private rehacer(b: BloqueVisto, clave: string): void {
     this.clave = clave;
-    this.sitios = sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id);
+    this.sitios = sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id, formaDe(b.tropaId, b.formacion));
     if (this.soldados.length === 0) {
       this.soldados = this.sitios.map((sitio, i) => {
         const p = enElCampo(b, sitio);
