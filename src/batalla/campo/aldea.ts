@@ -47,6 +47,15 @@ function plantaDe(p: PuebloEnBatalla): PlantaJson | null {
   return aldea && cultivo === 'trigo' && p.nivel === 1 ? aldeaTrigo1 : null;
 }
 
+/** Cuánto queda entre el borde de la aldea (su radio) y la placa de cada bando (Víctor, 2026-12-15: «los arranques más lejos del pueblo»). */
+export const HOLGURA = 75;
+
+/** A qué distancia del centro van las placas en una aldea con su planta (m): su radio más la holgura; null si aún no tiene planta. */
+export function distanciaDeArranque(p: PuebloEnBatalla): number | null {
+  const j = plantaDe(p);
+  return j && Math.round(j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda) + HOLGURA);
+}
+
 /** El trazado de la batalla con la planta del juego, o null si el pueblo aún no tiene la suya. */
 export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado | null {
   const j = plantaDe(pueblo);

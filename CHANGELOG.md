@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.10] — 2026-12-15 · Batallas de pueblo: en la aldea de trigo de nivel 1, los arranques lejos y las calles a la vista · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En la aldea de trigo de nivel 1, cada bando empieza bien lejos de la aldea: hay unos 75 m de campo abierto entre las últimas casas y su campamento.
+- Las calles y los caminos de la aldea se ven en el suelo, siguiendo las subidas y bajadas del terreno. Se pueden recorrer.
+
+`aldea.ts` (`distanciaDeArranque`): las placas a radio de la planta + `HOLGURA` (75 m), 161 m del centro; `campoDelTicket` las pone ahí en
+un pueblo con planta. `vistaCampo.ts` (`callesPegadas`): las calles y caminos en una malla pegada al suelo. Prueba en
+`pruebas/batallaAldea.test.ts`; documentado en `docs/Analisis_Batallas_Bandidos.md` §3.10.
+
 ## [0.268.9] — 2026-12-15 · Batallas de pueblo: la aldea de trigo de nivel 1, con su planta de verdad · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:

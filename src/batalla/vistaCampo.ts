@@ -15,6 +15,7 @@ import { puebloEnVista } from '../ciudad3d/pueblo';
 import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
+import { COLOR } from '../ciudad3d/config';
 
 export const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
@@ -477,14 +478,15 @@ export class Vista3D {
 }
 
 /** La aldea con su planta del juego (`campo/aldea.ts`), con los modelos de la vista de la aldea (`ciudad3d`): sus edificios (la granja del centro,
- * con la cerca abierta) y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Cada pieza, a la altura
- * del suelo más bajo de su huella (el campo no es llano: mejor algo hundida que flotando). Sin las calles (el suelo de la vista de la aldea es una
- * textura plana; aquí el campo tiene relieve) ni el relleno de alrededor (parcelas, cercados, almiares, árboles: parecería que corta el paso y no). */
+ * con la cerca abierta), las empalizadas de los campamentos y las calles y caminos pegados al suelo; la planta en ul, a `metrosPorUl` m, girada
+ * y en su centro. Cada pieza, a la altura del suelo más bajo de su huella (el campo no es llano: mejor algo hundida que flotando). Sin el relleno
+ * de alrededor (parcelas, cercados, almiares, árboles: parecería que corta el paso y no). */
 function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>): THREE.Group {
   const ciudad = puebloEnVista(a.escena, { instante: 0 })!, grupo = new THREE.Group(), k = a.metrosPorUl;
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   const cos = Math.cos(a.giro), sin = Math.sin(a.giro);
-  const suelo = (pts: [number, number][]) => Math.min(...pts.map(([x, y]) => alturaDelCampo(c, a.centro.x + (x * cos - y * sin) * k, a.centro.y + (x * sin + y * cos) * k)));
+  const en = (x: number, y: number): P => ({ x: a.centro.x + (x * cos - y * sin) * k, y: a.centro.y + (x * sin + y * cos) * k });
+  const suelo = (pts: [number, number][]) => Math.min(...pts.map(([x, y]) => { const q = en(x, y); return alturaDelCampo(c, q.x, q.y); }));
   const poner = (montar: (p: Piezas) => void, pts: [number, number][]) => {
     const p = new Piezas();
     montar(p);
@@ -499,7 +501,31 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>): THREE.Group {
     poner((p) => montarEdificio(p, e), [[e.x, e.y], [e.x + e.ancho, e.y], [e.x, e.y + e.alto], [e.x + e.ancho, e.y + e.alto], [e.x + e.ancho / 2, e.y + e.alto / 2]]);
   }
   for (const r of a.recintos) poner((p) => montarMurallas(p, [r]), r.celdas.map((m) => [m.x, m.y]));
+  grupo.add(callesPegadas(c, a, en));
   return grupo;
+}
+
+/** Las calles y los caminos de la planta, de tierra pisada: tiras pegadas al suelo del campo (una malla con un vértice cada ul como mucho,
+ * cada uno a la altura del suelo), un poco por encima para que no parpadeen, del color de la tierra pisada de la vista de la aldea. No
+ * cortan el paso. */
+function callesPegadas(c: Campo, a: NonNullable<Trazado['planta']>, en: (x: number, y: number) => P): THREE.Mesh {
+  const pos: number[] = [], idx: number[] = [];
+  for (const r of [...a.escena.calles, ...a.escena.caminos]) {
+    const ni = Math.max(1, Math.ceil(r.ancho)), nj = Math.max(1, Math.ceil(r.alto)), base = pos.length / 3;
+    for (let j = 0; j <= nj; j++) for (let i = 0; i <= ni; i++) {
+      const q = en(r.x + (r.ancho * i) / ni, r.y + (r.alto * j) / nj);
+      pos.push(q.x, alturaDelCampo(c, q.x, q.y) + 0.15, q.y);
+    }
+    for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
+      const v = base + j * (ni + 1) + i;
+      idx.push(v, v + ni + 1, v + 1, v + 1, v + ni + 1, v + ni + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLOR.tierra, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 
 /** El pueblo de una batalla de pueblo, con las cajas de la maqueta del mapa (`mundo3d/maquetas.ts`) a tamaño de verdad: casas de 3 m con su

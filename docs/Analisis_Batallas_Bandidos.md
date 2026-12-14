@@ -483,8 +483,11 @@ planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue
   en cada frente, y sin choza ni almiar.
 - **Los campamentos.** Fuera de la aldea, delante de la placa de cada bando, va un recinto de 5 × 5 celdas con la empalizada de la vista
   de la aldea (`murallas.ts`, nivel 1). Su puerta da a la aldea y solo se entra por ella. La bandera de cada bando, en su placa.
-- **El dibujo.** Se pintan los modelos de `src/ciudad3d`, cada pieza a la altura del suelo más bajo de su huella. No se pintan las calles
-  ni el relleno de alrededor (parcelas, cercados, almiares, árboles): parecería que cortan el paso, y no lo cortan.
+- **Los arranques** (0.268.10, Víctor: «más lejos del pueblo»). Las placas van al radio de la planta (22 ul, 86 m) más 75 m de holgura:
+  a 161 m del centro, en vez de los 100 m de los demás pueblos. Así quedan unos 75 m de campo abierto entre la aldea y cada campamento.
+- **El dibujo.** Se pintan los modelos de `src/ciudad3d`, cada pieza a la altura del suelo más bajo de su huella. Las calles y los caminos
+  van en una malla de tierra pisada pegada al relieve (desde 0.268.10). No se pinta el relleno de alrededor (parcelas, cercados, almiares,
+  árboles): parecería que corta el paso, y no lo corta.
 
 #### 3.10.1 Batallas de caravana (Víctor, 2026-12-11)
 

@@ -3,8 +3,10 @@
 // cada campamento solo por su puerta.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
-import { PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { ANCHO_DE_CALLE, trazadoDeAldea } from '../src/batalla/campo/aldea';
+import { BattleTicketSchema, PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { ANCHO_DE_CALLE, HOLGURA, trazadoDeAldea } from '../src/batalla/campo/aldea';
+import { campoDelTicket } from '../src/batalla/campo/ticket';
+import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { estampar, SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { buscarCamino, enRecta, sueloEn } from '../servidor-batalla/camino';
 import { columnasPara, frente, paso, pisable, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
@@ -25,6 +27,20 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     const b = { tropa, formacion: 'linea', columnas: columnasPara('milicia_lanceros', 'linea', 25), soldados: 25 } as Bloque;
     expect(ANCHO_DE_CALLE).toBeCloseTo(frente(b), 6);
     expect(trazadoDeAldea(trigo1, spawnsCon(EJES[0]!) as never)!.planta!.metrosPorUl).toBeCloseTo(ANCHO_DE_CALLE / 3, 6);
+  });
+
+  test('las placas, a la holgura del borde de la aldea, y los campamentos detrás; las demás batallas, como antes', () => {
+    const ticket = (pueblo: typeof trigo1) => create(BattleTicketSchema, { battleId: 'b', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n }, pueblo } } } });
+    const t = ticket(trigo1), c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, k = traz.planta!.metrosPorUl;
+    const borde = traz.planta!.escena.radio * k;
+    expect(c.spawns!.distancia - borde).toBeGreaterThanOrEqual(HOLGURA - 1);
+    for (const l of ['atacante', 'defensor'] as const) {
+      const cm = traz.campamentos[l];
+      // el frente del campamento (su puerta), más allá de la placa: lejos del borde de la aldea, y dentro del campo
+      expect(Math.hypot(cm.centro.x - traz.centro.x, cm.centro.y - traz.centro.y) - cm.lado / 2 - borde).toBeGreaterThanOrEqual(HOLGURA);
+      expect(Math.hypot(cm.centro.x, cm.centro.y) + cm.lado / 2).toBeLessThan(c.jugable / 2);
+    }
+    expect(campoDelTicket(ticket(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 2 }))).spawns!.distancia).toBe(100);
   });
 
   test('solo la de trigo de nivel 1: las demás, todavía sin su planta', () => {
