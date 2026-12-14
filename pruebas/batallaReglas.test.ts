@@ -427,13 +427,13 @@ describe('las reglas de la batalla', () => {
     expect(a.soldados).toBe(25);
   });
 
-  test('IA: los bandidos cargan contra el más cercano cuando se acerca a 40 m, y no antes', () => {
-    const d = bloque('d', 'defensor', 0, 0, Math.PI), a = bloque('a', 'atacante', -60, 0, 0);
+  test('IA: los bandidos de un campamento cargan contra el más cercano cuando se acerca a 40 m, y no antes (deciden cada 2 s)', () => {
+    const d = bloque('bandidos-1', 'defensor', 0, 0, Math.PI), a = bloque('a', 'atacante', -60, 0, 0);
     const b = batalla(a, d);
     paso(b);
     expect('quieto' in d.orden).toBe(true);
     a.x = -30;
-    paso(b);
+    correr(b, 2);
     expect(d.orden).toEqual({ atacar: 'a', correr: true });
   });
 

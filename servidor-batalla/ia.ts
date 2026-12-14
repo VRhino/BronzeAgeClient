@@ -1,0 +1,167 @@
+// La IA de las escuadras sin humano (docs/Analisis_Batallas_Bandidos.md §3.8), fase 1: «lo más básico, que se mueva». No hay niebla: ve todo. Cada
+// pocos segundos reparte tareas a su bando (banderas, carros o campo abierto) y cada escuadra hace la suya con las órdenes y los modos de siempre
+// (`mover`, `atacar`, Guardia, Escaramuza, la formación): ninguna regla de combate propia. Las escuadras de un humano no las toca nunca.
+import { activo, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
+import type { Lado } from './protocolo';
+
+interface P {
+  x: number;
+  y: number;
+}
+
+/** Las decisiones de la IA, por ajustar jugando: Víctor puede cambiarlas. */
+const IA = {
+  // shortcut: decide cada 2 s de juego, no cada paso (coste): tarda hasta 2 s en reaccionar; bajarlo si se nota torpe y la CPU lo aguanta
+  cada: 2,
+  // a menos de tantos metros del enemigo, el cuerpo a cuerpo corre y carga; más lejos, anda
+  carga: 40,
+  // hasta dónde acude a quien ataca a sus tiradores
+  socorro: 60,
+  // por debajo de esta fracción de sus hombres está «muy herida» y va a su suministro
+  muyHerida: 0.5,
+  // se pone en muro de escudos si los tiradores que le apuntan suman esta fracción de sus hombres
+  muro: 0.5,
+  // los metros que deja un tirador entre su fondo y el del cuerpo a cuerpo al que sigue
+  detras: 4,
+  // a menos de tantos metros de su sitio ya está en él
+  tolerancia: 6,
+};
+
+/** Qué hace una escuadra de cuerpo a cuerpo: `puesto`, lo guarda en Guardia; `meta`, va allí; sin ninguno, va a por el enemigo. `radio`: hasta dónde reacciona al enemigo. */
+interface Tarea {
+  puesto?: P;
+  meta?: P;
+  radio: number;
+}
+const LIBRE: Tarea = { radio: Infinity };
+
+const mide = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
+const copia = (p: P): P => ({ x: p.x, y: p.y });
+const mejorPor = <T>(l: T[], clave: (x: T) => number): T | undefined => l.reduce<T | undefined>((m, x) => (!m || clave(x) < clave(m) ? x : m), undefined);
+const poner = (b: Bloque, o: OrdenDeBloque): void => void ([b.orden, b.cola] = [o, []]);
+
+/** Cada `IA.cada` segundos, decide por todas las escuadras de la IA de los dos bandos. */
+export function pensarIa(batalla: Batalla, dt: number): void {
+  batalla.iaEn = (batalla.iaEn ?? 0) - dt;
+  if (batalla.iaEn > 0) return;
+  batalla.iaEn = IA.cada;
+  for (const lado of ['atacante', 'defensor'] as const) pensarBando(batalla, lado);
+}
+
+/** Los bandidos de un campamento (no los de un saqueo de caravana). */
+const deCampamento = (batalla: Batalla, b: Bloque) => b.id.startsWith('bandidos-') && !batalla.carros?.length;
+
+function pensarBando(batalla: Batalla, lado: Lado): void {
+  const mios = batalla.bloques.filter((b) => b.lado === lado && 'ia' in b.mando && activo(b));
+  const enemigos = batalla.bloques.filter((e) => e.lado !== lado && activo(e) && !e.sinFuerza);
+  if (!mios.length || !enemigos.length) return;
+  const aliados = batalla.bloques.filter((b) => b.lado === lado && activo(b));
+  const contacto = new Map(aliados.map((a) => [a, trabados(batalla, a)]));
+  const trabadosConAliados = new Set([...contacto.values()].flat());
+  const amenazas = aliados.filter((a) => esDeTiro(a.tropa)).flatMap((a) => contacto.get(a)!);
+  const cuerpos = mios.filter((b) => !esDeTiro(b.tropa) && !deCampamento(batalla, b));
+  const tareas = repartir(batalla, lado, cuerpos);
+  for (const b of mios) {
+    if (deCampamento(batalla, b)) {
+      // Víctor puede cambiarlo: los bandidos de un campamento esperan y cargan contra el más cercano a `REGLAS.radioIa`, como siempre
+      const e = mejorPor(enemigos.filter((x) => distancia(b, x) <= REGLAS.radioIa), (x) => distancia(b, x));
+      if (e && 'quieto' in b.orden) b.orden = { atacar: e.id, correr: true };
+      continue;
+    }
+    const toca = contacto.get(b)!;
+    if (toca.length) {
+      if ('quieto' in b.orden) b.orden = { atacar: toca[0]!.id };
+      continue;
+    }
+    formacion(b, enemigos);
+    if (reponer(batalla, b)) continue;
+    if (esDeTiro(b.tropa)) tirador(b, aliados, enemigos, trabadosConAliados);
+    else cuerpoACuerpo(b, tareas.get(b) ?? LIBRE, enemigos, amenazas);
+  }
+}
+
+/** La tarea de cada escuadra de cuerpo a cuerpo de `lado`: con carros, escoltarlos o ir a por los ajenos; con banderas, guardar las propias y, el
+ * atacante, ir a por las del defensor, y la reserva del defensor, acudir a la que le toman; si no, a por el enemigo. */
+function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, Tarea> {
+  const tareas = new Map<Bloque, Tarea>(), libres = [...cuerpos];
+  const guardia = (sitio: P): Tarea => ({ puesto: copia(sitio), radio: REGLAS.guardia.radio });
+  const aOtra = (b: Bloque, sitios: P[]): Tarea => ({ meta: copia(mejorPor(sitios, (s) => mide(b, s))!), radio: IA.carga });
+  if (batalla.carros?.length) {
+    const vivos = batalla.carros.filter((c) => !c.asegurado), propios = vivos.filter((c) => c.dueno === lado), ajenos = vivos.filter((c) => c.dueno !== lado);
+    // escolta sus carros; el bando que no los tiene (o los asalta) va a por los del otro
+    for (const b of libres.splice(0)) {
+      if (propios.length) tareas.set(b, guardia(mejorPor(propios, (c) => mide(b, c))!));
+      else if (ajenos.length) tareas.set(b, aOtra(b, ajenos));
+    }
+  } else if (batalla.banderas?.length) {
+    const otro: Lado = lado === 'atacante' ? 'defensor' : 'atacante', suyas = batalla.banderas.filter((f) => f.de === lado);
+    // una escuadra en Guardia en cada bandera suya (el atacante deja libre al menos una, que ataque), la más cercana a ella
+    for (const f of suyas) {
+      if (libres.length <= (lado === 'atacante' ? 1 : 0)) break;
+      const b = mejorPor(libres, (x) => mide(x, f))!;
+      libres.splice(libres.indexOf(b), 1);
+      tareas.set(b, guardia(f));
+    }
+    if (lado === 'atacante') {
+      const objetivos = batalla.banderas.filter((f) => f.de === otro && f.dueno !== lado && !bloqueada(batalla.banderas!, f));
+      if (objetivos.length) for (const b of libres) tareas.set(b, aOtra(b, objetivos));
+    } else {
+      // la reserva acude a la bandera que le toman o ha perdido; sin ninguna, espera y reacciona a `REGLAS.radioIa`
+      const tomadas = suyas.filter((f) => f.tomando === otro || f.disputado || f.dueno !== lado);
+      for (const b of libres) tareas.set(b, tomadas.length ? aOtra(b, tomadas) : { radio: REGLAS.radioIa });
+    }
+  }
+  return tareas;
+}
+
+/** Cuerpo a cuerpo: socorre a sus tiradores si los atacan, ataca al enemigo a su alcance (corriendo, si está cerca) y si no, va a su sitio. */
+function cuerpoACuerpo(b: Bloque, t: Tarea, enemigos: Bloque[], amenazas: Bloque[]): void {
+  const sitio = t.puesto ?? t.meta;
+  b.guardia = !!t.puesto;
+  if (t.puesto) b.puesto = t.puesto;
+  const alcanza = (e: Bloque) => (t.puesto ? mide(t.puesto, e) : distancia(b, e)) <= t.radio;
+  const socorro = t.puesto ? undefined : mejorPor(amenazas.filter((e) => distancia(b, e) <= IA.socorro), (e) => distancia(b, e));
+  const e = socorro ?? mejorPor(enemigos.filter(alcanza), (x) => distancia(b, x));
+  if (e) poner(b, { atacar: e.id, correr: distancia(b, e) <= IA.carga });
+  else poner(b, sitio && mide(b, sitio) > IA.tolerancia ? { mover: sitio } : { quieto: true });
+}
+
+/** Tiradores: no cargan. Disparan al enemigo más cercano a su alcance; mejor uno que no esté trabado con los suyos. Si no tienen a quién, se
+ * quedan detrás del cuerpo a cuerpo más cercano, mirando hacia el enemigo. */
+function tirador(b: Bloque, aliados: Bloque[], enemigos: Bloque[], trabadosConAliados: Set<Bloque>): void {
+  [b.guardia, b.escaramuza] = [false, true];
+  const municion = b.tropa.combate.municion!, alcance = b.tropa.combate.alcance;
+  const dist = (e: Bloque) => distancia(b, e);
+  const blancos = (b.tiros ?? municion) > 0 ? enemigos.filter((e) => dist(e) <= alcance) : [];
+  // Víctor puede cambiarlo: si todos los que alcanza están trabados con los suyos, dispara al más cercano igualmente
+  const blanco = mejorPor(blancos.filter((e) => !trabadosConAliados.has(e)), dist) ?? mejorPor(blancos, dist);
+  if (blanco) return poner(b, { atacar: blanco.id });
+  const cuerpo = mejorPor(aliados.filter((a) => !esDeTiro(a.tropa) && !a.sinFuerza), (a) => mide(a, b));
+  // sin cuerpo a cuerpo al que seguir, va hacia el enemigo más cercano y se para a su alcance
+  if (!cuerpo) return poner(b, { atacar: mejorPor(enemigos, dist)!.id });
+  const e = mejorPor(enemigos, (x) => mide(x, cuerpo))!, n = mide(e, cuerpo) || 1, u = { x: (e.x - cuerpo.x) / n, y: (e.y - cuerpo.y) / n };
+  const atras = (fondo(cuerpo) + fondo(b)) / 2 + IA.detras, sitio = { x: cuerpo.x - u.x * atras, y: cuerpo.y - u.y * atras };
+  poner(b, mide(b, sitio) > IA.tolerancia ? { mover: sitio, rumbo: Math.atan2(u.y, u.x) } : { quieto: true });
+}
+
+/** Muy herida o sin munición, y libre: va a su suministro y se queda hasta reponerse; devuelve si lo está haciendo. */
+function reponer(batalla: Batalla, b: Bloque): boolean {
+  const s = mejorPor((batalla.suministros ?? []).filter((x) => x.dueno === b.lado), (x) => mide(b, x));
+  const municion = b.tropa.combate.municion ?? 0, sinMunicion = municion > 0 && (b.tiros ?? municion) <= 0;
+  if (!s) return (b.repone = false);
+  const dentro = mide(b, s) <= REGLAS.suministro.radio, repuesta = b.herida === 0 && (b.tiros ?? municion) >= municion;
+  if (b.repone && dentro && repuesta) [b.repone, b.curada] = [false, true];
+  else if (!b.repone && (sinMunicion || (!b.curada && b.soldados < IA.muyHerida * b.iniciales))) b.repone = true;
+  if (b.repone) poner(b, dentro ? { quieto: true } : { mover: copia(s), correr: true });
+  return !!b.repone;
+}
+
+/** Muro de escudos si le tiran mucho (y la tropa lo permite); de vuelta a línea cuando ya no hay tiradores enemigos a su alcance. El resto del tiempo
+ * no cambia de formación: cambiar cuesta 3 s recibiendo más daño. */
+function formacion(b: Bloque, enemigos: Bloque[]): void {
+  if ((b.cambiando ?? 0) > 0) return;
+  const tiro = enemigos.filter((e) => e.blanco === b.id).reduce((s, e) => s + e.soldados, 0);
+  const amenazado = enemigos.some((e) => esDeTiro(e.tropa) && (e.tiros ?? e.tropa.combate.municion!) > 0 && distancia(e, b) <= e.tropa.combate.alcance);
+  if (b.formacion !== 'muro_escudos' && b.permitidas.includes('muro_escudos') && tiro >= IA.muro * b.soldados) ponerFormacion(b, 'muro_escudos');
+  else if (b.formacion === 'muro_escudos' && !amenazado && b.permitidas.includes('linea')) ponerFormacion(b, 'linea');
+}

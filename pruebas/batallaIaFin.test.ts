@@ -1,0 +1,42 @@
+// Todos los bloques en manos de la IA (ningún humano), en cada tipo de batalla que juega el servidor: la batalla tiene que terminar sola.
+// Campo llano de 600 m con las placas a 150 m del centro (sin el generador de campos: el relieve no cambia lo que se prueba aquí).
+// Termina = `final()` da ganador antes del plazo. Las caravanas (no saqueo) pueden acabar en empate, y con el plazo gana el defensor: «terminar»
+// es que `final()` responda antes de `duracion`; si llega al plazo, la prueba falla (dos ejércitos quietos).
+import { describe, expect, test } from 'vitest';
+import datos from './plaza/datos.json';
+import { create } from '@bufbuild/protobuf';
+import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { heroe, MESAS, ticketDe } from './batalla/tickets';
+import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
+import { final, paso, REGLAS } from '../servidor-batalla/reglas';
+
+const spawns = { atacante: { x: -150, y: 0 }, defensor: { x: 150, y: 0 }, eje: { x: -1, y: 0 }, radio: 30 };
+/** Campo abierto con 15 escuadras por lado (3 héroes de 5), placas a 250 m en un campo de 800 m. */
+const TROPAS: [string, number][] = [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['exploradores_caballo', 10], ['espadachines_bronce', 30], ['honderos', 20]];
+const ticketGrande = () => create(BattleTicketSchema, {
+  battleId: 'grande', ticketRevision: 1, reglas: { duracionMaximaSegundos: 1800 },
+  atacante: { participantes: [1, 2, 3].map((i) => heroe(`a${i}`, `A${i}`, 'lanza_escudo_redondo', TROPAS)) },
+  defensor: { participantes: [1, 2, 3].map((i) => heroe(`d${i}`, `D${i}`, 'espada_escudo_mediano', TROPAS)) },
+  contextoEstrategico: { tipo: { case: 'campoAbierto', value: { punto: { x: 50_000n, y: 50_000n }, solitarios: false } } },
+});
+const jugables = Object.keys(MESAS).filter((k) => MESAS[k]!.jugable);
+
+describe('la IA sola acaba la batalla', () => {
+  test.each([...jugables, 'grande-15x15'])('%s', { timeout: 120_000 }, (tipo) => {
+    const grande = tipo === 'grande-15x15', sp = grande ? { ...spawns, atacante: { x: -250, y: 0 }, defensor: { x: 250, y: 0 } } : spawns;
+    const b = crearBatalla(grande ? ticketGrande() : ticketDe(tipo), datosDe(datos as never), sp as never, grande ? 800 : 600);
+    alSeco(b, sp as never);
+    for (const x of b.bloques) x.mando = { ia: x.lado };
+    const inicio = performance.now();
+    let f = final(b), pasos = 0;
+    while (!f && b.t < b.duracion + 1) {
+      paso(b, REGLAS.paso);
+      pasos++;
+      f = final(b);
+    }
+    const bajas = b.bloques.reduce((s, x) => s + x.iniciales - x.soldados, 0);
+    console.log(`${tipo}: ${f ? `${f.ganador ?? 'empate'} (${f.razon})` : 'SIN FINAL'} a los ${Math.round(b.t)} s de ${Math.round(b.duracion)}, ${pasos} pasos, ${bajas} bajas, ${Math.round(performance.now() - inicio)} ms`);
+    expect(f?.razon, `${tipo} no acabó antes del plazo`).not.toBe('tiempo_agotado');
+    expect(f).not.toBeNull();
+  });
+});
