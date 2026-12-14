@@ -97,5 +97,9 @@ describe('las banderas en el cliente', () => {
     expect(html).toContain('🔒');
     expect(html).toContain('Tomas la bandera A');
     expect(htmlCima({ ...paso, banderas: [] }, 'atacante', 100, 0.5, null)).not.toContain('banderas');
+    // acabada la batalla, las banderas se siguen viendo, pero sin barras de toma
+    const acabada = htmlCima({ ...paso, fase: 'acabada' }, 'atacante', 0, 0, null);
+    expect(acabada).toContain('Tus banderas');
+    expect(acabada).not.toContain('bt-tomas');
   });
 });

@@ -9,7 +9,7 @@ Novedades:
 - Las batallas de asedio, retoma, saqueo de pueblo, avanzada y contra rebeldes tienen banderas: el defensor guarda las suyas y su base, y el atacante, su base. Se toman en 60 s; las banderas no curan ni reponen nada.
 - Gana quien toma la bandera base del enemigo (y también pierde el atacante que pierde la suya), además de dejar sin tropas al otro bando. Si caen las dos bases a la vez, gana el atacante. Si se acaba el tiempo, gana el defensor.
 - La base del defensor está bloqueada hasta que caigan sus otras banderas; si las recupera, vuelve a bloquearse y se pierde lo que se llevara tomado de ella.
-- Las banderas se ven en el campo, en el minimapa y arriba, con su dueño, lo que llevan tomado y si están bloqueadas, y avisan cuando cambian de manos.
+- Las banderas se ven en el campo, en el minimapa y arriba, con su dueño, lo que llevan tomado y si están bloqueadas, y avisan cuando cambian de manos. Al acabar la batalla dejan de verse las barras de toma.
 - Los suministros (las casitas) ya no devuelven a los hombres caídos: curan a los heridos y reponen la munición de tus escuadras, un 10 % por segundo, mientras estén dentro y nadie del enemigo se lo dispute.
 - En el campo abierto, el campamento de bandidos y las caravanas quedan dos suministros, uno para cada bando; ya no hay el del centro.
 

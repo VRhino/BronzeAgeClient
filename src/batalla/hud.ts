@@ -129,5 +129,6 @@ export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: numbe
         : [c.dueno === lado ? 'Aseguras un carro' : 'El enemigo asegura un carro', c.dueno === lado ? 'mia' : 'suya', (100 * c.asegurando) / 60, `${c.asegurando} de 60 s`];
     return `<div class="bt-toma ${clase}"><span>${texto}</span><span class="bt-toma-barra"><i style="width:${Math.round(pct)}%"></i></span><b>${cifra}</b></div>`;
   }).join('');
-  return barra + ayuda + carros + banderas + (tomas ? `<div class="bt-tomas">${tomas}</div>` : '');
+  // acabada la batalla, ya no se toma nada: sin barras de toma (Víctor, 2026-12-14)
+  return barra + ayuda + carros + banderas + (tomas && paso.fase !== 'acabada' ? `<div class="bt-tomas">${tomas}</div>` : '');
 }
