@@ -189,6 +189,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const piedras = new Piedras();
   vista.escena.add(piedras.grupo);
   const vuelta = new WeakMap<Soldado, number>();
+  /** Bajo cada soldado de los bloques elegidos, un círculo blanco pequeño (Víctor, 2026-12-14). */
+  const MAX_CIRCULOS = 1024;
+  const circulos = new THREE.InstancedMesh(new THREE.RingGeometry(0.28, 0.4, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, color: 0xffffff, transparent: true, opacity: 0.85 }), MAX_CIRCULOS);
+  circulos.frustumCulled = false;
+  circulos.count = 0;
+  vista.escena.add(circulos);
   const abanicos = new Map<string, { relleno: THREE.Mesh; raya: THREE.Mesh; clave: string }>();
   // si se corta, 5 reintentos cada 3 s (cada uno, hasta 3 s para que llegue el campo); si fallan todos, sales de la batalla (`sinConexion`)
   let ws: WebSocket, fallos = 0, cerrada = false, espera = 0;
@@ -510,6 +516,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
    * `soldados.ts`), su huella y su barra de moral. Cada cuadro, `dt` segundos después del anterior. */
   function pintarBloques(bloques: BloqueVisto[], dt: number): void {
     const figuras: THREE.Group[] = [];
+    let nCirculos = 0;
+    const matriz = new THREE.Matrix4();
     vista.huecos(bloques.filter((b) => b.estado !== 'muerto' && b.estado !== 'fuera').map((b) => ({ x: b.x, y: b.y, radio: Math.hypot(b.frente, b.fondo) / 2 })));
     for (const b of bloques) {
       let m = mallas.get(b.id);
@@ -543,6 +551,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         g.position.set(s.x, alturaDelCampo(campo, s.x, s.y) + s.alto, s.y);
         g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
         g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
+        if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, alturaDelCampo(campo, s.x, s.y) + 0.05, s.y));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
         // el hondero que dispara voltea la honda (cada uno a su ritmo) y suelta una piedra en cada vuelta de su cadencia
@@ -556,6 +565,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       });
     }
     tropel.pintar([{ figuras }]);
+    circulos.count = nCirculos;
+    circulos.instanceMatrix.needsUpdate = true;
     piedras.actualizar(dt);
   }
 

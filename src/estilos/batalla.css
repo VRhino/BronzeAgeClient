@@ -92,7 +92,8 @@ i.bc-est.sinpiedras { color: #fff; background: #6a5a4a; border-color: #2a1f15; }
 .bc-rendirse b { display: block; font: 700 14px var(--fuente-titulo); } .bc-rendirse small { color: #c9b896; font-size: 11px; }
 
 /* ---- a la izquierda: el detalle de la elegida (sobre la placa del tooltip de tropa) ---- */
-.bt-detalle.ta-tip { position: absolute; left: 14px; bottom: 26px; top: auto; width: 340px; pointer-events: auto; }
+/* a media altura a la izquierda (Víctor, 2026-12-14) */
+.bt-detalle.ta-tip { position: absolute; left: 14px; top: 50%; bottom: auto; transform: translateY(-50%); width: 340px; pointer-events: auto; }
 .bt-detalle[hidden] { display: none; }
 .bd-cab { display: flex; gap: 10px; align-items: center; }
 .bd-cab h3 { font-size: 15px; }
