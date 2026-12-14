@@ -377,6 +377,8 @@ sin fuerza que solo puede retirarse.
 
 ### 3.8 Quién manda cada bloque
 
+- **Se eligen** con un clic en el bloque o en su carta; con Mayús se suma y con Ctrl (⌘ en Mac) se suma o se quita sin tocar los
+  demás (cliente 0.267.8). Las órdenes van a todos los elegidos.
 - **Cada humano manda los bloques de sus escuadras** (las de su `heroe_id`) y ve los de todos.
 - **Un mercenario de Séquito** (`comandante_id`) lo manda su comandante si está en la batalla. Si no, la IA.
 - **Los héroes bot y las escuadras sin héroe** (guarniciones, escoltas, carreteros y bandidos) los maneja la IA de su bando.
@@ -801,7 +803,8 @@ versión en un campo `v`.
 
   Las posiciones van en metros del campo, desde su centro, como en la mesa. Cada orden recibe `ok` o un rechazo con su código
   (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja`, `acabada`, `carro_ajeno`,
-  `carro_asegurado` o `sin_carros`).
+  `carro_asegurado` o `sin_carros`). Una orden de mover, atacar, alto o retirada a varios bloques la cumplen los que pueden: el rechazo
+  solo llega si no la cumple ninguno (cliente 0.267.8).
 
 ### 4.4 El cliente, y dónde vive el código de la mesa
 

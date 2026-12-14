@@ -91,7 +91,8 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   // a la vez, cada una contra la otra; la orden se ve aplicada (el bloque ya se mueve) en el paso siguiente
   const enviada = Date.now(), pos = (bs: BloqueVisto[], id: string) => bs.find((b) => b.id === id)!;
   const antes = { a: pos(ana.yo.bloques, 'e-ana'), b: pos(bea.yo.bloques, 'e-bea') };
-  ana.ordenar(3, ['e-ana', 'e-merc'], { atacar: { bloque: 'e-bea' }, correr: true });
+  // la orden a varios la cumplen los que pueden: el bloque de Bea entre los de Ana no para a los demás
+  ana.ordenar(3, ['e-bea', 'e-ana', 'e-merc'], { atacar: { bloque: 'e-bea' }, correr: true });
   bea.ordenar(3, ['e-bea'], { atacar: { bloque: 'e-ana' } });
   const movido = (j: typeof ana, id: string, de: BloqueVisto) => j.yo.pasos.find((p) => p.t >= enviada && Math.hypot(pos(p.bloques, id).x - de.x, pos(p.bloques, id).y - de.y) > 0.01);
   const [pa, pb] = await Promise.all([hasta(() => movido(ana, 'e-ana', antes.a), 'Ana en marcha'), hasta(() => movido(bea, 'e-bea', antes.b), 'Bea en marcha')]);

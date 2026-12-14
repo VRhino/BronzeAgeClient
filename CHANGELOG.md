@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.8] — 2026-12-14 · Batallas: elegir varias escuadras con Ctrl+clic · motor 2621c120 (main, contrato 0.72.0)
+
+Novedades:
+- En batalla, Ctrl+clic (⌘+clic en Mac) en una escuadra o en su carta la suma a las que llevas elegidas, y si ya estaba elegida la quita.
+- Atacar, mover, el alto y la retirada los cumplen todas las elegidas a la vez; si una de ellas huye, las demás obedecen igual.
+
+`elegir` (`src/batalla/estado.ts`) reúne el clic de elegir del campo y de las cartas: solo, con Mayús suma, con Ctrl o ⌘ suma o quita. El
+servidor de batallas (`servidor.ts`) ya no corta una orden a varios bloques en el primero que la rechaza: la cumplen los que pueden y el rechazo
+solo llega si no la cumple ninguno.
+
 ## [0.267.7] — 2026-12-14 · Batalla contra bandidos a la vista de los demás · motor cd03327 (rama claude/project-thread-5g04pd, contrato 0.72.0)
 
 Novedades:
