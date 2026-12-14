@@ -15,13 +15,14 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
+import { delMismoTipo, destinosEnMarcha, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, teclaDeGrupo, todas, viva, type Grupos } from './seleccion';
 import { Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
 import { Piedras } from './piedras';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlRiel, type DelTicket } from './hud';
+import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { nombreDeClase } from '../ui/clasesHeroe';
 import '../estilos/batalla.css';
@@ -137,8 +138,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       <div class="batalla-aviso" hidden></div><div class="batalla-avisos"></div></div>
     <aside class="bt-detalle ta-tip" hidden></aside>
     <div class="bt-atiro" hidden></div>
-    <div class="bt-abajo"><div class="bc-cartas"></div><div class="bc-riel"></div></div>
+    <div class="bt-abajo"><div class="bc-pestanas"></div><div class="bc-cartas"></div><div class="bc-riel"></div></div>
     <div class="bt-tab" hidden></div>
+    <div class="bc-recuadro" hidden></div>
     <div class="batalla-fin" style="position:absolute;inset:0;display:none;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
   const $ = <T extends HTMLElement>(s: string) => caja.querySelector(s) as T;
   const vista = new Vista3D($('.batalla-campo'));
@@ -172,6 +174,20 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los dos últimos pasos, para pintar entre ellos (un paso por detrás, para tener siempre los dos extremos). */
   let antes: Toma | null = null, ahora: Toma | null = null;
   const elegidos = new Set<string>();
+  /** Los grupos 1-9 (Mayús+número guarda, número elige), la última pulsación de número (dos seguidas centran la cámara), el último clic de
+   * Ctrl (su doble elige todas del mismo tipo) y si se mantiene Espacio (enseña adónde va cada escuadra). */
+  const grupos: Grupos = new Map();
+  let ultimoNumero = { n: 0, t: 0 }, ultimoCtrl = { id: '', t: 0 }, espacio = false;
+  /** Adónde mandó cada escuadra con la última orden de mover. */
+  // shortcut: el servidor no manda el destino de cada bloque, se guarda al dar la orden (sin el ajuste de la fila ni el seguir a un enemigo); con un campo `destino` en BloqueVisto si hace falta exacto
+  const destinos = new Map<string, { x: number; y: number; t: number }>();
+  /** Las líneas de Espacio: de cada escuadra en marcha a su destino, con una cruz allí. */
+  const MAX_LINEAS = 64;
+  const lineasDestino = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 18), 3)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false }));
+  lineasDestino.frustumCulled = false;
+  lineasDestino.renderOrder = 12;
+  lineasDestino.visible = false;
+  vista.escena.add(lineasDestino);
   /** Por bloque, su huella en el suelo (para elegirlo y verlo en el bosque) y un soldado por hombre que tuvo. */
   const mallas = new Map<string, THREE.Mesh>();
   const soldados = new Map<string, THREE.Group[]>();
@@ -267,6 +283,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const bloques = entre(antes, ahora, t - 1000 * PASO_S);
       pintarBloques(bloques, dt);
       pintarAlcance(bloques);
+      pintarDestinos(bloques);
       const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
       minimapa.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
       if (tabAbierto) grande?.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
@@ -294,7 +311,44 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     carroElegido = null;
     aviso('');
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
+    for (const id of elegidos) {
+      if ('mover' in accion) destinos.set(id, { ...(accion.mover as { x: number; y: number }), t: performance.now() });
+      else if ('alto' in accion || 'retirada' in accion || 'atacar' in accion) destinos.delete(id);
+    }
   };
+  /** Elige `ids` (sumándolas a las que ya hay, o en su lugar) y rehace el HUD. */
+  const poner = (ids: string[], sumar = false) => {
+    if (!sumar) elegidos.clear();
+    for (const id of ids) elegidos.add(id);
+    carroElegido = null;
+    if (paso) hud(paso.bloques);
+  };
+  /** Clic en una pestaña de grupo o en el botón de ociosas. */
+  $('.bc-pestanas').onclick = (e) => {
+    const boton = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (boton?.dataset.grupo) poner([...(grupos.get(Number(boton.dataset.grupo)) ?? [])]);
+    else if (boton) saltarAOciosa();
+  };
+  /** La siguiente escuadra ociosa: la elige y centra la cámara en ella. */
+  function saltarAOciosa(): void {
+    if (!paso || !info || paso.fase !== 'en_curso') return;
+    const id = siguiente(ociosas(paso.bloques, info.tuyos), [...elegidos][0]), b = paso.bloques.find((x) => x.id === id);
+    if (!b) return;
+    poner([b.id]);
+    llevarA(b);
+  }
+  /** Con Espacio mantenido, la línea de cada escuadra en marcha hasta su destino, con una cruz allí. */
+  function pintarDestinos(bloques: BloqueVisto[]): void {
+    const lineas = destinosEnMarcha(destinos, bloques, performance.now()).slice(0, MAX_LINEAS);
+    lineasDestino.visible = espacio && lineas.length > 0;
+    if (!lineasDestino.visible) return;
+    const pos = lineasDestino.geometry.getAttribute('position') as THREE.BufferAttribute;
+    let i = 0;
+    const v = (x: number, y: number) => pos.setXYZ(i++, x, alturaDelCampo(campo, x, y) + 1, y);
+    for (const { desde, hasta: h } of lineas) { v(desde.x, desde.y); v(h.x, h.y); v(h.x - 3, h.y - 3); v(h.x + 3, h.y + 3); v(h.x - 3, h.y + 3); v(h.x + 3, h.y - 3); }
+    pos.needsUpdate = true;
+    lineasDestino.geometry.setDrawRange(0, i);
+  }
   /** Una orden de mover o atacar: a la carrera si se pidió (doble clic derecho) o si está encendido «A la carrera», que se apaga. */
   const ordenarAndando = (accion: object, correr: boolean) => {
     ordenar({ ...accion, correr: correr || carrera });
@@ -403,13 +457,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** El minimapa: un clic mueve la cámara, sin girarla, para que mire a ese punto. */
   /** El minimapa grande del Tab, solo para mirar: se hace al abrirlo la primera vez. */
   let grande: Minimapa | null = null;
-  const minimapa = new Minimapa(campo, (p) => {
+  const llevarA = (p: { x: number; y: number }) => {
     const t = vista.mandos.target, dx = p.x - t.x, dz = p.y - t.z, dy = alturaDelCampo(campo, p.x, p.y) - t.y;
     t.set(p.x, t.y + dy, p.y);
     vista.camara.position.x += dx;
     vista.camara.position.y += dy;
     vista.camara.position.z += dz;
-  });
+  };
+  const minimapa = new Minimapa(campo, llevarA);
   minimapa.lienzo.classList.add('bt-minimapa');
   caja.append(minimapa.lienzo);
   /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
@@ -426,7 +481,40 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       return;
     }
     // Alto, Retirada y A la carrera, solo en combate
-    const enCombate = paso?.fase === 'en_curso', k = e.key.toLowerCase();
+    const enCombate = paso?.fase === 'en_curso', k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey;
+    if (e.key === 'Enter') {
+      e.preventDefault(); // en una carta con el foco, Intro la pulsaría
+      poner([]);
+    }
+    if (cmd && k === 'a' && paso && info) {
+      e.preventDefault(); // que no seleccione el texto de la página
+      poner(todas(paso.bloques, info.tuyos));
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      espacio = true;
+    }
+    if (e.code === 'Period' && !e.repeat) {
+      if (e.shiftKey && paso && info && enCombate) poner(ociosas(paso.bloques, info.tuyos));
+      else if (!e.shiftKey) saltarAOciosa();
+    }
+    const grupo = teclaDeGrupo(e);
+    if (grupo && !e.repeat && paso) {
+      const { n } = grupo;
+      e.preventDefault();
+      if (grupo.guardar) {
+        if (elegidos.size) grupos.set(n, new Set(elegidos));
+        else grupos.delete(n);
+        hud(paso.bloques);
+      } else if (grupos.has(n)) {
+        poner([...grupos.get(n)!]);
+        if (esDoble(ultimoNumero, n, e.timeStamp)) {
+          const bs = paso.bloques.filter((b) => grupos.get(n)!.has(b.id));
+          llevarA({ x: bs.reduce((s, b) => s + b.x, 0) / bs.length, y: bs.reduce((s, b) => s + b.y, 0) / bs.length });
+        }
+        ultimoNumero = { n, t: e.timeStamp };
+      }
+    }
     if (enCombate && k === 'h') ordenar({ alto: true });
     if (enCombate && k === 'r') ordenar({ retirada: true });
     if (enCombate && k === 'c') {
@@ -442,17 +530,51 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     return formacionesDe(b?.tropaId ?? '', info?.formaciones[id] ?? []).includes(f);
   }));
   window.addEventListener('keydown', tecla, true);
+  const sueltaEspacio = (e: KeyboardEvent) => {
+    if (e.code !== 'Space') return;
+    e.preventDefault(); // en una carta con el foco, soltar Espacio la pulsaría
+    espacio = false;
+  };
+  const sinFoco = () => (espacio = false);
+  window.addEventListener('keyup', sueltaEspacio, true);
+  window.addEventListener('blur', sinFoco);
 
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
   const lienzo = vista.renderer.domElement;
   let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 };
   lienzo.addEventListener('pointerdown', (e) => (abajo = { x: e.clientX, y: e.clientY }));
   lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
+  const recuadro = $('.bc-recuadro');
   lienzo.addEventListener('pointerup', (e) => {
-    if (!abajo || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4 || !info) return;
+    recuadro.hidden = true;
+    if (!abajo || !info) return;
+    if (Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) {
+      // el arrastre izquierdo es un recuadro: las tuyas que toca, por su huella en pantalla (con Mayús o Ctrl, suma)
+      if (e.button === 0 && paso) {
+        const r = lienzo.getBoundingClientRect(), caja3 = new THREE.Box3(), esquina = new THREE.Vector3();
+        const huellas = paso.bloques.filter((b) => info!.tuyos.includes(b.id) && viva(b)).flatMap((b) => {
+          caja3.setFromObject(mallas.get(b.id)!);
+          const xs: number[] = [], ys: number[] = [];
+          for (let k = 0; k < 8; k++) {
+            esquina.set(k & 1 ? caja3.max.x : caja3.min.x, k & 2 ? caja3.max.y : caja3.min.y, k & 4 ? caja3.max.z : caja3.min.z).project(vista.camara);
+            if (esquina.z >= 1) return []; // detrás de la cámara
+            xs.push(r.left + ((esquina.x + 1) / 2) * r.width);
+            ys.push(r.top + ((1 - esquina.y) / 2) * r.height);
+          }
+          return [{ id: b.id, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }];
+        });
+        poner(enRecuadro(huellas, abajo, { x: e.clientX, y: e.clientY }), e.shiftKey || e.ctrlKey || e.metaKey);
+      }
+      return;
+    }
     const bloque = bloqueEn(e.clientX, e.clientY);
     if (e.button === 0) {
       elegir(elegidos, bloque && info.tuyos.includes(bloque.id) ? bloque.id : null, e);
+      // Ctrl+doble clic en una escuadra: todas las tuyas de su tipo
+      if ((e.ctrlKey || e.metaKey) && bloque && paso && info.tuyos.includes(bloque.id)) {
+        if (ultimoCtrl.id === bloque.id && e.timeStamp - ultimoCtrl.t < 400) for (const id of delMismoTipo(paso.bloques, info.tuyos, bloque.id)) elegidos.add(id);
+        ultimoCtrl = { id: bloque.id, t: e.timeStamp };
+      }
       // un carro de tu bando se elige solo (sin bloques): el clic derecho lo mueve
       const carro = bloque ? undefined : carroEn(e.clientX, e.clientY);
       carroElegido = carro && carro.dueno === info.lado ? carro.id : null;
@@ -476,6 +598,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // al pasar el ratón por un enemigo con bloques de tiro elegidos: si está a tiro del más cercano de ellos, y a cuántos metros
   const aTiro = $('.bt-atiro');
   lienzo.addEventListener('pointermove', (e) => {
+    if (e.buttons & 1 && abajo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) {
+      Object.assign(recuadro.style, { left: `${Math.min(abajo.x, e.clientX)}px`, top: `${Math.min(abajo.y, e.clientY)}px`, width: `${Math.abs(e.clientX - abajo.x)}px`, height: `${Math.abs(e.clientY - abajo.y)}px` });
+      recuadro.hidden = false;
+    }
     const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
     aTiro.hidden = !tiradores.length;
@@ -703,6 +829,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
    * escuadras y el riel; a la izquierda el detalle de la elegida; y el Tab si está abierto. */
   function hud(bloques: BloqueVisto[]): void {
     for (const id of elegidos) if (!bloques.some((b) => b.id === id && b.estado !== 'muerto' && b.estado !== 'fuera')) elegidos.delete(id);
+    purgarGrupos(grupos, bloques);
     if (!paso || !info) return;
     if (paso.fase !== fase.fase) fase = { fase: paso.fase, desde: Date.now() };
     const quedan = paso.plazo ? Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000)) : 0, total = paso.plazo ? paso.plazo - fase.desde : 0;
@@ -715,6 +842,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b))).join('');
     rehacer($('.bc-cartas'), cartas);
     const primero = tuyos.find((b) => elegidos.has(b.id));
+    const libres = enCombate ? ociosas(bloques, info.tuyos).length : 0;
+    rehacer($('.bc-pestanas'), htmlPestanas([...grupos].sort((a, b) => a[0] - b[0]).map(([n, g]) => ({ n, cuantas: g.size, elegido: g.size === elegidos.size && [...g].every((id) => elegidos.has(id)) })), libres));
     const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo);
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
@@ -786,6 +915,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ws.onclose = null;
     ws.close();
     window.removeEventListener('keydown', tecla, true);
+    window.removeEventListener('keyup', sueltaEspacio, true);
+    window.removeEventListener('blur', sinFoco);
     cancelAnimationFrame(cuadro);
     for (const { sprite } of [...barras.values(), ...[...figurasCarro.values()].map((f) => f.barra)]) {
       sprite.material.map?.dispose();
