@@ -44,6 +44,11 @@ describe('las banderas por tipo de batalla', () => {
     expect(b.banderas!.map((f) => [f.id, ...redondo(f)])).toEqual([['atacante-A', 0, -100], ['defensor-A', -45, 30], ['defensor-B', 45, 30], ['defensor-C', 0, 100]]);
   });
 
+  test('la base del defensor sale bloqueada desde la preparación; la del atacante, no', () => {
+    const b = crearBatalla(ticketDe('asedio'), datos, SPAWNS, 600);
+    expect(b.banderas!.map((f) => [f.id, f.bloqueada])).toEqual([['atacante-A', false], ['defensor-A', false], ['defensor-B', false], ['defensor-C', true]]);
+  });
+
   test('las que caen en agua honda se acercan a su placa', () => {
     const b = crearBatalla(ticketDe('asedio'), datos, SPAWNS, 600);
     // agua honda en la franja 0 ≤ y < 60 (celdas de 10 m desde −300): caen la A y la B del defensor (y = 30)

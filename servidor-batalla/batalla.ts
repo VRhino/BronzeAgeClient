@@ -10,7 +10,7 @@ import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
+import { azarDe, bloqueada, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -191,6 +191,8 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   const banderas: Bandera[] | undefined = plan && (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i, todas) => ({
     ...suministro(`${lado}-${String.fromCharCode(65 + i)}`, lado, sitio(lado, p.bandera)), dueno: lado, base: i === todas.length - 1, bloqueada: false,
   })));
+  // ya en la preparación, la base del defensor se ve bloqueada
+  for (const f of banderas ?? []) f.bloqueada = bloqueada(banderas!, f);
   const huida = {
     atacante: { x: spawns.atacante.x / norma(spawns.atacante), y: spawns.atacante.y / norma(spawns.atacante) },
     defensor: { x: spawns.defensor.x / norma(spawns.defensor), y: spawns.defensor.y / norma(spawns.defensor) },

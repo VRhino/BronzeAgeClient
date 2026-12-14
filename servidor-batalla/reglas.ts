@@ -730,10 +730,13 @@ function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
   }
 }
 
+/** ¿Está bloqueada `f`? Lo está la base de un bando mientras ese bando conserve alguna de sus otras banderas. */
+export const bloqueada = (banderas: Bandera[], f: Bandera) => f.base && banderas.some((o) => o.de === f.de && !o.base && o.dueno === f.de);
+
 /** Un paso de una bandera: la base del defensor, mientras conserve otra bandera, está bloqueada (no se toma, y lo que llevara tomado se pierde);
  * las demás, como un suministro de toma lenta. */
 function banderear(batalla: Batalla, f: Bandera, dt: number): void {
-  f.bloqueada = f.base && batalla.banderas!.some((o) => o.de === f.de && !o.base && o.dueno === f.de);
+  f.bloqueada = bloqueada(batalla.banderas!, f);
   if (f.bloqueada) [f.progreso, f.tomando, f.disputado] = [0, null, false];
   else tomar(batalla.bloques, f, REGLAS.bandera.radio, REGLAS.bandera.toma, dt);
 }
