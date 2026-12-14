@@ -6,6 +6,7 @@ import { colorDeCopa, especieDe, geometrias } from '../mundo3d/especies';
 import { azar } from '../mundo3d/ruido';
 import { colorDeMata, GEO as GEO_MATAS, TIPOS_DE_MATA } from '../mundo3d/matas';
 import { colorDelSuelo } from '../mundo3d/terreno';
+import { accionDe, POR_DEFECTO, type Tabla } from './teclas';
 import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from './campo/generador';
 
 export const COLOR_ZONA: Record<number, number> = {
@@ -50,7 +51,9 @@ export class Vista3D {
   private regla = false;
   private readonly marcasRegla = new THREE.Group();
   private puntosRegla: THREE.Vector3[] = [];
-  // WASD, Q/E, Z/X (y Mayús) mientras la vista está en marcha
+  /** Las teclas de la cámara (`teclas.ts`; la batalla pone aquí las suyas, con los cambios del jugador). */
+  teclas: Tabla = POR_DEFECTO();
+  // las teclas físicas pulsadas (las de la cámara y Mayús) mientras la vista está en marcha
   private readonly pulsadas = new Set<string>();
   private enMarcha = false;
   private antes = 0;
@@ -59,13 +62,13 @@ export class Vista3D {
   constructor(private readonly caja: HTMLElement) {
     const escribiendo = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
     window.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if (!this.enMarcha || escribiendo(e) || e.ctrlKey || e.metaKey || !['w', 'a', 's', 'd', 'q', 'e', 'z', 'x', 'shift'].includes(k)) return;
-      this.pulsadas.add(k);
-      if (k !== 'shift') e.preventDefault();
+      const a = accionDe(this.teclas, e);
+      if (!this.enMarcha || escribiendo(e) || !(a?.startsWith('cam') || e.key === 'Shift')) return;
+      this.pulsadas.add(e.code);
+      if (a) e.preventDefault();
       // en captura: la batalla se queda las teclas en captura en `window` (`vista.ts`) y, después de ella, nadie más las oye
     }, true);
-    window.addEventListener('keyup', (e) => this.pulsadas.delete(e.key.toLowerCase()));
+    window.addEventListener('keyup', (e) => this.pulsadas.delete(e.code));
     window.addEventListener('blur', () => this.pulsadas.clear());
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -114,14 +117,21 @@ export class Vista3D {
       const ahora = performance.now(), dt = Math.min(0.1, (ahora - this.antes) / 1000);
       this.antes = ahora;
       this.andar(dt);
-      const p = (k: string) => (this.pulsadas.has(k) ? 1 : 0);
-      girarYSubir(this.camara.position, this.mandos.target, p('e') - p('q'), p('z') - p('x'), dt * (this.pulsadas.has('shift') ? 3 : 1));
+      girarYSubir(this.camara.position, this.mandos.target, this.pulsada('camGiraDer') - this.pulsada('camGiraIzq'), this.pulsada('camSube') - this.pulsada('camBaja'), dt * this.rapido());
       this.alCuadro(dt);
       this.limitar();
       this.mandos.update();
       this.renderer.render(this.escena, this.camara);
     } : null);
     if (si) this.ajustar();
+  }
+
+  private pulsada = (accion: string) => (this.pulsadas.has(this.teclas[accion]!) ? 1 : 0);
+  private rapido = () => (this.pulsadas.has('ShiftLeft') || this.pulsadas.has('ShiftRight') ? 3 : 1);
+
+  /** Si se mueve la cámara con el teclado ahora mismo (seguir a una escuadra se suelta entonces). */
+  moviendoConTeclado(): boolean {
+    return Object.keys(this.teclas).some((id) => id.startsWith('cam') && this.pulsadas.has(this.teclas[id]!));
   }
 
   /** La cámara, dentro de la batalla (autor, 2026-11-23): el punto al que mira no sale del área jugable, se mueva con WASD o arrastrando; si
@@ -140,7 +150,7 @@ export class Vista3D {
   /** WASD: la cámara y el punto al que mira se desplazan por el suelo, hacia donde mira la cámara (W adelante, D a la derecha); más deprisa
    * cuanto más lejos está la cámara, y ×3 con Mayús. El punto al que mira sigue la altura del terreno. */
   private andar(dt: number): void {
-    const f = (this.pulsadas.has('w') ? 1 : 0) - (this.pulsadas.has('s') ? 1 : 0), l = (this.pulsadas.has('d') ? 1 : 0) - (this.pulsadas.has('a') ? 1 : 0);
+    const f = this.pulsada('camAdelante') - this.pulsada('camAtras'), l = this.pulsada('camDerecha') - this.pulsada('camIzquierda');
     if (!f && !l) return;
     const c = this.camara.position, t = this.mandos.target;
     let fx = t.x - c.x, fz = t.z - c.z;
@@ -152,7 +162,7 @@ export class Vista3D {
     const lm = Math.hypot(mx, mz);
     mx /= lm;
     mz /= lm;
-    const paso = Math.max(15, c.distanceTo(t) * 0.25) * (this.pulsadas.has('shift') ? 3 : 1) * dt;
+    const paso = Math.max(15, c.distanceTo(t) * 0.25) * this.rapido() * dt;
     const x = t.x + mx * paso, z = t.z + mz * paso, y = this.campo ? alturaDelCampo(this.campo, x, z) + 1 : t.y;
     const dy = y - t.y;
     t.set(x, y, z);

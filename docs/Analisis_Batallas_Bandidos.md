@@ -742,6 +742,36 @@ arco con lo tomado), en la cima del HUD (las tuyas y las suyas con cuántas tien
 cada toma en marcha) y en los avisos y el texto del final. En `BattleResult`, tomar la base es `OBJETIVOS_CAPTURADOS` y no lleva `objetivos`
 (no hay objetivos con id en el ticket para las banderas).
 
+### 3.13 Comodidades de la batalla del navegador (0.268.3)
+
+**Cola de órdenes (Mayús+clic derecho).** Se encadena una orden de mover o atacar detrás de la que lleva el bloque (puntos de paso y, al final,
+un ataque). La cola vive en el servidor (`Bloque.cola`, `reglas.ts`, como mucho `MAX_COLA` = 16): al acabar la orden (llega, o el enemigo ya no
+está en el campo) empieza la siguiente. Cada punto se valida al encadenarlo como una orden normal (`fuera_del_campo`, `no_se_pisa`,
+`no_existe`; y `cola_llena`). Una orden normal, Alto, Retirada, la desbandada o rehacerse la vacían; **un choque en el camino también**: el bloque
+se para trabado y la ruta se pierde (decisión de 0.268.3, para no desengancharlo solo). Sin orden en marcha, encadenar es dar la orden. El protocolo
+lleva `encadenar` en `mover` y `atacar`.
+El servidor manda en cada paso la `ruta` de cada bloque (`BloqueVisto.ruta`: el punto de su orden y los de su cola; en un ataque, donde está el
+enemigo ahora), **solo en los de tu bando**: el enemigo no ve tus órdenes. Por eso, en combate, el paso ya no es uno para todos sino uno por bando. Con
+Espacio mantenido se dibuja la ruta entera de cada escuadra (línea por tramos y una cruz en cada punto). El cliente ya no adivina destinos al dar la orden.
+Sin dibujo de ruta a mano alzada.
+
+**Cámara de escuadra.** V (con algo elegido) hace que la cámara siga el centro de lo elegido; otra V la suelta. Se suelta sola al mover la cámara con
+el teclado, al girarla con el botón central, al pulsar el minimapa o saltar a un grupo o a una ociosa, y cuando ya no queda ninguna de esas escuadras en
+pie. Acercar o alejar con la rueda no la suelta. V porque es la letra libre más cercana a la cámara (WASD, Q/E, Z/X) y se lee «vigilar». Doble clic en una
+carta centra la vista en esa escuadra (`llevarA`).
+
+**Recordar el despliegue.** Al dar «Listo» se guarda en `localStorage` (`bronzeage.despliegue.<héroe>.<tipo de batalla>`) la colocación de cada escuadra
+tuya relativa a tu rectángulo de despliegue (`f` hacia el fondo de tu bando y `l` a su derecha, en metros desde su centro) y su formación
+(`despliegue.ts`, puro). Al entrar en una batalla del mismo tipo antes de empezar, si son exactamente las mismas escuadras con las mismas tropas y
+todas caen dentro del rectángulo, se aplica como despliegue inicial (las órdenes de siempre; el servidor las valida); si no, se ignora. Por ir relativo
+a la placa, vale aunque cambie de sitio o de bando.
+
+**Teclas configurables.** Todas las teclas de la batalla (también las de cámara de `vistaCampo.ts`) pasan por una tabla única (`teclas.ts`: acción →
+tecla física, `KeyboardEvent.code`; se guarda en `localStorage`, `bronzeage.teclas`). El botón ⌨ de arriba a la izquierda, o K, abre el panel: pulsar la
+tecla de una acción y luego la nueva la cambia; no deja repetir una tecla (dice de quién es), ni usar Esc, F3, F4, F9, F11, F12 (otros usos) ni
+modificadores; «Restablecer» vuelve a las de fábrica. Con Ctrl o Alt (del navegador) no hay acción; Ctrl+A (todo el ejército) es fija. Mayús no se
+configura: guarda el grupo, elige todas las ociosas y acelera la cámara. Los rótulos del riel y de las pestañas enseñan las teclas vigentes. Atajo: si lo guardado repite una tecla se vuelve a la tabla de fábrica entera.
+
 ## 4. La arquitectura
 
 ### 4.1 Por qué no todo en el navegador

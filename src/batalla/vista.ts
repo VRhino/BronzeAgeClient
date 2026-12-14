@@ -6,6 +6,8 @@
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
 // En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
+// Mayús+clic derecho encadena la orden detrás de la que lleva (la ruta entera, con Espacio); V sigue con la cámara a lo elegido; doble clic en una
+// carta centra la vista en ella; al dar «Listo» se recuerda el despliegue; las teclas son las de `teclas.ts`, que el panel (⌨ o K) cambia.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import { EXPULSADO, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
@@ -15,14 +17,16 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { delMismoTipo, destinosEnMarcha, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, teclaDeGrupo, todas, viva, type Grupos } from './seleccion';
+import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
+import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
+import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
 import { Piedras } from './piedras';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, type DelTicket } from './hud';
+import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { nombreDeClase } from '../ui/clasesHeroe';
 import '../estilos/batalla.css';
@@ -49,6 +53,11 @@ const TITULO: Record<string, string> = {
 const SIN_HEROE: Record<string, string> = { campamentoBandidos: 'Bandidos', caravana: 'Escolta de la caravana', saqueoCaravana: 'Escolta de la caravana' };
 /** Los avisos: como mucho 3 a la vez, 2 s cada uno (Víctor, 2026-12-14). */
 const AVISOS_A_LA_VEZ = 3, AVISO_MS = 2000;
+/** Dónde se guardan las teclas cambiadas. */
+const CLAVE_TECLAS = 'bronzeage.teclas';
+/** `localStorage` sin romper la batalla si el navegador no lo deja (modo privado, lleno). */
+const leer = (clave: string): string | null => { try { return localStorage.getItem(clave); } catch { return null; } };
+const escribir = (clave: string, valor: string): void => { try { localStorage.setItem(clave, valor); } catch { /* sin guardar */ } };
 
 export interface Opciones {
   /** `ws://host:puerto` del servidor de batallas. */
@@ -137,6 +146,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     <div class="bt-bajo-mini"><div class="bt-muertes" title="Enemigos abatidos por tus escuadras" hidden>${calavera(22)}<b></b></div>
       <div class="batalla-aviso" hidden></div><div class="batalla-avisos"></div></div>
     <aside class="bt-detalle ta-tip" hidden></aside>
+    <button type="button" class="bt-teclas-boton" title="Teclas">⌨</button>
+    <aside class="bt-teclas ta-tip fijo" hidden></aside>
     <div class="bt-atiro" hidden></div>
     <div class="bt-abajo"><div class="bc-pestanas"></div><div class="bc-cartas"></div><div class="bc-riel"></div></div>
     <div class="bt-tab" hidden></div>
@@ -145,6 +156,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const $ = <T extends HTMLElement>(s: string) => caja.querySelector(s) as T;
   const vista = new Vista3D($('.batalla-campo'));
   vista.soldadosDeReferencia = false;
+  /** Las teclas de la batalla (`teclas.ts`): la cámara de `vistaCampo.ts` lee esta misma tabla, así que se cambia en su sitio. */
+  const teclas = cargarTeclas(leer(CLAVE_TECLAS));
+  vista.teclas = teclas;
   const campo: Campo = campoDelTicket(op.ticket);
   vista.pintar(campo);
   vista.activa(true);
@@ -174,15 +188,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los dos últimos pasos, para pintar entre ellos (un paso por detrás, para tener siempre los dos extremos). */
   let antes: Toma | null = null, ahora: Toma | null = null;
   const elegidos = new Set<string>();
-  /** Los grupos 1-9 (Mayús+número guarda, número elige), la última pulsación de número (dos seguidas centran la cámara), el último clic de
-   * Ctrl (su doble elige todas del mismo tipo) y si se mantiene Espacio (enseña adónde va cada escuadra). */
+  /** Los grupos 1-9 (Mayús+número guarda, número elige), la última pulsación de número y el último clic en una carta (dos seguidas centran
+   * la cámara), el último clic de Ctrl (su doble elige todas del mismo tipo) y si se mantiene Espacio (enseña la ruta de cada escuadra). */
   const grupos: Grupos = new Map();
-  let ultimoNumero = { n: 0, t: 0 }, ultimoCtrl = { id: '', t: 0 }, espacio = false;
-  /** Adónde mandó cada escuadra con la última orden de mover. */
-  // shortcut: el servidor no manda el destino de cada bloque, se guarda al dar la orden (sin el ajuste de la fila ni el seguir a un enemigo); con un campo `destino` en BloqueVisto si hace falta exacto
-  const destinos = new Map<string, { x: number; y: number; t: number }>();
-  /** Las líneas de Espacio: de cada escuadra en marcha a su destino, con una cruz allí. */
-  const MAX_LINEAS = 64;
+  let ultimoNumero = { n: 0, t: 0 }, ultimaCarta = { n: '' as number | string, t: 0 }, ultimoCtrl = { id: '', t: 0 }, espacio = false;
+  /** Las escuadras que sigue la cámara (V), y el panel de teclas: si está abierto, qué acción espera tecla y por qué no valió la última. */
+  let siguiendo: string[] = [], panelAbierto = false, cambiando: string | null = null, errorTeclas = '';
+  /** Las líneas de Espacio: la ruta de cada escuadra (la manda el servidor), con una cruz en cada punto. */
+  const MAX_LINEAS = 256;
   const lineasDestino = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 18), 3)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false }));
   lineasDestino.frustumCulled = false;
   lineasDestino.renderOrder = 12;
@@ -244,10 +257,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if ('campo' in m) clearTimeout(espera);
     if ('campo' in m) {
       // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está
-      if (!info) mirarA(m.campo);
-      if (!info) ponerLlegadas(m.campo);
+      const primera = !info;
+      if (primera) mirarA(m.campo);
+      if (primera) ponerLlegadas(m.campo);
       info = m.campo;
       paso = m.campo;
+      if (primera) proponerElDespliegue(m.campo);
       const p = m.campo.spawns[m.campo.lado];
       marcoDespliegue.geometry.dispose();
       marcoDespliegue.geometry = marcoSobreElCampo(campo, m.campo.despliegue, 1.5);
@@ -284,6 +299,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       pintarBloques(bloques, dt);
       pintarAlcance(bloques);
       pintarDestinos(bloques);
+      // la cámara sigue a las escuadras de V, salvo que la muevas con el teclado o ya no quede ninguna en pie
+      if (siguiendo.length) {
+        const c = vista.moviendoConTeclado() ? null : centroDe(bloques, siguiendo);
+        if (c) llevarA(c);
+        else siguiendo = [];
+      }
       const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
       minimapa.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
       if (tabAbierto) grande?.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
@@ -311,10 +332,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     carroElegido = null;
     aviso('');
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
-    for (const id of elegidos) {
-      if ('mover' in accion) destinos.set(id, { ...(accion.mover as { x: number; y: number }), t: performance.now() });
-      else if ('alto' in accion || 'retirada' in accion || 'atacar' in accion) destinos.delete(id);
-    }
   };
   /** Elige `ids` (sumándolas a las que ya hay, o en su lugar) y rehace el HUD. */
   const poner = (ids: string[], sumar = false) => {
@@ -335,11 +352,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const id = siguiente(ociosas(paso.bloques, info.tuyos), [...elegidos][0]), b = paso.bloques.find((x) => x.id === id);
     if (!b) return;
     poner([b.id]);
-    llevarA(b);
+    centrar(b);
   }
-  /** Con Espacio mantenido, la línea de cada escuadra en marcha hasta su destino, con una cruz allí. */
+  /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, con una cruz en cada uno. */
   function pintarDestinos(bloques: BloqueVisto[]): void {
-    const lineas = destinosEnMarcha(destinos, bloques, performance.now()).slice(0, MAX_LINEAS);
+    const lineas = tramosDeRuta(bloques).slice(0, MAX_LINEAS);
     lineasDestino.visible = espacio && lineas.length > 0;
     if (!lineasDestino.visible) return;
     const pos = lineasDestino.geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -349,9 +366,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     pos.needsUpdate = true;
     lineasDestino.geometry.setDrawRange(0, i);
   }
-  /** Una orden de mover o atacar: a la carrera si se pidió (doble clic derecho) o si está encendido «A la carrera», que se apaga. */
-  const ordenarAndando = (accion: object, correr: boolean) => {
-    ordenar({ ...accion, correr: correr || carrera });
+  /** Una orden de mover o atacar: a la carrera si se pidió (doble clic derecho) o si está encendido «A la carrera», que se apaga; con `encadenar`
+   * (Mayús+clic derecho), detrás de la que lleva. */
+  const ordenarAndando = (accion: object, correr: boolean, encadenar: boolean) => {
+    ordenar({ ...accion, correr: correr || carrera, encadenar });
     carrera = false;
   };
   /** Clic en una carta: la elige (Mayús suma, Ctrl suma o quita); en el riel, las órdenes, las formaciones, «Listo» y «Rendirse». */
@@ -360,6 +378,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!id) return;
     elegir(elegidos, id, e);
     carroElegido = null;
+    // doble clic en una carta: la vista se centra en esa escuadra
+    const b = esDoble(ultimaCarta, id, e.timeStamp) ? paso?.bloques.find((x) => x.id === id) : undefined;
+    ultimaCarta = { n: b ? '' : id, t: e.timeStamp };
+    if (b) centrar(b);
     if (paso) hud(paso.bloques);
   };
   $('.bc-riel').onclick = (e) => {
@@ -373,6 +395,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if (que === 'listo') {
       listo = true;
       aviso('');
+      recordarDespliegue();
       mandar({ orden: { id: ++ordenes, bloques: [], accion: { listo: true } } });
     } else if (que === 'rendirse') {
       rindo = !rindo;
@@ -464,7 +487,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.camara.position.y += dy;
     vista.camara.position.z += dz;
   };
-  const minimapa = new Minimapa(campo, llevarA);
+  /** Llevar la cámara a un sitio por orden del jugador: deja de seguir a la escuadra. */
+  const centrar = (p: { x: number; y: number }) => {
+    siguiendo = [];
+    llevarA(p);
+  };
+  const minimapa = new Minimapa(campo, centrar);
   minimapa.lienzo.classList.add('bt-minimapa');
   caja.append(minimapa.lienzo);
   /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
@@ -475,54 +503,64 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
     if (e.key !== 'F3') e.stopImmediatePropagation();
-    if (e.key === 'Tab') {
+    // con el panel de teclas abierto: la tecla que espera una acción es suya; Esc o la tecla del panel lo cierran; las demás no mandan nada
+    if (panelAbierto) {
       e.preventDefault();
-      if (!e.repeat) abrirTab(!tabAbierto);
+      if (e.repeat) return;
+      if (cambiando && e.code !== 'Escape') {
+        const r = asignar(teclas, cambiando, e.code);
+        if ('error' in r) errorTeclas = r.error;
+        else {
+          Object.assign(teclas, r.tabla);
+          escribir(CLAVE_TECLAS, JSON.stringify(teclas));
+          [cambiando, errorTeclas] = [null, ''];
+        }
+      } else if (cambiando) [cambiando, errorTeclas] = [null, ''];
+      else if (e.code === 'Escape' || e.code === teclas.teclas) abrirPanel(false);
+      pintarPanel();
+      if (paso) hud(paso.bloques);
       return;
     }
+    const a = accionDe(teclas, e);
+    if (!a) return;
+    e.preventDefault(); // Tab, Intro o Espacio con el foco en un botón lo pulsarían
     // Alto, Retirada y A la carrera, solo en combate
-    const enCombate = paso?.fase === 'en_curso', k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey;
-    if (e.key === 'Enter') {
-      e.preventDefault(); // en una carta con el foco, Intro la pulsaría
-      poner([]);
-    }
-    if (cmd && k === 'a' && paso && info) {
-      e.preventDefault(); // que no seleccione el texto de la página
-      poner(todas(paso.bloques, info.tuyos));
-    }
-    if (e.code === 'Space') {
-      e.preventDefault();
-      espacio = true;
-    }
-    if (e.code === 'Period' && !e.repeat) {
+    const enCombate = paso?.fase === 'en_curso';
+    if (a === 'mapa' && !e.repeat) abrirTab(!tabAbierto);
+    if (a === 'teclas' && !e.repeat) abrirPanel(true);
+    if (a === 'quitar') poner([]);
+    if (a === 'todas' && paso && info) poner(todas(paso.bloques, info.tuyos));
+    if (a === 'lineas') espacio = true;
+    if (a === 'ociosa' && !e.repeat) {
       if (e.shiftKey && paso && info && enCombate) poner(ociosas(paso.bloques, info.tuyos));
       else if (!e.shiftKey) saltarAOciosa();
     }
-    const grupo = teclaDeGrupo(e);
-    if (grupo && !e.repeat && paso) {
-      const { n } = grupo;
-      e.preventDefault();
-      if (grupo.guardar) {
+    if (a === 'seguir' && !e.repeat) {
+      const seguia = siguiendo.length > 0;
+      siguiendo = seguia ? [] : [...elegidos];
+      if (seguia || siguiendo.length) avisar(seguia ? 'La cámara se suelta' : 'La cámara sigue a lo elegido');
+    }
+    if (a.startsWith('grupo') && !e.repeat && paso) {
+      const n = Number(a.slice(5));
+      if (e.shiftKey) {
         if (elegidos.size) grupos.set(n, new Set(elegidos));
         else grupos.delete(n);
         hud(paso.bloques);
       } else if (grupos.has(n)) {
         poner([...grupos.get(n)!]);
-        if (esDoble(ultimoNumero, n, e.timeStamp)) {
-          const bs = paso.bloques.filter((b) => grupos.get(n)!.has(b.id));
-          llevarA({ x: bs.reduce((s, b) => s + b.x, 0) / bs.length, y: bs.reduce((s, b) => s + b.y, 0) / bs.length });
-        }
+        const c = esDoble(ultimoNumero, n, e.timeStamp) ? centroDe(paso.bloques, grupos.get(n)!) : null;
+        if (c) centrar(c);
         ultimoNumero = { n, t: e.timeStamp };
       }
     }
-    if (enCombate && k === 'h') ordenar({ alto: true });
-    if (enCombate && k === 'r') ordenar({ retirada: true });
-    if (enCombate && k === 'c') {
+    if (enCombate && a === 'alto') ordenar({ alto: true });
+    if (enCombate && a === 'retirada') ordenar({ retirada: true });
+    if (enCombate && a === 'carrera') {
       carrera = !carrera;
       if (paso) hud(paso.bloques);
     }
-    const f = FORMACION[Number(e.key.slice(1)) - 1];
-    if (/^F[1-6]$/.test(e.key) && f) { e.preventDefault(); if (puedenFormar().includes(f[0])) ordenar({ formacion: f[0] }); }
+    const f = a.startsWith('formacion') ? FORMACION[Number(a.slice(9)) - 1] : undefined;
+    if (f && puedenFormar().includes(f[0])) ordenar({ formacion: f[0] });
   };
   /** Las formaciones que pueden tomar todos los elegidos. */
   const puedenFormar = () => FORMACION.map(([f]) => f as string).filter((f) => elegidos.size > 0 && [...elegidos].every((id) => {
@@ -531,7 +569,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }));
   window.addEventListener('keydown', tecla, true);
   const sueltaEspacio = (e: KeyboardEvent) => {
-    if (e.code !== 'Space') return;
+    if (e.code !== teclas.lineas) return;
     e.preventDefault(); // en una carta con el foco, soltar Espacio la pulsaría
     espacio = false;
   };
@@ -542,7 +580,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
   const lienzo = vista.renderer.domElement;
   let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 };
-  lienzo.addEventListener('pointerdown', (e) => (abajo = { x: e.clientX, y: e.clientY }));
+  lienzo.addEventListener('pointerdown', (e) => {
+    abajo = { x: e.clientX, y: e.clientY };
+    if (e.button === 1) siguiendo = []; // girar la cámara con el ratón la suelta
+  });
   lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
   const recuadro = $('.bc-recuadro');
   lienzo.addEventListener('pointerup', (e) => {
@@ -587,10 +628,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     } else if (e.button === 2) {
       const correr = e.timeStamp - ultimoDerecho.t < 400 && Math.hypot(e.clientX - ultimoDerecho.x, e.clientY - ultimoDerecho.y) < 20;
       ultimoDerecho = { t: correr ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
-      if (bloque && bloque.lado !== info.lado) ordenarAndando({ atacar: { bloque: bloque.id } }, correr);
+      if (bloque && bloque.lado !== info.lado) ordenarAndando({ atacar: { bloque: bloque.id } }, correr, e.shiftKey);
       else {
         const q = vista.sueloEn(e.clientX, e.clientY);
-        if (q) ordenarAndando({ mover: { x: q.x, y: q.z } }, correr);
+        if (q) ordenarAndando({ mover: { x: q.x, y: q.z } }, correr, e.shiftKey);
       }
     }
   });
@@ -843,8 +884,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     rehacer($('.bc-cartas'), cartas);
     const primero = tuyos.find((b) => elegidos.has(b.id));
     const libres = enCombate ? ociosas(bloques, info.tuyos).length : 0;
-    rehacer($('.bc-pestanas'), htmlPestanas([...grupos].sort((a, b) => a[0] - b[0]).map(([n, g]) => ({ n, cuantas: g.size, elegido: g.size === elegidos.size && [...g].every((id) => elegidos.has(id)) })), libres));
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo);
+    rehacer($('.bc-pestanas'), htmlPestanas([...grupos].sort((a, b) => a[0] - b[0]).map(([n, g]) => ({ n, cuantas: g.size, elegido: g.size === elegidos.size && [...g].every((id) => elegidos.has(id)) })), libres, teclas));
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo, teclas);
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
     detalle.hidden = !primero;
@@ -868,6 +909,49 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     $('.bt-tab').hidden = !abrir;
     caja.classList.toggle('bt-con-tab', abrir);
     if (abrir && paso) hud(paso.bloques);
+  }
+  /** Abre o cierra el panel de teclas (el botón ⌨ o su tecla). */
+  function abrirPanel(abrir: boolean): void {
+    panelAbierto = abrir;
+    [cambiando, errorTeclas] = [null, ''];
+    pintarPanel();
+  }
+  function pintarPanel(): void {
+    $('.bt-teclas').hidden = !panelAbierto;
+    if (panelAbierto) rehacer($('.bt-teclas'), htmlTeclas(teclas, cambiando, errorTeclas));
+  }
+  $('.bt-teclas-boton').onclick = () => abrirPanel(!panelAbierto);
+  $('.bt-teclas').onclick = (e) => {
+    const boton = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (boton?.dataset.cerrar !== undefined) return abrirPanel(false);
+    if (boton?.dataset.restablecer !== undefined) {
+      Object.assign(teclas, POR_DEFECTO());
+      escribir(CLAVE_TECLAS, JSON.stringify(teclas));
+      [cambiando, errorTeclas] = [null, ''];
+    } else if (boton?.dataset.tecla) [cambiando, errorTeclas] = [boton.dataset.tecla, ''];
+    pintarPanel();
+    if (paso) hud(paso.bloques);
+  };
+
+  /** Al dar «Listo»: guarda dónde y cómo pusiste tus escuadras, para proponerlo en la próxima batalla de este tipo. */
+  function recordarDespliegue(): void {
+    const h = yo();
+    if (h && paso && info) escribir(claveDeDespliegue(h, info.tipo), JSON.stringify(guardarDespliegue(paso.bloques.filter((b) => info!.tuyos.includes(b.id)), info.despliegue)));
+  }
+  /** Al entrar antes de empezar: si hay un despliegue guardado de este tipo que sirve (mismas escuadras y tropas, dentro de tu rectángulo), se pone. */
+  function proponerElDespliegue(c: CampoDeBatalla): void {
+    const h = yo();
+    if (!h || (c.fase !== 'esperando' && c.fase !== 'preparacion')) return;
+    let guardado: unknown = null;
+    try { guardado = JSON.parse(leer(claveDeDespliegue(h, c.tipo)) ?? 'null'); } catch { /* guardado roto: se ignora */ }
+    const puestos = proponerDespliegue(guardado, c.bloques.filter((b) => c.tuyos.includes(b.id)), c.despliegue);
+    if (!puestos) return;
+    // shortcut: si el servidor rechaza un punto (agua honda), esa escuadra se queda donde estaba, sin avisar; comprobando `pisable` aquí si pasa a menudo
+    for (const { id, x, y, formacion } of puestos) {
+      mandar({ orden: { id: ++ordenes, bloques: [id], accion: { mover: { x, y } } } });
+      if (formacion !== c.bloques.find((b) => b.id === id)!.formacion && c.formaciones[id]?.includes(formacion)) mandar({ orden: { id: ++ordenes, bloques: [id], accion: { formacion } } });
+    }
+    avisar('Despliegue de la última vez');
   }
   function pintarTab(bloques: BloqueVisto[], quedan: number): void {
     if (!paso || !info) return;
@@ -943,4 +1027,5 @@ const RECHAZO = {
   carro_ajeno: 'Ese carro no es de tu bando: rodéalo con tus soldados para tomarlo.',
   carro_asegurado: 'Ese carro ya está asegurado.',
   sin_carros: 'En esta batalla no hay rendición.',
+  cola_llena: 'La ruta ya tiene demasiados puntos.',
 } as const;

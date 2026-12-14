@@ -17,7 +17,7 @@ import {
 import { hiloDeCampos } from './campoAparte';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
-import { desplegar, enLinea, esDeTiro, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { desplegar, enLinea, esDeTiro, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -61,11 +61,11 @@ interface Sala {
   heroesEnviados: Record<Lado, string>;
 }
 
-function visto(batalla: Batalla, b: Batalla['bloques'][number]): BloqueVisto {
+function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado): BloqueVisto {
   return {
     id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza,
     soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
-    blanco: b.blanco ?? null, tiros: esDeTiro(b.tropa) ? Math.max(0, Math.ceil((b.tiros ?? b.tropa.combate.municion!) - 1e-9)) : null,
+    ruta: b.lado === lado ? rutaDe(batalla, b) : [], blanco: b.blanco ?? null, tiros: esDeTiro(b.tropa) ? Math.max(0, Math.ceil((b.tiros ?? b.tropa.combate.municion!) - 1e-9)) : null,
   };
 }
 
@@ -102,7 +102,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
 
   /** El paso que ve el bando `lado`: antes de empezar, sin nada del enemigo (ni sus bloques, ni sus carros, ni sus héroes). */
   const pasoDe = (s: Sala, lado: Lado): Paso => ({
-    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => s.fase === 'en_curso' || s.fase === 'acabada' || b.lado === lado).map((b) => visto(s.batalla, b)),
+    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => s.fase === 'en_curso' || s.fase === 'acabada' || b.lado === lado).map((b) => visto(s.batalla, b, lado)),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
     banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
     carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado })),
@@ -220,10 +220,11 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       }
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
     }
-    const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true;
+    const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr } : 'atacar' in a ? { atacar: a.atacar.bloque, correr } : 'retirada' in a ? { retirada: true } : { quieto: true };
     // varios bloques a un punto del campo: cada uno a su sitio en una línea (fuera del campo, la orden tal cual, que se rechaza)
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));
+    // shortcut: con Mayús y varios bloques, la fila se calcula desde donde están ahora y no desde el final de su ruta; con el centro del último punto de cada uno si hace falta
     const fila = 'mover' in a && juntos.length > 1 && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? enLinea(sala.batalla, juntos, a.mover) : null;
     const suLado = ladoDe(sala, quien.heroe);
     const zona = zonaDeDespliegue(sala.batalla, suLado, sala.spawns[suLado]);
@@ -232,7 +233,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     for (const b of o.bloques) {
       const sitio = fila?.get(b);
       // antes de empezar, mover despliega
-      const r = sala.fase !== 'en_curso' && 'mover' in a ? desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, zona) : ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio, correr } : orden);
+      const r = sala.fase !== 'en_curso' && 'mover' in a ? desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, zona) : ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio, correr } : orden, encadenar);
       if (r) rechazo ??= r;
       else cumplen++;
     }
@@ -297,16 +298,14 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
         f = rinde ? { ganador: rinde === 'atacante' ? 'defensor' : 'atacante', razon: 'rendicion' } : final(s.batalla);
       }
       // también el último paso, antes del final: así se ve cómo acaba (la huida del último bloque)
-      // antes de empezar, un paso por bando (cada uno sin el enemigo); en combate los dos ven lo mismo: uno para todos. Los héroes, solo cuando cambian.
-      // Se pasa a JSON y se comprime una vez, no una por jugador.
+      // un paso por bando: antes de empezar, sin el enemigo; en combate, con la ruta (la cola de órdenes) solo de los tuyos. Los héroes, solo cuando cambian.
+      // Se pasa a JSON y se comprime una vez por bando, no una por jugador.
       const lados = new Map(participantesDe(s.ticket, s.incorporaciones).map((x) => [x.p.heroeId, x.lado]));
-      const juntos = s.fase === 'en_curso' || s.fase === 'acabada';
-      for (const lado of juntos ? (['atacante'] as const) : (['atacante', 'defensor'] as const)) {
+      for (const lado of ['atacante', 'defensor'] as const) {
         const heroes = heroesDe(s, lado), texto = JSON.stringify(heroes), cambian = texto !== s.heroesEnviados[lado];
         s.heroesEnviados[lado] = texto;
-        if (juntos) s.heroesEnviados.defensor = texto;
         const m = empaquetar({ v: VERSION, paso: { ...pasoDe(s, lado), ...(cambian ? { heroes } : {}) } });
-        for (const [h, ws] of s.jugadores) if (juntos || (lados.get(h) ?? 'atacante') === lado) enviar(ws, m);
+        for (const [h, ws] of s.jugadores) if ((lados.get(h) ?? 'atacante') === lado) enviar(ws, m);
       }
       if (f) acabar(id, s, f.ganador, f.razon);
     }

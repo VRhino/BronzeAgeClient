@@ -40,24 +40,17 @@ export function purgarGrupos(grupos: Grupos, bloques: BloqueVisto[]): void {
   }
 }
 
-/** La tecla de un grupo: 1-9 lo elige y Mayús+1-9 lo guarda, por la tecla física (`code`: en un teclado español Mayús+1 es «!»); con Ctrl o
- * Alt, nada (Ctrl+número cambia de pestaña en el navegador). */
-export function teclaDeGrupo(e: Pick<KeyboardEvent, 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>): { n: number; guardar: boolean } | null {
-  if (!/^Digit[1-9]$/.test(e.code) || e.ctrlKey || e.metaKey || e.altKey) return null;
-  return { n: Number(e.code.slice(5)), guardar: e.shiftKey };
+/** Pulsar `n` otra vez en menos de 400 ms (`ultima`: la pulsación de antes) es centrar la cámara; vale para un número de grupo o el id de una carta. */
+export const esDoble = (ultima: { n: number | string; t: number }, n: number | string, t: number) => ultima.n === n && t - ultima.t < 400;
+
+/** El centro de las escuadras `ids` en pie (la cámara las sigue o las centra); null si no queda ninguna. */
+export function centroDe(bloques: BloqueVisto[], ids: Iterable<string>): Punto | null {
+  const quiero = new Set(ids), bs = bloques.filter((b) => viva(b) && quiero.has(b.id));
+  return bs.length ? { x: bs.reduce((s, b) => s + b.x, 0) / bs.length, y: bs.reduce((s, b) => s + b.y, 0) / bs.length } : null;
 }
 
-/** Pulsar `n` otra vez en menos de 400 ms (`ultima`: la pulsación de antes) es centrar la cámara. */
-export const esDoble = (ultima: { n: number; t: number }, n: number, t: number) => ultima.n === n && t - ultima.t < 400;
-
-/** Las líneas de «Espacio»: por cada escuadra en marcha con destino, de dónde a dónde. Quita el destino de la que ya está quieta pasado
- * `gracia` ms (el paso que sigue a la orden aún la ve quieta), muerta o ausente. */
-export function destinosEnMarcha(destinos: Map<string, Punto & { t: number }>, bloques: BloqueVisto[], ahora: number, gracia = 1000): { desde: Punto; hasta: Punto }[] {
-  const lineas: { desde: Punto; hasta: Punto }[] = [];
-  for (const [id, d] of destinos) {
-    const b = bloques.find((x) => x.id === id);
-    if (!b || !viva(b) || (b.hace === 'quieto' && ahora - d.t > gracia)) destinos.delete(id);
-    else if (b.hace !== 'quieto') lineas.push({ desde: b, hasta: d });
-  }
-  return lineas;
+/** Las líneas de «Espacio»: por cada escuadra con ruta (la manda el servidor, solo de las de tu bando), los tramos de donde está a su primer punto y
+ * de cada punto al siguiente; la cruz va en el `hasta` de cada tramo. */
+export function tramosDeRuta(bloques: BloqueVisto[]): { desde: Punto; hasta: Punto }[] {
+  return bloques.filter(viva).flatMap((b) => b.ruta.map((hasta, i) => ({ desde: i ? b.ruta[i - 1]! : b, hasta })));
 }

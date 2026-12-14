@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, queHace, trabados, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
+import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, MAX_COLA, ordenar, paso, queHace, rutaDe, trabados, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 // ids de prueba: sin formas propias (`src/batalla/formasDeTropa.ts`), para probar las de cada formación; las propias, en su prueba
@@ -458,6 +458,67 @@ describe('las reglas de la batalla', () => {
     expect(t).toBeGreaterThan(30);
     expect(t).toBeLessThan(150);
   });
+  describe('la cola de órdenes (Mayús+clic derecho)', () => {
+    test('una orden encadenada espera a que acabe la que lleva y entonces empieza; la ruta va en orden', () => {
+      const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+      expect(ordenar(b, 'ana', 'a', { mover: { x: 30, y: 0 } })).toBeNull();
+      expect(ordenar(b, 'ana', 'a', { mover: { x: 30, y: 30 } }, true)).toBeNull();
+      expect(rutaDe(b, a)).toEqual([{ x: 30, y: 0 }, { x: 30, y: 30 }]);
+      let t = 0;
+      while (!('mover' in a.orden && a.orden.mover.y === 30) && t++ < 400) paso(b);
+      // pasó por el primer punto antes de ir al segundo
+      expect(Math.hypot(a.x - 30, a.y)).toBeLessThan(2);
+      expect(rutaDe(b, a)).toEqual([{ x: 30, y: 30 }]);
+      correr(b, 60);
+      expect([Math.round(a.x), Math.round(a.y), 'quieto' in a.orden, a.cola]).toEqual([30, 30, true, []]);
+    });
+
+    test('una orden normal, o Alto, vacía la cola; sin orden en marcha, encadenar es dar la orden', () => {
+      const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+      ordenar(b, 'ana', 'a', { mover: { x: 30, y: 0 } }, true);
+      expect([a.orden, a.cola]).toEqual([{ mover: { x: 30, y: 0 } }, []]);
+      ordenar(b, 'ana', 'a', { mover: { x: 30, y: 30 } }, true);
+      ordenar(b, 'ana', 'a', { mover: { x: 50, y: 0 } });
+      expect([a.orden, rutaDe(b, a)]).toEqual([{ mover: { x: 50, y: 0 } }, [{ x: 50, y: 0 }]]);
+      ordenar(b, 'ana', 'a', { mover: { x: 30, y: 30 } }, true);
+      ordenar(b, 'ana', 'a', { quieto: true });
+      expect([a.orden, rutaDe(b, a)]).toEqual([{ quieto: true }, []]);
+    });
+
+    test('puntos de paso y ataque final: la ruta sigue al enemigo; si cae antes de llegar, la cola sigue con la siguiente', () => {
+      const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 200, 50, Math.PI), b = batalla(a, d);
+      ordenar(b, 'ana', 'a', { mover: { x: 30, y: 0 } });
+      expect(ordenar(b, 'ana', 'a', { atacar: 'd' }, true)).toBeNull();
+      expect(rutaDe(b, a)).toEqual([{ x: 30, y: 0 }, { x: 200, y: 50 }]);
+      a.orden = { atacar: 'd' };
+      a.cola = [{ mover: { x: 10, y: 10 } }];
+      d.estado = 'muerto';
+      paso(b);
+      expect([a.orden, a.cola]).toEqual([{ mover: { x: 10, y: 10 } }, []]);
+    });
+
+    test('lo encadenado se valida como una orden: fuera del campo, agua, enemigo que no existe; y como mucho MAX_COLA', () => {
+      const a = bloque('a', 'atacante', 0, 0, 0), e = bloque('e', 'atacante', 10, 0, 0), b = batalla(a, e);
+      ordenar(b, 'ana', 'a', { mover: { x: 30, y: 0 } });
+      expect(ordenar(b, 'ana', 'a', { mover: { x: 9999, y: 0 } }, true)).toBe('fuera_del_campo');
+      expect(ordenar(b, 'ana', 'a', { atacar: 'e' }, true)).toBe('no_existe');
+      expect(ordenar(b, 'ana', 'a', { atacar: 'nadie' }, true)).toBe('no_existe');
+      expect(a.cola).toEqual([]);
+      for (let i = 0; i < MAX_COLA; i++) expect(ordenar(b, 'ana', 'a', { mover: { x: i, y: 5 } }, true)).toBeNull();
+      expect(ordenar(b, 'ana', 'a', { mover: { x: 1, y: 6 } }, true)).toBe('cola_llena');
+      expect(a.cola).toHaveLength(MAX_COLA);
+    });
+
+    test('un choque en el camino rompe la ruta: se queda quieto, trabado, y sin cola', () => {
+      const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 40, 0, Math.PI), b = batalla(a, d);
+      ordenar(b, 'ana', 'a', { mover: { x: 200, y: 0 } });
+      ordenar(b, 'ana', 'a', { mover: { x: 200, y: 50 } }, true);
+      correr(b, 40);
+      expect(trabados(b, a).length).toBeGreaterThan(0);
+      expect([a.orden, a.cola]).toEqual([{ quieto: true }, []]);
+    });
+  });
+
   test('varios bloques al mismo punto: en línea, de cara a donde van, sin cruzarse ni pisarse', () => {
     const a = bloque('a', 'atacante', 0, -10, 0), b = bloque('b', 'atacante', 0, 10, 0), bt = batalla(a, b);
     const d = enLinea(bt, [b, a], { x: 100, y: 0 });

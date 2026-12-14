@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.3] — 2026-12-14 · Batallas: rutas de varias órdenes, cámara que sigue a la escuadra, despliegue recordado y teclas a tu gusto · motor 2621c120 (main, contrato 0.72.0)
+
+Novedades:
+- Con Mayús y clic derecho, la orden se pone detrás de la que ya lleva la escuadra: así marcas varios puntos de paso y, al final, un ataque. Al acabar una, sigue con la siguiente. Si se topa con el enemigo por el camino, se para a luchar y pierde la ruta. Una orden normal, Alto o Retirada la borran.
+- Mantén Espacio y verás la ruta entera de cada escuadra, con una cruz en cada punto.
+- Pulsa V con escuadras elegidas y la cámara las sigue; vuelve a pulsar V para soltarla. También se suelta sola si mueves la cámara con el teclado o con el botón central, o si pulsas el minimapa. Con doble clic en una carta, la vista se centra en esa escuadra.
+- Al pulsar «Listo» se recuerda cómo has colocado tus escuadras y su formación; en la próxima batalla del mismo tipo, si llevas las mismas escuadras, se ponen así de salida.
+- Nuevo panel de teclas (el botón ⌨ de arriba a la izquierda, o la tecla K): pulsa una acción y luego la tecla que quieras para cambiarla. No deja repetir una tecla, se guarda en tu navegador y tiene un botón para restablecer las de siempre.
+
+`servidor-batalla/reglas.ts`: `Bloque.cola`, `ordenar(..., encadenar)`, `rutaDe` y `MAX_COLA`; el protocolo gana `encadenar` en `mover` y `atacar`, `BloqueVisto.ruta` (solo de los bloques de tu bando) y el rechazo `cola_llena`; en combate el servidor manda un paso por bando
+(antes, uno para todos). El cliente: `teclas.ts` (la tabla única de teclas, que también lee `vistaCampo.ts`), `despliegue.ts`, `seleccion.ts` (`centroDe`, `tramosDeRuta`; fuera `destinosEnMarcha` y `teclaDeGrupo`), `hud.ts` (`htmlTeclas`) y `vista.ts`. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.13.
+
 ## [0.268.0] — 2026-12-14 · Batallas: banderas, y suministros que curan y reponen munición · motor 2621c120 (main, contrato 0.72.0)
 
 Novedades:

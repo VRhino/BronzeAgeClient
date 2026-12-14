@@ -1,0 +1,69 @@
+// La tabla única de teclas de la batalla (`src/batalla/teclas.ts`): qué acción es cada pulsación, cambiarlas sin repetir, guardarlas y leerlas.
+import { expect, test, vi } from 'vitest';
+import { ACCIONES, accionDe, asignar, cargarTeclas, nombreDeTecla, POR_DEFECTO, type Tabla } from '../src/batalla/teclas';
+
+vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
+const { htmlRiel, htmlTeclas } = await import('../src/batalla/hud');
+
+const e = (code: string, o: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean } = {}) => ({ code, ctrlKey: false, metaKey: false, altKey: false, ...o });
+const ok = (r: ReturnType<typeof asignar>): Tabla => ('tabla' in r ? r.tabla : (() => { throw new Error(r.error); })());
+
+test('las teclas de fábrica no se repiten (Ctrl+A y A son distintas) y son las de siempre', () => {
+  const t = POR_DEFECTO(), claves = ACCIONES.map((a) => `${a.ctrl ? '^' : ''}${t[a.id]}`);
+  expect(new Set(claves).size).toBe(ACCIONES.length);
+  expect([t.camAdelante, t.alto, t.retirada, t.carrera, t.formacion1, t.formacion6, t.lineas, t.mapa, t.ociosa, t.quitar, t.grupo1, t.grupo9]).toEqual(['KeyW', 'KeyH', 'KeyR', 'KeyC', 'F1', 'F6', 'Space', 'Tab', 'Period', 'Enter', 'Digit1', 'Digit9']);
+});
+
+test('qué acción es cada pulsación: por la tecla física; Ctrl+A elige todo, la A sola es cámara; con Ctrl o Alt (del navegador) no hay acción', () => {
+  const t = POR_DEFECTO();
+  expect(accionDe(t, e('KeyH'))).toBe('alto');
+  expect(accionDe(t, e('Digit3'))).toBe('grupo3');
+  expect(accionDe(t, e('KeyA'))).toBe('camIzquierda');
+  expect(accionDe(t, e('KeyA', { ctrlKey: true }))).toBe('todas');
+  expect(accionDe(t, e('KeyA', { metaKey: true }))).toBe('todas');
+  expect(accionDe(t, e('KeyH', { ctrlKey: true }))).toBeNull();
+  expect(accionDe(t, e('Digit3', { altKey: true }))).toBeNull();
+  expect(accionDe(t, e('KeyJ'))).toBeNull();
+});
+
+test('cambiar una tecla: la acción responde a la nueva y no a la vieja; repetir una, una reservada o una fija se rechaza diciendo por qué', () => {
+  const t = ok(asignar(POR_DEFECTO(), 'alto', 'KeyJ'));
+  expect([accionDe(t, e('KeyJ')), accionDe(t, e('KeyH'))]).toEqual(['alto', null]);
+  // la tecla que acaba de quedar libre se puede dar a otra
+  expect(ok(asignar(t, 'retirada', 'KeyH')).retirada).toBe('KeyH');
+  expect(asignar(POR_DEFECTO(), 'alto', 'KeyR')).toEqual({ error: 'R ya es «Retirada».' });
+  expect(asignar(POR_DEFECTO(), 'alto', 'F3')).toEqual({ error: 'F3 no se puede usar: tiene otro uso.' });
+  // F3 es de otro panel, salvo para la formación que la trae de fábrica
+  expect(ok(asignar(ok(asignar(POR_DEFECTO(), 'formacion3', 'KeyB')), 'formacion3', 'F3')).formacion3).toBe('F3');
+  expect(asignar(POR_DEFECTO(), 'alto', 'ShiftLeft')).toHaveProperty('error');
+  expect(asignar(POR_DEFECTO(), 'todas', 'KeyB')).toEqual({ error: 'Esa tecla no se puede cambiar.' });
+  // la tabla de partida no se toca
+  expect(POR_DEFECTO().alto).toBe('KeyH');
+});
+
+test('las teclas guardadas: se leen sobre las de fábrica; si no se leen o repiten una tecla, vale la de fábrica', () => {
+  const guardada = (o: object) => JSON.stringify(o);
+  expect(cargarTeclas(null)).toEqual(POR_DEFECTO());
+  expect(cargarTeclas('no es json')).toEqual(POR_DEFECTO());
+  expect(cargarTeclas(guardada({ alto: 'KeyJ', desconocida: 'KeyP' }))).toEqual({ ...POR_DEFECTO(), alto: 'KeyJ' });
+  // un valor que no es texto se ignora; la fija no cambia
+  expect(cargarTeclas(guardada({ alto: 7, todas: 'KeyB' }))).toEqual(POR_DEFECTO());
+  // dos acciones con la misma tecla: de fábrica entera
+  expect(cargarTeclas(guardada({ alto: 'KeyR' }))).toEqual(POR_DEFECTO());
+  // lo que guarda el panel (la tabla entera) vuelve igual
+  const t = ok(asignar(POR_DEFECTO(), 'carrera', 'KeyB'));
+  expect(cargarTeclas(JSON.stringify(t))).toEqual(t);
+});
+
+test('el panel enseña cada acción con su tecla, marca la que espera tecla y dice por qué no valió la última; el riel enseña las teclas cambiadas', () => {
+  const t = ok(asignar(POR_DEFECTO(), 'alto', 'KeyJ'));
+  const html = htmlTeclas(t, 'retirada', 'J ya es «Alto».');
+  for (const a of ACCIONES) expect(html).toContain(`data-tecla="${a.id}"`);
+  expect(html).toContain('bk-tecla esperando" data-tecla="retirada"');
+  expect(html).toContain('J ya es «Alto».');
+  expect(html).toContain('Ctrl+A');
+  expect(htmlTeclas(t, null, '')).not.toContain('bk-error');
+  expect(htmlRiel('en_curso', [], null, false, false, null, false, t)).toContain('<kbd>J</kbd>');
+  expect(nombreDeTecla('Space')).toBe('Espacio');
+  expect(nombreDeTecla('Digit4')).toBe('4');
+});

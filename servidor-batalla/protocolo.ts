@@ -41,6 +41,8 @@ export interface BloqueVisto {
   abatidos: number;
   /** Lo que hace ahora (los iconos de encima de su carta). */
   hace: Hace;
+  /** Adónde va, en orden: el punto de su orden y los de su cola (Mayús+clic derecho); solo en los de tu bando, en los del enemigo, vacía. */
+  ruta: { x: number; y: number }[];
   /** A quién disparó en el último paso (las tropas de tiro); null, a nadie. */
   blanco: string | null;
   /** Los disparos que le quedan a cada hombre (redondeado hacia arriba: con algo, aún dispara); null, la que no es de tiro. */
@@ -167,7 +169,8 @@ export interface Fin {
 }
 
 /** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. */
-export type Accion = { mover: { x: number; y: number }; correr?: boolean } | { atacar: { bloque: string }; correr?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
+/** `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). */
+export type Accion = { mover: { x: number; y: number }; correr?: boolean; encadenar?: boolean } | { atacar: { bloque: string }; correr?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
   | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean };
 export interface Orden {
   id: number;
@@ -175,7 +178,7 @@ export interface Orden {
   accion: Accion;
 }
 
-export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros';
+export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'cola_llena';
 
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden };
 

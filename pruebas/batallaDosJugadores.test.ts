@@ -97,6 +97,8 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   const movido = (j: typeof ana, id: string, de: BloqueVisto) => j.yo.pasos.find((p) => p.t >= enviada && Math.hypot(pos(p.bloques, id).x - de.x, pos(p.bloques, id).y - de.y) > 0.01);
   const [pa, pb] = await Promise.all([hasta(() => movido(ana, 'e-ana', antes.a), 'Ana en marcha'), hasta(() => movido(bea, 'e-bea', antes.b), 'Bea en marcha')]);
   expect([ana.yo.respuestas.get(3), bea.yo.respuestas.get(3)]).toEqual(['ok', 'ok']);
+  // la ruta (adónde va, aquí hasta el enemigo) la ve su bando: Bea ve la suya y no la de Ana
+  expect([pos(pa.bloques, 'e-ana').ruta.length, pos(pb.bloques, 'e-ana').ruta.length, pos(pb.bloques, 'e-bea').ruta.length]).toEqual([1, 0, 1]);
   // a 4 pasos por segundo, una orden se aplica en el paso siguiente: menos de 250 ms, con holgura para la máquina de pruebas
   expect(Math.max(pa.t, pb.t) - enviada).toBeLessThan(600);
 
