@@ -50,7 +50,7 @@ function contextoDeSaqueo(proyeccion: ProyeccionJugador, batalla: BatallaVisible
 
 /** Ficha de una batalla a la vista. `impide` es el aviso de alcance o herida (vacío = puedes unirte). */
 export function htmlFichaBatalla(proyeccion: ProyeccionJugador, batalla: BatallaVisible, impideFuera: string, escapar: Escapar): string {
-  const nombreFaccion = (id: string | null) => (id === null ? 'Bandidos' : escapar(proyeccion.facciones.find((f) => f.id === id)?.nombre ?? id));
+  const nombreFaccion = (id: string | null) => (id === null ? 'Bandidos' : escapar(proyeccion.facciones.find((f) => f.id === id)?.nombre ?? proyeccion.directorioFacciones?.find((f) => f.id === id)?.nombre ?? id));
   const bando = (lado: 'atacante' | 'defensor') => {
     const b = batalla.bandos[lado];
     return `<div><span>${lado === 'atacante' ? 'Atacan' : 'Defienden'}</span><strong>${nombreFaccion(b.faccionId)} · ${b.heroes}/${b.capacidadMaxima}</strong></div>`;
