@@ -9,7 +9,8 @@ Novedades:
 - Si mandas a varias escuadras a un punto con el botón derecho, cada una va a su sitio guardando la forma del grupo, en vez de amontonarse delante del punto.
 - Arrastra con el botón derecho para trazar la línea, como en Total War: mientras arrastras ves una huella por escuadra, y al soltar se colocan a lo largo del trazo. Cuanto más largo el trazo, más hombres de frente (dentro de lo que admite cada tropa), y miran hacia la izquierda de quien traza.
 - Si trazas con escuadras de cuerpo a cuerpo y de tiro a la vez, las de cuerpo a cuerpo forman delante y los tiradores en una segunda fila detrás.
-- También sirve para desplegar antes de empezar la batalla, dentro del rectángulo de tu placa. El clic derecho corto, el doble clic derecho y la C siguen igual.
+- También sirve para desplegar antes de empezar la batalla, dentro del rectángulo de tu placa: si la línea se sale, tus escuadras se corren juntas lo justo para quedar dentro. El clic derecho corto, el doble clic derecho y la C siguen igual.
+- En plena batalla, trazar un frente distinto cuesta lo mismo que cambiar de formación: unos segundos en los que la escuadra recibe más daño.
 
 `Accion.mover` gana `rumbo` y `frente` opcionales y `Rechazo` gana `orden_invalida` (`protocolo.ts`). El reparto (`conForma`, `alTrazo`, `limitesDeColumnas`) es puro, en `src/batalla/trazo.ts`, y lo usan el servidor (`servidor.ts`, `reglas.ts`: `ordenar` y `desplegar` validan y recortan; `enLinea` desaparece) y el navegador (`vista.ts`: huellas y destinos de Espacio). Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.8 y §4.3.
 

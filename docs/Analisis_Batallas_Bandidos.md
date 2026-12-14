@@ -389,8 +389,10 @@ sin fuerza que solo puede retirarse.
   `x, y`. Cada escuadra toma una parte del frente, en el orden de izquierda a derecha que ya lleva, y de esa parte salen sus hombres de
   frente, recortados a lo que admite su tropa (de la raíz cuadrada de sus hombres a la mitad: dos filas como mínimo). Con cuerpo a cuerpo y
   tiro elegidos a la vez (formación de ejército), el cuerpo a cuerpo va en la fila de delante, con su borde en la línea, y los tiradores en
-  otra detrás, del mismo frente. En la preparación, `mover` despliega con el mismo reparto, y cada una ha de caer dentro de la zona de
-  despliegue (la fila de detrás puede salirse y no se coloca). El doble clic derecho y la C (a la carrera) valen también con el trazo. Una
+  otra detrás, del mismo frente. En la preparación, `mover` despliega con el mismo reparto; si algún sitio se sale de la zona de
+  despliegue, el grupo entero se corre lo justo para entrar (`meterEnZona`, Víctor 2026-12-14: así no se pisan); si no cabe de fondo o de
+  ancho, lo que se salga no se coloca. En combate, un trazo que cambia los hombres de frente cuesta como cambiar de formación (§3.2: 3 s
+  recibiendo más daño); con el mismo frente, nada. El doble clic derecho y la C (a la carrera) valen también con el trazo. Una
   escuadra que llega a su sitio se gira de golpe al rumbo del trazo.
 - **Cada humano manda los bloques de sus escuadras** (las de su `heroe_id`) y ve los de todos.
 - **Un mercenario de Séquito** (`comandante_id`) lo manda su comandante si está en la batalla. Si no, la IA.

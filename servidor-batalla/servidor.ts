@@ -18,7 +18,7 @@ import { hiloDeCampos } from './campoAparte';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { desplegar, esDeTiro, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { desplegar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -230,6 +230,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const fila = 'mover' in a && Number.isFinite(a.mover.x) && Number.isFinite(a.mover.y) && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? sitiosDeMover(juntos.map(pieza), a, j - 1) : null;
     const suLado = ladoDe(sala, quien.heroe);
     const zona = zonaDeDespliegue(sala.batalla, suLado, sala.spawns[suLado]);
+    if (fila && sala.fase !== 'en_curso') meterEnZona(fila, zona);
     // a varios elegidos: la cumplen los que pueden (uno que huye no para a los demás); se rechaza solo si no la cumple ninguno
     let rechazo: RechazoDeOrden | null = null, cumplen = 0;
     for (const b of o.bloques) {

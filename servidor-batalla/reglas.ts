@@ -386,6 +386,19 @@ export function dentroDe(r: Rect, p: P): boolean {
   return Math.abs(dx * r.eje.x + dy * r.eje.y) <= r.fondo / 2 && Math.abs(-dx * r.eje.y + dy * r.eje.x) <= r.ancho / 2;
 }
 
+/** Los sitios de un grupo o de un trazo en el despliegue, metidos en la zona (Víctor, 2026-12-14): si alguno se sale, se corren todos juntos lo justo
+ * para entrar, así no se pisan. Si el grupo no cabe de fondo o de ancho, por ese lado se queda como está (y lo que se salga se rechaza). */
+export function meterEnZona(sitios: Map<string, P>, r: Rect): void {
+  const l = { x: -r.eje.y, y: r.eje.x };
+  const correr = (eje: P, medio: number) => {
+    const v = [...sitios.values()].map((p) => (p.x - r.x) * eje.x + (p.y - r.y) * eje.y);
+    const [lo, hi] = [Math.min(...v), Math.max(...v)];
+    return hi - lo > 2 * medio ? 0 : Math.max(-medio - lo, 0) + Math.min(medio - hi, 0);
+  };
+  const f = correr(r.eje, r.fondo / 2), a = correr(l, r.ancho / 2);
+  for (const p of sitios.values()) [p.x, p.y] = [p.x + r.eje.x * f + l.x * a, p.y + r.eje.y * f + l.y * a];
+}
+
 /** La zona de despliegue de un bando (§3.1): 120 m de lado a lado y 60 de fondo, centrada en su placa y de cara al enemigo. */
 export function zonaDeDespliegue(batalla: Batalla, lado: Lado, placa: P): Rect {
   return { x: placa.x, y: placa.y, eje: batalla.huida[lado], ...REGLAS.despliegue };
@@ -451,7 +464,8 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
     const f = aFormar(b, orden);
     if (!f) return 'orden_invalida';
     orden = { ...orden, ...f };
-    if (f.columnas) b.columnas = f.columnas;
+    // rehacer el frente con un trazo cuesta como cambiar de formación (Víctor, 2026-12-14): 3 s recibiendo más daño
+    if (f.columnas && f.columnas !== b.columnas) [b.columnas, b.cambiando] = [f.columnas, REGLAS.cambio.dura];
   }
   if ('atacar' in orden) {
     const o = batalla.bloques.find((x) => x.id === orden.atacar);
