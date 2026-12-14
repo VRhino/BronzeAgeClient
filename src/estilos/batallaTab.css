@@ -2,7 +2,7 @@
 .batalla-tab { --greca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E"); position: absolute; inset: 0; z-index: 30; background: rgba(12, 9, 6, 0.62); color: var(--pergamino); font-size: 13px; }
 .batalla-tab .tc { position: absolute; top: 14px; left: 14px; right: 14px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
 .batalla-tab .tc-bando { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 4px; padding: 8px 14px; background: linear-gradient(180deg, rgba(38,29,20,.96), rgba(20,16,12,.96)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); }
-.batalla-tab .tc-bando.mio { border-left: 4px solid #e0503a; }.batalla-tab .tc-bando.suyo { border-right: 4px solid #4a7be0; }
+.batalla-tab .tc-bando.mio { border-left: 4px solid #4a7be0; }.batalla-tab .tc-bando.suyo { border-right: 4px solid #e0503a; }
 .batalla-tab .tc-bando b { font: 700 17px var(--fuente-titulo); color: var(--oro-claro); }
 .batalla-tab .tc-cifras { grid-column: 1 / -1; display: flex; gap: 16px; font-variant-numeric: tabular-nums; color: var(--pergamino); font-weight: 600; }
 .batalla-tab .tc-cifras small { color: #8d7c63; font-weight: 400; }
@@ -14,7 +14,7 @@
 .batalla-tab .tab-cuerpo { position: absolute; top: 112px; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: 1fr 540px 1fr; gap: 14px; }
 .batalla-tab .tl { overflow-y: auto; scrollbar-width: thin; padding: 4px 0; background: linear-gradient(180deg, rgba(34,26,18,.95), rgba(20,16,12,.95)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); }
 .batalla-tab .tf { display: grid; grid-template-columns: 26px 150px 1fr 54px 44px 52px 18px; align-items: center; gap: 6px; padding: 3px 10px; min-height: 38px; }
-.batalla-tab .tl.mio .tf:not(.cab) { box-shadow: inset 3px 0 0 #e0503a55; }.batalla-tab .tl.suyo .tf:not(.cab) { box-shadow: inset 3px 0 0 #4a7be055; }
+.batalla-tab .tl.mio .tf:not(.cab) { box-shadow: inset 3px 0 0 #4a7be055; }.batalla-tab .tl.suyo .tf:not(.cab) { box-shadow: inset 3px 0 0 #e0503a55; }
 .batalla-tab .tf + .tf:not(.cab) { border-top: 1px solid rgba(169,121,63,.18); }
 .batalla-tab .tf.cab { position: sticky; top: -4px; z-index: 1; background: rgba(26,20,14,.98); min-height: 22px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--oro); border-bottom: 1px solid var(--bronce-osc); }
 .batalla-tab .tf.cab span:nth-child(n+4) { text-align: right; }
@@ -48,7 +48,7 @@
 .batalla-tab .tm-datos div { display: grid; grid-template-columns: 90px 1fr; }
 .batalla-tab .tm-datos span { color: #b9a88b; }.batalla-tab .tm-datos small { color: #8d7c63; font-weight: 400; }
 .batalla-tab .pt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ffffff66; border: 1px solid #fff; vertical-align: -1px; }
-.batalla-tab .pt.a { background: #e0503a; }.batalla-tab .pt.d { background: #4a7be0; }
+.batalla-tab .pt.a { background: #4a7be0; }.batalla-tab .pt.d { background: #e0503a; }
 .batalla-tab .tm-pie { margin: 0; font-size: 11px; color: #8d7c63; letter-spacing: .1em; text-transform: uppercase; }
 .batalla-tab .tc-lado { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-family: var(--fuente-titulo); font-size: 0.82rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--oro); }
 .batalla-tab .tc-lado::before, .batalla-tab .tc-lado::after { content: ""; width: 34px; height: 7px; background: repeating-linear-gradient(90deg, var(--bronce) 0 2px, transparent 2px 9px), linear-gradient(var(--bronce), var(--bronce)) top / 100% 1px no-repeat, linear-gradient(var(--bronce), var(--bronce)) bottom / 100% 1px no-repeat; opacity: 0.8; }

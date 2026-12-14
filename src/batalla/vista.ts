@@ -8,7 +8,7 @@
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
-import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
@@ -25,7 +25,9 @@ import '../estilos/batallaTab.css';
 
 /** El paso del servidor (s): se pinta uno por detrás, entre los dos últimos. */
 const PASO_S = 0.25;
-const COLOR = { atacante: 0xc8402f, defensor: 0x3a63c4 } as const;
+/** Suministros, carros y llegadas, del bando: el tuyo azul y el del enemigo rojo, ataques o defiendas (Víctor, 2026-12-14; el amarillo es
+ * solo para tus tropas). */
+const AZUL = 0x3a63c4, ROJO = 0xc8402f;
 const BLANCO = new THREE.Color(0xffffff);
 /** Las tropas y sus estandartes, por quién las lleva (Víctor, 2026-12-14): las tuyas amarillas, las de tus mercenarios verdes, las de tus
  * aliados azules y las del enemigo rojas. Lo elegido, en blanco. */
@@ -130,6 +132,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     delHeroe.set(p.heroeId, { comandanteId: p.comandanteId, esBot: p.esBot });
     for (const e of p.escuadras) delTicket.set(e.squadId, { nivel: e.nivel, experiencia: Number(e.experiencia) });
   }
+  const colorDelBando = (l: Lado): number => (l === info?.lado ? AZUL : ROJO);
   /** Tu héroe: el dueño humano de los bloques que mandas (los demás que mandas son de tus mercenarios). */
   const yo = (): string | null => info?.tuyos.map((id) => (paso ?? info)?.bloques.find((b) => b.id === id)?.de).find((h) => h && !delHeroe.get(h)?.esBot) ?? null;
   /** Quién lleva el bloque `b`, para su color: tú, un mercenario tuyo (también uno que se unió a mitad y mandas), un aliado o el enemigo. */
@@ -190,6 +193,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       marcoDespliegue.geometry.dispose();
       marcoDespliegue.geometry = marcoSobreElCampo(campo, m.campo.despliegue, 1.5);
       minimapa.orientar(p, m.campo.spawns[m.campo.lado === 'atacante' ? 'defensor' : 'atacante']);
+      minimapa.miLado = m.campo.lado;
     }
     else if ('paso' in m) paso = m.paso;
     else if ('fin' in m) acabar(m.fin);
@@ -279,7 +283,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** En una caravana, el círculo de llegada de cada bando y el rectángulo en el que salen sus carros, del color de su bando. */
   function ponerLlegadas(c: CampoDeBatalla): void {
     for (const lado of ['atacante', 'defensor'] as const) {
-      const color = () => new THREE.MeshBasicMaterial({ color: COLOR[lado], ...SOBRE_EL_SUELO, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+      const color = () => new THREE.MeshBasicMaterial({ color: lado === c.lado ? AZUL : ROJO, ...SOBRE_EL_SUELO, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
       const l = c.llegadas?.[lado], a = c.arranques?.[lado];
       for (const g of [l && aroSobreElCampo(campo, l.x, l.y, l.radio - 1.2, l.radio), a && marcoSobreElCampo(campo, a, 1)]) {
         if (!g) continue;
@@ -311,7 +315,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (!visible) continue;
       f.grupo.position.set(c.x, h, c.y);
       // el toldo, del color de quien lo controla ahora
-      f.lona.color.setHex(COLOR[c.dueno]).lerp(BLANCO, 0.25);
+      f.lona.color.setHex(colorDelBando(c.dueno)).lerp(BLANCO, 0.25);
       // el aro sigue el relieve: se rehace solo si el carro se movió; y el carro mira hacia donde va (su eje largo es el z)
       // (la primera vez `donde` es NaN y la distancia también: `!(… <= 0,5)` la cuenta como movida)
       if (!(Math.hypot(c.x - f.donde.x, c.y - f.donde.y) <= 0.5)) {
@@ -321,7 +325,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         f.aro.geometry = aroSobreElCampo(campo, c.x, c.y, (info?.radioCarro ?? 15) - 0.6, info?.radioCarro ?? 15);
         f.donde = { x: c.x, y: c.y };
       }
-      (f.aro.material as THREE.MeshBasicMaterial).color.setHex(c.disputado || carroElegido === c.id ? 0xffd23f : COLOR[c.dueno]);
+      (f.aro.material as THREE.MeshBasicMaterial).color.setHex(c.disputado || carroElegido === c.id ? 0xffd23f : colorDelBando(c.dueno));
       f.barra.sprite.position.set(c.x, h + 4, c.y);
       const clave = `${c.tomando} ${c.progreso} ${c.asegurando}`;
       if (clave === f.barra.dibujada) continue;
@@ -330,7 +334,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (c.tomando || c.asegurando) {
         g.fillStyle = '#000b';
         g.fillRect(0, 0, 64, 8);
-        g.fillStyle = c.tomando ? `#${COLOR[c.tomando].toString(16).padStart(6, '0')}` : '#eee';
+        g.fillStyle = c.tomando ? `#${colorDelBando(c.tomando).toString(16).padStart(6, '0')}` : '#eee';
         g.fillRect(1, 1, Math.round(62 * (c.tomando ? c.progreso / 100 : c.asegurando / 60)), 6);
       }
       (f.barra.sprite.material.map as THREE.CanvasTexture).needsUpdate = true;
@@ -509,7 +513,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         vista.escena.add(grupo);
         casitas.set(s.id, (b = { aro, tejado }));
       }
-      const color = s.dueno ? COLOR[s.dueno] : 0xeeeeee;
+      const color = s.dueno ? colorDelBando(s.dueno) : 0xeeeeee;
       (b.tejado.material as THREE.MeshLambertMaterial).color.setHex(color);
       (b.aro.material as THREE.MeshBasicMaterial).color.setHex(s.disputado ? 0xffd23f : color);
     }
@@ -581,6 +585,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       grande = new Minimapa(campo, () => {}, 520);
       grande.lienzo.style.cssText = 'display:block;width:100%;height:auto';
       grande.orientar(info.spawns[info.lado], info.spawns[info.lado === 'atacante' ? 'defensor' : 'atacante']);
+      grande.miLado = info.lado;
     }
     $('.bt-tab').innerHTML = htmlTab({
       fase: paso.fase, lado: info.lado, yo: heroes.find((h) => h.estado !== 'bot' && info!.tuyos.some((id) => bloques.find((b) => b.id === id)?.de === h.id))?.id ?? '',

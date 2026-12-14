@@ -1,14 +1,15 @@
 // El minimapa de la batalla, arriba a la derecha: el terreno del área jugable (pintado una vez), los suministros con lo que llevan tomado,
 // los carros de una caravana, los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
 import type { Relacion } from './estandarte';
-import type { BloqueVisto, CarroVisto, SuministroVisto } from '../../servidor-batalla/protocolo';
+import type { BloqueVisto, CarroVisto, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
 import { ZONA, zonaDelCampo, type Campo } from './campo/generador';
 
 const COLOR_ZONA: Record<number, string> = {
   [ZONA.llano]: '#6b8a3a', [ZONA.colina]: '#8a9550', [ZONA.bosqueClaro]: '#4a7330', [ZONA.bosqueCerrado]: '#2e5222', [ZONA.arena]: '#cdb57a',
   [ZONA.somero]: '#6fa6c9', [ZONA.honda]: '#2c5d8a', [ZONA.camino]: '#9a7b4f', [ZONA.acantilado]: '#6b6b6b',
 };
-const COLOR_LADO = { atacante: '#e0503a', defensor: '#4a7be0' } as const;
+/** Suministros y carros, del bando: el tuyo azul y el del enemigo rojo (vista.ts). */
+const AZUL = '#4a7be0', ROJO = '#e0503a';
 /** Los bloques, del color de quién los lleva, como en el campo (vista.ts `COLOR_RELACION`). */
 const COLOR_RELACION: Record<Relacion, string> = { tuyo: '#d8b020', mercenario: '#4f9a3a', aliado: '#3a63c4', enemigo: '#c8402f' };
 
@@ -18,6 +19,11 @@ export class Minimapa {
   private readonly escala: number;
   /** El giro del minimapa (rad): el campo se gira esto alrededor de su centro. */
   private giro = 0;
+  /** Tu bando, para el color de suministros y carros. */
+  miLado: Lado = 'atacante';
+  private colorDelBando(l: Lado): string {
+    return l === this.miLado ? AZUL : ROJO;
+  }
 
   /** `alClicar` recibe el punto del campo (m) en el que se hizo clic; `lado`, los píxeles del lienzo (el grande del Tab, 520). */
   constructor(private readonly campo: Campo, alClicar: (p: { x: number; y: number }) => void, private readonly lado = 200) {
@@ -68,7 +74,7 @@ export class Minimapa {
       const { px, py } = this.alLienzo(s.x, s.y), r = Math.max(4, s.radio * this.escala);
       g.beginPath();
       g.arc(px, py, r, 0, 2 * Math.PI);
-      g.fillStyle = s.dueno ? `${COLOR_LADO[s.dueno]}66` : '#ffffff44';
+      g.fillStyle = s.dueno ? `${this.colorDelBando(s.dueno)}66` : '#ffffff44';
       g.fill();
       g.lineWidth = 1.5;
       g.strokeStyle = s.disputado ? '#ffd23f' : '#fff';
@@ -77,7 +83,7 @@ export class Minimapa {
         g.beginPath();
         g.arc(px, py, r + 2, -Math.PI / 2, -Math.PI / 2 + (2 * Math.PI * s.progreso) / 100);
         g.lineWidth = 3;
-        g.strokeStyle = COLOR_LADO[s.tomando];
+        g.strokeStyle = this.colorDelBando(s.tomando);
         g.stroke();
       }
     }
@@ -105,7 +111,7 @@ export class Minimapa {
       g.lineTo(px, py + 5);
       g.lineTo(px - 4, py);
       g.closePath();
-      g.fillStyle = COLOR_LADO[c.dueno];
+      g.fillStyle = this.colorDelBando(c.dueno);
       g.fill();
       g.lineWidth = 1.5;
       g.strokeStyle = c.disputado ? '#ffd23f' : '#000';
