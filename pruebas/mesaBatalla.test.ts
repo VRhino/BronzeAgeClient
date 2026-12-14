@@ -1,10 +1,12 @@
 // La mesa de batalla (`pruebas/batalla/`): cada ticket de muestra abre una batalla en el servidor de batallas de verdad y entras con tu token.
 // Las que la mesa da por jugables tienen bloques en los dos bandos; las de rebeldes, aún no (el servidor no pone los de poder fijo).
+import { toBinary } from '@bufbuild/protobuf';
 import { afterAll, expect, test } from 'vitest';
 import WebSocket from 'ws';
+import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { VERSION, type CampoDeBatalla, type DelServidor } from '../servidor-batalla/protocolo';
 import { abrir, arrancar } from './batalla/rele';
-import { MESAS } from './batalla/tickets';
+import { MESAS, ticketDe } from './batalla/tickets';
 
 const servidor = await arrancar(() => {});
 afterAll(() => servidor.cerrar());
@@ -23,7 +25,7 @@ async function entrar(battleId: string, token: string): Promise<CampoDeBatalla> 
 }
 
 test.each(Object.entries(MESAS))('la mesa «%s» abre una batalla con su ticket y entras', async (tipo, mesa) => {
-  const b = await abrir(servidor.puerto, tipo);
+  const b = await abrir(servidor.puerto, Buffer.from(toBinary(BattleTicketSchema, ticketDe(tipo))).toString('base64'));
   const campo = await entrar(b.battleId, b.token);
   expect(campo.tipo).toBe(mesa.contexto.case);
   expect(campo.tuyos.length).toBeGreaterThan(0);

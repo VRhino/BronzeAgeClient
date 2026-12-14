@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.1] — 2026-12-14 · Mesa de batalla: el ticket se edita con F4 · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- Para quien hace el juego: en las batallas de prueba se pueden cambiar los ejércitos de cada bando, sus tropas y el tipo de batalla. Para el jugador no cambia nada.
+
+El selector de abajo a la izquierda pasa a un panel que abre F4 (`pruebas/batalla/panel.ts`): tipo, duración, héroes (nombre, clase, a tus órdenes),
+escuadras (tropa, efectivos, nivel), escuadras sin héroe y el contexto en JSON. El ticket editado se guarda en `localStorage` y la página lo manda
+entero (POST a `/__mesa/abrir`, protobuf en base64); `rele.ts` le pone su `battleId`. En la mesa, F4 no pone el Testudo. Comprobado que
+`npm run build` no lleva nada de la mesa.
+
 ## [0.267.0] — 2026-12-14 · Mesa de batalla: la batalla por dentro sin partida · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:

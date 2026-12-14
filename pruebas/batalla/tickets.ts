@@ -14,11 +14,11 @@ export const YO = 'yo';
 const FORMACIONES = ['reposo', 'linea', 'columna', 'dispersa', 'muro_escudos', 'testudo', 'cuadro', 'cuna'];
 const punto = { x: 50_000n, y: 50_000n };
 
-const escuadra = (heroeId: string | undefined, n: number, tropaId: string, efectivos: number) =>
+export const escuadra = (heroeId: string | undefined, n: number | string, tropaId: string, efectivos: number) =>
   ({ squadId: `${heroeId ?? 'guarnicion'}-${n}`, heroeId, tropaId, efectivosAutorizados: efectivos, nivel: 1, moral: 100n, formacion: 'linea', formacionesPermitidas: FORMACIONES });
 
 /** Un héroe con su columna: `tropas` son [tropa, efectivos] de cada escuadra. */
-const heroe = (heroeId: string, nombre: string, clase: string, tropas: [string, number][], extra: { esBot?: boolean; comandanteId?: string } = {}) => ({
+export const heroe = (heroeId: string, nombre: string, clase: string, tropas: [string, number][], extra: { esBot?: boolean; comandanteId?: string } = {}) => ({
   heroeId, esBot: extra.esBot ?? heroeId !== YO, comandanteId: extra.comandanteId,
   heroe: { displayName: nombre, classDefinitionId: clase, nivel: 5 },
   escuadras: tropas.map(([t, e], i) => escuadra(heroeId, i + 1, t, e)),
@@ -105,7 +105,7 @@ export const MESAS: Record<string, Mesa> = {
 };
 
 /** El ticket de la mesa `tipo`, con su `battleId`: 30 minutos, como las de verdad. */
-export function ticketDe(tipo: string, battleId: string): BattleTicket {
+export function ticketDe(tipo: string, battleId = 'mesa'): BattleTicket {
   const m = MESAS[tipo];
   if (!m) throw new Error(`no hay mesa «${tipo}»: ${Object.keys(MESAS).join(', ')}`);
   return create(BattleTicketSchema, {

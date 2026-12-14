@@ -33,8 +33,8 @@ function bancoMundo3d(): Plugin {
   };
 }
 
-/** Solo en desarrollo, para la mesa de batalla (`pruebas/batalla/`, `npm run mesa-batalla`): `/__mesa/abrir?tipo=…` abre una batalla con el
- * ticket de muestra en el servidor de batallas de este repo, que corre dentro de Vite (`pruebas/batalla/rele.ts`). Si cambia algo de
+/** Solo en desarrollo, para la mesa de batalla (`pruebas/batalla/`, `npm run mesa-batalla`): un POST a `/__mesa/abrir` con un ticket
+ * (protobuf en base64) abre una batalla con él en el servidor de batallas de este repo, que corre dentro de Vite (`pruebas/batalla/rele.ts`). Si cambia algo de
  * `servidor-batalla/`, la próxima batalla sale de un servidor nuevo, con el código nuevo. */
 function mesaBatalla(): Plugin {
   let actual: { mod: unknown; servidor: Promise<{ puerto: number; cerrar: () => Promise<void> }> } | null = null;
@@ -49,9 +49,10 @@ function mesaBatalla(): Plugin {
             void actual?.servidor.then((s) => s.cerrar());
             actual = { mod, servidor: mod.arrancar() };
           }
-          const tipo = new URL(req.url ?? '', 'http://mesa').searchParams.get('tipo') ?? '';
+          let ticket = '';
+          for await (const trozo of req) ticket += String(trozo);
           res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify(await mod.abrir((await actual.servidor).puerto, tipo)));
+          res.end(JSON.stringify(await mod.abrir((await actual.servidor).puerto, ticket)));
         } catch (e) {
           res.statusCode = 500;
           res.end(e instanceof Error ? e.message : String(e));

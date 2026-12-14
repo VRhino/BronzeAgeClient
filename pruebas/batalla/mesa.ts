@@ -1,23 +1,43 @@
 // La mesa de batalla (`npm run mesa-batalla`): la vista de dentro de una batalla (`src/batalla/vista.ts`) contra el servidor de batallas de
-// verdad, con un ticket de muestra (`tickets.ts`) y sin mapa, motor ni convocatoria. `?tipo=caravana` (o el selector) elige el ticket; cada
-// carga de la página, también la recarga de Vite al guardar, abre una batalla nueva.
-import { fromBinary } from '@bufbuild/protobuf';
-import { BattleTicketSchema } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+// verdad, con un ticket de muestra (`tickets.ts`) y sin mapa, motor ni convocatoria. `?tipo=caravana` abre la muestra de ese tipo; F4 abre el
+// panel del ticket (`panel.ts`), y lo que se cambia en él se guarda en el navegador y se juega desde la batalla siguiente. Cada carga de la
+// página, también la recarga de Vite al guardar, abre una batalla nueva con el ticket guardado.
+import { fromBinary, toBinary } from '@bufbuild/protobuf';
+import { BattleTicketSchema, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
 import { abrirBatalla } from '../../src/batalla/vista';
-import { MESAS } from './tickets';
+import { montarPanel } from './panel';
+import { ticketDe } from './tickets';
 
-const tipo = new URLSearchParams(location.search).get('tipo') ?? 'campamento';
-const selector = document.querySelector<HTMLSelectElement>('#mesa select')!;
-selector.innerHTML = Object.entries(MESAS).map(([id, m]) => `<option value="${id}"${id === tipo ? ' selected' : ''}>${m.nombre}</option>`).join('');
-selector.addEventListener('change', () => (location.search = `?tipo=${selector.value}`));
-document.querySelector('#mesa button')!.addEventListener('click', () => location.reload());
+const GUARDADO = 'mesa-batalla:ticket';
+const aB64 = (t: BattleTicket) => btoa(String.fromCharCode(...toBinary(BattleTicketSchema, t)));
 
-const r = await fetch(`/__mesa/abrir?tipo=${encodeURIComponent(tipo)}`);
+// `?tipo=` es la muestra de ese tipo, desde cero; sin él, el ticket guardado (o la muestra del campamento)
+const tipo = new URLSearchParams(location.search).get('tipo');
+// y se quita de la URL: la recarga de Vite sigue con lo que edites
+if (tipo) {
+  localStorage.removeItem(GUARDADO);
+  history.replaceState(null, '', location.pathname);
+}
+const guardado = localStorage.getItem(GUARDADO);
+const ticket = guardado ? fromBinary(BattleTicketSchema, Uint8Array.from(atob(guardado), (c) => c.charCodeAt(0))) : ticketDe(tipo ?? 'campamento');
+const guardar = (t: BattleTicket) => localStorage.setItem(GUARDADO, aB64(t));
+guardar(ticket);
+
+const panel = document.querySelector<HTMLElement>('#mesa')!;
+montarPanel(panel, ticket, guardar, () => location.reload(), (t) => (location.search = `?tipo=${t}`));
+// F4 abre y cierra el panel; en la mesa no pone el Testudo (que sigue en su botón)
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'F4') return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  panel.hidden = !panel.hidden;
+}, true);
+
+const r = await fetch('/__mesa/abrir', { method: 'POST', body: aB64(ticket) });
 if (!r.ok) throw new Error(await r.text());
-const b = (await r.json()) as { puerto: number; battleId: string; token: string; ticket: string };
+const b = (await r.json()) as { puerto: number; battleId: string; token: string };
 abrirBatalla(document.querySelector('#batalla')!, {
-  url: `ws://${location.hostname}:${b.puerto}`, battleId: b.battleId, token: b.token,
-  ticket: fromBinary(BattleTicketSchema, Uint8Array.from(atob(b.ticket), (c) => c.charCodeAt(0))),
+  url: `ws://${location.hostname}:${b.puerto}`, battleId: b.battleId, token: b.token, ticket,
   // «Al mapa» o «Volver al mapa»: aquí no hay mapa, otra batalla igual
   alSalir: () => location.reload(),
 });

@@ -6,13 +6,21 @@
     <title>Mesa de batalla</title>
     <style>
       html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      [hidden] { display: none !important; }
       #batalla { position: fixed; inset: 0; }
-      #mesa { position: fixed; left: 8px; bottom: 8px; z-index: 10; padding: 6px 8px; background: #0009; color: #fff; font: 13px sans-serif; border-radius: 6px; }
+      #mesa { position: fixed; top: 8px; right: 8px; bottom: 8px; width: 430px; overflow-y: auto; z-index: 10; padding: 8px 10px; box-sizing: border-box; background: #000c; color: #fff; font: 13px sans-serif; border-radius: 6px; }
+      #mesa h3 { margin: 0 0 6px; font-size: 15px; }
+      #mesa h4 { margin: 10px 0 4px; font-size: 13px; color: #fc6; }
+      #mesa .fila { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 3px 0; }
+      #mesa .heroe { border-left: 2px solid #555; padding-left: 6px; margin: 4px 0; }
+      #mesa textarea { width: 100%; box-sizing: border-box; font: 11px monospace; }
+      #mesa .error-json { color: #f88; }
+      #mesa select[data-k="tropa"] { width: 230px; }
     </style>
   </head>
   <body>
     <div id="batalla"></div>
-    <label id="mesa">Mesa de batalla: <select></select> <button type="button">Otra</button></label>
+    <div id="mesa" hidden></div>
     <script type="module" src="./mesa.ts"></script>
   </body>
 </html>

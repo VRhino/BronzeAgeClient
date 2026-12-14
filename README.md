@@ -117,10 +117,18 @@ npm run mesa-batalla
 
 Abre `http://localhost:5174/pruebas/batalla/` con una batalla viva y jugable contra la IA, sin motor, lanzador ni cuenta: el plugin
 `mesaBatalla` de `vite.config.ts` arranca dentro de Vite el servidor de batallas de este repo (`servidor-batalla/`) y hace de relé con un
-ticket de muestra (`pruebas/batalla/tickets.ts`, el `BattleTicket` del contrato, con tropas de `pruebas/plaza/datos.json`). `?tipo=` (o el
-selector de abajo a la izquierda) elige el ticket: `campamento`, `campo-abierto`, `caravana`, `asedio`, `saqueo-pueblo`, `avanzada`,
-`saqueo-caravana`, `intento-ocupacion`, `contra-rebeldes`, `levantamiento` y `retoma`. Cada carga abre una batalla nueva, también la recarga
-de Vite al guardar un fichero de la interfaz (`src/batalla/`); un cambio en `servidor-batalla/` vale desde la siguiente.
+ticket de muestra (`pruebas/batalla/tickets.ts`, el `BattleTicket` del contrato, con tropas de `pruebas/plaza/datos.json`). `?tipo=` elige
+la muestra: `campamento`, `campo-abierto`, `caravana`, `asedio`, `saqueo-pueblo`, `avanzada`, `saqueo-caravana`, `intento-ocupacion`,
+`contra-rebeldes`, `levantamiento` y `retoma`.
+
+**F4** abre el panel del ticket (`pruebas/batalla/panel.ts`): el tipo, la duración, los héroes de cada bando (nombre, clase, si van a tus
+órdenes) con sus escuadras (tropa, efectivos, nivel), las escuadras sin héroe y el resto del contexto en JSON. Lo que cambias se guarda en el
+navegador; «Abrir con este ticket» lo juega, y «Volver a la muestra» (o `?tipo=`) empieza de cero. En la mesa, F4 no pone el Testudo: sigue en
+su botón. Cada carga abre una batalla nueva con el ticket guardado, también la recarga de Vite al guardar un fichero de la interfaz
+(`src/batalla/`); un cambio en `servidor-batalla/` vale desde la siguiente.
+
+La mesa solo existe en local: el plugin es solo de `vite` en desarrollo (`apply: 'serve'`) y `npm run build` no construye `pruebas/`, así que
+`dist/` no lleva nada de ella.
 
 Todo sale en campo llano. El asedio no tiene murallas, y en los cuatro de rebeldes (intento de ocupación, contra rebeldes, levantamiento y
 retoma) el servidor de batallas aún no pone a los rebeldes de poder fijo: su bando sale vacío y la batalla se gana al empezar.
