@@ -2,8 +2,8 @@
    Arriba el reloj, los carros y las tomas; bajo el minimapa la calavera y los avisos; abajo las cartas y el riel; a la izquierda el detalle. */
 .bt-cima, .bt-bajo-mini, .bt-detalle, .bt-abajo { --greca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E"); font: 13px/1.4 Inter, system-ui, sans-serif; color: var(--pergamino); }
 .bt-cima button, .bt-abajo button { font: inherit; }
-/* Toda la HUD al 0,8 (Víctor, 2026-12-14: «demasiado grande»); el minimapa y el Tab también, y así la calavera sigue justo bajo el minimapa. */
-.bt-cima, .bt-bajo-mini, .bt-detalle, .bt-abajo, .bt-minimapa, .bt-tab { zoom: 0.8; }
+/* Toda la HUD al 0,8 (Víctor, 2026-12-14: «demasiado grande»; el Tab, a su tamaño); el minimapa también, y así la calavera sigue justo bajo el minimapa. */
+.bt-cima, .bt-bajo-mini, .bt-detalle, .bt-abajo, .bt-minimapa { zoom: 0.8; }
 
 /* ---- arriba: el reloj en una barra, los carros, las tomas ---- */
 .bt-cima { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 5px; pointer-events: none; }
