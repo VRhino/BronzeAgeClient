@@ -11,6 +11,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { COLORES } from '../mundo3d/maquetas';
 import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from './campo/generador';
 import type { Trazado } from './campo/pueblo';
+import { puebloEnVista } from '../ciudad3d/pueblo';
+import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
+import { montarEdificio } from '../ciudad3d/modelos';
+import { montarMurallas } from '../ciudad3d/murallas';
 
 export const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
@@ -459,7 +463,7 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pintarPueblo(c, pueblo));
+    if (pueblo) this.grupo.add(pueblo.planta ? pintarAldea(c, pueblo.planta) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.
@@ -470,6 +474,32 @@ export class Vista3D {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) nieblaDelCampo(m as THREE.Material);
     });
   }
+}
+
+/** La aldea con su planta del juego (`campo/aldea.ts`), con los modelos de la vista de la aldea (`ciudad3d`): sus edificios (la granja del centro,
+ * con la cerca abierta) y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Cada pieza, a la altura
+ * del suelo más bajo de su huella (el campo no es llano: mejor algo hundida que flotando). Sin las calles (el suelo de la vista de la aldea es una
+ * textura plana; aquí el campo tiene relieve) ni el relleno de alrededor (parcelas, cercados, almiares, árboles: parecería que corta el paso y no). */
+function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>): THREE.Group {
+  const ciudad = puebloEnVista(a.escena, { instante: 0 })!, grupo = new THREE.Group(), k = a.metrosPorUl;
+  const material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  const cos = Math.cos(a.giro), sin = Math.sin(a.giro);
+  const suelo = (pts: [number, number][]) => Math.min(...pts.map(([x, y]) => alturaDelCampo(c, a.centro.x + (x * cos - y * sin) * k, a.centro.y + (x * sin + y * cos) * k)));
+  const poner = (montar: (p: Piezas) => void, pts: [number, number][]) => {
+    const p = new Piezas();
+    montar(p);
+    const g = new MallasDePiezas(p.lista, material).grupo;
+    g.scale.setScalar(k);
+    g.rotation.y = -a.giro;
+    g.position.set(a.centro.x, suelo(pts), a.centro.y);
+    grupo.add(g);
+  };
+  for (const e of ciudad.edificios) {
+    if (e.id === a.centroId) e.abierta = a.escena.unidadesPorCelda;
+    poner((p) => montarEdificio(p, e), [[e.x, e.y], [e.x + e.ancho, e.y], [e.x, e.y + e.alto], [e.x + e.ancho, e.y + e.alto], [e.x + e.ancho / 2, e.y + e.alto / 2]]);
+  }
+  for (const r of a.recintos) poner((p) => montarMurallas(p, [r]), r.celdas.map((m) => [m.x, m.y]));
+  return grupo;
 }
 
 /** El pueblo de una batalla de pueblo, con las cajas de la maqueta del mapa (`mundo3d/maquetas.ts`) a tamaño de verdad: casas de 3 m con su

@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.9] — 2026-12-15 · Batallas de pueblo: la aldea de trigo de nivel 1, con su planta de verdad · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- La batalla en una aldea de trigo de nivel 1 se libra en la aldea tal como la ves al entrar: sus chozas, el almacén, las granjas y el corral, dibujados igual. Una calle es lo que ocupa de ancho una escuadra de milicia de lanceros en línea.
+- Las casas, el almacén, el corral y la cerca de las granjas no se pueden atravesar; por las calles se pasa.
+- La bandera del centro está en la granja del medio, que solo tiene cerca en las esquinas y una entrada del ancho de una calle en cada lado.
+- Cada bando tiene su campamento fuera de la aldea, con la misma empalizada que en la vista de la aldea; solo se entra por su puerta, que mira a la aldea.
+
+`src/batalla/campo/aldea.ts` (`trazadoDeAldea`): la planta de plantilla del motor (movidas de `pruebas/ciudad3d/pueblos/` a
+`src/ciudad3d/plantasDePueblo/`) a 3,9 m por ul, con lo que no se pisa y los campamentos; `trazadoDelTicket` la usa para la aldea de trigo
+de nivel 1. `vistaCampo.ts` la pinta con `montarEdificio` y `montarMurallas` (la granja del centro, con `EdificioEnVista.abierta`). Pruebas en
+`pruebas/batallaAldea.test.ts`. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.10.
+
 ## [0.268.8] — 2026-12-14 · Batallas de pueblo: el defensor sale a por los rebeldes · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:

@@ -469,6 +469,23 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 3 | **Avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ella). **No hay trazado por etapa** | Aniquilación; el tiempo, para el defensor |
 | 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. El defensor tiene las banderas A y B y su base C (§3.12), que sustituyen a la plaza central | La bandera base del otro bando (§3.12), aniquilación o el tiempo, para el defensor |
 
+**La aldea de trigo de nivel 1, con la planta del juego** (cliente 0.268.9, Víctor 2026-12-14/15). El pueblo se rehace caso a caso sobre la
+planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue con el trazado de arriba.
+
+- **La planta.** Es una plantilla copiada del motor (`urbanismo::planta_de_pueblo`): la del banco de la vista de la aldea, ahora en
+  `src/ciudad3d/plantasDePueblo/`. Se elige por el tipo, el cultivo y el nivel del ticket, y no hace falta tocar el motor. Pero todas las
+  aldeas de trigo de nivel 1 salen iguales en batalla; la de cada pueblo (sale de su semilla) pediría que el motor la mandara en el ticket.
+- **La escala.** Una calle (una celda, 3 ul) es el frente de una escuadra de milicia de lanceros en línea: 25 hombres, 13 de frente a
+  0,9 m, 11,7 m. Sale a **3,9 m por ul**: la aldea ocupa unos 117 × 94 m.
+- **Lo que no se pisa.** Las casas y el almacén. La cerca de las granjas. El corral, entero: su portillo de la maqueta (0,4 ul) no cabe
+  en la rejilla de 4 m. Las calles quedan libres.
+- **La granja del centro.** Lleva la bandera neutral. Su cerca queda solo en las cuatro esquinas, con una abertura del ancho de una calle
+  en cada frente, y sin choza ni almiar.
+- **Los campamentos.** Fuera de la aldea, delante de la placa de cada bando, va un recinto de 5 × 5 celdas con la empalizada de la vista
+  de la aldea (`murallas.ts`, nivel 1). Su puerta da a la aldea y solo se entra por ella. La bandera de cada bando, en su placa.
+- **El dibujo.** Se pintan los modelos de `src/ciudad3d`, cada pieza a la altura del suelo más bajo de su huella. No se pintan las calles
+  ni el relleno de alrededor (parcelas, cercados, almiares, árboles): parecería que cortan el paso, y no lo cortan.
+
 #### 3.10.1 Batallas de caravana (Víctor, 2026-12-11)
 
 Una batalla de caravana es una disputa por los **carros**: cada bando intenta llevar carros a su círculo de llegada y asegurarlos. Sustituye a
