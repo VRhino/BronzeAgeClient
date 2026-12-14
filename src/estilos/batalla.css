@@ -65,12 +65,16 @@
 i.bc-est.vac { color: #1d140c; background: #ec3; border-color: #8a6a10; }
 i.bc-est.huye { color: #fff; background: #b8321f; border-color: #5a140c; }
 i.bc-est.caida { color: #ddd; background: #444; }
+i.bc-est.sinpiedras { color: #fff; background: #6a5a4a; border-color: #2a1f15; }
 .bc-cifra { display: grid; justify-items: center; gap: 2px; width: 100%; }
 .bc-cifra b { font: 700 13px/1 Inter, sans-serif; color: #b6e39a; font-variant-numeric: tabular-nums; }
 .bc-barra, .bc-moral { display: block; width: 100%; height: 4px; background: #0008; border: 1px solid #3a2a18; }
 .bc-barra i, .bc-moral i { display: block; height: 100%; background: #7fc27a; }
 .bc-moral i { background: linear-gradient(90deg, #4c9a3c, #7fd06a); }
 .bc-moral.ambar i { background: #ec3; } .bc-moral.roja i { background: #d33; }
+/* la munición de las de tiro: bajo la moral, en piedra */
+.bc-municion { display: block; width: 100%; height: 3px; background: #0008; border: 1px solid #3a2a18; margin-top: -2px; }
+.bc-municion i { display: block; height: 100%; background: #b9b2a2; }
 .bc-nivel { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #e0b46a, #8a5a26); border: 1px solid #3a2a18; color: #1d140c; font: 700 11px var(--fuente-titulo); }
 .bc-riel { position: relative; display: flex; align-items: stretch; justify-content: space-between; gap: 0; min-width: 520px; padding: 15px 6px; background: linear-gradient(180deg, rgba(38, 29, 20, 0.97), rgba(20, 16, 12, 0.97)); border: 1px solid #a9793f; border-radius: 3px; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12), inset 0 0 0 3px rgba(0, 0, 0, 0.35), 0 4px 14px #000a; }
 .bc-riel::before, .bc-riel::after { content: ""; position: absolute; left: 4px; right: 4px; height: 9px; pointer-events: none; background: var(--greca) repeat-x left center / auto 8px, #2f5a52; border-block: 1px solid #a9793f; }
@@ -106,7 +110,14 @@ i.bc-est.caida { color: #ddd; background: #444; }
 .bd-barra.moral i { background: linear-gradient(90deg, #4c9a3c, #7fd06a); }
 .bd-barra.moral.ambar i { background: #ec3; } .bd-barra.moral.roja i { background: #d33; }
 .bd-barra.xp i { background: linear-gradient(90deg, #a9793f, #e0b46a); }
+.bd-barra.municion i { background: #b9b2a2; }
 
 .bt-tab[hidden] { display: none; }
 /* Con el Tab abierto solo se ve el Tab: ni la cima, ni las cartas, ni el detalle de la escuadra. */
 .bt-con-tab > :is(.bt-cima, .bt-bajo-mini, .bt-detalle, .bt-abajo) { display: none; }
+
+/* al pasar el ratón por un enemigo con tropas de tiro elegidas: si llega */
+.bt-atiro { position: fixed; z-index: 30; pointer-events: none; padding: 3px 9px; font: 600 12px/1.3 var(--fuente-cuerpo, sans-serif); background: rgba(20, 16, 12, 0.92); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: 0 3px 8px #0009; }
+.bt-atiro[hidden] { display: none; }
+.bt-atiro.si { color: #9fe08a; }
+.bt-atiro.no { color: #f08a7a; }

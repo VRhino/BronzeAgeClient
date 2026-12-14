@@ -93,19 +93,32 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   lenadores: { reposo: 0.2, golpe: 1.6 },
   mineros: { reposo: 0.2, golpe: 1.6 },
   milicia_lanceros: { reposo: 0.15, golpe: 0.5 },
-  honderos: { reposo: 0, golpe: Math.PI },
+  honderos: { reposo: 0, golpe: 0 },
 };
 
+/** La mano del hondero al voltear la honda: por encima de la cabeza. */
+const MANO_VOLTEO = new THREE.Vector3(0.034, 0.15, 0.004);
+
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
- * hacia delante; la de rodillas va casi tendida al frente. Pone al día las matrices de las piezas que cambian. */
-export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number): void {
+ * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
+ * (rad); `null`, colgando. Pone al día las matrices de las piezas que cambian. */
+export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null): void {
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
   for (const o of g.children) {
     if (o.name === 'pie') o.visible = !rodilla;
     else if (o.name === 'rodilla') o.visible = rodilla;
     else if (o.name === 'arma') {
       o.visible = !rodilla;
-      // la lanza de pie, luchando, se baja al frente; las herramientas, un golpe de arriba abajo; la honda, voltea
+      if (volteo !== null) {
+        // la cuerda casi tendida, dando vueltas alrededor de la vertical de la mano alzada
+        o.position.copy(MANO_VOLTEO);
+        o.rotation.set(Math.PI / 2 + 0.25, volteo, 0, 'YXZ');
+        o.updateMatrix();
+        continue;
+      }
+      o.position.copy(MANO);
+      o.rotation.set(0, 0, 0, 'XYZ');
+      // la lanza de pie, luchando, se baja al frente; las herramientas, un golpe de arriba abajo
       o.rotation.x = tropaId === 'milicia_lanceros' ? a.reposo + (golpe > 0 ? 0.9 + a.golpe * golpe : 0) : a.reposo + a.golpe * golpe;
       o.updateMatrix();
     } else if (o.name === 'armaRodilla') {

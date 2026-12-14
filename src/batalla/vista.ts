@@ -18,6 +18,8 @@ import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
+import { abanico, acierto, blancoDe, deTiro, distanciaEntre, enAbanico, Municion, type DeTiro } from './tiro';
+import { Piedras } from './piedras';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlRiel, type DelTicket } from './hud';
 import { htmlTab } from './tab';
@@ -82,6 +84,29 @@ function aroSobreElCampo(campo: Campo, cx: number, cy: number, interior: number,
   return g;
 }
 
+/** El abanico de tiro (`tiro.ts`, abanico) pegado al relieve: su relleno, en abanico desde su centro, y su borde, de `grosor` m hacia
+ * dentro. */
+function abanicoSobreElCampo(campo: Campo, borde: { x: number; y: number }[], grosor: number): { relleno: THREE.BufferGeometry; raya: THREE.BufferGeometry } {
+  const cx = borde.reduce((n, p) => n + p.x, 0) / borde.length, cy = borde.reduce((n, p) => n + p.y, 0) / borde.length;
+  const alto = (x: number, y: number) => alturaDelCampo(campo, x, y) + 0.5;
+  const relleno: number[] = [cx, alto(cx, cy), cy], raya: number[] = [], iRelleno: number[] = [], iRaya: number[] = [], n = borde.length;
+  borde.forEach((p, i) => {
+    relleno.push(p.x, alto(p.x, p.y), p.y);
+    iRelleno.push(0, 1 + i, 1 + ((i + 1) % n));
+    const d = Math.hypot(cx - p.x, cy - p.y) || 1, x = p.x + ((cx - p.x) / d) * grosor, y = p.y + ((cy - p.y) / d) * grosor;
+    raya.push(p.x, alto(p.x, p.y), p.y, x, alto(x, y), y);
+    const k = (i + 1) % n;
+    iRaya.push(2 * i, 2 * i + 1, 2 * k, 2 * i + 1, 2 * k + 1, 2 * k);
+  });
+  const geo = (pos: number[], idx: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    return g;
+  };
+  return { relleno: geo(relleno, iRelleno), raya: geo(raya, iRaya) };
+}
+
 /** El borde de un rectángulo, de `grosor` m hacia dentro, pegado al relieve (cada lado en tramos de unos 2 m). */
 function marcoSobreElCampo(campo: Campo, r: Rect, grosor: number): THREE.BufferGeometry {
   const lat = { x: -r.eje.y, y: r.eje.x }, pos: number[] = [], indices: number[] = [];
@@ -111,6 +136,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     <div class="bt-bajo-mini"><div class="bt-muertes" title="Enemigos abatidos por tus escuadras" hidden>${calavera(22)}<b></b></div>
       <div class="batalla-aviso" hidden></div><div class="batalla-avisos"></div></div>
     <aside class="bt-detalle ta-tip" hidden></aside>
+    <div class="bt-atiro" hidden></div>
     <div class="bt-abajo"><div class="bc-cartas"></div><div class="bc-riel"></div></div>
     <div class="bt-tab" hidden></div>
     <div class="batalla-fin" style="position:absolute;inset:0;display:none;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
@@ -156,6 +182,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
   vista.escena.add(tropel.grupo);
+  /** El tiro a distancia (`tiro.ts`): a quién mandaste atacar a cada bloque tuyo, las piedras que le quedan a cada bloque de tiro, las que
+   * vuelan, en qué vuelta de su honda va cada hondero y el abanico de tiro de cada bloque de tiro elegido. */
+  const mandados = new Map<string, string>();
+  const municion = new Municion();
+  const piedras = new Piedras();
+  vista.escena.add(piedras.grupo);
+  const vuelta = new WeakMap<Soldado, number>();
+  const abanicos = new Map<string, { relleno: THREE.Mesh; raya: THREE.Mesh; clave: string }>();
   // si se corta, 5 reintentos cada 3 s (cada uno, hasta 3 s para que llegue el campo); si fallan todos, sales de la batalla (`sinConexion`)
   let ws: WebSocket, fallos = 0, cerrada = false, espera = 0;
   const mandar = (m: object) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ v: VERSION, ...m }));
@@ -221,6 +255,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (ahora) {
       const bloques = entre(antes, ahora, t - 1000 * PASO_S);
       pintarBloques(bloques, dt);
+      pintarAlcance(bloques);
       const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
       minimapa.pintar(bloques, suministros, carros, elegidos, mira, relacionDe);
       if (tabAbierto) grande?.pintar(bloques, suministros, carros, elegidos, mira, relacionDe);
@@ -247,6 +282,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!elegidos.size) return;
     carroElegido = null;
     aviso('');
+    // a quién disparan: al que les mandaste atacar, hasta que les mandes otra cosa que no sea cambiar de formación
+    const atacar = (accion as { atacar?: { bloque: string } }).atacar?.bloque;
+    for (const id of elegidos) if (atacar) mandados.set(id, atacar); else if (!('formacion' in accion)) mandados.delete(id);
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
   /** Una orden de mover o atacar: a la carrera si se pidió (doble clic derecho) o si está encendido «A la carrera», que se apaga. */
@@ -428,6 +466,22 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
   });
 
+  // al pasar el ratón por un enemigo con bloques de tiro elegidos: si está a tiro del más cercano de ellos, y a cuántos metros
+  const aTiro = $('.bt-atiro');
+  lienzo.addEventListener('pointermove', (e) => {
+    const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
+    const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
+    aTiro.hidden = !tiradores.length;
+    if (!tiradores.length) return;
+    const [b, d] = tiradores.map((b) => [b, distanciaEntre(b, enemigo!)] as const).sort((x, y) => x[1] - y[1])[0]!;
+    const delante = enAbanico(b, enemigo!), llega = delante && d <= deTiro(b.tropaId)!.alcance;
+    aTiro.className = `bt-atiro ${llega ? 'si' : 'no'}`;
+    aTiro.textContent = llega ? `A tiro · ${Math.round(d)} m` : delante ? `Fuera de alcance · ${Math.round(d)} m` : `Fuera de su abanico · ${Math.round(d)} m`;
+    aTiro.style.left = `${e.clientX + 16}px`;
+    aTiro.style.top = `${e.clientY + 12}px`;
+  });
+  lienzo.addEventListener('pointerleave', () => { aTiro.hidden = true; });
+
   function bloqueEn(x: number, y: number): BloqueVisto | undefined {
     const r = lienzo.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), vista.camara);
@@ -480,6 +534,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (!tropa) tropas.set(b.id, (tropa = new Tropa()));
       tropa.actualizar(b, dt);
       const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion), t = performance.now() / 1000;
+      // el tiro: a quién dispara y, disparando, las piedras que gasta
+      const tiro = deTiro(b.tropaId), blanco = tiro ? blancoDe(b, bloques, tiro, municion.de(b, tiro), mandados.get(b.id)) : null;
+      if (tiro && blanco) municion.gastar(b, tiro, dt);
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
@@ -488,12 +545,71 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
-        ponerPostura(g, b.tropaId, rodilla, b.hace === 'combate' ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0);
+        // el hondero que dispara voltea la honda (cada uno a su ritmo) y suelta una piedra en cada vuelta de su cadencia
+        ponerPostura(g, b.tropaId, rodilla, b.hace === 'combate' && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, blanco ? t * 12 + s.fase * 4 : null);
+        if (tiro && blanco) {
+          const n = Math.floor(t / tiro.cadencia + s.fase / Math.PI), antes = vuelta.get(s);
+          vuelta.set(s, n);
+          if (antes !== undefined && n !== antes) lanzarPiedra(s, b, blanco, tiro);
+        } else vuelta.delete(s);
         figuras.push(g);
       });
     }
     tropel.pintar([{ figuras }]);
+    piedras.actualizar(dt);
   }
+
+  /** Una piedra del hondero `s` del bloque `b` a `blanco`: la que acierta (tantas como en el servidor, por precisión y distancia) cae en uno
+   * de sus hombres; la que falla, en el suelo a su alrededor. */
+  function lanzarPiedra(s: Soldado, b: BloqueVisto, blanco: BloqueVisto, tiro: DeTiro): void {
+    const desde = new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y);
+    const suyos = tropas.get(blanco.id)?.soldados ?? [];
+    if (suyos.length && Math.random() < acierto(tiro, distanciaEntre(b, blanco))) {
+      const v = suyos[Math.floor(Math.random() * suyos.length)]!;
+      piedras.lanzar(desde, new THREE.Vector3(v.x, alturaDelCampo(campo, v.x, v.y) + 1.2, v.y), false);
+      return;
+    }
+    const a = Math.random() * 2 * Math.PI, r = Math.max(blanco.frente, blanco.fondo) / 2 + 1 + Math.random() * 4;
+    const x = blanco.x + Math.cos(a) * r, y = blanco.y + Math.sin(a) * r;
+    piedras.lanzar(desde, new THREE.Vector3(x, alturaDelCampo(campo, x, y), y), true);
+  }
+
+  /** El abanico de tiro de cada bloque de tiro elegido (Víctor, 2026-12-14: como en otros juegos de estrategia, relleno tenue y borde
+   * amarillo); se rehace solo si el bloque se movió o giró. */
+  function pintarAlcance(bloques: BloqueVisto[]): void {
+    const quedan = new Set<string>();
+    for (const b of bloques) {
+      const tiro = elegidos.has(b.id) && b.estado !== 'muerto' && b.estado !== 'fuera' ? deTiro(b.tropaId) : null;
+      if (!tiro) continue;
+      quedan.add(b.id);
+      let a = abanicos.get(b.id);
+      if (!a) {
+        const material = (opacidad: number) => new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, color: 0xf2d040, transparent: true, opacity: opacidad, side: THREE.DoubleSide });
+        a = { relleno: new THREE.Mesh(new THREE.BufferGeometry(), material(0.12)), raya: new THREE.Mesh(new THREE.BufferGeometry(), material(0.9)), clave: '' };
+        a.relleno.renderOrder = 9;
+        a.raya.renderOrder = 9;
+        vista.escena.add(a.relleno, a.raya);
+        abanicos.set(b.id, a);
+      }
+      const clave = `${b.x.toFixed(1)}|${b.y.toFixed(1)}|${b.rumbo.toFixed(2)}|${b.frente.toFixed(1)}|${b.fondo.toFixed(1)}`;
+      if (clave !== a.clave) {
+        const g = abanicoSobreElCampo(campo, abanico(b, tiro.alcance), 0.5);
+        a.relleno.geometry.dispose();
+        a.raya.geometry.dispose();
+        [a.relleno.geometry, a.raya.geometry, a.clave] = [g.relleno, g.raya, clave];
+      }
+    }
+    for (const [id, a] of abanicos) {
+      if (quedan.has(id)) continue;
+      for (const m of [a.relleno, a.raya]) {
+        vista.escena.remove(m);
+        m.geometry.dispose();
+        (m.material as THREE.Material).dispose();
+      }
+      abanicos.delete(id);
+    }
+  }
+
 
   /** Las casitas de los suministros, con el tejado del color de su dueño (blanco si es de nadie). */
   function pintarSuministros(): void {
@@ -558,14 +674,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     $('.bt-cima').innerHTML = htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, carroElegido);
     const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
-    const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id))).join('');
+    const piedrasDe = (b: BloqueVisto) => { const tiro = deTiro(b.tropaId); return tiro ? { quedan: Math.ceil(municion.de(b, tiro)), de: tiro.municion } : null; };
+    const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b))).join('');
     rehacer($('.bc-cartas'), cartas);
     const primero = tuyos.find((b) => elegidos.has(b.id));
     const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo);
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
     detalle.hidden = !primero;
-    if (primero) detalle.innerHTML = htmlDetalle(primero, delTicket.get(primero.id), enCombate);
+    if (primero) detalle.innerHTML = htmlDetalle(primero, delTicket.get(primero.id), enCombate, piedrasDe(primero));
     const muertes = $('.bt-muertes');
     muertes.hidden = !enCombate;
     muertes.querySelector('b')!.textContent = String(tuyos.reduce((n, b) => n + b.abatidos, 0));

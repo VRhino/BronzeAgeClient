@@ -23,19 +23,25 @@ const ESTADO: Record<BloqueVisto['estado'], [string, string, string]> = {
 /** De una escuadra tuya, lo que trae el ticket y no el paso: su nivel y su experiencia acumulada. */
 export interface DelTicket { nivel: number; experiencia: number }
 
+/** De una escuadra de tiro, las piedras (o flechas) que le quedan a cada hombre, enteras, de las que llevaba. */
+export interface Piedras { quedan: number; de: number }
+
+const SIN_PIEDRAS = '<i class="bc-est sinpiedras" title="Sin munición: ya no puede disparar">∅</i>';
+
 const sinEmpezar = (f: Fase) => f === 'esperando' || f === 'preparacion';
 
 /** La carta de una escuadra tuya: encima ★ si va tu héroe, su formación, lo que hace y su moral si no está firme; los soldados con su
  * barra, el cuadro de rareza con el icono, la moral y el nivel. La elegida sube con borde de oro; la que huye, roja; la caída, gris. */
-export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined): string {
+export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined, piedras: Piedras | null = null): string {
   const [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace], viva = b.estado !== 'muerto' && b.estado !== 'fuera';
-  const encima = [b.heroe ? '<i class="bc-heroe" title="Va tu héroe">★</i>' : '', viva ? `<i title="${nombreDeFormacion(b.formacion)}">${iconoDeFormacion(b.formacion)}</i>` : '', hi && viva ? `<i class="bc-hace" title="${ht}">${hi}</i>` : '', ei ? `<i class="bc-est ${ec}" title="${et}">${ei}</i>` : ''].join('');
+  const encima = [b.heroe ? '<i class="bc-heroe" title="Va tu héroe">★</i>' : '', viva ? `<i title="${nombreDeFormacion(b.formacion)}">${iconoDeFormacion(b.formacion)}</i>` : '', hi && viva ? `<i class="bc-hace" title="${ht}">${hi}</i>` : '', ei ? `<i class="bc-est ${ec}" title="${et}">${ei}</i>` : '', piedras?.quedan === 0 && viva ? SIN_PIEDRAS : ''].join('');
   const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
   return `<button class="bc-carta${elegida ? ' elegida' : ''}${ec ? ` ${ec}` : ''}" type="button" data-bloque="${escapar(b.id)}" title="${escapar(b.nombre)}: ${et}${b.sinFuerza ? ', sin soldados: solo puede retirarse' : ''}">
     <span class="bc-encima">${encima}</span>
     <span class="bc-cifra"><b>${b.soldados}</b><span class="bc-barra"><i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></span>
     ${tropaConColor(b.tropaId, { lado: 58 })}
     <span class="bc-moral${moral}" title="Moral ${b.moral}"><i style="width:${b.moral}%"></i></span>
+    ${piedras ? `<span class="bc-municion" title="Munición: ${piedras.quedan} de ${piedras.de} por hombre"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span>` : ''}
     ${t ? `<span class="bc-nivel" title="Nivel ${t.nivel}">${t.nivel}</span>` : ''}
   </button>`;
 }
@@ -60,7 +66,7 @@ export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, ca
 
 /** El detalle de la escuadra elegida: nombre y tier, lo que hace, soldados, moral, abatidos, formación, nivel y experiencia, y la ficha de
  * combate del catálogo (la del árbol de reclutamiento). */
-export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate: boolean): string {
+export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate: boolean, piedras: Piedras | null = null): string {
   const tropa = tropasReclutables()?.find((x) => x.id === b.tropaId), [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace];
   const progreso = t ? progresoDeEscuadra({ nivel: t.nivel, experiencia: t.experiencia }) : null;
   const ahora = enCombate && (ei || hi) ? `<div class="bd-ahora">${ei ? `<i class="bc-est ${ec}">${ei}</i> ${et}` : ''}${ei && hi ? ' · ' : ''}${hi ? `<i class="bc-hace">${hi}</i> ${ht}` : ''}</div>` : '';
@@ -70,6 +76,7 @@ export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate:
     <div class="bd-filas">
       <div><span>Soldados</span><b>${b.soldados} de ${b.iniciales}</b><span class="bd-barra"><i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></div>
       <div><span>Moral</span><b>${b.moral} · ${ESTADO[b.estado][1].split(':')[0]!.toLowerCase()}</b><span class="bd-barra moral${moral}"><i style="width:${b.moral}%"></i></span></div>
+      ${piedras ? `<div><span>Munición</span><b>${piedras.quedan} de ${piedras.de}</b><span class="bd-barra municion"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span></div>` : ''}
       ${enCombate ? `<div class="bd-abat"><span>Abatidos</span><b>${calavera(16)} ${b.abatidos}</b></div>` : ''}
       <div><span>Formación</span><b>${nombreDeFormacion(b.formacion)}</b></div>
       ${t ? `<div><span>Nivel ${t.nivel}</span><b>${progreso ? `${progreso.lleva}/${progreso.pide}` : 'el tope'}</b>${progreso ? `<span class="bd-barra xp"><i style="width:${progreso.pct}%"></i></span>` : ''}</div>` : ''}
