@@ -95,8 +95,11 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
     }
   } else if (batalla.banderas?.length) {
     const otro: Lado = lado === 'atacante' ? 'defensor' : 'atacante', suyas = batalla.banderas.filter((f) => f.de === lado);
+    // contra rebeldes que ya solo tienen tiradores, el defensor no guarda nada: todos salen a por ellos (Víctor, 2026-12-14)
+    const rebeldes = batalla.bloques.filter((e) => e.lado === otro && activo(e) && e.id.startsWith('rebeldes-'));
+    const soloTiradores = lado === 'defensor' && rebeldes.length > 0 && rebeldes.every((e) => esDeTiro(e.tropa));
     // una escuadra en Guardia en cada bandera suya (el atacante deja libre al menos una, que ataque), la más cercana a ella
-    for (const f of suyas) {
+    for (const f of soloTiradores ? [] : suyas) {
       if (libres.length <= (lado === 'atacante' ? 1 : 0)) break;
       const b = mejorPor(libres, (x) => mide(x, f))!;
       libres.splice(libres.indexOf(b), 1);
@@ -106,9 +109,10 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
       const objetivos = batalla.banderas.filter((f) => f.de === otro && f.dueno !== lado && !bloqueada(batalla.banderas!, f));
       if (objetivos.length) for (const b of libres) tareas.set(b, aOtra(b, objetivos));
     } else {
-      // la reserva acude a la bandera que le toman o ha perdido; sin ninguna, espera y reacciona a `REGLAS.radioIa`
+      // la reserva acude a la bandera que le toman o ha perdido; sin ninguna, espera y reacciona a `REGLAS.radioIa`, o contra los rebeldes sale a
+      // por los que quedan (Víctor, 2026-12-14)
       const tomadas = suyas.filter((f) => f.tomando === otro || f.disputado || f.dueno !== lado);
-      for (const b of libres) tareas.set(b, tomadas.length ? aOtra(b, tomadas) : { radio: REGLAS.radioIa });
+      for (const b of libres) tareas.set(b, tomadas.length ? aOtra(b, tomadas) : rebeldes.length ? LIBRE : { radio: REGLAS.radioIa });
     }
   }
   return tareas;

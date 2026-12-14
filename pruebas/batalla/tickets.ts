@@ -27,7 +27,7 @@ export const heroe = (heroeId: string, nombre: string, clase: string, tropas: [s
 const INICIALES: [string, number][] = [['granjeros', 30], ['lenadores', 30], ['mineros', 30], ['milicia_lanceros', 25], ['honderos', 20]];
 const tu = () => heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['exploradores_caballo', 10]]);
 const rival = () => heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]]);
-/** Sin nadie: los bandidos que pone el servidor, o los rebeldes de poder fijo del motor. */
+/** Sin nadie: los bandidos o los rebeldes que pone el servidor (los de un levantamiento o una retoma, aún no). */
 const vacio = (): Bando => ({});
 /** La guarnición estándar del motor: una escuadra sin héroe de 30 mineros. */
 const guarnicion = () => [escuadra(undefined, 1, 'mineros', 30)];
@@ -35,7 +35,7 @@ const carros = (prefijo: string, n: number) => Array.from({ length: n }, (_, i) 
 
 export interface Mesa {
   nombre: string;
-  /** ¿La juega ya el servidor de batallas? Los rebeldes de poder fijo no los pone: su bando sale vacío y la batalla acaba al empezar. */
+  /** ¿La juega ya el servidor de batallas? Los rebeldes de un levantamiento o una retoma aún no los pone: su bando sale vacío y la batalla acaba al empezar. */
   jugable: boolean;
   contexto: Contexto;
   atacante: () => Bando;
@@ -93,12 +93,12 @@ export const MESAS: Record<string, Mesa> = {
     atacante: vacio, defensor: () => ({ participantes: [tu()] }),
   },
   'intento-ocupacion': {
-    nombre: 'Intento de ocupación (sin rebeldes aún)', jugable: false,
+    nombre: 'Intento de ocupación (atacan los rebeldes)', jugable: true,
     contexto: { case: 'intentoOcupacion', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, nivelPlaza: 2, gravedad: 2, punto, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, recurso: 'cobre' } } },
     atacante: vacio, defensor: () => ({ participantes: [tu()], escuadrasSinHeroe: guarnicion() }),
   },
   'contra-rebeldes': {
-    nombre: 'Contra rebeldes (sin rebeldes aún)', jugable: false,
+    nombre: 'Recuperación (defienden los rebeldes)', jugable: true,
     contexto: { case: 'contraRebeldes', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 2, nivelPlaza: 2, gravedad: 2, punto, recuperacion: true, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 2, recurso: 'trigo', cultivo: 'trigo' } } },
     atacante: () => ({ participantes: [tu()] }), defensor: vacio,
   },

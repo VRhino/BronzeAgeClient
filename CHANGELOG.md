@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.8] — 2026-12-14 · Batallas de pueblo: el defensor sale a por los rebeldes · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En la ocupación, cuando tus banderas no corren peligro, las escuadras de reserva que lleva el ordenador salen a por los rebeldes que quedan. Si a los rebeldes solo les quedan arqueros u honderos, salen todas a por ellos, así que la batalla acaba con los rebeldes vencidos en vez de por tiempo.
+
+`servidor-batalla/ia.ts` (`repartir`): contra bloques `rebeldes-`, la reserva del defensor sin banderas en peligro va libre, y sin rebeldes de cuerpo a cuerpo no deja Guardia. `pruebas/batallaIaFin.test.ts`
+ya no deja pasar el plazo en la ocupación (acaba por aniquilación). Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.8.
+
 ## [0.268.7] — 2026-12-14 · Batallas de pueblo: la cerca y las empalizadas no se cruzan, y las escuadras pasan en columna · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:
@@ -12,6 +20,21 @@ Novedades:
 `estampar` marca la cerca y las empalizadas como lo que no se pisa (`SUELO` se queda en libre y no se pisa); fuera `FRENA` y el freno de `reglas.ts`, y `enRecta` dice si la recta se ve
 libre. `porElPaso` (`reglas.ts`): al andar, las columnas que caben en el paso (`Bloque.estrecho` guarda las de antes), sin `cambiando`. Pruebas en `pruebas/batallaPueblo.test.ts`: desde cada placa y cada campamento se llega al centro, y un bloque que entra por una esquina rodea hasta la entrada sin pisar la cerca; una escuadra en línea pasa en columna por una calle y sale con su frente, también si se para a la salida.
 Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.1 y §3.10.
+
+## [0.268.6] — 2026-12-14 · Batallas de pueblo: la bandera del centro, las bases y los rebeldes · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En las batallas de pueblo hay una bandera en el centro del pueblo que al empezar no es de nadie, y cada bando tiene su base delante de su campamento.
+- La base enemiga solo se puede tomar mientras tengas el centro. Si te lo quitan, la base vuelve a cerrarse y pierdes lo que llevabas tomado.
+- Saqueo de un pueblo: gana quien toma la base del otro. Si se acaba el tiempo, gana quien defiende.
+- Ocupación: los rebeldes atacan el pueblo y van a por el centro y después a por tu base. Ganan si toman las dos y pierden si caen todos. Si aguantas hasta el final, ganas.
+- Recuperación: los rebeldes defienden el centro y su base. Para ganar tienes que tomar las dos antes de que se acabe el tiempo.
+- Cuanto más grave es la revuelta, mejores son las tropas de los rebeldes.
+
+`servidor-batalla/batalla.ts`: las banderas y los suministros de un pueblo salen de su trazado (`trazadoDelTicket`); `rebeldesDeLaBatalla` y `escuadrasRebeldes` componen los rebeldes con el poder
+fijo de `ORDEN_PUBLICO.rebeldes.poder` (`DatosDeBatalla.rebeldes`, con `shortcut` si `/v1/datos` no lo trae), y `resolverConNumeros` lo cuenta. `reglas.ts`: `Bandera.centro`, dueño `null`
+y `bloqueada` con el centro. Protocolo: `BanderaVisto.centro` y dueño `null`. El cliente pinta la del centro blanca mientras no es de nadie (campo, minimapa y cima) y los avisos de las bases
+dicen de quién son. Las mesas de ocupación y recuperación ya se juegan. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.10 y §3.12; pruebas en `pruebas/batallaPuebloBanderas.test.ts`.
 
 ## [0.268.5] — 2026-12-14 · Batallas de pueblo: el pueblo en el campo, y las escuadras rodean lo que no se pisa · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 

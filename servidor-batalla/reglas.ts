@@ -187,11 +187,13 @@ export interface Suministro {
 }
 
 /** Una bandera: como un suministro, pero sin curar nada y con su toma de 60 s. La base de un bando (`base`) decide la batalla; la del defensor
- * está `bloqueada` (no se toma, y lo tomado se pierde) mientras el defensor conserve alguna de sus otras banderas. */
-export interface Bandera extends Omit<Suministro, 'dueno'> {
-  dueno: Lado;
+ * está `bloqueada` (no se toma, y lo tomado se pierde) mientras el defensor conserve alguna de sus otras banderas. En un pueblo (Víctor,
+ * 2026-12-14) hay una bandera del `centro`, que empieza de nadie (su `de` es el defensor, en cuyo pueblo está), y la base de cada bando solo
+ * la puede tomar el otro mientras tenga el centro. */
+export interface Bandera extends Suministro {
   base: boolean;
   bloqueada: boolean;
+  centro?: boolean;
 }
 
 /** ¿Se puede pisar (x, y)? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
@@ -910,8 +912,13 @@ function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
   }
 }
 
-/** ¿Está bloqueada `f`? Lo está la base de un bando mientras ese bando conserve alguna de sus otras banderas. */
-export const bloqueada = (banderas: Bandera[], f: Bandera) => f.base && banderas.some((o) => o.de === f.de && !o.base && o.dueno === f.de);
+/** ¿Está bloqueada `f`? Lo está la base de un bando mientras ese bando conserve alguna de sus otras banderas; en un pueblo, mientras el otro
+ * bando no tenga el centro. */
+export function bloqueada(banderas: Bandera[], f: Bandera): boolean {
+  const centro = banderas.find((o) => o.centro);
+  if (centro) return f.base && centro.dueno !== otroLado(f.de);
+  return f.base && banderas.some((o) => o.de === f.de && !o.base && o.dueno === f.de);
+}
 
 /** Un paso de una bandera: la base del defensor, mientras conserve otra bandera, está bloqueada (no se toma, y lo que llevara tomado se pierde);
  * las demás, como un suministro de toma lenta. */

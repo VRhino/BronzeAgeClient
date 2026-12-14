@@ -120,10 +120,11 @@ function htmlCarroCima(c: CarroVisto, lado: Lado, elegido: boolean): string {
     + `${c.asegurado ? '<b class="sello">✓</b>' : ''}${cambio ? `<em class="robo ${ganado ? 'gana' : 'pierde'}">${ganado ? 'robado' : 'perdido'}</em>` : ''}</span>`;
 }
 
-/** Una bandera en la cima: del color de quien la tiene; con su letra (★ la base) y un candado si la base aún no se puede tomar. */
+/** Una bandera en la cima: del color de quien la tiene (blanca, de nadie); con su letra (★ la base, ◆ la del centro de un pueblo) y un candado si
+ * la base aún no se puede tomar. */
 function htmlBanderaCima(b: BanderaVisto, lado: Lado): string {
-  return `<span class="bt-carro bt-bandera ${b.dueno === lado ? 'a' : 'd'}${b.bloqueada ? ' bloqueada' : ''}" title="${nombreDeLaBandera(b, lado)}${b.bloqueada ? ': bloqueada hasta que caigan las otras banderas' : ''}">`
-    + `<svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><path d="M7 23V1" stroke="#c99a52" stroke-width="1.6"/><path d="M7 2h20l-4 5.5 4 5.5H7z" class="bandera"/><text x="15" y="10.5" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">${b.base ? '★' : b.id.slice(-1)}</text></svg>`
+  return `<span class="bt-carro bt-bandera ${b.dueno === lado ? 'a' : b.dueno ? 'd' : 'n'}${b.bloqueada ? ' bloqueada' : ''}" title="${nombreDeLaBandera(b, lado)}${b.bloqueada ? ': aún no se puede tomar' : ''}">`
+    + `<svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><path d="M7 23V1" stroke="#c99a52" stroke-width="1.6"/><path d="M7 2h20l-4 5.5 4 5.5H7z" class="bandera"/><text x="15" y="10.5" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">${b.base ? '★' : b.centro ? '◆' : b.id.slice(-1)}</text></svg>`
     + `${b.bloqueada ? '<b class="sello">🔒</b>' : ''}</span>`;
 }
 
@@ -150,7 +151,9 @@ export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: numbe
     <span class="bt-cuenta"><b class="a">${tienes}</b><small>tienes · tienen</small><b class="d">${total - tienes}</b></span>
     <span class="bt-grupo"><small>${suyas}</small><span>${suyos.join('')}</span></span></div>`;
   const carros = cs.length ? grupos('Tus carros', 'Los suyos', cs.filter((c) => c.de === lado).map((c) => htmlCarroCima(c, lado, c.id === carroElegido)), cs.filter((c) => c.de !== lado).map((c) => htmlCarroCima(c, lado, false)), cs.filter((c) => (c.asegurado ?? c.dueno) === lado).length, cs.length) : '';
-  const banderas = bs.length ? grupos('Tus banderas', 'Las suyas', bs.filter((b) => b.de === lado).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.de !== lado).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.dueno === lado).length, bs.length) : '';
+  // la del centro de un pueblo, con las de quien la tiene (de nadie, con las suyas)
+  const tuya = (b: BanderaVisto) => (b.centro ? b.dueno === lado : b.de === lado);
+  const banderas = bs.length ? grupos('Tus banderas', 'Las suyas', bs.filter(tuya).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !tuya(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.dueno === lado).length, bs.length) : '';
   const tomasBanderas = bs.filter((b) => b.disputado || b.tomando).map((b) => {
     const [texto, clase, cifra] = b.disputado ? [`Se lucha por ${nombreDeLaBandera(b, lado)}`, 'lucha', '⚔'] : [b.tomando === lado ? `Tomas ${nombreDeLaBandera(b, lado)}` : `El enemigo toma ${nombreDeLaBandera(b, lado)}`, b.tomando === lado ? 'mia' : 'suya', `${b.progreso} %`];
     return `<div class="bt-toma ${clase}"><span>${texto}</span><span class="bt-toma-barra"><i style="width:${b.progreso}%"></i></span><b>${cifra}</b></div>`;

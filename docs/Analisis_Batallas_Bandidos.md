@@ -422,7 +422,8 @@ sin fuerza que solo puede retirarse.
   - **El plan del bando.** Con **banderas**: cada bando deja una escuadra de cuerpo a cuerpo en Guardia en cada bandera suya (la más cercana a ella; el
     atacante, que solo tiene la base, deja siempre al menos una libre para atacar). El atacante va a por la bandera del defensor sin tomar y sin
     bloquear más cercana, y a por la base en cuanto se desbloquea. La reserva del defensor acude a la bandera que le toman o ha perdido, y si no hay
-    ninguna, espera y reacciona a 40 m. Con **carros** (caravana y saqueo): quien tiene carros escolta el más cercano, en Guardia y atacando a quien lo
+    ninguna, espera y reacciona a 40 m; contra **rebeldes** (ocupación), sale a por los que quedan, y cuando a los rebeldes solo les quedan
+    tiradores, salen también los de la Guardia, para acabar aniquilándolos (cliente 0.268.8, Víctor 2026-12-14). Con **carros** (caravana y saqueo): quien tiene carros escolta el más cercano, en Guardia y atacando a quien lo
     toma; quien no los tiene, o los asalta, va a por los carros del otro. La IA no mueve carros: los de un bando sin humanos los lleva solo el motor
     (§3.10.1). En **campo abierto** y en lo que quede sin tarea, a por el enemigo más cercano.
   - **Cuerpo a cuerpo:** va delante de sus tiradores; ataca andando y, a menos de 40 m del enemigo, corriendo (carga); acude a quien ataca a sus tiradores
@@ -464,7 +465,7 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 2 | **Columna contra columna** | Humanos en los dos bandos y varios por bando, cada uno con su token; los mercenarios con su comandante | Aniquilación; el tiempo, para el defensor |
 | 3 | **Caravana** (disputa, aguante y emboscada de bandidos) | La batalla de carros (§3.10.1): cada bando lleva carros a su círculo de llegada y los asegura; se roban como banderas que se mueven. El resultado lleva un objetivo por carro (`car-N:i`) con el bando que se lo queda | Rendición o aniquilación; todos los carros asegurados o el tiempo, empate (§3.10.1) |
 | 3 | **Saqueo de caravana** (`saqueo_caravana`, motor del 2026-12-13) | La misma batalla de carros, con los bandidos de la plantilla de su nivel en el bando **atacante** (el ticket lo trae vacío). Los carros que se quedan los bandidos, el motor los destruye | Aniquilación; el tiempo, para el defensor. **Sin empate ni rendición**: los carros asegurados se quedan con su bando, pero no acaban la batalla |
-| 3 | **Saqueo de pueblo**, **intento de ocupación** y **contra rebeldes** (cliente 0.268.5) | El pueblo en el campo llano (el ticket trae su tipo, nivel, recurso y cultivo desde el contrato 0.73.0; `src/batalla/campo/pueblo.ts`, el mismo trazado en el servidor y en el navegador, con el azar del `pueblo_id`): casas que no se pisan, una cerca con cuatro entradas que no se cruza (§3.1), los campos de la aldea según su cultivo o la extracción del extractor, y a las afueras, detrás de la placa de cada bando, su campamento con empalizada, con su bandera delante y otra en el centro del pueblo (sitios ya trazados; sus reglas, en la tanda siguiente). Defiende el saqueo la guarnición de serie de 30 mineros, como en el motor | Aniquilación; el tiempo, para el defensor |
+| 3 | **Saqueo de pueblo**, **intento de ocupación** y **contra rebeldes** (cliente 0.268.5; banderas y rebeldes, 0.268.6; cerca sólida y columna, 0.268.7) | El pueblo en el campo llano (el ticket trae su tipo, nivel, recurso y cultivo desde el contrato 0.73.0; `src/batalla/campo/pueblo.ts`, el mismo trazado en el servidor y en el navegador, con el azar del `pueblo_id`): casas que no se pisan, una cerca con cuatro entradas que no se cruza (§3.1), los campos de la aldea según su cultivo o la extracción del extractor, y a las afueras, detrás de la placa de cada bando, su campamento con empalizada, con su bandera delante y otra en el centro del pueblo (§3.12). Defiende el saqueo la guarnición de serie de 30 mineros, como en el motor; los rebeldes de la ocupación y la recuperación los pone el servidor (§3.12) | La base enemiga con el centro (§3.12) o aniquilación; el tiempo, para el defensor |
 | 3 | **Avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ella). **No hay trazado por etapa** | Aniquilación; el tiempo, para el defensor |
 | 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. El defensor tiene las banderas A y B y su base C (§3.12), que sustituyen a la plaza central | La bandera base del otro bando (§3.12), aniquilación o el tiempo, para el defensor |
 
@@ -779,8 +780,23 @@ con su sitio y el de su suministro, en metros desde su placa hacia el enemigo y 
 | Tipo (`case` del ticket) | Defensor | Atacante |
 |---|---|---|
 | `asedio`, `retoma` | Banderas A y B, base C | Base |
-| `saqueoPueblo`, `avanzada`, `intentoOcupacion`, `contraRebeldes`, `levantamiento` | Bandera A, base B | Base |
+| `avanzada`, `levantamiento` (y los de un pueblo si el ticket no dice cómo es) | Bandera A, base B | Base |
+| `saqueoPueblo` (con el pueblo del ticket) | Bandera del **centro** (de nadie) y su base | Base |
+| `intentoOcupacion`, `contraRebeldes` (con el pueblo del ticket) | Bandera del **centro** (de nadie) y su base | Ninguna |
 | `campoAbierto`, `campamentoBandidos`, `caravana`, `saqueoCaravana` | Sin banderas | Sin banderas |
+
+**En un pueblo** (cliente 0.268.6, Víctor 2026-12-14), las banderas salen del trazado (§3.10), no de la tabla: la del **centro** del pueblo
+empieza **de nadie** (blanca), la base de cada bando está delante de su campamento y su suministro, dentro. La base de un bando **solo la
+puede tomar el otro mientras tenga el centro**; si lo pierde, se vuelve a bloquear y lo que llevara tomado vuelve a 0 (`bloqueada`).
+- **Saqueo** (Facción contra Facción): centro y una base por bando. Gana quien toma la base del otro; con el tiempo, el defensor.
+- **Ocupación** (`intentoOcupacion`, atacan los rebeldes): centro y la base del defensor. Los rebeldes van a por el centro y luego a por la
+  base: ganan con las dos; pierden si mueren todos; con el tiempo, gana el defensor.
+- **Recuperación** (`contraRebeldes`, con `recuperacion` o sin ella, defienden los rebeldes): centro y la base de los rebeldes, que las
+  defienden. Ganan los atacantes con las dos; con el tiempo, los rebeldes.
+- **Los rebeldes** los pone el servidor cuando su bando viene vacío (`rebeldesDeLaBatalla`): el poder fijo del motor por gravedad
+  (`ORDEN_PUBLICO.rebeldes.poder`: 200, 250, 300 y 400 frente a un pueblo o aldea; 300, 375, 450 y 600 frente a una atalaya), con tropas de
+  tier gravedad + 1 (de 2 a 5): dos tercios de la primera de a pie de cuerpo a cuerpo de ese tier y un tercio de la primera de tiro, en
+  escuadras de como mucho 30 (`escuadrasRebeldes`). No van en el resultado (como los bandidos) y, sin humanos, cuentan con su poder fijo.
 
 El servidor manda las banderas en cada paso (`Paso.banderas`: dueño, lo tomado, quién la toma, disputada, base y bloqueada). El cliente las
 pinta en el campo, en el minimapa (aro del color de su dueño con su bandera, estrella si es la base, gris y a rayas si está bloqueada, y un
