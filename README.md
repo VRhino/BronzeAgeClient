@@ -109,6 +109,22 @@ la tuya (el motor deja una sola sesión por cuenta y cerraría tu partida), se e
 ids y la posición de tu primer ejército, en milésimas) y debajo sale lo que contestó el motor. La forma de cada orden está en
 `Docs/Mechanics/Comandos_Parametros.md` del motor. **F3** abre el de rendimiento.
 
+### Mesa de batalla (la interfaz de dentro de una batalla, sin partida)
+
+```powershell
+npm run mesa-batalla
+```
+
+Abre `http://localhost:5174/pruebas/batalla/` con una batalla viva y jugable contra la IA, sin motor, lanzador ni cuenta: el plugin
+`mesaBatalla` de `vite.config.ts` arranca dentro de Vite el servidor de batallas de este repo (`servidor-batalla/`) y hace de relé con un
+ticket de muestra (`pruebas/batalla/tickets.ts`, el `BattleTicket` del contrato, con tropas de `pruebas/plaza/datos.json`). `?tipo=` (o el
+selector de abajo a la izquierda) elige el ticket: `campamento`, `campo-abierto`, `caravana`, `asedio`, `saqueo-pueblo`, `avanzada`,
+`saqueo-caravana`, `intento-ocupacion`, `contra-rebeldes`, `levantamiento` y `retoma`. Cada carga abre una batalla nueva, también la recarga
+de Vite al guardar un fichero de la interfaz (`src/batalla/`); un cambio en `servidor-batalla/` vale desde la siguiente.
+
+Todo sale en campo llano. El asedio no tiene murallas, y en los cuatro de rebeldes (intento de ocupación, contra rebeldes, levantamiento y
+retoma) el servidor de batallas aún no pone a los rebeldes de poder fijo: su bando sale vacío y la batalla se gana al empezar.
+
 ### Batallas en local
 
 Las batallas se juegan en el servidor de batallas de este repo (`servidor-batalla/`), con el motor y su lanzador en local. Hacen falta

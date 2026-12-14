@@ -826,6 +826,7 @@ versión en un campo `v`.
 | El lector del ticket real y el campo llano | (nuevo) | `src/batalla/campo/ticket.ts` | El cliente y el servidor de batallas |
 | El pintado del campo | la clase `Vista3D` de `pruebas/campo3d/banco.ts` | `src/batalla/vistaCampo.ts` | El cliente y la mesa |
 | La mesa (la fase del mundo, el panel y las cifras) | `pruebas/campo3d/banco.ts` | se queda, importando de `src/batalla/` | La calibración |
+| La mesa de batalla: la vista de dentro con un ticket de muestra (2026-12-14) | (nuevo) | `pruebas/batalla/` (`npm run mesa-batalla`, README) | La interfaz de la batalla |
 
 El servidor de batallas importa de `src/batalla/campo/` y nunca de la vista, así que no arrastra three.js por el pintado. Pero hay un
 detalle que comprobar en la fase 0: el generador importa `chaikin` de `src/mundo3d/lineas.ts` y `probabilidades` y `TIPOS_DE_MATA` de

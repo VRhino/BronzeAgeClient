@@ -33,9 +33,37 @@ function bancoMundo3d(): Plugin {
   };
 }
 
+/** Solo en desarrollo, para la mesa de batalla (`pruebas/batalla/`, `npm run mesa-batalla`): `/__mesa/abrir?tipo=…` abre una batalla con el
+ * ticket de muestra en el servidor de batallas de este repo, que corre dentro de Vite (`pruebas/batalla/rele.ts`). Si cambia algo de
+ * `servidor-batalla/`, la próxima batalla sale de un servidor nuevo, con el código nuevo. */
+function mesaBatalla(): Plugin {
+  let actual: { mod: unknown; servidor: Promise<{ puerto: number; cerrar: () => Promise<void> }> } | null = null;
+  return {
+    name: 'mesa-batalla',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__mesa/abrir', async (req, res) => {
+        try {
+          const mod = (await server.ssrLoadModule('/pruebas/batalla/rele.ts')) as typeof import('./pruebas/batalla/rele');
+          if (actual?.mod !== mod) {
+            void actual?.servidor.then((s) => s.cerrar());
+            actual = { mod, servidor: mod.arrancar() };
+          }
+          const tipo = new URL(req.url ?? '', 'http://mesa').searchParams.get('tipo') ?? '';
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(await mod.abrir((await actual.servidor).puerto, tipo)));
+        } catch (e) {
+          res.statusCode = 500;
+          res.end(e instanceof Error ? e.message : String(e));
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig({
   root: '.',
-  plugins: [bancoMundo3d()],
+  plugins: [bancoMundo3d(), mesaBatalla()],
   server: {
     port: 5174,
   },

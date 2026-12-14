@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.267.0] — 2026-12-14 · Mesa de batalla: la batalla por dentro sin partida · motor 4436f43 (main, contrato 0.69.0)
+
+Novedades:
+- Para quien hace el juego: ahora se puede abrir una batalla de cada tipo al momento, sin montar una partida, para ir mejorando cómo se ve y se maneja la batalla. Para el jugador no cambia nada.
+
+`npm run mesa-batalla` abre `pruebas/batalla/`: el plugin `mesaBatalla` de `vite.config.ts` arranca dentro de Vite el servidor de batallas
+(`pruebas/batalla/rele.ts`, que hace de relé como `batallaDosJugadores.test.ts`) y la página abre `src/batalla/vista.ts` con su token. Once tickets
+de muestra del contrato, uno por contexto (`pruebas/batalla/tickets.ts`, `?tipo=`), con tropas y clases de héroe del juego. Los cuatro de rebeldes
+abren pero no se juegan: el servidor de batallas no pone a los rebeldes de poder fijo. `pruebas/mesaBatalla.test.ts` abre cada uno y entra.
+
 ## [0.266.3] — 2026-12-14 · Fronteras en greca, la barra abre cada pestaña y la sombra de arriba en su sitio · motor 4436f43 (main, contrato 0.69.0)
 
 Novedades:

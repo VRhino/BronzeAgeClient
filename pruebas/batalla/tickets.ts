@@ -1,0 +1,115 @@
+// Los tickets de muestra de la mesa de batalla (`npm run mesa-batalla`): uno por cada contexto del `BattleTicket` del contrato
+// (`proto/bronzeage/v1/battle.proto` del motor), con héroes de las clases del juego y escuadras de `TROPAS_RECLUTABLES` (los datos de
+// `pruebas/plaza/datos.json`). El héroe que llevas es siempre `yo`; los demás los lleva la IA del servidor de batallas.
+// shortcut: todos en campo llano (sin recorte del mundo); con un recorte de muestra del mundo real (como la mesa `campo3d`), el relieve de verdad
+import { create, type MessageInitShape } from '@bufbuild/protobuf';
+import { BattleTicketSchema, ClaseCaravana, LadoId, ModalidadCaravana, TipoEstructuraOcupable, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+
+type Init = MessageInitShape<typeof BattleTicketSchema>;
+type Bando = NonNullable<Init['atacante']>;
+type Contexto = NonNullable<NonNullable<Init['contextoEstrategico']>['tipo']>;
+
+/** El héroe que llevas en la mesa. */
+export const YO = 'yo';
+const FORMACIONES = ['reposo', 'linea', 'columna', 'dispersa', 'muro_escudos', 'testudo', 'cuadro', 'cuna'];
+const punto = { x: 50_000n, y: 50_000n };
+
+const escuadra = (heroeId: string | undefined, n: number, tropaId: string, efectivos: number) =>
+  ({ squadId: `${heroeId ?? 'guarnicion'}-${n}`, heroeId, tropaId, efectivosAutorizados: efectivos, nivel: 1, moral: 100n, formacion: 'linea', formacionesPermitidas: FORMACIONES });
+
+/** Un héroe con su columna: `tropas` son [tropa, efectivos] de cada escuadra. */
+const heroe = (heroeId: string, nombre: string, clase: string, tropas: [string, number][], extra: { esBot?: boolean; comandanteId?: string } = {}) => ({
+  heroeId, esBot: extra.esBot ?? heroeId !== YO, comandanteId: extra.comandanteId,
+  heroe: { displayName: nombre, classDefinitionId: clase, nivel: 5 },
+  escuadras: tropas.map(([t, e], i) => escuadra(heroeId, i + 1, t, e)),
+});
+
+const tu = () => heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['exploradores_caballo', 10]]);
+const rival = () => heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]]);
+/** Sin nadie: los bandidos que pone el servidor, o los rebeldes de poder fijo del motor. */
+const vacio = (): Bando => ({});
+const carros = (prefijo: string, n: number) => Array.from({ length: n }, (_, i) => ({ carroId: `${prefijo}-${i + 1}` }));
+
+export interface Mesa {
+  nombre: string;
+  /** ¿La juega ya el servidor de batallas? Los rebeldes de poder fijo no los pone: su bando sale vacío y la batalla acaba al empezar. */
+  jugable: boolean;
+  contexto: Contexto;
+  atacante: () => Bando;
+  defensor: () => Bando;
+}
+
+export const MESAS: Record<string, Mesa> = {
+  campamento: {
+    nombre: 'Campamento de bandidos', jugable: true,
+    contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 2 } },
+    atacante: () => ({ participantes: [tu()] }), defensor: vacio,
+  },
+  'campo-abierto': {
+    nombre: 'Campo abierto', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [tu(), heroe('mercenario', 'Mercenario', 'hacha_dos_manos', [['hacheros_armados', 20]], { comandanteId: YO })] }),
+    defensor: () => ({ participantes: [rival()] }),
+  },
+  caravana: {
+    nombre: 'Caravana (carros de los dos bandos)', jugable: true,
+    contexto: { case: 'caravana', value: { caravanaId: 'caravana-d', punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [
+      { caravanaId: 'caravana-a', lado: LadoId.ATACANTE, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-a', 2) },
+      { caravanaId: 'caravana-d', lado: LadoId.DEFENSOR, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-d', 3) },
+    ] } },
+    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
+  },
+  asedio: {
+    nombre: 'Asedio (sin murallas aún)', jugable: true,
+    contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa' } },
+    atacante: () => ({ capacidadMaxima: 15, participantes: [tu()] }),
+    defensor: () => ({ capacidadMaxima: 15, participantes: [rival()], escuadrasSinHeroe: [escuadra(undefined, 1, 'milicia_lanceros', 40)] }),
+  },
+  'saqueo-pueblo': {
+    nombre: 'Saqueo de pueblo', jugable: true,
+    contexto: { case: 'saqueoPueblo', value: { puebloId: 'pueblo-mesa', punto } },
+    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ escuadrasSinHeroe: [escuadra(undefined, 1, 'milicia_lanceros', 25), escuadra(undefined, 2, 'honderos', 15)] }),
+  },
+  avanzada: {
+    nombre: 'Avanzada', jugable: true,
+    contexto: { case: 'avanzada', value: { avanzadaId: 'avanzada-mesa', etapa: 1, punto } },
+    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
+  },
+  'saqueo-caravana': {
+    nombre: 'Saqueo de caravana (bandidos)', jugable: true,
+    contexto: { case: 'saqueoCaravana', value: { campamentoId: 'campamento-mesa', nivel: 2, punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [
+      { caravanaId: 'caravana-d', lado: LadoId.DEFENSOR, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-d', 3) },
+    ] } },
+    atacante: vacio, defensor: () => ({ participantes: [tu()] }),
+  },
+  'intento-ocupacion': {
+    nombre: 'Intento de ocupación (sin rebeldes aún)', jugable: false,
+    contexto: { case: 'intentoOcupacion', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, nivelPlaza: 2, gravedad: 2, punto } },
+    atacante: vacio, defensor: () => ({ participantes: [tu()] }),
+  },
+  'contra-rebeldes': {
+    nombre: 'Contra rebeldes (sin rebeldes aún)', jugable: false,
+    contexto: { case: 'contraRebeldes', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 1, nivelPlaza: 2, gravedad: 2, punto, recuperacion: true } },
+    atacante: () => ({ participantes: [tu()] }), defensor: vacio,
+  },
+  levantamiento: {
+    nombre: 'Levantamiento (sin rebeldes aún)', jugable: false,
+    contexto: { case: 'levantamiento', value: { asentamientoId: 'plaza-mesa', nivelPlaza: 2, gravedad: 3, campamentos: [1, 2], punto } },
+    atacante: vacio, defensor: () => ({ participantes: [tu()] }),
+  },
+  retoma: {
+    nombre: 'Retoma (sin rebeldes aún)', jugable: false,
+    contexto: { case: 'retoma', value: { asentamientoId: 'plaza-mesa', nivelPlaza: 2, punto } },
+    atacante: () => ({ participantes: [tu()] }), defensor: vacio,
+  },
+};
+
+/** El ticket de la mesa `tipo`, con su `battleId`: 30 minutos, como las de verdad. */
+export function ticketDe(tipo: string, battleId: string): BattleTicket {
+  const m = MESAS[tipo];
+  if (!m) throw new Error(`no hay mesa «${tipo}»: ${Object.keys(MESAS).join(', ')}`);
+  return create(BattleTicketSchema, {
+    battleId, ticketRevision: 1, atacante: m.atacante(), defensor: m.defensor(),
+    contextoEstrategico: { tipo: m.contexto }, reglas: { duracionMaximaSegundos: 1800 },
+  });
+}

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mesa de batalla</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      #batalla { position: fixed; inset: 0; }
+      #mesa { position: fixed; left: 8px; bottom: 8px; z-index: 10; padding: 6px 8px; background: #0009; color: #fff; font: 13px sans-serif; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="batalla"></div>
+    <label id="mesa">Mesa de batalla: <select></select> <button type="button">Otra</button></label>
+    <script type="module" src="./mesa.ts"></script>
+  </body>
+</html>
