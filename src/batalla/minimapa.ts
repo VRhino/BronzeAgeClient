@@ -3,7 +3,6 @@
 import type { BloqueVisto, CarroVisto, SuministroVisto } from '../../servidor-batalla/protocolo';
 import { ZONA, zonaDelCampo, type Campo } from './campo/generador';
 
-const LADO_PX = 200;
 const COLOR_ZONA: Record<number, string> = {
   [ZONA.llano]: '#6b8a3a', [ZONA.colina]: '#8a9550', [ZONA.bosqueClaro]: '#4a7330', [ZONA.bosqueCerrado]: '#2e5222', [ZONA.arena]: '#cdb57a',
   [ZONA.somero]: '#6fa6c9', [ZONA.honda]: '#2c5d8a', [ZONA.camino]: '#9a7b4f', [ZONA.acantilado]: '#6b6b6b',
@@ -17,8 +16,9 @@ export class Minimapa {
   /** El giro del minimapa (rad): el campo se gira esto alrededor de su centro. */
   private giro = 0;
 
-  /** `alClicar` recibe el punto del campo (m) en el que se hizo clic. */
-  constructor(private readonly campo: Campo, alClicar: (p: { x: number; y: number }) => void) {
+  /** `alClicar` recibe el punto del campo (m) en el que se hizo clic; `lado`, los píxeles del lienzo (el grande del Tab, 520). */
+  constructor(private readonly campo: Campo, alClicar: (p: { x: number; y: number }) => void, private readonly lado = 200) {
+    const LADO_PX = lado;
     this.escala = LADO_PX / campo.jugable;
     for (const c of [this.lienzo, this.fondo]) [c.width, c.height] = [LADO_PX, LADO_PX];
     this.lienzo.style.cssText = `position:absolute;top:8px;right:8px;width:${LADO_PX}px;height:${LADO_PX}px;border:2px solid #0009;border-radius:4px;cursor:pointer`;
@@ -36,7 +36,7 @@ export class Minimapa {
   }
 
   private pintarFondo(): void {
-    const campo = this.campo, g = this.fondo.getContext('2d')!, imagen = g.createImageData(LADO_PX, LADO_PX);
+    const campo = this.campo, LADO_PX = this.lado, g = this.fondo.getContext('2d')!, imagen = g.createImageData(LADO_PX, LADO_PX);
     for (let j = 0; j < LADO_PX; j++) for (let i = 0; i < LADO_PX; i++) {
       const p = this.alCampo(i + 0.5, j + 0.5), hex = COLOR_ZONA[zonaDelCampo(campo, p.x, p.y)] ?? '#6b8a3a', k = 4 * (j * LADO_PX + i);
       for (let c = 0; c < 3; c++) imagen.data[k + c] = parseInt(hex.slice(1 + 2 * c, 3 + 2 * c), 16);

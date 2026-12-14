@@ -3,7 +3,7 @@
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
-import type { EstadoBloque, Lado, Razon, Rect } from './protocolo';
+import type { EstadoBloque, Hace, Lado, Razon, Rect } from './protocolo';
 
 export interface PorTipo {
   perforante: number;
@@ -92,6 +92,10 @@ export interface Bloque {
   heroe?: string;
   /** El bloque mínimo de un héroe sin soldados vivos en su columna (§3.7): no hace daño, no cuenta para ganar y solo puede retirarse. */
   sinFuerza?: boolean;
+  /** El héroe del que es la escuadra (`heroeId` del ticket); sin él, de nadie (bandidos, escolta de una caravana). */
+  de?: string;
+  /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
+  abatidos?: number;
 }
 
 export interface Batalla {
@@ -123,6 +127,8 @@ export interface Carro {
   id: string;
   x: number;
   y: number;
+  /** El bando del que salió. */
+  de: Lado;
   dueno: Lado;
   progreso: number;
   tomando: Lado | null;
@@ -429,6 +435,17 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   return paso >= d;
 }
 
+/** Lo que hace `b` ahora (los iconos de su carta): retirándose, cargando, combatiendo (trabado o disparando), a la carrera, en marcha o parado. */
+export function queHace(batalla: Batalla, b: Bloque): Hace {
+  const o = b.orden;
+  if (!enCampo(b) || b.estado === 'desbandada') return 'quieto';
+  if ('retirada' in o) return 'retirada';
+  if ((b.carga ?? 0) > 0) return 'carga';
+  if (trabados(batalla, b).length || blancoDeTiro(batalla, b)) return 'combate';
+  if ('quieto' in o) return 'quieto';
+  return o.correr ? 'carrera' : 'marcha';
+}
+
 /** Avanza la batalla `dt` segundos (el servidor lo llama cada 250 ms). */
 export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   const bs = batalla.bloques, m = REGLAS.moral;
@@ -479,12 +496,19 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
 
   // el cuerpo a cuerpo: todo a la vez, y luego las bajas
   const recibido = new Map<Bloque, number>();
+  // de quién viene lo recibido, para repartir las bajas entre quienes las hicieron
+  const autores = new Map<Bloque, Map<Bloque, number>>();
+  const dar = (a: Bloque, b: Bloque, d: number) => {
+    recibido.set(b, (recibido.get(b) ?? 0) + d);
+    const m = autores.get(b) ?? new Map<Bloque, number>();
+    autores.set(b, m.set(a, (m.get(a) ?? 0) + d));
+  };
   const pares: [Bloque, Bloque][] = [];
   for (const a of bs) {
     if (!enCampo(a)) continue;
     for (const e of trabados(batalla, a)) {
       pares.push([a, e]);
-      recibido.set(e, (recibido.get(e) ?? 0) + danoCuerpoACuerpo(a, e, dt));
+      dar(a, e, danoCuerpoACuerpo(a, e, dt));
     }
   }
   // el tiro: el que no está trabado ni andando dispara, y gasta munición
@@ -492,7 +516,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     const blanco = trabados(batalla, a).length ? null : blancoDeTiro(batalla, a);
     if (!blanco) continue;
     a.tiros = (a.tiros ?? a.tropa.combate.municion!) - dt / a.tropa.combate.cadencia;
-    recibido.set(blanco, (recibido.get(blanco) ?? 0) + danoDeTiro(a, blanco, dt));
+    dar(a, blanco, danoDeTiro(a, blanco, dt));
   }
   // el que se desengancha: los que tenía trabados le siguen dando mientras estén cerca
   for (const b of bs) {
@@ -502,7 +526,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       const d = distancia(a, b);
       if (d <= REGLAS.contacto || d > REGLAS.desenganche.alcance) continue;
       pares.push([a, b]);
-      recibido.set(b, (recibido.get(b) ?? 0) + danoCuerpoACuerpo(a, b, dt));
+      dar(a, b, danoCuerpoACuerpo(a, b, dt));
     }
   }
   const bajas = new Map<Bloque, number>();
@@ -512,6 +536,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     b.herida -= n * b.tropa.combate.vida;
     b.soldados -= n;
     bajas.set(b, n);
+    if (n > 0 && d > 0) for (const [a, x] of autores.get(b)!) a.abatidos = (a.abatidos ?? 0) + (n * x) / d;
   }
 
   // la moral (§3.6)

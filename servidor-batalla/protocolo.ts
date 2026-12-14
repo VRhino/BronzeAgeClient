@@ -32,6 +32,31 @@ export interface BloqueVisto {
   soldados: number;
   moral: number;
   estado: EstadoBloque;
+  /** La tropa (para su icono y su rareza) y los hombres con los que entró. */
+  tropaId: string;
+  iniciales: number;
+  /** El héroe del que es la escuadra (la fila del Tab); null, la de nadie: bandidos, escolta de una caravana. */
+  de: string | null;
+  /** Los enemigos que lleva abatidos. */
+  abatidos: number;
+  /** Lo que hace ahora (los iconos de encima de su carta). */
+  hace: Hace;
+}
+
+/** Lo que hace un bloque: parado, en marcha, a la carrera, combatiendo (trabado o disparando), cargando o retirándose. */
+export type Hace = 'quieto' | 'marcha' | 'carrera' | 'combate' | 'carga' | 'retirada';
+
+/** Un héroe de la batalla (las filas del Tab): `clase`, el `classDefinitionId`; `estado`, si está conectado, sin conexión (aún no entró o se
+ * cortó y le quedan segundos para volver), si salió o si lo lleva un bot; `unido`, si se unió con la batalla abierta. */
+export interface HeroeVisto {
+  id: string;
+  lado: Lado;
+  nombre: string;
+  clase: string;
+  nivel: number;
+  faccionId: string | null;
+  estado: 'conectado' | 'sin_conexion' | 'salio' | 'bot';
+  unido: boolean;
 }
 
 export interface Paso {
@@ -43,6 +68,9 @@ export interface Paso {
   /** Solo en una batalla de caravana: sus carros y, por bando, los votos de rendición y los jugadores conectados. */
   carros: CarroVisto[];
   rendicion: Record<Lado, { votos: number; conectados: number }> | null;
+  /** Los héroes de la batalla: en el campo y, después, solo en el paso en que cambian. Antes de empezar, solo los de tu bando (y los
+   * bloques, solo los tuyos y los de tus aliados: el enemigo no se ve hasta empezar). */
+  heroes?: HeroeVisto[];
 }
 
 /** Un rectángulo del campo (m): su centro, el eje de su fondo (unitario, hacia el borde de detrás de su bando), su ancho de lado a lado y
@@ -61,6 +89,8 @@ export interface CarroVisto {
   id: string;
   x: number;
   y: number;
+  /** El bando del que salió (para ver si se lo robaste o te lo robaron) y el que lo controla ahora. */
+  de: Lado;
   dueno: Lado;
   progreso: number;
   tomando: Lado | null;

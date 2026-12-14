@@ -1,5 +1,4 @@
 // La mesa de batalla (`pruebas/batalla/`): cada ticket de muestra abre una batalla en el servidor de batallas de verdad y entras con tu token.
-// Las que la mesa da por jugables tienen bloques en los dos bandos; las de rebeldes, aún no (el servidor no pone los de poder fijo).
 import { toBinary } from '@bufbuild/protobuf';
 import { afterAll, expect, test } from 'vitest';
 import WebSocket from 'ws';
@@ -29,7 +28,8 @@ test.each(Object.entries(MESAS))('la mesa «%s» abre una batalla con su ticket 
   const campo = await entrar(b.battleId, b.token);
   expect(campo.tipo).toBe(mesa.contexto.case);
   expect(campo.tuyos.length).toBeGreaterThan(0);
-  const lados = new Set(campo.bloques.map((x) => x.lado));
-  expect(lados.size === 2).toBe(mesa.jugable);
-  if (tipo === 'caravana') expect(new Set(campo.carros.map((c) => c.dueno))).toEqual(new Set(['atacante', 'defensor']));
+  // antes de empezar, del enemigo no llega nada: solo tus bloques y los de tus aliados (y en una caravana, solo tus carros)
+  expect(new Set(campo.bloques.map((x) => x.lado))).toEqual(new Set([campo.lado]));
+  expect(campo.heroes!.every((h) => h.lado === campo.lado)).toBe(true);
+  if (tipo === 'caravana') expect(new Set(campo.carros.map((c) => c.de))).toEqual(new Set([campo.lado]));
 }, 30_000);

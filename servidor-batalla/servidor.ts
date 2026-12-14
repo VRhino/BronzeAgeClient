@@ -13,11 +13,10 @@ import {
   BattleResultSchema, BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, MotivoSalida, SalidaBatallaSchema, TokensBatallaSchema,
   type BattleResult, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { campoDelTicket } from '../src/batalla/campo/ticket';
-import { ZONA } from '../src/batalla/campo/generador';
+import { hiloDeCampos } from './campoAparte';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
-import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type Lado, type Paso, type Razon } from './protocolo';
-import { desplegar, enLinea, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
+import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
+import { desplegar, enLinea, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -57,19 +56,27 @@ interface Sala {
   votos: Set<string>;
   fin: Fin | null;
   resultado: BattleResult | null;
+  /** Los últimos héroes mandados a cada bando, para mandarlos solo cuando cambian. */
+  heroesEnviados: Record<Lado, string>;
 }
 
-function visto(b: Batalla['bloques'][number]): BloqueVisto {
-  return { id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza, soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado };
+function visto(batalla: Batalla, b: Batalla['bloques'][number]): BloqueVisto {
+  return {
+    id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza,
+    soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
+  };
 }
 
-const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele) => {
-  if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(m));
+const enviar = (ws: WebSocket | null | undefined, m: DelServidor | AlRele | string) => {
+  if (ws && ws.readyState === ws.OPEN) ws.send(typeof m === 'string' ? m : JSON.stringify(m));
 };
 
 /** Arranca el servidor en `puerto` (0: uno libre). Devuelve el puerto y cómo pararlo. */
 export async function arrancarServidor(puerto: number, secreto: string, registro: (s: string) => void = console.log): Promise<{ puerto: number; cerrar: () => Promise<void> }> {
   const salas = new Map<string, Sala>();
+  const campos = hiloDeCampos();
+  /** Lo del relé de cada batalla, en orden: abrir una sala espera a su campo y lo que llega mientras va detrás. */
+  const colas = new Map<string, Promise<void>>();
 
   const ladoDe = (sala: Sala, heroe: string): Lado => participantesDe(sala.ticket, sala.incorporaciones).find((x) => x.p.heroeId === heroe)?.lado ?? 'atacante';
 
@@ -78,18 +85,30 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const lado = ladoDe(sala, heroe), l = sala.batalla.llegadas, radio = REGLAS.carro.llegada;
     const suyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe);
     return {
-      ...pasoDe(sala), tipo: sala.ticket.contextoEstrategico?.tipo.case ?? '', spawns: sala.spawns, jugable: sala.batalla.jugable, lado,
+      ...pasoDe(sala, lado), heroes: heroesDe(sala, lado), tipo: sala.ticket.contextoEstrategico?.tipo.case ?? '', spawns: sala.spawns, jugable: sala.batalla.jugable, lado,
       tuyos: suyos.map((b) => b.id), formaciones: Object.fromEntries(suyos.map((b) => [b.id, b.permitidas])), despliegue: zonaDeDespliegue(sala.batalla, lado, sala.spawns[lado]), arranques: sala.batalla.arranques ?? null,
       llegadas: l ? { atacante: { ...l.atacante, radio }, defensor: { ...l.defensor, radio } } : null, radioCarro: REGLAS.carro.radio,
     };
   }
 
-  const pasoDe = (s: Sala): Paso => ({
-    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.map(visto),
+  /** El paso que ve el bando `lado`: antes de empezar, sin nada del enemigo (ni sus bloques, ni sus carros, ni sus héroes). */
+  const pasoDe = (s: Sala, lado: Lado): Paso => ({
+    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => s.fase === 'en_curso' || s.fase === 'acabada' || b.lado === lado).map((b) => visto(s.batalla, b)),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
-    carros: (s.batalla.carros ?? []).map((c) => ({ id: c.id, x: c.x, y: c.y, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado })),
+    carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado })),
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
   });
+
+  /** Los héroes de la batalla, con su estado (las filas del Tab); antes de empezar, solo los del bando `lado`. */
+  function heroesDe(s: Sala, lado: Lado): HeroeVisto[] {
+    const unidos = new Set(s.incorporaciones.flatMap((i) => (i.participante ? [i.participante.heroeId] : [])));
+    return participantesDe(s.ticket, s.incorporaciones)
+      .filter((x) => s.fase === 'en_curso' || s.fase === 'acabada' || x.lado === lado)
+      .map(({ lado: l, p }) => ({
+        id: p.heroeId, lado: l, nombre: p.heroe?.displayName || 'Héroe', clase: p.heroe?.classDefinitionId ?? '', nivel: p.heroe?.nivel ?? 0, faccionId: p.faccionId ?? null,
+        estado: s.salidos.has(p.heroeId) ? 'salio' : p.esBot ? 'bot' : s.jugadores.has(p.heroeId) ? 'conectado' : 'sin_conexion', unido: unidos.has(p.heroeId),
+      }));
+  }
 
   /** Los votos de rendición de un bando y sus jugadores conectados. */
   function rendicion(s: Sala, lado: Lado): { votos: number; conectados: number } {
@@ -97,32 +116,32 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     return { votos: conectados.filter((h) => s.votos.has(h)).length, conectados: conectados.length };
   }
 
-  function abrir(id: string, m: Extract<DelRele, { ticket: string }>, rele: WebSocket): Sala {
+  async function abrir(id: string, m: Extract<DelRele, { ticket: string }>, rele: WebSocket): Promise<Sala> {
     const ticket = fromBinary(BattleTicketSchema, deB64(m.ticket)), asignacion = fromBinary(BattleServerAssignmentSchema, deB64(m.asignacion));
-    const campo = campoDelTicket(ticket);
+    const campo = await campos.campo(deB64(m.ticket));
     if (!campo.spawns) throw new Error('el campo no tiene sitio para los spawns');
     const sala: Sala = {
       ticket, asignacion, incorporaciones: [], batalla: crearBatalla(ticket, m.datos, campo.spawns, campo.jugable), datos: m.datos, spawns: campo.spawns,
       fase: 'esperando', plazo: Date.now() + ESPERA_HUMANOS_MS, inicioMs: Date.now(), rele,
-      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fuera: new Map(), salidos: new Set(), votos: new Set(), fin: null, resultado: null,
+      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fuera: new Map(), salidos: new Set(), votos: new Set(), fin: null, resultado: null, heroesEnviados: { atacante: '', defensor: '' },
     };
     salas.set(id, sala);
     // el mismo campo que pinta el cliente: lo que se ve como agua honda o acantilado no se pisa (§3.1)
-    sala.batalla.noSePisa = { lado: campo.lado, celda: campo.celdaZonas, n: campo.nZonas, celdas: campo.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? 1 : 0)) };
+    sala.batalla.noSePisa = campo.noSePisa;
     // el del centro, si cae en agua honda o en un acantilado, no se pone (las placas siempre se pisan)
     sala.batalla.suministros = sala.batalla.suministros?.filter((x) => pisable(sala.batalla, x));
     alSeco(sala.batalla, campo.spawns);
-    registro(`${id}: abierta (${campo.informe.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
+    registro(`${id}: abierta (${campo.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }
 
-  function delRele(id: string, ws: WebSocket, texto: string): void {
+  async function delRele(id: string, ws: WebSocket, texto: string): Promise<void> {
     const m = JSON.parse(texto) as DelRele;
     let sala = salas.get(id);
     if ('ticket' in m) {
       // el relé que vuelve a por una batalla que este servidor no tiene (se reinició): perdida, y el relé sale sin resultado
       if (!sala && m.retomar) return ws.close(PERDIDA, 'perdida');
-      if (!sala) sala = abrir(id, m, ws);
+      if (!sala) sala = await abrir(id, m, ws);
       sala.rele = ws;
       // un relé que vuelve a entrar con la batalla ya acabada: su resultado otra vez
       if (sala.resultado) enviar(ws, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });
@@ -251,7 +270,10 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     registro(`${id}: acabada, ${ganador ? `gana el ${ganador}` : 'empate'} (${razon}, ${Math.round(sala.batalla.t)} s)`);
     for (const ws of sala.jugadores.values()) enviar(ws, { v: VERSION, fin: sala.fin });
     enviar(sala.rele, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });
-    setTimeout(() => salas.delete(id), CONSERVAR_MS).unref();
+    setTimeout(() => {
+      salas.delete(id);
+      colas.delete(id);
+    }, CONSERVAR_MS).unref();
   }
 
   const reloj = setInterval(() => {
@@ -269,14 +291,21 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
         f = rinde ? { ganador: rinde === 'atacante' ? 'defensor' : 'atacante', razon: 'rendicion' } : final(s.batalla);
       }
       // también el último paso, antes del final: así se ve cómo acaba (la huida del último bloque)
-      const m: DelServidor = { v: VERSION, paso: pasoDe(s) };
-      for (const ws of s.jugadores.values()) enviar(ws, m);
+      // un paso por bando (antes de empezar, cada uno sin el enemigo); los héroes, solo cuando cambian
+      for (const lado of ['atacante', 'defensor'] as const) {
+        const heroes = heroesDe(s, lado), texto = JSON.stringify(heroes), cambian = texto !== s.heroesEnviados[lado];
+        s.heroesEnviados[lado] = texto;
+        // a JSON una vez por bando, no una por jugador
+        const m = JSON.stringify({ v: VERSION, paso: { ...pasoDe(s, lado), ...(cambian ? { heroes } : {}) } } satisfies DelServidor);
+        for (const [h, ws] of s.jugadores) if (ladoDe(s, h) === lado) enviar(ws, m);
+      }
       if (f) acabar(id, s, f.ganador, f.razon);
     }
   }, REGLAS.paso * 1000);
 
   const http = createServer((_, res) => res.writeHead(404).end());
-  const wss = new WebSocketServer({ noServer: true });
+  // comprimido: un paso de 15 contra 15 pasa de ~19 KB a ~1,7 KB (prueba de carga, 2026-12-14); los mensajes cortos van tal cual
+  const wss = new WebSocketServer({ noServer: true, perMessageDeflate: { threshold: 1024, zlibDeflateOptions: { level: 1 } } });
   http.on('upgrade', (req, socket, cabeza) => {
     const [, ruta, id] = (req.url ?? '').split('?')[0]!.split('/');
     const rele = ruta === 'rele' && req.headers['x-secreto-rele'] === secreto;
@@ -288,7 +317,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       const quien = { heroe: null as string | null };
       ws.on('message', (d) => {
         try {
-          if (rele) delRele(id, ws, String(d));
+          if (rele) colas.set(id, (colas.get(id) ?? Promise.resolve()).then(() => delRele(id, ws, String(d))).catch((e) => registro(`${id}: ${e instanceof Error ? e.message : String(e)}`)));
           else delJugador(id, ws, String(d), quien);
         } catch (e) {
           registro(`${id}: ${e instanceof Error ? e.message : String(e)}`);
@@ -313,6 +342,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     puerto: real,
     cerrar: async () => {
       clearInterval(reloj);
+      await campos.cerrar();
       for (const c of wss.clients) c.terminate();
       await new Promise((ok) => http.close(ok));
     },

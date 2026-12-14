@@ -8,14 +8,20 @@
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
-import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
-import { avisosDe, avisosDeCarros, avisosDeSuministros, entre, nombreDelSuministro, textoDelFin, type Toma } from './estado';
+import { avisosDe, avisosDeCarros, avisosDeSuministros, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
+import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte } from './estandarte';
+import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlRiel, type DelTicket } from './hud';
+import { htmlTab } from './tab';
+import { nombreDeClase } from '../ui/clasesHeroe';
+import '../estilos/batalla.css';
+import '../estilos/batallaTab.css';
 
 /** El paso del servidor (s): se pinta uno por detrás, entre los dos últimos. */
 const PASO_S = 0.25;
@@ -25,10 +31,14 @@ const BLANCO = new THREE.Color(0xffffff);
 const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
-const ESTADO = { firme: 'firme', vacilante: 'vacila', desbandada: 'huye', fuera: 'fuera', muerto: 'caído' } as const;
-/** Las formaciones que se pueden elegir, con su tecla; reposo, columna y cuadro forman como la línea y no salen. */
-const FORMACION = [['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña']] as const;
-const FASE = { esperando: 'Esperando a los demás', preparacion: 'Preparación', en_curso: 'En combate', acabada: 'Acabada' } as const;
+/** El título de la batalla en el Tab, por el tipo del ticket; y cómo se llama la fila de los bloques sin héroe. */
+const TITULO: Record<string, string> = {
+  campamentoBandidos: 'Campamento de bandidos', campoAbierto: 'Batalla en campo abierto', caravana: 'Asalto a una caravana', saqueoCaravana: 'Saqueo de caravana',
+  asedio: 'Asedio', saqueoPueblo: 'Saqueo de un pueblo', avanzada: 'Asalto a una avanzada', intentoOcupacion: 'Ocupación', contraRebeldes: 'Contra los rebeldes', levantamiento: 'Levantamiento', retoma: 'Retoma de la plaza',
+};
+const SIN_HEROE: Record<string, string> = { campamentoBandidos: 'Bandidos', caravana: 'Escolta de la caravana', saqueoCaravana: 'Escolta de la caravana' };
+/** Los avisos: como mucho 3 a la vez, 2 s cada uno (Víctor, 2026-12-14). */
+const AVISOS_A_LA_VEZ = 3, AVISO_MS = 2000;
 
 export interface Opciones {
   /** `ws://host:puerto` del servidor de batallas. */
@@ -38,6 +48,8 @@ export interface Opciones {
   ticket: BattleTicket;
   /** Al cerrar la vista con «Volver al mapa», cuando la batalla acabó o te quedaste fuera. */
   alSalir: () => void;
+  /** El nombre de una Facción (las filas del Tab); sin él, ninguno. */
+  nombreFaccion?: (id: string | null) => string;
 }
 
 /** Abre la batalla a pantalla completa dentro de `caja`. Devuelve con qué cerrarla. */
@@ -88,16 +100,12 @@ function marcoSobreElCampo(campo: Campo, r: Rect, grosor: number): THREE.BufferG
 
 export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   caja.innerHTML = `<div class="batalla-campo" style="position:absolute;inset:0"></div>
-    <div class="batalla-hud" style="position:absolute;top:8px;left:8px;padding:8px 12px;background:#0009;color:#fff;font:14px sans-serif;border-radius:6px;max-width:320px">
-      <div class="batalla-fase">Conectando…</div><div class="batalla-tuyos" style="margin-top:6px"></div><div class="batalla-suministros" style="margin-top:6px"></div>
-      <div class="batalla-carros" style="margin-top:6px"></div>
-      <button class="batalla-alto" type="button" style="margin-top:6px">Alto (H)</button>
-      <button class="batalla-retirada" type="button" style="margin-top:6px">Retirada (R)</button>
-      <button class="batalla-listo" type="button" style="margin-top:6px;display:none">Listo</button>
-      <button class="batalla-rendirse" type="button" style="margin-top:6px;display:none">Rendirse</button>
-      <div class="batalla-formaciones" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px"></div>
-      <div class="batalla-aviso" style="margin-top:6px;color:#fc6"></div></div>
-    <div class="batalla-avisos" style="position:absolute;top:8px;left:50%;transform:translateX(-50%);display:grid;gap:4px;font:15px sans-serif;color:#fff;text-align:center;pointer-events:none"></div>
+    <div class="bt-cima"></div>
+    <div class="bt-bajo-mini"><div class="bt-muertes" title="Enemigos abatidos por tus escuadras" hidden>${calavera(22)}<b></b></div>
+      <div class="batalla-aviso" hidden></div><div class="batalla-avisos"></div></div>
+    <aside class="bt-detalle ta-tip" hidden></aside>
+    <div class="bt-abajo"><div class="bc-cartas"></div><div class="bc-riel"></div></div>
+    <div class="bt-tab" hidden></div>
     <div class="batalla-fin" style="position:absolute;inset:0;display:none;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
   const $ = <T extends HTMLElement>(s: string) => caja.querySelector(s) as T;
   const vista = new Vista3D($('.batalla-campo'));
@@ -107,6 +115,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   vista.activa(true);
 
   let info: CampoDeBatalla | null = null, paso: Paso | null = null, ordenes = 0;
+  /** Los héroes de la batalla (llegan con el campo y cuando cambian); si el Tab está abierto; si ya dijiste «listo»; si la próxima orden
+   * va a la carrera; y desde cuándo corre la fase (para la barra del reloj). */
+  let heroes: HeroeVisto[] = [], tabAbierto = false, listo = false, carrera = false, fase = { fase: '', desde: 0 };
+  /** De cada escuadra tuya, su nivel y su experiencia del ticket. */
+  const delTicket = new Map<string, DelTicket>();
+  for (const bando of [op.ticket.atacante, op.ticket.defensor]) for (const p of bando?.participantes ?? []) for (const e of p.escuadras) delTicket.set(e.squadId, { nivel: e.nivel, experiencia: Number(e.experiencia) });
   /** Los dos últimos pasos, para pintar entre ellos (un paso por detrás, para tener siempre los dos extremos). */
   let antes: Toma | null = null, ahora: Toma | null = null;
   const elegidos = new Set<string>();
@@ -116,7 +130,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Por bloque, dónde va cada soldado (`soldados.ts`), y la figura de cada uno. */
   const tropas = new Map<string, Tropa>();
   const figuraDe = new WeakMap<Soldado, THREE.Group>();
-  /** Por bloque, su barra de moral, encima: un sprite con su lienzo, que se redibuja si cambia. */
+  /** Por bloque, su estandarte encima: un sprite con su lienzo, que se redibuja si cambia. */
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
   vista.escena.add(tropel.grupo);
@@ -132,7 +146,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       clearTimeout(espera);
       if (cerrada || $('.batalla-fin').style.display !== 'none') return;
       if (++fallos > REINTENTOS) return sinConexion();
-      $('.batalla-aviso').textContent = `Se perdió la conexión con la batalla. Reintento ${fallos} de ${REINTENTOS}…`;
+      aviso(`Se perdió la conexión con la batalla. Reintento ${fallos} de ${REINTENTOS}…`);
       setTimeout(conectar, ENTRE_REINTENTOS_MS);
     };
     ws.onmessage = alMensaje;
@@ -143,7 +157,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if ('error' in m && m.error === EXPULSADO) return sinConexion();
     // al volver a entrar, otro error (la batalla ya no está) cuenta como un reintento fallido
     if ('error' in m && fallos) return ws.close();
-    if ('campo' in m && fallos) [fallos, $('.batalla-aviso').textContent] = [0, ''];
+    if ('campo' in m && fallos) {
+      fallos = 0;
+      aviso('');
+    }
     if ('campo' in m) clearTimeout(espera);
     if ('campo' in m) {
       // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está
@@ -158,8 +175,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     else if ('paso' in m) paso = m.paso;
     else if ('fin' in m) acabar(m.fin);
-    else if ('respuesta' in m && 'rechazo' in m.respuesta) $('.batalla-aviso').textContent = RECHAZO[m.respuesta.rechazo];
-    else if ('error' in m) $('.batalla-aviso').textContent = m.error;
+    else if ('respuesta' in m && 'rechazo' in m.respuesta) aviso(RECHAZO[m.respuesta.rechazo]);
+    else if ('error' in m) aviso(m.error);
+    if (('campo' in m || 'paso' in m) && paso?.heroes) heroes = paso.heroes;
     if (!paso || !('campo' in m || 'paso' in m)) return;
     [antes, ahora] = [ahora, { t: performance.now(), bloques: paso.bloques }];
     if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado)) avisar(a);
@@ -180,36 +198,64 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (ahora) {
       const bloques = entre(antes, ahora, t - 1000 * PASO_S);
       pintarBloques(bloques, dt);
-      minimapa.pintar(bloques, suministros, carros, elegidos, { x: vista.mandos.target.x, y: vista.mandos.target.z });
+      const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
+      minimapa.pintar(bloques, suministros, carros, elegidos, mira);
+      if (tabAbierto) grande?.pintar(bloques, suministros, carros, elegidos, mira);
     }
     cuadro = requestAnimationFrame(pintar);
   });
 
+  /** Un aviso que pasa, en cinta bajo el minimapa: verde si es bueno para ti, rojo si es malo; como mucho 3, 2 s cada uno. */
   function avisar(texto: string): void {
-    const d = document.createElement('div');
-    d.style.cssText = 'background:#000a;padding:4px 10px;border-radius:4px';
+    const d = document.createElement('div'), lista = $('.batalla-avisos');
+    d.className = `bt-cinta${/^(¡El enemigo huye|Has |.* se rehace)/.test(texto) ? ' buena' : /huye!|ha caído|te ha quitado|^El enemigo/.test(texto) ? ' mala' : ''}`;
     d.textContent = texto;
-    $('.batalla-avisos').append(d);
-    setTimeout(() => d.remove(), 6000);
+    lista.append(d);
+    while (lista.children.length > AVISOS_A_LA_VEZ) lista.firstElementChild!.remove();
+    setTimeout(() => d.remove(), AVISO_MS);
+  }
+  /** El aviso que se queda (un rechazo, la conexión perdida) hasta la próxima orden; vacío, se quita. */
+  function aviso(texto: string): void {
+    const a = $('.batalla-aviso');
+    [a.textContent, a.hidden] = [texto, !texto];
   }
 
   const ordenar = (accion: object) => {
     if (!elegidos.size) return;
     carroElegido = null;
-    $('.batalla-aviso').textContent = '';
+    aviso('');
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
-  $('.batalla-alto').onclick = () => ordenar({ alto: true });
-  $('.batalla-retirada').onclick = () => ordenar({ retirada: true });
-  $('.batalla-listo').onclick = () => {
-    mandar({ orden: { id: ++ordenes, bloques: [], accion: { listo: true } } });
-    $('.batalla-aviso').textContent = '';
-    $<HTMLButtonElement>('.batalla-listo').disabled = true;
-    $('.batalla-listo').textContent = 'Esperando a los demás…';
+  /** Una orden de mover o atacar: a la carrera si se pidió (doble clic derecho) o si está encendido «A la carrera», que se apaga. */
+  const ordenarAndando = (accion: object, correr: boolean) => {
+    ordenar({ ...accion, correr: correr || carrera });
+    carrera = false;
   };
-  $('.batalla-rendirse').onclick = () => {
-    rindo = !rindo;
-    mandar({ orden: { id: ++ordenes, bloques: [], accion: { rendirse: rindo } } });
+  /** Clic en una carta: la elige (Mayús suma); en el riel, las órdenes, las formaciones, «Listo» y «Rendirse». */
+  $('.bc-cartas').onclick = (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-bloque]')?.dataset.bloque;
+    if (!id) return;
+    if (!e.shiftKey) elegidos.clear();
+    elegidos.add(id);
+    carroElegido = null;
+    if (paso) hud(paso.bloques);
+  };
+  $('.bc-riel').onclick = (e) => {
+    const boton = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!boton || boton.disabled) return;
+    const que = boton.dataset.orden;
+    if (boton.dataset.f) ordenar({ formacion: boton.dataset.f });
+    else if (que === 'alto') ordenar({ alto: true });
+    else if (que === 'retirada') ordenar({ retirada: true });
+    else if (que === 'carrera') carrera = !carrera;
+    else if (que === 'listo') {
+      listo = true;
+      aviso('');
+      mandar({ orden: { id: ++ordenes, bloques: [], accion: { listo: true } } });
+    } else if (que === 'rendirse') {
+      rindo = !rindo;
+      mandar({ orden: { id: ++ordenes, bloques: [], accion: { rendirse: rindo } } });
+    }
     if (paso) hud(paso.bloques);
   };
   /** En una caravana, el círculo de llegada de cada bando y el rectángulo en el que salen sus carros, del color de su bando. */
@@ -287,6 +333,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   marcoDespliegue.visible = false;
   vista.escena.add(marcoDespliegue);
   /** El minimapa: un clic mueve la cámara, sin girarla, para que mire a ese punto. */
+  /** El minimapa grande del Tab, solo para mirar: se hace al abrirlo la primera vez. */
+  let grande: Minimapa | null = null;
   const minimapa = new Minimapa(campo, (p) => {
     const t = vista.mandos.target, dx = p.x - t.x, dz = p.y - t.z, dy = alturaDelCampo(campo, p.x, p.y) - t.y;
     t.set(p.x, t.y + dy, p.y);
@@ -302,14 +350,24 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
     if (e.key !== 'F3') e.stopImmediatePropagation();
-    if (e.key.toLowerCase() === 'h') ordenar({ alto: true });
-    if (e.key.toLowerCase() === 'r') ordenar({ retirada: true });
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (!e.repeat) abrirTab(!tabAbierto);
+      return;
+    }
+    // Alto, Retirada y A la carrera, solo en combate
+    const enCombate = paso?.fase === 'en_curso', k = e.key.toLowerCase();
+    if (enCombate && k === 'h') ordenar({ alto: true });
+    if (enCombate && k === 'r') ordenar({ retirada: true });
+    if (enCombate && k === 'c') {
+      carrera = !carrera;
+      if (paso) hud(paso.bloques);
+    }
     const f = FORMACION[Number(e.key.slice(1)) - 1];
     if (/^F[1-5]$/.test(e.key) && f) { e.preventDefault(); if (puedenFormar().includes(f[0])) ordenar({ formacion: f[0] }); }
   };
   /** Las formaciones que pueden tomar todos los elegidos. */
   const puedenFormar = () => FORMACION.map(([f]) => f as string).filter((f) => elegidos.size > 0 && [...elegidos].every((id) => info?.formaciones[id]?.includes(f)));
-  $('.batalla-formaciones').onclick = (e) => { const f = (e.target as HTMLElement).dataset.f; if (f) ordenar({ formacion: f }); };
   window.addEventListener('keydown', tecla, true);
 
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
@@ -335,10 +393,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     } else if (e.button === 2) {
       const correr = e.timeStamp - ultimoDerecho.t < 400 && Math.hypot(e.clientX - ultimoDerecho.x, e.clientY - ultimoDerecho.y) < 20;
       ultimoDerecho = { t: correr ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
-      if (bloque && bloque.lado !== info.lado) ordenar({ atacar: { bloque: bloque.id }, correr });
+      if (bloque && bloque.lado !== info.lado) ordenarAndando({ atacar: { bloque: bloque.id } }, correr);
       else {
         const q = vista.sueloEn(e.clientX, e.clientY);
-        if (q) ordenar({ mover: { x: q.x, y: q.z }, correr });
+        if (q) ordenarAndando({ mover: { x: q.x, y: q.z } }, correr);
       }
     }
   });
@@ -438,61 +496,80 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
   }
 
-  /** La barra de moral encima del bloque: verde firme, amarilla si vacila, roja si huye. */
+  /** El estandarte encima del bloque (`estandarte.ts`): se redibuja solo si cambia lo que enseña. */
   function barra(b: BloqueVisto, vivo: boolean): void {
     let r = barras.get(b.id);
     if (!r) {
-      const lienzo = Object.assign(document.createElement('canvas'), { width: 64, height: 8 });
+      const lienzo = Object.assign(document.createElement('canvas'), { width: ANCHO_ESTANDARTE, height: ALTO_ESTANDARTE });
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lienzo), depthTest: false }));
       sprite.renderOrder = 12;
-      sprite.scale.set(5, 0.6, 1);
+      sprite.scale.set(4, 6, 1);
       vista.escena.add(sprite);
       barras.set(b.id, (r = { sprite, lienzo, dibujada: '' }));
     }
     r.sprite.visible = vivo;
-    r.sprite.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 4, b.y);
-    const clave = `${Math.round(b.moral)} ${b.estado}`;
+    r.sprite.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 6.5, b.y);
+    const de = { tropaId: b.tropaId, lado: b.lado, tuyo: !!info?.tuyos.includes(b.id), elegido: elegidos.has(b.id), moral: b.moral, estado: b.estado }, clave = claveDe(de);
     if (!vivo || clave === r.dibujada) return;
-    const g = r.lienzo.getContext('2d')!;
-    g.fillStyle = '#000b';
-    g.fillRect(0, 0, 64, 8);
-    g.fillStyle = b.estado === 'desbandada' ? '#d33' : b.estado === 'vacilante' ? '#ec3' : '#4c4';
-    g.fillRect(1, 1, Math.round((62 * b.moral) / 100), 6);
+    dibujarEstandarte(r.lienzo, de);
     (r.sprite.material.map as THREE.CanvasTexture).needsUpdate = true;
     r.dibujada = clave;
   }
 
-  /** El reloj, tus bloques con su moral, los botones de formación y el despliegue: en cada paso. */
+  /** Lo de encima del campo, en cada paso: arriba el reloj, los carros y las tomas; bajo el minimapa la calavera; abajo las cartas de tus
+   * escuadras y el riel; a la izquierda el detalle de la elegida; y el Tab si está abierto. */
   function hud(bloques: BloqueVisto[]): void {
     for (const id of elegidos) if (!bloques.some((b) => b.id === id && b.estado !== 'muerto' && b.estado !== 'fuera')) elegidos.delete(id);
-    const quedan = paso?.plazo ? ` · ${Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000))} s` : '';
-    const sinEmpezar = paso?.fase === 'esperando' || paso?.fase === 'preparacion';
-    $('.batalla-fase').textContent = paso ? `${FASE[paso.fase]}${quedan}${sinEmpezar ? ': coloca tus bloques con clic derecho dentro del círculo' : ''}` : '';
-    marcoDespliegue.visible = sinEmpezar && !!info;
-    $('.batalla-listo').style.display = sinEmpezar ? '' : 'none';
-    $('.batalla-tuyos').innerHTML = bloques.filter((b) => info?.tuyos.includes(b.id)).map((b) =>
-      `<div style="${elegidos.has(b.id) ? 'color:#ffd23f' : ''}">${b.heroe ? '★ ' : ''}${b.nombre}: ${b.sinFuerza ? 'sin soldados, solo puede retirarse' : `${b.soldados} · ${nombreDe(b.formacion)}`} · ${ESTADO[b.estado]}
-        <div style="height:4px;background:#0006;margin:2px 0 4px"><div style="height:4px;width:${Math.round(b.moral)}%;background:${b.estado === 'desbandada' ? '#d33' : b.estado === 'vacilante' ? '#ec3' : '#4c4'}"></div></div></div>`).join('');
-    // los botones solo se rehacen si cambian: rehacerlos cada paso se comería los clics
-    const botones = puedenFormar().map((f) => `<button type="button" data-f="${f}">${nombreDe(f)} (F${FORMACION.findIndex(([x]) => x === f) + 1})</button>`).join('');
-    if ($('.batalla-formaciones').innerHTML !== botones) $('.batalla-formaciones').innerHTML = botones;
-    // los suministros que alguien está tomando o que están disputados
-    $('.batalla-suministros').innerHTML = info ? suministros.filter((s) => s.tomando || s.disputado).map((s) => {
-      const nombre = nombreDelSuministro(s, info!.lado);
-      return `<div>${s.disputado ? `Se lucha por ${nombre}` : `${s.tomando === info!.lado ? 'Tomas' : 'El enemigo toma'} ${nombre}: ${s.progreso} %`}</div>`;
-    }).join('') : '';
-    // en una caravana: los carros de cada bando, los que se disputan, se toman o se aseguran, y la rendición de tu bando
-    const r = paso?.rendicion?.[info?.lado ?? 'atacante'];
-    $('.batalla-rendirse').style.display = r && paso?.fase === 'en_curso' ? '' : 'none';
-    $('.batalla-rendirse').textContent = rindo ? 'Retirar mi voto de rendición' : 'Rendirse';
-    if (!info || !carros.length) return;
-    const lado = info.lado, de = (l: boolean) => carros.filter((c) => (c.asegurado ?? c.dueno) === lado === l);
-    const cuenta = (cs: CarroVisto[]) => `${cs.length} (${cs.filter((c) => c.asegurado).length} asegurados)`;
-    const estado = (c: CarroVisto) => (c.asegurado ? '' : c.disputado ? 'Se lucha por un carro' : c.tomando ? `${c.tomando === lado ? 'Tomas un carro' : 'El enemigo toma un carro tuyo'}: ${c.progreso} %` : c.asegurando ? `${c.dueno === lado ? 'Aseguras un carro' : 'El enemigo asegura un carro'}: ${c.asegurando} de 60 s` : '');
-    $('.batalla-carros').innerHTML = `<div>Carros: tuyos ${cuenta(de(true))} · del enemigo ${cuenta(de(false))}</div>` +
-      carros.map(estado).filter(Boolean).map((t) => `<div>${t}</div>`).join('') +
-      (carroElegido ? '<div style="color:#ffd23f">Carro elegido: clic derecho para llevarlo</div>' : '<div style="opacity:.7">Clic en un carro tuyo para moverlo; llévalo a tu círculo y aguanta 60 s</div>') +
-      (r ? `<div>Rendición de tu bando: ${r.votos} de ${r.conectados} (hace falta más de la mitad)</div>` : '');
+    if (!paso || !info) return;
+    if (paso.fase !== fase.fase) fase = { fase: paso.fase, desde: Date.now() };
+    const quedan = paso.plazo ? Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000)) : 0, total = paso.plazo ? paso.plazo - fase.desde : 0;
+    const sinEmpezar = paso.fase === 'esperando' || paso.fase === 'preparacion', enCombate = paso.fase === 'en_curso';
+    marcoDespliegue.visible = sinEmpezar;
+    $('.bt-cima').innerHTML = htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, carroElegido);
+    const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id));
+    // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
+    const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id))).join('');
+    rehacer($('.bc-cartas'), cartas);
+    const primero = tuyos.find((b) => elegidos.has(b.id));
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo);
+    rehacer($('.bc-riel'), riel);
+    const detalle = $('.bt-detalle');
+    detalle.hidden = !primero;
+    if (primero) detalle.innerHTML = htmlDetalle(primero, delTicket.get(primero.id), enCombate);
+    const muertes = $('.bt-muertes');
+    muertes.hidden = !enCombate;
+    muertes.querySelector('b')!.textContent = String(tuyos.reduce((n, b) => n + b.abatidos, 0));
+    if (tabAbierto) pintarTab(bloques, quedan);
+  }
+
+  /** Pone `html` en `el` solo si cambió desde la última vez (el `innerHTML` leído no sale igual que el escrito: se compara con lo escrito). */
+  function rehacer(el: HTMLElement, html: string): void {
+    if (el.dataset.html === html) return;
+    el.innerHTML = html;
+    el.dataset.html = html;
+  }
+
+  /** Abre o cierra el Tab: los héroes de los dos bandos (antes de empezar, solo el tuyo) y en el centro el minimapa grande. */
+  function abrirTab(abrir: boolean): void {
+    tabAbierto = abrir;
+    $('.bt-tab').hidden = !abrir;
+    caja.classList.toggle('bt-con-tab', abrir);
+    if (abrir && paso) hud(paso.bloques);
+  }
+  function pintarTab(bloques: BloqueVisto[], quedan: number): void {
+    if (!paso || !info) return;
+    if (!grande) {
+      grande = new Minimapa(campo, () => {}, 520);
+      grande.lienzo.style.cssText = 'display:block;width:100%;height:auto';
+      grande.orientar(info.spawns[info.lado], info.spawns[info.lado === 'atacante' ? 'defensor' : 'atacante']);
+    }
+    $('.bt-tab').innerHTML = htmlTab({
+      fase: paso.fase, lado: info.lado, yo: heroes.find((h) => h.estado !== 'bot' && info!.tuyos.some((id) => bloques.find((b) => b.id === id)?.de === h.id))?.id ?? '',
+      titulo: TITULO[info.tipo] ?? 'Batalla', reloj: `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}`, heroes, bloques, carros, suministros, rendicion: paso.rendicion,
+      sinHeroe: { atacante: SIN_HEROE[info.tipo] ?? 'Sin héroe', defensor: SIN_HEROE[info.tipo] ?? 'Sin héroe' },
+      nombreFaccion: op.nombreFaccion ?? (() => ''), nombreClase: (id) => nombreDeClase(id),
+    });
+    $('.bt-tab').querySelector('.batalla-tab-minimapa')?.append(grande.lienzo);
   }
 
   function acabar(f: Fin): void {
@@ -536,8 +613,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   return cerrar;
 }
-
-const nombreDe = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
 
 const RECHAZO = {
   no_es_tuyo: 'Ese bloque no es tuyo.',

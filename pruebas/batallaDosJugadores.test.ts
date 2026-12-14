@@ -6,7 +6,7 @@ import { afterAll, expect, test } from 'vitest';
 import WebSocket from 'ws';
 import { BattleServerAssignmentSchema, BattleTicketSchema, MotivoSalida, SalidaBatallaSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { datosDe } from '../servidor-batalla/batalla';
-import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor } from '../servidor-batalla/protocolo';
+import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelServidor, type HeroeVisto } from '../servidor-batalla/protocolo';
 import { arrancarServidor } from '../servidor-batalla/servidor';
 import datosJson from './plaza/datos.json';
 
@@ -19,13 +19,14 @@ afterAll(() => servidor.cerrar());
 /** Un jugador conectado: lo último que vio, las respuestas a sus órdenes y cuándo llegó cada paso. */
 function jugador(token: string, batalla = 'dos') {
   const ws = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/batalla/${batalla}`);
-  const yo = { ws, campo: null as CampoDeBatalla | null, bloques: [] as BloqueVisto[], fase: '', error: '', respuestas: new Map<number, string>(), pasos: [] as { t: number; bloques: BloqueVisto[] }[] };
+  const yo = { ws, campo: null as CampoDeBatalla | null, bloques: [] as BloqueVisto[], heroes: [] as HeroeVisto[], fase: '', error: '', respuestas: new Map<number, string>(), pasos: [] as { t: number; bloques: BloqueVisto[] }[] };
   ws.on('open', () => ws.send(JSON.stringify({ v: VERSION, entrar: { token } })));
   ws.on('message', (d) => {
     const m = JSON.parse(String(d)) as DelServidor;
-    if ('campo' in m) [yo.campo, yo.bloques, yo.fase] = [m.campo, m.campo.bloques, m.campo.fase];
+    if ('campo' in m) [yo.campo, yo.bloques, yo.fase, yo.heroes] = [m.campo, m.campo.bloques, m.campo.fase, m.campo.heroes ?? []];
     if ('paso' in m) {
       [yo.bloques, yo.fase] = [m.paso.bloques, m.paso.fase];
+      if (m.paso.heroes) yo.heroes = m.paso.heroes;
       yo.pasos.push({ t: Date.now(), bloques: m.paso.bloques });
     }
     if ('error' in m) yo.error = m.error;
@@ -71,6 +72,10 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   const [ca, cb] = await Promise.all([hasta(() => ana.yo.campo, 'el campo de Ana'), hasta(() => bea.yo.campo, 'el campo de Bea')]);
   // cada una ve su bando y manda lo suyo: Ana, también a su mercenario
   expect([ca.lado, [...ca.tuyos].sort(), cb.lado, cb.tuyos]).toEqual(['atacante', ['e-ana', 'e-merc'], 'defensor', ['e-bea']]);
+  // antes de empezar, cada una solo ve lo suyo: ni los bloques ni los héroes del otro bando
+  expect([new Set(ana.yo.bloques.map((b) => b.lado)), new Set(bea.yo.bloques.map((b) => b.lado))]).toEqual([new Set(['atacante']), new Set(['defensor'])]);
+  expect(ana.yo.heroes.map((h) => [h.id, h.estado])).toEqual([['ana', 'conectado'], ['merc', 'bot']]);
+  expect(ana.yo.bloques.find((b) => b.id === 'e-merc')).toMatchObject({ de: 'merc', tropaId: 'milicia_lanceros', iniciales: 10, abatidos: 0, hace: 'quieto' });
   ana.ordenar(1, ['e-bea'], { alto: true });
   await hasta(() => ana.yo.respuestas.get(1), 'el rechazo');
   expect(ana.yo.respuestas.get(1)).toBe('no_es_tuyo');
@@ -79,6 +84,8 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   expect(ana.yo.fase).toBe('preparacion');
   bea.ordenar(2, [], { listo: true });
   await hasta(() => ana.yo.fase === 'en_curso' && bea.yo.fase === 'en_curso', 'el comienzo');
+  // al empezar, ya se ve todo: los héroes del otro bando llegan en cuanto cambian
+  await hasta(() => ana.yo.heroes.some((h) => h.id === 'bea' && h.estado === 'conectado') && ana.yo.bloques.some((b) => b.lado === 'defensor'), 'el enemigo a la vista');
 
   // a la vez, cada una contra la otra; la orden se ve aplicada (el bloque ya se mueve) en el paso siguiente
   const enviada = Date.now(), pos = (bs: BloqueVisto[], id: string) => bs.find((b) => b.id === id)!;

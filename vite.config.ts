@@ -42,6 +42,11 @@ function mesaBatalla(): Plugin {
     name: 'mesa-batalla',
     apply: 'serve',
     configureServer(server) {
+      // los datos de juego de muestra, para que la mesa (`--mode mesa`, `.env.mesa`) tenga el catálogo de tropas sin motor
+      server.middlewares.use('/v1/datos', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(readFileSync(new URL('./pruebas/plaza/datos.json', import.meta.url)));
+      });
       server.middlewares.use('/__mesa/abrir', async (req, res) => {
         try {
           const mod = (await server.ssrLoadModule('/pruebas/batalla/rele.ts')) as typeof import('./pruebas/batalla/rele');

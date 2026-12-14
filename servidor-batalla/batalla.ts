@@ -106,11 +106,11 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
   };
   const participantes = participantesDe(t, incorporaciones), heroes = new Map(participantes.map(({ p }) => [p.heroeId, p]));
   const porLado: Record<Lado, Bloque[]> = { atacante: [], defensor: [] };
-  const bloque = (lado: Lado, id: string, squadId: string | null, tropaId: string, n: number, nivel: number, moral: number, mando: Mando, formacion: string, permitidas: string[]): void => {
+  const bloque = (lado: Lado, id: string, squadId: string | null, tropaId: string, n: number, nivel: number, moral: number, mando: Mando, formacion: string, permitidas: string[], de: string | undefined): void => {
     if (n <= 0) return;
     const tr = tropa(tropaId);
     porLado[lado].push({
-      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, x: 0, y: 0, rumbo: 0, columnas: columnasPara(formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
+      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   };
@@ -124,7 +124,7 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
     const mando: Mando = p && !p.esBot ? { humano: p.heroeId } : delComandante ? { humano: comandante.heroeId } : { ia: lado };
     const moral = Number(e.moral) > 0 ? Math.min(100, Number(e.moral)) : 100;
     const permitidas = e.formacionesPermitidas.length ? e.formacionesPermitidas : SIN_TECNOLOGIA;
-    bloque(lado, e.squadId, e.squadId, e.tropaId, e.efectivosAutorizados, e.nivel, moral, mando, permitidas.includes(e.formacion) ? e.formacion : permitidas[0]!, permitidas);
+    bloque(lado, e.squadId, e.squadId, e.tropaId, e.efectivosAutorizados, e.nivel, moral, mando, permitidas.includes(e.formacion) ? e.formacion : permitidas[0]!, permitidas, e.heroeId || undefined);
     // el héroe va con su primera escuadra (§3.7)
     const b = porLado[lado].at(-1);
     if (p && b?.squadId === e.squadId && !conHeroe.has(p.heroeId)) {
@@ -135,7 +135,7 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
   // el héroe humano sin soldados vivos en su columna entra como un bloque mínimo, sin fuerza, que solo puede retirarse (§3.7): él solo
   for (const { lado, p } of participantes) {
     if (p.esBot || conHeroe.has(p.heroeId)) continue;
-    bloque(lado, `heroe-${p.heroeId}`, null, p.escuadras[0]?.tropaId ?? TROPA_BANDIDOS, 1, 0, 100, { humano: p.heroeId }, 'linea', SIN_TECNOLOGIA);
+    bloque(lado, `heroe-${p.heroeId}`, null, p.escuadras[0]?.tropaId ?? TROPA_BANDIDOS, 1, 0, 100, { humano: p.heroeId }, 'linea', SIN_TECNOLOGIA, p.heroeId);
     const b = porLado[lado].at(-1)!;
     [b.heroe, b.sinFuerza, b.nombre] = [p.heroeId, true, p.heroe?.displayName || 'Héroe'];
     conHeroe.add(p.heroeId);
@@ -183,7 +183,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     const suyos = enJuego.filter((c) => c.lado === lado), h = huida[lado], l = { x: -h.y, y: h.x }, placa = spawns[lado];
     suyos.forEach(({ id }, k) => {
       const fila = Math.floor(k / 8), enFila = Math.min(8, suyos.length - fila * 8), lat = (k % 8 - (enFila - 1) / 2) * 5, fondo = 15 + fila * 10;
-      carros.push({ id, x: placa.x + h.x * fondo + l.x * lat, y: placa.y + h.y * fondo + l.y * lat, dueno: lado, progreso: 0, tomando: null, disputado: false, destino: null, movidoPor: null, asegurando: 0, asegurado: null });
+      carros.push({ id, x: placa.x + h.x * fondo + l.x * lat, y: placa.y + h.y * fondo + l.y * lat, de: lado, dueno: lado, progreso: 0, tomando: null, disputado: false, destino: null, movidoPor: null, asegurando: 0, asegurado: null });
     });
     // el rectángulo que los encierra, con 5 m de margen alrededor (cada carro ocupa unos 2 × 7 m con su buey)
     if (!suyos.length) continue;

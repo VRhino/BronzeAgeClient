@@ -1,0 +1,67 @@
+// El estandarte de cada bloque en el campo (maqueta de Víctor, 2026-12-14): el paño del color de su bando con el icono de su tropa, la barra
+// de arriba del color de su tier y, debajo, la moral (verde firme, ámbar si vacila, roja si huye). Los tuyos con borde de oro (los únicos que
+// se eligen) y el elegido con uno más grueso. Se dibuja en un lienzo que lleva un sprite.
+import { iconoTropa } from '../ui/iconosTropa';
+import { rarezaDeTropa } from '../ui/tropaConColor';
+
+export const ANCHO = 64, ALTO = 96;
+const TIER: Record<string, string> = { 'r-comun': '#8f897b', 'r-pocoComun': '#7fc27a', 'r-rara': '#6fa8e6', 'r-epica': '#b98ae6', 'r-legendaria': '#e6a64a' };
+const PANO = { atacante: ['#b8402f', '#6e1a10'], defensor: ['#3d6ac2', '#1f3a78'] } as const;
+
+/** El icono de cada tropa como imagen para el lienzo (se carga una vez; mientras no llega, el paño va sin icono). */
+const iconos = new Map<string, HTMLImageElement>();
+function icono(tropaId: string): HTMLImageElement {
+  let img = iconos.get(tropaId);
+  if (!img) {
+    const svg = iconoTropa(tropaId, 64).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replaceAll('currentColor', '#f6e2b0').replace(/var\(--relleno[^)]*\)\)?/g, 'rgba(246,226,176,0.25)');
+    img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    iconos.set(tropaId, img);
+  }
+  return img;
+}
+
+export interface DeEstandarte { tropaId: string; lado: 'atacante' | 'defensor'; tuyo: boolean; elegido: boolean; moral: number; estado: string }
+
+/** La clave de lo que se ve: si no cambia, no se redibuja (incluye si el icono ya cargó). */
+export const claveDe = (e: DeEstandarte): string => `${e.tropaId} ${e.lado} ${e.tuyo} ${e.elegido} ${Math.round(e.moral)} ${e.estado} ${icono(e.tropaId).complete}`;
+
+export function dibujarEstandarte(lienzo: HTMLCanvasElement, e: DeEstandarte): void {
+  const g = lienzo.getContext('2d')!;
+  g.clearRect(0, 0, ANCHO, ALTO);
+  // el asta
+  g.fillStyle = '#8a6430';
+  g.fillRect(31, 60, 3, ALTO - 60);
+  // la barra del tier, con un filo oscuro
+  g.fillStyle = '#2a1c10';
+  g.fillRect(6, 0, 52, 9);
+  g.fillStyle = TIER[rarezaDeTropa(e.tropaId)] ?? TIER['r-comun']!;
+  g.fillRect(8, 2, 48, 5);
+  // el paño, con la punta abajo; el que huye, apagado
+  const [arriba, abajo] = PANO[e.lado], grad = g.createLinearGradient(0, 9, 0, 56);
+  grad.addColorStop(0, arriba);
+  grad.addColorStop(1, abajo);
+  g.beginPath();
+  g.moveTo(10, 9);
+  g.lineTo(54, 9);
+  g.lineTo(54, 48);
+  g.lineTo(32, 58);
+  g.lineTo(10, 48);
+  g.closePath();
+  g.globalAlpha = e.estado === 'desbandada' ? 0.55 : 1;
+  g.fillStyle = grad;
+  g.fill();
+  g.globalAlpha = 1;
+  if (e.tuyo) {
+    g.lineWidth = e.elegido ? 4 : 2;
+    g.strokeStyle = e.elegido ? '#ffd23f' : '#e0b46a';
+    g.stroke();
+  }
+  const img = icono(e.tropaId);
+  if (img.complete && img.naturalWidth) g.drawImage(img, 16, 13, 32, 32);
+  // la moral
+  g.fillStyle = '#000c';
+  g.fillRect(12, 62, 40, 7);
+  g.fillStyle = e.estado === 'desbandada' ? '#d33' : e.estado === 'vacilante' ? '#ec3' : '#4c4';
+  g.fillRect(13, 63, Math.round((38 * e.moral) / 100), 5);
+}

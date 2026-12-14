@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, queHace, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -28,6 +28,28 @@ const correr = (b: Batalla, segundos: number) => {
 };
 
 describe('las reglas de la batalla', () => {
+  test('los abatidos: cada baja va a quien la hizo, repartida por el daño de cada uno; la suma, las bajas del enemigo', () => {
+    const a1 = bloque('a1', 'atacante', 0, 0, 0), a2 = bloque('a2', 'atacante', 0.5, 9.5, -Math.PI / 2), d = bloque('d', 'defensor', 4.6, 0, Math.PI), b = batalla(a1, a2, d);
+    correr(b, 20);
+    const muertos = 25 - d.soldados;
+    expect(muertos).toBeGreaterThan(0);
+    expect((a1.abatidos ?? 0) + (a2.abatidos ?? 0)).toBeCloseTo(muertos, 6);
+    expect(a1.abatidos ?? 0).toBeGreaterThan(0);
+  });
+
+  test('lo que hace cada bloque: parado, en marcha, a la carrera, combatiendo y retirándose', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 200, 0, Math.PI), b = batalla(a, d);
+    expect(queHace(b, a)).toBe('quieto');
+    ordenar(b, 'ana', 'a', { mover: { x: 50, y: 0 } });
+    expect(queHace(b, a)).toBe('marcha');
+    ordenar(b, 'ana', 'a', { mover: { x: 50, y: 0 }, correr: true });
+    expect(queHace(b, a)).toBe('carrera');
+    [d.x, d.y] = [4.6, 0];
+    expect(queHace(b, a)).toBe('combate');
+    ordenar(b, 'ana', 'a', { retirada: true });
+    expect(queHace(b, a)).toBe('retirada');
+  });
+
   test('la retirada: corre hacia el borde de su bando y sale del campo; sus hombres siguen vivos', () => {
     const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 200, 0, Math.PI, { mando: { humano: 'bea' } }), b = batalla(a, d);
     b.jugable = 100;

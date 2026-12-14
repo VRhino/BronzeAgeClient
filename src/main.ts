@@ -3889,6 +3889,7 @@ function abrirLaBatalla(b: Batalla): void {
   const caja = document.querySelector('#batalla') as HTMLElement;
   void import('./batalla/vista').then(({ abrirBatalla }) => abrirBatalla(caja, {
     url: import.meta.env.VITE_BATALLAS ?? `ws://${location.hostname}:8790`, battleId: b.id, token: b.asignacionPropia!.token, ticket: b.ticket!,
+    nombreFaccion: (id) => (id && estadoCliente.proyeccionUltima?.facciones.find((f) => f.id === id)?.nombre) || '',
     alSalir: () => {
       caja.remove();
       void refrescarDatosJuego().catch(() => {});

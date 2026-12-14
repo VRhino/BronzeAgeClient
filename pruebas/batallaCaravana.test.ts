@@ -183,7 +183,7 @@ test('el saqueo se juega con carros: los bandidos atacan, no hay empate y con el
 });
 
 test('el cliente avisa de los carros que cambian de manos o se aseguran y dice en el fin cuántos se queda cada bando', () => {
-  const c = { id: 'car-1:0', x: 0, y: 0, dueno: 'defensor' as const, progreso: 0, tomando: null, disputado: false, asegurando: 0, asegurado: null };
+  const c = { id: 'car-1:0', x: 0, y: 0, de: 'defensor' as const, dueno: 'defensor' as const, progreso: 0, tomando: null, disputado: false, asegurando: 0, asegurado: null };
   expect(avisosDeCarros([c], [{ ...c, dueno: 'atacante' }], 'atacante')).toEqual(['Has tomado un carro.']);
   expect(avisosDeCarros([c], [{ ...c, asegurado: 'defensor' }], 'atacante')).toEqual(['El enemigo ha asegurado un carro.']);
   expect(avisosDeCarros([c], [{ ...c, tomando: 'atacante', progreso: 10 }], 'defensor')).toEqual(['El enemigo está tomando uno de tus carros.']);

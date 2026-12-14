@@ -1,0 +1,62 @@
+/* La pantalla del Tab de la batalla (src/batalla/tab.ts). Todo bajo .batalla-tab. */
+.batalla-tab { --greca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E"); position: absolute; inset: 0; z-index: 30; background: rgba(12, 9, 6, 0.62); color: var(--pergamino); font-size: 13px; }
+.batalla-tab .tc { position: absolute; top: 14px; left: 14px; right: 14px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
+.batalla-tab .tc-bando { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 4px; padding: 8px 14px; background: linear-gradient(180deg, rgba(38,29,20,.96), rgba(20,16,12,.96)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); }
+.batalla-tab .tc-bando.mio { border-left: 4px solid #e0503a; }.batalla-tab .tc-bando.suyo { border-right: 4px solid #4a7be0; }
+.batalla-tab .tc-bando b { font: 700 17px var(--fuente-titulo); color: var(--oro-claro); }
+.batalla-tab .tc-cifras { grid-column: 1 / -1; display: flex; gap: 16px; font-variant-numeric: tabular-nums; color: var(--pergamino); font-weight: 600; }
+.batalla-tab .tc-cifras small { color: #8d7c63; font-weight: 400; }
+.batalla-tab .tc-barra { grid-column: 1 / -1; display: block; height: 5px; background: #0008; border: 1px solid #3a2a18; }
+.batalla-tab .tc-barra i { display: block; height: 100%; background: linear-gradient(90deg, #4c9a3c, #7fd06a); }
+.batalla-tab .tc-centro { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 8px 24px; background: linear-gradient(180deg, rgba(38,29,20,.96), rgba(20,16,12,.96)); border: 1px solid var(--bronce); box-shadow: var(--placa-sutil); }
+.batalla-tab .tc-centro b { font: 700 18px var(--fuente-titulo); color: #fff2c0; }
+.batalla-tab .tc-reloj { font: 700 20px var(--fuente-titulo); color: var(--oro-claro); }.batalla-tab .tc-reloj small { font: 400 12px Inter; color: #c9b896; }
+.batalla-tab .tab-cuerpo { position: absolute; top: 112px; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: 1fr 540px 1fr; gap: 14px; }
+.batalla-tab .tl { overflow-y: auto; scrollbar-width: thin; padding: 4px 0; background: linear-gradient(180deg, rgba(34,26,18,.95), rgba(20,16,12,.95)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); }
+.batalla-tab .tf { display: grid; grid-template-columns: 26px 150px 1fr 54px 44px 52px 18px; align-items: center; gap: 6px; padding: 3px 10px; min-height: 38px; }
+.batalla-tab .tl.mio .tf:not(.cab) { box-shadow: inset 3px 0 0 #e0503a55; }.batalla-tab .tl.suyo .tf:not(.cab) { box-shadow: inset 3px 0 0 #4a7be055; }
+.batalla-tab .tf + .tf:not(.cab) { border-top: 1px solid rgba(169,121,63,.18); }
+.batalla-tab .tf.cab { position: sticky; top: -4px; z-index: 1; background: rgba(26,20,14,.98); min-height: 22px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--oro); border-bottom: 1px solid var(--bronce-osc); }
+.batalla-tab .tf.cab span:nth-child(n+4) { text-align: right; }
+.batalla-tab .tf.tu { background: linear-gradient(90deg, rgba(255,210,74,.16), transparent 70%); }
+.batalla-tab .tf.fuera { opacity: .45; }
+.batalla-tab .tf.grupo { background: rgba(0,0,0,.25); }
+.batalla-tab .tf-med { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #e0b46a, #8a5a26); border: 1px solid #3a2a18; color: #1d140c; font: 700 11px var(--fuente-titulo); }
+.batalla-tab .tf-med.g { background: #2f5a52; color: #d8a85a; }
+.batalla-tab .tf-nom { display: grid; line-height: 1.15; min-width: 0; }
+.batalla-tab .tf-nom b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.batalla-tab .tf-nom em { font-style: normal; color: #ffd23f; font-weight: 500; }
+.batalla-tab .tf-nom small { color: #8d7c63; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.batalla-tab .tf-unido { font-style: normal; color: #9fd4c4; }
+/* shortcut: a 1366 px la tercera escuadra de una fila puede quedar cortada, cuando haya que verlas todas ahí (envolver o achicar el cuadro). */
+.batalla-tab .tf-esc { display: flex; gap: 3px; min-width: 0; overflow: hidden; }
+.batalla-tab .tf-e { display: grid; justify-items: center; }
+.batalla-tab .tf-e .tropa-cuadro { border-width: 1px; }
+.batalla-tab .tf-e small { font: 600 9.5px/1.1 Inter; color: #b6e39a; font-variant-numeric: tabular-nums; }
+.batalla-tab .tf-e.caida { opacity: .35; }.batalla-tab .tf-e.caida small { color: #e2675a; }
+.batalla-tab .tf-n { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.batalla-tab .tf-n small { color: #8d7c63; font-weight: 400; }
+.batalla-tab .tf-n.abat { color: #f0c36a; }
+.batalla-tab .tf-est { text-align: center; font-size: 12px; }
+.batalla-tab .tf-est.conectado { color: #7fc27a; }.batalla-tab .tf-est.bot { color: #b9a88b; }.batalla-tab .tf-est.salio { color: #e2675a; }.batalla-tab .tf-est.sin_conexion { color: #ec3; }
+.batalla-tab .tm { display: grid; align-content: start; justify-items: center; gap: 10px; }
+.batalla-tab .tm-marco { padding: 0 8px; background: linear-gradient(180deg, #2a1f15, #15100b); border: 1px solid var(--bronce); box-shadow: var(--placa-sutil); display: grid; gap: 6px; }
+.batalla-tab .batalla-tab-minimapa { width: min(520px, 100%); margin: 0 auto; aspect-ratio: 1; border: 1px solid #3a2a18; background: #120e0a; }
+.batalla-tab .tm-greca { height: 9px; margin: 3px -8px 0; background: var(--greca) repeat-x left center / auto 8px, #2f5a52; border-top: 1px solid #a9793f; border-bottom: 1px solid #a9793f; }
+.batalla-tab .tm-greca:last-child { margin: 0 -8px 3px; }
+.batalla-tab .tm-datos { width: 100%; display: grid; gap: 4px; padding: 8px 12px; background: linear-gradient(180deg, rgba(34,26,18,.95), rgba(20,16,12,.95)); border: 1px solid var(--bronce-osc); font-size: 12.5px; }
+.batalla-tab .tm-datos div { display: grid; grid-template-columns: 90px 1fr; }
+.batalla-tab .tm-datos span { color: #b9a88b; }.batalla-tab .tm-datos small { color: #8d7c63; font-weight: 400; }
+.batalla-tab .pt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ffffff66; border: 1px solid #fff; vertical-align: -1px; }
+.batalla-tab .pt.a { background: #e0503a; }.batalla-tab .pt.d { background: #4a7be0; }
+.batalla-tab .tm-pie { margin: 0; font-size: 11px; color: #8d7c63; letter-spacing: .1em; text-transform: uppercase; }
+.batalla-tab .tc-lado { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-family: var(--fuente-titulo); font-size: 0.82rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--oro); }
+.batalla-tab .tc-lado::before, .batalla-tab .tc-lado::after { content: ""; width: 34px; height: 7px; background: repeating-linear-gradient(90deg, var(--bronce) 0 2px, transparent 2px 9px), linear-gradient(var(--bronce), var(--bronce)) top / 100% 1px no-repeat, linear-gradient(var(--bronce), var(--bronce)) bottom / 100% 1px no-repeat; opacity: 0.8; }
+.batalla-tab .tl.sin-bajas .tf { grid-template-columns: 26px 150px 1fr 54px 18px; }
+.batalla-tab .tm-marco { display: grid; width: 100%; }
+.batalla-tab .tm { min-width: 0; }
+@media (max-width: 1500px) {
+  .batalla-tab .tab-cuerpo { grid-template-columns: 1fr 440px 1fr; }
+  .batalla-tab .tf { grid-template-columns: 26px 110px 1fr 50px 48px 58px 16px; }
+  .batalla-tab .tl.sin-bajas .tf { grid-template-columns: 26px 120px 1fr 50px 16px; }
+}

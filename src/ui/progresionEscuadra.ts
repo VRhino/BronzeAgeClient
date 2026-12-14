@@ -75,5 +75,5 @@ const PUNTOS_FORMACION: Record<string, string> = {
   testudo: '5,5 9,5 13,5 5,9 9,9 13,9 5,13 9,13 13,13', cuadro: '4,4 9,4 14,4 4,9 14,9 4,14 9,14 14,14', cuna: '9,3 6.5,7.5 11.5,7.5 4,12 9,12 14,12',
 };
 /** El icono de una formación: sus soldados en puntos. */
-const iconoDeFormacion = (id: string): string =>
+export const iconoDeFormacion = (id: string): string =>
   `<svg viewBox="0 0 18 18" aria-hidden="true">${(PUNTOS_FORMACION[id] ?? PUNTOS_FORMACION.reposo!).split(' ').map((q) => { const [x, y] = q.split(','); return `<circle cx="${x}" cy="${y}" r="1.6" fill="currentColor"/>`; }).join('')}</svg>`;

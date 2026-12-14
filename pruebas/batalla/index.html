@@ -4,10 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mesa de batalla</title>
+    <!-- los estilos del juego, para ver la batalla como en él -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/style.css">
+    <link rel="stylesheet" href="/src/estilos/hudBronce.css">
+    <link rel="stylesheet" href="/src/estilos/ventanaNivel.css">
     <style>
       html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
       [hidden] { display: none !important; }
       #batalla { position: fixed; inset: 0; }
+      /* style.css esconde lo que no es la batalla; el panel de la mesa, no */
+      body > #mesa:not([hidden]) { visibility: visible; }
       #mesa { position: fixed; top: 8px; right: 8px; bottom: 8px; width: 430px; overflow-y: auto; z-index: 10; padding: 8px 10px; box-sizing: border-box; background: #000c; color: #fff; font: 13px sans-serif; border-radius: 6px; }
       #mesa h3 { margin: 0 0 6px; font-size: 15px; }
       #mesa h4 { margin: 10px 0 4px; font-size: 13px; color: #fc6; }
