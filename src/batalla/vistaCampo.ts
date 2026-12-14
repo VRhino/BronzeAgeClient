@@ -64,8 +64,8 @@ export class Vista3D {
     this.camara.position.set(0, 520, 760);
     this.mandos = new OrbitControls(this.camara, this.renderer.domElement);
     this.mandos.target.set(0, 0, 0);
-    // el izquierdo es de la selección (recuadro) y el central gira la cámara; el derecho sigue igual (órdenes con clic, desplazar arrastrando)
-    this.mandos.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
+    // el izquierdo es de la selección (recuadro), el central gira la cámara y el derecho solo da órdenes (Víctor, 2026-12-14); desplazar, con WASD
+    this.mandos.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: null };
     this.mandos.maxPolarAngle = Math.PI * 0.49;
     this.escena.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a3f2a, 1.3));
     const sol = new THREE.DirectionalLight(0xfff0d8, 1.9);

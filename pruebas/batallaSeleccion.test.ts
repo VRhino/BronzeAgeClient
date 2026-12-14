@@ -1,6 +1,6 @@
 // La selección de escuadras en la batalla (`src/batalla/seleccion.ts`) y las pestañas del HUD.
 import { expect, test, vi } from 'vitest';
-import { delMismoTipo, destinosEnMarcha, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, type Grupos } from '../src/batalla/seleccion';
+import { delMismoTipo, destinosEnMarcha, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, teclaDeGrupo, todas, type Grupos } from '../src/batalla/seleccion';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
@@ -13,10 +13,11 @@ const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
 const tuyos = ['a', 'b', 'c', 'd'];
 const bloques = [b('a'), b('b', { tropaId: 'arqueros', hace: 'marcha' }), b('c', { estado: 'muerto' }), b('d', { hace: 'combate' }), b('e')];
 
-test('el recuadro elige los centros de dentro, con las esquinas en cualquier orden', () => {
-  const puntos = [{ id: 'a', x: 10, y: 10 }, { id: 'b', x: 50, y: 50 }, { id: 'c', x: 200, y: 5 }];
-  expect(enRecuadro(puntos, { x: 60, y: 60 }, { x: 0, y: 0 })).toEqual(['a', 'b']);
-  expect(enRecuadro(puntos, { x: 100, y: 100 }, { x: 150, y: 150 })).toEqual([]);
+test('el recuadro elige las escuadras que toca, aunque su centro quede fuera, con las esquinas en cualquier orden', () => {
+  const huellas = [{ id: 'a', x0: 5, y0: 5, x1: 15, y1: 15 }, { id: 'b', x0: 55, y0: 40, x1: 90, y1: 50 }, { id: 'c', x0: 200, y0: 0, x1: 220, y1: 10 }];
+  // b tiene el centro (72, 45) fuera del recuadro, pero lo toca
+  expect(enRecuadro(huellas, { x: 60, y: 60 }, { x: 0, y: 0 })).toEqual(['a', 'b']);
+  expect(enRecuadro(huellas, { x: 100, y: 100 }, { x: 150, y: 150 })).toEqual([]);
 });
 
 test('Ctrl+A: todo el ejército propio en pie; Ctrl+doble clic: el de su mismo tipo', () => {
@@ -38,6 +39,16 @@ test('los grupos pierden las escuadras muertas, y desaparecen si quedan vacíos'
   purgarGrupos(g, bloques);
   expect([...g.keys()]).toEqual([1]);
   expect([...g.get(1)!]).toEqual(['a']);
+});
+
+test('grupos: Mayús+número guarda (por la tecla física, aunque dé «!»), el número elige, y con Ctrl o Alt no es de la batalla', () => {
+  const t = (code: string, o: { shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean } = {}) => teclaDeGrupo({ code, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, ...o });
+  expect(t('Digit1', { shiftKey: true })).toEqual({ n: 1, guardar: true });
+  expect(t('Digit9')).toEqual({ n: 9, guardar: false });
+  expect(t('Digit3', { ctrlKey: true })).toBeNull();
+  expect(t('Digit3', { altKey: true })).toBeNull();
+  expect(t('Digit0')).toBeNull();
+  expect(t('Numpad1')).toBeNull();
 });
 
 test('dos pulsaciones del mismo número en menos de 400 ms centran la cámara', () => {

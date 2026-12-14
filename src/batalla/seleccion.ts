@@ -6,10 +6,11 @@ type Punto = { x: number; y: number };
 /** En pie: ni muerta ni fuera del campo. */
 export const viva = (b: BloqueVisto) => b.estado !== 'muerto' && b.estado !== 'fuera';
 
-/** Los `puntos` (el centro de cada escuadra en pantalla) que caen dentro del recuadro de esquinas `a` y `b`, en cualquier orden. */
-export function enRecuadro(puntos: { id: string; x: number; y: number }[], a: Punto, b: Punto): string[] {
+/** Las escuadras cuya huella en pantalla (`x0..x1`, `y0..y1`) toca el recuadro de esquinas `a` y `b`, en cualquier orden: basta con
+ * tocarlo (Víctor, 2026-12-14). */
+export function enRecuadro(huellas: { id: string; x0: number; y0: number; x1: number; y1: number }[], a: Punto, b: Punto): string[] {
   const [x0, x1] = [Math.min(a.x, b.x), Math.max(a.x, b.x)], [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
-  return puntos.filter((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1).map((p) => p.id);
+  return huellas.filter((h) => h.x1 >= x0 && h.x0 <= x1 && h.y1 >= y0 && h.y0 <= y1).map((h) => h.id);
 }
 
 /** Todo el ejército propio en pie (Ctrl+A). */
@@ -37,6 +38,13 @@ export function purgarGrupos(grupos: Grupos, bloques: BloqueVisto[]): void {
     for (const id of g) if (!vivas.has(id)) g.delete(id);
     if (!g.size) grupos.delete(n);
   }
+}
+
+/** La tecla de un grupo: 1-9 lo elige y Mayús+1-9 lo guarda, por la tecla física (`code`: en un teclado español Mayús+1 es «!»); con Ctrl o
+ * Alt, nada (Ctrl+número cambia de pestaña en el navegador). */
+export function teclaDeGrupo(e: Pick<KeyboardEvent, 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>): { n: number; guardar: boolean } | null {
+  if (!/^Digit[1-9]$/.test(e.code) || e.ctrlKey || e.metaKey || e.altKey) return null;
+  return { n: Number(e.code.slice(5)), guardar: e.shiftKey };
 }
 
 /** Pulsar `n` otra vez en menos de 400 ms (`ultima`: la pulsación de antes) es centrar la cámara. */

@@ -15,7 +15,7 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { avisosDe, avisosDeCarros, avisosDeSuministros, elegir, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { delMismoTipo, destinosEnMarcha, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, viva, type Grupos } from './seleccion';
+import { delMismoTipo, destinosEnMarcha, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, teclaDeGrupo, todas, viva, type Grupos } from './seleccion';
 import { Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
@@ -174,7 +174,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los dos últimos pasos, para pintar entre ellos (un paso por detrás, para tener siempre los dos extremos). */
   let antes: Toma | null = null, ahora: Toma | null = null;
   const elegidos = new Set<string>();
-  /** Los grupos 1-9 (Ctrl+número guarda, número elige), la última pulsación de número (dos seguidas centran la cámara), el último clic de
+  /** Los grupos 1-9 (Mayús+número guarda, número elige), la última pulsación de número (dos seguidas centran la cámara), el último clic de
    * Ctrl (su doble elige todas del mismo tipo) y si se mantiene Espacio (enseña adónde va cada escuadra). */
   const grupos: Grupos = new Map();
   let ultimoNumero = { n: 0, t: 0 }, ultimoCtrl = { id: '', t: 0 }, espacio = false;
@@ -494,10 +494,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (e.shiftKey && paso && info && enCombate) poner(ociosas(paso.bloques, info.tuyos));
       else if (!e.shiftKey) saltarAOciosa();
     }
-    if (/^[1-9]$/.test(e.key) && !e.repeat && paso) {
-      const n = Number(e.key);
+    const grupo = teclaDeGrupo(e);
+    if (grupo && !e.repeat && paso) {
+      const { n } = grupo;
       e.preventDefault();
-      if (cmd) {
+      if (grupo.guardar) {
         if (elegidos.size) grupos.set(n, new Set(elegidos));
         else grupos.delete(n);
         hud(paso.bloques);
@@ -544,13 +545,21 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     recuadro.hidden = true;
     if (!abajo || !info) return;
     if (Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) {
-      // el arrastre izquierdo es un recuadro: las tuyas cuyo centro cae dentro (con Mayús o Ctrl, suma)
+      // el arrastre izquierdo es un recuadro: las tuyas que toca, por su huella en pantalla (con Mayús o Ctrl, suma)
       if (e.button === 0 && paso) {
-        const r = lienzo.getBoundingClientRect(), centros = paso.bloques.filter((b) => info!.tuyos.includes(b.id) && viva(b)).flatMap((b) => {
-          const p = mallas.get(b.id)!.position.clone().project(vista.camara);
-          return p.z < 1 ? [{ id: b.id, x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height }] : [];
+        const r = lienzo.getBoundingClientRect(), caja3 = new THREE.Box3(), esquina = new THREE.Vector3();
+        const huellas = paso.bloques.filter((b) => info!.tuyos.includes(b.id) && viva(b)).flatMap((b) => {
+          caja3.setFromObject(mallas.get(b.id)!);
+          const xs: number[] = [], ys: number[] = [];
+          for (let k = 0; k < 8; k++) {
+            esquina.set(k & 1 ? caja3.max.x : caja3.min.x, k & 2 ? caja3.max.y : caja3.min.y, k & 4 ? caja3.max.z : caja3.min.z).project(vista.camara);
+            if (esquina.z >= 1) return []; // detrás de la cámara
+            xs.push(r.left + ((esquina.x + 1) / 2) * r.width);
+            ys.push(r.top + ((1 - esquina.y) / 2) * r.height);
+          }
+          return [{ id: b.id, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }];
         });
-        poner(enRecuadro(centros, abajo, { x: e.clientX, y: e.clientY }), e.shiftKey || e.ctrlKey || e.metaKey);
+        poner(enRecuadro(huellas, abajo, { x: e.clientX, y: e.clientY }), e.shiftKey || e.ctrlKey || e.metaKey);
       }
       return;
     }
