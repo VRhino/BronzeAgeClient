@@ -1,7 +1,9 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, queHace, trabados, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
+import { piezaDeVisto, sitiosDeMover } from '../src/batalla/trazo';
+import type { BloqueVisto } from '../servidor-batalla/protocolo';
+import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, final, fondo, formar, frente, ladoTocado, meterEnZona, ordenar, paso, pieza, queHace, REGLAS, trabados, trazoValido, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 // ids de prueba: sin formas propias (`src/batalla/formasDeTropa.ts`), para probar las de cada formación; las propias, en su prueba
@@ -458,15 +460,79 @@ describe('las reglas de la batalla', () => {
     expect(t).toBeGreaterThan(30);
     expect(t).toBeLessThan(150);
   });
-  test('varios bloques al mismo punto: en línea, de cara a donde van, sin cruzarse ni pisarse', () => {
+  test('varios bloques a un punto: cada uno a su sitio desplazado respecto al centro del grupo, guardando la forma, sin cruzarse y dentro del campo', () => {
     const a = bloque('a', 'atacante', 0, -10, 0), b = bloque('b', 'atacante', 0, 10, 0), bt = batalla(a, b);
-    const d = enLinea(bt, [b, a], { x: 100, y: 0 });
-    expect(d.get('a')).toEqual({ x: 100, y: -6.5 }); // 9 m de frente cada uno y 4 de hueco, centrados en el punto
-    expect(d.get('b')).toEqual({ x: 100, y: 6.5 });
+    const d = sitiosDeMover([b, a].map(pieza), { mover: { x: 100, y: 0 } }, 299)!;
+    expect(d.get('a')).toEqual({ x: 100, y: -10 });
+    expect(d.get('b')).toEqual({ x: 100, y: 10 });
     for (const x of [a, b]) ordenar(bt, 'ana', x.id, { mover: d.get(x.id)! });
     correr(bt, 120);
-    expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(13 - 0.01);
-    expect(enLinea(bt, [a], { x: 400, y: 0 }).get('a')!.x).toBe(299); // dentro del campo
+    expect(b.y - a.y).toBeCloseTo(20, 1);
+    expect(sitiosDeMover([a, b].map(pieza), { mover: { x: 400, y: 0 } }, 299)!.get('a')!.x).toBe(299); // dentro del campo
+    expect(sitiosDeMover([a].map(pieza), { mover: { x: 100, y: 0 } }, 299)).toBeNull(); // una sola va derecha al punto
+  });
+
+  test('mover con trazo: los hombres de frente se recortan a los límites de la tropa y el rumbo se toma al llegar', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 20, y: 0 }, rumbo: Math.PI / 2, columnas: 999 })).toBeNull();
+    expect(a.columnas).toBe(13); // 25 hombres: de 5 (cuadrado) a 13 (dos filas)
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 20, y: 0 }, rumbo: Math.PI / 2, columnas: 1 })).toBeNull();
+    expect(a.columnas).toBe(5);
+    correr(b, 30);
+    expect(a.x).toBeCloseTo(20, 0);
+    expect(a.rumbo).toBe(Math.PI / 2);
+  });
+
+  test('mover con trazo: un rumbo o unas columnas que no son números se rechazan sin tocar el bloque', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    for (const mala of [{ rumbo: NaN }, { rumbo: Infinity }, { columnas: NaN }, { columnas: Infinity }]) {
+      expect(ordenar(b, 'ana', 'a', { mover: { x: 20, y: 0 }, ...mala })).toBe('orden_invalida');
+      expect(a.orden).toEqual({ quieto: true });
+      expect(a.columnas).toBe(9);
+    }
+  });
+
+  test('el trazo del protocolo: un frente positivo con rumbo, o un rumbo solo; lo demás no vale', () => {
+    expect(trazoValido({})).toBe(true);
+    expect(trazoValido({ rumbo: 1 })).toBe(true);
+    expect(trazoValido({ rumbo: 1, frente: 30 })).toBe(true);
+    for (const mal of [{ frente: 30 }, { rumbo: 1, frente: 0 }, { rumbo: 1, frente: -5 }, { rumbo: 1, frente: NaN }, { rumbo: 1, frente: Infinity }, { rumbo: NaN }, { rumbo: 1, frente: '30' as unknown as number }, { rumbo: '1' as unknown as number }]) expect(trazoValido(mal)).toBe(false);
+  });
+
+  test('desplegar con trazo: coloca con su rumbo y frente (recortado) dentro de la zona; fuera de ella o con NaN, no', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a), zona = zonaDeDespliegue(b, 'atacante', { x: -10, y: 0 });
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 20 }, zona, { rumbo: 1, columnas: 99 })).toBeNull();
+    expect([a.y, a.rumbo, a.columnas]).toEqual([20, 1, 13]);
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 70 }, zona, { rumbo: 2, columnas: 7 })).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 0 }, zona, { rumbo: NaN })).toBe('orden_invalida');
+    expect([a.y, a.rumbo, a.columnas]).toEqual([20, 1, 13]);
+  });
+
+  test('en el despliegue, un grupo que se sale de la zona se corre entero lo justo para entrar; si no cabe, por ese lado se queda', () => {
+    const b = batalla(bloque('a', 'atacante', 0, 0, 0)), zona = zonaDeDespliegue(b, 'atacante', { x: -10, y: 0 });
+    // fondo por x (de −40 a 20), ancho por y (de −60 a 60): la fila de detrás (x = −45) se sale 5 m
+    const sitios = new Map([['delante', { x: -30, y: 50 }], ['detras', { x: -45, y: 50 }]]);
+    meterEnZona(sitios, zona);
+    expect([...sitios.values()]).toEqual([{ x: -25, y: 50 }, { x: -40, y: 50 }]);
+    const ancho = new Map([['izq', { x: 0, y: -70 }], ['der', { x: 0, y: 70 }]]);
+    meterEnZona(ancho, zona);
+    expect([...ancho.values()]).toEqual([{ x: 0, y: -70 }, { x: 0, y: 70 }]);
+  });
+
+  test('rehacer el frente con un trazo en combate cuesta como cambiar de formación; el mismo frente, nada', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 10, y: 0 }, columnas: a.columnas })).toBeNull();
+    expect(a.cambiando ?? 0).toBe(0);
+    expect(ordenar(b, 'ana', 'a', { mover: { x: 10, y: 0 }, columnas: a.columnas - 2 })).toBeNull();
+    expect(a.cambiando).toBe(REGLAS.cambio.dura);
+  });
+
+  test('la escuadra para el reparto: la separación del servidor es la que deduce el navegador de su frente y su fondo, y las de tiro se distinguen', () => {
+    const a = bloque('a', 'atacante', 3, 4, 0), h = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS });
+    expect(pieza(a)).toEqual({ id: 'a', x: 3, y: 4, soldados: 25, lateral: 1, filas: 1.2, tiro: false });
+    expect(pieza(h).tiro).toBe(true);
+    const visto = { id: 'a', x: 3, y: 4, soldados: 25, columnas: 9, frente: frente(a), fondo: fondo(a) } as BloqueVisto;
+    expect(piezaDeVisto(visto, false)).toEqual(pieza(a));
   });
 
 });
