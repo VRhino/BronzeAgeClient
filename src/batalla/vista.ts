@@ -8,12 +8,12 @@
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
-import { EXPULSADO, VERSION, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
-import { avisosDe, avisosDeCarros, avisosDeSuministros, elegir, entre, textoDelFin, type Toma } from './estado';
+import { avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
@@ -248,9 +248,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado)) avisar(a);
     if (info) for (const a of avisosDeSuministros(suministros, paso.suministros, info.lado)) avisar(a);
     if (info) for (const a of avisosDeCarros(carros, paso.carros, info.lado)) avisar(a);
+    if (info) for (const a of avisosDeBanderas(banderas, paso.banderas, info.lado)) avisar(a);
     suministros = paso.suministros;
+    banderas = paso.banderas;
     carros = paso.carros;
     pintarSuministros();
+    pintarBanderas();
     pintarCarros();
     hud(paso.bloques);
   };
@@ -265,8 +268,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       pintarBloques(bloques, dt);
       pintarAlcance(bloques);
       const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
-      minimapa.pintar(bloques, suministros, carros, elegidos, mira, relacionDe);
-      if (tabAbierto) grande?.pintar(bloques, suministros, carros, elegidos, mira, relacionDe);
+      minimapa.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
+      if (tabAbierto) grande?.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
     }
     cuadro = requestAnimationFrame(pintar);
   });
@@ -410,8 +413,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   minimapa.lienzo.classList.add('bt-minimapa');
   caja.append(minimapa.lienzo);
   /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
-   * banderas: las banderas serán los puntos de captura. */
-  let suministros: SuministroVisto[] = [];
+   * banderas: las banderas son los puntos de captura, con su asta. */
+  let suministros: SuministroVisto[] = [], banderas: BanderaVisto[] = [];
+  const mastiles = new Map<string, { aro: THREE.Mesh; pano: THREE.Mesh }>();
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
   // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
@@ -645,6 +649,31 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const color = s.dueno ? colorDelBando(s.dueno) : 0xeeeeee;
       (b.tejado.material as THREE.MeshLambertMaterial).color.setHex(color);
       (b.aro.material as THREE.MeshBasicMaterial).color.setHex(s.disputado ? 0xffd23f : color);
+    }
+  }
+
+  /** Las banderas: un asta con su paño del color de quien la tiene (gris si está bloqueada), más alta y grande si es una base, y el aro de su
+   * zona (amarillo si se disputa). */
+  function pintarBanderas(): void {
+    for (const f of banderas) {
+      let m = mastiles.get(f.id);
+      if (!m) {
+        const h = alturaDelCampo(campo, f.x, f.y), grande = f.base ? 1.4 : 1, grupo = new THREE.Group();
+        const aro = new THREE.Mesh(aroSobreElCampo(campo, f.x, f.y, f.radio - 0.8, f.radio), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+        aro.renderOrder = 9;
+        vista.escena.add(aro);
+        const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8 * grande, 6), new THREE.MeshLambertMaterial({ color: 0x5a3c22 }));
+        asta.position.y = 4 * grande;
+        const pano = new THREE.Mesh(new THREE.PlaneGeometry(3.6 * grande, 2.2 * grande), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+        pano.position.set(1.9 * grande, 7 * grande, 0);
+        grupo.add(asta, pano);
+        grupo.position.set(f.x, h, f.y);
+        vista.escena.add(grupo);
+        mastiles.set(f.id, (m = { aro, pano }));
+      }
+      const color = f.bloqueada ? 0x808080 : colorDelBando(f.dueno);
+      (m.pano.material as THREE.MeshLambertMaterial).color.setHex(color);
+      (m.aro.material as THREE.MeshBasicMaterial).color.setHex(f.disputado ? 0xffd23f : color);
     }
   }
 

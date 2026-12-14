@@ -1,7 +1,7 @@
 // Las reglas de la batalla del servidor de batallas (`servidor-batalla/reglas.ts`, docs/Analisis_Batallas_Bandidos.md §3), una por una:
 // mover, contacto, lado, cuerpo a cuerpo, moral, desbandada, IA y final. Con la milicia de lanceros del catálogo del motor.
 import { describe, expect, test } from 'vitest';
-import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, queHace, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, queHace, trabados, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 // ids de prueba: sin formas propias (`src/batalla/formasDeTropa.ts`), para probar las de cada formación; las propias, en su prueba
@@ -19,6 +19,9 @@ function bloque(id: string, lado: 'atacante' | 'defensor', x: number, y: number,
     moral: 100, moralInicial: 100, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1, vistos: [], ...extra,
   };
 }
+
+const suministro = (extra: Partial<Suministro> = {}): Suministro => ({ id: 's', x: 0, y: 0, de: 'atacante', dueno: 'atacante', progreso: 0, tomando: null, disputado: false, ...extra });
+const bandera = (extra: Partial<Bandera> = {}): Bandera => ({ id: 'b', x: 0, y: 0, de: 'defensor', dueno: 'defensor', base: false, bloqueada: false, progreso: 0, tomando: null, disputado: false, ...extra });
 
 function batalla(...bloques: Bloque[]): Batalla {
   return { bloques, t: 0, jugable: 600, duracion: 600, huida: { atacante: { x: -1, y: 0 }, defensor: { x: 1, y: 0 } } };
@@ -69,30 +72,84 @@ describe('las reglas de la batalla', () => {
     expect(final(b)).toEqual({ ganador: 'defensor', razon: 'aniquilacion' });
   });
 
-  test('el suministro: cura un 10 % de la vida por minuto a los suyos, se toma en 30 s y, disputado, ni cura ni se toma', () => {
-    const s = { id: 's', x: 0, y: 0, dueno: 'atacante' as const, progreso: 0, tomando: null, disputado: false };
-    const a = bloque('a', 'atacante', 0, 0, 0, { soldados: 20, iniciales: 25 }), b = batalla(a);
+  test('el suministro cura a los heridos y repone la munición, un 10 % por segundo, y no devuelve a los muertos', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0, { soldados: 20, herida: 700 }), h = bloque('h', 'atacante', 5, 0, 0, { tropa: HONDEROS, tiros: 0 }), b = batalla(a, h);
+    b.suministros = [suministro()];
+    paso(b); // 0,25 s: el 10 % de 25 hombres de 800 de vida por segundo son 500
+    expect([a.herida, h.tiros]).toEqual([200, 0.75]); // y el 10 % de 30 disparos por hombre son 3 por segundo
+    correr(b, 60);
+    expect([a.herida, a.soldados, h.tiros]).toEqual([0, 20, 30]); // no pasa de la munición que llevaba, y los 5 muertos siguen muertos
+  });
+
+  test('el suministro disputado (los dos bandos dentro) ni cura ni repone', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0, { herida: 700 }), d = bloque('d', 'defensor', 10, 0, Math.PI, { mando: { humano: 'bea' } }), b = batalla(a, d);
+    b.suministros = [suministro()];
+    correr(b, 5);
+    expect([b.suministros[0]!.disputado, a.herida]).toEqual([true, 700]);
+  });
+
+  test('el suministro se toma en 30 s, sin el dueño dentro; con el dueño dentro, vuelve a 0', () => {
+    const s = suministro(), a = bloque('a', 'atacante', 90, 0, 0), d = bloque('d', 'defensor', 10, 0, Math.PI, { mando: { humano: 'bea' } }), b = batalla(a, d);
     b.suministros = [s];
-    correr(b, 60);
-    expect(a.soldados).toBe(22); // 2,5 hombres en un minuto
-    a.soldados = 25;
-    correr(b, 60);
-    expect(a.soldados).toBe(25); // no pasa de los que tenía
-    const d = bloque('d', 'defensor', 10, 0, Math.PI, { mando: { humano: 'bea' } });
-    b.bloques.push(d);
-    a.x = 90; // el atacante se va: el defensor lo toma
     correr(b, 15);
     expect([s.tomando, Math.round(s.progreso)]).toEqual(['defensor', 50]);
     d.x = 5;
-    a.x = 10; // los dos dentro: disputado y parado
-    a.soldados = 20;
-    const p = s.progreso;
+    a.x = 10; // los dos dentro: disputado, y el dueño dentro lo devuelve a 0
     correr(b, 10);
-    expect([s.disputado, s.progreso, a.soldados]).toEqual([true, 0, 20]); // el dueño dentro lo devuelve a 0
+    expect([s.disputado, s.progreso]).toEqual([true, 0]);
     a.x = 90;
     correr(b, 31);
     expect([s.dueno, s.progreso]).toEqual(['defensor', 0]);
-    expect(p).toBeGreaterThan(0);
+  });
+
+  test('la bandera se toma en 60 s y no cura ni repone nada', () => {
+    const f = bandera(), a = bloque('a', 'atacante', 0, 0, 0, { herida: 700 }), d = bloque('d', 'defensor', 200, 0, Math.PI, { mando: { humano: 'bea' } }), b = batalla(a, d);
+    b.banderas = [f];
+    correr(b, 30);
+    expect([f.tomando, Math.round(f.progreso), a.herida]).toEqual(['atacante', 50, 700]);
+    correr(b, 31);
+    expect([f.dueno, f.progreso, f.tomando]).toEqual(['atacante', 0, null]);
+  });
+
+  test('la base del defensor está bloqueada mientras tenga otra bandera; si la recupera, la base pierde lo tomado', () => {
+    const otra = bandera({ id: 'A', x: 0 }), base = bandera({ id: 'C', x: 100, base: true }), a = bloque('a', 'atacante', 100, 0, 0), d = bloque('d', 'defensor', -200, 0, Math.PI, { mando: { humano: 'bea' } });
+    const b = batalla(a, d);
+    b.banderas = [otra, base];
+    correr(b, 10);
+    expect([base.bloqueada, base.progreso, base.tomando]).toEqual([true, 0, null]); // el atacante está encima y no avanza
+    otra.dueno = 'atacante';
+    correr(b, 20);
+    expect([base.bloqueada, Math.round(base.progreso)]).toEqual([false, 33]);
+    otra.dueno = 'defensor'; // el defensor recupera la A
+    correr(b, 1);
+    expect([base.bloqueada, base.progreso, base.tomando]).toEqual([true, 0, null]);
+  });
+
+  test('la base del atacante no está bloqueada: el defensor puede tomarla desde el principio', () => {
+    const base = bandera({ id: 'atacante-A', de: 'atacante', dueno: 'atacante', base: true }), a = bloque('a', 'atacante', 200, 0, 0), d = bloque('d', 'defensor', 0, 0, Math.PI, { mando: { humano: 'bea' } });
+    const b = batalla(a, d);
+    b.banderas = [base];
+    correr(b, 6);
+    expect([base.bloqueada, base.tomando, Math.round(base.progreso)]).toEqual([false, 'defensor', 10]);
+  });
+
+  test('el final: quien toma la bandera base del otro gana, también el atacante; las demás banderas no deciden; con el tiempo, el defensor', () => {
+    const a = bloque('a', 'atacante', -200, 0, 0), d = bloque('d', 'defensor', 200, 0, Math.PI, { mando: { humano: 'bea' } }), b = batalla(a, d);
+    const otra = bandera({ id: 'A' }), suya = bandera({ id: 'C', base: true }), nuestra = bandera({ id: 'atacante-A', de: 'atacante', dueno: 'atacante', base: true });
+    b.banderas = [otra, suya, nuestra];
+    otra.dueno = 'atacante';
+    expect(final(b)).toBeNull();
+    suya.dueno = 'atacante';
+    expect(final(b)).toEqual({ ganador: 'atacante', razon: 'bandera_base' });
+    suya.dueno = 'defensor';
+    nuestra.dueno = 'defensor';
+    expect(final(b)).toEqual({ ganador: 'defensor', razon: 'bandera_base' });
+    nuestra.dueno = 'atacante';
+    b.t = b.duracion;
+    expect(final(b)).toEqual({ ganador: 'defensor', razon: 'tiempo_agotado' }); // con una bandera tomada y el tiempo agotado, aguanta el defensor
+    suya.dueno = 'atacante';
+    d.estado = 'muerto';
+    expect(final(b)).toEqual({ ganador: 'atacante', razon: 'aniquilacion' }); // la aniquilación va primero
   });
 
   test('lo que no se pisa: no se manda ahí, y el que va hacia ello se para en la orilla', () => {

@@ -69,6 +69,8 @@ export interface Paso {
   plazo: number | null;
   bloques: BloqueVisto[];
   suministros: SuministroVisto[];
+  /** Las banderas de los tipos de batalla que las tienen; en el resto, ninguna. */
+  banderas: BanderaVisto[];
   /** Solo en una batalla de caravana: sus carros y, por bando, los votos de rendición y los jugadores conectados. */
   carros: CarroVisto[];
   rendicion: Record<Lado, { votos: number; conectados: number }> | null;
@@ -103,13 +105,31 @@ export interface CarroVisto {
   asegurado: Lado | null;
 }
 
-/** Un punto de suministro: dónde y su radio (m), su dueño (null, de nadie), lo tomado (0-100) y por quién, y si están los dos bandos dentro. */
+/** Un punto de suministro: dónde y su radio (m), el bando en cuya salida está, su dueño (null, de nadie), lo tomado (0-100) y por quién, y si están
+ * los dos bandos dentro. */
 export interface SuministroVisto {
   id: string;
   x: number;
   y: number;
   radio: number;
+  de: Lado;
   dueno: Lado | null;
+  progreso: number;
+  tomando: Lado | null;
+  disputado: boolean;
+}
+
+/** Una bandera (`defensor-A`, `atacante-A`…): como un suministro, con su dueño, lo tomado (0-100) y por quién y si está disputada; `de`, el bando
+ * del que es; `base`, si es su base (tomar la del otro gana); `bloqueada`, si aún no se puede tomar (la base del defensor, con sus otras banderas en pie). */
+export interface BanderaVisto {
+  id: string;
+  x: number;
+  y: number;
+  radio: number;
+  de: Lado;
+  base: boolean;
+  bloqueada: boolean;
+  dueno: Lado;
   progreso: number;
   tomando: Lado | null;
   disputado: boolean;
@@ -136,7 +156,7 @@ export interface CampoDeBatalla extends Paso {
   radioCarro: number;
 }
 
-export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados';
+export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados' | 'bandera_base';
 export interface Fin {
   /** null: empate (en una caravana, con todos asegurados o con el tiempo). */
   ganador: Lado | null;

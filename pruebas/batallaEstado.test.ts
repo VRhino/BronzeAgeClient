@@ -8,12 +8,13 @@ const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   soldados: 25, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', blanco: null, tiros: null, ...extra,
 });
 
-const suministro = (extra: Partial<SuministroVisto> = {}): SuministroVisto => ({ id: 'centro', x: 0, y: 0, radio: 20, dueno: null, progreso: 0, tomando: null, disputado: false, ...extra });
+const suministro = (extra: Partial<SuministroVisto> = {}): SuministroVisto => ({ id: 'defensor-A', x: 0, y: 0, radio: 20, de: 'defensor', dueno: null, progreso: 0, tomando: null, disputado: false, ...extra });
 
 test('los avisos de los suministros: cambian de dueño o el enemigo empieza a tomar uno tuyo', () => {
-  expect(avisosDeSuministros([suministro()], [suministro({ dueno: 'atacante' })], 'atacante')).toEqual(['Has tomado el suministro del centro.']);
-  expect(avisosDeSuministros([suministro({ id: 'atacante', dueno: 'atacante' })], [suministro({ id: 'atacante', dueno: 'defensor' })], 'atacante')).toEqual(['El enemigo ha tomado tu suministro.']);
-  const mio = suministro({ id: 'atacante', dueno: 'atacante' }), tomando = { ...mio, tomando: 'defensor' as const, progreso: 1 };
+  expect(avisosDeSuministros([suministro()], [suministro({ dueno: 'atacante' })], 'atacante')).toEqual(['Has tomado el suministro enemigo.']);
+  expect(avisosDeSuministros([suministro({ dueno: 'defensor' })], [suministro({ dueno: 'atacante' })], 'defensor')).toEqual(['El enemigo ha tomado tu suministro.']);
+  expect(avisosDeSuministros([suministro({ id: 'atacante', de: 'atacante', dueno: 'atacante' })], [suministro({ id: 'atacante', de: 'atacante', dueno: 'defensor' })], 'atacante')).toEqual(['El enemigo ha tomado tu suministro.']);
+  const mio = suministro({ id: 'atacante', de: 'atacante', dueno: 'atacante' }), tomando = { ...mio, tomando: 'defensor' as const, progreso: 1 };
   expect(avisosDeSuministros([mio], [tomando], 'atacante')).toEqual(['El enemigo está tomando tu suministro.']);
   expect(avisosDeSuministros([tomando], [{ ...tomando, progreso: 2 }], 'atacante')).toEqual([]);
 });

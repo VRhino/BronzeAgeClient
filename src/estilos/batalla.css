@@ -25,6 +25,7 @@
 .bt-carro.a .bandera { fill: #4a7be0; } .bt-carro.d .bandera { fill: #e0503a; }
 .bt-carro.elegido { outline: 2px solid #ffd23f; }
 .bt-carro.cambiado { padding-bottom: 11px; }
+.bt-bandera.bloqueada svg { opacity: 0.45; }
 .bt-carro .sello { position: absolute; right: -3px; bottom: -2px; width: 13px; height: 13px; display: grid; place-items: center; border-radius: 50%; background: #8e2a1e; color: #ffe; font-size: 8px; box-shadow: 0 0 0 1px #3a0f08; }
 .bt-carro .robo { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); padding: 0 3px; border-radius: 2px; font: 700 8px/1.3 Inter, sans-serif; font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .bt-carro .robo.gana { background: #2f5a2c; color: #d8f5c8; border: 1px solid #7fc27a; }

@@ -1,7 +1,7 @@
-// El minimapa de la batalla, arriba a la derecha: el terreno del área jugable (pintado una vez), los suministros con lo que llevan tomado,
+// El minimapa de la batalla, arriba a la derecha: el terreno del área jugable (pintado una vez), los suministros y las banderas con lo que llevan tomado,
 // los carros de una caravana, los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
 import type { Relacion } from './estandarte';
-import type { BloqueVisto, CarroVisto, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
+import type { BanderaVisto, BloqueVisto, CarroVisto, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
 import { ZONA, zonaDelCampo, type Campo } from './campo/generador';
 
 const COLOR_ZONA: Record<number, string> = {
@@ -64,10 +64,11 @@ export class Minimapa {
     return { px: (x * c - y * s + this.campo.jugable / 2) * this.escala, py: (x * s + y * c + this.campo.jugable / 2) * this.escala };
   }
 
-  /** Cada cuadro: los suministros (un círculo del color de su dueño, gris si es de nadie, con un arco de lo tomado), los bloques (su
+  /** Cada cuadro: los suministros (un círculo del color de su dueño, gris si es de nadie, con un arco de lo tomado), las banderas (un aro del
+   * color de su dueño con su bandera dentro, una estrella si es la base y gris y a rayas si está bloqueada, con el arco de lo tomado), los bloques (su
    * rectángulo, del color de quién lo lleva y blanco si está elegido, apagado si huye), los carros que siguen en el campo (un rombo del color de su dueño, borde amarillo si
    * se disputa) y la cámara (una cruz blanca). */
-  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], carros: CarroVisto[], elegidos: Set<string>, camara: { x: number; y: number }, relacion: (b: BloqueVisto) => Relacion): void {
+  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], banderas: BanderaVisto[], carros: CarroVisto[], elegidos: Set<string>, camara: { x: number; y: number }, relacion: (b: BloqueVisto) => Relacion): void {
     const g = this.lienzo.getContext('2d')!;
     g.drawImage(this.fondo, 0, 0);
     for (const s of suministros) {
@@ -86,6 +87,35 @@ export class Minimapa {
         g.strokeStyle = this.colorDelBando(s.tomando);
         g.stroke();
       }
+    }
+    for (const f of banderas) {
+      const { px, py } = this.alLienzo(f.x, f.y), r = Math.max(4, f.radio * this.escala), color = f.bloqueada ? '#8a8a8a' : this.colorDelBando(f.dueno);
+      g.beginPath();
+      g.arc(px, py, r, 0, 2 * Math.PI);
+      g.setLineDash(f.bloqueada ? [3, 3] : []);
+      g.lineWidth = 1.5;
+      g.strokeStyle = f.disputado ? '#ffd23f' : color;
+      g.stroke();
+      g.setLineDash([]);
+      if (f.tomando && f.progreso > 0) {
+        g.beginPath();
+        g.arc(px, py, r + 2, -Math.PI / 2, -Math.PI / 2 + (2 * Math.PI * f.progreso) / 100);
+        g.lineWidth = 3;
+        g.strokeStyle = this.colorDelBando(f.tomando);
+        g.stroke();
+      }
+      // el asta y el paño; la base, con el paño más grande
+      const ancho = f.base ? 8 : 6;
+      g.beginPath();
+      g.moveTo(px - 2, py + 5);
+      g.lineTo(px - 2, py - 5);
+      g.lineTo(px - 2 + ancho, py - 5 + ancho / 2);
+      g.lineTo(px - 2, py - 5 + ancho);
+      g.lineWidth = 1.5;
+      g.strokeStyle = '#000';
+      g.stroke();
+      g.fillStyle = color;
+      g.fill();
     }
     for (const b of bloques) {
       if (b.estado === 'muerto' || b.estado === 'fuera') continue;

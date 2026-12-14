@@ -399,6 +399,8 @@ sin fuerza que solo puede retirarse.
 
 - **Gana un bando** cuando el otro no tiene ningún bloque firme ni vacilante: `aniquilacion`.
 - **En un asedio**, también si el atacante toma la plaza central: `objetivos_capturados` (§3.10).
+- **En los tipos con banderas** (§3.12), también quien toma la bandera base del otro bando, sea el atacante o el defensor:
+  `objetivos_capturados` (en el protocolo del servidor de batallas, `bandera_base`).
 - **Si se acaba el tiempo**, gana el defensor: `tiempo_agotado`. En una batalla de caravana es empate, y hay dos finales más: la rendición y
   todos los carros asegurados (§3.10.1, apartado 6).
 - **El resultado** lleva `porEscuadra` (desplegados, supervivientes y muertos, una entrada por cada escuadra del ticket y de las
@@ -700,6 +702,44 @@ acto**, sin pasar por Render, y libera el puerto enseguida:
 `aplicar_resultado` pone el resto: botín, conquista, heridos y la mitad del carro (en una caravana, sin la mitad del carro: §3.10.1, apartado 7).
 
 ---
+
+### 3.12 Suministros y banderas (Víctor, 2026-12-14)
+
+Son dos cosas distintas, las dos con la misma mecánica de toma (`tomar` en `servidor-batalla/reglas.ts`): con un solo bando dentro del
+círculo de 20 m, si no es el dueño, la barra sube; si entra el dueño, vuelve a 0; con los dos bandos dentro, la toma se para (disputado).
+
+| | Suministro | Bandera |
+|---|---|---|
+| Se toma en | 30 s | 60 s |
+| Qué hace | Cura la vida de los heridos y repone la munición, un 10 % del total por segundo, a las escuadras de su dueño dentro de su zona. **No devuelve a los hombres muertos.** En disputa, ni cura ni repone | Nada: no repone. Es un objetivo |
+| Se ve como | Una casita con el tejado del color de su dueño | Un asta con su paño del color de su dueño |
+
+**Sin banderas** (campo abierto, campamento de bandidos, caravana y saqueo de caravana): solo dos suministros, uno en la placa de cada bando
+(ya no hay uno en el centro).
+
+**Con banderas** (cada bando tiene al final una **base**; la batalla se gana tomando la del otro, además de la aniquilación de siempre):
+
+- El **defensor** tiene sus banderas delante de su placa y su base en ella, con un suministro a 25 m de cada una. Su base está **bloqueada**
+  (no se puede tomar, y la barra no avanza) mientras él conserve alguna de sus otras banderas. Si recupera una que había perdido, la base
+  se vuelve a bloquear y **pierde lo que llevara tomado**.
+- El **atacante** tiene en su placa su bandera base, con un suministro a 25 m. Su base no está bloqueada: el defensor puede intentar
+  tomarla desde el principio (si la pierde, pierde el atacante).
+- Con el **tiempo agotado**, gana el defensor, como ya era (en una caravana sigue siendo el empate de §3.10.1).
+
+La configuración va como datos, por tipo de batalla, en `servidor-batalla/banderas.ts` (`BANDERAS_POR_TIPO`: por bando, cada bandera
+con su sitio y el de su suministro, en metros desde su placa hacia el enemigo y a la izquierda; la última de cada bando es su base):
+
+| Tipo (`case` del ticket) | Defensor | Atacante |
+|---|---|---|
+| `asedio`, `retoma` | Banderas A y B, base C | Base |
+| `saqueoPueblo`, `avanzada`, `intentoOcupacion`, `contraRebeldes`, `levantamiento` | Bandera A, base B | Base |
+| `campoAbierto`, `campamentoBandidos`, `caravana`, `saqueoCaravana` | Sin banderas | Sin banderas |
+
+El servidor manda las banderas en cada paso (`Paso.banderas`: dueño, lo tomado, quién la toma, disputada, base y bloqueada). El cliente las
+pinta en el campo, en el minimapa (aro del color de su dueño con su bandera, estrella si es la base, gris y a rayas si está bloqueada, y un
+arco con lo tomado), en la cima del HUD (las tuyas y las suyas con cuántas tiene cada bando, el candado de la base bloqueada y una barra por
+cada toma en marcha) y en los avisos y el texto del final. En `BattleResult`, tomar la base es `OBJETIVOS_CAPTURADOS` y no lleva `objetivos`
+(no hay objetivos con id en el ticket para las banderas).
 
 ## 4. La arquitectura
 

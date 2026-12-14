@@ -8,8 +8,9 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
+import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Batalla, type Bloque, type Carro, type Mando, type Tropa } from './reglas';
+import { azarDe, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -177,7 +178,19 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     }
   }
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;
-  const suministro = (id: string, p: { x: number; y: number }, dueno: Lado | null) => ({ id, x: p.x, y: p.y, dueno, progreso: 0, tomando: null, disputado: false });
+  const suministro = (id: string, de: Lado, p: { x: number; y: number }): Suministro => ({ id, x: p.x, y: p.y, de, dueno: de, progreso: 0, tomando: null, disputado: false });
+  // un sitio de las tablas de banderas (`banderas.ts`) en el campo: desde la placa de su bando, hacia el enemigo y a su izquierda
+  const sitio = (lado: Lado, s: Sitio) => {
+    const f = lado === 'atacante' ? { x: -spawns.eje.x, y: -spawns.eje.y } : spawns.eje, placa = spawns[lado];
+    return { x: placa.x + f.x * s.adelante - f.y * s.lateral, y: placa.y + f.y * s.adelante + f.x * s.lateral };
+  };
+  const plan = BANDERAS_POR_TIPO[t.contextoEstrategico?.tipo.case ?? ''];
+  const suministros = plan
+    ? (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i) => suministro(`${lado}-${String.fromCharCode(65 + i)}`, lado, sitio(lado, p.suministro))))
+    : [suministro('atacante', 'atacante', spawns.atacante), suministro('defensor', 'defensor', spawns.defensor)];
+  const banderas: Bandera[] | undefined = plan && (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i, todas) => ({
+    ...suministro(`${lado}-${String.fromCharCode(65 + i)}`, lado, sitio(lado, p.bandera)), dueno: lado, base: i === todas.length - 1, bloqueada: false,
+  })));
   const huida = {
     atacante: { x: spawns.atacante.x / norma(spawns.atacante), y: spawns.atacante.y / norma(spawns.atacante) },
     defensor: { x: spawns.defensor.x / norma(spawns.defensor), y: spawns.defensor.y / norma(spawns.defensor) },
@@ -200,12 +213,9 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   const borde = jugable / 2 - REGLAS.carro.delBorde;
   return {
     bloques: [...porLado.atacante, ...porLado.defensor],
-    // uno en cada placa y otro de nadie en medio
-    suministros: [
-      suministro('atacante', spawns.atacante, 'atacante'),
-      suministro('centro', { x: (spawns.atacante.x + spawns.defensor.x) / 2, y: (spawns.atacante.y + spawns.defensor.y) / 2 }, null),
-      suministro('defensor', spawns.defensor, 'defensor'),
-    ],
+    // sin banderas, uno en cada placa; con ellas, los de su tabla
+    suministros,
+    ...(banderas ? { banderas } : {}),
     t: 0,
     jugable,
     duracion: Math.max(60, (t.reglas?.duracionMaximaSegundos ?? 900) - MARGEN_S),
@@ -219,14 +229,15 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   };
 }
 
-/** Los carros y el círculo de llegada que caen en agua honda o en un acantilado se acercan a la placa de su bando (que siempre se pisa) de 2 en
- * 2 m hasta dar con suelo que se pise. */
+/** Los carros, las banderas, los suministros y el círculo de llegada que caen en agua honda o en un acantilado se acercan a la placa de su bando (que
+ * siempre se pisa) de 2 en 2 m hasta dar con suelo que se pise. */
 export function alSeco(batalla: Batalla, spawns: Spawns): void {
   const acercar = (p: { x: number; y: number }, placa: { x: number; y: number }) => {
     const d = Math.hypot(placa.x - p.x, placa.y - p.y);
     for (let k = 0; k < d && !pisable(batalla, p); k += 2) [p.x, p.y] = [p.x + ((placa.x - p.x) * 2) / (d - k), p.y + ((placa.y - p.y) * 2) / (d - k)];
   };
   for (const c of batalla.carros ?? []) acercar(c, spawns[c.dueno]);
+  for (const p of [...(batalla.suministros ?? []), ...(batalla.banderas ?? [])]) acercar(p, spawns[p.de]);
   for (const lado of ['atacante', 'defensor'] as const) if (batalla.llegadas) acercar(batalla.llegadas[lado], spawns[lado]);
 }
 
@@ -280,7 +291,7 @@ export function salidasSinCastigo(t: BattleTicket, a: BattleServerAssignment, in
   }));
 }
 
-const RAZON = { aniquilacion: RazonVictoria.ANIQUILACION, tiempo_agotado: RazonVictoria.TIEMPO_AGOTADO, rendicion: RazonVictoria.RENDICION, todos_asegurados: RazonVictoria.TODOS_ASEGURADOS };
+const RAZON = { aniquilacion: RazonVictoria.ANIQUILACION, tiempo_agotado: RazonVictoria.TIEMPO_AGOTADO, rendicion: RazonVictoria.RENDICION, todos_asegurados: RazonVictoria.TODOS_ASEGURADOS, bandera_base: RazonVictoria.OBJETIVOS_CAPTURADOS };
 const LADO = { atacante: LadoId.ATACANTE, defensor: LadoId.DEFENSOR };
 
 /** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, en una caravana, un objetivo por carro
