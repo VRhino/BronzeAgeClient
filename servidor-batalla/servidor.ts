@@ -17,7 +17,7 @@ import {
 import { hiloDeCampos } from './campoAparte';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
-import { desplegar, enLinea, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
+import { desplegar, enLinea, esDeTiro, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -65,6 +65,7 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number]): BloqueVisto {
   return {
     id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza,
     soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
+    blanco: b.blanco ?? null, tiros: esDeTiro(b.tropa) ? Math.max(0, Math.ceil((b.tiros ?? b.tropa.combate.municion!) - 1e-9)) : null,
   };
 }
 

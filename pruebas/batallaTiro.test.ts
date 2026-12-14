@@ -23,7 +23,7 @@ function par(id: string, lado: 'atacante' | 'defensor', x: number, y: number, ru
   };
   const v: BloqueVisto = {
     id, lado, nombre: id, x, y, rumbo, frente: frente(s), fondo: fondo(s), columnas: s.columnas, formacion: s.formacion, heroe: false, sinFuerza: false,
-    soldados: s.soldados, moral: s.moral, estado: s.estado, tropaId: 'honderos', iniciales: 20, de: null, abatidos: 0, hace: 'combate',
+    soldados: s.soldados, moral: s.moral, estado: s.estado, tropaId: 'honderos', iniciales: 20, de: null, abatidos: 0, hace: 'combate', blanco: null, tiros: null,
   };
   return [s, v];
 }

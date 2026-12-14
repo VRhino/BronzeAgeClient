@@ -4,11 +4,12 @@ import { describe, expect, test } from 'vitest';
 import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, enLinea, final, fondo, formar, frente, ladoTocado, ordenar, paso, queHace, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
+// ids de prueba: sin formas propias (`src/batalla/formasDeTropa.ts`), para probar las de cada formación; las propias, en su prueba
 const MILICIA: Tropa = {
-  id: 'milicia_lanceros', nombre: 'Milicia de lanceros', velocidad: 30, tier: 2, poderBase: 2,
+  id: 'lanceros_de_prueba', nombre: 'Milicia de lanceros', velocidad: 30, tier: 2, poderBase: 2,
   combate: { vida: 800, dano: { ...cero, perforante: 64 }, penetracion: cero, defensa: cero, alivio: cero, bloqueo: 0, cadencia: 1.5, alcance: 2 },
 };
-const HONDEROS: Tropa = { ...MILICIA, id: 'honderos', combate: { ...MILICIA.combate, dano: { ...cero, contundente: 126 }, alcance: 30, precision: 30, municion: 30 } };
+const HONDEROS: Tropa = { ...MILICIA, id: 'honderos_de_prueba', combate: { ...MILICIA.combate, dano: { ...cero, contundente: 126 }, alcance: 30, precision: 30, municion: 30 } };
 
 /** Un bloque de 25 en línea (9 de frente) en (x, y), mirando a `rumbo` (0 = este). */
 function bloque(id: string, lado: 'atacante' | 'defensor', x: number, y: number, rumbo: number, extra: Partial<Bloque> = {}): Bloque {
@@ -406,4 +407,27 @@ describe('las reglas de la batalla', () => {
     expect(enLinea(bt, [a], { x: 400, y: 0 }).get('a')!.x).toBe(299); // dentro del campo
   });
 
+});
+
+test('las formas propias de las tropas iniciales y el abanico de tiro: el servidor coincide con lo que pinta el navegador (2026-12-14)', () => {
+  // la milicia en línea: 2 filas a 0,9 m (13 delante y 12 detrás); en reposo, 1,6 × 1,8; los honderos dispersos, 2,0 × 2,4
+  const milicia = bloque('m', 'atacante', 0, 0, 0, { tropa: { ...MILICIA, id: 'milicia_lanceros' }, columnas: 13 });
+  expect([frente(milicia), fondo(milicia)]).toEqual([13 * 0.9, 2 * 0.9]);
+  expect(formar(batalla(milicia), 'ana', 'm', 'reposo')).toBeNull();
+  expect([milicia.columnas, frente(milicia), fondo(milicia)]).toEqual([9, 9 * 1.6, 3 * 1.8]);
+  const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: { ...HONDEROS, id: 'honderos' } });
+  expect(formar(batalla(honderos), 'ana', 'h', 'dispersa')).toBeNull();
+  expect([honderos.columnas, frente(honderos), fondo(honderos)]).toEqual([13, 13 * 2.0, 2 * 2.4]);
+
+  // dispara solo dentro de su abanico (35° a cada lado desde las esquinas del frente): al de delante sí, al de al lado no, aunque esté más cerca
+  const tirador = bloque('t', 'atacante', 0, 0, 0, { tropa: HONDEROS, columnas: 5, soldados: 10 });
+  const delante = bloque('d', 'defensor', 25, 0, Math.PI), alLado = bloque('l', 'defensor', 0, 15, -Math.PI / 2);
+  const b = batalla(tirador, delante, alLado);
+  paso(b);
+  expect(tirador.blanco).toBe('d');
+  expect(tirador.tiros).toBeCloseTo(30 - 0.25 / 1.5, 9);
+  // sin el de delante, el de al lado sigue fuera de su abanico: no dispara
+  b.bloques.splice(1, 1);
+  paso(b);
+  expect(tirador.blanco).toBeNull();
 });

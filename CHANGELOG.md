@@ -46,6 +46,10 @@ HUD de la batalla (maquetas aprobadas por Víctor el 14-12: preparación, Tab y 
   barata (`lejos`/`cerca`) para no medir a los bloques lejanos: las mismas batallas paso a paso, y con 10 batallas la CPU baja del 81 % al 12 % y la red
   de 22 MB/s a 3,8 MB/s. El campo se genera en un hilo aparte (`campoAparte.ts`, un `worker_thread` para todas las salas) y lo del relé de cada batalla
   va en cola mientras: el tirón al abrir una batalla baja de 2,8 s a 0,3 s. Las pruebas leen los mensajes con `pruebas/mensajeDeBatalla.ts`.
+- Servidor igual que lo que pinta el navegador: cada tropa inicial forma con su forma propia (`src/batalla/formasDeTropa.ts`, que ahora lee también
+  `reglas.ts`: la milicia en línea a 2 filas de 0,9 m, las levas en reposo a 1,7 m…) y solo toma sus formaciones (levas, reposo; milicia, reposo y línea;
+  honderos, reposo y dispersa; la que no es suya pasa a su reposo). `blancoDeTiro` dispara solo dentro del abanico (35° a cada lado desde las esquinas
+  del frente, `enAbanico`), y cada `BloqueVisto` lleva `blanco` (a quién disparó en el último paso) y `tiros` (los que le quedan a cada hombre).
 - Cliente: `batalla/hud.ts` (cartas, riel, detalle, cima), `batalla/estandarte.ts` (sprite del estandarte), `batalla/tab.ts` + `estilos/batallaTab.css`,
   `estilos/batalla.css`; `vista.ts` monta la HUD nueva y deja fuera Alto/Carrera/Retirada en la preparación. La mesa (`npm run mesa-batalla`) sirve
   `/v1/datos` con los datos de `pruebas/plaza/datos.json`.

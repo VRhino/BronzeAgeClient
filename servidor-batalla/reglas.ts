@@ -3,6 +3,7 @@
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
+import { formaDe } from '../src/batalla/formasDeTropa';
 import type { EstadoBloque, Hace, Lado, Razon, Rect } from './protocolo';
 
 export interface PorTipo {
@@ -88,6 +89,8 @@ export interface Bloque {
   desengancha?: number;
   /** Los disparos que le quedan a cada hombre (las tropas de tiro; empieza en su `municion`). */
   tiros?: number;
+  /** A quién disparó en el último paso. */
+  blanco?: string | null;
   /** El héroe que va con este bloque (su primera escuadra, §3.7): da el aura y, si se desbanda, los suyos pierden moral. */
   heroe?: string;
   /** El bloque mínimo de un héroe sin soldados vivos en su columna (§3.7): no hace daño, no cuenta para ganar y solo puede retirarse. */
@@ -203,15 +206,18 @@ const FORMACIONES = {
 };
 // shortcut: reposo, columna y cuadro (familias del motor sin fila en §3.2) forman como la línea; con sus cifras, si Víctor las da
 const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
-export const columnasPara = (formacion: string, soldados: number) => Math.max(1, Math.ceil(forma(formacion).columnas(soldados)));
+/** Cómo se colocan los hombres: la forma propia de la tropa si la tiene (`src/batalla/formasDeTropa.ts`, la misma que pinta el navegador), si no la de su
+ * formación. Los efectos (velocidad, bloqueo, tiro…) son siempre los de la formación. */
+const colocacion = (tropaId: string, formacion: string) => formaDe(tropaId, formacion) ?? forma(formacion);
+export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
 /** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
 export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
 export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
 
 // ─────────────────────────── geometría ───────────────────────────
 
-export const frente = (b: Bloque) => b.columnas * forma(b.formacion).lateral;
-export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * forma(b.formacion).filas;
+export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion).lateral;
+export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion).filas;
 
 // distancia, esquinas y separa se llaman miles de veces por paso: sin funciones dentro ni arrays de paso (prueba de carga 15 contra 15, 2026-12-14)
 function esquinas(b: Bloque): P[] {
@@ -304,14 +310,25 @@ const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
 
 // ─────────────────────────── tiro (§3.5) ───────────────────────────
 
-/** A quién dispara `a` (que no está trabado ni andando): al que le mandaron atacar si está a su alcance; si no, al más cercano. */
+/** La apertura del abanico de tiro a cada lado, desde las esquinas del frente (35°, Víctor, 2026-12-14). */
+export const APERTURA = (35 * Math.PI) / 180;
+
+/** Si el centro de `e` cae en el abanico de tiro de `a`: por delante de su frente, entre las dos rayas que salen de sus esquinas abiertas `APERTURA`.
+ * El alcance se mira aparte, de borde a borde. */
+export function enAbanico(a: Bloque, e: P): boolean {
+  const fx = Math.cos(a.rumbo), fy = Math.sin(a.rumbo), vx = e.x - (a.x + (fx * fondo(a)) / 2), vy = e.y - (a.y + (fy * fondo(a)) / 2);
+  const delante = vx * fx + vy * fy, lado = -vx * fy + vy * fx;
+  return delante >= 0 && Math.abs(lado) <= frente(a) / 2 + delante * Math.tan(APERTURA);
+}
+
+/** A quién dispara `a` (que no está trabado ni andando), dentro de su abanico: al que le mandaron atacar si está a su alcance; si no, al más cercano. */
 export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
   if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden) return null;
   const alcance = a.tropa.combate.alcance, orden = 'atacar' in a.orden ? batalla.bloques.find((x) => x.id === (a.orden as { atacar: string }).atacar) : undefined;
-  if (orden && activo(orden) && cerca(a, orden, alcance)) return orden;
+  if (orden && activo(orden) && enAbanico(a, orden) && cerca(a, orden, alcance)) return orden;
   let mejor: Bloque | null = null, dm = alcance;
   for (const e of batalla.bloques) {
-    if (e.lado === a.lado || !enCampo(e) || lejos(a, e, dm)) continue;
+    if (e.lado === a.lado || !enCampo(e) || lejos(a, e, dm) || !enAbanico(a, e)) continue;
     const d = distancia(a, e);
     if (d <= dm) [mejor, dm] = [e, d];
   }
@@ -381,7 +398,7 @@ export function formar(batalla: Batalla, heroe: string, id: string, formacion: s
   if (!b.permitidas.includes(formacion)) return 'formacion_no_permitida';
   if (formacion === b.formacion) return null;
   b.formacion = formacion;
-  b.columnas = columnasPara(formacion, b.soldados);
+  b.columnas = columnasPara(b.tropa.id, formacion, b.soldados);
   b.cambiando = REGLAS.cambio.dura;
   return null;
 }
@@ -544,6 +561,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   // el tiro: el que no está trabado ni andando dispara, y gasta munición
   for (const a of bs) {
     const blanco = trabados(batalla, a).length ? null : blancoDeTiro(batalla, a);
+    a.blanco = blanco?.id ?? null;
     if (!blanco) continue;
     a.tiros = (a.tiros ?? a.tropa.combate.municion!) - dt / a.tropa.combate.cadencia;
     dar(a, blanco, danoDeTiro(a, blanco, dt));

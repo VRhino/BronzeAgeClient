@@ -4,7 +4,7 @@ import { enElCampo, repartir, sitios, Tropa } from '../src/batalla/soldados';
 
 const bloque = (extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id: 'b', lado: 'atacante', nombre: 'b', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'muro_escudos', heroe: false, sinFuerza: false,
-  soldados: 25, moral: 100, estado: 'firme', tropaId: 'espadachines_cobre', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', ...extra,
+  soldados: 25, moral: 100, estado: 'firme', tropaId: 'espadachines_cobre', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', blanco: null, tiros: null, ...extra,
 });
 
 /** Corre `segundos` a 60 cuadros por segundo, con el bloque en `b(t)`. */

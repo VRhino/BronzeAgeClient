@@ -9,7 +9,7 @@ const { htmlTab } = await import('../src/batalla/tab');
 const heroe = (id: string, lado: Lado, extra: Partial<HeroeVisto> = {}): HeroeVisto => ({ id, lado, nombre: `Heroe ${id}`, clase: 'hacha', nivel: 5, faccionId: 'tirinto', estado: 'conectado', unido: false, ...extra });
 const bloque = (id: string, lado: Lado, de: string | null, soldados: number, iniciales: number, abatidos = 0, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado, nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
-  soldados, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales, de, abatidos, hace: 'quieto' as BloqueVisto['hace'], ...extra,
+  soldados, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales, de, abatidos, hace: 'quieto' as BloqueVisto['hace'], blanco: null, tiros: null, ...extra,
 });
 const carro = (id: string, de: Lado, dueno: Lado): CarroVisto => ({ id, x: 0, y: 0, de, dueno, progreso: 0, tomando: null, disputado: false, asegurando: 0, asegurado: null });
 

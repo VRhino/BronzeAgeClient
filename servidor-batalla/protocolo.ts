@@ -41,6 +41,10 @@ export interface BloqueVisto {
   abatidos: number;
   /** Lo que hace ahora (los iconos de encima de su carta). */
   hace: Hace;
+  /** A quién disparó en el último paso (las tropas de tiro); null, a nadie. */
+  blanco: string | null;
+  /** Los disparos que le quedan a cada hombre (redondeado hacia arriba: con algo, aún dispara); null, la que no es de tiro. */
+  tiros: number | null;
 }
 
 /** Lo que hace un bloque: parado, en marcha, a la carrera, combatiendo (trabado o disparando), cargando o retirándose. */

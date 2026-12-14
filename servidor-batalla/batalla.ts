@@ -7,6 +7,7 @@ import {
   type BattleParticipantSnapshot, type BattleResult, type SalidaBatalla, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla, type SquadSnapshot,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
+import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
 import type { Lado, Razon, Rect } from './protocolo';
 import { azarDe, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Batalla, type Bloque, type Carro, type Mando, type Tropa } from './reglas';
 
@@ -109,8 +110,14 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
   const bloque = (lado: Lado, id: string, squadId: string | null, tropaId: string, n: number, nivel: number, moral: number, mando: Mando, formacion: string, permitidas: string[], de: string | undefined): void => {
     if (n <= 0) return;
     const tr = tropa(tropaId);
+    // una tropa con formaciones propias (`src/batalla/formasDeTropa.ts`) solo toma las suyas, y la que no es suya pasa a su reposo
+    if (formaDe(tropaId, 'reposo')) {
+      const suyas = formacionesDe(tropaId, permitidas);
+      permitidas = suyas.length ? suyas : ['reposo'];
+      if (!permitidas.includes(formacion)) formacion = permitidas.includes('reposo') ? 'reposo' : permitidas[0]!;
+    }
     porLado[lado].push({
-      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
+      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   };
@@ -151,7 +158,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     const lado = bandidos!.lado;
     porLado[lado].push({
       id: `bandidos-${i + 1}`, squadId: null, lado, nombre: 'Bandidos', mando: { ia: lado }, tropa, nivel: 1, x: 0, y: 0, rumbo: 0,
-      columnas: columnasPara('linea', n), formacion: 'linea', permitidas: SIN_TECNOLOGIA, soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,
+      columnas: columnasPara(tropa.id, 'linea', n), formacion: 'linea', permitidas: SIN_TECNOLOGIA, soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,
       estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   });
