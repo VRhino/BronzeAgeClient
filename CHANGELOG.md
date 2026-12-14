@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.267.5] — 2026-12-14 · Lo de cada héroe de otra Facción llega solo mirando de cerca · motor 9a0ff5b (main, contrato 0.70.0)
+## [0.267.6] — 2026-12-14 · Lo de cada héroe de otra Facción llega solo mirando de cerca · motor 9a0ff5b (main, contrato 0.70.0)
 
 Novedades:
 - Lo que ves al mirar de cerca una columna de otra Facción (nivel, heridas, si es mercenario, cuántos hombres y de qué nivel) sale de lo que viste en ese momento y vale sus 10 minutos.
