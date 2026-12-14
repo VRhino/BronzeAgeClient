@@ -7,7 +7,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - En batalla, arrastra con el botón izquierdo sobre el campo para elegir con un recuadro las escuadras que toca (con Mayús o Ctrl suma a las que ya llevas).
-- La cámara se gira arrastrando con el botón central y se desplaza con WASD; el botón derecho queda solo para mandar. Ctrl+A elige todo tu ejército, Ctrl+doble clic en una escuadra elige todas las de su tipo, e Intro quita la selección.
+- La cámara se gira arrastrando con el botón central y se desplaza con WASD; Q y E la giran a izquierda y derecha, y Z la sube y X la baja (con Mayús, más deprisa). El botón derecho queda solo para mandar. Ctrl+A elige todo tu ejército, Ctrl+doble clic en una escuadra elige todas las de su tipo, e Intro quita la selección.
 - Mayús+1…9 guarda las escuadras elegidas en un grupo y 1…9 lo vuelve a elegir; pulsado dos veces seguidas, centra la cámara en él. Los grupos se ven como pestañas sobre las cartas.
 - Manteniendo Espacio, cada escuadra en marcha enseña la línea hasta donde va.
 - La tecla . salta a la siguiente escuadra ociosa (quieta y sin combatir) y Mayús+. las elige todas; un botón sobre las cartas dice cuántas hay.

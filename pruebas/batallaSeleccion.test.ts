@@ -51,6 +51,23 @@ test('grupos: Mayús+número guarda (por la tecla física, aunque dé «!»), el
   expect(t('Numpad1')).toBeNull();
 });
 
+test('la cámara con teclado: E gira la vista a la derecha y Q a la izquierda sobre el punto al que mira; Z sube y X baja', async () => {
+  const { girarYSubir } = await import('../src/batalla/vistaCampo');
+  const { Vector3 } = await import('three');
+  const t = new Vector3(0, 0, 0), mira = (c: InstanceType<typeof Vector3>) => ({ x: +(t.x - c.x).toFixed(3) + 0, z: +(t.z - c.z).toFixed(3) + 0 }); // + 0: sin −0
+  // mirando al norte (−z): un segundo de E es un cuarto de vuelta, y mira al este (+x) a la misma distancia
+  const c = new Vector3(0, 100, 100);
+  girarYSubir(c, t, 1, 0, 1);
+  expect([mira(c), c.y]).toEqual([{ x: 100, z: 0 }, 100]);
+  girarYSubir(c, t, -1, 0, 1);
+  expect(mira(c)).toEqual({ x: 0, z: -100 });
+  const y = c.y;
+  girarYSubir(c, t, 0, 1, 0.1);
+  expect(c.y).toBeGreaterThan(y);
+  girarYSubir(c, t, 0, -1, 0.2);
+  expect(c.y).toBeLessThan(y);
+});
+
 test('dos pulsaciones del mismo número en menos de 400 ms centran la cámara', () => {
   expect(esDoble({ n: 3, t: 1000 }, 3, 1300)).toBe(true);
   expect(esDoble({ n: 3, t: 1000 }, 3, 1400)).toBe(false);
