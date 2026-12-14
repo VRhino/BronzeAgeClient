@@ -196,7 +196,7 @@ export const ContextoCampamentoBandidosSchema: GenMessage<ContextoCampamentoBand
   messageDesc(file_bronzeage_v1_battle, 5);
 
 /**
- * Saqueo de una caravana (Orden_Publico §8, 2026-12-13): los bandidos de un campamento asaltan la caravana, o todas las adjuntas a la columna que las lleva. Atacan los bandidos y el motor NO los compone:
+ * Saqueo de una caravana (Orden_Publico §7.6, 2026-12-13): los bandidos de un campamento asaltan la caravana, o todas las adjuntas a la columna que las lleva. Atacan los bandidos y el motor NO los compone:
  * da el nivel y de dónde sale el campamento (Conquest decide la dificultad y las tropas); defienden los héroes que se unieron durante la convocatoria de 30 s y la escolta de las caravanas.
  * Duración máxima 15 minutos, cinco por bando y se entra tarde; si se agota el tiempo gana el defensor. Se juega como una batalla de caravana (2026-12-13): `caravanas` trae todos sus carros, también el
  * único de la Caravana de Fundación adjunta, y el resultado nombra cada uno en `objetivos`; los que se quedan los bandidos se destruyen. Sin empate ni rendición.
@@ -316,7 +316,7 @@ export const ContextoAvanzadaSchema: GenMessage<ContextoAvanzada> = /*@__PURE__*
   messageDesc(file_bronzeage_v1_battle, 8);
 
 /**
- * Intento de ocupación rebelde de un pueblo o una atalaya (Orden_Publico §10, 2026-12-13): convocatoria de 30 s, cinco por bando y 15 minutos. Atacan los rebeldes y el motor NO los compone: da la `gravedad`
+ * Intento de ocupación rebelde de un pueblo o una atalaya (Orden_Publico §8.3, 2026-12-13): convocatoria de 30 s, cinco por bando y 15 minutos. Atacan los rebeldes y el motor NO los compone: da la `gravedad`
  * (1 baja a 4 colapso) y Conquest decide las tropas; defienden la guarnición y los héroes de dentro, de la Facción dueña o aliadas, que se unen. Si se agota el tiempo gana el defensor.
  *
  * @generated from message bronzeage.v1.ContextoIntentoOcupacion
@@ -376,7 +376,7 @@ export const ContextoIntentoOcupacionSchema: GenMessage<ContextoIntentoOcupacion
   messageDesc(file_bronzeage_v1_battle, 9);
 
 /**
- * La lucha contra los rebeldes de un pueblo o una atalaya OCUPADOS (Orden_Publico §10, 2026-12-13). Con `recuperacion` la lanza un héroe de la Facción dueña («Recuperar»): convocatoria de
+ * La lucha contra los rebeldes de un pueblo o una atalaya OCUPADOS (Orden_Publico §8.4, 2026-12-13). Con `recuperacion` la lanza un héroe de la Facción dueña («Recuperar»): convocatoria de
  * 30 s en la que se unen como atacantes héroes de la dueña y sus aliadas, y quien la lanzó puede cancelarla. Sin `recuperacion` la ataca un enemigo de la dueña. Defienden los rebeldes, que el motor
  * NO compone: da la `gravedad` fijada al ocupar y Conquest decide las tropas. Si ganan los atacantes la estructura se libera y vuelve SIEMPRE a su dueño. Solo da experiencia.
  *
@@ -442,7 +442,7 @@ export const ContextoContraRebeldesSchema: GenMessage<ContextoContraRebeldes> = 
   messageDesc(file_bronzeage_v1_battle, 10);
 
 /**
- * El levantamiento popular de una plaza (Orden_Publico §11, 2026-12-13): convocatoria de 30 s, 15 por bando y 30 minutos, como un asedio. Atacan los rebeldes y el motor NO los compone:
+ * El levantamiento popular de una plaza (Orden_Publico §9.3, 2026-12-13): convocatoria de 30 s, 15 por bando y 30 minutos, como un asedio. Atacan los rebeldes y el motor NO los compone:
  * da el nivel de la plaza, la `gravedad` y los campamentos de descontento vivos, y Conquest decide las tropas. Defienden la guarnición y los héroes de dentro, de la Facción dueña o aliadas, que se
  * unen; nadie se une a los rebeldes. Si se agota el tiempo gana el defensor. Si ganan los rebeldes la plaza queda tomada. Solo da experiencia.
  *
@@ -489,7 +489,7 @@ export const ContextoLevantamientoSchema: GenMessage<ContextoLevantamiento> = /*
   messageDesc(file_bronzeage_v1_battle, 11);
 
 /**
- * La retoma de una plaza TOMADA (Orden_Publico §11.4, 2026-12-13): la lanza un héroe de la Facción dueña con su ejército a la puerta; convocatoria de 30 s en la que se unen como atacantes
+ * La retoma de una plaza TOMADA (Orden_Publico §10.5, 2026-12-13): la lanza un héroe de la Facción dueña con su ejército a la puerta; convocatoria de 30 s en la que se unen como atacantes
  * héroes de la dueña y sus aliadas, y quien la lanzó puede cancelarla; 15 por bando y 30 minutos. Defienden los rebeldes, que el motor NO compone: da el nivel fijado al quedar tomada y
  * Conquest decide las tropas. Si ganan los atacantes la plaza deja de estar tomada. Solo da experiencia.
  *

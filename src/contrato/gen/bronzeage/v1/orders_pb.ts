@@ -4644,9 +4644,9 @@ export const OrdenRetirarTruequeSchema: GenMessage<OrdenRetirarTrueque> = /*@__P
   messageDesc(file_bronzeage_v1_orders, 165);
 
 /**
- * «Recuperar» (Orden_Publico §10, 2026-12-13): un héroe de la Facción dueña, con su columna junto al pueblo o la atalaya OCUPADOS, lanza la lucha contra sus rebeldes (contexto
+ * «Recuperar» (Orden_Publico §8.4, 2026-12-13): un héroe de la Facción dueña, con su columna junto al pueblo o la atalaya OCUPADOS, lanza la lucha contra sus rebeldes (contexto
  * `contra_rebeldes` con `recuperacion`). Quien la lanza la cancela durante la convocatoria con `cancelar_batalla`. Con `asentamiento_id` es «Retomar» una plaza TOMADA de su Facción
- * (Orden_Publico §11.4; contexto `retoma`), con las mismas reglas.
+ * (Orden_Publico §10.5; contexto `retoma`), con las mismas reglas.
  *
  * @generated from message bronzeage.v1.OrdenRecuperarEstructura
  */

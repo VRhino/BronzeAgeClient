@@ -931,7 +931,12 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
         ? { asentamientoId: i.objetivoId, faccionId: c.value.faccionId, heroesIds: c.value.heroesIds, guarnicion: tropa(c.value.guarnicion) }
         : c.case === 'caravana'
           ? { caravanaId: i.objetivoId, escoltada: c.value.escoltada, recursos: c.value.recursos }
-          : { ejercitoId: i.objetivoId, faccionId: c.value?.faccionId ?? '', heroesIds: c.value?.heroesIds ?? [], escuadrones: tropa(c.value?.escuadras ?? []) };
+          : { ejercitoId: i.objetivoId, faccionId: c.value?.faccionId ?? '', heroesIds: c.value?.heroesIds ?? [], escuadrones: tropa(c.value?.escuadras ?? []),
+            heroes: (c.value?.heroes ?? []).map((h) => ({
+              heroeId: h.heroeId, nivel: h.nivel, heridoHasta: instante(h.heridoHastaMs), contratado: h.contratado,
+              fichaMercenario: h.fichaMercenario ? fichaMercenario(h.fichaMercenario) : undefined,
+              escuadras: h.escuadras.map((x) => ({ tropaId: x.tropaId, cantidad: x.cantidad, nivel: x.nivel })),
+            })) };
       return { heroeId: i.heroeId, objetivo: { tipo, id: i.objetivoId }, vistoEn: instante(i.vistoEnMs)!, expiraEn: instante(i.expiraEnMs)!, donde: punto(i.donde), contenido };
     }),
     miConvocatoriaId: deAmbito('', 'convocatoria').find((v) => v.integrantes.some((i) => i.heroeId === heroeId))?.id,
