@@ -1,6 +1,6 @@
-// El estandarte de cada bloque en el campo (maqueta de Víctor, 2026-12-14): el paño del color de quién lo lleva (tú, tus mercenarios, aliados, enemigo) con el icono de su tropa, la barra
-// de arriba del color de su tier y, debajo, la moral (verde firme, ámbar si vacila, roja si huye). Los tuyos con borde de oro (los únicos que
-// se eligen) y el elegido con uno blanco más grueso. Se dibuja en un lienzo que lleva un sprite.
+// El estandarte de cada bloque en el campo (maqueta de Víctor, 2026-12-14): arriba la moral (verde firme, ámbar si vacila, roja si huye),
+// debajo la barra del color de su tier y el paño, oscuro, del color de quién lo lleva (tú, tus mercenarios, aliados, enemigo) con el icono de su
+// tropa. Los tuyos con borde de oro (los únicos que se eligen) y el elegido con uno blanco más grueso. Se dibuja en un lienzo que lleva un sprite.
 import { iconoTropa } from '../ui/iconosTropa';
 import { rarezaDeTropa } from '../ui/tropaConColor';
 
@@ -8,7 +8,8 @@ export const ANCHO = 64, ALTO = 96;
 const TIER: Record<string, string> = { 'r-comun': '#8f897b', 'r-pocoComun': '#7fc27a', 'r-rara': '#6fa8e6', 'r-epica': '#b98ae6', 'r-legendaria': '#e6a64a' };
 /** Quién lleva el bloque: tú, un mercenario tuyo, un aliado o el enemigo (el color de sus tropas y de su paño). */
 export type Relacion = 'tuyo' | 'mercenario' | 'aliado' | 'enemigo';
-const PANO: Record<Relacion, [string, string]> = { tuyo: ['#e0b62a', '#8a6a10'], mercenario: ['#5aa844', '#2a5a1c'], aliado: ['#3d6ac2', '#1f3a78'], enemigo: ['#b8402f', '#6e1a10'] };
+// oscuros, para que el icono claro contraste (Víctor, 2026-12-14)
+const PANO: Record<Relacion, [string, string]> = { tuyo: ['#9a760c', '#4a3806'], mercenario: ['#356e26', '#14300e'], aliado: ['#26468a', '#0e1e46'], enemigo: ['#86281a', '#3c0c06'] };
 
 /** El icono de cada tropa como imagen para el lienzo (se carga una vez; mientras no llega, el paño va sin icono). */
 const iconos = new Map<string, HTMLImageElement>();
@@ -25,30 +26,35 @@ function icono(tropaId: string): HTMLImageElement {
 
 export interface DeEstandarte { tropaId: string; relacion: Relacion; tuyo: boolean; elegido: boolean; moral: number; estado: string }
 
-/** La clave de lo que se ve: si no cambia, no se redibuja (incluye si el icono ya cargó). */
-export const claveDe = (e: DeEstandarte): string => `${e.tropaId} ${e.relacion} ${e.tuyo} ${e.elegido} ${Math.round(e.moral)} ${e.estado} ${icono(e.tropaId).complete}`;
+/** La clave de lo que se ve: si no cambia, no se redibuja (incluye si el icono y el catálogo, que da el tier, ya cargaron). */
+export const claveDe = (e: DeEstandarte): string => `${e.tropaId} ${rarezaDeTropa(e.tropaId)} ${e.relacion} ${e.tuyo} ${e.elegido} ${Math.round(e.moral)} ${e.estado} ${icono(e.tropaId).complete}`;
 
 export function dibujarEstandarte(lienzo: HTMLCanvasElement, e: DeEstandarte): void {
   const g = lienzo.getContext('2d')!;
   g.clearRect(0, 0, ANCHO, ALTO);
+  // arriba del todo, la moral (Víctor, 2026-12-14: encima del estandarte, no debajo)
+  g.fillStyle = '#000c';
+  g.fillRect(8, 0, 48, 8);
+  g.fillStyle = e.estado === 'desbandada' ? '#d33' : e.estado === 'vacilante' ? '#ec3' : '#4c4';
+  g.fillRect(9, 1, Math.round((46 * e.moral) / 100), 6);
   // el asta
   g.fillStyle = '#8a6430';
-  g.fillRect(31, 60, 3, ALTO - 60);
+  g.fillRect(31, 68, 3, ALTO - 68);
   // la barra del tier, con un filo oscuro
   g.fillStyle = '#2a1c10';
-  g.fillRect(6, 0, 52, 9);
+  g.fillRect(6, 10, 52, 9);
   g.fillStyle = TIER[rarezaDeTropa(e.tropaId)] ?? TIER['r-comun']!;
-  g.fillRect(8, 2, 48, 5);
+  g.fillRect(8, 12, 48, 5);
   // el paño, con la punta abajo; el que huye, apagado
-  const [arriba, abajo] = PANO[e.relacion], grad = g.createLinearGradient(0, 9, 0, 56);
+  const [arriba, abajo] = PANO[e.relacion], grad = g.createLinearGradient(0, 19, 0, 66);
   grad.addColorStop(0, arriba);
   grad.addColorStop(1, abajo);
   g.beginPath();
-  g.moveTo(10, 9);
-  g.lineTo(54, 9);
-  g.lineTo(54, 48);
-  g.lineTo(32, 58);
-  g.lineTo(10, 48);
+  g.moveTo(10, 19);
+  g.lineTo(54, 19);
+  g.lineTo(54, 58);
+  g.lineTo(32, 68);
+  g.lineTo(10, 58);
   g.closePath();
   g.globalAlpha = e.estado === 'desbandada' ? 0.55 : 1;
   g.fillStyle = grad;
@@ -60,10 +66,5 @@ export function dibujarEstandarte(lienzo: HTMLCanvasElement, e: DeEstandarte): v
     g.stroke();
   }
   const img = icono(e.tropaId);
-  if (img.complete && img.naturalWidth) g.drawImage(img, 16, 13, 32, 32);
-  // la moral
-  g.fillStyle = '#000c';
-  g.fillRect(12, 62, 40, 7);
-  g.fillStyle = e.estado === 'desbandada' ? '#d33' : e.estado === 'vacilante' ? '#ec3' : '#4c4';
-  g.fillRect(13, 63, Math.round((38 * e.moral) / 100), 5);
+  if (img.complete && img.naturalWidth) g.drawImage(img, 16, 23, 32, 32);
 }

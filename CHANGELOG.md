@@ -7,7 +7,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - Las batallas tienen interfaz nueva: abajo una carta por escuadra (la de la tropa, con sus hombres, su moral y su nivel) y encima de cada carta lo que hace o le pasa (huye, sin fuerza, va tu héroe…); al elegir una ves su ficha de combate y cuántos enemigos lleva abatidos.
-- Cada escuadra lleva en el campo un estandarte con el icono de su tropa y, arriba, el color de su categoría.
+- Cada escuadra lleva en el campo un estandarte oscuro con el icono de su tropa; encima, su moral y una barra del color de su categoría.
 - Las tropas y sus estandartes van del color de quién las lleva: las tuyas amarillas, las de tus mercenarios verdes, las de tus aliados azules y las del enemigo rojas. Lo que eliges se ve en blanco.
 - Suministros, carros y barras de toma van en azul si son de tu bando y en rojo si son del enemigo, ataques o defiendas.
 - Antes de empezar solo ves a tu bando: el enemigo aparece al empezar la batalla. Mientras preparas, el riel solo trae las formaciones y «Listo».

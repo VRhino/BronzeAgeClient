@@ -524,7 +524,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     let r = barras.get(b.id);
     if (!r) {
       const lienzo = Object.assign(document.createElement('canvas'), { width: ANCHO_ESTANDARTE, height: ALTO_ESTANDARTE });
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lienzo), depthTest: false }));
+      // en sRGB: sin esto el lienzo sale más claro de lo que se pinta y el paño pierde contraste con el icono
+      const textura = Object.assign(new THREE.CanvasTexture(lienzo), { colorSpace: THREE.SRGBColorSpace });
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, depthTest: false }));
       sprite.renderOrder = 12;
       sprite.scale.set(4, 6, 1);
       vista.escena.add(sprite);
