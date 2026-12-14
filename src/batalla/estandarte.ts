@@ -1,12 +1,14 @@
-// El estandarte de cada bloque en el campo (maqueta de Víctor, 2026-12-14): el paño del color de su bando con el icono de su tropa, la barra
+// El estandarte de cada bloque en el campo (maqueta de Víctor, 2026-12-14): el paño del color de quién lo lleva (tú, tus mercenarios, aliados, enemigo) con el icono de su tropa, la barra
 // de arriba del color de su tier y, debajo, la moral (verde firme, ámbar si vacila, roja si huye). Los tuyos con borde de oro (los únicos que
-// se eligen) y el elegido con uno más grueso. Se dibuja en un lienzo que lleva un sprite.
+// se eligen) y el elegido con uno blanco más grueso. Se dibuja en un lienzo que lleva un sprite.
 import { iconoTropa } from '../ui/iconosTropa';
 import { rarezaDeTropa } from '../ui/tropaConColor';
 
 export const ANCHO = 64, ALTO = 96;
 const TIER: Record<string, string> = { 'r-comun': '#8f897b', 'r-pocoComun': '#7fc27a', 'r-rara': '#6fa8e6', 'r-epica': '#b98ae6', 'r-legendaria': '#e6a64a' };
-const PANO = { atacante: ['#b8402f', '#6e1a10'], defensor: ['#3d6ac2', '#1f3a78'] } as const;
+/** Quién lleva el bloque: tú, un mercenario tuyo, un aliado o el enemigo (el color de sus tropas y de su paño). */
+export type Relacion = 'tuyo' | 'mercenario' | 'aliado' | 'enemigo';
+const PANO: Record<Relacion, [string, string]> = { tuyo: ['#e0b62a', '#8a6a10'], mercenario: ['#5aa844', '#2a5a1c'], aliado: ['#3d6ac2', '#1f3a78'], enemigo: ['#b8402f', '#6e1a10'] };
 
 /** El icono de cada tropa como imagen para el lienzo (se carga una vez; mientras no llega, el paño va sin icono). */
 const iconos = new Map<string, HTMLImageElement>();
@@ -21,10 +23,10 @@ function icono(tropaId: string): HTMLImageElement {
   return img;
 }
 
-export interface DeEstandarte { tropaId: string; lado: 'atacante' | 'defensor'; tuyo: boolean; elegido: boolean; moral: number; estado: string }
+export interface DeEstandarte { tropaId: string; relacion: Relacion; tuyo: boolean; elegido: boolean; moral: number; estado: string }
 
 /** La clave de lo que se ve: si no cambia, no se redibuja (incluye si el icono ya cargó). */
-export const claveDe = (e: DeEstandarte): string => `${e.tropaId} ${e.lado} ${e.tuyo} ${e.elegido} ${Math.round(e.moral)} ${e.estado} ${icono(e.tropaId).complete}`;
+export const claveDe = (e: DeEstandarte): string => `${e.tropaId} ${e.relacion} ${e.tuyo} ${e.elegido} ${Math.round(e.moral)} ${e.estado} ${icono(e.tropaId).complete}`;
 
 export function dibujarEstandarte(lienzo: HTMLCanvasElement, e: DeEstandarte): void {
   const g = lienzo.getContext('2d')!;
@@ -38,7 +40,7 @@ export function dibujarEstandarte(lienzo: HTMLCanvasElement, e: DeEstandarte): v
   g.fillStyle = TIER[rarezaDeTropa(e.tropaId)] ?? TIER['r-comun']!;
   g.fillRect(8, 2, 48, 5);
   // el paño, con la punta abajo; el que huye, apagado
-  const [arriba, abajo] = PANO[e.lado], grad = g.createLinearGradient(0, 9, 0, 56);
+  const [arriba, abajo] = PANO[e.relacion], grad = g.createLinearGradient(0, 9, 0, 56);
   grad.addColorStop(0, arriba);
   grad.addColorStop(1, abajo);
   g.beginPath();
@@ -54,7 +56,7 @@ export function dibujarEstandarte(lienzo: HTMLCanvasElement, e: DeEstandarte): v
   g.globalAlpha = 1;
   if (e.tuyo) {
     g.lineWidth = e.elegido ? 4 : 2;
-    g.strokeStyle = e.elegido ? '#ffd23f' : '#e0b46a';
+    g.strokeStyle = e.elegido ? '#ffffff' : '#e0b46a';
     g.stroke();
   }
   const img = icono(e.tropaId);

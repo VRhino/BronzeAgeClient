@@ -1,5 +1,6 @@
 // El minimapa de la batalla, arriba a la derecha: el terreno del área jugable (pintado una vez), los suministros con lo que llevan tomado,
 // los carros de una caravana, los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
+import type { Relacion } from './estandarte';
 import type { BloqueVisto, CarroVisto, SuministroVisto } from '../../servidor-batalla/protocolo';
 import { ZONA, zonaDelCampo, type Campo } from './campo/generador';
 
@@ -8,6 +9,8 @@ const COLOR_ZONA: Record<number, string> = {
   [ZONA.somero]: '#6fa6c9', [ZONA.honda]: '#2c5d8a', [ZONA.camino]: '#9a7b4f', [ZONA.acantilado]: '#6b6b6b',
 };
 const COLOR_LADO = { atacante: '#e0503a', defensor: '#4a7be0' } as const;
+/** Los bloques, del color de quién los lleva, como en el campo (vista.ts `COLOR_RELACION`). */
+const COLOR_RELACION: Record<Relacion, string> = { tuyo: '#d8b020', mercenario: '#4f9a3a', aliado: '#3a63c4', enemigo: '#c8402f' };
 
 export class Minimapa {
   readonly lienzo = document.createElement('canvas');
@@ -56,9 +59,9 @@ export class Minimapa {
   }
 
   /** Cada cuadro: los suministros (un círculo del color de su dueño, gris si es de nadie, con un arco de lo tomado), los bloques (su
-   * rectángulo, amarillo si está elegido, apagado si huye), los carros que siguen en el campo (un rombo del color de su dueño, borde amarillo si
+   * rectángulo, del color de quién lo lleva y blanco si está elegido, apagado si huye), los carros que siguen en el campo (un rombo del color de su dueño, borde amarillo si
    * se disputa) y la cámara (una cruz blanca). */
-  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], carros: CarroVisto[], elegidos: Set<string>, camara: { x: number; y: number }): void {
+  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], carros: CarroVisto[], elegidos: Set<string>, camara: { x: number; y: number }, relacion: (b: BloqueVisto) => Relacion): void {
     const g = this.lienzo.getContext('2d')!;
     g.drawImage(this.fondo, 0, 0);
     for (const s of suministros) {
@@ -85,7 +88,7 @@ export class Minimapa {
       g.translate(px, py);
       g.rotate(b.rumbo + this.giro);
       g.globalAlpha = b.estado === 'desbandada' ? 0.5 : 1;
-      g.fillStyle = elegidos.has(b.id) ? '#ffd23f' : COLOR_LADO[b.lado];
+      g.fillStyle = elegidos.has(b.id) ? '#ffffff' : COLOR_RELACION[relacion(b)];
       const fondo = Math.max(4, b.fondo * this.escala), frente = Math.max(7, b.frente * this.escala);
       g.fillRect(-fondo / 2, -frente / 2, fondo, frente);
       g.lineWidth = 1;

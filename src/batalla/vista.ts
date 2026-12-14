@@ -16,7 +16,7 @@ import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { avisosDe, avisosDeCarros, avisosDeSuministros, entre, textoDelFin, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { Tropa, type Soldado } from './soldados';
-import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte } from './estandarte';
+import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlRiel, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { nombreDeClase } from '../ui/clasesHeroe';
@@ -27,6 +27,10 @@ import '../estilos/batallaTab.css';
 const PASO_S = 0.25;
 const COLOR = { atacante: 0xc8402f, defensor: 0x3a63c4 } as const;
 const BLANCO = new THREE.Color(0xffffff);
+/** Las tropas y sus estandartes, por quién las lleva (Víctor, 2026-12-14): las tuyas amarillas, las de tus mercenarios verdes, las de tus
+ * aliados azules y las del enemigo rojas. Lo elegido, en blanco. */
+const COLOR_RELACION: Record<Relacion, number> = { tuyo: 0xd8b020, mercenario: 0x4f9a3a, aliado: 0x3a63c4, enemigo: 0xc8402f };
+const ELEGIDO = 0xffffff;
 /** Lo que se pinta en el suelo (aros y bordes): lo tapan los árboles y lo que haya delante, y se adelanta un poco para no parpadear con el relieve. */
 const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
@@ -120,7 +124,21 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let heroes: HeroeVisto[] = [], tabAbierto = false, listo = false, carrera = false, fase = { fase: '', desde: 0 };
   /** De cada escuadra tuya, su nivel y su experiencia del ticket. */
   const delTicket = new Map<string, DelTicket>();
-  for (const bando of [op.ticket.atacante, op.ticket.defensor]) for (const p of bando?.participantes ?? []) for (const e of p.escuadras) delTicket.set(e.squadId, { nivel: e.nivel, experiencia: Number(e.experiencia) });
+  /** De cada héroe del ticket, a quién sirve (los mercenarios) y si es un bot. */
+  const delHeroe = new Map<string, { comandanteId?: string; esBot: boolean }>();
+  for (const bando of [op.ticket.atacante, op.ticket.defensor]) for (const p of bando?.participantes ?? []) {
+    delHeroe.set(p.heroeId, { comandanteId: p.comandanteId, esBot: p.esBot });
+    for (const e of p.escuadras) delTicket.set(e.squadId, { nivel: e.nivel, experiencia: Number(e.experiencia) });
+  }
+  /** Tu héroe: el dueño humano de los bloques que mandas (los demás que mandas son de tus mercenarios). */
+  const yo = (): string | null => info?.tuyos.map((id) => (paso ?? info)?.bloques.find((b) => b.id === id)?.de).find((h) => h && !delHeroe.get(h)?.esBot) ?? null;
+  /** Quién lleva el bloque `b`, para su color: tú, un mercenario tuyo (también uno que se unió a mitad y mandas), un aliado o el enemigo. */
+  const relacionDe = (b: BloqueVisto): Relacion => {
+    if (!info || b.lado !== info.lado) return 'enemigo';
+    const y = yo();
+    if (info.tuyos.includes(b.id)) return !b.de || b.de === y ? 'tuyo' : 'mercenario';
+    return b.de && y && delHeroe.get(b.de)?.comandanteId === y ? 'mercenario' : 'aliado';
+  };
   /** Los dos últimos pasos, para pintar entre ellos (un paso por detrás, para tener siempre los dos extremos). */
   let antes: Toma | null = null, ahora: Toma | null = null;
   const elegidos = new Set<string>();
@@ -199,8 +217,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const bloques = entre(antes, ahora, t - 1000 * PASO_S);
       pintarBloques(bloques, dt);
       const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
-      minimapa.pintar(bloques, suministros, carros, elegidos, mira);
-      if (tabAbierto) grande?.pintar(bloques, suministros, carros, elegidos, mira);
+      minimapa.pintar(bloques, suministros, carros, elegidos, mira, relacionDe);
+      if (tabAbierto) grande?.pintar(bloques, suministros, carros, elegidos, mira, relacionDe);
     }
     cuadro = requestAnimationFrame(pintar);
   });
@@ -436,11 +454,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const vivo = b.estado !== 'muerto' && b.estado !== 'fuera';
       if (!m) {
         // la huella, por encima de los árboles: en un bosque, si no, no se vería dónde está el bloque
-        m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 1), new THREE.MeshBasicMaterial({ color: COLOR[b.lado], depthTest: false, transparent: true, opacity: 0.35 }));
+        m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 1), new THREE.MeshBasicMaterial({ color: COLOR_RELACION[relacionDe(b)], depthTest: false, transparent: true, opacity: 0.35 }));
         m.renderOrder = 10;
         mallas.set(b.id, m);
         vista.escena.add(m);
-        soldados.set(b.id, Array.from({ length: b.soldados }, (_, i) => soldado(COLOR[b.lado], i === Math.floor(Math.min(b.soldados, b.columnas) / 2))));
+        soldados.set(b.id, Array.from({ length: b.soldados }, (_, i) => soldado(COLOR_RELACION[relacionDe(b)], i === Math.floor(Math.min(b.soldados, b.columnas) / 2))));
       }
       m.visible = vivo;
       barra(b, vivo);
@@ -448,7 +466,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       m.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 0.1, b.y);
       m.rotation.y = -b.rumbo;
       const mat = m.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(elegidos.has(b.id) ? 0xffd23f : COLOR[b.lado]);
+      mat.color.setHex(elegidos.has(b.id) ? ELEGIDO : COLOR_RELACION[relacionDe(b)]);
       mat.color.multiplyScalar(b.estado === 'desbandada' ? 0.5 : 1);
       if (!vivo) continue;
       // cada soldado, en su sitio o andando hacia él; adelante es (cos, sin) de su rumbo y la miniatura mira a su +z
@@ -510,7 +528,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     r.sprite.visible = vivo;
     r.sprite.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 6.5, b.y);
-    const de = { tropaId: b.tropaId, lado: b.lado, tuyo: !!info?.tuyos.includes(b.id), elegido: elegidos.has(b.id), moral: b.moral, estado: b.estado }, clave = claveDe(de);
+    const de = { tropaId: b.tropaId, relacion: relacionDe(b), tuyo: !!info?.tuyos.includes(b.id), elegido: elegidos.has(b.id), moral: b.moral, estado: b.estado }, clave = claveDe(de);
     if (!vivo || clave === r.dibujada) return;
     dibujarEstandarte(r.lienzo, de);
     (r.sprite.material.map as THREE.CanvasTexture).needsUpdate = true;
