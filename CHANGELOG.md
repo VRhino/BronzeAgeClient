@@ -8,12 +8,37 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - Con Mayús y clic derecho, la orden se pone detrás de la que ya lleva la escuadra: así marcas varios puntos de paso y, al final, un ataque. Al acabar una, sigue con la siguiente. Si se topa con el enemigo por el camino, se para a luchar y pierde la ruta. Una orden normal, Alto o Retirada la borran.
 - Mantén Espacio y verás la ruta entera de cada escuadra, con una cruz en cada punto.
-- Pulsa V con escuadras elegidas y la cámara las sigue; vuelve a pulsar V para soltarla. También se suelta sola si mueves la cámara con el teclado o con el botón central, o si pulsas el minimapa. Con doble clic en una carta, la vista se centra en esa escuadra.
+- Pulsa F con escuadras elegidas y la cámara las sigue; vuelve a pulsar F para soltarla. También se suelta sola si mueves la cámara con el teclado o con el botón central, o si pulsas el minimapa. Con doble clic en una carta, la vista se centra en esa escuadra.
 - Al pulsar «Listo» se recuerda cómo has colocado tus escuadras y su formación; en la próxima batalla del mismo tipo, si llevas las mismas escuadras, se ponen así de salida.
 - Nuevo panel de teclas (el botón ⌨ de arriba a la izquierda, o la tecla K): pulsa una acción y luego la tecla que quieras para cambiarla. No deja repetir una tecla, se guarda en tu navegador y tiene un botón para restablecer las de siempre.
 
 `servidor-batalla/reglas.ts`: `Bloque.cola`, `ordenar(..., encadenar)`, `rutaDe` y `MAX_COLA`; el protocolo gana `encadenar` en `mover` y `atacar`, `BloqueVisto.ruta` (solo de los bloques de tu bando) y el rechazo `cola_llena`; en combate el servidor manda un paso por bando
 (antes, uno para todos). El cliente: `teclas.ts` (la tabla única de teclas, que también lee `vistaCampo.ts`), `despliegue.ts`, `seleccion.ts` (`centroDe`, `tramosDeRuta`; fuera `destinosEnMarcha` y `teclaDeGrupo`), `hud.ts` (`htmlTeclas`) y `vista.ts`. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.13.
+
+## [0.268.2] — 2026-12-14 · Batallas: cartas que avisan, barra de fuerzas y modos de comportamiento · motor 2621c120 (main, contrato 0.72.0)
+
+Novedades:
+- La carta de una escuadra que recibe ataque parpadea en rojo. En su barra de hombres, lo que acabas de perder se ve un momento en otro tono y se va vaciando, y la barra lleva marcas al 75, 50 y 25 %.
+- Arriba, bajo el reloj, una barra con las fuerzas de los dos bandos: los hombres en pie de cada uno, el tuyo en azul y el del enemigo en rojo.
+- Cada escuadra tiene modos de comportamiento, con botones junto a las formaciones (solo salen los que sus tropas pueden usar) y con tecla. Guardia (G): mantiene el sitio; si le mandas atacar no persigue a más de 30 m de donde estaba, y vuelve. Escaramuza (V, solo tropas de tiro): se apartan cuando el cuerpo a cuerpo enemigo se les acerca. Disparar a voluntad (T, solo tropas de tiro, encendido de serie): apagado, solo tiran al objetivo que les mandas.
+- Alt+clic derecho sobre un enemigo, con escuadras de tiro elegidas: van al cuerpo a cuerpo en vez de tirar.
+- Si no tocas nada, las escuadras se portan igual que antes, y las que manda el ordenador no usan los modos.
+
+El protocolo gana la acción `{ modo: { cual, activo } }` (`MODOS`: guardia, escaramuza, voluntad), el campo `cuerpo` en `atacar`, el rechazo `modo_no_permitido` y, en `BloqueVisto`, `guardia`,
+`escaramuza` y `sinVoluntad` (solo viajan si se apartan de lo de siempre). `reglas.ts`: `ponerModo` (validada en el servidor), `Bloque.puesto` y `replegando`, `REGLAS.guardia` y
+`REGLAS.escaramuza` (30 y 20 m, por ajustar jugando); `servidor.ts` reparte con `aTodos` las órdenes a varios bloques. El cliente: `estado.ts` (`atacadas`, `anotarPerdidas`, `fuerzas`),
+`hud.ts` (`htmlCarta`, la barra de `htmlCima`, `MODO`, `modosDe`, el riel), `batalla.css` y `vista.ts` (teclas G, V y T; Alt con `preventDefault`). Documentado en
+`docs/Analisis_Batallas_Bandidos.md` §3.13.
+
+## [0.268.1] — 2026-12-14 · Batallas: mover guardando la forma y trazar la línea con el botón derecho · motor 2621c120 (main, contrato 0.72.0)
+
+Novedades:
+- Si mandas a varias escuadras a un punto con el botón derecho, cada una va a su sitio guardando la forma del grupo, en vez de amontonarse delante del punto.
+- Arrastra con el botón derecho para trazar la línea, como en Total War: mientras arrastras ves una huella por escuadra, y al soltar se colocan a lo largo del trazo. Cuanto más largo el trazo, más hombres de frente (dentro de lo que admite cada tropa), y miran hacia la izquierda de quien traza.
+- Si trazas con escuadras de cuerpo a cuerpo y de tiro a la vez, las de cuerpo a cuerpo forman delante y los tiradores en una segunda fila detrás.
+- También sirve para desplegar antes de empezar la batalla, dentro del rectángulo de tu placa. El clic derecho corto, el doble clic derecho y la C siguen igual.
+
+`Accion.mover` gana `rumbo` y `frente` opcionales y `Rechazo` gana `orden_invalida` (`protocolo.ts`). El reparto (`conForma`, `alTrazo`, `limitesDeColumnas`) es puro, en `src/batalla/trazo.ts`, y lo usan el servidor (`servidor.ts`, `reglas.ts`: `ordenar` y `desplegar` validan y recortan; `enLinea` desaparece) y el navegador (`vista.ts`: huellas y destinos de Espacio). Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.8 y §4.3.
 
 ## [0.268.0] — 2026-12-14 · Batallas: banderas, y suministros que curan y reponen munición · motor 2621c120 (main, contrato 0.72.0)
 

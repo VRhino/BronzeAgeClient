@@ -379,6 +379,19 @@ sin fuerza que solo puede retirarse.
 
 - **Se eligen** con un clic en el bloque o en su carta; con Mayús se suma y con Ctrl (⌘ en Mac) se suma o se quita sin tocar los
   demás (cliente 0.267.8). Las órdenes van a todos los elegidos.
+- **Mover varias a la vez guardando la forma** (cliente 0.268.1): un clic derecho en el suelo con varias elegidas manda a cada una a su
+  punto desplazado respecto al centro del grupo (antes iban en una fila delante del punto). El reparto lo hace el servidor, que recibe una
+  sola orden con todos los bloques y un punto; el navegador repite la misma cuenta (`src/batalla/trazo.ts`, común a los dos) para
+  pintar las huellas y guardar el destino de «Espacio».
+- **Trazar la línea** (cliente 0.268.1, el gesto de Total War): arrastrar con el botón derecho (más de 12 px; menos es un clic) pinta
+  una huella en el suelo por escuadra elegida, con una raya hacia donde mira. La longitud del trazo es el frente y miran a la izquierda de
+  quien lo traza (perpendicular al trazo). Al soltar va una sola orden `mover { x, y, rumbo, frente }`, con el centro del trazo en
+  `x, y`. Cada escuadra toma una parte del frente, en el orden de izquierda a derecha que ya lleva, y de esa parte salen sus hombres de
+  frente, recortados a lo que admite su tropa (de la raíz cuadrada de sus hombres a la mitad: dos filas como mínimo). Con cuerpo a cuerpo y
+  tiro elegidos a la vez (formación de ejército), el cuerpo a cuerpo va en la fila de delante, con su borde en la línea, y los tiradores en
+  otra detrás, del mismo frente. En la preparación, `mover` despliega con el mismo reparto, y cada una ha de caer dentro de la zona de
+  despliegue (la fila de detrás puede salirse y no se coloca). El doble clic derecho y la C (a la carrera) valen también con el trazo. Una
+  escuadra que llega a su sitio se gira de golpe al rumbo del trazo.
 - **Cada humano manda los bloques de sus escuadras** (las de su `heroe_id`) y ve los de todos.
 - **Un mercenario de Séquito** (`comandante_id`) lo manda su comandante si está en la batalla. Si no, la IA.
 - **Los héroes bot y las escuadras sin héroe** (guarniciones, escoltas, carreteros y bandidos) los maneja la IA de su bando.
@@ -742,7 +755,35 @@ arco con lo tomado), en la cima del HUD (las tuyas y las suyas con cuántas tien
 cada toma en marcha) y en los avisos y el texto del final. En `BattleResult`, tomar la base es `OBJETIVOS_CAPTURADOS` y no lleva `objetivos`
 (no hay objetivos con id en el ticket para las banderas).
 
-### 3.13 Comodidades de la batalla del navegador (0.268.3)
+### 3.13 Cartas que avisan, fuerzas y modos de comportamiento (Víctor, 2026-12-14; cliente 0.268.2)
+
+**En el cliente, solo con lo que ya manda el servidor:**
+- **La carta parpadea en rojo** (`estado.ts`, `atacadas`) cuando su escuadra pierde hombres de un paso al siguiente, cuando una escuadra enemiga de tiro la
+  tiene de `blanco`, o cuando lucha (`hace`) pegada a un enemigo que no es de tiro; sigue 1,5 s tras el último ataque. *Atajo:* «pegada» es a menos de la
+  suma de las medias diagonales de los dos bloques, no de borde a borde.
+- **La barra de hombres de la carta** lleva marcas al 75, 50 y 25 %, y lo recién perdido sale en otro tono y se vacía en 1,2 s (`anotarPerdidas`,
+  `htmlCarta`): el vaciado es una animación CSS (`bc-vaciar`) con el retraso negativo de lo que lleva, porque las cartas se rehacen en cada cambio y una
+  transición no sobreviviría.
+- **La barra de fuerzas** (`htmlCima`), bajo el reloj y en el centro: los hombres en pie de cada bando sobre los que entraron (`fuerzas`); el tuyo,
+  azul y a la izquierda; el enemigo, rojo y a la derecha. Sin el héroe suelto y sin los caídos ni los que salieron del campo. Antes de empezar no se enseña
+  (no se ve al enemigo).
+
+**En el servidor, los modos de comportamiento** de las escuadras de un humano (`Bloque.guardia`, `escaramuza` y `sinVoluntad`; `ponerModo`, que valida el
+dueño, que esté en pie y que la tropa pueda usar el modo). De serie, todos apagados salvo Disparar a voluntad: el comportamiento es el de antes, y la IA
+(bandidos, bots, mercenarios sin comandante humano) nunca los toca. En el paso solo viajan los que se apartan de lo de serie.
+
+| Modo | Tecla | Quién | Qué hace |
+|---|---|---|---|
+| Guardia | G | todas | Al mandarle atacar guarda su `puesto`; si el objetivo se aleja más de `REGLAS.guardia.radio` (30 m) del puesto, lo da por perdido y vuelve a él, y lo mismo al morir el objetivo. No cambia mover ni lo que hace al estar trabada |
+| Escaramuza | V | tiro | Si un cuerpo a cuerpo enemigo en pie y no trabado con ella se acerca a menos de `REGLAS.escaramuza.radio` (20 m), retrocede a la carrera sin girar y ese paso no dispara. No actúa con una orden de mover o de retirada |
+| Disparar a voluntad | T | tiro | Encendido (de serie), tira al más cercano en su abanico si no tiene objetivo mandado; apagado, solo al objetivo de su orden `atacar` |
+
+**Alt+clic derecho** sobre un enemigo manda `atacar` con `cuerpo`: las de tiro no disparan ni se paran a su alcance, se acercan hasta el contacto. Hoy las
+tropas de tiro no tienen cuerpo a cuerpo (§3.5, decisión 12), así que en el contacto no hacen daño: queda a decisión de Víctor si lo han de tener. Las teclas
+G, V y T no chocan con las de la batalla ni con las de Chrome; el botón de cada modo, solo si alguna de las elegidas puede usarlo, está en el riel junto a las
+formaciones. Pruebas: `pruebas/batallaModos.test.ts`, `batallaHud.test.ts` y `batallaEstado.test.ts`.
+
+### 3.14 Comodidades de la batalla del navegador (0.268.3)
 
 **Cola de órdenes (Mayús+clic derecho).** Se encadena una orden de mover o atacar detrás de la que lleva el bloque (puntos de paso y, al final,
 un ataque). La cola vive en el servidor (`Bloque.cola`, `reglas.ts`, como mucho `MAX_COLA` = 16): al acabar la orden (llega, o el enemigo ya no
@@ -755,9 +796,9 @@ enemigo ahora), **solo en los de tu bando**: el enemigo no ve tus órdenes. Por 
 Espacio mantenido se dibuja la ruta entera de cada escuadra (línea por tramos y una cruz en cada punto). El cliente ya no adivina destinos al dar la orden.
 Sin dibujo de ruta a mano alzada.
 
-**Cámara de escuadra.** V (con algo elegido) hace que la cámara siga el centro de lo elegido; otra V la suelta. Se suelta sola al mover la cámara con
+**Cámara de escuadra.** F (con algo elegido) hace que la cámara siga el centro de lo elegido; otra F la suelta. Se suelta sola al mover la cámara con
 el teclado, al girarla con el botón central, al pulsar el minimapa o saltar a un grupo o a una ociosa, y cuando ya no queda ninguna de esas escuadras en
-pie. Acercar o alejar con la rueda no la suelta. V porque es la letra libre más cercana a la cámara (WASD, Q/E, Z/X) y se lee «vigilar». Doble clic en una
+pie. Acercar o alejar con la rueda no la suelta. F de «fijar» (la V es de Escaramuza, §3.13). Doble clic en una
 carta centra la vista en esa escuadra (`llevarA`).
 
 **Recordar el despliegue.** Al dar «Listo» se guarda en `localStorage` (`bronzeage.despliegue.<héroe>.<tipo de batalla>`) la colocación de cada escuadra
@@ -770,7 +811,7 @@ a la placa, vale aunque cambie de sitio o de bando.
 tecla física, `KeyboardEvent.code`; se guarda en `localStorage`, `bronzeage.teclas`). El botón ⌨ de arriba a la izquierda, o K, abre el panel: pulsar la
 tecla de una acción y luego la nueva la cambia; no deja repetir una tecla (dice de quién es), ni usar Esc, F3, F4, F9, F11, F12 (otros usos) ni
 modificadores; «Restablecer» vuelve a las de fábrica. Con Ctrl o Alt (del navegador) no hay acción; Ctrl+A (todo el ejército) es fija. Mayús no se
-configura: guarda el grupo, elige todas las ociosas y acelera la cámara. Los rótulos del riel y de las pestañas enseñan las teclas vigentes. Atajo: si lo guardado repite una tecla se vuelve a la tabla de fábrica entera.
+configura: guarda el grupo, elige todas las ociosas y acelera la cámara. Los modos de §3.13 (G, V y T) también están en la tabla. Los rótulos del riel y de las pestañas enseñan las teclas vigentes. Atajo: si lo guardado repite una tecla se vuelve a la tabla de fábrica entera.
 
 ## 4. La arquitectura
 
@@ -863,8 +904,10 @@ versión en un campo `v`.
     y, por bando, los votos de rendición y los jugadores conectados.
 - **Del cliente:** `orden { id, bloques[], accion }`, con estas acciones:
   - `desplegar { x, y, rumbo }`, en la preparación;
-  - `mover { x, y, rumbo?, correr }`;
-  - `atacar { bloque, correr }`;
+  - `mover { x, y, correr, rumbo?, frente? }`; `rumbo` y `frente` (m) son el trazo (§3.8): `x, y` es su centro. `rumbo` solo gira;
+    `frente` sin `rumbo`, o no positivo o no finito, se rechaza;
+  - `atacar { bloque, correr, cuerpo? }` (`cuerpo`, con Alt+clic derecho: las de tiro van al contacto en vez de tirar, §3.13);
+  - `modo { cual, activo }`, con `cual` en `guardia`, `escaramuza` o `voluntad` (§3.13);
   - `formacion { familia }`;
   - `alto`;
   - `retirada`;
@@ -874,7 +917,7 @@ versión en un campo `v`.
 
   Las posiciones van en metros del campo, desde su centro, como en la mesa. Cada orden recibe `ok` o un rechazo con su código
   (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja`, `acabada`, `carro_ajeno`,
-  `carro_asegurado` o `sin_carros`). Una orden de mover, atacar, alto o retirada a varios bloques la cumplen los que pueden: el rechazo
+  `carro_asegurado`, `sin_carros`, `modo_no_permitido` u `orden_invalida`, un rumbo o un frente que no valen). Una orden de mover, atacar, alto o retirada a varios bloques la cumplen los que pueden: el rechazo
   solo llega si no la cumple ninguno (cliente 0.267.8).
 
 ### 4.4 El cliente, y dónde vive el código de la mesa

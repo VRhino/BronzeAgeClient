@@ -47,7 +47,16 @@ export interface BloqueVisto {
   blanco: string | null;
   /** Los disparos que le quedan a cada hombre (redondeado hacia arriba: con algo, aún dispara); null, la que no es de tiro. */
   tiros: number | null;
+  /** Sus modos de comportamiento (`MODOS`), solo los que se apartan de lo de siempre: en guardia, en escaramuza, sin disparar a voluntad. */
+  guardia?: boolean;
+  escaramuza?: boolean;
+  sinVoluntad?: boolean;
 }
+
+/** Los modos de comportamiento de una escuadra tuya: Guardia (mantiene el sitio, no persigue), Escaramuza (las de tiro se apartan del cuerpo a
+ * cuerpo que se acerca) y Disparar a voluntad (encendido, las de tiro disparan a lo que alcancen; apagado, solo al objetivo que se les manda). */
+export const MODOS = ['guardia', 'escaramuza', 'voluntad'] as const;
+export type Modo = (typeof MODOS)[number];
 
 /** Lo que hace un bloque: parado, en marcha, a la carrera, combatiendo (trabado o disparando), cargando o retirándose. */
 export type Hace = 'quieto' | 'marcha' | 'carrera' | 'combate' | 'carga' | 'retirada';
@@ -168,17 +177,19 @@ export interface Fin {
   escuadras: { squadId: string; desplegados: number; supervivientes: number; muertos: number }[];
 }
 
-/** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. */
-/** `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). */
-export type Accion = { mover: { x: number; y: number }; correr?: boolean; encadenar?: boolean } | { atacar: { bloque: string }; correr?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
-  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean };
+/** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. `rumbo` y `frente` (arrastrar con el botón derecho):
+ * el trazo, cuyo centro es `mover`; `frente`, su longitud en m (los hombres de frente se recortan a lo que admite cada tropa); `rumbo`, hacia dónde
+ * miran, en radianes. `rumbo` solo, sin `frente`, solo gira; `frente` sin `rumbo` se rechaza. `cuerpo` (Alt+clic derecho): las de tiro van al
+ * contacto en vez de tirar. `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). */
+export type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number; encadenar?: boolean } | { atacar: { bloque: string }; correr?: boolean; cuerpo?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
+  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } };
 export interface Orden {
   id: number;
   bloques: string[];
   accion: Accion;
 }
 
-export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'cola_llena';
+export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena';
 
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden };
 

@@ -1,0 +1,81 @@
+// Lo que decide el HTML del HUD de la batalla (`src/batalla/hud.ts`): la carta que avisa y su barra de hombres, la barra de fuerzas de la cima y
+// los botones de modo del riel.
+import { describe, expect, test, vi } from 'vitest';
+import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
+
+vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
+const { htmlCarta, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
+
+const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
+  id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
+  soldados: 25, moral: 100, estado: 'firme', tropaId: 'milicia_lanceros', iniciales: 25, de: null, abatidos: 0, hace: 'quieto', ruta: [], blanco: null, tiros: null, ...extra,
+});
+const paso = (bloques: BloqueVisto[], fase: Paso['fase'] = 'en_curso'): Paso => ({ fase, plazo: null, bloques, suministros: [], banderas: [], carros: [], rendicion: null });
+
+describe('la carta', () => {
+  test('parpadea (atacada) solo si está en pie', () => {
+    expect(htmlCarta(b('a'), false, undefined)).not.toContain('atacada');
+    expect(htmlCarta(b('a'), false, undefined, null, true)).toContain('bc-carta atacada');
+    expect(htmlCarta(b('a', { estado: 'muerto' }), false, undefined, null, true)).not.toContain('atacada');
+  });
+
+  test('la barra de hombres enseña lo recién perdido, con de dónde a dónde va y por dónde lleva el vaciado; sin pérdida, no', () => {
+    expect(htmlCarta(b('a', { soldados: 20 }), false, undefined)).not.toContain('perdido');
+    const html = htmlCarta(b('a', { soldados: 20 }), false, undefined, null, false, { de: 100, a: 80, t: 0, hace: 0.5 });
+    expect(html).toContain('class="perdido" style="--de:100%;--a:80%;animation-delay:-0.5s"');
+    expect(html).toContain('<i style="width:80%"></i>');
+  });
+});
+
+describe('la barra de fuerzas de la cima', () => {
+  const bs = [b('a1', { soldados: 20 }), b('a2', { soldados: 10, iniciales: 10 }), b('d1', { lado: 'defensor', soldados: 15, iniciales: 30 })];
+
+  test('enseña los hombres en pie de cada bando, tuyo a la izquierda, con lo que llenan', () => {
+    const html = htmlCima(paso(bs), 'atacante', 100, 0.5, null);
+    expect(html).toContain('<b class="a">30</b><span class="bt-fuerza a"><i style="width:86%"></i></span><span class="bt-fuerza d"><i style="width:50%"></i></span><b class="d">15</b>');
+    // desde el otro bando, al revés
+    expect(htmlCima(paso(bs), 'defensor', 100, 0.5, null)).toContain('<b class="a">15</b>');
+  });
+
+  test('antes de empezar no se enseña (no se ve al enemigo); acabada, sí; y no estorba a los carros', () => {
+    expect(htmlCima(paso(bs, 'preparacion'), 'atacante', 100, 0.5, null)).not.toContain('bt-fuerzas');
+    expect(htmlCima(paso(bs, 'acabada'), 'atacante', 0, 0, null)).toContain('bt-fuerzas');
+    const conCarros = htmlCima({ ...paso(bs), carros: [{ id: 'car-1:0', x: 0, y: 0, de: 'atacante', dueno: 'atacante', progreso: 0, tomando: null, disputado: false, asegurando: 0, asegurado: null }] }, 'atacante', 100, 0.5, null);
+    expect(conCarros).toContain('bt-fuerzas');
+    expect(conCarros).toContain('Tus carros');
+  });
+});
+
+describe('los modos del riel', () => {
+  const lanceros = b('l'), honderos = b('h', { tropaId: 'honderos', tiros: 30 });
+
+  test('solo se ofrecen los que la tropa puede usar: la guardia, a todas; los demás, a las de tiro', () => {
+    expect(modosDe([])).toEqual([]);
+    expect(modosDe([lanceros]).map((m) => m.modo)).toEqual(['guardia']);
+    expect(modosDe([honderos]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad']);
+    expect(modosDe([lanceros, honderos]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad']);
+    // la que no está en pie o va sin soldados no cuenta
+    expect(modosDe([b('x', { estado: 'muerto', tiros: 3 }), b('y', { sinFuerza: true, tiros: 3 })])).toEqual([]);
+  });
+
+  test('encendidos solo si lo están todas las que lo usan; Disparar a voluntad, de serie', () => {
+    expect(modosDe([honderos])).toEqual([{ modo: 'guardia', activo: false }, { modo: 'escaramuza', activo: false }, { modo: 'voluntad', activo: true }]);
+    const en = { ...honderos, guardia: true, escaramuza: true, sinVoluntad: true };
+    expect(modosDe([en])).toEqual([{ modo: 'guardia', activo: true }, { modo: 'escaramuza', activo: true }, { modo: 'voluntad', activo: false }]);
+    // la guardia, en todas; la escaramuza, solo mira a las de tiro
+    expect(modosDe([lanceros, en]).map((m) => m.activo)).toEqual([false, true, false]);
+  });
+
+  test('el riel pinta un botón por modo con su tecla, encendido el activo; sin modos o acabada la batalla, ninguno', () => {
+    const riel = (fase: Paso['fase'], modos = modosDe([{ ...honderos, guardia: true }])) => htmlRiel(fase, [], null, false, false, null, false, modos);
+    const html = riel('en_curso');
+    expect(html).toContain('bc-modo activo" type="button" data-modo="guardia"');
+    expect(html).toContain('<kbd>G</kbd>');
+    expect(html).toContain('<kbd>V</kbd>');
+    expect(html).toContain('<kbd>T</kbd>');
+    expect(html).not.toContain('bc-modo activo" type="button" data-modo="escaramuza"');
+    expect(riel('preparacion')).toContain('data-modo="escaramuza"');
+    expect(riel('acabada')).not.toContain('data-modo');
+    expect(riel('en_curso', [])).not.toContain('data-modo');
+  });
+});

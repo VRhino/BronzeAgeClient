@@ -2,20 +2,21 @@
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma, Ctrl suma o quita); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
 // y «Retirada» (o la R) los saca del campo por el borde de tu bando.
+// Alt+clic derecho en un enemigo: las de tiro van al cuerpo a cuerpo en vez de tirar. G, V y T (o los botones): Guardia, Escaramuza y Disparar a voluntad.
 // F1-F6 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
 // En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
-// Mayús+clic derecho encadena la orden detrás de la que lleva (la ruta entera, con Espacio); V sigue con la cámara a lo elegido; doble clic en una
+// Mayús+clic derecho encadena la orden detrás de la que lleva (la ruta entera, con Espacio); F sigue con la cámara a lo elegido; doble clic en una
 // carta centra la vista en ella; al dar «Listo» se recuerda el despliegue; las teclas son las de `teclas.ts`, que el panel (⌨ o K) cambia.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
-import { EXPULSADO, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
-import { avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, textoDelFin, type Toma } from './estado';
+import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
@@ -25,8 +26,9 @@ import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
 import { Piedras } from './piedras';
+import { piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, type DelTicket } from './hud';
+import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { nombreDeClase } from '../ui/clasesHeroe';
 import '../estilos/batalla.css';
@@ -58,6 +60,8 @@ const CLAVE_TECLAS = 'bronzeage.teclas';
 /** `localStorage` sin romper la batalla si el navegador no lo deja (modo privado, lleno). */
 const leer = (clave: string): string | null => { try { return localStorage.getItem(clave); } catch { return null; } };
 const escribir = (clave: string, valor: string): void => { try { localStorage.setItem(clave, valor); } catch { /* sin guardar */ } };
+/** Cuánto sigue parpadeando una carta tras el último ataque que recibe (ms). */
+const ATAQUE_MS = 1500;
 
 export interface Opciones {
   /** `ws://host:puerto` del servidor de batallas. */
@@ -188,11 +192,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los dos últimos pasos, para pintar entre ellos (un paso por detrás, para tener siempre los dos extremos). */
   let antes: Toma | null = null, ahora: Toma | null = null;
   const elegidos = new Set<string>();
+  /** Hasta cuándo (ms) parpadea la carta de cada escuadra atacada, y lo recién perdido por cada una (la barra de hombres). */
+  const ataques = new Map<string, number>(), perdidas = new Map<string, Perdida>();
   /** Los grupos 1-9 (Mayús+número guarda, número elige), la última pulsación de número y el último clic en una carta (dos seguidas centran
    * la cámara), el último clic de Ctrl (su doble elige todas del mismo tipo) y si se mantiene Espacio (enseña la ruta de cada escuadra). */
   const grupos: Grupos = new Map();
   let ultimoNumero = { n: 0, t: 0 }, ultimaCarta = { n: '' as number | string, t: 0 }, ultimoCtrl = { id: '', t: 0 }, espacio = false;
-  /** Las escuadras que sigue la cámara (V), y el panel de teclas: si está abierto, qué acción espera tecla y por qué no valió la última. */
+  /** Las escuadras que sigue la cámara (F), y el panel de teclas: si está abierto, qué acción espera tecla y por qué no valió la última. */
   let siguiendo: string[] = [], panelAbierto = false, cambiando: string | null = null, errorTeclas = '';
   /** Las líneas de Espacio: la ruta de cada escuadra (la manda el servidor), con una cruz en cada punto. */
   const MAX_LINEAS = 256;
@@ -201,6 +207,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   lineasDestino.renderOrder = 12;
   lineasDestino.visible = false;
   vista.escena.add(lineasDestino);
+  /** Las huellas de destino del trazo con el botón derecho: por escuadra, su rectángulo en el suelo y una raya hacia donde mira. */
+  const huellas = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 30), 3)), new THREE.LineBasicMaterial({ color: 0x7fe0a0, depthTest: false }));
+  huellas.frustumCulled = false;
+  huellas.renderOrder = 12;
+  huellas.visible = false;
+  vista.escena.add(huellas);
   /** Por bloque, su huella en el suelo (para elegirlo y verlo en el bosque) y un soldado por hombre que tuvo. */
   const mallas = new Map<string, THREE.Mesh>();
   const soldados = new Map<string, THREE.Group[]>();
@@ -277,6 +289,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!paso || !('campo' in m || 'paso' in m)) return;
     [antes, ahora] = [ahora, { t: performance.now(), bloques: paso.bloques }];
     if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado)) avisar(a);
+    if (antes && info) {
+      for (const id of atacadas(antes.bloques, ahora.bloques, info.lado)) ataques.set(id, ahora.t + ATAQUE_MS);
+      anotarPerdidas(perdidas, antes.bloques, ahora.bloques, ahora.t);
+    }
     if (info) for (const a of avisosDeSuministros(suministros, paso.suministros, info.lado)) avisar(a);
     if (info) for (const a of avisosDeCarros(carros, paso.carros, info.lado)) avisar(a);
     if (info) for (const a of avisosDeBanderas(banderas, paso.banderas, info.lado)) avisar(a);
@@ -327,6 +343,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     [a.textContent, a.hidden] = [texto, !texto];
   }
 
+  type Trazo = { mover: { x: number; y: number }; rumbo?: number; frente?: number };
+  const piezasElegidas = () => (paso ? paso.bloques.filter((b) => elegidos.has(b.id)).map((b) => piezaDeVisto(b, !!deTiro(b.tropaId))) : []);
+  /** Dónde queda cada escuadra elegida con una orden de mover (el mismo reparto que hace el servidor). */
+  const sitiosDe = (a: Trazo) => (info ? sitiosDeMover(piezasElegidas(), a, info.jugable / 2 - 1) : null);
   const ordenar = (accion: object) => {
     if (!elegidos.size) return;
     carroElegido = null;
@@ -366,6 +386,31 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     pos.needsUpdate = true;
     lineasDestino.geometry.setDrawRange(0, i);
   }
+  /** Los modos que pueden usar las escuadras elegidas, y el contrario del que tienen ahora todas las que lo usan. */
+  const alternarModo = (modo: Modo) => {
+    const m = modosDe(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? []).find((x) => x.modo === modo);
+    if (m) ordenar({ modo: { cual: modo, activo: !m.activo } });
+  };
+  /** Pinta (o esconde, con `null`) las huellas de destino de las elegidas para un trazo. */
+  function pintarHuellas(a: Required<Trazo> | null): void {
+    const sitios = a && !carroElegido ? sitiosDe(a) : null;
+    huellas.visible = !!sitios;
+    if (!sitios) return;
+    const pos = huellas.geometry.getAttribute('position') as THREE.BufferAttribute;
+    let i = 0;
+    const v = (x: number, y: number) => pos.setXYZ(i++, x, alturaDelCampo(campo, x, y) + 1, y);
+    const f = { x: Math.cos(a!.rumbo), y: Math.sin(a!.rumbo) }, l = { x: -f.y, y: f.x };
+    for (const p of piezasElegidas().slice(0, MAX_LINEAS)) {
+      const s = sitios.get(p.id)!, an = (s.columnas! * p.lateral) / 2, fo = (Math.ceil(p.soldados / s.columnas!) * p.filas) / 2;
+      const esq = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([sf, sl]) => ({ x: s.x + f.x * fo * sf! + l.x * an * sl!, y: s.y + f.y * fo * sf! + l.y * an * sl! }));
+      esq.forEach((q, k) => { v(q.x, q.y); v(esq[(k + 1) % 4]!.x, esq[(k + 1) % 4]!.y); });
+      v(s.x, s.y); v(s.x + f.x * (fo + 3), s.y + f.y * (fo + 3));
+    }
+    pos.needsUpdate = true;
+    huellas.geometry.setDrawRange(0, i);
+  }
+  /** El trazo de arrastrar el botón derecho de `a` a `b` (puntos del suelo): su centro, su longitud y, hacia la izquierda de quien lo traza, adonde miran. */
+  const trazoDe = (a: { x: number; y: number }, b: { x: number; y: number }): Required<Trazo> => ({ mover: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, rumbo: Math.atan2(a.x - b.x, b.y - a.y), frente: Math.hypot(b.x - a.x, b.y - a.y) });
   /** Una orden de mover o atacar: a la carrera si se pidió (doble clic derecho) o si está encendido «A la carrera», que se apaga; con `encadenar`
    * (Mayús+clic derecho), detrás de la que lleva. */
   const ordenarAndando = (accion: object, correr: boolean, encadenar: boolean) => {
@@ -391,6 +436,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (boton.dataset.f) ordenar({ formacion: boton.dataset.f });
     else if (que === 'alto') ordenar({ alto: true });
     else if (que === 'retirada') ordenar({ retirada: true });
+    else if (boton.dataset.modo) alternarModo(boton.dataset.modo as Modo);
     else if (que === 'carrera') carrera = !carrera;
     else if (que === 'listo') {
       listo = true;
@@ -503,6 +549,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
     if (e.key !== 'F3') e.stopImmediatePropagation();
+    if (e.key === 'Alt') e.preventDefault(); // Alt+clic derecho manda al cuerpo a cuerpo: que al soltarla no salte el menú del navegador
     // con el panel de teclas abierto: la tecla que espera una acción es suya; Esc o la tecla del panel lo cierran; las demás no mandan nada
     if (panelAbierto) {
       e.preventDefault();
@@ -559,6 +606,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       carrera = !carrera;
       if (paso) hud(paso.bloques);
     }
+    if ((MODOS as readonly string[]).includes(a) && !e.repeat && paso && paso.fase !== 'acabada') alternarModo(a as Modo);
     const f = a.startsWith('formacion') ? FORMACION[Number(a.slice(9)) - 1] : undefined;
     if (f && puedenFormar().includes(f[0])) ordenar({ formacion: f[0] });
   };
@@ -569,6 +617,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }));
   window.addEventListener('keydown', tecla, true);
   const sueltaEspacio = (e: KeyboardEvent) => {
+    if (e.key === 'Alt') e.preventDefault();
     if (e.code !== teclas.lineas) return;
     e.preventDefault(); // en una carta con el foco, soltar Espacio la pulsaría
     espacio = false;
@@ -579,17 +628,28 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
   const lienzo = vista.renderer.domElement;
-  let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 };
+  let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 }, inicioDelTrazo: { x: number; y: number } | null = null;
+  /** El arrastre derecho (más de 12 px, para que un clic con temblor siga siendo un clic) traza una línea; el izquierdo, un recuadro (más de 4). */
+  const umbral = (boton: number) => (boton === 2 ? 12 : 4);
+  const sueloXY = (x: number, y: number) => { const q = vista.sueloEn(x, y); return q ? { x: q.x, y: q.z } : null; };
   lienzo.addEventListener('pointerdown', (e) => {
     abajo = { x: e.clientX, y: e.clientY };
     if (e.button === 1) siguiendo = []; // girar la cámara con el ratón la suelta
+    inicioDelTrazo = e.button === 2 ? sueloXY(e.clientX, e.clientY) : null;
   });
   lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
   const recuadro = $('.bc-recuadro');
   lienzo.addEventListener('pointerup', (e) => {
     recuadro.hidden = true;
+    huellas.visible = false;
+    const ini = inicioDelTrazo;
+    inicioDelTrazo = null;
     if (!abajo || !info) return;
-    if (Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) {
+    if (Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(e.button)) {
+      if (e.button === 2 && ini && !carroElegido) {
+        const fin = sueloXY(e.clientX, e.clientY);
+        if (fin) ordenarAndando(trazoDe(ini, fin), false, e.shiftKey);
+      }
       // el arrastre izquierdo es un recuadro: las tuyas que toca, por su huella en pantalla (con Mayús o Ctrl, suma)
       if (e.button === 0 && paso) {
         const r = lienzo.getBoundingClientRect(), caja3 = new THREE.Box3(), esquina = new THREE.Vector3();
@@ -628,7 +688,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     } else if (e.button === 2) {
       const correr = e.timeStamp - ultimoDerecho.t < 400 && Math.hypot(e.clientX - ultimoDerecho.x, e.clientY - ultimoDerecho.y) < 20;
       ultimoDerecho = { t: correr ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
-      if (bloque && bloque.lado !== info.lado) ordenarAndando({ atacar: { bloque: bloque.id } }, correr, e.shiftKey);
+      // con Alt, las de tiro van al cuerpo a cuerpo en vez de tirar
+      if (bloque && bloque.lado !== info.lado) ordenarAndando({ atacar: { bloque: bloque.id }, ...(e.altKey && { cuerpo: true }) }, correr, e.shiftKey);
       else {
         const q = vista.sueloEn(e.clientX, e.clientY);
         if (q) ordenarAndando({ mover: { x: q.x, y: q.z } }, correr, e.shiftKey);
@@ -643,6 +704,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       Object.assign(recuadro.style, { left: `${Math.min(abajo.x, e.clientX)}px`, top: `${Math.min(abajo.y, e.clientY)}px`, width: `${Math.abs(e.clientX - abajo.x)}px`, height: `${Math.abs(e.clientY - abajo.y)}px` });
       recuadro.hidden = false;
     }
+    if (e.buttons & 2 && abajo && inicioDelTrazo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(2)) {
+      const fin = sueloXY(e.clientX, e.clientY);
+      pintarHuellas(fin ? trazoDe(inicioDelTrazo, fin) : null);
+    } else huellas.visible = false;
     const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
     aTiro.hidden = !tiradores.length;
@@ -880,12 +945,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const piedrasDe = (b: BloqueVisto) => { const tiro = deTiro(b.tropaId); return tiro && b.tiros !== null ? { quedan: b.tiros, de: tiro.municion } : null; };
-    const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b))).join('');
+    const ahoraMs = performance.now(), perdidaDe = (id: string) => { const p = perdidas.get(id); return p && ahoraMs - p.t < PERDIDA_MS ? { ...p, hace: Math.round(ahoraMs - p.t) / 1000 } : null; };
+    const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b), (ataques.get(b.id) ?? 0) > ahoraMs, perdidaDe(b.id))).join('');
     rehacer($('.bc-cartas'), cartas);
     const primero = tuyos.find((b) => elegidos.has(b.id));
     const libres = enCombate ? ociosas(bloques, info.tuyos).length : 0;
     rehacer($('.bc-pestanas'), htmlPestanas([...grupos].sort((a, b) => a[0] - b[0]).map(([n, g]) => ({ n, cuantas: g.size, elegido: g.size === elegidos.size && [...g].every((id) => elegidos.has(id)) })), libres, teclas));
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo, teclas);
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas);
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
     detalle.hidden = !primero;
@@ -1028,4 +1094,6 @@ const RECHAZO = {
   carro_asegurado: 'Ese carro ya está asegurado.',
   sin_carros: 'En esta batalla no hay rendición.',
   cola_llena: 'La ruta ya tiene demasiados puntos.',
+  modo_no_permitido: 'Esa escuadra no puede usar ese modo.',
+  orden_invalida: 'Esa orden no vale.',
 } as const;

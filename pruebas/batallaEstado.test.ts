@@ -1,6 +1,6 @@
 // El movimiento suave y los avisos de la batalla en el cliente (`src/batalla/estado.ts`).
 import { describe, expect, test } from 'vitest';
-import { avisosDe, avisosDeSuministros, elegir, entre } from '../src/batalla/estado';
+import { anotarPerdidas, atacadas, avisosDe, avisosDeSuministros, elegir, entre, fuerzas, PERDIDA_MS, type Perdida } from '../src/batalla/estado';
 import type { BloqueVisto, SuministroVisto } from '../servidor-batalla/protocolo';
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
@@ -55,4 +55,47 @@ test('elegir escuadras: el clic solo, con Mayús suma, con Ctrl (o ⌘) suma o q
   expect([...elegidos]).toEqual(['d']);
   elegir(elegidos, null, sin);
   expect(elegidos.size).toBe(0);
+});
+
+describe('las cartas que avisan y la barra de fuerzas', () => {
+  const mio = (extra: Partial<BloqueVisto> = {}) => b('mio', extra), enemigo = (extra: Partial<BloqueVisto> = {}) => b('en', { lado: 'defensor', x: 200, ...extra });
+
+  test('atacada: pierde hombres, le dispara una escuadra de tiro o lucha pegada a un enemigo que no es de tiro; en paz, no', () => {
+    expect(atacadas([mio(), enemigo()], [mio(), enemigo()], 'atacante')).toEqual([]);
+    expect(atacadas([mio()], [mio({ soldados: 24 })], 'atacante')).toEqual(['mio']);
+    expect(atacadas([mio(), enemigo()], [mio(), enemigo({ blanco: 'mio', tiros: 20, hace: 'combate' })], 'atacante')).toEqual(['mio']);
+    // el enemigo que dispara a otro no es un ataque a ti
+    expect(atacadas([mio(), enemigo()], [mio(), enemigo({ blanco: 'otro', tiros: 20 })], 'atacante')).toEqual([]);
+    // los dos luchando y pegados (9 y 3,6 m de bloque: su radio suma unos 20 m)
+    const pegados = [mio({ hace: 'combate' }), enemigo({ x: 5, hace: 'combate' })];
+    expect(atacadas(pegados, pegados, 'atacante')).toEqual(['mio']);
+    // luchando, pero cada uno por su lado
+    const lejos = [mio({ hace: 'combate' }), enemigo({ x: 60, hace: 'combate' })];
+    expect(atacadas(lejos, lejos, 'atacante')).toEqual([]);
+    // la de tiro enemiga pegada a ti no te pega: no es cuerpo a cuerpo
+    const tiro = [mio({ hace: 'combate' }), enemigo({ x: 5, hace: 'combate', tiros: 10 })];
+    expect(atacadas(tiro, tiro, 'atacante')).toEqual([]);
+    // la del enemigo no cuenta (es de otro bando), ni una escuadra que acaba de entrar
+    expect(atacadas([enemigo()], [enemigo({ soldados: 20 })], 'atacante')).toEqual([]);
+    expect(atacadas([], [mio({ soldados: 3 })], 'atacante')).toEqual([]);
+  });
+
+  test('lo recién perdido: guarda de cuánto a cuánto bajó, sigue desde donde empezó si baja otra vez y se quita al vaciarse', () => {
+    const perdidas = new Map<string, Perdida>();
+    anotarPerdidas(perdidas, [mio()], [mio({ soldados: 20 })], 1000);
+    expect(perdidas.get('mio')).toEqual({ de: 100, a: 80, t: 1000 });
+    anotarPerdidas(perdidas, [mio({ soldados: 20 })], [mio({ soldados: 15 })], 1250);
+    expect(perdidas.get('mio')).toEqual({ de: 100, a: 60, t: 1250 });
+    anotarPerdidas(perdidas, [mio({ soldados: 15 })], [mio({ soldados: 15 })], 1250 + PERDIDA_MS);
+    expect(perdidas.size).toBe(0);
+    // sin bajas no hay nada, y una escuadra nueva no ha perdido nada
+    anotarPerdidas(perdidas, [mio()], [mio(), b('nueva', { soldados: 5 })], 5000);
+    expect(perdidas.size).toBe(0);
+  });
+
+  test('las fuerzas: los hombres en pie de cada bando sobre los que entraron, sin el héroe suelto ni los caídos', () => {
+    const bs = [mio({ soldados: 20 }), b('otro', { soldados: 10, iniciales: 10 }), b('caido', { soldados: 0, estado: 'muerto' }), b('solo', { sinFuerza: true, soldados: 1, iniciales: 1 }), enemigo({ soldados: 7, iniciales: 30 })];
+    expect(fuerzas(bs, 'atacante')).toEqual({ tuyos: { quedan: 30, de: 60 }, suyos: { quedan: 7, de: 30 } });
+    expect(fuerzas(bs, 'defensor')).toEqual({ tuyos: { quedan: 7, de: 30 }, suyos: { quedan: 30, de: 60 } });
+  });
 });

@@ -81,6 +81,16 @@ test('dos jugadores, uno por bando, mandan cada uno lo suyo a la vez', async () 
   await hasta(() => ana.yo.respuestas.get(1), 'el rechazo');
   expect(ana.yo.respuestas.get(1)).toBe('no_es_tuyo');
 
+  // un modo de comportamiento: la guardia es de cualquiera; la escaramuza, solo de las de tiro; y lo que no es un modo, nada. Viaja en el paso solo si se enciende
+  expect(ana.yo.bloques.find((b) => b.id === 'e-merc')).not.toHaveProperty('guardia');
+  ana.ordenar(4, ['e-merc'], { modo: { cual: 'guardia', activo: true } });
+  ana.ordenar(5, ['e-merc'], { modo: { cual: 'escaramuza', activo: true } });
+  ana.ordenar(6, ['e-merc'], { modo: { cual: 'soldados', activo: true } });
+  await hasta(() => ana.yo.respuestas.get(6), 'el rechazo del modo');
+  expect([4, 5, 6].map((i) => ana.yo.respuestas.get(i))).toEqual(['ok', 'modo_no_permitido', 'modo_no_permitido']);
+  await hasta(() => ana.yo.bloques.find((b) => b.id === 'e-merc')?.guardia, 'la guardia en el paso');
+  expect(ana.yo.bloques.find((b) => b.id === 'e-merc')).not.toHaveProperty('escaramuza');
+
   // Bea dice «listo» también y la batalla empieza sin esperar al plazo
   expect(ana.yo.fase).toBe('preparacion');
   bea.ordenar(2, [], { listo: true });

@@ -1,6 +1,7 @@
 // Lo que el cliente saca de los pasos del servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.4), puro: los bloques entre los dos
 // últimos pasos, para que se muevan suaves y no a saltos de 250 ms, y los avisos que deja cada paso nuevo.
 import type { BanderaVisto, BloqueVisto, CarroVisto, Fin, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
+import { viva } from './seleccion';
 
 /** Un paso tal como llegó: cuándo (ms, `performance.now()`) y sus bloques. */
 export interface Toma {
@@ -82,6 +83,40 @@ export function avisosDeCarros(antes: CarroVisto[], ahora: CarroVisto[], lado: L
     else if (c.dueno === lado && c.tomando && !p.tomando) avisos.push('El enemigo está tomando uno de tus carros.');
   }
   return avisos;
+}
+
+/** Tus escuadras (las de `lado`) que reciben ataque en este paso, para que su carta parpadee: pierden hombres, les dispara una escuadra enemiga de
+ * tiro (`blanco`) o luchan (`hace`) pegadas a un enemigo que no es de tiro. */
+// shortcut: pegadas = a menos que la suma de los radios de los dos bloques (su media diagonal), sin medir de borde a borde; con `distanciaEntre` si se ve que parpadea sin razón
+export function atacadas(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado): string[] {
+  const previo = new Map(antes.map((b) => [b.id, b])), enemigos = ahora.filter((e) => e.lado !== lado && viva(e));
+  const radio = (b: BloqueVisto) => Math.hypot(b.frente, b.fondo) / 2;
+  return ahora.filter((b) => b.lado === lado && viva(b) && (b.soldados < (previo.get(b.id)?.soldados ?? 0) || enemigos.some((e) => e.blanco === b.id
+    || (e.tiros === null && e.hace === 'combate' && b.hace === 'combate' && Math.hypot(e.x - b.x, e.y - b.y) <= radio(e) + radio(b) + 1)))).map((b) => b.id);
+}
+
+/** Lo recién perdido por una escuadra: el % de hombres que tenía (`de`) y el que tiene (`a`), y cuándo (ms). Se enseña en otro tono en su barra y se vacía. */
+export interface Perdida { de: number; a: number; t: number }
+/** Cuánto dura lo recién perdido en la barra (ms): el vaciado de la carta (`bc-vaciar`) dura 1,2 s. */
+export const PERDIDA_MS = 1200;
+
+/** Pasa a `perdidas` las bajas de `antes` a `ahora` (si ya había una en curso, sigue desde donde empezó) y quita las que ya se vaciaron. */
+export function anotarPerdidas(perdidas: Map<string, Perdida>, antes: BloqueVisto[], ahora: BloqueVisto[], t: number): void {
+  const previo = new Map(antes.map((b) => [b.id, b])), pct = (b: BloqueVisto) => (b.iniciales ? (100 * b.soldados) / b.iniciales : 0);
+  for (const [id, p] of perdidas) if (t - p.t >= PERDIDA_MS) perdidas.delete(id);
+  for (const b of ahora) {
+    const p = previo.get(b.id);
+    if (p && b.soldados < p.soldados) perdidas.set(b.id, { de: perdidas.get(b.id)?.de ?? pct(p), a: pct(b), t });
+  }
+}
+
+/** Las fuerzas de cada bando: los hombres en pie (sin el héroe suelto) y con los que entraron, para la barra de arriba. */
+export function fuerzas(bloques: BloqueVisto[], lado: Lado): { tuyos: { quedan: number; de: number }; suyos: { quedan: number; de: number } } {
+  const de = (l: boolean) => {
+    const bs = bloques.filter((b) => (b.lado === lado) === l && !b.sinFuerza);
+    return { quedan: bs.filter(viva).reduce((n, b) => n + b.soldados, 0), de: bs.reduce((n, b) => n + b.iniciales, 0) };
+  };
+  return { tuyos: de(true), suyos: de(false) };
 }
 
 /** La pantalla de fin para el jugador de `lado`: el título (victoria, derrota o empate), por qué acabó y, en una caravana, cuántos carros se

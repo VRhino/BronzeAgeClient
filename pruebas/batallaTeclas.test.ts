@@ -63,7 +63,8 @@ test('el panel enseña cada acción con su tecla, marca la que espera tecla y di
   expect(html).toContain('J ya es «Alto».');
   expect(html).toContain('Ctrl+A');
   expect(htmlTeclas(t, null, '')).not.toContain('bk-error');
-  expect(htmlRiel('en_curso', [], null, false, false, null, false, t)).toContain('<kbd>J</kbd>');
+  expect(htmlRiel('en_curso', [], null, false, false, null, false, [{ modo: 'guardia', activo: false }], t)).toContain('<kbd>J</kbd>');
+  expect(htmlRiel('en_curso', [], null, false, false, null, false, [{ modo: 'guardia', activo: false }])).toContain('<kbd>G</kbd>');
   expect(nombreDeTecla('Space')).toBe('Espacio');
   expect(nombreDeTecla('Digit4')).toBe('4');
 });
