@@ -13,7 +13,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import { ejecutarComando, proyeccionAlInstante, radioDeEncuentro, radioDePuerta, radioDeInspeccion, radioDeProteccionMercenarios, tropasReclutables } from '../apiCliente';
 import { agarre } from './agarre';
 import { RECURSO_NOMBRE } from '../paletas';
-import type { CaravanaAvistada, EjercitoAvistado, InformeDeInspeccion } from '../tiposDominio';
+import type { CaravanaAvistada, EjercitoAvistado, HeroeInspeccionado, InformeDeInspeccion } from '../tiposDominio';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { dejarDeSeguir, motivoParaSeguir, puedeSeguir, quienSigo, seguirA } from './seguir';
 import { confirmar } from './dialogo';
@@ -80,9 +80,9 @@ const aliada = (p: ProyeccionJugador, faccionId?: string): boolean => relacionCo
 export const nombreDeFaccion = (p: ProyeccionJugador, faccionId: string): string =>
   p.facciones.find((f) => f.id === faccionId)?.nombre ?? p.directorioFacciones?.find((f) => f.id === faccionId)?.nombre ?? faccionId;
 
-/** Un héroe ajeno herido no se persigue ni se ataca; una columna con todos sus héroes (a la vista) heridos es intocable (Doc 5.16.4). */
-const heridoAhora = (p: ProyeccionJugador, id: string): boolean => {
-  const h = p.heroesVisibles.find((x) => x.heroeId === id);
+/** Un héroe ajeno herido no se persigue ni se ataca; una columna con todos sus héroes heridos es intocable (Doc 5.16.4). Solo se sabe con el informe. */
+const heridoAhora = (p: ProyeccionJugador, columnaId: string, id: string): boolean => {
+  const h = deCerca(p, columnaId, id);
   return h?.heridoHasta !== undefined && h.heridoHasta > p.instante;
 };
 
@@ -103,8 +103,8 @@ export function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
         : aliada(p, o.faccionId) ? 'No se ataca a un aliado.'
           : relacionCon(p, o.faccionId) === 'vasallaje' ? 'No se ataca a la propia señora ni a la propia vasalla.'
           : !esCaravana && clase(mi.tipo) !== clase(o.clase) ? 'Un ejército y una columna personal no combaten entre sí: solo se pueden inspeccionar.'
-            // si van heridos solo se sabe mirando de cerca (Víctor 2026-12-14): sin informe, lo rechaza el motor
-            : !esCaravana && informeDe(p, 'ejercito', o.id) && (o.heroeIds ?? []).length > 0 && (o.heroeIds ?? []).every((id) => heridoAhora(p, id)) ? 'Solo lleva héroes heridos: no se la puede tocar.'
+            // si van heridos solo se sabe mirando de cerca (Víctor 2026-12-14): sin informe, lo rechaza el motor sin decir por qué
+            : !esCaravana && (o.heroeIds ?? []).length > 0 && (o.heroeIds ?? []).every((id) => heridoAhora(p, o.id, id)) ? 'Solo lleva héroes heridos: no se la puede tocar.'
               : '';
 
   const persigue = hostil
@@ -136,6 +136,12 @@ export function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
 /** El informe vigente de lo que ese héroe tuyo inspeccionó (lo anota el servidor y viaja en la proyección). */
 export function informeDe(p: ProyeccionJugador, tipo: InformeDeInspeccion['objetivo']['tipo'], id: string): InformeDeInspeccion | undefined {
   return (p.informesDeInspeccion ?? []).find((i) => i.heroeId === p.heroeId && i.objetivo.tipo === tipo && i.objetivo.id === id && i.expiraEn > p.instante);
+}
+
+/** Lo que el informe vigente de la columna `columnaId` sabe de uno de sus héroes (contrato 0.70.0); nada sin informe o si no iba en ella cuando se miró. */
+export function deCerca(p: ProyeccionJugador, columnaId: string, heroeId: string): HeroeInspeccionado | undefined {
+  const c = informeDe(p, 'ejercito', columnaId)?.contenido;
+  return c && 'heroes' in c ? c.heroes.find((h) => h.heroeId === heroeId) : undefined;
 }
 
 const filasDeTropa = (p: ProyeccionJugador, lista: { tropaId: string; cantidad: number; heroeId: string }[], vacio: string, e: Escapar): string =>

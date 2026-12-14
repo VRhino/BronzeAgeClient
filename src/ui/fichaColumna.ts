@@ -10,23 +10,24 @@ import type { EjercitoAvistado } from '../tiposDominio';
 import { textoEnTiempoReal } from './estadoCliente';
 import { fila, htmlAcciones, htmlCarta, htmlDistancia, type Boton } from './fichaCaravana';
 import type { FichaMapaExtra } from './ganchos';
-import { cablear, deColumna, estados, nombreDeFaccion, relacionCon } from './interaccionAjena';
+import { cablear, deCerca, deColumna, estados, nombreDeFaccion, relacionCon } from './interaccionAjena';
 import { nombreDeClase } from './clasesHeroe';
 import { nombreDeHeroe } from './nombres';
 import { tropaConColor } from './tropaConColor';
-import { SVG_OJO, romano, ventanaDeHeroeAjeno, vistoDeCerca } from './ventanaHeroeAjeno';
+import { SVG_OJO, minutosHerido, romano, ventanaDeHeroeAjeno, vistoDeCerca } from './ventanaHeroeAjeno';
 
 type Escapar = (valor: string) => string;
 
 /** La placa de un héroe: blasón, nombre, clase, los iconos de su tropa (con informe, también «Nivel N» y si está herido) y el ojo. */
-function htmlHeroe(p: ProyeccionJugador, id: string, visto: boolean, faccion: string | undefined, e: Escapar): string {
+function htmlHeroe(p: ProyeccionJugador, columnaId: string, id: string, faccion: string | undefined, e: Escapar): string {
   const h = p.heroesVisibles.find((x) => x.heroeId === id);
   const nombre = h?.displayName ?? nombreDeHeroe(p, id);
   const sigilo = faccion ? (p.facciones.find((x) => x.id === faccion) ?? p.directorioFacciones?.find((x) => x.id === faccion))?.sigilo : undefined;
-  const herido = visto && h?.heridoHasta !== undefined && h.heridoHasta > p.instante ? Math.ceil((h.heridoHasta - p.instante) / 60_000) : 0;
+  const visto = deCerca(p, columnaId, id);
+  const herido = minutosHerido(p, visto);
   const tropas = !h ? '<span class="cl-sin">Sin ficha a la vista</span>'
     : (h.escuadrasQueLleva.length ? h.escuadrasQueLleva.map((s) => `<span class="cl-tropa">${tropaConColor(s.tropaId, { lado: 24 })}</span>`).join('') : '<span class="cl-sin">Sin tropa</span>')
-      + (visto ? `<span class="cl-nivel">Nivel ${romano(h.nivel)}</span>${herido ? `<span class="cl-herido">herido ${herido} min</span>` : ''}` : '');
+      + (visto ? `<span class="cl-nivel">Nivel ${romano(visto.nivel)}</span>${herido ? `<span class="cl-herido">herido ${herido} min</span>` : ''}` : '');
   const ojo = h ? `<button class="cl-ojo" type="button" data-puerta-ventana="heroe:${e(id)}" title="Ver a ${e(nombre)}" aria-label="Ver a ${e(nombre)}">${SVG_OJO}</button>` : '<span></span>';
   return `<div class="cl-heroe"><span class="cl-escudo">${svgSigilo(sigilo, 46)}</span>
     <span class="cl-txt"><b>${e(nombre)}</b>${h ? `<small class="cl-clase">${e(nombreDeClase(h.classDefinitionId))}</small>` : ''}<span class="cl-tropas">${tropas}</span></span>${ojo}</div>`;
@@ -56,7 +57,7 @@ function htmlColumna(p: ProyeccionJugador, x: EjercitoAvistado, e: Escapar): str
     titulo: x.faccionId ? nombreDeFaccion(p, x.faccionId) : 'Sin Facción',
     sub: x.enMarcha ? 'En marcha' : 'Parado',
     relacion: rel,
-    filas: `<div class="cl-heroes">${x.heroeIds.map((id) => htmlHeroe(p, id, informe !== undefined, x.faccionId, e)).join('')}</div>${caravana}${htmlDistancia(p, x.posicionActual)}${deCerca}`,
+    filas: `<div class="cl-heroes">${x.heroeIds.map((id) => htmlHeroe(p, x.id, id, x.faccionId, e)).join('')}</div>${caravana}${htmlDistancia(p, x.posicionActual)}${deCerca}`,
     nota: (x.teSigue ? `<span class="cl-aviso">⚠ Va tras tu columna: huye o plántale cara cuando esté a ${radioDeEncuentro()} u.</span>` : '')
       + (rel === 'aliada' ? 'Es de un aliado: no se la ataca.' : rel === 'vasallaje' ? 'Es de tu señora o de tu vasalla: no se la ataca.' : ''),
     acciones,

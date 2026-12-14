@@ -118,7 +118,7 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const publico = p.heroesVisibles.find((h) => h.heroeId === c.mercenarioId);
   const ficha = publico?.fichaMercenario;
   const clase = fichaDeObjeto(c.equipamiento?.arma?.itemDefinitionId ?? '')?.clase ?? publico?.classDefinitionId;
-  const sub = [ficha ? RANGO_MERCENARIO[ficha.rangoId] ?? ficha.rangoId : '', clase ? nombreDeClase(clase) : '', publico ? `nivel ${publico.nivel}` : ''].filter(Boolean).join(' · ');
+  const sub = [ficha ? RANGO_MERCENARIO[ficha.rangoId] ?? ficha.rangoId : '', clase ? nombreDeClase(clase) : '', publico?.nivel ? `nivel ${publico.nivel}` : ''].filter(Boolean).join(' · ');
   const l = lealtadDe(p, c.mercenarioId);
   const acabando = !!c.finAplazado || !!c.devolucionAplazada;
   const total_ = (c.plazoDias ?? 0) * 86_400_000;

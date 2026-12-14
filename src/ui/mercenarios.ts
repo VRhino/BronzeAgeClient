@@ -466,7 +466,7 @@ function htmlOferta(p: ProyeccionJugador, o: OfertaMercenario, yo: Puestos, fuen
   return `<article class="merc-oferta${herido ? ' herido' : ''}" data-merc-oferta="${id}">
     <header class="merc-oferta-cab">
       ${o.ficha ? insigniaDeRango(o.ficha.rango, 36) : ''}
-      <div><strong>${e(nombreDeHeroe(p, o.heroeId))}</strong><small><span class="merc-rango-nombre">${o.ficha ? e(RANGO_MERCENARIO[o.ficha.rangoId] ?? o.ficha.rangoId) : ''}</span>${publico ? ` · ${e(nombreDeClase(publico.classDefinitionId))} · nivel ${publico.nivel}` : ''}${herido ? ` · <span class="merc-herido">herido ${textoEnTiempoReal(o.heridoHasta! - p.instante)}</span>` : ''}</small></div>
+      <div><strong>${e(nombreDeHeroe(p, o.heroeId))}</strong><small><span class="merc-rango-nombre">${o.ficha ? e(RANGO_MERCENARIO[o.ficha.rangoId] ?? o.ficha.rangoId) : ''}</span>${publico ? ` · ${e(nombreDeClase(publico.classDefinitionId))}` : ''}${o.nivel ? ` · nivel ${o.nivel}` : ''}${herido ? ` · <span class="merc-herido">herido ${textoEnTiempoReal(o.heridoHasta! - p.instante)}</span>` : ''}</small></div>
     </header>
     ${o.equipamiento ? htmlEquipoDeOferta(o.equipamiento, e) : ''}
     ${region ? htmlCampamentoDeOferta(p, o, region) : ''}
@@ -654,7 +654,7 @@ function htmlContrato(p: ProyeccionJugador, a: Asentamiento, c: ContratoMercenar
   const publico = p.heroesVisibles.find((h) => h.heroeId === c.mercenarioId);
   const ficha = publico?.fichaMercenario;
   const clase = fichaDeObjeto(c.equipamiento?.arma?.itemDefinitionId ?? '')?.clase ?? publico?.classDefinitionId;
-  const sub = [ficha ? RANGO_MERCENARIO[ficha.rangoId] ?? ficha.rangoId : '', clase ? nombreDeClase(clase) : '', publico ? `nivel ${publico.nivel}` : ''].filter(Boolean).join(' · ');
+  const sub = [ficha ? RANGO_MERCENARIO[ficha.rangoId] ?? ficha.rangoId : '', clase ? nombreDeClase(clase) : '', publico?.nivel ? `nivel ${publico.nivel}` : ''].filter(Boolean).join(' · ');
   const texto = normalizar(nombreDeHeroe(p, c.mercenarioId));
   const permanente = c.trabajo === 'permanente';
   const retenido = c.retenidoHasta !== undefined && c.retenidoHasta > p.instante;
