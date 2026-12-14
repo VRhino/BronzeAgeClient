@@ -348,9 +348,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
    * banderas: las banderas serán los puntos de captura. */
   let suministros: SuministroVisto[] = [];
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
-  // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí
+  // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí, y en pruebas F4 (el
+  // ticket de la mesa de batalla)
   const tecla = (e: KeyboardEvent) => {
-    if (e.key !== 'F3') e.stopImmediatePropagation();
+    if (e.key !== 'F3' && !(import.meta.env.DEV && e.key === 'F4')) e.stopImmediatePropagation();
     if (e.key === 'Tab') {
       e.preventDefault();
       if (!e.repeat) abrirTab(!tabAbierto);
