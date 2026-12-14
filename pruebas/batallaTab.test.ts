@@ -64,7 +64,7 @@ describe('el Tab de la batalla', () => {
   });
 
   test('los suministros y la rendición', () => {
-    const s = { id: 's', x: 0, y: 0, radio: 20, dueno: null, progreso: 38.4, tomando: 'atacante' as const, disputado: false };
+    const s = { id: 's', x: 0, y: 0, radio: 20, de: 'defensor' as const, dueno: null, progreso: 38.4, tomando: 'atacante' as const, disputado: false };
     const html = htmlTab(datos({ suministros: [s, { ...s, id: 't', dueno: 'atacante', tomando: null }], rendicion: { atacante: { votos: 0, conectados: 3 }, defensor: { votos: 2, conectados: 3 } } }));
     expect(html).toContain('lo estás tomando: 38 %');
     expect(html).toContain('tu bando 0 de 3 · el suyo 2 de 3');

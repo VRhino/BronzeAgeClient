@@ -1,7 +1,7 @@
 // Las reglas de la batalla (docs/Analisis_Batallas_Bandidos.md §3), sin colliders: cada escuadra es un bloque rectangular y el contacto, el
 // daño y la moral salen de su geometría y de las cifras de la tropa. Puras: sin red ni reloj; el azar, con semilla. Corren solo en el
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
-// desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro y la retirada.
+// desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
 import type { EstadoBloque, Hace, Lado, Razon, Rect } from './protocolo';
@@ -67,8 +67,6 @@ export interface Bloque {
   iniciales: number;
   /** El daño recibido que aún no llega a una baja. */
   herida: number;
-  /** Lo curado en un suministro que aún no llega a un hombre entero. */
-  curado?: number;
   moral: number;
   moralInicial: number;
   estado: EstadoBloque;
@@ -113,8 +111,10 @@ export interface Batalla {
   /** Lo que no se pisa (§3.1): el agua honda y el acantilado del campo del servidor, por celdas de `celda` m desde la esquina (−lado/2,
    * −lado/2); 1, no se pisa. Sin rejilla, todo se pisa. */
   noSePisa?: { lado: number; celda: number; n: number; celdas: Uint8Array };
-  /** Los puntos de suministro (como los de Conquest): curan a los bloques de su dueño y se conquistan. */
+  /** Los puntos de suministro (como los de Conquest): curan los heridos y reponen la munición de los bloques de su dueño, y se conquistan. */
   suministros?: Suministro[];
+  /** Las banderas de los tipos de batalla que las tienen (`banderas.ts`): no reponen nada; tomar la base enemiga gana la batalla. */
+  banderas?: Bandera[];
   /** Solo en una batalla de caravana: sus carros y el centro del círculo de llegada de cada bando. */
   carros?: Carro[];
   llegadas?: Record<Lado, P>;
@@ -147,10 +147,20 @@ export interface Suministro {
   id: string;
   x: number;
   y: number;
+  /** El bando en cuya salida está (el suministro de cada bando, o el que va junto a su bandera). */
+  de: Lado;
   dueno: Lado | null;
   progreso: number;
   tomando: Lado | null;
   disputado: boolean;
+}
+
+/** Una bandera: como un suministro, pero sin curar nada y con su toma de 60 s. La base de un bando (`base`) decide la batalla; la del defensor
+ * está `bloqueada` (no se toma, y lo tomado se pierde) mientras el defensor conserve alguna de sus otras banderas. */
+export interface Bandera extends Omit<Suministro, 'dueno'> {
+  dueno: Lado;
+  base: boolean;
+  bloqueada: boolean;
 }
 
 /** ¿Se puede pisar (x, y)? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
@@ -183,11 +193,13 @@ export const REGLAS = {
   desenganche: { dura: 3, alcance: 5 },
   // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
-  // los suministros (Víctor, 2026-12-09: «curar el 10 % de la vida de las unidades aliadas dentro… y se pueden conquistar»). El ritmo, el
-  // 10 % de la vida de todo el bloque por minuto, y el radio, 20 m al centro del bloque (los 10 de Conquest son para un héroe), por ajustar
-  // jugando. La toma, como en Conquest pero en 30 s (Víctor: los 100 de Conquest, «muy lenta»): sin el dueño dentro; si entra el dueño,
-  // vuelve a 0; disputado, se para.
+  // los suministros (Víctor, 2026-12-09: «curar… las unidades aliadas dentro… y se pueden conquistar»; 2026-12-14: curan los heridos y reponen la
+  // munición al 10 % por segundo, sin devolver a los muertos). El ritmo, el 10 % de la vida (o de la munición) de todo el bloque por segundo, y el
+  // radio, 20 m al centro del bloque (los 10 de Conquest son para un héroe), por ajustar jugando. La toma, como en Conquest pero en 30 s
+  // (Víctor: los 100 de Conquest, «muy lenta»): sin el dueño dentro; si entra el dueño, vuelve a 0; disputado, se para.
   suministro: { radio: 20, cura: 0.1, toma: 100 / 30 },
+  // las banderas (Víctor, 2026-12-14): se toman igual que un suministro, pero en 60 s
+  bandera: { radio: 20, toma: 100 / 60 },
   // los carros, con los valores provisionales de §3.10.1 apartado 8: su círculo de influencia, 30 s de conquista con un soldado y hasta 3
   // veces más rápida con 20 (una escuadra), 1 m/s, el círculo de llegada (25 m de radio a 40 m del borde de su bando) y 60 s para asegurar
   carro: { radio: 15, toma: 30, rapidez: 3, conTodos: 20, velocidad: 1, llegada: 25, delBorde: 40, asegura: 60 },
@@ -630,6 +642,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     } else b.estado = b.moral >= m.firme ? 'firme' : 'vacilante';
   }
   for (const s of batalla.suministros ?? []) suministrar(bs, s, dt);
+  for (const f of batalla.banderas ?? []) banderear(batalla, f, dt);
   for (const c of batalla.carros ?? []) carrear(batalla, c, dt);
   batalla.t += dt;
 }
@@ -689,39 +702,58 @@ export function moverCarro(batalla: Batalla, heroe: string, lado: Lado, id: stri
  * con el último que lo controló. */
 export const repartoDeCarros = (batalla: Batalla, ganador: Lado | null) => (batalla.carros ?? []).map((c) => ({ id: c.id, lado: c.asegurado ?? ganador ?? c.dueno }));
 
-/** Un paso de un suministro: con un solo bando dentro, si es el dueño cura a sus bloques (primero la herida, luego devuelve hombres, hasta los
- * que tenía) y, si no, lo va tomando. */
-function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
-  const r = REGLAS.suministro, dentro = bs.filter((b) => activo(b) && Math.hypot(b.x - s.x, b.y - s.y) <= r.radio);
+/** Un paso de toma de un punto (suministro o bandera): con un solo bando dentro, si no es el dueño lo va tomando a `ritmo` por segundo, y si
+ * el dueño entra la barra vuelve a 0. Devuelve los bloques del dueño si están solos dentro, y si no, ninguno. */
+function tomar(bs: Bloque[], p: Suministro | Bandera, radio: number, ritmo: number, dt: number): Bloque[] {
+  const dentro = bs.filter((b) => activo(b) && Math.hypot(b.x - p.x, b.y - p.y) <= radio);
   const lados = new Set(dentro.map((b) => b.lado));
-  s.disputado = lados.size === 2;
-  s.tomando = null;
-  if (s.dueno && lados.has(s.dueno)) s.progreso = 0;
-  if (lados.size !== 1) return;
+  p.disputado = lados.size === 2;
+  p.tomando = null;
+  if (p.dueno && lados.has(p.dueno)) p.progreso = 0;
+  if (lados.size !== 1) return [];
   const lado = [...lados][0]!;
-  if (lado === s.dueno) {
-    for (const b of dentro) {
-      const vida = b.tropa.combate.vida;
-      let cura = (r.cura * b.iniciales * vida * dt) / 60 + (b.curado ?? 0);
-      const herida = Math.min(b.herida, cura);
-      [b.herida, cura] = [b.herida - herida, cura - herida];
-      const hombres = Math.min(b.iniciales - b.soldados, Math.floor(cura / vida));
-      [b.soldados, b.curado] = [b.soldados + hombres, b.soldados + hombres < b.iniciales ? cura - hombres * vida : 0];
-    }
-    return;
-  }
-  s.tomando = lado;
-  s.progreso = Math.min(100, s.progreso + r.toma * dt);
-  if (s.progreso >= 100) [s.dueno, s.progreso, s.tomando] = [lado, 0, null];
+  if (lado === p.dueno) return dentro;
+  p.tomando = lado;
+  p.progreso = Math.min(100, p.progreso + ritmo * dt);
+  if (p.progreso >= 100) [p.dueno, p.progreso, p.tomando] = [lado, 0, null];
+  return [];
 }
 
-/** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante; si se acaba el tiempo, el defensor. En una caravana
+/** Un paso de un suministro: sus bloques solos dentro curan los heridos (no devuelve a los muertos) y recuperan la munición, un 10 % del total
+ * por segundo; si no es de su bando, lo va tomando. */
+function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
+  const r = REGLAS.suministro;
+  for (const b of tomar(bs, s, r.radio, r.toma, dt)) {
+    b.herida = Math.max(0, b.herida - r.cura * b.iniciales * b.tropa.combate.vida * dt);
+    const municion = b.tropa.combate.municion ?? 0;
+    if (b.tiros !== undefined) b.tiros = Math.min(municion, b.tiros + r.cura * municion * dt);
+  }
+}
+
+/** ¿Está bloqueada `f`? Lo está la base de un bando mientras ese bando conserve alguna de sus otras banderas. */
+export const bloqueada = (banderas: Bandera[], f: Bandera) => f.base && banderas.some((o) => o.de === f.de && !o.base && o.dueno === f.de);
+
+/** Un paso de una bandera: la base del defensor, mientras conserve otra bandera, está bloqueada (no se toma, y lo que llevara tomado se pierde);
+ * las demás, como un suministro de toma lenta. */
+function banderear(batalla: Batalla, f: Bandera, dt: number): void {
+  f.bloqueada = bloqueada(batalla.banderas!, f);
+  if (f.bloqueada) [f.progreso, f.tomando, f.disputado] = [0, null, false];
+  else tomar(batalla.bloques, f, REGLAS.bandera.radio, REGLAS.bandera.toma, dt);
+}
+
+/** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante, o el que toma la bandera base del otro; si se acaba el tiempo, el
+ * defensor. En una caravana
  * (§3.10.1), con todos los carros asegurados o con el tiempo es empate (`ganador` null); en un saqueo no hay empate: los carros asegurados no
  * acaban la batalla y con el tiempo gana el defensor. La rendición la decide el servidor. */
 export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } | null {
   const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
   if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
+  // shortcut: la IA no sabe de banderas (no las toma ni las defiende, solo pelea), hasta que Víctor decida cómo juega un bot por ellas
+  // si las dos bases caen en el mismo paso, gana el atacante (Víctor, 2026-12-14): se mira antes la del defensor
+  const caida = (de: Lado) => batalla.banderas?.some((f) => f.base && f.de === de && f.dueno !== de);
+  if (caida('defensor')) return { ganador: 'atacante', razon: 'bandera_base' };
+  if (caida('atacante')) return { ganador: 'defensor', razon: 'bandera_base' };
   if (batalla.carros?.length && !batalla.saqueo && batalla.carros.every((c) => c.asegurado)) return { ganador: null, razon: 'todos_asegurados' };
   if (batalla.t >= batalla.duracion) return { ganador: batalla.llegadas && !batalla.saqueo ? null : 'defensor', razon: 'tiempo_agotado' };
   return null;

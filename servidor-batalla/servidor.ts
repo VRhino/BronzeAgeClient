@@ -17,7 +17,7 @@ import {
 import { hiloDeCampos } from './campoAparte';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
-import { desplegar, enLinea, esDeTiro, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, pisable, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { desplegar, enLinea, esDeTiro, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -104,6 +104,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
   const pasoDe = (s: Sala, lado: Lado): Paso => ({
     fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => s.fase === 'en_curso' || s.fase === 'acabada' || b.lado === lado).map((b) => visto(s.batalla, b)),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
+    banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
     carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado })),
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
   });
@@ -137,8 +138,6 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     salas.set(id, sala);
     // el mismo campo que pinta el cliente: lo que se ve como agua honda o acantilado no se pisa (§3.1)
     sala.batalla.noSePisa = campo.noSePisa;
-    // el del centro, si cae en agua honda o en un acantilado, no se pone (las placas siempre se pisan)
-    sala.batalla.suministros = sala.batalla.suministros?.filter((x) => pisable(sala.batalla, x));
     alSeco(sala.batalla, campo.spawns);
     registro(`${id}: abierta (${campo.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;

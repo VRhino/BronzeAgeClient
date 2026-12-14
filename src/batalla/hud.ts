@@ -2,8 +2,9 @@
 // abajo la fila de cartas de tus escuadras sobre el riel de la plaza (órdenes, formaciones y «Listo» o «Rendirse»); a la izquierda el detalle
 // de la elegida; arriba el reloj en una barra, los carros de la caravana y las tomas en marcha; bajo el minimapa la calavera con tus abatidos.
 // Su CSS, `estilos/batalla.css`.
-import type { BloqueVisto, CarroVisto, Fase, Hace, Lado, Paso } from '../../servidor-batalla/protocolo';
+import type { BanderaVisto, BloqueVisto, CarroVisto, Fase, Hace, Lado, Paso } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
+import { nombreDeLaBandera } from './estado';
 import { htmlFichaCombate, textoDeTier } from '../ui/fichaCombate';
 import { iconoDeFormacion, progresoDeEscuadra } from '../ui/progresionEscuadra';
 import { tropaConColor } from '../ui/tropaConColor';
@@ -95,26 +96,41 @@ function htmlCarroCima(c: CarroVisto, lado: Lado, elegido: boolean): string {
     + `${c.asegurado ? '<b class="sello">✓</b>' : ''}${cambio ? `<em class="robo ${ganado ? 'gana' : 'pierde'}">${ganado ? 'robado' : 'perdido'}</em>` : ''}</span>`;
 }
 
+/** Una bandera en la cima: del color de quien la tiene; con su letra (★ la base) y un candado si la base aún no se puede tomar. */
+function htmlBanderaCima(b: BanderaVisto, lado: Lado): string {
+  return `<span class="bt-carro bt-bandera ${b.dueno === lado ? 'a' : 'd'}${b.bloqueada ? ' bloqueada' : ''}" title="${nombreDeLaBandera(b, lado)}${b.bloqueada ? ': bloqueada hasta que caigan las otras banderas' : ''}">`
+    + `<svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><path d="M7 23V1" stroke="#c99a52" stroke-width="1.6"/><path d="M7 2h20l-4 5.5 4 5.5H7z" class="bandera"/><text x="15" y="10.5" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">${b.base ? '★' : b.id.slice(-1)}</text></svg>`
+    + `${b.bloqueada ? '<b class="sello">🔒</b>' : ''}</span>`;
+}
+
 /** La cima: el reloj en una sola barra (con lo que queda de la fase); en una caravana, los carros en dos grupos (los tuyos y los suyos,
- * con cuántos tiene cada bando) y una barra por cada toma o aseguramiento en marcha. Antes de empezar, debajo, qué hacer. */
+ * con cuántos tiene cada bando) y, donde hay banderas, las banderas igual; y una barra por cada toma o aseguramiento en marcha. Antes de
+ * empezar, debajo, qué hacer. */
 export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: number, carroElegido: string | null): string {
   const reloj = `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}`;
   const titulo = { esperando: 'Esperando a los demás', preparacion: 'Preparación', en_curso: 'Para el final', acabada: 'Acabada' }[paso.fase];
   const barra = `<div class="bt-reloj" title="${titulo}"><span class="ord-greca-tit">${titulo}</span><span class="bt-reloj-barra"><i style="width:${Math.round(fraccion * 100)}%"></i></span><b>${paso.plazo ? reloj : ''}</b></div>`;
   const ayuda = sinEmpezar(paso.fase) ? '<p class="bt-ayuda">Elige una escuadra (abajo o en el campo) y colócala con clic derecho dentro del rectángulo</p>' : '';
-  const cs = paso.carros;
-  if (!cs.length) return barra + ayuda;
-  const tuyos = cs.filter((c) => c.de === lado), suyos = cs.filter((c) => c.de !== lado), tienes = cs.filter((c) => (c.asegurado ?? c.dueno) === lado).length;
-  const carros = `<div class="bt-carros"><span class="bt-grupo"><small>Tus carros</small><span>${tuyos.map((c) => htmlCarroCima(c, lado, c.id === carroElegido)).join('')}</span></span>
-    <span class="bt-cuenta"><b class="a">${tienes}</b><small>tienes · tienen</small><b class="d">${cs.length - tienes}</b></span>
-    <span class="bt-grupo"><small>Los suyos</small><span>${suyos.map((c) => htmlCarroCima(c, lado, false)).join('')}</span></span></div>`;
-  const tomas = cs.filter((c) => !c.asegurado && (c.disputado || c.tomando || c.asegurando)).map((c) => {
+  const cs = paso.carros, bs = paso.banderas;
+  if (!cs.length && !bs.length) return barra + ayuda;
+  /** Dos grupos de piezas (las tuyas y las suyas) con cuántas tiene cada bando. */
+  const grupos = (tus: string, suyas: string, tuyos: string[], suyos: string[], tienes: number, total: number) => `<div class="bt-carros"><span class="bt-grupo"><small>${tus}</small><span>${tuyos.join('')}</span></span>
+    <span class="bt-cuenta"><b class="a">${tienes}</b><small>tienes · tienen</small><b class="d">${total - tienes}</b></span>
+    <span class="bt-grupo"><small>${suyas}</small><span>${suyos.join('')}</span></span></div>`;
+  const carros = cs.length ? grupos('Tus carros', 'Los suyos', cs.filter((c) => c.de === lado).map((c) => htmlCarroCima(c, lado, c.id === carroElegido)), cs.filter((c) => c.de !== lado).map((c) => htmlCarroCima(c, lado, false)), cs.filter((c) => (c.asegurado ?? c.dueno) === lado).length, cs.length) : '';
+  const banderas = bs.length ? grupos('Tus banderas', 'Las suyas', bs.filter((b) => b.de === lado).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.de !== lado).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.dueno === lado).length, bs.length) : '';
+  const tomasBanderas = bs.filter((b) => b.disputado || b.tomando).map((b) => {
+    const [texto, clase, cifra] = b.disputado ? [`Se lucha por ${nombreDeLaBandera(b, lado)}`, 'lucha', '⚔'] : [b.tomando === lado ? `Tomas ${nombreDeLaBandera(b, lado)}` : `El enemigo toma ${nombreDeLaBandera(b, lado)}`, b.tomando === lado ? 'mia' : 'suya', `${b.progreso} %`];
+    return `<div class="bt-toma ${clase}"><span>${texto}</span><span class="bt-toma-barra"><i style="width:${b.progreso}%"></i></span><b>${cifra}</b></div>`;
+  }).join('');
+  const tomas = tomasBanderas + cs.filter((c) => !c.asegurado && (c.disputado || c.tomando || c.asegurando)).map((c) => {
     const [texto, clase, pct, cifra] = c.disputado ? ['Se lucha por un carro', 'lucha', c.progreso, '⚔']
       : c.tomando ? [c.tomando === lado ? 'Tomas un carro' : 'El enemigo toma uno de tus carros', c.tomando === lado ? 'mia' : 'suya', c.progreso, `${c.progreso} %`]
         : [c.dueno === lado ? 'Aseguras un carro' : 'El enemigo asegura un carro', c.dueno === lado ? 'mia' : 'suya', (100 * c.asegurando) / 60, `${c.asegurando} de 60 s`];
     return `<div class="bt-toma ${clase}"><span>${texto}</span><span class="bt-toma-barra"><i style="width:${Math.round(pct)}%"></i></span><b>${cifra}</b></div>`;
   }).join('');
-  return barra + ayuda + carros + (tomas ? `<div class="bt-tomas">${tomas}</div>` : '');
+  // acabada la batalla, ya no se toma nada: sin barras de toma (Víctor, 2026-12-14)
+  return barra + ayuda + carros + banderas + (tomas && paso.fase !== 'acabada' ? `<div class="bt-tomas">${tomas}</div>` : '');
 }
 
 /** Las pestañas de encima de las cartas: una por grupo guardado (Mayús+número lo guarda, el número lo elige; encendida si es justo la elegida)

@@ -1,6 +1,6 @@
 // Lo que el cliente saca de los pasos del servidor de batallas (docs/Analisis_Batallas_Bandidos.md §4.4), puro: los bloques entre los dos
 // últimos pasos, para que se muevan suaves y no a saltos de 250 ms, y los avisos que deja cada paso nuevo.
-import type { BloqueVisto, CarroVisto, Fin, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
+import type { BanderaVisto, BloqueVisto, CarroVisto, Fin, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
 
 /** Un paso tal como llegó: cuándo (ms, `performance.now()`) y sus bloques. */
 export interface Toma {
@@ -22,17 +22,33 @@ export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[]
   });
 }
 
-/** Cómo llama el jugador de `lado` a un suministro: el suyo, el del enemigo o el del centro. */
-export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.id === 'centro' ? 'el suministro del centro' : s.id === lado ? 'tu suministro' : 'el suministro enemigo');
+/** Cómo llama el jugador de `lado` a un suministro: el de su bando o el del enemigo. */
+export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
 
-/** Los avisos de los suministros, de un paso al siguiente: el que cambia de dueño y el que el enemigo empieza a tomarte. */
-export function avisosDeSuministros(antes: SuministroVisto[], ahora: SuministroVisto[], lado: Lado): string[] {
+/** Cómo llama el jugador de `lado` a una bandera: la base de uno de los dos bandos o la bandera con su letra. */
+export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : `la bandera ${b.id.slice(-1)}`);
+
+/** Los avisos de los puntos que se toman (suministros y banderas), de un paso al siguiente: el que cambia de dueño y el que el enemigo empieza a tomarte. */
+function avisosDePuntos<T extends { id: string; dueno: Lado | null; tomando: Lado | null }>(antes: T[], ahora: T[], lado: Lado, nombreDe: (p: T) => string): string[] {
   const previo = new Map(antes.map((s) => [s.id, s])), avisos: string[] = [];
   for (const s of ahora) {
-    const p = previo.get(s.id), nombre = nombreDelSuministro(s, lado);
+    const p = previo.get(s.id), nombre = nombreDe(s);
     if (!p) continue;
     if (s.dueno !== p.dueno) avisos.push(s.dueno === lado ? `Has tomado ${nombre}.` : `El enemigo ha tomado ${nombre}.`);
     else if (s.tomando && s.tomando !== lado && p.tomando !== s.tomando && s.dueno === lado) avisos.push(`El enemigo está tomando ${nombre}.`);
+  }
+  return avisos;
+}
+
+/** Los avisos de los suministros, de un paso al siguiente. */
+export const avisosDeSuministros = (antes: SuministroVisto[], ahora: SuministroVisto[], lado: Lado): string[] => avisosDePuntos(antes, ahora, lado, (s) => nombreDelSuministro(s, lado));
+
+/** Los avisos de las banderas, de un paso al siguiente: los de un suministro y, además, el que bloquea o desbloquea la base del defensor. */
+export function avisosDeBanderas(antes: BanderaVisto[], ahora: BanderaVisto[], lado: Lado): string[] {
+  const previo = new Map(antes.map((b) => [b.id, b])), avisos = avisosDePuntos(antes, ahora, lado, (b) => nombreDeLaBandera(b, lado));
+  for (const b of ahora) {
+    const p = previo.get(b.id);
+    if (p && b.bloqueada !== p.bloqueada) avisos.push(`La base del defensor ${b.bloqueada ? 'vuelve a estar bloqueada' : 'ya se puede tomar'}.`);
   }
   return avisos;
 }
@@ -76,6 +92,7 @@ export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: strin
     tiempo_agotado: f.carros.length ? 'Se acabó el tiempo: cada carro se queda con el último bando que lo controló.' : 'Se acabó el tiempo: el defensor aguanta.',
     rendicion: f.ganador === lado ? 'El enemigo se rindió.' : 'Tu bando se rindió.',
     todos_asegurados: 'Todos los carros están asegurados.',
+    bandera_base: f.ganador === lado ? 'Has tomado la bandera base del enemigo.' : 'El enemigo ha tomado tu bandera base.',
   }[f.razon];
   const tuyos = f.carros.filter((c) => c.lado === lado).length;
   const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';
