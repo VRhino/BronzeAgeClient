@@ -166,8 +166,10 @@ export interface Fin {
   escuadras: { squadId: string; desplegados: number; supervivientes: number; muertos: number }[];
 }
 
-/** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. */
-export type Accion = { mover: { x: number; y: number }; correr?: boolean } | { atacar: { bloque: string }; correr?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
+/** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. `rumbo` y `frente` (arrastrar con el botón derecho):
+ * el trazo, cuyo centro es `mover`; `frente`, su longitud en m (los hombres de frente se recortan a lo que admite cada tropa); `rumbo`, hacia dónde
+ * miran, en radianes. `rumbo` solo, sin `frente`, solo gira; `frente` sin `rumbo` se rechaza. */
+export type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number } | { atacar: { bloque: string }; correr?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
   | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean };
 export interface Orden {
   id: number;
@@ -175,7 +177,7 @@ export interface Orden {
   accion: Accion;
 }
 
-export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros';
+export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'orden_invalida';
 
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden };
 

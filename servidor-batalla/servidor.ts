@@ -17,7 +17,8 @@ import {
 import { hiloDeCampos } from './campoAparte';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
-import { desplegar, enLinea, esDeTiro, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { sitiosDeMover } from '../src/batalla/trazo';
+import { desplegar, esDeTiro, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, queHace, REGLAS, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -221,10 +222,12 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
     }
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true;
-    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr } : 'atacar' in a ? { atacar: a.atacar.bloque, correr } : 'retirada' in a ? { retirada: true } : { quieto: true };
-    // varios bloques a un punto del campo: cada uno a su sitio en una línea (fuera del campo, la orden tal cual, que se rechaza)
+    // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal
+    if ('mover' in a && !trazoValido(a)) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'orden_invalida' } });
+    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr, rumbo: a.rumbo } : 'atacar' in a ? { atacar: a.atacar.bloque, correr } : 'retirada' in a ? { retirada: true } : { quieto: true };
+    // varios bloques a un punto, o un trazo: cada uno a su sitio, guardando la forma o a lo largo de la línea (fuera del campo, la orden tal cual, que se rechaza)
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));
-    const fila = 'mover' in a && juntos.length > 1 && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? enLinea(sala.batalla, juntos, a.mover) : null;
+    const fila = 'mover' in a && Number.isFinite(a.mover.x) && Number.isFinite(a.mover.y) && Math.abs(a.mover.x) <= j && Math.abs(a.mover.y) <= j ? sitiosDeMover(juntos.map(pieza), a, j - 1) : null;
     const suLado = ladoDe(sala, quien.heroe);
     const zona = zonaDeDespliegue(sala.batalla, suLado, sala.spawns[suLado]);
     // a varios elegidos: la cumplen los que pueden (uno que huye no para a los demás); se rechaza solo si no la cumple ninguno
@@ -232,7 +235,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     for (const b of o.bloques) {
       const sitio = fila?.get(b);
       // antes de empezar, mover despliega
-      const r = sala.fase !== 'en_curso' && 'mover' in a ? desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, zona) : ordenar(sala.batalla, quien.heroe, b, sitio ? { mover: sitio, correr } : orden);
+      const forma = { rumbo: 'mover' in a ? a.rumbo : undefined, columnas: sitio?.columnas };
+      const r = sala.fase !== 'en_curso' && 'mover' in a ? desplegar(sala.batalla, quien.heroe, b, sitio ?? a.mover, zona, forma) : ordenar(sala.batalla, quien.heroe, b, sitio && 'mover' in orden ? { ...orden, mover: { x: sitio.x, y: sitio.y }, columnas: sitio.columnas } : orden);
       if (r) rechazo ??= r;
       else cumplen++;
     }

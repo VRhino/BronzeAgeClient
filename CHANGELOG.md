@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.1] — 2026-12-14 · Batallas: mover guardando la forma y trazar la línea con el botón derecho · motor 2621c120 (main, contrato 0.72.0)
+
+Novedades:
+- Si mandas a varias escuadras a un punto con el botón derecho, cada una va a su sitio guardando la forma del grupo, en vez de amontonarse delante del punto.
+- Arrastra con el botón derecho para trazar la línea, como en Total War: mientras arrastras ves una huella por escuadra, y al soltar se colocan a lo largo del trazo. Cuanto más largo el trazo, más hombres de frente (dentro de lo que admite cada tropa), y miran hacia la izquierda de quien traza.
+- Si trazas con escuadras de cuerpo a cuerpo y de tiro a la vez, las de cuerpo a cuerpo forman delante y los tiradores en una segunda fila detrás.
+- También sirve para desplegar antes de empezar la batalla, dentro del rectángulo de tu placa. El clic derecho corto, el doble clic derecho y la C siguen igual.
+
+`Accion.mover` gana `rumbo` y `frente` opcionales y `Rechazo` gana `orden_invalida` (`protocolo.ts`). El reparto (`conForma`, `alTrazo`, `limitesDeColumnas`) es puro, en `src/batalla/trazo.ts`, y lo usan el servidor (`servidor.ts`, `reglas.ts`: `ordenar` y `desplegar` validan y recortan; `enLinea` desaparece) y el navegador (`vista.ts`: huellas y destinos de Espacio). Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.8 y §4.3.
+
 ## [0.268.0] — 2026-12-14 · Batallas: banderas, y suministros que curan y reponen munición · motor 2621c120 (main, contrato 0.72.0)
 
 Novedades:
