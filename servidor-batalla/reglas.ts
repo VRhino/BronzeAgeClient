@@ -631,11 +631,11 @@ function anchoLibre(batalla: Batalla, p: P, n: P, hasta: number): number {
 }
 
 /** Por un paso más estrecho que su frente (una calle entre casas, la entrada de la cerca, la puerta de una empalizada), `b` se pone en columna
- * para caber, mirando 4 m por delante y por detrás; al salir recupera su frente, sola (Víctor, 2026-12-14). Sin el coste de cambiar de
- * formación: es marchar, no formar. */
-function porElPaso(batalla: Batalla, b: Bloque, u: P): void {
+ * para caber, mirando 4 m por delante y por detrás (`mira`; al llegar, solo donde se para); al salir recupera su frente, sola (Víctor,
+ * 2026-12-14). Sin el coste de cambiar de formación: es marchar, no formar. */
+function porElPaso(batalla: Batalla, b: Bloque, u: P, mira = [-4, 0, 4]): void {
   const { lateral } = colocacion(b.tropa.id, b.formacion), quiere = b.estrecho ?? b.columnas, n = { x: -u.y, y: u.x };
-  const libre = Math.min(...[-4, 0, 4].map((a) => anchoLibre(batalla, { x: b.x + u.x * a, y: b.y + u.y * a }, n, (quiere * lateral) / 2)));
+  const libre = Math.min(...mira.map((a) => anchoLibre(batalla, { x: b.x + u.x * a, y: b.y + u.y * a }, n, (quiere * lateral) / 2)));
   const caben = Math.max(1, Math.min(quiere, Math.floor(libre / lateral)));
   if (caben !== b.columnas) [b.columnas, b.estrecho] = [caben, caben < quiere ? quiere : undefined];
 }
@@ -645,7 +645,8 @@ function porElPaso(batalla: Batalla, b: Bloque, u: P): void {
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
   if (Math.hypot(destino.x - b.x, destino.y - b.y) < 0.01) return true;
   const meta = haciaPorCamino(batalla, b, destino), dx = meta.x - b.x, dy = meta.y - b.y, d = Math.hypot(dx, dy) || 0.01;
-  if (batalla.noSePisa) porElPaso(batalla, b, { x: dx / d, y: dy / d });
+  const u = { x: dx / d, y: dy / d };
+  if (batalla.noSePisa) porElPaso(batalla, b, u);
   const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
   let delta = Math.atan2(dy, dx) - b.rumbo;
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
@@ -659,7 +660,10 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   }
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   [b.x, b.y] = [siguiente.x, siguiente.y];
-  return meta === destino && paso >= d;
+  const llega = meta === destino && paso >= d;
+  // parada a la salida de un paso, no se queda en columna
+  if (llega && batalla.noSePisa) porElPaso(batalla, b, u, [0]);
+  return llega;
 }
 
 /** Lo que hace `b` ahora (los iconos de su carta): retirándose, cargando, combatiendo (trabado o disparando), a la carrera, en marcha o parado. */

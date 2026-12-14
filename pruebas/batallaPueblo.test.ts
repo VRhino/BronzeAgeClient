@@ -130,5 +130,9 @@ describe('los bloques en el pueblo', () => {
     expect('mover' in b.orden).toBe(false);
     expect(menos).toBeLessThanOrEqual(8);
     expect([b.columnas, b.estrecho, b.formacion, b.cambiando ?? 0]).toEqual([20, undefined, 'linea', 0]);
+    // y si se para justo a la salida, también abre el frente
+    const c = { ...bloque(-30, 2, { x: 6, y: 2 }), soldados: 60, iniciales: 60, columnas: 20 }, ct = { ...batalla(c), noSePisa: muro };
+    for (let k = 0; k < 400 && 'mover' in c.orden; k++) paso(ct);
+    expect([Math.round(c.x), c.columnas, c.estrecho]).toEqual([6, 20, undefined]);
   });
 });
