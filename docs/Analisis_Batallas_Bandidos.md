@@ -348,6 +348,11 @@ daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel
     `meleeData: {fileID: 0}` en `Levy Archers.asset`, igual que en las tropas importadas `honderos.asset` y `arqueros.asset`.
 - Así que no hay nada que inventar. Trabado, un bloque de tiro **no hace daño**: recibe golpes y pierde moral. Hay que sacarlo antes del
   contacto, como en un Total War. Queda descartado el 30 % que se proponía antes.
+- **Revisado (Víctor, 2026-12-14, cliente 0.268.2): cuerpo a cuerpo mínimo.** Trabado, un bloque de tiro golpea con el daño de su proyectil
+  por `REGLAS.cuerpoDeTiro` = 0,1, con su cadencia y las mismas cuentas que el cuerpo a cuerpo. Sale de las cifras del catálogo: la tropa de
+  tiro más fuerte (arqueros escitas, 348 cada 2 s) da así 17 por hombre y segundo, la mitad que la de cuerpo a cuerpo más floja (granjeros y
+  mineros, 58 cada 1,6 s: 36); unos arqueros dan 10 y unos honderos 7. Siguen sin ganar a nadie trabados: sacarlos antes del contacto sigue
+  siendo lo suyo.
 
 ### 3.6 Moral y desbandada
 
@@ -780,8 +785,8 @@ dueño, que esté en pie y que la tropa pueda usar el modo). De serie, todos apa
 | Escaramuza | V | tiro | Si un cuerpo a cuerpo enemigo en pie y no trabado con ella se acerca a menos de `REGLAS.escaramuza.radio` (20 m), retrocede a la carrera sin girar y ese paso no dispara. No actúa con una orden de mover o de retirada |
 | Disparar a voluntad | T | tiro | Encendido (de serie), tira al más cercano en su abanico si no tiene objetivo mandado; apagado, solo al objetivo de su orden `atacar` |
 
-**Alt+clic derecho** sobre un enemigo manda `atacar` con `cuerpo`: las de tiro no disparan ni se paran a su alcance, se acercan hasta el contacto. Hoy las
-tropas de tiro no tienen cuerpo a cuerpo (§3.5, decisión 12), así que en el contacto no hacen daño: queda a decisión de Víctor si lo han de tener. Las teclas
+**Alt+clic derecho** sobre un enemigo manda `atacar` con `cuerpo`: las de tiro no disparan ni se paran a su alcance, se acercan hasta el contacto. En el
+contacto golpean con su cuerpo a cuerpo mínimo (§3.5, decisión 12 revisada: una décima parte del golpe de su proyectil). Las teclas
 G, V y T no chocan con las de la batalla ni con las de Chrome; el botón de cada modo, solo si alguna de las elegidas puede usarlo, está en el riel junto a las
 formaciones. Pruebas: `pruebas/batallaModos.test.ts`, `batallaHud.test.ts` y `batallaEstado.test.ts`.
 

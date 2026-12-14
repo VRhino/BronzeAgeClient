@@ -274,11 +274,13 @@ describe('las reglas de la batalla', () => {
     expect(combatientes(a, d)).toBe(9);
     const porSegundo = danoCuerpoACuerpo(a, d, 1) / MILICIA.combate.vida;
     expect(porSegundo).toBeCloseTo(0.288, 2);
-    // por el flanco, ×1,5; las tropas de tiro no hacen daño cuerpo a cuerpo
+    // por el flanco, ×1,5; las tropas de tiro, el golpe de su proyectil por `REGLAS.cuerpoDeTiro` (mínimo)
     const flanco = bloque('f', 'atacante', 0, 0, Math.PI / 2), tocado = bloque('t', 'defensor', 0, 8, 0);
     expect(ladoTocado(tocado, flanco)).toBe('flanco');
     const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS });
-    expect(danoCuerpoACuerpo(honderos, d, 1)).toBe(0);
+    const sinHondas = bloque('s', 'atacante', 0, 0, 0, { tropa: { ...HONDEROS, combate: { ...HONDEROS.combate, municion: 0 } } });
+    expect(danoCuerpoACuerpo(honderos, d, 1)).toBeGreaterThan(0);
+    expect(danoCuerpoACuerpo(honderos, d, 1)).toBeCloseTo(danoCuerpoACuerpo(sinHondas, d, 1) * REGLAS.cuerpoDeTiro, 9);
   });
 
   test('tiro: dispara quieto a su alcance, con acierto por precisión y por distancia, gasta munición y no si está trabado o andando', () => {

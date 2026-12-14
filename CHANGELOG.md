@@ -10,6 +10,7 @@ Novedades:
 - Arriba, bajo el reloj, una barra con las fuerzas de los dos bandos: los hombres en pie de cada uno, el tuyo en azul y el del enemigo en rojo.
 - Cada escuadra tiene modos de comportamiento, con botones junto a las formaciones (solo salen los que sus tropas pueden usar) y con tecla. Guardia (G): mantiene el sitio; si le mandas atacar no persigue a más de 30 m de donde estaba, y vuelve. Escaramuza (V, solo tropas de tiro): se apartan cuando el cuerpo a cuerpo enemigo se les acerca. Disparar a voluntad (T, solo tropas de tiro, encendido de serie): apagado, solo tiran al objetivo que les mandas.
 - Alt+clic derecho sobre un enemigo, con escuadras de tiro elegidas: van al cuerpo a cuerpo en vez de tirar.
+- Los tiradores ya hacen algo de daño cuerpo a cuerpo, muy poco: menos que cualquier tropa de cuerpo a cuerpo.
 - Si no tocas nada, las escuadras se portan igual que antes, y las que manda el ordenador no usan los modos.
 
 El protocolo gana la acción `{ modo: { cual, activo } }` (`MODOS`: guardia, escaramuza, voluntad), el campo `cuerpo` en `atacar`, el rechazo `modo_no_permitido` y, en `BloqueVisto`, `guardia`,

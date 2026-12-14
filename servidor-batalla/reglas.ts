@@ -193,6 +193,9 @@ export const REGLAS = {
   porNivel: 0.03,
   alivioMaximo: 0.75,
   danoMinimo: 0.05,
+  // el cuerpo a cuerpo de las de tiro (Víctor, 2026-12-14: «mínimo»): su golpe (el del proyectil) por esto. Con 0,1, la más fuerte (arqueros escitas,
+  // 348 de daño cada 2 s) da 17 por hombre y segundo, la mitad de la tropa de cuerpo a cuerpo más floja (granjeros y mineros, 36)
+  cuerpoDeTiro: 0.1,
   vacilante: 0.85,
   moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
@@ -327,7 +330,7 @@ export function danoGolpe(a: Combate, b: Combate): number {
   return d;
 }
 
-/** Las tropas de tiro no tienen cuerpo a cuerpo (§3.5, decisión 12). */
+/** Las tropas de tiro: su cuerpo a cuerpo es mínimo (`REGLAS.cuerpoDeTiro`, §3.5, decisión 12). */
 export const esDeTiro = (t: Tropa) => (t.combate.municion ?? 0) > 0;
 export const activo = (b: Bloque) => b.estado === 'firme' || b.estado === 'vacilante';
 const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
@@ -383,11 +386,11 @@ const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ??
 
 /** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo. */
 export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
-  if (!activo(a) || esDeTiro(a.tropa) || a.sinFuerza) return 0;
+  if (!activo(a) || a.sinFuerza) return 0;
   const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoRecibido(b, a);
   const bonus = (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
   const carga = (a.carga ?? 0) > 0 ? 1 + bonus : 1;
-  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia;
+  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) ? REGLAS.cuerpoDeTiro : 1);
 }
 
 // ─────────────────────────── órdenes ───────────────────────────
