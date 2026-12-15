@@ -12,10 +12,13 @@ import { COLORES } from '../mundo3d/maquetas';
 import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from './campo/generador';
 import type { Trazado } from './campo/pueblo';
 import { puebloEnVista } from '../ciudad3d/pueblo';
-import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
+import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
+import { montarRelleno } from '../ciudad3d/relleno';
+import { Suelo } from '../ciudad3d/suelo';
+import { Calzada } from '../ciudad3d/calzada';
+import { esDeArbol, LLANO } from './campo/aldea';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
-import { COLOR } from '../ciudad3d/config';
 
 export const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
@@ -464,7 +467,7 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pueblo.planta ? pintarAldea(c, pueblo.planta) : pintarPueblo(c, pueblo));
+    if (pueblo) this.grupo.add(pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.
@@ -477,55 +480,75 @@ export class Vista3D {
   }
 }
 
-/** La aldea con su planta del juego (`campo/aldea.ts`), con los modelos de la vista de la aldea (`ciudad3d`): sus edificios (la granja del centro,
- * con la cerca abierta), las empalizadas de los campamentos y las calles y caminos pegados al suelo; la planta en ul, a `metrosPorUl` m, girada
- * y en su centro. Cada pieza, a la altura del suelo más bajo de su huella (el campo no es llano: mejor algo hundida que flotando). Sin el relleno
- * de alrededor (parcelas, cercados, almiares, árboles: parecería que corta el paso y no). */
-function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>): THREE.Group {
+/** La aldea con su planta del juego (`campo/aldea.ts`), con lo de la vista de la aldea (`ciudad3d`): el suelo (`Suelo`, difuminado por fuera
+ * para que se funda con el campo), las calles y caminos (`Calzada`), los edificios (la granja del centro, con la cerca abierta), el relleno de
+ * entre las casas y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Bajo la aldea el campo es
+ * llano (`aplanar`); los campamentos, fuera de lo llano, cada uno a la altura del suelo más bajo de su huella. Las copas de los árboles del
+ * relleno se apartan como las del campo (`huecos`). `base`: el color del campo en el centro, el del suelo de la aldea. */
+function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number): THREE.Group {
   const ciudad = puebloEnVista(a.escena, { instante: 0 })!, grupo = new THREE.Group(), k = a.metrosPorUl;
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   const cos = Math.cos(a.giro), sin = Math.sin(a.giro);
   const en = (x: number, y: number): P => ({ x: a.centro.x + (x * cos - y * sin) * k, y: a.centro.y + (x * sin + y * cos) * k });
   const suelo = (pts: [number, number][]) => Math.min(...pts.map(([x, y]) => { const q = en(x, y); return alturaDelCampo(c, q.x, q.y); }));
-  const poner = (montar: (p: Piezas) => void, pts: [number, number][]) => {
-    const p = new Piezas();
-    montar(p);
-    const g = new MallasDePiezas(p.lista, material).grupo;
-    g.scale.setScalar(k);
-    g.rotation.y = -a.giro;
-    g.position.set(a.centro.x, suelo(pts), a.centro.y);
-    grupo.add(g);
+  const h0 = alturaDelCampo(c, a.centro.x, a.centro.y);
+  const poner = (o: THREE.Object3D, y = h0) => {
+    o.scale.setScalar(k);
+    o.rotation.y = -a.giro;
+    o.position.set(a.centro.x, y, a.centro.y);
+    grupo.add(o);
   };
+  // el suelo y las calles, planos un pelo por encima del campo; el suelo, transparente desde el borde de la aldea
+  const plano = new Suelo(4), calzada = new Calzada(4), radio = a.escena.radio;
+  plano.actualizar(ciudad, base);
+  difuminar(plano.malla.material as THREE.MeshLambertMaterial, plano.medio, radio + 2, radio + LLANO.desde / k);
+  calzada.actualizar(ciudad);
+  const llano = new THREE.Group();
+  llano.add(plano.malla, calzada.malla);
+  llano.position.y = 0.03;
+  poner(llano, h0);
+  // los edificios y lo de entre las casas; las copas de los árboles, aparte
+  const p = new Piezas();
   for (const e of ciudad.edificios) {
     if (e.id === a.centroId) e.abierta = a.escena.unidadesPorCelda;
-    poner((p) => montarEdificio(p, e), [[e.x, e.y], [e.x + e.ancho, e.y], [e.x, e.y + e.alto], [e.x + e.ancho, e.y + e.alto], [e.x + e.ancho / 2, e.y + e.alto / 2]]);
+    montarEdificio(p, e);
   }
-  for (const r of a.recintos) poner((p) => montarMurallas(p, [r]), r.celdas.map((m) => [m.x, m.y]));
-  grupo.add(callesPegadas(c, a, en));
+  montarRelleno(p, { ...ciudad, libres: a.relleno }, Math.max(1, Math.min(5, ciudad.nivel)));
+  const copa = (q: Pieza) => esDeArbol(q) && q.forma !== 'cilindro';
+  poner(new MallasDePiezas(p.lista.filter((q) => !copa(q)), material).grupo);
+  poner(new MallasDePiezas(p.lista.filter(copa), conHuecos(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 'true', 'copas-de-la-aldea')).grupo);
+  for (const r of a.recintos) {
+    const m = new Piezas();
+    montarMurallas(m, [r]);
+    poner(new MallasDePiezas(m.lista, material).grupo, suelo(r.celdas.map((q) => [q.x, q.y])));
+  }
   return grupo;
 }
 
-/** Las calles y los caminos de la planta, de tierra pisada: tiras pegadas al suelo del campo (una malla con un vértice cada ul como mucho,
- * cada uno a la altura del suelo), un poco por encima para que no parpadeen, del color de la tierra pisada de la vista de la aldea. No
- * cortan el paso. */
-function callesPegadas(c: Campo, a: NonNullable<Trazado['planta']>, en: (x: number, y: number) => P): THREE.Mesh {
-  const pos: number[] = [], idx: number[] = [];
-  for (const r of [...a.escena.calles, ...a.escena.caminos]) {
-    const ni = Math.max(1, Math.ceil(r.ancho)), nj = Math.max(1, Math.ceil(r.alto)), base = pos.length / 3;
-    for (let j = 0; j <= nj; j++) for (let i = 0; i <= ni; i++) {
-      const q = en(r.x + (r.ancho * i) / ni, r.y + (r.alto * j) / nj);
-      pos.push(q.x, alturaDelCampo(c, q.x, q.y) + 0.15, q.y);
-    }
-    for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
-      const v = base + j * (ni + 1) + i;
-      idx.push(v, v + ni + 1, v + 1, v + 1, v + ni + 1, v + ni + 2);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLOR.tierra, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+/** El color del campo (hex, sRGB) en el vértice de alturas más cercano a `q`; `col`, los colores de los vértices (lineales). */
+function colorEn(c: Campo, col: Float32Array, q: P): number {
+  const n = c.nAlturas, i = clampN(Math.round((q.x + c.lado / 2) / c.pasoAlturas), 0, n - 1), j = clampN(Math.round((q.y + c.lado / 2) / c.pasoAlturas), 0, n - 1), k = (j * n + i) * 3;
+  return new THREE.Color(col[k]!, col[k + 1]!, col[k + 2]!).getHex();
+}
+
+/** El suelo de la vista de la aldea, que pinta un cuadrado opaco de `medio` ul de medio lado: transparente desde `desde` ul del centro hasta
+ * del todo en `hasta`, para que se funda con el campo. */
+function difuminar(m: THREE.MeshLambertMaterial, medio: number, desde: number, hasta: number): void {
+  const lienzo = m.map!.image as HTMLCanvasElement, g = lienzo.getContext('2d')!, L = lienzo.width, s = L / (2 * medio);
+  const gr = g.createRadialGradient(L / 2, L / 2, desde * s, L / 2, L / 2, hasta * s);
+  gr.addColorStop(0, 'rgba(0,0,0,1)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'destination-in';
+  g.fillStyle = gr;
+  g.fillRect(0, 0, L, L);
+  m.map!.needsUpdate = true;
+  m.transparent = true;
+  m.depthWrite = false;
+  // pegado al campo llano: sin un buen empujón hacia la cámara, de lejos parpadea en franjas con el suelo de debajo
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -4;
+  m.polygonOffsetUnits = -40;
+  m.needsUpdate = true;
 }
 
 /** El pueblo de una batalla de pueblo, con las cajas de la maqueta del mapa (`mundo3d/maquetas.ts`) a tamaño de verdad: casas de 3 m con su
@@ -613,13 +636,17 @@ const RADIO_COPA = 5;
  * radio y el de la copa de la línea que los une), la copa no se pinta y queda el tronco (Víctor, 2026-12-14). La copa y el tronco se distinguen
  * por el `tinte` de la geometría (`mundo3d/especies.ts`). */
 function materialDeArbolesConHuecos(): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  return conHuecos(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), 'tinte > 0.5', 'arboles-con-huecos');
+}
+
+/** Lo de `materialDeArbolesConHuecos` en un material: `copa` dice qué vértices son de copa (los demás no se quitan nunca). */
+function conHuecos(m: THREE.MeshLambertMaterial, copa: string, clave: string): THREE.MeshLambertMaterial {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, HUECOS);
     s.vertexShader = `attribute float tinte;\nuniform vec4 uBloques[${MAX_HUECOS}];\nuniform int uNBloques;\nvarying float vQuitar;\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vQuitar = 0.0;
       #ifdef USE_INSTANCING
-      if (tinte > 0.5) {
+      if (${copa}) {
         vec3 copa = (modelMatrix * instanceMatrix * vec4(0.0, 0.55, 0.0, 1.0)).xyz;
         for (int i = 0; i < ${MAX_HUECOS}; i++) {
           if (i >= uNBloques) break;
@@ -631,7 +658,7 @@ function materialDeArbolesConHuecos(): THREE.MeshLambertMaterial {
       #endif`);
     s.fragmentShader = 'varying float vQuitar;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n  if (vQuitar > 0.5) discard;');
   };
-  m.customProgramCacheKey = () => 'arboles-con-huecos';
+  m.customProgramCacheKey = () => clave;
   return m;
 }
 

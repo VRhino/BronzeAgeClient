@@ -485,9 +485,18 @@ planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue
   de la aldea (`murallas.ts`, nivel 1). Su puerta da a la aldea y solo se entra por ella. La bandera de cada bando, en su placa.
 - **Los arranques** (0.268.10, Víctor: «más lejos del pueblo»). Las placas van al radio de la planta (22 ul, 86 m) más 75 m de holgura:
   a 161 m del centro, en vez de los 100 m de los demás pueblos. Así quedan unos 75 m de campo abierto entre la aldea y cada campamento.
-- **El dibujo.** Se pintan los modelos de `src/ciudad3d`, cada pieza a la altura del suelo más bajo de su huella. Las calles y los caminos
-  van en una malla de tierra pisada pegada al relieve (desde 0.268.10). No se pinta el relleno de alrededor (parcelas, cercados, almiares,
-  árboles): parecería que corta el paso, y no lo corta.
+- **El dibujo** (0.268.11, Víctor: «que se vea como en la vista 3D del pueblo»). Es lo de la vista de la aldea tal cual:
+  - los modelos de `src/ciudad3d`;
+  - su suelo (`Suelo`, difuminado por fuera para fundirse con el campo);
+  - sus calles y caminos (`Calzada`);
+  - el relleno de entre las casas (`relleno.ts`: huertos, rediles, almiares, hornos, leña y árboles, con la misma semilla).
+
+  Para pintarlo plano, el campo es llano bajo la aldea hasta 35 m más allá de su radio, y vuelve suave al relieve hasta 150 m (`aplanar`).
+  Una vuelta corta se veía como un anillo oscuro. Los campamentos, fuera de lo llano, van a la altura del suelo más bajo de su huella.
+- **El relleno en la rejilla.** Las tablas (cercas de huerto y rediles) son tramos de cerca. Lo demás con bulto (almiares, hornos, leña) es
+  una caja de 6 m al menos, para que tome su celda gire como gire. Los árboles no cortan, y su copa se aparta como la de los del campo.
+- **Lo que no se trae.** Los árboles del campo de alrededor de la vista de la aldea son unas 1550 celdas, hasta 460 m del centro: el campo
+  de batalla ya tiene su bosque, y taparían la holgura hasta los campamentos.
 
 #### 3.10.1 Batallas de caravana (Víctor, 2026-12-11)
 

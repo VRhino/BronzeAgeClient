@@ -3,16 +3,22 @@
 // en la aldea (`src/ciudad3d/pueblo.ts`), a la escala de la batalla. Lo que no se pisa sale de sus piezas: casas y almacén, macizos; la cerca de
 // cada granja corta el paso, salvo la de la granja del centro (la de la bandera neutral), que solo tiene las esquinas y deja en cada frente una
 // abertura del ancho de una calle; el corral, macizo. Las calles, libres. Fuera, delante de la placa de cada bando, su campamento con la
-// empalizada de la vista de la aldea (`murallas.ts`, nivel 1), cerrada salvo su puerta, que da a la aldea.
+// empalizada de la vista de la aldea (`murallas.ts`, nivel 1), cerrada salvo su puerta, que da a la aldea. Y lo de entre las casas de la vista
+// de la aldea (`relleno.ts`: huertos, rediles, almiares, hornos, leña, árboles), en su sitio: su cerca y lo que tiene bulto no se pisan; los
+// árboles, sí (el tronco no corta). El campo, llano bajo la aldea (`aplanar`), para pintar su suelo y sus calles como en la vista de la aldea.
 // Coordenadas: la planta en unidades locales (ul), x a la derecha e y hacia abajo; en la batalla, `x` a lo largo del eje de las placas (hacia el
 // atacante) e `y` de través, a `METROS_POR_UL` m por ul.
 import { TipoEstructuraOcupable, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
-import type { CeldaDeMuro, RecintoEnVista } from '../../ciudad3d/estado';
+import { COLOR } from '../../ciudad3d/config';
+import type { CeldaDeMuro, RecintoEnVista, Relleno } from '../../ciudad3d/estado';
+import { Piezas, type Pieza } from '../../ciudad3d/piezas';
+import { puebloEnVista } from '../../ciudad3d/pueblo';
+import { montarRelleno } from '../../ciudad3d/relleno';
 import type { EscenaPueblo } from '../../tiposDominio';
 import { formaDe } from '../formasDeTropa';
 import aldeaTrigo1 from '../../ciudad3d/plantasDePueblo/aldea-1.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
-import type { P, Spawns } from './generador';
+import type { Campo, P, Spawns } from './generador';
 
 type Lado = 'atacante' | 'defensor';
 
@@ -35,6 +41,8 @@ export interface PlantaEnBatalla {
   recintos: RecintoEnVista[];
   /** La pieza de la granja del centro: la de la bandera neutral, con su cerca abierta. */
   centroId: string;
+  /** Las celdas de relleno de la vista de la aldea que van a la batalla: las de entre las casas (las del campo de alrededor, no). */
+  relleno: Relleno[];
   centro: P;
   giro: number;
   metrosPorUl: number;
@@ -55,6 +63,28 @@ export function distanciaDeArranque(p: PuebloEnBatalla): number | null {
   const j = plantaDe(p);
   return j && Math.round(j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda) + HOLGURA);
 }
+
+/** Hasta dónde es llano el campo bajo la aldea (m más allá del radio de su planta) y dónde vuelve del todo al relieve: el suelo de la vista
+ * de la aldea se pinta plano y se difumina hasta `desde`. La vuelta es larga (pasa las placas): corta, la cuesta se ve como un anillo oscuro. */
+export const LLANO = { desde: 35, hasta: 150 };
+
+/** Aplana el campo bajo la aldea del ticket (a la altura de su centro) y lo devuelve a su relieve, suave, hasta `LLANO.hasta`. */
+export function aplanar(c: Campo, p: PuebloEnBatalla): void {
+  const j = plantaDe(p);
+  if (!j || !c.spawns) return;
+  const r = j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda), a = r + LLANO.desde, b = r + LLANO.hasta;
+  const cx = (c.spawns.atacante.x + c.spawns.defensor.x) / 2, cy = (c.spawns.atacante.y + c.spawns.defensor.y) / 2, n = c.nAlturas;
+  const en = (x: number, y: number) => c.alturas[Math.round((y + c.lado / 2) / c.pasoAlturas) * n + Math.round((x + c.lado / 2) / c.pasoAlturas)]!;
+  const h0 = en(cx, cy);
+  for (let jj = 0, k = 0; jj < n; jj++) for (let i = 0; i < n; i++, k++) {
+    const d = Math.hypot(-c.lado / 2 + i * c.pasoAlturas - cx, -c.lado / 2 + jj * c.pasoAlturas - cy);
+    const t = Math.min(1, Math.max(0, (d - a) / (b - a)));
+    c.alturas[k] = h0 + (c.alturas[k]! - h0) * t * t * (3 - 2 * t);
+  }
+}
+
+/** Lo de un árbol del relleno (`modelos.ts`, `arbol`): su tronco y su copa. El tronco es el cilindro sin tumbar (la leña va tumbada). */
+export const esDeArbol = (p: Pieza) => p.forma === 'copa' || (p.forma === 'cono' && p.color === COLOR.cipres) || (p.forma === 'cilindro' && p.color === COLOR.tronco && !p.inclina);
 
 /** El trazado de la batalla con la planta del juego, o null si el pueblo aún no tiene la suya. */
 export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado | null {
@@ -86,6 +116,31 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     }
   }
 
+  // el relleno de entre las casas, como en la vista de la aldea; las piezas de cada celda dicen qué no se pisa: sus tablas y vigas (cercas de
+  // huerto, rediles), de punta a punta; lo demás con bulto (almiares, hornos, leña), su caja, de 6 m al menos (así toma su celda de la rejilla, gire como gire)
+  const escena: EscenaPueblo = {
+    puebloId: j.id, tipo: j.tipoExtractor, nivelMadre: 1, unidadesPorCelda: T, radio: j.trazado.radioUl,
+    edificios: j.planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
+    calles: j.trazado.calles, caminos: j.trazado.caminos, cultivo: 'trigo',
+  };
+  const ciudad = puebloEnVista(escena, { instante: 0 })!, relleno = ciudad.libres.filter((r) => !r.campo);
+  for (const r of relleno) {
+    const p = new Piezas();
+    montarRelleno(p, { ...ciudad, libres: [r], red: [] }, Math.max(1, Math.min(5, ciudad.nivel)));
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const q of p.lista) {
+      if (esDeArbol(q)) continue;
+      if (q.forma === 'caja') {
+        const dx = (Math.cos(q.giro) * q.ancho) / 2, dy = (Math.sin(q.giro) * q.ancho) / 2;
+        cerca.push(tramo([q.x - dx, q.z - dy], [q.x + dx, q.z + dy]));
+      } else {
+        const m = Math.max(q.ancho, q.fondo) / 2;
+        [x0, x1, y0, y1] = [Math.min(x0, q.x - m), Math.max(x1, q.x + m), Math.min(y0, q.z - m), Math.max(y1, q.z + m)];
+      }
+    }
+    if (x0 < x1 && !p.lista.some((q) => q.forma === 'caja')) casas.push({ ...en((x0 + x1) / 2, (y0 + y1) / 2), ancho: Math.max(6, (x1 - x0) * k), fondo: Math.max(6, (y1 - y0) * k), giro });
+  }
+
   // los campamentos: un recinto de 5 × 5 celdas de empalizada delante de cada placa, por fuera, con la puerta (una celda) hacia la aldea
   const recintos: RecintoEnVista[] = [];
   const campamento = (l: Lado): Campamento => {
@@ -106,15 +161,10 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     return { centro: en(cx, 0), eje: { x: s * u.x, y: s * u.y }, lado: 5 * T * k, tramos };
   };
   const campamentos = { atacante: campamento('atacante'), defensor: campamento('defensor') };
-  const escena: EscenaPueblo = {
-    puebloId: j.id, tipo: j.tipoExtractor, nivelMadre: 1, unidadesPorCelda: T, radio: j.trazado.radioUl,
-    edificios: j.planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
-    calles: j.trazado.calles, caminos: j.trazado.caminos, cultivo: 'trigo',
-  };
   return {
     aldea: true, nivel: pueblo.nivel, recurso: pueblo.recurso, cultivo: 'trigo', centro, casas, cerca, campos: [], extraccion: null, campamentos,
     banderas: { atacante: { ...spawns.atacante }, defensor: { ...spawns.defensor }, centro },
     suministros: { atacante: campamentos.atacante.centro, defensor: campamentos.defensor.centro },
-    planta: { escena, recintos, centroId, centro, giro, metrosPorUl: k },
+    planta: { escena, recintos, centroId, relleno, centro, giro, metrosPorUl: k },
   };
 }

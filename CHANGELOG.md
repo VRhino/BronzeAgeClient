@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.11] — 2026-12-15 · Batallas de pueblo: la aldea de trigo de nivel 1 se ve como al entrar en ella · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En la batalla, la aldea de trigo de nivel 1 se ve igual que en su vista: el mismo suelo, las mismas calles y caminos, y sus huertos, rediles, almiares, hornos, leña y árboles en su sitio.
+- El terreno es llano bajo la aldea y vuelve poco a poco a sus lomas hacia los campamentos.
+- Las cercas de los huertos, los rediles, los almiares, los hornos y la leña no se pueden atravesar. Los árboles sí, y sus copas se apartan para dejar ver a tus tropas.
+
+`aldea.ts`: `aplanar` (llano hasta 35 m del radio de la planta y vuelta suave hasta 150 m), y el relleno de entre las casas de la vista de la
+aldea (`relleno.ts`) en el trazado: sus tablas, tramos de cerca; lo demás con bulto, cajas; los árboles, nada (`esDeArbol`). `vistaCampo.ts`
+pinta `Suelo` y `Calzada` de `ciudad3d` tal cual (el suelo, difuminado por fuera), el relleno con `montarRelleno` y sus copas con los huecos
+de los árboles de la batalla (`conHuecos`). Fuera `callesPegadas`. Pruebas en `pruebas/batallaAldea.test.ts`; documentado en
+`docs/Analisis_Batallas_Bandidos.md` §3.10.
+
 ## [0.268.10] — 2026-12-15 · Batallas de pueblo: en la aldea de trigo de nivel 1, los arranques lejos y las calles a la vista · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:

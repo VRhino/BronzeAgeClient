@@ -4,7 +4,8 @@
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleTicketSchema, PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { ANCHO_DE_CALLE, HOLGURA, trazadoDeAldea } from '../src/batalla/campo/aldea';
+import { ANCHO_DE_CALLE, HOLGURA, LLANO, trazadoDeAldea } from '../src/batalla/campo/aldea';
+import { alturaDelCampo } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { estampar, SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
@@ -41,6 +42,31 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
       expect(Math.hypot(cm.centro.x, cm.centro.y) + cm.lado / 2).toBeLessThan(c.jugable / 2);
     }
     expect(campoDelTicket(ticket(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 2 }))).spawns!.distancia).toBe(100);
+  }, 30_000); // dos campos generados: 2–2,5 s cada uno, más con la suite entera
+
+  test('el campo, llano bajo la aldea y hasta `LLANO.desde` más allá; desde cada campamento se llega a la base del otro', () => {
+    const t = create(BattleTicketSchema, { battleId: 'b', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n }, pueblo: trigo1 } } } });
+    const c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, R = traz.planta!.escena.radio * traz.planta!.metrosPorUl + LLANO.desde;
+    const h0 = alturaDelCampo(c, traz.centro.x, traz.centro.y);
+    for (let a = 0; a < 2 * Math.PI; a += 0.3) for (const f of [0.3, 0.6, 0.95]) expect(alturaDelCampo(c, traz.centro.x + Math.cos(a) * R * f, traz.centro.y + Math.sin(a) * R * f)).toBeCloseTo(h0, 3);
+    const r: Rejilla = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: new Uint8Array(c.nZonas * c.nZonas) };
+    estampar(traz, r);
+    expect(buscarCamino(r, traz.suministros.atacante, traz.banderas.defensor, 400)).not.toBeNull();
+    expect(buscarCamino(r, traz.suministros.defensor, traz.banderas.atacante, 400)).not.toBeNull();
+  }, 30_000);
+
+  test('lo de entre las casas de la vista de la aldea: su cerca y lo que tiene bulto no se pisan; los árboles, sí', () => {
+    const { t, r } = estampada(EJES[0]!), a = t.planta!, k = a.metrosPorUl;
+    const en = (x: number, y: number) => ({ x: t.centro.x + x * k, y: t.centro.y + y * k });
+    const tipos = new Set(a.relleno.map((q) => q.tipo));
+    expect(tipos.has('huerto') && tipos.has('almiar') && tipos.has('arboles')).toBe(true);
+    // un almiar, en su celda
+    const almiar = a.relleno.find((q) => q.tipo === 'almiar')!;
+    expect(sueloEn(r, en(almiar.x + 1.5, almiar.y + 1.5))).toBe(SUELO.noSePisa);
+    // los árboles no cortan: el centro de una celda de árboles sin nada con bulto al lado se pisa
+    const libre = a.relleno.filter((q) => q.tipo === 'arboles').some((q) => sueloEn(r, en(q.x + 1.5, q.y + 1.5)) === SUELO.libre);
+    expect(libre).toBe(true);
+    expect(a.relleno.every((q) => !q.campo)).toBe(true);
   });
 
   test('solo la de trigo de nivel 1: las demás, todavía sin su planta', () => {
