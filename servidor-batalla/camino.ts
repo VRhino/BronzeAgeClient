@@ -80,13 +80,39 @@ class Monton {
 
 const VECINOS_I = [1, -1, 0, 0, 1, 1, -1, -1], VECINOS_J = [0, 0, 1, -1, 1, -1, 1, -1];
 
+/** Lo lejos (en celdas) que está cada celda de la más cercana que no se pisa: dos pasadas (ida y vuelta) con coste 1 y √2. Se calcula una vez por
+ * rejilla y se guarda; fuera de la rejilla no hay nada que no se pise. */
+const holguras = new WeakMap<Uint8Array, Float32Array>();
+function holguraDe(r: Rejilla): Float32Array {
+  let h = holguras.get(r.celdas);
+  if (h) return h;
+  const n = r.n, D = Math.SQRT2;
+  h = new Float32Array(n * n);
+  for (let k = 0; k < h.length; k++) h[k] = r.celdas[k] === SUELO.noSePisa ? 0 : 1e9;
+  const abajo = (j: number, i: number, di: number, dj: number, c: number) => {
+    const a = i + di, b = j + dj;
+    if (a >= 0 && b >= 0 && a < n && b < n) h![j * n + i] = Math.min(h![j * n + i]!, h![b * n + a]! + c);
+  };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { abajo(j, i, -1, 0, 1); abajo(j, i, 0, -1, 1); abajo(j, i, -1, -1, D); abajo(j, i, 1, -1, D); }
+  for (let j = n - 1; j >= 0; j--) for (let i = n - 1; i >= 0; i--) { abajo(j, i, 1, 0, 1); abajo(j, i, 0, 1, 1); abajo(j, i, 1, 1, D); abajo(j, i, -1, 1, D); }
+  holguras.set(r.celdas, h);
+  return h;
+}
+
+/** Lo que más sube el coste de un paso por una celda sin la holgura que pide el frente (1 + esto, en la celda pegada a un obstáculo). */
+// shortcut: 2 y a mano (con HOLGURA_MAXIMA = 3, solo se evitan los huecos de menos de 6 m; con 8 una escuadra de la aldea de trigo se descolgaba un hombre en un corral), ajustar jugando
+const PENA_ESTRECHO = 2;
+/** La holgura que se pide como mucho (m): la mitad de un hueco de 6 m. */
+const HOLGURA_MAXIMA = 3;
+
 /** Lo del A*, de una búsqueda a otra: con celdas de 1 m, crear y rellenar los arrays de un campo entero (~6 MB) costaba más que buscar. `g` y
  * `padre` de la celda `k` son de la búsqueda `vez` si `visto[k] === vez`; y está cerrada si `cerrada[k] === vez`. */
 let g = new Float32Array(0), padre = new Int32Array(0), visto = new Uint32Array(0), cerrada = new Uint32Array(0), vez = 0;
 
 /** El camino de `desde` a `hasta` dentro del cuadrado de medio lado `medio` (m) alrededor del centro del campo: los puntos por los que pasa,
- * sin `desde` y acabando en `hasta`; null si no se llega (o `hasta` no se pisa). */
-export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number): P[] | null {
+ * sin `desde` y acabando en `hasta`; null si no se llega (o `hasta` no se pisa). Con `ancho` (m, el frente de una escuadra), los pasos por
+ * celdas con menos holgura que su mitad cuestan más: prefiere los huecos anchos si no la alargan demasiado; sin él, el camino más corto. */
+export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number, ancho?: number): P[] | null {
   // la ventana de celdas en la que se busca
   const i0 = Math.max(0, Math.floor((r.lado / 2 - medio) / r.celda)), i1 = Math.min(r.n - 1, Math.floor((r.lado / 2 + medio) / r.celda)), w = i1 - i0 + 1;
   const local = (p: P) => {
@@ -98,6 +124,7 @@ export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number): P[]
   if (suelo(fin) === SUELO.noSePisa) return null;
   if (visto.length < w * w) [g, padre, visto, cerrada] = [new Float32Array(w * w), new Int32Array(w * w), new Uint32Array(w * w), new Uint32Array(w * w)];
   const abiertos = new Monton();
+  const pide = ancho ? Math.min(ancho / 2, HOLGURA_MAXIMA) : 0, holgura = pide > 0 ? holguraDe(r) : null;
   vez++;
   const fi = fin % w, fj = Math.floor(fin / w);
   // la distancia octil, en celdas: nunca más que el coste de verdad. Por un milésimo más, entre caminos iguales sigue el que va más adelantado
@@ -122,7 +149,12 @@ export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number): P[]
       if (cerrada[v] === vez || suelos[(nj + i0) * r.n + ni + i0] === SUELO.noSePisa) continue;
       // en diagonal, sin cortar la esquina de lo que no se pisa
       if (di && dj && (suelos[(kj + i0) * r.n + ni + i0] === SUELO.noSePisa || suelos[(nj + i0) * r.n + ki + i0] === SUELO.noSePisa)) continue;
-      const nuevo = gk + (di && dj ? Math.SQRT2 : 1);
+      let paso = di && dj ? Math.SQRT2 : 1;
+      if (holgura) {
+        const tiene = holgura[(nj + i0) * r.n + ni + i0]! * r.celda;
+        if (tiene < pide) paso *= 1 + PENA_ESTRECHO * (1 - tiene / pide);
+      }
+      const nuevo = gk + paso;
       if (visto[v] === vez && nuevo >= g[v]!) continue;
       g[v] = nuevo;
       visto[v] = vez;
