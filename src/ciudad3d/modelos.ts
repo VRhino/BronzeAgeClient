@@ -349,6 +349,16 @@ function cerco(m: Marco, u: number, v: number, l: number, s: number, piedra: boo
   lado(u + hueco / 2, d, b, d);
 }
 
+/** El cerco de `cerco`, pero solo en las esquinas: una abertura de `hueco` en medio de cada frente (la granja del centro de una batalla). */
+function cercoAbierto(m: Marco, l: number, s: number, hueco: number, piedra: boolean, color = COLOR.piedra): void {
+  const a = -l / 2, b = l / 2, c = -s / 2, d = s / 2, h = hueco / 2;
+  const lado = piedra ? (u0: number, v0: number, u1: number, v1: number) => tapia(m, u0, v0, u1, v1, color, 0.42, 0.16) : (u0: number, v0: number, u1: number, v1: number) => valla(m, u0, v0, u1, v1);
+  for (const u of [a, b]) for (const v of [c, d]) {
+    lado(u, v, u === a ? -h : h, v);
+    lado(u, v, u, v === c ? -h : h);
+  }
+}
+
 /** La casilla del campo de `l` × `s`: en la Era I, de techo plano y `h` de alto; después, el cuerpo de casa de su época. */
 function casita(m: Marco, estilo: number, u: number, v: number, l: number, s: number, h: number): void {
   if (m.era === 1) casaPlana(m, u, v, l, s, h, fabrica(m, estilo), { frente: 1 });
@@ -998,8 +1008,11 @@ function granja(m: Marco, estilo: number): void {
   const L = m.L - 0.3, S = m.S - 0.3, trigo = m.azar(1) < 0.5;
   const n = Math.max(3, Math.floor(S / 0.55));
   for (let i = 0; i < n; i++) m.losa(trigo ? COLOR.trigo : COLOR.cultivo, 0, -S / 2 + 0.3 + ((S - 0.6) * i) / (n - 1), L - 0.5, 0.26, 0.12);
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
+  if (m.e.abierta) cercoAbierto(m, L, S, m.e.abierta, estilo > 2, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  else if (estilo <= 2) cerco(m, 0, 0, L, S, false);
   else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  // la abierta es campo de batalla: sin choza ni almiar, que se cruzarían
+  if (m.e.abierta) return;
   const ch = Math.min(0.8, S * 0.15);
   if (estilo <= 2) choza(m, L / 2 - ch - 0.3, -S / 2 + ch + 0.3, ch, { frente: 1 });
   else casita(m, estilo, L / 2 - 0.9, -S / 2 + 0.7, 1.2, 0.9, 0.9);

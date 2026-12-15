@@ -95,6 +95,14 @@ export function enElCampo(b: { x: number; y: number; rumbo: number }, s: Sitio):
   return { x: b.x + ax * s.delante - ay * s.lado, y: b.y + ay * s.delante + ax * s.lado };
 }
 
+/** Dónde quedarían los hombres de `b` con el bloque en `en` y, si se da, con `columnas` hombres de frente (los de un trazo): los mismos sitios
+ * que persiguen sus soldados (`Tropa`), con la misma separación entre hombres y filas. Lo que pintan el trazo y Espacio en el suelo. */
+export function hombresEn(b: BloqueVisto, en: { x: number; y: number; rumbo: number }, columnas = b.columnas): { x: number; y: number }[] {
+  const lateral = b.frente / b.columnas, filas = b.fondo / Math.max(1, Math.ceil(b.soldados / b.columnas));
+  const frente = columnas * lateral, fondo = Math.max(1, Math.ceil(b.soldados / columnas)) * filas;
+  return sitios(b.formacion, b.soldados, columnas, frente, fondo, b.id, formaDe(b.tropaId, b.formacion)).map((s) => enElCampo(en, s));
+}
+
 /** Reparte los sitios entre los soldados: cada uno, el libre más cercano (voraz, como Conquest L-2), y luego cambia sitios por parejas mientras
  * eso acorte lo que andan; dos caminos rectos que se cruzan siempre se acortan al cambiar, así que no queda ninguno cruzado. */
 export function repartir(soldados: { x: number; y: number }[], destinos: { x: number; y: number }[]): number[] {

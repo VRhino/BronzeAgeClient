@@ -7,6 +7,8 @@
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
 // En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
+// Alt y arrastrar con el izquierdo lleva a los elegidos tal cual, cada uno mirando como miraba; con Alt+Ctrl, el grupo va adonde sueltas y gira
+// hacia donde arrastras (`enBloque`, trazo.ts).
 // Mayús+clic derecho encadena la orden detrás de la que lleva (la ruta entera, con Espacio); F sigue con la cámara a lo elegido; doble clic en una
 // carta centra la vista en ella; al dar «Listo» se recuerda el despliegue; las teclas son las de `teclas.ts`, que el panel (⌨ o K) cambia.
 import * as THREE from 'three';
@@ -19,15 +21,15 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
+import { antesDeLaHuella, bandaConFlecha, centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
-import { Tropa, type Soldado } from './soldados';
+import { hombresEn, Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
 import { Piedras } from './piedras';
-import { piezaDeVisto, sitiosDeMover } from './trazo';
+import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
@@ -201,15 +203,17 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let ultimoNumero = { n: 0, t: 0 }, ultimaCarta = { n: '' as number | string, t: 0 }, ultimoCtrl = { id: '', t: 0 }, espacio = false;
   /** Las escuadras que sigue la cámara (F), y el panel de teclas: si está abierto, qué acción espera tecla y por qué no valió la última. */
   let siguiendo: string[] = [], panelAbierto = false, cambiando: string | null = null, errorTeclas = '';
-  /** Las líneas de Espacio: la ruta de cada escuadra (la manda el servidor), con una cruz en cada punto. */
+  /** Las bandas de Espacio: la ruta de cada escuadra (la manda el servidor), una banda verde en el suelo que acaba en flecha (`bandaConFlecha`). */
   const MAX_LINEAS = 256;
-  const lineasDestino = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 18), 3)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false }));
+  const lineasDestino = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 27), 3)), new THREE.MeshBasicMaterial({ color: 0x8fd63a, depthTest: false, depthWrite: false, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
   lineasDestino.frustumCulled = false;
   lineasDestino.renderOrder = 12;
   lineasDestino.visible = false;
   vista.escena.add(lineasDestino);
+  // las dos, transparentes: three pinta lo opaco antes que lo transparente, y el suelo y la calzada de una aldea (transparentes) las tapaban;
+  // en la pasada de lo transparente, su `renderOrder` las deja encima
   /** Las huellas de destino del trazo con el botón derecho: por escuadra, su rectángulo en el suelo y una raya hacia donde mira. */
-  const huellas = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 30), 3)), new THREE.LineBasicMaterial({ color: 0x7fe0a0, depthTest: false }));
+  const huellas = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 30), 3)), new THREE.LineBasicMaterial({ color: 0x7fe0a0, depthTest: false, transparent: true }));
   huellas.frustumCulled = false;
   huellas.renderOrder = 12;
   huellas.visible = false;
@@ -235,6 +239,27 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   circulos.frustumCulled = false;
   circulos.count = 0;
   vista.escena.add(circulos);
+  /** Los mismos círculos, uno por hombre, donde quedarían las escuadras: en verde las del trazo con el botón derecho, en amarillo los destinos
+   * de Espacio (Víctor, 2026-12-15). Encima de todo, como sus líneas: también de las calles y los huertos de una aldea. */
+  const MAX_HUELLAS = 4096;
+  const anillos = (color: number) => {
+    const m = new THREE.InstancedMesh(circulos.geometry, new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity: 0.9 }), MAX_HUELLAS);
+    m.frustumCulled = false;
+    m.count = 0;
+    m.renderOrder = 12;
+    vista.escena.add(m);
+    return m;
+  };
+  const anillosDelTrazo = anillos(0x7fe0a0), anillosDeDestino = anillos(0xffd23f), matrizAnillo = new THREE.Matrix4();
+  const ponerAnillos = (m: THREE.InstancedMesh, ps: { x: number; y: number }[]) => {
+    if (!m.count && !ps.length) return;
+    m.count = Math.min(ps.length, MAX_HUELLAS);
+    for (let i = 0; i < m.count; i++) m.setMatrixAt(i, matrizAnillo.makeTranslation(ps[i]!.x, alturaDelCampo(campo, ps[i]!.x, ps[i]!.y) + 0.05, ps[i]!.y));
+    // se rehace cada cuadro: sube a la tarjeta solo lo usado, no los 4096
+    m.instanceMatrix.clearUpdateRanges();
+    m.instanceMatrix.addUpdateRange(0, m.count * 16);
+    m.instanceMatrix.needsUpdate = true;
+  };
   const abanicos = new Map<string, { relleno: THREE.Mesh; raya: THREE.Mesh; clave: string }>();
   // si se corta, 5 reintentos cada 3 s (cada uno, hasta 3 s para que llegue el campo); si fallan todos, sales de la batalla (`sinConexion`)
   let ws: WebSocket, fallos = 0, cerrada = false, espera = 0;
@@ -375,15 +400,31 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     poner([b.id]);
     centrar(b);
   }
-  /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, con una cruz en cada uno. */
+  /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, en flecha al final; y, si
+   * acaba en un sitio (no en un enemigo), sus hombres allí. */
   function pintarDestinos(bloques: BloqueVisto[]): void {
     const lineas = tramosDeRuta(bloques).slice(0, MAX_LINEAS);
     lineasDestino.visible = espacio && lineas.length > 0;
+    /** Hacia dónde mirará al llegar la que va a un sitio: la de la orden o, sin ella, hacia donde andaba. */
+    const rumboFinal = (b: BloqueVisto) => {
+      const fin = b.ruta.at(-1)!, antes = b.ruta.at(-2) ?? b;
+      return b.sitioFinal!.rumbo ?? (fin.x === antes.x && fin.y === antes.y ? b.rumbo : Math.atan2(fin.y - antes.y, fin.x - antes.x));
+    };
+    // shortcut: con los hombres de frente de ahora, que son los de la orden en curso; los de una orden en cola (Mayús), si los cambia, no se ven
+    ponerAnillos(anillosDeDestino, !lineasDestino.visible ? [] : bloques.filter((b) => b.sitioFinal && b.ruta.length && viva(b)).flatMap((b) => hombresEn(b, { ...b.ruta.at(-1)!, rumbo: rumboFinal(b) })));
     if (!lineasDestino.visible) return;
     const pos = lineasDestino.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const porId = new Map(bloques.map((b) => [b.id, b]));
     let i = 0;
-    const v = (x: number, y: number) => pos.setXYZ(i++, x, alturaDelCampo(campo, x, y) + 1, y);
-    for (const { desde, hasta: h } of lineas) { v(desde.x, desde.y); v(h.x, h.y); v(h.x - 3, h.y - 3); v(h.x + 3, h.y + 3); v(h.x - 3, h.y + 3); v(h.x + 3, h.y - 3); }
+    for (const { id, desde, hasta: h, fin } of lineas) {
+      // el último tramo acaba antes de la huella de destino: la formación que quedará allí o el enemigo al que va (el que está en ese punto)
+      const b = porId.get(id)!, enemigo = fin && !b.sitioFinal ? bloques.find((e) => e.lado !== b.lado && viva(e) && Math.hypot(e.x - h.x, e.y - h.y) < 3) : undefined;
+      const huella = !fin ? null : b.sitioFinal ? { rumbo: rumboFinal(b), frente: b.frente, fondo: b.fondo } : enemigo ?? null;
+      const hasta = huella ? antesDeLaHuella(desde, h, huella) : h;
+      if (!hasta) continue;
+      const xy = bandaConFlecha(desde, hasta, fin);
+      for (let k = 0; k < xy.length; k += 2) pos.setXYZ(i++, xy[k]!, alturaDelCampo(campo, xy[k]!, xy[k + 1]!) + 0.3, xy[k + 1]!);
+    }
     pos.needsUpdate = true;
     lineasDestino.geometry.setDrawRange(0, i);
   }
@@ -396,15 +437,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   function pintarHuellas(a: Required<Trazo> | null): void {
     const sitios = a && !carroElegido ? sitiosDe(a) : null;
     huellas.visible = !!sitios;
+    ponerAnillos(anillosDelTrazo, sitios ? (paso?.bloques ?? []).filter((b) => sitios.has(b.id)).flatMap((b) => hombresEn(b, { ...sitios.get(b.id)!, rumbo: a!.rumbo }, sitios.get(b.id)!.columnas)) : []);
     if (!sitios) return;
     const pos = huellas.geometry.getAttribute('position') as THREE.BufferAttribute;
     let i = 0;
     const v = (x: number, y: number) => pos.setXYZ(i++, x, alturaDelCampo(campo, x, y) + 1, y);
-    const f = { x: Math.cos(a!.rumbo), y: Math.sin(a!.rumbo) }, l = { x: -f.y, y: f.x };
+    const f = { x: Math.cos(a!.rumbo), y: Math.sin(a!.rumbo) };
+    // de cada escuadra, sus hombres son los círculos (arriba); aquí, la raya de su centro hacia donde mirará, que pasa de su primera fila
     for (const p of piezasElegidas().slice(0, MAX_LINEAS)) {
-      const s = sitios.get(p.id)!, an = (s.columnas! * p.lateral) / 2, fo = (Math.ceil(p.soldados / s.columnas!) * p.filas) / 2;
-      const esq = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([sf, sl]) => ({ x: s.x + f.x * fo * sf! + l.x * an * sl!, y: s.y + f.y * fo * sf! + l.y * an * sl! }));
-      esq.forEach((q, k) => { v(q.x, q.y); v(esq[(k + 1) % 4]!.x, esq[(k + 1) % 4]!.y); });
+      const s = sitios.get(p.id)!, fo = (Math.ceil(p.soldados / s.columnas!) * p.filas) / 2;
       v(s.x, s.y); v(s.x + f.x * (fo + 3), s.y + f.y * (fo + 3));
     }
     pos.needsUpdate = true;
@@ -630,6 +671,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
   const lienzo = vista.renderer.domElement;
   let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 }, inicioDelTrazo: { x: number; y: number } | null = null;
+  /** Alt y el botón izquierdo, con escuadras elegidas: el grupo entero se lleva arrastrando (`girar`: con Ctrl, girándolo). */
+  let llevar: { desde: { x: number; y: number }; girar: boolean } | null = null;
+  /** Dónde quedan las elegidas que se llevan con Alt, con el ratón en (x, y) de la pantalla. */
+  const sitiosLlevados = (x: number, y: number) => {
+    const hasta = llevar && info && paso ? sueloXY(x, y) : null;
+    return hasta ? enBloque(paso!.bloques.filter((b) => elegidos.has(b.id) && viva(b)), llevar!.desde, hasta, llevar!.girar, info!.jugable / 2 - 1) : null;
+  };
   /** El arrastre derecho (más de 12 px, para que un clic con temblor siga siendo un clic) traza una línea; el izquierdo, un recuadro (más de 4). */
   const umbral = (boton: number) => (boton === 2 ? 12 : 4);
   const sueloXY = (x: number, y: number) => { const q = vista.sueloEn(x, y); return q ? { x: q.x, y: q.z } : null; };
@@ -637,15 +685,29 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     abajo = { x: e.clientX, y: e.clientY };
     if (e.button === 1) siguiendo = []; // girar la cámara con el ratón la suelta
     inicioDelTrazo = e.button === 2 ? sueloXY(e.clientX, e.clientY) : null;
+    const desde = e.button === 0 && e.altKey && elegidos.size && !carroElegido ? sueloXY(e.clientX, e.clientY) : null;
+    llevar = desde && { desde, girar: e.ctrlKey || e.metaKey };
   });
   lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
   const recuadro = $('.bc-recuadro');
   lienzo.addEventListener('pointerup', (e) => {
     recuadro.hidden = true;
-    huellas.visible = false;
+    pintarHuellas(null);
     const ini = inicioDelTrazo;
     inicioDelTrazo = null;
     if (!abajo || !info) return;
+    if (llevar && e.button === 0) {
+      // cada escuadra, su orden: a su sitio y con su rumbo (con uno solo por orden, el servidor la lleva derecha allí)
+      // shortcut: con Mayús se encadena desde donde están ahora, no desde el final de su ruta; contarlo desde allí si se echa en falta
+      const sitios = Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(0) ? sitiosLlevados(e.clientX, e.clientY) : null;
+      llevar = null;
+      if (sitios) {
+        aviso('');
+        for (const [id, s] of sitios) mandar({ orden: { id: ++ordenes, bloques: [id], accion: { mover: { x: s.x, y: s.y }, rumbo: s.rumbo, correr: carrera, encadenar: e.shiftKey } } });
+        carrera = false;
+      }
+      return;
+    }
     if (Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(e.button)) {
       if (e.button === 2 && ini && !carroElegido) {
         const fin = sueloXY(e.clientX, e.clientY);
@@ -701,14 +763,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // al pasar el ratón por un enemigo con bloques de tiro elegidos: si está a tiro del más cercano de ellos, y a cuántos metros
   const aTiro = $('.bt-atiro');
   lienzo.addEventListener('pointermove', (e) => {
-    if (e.buttons & 1 && abajo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) {
+    if (llevar && !(e.buttons & 1)) (llevar = null), pintarHuellas(null); // soltado fuera del campo
+    else if (llevar) {
+      const sitios = sitiosLlevados(e.clientX, e.clientY);
+      ponerAnillos(anillosDelTrazo, sitios ? paso!.bloques.filter((b) => sitios.has(b.id)).flatMap((b) => hombresEn(b, sitios.get(b.id)!)) : []);
+    } else if (e.buttons & 1 && abajo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) {
       Object.assign(recuadro.style, { left: `${Math.min(abajo.x, e.clientX)}px`, top: `${Math.min(abajo.y, e.clientY)}px`, width: `${Math.abs(e.clientX - abajo.x)}px`, height: `${Math.abs(e.clientY - abajo.y)}px` });
       recuadro.hidden = false;
     }
     if (e.buttons & 2 && abajo && inicioDelTrazo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(2)) {
       const fin = sueloXY(e.clientX, e.clientY);
       pintarHuellas(fin ? trazoDe(inicioDelTrazo, fin) : null);
-    } else huellas.visible = false;
+    } else if (!llevar) pintarHuellas(null);
     const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
     aTiro.hidden = !tiradores.length;

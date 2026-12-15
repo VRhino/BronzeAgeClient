@@ -224,7 +224,7 @@ recorte del motor en el JSON de la mesa, para cargarlo con «cargar ticket» y c
 | Ríos y caminos | en u | en milésimas (`anchos` también); `caminos`, vacío en los dos | Dividir entre 1000 |
 | Procedencias | `procedencia_atacante` y `procedencia_defensor` | iguales | Lo mismo |
 | Tamaño de la batalla | `contexto.solitarios`: persecución pequeña, campal grande | `batalla_grande`: grande con **6 héroes o más** en un bando, o con **5 carros o más** en una caravana sin héroes que la defiendan | **Sacarlo del `lado`**: 26,667 u es la pequeña y 32 u la grande |
-| Qué tipos lo traen | campo abierto y caravana | campo abierto, caravana y **campamento de bandidos** (`lugar_de_batalla`). **No** pueblo, avanzada ni asedio. Tampoco si el motor no tiene el paquete de relieve | Pueblo y avanzada: un campo llano y pequeño. Asedio: su `SettlementBattleSnapshot` (§3.10) |
+| Qué tipos lo traen | campo abierto y caravana | campo abierto, caravana y **campamento de bandidos** (`lugar_de_batalla`). **No** pueblo, avanzada ni asedio. Tampoco si el motor no tiene el paquete de relieve | Pueblo y avanzada: un campo llano y grande, de 1000 m (cliente 0.268.12, Víctor 2026-12-15; antes, el pequeño). Asedio: su `SettlementBattleSnapshot` (§3.10), también en el llano grande |
 
 En resumen: la estructura coincide. Basta con un **lector del ticket real**, `recorteDelTicket(BattleTicket) → Recorte`, que haga lo mismo
 que el `leerTicket` de la mesa pero desde el protobuf. Todo lo que hay de `generarCampo` en adelante se usa tal cual.
@@ -468,6 +468,35 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 3 | **Saqueo de pueblo**, **intento de ocupación** y **contra rebeldes** (cliente 0.268.5; banderas y rebeldes, 0.268.6; cerca sólida y columna, 0.268.7) | El pueblo en el campo llano (el ticket trae su tipo, nivel, recurso y cultivo desde el contrato 0.73.0; `src/batalla/campo/pueblo.ts`, el mismo trazado en el servidor y en el navegador, con el azar del `pueblo_id`): casas que no se pisan, una cerca con cuatro entradas que no se cruza (§3.1), los campos de la aldea según su cultivo o la extracción del extractor, y a las afueras, detrás de la placa de cada bando, su campamento con empalizada, con su bandera delante y otra en el centro del pueblo (§3.12). Defiende el saqueo la guarnición de serie de 30 mineros, como en el motor; los rebeldes de la ocupación y la recuperación los pone el servidor (§3.12) | La base enemiga con el centro (§3.12) o aniquilación; el tiempo, para el defensor |
 | 3 | **Avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ella). **No hay trazado por etapa** | Aniquilación; el tiempo, para el defensor |
 | 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. El defensor tiene las banderas A y B y su base C (§3.12), que sustituyen a la plaza central | La bandera base del otro bando (§3.12), aniquilación o el tiempo, para el defensor |
+
+**La aldea de trigo de nivel 1, con la planta del juego** (cliente 0.268.9, Víctor 2026-12-14/15). El pueblo se rehace caso a caso sobre la
+planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue con el trazado de arriba.
+
+- **La planta.** Es una plantilla copiada del motor (`urbanismo::planta_de_pueblo`): la del banco de la vista de la aldea, ahora en
+  `src/ciudad3d/plantasDePueblo/`. Se elige por el tipo, el cultivo y el nivel del ticket, y no hace falta tocar el motor. Pero todas las
+  aldeas de trigo de nivel 1 salen iguales en batalla; la de cada pueblo (sale de su semilla) pediría que el motor la mandara en el ticket.
+- **La escala.** Una calle (una celda, 3 ul) es el frente de una escuadra de milicia de lanceros en línea: 25 hombres, 13 de frente a
+  0,9 m, 11,7 m. Sale a **3,9 m por ul**: la aldea ocupa unos 117 × 94 m.
+- **Lo que no se pisa.** Las casas y el almacén. La cerca de las granjas. El corral, entero: su portillo de la maqueta (0,4 ul) no cabe
+  en la rejilla de 4 m. Las calles quedan libres.
+- **La granja del centro.** Lleva la bandera neutral. Su cerca queda solo en las cuatro esquinas, con una abertura del ancho de una calle
+  en cada frente, y sin choza ni almiar.
+- **Los campamentos.** Fuera de la aldea, delante de la placa de cada bando, va un recinto de 5 × 5 celdas con la empalizada de la vista
+  de la aldea (`murallas.ts`, nivel 1). Su puerta da a la aldea y solo se entra por ella. La bandera de cada bando, en su placa.
+- **Los arranques** (0.268.10, Víctor: «más lejos del pueblo»). Las placas van al radio de la planta (22 ul, 86 m) más 75 m de holgura:
+  a 161 m del centro, en vez de los 100 m de los demás pueblos. Así quedan unos 75 m de campo abierto entre la aldea y cada campamento.
+- **El dibujo** (0.268.11, Víctor: «que se vea como en la vista 3D del pueblo»). Es lo de la vista de la aldea tal cual:
+  - los modelos de `src/ciudad3d`;
+  - su suelo (`Suelo`, difuminado por fuera para fundirse con el campo);
+  - sus calles y caminos (`Calzada`);
+  - el relleno de entre las casas (`relleno.ts`: huertos, rediles, almiares, hornos, leña y árboles, con la misma semilla).
+
+  Para pintarlo plano, el campo es llano bajo la aldea hasta 35 m más allá de su radio, y vuelve suave al relieve hasta 150 m (`aplanar`).
+  Una vuelta corta se veía como un anillo oscuro. Los campamentos, fuera de lo llano, van a la altura del suelo más bajo de su huella.
+- **El relleno en la rejilla.** Las tablas (cercas de huerto y rediles) son tramos de cerca. Lo demás con bulto (almiares, hornos, leña) es
+  una caja de 6 m al menos, para que tome su celda gire como gire. Los árboles no cortan, y su copa se aparta como la de los del campo.
+- **Lo que no se trae.** Los árboles del campo de alrededor de la vista de la aldea son unas 1550 celdas, hasta 460 m del centro: el campo
+  de batalla ya tiene su bosque, y taparían la holgura hasta los campamentos.
 
 #### 3.10.1 Batallas de caravana (Víctor, 2026-12-11)
 

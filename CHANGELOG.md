@@ -3,15 +3,102 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.268.14] — 2026-12-15 · Las pruebas, en dos suites: batalla e interfaz · motor 04b6ddb (main, contrato 0.73.0)
+## [0.268.18] — 2026-12-15 · Las pruebas, en dos suites: batalla e interfaz · motor 04b6ddb (main, contrato 0.73.0)
 
 Novedades:
 - Para quien hace el juego: las pruebas se separan en las de las batallas y las del resto, y se puede lanzar solo la parte que toca lo cambiado. Para el jugador no cambia nada.
 
-`vite.config.ts` (`test.projects`): suite `batalla` (`PRUEBAS_BATALLA`: `pruebas/batalla*.test.ts`, `campo3d` y `mesaBatalla`, 24 ficheros) e `interfaz` (el resto de `pruebas/`, 120).
+`vite.config.ts` (`test.projects`): suite `batalla` (`PRUEBAS_BATALLA`: `pruebas/batalla*.test.ts`, `campo3d` y `pruebas/mesa*.test.ts`, 26 ficheros) e `interfaz` (el resto de `pruebas/`, 120).
 Antes vitest buscaba pruebas en cualquier carpeta y pasaba también las de otras copias de trabajo metidas dentro (`.claude/worktrees/`), que doblaban el total; ahora solo
 `pruebas/`. `npm run test:batalla`, `npm run test:interfaz` y `npm run test:cambios [base]` (`scripts/pruebas-cambios.mjs`): la suite entera del área tocada y, de la otra, solo las
-pruebas que importan algo de lo cambiado (`vitest --changed`). Va numerada tras la 0.268.13 del PR #76.
+pruebas que importan algo de lo cambiado (`vitest --changed`).
+
+## [0.268.17] — 2026-12-15 · Batalla: la ruta de Espacio, una banda verde con flecha
+
+Novedades:
+- Con Espacio, el camino de cada escuadra se ve como una banda verde en el suelo que acaba en una flecha en su destino, también cuando va a atacar a un enemigo. Ya no hay líneas amarillas ni cruces.
+- En un camino con varios puntos (con Mayús), la banda sigue cada tramo y solo el último acaba en flecha.
+- La flecha se para justo antes de donde quedarán tus hombres, o del enemigo al que vas, sin pisarlos.
+
+`seleccion.ts`: `tramosDeRuta` marca el último tramo (`fin`) y de quién es (`id`), `bandaConFlecha` da sus triángulos y `antesDeLaHuella` lo acorta hasta 1 m antes del borde de la formación de destino o del enemigo. `vista.ts`: `lineasDestino` pasa de
+`LineSegments` amarillo a una sola `Mesh` verde semitransparente (misma pasada y `renderOrder`, encima de las calles de la aldea).
+
+## [0.268.16] — 2026-12-15 · Batalla: llevar el grupo tal cual con Alt, y girarlo con Alt+Ctrl
+
+Novedades:
+- Con Alt y arrastrando con el botón izquierdo, llevas a las escuadras elegidas tal cual están: cada una a su sitio, a la misma distancia de las demás y mirando hacia donde miraba. Mientras arrastras, ves en el suelo dónde quedará cada hombre.
+- Con Alt+Ctrl, el grupo va adonde sueltas el ratón y gira entero hasta mirar hacia donde arrastras.
+- El panel de teclas (K) enseña también lo que se hace con el ratón.
+
+`trazo.ts`: `enBloque`, los sitios y rumbos del grupo desplazado o girado alrededor de su centro (sin girar con menos de 2 m de arrastre).
+`vista.ts`: Alt+izquierdo con elegidas no hace recuadro; pinta los anillos del trazo con `hombresEn` y al soltar manda una orden de mover
+por escuadra con su `rumbo` (sin mensaje nuevo: con una escuadra por orden el servidor la lleva derecha a su sitio). `hud.ts`: sección «Ratón».
+
+## [0.268.15] — 2026-12-15 · Batalla: dónde quedará cada hombre, al colocar y con Espacio
+
+Novedades:
+- Al arrastrar con el botón derecho para colocar tus escuadras, ves un círculo en el suelo por cada hombre, justo donde quedará con su formación, y una raya hacia donde mirará la escuadra.
+- Con Espacio, si una escuadra va a un sitio (no a atacar a un enemigo), ves también sus hombres en el destino, formados como quedarán allí.
+
+`soldados.ts`: `hombresEn`, los sitios de `Tropa` en otro punto y con otros hombres de frente. `vista.ts`: dos `InstancedMesh` de los
+círculos (verde el trazo, amarillo Espacio), por encima de todo. El servidor de batallas manda `sitioFinal` en cada bloque de tu bando cuya
+ruta acaba en un sitio, con el rumbo de la orden si lo trae. Coste: 0,055 ms por cuadro con 15 escuadras de 40 hombres. La 0.268.14 es la
+del PR #77.
+
+## [0.268.13] — 2026-12-15 · La marca de colocar tropas, encima de las calles de la aldea
+
+Novedades:
+- Al pulsar y arrastrar para colocar tus tropas en una aldea, la marca verde del sitio de cada escuadra se ve encima de las calles, el suelo y los huertos, y ya no queda tapada.
+- Lo mismo para las líneas amarillas de la ruta de tus escuadras.
+
+`vista.ts`: las líneas de las huellas del trazo y de las rutas de Espacio, transparentes. Three pinta lo opaco antes que lo transparente,
+y el suelo y la calzada de la aldea (transparentes, sin escribir profundidad) se pintaban encima; en la pasada de lo transparente su
+`renderOrder` (12) las deja las últimas. Las demás marcas del suelo ya eran transparentes.
+
+## [0.268.12] — 2026-12-15 · Batallas de pueblo, avanzada y plaza: en el campo grande · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- Los ataques a pueblos, aldeas, avanzadas y plazas se libran en el campo grande, de 1000 m de lado, en vez del pequeño de 600 m.
+- En los pueblos que no son la aldea de trigo de nivel 1, cada bando empieza a 150 m del centro.
+
+`ticket.ts`: sin recorte del motor, `recorteLlano` hace el grande (32 u) en saqueo de pueblo, ocupación, recuperación, levantamiento,
+retoma, avanzada y asedio (`CAMPO_GRANDE`). Generar el campo grande tarda de 1,7 a 2,2 s (el llano pequeño, de 1,1 a 1,2 s).
+
+## [0.268.11] — 2026-12-15 · Batallas de pueblo: la aldea de trigo de nivel 1 se ve como al entrar en ella · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En la batalla, la aldea de trigo de nivel 1 se ve igual que en su vista: el mismo suelo, las mismas calles y caminos, y sus huertos, rediles, almiares, hornos, leña y árboles en su sitio.
+- El terreno es llano bajo la aldea y vuelve poco a poco a sus lomas hacia los campamentos.
+- Las cercas de los huertos, los rediles, los almiares, los hornos y la leña no se pueden atravesar. Los árboles sí, y sus copas se apartan para dejar ver a tus tropas.
+
+`aldea.ts`: `aplanar` (llano hasta 35 m del radio de la planta y vuelta suave hasta 150 m), y el relleno de entre las casas de la vista de la
+aldea (`relleno.ts`) en el trazado: sus tablas, tramos de cerca; lo demás con bulto, cajas; los árboles, nada (`esDeArbol`). `vistaCampo.ts`
+pinta `Suelo` y `Calzada` de `ciudad3d` tal cual (el suelo, difuminado por fuera), el relleno con `montarRelleno` y sus copas con los huecos
+de los árboles de la batalla (`conHuecos`). Fuera `callesPegadas`. Pruebas en `pruebas/batallaAldea.test.ts`; documentado en
+`docs/Analisis_Batallas_Bandidos.md` §3.10.
+
+## [0.268.10] — 2026-12-15 · Batallas de pueblo: en la aldea de trigo de nivel 1, los arranques lejos y las calles a la vista · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En la aldea de trigo de nivel 1, cada bando empieza bien lejos de la aldea: hay unos 75 m de campo abierto entre las últimas casas y su campamento.
+- Las calles y los caminos de la aldea se ven en el suelo, siguiendo las subidas y bajadas del terreno. Se pueden recorrer.
+
+`aldea.ts` (`distanciaDeArranque`): las placas a radio de la planta + `HOLGURA` (75 m), 161 m del centro; `campoDelTicket` las pone ahí en
+un pueblo con planta. `vistaCampo.ts` (`callesPegadas`): las calles y caminos en una malla pegada al suelo. Prueba en
+`pruebas/batallaAldea.test.ts`; documentado en `docs/Analisis_Batallas_Bandidos.md` §3.10.
+
+## [0.268.9] — 2026-12-15 · Batallas de pueblo: la aldea de trigo de nivel 1, con su planta de verdad · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- La batalla en una aldea de trigo de nivel 1 se libra en la aldea tal como la ves al entrar: sus chozas, el almacén, las granjas y el corral, dibujados igual. Una calle es lo que ocupa de ancho una escuadra de milicia de lanceros en línea.
+- Las casas, el almacén, el corral y la cerca de las granjas no se pueden atravesar; por las calles se pasa.
+- La bandera del centro está en la granja del medio, que solo tiene cerca en las esquinas y una entrada del ancho de una calle en cada lado.
+- Cada bando tiene su campamento fuera de la aldea, con la misma empalizada que en la vista de la aldea; solo se entra por su puerta, que mira a la aldea.
+
+`src/batalla/campo/aldea.ts` (`trazadoDeAldea`): la planta de plantilla del motor (movidas de `pruebas/ciudad3d/pueblos/` a
+`src/ciudad3d/plantasDePueblo/`) a 3,9 m por ul, con lo que no se pisa y los campamentos; `trazadoDelTicket` la usa para la aldea de trigo
+de nivel 1. `vistaCampo.ts` la pinta con `montarEdificio` y `montarMurallas` (la granja del centro, con `EdificioEnVista.abierta`). Pruebas en
+`pruebas/batallaAldea.test.ts`. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.10.
 
 ## [0.268.8] — 2026-12-14 · Batallas de pueblo: el defensor sale a por los rebeldes · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 

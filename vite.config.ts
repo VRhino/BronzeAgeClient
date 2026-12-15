@@ -93,7 +93,7 @@ function changelogDelJugador(): Plugin {
 }
 
 /** Las pruebas de la suite de batalla; las demás de `pruebas/` son la de interfaz. */
-export const PRUEBAS_BATALLA = ['pruebas/batalla[A-Z]*.test.ts', 'pruebas/campo3d.test.ts', 'pruebas/mesaBatalla.test.ts'];
+export const PRUEBAS_BATALLA = ['pruebas/batalla[A-Z]*.test.ts', 'pruebas/campo3d.test.ts', 'pruebas/mesa[A-Z]*.test.ts'];
 
 export default defineConfig({
   root: '.',

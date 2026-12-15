@@ -44,6 +44,9 @@ export interface EdificioEnVista {
   /** La granja de una aldea que no es de trigo (tanda 69 y motor b55e90f, `Pueblo.cultivo`, lo pone `puebloEnVista`): `vid`, `oliva`, `cebada`
    * o `sesamo`; sin él, de trigo. Y los corrales de la aldea ganadera (motor 3d05872): `ganado`, que los llena de rebaño. */
   cultivo?: string;
+  /** La granja del centro de una batalla de aldea (`batalla/campo/aldea.ts`): su cerca solo en las esquinas, con una abertura de tantos ul en
+   * medio de cada frente, y sin choza ni almiar. */
+  abierta?: number;
   /** La bodega o la prensa (motor b55e90f, `Edificio.receta`): el insumo de la receta que trabaja (`uva` o `cebada`; `aceituna` o `sesamo`). */
   receta?: string;
 }

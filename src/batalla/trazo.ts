@@ -75,3 +75,20 @@ export function sitiosDeMover(piezas: Pieza[], a: { mover: P; rumbo?: number; fr
   if (a.frente !== undefined && a.rumbo !== undefined) return alTrazo(piezas, a.mover, a.rumbo, a.frente, lim);
   return piezas.length > 1 ? conForma(piezas, a.mover, lim) : null;
 }
+
+/** El grupo llevado tal cual con Alt y el botón izquierdo arrastrando de `desde` a `hasta` (Víctor, 2026-12-15, como en otros juegos de
+ * estrategia): cada escuadra a su sitio desplazado lo mismo que el ratón, mirando como miraba. Con `girar` (Alt+Ctrl), el centro del grupo va a
+ * `hasta` y el grupo gira entero hasta mirar hacia donde va el arrastre (con menos de 2 m de arrastre, sin girar). Los hombres de frente no
+ * cambian. Dentro del campo (`lim`). */
+export function enBloque(piezas: { id: string; x: number; y: number; rumbo: number }[], desde: P, hasta: P, girar: boolean, lim: number): Map<string, P & { rumbo: number }> {
+  const n = piezas.length, cx = piezas.reduce((s, p) => s + p.x, 0) / n, cy = piezas.reduce((s, p) => s + p.y, 0) / n;
+  const centro = girar ? hasta : { x: cx + hasta.x - desde.x, y: cy + hasta.y - desde.y };
+  // hacia dónde mira el grupo: la media de sus rumbos
+  const mira = Math.atan2(piezas.reduce((s, p) => s + Math.sin(p.rumbo), 0), piezas.reduce((s, p) => s + Math.cos(p.rumbo), 0));
+  const giro = girar && Math.hypot(hasta.x - desde.x, hasta.y - desde.y) >= 2 ? Math.atan2(hasta.y - desde.y, hasta.x - desde.x) - mira : 0;
+  const c = Math.cos(giro), s = Math.sin(giro);
+  return new Map(piezas.map((p) => {
+    const dx = p.x - cx, dy = p.y - cy;
+    return [p.id, { x: dentro(centro.x + dx * c - dy * s, lim), y: dentro(centro.y + dx * s + dy * c, lim), rumbo: p.rumbo + giro }];
+  }));
+}

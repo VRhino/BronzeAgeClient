@@ -1,6 +1,6 @@
 // La selección de escuadras en la batalla (`src/batalla/seleccion.ts`) y las pestañas del HUD.
 import { expect, test, vi } from 'vitest';
-import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, type Grupos } from '../src/batalla/seleccion';
+import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, type Grupos } from '../src/batalla/seleccion';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
@@ -77,9 +77,22 @@ test('la cámara sigue el centro de las escuadras que quedan en pie; sin ninguna
 test('Espacio: la ruta entera de cada escuadra en pie con ruta, tramo a tramo; la que no tiene ruta o ha muerto no da línea', () => {
   const ruta = [{ x: 5, y: 5 }, { x: 9, y: 1 }];
   expect(tramosDeRuta([b('a', { x: 1, y: 2, ruta }), b('b'), b('c', { estado: 'muerto', ruta })])).toEqual([
-    { desde: expect.objectContaining({ x: 1, y: 2 }), hasta: { x: 5, y: 5 } },
-    { desde: { x: 5, y: 5 }, hasta: { x: 9, y: 1 } },
+    { id: 'a', desde: expect.objectContaining({ x: 1, y: 2 }), hasta: { x: 5, y: 5 }, fin: false },
+    { id: 'a', desde: { x: 5, y: 5 }, hasta: { x: 9, y: 1 }, fin: true },
   ]);
+});
+
+test('la ruta de Espacio, una banda que acaba en flecha: la punta toca el destino y la banda no pasa de su base', () => {
+  const v = bandaConFlecha({ x: 0, y: 0 }, { x: 20, y: 0 }, true, 2);
+  expect(v).toHaveLength(9 * 2); // dos triángulos de banda y uno de punta
+  expect(v.slice(-2)).toEqual([20, 0]);
+  const xs = v.filter((_, i) => i % 2 === 0), ys = v.filter((_, i) => i % 2 === 1);
+  expect(Math.max(...xs.slice(0, 6))).toBe(15); // la banda acaba en la base de la punta (2,5 × ancho)
+  expect(Math.max(...ys.slice(0, 6))).toBe(1); // media banda a cada lado
+  expect(Math.max(...ys)).toBeCloseTo(2.8); // la punta, más ancha
+  expect(bandaConFlecha({ x: 0, y: 0 }, { x: 20, y: 0 }, false)).toHaveLength(6 * 2);
+  expect(bandaConFlecha({ x: 0, y: 0 }, { x: 4, y: 0 }, true, 2).slice(-6, -5)[0]).toBeCloseTo(1.6); // corto: la punta, el 60 %
+  expect(bandaConFlecha({ x: 3, y: 3 }, { x: 3, y: 3 }, true)).toEqual([]);
 });
 
 test('las pestañas: una por grupo con su número y cuántas, y el botón de ociosas solo si las hay', () => {
@@ -88,4 +101,22 @@ test('las pestañas: una por grupo con su número y cuántas, y el botón de oci
   expect(html).toContain('elegida');
   expect(html).not.toContain('bc-ociosas');
   expect(htmlPestanas([], 4)).toContain('bc-ociosas');
+});
+
+test('la flecha acaba antes de la huella de destino, sin pisar a sus hombres, y nada si ya está al borde', () => {
+  // la formación (20 de frente, 6 de fondo) mira a +x; llegando por detrás (de -x), acaba 3 + 1 m antes del centro
+  const h = { rumbo: 0, frente: 20, fondo: 6 };
+  expect(antesDeLaHuella({ x: -50, y: 0 }, { x: 0, y: 0 }, h)).toEqual({ x: -4, y: 0 });
+  // llegando de lado (de -y), por su frente: 10 + 1 m
+  expect(antesDeLaHuella({ x: 0, y: -50 }, { x: 0, y: 0 }, h)!.y).toBeCloseTo(-11);
+  // en diagonal, la punta (y toda la banda) queda fuera del rectángulo
+  const p = antesDeLaHuella({ x: -30, y: -30 }, { x: 0, y: 0 }, h)!, dentro = (q: { x: number; y: number }) => Math.abs(q.x) <= 3 && Math.abs(q.y) <= 10;
+  expect(dentro(p)).toBe(false);
+  for (let k = 0; k < bandaConFlecha({ x: -30, y: -30 }, p, true).length; k += 2) {
+    const v = bandaConFlecha({ x: -30, y: -30 }, p, true);
+    expect(dentro({ x: v[k]!, y: v[k + 1]! })).toBe(false);
+  }
+  // ya junto a la huella: sin tramo, ni al revés
+  expect(antesDeLaHuella({ x: -4.2, y: 0 }, { x: 0, y: 0 }, h)).toBeNull();
+  expect(antesDeLaHuella({ x: 1, y: 0 }, { x: 0, y: 0 }, h)).toBeNull();
 });

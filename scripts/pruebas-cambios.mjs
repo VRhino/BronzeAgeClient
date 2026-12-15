@@ -7,7 +7,7 @@ const base = process.argv[2] ?? 'origin/main';
 const lineas = (c) => execSync(c, { encoding: 'utf8' }).split('\n').filter(Boolean);
 const cambiados = [...new Set([...lineas(`git diff --name-only ${base}`), ...lineas('git ls-files --others --exclude-standard')])];
 
-const deBatalla = (f) => /^(servidor-batalla|src\/batalla|pruebas\/batalla)\//.test(f) || /^pruebas\/(batalla[A-Z]\w*|campo3d|mesaBatalla)\.test\.ts$/.test(f);
+const deBatalla = (f) => /^(servidor-batalla|src\/batalla|pruebas\/batalla)\//.test(f) || /^pruebas\/(batalla[A-Z]\w*|campo3d|mesa[A-Z]\w*)\.test\.ts$/.test(f);
 // shortcut: package.json cuenta como no-código (casi siempre es la versión); si cambian dependencias, lanzar `npm test` a mano
 const deCodigo = (f) => !/(\.md$|^docs\/|^package\.json$)/.test(f);
 const codigo = cambiados.filter(deCodigo);

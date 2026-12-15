@@ -176,12 +176,18 @@ export function htmlPestanas(grupos: { n: number; cuantas: number; elegido: bool
     + (ociosas ? `<button type="button" class="bc-pestana bc-ociosas" title="Escuadras ociosas: quietas y sin combatir (${k('ociosa')} salta a la siguiente; Mayús+${k('ociosa')} las elige todas)">⏸<small>${ociosas}</small></button>` : '');
 }
 
+/** Lo que se hace con el ratón, en el panel de teclas solo para leerlo (no se cambia). */
+const RATON = `<section class="bk-raton"><h4>Ratón</h4>${[
+  ['Mover o atacar', 'Clic derecho'], ['Desplegar en línea', 'Derecho y arrastrar'], ['Encadenar', 'Mayús+clic derecho'],
+  ['Llevar el grupo tal cual', 'Alt+arrastrar'], ['Llevarlo girando', 'Alt+Ctrl+arrastrar'],
+].map(([que, como]) => `<div class="bk-fila"><span>${que}</span><kbd class="bk-tecla">${como}</kbd></div>`).join('')}</section>`;
+
 /** El panel de teclas: las acciones por secciones, cada una con su tecla en una placa (pulsarla es cambiarla: la siguiente tecla que pulses
  * será la suya), el motivo si esa tecla no vale, la leyenda de Mayús y «Restablecer». */
 export function htmlTeclas(tabla: Tabla, capturando: string | null, error: string): string {
   const secciones = [...new Set(ACCIONES.map((a) => a.seccion))].map((s) => `<section><h4>${s}</h4>${ACCIONES.filter((a) => a.seccion === s).map((a) => `<div class="bk-fila"><span>${a.nombre}</span><button type="button" class="bk-tecla${capturando === a.id ? ' esperando' : ''}" data-tecla="${a.id}"${a.fija ? ' disabled title="Esta no se cambia"' : ''}>${capturando === a.id ? 'Pulsa…' : `${a.ctrl ? 'Ctrl+' : ''}${nombreDeTecla(tabla[a.id]!)}`}</button></div>`).join('')}</section>`).join('');
   return `<div class="bk-cab"><h3>Teclas</h3><button type="button" class="bk-cerrar" data-cerrar title="Cerrar (Esc)">×</button></div>
-    <div class="bk-lista">${secciones}</div>
+    <div class="bk-lista">${secciones}${RATON}</div>
     <p class="bk-nota">Pulsa una tecla para cambiarla y luego la nueva. Con Mayús, el grupo se guarda, las ociosas se eligen todas y la cámara va más deprisa.</p>
     ${error ? `<p class="bk-error">${error}</p>` : ''}
     <button type="button" class="bk-restablecer" data-restablecer>Restablecer</button>`;

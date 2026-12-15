@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
-import { enElCampo, repartir, sitios, Tropa } from '../src/batalla/soldados';
+import { enElCampo, hombresEn, repartir, sitios, Tropa } from '../src/batalla/soldados';
 
 const bloque = (extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id: 'b', lado: 'atacante', nombre: 'b', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'muro_escudos', heroe: false, sinFuerza: false,
@@ -58,5 +58,25 @@ describe('los soldados de un bloque', () => {
     correr(t, () => bloque({ soldados: 20 }), 4);
     const s = sitios('muro_escudos', 20, 9, 9, 3.6, 'b');
     for (const x of t.soldados) expect(Math.hypot(x.x - enElCampo(bloque(), s[x.sitio]!).x, x.y - enElCampo(bloque(), s[x.sitio]!).y)).toBeLessThan(0.15);
+  });
+
+  test('los círculos del trazo y de Espacio caen donde se ponen sus soldados', () => {
+    // los de un bloque que ya está allí: en los mismos sitios que sus soldados
+    for (const b of [bloque({ x: 10, y: -4, rumbo: 0.7 }), bloque({ tropaId: 'honderos', formacion: 'dispersa', soldados: 20, columnas: 10, frente: 20, fondo: 4 })]) {
+      const t = new Tropa();
+      t.actualizar(b, 0);
+      expect(hombresEn(b, b)).toEqual(t.soldados.map((s) => ({ x: s.x, y: s.y })));
+    }
+    // en otro sitio y con otros hombres de frente (los de un trazo): los del bloque cuando llegue y se forme así, con la misma separación
+    const b = bloque({ formacion: 'linea', tropaId: 'x' }), lateral = b.frente / b.columnas, filas = b.fondo / Math.ceil(b.soldados / b.columnas);
+    const llegado = bloque({ formacion: 'linea', tropaId: 'x', x: 50, y: 20, rumbo: Math.PI / 2, columnas: 13, frente: 13 * lateral, fondo: 2 * filas });
+    const t = new Tropa();
+    t.actualizar(llegado, 0);
+    const hombres = hombresEn(b, { x: 50, y: 20, rumbo: Math.PI / 2 }, 13);
+    expect(hombres).toHaveLength(25);
+    hombres.forEach((h, i) => {
+      expect(h.x).toBeCloseTo(t.soldados[i]!.x, 9);
+      expect(h.y).toBeCloseTo(t.soldados[i]!.y, 9);
+    });
   });
 });
