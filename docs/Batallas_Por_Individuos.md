@@ -143,3 +143,40 @@ a quien pega y su alcance (`GizmosDelBloque.golpes`, tríos `[i, x, y]` en cm).
    parecida (escuadras en pie).
 6. Prueba de carga 15 contra 15 en pleno combate: ≤ 2 ms por paso.
 7. Capturas con F11: choque de frente, ataque por el flanco y pelea en una calle de la aldea.
+
+## 7. Fase 3: tiro sobre hombres
+
+Decidido por Víctor (2026-12-15): las casas, las empalizadas y la cerca del pueblo paran el tiro tenso; el tiro por alto pasa por encima; cada
+descarga se calcula al disparar (dónde cae cada proyectil, sobre hombres concretos) y se aplica al llegar; la forma de tiro de cada tropa
+(tensa o por alto) va en una tabla del cliente; los aliados no paran los disparos propios y no hay fuego amigo; el bosque (parar por
+probabilidad) no entra ahora.
+
+### 7.1 Qué cambia
+
+- **La tabla** (`src/batalla/tirosDeTropa.ts`, la leen el servidor y el navegador, como `formasDeTropa.ts`): por tropa, `tensa` o `alto` y la
+  velocidad del proyectil (m/s). Arcos (arqueros, compuestos, escitas, inmortales, jinetes escitas): por alto. Hondas y jabalinas (honderos,
+  rodios, agrianos, escaramuzadores, peltastas): tenso. La que no está, tenso.
+- **Disparos por hombre**: cada hombre de la escuadra que tira suelta un proyectil cada `cadencia` s (cada uno con su desfase, para que no
+  salgan todos a la vez). El blanco de la escuadra sigue siendo el de hoy (`blancoDeTiro`: abanico y alcance).
+- **Dónde cae, al disparar**: a un hombre al azar (con semilla) del blanco. Acierta con la probabilidad de hoy (precisión × distancia ×
+  formación), así que el daño medio no cambia; el que falla cae en el suelo a 1–4 m de él. El tiro tenso que cruza una casa, una empalizada o
+  la cerca cae en ella (`tope` en `solidos.ts`); el agua y los acantilados no paran nada.
+- **Al llegar**: tarda distancia / velocidad (el alto, ×1,3 por el arco). Si el hombre al que iba sigue vivo, recibe el golpe de hoy (con el lado
+  por donde le entra: el del tirador respecto al rumbo del blanco); si cayó antes, el proyectil se pierde. Los vuelos van en `Batalla.vuelos`.
+- Sin fuego amigo: un proyectil solo puede dañar al hombre al que iba.
+- `shortcut:` el bosque no para nada; por probabilidad, cuando haya bosque en los campos de batalla.
+
+### 7.2 Red
+
+- `BloqueVisto.disparos`: los proyectiles que salieron en este paso, `[i, x, y, vuela, acierta]` (el tirador `i`, dónde cae en cm, el vuelo en
+  ms y si da a un hombre). El cliente los vuela de verdad (`piedras.ts`) desde el hombre `i` hasta su punto: deja de echarlos a su ritmo.
+- Gizmos (F11): los proyectiles en el aire de cada escuadra, de dónde a dónde y si van por alto: el cliente pinta su trayectoria y una cruz
+  donde caen (roja si dan, gris si no).
+
+### 7.3 Cómo se sabe que está hecho
+
+1. Una casa entre honderos y blanco: sus piedras caen en la casa y el blanco no recibe daño; con arqueros, el daño llega.
+2. El daño llega con el retraso del vuelo, al hombre al que iba; el que cae antes no recibe el suyo.
+3. Equilibrio ±25 % frente a main: tiradores contra infantería y tiradores contra tiradores (bajas a los 60 s).
+4. Carga 15 contra 15 no peor que la de la fase 2.
+5. Capturas con F11: tiro tenso parado por una casa y tiro por alto por encima.
