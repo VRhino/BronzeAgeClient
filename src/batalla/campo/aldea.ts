@@ -9,13 +9,12 @@
 // Coordenadas: la planta en unidades locales (ul), x a la derecha e y hacia abajo; en la batalla, `x` a lo largo del eje de las placas (hacia el
 // atacante) e `y` de través, a `METROS_POR_UL` m por ul.
 import { TipoEstructuraOcupable, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
-import { COLOR } from '../../ciudad3d/config';
+import { CIUDAD3D, COLOR } from '../../ciudad3d/config';
 import type { CeldaDeMuro, RecintoEnVista, Relleno } from '../../ciudad3d/estado';
 import { Piezas, type Pieza } from '../../ciudad3d/piezas';
 import { puebloEnVista } from '../../ciudad3d/pueblo';
 import { montarRelleno } from '../../ciudad3d/relleno';
 import type { EscenaPueblo } from '../../tiposDominio';
-import { formaDe } from '../formasDeTropa';
 import aldeaTrigo1 from '../../ciudad3d/plantasDePueblo/aldea-1.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
 import type { Campo, P, Spawns } from './generador';
@@ -29,12 +28,9 @@ interface PlantaJson {
   trazado: { unidadesPorCelda: number; radioUl: number; calles: EscenaPueblo['calles']; caminos: EscenaPueblo['caminos'] };
 }
 
-/** El ancho de una calle de la planta (una celda, 3 ul): la calle es espacio de batalla y mide el frente de una escuadra de milicia de lanceros
- * (25 hombres, sus `unidadesPorDefecto`) en línea, con su forma propia (Víctor, 2026-12-14 y 2026-12-15). 13 de frente a 1,05 m (la separación
- * de Conquest): 13,65 m, 4,55 m por ul. Todo el trazado (calles, casas, cercas, campamentos) crece con ella en planta; las alturas, no
- * (`ALTO_POR_UL`). */
-const LANCEROS = formaDe('milicia_lanceros', 'linea')!;
-export const ANCHO_DE_CALLE = Math.ceil(LANCEROS.columnas(25)) * LANCEROS.lateral;
+/** El ancho de una calle de la planta (una celda, 3 ul): el frente de una escuadra de milicia de lanceros en línea (`CIUDAD3D.metrosPorUl`), la
+ * misma escala que la vista del pueblo; todo el trazado crece con ella, también en alto (Víctor, 2026-12-15). 13,65 m, 4,55 m por ul. */
+export const ANCHO_DE_CALLE = 3 * CIUDAD3D.metrosPorUl;
 
 /** Lo que trae el trazado de la planta, para dibujarla con los modelos de la vista de la aldea: la planta (en ul), sus campamentos (recintos de
  * empalizada, en ul) y cómo se pone en el campo (centro, giro y metros por ul). */

@@ -1,9 +1,15 @@
 // Los valores de la vista 3D de la plaza (docs/Ciudad_3D.md). Todo en unidades locales del trazado (ul) salvo donde se dice.
-// Escala: 1 ul = 3 m (Víctor, 2026-11-02); una celda del trazado son 3 ul (9 m) y una planta, 1 ul.
+// Escala: una celda del trazado (3 ul) mide el frente de una escuadra de milicia de lanceros en línea, la de las batallas: 13,65 m, 4,55 m por
+// ul (Víctor, 2026-12-15; antes 1 ul = 3 m). Una planta, 1 ul.
+import { formaDe } from '../batalla/formasDeTropa';
+
+/** La calle es espacio de batalla: la celda (3 ul) mide el frente de la milicia de lanceros (25 hombres, sus `unidadesPorDefecto`) en línea, con
+ * su forma propia: 13 de frente a 1,05 m (la separación de Conquest). Las unidades van en metros; el trazado, con la celda. */
+const LANCEROS = formaDe('milicia_lanceros', 'linea')!;
 
 export const CIUDAD3D = {
-  /** Metros por unidad local (solo para leer cifras: el modelo va en ul). */
-  metrosPorUl: 3,
+  /** Metros por unidad local: el modelo va en ul; con esto, la aldea en batalla y lo que vive (personas, bestias), a su tamaño en metros. */
+  metrosPorUl: (Math.ceil(LANCEROS.columnas(25)) * LANCEROS.lateral) / 3,
   /** Alto de una planta. */
   planta: 1,
   /** Apertura vertical de la cámara, en grados. */

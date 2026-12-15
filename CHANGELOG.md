@@ -3,18 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.268.23] — 2026-12-15 · Batallas: soldados a la escala de Conquest y calles del ancho de una línea
+## [0.268.23] — 2026-12-15 · Soldados a la escala de Conquest; calles del ancho de una línea
 
 Novedades:
 - Los soldados forman a la distancia de siempre en Conquest: la línea algo más abierta, el muro de escudos bien apretado y la cuña y la dispersa algo más juntas.
-- En la aldea de las batallas, cada calle es tan ancha como una línea de milicia de lanceros, y todo el pueblo crece con ella.
-- Chozas, cercas y empalizadas tienen la altura de siempre, a la medida de los soldados: el pueblo se ensancha sin volverse gigante.
+- Cada calle es tan ancha como una línea de milicia de lanceros, y todo el pueblo crece con ella: en las batallas y en la vista del pueblo.
+- Ovejas, bueyes y asnos siguen a su tamaño de siempre, aunque el pueblo crezca.
 
-`src/batalla/campo/aldea.ts`: `ANCHO_DE_CALLE`, el frente de la milicia en línea con su forma propia, ahora a 1,05 m: 13,65 m, 4,55 m por ul
-(antes 11,7 m, 3,9). La planta crece con la celda; las alturas que se dibujan, no: `ALTO_POR_UL` = 3 (`CIUDAD3D.metrosPorUl`), en
-`pintarAldea` (`src/batalla/vistaCampo.ts`). La vista 3D del pueblo, sin tocar. `servidor-batalla/reglas.ts` (`FORMACIONES`) y
-`src/batalla/formasDeTropa.ts`: las separaciones de los `.asset` de Conquest (línea 1,05 × 1,05, muro 0,65 × 0,65, cuña 1,1 × 1,1, dispersa
-2,0 × 2,0, la milicia en línea 1,05); el reposo, sin tocar. Pruebas con las cifras nuevas.
+`src/ciudad3d/config.ts`: `CIUDAD3D.metrosPorUl` sale del frente de la milicia de lanceros en línea con su forma propia (`formasDeTropa`), ahora
+a 1,05 m: 13,65 m por celda, 4,55 m por ul (antes 3). La aldea en batalla (`ANCHO_DE_CALLE`, `src/batalla/campo/aldea.ts`) va a esa escala en
+las tres direcciones (antes 11,7 m, 3,9 m por ul). En la vista del pueblo, que va en ul, solo cambian las bestias y las ovejas (`A_SU_TAMANO`
+en `modelos.ts`): a 3/4,55 para seguir a su tamaño en metros. `servidor-batalla/reglas.ts` (`FORMACIONES`) y `src/batalla/formasDeTropa.ts`: las
+separaciones de los `.asset` de Conquest (línea 1,05 × 1,05, muro 0,65 × 0,65, cuña 1,1 × 1,1, dispersa 2,0 × 2,0, la milicia en línea 1,05); el
+reposo, sin tocar. Pruebas con las cifras nuevas.
 
 ## [0.268.22] — 2026-12-15 · Batalla: quien se une antes de empezar entra junto a los suyos
 

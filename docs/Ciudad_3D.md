@@ -12,7 +12,7 @@ formas, reutilizando del mundo 3D el cielo, la luz y la manera de pintar miles d
   (`trazado.huellas`), y la muralla, celda a celda, en las celdas de su recinto. Las calles y los caminos son los del trazado. Una prueba
   (`pruebas/ciudad3d.test.ts`) monta todos los edificios de tres ciudades reales en los cinco estilos y los tres estados, y falla si una
   pieza asoma más de 0,2 ul (60 cm, un alero) fuera de su huella.
-- **Escala**: 1 ul = 3 m (una celda del trazado, 3 ul, son 9 m). Una planta mide algo más de 1 ul.
+- **Escala**: una celda del trazado (3 ul) es una calle, espacio de batalla, y mide el frente de una escuadra de milicia de lanceros en línea: 13 de frente a 1,05 m, 13,65 m; 1 ul = 4,55 m (`CIUDAD3D.metrosPorUl`, Víctor, 2026-12-15; antes, 3 m). Todo lo construido crece con la celda; lo que vive (bestias, ovejas) va en metros, a su tamaño. Una planta mide algo más de 1 ul.
 - **El estilo va con el nivel de la plaza**:
   - 1, chozas redondas de zarzo y paja y casas largas;
   - 2, casas largas de barro, alguna con ábside;

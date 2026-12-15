@@ -478,8 +478,8 @@ planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue
   aldeas de trigo de nivel 1 salen iguales en batalla; la de cada pueblo (sale de su semilla) pediría que el motor la mandara en el ticket.
 - **La escala** (Víctor, 2026-12-15). Las unidades van a la de Conquest, en metros: el soldado de 1,8 m y sus separaciones (§3.2). El
   trazado va aparte: la calle es espacio de batalla y una celda (3 ul) mide el frente de una escuadra de milicia de lanceros en línea, 13 de
-  frente a 1,05 m, **13,65 m: 4,55 m por ul**. Con ella crece en planta todo el trazado (calles, casas, cercas, campamentos); la aldea ocupa
-  unos 137 × 109 m. Las alturas no crecen con la celda: van a 3 m por ul, la escala de Conquest y de la vista de la plaza.
+  frente a 1,05 m, **13,65 m: 4,55 m por ul**. Con ella crece todo el trazado (calles, casas, cercas, campamentos), también en alto; la
+  aldea ocupa unos 137 × 109 m. La vista del pueblo y de la plaza va a la misma escala (`CIUDAD3D.metrosPorUl`).
 - **Lo que no se pisa.** Las casas y el almacén. La cerca de las granjas. El corral, entero: su portillo de la maqueta (0,4 ul) no cabe
   en la rejilla de 4 m. Las calles quedan libres.
 - **La granja del centro.** Lleva la bandera neutral. Su cerca queda solo en las cuatro esquinas, con una abertura del ancho de una calle
