@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.8] — 2026-12-15 · Batallas: las tropas de distancia pegan menos
+
+Novedades:
+- Honderos, arqueros, jabalineros y el resto de tropas de distancia hacen un 40 % menos de daño: los honderos ya no matan casi como una milicia trabada.
+
+Los datos de muestra de la mesa (`pruebas/plaza/datos.json`) siguen al motor (militar 0.23.0, `VERSION_CATALOGO_TROPAS` 3): `dano` ×0,6 en las
+11 tropas con `municion`. En la partida lo trae el motor; el servidor de batallas no cambia.
+
 ## [0.269.6] — 2026-12-15 · Batallas: cada proyectil cae sobre un soldado
 
 Novedades:
