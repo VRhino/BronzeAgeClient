@@ -22,7 +22,7 @@ import { Minimapa } from './minimapa';
 import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
-import { Tropa, type Soldado } from './soldados';
+import { hombresEn, Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
@@ -237,6 +237,27 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   circulos.frustumCulled = false;
   circulos.count = 0;
   vista.escena.add(circulos);
+  /** Los mismos círculos, uno por hombre, donde quedarían las escuadras: en verde las del trazo con el botón derecho, en amarillo los destinos
+   * de Espacio (Víctor, 2026-12-15). Encima de todo, como sus líneas: también de las calles y los huertos de una aldea. */
+  const MAX_HUELLAS = 4096;
+  const anillos = (color: number) => {
+    const m = new THREE.InstancedMesh(circulos.geometry, new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity: 0.9 }), MAX_HUELLAS);
+    m.frustumCulled = false;
+    m.count = 0;
+    m.renderOrder = 12;
+    vista.escena.add(m);
+    return m;
+  };
+  const anillosDelTrazo = anillos(0x7fe0a0), anillosDeDestino = anillos(0xffd23f), matrizAnillo = new THREE.Matrix4();
+  const ponerAnillos = (m: THREE.InstancedMesh, ps: { x: number; y: number }[]) => {
+    if (!m.count && !ps.length) return;
+    m.count = Math.min(ps.length, MAX_HUELLAS);
+    for (let i = 0; i < m.count; i++) m.setMatrixAt(i, matrizAnillo.makeTranslation(ps[i]!.x, alturaDelCampo(campo, ps[i]!.x, ps[i]!.y) + 0.05, ps[i]!.y));
+    // se rehace cada cuadro: sube a la tarjeta solo lo usado, no los 4096
+    m.instanceMatrix.clearUpdateRanges();
+    m.instanceMatrix.addUpdateRange(0, m.count * 16);
+    m.instanceMatrix.needsUpdate = true;
+  };
   const abanicos = new Map<string, { relleno: THREE.Mesh; raya: THREE.Mesh; clave: string }>();
   // si se corta, 5 reintentos cada 3 s (cada uno, hasta 3 s para que llegue el campo); si fallan todos, sales de la batalla (`sinConexion`)
   let ws: WebSocket, fallos = 0, cerrada = false, espera = 0;
@@ -377,10 +398,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     poner([b.id]);
     centrar(b);
   }
-  /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, con una cruz en cada uno. */
+  /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, con una cruz en cada uno; y, si
+   * acaba en un sitio (no en un enemigo), sus hombres allí. */
   function pintarDestinos(bloques: BloqueVisto[]): void {
     const lineas = tramosDeRuta(bloques).slice(0, MAX_LINEAS);
     lineasDestino.visible = espacio && lineas.length > 0;
+    // shortcut: con los hombres de frente de ahora, que son los de la orden en curso; los de una orden en cola (Mayús), si los cambia, no se ven
+    ponerAnillos(anillosDeDestino, !lineasDestino.visible ? [] : bloques.filter((b) => b.sitioFinal && b.ruta.length && viva(b)).flatMap((b) => {
+      const fin = b.ruta.at(-1)!, antes = b.ruta.at(-2) ?? b;
+      // sin rumbo en la orden, queda mirando hacia donde andaba
+      const rumbo = b.sitioFinal!.rumbo ?? (fin.x === antes.x && fin.y === antes.y ? b.rumbo : Math.atan2(fin.y - antes.y, fin.x - antes.x));
+      return hombresEn(b, { ...fin, rumbo });
+    }));
     if (!lineasDestino.visible) return;
     const pos = lineasDestino.geometry.getAttribute('position') as THREE.BufferAttribute;
     let i = 0;
@@ -398,15 +427,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   function pintarHuellas(a: Required<Trazo> | null): void {
     const sitios = a && !carroElegido ? sitiosDe(a) : null;
     huellas.visible = !!sitios;
+    ponerAnillos(anillosDelTrazo, sitios ? (paso?.bloques ?? []).filter((b) => sitios.has(b.id)).flatMap((b) => hombresEn(b, { ...sitios.get(b.id)!, rumbo: a!.rumbo }, sitios.get(b.id)!.columnas)) : []);
     if (!sitios) return;
     const pos = huellas.geometry.getAttribute('position') as THREE.BufferAttribute;
     let i = 0;
     const v = (x: number, y: number) => pos.setXYZ(i++, x, alturaDelCampo(campo, x, y) + 1, y);
-    const f = { x: Math.cos(a!.rumbo), y: Math.sin(a!.rumbo) }, l = { x: -f.y, y: f.x };
+    const f = { x: Math.cos(a!.rumbo), y: Math.sin(a!.rumbo) };
+    // de cada escuadra, sus hombres son los círculos (arriba); aquí, la raya de su centro hacia donde mirará, que pasa de su primera fila
     for (const p of piezasElegidas().slice(0, MAX_LINEAS)) {
-      const s = sitios.get(p.id)!, an = (s.columnas! * p.lateral) / 2, fo = (Math.ceil(p.soldados / s.columnas!) * p.filas) / 2;
-      const esq = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([sf, sl]) => ({ x: s.x + f.x * fo * sf! + l.x * an * sl!, y: s.y + f.y * fo * sf! + l.y * an * sl! }));
-      esq.forEach((q, k) => { v(q.x, q.y); v(esq[(k + 1) % 4]!.x, esq[(k + 1) % 4]!.y); });
+      const s = sitios.get(p.id)!, fo = (Math.ceil(p.soldados / s.columnas!) * p.filas) / 2;
       v(s.x, s.y); v(s.x + f.x * (fo + 3), s.y + f.y * (fo + 3));
     }
     pos.needsUpdate = true;
@@ -644,7 +673,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const recuadro = $('.bc-recuadro');
   lienzo.addEventListener('pointerup', (e) => {
     recuadro.hidden = true;
-    huellas.visible = false;
+    pintarHuellas(null);
     const ini = inicioDelTrazo;
     inicioDelTrazo = null;
     if (!abajo || !info) return;
@@ -710,7 +739,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (e.buttons & 2 && abajo && inicioDelTrazo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(2)) {
       const fin = sueloXY(e.clientX, e.clientY);
       pintarHuellas(fin ? trazoDe(inicioDelTrazo, fin) : null);
-    } else huellas.visible = false;
+    } else pintarHuellas(null);
     const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
     aTiro.hidden = !tiradores.length;

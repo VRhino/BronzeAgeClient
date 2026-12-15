@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.15] — 2026-12-15 · Batalla: dónde quedará cada hombre, al colocar y con Espacio
+
+Novedades:
+- Al arrastrar con el botón derecho para colocar tus escuadras, ves un círculo en el suelo por cada hombre, justo donde quedará con su formación, y una raya hacia donde mirará la escuadra.
+- Con Espacio, si una escuadra va a un sitio (no a atacar a un enemigo), ves también sus hombres en el destino, formados como quedarán allí.
+
+`soldados.ts`: `hombresEn`, los sitios de `Tropa` en otro punto y con otros hombres de frente. `vista.ts`: dos `InstancedMesh` de los
+círculos (verde el trazo, amarillo Espacio), por encima de todo. El servidor de batallas manda `sitioFinal` en cada bloque de tu bando cuya
+ruta acaba en un sitio, con el rumbo de la orden si lo trae. Coste: 0,055 ms por cuadro con 15 escuadras de 40 hombres. La 0.268.14 es la
+del PR #77.
+
 ## [0.268.13] — 2026-12-15 · La marca de colocar tropas, encima de las calles de la aldea
 
 Novedades:
