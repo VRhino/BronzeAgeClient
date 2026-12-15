@@ -309,7 +309,7 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
   caballo, velocidad ≥ 60), va al punto más adelantado que vea del rastro del ancla (sus últimos 40 m); se aparta de los suyos (no de los
   aliados: se cruzan) y nunca entra en un sólido (§3.1). Corre hasta ×1,25 la velocidad de su escuadra; con ella quieta, a 1,4 m/s. Se crean
   en sus sitios en el primer paso del bloque, y en la desbandada y la retirada siguen al ancla igual.
-- **El ancla espera a sus hombres:** con un rezago (el percentil 80 de lo que les falta hasta su sitio) de más de 2 m, frena: su velocidad
+- **El ancla espera a sus hombres:** con un rezago (el percentil 95 de lo que les falta hasta adonde van: su sitio o, si no lo ven, el rastro del ancla) de más de 2 m, frena: su velocidad
   por `1 − (rezago − 2) / 3`, hasta un cuarto, sin pararse del todo.
 - **Al cambiar de formación** cambian los sitios; cada hombre conserva su número y anda al nuevo.
 - **Velocidad** en m/s: andando, `velocidad / 20` (la del catálogo: 1,5 la infantería de 30); corriendo, ×2,2. Gira a 30° por segundo (45° la

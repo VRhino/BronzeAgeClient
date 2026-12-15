@@ -677,6 +677,16 @@ const RASTRO = 40;
 /** Lo que más anda un ancla en un paso es ~1,7 m (caballería a la carrera): más que esto, saltó. */
 const SALTO = 5;
 
+/** El camino de cada hombre pillado tras un muro (que no ve ni su sitio ni el rastro de su ancla), guardado como el de un bloque (`Ruta`). */
+const rodeos = new WeakMap<P, { x: number; y: number; ruta?: Ruta }>();
+/** El siguiente punto del camino (el A* del ancla) de `h` a `hasta`: se busca la primera vez y al moverse `hasta` (`haciaPorCamino`). */
+function rodeoHasta(batalla: Batalla, h: P, hasta: P): P {
+  let q = rodeos.get(h);
+  if (!q) rodeos.set(h, (q = { x: h.x, y: h.y }));
+  [q.x, q.y] = [h.x, h.y];
+  return haciaPorCamino(batalla, q, hasta);
+}
+
 /** Un paso de los hombres de `b` tras su ancla, que estaba en `antes` (docs/Batallas_Por_Individuos.md §5.1): cada uno a su sitio, rodeando lo
  * que no se pisa por el rastro del ancla. Sin hombres (o si no cuadran con sus soldados, o si el ancla saltó, al desplegarla), se ponen en sus
  * sitios (fuera de los sólidos). Con el ancla quieta, a su paso. */
@@ -690,7 +700,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   if (r.length > RASTRO) r.shift();
   // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
   const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b);
-  b.rezago = moverHombres(b.hombres!, destinos, r, s, { velocidad, radio, dt });
+  b.rezago = moverHombres(b.hombres!, destinos, r, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui) });
 }
 
 /** Caen `n` hombres de `b` (§5.1, antes de restarlos de sus soldados): por el tiro de `autor`, al azar (con semilla); en el cuerpo a cuerpo, los de

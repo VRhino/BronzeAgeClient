@@ -64,7 +64,8 @@ describe('moverHombres', () => {
 
   it('el rezago crece si el ancla va más rápido de lo que los hombres alcanzan', () => {
     const lento = marchar(S([], []), 200, 1.5).rezagoMax, rapido = marchar(S([], []), 200, 4, 1.5).rezagoMax;
-    expect(lento).toBeLessThan(0.3);
+    // un paso del ancla (0,375 m) como mucho: los hombres andan después que ella
+    expect(lento).toBeLessThan(0.4);
     expect(rapido).toBeGreaterThan(1.5);
   });
 

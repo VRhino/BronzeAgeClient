@@ -35,33 +35,41 @@ function andar(s: Solidos, p: P, a: P, d: number, radio: number): void {
   }
 }
 
-/** A dónde va un hombre: su sitio si lo ve; si no, el punto más adelantado del rastro que vea (el más nuevo es el último); si no ve ninguno, el
- * más cercano. shortcut: el más cercano puede estar tras un muro (el hombre se queda pegado a él), el ancla no lo deja atrás por el rezago. */
-function metaDe(s: Solidos, h: P, sitio: P, rastro: P[], radio: number): P {
-  if (despejado(s, h, sitio, radio)) return sitio;
-  let cerca: P | null = null, dc = Infinity;
+/** A dónde va un hombre y lo que le falta (m): su sitio si lo ve (lo que hay hasta él); si no, el punto más adelantado del rastro que vea (el más
+ * nuevo es el último), y le falta hasta él más lo que hay por el rastro de ahí al ancla; si no ve ninguno (pillado tras un muro), el siguiente punto
+ * de su `rodeo` (el camino del A* hasta el ancla), o sin él el punto del rastro más cercano. */
+function metaDe(s: Solidos, h: P, sitio: P, rastro: P[], radio: number, rodeo?: (h: P) => P): { meta: P; falta: number } {
+  if (despejado(s, h, sitio, radio)) return { meta: sitio, falta: Math.hypot(sitio.x - h.x, sitio.y - h.y) };
+  let cerca: P | null = null, dc = Infinity, resto = 0;
   for (let k = rastro.length - 1; k >= 0; k--) {
-    if (despejado(s, h, rastro[k]!, radio)) return rastro[k]!;
-    const d = Math.hypot(rastro[k]!.x - h.x, rastro[k]!.y - h.y);
-    if (d < dc) [cerca, dc] = [rastro[k]!, d];
+    const q = rastro[k]!, d = Math.hypot(q.x - h.x, q.y - h.y);
+    if (despejado(s, h, q, radio)) return { meta: q, falta: d + resto };
+    if (d < dc) [cerca, dc] = [q, d];
+    if (k) resto += Math.hypot(q.x - rastro[k - 1]!.x, q.y - rastro[k - 1]!.y);
   }
-  return cerca ?? sitio;
+  const ancla = rastro.at(-1) ?? sitio, falta = Math.hypot(ancla.x - h.x, ancla.y - h.y);
+  return { meta: rodeo?.(h) ?? cerca ?? sitio, falta };
 }
 
-/** Mueve los hombres de una escuadra un paso hacia sus destinos (sitio `i` → `destinos[i]`); devuelve el rezago: el percentil 80 de lo que les
- * falta (m) hasta su sitio. `rastro` son las posiciones recientes del ancla, de la más vieja a la más nueva (la última es donde está ahora).
+/** Mueve los hombres de una escuadra un paso hacia sus destinos (sitio `i` → `destinos[i]`); devuelve el rezago: el percentil 95 de lo que les
+ * falta (m, `metaDe`): por un paso estrecho, los que siguen el rastro junto al ancla no la frenan (contado hasta su sitio, el rezago era siempre
+ * grande y pasaba a un cuarto de su paso); los que se quedan atrás, sí (con el percentil 80, un grupo de 4 o 5 que rodeaba un redil por el otro
+ * lado se quedaba atrás). `rodeo`, para el que no ve ni su sitio ni el rastro.
+ * `rastro` son las posiciones recientes del ancla, de la más vieja a la más nueva (la última es donde está ahora).
  * Separación O(n²) por parejas de la misma escuadra: con ≤ ~100 hombres (~5000 parejas) cuesta menos que armar un índice cada paso.
  * shortcut: el empuje entre compañeros no es exacto en filas muy apretadas (3 vueltas), cuando haga falta más, subir VUELTAS_SEPARACION. */
-export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number }): number {
-  const { radio, dt } = o, vmax = o.velocidad < 0.05 ? ANDAR : o.velocidad * ALCANCE, n = hombres.length;
+export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P }): number {
+  const { radio, dt } = o, vmax = o.velocidad < 0.05 ? ANDAR : o.velocidad * ALCANCE, n = hombres.length, falta: number[] = [];
   for (let i = 0; i < n; i++) {
     const h = hombres[i]!, d = destinos[i]!;
     // ya en su sitio: llegó andando, así que no está en ningún sólido (el que llama los pone fuera al crearlos)
-    if (Math.abs(h.x - d.x) + Math.abs(h.y - d.y) < 1e-6) continue;
+    if (Math.abs(h.x - d.x) + Math.abs(h.y - d.y) < 1e-6) { falta.push(0); continue; }
     const dentro = sacar(s, h, radio);
     h.x = dentro.x;
     h.y = dentro.y;
-    andar(s, h, metaDe(s, h, d, rastro, radio), vmax * dt, radio);
+    const m = metaDe(s, h, d, rastro, radio, o.rodeo);
+    andar(s, h, m.meta, vmax * dt, radio);
+    falta.push(m.falta);
   }
   const minimo = 2 * radio;
   for (let v = 0; v < VUELTAS_SEPARACION; v++) {
@@ -76,6 +84,6 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
       if (!choca(s, { x: b.x + ex * m, y: b.y + ey * m }, radio)) { b.x += ex * m; b.y += ey * m; }
     }
   }
-  const falta = hombres.map((h, i) => Math.hypot(destinos[i]!.x - h.x, destinos[i]!.y - h.y)).sort((a, b) => a - b);
-  return n ? falta[Math.ceil(0.8 * n) - 1]! : 0;
+  falta.sort((a, b) => a - b);
+  return n ? falta[Math.ceil(0.95 * n) - 1]! : 0;
 }
