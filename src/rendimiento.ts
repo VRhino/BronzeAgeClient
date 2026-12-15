@@ -1,4 +1,4 @@
-// Los renderizadores de three.js que hay en pantalla, para el panel de rendimiento (F3, `ui/panelRendimiento.ts`): la vista del mundo y la de
+// Los renderizadores de three.js que hay en pantalla, para el panel de rendimiento (F10, `ui/panelRendimiento.ts`): la vista del mundo y la de
 // la plaza se apuntan al crearse; el panel solo lee `renderer.info` (llamadas de dibujo y triángulos del último fotograma) mientras está abierto.
 // Leerlo no cuesta nada: three.js lo cuenta siempre.
 import type { WebGLRenderer } from 'three';

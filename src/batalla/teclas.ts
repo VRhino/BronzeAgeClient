@@ -22,7 +22,8 @@ export const ACCIONES: Accion[] = [
   ...en('Formaciones', formaciones),
   ...en('Selección', [{ id: 'todas', nombre: 'Todo el ejército', tecla: 'KeyA', ctrl: true, fija: true }, { id: 'quitar', nombre: 'Quitar selección', tecla: 'Enter' }, { id: 'ociosa', nombre: 'Escuadra ociosa', tecla: 'Period' }]),
   ...en('Grupos', grupos),
-  ...en('Pantalla', [{ id: 'lineas', nombre: 'Ver adónde van', tecla: 'Space' }, { id: 'mapa', nombre: 'Mapa y héroes', tecla: 'Tab' }, { id: 'teclas', nombre: 'Este panel', tecla: 'KeyK' }]),
+  ...en('Pantalla', [{ id: 'lineas', nombre: 'Ver adónde van', tecla: 'Space' }, { id: 'mapa', nombre: 'Mapa y héroes', tecla: 'Tab' }, { id: 'teclas', nombre: 'Este panel', tecla: 'KeyK' },
+    { id: 'rendimiento', nombre: 'Rendimiento', tecla: 'F10', fija: true }, { id: 'gizmos', nombre: 'Gizmos', tecla: 'F11', fija: true }]),
 ];
 
 /** La tecla de cada acción (por su `id`). */
@@ -30,9 +31,9 @@ export type Tabla = Record<string, string>;
 
 export const POR_DEFECTO = (): Tabla => Object.fromEntries(ACCIONES.map((a) => [a.id, a.tecla]));
 
-/** Teclas que tienen otro dueño (el panel de rendimiento, el de administración, la mesa, pantalla completa) o cancelan (solo la acción que las trae de fábrica,
- * F3 y F4 en las formaciones, las puede tener); y las que son solo modificador. */
-const RESERVADAS = ['Escape', 'F3', 'F4', 'F9', 'F11', 'F12'];
+/** Teclas que tienen otro dueño (el panel de rendimiento, los gizmos, el de administración, la mesa) o cancelan (solo la acción que las trae de fábrica,
+ * F4 en la formación, la puede tener); y las que son solo modificador. */
+const RESERVADAS = ['Escape', 'F4', 'F9', 'F10', 'F11', 'F12'];
 const MODIFICADORES = /^(Shift|Control|Alt|Meta|OS)(Left|Right)?$/;
 
 /** Cómo se llama una tecla en el panel: «W», «F3», «Espacio», «1»… */

@@ -1,4 +1,4 @@
-// Contadores de red del cliente para el panel de rendimiento (F3, `ui/panelRendimiento.ts`; Víctor, 2026-11-05). Son baratos y van siempre:
+// Contadores de red del cliente para el panel de rendimiento (F10, `ui/panelRendimiento.ts`; Víctor, 2026-11-05). Son baratos y van siempre:
 // unas sumas y unas colas cortas de muestras. Solo se enseñan con el panel abierto. No saben nada de la interfaz.
 //   ping      la ida y vuelta de cada Ping/Pong (cada `PING_MS`)
 //   ordenes   lo que tarda cada orden desde que se manda hasta su ResultadoOrden, por tipo

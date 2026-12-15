@@ -1,0 +1,182 @@
+# Batallas del navegador por individuos
+
+Diseño de 2026-12-15 (hilo «Rehacer el mapa de las batallas de pueblo»). Víctor: el paso de las escuadras por calles y huecos es tosco;
+hay que abordarlo «como individuos dentro de la tropa que se mueven», no como tropa. Caso de estudio: Total War Warhammer 3.
+Este documento acota el cambio antes del código. Cuando esté hecho, lo que quede vigente pasa a `docs/Analisis_Batallas_Bandidos.md` §3 y
+§4.4 y este fichero se borra.
+
+## 1. La idea
+
+- La **escuadra** es la formación: un ancla (x, y, rumbo, columnas) con sus sitios, y lleva las órdenes, el camino (A\*), la moral y el
+  estado. Es lo que manda el jugador; nada cambia en órdenes, cartas, selección, trazo, Espacio ni en el resultado que va al motor.
+- Cada **hombre** existe en el servidor de batallas: tiene posición, persigue su sitio y esquiva los sólidos (sus formas reales, no celdas
+  de 4 m) y a sus compañeros. Por un paso estrecho la escuadra **no cambia de formación**: los hombres se apretujan y pasan siguiendo el
+  rastro del ancla, y al salir vuelven a su sitio.
+- El cliente pinta los hombres donde el servidor dice.
+
+## 2. Decidido por Víctor
+
+- Los aliados se cruzan: los hombres de escuadras aliadas no se apartan entre sí (2026-12-15 13:30).
+- Escalas (fusionado en 0.268.23): soldado 1,80 m, separaciones de Conquest (línea 1,05, muro 0,65, cuña 1,1, dispersa 2,0); celda del
+  trazado = frente de la milicia de lanceros en línea (4,55 m/ul).
+- Lucha sobre las murallas: al final, como problema propio.
+
+## 3. Por defecto (propuestos sin respuesta; cambian si Víctor dice otra cosa)
+
+| # | Punto | Por defecto | Fase |
+|---|-------|-------------|------|
+| 1 | Vida | Cada hombre tiene su vida; el daño de las cifras actuales cae en hombres concretos (los que están al alcance del arma) | 2 |
+| 2 | Enemigos | Se taponan: un hombre no atraviesa a un enemigo. El empuje por masa, fuera | 2 (empuje 4) |
+| 3 | Tiro propio | Los aliados no paran los disparos propios; sin fuego amigo | 3 |
+| 4 | Cuerpo | Radio 0,3 m a pie (cabe en el muro de 0,65 m) y 0,8 m a caballo (velocidad ≥ 60) | 1 |
+| 5 | Cambiar de formación | Sigue la regla de 3 s con +25 % de daño hasta la fase 4 | 4 |
+| 6 | Banderas, suministros y carros | Cuentan los hombres que están dentro del círculo, no el centro de la escuadra | 1 |
+| 7 | Carga | El bonus solo para los hombres que llegan corriendo | 2 |
+| 8 | Altura | Sin ventaja por altura de momento | — |
+| 9 | Obstáculos y proyectiles | Casas y empalizadas paran el tiro tenso; el que va por alto pasa por encima; el bosque, por probabilidad según los metros cruzados. Se vuelve a preguntar al empezar la fase 3 | 3 |
+| 10 | Forma de tiro de cada tropa | Tabla del cliente, sin tocar el motor | 3 |
+
+## 4. Fases (un PR cada una, sin fusionar hasta su orden)
+
+1. **Movimiento por hombre**, con el combate aún por escuadra (este documento, §5).
+2. **Cuerpo a cuerpo y bajas por hombre**: pelean los hombres al alcance del arma; vida por hombre; enemigos que se taponan; carga por hombre.
+3. **Tiro sobre hombres**: cada descarga se calcula al disparar (dónde cae cada proyectil) y se aplica al llegar; obstáculos; forma de tiro por tropa.
+4. **Formaciones deformadas y empuje**: el bonus de formación es de cada hombre en su sitio con un compañero al lado; una formación parada en una
+   calle reparte sus sitios al ancho y conserva el bonus; empuje por masa; quitar o no la regla de cambio de formación.
+
+## 5. Fase 1: movimiento por hombre
+
+### 5.1 Qué cambia
+
+- **Sólidos con su forma real** (`servidor-batalla/solidos.ts`, nuevo): las casas y la extracción como cajas giradas (`Caja` de
+  `src/batalla/campo/pueblo.ts`), la cerca y las empalizadas como tramos (`Tramo`) con sus huecos, y el agua honda y los acantilados de la
+  rejilla. Con un índice por cubos para que sea barato. Son datos planos (salen del hilo del campo, `campoAparte.ts`, por `postMessage`).
+- **El camino del ancla**: el A\* sigue sobre una rejilla, pero lo bastante fina para que todo hueco del trazado de 3 m o más quede abierto
+  (hoy 4 m: una puerta de 6,8 m puede quedar en una celda o en ninguna).
+- **El ancla ya no se pone en columna**: fuera `porElPaso`, `anchoLibre` y `Bloque.estrecho`. Las columnas son las de su formación. El ancla
+  anda por su camino y **espera a sus hombres**: si se le quedan atrás (rezago), frena; no se queda nunca parada del todo mientras haya rastro.
+- **Cada hombre** (`servidor-batalla/hombres.ts`, nuevo, puro): persigue su sitio. Si de él a su sitio no hay línea despejada (con su radio),
+  va al punto más adelantado del rastro del ancla que vea despejado. Se aparta de sus compañeros de escuadra (no de los aliados: se cruzan;
+  los enemigos, en la fase 2). Nunca entra en un sólido: el paso de cada hombre se trocea a ≤ 0,4 m y se saca fuera del sólido si hace falta.
+  Velocidad: la de su escuadra hasta ×1,25 para alcanzar su sitio; con la escuadra quieta, 1,4 m/s (como `ANDAR` del cliente).
+- **Los sitios** son los de `sitios()` de `src/batalla/soldados.ts` (puro, sin three), los mismos que ya pinta el cliente; el servidor los
+  importa. El hombre `i` va al sitio `i`; al caer hombres o cambiar de formación, `repartir()` reasigna (se pasa a un módulo común si hace falta).
+- **Bajas** (el número sigue saliendo por escuadra): cae el hombre de la primera fila más cercano al enemigo que hizo el daño; en el tiro, uno al azar con semilla.
+- **Desbandada y retirada**: los hombres siguen al ancla como al andar. `shortcut:` cada uno huyendo por su cuenta, en la fase 2.
+- **Contacto y daño**: siguen por el rectángulo del ancla, como hoy. `shortcut:` hasta la fase 2.
+- **Banderas, suministros y carros**: `enCirculo` cuenta los hombres dentro del círculo.
+
+### 5.2 Red
+
+`BloqueVisto` gana `desvios: number[]`: tríos planos `[i, dx, dy]` con los hombres que están a más de 0,25 m de su sitio, en decímetros
+enteros respecto a su sitio. En formación por campo abierto va vacío. El cliente calcula los sitios con la misma función y la misma semilla
+(`b.id`), y cada soldado de `Tropa` persigue la posición del servidor (sitio + desvío) con su suavizado de siempre. Lo del cliente que deje
+de usarse (la reasignación propia de sitios, si sobra) se quita.
+
+### 5.3 Firmas que se fijan para trabajar en paralelo
+
+```ts
+// servidor-batalla/solidos.ts
+export interface Solidos { /* datos planos: cajas, tramos, celdas de agua/acantilado y el índice */ }
+export function solidosDe(trazado: Trazado | null, noSePisa: Rejilla): Solidos;
+export function choca(s: Solidos, p: P, radio: number): boolean;
+export function sacar(s: Solidos, p: P, radio: number): P;              // el punto libre más cercano
+export function despejado(s: Solidos, a: P, b: P, radio: number): boolean; // el segmento a→b, con ese radio, no toca nada
+
+// servidor-batalla/hombres.ts
+export interface Hombre { x: number; y: number }
+/** Mueve los hombres de una escuadra un paso hacia sus destinos (sitio i → destinos[i]); devuelve el rezago (m, percentil 80 de la distancia a su sitio). */
+export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number }): number;
+```
+
+### 5.4 Cómo se sabe que está hecho
+
+1. Una milicia en línea (30 hombres, 10 de frente) cruza la puerta de 6,8 m de una empalizada y una calle entre dos casas más estrecha que su
+   frente: llega toda al otro lado, en sus sitios, **sin cambiar de columnas**, y ningún hombre está dentro de un sólido en ningún paso.
+2. Por campo abierto, marchando en formación, `desvios` va vacío (o casi).
+3. Dos escuadras aliadas que se cruzan llegan las dos.
+4. Una bandera cuenta los hombres dentro de su círculo.
+5. Prueba de carga 15 contra 15 (~900 hombres): el paso medio por debajo de 1,5 ms en el PC de Víctor; se da la cifra antes y después.
+6. Las ~250 pruebas de batalla pasan (las que miraban la columna en paso estrecho se reescriben para mirar lo nuevo).
+7. Capturas en la aldea de trigo nivel 1: una milicia entrando por la cerca, por la abertura de la granja del centro y por la puerta del
+   campamento, antes y después.
+
+## 6. Fase 2: cuerpo a cuerpo y bajas por hombre
+
+### 6.1 Qué cambia
+
+- **Vecinos** (`servidor-batalla/pelea.ts`, nuevo, puro): al empezar cada paso, todos los hombres en campo de todas las escuadras en cubos de
+  2 m. Con ellos se buscan los enemigos al alcance y se taponan. Los aliados siguen cruzándose.
+- **Alcance**: el `combate.alcance` de la tropa (el «↔ 2 m» de la ficha), de borde a borde de los cuerpos (centros menos los dos radios). Las de
+  tiro, en cuerpo a cuerpo, 1 m (y su `cuerpoDeTiro`).
+- **Quién pega a quién**: cada hombre, al enemigo más cercano a su alcance, prefiriendo el que tiene delante (el rumbo de su escuadra). Una
+  escuadra está **trabada** con otra si algún hombre suyo tiene a uno de ella al alcance: eso para la orden de mover, da la moral por lados, el
+  desenganche, `queHace` y la IA, como el rectángulo hasta ahora.
+- **Daño por hombre**, a ritmo continuo como hoy (sin tiradas, para que el equilibrio no cambie): cada hombre que pega hace
+  `dt / cadencia × danoGolpe × acierto`, por el lado (frente, flanco o retaguardia: dónde está el que pega respecto al rumbo de la escuadra del
+  que recibe), el bloqueo, la formación, el día, el cambio de formación, el nivel, vacilante y su carga.
+- **Heridas por hombre** (`Bloque.heridas`, en paralelo a `hombres`): el daño cae en el hombre al que se pega. Cuántos caen lo sigue diciendo la
+  herida de la escuadra (uno por cada `vida`, como antes); **quiénes, los más heridos** (su sitio lo ocupa el último, como en la fase 1). Con la
+  vida de cada uno a secas, cada hombre de la primera fila recibía de uno solo y caían todos a la vez a la media hora de pelea, y ninguno antes.
+  El tiro (por escuadra hasta la fase 3) cae en hombres al azar con semilla; los suministros curan primero a los más heridos.
+- **Enemigos que se taponan**: tras andar, ningún hombre queda a menos de los dos radios de un enemigo (se aparta él, y fuera de los sólidos).
+- **Cerrar la línea**: en una escuadra trabada que no se va (sin orden de mover), los de la primera fila van hacia el enemigo más cercano hasta
+  tenerlo a medio alcance, como mucho 4 m desde su sitio (también el que ya pega: si volviera a su sitio, saldría del alcance y volvería, un paso
+  sí y otro no); los de atrás se quedan.
+- **Carga por hombre**: la escuadra carga como hoy (12 m corridos en 4 s al trabarse, y la moral del cargado), pero el bonus de daño solo lo
+  llevan los hombres que llegan corriendo (lo que anduvo cada uno en la ventana de la carga, la mitad de esos metros o más).
+- **Huida y retirada**: cada hombre corre por su cuenta hacia su borde, sin formación (el ancla sigue marcando dónde está la escuadra).
+- `shortcut:` el desenganche (los que lo tenían trabado le siguen dando mientras se aleja) sigue por escuadra; con lo del alcance si se nota.
+
+### 6.2 Red
+
+`BloqueVisto.golpean`: los hombres (índices) que pegan en este paso; el cliente anima solo a esos. Gizmos F11: una línea roja de cada hombre
+a quien pega y su alcance (`GizmosDelBloque.golpes`, tríos `[i, x, y]` en cm).
+
+### 6.3 Cómo se sabe que está hecho
+
+1. Cara a cara, línea contra línea: solo pegan las primeras filas.
+2. En ningún paso hay dos enemigos solapados (a menos de los dos radios).
+3. Un ataque por el flanco cuenta flanco.
+4. La carga solo para los que llegan corriendo.
+5. Equilibrio: un 30 contra 30 de milicias de frente dura y causa bajas dentro de ±25 % de lo de main; la batalla de la prueba de carga acaba
+   parecida (escuadras en pie).
+6. Prueba de carga 15 contra 15 en pleno combate: ≤ 2 ms por paso.
+7. Capturas con F11: choque de frente, ataque por el flanco y pelea en una calle de la aldea.
+
+## 7. Fase 3: tiro sobre hombres
+
+Decidido por Víctor (2026-12-15): las casas, las empalizadas y la cerca del pueblo paran el tiro tenso; el tiro por alto pasa por encima; cada
+descarga se calcula al disparar (dónde cae cada proyectil, sobre hombres concretos) y se aplica al llegar; la forma de tiro de cada tropa
+(tensa o por alto) va en una tabla del cliente; los aliados no paran los disparos propios y no hay fuego amigo; el bosque (parar por
+probabilidad) no entra ahora.
+
+### 7.1 Qué cambia
+
+- **La tabla** (`src/batalla/tirosDeTropa.ts`, la leen el servidor y el navegador, como `formasDeTropa.ts`): por tropa, `tensa` o `alto` y la
+  velocidad del proyectil (m/s). Arcos (arqueros, compuestos, escitas, inmortales, jinetes escitas): por alto. Hondas y jabalinas (honderos,
+  rodios, agrianos, escaramuzadores, peltastas): tenso. La que no está, tenso.
+- **Disparos por hombre**: cada hombre de la escuadra que tira suelta un proyectil cada `cadencia` s (cada uno con su desfase, para que no
+  salgan todos a la vez). El blanco de la escuadra sigue siendo el de hoy (`blancoDeTiro`: abanico y alcance).
+- **Dónde cae, al disparar**: a un hombre al azar (con semilla) del blanco. Acierta con la probabilidad de hoy (precisión × distancia ×
+  formación), así que el daño medio no cambia; el que falla cae en el suelo a 1–4 m de él. El tiro tenso que cruza una casa, una empalizada o
+  la cerca cae en ella (`tope` en `solidos.ts`); el agua y los acantilados no paran nada.
+- **Al llegar**: tarda distancia / velocidad (el alto, ×1,3 por el arco). Si el hombre al que iba sigue vivo, recibe el golpe de hoy (con el lado
+  de la escuadra que tira respecto al rumbo del blanco, como hoy: por tirador, la batalla grande de la IA se quedaba sin acabar); si cayó antes, el proyectil se pierde. Los vuelos van en `Batalla.vuelos`.
+- Sin fuego amigo: un proyectil solo puede dañar al hombre al que iba.
+- `shortcut:` el bosque no para nada; por probabilidad, cuando haya bosque en los campos de batalla.
+
+### 7.2 Red
+
+- `BloqueVisto.disparos`: los proyectiles que salieron en este paso, `[i, x, y, vuela, acierta]` (el tirador `i`, dónde cae en cm, el vuelo en
+  ms y si da a un hombre). El cliente los vuela de verdad (`piedras.ts`) desde el hombre `i` hasta su punto: deja de echarlos a su ritmo.
+- Gizmos (F11): los proyectiles en el aire de cada escuadra, de dónde a dónde y si van por alto: el cliente pinta su trayectoria y una cruz
+  donde caen (roja si dan, gris si no).
+
+### 7.3 Cómo se sabe que está hecho
+
+1. Una casa entre honderos y blanco: sus piedras caen en la casa y el blanco no recibe daño; con arqueros, el daño llega.
+2. El daño llega con el retraso del vuelo, al hombre al que iba; el que cae antes no recibe el suyo.
+3. Equilibrio ±25 % frente a main: tiradores contra infantería y tiradores contra tiradores (bajas a los 60 s).
+4. Carga 15 contra 15 no peor que la de la fase 2.
+5. Capturas con F11: tiro tenso parado por una casa y tiro por alto por encima.

@@ -142,6 +142,16 @@ export interface Rejilla {
   celdas: Uint8Array;
 }
 
+/** La misma rejilla con celdas de `celda` m (cada celda nueva toma la de zonas que cubre su centro): para que el A* vea los huecos del pueblo. */
+export function refinar(r: Rejilla, celda: number): Rejilla {
+  const n = Math.ceil(r.lado / celda), celdas = new Uint8Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const a = Math.min(r.n - 1, Math.floor(((i + 0.5) * celda) / r.celda)), b = Math.min(r.n - 1, Math.floor(((j + 0.5) * celda) / r.celda));
+    celdas[j * n + i] = r.celdas[b * r.n + a]!;
+  }
+  return { lado: r.lado, celda, n, celdas };
+}
+
 /** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen), y la
  * cerca y las empalizadas, que tampoco (las celdas que cruzan). */
 export function estampar(t: Trazado, r: Rejilla): void {

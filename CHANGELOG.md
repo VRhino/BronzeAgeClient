@@ -3,6 +3,114 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.8] — 2026-12-15 · Batallas: las tropas de distancia pegan menos
+
+Novedades:
+- Honderos, arqueros, jabalineros y el resto de tropas de distancia hacen un 40 % menos de daño: los honderos ya no matan casi como una milicia trabada.
+
+Los datos de muestra de la mesa (`pruebas/plaza/datos.json`) siguen al motor (militar 0.23.0, `VERSION_CATALOGO_TROPAS` 3): `dano` ×0,6 en las
+11 tropas con `municion`. En la partida lo trae el motor; el servidor de batallas no cambia.
+
+## [0.269.7] — 2026-12-15 · Batallas: los exploradores a caballo se ven sobre su caballo
+
+Novedades:
+- Los exploradores a caballo ya no se ven como hombres a pie: cada uno va montado en su caballo.
+- El caballo mueve las patas al trote y al galope cuando la tropa avanza o carga, y se queda quieto cuando se detiene.
+
+`figurasTropa.ts`: `CABALLERIA` mapea tropa a pelaje del caballo (por ahora `exploradores_caballo`) y `figuraMontada` arma el caballo (cuerpo de 1,6 m, el diámetro de `RADIO_MONTADO`, cuello,
+cabeza, cola y cuatro patas que cuelgan de la cadera) con el jinete encima y su lanza; `ponerPostura` recibe `paso` (fase y velocidad del soldado) y, para la montada, `aireDe` elige quieto, trote
+o galope (corte en 5 m/s). `ZANCADA` se exporta de `soldados.ts`. La infantería no cambia. Prueba: `pruebas/batallaCaballo.test.ts`.
+## [0.269.6] — 2026-12-15 · Batallas: cada proyectil cae sobre un soldado
+
+Novedades:
+- Cada piedra, flecha o jabalina sale de un tirador y cae sobre un soldado concreto; hace daño al llegar, no antes.
+- Si el soldado al que iba ya cayó, el proyectil se pierde.
+- Las casas, las empalizadas y la cerca del pueblo paran las piedras y las jabalinas; las flechas pasan por encima.
+- Los proyectiles que se ven son los de verdad: caen donde caen.
+- Con F11, la trayectoria de cada proyectil en el aire y una cruz donde cae, roja si da a alguien.
+
+Fase 3 de `docs/Batallas_Por_Individuos.md` (§7). `src/batalla/tirosDeTropa.ts` (nuevo, lo leen servidor y navegador): tenso o por alto y la
+velocidad de cada tropa de tiro. `reglas.ts`: `disparar` (cada hombre uno por `cadencia`, por turnos; a un hombre al azar con semilla; acierta con
+la probabilidad de hoy, el que falla a 1–4 m; el tenso, en el primer sólido con `tope` de `solidos.ts`) y `Batalla.vuelos` (el daño, al llegar, al
+hombre al que iba si sigue vivo). El lado, el de la escuadra que tira, como hoy. Red: `BloqueVisto.disparos`; gizmos: `vuelos`. El cliente deja
+de echar piedras a su ritmo (`piedras.ts` vuela las del servidor). `shortcut:` el bosque no para nada.
+Medido: daño a los 60 s frente a main (media de 5, moral sin romper): honderos a milicia +3 %, arqueros a milicia +7 %, arqueros a honderos
++1 % y honderos a arqueros +24 % (los proyectiles en el aire de los tiradores que caen siguen llegando). Carga 15 contra 15: 1,27 ms por paso
+frente a 1,26 de la 0.269.5 en la misma tanda.
+
+## [0.269.5] — 2026-12-15 · Batallas: la caballería forma abierta y las escuadras anchas buscan los pasos anchos
+
+Novedades:
+- Los jinetes forman más separados, con sitio para sus caballos, sin que los caballos se vean más pequeños.
+- Una escuadra ancha prefiere pasar por un hueco ancho si no le alarga mucho el camino; las pequeñas siguen por el atajo.
+
+`reglas.ts`: `colocacion` ensancha a 1,7 m (lateral y entre filas, `SEPARACION_MONTADA`) la de toda tropa con `velocidad >= 60`; llega al navegador por
+`frente`, `fondo` y `pieza`, con las que coloca (`sitiosDe`, el trazo), sin tocar la escala del modelo. `camino.ts`: `buscarCamino` toma el `ancho` (el
+frente del bloque, solo desde `paso`; los carros y los hombres siguen sin él) y encarece los pasos por celdas con menos holgura que su mitad (hasta 3 m),
+con la distancia al obstáculo calculada una vez por rejilla (`holguraDe`, dos pasadas). `PENA_ESTRECHO` (2) marcado como shortcut. Prueba nueva:
+`pruebas/batallaCaminoAncho.test.ts`.
+
+## [0.269.4] — 2026-12-15 · Batallas: la huida rodea con su escuadra
+
+Novedades:
+- El soldado que huye y se topa con una casa o una cerca la rodea por donde va su escuadra.
+
+`moverSusHombres`: huyendo, el hombre que no ve su destino rodea hasta el ancla (un A* corto), no hasta el borde del campo (un A* largo por
+hombre). La carga 15 contra 15 en la misma tanda: 2,00 a 2,08 ms frente a 2,16 a 2,21 de la fase 1 (con el PC ocupado por otros programas); los
+mismos resultados (27 escuadras en pie, 670 hombres; el 30 contra 30 de frente, 69,8 s y 31 bajas).
+
+## [0.269.3] — 2026-12-15 · Batallas: cada soldado pelea por su cuenta
+
+Novedades:
+- En el cuerpo a cuerpo solo pegan los soldados que tienen a un enemigo al alcance de su arma: de frente, la primera fila; los de atrás esperan su turno.
+- La primera fila se adelanta un poco para llegar al enemigo, y los enemigos ya no se atraviesan.
+- Cae el soldado más herido, el que estaba recibiendo los golpes.
+- Un ataque por el costado cuenta como flanco para cada soldado que lo da.
+- El empujón de la carga solo lo llevan los soldados que llegan corriendo.
+- Al huir o retirarse, cada soldado corre por su cuenta.
+- Con F11, una línea roja de cada soldado al enemigo al que pega y hasta dónde llega su arma.
+
+Fase 2 de `docs/Batallas_Por_Individuos.md` (§6). `servidor-batalla/pelea.ts` (nuevo, puro): los hombres de las escuadras con enemigos cerca, en
+cubos de 2 m; `blancoDe` (el enemigo más cercano a `combate.alcance` de borde a borde, prefiriendo el de delante; las de tiro, 1 m) y `taponar`.
+`reglas.ts`: `trabados` por hombres (`Batalla.pelea`, que se rehace al moverse los hombres o, fuera de `paso`, alguna ancla); el daño por hombre
+(`danoDeUno`, el de siempre por golpe, con el lado del que pega respecto al rumbo del que recibe y la carga si su `corrido` llega a 6 m);
+`Bloque.heridas` (quién cae: los más heridos; cuántos, `herida` como antes), `cerrarLinea` (la primera fila, hasta 4 m), la huida por hombre. Fuera
+el rectángulo del ancla como contacto (sigue para el desenganche y la moral por lados). Red: `BloqueVisto.golpean`; gizmos: `golpes` y `alcance`.
+Medido: un 30 contra 30 de milicias de frente, 69,8 s y 31 bajas (main: 65,5 s y 32); la carga 15 contra 15, +10 % de paso sobre la fase 1 en
+la misma tanda (2,14 frente a 1,94 ms, con el PC cargado), 27 escuadras en pie como en la fase 1.
+
+## [0.269.2] — 2026-12-15 · Batallas: cada soldado anda por su cuenta
+
+Novedades:
+- En las batallas, cada soldado anda por su cuenta hasta su sitio en la formación: por una puerta o una calle estrecha la escuadra ya no se pone en fila de a uno, sus hombres se apretujan, pasan y al salir vuelven a formar.
+- Los soldados ya no atraviesan casas, cercas ni empalizadas: las rodean con su forma de verdad.
+- La escuadra espera a los que se quedan atrás.
+- Al doblar una esquina, cada soldado va por su lado del camino y no todos por el mismo punto, y el que ve su sitio va derecho a él.
+- Las banderas se toman con los hombres que están dentro de su círculo.
+- F11 en la batalla enciende y apaga las ayudas de depuración: por dónde puede pasar cada soldado y adónde va.
+
+Fase 1 de `docs/Batallas_Por_Individuos.md` (el combate sigue por escuadra). `servidor-batalla/solidos.ts` (nuevo): casas, cercas, empalizadas
+y agua como cajas giradas, tramos y celdas, con un índice por cubos; `choca`, `sacar`, `despejado`. El A* del ancla, a celdas de 1 m
+(`CELDA_CAMINO`, `refinar`): todo hueco de 3 m o más queda abierto; `enRecta` recorre todas las celdas que toca el segmento (mirando cada medio
+metro se colaba por la esquina de un poste y el ancla se paraba para siempre). `servidor-batalla/hombres.ts` (nuevo): `moverHombres` (su sitio
+si lo ve; si no, el rastro del ancla por su carril, apartado a lo ancho lo que su sitio si cabe; pillado tras un muro, el A*), separación entre compañeros, nunca dentro de un sólido.
+`reglas.ts`: fuera `porElPaso`, `anchoLibre` y `estrecho`; el ancla frena por el rezago (percentil 95 de lo que les falta a sus hombres hasta
+adonde van); las bajas eligen hombre; `enCirculo` por hombres. Red: `BloqueVisto.desvios` (los hombres a más de 25 cm de su sitio, en dm);
+`Tropa` sigue al servidor (fuera su `repartir`). El corral de la aldea, por su cerca redonda (era su caja). Carga 15 contra 15 (900 hombres):
+el paso medio, de 1,0 a 1,47 ms (p95 de 3,0 a 2,7): una escuadra en campo abierto (o un hombre solo, nada entre él y su sitio) va derecha sin mirar
+sólidos (`libre`, `celdasLibres`), el empuje para tras una vuelta sin nadie que se toque, los sitios de la formación se guardan mientras no
+cambie, y el A* sin arrays ni funciones de más por celda. La mesa abre el panel de rendimiento con F10 y cuenta lo que dibuja la batalla. Gizmos en F11 (`src/batalla/gizmos.ts`): los sólidos y las celdas del A* rehechos en el
+cliente con `sueloDe` (`solidos.ts`, el mismo que usa el hilo del campo), y por escuadra ancla, ruta, rastro, rectángulo de contacto, `metas` y
+rezago con `freno`, que el servidor manda en `BloqueVisto.gizmos` solo a la conexión que los pide (`{ gizmos: true }`, `Batalla.gizmos`).
+
+## [0.269.1] — 2026-12-15 · El panel de rendimiento, en F10
+
+Novedades:
+- El panel de rendimiento se abre y se cierra con F10.
+- F3 queda libre: ya se puede asignar a otra acción de la batalla.
+
+`ui/panelRendimiento.ts` escucha F10 (con `preventDefault`, que en el navegador enfoca la barra de menús); `batalla/vista.ts` deja pasar F10 en vez de F3 al mapa. En `batalla/teclas.ts`, `RESERVADAS` cambia F3 por F10: F3 solo estaba reservada por el panel; la formación 3 la sigue trayendo de fábrica.
+
 ## [0.269.0] — 2026-12-15 · Mantenimiento del servidor: aviso y vuelta sola
 
 Novedades:

@@ -1,4 +1,4 @@
-// Panel de rendimiento del cliente (Víctor, 2026-11-05): se abre y se cierra con F3 y solo mide mientras está abierto, así que cerrado no cuesta
+// Panel de rendimiento del cliente (Víctor, 2026-11-05): se abre y se cierra con F10 y solo mide mientras está abierto, así que cerrado no cuesta
 // nada en producción. Enseña:
 //   fotograma  fps, ms por fotograma (media, p95, máximo) de los últimos segundos, medidos con requestAnimationFrame
 //   dibujo     llamadas de dibujo, triángulos, geometrías y texturas de cada vista 3D en pantalla (renderer.info, `rendimiento.ts`)
@@ -79,7 +79,7 @@ function abrir(): void {
   caja = document.createElement('aside');
   caja.className = 'rendimiento-panel';
   caja.setAttribute('role', 'status');
-  caja.innerHTML = `<div class="rendimiento-cab"><span>Rendimiento <small>F3 para cerrar</small></span><button type="button" data-rendimiento-copiar>Copiar</button></div><div class="rendimiento-cuerpo"></div>`;
+  caja.innerHTML = `<div class="rendimiento-cab"><span>Rendimiento <small>F10 para cerrar</small></span><button type="button" data-rendimiento-copiar>Copiar</button></div><div class="rendimiento-cuerpo"></div>`;
   caja.querySelector<HTMLButtonElement>('[data-rendimiento-copiar]')!.addEventListener('click', (ev) => {
     const b = ev.currentTarget as HTMLButtonElement;
     void navigator.clipboard?.writeText(JSON.stringify({ cuando: new Date().toISOString(), ...foto() }, null, 2))
@@ -108,10 +108,10 @@ export function alternarRendimiento(abrirlo = !caja): void {
   else cerrar();
 }
 
-/** Escucha F3 (una vez, al arrancar el cliente). */
+/** Escucha F10 (una vez, al arrancar el cliente). */
 export function montarPanelRendimiento(): void {
   document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'F3' || ev.repeat) return;
+    if (ev.key !== 'F10' || ev.repeat) return;
     ev.preventDefault();
     alternarRendimiento();
   });

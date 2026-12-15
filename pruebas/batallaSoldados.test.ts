@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
-import { enElCampo, hombresEn, repartir, sitios, Tropa } from '../src/batalla/soldados';
+import { empacarDesvios, enElCampo, hombresEn, posicionesDe, sitios, sitiosDe, Tropa } from '../src/batalla/soldados';
 
 const bloque = (extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id: 'b', lado: 'atacante', nombre: 'b', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'muro_escudos', heroe: false, sinFuerza: false,
@@ -28,10 +28,40 @@ describe('los soldados de un bloque', () => {
     expect(fuera('dispersa')).toBeGreaterThan(2 * fuera('linea'));
   });
 
-  test('repartir: nadie se cruza (dos soldados que se cambian de lado no se pisan el camino)', () => {
-    const de = repartir([{ x: 0, y: 0 }, { x: 1, y: 0 }], [{ x: 0, y: 5 }, { x: 1, y: 5 }]);
-    expect(de).toEqual([0, 1]);
-    expect(repartir([{ x: 1, y: 0 }, { x: 0, y: 0 }], [{ x: 0, y: 5 }, { x: 1, y: 5 }])).toEqual([1, 0]);
+  test('desvíos: ida y vuelta a 5 cm, los de menos de 25 cm no se mandan y en formación va vacío', () => {
+    const b = bloque({ x: 10, y: -4, rumbo: 0.7 }), sitiosB = posicionesDe(b);
+    expect(empacarDesvios(b, sitiosB)).toEqual([]);
+    expect(sitiosDe(b)).toHaveLength(25);
+    const hombres = sitiosB.map((p, i) => (i === 3 ? { x: p.x + 1.234, y: p.y - 0.567 } : i === 7 ? { x: p.x + 0.2, y: p.y } : p));
+    const desvios = empacarDesvios(b, hombres);
+    expect(desvios).toHaveLength(3);
+    expect(desvios[0]).toBe(3);
+    posicionesDe({ ...b, desvios }).forEach((p, i) => {
+      if (i === 7) return; // dentro de los 25 cm: se queda en su sitio
+      expect(Math.abs(p.x - hombres[i]!.x)).toBeLessThanOrEqual(0.05 + 1e-9);
+      expect(Math.abs(p.y - hombres[i]!.y)).toBeLessThanOrEqual(0.05 + 1e-9);
+    });
+  });
+
+  test('un soldado con desvío llega a la posición del servidor y los demás a sus sitios', () => {
+    const t = new Tropa(), b = bloque({ desvios: [4, 15, -20] });
+    correr(t, () => b, 5);
+    const quedan = posicionesDe(bloque()), p = quedan[4]!;
+    t.soldados.forEach((s, i) => {
+      const esperado = i === 4 ? { x: p.x + 1.5, y: p.y - 2 } : quedan[i]!;
+      expect(Math.hypot(s.x - esperado.x, s.y - esperado.y)).toBeLessThan(0.15);
+    });
+  });
+
+  test('al caer el hombre 3, el último soldado toma su sitio desde donde estaba (como `quitarHombres` del servidor) y los demás no se mueven', () => {
+    const t = new Tropa(), antes = bloque();
+    t.actualizar(antes, 0);
+    const donde = t.soldados.map((s) => ({ x: s.x, y: s.y })), hombres = posicionesDe(antes);
+    hombres[3] = hombres.pop()!;
+    const despues = bloque({ soldados: 24 });
+    t.actualizar({ ...despues, desvios: empacarDesvios(despues, hombres) }, 0);
+    expect(t.soldados).toHaveLength(24);
+    t.soldados.forEach((s, i) => expect(Math.hypot(s.x - (i === 3 ? donde[24]! : donde[i]!).x, s.y - (i === 3 ? donde[24]! : donde[i]!).y), `${i}`).toBeLessThan(1e-9));
   });
 
   test('siguen al bloque: arrancan en onda desde la primera fila y van en su sitio cuando el bloque marcha', () => {
@@ -46,12 +76,12 @@ describe('los soldados de un bloque', () => {
     for (const x of t.soldados) expect(Math.hypot(x.x - enElCampo(b, s[x.sitio]!).x, x.y - enElCampo(b, s[x.sitio]!).y)).toBeLessThan(0.3);
   });
 
-  test('al caer hombres, caen los de delante y los de atrás se adelantan andando, sin saltos', () => {
+  test('al caer hombres se quitan los de los últimos sitios y los demás siguen donde estaban, sin saltos', () => {
     const t = new Tropa();
     correr(t, () => bloque(), 0.5);
     t.actualizar(bloque({ soldados: 20 }), 1 / 60);
     expect(t.soldados).toHaveLength(20);
-    expect(new Set(t.soldados.map((s) => s.sitio)).size).toBe(20);
+    expect(t.soldados.map((s) => s.sitio)).toEqual(Array.from({ length: 20 }, (_, i) => i));
     const antes = t.soldados.map((s) => ({ ...s }));
     t.actualizar(bloque({ soldados: 20 }), 1 / 60);
     t.soldados.forEach((s, i) => expect(Math.hypot(s.x - antes[i]!.x, s.y - antes[i]!.y)).toBeLessThan(0.1));

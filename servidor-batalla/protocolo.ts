@@ -30,6 +30,13 @@ export interface BloqueVisto {
   /** El bloque mínimo de un héroe sin soldados: solo puede retirarse. */
   sinFuerza: boolean;
   soldados: number;
+  /** Los hombres a más de 0,25 m de su sitio: tríos planos `[i, dx, dy]`, en decímetros enteros respecto a su sitio, en los ejes del campo
+   * (docs/Batallas_Por_Individuos.md §5.2). Se omite si ninguno (formación en campo abierto): ahorra el campo en casi todos los pasos. */
+  desvios?: number[];
+  /** Los hombres (índices) que pegaron en el último paso (docs/Batallas_Por_Individuos.md §6.2): el cliente anima solo a esos. Se omite si ninguno. */
+  golpean?: number[];
+  /** Los proyectiles que salieron en el último paso (§7.2): del hombre `i` a `x, y`, en `vuela` s, y si dan a alguien. Se omite si ninguno. */
+  disparos?: { i: number; x: number; y: number; vuela: number; acierta: boolean }[];
   moral: number;
   estado: EstadoBloque;
   /** La tropa (para su icono y su rareza) y los hombres con los que entró. */
@@ -54,6 +61,24 @@ export interface BloqueVisto {
   guardia?: boolean;
   escaramuza?: boolean;
   sinVoluntad?: boolean;
+  /** Solo a quien pidió los gizmos (F11): cómo anda la escuadra en el servidor. */
+  gizmos?: GizmosDelBloque;
+}
+
+/** Los gizmos de una escuadra (de los dos bandos): el camino que le queda (`ruta`, también la de las enemigas), el `rastro` de su ancla, adónde fue
+ * cada hombre en el último paso (`metas`, el hombre `i` en `i`; `rastro`, si va por el rastro o por un rodeo y no a su sitio), su `rezago` (m) y
+ * su `freno` (lo que anda su ancla esperándolos, de 0,25 a 1). */
+export interface GizmosDelBloque {
+  ruta: { x: number; y: number }[];
+  rastro: { x: number; y: number }[];
+  metas: { x: number; y: number; rastro: boolean }[];
+  rezago: number;
+  freno: number;
+  /** A quién pegó cada hombre que pegó (§6.2): el hombre `i` al punto `x, y`; y hasta dónde llega su arma, de borde a borde (m). */
+  golpes: { i: number; x: number; y: number }[];
+  alcance: number;
+  /** Sus proyectiles en el aire (§7.2): de dónde a dónde, si van por alto y si dan a alguien. */
+  vuelos: { x0: number; y0: number; x: number; y: number; alto: boolean; acierta: boolean }[];
 }
 
 /** Los modos de comportamiento de una escuadra tuya: Guardia (mantiene el sitio, no persigue), Escaramuza (las de tiro se apartan del cuerpo a
@@ -196,7 +221,8 @@ export interface Orden {
 
 export type Rechazo = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena';
 
-export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden };
+/** `gizmos`: enciende o apaga los gizmos (F11) para esta conexión; de entrada, apagados. */
+export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden } | { v: number; gizmos: boolean };
 
 export type DelServidor =
   | { v: number; campo: CampoDeBatalla }

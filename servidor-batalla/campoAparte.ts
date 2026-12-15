@@ -5,24 +5,25 @@ import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { fromBinary } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
-import { ZONA } from '../src/batalla/campo/generador';
-import { estampar, SUELO, trazadoDelTicket, type Rejilla } from '../src/batalla/campo/pueblo';
+import type { Rejilla } from '../src/batalla/campo/pueblo';
+import { sueloDe, type Solidos } from './solidos';
 
 export interface CampoDelServidor {
   tipo: string;
   spawns: NonNullable<ReturnType<typeof campoDelTicket>['spawns']> | null;
   jugable: number;
-  /** Lo que no se pisa (agua honda, acantilados, y las casas, la cerca y las empalizadas de un pueblo), por celda de zonas (`SUELO`). */
+  /** Lo que no se pisa (agua honda, acantilados, y las casas, la cerca y las empalizadas de un pueblo) para el A*: celdas de `CELDA_CAMINO` m (`SUELO`). */
   noSePisa: Rejilla;
+  /** Los sólidos con su forma real, para el movimiento de cada hombre. */
+  solidos: Solidos;
 }
+
+export { CELDA_CAMINO } from './solidos';
 
 /** El campo del ticket (protobuf) tal como lo usa el servidor. */
 export function campoDelServidor(ticket: Uint8Array): CampoDelServidor {
   const t = fromBinary(BattleTicketSchema, ticket), c = campoDelTicket(t);
-  const noSePisa = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: c.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) };
-  const pueblo = c.spawns && trazadoDelTicket(t, c.spawns);
-  if (pueblo) estampar(pueblo, noSePisa);
-  return { tipo: c.informe.tipo, spawns: c.spawns ?? null, jugable: c.jugable, noSePisa };
+  return { tipo: c.informe.tipo, spawns: c.spawns ?? null, jugable: c.jugable, ...sueloDe(t, c) };
 }
 
 if (!isMainThread) parentPort!.on('message', ({ id, ticket }: { id: number; ticket: Uint8Array }) => {

@@ -3915,7 +3915,7 @@ function abrirLaBatalla(b: Batalla): void {
 }
 
 function arrancar(): void {
-  montarPanelRendimiento(); // F3: panel de rendimiento (solo mide abierto)
+  montarPanelRendimiento(); // F10: panel de rendimiento (solo mide abierto)
   // F4: órdenes de administración con otra cuenta; solo de pruebas, fuera del paquete de producción (Víctor, 2026-12-13)
   if (import.meta.env.DEV) void import('./ui/panelAdmin').then(({ montarPanelAdmin }) => montarPanelAdmin({ entrar: entrarComoAdmin, datos: datosParaAdmin }));
   window.addEventListener('hashchange', enrutar);

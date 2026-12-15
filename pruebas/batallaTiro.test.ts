@@ -1,19 +1,17 @@
-// El tiro a distancia visto desde el navegador (`src/batalla/tiro.ts`): la distancia, el abanico y el acierto, como el servidor
+// El tiro a distancia visto desde el navegador (`src/batalla/tiro.ts`): la distancia y el abanico, como el servidor
 // (`servidor-batalla/reglas.ts`).
 import { describe, expect, test, vi } from 'vitest';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
 import { distancia, enAbanico as enAbanicoDelServidor, fondo, frente, type Bloque, type Tropa } from '../servidor-batalla/reglas';
-import type { DeTiro } from '../src/batalla/tiro';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { abanico, acierto, distanciaEntre, enAbanico } = await import('../src/batalla/tiro');
+const { abanico, distanciaEntre, enAbanico } = await import('../src/batalla/tiro');
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const HONDEROS: Tropa = {
   id: 'honderos', nombre: 'Honderos', velocidad: 30, tier: 2, poderBase: 5,
   combate: { vida: 470, dano: { ...cero, contundente: 126 }, penetracion: cero, defensa: cero, alivio: cero, bloqueo: 0, cadencia: 1.8, alcance: 30, precision: 30, municion: 30 },
 };
-const TIRO: DeTiro = { alcance: 30, cadencia: 1.8, precision: 30, municion: 30 };
 
 /** El mismo bloque en el servidor y como lo ve el navegador. */
 function par(id: string, lado: 'atacante' | 'defensor', x: number, y: number, rumbo: number): [Bloque, BloqueVisto] {
@@ -51,10 +49,5 @@ describe('el tiro visto desde el navegador', () => {
       expect(enAbanico(va, { x: p.x + (cx + f.x * 5 - p.x) * 0.01, y: p.y + (cy + f.y * 5 - p.y) * 0.01 })).toBe(true);
     }
     expect(Math.max(...borde.map((p) => (p.x - cx) * f.x + (p.y - cy) * f.y))).toBeCloseTo(30, 1);
-  });
-
-  test('aciertan como en el servidor: su precisión hasta la mitad del alcance y la mitad en el máximo', () => {
-    expect(acierto(TIRO, 10)).toBeCloseTo(0.3);
-    expect(acierto(TIRO, 30)).toBeCloseTo(0.15);
   });
 });

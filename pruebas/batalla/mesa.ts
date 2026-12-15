@@ -5,11 +5,14 @@
 import { fromBinary, toBinary } from '@bufbuild/protobuf';
 import { BattleTicketSchema, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
 import { abrirBatalla } from '../../src/batalla/vista';
+import { montarPanelRendimiento } from '../../src/ui/panelRendimiento';
 import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
 import { ticketDe } from './tickets';
 
 datosDeMuestra();
+// F10, el panel de rendimiento: como en el cliente (`src/main.ts`)
+montarPanelRendimiento();
 
 const GUARDADO = 'mesa-batalla:ticket';
 const aB64 = (t: BattleTicket) => btoa(String.fromCharCode(...toBinary(BattleTicketSchema, t)));

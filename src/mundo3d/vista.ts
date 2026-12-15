@@ -133,7 +133,7 @@ export class VistaMundo3D {
   constructor(private readonly contenedor: HTMLElement, private readonly o: OpcionesVista) {
     this.sinNiebla = o.sinNiebla ?? false;
     this.renderer = new THREE.WebGLRenderer({ canvas: this.lienzo, antialias: true });
-    registrarRenderer('mundo', this.renderer); // para el panel de rendimiento (F3)
+    registrarRenderer('mundo', this.renderer); // para el panel de rendimiento (F10)
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // en una pantalla retina, 2 sombrearía cada píxel cuatro veces
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;

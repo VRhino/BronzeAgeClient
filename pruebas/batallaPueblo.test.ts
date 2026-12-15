@@ -1,11 +1,14 @@
 // El pueblo en el campo de batalla (`src/batalla/campo/pueblo.ts`) y la búsqueda de camino (`servidor-batalla/camino.ts`): el trazado sale igual
-// del mismo pueblo, deja libres las entradas, y los bloques rodean las casas, pasan por la entrada de la cerca y no atraviesan lo que no se pisa.
+// del mismo pueblo, deja libres las entradas, y los bloques rodean las casas, pasan por la entrada de la cerca y no atraviesan lo que no se pisa;
+// por una calle estrecha pasan sus hombres apretujados, sin cambiar de columnas.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { estampar, PUEBLO, SUELO, trazadoDelPueblo, type Rejilla } from '../src/batalla/campo/pueblo';
 import { buscarCamino, enRecta, sueloEn } from '../servidor-batalla/camino';
-import { frente, paso, pisable, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { RADIO_A_PIE } from '../servidor-batalla/hombres';
+import { paso, pisable, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { choca, solidosDe } from '../servidor-batalla/solidos';
 
 const LADO = 2000, CELDA = 4, N = LADO / CELDA;
 const rejilla = (): Rejilla => ({ lado: LADO, celda: CELDA, n: N, celdas: new Uint8Array(N * N) });
@@ -115,24 +118,20 @@ describe('los bloques en el pueblo', () => {
     expect(k).toBeGreaterThan(100);
   });
 
-  test('una escuadra en línea pasa en columna por una calle estrecha, sin pisar las casas, y sale con su frente', () => {
-    // un muro de casas en x = 0 con una calle de dos celdas (8 m) en medio
+  test('una escuadra en línea pasa por una calle más estrecha que su frente sin cambiar de columnas: sus hombres se apretujan sin pisar las casas', () => {
+    // un muro de casas en x = 0 con una calle de dos celdas (8 m) en medio; la escuadra, de 20 de frente (21 m)
     const muro = rejilla(), i0 = N / 2;
     for (let j = 0; j < N; j++) if (j < N / 2 - 1 || j > N / 2) muro.celdas[j * N + i0] = SUELO.noSePisa;
-    const b = { ...bloque(-30, 2, { x: 30, y: 2 }), soldados: 60, iniciales: 60, columnas: 20 }, bt = { ...batalla(b), noSePisa: muro };
-    let menos = b.columnas;
+    const b = { ...bloque(-30, 2, { x: 30, y: 2 }), soldados: 60, iniciales: 60, columnas: 20 }, s = solidosDe(null, muro), bt = { ...batalla(b), noSePisa: muro, solidos: s };
     for (let k = 0; k < 400 && 'mover' in b.orden; k++) {
       paso(bt);
-      menos = Math.min(menos, b.columnas);
-      // las puntas del frente, de través a su marcha (hacia +x), no pisan las casas
-      for (const s of [-1, 1]) expect(pisable(bt, { x: b.x, y: b.y + (s * frente(b)) / 2 }), `${b.x} ${b.columnas}`).toBe(true);
+      expect(b.columnas).toBe(20);
+      expect(b.hombres!.filter((h) => choca(s, h, RADIO_A_PIE))).toEqual([]);
     }
     expect('mover' in b.orden).toBe(false);
-    expect(menos).toBeLessThanOrEqual(8);
-    expect([b.columnas, b.estrecho, b.formacion, b.cambiando ?? 0]).toEqual([20, undefined, 'linea', 0]);
-    // y si se para justo a la salida, también abre el frente
-    const c = { ...bloque(-30, 2, { x: 6, y: 2 }), soldados: 60, iniciales: 60, columnas: 20 }, ct = { ...batalla(c), noSePisa: muro };
-    for (let k = 0; k < 400 && 'mover' in c.orden; k++) paso(ct);
-    expect([Math.round(c.x), c.columnas, c.estrecho]).toEqual([6, 20, undefined]);
+    expect([Math.round(b.x), b.formacion, b.cambiando ?? 0]).toEqual([30, 'linea', 0]);
+    // y sus hombres, todos al otro lado
+    for (let k = 0; k < 40; k++) paso(bt);
+    expect(b.hombres!.every((h) => h.x > 5)).toBe(true);
   });
 });

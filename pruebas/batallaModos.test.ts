@@ -159,7 +159,7 @@ describe('Alt+clic derecho: las de tiro van al cuerpo a cuerpo en vez de tirar',
     ordenar(tiro, 'ana', 'h', { atacar: 'd', correr: true });
     correr(cuerpo, 15);
     correr(tiro, 15);
-    expect(distancia(cuerpo.bloques[0]!, cuerpo.bloques[1]!)).toBeLessThanOrEqual(REGLAS.contacto);
+    expect(trabados(cuerpo, cuerpo.bloques[0]!).length).toBe(1);
     expect(tiros(cuerpo.bloques[0]!)).toBe(30);
     expect(distancia(tiro.bloques[0]!, tiro.bloques[1]!)).toBeGreaterThan(REGLAS.contacto + 5);
     expect(tiros(tiro.bloques[0]!)).toBeLessThan(30);

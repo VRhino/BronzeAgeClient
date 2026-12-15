@@ -27,12 +27,14 @@ import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './desp
 import { hombresEn, Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
-import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
+import { abanico, deTiro, distanciaEntre, enAbanico } from './tiro';
 import { Piedras } from './piedras';
+import { tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
+import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
 import '../estilos/batalla.css';
 import '../estilos/batallaTab.css';
@@ -231,11 +233,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
   vista.escena.add(tropel.grupo);
-  /** El tiro a distancia (`tiro.ts`; a quién dispara cada bloque y sus piedras los manda el servidor): las piedras que vuelan, en qué vuelta
-   * de su honda va cada hondero y el abanico de tiro de cada bloque de tiro elegido. */
+  /** El tiro a distancia (`tiro.ts`; a quién dispara cada bloque y sus piedras los manda el servidor): los proyectiles que vuelan (`lanzarDisparos`)
+   * y el abanico de tiro de cada bloque de tiro elegido. */
   const piedras = new Piedras();
   vista.escena.add(piedras.grupo);
-  const vuelta = new WeakMap<Soldado, number>();
   /** Bajo cada soldado de los bloques elegidos, un círculo blanco pequeño (Víctor, 2026-12-14). */
   const MAX_CIRCULOS = 1024;
   const circulos = new THREE.InstancedMesh(new THREE.RingGeometry(0.28, 0.4, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, color: 0xffffff, transparent: true, opacity: 0.85 }), MAX_CIRCULOS);
@@ -272,7 +273,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ws = new WebSocket(`${op.url}/batalla/${op.battleId}`);
     // los mensajes largos llegan comprimidos (deflate-raw) y en binario; se abren en orden, uno detrás de otro
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => mandar({ entrar: { token: op.token } });
+    ws.onopen = () => {
+      mandar({ entrar: { token: op.token } });
+      // los gizmos son de la conexión: al volver, se piden otra vez
+      if (gizmos?.grupo.visible) mandar({ gizmos: true });
+    };
     if (fallos) espera = window.setTimeout(() => ws.close(), ENTRE_REINTENTOS_MS);
     ws.onclose = () => {
       clearTimeout(espera);
@@ -311,7 +316,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       minimapa.orientar(p, m.campo.spawns[m.campo.lado === 'atacante' ? 'defensor' : 'atacante']);
       minimapa.miLado = m.campo.lado;
     }
-    else if ('paso' in m) paso = m.paso;
+    else if ('paso' in m) {
+      paso = m.paso;
+      lanzarDisparos(m.paso.bloques);
+      if (gizmos?.grupo.visible) gizmos.pintarEscuadras(m.paso.bloques);
+    }
     else if ('fin' in m) acabar(m.fin);
     else if ('respuesta' in m && 'rechazo' in m.respuesta) aviso(RECHAZO[m.respuesta.rechazo]);
     else if ('error' in m) aviso(m.error);
@@ -352,6 +361,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         else siguiendo = [];
       }
       const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
+      if (gizmos?.grupo.visible) gizmos.celdasCerca(mira);
       minimapa.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
       if (tabAbierto) grande?.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
     }
@@ -592,9 +602,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let suministros: SuministroVisto[] = [], banderas: BanderaVisto[] = [];
   const mastiles = new Map<string, { aro: THREE.Mesh; pano: THREE.Mesh }>();
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
-  // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí
+  /** Los gizmos (F11, `gizmos.ts`): se crean la primera vez que se encienden. */
+  let gizmos: Gizmos | null = null;
+  const alternarGizmos = () => {
+    if (!gizmos) vista.escena.add((gizmos = new Gizmos(campo, op.ticket)).grupo);
+    else gizmos.grupo.visible = !gizmos.grupo.visible;
+    mandar({ gizmos: gizmos.grupo.visible });
+    if (gizmos.grupo.visible && paso) gizmos.pintarEscuadras(paso.bloques);
+    avisar(gizmos.grupo.visible ? 'Gizmos encendidos' : 'Gizmos apagados');
+  };
+  // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F10, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
-    if (e.key !== 'F3') e.stopImmediatePropagation();
+    if (e.key !== 'F10') e.stopImmediatePropagation();
     if (e.key === 'Alt') e.preventDefault(); // Alt+clic derecho manda al cuerpo a cuerpo: que al soltarla no salte el menú del navegador
     // con el panel de teclas abierto: la tecla que espera una acción es suya; Esc o la tecla del panel lo cierran; las demás no mandan nada
     if (panelAbierto) {
@@ -616,11 +635,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     const a = accionDe(teclas, e);
     if (!a) return;
-    e.preventDefault(); // Tab, Intro o Espacio con el foco en un botón lo pulsarían
+    e.preventDefault(); // Tab, Intro o Espacio con el foco en un botón lo pulsarían; F11, pantalla completa
     // Alto, Retirada y A la carrera, solo en combate
     const enCombate = paso?.fase === 'en_curso';
     if (a === 'mapa' && !e.repeat) abrirTab(!tabAbierto);
     if (a === 'teclas' && !e.repeat) abrirPanel(true);
+    if (a === 'gizmos' && !e.repeat) alternarGizmos();
     if (a === 'quitar') poner([]);
     if (a === 'todas' && paso && info) poner(todas(paso.bloques, info.tuyos));
     if (a === 'lineas') espacio = true;
@@ -859,13 +879,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, alturaDelCampo(campo, s.x, s.y) + 0.05, s.y));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
-        // el hondero que dispara voltea la honda (cada uno a su ritmo) y suelta una piedra en cada vuelta de su cadencia
-        ponerPostura(g, b.tropaId, rodilla, b.hace === 'combate' && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, blanco ? t * 12 + s.fase * 4 : null);
-        if (tiro && blanco) {
-          const n = Math.floor(t / tiro.cadencia + s.fase / Math.PI), antes = vuelta.get(s);
-          vuelta.set(s, n);
-          if (antes !== undefined && n !== antes) lanzarPiedra(s, b, blanco, tiro);
-        } else vuelta.delete(s);
+        // el hondero que dispara voltea la honda (cada uno a su ritmo); sus piedras las suelta el servidor (`lanzarDisparos`)
+        // solo pegan los que tienen a un enemigo al alcance (el servidor dice cuáles, docs/Batallas_Por_Individuos.md §6.2)
+        ponerPostura(g, b.tropaId, rodilla, b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, blanco ? t * 12 + s.fase * 4 : null, s);
         figuras.push(g);
       });
     }
@@ -875,19 +891,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     piedras.actualizar(dt);
   }
 
-  /** Una piedra del hondero `s` del bloque `b` a `blanco`: la que acierta (tantas como en el servidor, por precisión y distancia) cae en uno
-   * de sus hombres; la que falla, en el suelo a su alrededor. */
-  function lanzarPiedra(s: Soldado, b: BloqueVisto, blanco: BloqueVisto, tiro: DeTiro): void {
-    const desde = new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y);
-    const suyos = tropas.get(blanco.id)?.soldados ?? [];
-    if (suyos.length && Math.random() < acierto(tiro, distanciaEntre(b, blanco))) {
-      const v = suyos[Math.floor(Math.random() * suyos.length)]!;
-      piedras.lanzar(desde, new THREE.Vector3(v.x, alturaDelCampo(campo, v.x, v.y) + 1.2, v.y), false);
-      return;
+  /** Los proyectiles que salieron en el último paso (docs/Batallas_Por_Individuos.md §7.2): cada uno de la mano de su tirador (el soldado de
+   * su sitio) adonde dice el servidor y en lo que tarda; el que da, a la altura del pecho; el que no, al suelo con su polvo. */
+  function lanzarDisparos(bloques: BloqueVisto[]): void {
+    for (const b of bloques) {
+      if (!b.disparos) continue;
+      const suyos = tropas.get(b.id)?.soldados ?? [], alto = tiroDe(b.tropaId).forma === 'alto';
+      for (const d of b.disparos) {
+        const s = suyos.find((x) => x.sitio === d.i);
+        if (!s) continue;
+        piedras.lanzar(new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), new THREE.Vector3(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, alto, !d.acierta);
+      }
     }
-    const a = Math.random() * 2 * Math.PI, r = Math.max(blanco.frente, blanco.fondo) / 2 + 1 + Math.random() * 4;
-    const x = blanco.x + Math.cos(a) * r, y = blanco.y + Math.sin(a) * r;
-    piedras.lanzar(desde, new THREE.Vector3(x, alturaDelCampo(campo, x, y), y), true);
   }
 
   /** El abanico de tiro de cada bloque de tiro elegido (Víctor, 2026-12-14: como en otros juegos de estrategia, relleno tenue y borde

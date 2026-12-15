@@ -1,7 +1,7 @@
 // Los soldados de un bloque en la vista de la batalla, cada uno por su cuenta (docs/Analisis_Batallas_Bandidos.md §4.4), con el patrón de
 // Conquest (`Conquest_prototype/Docs/Design/Movimiento_Formaciones.md` §2 y §11): cada soldado tiene un sitio en la formación, relativo al
-// bloque y con un pequeño desvío fijo, y lo persigue andando; arrancan en onda desde la primera fila y, al cambiar la formación o caer
-// hombres, cada uno toma el sitio libre más cercano sin cruzarse con otro. Solo es lo que se ve: el que lucha es el bloque del servidor.
+// bloque y con un pequeño desvío fijo, y lo persigue andando; arrancan en onda desde la primera fila. El soldado `i` es el hombre `i`
+// del servidor: persigue su sitio más el desvío que el servidor le manda (`BloqueVisto.desvios`). Solo es lo que se ve: el que lucha es el bloque del servidor.
 // Puro (sin three): `vista.ts` lo pinta.
 import type { BloqueVisto } from '../../servidor-batalla/protocolo';
 import { formaDe, type FormaDeTropa } from './formasDeTropa';
@@ -34,7 +34,7 @@ const ANDAR = 1.4; // m/s: el paso de un soldado con el bloque quieto (rehacer l
 const TOPE = 1.25; // sobre la velocidad del bloque, para alcanzar su sitio (k_rec)
 const ONDA_FILA_S = 0.08, ONDA_AZAR_S = 0.1; // el arranque por filas (L-4)
 const GIRO = 6; // rad/s
-const ZANCADA = 1.4; // m por ciclo de vaivén
+export const ZANCADA = 1.4; // m por ciclo de vaivén
 
 /** Un número de 0 a 1 fijo para cada (semilla, i, k). */
 function azar(semilla: string, i: number, k: number): number {
@@ -62,7 +62,7 @@ const DESVIO: Record<string, { radio: number }> = {
  * corrida. */
 export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string, forma: FormaDeTropa | null = null): Sitio[] {
   if (forma) {
-    // las suyas, o menos si el servidor la estrecha (en columna por un paso): si no, se pinta en corro donde el servidor tiene una fila larga
+    // las suyas, o menos si un trazo la estrecha: si no, se pinta en corro donde el servidor tiene una fila larga
     columnas = Math.max(1, Math.min(columnas, Math.ceil(forma.columnas(n))));
     frente = columnas * forma.lateral;
     fondo = Math.ceil(n / columnas) * forma.filas;
@@ -104,28 +104,33 @@ export function hombresEn(b: BloqueVisto, en: { x: number; y: number; rumbo: num
   return sitios(b.formacion, b.soldados, columnas, frente, fondo, b.id, formaDe(b.tropaId, b.formacion)).map((s) => enElCampo(en, s));
 }
 
-/** Reparte los sitios entre los soldados: cada uno, el libre más cercano (voraz, como Conquest L-2), y luego cambia sitios por parejas mientras
- * eso acorte lo que andan; dos caminos rectos que se cruzan siempre se acortan al cambiar, así que no queda ninguno cruzado. */
-export function repartir(soldados: { x: number; y: number }[], destinos: { x: number; y: number }[]): number[] {
-  const n = soldados.length, de = new Array<number>(n).fill(-1), libre = destinos.map(() => true);
-  const dist = (u: number, k: number) => Math.hypot(soldados[u]!.x - destinos[k]!.x, soldados[u]!.y - destinos[k]!.y);
-  for (let vuelta = 0; vuelta < Math.min(n, destinos.length); vuelta++) {
-    let mejor = Infinity, u0 = -1, k0 = -1;
-    for (let u = 0; u < n; u++) if (de[u] === -1) for (let k = 0; k < destinos.length; k++) if (libre[k] && dist(u, k) < mejor) [mejor, u0, k0] = [dist(u, k), u, k];
-    de[u0] = k0;
-    libre[k0] = false;
+/** Lo que hace falta de un bloque para saber sus sitios (y los desvíos de sus hombres). */
+type DeSitios = Pick<BloqueVisto, 'id' | 'tropaId' | 'formacion' | 'soldados' | 'columnas' | 'frente' | 'fondo'>;
+
+/** Los sitios de `b`: los mismos en el servidor y en el cliente (misma función, misma semilla `b.id`). */
+export const sitiosDe = (b: DeSitios): Sitio[] => sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id, formaDe(b.tropaId, b.formacion));
+
+const DESVIO_MIN = 0.25; // m: a menos de esto de su sitio, el hombre no se manda
+
+/** `BloqueVisto.desvios` de los `hombres` de `b` (el hombre `i`, al sitio `i`): tríos `[i, dx, dy]` de los que están a más de 0,25 m de su
+ * sitio, en decímetros enteros respecto a él, en los ejes del campo. Vacío si ninguno. */
+export function empacarDesvios(b: DeSitios & { x: number; y: number; rumbo: number }, hombres: { x: number; y: number }[]): number[] {
+  const r: number[] = [], ss = sitiosDe(b);
+  hombres.forEach((h, i) => {
+    const p = enElCampo(b, ss[i]!), dx = h.x - p.x, dy = h.y - p.y;
+    if (Math.hypot(dx, dy) > DESVIO_MIN) r.push(i, Math.round(dx * 10), Math.round(dy * 10));
+  });
+  return r;
+}
+
+/** Dónde dice el servidor que está cada hombre de `b`: su sitio más su desvío si lo tiene. */
+export function posicionesDe(b: DeSitios & { x: number; y: number; rumbo: number; desvios?: number[] }, ss: Sitio[] = sitiosDe(b)): { x: number; y: number }[] {
+  const r = ss.map((s) => enElCampo(b, s)), d = b.desvios ?? [];
+  for (let k = 0; k + 2 < d.length; k += 3) {
+    const h = r[d[k]!];
+    if (h) [h.x, h.y] = [h.x + d[k + 1]! / 10, h.y + d[k + 2]! / 10];
   }
-  for (let cambio = true; cambio; ) {
-    cambio = false;
-    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
-      if (de[a]! < 0 || de[b]! < 0) continue;
-      if (dist(a, de[b]!) + dist(b, de[a]!) < dist(a, de[a]!) + dist(b, de[b]!) - 0.001) {
-        [de[a], de[b]] = [de[b]!, de[a]!];
-        cambio = true;
-      }
-    }
-  }
-  return de;
+  return r;
 }
 
 /** Los soldados de un bloque, de un cuadro al siguiente. */
@@ -152,8 +157,9 @@ export class Tropa {
     const vb = Math.hypot(this.v.x, this.v.y), tope = TOPE * Math.max(vb, ANDAR);
     if (this.quieto && vb > 0.05) for (const s of this.soldados) s.espera = this.sitios[s.sitio]!.fila * ONDA_FILA_S + azar(b.id, s.sitio, 4) * ONDA_AZAR_S;
     this.quieto = vb < 0.05;
+    const destinos = posicionesDe(b, this.sitios);
     for (const s of this.soldados) {
-      const sitio = this.sitios[s.sitio]!, p = enElCampo(b, sitio);
+      const p = destinos[s.sitio]!;
       const ex = p.x + this.v.x * ADELANTO_S - s.x, ey = p.y + this.v.y * ADELANTO_S - s.y, e = Math.hypot(ex, ey);
       const lejos = Math.hypot(p.x - s.x, p.y - s.y);
       let v = 0;
@@ -179,19 +185,21 @@ export class Tropa {
     return this.sitios[s.sitio]?.fila ?? 0;
   }
 
-  /** Los sitios nuevos y quién va a cuál: los que caen son los de delante (es donde se lucha) y los demás se reparten los sitios. */
+  /** Los sitios nuevos. El soldado `i` es el hombre `i` del servidor (el sitio `i`). Al caer el hombre `k`, el servidor pone en su sitio al último
+   * (`quitarHombres` de `reglas.ts`): aquí se quitan los últimos soldados y el que el servidor tiene donde estaba uno de ellos toma su sitio. */
   private rehacer(b: BloqueVisto, clave: string): void {
     this.clave = clave;
-    this.sitios = sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id, formaDe(b.tropaId, b.formacion));
-    if (this.soldados.length === 0) {
-      this.soldados = this.sitios.map((sitio, i) => {
-        const p = enElCampo(b, sitio);
-        return { x: p.x, y: p.y, rumbo: b.rumbo, sitio: i, espera: 0, fase: azar(b.id, i, 5) * Math.PI, velocidad: 0, alto: 0, balanceo: 0 };
-      });
-      return;
+    this.sitios = sitiosDe(b);
+    const quitados = this.soldados.splice(b.soldados), donde = quitados.length ? posicionesDe(b, this.sitios) : [];
+    for (const s of quitados.length ? this.soldados : []) {
+      const p = donde[s.sitio]!, d = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y);
+      const q = quitados.reduce((m, x) => (d(x) < d(m) ? x : m));
+      // el servidor tiene al hombre `s.sitio` donde estaba un quitado: ese es el que sigue vivo
+      if (d(q) < d(s)) [s.x, s.y, s.rumbo, s.fase] = [q.x, q.y, q.rumbo, q.fase];
     }
-    if (this.soldados.length > b.soldados) this.soldados = [...this.soldados].sort((p, q) => q.sitio - p.sitio).slice(0, b.soldados);
-    const de = repartir(this.soldados, this.sitios.map((s) => enElCampo(b, s)));
-    this.soldados.forEach((s, u) => (s.sitio = de[u]!));
+    for (let i = this.soldados.length; i < b.soldados; i++) {
+      const p = enElCampo(b, this.sitios[i]!);
+      this.soldados.push({ x: p.x, y: p.y, rumbo: b.rumbo, sitio: i, espera: 0, fase: azar(b.id, i, 5) * Math.PI, velocidad: 0, alto: 0, balanceo: 0 });
+    }
   }
 }

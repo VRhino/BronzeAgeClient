@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { piezaDeVisto, sitiosDeMover } from '../src/batalla/trazo';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
-import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, final, fondo, formar, frente, ladoTocado, MAX_COLA, meterEnZona, ordenar, paso, pieza, queHace, REGLAS, rutaDe, trabados, trazoValido, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
+import { pisable, aciertoDeTiro, combatientes, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, final, fondo, formar, frente, ladoTocado, MAX_COLA, meterEnZona, ordenar, paso, pieza, queHace, REGLAS, rutaDe, trabados, trazoValido, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 // ids de prueba: sin formas propias (`src/batalla/formasDeTropa.ts`), para probar las de cada formación; las propias, en su prueba
@@ -95,8 +95,8 @@ describe('las reglas de la batalla', () => {
     b.suministros = [s];
     correr(b, 15);
     expect([s.tomando, Math.round(s.progreso)]).toEqual(['defensor', 50]);
-    d.x = 5;
-    a.x = 10; // los dos dentro: disputado, y el dueño dentro lo devuelve a 0
+    d.x = -10;
+    a.x = 10; // los dos dentro (sin tocarse: encima, sus hombres pelearían todos con todos): disputado, y el dueño dentro lo devuelve a 0
     correr(b, 10);
     expect([s.disputado, s.progreso]).toEqual([true, 0]);
     a.x = 90;
@@ -216,13 +216,17 @@ describe('las reglas de la batalla', () => {
     let antes = vida();
     paso(b);
     const primero = antes - vida();
-    const deFrente = danoCuerpoACuerpo(d, { ...a, desengancha: 0 }, 0.25);
-    expect(primero).toBeCloseTo(2 * deFrente / (1 - MILICIA.combate.bloqueo / (MILICIA.combate.bloqueo + 500)), 5); // ×2 y sin bloqueo
+    // por cada hombre que le pega, lo de uno de los `combatientes` de frente, ×2 y sin bloqueo
+    const deFrente = danoCuerpoACuerpo(d, { ...a, desengancha: 0 }, 0.25) / combatientes(d, a);
+    expect(d.golpean!.length).toBeGreaterThan(0);
+    expect(primero).toBeCloseTo(d.golpean!.length * 2 * deFrente / (1 - MILICIA.combate.bloqueo / (MILICIA.combate.bloqueo + 500)), 5);
     correr(b, 1.5);
     expect(distancia(a, d)).toBeGreaterThan(1);
     antes = vida();
+    const desenganche = danoCuerpoACuerpo(d, a, 0.25);
     paso(b);
     expect(vida()).toBeLessThan(antes); // ya despegado, le siguen dando
+    expect(antes - vida()).toBeLessThanOrEqual(desenganche + 1e-6); // hombre a hombre o por el desenganche, no las dos cosas
     correr(b, 2);
     antes = vida();
     correr(b, 2);
@@ -244,14 +248,14 @@ describe('las reglas de la batalla', () => {
     expect(ordenar(b, 'ana', 'a', { quieto: true })).toBe('huyendo');
   });
 
-  test('contacto: el que se mueve se para a 1 m del enemigo y los dos quedan trabados', () => {
+  test('contacto: el que se mueve se para con sus primeros hombres al alcance del enemigo (2 m) y los dos quedan trabados', () => {
     const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 40, 0, Math.PI, { mando: { ia: 'defensor' }, moral: 100 });
     const b = batalla(a, d);
     ordenar(b, 'ana', 'a', { mover: { x: 60, y: 0 } });
     // el defensor no se mueve si no lo atacan desde lejos: se le quita el radio dejándolo con una orden de alto
     d.orden = { mover: { x: 40, y: 0 } };
     correr(b, 30);
-    expect(distancia(a, d)).toBeLessThanOrEqual(1);
+    expect(distancia(a, d)).toBeLessThanOrEqual(MILICIA.combate.alcance);
     expect(a.x).toBeLessThan(40);
     expect(trabados(b, a).map((e) => e.id)).toEqual(['d']);
   });
@@ -287,15 +291,18 @@ describe('las reglas de la batalla', () => {
     const h = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS, mando: { humano: 'ana' } });
     const lejos = (dist: number) => bloque('d', 'defensor', fondo(h) / 2 + dist + fondo(h) / 2, 0, Math.PI, { mando: { humano: 'beto' } });
     const vida = (x: Bloque) => x.soldados * MILICIA.combate.vida - x.herida;
-    // a 15 m (la mitad del alcance): 25 hombres × 0,25 s / 1,5 × 30 % × 126 de frente
+    // a 15 m (la mitad del alcance): las piedras tardan en llegar (15 m a 28 m/s); en 20 s, de media 25 hombres × 20 s / 1,5 × 30 % × 126
+    // de frente (§7.1: cada piedra a un hombre, acierta con esa probabilidad)
     let d = lejos(15), b = batalla(h, d);
     paso(b);
-    expect(25 * 800 - vida(d)).toBeCloseTo((25 * 0.25 / 1.5) * 0.3 * 126, 5);
+    expect(vida(d)).toBe(25 * 800);
     expect(h.tiros).toBeCloseTo(30 - 0.25 / 1.5, 5);
+    for (let k = 1; k < 80; k++) paso(b);
+    expect(Math.abs((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126) - 1)).toBeLessThan(0.15);
     // a 30 m, la mitad; a 31, nada
     const h2 = { ...h, tiros: undefined }; d = lejos(30); b = batalla(h2, d);
-    paso(b);
-    expect(25 * 800 - vida(d)).toBeCloseTo((25 * 0.25 / 1.5) * 0.3 * 126 * 0.5, 5);
+    for (let k = 0; k < 80; k++) paso(b);
+    expect(Math.abs((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126 * 0.5) - 1)).toBeLessThan(0.15);
     d = lejos(31); b = batalla({ ...h, tiros: undefined }, d);
     paso(b);
     expect(vida(d)).toBe(25 * 800);
@@ -341,7 +348,7 @@ describe('las reglas de la batalla', () => {
     expect(recibe('dispersa')).toBeCloseTo(0.7, 5);
     expect(recibe('linea', { cambiando: 1 })).toBeCloseTo(1.25, 5);
     const honderos = bloque('h', 'defensor', 15, 0, Math.PI, { tropa: HONDEROS });
-    const tiro = (f: string) => danoDeTiro(honderos, { ...bloque('t', 'atacante', 0, 0, 0), formacion: f }, 1);
+    const tiro = (f: string) => aciertoDeTiro(honderos, { ...bloque('t', 'atacante', 0, 0, 0), formacion: f });
     expect(tiro('testudo') / tiro('linea')).toBeCloseTo(0.2, 5);
     expect(tiro('dispersa') / tiro('linea')).toBeCloseTo(0.5, 5);
   });

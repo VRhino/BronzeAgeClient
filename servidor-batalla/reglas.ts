@@ -4,11 +4,16 @@
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
+import { ARCO_ALTO, tiroDe } from '../src/batalla/tirosDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
+import { enElCampo, sitiosDe } from '../src/batalla/soldados';
 import { buscarCamino, enRecta } from './camino';
+import { moverHombres, RADIO_A_PIE, RADIO_MONTADO, type Hombre, type Meta } from './hombres';
 import { pensarIa } from './ia';
 import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
+import { blancoDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
+import { celdasLibres, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
 export interface PorTipo {
   perforante: number;
@@ -67,8 +72,6 @@ export interface Bloque {
   permitidas: string[];
   /** Los segundos que le quedan de cambiar de formación: recibe un 25 % más de daño. */
   cambiando?: number;
-  /** Pasando en columna por un paso más estrecho que su frente: las columnas que recupera al salir. */
-  estrecho?: number;
   soldados: number;
   iniciales: number;
   /** El daño recibido que aún no llega a una baja. */
@@ -118,6 +121,65 @@ export interface Bloque {
   abatidos?: number;
   /** El camino que lleva (`haciaPorCamino`). */
   ruta?: Ruta;
+  /** Sus hombres (docs/Batallas_Por_Individuos.md §5): el hombre `i` va al sitio `i` de `sitiosDe`. Sin ellos, cada uno está en su sitio: se
+   * crean ahí en su primer paso (al empezar la batalla o al unirse la escuadra). */
+  hombres?: Hombre[];
+  /** Por dónde pasó el ancla, un punto por metro, del más viejo al más nuevo (donde está ahora): sus hombres lo siguen para rodear lo que no se pisa. */
+  rastro?: P[];
+  /** El rezago de sus hombres en el último paso (m, `moverHombres`): el ancla frena para esperarlos (`freno`). */
+  rezago?: number;
+  /** Adónde fue cada hombre en el último paso; solo con `Batalla.gizmos`. */
+  metas?: Meta[];
+  /** El daño que lleva cada hombre (§6), en paralelo a `hombres`: quién cae. Cuántos caen lo sigue diciendo `herida`, la de la escuadra. */
+  heridas?: number[];
+  /** Lo que anduvo cada hombre en la ventana de la carga (m, con olvido): el bonus de carga, para los que llegan corriendo. */
+  corrido?: number[];
+  /** El hombre al que va el tiro enemigo hasta que caiga (al azar con semilla). */
+  diana?: number;
+  /** Los hombres que pegaron en el último paso (§6.2). */
+  golpean?: number[];
+  /** Y adónde (el hombre al que pegan); solo con `Batalla.gizmos`. */
+  golpes?: { i: number; x: number; y: number }[];
+  /** El tiro (§7.1): los proyectiles que salen en este paso (el hombre `i`, dónde caen, cuánto vuelan en s y si dan a alguien)… */
+  disparos?: Disparo[];
+  /** …lo que va quedando de un disparo (cada hombre, uno por `cadencia`) y el hombre al que le toca el siguiente. */
+  recarga?: number;
+  turno?: number;
+}
+
+/** Un proyectil que sale (§7.1). */
+export interface Disparo {
+  i: number;
+  x: number;
+  y: number;
+  vuela: number;
+  acierta: boolean;
+}
+
+/** Un proyectil en el aire (§7.1): de `de` al hombre `hombre` de `a` (si acierta: si no, al suelo o a lo que lo paró), con el daño que
+ * hará si llega a él vivo, y a qué segundo de la batalla llega. */
+export interface Vuelo {
+  de: Bloque;
+  a: Bloque;
+  hombre: P | null;
+  j: number;
+  dano: number;
+  llega: number;
+  desde: P;
+  hasta: P;
+  alto: boolean;
+}
+
+/** Quién pega a quién en este paso (§6): el enemigo al que pega cada hombre de cada escuadra en campo, y con qué escuadras está trabada. */
+interface Pelea {
+  /** Con qué anclas se hizo (`firma`): si se movió alguna fuera de `paso` (las pruebas), se rehace. Dentro de `paso` vale la del principio
+   * del paso hasta que se mueven los hombres (`fija`): si no, se rehacía al andar cada ancla. */
+  firma: number;
+  fija?: boolean;
+  vecinos: Vecinos;
+  bloques: Bloque[];
+  blancos: Map<Bloque, ({ b: Bloque; i: number } | null)[]>;
+  trabas: Map<Bloque, Set<Bloque>>;
 }
 
 /** El camino de un bloque o un carro hacia `hacia`: los puntos que le quedan, sin el último (el destino, que puede moverse); `nuevo`, si se buscó en este paso. */
@@ -129,6 +191,8 @@ export interface Ruta {
 
 export interface Batalla {
   bloques: Bloque[];
+  /** Algún jugador pidió los gizmos (F11): se anota adónde va cada hombre (`Bloque.metas`). */
+  gizmos?: boolean;
   /** Segundos de combate. */
   t: number;
   /** El lado del área jugable (m) y la duración máxima (s). */
@@ -139,6 +203,8 @@ export interface Batalla {
   /** Lo que no se pisa (§3.1): el agua honda, el acantilado y las casas del campo del servidor, por celdas de `celda` m desde la esquina (−lado/2,
    * −lado/2): `SUELO` (1, no se pisa). Sin rejilla, todo se pisa. */
   noSePisa?: Rejilla;
+  /** Los sólidos con su forma real (`solidos.ts`), que no atraviesa ningún hombre. Sin ellos, nada los para. */
+  solidos?: Solidos;
   /** Los puntos de suministro (como los de Conquest): curan los heridos y reponen la munición de los bloques de su dueño, y se conquistan. */
   suministros?: Suministro[];
   /** Las banderas de los tipos de batalla que las tienen (`banderas.ts`): no reponen nada; tomar la base enemiga gana la batalla. */
@@ -152,6 +218,10 @@ export interface Batalla {
   saqueo?: boolean;
   /** Los segundos que faltan para que la IA vuelva a decidir (`ia.ts`). */
   iaEn?: number;
+  /** Quién pega a quién con los hombres donde están ahora (`pelea`); se tira al moverse o caer alguno. */
+  pelea?: Pelea;
+  /** Los proyectiles en el aire (§7.1). */
+  vuelos?: Vuelo[];
 }
 
 /** Un carro de una batalla de caravana (§3.10.1, apartado 5): el bando que lo controla, la barra de quien lo toma (0-100), si está disputado,
@@ -204,15 +274,18 @@ export function pisable(batalla: Batalla, p: P): boolean {
   return i < 0 || j < 0 || i >= r.n || j >= r.n || r.celdas[j * r.n + i] !== SUELO.noSePisa;
 }
 
+// los 8 m de cuando las celdas eran de 4 (dos celdas), o la décima parte de lo que le falta si es más: con las celdas de 1 m, rebuscar cada 2 m
+// a un enemigo que se mueve, a 300 m o más, costaba 10 ms por paso en un 15 contra 15 (cada búsqueda larga, ~10 ms)
+const REBUSCA = 8, REBUSCA_LEJOS = 0.1;
 /** Adónde apunta ahora `q` (un bloque o un carro) camino de `destino`: al siguiente punto de su camino, o al destino si lo ve en línea recta. El
- * camino se busca al cambiar de destino (más de dos celdas); si se ve en línea recta, sin buscar. */
-// shortcut: un destino que se mueve poco (un enemigo al que se persigue) no se rebusca hasta que se aleja dos celdas; si da vueltas raras persiguiendo, rebuscar cada pocos segundos
-function haciaPorCamino(batalla: Batalla, q: { x: number; y: number; ruta?: Ruta }, destino: P): P {
+ * camino (con el frente `ancho` de un bloque, por los huecos anchos) se busca al cambiar de destino (más de `REBUSCA` m, o de la décima parte de lo que le falta); si se ve en línea recta, sin buscar. */
+// shortcut: un destino que se mueve poco (un enemigo al que se persigue) no se rebusca hasta que se aleja eso; si da vueltas raras persiguiendo, rebuscar cada pocos segundos
+function haciaPorCamino(batalla: Batalla, q: { x: number; y: number; ruta?: Ruta }, destino: P, ancho?: number): P {
   const r = batalla.noSePisa;
   if (!r) return destino;
   if (q.ruta) q.ruta.nuevo = false;
-  if (!q.ruta || Math.hypot(q.ruta.hacia.x - destino.x, q.ruta.hacia.y - destino.y) > 2 * r.celda) {
-    const camino = enRecta(r, q, destino) ? [] : (buscarCamino(r, q, destino, batalla.jugable / 2 + 2 * r.celda) ?? []);
+  if (!q.ruta || Math.hypot(q.ruta.hacia.x - destino.x, q.ruta.hacia.y - destino.y) > Math.max(REBUSCA, REBUSCA_LEJOS * Math.hypot(destino.x - q.x, destino.y - q.y))) {
+    const camino = enRecta(r, q, destino) ? [] : (buscarCamino(r, q, destino, batalla.jugable / 2 + 2 * r.celda, ancho) ?? []);
     q.ruta = { hacia: { x: destino.x, y: destino.y }, puntos: camino.slice(0, -1), nuevo: true };
   }
   const ps = q.ruta.puntos;
@@ -283,7 +356,20 @@ const FORMACIONES = {
 const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
 /** Cómo se colocan los hombres: la forma propia de la tropa si la tiene (`src/batalla/formasDeTropa.ts`, la misma que pinta el navegador), si no la de su
  * formación. Los efectos (velocidad, bloqueo, tiro…) son siempre los de la formación. */
-const colocacion = (tropaId: string, formacion: string) => formaDe(tropaId, formacion) ?? forma(formacion);
+const colocacion = (tropaId: string, formacion: string, montada = false) => {
+  const f = formaDe(tropaId, formacion) ?? forma(formacion);
+  return montada && (f.lateral < SEPARACION_MONTADA || f.filas < SEPARACION_MONTADA) ? ensanchada(f) : f;
+};
+/** Lo que pide el radio de un jinete (2 × 0,8 m, `RADIO_MONTADO`) y un poco más (Víctor, 2026-12-15): una montada forma así de abierta en toda formación,
+ * sin encoger el modelo del caballo. Va en lo que se manda al cliente (`frente`, `fondo`, `pieza`): él coloca con eso. */
+const SEPARACION_MONTADA = 1.7;
+const ensanchadas = new WeakMap<object, { lateral: number; filas: number }>();
+const ensanchada = <T extends { lateral: number; filas: number }>(f: T): T => {
+  let e = ensanchadas.get(f) as T | undefined;
+  if (!e) ensanchadas.set(f, (e = { ...f, lateral: Math.max(f.lateral, SEPARACION_MONTADA), filas: Math.max(f.filas, SEPARACION_MONTADA) }));
+  return e;
+};
+const esMontada = (t: Tropa) => t.velocidad >= VELOCIDAD_CABALLERIA;
 export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
 /** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
 export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
@@ -291,8 +377,8 @@ export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
 
 // ─────────────────────────── geometría ───────────────────────────
 
-export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion).lateral;
-export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion).filas;
+export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion, esMontada(b.tropa)).lateral;
+export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion, esMontada(b.tropa)).filas;
 
 // distancia, esquinas y separa se llaman miles de veces por paso: sin funciones dentro ni arrays de paso (prueba de carga 15 contra 15, 2026-12-14)
 function esquinas(b: Bloque): P[] {
@@ -351,7 +437,7 @@ const cerca = (a: Bloque, b: Bloque, umbral: number) => !lejos(a, b, umbral) && 
 /** Por qué lado toca `otro` a `tocado`: el lado del rectángulo de `tocado` que da a `otro`, con las distancias medidas en medios
  * fondos (adelante) y medios frentes (de lado). Es el «hasta 45°, frente» de §3.3, pero estirado con el bloque: medido desde el centro,
  * en un bloque ancho el que choca de frente contra un ala contaría como flanco. */
-export function ladoTocado(tocado: Bloque, otro: Bloque): LadoDelBloque {
+export function ladoTocado(tocado: Bloque, otro: P): LadoDelBloque {
   const vx = otro.x - tocado.x, vy = otro.y - tocado.y, c = Math.cos(tocado.rumbo), s = Math.sin(tocado.rumbo);
   const adelante = (vx * c + vy * s) / (fondo(tocado) / 2), lateral = Math.abs(-vx * s + vy * c) / (frente(tocado) / 2);
   return adelante >= lateral ? 'frente' : adelante <= -lateral ? 'retaguardia' : 'flanco';
@@ -413,12 +499,41 @@ export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
   return mejor;
 }
 
-/** El daño de `dt` segundos de tiro de `a` a `b`: acierto por precisión y por distancia (1 hasta la mitad del alcance, 0,5 en el máximo). */
-export function danoDeTiro(a: Bloque, b: Bloque, dt: number): number {
-  const c = a.tropa.combate, d = distancia(a, b), lado = ladoTocado(b, a);
+/** La parte de los disparos de `a` que da en un hombre de `b`: por precisión, por distancia (1 hasta la mitad del alcance, 0,5 en el máximo)
+ * y por la formación de `b`. */
+export function aciertoDeTiro(a: Bloque, b: Bloque): number {
+  const c = a.tropa.combate, d = distancia(a, b);
   const porDistancia = d <= c.alcance / 2 ? 1 : 1 - 0.5 * ((d - c.alcance / 2) / (c.alcance / 2));
-  const aciertos = ((a.soldados * dt) / c.cadencia) * ((c.precision ?? 0) / 100) * porDistancia * forma(b.formacion).tiro;
-  return aciertos * danoGolpe(c, b.tropa.combate) * REGLAS.lado[lado] * bloqueoDe(b, lado) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+  return ((c.precision ?? 0) / 100) * porDistancia * forma(b.formacion).tiro;
+}
+
+/** El daño de un proyectil de `a` que da a un hombre de `b` por `lado`. */
+const golpeDeTiro = (a: Bloque, b: Bloque, lado: LadoDelBloque) =>
+  danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * bloqueoDe(b, lado) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+
+/** Los proyectiles que suelta `a` contra `b` en `dt` segundos (§7.1): cada hombre uno por `cadencia`, por turnos; dónde cae cada uno se decide
+ * ahora (a un hombre al azar de `b`; el que falla, al suelo a 1–4 m de él; el tenso, en la primera casa, empalizada o cerca que cruce). */
+function disparar(batalla: Batalla, a: Bloque, b: Bloque, dt: number): void {
+  const hs = a.hombres, objetivo = b.hombres;
+  if (!hs?.length || !objetivo?.length) return;
+  const n = (a.recarga ?? 0) + (a.soldados * dt) / a.tropa.combate.cadencia, k = Math.floor(n);
+  a.recarga = n - k;
+  const tiro = tiroDe(a.tropa.id), alto = tiro.forma === 'alto', azar = azarDe(`${a.id}-tiro-${batalla.t}`), p = aciertoDeTiro(a, b), dano = golpeDeTiro(a, b, ladoTocado(b, a));
+  for (let q = 0; q < k; q++) {
+    const i = (a.turno ?? 0) % hs.length, desde = hs[i]!, j = Math.floor(azar() * objetivo.length), h = objetivo[j]!;
+    a.turno = i + 1;
+    let hasta: P = h, hombre: P | null = h;
+    if (azar() >= p) {
+      const g = azar() * 2 * Math.PI, r = 1 + azar() * 3;
+      [hasta, hombre] = [{ x: h.x + Math.cos(g) * r, y: h.y + Math.sin(g) * r }, null];
+    }
+    // shortcut: el bosque no para nada; que pare por probabilidad cuando haya bosque en los campos de batalla
+    const paro = !alto && batalla.solidos ? tope(batalla.solidos, desde, hasta) : null;
+    if (paro) [hasta, hombre] = [paro, null];
+    const vuela = (Math.hypot(hasta.x - desde.x, hasta.y - desde.y) / tiro.velocidad) * (alto ? ARCO_ALTO : 1);
+    (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano, llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto });
+    a.disparos!.push({ i, x: hasta.x, y: hasta.y, vuela, acierta: !!hombre });
+  }
 }
 
 /** Lo que deja pasar el bloqueo de `b` (solo de frente; el muro de escudos, ×1,5). */
@@ -429,15 +544,20 @@ function bloqueoDe(b: Bloque, lado: LadoDelBloque): number {
 /** Cambiando de formación, recibe un 25 % más. */
 const recibe = (b: Bloque) => ((b.cambiando ?? 0) > 0 ? REGLAS.cambio.dano : 1);
 
-/** Por dónde recibe `b` los golpes de `a`: por la retaguardia si se está desenganchando de él. */
-const ladoRecibido = (b: Bloque, a: Bloque): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : ladoTocado(b, a));
+/** Por dónde recibe `b` los golpes de `a` (dados desde `desde`, su centro o uno de sus hombres): por la retaguardia si se está desenganchando de él. */
+const ladoRecibido = (b: Bloque, a: Bloque, desde: P = a): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : ladoTocado(b, desde));
 
-/** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo. */
+/** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo (la primera fila a lo ancho del contacto, `combatientes`): el desenganche. */
 export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
   if (!activo(a) || a.sinFuerza) return 0;
-  const golpes = (combatientes(a, b) * dt) / a.tropa.combate.cadencia, lado = ladoRecibido(b, a);
+  return combatientes(a, b) * danoDeUno(a, b, ladoRecibido(b, a), dt, (a.carga ?? 0) > 0);
+}
+
+/** El daño que hace un hombre de `a` a uno de `b` en `dt` segundos, por `lado` (§6.1): a ritmo continuo, golpe / cadencia. */
+function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargando: boolean): number {
+  const golpes = dt / a.tropa.combate.cadencia;
   const bonus = (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
-  const carga = (a.carga ?? 0) > 0 ? 1 + bonus : 1;
+  const carga = cargando ? 1 + bonus : 1;
   return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) ? REGLAS.cuerpoDeTiro : 1);
 }
 
@@ -499,7 +619,7 @@ export const trazoValido = (a: { rumbo?: number; frente?: number }) =>
 
 /** La escuadra tal como la coloca `src/batalla/trazo.ts`. */
 export function pieza(b: Bloque): Pieza {
-  const { lateral, filas } = colocacion(b.tropa.id, b.formacion);
+  const { lateral, filas } = colocacion(b.tropa.id, b.formacion, esMontada(b.tropa));
   return { id: b.id, x: b.x, y: b.y, soldados: b.soldados, lateral, filas, tiro: esDeTiro(b.tropa) };
 }
 
@@ -520,7 +640,6 @@ export function ponerFormacion(b: Bloque, formacion: string): void {
   b.formacion = formacion;
   b.columnas = columnasPara(b.tropa.id, formacion, b.soldados);
   b.cambiando = REGLAS.cambio.dura;
-  b.estrecho = undefined;
 }
 
 /** Los puntos como mucho de la cola de órdenes de un bloque (§3.14). */
@@ -531,7 +650,7 @@ const parar = (b: Bloque): void => void ([b.orden, b.cola] = [{ quieto: true }, 
 
 /** Rehacer el frente con un trazo cuesta como cambiar de formación (Víctor, 2026-12-14): 3 s recibiendo más daño. El mismo frente, nada. */
 const rehacerFrente = (b: Bloque, o: OrdenDeBloque): void => {
-  if ('mover' in o && o.columnas && o.columnas !== b.columnas) [b.columnas, b.cambiando, b.estrecho] = [o.columnas, REGLAS.cambio.dura, undefined];
+  if ('mover' in o && o.columnas && o.columnas !== b.columnas) [b.columnas, b.cambiando] = [o.columnas, REGLAS.cambio.dura];
 };
 
 /** Su orden acabó (llegó, o ya no hay a quién atacar): sigue la siguiente de la cola, o se queda quieto. Un ataque que empieza así guarda su puesto (Guardia). */
@@ -596,15 +715,65 @@ export function ponerModo(batalla: Batalla, heroe: string, id: string, modo: Mod
   return null;
 }
 
-/** Los enemigos en contacto con `b`. */
+/** Los enemigos trabados con `b`: algún hombre de uno tiene a uno del otro al alcance (§6.1). */
 export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
-  return batalla.bloques.filter((e) => toca(batalla, b, e));
+  const t = pelea(batalla).trabas.get(b);
+  return t?.size ? batalla.bloques.filter((e) => t.has(e) && enCampo(e)) : [];
 }
 
-/** En contacto: a `REGLAS.contacto` de borde a borde y sin nada que no se pisa entre los dos centros. Por un paso, en columna, el rectángulo
- * va recto y largo (30 hombres en fila, 51 m) y atraviesa la cerca que el camino rodea: sin esto se golpeaban a 25 m con la cerca en medio
- * (Víctor, 2026-12-15). */
-const toca = (batalla: Batalla, b: Bloque, e: Bloque) => e.lado !== b.lado && enCampo(e) && cerca(b, e, REGLAS.contacto) && (!batalla.noSePisa || enRecta(batalla.noSePisa, b, e));
+/** Lo más que se aparta un hombre del rectángulo de su escuadra sin que deje de contar para buscarle enemigos (m): los que rodean un
+ * obstáculo o se quedan atrás. */
+// shortcut: el que se aparta más de esto ni pega ni se tapona; con el rectángulo de sus hombres si se ve alguno colarse entre los enemigos
+const DESVIO_MAX = 10;
+
+/** Para cada escuadra en campo, lo que hay como poco hasta el enemigo más cercano (m, como `lejos`: los centros menos las medias diagonales),
+ * menos `DESVIO_MAX`. */
+function alEnemigo(batalla: Batalla): Map<Bloque, number> {
+  const bs = batalla.bloques.filter(enCampo), r = bs.map((b) => Math.hypot(frente(b), fondo(b)) / 2), d = new Map<Bloque, number>();
+  bs.forEach((b, i) => {
+    let m = Infinity;
+    bs.forEach((e, j) => {
+      if (e.lado !== b.lado) m = Math.min(m, Math.hypot(b.x - e.x, b.y - e.y) - r[i]! - r[j]!);
+    });
+    d.set(b, m - DESVIO_MAX);
+  });
+  return d;
+}
+
+/** Las escuadras en campo con algún enemigo a `umbral` m o menos (`alEnemigo`). */
+const conEnemigos = (batalla: Batalla, umbral: number, d = alEnemigo(batalla)) => [...d].filter(([, x]) => x <= umbral).map(([b]) => b);
+
+/** Los hombres de unas escuadras para `vecinosDe`. */
+const gruposDe = (bs: Bloque[]) => vecinosDe(bs.map((b) => ({ hombres: hombresDe(b), lado: b.lado === 'atacante' ? 0 : 1, radio: radioDe(b) })));
+
+const radioDe = (b: Bloque) => (b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? RADIO_MONTADO : RADIO_A_PIE);
+/** Hasta dónde pega un hombre de `b`, de borde a borde de los cuerpos: el alcance de su tropa; las de tiro, 1 m (§6.1). */
+export const alcanceDe = (b: Bloque) => (esDeTiro(b.tropa) ? 1 : b.tropa.combate.alcance);
+
+/** Quién pega a quién con los hombres donde están ahora: cada hombre, al enemigo más cercano a su alcance (prefiriendo el de delante) y sin
+ * nada sólido entre los dos; si no hay sólidos, sin nada que no se pisa. Se guarda en `Batalla.pelea` hasta que alguno se mueva o caiga. */
+function pelea(batalla: Batalla): Pelea {
+  if (batalla.pelea?.fija) return batalla.pelea;
+  const firma = batalla.bloques.reduce((t, b, k) => t + (k + 1) * (b.x * 7.31 + b.y * 3.17), 0);
+  if (batalla.pelea?.firma === firma) return batalla.pelea;
+  // solo las escuadras con algún enemigo cerca, para no buscar en las demás
+  const lejania = alEnemigo(batalla), bloques = conEnemigos(batalla, CIERRA + 2, lejania), s = batalla.solidos, rejilla = batalla.noSePisa;
+  const vecinos = gruposDe(bloques);
+  const ve = s ? (a: P, c: P) => despejado(s, a, c, 0) : rejilla ? (a: P, c: P) => enRecta(rejilla, a, c) : () => true;
+  const blancos = new Map<Bloque, ({ b: Bloque; i: number } | null)[]>(), trabas = new Map(bloques.map((b) => [b, new Set<Bloque>()]));
+  bloques.forEach((b, g) => {
+    const cerca = lejania.get(b)! <= alcanceDe(b) + 1.6;
+    blancos.set(b, vecinos.grupos[g]!.hombres.map((_, i) => {
+      const r = cerca && blancoDe(vecinos, g, i, alcanceDe(b), b.rumbo, ve);
+      if (!r) return null;
+      const e = bloques[r.g]!;
+      trabas.get(b)!.add(e);
+      trabas.get(e)!.add(b);
+      return { b: e, i: r.i };
+    }));
+  });
+  return (batalla.pelea = { firma, vecinos, bloques, blancos, trabas });
+}
 
 // ─────────────────────────── el paso ───────────────────────────
 
@@ -627,35 +796,19 @@ function replegar(batalla: Batalla, b: Bloque, velocidad: number, dt: number): b
   return true;
 }
 
-/** El ancho libre (m) en `p` de través a `n` (unitario): el doble de lo que hay hasta lo que no se pisa por el lado más cercano, mirando hasta
- * `hasta` m por cada lado. */
-function anchoLibre(batalla: Batalla, p: P, n: P, hasta: number): number {
-  for (let s = 1; s <= hasta; s++) if (!pisable(batalla, { x: p.x + n.x * s, y: p.y + n.y * s }) || !pisable(batalla, { x: p.x - n.x * s, y: p.y - n.y * s })) return 2 * (s - 1);
-  return 2 * hasta;
-}
+/** Lo que anda el ancla esperando a sus hombres: con más de 2 m de rezago frena, hasta un cuarto con 4,25 m; nunca se para del todo. */
+export const freno = (b: Bloque) => Math.min(1, Math.max(0.25, 1 - ((b.rezago ?? 0) - 2) / 3));
 
-/** Por un paso más estrecho que su frente (una calle entre casas, la entrada de la cerca, la puerta de una empalizada), `b` se pone en columna
- * para caber, mirando 4 m por delante y por detrás (`mira`; al llegar, solo donde se para); al salir recupera su frente, sola (Víctor,
- * 2026-12-14). Sin el coste de cambiar de formación: es marchar, no formar. */
-function porElPaso(batalla: Batalla, b: Bloque, u: P, mira = [-4, 0, 4]): void {
-  const { lateral } = colocacion(b.tropa.id, b.formacion), quiere = b.estrecho ?? b.columnas, n = { x: -u.y, y: u.x };
-  const libre = Math.min(...mira.map((a) => anchoLibre(batalla, { x: b.x + u.x * a, y: b.y + u.y * a }, n, (quiere * lateral) / 2)));
-  const caben = Math.max(1, Math.min(quiere, Math.floor(libre / lateral)));
-  if (caben !== b.columnas) [b.columnas, b.estrecho] = [caben, caben < quiere ? quiere : undefined];
-}
-
-/** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt`, girando a su ritmo; devuelve si ya
+/** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt` (con su `freno`), girando a su ritmo; devuelve si ya
  * llegó o si no hay camino (se para ante lo que no se pisa: su centro no entra). Corriendo, apunta lo corrido. */
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
   if (Math.hypot(destino.x - b.x, destino.y - b.y) < 0.01) return true;
-  const meta = haciaPorCamino(batalla, b, destino), dx = meta.x - b.x, dy = meta.y - b.y, d = Math.hypot(dx, dy) || 0.01;
-  const u = { x: dx / d, y: dy / d };
-  if (batalla.noSePisa) porElPaso(batalla, b, u);
+  const meta = haciaPorCamino(batalla, b, destino, frente(b)), dx = meta.x - b.x, dy = meta.y - b.y, d = Math.hypot(dx, dy) || 0.01;
   const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
   let delta = Math.atan2(dy, dx) - b.rumbo;
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
   b.rumbo += Math.max(-giro, Math.min(giro, delta));
-  const paso = Math.min(d, velocidad * dt), siguiente = { x: b.x + (dx / d) * paso, y: b.y + (dy / d) * paso };
+  const paso = Math.min(d, velocidad * freno(b) * dt), siguiente = { x: b.x + (dx / d) * paso, y: b.y + (dy / d) * paso };
   // contra lo que no se pisa: si el camino era de antes, se rebusca en el paso siguiente; si es nuevo, no hay camino y se para
   if (!pisable(batalla, siguiente)) {
     if (b.ruta?.nuevo !== false) return true;
@@ -664,10 +817,151 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   }
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   [b.x, b.y] = [siguiente.x, siguiente.y];
-  const llega = meta === destino && paso >= d;
-  // parada a la salida de un paso, no se queda en columna
-  if (llega && batalla.noSePisa) porElPaso(batalla, b, u, [0]);
-  return llega;
+  return meta === destino && paso >= d;
+}
+
+/** Lo que pide `sitiosDe` de un bloque. */
+const deSitios = (b: Bloque) => ({ id: b.id, tropaId: b.tropa.id, formacion: b.formacion, soldados: b.soldados, columnas: b.columnas, frente: frente(b), fondo: fondo(b) });
+/** Los sitios de `b` en el campo: adonde va cada uno de sus hombres. */
+const sitiosEnElCampo = (b: Bloque): P[] => susSitios(b).map((s) => enElCampo(b, s));
+/** Los sitios de `b` en su formación (`sitiosDe`), guardados mientras no cambie nada de lo que los da: se piden en cada paso. */
+const sitiosGuardados = new WeakMap<Bloque, { clave: string; sitios: ReturnType<typeof sitiosDe> }>();
+function susSitios(b: Bloque): ReturnType<typeof sitiosDe> {
+  const d = deSitios(b), clave = `${d.tropaId} ${d.formacion} ${d.soldados} ${d.columnas} ${d.frente} ${d.fondo}`, g = sitiosGuardados.get(b);
+  if (g?.clave === clave) return g.sitios;
+  const sitios = sitiosDe(d);
+  sitiosGuardados.set(b, { clave, sitios });
+  return sitios;
+}
+/** Dónde están los hombres de `b`: los suyos o, si aún no se han movido, sus sitios. */
+const hombresDe = (b: Bloque): P[] => b.hombres ?? sitiosEnElCampo(b);
+
+/** Sin sólidos: un campo vacío de una celda. */
+const SIN_SOLIDOS = solidosDe(null, { lado: 8, celda: 8, n: 1, celdas: new Uint8Array(1) });
+/** Los puntos del rastro: 40 m detrás del ancla. */
+const RASTRO = 40;
+/** Lo que más anda un ancla en un paso es ~1,7 m (caballería a la carrera): más que esto, saltó. */
+const SALTO = 5;
+
+/** El camino de cada hombre pillado tras un muro (que no ve ni su sitio ni el rastro de su ancla), guardado como el de un bloque (`Ruta`). */
+const rodeos = new WeakMap<P, { x: number; y: number; ruta?: Ruta }>();
+/** El siguiente punto del camino (el A* del ancla) de `h` a `hasta`: se busca la primera vez y al moverse `hasta` (`haciaPorCamino`). */
+function rodeoHasta(batalla: Batalla, h: P, hasta: P): P {
+  let q = rodeos.get(h);
+  if (!q) rodeos.set(h, (q = { x: h.x, y: h.y }));
+  [q.x, q.y] = [h.x, h.y];
+  return haciaPorCamino(batalla, q, hasta);
+}
+
+/** Un paso de los hombres de `b` tras su ancla, que estaba en `antes` (docs/Batallas_Por_Individuos.md §5.1): cada uno a su sitio, rodeando lo
+ * que no se pisa por el rastro del ancla. Sin hombres (o si no cuadran con sus soldados, o si el ancla saltó, al desplegarla), se ponen en sus
+ * sitios (fuera de los sólidos). Con el ancla quieta, a su paso. Trabada, el de la primera fila que no tiene a quién pegar se adelanta
+ * hacia el enemigo más cercano, como mucho `CIERRA` m desde su sitio; huyendo o retirándose, cada uno corre por su cuenta hacia su borde (§6.1). */
+function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): void {
+  const aqui = { x: b.x, y: b.y }, ultimo = b.rastro?.at(-1), s = batalla.solidos ?? SIN_SOLIDOS, radio = radioDe(b);
+  let destinos = sitiosEnElCampo(b);
+  if (b.hombres?.length !== destinos.length || !ultimo || Math.hypot(ultimo.x - b.x, ultimo.y - b.y) > SALTO) [b.hombres, b.rastro] = [destinos.map((p) => ({ ...sacar(s, p, radio) })), []];
+  const r = b.rastro!, hs = b.hombres!, desde = hs.map((h) => ({ x: h.x, y: h.y }));
+  if (r.length > 1 && Math.hypot(r.at(-2)!.x - b.x, r.at(-2)!.y - b.y) < 1) r[r.length - 1] = aqui;
+  else r.push(aqui);
+  if (r.length > RASTRO) r.shift();
+  // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
+  const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b), huye = b.estado === 'desbandada' || 'retirada' in b.orden;
+  let rastro = r, lados: number[] | undefined = susSitios(b).map((q) => q.lado);
+  if (huye) {
+    // el que se topa con algo rodea hasta el ancla (que ya va por su camino al borde): un A* corto, no uno hasta el borde por cada hombre
+    const h = batalla.huida[b.lado];
+    [destinos, rastro, lados] = [hs.map((p) => ({ x: p.x + h.x * 3, y: p.y + h.y * 3 })), [], undefined];
+  } else if (!('mover' in b.orden) && trabados(batalla, b).length) destinos = cerrarLinea(batalla, b, destinos); // el que se va no cierra
+  const rezago = moverHombres(hs, destinos, rastro, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui),
+    metas: batalla.gizmos ? (b.metas = []) : undefined,
+    lados,
+    libre: (x0, y0, x1, y1) => libre(s, x0, y0, x1, y1) && (!batalla.noSePisa || celdasLibres(batalla.noSePisa, x0, y0, x1, y1)),
+  });
+  // el que huye no espera a nadie
+  b.rezago = huye ? 0 : rezago;
+  const olvido = Math.exp(-dt / REGLAS.carga.ventana), c = b.corrido?.length === hs.length ? b.corrido : (b.corrido = hs.map(() => 0));
+  hs.forEach((h, i) => (c[i] = c[i]! * olvido + Math.hypot(h.x - desde[i]!.x, h.y - desde[i]!.y)));
+}
+
+/** Lo más que se adelanta un hombre desde su sitio para llegar al enemigo (m, §6.1). */
+const CIERRA = 4;
+
+/** Los destinos de los hombres de `b`, trabada: el de la primera fila va de su sitio hacia el enemigo más cercano
+ * (hasta tenerlo a medio alcance), como mucho `CIERRA` m; los demás, a su sitio (los de atrás se quedan). */
+function cerrarLinea(batalla: Batalla, b: Bloque, sitios: P[]): P[] {
+  const pe = pelea(batalla), alcance = alcanceDe(b), r = radioDe(b), lado = b.lado === 'atacante' ? 0 : 1, ss = susSitios(b);
+  if (!pe.blancos.has(b)) return sitios;
+  return sitios.map((p, i) => {
+    // también el que ya pega: si volviera a su sitio, dejaría de alcanzar y volvería a adelantarse, un paso sí y otro no
+    if (ss[i]!.fila > 0) return p;
+    let mejor: P | null = null, dm = Infinity, ro = 0;
+    cercanos(pe.vecinos, p, CIERRA + alcance + r + 0.8, (g, j) => {
+      const o = pe.vecinos.grupos[g]!;
+      // la del paso anterior: los caídos ya no están
+      const e = o.hombres[j];
+      if (o.lado === lado || !e) return;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (d < dm) [mejor, dm, ro] = [e, d, o.radio];
+    });
+    if (!mejor) return p;
+    const e: P = mejor, avance = Math.min(CIERRA, dm - r - ro - alcance / 2);
+    return avance > 0 ? { x: p.x + ((e.x - p.x) / dm) * avance, y: p.y + ((e.y - p.y) / dm) * avance } : p;
+  });
+}
+
+/** Acabado el paso, `Batalla.pelea` vuelve a mirar si se movió alguna ancla. */
+function soltar(batalla: Batalla): void {
+  if (batalla.pelea) batalla.pelea.fija = false;
+}
+
+/** Aparta a los enemigos que se pisan (§6.1) y saca de los sólidos a los que movió. */
+function taponarTodos(batalla: Batalla): void {
+  const s = batalla.solidos, v = gruposDe(conEnemigos(batalla, 2));
+  for (const k of taponar(v)) {
+    const g = v.grupos[k >> 12]!, h = g.hombres[k & 4095]!;
+    if (!s) continue;
+    const q = sacar(s, h, g.radio);
+    [h.x, h.y] = [q.x, q.y];
+  }
+}
+
+/** El daño que lleva cada hombre de `b` (`Bloque.heridas`): si no cuadra con sus soldados, ninguno. */
+function heridasDe(b: Bloque): number[] {
+  if (b.heridas?.length !== b.soldados) b.heridas = Array<number>(b.soldados).fill(0);
+  return b.heridas;
+}
+
+/** `d` de daño a los hombres de `b`: al hombre `j` (cuerpo a cuerpo y tiro) o, sin él (el desenganche, aún por escuadra), a uno al azar con
+ * semilla hasta que llegue a la vida de su tropa, y lo que sobre a otro. */
+function herir(batalla: Batalla, b: Bloque, d: number, j?: number): void {
+  const hs = heridasDe(b), vida = b.tropa.combate.vida;
+  if (j !== undefined) {
+    hs[j]! += d;
+    return;
+  }
+  const azar = azarDe(`${b.id}-${batalla.t}`);
+  for (let n = 0; d > 1e-9 && n < 4 * hs.length; n++) {
+    if (!(b.diana! < hs.length && hs[b.diana!]! < vida)) b.diana = Math.floor(azar() * hs.length);
+    const k = b.diana!, pon = Math.min(d, Math.max(0, vida - hs[k]!));
+    hs[k]! += pon;
+    d -= pon;
+  }
+}
+
+/** Quita de `b` los hombres `caen` (§6.1, antes de restarlos de sus soldados): el sitio de cada uno lo ocupa el último hombre (el de la última
+ * fila), que va andando a él: así solo se mueve uno por baja. El cliente (`Tropa.rehacer`) hace el mismo cambio. */
+function quitarHombres(b: Bloque, caen: number[]): void {
+  for (const k of [...caen].sort((i, j) => j - i)) {
+    for (const l of [b.hombres, b.heridas, b.corrido])
+      if (l && k < l.length) {
+        l[k] = l[l.length - 1]!;
+        l.pop();
+      }
+    // y los que pegan: el caído ya no; el último, ahora en `k`
+    const ultimo = b.soldados - 1 - caen.filter((c) => c > k).length;
+    b.golpean = b.golpean?.filter((i) => i !== k).map((i) => (i === ultimo ? k : i));
+  }
 }
 
 /** Lo que hace `b` ahora (los iconos de su carta): retirándose, cargando, combatiendo (trabado o disparando), a la carrera, en marcha o parado. */
@@ -677,7 +971,7 @@ export function queHace(batalla: Batalla, b: Bloque): Hace {
   if ('retirada' in o) return 'retirada';
   if ((b.carga ?? 0) > 0) return 'carga';
   if (b.replegando) return 'carrera';
-  if (batalla.bloques.some((e) => toca(batalla, b, e)) || blancoDeTiro(batalla, b)) return 'combate';
+  if (trabados(batalla, b).length || blancoDeTiro(batalla, b)) return 'combate';
   if ('quieto' in o) return 'quieto';
   return o.correr ? 'carrera' : 'marcha';
 }
@@ -685,10 +979,12 @@ export function queHace(batalla: Batalla, b: Bloque): Hace {
 /** Avanza la batalla `dt` segundos (el servidor lo llama cada 250 ms). */
 export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   const bs = batalla.bloques, m = REGLAS.moral;
+  // la del final del paso anterior, si nada se movió desde entonces (`firma`)
+  pelea(batalla).fija = true;
   pensarIa(batalla, dt);
 
   // el movimiento: el que toca a un enemigo nuevo se para y queda trabado (si llega corriendo, carga); el que huye corre hacia su borde
-  const cargados = new Map<Bloque, number>();
+  const cargados = new Map<Bloque, number>(), antes = bs.map((b) => ({ x: b.x, y: b.y }));
   for (const b of bs) {
     if (!enCampo(b)) continue;
     const andando = (b.tropa.velocidad / 20) * forma(b.formacion).velocidad;
@@ -737,22 +1033,38 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     }
   }
 
-  // el cuerpo a cuerpo: todo a la vez, y luego las bajas
+  // sus hombres, tras el ancla
+  bs.forEach((b, i) => enCampo(b) && moverSusHombres(batalla, b, antes[i]!, dt));
+  // los enemigos no se pisan; y con los hombres donde quedan, quién pega a quién
+  taponarTodos(batalla);
+  batalla.pelea = undefined;
+  const pe = pelea(batalla);
+  pe.fija = true;
+
+  // el cuerpo a cuerpo: cada hombre al que tiene al alcance (§6.1), todo a la vez, y luego las bajas
   const recibido = new Map<Bloque, number>();
   // de quién viene lo recibido, para repartir las bajas entre quienes las hicieron
   const autores = new Map<Bloque, Map<Bloque, number>>();
-  const dar = (a: Bloque, b: Bloque, d: number) => {
+  const dar = (a: Bloque, b: Bloque, d: number, j?: number) => {
     recibido.set(b, (recibido.get(b) ?? 0) + d);
     const m = autores.get(b) ?? new Map<Bloque, number>();
     autores.set(b, m.set(a, (m.get(a) ?? 0) + d));
+    herir(batalla, b, d, j);
   };
   const pares: [Bloque, Bloque][] = [];
-  for (const a of bs) {
-    if (!enCampo(a)) continue;
-    for (const e of trabados(batalla, a)) {
-      pares.push([a, e]);
-      dar(a, e, danoCuerpoACuerpo(a, e, dt));
-    }
+  for (const a of bs) [a.golpean, a.golpes, a.disparos] = [[], batalla.gizmos ? [] : undefined, []];
+  for (const a of pe.bloques) {
+    for (const e of trabados(batalla, a)) pares.push([a, e]);
+    if (!activo(a) || a.sinFuerza) continue;
+    const hs = hombresDe(a), cargando = (a.carga ?? 0) > 0;
+    pe.blancos.get(a)!.forEach((t, i) => {
+      if (!t) return;
+      // el bonus de la carga, solo para los que llegan corriendo
+      dar(a, t.b, danoDeUno(a, t.b, ladoRecibido(t.b, a, hs[i]!), dt, cargando && (a.corrido?.[i] ?? 0) >= REGLAS.carga.metros / 2), t.i);
+      a.golpean!.push(i);
+      const e = hombresDe(t.b)[t.i]!;
+      a.golpes?.push({ i, x: e.x, y: e.y });
+    });
   }
   // el tiro: el que no está trabado ni andando dispara, y gasta munición
   for (const a of bs) {
@@ -760,23 +1072,35 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     a.blanco = blanco?.id ?? null;
     if (!blanco) continue;
     a.tiros = (a.tiros ?? a.tropa.combate.municion!) - dt / a.tropa.combate.cadencia;
-    dar(a, blanco, danoDeTiro(a, blanco, dt));
+    disparar(batalla, a, blanco, dt);
   }
+  // los que llegan en este paso: al hombre al que iban, si sigue vivo (sin hombres, el que esté en su sitio)
+  batalla.vuelos = batalla.vuelos?.filter((v) => {
+    if (v.llega > batalla.t + dt) return true;
+    const k = !v.hombre ? -1 : v.a.hombres ? v.a.hombres.indexOf(v.hombre as Hombre) : v.j < v.a.soldados ? v.j : -1;
+    if (k >= 0 && enCampo(v.a)) dar(v.de, v.a, v.dano, k);
+    return false;
+  });
   // el que se desengancha: los que tenía trabados le siguen dando mientras estén cerca
   for (const b of bs) {
     if (!(b.desengancha! > 0) || !enCampo(b)) continue;
     for (const a of bs) {
       if (!b.ignorar.includes(a.id) || !enCampo(a) || lejos(a, b, REGLAS.desenganche.alcance)) continue;
       const d = distancia(a, b);
-      if (d <= REGLAS.contacto || d > REGLAS.desenganche.alcance || (batalla.noSePisa && !enRecta(batalla.noSePisa, a, b))) continue;
+      // los que aún se alcanzan ya se pegan hombre a hombre: no dos veces
+      if (pe.trabas.get(a)?.has(b) || d > REGLAS.desenganche.alcance || (batalla.noSePisa && !enRecta(batalla.noSePisa, a, b))) continue;
       pares.push([a, b]);
       dar(a, b, danoCuerpoACuerpo(a, b, dt));
     }
   }
   const bajas = new Map<Bloque, number>();
   for (const [b, d] of recibido) {
+    // cuántos caen, por la herida de la escuadra (uno por cada `vida`, como antes: el equilibrio no cambia); quiénes, los más heridos. Con la vida
+    // de cada uno, los de la primera fila caían todos a la vez a la media hora de pelea y hasta entonces ninguno
     b.herida += d;
-    const n = Math.min(b.soldados, Math.floor(b.herida / b.tropa.combate.vida));
+    const n = Math.min(b.soldados, Math.floor(b.herida / b.tropa.combate.vida)), hs = heridasDe(b);
+    // `Batalla.pelea` sigue valiendo hasta el paso siguiente: ya nadie mira a quién pega cada uno
+    if (n > 0) quitarHombres(b, hs.map((_, i) => i).sort((i, j) => hs[j]! - hs[i]!).slice(0, n));
     b.herida -= n * b.tropa.combate.vida;
     b.soldados -= n;
     bajas.set(b, n);
@@ -829,13 +1153,14 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   for (const f of batalla.banderas ?? []) banderear(batalla, f, dt);
   for (const c of batalla.carros ?? []) carrear(batalla, c, dt);
   batalla.t += dt;
+  soltar(batalla);
 }
 
 const otroLado = (l: Lado): Lado => (l === 'atacante' ? 'defensor' : 'atacante');
-/** Los soldados de cada bando que cuentan en un círculo: los de los bloques firmes o vacilantes, sin el héroe sin soldados. */
+/** Los soldados de cada bando que hay en un círculo: los hombres dentro de los bloques firmes o vacilantes, sin el héroe sin soldados. */
 function enCirculo(bs: Bloque[], c: P, radio: number): Record<Lado, number> {
   const n = { atacante: 0, defensor: 0 };
-  for (const b of bs) if (activo(b) && !b.sinFuerza && Math.hypot(b.x - c.x, b.y - c.y) <= radio) n[b.lado] += b.soldados;
+  for (const b of bs) if (activo(b) && !b.sinFuerza) for (const h of hombresDe(b)) if (Math.hypot(h.x - c.x, h.y - c.y) <= radio) n[b.lado]++;
   return n;
 }
 
@@ -888,10 +1213,11 @@ export function moverCarro(batalla: Batalla, heroe: string, lado: Lado, id: stri
  * con el último que lo controló. */
 export const repartoDeCarros = (batalla: Batalla, ganador: Lado | null) => (batalla.carros ?? []).map((c) => ({ id: c.id, lado: c.asegurado ?? ganador ?? c.dueno }));
 
-/** Un paso de toma de un punto (suministro o bandera): con un solo bando dentro, si no es el dueño lo va tomando a `ritmo` por segundo, y si
- * el dueño entra la barra vuelve a 0. Devuelve los bloques del dueño si están solos dentro, y si no, ninguno. */
+/** Un paso de toma de un punto (suministro o bandera): un bloque está dentro si tiene algún hombre dentro. Con un solo bando dentro, si no es
+ * el dueño lo va tomando a `ritmo` por segundo, y si el dueño entra la barra vuelve a 0. Devuelve los bloques del dueño si están solos dentro,
+ * y si no, ninguno. */
 function tomar(bs: Bloque[], p: Suministro | Bandera, radio: number, ritmo: number, dt: number): Bloque[] {
-  const dentro = bs.filter((b) => activo(b) && Math.hypot(b.x - p.x, b.y - p.y) <= radio);
+  const dentro = bs.filter((b) => activo(b) && hombresDe(b).some((h) => Math.hypot(h.x - p.x, h.y - p.y) <= radio));
   const lados = new Set(dentro.map((b) => b.lado));
   p.disputado = lados.size === 2;
   p.tomando = null;
@@ -910,7 +1236,16 @@ function tomar(bs: Bloque[], p: Suministro | Bandera, radio: number, ritmo: numb
 function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
   const r = REGLAS.suministro;
   for (const b of tomar(bs, s, r.radio, r.toma, dt)) {
-    b.herida = Math.max(0, b.herida - r.cura * b.iniciales * b.tropa.combate.vida * dt);
+    const cura = r.cura * b.iniciales * b.tropa.combate.vida * dt;
+    b.herida = Math.max(0, b.herida - cura);
+    // y a sus hombres, primero los más heridos
+    let queda = cura;
+    const hs = heridasDe(b);
+    for (const i of hs.map((_, i) => i).sort((i, j) => hs[j]! - hs[i]!)) {
+      if (queda <= 0) break;
+      const c = Math.min(queda, hs[i]!);
+      [hs[i], queda] = [hs[i]! - c, queda - c];
+    }
     const municion = b.tropa.combate.municion ?? 0;
     if (b.tiros !== undefined) b.tiros = Math.min(municion, b.tiros + r.cura * municion * dt);
   }
