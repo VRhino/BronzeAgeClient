@@ -224,7 +224,7 @@ recorte del motor en el JSON de la mesa, para cargarlo con «cargar ticket» y c
 | Ríos y caminos | en u | en milésimas (`anchos` también); `caminos`, vacío en los dos | Dividir entre 1000 |
 | Procedencias | `procedencia_atacante` y `procedencia_defensor` | iguales | Lo mismo |
 | Tamaño de la batalla | `contexto.solitarios`: persecución pequeña, campal grande | `batalla_grande`: grande con **6 héroes o más** en un bando, o con **5 carros o más** en una caravana sin héroes que la defiendan | **Sacarlo del `lado`**: 26,667 u es la pequeña y 32 u la grande |
-| Qué tipos lo traen | campo abierto y caravana | campo abierto, caravana y **campamento de bandidos** (`lugar_de_batalla`). **No** pueblo, avanzada ni asedio. Tampoco si el motor no tiene el paquete de relieve | Pueblo y avanzada: un campo llano y pequeño. Asedio: su `SettlementBattleSnapshot` (§3.10) |
+| Qué tipos lo traen | campo abierto y caravana | campo abierto, caravana y **campamento de bandidos** (`lugar_de_batalla`). **No** pueblo, avanzada ni asedio. Tampoco si el motor no tiene el paquete de relieve | Pueblo y avanzada: un campo llano y grande, de 1000 m (cliente 0.268.12, Víctor 2026-12-15; antes, el pequeño). Asedio: su `SettlementBattleSnapshot` (§3.10), también en el llano grande |
 
 En resumen: la estructura coincide. Basta con un **lector del ticket real**, `recorteDelTicket(BattleTicket) → Recorte`, que haga lo mismo
 que el `leerTicket` de la mesa pero desde el protobuf. Todo lo que hay de `generarCampo` en adelante se usa tal cual.

@@ -30,7 +30,7 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     expect(trazadoDeAldea(trigo1, spawnsCon(EJES[0]!) as never)!.planta!.metrosPorUl).toBeCloseTo(ANCHO_DE_CALLE / 3, 6);
   });
 
-  test('las placas, a la holgura del borde de la aldea, y los campamentos detrás; las demás batallas, como antes', () => {
+  test('en el campo grande, las placas a la holgura del borde de la aldea y los campamentos detrás; los demás pueblos, a 150 m', () => {
     const ticket = (pueblo: typeof trigo1) => create(BattleTicketSchema, { battleId: 'b', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n }, pueblo } } } });
     const t = ticket(trigo1), c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, k = traz.planta!.metrosPorUl;
     const borde = traz.planta!.escena.radio * k;
@@ -41,7 +41,8 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
       expect(Math.hypot(cm.centro.x - traz.centro.x, cm.centro.y - traz.centro.y) - cm.lado / 2 - borde).toBeGreaterThanOrEqual(HOLGURA);
       expect(Math.hypot(cm.centro.x, cm.centro.y) + cm.lado / 2).toBeLessThan(c.jugable / 2);
     }
-    expect(campoDelTicket(ticket(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 2 }))).spawns!.distancia).toBe(100);
+    expect(campoDelTicket(ticket(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 2 }))).spawns!.distancia).toBe(150);
+    expect(c.jugable).toBe(1000);
   }, 30_000); // dos campos generados: 2–2,5 s cada uno, más con la suite entera
 
   test('el campo, llano bajo la aldea y hasta `LLANO.desde` más allá; desde cada campamento se llega a la base del otro', () => {

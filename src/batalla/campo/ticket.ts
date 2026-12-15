@@ -4,7 +4,7 @@
 import type { BattleTicket, RejillaDelLugar } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
-import { generarCampo, leerTicket, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
+import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
 export const PARAMETROS_BATALLA = { ...PARAMETROS, distancia_pequena: 100, distancia_grande: 150 };
@@ -71,10 +71,10 @@ export function recorteDelTicket(t: BattleTicket): { recorte: Recorte; procedenc
   return leerTicket(json, PARAMETROS_BATALLA);
 }
 
-/** Un recorte sin relieve ni agua (llano, sin bosque, a media fertilidad), pequeño, alrededor de `centro`: el de pueblos, avanzadas y tickets
- * sin recorte (§3.1). Los dos bandos, quietos: el eje sale de la semilla del lugar. */
-export function recorteLlano(centro: P): { recorte: Recorte; procedencias: Procedencias } {
-  const lado = 2000 / PARAMETROS.escala_campo, paso = 0.5, n = Math.ceil(lado / paso) + 2, celdas = Math.ceil(lado / 4) + 1;
+/** Un recorte sin relieve ni agua (llano, sin bosque, a media fertilidad) alrededor de `centro`: el de pueblos, avanzadas, asedios y tickets
+ * sin recorte (§3.1); `grande`, el del campo grande. Los dos bandos, quietos: el eje sale de la semilla del lugar. */
+export function recorteLlano(centro: P, grande = false): { recorte: Recorte; procedencias: Procedencias } {
+  const m = medidasDe(PARAMETROS, grande ? 'grande' : 'pequena'), lado = m.lado_recorte, paso = 0.5, n = Math.ceil(lado / paso) + 2, celdas = Math.ceil(lado / 4) + 1;
   const o = { x: centro.x - lado / 2, y: centro.y - lado / 2 };
   const celda = (v: number): RejillaDelTicket => ({ origen: o, paso: 4, columnas: celdas, filas: celdas, valores: new Array<number>(celdas * celdas).fill(v) });
   const quieto = { punto: centro, quieto: true };
@@ -85,7 +85,7 @@ export function recorteLlano(centro: P): { recorte: Recorte; procedencias: Proce
     mapa_id: '',
     punto: centro,
     centro,
-    contexto: { tipo: 'campo_abierto', solitarios: true },
+    contexto: { tipo: 'campo_abierto', solitarios: !grande },
     recorte: {
       lado_recorte: lado,
       alturas: { origen: o, paso, columnas: n, filas: n, valores: new Array<number>(n * n).fill(llano), metros_altura: 1000 },
@@ -102,10 +102,15 @@ export function recorteLlano(centro: P): { recorte: Recorte; procedencias: Proce
   return leerTicket(json, PARAMETROS_BATALLA);
 }
 
+/** Las batallas contra un lugar del mundo (pueblos y aldeas, sus rebeliones, avanzadas y plazas) van en el campo grande, 1000 m jugables
+ * (Víctor, 2026-12-15): el motor no les manda recorte y el llano de siempre era el pequeño. */
+const CAMPO_GRANDE = new Set(['saqueoPueblo', 'intentoOcupacion', 'contraRebeldes', 'levantamiento', 'retoma', 'avanzada', 'asedio']);
+
 /** El campo de la batalla: el del recorte del ticket o, sin él, el llano. Lo mismo en el servidor y en el cliente. */
 export function campoDelTicket(t: BattleTicket): Campo {
-  const r = recorteDelTicket(t) ?? recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
-  const c = t.contextoEstrategico?.tipo, pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined;
+  const c = t.contextoEstrategico?.tipo;
+  const r = recorteDelTicket(t) ?? recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, CAMPO_GRANDE.has(c?.case ?? ''));
+  const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined;
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
   const d = pueblo ? distanciaDeArranque(pueblo) : null;
   const campo = generarCampo(r.recorte, r.procedencias, c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA);

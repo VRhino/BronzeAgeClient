@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.12] — 2026-12-15 · Batallas de pueblo, avanzada y plaza: en el campo grande · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- Los ataques a pueblos, aldeas, avanzadas y plazas se libran en el campo grande, de 1000 m de lado, en vez del pequeño de 600 m.
+- En los pueblos que no son la aldea de trigo de nivel 1, cada bando empieza a 150 m del centro.
+
+`ticket.ts`: sin recorte del motor, `recorteLlano` hace el grande (32 u) en saqueo de pueblo, ocupación, recuperación, levantamiento,
+retoma, avanzada y asedio (`CAMPO_GRANDE`). Generar el campo grande tarda de 1,7 a 2,2 s (el llano pequeño, de 1,1 a 1,2 s).
+
 ## [0.268.11] — 2026-12-15 · Batallas de pueblo: la aldea de trigo de nivel 1 se ve como al entrar en ella · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:
