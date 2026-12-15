@@ -10,6 +10,7 @@ Novedades:
 - Los soldados ya no atraviesan casas, cercas ni empalizadas: las rodean con su forma de verdad.
 - La escuadra espera a los que se quedan atrás.
 - Las banderas se toman con los hombres que están dentro de su círculo.
+- F11 en la batalla enciende y apaga las ayudas de depuración: por dónde puede pasar cada soldado y adónde va.
 
 Fase 1 de `docs/Batallas_Por_Individuos.md` (el combate sigue por escuadra). `servidor-batalla/solidos.ts` (nuevo): casas, cercas, empalizadas
 y agua como cajas giradas, tramos y celdas, con un índice por cubos; `choca`, `sacar`, `despejado`. El A* del ancla, a celdas de 1 m
@@ -21,7 +22,9 @@ adonde van); las bajas eligen hombre; `enCirculo` por hombres. Red: `BloqueVisto
 `Tropa` sigue al servidor (fuera su `repartir`). El corral de la aldea, por su cerca redonda (era su caja). Carga 15 contra 15 (900 hombres):
 el paso medio, de 1,0 a 1,47 ms (p95 de 3,0 a 2,7): una escuadra en campo abierto (o un hombre solo, nada entre él y su sitio) va derecha sin mirar
 sólidos (`libre`, `celdasLibres`), el empuje para tras una vuelta sin nadie que se toque, los sitios de la formación se guardan mientras no
-cambie, y el A* sin arrays ni funciones de más por celda.
+cambie, y el A* sin arrays ni funciones de más por celda. Gizmos en F11 (`src/batalla/gizmos.ts`): los sólidos y las celdas del A* rehechos en el
+cliente con `sueloDe` (`solidos.ts`, el mismo que usa el hilo del campo), y por escuadra ancla, ruta, rastro, rectángulo de contacto, `metas` y
+rezago con `freno`, que el servidor manda en `BloqueVisto.gizmos` solo a la conexión que los pide (`{ gizmos: true }`, `Batalla.gizmos`).
 
 ## [0.269.1] — 2026-12-15 · El panel de rendimiento, en F10
 

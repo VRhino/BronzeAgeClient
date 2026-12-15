@@ -33,6 +33,7 @@ import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
+import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
 import '../estilos/batalla.css';
 import '../estilos/batallaTab.css';
@@ -272,7 +273,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ws = new WebSocket(`${op.url}/batalla/${op.battleId}`);
     // los mensajes largos llegan comprimidos (deflate-raw) y en binario; se abren en orden, uno detrás de otro
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => mandar({ entrar: { token: op.token } });
+    ws.onopen = () => {
+      mandar({ entrar: { token: op.token } });
+      // los gizmos son de la conexión: al volver, se piden otra vez
+      if (gizmos?.grupo.visible) mandar({ gizmos: true });
+    };
     if (fallos) espera = window.setTimeout(() => ws.close(), ENTRE_REINTENTOS_MS);
     ws.onclose = () => {
       clearTimeout(espera);
@@ -311,7 +316,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       minimapa.orientar(p, m.campo.spawns[m.campo.lado === 'atacante' ? 'defensor' : 'atacante']);
       minimapa.miLado = m.campo.lado;
     }
-    else if ('paso' in m) paso = m.paso;
+    else if ('paso' in m) {
+      paso = m.paso;
+      if (gizmos?.grupo.visible) gizmos.pintarEscuadras(m.paso.bloques);
+    }
     else if ('fin' in m) acabar(m.fin);
     else if ('respuesta' in m && 'rechazo' in m.respuesta) aviso(RECHAZO[m.respuesta.rechazo]);
     else if ('error' in m) aviso(m.error);
@@ -352,6 +360,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         else siguiendo = [];
       }
       const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
+      if (gizmos?.grupo.visible) gizmos.celdasCerca(mira);
       minimapa.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
       if (tabAbierto) grande?.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
     }
@@ -592,6 +601,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let suministros: SuministroVisto[] = [], banderas: BanderaVisto[] = [];
   const mastiles = new Map<string, { aro: THREE.Mesh; pano: THREE.Mesh }>();
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
+  /** Los gizmos (F11, `gizmos.ts`): se crean la primera vez que se encienden. */
+  let gizmos: Gizmos | null = null;
+  const alternarGizmos = () => {
+    if (!gizmos) vista.escena.add((gizmos = new Gizmos(campo, op.ticket)).grupo);
+    else gizmos.grupo.visible = !gizmos.grupo.visible;
+    mandar({ gizmos: gizmos.grupo.visible });
+    if (gizmos.grupo.visible && paso) gizmos.pintarEscuadras(paso.bloques);
+    avisar(gizmos.grupo.visible ? 'Gizmos encendidos' : 'Gizmos apagados');
+  };
   // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F10, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
     if (e.key !== 'F10') e.stopImmediatePropagation();
@@ -616,11 +634,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     const a = accionDe(teclas, e);
     if (!a) return;
-    e.preventDefault(); // Tab, Intro o Espacio con el foco en un botón lo pulsarían
+    e.preventDefault(); // Tab, Intro o Espacio con el foco en un botón lo pulsarían; F11, pantalla completa
     // Alto, Retirada y A la carrera, solo en combate
     const enCombate = paso?.fase === 'en_curso';
     if (a === 'mapa' && !e.repeat) abrirTab(!tabAbierto);
     if (a === 'teclas' && !e.repeat) abrirPanel(true);
+    if (a === 'gizmos' && !e.repeat) alternarGizmos();
     if (a === 'quitar') poner([]);
     if (a === 'todas' && paso && info) poner(todas(paso.bloques, info.tuyos));
     if (a === 'lineas') espacio = true;
