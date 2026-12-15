@@ -675,7 +675,7 @@ const gruposDe = (bs: Bloque[]) => vecinosDe(bs.map((b) => ({ hombres: hombresDe
 
 const radioDe = (b: Bloque) => (b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? RADIO_MONTADO : RADIO_A_PIE);
 /** Hasta dónde pega un hombre de `b`, de borde a borde de los cuerpos: el alcance de su tropa; las de tiro, 1 m (§6.1). */
-const alcanceDe = (b: Bloque) => (esDeTiro(b.tropa) ? 1 : b.tropa.combate.alcance);
+export const alcanceDe = (b: Bloque) => (esDeTiro(b.tropa) ? 1 : b.tropa.combate.alcance);
 
 /** Quién pega a quién con los hombres donde están ahora: cada hombre, al enemigo más cercano a su alcance (prefiriendo el de delante) y sin
  * nada sólido entre los dos; si no hay sólidos, sin nada que no se pisa. Se guarda en `Batalla.pelea` hasta que alguno se mueva o caiga. */

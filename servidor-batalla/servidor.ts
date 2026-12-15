@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { desplegar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { alcanceDe, desplegar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -80,7 +80,9 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
   // los hombres que no están en su sitio (docs/Batallas_Por_Individuos.md §5.2)
   const d = b.hombres?.length === b.soldados ? empacarDesvios(v, b.hombres) : [];
   if (d.length) v.desvios = d;
-  if (gizmos) v.gizmos = { ruta: rutaDe(batalla, b).map(cm), rastro: (b.rastro ?? []).map(cm), metas: (b.metas ?? []).map((m) => ({ ...cm(m), rastro: m.rastro })), rezago: Math.round((b.rezago ?? 0) * 100) / 100, freno: Math.round(freno(b) * 100) / 100 };
+  if (b.golpean?.length) v.golpean = b.golpean;
+  if (gizmos) v.gizmos = { ruta: rutaDe(batalla, b).map(cm), rastro: (b.rastro ?? []).map(cm), metas: (b.metas ?? []).map((m) => ({ ...cm(m), rastro: m.rastro })), rezago: Math.round((b.rezago ?? 0) * 100) / 100, freno: Math.round(freno(b) * 100) / 100,
+    golpes: (b.golpes ?? []).map((g) => ({ i: g.i, ...cm(g) })), alcance: alcanceDe(b) };
   return v;
 }
 

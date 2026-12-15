@@ -115,12 +115,14 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
 - **Daño por hombre**, a ritmo continuo como hoy (sin tiradas, para que el equilibrio no cambie): cada hombre que pega hace
   `dt / cadencia × danoGolpe × acierto`, por el lado (frente, flanco o retaguardia: dónde está el que pega respecto al rumbo de la escuadra del
   que recibe), el bloqueo, la formación, el día, el cambio de formación, el nivel, vacilante y su carga.
-- **Vida por hombre** (`Bloque.heridas`, en paralelo a `hombres`): el daño cae en el hombre al que se pega; muere el que pasa de la vida de su
-  tropa (su sitio lo ocupa el último, como en la fase 1). `Bloque.herida` es la suma, para la IA. El tiro (por escuadra hasta la fase 3) cae en
-  hombres al azar con semilla; los suministros curan primero a los más heridos.
+- **Heridas por hombre** (`Bloque.heridas`, en paralelo a `hombres`): el daño cae en el hombre al que se pega. Cuántos caen lo sigue diciendo la
+  herida de la escuadra (uno por cada `vida`, como antes); **quiénes, los más heridos** (su sitio lo ocupa el último, como en la fase 1). Con la
+  vida de cada uno a secas, cada hombre de la primera fila recibía de uno solo y caían todos a la vez a la media hora de pelea, y ninguno antes.
+  El tiro (por escuadra hasta la fase 3) cae en hombres al azar con semilla; los suministros curan primero a los más heridos.
 - **Enemigos que se taponan**: tras andar, ningún hombre queda a menos de los dos radios de un enemigo (se aparta él, y fuera de los sólidos).
-- **Cerrar la línea**: en una escuadra trabada, el que no tiene enemigo al alcance va hacia el enemigo más cercano, como mucho 4 m desde su sitio;
-  los de atrás se quedan.
+- **Cerrar la línea**: en una escuadra trabada que no se va (sin orden de mover), los de la primera fila van hacia el enemigo más cercano hasta
+  tenerlo a medio alcance, como mucho 4 m desde su sitio (también el que ya pega: si volviera a su sitio, saldría del alcance y volvería, un paso
+  sí y otro no); los de atrás se quedan.
 - **Carga por hombre**: la escuadra carga como hoy (12 m corridos en 4 s al trabarse, y la moral del cargado), pero el bonus de daño solo lo
   llevan los hombres que llegan corriendo (lo que anduvo cada uno en la ventana de la carga, la mitad de esos metros o más).
 - **Huida y retirada**: cada hombre corre por su cuenta hacia su borde, sin formación (el ancla sigue marcando dónde está la escuadra).

@@ -33,6 +33,8 @@ export interface BloqueVisto {
   /** Los hombres a más de 0,25 m de su sitio: tríos planos `[i, dx, dy]`, en decímetros enteros respecto a su sitio, en los ejes del campo
    * (docs/Batallas_Por_Individuos.md §5.2). Se omite si ninguno (formación en campo abierto): ahorra el campo en casi todos los pasos. */
   desvios?: number[];
+  /** Los hombres (índices) que pegaron en el último paso (docs/Batallas_Por_Individuos.md §6.2): el cliente anima solo a esos. Se omite si ninguno. */
+  golpean?: number[];
   moral: number;
   estado: EstadoBloque;
   /** La tropa (para su icono y su rareza) y los hombres con los que entró. */
@@ -70,6 +72,9 @@ export interface GizmosDelBloque {
   metas: { x: number; y: number; rastro: boolean }[];
   rezago: number;
   freno: number;
+  /** A quién pegó cada hombre que pegó (§6.2): el hombre `i` al punto `x, y`; y hasta dónde llega su arma, de borde a borde (m). */
+  golpes: { i: number; x: number; y: number }[];
+  alcance: number;
 }
 
 /** Los modos de comportamiento de una escuadra tuya: Guardia (mantiene el sitio, no persigue), Escaramuza (las de tiro se apartan del cuerpo a

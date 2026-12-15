@@ -879,7 +879,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
         // el hondero que dispara voltea la honda (cada uno a su ritmo) y suelta una piedra en cada vuelta de su cadencia
-        ponerPostura(g, b.tropaId, rodilla, b.hace === 'combate' && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, blanco ? t * 12 + s.fase * 4 : null);
+        // solo pegan los que tienen a un enemigo al alcance (el servidor dice cuáles, docs/Batallas_Por_Individuos.md §6.2)
+        ponerPostura(g, b.tropaId, rodilla, b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, blanco ? t * 12 + s.fase * 4 : null);
         if (tiro && blanco) {
           const n = Math.floor(t / tiro.cadencia + s.fase / Math.PI), antes = vuelta.get(s);
           vuelta.set(s, n);

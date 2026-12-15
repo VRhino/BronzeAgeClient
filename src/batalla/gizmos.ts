@@ -7,7 +7,6 @@
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import type { BloqueVisto } from '../../servidor-batalla/protocolo';
-import { REGLAS } from '../../servidor-batalla/reglas';
 import { RADIO_A_PIE } from '../../servidor-batalla/hombres';
 import { sueloDe, type Solidos } from '../../servidor-batalla/solidos';
 import { SUELO, type Rejilla } from './campo/pueblo';
@@ -19,7 +18,7 @@ interface P {
   y: number;
 }
 
-const SOLIDO = 0xff4040, HINCHADO = 0xffa8a8, ANCLA = 0xffffff, RUTA = 0x40d0ff, RASTRO = 0xd070ff, CONTACTO = 0xffe040, ALCANCE = 0xa08a20, A_SU_SITIO = 0x40ff60, POR_EL_RASTRO = 0xff9020;
+const SOLIDO = 0xff4040, HINCHADO = 0xffa8a8, ANCLA = 0xffffff, RUTA = 0x40d0ff, RASTRO = 0xd070ff, CONTACTO = 0xffe040, ALCANCE = 0xa08a20, A_SU_SITIO = 0x40ff60, POR_EL_RASTRO = 0xff9020, GOLPE = 0xff0000;
 /** Las celdas del A*, solo a tantos m de lo que mira la cámara, y se rehacen cuando se aleja tanto. */
 const CERCA = 60, REHACER = 10;
 
@@ -119,17 +118,23 @@ export class Gizmos {
       for (const b of vivas) {
         raya({ x: b.x - 1, y: b.y - 1 }, { x: b.x + 1, y: b.y + 1 }, ANCLA);
         raya({ x: b.x - 1, y: b.y + 1 }, { x: b.x + 1, y: b.y - 1 }, ANCLA);
-        // el rectángulo del ancla con el que se toca (como `esquinas` en reglas.ts) y, a medio `REGLAS.contacto` fuera, hasta dónde: dos que se tocan, se traban
-        const fx = Math.cos(b.rumbo), fy = Math.sin(b.rumbo), rect = (m: number) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([d, l]) => ({ x: b.x + fx * d! * (b.fondo / 2 + m) - fy * l! * (b.frente / 2 + m), y: b.y + fy * d! * (b.fondo / 2 + m) + fx * l! * (b.frente / 2 + m) }));
-        const [dentro, fuera] = [rect(0), rect(REGLAS.contacto / 2)];
-        linea([...dentro, dentro[0]!], CONTACTO);
-        linea([...fuera, fuera[0]!], ALCANCE);
+        // el rectángulo del ancla (como `esquinas` en reglas.ts): su formación; el contacto ya es de cada hombre (sus golpes, abajo)
+        const fx = Math.cos(b.rumbo), fy = Math.sin(b.rumbo), rect = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([d, l]) => ({ x: b.x + fx * d! * (b.fondo / 2) - fy * l! * (b.frente / 2), y: b.y + fy * d! * (b.fondo / 2) + fx * l! * (b.frente / 2) }));
+        linea([...rect, rect[0]!], CONTACTO);
         const g = b.gizmos;
         if (!g) continue;
         linea([b, ...g.ruta], RUTA);
         linea(g.rastro, RASTRO);
-        const hombres = g.metas.length === b.soldados ? posicionesDe(b) : [];
-        hombres.forEach((h, i) => raya(h, g.metas[i]!, g.metas[i]!.rastro ? POR_EL_RASTRO : A_SU_SITIO));
+        const hombres = posicionesDe(b);
+        if (g.metas.length === b.soldados) hombres.forEach((h, i) => raya(h, g.metas[i]!, g.metas[i]!.rastro ? POR_EL_RASTRO : A_SU_SITIO));
+        // a quién pega cada uno, y hasta dónde llega su arma (de borde a borde: con su cuerpo, `RADIO_A_PIE`)
+        for (const { i, x, y } of g.golpes) {
+          const h = hombres[i];
+          if (!h) continue;
+          raya(h, { x, y }, GOLPE);
+          const r = g.alcance + RADIO_A_PIE;
+          linea(Array.from({ length: 13 }, (_, k) => ({ x: h.x + r * Math.cos((k * Math.PI) / 6), y: h.y + r * Math.sin((k * Math.PI) / 6) })), ALCANCE);
+        }
       }
     });
     // encima de cada una, su rezago y su freno

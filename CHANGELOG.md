@@ -3,6 +3,26 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.3] — 2026-12-15 · Batallas: cada soldado pelea por su cuenta
+
+Novedades:
+- En el cuerpo a cuerpo solo pegan los soldados que tienen a un enemigo al alcance de su arma: de frente, la primera fila; los de atrás esperan su turno.
+- La primera fila se adelanta un poco para llegar al enemigo, y los enemigos ya no se atraviesan.
+- Cae el soldado más herido, el que estaba recibiendo los golpes.
+- Un ataque por el costado cuenta como flanco para cada soldado que lo da.
+- El empujón de la carga solo lo llevan los soldados que llegan corriendo.
+- Al huir o retirarse, cada soldado corre por su cuenta.
+- Con F11, una línea roja de cada soldado al enemigo al que pega y hasta dónde llega su arma.
+
+Fase 2 de `docs/Batallas_Por_Individuos.md` (§6). `servidor-batalla/pelea.ts` (nuevo, puro): los hombres de las escuadras con enemigos cerca, en
+cubos de 2 m; `blancoDe` (el enemigo más cercano a `combate.alcance` de borde a borde, prefiriendo el de delante; las de tiro, 1 m) y `taponar`.
+`reglas.ts`: `trabados` por hombres (`Batalla.pelea`, que se rehace al moverse los hombres o, fuera de `paso`, alguna ancla); el daño por hombre
+(`danoDeUno`, el de siempre por golpe, con el lado del que pega respecto al rumbo del que recibe y la carga si su `corrido` llega a 6 m);
+`Bloque.heridas` (quién cae: los más heridos; cuántos, `herida` como antes), `cerrarLinea` (la primera fila, hasta 4 m), la huida por hombre. Fuera
+el rectángulo del ancla como contacto (sigue para el desenganche y la moral por lados). Red: `BloqueVisto.golpean`; gizmos: `golpes` y `alcance`.
+Medido: un 30 contra 30 de milicias de frente, 69,8 s y 31 bajas (main: 65,5 s y 32); la carga 15 contra 15, +10 % de paso sobre la fase 1 en
+la misma tanda (2,14 frente a 1,94 ms, con el PC cargado), 27 escuadras en pie como en la fase 1.
+
 ## [0.269.2] — 2026-12-15 · Batallas: cada soldado anda por su cuenta
 
 Novedades:
