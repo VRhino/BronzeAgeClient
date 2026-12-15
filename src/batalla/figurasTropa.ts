@@ -4,6 +4,7 @@
 // delante de su línea); honderos, cinta en la cabeza, zurrón y honda. Las medidas, en las del muñeco del mapa (0,136 de alto = 1,8 m).
 // Cada pieza es un hijo de la figura, que `Tropel` pinta por instancias; las del arma giran en la mano (`ponerPostura`).
 import * as THREE from 'three';
+import { ZANCADA } from './soldados';
 
 function caja(w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry {
   return new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -65,6 +66,7 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
 
 /** La figura de la tropa `tropaId` con la túnica `color`; `null` si no es una de las iniciales (va el muñeco de siempre). */
 export function figuraDeTropa(tropaId: string, color: number): THREE.Group | null {
+  if (CABALLERIA[tropaId]) return figuraMontada(tropaId, color);
   const piezas = PIEZAS[tropaId];
   if (!piezas) return null;
   const t = tunica(color), g = new THREE.Group();
@@ -101,8 +103,9 @@ const MANO_VOLTEO = new THREE.Vector3(0.034, 0.15, 0.004);
 
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
- * (rad); `null`, colgando. Pone al día las matrices de las piezas que cambian. */
-export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null): void {
+ * (rad); `null`, colgando. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
+export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }): void {
+  if (CABALLERIA[tropaId]) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
   for (const o of g.children) {
     if (o.name === 'pie') o.visible = !rodilla;
@@ -126,5 +129,85 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
       o.rotation.x = 1.35 + 0.15 * golpe;
       o.updateMatrix();
     }
+  }
+}
+
+// ---- La caballería: un jinete sobre su caballo, con las mismas piezas simples que la infantería ----
+
+/** De metros a las medidas de la figura (0,136 = 1,8 m): el caballo se dibuja en metros para que mida lo que el servidor le da. */
+const M = 0.136 / 1.8;
+/** El cuerpo del caballo: 1,6 m de largo, el diámetro del radio de un montado en el servidor (`RADIO_MONTADO` 0,8 m, hombres.ts). */
+export const LARGO_CABALLO_M = 1.6;
+const LOMO = 1.15 * M; // la altura del lomo, donde se sienta el jinete
+const PATA = 0.7 * M; // el largo de cada pata, de la cadera al suelo
+
+/** Cada caballería se distingue por el pelaje del caballo y lo que lleva el jinete; la base es la misma (se suman las demás montadas aquí). */
+const CABALLERIA: Record<string, { pelaje: THREE.Material }> = {
+  exploradores_caballo: { pelaje: lambert(0x7a4a2a) },
+};
+
+const GM = {
+  cuerpo: caja(0.5 * M, 0.5 * M, LARGO_CABALLO_M * M, 0, LOMO - 0.25 * M, 0),
+  cuello: new THREE.BoxGeometry(0.22 * M, 0.7 * M, 0.3 * M).rotateX(0.7).translate(0, LOMO + 0.05 * M, 0.78 * M),
+  cabeza: new THREE.BoxGeometry(0.2 * M, 0.25 * M, 0.55 * M).rotateX(-0.5).translate(0, LOMO + 0.28 * M, 1.12 * M),
+  cola: new THREE.BoxGeometry(0.1 * M, 0.55 * M, 0.1 * M).rotateX(-0.3).translate(0, LOMO - 0.35 * M, -0.88 * M),
+  // la pata cuelga de la cadera (el origen de la pieza), para que gire desde ahí
+  pata: caja(0.14 * M, PATA, 0.14 * M, 0, -PATA / 2, 0),
+  torso: caja(0.055, 0.06, 0.045, 0, LOMO + 0.03, 0),
+  cabezaJinete: caja(0.036, 0.036, 0.036, 0, LOMO + 0.078, 0),
+  piernaJinete: caja(0.016, 0.05, 0.022, 0, LOMO - 0.02, 0),
+  asta: caja(0.006, 0.15, 0.006, 0, 0.04, 0),
+  punta: new THREE.ConeGeometry(0.007, 0.024, 6).translate(0, 0.127, 0),
+};
+/** Las caderas de las cuatro patas (delantera izquierda, delantera derecha, trasera izquierda, trasera derecha), y la mano del jinete. */
+const CADERAS = [[-0.17, 0.62], [0.17, 0.62], [-0.17, -0.62], [0.17, -0.62]].map(([x, z]) => new THREE.Vector3(x! * M, PATA, z! * M));
+const MANO_JINETE = new THREE.Vector3(0.036, LOMO + 0.045, 0.008);
+const REPOSO_ARMA = 0.9, GOLPE_ARMA = 0.6;
+
+function figuraMontada(tropaId: string, color: number): THREE.Group {
+  const t = tunica(color), pelaje = CABALLERIA[tropaId]!.pelaje, g = new THREE.Group();
+  const pieza = (geo: THREE.BufferGeometry, mat: THREE.Material, nombre: string, en?: THREE.Vector3) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.name = nombre;
+    if (en) m.position.copy(en);
+    m.updateMatrix();
+    g.add(m);
+  };
+  for (const geo of [GM.cuerpo, GM.cuello, GM.cabeza, GM.cola]) pieza(geo, pelaje, 'monta');
+  CADERAS.forEach((c, i) => pieza(GM.pata, pelaje, `pata${i}`, c));
+  pieza(GM.torso, t, 'monta');
+  pieza(GM.cabezaJinete, MAT.piel, 'monta');
+  for (const x of [-0.034, 0.034]) pieza(GM.piernaJinete, t, 'monta', new THREE.Vector3(x, 0, 0));
+  pieza(GM.asta, MAT.madera, 'arma');
+  pieza(GM.punta, MAT.bronce, 'arma');
+  ponerPostura(g, tropaId, false, 0);
+  return g;
+}
+
+/** El aire del caballo según la velocidad del jinete (m/s): quieto, al trote o al galope (cuando corre o carga). */
+export const TROTE_MIN = 0.3, GALOPE_MIN = 5;
+export const aireDe = (velocidad: number): 'quieto' | 'trote' | 'galope' => (velocidad < TROTE_MIN ? 'quieto' : velocidad < GALOPE_MIN ? 'trote' : 'galope');
+
+/** Cada aire: metros por ciclo de las patas, cuánto giran (rad) y lo que sube el lomo (m). Al galope, las patas de cada par juntas y el salto
+ * más largo; al trote, en diagonal y el paso más corto. */
+const AIRE = { trote: { ciclo: 3, giro: 0.5, bote: 0.06 }, galope: { ciclo: 5, giro: 0.9, bote: 0.18 } };
+
+/** Pone la postura de un caballo con su jinete: `fase` de ZANCADA (la del soldado) y `velocidad` mueven las patas y el lomo; `golpe` baja la lanza. */
+function ponerPosturaMontada(g: THREE.Group, golpe: number, fase: number, velocidad: number): void {
+  const aire = aireDe(velocidad), a = aire === 'quieto' ? null : AIRE[aire], f = a ? (fase * ZANCADA) / a.ciclo : 0;
+  const bote = a ? Math.abs(Math.sin(f)) * a.bote * M : 0;
+  for (const o of g.children) {
+    if (o.name === 'monta') o.position.y = bote;
+    else if (o.name === 'arma') {
+      o.position.copy(MANO_JINETE).y += bote;
+      o.rotation.x = REPOSO_ARMA + GOLPE_ARMA * golpe;
+    } else if (o.name.startsWith('pata')) {
+      const i = Number(o.name.slice(4));
+      // trote: la delantera izquierda con la trasera derecha; galope: delanteras juntas y traseras juntas, algo desfasadas
+      const desfase = aire === 'galope' ? (i < 2 ? 0 : 2.5) : i === 0 || i === 3 ? 0 : Math.PI;
+      o.rotation.x = a ? Math.sin(f + desfase) * a.giro : 0;
+      o.position.y = PATA + bote; // la cadera sube con el lomo
+    } else continue;
+    o.updateMatrix();
   }
 }
