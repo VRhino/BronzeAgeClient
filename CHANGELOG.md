@@ -11,6 +11,15 @@ Novedades:
 Los datos de muestra de la mesa (`pruebas/plaza/datos.json`) siguen al motor (militar 0.23.0, `VERSION_CATALOGO_TROPAS` 3): `dano` ×0,6 en las
 11 tropas con `municion`. En la partida lo trae el motor; el servidor de batallas no cambia.
 
+## [0.269.7] — 2026-12-15 · Batallas: los exploradores a caballo se ven sobre su caballo
+
+Novedades:
+- Los exploradores a caballo ya no se ven como hombres a pie: cada uno va montado en su caballo.
+- El caballo mueve las patas al trote y al galope cuando la tropa avanza o carga, y se queda quieto cuando se detiene.
+
+`figurasTropa.ts`: `CABALLERIA` mapea tropa a pelaje del caballo (por ahora `exploradores_caballo`) y `figuraMontada` arma el caballo (cuerpo de 1,6 m, el diámetro de `RADIO_MONTADO`, cuello,
+cabeza, cola y cuatro patas que cuelgan de la cadera) con el jinete encima y su lanza; `ponerPostura` recibe `paso` (fase y velocidad del soldado) y, para la montada, `aireDe` elige quieto, trote
+o galope (corte en 5 m/s). `ZANCADA` se exporta de `soldados.ts`. La infantería no cambia. Prueba: `pruebas/batallaCaballo.test.ts`.
 ## [0.269.6] — 2026-12-15 · Batallas: cada proyectil cae sobre un soldado
 
 Novedades:

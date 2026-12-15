@@ -34,7 +34,7 @@ const ANDAR = 1.4; // m/s: el paso de un soldado con el bloque quieto (rehacer l
 const TOPE = 1.25; // sobre la velocidad del bloque, para alcanzar su sitio (k_rec)
 const ONDA_FILA_S = 0.08, ONDA_AZAR_S = 0.1; // el arranque por filas (L-4)
 const GIRO = 6; // rad/s
-const ZANCADA = 1.4; // m por ciclo de vaivén
+export const ZANCADA = 1.4; // m por ciclo de vaivén
 
 /** Un número de 0 a 1 fijo para cada (semilla, i, k). */
 function azar(semilla: string, i: number, k: number): number {
