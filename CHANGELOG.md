@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.14] — 2026-12-15 · Las pruebas, en dos suites: batalla e interfaz · motor 04b6ddb (main, contrato 0.73.0)
+
+Novedades:
+- Para quien hace el juego: las pruebas se separan en las de las batallas y las del resto, y se puede lanzar solo la parte que toca lo cambiado. Para el jugador no cambia nada.
+
+`vite.config.ts` (`test.projects`): suite `batalla` (`PRUEBAS_BATALLA`: `pruebas/batalla*.test.ts`, `campo3d` y `mesaBatalla`, 24 ficheros) e `interfaz` (el resto de `pruebas/`, 120).
+Antes vitest buscaba pruebas en cualquier carpeta y pasaba también las de otras copias de trabajo metidas dentro (`.claude/worktrees/`), que doblaban el total; ahora solo
+`pruebas/`. `npm run test:batalla`, `npm run test:interfaz` y `npm run test:cambios [base]` (`scripts/pruebas-cambios.mjs`): la suite entera del área tocada y, de la otra, solo las
+pruebas que importan algo de lo cambiado (`vitest --changed`). Va numerada tras la 0.268.13 del PR #76.
+
 ## [0.268.8] — 2026-12-14 · Batallas de pueblo: el defensor sale a por los rebeldes · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:

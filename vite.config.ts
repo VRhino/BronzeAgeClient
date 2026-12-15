@@ -92,10 +92,21 @@ function changelogDelJugador(): Plugin {
   };
 }
 
+/** Las pruebas de la suite de batalla; las demás de `pruebas/` son la de interfaz. */
+export const PRUEBAS_BATALLA = ['pruebas/batalla[A-Z]*.test.ts', 'pruebas/campo3d.test.ts', 'pruebas/mesaBatalla.test.ts'];
+
 export default defineConfig({
   root: '.',
   plugins: [bancoMundo3d(), mesaBatalla(), changelogDelJugador()],
   server: {
     port: 5174,
+  },
+  // Dos suites (Víctor, 2026-12-15): `batalla` (las batallas del navegador: servidor-batalla/, src/batalla/ y la mesa) e `interfaz` (el resto del
+  // cliente). `npm run test:batalla`, `npm run test:interfaz` o `npm run test:cambios` (solo la que toca lo cambiado; scripts/pruebas-cambios.mjs).
+  test: {
+    projects: [
+      { extends: true, test: { name: 'batalla', include: PRUEBAS_BATALLA } },
+      { extends: true, test: { name: 'interfaz', include: ['pruebas/**/*.test.ts'], exclude: PRUEBAS_BATALLA } },
+    ],
   },
 });
