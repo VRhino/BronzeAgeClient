@@ -1,4 +1,4 @@
-// La aldea de trigo de nivel 1 en batalla con su planta del juego (`src/batalla/campo/aldea.ts`): a 3 m por ul (la escala de Conquest), las casas,
+// La aldea de trigo de nivel 1 en batalla con su planta del juego (`src/batalla/campo/aldea.ts`): la escala sale del frente de la milicia de lanceros en línea, las casas,
 // el corral y la cerca de las granjas no se pisan, a la granja del centro se entra por sus cuatro aberturas y a
 // cada campamento solo por su puerta.
 import { describe, expect, test } from 'vitest';
@@ -10,7 +10,7 @@ import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { estampar, SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { buscarCamino, enRecta, sueloEn } from '../servidor-batalla/camino';
-import { columnasPara, paso, pisable, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { columnasPara, frente, paso, pisable, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 
 const LADO = 2000, CELDA = 4, N = LADO / CELDA;
 const spawnsCon = (eje: { x: number; y: number }) => ({ atacante: { x: eje.x * 275, y: eje.y * 275 }, defensor: { x: -eje.x * 275, y: -eje.y * 275 }, eje, puntos: [], giro: 0, distancia: 275, radio: 25 });
@@ -24,9 +24,11 @@ const estampada = (eje: { x: number; y: number }) => {
 const tropa: Tropa = { id: 'milicia_lanceros', nombre: 'Milicia de lanceros', velocidad: 30, tier: 2, poderBase: 2, combate: { vida: 800, dano: { perforante: 64, cortante: 0, contundente: 0 }, penetracion: { perforante: 0, cortante: 0, contundente: 0 }, defensa: { perforante: 0, cortante: 0, contundente: 0 }, alivio: { perforante: 0, cortante: 0, contundente: 0 }, bloqueo: 0, cadencia: 1.5, alcance: 2 } };
 
 describe('la aldea de trigo de nivel 1 en batalla', () => {
-  test('a la escala de Conquest y de la vista de la plaza: 3 m por ul, una calle (una celda) de 9 m', () => {
-    expect(ANCHO_DE_CALLE).toBe(9);
-    expect(trazadoDeAldea(trigo1, spawnsCon(EJES[0]!) as never)!.planta!.metrosPorUl).toBe(3);
+  test('una calle mide lo que una escuadra de milicia de lanceros (25) en línea, y de ahí la escala', () => {
+    const b = { tropa, formacion: 'linea', columnas: columnasPara('milicia_lanceros', 'linea', 25), soldados: 25 } as Bloque;
+    expect(ANCHO_DE_CALLE).toBeCloseTo(frente(b), 6);
+    expect(ANCHO_DE_CALLE).toBeCloseTo(13 * 1.05, 6);
+    expect(trazadoDeAldea(trigo1, spawnsCon(EJES[0]!) as never)!.planta!.metrosPorUl).toBeCloseTo(ANCHO_DE_CALLE / 3, 6);
   });
 
   test('en el campo grande, las placas a la holgura del borde de la aldea y los campamentos detrás; los demás pueblos, a 150 m', () => {

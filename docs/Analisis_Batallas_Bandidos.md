@@ -476,17 +476,18 @@ planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue
 - **La planta.** Es una plantilla copiada del motor (`urbanismo::planta_de_pueblo`): la del banco de la vista de la aldea, ahora en
   `src/ciudad3d/plantasDePueblo/`. Se elige por el tipo, el cultivo y el nivel del ticket, y no hace falta tocar el motor. Pero todas las
   aldeas de trigo de nivel 1 salen iguales en batalla; la de cada pueblo (sale de su semilla) pediría que el motor la mandara en el ticket.
-- **La escala.** La de Conquest y la de la vista de la plaza (Víctor, 2026-12-15): **3 m por ul**, una calle (una celda, 3 ul) de 9 m; la
-  aldea ocupa unos 90 × 72 m. Antes era 3,9 m por ul (la calle, el frente de la milicia en línea, 11,7 m). La milicia en línea (13 de frente a
-  1,05 m, 13,65 m) ya no cabe entera en una calle: se estrecha al pasar.
+- **La escala** (Víctor, 2026-12-15). Las unidades van a la de Conquest, en metros: el soldado de 1,8 m y sus separaciones (§3.2). El
+  trazado va aparte: la calle es espacio de batalla y una celda (3 ul) mide el frente de una escuadra de milicia de lanceros en línea, 13 de
+  frente a 1,05 m, **13,65 m: 4,55 m por ul**. Con ella crece en planta todo el trazado (calles, casas, cercas, campamentos); la aldea ocupa
+  unos 137 × 109 m. Las alturas no crecen con la celda: van a 3 m por ul, la escala de Conquest y de la vista de la plaza.
 - **Lo que no se pisa.** Las casas y el almacén. La cerca de las granjas. El corral, entero: su portillo de la maqueta (0,4 ul) no cabe
   en la rejilla de 4 m. Las calles quedan libres.
 - **La granja del centro.** Lleva la bandera neutral. Su cerca queda solo en las cuatro esquinas, con una abertura del ancho de una calle
   en cada frente, y sin choza ni almiar.
 - **Los campamentos.** Fuera de la aldea, delante de la placa de cada bando, va un recinto de 5 × 5 celdas con la empalizada de la vista
-  de la aldea (`murallas.ts`, nivel 1). Su puerta da a la aldea y solo se entra por ella; para el servidor, de 1,5 celdas (13,5 m): con una sola (9 m), en diagonal no queda paso en su rejilla de 4 m. La bandera de cada bando, en su placa.
-- **Los arranques** (0.268.10, Víctor: «más lejos del pueblo»). Las placas van al radio de la planta (22 ul; 66 m a 3 m por ul, 86 m a 3,9) más 75 m de holgura:
-  a 141 m del centro (161 m a 3,9), en vez de los 100 m de los demás pueblos. Así quedan unos 75 m de campo abierto entre la aldea y cada campamento.
+  de la aldea (`murallas.ts`, nivel 1). Su puerta da a la aldea y solo se entra por ella. La bandera de cada bando, en su placa.
+- **Los arranques** (0.268.10, Víctor: «más lejos del pueblo»). Las placas van al radio de la planta (22 ul, 100 m) más 75 m de holgura:
+  a 175 m del centro, en vez de los 100 m de los demás pueblos. Así quedan unos 75 m de campo abierto entre la aldea y cada campamento.
 - **El dibujo** (0.268.11, Víctor: «que se vea como en la vista 3D del pueblo»). Es lo de la vista de la aldea tal cual:
   - los modelos de `src/ciudad3d`;
   - su suelo (`Suelo`, difuminado por fuera para fundirse con el campo);
