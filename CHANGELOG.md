@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.21] — 2026-12-15 · Batallas: el cuerpo a cuerpo, solo de cerca
+
+Novedades:
+- Dos escuadras solo luchan cuerpo a cuerpo cuando de verdad se tocan: ya no se hacen daño de lejos ni con una cerca, una empalizada o una casa en medio.
+- Una escuadra que pasa por una calle estrecha o por la abertura de una cerca se ve en columna, como va de verdad, y no en corro.
+
+`servidor-batalla/reglas.ts`: `toca` (y el daño al que se desengancha) pide también `enRecta` entre los dos centros sobre lo que no se pisa. Por un paso,
+`porElPaso` deja a 30 mineros en una columna de 51 m cuyo rectángulo, recto, atravesaba la cerca de la granja del centro: golpeaban a 25 m de su centro.
+`src/batalla/soldados.ts`: con forma propia de la tropa, `sitios` ya no ignora las columnas del servidor cuando son menos (la columna se pintaba en corro).
+
 ## [0.268.18] — 2026-12-15 · Las pruebas, en dos suites: batalla e interfaz · motor 04b6ddb (main, contrato 0.73.0)
 
 Novedades:
