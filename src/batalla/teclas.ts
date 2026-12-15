@@ -31,8 +31,8 @@ export type Tabla = Record<string, string>;
 export const POR_DEFECTO = (): Tabla => Object.fromEntries(ACCIONES.map((a) => [a.id, a.tecla]));
 
 /** Teclas que tienen otro dueño (el panel de rendimiento, el de administración, la mesa, pantalla completa) o cancelan (solo la acción que las trae de fábrica,
- * F3 y F4 en las formaciones, las puede tener); y las que son solo modificador. */
-const RESERVADAS = ['Escape', 'F3', 'F4', 'F9', 'F11', 'F12'];
+ * F4 en la formación, la puede tener); y las que son solo modificador. */
+const RESERVADAS = ['Escape', 'F4', 'F9', 'F10', 'F11', 'F12'];
 const MODIFICADORES = /^(Shift|Control|Alt|Meta|OS)(Left|Right)?$/;
 
 /** Cómo se llama una tecla en el panel: «W», «F3», «Espacio», «1»… */

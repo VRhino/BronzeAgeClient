@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.1] — 2026-12-15 · El panel de rendimiento, en F10
+
+Novedades:
+- El panel de rendimiento se abre y se cierra con F10.
+- F3 queda libre: ya se puede asignar a otra acción de la batalla.
+
+`ui/panelRendimiento.ts` escucha F10 (con `preventDefault`, que en el navegador enfoca la barra de menús); `batalla/vista.ts` deja pasar F10 en vez de F3 al mapa. En `batalla/teclas.ts`, `RESERVADAS` cambia F3 por F10: F3 solo estaba reservada por el panel; la formación 3 la sigue trayendo de fábrica.
+
 ## [0.269.0] — 2026-12-15 · Mantenimiento del servidor: aviso y vuelta sola
 
 Novedades:

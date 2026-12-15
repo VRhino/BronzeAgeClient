@@ -107,7 +107,7 @@ sesión, con su almacén.
 **F4** abre, solo con `npm run dev` (nunca en producción), el panel de órdenes de administración (`src/ui/panelAdmin.ts`): se entra con una cuenta de administración que no sea
 la tuya (el motor deja una sola sesión por cuenta y cerraría tu partida), se elige la orden, se rellena su JSON (la plantilla ya lleva tus
 ids y la posición de tu primer ejército, en milésimas) y debajo sale lo que contestó el motor. La forma de cada orden está en
-`Docs/Mechanics/Comandos_Parametros.md` del motor. **F3** abre el de rendimiento.
+`Docs/Mechanics/Comandos_Parametros.md` del motor. **F10** abre el de rendimiento.
 
 La pantalla de acceso enseña las Novedades del `CHANGELOG.md`, pero el paquete no lleva el fichero entero: el plugin `changelogDelJugador`
 de `vite.config.ts` lo deja en la versión, la fecha y las líneas `Novedades:` de las tres últimas entradas. Las notas técnicas no salen del repo.
