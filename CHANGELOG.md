@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.19] — 2026-12-15 · Batalla: círculos de destino en verde y codos redondeados
+
+Novedades:
+- Con Espacio, los círculos de dónde quedará cada hombre son ahora del mismo verde que el camino, en vez de amarillos.
+- Los caminos con varios puntos doblan con una curva redonda, sin muescas, y donde se cruzan dos caminos el verde no se oscurece.
+
+`seleccion.ts`: `bandaConFlecha` sin punta acaba en un disco de `LADOS_DEL_CODO` lados que redondea el codo. `vista.ts`: `VERDE_RUTA` para la
+banda y los anillos de destino; la banda escribe y mira el stencil para pintar cada píxel una vez (`vistaCampo.ts` pide el stencil al renderer).
+
 ## [0.268.18] — 2026-12-15 · Las pruebas, en dos suites: batalla e interfaz · motor 04b6ddb (main, contrato 0.73.0)
 
 Novedades:

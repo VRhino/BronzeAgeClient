@@ -81,7 +81,7 @@ export class Vista3D {
     }, true);
     window.addEventListener('keyup', (e) => this.pulsadas.delete(e.code));
     window.addEventListener('blur', () => this.pulsadas.clear());
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); // el stencil, para que la banda de la ruta (vista.ts) no se oscurezca donde se pisa
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     caja.append(this.renderer.domElement);
     this.escena.background = new THREE.Color(COLOR_NIEBLA);

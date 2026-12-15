@@ -1,6 +1,6 @@
 // La selección de escuadras en la batalla (`src/batalla/seleccion.ts`) y las pestañas del HUD.
 import { expect, test, vi } from 'vitest';
-import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, type Grupos } from '../src/batalla/seleccion';
+import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, LADOS_DEL_CODO, type Grupos } from '../src/batalla/seleccion';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
@@ -90,7 +90,7 @@ test('la ruta de Espacio, una banda que acaba en flecha: la punta toca el destin
   expect(Math.max(...xs.slice(0, 6))).toBe(15); // la banda acaba en la base de la punta (2,5 × ancho)
   expect(Math.max(...ys.slice(0, 6))).toBe(1); // media banda a cada lado
   expect(Math.max(...ys)).toBeCloseTo(2.8); // la punta, más ancha
-  expect(bandaConFlecha({ x: 0, y: 0 }, { x: 20, y: 0 }, false)).toHaveLength(6 * 2);
+  expect(bandaConFlecha({ x: 0, y: 0 }, { x: 20, y: 0 }, false)).toHaveLength((6 + 3 * LADOS_DEL_CODO) * 2); // y el disco del codo
   expect(bandaConFlecha({ x: 0, y: 0 }, { x: 4, y: 0 }, true, 2).slice(-6, -5)[0]).toBeCloseTo(1.6); // corto: la punta, el 60 %
   expect(bandaConFlecha({ x: 3, y: 3 }, { x: 3, y: 3 }, true)).toEqual([]);
 });
@@ -119,4 +119,26 @@ test('la flecha acaba antes de la huella de destino, sin pisar a sus hombres, y 
   // ya junto a la huella: sin tramo, ni al revés
   expect(antesDeLaHuella({ x: -4.2, y: 0 }, { x: 0, y: 0 }, h)).toBeNull();
   expect(antesDeLaHuella({ x: 1, y: 0 }, { x: 0, y: 0 }, h)).toBeNull();
+});
+
+test('los codos de la ruta, redondeados: girando 30°, 90° o 150°, el borde de fuera no deja hueco entre los dos tramos', () => {
+  const ancho = 1.28, r = ancho / 2;
+  /** Si (x, y) cae en algún triángulo de `v`. */
+  const cubre = (v: number[], x: number, y: number) => {
+    for (let k = 0; k < v.length; k += 6) {
+      const [ax, ay, bx, by, cx, cy] = v.slice(k, k + 6) as [number, number, number, number, number, number];
+      const d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by), d2 = (x - cx) * (by - cy) - (bx - cx) * (y - cy), d3 = (x - ax) * (cy - ay) - (cx - ax) * (y - ay);
+      if (!((d1 < -1e-9 || d2 < -1e-9 || d3 < -1e-9) && (d1 > 1e-9 || d2 > 1e-9 || d3 > 1e-9))) return true;
+    }
+    return false;
+  };
+  for (const grados of [30, 90, 150]) {
+    const g = (grados * Math.PI) / 180, codo = { x: 20, y: 0 }, sigue = { x: 20 + 20 * Math.cos(g), y: 20 * Math.sin(g) };
+    const v = [...bandaConFlecha({ x: 0, y: 0 }, codo, false, ancho), ...bandaConFlecha(codo, sigue, true, ancho)];
+    // por fuera del giro (el lado contrario al que gira), de un tramo al otro: todo cubierto a 0,9 del medio ancho
+    for (let t = 0; t <= 1; t += 0.05) {
+      const a = -Math.PI / 2 + t * g; // de la normal del primer tramo a la del segundo, por fuera
+      expect(cubre(v, codo.x + Math.cos(a) * r * 0.9, codo.y + Math.sin(a) * r * 0.9)).toBe(true);
+    }
+  }
 });
