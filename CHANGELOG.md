@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.16] — 2026-12-15 · Batalla: llevar el grupo tal cual con Alt, y girarlo con Alt+Ctrl
+
+Novedades:
+- Con Alt y arrastrando con el botón izquierdo, llevas a las escuadras elegidas tal cual están: cada una a su sitio, a la misma distancia de las demás y mirando hacia donde miraba. Mientras arrastras, ves en el suelo dónde quedará cada hombre.
+- Con Alt+Ctrl, el grupo va adonde sueltas el ratón y gira entero hasta mirar hacia donde arrastras.
+- El panel de teclas (K) enseña también lo que se hace con el ratón.
+
+`trazo.ts`: `enBloque`, los sitios y rumbos del grupo desplazado o girado alrededor de su centro (sin girar con menos de 2 m de arrastre).
+`vista.ts`: Alt+izquierdo con elegidas no hace recuadro; pinta los anillos del trazo con `hombresEn` y al soltar manda una orden de mover
+por escuadra con su `rumbo` (sin mensaje nuevo: con una escuadra por orden el servidor la lleva derecha a su sitio). `hud.ts`: sección «Ratón».
+
 ## [0.268.15] — 2026-12-15 · Batalla: dónde quedará cada hombre, al colocar y con Espacio
 
 Novedades:

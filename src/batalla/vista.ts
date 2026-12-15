@@ -7,6 +7,8 @@
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
 // En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;
 // clic en un carro de tu bando lo elige y el clic derecho lo lleva allí; «Rendirse» vota la rendición de tu bando.
+// Alt y arrastrar con el izquierdo lleva a los elegidos tal cual, cada uno mirando como miraba; con Alt+Ctrl, el grupo va adonde sueltas y gira
+// hacia donde arrastras (`enBloque`, trazo.ts).
 // Mayús+clic derecho encadena la orden detrás de la que lleva (la ruta entera, con Espacio); F sigue con la cámara a lo elegido; doble clic en una
 // carta centra la vista en ella; al dar «Listo» se recuerda el despliegue; las teclas son las de `teclas.ts`, que el panel (⌨ o K) cambia.
 import * as THREE from 'three';
@@ -27,7 +29,7 @@ import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
 import { Piedras } from './piedras';
-import { piezaDeVisto, sitiosDeMover } from './trazo';
+import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
@@ -661,6 +663,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
   const lienzo = vista.renderer.domElement;
   let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 }, inicioDelTrazo: { x: number; y: number } | null = null;
+  /** Alt y el botón izquierdo, con escuadras elegidas: el grupo entero se lleva arrastrando (`girar`: con Ctrl, girándolo). */
+  let llevar: { desde: { x: number; y: number }; girar: boolean } | null = null;
+  /** Dónde quedan las elegidas que se llevan con Alt, con el ratón en (x, y) de la pantalla. */
+  const sitiosLlevados = (x: number, y: number) => {
+    const hasta = llevar && info && paso ? sueloXY(x, y) : null;
+    return hasta ? enBloque(paso!.bloques.filter((b) => elegidos.has(b.id) && viva(b)), llevar!.desde, hasta, llevar!.girar, info!.jugable / 2 - 1) : null;
+  };
   /** El arrastre derecho (más de 12 px, para que un clic con temblor siga siendo un clic) traza una línea; el izquierdo, un recuadro (más de 4). */
   const umbral = (boton: number) => (boton === 2 ? 12 : 4);
   const sueloXY = (x: number, y: number) => { const q = vista.sueloEn(x, y); return q ? { x: q.x, y: q.z } : null; };
@@ -668,6 +677,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     abajo = { x: e.clientX, y: e.clientY };
     if (e.button === 1) siguiendo = []; // girar la cámara con el ratón la suelta
     inicioDelTrazo = e.button === 2 ? sueloXY(e.clientX, e.clientY) : null;
+    const desde = e.button === 0 && e.altKey && elegidos.size && !carroElegido ? sueloXY(e.clientX, e.clientY) : null;
+    llevar = desde && { desde, girar: e.ctrlKey || e.metaKey };
   });
   lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
   const recuadro = $('.bc-recuadro');
@@ -677,6 +688,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const ini = inicioDelTrazo;
     inicioDelTrazo = null;
     if (!abajo || !info) return;
+    if (llevar && e.button === 0) {
+      // cada escuadra, su orden: a su sitio y con su rumbo (con uno solo por orden, el servidor la lleva derecha allí)
+      // shortcut: con Mayús se encadena desde donde están ahora, no desde el final de su ruta; contarlo desde allí si se echa en falta
+      const sitios = Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(0) ? sitiosLlevados(e.clientX, e.clientY) : null;
+      llevar = null;
+      if (sitios) {
+        aviso('');
+        for (const [id, s] of sitios) mandar({ orden: { id: ++ordenes, bloques: [id], accion: { mover: { x: s.x, y: s.y }, rumbo: s.rumbo, correr: carrera, encadenar: e.shiftKey } } });
+        carrera = false;
+      }
+      return;
+    }
     if (Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(e.button)) {
       if (e.button === 2 && ini && !carroElegido) {
         const fin = sueloXY(e.clientX, e.clientY);
@@ -732,14 +755,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // al pasar el ratón por un enemigo con bloques de tiro elegidos: si está a tiro del más cercano de ellos, y a cuántos metros
   const aTiro = $('.bt-atiro');
   lienzo.addEventListener('pointermove', (e) => {
-    if (e.buttons & 1 && abajo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) {
+    if (llevar && !(e.buttons & 1)) (llevar = null), pintarHuellas(null); // soltado fuera del campo
+    else if (llevar) {
+      const sitios = sitiosLlevados(e.clientX, e.clientY);
+      ponerAnillos(anillosDelTrazo, sitios ? paso!.bloques.filter((b) => sitios.has(b.id)).flatMap((b) => hombresEn(b, sitios.get(b.id)!)) : []);
+    } else if (e.buttons & 1 && abajo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 4) {
       Object.assign(recuadro.style, { left: `${Math.min(abajo.x, e.clientX)}px`, top: `${Math.min(abajo.y, e.clientY)}px`, width: `${Math.abs(e.clientX - abajo.x)}px`, height: `${Math.abs(e.clientY - abajo.y)}px` });
       recuadro.hidden = false;
     }
     if (e.buttons & 2 && abajo && inicioDelTrazo && Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(2)) {
       const fin = sueloXY(e.clientX, e.clientY);
       pintarHuellas(fin ? trazoDe(inicioDelTrazo, fin) : null);
-    } else pintarHuellas(null);
+    } else if (!llevar) pintarHuellas(null);
     const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
     aTiro.hidden = !tiradores.length;
