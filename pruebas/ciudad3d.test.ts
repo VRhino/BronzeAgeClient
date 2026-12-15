@@ -6,7 +6,7 @@ import { create, fromBinary } from '@bufbuild/protobuf';
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { anillosDe, campamentoEnVista } from '../src/ciudad3d/campamento';
-import { FORMA_BASE, girarLados } from '../src/ciudad3d/calles';
+import { FORMA_BASE, girarLados, LADO } from '../src/ciudad3d/calles';
 import { montarGuardacantones, teselasDe } from '../src/ciudad3d/calzada';
 import { ciudadEnVista, epocaDe, estiloDe, type CiudadEnVista } from '../src/ciudad3d/estado';
 import { COLOR } from '../src/ciudad3d/config';
@@ -412,6 +412,16 @@ describe('los pueblos extractores y las aldeas', () => {
       for (const p of e.edificios) {
         const v = c.edificios.find((x) => x.id === p.edificioId)!;
         expect({ x: v.x + v.ancho / 2, y: v.y + v.alto / 2, ancho: v.ancho, alto: v.alto, tipo: v.tipo }).toEqual({ x: p.posicion.x, y: p.posicion.y, ancho: p.ancho, alto: p.alto, tipo: p.tipo });
+      }
+    });
+
+    test(`${nombre}: delante del final de cada calle o camino, dos celdas sin relleno (ni cercas ni almiares cortándolo)`, () => {
+      const c = puebloEnVista(escena(nombre, 2), { instante: 0 })!, T = c.celda;
+      const finales = c.red.filter((k) => k.forma === 'final');
+      expect(finales.length).toBeGreaterThan(0);
+      for (const k of finales) {
+        const dc = k.lados === LADO.E ? -1 : k.lados === LADO.O ? 1 : 0, df = k.lados === LADO.S ? -1 : k.lados === LADO.N ? 1 : 0;
+        for (let n = 1; n <= 2; n++) expect(c.libres.find((r) => r.x === (k.c + dc * n) * T && r.y === (k.f + df * n) * T), `${k.c},${k.f} +${n}`).toBeUndefined();
       }
     });
 
