@@ -50,7 +50,20 @@ export function centroDe(bloques: BloqueVisto[], ids: Iterable<string>): Punto |
 }
 
 /** Las líneas de «Espacio»: por cada escuadra con ruta (la manda el servidor, solo de las de tu bando), los tramos de donde está a su primer punto y
- * de cada punto al siguiente; la cruz va en el `hasta` de cada tramo. */
-export function tramosDeRuta(bloques: BloqueVisto[]): { desde: Punto; hasta: Punto }[] {
-  return bloques.filter(viva).flatMap((b) => b.ruta.map((hasta, i) => ({ desde: i ? b.ruta[i - 1]! : b, hasta })));
+ * de cada punto al siguiente; `fin`, el último, que acaba en flecha. */
+export function tramosDeRuta(bloques: BloqueVisto[]): { desde: Punto; hasta: Punto; fin: boolean }[] {
+  return bloques.filter(viva).flatMap((b) => b.ruta.map((hasta, i) => ({ desde: i ? b.ruta[i - 1]! : b, hasta, fin: i === b.ruta.length - 1 })));
+}
+
+/** Un tramo como banda en el suelo de `ancho` metros, en triángulos (x, y de cada vértice, seguidos); con `punta`, la banda se corta antes de
+ * `hasta` y acaba en una flecha que toca `hasta`. Sin largo, nada. */
+export function bandaConFlecha(desde: Punto, hasta: Punto, punta: boolean, ancho = 1.6): number[] {
+  const dx = hasta.x - desde.x, dy = hasta.y - desde.y, l = Math.hypot(dx, dy);
+  if (l < 0.01) return [];
+  const ux = dx / l, uy = dy / l, px = -uy, py = ux; // a lo largo y de lado
+  const largo = punta ? Math.min(2.5 * ancho, l * 0.6) : 0, a = ancho / 2, b = ancho * 1.4; // la punta: más ancha que la banda
+  const cx = hasta.x - ux * largo, cy = hasta.y - uy * largo; // donde acaba la banda
+  const banda = [desde.x + px * a, desde.y + py * a, desde.x - px * a, desde.y - py * a, cx - px * a, cy - py * a,
+    desde.x + px * a, desde.y + py * a, cx - px * a, cy - py * a, cx + px * a, cy + py * a];
+  return punta ? [...banda, cx + px * b, cy + py * b, cx - px * b, cy - py * b, hasta.x, hasta.y] : banda;
 }

@@ -21,7 +21,7 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
+import { bandaConFlecha, centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
@@ -203,9 +203,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let ultimoNumero = { n: 0, t: 0 }, ultimaCarta = { n: '' as number | string, t: 0 }, ultimoCtrl = { id: '', t: 0 }, espacio = false;
   /** Las escuadras que sigue la cámara (F), y el panel de teclas: si está abierto, qué acción espera tecla y por qué no valió la última. */
   let siguiendo: string[] = [], panelAbierto = false, cambiando: string | null = null, errorTeclas = '';
-  /** Las líneas de Espacio: la ruta de cada escuadra (la manda el servidor), con una cruz en cada punto. */
+  /** Las bandas de Espacio: la ruta de cada escuadra (la manda el servidor), una banda verde en el suelo que acaba en flecha (`bandaConFlecha`). */
   const MAX_LINEAS = 256;
-  const lineasDestino = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 18), 3)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
+  const lineasDestino = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 27), 3)), new THREE.MeshBasicMaterial({ color: 0x8fd63a, depthTest: false, depthWrite: false, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
   lineasDestino.frustumCulled = false;
   lineasDestino.renderOrder = 12;
   lineasDestino.visible = false;
@@ -400,7 +400,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     poner([b.id]);
     centrar(b);
   }
-  /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, con una cruz en cada uno; y, si
+  /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, en flecha al final; y, si
    * acaba en un sitio (no en un enemigo), sus hombres allí. */
   function pintarDestinos(bloques: BloqueVisto[]): void {
     const lineas = tramosDeRuta(bloques).slice(0, MAX_LINEAS);
@@ -415,8 +415,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!lineasDestino.visible) return;
     const pos = lineasDestino.geometry.getAttribute('position') as THREE.BufferAttribute;
     let i = 0;
-    const v = (x: number, y: number) => pos.setXYZ(i++, x, alturaDelCampo(campo, x, y) + 1, y);
-    for (const { desde, hasta: h } of lineas) { v(desde.x, desde.y); v(h.x, h.y); v(h.x - 3, h.y - 3); v(h.x + 3, h.y + 3); v(h.x - 3, h.y + 3); v(h.x + 3, h.y - 3); }
+    for (const { desde, hasta, fin } of lineas) {
+      const xy = bandaConFlecha(desde, hasta, fin);
+      for (let k = 0; k < xy.length; k += 2) pos.setXYZ(i++, xy[k]!, alturaDelCampo(campo, xy[k]!, xy[k + 1]!) + 0.3, xy[k + 1]!);
+    }
     pos.needsUpdate = true;
     lineasDestino.geometry.setDrawRange(0, i);
   }
