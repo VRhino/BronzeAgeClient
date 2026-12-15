@@ -394,7 +394,7 @@ describe('los pueblos extractores y las aldeas', () => {
   // las plantas que saca `urbanismo::planta_de_pueblo` del motor (posición en milésimas de ul, lados en ul), como las mandará VISTA
   type Json = { id: string; tipoExtractor: string; planta: { id: string; tipo: string; posicion: { x: number; y: number }; ancho: number; alto: number }[]; trazado: { unidadesPorCelda: number; radioUl: number; calles: EscenaPueblo['calles']; caminos: EscenaPueblo['caminos'] } };
   const escena = (nombre: string, nivelMadre?: number): EscenaPueblo => {
-    const j = JSON.parse(readFileSync(new URL(`./ciudad3d/pueblos/${nombre}.json`, import.meta.url), 'utf8')) as Json;
+    const j = JSON.parse(readFileSync(new URL(`../src/ciudad3d/plantasDePueblo/${nombre}.json`, import.meta.url), 'utf8')) as Json;
     return {
       puebloId: j.id, tipo: j.tipoExtractor, nivelMadre, unidadesPorCelda: j.trazado.unidadesPorCelda, radio: j.trazado.radioUl,
       edificios: j.planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
@@ -719,7 +719,7 @@ describe('los talleres de la comida, la estatua y las aldeas de viñas y olivos 
   });
 
   test('en la aldea, el cultivo del motor hace sus granjas viñas u olivares; el corral sigue siendo corral', () => {
-    const j = JSON.parse(readFileSync(new URL('./ciudad3d/pueblos/aldea-2.json', import.meta.url), 'utf8')) as { id: string; tipoExtractor: string; planta: { id: string; tipo: string; posicion: { x: number; y: number }; ancho: number; alto: number }[]; trazado: { unidadesPorCelda: number; radioUl: number; calles: EscenaPueblo['calles']; caminos: EscenaPueblo['caminos'] } };
+    const j = JSON.parse(readFileSync(new URL('../src/ciudad3d/plantasDePueblo/aldea-2.json', import.meta.url), 'utf8')) as { id: string; tipoExtractor: string; planta: { id: string; tipo: string; posicion: { x: number; y: number }; ancho: number; alto: number }[]; trazado: { unidadesPorCelda: number; radioUl: number; calles: EscenaPueblo['calles']; caminos: EscenaPueblo['caminos'] } };
     const escena = (cultivo?: string): EscenaPueblo => ({
       puebloId: j.id, tipo: j.tipoExtractor, nivelMadre: 3, unidadesPorCelda: j.trazado.unidadesPorCelda, radio: j.trazado.radioUl, cultivo,
       edificios: j.planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
@@ -790,7 +790,7 @@ describe('cebadales, campos de sésamo, la bodega de la cerveza y la prensa del 
   });
 
   test('en la aldea, la cebada y el sésamo del motor hacen sus granjas cebadales y campos de sésamo; en el plano, con su nombre', () => {
-    const j = JSON.parse(readFileSync(new URL('./ciudad3d/pueblos/aldea-2.json', import.meta.url), 'utf8')) as { id: string; tipoExtractor: string; planta: { id: string; tipo: string; posicion: { x: number; y: number }; ancho: number; alto: number }[]; trazado: { unidadesPorCelda: number; radioUl: number; calles: EscenaPueblo['calles']; caminos: EscenaPueblo['caminos'] } };
+    const j = JSON.parse(readFileSync(new URL('../src/ciudad3d/plantasDePueblo/aldea-2.json', import.meta.url), 'utf8')) as { id: string; tipoExtractor: string; planta: { id: string; tipo: string; posicion: { x: number; y: number }; ancho: number; alto: number }[]; trazado: { unidadesPorCelda: number; radioUl: number; calles: EscenaPueblo['calles']; caminos: EscenaPueblo['caminos'] } };
     const escena = (cultivo?: string): EscenaPueblo => ({
       puebloId: j.id, tipo: j.tipoExtractor, nivelMadre: 3, unidadesPorCelda: j.trazado.unidadesPorCelda, radio: j.trazado.radioUl, cultivo,
       edificios: j.planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),

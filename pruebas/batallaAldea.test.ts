@@ -1,0 +1,121 @@
+// La aldea de trigo de nivel 1 en batalla con su planta del juego (`src/batalla/campo/aldea.ts`): la escala sale del frente de una escuadra de
+// milicia de lanceros, las casas, el corral y la cerca de las granjas no se pisan, a la granja del centro se entra por sus cuatro aberturas y a
+// cada campamento solo por su puerta.
+import { describe, expect, test } from 'vitest';
+import { create } from '@bufbuild/protobuf';
+import { BattleTicketSchema, PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { ANCHO_DE_CALLE, HOLGURA, LLANO, trazadoDeAldea } from '../src/batalla/campo/aldea';
+import { alturaDelCampo } from '../src/batalla/campo/generador';
+import { campoDelTicket } from '../src/batalla/campo/ticket';
+import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
+import { estampar, SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
+import { buscarCamino, enRecta, sueloEn } from '../servidor-batalla/camino';
+import { columnasPara, frente, paso, pisable, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+
+const LADO = 2000, CELDA = 4, N = LADO / CELDA;
+const spawnsCon = (eje: { x: number; y: number }) => ({ atacante: { x: eje.x * 275, y: eje.y * 275 }, defensor: { x: -eje.x * 275, y: -eje.y * 275 }, eje, puntos: [], giro: 0, distancia: 275, radio: 25 });
+const trigo1 = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 1, recurso: 'trigo', cultivo: 'trigo' });
+const EJES = [{ x: 1, y: 0 }, { x: 0, y: -1 }, { x: Math.SQRT1_2, y: Math.SQRT1_2 }, { x: Math.cos(1), y: Math.sin(1) }];
+const estampada = (eje: { x: number; y: number }) => {
+  const t = trazadoDeAldea(trigo1, spawnsCon(eje) as never)!, r: Rejilla = { lado: LADO, celda: CELDA, n: N, celdas: new Uint8Array(N * N) };
+  estampar(t, r);
+  return { t, r };
+};
+const tropa: Tropa = { id: 'milicia_lanceros', nombre: 'Milicia de lanceros', velocidad: 30, tier: 2, poderBase: 2, combate: { vida: 800, dano: { perforante: 64, cortante: 0, contundente: 0 }, penetracion: { perforante: 0, cortante: 0, contundente: 0 }, defensa: { perforante: 0, cortante: 0, contundente: 0 }, alivio: { perforante: 0, cortante: 0, contundente: 0 }, bloqueo: 0, cadencia: 1.5, alcance: 2 } };
+
+describe('la aldea de trigo de nivel 1 en batalla', () => {
+  test('una calle mide lo que una escuadra de milicia de lanceros (25) en línea, y de ahí la escala', () => {
+    const b = { tropa, formacion: 'linea', columnas: columnasPara('milicia_lanceros', 'linea', 25), soldados: 25 } as Bloque;
+    expect(ANCHO_DE_CALLE).toBeCloseTo(frente(b), 6);
+    expect(trazadoDeAldea(trigo1, spawnsCon(EJES[0]!) as never)!.planta!.metrosPorUl).toBeCloseTo(ANCHO_DE_CALLE / 3, 6);
+  });
+
+  test('en el campo grande, las placas a la holgura del borde de la aldea y los campamentos detrás; los demás pueblos, a 150 m', () => {
+    const ticket = (pueblo: typeof trigo1) => create(BattleTicketSchema, { battleId: 'b', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n }, pueblo } } } });
+    const t = ticket(trigo1), c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, k = traz.planta!.metrosPorUl;
+    const borde = traz.planta!.escena.radio * k;
+    expect(c.spawns!.distancia - borde).toBeGreaterThanOrEqual(HOLGURA - 1);
+    for (const l of ['atacante', 'defensor'] as const) {
+      const cm = traz.campamentos[l];
+      // el frente del campamento (su puerta), más allá de la placa: lejos del borde de la aldea, y dentro del campo
+      expect(Math.hypot(cm.centro.x - traz.centro.x, cm.centro.y - traz.centro.y) - cm.lado / 2 - borde).toBeGreaterThanOrEqual(HOLGURA);
+      expect(Math.hypot(cm.centro.x, cm.centro.y) + cm.lado / 2).toBeLessThan(c.jugable / 2);
+    }
+    expect(campoDelTicket(ticket(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 2 }))).spawns!.distancia).toBe(150);
+    expect(c.jugable).toBe(1000);
+  }, 30_000); // dos campos generados: 2–2,5 s cada uno, más con la suite entera
+
+  test('el campo, llano bajo la aldea y hasta `LLANO.desde` más allá; desde cada campamento se llega a la base del otro', () => {
+    const t = create(BattleTicketSchema, { battleId: 'b', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n }, pueblo: trigo1 } } } });
+    const c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, R = traz.planta!.escena.radio * traz.planta!.metrosPorUl + LLANO.desde;
+    const h0 = alturaDelCampo(c, traz.centro.x, traz.centro.y);
+    for (let a = 0; a < 2 * Math.PI; a += 0.3) for (const f of [0.3, 0.6, 0.95]) expect(alturaDelCampo(c, traz.centro.x + Math.cos(a) * R * f, traz.centro.y + Math.sin(a) * R * f)).toBeCloseTo(h0, 3);
+    const r: Rejilla = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: new Uint8Array(c.nZonas * c.nZonas) };
+    estampar(traz, r);
+    expect(buscarCamino(r, traz.suministros.atacante, traz.banderas.defensor, 400)).not.toBeNull();
+    expect(buscarCamino(r, traz.suministros.defensor, traz.banderas.atacante, 400)).not.toBeNull();
+  }, 30_000);
+
+  test('lo de entre las casas de la vista de la aldea: su cerca y lo que tiene bulto no se pisan; los árboles, sí', () => {
+    const { t, r } = estampada(EJES[0]!), a = t.planta!, k = a.metrosPorUl;
+    const en = (x: number, y: number) => ({ x: t.centro.x + x * k, y: t.centro.y + y * k });
+    const tipos = new Set(a.relleno.map((q) => q.tipo));
+    expect(tipos.has('huerto') && tipos.has('almiar') && tipos.has('arboles')).toBe(true);
+    // un almiar, en su celda
+    const almiar = a.relleno.find((q) => q.tipo === 'almiar')!;
+    expect(sueloEn(r, en(almiar.x + 1.5, almiar.y + 1.5))).toBe(SUELO.noSePisa);
+    // los árboles no cortan: el centro de una celda de árboles sin nada con bulto al lado se pisa
+    const libre = a.relleno.filter((q) => q.tipo === 'arboles').some((q) => sueloEn(r, en(q.x + 1.5, q.y + 1.5)) === SUELO.libre);
+    expect(libre).toBe(true);
+    expect(a.relleno.every((q) => !q.campo)).toBe(true);
+  });
+
+  test('solo la de trigo de nivel 1: las demás, todavía sin su planta', () => {
+    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 2 }), spawnsCon(EJES[0]!) as never)).toBeNull();
+    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'vid', recurso: 'vid' }), spawnsCon(EJES[0]!) as never)).toBeNull();
+    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, recurso: 'cobre' }), spawnsCon(EJES[0]!) as never)).toBeNull();
+  });
+
+  test.each(EJES)('casas, corral y cercas no se pisan; desde cada placa y cada campamento se llega al centro (eje %o)', (eje) => {
+    const { t, r } = estampada(eje);
+    for (const c of t.casas) expect(sueloEn(r, c)).toBe(SUELO.noSePisa);
+    expect(sueloEn(r, t.centro)).toBe(SUELO.libre);
+    for (const l of ['atacante', 'defensor'] as const) {
+      expect(buscarCamino(r, t.banderas[l], t.centro, 400), `${l} placa`).not.toBeNull();
+      expect(buscarCamino(r, t.suministros[l], t.centro, 400), `${l} campamento`).not.toBeNull();
+    }
+  });
+
+  test('a la granja del centro se entra por cualquiera de sus cuatro aberturas; a la otra granja, no se entra', () => {
+    const { t, r } = estampada(EJES[0]!), k = t.planta!.metrosPorUl;
+    // de fuera (a 4,5 ul del centro, en la calle) al centro en línea recta, por cada frente
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) expect(enRecta(r, { x: t.centro.x + dx! * 4.5 * k, y: t.centro.y + dy! * 4.5 * k }, t.centro), `${dx},${dy}`).toBe(true);
+    // en diagonal, por la esquina, no
+    expect(enRecta(r, { x: t.centro.x + 4 * k, y: t.centro.y + 4 * k }, t.centro)).toBe(false);
+    // la granja del norte (y = −12 ul): su cerca cerrada
+    expect(buscarCamino(r, t.centro, { x: t.centro.x, y: t.centro.y - 12 * k }, 400)).toBeNull();
+  });
+
+  test('a un campamento se entra por la puerta, que da a la aldea; por detrás, no', () => {
+    const { t, r } = estampada(EJES[0]!);
+    const cm = t.campamentos.atacante, detras = { x: cm.centro.x + cm.eje.x * (cm.lado / 2 + 10), y: cm.centro.y + cm.eje.y * (cm.lado / 2 + 10) };
+    expect(enRecta(r, detras, cm.centro)).toBe(false);
+    expect(enRecta(r, t.banderas.atacante, cm.centro)).toBe(true);
+    expect(buscarCamino(r, detras, cm.centro, 400)!.length).toBeGreaterThan(1);
+  });
+
+  test('una escuadra de milicia de lanceros entra en la granja del centro sin pisar nada que no se pisa', () => {
+    const { t, r } = estampada(EJES[0]!);
+    const b: Bloque = {
+      id: 'b', squadId: 'b', lado: 'atacante', nombre: 'b', mando: { humano: 'yo' }, tropa, nivel: 0, x: t.banderas.atacante.x, y: t.banderas.atacante.y, rumbo: Math.PI,
+      columnas: columnasPara('milicia_lanceros', 'linea', 25), formacion: 'linea', permitidas: ['linea'], soldados: 25, iniciales: 25, herida: 0, moral: 100, moralInicial: 100,
+      estado: 'firme', rehecho: false, orden: { mover: t.centro }, ignorar: [], dia: 1, vistos: [],
+    };
+    const bt: Batalla = { bloques: [b], t: 0, jugable: 800, duracion: 900, huida: { atacante: { x: 1, y: 0 }, defensor: { x: -1, y: 0 } }, noSePisa: r };
+    for (let i = 0; i < 4000 && 'mover' in b.orden; i++) {
+      paso(bt);
+      expect(pisable(bt, b)).toBe(true);
+    }
+    expect(Math.hypot(b.x - t.centro.x, b.y - t.centro.y)).toBeLessThan(0.5);
+  });
+});

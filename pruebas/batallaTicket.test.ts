@@ -63,7 +63,7 @@ describe('el campo de una batalla de verdad', { timeout: 30_000 }, () => {
     expect(real.procedencias).toEqual({ atacante: { x: 80, y: 100 }, defensor: null });
   });
 
-  test('los spawns del servidor, a 100 m del centro; y sin recorte, el campo llano', () => {
+  test('los spawns del servidor, a 100 m del centro; y sin recorte, el campo llano (el grande en un pueblo, a 150 m)', () => {
     const json = crearTicket(MUNDO, { x: 60, y: 60 }, { atacante: { x: 50, y: 60 }, defensor: null }, 'hash');
     const campo = campoDelTicket(aProtobuf(json));
     expect(campo.jugable).toBe(600);
@@ -71,9 +71,10 @@ describe('el campo de una batalla de verdad', { timeout: 30_000 }, () => {
     const llano = campoDelTicket(create(BattleTicketSchema, { battleId: 'b-2', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n } } } } }));
     expect(llano.recorte.centro).toEqual({ x: 5, y: 7 });
     expect(llano.informe.tipo).toBe('llano');
-    expect(llano.spawns?.distancia).toBe(100);
+    expect(llano.jugable).toBe(1000);
+    expect(llano.spawns?.distancia).toBe(150);
     // en una caravana, los ejércitos a 120 m uno del otro
     const caravana = campoDelTicket(create(BattleTicketSchema, { battleId: 'b-3', contextoEstrategico: { tipo: { case: 'caravana', value: { caravanaId: 'car-1', punto: { x: 5000n, y: 7000n } } } } }));
     expect(caravana.spawns?.distancia).toBe(60);
-  });
+  }, 30_000);
 });

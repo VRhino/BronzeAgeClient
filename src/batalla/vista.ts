@@ -203,13 +203,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let siguiendo: string[] = [], panelAbierto = false, cambiando: string | null = null, errorTeclas = '';
   /** Las líneas de Espacio: la ruta de cada escuadra (la manda el servidor), con una cruz en cada punto. */
   const MAX_LINEAS = 256;
-  const lineasDestino = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 18), 3)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false }));
+  const lineasDestino = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 18), 3)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
   lineasDestino.frustumCulled = false;
   lineasDestino.renderOrder = 12;
   lineasDestino.visible = false;
   vista.escena.add(lineasDestino);
+  // las dos, transparentes: three pinta lo opaco antes que lo transparente, y el suelo y la calzada de una aldea (transparentes) las tapaban;
+  // en la pasada de lo transparente, su `renderOrder` las deja encima
   /** Las huellas de destino del trazo con el botón derecho: por escuadra, su rectángulo en el suelo y una raya hacia donde mira. */
-  const huellas = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 30), 3)), new THREE.LineBasicMaterial({ color: 0x7fe0a0, depthTest: false }));
+  const huellas = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 30), 3)), new THREE.LineBasicMaterial({ color: 0x7fe0a0, depthTest: false, transparent: true }));
   huellas.frustumCulled = false;
   huellas.renderOrder = 12;
   huellas.visible = false;

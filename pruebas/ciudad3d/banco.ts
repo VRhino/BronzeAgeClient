@@ -2,7 +2,7 @@
 // ciudades (`ciudades/*.bin`) son la proyección del interior (`pb.Asentamiento`) de plazas que el motor dejó crecer días con recursos de sobra:
 // una aldea de nivel 1, un pueblo de nivel 3 con su empalizada y una ciudad de nivel 5 con su muralla de piedra mejorándose a ciclópea.
 // Y tres campamentos de mercenarios (`ciudades/campamento-*.bin`, el `pb.CampamentoMercenarios` que el motor manda estando dentro, con su planta),
-// con la planta en SVG de minimapa, como en su pantalla. Y pueblos y aldeas (`pueblos/*.json`: la planta de `urbanismo::planta_de_pueblo` del motor, con la
+// con la planta en SVG de minimapa, como en su pantalla. Y pueblos y aldeas (`src/ciudad3d/plantasDePueblo/*.json`: la planta de `urbanismo::planta_de_pueblo` del motor, con la
 // forma de `Pueblo.planta` y `trazado`), con el estilo de su madre (el mando «Estilo», hasta el 3).
 // Los mandos cambian lo que se dibuja sin tocar el trazado: el estilo (nivel de la plaza), el nivel de la muralla, el avance de las obras,
 // la plaza vista como ajena (sin la cola), saqueada (edificios dañados) o subiendo de nivel (las casas cambian por partes).
@@ -12,7 +12,7 @@
 // `LAYOUT_VERSION` 7 («muestra-muralla», con el mando «Muralla») y el cultivo de las aldeas (el mando «Cultivo»). Desde 0.191.0 (motor b55e90f),
 // la bodega de la cerveza y la prensa del sésamo en «muestra-comida», y la cebada y el sésamo en «Cultivo». Desde el motor 3d05872 las aldeas
 // del banco son las de su planta nueva (la de trigo, sin más corral que el del buey) y «Cultivo» tiene la ganadera, con su planta propia
-// (`pueblos/ganadera-N.json`: un Corral de ancla, los corrales de su nivel y el del buey, sin granjas).
+// (`plantasDePueblo/ganadera-N.json`: un Corral de ancla, los corrales de su nivel y el del buey, sin granjas).
 // Desde 0.208.0, la época (Víctor, 2026-11-16): los mandos «Era» y «Punto» visten la plaza de la Era que se elija con su punto (1 a 3: cuántas casas
 // han cambiado ya), también los pueblos y las muestras (`?era=3&grado=2`), y «muestra-eras» pone las cinco Eras en filas con los mismos edificios.
 import { fromBinary } from '@bufbuild/protobuf';
@@ -91,7 +91,7 @@ const pueblos = new Map<string, PuebloJson>();
 async function cargarPueblo(nombre: string): Promise<PuebloJson> {
   const hecho = pueblos.get(nombre);
   if (hecho) return hecho;
-  const j = JSON.parse(new TextDecoder().decode(await leerBinario(new URL(`./pueblos/${nombre}.json`, import.meta.url).href))) as PuebloJson;
+  const j = JSON.parse(new TextDecoder().decode(await leerBinario(new URL(`../../src/ciudad3d/plantasDePueblo/${nombre}.json`, import.meta.url).href))) as PuebloJson;
   pueblos.set(nombre, j);
   return j;
 }

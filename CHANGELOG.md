@@ -3,6 +3,61 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.13] — 2026-12-15 · La marca de colocar tropas, encima de las calles de la aldea
+
+Novedades:
+- Al pulsar y arrastrar para colocar tus tropas en una aldea, la marca verde del sitio de cada escuadra se ve encima de las calles, el suelo y los huertos, y ya no queda tapada.
+- Lo mismo para las líneas amarillas de la ruta de tus escuadras.
+
+`vista.ts`: las líneas de las huellas del trazo y de las rutas de Espacio, transparentes. Three pinta lo opaco antes que lo transparente,
+y el suelo y la calzada de la aldea (transparentes, sin escribir profundidad) se pintaban encima; en la pasada de lo transparente su
+`renderOrder` (12) las deja las últimas. Las demás marcas del suelo ya eran transparentes.
+
+## [0.268.12] — 2026-12-15 · Batallas de pueblo, avanzada y plaza: en el campo grande · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- Los ataques a pueblos, aldeas, avanzadas y plazas se libran en el campo grande, de 1000 m de lado, en vez del pequeño de 600 m.
+- En los pueblos que no son la aldea de trigo de nivel 1, cada bando empieza a 150 m del centro.
+
+`ticket.ts`: sin recorte del motor, `recorteLlano` hace el grande (32 u) en saqueo de pueblo, ocupación, recuperación, levantamiento,
+retoma, avanzada y asedio (`CAMPO_GRANDE`). Generar el campo grande tarda de 1,7 a 2,2 s (el llano pequeño, de 1,1 a 1,2 s).
+
+## [0.268.11] — 2026-12-15 · Batallas de pueblo: la aldea de trigo de nivel 1 se ve como al entrar en ella · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En la batalla, la aldea de trigo de nivel 1 se ve igual que en su vista: el mismo suelo, las mismas calles y caminos, y sus huertos, rediles, almiares, hornos, leña y árboles en su sitio.
+- El terreno es llano bajo la aldea y vuelve poco a poco a sus lomas hacia los campamentos.
+- Las cercas de los huertos, los rediles, los almiares, los hornos y la leña no se pueden atravesar. Los árboles sí, y sus copas se apartan para dejar ver a tus tropas.
+
+`aldea.ts`: `aplanar` (llano hasta 35 m del radio de la planta y vuelta suave hasta 150 m), y el relleno de entre las casas de la vista de la
+aldea (`relleno.ts`) en el trazado: sus tablas, tramos de cerca; lo demás con bulto, cajas; los árboles, nada (`esDeArbol`). `vistaCampo.ts`
+pinta `Suelo` y `Calzada` de `ciudad3d` tal cual (el suelo, difuminado por fuera), el relleno con `montarRelleno` y sus copas con los huecos
+de los árboles de la batalla (`conHuecos`). Fuera `callesPegadas`. Pruebas en `pruebas/batallaAldea.test.ts`; documentado en
+`docs/Analisis_Batallas_Bandidos.md` §3.10.
+
+## [0.268.10] — 2026-12-15 · Batallas de pueblo: en la aldea de trigo de nivel 1, los arranques lejos y las calles a la vista · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- En la aldea de trigo de nivel 1, cada bando empieza bien lejos de la aldea: hay unos 75 m de campo abierto entre las últimas casas y su campamento.
+- Las calles y los caminos de la aldea se ven en el suelo, siguiendo las subidas y bajadas del terreno. Se pueden recorrer.
+
+`aldea.ts` (`distanciaDeArranque`): las placas a radio de la planta + `HOLGURA` (75 m), 161 m del centro; `campoDelTicket` las pone ahí en
+un pueblo con planta. `vistaCampo.ts` (`callesPegadas`): las calles y caminos en una malla pegada al suelo. Prueba en
+`pruebas/batallaAldea.test.ts`; documentado en `docs/Analisis_Batallas_Bandidos.md` §3.10.
+
+## [0.268.9] — 2026-12-15 · Batallas de pueblo: la aldea de trigo de nivel 1, con su planta de verdad · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
+
+Novedades:
+- La batalla en una aldea de trigo de nivel 1 se libra en la aldea tal como la ves al entrar: sus chozas, el almacén, las granjas y el corral, dibujados igual. Una calle es lo que ocupa de ancho una escuadra de milicia de lanceros en línea.
+- Las casas, el almacén, el corral y la cerca de las granjas no se pueden atravesar; por las calles se pasa.
+- La bandera del centro está en la granja del medio, que solo tiene cerca en las esquinas y una entrada del ancho de una calle en cada lado.
+- Cada bando tiene su campamento fuera de la aldea, con la misma empalizada que en la vista de la aldea; solo se entra por su puerta, que mira a la aldea.
+
+`src/batalla/campo/aldea.ts` (`trazadoDeAldea`): la planta de plantilla del motor (movidas de `pruebas/ciudad3d/pueblos/` a
+`src/ciudad3d/plantasDePueblo/`) a 3,9 m por ul, con lo que no se pisa y los campamentos; `trazadoDelTicket` la usa para la aldea de trigo
+de nivel 1. `vistaCampo.ts` la pinta con `montarEdificio` y `montarMurallas` (la granja del centro, con `EdificioEnVista.abierta`). Pruebas en
+`pruebas/batallaAldea.test.ts`. Documentado en `docs/Analisis_Batallas_Bandidos.md` §3.10.
+
 ## [0.268.8] — 2026-12-14 · Batallas de pueblo: el defensor sale a por los rebeldes · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:

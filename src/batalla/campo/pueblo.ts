@@ -5,6 +5,7 @@
 import { TipoEstructuraOcupable, type BattleTicket, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import { azar } from '../../mundo3d/ruido';
 import type { P, Spawns } from './generador';
+import { trazadoDeAldea, type PlantaEnBatalla } from './aldea';
 
 type Lado = 'atacante' | 'defensor';
 
@@ -46,6 +47,8 @@ export interface Trazado {
   campamentos: Record<Lado, Campamento>;
   banderas: Record<Lado | 'centro', P>;
   suministros: Record<Lado, P>;
+  /** Con la planta del juego (`aldea.ts`): lo que dibuja el navegador con los modelos de la vista de la aldea. */
+  planta?: PlantaEnBatalla;
 }
 
 /** Las medidas del trazado (m), por ajustar jugando. */
@@ -66,7 +69,8 @@ const sumar = (a: P, b: P, k = 1): P => ({ x: a.x + b.x * k, y: a.y + b.y * k })
 export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | null {
   const c = t.contextoEstrategico?.tipo;
   if ((c?.case !== 'saqueoPueblo' && c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') || !c.value.pueblo) return null;
-  return trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
+  // shortcut: solo la aldea de trigo de nivel 1 tiene ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
+  return trazadoDeAldea(c.value.pueblo, spawns) ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
 }
 
 /** Una semilla de un texto (FNV-1a). */
