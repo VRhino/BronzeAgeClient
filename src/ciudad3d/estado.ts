@@ -3,7 +3,7 @@
 // las rellena (huertos, patios, árboles…). Nada se mueve ni sale de su huella: el trazado manda (Víctor, 2026-11-02).
 // Coordenadas: unidades locales del trazado (ul), x a la derecha e y hacia abajo, como el 2D; la celda del trazado mide `celda` ul.
 import type { Asentamiento, Edificio, RectanguloLocal, Sigilo, TrazadoAsentamiento } from '../tiposDominio';
-import { redDeCalles, type CeldaDeCalle } from './calles';
+import { LADO, redDeCalles, type CeldaDeCalle } from './calles';
 
 type Punto = { x: number; y: number };
 
@@ -321,13 +321,27 @@ export function ciudadEnVista(a: FuenteDeCiudad, t: TrazadoAsentamiento | undefi
     }
   }
 
+  // el corazón de la plaza (en un campamento, su taberna): de él parten las calles principales
+  const gobierno = (o.centroId !== undefined ? edificios.find((e) => e.id === o.centroId) : undefined)
+    ?? edificios.find((e) => e.tipo === 'centroUrbano') ?? edificios.find((e) => e.tipo === 'palacio') ?? edificios.find((e) => e.tipo === 'taberna');
+  const red = redDeCalles(t.calles, t.caminos, T, {
+    edificios,
+    centro: gobierno ? { x: gobierno.x + gobierno.ancho / 2, y: gobierno.y + gobierno.alto / 2 } : undefined,
+    salidas: recintos.flatMap((r) => r.celdas.filter((k) => k.clase === 'puerta')),
+  });
+  // delante de cada final de calle o camino, sus dos celdas siguientes, libres de relleno: que no acabe contra un almiar o una cerca (Víctor, 2026-12-15)
+  const delante = new Set<number>();
+  for (const k of red) if (k.forma === 'final') {
+    const dc = k.lados === LADO.E ? -1 : k.lados === LADO.O ? 1 : 0, df = k.lados === LADO.S ? -1 : k.lados === LADO.N ? 1 : 0;
+    for (let n = 1; n <= 2; n++) delante.add(clave(k.c + dc * n, k.f + df * n));
+  }
   const libres: Relleno[] = [];
   const dentro = radio - T * 0.5;
   const cerca = Math.ceil(Math.min(extension, radio) / T) + LEJOS;
   for (let c = -cerca; c < cerca; c++) {
     for (let f = -cerca; f < cerca; f++) {
       const k = clave(c, f);
-      if (ocupada.has(k)) continue;
+      if (ocupada.has(k) || delante.has(k)) continue;
       const d = dist.get(k) ?? LEJOS + 1;
       if (d > LEJOS) continue;
       const cx = (c + 0.5) * T, cy = (f + 0.5) * T;
@@ -359,14 +373,6 @@ export function ciudadEnVista(a: FuenteDeCiudad, t: TrazadoAsentamiento | undefi
     }
   }
 
-  // el corazón de la plaza (en un campamento, su taberna): de él parten las calles principales
-  const gobierno = (o.centroId !== undefined ? edificios.find((e) => e.id === o.centroId) : undefined)
-    ?? edificios.find((e) => e.tipo === 'centroUrbano') ?? edificios.find((e) => e.tipo === 'palacio') ?? edificios.find((e) => e.tipo === 'taberna');
-  const red = redDeCalles(t.calles, t.caminos, T, {
-    edificios,
-    centro: gobierno ? { x: gobierno.x + gobierno.ancho / 2, y: gobierno.y + gobierno.alto / 2 } : undefined,
-    salidas: recintos.flatMap((r) => r.celdas.filter((k) => k.clase === 'puerta')),
-  });
   return { id: a.id, sigilo: o.sigilo, nivel: a.nivel, radio, celda: T, calles: t.calles, caminos: t.caminos, edificios, recintos, libres, extension: Math.max(extension, radio), nucleo: Math.max(15, Math.min(nucleo, radio)), red };
 }
 

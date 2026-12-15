@@ -161,8 +161,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     else if ('incorporacion' in m) {
       sala.incorporaciones.push(fromBinary(IncorporacionBatallaSchema, deB64(m.incorporacion)));
       if (sala.fin) return;
-      // los que se unen entran por el borde de su bando; a quien ya está y recibe bloques (un comandante y su mercenario), su campo otra vez
-      const nuevos = incorporar(sala.batalla, sala.ticket, sala.incorporaciones, sala.datos);
+      // los que se unen entran por el borde de su bando, o junto a los suyos si aún no ha empezado; a quien ya está y recibe bloques (un
+      // comandante y su mercenario), su campo otra vez
+      const nuevos = incorporar(sala.batalla, sala.ticket, sala.incorporaciones, sala.datos, sala.fase === 'en_curso' ? undefined : sala.spawns);
       registro(`${id}: se unen ${nuevos.length} bloques`);
       for (const h of new Set(nuevos.flatMap((b) => ('humano' in b.mando ? [b.mando.humano] : [])))) enviar(sala.jugadores.get(h), empaquetar({ v: VERSION, campo: campoPara(sala, h) }));
     }

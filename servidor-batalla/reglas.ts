@@ -597,10 +597,13 @@ export function ponerModo(batalla: Batalla, heroe: string, id: string, modo: Mod
 
 /** Los enemigos en contacto con `b`. */
 export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
-  return batalla.bloques.filter((e) => toca(b, e));
+  return batalla.bloques.filter((e) => toca(batalla, b, e));
 }
 
-const toca = (b: Bloque, e: Bloque) => e.lado !== b.lado && enCampo(e) && cerca(b, e, REGLAS.contacto);
+/** En contacto: a `REGLAS.contacto` de borde a borde y sin nada que no se pisa entre los dos centros. Por un paso, en columna, el rectángulo
+ * va recto y largo (30 hombres en fila, 51 m) y atraviesa la cerca que el camino rodea: sin esto se golpeaban a 25 m con la cerca en medio
+ * (Víctor, 2026-12-15). */
+const toca = (batalla: Batalla, b: Bloque, e: Bloque) => e.lado !== b.lado && enCampo(e) && cerca(b, e, REGLAS.contacto) && (!batalla.noSePisa || enRecta(batalla.noSePisa, b, e));
 
 // ─────────────────────────── el paso ───────────────────────────
 
@@ -673,7 +676,7 @@ export function queHace(batalla: Batalla, b: Bloque): Hace {
   if ('retirada' in o) return 'retirada';
   if ((b.carga ?? 0) > 0) return 'carga';
   if (b.replegando) return 'carrera';
-  if (batalla.bloques.some((e) => toca(b, e)) || blancoDeTiro(batalla, b)) return 'combate';
+  if (batalla.bloques.some((e) => toca(batalla, b, e)) || blancoDeTiro(batalla, b)) return 'combate';
   if ('quieto' in o) return 'quieto';
   return o.correr ? 'carrera' : 'marcha';
 }
@@ -764,7 +767,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     for (const a of bs) {
       if (!b.ignorar.includes(a.id) || !enCampo(a) || lejos(a, b, REGLAS.desenganche.alcance)) continue;
       const d = distancia(a, b);
-      if (d <= REGLAS.contacto || d > REGLAS.desenganche.alcance) continue;
+      if (d <= REGLAS.contacto || d > REGLAS.desenganche.alcance || (batalla.noSePisa && !enRecta(batalla.noSePisa, a, b))) continue;
       pares.push([a, b]);
       dar(a, b, danoCuerpoACuerpo(a, b, dt));
     }

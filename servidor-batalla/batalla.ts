@@ -296,12 +296,25 @@ export function alSeco(batalla: Batalla, spawns: Spawns): void {
 }
 
 /** Despliega lo que trae la última incorporación (§3.8): sus bloques entran en línea a 15 m del borde de su bando (en una caravana, en su
- * círculo de llegada, §3.10.1), mirando al centro. En los
+ * círculo de llegada, §3.10.1), mirando al centro. Si aún no ha empezado (`placas`, Víctor 2026-12-15), entran junto a los de su bando:
+ * en la misma línea delante de su placa, a la derecha del último, y se despliegan como los demás. En los
  * últimos 30 s no se despliega: sus escuadras salen enteras y sin desplegar. Devuelve los bloques nuevos. */
-export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla): Bloque[] {
+export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla, placas?: Spawns): Bloque[] {
   if (batalla.duracion - batalla.t < UNIRSE_HASTA_S) return [];
   const porLado = bloquesNuevos(t, incorporaciones, datos, azarDe(`${t.battleId}-${incorporaciones.length}`), batalla.bloques);
   for (const lado of ['atacante', 'defensor'] as const) {
+    if (placas) {
+      // shortcut: con muchos que se unen la línea puede salirse de la zona de despliegue (120 m) y su dueño la mete a mano; si pasa, una segunda fila
+      const placa = placas[lado], f = lado === 'atacante' ? { x: -placas.eje.x, y: -placas.eje.y } : placas.eje, l = { x: -f.y, y: f.x };
+      const suyos = batalla.bloques.filter((b) => b.lado === lado);
+      let x = suyos.length ? Math.max(...suyos.map((b) => (b.x - placa.x) * l.x + (b.y - placa.y) * l.y + frente(b) / 2)) + HUECO : 0;
+      for (const b of porLado[lado]) {
+        const c = x + frente(b) / 2;
+        [b.x, b.y, b.rumbo] = [placa.x + f.x * DELANTE + l.x * c, placa.y + f.y * DELANTE + l.y * c, Math.atan2(f.y, f.x)];
+        x += frente(b) + HUECO;
+      }
+      continue;
+    }
     const h = batalla.huida[lado], d = batalla.jugable / 2 - (batalla.llegadas ? REGLAS.carro.delBorde : DEL_BORDE), l = { x: -h.y, y: h.x }, bs = porLado[lado];
     let x = -(bs.reduce((s, b) => s + frente(b), 0) + HUECO * Math.max(0, bs.length - 1)) / 2;
     for (const b of bs) {

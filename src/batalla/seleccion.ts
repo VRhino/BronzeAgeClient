@@ -69,7 +69,7 @@ export function antesDeLaHuella(desde: Punto, hasta: Punto, huella: { rumbo: num
 }
 
 /** Un tramo como banda en el suelo de `ancho` metros, en triángulos (x, y de cada vértice, seguidos); con `punta`, la banda se corta antes de
- * `hasta` y acaba en una flecha que toca `hasta`. Sin largo, nada. */
+ * `hasta` y acaba en una flecha que toca `hasta`; sin ella, acaba en un disco que redondea el codo con el tramo siguiente. Sin largo, nada. */
 export function bandaConFlecha(desde: Punto, hasta: Punto, punta: boolean, ancho = 1.28): number[] {
   const dx = hasta.x - desde.x, dy = hasta.y - desde.y, l = Math.hypot(dx, dy);
   if (l < 0.01) return [];
@@ -78,5 +78,13 @@ export function bandaConFlecha(desde: Punto, hasta: Punto, punta: boolean, ancho
   const cx = hasta.x - ux * largo, cy = hasta.y - uy * largo; // donde acaba la banda
   const banda = [desde.x + px * a, desde.y + py * a, desde.x - px * a, desde.y - py * a, cx - px * a, cy - py * a,
     desde.x + px * a, desde.y + py * a, cx - px * a, cy - py * a, cx + px * a, cy + py * a];
-  return punta ? [...banda, cx + px * b, cy + py * b, cx - px * b, cy - py * b, hasta.x, hasta.y] : banda;
+  if (punta) return [...banda, cx + px * b, cy + py * b, cx - px * b, cy - py * b, hasta.x, hasta.y];
+  const disco: number[] = [];
+  for (let k = 0; k < LADOS_DEL_CODO; k++) {
+    const a0 = (k / LADOS_DEL_CODO) * 2 * Math.PI, a1 = ((k + 1) / LADOS_DEL_CODO) * 2 * Math.PI;
+    disco.push(hasta.x, hasta.y, hasta.x + Math.cos(a0) * a, hasta.y + Math.sin(a0) * a, hasta.x + Math.cos(a1) * a, hasta.y + Math.sin(a1) * a);
+  }
+  return [...banda, ...disco];
 }
+/** Los lados del disco del codo: con 12, a la distancia de la cámara no se le ven las esquinas. */
+export const LADOS_DEL_CODO = 12;

@@ -5,7 +5,7 @@ import { create } from '@bufbuild/protobuf';
 import { describe, expect, test } from 'vitest';
 import { BattleServerAssignmentSchema, BattleTicketSchema, IncorporacionBatallaSchema, LadoId, MotivoSalida } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { bajasPorEscuadra, crearBatalla, datosDe, escuadrasDeLaSalida, incorporar, resolverConNumeros, resultadoDe, salidasSinCastigo } from '../servidor-batalla/batalla';
-import { final, paso } from '../servidor-batalla/reglas';
+import { dentroDe, final, frente, paso, zonaDeDespliegue } from '../servidor-batalla/reglas';
 import datosJson from './plaza/datos.json';
 import type { Spawns } from '../src/batalla/campo/generador';
 
@@ -61,6 +61,20 @@ test('el que se une entra por el borde de su bando mirando al centro; en los úl
   incs.push(una('cai'));
   expect(incorporar(b, t, incs, datos)).toEqual([]);
   expect(bajasPorEscuadra(t, incs, b).find((e) => e.squadId === 'e-cai')).toEqual({ squadId: 'e-cai', desplegados: 0, supervivientes: 12, muertos: 0 });
+});
+
+test('el que se une antes de empezar entra junto a los suyos, en su línea delante de la placa y dentro del despliegue', () => {
+  const t = create(BattleTicketSchema, {
+    battleId: 'unirse-prep', atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [{ squadId: 'e-ana', heroeId: 'ana', tropaId: 'milicia_lanceros', efectivosAutorizados: 10, nivel: 1, moral: 100n }] }] },
+    defensor: {}, contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } }, reglas: { duracionMaximaSegundos: 900 },
+  });
+  const b = crearBatalla(t, datos, SPAWNS, 600), ana = b.bloques.find((x) => x.id === 'e-ana')!;
+  const inc = create(IncorporacionBatallaSchema, { lado: LadoId.ATACANTE, participante: { heroeId: 'bea', esBot: false, escuadras: [{ squadId: 'e-bea', heroeId: 'bea', tropaId: 'milicia_lanceros', efectivosAutorizados: 12, nivel: 1, moral: 100n }] } });
+  const [nuevo] = incorporar(b, t, [inc], datos, SPAWNS);
+  // la placa del atacante está en y = −100 y mira a +y: misma línea que ana (y = −90), a su lado sin pisarla, mirando igual
+  expect(nuevo && [nuevo.id, Math.round(nuevo.y), nuevo.rumbo]).toEqual(['e-bea', Math.round(ana.y), ana.rumbo]);
+  expect(Math.abs(nuevo!.x - ana.x)).toBeGreaterThanOrEqual((frente(nuevo!) + frente(ana)) / 2);
+  expect(dentroDe(zonaDeDespliegue(b, 'atacante', SPAWNS.atacante), nuevo!)).toBe(true);
 });
 
 test('quien sale lleva sus escuadras con sus bajas, no las de su mercenario; el resultado final ya no le nombra', () => {

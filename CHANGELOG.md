@@ -3,6 +3,43 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.22] — 2026-12-15 · Batalla: quien se une antes de empezar entra junto a los suyos
+
+Novedades:
+- Si te unes a una batalla que aún está en preparación, tus tropas aparecen junto a las de tu bando, delante de vuestra bandera, y puedes colocarlas como los demás antes de empezar.
+- Si te unes cuando la batalla ya ha empezado, sigues entrando por el borde de tu lado del campo, y ahora la cámara arranca mirando a tus tropas, no a la bandera de tu bando.
+
+`servidor-batalla/batalla.ts`: `incorporar` recibe las placas mientras no ha empezado (`servidor.ts`: `sala.fase !== 'en_curso'`) y pone los bloques nuevos en la línea de su bando, a 10 m delante de su placa y a la
+derecha del último de los suyos, dentro de la zona de despliegue; antes los ponía siempre a 15 m del borde, fuera del despliegue. Prueba en `pruebas/batallaLote.test.ts`. `src/batalla/vista.ts`: `mirarA` centra la cámara en tus bloques (`centroDe`) y no en tu placa; si el primer
+campo llega sin bloques tuyos, mira otra vez cuando llegan.
+
+## [0.268.21] — 2026-12-15 · Batallas: el cuerpo a cuerpo, solo de cerca
+
+Novedades:
+- Dos escuadras solo luchan cuerpo a cuerpo cuando de verdad se tocan: ya no se hacen daño de lejos ni con una cerca, una empalizada o una casa en medio.
+- Una escuadra que pasa por una calle estrecha o por la abertura de una cerca se ve en columna, como va de verdad, y no en corro.
+
+`servidor-batalla/reglas.ts`: `toca` (y el daño al que se desengancha) pide también `enRecta` entre los dos centros sobre lo que no se pisa. Por un paso,
+`porElPaso` deja a 30 mineros en una columna de 51 m cuyo rectángulo, recto, atravesaba la cerca de la granja del centro: golpeaban a 25 m de su centro.
+`src/batalla/soldados.ts`: con forma propia de la tropa, `sitios` ya no ignora las columnas del servidor cuando son menos (la columna se pintaba en corro).
+
+## [0.268.20] — 2026-12-15 · Pueblos: el final de cada calle y camino, despejado
+
+Novedades:
+- En los pueblos y aldeas, el final de cada calle y de cada camino queda despejado: ya no acaban contra un huerto, un redil, un almiar o unos árboles. Se ve igual al entrar en el pueblo y en sus batallas.
+
+`estado.ts`: la red de calles se calcula antes del relleno, y las dos celdas que siguen a cada final (`forma` 'final') quedan fuera del relleno
+(también los árboles del campo). Lo que aún corta algún final es el corral de la planta del motor, que no se toca aquí.
+
+## [0.268.19] — 2026-12-15 · Batalla: círculos de destino en verde y codos redondeados
+
+Novedades:
+- Con Espacio, los círculos de dónde quedará cada hombre son ahora del mismo verde que el camino, en vez de amarillos.
+- Los caminos con varios puntos doblan con una curva redonda, sin muescas, y donde se cruzan dos caminos el verde no se oscurece.
+
+`seleccion.ts`: `bandaConFlecha` sin punta acaba en un disco de `LADOS_DEL_CODO` lados que redondea el codo. `vista.ts`: `VERDE_RUTA` para la
+banda y los anillos de destino; la banda escribe y mira el stencil para pintar cada píxel una vez (`vistaCampo.ts` pide el stencil al renderer).
+
 ## [0.268.18] — 2026-12-15 · Las pruebas, en dos suites: batalla e interfaz · motor 04b6ddb (main, contrato 0.73.0)
 
 Novedades:

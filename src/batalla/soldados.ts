@@ -62,7 +62,8 @@ const DESVIO: Record<string, { radio: number }> = {
  * corrida. */
 export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string, forma: FormaDeTropa | null = null): Sitio[] {
   if (forma) {
-    columnas = Math.max(1, Math.ceil(forma.columnas(n)));
+    // las suyas, o menos si el servidor la estrecha (en columna por un paso): si no, se pinta en corro donde el servidor tiene una fila larga
+    columnas = Math.max(1, Math.min(columnas, Math.ceil(forma.columnas(n))));
     frente = columnas * forma.lateral;
     fondo = Math.ceil(n / columnas) * forma.filas;
   }

@@ -21,7 +21,7 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { antesDeLaHuella, bandaConFlecha, centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
+import { antesDeLaHuella, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
@@ -204,8 +204,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Las escuadras que sigue la cámara (F), y el panel de teclas: si está abierto, qué acción espera tecla y por qué no valió la última. */
   let siguiendo: string[] = [], panelAbierto = false, cambiando: string | null = null, errorTeclas = '';
   /** Las bandas de Espacio: la ruta de cada escuadra (la manda el servidor), una banda verde en el suelo que acaba en flecha (`bandaConFlecha`). */
-  const MAX_LINEAS = 256;
-  const lineasDestino = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * 27), 3)), new THREE.MeshBasicMaterial({ color: 0x8fd63a, depthTest: false, depthWrite: false, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+  const MAX_LINEAS = 256, VERDE_RUTA = 0x8fd63a;
+  const lineasDestino = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * (6 + 3 * LADOS_DEL_CODO) * 3), 3)), new THREE.MeshBasicMaterial({
+    color: VERDE_RUTA, depthTest: false, depthWrite: false, transparent: true, opacity: 0.75, side: THREE.DoubleSide,
+    // cada píxel, una vez: donde se pisan los tramos, el codo o dos bandas, no sale más oscuro
+    stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
   lineasDestino.frustumCulled = false;
   lineasDestino.renderOrder = 12;
   lineasDestino.visible = false;
@@ -250,7 +253,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.escena.add(m);
     return m;
   };
-  const anillosDelTrazo = anillos(0x7fe0a0), anillosDeDestino = anillos(0xffd23f), matrizAnillo = new THREE.Matrix4();
+  const anillosDelTrazo = anillos(0x7fe0a0), anillosDeDestino = anillos(VERDE_RUTA), matrizAnillo = new THREE.Matrix4();
   const ponerAnillos = (m: THREE.InstancedMesh, ps: { x: number; y: number }[]) => {
     if (!m.count && !ps.length) return;
     m.count = Math.min(ps.length, MAX_HUELLAS);
@@ -294,9 +297,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     if ('campo' in m) clearTimeout(espera);
     if ('campo' in m) {
-      // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está
+      // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está, salvo que aún no
+      // tuvieras ninguno (entraste antes de que llegaran los tuyos)
       const primera = !info;
-      if (primera) mirarA(m.campo);
+      if (!info?.tuyos.length && (primera || m.campo.tuyos.length)) mirarA(m.campo);
       if (primera) ponerLlegadas(m.campo);
       info = m.campo;
       paso = m.campo;
@@ -805,8 +809,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     return carros.find((c) => { const g = figurasCarro.get(c.id)?.grupo; return !!g && dentro(g); });
   }
 
+  /** La cámara a tus tropas (quien se une con la batalla empezada entra por el borde, no en su placa), o a tu placa si aún no tienes. */
   function mirarA(c: CampoDeBatalla): void {
-    const p = c.lado === 'atacante' ? c.spawns.atacante : c.spawns.defensor;
+    const p = centroDe(c.bloques, c.tuyos) ?? (c.lado === 'atacante' ? c.spawns.atacante : c.spawns.defensor);
     const h = alturaDelCampo(campo, p.x, p.y);
     vista.mandos.target.set(p.x, h, p.y);
     vista.camara.position.set(p.x - c.spawns.eje.x * 90 * (c.lado === 'atacante' ? -1 : 1), h + 70, p.y - c.spawns.eje.y * 90 * (c.lado === 'atacante' ? -1 : 1));
