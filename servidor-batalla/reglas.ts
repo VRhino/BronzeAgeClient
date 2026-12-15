@@ -532,6 +532,7 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, dt: number): void {
       const g = azar() * 2 * Math.PI, r = 1 + azar() * 3;
       [hasta, hombre] = [{ x: h.x + Math.cos(g) * r, y: h.y + Math.sin(g) * r }, null];
     }
+    // shortcut: el bosque no para nada; que pare por probabilidad cuando haya bosque en los campos de batalla
     const paro = !alto && batalla.solidos ? tope(batalla.solidos, desde, hasta) : null;
     if (paro) [hasta, hombre] = [paro, null];
     const vuela = (Math.hypot(hasta.x - desde.x, hasta.y - desde.y) / tiro.velocidad) * (alto ? ARCO_ALTO : 1);

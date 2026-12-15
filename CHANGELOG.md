@@ -3,6 +3,24 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.6] — 2026-12-15 · Batallas: cada proyectil cae sobre un soldado
+
+Novedades:
+- Cada piedra, flecha o jabalina sale de un tirador y cae sobre un soldado concreto; hace daño al llegar, no antes.
+- Si el soldado al que iba ya cayó, el proyectil se pierde.
+- Las casas, las empalizadas y la cerca del pueblo paran las piedras y las jabalinas; las flechas pasan por encima.
+- Los proyectiles que se ven son los de verdad: caen donde caen.
+- Con F11, la trayectoria de cada proyectil en el aire y una cruz donde cae, roja si da a alguien.
+
+Fase 3 de `docs/Batallas_Por_Individuos.md` (§7). `src/batalla/tirosDeTropa.ts` (nuevo, lo leen servidor y navegador): tenso o por alto y la
+velocidad de cada tropa de tiro. `reglas.ts`: `disparar` (cada hombre uno por `cadencia`, por turnos; a un hombre al azar con semilla; acierta con
+la probabilidad de hoy, el que falla a 1–4 m; el tenso, en el primer sólido con `tope` de `solidos.ts`) y `Batalla.vuelos` (el daño, al llegar, al
+hombre al que iba si sigue vivo). El lado, el de la escuadra que tira, como hoy. Red: `BloqueVisto.disparos`; gizmos: `vuelos`. El cliente deja
+de echar piedras a su ritmo (`piedras.ts` vuela las del servidor). `shortcut:` el bosque no para nada.
+Medido: daño a los 60 s frente a main (media de 5, moral sin romper): honderos a milicia +3 %, arqueros a milicia +7 %, arqueros a honderos
++1 % y honderos a arqueros +24 % (los proyectiles en el aire de los tiradores que caen siguen llegando). Carga 15 contra 15: 1,27 ms por paso
+frente a 1,26 de la 0.269.5 en la misma tanda.
+
 ## [0.269.5] — 2026-12-15 · Batallas: la caballería forma abierta y las escuadras anchas buscan los pasos anchos
 
 Novedades:
