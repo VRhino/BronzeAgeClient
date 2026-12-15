@@ -223,8 +223,10 @@ describe('las reglas de la batalla', () => {
     correr(b, 1.5);
     expect(distancia(a, d)).toBeGreaterThan(1);
     antes = vida();
+    const desenganche = danoCuerpoACuerpo(d, a, 0.25);
     paso(b);
     expect(vida()).toBeLessThan(antes); // ya despegado, le siguen dando
+    expect(antes - vida()).toBeLessThanOrEqual(desenganche + 1e-6); // hombre a hombre o por el desenganche, no las dos cosas
     correr(b, 2);
     antes = vida();
     correr(b, 2);

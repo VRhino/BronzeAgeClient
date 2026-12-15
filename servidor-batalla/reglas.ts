@@ -878,12 +878,16 @@ function herir(batalla: Batalla, b: Bloque, d: number, j?: number): void {
 /** Quita de `b` los hombres `caen` (§6.1, antes de restarlos de sus soldados): el sitio de cada uno lo ocupa el último hombre (el de la última
  * fila), que va andando a él: así solo se mueve uno por baja. El cliente (`Tropa.rehacer`) hace el mismo cambio. */
 function quitarHombres(b: Bloque, caen: number[]): void {
-  for (const k of [...caen].sort((i, j) => j - i))
+  for (const k of [...caen].sort((i, j) => j - i)) {
     for (const l of [b.hombres, b.heridas, b.corrido])
       if (l && k < l.length) {
         l[k] = l[l.length - 1]!;
         l.pop();
       }
+    // y los que pegan: el caído ya no; el último, ahora en `k`
+    const ultimo = b.soldados - 1 - caen.filter((c) => c > k).length;
+    b.golpean = b.golpean?.filter((i) => i !== k).map((i) => (i === ultimo ? k : i));
+  }
 }
 
 /** Lo que hace `b` ahora (los iconos de su carta): retirándose, cargando, combatiendo (trabado o disparando), a la carrera, en marcha o parado. */
@@ -955,7 +959,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     }
   }
 
-  // sus hombres, tras el ancla. shortcut: el que huye o se retira sigue al ancla con los suyos, no cada uno por su cuenta; en la fase 2
+  // sus hombres, tras el ancla
   bs.forEach((b, i) => enCampo(b) && moverSusHombres(batalla, b, antes[i]!, dt));
   // los enemigos no se pisan; y con los hombres donde quedan, quién pega a quién
   taponarTodos(batalla);
@@ -1002,7 +1006,8 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     for (const a of bs) {
       if (!b.ignorar.includes(a.id) || !enCampo(a) || lejos(a, b, REGLAS.desenganche.alcance)) continue;
       const d = distancia(a, b);
-      if (d <= REGLAS.contacto || d > REGLAS.desenganche.alcance || (batalla.noSePisa && !enRecta(batalla.noSePisa, a, b))) continue;
+      // los que aún se alcanzan ya se pegan hombre a hombre: no dos veces
+      if (pe.trabas.get(a)?.has(b) || d > REGLAS.desenganche.alcance || (batalla.noSePisa && !enRecta(batalla.noSePisa, a, b))) continue;
       pares.push([a, b]);
       dar(a, b, danoCuerpoACuerpo(a, b, dt));
     }

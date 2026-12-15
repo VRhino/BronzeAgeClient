@@ -60,6 +60,18 @@ describe('el cuerpo a cuerpo por hombre', () => {
     expect(dano(12) / dano(0)).toBeCloseTo(1.3, 5);
   });
 
+  test('en desbandada, cada hombre corre por su cuenta hacia su borde, sin esperar a los demás', () => {
+    const a = milicia('a', 'atacante', 0, 0, 0, { quieto: true }), bt = campo(a);
+    paso(bt);
+    [a.estado, a.moral] = ['desbandada', 0];
+    const antes = a.hombres!.map((h) => ({ ...h }));
+    for (let k = 0; k < 8; k++) paso(bt);
+    const huida = bt.huida.atacante;
+    // todos hacia su borde (x negativa), y el ancla no los espera
+    expect(a.hombres!.every((h, i) => (h.x - antes[i]!.x) * huida.x + (h.y - antes[i]!.y) * huida.y > 1)).toBe(true);
+    expect(a.rezago).toBe(0);
+  });
+
   test('equilibrio: un 30 contra 30 de milicias de frente dura y causa bajas dentro de ±25 % de lo de main (65,5 s y 32 bajas)', () => {
     const a = milicia('a', 'atacante', -15, 0, 0, { atacar: 'd' }), d = milicia('d', 'defensor', 15, 0, Math.PI, { quieto: true });
     const bt = campo(a, d);
