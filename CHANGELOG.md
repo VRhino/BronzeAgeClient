@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.17] — 2026-12-15 · Batalla: la ruta de Espacio, una banda verde con flecha
+
+Novedades:
+- Con Espacio, el camino de cada escuadra se ve como una banda verde en el suelo que acaba en una flecha en su destino, también cuando va a atacar a un enemigo. Ya no hay líneas amarillas ni cruces.
+- En un camino con varios puntos (con Mayús), la banda sigue cada tramo y solo el último acaba en flecha.
+- La flecha se para justo antes de donde quedarán tus hombres, o del enemigo al que vas, sin pisarlos.
+
+`seleccion.ts`: `tramosDeRuta` marca el último tramo (`fin`) y de quién es (`id`), `bandaConFlecha` da sus triángulos y `antesDeLaHuella` lo acorta hasta 1 m antes del borde de la formación de destino o del enemigo. `vista.ts`: `lineasDestino` pasa de
+`LineSegments` amarillo a una sola `Mesh` verde semitransparente (misma pasada y `renderOrder`, encima de las calles de la aldea).
+
 ## [0.268.16] — 2026-12-15 · Batalla: llevar el grupo tal cual con Alt, y girarlo con Alt+Ctrl
 
 Novedades:
