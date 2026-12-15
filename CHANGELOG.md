@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.4] — 2026-12-15 · Batallas: la huida rodea con su escuadra
+
+Novedades:
+- El soldado que huye y se topa con una casa o una cerca la rodea por donde va su escuadra.
+
+`moverSusHombres`: huyendo, el hombre que no ve su destino rodea hasta el ancla (un A* corto), no hasta el borde del campo (un A* largo por
+hombre). La carga 15 contra 15 en la misma tanda: 2,00 a 2,08 ms frente a 2,16 a 2,21 de la fase 1 (con el PC ocupado por otros programas); los
+mismos resultados (27 escuadras en pie, 670 hombres; el 30 contra 30 de frente, 69,8 s y 31 bajas).
+
 ## [0.269.3] — 2026-12-15 · Batallas: cada soldado pelea por su cuenta
 
 Novedades:

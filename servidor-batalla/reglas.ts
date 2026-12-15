@@ -794,12 +794,13 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   if (r.length > RASTRO) r.shift();
   // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
   const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b), huye = b.estado === 'desbandada' || 'retirada' in b.orden;
-  let rastro = r, lados: number[] | undefined = susSitios(b).map((q) => q.lado), hasta = aqui;
+  let rastro = r, lados: number[] | undefined = susSitios(b).map((q) => q.lado);
   if (huye) {
+    // el que se topa con algo rodea hasta el ancla (que ya va por su camino al borde): un A* corto, no uno hasta el borde por cada hombre
     const h = batalla.huida[b.lado];
-    [destinos, rastro, lados, hasta] = [hs.map((p) => ({ x: p.x + h.x * 3, y: p.y + h.y * 3 })), [], undefined, alBorde(batalla, b, h)];
+    [destinos, rastro, lados] = [hs.map((p) => ({ x: p.x + h.x * 3, y: p.y + h.y * 3 })), [], undefined];
   } else if (!('mover' in b.orden) && trabados(batalla, b).length) destinos = cerrarLinea(batalla, b, destinos); // el que se va no cierra
-  const rezago = moverHombres(hs, destinos, rastro, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, hasta),
+  const rezago = moverHombres(hs, destinos, rastro, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui),
     metas: batalla.gizmos ? (b.metas = []) : undefined,
     lados,
     libre: (x0, y0, x1, y1) => libre(s, x0, y0, x1, y1) && (!batalla.noSePisa || celdasLibres(batalla.noSePisa, x0, y0, x1, y1)),
