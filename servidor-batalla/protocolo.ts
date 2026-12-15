@@ -43,6 +43,9 @@ export interface BloqueVisto {
   hace: Hace;
   /** Adónde va, en orden: el punto de su orden y los de su cola (Mayús+clic derecho); solo en los de tu bando, en los del enemigo, vacía. */
   ruta: { x: number; y: number }[];
+  /** Si el último punto de la ruta es un sitio adonde ir (no un enemigo al que atacar), con el rumbo con que quedará si la orden lo trae: Espacio
+   * pinta allí sus hombres. Solo en los de tu bando. */
+  sitioFinal?: { rumbo?: number };
   /** A quién disparó en el último paso (las tropas de tiro); null, a nadie. */
   blanco: string | null;
   /** Los disparos que le quedan a cada hombre (redondeado hacia arriba: con algo, aún dispara); null, la que no es de tiro. */
