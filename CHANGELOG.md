@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.22] — 2026-12-15 · Batalla: quien se une antes de empezar entra junto a los suyos
+
+Novedades:
+- Si te unes a una batalla que aún está en preparación, tus tropas aparecen junto a las de tu bando, delante de vuestra bandera, y puedes colocarlas como los demás antes de empezar.
+- Si te unes cuando la batalla ya ha empezado, sigues entrando por el borde de tu lado del campo, y ahora la cámara arranca mirando a tus tropas, no a la bandera de tu bando.
+
+`servidor-batalla/batalla.ts`: `incorporar` recibe las placas mientras no ha empezado (`servidor.ts`: `sala.fase !== 'en_curso'`) y pone los bloques nuevos en la línea de su bando, a 10 m delante de su placa y a la
+derecha del último de los suyos, dentro de la zona de despliegue; antes los ponía siempre a 15 m del borde, fuera del despliegue. Prueba en `pruebas/batallaLote.test.ts`. `src/batalla/vista.ts`: `mirarA` centra la cámara en tus bloques (`centroDe`) y no en tu placa; si el primer
+campo llega sin bloques tuyos, mira otra vez cuando llegan.
+
 ## [0.268.21] — 2026-12-15 · Batallas: el cuerpo a cuerpo, solo de cerca
 
 Novedades:

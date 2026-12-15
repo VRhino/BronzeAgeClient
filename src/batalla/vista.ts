@@ -297,9 +297,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     if ('campo' in m) clearTimeout(espera);
     if ('campo' in m) {
-      // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está
+      // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está, salvo que aún no
+      // tuvieras ninguno (entraste antes de que llegaran los tuyos)
       const primera = !info;
-      if (primera) mirarA(m.campo);
+      if (!info?.tuyos.length && (primera || m.campo.tuyos.length)) mirarA(m.campo);
       if (primera) ponerLlegadas(m.campo);
       info = m.campo;
       paso = m.campo;
@@ -808,8 +809,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     return carros.find((c) => { const g = figurasCarro.get(c.id)?.grupo; return !!g && dentro(g); });
   }
 
+  /** La cámara a tus tropas (quien se une con la batalla empezada entra por el borde, no en su placa), o a tu placa si aún no tienes. */
   function mirarA(c: CampoDeBatalla): void {
-    const p = c.lado === 'atacante' ? c.spawns.atacante : c.spawns.defensor;
+    const p = centroDe(c.bloques, c.tuyos) ?? (c.lado === 'atacante' ? c.spawns.atacante : c.spawns.defensor);
     const h = alturaDelCampo(campo, p.x, p.y);
     vista.mandos.target.set(p.x, h, p.y);
     vista.camara.position.set(p.x - c.spawns.eje.x * 90 * (c.lado === 'atacante' ? -1 : 1), h + 70, p.y - c.spawns.eje.y * 90 * (c.lado === 'atacante' ? -1 : 1));
