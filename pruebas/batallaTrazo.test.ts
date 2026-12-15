@@ -1,7 +1,7 @@
 // El reparto de varias escuadras al trazar con el botón derecho (`src/batalla/trazo.ts`): guardando la forma, a lo largo de la línea y en
 // formación de ejército (cuerpo a cuerpo delante, tiro detrás).
 import { describe, expect, test } from 'vitest';
-import { alTrazo, columnasEnAncho, conForma, limitesDeColumnas, sitiosDeMover, type Pieza } from '../src/batalla/trazo';
+import { alTrazo, columnasEnAncho, conForma, limitesDeColumnas, sitiosDeMover, type Pieza, enBloque } from '../src/batalla/trazo';
 
 /** 25 hombres con 1 m entre hombres y 1,2 entre filas (la línea del motor). */
 const pieza = (id: string, x: number, y: number, tiro = false): Pieza => ({ id, x, y, soldados: 25, lateral: 1, filas: 1.2, tiro });
@@ -59,4 +59,24 @@ describe('el reparto del trazo', () => {
     expect(sitiosDeMover(ps, { mover: { x: 100, y: 0 }, rumbo: 0, frente: 40 }, 299)).toEqual(alTrazo(ps, { x: 100, y: 0 }, 0, 40, 299));
     expect(sitiosDeMover(ps, { mover: { x: 100, y: 0 }, rumbo: 0 }, 299)).toEqual(conForma(ps, { x: 100, y: 0 }, 299));
   });
+});
+
+test('con Alt y arrastrando, el grupo se lleva tal cual; con Alt+Ctrl, va adonde sueltas y gira hacia donde arrastras', () => {
+  const grupo = [{ id: 'a', x: 0, y: 0, rumbo: Math.PI / 2 }, { id: 'b', x: 10, y: 0, rumbo: Math.PI / 2 }, { id: 'c', x: 5, y: -8, rumbo: Math.PI / 2 }];
+  // tal cual: todas desplazadas lo que el ratón, mirando como miraban
+  const tal = enBloque(grupo, { x: 3, y: 3 }, { x: 23, y: 13 }, false, 500);
+  expect([...tal.values()]).toEqual([{ x: 20, y: 10, rumbo: Math.PI / 2 }, { x: 30, y: 10, rumbo: Math.PI / 2 }, { x: 25, y: 2, rumbo: Math.PI / 2 }]);
+  // girando: el centro del grupo, donde se suelta; arrastrando hacia -x, el grupo (que miraba a +y) gira un cuarto y mira a -x
+  const gira = enBloque(grupo, { x: 110, y: 100 }, { x: 100, y: 100 }, true, 500);
+  const g = (id: string) => gira.get(id)!;
+  expect((g('a').x + g('b').x + g('c').x) / 3).toBeCloseTo(100, 9);
+  expect((g('a').y + g('b').y + g('c').y) / 3).toBeCloseTo(100, 9);
+  for (const id of ['a', 'b', 'c']) expect(Math.cos(g(id).rumbo)).toBeCloseTo(-1, 9);
+  // la forma no cambia: las mismas distancias; y la de la izquierda (a) sigue a la izquierda de su frente
+  expect(Math.hypot(g('a').x - g('b').x, g('a').y - g('b').y)).toBeCloseTo(10, 9);
+  expect(Math.hypot(g('a').x - g('c').x, g('a').y - g('c').y)).toBeCloseTo(Math.hypot(5, 8), 9);
+  expect(g('a').y).toBeLessThan(g('b').y);
+  // un arrastre corto no gira; y nada sale del campo
+  expect(enBloque(grupo, { x: 0, y: 0 }, { x: 1, y: 0 }, true, 500).get('a')!.rumbo).toBe(Math.PI / 2);
+  expect(enBloque(grupo, { x: 0, y: 0 }, { x: 600, y: 0 }, false, 500).get('b')!.x).toBe(500);
 });
