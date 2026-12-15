@@ -8,6 +8,7 @@ import { trazadoDeAldea } from '../src/batalla/campo/aldea';
 import { estampar, refinar, type Rejilla } from '../src/batalla/campo/pueblo';
 import { empacarDesvios, enElCampo, sitiosDe } from '../src/batalla/soldados';
 import { CELDA_CAMINO } from '../servidor-batalla/campoAparte';
+import { enRecta } from '../servidor-batalla/camino';
 import { RADIO_A_PIE } from '../servidor-batalla/hombres';
 import { fondo, frente, paso, type Bandera, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { choca, solidosDe } from '../servidor-batalla/solidos';
@@ -97,4 +98,18 @@ describe('el movimiento por hombre', () => {
     }
     expect(m.soldados).toBe(29);
   });
+});
+
+// la mesa, aldea de trigo nivel 1: la milicia se quedaba parada para siempre junto al poste de la puerta del campamento. `enRecta` miraba cada
+// medio metro y, con celdas de 1 m, no veía la esquina del poste: el ancla iba recta, su paso caía en el poste y se paraba
+test('la línea recta no se cuela por la esquina de una celda que no se pisa', () => {
+  const r: Rejilla = { lado: 10, celda: 1, n: 10, celdas: new Uint8Array(100) };
+  r.celdas[5 * 10 + 5] = 1; // la celda de x, y en [0, 1)
+  // x + y = 0,04: corta un triangulito de la celda junto a (0, 0), entre dos muestras de medio metro
+  expect(enRecta(r, { x: -1.2, y: 1.24 }, { x: 1.2, y: -1.16 })).toBe(false);
+  expect(enRecta(r, { x: -1.2, y: 1.14 }, { x: 1.2, y: -1.26 })).toBe(true);
+  // por la esquina justa, entre dos que no se pisan, no se pasa
+  r.celdas[5 * 10 + 5] = 0;
+  [r.celdas[4 * 10 + 5], r.celdas[5 * 10 + 4]] = [1, 1];
+  expect(enRecta(r, { x: -0.5, y: -0.5 }, { x: 0.5, y: 0.5 })).toBe(false);
 });

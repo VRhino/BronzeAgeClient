@@ -16,20 +16,24 @@ export function sueloEn(r: Rejilla, p: P): number {
   return i < 0 || j < 0 || i >= r.n || j >= r.n ? SUELO.libre : r.celdas[j * r.n + i]!;
 }
 
-/** ¿Se va de `a` a `b` en línea recta sin pisar nada que no se pisa (mirando cada medio metro)? */
+/** ¿Se va de `a` a `b` en línea recta sin pisar nada que no se pisa? Recorre todas las celdas que toca el segmento (mirando cada medio metro,
+ * con celdas de 1 m se colaba por la esquina de una celda, y el ancla se quedaba parada contra ella); por una esquina justa, sus dos vecinas. */
 export function enRecta(r: Rejilla, a: P, b: P): boolean {
-  const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d * 2);
-  let ultima = -1;
-  for (let k = 0; k <= n; k++) {
-    const x = a.x + ((b.x - a.x) * k) / (n || 1), y = a.y + ((b.y - a.y) * k) / (n || 1);
-    const i = Math.floor((x + r.lado / 2) / r.celda), j = Math.floor((y + r.lado / 2) / r.celda);
-    if (i < 0 || j < 0 || i >= r.n || j >= r.n) continue;
-    const c = j * r.n + i;
-    if (c === ultima) continue;
-    ultima = c;
-    if (r.celdas[c] === SUELO.noSePisa) return false;
+  const L = r.lado / 2, c = r.celda, dx = b.x - a.x, dy = b.y - a.y, si = Math.sign(dx), sj = Math.sign(dy);
+  const no = (i: number, j: number) => i >= 0 && j >= 0 && i < r.n && j < r.n && r.celdas[j * r.n + i] === SUELO.noSePisa;
+  let i = Math.floor((a.x + L) / c), j = Math.floor((a.y + L) / c);
+  // la fracción del segmento a la que cruza la siguiente raya vertical (tx) u horizontal (ty), y lo que hay de una raya a otra
+  let tx = si ? ((si > 0 ? (i + 1) * c : i * c) - (a.x + L)) / dx : Infinity, ty = sj ? ((sj > 0 ? (j + 1) * c : j * c) - (a.y + L)) / dy : Infinity;
+  const ex = si ? c / Math.abs(dx) : Infinity, ey = sj ? c / Math.abs(dy) : Infinity;
+  for (;;) {
+    if (no(i, j)) return false;
+    if (Math.min(tx, ty) > 1) return true;
+    if (Math.abs(tx - ty) < 1e-9) {
+      if (no(i + si, j) || no(i, j + sj)) return false;
+      [i, j, tx, ty] = [i + si, j + sj, tx + ex, ty + ey];
+    } else if (tx < ty) [i, tx] = [i + si, tx + ex];
+    else [j, ty] = [j + sj, ty + ey];
   }
-  return true;
 }
 
 /** Un montículo binario de índices por su coste. */
