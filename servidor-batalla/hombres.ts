@@ -21,6 +21,8 @@ const ALCANCE = 1.25;
 /** El paso máximo antes de mirar si chocó (m), para no atravesar un tramo de empalizada. */
 const TROZO = 0.4;
 const VUELTAS_SEPARACION = 3;
+/** Lo que se aparta del rastro el que lo sigue, por lo que su sitio de la línea del ancla: todo o la mitad (si no cabe, nada). */
+const CARRIL = [1, 0.5];
 /** Lo que se mira de más alrededor de una escuadra para saber si está en campo abierto (m). */
 const MARGEN = 2;
 
@@ -38,19 +40,35 @@ function andar(s: Solidos, p: P, a: P, d: number, radio: number): void {
 }
 
 /** A dónde va un hombre y lo que le falta (m): su sitio si lo ve (lo que hay hasta él); si no, el punto más adelantado del rastro que vea (el más
- * nuevo es el último), y le falta hasta él más lo que hay por el rastro de ahí al ancla; si no ve ninguno (pillado tras un muro), el siguiente punto
- * de su `rodeo` (el camino del A* hasta el ancla), o sin él el punto del rastro más cercano. */
-function metaDe(s: Solidos, h: P, sitio: P, rastro: P[], radio: number, rodeo?: (h: P) => P, recta?: (a: P, b: P) => boolean): { meta: P; falta: number } {
-  if (despejado(s, h, sitio, radio) && (recta?.(h, sitio) ?? true)) return { meta: sitio, falta: Math.hypot(sitio.x - h.x, sitio.y - h.y) };
+ * nuevo es el último), en su carril: apartado del rastro a lo ancho lo que su sitio de la línea del ancla (`lado`), o la mitad, si cabe y desde
+ * ahí se ve el punto siguiente del rastro (así siempre avanza); si no, el del rastro (sin carriles iban todos al mismo punto y la escuadra se
+ * estiraba en fila de a uno). Le falta hasta él más lo que hay por el rastro de ahí al ancla. Si no ve ninguno (pillado tras un muro), el
+ * siguiente punto de su `rodeo` (el camino del A* hasta el ancla), o sin él el punto del rastro más cercano. */
+function metaDe(s: Solidos, h: P, sitio: P, lado: number, rastro: P[], radio: number, rodeo?: (h: P) => P): { meta: P; falta: number } {
+  if (despejado(s, h, sitio, radio)) return { meta: sitio, falta: Math.hypot(sitio.x - h.x, sitio.y - h.y) };
   let cerca: P | null = null, dc = Infinity, resto = 0;
   for (let k = rastro.length - 1; k >= 0; k--) {
     const q = rastro[k]!, d = Math.hypot(q.x - h.x, q.y - h.y);
-    if (despejado(s, h, q, radio)) return { meta: q, falta: d + resto };
+    if (despejado(s, h, q, radio)) return { meta: carril(s, h, rastro, k, lado, radio) ?? q, falta: d + resto };
     if (d < dc) [cerca, dc] = [q, d];
     if (k) resto += Math.hypot(q.x - rastro[k - 1]!.x, q.y - rastro[k - 1]!.y);
   }
   const ancla = rastro.at(-1) ?? sitio, falta = Math.hypot(ancla.x - h.x, ancla.y - h.y);
   return { meta: rodeo?.(h) ?? cerca ?? sitio, falta };
+}
+
+/** El punto del carril de `h` junto al punto `k` del rastro (`metaDe`), o null si no hay sitio a lo ancho. */
+function carril(s: Solidos, h: P, rastro: P[], k: number, lado: number, radio: number): P | null {
+  if (!lado) return null;
+  const q = rastro[k]!, a = rastro[k ? k - 1 : 0]!, b = rastro[k ? k : Math.min(1, rastro.length - 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y);
+  if (l < 1e-6) return null;
+  // a la izquierda del rastro con `lado` positivo, como `enElCampo`
+  const nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l, siguiente = rastro[k + 1];
+  for (const f of CARRIL) {
+    const c = { x: q.x + nx * lado * f, y: q.y + ny * lado * f };
+    if (!choca(s, c, radio) && despejado(s, q, c, radio) && despejado(s, h, c, radio) && (!siguiente || despejado(s, c, siguiente, radio))) return c;
+  }
+  return null;
 }
 
 /** Adónde fue un hombre en el último paso (para los gizmos): su sitio, o el rastro o el rodeo (`rastro`). */
@@ -63,12 +81,12 @@ export interface Meta {
 /** Mueve los hombres de una escuadra un paso hacia sus destinos (sitio `i` → `destinos[i]`); devuelve el rezago: el percentil 95 de lo que les
  * falta (m, `metaDe`): por un paso estrecho, los que siguen el rastro junto al ancla no la frenan (contado hasta su sitio, el rezago era siempre
  * grande y pasaba a un cuarto de su paso); los que se quedan atrás, sí (con el percentil 80, un grupo de 4 o 5 que rodeaba un redil por el otro
- * lado se quedaba atrás). `rodeo`, para el que no ve ni su sitio ni el rastro; `recta`, si además de no tocar nada el ancla iría en línea recta
- * de un punto a otro (sin ella, entraban por el portillo de un redil, que el ancla no ve, y no sabían salir).
+ * lado se quedaba atrás). `rodeo`, para el que no ve ni su sitio ni el rastro (el que entra en un redil por su portillo sale por él); `lados`,
+ * lo que aparta a cada uno su sitio a lo ancho, para su carril (`carril`).
  * `rastro` son las posiciones recientes del ancla, de la más vieja a la más nueva (la última es donde está ahora).
  * Separación O(n²) por parejas de la misma escuadra: con ≤ ~100 hombres (~5000 parejas) cuesta menos que armar un índice cada paso.
  * shortcut: el empuje entre compañeros no es exacto en filas muy apretadas (3 vueltas), cuando haga falta más, subir VUELTAS_SEPARACION. */
-export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; recta?: (a: P, b: P) => boolean; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean; metas?: Meta[] }): number {
+export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; lados?: number[]; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean; metas?: Meta[] }): number {
   const { radio, dt } = o, vmax = o.velocidad < 0.05 ? ANDAR : o.velocidad * ALCANCE, n = hombres.length, falta: number[] = [];
   // en campo abierto (nada sólido entre todos ellos y sus sitios) cada uno va derecho a su sitio: lo mismo que abajo sin mirar sólidos, que es lo que
   // más cuesta (casi todas las escuadras, casi siempre)
@@ -106,7 +124,7 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
     const dentro = sacar(s, h, radio);
     h.x = dentro.x;
     h.y = dentro.y;
-    const m = metaDe(s, h, d, rastro, radio, o.rodeo, o.recta);
+    const m = metaDe(s, h, d, o.lados?.[i] ?? 0, rastro, radio, o.rodeo);
     andar(s, h, m.meta, vmax * dt, radio);
     falta.push(m.falta);
     if (o.metas) o.metas[i] = { x: m.meta.x, y: m.meta.y, rastro: m.meta !== d };
