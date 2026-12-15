@@ -3,6 +3,24 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.2] — 2026-12-15 · Batallas: cada soldado anda por su cuenta
+
+Novedades:
+- En las batallas, cada soldado anda por su cuenta hasta su sitio en la formación: por una puerta o una calle estrecha la escuadra ya no se pone en fila de a uno, sus hombres se apretujan, pasan y al salir vuelven a formar.
+- Los soldados ya no atraviesan casas, cercas ni empalizadas: las rodean con su forma de verdad.
+- La escuadra espera a los que se quedan atrás.
+- Las banderas se toman con los hombres que están dentro de su círculo.
+
+Fase 1 de `docs/Batallas_Por_Individuos.md` (el combate sigue por escuadra). `servidor-batalla/solidos.ts` (nuevo): casas, cercas, empalizadas
+y agua como cajas giradas, tramos y celdas, con un índice por cubos; `choca`, `sacar`, `despejado`. El A* del ancla, a celdas de 1 m
+(`CELDA_CAMINO`, `refinar`): todo hueco de 3 m o más queda abierto; `enRecta` recorre todas las celdas que toca el segmento (mirando cada medio
+metro se colaba por la esquina de un poste y el ancla se paraba para siempre). `servidor-batalla/hombres.ts` (nuevo): `moverHombres` (su sitio
+si lo ve y el ancla iría recta; si no, el rastro del ancla; pillado tras un muro, el A*), separación entre compañeros, nunca dentro de un sólido.
+`reglas.ts`: fuera `porElPaso`, `anchoLibre` y `estrecho`; el ancla frena por el rezago (percentil 95 de lo que les falta a sus hombres hasta
+adonde van); las bajas eligen hombre; `enCirculo` por hombres. Red: `BloqueVisto.desvios` (los hombres a más de 25 cm de su sitio, en dm);
+`Tropa` sigue al servidor (fuera su `repartir`). El corral de la aldea, por su cerca redonda (era su caja). Carga 15 contra 15 (900 hombres):
+el paso medio, de 1,0 a 2,1 ms.
+
 ## [0.269.0] — 2026-12-15 · Mantenimiento del servidor: aviso y vuelta sola
 
 Novedades:
