@@ -30,6 +30,9 @@ export interface BloqueVisto {
   /** El bloque mínimo de un héroe sin soldados: solo puede retirarse. */
   sinFuerza: boolean;
   soldados: number;
+  /** Los hombres a más de 0,25 m de su sitio: tríos planos `[i, dx, dy]`, en decímetros enteros respecto a su sitio, en los ejes del campo
+   * (docs/Batallas_Por_Individuos.md §5.2). Se omite si ninguno (formación en campo abierto): ahorra el campo en casi todos los pasos. */
+  desvios?: number[];
   moral: number;
   estado: EstadoBloque;
   /** La tropa (para su icono y su rareza) y los hombres con los que entró. */
