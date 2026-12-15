@@ -53,6 +53,13 @@ function metaDe(s: Solidos, h: P, sitio: P, rastro: P[], radio: number, rodeo?: 
   return { meta: rodeo?.(h) ?? cerca ?? sitio, falta };
 }
 
+/** Adónde fue un hombre en el último paso (para los gizmos): su sitio, o el rastro o el rodeo (`rastro`). */
+export interface Meta {
+  x: number;
+  y: number;
+  rastro: boolean;
+}
+
 /** Mueve los hombres de una escuadra un paso hacia sus destinos (sitio `i` → `destinos[i]`); devuelve el rezago: el percentil 95 de lo que les
  * falta (m, `metaDe`): por un paso estrecho, los que siguen el rastro junto al ancla no la frenan (contado hasta su sitio, el rezago era siempre
  * grande y pasaba a un cuarto de su paso); los que se quedan atrás, sí (con el percentil 80, un grupo de 4 o 5 que rodeaba un redil por el otro
@@ -61,7 +68,7 @@ function metaDe(s: Solidos, h: P, sitio: P, rastro: P[], radio: number, rodeo?: 
  * `rastro` son las posiciones recientes del ancla, de la más vieja a la más nueva (la última es donde está ahora).
  * Separación O(n²) por parejas de la misma escuadra: con ≤ ~100 hombres (~5000 parejas) cuesta menos que armar un índice cada paso.
  * shortcut: el empuje entre compañeros no es exacto en filas muy apretadas (3 vueltas), cuando haga falta más, subir VUELTAS_SEPARACION. */
-export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; recta?: (a: P, b: P) => boolean; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean }): number {
+export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; recta?: (a: P, b: P) => boolean; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean; metas?: Meta[] }): number {
   const { radio, dt } = o, vmax = o.velocidad < 0.05 ? ANDAR : o.velocidad * ALCANCE, n = hombres.length, falta: number[] = [];
   // en campo abierto (nada sólido entre todos ellos y sus sitios) cada uno va derecho a su sitio: lo mismo que abajo sin mirar sólidos, que es lo que
   // más cuesta (casi todas las escuadras, casi siempre)
@@ -82,11 +89,16 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
   for (let i = 0; i < n; i++) {
     const h = hombres[i]!, d = destinos[i]!;
     // ya en su sitio: llegó andando, así que no está en ningún sólido (el que llama los pone fuera al crearlos)
-    if (Math.abs(h.x - d.x) + Math.abs(h.y - d.y) < 1e-6) { falta.push(0); continue; }
+    if (Math.abs(h.x - d.x) + Math.abs(h.y - d.y) < 1e-6) {
+      falta.push(0);
+      if (o.metas) o.metas[i] = { x: d.x, y: d.y, rastro: false };
+      continue;
+    }
     // él solo en campo abierto (nada entre él y su sitio), igual
     if (abierto || estaLibre(Math.min(h.x, d.x) - radio, Math.min(h.y, d.y) - radio, Math.max(h.x, d.x) + radio, Math.max(h.y, d.y) + radio)) {
       const l = Math.hypot(d.x - h.x, d.y - h.y), f = Math.min(1, (vmax * dt) / l);
       falta.push(l);
+      if (o.metas) o.metas[i] = { x: d.x, y: d.y, rastro: false };
       h.x += (d.x - h.x) * f;
       h.y += (d.y - h.y) * f;
       continue;
@@ -97,6 +109,7 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
     const m = metaDe(s, h, d, rastro, radio, o.rodeo, o.recta);
     andar(s, h, m.meta, vmax * dt, radio);
     falta.push(m.falta);
+    if (o.metas) o.metas[i] = { x: m.meta.x, y: m.meta.y, rastro: m.meta !== d };
   }
   const minimo = 2 * radio;
   for (let v = 0, junto = true; v < VUELTAS_SEPARACION && junto; v++) {

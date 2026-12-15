@@ -8,7 +8,7 @@ import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { enElCampo, sitiosDe } from '../src/batalla/soldados';
 import { buscarCamino, enRecta } from './camino';
-import { moverHombres, RADIO_A_PIE, RADIO_MONTADO, type Hombre } from './hombres';
+import { moverHombres, RADIO_A_PIE, RADIO_MONTADO, type Hombre, type Meta } from './hombres';
 import { pensarIa } from './ia';
 import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { celdasLibres, libre, sacar, solidosDe, type Solidos } from './solidos';
@@ -126,6 +126,8 @@ export interface Bloque {
   rastro?: P[];
   /** El rezago de sus hombres en el último paso (m, `moverHombres`): el ancla frena para esperarlos (`freno`). */
   rezago?: number;
+  /** Adónde fue cada hombre en el último paso; solo con `Batalla.gizmos`. */
+  metas?: Meta[];
 }
 
 /** El camino de un bloque o un carro hacia `hacia`: los puntos que le quedan, sin el último (el destino, que puede moverse); `nuevo`, si se buscó en este paso. */
@@ -137,6 +139,8 @@ export interface Ruta {
 
 export interface Batalla {
   bloques: Bloque[];
+  /** Algún jugador pidió los gizmos (F11): se anota adónde va cada hombre (`Bloque.metas`). */
+  gizmos?: boolean;
   /** Segundos de combate. */
   t: number;
   /** El lado del área jugable (m) y la duración máxima (s). */
@@ -710,6 +714,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
   const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b);
   b.rezago = moverHombres(b.hombres!, destinos, r, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui), recta: (p, q) => !batalla.noSePisa || enRecta(batalla.noSePisa, p, q),
+    metas: batalla.gizmos ? (b.metas = []) : undefined,
     libre: (x0, y0, x1, y1) => libre(s, x0, y0, x1, y1) && (!batalla.noSePisa || celdasLibres(batalla.noSePisa, x0, y0, x1, y1)),
   });
 }
