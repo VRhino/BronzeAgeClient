@@ -1,6 +1,6 @@
 // El cuerpo a cuerpo, solo de cerca y sin nada en medio (Víctor, 2026-12-15: unos mineros fuera de la granja del centro de la aldea y unos
-// hoplitas dentro se hacían daño a 20 m, con la cerca en medio). Por la abertura de la cerca, los mineros van en columna (una fila de 51 m):
-// su rectángulo, recto, atravesaba la cerca; y el navegador los pintaba en corro, en su centro.
+// hoplitas dentro se hacían daño a 20 m, con la cerca en medio): el rectángulo del ancla atraviesa la cerca que sus hombres rodean por la
+// abertura. Y una tropa con su forma propia se pinta con las columnas de un trazo más estrecho que las suyas.
 import { expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
@@ -8,6 +8,7 @@ import { trazadoDeAldea } from '../src/batalla/campo/aldea';
 import { estampar, type Rejilla } from '../src/batalla/campo/pueblo';
 import { formaDe } from '../src/batalla/formasDeTropa';
 import { sitios } from '../src/batalla/soldados';
+import { limitesDeColumnas } from '../src/batalla/trazo';
 import { enRecta } from '../servidor-batalla/camino';
 import { columnasPara, frente, fondo, paso, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 
@@ -37,11 +38,10 @@ test('unos mineros que van a por unos hoplitas metidos en la granja del centro n
   expect(golpes).toBeGreaterThan(0);
 });
 
-test('una tropa con su forma propia, estrechada en columna por el servidor, se pinta en columna', () => {
+test('una tropa con su forma propia y un trazo más estrecho que el suyo se pinta con las columnas del trazo', () => {
+  // los mineros en turba: 8 de frente (30 / 4); el trazo más estrecho que admite la escuadra, 6 (limitesDeColumnas)
   const b = bloque('m', 'defensor', 'mineros', 'reposo', 0, 0, { quieto: true } as never);
-  b.columnas = 1;
-  const s = sitios('reposo', 30, 1, frente(b), fondo(b), 'm', formaDe('mineros', 'reposo'));
-  const lados = s.map((x) => x.lado), delantes = s.map((x) => x.delante);
-  expect(Math.max(...lados) - Math.min(...lados)).toBeLessThan(2);
-  expect(Math.max(...delantes) - Math.min(...delantes)).toBeGreaterThan(fondo(b) * 0.8);
+  b.columnas = limitesDeColumnas(30)[0];
+  const s = sitios('reposo', 30, b.columnas, frente(b), fondo(b), 'm', formaDe('mineros', 'reposo'));
+  expect([b.columnas, Math.max(...s.map((x) => x.fila)) + 1]).toEqual([6, 5]);
 });

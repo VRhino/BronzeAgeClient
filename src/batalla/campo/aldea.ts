@@ -108,7 +108,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
         for (const [sx, sy] of [[a, c], [b, c], [a, d], [b, d]] as const) cerca.push(tramo([sx, sy], [sx === a ? x - h : x + h, sy]), tramo([sx, sy], [sx, sy === c ? y - h : y + h]));
       } else cerca.push(tramo([a, c], [b, c]), tramo([b, c], [b, d]), tramo([b, d], [a, d]), tramo([a, d], [a, c]));
     } else if (p.tipo === 'corral') {
-      // el cercado redondo de la maqueta (`corral`); su portillo de 0,4 ul no cabe en la rejilla de 4 m: el corral no se pisa
+      // el cercado redondo de la maqueta (`corral`); su portillo de 0,4 ul (1,8 m) es más estrecho que los 3 m que abre la rejilla de 1 m: el corral no se pisa
       const r = (Math.min(p.ancho, p.alto) - 0.3) / 2;
       casas.push({ ...en(x, y), ancho: 2 * r * k, fondo: 2 * r * k, giro });
     }

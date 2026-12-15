@@ -12,6 +12,8 @@ interface P {
 interface Cubos {
   celda: number;
   n: number;
+  /** Medio lado del cuadrado (m). */
+  medio: number;
   ini: Int32Array;
   ids: Int32Array;
 }
@@ -19,7 +21,7 @@ interface Cubos {
 export interface Solidos {
   cajas: Caja[];
   tramos: Tramo[];
-  /** El agua honda y los acantilados: las celdas de la rejilla de zonas que no se pisan (sin las del pueblo, que van en cajas y tramos). */
+  /** El agua honda y los acantilados: las celdas de la rejilla de zonas que no se pisan (sin las del pueblo, que van en cajas y tramos); null si no hay. */
   rejilla: Rejilla | null;
   cubos: Cubos;
 }
@@ -58,7 +60,8 @@ export function solidosDe(trazado: Trazado | null, noSePisa: Rejilla): Solidos {
   tramos.forEach((t, k) => meter(cajas.length + k, (p) => aTramo(t, p), Math.min(t.a.x, t.b.x), Math.min(t.a.y, t.b.y), Math.max(t.a.x, t.b.x), Math.max(t.a.y, t.b.y)));
   const ini = new Int32Array(n * n + 1);
   listas.forEach((l, k) => { ini[k + 1] = ini[k]! + l.length; });
-  return { cajas, tramos, rejilla: noSePisa, cubos: { celda: CUBO, n, ini, ids: Int32Array.from(listas.flat()) } };
+  // sin agua ni acantilados, sin rejilla: así `choca` y `despejado` no la recorren
+  return { cajas, tramos, rejilla: noSePisa.celdas.includes(SUELO.noSePisa) ? noSePisa : null, cubos: { celda: CUBO, n, medio: noSePisa.lado / 2, ini, ids: Int32Array.from(listas.flat()) } };
 }
 
 /** ¿Hay agua o acantilado (una celda de la rejilla que no se pisa) a menos de `radio` de `p`? */
@@ -73,12 +76,16 @@ function aguaCerca(r: Rejilla, p: P, radio: number): boolean {
   return false;
 }
 
-/** ¿Algún sólido con `vale(id)` en los cubos del rectángulo (x0,y0)–(x1,y1)? */
-function enCubos(s: Solidos, x0: number, y0: number, x1: number, y1: number, vale: (id: number) => boolean): boolean {
-  const { celda, n, ini, ids } = s.cubos, o = (s.rejilla?.lado ?? 0) / 2;
-  const rango = (v: number) => Math.min(n - 1, Math.max(0, Math.floor((v + o) / celda)));
-  for (let j = rango(y0); j <= rango(y1); j++) for (let i = rango(x0); i <= rango(x1); i++) {
-    for (let q = ini[j * n + i]!; q < ini[j * n + i + 1]!; q++) if (vale(ids[q]!)) return true;
+/** ¿Hay algún sólido de los cubos del rectángulo (x0,y0)–(x1,y1) a menos de `radio` del punto `a` (sin `b`) o del segmento a→b? Sin funciones
+ * dentro: con tsx (como corre el servidor) crear una función en cada llamada cuesta (le pone su nombre), y esto va miles de veces por paso. */
+function enCubos(s: Solidos, x0: number, y0: number, x1: number, y1: number, a: P, b: P | null, radio: number): boolean {
+  const { celda, n, medio: o, ini, ids } = s.cubos, nc = s.cajas.length;
+  const i0 = Math.min(n - 1, Math.max(0, Math.floor((x0 + o) / celda))), i1 = Math.min(n - 1, Math.max(0, Math.floor((x1 + o) / celda)));
+  const j0 = Math.min(n - 1, Math.max(0, Math.floor((y0 + o) / celda))), j1 = Math.min(n - 1, Math.max(0, Math.floor((y1 + o) / celda)));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let q = ini[j * n + i]!; q < ini[j * n + i + 1]!; q++) {
+    const id = ids[q]!;
+    const d = id < nc ? (b ? segmentoACaja(s.cajas[id]!, a, b) : aCaja(s.cajas[id]!, a)) : b ? segmentoATramo(s.tramos[id - nc]!, a, b) : aTramo(s.tramos[id - nc]!, a);
+    if (d < radio) return true;
   }
   return false;
 }
@@ -86,8 +93,7 @@ function enCubos(s: Solidos, x0: number, y0: number, x1: number, y1: number, val
 /** ¿Un hombre de radio `radio` en `p` toca algún sólido? */
 export function choca(s: Solidos, p: P, radio: number): boolean {
   if (s.rejilla && aguaCerca(s.rejilla, p, radio)) return true;
-  const nc = s.cajas.length;
-  return enCubos(s, p.x - radio, p.y - radio, p.x + radio, p.y + radio, (id) => (id < nc ? aCaja(s.cajas[id]!, p) : aTramo(s.tramos[id - nc]!, p)) < radio);
+  return enCubos(s, p.x - radio, p.y - radio, p.x + radio, p.y + radio, p, null, radio);
 }
 
 /** El punto libre más cercano a `p` para un hombre de radio `radio` (`p` si ya lo está). */
@@ -105,20 +111,25 @@ export function sacar(s: Solidos, p: P, radio: number): P {
 
 /** La distancia del segmento a→b a la caja `c` (0 si la cruza). */
 function segmentoACaja(c: Caja, a: P, b: P): number {
-  const cg = Math.cos(c.giro), sg = Math.sin(c.giro);
-  const loc = (p: P): P => ({ x: (p.x - c.x) * cg + (p.y - c.y) * sg, y: -(p.x - c.x) * sg + (p.y - c.y) * cg });
-  const A = loc(a), B = loc(b), hx = c.ancho / 2, hy = c.fondo / 2;
-  // ¿lo cruza? (recorte de Liang-Barsky)
+  // en los ejes de la caja (sin funciones ni arrays dentro, como `enCubos`)
+  const cg = Math.cos(c.giro), sg = Math.sin(c.giro), hx = c.ancho / 2, hy = c.fondo / 2;
+  const A = { x: (a.x - c.x) * cg + (a.y - c.y) * sg, y: -(a.x - c.x) * sg + (a.y - c.y) * cg };
+  const B = { x: (b.x - c.x) * cg + (b.y - c.y) * sg, y: -(b.x - c.x) * sg + (b.y - c.y) * cg };
+  // ¿lo cruza? (recorte de Liang-Barsky, lado a lado)
   let t0 = 0, t1 = 1;
-  for (const [dp, lim] of [[B.x - A.x, hx - A.x], [A.x - B.x, hx + A.x], [B.y - A.y, hy - A.y], [A.y - B.y, hy + A.y]] as const) {
+  for (let k = 0; k < 4; k++) {
+    const dp = k === 0 ? B.x - A.x : k === 1 ? A.x - B.x : k === 2 ? B.y - A.y : A.y - B.y;
+    const lim = k === 0 ? hx - A.x : k === 1 ? hx + A.x : k === 2 ? hy - A.y : hy + A.y;
     if (dp === 0) { if (lim < 0) { t0 = 2; break; } continue; }
     const t = lim / dp;
     if (dp > 0) t1 = Math.min(t1, t); else t0 = Math.max(t0, t);
   }
   if (t0 <= t1) return 0;
-  const esquinas: P[] = [{ x: hx, y: hy }, { x: -hx, y: hy }, { x: hx, y: -hy }, { x: -hx, y: -hy }];
-  const seg: Tramo = { a: A, b: B };
-  return Math.min(aCaja({ x: 0, y: 0, ancho: c.ancho, fondo: c.fondo, giro: 0 }, A), aCaja({ x: 0, y: 0, ancho: c.ancho, fondo: c.fondo, giro: 0 }, B), ...esquinas.map((e) => aTramo(seg, e)));
+  // no la cruza: lo más cerca, de un extremo a la caja o de una esquina al segmento
+  const caja = { x: 0, y: 0, ancho: c.ancho, fondo: c.fondo, giro: 0 }, seg: Tramo = { a: A, b: B };
+  let d = Math.min(aCaja(caja, A), aCaja(caja, B));
+  for (let k = 0; k < 4; k++) d = Math.min(d, aTramo(seg, { x: k & 1 ? -hx : hx, y: k & 2 ? -hy : hy }));
+  return d;
 }
 
 /** El lado de `a` a `b` del cruce entre dos segmentos: el producto vectorial. */
@@ -136,7 +147,5 @@ export function despejado(s: Solidos, a: P, b: P, radio: number): boolean {
     const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(d / (s.rejilla.celda / 2)));
     for (let k = 0; k <= n; k++) if (aguaCerca(s.rejilla, { x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n }, radio)) return false;
   }
-  const nc = s.cajas.length;
-  return !enCubos(s, Math.min(a.x, b.x) - radio, Math.min(a.y, b.y) - radio, Math.max(a.x, b.x) + radio, Math.max(a.y, b.y) + radio,
-    (id) => (id < nc ? segmentoACaja(s.cajas[id]!, a, b) : segmentoATramo(s.tramos[id - nc]!, a, b)) < radio);
+  return !enCubos(s, Math.min(a.x, b.x) - radio, Math.min(a.y, b.y) - radio, Math.max(a.x, b.x) + radio, Math.max(a.y, b.y) + radio, a, b, radio);
 }

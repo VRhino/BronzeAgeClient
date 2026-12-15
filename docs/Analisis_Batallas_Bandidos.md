@@ -270,14 +270,19 @@ batalla en las pruebas. El cliente solo pinta.
     `campo` su rejilla de «no se pisa» (las zonas de 4 m de su propio campo: unos 22 KB en la pequeña, una vez). Un bloque que llega a esa
     zona se para, y el cliente usa esa misma rejilla para enseñar por dónde se puede ir. Tampoco hace falta generar lo mismo en los dos
     lados. La altura y el bosque se quedan sin efecto: eso es de Conquest.
-  - **Hecho, con camino (cliente 0.268.5, Víctor 2026-12-14: «es la base para todo lo demás»):** la rejilla de 4 m del servidor marca lo que
+  - **Hecho, con camino (cliente 0.268.5, Víctor 2026-12-14: «es la base para todo lo demás»):** la rejilla de 1 m del servidor marca lo que
     no se pisa: agua honda, acantilado, y las casas, la cerca y las empalizadas de un pueblo (cliente 0.268.7, Víctor 2026-12-14: la cerca y
     las empalizadas «no dejar pasar», solo se entra por sus entradas; en 0.268.5 frenaban al 35 %). Bloques y carros buscan camino con A* (`servidor-batalla/camino.ts`, 8 direcciones, sin
     cortar esquinas de lo que no se pisa) y lo alisan; se busca solo al cambiar de destino, y en línea recta sin nada en medio no se busca.
     Así rodean las casas y el agua honda (ya no se paran en la orilla) y entran en un pueblo por sus entradas. La ruta que enseña el
-    navegador lleva los puntos del rodeo. Esquiva el centro del bloque, y por un paso más estrecho que su frente (una calle, una entrada, una puerta) la escuadra se pone en columna para caber, mirando 4 m por delante y por detrás, y al salir recupera su frente (`porElPaso`, cliente 0.268.7); sin el coste de cambiar de formación, porque es marchar y no formar.
-    Coste: 15 contra 15, 0,53 ms por paso en campo abierto (igual que antes) y 0,46 en un pueblo de nivel 5; una búsqueda de esquina a
-    esquina del campo, 1,6 ms.
+    navegador lleva los puntos del rodeo. Con celdas de 1 m todo hueco del trazado de 3 m o más queda abierto (con las de 4, una puerta de
+    6,8 m podía caer en una celda o en ninguna). Esquiva el centro del bloque (su ancla); por un paso más estrecho que su frente la escuadra
+    no cambia de columnas: pasan sus hombres, uno a uno (§3.2). A un destino que se mueve (un enemigo) se le rebusca el camino al alejarse 8 m
+    o la décima parte de lo que falta. Además de la rejilla, el servidor tiene **los sólidos con su forma real** (`servidor-batalla/solidos.ts`):
+    las casas, la extracción y el relleno con bulto como cajas giradas, la cerca, las empalizadas y las tablas del relleno como tramos, y el
+    agua honda y el acantilado de la rejilla de zonas, con un índice por cubos de 8 m; son lo que no atraviesa ningún hombre.
+    Coste: 15 contra 15 (900 hombres) peleando en la aldea de trigo de nivel 1, 1,9 ms por paso de media (p95 ~4,5 ms); antes de los
+    hombres, 1,0 ms.
 - **Duración máxima:** la del ticket menos un margen: 10 min normalmente y 25 en un asedio o una avanzada. Si se acaba el tiempo, gana el
   defensor (`tiempo_agotado`).
 - **Sin pausa:** el mundo es compartido.
@@ -298,6 +303,15 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 
   Las separaciones son las de Conquest (sus `*_Line`, `_ShieldWall`, `_Testudo`, `_Wedge` y `_Dispersed.asset`; Víctor, 2026-12-15).
   Al perder hombres, el bloque mantiene el frente y pierde filas.
+- **Sus hombres** (docs/Batallas_Por_Individuos.md, fase 1). El bloque es la formación: su ancla (centro, rumbo y columnas) con sus sitios,
+  los de `sitiosDe` (`src/batalla/soldados.ts`, los mismos que pinta el navegador). Cada hombre existe en el servidor
+  (`servidor-batalla/hombres.ts`): el hombre `i` persigue el sitio `i`; si no lo ve en línea despejada (con su radio, 0,3 m a pie y 0,8 a
+  caballo, velocidad ≥ 60), va al punto más adelantado que vea del rastro del ancla (sus últimos 40 m); se aparta de los suyos (no de los
+  aliados: se cruzan) y nunca entra en un sólido (§3.1). Corre hasta ×1,25 la velocidad de su escuadra; con ella quieta, a 1,4 m/s. Se crean
+  en sus sitios en el primer paso del bloque, y en la desbandada y la retirada siguen al ancla igual.
+- **El ancla espera a sus hombres:** con un rezago (el percentil 80 de lo que les falta hasta su sitio) de más de 2 m, frena: su velocidad
+  por `1 − (rezago − 2) / 3`, hasta un cuarto, sin pararse del todo.
+- **Al cambiar de formación** cambian los sitios; cada hombre conserva su número y anda al nuevo.
 - **Velocidad** en m/s: andando, `velocidad / 20` (la del catálogo: 1,5 la infantería de 30); corriendo, ×2,2. Gira a 30° por segundo (45° la
   caballería). Va en línea recta.
 - **Aliados:** dos bloques amigos **pueden solaparse**.
@@ -311,6 +325,10 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
   tropas de cuerpo a cuerpo tienen `alcance` 2, así que no hay datos para dar segunda fila a las lanzas, y no se inventan. Flanquear rinde
   porque el bloque tocado no gira y pelea con menos frente útil.
 - **Salir del contacto:** un bloque trabado que se mueve se desengancha, pero los 3 primeros segundos recibe golpes por la retaguardia.
+- **Por el rectángulo del ancla**, no por sus hombres: el contacto, el lado y el daño (hasta la fase 2 de docs/Batallas_Por_Individuos.md).
+  Las bajas sí caen en hombres concretos: en el cuerpo a cuerpo, el de la primera fila más cercano al que más daño hizo; en el tiro, uno al
+  azar (con semilla). Su sitio lo ocupa el último hombre, que va andando a él.
+- **Banderas, suministros y carros** cuentan los hombres que están dentro de su círculo, no el centro del bloque.
 
 ### 3.4 Daño cuerpo a cuerpo
 
@@ -480,8 +498,8 @@ planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue
   trazado va aparte: la calle es espacio de batalla y una celda (3 ul) mide el frente de una escuadra de milicia de lanceros en línea, 13 de
   frente a 1,05 m, **13,65 m: 4,55 m por ul**. Con ella crece todo el trazado (calles, casas, cercas, campamentos), también en alto; la
   aldea ocupa unos 137 × 109 m. La vista del pueblo y de la plaza va a la misma escala (`CIUDAD3D.metrosPorUl`).
-- **Lo que no se pisa.** Las casas y el almacén. La cerca de las granjas. El corral, entero: su portillo de la maqueta (0,4 ul) no cabe
-  en la rejilla de 4 m. Las calles quedan libres.
+- **Lo que no se pisa.** Las casas y el almacén. La cerca de las granjas. El corral, entero: su portillo de la maqueta (0,4 ul, 1,8 m) es
+  más estrecho que los 3 m que deja abiertos la rejilla de 1 m. Las calles quedan libres.
 - **La granja del centro.** Lleva la bandera neutral. Su cerca queda solo en las cuatro esquinas, con una abertura del ancho de una calle
   en cada frente, y sin choza ni almiar.
 - **Los campamentos.** Fuera de la aldea, delante de la placa de cada bando, va un recinto de 5 × 5 celdas con la empalizada de la vista
@@ -978,7 +996,8 @@ versión en un campo `v`.
   - `campo` al entrar: el tipo, la fase, el plazo, **los spawns del servidor** (placas, eje y zonas de despliegue), la muralla de un asedio,
     los bloques y cuáles mandas. Si se añade lo de «no se pisa» (§3.1), también esa rejilla. El relieve no viaja: el cliente genera el
     campo con el ticket, que ya recibe en `BATALLA:<uuid>`;
-  - `paso` 4 veces por segundo, con los bloques que cambian;
+  - `paso` 4 veces por segundo, con los bloques que cambian; cada bloque, con `desvios`: tríos planos `[i, dx, dy]` de los hombres que
+    están a más de 0,25 m de su sitio, en decímetros respecto a él (sin ninguno, no va);
   - `fin`, con el ganador (o `null`, empate), la razón y las bajas por escuadra; en una caravana, también con quién se queda cada carro.
   - En una caravana (§3.10.1), `campo` trae además el círculo de llegada de cada bando (`llegadas`) y el radio del círculo de un carro, y
     cada `paso` trae los carros (quién los controla, la barra de conquista, si se disputan, la cuenta de asegurar y si ya están asegurados)
@@ -1034,6 +1053,8 @@ tres funciones a un módulo puro. Es un cambio pequeño, solo de imports.
 **`src/batalla/`, además:**
 - `conexion.ts`: el WebSocket con `asignacion_propia` (o `VITE_BATALLAS` en local).
 - `estado.ts`: interpola entre los dos últimos pasos. Es puro, con vitest.
+- `soldados.ts`: los sitios de cada bloque (los mismos en el servidor) y la `Tropa`, cuyo soldado `i` persigue al hombre `i` del servidor
+  (su sitio más su desvío). Al caer un hombre, el último soldado toma su sitio desde donde estaba, como en el servidor.
 - `vista.ts`: monta `vistaCampo` con el campo del ticket, una cámara de general y los bloques encima. En la fase 0, rectángulos con una
   flecha de rumbo, puestos sobre el suelo con `alturaDelCampo`; en la fase 1, figuras instanciadas (`mundo3d/figuras.ts`), como las de los
   spawns de la mesa, con su estandarte y su barra de moral.

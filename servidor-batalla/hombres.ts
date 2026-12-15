@@ -55,16 +55,21 @@ function metaDe(s: Solidos, h: P, sitio: P, rastro: P[], radio: number): P {
 export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number }): number {
   const { radio, dt } = o, vmax = o.velocidad < 0.05 ? ANDAR : o.velocidad * ALCANCE, n = hombres.length;
   for (let i = 0; i < n; i++) {
-    const h = hombres[i]!, dentro = sacar(s, h, radio);
+    const h = hombres[i]!, d = destinos[i]!;
+    // ya en su sitio: llegó andando, así que no está en ningún sólido (el que llama los pone fuera al crearlos)
+    if (Math.abs(h.x - d.x) + Math.abs(h.y - d.y) < 1e-6) continue;
+    const dentro = sacar(s, h, radio);
     h.x = dentro.x;
     h.y = dentro.y;
-    andar(s, h, metaDe(s, h, destinos[i]!, rastro, radio), vmax * dt, radio);
+    andar(s, h, metaDe(s, h, d, rastro, radio), vmax * dt, radio);
   }
   const minimo = 2 * radio;
   for (let v = 0; v < VUELTAS_SEPARACION; v++) {
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-      const a = hombres[i]!, b = hombres[j]!, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-      if (d >= minimo) continue;
+      // sin Math.hypot para los que no se tocan (casi todos): es lento y aquí se llama ~40 000 veces por paso en un 15 contra 15
+      const a = hombres[i]!, b = hombres[j]!, dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+      if (d2 >= minimo * minimo) continue;
+      const d = Math.sqrt(d2);
       // dos hombres en el mismo punto se apartan por x
       const ex = d > 1e-6 ? dx / d : 1, ey = d > 1e-6 ? dy / d : 0, m = (minimo - d) / 2;
       if (!choca(s, { x: a.x - ex * m, y: a.y - ey * m }, radio)) { a.x -= ex * m; a.y -= ey * m; }

@@ -53,6 +53,17 @@ describe('los soldados de un bloque', () => {
     });
   });
 
+  test('al caer el hombre 3, el último soldado toma su sitio desde donde estaba (como `quitarHombres` del servidor) y los demás no se mueven', () => {
+    const t = new Tropa(), antes = bloque();
+    t.actualizar(antes, 0);
+    const donde = t.soldados.map((s) => ({ x: s.x, y: s.y })), hombres = posicionesDe(antes);
+    hombres[3] = hombres.pop()!;
+    const despues = bloque({ soldados: 24 });
+    t.actualizar({ ...despues, desvios: empacarDesvios(despues, hombres) }, 0);
+    expect(t.soldados).toHaveLength(24);
+    t.soldados.forEach((s, i) => expect(Math.hypot(s.x - (i === 3 ? donde[24]! : donde[i]!).x, s.y - (i === 3 ? donde[24]! : donde[i]!).y), `${i}`).toBeLessThan(1e-9));
+  });
+
   test('siguen al bloque: arrancan en onda desde la primera fila y van en su sitio cuando el bloque marcha', () => {
     const t = new Tropa(), anda = (s: number) => bloque({ x: s < 1 ? 0 : (s - 1) * 1.5 });
     correr(t, anda, 1);

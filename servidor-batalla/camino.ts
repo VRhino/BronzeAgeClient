@@ -1,8 +1,8 @@
 // La búsqueda de camino de las batallas (Víctor, 2026-12-14: «es la base para todo lo demás»): A* sobre la rejilla de lo que no se pisa (agua
 // honda, acantilado, casas, cercas y empalizadas), en 8 direcciones y sin cortar esquinas. El camino
 // se alisa (de un punto se salta al más lejano que se ve en línea recta) y lo usan bloques y carros: se
-// busca solo al cambiar de destino (`reglas.ts`, `haciaPorCamino`). El centro del bloque esquiva, y por un paso estrecho el bloque se pone
-// en columna para caber (`porElPaso`).
+// busca solo al cambiar de destino (`reglas.ts`, `haciaPorCamino`). El centro del bloque esquiva; sus hombres lo siguen por su rastro y
+// rodean los sólidos uno a uno (`hombres.ts`).
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 
 interface P {
@@ -70,6 +70,10 @@ class Monton {
 
 const VECINOS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
+/** Lo del A*, de una búsqueda a otra: con celdas de 1 m, crear y rellenar los arrays de un campo entero (~6 MB) costaba más que buscar. `g` y
+ * `padre` de la celda `k` son de la búsqueda `vez` si `visto[k] === vez`; y está cerrada si `cerrada[k] === vez`. */
+let g = new Float32Array(0), padre = new Int32Array(0), visto = new Uint32Array(0), cerrada = new Uint32Array(0), vez = 0;
+
 /** El camino de `desde` a `hasta` dentro del cuadrado de medio lado `medio` (m) alrededor del centro del campo: los puntos por los que pasa,
  * sin `desde` y acabando en `hasta`; null si no se llega (o `hasta` no se pisa). */
 export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number): P[] | null {
@@ -82,36 +86,39 @@ export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number): P[]
   const suelo = (k: number) => r.celdas[(Math.floor(k / w) + i0) * r.n + (k % w) + i0]!;
   const ini = local(desde), fin = local(hasta);
   if (suelo(fin) === SUELO.noSePisa) return null;
-  const g = new Float32Array(w * w).fill(Infinity), padre = new Int32Array(w * w).fill(-1), cerrada = new Uint8Array(w * w), abiertos = new Monton();
+  if (visto.length < w * w) [g, padre, visto, cerrada] = [new Float32Array(w * w), new Int32Array(w * w), new Uint32Array(w * w), new Uint32Array(w * w)];
+  const abiertos = new Monton();
+  vez++;
   const fi = fin % w, fj = Math.floor(fin / w);
-  // la distancia octil, en celdas: nunca más que el coste de verdad
+  // la distancia octil, en celdas: nunca más que el coste de verdad. Por un milésimo más, entre caminos iguales sigue el que va más adelantado
+  // (sin eso, en campo abierto con celdas de 1 m abría casi todas las de su rectángulo); el camino sale como mucho un milésimo más largo
   const h = (k: number) => {
     const dx = Math.abs((k % w) - fi), dy = Math.abs(Math.floor(k / w) - fj);
-    return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
+    return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * 1.001;
   };
-  g[ini] = 0;
+  [g[ini], padre[ini], visto[ini]] = [0, -1, vez];
   abiertos.meter(ini, h(ini));
   while (!abiertos.vacio) {
     const k = abiertos.sacar();
-    if (cerrada[k]) continue;
+    if (cerrada[k] === vez) continue;
     if (k === fin) break;
-    cerrada[k] = 1;
+    cerrada[k] = vez;
     const ki = k % w, kj = Math.floor(k / w);
     for (const [di, dj] of VECINOS) {
       const ni = ki + di, nj = kj + dj;
       if (ni < 0 || nj < 0 || ni >= w || nj >= w) continue;
       const v = nj * w + ni;
-      if (cerrada[v] || suelo(v) === SUELO.noSePisa) continue;
+      if (cerrada[v] === vez || suelo(v) === SUELO.noSePisa) continue;
       // en diagonal, sin cortar la esquina de lo que no se pisa
       if (di && dj && (suelo(kj * w + ni) === SUELO.noSePisa || suelo(nj * w + ki) === SUELO.noSePisa)) continue;
       const nuevo = g[k]! + (di && dj ? Math.SQRT2 : 1);
-      if (nuevo >= g[v]!) continue;
-      g[v] = nuevo;
+      if (visto[v] === vez && nuevo >= g[v]!) continue;
+      [g[v], visto[v]] = [nuevo, vez];
       padre[v] = k;
       abiertos.meter(v, nuevo + h(v));
     }
   }
-  if (padre[fin] === -1 && fin !== ini) return null;
+  if (visto[fin] !== vez) return null;
   // las celdas del camino, del final al principio, en puntos (sus centros), con `desde` y `hasta` en sus extremos
   const celdas: number[] = [];
   for (let k = fin; k !== -1; k = padre[k]!) celdas.push(k);

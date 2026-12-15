@@ -62,7 +62,7 @@ const DESVIO: Record<string, { radio: number }> = {
  * corrida. */
 export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string, forma: FormaDeTropa | null = null): Sitio[] {
   if (forma) {
-    // las suyas, o menos si el servidor la estrecha (en columna por un paso): si no, se pinta en corro donde el servidor tiene una fila larga
+    // las suyas, o menos si un trazo la estrecha: si no, se pinta en corro donde el servidor tiene una fila larga
     columnas = Math.max(1, Math.min(columnas, Math.ceil(forma.columnas(n))));
     frente = columnas * forma.lateral;
     fondo = Math.ceil(n / columnas) * forma.filas;
@@ -185,12 +185,18 @@ export class Tropa {
     return this.sitios[s.sitio]?.fila ?? 0;
   }
 
-  /** Los sitios nuevos. El soldado `i` es el hombre `i` del servidor (el sitio `i`): al caer hombres se quitan los de los últimos sitios. */
+  /** Los sitios nuevos. El soldado `i` es el hombre `i` del servidor (el sitio `i`). Al caer el hombre `k`, el servidor pone en su sitio al último
+   * (`quitarHombres` de `reglas.ts`): aquí se quitan los últimos soldados y el que el servidor tiene donde estaba uno de ellos toma su sitio. */
   private rehacer(b: BloqueVisto, clave: string): void {
     this.clave = clave;
     this.sitios = sitiosDe(b);
-    // shortcut: al caer hombres se pinta el recorte de los últimos sitios, no el hombre que cayó; cuando el servidor diga cuál cae, quitar ese
-    this.soldados.length = Math.min(this.soldados.length, b.soldados);
+    const quitados = this.soldados.splice(b.soldados), donde = quitados.length ? posicionesDe(b, this.sitios) : [];
+    for (const s of quitados.length ? this.soldados : []) {
+      const p = donde[s.sitio]!, d = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y);
+      const q = quitados.reduce((m, x) => (d(x) < d(m) ? x : m));
+      // el servidor tiene al hombre `s.sitio` donde estaba un quitado: ese es el que sigue vivo
+      if (d(q) < d(s)) [s.x, s.y, s.rumbo, s.fase] = [q.x, q.y, q.rumbo, q.fase];
+    }
     for (let i = this.soldados.length; i < b.soldados; i++) {
       const p = enElCampo(b, this.sitios[i]!);
       this.soldados.push({ x: p.x, y: p.y, rumbo: b.rumbo, sitio: i, espera: 0, fase: azar(b.id, i, 5) * Math.PI, velocidad: 0, alto: 0, balanceo: 0 });
