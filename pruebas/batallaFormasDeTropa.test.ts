@@ -13,7 +13,7 @@ describe('las formaciones propias de las tropas iniciales', () => {
   });
 
   test('la línea de la milicia: dos filas, la de detrás medio paso corrida', () => {
-    const s = sitios('linea', 25, 9, 9, 3.6, 'm', formaDe('milicia_lanceros', 'linea'));
+    const s = sitios('linea', 25, 13, 9, 3.6, 'm', formaDe('milicia_lanceros', 'linea'));
     expect(new Set(s.map((x) => x.fila))).toEqual(new Set([0, 1]));
     expect(s.filter((x) => x.fila === 0)).toHaveLength(13);
     const delante = s.filter((x) => x.fila === 0).map((x) => x.lado).sort((a, b) => a - b);
