@@ -700,7 +700,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   if (r.length > RASTRO) r.shift();
   // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
   const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b);
-  b.rezago = moverHombres(b.hombres!, destinos, r, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui) });
+  b.rezago = moverHombres(b.hombres!, destinos, r, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui), recta: (p, q) => !batalla.noSePisa || enRecta(batalla.noSePisa, p, q) });
 }
 
 /** Caen `n` hombres de `b` (§5.1, antes de restarlos de sus soldados): por el tiro de `autor`, al azar (con semilla); en el cuerpo a cuerpo, los de
