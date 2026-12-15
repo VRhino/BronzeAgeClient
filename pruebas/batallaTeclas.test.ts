@@ -32,9 +32,9 @@ test('cambiar una tecla: la acción responde a la nueva y no a la vieja; repetir
   // la tecla que acaba de quedar libre se puede dar a otra
   expect(ok(asignar(t, 'retirada', 'KeyH')).retirada).toBe('KeyH');
   expect(asignar(POR_DEFECTO(), 'alto', 'KeyR')).toEqual({ error: 'R ya es «Retirada».' });
-  expect(asignar(POR_DEFECTO(), 'alto', 'F3')).toEqual({ error: 'F3 no se puede usar: tiene otro uso.' });
-  // F3 es de otro panel, salvo para la formación que la trae de fábrica
-  expect(ok(asignar(ok(asignar(POR_DEFECTO(), 'formacion3', 'KeyB')), 'formacion3', 'F3')).formacion3).toBe('F3');
+  expect(asignar(POR_DEFECTO(), 'alto', 'F10')).toEqual({ error: 'F10 no se puede usar: tiene otro uso.' });
+  // F4 es de otro panel, salvo para la formación que la trae de fábrica
+  expect(ok(asignar(ok(asignar(POR_DEFECTO(), 'formacion4', 'KeyB')), 'formacion4', 'F4')).formacion4).toBe('F4');
   expect(asignar(POR_DEFECTO(), 'alto', 'ShiftLeft')).toHaveProperty('error');
   expect(asignar(POR_DEFECTO(), 'todas', 'KeyB')).toEqual({ error: 'Esa tecla no se puede cambiar.' });
   // la tabla de partida no se toca

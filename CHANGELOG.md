@@ -22,6 +22,13 @@ adonde van); las bajas eligen hombre; `enCirculo` por hombres. Red: `BloqueVisto
 el paso medio, de 1,0 a 1,47 ms (p95 de 3,0 a 2,7): una escuadra en campo abierto (o un hombre solo, nada entre él y su sitio) va derecha sin mirar
 sólidos (`libre`, `celdasLibres`), el empuje para tras una vuelta sin nadie que se toque, los sitios de la formación se guardan mientras no
 cambie, y el A* sin arrays ni funciones de más por celda.
+## [0.269.1] — 2026-12-15 · El panel de rendimiento, en F10
+
+Novedades:
+- El panel de rendimiento se abre y se cierra con F10.
+- F3 queda libre: ya se puede asignar a otra acción de la batalla.
+
+`ui/panelRendimiento.ts` escucha F10 (con `preventDefault`, que en el navegador enfoca la barra de menús); `batalla/vista.ts` deja pasar F10 en vez de F3 al mapa. En `batalla/teclas.ts`, `RESERVADAS` cambia F3 por F10: F3 solo estaba reservada por el panel; la formación 3 la sigue trayendo de fábrica.
 
 ## [0.269.0] — 2026-12-15 · Mantenimiento del servidor: aviso y vuelta sola
 

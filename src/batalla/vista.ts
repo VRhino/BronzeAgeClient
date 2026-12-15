@@ -592,9 +592,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let suministros: SuministroVisto[] = [], banderas: BanderaVisto[] = [];
   const mastiles = new Map<string, { aro: THREE.Mesh; pano: THREE.Mesh }>();
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
-  // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F3, el panel de rendimiento, sí
+  // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F10, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
-    if (e.key !== 'F3') e.stopImmediatePropagation();
+    if (e.key !== 'F10') e.stopImmediatePropagation();
     if (e.key === 'Alt') e.preventDefault(); // Alt+clic derecho manda al cuerpo a cuerpo: que al soltarla no salte el menú del navegador
     // con el panel de teclas abierto: la tecla que espera una acción es suya; Esc o la tecla del panel lo cierran; las demás no mandan nada
     if (panelAbierto) {

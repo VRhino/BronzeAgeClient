@@ -908,7 +908,7 @@ a la placa, vale aunque cambie de sitio o de bando.
 
 **Teclas configurables.** Todas las teclas de la batalla (también las de cámara de `vistaCampo.ts`) pasan por una tabla única (`teclas.ts`: acción →
 tecla física, `KeyboardEvent.code`; se guarda en `localStorage`, `bronzeage.teclas`). El botón ⌨ de arriba a la izquierda, o K, abre el panel: pulsar la
-tecla de una acción y luego la nueva la cambia; no deja repetir una tecla (dice de quién es), ni usar Esc, F3, F4, F9, F11, F12 (otros usos) ni
+tecla de una acción y luego la nueva la cambia; no deja repetir una tecla (dice de quién es), ni usar Esc, F4, F9, F10, F11, F12 (otros usos) ni
 modificadores; «Restablecer» vuelve a las de fábrica. Con Ctrl o Alt (del navegador) no hay acción; Ctrl+A (todo el ejército) es fija. Mayús no se
 configura: guarda el grupo, elige todas las ociosas y acelera la cámara. Los modos de §3.13 (G, V y T) también están en la tabla. Los rótulos del riel y de las pestañas enseñan las teclas vigentes. Atajo: si lo guardado repite una tecla se vuelve a la tabla de fábrica entera.
 

@@ -94,7 +94,7 @@ export class VistaCiudad3D {
   constructor(private readonly contenedor: HTMLElement, private readonly o: OpcionesCiudad3D) {
     this.base = o.sueloBase ?? 0x93b26b;
     this.renderer = new THREE.WebGLRenderer({ canvas: this.lienzo, antialias: true });
-    registrarRenderer('plaza', this.renderer); // para el panel de rendimiento (F3)
+    registrarRenderer('plaza', this.renderer); // para el panel de rendimiento (F10)
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;

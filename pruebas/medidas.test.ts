@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { medidas } from '../src/contrato/medidas';
 
-describe('medidas de red (panel de rendimiento, F3)', () => {
+describe('medidas de red (panel de rendimiento, F10)', () => {
   it('cuenta el ping, los bytes, lo que tarda en aplicar y cada orden por tipo', () => {
     for (const x of [40, 60, 50]) medidas.ping(x);
     medidas.recibido(2048);
