@@ -1,7 +1,9 @@
 // Lo que no atraviesan los hombres de una batalla, con su forma de verdad (docs/Batallas_Por_Individuos.md §5.1): las casas y la extracción
 // como cajas giradas, la cerca y las empalizadas como tramos, y el agua honda y los acantilados de la rejilla de zonas. Datos planos: salen
 // del hilo del campo (`campoAparte.ts`) por `postMessage`. Un índice por cubos dice qué cajas y tramos tocan cada cubo, y `choca` solo mira los cercanos.
-import { SUELO, type Caja, type Rejilla, type Trazado, type Tramo } from '../src/batalla/campo/pueblo';
+import type { BattleTicket } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { ZONA, type Campo } from '../src/batalla/campo/generador';
+import { estampar, refinar, SUELO, trazadoDelTicket, type Caja, type Rejilla, type Trazado, type Tramo } from '../src/batalla/campo/pueblo';
 
 interface P {
   x: number;
@@ -62,6 +64,19 @@ export function solidosDe(trazado: Trazado | null, noSePisa: Rejilla): Solidos {
   listas.forEach((l, k) => { ini[k + 1] = ini[k]! + l.length; });
   // sin agua ni acantilados, sin rejilla: así `choca` y `despejado` no la recorren
   return { cajas, tramos, rejilla: noSePisa.celdas.includes(SUELO.noSePisa) ? noSePisa : null, cubos: { celda: CUBO, n, medio: noSePisa.lado / 2, ini, ids: Int32Array.from(listas.flat()) } };
+}
+
+/** El lado de celda (m) del A*: todo hueco del trazado de 3 m o más queda abierto (docs/Batallas_Por_Individuos.md §5.1). */
+export const CELDA_CAMINO = 1;
+
+/** Lo que no se pisa del campo `c` del ticket `t`: la rejilla del A* (celdas de `CELDA_CAMINO` m, con el pueblo estampado) y los sólidos. Lo
+ * calculan el hilo del campo del servidor (`campoAparte.ts`) y, sin red, los gizmos del cliente (F11). */
+export function sueloDe(t: BattleTicket, c: Campo): { noSePisa: Rejilla; solidos: Solidos } {
+  const zonas = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: c.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) };
+  const pueblo = c.spawns && trazadoDelTicket(t, c.spawns);
+  const noSePisa = refinar(zonas, CELDA_CAMINO);
+  if (pueblo) estampar(pueblo, noSePisa);
+  return { noSePisa, solidos: solidosDe(pueblo, zonas) };
 }
 
 /** ¿Hay agua o acantilado (una celda de la rejilla que no se pisa) a menos de `radio` de `p`? */

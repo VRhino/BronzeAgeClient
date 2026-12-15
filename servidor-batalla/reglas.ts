@@ -644,7 +644,7 @@ function replegar(batalla: Batalla, b: Bloque, velocidad: number, dt: number): b
 }
 
 /** Lo que anda el ancla esperando a sus hombres: con más de 2 m de rezago frena, hasta un cuarto con 4,25 m; nunca se para del todo. */
-const freno = (b: Bloque) => Math.min(1, Math.max(0.25, 1 - ((b.rezago ?? 0) - 2) / 3));
+export const freno = (b: Bloque) => Math.min(1, Math.max(0.25, 1 - ((b.rezago ?? 0) - 2) / 3));
 
 /** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt` (con su `freno`), girando a su ritmo; devuelve si ya
  * llegó o si no hay camino (se para ante lo que no se pisa: su centro no entra). Corriendo, apunta lo corrido. */

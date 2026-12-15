@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { desplegar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { desplegar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -61,9 +61,14 @@ interface Sala {
   resultado: BattleResult | null;
   /** Los últimos héroes mandados a cada bando, para mandarlos solo cuando cambian. */
   heroesEnviados: Record<Lado, string>;
+  /** Las conexiones que pidieron los gizmos (F11): solo ellas los reciben, y con alguna la batalla los anota (`Batalla.gizmos`). */
+  gizmos: Set<WebSocket>;
 }
 
-function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado): BloqueVisto {
+/** Al centímetro: los gizmos van en cada paso, y con todos los decimales pesan el triple. */
+const cm = (p: { x: number; y: number }) => ({ x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 });
+
+function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizmos = false): BloqueVisto {
   const ultima = [b.orden, ...(b.cola ?? [])].at(-1)!;
   const v: BloqueVisto = {
     id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza,
@@ -75,6 +80,7 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado): Blo
   // los hombres que no están en su sitio (docs/Batallas_Por_Individuos.md §5.2)
   const d = b.hombres?.length === b.soldados ? empacarDesvios(v, b.hombres) : [];
   if (d.length) v.desvios = d;
+  if (gizmos) v.gizmos = { ruta: rutaDe(batalla, b).map(cm), rastro: (b.rastro ?? []).map(cm), metas: (b.metas ?? []).map((m) => ({ ...cm(m), rastro: m.rastro })), rezago: Math.round((b.rezago ?? 0) * 100) / 100, freno: Math.round(freno(b) * 100) / 100 };
   return v;
 }
 
@@ -109,9 +115,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     };
   }
 
-  /** El paso que ve el bando `lado`: antes de empezar, sin nada del enemigo (ni sus bloques, ni sus carros, ni sus héroes). */
-  const pasoDe = (s: Sala, lado: Lado): Paso => ({
-    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => s.fase === 'en_curso' || s.fase === 'acabada' || b.lado === lado).map((b) => visto(s.batalla, b, lado)),
+  /** El paso que ve el bando `lado`: antes de empezar, sin nada del enemigo (ni sus bloques, ni sus carros, ni sus héroes); con `gizmos`, los de cada bloque. */
+  const pasoDe = (s: Sala, lado: Lado, gizmos = false): Paso => ({
+    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => s.fase === 'en_curso' || s.fase === 'acabada' || b.lado === lado).map((b) => visto(s.batalla, b, lado, gizmos)),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
     banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
     carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado })),
@@ -142,7 +148,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const sala: Sala = {
       ticket, asignacion, incorporaciones: [], batalla: crearBatalla(ticket, m.datos, campo.spawns, campo.jugable), datos: m.datos, spawns: campo.spawns,
       fase: 'esperando', plazo: Date.now() + ESPERA_HUMANOS_MS, inicioMs: Date.now(), rele,
-      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fuera: new Map(), salidos: new Set(), votos: new Set(), fin: null, resultado: null, heroesEnviados: { atacante: '', defensor: '' },
+      tokens: new Map(asignacion.tokensParticipante.map((t) => [t.token, t.heroeId])), jugadores: new Map(), listos: new Set(), fuera: new Map(), salidos: new Set(), votos: new Set(), fin: null, resultado: null, heroesEnviados: { atacante: '', defensor: '' }, gizmos: new Set(),
     };
     salas.set(id, sala);
     // el mismo campo que pinta el cliente: lo que se ve como agua honda o acantilado no se pisa (§3.1)
@@ -205,8 +211,14 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       if (sala.fin) enviar(ws, { v: VERSION, fin: sala.fin });
       return;
     }
-    const o = m.orden;
     if (!quien.heroe) return enviar(ws, { v: VERSION, error: 'sin_entrar' });
+    if ('gizmos' in m) {
+      if (m.gizmos === true) sala.gizmos.add(ws);
+      else sala.gizmos.delete(ws);
+      sala.batalla.gizmos = sala.gizmos.size > 0;
+      return;
+    }
+    const o = m.orden;
     if (sala.fin) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'acabada' } });
     const a = o.accion;
     if ('carro' in a) {
@@ -326,7 +338,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
         const heroes = heroesDe(s, lado), texto = JSON.stringify(heroes), cambian = texto !== s.heroesEnviados[lado];
         s.heroesEnviados[lado] = texto;
         const m = empaquetar({ v: VERSION, paso: { ...pasoDe(s, lado), ...(cambian ? { heroes } : {}) } });
-        for (const [h, ws] of s.jugadores) if ((lados.get(h) ?? 'atacante') === lado) enviar(ws, m);
+        // con los gizmos, otro paso: solo si alguien de este bando los pidió
+        let conGizmos: string | Buffer | null = null;
+        for (const [h, ws] of s.jugadores) if ((lados.get(h) ?? 'atacante') === lado) enviar(ws, s.gizmos.has(ws) ? (conGizmos ??= empaquetar({ v: VERSION, paso: { ...pasoDe(s, lado, true), ...(cambian ? { heroes } : {}) } })) : m);
       }
       if (f) acabar(id, s, f.ganador, f.razon);
     }
@@ -353,6 +367,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       });
       ws.on('close', () => {
         const s = salas.get(id);
+        if (s?.gizmos.delete(ws)) s.batalla.gizmos = s.gizmos.size > 0;
         if (s && quien.heroe && s.jugadores.get(quien.heroe) === ws) {
           s.jugadores.delete(quien.heroe);
           s.fuera.set(quien.heroe, Date.now());
