@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.13] — 2026-12-15 · La marca de colocar tropas, encima de las calles de la aldea
+
+Novedades:
+- Al pulsar y arrastrar para colocar tus tropas en una aldea, la marca verde del sitio de cada escuadra se ve encima de las calles, el suelo y los huertos, y ya no queda tapada.
+- Lo mismo para las líneas amarillas de la ruta de tus escuadras.
+
+`vista.ts`: las líneas de las huellas del trazo y de las rutas de Espacio, transparentes. Three pinta lo opaco antes que lo transparente,
+y el suelo y la calzada de la aldea (transparentes, sin escribir profundidad) se pintaban encima; en la pasada de lo transparente su
+`renderOrder` (12) las deja las últimas. Las demás marcas del suelo ya eran transparentes.
+
 ## [0.268.12] — 2026-12-15 · Batallas de pueblo, avanzada y plaza: en el campo grande · motor 25e260c (rama claude/project-thread-lyaofw, contrato 0.73.0)
 
 Novedades:
