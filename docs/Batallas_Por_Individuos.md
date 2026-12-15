@@ -100,3 +100,44 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
 6. Las ~250 pruebas de batalla pasan (las que miraban la columna en paso estrecho se reescriben para mirar lo nuevo).
 7. Capturas en la aldea de trigo nivel 1: una milicia entrando por la cerca, por la abertura de la granja del centro y por la puerta del
    campamento, antes y después.
+
+## 6. Fase 2: cuerpo a cuerpo y bajas por hombre
+
+### 6.1 Qué cambia
+
+- **Vecinos** (`servidor-batalla/pelea.ts`, nuevo, puro): al empezar cada paso, todos los hombres en campo de todas las escuadras en cubos de
+  2 m. Con ellos se buscan los enemigos al alcance y se taponan. Los aliados siguen cruzándose.
+- **Alcance**: el `combate.alcance` de la tropa (el «↔ 2 m» de la ficha), de borde a borde de los cuerpos (centros menos los dos radios). Las de
+  tiro, en cuerpo a cuerpo, 1 m (y su `cuerpoDeTiro`).
+- **Quién pega a quién**: cada hombre, al enemigo más cercano a su alcance, prefiriendo el que tiene delante (el rumbo de su escuadra). Una
+  escuadra está **trabada** con otra si algún hombre suyo tiene a uno de ella al alcance: eso para la orden de mover, da la moral por lados, el
+  desenganche, `queHace` y la IA, como el rectángulo hasta ahora.
+- **Daño por hombre**, a ritmo continuo como hoy (sin tiradas, para que el equilibrio no cambie): cada hombre que pega hace
+  `dt / cadencia × danoGolpe × acierto`, por el lado (frente, flanco o retaguardia: dónde está el que pega respecto al rumbo de la escuadra del
+  que recibe), el bloqueo, la formación, el día, el cambio de formación, el nivel, vacilante y su carga.
+- **Vida por hombre** (`Bloque.heridas`, en paralelo a `hombres`): el daño cae en el hombre al que se pega; muere el que pasa de la vida de su
+  tropa (su sitio lo ocupa el último, como en la fase 1). `Bloque.herida` es la suma, para la IA. El tiro (por escuadra hasta la fase 3) cae en
+  hombres al azar con semilla; los suministros curan primero a los más heridos.
+- **Enemigos que se taponan**: tras andar, ningún hombre queda a menos de los dos radios de un enemigo (se aparta él, y fuera de los sólidos).
+- **Cerrar la línea**: en una escuadra trabada, el que no tiene enemigo al alcance va hacia el enemigo más cercano, como mucho 4 m desde su sitio;
+  los de atrás se quedan.
+- **Carga por hombre**: la escuadra carga como hoy (12 m corridos en 4 s al trabarse, y la moral del cargado), pero el bonus de daño solo lo
+  llevan los hombres que llegan corriendo (lo que anduvo cada uno en la ventana de la carga, la mitad de esos metros o más).
+- **Huida y retirada**: cada hombre corre por su cuenta hacia su borde, sin formación (el ancla sigue marcando dónde está la escuadra).
+- `shortcut:` el desenganche (los que lo tenían trabado le siguen dando mientras se aleja) sigue por escuadra; con lo del alcance si se nota.
+
+### 6.2 Red
+
+`BloqueVisto.golpean`: los hombres (índices) que pegan en este paso; el cliente anima solo a esos. Gizmos F11: una línea roja de cada hombre
+a quien pega y su alcance (`GizmosDelBloque.golpes`, tríos `[i, x, y]` en cm).
+
+### 6.3 Cómo se sabe que está hecho
+
+1. Cara a cara, línea contra línea: solo pegan las primeras filas.
+2. En ningún paso hay dos enemigos solapados (a menos de los dos radios).
+3. Un ataque por el flanco cuenta flanco.
+4. La carga solo para los que llegan corriendo.
+5. Equilibrio: un 30 contra 30 de milicias de frente dura y causa bajas dentro de ±25 % de lo de main; la batalla de la prueba de carga acaba
+   parecida (escuadras en pie).
+6. Prueba de carga 15 contra 15 en pleno combate: ≤ 2 ms por paso.
+7. Capturas con F11: choque de frente, ataque por el flanco y pelea en una calle de la aldea.
