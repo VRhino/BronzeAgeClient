@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.23] — 2026-12-15 · Batallas: la escala de Conquest
+
+Novedades:
+- La aldea de las batallas tiene ahora el mismo tamaño que la vista del pueblo: casas, chozas, cercas y empalizadas guardan proporción con los soldados.
+- Los soldados forman a la distancia de siempre en Conquest: la línea algo más abierta, el muro de escudos bien apretado y la cuña y la dispersa algo más juntas.
+
+`src/batalla/campo/aldea.ts`: `ANCHO_DE_CALLE` = una celda a 3 m por ul (`CIUDAD3D.metrosPorUl`, la de Conquest), 9 m; antes, el frente de la milicia
+en línea (11,7 m, 3,9 m por ul). La puerta del campamento, para el servidor, de 1,5 celdas (13,5 m): con 9 m, en diagonal la rejilla de 4 m la
+cerraba. `servidor-batalla/reglas.ts` (`FORMACIONES`) y `src/batalla/formasDeTropa.ts`: las separaciones de los `.asset` de Conquest (línea
+1,05 × 1,05, muro 0,65 × 0,65, cuña 1,1 × 1,1, dispersa 2,0 × 2,0, la milicia en línea 1,05); el reposo, sin tocar. Pruebas con las cifras nuevas.
+
 ## [0.268.22] — 2026-12-15 · Batalla: quien se une antes de empezar entra junto a los suyos
 
 Novedades:

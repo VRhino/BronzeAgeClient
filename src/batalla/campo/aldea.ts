@@ -9,13 +9,12 @@
 // Coordenadas: la planta en unidades locales (ul), x a la derecha e y hacia abajo; en la batalla, `x` a lo largo del eje de las placas (hacia el
 // atacante) e `y` de través, a `METROS_POR_UL` m por ul.
 import { TipoEstructuraOcupable, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
-import { COLOR } from '../../ciudad3d/config';
+import { CIUDAD3D, COLOR } from '../../ciudad3d/config';
 import type { CeldaDeMuro, RecintoEnVista, Relleno } from '../../ciudad3d/estado';
 import { Piezas, type Pieza } from '../../ciudad3d/piezas';
 import { puebloEnVista } from '../../ciudad3d/pueblo';
 import { montarRelleno } from '../../ciudad3d/relleno';
 import type { EscenaPueblo } from '../../tiposDominio';
-import { formaDe } from '../formasDeTropa';
 import aldeaTrigo1 from '../../ciudad3d/plantasDePueblo/aldea-1.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
 import type { Campo, P, Spawns } from './generador';
@@ -29,10 +28,9 @@ interface PlantaJson {
   trazado: { unidadesPorCelda: number; radioUl: number; calles: EscenaPueblo['calles']; caminos: EscenaPueblo['caminos'] };
 }
 
-/** El ancho de una calle de la planta (una celda, 3 ul): el frente de una escuadra de milicia de lanceros (25 hombres, sus `unidadesPorDefecto`) en
- * línea, con la separación del servidor de batallas (Víctor, 2026-12-14). 13 de frente a 0,9 m: 11,7 m. */
-const LANCEROS = formaDe('milicia_lanceros', 'linea')!;
-export const ANCHO_DE_CALLE = Math.ceil(LANCEROS.columnas(25)) * LANCEROS.lateral;
+/** El ancho de una calle de la planta (una celda, 3 ul), a la escala de Conquest y de la vista de la plaza: 3 m por ul, 9 m (Víctor, 2026-12-15;
+ * `CiudadPorDentro.cs:19` de Conquest). La milicia en línea (13 de frente a 1,05 m) ya no cabe entera: se estrecha al pasar. */
+export const ANCHO_DE_CALLE = 3 * CIUDAD3D.metrosPorUl;
 
 /** Lo que trae el trazado de la planta, para dibujarla con los modelos de la vista de la aldea: la planta (en ul), sus campamentos (recintos de
  * empalizada, en ul) y cómo se pone en el campo (centro, giro y metros por ul). */
@@ -152,11 +150,14 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
       celdas.push({ x: cx + i * T, y: jj * T, clase: i === -2 * s && jj === 0 ? 'puerta' : 'muro', enPie: true, nivel: 1 });
     }
     recintos.push({ id: `campamento-${l}`, nivel: 1, celdas, cerrado: true, lado: T });
-    // lo que no se pisa: de celda a celda vecina del anillo; junto a la puerta, hasta su borde
+    // lo que no se pisa: de celda a celda vecina del anillo; junto a la puerta, hasta un cuarto de celda: un paso de 1,5 celdas (13,5 m, el
+    // portalón de Conquest). Con solo la celda (9 m, 2026-12-15), en diagonal no queda paso en la rejilla de 4 m del servidor
+    // shortcut: el paso del servidor (13,5 m) es más ancho que la puerta dibujada (9 m): junto a ella se cruzan 2,25 m de empalizada a cada lado;
+    // cuando la rejilla del servidor baje de 4 m o `estampar` no engorde las líneas en diagonal, vuelve a la mitad
     const tramos: Tramo[] = [], puerta = celdas.find((c) => c.clase === 'puerta')!;
     for (const a of celdas) for (const b of celdas) {
       if (a === b || a.clase === 'puerta' || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== T || (b.clase !== 'puerta' && (a.x > b.x || a.y > b.y))) continue;
-      tramos.push(b === puerta ? tramo([a.x, a.y], [(a.x + b.x) / 2, (a.y + b.y) / 2]) : tramo([a.x, a.y], [b.x, b.y]));
+      tramos.push(b === puerta ? tramo([a.x, a.y], [(3 * a.x + b.x) / 4, (3 * a.y + b.y) / 4]) : tramo([a.x, a.y], [b.x, b.y]));
     }
     return { centro: en(cx, 0), eje: { x: s * u.x, y: s * u.y }, lado: 5 * T * k, tramos };
   };

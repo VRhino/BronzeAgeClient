@@ -128,7 +128,7 @@ describe('cada escuadra', () => {
   });
 
   test('trabada, no se va a su suministro; y sin suministro propio, no hay a dónde ir', () => {
-    const a = bloque('a', 'atacante', 0, 0, { soldados: 10 }), e = bloque('e', 'defensor', 4, 0, {}, { humano: 'bea' });
+    const a = bloque('a', 'atacante', 0, 0, { soldados: 10 }), e = bloque('e', 'defensor', 3.6, 0, {}, { humano: 'bea' });
     pensar(batalla([a, e], { suministros: [suministro(-60)] }));
     expect(a.repone).toBeFalsy();
     const solo = bloque('s', 'atacante', 0, 0, { soldados: 10 });
