@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.0] — 2026-12-15 · Mantenimiento del servidor: aviso y vuelta sola
+
+Novedades:
+- Cuando el servidor se para para actualizarse, el juego te avisa de que está en mantenimiento y de que tu partida está a salvo, y la página vuelve sola en cuanto el servidor regresa, ya con la versión nueva.
+
+`src/contrato/sesion.ts`: el `Aviso{servidor.reiniciando}` que el motor manda al pararse cierra la sesión sin reconectar (como `sesion.reemplazada`),
+con el error `servidor_reiniciando`. `src/apiCliente.ts`: `alServidorReiniciando` y `servidorDisponible` (`GET /salud`); no se abre otra sesión.
+`src/main.ts`: `mostrarServidorReiniciando` pregunta cada 10-20 s y recarga tras 0-30 s al azar, para que no vuelvan todos a la vez.
+
 ## [0.268.23] — 2026-12-15 · Soldados a la escala de Conquest; calles del ancho de una línea
 
 Novedades:

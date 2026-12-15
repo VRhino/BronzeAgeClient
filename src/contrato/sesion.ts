@@ -294,12 +294,15 @@ export class Sesion {
         for (const f of this.oyentesAviso) f(c.value);
         // Otra sesión de la misma cuenta (otra pestaña) la ha sustituido: el servidor cierra esta. Reconectar sola la echaría a su vez, y las dos
         // se echarían una a la otra sin parar (los ámbitos se vaciaban y volvían a cada rato). Se queda cerrada hasta que el jugador lo pida.
-        if (c.value.codigo === 'sesion.reemplazada') {
+        // El servidor se para (un despliegue o un reinicio): tampoco se reconecta sola; la interfaz espera a que vuelva y recarga la página, así
+        // no se acumulan órdenes ni vuelven todos a la vez, y quien vuelve lo hace con el cliente nuevo si lo hay.
+        if (c.value.codigo === 'sesion.reemplazada' || c.value.codigo === 'servidor.reiniciando') {
+          const codigo = c.value.codigo === 'sesion.reemplazada' ? 'sesion_reemplazada' : 'servidor_reiniciando';
           this.cerradaAPeticion = true;
           this.pararPing();
-          const error = new ErrorDeSesion('sesion_reemplazada', c.value.mensaje || 'la partida se abrió en otra pestaña', true);
+          const error = new ErrorDeSesion(codigo, c.value.mensaje || codigo, true);
           this.fallarPendientes(error);
-          this.fijarEstado('cerrada', { codigo: 'sesion_reemplazada', mensaje: error.message, fatal: true } as unknown as ErrorSesion);
+          this.fijarEstado('cerrada', { codigo, mensaje: error.message, fatal: true } as unknown as ErrorSesion);
           this.ws?.close();
         }
         break;

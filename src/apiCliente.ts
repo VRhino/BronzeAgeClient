@@ -248,10 +248,26 @@ export function retomarSesion(): void {
   reemplazada = false;
 }
 
+/** El servidor se ha parado (`servidor.reiniciando`): no se abre otra sesión; la interfaz espera a que vuelva y recarga la página. */
+let reiniciando = false;
+let oyenteReinicio: (() => void) | null = null;
+export function alServidorReiniciando(f: () => void): void {
+  oyenteReinicio = f;
+}
+/** Si el servidor ha vuelto: su `/salud` contesta bien (en mantenimiento, el 503 de la página de mantenimiento). */
+export async function servidorDisponible(): Promise<boolean> {
+  try {
+    return (await fetch(`${BASE}/salud`, { cache: 'no-store' })).ok;
+  } catch {
+    return false;
+  }
+}
+
 async function sesionAbierta(): Promise<Sesion> {
   if (sesion && sesion.estado !== 'cerrada') return sesion;
   if (abriendo) return abriendo;
   if (reemplazada) throw new ApiError(409, 'La partida está abierta en otra pestaña.');
+  if (reiniciando) throw new ApiError(503, 'El servidor se está actualizando.');
   if (!sesionIdMemoria && !cargarSesionLocal()) throw new ApiError(401, 'No hay ninguna sesión activa. Inicie sesión primero.');
   const s = new Sesion({ url: URL_WS, token: sesionIdMemoria!, versionCliente: VERSION_CLIENTE, mundoHash: mapaCargado?.hash });
   s.alCambiar(() => {
@@ -273,6 +289,10 @@ async function sesionAbierta(): Promise<Sesion> {
     if (estado === 'cerrada' && error?.codigo === 'sesion_reemplazada') {
       reemplazada = true;
       oyenteReemplazo?.();
+    }
+    if (estado === 'cerrada' && error?.codigo === 'servidor_reiniciando') {
+      reiniciando = true;
+      oyenteReinicio?.();
     }
   });
   abriendo = s.abrir().then(

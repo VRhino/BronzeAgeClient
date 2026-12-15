@@ -5,6 +5,8 @@ import { textoDeEspera, vueltaABase } from './ui/volverABase';
 import {
   ApiError,
   alSesionReemplazada,
+  alServidorReiniciando,
+  servidorDisponible,
   alBatallaAsignada,
   retomarSesion,
   cargarSesionLocal,
@@ -3855,6 +3857,20 @@ function mostrarSesionReemplazada(): void {
   });
 }
 
+/** El servidor se ha parado (un despliegue o un reinicio): la sesión no se reconecta. Se pregunta cada 10-20 s si ha vuelto y entonces se recarga
+ * la página tras 0-30 s, que trae el cliente nuevo si lo hay; el azar reparte la vuelta de todos para no tumbar el servidor recién arrancado. */
+function mostrarServidorReiniciando(): void {
+  if (document.querySelector('#servidor-reiniciando')) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id="servidor-reiniciando" class="login-container" style="position:fixed;inset:0;z-index:1000;background:rgba(10,8,6,0.85)">
+    <div class="login-card"><p class="login-subtitle">El servidor está en mantenimiento. Tu partida está a salvo: la página se recargará sola cuando vuelva.</p></div></div>`);
+  const espera = () => 10_000 + Math.random() * 10_000;
+  const probar = async (): Promise<void> => {
+    if (await servidorDisponible()) setTimeout(() => location.reload(), Math.random() * 30_000);
+    else setTimeout(() => void probar(), espera());
+  };
+  setTimeout(() => void probar(), espera());
+}
+
 /** Al asignarse una batalla del héroe, los dos bandos ven 10 s el aviso y entran a la fuerza al acabar (o antes, con el botón). */
 // shortcut: la cuenta empieza cuando este cliente recibe la asignación, no a la vez en los dos; con un instante del motor en la asignación, contar desde él
 const ENTRAR_EN_S = 10;
@@ -3912,6 +3928,7 @@ function arrancar(): void {
     cancelar: (battleId) => ejecutarYRefrescar('cancelarBatalla', { battleId }), escapar: escaparHtml,
   });
   alSesionReemplazada(mostrarSesionReemplazada);
+  alServidorReiniciando(mostrarServidorReiniciando);
   alBatallaAsignada(alAsignarBatalla);
   alCambiarAvisos(() => renderPanelJugador());
   // Cerrar la pestaña o la ventana cierra el socket de presencia (lo haría el navegador, pero así es explícito y también vale al recargar).
