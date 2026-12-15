@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.22] — 2026-12-15 · Batalla: quien se une antes de empezar entra junto a los suyos
+
+Novedades:
+- Si te unes a una batalla que aún está en preparación, tus tropas aparecen junto a las de tu bando, delante de vuestra bandera, y puedes colocarlas como los demás antes de empezar.
+- Si te unes cuando la batalla ya ha empezado, sigues entrando por el borde de tu lado del campo, como hasta ahora.
+
+`servidor-batalla/batalla.ts`: `incorporar` recibe las placas mientras no ha empezado (`servidor.ts`: `sala.fase !== 'en_curso'`) y pone los bloques nuevos en la línea de su bando, a 10 m delante de su placa y a la
+derecha del último de los suyos, dentro de la zona de despliegue; antes los ponía siempre a 15 m del borde, fuera del despliegue. Prueba en `pruebas/batallaLote.test.ts`.
+
 ## [0.268.18] — 2026-12-15 · Las pruebas, en dos suites: batalla e interfaz · motor 04b6ddb (main, contrato 0.73.0)
 
 Novedades:
