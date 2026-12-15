@@ -6,23 +6,30 @@ import { fromBinary } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { ZONA } from '../src/batalla/campo/generador';
-import { estampar, SUELO, trazadoDelTicket, type Rejilla } from '../src/batalla/campo/pueblo';
+import { estampar, refinar, SUELO, trazadoDelTicket, type Rejilla } from '../src/batalla/campo/pueblo';
+import { solidosDe, type Solidos } from './solidos';
 
 export interface CampoDelServidor {
   tipo: string;
   spawns: NonNullable<ReturnType<typeof campoDelTicket>['spawns']> | null;
   jugable: number;
-  /** Lo que no se pisa (agua honda, acantilados, y las casas, la cerca y las empalizadas de un pueblo), por celda de zonas (`SUELO`). */
+  /** Lo que no se pisa (agua honda, acantilados, y las casas, la cerca y las empalizadas de un pueblo) para el A*: celdas de `CELDA_CAMINO` m (`SUELO`). */
   noSePisa: Rejilla;
+  /** Los sólidos con su forma real, para el movimiento de cada hombre. */
+  solidos: Solidos;
 }
+
+/** El lado de celda (m) del A*: todo hueco del trazado de 3 m o más queda abierto (docs/Batallas_Por_Individuos.md §5.1). */
+export const CELDA_CAMINO = 1;
 
 /** El campo del ticket (protobuf) tal como lo usa el servidor. */
 export function campoDelServidor(ticket: Uint8Array): CampoDelServidor {
   const t = fromBinary(BattleTicketSchema, ticket), c = campoDelTicket(t);
-  const noSePisa = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: c.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) };
+  const zonas = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: c.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) };
   const pueblo = c.spawns && trazadoDelTicket(t, c.spawns);
+  const noSePisa = refinar(zonas, CELDA_CAMINO);
   if (pueblo) estampar(pueblo, noSePisa);
-  return { tipo: c.informe.tipo, spawns: c.spawns ?? null, jugable: c.jugable, noSePisa };
+  return { tipo: c.informe.tipo, spawns: c.spawns ?? null, jugable: c.jugable, noSePisa, solidos: solidosDe(pueblo, zonas) };
 }
 
 if (!isMainThread) parentPort!.on('message', ({ id, ticket }: { id: number; ticket: Uint8Array }) => {
