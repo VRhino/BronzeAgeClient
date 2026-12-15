@@ -16,7 +16,7 @@ import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
 import { montarRelleno } from '../ciudad3d/relleno';
 import { Suelo } from '../ciudad3d/suelo';
 import { Calzada } from '../ciudad3d/calzada';
-import { ALTO_POR_UL, esDeArbol, LLANO } from './campo/aldea';
+import { esDeArbol, LLANO } from './campo/aldea';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
 
@@ -482,7 +482,7 @@ export class Vista3D {
 
 /** La aldea con su planta del juego (`campo/aldea.ts`), con lo de la vista de la aldea (`ciudad3d`): el suelo (`Suelo`, difuminado por fuera
  * para que se funda con el campo), las calles y caminos (`Calzada`), los edificios (la granja del centro, con la cerca abierta), el relleno de
- * entre las casas y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m (en alto, a `ALTO_POR_UL`), girada y en su centro. Bajo la aldea el campo es
+ * entre las casas y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Bajo la aldea el campo es
  * llano (`aplanar`); los campamentos, fuera de lo llano, cada uno a la altura del suelo más bajo de su huella. Las copas de los árboles del
  * relleno se apartan como las del campo (`huecos`). `base`: el color del campo en el centro, el del suelo de la aldea. */
 function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number): THREE.Group {
@@ -493,7 +493,7 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   const suelo = (pts: [number, number][]) => Math.min(...pts.map(([x, y]) => { const q = en(x, y); return alturaDelCampo(c, q.x, q.y); }));
   const h0 = alturaDelCampo(c, a.centro.x, a.centro.y);
   const poner = (o: THREE.Object3D, y = h0) => {
-    o.scale.set(k, ALTO_POR_UL, k);
+    o.scale.setScalar(k);
     o.rotation.y = -a.giro;
     o.position.set(a.centro.x, y, a.centro.y);
     grupo.add(o);
