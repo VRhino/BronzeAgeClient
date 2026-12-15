@@ -162,7 +162,7 @@ probabilidad) no entra ahora.
   formación), así que el daño medio no cambia; el que falla cae en el suelo a 1–4 m de él. El tiro tenso que cruza una casa, una empalizada o
   la cerca cae en ella (`tope` en `solidos.ts`); el agua y los acantilados no paran nada.
 - **Al llegar**: tarda distancia / velocidad (el alto, ×1,3 por el arco). Si el hombre al que iba sigue vivo, recibe el golpe de hoy (con el lado
-  por donde le entra: el del tirador respecto al rumbo del blanco); si cayó antes, el proyectil se pierde. Los vuelos van en `Batalla.vuelos`.
+  de la escuadra que tira respecto al rumbo del blanco, como hoy: por tirador, la batalla grande de la IA se quedaba sin acabar); si cayó antes, el proyectil se pierde. Los vuelos van en `Batalla.vuelos`.
 - Sin fuego amigo: un proyectil solo puede dañar al hombre al que iba.
 - `shortcut:` el bosque no para nada; por probabilidad, cuando haya bosque en los campos de batalla.
 

@@ -1,18 +1,19 @@
-// Las piedras de los honderos en el aire y el polvo que levantan al caer (Víctor, 2026-12-14): cada una vuela en arco desde la mano del
-// hondero hasta su punto; la que falla deja allí una nubecilla de polvo que crece y se apaga. Solo se ve: el daño lo cuenta el servidor.
+// Los proyectiles en el aire y el polvo que levantan al caer (Víctor, 2026-12-14): cada uno vuela en arco desde la mano del tirador hasta
+// su punto, el que dice el servidor y en lo que tarda allí (docs/Batallas_Por_Individuos.md §7.2); el que falla deja una nubecilla de polvo
+// que crece y se apaga. El daño lo cuenta el servidor al llegar.
 import * as THREE from 'three';
 
 /** Lo que vuela a la vez como mucho (con dos bloques de 20 honderos, unas 30): si se llena, la más vieja se recicla. */
 const MAX_PIEDRAS = 256;
 const MAX_POLVO = 128;
-/** Velocidad de la piedra (m/s) y altura del arco por metro de tiro. */
-const VELOCIDAD = 28;
+/** Altura del arco por metro de tiro: tenso y por alto. */
 const ARCO = 0.18;
+const ARCO_ALTO = 0.45;
 /** Lo que dura el polvo (s) y su tamaño máximo (m). */
 const POLVO_S = 0.7;
 const POLVO_M = 1.4;
 
-interface Vuelo { desde: THREE.Vector3; hasta: THREE.Vector3; t: number; dura: number; polvo: boolean }
+interface Vuelo { desde: THREE.Vector3; hasta: THREE.Vector3; t: number; dura: number; polvo: boolean; arco: number }
 interface Polvo { donde: THREE.Vector3; t: number }
 
 export class Piedras {
@@ -36,10 +37,10 @@ export class Piedras {
     }
   }
 
-  /** Una piedra de `desde` a `hasta` (en la escena: x, altura, y del campo); con `polvo`, la que falla y da en el suelo. */
-  lanzar(desde: THREE.Vector3, hasta: THREE.Vector3, polvo: boolean): void {
+  /** Un proyectil de `desde` a `hasta` (en la escena: x, altura, y del campo) en `dura` s, por alto o tenso; con `polvo`, el que falla. */
+  lanzar(desde: THREE.Vector3, hasta: THREE.Vector3, dura: number, alto: boolean, polvo: boolean): void {
     if (this.vuelos.length >= MAX_PIEDRAS) this.vuelos.shift();
-    this.vuelos.push({ desde: desde.clone(), hasta: hasta.clone(), t: 0, dura: Math.max(0.3, desde.distanceTo(hasta) / VELOCIDAD), polvo });
+    this.vuelos.push({ desde: desde.clone(), hasta: hasta.clone(), t: 0, dura: Math.max(0.05, dura), polvo, arco: alto ? ARCO_ALTO : ARCO });
   }
 
   /** Avanza `dt` segundos: las que fallan, al llegar, dejan su polvo. */
@@ -55,7 +56,7 @@ export class Piedras {
     }
     this.vuelos = vivas;
     this.vuelos.forEach((v, i) => {
-      const k = v.t / v.dura, alto = ARCO * v.desde.distanceTo(v.hasta) * 4 * k * (1 - k);
+      const k = v.t / v.dura, alto = v.arco * v.desde.distanceTo(v.hasta) * 4 * k * (1 - k);
       this.p.lerpVectors(v.desde, v.hasta, k).y += alto;
       this.piedras.setMatrixAt(i, this.m.compose(this.p, this.q, this.s.setScalar(1)));
     });

@@ -4,6 +4,7 @@
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
+import { ARCO_ALTO, tiroDe } from '../src/batalla/tirosDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { enElCampo, sitiosDe } from '../src/batalla/soldados';
@@ -12,7 +13,7 @@ import { moverHombres, RADIO_A_PIE, RADIO_MONTADO, type Hombre, type Meta } from
 import { pensarIa } from './ia';
 import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { blancoDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
-import { celdasLibres, despejado, libre, sacar, solidosDe, type Solidos } from './solidos';
+import { celdasLibres, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
 export interface PorTipo {
   perforante: number;
@@ -139,6 +140,34 @@ export interface Bloque {
   golpean?: number[];
   /** Y adónde (el hombre al que pegan); solo con `Batalla.gizmos`. */
   golpes?: { i: number; x: number; y: number }[];
+  /** El tiro (§7.1): los proyectiles que salen en este paso (el hombre `i`, dónde caen, cuánto vuelan en s y si dan a alguien)… */
+  disparos?: Disparo[];
+  /** …lo que va quedando de un disparo (cada hombre, uno por `cadencia`) y el hombre al que le toca el siguiente. */
+  recarga?: number;
+  turno?: number;
+}
+
+/** Un proyectil que sale (§7.1). */
+export interface Disparo {
+  i: number;
+  x: number;
+  y: number;
+  vuela: number;
+  acierta: boolean;
+}
+
+/** Un proyectil en el aire (§7.1): de `de` al hombre `hombre` de `a` (si acierta: si no, al suelo o a lo que lo paró), con el daño que
+ * hará si llega a él vivo, y a qué segundo de la batalla llega. */
+export interface Vuelo {
+  de: Bloque;
+  a: Bloque;
+  hombre: P | null;
+  j: number;
+  dano: number;
+  llega: number;
+  desde: P;
+  hasta: P;
+  alto: boolean;
 }
 
 /** Quién pega a quién en este paso (§6): el enemigo al que pega cada hombre de cada escuadra en campo, y con qué escuadras está trabada. */
@@ -191,6 +220,8 @@ export interface Batalla {
   iaEn?: number;
   /** Quién pega a quién con los hombres donde están ahora (`pelea`); se tira al moverse o caer alguno. */
   pelea?: Pelea;
+  /** Los proyectiles en el aire (§7.1). */
+  vuelos?: Vuelo[];
 }
 
 /** Un carro de una batalla de caravana (§3.10.1, apartado 5): el bando que lo controla, la barra de quien lo toma (0-100), si está disputado,
@@ -455,12 +486,45 @@ export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
   return mejor;
 }
 
-/** El daño de `dt` segundos de tiro de `a` a `b`: acierto por precisión y por distancia (1 hasta la mitad del alcance, 0,5 en el máximo). */
+/** El daño medio de `dt` segundos de tiro de `a` a `b`: aciertos (`aciertoDeTiro`) por el golpe de cada uno (`golpeDeTiro`). */
 export function danoDeTiro(a: Bloque, b: Bloque, dt: number): number {
-  const c = a.tropa.combate, d = distancia(a, b), lado = ladoTocado(b, a);
+  return ((a.soldados * dt) / a.tropa.combate.cadencia) * aciertoDeTiro(a, b) * golpeDeTiro(a, b, ladoTocado(b, a));
+}
+
+/** La parte de los disparos de `a` que da en un hombre de `b`: por precisión, por distancia (1 hasta la mitad del alcance, 0,5 en el máximo)
+ * y por la formación de `b`. */
+function aciertoDeTiro(a: Bloque, b: Bloque): number {
+  const c = a.tropa.combate, d = distancia(a, b);
   const porDistancia = d <= c.alcance / 2 ? 1 : 1 - 0.5 * ((d - c.alcance / 2) / (c.alcance / 2));
-  const aciertos = ((a.soldados * dt) / c.cadencia) * ((c.precision ?? 0) / 100) * porDistancia * forma(b.formacion).tiro;
-  return aciertos * danoGolpe(c, b.tropa.combate) * REGLAS.lado[lado] * bloqueoDe(b, lado) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+  return ((c.precision ?? 0) / 100) * porDistancia * forma(b.formacion).tiro;
+}
+
+/** El daño de un proyectil de `a` que da a un hombre de `b` por `lado`. */
+const golpeDeTiro = (a: Bloque, b: Bloque, lado: LadoDelBloque) =>
+  danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * bloqueoDe(b, lado) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+
+/** Los proyectiles que suelta `a` contra `b` en `dt` segundos (§7.1): cada hombre uno por `cadencia`, por turnos; dónde cae cada uno se decide
+ * ahora (a un hombre al azar de `b`; el que falla, al suelo a 1–4 m de él; el tenso, en la primera casa, empalizada o cerca que cruce). */
+function disparar(batalla: Batalla, a: Bloque, b: Bloque, dt: number): void {
+  const hs = a.hombres, objetivo = b.hombres;
+  if (!hs?.length || !objetivo?.length) return;
+  const n = (a.recarga ?? 0) + (a.soldados * dt) / a.tropa.combate.cadencia, k = Math.floor(n);
+  a.recarga = n - k;
+  const tiro = tiroDe(a.tropa.id), alto = tiro.forma === 'alto', azar = azarDe(`${a.id}-tiro-${batalla.t}`), p = aciertoDeTiro(a, b);
+  for (let q = 0; q < k; q++) {
+    const i = (a.turno ?? 0) % hs.length, desde = hs[i]!, j = Math.floor(azar() * objetivo.length), h = objetivo[j]!;
+    a.turno = i + 1;
+    let hasta: P = h, hombre: P | null = h;
+    if (azar() >= p) {
+      const g = azar() * 2 * Math.PI, r = 1 + azar() * 3;
+      [hasta, hombre] = [{ x: h.x + Math.cos(g) * r, y: h.y + Math.sin(g) * r }, null];
+    }
+    const paro = !alto && batalla.solidos ? tope(batalla.solidos, desde, hasta) : null;
+    if (paro) [hasta, hombre] = [paro, null];
+    const vuela = (Math.hypot(hasta.x - desde.x, hasta.y - desde.y) / tiro.velocidad) * (alto ? ARCO_ALTO : 1);
+    (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano: golpeDeTiro(a, b, ladoTocado(b, a)), llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto });
+    a.disparos!.push({ i, x: hasta.x, y: hasta.y, vuela, acierta: !!hombre });
+  }
 }
 
 /** Lo que deja pasar el bloqueo de `b` (solo de frente; el muro de escudos, ×1,5). */
@@ -859,7 +923,7 @@ function heridasDe(b: Bloque): number[] {
   return b.heridas;
 }
 
-/** `d` de daño a los hombres de `b`: al hombre `j` (cuerpo a cuerpo) o, sin él (el tiro y el desenganche, aún por escuadra), a uno al azar con
+/** `d` de daño a los hombres de `b`: al hombre `j` (cuerpo a cuerpo y tiro) o, sin él (el desenganche, aún por escuadra), a uno al azar con
  * semilla hasta que llegue a la vida de su tropa, y lo que sobre a otro. */
 function herir(batalla: Batalla, b: Bloque, d: number, j?: number): void {
   const hs = heridasDe(b), vida = b.tropa.combate.vida;
@@ -979,7 +1043,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     herir(batalla, b, d, j);
   };
   const pares: [Bloque, Bloque][] = [];
-  for (const a of bs) [a.golpean, a.golpes] = [[], batalla.gizmos ? [] : undefined];
+  for (const a of bs) [a.golpean, a.golpes, a.disparos] = [[], batalla.gizmos ? [] : undefined, []];
   for (const a of pe.bloques) {
     for (const e of trabados(batalla, a)) pares.push([a, e]);
     if (!activo(a) || a.sinFuerza) continue;
@@ -999,8 +1063,15 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     a.blanco = blanco?.id ?? null;
     if (!blanco) continue;
     a.tiros = (a.tiros ?? a.tropa.combate.municion!) - dt / a.tropa.combate.cadencia;
-    dar(a, blanco, danoDeTiro(a, blanco, dt));
+    disparar(batalla, a, blanco, dt);
   }
+  // los que llegan en este paso: al hombre al que iban, si sigue vivo (sin hombres, el que esté en su sitio)
+  batalla.vuelos = batalla.vuelos?.filter((v) => {
+    if (v.llega > batalla.t + dt) return true;
+    const k = !v.hombre ? -1 : v.a.hombres ? v.a.hombres.indexOf(v.hombre as Hombre) : v.j < v.a.soldados ? v.j : -1;
+    if (k >= 0 && enCampo(v.a)) dar(v.de, v.a, v.dano, k);
+    return false;
+  });
   // el que se desengancha: los que tenía trabados le siguen dando mientras estén cerca
   for (const b of bs) {
     if (!(b.desengancha! > 0) || !enCampo(b)) continue;

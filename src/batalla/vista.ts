@@ -27,8 +27,9 @@ import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './desp
 import { hombresEn, Tropa, type Soldado } from './soldados';
 import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
-import { abanico, acierto, deTiro, distanciaEntre, enAbanico, type DeTiro } from './tiro';
+import { abanico, deTiro, distanciaEntre, enAbanico } from './tiro';
 import { Piedras } from './piedras';
+import { tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
 import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
@@ -232,11 +233,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
   vista.escena.add(tropel.grupo);
-  /** El tiro a distancia (`tiro.ts`; a quién dispara cada bloque y sus piedras los manda el servidor): las piedras que vuelan, en qué vuelta
-   * de su honda va cada hondero y el abanico de tiro de cada bloque de tiro elegido. */
+  /** El tiro a distancia (`tiro.ts`; a quién dispara cada bloque y sus piedras los manda el servidor): los proyectiles que vuelan (`lanzarDisparos`)
+   * y el abanico de tiro de cada bloque de tiro elegido. */
   const piedras = new Piedras();
   vista.escena.add(piedras.grupo);
-  const vuelta = new WeakMap<Soldado, number>();
   /** Bajo cada soldado de los bloques elegidos, un círculo blanco pequeño (Víctor, 2026-12-14). */
   const MAX_CIRCULOS = 1024;
   const circulos = new THREE.InstancedMesh(new THREE.RingGeometry(0.28, 0.4, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, color: 0xffffff, transparent: true, opacity: 0.85 }), MAX_CIRCULOS);
@@ -318,6 +318,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     else if ('paso' in m) {
       paso = m.paso;
+      lanzarDisparos(m.paso.bloques);
       if (gizmos?.grupo.visible) gizmos.pintarEscuadras(m.paso.bloques);
     }
     else if ('fin' in m) acabar(m.fin);
@@ -878,14 +879,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, alturaDelCampo(campo, s.x, s.y) + 0.05, s.y));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
-        // el hondero que dispara voltea la honda (cada uno a su ritmo) y suelta una piedra en cada vuelta de su cadencia
+        // el hondero que dispara voltea la honda (cada uno a su ritmo); sus piedras las suelta el servidor (`lanzarDisparos`)
         // solo pegan los que tienen a un enemigo al alcance (el servidor dice cuáles, docs/Batallas_Por_Individuos.md §6.2)
         ponerPostura(g, b.tropaId, rodilla, b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, blanco ? t * 12 + s.fase * 4 : null);
-        if (tiro && blanco) {
-          const n = Math.floor(t / tiro.cadencia + s.fase / Math.PI), antes = vuelta.get(s);
-          vuelta.set(s, n);
-          if (antes !== undefined && n !== antes) lanzarPiedra(s, b, blanco, tiro);
-        } else vuelta.delete(s);
         figuras.push(g);
       });
     }
@@ -895,19 +891,18 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     piedras.actualizar(dt);
   }
 
-  /** Una piedra del hondero `s` del bloque `b` a `blanco`: la que acierta (tantas como en el servidor, por precisión y distancia) cae en uno
-   * de sus hombres; la que falla, en el suelo a su alrededor. */
-  function lanzarPiedra(s: Soldado, b: BloqueVisto, blanco: BloqueVisto, tiro: DeTiro): void {
-    const desde = new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y);
-    const suyos = tropas.get(blanco.id)?.soldados ?? [];
-    if (suyos.length && Math.random() < acierto(tiro, distanciaEntre(b, blanco))) {
-      const v = suyos[Math.floor(Math.random() * suyos.length)]!;
-      piedras.lanzar(desde, new THREE.Vector3(v.x, alturaDelCampo(campo, v.x, v.y) + 1.2, v.y), false);
-      return;
+  /** Los proyectiles que salieron en el último paso (docs/Batallas_Por_Individuos.md §7.2): cada uno de la mano de su tirador (el soldado de
+   * su sitio) adonde dice el servidor y en lo que tarda; el que da, a la altura del pecho; el que no, al suelo con su polvo. */
+  function lanzarDisparos(bloques: BloqueVisto[]): void {
+    for (const b of bloques) {
+      if (!b.disparos) continue;
+      const suyos = tropas.get(b.id)?.soldados ?? [], alto = tiroDe(b.tropaId).forma === 'alto';
+      for (const d of b.disparos) {
+        const s = suyos.find((x) => x.sitio === d.i);
+        if (!s) continue;
+        piedras.lanzar(new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), new THREE.Vector3(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, alto, !d.acierta);
+      }
     }
-    const a = Math.random() * 2 * Math.PI, r = Math.max(blanco.frente, blanco.fondo) / 2 + 1 + Math.random() * 4;
-    const x = blanco.x + Math.cos(a) * r, y = blanco.y + Math.sin(a) * r;
-    piedras.lanzar(desde, new THREE.Vector3(x, alturaDelCampo(campo, x, y), y), true);
   }
 
   /** El abanico de tiro de cada bloque de tiro elegido (Víctor, 2026-12-14: como en otros juegos de estrategia, relleno tenue y borde

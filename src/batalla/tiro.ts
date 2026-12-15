@@ -1,6 +1,6 @@
 // El tiro a distancia en el navegador (Víctor, 2026-12-14, empezando por los honderos): la ficha de tiro de cada tropa, la distancia y el
-// abanico (para el «a tiro» al pasar el ratón y para pintarlo) y la parte que acierta. A quién dispara cada bloque y las piedras que le
-// quedan los manda el servidor (BloqueVisto.blanco y .tiros).
+// abanico (para el «a tiro» al pasar el ratón y para pintarlo). A quién dispara cada bloque, sus proyectiles y los que le quedan los manda
+// el servidor (BloqueVisto.blanco, .disparos y .tiros).
 import type { BloqueVisto } from '../../servidor-batalla/protocolo';
 import { APERTURA } from '../../servidor-batalla/reglas';
 import { tropasReclutables } from '../apiCliente';
@@ -76,11 +76,4 @@ export function abanico(b: Rectangulo, alcance: number, paso = 2): P[] {
   };
   const izq = arco(1, APERTURA, 0), der = arco(-1, 0, -APERTURA);
   return [...recta(esquina(1), izq[0]!), ...izq, ...der, ...recta(der[der.length - 1]!, esquina(-1)), ...recta(esquina(-1), esquina(1))];
-}
-
-/** La parte de los tiros que acierta a distancia `d` (la del servidor: entera hasta la mitad del alcance, la mitad en el máximo), por su
- * precisión. */
-export function acierto(tiro: DeTiro, d: number): number {
-  const porDistancia = d <= tiro.alcance / 2 ? 1 : 1 - 0.5 * ((d - tiro.alcance / 2) / (tiro.alcance / 2));
-  return (tiro.precision / 100) * porDistancia;
 }

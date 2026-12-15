@@ -181,3 +181,18 @@ export function despejado(s: Solidos, a: P, b: P, radio: number): boolean {
   }
   return !enCubos(s, Math.min(a.x, b.x) - radio, Math.min(a.y, b.y) - radio, Math.max(a.x, b.x) + radio, Math.max(a.y, b.y) + radio, a, b, radio);
 }
+
+/** Dónde para el segmento a→b la primera casa, empalizada o cerca que cruza (el tiro tenso, §7.1), o null si ninguna; el agua y los
+ * acantilados no paran nada. */
+export function tope(s: Solidos, a: P, b: P): P | null {
+  const corta = (q: P) => enCubos(s, Math.min(a.x, q.x), Math.min(a.y, q.y), Math.max(a.x, q.x), Math.max(a.y, q.y), a, q, 1e-3);
+  if (!corta(b)) return null;
+  // el primer cruce: a medias, hasta 5 cm
+  let t0 = 0, t1 = 1;
+  for (let l = Math.hypot(b.x - a.x, b.y - a.y); (t1 - t0) * l > 0.05; ) {
+    const t = (t0 + t1) / 2;
+    if (corta({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })) t1 = t;
+    else t0 = t;
+  }
+  return { x: a.x + (b.x - a.x) * t1, y: a.y + (b.y - a.y) * t1 };
+}

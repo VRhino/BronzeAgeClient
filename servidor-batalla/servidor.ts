@@ -81,8 +81,10 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
   const d = b.hombres?.length === b.soldados ? empacarDesvios(v, b.hombres) : [];
   if (d.length) v.desvios = d;
   if (b.golpean?.length) v.golpean = b.golpean;
+  if (b.disparos?.length) v.disparos = b.disparos.map((d) => ({ ...d, ...cm(d), vuela: Math.round(d.vuela * 1000) / 1000 }));
   if (gizmos) v.gizmos = { ruta: rutaDe(batalla, b).map(cm), rastro: (b.rastro ?? []).map(cm), metas: (b.metas ?? []).map((m) => ({ ...cm(m), rastro: m.rastro })), rezago: Math.round((b.rezago ?? 0) * 100) / 100, freno: Math.round(freno(b) * 100) / 100,
-    golpes: (b.golpes ?? []).map((g) => ({ i: g.i, ...cm(g) })), alcance: alcanceDe(b) };
+    golpes: (b.golpes ?? []).map((g) => ({ i: g.i, ...cm(g) })), alcance: alcanceDe(b),
+    vuelos: (batalla.vuelos ?? []).filter((q) => q.de === b).map((q) => { const o = cm(q.desde); return { x0: o.x, y0: o.y, ...cm(q.hasta), alto: q.alto, acierta: !!q.hombre }; }) };
   return v;
 }
 

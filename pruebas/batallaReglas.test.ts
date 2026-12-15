@@ -291,15 +291,18 @@ describe('las reglas de la batalla', () => {
     const h = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS, mando: { humano: 'ana' } });
     const lejos = (dist: number) => bloque('d', 'defensor', fondo(h) / 2 + dist + fondo(h) / 2, 0, Math.PI, { mando: { humano: 'beto' } });
     const vida = (x: Bloque) => x.soldados * MILICIA.combate.vida - x.herida;
-    // a 15 m (la mitad del alcance): 25 hombres × 0,25 s / 1,5 × 30 % × 126 de frente
+    // a 15 m (la mitad del alcance): las piedras tardan en llegar (15 m a 28 m/s); en 20 s, de media 25 hombres × 20 s / 1,5 × 30 % × 126
+    // de frente (§7.1: cada piedra a un hombre, acierta con esa probabilidad)
     let d = lejos(15), b = batalla(h, d);
     paso(b);
-    expect(25 * 800 - vida(d)).toBeCloseTo((25 * 0.25 / 1.5) * 0.3 * 126, 5);
+    expect(vida(d)).toBe(25 * 800);
     expect(h.tiros).toBeCloseTo(30 - 0.25 / 1.5, 5);
+    for (let k = 1; k < 80; k++) paso(b);
+    expect((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126)).toBeCloseTo(1, 0);
     // a 30 m, la mitad; a 31, nada
     const h2 = { ...h, tiros: undefined }; d = lejos(30); b = batalla(h2, d);
-    paso(b);
-    expect(25 * 800 - vida(d)).toBeCloseTo((25 * 0.25 / 1.5) * 0.3 * 126 * 0.5, 5);
+    for (let k = 0; k < 80; k++) paso(b);
+    expect((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126 * 0.5)).toBeCloseTo(1, 0);
     d = lejos(31); b = batalla({ ...h, tiros: undefined }, d);
     paso(b);
     expect(vida(d)).toBe(25 * 800);

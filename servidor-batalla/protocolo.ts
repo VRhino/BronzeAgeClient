@@ -35,6 +35,8 @@ export interface BloqueVisto {
   desvios?: number[];
   /** Los hombres (índices) que pegaron en el último paso (docs/Batallas_Por_Individuos.md §6.2): el cliente anima solo a esos. Se omite si ninguno. */
   golpean?: number[];
+  /** Los proyectiles que salieron en el último paso (§7.2): del hombre `i` a `x, y`, en `vuela` s, y si dan a alguien. Se omite si ninguno. */
+  disparos?: { i: number; x: number; y: number; vuela: number; acierta: boolean }[];
   moral: number;
   estado: EstadoBloque;
   /** La tropa (para su icono y su rareza) y los hombres con los que entró. */
@@ -75,6 +77,8 @@ export interface GizmosDelBloque {
   /** A quién pegó cada hombre que pegó (§6.2): el hombre `i` al punto `x, y`; y hasta dónde llega su arma, de borde a borde (m). */
   golpes: { i: number; x: number; y: number }[];
   alcance: number;
+  /** Sus proyectiles en el aire (§7.2): de dónde a dónde, si van por alto y si dan a alguien. */
+  vuelos: { x0: number; y0: number; x: number; y: number; alto: boolean; acierta: boolean }[];
 }
 
 /** Los modos de comportamiento de una escuadra tuya: Guardia (mantiene el sitio, no persigue), Escaramuza (las de tiro se apartan del cuerpo a

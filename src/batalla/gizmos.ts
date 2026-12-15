@@ -18,7 +18,7 @@ interface P {
   y: number;
 }
 
-const SOLIDO = 0xff4040, HINCHADO = 0xffa8a8, ANCLA = 0xffffff, RUTA = 0x40d0ff, RASTRO = 0xd070ff, CONTACTO = 0xffe040, ALCANCE = 0xa08a20, A_SU_SITIO = 0x40ff60, POR_EL_RASTRO = 0xff9020, GOLPE = 0xff0000;
+const SOLIDO = 0xff4040, HINCHADO = 0xffa8a8, ANCLA = 0xffffff, RUTA = 0x40d0ff, RASTRO = 0xd070ff, CONTACTO = 0xffe040, ALCANCE = 0xa08a20, A_SU_SITIO = 0x40ff60, POR_EL_RASTRO = 0xff9020, GOLPE = 0xff0000, TENSO = 0xffffff, ALTO = 0x60a0ff, DA = 0xff0000, NO_DA = 0x909090;
 /** Las celdas del A*, solo a tantos m de lo que mira la cámara, y se rehacen cuando se aleja tanto. */
 const CERCA = 60, REHACER = 10;
 
@@ -134,6 +134,12 @@ export class Gizmos {
           raya(h, { x, y }, GOLPE);
           const r = g.alcance + RADIO_A_PIE;
           linea(Array.from({ length: 13 }, (_, k) => ({ x: h.x + r * Math.cos((k * Math.PI) / 6), y: h.y + r * Math.sin((k * Math.PI) / 6) })), ALCANCE);
+        }
+        // los proyectiles en el aire (§7.2): su trayectoria (blanca la tensa, azul la que va por alto) y una cruz donde caen (roja si dan a alguien)
+        for (const v of g.vuelos) {
+          raya({ x: v.x0, y: v.y0 }, v, v.alto ? ALTO : TENSO);
+          raya({ x: v.x - 0.4, y: v.y - 0.4 }, { x: v.x + 0.4, y: v.y + 0.4 }, v.acierta ? DA : NO_DA);
+          raya({ x: v.x - 0.4, y: v.y + 0.4 }, { x: v.x + 0.4, y: v.y - 0.4 }, v.acierta ? DA : NO_DA);
         }
       }
     });
