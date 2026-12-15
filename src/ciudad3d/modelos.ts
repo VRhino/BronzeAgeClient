@@ -23,7 +23,7 @@
 //       un podio alto con su escalinata.
 // Y su estado: en obra, un armazón de postes y vigas que crece con el avance; en mejora, su modelo con andamios; en cola (solo la propia),
 // estacas y cuerda; dañado, ruina de muros bajos, escombro y vigas quemadas.
-import { COLOR } from './config';
+import { CIUDAD3D, COLOR } from './config';
 import { hash3, type EdificioEnVista } from './estado';
 import { mezclar, oscurecer, type Forma, type Piezas } from './piezas';
 
@@ -1667,10 +1667,13 @@ function carroParado(m: Marco, u: number, v: number, a: number, carga: number, c
   }
 }
 
+/** Lo que vive (bestias, ovejas) va en metros, no con la celda: se modeló a 3 m por ul y no crece cuando el trazado crece (Víctor, 2026-12-15). */
+const A_SU_TAMANO = 3 / CIUDAD3D.metrosPorUl;
+
 /** Una bestia de tiro de pie, con la cabeza hacia `a`: un buey con sus cuernos, o un asno, más chico y gris, de orejas largas. `pelo`, otro
  * color para el buey (las reses del rebaño). */
 function bestia(m: Marco, u: number, v: number, a: number, asno: boolean, pelo?: number, escala = 1): void {
-  const en = girado(u, v, a), k = (asno ? 0.72 : 1) * escala, color = asno ? COLOR.asno : pelo ?? COLOR.buey;
+  const en = girado(u, v, a), k = (asno ? 0.72 : 1) * escala * A_SU_TAMANO, color = asno ? COLOR.asno : pelo ?? COLOR.buey;
   const caja = (c: number, du: number, dv: number, l: number, s: number, h: number, y: number): void => { const [x, z] = en(du, dv); m.caja(c, x, z, l, s, h, y, a); };
   caja(color, 0, 0, 0.56 * k, 0.24 * k, 0.24 * k, 0.26 * k);
   for (const du of [-0.2, 0.2]) for (const dv of [-0.075, 0.075]) { const [x, z] = en(du * k, dv * k); m.poste(oscurecer(color, 0.8), x, z, 0.27 * k, 0.06 * k); }
@@ -1680,8 +1683,8 @@ function bestia(m: Marco, u: number, v: number, a: number, asno: boolean, pelo?:
 }
 
 /** Una oveja de pie, con la cabeza hacia `a`: el vellón claro y la cabeza y las patas oscuras (el rebaño de la aldea ganadera). */
-function oveja(m: Marco, u: number, v: number, a: number, k = 1): void {
-  const en = girado(u, v, a);
+function oveja(m: Marco, u: number, v: number, a: number, escala = 1): void {
+  const en = girado(u, v, a), k = escala * A_SU_TAMANO;
   const caja = (c: number, du: number, dv: number, l: number, s: number, h: number, y: number): void => { const [x, z] = en(du * k, dv * k); m.caja(c, x, z, l * k, s * k, h * k, y * k, a); };
   caja(COLOR.lana, 0, 0, 0.34, 0.2, 0.17, 0.15);
   for (const du of [-0.11, 0.11]) for (const dv of [-0.05, 0.05]) { const [x, z] = en(du * k, dv * k); m.poste(COLOR.pielOscura, x, z, 0.16 * k, 0.04 * k); }

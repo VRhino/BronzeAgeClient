@@ -1,5 +1,5 @@
-// La aldea de trigo de nivel 1 en batalla con su planta del juego (`src/batalla/campo/aldea.ts`): la escala sale del frente de una escuadra de
-// milicia de lanceros, las casas, el corral y la cerca de las granjas no se pisan, a la granja del centro se entra por sus cuatro aberturas y a
+// La aldea de trigo de nivel 1 en batalla con su planta del juego (`src/batalla/campo/aldea.ts`): la escala sale del frente de la milicia de lanceros en línea, las casas,
+// el corral y la cerca de las granjas no se pisan, a la granja del centro se entra por sus cuatro aberturas y a
 // cada campamento solo por su puerta.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
@@ -27,6 +27,7 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
   test('una calle mide lo que una escuadra de milicia de lanceros (25) en línea, y de ahí la escala', () => {
     const b = { tropa, formacion: 'linea', columnas: columnasPara('milicia_lanceros', 'linea', 25), soldados: 25 } as Bloque;
     expect(ANCHO_DE_CALLE).toBeCloseTo(frente(b), 6);
+    expect(ANCHO_DE_CALLE).toBeCloseTo(13 * 1.05, 6);
     expect(trazadoDeAldea(trigo1, spawnsCon(EJES[0]!) as never)!.planta!.metrosPorUl).toBeCloseTo(ANCHO_DE_CALLE / 3, 6);
   });
 

@@ -9,7 +9,7 @@ import { anillosDe, campamentoEnVista } from '../src/ciudad3d/campamento';
 import { FORMA_BASE, girarLados, LADO } from '../src/ciudad3d/calles';
 import { montarGuardacantones, teselasDe } from '../src/ciudad3d/calzada';
 import { ciudadEnVista, epocaDe, estiloDe, type CiudadEnVista } from '../src/ciudad3d/estado';
-import { COLOR } from '../src/ciudad3d/config';
+import { CIUDAD3D, COLOR } from '../src/ciudad3d/config';
 import { montarEdificio } from '../src/ciudad3d/modelos';
 import { colorDePanio, idDeCeldaDeMuro, montarMurallas } from '../src/ciudad3d/murallas';
 import { puebloEnVista } from '../src/ciudad3d/pueblo';
@@ -497,7 +497,7 @@ describe('el Albergue de caravanas', () => {
   const albergue = (ancho: number, alto: number, estilo: number, nivel: number, frente: 1 | -1 | undefined, semilla: number, estado: 'activo' | 'en_construccion' | 'en_cola' = 'activo') =>
     ({ id: `alb-${semilla}`, tipo: 'albergueCaravanas', x: 30, y: -12, ancho, alto, estado, avance: estado === 'en_construccion' ? 0.5 : null, mejora: false, danado: false, nivel, estilo, semilla, frente });
   const ruedas = (p: Piezas) => p.lista.filter((q) => q.forma === 'cilindro' && q.inclina !== undefined && Math.abs(q.ancho - 0.38) < 1e-9).length;
-  const bestias = (p: Piezas) => p.lista.filter((q) => q.forma === 'caja' && (q.color === COLOR.buey || q.color === COLOR.asno) && q.alto > 0.15).length;
+  const bestias = (p: Piezas) => p.lista.filter((q) => q.forma === 'caja' && (q.color === COLOR.buey || q.color === COLOR.asno) && q.alto > (0.16 * 3) / CIUDAD3D.metrosPorUl).length; // el cuerpo, no la cabeza; en metros (`A_SU_TAMANO`)
 
   test('en cualquier estilo, nivel, lado de la calle y estado, no sale de su huella más que un alero', () => {
     let peor = { fuera: 0, que: '' };

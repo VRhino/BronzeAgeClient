@@ -24,11 +24,11 @@ const FORMAS: Record<string, Record<string, FormaDeTropa>> = {
   // en reposo, ordenados pero separados; en línea, dos filas
   milicia_lanceros: {
     reposo: { columnas: (n) => n / 3, lateral: 1.6, filas: 1.8, radio: 0.05 },
-    linea: { columnas: (n) => n / 2, lateral: 0.9, filas: 0.9, radio: 0.03, tresbolillo: true, rodillas: true },
+    linea: { columnas: (n) => n / 2, lateral: 1.05, filas: 1.05, radio: 0.03, tresbolillo: true, rodillas: true },
   },
   honderos: {
     reposo: { columnas: (n) => n / 3, lateral: 1.3, filas: 1.5, radio: 0.12 },
-    dispersa: { columnas: (n) => n / 2, lateral: 2.0, filas: 2.4, radio: 0.35 },
+    dispersa: { columnas: (n) => n / 2, lateral: 2.0, filas: 2.0, radio: 0.35 },
   },
 };
 

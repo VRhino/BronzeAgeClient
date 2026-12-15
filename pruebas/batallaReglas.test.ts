@@ -50,7 +50,7 @@ describe('las reglas de la batalla', () => {
     expect(queHace(b, a)).toBe('marcha');
     ordenar(b, 'ana', 'a', { mover: { x: 50, y: 0 }, correr: true });
     expect(queHace(b, a)).toBe('carrera');
-    [d.x, d.y] = [4.6, 0];
+    [d.x, d.y] = [4.1, 0];
     expect(queHace(b, a)).toBe('combate');
     ordenar(b, 'ana', 'a', { retirada: true });
     expect(queHace(b, a)).toBe('retirada');
@@ -320,11 +320,11 @@ describe('las reglas de la batalla', () => {
     const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
     expect(formar(b, 'ana', 'a', 'cuadro')).toBe('formacion_no_permitida');
     expect(formar(b, 'beto', 'a', 'testudo')).toBe('no_es_tuyo');
-    expect([frente(a), fondo(a)]).toEqual([9, 3 * 1.2]);
+    expect([frente(a), fondo(a)]).toEqual([9 * 1.05, 3 * 1.05]);
     expect(formar(b, 'ana', 'a', 'muro_escudos')).toBeNull();
     expect(a.columnas).toBe(7); // 4 filas: 25 / 4
-    expect(frente(a)).toBeCloseTo(7 * 0.8, 5);
-    expect(fondo(a)).toBeCloseTo(4 * 1.0, 5);
+    expect(frente(a)).toBeCloseTo(7 * 0.65, 5);
+    expect(fondo(a)).toBeCloseTo(4 * 0.65, 5);
     expect(a.cambiando).toBe(3);
     ordenar(b, 'ana', 'a', { mover: { x: 100, y: 0 } });
     correr(b, 10);
@@ -592,7 +592,7 @@ describe('las reglas de la batalla', () => {
 
   test('la escuadra para el reparto: la separación del servidor es la que deduce el navegador de su frente y su fondo, y las de tiro se distinguen', () => {
     const a = bloque('a', 'atacante', 3, 4, 0), h = bloque('h', 'atacante', 0, 0, 0, { tropa: HONDEROS });
-    expect(pieza(a)).toEqual({ id: 'a', x: 3, y: 4, soldados: 25, lateral: 1, filas: 1.2, tiro: false });
+    expect(pieza(a)).toEqual({ id: 'a', x: 3, y: 4, soldados: 25, lateral: 1.05, filas: 1.05, tiro: false });
     expect(pieza(h).tiro).toBe(true);
     const visto = { id: 'a', x: 3, y: 4, soldados: 25, columnas: 9, frente: frente(a), fondo: fondo(a) } as BloqueVisto;
     expect(piezaDeVisto(visto, false)).toEqual(pieza(a));
@@ -601,14 +601,14 @@ describe('las reglas de la batalla', () => {
 });
 
 test('las formas propias de las tropas iniciales y el abanico de tiro: el servidor coincide con lo que pinta el navegador (2026-12-14)', () => {
-  // la milicia en línea: 2 filas a 0,9 m (13 delante y 12 detrás); en reposo, 1,6 × 1,8; los honderos dispersos, 2,0 × 2,4
+  // la milicia en línea: 2 filas a 1,05 m (13 delante y 12 detrás); en reposo, 1,6 × 1,8; los honderos dispersos, 2,0 × 2,0
   const milicia = bloque('m', 'atacante', 0, 0, 0, { tropa: { ...MILICIA, id: 'milicia_lanceros' }, columnas: 13 });
-  expect([frente(milicia), fondo(milicia)]).toEqual([13 * 0.9, 2 * 0.9]);
+  expect([frente(milicia), fondo(milicia)]).toEqual([13 * 1.05, 2 * 1.05]);
   expect(formar(batalla(milicia), 'ana', 'm', 'reposo')).toBeNull();
   expect([milicia.columnas, frente(milicia), fondo(milicia)]).toEqual([9, 9 * 1.6, 3 * 1.8]);
   const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: { ...HONDEROS, id: 'honderos' } });
   expect(formar(batalla(honderos), 'ana', 'h', 'dispersa')).toBeNull();
-  expect([honderos.columnas, frente(honderos), fondo(honderos)]).toEqual([13, 13 * 2.0, 2 * 2.4]);
+  expect([honderos.columnas, frente(honderos), fondo(honderos)]).toEqual([13, 13 * 2.0, 2 * 2.0]);
 
   // dispara solo dentro de su abanico (35° a cada lado desde las esquinas del frente): al de delante sí, al de al lado no, aunque esté más cerca
   const tirador = bloque('t', 'atacante', 0, 0, 0, { tropa: HONDEROS, columnas: 5, soldados: 10 });
