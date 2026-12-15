@@ -22,6 +22,7 @@ adonde van); las bajas eligen hombre; `enCirculo` por hombres. Red: `BloqueVisto
 el paso medio, de 1,0 a 1,47 ms (p95 de 3,0 a 2,7): una escuadra en campo abierto (o un hombre solo, nada entre él y su sitio) va derecha sin mirar
 sólidos (`libre`, `celdasLibres`), el empuje para tras una vuelta sin nadie que se toque, los sitios de la formación se guardan mientras no
 cambie, y el A* sin arrays ni funciones de más por celda.
+
 ## [0.269.1] — 2026-12-15 · El panel de rendimiento, en F10
 
 Novedades:
