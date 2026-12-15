@@ -1,0 +1,79 @@
+// Los hombres de todas las escuadras en cubos de 2 m (docs/Batallas_Por_Individuos.md §6): para buscar los enemigos al alcance de cada uno y
+// apartar a los enemigos que se pisan. Puro: no sabe de reglas ni de bloques, solo de grupos de hombres con un bando y un radio.
+
+export interface P { x: number; y: number }
+
+/** Un grupo de hombres (los de una escuadra): sus posiciones, su bando y su radio. */
+export interface Grupo { hombres: P[]; lado: number; radio: number }
+
+const CUBO = 2;
+const clave = (cx: number, cy: number) => cx * 65536 + cy;
+
+/** Los hombres de unos grupos, por cubos. */
+export interface Vecinos { grupos: Grupo[]; cubos: Map<number, number[]> }
+
+/** Los vecinos de `grupos`: cada hombre se guarda como `g * 4096 + i` (el grupo y su índice). */
+export function vecinosDe(grupos: Grupo[]): Vecinos {
+  const cubos = new Map<number, number[]>();
+  grupos.forEach((g, k) => g.hombres.forEach((h, i) => {
+    const c = clave(Math.floor(h.x / CUBO), Math.floor(h.y / CUBO));
+    const l = cubos.get(c);
+    if (l) l.push(k * 4096 + i);
+    else cubos.set(c, [k * 4096 + i]);
+  }));
+  return { grupos, cubos };
+}
+
+/** Llama a `f(g, i)` con cada hombre que puede estar a `r` m o menos de `p` (los de los cubos que toca ese cuadrado). */
+export function cerca(v: Vecinos, p: P, r: number, f: (g: number, i: number) => void): void {
+  const x0 = Math.floor((p.x - r) / CUBO), x1 = Math.floor((p.x + r) / CUBO), y0 = Math.floor((p.y - r) / CUBO), y1 = Math.floor((p.y + r) / CUBO);
+  for (let cx = x0; cx <= x1; cx++)
+    for (let cy = y0; cy <= y1; cy++) {
+      const l = v.cubos.get(clave(cx, cy));
+      if (l) for (const k of l) f(k >> 12, k & 4095);
+    }
+}
+
+/** El enemigo al que pega el hombre `i` del grupo `g`: el más cercano a `alcance` m de borde a borde (centros menos los dos radios),
+ * prefiriendo el que tiene delante (`rumbo`); `ve(a, b)`, si se pueden pegar (nada sólido entre los dos). Null si no hay. */
+export function blancoDe(v: Vecinos, g: number, i: number, alcance: number, rumbo: number, ve: (a: P, b: P) => boolean): { g: number; i: number } | null {
+  const yo = v.grupos[g]!, h = yo.hombres[i]!, fx = Math.cos(rumbo), fy = Math.sin(rumbo);
+  let mejor: { g: number; i: number } | null = null, dm = Infinity;
+  cerca(v, h, alcance + yo.radio + RADIO_MAX, (k, j) => {
+    const o = v.grupos[k]!;
+    if (o.lado === yo.lado) return;
+    const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy);
+    if (d - yo.radio - o.radio > alcance) return;
+    // el de detrás cuenta como si estuviera a la mitad más de lejos
+    const nota = dx * fx + dy * fy >= 0 ? d : d * 1.5;
+    if (nota < dm && ve(h, e)) [mejor, dm] = [{ g: k, i: j }, nota];
+  });
+  return mejor;
+}
+
+/** El radio más grande de un hombre (a caballo). */
+const RADIO_MAX = 0.8;
+
+/** Aparta a los enemigos que se pisan (a menos de sus dos radios): cada uno la mitad de lo que se pisan, `vueltas` veces. Devuelve los hombres
+ * que movió (grupo, índice), para sacarlos de los sólidos. */
+export function taponar(v: Vecinos, vueltas = 2): Set<number> {
+  const movidos = new Set<number>();
+  for (let n = 0; n < vueltas; n++) {
+    let alguno = false;
+    v.grupos.forEach((yo, g) => yo.hombres.forEach((h, i) => {
+      cerca(v, h, yo.radio + RADIO_MAX, (k, j) => {
+        const o = v.grupos[k]!;
+        if (o.lado === yo.lado || k < g) return; // cada par una vez
+        const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy), min = yo.radio + o.radio;
+        if (d >= min) return;
+        // encima del todo: se apartan de lado
+        const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [Math.cos(g + i), Math.sin(g + i)], m = (min - d) / 2;
+        [h.x, h.y, e.x, e.y] = [h.x - ux * m, h.y - uy * m, e.x + ux * m, e.y + uy * m];
+        movidos.add(g * 4096 + i).add(k * 4096 + j);
+        alguno = true;
+      });
+    }));
+    if (!alguno) break;
+  }
+  return movidos;
+}

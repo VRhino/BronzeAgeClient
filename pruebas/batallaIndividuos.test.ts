@@ -94,21 +94,21 @@ describe('el movimiento por hombre', () => {
     expect(f2.tomando).toBeNull();
   });
 
-  test('en el cuerpo a cuerpo cae el hombre de la primera fila más cercano al enemigo, y el último ocupa su sitio', () => {
+  test('en el cuerpo a cuerpo cae un hombre al que pegaron, y el último ocupa su sitio', () => {
     // el enemigo, a medio metro de su frente y delante de su ala izquierda (y > 0)
     const m = milicia('m', 0, 0, 0), e = milicia('e', fondo(m) + 0.5, 4, Math.PI, { lado: 'defensor', mando: { ia: 'defensor' } }), bt = campo(m, e);
     paso(bt);
     for (let k = 0; k < 200 && m.soldados === 30; k++) {
-      const antes = m.hombres!.map((h) => ({ ...h }));
+      const antes = m.hombres!.map((h) => ({ ...h })), heridas = [...(m.heridas ?? [])];
       paso(bt);
       if (m.soldados === 30) continue;
       expect(m.soldados).toBe(29);
       expect(m.hombres).toHaveLength(29);
-      // la primera fila (sitios 0 a 9): el que cayó (el más cercano al enemigo) es el único que no está donde estaba; ahí va el que era el último
-      const fila = antes.slice(0, 10).map((h, i) => [i, Math.hypot(h.x - e.x, h.y - e.y)] as const).sort((x, y) => x[1] - y[1]);
-      const movidos = m.hombres!.slice(0, 10).flatMap((h, i) => (Math.hypot(h.x - antes[i]!.x, h.y - antes[i]!.y) > 0.5 ? [i] : []));
-      expect(movidos).toEqual([fila[0]![0]]);
-      expect(Math.hypot(m.hombres![fila[0]![0]]!.x - antes[29]!.x, m.hombres![fila[0]![0]]!.y - antes[29]!.y)).toBeLessThan(0.6);
+      // en su sitio está ahora el que era el último; y era de los heridos, de la primera fila (sitios 0 a 9)
+      const cayo = m.hombres!.findIndex((h) => Math.hypot(h.x - antes[29]!.x, h.y - antes[29]!.y) < 0.6);
+      expect(cayo).toBeGreaterThanOrEqual(0);
+      expect(cayo).toBeLessThan(10);
+      expect(heridas[cayo]).toBeGreaterThan(0);
     }
     expect(m.soldados).toBe(29);
   });

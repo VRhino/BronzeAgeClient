@@ -95,8 +95,8 @@ describe('las reglas de la batalla', () => {
     b.suministros = [s];
     correr(b, 15);
     expect([s.tomando, Math.round(s.progreso)]).toEqual(['defensor', 50]);
-    d.x = 5;
-    a.x = 10; // los dos dentro: disputado, y el dueño dentro lo devuelve a 0
+    d.x = -10;
+    a.x = 10; // los dos dentro (sin tocarse: encima, sus hombres pelearían todos con todos): disputado, y el dueño dentro lo devuelve a 0
     correr(b, 10);
     expect([s.disputado, s.progreso]).toEqual([true, 0]);
     a.x = 90;
@@ -216,8 +216,10 @@ describe('las reglas de la batalla', () => {
     let antes = vida();
     paso(b);
     const primero = antes - vida();
-    const deFrente = danoCuerpoACuerpo(d, { ...a, desengancha: 0 }, 0.25);
-    expect(primero).toBeCloseTo(2 * deFrente / (1 - MILICIA.combate.bloqueo / (MILICIA.combate.bloqueo + 500)), 5); // ×2 y sin bloqueo
+    // por cada hombre que le pega, lo de uno de los `combatientes` de frente, ×2 y sin bloqueo
+    const deFrente = danoCuerpoACuerpo(d, { ...a, desengancha: 0 }, 0.25) / combatientes(d, a);
+    expect(d.golpean!.length).toBeGreaterThan(0);
+    expect(primero).toBeCloseTo(d.golpean!.length * 2 * deFrente / (1 - MILICIA.combate.bloqueo / (MILICIA.combate.bloqueo + 500)), 5);
     correr(b, 1.5);
     expect(distancia(a, d)).toBeGreaterThan(1);
     antes = vida();
@@ -244,14 +246,14 @@ describe('las reglas de la batalla', () => {
     expect(ordenar(b, 'ana', 'a', { quieto: true })).toBe('huyendo');
   });
 
-  test('contacto: el que se mueve se para a 1 m del enemigo y los dos quedan trabados', () => {
+  test('contacto: el que se mueve se para con sus primeros hombres al alcance del enemigo (2 m) y los dos quedan trabados', () => {
     const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 40, 0, Math.PI, { mando: { ia: 'defensor' }, moral: 100 });
     const b = batalla(a, d);
     ordenar(b, 'ana', 'a', { mover: { x: 60, y: 0 } });
     // el defensor no se mueve si no lo atacan desde lejos: se le quita el radio dejándolo con una orden de alto
     d.orden = { mover: { x: 40, y: 0 } };
     correr(b, 30);
-    expect(distancia(a, d)).toBeLessThanOrEqual(1);
+    expect(distancia(a, d)).toBeLessThanOrEqual(MILICIA.combate.alcance);
     expect(a.x).toBeLessThan(40);
     expect(trabados(b, a).map((e) => e.id)).toEqual(['d']);
   });
