@@ -9,7 +9,7 @@
 // Coordenadas: la planta en unidades locales (ul), x a la derecha e y hacia abajo; en la batalla, `x` a lo largo del eje de las placas (hacia el
 // atacante) e `y` de través, a `METROS_POR_UL` m por ul.
 import { TipoEstructuraOcupable, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
-import { COLOR } from '../../ciudad3d/config';
+import { CIUDAD3D, COLOR } from '../../ciudad3d/config';
 import type { CeldaDeMuro, RecintoEnVista, Relleno } from '../../ciudad3d/estado';
 import { Piezas, type Pieza } from '../../ciudad3d/piezas';
 import { puebloEnVista } from '../../ciudad3d/pueblo';
@@ -35,6 +35,9 @@ interface PlantaJson {
  * (`ALTO_POR_UL`). */
 const LANCEROS = formaDe('milicia_lanceros', 'linea')!;
 export const ANCHO_DE_CALLE = Math.ceil(LANCEROS.columnas(25)) * LANCEROS.lateral;
+/** Los metros por ul en alto de lo que se dibuja de la aldea: a escala de persona, la de Conquest y la de la vista de la plaza (3), no la de la
+ * celda; la choza, unos 6,5 m, la cerca 1,35 y la empalizada del campamento unos 5,8–6,8 (Víctor, 2026-12-15). */
+export const ALTO_POR_UL = CIUDAD3D.metrosPorUl;
 
 /** Lo que trae el trazado de la planta, para dibujarla con los modelos de la vista de la aldea: la planta (en ul), sus campamentos (recintos de
  * empalizada, en ul) y cómo se pone en el campo (centro, giro y metros por ul). */
