@@ -16,27 +16,29 @@ export function sueloEn(r: Rejilla, p: P): number {
   return i < 0 || j < 0 || i >= r.n || j >= r.n ? SUELO.libre : r.celdas[j * r.n + i]!;
 }
 
+/** ¿La celda (i, j) de `r` no se pisa? Fuera de `enRecta`: con tsx (como corre el servidor) crear una función en cada llamada cuesta. */
+const no = (r: Rejilla, i: number, j: number) => i >= 0 && j >= 0 && i < r.n && j < r.n && r.celdas[j * r.n + i] === SUELO.noSePisa;
+
 /** ¿Se va de `a` a `b` en línea recta sin pisar nada que no se pisa? Recorre todas las celdas que toca el segmento (mirando cada medio metro,
  * con celdas de 1 m se colaba por la esquina de una celda, y el ancla se quedaba parada contra ella); por una esquina justa, sus dos vecinas. */
 export function enRecta(r: Rejilla, a: P, b: P): boolean {
   const L = r.lado / 2, c = r.celda, dx = b.x - a.x, dy = b.y - a.y, si = Math.sign(dx), sj = Math.sign(dy);
-  const no = (i: number, j: number) => i >= 0 && j >= 0 && i < r.n && j < r.n && r.celdas[j * r.n + i] === SUELO.noSePisa;
   let i = Math.floor((a.x + L) / c), j = Math.floor((a.y + L) / c);
   // la fracción del segmento a la que cruza la siguiente raya vertical (tx) u horizontal (ty), y lo que hay de una raya a otra
   let tx = si ? ((si > 0 ? (i + 1) * c : i * c) - (a.x + L)) / dx : Infinity, ty = sj ? ((sj > 0 ? (j + 1) * c : j * c) - (a.y + L)) / dy : Infinity;
   const ex = si ? c / Math.abs(dx) : Infinity, ey = sj ? c / Math.abs(dy) : Infinity;
   for (;;) {
-    if (no(i, j)) return false;
+    if (no(r, i, j)) return false;
     if (Math.min(tx, ty) > 1) return true;
     if (Math.abs(tx - ty) < 1e-9) {
-      if (no(i + si, j) || no(i, j + sj)) return false;
+      if (no(r, i + si, j) || no(r, i, j + sj)) return false;
       [i, j, tx, ty] = [i + si, j + sj, tx + ex, ty + ey];
     } else if (tx < ty) [i, tx] = [i + si, tx + ex];
     else [j, ty] = [j + sj, ty + ey];
   }
 }
 
-/** Un montículo binario de índices por su coste. */
+/** Un montículo binario de índices por su coste. Sin `[a, b] = [b, a]`: crea un array en cada cambio, y esto va miles de veces por búsqueda. */
 class Monton {
   private k: number[] = [];
   private f: number[] = [];
@@ -48,31 +50,35 @@ class Monton {
     while (i > 0) {
       const p = (i - 1) >> 1;
       if (this.f[p]! <= f) break;
-      [this.k[i], this.f[i], this.k[p], this.f[p]] = [this.k[p]!, this.f[p]!, k, f];
+      this.k[i] = this.k[p]!;
+      this.f[i] = this.f[p]!;
       i = p;
     }
+    this.k[i] = k;
+    this.f[i] = f;
   }
   sacar(): number {
     const top = this.k[0]!, k = this.k.pop()!, f = this.f.pop()!;
     if (this.k.length) {
       let i = 0;
-      this.k[0] = k;
-      this.f[0] = f;
       for (;;) {
         const l = 2 * i + 1, d = l + 1;
-        let m = i;
-        if (l < this.k.length && this.f[l]! < this.f[m]!) m = l;
-        if (d < this.k.length && this.f[d]! < this.f[m]!) m = d;
-        if (m === i) break;
-        [this.k[i], this.f[i], this.k[m], this.f[m]] = [this.k[m]!, this.f[m]!, this.k[i]!, this.f[i]!];
+        let m = -1, fm = f;
+        if (l < this.k.length && this.f[l]! < fm) { m = l; fm = this.f[l]!; }
+        if (d < this.k.length && this.f[d]! < fm) m = d;
+        if (m < 0) break;
+        this.k[i] = this.k[m]!;
+        this.f[i] = this.f[m]!;
         i = m;
       }
+      this.k[i] = k;
+      this.f[i] = f;
     }
     return top;
   }
 }
 
-const VECINOS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+const VECINOS_I = [1, -1, 0, 0, 1, 1, -1, -1], VECINOS_J = [0, 0, 1, -1, 1, -1, 1, -1];
 
 /** Lo del A*, de una búsqueda a otra: con celdas de 1 m, crear y rellenar los arrays de un campo entero (~6 MB) costaba más que buscar. `g` y
  * `padre` de la celda `k` son de la búsqueda `vez` si `visto[k] === vez`; y está cerrada si `cerrada[k] === vez`. */
@@ -88,7 +94,7 @@ export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number): P[]
     return (j - i0) * w + (i - i0);
   };
   const suelo = (k: number) => r.celdas[(Math.floor(k / w) + i0) * r.n + (k % w) + i0]!;
-  const ini = local(desde), fin = local(hasta);
+  const ini = local(desde), fin = local(hasta), suelos = r.celdas;
   if (suelo(fin) === SUELO.noSePisa) return null;
   if (visto.length < w * w) [g, padre, visto, cerrada] = [new Float32Array(w * w), new Int32Array(w * w), new Uint32Array(w * w), new Uint32Array(w * w)];
   const abiertos = new Monton();
@@ -96,30 +102,32 @@ export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number): P[]
   const fi = fin % w, fj = Math.floor(fin / w);
   // la distancia octil, en celdas: nunca más que el coste de verdad. Por un milésimo más, entre caminos iguales sigue el que va más adelantado
   // (sin eso, en campo abierto con celdas de 1 m abría casi todas las de su rectángulo); el camino sale como mucho un milésimo más largo
-  const h = (k: number) => {
-    const dx = Math.abs((k % w) - fi), dy = Math.abs(Math.floor(k / w) - fj);
+  const h = (i: number, j: number) => {
+    const dx = Math.abs(i - fi), dy = Math.abs(j - fj);
     return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * 1.001;
   };
   [g[ini], padre[ini], visto[ini]] = [0, -1, vez];
-  abiertos.meter(ini, h(ini));
+  abiertos.meter(ini, h(ini % w, Math.floor(ini / w)));
   while (!abiertos.vacio) {
     const k = abiertos.sacar();
     if (cerrada[k] === vez) continue;
     if (k === fin) break;
     cerrada[k] = vez;
-    const ki = k % w, kj = Math.floor(k / w);
-    for (const [di, dj] of VECINOS) {
-      const ni = ki + di, nj = kj + dj;
+    const ki = k % w, kj = (k - ki) / w, gk = g[k]!;
+    for (let q = 0; q < 8; q++) {
+      const di = VECINOS_I[q]!, dj = VECINOS_J[q]!, ni = ki + di, nj = kj + dj;
       if (ni < 0 || nj < 0 || ni >= w || nj >= w) continue;
       const v = nj * w + ni;
-      if (cerrada[v] === vez || suelo(v) === SUELO.noSePisa) continue;
+      // la celda (i, j) de la ventana es la (i + i0, j + i0) de la rejilla
+      if (cerrada[v] === vez || suelos[(nj + i0) * r.n + ni + i0] === SUELO.noSePisa) continue;
       // en diagonal, sin cortar la esquina de lo que no se pisa
-      if (di && dj && (suelo(kj * w + ni) === SUELO.noSePisa || suelo(nj * w + ki) === SUELO.noSePisa)) continue;
-      const nuevo = g[k]! + (di && dj ? Math.SQRT2 : 1);
+      if (di && dj && (suelos[(kj + i0) * r.n + ni + i0] === SUELO.noSePisa || suelos[(nj + i0) * r.n + ki + i0] === SUELO.noSePisa)) continue;
+      const nuevo = gk + (di && dj ? Math.SQRT2 : 1);
       if (visto[v] === vez && nuevo >= g[v]!) continue;
-      [g[v], visto[v]] = [nuevo, vez];
+      g[v] = nuevo;
+      visto[v] = vez;
       padre[v] = k;
-      abiertos.meter(v, nuevo + h(v));
+      abiertos.meter(v, nuevo + h(ni, nj));
     }
   }
   if (visto[fin] !== vez) return null;

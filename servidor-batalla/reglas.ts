@@ -11,7 +11,7 @@ import { buscarCamino, enRecta } from './camino';
 import { moverHombres, RADIO_A_PIE, RADIO_MONTADO, type Hombre } from './hombres';
 import { pensarIa } from './ia';
 import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
-import { sacar, solidosDe, type Solidos } from './solidos';
+import { celdasLibres, libre, sacar, solidosDe, type Solidos } from './solidos';
 
 export interface PorTipo {
   perforante: number;
@@ -666,7 +666,16 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
 /** Lo que pide `sitiosDe` de un bloque. */
 const deSitios = (b: Bloque) => ({ id: b.id, tropaId: b.tropa.id, formacion: b.formacion, soldados: b.soldados, columnas: b.columnas, frente: frente(b), fondo: fondo(b) });
 /** Los sitios de `b` en el campo: adonde va cada uno de sus hombres. */
-const sitiosEnElCampo = (b: Bloque): P[] => sitiosDe(deSitios(b)).map((s) => enElCampo(b, s));
+const sitiosEnElCampo = (b: Bloque): P[] => susSitios(b).map((s) => enElCampo(b, s));
+/** Los sitios de `b` en su formación (`sitiosDe`), guardados mientras no cambie nada de lo que los da: se piden en cada paso. */
+const sitiosGuardados = new WeakMap<Bloque, { clave: string; sitios: ReturnType<typeof sitiosDe> }>();
+function susSitios(b: Bloque): ReturnType<typeof sitiosDe> {
+  const d = deSitios(b), clave = `${d.tropaId} ${d.formacion} ${d.soldados} ${d.columnas} ${d.frente} ${d.fondo}`, g = sitiosGuardados.get(b);
+  if (g?.clave === clave) return g.sitios;
+  const sitios = sitiosDe(d);
+  sitiosGuardados.set(b, { clave, sitios });
+  return sitios;
+}
 /** Dónde están los hombres de `b`: los suyos o, si aún no se han movido, sus sitios. */
 const hombresDe = (b: Bloque): P[] => b.hombres ?? sitiosEnElCampo(b);
 
@@ -700,7 +709,9 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   if (r.length > RASTRO) r.shift();
   // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
   const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b);
-  b.rezago = moverHombres(b.hombres!, destinos, r, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui), recta: (p, q) => !batalla.noSePisa || enRecta(batalla.noSePisa, p, q) });
+  b.rezago = moverHombres(b.hombres!, destinos, r, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui), recta: (p, q) => !batalla.noSePisa || enRecta(batalla.noSePisa, p, q),
+    libre: (x0, y0, x1, y1) => libre(s, x0, y0, x1, y1) && (!batalla.noSePisa || celdasLibres(batalla.noSePisa, x0, y0, x1, y1)),
+  });
 }
 
 /** Caen `n` hombres de `b` (§5.1, antes de restarlos de sus soldados): por el tiro de `autor`, al azar (con semilla); en el cuerpo a cuerpo, los de
@@ -709,7 +720,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
 function quitarHombres(batalla: Batalla, b: Bloque, n: number, autor: Bloque): void {
   const h = b.hombres;
   if (!h || h.length !== b.soldados) return;
-  const azar = azarDe(`${b.id}-${batalla.t}`), filas = sitiosDe(deSitios(b)).map((s) => s.fila);
+  const azar = azarDe(`${b.id}-${batalla.t}`), filas = susSitios(b).map((s) => s.fila);
   const clave = autor.blanco === b.id ? h.map(() => azar()) : h.map((p, i) => filas[i]! * 1e4 + Math.hypot(p.x - autor.x, p.y - autor.y));
   const caen = h.map((_, i) => i).sort((i, j) => clave[i]! - clave[j]!).slice(0, n).sort((i, j) => j - i);
   for (const k of caen) {

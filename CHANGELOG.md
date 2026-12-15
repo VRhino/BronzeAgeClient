@@ -19,7 +19,9 @@ si lo ve y el ancla iría recta; si no, el rastro del ancla; pillado tras un mur
 `reglas.ts`: fuera `porElPaso`, `anchoLibre` y `estrecho`; el ancla frena por el rezago (percentil 95 de lo que les falta a sus hombres hasta
 adonde van); las bajas eligen hombre; `enCirculo` por hombres. Red: `BloqueVisto.desvios` (los hombres a más de 25 cm de su sitio, en dm);
 `Tropa` sigue al servidor (fuera su `repartir`). El corral de la aldea, por su cerca redonda (era su caja). Carga 15 contra 15 (900 hombres):
-el paso medio, de 1,0 a 2,1 ms.
+el paso medio, de 1,0 a 1,47 ms (p95 de 3,0 a 2,7): una escuadra en campo abierto (o un hombre solo, nada entre él y su sitio) va derecha sin mirar
+sólidos (`libre`, `celdasLibres`), el empuje para tras una vuelta sin nadie que se toque, los sitios de la formación se guardan mientras no
+cambie, y el A* sin arrays ni funciones de más por celda.
 
 ## [0.269.0] — 2026-12-15 · Mantenimiento del servidor: aviso y vuelta sola
 

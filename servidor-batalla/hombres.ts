@@ -1,6 +1,6 @@
 // El movimiento de cada hombre de una escuadra (docs/Batallas_Por_Individuos.md §5.1): persigue su sitio, rodea los sólidos siguiendo el rastro
 // del ancla, se aparta de sus compañeros y nunca entra en un sólido. Puro: sin estado, el que llama guarda los hombres y el rastro.
-import { choca, despejado, sacar, type Solidos } from './solidos';
+import { choca, despejado, libre, sacar, type Solidos } from './solidos';
 
 interface P {
   x: number;
@@ -21,6 +21,8 @@ const ALCANCE = 1.25;
 /** El paso máximo antes de mirar si chocó (m), para no atravesar un tramo de empalizada. */
 const TROZO = 0.4;
 const VUELTAS_SEPARACION = 3;
+/** Lo que se mira de más alrededor de una escuadra para saber si está en campo abierto (m). */
+const MARGEN = 2;
 
 /** Mueve `p` hasta `d` metros hacia `a` en trozos de ≤ TROZO; en cada uno, si choca, se desliza por x o por y. */
 function andar(s: Solidos, p: P, a: P, d: number, radio: number): void {
@@ -59,12 +61,36 @@ function metaDe(s: Solidos, h: P, sitio: P, rastro: P[], radio: number, rodeo?: 
  * `rastro` son las posiciones recientes del ancla, de la más vieja a la más nueva (la última es donde está ahora).
  * Separación O(n²) por parejas de la misma escuadra: con ≤ ~100 hombres (~5000 parejas) cuesta menos que armar un índice cada paso.
  * shortcut: el empuje entre compañeros no es exacto en filas muy apretadas (3 vueltas), cuando haga falta más, subir VUELTAS_SEPARACION. */
-export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; recta?: (a: P, b: P) => boolean }): number {
+export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; recta?: (a: P, b: P) => boolean; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean }): number {
   const { radio, dt } = o, vmax = o.velocidad < 0.05 ? ANDAR : o.velocidad * ALCANCE, n = hombres.length, falta: number[] = [];
+  // en campo abierto (nada sólido entre todos ellos y sus sitios) cada uno va derecho a su sitio: lo mismo que abajo sin mirar sólidos, que es lo que
+  // más cuesta (casi todas las escuadras, casi siempre)
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const ps of [hombres, destinos]) for (const p of ps) {
+    if (p.x < x0) x0 = p.x;
+    if (p.x > x1) x1 = p.x;
+    if (p.y < y0) y0 = p.y;
+    if (p.y > y1) y1 = p.y;
+  }
+  // con MARGEN de más: el empuje entre compañeros que se queda dentro tampoco mira sólidos
+  const estaLibre = o.libre ?? ((a, b, c, d) => libre(s, a, b, c, d));
+  const abierto = estaLibre(x0 - radio - MARGEN, y0 - radio - MARGEN, x1 + radio + MARGEN, y1 + radio + MARGEN);
+  x0 -= MARGEN;
+  y0 -= MARGEN;
+  x1 += MARGEN;
+  y1 += MARGEN;
   for (let i = 0; i < n; i++) {
     const h = hombres[i]!, d = destinos[i]!;
     // ya en su sitio: llegó andando, así que no está en ningún sólido (el que llama los pone fuera al crearlos)
     if (Math.abs(h.x - d.x) + Math.abs(h.y - d.y) < 1e-6) { falta.push(0); continue; }
+    // él solo en campo abierto (nada entre él y su sitio), igual
+    if (abierto || estaLibre(Math.min(h.x, d.x) - radio, Math.min(h.y, d.y) - radio, Math.max(h.x, d.x) + radio, Math.max(h.y, d.y) + radio)) {
+      const l = Math.hypot(d.x - h.x, d.y - h.y), f = Math.min(1, (vmax * dt) / l);
+      falta.push(l);
+      h.x += (d.x - h.x) * f;
+      h.y += (d.y - h.y) * f;
+      continue;
+    }
     const dentro = sacar(s, h, radio);
     h.x = dentro.x;
     h.y = dentro.y;
@@ -73,16 +99,20 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
     falta.push(m.falta);
   }
   const minimo = 2 * radio;
-  for (let v = 0; v < VUELTAS_SEPARACION; v++) {
+  for (let v = 0, junto = true; v < VUELTAS_SEPARACION && junto; v++) {
+    // una vuelta sin nadie que se toque no cambia nada: las siguientes tampoco
+    junto = false;
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
       // sin Math.hypot para los que no se tocan (casi todos): es lento y aquí se llama ~40 000 veces por paso en un 15 contra 15
       const a = hombres[i]!, b = hombres[j]!, dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
       if (d2 >= minimo * minimo) continue;
+      junto = true;
       const d = Math.sqrt(d2);
       // dos hombres en el mismo punto se apartan por x
       const ex = d > 1e-6 ? dx / d : 1, ey = d > 1e-6 ? dy / d : 0, m = (minimo - d) / 2;
-      if (!choca(s, { x: a.x - ex * m, y: a.y - ey * m }, radio)) { a.x -= ex * m; a.y -= ey * m; }
-      if (!choca(s, { x: b.x + ex * m, y: b.y + ey * m }, radio)) { b.x += ex * m; b.y += ey * m; }
+      const ax = a.x - ex * m, ay = a.y - ey * m, bx = b.x + ex * m, by = b.y + ey * m;
+      if ((abierto && ax >= x0 && ax <= x1 && ay >= y0 && ay <= y1) || !choca(s, { x: ax, y: ay }, radio)) { a.x = ax; a.y = ay; }
+      if ((abierto && bx >= x0 && bx <= x1 && by >= y0 && by <= y1) || !choca(s, { x: bx, y: by }, radio)) { b.x = bx; b.y = by; }
     }
   }
   falta.sort((a, b) => a - b);

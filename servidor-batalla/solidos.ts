@@ -90,6 +90,23 @@ function enCubos(s: Solidos, x0: number, y0: number, x1: number, y1: number, a: 
   return false;
 }
 
+/** ¿Ninguna celda de `r` que no se pisa en el rectángulo (x0,y0)–(x1,y1)? */
+export function celdasLibres(r: Rejilla, x0: number, y0: number, x1: number, y1: number): boolean {
+  const o = r.lado / 2, i0 = Math.max(0, Math.floor((x0 + o) / r.celda)), i1 = Math.min(r.n - 1, Math.floor((x1 + o) / r.celda));
+  const j0 = Math.max(0, Math.floor((y0 + o) / r.celda)), j1 = Math.min(r.n - 1, Math.floor((y1 + o) / r.celda));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (r.celdas[j * r.n + i] === SUELO.noSePisa) return false;
+  return true;
+}
+
+/** ¿Nada sólido en el rectángulo (x0,y0)–(x1,y1)? Sus cubos vacíos (un cubo tiene todo lo que lo toca) y sin agua ni acantilado. */
+export function libre(s: Solidos, x0: number, y0: number, x1: number, y1: number): boolean {
+  const { celda, n, medio: o, ini } = s.cubos;
+  const i0 = Math.min(n - 1, Math.max(0, Math.floor((x0 + o) / celda))), i1 = Math.min(n - 1, Math.max(0, Math.floor((x1 + o) / celda)));
+  const j0 = Math.min(n - 1, Math.max(0, Math.floor((y0 + o) / celda))), j1 = Math.min(n - 1, Math.max(0, Math.floor((y1 + o) / celda)));
+  for (let j = j0; j <= j1; j++) if (ini[j * n + i0]! !== ini[j * n + i1 + 1]!) return false;
+  return !s.rejilla || celdasLibres(s.rejilla, x0, y0, x1, y1);
+}
+
 /** ¿Un hombre de radio `radio` en `p` toca algún sólido? */
 export function choca(s: Solidos, p: P, radio: number): boolean {
   if (s.rejilla && aguaCerca(s.rejilla, p, radio)) return true;

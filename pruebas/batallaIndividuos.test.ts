@@ -60,6 +60,20 @@ describe('el movimiento por hombre', () => {
     }
   });
 
+  test('el ancla espera a los que se quedan atrás (a un cuarto de su paso, sin pararse) y vuelve a su paso cuando la alcanzan', () => {
+    const b = milicia('m', 0, 0, 0, { orden: { mover: { x: 200, y: 0 } } }), bt = campo(b), anda = () => { const x = b.x; paso(bt); return b.x - x; };
+    anda();
+    const suelto = anda();
+    for (const h of b.hombres!) h.x -= 10;
+    anda();
+    const frenado = anda();
+    expect(frenado / suelto).toBeGreaterThan(0.2);
+    expect(frenado / suelto).toBeLessThan(0.3);
+    let k = 0;
+    while (anda() < suelto * 0.99) k++;
+    expect(k, 'pasos hasta volver a su paso').toBeLessThan(40);
+  });
+
   test('dos escuadras aliadas que se cruzan llegan las dos', () => {
     const a = milicia('a', -30, 0, 0, { orden: { mover: { x: 30, y: 0 } } }), c = milicia('c', 0, -30, Math.PI / 2, { orden: { mover: { x: 0, y: 30 } } }), bt = campo(a, c);
     for (let k = 0; k < 400 && ('mover' in a.orden || 'mover' in c.orden); k++) paso(bt);
