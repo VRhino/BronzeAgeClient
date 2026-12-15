@@ -3,16 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.268.23] — 2026-12-15 · Batallas: la escala de Conquest
+## [0.268.23] — 2026-12-15 · Batallas: soldados a la escala de Conquest y calles del ancho de una línea
 
 Novedades:
-- La aldea de las batallas tiene ahora el mismo tamaño que la vista del pueblo: casas, chozas, cercas y empalizadas guardan proporción con los soldados.
 - Los soldados forman a la distancia de siempre en Conquest: la línea algo más abierta, el muro de escudos bien apretado y la cuña y la dispersa algo más juntas.
+- En la aldea de las batallas, cada calle es tan ancha como una línea de milicia de lanceros, y todo el pueblo crece con ella.
+- Chozas, cercas y empalizadas tienen la altura de siempre, a la medida de los soldados: el pueblo se ensancha sin volverse gigante.
 
-`src/batalla/campo/aldea.ts`: `ANCHO_DE_CALLE` = una celda a 3 m por ul (`CIUDAD3D.metrosPorUl`, la de Conquest), 9 m; antes, el frente de la milicia
-en línea (11,7 m, 3,9 m por ul). La puerta del campamento, para el servidor, de 1,5 celdas (13,5 m): con 9 m, en diagonal la rejilla de 4 m la
-cerraba. `servidor-batalla/reglas.ts` (`FORMACIONES`) y `src/batalla/formasDeTropa.ts`: las separaciones de los `.asset` de Conquest (línea
-1,05 × 1,05, muro 0,65 × 0,65, cuña 1,1 × 1,1, dispersa 2,0 × 2,0, la milicia en línea 1,05); el reposo, sin tocar. Pruebas con las cifras nuevas.
+`src/batalla/campo/aldea.ts`: `ANCHO_DE_CALLE`, el frente de la milicia en línea con su forma propia, ahora a 1,05 m: 13,65 m, 4,55 m por ul
+(antes 11,7 m, 3,9). La planta crece con la celda; las alturas que se dibujan, no: `ALTO_POR_UL` = 3 (`CIUDAD3D.metrosPorUl`), en
+`pintarAldea` (`src/batalla/vistaCampo.ts`). La vista 3D del pueblo, sin tocar. `servidor-batalla/reglas.ts` (`FORMACIONES`) y
+`src/batalla/formasDeTropa.ts`: las separaciones de los `.asset` de Conquest (línea 1,05 × 1,05, muro 0,65 × 0,65, cuña 1,1 × 1,1, dispersa
+2,0 × 2,0, la milicia en línea 1,05); el reposo, sin tocar. Pruebas con las cifras nuevas.
 
 ## [0.268.22] — 2026-12-15 · Batalla: quien se une antes de empezar entra junto a los suyos
 
