@@ -50,9 +50,22 @@ export function centroDe(bloques: BloqueVisto[], ids: Iterable<string>): Punto |
 }
 
 /** Las líneas de «Espacio»: por cada escuadra con ruta (la manda el servidor, solo de las de tu bando), los tramos de donde está a su primer punto y
- * de cada punto al siguiente; `fin`, el último, que acaba en flecha. */
-export function tramosDeRuta(bloques: BloqueVisto[]): { desde: Punto; hasta: Punto; fin: boolean }[] {
-  return bloques.filter(viva).flatMap((b) => b.ruta.map((hasta, i) => ({ desde: i ? b.ruta[i - 1]! : b, hasta, fin: i === b.ruta.length - 1 })));
+ * de cada punto al siguiente; `fin`, el último, que acaba en flecha; `id`, de qué escuadra es. */
+export function tramosDeRuta(bloques: BloqueVisto[]): { id: string; desde: Punto; hasta: Punto; fin: boolean }[] {
+  return bloques.filter(viva).flatMap((b) => b.ruta.map((hasta, i) => ({ id: b.id, desde: i ? b.ruta[i - 1]! : b, hasta, fin: i === b.ruta.length - 1 })));
+}
+
+/** Dónde acaba un tramo que llega a una huella (la formación en su destino, o el enemigo al que va), `hueco` metros antes de su borde, para
+ * que la flecha no pise a sus hombres: la huella, un rectángulo de `frente` × `fondo` mirando a `rumbo` con centro en `hasta`. Null si no queda
+ * tramo (ya está al borde). */
+export function antesDeLaHuella(desde: Punto, hasta: Punto, huella: { rumbo: number; frente: number; fondo: number }, hueco = 1): Punto | null {
+  const dx = hasta.x - desde.x, dy = hasta.y - desde.y, l = Math.hypot(dx, dy);
+  if (l < 0.01) return null;
+  const ux = dx / l, uy = dy / l, c = Math.cos(huella.rumbo), s = Math.sin(huella.rumbo);
+  // de su centro al borde, por donde llega el tramo
+  const borde = Math.min(Math.abs(ux * c + uy * s) > 1e-9 ? huella.fondo / 2 / Math.abs(ux * c + uy * s) : Infinity, Math.abs(-ux * s + uy * c) > 1e-9 ? huella.frente / 2 / Math.abs(-ux * s + uy * c) : Infinity);
+  const queda = l - borde - hueco;
+  return queda < 0.5 ? null : { x: desde.x + ux * queda, y: desde.y + uy * queda };
 }
 
 /** Un tramo como banda en el suelo de `ancho` metros, en triángulos (x, y de cada vértice, seguidos); con `punta`, la banda se corta antes de

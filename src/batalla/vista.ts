@@ -21,7 +21,7 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { bandaConFlecha, centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
+import { antesDeLaHuella, bandaConFlecha, centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
@@ -405,17 +405,23 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   function pintarDestinos(bloques: BloqueVisto[]): void {
     const lineas = tramosDeRuta(bloques).slice(0, MAX_LINEAS);
     lineasDestino.visible = espacio && lineas.length > 0;
-    // shortcut: con los hombres de frente de ahora, que son los de la orden en curso; los de una orden en cola (Mayús), si los cambia, no se ven
-    ponerAnillos(anillosDeDestino, !lineasDestino.visible ? [] : bloques.filter((b) => b.sitioFinal && b.ruta.length && viva(b)).flatMap((b) => {
+    /** Hacia dónde mirará al llegar la que va a un sitio: la de la orden o, sin ella, hacia donde andaba. */
+    const rumboFinal = (b: BloqueVisto) => {
       const fin = b.ruta.at(-1)!, antes = b.ruta.at(-2) ?? b;
-      // sin rumbo en la orden, queda mirando hacia donde andaba
-      const rumbo = b.sitioFinal!.rumbo ?? (fin.x === antes.x && fin.y === antes.y ? b.rumbo : Math.atan2(fin.y - antes.y, fin.x - antes.x));
-      return hombresEn(b, { ...fin, rumbo });
-    }));
+      return b.sitioFinal!.rumbo ?? (fin.x === antes.x && fin.y === antes.y ? b.rumbo : Math.atan2(fin.y - antes.y, fin.x - antes.x));
+    };
+    // shortcut: con los hombres de frente de ahora, que son los de la orden en curso; los de una orden en cola (Mayús), si los cambia, no se ven
+    ponerAnillos(anillosDeDestino, !lineasDestino.visible ? [] : bloques.filter((b) => b.sitioFinal && b.ruta.length && viva(b)).flatMap((b) => hombresEn(b, { ...b.ruta.at(-1)!, rumbo: rumboFinal(b) })));
     if (!lineasDestino.visible) return;
     const pos = lineasDestino.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const porId = new Map(bloques.map((b) => [b.id, b]));
     let i = 0;
-    for (const { desde, hasta, fin } of lineas) {
+    for (const { id, desde, hasta: h, fin } of lineas) {
+      // el último tramo acaba antes de la huella de destino: la formación que quedará allí o el enemigo al que va (el que está en ese punto)
+      const b = porId.get(id)!, enemigo = fin && !b.sitioFinal ? bloques.find((e) => e.lado !== b.lado && viva(e) && Math.hypot(e.x - h.x, e.y - h.y) < 3) : undefined;
+      const huella = !fin ? null : b.sitioFinal ? { rumbo: rumboFinal(b), frente: b.frente, fondo: b.fondo } : enemigo ?? null;
+      const hasta = huella ? antesDeLaHuella(desde, h, huella) : h;
+      if (!hasta) continue;
       const xy = bandaConFlecha(desde, hasta, fin);
       for (let k = 0; k < xy.length; k += 2) pos.setXYZ(i++, xy[k]!, alturaDelCampo(campo, xy[k]!, xy[k + 1]!) + 0.3, xy[k + 1]!);
     }
