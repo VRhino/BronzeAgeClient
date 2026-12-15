@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.5] — 2026-12-15 · Batallas: la caballería forma abierta y las escuadras anchas buscan los pasos anchos
+
+Novedades:
+- Los jinetes forman más separados, con sitio para sus caballos, sin que los caballos se vean más pequeños.
+- Una escuadra ancha prefiere pasar por un hueco ancho si no le alarga mucho el camino; las pequeñas siguen por el atajo.
+
+`reglas.ts`: `colocacion` ensancha a 1,7 m (lateral y entre filas, `SEPARACION_MONTADA`) la de toda tropa con `velocidad >= 60`; llega al navegador por
+`frente`, `fondo` y `pieza`, con las que coloca (`sitiosDe`, el trazo), sin tocar la escala del modelo. `camino.ts`: `buscarCamino` toma el `ancho` (el
+frente del bloque, solo desde `paso`; los carros y los hombres siguen sin él) y encarece los pasos por celdas con menos holgura que su mitad (hasta 3 m),
+con la distancia al obstáculo calculada una vez por rejilla (`holguraDe`, dos pasadas). `PENA_ESTRECHO` (2) marcado como shortcut. Prueba nueva:
+`pruebas/batallaCaminoAncho.test.ts`.
+
 ## [0.269.4] — 2026-12-15 · Batallas: la huida rodea con su escuadra
 
 Novedades:

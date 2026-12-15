@@ -278,14 +278,14 @@ export function pisable(batalla: Batalla, p: P): boolean {
 // a un enemigo que se mueve, a 300 m o más, costaba 10 ms por paso en un 15 contra 15 (cada búsqueda larga, ~10 ms)
 const REBUSCA = 8, REBUSCA_LEJOS = 0.1;
 /** Adónde apunta ahora `q` (un bloque o un carro) camino de `destino`: al siguiente punto de su camino, o al destino si lo ve en línea recta. El
- * camino se busca al cambiar de destino (más de `REBUSCA` m, o de la décima parte de lo que le falta); si se ve en línea recta, sin buscar. */
+ * camino (con el frente `ancho` de un bloque, por los huecos anchos) se busca al cambiar de destino (más de `REBUSCA` m, o de la décima parte de lo que le falta); si se ve en línea recta, sin buscar. */
 // shortcut: un destino que se mueve poco (un enemigo al que se persigue) no se rebusca hasta que se aleja eso; si da vueltas raras persiguiendo, rebuscar cada pocos segundos
-function haciaPorCamino(batalla: Batalla, q: { x: number; y: number; ruta?: Ruta }, destino: P): P {
+function haciaPorCamino(batalla: Batalla, q: { x: number; y: number; ruta?: Ruta }, destino: P, ancho?: number): P {
   const r = batalla.noSePisa;
   if (!r) return destino;
   if (q.ruta) q.ruta.nuevo = false;
   if (!q.ruta || Math.hypot(q.ruta.hacia.x - destino.x, q.ruta.hacia.y - destino.y) > Math.max(REBUSCA, REBUSCA_LEJOS * Math.hypot(destino.x - q.x, destino.y - q.y))) {
-    const camino = enRecta(r, q, destino) ? [] : (buscarCamino(r, q, destino, batalla.jugable / 2 + 2 * r.celda) ?? []);
+    const camino = enRecta(r, q, destino) ? [] : (buscarCamino(r, q, destino, batalla.jugable / 2 + 2 * r.celda, ancho) ?? []);
     q.ruta = { hacia: { x: destino.x, y: destino.y }, puntos: camino.slice(0, -1), nuevo: true };
   }
   const ps = q.ruta.puntos;
@@ -356,7 +356,20 @@ const FORMACIONES = {
 const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
 /** Cómo se colocan los hombres: la forma propia de la tropa si la tiene (`src/batalla/formasDeTropa.ts`, la misma que pinta el navegador), si no la de su
  * formación. Los efectos (velocidad, bloqueo, tiro…) son siempre los de la formación. */
-const colocacion = (tropaId: string, formacion: string) => formaDe(tropaId, formacion) ?? forma(formacion);
+const colocacion = (tropaId: string, formacion: string, montada = false) => {
+  const f = formaDe(tropaId, formacion) ?? forma(formacion);
+  return montada && (f.lateral < SEPARACION_MONTADA || f.filas < SEPARACION_MONTADA) ? ensanchada(f) : f;
+};
+/** Lo que pide el radio de un jinete (2 × 0,8 m, `RADIO_MONTADO`) y un poco más (Víctor, 2026-12-15): una montada forma así de abierta en toda formación,
+ * sin encoger el modelo del caballo. Va en lo que se manda al cliente (`frente`, `fondo`, `pieza`): él coloca con eso. */
+const SEPARACION_MONTADA = 1.7;
+const ensanchadas = new WeakMap<object, { lateral: number; filas: number }>();
+const ensanchada = <T extends { lateral: number; filas: number }>(f: T): T => {
+  let e = ensanchadas.get(f) as T | undefined;
+  if (!e) ensanchadas.set(f, (e = { ...f, lateral: Math.max(f.lateral, SEPARACION_MONTADA), filas: Math.max(f.filas, SEPARACION_MONTADA) }));
+  return e;
+};
+const esMontada = (t: Tropa) => t.velocidad >= VELOCIDAD_CABALLERIA;
 export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
 /** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
 export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
@@ -364,8 +377,8 @@ export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
 
 // ─────────────────────────── geometría ───────────────────────────
 
-export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion).lateral;
-export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion).filas;
+export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion, esMontada(b.tropa)).lateral;
+export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion, esMontada(b.tropa)).filas;
 
 // distancia, esquinas y separa se llaman miles de veces por paso: sin funciones dentro ni arrays de paso (prueba de carga 15 contra 15, 2026-12-14)
 function esquinas(b: Bloque): P[] {
@@ -610,7 +623,7 @@ export const trazoValido = (a: { rumbo?: number; frente?: number }) =>
 
 /** La escuadra tal como la coloca `src/batalla/trazo.ts`. */
 export function pieza(b: Bloque): Pieza {
-  const { lateral, filas } = colocacion(b.tropa.id, b.formacion);
+  const { lateral, filas } = colocacion(b.tropa.id, b.formacion, esMontada(b.tropa));
   return { id: b.id, x: b.x, y: b.y, soldados: b.soldados, lateral, filas, tiro: esDeTiro(b.tropa) };
 }
 
@@ -794,7 +807,7 @@ export const freno = (b: Bloque) => Math.min(1, Math.max(0.25, 1 - ((b.rezago ??
  * llegó o si no hay camino (se para ante lo que no se pisa: su centro no entra). Corriendo, apunta lo corrido. */
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
   if (Math.hypot(destino.x - b.x, destino.y - b.y) < 0.01) return true;
-  const meta = haciaPorCamino(batalla, b, destino), dx = meta.x - b.x, dy = meta.y - b.y, d = Math.hypot(dx, dy) || 0.01;
+  const meta = haciaPorCamino(batalla, b, destino, frente(b)), dx = meta.x - b.x, dy = meta.y - b.y, d = Math.hypot(dx, dy) || 0.01;
   const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
   let delta = Math.atan2(dy, dx) - b.rumbo;
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
