@@ -498,8 +498,8 @@ planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue
   trazado va aparte: la calle es espacio de batalla y una celda (3 ul) mide el frente de una escuadra de milicia de lanceros en línea, 13 de
   frente a 1,05 m, **13,65 m: 4,55 m por ul**. Con ella crece todo el trazado (calles, casas, cercas, campamentos), también en alto; la
   aldea ocupa unos 137 × 109 m. La vista del pueblo y de la plaza va a la misma escala (`CIUDAD3D.metrosPorUl`).
-- **Lo que no se pisa.** Las casas y el almacén. La cerca de las granjas. El corral, entero: su portillo de la maqueta (0,4 ul, 1,8 m) es
-  más estrecho que los 3 m que deja abiertos la rejilla de 1 m. Las calles quedan libres.
+- **Lo que no se pisa.** Las casas y el almacén. La cerca de las granjas. El corral, por su cerca redonda (24 tramos), cerrada: su portillo de la
+  maqueta (0,4 ul, 1,8 m) es más estrecho que los 3 m que deja abiertos la rejilla de 1 m. Las calles quedan libres.
 - **La granja del centro.** Lleva la bandera neutral. Su cerca queda solo en las cuatro esquinas, con una abertura del ancho de una calle
   en cada frente, y sin choza ni almiar.
 - **Los campamentos.** Fuera de la aldea, delante de la placa de cada bando, va un recinto de 5 × 5 celdas con la empalizada de la vista

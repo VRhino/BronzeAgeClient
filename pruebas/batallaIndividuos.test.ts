@@ -11,7 +11,7 @@ import { CELDA_CAMINO } from '../servidor-batalla/campoAparte';
 import { enRecta } from '../servidor-batalla/camino';
 import { RADIO_A_PIE } from '../servidor-batalla/hombres';
 import { fondo, frente, paso, type Bandera, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
-import { choca, solidosDe } from '../servidor-batalla/solidos';
+import { choca, despejado, solidosDe } from '../servidor-batalla/solidos';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = { id: 'milicia_lanceros', nombre: 'Milicia de lanceros', velocidad: 30, tier: 2, poderBase: 2, combate: { vida: 800, dano: { ...cero, perforante: 64 }, penetracion: cero, defensa: cero, alivio: cero, bloqueo: 0, cadencia: 1.5, alcance: 2 } };
@@ -112,4 +112,17 @@ test('la línea recta no se cuela por la esquina de una celda que no se pisa', (
   r.celdas[5 * 10 + 5] = 0;
   [r.celdas[4 * 10 + 5], r.celdas[5 * 10 + 4]] = [1, 1];
   expect(enRecta(r, { x: -0.5, y: -0.5 }, { x: 0.5, y: 0.5 })).toBe(false);
+});
+
+// la mesa, aldea de trigo nivel 1: el corral era su caja, y la media línea de la milicia que pasaba junto a él se quedaba apiñada en la
+// hierba, fuera de su cerca redonda, porque sus sitios caían en las esquinas de la caja
+test('el corral de la aldea es su cerca redonda: no se cruza, pero junto a ella (donde estaban las esquinas de su caja) se pisa', () => {
+  const trigo1 = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 1, recurso: 'trigo', cultivo: 'trigo' });
+  const spawns = { atacante: { x: 275, y: 0 }, defensor: { x: -275, y: 0 }, eje: { x: 1, y: 0 }, puntos: [], giro: 0, distancia: 275, radio: 25 };
+  const t = trazadoDeAldea(trigo1, spawns as never)!, s = solidosDe(t, { lado: 1200, celda: 4, n: 300, celdas: new Uint8Array(300 * 300) });
+  // el corral de la planta (aldea-1.json): en (15, −1,5) ul, de 12 × 9; a 4,55 m por ul, radio (9 − 0,3) / 2 ul
+  const k = 13.65 / 3, c = { x: 15 * k, y: -1.5 * k }, r = 4.35 * k;
+  expect(choca(s, { x: c.x + r * 0.85, y: c.y + r * 0.85 }, RADIO_A_PIE), 'en la esquina de la caja, fuera del círculo').toBe(false);
+  expect(choca(s, { x: c.x + r, y: c.y }, RADIO_A_PIE), 'sobre la cerca').toBe(true);
+  expect(despejado(s, { x: c.x + r + 5, y: c.y }, c, RADIO_A_PIE), 'de fuera adentro').toBe(false);
 });
