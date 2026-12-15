@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.268.20] — 2026-12-15 · Pueblos: el final de cada calle y camino, despejado
+
+Novedades:
+- En los pueblos y aldeas, el final de cada calle y de cada camino queda despejado: ya no acaban contra un huerto, un redil, un almiar o unos árboles. Se ve igual al entrar en el pueblo y en sus batallas.
+
+`estado.ts`: la red de calles se calcula antes del relleno, y las dos celdas que siguen a cada final (`forma` 'final') quedan fuera del relleno
+(también los árboles del campo). Lo que aún corta algún final es el corral de la planta del motor, que no se toca aquí.
+
 ## [0.268.19] — 2026-12-15 · Batalla: círculos de destino en verde y codos redondeados
 
 Novedades:
