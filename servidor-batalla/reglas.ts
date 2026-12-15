@@ -499,14 +499,9 @@ export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
   return mejor;
 }
 
-/** El daño medio de `dt` segundos de tiro de `a` a `b`: aciertos (`aciertoDeTiro`) por el golpe de cada uno (`golpeDeTiro`). */
-export function danoDeTiro(a: Bloque, b: Bloque, dt: number): number {
-  return ((a.soldados * dt) / a.tropa.combate.cadencia) * aciertoDeTiro(a, b) * golpeDeTiro(a, b, ladoTocado(b, a));
-}
-
 /** La parte de los disparos de `a` que da en un hombre de `b`: por precisión, por distancia (1 hasta la mitad del alcance, 0,5 en el máximo)
  * y por la formación de `b`. */
-function aciertoDeTiro(a: Bloque, b: Bloque): number {
+export function aciertoDeTiro(a: Bloque, b: Bloque): number {
   const c = a.tropa.combate, d = distancia(a, b);
   const porDistancia = d <= c.alcance / 2 ? 1 : 1 - 0.5 * ((d - c.alcance / 2) / (c.alcance / 2));
   return ((c.precision ?? 0) / 100) * porDistancia * forma(b.formacion).tiro;
@@ -523,7 +518,7 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, dt: number): void {
   if (!hs?.length || !objetivo?.length) return;
   const n = (a.recarga ?? 0) + (a.soldados * dt) / a.tropa.combate.cadencia, k = Math.floor(n);
   a.recarga = n - k;
-  const tiro = tiroDe(a.tropa.id), alto = tiro.forma === 'alto', azar = azarDe(`${a.id}-tiro-${batalla.t}`), p = aciertoDeTiro(a, b);
+  const tiro = tiroDe(a.tropa.id), alto = tiro.forma === 'alto', azar = azarDe(`${a.id}-tiro-${batalla.t}`), p = aciertoDeTiro(a, b), dano = golpeDeTiro(a, b, ladoTocado(b, a));
   for (let q = 0; q < k; q++) {
     const i = (a.turno ?? 0) % hs.length, desde = hs[i]!, j = Math.floor(azar() * objetivo.length), h = objetivo[j]!;
     a.turno = i + 1;
@@ -536,7 +531,7 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, dt: number): void {
     const paro = !alto && batalla.solidos ? tope(batalla.solidos, desde, hasta) : null;
     if (paro) [hasta, hombre] = [paro, null];
     const vuela = (Math.hypot(hasta.x - desde.x, hasta.y - desde.y) / tiro.velocidad) * (alto ? ARCO_ALTO : 1);
-    (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano: golpeDeTiro(a, b, ladoTocado(b, a)), llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto });
+    (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano, llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto });
     a.disparos!.push({ i, x: hasta.x, y: hasta.y, vuela, acierta: !!hombre });
   }
 }

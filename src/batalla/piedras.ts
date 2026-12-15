@@ -3,12 +3,12 @@
 // que crece y se apaga. El daño lo cuenta el servidor al llegar.
 import * as THREE from 'three';
 
-/** Lo que vuela a la vez como mucho (con dos bloques de 20 honderos, unas 30): si se llena, la más vieja se recicla. */
-const MAX_PIEDRAS = 256;
-const MAX_POLVO = 128;
+/** Lo que vuela a la vez como mucho (un 15 contra 15 de tiradores llega a unos 900): si se llena, lo más viejo se recicla. */
+const MAX_PIEDRAS = 1024;
+const MAX_POLVO = 512;
 /** Altura del arco por metro de tiro: tenso y por alto. */
 const ARCO = 0.18;
-const ARCO_ALTO = 0.45;
+const ARCO_ALTURA_ALTO = 0.45;
 /** Lo que dura el polvo (s) y su tamaño máximo (m). */
 const POLVO_S = 0.7;
 const POLVO_M = 1.4;
@@ -37,10 +37,12 @@ export class Piedras {
     }
   }
 
-  /** Un proyectil de `desde` a `hasta` (en la escena: x, altura, y del campo) en `dura` s, por alto o tenso; con `polvo`, el que falla. */
+  /** Un proyectil de `desde` a `hasta` (en la escena: x, altura, y del campo) que llega en `dura` s, por alto o tenso; con `polvo`, el que
+   * falla. Sale un poco más tarde al azar (hasta un paso del servidor) y llega igual: si no, los de un paso saldrían todos a la vez. */
   lanzar(desde: THREE.Vector3, hasta: THREE.Vector3, dura: number, alto: boolean, polvo: boolean): void {
     if (this.vuelos.length >= MAX_PIEDRAS) this.vuelos.shift();
-    this.vuelos.push({ desde: desde.clone(), hasta: hasta.clone(), t: 0, dura: Math.max(0.05, dura), polvo, arco: alto ? ARCO_ALTO : ARCO });
+    const espera = Math.random() * Math.min(0.25, dura / 2);
+    this.vuelos.push({ desde: desde.clone(), hasta: hasta.clone(), t: -espera, dura: Math.max(0.05, dura - espera), polvo, arco: alto ? ARCO_ALTURA_ALTO : ARCO });
   }
 
   /** Avanza `dt` segundos: las que fallan, al llegar, dejan su polvo. */
@@ -56,9 +58,10 @@ export class Piedras {
     }
     this.vuelos = vivas;
     this.vuelos.forEach((v, i) => {
-      const k = v.t / v.dura, alto = v.arco * v.desde.distanceTo(v.hasta) * 4 * k * (1 - k);
+      // aún en la mano (`espera`): sin pintar
+      const k = Math.max(0, v.t) / v.dura, alto = v.arco * v.desde.distanceTo(v.hasta) * 4 * k * (1 - k);
       this.p.lerpVectors(v.desde, v.hasta, k).y += alto;
-      this.piedras.setMatrixAt(i, this.m.compose(this.p, this.q, this.s.setScalar(1)));
+      this.piedras.setMatrixAt(i, this.m.compose(this.p, this.q, this.s.setScalar(v.t < 0 ? 0 : 1)));
     });
     this.piedras.count = this.vuelos.length;
     this.piedras.instanceMatrix.needsUpdate = true;

@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { piezaDeVisto, sitiosDeMover } from '../src/batalla/trazo';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
-import { pisable, combatientes, danoDeTiro, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, final, fondo, formar, frente, ladoTocado, MAX_COLA, meterEnZona, ordenar, paso, pieza, queHace, REGLAS, rutaDe, trabados, trazoValido, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
+import { pisable, aciertoDeTiro, combatientes, desplegar, zonaDeDespliegue, distancia, danoCuerpoACuerpo, final, fondo, formar, frente, ladoTocado, MAX_COLA, meterEnZona, ordenar, paso, pieza, queHace, REGLAS, rutaDe, trabados, trazoValido, type Bandera, type Batalla, type Bloque, type Mando, type Suministro, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 // ids de prueba: sin formas propias (`src/batalla/formasDeTropa.ts`), para probar las de cada formación; las propias, en su prueba
@@ -298,11 +298,11 @@ describe('las reglas de la batalla', () => {
     expect(vida(d)).toBe(25 * 800);
     expect(h.tiros).toBeCloseTo(30 - 0.25 / 1.5, 5);
     for (let k = 1; k < 80; k++) paso(b);
-    expect((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126)).toBeCloseTo(1, 0);
+    expect(Math.abs((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126) - 1)).toBeLessThan(0.15);
     // a 30 m, la mitad; a 31, nada
     const h2 = { ...h, tiros: undefined }; d = lejos(30); b = batalla(h2, d);
     for (let k = 0; k < 80; k++) paso(b);
-    expect((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126 * 0.5)).toBeCloseTo(1, 0);
+    expect(Math.abs((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126 * 0.5) - 1)).toBeLessThan(0.15);
     d = lejos(31); b = batalla({ ...h, tiros: undefined }, d);
     paso(b);
     expect(vida(d)).toBe(25 * 800);
@@ -348,7 +348,7 @@ describe('las reglas de la batalla', () => {
     expect(recibe('dispersa')).toBeCloseTo(0.7, 5);
     expect(recibe('linea', { cambiando: 1 })).toBeCloseTo(1.25, 5);
     const honderos = bloque('h', 'defensor', 15, 0, Math.PI, { tropa: HONDEROS });
-    const tiro = (f: string) => danoDeTiro(honderos, { ...bloque('t', 'atacante', 0, 0, 0), formacion: f }, 1);
+    const tiro = (f: string) => aciertoDeTiro(honderos, { ...bloque('t', 'atacante', 0, 0, 0), formacion: f });
     expect(tiro('testudo') / tiro('linea')).toBeCloseTo(0.2, 5);
     expect(tiro('dispersa') / tiro('linea')).toBeCloseTo(0.5, 5);
   });
