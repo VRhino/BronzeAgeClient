@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { moverHombres, RADIO_A_PIE, type Hombre } from '../servidor-batalla/hombres';
-import { choca, type Solidos } from '../servidor-batalla/solidos';
+import { choca, solidosDe, type Solidos } from '../servidor-batalla/solidos';
+import type { Trazado } from '../src/batalla/campo/pueblo';
 import { enElCampo, sitios } from '../src/batalla/soldados';
 
 const LATERAL = 1.05, DT = 0.25, V = 1.5;
-const S = (cajas: Solidos['cajas'], tramos: Solidos['tramos']): Solidos => ({ cajas, tramos, rejilla: null });
+// los sólidos con su índice, de un trazado de mentira con esas casas y esa cerca, en un campo de 200 m sin agua
+const S = (cajas: Solidos['cajas'], tramos: Solidos['tramos']): Solidos =>
+  solidosDe({ casas: cajas, cerca: tramos, extraccion: null, campamentos: { atacante: { tramos: [] }, defensor: { tramos: [] } } } as unknown as Trazado,
+    { lado: 200, celda: 4, n: 50, celdas: new Uint8Array(2500) });
 const caja = (x: number, y: number, ancho: number, fondo: number) => ({ x, y, ancho, fondo, giro: 0 }) as Solidos['cajas'][number];
 const tramo = (ax: number, ay: number, bx: number, by: number) => ({ a: { x: ax, y: ay }, b: { x: bx, y: by } }) as Solidos['tramos'][number];
 
