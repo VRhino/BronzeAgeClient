@@ -57,7 +57,7 @@ export function tramosDeRuta(bloques: BloqueVisto[]): { desde: Punto; hasta: Pun
 
 /** Un tramo como banda en el suelo de `ancho` metros, en triángulos (x, y de cada vértice, seguidos); con `punta`, la banda se corta antes de
  * `hasta` y acaba en una flecha que toca `hasta`. Sin largo, nada. */
-export function bandaConFlecha(desde: Punto, hasta: Punto, punta: boolean, ancho = 1.6): number[] {
+export function bandaConFlecha(desde: Punto, hasta: Punto, punta: boolean, ancho = 1.28): number[] {
   const dx = hasta.x - desde.x, dy = hasta.y - desde.y, l = Math.hypot(dx, dy);
   if (l < 0.01) return [];
   const ux = dx / l, uy = dy / l, px = -uy, py = ux; // a lo largo y de lado
