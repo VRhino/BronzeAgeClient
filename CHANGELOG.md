@@ -9,6 +9,7 @@ Novedades:
 - En las batallas, cada soldado anda por su cuenta hasta su sitio en la formación: por una puerta o una calle estrecha la escuadra ya no se pone en fila de a uno, sus hombres se apretujan, pasan y al salir vuelven a formar.
 - Los soldados ya no atraviesan casas, cercas ni empalizadas: las rodean con su forma de verdad.
 - La escuadra espera a los que se quedan atrás.
+- Al doblar una esquina, cada soldado va por su lado del camino y no todos por el mismo punto, y el que ve su sitio va derecho a él.
 - Las banderas se toman con los hombres que están dentro de su círculo.
 - F11 en la batalla enciende y apaga las ayudas de depuración: por dónde puede pasar cada soldado y adónde va.
 
@@ -16,13 +17,13 @@ Fase 1 de `docs/Batallas_Por_Individuos.md` (el combate sigue por escuadra). `se
 y agua como cajas giradas, tramos y celdas, con un índice por cubos; `choca`, `sacar`, `despejado`. El A* del ancla, a celdas de 1 m
 (`CELDA_CAMINO`, `refinar`): todo hueco de 3 m o más queda abierto; `enRecta` recorre todas las celdas que toca el segmento (mirando cada medio
 metro se colaba por la esquina de un poste y el ancla se paraba para siempre). `servidor-batalla/hombres.ts` (nuevo): `moverHombres` (su sitio
-si lo ve y el ancla iría recta; si no, el rastro del ancla; pillado tras un muro, el A*), separación entre compañeros, nunca dentro de un sólido.
+si lo ve; si no, el rastro del ancla por su carril, apartado a lo ancho lo que su sitio si cabe; pillado tras un muro, el A*), separación entre compañeros, nunca dentro de un sólido.
 `reglas.ts`: fuera `porElPaso`, `anchoLibre` y `estrecho`; el ancla frena por el rezago (percentil 95 de lo que les falta a sus hombres hasta
 adonde van); las bajas eligen hombre; `enCirculo` por hombres. Red: `BloqueVisto.desvios` (los hombres a más de 25 cm de su sitio, en dm);
 `Tropa` sigue al servidor (fuera su `repartir`). El corral de la aldea, por su cerca redonda (era su caja). Carga 15 contra 15 (900 hombres):
 el paso medio, de 1,0 a 1,47 ms (p95 de 3,0 a 2,7): una escuadra en campo abierto (o un hombre solo, nada entre él y su sitio) va derecha sin mirar
 sólidos (`libre`, `celdasLibres`), el empuje para tras una vuelta sin nadie que se toque, los sitios de la formación se guardan mientras no
-cambie, y el A* sin arrays ni funciones de más por celda. Gizmos en F11 (`src/batalla/gizmos.ts`): los sólidos y las celdas del A* rehechos en el
+cambie, y el A* sin arrays ni funciones de más por celda. La mesa abre el panel de rendimiento con F10 y cuenta lo que dibuja la batalla. Gizmos en F11 (`src/batalla/gizmos.ts`): los sólidos y las celdas del A* rehechos en el
 cliente con `sueloDe` (`solidos.ts`, el mismo que usa el hilo del campo), y por escuadra ancla, ruta, rastro, rectángulo de contacto, `metas` y
 rezago con `freno`, que el servidor manda en `BloqueVisto.gizmos` solo a la conexión que los pide (`{ gizmos: true }`, `Batalla.gizmos`).
 

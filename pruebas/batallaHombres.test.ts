@@ -69,6 +69,21 @@ describe('moverHombres', () => {
     expect(rapido).toBeGreaterThan(1.5);
   });
 
+  it('dobla la esquina de una cerca sin estirarse en fila de a uno: a lo ancho, siempre más del 60 % del frente', () => {
+    const s = S([], [tramo(-60, 6, 5, 6)]), sit = sitios('linea', 30, 10, 10 * LATERAL, 3 * LATERAL, 'x');
+    const ancla = { x: -40, y: 0, rumbo: 0 }, en = () => sit.map((q) => enElCampo(ancla, q)), rastro = [{ x: -40, y: 0 }];
+    const hombres: Hombre[] = en().map((p) => ({ ...p }));
+    let ancho = Infinity;
+    for (let t = 0; t < 200; t++) {
+      const meta = ancla.x < 10 ? { x: 10, y: 0 } : { x: 10, y: 60 }, dx = meta.x - ancla.x, dy = meta.y - ancla.y, d = Math.hypot(dx, dy) || 1;
+      ancla.x += (dx / d) * Math.min(d, V * DT); ancla.y += (dy / d) * Math.min(d, V * DT); ancla.rumbo = Math.atan2(dy, dx);
+      if (Math.hypot(rastro.at(-1)!.x - ancla.x, rastro.at(-1)!.y - ancla.y) > 1) rastro.push({ x: ancla.x, y: ancla.y });
+      moverHombres(hombres, en(), rastro.slice(-40), s, { velocidad: V, radio: RADIO_A_PIE, dt: DT, lados: sit.map((q) => q.lado) });
+      if (hombres.every((h) => h.y > 6)) ancho = Math.min(ancho, Math.max(...hombres.map((h) => h.x)) - Math.min(...hombres.map((h) => h.x)));
+    }
+    expect(ancho).toBeGreaterThan(0.6 * 10 * LATERAL);
+  });
+
   it('cuesta poco: 30 hombres en la calle', () => {
     const s = S([caja(25, 5.5, 20, 6), caja(25, -5.5, 20, 6)], []);
     const sit = sitios('linea', 30, 10, 10 * LATERAL, 3 * LATERAL, 'x');

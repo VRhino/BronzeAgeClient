@@ -1,5 +1,6 @@
 // El pintado del campo de batalla de la mesa (`pruebas/campo3d/`, `npm run campo3d`): la clase `Vista3D`, sacada de `banco.ts` para que la
 // usen la mesa y la vista de la batalla del cliente (`src/batalla/vista.ts`). Pinta el `Campo` de `campo/generador.ts` con three.js.
+import { registrarRenderer } from '../rendimiento';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { colorDeCopa, especieDe, geometrias } from '../mundo3d/especies';
@@ -82,6 +83,7 @@ export class Vista3D {
     window.addEventListener('keyup', (e) => this.pulsadas.delete(e.code));
     window.addEventListener('blur', () => this.pulsadas.clear());
     this.renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); // el stencil, para que la banda de la ruta (vista.ts) no se oscurezca donde se pisa
+    registrarRenderer('batalla', this.renderer); // para el panel de rendimiento (F10)
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     caja.append(this.renderer.domElement);
     this.escena.background = new THREE.Color(COLOR_NIEBLA);
