@@ -12,7 +12,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { EPOCA_CONTRATO, plazaDeContrato } = await import('../src/motor/proyeccion');
 const { elegirPestanaOrden, htmlPestanaOrden } = await import('../src/ui/ordenPublico');
-const { efectosDePlaza, htmlPieDePlaza } = await import('../src/ui/hudPlaza');
+const { efectosDePlaza, htmlEfectosIconos, htmlPieDePlaza } = await import('../src/ui/hudPlaza');
 const { recetaActiva } = await import('../src/ui/recetasUnicas');
 
 beforeAll(async () => { await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); }); });
@@ -74,10 +74,11 @@ describe('la barra de la plaza', () => {
     expect(pieza({ medidorMantenimiento: 20, mantenimientoPorMinuto: -0.4 })).toBe('mal');
   });
 
-  test('vista desde Facción › Plazas: sin efectos y el Estado no se abre', () => {
-    const h = htmlPieDePlaza(plaza({ empujeHastaMs: Date.now() + HORA, medidorMantenimiento: 96 }), e, { fuera: true });
-    expect(h).not.toContain('data-abrir-estado');
-    expect(h).not.toContain('asent-pie-efectos');
+  test('los efectos no van en la barra (van en el blasón); vista desde Facción › Plazas, el Estado no se abre', () => {
+    const a = plaza({ empujeHastaMs: Date.now() + HORA, medidorMantenimiento: 96 });
+    expect(htmlPieDePlaza(a, e)).not.toContain('efecto-icono');
+    expect(htmlEfectosIconos(a, e)).toContain('🌱');
+    expect(htmlPieDePlaza(a, e, { fuera: true })).not.toContain('data-abrir-estado');
   });
 });
 

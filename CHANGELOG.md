@@ -14,7 +14,7 @@ Novedades:
 - Llegan las materias raras (alumbre, cobre arsenical, casiterita pura, hierro meteórico y piel de toro), marcadas en morado junto a su recurso y en el mercado del campamento.
 - El Tesoro: en la ficha del oro ves cuánto está a salvo de un saqueo y si tiene tregua.
 - Fiestas: banquete, festival y juegos suben el orden de la plaza; las celebran el Gobernador o el Tesorero desde la ventana del Orden, que ahora tiene tres pestañas (Resumen, Fiestas y Qué está pasando).
-- Arriba, en la barra de la plaza, iconos de lo que le afecta ahora (empuje de la fundación, fiesta, protección, Tesoro a salvo, ocupación); el mantenimiento es un solo icono que dice si va bien, si pierde o si va mal. En el móvil, los efectos van en la carta del blasón.
+- En la carta del blasón, bajo la población, iconos de lo que afecta ahora a la plaza (empuje de la fundación, fiesta, protección, Tesoro a salvo, ocupación). En la barra, el mantenimiento es un solo icono que dice si va bien, si pierde o si va mal.
 - Facción › Plazas usa la misma barra que la plaza: población, almacén entero, el orden en pequeño con su color, obras y guarnición; los efectos, en el detalle.
 - La Tropa de la plaza y del campamento se ordena por tiers dentro de cada Era, sin flechas, en cartas de dos en dos.
 - El precio en oro de reclutar en la plaza vuelve a verse (por banda de la tropa), y la ficha del oro cuenta el sueldo de la guarnición.

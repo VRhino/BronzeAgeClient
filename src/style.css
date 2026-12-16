@@ -6678,7 +6678,7 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 
 
 /* Mantenimiento solo icono y efectos sobre la plaza */
-.plaza-3d .asent-pie-barra .asent-recurso.mant, .plaza-3d .asent-pie-barra .asent-recurso.efecto { min-height: 0; padding: 0 2px; }
+.plaza-3d .asent-pie-barra .asent-recurso.mant { min-height: 0; padding: 0 2px; }
 .mant-icono { display: block; filter: drop-shadow(0 1px 0 #000a); }
 .mant-bien .mant-icono { filter: drop-shadow(0 0 4px rgba(159, 208, 106, 0.5)); }
 .mant-perdiendo .mant-icono { animation: mant-late 1.6s ease-in-out infinite; }
@@ -6694,14 +6694,10 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .fplaza-pie .asent-pie-barra { justify-content: flex-start; }
 .plaza-3d .asent-pie-barra .asent-recurso.pob-total, .fplaza-pie .asent-pie-barra .asent-recurso.pob-total { padding-bottom: 0; font: 700 0.95rem var(--fuente-titulo); color: var(--oro-claro); }
 
-/* En el móvil, los efectos salen de la barra y van al blasón, bajo la población */
-.asent-blason-efectos { display: none; gap: 6px; margin-top: 4px; }
+/* Los efectos sobre la plaza, en la carta del blasón bajo la población (no en la barra) */
+.asent-blason-efectos { display: flex; gap: 6px; margin-top: 4px; }
 .asent-blason-efectos .asent-recurso { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .asent-blason-efectos .efecto-icono { width: 24px; height: 24px; font-size: 0.9rem; }
-@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
-  .plaza-3d .asent-pie-efectos { display: none; }
-  .plaza-3d .asent-blason-efectos { display: flex; }
-}
 
 /* El Orden en pequeño (Facción › Plazas) y los efectos en el detalle */
 .asent-recurso.ord-mini { gap: 6px; padding: 0 2px !important; min-height: 0 !important; }

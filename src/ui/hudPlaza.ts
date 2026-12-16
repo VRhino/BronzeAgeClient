@@ -295,10 +295,6 @@ export function htmlEfectosIconos(a: Asentamiento, esc: Escapar): string {
     + `<span class="efecto-icono" aria-hidden="true">${e.icono}</span><i class="efecto-punto ${e.bueno ? 'bueno' : 'malo'}" aria-label="${e.bueno ? 'a favor' : 'en contra'}"></i></span>`).join('');
 }
 
-function htmlEfectosPie(a: Asentamiento, esc: Escapar): string {
-  const iconos = htmlEfectosIconos(a, esc);
-  return iconos ? grupo('efectos', 'Efectos sobre la plaza', iconos) : '';
-}
 
 /** La población en la barra, solo el total con su icono; el reparto por clases, en el letrero. */
 export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
@@ -314,8 +310,9 @@ export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
  * `mas`: placas que solo salen en otra vista (en Facción › Plazas: la población delante, el almacén entero en vez de la elección, obras y
  * guarnición detrás, después del Orden; el Orden en pequeño y sin efectos, que van en el detalle). */
 export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string; orden?: string; fuera?: boolean } = {}): string {
-  // `fuera`: la barra de una plaza vista desde fuera (Facción › Plazas): sin efectos (van en su detalle) y el Estado no se abre
-  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, !mas.fuera) + (mas.fuera ? '' : htmlEfectosPie(a, esc)) + (mas.orden ?? htmlPlacaOrden(a)) + (mas.detras ?? '');
+  // los efectos sobre la plaza no van en la barra sino en la carta del blasón (Víctor, 2026-12-16: la barra iba muy llena)
+  // `fuera`: la barra de una plaza vista desde fuera (Facción › Plazas): el Estado no se abre
+  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, !mas.fuera) + (mas.orden ?? htmlPlacaOrden(a)) + (mas.detras ?? '');
   return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 
