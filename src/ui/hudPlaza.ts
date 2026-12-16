@@ -135,75 +135,10 @@ export function alternarRecursoDeLaBarra(a: Asentamiento, recurso: string): bool
   return true;
 }
 
-// Población con lo que se ve sin leer (Víctor, 2026-11-07: «no se logra interpretar que necesito construir viviendas»). Cada barrita lleva:
-//   relleno        la gente que hay
-//   raya clara     hasta dónde cabe ahora (las Viviendas para pesants y artesanos, el Palacio para la nobleza; en 👥, el menor del sitio y el techo)
-//   rombo dorado   lo que pide el nivel siguiente; si la raya queda antes que el rombo, el tramo entre los dos va rayado en rojo
-//   tramo oscuro   en 👥, del límite de ahora al techo del nivel: lo que el nivel deja y no cabe
-// Sin sitio, la Vivienda con un «+» junto a la cifra y una flecha dice si la gente llega (▲), se va (▼) o está parada por falta de sitio (⏸). El ritmo no lo
-// manda el motor: se mira de una proyección a otra. Ya no va en la barra de arriba (la población está en el blasón); queda en la pestaña de la Facción.
-
-/** Lo último que se vio de cada clase de cada plaza, para la flecha: el valor, hacia dónde cambió la última vez y cuándo. */
-const vistoPob = new Map<string, { valor: number; dir: 1 | -1 | 0; en: number }>();
-/** Olvida lo visto (al cambiar de partida). */
-export function olvidarFlechasPob(): void { vistoPob.clear(); }
-/** Cuánto dura la flecha tras un cambio (la gente llega a ratos). */
-const FLECHA_MS = 5 * 60_000;
-
-function flechaPob(clave: string, valor: number, parado: boolean): string {
-  const ahoraMs = Date.now();
-  const antes = vistoPob.get(clave);
-  if (!antes) vistoPob.set(clave, { valor, dir: 0, en: ahoraMs });
-  else if (valor !== antes.valor) vistoPob.set(clave, { valor, dir: valor > antes.valor ? 1 : -1, en: ahoraMs });
-  const v = vistoPob.get(clave)!;
-  if (v.dir === -1 && ahoraMs - v.en < FLECHA_MS) return '<i class="pob-flecha baja" aria-hidden="true">▼</i>';
-  if (parado) return '<i class="pob-flecha parada" aria-hidden="true"></i>';
-  if (v.dir === 1 && ahoraMs - v.en < FLECHA_MS) return '<i class="pob-flecha sube" aria-hidden="true">▲</i>';
-  return '';
-}
-
-/** La barrita de una pieza de población. Todo en % de `escala`. */
-function barraPob(tiene: number, escala: number, sitio: number | null, meta: number | undefined, cerrado = false): string {
-  const pct = (x: number): number => Math.max(0, Math.min(100, escala > 0 ? (x / escala) * 100 : 0));
-  const partes: string[] = [];
-  if (sitio !== null && cerrado && pct(sitio) < 100) partes.push(`<i class="pob-cerrado" style="left:${pct(sitio).toFixed(1)}%"></i>`);
-  if (sitio !== null && meta !== undefined && sitio < meta) partes.push(`<i class="pob-falta" style="left:${pct(sitio).toFixed(1)}%;width:${(pct(meta) - pct(sitio)).toFixed(1)}%"></i>`);
-  if (sitio !== null) partes.push(`<i class="pob-sitio" style="left:${pct(sitio).toFixed(1)}%"></i>`);
-  if (meta !== undefined) partes.push(`<i class="pob-meta" style="left:${pct(meta).toFixed(1)}%"></i>`);
-  return `<span class="asent-recurso-barra pob-barra" style="--llenado:${pct(tiene).toFixed(1)}%">${partes.join('')}</span>`;
-}
-
 /** ¿Ya no cabe más gente de una clase que vive en Viviendas? Lo que enciende el «+» de la Vivienda y el «!» de Construcción. */
 export function faltaVivienda(a: Asentamiento): boolean {
   const pob = poblacionDePlaza(a);
   return Boolean(pob?.clases.some((c) => c.vivienda && c.sitio !== null && c.tiene >= c.sitio * 0.95));
-}
-
-/** Población: el total contra lo que cabe ahora y el techo del nivel y, tras una raya, cada clase contra su sitio y lo que pide el nivel
- * siguiente. */
-export function htmlPoblacionPie(a: Asentamiento, esc: Escapar): string {
-  const pob = poblacionDePlaza(a);
-  if (!pob) return '';
-  const { techo } = pob;
-  const sitioTotal = pob.clases.every((c) => c.sitio !== null) ? pob.clases.reduce((t, c) => t + (c.sitio ?? 0), 0) : null;
-  const limite = sitioTotal === null ? techo ?? null : techo ? Math.min(techo, sitioTotal) : sitioTotal;
-  const lleno = limite !== null && pob.total >= limite * 0.95;
-  const escala = Math.max(techo ?? 0, limite ?? 0, pob.total, 1);
-  const total = `<span class="asent-recurso pob-pieza${lleno ? ' lleno' : ''}" data-nombre="Población" data-detalle="${[
-    limite !== null ? `${miles(pob.total)} de ${miles(limite)} que caben ahora` : `${miles(pob.total)} en total`,
-    ...(techo ? [`Techo del nivel ${a.nivel}: ${miles(techo)}`] : []),
-  ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">👥</span>${miles(pob.total)}${barraPob(pob.total, escala, limite, undefined, true)}</span>`;
-  const clases = pob.clases.map((c) => {
-    const sinSitio = c.sitio !== null && (c.vivienda ? c.tiene >= c.sitio * 0.95 : c.sitio > 0 && c.tiene >= c.sitio * 0.95);
-    const escalaC = Math.max(c.tiene, c.sitio ?? 0, c.meta ?? 0, 1);
-    const flecha = flechaPob(`${a.id}:${c.nombre}`, c.tiene, sinSitio);
-    const mas = sinSitio && c.vivienda ? `<span class="pob-vivienda" aria-hidden="true">${iconoEdificio('vivienda', 16)}<b>+</b></span>` : '';
-    return `<span class="asent-recurso pob-pieza${sinSitio ? ' lleno' : ''}" data-nombre="${esc(c.nombre)}" data-detalle="${[
-      c.sitio !== null ? `${miles(c.tiene)} de ${miles(c.sitio)} que caben` : miles(c.tiene),
-      ...(c.meta ? [`El nivel ${pob.nivelMeta} pide ${miles(c.meta)}`] : []),
-    ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">${c.icono}</span>${miles(c.tiene)}${flecha}${mas}${barraPob(c.tiene, escalaC, c.sitio, c.meta)}</span>`;
-  });
-  return grupo('poblacion', 'Población', `${total}<span class="asent-pie-raya" aria-hidden="true"></span>${clases.join('')}`);
 }
 
 /** Almacén: los recursos de la barra (`recursosDeLaBarra`: los elegidos, también a 0, o los que tiene la plaza) contra su capacidad; casi lleno, en rojo.
@@ -357,14 +292,26 @@ export function htmlEfectosIconos(a: Asentamiento, esc: Escapar): string {
     + `<span class="efecto-icono" aria-hidden="true">${e.icono}</span><i class="efecto-punto ${e.bueno ? 'bueno' : 'malo'}" aria-label="${e.bueno ? 'a favor' : 'en contra'}"></i></span>`).join('');
 }
 
-export function htmlEfectosPie(a: Asentamiento, esc: Escapar): string {
+function htmlEfectosPie(a: Asentamiento, esc: Escapar): string {
   const iconos = htmlEfectosIconos(a, esc);
   return iconos ? grupo('efectos', 'Efectos sobre la plaza', iconos) : '';
 }
 
-/** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden). */
-export function htmlPieDePlaza(a: Asentamiento, esc: Escapar): string {
-  const placas = htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true) + htmlEfectosPie(a, esc) + htmlPlacaOrden(a);
+/** MAQUETA: la población en la barra, solo el total con su icono; el reparto por clases, en el letrero. */
+export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
+  const p = a.poblacion;
+  if (!p) return '';
+  const total = Math.floor(p.pesants) + Math.floor(p.artesanos) + Math.floor(p.nobleza);
+  return grupo('poblacion', 'Población', `<span class="asent-recurso pob-total" data-nombre="Población" data-detalle="${[
+    `${miles(total)} ${total === 1 ? 'alma' : 'almas'}`, `Pesants: ${miles(Math.floor(p.pesants))}`, `Artesanos: ${miles(Math.floor(p.artesanos))}`, `Nobleza: ${miles(Math.floor(p.nobleza))}`,
+  ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">👥</span>${miles(total)}</span>`);
+}
+
+/** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden).
+ * MAQUETA `mas`: placas que solo salen en otra vista (en Facción › Plazas: la población delante, el almacén entero en vez de la elección, obras y
+ * guarnición detrás, antes del Orden). */
+export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string } = {}): string {
+  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, true) + htmlEfectosPie(a, esc) + (mas.detras ?? '') + htmlPlacaOrden(a);
   return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 
@@ -434,7 +381,7 @@ function htmlSarta(total: number, caben: number): string {
 }
 
 /** La línea de población del blasón: la figura, las almas, el sello de lo que pasa y la sarta. Un botón: abre la pestaña Población. */
-export function htmlPoblacionBlason(p: PoblacionBlason, esc: Escapar): string {
+function htmlPoblacionBlason(p: PoblacionBlason, esc: Escapar): string {
   const sarta = p.caben === null ? '' : `<span class="asent-blason-sarta" title="${esc(`${miles(p.total)} de ${miles(p.caben)} que caben en las casas`)}">${htmlSarta(p.total, p.caben)}</span>`;
   return `<button type="button" class="asent-blason-pob" data-abrir-poblacion title="Población: abrir el detalle" aria-label="${esc(`Población: ${miles(p.total)} ${p.total === 1 ? 'alma' : 'almas'}. ${p.sello}`)}">`
     + `<span class="asent-blason-pob-fila">${FIGURA_PSI}<b>${miles(p.total)}</b><small>${p.total === 1 ? 'alma' : 'almas'}</small>`
