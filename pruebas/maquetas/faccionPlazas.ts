@@ -26,7 +26,7 @@ export function pintar(caso: string): void {
     heroeId: 'h1', faccionId: 'f1', heroe: { id: 'h1', displayName: 'Atreo' },
     facciones: [{ id: 'f1', nombre: 'Casa de Atreo', reyId: 'h1', capitalId: 'p1', miembros: [{ id: 'h1', residenciaId: 'p1' }, { id: 'h2', residenciaId: 'p1' }] }],
     asentamientos: [], asentamientosConocidos: [], asentamientosAvistados: [],
-    plazasPropias: [plaza('p1', 'Micenas', 3, { empujeHastaMs: t + 10 * H, fiesta: { id: 'banquete', hastaMs: t + 9 * H } }), plaza('p2', 'Tirinto', 2, { medidorMantenimiento: 58, mantenimientoPorMinuto: -0.3 })],
+    plazasPropias: [plaza('p1', 'Micenas', 3, { empujeHastaMs: t + 10 * H, fiesta: { id: 'banquete', hastaMs: t + 9 * H } }), plaza('p2', 'Tirinto', 2, { medidorMantenimiento: 58, mantenimientoPorMinuto: -0.3, ordenPublico: { efectivo: -34, hacia: -40, sinTopeDeComida: -40, sinIncidentes: -40, estado: 'descontento', factores: [], guarnicion: 10, guarnicionRequerida: 60, factorProduccion: 1, factorDemografico: 1 } }), plaza('p3', 'Pilos', 4, { ordenPublico: { efectivo: 62, hacia: 60, sinTopeDeComida: 60, sinIncidentes: 60, estado: 'prosperidad', factores: [], guarnicion: 90, guarnicionRequerida: 60, factorProduccion: 1, factorDemografico: 1 } })],
     nombresDeCompaneros: { h2: 'Néstor' }, heroesVisibles: [],
   };
   const app = document.getElementById('app')!;

@@ -6700,7 +6700,6 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 
 /* MAQUETA · el Orden en pequeño (Facción › Plazas) y los efectos en el detalle */
 .asent-recurso.ord-mini { gap: 6px; padding: 0 2px !important; min-height: 0 !important; }
-.ord-mini-sello { display: grid; place-items: center; min-width: 38px; height: 24px; padding: 0 6px; border-radius: 12px; background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--acento) 55%, #fff2c0), var(--acento) 60%, color-mix(in srgb, var(--acento) 60%, #000)); box-shadow: 0 0 0 1px #2a1608, 0 0 0 2px #a9793f; color: #1d1206; font: 700 0.82rem var(--fuente-titulo); }
 .ord-mini-va { font-style: normal; font-size: 0.66rem; color: var(--acento); }
 .ord-mini small { font: 600 0.74rem var(--fuente-titulo); color: var(--acento); letter-spacing: 0.04em; }
 .ord-mini-fuego { font-style: normal; font-size: 0.85rem; }
@@ -6711,3 +6710,4 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-grupo { padding: 0 7px; }
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-piezas { gap: 4px; }
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-recurso { gap: 4px; padding-left: 3px; padding-right: 3px; font-size: 0.78rem; }
+.ord-mini-simbolo, .ord-mini-placa { display: block; flex: none; }
