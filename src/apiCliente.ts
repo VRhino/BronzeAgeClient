@@ -974,19 +974,6 @@ export function capacidadDeViveres(alCargar?: () => void): number {
   return bonus && estadoCliente.proyeccionUltima?.tecnologia?.propias?.adoptadas.includes(bonus.tecnologia as never) ? base * bonus.factor : base;
 }
 
-/**
- * Trigo por minuto que come una columna, como el motor (`racion::racion_columna_forzada`): `(soldados × ración + héroes × consumo por participante)`
- * por el factor de marcha y, acampada, además por el de estacionamiento; en marcha forzada, por su factor. `null` mientras no llegue el balance.
- */
-export function consumoDeViveres(soldados: number, participantes: number, marchando: boolean, forzada: boolean, alCargar?: () => void): number | null {
-  const b = balance(alCargar)?.mundoYMilitar;
-  const racion = b?.MILITAR?.racionPorSoldadoPorMinuto, porHeroe = b?.MOVIMIENTO?.consumoPorParticipante, marcha = b?.LOGISTICA?.factorConsumoEnMarcha;
-  if (racion === undefined || porHeroe === undefined || marcha === undefined) return null;
-  const base = (soldados * racion + participantes * porHeroe) * marcha;
-  if (!marchando) return base * (b?.LOGISTICA?.factorConsumoEstacionado ?? 1);
-  return forzada ? base * (b?.MOVIMIENTO?.factorConsumoMarchaForzada ?? 1) : base;
-}
-
 /** Los edificios militares entre los que la posición elige el de cada campamento (`MERCENARIOS.edificiosMilitares`, en su orden) y el nivel al
  * que los tiene (`nivelEdificios`); `null` mientras no llegue el balance. */
 export function edificiosMilitaresDeCampamento(alCargar?: () => void): { lista: string[]; nivel: number } | null {
