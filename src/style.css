@@ -7265,3 +7265,15 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .prod-stock-salvo { position: absolute; left: 0; top: 0; bottom: 0; border-right: 2px solid #f3ead8; background: repeating-linear-gradient(135deg, rgba(255, 230, 150, 0.35) 0 3px, transparent 3px 6px); }
 .prod-ficha-tesoro { grid-area: tesoro; display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font-size: 0.64rem; color: var(--oro-claro); }
 .prod-ficha-tesoro .tregua { color: #9fd08a; }
+
+/* MAQUETA · fiestas */
+.mq-fiestas { display: grid; gap: 8px; margin-top: 8px; }
+.mq-fiesta { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid #6b4a29; border-radius: 3px; background: rgba(0, 0, 0, 0.25); }
+.mq-fiesta.curso { border-color: #e8be64; box-shadow: 0 0 10px rgba(232, 190, 100, 0.25); }
+.mq-fi-cab { display: flex; align-items: center; gap: 8px; } .mq-fi-cab b { color: var(--oro-claro); font-family: var(--fuente-titulo); letter-spacing: .05em; }
+.mq-fi-pts { margin-left: auto; color: #9fd08a; font-weight: 700; }
+.mq-fiesta small { color: var(--pergamino); font-size: .72rem; }
+.mq-fi-coste { display: flex; flex-wrap: wrap; gap: 4px; } .mq-fi-coste .vn-ficha { font-size: 12px; padding: 2px 6px; }
+.mq-fiesta .btn-primary { justify-self: start; padding: 4px 14px; }
+.mq-fi-pie { font-size: .72rem; color: var(--text-muted); } .mq-fi-pie.curso { color: #e8be64; } .mq-fi-pie.falta { color: #f0a594; }
+.mq-fi-descanso { margin-top: 6px; padding: 6px 9px; border: 1px solid #4a4060; border-radius: 2px; background: rgba(40, 30, 60, .3); color: #c9bfe0; font-size: .76rem; }

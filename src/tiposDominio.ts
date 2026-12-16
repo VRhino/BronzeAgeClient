@@ -265,6 +265,9 @@ export interface Asentamiento {
   /** Tiene un levantamiento convocado (fase 4); lo ve todo el mundo. */
   levantamiento?: LevantamientoConvocado;
   /** Hasta cuándo dura la bonificación por haberla retomado (factor `retoma` del orden). */
+  /** MAQUETA: la fiesta en curso y hasta cuándo descansa la gente (contrato 0.74.0, campos 96 y 97). */
+  fiesta?: { id: string; hastaMs: number };
+  fiestaDescansoHastaMs?: number;
   retomadaHasta?: number;
   poblacion?: { pesants: number; artesanos: number; nobleza: number };
   /** Nutrición de la población 0-100 (hambruna). Ausente = 100. */
