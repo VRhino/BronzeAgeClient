@@ -215,8 +215,8 @@ function casillaConstruido(k: string, lista: Edificio[], esc: Escapar): string {
   const notas = [mejorando ? `${mejorando} mejorándose` : '', danados ? `${danados} dañado${danados > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   const titulo = `${nombreDe(t)}${receta ? ` · hace ${(RECURSO_NOMBRE[receta] ?? receta).toLowerCase()}` : ''}${lista.length > 1 ? ` ×${lista.length}` : ''} · nivel ${min === max ? max : `${min} a ${max}`}${notas ? ` · ${notas}` : ''}`;
   return `<button type="button" class="construido${danados ? ' danado' : ''}${mejorando ? ' mejorando' : ''}" data-construido="${esc(lista.map((e) => e.id).join(' '))}"${atributoTip('construido', t, esc)} aria-label="${esc(titulo)}">
-      <b class="construido-nivel" title="Nivel ${min === max ? max : `${min} a ${max}`}">Nv ${min === max ? max : `${min}-${max}`}</b>
-      ${lista.length > 1 ? `<b class="construido-n" title="${lista.length} edificios">${iconoEdificio(t, 11)}×${lista.length}</b>` : ''}
+      <b class="construido-nivel">Nv ${min === max ? max : `${min}-${max}`}</b>
+      ${lista.length > 1 ? `<b class="construido-n">${iconoEdificio(t, 11)}×${lista.length}</b>` : ''}
       <span class="construido-icono">${iconoEdificio(t, 26)}</span><span class="construido-nombre">${esc(nombreDe(t))}</span>
       ${receta ? `<span class="construido-receta" style="--color-receta:${RECURSO_COLOR[receta] ?? '#a97142'}"><i>${RECURSO_ICONO[receta] ?? '📦'}</i><span>${esc(RECURSO_NOMBRE[receta] ?? receta)}</span></span>` : ''}</button>`;
 }

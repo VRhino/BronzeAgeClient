@@ -46,8 +46,10 @@ describe('los tres recursos nuevos', () => {
     }
     expect(RECURSO_NOMBRE.sesamo).toBe('Sésamo');
     // y el aceite de sésamo, el 42 (motor c82d6ed)
-    expect(RECURSOS_POR_INDICE).toHaveLength(42);
-    expect(RECURSOS_POR_INDICE.slice(38)).toEqual(['cebada', 'cerveza', 'sesamo', 'aceiteSesamo']);
+    expect(RECURSOS_POR_INDICE).toHaveLength(47);
+    // y los cinco raros detrás, del 42 al 46 (motor asentamiento/src/recurso.rs)
+    expect(RECURSOS_POR_INDICE.slice(42)).toEqual(['alumbre', 'cobreArsenical', 'casiteritaPura', 'hierroMeteorico', 'pielDeToro']);
+    expect(RECURSOS_POR_INDICE.slice(38, 42)).toEqual(['cebada', 'cerveza', 'sesamo', 'aceiteSesamo']);
     expect([RECURSO_NOMBRE.aceite, RECURSO_NOMBRE.aceiteSesamo]).toEqual(['Aceite de oliva', 'Aceite de sésamo']);
     expect(RECURSO_ICONO.aceiteSesamo && RECURSO_COLOR.aceiteSesamo).toBeTruthy();
     expect([RECURSOS_POR_INDICE[34], RECURSOS_POR_INDICE[35]]).toEqual(['uva', 'aceituna']);

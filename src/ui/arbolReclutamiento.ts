@@ -131,9 +131,8 @@ export function estadoTropa(G: GrafoTropas, E: EstadoPlaza, id: string): EstadoT
 interface DisposicionTropas { eraVisible: number; erasVis: ReturnType<typeof erasOrdenadas>; colsEra: Record<number, number>; baseEra: Record<number, number>; NCOL: number; ocupa: Record<string, Set<number>[]>; filas: Record<string, number> }
 
 /**
- * Dentro de cada Era, las columnas van por el nivel del edificio que pide la tropa (nivel 1 a la izquierda), y una tropa va siempre a la derecha de
- * las de su misma Era que la preceden. Las columnas que no usa nadie se quitan. El Centro Urbano no tiene niveles: sus tropas se reparten en un
- * cuadro. Fila: la de su previa del mismo carril si el tramo recto queda libre; si no, la primera libre.
+ * Dentro de cada Era, una franja de columnas por tier (ver abajo). Dentro de la franja, las cartas de un carril van por su previa, el nivel del
+ * edificio y el escalón, de 2 en 2 por filas.
  */
 export function disponerTropas(G: GrafoTropas, eraVisible: number, plegados: Set<string> = new Set(), ocultas: Set<string> = new Set()): DisposicionTropas {
   const erasVis = erasOrdenadas(G.D).filter((e) => e.orden <= eraVisible);

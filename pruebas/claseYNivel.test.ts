@@ -106,10 +106,12 @@ describe('lo pequeño', () => {
     const contexto = (edificios: Edificio[]): ContextoPlaza => ({
       proyeccion: { heroeId: 'h', facciones: [] }, asentamiento: { id: 'as-1', nivel: 5, edificios } as unknown as Asentamiento, cargo: null, escapar: esc, refrescar: () => {},
     }) as unknown as ContextoPlaza;
-    const sin = htmlRecetas(contexto([edificio('a', 'armeria', 3)]));
+    // Talleres solo enseña lo que hace cada taller: la armería tiene elegida el arma de hierro de calidad
+    const armeria = { ...edificio('a', 'armeria', 3), receta: 'armaHierroCalidad' } as Edificio;
+    const sin = htmlRecetas(contexto([armeria]));
     expect(sin).toContain('🔒 Fundición de nivel 3');
     expect(sin).toContain('le falta una Fundición de nivel 3 en la plaza');
-    expect(htmlRecetas(contexto([edificio('a', 'armeria', 3), edificio('f', 'fundicion', 2)]))).toContain('🔒 Fundición de nivel 3');
-    expect(htmlRecetas(contexto([edificio('a', 'armeria', 3), edificio('f', 'fundicion', 3)]))).not.toContain('Fundición de nivel 3');
+    expect(htmlRecetas(contexto([armeria, edificio('f', 'fundicion', 2)]))).toContain('🔒 Fundición de nivel 3');
+    expect(htmlRecetas(contexto([armeria, edificio('f', 'fundicion', 3)]))).not.toContain('Fundición de nivel 3');
   });
 });

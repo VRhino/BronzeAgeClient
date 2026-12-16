@@ -1,6 +1,6 @@
 // Orden público fase 4 (0.261.22, contrato de la fase 4): el levantamiento y la plaza tomada en el cliente. Llegan a la proyección (también en plazas ajenas y en las batallas), la placa con su estandarte o
 // su sello, la ficha de la pestaña Orden, la franja de la tomada, «Retomar» y sus motivos, las convocatorias, los avisos, volver a la base, el almacén y la salida, el 3D y los textos de los rechazos.
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
@@ -33,7 +33,9 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { Almacen } = await import('../src/contrato/almacen');
 const { EPOCA_CONTRATO, proyectar } = await import('../src/motor/proyeccion');
-const { filasDeOrden, gravedadDeOrden, htmlPestanaOrden, htmlPlacaOrden, reglas } = await import('../src/ui/ordenPublico');
+const { filasDeOrden, gravedadDeOrden, elegirPestanaOrden, htmlPestanaOrden, htmlPlacaOrden, reglas } = await import('../src/ui/ordenPublico');
+// la ventana del Orden abre en Resumen; «Qué está pasando» es su tercera pestaña
+afterEach(() => elegirPestanaOrden('resumen'));
 const { htmlFilaDeRebeldes, motivoSinRetomar } = await import('../src/ui/incidentes');
 const { htmlOcupacion } = await import('../src/ui/hudPlaza');
 const { convocatoriaDeOrden, faseDelLanzador, textoDeOrden, veElAvisoDeOrden } = await import('../src/ui/saqueo');
@@ -122,13 +124,14 @@ describe('la placa de la barra', () => {
 
 describe('la pestaña Orden', () => {
   test('la ficha del levantamiento dice cuándo es y cómo pararlo, con lo que hay ahora', () => {
+    elegirPestanaOrden('pasa');
     const a = plaza({ levantamiento: { batallaEn: AHORA + 5 * 60 * HORA } }, -90);
     const h = htmlPestanaOrden(a, e, [{ id: 'c-1', origen: 'descontento', asentamientoId: 'as-1', nivel: 2, posicion: { x: 0, y: 0 } }, { id: 'c-2', origen: 'descontento', asentamientoId: 'as-1', nivel: 1, posicion: { x: 1, y: 1 } }] as never);
     expect(h).toContain('Levantamiento convocado');
     expect(h).toContain('Dentro de 5 h');
     expect(h).toContain('sube a <b>−40</b> (ahora −90)');
     expect(h).toContain('menos de <b>2</b> campamentos de descontento (ahora 2)');
-    expect(h.indexOf('Levantamiento convocado')).toBeLessThan(h.indexOf('Qué está pasando'));
+    expect(h.indexOf('Levantamiento convocado')).toBeLessThan(h.lastIndexOf('Qué está pasando')); // el primero es el nombre de la pestaña
     expect(htmlPestanaOrden(plaza({}, -90), e)).not.toContain('Levantamiento convocado');
     expect(htmlPestanaOrden(plaza({ levantamiento: {} }, -90), e)).toContain('Los rebeldes se levantarán');
   });

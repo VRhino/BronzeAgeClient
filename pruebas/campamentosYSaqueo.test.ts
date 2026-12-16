@@ -1,6 +1,6 @@
 // Orden público fase 2 (0.261.19, contrato 0.66.0): los campamentos de descontento (su origen llega al cliente, la bandera negra del mapa, la carta «Qué está pasando»,
 // la fila del factor, «sin incidentes sería» y sus avisos), el saqueo de caravanas (avisos de robo y de rechazo, «🛡 N min» en la flota) y la causa «por bandidos» que ya no existe.
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
@@ -25,7 +25,9 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 const { bloqueDeDatos, catalogoDeCaravanas } = await import('../src/apiCliente');
 const { Almacen } = await import('../src/contrato/almacen');
 const { proyectar } = await import('../src/motor/proyeccion');
-const { campamentosDeDescontento, filasDeOrden, htmlPestanaOrden, topeDeDescontento } = await import('../src/ui/ordenPublico');
+const { campamentosDeDescontento, filasDeOrden, elegirPestanaOrden, htmlPestanaOrden, topeDeDescontento } = await import('../src/ui/ordenPublico');
+// la ventana del Orden abre en Resumen; «Qué está pasando» es su tercera pestaña
+afterEach(() => elegirPestanaOrden('resumen'));
 const { historialDeAvisos, procesar, textoDeSaqueo } = await import('../src/ui/avisos');
 const { htmlCaravanas } = await import('../src/ui/panelMercado');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
@@ -77,6 +79,7 @@ describe('Orden: «Qué está pasando»', () => {
   });
 
   test('la carta lleva una ficha por campamento con su nivel y «Ver en el mapa», y cuántos caben', () => {
+    elegirPestanaOrden('pasa');
     const a = plaza({ efectivo: -45 });
     const h = htmlPestanaOrden(a, e, [camp('band-1', 'descontento', 'as-1', 2), camp('band-5', 'descontento', 'as-1', 3)]);
     expect(h).toContain('Qué está pasando');
@@ -87,6 +90,7 @@ describe('Orden: «Qué está pasando»', () => {
   });
 
   test('sin campamentos ni incidentes: «Todo en orden», sin cuentas ni fichas y sin la palabra «objetivo»', () => {
+    elegirPestanaOrden('pasa');
     const h = htmlPestanaOrden(plaza({ efectivo: -5, hacia: -5, sinIncidentes: -5, estado: 'tension' }), e);
     expect(h).toContain('<b>Todo en orden</b>');
     expect(h).not.toContain(' de 0</b>');
