@@ -21,7 +21,6 @@ import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from '
 import { plazo } from './panelDiplomacia';
 import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
-import { TEXTO_DE_RECETA } from './recetasUnicas';
 import { textoDeHechoAeda } from './aedas';
 import { nombreDeCaravana } from './panelMercado';
 import { nombreDePueblo } from './pueblos';
@@ -480,9 +479,9 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     return;
   }
   if (e.codigo === 'construccion.receta_elegida') {
-    // Una bodega o una prensa de la plaza cambia de receta (motor b55e90f, `elegirReceta`): el insumo llega por su índice de recurso.
-    const insumo = RECURSOS_POR_INDICE[Number((e.payload as { insumo?: number } | undefined)?.insumo)];
-    const texto = insumo ? TEXTO_DE_RECETA[insumo] : undefined;
+    // Un taller de la plaza cambia de receta (`elegirReceta`): el recurso que produce llega por su índice.
+    const producido = RECURSOS_POR_INDICE[Number((e.payload as { insumo?: number } | undefined)?.insumo)];
+    const texto = producido ? `Un taller de la plaza hace ahora ${(RECURSO_NOMBRE[producido] ?? producido).toLowerCase()}.` : undefined;
     if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: 'Obras', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }

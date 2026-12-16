@@ -19,7 +19,8 @@ const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { explicarError } = await import('../src/ui/erroresServidor');
 const { RECURSO_NOMBRE, RECURSO_ICONO, RECURSO_COLOR, RECURSOS_POR_INDICE } = await import('../src/paletas');
 const { htmlRecetaUnica, htmlRecetas, htmlTooltipEdificio } = await import('../src/ui/vistaCiudad');
-const { TEXTO_DE_RECETA, recetasElegibles, recetasDistintas } = await import('../src/ui/recetasUnicas');
+const { recetasElegibles, recetasDistintas } = await import('../src/ui/recetasUnicas');
+const { historialDeAvisos, procesar } = await import('../src/ui/avisos');
 const { produce, nivelAlcanzadoEnLaFaccion, SUBPESTANA_PUEBLOS, sitiosDeLaPlaza, capaQueFalta } = await import('../src/ui/pueblos');
 const { sitiosDeAldea, fertilidadEn } = await import('../src/mundo/fertilidad');
 const { mapaDesdeArtefacto } = await import('../src/mundo/artefacto');
@@ -167,19 +168,20 @@ describe('la receta de la bodega y la prensa', () => {
   test('sin elegir, la bodega hace vino y la prensa aceite de aceituna; con cargo y sola en la plaza, se puede cambiar', () => {
     const b = bodega('ed-1');
     const html = htmlRecetaUnica(plaza(3, [b]), b, 'gobernador', esc);
-    expect(html).toContain('Vino, con 2');
-    expect(html).toContain('data-ficha-receta="cebada"');
-    expect(html).toContain('Hacer cerveza');
-    const p = prensa('ed-2', { receta: 'sesamo' });
+    expect(html).toMatch(/taller-receta activa[^]*Vino/);
+    expect(html).toContain('data-ficha-receta="cerveza"');
+    expect(html).toContain('Hacer esto');
+    const p = prensa('ed-2', { receta: 'aceiteSesamo' });
     const deSesamo = htmlRecetaUnica(plaza(4, [p]), p, 'maestroObras', esc);
     expect(deSesamo).toContain('Aceite de sésamo');
-    expect(deSesamo).toContain('data-ficha-receta="aceituna"');
+    expect(deSesamo).toContain('data-ficha-receta="aceite"');
   });
 
   test('sin cargo se ve la receta, pero no el selector', () => {
-    const b = bodega('ed-1', { receta: 'cebada' });
+    const b = bodega('ed-1', { receta: 'cerveza' });
     const html = htmlRecetaUnica(plaza(3, [b]), b, null, esc);
-    expect(html).toContain('Cerveza');
+    expect(html).toMatch(/taller-receta activa[^]*Cerveza/);
+    expect(html).toContain('También sabe hacer');
     expect(html).not.toContain('data-ficha-receta');
   });
 
@@ -190,13 +192,13 @@ describe('la receta de la bodega y la prensa', () => {
       expect(html).not.toContain('data-ficha-receta');
       expect(html).toContain('solo cambia de receta si es la única');
     }
-    expect(recetasElegibles(plaza(5, [b1, b2]), b1)).toEqual(['cebada']);
+    expect(recetasElegibles(plaza(5, [b1, b2]), b1)).toEqual(['cerveza']);
   });
 
   test('las prensas sacan todas el aceite de la misma fuente, también en el nivel 5', () => {
     const [p1, p2] = [prensa('ed-1'), prensa('ed-2')];
     expect(recetasElegibles(plaza(5, [p1, p2]), p1)).toEqual([]);
-    expect(recetasElegibles(plaza(5, [p1]), p1)).toEqual(['sesamo']);
+    expect(recetasElegibles(plaza(5, [p1]), p1)).toEqual(['aceiteSesamo']);
   });
 
   test('las obras en marcha cuentan para el tope de recetas distintas', () => {
@@ -205,11 +207,11 @@ describe('la receta de la bodega y la prensa', () => {
   });
 
   test('una receta parada lo dice, y deja volver a la que trabaja la plaza', () => {
-    const [b1, b2] = [bodega('ed-1', { receta: 'uva' }), bodega('ed-2', { receta: 'cebada', recetaParada: true })];
+    const [b1, b2] = [bodega('ed-1', { receta: 'vino' }), bodega('ed-2', { receta: 'cerveza', recetaParada: true })];
     const a = plaza(5, [b1, b2], 4);
     const html = htmlRecetaUnica(a, b2, 'gobernador', esc);
     expect(html).toContain('Parada');
-    expect(html).toContain('data-ficha-receta="uva"');
+    expect(html).toContain('data-ficha-receta="vino"');
     expect(htmlTooltipEdificio({ produccionDeAsentamiento: [] } as unknown as ProyeccionJugador, b2, esc)).toContain('receta parada');
   });
 
@@ -224,17 +226,44 @@ describe('la receta de la bodega y la prensa', () => {
       return [...htmlRecetas(c).matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]!);
     };
     expect(filas(plaza(5, [bodega('ed-1')]))).toEqual(['Vino']);
-    expect(filas(plaza(5, [bodega('ed-1'), bodega('ed-2', { receta: 'cebada' })]))).toEqual(['Cerveza', 'Vino']);
-    expect(filas(plaza(5, [bodega('ed-1'), bodega('ed-2', { receta: 'cebada', recetaParada: true })], 4))).toEqual(['Vino']);
+    expect(filas(plaza(5, [bodega('ed-1'), bodega('ed-2', { receta: 'cerveza' })]))).toEqual(['Cerveza', 'Vino']);
+    expect(filas(plaza(5, [bodega('ed-1'), bodega('ed-2', { receta: 'cerveza', recetaParada: true })], 4))).toEqual(['Vino']);
     // el sésamo da su propio aceite, y el de la aceituna se llama de oliva (motor c82d6ed)
-    expect(filas(plaza(4, [prensa('ed-1', { receta: 'sesamo' })]))).toEqual(['Aceite de sésamo']);
+    expect(filas(plaza(4, [prensa('ed-1', { receta: 'aceiteSesamo' })]))).toEqual(['Aceite de sésamo']);
     expect(filas(plaza(4, [prensa('ed-1')]))).toEqual(['Aceite de oliva']);
-    expect(htmlRecetas({ proyeccion: { heroeId: 'h', facciones: [] }, asentamiento: plaza(4, [prensa('ed-1', { receta: 'sesamo' })]), cargo: null, escapar: esc, refrescar: () => {} } as unknown as ContextoPlaza)).toContain('Sésamo');
+    expect(htmlRecetas({ proyeccion: { heroeId: 'h', facciones: [] }, asentamiento: plaza(4, [prensa('ed-1', { receta: 'aceiteSesamo' })]), cargo: null, escapar: esc, refrescar: () => {} } as unknown as ContextoPlaza)).toContain('Sésamo');
   });
 
-  test('el aviso del hecho dice qué hace ahora, por el índice del insumo', () => {
-    expect(TEXTO_DE_RECETA[RECURSOS_POR_INDICE[38]!]).toContain('cerveza');
-    expect(TEXTO_DE_RECETA[RECURSOS_POR_INDICE[40]!]).toContain('sésamo');
+  test('el aviso del hecho nombra el recurso producido, por su índice', () => {
+    const hecho = (insumo: number, version: number) => procesar({ codigo: 'construccion.receta_elegida', mensaje: '', version, asentamientoId: 'as-1', payload: { insumo } }, 'h', 'recuperado');
+    const antes = historialDeAvisos().length;
+    hecho(RECURSOS_POR_INDICE.indexOf('cerveza'), 9001);
+    hecho(RECURSOS_POR_INDICE.indexOf('aceiteSesamo'), 9002);
+    const textos = historialDeAvisos().slice(0, historialDeAvisos().length - antes).map((x) => x.texto);
+    expect(textos.some((t) => t.includes('cerveza'))).toBe(true);
+    expect(textos.some((t) => t.includes('aceite de sésamo'))).toBe(true);
+  });
+
+  test('una armería ofrece sus recetas abiertas, sin tope de recetas distintas, y una línea cuenta las que la tecnología aún oculta', () => {
+    const [a1, a2] = [edificio('ed-1', 'armeria', { nivelInterno: 3 }), edificio('ed-2', 'armeria', { nivelInterno: 3, receta: 'armaMadera' })];
+    const a = plaza(3, [a1, a2]);
+    const html = htmlRecetaUnica(a, a1, 'gobernador', esc, ['metalurgia_cobre']);
+    expect([...html.matchAll(/data-ficha-receta="(\w+)"/g)].map((m) => m[1])).toEqual(['armaduraBasica', 'armaduraIntermedia', 'armaMadera']);
+    expect(html.match(/recetas? más/g)).toHaveLength(1);
+    expect(html).toContain('6 recetas más');
+    // sin dato de tecnologías no se oculta nada; sin cargo se ve, sin botones
+    expect(htmlRecetaUnica(a, a1, 'gobernador', esc)).not.toContain('más.');
+    expect(htmlRecetaUnica(a, a1, null, esc, ['metalurgia_cobre'])).not.toContain('data-ficha-receta');
+  });
+
+  test('la carta de cambio lleva el recurso PRODUCIDO, y solo la activa se marca como activa', () => {
+    const b = bodega('ed-1', { receta: 'cerveza' });
+    const html = htmlRecetaUnica(plaza(3, [b]), b, 'gobernador', esc);
+    expect(html).toContain('data-ficha-receta="vino"');
+    expect(html).not.toContain('data-ficha-receta="uva"');
+    expect(html).not.toContain('data-ficha-receta="cerveza"');
+    expect(html.match(/taller-receta activa/g)).toHaveLength(1);
+    expect(html).toMatch(/taller-receta activa[^]*Cerveza/);
   });
 });
 
