@@ -671,7 +671,7 @@ export function textoDeCedida(codigo: string, d: Record<string, unknown>, p: Pro
 }
 
 const CODIGOS_DE_ENCARGO = new Set(['comercio.encargo_dado', 'comercio.caravana_espera', 'comercio.caravana_carga', 'comercio.caravana_descarga', 'comercio.encargo_terminado', 'comercio.parada_saltada', 'comercio.caravana_sale_de_batalla', 'comercio.encargo_cancelado']);
-const DATOS_DE_ENCARGO = new Set(['caravana', 'plaza', 'destino', 'modo', 'carros', 'finPaso', 'tirado', 'aBordo', 'comision', 'motivo', 'volcado', 'perdido']);
+const DATOS_DE_ENCARGO = new Set(['caravana', 'plaza', 'destino', 'modo', 'carros', 'finPaso', 'tirado', 'aBordo', 'motivo', 'volcado', 'perdido']);
 
 /** El texto de un hecho del encargo de una caravana; las cifras llegan en milésimas y los recursos, como claves sueltas del payload. */
 export function textoDeEncargo(codigo: string, p: Record<string, unknown>): string | null {
@@ -695,8 +695,8 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
     case 'comercio.caravana_espera': return `${caravana} espera en ${plaza('plaza')}${recursos ? `: faltan ${recursos}` : ''}.`;
     case 'comercio.caravana_carga': return `${caravana} ${ajena('plaza') ? 'compra' : 'carga'} en ${plaza('plaza')}${recursos ? ` ${recursos}` : ''}.`;
     case 'comercio.caravana_descarga': {
-      const tirado = num('tirado'), comision = num('comision');
-      return `${caravana} ${ajena('plaza') ? 'vende' : 'descarga'} en ${plaza('plaza')}${recursos ? ` ${recursos}` : ''}${tirado > 0 ? ` (tira ${cifra(tirado)} que no cabe)` : ''}${comision > 0 ? ` · comisión ${cifra(comision)} oro` : ''}.`;
+      const tirado = num('tirado');
+      return `${caravana} ${ajena('plaza') ? 'vende' : 'descarga'} en ${plaza('plaza')}${recursos ? ` ${recursos}` : ''}${tirado > 0 ? ` (tira ${cifra(tirado)} que no cabe)` : ''}.`;
     }
     case 'comercio.caravana_sale_de_batalla': return `${caravana} sale de la batalla y reanuda su camino.`;
     case 'comercio.encargo_cancelado': {

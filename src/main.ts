@@ -149,7 +149,7 @@ import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEfectosIconos, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
-import { campamentosDeDescontento, htmlPestanaOrden } from './ui/ordenPublico';
+import { campamentosDeDescontento, elegirPestanaOrden, htmlPestanaOrden } from './ui/ordenPublico';
 import { CANDADO, htmlFilaDeRebeldes, motivoSinRetomar } from './ui/incidentes';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
 import { columnaQuePaga } from './ui/columnaQuePaga';
@@ -2969,8 +2969,17 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       const sub = elegir(subs);
       if (sub === 'orden') {
         return {
-          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a), fichasDeIncidentes(p, a)),
+          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a), fichasDeIncidentes(p, a), a.cargos?.gobernadorId === p.heroeId || a.cargos?.tesoreroId === p.heroeId),
           cablear: () => {
+            cuerpo.querySelectorAll<HTMLElement>('[data-ord-pestana]').forEach((b) => b.addEventListener('click', () => {
+              elegirPestanaOrden(b.dataset.ordPestana as Parameters<typeof elegirPestanaOrden>[0]);
+              invalidar(cuerpo);
+              renderPanelEdificios();
+            }));
+            cuerpo.querySelectorAll<HTMLButtonElement>('[data-celebrar-fiesta]').forEach((b) => b.addEventListener('click', () => {
+              b.disabled = true;
+              void ejecutarYRefrescar('celebrarFiesta', { asentamientoId: a.id, fiesta: b.dataset.celebrarFiesta! }).then((m) => { b.disabled = false; if (m) mostrarAviso(m, true); });
+            }));
             cuerpo.querySelectorAll<HTMLButtonElement>('[data-orden-recuperar]').forEach((b) => b.addEventListener('click', () => {
               const id = b.dataset.ordenRecuperar!;
               b.disabled = true;
@@ -2978,6 +2987,8 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
             }));
             cuerpo.querySelectorAll<HTMLElement>('[data-orden-ir]').forEach((b) => b.addEventListener('click', () => {
             const [ventana, destino] = b.dataset.ordenIr!.split(':') as [VentanaPlaza | 'mapa', string];
+            // la fila de la fiesta lleva a la pestaña Fiestas de esta misma ventana
+            if (destino === 'fiestas') { elegirPestanaOrden('fiestas'); invalidar(cuerpo); renderPanelEdificios(); return; }
             if (ventana === 'mapa') {
               const pr = estadoCliente.proyeccionUltima;
               const donde = (pr?.campamentosBandidos.find((c) => c.id === destino) ?? pr?.pueblos?.find((x) => x.id === destino) ?? pr?.avanzadas?.find((x) => x.id === destino))?.posicion;

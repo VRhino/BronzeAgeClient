@@ -5192,8 +5192,8 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .construido-receta { align-self: stretch; display: flex; align-items: center; gap: 5px; margin: 3px -3px -4px; padding: 3px 5px; border-top: 1px solid var(--bronce-osc); border-left: 3px solid var(--color-receta); background: rgba(0, 0, 0, 0.35); text-align: left; }
 .construido-receta i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5c4224, #1c130a); box-shadow: inset 0 0 0 1px #8a6a3a; font-style: normal; font-size: 0.62rem; }
 .construido-receta span { font-size: 0.6rem; line-height: 1.1; color: var(--oro-claro); }
-.mq-taller-cab { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-family: var(--fuente-titulo); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--oro); }
-.mq-taller-cab small { color: var(--text-muted); letter-spacing: 0; }
+.taller-grupo-cab { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-family: var(--fuente-titulo); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--oro); }
+.taller-grupo-cab small { color: var(--text-muted); letter-spacing: 0; }
 .construido { position: relative; flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 3px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: linear-gradient(180deg, rgba(52, 39, 23, 0.95), rgba(22, 16, 10, 0.95)); color: var(--oro-claro); cursor: pointer; --relleno: rgba(205, 160, 90, 0.25); }
 .construido:hover, .construido:focus-visible { border-color: var(--oro); outline: none; }
 .construido-icono { display: flex; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
@@ -6652,36 +6652,36 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
    sesión reemplazada (otra pestaña con la misma cuenta) y el panel de rendimiento (F10). */
 body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin)) { visibility: hidden; }
 
-/* MAQUETA · materias raras: marco morado donde salen */
+/* Materias raras: marco morado donde salen */
 .prod-ficha.raro { border-color: #8f62c0; background: linear-gradient(180deg, rgba(48, 28, 64, 0.95), rgba(20, 12, 28, 0.95)); }
 .prod-ficha.raro::after { content: '◆'; position: absolute; top: 1px; left: 3px; font-size: 0.55rem; color: #c9a6f0; }
 .mercado-bien.raro { box-shadow: inset 3px 0 0 #a978d8; }
 .mercado-bien.raro small::after { content: ' · raro'; color: #c9a6f0; }
 
-/* MAQUETA · Tesoro: el oro a salvo del saqueo */
+/* Tesoro: el oro a salvo del saqueo */
 .prod-ficha.con-tesoro { grid-column: span 2; grid-template-areas: 'icono neto' 'icono cifra' 'stock stock' 'flujo flujo' 'tesoro tesoro'; }
 .prod-stock { position: relative; }
 .prod-stock-salvo { position: absolute; left: 0; top: 0; bottom: 0; border-right: 2px solid #f3ead8; background: repeating-linear-gradient(135deg, rgba(255, 230, 150, 0.35) 0 3px, transparent 3px 6px); }
 .prod-ficha-tesoro { grid-area: tesoro; display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font-size: 0.64rem; color: var(--oro-claro); }
 .prod-ficha-tesoro .tregua { color: #9fd08a; }
 
-/* MAQUETA · fiestas */
-.mq-fiestas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 8px; align-items: start; }
-.mq-fiesta { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid #6b4a29; border-radius: 3px; background: rgba(0, 0, 0, 0.25); }
-.mq-fiesta.curso { border-color: #e8be64; box-shadow: 0 0 10px rgba(232, 190, 100, 0.25); }
-.mq-fi-cab { display: flex; align-items: center; gap: 8px; } .mq-fi-cab b { color: var(--oro-claro); font-family: var(--fuente-titulo); letter-spacing: .05em; }
-.mq-fi-pts { margin-left: auto; color: #9fd08a; font-weight: 700; }
-.mq-fiesta small { color: var(--pergamino); font-size: .72rem; }
-.mq-fi-coste { display: flex; flex-wrap: wrap; gap: 4px; } .mq-fi-coste .vn-ficha { font-size: 12px; padding: 2px 6px; }
-.mq-fiesta .btn-primary { justify-self: start; padding: 4px 14px; }
-.mq-fi-pie { font-size: .72rem; color: var(--text-muted); } .mq-fi-pie.curso { color: #e8be64; } .mq-fi-pie.falta { color: #f0a594; }
-.mq-fi-descanso { margin-top: 6px; padding: 6px 9px; border: 1px solid #4a4060; border-radius: 2px; background: rgba(40, 30, 60, .3); color: #c9bfe0; font-size: .76rem; }
+/* Fiestas */
+.ord-fiestas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 8px; align-items: start; }
+.ord-fiesta { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid #6b4a29; border-radius: 3px; background: rgba(0, 0, 0, 0.25); }
+.ord-fiesta.curso { border-color: #e8be64; box-shadow: 0 0 10px rgba(232, 190, 100, 0.25); }
+.ord-fi-cab { display: flex; align-items: center; gap: 8px; } .ord-fi-cab b { color: var(--oro-claro); font-family: var(--fuente-titulo); letter-spacing: .05em; }
+.ord-fi-pts { margin-left: auto; color: #9fd08a; font-weight: 700; }
+.ord-fiesta small { color: var(--pergamino); font-size: .72rem; }
+.ord-fi-coste { display: flex; flex-wrap: wrap; gap: 4px; } .ord-fi-coste .vn-ficha { font-size: 12px; padding: 2px 6px; }
+.ord-fiesta .btn-primary { justify-self: start; padding: 4px 14px; }
+.ord-fi-pie { font-size: .72rem; color: var(--text-muted); } .ord-fi-pie.curso { color: #e8be64; } .ord-fi-pie.falta { color: #f0a594; }
+.ord-fi-descanso { margin-top: 6px; padding: 6px 9px; border: 1px solid #4a4060; border-radius: 2px; background: rgba(40, 30, 60, .3); color: #c9bfe0; font-size: .76rem; }
 
-/* MAQUETA · pestañas de la ventana Orden */
+/* Pestañas de la ventana Orden */
 .ord-pestanas { margin: 0 0 10px; }
 
 
-/* MAQUETA · mantenimiento solo icono y efectos sobre la plaza */
+/* Mantenimiento solo icono y efectos sobre la plaza */
 .plaza-3d .asent-pie-barra .asent-recurso.mant, .plaza-3d .asent-pie-barra .asent-recurso.efecto { min-height: 0; padding: 0 2px; }
 .mant-icono { display: block; filter: drop-shadow(0 1px 0 #000a); }
 .mant-bien .mant-icono { filter: drop-shadow(0 0 4px rgba(159, 208, 106, 0.5)); }
@@ -6694,11 +6694,11 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .efecto-punto.bueno { background: radial-gradient(circle at 35% 30%, #d4f5b0, #5fae3a); box-shadow: 0 0 4px #7fc25a; }
 .efecto-punto.malo { background: radial-gradient(circle at 35% 30%, #ffc0b5, #c8402f); box-shadow: 0 0 4px #e2675a; }
 
-/* MAQUETA · Facción › Plazas con la barra de la plaza (sus reglas en hudBronce.css valen para las dos) */
+/* Facción › Plazas con la barra de la plaza (sus reglas en hudBronce.css valen para las dos) */
 .fplaza-pie .asent-pie-barra { justify-content: flex-start; }
 .plaza-3d .asent-pie-barra .asent-recurso.pob-total, .fplaza-pie .asent-pie-barra .asent-recurso.pob-total { padding-bottom: 0; font: 700 0.95rem var(--fuente-titulo); color: var(--oro-claro); }
 
-/* MAQUETA · en el móvil, los efectos salen de la barra y van al blasón, bajo la población */
+/* En el móvil, los efectos salen de la barra y van al blasón, bajo la población */
 .asent-blason-efectos { display: none; gap: 6px; margin-top: 4px; }
 .asent-blason-efectos .asent-recurso { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .asent-blason-efectos .efecto-icono { width: 24px; height: 24px; font-size: 0.9rem; }
@@ -6706,10 +6706,8 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
   .plaza-3d .asent-pie-efectos { display: none; }
   .plaza-3d .asent-blason-efectos { display: flex; }
 }
-.mq-movil .asent-pie-efectos { display: none; }
-.mq-movil .asent-blason-efectos { display: flex; }
 
-/* MAQUETA · el Orden en pequeño (Facción › Plazas) y los efectos en el detalle */
+/* El Orden en pequeño (Facción › Plazas) y los efectos en el detalle */
 .asent-recurso.ord-mini { gap: 6px; padding: 0 2px !important; min-height: 0 !important; }
 .ord-mini-va { font-style: normal; font-size: 0.66rem; color: var(--acento); }
 .ord-mini small { font: 600 0.74rem var(--fuente-titulo); color: var(--acento); letter-spacing: 0.04em; }

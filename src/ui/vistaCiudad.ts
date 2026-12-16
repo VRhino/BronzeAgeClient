@@ -17,7 +17,7 @@ import { pintar } from './repintado';
 import { cablearPlegables } from './plegable';
 import { mostrar as mostrarAviso } from './avisos';
 import { iconoEdificio } from './iconosEdificio';
-import { barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, cuentaAtras, duracion, medidor, miles } from './juegoVisual';
+import { ahora, barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, cuentaAtras, duracion, medidor, miles } from './juegoVisual';
 import { avanceDeObra, seOfreceMejorar } from './panelObras';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip, flujosDe, textoDeExistencias, type Existencia } from './tipsPlaza';
@@ -386,13 +386,13 @@ export function htmlRecetas(c: ContextoPlaza): string {
   const e = c.escapar;
   const pausadas = new Set(c.asentamiento.recetasPausadas ?? []);
   const adoptadas = adoptadasDe(c.proyeccion);
-  // MAQUETA: con un taller de una receta, las filas van agrupadas por taller (una cabecera por tipo, con cuántos hay)
+  // Con un taller de una receta, las filas van agrupadas por taller (una cabecera por tipo, con cuántos hay)
   const tallerDe = (r: RecetaAgregada): string => [...r.talleres.keys()][0] ?? '';
   const cuantos = (t: string): number => internosDe(c.asentamiento).filter((x) => x.tipo === t && x.estado === 'activo').length;
   let previo = '';
   const filas = recetasDe(c.asentamiento, c.refrescar).sort((x, y) => nombreDe(tallerDe(x)).localeCompare(nombreDe(tallerDe(y)), 'es')).map((r) => {
     const t = tallerDe(r);
-    const cab = t !== previo ? `<div class="mq-taller-cab">${iconoEdificio(t, 16)}<span>${e(nombreDe(t))}</span><small>${cuantos(t)}</small></div>` : '';
+    const cab = t !== previo ? `<div class="taller-grupo-cab">${iconoEdificio(t, 16)}<span>${e(nombreDe(t))}</span><small>${cuantos(t)}</small></div>` : '';
     previo = t;
     const parada = pausadas.has(r.produce);
     const falta = adoptadas && r.tecnologia && !adoptadas.includes(r.tecnologia) ? r.tecnologia : '';
@@ -481,10 +481,10 @@ export function fichaRecurso(r: string, x: Existencia, e: Escapar, tesoro?: { pr
   const titulo = textoDeExistencias(r, x);
   const flujo = p + c > 0 ? `<span class="prod-flujo" aria-hidden="true"><i class="entra" style="width:${((p / (p + c)) * 100).toFixed(1)}%"></i><i class="sale"></i></span>` : '<span class="prod-flujo quieto" aria-hidden="true"></span>';
   const aviso = lleno ? '<span class="prod-ficha-aviso lleno">LLENO</span>' : minutos !== null && n < 0 && minutos < 60 ? `<span class="prod-ficha-aviso baja">⏳${e(textoEnTiempoReal(minutos * 60_000).replace(/ (min|h|s|d)$/, (_, u: string) => (u === 'min' ? 'm' : u)))}</span>` : '';
-  // MAQUETA: el oro de una plaza con Tesoro enseña lo que está a salvo del saqueo (y, tras un saqueo, cuánto falta para que se pueda volver a saquear)
+  // El oro de una plaza con Tesoro enseña lo que está a salvo del saqueo (y, tras un saqueo, cuánto falta para que se pueda volver a saquear)
   const conTesoro = r === 'oro' && tesoro && tesoro.protegido > 0;
   const aSalvo = conTesoro ? Math.min(x.cantidad, tesoro.protegido) : 0;
-  const tesoroHtml = conTesoro ? `<span class="prod-ficha-tesoro"><span title="El Tesoro protege ${miles(tesoro.protegido)} de oro: eso no se puede saquear">🔒 ${miles(aSalvo)} a salvo</span>${tesoro.sinSaqueoHasta && tesoro.sinSaqueoHasta > Date.now() ? `<span class="tregua" title="Tras el último saqueo, el Tesoro no se puede volver a saquear hasta entonces">🛡 sin saqueo ${e(textoEnTiempoReal(tesoro.sinSaqueoHasta - Date.now()))}</span>` : ''}</span>` : '';
+  const tesoroHtml = conTesoro ? `<span class="prod-ficha-tesoro"><span title="El Tesoro protege ${miles(tesoro.protegido)} de oro: eso no se puede saquear">🔒 ${miles(aSalvo)} a salvo</span>${tesoro.sinSaqueoHasta && tesoro.sinSaqueoHasta > ahora() ? `<span class="tregua" title="Tras el último saqueo, el Tesoro no se puede volver a saquear hasta entonces">🛡 sin saqueo ${e(textoEnTiempoReal(tesoro.sinSaqueoHasta - ahora()))}</span>` : ''}</span>` : '';
   const protegidoBarra = conTesoro && x.capacidad > 0 ? `<b class="prod-stock-salvo" style="width:${((Math.min(tesoro.protegido, x.capacidad) / x.capacidad) * 100).toFixed(1)}%"></b>` : '';
   return `<div class="prod-ficha${conTesoro ? ' con-tesoro' : ''}${RECURSOS_RAROS.has(r) ? ' raro' : ''}${lleno ? ' lleno' : ''}${n < 0 ? ' baja' : n > 0 ? ' sube' : ''}"${atributoTip('recurso', r, e)} tabindex="0" role="group" aria-label="${e(titulo)}">
     <span class="prod-ficha-icono">${RECURSO_ICONO[r] ?? '📦'}</span>
@@ -517,7 +517,8 @@ export function htmlExtraccion(c: ContextoPlaza): string {
     </div>` : '';
   const recursos = recursosDelAlmacen(a);
   fijarPlazaDelTip(a);
-  const fichas = recursos.length ? `<div class="prod-fichas">${recursos.map(([r, x]) => fichaRecurso(r, x, e)).join('')}</div>` : '<p class="mapa-lista-vacia">El almacén está vacío.</p>';
+  const tesoro = a.oroProtegido ? { protegido: a.oroProtegido, sinSaqueoHasta: a.tesoroSinSaqueoHastaMs } : undefined;
+  const fichas = recursos.length ? `<div class="prod-fichas">${recursos.map(([r, x]) => fichaRecurso(r, x, e, tesoro)).join('')}</div>` : '<p class="mapa-lista-vacia">El almacén está vacío.</p>';
   const extractores = [...porTipo.entries()].sort(([x], [y]) => nombreDe(x).localeCompare(nombreDe(y))).map(([tipo, g]) => {
     const parados = g.edificios.filter((x) => x.pausadoPorAlmacenLleno).length;
     const danados = g.edificios.filter((x) => x.danado).length;

@@ -252,7 +252,7 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): str
   return piezas ? grupo('estado', 'Estado', piezas, abrir ? ' data-abrir-estado role="button" tabindex="0" title="Abrir el Estado"' : '') : '';
 }
 
-// MAQUETA: el mantenimiento solo con su icono, uno por estado: al día (columna entera), perdiendo (agrietada, el medidor baja) y en ruina (rota).
+// El mantenimiento solo con su icono, uno por estado: al día (columna entera), perdiendo (agrietada, el medidor baja) y en ruina (rota).
 const COLUMNA = (cuerpo: string, color: string): string => `<svg class="mant-icono" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g fill="${color}" stroke="#1a0f06" stroke-width="1" stroke-linejoin="round">${cuerpo}</g></svg>`;
 const ICONO_MANTENIMIENTO = {
   bien: COLUMNA('<path d="M5 3h14v2.5H5z"/><path d="M7 5.5h10l-1 1.5H8z"/><path d="M8.5 7h7v12h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M11 8v10M13 8v10" stroke="#5f7a2c" stroke-width=".8"/>', '#9fd06a'),
@@ -273,7 +273,7 @@ function htmlPiezaMantenimiento(a: Asentamiento, esc: Escapar): string {
   return `<span class="asent-recurso mant mant-${estado}" data-nombre="Mantenimiento" data-detalle="${detalle.map(esc).join('&#10;')}">${ICONO_MANTENIMIENTO[estado]}</span>`;
 }
 
-// MAQUETA: los efectos sobre la plaza, cada uno un icono con su punto verde (a favor) o rojo (en contra); lo demás, en el letrero.
+// Los efectos sobre la plaza, cada uno un icono con su punto verde (a favor) o rojo (en contra); lo demás, en el letrero.
 export interface Efecto { icono: string; bueno: boolean; nombre: string; detalle: string[] }
 export function efectosDePlaza(a: Asentamiento): Efecto[] {
   const t = ahora(), fin = (ms: number | undefined) => (ms ?? 0) - t;
@@ -297,7 +297,7 @@ function htmlEfectosPie(a: Asentamiento, esc: Escapar): string {
   return iconos ? grupo('efectos', 'Efectos sobre la plaza', iconos) : '';
 }
 
-/** MAQUETA: la población en la barra, solo el total con su icono; el reparto por clases, en el letrero. */
+/** La población en la barra, solo el total con su icono; el reparto por clases, en el letrero. */
 export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
   const p = a.poblacion;
   if (!p) return '';
@@ -308,7 +308,7 @@ export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
 }
 
 /** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden).
- * MAQUETA `mas`: placas que solo salen en otra vista (en Facción › Plazas: la población delante, el almacén entero en vez de la elección, obras y
+ * `mas`: placas que solo salen en otra vista (en Facción › Plazas: la población delante, el almacén entero en vez de la elección, obras y
  * guarnición detrás, después del Orden; el Orden en pequeño y sin efectos, que van en el detalle). */
 export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string; orden?: string; sinEfectos?: boolean } = {}): string {
   const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, true) + (mas.sinEfectos ? '' : htmlEfectosPie(a, esc)) + (mas.orden ?? htmlPlacaOrden(a)) + (mas.detras ?? '');
@@ -338,7 +338,7 @@ export interface BlasonHud {
   ascenso: 'listo' | 'abrir' | null;
   /** La línea de la población, bajo la Facción; `null` si no llega (plaza ajena). */
   poblacion: PoblacionBlason | null;
-  /** MAQUETA: los iconos de los efectos (`htmlEfectosIconos`); solo se ven en el móvil, donde salen de la barra. */
+  /** Los iconos de los efectos (`htmlEfectosIconos`); solo se ven en el móvil, donde salen de la barra. */
   efectos?: string;
 }
 

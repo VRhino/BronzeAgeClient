@@ -131,6 +131,12 @@ const MENSAJES: Record<string, string> = {
   'comercio.trueque_invalido': 'El trueque no es válido.',
   'recinto.invalido': 'La muralla no admite esa acción.',
   'ascenso.invalido': 'La plaza aún no puede subir de nivel.',
+  'ascenso.falta_poblacion': 'La plaza aún no tiene la gente que pide el nivel siguiente.',
+  'ascenso.sin_cesta': 'La gente aún no come entera la cesta del nivel siguiente: produce o compra lo que falta.',
+  'fiesta.nivel_insuficiente': 'Esa fiesta pide una plaza de más nivel.',
+  'fiesta.en_curso': 'Ya hay una fiesta en curso: se celebra una a la vez.',
+  'fiesta.en_descanso': 'La gente aún descansa de la última fiesta.',
+  'fiesta.sin_bienes': 'Faltan oro o bienes en el almacén para esa fiesta.',
   'ascenso.falta_aldea': 'Para subir a nivel 2 la plaza necesita un pueblo activo: una aldea agrícola o un extractor.',
   'obra.falta_edificio': 'Falta el edificio que pide: el Albergue de caravanas se levanta junto a un Mercado activo.',
   'obra.cola_llena': 'La cola de obras está llena: espera a que arranque alguna o quita una.',
@@ -308,8 +314,8 @@ const MENSAJES: Record<string, string> = {
   'mercenario.fuera_de_la_region': 'Desde la taberna solo se contrata a los mercenarios de los campamentos de su región.',
   // Cebada, sésamo y una receta por bodega y prensa (motor b55e90f).
   'obra.tope_por_plaza': 'La plaza ya tiene todas las bodegas (o prensas) que caben: tres.',
-  'receta.no_se_elige': 'Solo la bodega y la prensa eligen receta.',
-  'receta.desconocida': 'Ese edificio no tiene una receta con ese insumo.',
+  'receta.no_se_elige': 'Ese edificio no elige receta: solo los talleres que saben hacer más de una cosa.',
+  'receta.desconocida': 'Ese edificio no sabe hacer eso a su nivel.',
   'receta.tope_por_plaza': 'La plaza ya trabaja todas las recetas distintas que le deja su nivel en ese edificio: la bodega, una hasta el nivel 4 y las dos en el 5; la prensa, siempre una.',
   'edificio.desconocido': 'Ese edificio ya no está en la plaza.',
   // La clase del héroe, obligatoria al crearlo (motor c82d6ed).

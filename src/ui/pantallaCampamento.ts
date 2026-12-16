@@ -4,7 +4,7 @@
 // tal cual en `#camp-error`. Los menús del jugador (héroe, escuadras, Facción) están en la barra superior (`barraJugador.ts`).
 import { ayuda } from './ayuda';
 import { chipLiderazgo } from './liderazgo';
-import { costoDeRefundacion, tropasReclutables, unidadesDeTropa, type ProyeccionJugador } from '../apiCliente';
+import { costoDeRefundacion, type ProyeccionJugador } from '../apiCliente';
 import { datosDeReclutamiento, grafoDe, htmlArbolDeLugar, montarArbolReclutamiento, nombreEdificio, ultimoDibujo, type EstadoPlaza, type EstadoTropa, type LugarDeReclutamiento } from './arbolReclutamiento';
 import { eraOrd, ultimaEraVisible, type DatosArbol } from './arbolTecnologias';
 import { iconoDeParte } from './hudInterior';
@@ -111,7 +111,7 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
     </div>
     ${resides ? '' : '<button class="btn-secondary" type="button" id="btn-residir">Residir aquí</button>'}
     <strong class="heroe-sub">Tu tropa</strong>
-    ${heroe.escuadrones.length > 0 ? `<div class="mapa-lista">${heroe.escuadrones.map((s) => filaEscuadra(s, p)).join('')}</div>` : '<p class="asent-lado-nota">No tienes tropa. En la pestaña Tropa la recluta.</p>'}
+    ${heroe.escuadrones.length > 0 ? `<div class="mapa-lista">${heroe.escuadrones.map((s) => filaEscuadra(s, p)).join('')}</div>` : '<p class="asent-lado-nota">No tienes tropa. En la pestaña Tropa la reclutas.</p>'}
     <strong class="heroe-sub">Tu almacén</strong>
     ${listaRecursos(heroe.almacenPersonal ?? {}, e)}
     <strong class="heroe-sub">Edificios del campamento</strong>
@@ -175,7 +175,7 @@ function lugarCampamento(D: DatosArbol, p: ProyeccionJugador, c: CampamentoMerce
       }[est];
     },
     porSoldado: (id) => {
-      const tr = G.nodos.get(id)!.d, o = oferta.get(id);
+      const o = oferta.get(id);
       if (!o) return null;
       if (LEVAS.has(id)) return `<h4>Por soldado</h4><ul><li>${oro(o.precioPorSoldado)}, precio fijo de la leva</li><li>1 recluta del campamento</li></ul>`;
       return `<h4>Por soldado</h4><ul><li>${oro(o.precioPorSoldado)} con el equipo dentro (recargo, reputación y descuento ya aplicados)</li><li>1 recluta del campamento</li></ul>`;
