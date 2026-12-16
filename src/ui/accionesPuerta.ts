@@ -1,7 +1,7 @@
 // LAS ACCIONES A LA PUERTA en la ficha del mundo (Víctor, 2026-11-10: «mover ese panel abajo a la derecha con las acciones que puedes hacer sobre
 // él, con un botón para cada una, reutilizando los paneles internos para lo que lo amerite»). Sin cambios en el motor: si algo no se puede hacer
 // desde fuera, no sale. La ficha (`.mapa-seleccion`, abajo a la derecha) lleva sus datos y debajo una fila de botones de dos clases:
-//   · los que actúan al pulsarlos (Entrar, Llenar víveres, Atacar, Inspeccionar, Unirte a la batalla, Reponer las prestadas…): cada ficha los
+//   · los que actúan al pulsarlos (Entrar, Llenar víveres, Atacar, Inspeccionar, Unirte a la batalla…): cada ficha los
 //     cablea con su `data-puerta`;
 //   · los que abren una ventana (Carga, Caravanas, Mercado, Taberna, Guarnición, Obra): `data-puerta-ventana`, que este módulo abre y cierra.
 // La ventana usa el marco de las ventanas del riel de la plaza (`.asent-ventana`), a la izquierda de la ficha, con el panel de siempre dentro.

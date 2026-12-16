@@ -3460,13 +3460,11 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 /* Subida de nivel: tarjeta con los dos escudos, pilotos de requisitos, tiempo y botón. */
 .asent-ascenso { gap: 6px; }
 
-/* Población por clases: barra contra su sitio y la marca de lo que pide el nivel siguiente. */
+/* Población por clases. */
 .pob-cab { display: flex; align-items: baseline; gap: 6px; font-size: 0.8rem; color: var(--pergamino); }
 .pob-cab strong { font-size: 1.1rem; color: var(--oro-claro); }
 .pob-cab small { color: var(--text-muted); font-size: 0.72rem; }
 .pob-cab .ayuda-btn, .pob-cab button { margin-left: auto; }
-.pob-sitio { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #2a2116; box-shadow: inset -2px 0 0 rgba(241, 220, 174, 0.55); }
-.pob-meta { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #ffd24a; box-shadow: 0 0 4px rgba(255, 210, 74, 0.8); }
 
 /* Medidores de mantenimiento y nutrición. */
 .medidor { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'icono cab' 'icono pista' 'icono estado'; align-items: center; gap: 2px 8px; padding: 6px 8px; border: 1px solid rgba(107, 74, 41, 0.7); border-left: 3px solid var(--tono); border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 14%, transparent), rgba(18, 14, 9, 0.9)); cursor: help; }
@@ -4454,12 +4452,10 @@ button.asent-blason-medallon:hover .medallon-nivel, button.asent-blason-medallon
   border-radius: 3px;
   box-shadow: inset 0 2px 0 var(--acento), var(--placa);
 }
-.asent-pie-poblacion { --acento: #9fb7c9; }
 .asent-pie-estado { --acento: var(--obra-verde); }
 .asent-pie-titulo { position: absolute; top: -9px; left: 10px; padding: 1px 8px; font-family: var(--fuente-titulo); font-size: 0.62rem; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; color: var(--acento); background: var(--marco-bg); border: 1px solid var(--bronce); border-radius: 2px; }
 .asent-pie-piezas { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 5px; }
 .asent-pie .asent-recurso { padding: 4px 8px 8px; }
-.asent-pie-raya { width: 1px; margin: 2px 3px; background: rgba(169, 121, 63, 0.45); }
 /* La placa del Almacén se pulsa: abre su ventana (0.107.0). */
 .asent-pie-almacen[data-abrir-almacen], .asent-pie-estado[data-abrir-estado] { cursor: pointer; }
 .asent-pie-vacio { padding: 6px 10px; font-size: 0.78rem; color: var(--text-secondary); }
@@ -4650,7 +4646,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 
 @media (max-width: 1440px) {
   .plaza-3d .asent-pie .asent-recurso { padding: 2px 4px 6px; font-size: 0.72rem; }
-  .plaza-3d .asent-pie-raya { margin: 2px 1px; }
 }
 @media (max-height: 820px) {
   .plaza-3d { --riel-alto: 66px; }
@@ -4842,9 +4837,26 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 .ficha-mejora-tiempo { margin-left: auto; color: var(--pergamino); }
 .ficha-mejora .btn-primary { align-self: flex-start; }
 .ficha-mejora.caro .btn-primary { opacity: 0.8; }
-/* La receta de la bodega y la prensa (0.190.0): la que trabaja y, con cargo, a cuál pasar. */
-.ficha-receta-elegir { display: flex; flex-wrap: wrap; gap: 6px; }
-.ficha-receta .falta { color: #e8a08f; }
+/* La ficha de un taller con varias recetas: «Hace ahora» y, con cargo, «Cambiar a» en cartas (lo que produce y lo que consume). */
+.taller-recetas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.taller-receta { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: linear-gradient(180deg, #4a3520, #2c1f12); border: 1px solid #8a6a3a; border-radius: 3px; box-shadow: inset 0 1px 0 rgba(255,220,150,.15), 0 2px 4px rgba(0,0,0,.4); }
+.taller-receta:hover:not(:disabled) { border-color: var(--oro); }
+.taller-receta.activa { cursor: default; border: 2px solid var(--oro); background: linear-gradient(180deg, #5c4224, #33230f); }
+.taller-receta.bloqueada { opacity: .55; }
+.taller-receta:disabled { cursor: default; }
+.taller-receta-cab { display: flex; align-items: center; gap: 8px; }
+.taller-receta-cab b { color: var(--oro-claro); font-size: 13px; line-height: 1.2; }
+.taller-receta-cab small { margin-left: auto; color: var(--pergamino); font-size: 12px; white-space: nowrap; }
+.taller-receta-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; background: #140d07; box-shadow: inset 0 0 0 1px #6b4a29; border-radius: 2px; font-size: 15px; }
+.taller-receta-ico.grande { width: 38px; height: 38px; font-size: 22px; }
+.taller-receta-insumos { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.taller-insumo { font-size: 12px; padding: 2px 6px; }
+.taller-insumo.raro { box-shadow: inset 0 0 0 1px #a978d8; background: #1d1028; color: #e0c8ff; }
+.taller-insumo.raro.falta { box-shadow: inset 0 0 0 1px #8a3020; }
+.taller-por { color: var(--text-muted); font-size: 11px; }
+.taller-receta-pie { font-size: 11.5px; color: var(--oro-claro); }
+.taller-receta-pie.ok { color: #9fd08a; } .taller-receta-pie.falta { color: #f0a594; } .taller-receta-pie.bloq { color: var(--text-muted); }
 .mapa-capas-rango { display: flex; flex-direction: column; gap: 4px; padding: 3px 0; }
 .mapa-capas-rango > span { display: flex; justify-content: space-between; gap: 8px; }
 .mapa-capas-rango output { color: var(--oro-claro); font-variant-numeric: tabular-nums; }
@@ -5037,16 +5049,9 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 
 /* Plazas propias desde fuera en la ventana Facción (0.141.0) */
 .faccion-cuerpo.faccion-cuerpo-ancho { width: 100%; }
-/* La vista reducida: la barra de la plaza en 3D (Población, Almacén, Estado, Obras, Guarnición), con el letrero debajo como arriba en la plaza. */
-.fplaza-pie { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 6px 0 10px; }
-.fplaza-pie .asent-pie-grupo { flex: none; max-width: 100%; display: flex; flex-direction: column; justify-content: center; padding: 5px 5px 11px; box-shadow: inset 0 -2px 0 var(--acento), var(--placa); }
-.fplaza-pie .asent-pie-grupo { padding-bottom: 5px; }
-.fplaza-pie .asent-pie-piezas { gap: 3px; }
-.fplaza-pie .asent-recurso { gap: 3px; padding: 3px 5px 7px; font-size: 0.76rem; }
-.fplaza-pie .asent-recurso-icono { font-size: 0.85rem; }
+/* La vista reducida: la misma barra de la plaza (hudBronce.css) con Población, Obras y Guarnición de más y el almacén entero. */
+.fplaza-pie { margin: 6px 0 10px; }
 .fplaza-pie .asent-recurso::after { bottom: auto; top: calc(100% + 7px); z-index: 6; }
-.asent-pie-obras { --acento: var(--obra-ambar); }
-.asent-pie-guarnicion { --acento: #c9a0a0; }
 .faccion-plaza.abierta { background: rgba(0, 0, 0, 0.18); }
 .faccion-plaza.capital.abierta { background: rgba(169, 121, 63, 0.14); }
 .fplaza-detalle { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-top: 10px; }
@@ -5178,6 +5183,15 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .construidos-fila { display: flex; flex-wrap: wrap; gap: 4px; }
 .construidos-fila .construido { width: 88px; padding: 5px 3px 4px; }
 .construidos-fila .construido-nombre { font-size: 0.64rem; }
+.construidos-fila .construido { width: 100px; padding-top: 8px; }
+.construido > .construido-nivel { top: 4px; left: 4px; right: auto; padding: 1px 4px; border-radius: 1px; background: linear-gradient(180deg, #7a7064, #4a443c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.6); color: #f3ead8; font-size: 0.58rem; letter-spacing: 0.03em; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.construido > .construido-n { top: 4px; left: auto; right: 4px; display: inline-flex; align-items: center; gap: 1px; padding: 1px 4px; border-radius: 8px; background: #140d07; box-shadow: inset 0 0 0 1px var(--bronce); color: var(--oro-claro); font-size: 0.62rem; }
+.construido > .construido-n .icono-edificio { width: 11px; height: 11px; opacity: 0.8; }
+.construido-receta { align-self: stretch; display: flex; align-items: center; gap: 5px; margin: 3px -3px -4px; padding: 3px 5px; border-top: 1px solid var(--bronce-osc); border-left: 3px solid var(--color-receta); background: rgba(0, 0, 0, 0.35); text-align: left; }
+.construido-receta i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5c4224, #1c130a); box-shadow: inset 0 0 0 1px #8a6a3a; font-style: normal; font-size: 0.62rem; }
+.construido-receta span { font-size: 0.6rem; line-height: 1.1; color: var(--oro-claro); }
+.taller-grupo-cab { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-family: var(--fuente-titulo); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--oro); }
+.taller-grupo-cab small { color: var(--text-muted); letter-spacing: 0; }
 .construido { position: relative; flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 3px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: linear-gradient(180deg, rgba(52, 39, 23, 0.95), rgba(22, 16, 10, 0.95)); color: var(--oro-claro); cursor: pointer; --relleno: rgba(205, 160, 90, 0.25); }
 .construido:hover, .construido:focus-visible { border-color: var(--oro); outline: none; }
 .construido-icono { display: flex; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
@@ -5475,10 +5489,9 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .base-esc-nivel .base-esc-xp i { background: linear-gradient(90deg, #6d8fb8, #a9c6e6); }
 .base-formacion { display: inline-flex; align-items: center; gap: 5px; color: var(--pergamino); min-width: 0; }
 .base-escuadra-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.base-reponer .recl-costes, .base-reponer-prestadas { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
+.base-reponer .recl-costes { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
 .base-reponer .obra-coste { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: 2px; background: rgba(20, 14, 8, 0.78); color: var(--pergamino); font-size: 12px; }
 .base-reponer .obra-coste.falta { color: #ff8a7c; box-shadow: inset 0 0 0 1px rgba(226, 103, 90, 0.7); }
-.base-reponer-prestadas { align-self: flex-start; }
 .base-bienes { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .base-bienes-carga { display: flex; flex-direction: column; gap: 10px; }
 .base-viveres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--bronce-osc); border-radius: 3px; }
@@ -5572,7 +5585,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
   .base-esc-pie .base-escuadra-acciones { margin-left: 0; justify-content: flex-start; }
   .base-hazanas { grid-template-columns: 1fr 1fr; }
 }
-.btn-primary.base-reponer, .btn-primary.base-reponer-prestadas { width: auto; margin: 0; padding: 5px 12px; font-size: 0.85rem; display: inline-flex; align-items: center; }
+.btn-primary.base-reponer { width: auto; margin: 0; padding: 5px 12px; font-size: 0.85rem; display: inline-flex; align-items: center; }
 .base-lateral .faccion-lateral-pie { margin-top: 14px; }
 .base-viveres .form-input { padding: 4px 8px; }
 .base-viveres > span { flex-basis: 100%; }
@@ -5593,23 +5606,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .aedas-residente .aedas-lista { padding-left: 14px; }
 .aedas-residente .aedas-fila .aedas-fila { border: none; }
 
-/* Población que se entiende sin leer (0.171.0): raya de lo que cabe, rombo de la meta, tramo rojo de lo que falta, «+» de Vivienda y flecha */
-.asent-recurso.pob-pieza { padding-bottom: 10px; }
-.pob-barra { height: 4px; overflow: visible; }
-.pob-barra::before { background: #9fb7c9 !important; }
-.asent-recurso.lleno .pob-barra::before { background: var(--terracota) !important; }
-.pob-barra > i { position: absolute; display: block; font-style: normal; }
-.pob-sitio { top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #f3ead2; box-shadow: 0 0 3px rgba(0, 0, 0, 0.8); z-index: 2; }
-.pob-meta { top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: var(--oro); border: 1px solid #2a1606; transform: rotate(45deg); z-index: 3; }
-.pob-falta { top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(226, 103, 90, 0.95) 0 3px, rgba(226, 103, 90, 0.25) 3px 6px); z-index: 1; }
-.pob-cerrado { top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.75) 0 2px, rgba(120, 100, 70, 0.35) 2px 4px); z-index: 1; }
-.pob-flecha { font-style: normal; font-size: 0.62rem; line-height: 1; margin-left: -1px; }
-.pob-flecha.sube { color: var(--obra-verde, #7fc46a); }
-.pob-flecha.baja { color: #e2675a; }
-.pob-flecha.parada { width: 7px; height: 9px; border-left: 2px solid #b8ad96; border-right: 2px solid #b8ad96; box-sizing: border-box; margin: 0 1px; }
-.pob-vivienda { position: relative; display: inline-flex; align-items: center; margin-left: 2px; padding: 0 2px; border: 1px solid var(--terracota); border-radius: 3px; background: rgba(226, 103, 90, 0.18); color: var(--oro-claro); --relleno: rgba(226, 103, 90, 0.35); animation: pob-late 1.3s ease-in-out infinite; }
-.pob-vivienda b { position: absolute; right: -5px; top: -6px; width: 11px; height: 11px; display: grid; place-items: center; border-radius: 50%; background: #ffb020; color: #2a1606; font-size: 0.6rem; font-weight: 800; line-height: 1; }
-@keyframes pob-late { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 176, 32, 0); } 50% { box-shadow: 0 0 8px 1px rgba(255, 176, 32, 0.7); } }
 .obra-construir.destaca { border-color: #ffb020; box-shadow: 0 0 0 1px #ffb020, 0 0 12px rgba(255, 176, 32, 0.55); }
 .obra-grupo.destaca { position: relative; }
 .obra-construir .asent-aviso-atencion { top: -6px; right: -6px; }
@@ -6161,8 +6157,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .mp-fila .form-input.mp-cantidad { width: 100%; padding: 5px 6px; text-align: right; }
 .mp-fila .btn-primary.mp-tomar { width: auto; padding: 6px 12px; font-size: 0.78rem; }
 .mp-motivo { grid-column: 1 / -1; font-size: 0.7rem; color: var(--text-secondary); }
-/* Campamento → Tropa: «Reponer las prestadas» en la cabecera, pequeño, a la derecha */
-.camp-reponer-prestadas { width: auto; flex: none; margin-left: auto; padding: 4px 12px; font-size: 0.8rem; }
 
 /* La ventana «Almacén» de la puerta (0.222.0, Víctor 2026-11-19): centrada en escritorio, a pantalla completa en móvil. A la izquierda el almacén
    del sitio y a la derecha el carro; cada ficha, con su icono a la izquierda, pasa 10 al otro lado; «Confirmar» al final. */
@@ -6462,9 +6456,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .tropa-nombre.r-epica { color: #cba6ee; }
 .tropa-nombre.r-legendaria { color: #efbb6a; }
 span.tropa-cuadro { display: inline-grid; place-items: center; flex: none; background: #4a463d; }
-/* La escuadra prestada por un campamento: una cinta de pátina cruzada en la esquina de abajo del cuadro (Víctor, 2026-12-14). */
-span.tropa-cuadro.prestada { position: relative; overflow: hidden; }
-.tropa-cinta { position: absolute; bottom: 20%; right: -24%; width: 130%; transform: rotate(-40deg); transform-origin: center; text-align: center; font-weight: 700; line-height: 1.45; font-family: 'Inter', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #e8f6f1; background: #2f5a52; border-block: 1px solid #9fd4c4; pointer-events: auto; }
 /* Las flechas ▲▼ del orden de combate (Base y «Lo que llevas»). */
 .tropa-orden { display: flex; gap: 2px; }
 .tropa-orden button { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); color: var(--oro); border-radius: 2px; cursor: pointer; font-size: 0.62rem; line-height: 1; padding: 3px 5px; }
@@ -6523,9 +6514,7 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 .ord-factor.suma .ord-f-cifra { color: var(--obra-verde); }
 .ord-ir { padding: 2px 8px; font-size: 0.7rem; color: var(--oro); background: linear-gradient(180deg, #2a1f14, #16110b); border: 1px solid var(--bronce-osc); border-radius: 2px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.1); }
 .ord-ir:hover { border-color: var(--oro); }
-/* la carta «Qué está pasando» (fase 2: los campamentos de descontento), junto a «Por qué» */
-.ord-dos { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 14px; align-items: start; }
-@media (max-width: 900px) { .ord-dos { grid-template-columns: 1fr; } }
+/* la carta «Qué está pasando» (fase 2: los campamentos de descontento) */
 .ord-cuenta { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--oro); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
 .ord-cuenta b { display: block; font-family: var(--fuente-titulo); font-size: 1.3rem; color: var(--oro-claro); }
 .ord-cuenta small { color: var(--text-secondary); font-size: 0.78rem; }
@@ -6658,3 +6647,69 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
 /* En batalla (`#batalla`, a pantalla completa) no se ve nada del mundo encima: avisos, cargas ni paneles (Víctor, 2026-12-14). Solo el aviso de
    sesión reemplazada (otra pestaña con la misma cuenta) y el panel de rendimiento (F10). */
 body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin)) { visibility: hidden; }
+
+/* Materias raras: marco morado donde salen */
+.prod-ficha.raro { border-color: #8f62c0; background: linear-gradient(180deg, rgba(48, 28, 64, 0.95), rgba(20, 12, 28, 0.95)); }
+.prod-ficha.raro::after { content: '◆'; position: absolute; top: 1px; left: 3px; font-size: 0.55rem; color: #c9a6f0; }
+.mercado-bien.raro { box-shadow: inset 3px 0 0 #a978d8; }
+.mercado-bien.raro small::after { content: ' · raro'; color: #c9a6f0; }
+
+/* Tesoro: el oro a salvo del saqueo */
+.prod-ficha.con-tesoro { grid-column: span 2; grid-template-areas: 'icono neto' 'icono cifra' 'stock stock' 'flujo flujo' 'tesoro tesoro'; }
+.prod-stock { position: relative; }
+.prod-stock-salvo { position: absolute; left: 0; top: 0; bottom: 0; border-right: 2px solid #f3ead8; background: repeating-linear-gradient(135deg, rgba(255, 230, 150, 0.35) 0 3px, transparent 3px 6px); }
+.prod-ficha-tesoro { grid-area: tesoro; display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font-size: 0.64rem; color: var(--oro-claro); }
+.prod-ficha-tesoro .tregua { color: #9fd08a; }
+
+/* Fiestas */
+.ord-fiestas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 8px; align-items: start; }
+.ord-fiesta { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid #6b4a29; border-radius: 3px; background: rgba(0, 0, 0, 0.25); }
+.ord-fiesta.curso { border-color: #e8be64; box-shadow: 0 0 10px rgba(232, 190, 100, 0.25); }
+.ord-fi-cab { display: flex; align-items: center; gap: 8px; } .ord-fi-cab b { color: var(--oro-claro); font-family: var(--fuente-titulo); letter-spacing: .05em; }
+.ord-fi-pts { margin-left: auto; color: #9fd08a; font-weight: 700; }
+.ord-fiesta small { color: var(--pergamino); font-size: .72rem; }
+.ord-fi-coste { display: flex; flex-wrap: wrap; gap: 4px; } .ord-fi-coste .vn-ficha { font-size: 12px; padding: 2px 6px; }
+.ord-fiesta .btn-primary { justify-self: start; padding: 4px 14px; }
+.ord-fi-pie { font-size: .72rem; color: var(--text-muted); } .ord-fi-pie.curso { color: #e8be64; } .ord-fi-pie.falta { color: #f0a594; }
+.ord-fi-descanso { margin-top: 6px; padding: 6px 9px; border: 1px solid #4a4060; border-radius: 2px; background: rgba(40, 30, 60, .3); color: #c9bfe0; font-size: .76rem; }
+
+/* Pestañas de la ventana Orden */
+.ord-pestanas { margin: 0 0 10px; }
+
+
+/* Mantenimiento solo icono y efectos sobre la plaza */
+.plaza-3d .asent-pie-barra .asent-recurso.mant { min-height: 0; padding: 0 2px; }
+.mant-icono { display: block; filter: drop-shadow(0 1px 0 #000a); }
+.mant-bien .mant-icono { filter: drop-shadow(0 0 4px rgba(159, 208, 106, 0.5)); }
+.mant-perdiendo .mant-icono { animation: mant-late 1.6s ease-in-out infinite; }
+@keyframes mant-late { 50% { filter: drop-shadow(0 0 5px rgba(232, 181, 74, 0.85)); } }
+.mant-mal .mant-icono { filter: drop-shadow(0 0 5px rgba(226, 103, 90, 0.75)); }
+.asent-recurso.efecto { position: relative; cursor: help; }
+.efecto-icono { display: grid; place-items: center; width: 28px; height: 28px; font-size: 1.05rem; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2a18, #140d07); box-shadow: 0 0 0 1px #a9793f, inset 0 1px 0 rgba(241, 220, 174, 0.2); }
+.efecto-punto { position: absolute; right: 0; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #140d07; }
+.efecto-punto.bueno { background: radial-gradient(circle at 35% 30%, #d4f5b0, #5fae3a); box-shadow: 0 0 4px #7fc25a; }
+.efecto-punto.malo { background: radial-gradient(circle at 35% 30%, #ffc0b5, #c8402f); box-shadow: 0 0 4px #e2675a; }
+
+/* Facción › Plazas con la barra de la plaza (sus reglas en hudBronce.css valen para las dos) */
+.fplaza-pie .asent-pie-barra { justify-content: flex-start; }
+.plaza-3d .asent-pie-barra .asent-recurso.pob-total, .fplaza-pie .asent-pie-barra .asent-recurso.pob-total { padding-bottom: 0; font: 700 0.95rem var(--fuente-titulo); color: var(--oro-claro); }
+
+/* Los efectos sobre la plaza, en la carta del blasón bajo la población (no en la barra) */
+.asent-blason-efectos { display: flex; gap: 6px; margin-top: 4px; }
+.asent-blason-efectos .asent-recurso { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.asent-blason-efectos .efecto-icono { width: 24px; height: 24px; font-size: 0.9rem; }
+
+/* El Orden en pequeño (Facción › Plazas) y los efectos en el detalle */
+.asent-recurso.ord-mini { gap: 6px; padding: 0 2px !important; min-height: 0 !important; }
+.ord-mini-va { font-style: normal; font-size: 0.66rem; color: var(--acento); }
+.ord-mini small { font: 600 0.74rem var(--fuente-titulo); color: var(--acento); letter-spacing: 0.04em; }
+.ord-mini-fuego { font-style: normal; font-size: 0.85rem; }
+.fplaza-efecto { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.fplaza-efecto strong { display: block; font: 600 0.84rem var(--fuente-titulo); color: var(--pergamino); }
+.fplaza-efecto small { font-size: 0.74rem; color: var(--text-secondary); }
+.efecto-mini { position: relative; flex: none; }
+.faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-grupo { padding: 0 7px; }
+.faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-piezas { gap: 4px; }
+.faccion-plaza .fplaza-pie .asent-pie-barra .asent-recurso { gap: 4px; padding-left: 3px; padding-right: 3px; font-size: 0.78rem; }
+.ord-mini-simbolo { display: block; flex: none; }
+.ord-mini-cifra { font: 700 0.95rem var(--fuente-titulo); color: var(--acento); font-variant-numeric: lining-nums tabular-nums; text-shadow: 0 1px 0 #000a; }

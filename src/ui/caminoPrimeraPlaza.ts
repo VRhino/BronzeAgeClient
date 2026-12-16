@@ -3,7 +3,7 @@
 // derecha (encima del rastreador de misiones) dice el paso en que estás y trae un botón que lo hace o te lleva allí. El paso sale de la proyección; la
 // regla la sigue decidiendo el motor (Fundacion_Y_Refundacion §9 y §5):
 //   1 faccion   sin Facción no se aporta al Fondo
-//   2 botin     vencer a los bandidos del anillo del campamento (su botín de madera, piedra y trigo va al carro); sin tropa, primero pedirla prestada
+//   2 botin     vencer a los bandidos del anillo del campamento (su botín de madera, piedra y trigo va al carro)
 //   3 aportar   llevar lo del carro (o del almacén) al Fondo de refundación del campamento donde resides
 //   4 comprar   con el Fondo completo, comprar la Caravana de Fundación
 //   5 llevar    salir del campamento como ejército llevándosela (una columna personal no lleva caravanas)
@@ -31,7 +31,7 @@ const TITULO: Record<PasoCamino, string> = {
 /** Lo que hace el botón del paso. Lo cablea quien pinta la tarjeta (main.ts), con lo de cada pantalla. */
 export type AccionCamino =
   | { tipo: 'faccion' }
-  | { tipo: 'parte'; parte: 'tropa' | 'fondo' }
+  | { tipo: 'parte'; parte: 'fondo' }
   | { tipo: 'salir' }
   | { tipo: 'bandidos'; id: string; posicion: Punto }
   | { tipo: 'marchar'; posicion: Punto }
@@ -163,10 +163,7 @@ export function pasoDelCamino(p: ProyeccionJugador, donde: DondeEstas, precio: R
   // 2: hay que salir a por botín
   const texto = `Al Fondo le faltan ${lista(falta)}. Vence a los bandidos que rodean tu campamento: su botín va a tu carro.`;
   if (enElCampamento) {
-    const conTropa = p.heroe.escuadrones.some((s) => s.cantidad > 0);
-    return conTropa
-      ? paso('botin', texto, { etiqueta: 'Salir al mundo', accion: { tipo: 'salir' } })
-      : paso('botin', `${texto} Antes, pide tropa prestada: el campamento te la deja gratis.`, { etiqueta: 'Pedir tropa', accion: { tipo: 'parte', parte: 'tropa' } });
+    return paso('botin', texto, { etiqueta: 'Salir al mundo', accion: { tipo: 'salir' } });
   }
   const desde = columna?.posicionActual ?? c.posicion;
   const bandidos = [...(p.campamentosBandidos ?? [])].sort((a, b) =>

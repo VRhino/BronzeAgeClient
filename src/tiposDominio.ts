@@ -264,6 +264,20 @@ export interface Asentamiento {
   tomada?: PlazaTomada;
   /** Tiene un levantamiento convocado (fase 4); lo ve todo el mundo. */
   levantamiento?: LevantamientoConvocado;
+  /** La fiesta en curso (`banquete`, `festival` o `juegos`) y hasta cuándo dura; ausente si no hay. */
+  fiesta?: { id: string; hastaMs: number };
+  /** Hasta cuándo no se puede celebrar otra fiesta (lo que queda de la en curso más su descanso); ausente si ya se puede. */
+  fiestaDescansoHastaMs?: number;
+  /** Hasta cuándo dura el empuje de la fundación (pesants ×2,5 e impuestos enteros); ausente si ya pasó. */
+  empujeHastaMs?: number;
+  /** El oro que no se puede robar, el de su Tesoro activo (0 sin Tesoro). */
+  oroProtegido?: number;
+  /** Hasta cuándo no se puede volver a saquear su oro tras un saqueo; ausente si ya se puede. */
+  tesoroSinSaqueoHastaMs?: number;
+  /** Cuánto baja o sube por minuto el medidor de mantenimiento (`medidor_mantenimiento.por_minuto`). */
+  mantenimientoPorMinuto?: number;
+  /** La cesta del último minuto: por bien que suma a la saciedad, la parte que se comió (0 a 1); el que falta no se comió. */
+  cesta?: Record<string, number>;
   /** Hasta cuándo dura la bonificación por haberla retomado (factor `retoma` del orden). */
   retomadaHasta?: number;
   poblacion?: { pesants: number; artesanos: number; nobleza: number };
@@ -923,7 +937,7 @@ export interface CampamentoParaElegir {
 }
 
 /** Copia local de `CampamentoMercenarios` (backend, Doc 1.9b): enclave neutral donde se nace, se reside sin plaza, se
- * pide tropa prestada, se compra y se junta el fondo para fundar. Viajan los que tu Facción conoce. */
+ * recluta, se compra y se junta el fondo para fundar. Viajan los que tu Facción conoce. */
 export interface CampamentoMercenarios {
   id: string;
   posicion: Point;
@@ -1082,8 +1096,6 @@ export interface Escuadron {
   /** `avanzada`: en la guarnición de una avanzada de la plaza madre donde resides (`guarnecerAvanzada`), dentro de tu cupo de Liderazgo. */
   /** `plaza`: dejada de visita en la guarnición de una plaza de tu Facción donde no resides (motor 7a6a0c48): fuera de tu columna, se recoge desde dentro. */
   contenedor: { tipo: 'campamento' } | { tipo: 'ejercito'; ejercitoId: string } | { tipo: 'escolta'; caravanaId: string } | { tipo: 'pueblo'; puebloId: string } | { tipo: 'plaza'; asentamientoId: string } | { tipo: 'avanzada'; avanzadaId: string } | { tipo: 'fuera' };
-  /** Prestada por un campamento de mercenarios (Doc 1.9b): gratis, sin experiencia. */
-  prestada?: { campamentoId: string };
   /** En la guarnición de tu residencia (`asignarGuarnicion`). Solo con `contenedor: campamento`. */
   enGuarnicion: boolean;
   /** Progresión táctica de Conquest: el backend la guarda sin interpretarla. */
@@ -1308,7 +1320,7 @@ export interface ContratoMercenario {
 
 /** Una escuadra de un mercenario del Séquito, la que su comandante puede meter en su loadout. */
 /** `unidades`: los soldados de la escuadra completa; `precioReponer`, solo si se puede reponer ahora, lo que cuesta en monedas completarla. */
-export interface EscuadraDelSequito { id: string; tropaId: string; cantidad: number; unidades: number; precioReponer?: number; nivel: number; prestada: boolean; liderazgo: number; enLoadoutActivo: boolean }
+export interface EscuadraDelSequito { id: string; tropaId: string; cantidad: number; unidades: number; precioReponer?: number; nivel: number; liderazgo: number; enLoadoutActivo: boolean }
 
 /** Una propuesta de cesión de un permanente (Mercenarios_Por_Contrato §6.7). */
 export interface PropuestaCesion { mercenarioId: string; comandanteId: string; propuestaPorId: string; venceEn?: number; aceptada: boolean }

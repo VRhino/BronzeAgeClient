@@ -102,8 +102,8 @@ describe('la comida en «Construir», por nivel de plaza', () => {
 });
 
 describe('la refundación y los bandidos ya no dan ni piden oro', () => {
-  test('la refundación cuesta 64 de madera, 8 de piedra y 40 de trigo, sin oro (Fundacion_Y_Refundacion)', () => {
-    expect(costoDeRefundacion()).toEqual({ madera: 64, piedra: 8, trigo: 40 });
+  test('la refundación cuesta 116 de madera, 24 de piedra y 4 de trigo, sin oro (Fundacion_Y_Refundacion; lo mismo que `derivados` del motor)', () => {
+    expect(costoDeRefundacion()).toEqual({ madera: 116, piedra: 24, trigo: 4 });
   });
 
   test('el botín de unos bandidos se cuenta en recursos al carro y monedas', () => {
@@ -216,8 +216,8 @@ describe('el buey del molino', () => {
       const c = { proyeccion: { heroeId: 'h', facciones: [] }, asentamiento: a, cargo: null, escapar: esc, refrescar: () => {} } as unknown as ContextoPlaza;
       return htmlRecetas(c).match(/<small>([\d.,]+)\/min<\/small>/)?.[1] ?? '';
     };
-    expect(ritmo(false)).toBe('10');
-    expect(ritmo(true)).toBe('20');
+    expect(ritmo(false)).toBe('4');
+    expect(ritmo(true)).toBe('8');
   });
 });
 

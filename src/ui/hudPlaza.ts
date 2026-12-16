@@ -7,7 +7,8 @@ import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, ObraDeMapa } from '../tiposDominio';
 import { textoEnTiempoReal } from './estadoCliente';
 import { iconoEdificio } from './iconosEdificio';
-import { ahora, barraAvance, cuentaAtras, medallonNivel, miles, tonoDe, type Tono } from './juegoVisual';
+import { bloqueDeDatos } from '../apiCliente';
+import { ahora, barraAvance, cuentaAtras, medallonNivel, miles, tonoDe } from './juegoVisual';
 import { avanceDeObra, colaDeObras } from './panelObras';
 import { poblacionDePlaza } from './panelCentro';
 import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimientoPoblacion';
@@ -135,75 +136,10 @@ export function alternarRecursoDeLaBarra(a: Asentamiento, recurso: string): bool
   return true;
 }
 
-// Población con lo que se ve sin leer (Víctor, 2026-11-07: «no se logra interpretar que necesito construir viviendas»). Cada barrita lleva:
-//   relleno        la gente que hay
-//   raya clara     hasta dónde cabe ahora (las Viviendas para pesants y artesanos, el Palacio para la nobleza; en 👥, el menor del sitio y el techo)
-//   rombo dorado   lo que pide el nivel siguiente; si la raya queda antes que el rombo, el tramo entre los dos va rayado en rojo
-//   tramo oscuro   en 👥, del límite de ahora al techo del nivel: lo que el nivel deja y no cabe
-// Sin sitio, la Vivienda con un «+» junto a la cifra y una flecha dice si la gente llega (▲), se va (▼) o está parada por falta de sitio (⏸). El ritmo no lo
-// manda el motor: se mira de una proyección a otra. Ya no va en la barra de arriba (la población está en el blasón); queda en la pestaña de la Facción.
-
-/** Lo último que se vio de cada clase de cada plaza, para la flecha: el valor, hacia dónde cambió la última vez y cuándo. */
-const vistoPob = new Map<string, { valor: number; dir: 1 | -1 | 0; en: number }>();
-/** Olvida lo visto (al cambiar de partida). */
-export function olvidarFlechasPob(): void { vistoPob.clear(); }
-/** Cuánto dura la flecha tras un cambio (la gente llega a ratos). */
-const FLECHA_MS = 5 * 60_000;
-
-function flechaPob(clave: string, valor: number, parado: boolean): string {
-  const ahoraMs = Date.now();
-  const antes = vistoPob.get(clave);
-  if (!antes) vistoPob.set(clave, { valor, dir: 0, en: ahoraMs });
-  else if (valor !== antes.valor) vistoPob.set(clave, { valor, dir: valor > antes.valor ? 1 : -1, en: ahoraMs });
-  const v = vistoPob.get(clave)!;
-  if (v.dir === -1 && ahoraMs - v.en < FLECHA_MS) return '<i class="pob-flecha baja" aria-hidden="true">▼</i>';
-  if (parado) return '<i class="pob-flecha parada" aria-hidden="true"></i>';
-  if (v.dir === 1 && ahoraMs - v.en < FLECHA_MS) return '<i class="pob-flecha sube" aria-hidden="true">▲</i>';
-  return '';
-}
-
-/** La barrita de una pieza de población. Todo en % de `escala`. */
-function barraPob(tiene: number, escala: number, sitio: number | null, meta: number | undefined, cerrado = false): string {
-  const pct = (x: number): number => Math.max(0, Math.min(100, escala > 0 ? (x / escala) * 100 : 0));
-  const partes: string[] = [];
-  if (sitio !== null && cerrado && pct(sitio) < 100) partes.push(`<i class="pob-cerrado" style="left:${pct(sitio).toFixed(1)}%"></i>`);
-  if (sitio !== null && meta !== undefined && sitio < meta) partes.push(`<i class="pob-falta" style="left:${pct(sitio).toFixed(1)}%;width:${(pct(meta) - pct(sitio)).toFixed(1)}%"></i>`);
-  if (sitio !== null) partes.push(`<i class="pob-sitio" style="left:${pct(sitio).toFixed(1)}%"></i>`);
-  if (meta !== undefined) partes.push(`<i class="pob-meta" style="left:${pct(meta).toFixed(1)}%"></i>`);
-  return `<span class="asent-recurso-barra pob-barra" style="--llenado:${pct(tiene).toFixed(1)}%">${partes.join('')}</span>`;
-}
-
 /** ¿Ya no cabe más gente de una clase que vive en Viviendas? Lo que enciende el «+» de la Vivienda y el «!» de Construcción. */
 export function faltaVivienda(a: Asentamiento): boolean {
   const pob = poblacionDePlaza(a);
   return Boolean(pob?.clases.some((c) => c.vivienda && c.sitio !== null && c.tiene >= c.sitio * 0.95));
-}
-
-/** Población: el total contra lo que cabe ahora y el techo del nivel y, tras una raya, cada clase contra su sitio y lo que pide el nivel
- * siguiente. */
-export function htmlPoblacionPie(a: Asentamiento, esc: Escapar): string {
-  const pob = poblacionDePlaza(a);
-  if (!pob) return '';
-  const { techo } = pob;
-  const sitioTotal = pob.clases.every((c) => c.sitio !== null) ? pob.clases.reduce((t, c) => t + (c.sitio ?? 0), 0) : null;
-  const limite = sitioTotal === null ? techo ?? null : techo ? Math.min(techo, sitioTotal) : sitioTotal;
-  const lleno = limite !== null && pob.total >= limite * 0.95;
-  const escala = Math.max(techo ?? 0, limite ?? 0, pob.total, 1);
-  const total = `<span class="asent-recurso pob-pieza${lleno ? ' lleno' : ''}" data-nombre="Población" data-detalle="${[
-    limite !== null ? `${miles(pob.total)} de ${miles(limite)} que caben ahora` : `${miles(pob.total)} en total`,
-    ...(techo ? [`Techo del nivel ${a.nivel}: ${miles(techo)}`] : []),
-  ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">👥</span>${miles(pob.total)}${barraPob(pob.total, escala, limite, undefined, true)}</span>`;
-  const clases = pob.clases.map((c) => {
-    const sinSitio = c.sitio !== null && (c.vivienda ? c.tiene >= c.sitio * 0.95 : c.sitio > 0 && c.tiene >= c.sitio * 0.95);
-    const escalaC = Math.max(c.tiene, c.sitio ?? 0, c.meta ?? 0, 1);
-    const flecha = flechaPob(`${a.id}:${c.nombre}`, c.tiene, sinSitio);
-    const mas = sinSitio && c.vivienda ? `<span class="pob-vivienda" aria-hidden="true">${iconoEdificio('vivienda', 16)}<b>+</b></span>` : '';
-    return `<span class="asent-recurso pob-pieza${sinSitio ? ' lleno' : ''}" data-nombre="${esc(c.nombre)}" data-detalle="${[
-      c.sitio !== null ? `${miles(c.tiene)} de ${miles(c.sitio)} que caben` : miles(c.tiene),
-      ...(c.meta ? [`El nivel ${pob.nivelMeta} pide ${miles(c.meta)}`] : []),
-    ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">${c.icono}</span>${miles(c.tiene)}${flecha}${mas}${barraPob(c.tiene, escalaC, c.sitio, c.meta)}</span>`;
-  });
-  return grupo('poblacion', 'Población', `${total}<span class="asent-pie-raya" aria-hidden="true"></span>${clases.join('')}`);
 }
 
 /** Almacén: los recursos de la barra (`recursosDeLaBarra`: los elegidos, también a 0, o los que tiene la plaza) contra su capacidad; casi lleno, en rojo.
@@ -306,16 +242,8 @@ function fijarEstadoVisible(si: boolean): void {
  * plaza y su consumo pausado. */
 export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): string {
   if (!estadoVisible()) return '';
-  const medida = (icono: string, nombre: string, valor: number, palabras: Record<Tono, string>, ayuda: string[]): string => {
-    const tono = tonoDe(valor);
-    return pieza(icono, String(Math.round(valor)), valor, nombre, [`${palabras[tono]}: ${Math.round(valor)} de 100`, ...ayuda], `tono-${tono}`, esc);
-  };
   const piezas = [
-    typeof a.medidorMantenimiento === 'number' ? medida('🛠️', 'Mantenimiento', a.medidorMantenimiento, { bien: 'Al día', medio: 'Con retrasos', mal: 'En ruina' }, [
-      'Baja si los ingresos no cubren el mantenimiento.',
-      'Si se hunde, la plaza rinde como una de nivel menor.',
-      ...(a.nivelActual !== undefined && a.nivelActual !== a.nivel ? [`Ahora rinde como una de nivel ${a.nivelActual}.`] : []),
-    ]) : '',
+    htmlPiezaMantenimiento(a, esc),
     htmlPiezaNutricion(a, esc, [
       ...lineasDeEstado(a),
       ...(lineaDeNutricion(a) ? [lineaDeNutricion(a)!] : []),
@@ -325,9 +253,66 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): str
   return piezas ? grupo('estado', 'Estado', piezas, abrir ? ' data-abrir-estado role="button" tabindex="0" title="Abrir el Estado"' : '') : '';
 }
 
-/** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden). */
-export function htmlPieDePlaza(a: Asentamiento, esc: Escapar): string {
-  const placas = htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true) + htmlPlacaOrden(a);
+// El mantenimiento solo con su icono, uno por estado: al día (columna entera), perdiendo (agrietada, el medidor baja) y en ruina (rota).
+const COLUMNA = (cuerpo: string, color: string): string => `<svg class="mant-icono" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g fill="${color}" stroke="#1a0f06" stroke-width="1" stroke-linejoin="round">${cuerpo}</g></svg>`;
+const ICONO_MANTENIMIENTO = {
+  bien: COLUMNA('<path d="M5 3h14v2.5H5z"/><path d="M7 5.5h10l-1 1.5H8z"/><path d="M8.5 7h7v12h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M11 8v10M13 8v10" stroke="#5f7a2c" stroke-width=".8"/>', '#9fd06a'),
+  perdiendo: COLUMNA('<path d="M5 3h14v2.5H5z"/><path d="M7 5.5h10l-1 1.5H8z"/><path d="M8.5 7h7v12h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M12.6 7.5 10.8 11l2.2 1.8-1.8 3.6" fill="none" stroke="#1a0f06" stroke-width="1.3"/>', '#e8b54a'),
+  mal: COLUMNA('<path d="M8.5 11.5 15.5 10v9h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M3.5 6.5 9 3.6l1.2 2.2-5.5 2.9z"/><path d="M14 4.5h6.5V7H14z" transform="rotate(18 17 6)"/>', '#e2675a'),
+} as const;
+
+function htmlPiezaMantenimiento(a: Asentamiento, esc: Escapar): string {
+  const m = a.medidorMantenimiento;
+  if (typeof m !== 'number') return '';
+  const menor = a.nivelActual !== undefined && a.nivelActual !== a.nivel;
+  const estado = tonoDe(m) === 'mal' || menor ? 'mal' : (a.mantenimientoPorMinuto ?? 0) < 0 ? 'perdiendo' : 'bien';
+  const titulo = { bien: 'Al día', perdiendo: 'Perdiendo', mal: 'En ruina' }[estado];
+  const detalle = [`${titulo}: ${Math.round(m)} de 100`,
+    ...(estado === 'perdiendo' ? ['Los ingresos no cubren el mantenimiento: el medidor baja.'] : []),
+    'Si se hunde, la plaza rinde como una de nivel menor.',
+    ...(menor ? [`Ahora rinde como una de nivel ${a.nivelActual}.`] : [])];
+  return `<span class="asent-recurso mant mant-${estado}" data-nombre="Mantenimiento" data-detalle="${detalle.map(esc).join('&#10;')}">${ICONO_MANTENIMIENTO[estado]}</span>`;
+}
+
+// Los efectos sobre la plaza, cada uno un icono con su punto verde (a favor) o rojo (en contra); lo demás, en el letrero.
+export interface Efecto { icono: string; bueno: boolean; nombre: string; detalle: string[] }
+export function efectosDePlaza(a: Asentamiento): Efecto[] {
+  const t = ahora(), fin = (ms: number | undefined) => (ms ?? 0) - t;
+  const ef: Efecto[] = [];
+  const pob = bloqueDeDatos<{ pesants?: { tasaCrecimientoBase?: number }; empujeFundacion?: { tasaCrecimientoPesants?: number } }>('POBLACION');
+  const veces = pob?.empujeFundacion?.tasaCrecimientoPesants && pob.pesants?.tasaCrecimientoBase ? pob.empujeFundacion.tasaCrecimientoPesants / pob.pesants.tasaCrecimientoBase : null;
+  if (fin(a.empujeHastaMs) > 0) ef.push({ icono: '🌱', bueno: true, nombre: 'Empuje de la fundación', detalle: [veces ? `Los pesants crecen ×${veces.toLocaleString('es-ES', { maximumFractionDigits: 1 })}.` : 'Los pesants crecen más deprisa.', 'Los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(fin(a.empujeHastaMs))}.`] });
+  if (a.fiesta && fin(a.fiesta.hastaMs) > 0) ef.push({ icono: '🏺', bueno: true, nombre: { banquete: 'Banquete', festival: 'Festival', juegos: 'Juegos' }[a.fiesta.id] ?? 'Fiesta', detalle: ['La gente celebra: sube el orden.', `Acaba en ${textoEnTiempoReal(fin(a.fiesta.hastaMs))}.`] });
+  if (fin(a.protegidaHasta) > 0) ef.push({ icono: '🛡️', bueno: true, nombre: 'Plaza protegida', detalle: ['Nadie puede atacarla.', `Le quedan ${textoEnTiempoReal(fin(a.protegidaHasta))}.`] });
+  if (fin(a.tesoroSinSaqueoHastaMs) > 0) ef.push({ icono: '🔒', bueno: true, nombre: 'Tesoro a salvo', detalle: ['La saquearon hace poco: su oro no se puede saquear otra vez.', `Le quedan ${textoEnTiempoReal(fin(a.tesoroSinSaqueoHastaMs))}.`] });
+  if (fin(a.ocupacionHasta) > 0) ef.push({ icono: '⚔️', bueno: false, nombre: 'Ocupada', detalle: ['Recauda menos oro y crece más despacio.', `Le quedan ${textoEnTiempoReal(fin(a.ocupacionHasta))}.`] });
+  return ef;
+}
+
+/** Los iconos de los efectos, sin placa: van en la barra y, en el móvil, en el blasón. */
+export function htmlEfectosIconos(a: Asentamiento, esc: Escapar): string {
+  return efectosDePlaza(a).map((e) => `<span class="asent-recurso efecto" data-nombre="${esc(e.nombre)}" data-detalle="${e.detalle.map(esc).join('&#10;')}">`
+    + `<span class="efecto-icono" aria-hidden="true">${e.icono}</span><i class="efecto-punto ${e.bueno ? 'bueno' : 'malo'}" aria-label="${e.bueno ? 'a favor' : 'en contra'}"></i></span>`).join('');
+}
+
+
+/** La población en la barra, solo el total con su icono; el reparto por clases, en el letrero. */
+export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
+  const p = a.poblacion;
+  if (!p) return '';
+  const total = Math.floor(p.pesants) + Math.floor(p.artesanos) + Math.floor(p.nobleza);
+  return grupo('poblacion', 'Población', `<span class="asent-recurso pob-total" data-nombre="Población" data-detalle="${[
+    `${miles(total)} ${total === 1 ? 'alma' : 'almas'}`, `Pesants: ${miles(Math.floor(p.pesants))}`, `Artesanos: ${miles(Math.floor(p.artesanos))}`, `Nobleza: ${miles(Math.floor(p.nobleza))}`,
+  ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">👥</span>${miles(total)}</span>`);
+}
+
+/** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden).
+ * `mas`: placas que solo salen en otra vista (en Facción › Plazas: la población delante, el almacén entero en vez de la elección, obras y
+ * guarnición detrás, después del Orden; el Orden en pequeño y sin efectos, que van en el detalle). */
+export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string; orden?: string; fuera?: boolean } = {}): string {
+  // los efectos sobre la plaza no van en la barra sino en la carta del blasón (Víctor, 2026-12-16: la barra iba muy llena)
+  // `fuera`: la barra de una plaza vista desde fuera (Facción › Plazas): el Estado no se abre
+  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, !mas.fuera) + (mas.orden ?? htmlPlacaOrden(a)) + (mas.detras ?? '');
   return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 
@@ -354,6 +339,8 @@ export interface BlasonHud {
   ascenso: 'listo' | 'abrir' | null;
   /** La línea de la población, bajo la Facción; `null` si no llega (plaza ajena). */
   poblacion: PoblacionBlason | null;
+  /** Los iconos de los efectos (`htmlEfectosIconos`); solo se ven en el móvil, donde salen de la barra. */
+  efectos?: string;
 }
 
 /** Lo que enseña la línea de población del blasón: las almas, el sitio que hay en las casas (`null` sin el catálogo: sin sarta), lo que pasa y su letrero. */
@@ -419,7 +406,7 @@ export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
   const medallon = medallonNivel(b.nivel, '', `Plaza de nivel ${b.nivel}`);
   const titulo = b.ascenso === 'listo' ? `Plaza de nivel ${b.nivel}: ya puede subir a nivel ${b.nivel + 1}` : `Plaza de nivel ${b.nivel}: subir de nivel`;
   return `<span class="asent-blason-escudo">${b.escudo}${b.ascenso ? `<button type="button" class="asent-blason-medallon${b.ascenso === 'listo' ? ' listo' : ''}" data-ascenso title="${titulo}" aria-label="${titulo}">${medallon}</button>` : `<span class="asent-blason-medallon">${medallon}</span>`}</span>
-    <span class="asent-blason-texto">${nombre}<small>${esc(b.faccion)}</small>${b.poblacion ? htmlPoblacionBlason(b.poblacion, esc) : ''}${b.rey ? `<small>Rey: ${esc(b.rey)}</small>` : ''}${opera}</span>
+    <span class="asent-blason-texto">${nombre}<small>${esc(b.faccion)}</small>${b.poblacion ? htmlPoblacionBlason(b.poblacion, esc) : ''}${b.efectos ? `<span class="asent-blason-efectos">${b.efectos}</span>` : ''}${b.rey ? `<small>Rey: ${esc(b.rey)}</small>` : ''}${opera}</span>
     ${iconos ? `<span class="asent-blason-iconos">${iconos}</span>` : ''}`;
 }
 

@@ -23,21 +23,27 @@ describe('árbol de reclutamiento', () => {
     expect(G.carriles.slice(0, 4).map((c) => c.id)).toEqual(['centroUrbano', 'barracon', 'galeriaDeTiro', 'caballerizas']);
   });
   it('B va tras A cuando B necesita la tecnología que habilita a A; de las hermanas, una sola línea', () => {
-    expect(G.nodos.get('lanceros_pesados')!.preds).toEqual([{ de: 'shardana', tipo: 'hito' }]);
-    expect(G.nodos.get('arqueros_compuesto')!.preds).toEqual([{ de: 'arqueros', tipo: 'logro' }]);
+    expect(G.nodos.get('lanceros_pesados')!.preds).toEqual([{ de: 'espadachines_cobre' }, { de: 'shardana' }]);
+    expect(G.nodos.get('arqueros_compuesto')!.preds).toEqual([{ de: 'arqueros' }]);
     // espadachines de bronce y hacheros armados salen con la misma tecnología: se dibuja una, el tooltip nombra las dos
     expect(G.nodos.get('shardana')!.preds.map((p) => p.de)).toEqual(['espadachines_bronce']);
     expect(G.nodos.get('shardana')!.todos.map((p) => p.de).sort()).toEqual(['espadachines_bronce', 'hacheros_armados']);
   });
-  it('en la Era, la columna va por el nivel del edificio y siempre a la derecha de su previa', () => {
+  it('en la Era, una franja de columnas por tier (tier 1 a la izquierda), de 2 columnas como mucho y sin cartas de otro tier', () => {
     disponerTropas(G, 2);
-    const col = (id: string): number => G.nodos.get(id)!.col!;
-    expect(col('lanceros_mimbre')).toBe(0);
-    expect(col('espadachines_cobre')).toBe(0);
-    expect(col('espadachines_bronce')).toBe(1);
-    expect(col('hacheros_ligeros')).toBe(2);
-    expect(col('shardana')).toBeLessThan(col('lanceros_pesados'));
-    expect(col('shardana')).toBeGreaterThanOrEqual(3);
+    const vis = [...G.nodos.values()].filter((n) => n.col !== undefined);
+    for (const era of new Set(vis.map((n) => n.era))) {
+      const tierDeCol = new Map<number, Set<number>>(), colsDeTier = new Map<number, Set<number>>();
+      for (const n of vis.filter((x) => x.era === era)) {
+        const t = n.d.tier ?? 1;
+        tierDeCol.set(n.col!, (tierDeCol.get(n.col!) ?? new Set()).add(t));
+        colsDeTier.set(t, (colsDeTier.get(t) ?? new Set()).add(n.col!));
+      }
+      for (const s of tierDeCol.values()) expect(s.size).toBe(1);
+      for (const s of colsDeTier.values()) expect(s.size).toBeLessThanOrEqual(2);
+      const tiers = [...tierDeCol].sort((a, b) => a[0] - b[0]).map(([, s]) => [...s][0]!);
+      expect(tiers).toEqual([...tiers].sort((a, b) => a - b));
+    }
   });
   it('un carril plegado no ocupa columnas', () => {
     const con = disponerTropas(G, 2).NCOL;

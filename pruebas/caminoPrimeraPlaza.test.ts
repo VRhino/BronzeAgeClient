@@ -26,9 +26,7 @@ describe('Camino a tu primera plaza', () => {
     expect(p?.boton?.accion).toEqual({ tipo: 'faccion' });
   });
 
-  it('dentro del campamento sin nada: sin tropa, a pedirla; con tropa, a salir', () => {
-    const sinTropa = proy({ heroe: { id: 'h', escuadrones: [], almacenPersonal: {} } });
-    expect(pasoDelCamino(sinTropa, { campamento: camp() as never }, PRECIO)?.boton?.accion).toEqual({ tipo: 'parte', parte: 'tropa' });
+  it('dentro del campamento sin nada, a salir', () => {
     const p = pasoDelCamino(proy(), { campamento: camp() as never }, PRECIO);
     expect(p?.id).toBe('botin');
     expect(p?.texto).toContain('64 de madera, 8 de piedra y 40 de trigo');

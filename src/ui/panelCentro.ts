@@ -15,12 +15,13 @@ import { iconoEdificio } from './iconosEdificio';
 import { ahora, barraAvance, cuentaAtras, duracion, marcasNivel, medallonNivel, miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { CARGO_EMBLEMA, htmlResidentesPlaza } from './participacion';
+import { reglas as reglasDeOrden } from './ordenPublico';
 import { esAldea } from './pueblos';
 import { barraBronce, htmlSello } from './ventanaNivel';
 
 type Escapar = (valor: string) => string;
 
-interface RequisitoNivel { pesants?: number; artesanos?: number; edificios?: string[]; edificiosMinimo?: number; aldeasAgricolas?: number; pueblosActivos?: number; nivelInternoMinimo?: Record<string, number>; recintoCompletoNivelMinimo?: number; edificiosConNivel?: Record<string, number> }
+interface RequisitoNivel { poblacion?: number; pesants?: number; artesanos?: number; edificios?: string[]; edificiosMinimo?: number; aldeasAgricolas?: number; pueblosActivos?: number; nivelInternoMinimo?: Record<string, number>; recintoCompletoNivelMinimo?: number; edificiosConNivel?: Record<string, number> }
 interface NivelAsentamiento { nivelMaximo?: number; requisitos?: Record<string, RequisitoNivel>; techoPoblacion?: Record<string, number> }
 interface AscensoAsentamiento { porNivelObjetivo?: Record<string, { costo: Record<string, number>; obraMinutos: number }> }
 type DefEdificio = { capacidadPesants?: number; capacidadArtesanos?: number; niveles?: Record<string, { capacidadNobles?: number }> };
@@ -33,8 +34,10 @@ const nombreEdificio = (t: string): string => EDIFICIO_NOMBRE[t] ?? t;
 interface Requisito { ok: boolean | null; icono: string; texto: string; barra?: [number, number]; extra?: string; nota?: string }
 
 /** Los requisitos del nivel `objetivo`, como el motor (`NIVEL_ASENTAMIENTO` y `ASCENSO_ASENTAMIENTO`). */
-function requisitosDeNivel(p: ProyeccionJugador, a: Asentamiento, r: RequisitoNivel, coste: Record<string, number>, esc: Escapar): Requisito[] {
+function requisitosDeNivel(p: ProyeccionJugador, a: Asentamiento, objetivo: number, r: RequisitoNivel, coste: Record<string, number>, esc: Escapar): Requisito[] {
   const pob = a.poblacion ?? { pesants: 0, artesanos: 0, nobleza: 0 };
+  // como el motor: habitantes enteros por clase, y luego la suma
+  const total = Math.floor(pob.pesants) + Math.floor(pob.artesanos) + Math.floor(pob.nobleza);
   const activoA = (tipo: string, nivel = 1): boolean => a.edificios.some((x) => x.tipo === tipo && x.estado === 'activo' && (x.nivelInterno ?? 1) >= nivel);
   const pedidos = r.edificios ?? [];
   const hechos = pedidos.filter((t) => activoA(t, r.nivelInternoMinimo?.[t] ?? 1));
@@ -43,16 +46,19 @@ function requisitosDeNivel(p: ProyeccionJugador, a: Asentamiento, r: RequisitoNi
   const aldeas = deLaPlaza.filter(esAldea).length;
   const hay = (k: string): number => Math.floor(a.almacen?.[k]?.cantidad ?? 0);
   const faltan = Object.entries(coste).filter(([k, n]) => hay(k) < n);
-  const iconos = (tipos: string[], hecho: (t: string) => boolean): string => tipos.map((t) => `<span class="vn-edif${hecho(t) ? ' hecho' : ''}" title="${esc(`${nombreEdificio(t)}${hecho(t) ? ': en marcha' : ': falta'}`)}">${iconoEdificio(t, 22)}</span>`).join('');
+  // una carta por edificio pedido: su icono, su nombre y ✓ si está en marcha o ✗ si no
+  const cartas = (tipos: string[], hecho: (t: string) => boolean): string => `<span class="vn-cartas">${tipos.map((t) => `<span class="vn-carta ${hecho(t) ? 'hecho' : 'falta'}">${iconoEdificio(t, 26)}<small>${esc(nombreEdificio(t))}</small><i aria-hidden="true">${hecho(t) ? '✓' : '✗'}</i></span>`).join('')}</span>`;
   // lo que hay frente a lo que pide cada recurso, en rojo el que falta
   const fichas = Object.entries(coste).map(([k, n]) => `<span class="vn-ficha${hay(k) < n ? ' falta' : ''}" title="${esc(RECURSO_NOMBRE[k] ?? k)}">${RECURSO_ICONO[k] ?? '📦'} ${miles(Math.min(hay(k), n))}<small>/${miles(n)}</small></span>`).join('');
   return [
-    { ok: Math.floor(pob.pesants) >= (r.pesants ?? 0), icono: '🌾', texto: 'Pesants', barra: [Math.floor(pob.pesants), r.pesants ?? 0] },
+    // el nivel 2 pide la población entera (pesants, artesanos y nobleza); los demás, cada clase por su lado
+    ...((r.poblacion ?? 0) > 0 ? [{ ok: total >= r.poblacion!, icono: '👥', texto: 'Población', barra: [total, r.poblacion!] as [number, number], nota: `${miles(Math.floor(pob.pesants))} pesants · ${miles(Math.floor(pob.artesanos))} artesanos · ${miles(Math.floor(pob.nobleza))} nobles` }] : []),
+    ...((r.pesants ?? 0) > 0 ? [{ ok: Math.floor(pob.pesants) >= r.pesants!, icono: '🌾', texto: 'Pesants', barra: [Math.floor(pob.pesants), r.pesants!] as [number, number] }] : []),
     ...((r.artesanos ?? 0) > 0 ? [{ ok: Math.floor(pob.artesanos) >= r.artesanos!, icono: '⚒️', texto: 'Artesanos', barra: [Math.floor(pob.artesanos), r.artesanos!] as [number, number] }] : []),
     ...(pedidos.length ? [{
       ok: hechos.length >= minimo, icono: '🏛️',
       texto: `${minimo === pedidos.length ? 'Edificios en marcha' : `${minimo} de estos edificios`} (${hechos.length}/${minimo})`,
-      extra: iconos(pedidos, (t) => hechos.includes(t)),
+      extra: cartas(pedidos, (t) => hechos.includes(t)),
     }] : []),
     // Un edificio activo de ese tipo a ese nivel o más (el nivel 2 pidió una Granja a nivel 2 hasta el motor 3d05872; hoy ninguno lo usa).
     ...Object.entries(r.edificiosConNivel ?? {}).map(([tipo, nivel]) => {
@@ -63,8 +69,32 @@ function requisitosDeNivel(p: ProyeccionJugador, a: Asentamiento, r: RequisitoNi
     // desde el 2026-10-31 vale cualquier pueblo activo, aldea o extractor (`pueblosActivos`)
     ...((r.pueblosActivos ?? 0) > 0 ? [{ ok: deLaPlaza.length >= r.pueblosActivos!, icono: '🏘️', texto: `${r.pueblosActivos === 1 ? 'Un pueblo activo' : `${r.pueblosActivos} pueblos activos`}, aldea o extractor (pestaña Territorio)`, barra: [deLaPlaza.length, r.pueblosActivos!] as [number, number] }] : []),
     ...(r.recintoCompletoNivelMinimo ? [{ ok: null, icono: '🧱', texto: `Un recinto de muralla completo de nivel ${r.recintoCompletoNivelMinimo} o más`, nota: 'lo comprueba el servidor' }] : []),
+    ...filaDeCesta(a, objetivo, esc),
     { ok: faltan.length === 0, icono: '📦', texto: 'En el almacén', extra: `<span class="vn-fichas">${fichas || 'sin coste'}</span>` },
   ];
+}
+
+/**
+ * La cesta que pide subir (`ORDEN_PUBLICO.cesta`, Orden_Publico §2.1: los bienes de cada nivel hasta el objetivo, sumados): cada bien con lo que se comió el último
+ * minuto. El motor rechaza con `ascenso.sin_cesta` si alguno no está entero. Sin el bloque, o sin `a.cesta` (aún no ha llegado), no se sabe: sin fila o «lo comprueba
+ * el servidor». Si la cesta resta orden (factor `cesta`), un botón lleva al Orden.
+ */
+function filaDeCesta(a: Asentamiento, objetivo: number, esc: Escapar): Requisito[] {
+  const bienes = (reglasDeOrden()?.cesta ?? []).filter((t) => t.nivel <= objetivo).flatMap((t) => t.bienes);
+  if (!bienes.length) return [];
+  const nombre = (b: string): string => RECURSO_NOMBRE[b] ?? b;
+  // sin datos de población no se sabe; con población y sin cesta, la gente no comió nada de ella (el motor manda el mapa vacío)
+  if (!a.poblacion) return [{ ok: null, icono: '🧺', texto: 'La gente come su cesta', nota: 'lo comprueba el servidor' }];
+  const cesta = a.cesta ?? {};
+  const cobertura = (b: string): number => cesta[b] ?? 0;
+  const sinComer = bienes.filter((b) => cobertura(b) < 1);
+  const chips = bienes.map((b) => `<span class="vn-ficha${cobertura(b) < 1 ? ' falta' : ''}" title="${esc(nombre(b))}">${RECURSO_ICONO[b] ?? '📦'} ${esc(nombre(b))} <small>${Math.floor(cobertura(b) * 100)} %</small></span>`).join('');
+  const resta = a.ordenPublico?.factores.find((f) => f.id === 'cesta')?.puntos ?? 0;
+  const boton = resta < 0 ? `<button class="vn-ir-orden" type="button" data-ir-orden>☀ La cesta resta <b>${String(Math.round(resta * 10) / 10).replace('-', '−').replace('.', ',')}</b> de orden público · Ver el orden ➜</button>` : '';
+  return [{
+    ok: sinComer.length === 0, icono: '🧺', texto: 'La gente come su cesta', extra: `<span class="vn-fichas">${chips}</span>${boton}`,
+    nota: sinComer.length ? `Aún no come entero: ${sinComer.map((b) => nombre(b).toLowerCase()).join(' y ')}. Prodúcelo o cómpralo; se mira lo que comió el último minuto.` : 'La plaza come entera la cesta de este nivel.',
+  }];
 }
 
 function htmlRequisito(x: Requisito, esc: Escapar): string {
@@ -107,7 +137,7 @@ export function htmlAscensoPlaza(p: ProyeccionJugador, a: Asentamiento, soyGober
       <span class="vn-info"><strong>Nivel más alto de hoy${info}</strong><small>La plaza no puede subir más por ahora.</small></span></div>`;
   }
   const coste = asc.porNivelObjetivo?.[String(objetivo)];
-  const lista = requisitosDeNivel(p, a, reqs.requisitos?.[String(objetivo)] ?? {}, coste?.costo ?? {}, esc);
+  const lista = requisitosDeNivel(p, a, objetivo, reqs.requisitos?.[String(objetivo)] ?? {}, coste?.costo ?? {}, esc);
   const cumplidos = lista.filter((x) => x.ok !== false).length;
   const faltan = lista.length - cumplidos;
   const puede = faltan === 0;
@@ -147,7 +177,7 @@ export function ascensoPosible(p: ProyeccionJugador, a: Asentamiento, alCargar?:
   const objetivo = a.nivel + 1;
   if (objetivo > (reqs.nivelMaximo ?? 5)) return false;
   const coste = asc.porNivelObjetivo?.[String(objetivo)]?.costo ?? {};
-  return requisitosDeNivel(p, a, reqs.requisitos?.[String(objetivo)] ?? {}, coste, (v) => v).every((x) => x.ok !== false);
+  return requisitosDeNivel(p, a, objetivo, reqs.requisitos?.[String(objetivo)] ?? {}, coste, (v) => v).every((x) => x.ok !== false);
 }
 
 // ---------------------------------------------------------------- Población y auto-construcción

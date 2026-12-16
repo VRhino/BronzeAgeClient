@@ -4,11 +4,11 @@
 //    que va tu héroe: un briefing con ganador, poder de cada bando y bajas por escuadra (`ui/informeCombate.ts`).
 // Todo se guarda en un HISTORIAL consultable (localStorage, por partida y héroe) con un contador de no leídos, de modo que lo ocurrido mientras
 // estabas dentro, o con la pestaña cerrada, no se pierde. El backend entrega los que nombran a tu héroe (doc 02 §4.1b, 2026-10-07); aquí se mira
-// `heroesIds` para saber en qué lado ibas. También avisa de `mercenarios.prestamo_retirado` (te retiran la tropa prestada).
+// `heroesIds` para saber en qué lado ibas.
 //
 // AGRUPACIÓN (bloque J4): cada aviso declara su CATEGORÍA y su URGENCIA. Los URGENTES (te atacan, un combate tuyo, deserción, piden unirse a tu
 // ejército, y las propuestas de diplomacia que añada J1) hacen toast propio, no se agrupan y salen arriba y destacados. Los de BAJA urgencia
-// (inteligencia, movimientos, tropa prestada…) no hacen toast: suman a la insignia de «Avisos», y los repetidos (misma `clave`: tipo + origen) se
+// (inteligencia, movimientos…) no hacen toast: suman a la insignia de «Avisos», y los repetidos (misma `clave`: tipo + origen) se
 // funden en UNA línea con contador y rango de horas. La insignia cuenta líneas (grupos) sin leer, no eventos.
 // Un evento nuevo = una rama en `procesar` que llame a `anotar` con su categoría y urgencia.
 import { anotarHechoMercenario, textoDeHechoMercenario } from './mercenarios';
@@ -21,7 +21,6 @@ import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from '
 import { plazo } from './panelDiplomacia';
 import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
-import { TEXTO_DE_RECETA } from './recetasUnicas';
 import { textoDeHechoAeda } from './aedas';
 import { nombreDeCaravana } from './panelMercado';
 import { nombreDePueblo } from './pueblos';
@@ -480,9 +479,9 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     return;
   }
   if (e.codigo === 'construccion.receta_elegida') {
-    // Una bodega o una prensa de la plaza cambia de receta (motor b55e90f, `elegirReceta`): el insumo llega por su índice de recurso.
-    const insumo = RECURSOS_POR_INDICE[Number((e.payload as { insumo?: number } | undefined)?.insumo)];
-    const texto = insumo ? TEXTO_DE_RECETA[insumo] : undefined;
+    // Un taller de la plaza cambia de receta (`elegirReceta`): el recurso que produce llega por su índice.
+    const producido = RECURSOS_POR_INDICE[Number((e.payload as { insumo?: number } | undefined)?.insumo)];
+    const texto = producido ? `Un taller de la plaza hace ahora ${(RECURSO_NOMBRE[producido] ?? producido).toLowerCase()}.` : undefined;
     if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: 'Obras', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
@@ -625,7 +624,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: combate ? 'combate' : 'mirada', titulo: combate ? 'Tropa cedida' : 'Reposición', categoria: combate ? 'combate' : 'economia', urgente: false, clave: `${e.codigo}|${e.version}`, buscaInforme: combate && !Number((e.payload as { batalla?: number } | undefined)?.batalla ?? 0) }, modo);
     return;
   }
-  if ((e.codigo.startsWith('mercenarios.') && e.codigo !== 'mercenarios.prestamo_retirado') || e.codigo === 'sequito.repuesto') {
+  if (e.codigo.startsWith('mercenarios.') || e.codigo === 'sequito.repuesto') {
     // Mercenarios por contrato (motor 7aa44b9): la pestaña de la Facción se acuerda de los que acaban, para valorarlos.
     anotarHechoMercenario(e);
     const texto = textoDeHechoMercenario(e.codigo, (e.payload ?? {}) as Record<string, unknown>, estadoCliente.proyeccionUltima);
@@ -640,14 +639,6 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const h = textoDeHechoAeda(e, estadoCliente.proyeccionUltima);
     if (!h) return;
     anotar({ ...base, texto: h.texto, clase: h.importante ? 'baja' : 'mirada', titulo: h.titulo, categoria: 'aedas', urgente: h.importante, clave: `${e.codigo}|${e.version}|${(e.payload as { tecnologia?: string } | undefined)?.tecnologia ?? ''}` }, modo);
-    return;
-  }
-  if (e.codigo === 'mercenarios.prestamo_retirado') {
-    // El campamento te retira la tropa prestada al dejar de residir en él (backend D45): antes desaparecía sin aviso.
-    const p = e.payload as { campamentoId?: string; escuadras?: { tropaId: string; cantidad: number }[] } | undefined;
-    const tropa = (p?.escuadras ?? []).map((x) => `${x.tropaId.replace(/_/g, ' ')}: ${x.cantidad}`).join(', ');
-    const texto = `${p?.campamentoId ?? 'El campamento'} te retira la tropa prestada (${tropa}): ya no resides allí.`;
-    anotar({ ...base, texto, clase: 'baja', titulo: 'Bajas', categoria: 'economia', urgente: false, clave: `${e.codigo}|${p?.campamentoId ?? ''}` }, modo);
     return;
   }
   const relacion = avisoDeRelacion(e);
@@ -680,7 +671,7 @@ export function textoDeCedida(codigo: string, d: Record<string, unknown>, p: Pro
 }
 
 const CODIGOS_DE_ENCARGO = new Set(['comercio.encargo_dado', 'comercio.caravana_espera', 'comercio.caravana_carga', 'comercio.caravana_descarga', 'comercio.encargo_terminado', 'comercio.parada_saltada', 'comercio.caravana_sale_de_batalla', 'comercio.encargo_cancelado']);
-const DATOS_DE_ENCARGO = new Set(['caravana', 'plaza', 'destino', 'modo', 'carros', 'finPaso', 'tirado', 'aBordo', 'comision', 'motivo', 'volcado', 'perdido']);
+const DATOS_DE_ENCARGO = new Set(['caravana', 'plaza', 'destino', 'modo', 'carros', 'finPaso', 'tirado', 'aBordo', 'motivo', 'volcado', 'perdido']);
 
 /** El texto de un hecho del encargo de una caravana; las cifras llegan en milésimas y los recursos, como claves sueltas del payload. */
 export function textoDeEncargo(codigo: string, p: Record<string, unknown>): string | null {
@@ -704,8 +695,8 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
     case 'comercio.caravana_espera': return `${caravana} espera en ${plaza('plaza')}${recursos ? `: faltan ${recursos}` : ''}.`;
     case 'comercio.caravana_carga': return `${caravana} ${ajena('plaza') ? 'compra' : 'carga'} en ${plaza('plaza')}${recursos ? ` ${recursos}` : ''}.`;
     case 'comercio.caravana_descarga': {
-      const tirado = num('tirado'), comision = num('comision');
-      return `${caravana} ${ajena('plaza') ? 'vende' : 'descarga'} en ${plaza('plaza')}${recursos ? ` ${recursos}` : ''}${tirado > 0 ? ` (tira ${cifra(tirado)} que no cabe)` : ''}${comision > 0 ? ` · comisión ${cifra(comision)} oro` : ''}.`;
+      const tirado = num('tirado');
+      return `${caravana} ${ajena('plaza') ? 'vende' : 'descarga'} en ${plaza('plaza')}${recursos ? ` ${recursos}` : ''}${tirado > 0 ? ` (tira ${cifra(tirado)} que no cabe)` : ''}.`;
     }
     case 'comercio.caravana_sale_de_batalla': return `${caravana} sale de la batalla y reanuda su camino.`;
     case 'comercio.encargo_cancelado': {

@@ -18,12 +18,4 @@ describe('tropaConColor', () => {
     expect(h).toContain('<svg');
     expect(h).toContain('&#60;b&#62;');
   });
-  test('la prestada lleva la cinta en el cuadro, también en las cartas comunes; sin cuadro no hay cinta', () => {
-    expect(tropaConColor('arqueros', { lado: 34, prestada: true })).toContain('tropa-cuadro r-comun prestada');
-    expect(tropaConColor('arqueros', { lado: 34, prestada: true })).toContain('class="tropa-cinta"');
-    expect(tropaConColor('arqueros', { lado: 34 })).not.toContain('tropa-cinta');
-    expect(tropaConColor('arqueros', { nombre: 'Arqueros', prestada: true })).not.toContain('tropa-cinta');
-    expect(cartaDeEscuadra({ tropaId: 'arqueros', nombre: 'Arqueros', prestada: { campamentoId: 'c-1' } }, '')).toContain('tropa-cinta');
-    expect(cartaDeEscuadra({ tropaId: 'arqueros', nombre: 'Arqueros' }, '')).not.toContain('tropa-cinta');
-  });
 });

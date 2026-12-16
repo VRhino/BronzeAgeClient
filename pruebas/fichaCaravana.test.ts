@@ -47,7 +47,7 @@ describe('la carta de una caravana ajena', () => {
     expect(h).toContain('data-ajeno="perseguir"');
     expect(h).not.toContain('data-peligro');
     expect(h).toMatch(/data-ajeno="atacar" disabled/);
-    expect(h).toMatch(/Interceptar: Acércate: estás a 6 y se ataca a 1\./);
+    expect(h).toMatch(/Interceptar: Acércate: estás a 6 y se ataca a 2\./);
   });
   test('aliada: Inspeccionar y Seguir, sin Interceptar', () => {
     const h = html(proy({ x: 0, y: 0 }), ajena('f-4'));
@@ -86,7 +86,7 @@ describe('la carta de tu caravana', () => {
     expect(h).toContain('Vuelve sola a Ilión');
     expect(h).toMatch(/data-reclamar><i><\/i>/);
     expect(h).toContain('tu columna personal pasa a ser un ejército');
-    expect(motivoParaReclamar(proy({ x: 6, y: 0 }), fundacion)).toBe('Acércate: estás a 6 u y se reclama a 1 u.');
+    expect(motivoParaReclamar(proy({ x: 6, y: 0 }), fundacion)).toBe('Acércate: estás a 6 u y se reclama a 2 u.');
     expect(motivoParaReclamar(proy(null), fundacion)).toBe('Sal al mundo con tu columna.');
   });
   test('el clic encuentra tus caravanas sueltas, no las enganchadas ni las de dentro', () => {

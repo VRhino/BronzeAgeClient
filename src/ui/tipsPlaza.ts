@@ -434,8 +434,9 @@ export function htmlTipRecurso(a: Asentamiento | null, r: string, nota?: string)
     const nombres = tropas.map((t) => esc(t.nombre));
     usos.push(`El equipo de ${nombres.length > 5 ? `${nombres.slice(0, 4).join(', ')} y otras tropas` : yLista(nombres)}`);
   }
-  if (r === 'oro' && Object.keys(bloqueDeDatos<Record<string, number>>('RECLUTAMIENTO_ORO_POR_ESCALON') ?? {}).length) {
+  if (r === 'oro' && Object.keys(bloqueDeDatos<Record<string, number>>('RECLUTAMIENTO_ORO_POR_BANDA') ?? {}).length) {
     usos.push(`Reclutar: lo paga cada soldado${bloqueDeDatos<number>('ORO_POR_CABALLO') ? ', y cada caballo aparte' : ''}`);
+    if (bloqueDeDatos('SUELDO_GUARNICION')) usos.push('El sueldo de la guarnición: cada soldado cobra cada día una parte de lo que costó reclutarlo');
   }
   // obras: construir y mejorar lo que tu Facción puede levantar
   const construir = Object.entries(cat)

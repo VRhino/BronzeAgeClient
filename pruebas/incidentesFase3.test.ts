@@ -1,6 +1,6 @@
 // Orden público fase 3 (0.261.20, contrato de la fase 3): resistencia y ocupación de pueblos, aldeas y atalayas. El incidente llega a la proyección, las batallas de intento de ocupación y de
 // «Recuperar», la franja de la tarjeta, la fila del orden, «Qué está pasando», los avisos, las convocatorias y quién puede recuperar.
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
@@ -32,7 +32,9 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { Almacen } = await import('../src/contrato/almacen');
 const { EPOCA_CONTRATO, proyectar } = await import('../src/motor/proyeccion');
-const { filasDeOrden, htmlPestanaOrden } = await import('../src/ui/ordenPublico');
+const { filasDeOrden, elegirPestanaOrden, htmlPestanaOrden } = await import('../src/ui/ordenPublico');
+// la ventana del Orden abre en Resumen; «Qué está pasando» es su tercera pestaña
+afterEach(() => elegirPestanaOrden('resumen'));
 const { htmlBotonRecuperar, htmlIncidente, motivoSinRecuperar, poderDeRebeldes, recuperacionTuya, umbralDeResistencia } = await import('../src/ui/incidentes');
 const { convocatoriaDeOrden, faseDelLanzador, nombreDeEstructura, textoDeOrden, veElAvisoDeOrden } = await import('../src/ui/saqueo');
 const { historialDeAvisos, procesar, reiniciarAvisos, textoDeIncidente } = await import('../src/ui/avisos');
@@ -164,6 +166,7 @@ describe('la pestaña Orden', () => {
   });
 
   test('«Qué está pasando»: cuántos admite el orden de ahora, las fichas y «Recuperar» solo en las ocupadas', () => {
+    elegirPestanaOrden('pasa');
     const a = plaza(-74);
     const p = proy({ pueblos: [mina({ incidente: res }), aldea({ incidente: ocu(2) })], avanzadas: [atalaya({ incidente: ocu(1) })] });
     const h = htmlPestanaOrden(a, e, [], fichasDeIncidentes(p, a));

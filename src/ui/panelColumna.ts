@@ -39,8 +39,8 @@ export function htmlColumna(p: ProyeccionJugador, e: Escapar): string {
     ${mias.length === 0
       ? '<p class="mapa-lista-vacia">Tu columna no lleva tropa tuya.</p>'
       : `<ol class="columna-orden">${mias
-          // la placa de la Base en pequeño (Víctor, 2026-12-14): cuadro de rareza con la cinta si es prestada, nombre, Hombres y Moral, y las flechas del orden
-          .map((s, i) => `<li><span class="columna-cuadro">${tropaConColor(s.tropaId, { lado: 40, prestada: Boolean(s.prestada) })}</span>
+          // la placa de la Base en pequeño (Víctor, 2026-12-14): cuadro de rareza, nombre, Hombres y Moral, y las flechas del orden
+          .map((s, i) => `<li><span class="columna-cuadro">${tropaConColor(s.tropaId, { lado: 40 })}</span>
             <div class="columna-cuerpo"><div class="base-esc-cab">${tropaConColor(s.tropaId, { nombre: s.nombre })} ${chipLiderazgo(s)}</div>
             <div class="base-esc-datos"><span class="base-dato"><small>Hombres</small><b>${s.cantidad}</b></span><span class="base-dato"><small>Moral</small><b>${Math.round(s.moral)}</b></span></div></div>
             ${htmlFlechasDeOrden('data-mover', i, mias.length, s.nombre, e)}</li>`)

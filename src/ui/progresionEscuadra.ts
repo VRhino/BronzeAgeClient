@@ -49,8 +49,7 @@ export function nombreDeFormacion(id: string | undefined): string {
 }
 
 /** La barra de experiencia de la escuadra en su fila de Tropas. */
-export function htmlExperienciaEscuadra(s: Pick<Escuadron, 'nivel' | 'experiencia' | 'prestada'>): string {
-  if (s.prestada) return `<span class="base-esc-nivel">nivel ${s.nivel} · no gana experiencia</span>`;
+export function htmlExperienciaEscuadra(s: Pick<Escuadron, 'nivel' | 'experiencia'>): string {
   const p = progresoDeEscuadra(s);
   const hab = siguienteHabilidad(s.nivel);
   const titulo = p ? `Hacia el nivel ${s.nivel + 1}: ${p.lleva} de ${p.pide}${hab ? `. En el nivel ${hab} gana una habilidad nueva` : ''}` : 'En el nivel de tope';

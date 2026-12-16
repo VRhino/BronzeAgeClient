@@ -26,9 +26,9 @@ const sinEtiquetas = (h: string): string => h.replace(/<[^>]+>/g, ' ').replace(/
 const tropa = (id: string): TropaReclutable => bloqueDeDatos<TropaReclutable[]>('TROPAS_RECLUTABLES')!.find((t) => t.id === id)!;
 
 describe('las Eras IV y V', () => {
-  test('doce tecnologías nuevas, seis en cada Era, y las diez tropas que abren', () => {
+  test('trece tecnologías nuevas (seis por Era y el Camino Real en la IV), y las diez tropas que abren', () => {
     const tec = bloqueDeDatos<Record<string, { era: string }>>('TECNOLOGIAS')!;
-    expect(Object.values(tec).filter((t) => t.era === 'profesionalizacion_imperial')).toHaveLength(6);
+    expect(Object.values(tec).filter((t) => t.era === 'profesionalizacion_imperial')).toHaveLength(7);
     expect(Object.values(tec).filter((t) => t.era === 'hegemonia_macedonica')).toHaveLength(6);
     expect(bloqueDeDatos<TropaReclutable[]>('TROPAS_RECLUTABLES')).toHaveLength(37);
   });
@@ -104,7 +104,6 @@ describe('la experiencia de la escuadra', () => {
     expect([1, 3, 4, 6, 9, 10].map(siguienteHabilidad)).toEqual([4, 4, 7, 7, 10, null]);
     expect(sinEtiquetas(htmlExperienciaEscuadra({ nivel: 5, experiencia: 220 }))).toBe('nivel 5 35/150 · habilidad en el 7');
     expect(sinEtiquetas(htmlExperienciaEscuadra({ nivel: 10, experiencia: 1400 }))).toBe('nivel 10 (el tope)');
-    expect(htmlExperienciaEscuadra({ nivel: 3, experiencia: 0, prestada: { campamentoId: 'c' } })).toContain('no gana experiencia');
   });
 });
 
@@ -139,10 +138,10 @@ describe('la formación de la escuadra', () => {
 describe('Logística de campaña', () => {
   test('con ella en tu Facción, los víveres de cada héroe ×1,5', () => {
     estadoCliente.proyeccionUltima = { tecnologia: { propias: { adoptadas: [], aparecidas: [] } } } as unknown as ProyeccionJugador;
-    expect(capacidadDeViveres()).toBe(350);
+    expect(capacidadDeViveres()).toBe(35);
     estadoCliente.proyeccionUltima = { tecnologia: { propias: { adoptadas: ['logistica_campana'], aparecidas: [] } } } as unknown as ProyeccionJugador;
-    expect(capacidadDeViveres()).toBe(525);
+    expect(capacidadDeViveres()).toBe(52.5);
     estadoCliente.proyeccionUltima = null;
-    expect(capacidadDeViveres()).toBe(350);
+    expect(capacidadDeViveres()).toBe(35);
   });
 });

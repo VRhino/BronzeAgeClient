@@ -127,10 +127,10 @@ const nombreRecurso = (r: string): string => RECURSO_NOMBRE[r] ?? r;
 export const nombreDeTropa = (id: string): string => tropasReclutables()?.find((t) => t.id === id)?.nombre ?? (id.charAt(0).toUpperCase() + id.slice(1)).replace(/_/g, ' ');
 
 /** Lo que lleva cada uno: lo tuyo, con el nombre de cada escuadra; lo de los demás, lo que el servidor deja ver (`heroesVisibles[].escuadrasQueLleva`). */
-function tropaDe(p: ProyeccionJugador, c: Ejercito, heroeId: string): { tropaId: string; nombre: string; cantidad: number; nivel: number; nota?: string }[] | null {
+function tropaDe(p: ProyeccionJugador, c: Ejercito, heroeId: string): { tropaId: string; nombre: string; cantidad: number; nivel: number }[] | null {
   if (heroeId === p.heroeId) {
     return p.heroe.escuadrones.filter((s) => c.escuadronIds.includes(s.id) || (s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === c.id))
-      .map((s) => ({ tropaId: s.tropaId, nombre: s.nombre, cantidad: s.cantidad, nivel: s.nivel, nota: s.prestada ? 'prestada' : undefined }));
+      .map((s) => ({ tropaId: s.tropaId, nombre: s.nombre, cantidad: s.cantidad, nivel: s.nivel }));
   }
   const visto = p.heroesVisibles.find((h) => h.heroeId === heroeId);
   return visto ? visto.escuadrasQueLleva.map((t) => ({ ...t, nombre: nombreDeTropa(t.tropaId) })) : null;
@@ -144,7 +144,7 @@ function htmlIntegrantes(p: ProyeccionJugador, c: Ejercito, e: Escapar): string 
     return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong>${papel ? ` <em>${papel}</em>` : ''}<span>${tropa ? `${tropa.length} escuadra(s) · ${hombres} hombres` : ''}</span></div>
       ${tropa === null ? '<small class="asent-lado-nota">Su tropa no se ve desde aquí.</small>'
         : tropa.length === 0 ? '<small class="asent-lado-nota">Sin tropa.</small>'
-        : `<ul class="ejv-tropas">${tropa.map((s) => `<li class="ejv-tropa">${iconoEnFila(s.tropaId)}<strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><span class="ejv-tropa-dato">${s.cantidad} hombres · nivel ${s.nivel}${s.nota ? ` · ${s.nota}` : ''}</span></li>`).join('')}</ul>`}</li>`;
+        : `<ul class="ejv-tropas">${tropa.map((s) => `<li class="ejv-tropa">${iconoEnFila(s.tropaId)}<strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><span class="ejv-tropa-dato">${s.cantidad} hombres · nivel ${s.nivel}</span></li>`).join('')}</ul>`}</li>`;
   }).join('');
   return `<strong class="heroe-sub">Integrantes</strong><ul class="conv-integrantes">${filas}</ul>`;
 }

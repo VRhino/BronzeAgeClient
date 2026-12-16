@@ -9,6 +9,8 @@ const casa = (x: number, y: number, w: number, h: number): string =>
   `<path ${R} d="M${x} ${y + h}V${y + h * 0.45}L${x + w / 2} ${y}L${x + w} ${y + h * 0.45}V${y + h}Z"/><path ${T} d="M${x + w / 2 - 1.6} ${y + h}v-${h * 0.32}h3.2v${h * 0.32}"/>`;
 
 const DIBUJOS: Record<string, string> = {
+  // El Tesoro como un tholos micénico (el «Tesoro de Atreo»): cúpula de piedra, dintel y triángulo de descarga sobre la puerta
+  tesoro: `<path ${R} d="M4 27V19C4 11 9.5 6 16 6s12 5 12 13v8Z"/><path ${T} d="M2 27h28M12.5 27v-8h7v8M11.5 19h9M13 18l3-5 3 5M7 15h18"/>`,
   centroUrbano: `<path ${R} d="M5 27V13l11-7 11 7v14Z"/><path ${T} d="M3 14L16 5l13 9M10 27v-8h12v8M16 9v3"/><path ${T} d="M13 19v8M19 19v8"/>`,
   vivienda: casa(7, 7, 18, 20),
   granja: `<path ${T} d="M4 26h24"/><path ${T} d="M8 26c0-6 1-11 2-15M8 18l-3-3M8 15l3-3M16 26c0-7 1-12 2-17M16 17l-3-3M16 13l3-3M24 26c0-6 1-11 2-15M24 18l-3-3M24 15l3-3"/>`,

@@ -1,7 +1,8 @@
 import { bloqueDeDatos, type ProyeccionJugador, type ReglasPrestigio } from '../apiCliente';
 import type { Asentamiento, Faccion, Sigilo } from '../tiposDominio';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
-import { grupo, htmlEstadoPie, htmlPoblacionPie, pieza } from './hudPlaza';
+import { efectosDePlaza, grupo, htmlPieDePlaza, htmlPoblacionTotal, pieza } from './hudPlaza';
+import { htmlOrdenMini } from './ordenPublico';
 import { textoPausados } from './consumoPausado';
 import { iconoEdificio } from './iconosEdificio';
 import { tropaConColor } from './tropaConColor';
@@ -243,7 +244,8 @@ function htmlInteriorPlaza(p: ProyeccionJugador, a: Asentamiento, abierta: boole
       [`${miles(x.cantidad)}${x.capacidad > 0 ? ` de ${miles(x.capacidad)}` : ''}`, `${neto > 0 ? '+' : ''}${neto.toFixed(1)} por minuto`, ...(pausados.has(r) ? ['Consumo pausado: la población no lo come'] : [])],
       [llenado >= 90 ? 'lleno' : '', pausados.has(r) ? 'pausado' : ''].filter(Boolean).join(' '), e);
   }).join('');
-  const chips = `<div class="fplaza-pie">${htmlPoblacionPie(a, e)}${almacenPiezas ? grupo('almacen', 'Almacén', almacenPiezas) : ''}${htmlEstadoPie(a, e)}${obrasPiezas ? grupo('obras', 'Obras', obrasPiezas) : ''}${guarnicionPieza ? grupo('guarnicion', 'Guarnición', guarnicionPieza) : ''}</div>`;
+  // La barra de la plaza (la misma función) con más placas: la población delante, el almacén entero y las obras y la guarnición detrás
+  const chips = `<div class="fplaza-pie">${htmlPieDePlaza(a, e, { delante: htmlPoblacionTotal(a, e), almacen: almacenPiezas ? grupo('almacen', 'Almacén', almacenPiezas) : '', detras: (obrasPiezas ? grupo('obras', 'Obras', obrasPiezas) : '') + (guarnicionPieza ? grupo('guarnicion', 'Guarnición', guarnicionPieza) : ''), orden: htmlOrdenMini(a), fuera: true })}</div>`;
   if (!abierta) return { chips, detalle: '' };
 
   const almacen = recursos.length
@@ -277,12 +279,16 @@ function htmlInteriorPlaza(p: ProyeccionJugador, a: Asentamiento, abierta: boole
     ? [...porDueno.entries()].map(([h, m]) => `<div class="fplaza-guarnicion"><strong class="guarnicion-dueno">${e(h === p.heroeId ? 'Tuya' : nombreDeHeroe(p, h))}</strong>${[...m.entries()].map(([t, n]) => `<span class="fplaza-tropa" title="${e(`${nombreDeTropa(t)} · ${n} hombres`)}">${tropaConColor(t, { lado: 22 })}<small>${n}</small></span>`).join('')}</div>`).join('')
     : escuadras ? `<p class="legend-note">${escuadras} escuadra(s).</p>` : '<p class="mapa-lista-vacia">Nadie ha dejado tropa en la guarnición.</p>';
   const cupo = a.cupoGuarnicion !== undefined ? `<small>cupo ${a.cupoGuarnicion} pts por héroe</small>` : '';
+  // Los efectos sobre la plaza, con su icono, su punto y lo que dicen sus letreros
+  const efectos = efectosDePlaza(a).map((x) => `<div class="fplaza-efecto"><span class="efecto-mini"><span class="efecto-icono" aria-hidden="true">${x.icono}</span><i class="efecto-punto ${x.bueno ? 'bueno' : 'malo'}"></i></span>`
+    + `<span><strong>${e(x.nombre)}</strong><small>${x.detalle.map(e).join(' ')}</small></span></div>`).join('');
   const detalle = `<div class="fplaza-detalle">
       <div class="fplaza-bloque fplaza-almacen"><div class="obra-titulo"><span class="faction-kicker">Almacén</span><small>por minuto · ▲ entra, ▼ sale</small></div>${almacen}
         ${a.autoConstruccionPausada ? '<p class="legend-note">La auto-construcción está apagada: no se levantan edificios nuevos solos.</p>' : ''}
         ${pausados.size ? `<p class="legend-note">Consumo pausado: ${e(textoPausados(a))}. La población no lo come y nada lo sustituye.</p>` : ''}</div>
       <div class="fplaza-columna">
         ${poblacion ? `<div class="fplaza-bloque"><div class="obra-titulo"><span class="faction-kicker">Población</span></div>${poblacion}</div>` : ''}
+        ${efectos ? `<div class="fplaza-bloque"><div class="obra-titulo"><span class="faction-kicker">Efectos</span></div>${efectos}</div>` : ''}
         <div class="fplaza-bloque"><div class="obra-titulo"><span class="faction-kicker">Obras y mejoras</span></div>${obrasHtml}</div>
         <div class="fplaza-bloque"><div class="obra-titulo"><span class="faction-kicker">Guarnición</span>${cupo}</div>${guarnicion}</div>
       </div>

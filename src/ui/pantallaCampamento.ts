@@ -4,15 +4,14 @@
 // tal cual en `#camp-error`. Los menús del jugador (héroe, escuadras, Facción) están en la barra superior (`barraJugador.ts`).
 import { ayuda } from './ayuda';
 import { chipLiderazgo } from './liderazgo';
-import { costoDeRefundacion, tropasReclutables, unidadesDeTropa, type ProyeccionJugador } from '../apiCliente';
-import { comoReponer, prestadasPorReponer } from './basePersonal';
+import { bloqueDeDatos, costoDeRefundacion, tropasReclutables, type ProyeccionJugador } from '../apiCliente';
+import { comoReponer } from './basePersonal';
 import { datosDeReclutamiento, grafoDe, htmlArbolDeLugar, montarArbolReclutamiento, nombreEdificio, ultimoDibujo, type EstadoPlaza, type EstadoTropa, type LugarDeReclutamiento } from './arbolReclutamiento';
 import { eraOrd, ultimaEraVisible, type DatosArbol } from './arbolTecnologias';
 import { iconoDeParte } from './hudInterior';
 import { iconoEdificio } from './iconosEdificio';
-import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
+import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, RECURSOS_RAROS } from '../paletas';
 import type { CampamentoMercenarios, Escuadron } from '../tiposDominio';
-import { confirmar } from './dialogo';
 import { htmlEleccion } from './eleccion';
 import { tropaConColor } from './tropaConColor';
 import { cablearTablonMercenarios, htmlTablonMercenarios } from './mercenarios';
@@ -25,8 +24,8 @@ export type SeccionCampamento = 'resumen' | 'tropa' | 'mercado' | 'armeria' | 'm
 
 const ETIQUETA: Record<SeccionCampamento, string> = { resumen: 'Resumen', tropa: 'Tropa', mercado: 'Mercado', armeria: 'Armería', mercenarios: 'Mercenarios', fondo: 'Fondo', taberna: 'Taberna' };
 
-/** Las tres tropas de leva comunal que presta el campamento (backend `TROPAS_RECLUTABLES`, tecnología `leva_comunal`). */
-const TROPAS_PRESTAMO: [string, string][] = [['milicia_lanceros', 'Milicia de lanceros'], ['lenadores', 'Leñadores'], ['granjeros', 'Granjeros']];
+/** Las tres levas de escalón 1 que el campamento ofrece siempre, a 1 de oro por soldado (Campamentos_Mercenarios §5.1 y §6). */
+const LEVAS = new Set(['lenadores', 'granjeros', 'mineros']);
 
 const nombreRecurso = (r: string): string => RECURSO_NOMBRE[r] ?? r;
 
@@ -95,7 +94,7 @@ function dondeEstaLaEscuadra(s: Escuadron, p: ProyeccionJugador): string {
 }
 
 function filaEscuadra(s: Escuadron, p: ProyeccionJugador): string {
-  return `<div class="mapa-lista-item con-tropa">${tropaConColor(s.tropaId, { lado: 26, prestada: Boolean(s.prestada) })}<div><div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}</div><span>${s.cantidad} hombres · ${dondeEstaLaEscuadra(s, p)}</span></div></div>`;
+  return `<div class="mapa-lista-item con-tropa">${tropaConColor(s.tropaId, { lado: 26 })}<div><div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}</div><span>${s.cantidad} hombres · ${dondeEstaLaEscuadra(s, p)}</span></div></div>`;
 }
 
 function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): string {
@@ -103,8 +102,8 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
   const resides = c.residentesIds.includes(heroe.id);
   const edificios = [...new Set(c.edificios)].map((t) => EDIFICIO_NOMBRE[t] ?? t);
   const info = ayuda('camp:resumen', `${resides
-    ? 'Este campamento es tu residencia: aquí guardas tu almacén, te prestan tropa y compras en el mercado completo.'
-    : 'No resides aquí: sales con la columna con la que entraste y solo te venden trigo. Si te mudas, la tropa prestada por tu campamento anterior se te retira.'}${p.faccionId === null ? '<br>Aún no tienes Facción: abre «Facción» en la barra de arriba para crear una o pedir ingreso.' : ''}`);
+    ? 'Este campamento es tu residencia: aquí guardas tu almacén, reclutas tropa y compras en el mercado completo.'
+    : 'No resides aquí: sales con la columna con la que entraste y solo te venden trigo.'}${p.faccionId === null ? '<br>Aún no tienes Facción: abre «Facción» en la barra de arriba para crear una o pedir ingreso.' : ''}`);
   return `
     <strong class="heroe-sub">Campamento${info}</strong>
     <div class="asent-ficha-grid">
@@ -113,7 +112,7 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
     </div>
     ${resides ? '' : '<button class="btn-secondary" type="button" id="btn-residir">Residir aquí</button>'}
     <strong class="heroe-sub">Tu tropa</strong>
-    ${heroe.escuadrones.length > 0 ? `<div class="mapa-lista">${heroe.escuadrones.map((s) => filaEscuadra(s, p)).join('')}</div>` : '<p class="asent-lado-nota">No tienes tropa. En la pestaña Tropa te prestan una.</p>'}
+    ${heroe.escuadrones.length > 0 ? `<div class="mapa-lista">${heroe.escuadrones.map((s) => filaEscuadra(s, p)).join('')}</div>` : '<p class="asent-lado-nota">No tienes tropa. En la pestaña Tropa la reclutas.</p>'}
     <strong class="heroe-sub">Tu almacén</strong>
     ${listaRecursos(heroe.almacenPersonal ?? {}, e)}
     <strong class="heroe-sub">Edificios del campamento</strong>
@@ -122,10 +121,10 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
 
 /**
  * TROPA (Víctor, 2026-11-06): la misma interfaz que el reclutamiento de la plaza (`arbolReclutamiento.ts`), con «Campamento» donde dice Centro
- * Urbano y, en ese carril, las tropas que presta el campamento (gratis, sin experiencia, se retiran si dejas de residir). Los demás carriles son
+ * Urbano y, en ese carril, las tres levas del campamento. Los demás carriles son
  * los edificios militares del campamento (plegados si no los tiene), con lo que el servidor manda a quien reside (`mercadoCampamento.reclutamiento`):
  * precio por soldado en oro con el equipo dentro (recargo, reputación y descuento ya aplicados), si está desbloqueada y los reclutas que quedan.
- * Un clic abre la ficha con «Pedir prestada» o «Reclutar». Solo recluta: reponer va aparte, como en la plaza.
+ * Un clic abre la ficha con «Reclutar». Solo recluta: reponer va aparte, como en la plaza.
  */
 const CLAVE_ARBOL = 'campamento';
 
@@ -134,18 +133,17 @@ function lugarCampamento(D: DatosArbol, p: ProyeccionJugador, c: CampamentoMerce
   const t = p.tecnologia;
   const adoptadas = t?.propias?.adoptadas ?? p.tecnologiasAdoptadas ?? [];
   const escuadras: Record<string, number> = {};
-  const prestadas: Record<string, Escuadron> = {};
-  for (const s of p.heroe.escuadrones) { if (s.prestada) prestadas[s.tropaId] = s; else escuadras[s.tropaId] = s.cantidad; }
+  for (const s of p.heroe.escuadrones) escuadras[s.tropaId] = s.cantidad;
   const E: EstadoPlaza = { adoptadas, aparecidas: t?.propias?.aparecidas ?? [], eraMundo: t?.era ?? '', niveles: {}, escuadras };
   const oferta = new Map((p.mercadoCampamento?.reclutamiento?.tropas ?? []).map((o) => [o.tropaId, o]));
-  const presta = new Set(TROPAS_PRESTAMO.map(([id]) => id));
+  const precioLeva = bloqueDeDatos<{ oroPorSoldadoDeLeva?: number }>('MERCENARIOS')?.oroPorSoldadoDeLeva ?? 0;
   const eraDe = (id: string): number => G.nodos.get(id)?.era ?? 1;
   const mundo = t?.era ? eraOrd(D, t.era) : null;
   // Lo que se puede hacer aquí no se esconde detrás de las Eras de tu Facción: la Era de lo que el campamento ya ofrece también se ve.
-  const eraVisible = Math.max(ultimaEraVisible(D, adoptadas), ...[...oferta.values()].filter((o) => o.desbloqueada).map((o) => eraDe(o.tropaId)), ...[...presta].map(eraDe));
+  const eraVisible = Math.max(ultimaEraVisible(D, adoptadas), ...[...oferta.values()].filter((o) => o.desbloqueada).map((o) => eraDe(o.tropaId)), ...[...LEVAS].map(eraDe));
   const estado = (id: string): EstadoTropa => {
     const tr = G.nodos.get(id)!.d;
-    if (tr.edificio === 'centroUrbano') return prestadas[id] ? 'tuya' : 'lista';
+    if (tr.edificio === 'centroUrbano') return escuadras[id] !== undefined ? 'tuya' : 'lista';
     const o = oferta.get(id);
     if (!o) return mundo !== null && eraDe(id) > mundo ? 'futura' : 'edificio';
     if (!o.desbloqueada) return 'bloqueada';
@@ -154,27 +152,24 @@ function lugarCampamento(D: DatosArbol, p: ProyeccionJugador, c: CampamentoMerce
   const oro = (n: number): string => `<span class="ta-rec" title="Oro"><i aria-hidden="true">${RECURSO_ICONO['oro'] ?? '🪙'}</i><b>${formatoPrecio(n)}</b></span>`;
   return {
     clave: CLAVE_ARBOL, donde: 'este campamento', E, eraVisible, eraMundo: mundo, sinEdificios: true,
-    centro: { nombre: 'Campamento', icono: 'campamento', tropas: presta },
+    centro: { nombre: 'Campamento', icono: 'campamento', tropas: LEVAS },
     icono: (tipo, n) => (tipo === 'campamento' ? iconoDeParte('campamento', n) : iconoEdificio(tipo, n)),
     plegado: (carril) => (carril !== 'centroUrbano' && !c.edificios.includes(carril) ? `Este campamento no tiene ${nombreEdificio(carril)}: aquí no se recluta` : null),
     estado,
     carta: (id, { EI }) => {
       const tr = G.nodos.get(id)!.d, est = estado(id), o = oferta.get(id);
-      if (tr.edificio === 'centroUrbano') return est === 'tuya' ? `Prestada: <b>${prestadas[id]!.cantidad}</b>/${tr.unidadesPorDefecto} hombres` : 'Te la prestan gratis';
-      if (est === 'lista') return `Lista · ${oro(o!.precioPorSoldado)} por soldado`;
-      if (est === 'tuya') return `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto}`;
+      if (est === 'lista') return `Lista · ${oro(o?.precioPorSoldado ?? precioLeva)} por soldado`;
+      if (est === 'tuya') return escuadras[id]! < tr.unidadesPorDefecto ? `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto} · reponer ${oro((o?.precioPorSoldado ?? precioLeva) * (tr.unidadesPorDefecto - escuadras[id]!))}` : `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto}`;
       if (est === 'edificio') return `Falta ${EI(tr.edificio, tr.nivelRequerido)} en el campamento`;
       if (est === 'futura') return `Bloqueada: la Era ${['', 'I', 'II', 'III', 'IV', 'V'][eraDe(id)]} aún no empieza`;
       return 'El campamento aún no la ofrece';
     },
     caja: (id, { EI }) => {
       const tr = G.nodos.get(id)!.d, est = estado(id), o = oferta.get(id);
-      if (tr.edificio === 'centroUrbano') return est === 'tuya'
-        ? `<b>Te la han prestado</b> (${prestadas[id]!.cantidad} hombres, ${dondeEstaLaEscuadra(prestadas[id]!, p)}). Se retira si dejas de residir aquí.`
-        : '<b>Te la prestan gratis</b> para aprender a usar tropa antes de tener la tuya. No gana experiencia y se retira si dejas de residir en este campamento.';
+      if (tr.edificio === 'centroUrbano' && est === 'lista') return `<b>Leva del campamento:</b> cualquier residente la recluta aquí por ${oro(o?.precioPorSoldado ?? precioLeva)} de oro por soldado. Tu héroe nace con las que le caben en su Liderazgo.`;
       return {
         lista: `<b>Lista para reclutar</b> en este campamento por ${oro(o?.precioPorSoldado ?? 0)} de oro por soldado, con el equipo dentro.`,
-        tuya: `<b>Ya tienes su escuadra</b> (${escuadras[id]} de ${tr.unidadesPorDefecto} hombres). Un héroe tiene una escuadra por tropa.`,
+        tuya: `<b>Ya tienes su escuadra</b> (${escuadras[id]} de ${tr.unidadesPorDefecto} hombres${escuadras[id]! < tr.unidadesPorDefecto ? ': aquí repones los que faltan, al mismo precio' : ''}). Un héroe tiene una escuadra por tropa.`,
         edificio: `<b>El campamento tiene ${EI(tr.edificio)},</b> pero esta tropa pide ${EI(tr.edificio, tr.nivelRequerido)}.`,
         adoptable: '',
         bloqueada: '<b>El campamento aún no la ofrece.</b> Los campamentos ofrecen una tropa 72 h después de que la primera Facción descubra su tecnología, o cuando la adopte la mitad de las Facciones vivas.',
@@ -182,49 +177,44 @@ function lugarCampamento(D: DatosArbol, p: ProyeccionJugador, c: CampamentoMerce
       }[est];
     },
     porSoldado: (id) => {
-      const tr = G.nodos.get(id)!.d, o = oferta.get(id);
-      if (tr.edificio === 'centroUrbano') return '<h4>Préstamo</h4><ul><li>Gratis. La escuadra no gana experiencia.</li></ul>';
+      const o = oferta.get(id);
       if (!o) return null;
+      if (LEVAS.has(id)) return `<h4>Por soldado</h4><ul><li>${oro(o.precioPorSoldado)}, precio fijo de la leva</li><li>1 recluta del campamento</li></ul>`;
       return `<h4>Por soldado</h4><ul><li>${oro(o.precioPorSoldado)} con el equipo dentro (recargo, reputación y descuento ya aplicados)</li><li>1 recluta del campamento</li></ul>`;
     },
-    leyenda: { lista: 'se recluta o te la prestan aquí', tuya: 'ya la tienes', edificio: 'el campamento no tiene el edificio a su nivel', bloqueada: 'el campamento aún no la ofrece', futura: 'bloqueada: su Era aún no empieza' },
-    ayuda: 'Pasa el ratón por una tropa para ver qué pide; haz clic para abrir su ficha y pedirla prestada o reclutarla. Arrastra el tablero para moverte.',
+    leyenda: { lista: 'se recluta aquí', tuya: 'ya la tienes', edificio: 'el campamento no tiene el edificio a su nivel', bloqueada: 'el campamento aún no la ofrece', futura: 'bloqueada: su Era aún no empieza' },
+    ayuda: 'Pasa el ratón por una tropa para ver qué pide; haz clic para abrir su ficha y reclutarla o reponerla. Arrastra el tablero para moverte.',
   };
 }
 
-/** Lo que va bajo el tooltip de la ficha fija: pedir prestada, reclutar o por qué no. */
+/** Lo que va bajo el tooltip de la ficha fija: reclutar o por qué no. */
 function accionesCampamento(p: ProyeccionJugador, e: Escapar, id: string): string {
   const d = ultimoDibujo(CLAVE_ARBOL);
   const tr = d?.G.nodos.get(id)?.d;
   if (!d || !tr) return '';
   const nota = (txt: string): string => `<p class="ta-ficha-nota">${txt}</p>`;
   const est = d.L.estado(id);
-  if (tr.edificio === 'centroUrbano') {
-    if (est === 'tuya') {
-      // la prestada a medias se repone aquí mismo, gratis (como en la Base personal): `reponerPrestamo` repone todas las que se puedan
-      const mia = p.heroe.escuadrones.find((x) => x.prestada && x.tropaId === id);
-      const r = mia ? comoReponer(p, mia, tropasReclutables() ?? []) : null;
-      return r?.tipo === 'prestada' ? `<button class="btn-primary ta-ficha-boton" type="button" data-camp-reponer-prestadas>Reponer la prestada · ${r.faltan} hombres, gratis</button>` : '';
-    }
-    return `<button class="btn-primary ta-ficha-boton" type="button" data-ficha-prestamo="${e(id)}">Pedir prestada · ${unidadesDeTropa(id) ?? tr.unidadesPorDefecto} hombres, gratis</button>`;
-  }
-  if (est === 'tuya') return nota(`Ya tienes una escuadra de ${e(tr.nombre)}.`);
-  if (est !== 'lista') return '';
+  const mia = p.heroe.escuadrones.find((x) => x.tropaId === id);
+  const faltan = mia ? tr.unidadesPorDefecto - mia.cantidad : tr.unidadesPorDefecto;
+  if (est === 'tuya' && faltan <= 0) return nota(`Ya tienes una escuadra de ${e(tr.nombre)}, completa.`);
+  // reponer solo en el campamento o en una columna a su puerta (Campamentos_Mercenarios §5.3), nunca de guarnición ni de escolta
+  if (mia && comoReponer(p, mia, tropasReclutables() ?? [])?.tipo !== 'campamento') return nota(`Tu escuadra de ${e(tr.nombre)} se repone aquí cuando está en el campamento o en tu columna a su puerta.`);
+  if (est !== 'lista' && est !== 'tuya') return '';
   const oferta = p.mercadoCampamento?.reclutamiento;
   const o = oferta?.tropas.find((x) => x.tropaId === id);
   if (!oferta || !o) return '';
   const columna = p.ejercitos.find((x) => x.liderId === p.heroe.id);
   const oroOrigen = Math.floor(pagarConElegido === 'carro' ? columna?.suministro?.['oro'] ?? 0 : p.heroe.almacenPersonal?.['oro'] ?? 0);
-  const oro = Math.ceil(o.precioPorSoldado * tr.unidadesPorDefecto);
-  const motivo = oferta.poblacion < tr.unidadesPorDefecto ? `Faltan reclutas: hay ${Math.floor(oferta.poblacion)} y hacen falta ${tr.unidadesPorDefecto}.`
+  const oro = Math.ceil(o.precioPorSoldado * faltan);
+  const motivo = oferta.poblacion < faltan ? `Faltan reclutas: hay ${Math.floor(oferta.poblacion)} y hacen falta ${faltan}.`
     : oro > oroOrigen ? `No te llega el oro: ${oro} y tienes ${oroOrigen} en ${pagarConElegido === 'carro' ? 'el carro' : 'tu almacén'}.` : '';
-  return `${motivo ? nota(e(motivo)) : ''}<button class="btn-primary ta-ficha-boton" type="button" data-ficha-reclutar-camp="${e(id)}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>⚔ Reclutar ${tr.unidadesPorDefecto} <span class="recl-costes"><span class="obra-coste${oro > oroOrigen ? ' falta' : ''}">${RECURSO_ICONO['oro'] ?? '🪙'}${oro}</span></span></button>`;
+  return `${motivo ? nota(e(motivo)) : ''}<button class="btn-primary ta-ficha-boton" type="button" data-ficha-reclutar-camp="${e(id)}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>⚔ ${mia ? 'Reponer' : 'Reclutar'} ${faltan} <span class="recl-costes"><span class="obra-coste${oro > oroOrigen ? ' falta' : ''}">${RECURSO_ICONO['oro'] ?? '🪙'}${oro}</span></span></button>`;
 }
 
 let escaparCamp: Escapar = (s) => s;
 function tropa(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): string {
   const heroe = p.heroe;
-  if (!c.residentesIds.includes(heroe.id)) return '<p class="asent-lado-nota">Solo se presta o se recluta tropa en el campamento donde resides: pulsa «Residir aquí» en Resumen.</p>';
+  if (!c.residentesIds.includes(heroe.id)) return '<p class="asent-lado-nota">Solo se recluta tropa en el campamento donde resides: pulsa «Residir aquí» en Resumen.</p>';
   const D = datosDeReclutamiento();
   const oferta = p.mercadoCampamento?.reclutamiento;
   if (!D || !oferta) return '<p class="asent-lado-nota">Cargando las tropas…</p>';
@@ -233,20 +223,18 @@ function tropa(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): stri
   if (pagarConElegido === 'carro' && !columna) pagarConElegido = 'almacenPersonal';
   const oroAlmacen = Math.floor(heroe.almacenPersonal?.['oro'] ?? 0);
   const oroCarro = Math.floor(columna?.suministro?.['oro'] ?? 0);
-  const info = ayuda('camp:reclutar', 'Todas las tropas, en carriles por el edificio del campamento donde se reclutan; si el campamento no lo tiene, su carril se pliega. En el carril del Campamento, las que te presta gratis (no ganan experiencia y se retiran si dejas de residir aquí). Lo demás se paga solo con oro, con el equipo dentro, y con los reclutas del campamento. Un héroe tiene una escuadra por tropa.');
-  const faltan = prestadasPorReponer(p);
-  const reponer = faltan > 0 ? `<button class="btn-primary camp-reponer-prestadas" type="button" data-camp-reponer-prestadas title="Las que te prestó este campamento vuelven a su tamaño, gratis.">Reponer las prestadas · ${faltan} hombres, gratis</button>` : '';
+  const info = ayuda('camp:reclutar', 'Todas las tropas, en carriles por el edificio del campamento donde se reclutan; si el campamento no lo tiene, su carril se pliega. En el carril del Campamento, las tres levas: tu héroe nace con ellas y aquí las repones o reclutas por 1 de oro por soldado. Lo demás se paga solo con oro, con el equipo dentro, y con los reclutas del campamento. Un héroe tiene una escuadra por tropa.');
   return `<div class="obra-titulo"><span class="faction-kicker">Tropa</span>
       <span class="obra-chip" title="Reclutas del campamento">🧑 ${Math.floor(oferta.poblacion)}/${Math.floor(oferta.topePoblacion)} reclutas</span>
       <div class="camp-pagar-con"><span>Pagar con</span>
         ${htmlEleccion('id="reclutar-pagar-con"', [
           { valor: 'almacenPersonal', etiqueta: 'Mi almacén personal', icono: '🏠', detalle: `🪙 ${oroAlmacen}` },
           ...(columna ? [{ valor: 'carro', etiqueta: 'El carro de mi columna', icono: '🐂', detalle: `🪙 ${oroCarro} · a la puerta` }] : []),
-        ], pagarConElegido, e, 'chips', 'Pagar con')}</div>${reponer}${info}</div>
+        ], pagarConElegido, e, 'chips', 'Pagar con')}</div>${info}</div>
     <div class="tec-arbol recl-arbol">${htmlArbolDeLugar(D, lugarCampamento(D, p, c), e)}</div>`;
 }
 
-/** Cablea el árbol de la Tropa: la ficha pide prestada o recluta (`pedirPrestamo`, `reclutarEnCampamento`). */
+/** Cablea el árbol de la Tropa: la ficha recluta (`reclutarEnCampamento`). */
 function cablearTropa(root: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar): void {
   const arbol = root.querySelector<HTMLElement>('.recl-arbol');
   if (!arbol) return;
@@ -260,8 +248,6 @@ function cablearTropa(root: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecuta
         const campo = caja.querySelector<HTMLElement>(`[data-campo="error-ficha-${CLAVE_ARBOL}"]`);
         if (mensaje !== null) { b.disabled = false; if (campo) campo.textContent = mensaje; }
       }));
-      accion('[data-camp-reponer-prestadas]', 'reponerPrestamo', () => ({}));
-      accion('[data-ficha-prestamo]', 'pedirPrestamo', (b) => ({ tropaIds: [b.dataset.fichaPrestamo!] }));
       accion('[data-ficha-reclutar-camp]', 'reclutarEnCampamento', (b) => ({ tropaId: b.dataset.fichaReclutarCamp!, pagarCon: pagarConElegido }));
     },
   }, CLAVE_ARBOL);
@@ -305,7 +291,7 @@ function mercado(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
   const oro = tienes('oro');
 
   const lista = enVenta
-    .map(([r, n]) => `<button class="mercado-bien${r === bienElegido ? ' activo' : ''}" type="button" data-bien="${e(r)}"><span>${RECURSO_ICONO[r] ?? '📦'} ${e(nombreRecurso(r))}</span><small>${Math.floor(n)} en venta${precios?.[r] ? ` · ${formatoPrecio(precios[r]!)} oro/u` : ''}</small></button>`)
+    .map(([r, n]) => `<button class="mercado-bien${RECURSOS_RAROS.has(r) ? ' raro' : ''}${r === bienElegido ? ' activo' : ''}" type="button" data-bien="${e(r)}"><span>${RECURSO_ICONO[r] ?? '📦'} ${e(nombreRecurso(r))}</span><small>${Math.floor(n)} en venta${precios?.[r] ? ` · ${formatoPrecio(precios[r]!)} oro/u` : ''}</small></button>`)
     .join('');
 
   const r = bienElegido;
@@ -519,23 +505,9 @@ export function cablearCampamento(root: HTMLElement, p: ProyeccionJugador, c: Ca
     );
   };
 
-  // Mudarse de residencia retira la tropa prestada por el campamento anterior (backend D45), esté donde esté: se avisa antes.
-  const prestadas = p.heroe.escuadrones.filter((s) => s.prestada);
-  const residir = root.querySelector<HTMLButtonElement>('#btn-residir');
-  if (residir && prestadas.length > 0) {
-    // El cuadro del juego no bloquea: se para el clic, se pregunta y, si acepta, se repite el clic dejándolo pasar.
-    let confirmado = false;
-    residir.addEventListener('click', (ev) => {
-      if (confirmado) { confirmado = false; return; }
-      ev.stopImmediatePropagation();
-      void confirmar(`Si resides aquí, el campamento donde te prestaron tropa la retira (${prestadas.map((s) => `${s.nombre}: ${s.cantidad}`).join(', ')}).`, { titulo: '¿Residir aquí?', aceptar: 'Residir aquí' })
-        .then((ok) => { if (ok) { confirmado = true; residir.click(); } });
-    }, true);
-  }
   conBoton('#btn-residir', 'residirEnCampamento', () => ({ heroeId, campamentoId: c.id }));
   root.querySelector<HTMLSelectElement>('#reclutar-pagar-con')?.addEventListener('change', (ev) => { pagarConElegido = (ev.target as HTMLSelectElement).value as typeof pagarConElegido; opciones.repintar(); });
   cablearTropa(root, p, ejecutar);
-  conBoton('.camp-reponer-prestadas', 'reponerPrestamo', () => ({}));
   cablearMercado(root, c, opciones);
   cablearTablonMercenarios(root, ejecutar, (m) => { if (error) error.textContent = m; }, opciones.repintar);
   const delFondo = function (this: HTMLButtonElement): { recurso: string; cantidad: number; lado: string } {
