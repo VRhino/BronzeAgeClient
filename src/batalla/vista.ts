@@ -78,6 +78,8 @@ export interface Opciones {
   alSalir: () => void;
   /** El nombre de una Facción (las filas del Tab); sin él, ninguno. */
   nombreFaccion?: (id: string | null) => string;
+  /** Los gizmos (F11): solo en la mesa de pruebas, nunca en la partida (Víctor, 2026-12-16). */
+  gizmos?: boolean;
 }
 
 /** Abre la batalla a pantalla completa dentro de `caja`. Devuelve con qué cerrarla. */
@@ -640,7 +642,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const enCombate = paso?.fase === 'en_curso';
     if (a === 'mapa' && !e.repeat) abrirTab(!tabAbierto);
     if (a === 'teclas' && !e.repeat) abrirPanel(true);
-    if (a === 'gizmos' && !e.repeat) alternarGizmos();
+    if (a === 'gizmos' && op.gizmos && !e.repeat) alternarGizmos();
     if (a === 'quitar') poner([]);
     if (a === 'todas' && paso && info) poner(todas(paso.bloques, info.tuyos));
     if (a === 'lineas') espacio = true;
@@ -1072,7 +1074,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   function pintarPanel(): void {
     $('.bt-teclas').hidden = !panelAbierto;
-    if (panelAbierto) rehacer($('.bt-teclas'), htmlTeclas(teclas, cambiando, errorTeclas));
+    if (panelAbierto) rehacer($('.bt-teclas'), htmlTeclas(teclas, cambiando, errorTeclas, op.gizmos));
   }
   $('.bt-teclas-boton').onclick = () => abrirPanel(!panelAbierto);
   $('.bt-teclas').onclick = (e) => {

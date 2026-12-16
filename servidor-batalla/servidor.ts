@@ -99,8 +99,9 @@ const empaquetar = (m: DelServidor): string | Buffer => {
   return texto.length > 1024 ? deflateRawSync(texto, { level: 1 }) : texto;
 };
 
-/** Arranca el servidor en `puerto` (0: uno libre). Devuelve el puerto y cómo pararlo. */
-export async function arrancarServidor(puerto: number, secreto: string, registro: (s: string) => void = console.log): Promise<{ puerto: number; cerrar: () => Promise<void> }> {
+/** Arranca el servidor en `puerto` (0: uno libre). Devuelve el puerto y cómo pararlo. `conGizmos`: atiende a quien pide los gizmos (F11); solo la
+ * mesa de pruebas, porque enseñan el camino y las metas de las escuadras enemigas (Víctor, 2026-12-16). */
+export async function arrancarServidor(puerto: number, secreto: string, registro: (s: string) => void = console.log, conGizmos = false): Promise<{ puerto: number; cerrar: () => Promise<void> }> {
   const salas = new Map<string, Sala>();
   const campos = hiloDeCampos();
   /** Lo del relé de cada batalla, en orden: abrir una sala espera a su campo y lo que llega mientras va detrás. */
@@ -217,6 +218,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     }
     if (!quien.heroe) return enviar(ws, { v: VERSION, error: 'sin_entrar' });
     if ('gizmos' in m) {
+      if (!conGizmos) return;
       if (m.gizmos === true) sala.gizmos.add(ws);
       else sala.gizmos.delete(ws);
       sala.batalla.gizmos = sala.gizmos.size > 0;

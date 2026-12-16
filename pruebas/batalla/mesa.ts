@@ -46,4 +46,5 @@ abrirBatalla(document.querySelector('#batalla')!, {
   url: `ws://${location.hostname}:${b.puerto}`, battleId: b.battleId, token: b.token, ticket,
   // «Volver al mapa»: aquí no hay mapa, otra batalla igual
   alSalir: () => location.reload(),
+  gizmos: true,
 });

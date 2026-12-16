@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.16] — 2026-12-16 · Batallas: fuera las ayudas de pruebas
+
+Novedades:
+- En las batallas ya no se pueden encender las ayudas de pruebas con F11, que enseñaban por dónde iban las escuadras enemigas.
+
+Los gizmos (F11) quedan solo en la mesa de pruebas: `Opciones.gizmos` de `vista.ts` (la mesa lo pasa), `htmlTeclas(…, conGizmos)` y
+`arrancarServidor(…, conGizmos)`; el servidor de la partida no atiende `{ gizmos }` aunque alguien lo mande a mano. Prueba en
+`batallaGizmos.test.ts`.
+
 ## [0.269.15] — 2026-12-16 · La barra de arriba de la plaza, más recogida
 
 Novedades:
