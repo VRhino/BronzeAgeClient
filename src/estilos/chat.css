@@ -82,4 +82,5 @@
   .chat-cab { padding: 8px 6px 0 8px; }
   .chat-boton { width: 36px; height: 36px; }
 }
-body:has(#batalla) .chat-raiz { z-index: 901; }
+/* en batalla, por encima de su pantalla (`#batalla`, z-index 900); lo demás del mundo queda oculto (style.css) */
+body:has(> #batalla) .chat-raiz { z-index: 901; }
