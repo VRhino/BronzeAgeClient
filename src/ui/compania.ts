@@ -191,13 +191,13 @@ export function cablearCompania(panel: HTMLElement, op: { ejecutar: Ejecutar; su
 // --- La tira del grupo -------------------------------------------------------------------------------------------------------------------------
 
 /** Una ficha por integrante, uno mismo incluido, y debajo, sangrados, los mercenarios que manda (escudo de su rango, nombre y nivel): escudo de nivel (aro rojo en batalla), nombre (con corona si es el líder), dónde está y su lámpara. Vacía sin grupo. */
-export function htmlTiraDelGrupo(social: Social, e: Escapar, nombreDePlaza?: (id: string) => string): string {
+export function htmlTiraDelGrupo(social: Social, e: Escapar): string {
   const g = social.grupo;
   if (!g) return '';
   const mercenario = (x: MiembroDeGrupo['mercenarios'][number]): string =>
     `<div class="compania-merc">${insigniaDeRango(x.rango, 18)}<span class="compania-nm">${e(x.nombre)}</span><small>Nv ${x.nivel}</small></div>`;
   const fichas = g.miembros.map((m) =>
-    `<div class="compania-ficha${m.batallaId ? ' en-batalla' : ''}">${medallon(m)}<div class="compania-f"><div class="compania-nm">${e(m.nombre)}${m.id === g.liderId ? ` ${CORONA}` : ''}</div><div class="compania-sub">${e(dondeEsta(m, nombreDePlaza))}</div></div><i class="compania-lampara" aria-hidden="true"></i></div>${m.mercenarios.map(mercenario).join('')}`).join('');
+    `<div class="compania-ficha${m.batallaId ? ' en-batalla' : ''}">${medallon(m)}<div class="compania-f"><div class="compania-nm">${e(m.nombre)}${m.id === g.liderId ? ` ${CORONA}` : ''}</div>${m.batallaId ? '<div class="compania-sub">⚔ En batalla</div>' : ''}</div><i class="compania-lampara" aria-hidden="true"></i></div>${m.mercenarios.map(mercenario).join('')}`).join('');
   return `<div class="compania-tira" aria-label="Tu grupo">${fichas}</div>`;
 }
 

@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.270.5] — 2026-12-16 · La tira del grupo se pliega
+
+Novedades:
+- La tira del grupo se puede plegar hacia la izquierda con su lengüeta y volver a sacar; se acuerda de cómo la dejaste.
+- En el móvil la tira del grupo no sale.
+- La tira solo dice dónde está un compañero cuando está en batalla.
+- La ventana del chat ya no oscurece el botón «Salir al mundo» que tiene debajo.
+
+`capaSocial.tiraDelGrupo`: la capa lleva las fichas (`.tira-grupo-fichas`) y la lengüeta (`.tira-grupo-lengueta`), que pone `.plegada`
+(`translate(-100% - 16px)`) y lo guarda en `localStorage` (`bronzeage.tiraGrupo.plegada`). En el móvil (las mismas consultas que el resto del
+cliente: apaisado bajo 520 px o vertical bajo 700 px, con dedo) no se ve. `htmlTiraDelGrupo` deja la plaza y el mapa y pierde `nombreDePlaza`.
+`.chat-tablilla`: el marco de `--placa` con una sombra de 10 px en vez de 55.
+
 ## [0.270.4] — 2026-12-16 · El chat y la tira del grupo no tapan las ventanas
 
 Novedades:

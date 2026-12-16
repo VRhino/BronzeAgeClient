@@ -129,6 +129,10 @@ describe('tira del grupo', () => {
     expect(h.match(/class="compania-ficha/g)).toHaveLength(3);
     expect(h.match(/compania-corona/g)).toHaveLength(1);
     expect(h).toContain('medallon-nivel en-batalla');
+    // solo se dice dónde está quien combate: ni «En el mapa» ni la plaza (Víctor 16-12)
+    expect(h.match(/compania-sub/g)).toHaveLength(1);
+    expect(h).toContain('En batalla');
+    expect(h).not.toContain('En el mapa');
   });
 });
 

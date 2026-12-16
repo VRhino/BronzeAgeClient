@@ -148,8 +148,9 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 - **Con una ventana abierta** (`.jugador-panel` o `.mapa-panel` sin `hidden`, a la izquierda como ellos) el chat y la tira del grupo no se ven, y vuelven
   al cerrarla (Víctor, 2026-12-16; regla en `estilos/chat.css`).
 - **Tira del grupo** (`.tira-grupo-capa` > `.compania-tira`, `htmlTiraDelGrupo`): **solo se ve si estás en un grupo**. A la izquierda, a media altura, una ficha (`.compania-ficha`) por cada
-  integrante, tú incluido (Víctor, 2026-12-16): escudo de nivel, nombre con la corona del líder, dónde está (en batalla, en una plaza o en el mapa) y una lámpara que se pone roja si combate; debajo, sangrados (`.compania-merc`), los mercenarios que manda,
-  con el escudo de su rango (`insigniaDeRango`), su nombre y su nivel.
+  integrante, tú incluido (Víctor, 2026-12-16): escudo de nivel, nombre con la corona del líder, «⚔ En batalla» solo si combate (ni plaza ni mapa) y una lámpara que se pone roja si combate; debajo, sangrados (`.compania-merc`), los mercenarios que manda,
+  con el escudo de su rango (`insigniaDeRango`), su nombre y su nivel. Una lengüeta (`.tira-grupo-lengueta`) la pliega fuera de la pantalla hacia la izquierda
+  y la vuelve a sacar (se recuerda en el navegador); en el móvil no sale.
 - **Ventana Compañía** (`ui/compania.ts`: `htmlCompania`, `cablearCompania`; `src/estilos/compania.css`): la abre el botón «Compañía» de la barra del jugador (`ui/barraJugador.ts`, entre
   Misiones y Avisos), con una insignia (`.compania-badge`) con lo que espera respuesta: invitaciones, solicitudes de entrada al grupo (las del líder) y peticiones de amistad (`pendientesDeCompania`).
   Sale dentro de `.jugador-panel`, centrada como el diario de Misiones, con tres pestañas (`.faccion-pestana`; un punto de color en cada una: Grupo azul si estás en uno, Amigos verde si hay alguno

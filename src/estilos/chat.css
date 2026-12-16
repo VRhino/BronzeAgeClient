@@ -25,7 +25,9 @@
 /* abierto: la tablilla, con su hilera de dentículos arriba */
 .chat-tablilla {
   position: relative; width: min(420px, calc(100vw - 2 * var(--chat-izq)));
-  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 3px; box-shadow: var(--placa);
+  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 3px;
+  /* el marco de `--placa` con una sombra corta: la larga oscurecía lo de debajo («Salir al mundo», Víctor 2026-12-16) */
+  box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.14), 0 0 0 1px var(--tinta), 0 0 0 4px var(--bronce-osc), 0 0 0 5px var(--tinta), 0 4px 10px rgba(0, 0, 0, 0.45);
 }
 .chat-tablilla::after { content: ""; position: absolute; left: 8px; right: 8px; top: 5px; height: 4px; background: var(--denticulo); opacity: 0.5; pointer-events: none; }
 .chat-cab { display: flex; align-items: flex-end; gap: 4px; padding: 12px 8px 0 12px; border-bottom: 1px solid rgba(169, 121, 63, 0.3); }

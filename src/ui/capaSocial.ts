@@ -39,6 +39,32 @@ function contenedor(clase: string): HTMLElement {
   return el;
 }
 
+const CLAVE_TIRA_PLEGADA = 'bronzeage.tiraGrupo.plegada';
+
+/** La capa de la tira: las fichas y una lengüeta que la pliega fuera de la pantalla, hacia la izquierda, y la vuelve a sacar (Víctor 16-12); se recuerda
+ * plegada o no en el navegador. */
+function tiraDelGrupo(): HTMLElement {
+  const nueva = !document.querySelector('.tira-grupo-capa');
+  const tira = contenedor('tira-grupo-capa');
+  if (!nueva) return tira;
+  tira.innerHTML = '<div class="tira-grupo-fichas"></div><button type="button" class="tira-grupo-lengueta"></button>';
+  const lengueta = tira.querySelector<HTMLButtonElement>('.tira-grupo-lengueta')!;
+  const plegar = (si: boolean): void => {
+    tira.classList.toggle('plegada', si);
+    lengueta.textContent = si ? '›' : '‹';
+    lengueta.title = lengueta.ariaLabel = si ? 'Sacar la tira del grupo' : 'Plegar la tira del grupo';
+  };
+  let guardada = false;
+  try { guardada = localStorage.getItem(CLAVE_TIRA_PLEGADA) === '1'; } catch { /* sin almacenamiento: abierta */ }
+  plegar(guardada);
+  lengueta.addEventListener('click', () => {
+    const si = !tira.classList.contains('plegada');
+    plegar(si);
+    try { localStorage.setItem(CLAVE_TIRA_PLEGADA, si ? '1' : '0'); } catch { /* sin almacenamiento: vale para esta sesión */ }
+  });
+  return tira;
+}
+
 /** Abre el chat en un privado con ese amigo (desde la pestaña Amigos de Compañía). */
 export function susurrarAAmigo(nombre: string): void {
   const amigo = datosSociales()?.amigos.find((a) => a.nombre === nombre);
@@ -97,10 +123,10 @@ export function actualizarCapaSocial(p: ProyeccionJugador | null, op: OpcionesCa
   chat.actualizar();
 
   const e = op.escapar;
-  const tira = contenedor('tira-grupo-capa');
+  const tira = tiraDelGrupo();
   const html = htmlTiraDelGrupo(social, e);
   tira.hidden = html === '';
-  pintar(tira, html, undefined, 'tira-grupo');
+  pintar(tira.querySelector<HTMLElement>('.tira-grupo-fichas')!, html, undefined, 'tira-grupo');
 
   const avisos = contenedor('compania-avisos');
   const htmlAvisos = htmlAvisosSociales(social, e);
