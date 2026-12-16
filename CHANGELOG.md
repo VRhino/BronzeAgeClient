@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.3] — 2026-12-16 · Batallas: se ve adónde va cada orden
+
+Novedades:
+- Al dar una orden de mover o atacar, se ve un momento la banda verde con su flecha hasta el destino y, si es de mover, dónde acabarán tus hombres.
+- El cursor se convierte en una espada al pasar sobre una tropa enemiga o su bandera, y en una mano sobre las tuyas.
+
+`pintarDestinos` (vista.ts) pinta, además de con Espacio, la ruta de las que acaban de recibir una orden de mover o atacar durante `RECIEN_MS`;
+`CURSOR_ESPADA` (SVG en data URL) con `bloqueEn` en el `pointermove`.
+
 ## [0.271.2] — 2026-12-16 · Batallas: vuelta al mapa sola al acabar
 
 Novedades:

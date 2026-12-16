@@ -423,6 +423,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!elegidos.size) return;
     carroElegido = null;
     aviso('');
+    if ('mover' in accion || 'atacar' in accion) recien = { ids: new Set(elegidos), hasta: performance.now() + RECIEN_MS };
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
   /** Elige `ids` (sumándolas a las que ya hay, o en su lugar) y rehace el HUD. */
@@ -446,18 +447,24 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     poner([b.id]);
     centrar(b);
   }
+  /** Las que acaban de recibir una orden de mover o atacar, y hasta cuándo se pinta su ruta como con Espacio (tras el clic, hasta que llega el paso
+   * con la ruta nueva y un segundo más). */
+  let recien = { ids: new Set<string>(), hasta: 0 };
+  const RECIEN_MS = 1300;
   /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, en flecha al final; y, si
    * acaba en un sitio (no en un enemigo), sus hombres allí. */
   function pintarDestinos(bloques: BloqueVisto[]): void {
-    const lineas = tramosDeRuta(bloques).slice(0, MAX_LINEAS);
-    lineasDestino.visible = espacio && lineas.length > 0;
+    // con Espacio, todas; un momento tras una orden de mover o atacar, las que la recibieron (Víctor, 2026-12-16)
+    const vistos = espacio ? bloques : performance.now() < recien.hasta ? bloques.filter((b) => recien.ids.has(b.id)) : [];
+    const lineas = tramosDeRuta(vistos).slice(0, MAX_LINEAS);
+    lineasDestino.visible = lineas.length > 0;
     /** Hacia dónde mirará al llegar la que va a un sitio: la de la orden o, sin ella, hacia donde andaba. */
     const rumboFinal = (b: BloqueVisto) => {
       const fin = b.ruta.at(-1)!, antes = b.ruta.at(-2) ?? b;
       return b.sitioFinal!.rumbo ?? (fin.x === antes.x && fin.y === antes.y ? b.rumbo : Math.atan2(fin.y - antes.y, fin.x - antes.x));
     };
     // shortcut: con los hombres de frente de ahora, que son los de la orden en curso; los de una orden en cola (Mayús), si los cambia, no se ven
-    ponerAnillos(anillosDeDestino, !lineasDestino.visible ? [] : bloques.filter((b) => b.sitioFinal && b.ruta.length && viva(b)).flatMap((b) => hombresEn(b, { ...b.ruta.at(-1)!, rumbo: rumboFinal(b) })));
+    ponerAnillos(anillosDeDestino, !lineasDestino.visible ? [] : vistos.filter((b) => b.sitioFinal && b.ruta.length && viva(b)).flatMap((b) => hombresEn(b, { ...b.ruta.at(-1)!, rumbo: rumboFinal(b) })));
     if (!lineasDestino.visible) return;
     const pos = lineasDestino.geometry.getAttribute('position') as THREE.BufferAttribute;
     const porId = new Map(bloques.map((b) => [b.id, b]));
@@ -772,6 +779,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (sitios) {
         aviso('');
         for (const [id, s] of sitios) mandar({ orden: { id: ++ordenes, bloques: [id], accion: { mover: { x: s.x, y: s.y }, rumbo: s.rumbo, correr: carrera, encadenar: e.shiftKey } } });
+        recien = { ids: new Set(sitios.keys()), hasta: performance.now() + RECIEN_MS };
         carrera = false;
       }
       return;
@@ -844,6 +852,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       pintarHuellas(fin ? trazoDe(inicioDelTrazo, fin) : null);
     } else if (!llevar) pintarHuellas(null);
     const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
+    // el cursor, según lo que toca: la espada sobre un enemigo (su huella o su bandera), la mano sobre una tuya
+    lienzo.style.cursor = !enemigo ? '' : enemigo.lado !== info!.lado ? CURSOR_ESPADA : info!.tuyos.includes(enemigo.id) ? 'pointer' : '';
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
     aTiro.hidden = !tiradores.length;
     if (!tiradores.length) return;
@@ -1228,6 +1238,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   return cerrar;
 }
+
+/** El cursor sobre un enemigo: una espada de bronce, con la punta arriba a la izquierda (donde apunta). */
+const CURSOR_ESPADA = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g stroke="#2a1a0c" stroke-width="1.5" stroke-linejoin="round"><path d="M2 2 L6 2 L19 15 L15 19 L2 6 Z" fill="#e8c27a"/><path d="M14 20 L20 14 L22 16 L16 22 Z" fill="#8a5a26"/><path d="M18 20 L20 18 L26 24 L24 26 Z" fill="#6b4a29"/></g></svg>')}") 2 2, crosshair`;
 
 /** Lo que espera la pantalla del final antes de volver al mapa sola. */
 const VOLVER_EN_S = 10;
