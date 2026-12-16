@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.270.1] — 2026-12-16 · Compañía y chat con una cuenta recién creada
+
+Novedades:
+- Al entrar por primera vez con una cuenta nueva, la ventana Compañía salía vacía y el chat no aparecía hasta volver a entrar. Arreglado.
+
+La Bienvenida de una cuenta sin héroe llega sin `heroe_id`; el héroe que se crea en esa sesión solo está en su ámbito `HEROE`. `proyectar` ya lo
+buscaba allí, pero `datosSociales` (y `salirDelMundo`) solo miraban la Bienvenida: sin datos sociales no se montaba el chat y Compañía salía vacía
+(y al cerrar sesión no se mandaba `cerrar_sesion`). Los tres usan ahora `heroePropioId` (motor/proyeccion.ts). Prueba en `social.test.ts`.
+
 ## [0.270.0] — 2026-12-16 · Grupos, amigos y chat
 
 Novedades:

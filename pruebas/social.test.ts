@@ -5,6 +5,8 @@ import { AmbitoTipo } from '../src/contrato/gen/bronzeage/v1/common_pb';
 import { MensajeDeServidorSchema } from '../src/contrato/gen/bronzeage/v1/session_pb';
 import { Almacen } from '../src/contrato/almacen';
 import { leerSocial } from '../src/contrato/social';
+import { BienvenidaSchema } from '../src/contrato/gen/bronzeage/v1/session_pb';
+import { heroePropioId } from '../src/motor/proyeccion';
 
 
 function almacen(heroe: object, grupo?: object): Almacen {
@@ -59,5 +61,18 @@ describe('leerSocial', () => {
 
   test('con `grupoId` pero sin la entidad Grupo en el almacén (aún no llegó), no hay grupo', () => {
     expect(leerSocial(almacen({ grupoId: 'grupo-1' }), 'h-1', 0)?.grupo).toBeNull();
+  });
+});
+
+describe('heroePropioId', () => {
+  test('cuenta nueva: la Bienvenida llega sin héroe y el que se crea en la sesión sale de su ámbito HEROE (Compañía vacía y sin chat, Víctor 16-12)', () => {
+    const sinHeroe = create(BienvenidaSchema, {});
+    expect(heroePropioId(sinHeroe, new Almacen())).toBeUndefined();
+    expect(heroePropioId(sinHeroe, almacen({}))).toBe('h-1');
+    expect(leerSocial(almacen({}), heroePropioId(sinHeroe, almacen({}))!, 0)).not.toBeNull();
+  });
+
+  test('con héroe en la Bienvenida, manda ese', () => {
+    expect(heroePropioId(create(BienvenidaSchema, { heroeId: 'h-7' }), almacen({}))).toBe('h-7');
   });
 });

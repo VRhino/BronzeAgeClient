@@ -14,7 +14,7 @@ import { ampliar, cubre, rectanguloDe, type Zona } from './mundo/zonaMirada';
 import { NOMBRE_TEC_EN_PANTALLA } from './nombresEnPantalla';
 import type { GrafoNavegacion } from './contrato/gen/bronzeage/v1/world_pb';
 import { cargarRelieve, type Relieve } from './mundo/relieve';
-import { EPOCA_CONTRATO, instante, moverAlInstante, proyectar } from './motor/proyeccion';
+import { EPOCA_CONTRATO, heroePropioId, instante, moverAlInstante, proyectar } from './motor/proyeccion';
 import { estadoCliente, textoEnTiempoReal } from './ui/estadoCliente';
 import { ComandoDesconocido, traducirOrden } from './motor/ordenes';
 
@@ -279,7 +279,7 @@ export const hablarEnChat = (canal: CanalChat, texto: string, destinoHeroeId = '
 export const pedirFichaDeHeroe = (heroeId: string): Promise<FichaDeHeroe> => (sesion ? sesion.pedirFicha(heroeId) : Promise.reject(new Error('sin sesión')));
 /** Grupo, amigos, bloqueados e invitaciones del héroe propio; `null` sin sesión o sin héroe. */
 export function datosSociales(): Social | null {
-  const id = sesion?.bienvenida?.heroeId;
+  const id = sesion && heroePropioId(sesion.bienvenida, sesion.almacen);
   return sesion && id ? leerSocial(sesion.almacen, id, sesion.ahoraMundo()) : null;
 }
 
@@ -545,7 +545,7 @@ export function abrirPresencia(_gameId: string): void {
  * mucho: si no llega, se cierra igual y el servidor lo trata como una caída (2:30). Cerrar la pestaña sin más también es una caída.
  */
 export async function salirDelMundo(esperaMs = 4000): Promise<void> {
-  const s = sesion, heroeId = s?.bienvenida?.heroeId;
+  const s = sesion, heroeId = s && heroePropioId(s.bienvenida, s.almacen);
   if (!s || !heroeId || s.estado !== 'abierta') return;
   try {
     await Promise.race([s.ordenar({ case: 'cerrarSesion', value: { heroeId } }), new Promise((ok) => setTimeout(ok, esperaMs))]);
