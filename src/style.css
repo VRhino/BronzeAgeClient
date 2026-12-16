@@ -7294,3 +7294,24 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .efecto-punto { position: absolute; right: 0; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #140d07; }
 .efecto-punto.bueno { background: radial-gradient(circle at 35% 30%, #d4f5b0, #5fae3a); box-shadow: 0 0 4px #7fc25a; }
 .efecto-punto.malo { background: radial-gradient(circle at 35% 30%, #ffc0b5, #c8402f); box-shadow: 0 0 4px #e2675a; }
+
+/* MAQUETA · Facción › Plazas con la barra de bronce de la plaza y la población del blasón */
+.fplaza-pob .asent-blason-pob { margin: 0; }
+.fplaza-pob .asent-blason-pob small { font: 600 0.7rem var(--fuente-titulo); color: var(--oro); letter-spacing: 0.06em; }
+.fplaza-pie.asent-pie-barra { justify-content: flex-start; gap: 6px 0; margin: 8px 0 10px; padding: 6px 4px; }
+.fplaza-pie.asent-pie-barra .asent-pie-grupo { flex: none; max-width: 100%; padding: 0 10px; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.fplaza-pie.asent-pie-barra .asent-pie-grupo + .asent-pie-grupo { border-left: 1px solid rgba(169, 121, 63, 0.45); }
+.fplaza-pie.asent-pie-barra .asent-pie-piezas { gap: 6px; align-items: center; }
+.fplaza-pie.asent-pie-barra .asent-recurso { gap: 4px; min-height: 28px; padding: 0 4px 4px; font-size: 0.78rem; border: 0; border-radius: 0; background: none; }
+.fplaza-pie.asent-pie-barra .asent-recurso.mant, .fplaza-pie.asent-pie-barra .asent-recurso.efecto, .fplaza-pie.asent-pie-barra .asent-recurso.nutricion { min-height: 0; padding: 0 2px; }
+
+/* MAQUETA · en el móvil, los efectos salen de la barra y van al blasón, bajo la población */
+.asent-blason-efectos { display: none; gap: 6px; margin-top: 4px; }
+.asent-blason-efectos .asent-recurso { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.asent-blason-efectos .efecto-icono { width: 24px; height: 24px; font-size: 0.9rem; }
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .plaza-3d .asent-pie-efectos { display: none; }
+  .plaza-3d .asent-blason-efectos { display: flex; }
+}
+.mq-movil .asent-pie-efectos { display: none; }
+.mq-movil .asent-blason-efectos { display: flex; }

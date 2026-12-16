@@ -149,7 +149,7 @@ import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAlde
 import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
-import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
+import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEfectosIconos, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, olvidarFlechasPob, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
 import { campamentosDeDescontento, htmlPestanaOrden } from './ui/ordenPublico';
 import { CANDADO, htmlFilaDeRebeldes, motivoSinRetomar } from './ui/incidentes';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
@@ -3293,6 +3293,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       // titila con su «!» solo para quien puede pedir la subida, el Gobernador; los demás de la Facción ven el medallón quieto
       ascenso: propia ? (a.cargos?.gobernadorId === p.heroeId && ascensoPosible(p, a, renderPanelEdificios) ? 'listo' : 'abrir') : null,
       poblacion: poblacionDelBlason(a, renderPanelEdificios),
+      efectos: htmlEfectosIconos(a, escaparHtml),
     };
     pintar(hud, htmlBlasonHud(b, escaparHtml), () => cablearBlasonHud(hud, {
       editar: () => {

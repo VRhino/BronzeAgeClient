@@ -99,6 +99,7 @@ document.head.append(css);
 const caso = location.hash.slice(1);
 if (caso.startsWith('camp')) void import('./campamento').then((m) => m.pintar(caso));
 else if (caso.startsWith('empuje')) void import('./empuje').then((m) => m.pintar(caso));
+else if (caso.startsWith('faccion')) void import('./faccionPlazas').then((m) => m.pintar(caso));
 else if (caso.startsWith('orden-')) void import('./orden').then((m) => m.pintar(caso));
 else if (caso.startsWith('tesoro')) void import('./tesoro').then((m) => m.pintar(caso));
 else if (caso.startsWith('plaza-')) void import('./plazaTalleres').then((m) => m.pintar(caso));

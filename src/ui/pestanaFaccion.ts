@@ -1,7 +1,7 @@
 import { bloqueDeDatos, type ProyeccionJugador, type ReglasPrestigio } from '../apiCliente';
 import type { Asentamiento, Faccion, Sigilo } from '../tiposDominio';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
-import { grupo, htmlEstadoPie, htmlPoblacionPie, pieza } from './hudPlaza';
+import { grupo, htmlEfectosPie, htmlEstadoPie, htmlPoblacionBlason, pieza, poblacionDelBlason } from './hudPlaza';
 import { textoPausados } from './consumoPausado';
 import { iconoEdificio } from './iconosEdificio';
 import { tropaConColor } from './tropaConColor';
@@ -243,7 +243,8 @@ function htmlInteriorPlaza(p: ProyeccionJugador, a: Asentamiento, abierta: boole
       [`${miles(x.cantidad)}${x.capacidad > 0 ? ` de ${miles(x.capacidad)}` : ''}`, `${neto > 0 ? '+' : ''}${neto.toFixed(1)} por minuto`, ...(pausados.has(r) ? ['Consumo pausado: la población no lo come'] : [])],
       [llenado >= 90 ? 'lleno' : '', pausados.has(r) ? 'pausado' : ''].filter(Boolean).join(' '), e);
   }).join('');
-  const chips = `<div class="fplaza-pie">${htmlPoblacionPie(a, e)}${almacenPiezas ? grupo('almacen', 'Almacén', almacenPiezas) : ''}${htmlEstadoPie(a, e)}${obrasPiezas ? grupo('obras', 'Obras', obrasPiezas) : ''}${guarnicionPieza ? grupo('guarnicion', 'Guarnición', guarnicionPieza) : ''}</div>`;
+  // MAQUETA: la misma barra de bronce de la plaza (almacén entero, estado, efectos, obras y guarnición); la población, como en el blasón, junto al nombre
+  const chips = `<div class="fplaza-pie asent-pie-barra">${almacenPiezas ? grupo('almacen', 'Almacén', almacenPiezas) : ''}${htmlEstadoPie(a, e)}${htmlEfectosPie(a, e)}${obrasPiezas ? grupo('obras', 'Obras', obrasPiezas) : ''}${guarnicionPieza ? grupo('guarnicion', 'Guarnición', guarnicionPieza) : ''}</div>`;
   if (!abierta) return { chips, detalle: '' };
 
   const almacen = recursos.length
@@ -314,6 +315,7 @@ function htmlPlazasFaccion(p: ProyeccionJugador, faccion: Faccion, e: (valor: st
         <div class="faccion-plaza-info"><strong>${interior ? `<span class="faccion-plaza-flecha" aria-hidden="true">${abierta ? '▾' : '▸'}</span> ` : ''}${e(a.nombre)}${id === capitalId ? ' <span class="faccion-publica-relacion">Capital</span>' : ''}</strong>
           <span>Nivel ${a.nivel}${dentro?.nivelActual !== undefined && dentro.nivelActual < a.nivel ? ` <span class="falta">(rinde como ${dentro.nivelActual})</span>` : ''} · (${Math.round(a.posicion.x)}, ${Math.round(a.posicion.y)})${a.recordada ? ' · recordada' : ''}</span>
 </div>
+        ${(() => { const pob = dentro ? poblacionDelBlason(dentro) : null; return pob ? `<span class="fplaza-pob">${htmlPoblacionBlason(pob, e)}</span>` : ''; })()}
         <div class="faccion-publica-cifras"><div><strong>${residentes(id)}</strong><span>Residentes</span></div></div>
         <button class="btn-secondary" type="button" data-centrar-x="${a.posicion.x}" data-centrar-y="${a.posicion.y}">Ver en el mapa</button>
       </div>

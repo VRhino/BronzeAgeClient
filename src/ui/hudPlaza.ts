@@ -351,10 +351,15 @@ function efectosDePlaza(a: Asentamiento): Efecto[] {
   return ef;
 }
 
-function htmlEfectosPie(a: Asentamiento, esc: Escapar): string {
-  const ef = efectosDePlaza(a);
-  return ef.length ? grupo('efectos', 'Efectos sobre la plaza', ef.map((e) => `<span class="asent-recurso efecto" data-nombre="${esc(e.nombre)}" data-detalle="${e.detalle.map(esc).join('&#10;')}">`
-    + `<span class="efecto-icono" aria-hidden="true">${e.icono}</span><i class="efecto-punto ${e.bueno ? 'bueno' : 'malo'}" aria-label="${e.bueno ? 'a favor' : 'en contra'}"></i></span>`).join('')) : '';
+/** Los iconos de los efectos, sin placa: van en la barra y, en el móvil, en el blasón. */
+export function htmlEfectosIconos(a: Asentamiento, esc: Escapar): string {
+  return efectosDePlaza(a).map((e) => `<span class="asent-recurso efecto" data-nombre="${esc(e.nombre)}" data-detalle="${e.detalle.map(esc).join('&#10;')}">`
+    + `<span class="efecto-icono" aria-hidden="true">${e.icono}</span><i class="efecto-punto ${e.bueno ? 'bueno' : 'malo'}" aria-label="${e.bueno ? 'a favor' : 'en contra'}"></i></span>`).join('');
+}
+
+export function htmlEfectosPie(a: Asentamiento, esc: Escapar): string {
+  const iconos = htmlEfectosIconos(a, esc);
+  return iconos ? grupo('efectos', 'Efectos sobre la plaza', iconos) : '';
 }
 
 /** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden). */
@@ -386,6 +391,8 @@ export interface BlasonHud {
   ascenso: 'listo' | 'abrir' | null;
   /** La línea de la población, bajo la Facción; `null` si no llega (plaza ajena). */
   poblacion: PoblacionBlason | null;
+  /** MAQUETA: los iconos de los efectos (`htmlEfectosIconos`); solo se ven en el móvil, donde salen de la barra. */
+  efectos?: string;
 }
 
 /** Lo que enseña la línea de población del blasón: las almas, el sitio que hay en las casas (`null` sin el catálogo: sin sarta), lo que pasa y su letrero. */
@@ -427,7 +434,7 @@ function htmlSarta(total: number, caben: number): string {
 }
 
 /** La línea de población del blasón: la figura, las almas, el sello de lo que pasa y la sarta. Un botón: abre la pestaña Población. */
-function htmlPoblacionBlason(p: PoblacionBlason, esc: Escapar): string {
+export function htmlPoblacionBlason(p: PoblacionBlason, esc: Escapar): string {
   const sarta = p.caben === null ? '' : `<span class="asent-blason-sarta" title="${esc(`${miles(p.total)} de ${miles(p.caben)} que caben en las casas`)}">${htmlSarta(p.total, p.caben)}</span>`;
   return `<button type="button" class="asent-blason-pob" data-abrir-poblacion title="Población: abrir el detalle" aria-label="${esc(`Población: ${miles(p.total)} ${p.total === 1 ? 'alma' : 'almas'}. ${p.sello}`)}">`
     + `<span class="asent-blason-pob-fila">${FIGURA_PSI}<b>${miles(p.total)}</b><small>${p.total === 1 ? 'alma' : 'almas'}</small>`
@@ -451,7 +458,7 @@ export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
   const medallon = medallonNivel(b.nivel, '', `Plaza de nivel ${b.nivel}`);
   const titulo = b.ascenso === 'listo' ? `Plaza de nivel ${b.nivel}: ya puede subir a nivel ${b.nivel + 1}` : `Plaza de nivel ${b.nivel}: subir de nivel`;
   return `<span class="asent-blason-escudo">${b.escudo}${b.ascenso ? `<button type="button" class="asent-blason-medallon${b.ascenso === 'listo' ? ' listo' : ''}" data-ascenso title="${titulo}" aria-label="${titulo}">${medallon}</button>` : `<span class="asent-blason-medallon">${medallon}</span>`}</span>
-    <span class="asent-blason-texto">${nombre}<small>${esc(b.faccion)}</small>${b.poblacion ? htmlPoblacionBlason(b.poblacion, esc) : ''}${b.rey ? `<small>Rey: ${esc(b.rey)}</small>` : ''}${opera}</span>
+    <span class="asent-blason-texto">${nombre}<small>${esc(b.faccion)}</small>${b.poblacion ? htmlPoblacionBlason(b.poblacion, esc) : ''}${b.efectos ? `<span class="asent-blason-efectos">${b.efectos}</span>` : ''}${b.rey ? `<small>Rey: ${esc(b.rey)}</small>` : ''}${opera}</span>
     ${iconos ? `<span class="asent-blason-iconos">${iconos}</span>` : ''}`;
 }
 
