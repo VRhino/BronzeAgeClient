@@ -6465,15 +6465,13 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 
 /* El orden público (0.261.18): la placa de la barra de arriba, la pestaña «Orden» del Estado y los chips de Políticas y Guarnición. */
 .asent-pie-orden[data-abrir-orden] { cursor: pointer; }
-.ord-pista { position: relative; width: 340px; }
+.ord-pista { position: relative; width: 170px; }
 .ord-tira-svg { display: block; width: 100%; height: auto; }
 .ord-eti { position: absolute; top: 100%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 7; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)); }
 .ord-eti i { display: block; width: 2px; height: 4px; background: linear-gradient(90deg, #6b4a29, #f1dcae, #6b4a29); }
 .ord-eti svg { margin-top: -4px; }
 .ord-eti.grande { top: calc(100% - 6px); }
 .ord-eti.grande i { width: 3px; height: 6px; }
-/* móvil apaisado: la placa en versión corta */
-@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) { .ord-pista { width: 200px; } }
 .ord-carta { position: relative; margin-bottom: 14px; padding: 14px 18px 16px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(38, 29, 20, 0.95), rgba(20, 16, 12, 0.95)); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12), inset 0 0 0 3px rgba(0, 0, 0, 0.35), 0 3px 10px rgba(0, 0, 0, 0.45); }
 .ord-carta::before, .ord-carta::after { content: ""; position: absolute; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f1dcae, #6b4a29); box-shadow: 0 1px 1px #000; }
 .ord-carta::before { left: 6px; }

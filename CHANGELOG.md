@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.15] — 2026-12-16 · La barra del Orden, a la mitad
+
+Novedades:
+- La barra del Orden de arriba de la plaza ocupa la mitad de ancho: sigue enseñando lo mismo (el color de cada tramo, hacia dónde va el orden, la cifra, el fuego, el sol y el olivo), solo que más recogida.
+
+Técnico:
+- `PEQUENA` de `src/ui/ordenPublico.ts` redibujada a 170 × 28 (antes 340 × 28): mismas 5 placas por lado, emblemas a 22-24 px, greca y remaches a escala. `.ord-pista` a 170 px y fuera la regla de móvil apaisado (200 px), que ahora la agrandaría.
+
 ## [0.269.14] — 2026-12-16 · Batallas: las tropas de distancia vuelven a pegar menos en la mesa
 
 Novedades:
