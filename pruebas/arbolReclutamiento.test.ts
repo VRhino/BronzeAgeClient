@@ -23,8 +23,8 @@ describe('árbol de reclutamiento', () => {
     expect(G.carriles.slice(0, 4).map((c) => c.id)).toEqual(['centroUrbano', 'barracon', 'galeriaDeTiro', 'caballerizas']);
   });
   it('B va tras A cuando B necesita la tecnología que habilita a A; de las hermanas, una sola línea', () => {
-    expect(G.nodos.get('lanceros_pesados')!.preds).toEqual([{ de: 'shardana', tipo: 'hito' }]);
-    expect(G.nodos.get('arqueros_compuesto')!.preds).toEqual([{ de: 'arqueros', tipo: 'logro' }]);
+    expect(G.nodos.get('lanceros_pesados')!.preds).toEqual([{ de: 'espadachines_cobre', tipo: 'hito' }, { de: 'shardana', tipo: 'hito' }]);
+    expect(G.nodos.get('arqueros_compuesto')!.preds).toEqual([{ de: 'arqueros', tipo: 'hito' }]);
     // espadachines de bronce y hacheros armados salen con la misma tecnología: se dibuja una, el tooltip nombra las dos
     expect(G.nodos.get('shardana')!.preds.map((p) => p.de)).toEqual(['espadachines_bronce']);
     expect(G.nodos.get('shardana')!.todos.map((p) => p.de).sort()).toEqual(['espadachines_bronce', 'hacheros_armados']);

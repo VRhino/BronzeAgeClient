@@ -739,6 +739,8 @@ export interface TropaReclutable {
   costoEquipo: Record<string, number | undefined>;
   unidadesPorDefecto: number;
   escalon: number;
+  /** Banda de precio (1 a 5): fija el oro de reclutarla y el sueldo de la guarnición (Heroe_Y_Tropa). */
+  banda: number;
   poderBase?: number;
   velocidad?: number;
   /** Caballos por soldado: se pagan en oro. */
@@ -785,7 +787,7 @@ interface BalancePublico {
   cuposYNiveles?: { POLITICAS?: ReglasDePoliticas; CAP_FUNDACION_POR_NIVEL?: number[]; CIUDADANIA?: { cooldownCambioResidenciaDias?: number; cooldownIngresoFaccionHoras?: number } };
   caravanas?: { CARAVANA_COOLDOWN?: { cooldownMinutos?: number }; CARRO_CATALOGO?: Record<string, CarroDelCatalogo>; ANIMAL_CATALOGO?: Record<string, AnimalDelCatalogo>; CARAVANA_PREPARACION?: { kPorCarro?: number; maxProgramacionDias?: number }; CARAVANA_ESCOLTA?: { liderazgoPorNivelMercado?: number[] } };
   politica?: { PUERTA?: { cerradaAPorDefecto?: string[] }; CAPITAL?: { cooldownDias?: number } };
-  mundoYMilitar?: { LOGISTICA?: { capacidadViveresPorHeroe?: number; bonusViveres?: { tecnologia: string; factor: number }; capacidadCarroPorJugador?: number; radioEncuentro?: number; radioReabastecimiento?: number; factorConsumoEnMarcha?: number; factorConsumoEstacionado?: number }; MILITAR?: { racionPorSoldadoPorMinuto?: number }; FUNDACION?: { materialesIniciales?: Record<string, number>; viviendasIniciales?: number; costoMaderaExtraCaravana?: number }; MERCENARIOS?: { refundacion?: { porcentajeCoste?: number; excluir?: string[] }; radioProteccion?: number; edificiosMilitares?: string[]; nivelEdificios?: number }; MOVIMIENTO?: { radioPuerta?: number; radioInspeccion?: number; consumoPorParticipante?: number; factorConsumoMarchaForzada?: number }; RECLUTAMIENTO_ORO_POR_ESCALON?: Record<string, number>; ORO_POR_CABALLO?: number };
+  mundoYMilitar?: { LOGISTICA?: { capacidadViveresPorHeroe?: number; bonusViveres?: { tecnologia: string; factor: number }; capacidadCarroPorJugador?: number; radioEncuentro?: number; radioReabastecimiento?: number; factorConsumoEnMarcha?: number; factorConsumoEstacionado?: number }; MILITAR?: { racionPorSoldadoPorMinuto?: number }; FUNDACION?: { materialesIniciales?: Record<string, number>; viviendasIniciales?: number; costoMaderaExtraCaravana?: number }; MERCENARIOS?: { refundacion?: { porcentajeCoste?: number; excluir?: string[] }; radioProteccion?: number; edificiosMilitares?: string[]; nivelEdificios?: number }; MOVIMIENTO?: { radioPuerta?: number; radioInspeccion?: number; consumoPorParticipante?: number; factorConsumoMarchaForzada?: number }; RECLUTAMIENTO_ORO_POR_BANDA?: Record<string, number>; ORO_POR_CABALLO?: number };
   tecnologia?: CatalogoTecnologia;
   internas?: { CAMPAMENTOS_BANDIDOS?: { niveles?: Record<string, NivelDeBandidos> } };
 }
@@ -927,13 +929,13 @@ export function puertaCerradaAPorDefecto(): string[] {
 }
 
 /**
- * Oro por soldado al reclutar en una plaza (Doc 5.8): el del escalón + `ORO_POR_CABALLO` por caballo; la tropa del Centro Urbano no paga oro.
- * "Leva Forzosa" solo multiplica el equipo, no esto. `null` mientras no llegue el balance.
+ * Oro por soldado al reclutar en una plaza (Heroe_Y_Tropa): el de su banda (`RECLUTAMIENTO_ORO_POR_BANDA`) + `ORO_POR_CABALLO` por caballo; la tropa
+ * del Centro Urbano no paga oro. "Leva Forzosa" solo multiplica el equipo, no esto. `null` mientras no llegue el balance.
  */
-export function oroPorSoldado(t: { escalon: number; edificio: string; caballos?: number }): number | null {
+export function oroPorSoldado(t: { banda: number; edificio: string; caballos?: number }): number | null {
   const m = balance()?.mundoYMilitar;
-  if (!m?.RECLUTAMIENTO_ORO_POR_ESCALON || m.ORO_POR_CABALLO === undefined) return null;
-  return t.edificio === 'centroUrbano' ? 0 : (m.RECLUTAMIENTO_ORO_POR_ESCALON[t.escalon] ?? 0) + (t.caballos ?? 0) * m.ORO_POR_CABALLO;
+  if (!m?.RECLUTAMIENTO_ORO_POR_BANDA || m.ORO_POR_CABALLO === undefined) return null;
+  return t.edificio === 'centroUrbano' ? 0 : (m.RECLUTAMIENTO_ORO_POR_BANDA[t.banda] ?? 0) + (t.caballos ?? 0) * m.ORO_POR_CABALLO;
 }
 
 /** Los catálogos de carros y animales y la preparación/escolta de las caravanas (Doc 3.13); `null` mientras no llegue el balance. */

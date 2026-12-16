@@ -15,7 +15,7 @@ export const CLASES_POB = [
 ] as const;
 
 interface ReglasPob {
-  pesants?: { tasaCrecimientoBase?: number }; artesanos?: { tasaCrecimientoBase?: number }; nobleza?: { tasaCrecimientoBase?: number };
+  pesants?: { tasaCrecimientoBase?: number }; empujeFundacion?: { tasaCrecimientoPesants?: number }; artesanos?: { tasaCrecimientoBase?: number }; nobleza?: { tasaCrecimientoBase?: number };
   hambre?: { factorCrecimientoMinimo?: number; fraccionMuertePorMinutoHambre?: number; fraccionMuertePorMinutoHambreNobleza?: number };
 }
 interface BienDeConsumo { modificador?: number; clases?: string[] }
@@ -85,7 +85,9 @@ export function movimientoDePoblacion(a: Asentamiento, alCargar?: () => void): M
   // shortcut: un bien que se come cuenta entero (cobertura 1); el motor no manda la cobertura de cada bien. Mejorar si la manda.
   const comidos = Object.keys(a.comidaPoblacion ?? {}).filter((b) => (a.comidaPoblacion?.[b] ?? 0) > 0 && (bienes[b]?.modificador ?? 1) !== 1);
   const mBienes = CLASES_POB.map((c) => comidos.reduce((m, b) => ((bienes[b]?.clases ?? []).includes(c.id) ? m * (bienes[b]?.modificador ?? 1) : m), 1));
-  const tasas = [reglas.pesants?.tasaCrecimientoBase ?? 0, reglas.artesanos?.tasaCrecimientoBase ?? 0, reglas.nobleza?.tasaCrecimientoBase ?? 0];
+  // las primeras horas de la plaza (`empujeHastaMs`), los pesants crecen a la tasa del empuje de fundación (motor `Poblacion::crecer`)
+  const empuje = (a.empujeHastaMs ?? 0) > ahora() ? reglas.empujeFundacion?.tasaCrecimientoPesants : undefined;
+  const tasas = [empuje ?? reglas.pesants?.tasaCrecimientoBase ?? 0, reglas.artesanos?.tasaCrecimientoBase ?? 0, reglas.nobleza?.tasaCrecimientoBase ?? 0];
   const espacio = hay.map((h, i) => { const c = cap[i]; return c === null || c === undefined ? 1 : c <= 0 ? 0 : Math.max(0, Math.min(1, (c - h) / c)); });
 
   let porClase: number[];
@@ -136,6 +138,7 @@ export function movimientoDePoblacion(a: Asentamiento, alCargar?: () => void): M
   }
   if (fPoliticas > 1) ayuda.push({ titulo: 'Políticas', valor: veces(fPoliticas), nota: 'Las políticas en vigor la hacen crecer más.', m: fPoliticas });
   else if (fPoliticas < 1) frena.push({ titulo: 'Políticas', valor: veces(fPoliticas), nota: 'Alguna política en vigor frena el crecimiento.', m: fPoliticas });
+  if (empuje !== undefined && reglas.pesants?.tasaCrecimientoBase) ayuda.push({ titulo: '🌱 Empuje de la fundación', valor: veces(empuje / reglas.pesants.tasaCrecimientoBase), nota: 'Plaza recién fundada: los pesants crecen más deprisa.', m: empuje / reglas.pesants.tasaCrecimientoBase });
   if (ocupada) frena.push({ titulo: 'Ocupada tras la conquista', valor: veces(0.5), nota: 'Crece a la mitad hasta que acabe la ocupación.', m: 0.5 });
   CLASES_POB.forEach((c, i) => {
     const sitio = cap[i];

@@ -20,15 +20,21 @@ const plaza = (c: Partial<Comida> = {}, x: Partial<Asentamiento> = {}): Asentami
 describe('movimientoDePoblacion', () => {
   test('bien alimentada y con sitio: crece como el motor (tasa × comida × espacio)', () => {
     const m = movimientoDePoblacion(plaza())!;
-    // pesants: 30 × 0,12 × 1 × (60 − 30) / 60
-    expect(m.porClase[0]).toBeCloseTo(30 * 0.12 * 0.5, 6);
+    // pesants: 30 × 0,024 × 1 × (60 − 30) / 60
+    expect(m.porClase[0]).toBeCloseTo(30 * 0.024 * 0.5, 6);
     expect(m.tendencia).toBe('sube');
     expect(m.frena).toEqual([]);
   });
 
+  test('en el empuje de la fundación, los pesants crecen a su tasa y sale en «Ayuda»', () => {
+    const m = movimientoDePoblacion(plaza({}, { empujeHastaMs: Date.now() + 3_600_000 }))!;
+    expect(m.porClase[0]).toBeCloseTo(30 * 0.06 * 0.5, 6);
+    expect(m.ayuda.some((f) => f.titulo.includes('Empuje'))).toBe(true);
+  });
+
   test('el pan que se come multiplica a los pesants y sale en «Ayuda»; el que no, en «Podría ayudar»', () => {
     const m = movimientoDePoblacion(plaza({}, { comidaPoblacion: { pan: 3, trigo: 10 } }))!;
-    expect(m.porClase[0]).toBeCloseTo(30 * 0.12 * 0.5 * 2, 6);
+    expect(m.porClase[0]).toBeCloseTo(30 * 0.024 * 0.5 * 2, 6);
     expect(m.ayuda.some((f) => f.titulo.includes('Pan'))).toBe(true);
     expect(m.podria.some((f) => f.titulo.includes('pan'))).toBe(false);
     expect(m.podria.some((f) => f.titulo.includes('queso'))).toBe(true);
