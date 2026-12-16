@@ -7281,6 +7281,9 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 /* MAQUETA · pestañas de la ventana Orden */
 .ord-pestanas { margin: 0 0 10px; }
 
-/* MAQUETA · empuje de la fundación en la barra */
-.pob-empuje { color: #b9e39a; }
-.pob-empuje .asent-recurso-barra::before { background: linear-gradient(90deg, #4f8a35, #9fd08a); box-shadow: 0 0 4px #7fc25a; }
+/* MAQUETA · empuje de la fundación en el blasón */
+.asent-blason-empuje { display: flex; flex-direction: column; gap: 2px; max-width: 138px; margin-top: 3px; cursor: help; }
+.asent-blason-empuje-fila { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; line-height: 1; }
+.asent-blason-empuje-fila b { font: 700 0.86rem var(--fuente-titulo); color: #b9e39a; }
+.asent-blason-texto .asent-blason-empuje small { font: 600 0.7rem var(--fuente-titulo); color: #9fd08a; letter-spacing: 0.04em; }
+.asent-blason-empuje i { display: block; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #4f8a35, #9fd08a) 0 0 / var(--llenado) 100% no-repeat, #140d07; box-shadow: inset 0 0 0 1px #3c5a2a, 0 0 4px rgba(127, 194, 90, 0.35); }

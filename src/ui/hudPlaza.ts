@@ -203,12 +203,7 @@ export function htmlPoblacionPie(a: Asentamiento, esc: Escapar): string {
       ...(c.meta ? [`El nivel ${pob.nivelMeta} pide ${miles(c.meta)}`] : []),
     ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">${c.icono}</span>${miles(c.tiene)}${flecha}${mas}${barraPob(c.tiene, escalaC, c.sitio, c.meta)}</span>`;
   });
-  // MAQUETA: el empuje de la fundación (Economia_Construccion §3, `empuje_hasta_ms`): lo que le queda, con la barrita vaciándose
-  const queda = a.empujeHastaMs !== undefined ? a.empujeHastaMs - Date.now() : 0;
-  const empuje = queda > 0 ? `<span class="asent-recurso pob-pieza pob-empuje" data-nombre="Empuje de la fundación" data-detalle="${[
-    'Los pesants crecen ×2,5 y los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(queda)}.`,
-  ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">🌱</span>×2,5 · ${textoEnTiempoReal(queda)}<span class="asent-recurso-barra" style="--llenado:${Math.min(100, (queda / 86_400_000) * 100).toFixed(1)}%"></span></span>` : '';
-  return grupo('poblacion', 'Población', `${total}${empuje}<span class="asent-pie-raya" aria-hidden="true"></span>${clases.join('')}`);
+  return grupo('poblacion', 'Población', `${total}<span class="asent-pie-raya" aria-hidden="true"></span>${clases.join('')}`);
 }
 
 /** Almacén: los recursos de la barra (`recursosDeLaBarra`: los elegidos, también a 0, o los que tiene la plaza) contra su capacidad; casi lleno, en rojo.
@@ -362,7 +357,7 @@ export interface BlasonHud {
 }
 
 /** Lo que enseña la línea de población del blasón: las almas, el sitio que hay en las casas (`null` sin el catálogo: sin sarta), lo que pasa y su letrero. */
-export interface PoblacionBlason { total: number; caben: number | null; tendencia: MovimientoPob['tendencia']; sello: string }
+export interface PoblacionBlason { total: number; caben: number | null; tendencia: MovimientoPob['tendencia']; sello: string; /** MAQUETA: lo que le queda al empuje de la fundación, en ms (0: sin empuje). */ empujeQueda: number }
 
 /** La población del blasón con lo que le pasa, o `null` si no llega la población de la plaza o aún no han llegado las reglas (`alCargar` repinta cuando lleguen). */
 export function poblacionDelBlason(a: Asentamiento, alCargar?: () => void): PoblacionBlason | null {
@@ -371,7 +366,7 @@ export function poblacionDelBlason(a: Asentamiento, alCargar?: () => void): Pobl
   if (!pob || !mov) return null;
   const caben = pob.clases.every((c) => c.sitio !== null) ? pob.clases.reduce((t, c) => t + (c.sitio ?? 0), 0) : null;
   const sello = mov.tendencia === 'sube' ? `Crece ${textoRitmo(mov.total)} almas por minuto` : mov.tendencia === 'baja' ? `Baja ${textoRitmo(mov.total)} almas por minuto` : `No crece: ${mov.motivo}`;
-  return { total: pob.total, caben, tendencia: mov.tendencia, sello };
+  return { total: pob.total, caben, tendencia: mov.tendencia, sello, empujeQueda: Math.max(0, (a.empujeHastaMs ?? 0) - ahora()) };
 }
 
 const CASA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>';
@@ -404,7 +399,16 @@ function htmlPoblacionBlason(p: PoblacionBlason, esc: Escapar): string {
   const sarta = p.caben === null ? '' : `<span class="asent-blason-sarta" title="${esc(`${miles(p.total)} de ${miles(p.caben)} que caben en las casas`)}">${htmlSarta(p.total, p.caben)}</span>`;
   return `<button type="button" class="asent-blason-pob" data-abrir-poblacion title="Población: abrir el detalle" aria-label="${esc(`Población: ${miles(p.total)} ${p.total === 1 ? 'alma' : 'almas'}. ${p.sello}`)}">`
     + `<span class="asent-blason-pob-fila">${FIGURA_PSI}<b>${miles(p.total)}</b><small>${p.total === 1 ? 'alma' : 'almas'}</small>`
-    + `<span class="asent-blason-sello ${p.tendencia}" title="${esc(p.sello)}">${SELLO_POBLACION[p.tendencia]}</span></span>${sarta}</button>`;
+    + `<span class="asent-blason-sello ${p.tendencia}" title="${esc(p.sello)}">${SELLO_POBLACION[p.tendencia]}</span></span>${sarta}</button>${htmlEmpujeBlason(p.empujeQueda, esc)}`;
+}
+
+/** MAQUETA: el empuje de la fundación (Economia_Construccion §3, `empuje_hasta_ms`) bajo la sarta: el brote, ×2,5, lo que le queda y la barrita que se vacía en 24 h. */
+function htmlEmpujeBlason(queda: number, esc: Escapar): string {
+  if (queda <= 0) return '';
+  const t = textoEnTiempoReal(queda);
+  return `<span class="asent-blason-empuje" title="${esc(`Empuje de la fundación: los pesants crecen ×2,5 y los impuestos van enteros, coma lo que coma la gente. Le quedan ${t}.`)}">`
+    + `<span class="asent-blason-empuje-fila"><span aria-hidden="true">🌱</span><b>×2,5</b><small>${esc(t)}</small></span>`
+    + `<i style="--llenado:${Math.min(100, (queda / 86_400_000) * 100).toFixed(1)}%"></i></span>`;
 }
 
 /** El blasón: escudo con el medallón del nivel, el nombre (con su lápiz, o el campo para cambiarlo), la Facción, la población y, a la derecha, casa y corona. */
