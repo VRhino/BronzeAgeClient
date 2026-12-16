@@ -325,6 +325,35 @@ function rehacerEras(): void {
   $('lectura').textContent = `Edificios por Era, estilo ${estilo}: Era I a V de arriba abajo; dos viviendas, Centro Urbano, Sala del Consejo, Maravilla, Mercado y Almacén de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
 }
 
+/** El Tesoro (el tholos): cada fila un nivel del edificio (del 1 al 3), cada columna una Era (de la I a la V), en su huella de una celda con la
+ * calle delante. El estilo, el del mando «Estilo» (sin él, 5). */
+function rehacerTesoro(): void {
+  actual = null;
+  ultima = null;
+  $('mini').hidden = true;
+  $('mini-camp').hidden = true;
+  const estilo = Number($<HTMLSelectElement>('nivel').value || 5);
+  const edificios: Asentamiento['edificios'] = [], huellas: Record<string, RectanguloLocal> = {}, calles: RectanguloLocal[] = [];
+  for (let n = 1; n <= 3; n++) {
+    const y = -12 + (n - 1) * 9;
+    calles.push({ x: -15, y: y + 3, ancho: 30, alto: 3 });
+    for (let era = 1; era <= 5; era++) {
+      const id = `tesoro-era${era}-n${n}`, x = -13.5 + (era - 1) * 6;
+      edificios.push({ id, tipo: 'tesoro', estado: 'activo', posicion: { x: x + 1.5, y: y + 1.5 }, nivelInterno: n });
+      huellas[id] = { x, y, ancho: 3, alto: 3 };
+    }
+  }
+  const a: FuenteDeCiudad = { id: 'muestra-tesoro', nivel: estilo, edificios, recintos: [], ascenso: undefined };
+  const c = ciudadEnVista(a, { calles, caminos: [], huellas, murallas: [], radio: 18, celda: 3 }, { instante: 0, sigilo: sigiloElegido() })!;
+  for (const e of c.edificios) { e.estilo = estilo; e.epoca = Number(/-era(\d)-/.exec(e.id)![1]); }
+  campActual = c;
+  ultima = c;
+  vista.fijar(c);
+  vista.seleccionar(seleccion);
+  const cuentas = vista.cuentas();
+  $('lectura').textContent = `Tesoro, estilo ${estilo}: nivel 1 a 3 de arriba abajo, Era I a V de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+}
+
 /**
  * Pone un Albergue de caravanas de nivel `nivel` en una plaza del banco (las del motor no lo tienen): en el hueco libre de 2 × 3 celdas, dentro
  * del disco urbano (y de la muralla, si la hay) y con calle a lo largo de un lado largo (mejor entero), más cerca del Mercado (su ancla en el
@@ -388,6 +417,7 @@ async function rehacer(): Promise<void> {
   if (nombre === 'muestra-comida') return rehacerComida();
   if (nombre === 'muestra-muralla') return rehacerMuralla();
   if (nombre === 'muestra-eras') return rehacerEras();
+  if (nombre === 'muestra-tesoro') return rehacerTesoro();
   campActual = null;
   $('mini').hidden = false;
   $('mini-camp').hidden = true;

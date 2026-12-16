@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.12] — 2026-12-16 · El Tesoro, en 3D
+
+Novedades:
+- El Tesoro ya se ve en la plaza: una cúpula de piedra enterrada bajo su colina de hierba, con el pasillo de entrada entre muros y la puerta con su dintel y el triángulo encima, como las tumbas de Micenas.
+- Crece con su nivel: en el 1 es sencillo y de piedra tosca; en el 2, de sillares, con frisos rojos y tinajas a la puerta; en el 3, columnas a los lados de la puerta, hojas de bronce, braseros encendidos y lingotes guardados.
+- Se viste según la época de tu plaza, como el resto de edificios.
+
+Técnico:
+- `tesoro` en `src/ciudad3d/modelos.ts` y su `case` en `terminado`: el nivel sale de `EdificioEnVista.nivel`, la fachada y las columnas de la Era (`piedraNoble`, `franjaDe`, `columna`), todo a la medida de la huella (1 × 1 celda de serie) y con el dromos hacia `frente`.
+- Banco de la plaza 3D: la muestra «Tesoro: niveles × Eras» (`?plaza=muestra-tesoro&estilo=5`).
+
 ## [0.269.11] — 2026-12-16 · Limpieza de código sin uso
 
 Novedades:
