@@ -1,10 +1,10 @@
 // VISTA DE LA CIUDAD (plaza): clic en un edificio del lienzo → ficha con su info y acciones; resaltado cruzado con la lista de edificios;
-// producción en el tooltip; subpestañas «Recetas» (alternarReceta) e «Información» (glosario) de Centro urbano. En la bodega y la prensa, la
-// receta que trabaja y si está parada, y el selector de receta (`elegirReceta`, motor b55e90f) para el Gobernador y el Maestro de Obras.
+// producción en el tooltip; subpestañas «Recetas» (alternarReceta) e «Información» (glosario) de Centro urbano. En los talleres con varias recetas, la
+// receta que trabaja, las demás en cartas y el cambio de receta (`elegirReceta`) para el Gobernador y el Maestro de Obras.
 // Qué se puede hacer con UN edificio, según el backend (Doc 4 y comandos): mejorarlo (activo, Gobernador/Maestro de Obras) y quitarlo de la cola
 // (en cola). NO hay pausa ni prioridad por edificio (la pausa existe por RECETA y la prioridad la fija el motor): no se inventan.
-import type { ProyeccionJugador } from '../apiCliente';
-import { bloqueDeDatos, nivelesDeEdificio } from '../apiCliente';
+import type { ProyeccionJugador, RecetaDeEdificio } from '../apiCliente';
+import { bloqueDeDatos, catalogoDeTecnologia, nivelesDeEdificio } from '../apiCliente';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, RECURSOS_RAROS } from '../paletas';
 import { ayuda } from './ayuda';
 import { edificioBajoCursor, type SeleccionEdificio } from '../render';
@@ -22,7 +22,8 @@ import { avanceDeObra, seOfreceMejorar } from './panelObras';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip, flujosDe, textoDeExistencias, type Existencia } from './tipsPlaza';
 import { confirmar } from './dialogo';
-import { RECETA_DE_INSUMO, esDeUnaReceta, insumoActivo, insumosDe, recetasDistintas, recetasElegibles } from './recetasUnicas';
+import { nombreDeTecnologia } from './aedas';
+import { esDeUnaReceta, recetaActiva, recetasDistintas, recetasElegibles } from './recetasUnicas';
 
 type Escapar = (valor: string) => string;
 type Cargo = 'gobernador' | 'maestroObras' | null;
@@ -56,10 +57,9 @@ const costeTexto = (coste: Record<string, number>, e: Escapar): string =>
  * o una prensa da solo lo de su receta, repartido entre las que trabajan esa misma, y nada si está parada (motor b55e90f). */
 function produccionDe(p: ProyeccionJugador, edificio: Edificio): { recurso: string; porMinuto: number; activos: number }[] {
   if (edificio.estado !== 'activo' || edificio.recetaParada) return [];
-  const activo = insumoActivo(edificio);
-  const produce = activo ? RECETA_DE_INSUMO[activo]?.produce : undefined;
+  const produce = recetaActiva(edificio);
   const a = p.asentamientos[0];
-  const conLaMisma = activo && a ? internosDe(a).filter((x) => x.tipo === edificio.tipo && x.estado === 'activo' && !x.recetaParada && insumoActivo(x) === activo).length : 0;
+  const conLaMisma = produce && a ? internosDe(a).filter((x) => x.tipo === edificio.tipo && x.estado === 'activo' && !x.recetaParada && recetaActiva(x) === produce).length : 0;
   return (p.produccionDeAsentamiento ?? [])
     .filter((it) => it.tipo === edificio.tipo && it.cantidadPorMinuto > 0 && (!produce || it.recurso === produce))
     .map((it) => {
@@ -92,41 +92,66 @@ export function htmlBuey(a: Asentamiento, edificio: Edificio, cargo: Cargo, e: E
     </div>`;
 }
 
-/** La receta de una bodega o una prensa (motor b55e90f): la que trabaja, si está parada y, con cargo, a cuáles se puede pasar (las que no pasan del
- * tope de recetas distintas de la plaza; si no hay ninguna, no sale el selector y se dice por qué). Vacío en los demás edificios. */
-export function htmlRecetaUnica(a: Asentamiento, edificio: Edificio, cargo: Cargo, e: Escapar): string {
+/** Una cantidad de receta con hasta dos decimales y coma (`2,5`, `0,33`): las cifras por unidad son fraccionarias. */
+const cantidadDeReceta = (n: number): string => String(Math.round(n * 100) / 100).replace('.', ',');
+
+/** Lo que gasta o hace una receta, en un chip con icono: en rojo si el almacén no llega a la cantidad por unidad, en morado si es materia rara. */
+const chipDeReceta = (a: Asentamiento, r: string, n: number, e: Escapar): string => {
+  const raro = RECURSOS_RAROS.has(r);
+  return `<span class="vn-ficha taller-insumo${raro ? ' raro' : ''}${(a.almacen?.[r]?.cantidad ?? 0) < n ? ' falta' : ''}" title="${e(`${RECURSO_NOMBRE[r] ?? r}${raro ? ' · materia rara' : ''}`)}">${RECURSO_ICONO[r] ?? '📦'} ${cantidadDeReceta(n)} <small>${e((RECURSO_NOMBRE[r] ?? r).toLowerCase())}</small></span>`;
+};
+
+/** La ficha de un taller con varias recetas (bodega, prensa, armería, fundición, curtiduría, gran fundición): lo que hace ahora, con lo que
+ * produce y lo que gasta por unidad, y las demás en cartas (lo que produce y lo que consume). Con cargo, la carta cambia de receta (`elegirReceta`,
+ * con el recurso que produce); las que no caben por el tope de la plaza o piden un edificio salen apagadas. Las que la tecnología aún no abre
+ * (`adoptadas`; `null` si no se sabe) no salen: una línea dice cuántas quedan ocultas. Vacío en los demás edificios. */
+export function htmlRecetaUnica(a: Asentamiento, edificio: Edificio, cargo: Cargo, e: Escapar, adoptadas: string[] | null = null): string {
   if (!esDeUnaReceta(edificio.tipo)) return '';
-  const activo = insumoActivo(edificio);
-  if (!activo) return '';
-  const nivel = String(edificio.nivelInterno ?? 1);
-  const porUnidad = (insumo: string): number | undefined => nivelesDeEdificio(edificio.tipo)?.[nivel]?.recetas.find((r) => insumo in r.consumePorUnidad)?.consumePorUnidad[insumo];
-  const receta = (insumo: string): string => {
-    const r = RECETA_DE_INSUMO[insumo];
-    const n = porUnidad(insumo);
-    return `${RECURSO_ICONO[r?.produce ?? ''] ?? '📦'} ${e(r?.nombre ?? RECURSO_NOMBRE[insumo] ?? insumo)}${n !== undefined ? `, con ${fmt(n)} ${RECURSO_ICONO[insumo] ?? ''} ${e((RECURSO_NOMBRE[insumo] ?? insumo).toLowerCase())} por unidad` : ''}`;
-  };
+  const activa = recetaActiva(edificio);
+  const recetas = nivelesDeEdificio(edificio.tipo)?.[String(edificio.nivelInterno ?? 1)]?.recetas ?? [];
+  const deActiva = recetas.find((r) => r.produce === activa);
+  if (!activa || !deActiva) return '';
+  const abierta = (r: RecetaDeEdificio): boolean => !r.requiereTecnologia || !adoptadas || adoptadas.includes(r.requiereTecnologia);
+  const otras = recetas.filter((r) => r.produce !== activa && abierta(r));
+  const ocultas = recetas.filter((r) => !abierta(r));
   const tipo = nombreDe(edificio.tipo).toLowerCase();
   const plural = edificio.tipo === 'bodega' ? 'bodegas' : 'prensas';
   const caben = recetasDistintas(edificio.tipo, a.nivelActual ?? a.nivel);
   const regla = edificio.tipo === 'bodega'
     ? 'Cada bodega hace vino o cerveza, no las dos. Caben tres en una plaza y, en los niveles 3 y 4, todas hacen la misma bebida; en el 5 puede haber de las dos.'
-    : 'Cada prensa hace aceite de aceituna o de sésamo, no los dos. Caben tres en una plaza y todas sacan el aceite de la misma fuente.';
-  const parada = edificio.recetaParada
-    ? `<p class="asent-lado-nota falta">⏸ Parada: la plaza ha bajado de nivel y ya no le caben tantas recetas distintas en sus ${plural}. Vuelve a producir con el nivel o eligiéndole otra receta.</p>`
-    : '';
-  const elegibles = cargo ? recetasElegibles(a, edificio) : [];
-  const otras = insumosDe(edificio).filter((i) => i !== activo);
-  const selector = elegibles.length
-    ? `<div class="ficha-receta-elegir">${elegibles.map((i) => `<button class="btn-secondary" type="button" data-ficha-receta="${e(i)}" title="${e(`Pasar a ${(RECETA_DE_INSUMO[i]?.nombre ?? i).toLowerCase()}`)}">${RECURSO_ICONO[RECETA_DE_INSUMO[i]?.produce ?? ''] ?? '📦'} Hacer ${e((RECETA_DE_INSUMO[i]?.nombre ?? i).toLowerCase())}</button>`).join('')}</div>`
-    // Con cargo y otra receta en el catálogo que ahora no cabe, se dice por qué no hay selector (no se ofrece lo que el motor rechazaría). Con una
-    // sola receta distinta y nada parado, todas trabajan la misma: solo cambia la que está sola en la plaza.
-    : cargo && otras.length && !edificio.recetaParada && caben === 1
-      ? `<p class="asent-lado-nota">Todas las ${plural} de la plaza ${edificio.tipo === 'bodega' ? 'hacen la misma bebida' : 'sacan el aceite de la misma fuente'}: una ${tipo} solo cambia de receta si es la única${edificio.tipo === 'bodega' ? ', o con la plaza en el nivel 5' : ''}.</p>`
-      : '';
+    : edificio.tipo === 'prensa'
+      ? 'Cada prensa hace aceite de aceituna o de sésamo, no los dos. Caben tres en una plaza y todas sacan el aceite de la misma fuente.'
+      : 'Un taller trabaja una sola receta. Elige qué hace; cambia al momento y sin coste.';
+  const falta = Object.entries(deActiva.consumePorUnidad).filter(([r, n]) => (a.almacen?.[r]?.cantidad ?? 0) < n).map(([r]) => (RECURSO_NOMBRE[r] ?? r).toLowerCase());
+  const estado = edificio.estado !== 'activo' ? ''
+    : edificio.recetaParada ? `<span class="taller-receta-pie falta">⏸ Parada: la plaza ha bajado de nivel y ya no le caben tantas recetas distintas en sus ${plural}. Vuelve a producir con el nivel o eligiéndole otra receta.</span>`
+      : falta.length ? `<span class="taller-receta-pie falta">⏸ Parada: falta ${e(falta.join(' y '))} en el almacén</span>`
+        : '<span class="taller-receta-pie ok">● Trabajando</span>';
+  const elegibles = new Set(cargo ? recetasElegibles(a, edificio) : []);
+  const pideEdificio = (r: RecetaDeEdificio): string => r.requiereEdificio && !(a.edificios ?? []).some((x) => x.tipo === r.requiereEdificio!.tipo && x.estado === 'activo' && (x.nivelInterno ?? 1) >= r.requiereEdificio!.nivel)
+    ? `Pide ${nombreDe(r.requiereEdificio.tipo)} N${r.requiereEdificio.nivel}` : '';
+  const cabecera = (r: RecetaDeEdificio, grande = false): string => `<span class="taller-receta-cab"><span class="taller-receta-ico${grande ? ' grande' : ''}">${RECURSO_ICONO[r.produce] ?? '📦'}</span><b>${e(RECURSO_NOMBRE[r.produce] ?? r.produce)}</b><small>${cantidadDeReceta(r.produccionBase)}/min</small></span>`;
+  const insumos = (r: RecetaDeEdificio): string => Object.entries(r.consumePorUnidad).map(([i, n]) => chipDeReceta(a, i, n, e)).join('');
+  const carta = (r: RecetaDeEdificio): string => {
+    const bloqueo = pideEdificio(r);
+    const sePuede = elegibles.has(r.produce) && !bloqueo;
+    return `<button type="button" class="taller-receta${bloqueo ? ' bloqueada' : ''}"${sePuede ? ` data-ficha-receta="${e(r.produce)}"` : ' disabled'}>
+      ${cabecera(r)}<span class="taller-receta-insumos">${insumos(r)}</span>
+      ${bloqueo ? `<span class="taller-receta-pie bloq">🔒 ${e(bloqueo)}</span>` : sePuede ? '<span class="taller-receta-pie">Hacer esto ➜</span>' : ''}
+    </button>`;
+  };
+  // Con cargo y alguna receta que ahora no cabe, se dice por qué (no se ofrece lo que el motor rechazaría). Con una sola receta distinta y nada
+  // parado, todas trabajan la misma: solo cambia la que está sola en la plaza.
+  const aviso = cargo && otras.length && !edificio.recetaParada && caben === 1
+    ? `<p class="asent-lado-nota">Todas las ${plural} de la plaza ${edificio.tipo === 'bodega' ? 'hacen la misma bebida' : 'sacan el aceite de la misma fuente'}: una ${tipo} solo cambia de receta si es la única${edificio.tipo === 'bodega' ? ', o con la plaza en el nivel 5' : ''}.</p>`
+    : !cargo ? '<p class="asent-lado-nota">Lo que hace cada taller lo eligen el Gobernador y el Maestro de Obras.</p>' : '';
+  const tecnologias = [...new Set(ocultas.map((r) => nombreDeTecnologia(catalogoDeTecnologia(), r.requiereTecnologia!)))].join(', ');
   return `<div class="ficha-mejora ficha-receta">
-      <span class="faction-kicker">Receta${ayuda(`plaza:receta-${edificio.tipo}`, regla)}</span>
-      <p class="asent-lado-nota">${receta(activo)}.</p>
-      ${parada}${selector}
+      <span class="faction-kicker">Hace ahora${ayuda(`plaza:receta-${edificio.tipo}`, regla)}</span>
+      <div class="taller-receta activa">${cabecera(deActiva, true)}<span class="taller-receta-insumos">${insumos(deActiva)}<small class="taller-por">por unidad</small></span>${estado}</div>
+      ${otras.length ? `<span class="faction-kicker">${cargo ? 'Cambiar a' : 'También sabe hacer'}</span><div class="taller-recetas">${otras.map(carta).join('')}</div>` : ''}
+      ${aviso}
+      ${ocultas.length ? `<p class="asent-lado-nota">Con ${e(tecnologias)}: ${ocultas.length} receta${ocultas.length > 1 ? 's' : ''} más.</p>` : ''}
     </div>`;
 }
 
@@ -136,8 +161,8 @@ const tieneRecetas = (e: Edificio): boolean => (nivelesDeEdificio(e.tipo)?.[Stri
 export function htmlTooltipEdificio(p: ProyeccionJugador, edificio: Edificio, e: Escapar): string {
   const estado = edificio.estado === 'activo' ? 'Activo' : edificio.estado === 'en_construccion' ? 'En construcción' : 'En cola';
   const notas = [edificio.danado ? 'dañado (reconstrucción)' : null, edificio.pausadoPorAlmacenLleno ? 'parado — almacén lleno' : null, edificio.recetaParada ? 'receta parada por el nivel de la plaza' : null].filter(Boolean).join(' · ');
-  const activo = insumoActivo(edificio);
-  const receta = activo && RECETA_DE_INSUMO[activo] ? `<span>${RECURSO_ICONO[RECETA_DE_INSUMO[activo].produce] ?? '📦'} Hace ${e(RECETA_DE_INSUMO[activo].nombre.toLowerCase())}</span>` : '';
+  const activo = recetaActiva(edificio);
+  const receta = activo ? `<span>${RECURSO_ICONO[activo] ?? '📦'} Hace ${e((RECURSO_NOMBRE[activo] ?? activo).toLowerCase())}</span>` : '';
   const prod = produccionDe(p, edificio)
     .map((x) => `<span>${RECURSO_ICONO[x.recurso] ?? '📦'} ${e(RECURSO_NOMBRE[x.recurso] ?? x.recurso)} · ${x.activos > 1 ? '≈ ' : ''}${fmt(x.porMinuto)}/min</span>`)
     .join('');
@@ -210,7 +235,7 @@ function htmlFicha(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e:
     ${obra}
     ${prod ? `<span class="faction-kicker">Producción</span><ul class="asent-ficha-lista">${prod}</ul>` : ''}
     ${recetas ? `<span class="faction-kicker">Recetas de este nivel ${ayuda('plaza:ficha-recetas', 'Consumo por edificio: no lo publica el servidor.')}</span><ul class="asent-ficha-lista">${recetas}</ul>` : ''}
-    ${htmlRecetaUnica(a, edificio, cargo, e)}
+    ${htmlRecetaUnica(a, edificio, cargo, e, adoptadasDe(p))}
     ${htmlBuey(a, edificio, cargo, e)}
     ${acciones}`;
 }
@@ -267,6 +292,7 @@ export function repintarFicha(): void {
     };
     fichaEl!.querySelector('[data-ficha-cerrar]')?.addEventListener('click', () => { seleccion = null; alCambiar(); });
     fichaEl!.querySelector<HTMLElement>('[data-ficha-mejorar]')?.addEventListener('click', (ev) => void lanzar('mejorarEdificioAhora', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id }, ev.currentTarget as HTMLElement));
+    // `insumo` lleva el recurso que PRODUCE la receta elegida (no el que consume)
     fichaEl!.querySelectorAll<HTMLElement>('[data-ficha-receta]').forEach((b) => b.addEventListener('click', (ev) => void lanzar('elegirReceta', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id, insumo: b.dataset.fichaReceta }, ev.currentTarget as HTMLElement)));
     fichaEl!.querySelector<HTMLElement>('[data-ficha-buey]')?.addEventListener('click', (ev) => void lanzar('asignarBuey', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id }, ev.currentTarget as HTMLElement));
     fichaEl!.querySelector<HTMLElement>('[data-ficha-quitar]')?.addEventListener('click', (ev) => void lanzar('quitarDeCola', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id }, ev.currentTarget as HTMLElement));
@@ -341,7 +367,7 @@ function recetasDe(a: Asentamiento, alCargar: () => void): RecetaAgregada[] {
   const porRecurso = new Map<string, RecetaAgregada>();
   for (const ed of internosDe(a)) {
     if (ed.estado !== 'activo' || ed.recetaParada) continue;
-    const activo = insumoActivo(ed, alCargar);
+    const activo = recetaActiva(ed, alCargar);
     for (const r of nivelesDeEdificio(ed.tipo, alCargar)?.[String(ed.nivelInterno ?? 1)]?.recetas ?? []) {
       if (activo && r.produce !== activo) continue;
       const ag = porRecurso.get(r.produce) ?? { produce: r.produce, talleres: new Map(), porMinuto: 0, insumos: r.consumePorUnidad, tecnologia: r.requiereTecnologia, edificioReq: r.requiereEdificio };

@@ -12,7 +12,7 @@ import type { Asentamiento, Edificio } from '../tiposDominio';
 import { estadoCliente } from './estadoCliente';
 import { iconoEdificio } from './iconosEdificio';
 import { ahora, chipsDeCoste, duracion } from './juegoVisual';
-import { insumoActivo, maximoPorPlaza, topeDeEdificiosLleno } from './recetasUnicas';
+import { recetaActiva, maximoPorPlaza, topeDeEdificiosLleno } from './recetasUnicas';
 import { atributoTip } from './tipFicha';
 import { factorDePoliticas, fijarPlazaDelTip } from './tipsPlaza';
 
@@ -194,7 +194,7 @@ function construidosPorTipo(a: Asentamiento): Map<string, Edificio[]> {
   const porTipo = new Map<string, Edificio[]>();
   for (const e of a.edificios) {
     if (e.estado !== 'activo') continue;
-    const receta = insumoActivo(e);
+    const receta = recetaActiva(e);
     const k = receta ? `${e.tipo}|${receta}` : e.tipo;
     porTipo.set(k, [...(porTipo.get(k) ?? []), e]);
   }
