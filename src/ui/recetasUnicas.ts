@@ -18,7 +18,7 @@ export function esDeUnaReceta(tipo: string, alCargar?: () => void): boolean {
 }
 
 /** El recurso que produce cada receta del nivel interno del edificio, en el orden del catálogo (la primera es la de partida). */
-export function recetasDelNivel(e: Edificio, alCargar?: () => void): string[] {
+function recetasDelNivel(e: Edificio, alCargar?: () => void): string[] {
   const recetas = nivelesDeEdificio(e.tipo, alCargar)?.[String(e.nivelInterno ?? 1)]?.recetas ?? [];
   return recetas.map((r) => r.produce);
 }

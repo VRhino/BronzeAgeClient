@@ -3,6 +3,28 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.10] — 2026-12-16 · El equilibrio del arranque (motor cae7afa, contrato 0.75.0)
+
+Novedades:
+- Ya no te prestan tropa en el campamento: naces con tus levas (leñadores, granjeros y mineros) y en la Tropa del campamento las repones o reclutas por 1 de oro por soldado.
+- Subir la plaza a nivel 2 pide 400 de población en total, y a partir de ahí la gente tiene que comer su cesta; si falta, un botón te lleva al Orden para ver cuánto resta.
+- Los edificios que necesitas para subir de nivel salen en cartas con su nombre.
+- Cada taller hace una cosa: su ficha dice qué hace ahora y a qué puede cambiar. En Construidos y en el Almacén › Talleres se ven separados por lo que fabrica cada uno.
+- Las cartas de Construidos dicen el nivel en una placa («Nv 2») y cuántos hay en otra («×2»), con lo que fabrican al pie.
+- Llegan las materias raras (alumbre, cobre arsenical, casiterita pura, hierro meteórico y piel de toro), marcadas en morado junto a su recurso y en el mercado del campamento.
+- El Tesoro: en la ficha del oro ves cuánto está a salvo de un saqueo y si tiene tregua.
+- Fiestas: banquete, festival y juegos suben el orden de la plaza; las celebran el Gobernador o el Tesorero desde la ventana del Orden, que ahora tiene tres pestañas (Resumen, Fiestas y Qué está pasando).
+- Arriba, en la barra de la plaza, iconos de lo que le afecta ahora (empuje de la fundación, fiesta, protección, Tesoro a salvo, ocupación); el mantenimiento es un solo icono que dice si va bien, si pierde o si va mal. En el móvil, los efectos van en la carta del blasón.
+- Facción › Plazas usa la misma barra que la plaza: población, almacén entero, el orden en pequeño con su color, obras y guarnición; los efectos, en el detalle.
+- La Tropa de la plaza y del campamento se ordena por tiers dentro de cada Era, sin flechas, en cartas de dos en dos.
+- El precio en oro de reclutar en la plaza vuelve a verse (por banda de la tropa), y la ficha del oro cuenta el sueldo de la guarnición.
+
+Contrato regenerado desde el motor cae7afa5 (0.75.0): `empujeHastaMs`, `oroProtegido`, `tesoroSinSaqueoHastaMs`, `fiesta`, `fiestaDescansoHastaMs`,
+`Poblacion.cesta` y el ritmo del medidor de mantenimiento llegan a `Asentamiento`; fuera el préstamo entero (órdenes, avisos, misión H2, estilos, wiki
+y sus capturas). Orden `celebrarFiesta`; textos de los rechazos `ascenso.falta_poblacion`, `ascenso.sin_cesta` y `fiesta.*`. `oroPorSoldado` lee
+`RECLUTAMIENTO_ORO_POR_BANDA` (el bloque por escalón ya no existe y el oro de reclutar salía vacío). El crecimiento de pesants usa la tasa del empuje
+mientras dura. `pruebas/plaza/datos.json` regenerado desde Docs/Mechanics del motor cae7afa5 (estaba varios meses atrás) y las pruebas al día.
+
 ## [0.269.9] — 2026-12-16 · Limpieza: fuera el código que ya no se usaba
 
 Novedades:

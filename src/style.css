@@ -3460,13 +3460,11 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 /* Subida de nivel: tarjeta con los dos escudos, pilotos de requisitos, tiempo y botón. */
 .asent-ascenso { gap: 6px; }
 
-/* Población por clases: barra contra su sitio y la marca de lo que pide el nivel siguiente. */
+/* Población por clases. */
 .pob-cab { display: flex; align-items: baseline; gap: 6px; font-size: 0.8rem; color: var(--pergamino); }
 .pob-cab strong { font-size: 1.1rem; color: var(--oro-claro); }
 .pob-cab small { color: var(--text-muted); font-size: 0.72rem; }
 .pob-cab .ayuda-btn, .pob-cab button { margin-left: auto; }
-.pob-sitio { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #2a2116; box-shadow: inset -2px 0 0 rgba(241, 220, 174, 0.55); }
-.pob-meta { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #ffd24a; box-shadow: 0 0 4px rgba(255, 210, 74, 0.8); }
 
 /* Medidores de mantenimiento y nutrición. */
 .medidor { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'icono cab' 'icono pista' 'icono estado'; align-items: center; gap: 2px 8px; padding: 6px 8px; border: 1px solid rgba(107, 74, 41, 0.7); border-left: 3px solid var(--tono); border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 14%, transparent), rgba(18, 14, 9, 0.9)); cursor: help; }
@@ -6516,9 +6514,7 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 .ord-factor.suma .ord-f-cifra { color: var(--obra-verde); }
 .ord-ir { padding: 2px 8px; font-size: 0.7rem; color: var(--oro); background: linear-gradient(180deg, #2a1f14, #16110b); border: 1px solid var(--bronce-osc); border-radius: 2px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.1); }
 .ord-ir:hover { border-color: var(--oro); }
-/* la carta «Qué está pasando» (fase 2: los campamentos de descontento), junto a «Por qué» */
-.ord-dos { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 14px; align-items: start; }
-@media (max-width: 900px) { .ord-dos { grid-template-columns: 1fr; } }
+/* la carta «Qué está pasando» (fase 2: los campamentos de descontento) */
 .ord-cuenta { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--oro); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
 .ord-cuenta b { display: block; font-family: var(--fuente-titulo); font-size: 1.3rem; color: var(--oro-claro); }
 .ord-cuenta small { color: var(--text-secondary); font-size: 0.78rem; }

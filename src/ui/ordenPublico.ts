@@ -356,7 +356,7 @@ const TEXTO_FIESTA: Record<string, string> = { banquete: 'Carne y pan para todos
 
 /** Las fiestas de la plaza (Orden_Publico §11): una carta por fiesta de su nivel, con lo que suma, lo que cuesta con la gente de hoy y,
  * con cargo (Gobernador o Tesorero), el botón; la que está en curso y el descanso, con su cuenta atrás. */
-export function htmlFiestas(a: Asentamiento, puede: boolean, e: Escapar): string {
+function htmlFiestas(a: Asentamiento, puede: boolean, e: Escapar): string {
   const f = reglas()?.fiestas;
   if (!f) return '';
   const nivel = a.nivelActual ?? a.nivel;
