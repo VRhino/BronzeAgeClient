@@ -309,9 +309,9 @@ export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
 
 /** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden).
  * MAQUETA `mas`: placas que solo salen en otra vista (en Facción › Plazas: la población delante, el almacén entero en vez de la elección, obras y
- * guarnición detrás, antes del Orden; el Orden en pequeño y sin efectos, que van en el detalle). */
+ * guarnición detrás, después del Orden; el Orden en pequeño y sin efectos, que van en el detalle). */
 export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string; orden?: string; sinEfectos?: boolean } = {}): string {
-  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, true) + (mas.sinEfectos ? '' : htmlEfectosPie(a, esc)) + (mas.detras ?? '') + (mas.orden ?? htmlPlacaOrden(a));
+  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, true) + (mas.sinEfectos ? '' : htmlEfectosPie(a, esc)) + (mas.orden ?? htmlPlacaOrden(a)) + (mas.detras ?? '');
   return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 
