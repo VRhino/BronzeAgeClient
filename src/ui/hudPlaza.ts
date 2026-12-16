@@ -7,7 +7,7 @@ import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, ObraDeMapa } from '../tiposDominio';
 import { textoEnTiempoReal } from './estadoCliente';
 import { iconoEdificio } from './iconosEdificio';
-import { ahora, barraAvance, cuentaAtras, medallonNivel, miles, tonoDe, type Tono } from './juegoVisual';
+import { ahora, barraAvance, cuentaAtras, medallonNivel, miles, tonoDe } from './juegoVisual';
 import { avanceDeObra, colaDeObras } from './panelObras';
 import { poblacionDePlaza } from './panelCentro';
 import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimientoPoblacion';
@@ -306,16 +306,8 @@ function fijarEstadoVisible(si: boolean): void {
  * plaza y su consumo pausado. */
 export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): string {
   if (!estadoVisible()) return '';
-  const medida = (icono: string, nombre: string, valor: number, palabras: Record<Tono, string>, ayuda: string[]): string => {
-    const tono = tonoDe(valor);
-    return pieza(icono, String(Math.round(valor)), valor, nombre, [`${palabras[tono]}: ${Math.round(valor)} de 100`, ...ayuda], `tono-${tono}`, esc);
-  };
   const piezas = [
-    typeof a.medidorMantenimiento === 'number' ? medida('🛠️', 'Mantenimiento', a.medidorMantenimiento, { bien: 'Al día', medio: 'Con retrasos', mal: 'En ruina' }, [
-      'Baja si los ingresos no cubren el mantenimiento.',
-      'Si se hunde, la plaza rinde como una de nivel menor.',
-      ...(a.nivelActual !== undefined && a.nivelActual !== a.nivel ? [`Ahora rinde como una de nivel ${a.nivelActual}.`] : []),
-    ]) : '',
+    htmlPiezaMantenimiento(a, esc),
     htmlPiezaNutricion(a, esc, [
       ...lineasDeEstado(a),
       ...(lineaDeNutricion(a) ? [lineaDeNutricion(a)!] : []),
@@ -325,9 +317,49 @@ export function htmlEstadoPie(a: Asentamiento, esc: Escapar, abrir = false): str
   return piezas ? grupo('estado', 'Estado', piezas, abrir ? ' data-abrir-estado role="button" tabindex="0" title="Abrir el Estado"' : '') : '';
 }
 
+// MAQUETA: el mantenimiento solo con su icono, uno por estado: al día (columna entera), perdiendo (agrietada, el medidor baja) y en ruina (rota).
+const COLUMNA = (cuerpo: string, color: string): string => `<svg class="mant-icono" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g fill="${color}" stroke="#1a0f06" stroke-width="1" stroke-linejoin="round">${cuerpo}</g></svg>`;
+const ICONO_MANTENIMIENTO = {
+  bien: COLUMNA('<path d="M5 3h14v2.5H5z"/><path d="M7 5.5h10l-1 1.5H8z"/><path d="M8.5 7h7v12h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M11 8v10M13 8v10" stroke="#5f7a2c" stroke-width=".8"/>', '#9fd06a'),
+  perdiendo: COLUMNA('<path d="M5 3h14v2.5H5z"/><path d="M7 5.5h10l-1 1.5H8z"/><path d="M8.5 7h7v12h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M12.6 7.5 10.8 11l2.2 1.8-1.8 3.6" fill="none" stroke="#1a0f06" stroke-width="1.3"/>', '#e8b54a'),
+  mal: COLUMNA('<path d="M8.5 11.5 15.5 10v9h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M3.5 6.5 9 3.6l1.2 2.2-5.5 2.9z"/><path d="M14 4.5h6.5V7H14z" transform="rotate(18 17 6)"/>', '#e2675a'),
+} as const;
+
+function htmlPiezaMantenimiento(a: Asentamiento, esc: Escapar): string {
+  const m = a.medidorMantenimiento;
+  if (typeof m !== 'number') return '';
+  const menor = a.nivelActual !== undefined && a.nivelActual !== a.nivel;
+  const estado = tonoDe(m) === 'mal' || menor ? 'mal' : (a.mantenimientoPorMinuto ?? 0) < 0 ? 'perdiendo' : 'bien';
+  const titulo = { bien: 'Al día', perdiendo: 'Perdiendo', mal: 'En ruina' }[estado];
+  const detalle = [`${titulo}: ${Math.round(m)} de 100`,
+    ...(estado === 'perdiendo' ? ['Los ingresos no cubren el mantenimiento: el medidor baja.'] : []),
+    'Si se hunde, la plaza rinde como una de nivel menor.',
+    ...(menor ? [`Ahora rinde como una de nivel ${a.nivelActual}.`] : [])];
+  return `<span class="asent-recurso mant mant-${estado}" data-nombre="Mantenimiento" data-detalle="${detalle.map(esc).join('&#10;')}">${ICONO_MANTENIMIENTO[estado]}</span>`;
+}
+
+// MAQUETA: los efectos sobre la plaza, cada uno un icono con su punto verde (a favor) o rojo (en contra); lo demás, en el letrero.
+interface Efecto { icono: string; bueno: boolean; nombre: string; detalle: string[] }
+function efectosDePlaza(a: Asentamiento): Efecto[] {
+  const t = ahora(), fin = (ms: number | undefined) => (ms ?? 0) - t;
+  const ef: Efecto[] = [];
+  if (fin(a.empujeHastaMs) > 0) ef.push({ icono: '🌱', bueno: true, nombre: 'Empuje de la fundación', detalle: ['Los pesants crecen ×2,5.', 'Los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(fin(a.empujeHastaMs))}.`] });
+  if (a.fiesta && fin(a.fiesta.hastaMs) > 0) ef.push({ icono: '🏺', bueno: true, nombre: { banquete: 'Banquete', festival: 'Festival', juegos: 'Juegos' }[a.fiesta.id] ?? 'Fiesta', detalle: ['La gente celebra: sube el orden.', `Acaba en ${textoEnTiempoReal(fin(a.fiesta.hastaMs))}.`] });
+  if (fin(a.protegidaHasta) > 0) ef.push({ icono: '🛡️', bueno: true, nombre: 'Plaza protegida', detalle: ['Nadie puede atacarla.', `Le quedan ${textoEnTiempoReal(fin(a.protegidaHasta))}.`] });
+  if (fin(a.tesoroSinSaqueoHastaMs) > 0) ef.push({ icono: '🔒', bueno: true, nombre: 'Tesoro a salvo', detalle: ['La saquearon hace poco: su oro no se puede saquear otra vez.', `Le quedan ${textoEnTiempoReal(fin(a.tesoroSinSaqueoHastaMs))}.`] });
+  if (fin(a.ocupacionHasta) > 0) ef.push({ icono: '⚔️', bueno: false, nombre: 'Ocupada', detalle: ['Recauda menos oro y crece más despacio.', `Le quedan ${textoEnTiempoReal(fin(a.ocupacionHasta))}.`] });
+  return ef;
+}
+
+function htmlEfectosPie(a: Asentamiento, esc: Escapar): string {
+  const ef = efectosDePlaza(a);
+  return ef.length ? grupo('efectos', 'Efectos sobre la plaza', ef.map((e) => `<span class="asent-recurso efecto" data-nombre="${esc(e.nombre)}" data-detalle="${e.detalle.map(esc).join('&#10;')}">`
+    + `<span class="efecto-icono" aria-hidden="true">${e.icono}</span><i class="efecto-punto ${e.bueno ? 'bueno' : 'malo'}" aria-label="${e.bueno ? 'a favor' : 'en contra'}"></i></span>`).join('')) : '';
+}
+
 /** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden). */
 export function htmlPieDePlaza(a: Asentamiento, esc: Escapar): string {
-  const placas = htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true) + htmlPlacaOrden(a);
+  const placas = htmlAlmacenPie(a, esc) + htmlEstadoPie(a, esc, true) + htmlEfectosPie(a, esc) + htmlPlacaOrden(a);
   return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 
@@ -357,7 +389,7 @@ export interface BlasonHud {
 }
 
 /** Lo que enseña la línea de población del blasón: las almas, el sitio que hay en las casas (`null` sin el catálogo: sin sarta), lo que pasa y su letrero. */
-export interface PoblacionBlason { total: number; caben: number | null; tendencia: MovimientoPob['tendencia']; sello: string; /** MAQUETA: lo que le queda al empuje de la fundación, en ms (0: sin empuje). */ empujeQueda: number }
+export interface PoblacionBlason { total: number; caben: number | null; tendencia: MovimientoPob['tendencia']; sello: string }
 
 /** La población del blasón con lo que le pasa, o `null` si no llega la población de la plaza o aún no han llegado las reglas (`alCargar` repinta cuando lleguen). */
 export function poblacionDelBlason(a: Asentamiento, alCargar?: () => void): PoblacionBlason | null {
@@ -366,7 +398,7 @@ export function poblacionDelBlason(a: Asentamiento, alCargar?: () => void): Pobl
   if (!pob || !mov) return null;
   const caben = pob.clases.every((c) => c.sitio !== null) ? pob.clases.reduce((t, c) => t + (c.sitio ?? 0), 0) : null;
   const sello = mov.tendencia === 'sube' ? `Crece ${textoRitmo(mov.total)} almas por minuto` : mov.tendencia === 'baja' ? `Baja ${textoRitmo(mov.total)} almas por minuto` : `No crece: ${mov.motivo}`;
-  return { total: pob.total, caben, tendencia: mov.tendencia, sello, empujeQueda: Math.max(0, (a.empujeHastaMs ?? 0) - ahora()) };
+  return { total: pob.total, caben, tendencia: mov.tendencia, sello };
 }
 
 const CASA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>';
@@ -399,16 +431,7 @@ function htmlPoblacionBlason(p: PoblacionBlason, esc: Escapar): string {
   const sarta = p.caben === null ? '' : `<span class="asent-blason-sarta" title="${esc(`${miles(p.total)} de ${miles(p.caben)} que caben en las casas`)}">${htmlSarta(p.total, p.caben)}</span>`;
   return `<button type="button" class="asent-blason-pob" data-abrir-poblacion title="Población: abrir el detalle" aria-label="${esc(`Población: ${miles(p.total)} ${p.total === 1 ? 'alma' : 'almas'}. ${p.sello}`)}">`
     + `<span class="asent-blason-pob-fila">${FIGURA_PSI}<b>${miles(p.total)}</b><small>${p.total === 1 ? 'alma' : 'almas'}</small>`
-    + `<span class="asent-blason-sello ${p.tendencia}" title="${esc(p.sello)}">${SELLO_POBLACION[p.tendencia]}</span></span>${sarta}</button>${htmlEmpujeBlason(p.empujeQueda, esc)}`;
-}
-
-/** MAQUETA: el empuje de la fundación (Economia_Construccion §3, `empuje_hasta_ms`) bajo la sarta: el brote, ×2,5, lo que le queda y la barrita que se vacía en 24 h. */
-function htmlEmpujeBlason(queda: number, esc: Escapar): string {
-  if (queda <= 0) return '';
-  const t = textoEnTiempoReal(queda);
-  return `<span class="asent-blason-empuje" title="${esc(`Empuje de la fundación: los pesants crecen ×2,5 y los impuestos van enteros, coma lo que coma la gente. Le quedan ${t}.`)}">`
-    + `<span class="asent-blason-empuje-fila"><span aria-hidden="true">🌱</span><b>×2,5</b><small>${esc(t)}</small></span>`
-    + `<i style="--llenado:${Math.min(100, (queda / 86_400_000) * 100).toFixed(1)}%"></i></span>`;
+    + `<span class="asent-blason-sello ${p.tendencia}" title="${esc(p.sello)}">${SELLO_POBLACION[p.tendencia]}</span></span>${sarta}</button>`;
 }
 
 /** El blasón: escudo con el medallón del nivel, el nombre (con su lápiz, o el campo para cambiarlo), la Facción, la población y, a la derecha, casa y corona. */

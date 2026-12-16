@@ -264,12 +264,15 @@ export interface Asentamiento {
   tomada?: PlazaTomada;
   /** Tiene un levantamiento convocado (fase 4); lo ve todo el mundo. */
   levantamiento?: LevantamientoConvocado;
-  /** Hasta cuándo dura la bonificación por haberla retomado (factor `retoma` del orden). */
   /** MAQUETA: la fiesta en curso y hasta cuándo descansa la gente (contrato 0.74.0, campos 96 y 97). */
   fiesta?: { id: string; hastaMs: number };
   fiestaDescansoHastaMs?: number;
   /** MAQUETA: hasta cuándo dura el empuje de la fundación (contrato 0.74.0, campo 89). */
   empujeHastaMs?: number;
+  /** MAQUETA: `tesoro_sin_saqueo_hasta_ms` y el ritmo del medidor de mantenimiento (`medidor_mantenimiento.por_minuto`). */
+  tesoroSinSaqueoHastaMs?: number;
+  mantenimientoPorMinuto?: number;
+  /** Hasta cuándo dura la bonificación por haberla retomado (factor `retoma` del orden). */
   retomadaHasta?: number;
   poblacion?: { pesants: number; artesanos: number; nobleza: number };
   /** Nutrición de la población 0-100 (hambruna). Ausente = 100. */
