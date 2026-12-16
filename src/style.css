@@ -7267,7 +7267,7 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .prod-ficha-tesoro .tregua { color: #9fd08a; }
 
 /* MAQUETA · fiestas */
-.mq-fiestas { display: grid; gap: 8px; margin-top: 8px; }
+.mq-fiestas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 8px; align-items: start; }
 .mq-fiesta { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid #6b4a29; border-radius: 3px; background: rgba(0, 0, 0, 0.25); }
 .mq-fiesta.curso { border-color: #e8be64; box-shadow: 0 0 10px rgba(232, 190, 100, 0.25); }
 .mq-fi-cab { display: flex; align-items: center; gap: 8px; } .mq-fi-cab b { color: var(--oro-claro); font-family: var(--fuente-titulo); letter-spacing: .05em; }
@@ -7277,3 +7277,6 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .mq-fiesta .btn-primary { justify-self: start; padding: 4px 14px; }
 .mq-fi-pie { font-size: .72rem; color: var(--text-muted); } .mq-fi-pie.curso { color: #e8be64; } .mq-fi-pie.falta { color: #f0a594; }
 .mq-fi-descanso { margin-top: 6px; padding: 6px 9px; border: 1px solid #4a4060; border-radius: 2px; background: rgba(40, 30, 60, .3); color: #c9bfe0; font-size: .76rem; }
+
+/* MAQUETA · pestañas de la ventana Orden */
+.ord-pestanas { margin: 0 0 10px; }

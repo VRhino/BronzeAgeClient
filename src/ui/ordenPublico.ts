@@ -364,6 +364,12 @@ export function htmlFiestas(a: Asentamiento, puede: boolean, e: Escapar): string
     ${ocultas.length ? `<p class="asent-lado-nota">${ocultas.map((t) => `${NOMBRE_FIESTA[t.id]} desde la plaza ${t.plaza}`).join(' · ')}.</p>` : ''}</div>`;
 }
 
+/** MAQUETA: la pestaña de abajo de la ventana Orden (Víctor, 2026-12-16): Resumen (por defecto), Fiestas y Qué está pasando; la tira de arriba siempre. */
+export let pestanaOrden: 'resumen' | 'fiestas' | 'pasa' = 'resumen';
+export const elegirPestanaOrden = (p: typeof pestanaOrden): void => { pestanaOrden = p; };
+const htmlPestanasOrden = (l: [typeof pestanaOrden, string][]): string =>
+  `<div class="asent-tabs ord-pestanas">${l.map(([id, n]) => `<button type="button" class="asent-tab${id === pestanaOrden ? ' activo' : ''}" data-ord-pestana="${id}" aria-pressed="${id === pestanaOrden}">${n}</button>`).join('')}</div>`;
+
 /** La pestaña «Orden» de la ventana Estado: la tira grande, el tramo con su efecto y su ritmo, y «Por qué» con cada factor y adónde va el orden. */
 export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: CampamentoBandido[] = [], incidentes: FichaDeIncidente[] = []): string {
   const o = a.ordenPublico, r = reglas();
@@ -390,11 +396,13 @@ export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: Campa
     <div class="ord-tira"><div class="ord-nombres">${nombres}</div><div class="ord-pista-grande">${svgTira(GRANDE, o, r)}${etiqueta(o, GRANDE, 80, 12, 'grande')}<div class="ord-cotas">${cotas}</div></div></div>
     <div class="ord-tramo"><span class="ord-tramo-ico">${svgSol(34, 'ord-sol')}</span><span class="ord-tramo-txt"><b>${TRAMOS[o.estado]?.nombre ?? e(o.estado)}</b><small>${e(textoDeEfectoDelTramo(o))}</small></span>
       <span class="ord-ritmo">${lineasRitmo}${sinIncidentes}<span class="ord-ley"><i></i> hacia dónde va</span></span></div></div>
-  <div class="ord-dos"><div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Por qué</span><small>lo que sube y baja el orden</small></div>
+  ${htmlPestanasOrden([['resumen', 'Resumen'], ['fiestas', a.fiesta ? '♫ Fiestas' : 'Fiestas'], ['pasa', 'Qué está pasando']])}
+  ${pestanaOrden === 'fiestas' ? htmlFiestas(a, true, e)
+    : pestanaOrden === 'pasa' ? `${htmlFichaDeLevantamiento(a, o, r, campamentos.length, e)}${htmlQuePasa(o, r, campamentos, incidentes, e)}`
+    : `<div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Por qué</span><small>lo que sube y baja el orden</small></div>
     <div class="ord-cols"><div><h4 class="resta">Lo que resta</h4>${filas.filter((f) => f.puntos < 0).map((f) => htmlFila(f, e)).join('') || '<p class="asent-lado-nota">Nada resta ahora.</p>'}</div>
       <div><h4 class="suma">Lo que suma</h4>${filas.filter((f) => f.puntos > 0).map((f) => htmlFila(f, e)).join('') || '<p class="asent-lado-nota">Nada suma ahora.</p>'}</div></div>
-    <div class="ord-destino${tope ? ' tope' : ''}" style="--c:${colorDe(tramoDe(o.hacia, r))}"><span class="ord-igual">=</span><span class="ord-destino-txt"><b>Hacia aquí va el orden</b>${destino}</span><span class="ord-cifra">${textoDeOrden(o.hacia)}</span></div></div>
-  <div>${htmlFiestas(a, true, e)}${htmlFichaDeLevantamiento(a, o, r, campamentos.length, e)}${htmlQuePasa(o, r, campamentos, incidentes, e)}</div></div>`;
+    <div class="ord-destino${tope ? ' tope' : ''}" style="--c:${colorDe(tramoDe(o.hacia, r))}"><span class="ord-igual">=</span><span class="ord-destino-txt"><b>Hacia aquí va el orden</b>${destino}</span><span class="ord-cifra">${textoDeOrden(o.hacia)}</span></div></div>`}`;
 }
 
 // ---------------------------------------------------------------- chips de Políticas y de Guarnición
