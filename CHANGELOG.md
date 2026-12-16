@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.11] — 2026-12-16 · Limpieza de código sin uso
+
+Novedades:
+- Nada cambia a la vista: quitamos piezas viejas que ya no usaba nadie y el juego pesa un poco menos.
+
+Técnico (revisado con knip, `tsc --noEmit` limpio y las dos suites verdes):
+- Borrado lo muerto: `htmlAlmacenPueblo` y `htmlPestanasPueblo` (y el estado y el manejador de pestañas del pueblo que solo servían a ellas), `linea` de `mundo3d/lineas.ts`, la reexportación de `nombreDeAeda` en `ui/aedas.ts`, los reexportes de `evaluarElevacion`, `evaluarTerreno`, `evaluarFertilidad`, `BiomaTipo` y `TerrenoTipo` en `terreno/index.ts`, y las reglas CSS `.asent-tabs-ancho`.
+- 154 declaraciones que solo se usaban dentro de su fichero dejan de exportarse.
+- Se quedan exportados a propósito los que usan los bancos de pruebas HTML (`pruebas/*/index.html`), que knip no ve: `datosDeMuestra`, `escuadra`, `tamanoDe`, `centroEnTierra`, `hashTexto`, `mundoVacio` y `trazosDeFronteras`. Los tipos del contrato generado (`contrato/gen`) tampoco se tocan.
+
 ## [0.269.10] — 2026-12-16 · El equilibrio del arranque (motor cae7afa, contrato 0.75.0)
 
 Novedades:

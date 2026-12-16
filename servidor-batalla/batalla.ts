@@ -45,7 +45,7 @@ export function datosDe(json: { documentos: Record<string, Record<string, unknow
 }
 
 /** Los bandos del ticket por su nombre. */
-export const bandoDe = (t: BattleTicket, l: Lado) => (l === 'atacante' ? t.atacante : t.defensor);
+const bandoDe = (t: BattleTicket, l: Lado) => (l === 'atacante' ? t.atacante : t.defensor);
 
 /** Los participantes de la batalla: los del ticket y los que se unieron, con su lado. */
 export function participantesDe(t: BattleTicket, incorporaciones: IncorporacionBatalla[]): { lado: Lado; p: BattleParticipantSnapshot }[] {
@@ -55,7 +55,7 @@ export function participantesDe(t: BattleTicket, incorporaciones: IncorporacionB
 }
 
 /** Todas las escuadras de la batalla, sin repetir y con su lado: las de los participantes, las sin héroe y las incorporadas. */
-export function escuadrasDe(t: BattleTicket, incorporaciones: IncorporacionBatalla[]): { lado: Lado; e: SquadSnapshot }[] {
+function escuadrasDe(t: BattleTicket, incorporaciones: IncorporacionBatalla[]): { lado: Lado; e: SquadSnapshot }[] {
   const vistas = new Set<string>(), v: { lado: Lado; e: SquadSnapshot }[] = [];
   const poner = (lado: Lado, e: SquadSnapshot) => {
     if (vistas.has(e.squadId)) return;
@@ -72,7 +72,7 @@ export function escuadrasDe(t: BattleTicket, incorporaciones: IncorporacionBatal
 
 /** Los bandidos que pone el servidor con la plantilla de su nivel (§2.1): los de un campamento atacado, cuyo defensor viene vacío, o los que saquean una
  * caravana (`saqueoCaravana`, motor del 2026-12-13), cuyo atacante viene vacío. */
-export function bandidosDeLaBatalla(t: BattleTicket): { lado: Lado; nivel: number } | null {
+function bandidosDeLaBatalla(t: BattleTicket): { lado: Lado; nivel: number } | null {
   const c = t.contextoEstrategico?.tipo;
   const vacio = (b: BattleTicket['defensor']) => !b?.participantes.length && !b?.escuadrasSinHeroe.length;
   if (c?.case === 'campamentoBandidos' && vacio(t.defensor)) return { lado: 'defensor', nivel: c.value.nivel };
@@ -82,7 +82,7 @@ export function bandidosDeLaBatalla(t: BattleTicket): { lado: Lado; nivel: numbe
 
 /** Los rebeldes que pone el servidor (Víctor, 2026-12-14): los que intentan ocupar un pueblo o una atalaya (el atacante viene vacío) y los que
  * la defienden cuando se va contra ellos (el defensor viene vacío); con su gravedad y si la estructura es una atalaya. */
-export function rebeldesDeLaBatalla(t: BattleTicket): { lado: Lado; gravedad: number; atalaya: boolean } | null {
+function rebeldesDeLaBatalla(t: BattleTicket): { lado: Lado; gravedad: number; atalaya: boolean } | null {
   const c = t.contextoEstrategico?.tipo;
   const vacio = (b: BattleTicket['defensor']) => !b?.participantes.length && !b?.escuadrasSinHeroe.length;
   if (c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') return null;
@@ -108,7 +108,7 @@ export function escuadrasRebeldes(datos: DatosDeBatalla, r: { gravedad: number; 
 }
 
 /** ¿Se juegan carros? Una batalla de caravana y el saqueo de una, que se juega igual pero sin empate ni rendición (motor del 2026-12-13). */
-export const conCarros = (t: BattleTicket): boolean => t.contextoEstrategico?.tipo.case === 'caravana' || t.contextoEstrategico?.tipo.case === 'saqueoCaravana';
+const conCarros = (t: BattleTicket): boolean => t.contextoEstrategico?.tipo.case === 'caravana' || t.contextoEstrategico?.tipo.case === 'saqueoCaravana';
 
 /** Los carros de una batalla de caravana o del saqueo de una, con el bando de su caravana (`CaravanaEnJuego.lado`), en el orden del ticket; fuera de ellas,
  * ninguno. Un ticket de caravana sin `caravanas` (anterior al contrato 0.56) trae una sola, la del defensor. */

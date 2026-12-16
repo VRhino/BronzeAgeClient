@@ -37,7 +37,7 @@ export function nombreDePiezaCampamento(tipo: string): string {
 
 /** Los que llevan su nombre escrito encima (los demás son relleno del trazado). */
 const ROTULADOS = new Set(['taberna', 'mercado', 'barracon', 'galeriaDeTiro', 'caballerizas', 'plazaDeArmas']);
-export const COLOR_SUELO_CAMPAMENTO = '#93c26b';
+const COLOR_SUELO_CAMPAMENTO = '#93c26b';
 
 /** El SVG del plano, en unidades del mundo y encuadrado sobre la empalizada con un margen del 12 % (como el 80 % del admin). */
 export function svgPlanoCampamento(escena: EscenaCampamento): string {

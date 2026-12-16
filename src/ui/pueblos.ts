@@ -13,7 +13,7 @@
 //   mapa       los pueblos y las obras se pintan (`dibujarPueblosYObras`) y se seleccionan (`pueblosYObrasBajoElClic`, fichas `FICHA_PUEBLO`/`FICHA_OBRA`)
 //   ascenso    la subida de nivel de la plaza (el nivel 2 pide un pueblo activo, aldea o extractor) se pinta en `panelCentro.ts`
 //   dentro     se entra en un pueblo activo como de visita, con la columna entera (`entrarEnPueblo` / `salirDePueblo`); dentro se gestiona con esa
-//              columna (`htmlPestanasPueblo`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
+//              columna (las partes de `pestanasDePueblo`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
 import { chipLiderazgo } from './liderazgo';
 import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { distanciaAlBorde } from './puerta';
@@ -130,7 +130,7 @@ export function nombreDePueblo(x: PuebloDeMapa): string {
   return `${nombreSinNivel(x)}${x.nivelAldea ? ` (nivel ${x.nivelAldea})` : ''}`;
 }
 /** El nivel de un pueblo; sin el dato (un extractor de antes del motor c1ad93d), 1. */
-export const nivelDePueblo = (x: PuebloDeMapa): number => x.nivelAldea ?? 1;
+const nivelDePueblo = (x: PuebloDeMapa): number => x.nivelAldea ?? 1;
 const NOMBRE_OBRA: Record<ObraDeMapa['tipo'], string> = {
   pueblo: 'Obra de pueblo', aldea: 'Obra de aldea', mejoraAldea: 'Mejora de aldea', avanzada: 'Obra de avanzada', mejoraAvanzada: 'Mejora de avanzada', reparacion: 'Reparación de avanzada',
 };
@@ -156,7 +156,7 @@ export function siguienteDeExtractor(x: PuebloDeMapa, madre: { nivel: number; ni
 }
 
 /** Por qué no se puede subir aún (playtest del 2026-12-07: el botón faltaba sin decir nada): el nivel siguiente existe pero la madre no rinde aún como el que pide. */
-export function madreQueFaltaParaSubir(x: PuebloDeMapa, madre: { nivel: number; nivelActual?: number } | undefined): { nivel: number; pide: number; rinde: number } | undefined {
+function madreQueFaltaParaSubir(x: PuebloDeMapa, madre: { nivel: number; nivelActual?: number } | undefined): { nivel: number; pide: number; rinde: number } | undefined {
   if (esAldea(x) || !madre) return undefined;
   const nivel = nivelDePueblo(x) + 1;
   const sig = nivelDeExtractor(nivel);
@@ -275,7 +275,7 @@ export function fuentesOcupadas(p: ProyeccionJugador): Set<string> {
 }
 
 /** Las parcelas de bosque de dentro de `zona` (un polígono) o de un círculo, con si están ocupadas. */
-export function parcelasEn(p: ProyeccionJugador, dentroDe: (q: Point) => boolean): { libres: number; ocupadas: number } {
+function parcelasEn(p: ProyeccionJugador, dentroDe: (q: Point) => boolean): { libres: number; ocupadas: number } {
   const ocupadas = fuentesOcupadas(p);
   const todas = (estadoCliente.mapaCache?.mapa.parcelas ?? []).filter((x) => dentroDe(x.centro));
   const usadas = todas.filter((x) => ocupadas.has(x.id)).length;
@@ -1381,10 +1381,9 @@ function htmlEscoltaDentro(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
 }
 
 // DENTRO DEL PUEBLO (decisión de Víctor, 2026-10-29): la misma forma que la pantalla de la plaza. Al centro su trazado (`htmlTrazadoPueblo`), con los
-// huecos de todos los niveles aunque aún no estén construidos; debajo, el almacén (`htmlAlmacenPueblo`); a la derecha, pestañas (`htmlPestanasPueblo`).
+// huecos de todos los niveles aunque aún no estén construidos; las partes (`pestanasDePueblo`) se abren en ventanas, como en la plaza.
 // Salir va por la ventana común «Salir al mundo» (ventanaSalida.ts).
 export type PestanaPueblo = 'resumen' | 'guarnicion' | 'acarreo' | 'carga';
-let pestanaPueblo: PestanaPueblo = 'resumen';
 
 /** Un carro de acarreo, para el trazado (no es un edificio del catálogo). */
 const ICONO_CARRO = '<svg class="icono-edificio" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="var(--relleno, rgba(205,160,90,0.25))" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M5 11h17v9H5z"/><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="23" r="3.5"/><circle cx="18" cy="23" r="3.5"/><path d="M22 15h7"/></g></svg>';
@@ -1430,16 +1429,6 @@ export function htmlTrazadoPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Esca
     ${carroEnCasa ? hueco('carro', true, 'Carro de acarreo, parado aquí', aldea ? 'left:63%;top:67%' : 'left:70%;top:68%', ICONO_CARRO) : ''}
     ${x.batallaId ? '<p class="pueblo-trazado-aviso">Lo están atacando: si sigues dentro, defiendes.</p>' : ''}
   </div>`;
-}
-
-/** El almacén del pueblo, en la tira de abajo como el de la plaza: uno para todo, hasta su capacidad. */
-export function htmlAlmacenPueblo(x: PuebloDeMapa, e: Escapar): string {
-  const total = Object.values(x.almacen).reduce((t, n) => t + n, 0);
-  const llenado = (n: number): number => (x.capacidad > 0 ? Math.min(100, Math.round((n / x.capacidad) * 100)) : 0);
-  const chip = (icono: string, nombre: string, n: number, detalle: string): string =>
-    `<span class="asent-recurso${llenado(n) >= 90 ? ' lleno' : ''}" data-nombre="${e(nombre)}" data-detalle="${e(detalle)}"><span class="asent-recurso-icono" aria-hidden="true">${icono}</span>${n0(n)}<span class="asent-recurso-barra" style="--llenado:${llenado(n)}%"></span></span>`;
-  const recursos = Object.entries(x.almacen).filter(([r]) => r).map(([r, n]) => chip(RECURSO_ICONO[r] ?? '📦', RECURSO_NOMBRE[r] ?? r, n, `${n0(n)} de ${n0(x.capacidad)} entre todo`));
-  return `${chip('🏚️', 'Almacén', total, `${n0(total)} / ${n0(x.capacidad)}`)}${recursos.join('') || '<span class="asent-recurso-vacio">Vacío</span>'}`;
 }
 
 function htmlResumenPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): string {
@@ -1499,14 +1488,6 @@ export function htmlCuerpoPueblo(p: ProyeccionJugador, x: PuebloDeMapa, pestana:
   return `${cuerpo}<p class="faction-error" data-pueblo-dentro-error role="alert"></p>`;
 }
 
-/** Las pestañas con la abierta (la forma de antes de la pantalla completa, con las partes en pestañas en vez de en el riel). */
-export function htmlPestanasPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): string {
-  const pestanas = pestanasDePueblo(p, x);
-  if (!pestanas.some(([id]) => id === pestanaPueblo)) pestanaPueblo = 'resumen';
-  return `<div class="asent-tabs asent-tabs-ancho">${pestanas.map(([id, etiqueta]) => `<button class="asent-tab${id === pestanaPueblo ? ' activo' : ''}" type="button" data-pueblo-pestana="${id}">${etiqueta}</button>`).join('')}</div>
-    <div class="asent-lado-cuerpo">${htmlCuerpoPueblo(p, x, pestanaPueblo, e)}</div>`;
-}
-
 export function cablearInteriorPueblo(raiz: HTMLElement, p: ProyeccionJugador, x: PuebloDeMapa, ejecutar: Ejecutar, alCargar: () => void): void {
   alCargarDatos = alCargar;
   if (raiz.querySelector('.alm-varios')) cablearAlmacenes(raiz, p, [sitioDelPueblo(x)], ejecutar, escaparTexto);
@@ -1518,7 +1499,6 @@ export function cablearInteriorPueblo(raiz: HTMLElement, p: ProyeccionJugador, x
     if (error) error.textContent = mensaje ?? '';
   };
   cablearMercenariosGuarnicion(raiz, { campo: 'puebloId', id: x.id }, ejecutar, (m) => { if (error) error.textContent = m ?? ''; });
-  raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-pestana]').forEach((b) => b.addEventListener('click', () => { pestanaPueblo = b.dataset.puebloPestana as PestanaPueblo; alCargar(); }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-dentro]').forEach((b) => b.addEventListener('click', () => {
     const escuadronIds = b.dataset.escuadra ? [b.dataset.escuadra] : [];
     switch (b.dataset.puebloDentro) {

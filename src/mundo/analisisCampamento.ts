@@ -99,7 +99,7 @@ export function edificioMilitarDe(puerta: Point, indice: number, lista: readonly
 export type ClaseDeSuelo = 'agua' | 'costa' | 'llano' | 'colina' | 'montana';
 const CLASE: Record<number, ClaseDeSuelo> = { 1: 'agua', 2: 'costa', 3: 'llano', 4: 'colina', 5: 'montana', 6: 'montana' };
 
-export interface Cercano { tipo: string; posicion: Point; distancia: number }
+interface Cercano { tipo: string; posicion: Point; distancia: number }
 
 export interface AnalisisCampamento {
   /** Su índice en el artefacto: el N de `camp-N`. */

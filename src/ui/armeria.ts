@@ -25,7 +25,7 @@ export type PestanaArmeria = 'tienda' | 'forja' | 'abrir';
 
 const miles = (n: number): string => Math.floor(n).toLocaleString('es-ES');
 const NOMBRE_GRUPO: Record<GrupoDeForja, string> = { misma: 'miembro de la Facción', aliados: 'aliado', neutrales: 'neutral', enemigos: 'enemigo' };
-export const GRUPOS_DE_FUERA: readonly [GrupoForja, string, string][] = [['aliados', '🤝', 'Aliados'], ['neutrales', '🕊️', 'Neutrales'], ['enemigos', '⚔️', 'Enemigos']];
+const GRUPOS_DE_FUERA: readonly [GrupoForja, string, string][] = [['aliados', '🤝', 'Aliados'], ['neutrales', '🕊️', 'Neutrales'], ['enemigos', '⚔️', 'Enemigos']];
 
 // ── Las reglas ──
 
@@ -67,7 +67,7 @@ function metalesLibres(): string[] {
 }
 
 /** ¿Abre la Armería de esta plaza el metal de la pieza? Las monturas y los metales sin tecnología (inicio, recluta) siempre. */
-export function metalAbierto(a: Pick<Asentamiento, 'metalesArmeria'>, f: FichaObjeto): boolean {
+function metalAbierto(a: Pick<Asentamiento, 'metalesArmeria'>, f: FichaObjeto): boolean {
   return f.tipo === 'montura' || !f.metal || metalesLibres().includes(f.metal) || (a.metalesArmeria ?? []).includes(f.metal);
 }
 
@@ -244,7 +244,7 @@ let scrollDeForja = 0;
 
 // Forjar se ve (0.217.0): al pulsar «Forjar» el banco trabaja `DURACION_FORJA_MS` con su barra y solo entonces sale la orden; cuando la pieza llega
 // a la mochila, su ficha tapa la pestaña hasta pulsar «Continuar». El estado vive aquí para que un repintado a medias no lo pierda.
-export const DURACION_FORJA_MS = 3000;
+const DURACION_FORJA_MS = 3000;
 /** La pieza que el banco está forjando y desde cuándo. */
 let enCurso: { objeto: string; desde: number } | null = null;
 /** La orden ya salió: la pieza nueva es la forjada de ese objeto que no estaba en `antes`. */

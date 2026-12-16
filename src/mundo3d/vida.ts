@@ -13,7 +13,7 @@ type Punto = { x: number; y: number };
 
 /** El humo: bocanadas por columna, lo que tarda cada una en subir y deshacerse (s), lo alto que llega (u), el tamaño al salir (u) y hacia dónde
  * lo lleva el viento (el de las nubes). */
-export const HUMO = { bocanadas: 8, vida: 10, alto: 3, tamano: 0.24, viento: [0.9, 0.35] as const };
+const HUMO = { bocanadas: 8, vida: 10, alto: 3, tamano: 0.24, viento: [0.9, 0.35] as const };
 /** Los pájaros: la rejilla de celdas donde puede haber una bandada (u), cuántas celdas alrededor del héroe y la parte de ellas que la tiene. */
 export const AVES = { celda: 24, anillo: 2, parte: 0.35, envergadura: 0.22 };
 

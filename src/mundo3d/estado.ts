@@ -93,15 +93,15 @@ const TEXTO_DE_ESTADO: Record<string, string> = { tomada: ' · ⛓ Tomada', leva
 
 /** Una plaza: la ciudad del juego ocupa el 10 % del radio de su zona. `recordada` = se vio alguna vez y ahora no (va bajo la niebla).
  * `muralla`: si tiene muralla (una empezada cuenta), lo que se sabe desde fuera; sin saberlo (recordada), lo de su nivel. */
-export interface PlazaEnVista { id: string; posicion: Punto; radioCiudad: number; color: string; recordada: boolean; nivel: number; muralla?: boolean; /** Tomada por los rebeldes o con un levantamiento convocado (fase 4); las recordadas no lo traen. */ estado?: EstadoPlaza }
+interface PlazaEnVista { id: string; posicion: Punto; radioCiudad: number; color: string; recordada: boolean; nivel: number; muralla?: boolean; /** Tomada por los rebeldes o con un levantamiento convocado (fase 4); las recordadas no lo traen. */ estado?: EstadoPlaza }
 /** Un pueblo: extractor sobre su nodo o aldea agrícola; la aldea, con su `cultivo` (tanda 69: `trigo`, `vid` u `oliva`) si se sabe. */
-export interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; color: string; cultivo?: string; nivel?: number; /** Resistencia u ocupación rebelde (orden público, fase 3). */ incidente?: 'resistencia' | 'ocupacion' }
+interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; color: string; cultivo?: string; nivel?: number; /** Resistencia u ocupación rebelde (orden público, fase 3). */ incidente?: 'resistencia' | 'ocupacion' }
 /** Una avanzada: 1 atalaya, 2 fuerte, 3 ciudadela. */
-export interface AvanzadaEnVista { id: string; posicion: Punto; etapa: number; ruinas: boolean; color: string; /** Ocupación rebelde (orden público, fase 3). */ incidente?: 'ocupacion' }
+interface AvanzadaEnVista { id: string; posicion: Punto; etapa: number; ruinas: boolean; color: string; /** Ocupación rebelde (orden público, fase 3). */ incidente?: 'ocupacion' }
 /** Una obra de mapa a la espera de materiales o ya en marcha (`arrancada`). */
-export interface ObraEnVista { id: string; posicion: Punto; arrancada: boolean; color: string; tipo: string }
+interface ObraEnVista { id: string; posicion: Punto; arrancada: boolean; color: string; tipo: string }
 /** Un campamento de mercenarios con su anillo de protección. */
-export interface CampamentoEnVista { id: string; posicion: Punto; radioProteccion: number }
+interface CampamentoEnVista { id: string; posicion: Punto; radioProteccion: number }
 /** Una raya sobre el terreno: camino, frontera o zona. `bajoNiebla` = la oscurece la niebla, como en el 2D; si no, va encima. */
 export interface TrazoEnVista { puntos: Punto[]; ancho: number; color: string; bajoNiebla: boolean; tipo: 'camino' | 'frontera' | 'zona' | 'anillo'; recordada?: boolean;
   /** De un camino: 0 sendero, 1 camino de tierra (su textura). En el mundo abierto no hay calzadas: el escalón 2 del servidor va como 1. */

@@ -6,7 +6,7 @@ import { caravanaEnElMapa } from '../mundo/caravanas';
 
 type Punto = { x: number; y: number };
 /** Cuánto ha de moverse el objetivo desde la última orden para repetirla (unidades del mapa). */
-export const UMBRAL_SEGUIR = 0.5;
+const UMBRAL_SEGUIR = 0.5;
 
 export interface Seguimiento { id: string; nombre: string; ultimaOrden: Punto | null }
 export type PasoSeguir = { accion: 'parar' } | { accion: 'nada' } | { accion: 'marchar'; punto: Punto };

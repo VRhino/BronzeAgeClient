@@ -32,7 +32,7 @@ export interface EnRio { suelo: number; nivel: number; mojado: number; cx: numbe
 
 /** Las muestras de la curva de un río (Catmull-Rom centrípeta por sus puntos, cada `paso` u) con el ancho de cada una, interpolado entre los
  * puntos del motor. */
-export function curvaConAncho(rio: Pick<RioZona, 'puntos' | 'anchos' | 'navegable'>, paso = RIO.paso): { x: number; y: number; ancho: number }[] {
+function curvaConAncho(rio: Pick<RioZona, 'puntos' | 'anchos' | 'navegable'>, paso = RIO.paso): { x: number; y: number; ancho: number }[] {
   const ps = rio.puntos, out = [{ ...ps[0]!, ancho: anchoDelRio(rio, 0) }];
   for (let i = 0; i + 1 < ps.length; i++) {
     const p0 = ps[Math.max(0, i - 1)]!, p1 = ps[i]!, p2 = ps[i + 1]!, p3 = ps[Math.min(ps.length - 1, i + 2)]!;

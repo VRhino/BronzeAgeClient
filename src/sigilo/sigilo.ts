@@ -9,7 +9,7 @@ import insignias from './insignias.json';
 export const CATALOGO_SIGILO = catalogo;
 
 /** El sigilo de quien no tiene Facción, y el que se dibuja si una Facción viene sin él. */
-export const SIGILO_NEUTRO: Sigilo = catalogo.reservados.neutro;
+const SIGILO_NEUTRO: Sigilo = catalogo.reservados.neutro;
 
 export function colorHex(colorId: string): string {
   return catalogo.colores.find((c) => c.id === colorId)?.hex ?? '#888888';

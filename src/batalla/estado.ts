@@ -24,7 +24,7 @@ export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[]
 }
 
 /** Cómo llama el jugador de `lado` a un suministro: el de su bando o el del enemigo. */
-export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
+const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
 
 /** Cómo llama el jugador de `lado` a una bandera: la base de uno de los dos bandos, la del centro de un pueblo o la bandera con su letra. */
 export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : b.centro ? 'la bandera del centro' : `la bandera ${b.id.slice(-1)}`);

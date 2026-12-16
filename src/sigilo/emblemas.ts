@@ -3,14 +3,14 @@
 // `emblemas.json` guarda el trazado de cada uno en un lienzo de 512×512; para cambiar un icono, ver `CREDITOS.md`.
 import emblemas from './emblemas.json';
 
-export interface Emblema {
+interface Emblema {
   /** Autor en game-icons.net: hay que citarlo (CC BY 3.0). */
   autor: string;
   icono: string;
   d: string;
 }
 
-export const EMBLEMAS: Record<string, Emblema> = emblemas;
+const EMBLEMAS: Record<string, Emblema> = emblemas;
 
 /**
  * El emblema como grupo SVG de 100×100 (origen arriba a la izquierda). Se pinta dos veces: un halo (que contrasta con

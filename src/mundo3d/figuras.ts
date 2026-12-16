@@ -153,7 +153,7 @@ function carrito(): THREE.Group {
 }
 
 /** Cuánto más grande va un carro de caravana que el resto de las figuras, para que no se confunda con el carrito del héroe. */
-export const ESCALA_CARRO_CARAVANA = 1.5;
+const ESCALA_CARRO_CARAVANA = 1.5;
 /** Lo que ocupa cada carro delante y detrás de su sitio, en unidades de figura (sin su escala): el de caravana con su animal, el carrito con
  * sus varas. */
 const LARGO = { caravana: { frente: 0.325, cola: 0.085 }, carrito: { frente: 0.13, cola: 0.045 } } as const;

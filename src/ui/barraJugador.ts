@@ -35,7 +35,7 @@ const ICONO: Record<PanelJugador | 'mapa' | 'asentamiento', string> = {
   // muralla con su torre y su puerta (la ventana de la plaza)
   asentamiento: '<path d="M3 21V11h3V8h3v3h2V5h2V3h2v2h2v6h2V8h3v13z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>',
 };
-export const icono = (id: PanelJugador | 'mapa' | 'asentamiento'): string =>
+const icono = (id: PanelJugador | 'mapa' | 'asentamiento'): string =>
   `<svg class="jugador-icono" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONO[id]}</svg>`;
 
 /** Dónde está el héroe, en una frase corta para la barra. */

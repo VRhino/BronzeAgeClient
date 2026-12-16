@@ -18,7 +18,7 @@ export const tieneAcuerdoComercial = (p: ProyeccionJugador, faccionId: string): 
   !!p.facciones.find((f) => f.id === p.faccionId)?.acuerdosComerciales?.some((x) => x.faccionId === faccionId);
 
 /** Las órdenes activas de una plaza con algo por servir, de venta o de compra. */
-export const ordenesActivasDe = (p: ProyeccionJugador, plazaId: string): OrdenMercado[] =>
+const ordenesActivasDe = (p: ProyeccionJugador, plazaId: string): OrdenMercado[] =>
   (p.ordenes ?? []).filter((o) => o.asentamientoId === plazaId && o.estado === 'activa' && o.cantidad - o.cantidadCumplida > 0);
 
 /** Lo que una parada en una plaza ajena admite: para VENDER (dejar), los recursos con orden de COMPRA de la plaza; para COMPRAR (recoger), los de orden de

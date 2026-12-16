@@ -21,7 +21,7 @@ import { esDeArbol, LLANO } from './campo/aldea';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
 
-export const COLOR_ZONA: Record<number, number> = {
+const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
   [ZONA.somero]: 0xc9b98f, [ZONA.honda]: 0x6f6650, [ZONA.camino]: 0xb39a6a, [ZONA.acantilado]: 0x6b5f58,
 };

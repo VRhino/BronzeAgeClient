@@ -33,7 +33,7 @@ function columnaQueMandas(p: ProyeccionJugador) {
 }
 
 /** Las caravanas de tu columna que puedes dejar aquí, con lo que les pasa. */
-export function soltables(p: ProyeccionJugador, l: LugarDeSalida): { caravana: Caravana; enCasa: boolean }[] {
+function soltables(p: ProyeccionJugador, l: LugarDeSalida): { caravana: Caravana; enCasa: boolean }[] {
   const col = columnaQueMandas(p);
   if (!col) return [];
   const plaza = plazaDe(l);

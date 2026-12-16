@@ -5,7 +5,7 @@ import * as THREE from 'three';
 type Punto = { x: number; y: number };
 
 /** Los puntos de una polilínea muestreados cada `paso` u y subidos `dy` sobre el suelo (`alturaU`, en unidades de escena). */
-export function pegarAlSuelo(puntos: readonly Punto[], alturaU: (x: number, y: number) => number, paso = 0.5, dy = 0.12): THREE.Vector3[] {
+function pegarAlSuelo(puntos: readonly Punto[], alturaU: (x: number, y: number) => number, paso = 0.5, dy = 0.12): THREE.Vector3[] {
   const out: THREE.Vector3[] = [];
   for (let k = 0; k < puntos.length; k++) {
     const b = puntos[k]!;
@@ -17,11 +17,6 @@ export function pegarAlSuelo(puntos: readonly Punto[], alturaU: (x: number, y: n
     }
   }
   return out;
-}
-
-/** Una línea pegada al suelo. */
-export function linea(puntos: readonly Punto[], alturaU: (x: number, y: number) => number, material: THREE.LineBasicMaterial, dy = 0.12): THREE.Line {
-  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pegarAlSuelo(puntos, alturaU, 0.5, dy)), material);
 }
 
 /** Un aro de radio `r` pegado al suelo. */

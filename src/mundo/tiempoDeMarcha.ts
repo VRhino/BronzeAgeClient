@@ -97,7 +97,7 @@ function costeDeRuta(r: Red, desde: number, hasta: number): number | null {
 }
 
 /** Lo que va en la columna `c` y puede frenarla: las escuadras con soldados (tuyas y de los demás participantes), sus caravanas enganchadas y la de Fundación. */
-export function piezasDeColumna(p: ProyeccionJugador, c: Ejercito): PiezaDeColumna[] {
+function piezasDeColumna(p: ProyeccionJugador, c: Ejercito): PiezaDeColumna[] {
   const mias = new Set(c.escuadronIds);
   const piezas: PiezaDeColumna[] = [
     ...p.heroe.escuadrones.filter((s) => mias.has(s.id) && s.cantidad > 0).map((s) => piezaDeTropa(s.tropaId)),
@@ -117,7 +117,7 @@ export function velocidadEstimadaDeColumna(p: ProyeccionJugador, c: Ejercito): V
 }
 
 /** La velocidad de la columna (u/min antes del terreno), como `velocidad_de_ejercito` del motor. */
-export function velocidadDeColumna(p: ProyeccionJugador, c: Ejercito): number {
+function velocidadDeColumna(p: ProyeccionJugador, c: Ejercito): number {
   return velocidadEstimadaDeColumna(p, c).valor;
 }
 

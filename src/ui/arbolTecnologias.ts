@@ -222,7 +222,7 @@ export function requisitos(D: DatosArbol) {
  * Las líneas del árbol (Víctor, 2026-11-06): una lista fija; desde el motor nucleo 0.78.0 (2026-12-07) son también su hito, y ni adoptar ni el Aeda se las saltan. Lo que no está en ella va tras las tecnologías
  * de su propio hito. De aquí salen las columnas, el «Pide X» de otro carril, el resaltado y el «Va tras» / «Lleva a» del tooltip.
  */
-export const DEPENDE_DE: Record<string, string[]> = {
+const DEPENDE_DE: Record<string, string[]> = {
   aleacion_bronce: ['metalurgia_cobre'],
   bronce_calidad_militar: ['aleacion_bronce'],
   bronce_laminado: ['bronce_calidad_militar'],
@@ -280,7 +280,7 @@ export interface EstadoArbol {
 }
 
 /** Al 30 % de adoptadas de una Era (con las de arranque, redondeando hacia arriba) aparece la siguiente (Víctor, 2026-11-06). */
-export const UMBRAL_ERA = 0.3;
+const UMBRAL_ERA = 0.3;
 /** Cuánto dura una Era, en la cabecera de los árboles. La última (la V, motor c82d6ed) no tiene plazo: no hay otra detrás. */
 export function duracionDeEra(x: { orden: number; plazoSemanas: number; minimoSemanas?: number }, ultima: number): string {
   if (x.orden >= ultima) return 'la última Era, sin plazo';
@@ -319,7 +319,7 @@ export function estadoDe(G: Grafo, E: EstadoArbol, id: string): EstadoCarta {
   return 'bloqueada';
 }
 
-export function estadoDesdeProyeccion(p: ProyeccionJugador): EstadoArbol | null {
+function estadoDesdeProyeccion(p: ProyeccionJugador): EstadoArbol | null {
   const t = p.tecnologia;
   if (!t?.propias) return null;
   return {

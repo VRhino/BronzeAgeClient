@@ -185,7 +185,7 @@ function figuraMontada(tropaId: string, color: number): THREE.Group {
 }
 
 /** El aire del caballo según la velocidad del jinete (m/s): quieto, al trote o al galope (cuando corre o carga). */
-export const TROTE_MIN = 0.3, GALOPE_MIN = 5;
+const TROTE_MIN = 0.3, GALOPE_MIN = 5;
 export const aireDe = (velocidad: number): 'quieto' | 'trote' | 'galope' => (velocidad < TROTE_MIN ? 'quieto' : velocidad < GALOPE_MIN ? 'trote' : 'galope');
 
 /** Cada aire: metros por ciclo de las patas, cuánto giran (rad) y lo que sube el lomo (m). Al galope, las patas de cada par juntas y el salto

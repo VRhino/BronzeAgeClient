@@ -6,7 +6,7 @@ import type { Edificio, EscenaPueblo, RectanguloLocal } from '../tiposDominio';
 import { ciudadEnVista, type CiudadEnVista, type OpcionesCiudad } from './estado';
 
 /** El estilo más alto de un pueblo: las casas de un pueblo no pasan del adobe (Víctor, 2026-11-02, propuesta). */
-export const ESTILO_MAXIMO_DE_PUEBLO = 3;
+const ESTILO_MAXIMO_DE_PUEBLO = 3;
 
 /** El pueblo que se dibuja, o `null` sin planta. */
 export function puebloEnVista(e: EscenaPueblo, o: OpcionesCiudad): CiudadEnVista | null {

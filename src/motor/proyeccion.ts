@@ -32,7 +32,7 @@ const cantidades = (c: Cantidades | undefined): Record<string, number> =>
 const opcional = <T>(v: T | undefined | null): T | undefined => (v === undefined || v === null || v === '' ? undefined : v);
 
 /** El valor de un ritmo en el instante de mundo `ahora` (ms del contrato), en unidades. En escalones no se interpola. */
-export function valorDeRitmo(r: Ritmo | undefined, ahora: number): number {
+function valorDeRitmo(r: Ritmo | undefined, ahora: number): number {
   if (!r) return 0;
   let v = Number(r.valorEnT0);
   if (!r.enEscalones) v += (Number(r.porMinuto) * (ahora - Number(r.t0Ms))) / 60_000;
@@ -43,7 +43,7 @@ export function valorDeRitmo(r: Ritmo | undefined, ahora: number): number {
 
 /** Dónde está quien sigue un plan en `ahora` (ms del contrato), y lo que le queda de ruta: empieza en la posición de ahora (como la `ruta` del
  * backend TypeScript), así que en marcha tiene siempre dos puntos o más, también en el último tramo. */
-export function evaluarPlan(plan: pb.Ejercito['plan'], posicion: Punto | undefined, ahora: number): { posicion: d.Point; ruta: d.Point[] } {
+function evaluarPlan(plan: pb.Ejercito['plan'], posicion: Punto | undefined, ahora: number): { posicion: d.Point; ruta: d.Point[] } {
   const v = plan?.vertices ?? [];
   if (v.length === 0) return { posicion: punto(posicion), ruta: [] };
   const t = (i: number) => Number(v[i]!.enMs);

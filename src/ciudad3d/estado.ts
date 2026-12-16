@@ -143,7 +143,7 @@ export interface EpocaDePlaza {
 }
 
 /** La parte de la ciudad que ya luce la Era nueva con cada grado: los primeros atisbos, más cambiada y del todo. */
-export const PARTE_POR_GRADO = [0, 0.2, 0.6, 1] as const;
+const PARTE_POR_GRADO = [0, 0.2, 0.6, 1] as const;
 
 /**
  * La época de un edificio. Cada uno tiene su turno fijo (de su id; los públicos, el primero: lo nuevo empieza por ellos): luce la Era de la plaza

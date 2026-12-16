@@ -1,7 +1,7 @@
 import { colorHex } from './sigilo/sigilo';
 import type { Sigilo } from './tiposDominio';
 
-export const FACCION_COLORES = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#d35400', '#16a085'];
+const FACCION_COLORES = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#d35400', '#16a085'];
 
 /** Nombre y glifo legibles por recurso — presentación pura, copia de `cliente/`. */
 export const RECURSO_NOMBRE: Record<string, string> = {
@@ -134,7 +134,7 @@ export const RECURSO_COLOR: Record<string, string> = {
 /** Las materias raras: se marcan en morado allí donde salen (almacén, mercado, recetas). */
 export const RECURSOS_RAROS: ReadonlySet<string> = new Set(['alumbre', 'cobreArsenical', 'casiteritaPura', 'hierroMeteorico', 'pielDeToro']);
 
-export const BIOMA_COLOR: Record<string, string> = {
+const BIOMA_COLOR: Record<string, string> = {
   agua: '#3a6ea5',
   costa: '#c9b98a',
   estepa: '#b0a15a',

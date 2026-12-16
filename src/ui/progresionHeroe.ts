@@ -27,7 +27,7 @@ export function progresoDeNivel(h: Pick<HeroeProyectado, 'nivel' | 'experienciaH
 }
 
 /** ¿Da algo todavía subir de nivel? (hasta el tope: un punto de atributo y Liderazgo). */
-export function nivelQueDaAlgo(nivel: number, alCargar?: () => void): boolean {
+function nivelQueDaAlgo(nivel: number, alCargar?: () => void): boolean {
   const tope = bloqueDeDatos<ProgresionHeroe>('PROGRESION_HEROE', alCargar)?.nivelDeTope;
   return tope === undefined || nivel <= tope;
 }

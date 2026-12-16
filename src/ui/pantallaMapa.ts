@@ -11,7 +11,7 @@ import { fijarEscalaDeAgarre } from './agarre';
 import { acotar, aMundo, arrastrar, desdeElCentro, escalaDeVision, escalaMinima, origen, pxDeLienzo, zoomHacia, type Camara } from './geometriaVista';
 
 /** Radio de visión de un héroe solo (`VISION.jugadorSolo`) hasta que lleguen los datos de juego del servidor. */
-export const RADIO_VISION_POR_DEFECTO = 15;
+const RADIO_VISION_POR_DEFECTO = 15;
 
 export interface ControlMapa {
   /** +1 acerca, -1 aleja (botones +/−); el zoom con rueda va por su cuenta. */

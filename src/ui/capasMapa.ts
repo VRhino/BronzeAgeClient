@@ -26,7 +26,7 @@ export function cultivoVisible(cultivos: readonly Cultivo[]): Cultivo {
 }
 
 /** Las casillas de fertilidad, una por cultivo visible; marcada la del cultivo que se pinta si la capa está puesta. */
-export function htmlCasillasDeFertilidad(cultivos: readonly Cultivo[]): string {
+function htmlCasillasDeFertilidad(cultivos: readonly Cultivo[]): string {
   const puesta = capasDelMapa().fertilidad, visible = cultivoVisible(cultivos);
   return cultivos.map((x) => `<label class="mapa-capas-fila"><input type="checkbox" data-capa-fertilidad="${x}"${puesta && x === visible ? ' checked' : ''}><span><span class="mapa-capas-fila-icono" aria-hidden="true">${RECURSO_ICONO[NOMBRE_DE_CULTIVO[x].da] ?? '🌾'}</span>Fertilidad ${NOMBRE_DE_CULTIVO[x].de}</span></label>`).join('');
 }

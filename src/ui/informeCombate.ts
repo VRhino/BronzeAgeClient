@@ -20,8 +20,8 @@ import { iconoMini } from './iconosTropa';
 import { tropaConColor } from './tropaConColor';
 import { nombreDeBatalla } from './panelBatalla';
 
-export interface BajaDeEscuadra { escuadronId: string; tropaId: string; antes: number; despues: number }
-export interface LadoDelInforme {
+interface BajaDeEscuadra { escuadronId: string; tropaId: string; antes: number; despues: number }
+interface LadoDelInforme {
   poder: number;
   heroesIds: string[];
   bajas: BajaDeEscuadra[];
@@ -183,7 +183,7 @@ function nombreDeFaccion(p: ProyeccionJugador | null | undefined, id: unknown): 
 }
 
 /** El informe de un combate entre jugadores, con lo que manda el motor (planos, en milésimas y sin bajas por escuadra); `null` si no es tuyo. */
-export function informeEntreJugadores(e: EventoDominio, heroeId: string, p?: ProyeccionJugador | null): InformeDeCombate | null {
+function informeEntreJugadores(e: EventoDominio, heroeId: string, p?: ProyeccionJugador | null): InformeDeCombate | null {
   const d = (e.payload ?? {}) as Record<string, unknown>;
   const num = (k: string): number => Number(d[k] ?? 0);
   const mil = (k: string): number => num(k) / 1000;

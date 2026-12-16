@@ -8,7 +8,7 @@ import { ahora, miles } from './juegoVisual';
 import { poblacionDePlaza } from './panelCentro';
 
 /** Las tres clases, en el orden del motor. */
-export const CLASES_POB = [
+const CLASES_POB = [
   { id: 'pesants', icono: '🌾', nombre: 'Pesants' },
   { id: 'artesanos', icono: '⚒️', nombre: 'Artesanos' },
   { id: 'nobleza', icono: '👑', nombre: 'Nobleza' },

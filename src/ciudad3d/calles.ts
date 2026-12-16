@@ -40,7 +40,7 @@ export const girarLados = (lados: number, k: number): number => {
 };
 
 /** La forma y el giro que dan esos lados. */
-export function formaDe(lados: number): { forma: FormaDeCalle; giro: number } {
+function formaDe(lados: number): { forma: FormaDeCalle; giro: number } {
   for (const forma of ['x', 't', 'esquina', 'recta', 'final', 'suelta'] as const) {
     for (let giro = 0; giro < 4; giro++) if (girarLados(FORMA_BASE[forma], giro) === lados) return { forma, giro };
   }

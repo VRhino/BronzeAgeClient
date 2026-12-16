@@ -14,7 +14,7 @@ export interface EncuadreMinimapa {
 }
 
 /** El encuadre del 2D de la plaza (`proyeccionAsentamiento`): centrado en el origen, el disco urbano al 92 % del lienzo. */
-export function encuadreDePlaza(trazado: TrazadoAsentamiento | undefined): EncuadreMinimapa {
+function encuadreDePlaza(trazado: TrazadoAsentamiento | undefined): EncuadreMinimapa {
   const { escala } = proyeccionAsentamiento(1, trazado);
   return { x0: -0.5 / escala, y0: -0.5 / escala, lado: 1 / escala };
 }

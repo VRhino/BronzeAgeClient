@@ -2145,8 +2145,6 @@ kbd {
   border-radius: 3px;
   box-shadow: var(--placa-sutil);
 }
-.asent-tabs-ancho { flex-wrap: wrap; }
-.asent-tabs-ancho .asent-tab { flex: 1 1 30%; }
 
 /* Ficha del campamento de bandidos: nivel y plano. */
 .bandidos-nivel { display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--text-secondary); }

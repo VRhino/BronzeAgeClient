@@ -17,8 +17,8 @@ import { aLaPuerta } from './puerta';
 type Escapar = (valor: string) => string;
 type Punto = { x: number; y: number };
 
-export type PasoCamino = 'faccion' | 'botin' | 'aportar' | 'comprar' | 'llevar' | 'fundar';
-export const PASOS: readonly PasoCamino[] = ['faccion', 'botin', 'aportar', 'comprar', 'llevar', 'fundar'];
+type PasoCamino = 'faccion' | 'botin' | 'aportar' | 'comprar' | 'llevar' | 'fundar';
+const PASOS: readonly PasoCamino[] = ['faccion', 'botin', 'aportar', 'comprar', 'llevar', 'fundar'];
 const TITULO: Record<PasoCamino, string> = {
   faccion: 'Únete a una Facción',
   botin: 'Consigue materiales',
@@ -52,7 +52,7 @@ const distancia = (a: Punto, b: Punto): number => Math.hypot(a.x - b.x, a.y - b.
 const nombre = (r: string): string => (RECURSO_NOMBRE[r] ?? r).toLowerCase();
 
 /** ¿Tiene tu Facción alguna plaza a la vista o en memoria? Con una, el camino ya está hecho (como el Fondo del campamento, `pantallaCampamento.ts`). */
-export function faccionConPlaza(p: ProyeccionJugador): boolean {
+function faccionConPlaza(p: ProyeccionJugador): boolean {
   return p.asentamientos.some((a) => a.faccionId === p.faccionId) || [...p.asentamientosAvistados, ...p.asentamientosConocidos].some((a) => a.faccionId === p.faccionId);
 }
 
@@ -182,7 +182,7 @@ function plegar(si: boolean): void {
   try { localStorage.setItem(CLAVE_PLEGADO, si ? '1' : '0'); } catch { /* sin almacenamiento, no se recuerda */ }
 }
 
-export function htmlCamino(paso: Paso, e: Escapar): string {
+function htmlCamino(paso: Paso, e: Escapar): string {
   const n = PASOS.indexOf(paso.id);
   const cerrado = plegado();
   const marcas = PASOS.map((id, i) => `<i class="${i < n ? 'hecho' : i === n ? 'ahora' : ''}" title="${e(TITULO[id])}"></i>`).join('');

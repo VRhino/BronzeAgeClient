@@ -39,7 +39,7 @@ export function grupo(clase: string, titulo: string, piezas: string, extra = '')
 // ---------------------------------------------------------------- qué recursos van en la barra
 
 /** Cuántos recursos caben en la placa del Almacén (Víctor, 2026-11-03). */
-export const MAX_BARRA_ALMACEN = 8;
+const MAX_BARRA_ALMACEN = 8;
 
 /** La barra de Almacén, Estado y Orden va arriba al centro (Víctor, 2026-11-03), junto al blasón y a la izquierda de los botones del jugador,
  * y su alto cambia (en pantallas medianas pasa a dos o tres filas). Se mide y se deja en la raíz (los avisos flotantes cuelgan del body):
@@ -144,7 +144,7 @@ export function faltaVivienda(a: Asentamiento): boolean {
 
 /** Almacén: los recursos de la barra (`recursosDeLaBarra`: los elegidos, también a 0, o los que tiene la plaza) contra su capacidad; casi lleno, en rojo.
  * Un clic en la placa abre la ventana del Almacén (`data-abrir-almacen`), donde se eligen y está la producción. */
-export function htmlAlmacenPie(a: Asentamiento, esc: Escapar): string {
+function htmlAlmacenPie(a: Asentamiento, esc: Escapar): string {
   if (!a.almacen) return '';
   const almacen = a.almacen;
   const lista = recursosDeLaBarra(a);
@@ -222,7 +222,7 @@ function esMovil(): boolean {
 }
 
 /** ¿Se enseña la placa de Estado? Lo que eligió el jugador o, si no ha elegido, sí en escritorio y no en el móvil. */
-export function estadoVisible(): boolean {
+function estadoVisible(): boolean {
   if (estadoMemoria !== undefined) return estadoMemoria;
   try {
     const guardado = localStorage.getItem(CLAVE_ESTADO);
