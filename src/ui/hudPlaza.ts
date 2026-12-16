@@ -203,7 +203,12 @@ export function htmlPoblacionPie(a: Asentamiento, esc: Escapar): string {
       ...(c.meta ? [`El nivel ${pob.nivelMeta} pide ${miles(c.meta)}`] : []),
     ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">${c.icono}</span>${miles(c.tiene)}${flecha}${mas}${barraPob(c.tiene, escalaC, c.sitio, c.meta)}</span>`;
   });
-  return grupo('poblacion', 'Población', `${total}<span class="asent-pie-raya" aria-hidden="true"></span>${clases.join('')}`);
+  // MAQUETA: el empuje de la fundación (Economia_Construccion §3, `empuje_hasta_ms`): lo que le queda, con la barrita vaciándose
+  const queda = a.empujeHastaMs !== undefined ? a.empujeHastaMs - Date.now() : 0;
+  const empuje = queda > 0 ? `<span class="asent-recurso pob-pieza pob-empuje" data-nombre="Empuje de la fundación" data-detalle="${[
+    'Los pesants crecen ×2,5 y los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(queda)}.`,
+  ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">🌱</span>×2,5 · ${textoEnTiempoReal(queda)}<span class="asent-recurso-barra" style="--llenado:${Math.min(100, (queda / 86_400_000) * 100).toFixed(1)}%"></span></span>` : '';
+  return grupo('poblacion', 'Población', `${total}${empuje}<span class="asent-pie-raya" aria-hidden="true"></span>${clases.join('')}`);
 }
 
 /** Almacén: los recursos de la barra (`recursosDeLaBarra`: los elegidos, también a 0, o los que tiene la plaza) contra su capacidad; casi lleno, en rojo.

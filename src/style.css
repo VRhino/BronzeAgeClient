@@ -7280,3 +7280,7 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 
 /* MAQUETA · pestañas de la ventana Orden */
 .ord-pestanas { margin: 0 0 10px; }
+
+/* MAQUETA · empuje de la fundación en la barra */
+.pob-empuje { color: #b9e39a; }
+.pob-empuje .asent-recurso-barra::before { background: linear-gradient(90deg, #4f8a35, #9fd08a); box-shadow: 0 0 4px #7fc25a; }
