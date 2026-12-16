@@ -3,6 +3,59 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.270.5] — 2026-12-16 · La tira del grupo se pliega
+
+Novedades:
+- La tira del grupo se puede plegar hacia la izquierda con su lengüeta y volver a sacar; se acuerda de cómo la dejaste.
+- En el móvil la tira del grupo no sale.
+- La tira solo dice dónde está un compañero cuando está en batalla.
+- La ventana del chat ya no oscurece el botón «Salir al mundo» que tiene debajo.
+
+`capaSocial.tiraDelGrupo`: la capa lleva las fichas (`.tira-grupo-fichas`) y la lengüeta (`.tira-grupo-lengueta`), que pone `.plegada`
+(`translate(-100% - 16px)`) y lo guarda en `localStorage` (`bronzeage.tiraGrupo.plegada`). En el móvil (las mismas consultas que el resto del
+cliente: apaisado bajo 520 px o vertical bajo 700 px, con dedo) no se ve. `htmlTiraDelGrupo` deja la plaza y el mapa y pierde `nombreDePlaza`.
+`.chat-tablilla`: el marco de `--placa` con una sombra de 10 px en vez de 55.
+
+## [0.270.4] — 2026-12-16 · El chat y la tira del grupo no tapan las ventanas
+
+Novedades:
+- Con una ventana abierta (Facción, Base personal, Compañía o las del mapa), el chat y la tira del grupo se apartan y vuelven al cerrarla.
+
+Una regla de `estilos/chat.css`: con un `.jugador-panel` o un `.mapa-panel` sin `hidden`, `.chat-raiz` y `.tira-grupo-capa` no se ven (los dos
+están a la izquierda, como esas ventanas). «Susurrar» de Compañía ya cerraba la ventana antes de abrir el chat.
+
+## [0.270.3] — 2026-12-16 · Chat de dentro del campamento y mercenarios en la tira del grupo
+
+Novedades:
+- Dentro de un campamento de mercenarios, un pueblo o una avanzada tienes su propio canal para hablar con los que están ahí, con el nombre del sitio en la pestaña.
+- La tira del grupo enseña, bajo cada héroe y un poco metidos, los mercenarios que lleva, con el escudo de su rango, su nombre y su nivel.
+
+Sobre el contrato del motor 13851fe (nucleo 0.119.0, contrato 0.77.0, servidor 0.12.0; sin partida nueva): el canal de plaza es ya el de cada sitio con
+interior (`Lugar::Dentro`), y `MiembroGrupo.mercenarios` trae el Séquito de cada miembro. `ContextoChat.dentro` da el nombre de la pestaña fuera de
+una plaza; `social.ts` lee los mercenarios; `htmlTiraDelGrupo` los pinta (`.compania-merc`). `insigniaDeRango` pasa de `mercenarios.ts` a
+`juegoVisual.ts`: `mercenarios.ts` tira de `apiCliente` y no se carga en las pruebas de la tira. Pruebas en `chatLogica`, `social` y `compania`.
+
+## [0.270.2] — 2026-12-16 · Chat en batalla, en el campamento y la tira del grupo
+
+Novedades:
+- En batalla el chat empieza cerrado: Intro lo abre y mientras escribes las teclas no mueven la batalla; con Intro se envía, se cierra y vuelves a mandar con el teclado.
+- «Quitar selección» en batalla pasa de Intro a Retroceso (se puede cambiar en el panel de teclas).
+- La tira del grupo te enseña también a ti, junto a tus compañeros.
+
+`chat.ts`: en batalla (`lugar === 'batalla'`) arranca cerrado, Intro lo abre también con el foco en un botón, e Intro envía y cierra (si el
+envío falla se queda abierto con el aviso); `cerrar` suelta el foco de cualquier cosa del chat. `batalla/vista.ts` no atiende teclas que vengan de
+`.chat-raiz` ni Intro (salvo con el panel de teclas). `batalla/teclas.ts`: `quitar` de fábrica en `Backspace`; Intro y NumpadEnter reservadas, y una
+tabla guardada con una reservada vuelve a la de fábrica en esa acción. `htmlTiraDelGrupo` pierde `yoId`. Pruebas en `batallaTeclas` y `compania`.
+
+## [0.270.1] — 2026-12-16 · Compañía y chat con una cuenta recién creada
+
+Novedades:
+- Al entrar por primera vez con una cuenta nueva, la ventana Compañía salía vacía y el chat no aparecía hasta volver a entrar. Arreglado.
+
+La Bienvenida de una cuenta sin héroe llega sin `heroe_id`; el héroe que se crea en esa sesión solo está en su ámbito `HEROE`. `proyectar` ya lo
+buscaba allí, pero `datosSociales` (y `salirDelMundo`) solo miraban la Bienvenida: sin datos sociales no se montaba el chat y Compañía salía vacía
+(y al cerrar sesión no se mandaba `cerrar_sesion`). Los tres usan ahora `heroePropioId` (motor/proyeccion.ts). Prueba en `social.test.ts`.
+
 ## [0.270.0] — 2026-12-16 · Grupos, amigos y chat
 
 Novedades:

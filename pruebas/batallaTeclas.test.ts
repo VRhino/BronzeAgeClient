@@ -11,7 +11,7 @@ const ok = (r: ReturnType<typeof asignar>): Tabla => ('tabla' in r ? r.tabla : (
 test('las teclas de fábrica no se repiten (Ctrl+A y A son distintas) y son las de siempre', () => {
   const t = POR_DEFECTO(), claves = ACCIONES.map((a) => `${a.ctrl ? '^' : ''}${t[a.id]}`);
   expect(new Set(claves).size).toBe(ACCIONES.length);
-  expect([t.camAdelante, t.alto, t.retirada, t.carrera, t.formacion1, t.formacion6, t.lineas, t.mapa, t.ociosa, t.quitar, t.grupo1, t.grupo9]).toEqual(['KeyW', 'KeyH', 'KeyR', 'KeyC', 'F1', 'F6', 'Space', 'Tab', 'Period', 'Enter', 'Digit1', 'Digit9']);
+  expect([t.camAdelante, t.alto, t.retirada, t.carrera, t.formacion1, t.formacion6, t.lineas, t.mapa, t.ociosa, t.quitar, t.grupo1, t.grupo9]).toEqual(['KeyW', 'KeyH', 'KeyR', 'KeyC', 'F1', 'F6', 'Space', 'Tab', 'Period', 'Backspace', 'Digit1', 'Digit9']);
 });
 
 test('qué acción es cada pulsación: por la tecla física; Ctrl+A elige todo, la A sola es cámara; con Ctrl o Alt (del navegador) no hay acción', () => {
@@ -50,6 +50,9 @@ test('las teclas guardadas: se leen sobre las de fábrica; si no se leen o repit
   expect(cargarTeclas(guardada({ alto: 7, todas: 'KeyB' }))).toEqual(POR_DEFECTO());
   // dos acciones con la misma tecla: de fábrica entera
   expect(cargarTeclas(guardada({ alto: 'KeyR' }))).toEqual(POR_DEFECTO());
+  // Intro es del chat: una tabla guardada con Intro en «Quitar selección» (la de fábrica de antes) vuelve a la de fábrica en esa acción, y no se puede dar
+  expect(cargarTeclas(guardada({ ...POR_DEFECTO(), quitar: 'Enter', alto: 'KeyJ' }))).toEqual({ ...POR_DEFECTO(), alto: 'KeyJ' });
+  expect(asignar(POR_DEFECTO(), 'alto', 'Enter')).toEqual({ error: 'Intro no se puede usar: tiene otro uso.' });
   // lo que guarda el panel (la tabla entera) vuelve igual
   const t = ok(asignar(POR_DEFECTO(), 'carrera', 'KeyB'));
   expect(cargarTeclas(JSON.stringify(t))).toEqual(t);

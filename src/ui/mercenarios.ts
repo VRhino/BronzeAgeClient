@@ -8,6 +8,7 @@
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, CampamentoMercenarios, Convocatoria, ContratoMercenario, EventoDominio, FichaMercenario, ObjetivoMercenario, OfertaMercenario, Point, SlotEquipo } from '../tiposDominio';
 import { agarre } from './agarre';
+import { insigniaDeRango } from './juegoVisual';
 import { ayuda } from './ayuda';
 import { fuentesDeContrato, type FuenteDeContrato, type PagarContratoCon } from './columnaQuePaga';
 import { confirmar } from './dialogo';
@@ -62,14 +63,7 @@ const oro = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(
 const nombreTropa = (id: string): string => id.replace(/_/g, ' ');
 const dias = (d: number): string => `${d} día${d === 1 ? '' : 's'}`;
 
-// ── insignias y ficha ──
-
-/** La insignia del rango: un escudo con tantos galones como su rango (1 a 5), del bronce al oro. */
-export function insigniaDeRango(rango: number, lado = 26): string {
-  const color = rango >= 5 ? '#f1dcae' : rango >= 4 ? '#d8b878' : rango >= 3 ? '#c9a15e' : rango >= 2 ? '#a9793f' : '#8a6a45';
-  const galones = Array.from({ length: Math.max(1, Math.min(5, rango)) }, (_, i) => `<path d="M7 ${18.5 - i * 2.8} l5 -2.4 l5 2.4" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/>`).join('');
-  return `<svg class="merc-insignia" width="${lado}" height="${lado}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L21 5 V12 C21 17 17 20.5 12 22 C7 20.5 3 17 3 12 V5 Z" fill="#14100c" stroke="${color}" stroke-width="1.4"/>${galones}</svg>`;
-}
+// ── insignias y ficha (la del rango, `insigniaDeRango`, está en juegoVisual.ts: la usa también la tira del grupo) ──
 
 function medallaHtml(m: FichaMercenario['medallas'][number], e: Escapar, entera: boolean): string {
   const x = MEDALLA[m.id] ?? { nombre: m.id, icono: '★', como: '' };

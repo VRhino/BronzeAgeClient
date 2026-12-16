@@ -4,7 +4,8 @@ import { CanalChat } from '../contrato/gen/bronzeage/v1/session_pb';
 import type { EventoChat } from '../contrato/sesion';
 
 export type Lugar = 'mapa' | 'plaza' | 'batalla';
-export interface ContextoChat { lugar: Lugar; tieneFaccion: boolean; enGrupo: boolean }
+/** `dentro`: cómo se llama la pestaña del canal de dentro donde no es una plaza (el campamento, el pueblo o la avanzada tienen el suyo, como en el motor). */
+export interface ContextoChat { lugar: Lugar; tieneFaccion: boolean; enGrupo: boolean; dentro?: string }
 
 /** Una pestaña: `clave` es el canal, o `privado:<id>` para cada conversación. */
 export interface PestanaChat { clave: string; canal: CanalChat; nombre: string; color: string; interlocutorId?: string }
@@ -26,14 +27,14 @@ const CANALES: Record<number, { nombre: string; color: string; clave: string }> 
 export const claveDeCanal = (canal: CanalChat, interlocutorId = ''): string =>
   canal === CanalChat.CANAL_PRIVADO ? `privado:${interlocutorId}` : (CANALES[canal]?.clave ?? String(canal));
 
-/** Las pestañas que se pueden usar ahora: región en el mapa, plaza dentro de una plaza, batalla y bando combatiendo; facción y grupo si los hay; un privado por conversación. */
+/** Las pestañas que se pueden usar ahora: región en el mapa, la de dentro en una plaza, un campamento, un pueblo o una avanzada, batalla y bando combatiendo; facción y grupo si los hay; un privado por conversación. */
 export function canalesDisponibles(ctx: ContextoChat, privados: { id: string; nombre: string }[] = []): PestanaChat[] {
   const lista: CanalChat[] = [
     ...(ctx.lugar === 'mapa' ? [CanalChat.CANAL_REGION] : ctx.lugar === 'plaza' ? [CanalChat.CANAL_PLAZA] : [CanalChat.CANAL_BATALLA, CanalChat.CANAL_BANDO]),
     ...(ctx.tieneFaccion ? [CanalChat.CANAL_FACCION] : []),
     ...(ctx.enGrupo ? [CanalChat.CANAL_GRUPO] : []),
   ];
-  const pestana = (canal: CanalChat): PestanaChat => ({ clave: claveDeCanal(canal), canal, nombre: CANALES[canal]!.nombre, color: CANALES[canal]!.color });
+  const pestana = (canal: CanalChat): PestanaChat => ({ clave: claveDeCanal(canal), canal, nombre: (canal === CanalChat.CANAL_PLAZA && ctx.dentro) || CANALES[canal]!.nombre, color: CANALES[canal]!.color });
   return [
     ...lista.map(pestana),
     ...privados.map((p) => ({ ...pestana(CanalChat.CANAL_PRIVADO), clave: claveDeCanal(CanalChat.CANAL_PRIVADO, p.id), nombre: p.nombre, interlocutorId: p.id })),

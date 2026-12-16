@@ -136,15 +136,21 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   ratón encima no se repintan.
 - **Chat** (`.chat-raiz`, `ui/chat.ts`; lógica sin DOM en `ui/chatLogica.ts`; estilos en `src/estilos/chat.css`; Víctor, 2026-12-16): uno solo para todas las pantallas
   (mundo, plaza, campamento, pueblo y batalla), abajo a la izquierda, montado por `ui/capaSocial.ts`. **Cerrado es solo un botón** (`.chat-boton`, un bocadillo de 42 px)
-  con un sello rojo (`.chat-sello`) de mensajes sin leer; se abre con él o con Intro y se cierra con ✕ o Esc, y bajo ~820 px (móvil apaisado) arranca cerrado. Abierto es una
+  con un sello rojo (`.chat-sello`) de mensajes sin leer; se abre con él o con Intro y se cierra con ✕ o Esc, y bajo ~820 px (móvil apaisado) arranca cerrado. **En batalla** arranca cerrado: Intro lo abre
+  y deja todas las teclas a la escritura (la batalla, `vista.ts`, no atiende nada que venga del chat ni Intro, que ya no es «Quitar selección»: ahora Retroceso), e Intro
+  envía y lo cierra, devolviendo las teclas a la batalla. Abierto es una
   tablilla (`.chat-tablilla`, 420 px) con pestañas por canal, el registro, una entrada de una línea de hasta 200 letras y las lentejas de la ráfaga (`.chat-rafaga`: cinco, y una sola en la región; las
-  dibuja el cubo de `chatLogica.ts` pero manda el servidor). Las pestañas son los canales que tienes ahora: Región en el mapa, Plaza dentro de un sitio, Batalla y Bando combatiendo,
+  dibuja el cubo de `chatLogica.ts` pero manda el servidor). Las pestañas son los canales que tienes ahora: Región en el mapa, la de dentro en una plaza (Plaza), un campamento de mercenarios (Campamento), un pueblo (Pueblo) o una avanzada (Avanzada), cada sitio con su canal, Batalla y Bando combatiendo,
   Facción si tienes una, Grupo si estás en uno, y una por cada privado abierto. **Cada canal tiene su color**, en la pestaña y en el nombre de quien habla (región arena, plaza
   terracota, Facción oro, grupo verde, privado violeta, batalla rojo, bando azul). Un clic en un nombre abre el menú (Susurrar, Invitar al grupo, Pedir entrar en su grupo, Pedir /
   Quitar amistad y Bloquear, que pide un segundo clic) y Mayús+clic, la tarjeta del héroe (nivel y Facción, `pedirFichaDeHeroe`). Los bloqueados no se ven en ningún canal. El historial (100
   mensajes por canal) se guarda en el navegador por héroe y se borra al cerrar sesión (`borrarHistorialDeChat`).
+- **Con una ventana abierta** (`.jugador-panel` o `.mapa-panel` sin `hidden`, a la izquierda como ellos) el chat y la tira del grupo no se ven, y vuelven
+  al cerrarla (Víctor, 2026-12-16; regla en `estilos/chat.css`).
 - **Tira del grupo** (`.tira-grupo-capa` > `.compania-tira`, `htmlTiraDelGrupo`): **solo se ve si estás en un grupo**. A la izquierda, a media altura, una ficha (`.compania-ficha`) por cada
-  compañero (no tú): escudo de nivel, nombre con la corona del líder, dónde está (en batalla, en una plaza o en el mapa) y una lámpara que se pone roja si combate.
+  integrante, tú incluido (Víctor, 2026-12-16): escudo de nivel, nombre con la corona del líder, «⚔ En batalla» solo si combate (ni plaza ni mapa) y una lámpara que se pone roja si combate; debajo, sangrados (`.compania-merc`), los mercenarios que manda,
+  con el escudo de su rango (`insigniaDeRango`), su nombre y su nivel. Una lengüeta (`.tira-grupo-lengueta`) la pliega fuera de la pantalla hacia la izquierda
+  y la vuelve a sacar (se recuerda en el navegador); en el móvil no sale.
 - **Ventana Compañía** (`ui/compania.ts`: `htmlCompania`, `cablearCompania`; `src/estilos/compania.css`): la abre el botón «Compañía» de la barra del jugador (`ui/barraJugador.ts`, entre
   Misiones y Avisos), con una insignia (`.compania-badge`) con lo que espera respuesta: invitaciones, solicitudes de entrada al grupo (las del líder) y peticiones de amistad (`pendientesDeCompania`).
   Sale dentro de `.jugador-panel`, centrada como el diario de Misiones, con tres pestañas (`.faccion-pestana`; un punto de color en cada una: Grupo azul si estás en uno, Amigos verde si hay alguno

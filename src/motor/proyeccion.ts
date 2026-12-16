@@ -783,9 +783,13 @@ function sinHeroe(c: Contexto): PartidaSinHeroe {
 /** La última ficha completa de la Facción propia que se vio (ver `proyectar`). */
 let ultimaFaccionPropia: pb.Faccion | undefined;
 
+/** El héroe propio: el de la Bienvenida o, si la cuenta lo acaba de crear en esta sesión (la Bienvenida llegó sin él), el del ámbito `HEROE`. */
+export const heroePropioId = (bienvenida: Bienvenida | undefined, a: Almacen): string | undefined =>
+  bienvenida?.heroeId ?? [...a.ambitos.keys()].find((k) => k.startsWith('HEROE:'))?.slice('HEROE:'.length);
+
 export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
   const { almacen: a, ahora } = c;
-  const heroeId = c.bienvenida.heroeId ?? [...a.ambitos.keys()].find((k) => k.startsWith('HEROE:'))?.slice('HEROE:'.length);
+  const heroeId = heroePropioId(c.bienvenida, a);
   const ambitoHeroe = heroeId ? a.ambitos.get(`HEROE:${heroeId}`) : undefined;
   if (!heroeId || !ambitoHeroe) return sinHeroe(c);
 
