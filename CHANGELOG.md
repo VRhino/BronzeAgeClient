@@ -6,11 +6,11 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.269.15] — 2026-12-16 · La barra de arriba de la plaza, más recogida
 
 Novedades:
-- La barra del Orden de arriba de la plaza ocupa la mitad de ancho: sigue enseñando lo mismo (el color de cada tramo, hacia dónde va el orden, la cifra, el fuego, el sol y el olivo), solo que más recogida.
+- La barra del Orden de arriba de la plaza es más corta (un 20 % menos): sigue enseñando lo mismo (el color de cada tramo, hacia dónde va el orden, la cifra, el fuego, el sol y el olivo), solo que más recogida.
 - La barra de arriba de la plaza deja la mitad de hueco entre lo que enseña y en sus bordes, así cabe más.
 
 Técnico:
-- `PEQUENA` de `src/ui/ordenPublico.ts` redibujada a 170 × 28 (antes 340 × 28): mismas 5 placas por lado, emblemas a 22-24 px, greca y remaches a escala. `.ord-pista` a 170 px y fuera la regla de móvil apaisado (200 px), que ahora la agrandaría.
+- `PEQUENA` de `src/ui/ordenPublico.ts` redibujada a 272 × 28 (antes 340 × 28): mismas 5 placas por lado, mismos emblemas, greca y remaches a escala. `.ord-pista` a 272 px; en móvil apaisado sigue a 200 px.
 - `hudBronce.css`: rellenos y separaciones de la barra a la mitad (barra 7×6 → 4×3 px, placas 12 → 6 px por lado, piezas 8 → 4 px de hueco y 6 → 3 px de relleno lateral).
 
 ## [0.269.14] — 2026-12-16 · Batallas: las tropas de distancia vuelven a pegar menos en la mesa

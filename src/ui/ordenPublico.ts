@@ -88,11 +88,11 @@ interface Tira {
   /** La grande lleva rayitas en los umbrales de los tramos y tinta cada placa vacía con el color de su tramo. */
   umbrales: boolean;
 }
-// la pequeña mide la mitad de largo que antes (340 → 170, Víctor 2026-12-16) con el mismo alto: las mismas placas, emblemas y raya, más apretados
+// la pequeña mide 0,8 del largo de antes (340 → 272, Víctor 2026-12-16) con el mismo alto: las mismas placas, emblemas y raya, más apretados
 const PEQUENA: Tira = {
-  prefijo: 'p', ancho: 170, alto: 28, k: 0.48, ceroIzq: 71, ceroDer: 99, puntos: 20, paso: 9.6, w: 8.6, y: 7, h: 14, rx: 1, remache: 1.9, radio: 0.9,
-  grecaPaso: 5.5, grecaN: 9, grecaIzq: 23, grecaDer: 99, largo: 4, caida: 2.6, yArriba: 2.5, yAbajo: 25.5, grosor: 0.8,
-  fuego: [0, 3, 22 / 24], sol: [73, 2, 1], olivo: [148, 3, 22 / 24], raya: { y1: 1, y2: 27, grosor: 1.6, trazo: '3 2' }, umbrales: false,
+  prefijo: 'p', ancho: 272, alto: 28, k: 0.94, ceroIzq: 121, ceroDer: 151, puntos: 20, paso: 18.8, w: 17.2, y: 7, h: 14, rx: 1, remache: 2.3, radio: 1.2,
+  grecaPaso: 6.3, grecaN: 15, grecaIzq: 27, grecaDer: 151, largo: 5, caida: 3, yArriba: 2, yAbajo: 26, grosor: 0.9,
+  fuego: [1, 2, 1], sol: [123, 1, 26 / 24], olivo: [246, 1, 26 / 24], raya: { y1: 1, y2: 27, grosor: 2, trazo: '3 2' }, umbrales: false,
 };
 const GRANDE: Tira = {
   prefijo: 'g', ancho: 1040, alto: 64, k: 4.32, ceroIzq: 490, ceroDer: 550, puntos: 10, paso: 43.2, w: 40.2, y: 14, h: 26, rx: 1.5, remache: 3.5, radio: 1.9,
