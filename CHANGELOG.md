@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.17] — 2026-12-16 · Batallas: una pantalla aparte, con pantalla de carga
+
+Novedades:
+- Al entrar en una batalla sale una pantalla de carga con un consejo, en vez de quedarse en negro mientras se prepara el campo.
+- Mientras dura la batalla, el mundo se cierra del todo para que la batalla vaya más suelta; al salir vuelve con su pantalla de carga.
+
+`abrirLaBatalla` (main.ts) desmonta la pantalla del mundo (`desmontarPantalla`, lo de antes de `montar`: 3D, bucle de dibujo, sondeo de 3 s) y
+marca `enBatalla`: mientras, `enrutar` no monta nada y los avisos del servidor no piden la proyección. Al salir, `enrutar` monta la pantalla que
+toque con su carga y se pide la proyección. La carga de entrada se cierra con `Opciones.alListo` de `vista.ts` (primer campo pintado). La regla
+de style.css que oculta el body en batalla deja ver `.pantalla-carga`.
+
+De paso: `MarcasEnSuelo.destruir` (mundo3d/marcas.ts) lanzaba al vaciar su grupo de selección (un grupo sin geometría) y cortaba el resto de
+`VistaMundo3D.destruir`: el terreno, el paisaje, los árboles, la niebla y el cielo del mundo no se liberaban al salir de él (a la plaza, al
+campamento o, ahora, a la batalla). Prueba en `mundo3d.test.ts`.
+
 ## [0.269.16] — 2026-12-16 · Batallas: fuera las ayudas de pruebas
 
 Novedades:
