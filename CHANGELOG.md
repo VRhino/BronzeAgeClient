@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.14] — 2026-12-16 · Batallas: las tropas de distancia vuelven a pegar menos en la mesa
+
+Novedades:
+- Honderos, arqueros, jabalineros y el resto de tropas de distancia hacen un 40 % menos de daño, como ya hace el servidor del juego.
+
+Los datos de muestra de la mesa (`pruebas/plaza/datos.json`), regenerados en la 0.269.10 desde el motor de antes del #102, vuelven a llevar
+el `dano` ×0,6 de las 11 tropas con `municion` y `VERSION_CATALOGO_TROPAS` 4 (motor 1d80f71, militar 0.24.0).
+
 ## [0.269.13] — 2026-12-16 · El Tesoro, el gran tholos
 
 Novedades:
