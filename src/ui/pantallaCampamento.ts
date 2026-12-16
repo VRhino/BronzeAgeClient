@@ -4,7 +4,8 @@
 // tal cual en `#camp-error`. Los menús del jugador (héroe, escuadras, Facción) están en la barra superior (`barraJugador.ts`).
 import { ayuda } from './ayuda';
 import { chipLiderazgo } from './liderazgo';
-import { costoDeRefundacion, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, costoDeRefundacion, tropasReclutables, type ProyeccionJugador } from '../apiCliente';
+import { comoReponer } from './basePersonal';
 import { datosDeReclutamiento, grafoDe, htmlArbolDeLugar, montarArbolReclutamiento, nombreEdificio, ultimoDibujo, type EstadoPlaza, type EstadoTropa, type LugarDeReclutamiento } from './arbolReclutamiento';
 import { eraOrd, ultimaEraVisible, type DatosArbol } from './arbolTecnologias';
 import { iconoDeParte } from './hudInterior';
@@ -135,6 +136,7 @@ function lugarCampamento(D: DatosArbol, p: ProyeccionJugador, c: CampamentoMerce
   for (const s of p.heroe.escuadrones) escuadras[s.tropaId] = s.cantidad;
   const E: EstadoPlaza = { adoptadas, aparecidas: t?.propias?.aparecidas ?? [], eraMundo: t?.era ?? '', niveles: {}, escuadras };
   const oferta = new Map((p.mercadoCampamento?.reclutamiento?.tropas ?? []).map((o) => [o.tropaId, o]));
+  const precioLeva = bloqueDeDatos<{ oroPorSoldadoDeLeva?: number }>('MERCENARIOS')?.oroPorSoldadoDeLeva ?? 0;
   const eraDe = (id: string): number => G.nodos.get(id)?.era ?? 1;
   const mundo = t?.era ? eraOrd(D, t.era) : null;
   // Lo que se puede hacer aquí no se esconde detrás de las Eras de tu Facción: la Era de lo que el campamento ya ofrece también se ve.
@@ -156,15 +158,15 @@ function lugarCampamento(D: DatosArbol, p: ProyeccionJugador, c: CampamentoMerce
     estado,
     carta: (id, { EI }) => {
       const tr = G.nodos.get(id)!.d, est = estado(id), o = oferta.get(id);
-      if (est === 'lista') return `Lista · ${oro(o?.precioPorSoldado ?? 1)} por soldado`;
-      if (est === 'tuya') return escuadras[id]! < tr.unidadesPorDefecto ? `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto} · reponer ${oro((o?.precioPorSoldado ?? 1) * (tr.unidadesPorDefecto - escuadras[id]!))}` : `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto}`;
+      if (est === 'lista') return `Lista · ${oro(o?.precioPorSoldado ?? precioLeva)} por soldado`;
+      if (est === 'tuya') return escuadras[id]! < tr.unidadesPorDefecto ? `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto} · reponer ${oro((o?.precioPorSoldado ?? precioLeva) * (tr.unidadesPorDefecto - escuadras[id]!))}` : `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto}`;
       if (est === 'edificio') return `Falta ${EI(tr.edificio, tr.nivelRequerido)} en el campamento`;
       if (est === 'futura') return `Bloqueada: la Era ${['', 'I', 'II', 'III', 'IV', 'V'][eraDe(id)]} aún no empieza`;
       return 'El campamento aún no la ofrece';
     },
     caja: (id, { EI }) => {
       const tr = G.nodos.get(id)!.d, est = estado(id), o = oferta.get(id);
-      if (tr.edificio === 'centroUrbano' && est === 'lista') return `<b>Leva del campamento:</b> cualquier residente la recluta aquí por ${oro(o?.precioPorSoldado ?? 1)} de oro por soldado. Tu héroe nace con las que le caben en su Liderazgo.`;
+      if (tr.edificio === 'centroUrbano' && est === 'lista') return `<b>Leva del campamento:</b> cualquier residente la recluta aquí por ${oro(o?.precioPorSoldado ?? precioLeva)} de oro por soldado. Tu héroe nace con las que le caben en su Liderazgo.`;
       return {
         lista: `<b>Lista para reclutar</b> en este campamento por ${oro(o?.precioPorSoldado ?? 0)} de oro por soldado, con el equipo dentro.`,
         tuya: `<b>Ya tienes su escuadra</b> (${escuadras[id]} de ${tr.unidadesPorDefecto} hombres${escuadras[id]! < tr.unidadesPorDefecto ? ': aquí repones los que faltan, al mismo precio' : ''}). Un héroe tiene una escuadra por tropa.`,
@@ -195,6 +197,8 @@ function accionesCampamento(p: ProyeccionJugador, e: Escapar, id: string): strin
   const mia = p.heroe.escuadrones.find((x) => x.tropaId === id);
   const faltan = mia ? tr.unidadesPorDefecto - mia.cantidad : tr.unidadesPorDefecto;
   if (est === 'tuya' && faltan <= 0) return nota(`Ya tienes una escuadra de ${e(tr.nombre)}, completa.`);
+  // reponer solo en el campamento o en una columna a su puerta (Campamentos_Mercenarios §5.3), nunca de guarnición ni de escolta
+  if (mia && comoReponer(p, mia, tropasReclutables() ?? [])?.tipo !== 'campamento') return nota(`Tu escuadra de ${e(tr.nombre)} se repone aquí cuando está en el campamento o en tu columna a su puerta.`);
   if (est !== 'lista' && est !== 'tuya') return '';
   const oferta = p.mercadoCampamento?.reclutamiento;
   const o = oferta?.tropas.find((x) => x.tropaId === id);

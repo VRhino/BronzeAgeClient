@@ -6,7 +6,8 @@
 type Escapar = (s: string) => string;
 
 export type TipoArista = 'hito' | 'implicita' | 'logro';
-export interface NodoTablero { preds: { de: string; tipo: TipoArista }[]; hijos: string[]; carril: string; col?: number; fila?: number }
+/** `tipo`: el trazo de la línea; sin él, el árbol no dibuja líneas (el de reclutamiento). */
+export interface NodoTablero { preds: { de: string; tipo?: TipoArista }[]; hijos: string[]; carril: string; col?: number; fila?: number }
 
 /** Lo que el montaje necesita del árbol pintado. */
 export interface DibujoTablero {
@@ -270,13 +271,16 @@ export function montarTablero(clave: string, raiz: HTMLElement, ctx: ContextoArb
   s.tablero = tablero;
   s.svg = svg;
   s.resaltado = null;
-  let pendiente = 0;
-  const retrazar = (): void => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(() => trazar(s)); };
-  const ro = new ResizeObserver(retrazar);
-  ro.observe(tablero);
-  tablero.querySelectorAll('.ta-carta').forEach((el) => ro.observe(el));
-  void document.fonts?.ready.then(retrazar);
-  retrazar();
+  // sin líneas (el árbol de reclutamiento) no hay nada que volver a trazar
+  if (svg) {
+    let pendiente = 0;
+    const retrazar = (): void => { cancelAnimationFrame(pendiente); pendiente = requestAnimationFrame(() => trazar(s)); };
+    const ro = new ResizeObserver(retrazar);
+    ro.observe(tablero);
+    tablero.querySelectorAll('.ta-carta').forEach((el) => ro.observe(el));
+    void document.fonts?.ready.then(retrazar);
+    retrazar();
+  }
   tablero.scrollLeft = s.scroll;
   tablero.addEventListener('scroll', () => { s.scroll = tablero.scrollLeft; if (!s.fijado) ocultarTip(); else colocar(s, null, s.fijado); });
 

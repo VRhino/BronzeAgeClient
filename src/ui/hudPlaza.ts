@@ -7,6 +7,7 @@ import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, ObraDeMapa } from '../tiposDominio';
 import { textoEnTiempoReal } from './estadoCliente';
 import { iconoEdificio } from './iconosEdificio';
+import { bloqueDeDatos } from '../apiCliente';
 import { ahora, barraAvance, cuentaAtras, medallonNivel, miles, tonoDe } from './juegoVisual';
 import { avanceDeObra, colaDeObras } from './panelObras';
 import { poblacionDePlaza } from './panelCentro';
@@ -278,7 +279,9 @@ export interface Efecto { icono: string; bueno: boolean; nombre: string; detalle
 export function efectosDePlaza(a: Asentamiento): Efecto[] {
   const t = ahora(), fin = (ms: number | undefined) => (ms ?? 0) - t;
   const ef: Efecto[] = [];
-  if (fin(a.empujeHastaMs) > 0) ef.push({ icono: '🌱', bueno: true, nombre: 'Empuje de la fundación', detalle: ['Los pesants crecen ×2,5.', 'Los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(fin(a.empujeHastaMs))}.`] });
+  const pob = bloqueDeDatos<{ pesants?: { tasaCrecimientoBase?: number }; empujeFundacion?: { tasaCrecimientoPesants?: number } }>('POBLACION');
+  const veces = pob?.empujeFundacion?.tasaCrecimientoPesants && pob.pesants?.tasaCrecimientoBase ? pob.empujeFundacion.tasaCrecimientoPesants / pob.pesants.tasaCrecimientoBase : null;
+  if (fin(a.empujeHastaMs) > 0) ef.push({ icono: '🌱', bueno: true, nombre: 'Empuje de la fundación', detalle: [veces ? `Los pesants crecen ×${veces.toLocaleString('es-ES', { maximumFractionDigits: 1 })}.` : 'Los pesants crecen más deprisa.', 'Los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(fin(a.empujeHastaMs))}.`] });
   if (a.fiesta && fin(a.fiesta.hastaMs) > 0) ef.push({ icono: '🏺', bueno: true, nombre: { banquete: 'Banquete', festival: 'Festival', juegos: 'Juegos' }[a.fiesta.id] ?? 'Fiesta', detalle: ['La gente celebra: sube el orden.', `Acaba en ${textoEnTiempoReal(fin(a.fiesta.hastaMs))}.`] });
   if (fin(a.protegidaHasta) > 0) ef.push({ icono: '🛡️', bueno: true, nombre: 'Plaza protegida', detalle: ['Nadie puede atacarla.', `Le quedan ${textoEnTiempoReal(fin(a.protegidaHasta))}.`] });
   if (fin(a.tesoroSinSaqueoHastaMs) > 0) ef.push({ icono: '🔒', bueno: true, nombre: 'Tesoro a salvo', detalle: ['La saquearon hace poco: su oro no se puede saquear otra vez.', `Le quedan ${textoEnTiempoReal(fin(a.tesoroSinSaqueoHastaMs))}.`] });
@@ -310,8 +313,9 @@ export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
 /** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden).
  * `mas`: placas que solo salen en otra vista (en Facción › Plazas: la población delante, el almacén entero en vez de la elección, obras y
  * guarnición detrás, después del Orden; el Orden en pequeño y sin efectos, que van en el detalle). */
-export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string; orden?: string; sinEfectos?: boolean } = {}): string {
-  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, true) + (mas.sinEfectos ? '' : htmlEfectosPie(a, esc)) + (mas.orden ?? htmlPlacaOrden(a)) + (mas.detras ?? '');
+export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string; orden?: string; fuera?: boolean } = {}): string {
+  // `fuera`: la barra de una plaza vista desde fuera (Facción › Plazas): sin efectos (van en su detalle) y el Estado no se abre
+  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, !mas.fuera) + (mas.fuera ? '' : htmlEfectosPie(a, esc)) + (mas.orden ?? htmlPlacaOrden(a)) + (mas.detras ?? '');
   return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 

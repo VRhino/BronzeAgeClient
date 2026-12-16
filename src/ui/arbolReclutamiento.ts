@@ -13,7 +13,7 @@ import { bloqueDeDatos, oroPorSoldado, type ProyeccionJugador, type TropaRecluta
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
 import { datosDelArbol, requisitos, ultimaEraVisible, cupoEra, eraOrd, erasOrdenadas, duracionDeEra, tecsDeEra, adoptadasEn, BRUTO, type Acc, type DatosArbol } from './arbolTecnologias';
-import { fijarDibujo, htmlTablero, montarTablero, type CartaTablero, type ContextoArbol, type NodoTablero, type TipoArista } from './arbolTablero';
+import { fijarDibujo, htmlTablero, montarTablero, type CartaTablero, type ContextoArbol, type NodoTablero } from './arbolTablero';
 import { iconoEdificio } from './iconosEdificio';
 import { tropaConColor } from './tropaConColor';
 import { iconoRitmo, piezaDeTropa, velocidadDePiezas } from './velocidadColumna';
@@ -30,7 +30,7 @@ export interface NodoTropa extends NodoTablero {
   acc: Acc;
   era: number;
   /** Todas las tropas previas (tras la reducción transitiva), aunque se dibuje una por grupo de hermanas. */
-  todos: { de: string; tipo: TipoArista }[];
+  todos: { de: string }[];
   hijosTodos: string[];
 }
 export interface CarrilTropa { id: string; nombre: string; tropas: string[] }
@@ -45,25 +45,21 @@ const tropaDelLogro = (c: string | undefined): string | null => (c?.startsWith('
 export function grafoDeTropas(D: DatosArbol): GrafoTropas {
   const { reqTropa, reqTec } = requisitos(D);
   const tecReq = new Map(Object.keys(D.tec).map((id) => [id, reqTec(id)]));
-  // Cada requisito de una tecnología con su tipo: el hito lo pide, lo piden los edificios del hito (implícita) o solo su logro.
-  const tipoTec = (id: string, x: string): TipoArista => { const m = tecReq.get(id)!.tecs.get(x)!; return m.has('hito') ? 'hito' : [...m].every((v) => v === 'logro') ? 'logro' : 'implicita'; };
-  const cierre = (desde: string[], vale: (a: string, x: string) => boolean): Set<string> => {
+  // todas las tecnologías que hay detrás de estas (sin líneas, da igual de qué tipo sea cada requisito)
+  const cierre = (desde: string[]): Set<string> => {
     const s = new Set<string>();
-    const v = (t: string): void => { for (const x of tecReq.get(t)?.tecs.keys() ?? []) if (vale(t, x) && !s.has(x)) { s.add(x); v(x); } };
+    const v = (t: string): void => { for (const x of tecReq.get(t)?.tecs.keys() ?? []) if (!s.has(x)) { s.add(x); v(x); } };
     desde.forEach((t) => { s.add(t); v(t); });
     return s;
   };
   const accTropa = new Map(D.tropas.map((t) => [t.id, reqTropa(t)]));
   const eraTropa = (t: TropaReclutable): number => Math.max(1, ...[...accTropa.get(t.id)!.tecs.keys()].filter((x) => D.tec[x]).map((x) => eraOrd(D, D.tec[x]!.era)));
   const tropa = (id: string): TropaReclutable => D.tropas.find((t) => t.id === id)!;
-  const nodos = new Map<string, NodoTropa & { cands: { de: string; tipo: TipoArista }[] }>();
+  const nodos = new Map<string, NodoTropa & { cands: { de: string }[] }>();
   for (const t of D.tropas) {
     const directas = [...accTropa.get(t.id)!.tecs.keys()].filter((x) => D.tec[x]);
-    const todas = cierre(directas, () => true);
-    const porHito = cierre([t.tecnologia], (a, x) => tipoTec(a, x) === 'hito');
-    const sinLogro = cierre(directas, (a, x) => tipoTec(a, x) !== 'logro');
-    const cands = D.tropas.filter((a) => a.tecnologia !== t.tecnologia && todas.has(a.tecnologia))
-      .map((a) => ({ de: a.id, tipo: (porHito.has(a.tecnologia) ? 'hito' : sinLogro.has(a.tecnologia) ? 'implicita' : 'logro') as TipoArista }));
+    const todas = cierre(directas);
+    const cands = D.tropas.filter((a) => a.tecnologia !== t.tecnologia && todas.has(a.tecnologia)).map((a) => ({ de: a.id }));
     nodos.set(t.id, { id: t.id, d: t, acc: accTropa.get(t.id)!, cands, todos: [], preds: [], hijos: [], hijosTodos: [], era: eraTropa(t), carril: t.edificio });
   }
   const antT = new Map<string, Set<string>>();
@@ -77,7 +73,7 @@ export function grafoDeTropas(D: DatosArbol): GrafoTropas {
   for (const n of nodos.values()) n.todos = n.cands.filter((p) => !n.cands.some((q) => q.de !== p.de && antTDe(q.de).has(p.de)));
   for (const n of nodos.values()) {
     const preferida = tropaDelLogro(D.tec[n.d.tecnologia]?.logro?.contador);
-    const grupos = new Map<string, { de: string; tipo: TipoArista }[]>();
+    const grupos = new Map<string, { de: string }[]>();
     for (const p of n.todos) { const k = tropa(p.de).tecnologia; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k)!.push(p); }
     n.preds = [...grupos.values()].map((g) => g.find((p) => p.de === preferida) ?? g.find((p) => nodos.get(p.de)!.carril === n.carril) ?? g[0]!);
   }

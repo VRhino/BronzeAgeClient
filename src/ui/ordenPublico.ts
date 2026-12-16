@@ -9,7 +9,7 @@ import { bloqueDeDatos, catalogoDePoliticas } from '../apiCliente';
 import type { Asentamiento, CampamentoBandido, OrdenPublico } from '../tiposDominio';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
 import { htmlGravedad, svgRebeldes } from './incidentes';
-import { cuentaAtras } from './juegoVisual';
+import { ahora, cuentaAtras } from './juegoVisual';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { NOMBRE_ESTADO } from './raciones';
 
@@ -173,13 +173,13 @@ export function htmlOrdenMini(a: Asentamiento): string {
   const o = a.ordenPublico;
   if (!o) return '';
   const tomada = a.tomada !== undefined;
-  const nombre = tomada ? 'Tomada' : TRAMOS[o.estado]?.nombre ?? o.estado;
+  const nombre = tomada ? 'Tomada' : TRAMOS[o.estado]?.nombre ?? 'Orden';
   const va = Math.round(o.hacia) > Math.round(o.efectivo) ? '▲' : Math.round(o.hacia) < Math.round(o.efectivo) ? '▼' : '';
   const detalle = tomada ? ['Plaza tomada por los rebeldes'] : [`${nombre}: ${textoDeOrden(o.efectivo)}`, `Va hacia ${textoDeOrden(o.hacia)}`, ...(a.levantamiento ? ['Hay un levantamiento convocado'] : [])];
   const color = tomada ? '#b8352a' : colorDe(o.estado);
   // el símbolo de la tira por tramos: el fuego en los rojos, el disco solar en los del centro y el olivo en los verdes
   const simbolo = tomada || ['insurgencia', 'rebelion', 'colapso'].includes(o.estado) ? FUEGO : ['prosperidad', 'estabilidad'].includes(o.estado) ? OLIVO : SOL;
-  return `<section class="asent-pie-grupo asent-pie-orden-mini" aria-label="Orden: ${nombre}"><div class="asent-pie-piezas"><span class="asent-recurso ord-mini${tomada ? ' tomada' : ''}" style="--acento:${color}" data-nombre="Orden" data-detalle="${detalle.join('&#10;')}">`
+  return `<section class="asent-pie-grupo" aria-label="Orden: ${nombre}"><div class="asent-pie-piezas"><span class="asent-recurso ord-mini${tomada ? ' tomada' : ''}" style="--acento:${color}" data-nombre="Orden" data-detalle="${detalle.join('&#10;')}">`
     + `<svg class="ord-mini-simbolo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${DEFS}${simbolo}</svg><b class="ord-mini-cifra">${tomada ? '✕' : textoDeOrden(o.efectivo)}</b>${va ? `<i class="ord-mini-va">${va}</i>` : ''}${a.levantamiento && !tomada ? '<i class="ord-mini-fuego" aria-hidden="true">🔥</i>' : ''}</span></div></section>`;
 }
 
@@ -360,26 +360,28 @@ function htmlFiestas(a: Asentamiento, puede: boolean, e: Escapar): string {
   const f = reglas()?.fiestas;
   if (!f) return '';
   const nivel = a.nivelActual ?? a.nivel;
-  const gente = (a.poblacion?.pesants ?? 0) + (a.poblacion?.artesanos ?? 0) + (a.poblacion?.nobleza ?? 0);
+  // el motor cuenta habitantes enteros por clase y cobra el coste por habitante exacto (sin redondear)
+  const gente = Math.floor(a.poblacion?.pesants ?? 0) + Math.floor(a.poblacion?.artesanos ?? 0) + Math.floor(a.poblacion?.nobleza ?? 0);
   const tipos = f.tipos.filter((t) => t.plaza <= nivel);
   const ocultas = f.tipos.filter((t) => t.plaza > nivel);
-  const descanso = a.fiestaDescansoHastaMs && !a.fiesta ? a.fiestaDescansoHastaMs : undefined;
+  const enCurso = a.fiesta && a.fiesta.hastaMs > ahora() ? a.fiesta : undefined;
+  const descanso = !enCurso && (a.fiestaDescansoHastaMs ?? 0) > ahora() ? a.fiestaDescansoHastaMs : undefined;
   const cartas = tipos.map((t) => {
-    const coste = Object.entries(t.costePorHabitante).map(([r, n]) => [r, Math.ceil(n * gente)] as const);
+    const coste = Object.entries(t.costePorHabitante).map(([r, n]) => [r, n * gente] as const);
     const falta = coste.filter(([r, n]) => (a.almacen?.[r]?.cantidad ?? 0) < n);
-    const encurso = a.fiesta?.id === t.id;
-    const estado = encurso ? `<span class="ord-fi-pie curso">♫ En curso · acaba en ${cuentaAtras(a.fiesta!.hastaMs)}</span>`
-      : a.fiesta || descanso ? '<span class="ord-fi-pie">Una a la vez</span>'
+    const encurso = enCurso?.id === t.id;
+    const estado = encurso ? `<span class="ord-fi-pie curso">♫ En curso · acaba en ${cuentaAtras(enCurso.hastaMs)}</span>`
+      : enCurso || descanso ? '<span class="ord-fi-pie">Una a la vez</span>'
       : !puede ? '<span class="ord-fi-pie">La celebran el Gobernador o el Tesorero</span>'
-      : `<button class="btn-primary" type="button" data-celebrar-fiesta="${t.id}"${falta.length ? ' disabled' : ''}>Celebrar</button>${falta.length ? `<span class="ord-fi-pie falta">Falta ${e(falta.map(([r]) => (RECURSO_NOMBRE[r] ?? r).toLowerCase()).join(', '))}</span>` : ''}`;
-    return `<div class="ord-fiesta${encurso ? ' curso' : ''}"><div class="ord-fi-cab">${medallon('fiesta')}<b>${NOMBRE_FIESTA[t.id] ?? t.id}</b><span class="ord-fi-pts">${textoDeOrden(t.puntos)}</span></div>
+      : `<button class="btn-primary" type="button" data-celebrar-fiesta="${e(t.id)}"${falta.length ? ' disabled' : ''}>Celebrar</button>${falta.length ? `<span class="ord-fi-pie falta">Falta ${e(falta.map(([r]) => (RECURSO_NOMBRE[r] ?? r).toLowerCase()).join(', '))}</span>` : ''}`;
+    return `<div class="ord-fiesta${encurso ? ' curso' : ''}"><div class="ord-fi-cab">${medallon('fiesta')}<b>${e(NOMBRE_FIESTA[t.id] ?? t.id)}</b><span class="ord-fi-pts">${textoDeOrden(t.puntos)}</span></div>
       <small>${TEXTO_FIESTA[t.id] ?? ''}</small>
-      <div class="ord-fi-coste">${coste.map(([r, n]) => `<span class="vn-ficha${(a.almacen?.[r]?.cantidad ?? 0) < n ? ' falta' : ''}">${RECURSO_ICONO[r] ?? '📦'} ${n}</span>`).join('')}</div>${estado}</div>`;
+      <div class="ord-fi-coste">${coste.map(([r, n]) => `<span class="vn-ficha${(a.almacen?.[r]?.cantidad ?? 0) < n ? ' falta' : ''}">${RECURSO_ICONO[r] ?? '📦'} ${Math.ceil(n)}</span>`).join('')}</div>${estado}</div>`;
   }).join('');
   return `<div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Fiestas</span><small>${gente} habitantes · dura ${Math.round(f.duracionMinutos / 60)} h, luego ${Math.round(f.descansoMinutos / 60)} h de descanso</small></div>
     ${descanso ? `<div class="ord-fi-descanso">☾ La gente descansa de la última fiesta: se podrá celebrar otra en ${cuentaAtras(descanso)}.</div>` : ''}
     <div class="ord-fiestas">${cartas}</div>
-    ${ocultas.length ? `<p class="asent-lado-nota">${ocultas.map((t) => `${NOMBRE_FIESTA[t.id]} desde la plaza ${t.plaza}`).join(' · ')}.</p>` : ''}</div>`;
+    ${ocultas.length ? `<p class="asent-lado-nota">${e(ocultas.map((t) => `${NOMBRE_FIESTA[t.id] ?? t.id} desde la plaza ${t.plaza}`).join(' · '))}.</p>` : ''}</div>`;
 }
 
 /** La pestaña de abajo de la ventana Orden (Víctor, 2026-12-16): Resumen (por defecto), Fiestas y Qué está pasando; la tira de arriba siempre. */
@@ -415,7 +417,7 @@ export function htmlPestanaOrden(a: Asentamiento, e: Escapar, campamentos: Campa
     <div class="ord-tira"><div class="ord-nombres">${nombres}</div><div class="ord-pista-grande">${svgTira(GRANDE, o, r)}${etiqueta(o, GRANDE, 80, 12, 'grande')}<div class="ord-cotas">${cotas}</div></div></div>
     <div class="ord-tramo"><span class="ord-tramo-ico">${svgSol(34, 'ord-sol')}</span><span class="ord-tramo-txt"><b>${TRAMOS[o.estado]?.nombre ?? e(o.estado)}</b><small>${e(textoDeEfectoDelTramo(o))}</small></span>
       <span class="ord-ritmo">${lineasRitmo}${sinIncidentes}<span class="ord-ley"><i></i> hacia dónde va</span></span></div></div>
-  ${htmlPestanasOrden([['resumen', 'Resumen'], ['fiestas', a.fiesta ? '♫ Fiestas' : 'Fiestas'], ['pasa', 'Qué está pasando']])}
+  ${htmlPestanasOrden([['resumen', 'Resumen'], ['fiestas', a.fiesta && a.fiesta.hastaMs > ahora() ? '♫ Fiestas' : 'Fiestas'], ['pasa', 'Qué está pasando']])}
   ${pestanaOrden === 'fiestas' ? htmlFiestas(a, puedeCelebrar, e)
     : pestanaOrden === 'pasa' ? `${htmlFichaDeLevantamiento(a, o, r, campamentos.length, e)}${htmlQuePasa(o, r, campamentos, incidentes, e)}`
     : `<div class="ord-carta"><div class="ord-cab-fila"><span class="ord-greca-tit">Por qué</span><small>lo que sube y baja el orden</small></div>

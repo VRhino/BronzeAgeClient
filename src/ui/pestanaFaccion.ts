@@ -245,7 +245,7 @@ function htmlInteriorPlaza(p: ProyeccionJugador, a: Asentamiento, abierta: boole
       [llenado >= 90 ? 'lleno' : '', pausados.has(r) ? 'pausado' : ''].filter(Boolean).join(' '), e);
   }).join('');
   // La barra de la plaza (la misma función) con más placas: la población delante, el almacén entero y las obras y la guarnición detrás
-  const chips = `<div class="fplaza-pie">${htmlPieDePlaza(a, e, { delante: htmlPoblacionTotal(a, e), almacen: almacenPiezas ? grupo('almacen', 'Almacén', almacenPiezas) : '', detras: (obrasPiezas ? grupo('obras', 'Obras', obrasPiezas) : '') + (guarnicionPieza ? grupo('guarnicion', 'Guarnición', guarnicionPieza) : ''), orden: htmlOrdenMini(a), sinEfectos: true })}</div>`;
+  const chips = `<div class="fplaza-pie">${htmlPieDePlaza(a, e, { delante: htmlPoblacionTotal(a, e), almacen: almacenPiezas ? grupo('almacen', 'Almacén', almacenPiezas) : '', detras: (obrasPiezas ? grupo('obras', 'Obras', obrasPiezas) : '') + (guarnicionPieza ? grupo('guarnicion', 'Guarnición', guarnicionPieza) : ''), orden: htmlOrdenMini(a), fuera: true })}</div>`;
   if (!abierta) return { chips, detalle: '' };
 
   const almacen = recursos.length

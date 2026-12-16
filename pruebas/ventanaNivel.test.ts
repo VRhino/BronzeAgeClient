@@ -106,8 +106,9 @@ describe('Subir al nivel 2 y la cesta', () => {
     expect(h).toMatch(/Pan[^<]*<small>100 %/);
   });
 
-  test('sin la cesta aún (no ha llegado) lo comprueba el servidor', () => {
-    expect(sube1()).toContain('lo comprueba el servidor');
+  test('con población y sin cesta, la gente no ha comido nada de ella; sin población, lo comprueba el servidor', () => {
+    expect(sube1()).toContain('Carne <small>0 %</small>');
+    expect(sube1({ poblacion: undefined })).toContain('lo comprueba el servidor');
   });
 
   test('el botón del orden sale solo si el factor cesta es negativo', () => {

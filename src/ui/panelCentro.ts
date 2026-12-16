@@ -36,7 +36,8 @@ interface Requisito { ok: boolean | null; icono: string; texto: string; barra?: 
 /** Los requisitos del nivel `objetivo`, como el motor (`NIVEL_ASENTAMIENTO` y `ASCENSO_ASENTAMIENTO`). */
 function requisitosDeNivel(p: ProyeccionJugador, a: Asentamiento, objetivo: number, r: RequisitoNivel, coste: Record<string, number>, esc: Escapar): Requisito[] {
   const pob = a.poblacion ?? { pesants: 0, artesanos: 0, nobleza: 0 };
-  const total = Math.floor(pob.pesants + pob.artesanos + pob.nobleza);
+  // como el motor: habitantes enteros por clase, y luego la suma
+  const total = Math.floor(pob.pesants) + Math.floor(pob.artesanos) + Math.floor(pob.nobleza);
   const activoA = (tipo: string, nivel = 1): boolean => a.edificios.some((x) => x.tipo === tipo && x.estado === 'activo' && (x.nivelInterno ?? 1) >= nivel);
   const pedidos = r.edificios ?? [];
   const hechos = pedidos.filter((t) => activoA(t, r.nivelInternoMinimo?.[t] ?? 1));
@@ -82,8 +83,9 @@ function filaDeCesta(a: Asentamiento, objetivo: number, esc: Escapar): Requisito
   const bienes = (reglasDeOrden()?.cesta ?? []).filter((t) => t.nivel <= objetivo).flatMap((t) => t.bienes);
   if (!bienes.length) return [];
   const nombre = (b: string): string => RECURSO_NOMBRE[b] ?? b;
-  if (!a.cesta) return [{ ok: null, icono: '🧺', texto: 'La gente come su cesta', nota: 'lo comprueba el servidor' }];
-  const cesta = a.cesta;
+  // sin datos de población no se sabe; con población y sin cesta, la gente no comió nada de ella (el motor manda el mapa vacío)
+  if (!a.poblacion) return [{ ok: null, icono: '🧺', texto: 'La gente come su cesta', nota: 'lo comprueba el servidor' }];
+  const cesta = a.cesta ?? {};
   const cobertura = (b: string): number => cesta[b] ?? 0;
   const sinComer = bienes.filter((b) => cobertura(b) < 1);
   const chips = bienes.map((b) => `<span class="vn-ficha${cobertura(b) < 1 ? ' falta' : ''}" title="${esc(nombre(b))}">${RECURSO_ICONO[b] ?? '📦'} ${esc(nombre(b))} <small>${Math.floor(cobertura(b) * 100)} %</small></span>`).join('');
