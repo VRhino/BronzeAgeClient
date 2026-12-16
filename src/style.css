@@ -6465,7 +6465,7 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 
 /* El orden público (0.261.18): la placa de la barra de arriba, la pestaña «Orden» del Estado y los chips de Políticas y Guarnición. */
 .asent-pie-orden[data-abrir-orden] { cursor: pointer; }
-.ord-pista { position: relative; width: 340px; }
+.ord-pista { position: relative; width: 272px; }
 .ord-tira-svg { display: block; width: 100%; height: auto; }
 .ord-eti { position: absolute; top: 100%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 7; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)); }
 .ord-eti i { display: block; width: 2px; height: 4px; background: linear-gradient(90deg, #6b4a29, #f1dcae, #6b4a29); }

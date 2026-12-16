@@ -9,20 +9,20 @@
   justify-content: center;
   align-items: center;
   max-width: 100%;
-  padding: 7px 6px;
+  padding: 4px 3px;
   background: linear-gradient(180deg, rgba(38, 29, 20, 0.97), rgba(20, 16, 12, 0.97));
   border: 1px solid #a9793f;
   border-radius: 3px;
   box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12), inset 0 0 0 3px rgba(0, 0, 0, 0.35), 0 4px 14px #000a;
 }
-:is(.plaza-3d, .fplaza-pie) .asent-pie-barra .asent-pie-grupo { flex: none; max-width: 100%; padding: 0 12px; background: none; border: 0; border-radius: 0; box-shadow: none; }
+:is(.plaza-3d, .fplaza-pie) .asent-pie-barra .asent-pie-grupo { flex: none; max-width: 100%; padding: 0 6px; background: none; border: 0; border-radius: 0; box-shadow: none; }
 :is(.plaza-3d, .fplaza-pie) .asent-pie-barra .asent-pie-grupo + .asent-pie-grupo { border-left: 1px solid rgba(169, 121, 63, 0.45); }
 :is(.plaza-3d, .fplaza-pie) .asent-pie-barra .asent-pie-grupo.asent-pie-almacen { order: 0; }
 .asent-pie-barra .asent-pie-titulo { display: none; }
 .asent-pie-barra .asent-pie-grupo[role="button"]:hover, .asent-pie-barra .asent-pie-grupo[role="button"]:focus-visible { background: radial-gradient(ellipse at 50% 50%, rgba(216, 184, 120, 0.16), transparent 75%); outline: none; }
-:is(.plaza-3d, .fplaza-pie) .asent-pie-barra .asent-pie-piezas { gap: 8px; align-items: center; }
+:is(.plaza-3d, .fplaza-pie) .asent-pie-barra .asent-pie-piezas { gap: 4px; align-items: center; }
 /* cada pieza: el icono, la cifra y su barrita, sin recuadro */
-:is(.plaza-3d, .fplaza-pie) .asent-pie-barra .asent-recurso { gap: 5px; min-height: 30px; padding: 0 6px 4px; font-size: 0.81rem; border: 0; border-radius: 0; background: none; }
+:is(.plaza-3d, .fplaza-pie) .asent-pie-barra .asent-recurso { gap: 5px; min-height: 30px; padding: 0 3px 4px; font-size: 0.81rem; border: 0; border-radius: 0; background: none; }
 .asent-pie-barra .asent-recurso-icono { font-size: 0.95rem; }
 .asent-pie-barra .asent-recurso-barra { left: 3px; right: 3px; bottom: 3px; height: 4px; background: #140d07; }
 .asent-pie-barra .asent-recurso-barra::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.47)); }
