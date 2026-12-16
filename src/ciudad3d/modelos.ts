@@ -2095,77 +2095,56 @@ function cantera(m: Marco, estilo: number): void {
 // ───────────────────────────── El Tesoro ─────────────────────────────
 
 /**
- * El Tesoro: un tholos como el de Atreo, la cúpula de piedra enterrada bajo su túmulo de hierba, con el dromos (el pasillo entre muros que va
- * a la calle), la fachada con la puerta, su dintel y el triángulo de descarga encima. Crece con el nivel del edificio: en el 1, pequeño y
- * sencillo, de mampostería en cualquier estilo; en el 2, más grande, con el dromos más largo, la fachada con frisos y rosetas y el triángulo tapado con una losa
- * labrada; en el 3, monumental, con medias columnas a los lados de la puerta, las hojas de bronce, la fachada rica y braseros a la entrada.
- * Los muros son de mampostería en los estilos bajos y, desde el nivel 2, de sillería desde el estilo 3; la piedra de la fachada, la franja y las columnas, las de su Era
- * (`franjaDe`, `columna`, `piedraNoble`); desde la III, el túmulo se ciñe con un anillo de sillares.
+ * El Tesoro: el gran tholos (la opción E que eligió Víctor, 2026-12-16). El túmulo de hierba, ceñido por su anillo, ocupa el fondo de la celda;
+ * un dromos entre muros llega hasta la calle (`frente`) y acaba en una fachada alta con la puerta, el dintel y el triángulo de descarga.
+ * Crece con el nivel del edificio en ancho, alto y riqueza: en el 1, de mampostería, el triángulo hueco y el suelo de tierra; en el 2, de
+ * sillería (de la piedra noble de la Era desde la III), losas, la franja de la Era (o roja), el triángulo labrado y cipreses en el túmulo; en
+ * el 3, mayor, con la puerta de bronce, medias columnas (las verdes de Atreo en la Era I, las del orden de su Era después) y braseros.
  */
 function tesoro(m: Marco, estilo: number): void {
-  const n = Math.max(1, Math.min(3, m.e.nivel)), i = n - 1;
-  const L = m.L - 0.3, S = m.S - 0.3, f = m.e.frente ?? (m.azar(1) < 0.5 ? 1 : -1);
-  const sillar = estilo >= 3 && n >= 2, muro = sillar ? COLOR.sillar : COLOR.piedra;
-  const fachada = m.era >= 3 ? piedraNoble(m) : estilo >= 4 ? COLOR.piedraClara : muro;
-  // el dromos llega hasta la calle; el túmulo, detrás, tan grande como quepa
-  // todo a la medida de la huella (la de serie es de una celda): la puerta, el ancho del dromos y su largo, y el radio del túmulo
-  const ld = S * [0.2, 0.26, 0.3][i]!, w = S * [0.28, 0.32, 0.38][i]!, hd = S * [0.22, 0.26, 0.3][i]!;
-  const R = Math.min(S * [0.3, 0.33, 0.35][i]!, (S - ld) / 1.95, L / 2);
-  const vF = f * (S / 2 - ld), vc = vF - f * R * 0.92, H = Math.max(R * 0.78, hd * 1.6);
-  // el túmulo: tierra al pie y la hierba encima; desde la Era III, ceñido por un anillo de sillares
-  m.forma('cilindro', COLOR.talud, 0, vc, 2 * R + 0.12, 2 * R + 0.12, 0.08);
-  m.forma('cupula', COLOR.cesped, 0, vc, 2 * R, 2 * R, H);
-  if (m.era >= 3 || n === 3) m.forma('cilindro', m.era >= 3 ? COLOR.sillar : COLOR.piedra, 0, vc, 2 * R + 0.2, 2 * R + 0.2, 0.22);
-  // en lo alto, el remate: un mojón de piedra y, en el 3, una estela
-  m.forma('cilindro', COLOR.piedra, 0, vc, 0.3, 0.3, 0.16, H - 0.04);
-  if (n === 3) m.caja(fachada, 0, vc, 0.16, 0.08, 0.5, H + 0.1);
-  // el dromos: el suelo y los dos muros, más bajos hacia la calle
-  const hF = hd + 0.16 + hd * 0.5 + 0.18, vm = vF + f * ld / 2;
-  m.losa(n >= 2 ? COLOR.losa : COLOR.tierra, 0, vm, w - 0.1, ld, 0.04);
+  const n = Math.max(1, Math.min(3, m.e.nivel)), f = m.e.frente ?? 1, k = [0.6, 0.8, 1][n - 1]!, L = m.L - 0.25, S = m.S - 0.25;
+  const R = L * k * 0.42, H = R * 0.95, vc = -f * (S / 2 - R - 0.02), vF = vc + f * R * 0.78;
+  const hd = [0.5, 0.68, 0.85][n - 1]!, w = hd * 1.2, hF = hd * 2.1;
+  const muro = n === 1 ? COLOR.piedra : m.era >= 3 ? piedraNoble(m) : COLOR.sillar, franja = franjaDe(m, estilo) ?? COLOR.rojo;
+  m.forma('cilindro', n === 1 ? COLOR.talud : muro, 0, vc, 2 * R + 0.14, 2 * R + 0.14, 0.12 + n * 0.08);
+  m.forma('cupula', COLOR.cesped, 0, vc, 2 * R, 2 * R, H, 0.1);
+  // los cipreses en el lomo del túmulo, por detrás
+  if (n >= 2) for (let i = 0; i < 2 * n; i++) {
+    const a = Math.PI * (0.65 + (0.7 * i) / (2 * n - 1)) * f + (f > 0 ? Math.PI : 0);
+    m.forma('cono', COLOR.cipres, Math.cos(a) * R * 0.95, vc + Math.sin(a) * R * 0.95, 0.18, 0.18, 0.7, 0.1);
+  }
+  // el dromos, hasta la calle: el suelo y los muros en tres tramos, más bajos hacia fuera
+  const ld = S / 2 - vF * f, vm = vF + f * ld / 2;
+  m.losa(n === 1 ? COLOR.tierra : COLOR.losa, 0, vm, w, ld, 0.04);
+  for (const a of [-1, 1]) for (let t = 0; t < 3; t++) {
+    const lt = ld / 3, v = vF + f * lt * (t + 0.5), h = hF * (0.75 - t * 0.2);
+    m.caja(muro, a * (w / 2 + 0.08), v, 0.16, lt + 0.01, h);
+    if (n >= 2) hiladas(m, a * (w / 2 + 0.08), v, 0.16, lt, 0, h, 0.2);
+  }
+  // la fachada alta: la puerta, el dintel, el triángulo de descarga (labrado desde el 2), la cornisa y su franja
+  const ancho = w + 0.5, vx = vF + f * 0.11;
+  m.caja(muro, 0, vF, ancho, 0.22, hF);
+  if (n >= 2) hiladas(m, 0, vF, ancho, 0.22, 0, hF, 0.2);
+  m.caja(COLOR.hueco, 0, vx, hd * 0.5, 0.04, hd);
+  if (n === 3) m.caja(COLOR.bronce, 0, vx + f * 0.01, hd * 0.46, 0.03, hd * 0.96);
+  m.caja(COLOR.piedraClara, 0, vx + f * 0.02, hd * 0.8, 0.08, 0.14, hd);
+  m.forma('aguas', n === 1 ? COLOR.hueco : COLOR.rojo, 0, vx, 0.05, hd * 0.7, hd * 0.55, hd + 0.14, Math.PI / 2);
+  if (n >= 2) for (let i = 0; i < 2; i++) m.caja(COLOR.cipres, 0, vx + f * 0.02, hd * (0.5 - i * 0.2), 0.02, 0.05, hd + 0.22 + i * hd * 0.18);
+  m.caja(COLOR.piedraClara, 0, vF, ancho + 0.1, 0.3, 0.12, hF - 0.06);
+  if (n >= 2) m.caja(franja, 0, vF, ancho + 0.11, 0.31, 0.06, hF - 0.16);
+  if (n < 3) return;
   for (const a of [-1, 1]) {
-    const u = a * (w / 2), tramos = n + 1;
-    for (let k = 0; k < tramos; k++) {
-      const l = ld / tramos, v = vF + f * l * (k + 0.5), h = hF * 0.92 * (1 - k / (tramos + 0.6));
-      m.caja(muro, u, v, 0.16, l + 0.01, h);
-      if (sillar) hiladas(m, u, v, 0.16, l, 0, h, 0.22);
-    }
+    const u = a * hd * 0.42, vb = f * (S / 2 - 0.12), ub = a * (w / 2 + 0.3);
+    if (m.era === 1) {
+      // las medias columnas verdes de Atreo, con sus zigzags
+      m.forma('cilindro', COLOR.cipres, u, vx + f * 0.06, 0.14, 0.14, hd * 0.9);
+      m.caja(COLOR.piedraClara, u, vx + f * 0.06, 0.2, 0.2, 0.1, hd * 0.9);
+      for (let i = 0; i < 4; i++) m.caja(COLOR.ocre, u, vx + f * 0.1, 0.15, 0.02, 0.04, 0.1 + i * hd * 0.2);
+    } else columna(m, u, vx + f * 0.08, hd, 0, true);
+    m.forma('cilindro', COLOR.bronce, ub, vb, 0.07, 0.07, 0.5);
+    m.forma('copa', COLOR.bronce, ub, vb, 0.2, 0.2, 0.1, 0.5);
+    m.forma('cono', COLOR.fuego, ub, vb, 0.13, 0.13, 0.18, 0.56);
   }
-  // la fachada: el muro, la puerta (un poco más estrecha arriba), el dintel y el triángulo de descarga
-  const vx = vF + f * 0.02, ancho = w + 0.24;
-  m.caja(fachada, 0, vF - f * 0.08, ancho, 0.2, hF);
-  if (sillar) hiladas(m, 0, vF - f * 0.08, ancho, 0.2, 0, hF, 0.25);
-  m.caja(COLOR.hueco, 0, vx, hd * 0.46, 0.05, hd * 0.6);
-  m.caja(COLOR.hueco, 0, vx, hd * 0.4, 0.05, hd * 0.4, hd * 0.6);
-  if (n === 3) for (const a of [-1, 1]) m.caja(COLOR.bronce, a * hd * 0.1, vx + f * 0.01, hd * 0.17, 0.03, hd * 0.92);
-  m.caja(COLOR.piedraClara, 0, vx + f * 0.02, hd * 0.72, 0.1, 0.16, hd);
-  const yT = hd + 0.16, hT = hd * 0.5;
-  m.forma('aguas', n === 1 ? COLOR.hueco : n === 2 ? COLOR.rojo : COLOR.ocre, 0, vx, 0.05, hd * 0.62, hT, yT, Math.PI / 2);
-  // el remate de la fachada: la cornisa, y la franja de la Era
-  m.caja(fachada, 0, vF - f * 0.06, ancho + 0.08, 0.26, 0.1, hF - 0.1);
-  const franja = franjaDe(m, estilo);
-  if (franja !== undefined) m.caja(franja, 0, vF - f * 0.06, ancho + 0.1, 0.27, 0.07, hF - 0.24);
-  if (n >= 2) {
-    // los frisos de piedra roja con sus rosetas, a los lados del triángulo y sobre la cornisa
-    for (const a of [-1, 1]) {
-      m.caja(COLOR.rojo, a * (hd * 0.31 + (ancho / 2 - hd * 0.31) / 2), vx, ancho / 2 - hd * 0.31 - 0.04, 0.04, 0.12, yT + 0.06);
-      for (let k = 0; k < n; k++) m.caja(COLOR.piedraClara, a * (hd * 0.38 + k * 0.14), vx + f * 0.03, 0.08, 0.03, 0.08, yT + hT * 0.5);
-    }
-    // en el triángulo, la losa labrada: tres bandas en espiral
-    for (let k = 0; k < 3; k++) m.caja(n === 3 ? COLOR.rojo : COLOR.piedraClara, 0, vx + f * 0.03, hd * (0.44 - k * 0.12), 0.02, 0.04, yT + 0.06 + k * hT * 0.22);
-  }
-  if (n === 3) {
-    // las medias columnas a los lados de la puerta (del orden de su Era) y los braseros a la entrada del dromos
-    for (const a of [-1, 1]) {
-      columna(m, a * (hd * 0.5), vx + f * 0.08, hd, 0, true);
-      const vb = f * (S / 2 - 0.15);
-      m.forma('cilindro', COLOR.bronce, a * (w / 2 + 0.25), vb, 0.08, 0.08, 0.55);
-      m.forma('copa', COLOR.bronce, a * (w / 2 + 0.25), vb, 0.24, 0.24, 0.12, 0.55);
-      m.forma('cono', COLOR.fuego, a * (w / 2 + 0.25), vb, 0.16, 0.16, 0.2, 0.62);
-    }
-  }
-  // lo que se guarda: tinajas junto a la entrada desde el 2 y, en el 3, también lingotes
-  if (n >= 2) tinajas(m, w / 2 + 0.2, vF + f * 0.3, n, COLOR.barro);
-  if (n === 3) for (let k = 0; k < 4; k++) m.caja(k % 2 ? COLOR.bronce : COLOR.piedraOscura, -w / 2 - 0.3 + (k % 2) * 0.05, vF + f * 0.3, 0.34, 0.16, 0.07, k * 0.07, (k % 2) * 0.3);
 }
 
 // ───────────────────────────── Estados: obra, mejora, cola, ruina ─────────────────────────────
