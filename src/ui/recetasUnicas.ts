@@ -23,10 +23,11 @@ function recetasDelNivel(e: Edificio, alCargar?: () => void): string[] {
   return recetas.map((r) => r.produce);
 }
 
-/** El recurso que produce la receta que trabaja el edificio: el elegido o, sin elegir, el de la primera receta (como `receta_activa` del motor). */
+/** El recurso que produce la receta que trabaja el edificio: el elegido o, sin elegir, la primera receta del NIVEL 1 sea cual sea su nivel
+ * (como `receta_activa` y `receta_por_defecto` del motor). */
 export function recetaActiva(e: Edificio, alCargar?: () => void): string | undefined {
   if (!esDeUnaReceta(e.tipo, alCargar)) return undefined;
-  return e.receta ?? recetasDelNivel(e, alCargar)[0];
+  return e.receta ?? recetasDelNivel({ ...e, nivelInterno: 1 }, alCargar)[0];
 }
 
 /** Cuántas recetas distintas de ese tipo caben en ese nivel: un nivel que no está usa el más alto por debajo y, por debajo del primero, el primero.

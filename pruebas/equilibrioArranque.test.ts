@@ -13,6 +13,7 @@ const { bloqueDeDatos } = await import('../src/apiCliente');
 const { EPOCA_CONTRATO, plazaDeContrato } = await import('../src/motor/proyeccion');
 const { elegirPestanaOrden, htmlPestanaOrden } = await import('../src/ui/ordenPublico');
 const { efectosDePlaza, htmlPieDePlaza } = await import('../src/ui/hudPlaza');
+const { recetaActiva } = await import('../src/ui/recetasUnicas');
 
 beforeAll(async () => { await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); }); });
 afterEach(() => elegirPestanaOrden('resumen'));
@@ -77,5 +78,13 @@ describe('la barra de la plaza', () => {
     const h = htmlPieDePlaza(plaza({ empujeHastaMs: Date.now() + HORA, medidorMantenimiento: 96 }), e, { fuera: true });
     expect(h).not.toContain('data-abrir-estado');
     expect(h).not.toContain('asent-pie-efectos');
+  });
+});
+
+describe('los talleres de una receta', () => {
+  test('sin elegir, trabaja la primera receta del nivel 1 aunque el taller sea de nivel 2 (como el motor)', () => {
+    const armeria = (nivelInterno: number, receta?: string) => ({ id: 'a', tipo: 'armeria', estado: 'activo', nivelInterno, receta }) as unknown as Asentamiento['edificios'][number];
+    expect(recetaActiva(armeria(2))).toBe('armaMadera');
+    expect(recetaActiva(armeria(2, 'armaCobre'))).toBe('armaCobre');
   });
 });

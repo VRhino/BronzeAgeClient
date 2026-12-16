@@ -250,7 +250,7 @@ describe('la receta de la bodega y la prensa', () => {
     const [a1, a2] = [edificio('ed-1', 'armeria', { nivelInterno: 3 }), edificio('ed-2', 'armeria', { nivelInterno: 3, receta: 'armaMadera' })];
     const a = plaza(3, [a1, a2]);
     const html = htmlRecetaUnica(a, a1, 'gobernador', esc, ['metalurgia_cobre']);
-    expect([...html.matchAll(/data-ficha-receta="(\w+)"/g)].map((m) => m[1])).toEqual(['armaduraBasica', 'armaduraIntermedia', 'armaMadera']);
+    expect([...html.matchAll(/data-ficha-receta="(\w+)"/g)].map((m) => m[1])).toEqual(['armaCobre', 'armaduraBasica', 'armaduraIntermedia']); // a1 sin elegir trabaja el arma de madera (la primera del nivel 1, como el motor)
     expect(html.match(/recetas? más/g)).toHaveLength(1);
     expect(html).toContain('6 recetas más');
     // sin dato de tecnologías no se oculta nada; sin cargo se ve, sin botones
