@@ -108,7 +108,8 @@ export class MarcasEnSuelo {
 
   destruir(): void {
     this.vaciar(this.seleccion);
-    this.vaciar(this.grupo);
+    // el grupo de la selección (sin geometría) se queda: vaciarlo lanzaba y cortaba el resto de `VistaMundo3D.destruir`
+    this.vaciar(this.grupo, [this.seleccion]);
     for (const m of this.materiales.values()) m.dispose();
   }
 }
