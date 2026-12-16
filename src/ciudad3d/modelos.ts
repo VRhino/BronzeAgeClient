@@ -2095,270 +2095,33 @@ function cantera(m: Marco, estilo: number): void {
 // ───────────────────────────── El Tesoro ─────────────────────────────
 
 /**
- * El Tesoro: un tholos como el de Atreo, la cúpula de piedra enterrada bajo su túmulo de hierba, con el dromos (el pasillo entre muros que va
- * a la calle), la fachada con la puerta, su dintel y el triángulo de descarga encima. Crece con el nivel del edificio: en el 1, pequeño y
- * sencillo, de mampostería en cualquier estilo; en el 2, más grande, con el dromos más largo, la fachada con frisos y rosetas y el triángulo tapado con una losa
- * labrada; en el 3, monumental, con medias columnas a los lados de la puerta, las hojas de bronce, la fachada rica y braseros a la entrada.
- * Los muros son de mampostería en los estilos bajos y, desde el nivel 2, de sillería desde el estilo 3; la piedra de la fachada, la franja y las columnas, las de su Era
- * (`franjaDe`, `columna`, `piedraNoble`); desde la III, el túmulo se ciñe con un anillo de sillares.
+ * El Tesoro: el gran tholos (la opción E que eligió Víctor, 2026-12-16). El túmulo de hierba, ceñido por su anillo, ocupa el fondo de la celda;
+ * un dromos entre muros llega hasta la calle (`frente`) y acaba en una fachada alta con la puerta, el dintel y el triángulo de descarga.
+ * Crece con el nivel del edificio en ancho, alto y riqueza: en el 1, de mampostería, el triángulo hueco y el suelo de tierra; en el 2, de
+ * sillería (de la piedra noble de la Era desde la III), losas, la franja de la Era (o roja), el triángulo labrado y cipreses en el túmulo; en
+ * el 3, mayor, con la puerta de bronce, medias columnas (las verdes de Atreo en la Era I, las del orden de su Era después) y braseros.
  */
 function tesoro(m: Marco, estilo: number): void {
-  const n = Math.max(1, Math.min(3, m.e.nivel)), i = n - 1;
-  const L = m.L - 0.3, S = m.S - 0.3, f = m.e.frente ?? (m.azar(1) < 0.5 ? 1 : -1);
-  const sillar = estilo >= 3 && n >= 2, muro = sillar ? COLOR.sillar : COLOR.piedra;
-  const fachada = m.era >= 3 ? piedraNoble(m) : estilo >= 4 ? COLOR.piedraClara : muro;
-  // el dromos llega hasta la calle; el túmulo, detrás, tan grande como quepa
-  // todo a la medida de la huella (la de serie es de una celda): la puerta, el ancho del dromos y su largo, y el radio del túmulo
-  const ld = S * [0.2, 0.26, 0.3][i]!, w = S * [0.28, 0.32, 0.38][i]!, hd = S * [0.22, 0.26, 0.3][i]!;
-  const R = Math.min(S * [0.3, 0.33, 0.35][i]!, (S - ld) / 1.95, L / 2);
-  const vF = f * (S / 2 - ld), vc = vF - f * R * 0.92, H = Math.max(R * 0.78, hd * 1.6);
-  // el túmulo: tierra al pie y la hierba encima; desde la Era III, ceñido por un anillo de sillares
-  m.forma('cilindro', COLOR.talud, 0, vc, 2 * R + 0.12, 2 * R + 0.12, 0.08);
-  m.forma('cupula', COLOR.cesped, 0, vc, 2 * R, 2 * R, H);
-  if (m.era >= 3 || n === 3) m.forma('cilindro', m.era >= 3 ? COLOR.sillar : COLOR.piedra, 0, vc, 2 * R + 0.2, 2 * R + 0.2, 0.22);
-  // en lo alto, el remate: un mojón de piedra y, en el 3, una estela
-  m.forma('cilindro', COLOR.piedra, 0, vc, 0.3, 0.3, 0.16, H - 0.04);
-  if (n === 3) m.caja(fachada, 0, vc, 0.16, 0.08, 0.5, H + 0.1);
-  // el dromos: el suelo y los dos muros, más bajos hacia la calle
-  const hF = hd + 0.16 + hd * 0.5 + 0.18, vm = vF + f * ld / 2;
-  m.losa(n >= 2 ? COLOR.losa : COLOR.tierra, 0, vm, w - 0.1, ld, 0.04);
-  for (const a of [-1, 1]) {
-    const u = a * (w / 2), tramos = n + 1;
-    for (let k = 0; k < tramos; k++) {
-      const l = ld / tramos, v = vF + f * l * (k + 0.5), h = hF * 0.92 * (1 - k / (tramos + 0.6));
-      m.caja(muro, u, v, 0.16, l + 0.01, h);
-      if (sillar) hiladas(m, u, v, 0.16, l, 0, h, 0.22);
-    }
-  }
-  // la fachada: el muro, la puerta (un poco más estrecha arriba), el dintel y el triángulo de descarga
-  const vx = vF + f * 0.02, ancho = w + 0.24;
-  m.caja(fachada, 0, vF - f * 0.08, ancho, 0.2, hF);
-  if (sillar) hiladas(m, 0, vF - f * 0.08, ancho, 0.2, 0, hF, 0.25);
-  m.caja(COLOR.hueco, 0, vx, hd * 0.46, 0.05, hd * 0.6);
-  m.caja(COLOR.hueco, 0, vx, hd * 0.4, 0.05, hd * 0.4, hd * 0.6);
-  if (n === 3) for (const a of [-1, 1]) m.caja(COLOR.bronce, a * hd * 0.1, vx + f * 0.01, hd * 0.17, 0.03, hd * 0.92);
-  m.caja(COLOR.piedraClara, 0, vx + f * 0.02, hd * 0.72, 0.1, 0.16, hd);
-  const yT = hd + 0.16, hT = hd * 0.5;
-  m.forma('aguas', n === 1 ? COLOR.hueco : n === 2 ? COLOR.rojo : COLOR.ocre, 0, vx, 0.05, hd * 0.62, hT, yT, Math.PI / 2);
-  // el remate de la fachada: la cornisa, y la franja de la Era
-  m.caja(fachada, 0, vF - f * 0.06, ancho + 0.08, 0.26, 0.1, hF - 0.1);
-  const franja = franjaDe(m, estilo);
-  if (franja !== undefined) m.caja(franja, 0, vF - f * 0.06, ancho + 0.1, 0.27, 0.07, hF - 0.24);
-  if (n >= 2) {
-    // los frisos de piedra roja con sus rosetas, a los lados del triángulo y sobre la cornisa
-    for (const a of [-1, 1]) {
-      m.caja(COLOR.rojo, a * (hd * 0.31 + (ancho / 2 - hd * 0.31) / 2), vx, ancho / 2 - hd * 0.31 - 0.04, 0.04, 0.12, yT + 0.06);
-      for (let k = 0; k < n; k++) m.caja(COLOR.piedraClara, a * (hd * 0.38 + k * 0.14), vx + f * 0.03, 0.08, 0.03, 0.08, yT + hT * 0.5);
-    }
-    // en el triángulo, la losa labrada: tres bandas en espiral
-    for (let k = 0; k < 3; k++) m.caja(n === 3 ? COLOR.rojo : COLOR.piedraClara, 0, vx + f * 0.03, hd * (0.44 - k * 0.12), 0.02, 0.04, yT + 0.06 + k * hT * 0.22);
-  }
-  if (n === 3) {
-    // las medias columnas a los lados de la puerta (del orden de su Era) y los braseros a la entrada del dromos
-    for (const a of [-1, 1]) {
-      columna(m, a * (hd * 0.5), vx + f * 0.08, hd, 0, true);
-      const vb = f * (S / 2 - 0.15);
-      m.forma('cilindro', COLOR.bronce, a * (w / 2 + 0.25), vb, 0.08, 0.08, 0.55);
-      m.forma('copa', COLOR.bronce, a * (w / 2 + 0.25), vb, 0.24, 0.24, 0.12, 0.55);
-      m.forma('cono', COLOR.fuego, a * (w / 2 + 0.25), vb, 0.16, 0.16, 0.2, 0.62);
-    }
-  }
-  // lo que se guarda: tinajas junto a la entrada desde el 2 y, en el 3, también lingotes
-  if (n >= 2) tinajas(m, w / 2 + 0.2, vF + f * 0.3, n, COLOR.barro);
-  if (n === 3) for (let k = 0; k < 4; k++) m.caja(k % 2 ? COLOR.bronce : COLOR.piedraOscura, -w / 2 - 0.3 + (k % 2) * 0.05, vF + f * 0.3, 0.34, 0.16, 0.07, k * 0.07, (k % 2) * 0.3);
-}
-
-// ───────────────────────────── El Tesoro: las 5 opciones (maqueta, solo para el banco) ─────────────────────────────
-// Cinco ideas distintas para que Víctor elija (2026-12-16); las que no elija se borran. Cada una crece con el nivel en tamaño, alto y material.
-
-/** El nivel del edificio (1 a 3), el lado hacia la calle y la escala del nivel (0,6, 0,8 o 1 de la huella). */
-function nivelTesoro(m: Marco): { n: number; f: number; k: number; L: number; S: number } {
-  const n = Math.max(1, Math.min(3, m.e.nivel));
-  return { n, f: m.e.frente ?? 1, k: [0.6, 0.8, 1][n - 1]!, L: m.L - 0.25, S: m.S - 0.25 };
-}
-
-/** Un guardia de pie: el cuerpo, la cabeza con su casco de bronce, el escudo de ocho y la lanza. */
-function guardia(m: Marco, u: number, v: number, f: number): void {
-  m.forma('cilindro', COLOR.cuero, u, v, 0.13, 0.13, 0.28);
-  m.forma('cupula', COLOR.piel, u, v, 0.1, 0.1, 0.1, 0.28);
-  m.forma('cupula', COLOR.bronce, u, v, 0.11, 0.11, 0.07, 0.33);
-  m.caja(COLOR.pielOscura, u, v + f * 0.08, 0.16, 0.03, 0.26, 0.06);
-  m.poste(COLOR.madera, u + 0.09, v + f * 0.02, 0.62, 0.025);
-  m.forma('cono', COLOR.bronce, u + 0.09, v + f * 0.02, 0.04, 0.04, 0.08, 0.62);
-}
-
-/** Un trípode de bronce: tres patas y el caldero. */
-function tripode(m: Marco, u: number, v: number, y = 0, h = 0.3): void {
-  for (let i = 0; i < 3; i++) { const a = (i * 2 * Math.PI) / 3; m.poste(COLOR.bronce, u + Math.cos(a) * 0.06, v + Math.sin(a) * 0.06, h, 0.02, y); }
-  m.forma('copa', COLOR.bronce, u, v, 0.18, 0.18, 0.1, y + h);
-  m.forma('cilindro', COLOR.bronce, u, v, 0.19, 0.19, 0.03, y + h + 0.06);
-}
-
-/** Opción A: el almacén-tesoro del palacio: la sala de sillares con su pórtico de columnas minoicas, la franja roja, los cuernos en el terrado
- * y las tinajas bajo el pórtico. Nivel 1, de adobe sobre zócalo y una planta; 2, enlucida y más larga; 3, de sillería con segunda planta. */
-function tesoroOpcionA(m: Marco): void {
-  const { n, f, k, L, S } = nivelTesoro(m);
-  const l = L * k, s = S * k * 0.62, h = [0.75, 0.95, 1.1][n - 1]!, vs = -f * S * k * 0.12;
-  const muro = n === 1 ? COLOR.adobe : n === 2 ? COLOR.enlucido : COLOR.piedraClara;
-  m.caja(COLOR.piedra, 0, vs, l + 0.08, s + 0.08, 0.22);
-  m.caja(muro, 0, vs, l, s, h, 0.22);
-  if (n === 3) hiladas(m, 0, vs, l, s, 0.22, h);
-  let alto = h + 0.22;
-  if (n >= 2) m.caja(COLOR.rojo, 0, vs, l + 0.03, s + 0.03, 0.09, alto - 0.18);
-  m.caja(oscurecer(muro, 0.94), 0, vs, l + 0.12, s + 0.12, 0.1, alto);
-  alto += 0.1;
-  if (n === 3) {
-    m.caja(muro, -l * 0.18, vs - f * s * 0.12, l * 0.55, s * 0.7, 0.8, alto);
-    m.caja(COLOR.rojo, -l * 0.18, vs - f * s * 0.12, l * 0.56, s * 0.71, 0.08, alto + 0.62);
-    m.caja(oscurecer(muro, 0.94), -l * 0.18, vs - f * s * 0.12, l * 0.6, s * 0.76, 0.08, alto + 0.8);
-    for (let i = 0; i < 3; i++) cuernos(m, -l * 0.36 + i * l * 0.18, vs - f * s * 0.12, alto + 0.88);
-  }
-  for (let i = 0; i < n + 1; i++) cuernos(m, -l / 2 + 0.2 + (i * (l - 0.4)) / Math.max(1, n), vs + f * (s / 2 - 0.1), alto);
-  // la puerta y el pórtico: columnas que se ensanchan arriba (el fuste rojo y un tronco de cono encima) y su viga
-  const vp = vs + f * (s / 2 + 0.35), nc = n + 1;
-  m.caja(COLOR.hueco, 0, vs + f * (s / 2 + 0.01), 0.3, 0.05, 0.55, 0.22);
-  m.losa(COLOR.losa, 0, vp - f * 0.05, l, 0.8, 0.06);
-  for (let i = 0; i < nc; i++) {
-    const u = -l / 2 + 0.15 + ((l - 0.3) * i) / (nc - 1);
-    m.forma('cilindro', COLOR.rojo, u, vp + f * 0.2, 0.13, 0.13, h * 0.75, 0.06);
-    m.forma('cilindro', COLOR.rojo, u, vp + f * 0.2, 0.18, 0.18, h * 0.12, 0.06 + h * 0.75);
-    m.caja(COLOR.negro, u, vp + f * 0.2, 0.26, 0.26, 0.1, 0.06 + h * 0.87);
-  }
-  m.caja(n === 1 ? COLOR.madera : COLOR.enlucido, 0, vp, l + 0.06, 0.6, 0.12, 0.06 + h * 0.97);
-  tinajas(m, -l / 2 + 0.25, vp - f * 0.1, Math.max(2, Math.floor((l - 0.4) / 0.28)), COLOR.barro, 0.06);
-}
-
-/** Opción B: la torre-cámara ciclópea: bloques enormes sin labrar, una puerta pequeña con su dintel, almenas y guardias a la puerta. Nivel 1,
- * una torre baja de mampostería con parapeto de madera; 2, más alta y ciclópea con almenas; 3, la torre alta dentro de su bastión con las lanzas. */
-function tesoroOpcionB(m: Marco): void {
-  const { n, f, k, L } = nivelTesoro(m);
-  const a = L * k * 0.62, H = [1.1, 1.7, 2.4][n - 1]!, vt = -f * L * k * 0.08;
-  if (n === 3) {
-    const b = L / 2 - 0.05;
-    for (const [u0, v0, u1, v1] of [[-b, -b, b, -b], [b, -b, b, b], [-b, -b, -b, b]] as const) tapia(m, u0, v0, u1, v1, COLOR.piedraOscura, 0.5, 0.22);
-    tapia(m, -b, f * b, -0.35, f * b, COLOR.piedraOscura, 0.5, 0.22);
-    tapia(m, 0.35, f * b, b, f * b, COLOR.piedraOscura, 0.5, 0.22);
-    for (const u of [-0.42, 0.42]) m.caja(COLOR.piedraOscura, u, f * b, 0.3, 0.3, 0.75);
-  }
-  // las hiladas de bloques ciclópeos, de alto y largo al azar
-  const fila = n === 1 ? 0.22 : 0.36;
-  let y = 0, j = 0;
-  while (y < H - 0.05) {
-    const hy = Math.min(fila * m.entre(200 + j, 0.75, 1.2), H - y);
-    for (const lado of [0, 1, 2, 3]) {
-      let t = -a / 2, i = 0;
-      while (t < a / 2 - 0.02) {
-        const lb = Math.min(a / 2 - t, (n === 1 ? 0.3 : 0.5) * m.entre(300 + j * 40 + lado * 10 + i, 0.6, 1.3)), c = t + lb / 2;
-        const tono = oscurecer(COLOR.piedra, m.entre(500 + j * 40 + lado * 10 + i, 0.84, 1.04));
-        const [u, v] = lado === 0 ? [c, vt - a / 2] : lado === 1 ? [c, vt + a / 2] : lado === 2 ? [-a / 2, vt + c] : [a / 2, vt + c];
-        if (lado < 2) m.caja(tono, u, v + (lado ? -0.11 : 0.11), lb - 0.03, 0.22, hy - 0.02, y);
-        else m.caja(tono, u + (lado === 2 ? 0.11 : -0.11), v, 0.22, lb - 0.03, hy - 0.02, y);
-        t += lb; i++;
-      }
-    }
-    y += hy; j++;
-  }
-  m.caja(COLOR.piedraOscura, 0, vt, a - 0.1, a - 0.1, H - 0.05);
-  // el remate: parapeto de madera (1) o almenas (2 y 3)
-  if (n === 1) for (const [u0, v0, u1, v1] of [[-a / 2, -a / 2, a / 2, -a / 2], [a / 2, -a / 2, a / 2, a / 2], [a / 2, a / 2, -a / 2, a / 2], [-a / 2, a / 2, -a / 2, -a / 2]] as const) m.viga(COLOR.madera, u0, vt + v0, u1, vt + v1, H, 0.08, 0.25);
-  else {
-    const nm = n === 2 ? 3 : 4;
-    for (let i = 0; i < nm; i++) {
-      const t = -a / 2 + 0.12 + ((a - 0.24) * i) / (nm - 1);
-      for (const [u, v] of [[t, -a / 2 + 0.1], [t, a / 2 - 0.1], [-a / 2 + 0.1, t], [a / 2 - 0.1, t]] as const) m.caja(COLOR.piedra, u, vt + v, 0.22, 0.22, 0.26, H);
-    }
-  }
-  // la puerta pequeña: jambas, dintel enorme y el triángulo encima
-  const vp = vt + f * (a / 2 + 0.01), hp = 0.5 + n * 0.06;
-  m.caja(COLOR.hueco, 0, vp, 0.28, 0.06, hp);
-  m.caja(COLOR.piedraClara, 0, vp + f * 0.04, 0.55, 0.12, 0.14, hp);
-  if (n >= 2) m.forma('aguas', COLOR.hueco, 0, vp, 0.05, 0.34, 0.22, hp + 0.14, Math.PI / 2);
-  if (n === 3) m.caja(COLOR.bronce, 0, vp + f * 0.01, 0.24, 0.03, hp - 0.04);
-  for (let g = 0; g < Math.min(2, n); g++) guardia(m, (g ? 1 : -1) * 0.35, vp + f * 0.25, f);
-  if (n === 3) for (let i = 0; i < 4; i++) m.forma('cilindro', COLOR.madera, a / 2 + 0.25 + i * 0.07, vp + f * 0.15, 0.03, 0.03, 0.9, 0, 0, 0.12);
-}
-
-/** Opción C: el templo-tesoro sobre su podio: la escalinata, la cella con dos columnas entre las antas, el frontón y las ofrendas (trípodes en
- * la escalinata, escudos de bronce colgados). Nivel 1, de adobe en un podio bajo; 2, de piedra en un podio de dos gradas; 3, alto y de mármol. */
-function tesoroOpcionC(m: Marco): void {
-  const { n, f, k, L, S } = nivelTesoro(m);
-  const l = S * k * 0.6, s = L * k * 0.85, gradas = n, hg = 0.16, hc = [0.75, 1.0, 1.25][n - 1]!;
-  const muro = n === 1 ? COLOR.adobe : n === 2 ? COLOR.piedraClara : COLOR.marmol;
-  // el templo va de fondo a la calle: `s` a lo largo de v
-  for (let g = 0; g < gradas; g++) m.caja(n === 3 ? COLOR.marmol : COLOR.piedra, 0, 0, l + 0.5 - g * 0.18, s + 0.3 - g * 0.18, hg, g * hg);
-  const y0 = gradas * hg, cella = s * 0.62, vc = -f * (s - cella) / 2 + -f * 0.05;
-  m.caja(muro, 0, vc, l, cella, hc, y0);
-  if (n >= 2) hiladas(m, 0, vc, l, cella, y0, hc, 0.25);
-  m.caja(COLOR.hueco, 0, vc + f * (cella / 2 + 0.01), l * 0.3, 0.05, hc * 0.7, y0);
-  // las antas y las dos columnas del pórtico
-  const vp = vc + f * (cella / 2 + (s - cella) * 0.4);
-  for (const a of [-1, 1]) {
-    m.caja(muro, a * (l / 2 - 0.08), (vc + f * cella / 2 + vp) / 2, 0.16, Math.abs(vp - vc - f * cella / 2) + 0.16, hc, y0);
-    columna(m, a * l * 0.17, vp, hc, y0, true);
-  }
-  // el arquitrabe, el friso y el frontón
-  const vm = (vc - f * cella / 2 + vp + f * 0.15) / 2, lm = Math.abs(vp + f * 0.15 - (vc - f * cella / 2));
-  m.caja(muro, 0, vm, l + 0.1, lm, 0.12, y0 + hc);
-  m.caja(n === 1 ? COLOR.madera : COLOR.rojo, 0, vm, l + 0.12, lm + 0.02, 0.08, y0 + hc + 0.12);
-  m.forma('aguas', n === 1 ? COLOR.paja : COLOR.teja, 0, vm, lm + 0.15, l + 0.25, l * 0.3, y0 + hc + 0.2, Math.PI / 2);
-  m.forma('aguas', muro, 0, vm, lm + 0.2, l + 0.1, l * 0.26, y0 + hc + 0.2, Math.PI / 2);
-  if (n >= 2) m.caja(COLOR.ocre, 0, vm + f * (lm / 2 + 0.11), 0.12, 0.05, 0.12, y0 + hc + 0.2 + l * 0.27);
-  // las ofrendas: trípodes en la grada y escudos colgados en la cella
-  for (let i = 0; i < n; i++) tripode(m, (i - (n - 1) / 2) * 0.4, f * (s / 2 + 0.05), 0, 0.22);
-  for (const a of [-1, 1]) for (let i = 0; i < n; i++) m.forma('cilindro', COLOR.bronce, a * (l / 2 + 0.02), vc - f * cella * 0.3 + f * i * 0.3, 0.26, 0.26, 0.03, y0 + hc * 0.5, Math.PI / 2, Math.PI / 2);
-}
-
-/** Opción D: el recinto del tesoro: el muro que cierra un patio con hileras de tinajas a la vista y, en medio, la casita del oro. Nivel 1,
- * tapia de barro y pocas tinajas; 2, muro de piedra y más hileras; 3, muro alto con su portón de pilares y la casita con columnas. */
-function tesoroOpcionD(m: Marco): void {
-  const { n, f, k, L, S } = nivelTesoro(m);
-  const a = L * k / 2, b = S * k / 2, alto = [0.4, 0.6, 0.85][n - 1]!, muro = n === 1 ? COLOR.barro : n === 2 ? COLOR.piedra : COLOR.sillar;
-  m.losa(n === 1 ? COLOR.tierra : COLOR.losa, 0, 0, 2 * a, 2 * b, 0.03);
-  for (const [u0, v0, u1, v1] of [[-a, -b, a, -b], [a, -b, a, b], [-a, -b, -a, b]] as const) tapia(m, u0, v0, u1, v1, muro, alto, 0.16);
-  const hueco = 0.32;
-  tapia(m, -a, f * b, -hueco, f * b, muro, alto, 0.16);
-  tapia(m, hueco, f * b, a, f * b, muro, alto, 0.16);
-  if (n === 3) for (const u of [-hueco - 0.08, hueco + 0.08]) { m.caja(COLOR.piedraClara, u, f * b, 0.24, 0.24, alto + 0.35); m.caja(COLOR.rojo, u, f * b, 0.26, 0.26, 0.08, alto + 0.27); }
-  if (n === 3) m.caja(COLOR.piedraClara, 0, f * b, 2 * hueco + 0.4, 0.26, 0.14, alto + 0.35);
-  // las tinajas en hileras a lo largo de los muros de los lados
-  const filas = n, por = Math.max(2, Math.floor((2 * b - 0.6) / 0.3));
-  for (const lado of [-1, 1]) for (let r = 0; r < filas; r++) for (let i = 0; i < por; i++) {
-    const u = lado * (a - 0.22 - r * 0.28), v = -b + 0.3 + i * 0.3;
-    m.forma('cilindro', COLOR.barro, u, v, 0.22, 0.22, 0.3);
-    m.forma('cupula', oscurecer(COLOR.barro, 0.9), u, v, 0.22, 0.22, 0.08, 0.3);
-  }
-  // la casita del oro, en medio: más grande y más rica con el nivel
-  const cl = 0.55 + n * 0.12, ch = 0.5 + n * 0.15, vc = -f * 0.15;
-  m.caja(COLOR.piedra, 0, vc, cl + 0.08, cl + 0.08, 0.12);
-  m.caja(n === 3 ? COLOR.piedraClara : COLOR.adobe, 0, vc, cl, cl, ch, 0.12);
-  m.caja(n >= 2 ? COLOR.rojo : COLOR.madera, 0, vc, cl + 0.04, cl + 0.04, 0.07, ch);
-  m.caja(oscurecer(COLOR.piedraClara, 0.95), 0, vc, cl + 0.12, cl + 0.12, 0.08, ch + 0.12);
-  m.caja(n === 3 ? COLOR.bronce : COLOR.madera, 0, vc + f * (cl / 2 + 0.01), 0.22, 0.04, ch * 0.6, 0.12);
-  if (n === 3) for (const u of [-0.22, 0.22]) columna(m, u, vc + f * (cl / 2 + 0.15), ch);
-  if (n === 3) m.caja(COLOR.enlucido, 0, vc + f * (cl / 2 + 0.1), cl, 0.3, 0.08, ch + 0.04);
-  if (n >= 2) cuernos(m, 0, vc, ch + 0.2);
-}
-
-/** Opción E: el gran tholos: el túmulo ocupa la celda entera, ceñido por un anillo de sillares y con cipreses, y un dromos largo entre muros
- * de sillares hasta una fachada alta y rica (medias columnas, el triángulo labrado, la puerta de bronce). Crece en ancho, alto y riqueza. */
-function tesoroOpcionE(m: Marco): void {
-  const { n, f, k, L, S } = nivelTesoro(m);
+  const n = Math.max(1, Math.min(3, m.e.nivel)), f = m.e.frente ?? 1, k = [0.6, 0.8, 1][n - 1]!, L = m.L - 0.25, S = m.S - 0.25;
   const R = L * k * 0.42, H = R * 0.95, vc = -f * (S / 2 - R - 0.02), vF = vc + f * R * 0.78;
-  const hd = [0.5, 0.68, 0.85][n - 1]!, w = hd * 1.2, hF = hd * 2.1, muro = n === 1 ? COLOR.piedra : COLOR.sillar;
+  const hd = [0.5, 0.68, 0.85][n - 1]!, w = hd * 1.2, hF = hd * 2.1;
+  const muro = n === 1 ? COLOR.piedra : m.era >= 3 ? piedraNoble(m) : COLOR.sillar, franja = franjaDe(m, estilo) ?? COLOR.rojo;
   m.forma('cilindro', n === 1 ? COLOR.talud : muro, 0, vc, 2 * R + 0.14, 2 * R + 0.14, 0.12 + n * 0.08);
   m.forma('cupula', COLOR.cesped, 0, vc, 2 * R, 2 * R, H, 0.1);
-  if (n >= 2) for (let i = 0; i < 2 * n; i++) { const a = Math.PI * (0.65 + (0.7 * i) / (2 * n - 1)) * (f > 0 ? 1 : -1) + (f > 0 ? Math.PI : 0); m.forma('cono', COLOR.cipres, Math.cos(a) * R * 0.95, vc + Math.sin(a) * R * 0.95, 0.18, 0.18, 0.7, 0.1); }
-  // el dromos, hasta la calle, con los muros a toda altura y el suelo enlosado
+  // los cipreses en el lomo del túmulo, por detrás
+  if (n >= 2) for (let i = 0; i < 2 * n; i++) {
+    const a = Math.PI * (0.65 + (0.7 * i) / (2 * n - 1)) * f + (f > 0 ? Math.PI : 0);
+    m.forma('cono', COLOR.cipres, Math.cos(a) * R * 0.95, vc + Math.sin(a) * R * 0.95, 0.18, 0.18, 0.7, 0.1);
+  }
+  // el dromos, hasta la calle: el suelo y los muros en tres tramos, más bajos hacia fuera
   const ld = S / 2 - vF * f, vm = vF + f * ld / 2;
   m.losa(n === 1 ? COLOR.tierra : COLOR.losa, 0, vm, w, ld, 0.04);
-  for (const a of [-1, 1]) {
-    for (let t = 0; t < 3; t++) {
-      const lt = ld / 3, v = vF + f * lt * (t + 0.5), h = hF * (0.75 - t * 0.2);
-      m.caja(muro, a * (w / 2 + 0.08), v, 0.16, lt + 0.01, h);
-      if (n >= 2) hiladas(m, a * (w / 2 + 0.08), v, 0.16, lt, 0, h, 0.2);
-    }
+  for (const a of [-1, 1]) for (let t = 0; t < 3; t++) {
+    const lt = ld / 3, v = vF + f * lt * (t + 0.5), h = hF * (0.75 - t * 0.2);
+    m.caja(muro, a * (w / 2 + 0.08), v, 0.16, lt + 0.01, h);
+    if (n >= 2) hiladas(m, a * (w / 2 + 0.08), v, 0.16, lt, 0, h, 0.2);
   }
-  // la fachada alta: dos cuerpos (la puerta y el triángulo), cornisa y remate
+  // la fachada alta: la puerta, el dintel, el triángulo de descarga (labrado desde el 2), la cornisa y su franja
   const ancho = w + 0.5, vx = vF + f * 0.11;
   m.caja(muro, 0, vF, ancho, 0.22, hF);
   if (n >= 2) hiladas(m, 0, vF, ancho, 0.22, 0, hF, 0.2);
@@ -2368,14 +2131,19 @@ function tesoroOpcionE(m: Marco): void {
   m.forma('aguas', n === 1 ? COLOR.hueco : COLOR.rojo, 0, vx, 0.05, hd * 0.7, hd * 0.55, hd + 0.14, Math.PI / 2);
   if (n >= 2) for (let i = 0; i < 2; i++) m.caja(COLOR.cipres, 0, vx + f * 0.02, hd * (0.5 - i * 0.2), 0.02, 0.05, hd + 0.22 + i * hd * 0.18);
   m.caja(COLOR.piedraClara, 0, vF, ancho + 0.1, 0.3, 0.12, hF - 0.06);
-  if (n >= 2) m.caja(COLOR.rojo, 0, vF, ancho + 0.11, 0.31, 0.06, hF - 0.16);
-  if (n === 3) {
-    for (const a of [-1, 1]) {
-      m.forma('cilindro', COLOR.cipres, a * hd * 0.42, vx + f * 0.06, 0.14, 0.14, hd * 0.9);
-      m.caja(COLOR.piedraClara, a * hd * 0.42, vx + f * 0.06, 0.2, 0.2, 0.1, hd * 0.9);
-      for (let i = 0; i < 4; i++) m.caja(COLOR.ocre, a * hd * 0.42, vx + f * 0.1, 0.15, 0.02, 0.04, 0.1 + i * hd * 0.2);
-    }
-    for (const a of [-1, 1]) { m.forma('cilindro', COLOR.bronce, a * (w / 2 + 0.3), f * (S / 2 - 0.12), 0.07, 0.07, 0.5); m.forma('copa', COLOR.bronce, a * (w / 2 + 0.3), f * (S / 2 - 0.12), 0.2, 0.2, 0.1, 0.5); m.forma('cono', COLOR.fuego, a * (w / 2 + 0.3), f * (S / 2 - 0.12), 0.13, 0.13, 0.18, 0.56); }
+  if (n >= 2) m.caja(franja, 0, vF, ancho + 0.11, 0.31, 0.06, hF - 0.16);
+  if (n < 3) return;
+  for (const a of [-1, 1]) {
+    const u = a * hd * 0.42, vb = f * (S / 2 - 0.12), ub = a * (w / 2 + 0.3);
+    if (m.era === 1) {
+      // las medias columnas verdes de Atreo, con sus zigzags
+      m.forma('cilindro', COLOR.cipres, u, vx + f * 0.06, 0.14, 0.14, hd * 0.9);
+      m.caja(COLOR.piedraClara, u, vx + f * 0.06, 0.2, 0.2, 0.1, hd * 0.9);
+      for (let i = 0; i < 4; i++) m.caja(COLOR.ocre, u, vx + f * 0.1, 0.15, 0.02, 0.04, 0.1 + i * hd * 0.2);
+    } else columna(m, u, vx + f * 0.08, hd, 0, true);
+    m.forma('cilindro', COLOR.bronce, ub, vb, 0.07, 0.07, 0.5);
+    m.forma('copa', COLOR.bronce, ub, vb, 0.2, 0.2, 0.1, 0.5);
+    m.forma('cono', COLOR.fuego, ub, vb, 0.13, 0.13, 0.18, 0.56);
   }
 }
 
@@ -2503,11 +2271,6 @@ function terminado(m: Marco, tipo: string, estilo: number): void {
     case 'curtiduria': return curtiduria(m, estilo);
     case 'armeria': return armeria(m, estilo);
     case 'tesoro': return tesoro(m, estilo);
-    case 'tesoroOpcionA': return tesoroOpcionA(m);
-    case 'tesoroOpcionB': return tesoroOpcionB(m);
-    case 'tesoroOpcionC': return tesoroOpcionC(m);
-    case 'tesoroOpcionD': return tesoroOpcionD(m);
-    case 'tesoroOpcionE': return tesoroOpcionE(m);
     case 'carpinteria':
     case 'tallerCarpinteria': return carpinteria(m, estilo);
     case 'barracon': return barracon(m, estilo);

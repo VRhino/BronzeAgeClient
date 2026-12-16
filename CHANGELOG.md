@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.13] — 2026-12-16 · El Tesoro, el gran tholos
+
+Novedades:
+- El Tesoro cambia de aspecto: ahora es un gran tholos. La colina de hierba llena el fondo del solar, rodeada de un anillo de piedra, y un pasillo entre muros lleva desde la calle hasta una fachada alta con la puerta y el triángulo encima.
+- Se nota más el nivel: en el 1 es de piedra tosca y pequeño; en el 2 crece, se hace de sillares, con cipreses en la colina y el triángulo labrado; en el 3 es el más grande, con puerta de bronce, columnas a los lados y braseros encendidos a la entrada.
+- Sigue vistiéndose según la época de tu plaza: la piedra, la franja y las columnas cambian con ella.
+
+Técnico:
+- `tesoro` de `src/ciudad3d/modelos.ts` rehecho con la opción E de la maqueta de 5 (Víctor, 2026-12-16): escala del nivel 0,6, 0,8 y 1 de la huella; `piedraNoble` desde la Era III, `franjaDe` en la cornisa y `columna` en el nivel 3 desde la Era II (en la I, las medias columnas verdes de Atreo). Fuera las opciones A a D y la muestra «Tesoro: 5 opciones» del banco.
+
 ## [0.269.12] — 2026-12-16 · El Tesoro, en 3D
 
 Novedades:
