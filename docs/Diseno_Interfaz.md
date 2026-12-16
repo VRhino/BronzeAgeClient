@@ -145,6 +145,8 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   terracota, Facción oro, grupo verde, privado violeta, batalla rojo, bando azul). Un clic en un nombre abre el menú (Susurrar, Invitar al grupo, Pedir entrar en su grupo, Pedir /
   Quitar amistad y Bloquear, que pide un segundo clic) y Mayús+clic, la tarjeta del héroe (nivel y Facción, `pedirFichaDeHeroe`). Los bloqueados no se ven en ningún canal. El historial (100
   mensajes por canal) se guarda en el navegador por héroe y se borra al cerrar sesión (`borrarHistorialDeChat`).
+- **Con una ventana abierta** (`.jugador-panel` o `.mapa-panel` sin `hidden`, a la izquierda como ellos) el chat y la tira del grupo no se ven, y vuelven
+  al cerrarla (Víctor, 2026-12-16; regla en `estilos/chat.css`).
 - **Tira del grupo** (`.tira-grupo-capa` > `.compania-tira`, `htmlTiraDelGrupo`): **solo se ve si estás en un grupo**. A la izquierda, a media altura, una ficha (`.compania-ficha`) por cada
   integrante, tú incluido (Víctor, 2026-12-16): escudo de nivel, nombre con la corona del líder, dónde está (en batalla, en una plaza o en el mapa) y una lámpara que se pone roja si combate; debajo, sangrados (`.compania-merc`), los mercenarios que manda,
   con el escudo de su rango (`insigniaDeRango`), su nombre y su nivel.

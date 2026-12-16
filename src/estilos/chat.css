@@ -84,3 +84,6 @@
 }
 /* en batalla, por encima de su pantalla (`#batalla`, z-index 900); lo demás del mundo queda oculto (style.css) */
 body:has(> #batalla) .chat-raiz { z-index: 901; }
+/* Con una ventana del panel del jugador o del mapa abierta (a la izquierda, como el chat y la tira), el chat y la tira del grupo no se le montan encima
+   (Víctor, 2026-12-16); vuelven al cerrarla. «Susurrar» de Compañía cierra antes la ventana. */
+body:has(.jugador-panel:not([hidden]), .mapa-panel:not([hidden])) :is(.chat-raiz, .tira-grupo-capa) { display: none; }

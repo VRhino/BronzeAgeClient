@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.270.4] — 2026-12-16 · El chat y la tira del grupo no tapan las ventanas
+
+Novedades:
+- Con una ventana abierta (Facción, Base personal, Compañía o las del mapa), el chat y la tira del grupo se apartan y vuelven al cerrarla.
+
+Una regla de `estilos/chat.css`: con un `.jugador-panel` o un `.mapa-panel` sin `hidden`, `.chat-raiz` y `.tira-grupo-capa` no se ven (los dos
+están a la izquierda, como esas ventanas). «Susurrar» de Compañía ya cerraba la ventana antes de abrir el chat.
+
 ## [0.270.3] — 2026-12-16 · Chat de dentro del campamento y mercenarios en la tira del grupo
 
 Novedades:
