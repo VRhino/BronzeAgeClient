@@ -27,7 +27,7 @@ function granRey(p: ProyeccionJugador, faccionId: string): string {
   return f?.reyId ? `${nombreDeHeroe(p, f.reyId)} (${f.nombre})` : (f?.nombre ?? faccionId);
 }
 
-export function faccionDelJugador(proyeccion: ProyeccionJugador): Faccion | undefined {
+function faccionDelJugador(proyeccion: ProyeccionJugador): Faccion | undefined {
   return proyeccion.facciones.find((faccion) => faccion.id === proyeccion.faccionId);
 }
 

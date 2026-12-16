@@ -25,8 +25,8 @@ const GOLPES: readonly [keyof PorTipoDeGolpe, string, string][] = [['perforante'
 
 // ── Lo que dice el catálogo ──
 
-export const casillasDe = (donde: DondeObjeto): number => (donde === 'mochila' ? catalogoDeObjetos()?.casillasMochila ?? 72 : catalogoDeObjetos()?.casillasAlmacen ?? 144);
-export const piezasDe = (h: HeroeProyectado, donde: DondeObjeto): ItemInstancia[] => (donde === 'mochila' ? h.inventario : h.almacenObjetos ?? []);
+const casillasDe = (donde: DondeObjeto): number => (donde === 'mochila' ? catalogoDeObjetos()?.casillasMochila ?? 72 : catalogoDeObjetos()?.casillasAlmacen ?? 144);
+const piezasDe = (h: HeroeProyectado, donde: DondeObjeto): ItemInstancia[] => (donde === 'mochila' ? h.inventario : h.almacenObjetos ?? []);
 /** Casillas libres en la mochila o en el almacén. */
 export const libresEn = (h: HeroeProyectado, donde: DondeObjeto): number => Math.max(0, casillasDe(donde) - piezasDe(h, donde).length);
 export const nombreDeObjeto = (id: string): string => fichaDeObjeto(id)?.nombre ?? id.replace(/_/g, ' ');
@@ -115,7 +115,7 @@ export function vuelvenAlEquipar(h: HeroeProyectado, f: FichaObjeto): number {
 }
 
 /** Las escuadras que pueden recibir una medalla de tropa: las suyas, por debajo del nivel 10. */
-export const escuadrasParaMedalla = (h: HeroeProyectado): Escuadron[] => h.escuadrones.filter((s) => s.nivel < 10);
+const escuadrasParaMedalla = (h: HeroeProyectado): Escuadron[] => h.escuadrones.filter((s) => s.nivel < 10);
 
 export type AccionDeObjeto =
   | { accion: 'equipar'; casilla: number; vuelven: number }
@@ -167,7 +167,7 @@ let vistaCasillas: DondeObjeto = 'mochila';
 export const rarezaDeObjeto = (id: string): string => { const t = fichaDeObjeto(id)?.tier; return t ? `r-${claveDeRareza(t)}` : 'r-ninguna'; };
 const rareza = rarezaDeObjeto;
 /** La armadura de un peso que la clase de tu héroe no admite: no se la puede poner (la casilla y la ficha lo marcan en rojo, sin texto). */
-export function noSePuedePoner(h: HeroeProyectado, id: string): boolean {
+function noSePuedePoner(h: HeroeProyectado, id: string): boolean {
   const f = fichaDeObjeto(id);
   return !!f && f.tipo === 'armadura' && !!f.tipoArmadura && !pesosDeLaClase(h).includes(f.tipoArmadura);
 }

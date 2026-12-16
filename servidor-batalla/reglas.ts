@@ -15,13 +15,13 @@ import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, 
 import { blancoDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
 import { celdasLibres, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
-export interface PorTipo {
+interface PorTipo {
   perforante: number;
   cortante: number;
   contundente: number;
 }
 /** El bloque `combate` de una tropa (`TROPAS_RECLUTABLES` del motor); `alivio` en %. */
-export interface Combate {
+interface Combate {
   vida: number;
   dano: PorTipo;
   penetracion: PorTipo;
@@ -148,7 +148,7 @@ export interface Bloque {
 }
 
 /** Un proyectil que sale (§7.1). */
-export interface Disparo {
+interface Disparo {
   i: number;
   x: number;
   y: number;
@@ -158,7 +158,7 @@ export interface Disparo {
 
 /** Un proyectil en el aire (§7.1): de `de` al hombre `hombre` de `a` (si acierta: si no, al suelo o a lo que lo paró), con el daño que
  * hará si llega a él vivo, y a qué segundo de la batalla llega. */
-export interface Vuelo {
+interface Vuelo {
   de: Bloque;
   a: Bloque;
   hombre: P | null;
@@ -183,7 +183,7 @@ interface Pelea {
 }
 
 /** El camino de un bloque o un carro hacia `hacia`: los puntos que le quedan, sin el último (el destino, que puede moverse); `nuevo`, si se buscó en este paso. */
-export interface Ruta {
+interface Ruta {
   hacia: P;
   puntos: P[];
   nuevo: boolean;
@@ -454,7 +454,7 @@ export function combatientes(a: Bloque, b: Bloque): number {
 // ─────────────────────────── daño (§3.4) ───────────────────────────
 
 /** El daño de un golpe de `a` a `b`: la fórmula de Conquest, por tipo de daño. */
-export function danoGolpe(a: Combate, b: Combate): number {
+function danoGolpe(a: Combate, b: Combate): number {
   let d = 0;
   for (const t of ['perforante', 'cortante', 'contundente'] as const) {
     const bruto = a.dano[t];
@@ -483,7 +483,7 @@ export function enAbanico(a: Bloque, e: P): boolean {
 }
 
 /** A quién dispara `a` (que no está trabado ni andando), dentro de su abanico: al que le mandaron atacar si está a su alcance; si no, al más cercano (a voluntad). */
-export function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
+function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
   if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden || a.replegando) return null;
   // Alt+clic derecho: va al contacto en vez de tirar
   if ('atacar' in a.orden && a.orden.cuerpo) return null;

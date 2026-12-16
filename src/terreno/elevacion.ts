@@ -48,7 +48,7 @@ function avisarSiRegionNoSoportada(campo: CampoElevacion): void {
 const BORDE = { anchoFraccion: 0.09, objetivoCosta: 0.12, objetivoMontana: 0.97 } as const;
 
 /** Debe coincidir bit a bit con `evaluarElevacion` del servidor para mundos SIN región. */
-export function evaluarElevacion(campo: CampoElevacion, p: Point): number {
+function evaluarElevacion(campo: CampoElevacion, p: Point): number {
   avisarSiRegionNoSoportada(campo);
   let e = evaluarRuido(campo.ruido, p);
 

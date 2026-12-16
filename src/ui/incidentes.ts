@@ -16,9 +16,9 @@ export type ClaseDeEstructura = 'extractor' | 'aldea' | 'atalaya';
 
 /** Cualquier estructura que puede tener un incidente. */
 export type Estructura = PuebloDeMapa | AvanzadaDeMapa;
-export const esPueblo = (x: Estructura): x is PuebloDeMapa => 'tipo' in x;
+const esPueblo = (x: Estructura): x is PuebloDeMapa => 'tipo' in x;
 export const claseDe = (x: Estructura): ClaseDeEstructura => (!esPueblo(x) ? 'atalaya' : x.tipo === 'aldeaAgricola' ? 'aldea' : 'extractor');
-export const esDeTuFaccion = (x: Estructura): boolean => (esPueblo(x) ? x.propio : x.propia);
+const esDeTuFaccion = (x: Estructura): boolean => (esPueblo(x) ? x.propio : x.propia);
 export const ocupada = (x: Estructura): boolean => x.incidente?.tipo === 'ocupacion';
 
 // ---------------------------------------------------------------- las piezas (glifos de la maqueta, 24 × 24 en trazo)
@@ -63,7 +63,7 @@ export function umbralDeResistencia(): number | undefined {
   return reglas()?.cadencias?.resistencias?.tramos.find((t) => t.tope === 0)?.desde;
 }
 /** Con qué orden de la plaza se liberan solas las ocupaciones (una cada tantos minutos). */
-export const umbralDeOcupacion = (): number | undefined => reglas()?.cadencias?.ocupaciones?.bajoDe;
+const umbralDeOcupacion = (): number | undefined => reglas()?.cadencias?.ocupaciones?.bajoDe;
 
 // ---------------------------------------------------------------- quién puede recuperar
 

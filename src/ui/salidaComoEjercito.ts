@@ -23,9 +23,9 @@ export interface Seleccion { escuadronIds: string[]; carga: Record<string, numbe
 
 const esContigo = (p: ProyeccionJugador, c: ContratoMercenario): boolean => c.orden?.tipo === 'unirse' && c.orden.objetivo?.campo === 'heroeId' && c.orden.objetivo.id === p.heroeId;
 /** Los de tu Séquito con la orden «Contigo» que están contigo aquí dentro: al salir, el motor los suma a tu columna y la hace ejército (`sequito/contigo.rs`). */
-export const contigoAlSalir = (p: ProyeccionJugador): ContratoMercenario[] => (p.heroe.sequito ?? []).filter((c) => esContigo(p, c) && juntos(p, c));
+const contigoAlSalir = (p: ProyeccionJugador): ContratoMercenario[] => (p.heroe.sequito ?? []).filter((c) => esContigo(p, c) && juntos(p, c));
 /** Los de tu Séquito contigo aquí dentro que no van «Contigo»: se pueden añadir (los que quitaste, o los que nunca llevaste). */
-export const paraAnadirAlSalir = (p: ProyeccionJugador): ContratoMercenario[] => (p.heroe.sequito ?? []).filter((c) => !esContigo(p, c) && juntos(p, c));
+const paraAnadirAlSalir = (p: ProyeccionJugador): ContratoMercenario[] => (p.heroe.sequito ?? []).filter((c) => !esContigo(p, c) && juntos(p, c));
 
 /** «Tu Séquito aquí»: una carta por mercenario que no va «Contigo», con «Añadir» (la orden «Contigo» de Tu Séquito). */
 function htmlParaAnadir(p: ProyeccionJugador, lista: ContratoMercenario[], e: Escapar): string {

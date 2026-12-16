@@ -25,7 +25,7 @@ import { cifraVelocidad, htmlLineaVelocidad, iconoRitmo, piezaDeCaravana, piezaD
 type Escapar = (valor: string) => string;
 
 /** La convocatoria en la que estás, si estás en una. */
-export function miConvocatoria(p: ProyeccionJugador): Convocatoria | undefined {
+function miConvocatoria(p: ProyeccionJugador): Convocatoria | undefined {
   return p.miConvocatoriaId ? (p.convocatorias ?? []).find((c) => c.id === p.miConvocatoriaId) : undefined;
 }
 

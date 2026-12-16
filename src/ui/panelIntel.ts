@@ -44,7 +44,7 @@ function miColumna(p: ProyeccionJugador) {
 
 /** Las tabernas donde puede comprar ahora mismo: la de la plaza que pisa y la del campamento donde está o a cuya puerta tiene la columna. */
 /** La plaza de tu Facción, con Taberna activa, a cuya puerta está tu columna y en la que compras intel (Rey, Embajador o su Gobernador). */
-export function plazaPropiaALaPuerta(p: ProyeccionJugador): Asentamiento | undefined {
+function plazaPropiaALaPuerta(p: ProyeccionJugador): Asentamiento | undefined {
   const columna = miColumna(p);
   if (!columna || !p.faccionId) return undefined;
   return (p.plazasPropias ?? []).find((a) => a.faccionId === p.faccionId && compraIntelEn(p, a, true)

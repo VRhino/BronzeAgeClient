@@ -196,7 +196,7 @@ function htmlEstandarte(a: Asentamiento, o: OrdenPublico, r: ReglasOrden): strin
 // ---------------------------------------------------------------- la pestaña «Orden» del Estado
 
 /** Cuánto sube o baja por hora (de tiempo real) y cuánto falta para llegar a `hacia`. */
-export function ritmoDeOrden(o: OrdenPublico, r: ReglasOrden): { dir: 'baja' | 'sube' | 'igual'; porHora: number; falta?: string } {
+function ritmoDeOrden(o: OrdenPublico, r: ReglasOrden): { dir: 'baja' | 'sube' | 'igual'; porHora: number; falta?: string } {
   const diff = o.hacia - o.efectivo;
   if (Math.abs(diff) < 0.5) return { dir: 'igual', porHora: 0 };
   const porMinuto = diff < 0 ? r.deterioroPorMinuto : r.recuperacionPorMinuto;

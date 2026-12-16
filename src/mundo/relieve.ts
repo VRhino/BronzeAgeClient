@@ -20,7 +20,7 @@ export interface TeselaAbierta {
 }
 
 /** Abre una tesela: deshace el zstd y la predicción de cada altura (izquierda + arriba − diagonal, módulo 2^16). */
-export function abrirTesela(t: TeselaRelieve, lado: number): TeselaAbierta {
+function abrirTesela(t: TeselaRelieve, lado: number): TeselaAbierta {
   const n = lado + 1, total = n * n;
   const crudo = decompress(t.altura);
   if (crudo.length !== total * 2) throw new Error(`tesela de relieve de ${crudo.length} bytes; se esperaban ${total * 2}`);

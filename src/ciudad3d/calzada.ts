@@ -29,7 +29,7 @@ const PISADAS: Record<ClaseDeCalle, number> = { principal: 0, callejon: 1, expla
 const VIA = 0.12;
 
 /** Si una calle de esa clase va enlosada en una plaza de ese nivel. */
-export const enlosada = (clase: ClaseDeCalle, nivel: number): boolean => clase !== 'senda' && (nivel >= 5 || (nivel >= 4 && clase !== 'callejon'));
+const enlosada = (clase: ClaseDeCalle, nivel: number): boolean => clase !== 'senda' && (nivel >= 5 || (nivel >= 4 && clase !== 'callejon'));
 
 /** Lo que decide cómo se pinta una celda. */
 export interface Tesela {
@@ -486,7 +486,7 @@ function lienzo(lado: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
 }
 
 /** Pinta una tesela en un lienzo de `S` píxeles por celda más la holgura. */
-export function pintarTesela(t: Tesela, S: number): HTMLCanvasElement {
+function pintarTesela(t: Tesela, S: number): HTMLCanvasElement {
   const P = Math.round(S * HOLGURA), L = S + 2 * P, m = montar(t), az = (k: number): number => azarDe(t, k);
   const enUnidades = (g: CanvasRenderingContext2D): void => g.setTransform(S, 0, 0, S, P, P);
   const losa = enlosada(t.clase, t.nivel);

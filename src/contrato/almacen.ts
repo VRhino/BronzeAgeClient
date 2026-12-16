@@ -44,7 +44,7 @@ export class Incoherencia extends Error {
 }
 
 /** La clave `TIPO:id` de un ámbito del contrato (`HEROE:heroe-3`, `VISTA:f-1`, `ADMIN:`). */
-export function claveDeAmbito(a: AmbitoPb | undefined): string {
+function claveDeAmbito(a: AmbitoPb | undefined): string {
   if (!a) throw new Incoherencia('un mensaje de ámbito sin ámbito');
   return `${AmbitoTipo[a.tipo].replace(/^AMBITO_/, '')}:${a.id}`;
 }

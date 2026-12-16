@@ -21,7 +21,7 @@ export interface Consejo {
   activo?: boolean;
 }
 
-export interface ImagenDeCarga {
+interface ImagenDeCarga {
   /** Ruta relativa a la carpeta `carga/` (p. ej. `img/plaza-muralla.jpg`) o una URL completa. */
   archivo: string;
   descripcion?: string;
@@ -61,7 +61,7 @@ export function cargarCatalogoDeCarga(): Promise<CatalogoDeCarga | null> {
   return pedido;
 }
 
-export function urlDeImagen(archivo: string): string {
+function urlDeImagen(archivo: string): string {
   return /^(https?:|data:|\/)/.test(archivo) ? archivo : `${CARPETA}${archivo}`;
 }
 

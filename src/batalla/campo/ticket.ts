@@ -7,7 +7,7 @@ import { aplanar, distanciaDeArranque } from './aldea';
 import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
-export const PARAMETROS_BATALLA = { ...PARAMETROS, distancia_pequena: 100, distancia_grande: 150 };
+const PARAMETROS_BATALLA = { ...PARAMETROS, distancia_pequena: 100, distancia_grande: 150 };
 /** En una caravana, los ejércitos a 120 m uno del otro (§3.10.1, apartado 8): unos 40 s de infantería al paso hasta el contacto. */
 const PARAMETROS_CARAVANA = { ...PARAMETROS_BATALLA, distancia_pequena: 60, distancia_grande: 60 };
 
@@ -73,7 +73,7 @@ export function recorteDelTicket(t: BattleTicket): { recorte: Recorte; procedenc
 
 /** Un recorte sin relieve ni agua (llano, sin bosque, a media fertilidad) alrededor de `centro`: el de pueblos, avanzadas, asedios y tickets
  * sin recorte (§3.1); `grande`, el del campo grande. Los dos bandos, quietos: el eje sale de la semilla del lugar. */
-export function recorteLlano(centro: P, grande = false): { recorte: Recorte; procedencias: Procedencias } {
+function recorteLlano(centro: P, grande = false): { recorte: Recorte; procedencias: Procedencias } {
   const m = medidasDe(PARAMETROS, grande ? 'grande' : 'pequena'), lado = m.lado_recorte, paso = 0.5, n = Math.ceil(lado / paso) + 2, celdas = Math.ceil(lado / 4) + 1;
   const o = { x: centro.x - lado / 2, y: centro.y - lado / 2 };
   const celda = (v: number): RejillaDelTicket => ({ origen: o, paso: 4, columnas: celdas, filas: celdas, valores: new Array<number>(celdas * celdas).fill(v) });

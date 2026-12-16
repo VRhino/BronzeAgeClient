@@ -15,7 +15,7 @@ const escapar = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charC
 
 /** Las formaciones que se pueden elegir, con su tecla (F1-F6); columna y cuadro forman como la línea y no salen. */
 export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña']] as const;
-export const nombreDeFormacion = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
+const nombreDeFormacion = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
 
 /** Lo que hace (encima de la carta) y cómo está su moral (si no está firme), con su icono. */
 const HACE: Record<Hace, [string, string]> = { quieto: ['', ''], marcha: ['➜', 'En marcha'], carrera: ['»', 'A la carrera'], combate: ['⚔', 'Combatiendo'], carga: ['⇶', 'Cargando'], retirada: ['↩', 'Retirándose'] };
@@ -52,7 +52,7 @@ export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undef
 }
 
 /** Los modos de comportamiento (su tecla, en `teclas.ts`), con su icono y lo que hacen (Víctor, 2026-12-14). Disparar a voluntad está encendido de serie. */
-export const MODO: Record<Modo, { nombre: string; icono: string; ayuda: string }> = {
+const MODO: Record<Modo, { nombre: string; icono: string; ayuda: string }> = {
   guardia: { nombre: 'Guardia', icono: '🛡', ayuda: 'mantiene el sitio: si les mandas atacar, no persiguen a más de 30 m de donde estaban, y vuelven' },
   escaramuza: { nombre: 'Escaramuza', icono: '↯', ayuda: 'se apartan cuando el cuerpo a cuerpo enemigo se les acerca' },
   voluntad: { nombre: 'Disparar a voluntad', icono: '◎', ayuda: 'apagado, solo tiran al objetivo que les mandas' },

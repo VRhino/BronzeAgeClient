@@ -20,7 +20,7 @@ type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
 const cifra = (n: number): string => n.toLocaleString('es');
 
 /** Los itinerantes parados en la plaza y sus residentes. */
-export function aedasDePlaza(p: ProyeccionJugador, a: Asentamiento): { itinerantes: string[]; residentes: NonNullable<ProyeccionJugador['aedasResidentes']> } {
+function aedasDePlaza(p: ProyeccionJugador, a: Asentamiento): { itinerantes: string[]; residentes: NonNullable<ProyeccionJugador['aedasResidentes']> } {
   return {
     itinerantes: (p.aedasAvistados ?? []).filter((x) => x.enAsentamientoId === a.id).map((x) => x.id),
     residentes: (p.aedasResidentes ?? []).filter((x) => x.asentamientoId === a.id),

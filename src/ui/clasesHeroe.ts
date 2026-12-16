@@ -9,7 +9,7 @@ import { iconoTropa } from './iconosTropa';
 type Escapar = (valor: string) => string;
 
 export type AtributoDeClase = 'fuerza' | 'destreza' | 'armadura' | 'vitalidad';
-export type PesoDeArmadura = 'ligera' | 'media' | 'pesada';
+type PesoDeArmadura = 'ligera' | 'media' | 'pesada';
 
 /** Una clase de `CLASES_HEROE.clases`. */
 export interface ClaseHeroe {
@@ -113,7 +113,7 @@ const ICONO_DE_CLASE: Record<string, string> = {
   lanza_escudo_redondo: 'hoplitas_ciudadanos', espada_escudo_mediano: 'espadachines_bronce', arco_lanza: 'arqueros_compuesto', hacha_dos_manos: 'hacheros_armados', dagas: 'dagas_cruzadas',
 };
 /** El icono de una clase, para ir a la izquierda de su nombre. */
-export const iconoDeClase = (id: string, lado = 28): string => `<span class="clase-icono" aria-hidden="true">${iconoTropa(ICONO_DE_CLASE[id] ?? '', lado)}</span>`;
+const iconoDeClase = (id: string, lado = 28): string => `<span class="clase-icono" aria-hidden="true">${iconoTropa(ICONO_DE_CLASE[id] ?? '', lado)}</span>`;
 
 /** Los atributos como puntos (●●●○○), sobre el más alto de todas las clases. */
 function puntos(valor: number, tope: number): string {

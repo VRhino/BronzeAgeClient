@@ -24,7 +24,7 @@ const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V'];
 
 // ── Grafo de tropas ──────────────────────────────────────────────────────────
 
-export interface NodoTropa extends NodoTablero {
+interface NodoTropa extends NodoTablero {
   id: string;
   d: TropaReclutable;
   acc: Acc;
@@ -33,7 +33,7 @@ export interface NodoTropa extends NodoTablero {
   todos: { de: string }[];
   hijosTodos: string[];
 }
-export interface CarrilTropa { id: string; nombre: string; tropas: string[] }
+interface CarrilTropa { id: string; nombre: string; tropas: string[] }
 export interface GrafoTropas { D: DatosArbol; nodos: Map<string, NodoTropa>; carriles: CarrilTropa[] }
 
 const ORDEN_CARRILES = ['centroUrbano', 'barracon', 'galeriaDeTiro', 'caballerizas'];
@@ -99,7 +99,7 @@ export interface EstadoPlaza {
   escuadras: Record<string, number>;
 }
 
-export function estadoPlazaDe(p: ProyeccionJugador, a: Asentamiento): EstadoPlaza | null {
+function estadoPlazaDe(p: ProyeccionJugador, a: Asentamiento): EstadoPlaza | null {
   const t = p.tecnologia;
   if (!t?.propias) return null;
   const niveles: Record<string, number> = {};
@@ -109,7 +109,7 @@ export function estadoPlazaDe(p: ProyeccionJugador, a: Asentamiento): EstadoPlaz
   return { adoptadas: t.propias.adoptadas, aparecidas: t.propias.aparecidas, eraMundo: t.era, niveles, escuadras };
 }
 
-export const nivelEnPlaza = (E: EstadoPlaza, edificio: string): number => (edificio === 'centroUrbano' ? 99 : E.niveles[edificio] ?? 0);
+const nivelEnPlaza = (E: EstadoPlaza, edificio: string): number => (edificio === 'centroUrbano' ? 99 : E.niveles[edificio] ?? 0);
 /** Las tecnologías que pide la tropa y la Facción no tiene adoptadas. */
 const faltanDe = (G: GrafoTropas, E: EstadoPlaza, id: string): string[] => [...G.nodos.get(id)!.acc.tecs.keys()].filter((x) => G.D.tec[x] && !E.adoptadas.includes(x));
 
@@ -249,10 +249,10 @@ export interface LugarDeReclutamiento {
   /** El tooltip dice qué edificios y pueblos de una plaza pide la tropa (no en el campamento, que cobra el equipo dentro). */
   sinEdificios?: boolean;
 }
-export type Piezas = ReturnType<typeof piezas>;
+type Piezas = ReturnType<typeof piezas>;
 
 /** La plaza `a`: carriles por sus edificios, el estado por las tecnologías de tu Facción y el nivel de sus edificios. */
-export function lugarPlaza(D: DatosArbol, E: EstadoPlaza): LugarDeReclutamiento {
+function lugarPlaza(D: DatosArbol, E: EstadoPlaza): LugarDeReclutamiento {
   const G = grafoDe(D);
   return {
     clave: CLAVE, donde: 'esta plaza', E, eraVisible: ultimaEraVisible(D, E.adoptadas), eraMundo: eraOrd(D, E.eraMundo),

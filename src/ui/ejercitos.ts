@@ -56,12 +56,12 @@ export function ejercitosDeLaFaccion(p: ProyeccionJugador): Ejercito[] {
 }
 
 /** Las peticiones de unión que siguen vivas (`peticionesDeUnion`; el backend no las caduca: se miran contra el instante de mundo). */
-export function peticionesVivas(c: Ejercito, ahora: number): { heroeId: string; pedidoEn: number; expiraEn: number }[] {
+function peticionesVivas(c: Ejercito, ahora: number): { heroeId: string; pedidoEn: number; expiraEn: number }[] {
   return (c.peticionesDeUnion ?? []).filter((x) => x.expiraEn > ahora);
 }
 
 /** Qué impide unirse en campo a ese ejército ahora mismo, o `''` si nada. Es solo un aviso: el backend decide (`unirseEnCampo`). */
-export function motivoParaUnirse(p: ProyeccionJugador, c: Ejercito): string {
+function motivoParaUnirse(p: ProyeccionJugador, c: Ejercito): string {
   const mi = miColumna(p);
   if (!p.faccionId) return 'Un ejército lo componen ciudadanos de una Facción: tú no tienes.';
   if (c.faccionId !== p.faccionId) return 'Solo se unen ciudadanos de su Facción.';

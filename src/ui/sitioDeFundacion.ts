@@ -9,7 +9,7 @@ import { densidadBosqueEn, pendienteEn } from '../mundo/pintarArtefacto';
 type Punto = { x: number; y: number };
 
 /** Un círculo donde no se funda: el de un campamento de mercenarios (`exclusion_campamento`) o el de una plaza (`separacion_plazas`). */
-export interface Prohibido { centro: Punto; radio: number; de: 'campamento' | 'plaza' }
+interface Prohibido { centro: Punto; radio: number; de: 'campamento' | 'plaza' }
 
 export interface SitioDeFundacion {
   /** Por qué no se puede fundar aquí, dicho para el jugador; `null` si nada lo impide. */

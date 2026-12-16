@@ -63,7 +63,7 @@ export function fertilidadEn(m: MapaGenerado, x: number, y: number): number {
 }
 
 /** Un raster de 0..255 del artefacto en (x, y), interpolado entre los centros de sus celdas, en 0..1. Sin raster, 0. */
-export function rasterEn(r: RasterU8 | undefined, x: number, y: number): number {
+function rasterEn(r: RasterU8 | undefined, x: number, y: number): number {
   if (!r) return 0;
   const fi = Math.min(Math.max(x / r.celda - 0.5, 0), r.columnas - 1), fj = Math.min(Math.max(y / r.celda - 0.5, 0), r.filas - 1);
   const i = Math.min(r.columnas - 2, Math.floor(fi)), j = Math.min(r.filas - 2, Math.floor(fj)), a = fi - i, b = fj - j, k = j * r.columnas + i, d = r.datos;

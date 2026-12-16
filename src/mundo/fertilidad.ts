@@ -12,7 +12,7 @@ import { distanciaASegmento } from '../terreno/rios';
 export type Cultivo = 'trigo' | 'vid' | 'oliva' | 'cebada' | 'sesamo' | 'ganado';
 
 /** Todos, en el orden en que se ofrecen (el del motor: la ganadera, la última). */
-export const CULTIVOS_DE_ALDEA: readonly Cultivo[] = ['trigo', 'vid', 'oliva', 'cebada', 'sesamo', 'ganado'];
+const CULTIVOS_DE_ALDEA: readonly Cultivo[] = ['trigo', 'vid', 'oliva', 'cebada', 'sesamo', 'ganado'];
 
 /** El cultivo cuya capa de fertilidad mira `c`: el suyo, salvo la ganadera, que mira la del trigo (`Geografia::fertilidad_en` con `Ganado`). */
 export const capaDeCultivo = (c: Cultivo): Cultivo => (c === 'ganado' ? 'trigo' : c);

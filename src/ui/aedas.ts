@@ -16,8 +16,6 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { ayuda } from './ayuda';
 import { COLOR_AEDA, nombreDeAeda } from '../mundo/aedas';
 
-export { nombreDeAeda };
-
 type Punto = { x: number; y: number };
 type Escapar = (valor: string) => string;
 

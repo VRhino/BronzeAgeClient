@@ -35,7 +35,7 @@ export function siguienteHabilidad(nivel: number): number | null {
 }
 
 /** Las familias de `FORMACIONES`, la de reposo la primera. */
-export const familiasDeFormacion = (): FamiliaDeFormacion[] => bloqueDeDatos<{ familias?: FamiliaDeFormacion[] }>('FORMACIONES')?.familias ?? [];
+const familiasDeFormacion = (): FamiliaDeFormacion[] => bloqueDeDatos<{ familias?: FamiliaDeFormacion[] }>('FORMACIONES')?.familias ?? [];
 
 /** Las que puede elegir una escuadra de un héroe con estas tecnologías adoptadas en su Facción (`null`: sin Facción). */
 export function formacionesPermitidas(adoptadas: readonly string[] | null): FamiliaDeFormacion[] {

@@ -114,7 +114,7 @@ const entre = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - 
 
 /** Los colores de la capa: por debajo del corte de la aldea, de óxido a ocre (ahí no cabe); desde el corte, de paja a verde hondo. El salto de
  * color en el corte es a propósito: se ve dónde cabe una aldea. */
-export const RAMPA_FERTILIDAD = {
+const RAMPA_FERTILIDAD = {
   baja: [140, 66, 44] as Rgb,
   casi: [204, 132, 66] as Rgb,
   corte: [232, 214, 104] as Rgb,

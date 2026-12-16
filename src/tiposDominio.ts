@@ -117,7 +117,7 @@ export interface InformeRegion {
   libreEn: number;
 }
 
-export interface MiembroFaccion {
+interface MiembroFaccion {
   heroeId: string;
   /** La plaza (`as-N`) o el campamento (`camp-N`) donde reside. */
   residenciaId?: string;
@@ -396,7 +396,7 @@ export interface Asentamiento {
 export type GrupoPuerta = 'neutrales' | 'aliados' | 'enemigos' | 'aedas';
 
 /** Por qué no se puede pedir la subida de nivel (backend `BloqueoAscenso`, `engine/ascenso.ts`). */
-export type BloqueoAscenso =
+type BloqueoAscenso =
   | 'nivel_maximo'
   | 'ascenso_en_curso'
   | 'falta_poblacion'
@@ -421,9 +421,9 @@ export interface EvaluacionAscenso {
 }
 
 /** Una plaza tomada por los rebeldes. `poblacionMinima` y `proximoDeterioro` (instante de mundo; ausente si ya está en el nivel 1) solo llegan a su Facción. */
-export interface PlazaTomada { desde: number; nivel: number; poblacionMinima?: number; proximoDeterioro?: number }
+interface PlazaTomada { desde: number; nivel: number; poblacionMinima?: number; proximoDeterioro?: number }
 /** Un levantamiento convocado contra una plaza; `batallaEn` (instante de mundo) solo lo ve la Facción dueña. */
-export interface LevantamientoConvocado { batallaEn?: number }
+interface LevantamientoConvocado { batallaEn?: number }
 
 /** Una batalla de Unity que se ve en el mapa o en la que combates (backend `BatallaVisible`, doc 02 §4.1). Solo existen
  * si el backend declara `SERVIDORES_BATALLA`; sin ellos todo combate se resuelve con números y el array llega vacío.
@@ -1211,7 +1211,7 @@ export interface HeroeProyectado {
 }
 
 /** Lo que el héroe recuerda del interior de una plaza al salir de ella (`InteriorRecordado`). */
-export interface PlazaRecordada {
+interface PlazaRecordada {
   asentamientoId: string;
   vistoEn: number;
   almacen: Record<string, number>;
@@ -1325,7 +1325,7 @@ export interface EscuadraDelSequito { id: string; tropaId: string; cantidad: num
 /** Una propuesta de cesión de un permanente (Mercenarios_Por_Contrato §6.7). */
 export interface PropuestaCesion { mercenarioId: string; comandanteId: string; propuestaPorId: string; venceEn?: number; aceptada: boolean }
 
-export interface MedallaMercenario { id: string; grado: number; cuenta: number; siguienteUmbral?: number }
+interface MedallaMercenario { id: string; grado: number; cuenta: number; siguienteUmbral?: number }
 
 export interface FichaMercenario {
   rango: number;
@@ -1429,7 +1429,7 @@ export interface MiradaIntel {
 }
 
 /** Un edificio tal como lo cuenta un Informe: sin colas ni trabajadores. `posicion` es local al asentamiento. */
-export interface EdificioInforme {
+interface EdificioInforme {
   tipo: string;
   posicion: Point;
   estado: 'en_cola' | 'en_construccion' | 'activo';
@@ -1543,8 +1543,8 @@ export interface Convocatoria {
 // --- Tecnología y Aedas (backend Doc 6) ---
 
 /** Ids de Era y de tecnología tal como viajan; sus nombres, Eras y tarifas están en el balance (`catalogoDeTecnologia` de `apiCliente.ts`). */
-export type EraId = string;
-export type TecnologiaId = string;
+type EraId = string;
+type TecnologiaId = string;
 
 /** Una condición del hito de la Facción (Doc 6.3): `edificio` activo en cualquier plaza propia (`nivelInterno` es un mínimo). */
 export type CondicionHito =

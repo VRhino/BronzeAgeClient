@@ -28,7 +28,7 @@ import { exploradoDe, pixelesDeFertilidad, RADIO_PARCELA, type Explorado } from 
 const ESCALA_GLIFO = 26;
 
 /** Cuánto se escalan los glifos de columna, mira, destino y ruta a esta escala (0,5 de lejos, 1,4 como mucho de cerca). */
-export function factorDeGlifo(escala: number): number {
+function factorDeGlifo(escala: number): number {
   return Math.max(0.5, Math.min(1.4, escala / ESCALA_GLIFO));
 }
 
@@ -343,7 +343,7 @@ function bytesDeMascara(hex: string, celdas: number): Uint8Array {
  * a celda sobre el canvas grande, el mundo se vería a cuadros y la frontera delataría la rejilla en vez de
  * parecer niebla.
  */
-export function pintarNiebla(
+function pintarNiebla(
   ctx: CanvasRenderingContext2D,
   niebla: NieblaProyectada,
   escalaCanvas: number

@@ -5,7 +5,7 @@ export interface Zona { minX: number; minY: number; maxX: number; maxY: number }
 
 /** Lo que se pide de más por cada lado, como fracción del ancho y del alto de lo que se ve: da para mover la cámara (o andar la columna) un
  * buen trecho sin pedir otro rectángulo, y que lo del borde ya esté cuando asoma. */
-export const MARGEN_MIRADA = 0.25;
+const MARGEN_MIRADA = 0.25;
 
 export function ampliar(z: Zona, margen = MARGEN_MIRADA): Zona {
   const dx = (z.maxX - z.minX) * margen, dy = (z.maxY - z.minY) * margen;

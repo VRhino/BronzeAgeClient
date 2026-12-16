@@ -5,7 +5,7 @@
 
 type Escapar = (s: string) => string;
 
-export type TipoArista = 'hito' | 'implicita' | 'logro';
+type TipoArista = 'hito' | 'implicita' | 'logro';
 /** `tipo`: el trazo de la línea; sin él, el árbol no dibuja líneas (el de reclutamiento). */
 export interface NodoTablero { preds: { de: string; tipo?: TipoArista }[]; hijos: string[]; carril: string; col?: number; fila?: number }
 

@@ -32,7 +32,7 @@ const mapa = () => estadoCliente.mapaCache?.mapa;
 const miFaccion = (p: ProyeccionJugador) => p.facciones.find((f) => f.id === p.faccionId);
 
 /** La región del relieve donde está la plaza (la de su posición, como el motor); `null` sin el mundo cargado. */
-export const regionDePlaza = (a: { posicion: Point }): Region | null => regionEn(mapa(), a.posicion);
+const regionDePlaza = (a: { posicion: Point }): Region | null => regionEn(mapa(), a.posicion);
 
 export const tabernaActiva = (a: Asentamiento): boolean => (a.edificios ?? []).some((x) => x.tipo === 'taberna' && x.estado === 'activo');
 
@@ -51,7 +51,7 @@ export function compraIntelEn(p: ProyeccionJugador, a: Asentamiento, puertaVale 
 }
 
 /** Los informes de región de tu Facción (`Faccion.informesRegion`): siguen en la lista hasta la próxima compra, aunque ya caducaran. */
-export const informesDeRegion = (p: ProyeccionJugador): InformeRegion[] => miFaccion(p)?.informesRegion ?? [];
+const informesDeRegion = (p: ProyeccionJugador): InformeRegion[] => miFaccion(p)?.informesRegion ?? [];
 
 /** Los informes de órdenes que aún dejan ver las órdenes de su región. */
 export const informesDeOrdenesVigentes = (p: ProyeccionJugador): InformeRegion[] =>
@@ -145,7 +145,7 @@ function filaDeOrden(p: ProyeccionJugador, o: OrdenMercado, e: Escapar): string 
 
 /** Lo que trae el informe `x`: la lista de las plazas de su región con un buscador arriba; en el de órdenes, cada plaza con órdenes se abre en
  * un detalle con sus órdenes de compra y de venta. */
-export function htmlResultadoInforme(p: ProyeccionJugador, x: InformeRegion, e: Escapar): string {
+function htmlResultadoInforme(p: ProyeccionJugador, x: InformeRegion, e: Escapar): string {
   const clave = claveInforme(x);
   const q = buscado.get(clave) ?? '';
   const n = normalizar(q);

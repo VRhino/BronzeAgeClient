@@ -39,7 +39,7 @@ export function fraccionQueQueda(hasta: number, ahoraMundo: number): number {
 }
 
 /** Cuándo acaba la convocatoria: la de la batalla si ya llegó a la proyección; si no, la que dice el hecho. */
-export const convocatoriaHasta = (p: ProyeccionJugador, c: { battleId: string; empiezaEn?: number }): number | undefined => p.batallas?.find((b) => b.battleId === c.battleId)?.convocatoriaHasta ?? c.empiezaEn;
+const convocatoriaHasta = (p: ProyeccionJugador, c: { battleId: string; empiezaEn?: number }): number | undefined => p.batallas?.find((b) => b.battleId === c.battleId)?.convocatoriaHasta ?? c.empiezaEn;
 
 /** Qué enseña el aviso ahora: el reloj mientras dura la convocatoria; «Entrar» si la batalla sigue abierta y el motor admite entrar (`ladoParaUnirse`); nada si no. */
 export type FaseDelAviso = { fase: 'convocatoria'; segundos: number; fraccion: number } | { fase: 'entrar' } | null;

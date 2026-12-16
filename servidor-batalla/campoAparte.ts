@@ -21,7 +21,7 @@ export interface CampoDelServidor {
 export { CELDA_CAMINO } from './solidos';
 
 /** El campo del ticket (protobuf) tal como lo usa el servidor. */
-export function campoDelServidor(ticket: Uint8Array): CampoDelServidor {
+function campoDelServidor(ticket: Uint8Array): CampoDelServidor {
   const t = fromBinary(BattleTicketSchema, ticket), c = campoDelTicket(t);
   return { tipo: c.informe.tipo, spawns: c.spawns ?? null, jugable: c.jugable, ...sueloDe(t, c) };
 }

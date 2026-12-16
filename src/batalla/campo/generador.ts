@@ -134,7 +134,7 @@ const DETALLE_MONTANA = 2;
 export const ZONA = { llano: 0, colina: 1, bosqueClaro: 2, bosqueCerrado: 3, arena: 4, somero: 5, honda: 6, camino: 7, acantilado: 8 } as const;
 export type Zona = (typeof ZONA)[keyof typeof ZONA];
 
-export type TipoDeCampo = 'vado' | 'paso' | 'costa' | 'lago' | 'ribera' | 'colinas' | 'bosque' | 'llano';
+type TipoDeCampo = 'vado' | 'paso' | 'costa' | 'lago' | 'ribera' | 'colinas' | 'bosque' | 'llano';
 
 /** Lo que el motor sabe del mundo; con esto la mesa hace el recorte que mandaría en el ticket. */
 export interface Mundo {
@@ -181,7 +181,7 @@ export function muestra(r: Rejilla, x: number, y: number): number {
 }
 
 /** El valor en (x, y), interpolado en bicúbico (Catmull-Rom) entre las 16 muestras de alrededor: curvas suaves, sin facetas. */
-export function cubica(r: Rejilla, x: number, y: number): number {
+function cubica(r: Rejilla, x: number, y: number): number {
   const fi = clamp((x - r.x0) / r.paso, 0, r.columnas - 1), fj = clamp((y - r.y0) / r.paso, 0, r.filas - 1);
   const i = Math.min(r.columnas - 2, Math.floor(fi)), j = Math.min(r.filas - 2, Math.floor(fj)), a = fi - i, b = fj - j;
   const v = (ii: number, jj: number) => r.datos[clamp(jj, 0, r.filas - 1) * r.columnas + clamp(ii, 0, r.columnas - 1)]!;
@@ -220,7 +220,7 @@ function suavizar(d: Float32Array, n: number, m: number, R: number, vueltas: num
  * - `rugosidad`: cuánto se quiebra el relieve del mundo a la escala de sus muestras (m del mundo): la raíz de la media, en un entorno de
  *   2 muestras, de lo que cada altura se aparta de la media de sus vecinas. Dice cuánto detalle le toca a cada sitio del campo.
  */
-export function rasgosDelMundo(a: Rejilla, p: Parametros): { acentuada: Rejilla; rugosidad: Rejilla; pendiente: Rejilla } {
+function rasgosDelMundo(a: Rejilla, p: Parametros): { acentuada: Rejilla; rugosidad: Rejilla; pendiente: Rejilla } {
   const n = a.columnas, m = a.filas;
   const s = suavizar(a.datos, n, m, Math.max(1, Math.round(p.radio_acento / a.paso)), 2);
   const acentuada = new Float32Array(n * m);
@@ -238,7 +238,7 @@ export function rasgosDelMundo(a: Rejilla, p: Parametros): { acentuada: Rejilla;
 
 /** ¿Cae el vado `v` (u del mundo) en un lago o en el mar, o a menos de `VADO_LEJOS_DEL_AGUA` u de su orilla? Ese no es un paso de río: como
  * en el mapa de mundo, el río se acaba en la orilla y no lleva vados en el agua ni pegados a ella. */
-export function vadoEnAgua(r: Recorte, v: P): boolean {
+function vadoEnAgua(r: Recorte, v: P): boolean {
   const e = VADO_LEJOS_DEL_AGUA;
   return [[0, 0], [e, 0], [-e, 0], [0, e], [0, -e], [e, e], [-e, -e], [e, -e], [-e, e]].some(([dx, dy]) => cercana(r.agua, v.x + dx!, v.y + dy!) >= 1);
 }
@@ -278,7 +278,7 @@ export interface Recorte {
 }
 
 /** La fracción de agua de un cuadrado de `lado` u centrado en `c`, por las muestras del relieve. */
-export function fraccionDeAgua(m: Mundo, c: P, lado: number): number {
+function fraccionDeAgua(m: Mundo, c: P, lado: number): number {
   const n = Math.round(lado / PASO_RELIEVE);
   let agua = 0;
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) if (m.aguaEn(c.x - lado / 2 + i * PASO_RELIEVE, c.y - lado / 2 + j * PASO_RELIEVE)) agua++;
@@ -301,7 +301,7 @@ export function centroEnTierra(m: Mundo, punto: P, lado: number, maximo = 2 * la
 }
 
 /** ¿Corta el tramo a-b la caja? (Liang-Barsky) */
-export function tramoCortaCaja(a: P, b: P, x0: number, y0: number, x1: number, y1: number): boolean {
+function tramoCortaCaja(a: P, b: P, x0: number, y0: number, x1: number, y1: number): boolean {
   let t0 = 0, t1 = 1;
   const dx = b.x - a.x, dy = b.y - a.y;
   for (const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dy, a.y - y0], [dy, y1 - a.y]] as const) {
@@ -498,7 +498,7 @@ export function leerTicket(t: TicketDelLugar, p: Parametros = PARAMETROS): { rec
 
 // ─────────────────────────── el tipo de campo (§5) ───────────────────────────
 
-export interface Lectura {
+interface Lectura {
   tipo: TipoDeCampo;
   /** El vado del tipo vado (el más cercano al centro), en u. */
   vado: P | null;
@@ -508,7 +508,7 @@ export interface Lectura {
 }
 
 /** El primer tipo de la tabla de la §5 que se cumple en el área jugable. */
-export function leerElLugar(r: Recorte, p: Parametros = PARAMETROS): Lectura {
+function leerElLugar(r: Recorte, p: Parametros = PARAMETROS): Lectura {
   const c = r.centro, h = medidasDe(p, r.tamano).lado_mundo / 2;
   const dentro = (q: P) => Math.abs(q.x - c.x) <= h && Math.abs(q.y - c.y) <= h;
   // montaña o cima, por celdas de 4 u
@@ -579,7 +579,7 @@ export interface Spawns {
   radio: number;
 }
 
-export interface Informe {
+interface Informe {
   tipo: TipoDeCampo;
   llanoForzado: boolean;
   desplazamiento: number;

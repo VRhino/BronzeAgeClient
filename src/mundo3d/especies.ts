@@ -14,11 +14,11 @@ import { azar, manchas } from './ruido';
 const U = MUNDO3D.umbrales;
 
 export const ESPECIES = ['encina', 'olivo', 'pino', 'cipres', 'abeto', 'palmera', 'alamo'] as const;
-export type Especie = (typeof ESPECIES)[number];
+type Especie = (typeof ESPECIES)[number];
 const E = Object.fromEntries(ESPECIES.map((n, k) => [n, k])) as Record<Especie, number>;
 
 /** Los colores de la copa (sRGB): cada árbol los varía un poco. */
-export const COLOR_COPA: Record<Especie, readonly [number, number, number]> = {
+const COLOR_COPA: Record<Especie, readonly [number, number, number]> = {
   encina: [0.4, 0.52, 0.28],
   olivo: [0.5, 0.57, 0.4],
   pino: [0.3, 0.44, 0.24],

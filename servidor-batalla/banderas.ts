@@ -7,7 +7,7 @@ export interface Sitio {
   adelante: number;
   lateral: number;
 }
-export interface PlanDeBandera {
+interface PlanDeBandera {
   bandera: Sitio;
   suministro: Sitio;
 }

@@ -13,7 +13,7 @@ type Escapar = (valor: string) => string;
 /** Lo que va en la columna y puede frenarla: su nombre (para decir quién la frena) y su velocidad en u/min (`undefined` si aún no llegó el catálogo). */
 export interface PiezaDeColumna { nombre: string; velocidad: number | undefined }
 
-export type Ritmo = 'lenta' | 'ligera' | 'rapida';
+type Ritmo = 'lenta' | 'ligera' | 'rapida';
 
 export interface VelocidadEstimada {
   /** u/min antes del terreno. */
@@ -92,7 +92,7 @@ export function iconoRitmo(v: VelocidadEstimada, alto = 16): string {
 export const cifraVelocidad = (n: number): string => (Math.round(n * 10) / 10).toLocaleString('es-ES');
 
 /** La explicación (para el `title` y la ayuda). */
-export function textoVelocidad(v: VelocidadEstimada): string {
+function textoVelocidad(v: VelocidadEstimada): string {
   const ritmo = v.ritmo ? `, ${TEXTO_RITMO[v.ritmo]}${v.ligera !== null ? ` (${cifraVelocidad(v.ligera)})` : ''}` : '';
   return `${cifraVelocidad(v.valor)} u/min${ritmo}. Marca el paso ${v.limita}${v.forzada ? ', con marcha forzada' : ''}.`;
 }

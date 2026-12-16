@@ -48,7 +48,7 @@ export interface ZonaBosque {
   densidad: number;
 }
 
-export interface NodoRecurso {
+interface NodoRecurso {
   id: string;
   tipo: string;
   rareza: string;
@@ -57,7 +57,7 @@ export interface NodoRecurso {
 }
 
 /** Desplazamiento propio de cada octava del ruido fractal — ver `ruido.ts`. */
-export interface DesplazamientoOctava {
+interface DesplazamientoOctava {
   dx: number;
   dy: number;
 }
@@ -85,7 +85,7 @@ export interface CampoElevacion {
   borde?: { ruido: CampoRuido; limites: { ancho: number; alto: number } };
 }
 
-export interface WorldConfig {
+interface WorldConfig {
   ancho: number;
   alto: number;
   seed: number;

@@ -6,13 +6,13 @@
 // los que se ven (su radio, el de su silueta) y los recordados (el suyo).
 import type { AsentamientoAvistado, AsentamientoConocido, Point } from '../tiposDominio';
 
-export interface Disco { centro: Point; radio: number; faccionId: string }
+interface Disco { centro: Point; radio: number; faccionId: string }
 
 /** Lados del polígono, como el del motor (`poligono_zona`, 48). */
 const LADOS = 48;
 
 /** El radio de una silueta vista: lo más lejos que llega del centro (los vértices sin recortar caen en el círculo). */
-export function radioDeSilueta(centro: Point, zona: readonly Point[]): number {
+function radioDeSilueta(centro: Point, zona: readonly Point[]): number {
   let r = 0;
   for (const q of zona) r = Math.max(r, Math.hypot(q.x - centro.x, q.y - centro.y));
   return r;

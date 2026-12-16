@@ -37,7 +37,7 @@ export function ligaDe(faccionId: string, relaciones: readonly RelacionPolitica[
 }
 
 /** Insignia fija de un título: el icono sobre un medallón. Sin insignia conocida, un medallón vacío. */
-export function svgInsignia(tituloId: string, ancho = 40): string {
+function svgInsignia(tituloId: string, ancho = 40): string {
   const icono = (insignias as Record<string, { d: string }>)[tituloId];
   return `<svg class="insignia" width="${ancho}" height="${ancho}" viewBox="0 0 100 100" role="img" aria-label="${tituloId}">`
     + '<circle cx="50" cy="50" r="46" fill="#3a2d12" stroke="#c9a227" stroke-width="5"/>'

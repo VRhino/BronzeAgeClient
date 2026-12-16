@@ -25,7 +25,7 @@ export function distanciaDeEncuadre(r: number, th: number, tg: number, asp: numb
 
 /** Los zooms, del más cerca al más lejos: de cerca (0,6 veces el normal, `ACERCADO`), normal y alejado. */
 export type Zoom = 'cerca' | 'normal' | 'alejado';
-export const ZOOMS: readonly Zoom[] = ['cerca', 'normal', 'alejado'];
+const ZOOMS: readonly Zoom[] = ['cerca', 'normal', 'alejado'];
 
 export class CamaraDeJuego {
   readonly camara = new THREE.PerspectiveCamera(MUNDO3D.apertura, 1, 0.1, 2000);

@@ -45,7 +45,7 @@ export function plantillas(d: DatosPropios): Record<string, Record<string, unkno
 }
 
 /** Lo que contestó el motor, en una línea o dos. */
-export function textoDelResultado(r: ResultadoOrden): string {
+function textoDelResultado(r: ResultadoOrden): string {
   if (r.resultado === Resultado.ORDEN_RECHAZADA) return `Rechazada: ${r.rechazo?.codigo ?? ''} ${r.rechazo?.mensaje ?? ''}`.trim();
   const creadas = r.creadas.length ? `\nCreadas: ${r.creadas.map((c) => c.id).join(', ')}` : '';
   return (r.resultado === Resultado.ORDEN_SIN_CAMBIOS ? 'Sin cambios' : 'Aceptada') + creadas;

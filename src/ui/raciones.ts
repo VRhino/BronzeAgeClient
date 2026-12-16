@@ -62,7 +62,7 @@ const DIBUJO_ALIMENTO: Record<string, string> = {
   aceite: '<path d="M20 6h8v6c7 3 10 9 10 16 0 8-6 14-14 14S10 36 10 28c0-7 3-13 10-16z" fill="#7d8a2a" stroke="currentColor" stroke-width="2"/><path d="M16 26c3-4 13-4 16 0" stroke="currentColor" stroke-width="1.6" fill="none"/>',
   aceiteSesamo: '<path d="M16 12h16l2 6v20a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V18z" fill="#c9a35a" stroke="currentColor" stroke-width="2"/><path d="M16 12V8h16v4" stroke="currentColor" stroke-width="2" fill="none"/><g fill="#3a2a18"><ellipse cx="20" cy="26" rx="1.4" ry="2.2"/><ellipse cx="26" cy="24" rx="1.4" ry="2.2"/><ellipse cx="28" cy="31" rx="1.4" ry="2.2"/><ellipse cx="21" cy="33" rx="1.4" ry="2.2"/></g>',
 };
-export const svgEstado = (estado: string, clase = ''): string => `<svg class="${clase}" viewBox="0 0 24 24" aria-hidden="true">${ICONO_ESTADO[estado] ?? ''}</svg>`;
+const svgEstado = (estado: string, clase = ''): string => `<svg class="${clase}" viewBox="0 0 24 24" aria-hidden="true">${ICONO_ESTADO[estado] ?? ''}</svg>`;
 const svgPolitica = (id: string, clase: string): string => `<svg class="${clase}" viewBox="0 0 60 48" aria-hidden="true">${DIBUJO_POLITICA[id] ?? ''}</svg>`;
 const svgAlimento = (r: string, clase: string): string => `<svg class="${clase}" viewBox="0 0 48 48" aria-hidden="true">${DIBUJO_ALIMENTO[r] ?? ''}</svg>`;
 

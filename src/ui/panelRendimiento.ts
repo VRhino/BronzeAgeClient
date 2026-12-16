@@ -103,7 +103,7 @@ function cerrar(): void {
 }
 
 /** Abre o cierra el panel. */
-export function alternarRendimiento(abrirlo = !caja): void {
+function alternarRendimiento(abrirlo = !caja): void {
   if (abrirlo) abrir();
   else cerrar();
 }
