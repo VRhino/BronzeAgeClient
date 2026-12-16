@@ -130,6 +130,27 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 - **Avisos y elecciones, arriba al centro**: bajo la barra salen los avisos (`.aviso-global`) y, en el mundo y en el modo
   mapa, la lista de qué hay bajo un clic cuando son dos o más cosas (`.eleccion-clic`, 0.93.0): una placa de bronce con una
   fila por cosa (símbolo en un medallón, qué es y un detalle). Mientras está abierta, el aviso que hubiera espera debajo.
+- **Avisos sociales, arriba al centro** (`.compania-avisos`, `ui/compania.ts`: `htmlAvisosSociales`, `cablearAvisosSociales`; Víctor, 2026-12-16): bajo la barra,
+  una placa de bronce (`.compania-aviso-placa`) por cada invitación a un grupo recibida y, solo para el líder, por cada solicitud de entrada, con un anillo que se
+  vacía en los 60 s que viven y «Aceptar» / «Rechazar»; un rechazo del servidor sale en la propia placa. Van por debajo de `.aviso-global` en la pila (z-index 48 frente a 50); con el
+  ratón encima no se repintan.
+- **Chat** (`.chat-raiz`, `ui/chat.ts`; lógica sin DOM en `ui/chatLogica.ts`; estilos en `src/estilos/chat.css`; Víctor, 2026-12-16): uno solo para todas las pantallas
+  (mundo, plaza, campamento, pueblo y batalla), abajo a la izquierda, montado por `ui/capaSocial.ts`. **Cerrado es solo un botón** (`.chat-boton`, un bocadillo de 42 px)
+  con un sello rojo (`.chat-sello`) de mensajes sin leer; se abre con él o con Intro y se cierra con ✕ o Esc, y bajo ~820 px (móvil apaisado) arranca cerrado. Abierto es una
+  tablilla (`.chat-tablilla`, 420 px) con pestañas por canal, el registro, una entrada de una línea de hasta 200 letras y las lentejas de la ráfaga (`.chat-rafaga`: cinco, y una sola en la región; las
+  dibuja el cubo de `chatLogica.ts` pero manda el servidor). Las pestañas son los canales que tienes ahora: Región en el mapa, Plaza dentro de un sitio, Batalla y Bando combatiendo,
+  Facción si tienes una, Grupo si estás en uno, y una por cada privado abierto. **Cada canal tiene su color**, en la pestaña y en el nombre de quien habla (región arena, plaza
+  terracota, Facción oro, grupo verde, privado violeta, batalla rojo, bando azul). Un clic en un nombre abre el menú (Susurrar, Invitar al grupo, Pedir entrar en su grupo, Pedir /
+  Quitar amistad y Bloquear, que pide un segundo clic) y Mayús+clic, la tarjeta del héroe (nivel y Facción, `pedirFichaDeHeroe`). Los bloqueados no se ven en ningún canal. El historial (100
+  mensajes por canal) se guarda en el navegador por héroe y se borra al cerrar sesión (`borrarHistorialDeChat`).
+- **Tira del grupo** (`.tira-grupo-capa` > `.compania-tira`, `htmlTiraDelGrupo`): **solo se ve si estás en un grupo**. A la izquierda, a media altura, una ficha (`.compania-ficha`) por cada
+  compañero (no tú): escudo de nivel, nombre con la corona del líder, dónde está (en batalla, en una plaza o en el mapa) y una lámpara que se pone roja si combate.
+- **Ventana Compañía** (`ui/compania.ts`: `htmlCompania`, `cablearCompania`; `src/estilos/compania.css`): la abre el botón «Compañía» de la barra del jugador (`ui/barraJugador.ts`, entre
+  Misiones y Avisos), con una insignia (`.compania-badge`) con lo que espera respuesta: invitaciones, solicitudes de entrada al grupo (las del líder) y peticiones de amistad (`pendientesDeCompania`).
+  Sale dentro de `.jugador-panel`, centrada como el diario de Misiones, con tres pestañas (`.faccion-pestana`; un punto de color en cada una: Grupo azul si estás en uno, Amigos verde si hay alguno
+  conectado, Bloqueados rojo). **Grupo**: hasta cinco miembros con su sitio, el +10 % fijo de experiencia por estar en grupo, y para el líder «Piden entrar», invitar, pasar el mando (♛) y expulsar
+  (✕); sin grupo, invitar o pedir entrar por el nombre de un miembro. **Amigos**: los conectados primero, con Susurrar e Invitar al grupo, las peticiones recibidas y pedir amistad. **Bloqueados**: la lista
+  con «Desbloquear». Un rechazo del servidor sale en la línea `.compania-aviso` de la propia ventana, sin cerrarla.
 - **Vista de la plaza** (`.plaza-3d`; 0.92.0 la llevó a pantalla completa, 0.98.0 la repartió por los bordes a petición de
   Víctor del 2026-11-02, «se siente demasiado en muy poco espacio»): la plaza en 3D (`docs/Ciudad_3D.md`) a pantalla
   completa, también bajo la barra del jugador, que es transparente y de iconos como en el mundo. Encima, como el HUD de un

@@ -1,0 +1,105 @@
+/* «Compañía»: la ventana del grupo, amigos y bloqueados, la tira del grupo y los avisos de invitación (`ui/compania.ts`, maqueta de Víctor).
+   Sin grecas: marco con hilera de dentículos arriba y cabecera con filete. Cinzel solo en títulos; el resto, Inter. */
+
+.compania, .compania-tira, .compania-avisos {
+  --compania-lampara: #93b64a;
+  --compania-aviso: #e49a7a;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* ---- la ventana: dentro de `.jugador-panel`, centrada como el diario de misiones, sin su relleno */
+.jugador-panel:has(> .compania) {
+  left: 50%; top: calc(50% + 16px); transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100% - var(--jugador-alto) - 40px);
+  padding: 0; gap: 0; z-index: 9;
+}
+.compania { position: relative; }
+.compania::before { content: ""; position: absolute; left: 8px; right: 8px; top: 5px; height: 4px; background: var(--denticulo); opacity: 0.5; pointer-events: none; }
+.compania .asent-ventana-cab { padding-top: 16px; }
+.compania .faccion-pestanas { padding: 8px 12px 0; }
+.compania .faccion-pestana { display: inline-flex; align-items: center; gap: 6px; font-family: 'Inter', system-ui, sans-serif; font-size: 0.82rem; font-weight: 600; }
+.compania .faccion-pestana::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.compania-cuerpo { padding: 10px 16px 14px; }
+
+/* botones: los de siempre, en Inter y chicos */
+.compania .btn-primary, .compania .btn-secondary {
+  font-family: 'Inter', system-ui, sans-serif; font-size: 0.78rem; font-weight: 600; letter-spacing: 0; text-transform: none;
+  width: auto; margin: 0; padding: 3px 10px; border-radius: 2px; cursor: pointer;
+}
+.compania .btn-primary:disabled, .compania-aviso-placa .btn-primary:disabled, .compania button:disabled { opacity: 0.5; cursor: wait; }
+
+.compania-kicker { display: flex; align-items: center; gap: 7px; margin: 4px 0; font: 700 0.7rem 'Inter', system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: var(--oro); }
+.compania-kicker::before { content: ""; width: 14px; height: 2px; background: var(--bronce); }
+.compania-cinta { margin-left: auto; text-transform: none; padding: 2px 10px; font-size: 0.64rem; letter-spacing: 0.08em; color: #201509; background: linear-gradient(#e6cd96, #c9a762); clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%, 7px 50%); }
+.compania-sep { height: 1px; margin: 10px 0; background: linear-gradient(90deg, transparent, rgba(169, 121, 63, 0.5), transparent); }
+.compania-nota { margin: 6px 0; font-size: 0.78rem; color: #b39d78; }
+.compania-aviso { margin: 8px 0 0; min-height: 0; font-size: 0.8rem; color: var(--compania-aviso); }
+.compania-aviso:empty { display: none; }
+
+/* ---- filas: miembros, amigos, peticiones */
+.compania-fila { position: relative; display: flex; align-items: center; gap: 10px; margin: 4px 0; padding: 6px 10px; background: rgba(42, 29, 18, 0.7); border: 1px solid var(--bronce-osc); border-radius: 2px; }
+.compania-fila:hover { border-color: var(--bronce); background: rgba(216, 184, 120, 0.07); }
+.compania-fila.fuera .compania-nm { color: #a6926c; }
+.compania-f { flex: 1; min-width: 0; }
+.compania-nm { display: flex; align-items: center; gap: 5px; font-size: 0.84rem; font-weight: 600; color: var(--oro-claro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compania-nm small { font-weight: 400; color: #b39d78; }
+.compania-sub { font-size: 0.72rem; color: #b39d78; }
+.compania-corona { flex: none; width: 20px; height: 15px; }
+.compania-acc { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.compania-fila .medallon-nivel, .compania-ficha .medallon-nivel { width: 28px; height: 32px; }
+.compania-fila .medallon-nivel b, .compania-ficha .medallon-nivel b { font-size: 0.85rem; }
+.medallon-nivel.en-batalla path { stroke: #cf5330; }
+
+.compania-lampara { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--compania-lampara); box-shadow: 0 0 0 1px #0e0806, 0 0 7px rgba(147, 182, 74, 0.75); }
+.compania-lampara.apagada { background: #3a3024; box-shadow: 0 0 0 1px #0e0806; }
+
+/* el +10 % fijo del grupo */
+.compania-bono { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 0; }
+.compania-bono-cifra { font: 700 1.9rem var(--fuente-titulo); line-height: 1; color: var(--oro-claro); }
+.compania-bono .compania-nota { max-width: 240px; margin: 0; }
+.compania-pie { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* campo de nombre y atajos */
+.compania-campo { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 5px 10px; background: #120d08; border: 1px solid #0e0806; box-shadow: 0 0 0 1px rgba(107, 74, 41, 0.9), inset 0 2px 5px rgba(0, 0, 0, 0.65); }
+.compania-campo input { flex: 1; min-width: 0; padding: 0; background: none; border: 0; outline: 0; font: 0.82rem 'Inter', system-ui, sans-serif; color: var(--pergamino); }
+.compania-campo input::placeholder { color: #8d7a58; }
+.compania-campo:focus-within { box-shadow: 0 0 0 1px var(--oro), inset 0 2px 5px rgba(0, 0, 0, 0.65); }
+.compania-atajo { padding: 0; background: none; border: 0; border-bottom: 1px dotted var(--bronce); font: 600 0.78rem 'Inter', system-ui, sans-serif; color: var(--oro-claro); cursor: pointer; }
+.compania-atajo:hover { border-bottom-color: var(--oro); }
+
+/* ---- el anillo de 60 s que se vacía: `--ini` es dónde empieza y `--dur` lo que falta */
+.compania-reloj { position: relative; flex: none; width: 34px; height: 34px; }
+.compania-reloj svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.compania-reloj circle { fill: none; stroke-width: 4; }
+.compania-reloj .pista { stroke: #2a1d12; }
+.compania-reloj .vida { stroke: var(--oro); stroke-dasharray: 94; animation: compania-anillo var(--dur) linear forwards; }
+.compania-reloj b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 0.7rem 'Inter', system-ui, sans-serif; color: var(--oro-claro); }
+@keyframes compania-anillo { from { stroke-dashoffset: var(--ini); } to { stroke-dashoffset: 94; } }
+
+/* ---- la tira del grupo, bajo el panel del héroe: estática, una ficha por compañero */
+.compania-tira { display: flex; flex-direction: column; gap: 5px; width: 188px; margin-top: 8px; }
+.compania-tira:empty { display: none; }
+.compania-ficha { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 22px 4px 5px; background: #2a1d12; border: 1px solid #0e0806; border-radius: 1px; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.1), 0 0 0 1px rgba(169, 121, 63, 0.55); }
+.compania-ficha .compania-lampara { position: absolute; right: 6px; top: 6px; width: 8px; height: 8px; }
+.compania-ficha.en-batalla .compania-lampara { background: #cf5330; box-shadow: 0 0 0 1px #0e0806, 0 0 7px rgba(207, 83, 48, 0.75); }
+.compania-ficha.en-batalla .compania-sub { color: var(--compania-aviso); }
+
+/* ---- los avisos: arriba al centro, donde salen los avisos; debajo del aviso del momento */
+.compania-avisos { position: fixed; left: 50%; top: calc(var(--jugador-alto) + 12px); transform: translateX(-50%); z-index: 48; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+.compania-avisos:empty { display: none; }
+.compania-aviso-placa {
+  position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 14px 12px; pointer-events: auto;
+  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 3px; box-shadow: var(--placa);
+}
+.compania-aviso-placa::after { content: ""; position: absolute; left: 8px; right: 8px; top: 5px; height: 4px; background: var(--denticulo); opacity: 0.5; pointer-events: none; }
+.compania-aviso-placa .compania-reloj { width: 46px; height: 46px; }
+.compania-aviso-placa .compania-reloj b { font-size: 0.82rem; }
+.compania-aviso-texto { flex: 1; min-width: 0; font-size: 0.84rem; color: var(--pergamino); }
+.compania-aviso-texto b { font: 700 0.9rem 'Inter', system-ui, sans-serif; color: var(--oro-claro); }
+.compania-aviso-texto .compania-acc { justify-content: flex-start; margin-top: 7px; }
+.compania-aviso-texto .btn-primary, .compania-aviso-texto .btn-secondary { font-family: 'Inter', system-ui, sans-serif; font-size: 0.78rem; font-weight: 600; letter-spacing: 0; text-transform: none; width: auto; margin: 0; padding: 3px 10px; border-radius: 2px; cursor: pointer; }
+
+/* La tira del grupo, fija a la izquierda a media altura (la capa social la pinta encima de cualquier pantalla, `ui/capaSocial.ts`). */
+.tira-grupo-capa { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); z-index: 3; width: 200px; }
+.tira-grupo-capa[hidden] { display: none; }
+.compania-avisos[hidden] { display: none; }

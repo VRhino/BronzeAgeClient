@@ -4,6 +4,11 @@ Fuente, en el repositorio del **backend**: `src/session/comandos/registro.ts` (e
 `src/session/comandos/esquemas.ts` (la forma de los `params`). Última revisión: **2026-10-09**, contra
 `BronzeAgeFase0@02bd153` (`main`) y el canon de `Docs/Game`.
 
+> **Sync 2026-12-16 — grupos, amigos y chat (contrato 0.76.0, revisión `638268a` del motor en Rust):** +12 órdenes, de la 258 a la 269 de `Orden.cuerpo`
+> (sección «Grupos, amigos y bloqueados», abajo), todas cableadas. Son del **motor en Rust**, no del backend TypeScript de este índice: no entran en
+> los recuentos de arriba (120 / 119). El nombre que usa el cliente es el caso del `oneof` en camelCase (`invitar_a_grupo` → `invitarAGrupo`), lo que
+> `traducirOrden` (`src/motor/ordenes.ts`) casa solo. El chat no son órdenes: `Hablar` y `PedirFicha` van por la sesión (ver `API_CONTRACT.md`).
+
 > **Sync 2026-10-09 — contraste completo con el backend:** el catálogo registrado trae **120 comandos de partida**, todos con el rol `jugador`
 > (`crearFaccionNpc` es solo del admin y ya no está en `registro.ts`). Se añaden a este índice los que faltaban (campamentos de mercenarios,
 > Aedas y tecnología, diplomacia, puerta, residencia, intel, recetas, capital); se retiran `comprarCasa`, `fijarPoliticaDeAcceso`,
@@ -309,6 +314,25 @@ Sin ninguna interfaz. La proyección trae `tecnologia` (era, logros y `propias`:
 
 - [x] `responderRelacion` — `{ propuestaId, aceptar }` · `ui/panelDiplomacia.ts` (Propuestas recibidas)
 - [x] `retirarRelacion` — `{ propuestaId }` · `ui/panelDiplomacia.ts` (Propuestas enviadas)
+
+### Grupos, amigos y bloqueados (contrato 0.76.0, motor `638268a`; diseño: `Docs/Mechanics/Grupos_Y_Chat.md` del motor)
+
+Siete órdenes del grupo (258-264; el héroe ha de estar en el mundo y fuera de batalla: `heroe.fuera_del_mundo`, `batalla.bloqueado`) y cinco de amigos y bloqueados (265-269; valen también fuera del mundo y en batalla). Ninguna lleva `heroeId` propio: el actor es el héroe de la sesión. El contrato llama `jefe` al líder del grupo; la interfaz dice «líder» (`liderId` en `src/contrato/social.ts`). Grupo de 2 a 5 héroes, de cualquier Facción; el grupo nace cuando el invitado acepta. Los rechazos no tienen traducción en `ui/erroresServidor.ts`: se enseña el texto que manda el motor (`detalleError`). Se enseñan en la ventana Compañía (`ui/compania.ts`, `Diseno_Interfaz.md` §5) o en el menú del nombre del chat (`ui/chat.ts`).
+
+- [x] `invitarAGrupo` (258) — `nombre`; sin grupo puede invitar cualquiera, con grupo solo el líder y con sitio · pestañas Grupo y Amigos de Compañía («Invitar», atajos de amigos conectados) y «Invitar al grupo» del menú del nombre. Rechazos: `grupo.no_eres_jefe`, `grupo.lleno`, `grupo.no_conectado` (no existe, no está en el mundo o hay un bloqueo: el mismo texto para los tres), `grupo.es_bot`, `grupo.ya_en_grupo`
+- [x] `responderInvitacionGrupo` (259) — `grupoId`, `si` · placa de aviso de invitación (`.compania-aviso-placa`, arriba al centro). Rechazos: `grupo.invitacion_caducada`, `grupo.ya_en_grupo`, `grupo.lleno`, `grupo.companero_enfrente`
+- [x] `pedirEntrarEnGrupo` (260) — `nombre` (de cualquier miembro, no hace falta el del líder) · pestaña Grupo sin grupo y «Pedir entrar en su grupo» del menú del nombre. Rechazos: `grupo.ya_en_grupo`, `grupo.no_en_grupo`, `grupo.lleno`, `grupo.no_conectado`, `grupo.es_bot`
+- [x] `responderSolicitudGrupo` (261) — `heroeId`, `si` · solo el líder: «Piden entrar» de la pestaña Grupo y placa de aviso. Rechazos: `grupo.no_eres_jefe`, `grupo.no_en_grupo`, `grupo.invitacion_caducada`, `grupo.ya_en_grupo`, `grupo.lleno`, `grupo.companero_enfrente`
+- [x] `salirDelGrupo` (262) — sin `params` · pestaña Grupo › «Salir del grupo». Rechazo: `grupo.no_en_grupo`
+- [x] `expulsarDelGrupo` (263) — `heroeId` · solo el líder, a otro miembro (✕ de la fila). Rechazos: `grupo.no_eres_jefe`, `grupo.no_en_grupo`
+- [x] `pasarMandoDelGrupo` (264) — `heroeId` · solo el líder, a otro miembro (♛ de la fila). Si el líder se va, el mando pasa al miembro más antiguo. Mismos rechazos
+- [x] `pedirAmistad` (265) — `nombre` · pestaña Amigos y «Pedir amistad» del menú del nombre. Rechazos: `social.heroe_desconocido`, `social.es_bot`, `social.uno_mismo`, `social.ya_amigos`, `social.bloqueado` (si TÚ lo tienes bloqueado; si te bloqueó él no lo notas: queda solo en tus enviadas), `social.tope_amigos`, `social.tope_solicitudes`
+- [x] `responderAmistad` (266) — `heroeId`, `si` · «Piden tu amistad» de la pestaña Amigos. Rechazos: `social.sin_solicitud`, `social.tope_amigos`
+- [x] `quitarAmistad` (267) — `heroeId` · pestaña Amigos y menú del nombre; también retira tu solicitud enviada
+- [x] `bloquear` (268) — `nombre` · solo desde el menú del nombre del chat, con un segundo clic de confirmación (`.confirmar`). Corta chat, grupo y amistad en los dos sentidos y no avisa; el juego no cambia. Rechazos: `social.heroe_desconocido`, `social.es_bot`, `social.uno_mismo`, `social.tope_bloqueados`
+- [x] `desbloquear` (269) — `heroeId` · pestaña Bloqueados de Compañía
+
+Los topes (100 amigos, 100 bloqueados, 100 solicitudes, grupo de 5, invitación y solicitud de 60 s) son del motor; el cliente copia 5, 100 y 60 s solo para dibujar (`MAX_GRUPO`, `MAX_LISTA`, `VIDA_MS` de `ui/compania.ts`) y no los hace cumplir. Sin hechos propios: el estado llega por el `Heroe` propio y la entidad `Grupo` (`src/contrato/social.ts`).
 
 ## Comandos retirados del backend
 

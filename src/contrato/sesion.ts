@@ -12,8 +12,10 @@ import {
   TipoCliente,
   type Aviso,
   type Bienvenida,
+  type CanalChat,
   type Cronica,
   type ErrorSesion,
+  type FichaDeHeroe,
   type MensajeDeCliente,
   type Reloj,
   type ResultadoOrden,
@@ -22,6 +24,12 @@ import { Almacen, Incoherencia, clavesSuscritas } from './almacen';
 
 /** El cuerpo de una orden, sin `peticion_id` (lo pone la sesión): `{ case: 'crearHeroe', value: {...} }`. */
 import { medidas } from './medidas';
+
+/** Lo que la centralita del chat manda y no es estado: un mensaje, un rechazo, o qué amigos están conectados (al entrar la lista entera; luego los cambios). */
+export type EventoChat =
+  | { tipo: 'dicho'; canal: CanalChat; autorId: string; autorNombre: string; texto: string; horaMs: number; destinoId: string }
+  | { tipo: 'rechazo'; codigo: string; mensaje: string }
+  | { tipo: 'amigos'; conectados: string[]; desconectados: string[] };
 
 export type CuerpoDeOrden = Exclude<MessageInitShape<typeof OrdenSchema>['cuerpo'], undefined>;
 
@@ -87,6 +95,8 @@ export class Sesion {
   private oyentesAviso = new Set<(a: Aviso) => void>();
   private oyentesEstado = new Set<(e: EstadoSesion, error?: ErrorSesion) => void>();
   private oyentesBienvenida = new Set<(b: Bienvenida) => void>();
+  private oyentesChat = new Set<(e: EventoChat) => void>();
+  private fichas = new Map<string, Pendiente<FichaDeHeroe>[]>();
 
   constructor(private readonly op: OpcionesSesion) {
     this.almacen = op.almacen ?? new Almacen();
@@ -119,6 +129,28 @@ export class Sesion {
     return new Promise((resolver, rechazar) => {
       this.ordenes.set(peticionId, { resolver, rechazar });
       this.encolar(peticionId, mensaje);
+    });
+  }
+
+  /** Habla en un canal del chat (no es una orden: no gasta el tope de órdenes ni espera respuesta; un rechazo llega por `alChat`). `false` si la sesión no está abierta. */
+  hablar(canal: CanalChat, texto: string, destinoHeroeId = ''): boolean {
+    if (this.estado !== 'abierta') return false;
+    this.enviar(create(MensajeDeClienteSchema, { cuerpo: { case: 'hablar', value: { canal, destinoHeroeId, texto } } }));
+    return true;
+  }
+
+  /** La tarjeta de un héroe conectado (Mayús+clic en su nombre). Si no está conectado el servidor contesta con `chat.no_conectado` (`alChat`) y esta promesa se rechaza a los 4 s. */
+  pedirFicha(heroeId: string): Promise<FichaDeHeroe> {
+    return new Promise((resolver, rechazar) => {
+      if (this.estado !== 'abierta') { rechazar(new Error('sesión no abierta')); return; }
+      const espera: Pendiente<FichaDeHeroe> = { resolver, rechazar };
+      this.fichas.set(heroeId, [...(this.fichas.get(heroeId) ?? []), espera]);
+      setTimeout(() => {
+        const cola = this.fichas.get(heroeId)?.filter((x) => x !== espera);
+        if (cola) this.fichas.set(heroeId, cola);
+        rechazar(new Error('sin ficha'));
+      }, 4000);
+      this.enviar(create(MensajeDeClienteSchema, { cuerpo: { case: 'pedirFicha', value: { heroeId } } }));
     });
   }
 
@@ -169,6 +201,7 @@ export class Sesion {
   alAviso(f: (a: Aviso) => void): () => void { return suscribir(this.oyentesAviso, f); }
   alEstado(f: (e: EstadoSesion, error?: ErrorSesion) => void): () => void { return suscribir(this.oyentesEstado, f); }
   alBienvenida(f: (b: Bienvenida) => void): () => void { return suscribir(this.oyentesBienvenida, f); }
+  alChat(f: (e: EventoChat) => void): () => void { return suscribir(this.oyentesChat, f); }
 
   // ─────────────────────────── por dentro ───────────────────────────
 
@@ -282,6 +315,23 @@ export class Sesion {
         p?.resolver(c.value);
         break;
       }
+      case 'dicho': {
+        const d = c.value;
+        for (const f of this.oyentesChat) f({ tipo: 'dicho', canal: d.canal, autorId: d.autorHeroeId, autorNombre: d.autorNombre, texto: d.texto, horaMs: Number(d.horaMs), destinoId: d.destinoHeroeId });
+        break;
+      }
+      case 'chatRechazado':
+        for (const f of this.oyentesChat) f({ tipo: 'rechazo', codigo: c.value.codigo, mensaje: c.value.mensaje });
+        break;
+      case 'ficha': {
+        const cola = this.fichas.get(c.value.heroeId) ?? [];
+        this.fichas.delete(c.value.heroeId);
+        for (const p of cola) p.resolver(c.value);
+        break;
+      }
+      case 'amigosConectados':
+        for (const f of this.oyentesChat) f({ tipo: 'amigos', conectados: [...c.value.conectados], desconectados: [...c.value.desconectados] });
+        break;
       case 'pong': {
         const envio = Number(c.value.clienteEnvioMs);
         const rtt = ahoraLocal() - envio;

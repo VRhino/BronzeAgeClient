@@ -24,7 +24,7 @@ import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_google_protobuf_struct } from "@bufbuild/protobuf/wkt";
 import type { Ambito, Punto, Rectangulo, TipoEntidad } from "./common_pb";
 import { file_bronzeage_v1_common } from "./common_pb";
-import type { AcuerdoTrueque, AedaItinerante, AedaResidente, Alijo, Asentamiento, Avanzada, CampamentoBandidos, CampamentoMercenarios, Caravana, Convocatoria, Ejercito, Escuadron, EstadoTecnologia, Faccion, FaccionDelDirectorio, FichaConocida, Heroe, InformeInspeccion, InformePlaza, MemoriaFaccion, MiradaIntel, NieblaProyectada, NodoRecurso, ObraDeMapa, OrdenMercado, Propuesta, Pueblo, RedCaminos, RelacionPolitica, TecnologiasFaccion, Titulo, ZonaFaccion } from "./entities_pb";
+import type { AcuerdoTrueque, AedaItinerante, AedaResidente, Alijo, Asentamiento, Avanzada, CampamentoBandidos, CampamentoMercenarios, Caravana, Convocatoria, Ejercito, Escuadron, EstadoTecnologia, Faccion, FaccionDelDirectorio, FichaConocida, Grupo, Heroe, InformeInspeccion, InformePlaza, MemoriaFaccion, MiradaIntel, NieblaProyectada, NodoRecurso, ObraDeMapa, OrdenMercado, Propuesta, Pueblo, RedCaminos, RelacionPolitica, TecnologiasFaccion, Titulo, ZonaFaccion } from "./entities_pb";
 import { file_bronzeage_v1_entities } from "./entities_pb";
 import type { EventoDominio } from "./events_pb";
 import { file_bronzeage_v1_events } from "./events_pb";
@@ -38,7 +38,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file bronzeage/v1/session.proto.
  */
 export const file_bronzeage_v1_session: GenFile = /*@__PURE__*/
-  fileDesc("Chpicm9uemVhZ2UvdjEvc2Vzc2lvbi5wcm90bxIMYnJvbnplYWdlLnYxIpoECgRIb2xhEhkKEXZlcnNpb25fcHJvdG9jb2xvGAEgASgNEioKB2NsaWVudGUYAiABKA4yGS5icm9uemVhZ2UudjEuVGlwb0NsaWVudGUSFwoPdmVyc2lvbl9jbGllbnRlGAMgASgJEg0KBXRva2VuGAQgASgJEhIKCnBhcnRpZGFfaWQYBSABKAkSIAoTbXVuZG9faGFzaF9jb25vY2lkbxgGIAEoCUgAiAEBEkcKE3ZlcnNpb25lc19jb25vY2lkYXMYByADKAsyKi5icm9uemVhZ2UudjEuSG9sYS5WZXJzaW9uZXNDb25vY2lkYXNFbnRyeRIUCgxjb21wcmVzaW9uZXMYCCADKAkSGAoQcmVsb2pfY2xpZW50ZV9tcxgJIAEoAxJcCh52ZXJzaW9uZXNfaW50ZXJpb3Jlc19jb25vY2lkYXMYCiADKAsyNC5icm9uemVhZ2UudjEuSG9sYS5WZXJzaW9uZXNJbnRlcmlvcmVzQ29ub2NpZGFzRW50cnkaOQoXVmVyc2lvbmVzQ29ub2NpZGFzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgEOgI4ARpDCiFWZXJzaW9uZXNJbnRlcmlvcmVzQ29ub2NpZGFzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgEOgI4AUIWChRfbXVuZG9faGFzaF9jb25vY2lkbyIgCgRQaW5nEhgKEGNsaWVudGVfZW52aW9fbXMYASABKAMiXQoMQ2FtYmlhclZpc3RhEiwKCnJlY3Rhbmd1bG8YASABKAsyGC5icm9uemVhZ2UudjEuUmVjdGFuZ3VsbxINCgVwYXVzYRgCIAEoCBIQCghwZXRpY2lvbhgDIAEoDSKgAgoaTWVuc2FqZURlU2Vydmlkb3JEZUJhdGFsbGESOgoKYXNpZ25hY2lvbhgBIAEoCzIkLmJyb256ZWFnZS52MS5CYXR0bGVTZXJ2ZXJBc3NpZ25tZW50SAASLQoGaW5pY2lvGAIgASgLMhsuYnJvbnplYWdlLnYxLkluaWNpb0JhdGFsbGFIABItCgZzYWxpZGEYAyABKAsyGy5icm9uemVhZ2UudjEuU2FsaWRhQmF0YWxsYUgAEi8KCXJlc3VsdGFkbxgEIAEoCzIaLmJyb256ZWFnZS52MS5CYXR0bGVSZXN1bHRIABItCgZ0b2tlbnMYBSABKAsyGy5icm9uemVhZ2UudjEuVG9rZW5zQmF0YWxsYUgAQggKBmN1ZXJwbyKPAQoMUGVkaXJDcm9uaWNhEhMKC3BldGljaW9uX2lkGAEgASgJEhoKDWRlc2RlX3ZlcnNpb24YAiABKARIAIgBARIaCg1oYXN0YV92ZXJzaW9uGAMgASgESAGIAQESDgoGbGltaXRlGAQgASgNQhAKDl9kZXNkZV92ZXJzaW9uQhAKDl9oYXN0YV92ZXJzaW9uIqkCChBNZW5zYWplRGVDbGllbnRlEiIKBGhvbGEYASABKAsyEi5icm9uemVhZ2UudjEuSG9sYUgAEiQKBW9yZGVuGAIgASgLMhMuYnJvbnplYWdlLnYxLk9yZGVuSAASIgoEcGluZxgDIAEoCzISLmJyb256ZWFnZS52MS5QaW5nSAASKwoFdmlzdGEYBCABKAsyGi5icm9uemVhZ2UudjEuQ2FtYmlhclZpc3RhSAASOwoHYmF0YWxsYRgFIAEoCzIoLmJyb256ZWFnZS52MS5NZW5zYWplRGVTZXJ2aWRvckRlQmF0YWxsYUgAEjMKDXBlZGlyX2Nyb25pY2EYBiABKAsyGi5icm9uemVhZ2UudjEuUGVkaXJDcm9uaWNhSABCCAoGY3VlcnBvIlkKBVJlbG9qEhAKCG11bmRvX21zGAEgASgDEhgKEGZhY3Rvcl9taWxlc2ltYXMYAiABKA0SDwoHcGF1c2FkbxgDIAEoCBITCgtzZXJ2aWRvcl9tcxgEIAEoAyJhCgRQb25nEhgKEGNsaWVudGVfZW52aW9fbXMYASABKAMSGwoTc2Vydmlkb3JfcmVjaWJpb19tcxgCIAEoAxIiCgVyZWxvahgDIAEoCzITLmJyb256ZWFnZS52MS5SZWxvaiKkAQoOQW1iaXRvU3VzY3JpdG8SJAoGYW1iaXRvGAEgASgLMhQuYnJvbnplYWdlLnYxLkFtYml0bxIWCg52ZXJzaW9uX2FjdHVhbBgCIAEoBBIzCghkZWNpc2lvbhgDIAEoDjIhLmJyb256ZWFnZS52MS5EZWNpc2lvblJlYW51ZGFjaW9uEh8KF3ZlcnNpb25faW50ZXJpb3JfYWN0dWFsGAQgASgEIoICCglJbmZvTXVuZG8SDAoEaGFzaBgBIAEoCRIVCg11cmxfYXJ0ZWZhY3RvGAIgASgJEhkKEXVybF9wYXF1ZXRlX3VuaXR5GAMgASgJEhQKDGZhY3Rvcl91bml0eRgEIAEoDRIXCg92ZXJzaW9uX2JhbGFuY2UYBSABKA0SHwoXdmVyc2lvbl9jYXRhbG9nb190cm9wYXMYBiABKA0SHgoWdmVyc2lvbl9kYXRvc19kZV9qdWVnbxgHIAEoCRIaChJ1cmxfZGF0b3NfZGVfanVlZ28YCCABKAkSEwoLdXJsX3JlbGlldmUYCSABKAkSFAoMaGFzaF9yZWxpZXZlGAogASgJIs4CCgpCaWVudmVuaWRhEhEKCXNlc2lvbl9pZBgBIAEoCRIVCghoZXJvZV9pZBgCIAEoCUgAiAEBEhcKCmZhY2Npb25faWQYAyABKAlIAYgBARImCgVtdW5kbxgEIAEoCzIXLmJyb256ZWFnZS52MS5JbmZvTXVuZG8SIgoFcmVsb2oYBSABKAsyEy5icm9uemVhZ2UudjEuUmVsb2oSLQoHYW1iaXRvcxgGIAMoCzIcLmJyb256ZWFnZS52MS5BbWJpdG9TdXNjcml0bxIhChltYXhpbW9fb3JkZW5lc19wZW5kaWVudGVzGAcgASgNEkMKF2NhbXBhbWVudG9zX3BhcmFfZWxlZ2lyGAggAygLMiIuYnJvbnplYWdlLnYxLkNhbXBhbWVudG9QYXJhRWxlZ2lyQgsKCV9oZXJvZV9pZEINCgtfZmFjY2lvbl9pZCKYAQoUQ2FtcGFtZW50b1BhcmFFbGVnaXISFQoNY2FtcGFtZW50b19pZBgBIAEoCRIlCghwb3NpY2lvbhgCIAEoCzITLmJyb256ZWFnZS52MS5QdW50bxIOCgZvcmlnZW4YAyABKA0SHgoWZWxpZ2llcm9uX2NvbW9faW5pY2lhbBgEIAEoDRISCgpyZXNpZGVudGVzGAUgASgNIuMMCgdFbnRpZGFkEigKB2ZhY2Npb24YASABKAsyFS5icm9uemVhZ2UudjEuRmFjY2lvbkgAEjIKDGFzZW50YW1pZW50bxgCIAEoCzIaLmJyb256ZWFnZS52MS5Bc2VudGFtaWVudG9IABIkCgVoZXJvZRgDIAEoCzITLmJyb256ZWFnZS52MS5IZXJvZUgAEiwKCWVzY3VhZHJvbhgEIAEoCzIXLmJyb256ZWFnZS52MS5Fc2N1YWRyb25IABIqCghlamVyY2l0bxgFIAEoCzIWLmJyb256ZWFnZS52MS5FamVyY2l0b0gAEioKCGNhcmF2YW5hGAYgASgLMhYuYnJvbnplYWdlLnYxLkNhcmF2YW5hSAASMgoMY29udm9jYXRvcmlhGAcgASgLMhouYnJvbnplYWdlLnYxLkNvbnZvY2F0b3JpYUgAEkUKFmNhbXBhbWVudG9fbWVyY2VuYXJpb3MYCCABKAsyIy5icm9uemVhZ2UudjEuQ2FtcGFtZW50b01lcmNlbmFyaW9zSAASPwoTY2FtcGFtZW50b19iYW5kaWRvcxgJIAEoCzIgLmJyb256ZWFnZS52MS5DYW1wYW1lbnRvQmFuZGlkb3NIABIkCgVhbGlqbxgKIAEoCzITLmJyb256ZWFnZS52MS5BbGlqb0gAEjcKD2FjdWVyZG9fdHJ1ZXF1ZRgLIAEoCzIcLmJyb256ZWFnZS52MS5BY3VlcmRvVHJ1ZXF1ZUgAEjMKDW9yZGVuX21lcmNhZG8YDCABKAsyGi5icm9uemVhZ2UudjEuT3JkZW5NZXJjYWRvSAASMgoIcmVsYWNpb24YDSABKAsyHi5icm9uemVhZ2UudjEuUmVsYWNpb25Qb2xpdGljYUgAEiwKCXByb3B1ZXN0YRgOIAEoCzIXLmJyb256ZWFnZS52MS5Qcm9wdWVzdGFIABImCgZ0aXR1bG8YDyABKAsyFC5icm9uemVhZ2UudjEuVGl0dWxvSAASNQoOYWVkYV9yZXNpZGVudGUYECABKAsyGy5icm9uemVhZ2UudjEuQWVkYVJlc2lkZW50ZUgAEjcKD2FlZGFfaXRpbmVyYW50ZRgRIAEoCzIcLmJyb256ZWFnZS52MS5BZWRhSXRpbmVyYW50ZUgAEisKBm1pcmFkYRgSIAEoCzIZLmJyb256ZWFnZS52MS5NaXJhZGFJbnRlbEgAEi0KB2luZm9ybWUYEyABKAsyGi5icm9uemVhZ2UudjEuSW5mb3JtZVBsYXphSAASKAoHYmF0YWxsYRgUIAEoCzIVLmJyb256ZWFnZS52MS5CYXRhbGxhSAASJgoGcHVlYmxvGBUgASgLMhQuYnJvbnplYWdlLnYxLlB1ZWJsb0gAEioKCGF2YW56YWRhGBYgASgLMhYuYnJvbnplYWdlLnYxLkF2YW56YWRhSAASKAoEb2JyYRgXIAEoCzIYLmJyb256ZWFnZS52MS5PYnJhRGVNYXBhSAASKQoEbm9kbxgYIAEoCzIZLmJyb256ZWFnZS52MS5Ob2RvUmVjdXJzb0gAEi8KB21lbW9yaWEYGSABKAsyHC5icm9uemVhZ2UudjEuTWVtb3JpYUZhY2Npb25IABIvCgtyZWRfY2FtaW5vcxgaIAEoCzIYLmJyb256ZWFnZS52MS5SZWRDYW1pbm9zSAASNwoLdGVjbm9sb2dpYXMYGyABKAsyIC5icm9uemVhZ2UudjEuVGVjbm9sb2dpYXNGYWNjaW9uSAASOwoRZXN0YWRvX3RlY25vbG9naWEYHCABKAsyHi5icm9uemVhZ2UudjEuRXN0YWRvVGVjbm9sb2dpYUgAEjEKDHpvbmFfZmFjY2lvbhgdIAEoCzIZLmJyb256ZWFnZS52MS5ab25hRmFjY2lvbkgAEj0KEmluZm9ybWVfaW5zcGVjY2lvbhgeIAEoCzIfLmJyb256ZWFnZS52MS5JbmZvcm1lSW5zcGVjY2lvbkgAEjUKDmZpY2hhX2Nvbm9jaWRhGB8gASgLMhsuYnJvbnplYWdlLnYxLkZpY2hhQ29ub2NpZGFIABJEChZmYWNjaW9uX2RlbF9kaXJlY3RvcmlvGCEgASgLMiIuYnJvbnplYWdlLnYxLkZhY2Npb25EZWxEaXJlY3RvcmlvSABCCAoGY3VlcnBvSgQIIBAhItkBCgZDYW1iaW8SJgoEdGlwbxgBIAEoDjIYLmJyb256ZWFnZS52MS5UaXBvQ2FtYmlvEioKB2VudGlkYWQYAiABKA4yGS5icm9uemVhZ2UudjEuVGlwb0VudGlkYWQSCgoCaWQYAyABKAkSKQoFZGF0b3MYBCABKAsyFS5icm9uemVhZ2UudjEuRW50aWRhZEgAiAEBEhcKD2NhbXBvc19ib3JyYWRvcxgFIAMoCRIRCglyZWVtcGxhemEYBiABKAgSDgoGY2FtcG9zGAcgAygJQggKBl9kYXRvcyKnAQoERm90bxIkCgZhbWJpdG8YASABKAsyFC5icm9uemVhZ2UudjEuQW1iaXRvEg8KB3ZlcnNpb24YAiABKAQSKAoJZW50aWRhZGVzGAMgAygLMhUuYnJvbnplYWdlLnYxLkVudGlkYWQSMwoGbmllYmxhGAQgASgLMh4uYnJvbnplYWdlLnYxLk5pZWJsYVByb3llY3RhZGFIAIgBAUIJCgdfbmllYmxhIvgBCgVEZWx0YRIkCgZhbWJpdG8YASABKAsyFC5icm9uemVhZ2UudjEuQW1iaXRvEg0KBWRlc2RlGAIgASgEEg0KBWhhc3RhGAMgASgEEiUKB2NhbWJpb3MYBCADKAsyFC5icm9uemVhZ2UudjEuQ2FtYmlvEiwKB2V2ZW50b3MYBSADKAsyGy5icm9uemVhZ2UudjEuRXZlbnRvRG9taW5pbxIzCgZuaWVibGEYBiABKAsyHi5icm9uemVhZ2UudjEuTmllYmxhUHJveWVjdGFkYUgAiAEBEhYKDnBldGljaW9uX3Zpc3RhGAcgASgNQgkKB19uaWVibGEiWQoMUmVjaGF6b09yZGVuEg4KBmNvZGlnbxgBIAEoCRIPCgdtZW5zYWplGAIgASgJEigKB2RldGFsbGUYAyABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0IkoKEFJlZmVyZW5jaWFDcmVhZGESKgoHZW50aWRhZBgBIAEoDjIZLmJyb256ZWFnZS52MS5UaXBvRW50aWRhZBIKCgJpZBgCIAEoCSKNAgoOUmVzdWx0YWRvT3JkZW4SEwoLcGV0aWNpb25faWQYASABKAkSKgoJcmVzdWx0YWRvGAIgASgOMhcuYnJvbnplYWdlLnYxLlJlc3VsdGFkbxIUCgx2ZXJzaW9uX3RyYXMYAyABKAQSMAoHcmVjaGF6bxgEIAEoCzIaLmJyb256ZWFnZS52MS5SZWNoYXpvT3JkZW5IAIgBARIvCgdjcmVhZGFzGAUgAygLMh4uYnJvbnplYWdlLnYxLlJlZmVyZW5jaWFDcmVhZGESKwoFZGF0b3MYBiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0SAGIAQFCCgoIX3JlY2hhem9CCAoGX2RhdG9zIkAKCFJldm9jYWRvEiQKBmFtYml0bxgBIAEoCzIULmJyb256ZWFnZS52MS5BbWJpdG8SDgoGbW90aXZvGAIgASgJIlsKBUF2aXNvEg4KBmNvZGlnbxgBIAEoCRIPCgdtZW5zYWplGAIgASgJEicKBXJlbG9qGAMgASgLMhMuYnJvbnplYWdlLnYxLlJlbG9qSACIAQFCCAoGX3JlbG9qIj0KC0Vycm9yU2VzaW9uEg4KBmNvZGlnbxgBIAEoCRIPCgdtZW5zYWplGAIgASgJEg0KBWZhdGFsGAMgASgIIu8BChxNZW5zYWplUGFyYVNlcnZpZG9yRGVCYXRhbGxhEiwKBnRpY2tldBgBIAEoCzIaLmJyb256ZWFnZS52MS5CYXR0bGVUaWNrZXRIABI7Cg1pbmNvcnBvcmFjaW9uGAIgASgLMiIuYnJvbnplYWdlLnYxLkluY29ycG9yYWNpb25CYXRhbGxhSAASLQoGdG9rZW5zGAMgASgLMhsuYnJvbnplYWdlLnYxLlRva2Vuc0JhdGFsbGFIABIrCgVhY3VzZRgEIAEoCzIaLmJyb256ZWFnZS52MS5BY3VzZUJhdGFsbGFIAEIICgZjdWVycG8iqgIKG01lbnNhamVQYXJhUHJvY2Vzb0RlQmF0YWxsYRIsCgZ0aWNrZXQYASABKAsyGi5icm9uemVhZ2UudjEuQmF0dGxlVGlja2V0SAASOgoKYXNpZ25hY2lvbhgCIAEoCzIkLmJyb256ZWFnZS52MS5CYXR0bGVTZXJ2ZXJBc3NpZ25tZW50SAASOwoNaW5jb3Jwb3JhY2lvbhgDIAEoCzIiLmJyb256ZWFnZS52MS5JbmNvcnBvcmFjaW9uQmF0YWxsYUgAEi0KBnRva2VucxgEIAEoCzIbLmJyb256ZWFnZS52MS5Ub2tlbnNCYXRhbGxhSAASKwoFYWN1c2UYBSABKAsyGi5icm9uemVhZ2UudjEuQWN1c2VCYXRhbGxhSABCCAoGY3VlcnBvIpwBCgxBY3VzZUJhdGFsbGESDwoHbWVuc2FqZRgBIAEoCRIRCgliYXR0bGVfaWQYAiABKAkSKgoJcmVzdWx0YWRvGAMgASgOMhcuYnJvbnplYWdlLnYxLlJlc3VsdGFkbxIwCgdyZWNoYXpvGAQgASgLMhouYnJvbnplYWdlLnYxLlJlY2hhem9PcmRlbkgAiAEBQgoKCF9yZWNoYXpvIosBCgdDcm9uaWNhEhMKC3BldGljaW9uX2lkGAEgASgJEi0KCGVudHJhZGFzGAIgAygLMhsuYnJvbnplYWdlLnYxLkV2ZW50b0RvbWluaW8SFAoMbWFzX2FudGlndWFzGAMgASgIEhUKDW1hc19yZWNpZW50ZXMYBCABKAgSDwoHdmVyc2lvbhgFIAEoBCLqBAoRTWVuc2FqZURlU2Vydmlkb3ISEQoJc2VjdWVuY2lhGAEgASgEEi4KCmJpZW52ZW5pZGEYAiABKAsyGC5icm9uemVhZ2UudjEuQmllbnZlbmlkYUgAEiIKBGZvdG8YAyABKAsyEi5icm9uemVhZ2UudjEuRm90b0gAEiQKBWRlbHRhGAQgASgLMhMuYnJvbnplYWdlLnYxLkRlbHRhSAASMQoJcmVzdWx0YWRvGAUgASgLMhwuYnJvbnplYWdlLnYxLlJlc3VsdGFkb09yZGVuSAASIgoEcG9uZxgGIAEoCzISLmJyb256ZWFnZS52MS5Qb25nSAASKgoIcmV2b2NhZG8YByABKAsyFi5icm9uemVhZ2UudjEuUmV2b2NhZG9IABIkCgVhdmlzbxgIIAEoCzITLmJyb256ZWFnZS52MS5Bdmlzb0gAEioKBWVycm9yGAkgASgLMhkuYnJvbnplYWdlLnYxLkVycm9yU2VzaW9uSAASPQoHYmF0YWxsYRgKIAEoCzIqLmJyb256ZWFnZS52MS5NZW5zYWplUGFyYVNlcnZpZG9yRGVCYXRhbGxhSAASKAoHY3JvbmljYRgLIAEoCzIVLmJyb256ZWFnZS52MS5Dcm9uaWNhSAASSgoObm9tYnJlc19oZXJvZXMYDCADKAsyMi5icm9uemVhZ2UudjEuTWVuc2FqZURlU2Vydmlkb3IuTm9tYnJlc0hlcm9lc0VudHJ5GjQKEk5vbWJyZXNIZXJvZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBQggKBmN1ZXJwbyqIAQoLVGlwb0NsaWVudGUSIAocVElQT19DTElFTlRFX05PX0VTUEVDSUZJQ0FETxAAEhEKDUNMSUVOVEVfVU5JVFkQARIVChFDTElFTlRFX0FETUlOX1dFQhACEg8KC0NMSUVOVEVfQk9UEAMSHAoYQ0xJRU5URV9TRVJWSURPUl9CQVRBTExBEAQqegoTRGVjaXNpb25SZWFudWRhY2lvbhIcChhERUNJU0lPTl9OT19FU1BFQ0lGSUNBREEQABIWChJSRUFOVURBX0NPTl9ERUxUQVMQARIUChBSRUFOVURBX0NPTl9GT1RPEAISFwoTUkVBTlVEQV9TSU5fTk9WRURBRBADKlUKClRpcG9DYW1iaW8SHwobVElQT19DQU1CSU9fTk9fRVNQRUNJRklDQURPEAASFAoQQ0FNQklPX0FDVFVBTElaQRABEhAKDENBTUJJT19RVUlUQRACKn8KCVJlc3VsdGFkbxIdChlSRVNVTFRBRE9fTk9fRVNQRUNJRklDQURPEAASEgoOT1JERU5fQUNFUFRBREEQARITCg9PUkRFTl9SRUNIQVpBREEQAhIVChFPUkRFTl9TSU5fQ0FNQklPUxADEhMKD09SREVOX0RVUExJQ0FEQRAEQhiqAhVCcm9uemVBZ2UuQ29udHJhY3QuVjFiBnByb3RvMw", [file_google_protobuf_struct, file_bronzeage_v1_common, file_bronzeage_v1_entities, file_bronzeage_v1_events, file_bronzeage_v1_orders, file_bronzeage_v1_battle]);
+  fileDesc("Chpicm9uemVhZ2UvdjEvc2Vzc2lvbi5wcm90bxIMYnJvbnplYWdlLnYxIpoECgRIb2xhEhkKEXZlcnNpb25fcHJvdG9jb2xvGAEgASgNEioKB2NsaWVudGUYAiABKA4yGS5icm9uemVhZ2UudjEuVGlwb0NsaWVudGUSFwoPdmVyc2lvbl9jbGllbnRlGAMgASgJEg0KBXRva2VuGAQgASgJEhIKCnBhcnRpZGFfaWQYBSABKAkSIAoTbXVuZG9faGFzaF9jb25vY2lkbxgGIAEoCUgAiAEBEkcKE3ZlcnNpb25lc19jb25vY2lkYXMYByADKAsyKi5icm9uemVhZ2UudjEuSG9sYS5WZXJzaW9uZXNDb25vY2lkYXNFbnRyeRIUCgxjb21wcmVzaW9uZXMYCCADKAkSGAoQcmVsb2pfY2xpZW50ZV9tcxgJIAEoAxJcCh52ZXJzaW9uZXNfaW50ZXJpb3Jlc19jb25vY2lkYXMYCiADKAsyNC5icm9uemVhZ2UudjEuSG9sYS5WZXJzaW9uZXNJbnRlcmlvcmVzQ29ub2NpZGFzRW50cnkaOQoXVmVyc2lvbmVzQ29ub2NpZGFzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgEOgI4ARpDCiFWZXJzaW9uZXNJbnRlcmlvcmVzQ29ub2NpZGFzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgEOgI4AUIWChRfbXVuZG9faGFzaF9jb25vY2lkbyIgCgRQaW5nEhgKEGNsaWVudGVfZW52aW9fbXMYASABKAMiXQoMQ2FtYmlhclZpc3RhEiwKCnJlY3Rhbmd1bG8YASABKAsyGC5icm9uemVhZ2UudjEuUmVjdGFuZ3VsbxINCgVwYXVzYRgCIAEoCBIQCghwZXRpY2lvbhgDIAEoDSKgAgoaTWVuc2FqZURlU2Vydmlkb3JEZUJhdGFsbGESOgoKYXNpZ25hY2lvbhgBIAEoCzIkLmJyb256ZWFnZS52MS5CYXR0bGVTZXJ2ZXJBc3NpZ25tZW50SAASLQoGaW5pY2lvGAIgASgLMhsuYnJvbnplYWdlLnYxLkluaWNpb0JhdGFsbGFIABItCgZzYWxpZGEYAyABKAsyGy5icm9uemVhZ2UudjEuU2FsaWRhQmF0YWxsYUgAEi8KCXJlc3VsdGFkbxgEIAEoCzIaLmJyb256ZWFnZS52MS5CYXR0bGVSZXN1bHRIABItCgZ0b2tlbnMYBSABKAsyGy5icm9uemVhZ2UudjEuVG9rZW5zQmF0YWxsYUgAQggKBmN1ZXJwbyKPAQoMUGVkaXJDcm9uaWNhEhMKC3BldGljaW9uX2lkGAEgASgJEhoKDWRlc2RlX3ZlcnNpb24YAiABKARIAIgBARIaCg1oYXN0YV92ZXJzaW9uGAMgASgESAGIAQESDgoGbGltaXRlGAQgASgNQhAKDl9kZXNkZV92ZXJzaW9uQhAKDl9oYXN0YV92ZXJzaW9uIoIDChBNZW5zYWplRGVDbGllbnRlEiIKBGhvbGEYASABKAsyEi5icm9uemVhZ2UudjEuSG9sYUgAEiQKBW9yZGVuGAIgASgLMhMuYnJvbnplYWdlLnYxLk9yZGVuSAASIgoEcGluZxgDIAEoCzISLmJyb256ZWFnZS52MS5QaW5nSAASKwoFdmlzdGEYBCABKAsyGi5icm9uemVhZ2UudjEuQ2FtYmlhclZpc3RhSAASOwoHYmF0YWxsYRgFIAEoCzIoLmJyb256ZWFnZS52MS5NZW5zYWplRGVTZXJ2aWRvckRlQmF0YWxsYUgAEjMKDXBlZGlyX2Nyb25pY2EYBiABKAsyGi5icm9uemVhZ2UudjEuUGVkaXJDcm9uaWNhSAASJgoGaGFibGFyGAcgASgLMhQuYnJvbnplYWdlLnYxLkhhYmxhckgAEi8KC3BlZGlyX2ZpY2hhGAggASgLMhguYnJvbnplYWdlLnYxLlBlZGlyRmljaGFIAEIICgZjdWVycG8iWQoGSGFibGFyEiYKBWNhbmFsGAEgASgOMhcuYnJvbnplYWdlLnYxLkNhbmFsQ2hhdBIYChBkZXN0aW5vX2hlcm9lX2lkGAIgASgJEg0KBXRleHRvGAMgASgJIh4KClBlZGlyRmljaGESEAoIaGVyb2VfaWQYASABKAkiWQoFUmVsb2oSEAoIbXVuZG9fbXMYASABKAMSGAoQZmFjdG9yX21pbGVzaW1hcxgCIAEoDRIPCgdwYXVzYWRvGAMgASgIEhMKC3NlcnZpZG9yX21zGAQgASgDImEKBFBvbmcSGAoQY2xpZW50ZV9lbnZpb19tcxgBIAEoAxIbChNzZXJ2aWRvcl9yZWNpYmlvX21zGAIgASgDEiIKBXJlbG9qGAMgASgLMhMuYnJvbnplYWdlLnYxLlJlbG9qIqQBCg5BbWJpdG9TdXNjcml0bxIkCgZhbWJpdG8YASABKAsyFC5icm9uemVhZ2UudjEuQW1iaXRvEhYKDnZlcnNpb25fYWN0dWFsGAIgASgEEjMKCGRlY2lzaW9uGAMgASgOMiEuYnJvbnplYWdlLnYxLkRlY2lzaW9uUmVhbnVkYWNpb24SHwoXdmVyc2lvbl9pbnRlcmlvcl9hY3R1YWwYBCABKAQiggIKCUluZm9NdW5kbxIMCgRoYXNoGAEgASgJEhUKDXVybF9hcnRlZmFjdG8YAiABKAkSGQoRdXJsX3BhcXVldGVfdW5pdHkYAyABKAkSFAoMZmFjdG9yX3VuaXR5GAQgASgNEhcKD3ZlcnNpb25fYmFsYW5jZRgFIAEoDRIfChd2ZXJzaW9uX2NhdGFsb2dvX3Ryb3BhcxgGIAEoDRIeChZ2ZXJzaW9uX2RhdG9zX2RlX2p1ZWdvGAcgASgJEhoKEnVybF9kYXRvc19kZV9qdWVnbxgIIAEoCRITCgt1cmxfcmVsaWV2ZRgJIAEoCRIUCgxoYXNoX3JlbGlldmUYCiABKAkizgIKCkJpZW52ZW5pZGESEQoJc2VzaW9uX2lkGAEgASgJEhUKCGhlcm9lX2lkGAIgASgJSACIAQESFwoKZmFjY2lvbl9pZBgDIAEoCUgBiAEBEiYKBW11bmRvGAQgASgLMhcuYnJvbnplYWdlLnYxLkluZm9NdW5kbxIiCgVyZWxvahgFIAEoCzITLmJyb256ZWFnZS52MS5SZWxvahItCgdhbWJpdG9zGAYgAygLMhwuYnJvbnplYWdlLnYxLkFtYml0b1N1c2NyaXRvEiEKGW1heGltb19vcmRlbmVzX3BlbmRpZW50ZXMYByABKA0SQwoXY2FtcGFtZW50b3NfcGFyYV9lbGVnaXIYCCADKAsyIi5icm9uemVhZ2UudjEuQ2FtcGFtZW50b1BhcmFFbGVnaXJCCwoJX2hlcm9lX2lkQg0KC19mYWNjaW9uX2lkIpgBChRDYW1wYW1lbnRvUGFyYUVsZWdpchIVCg1jYW1wYW1lbnRvX2lkGAEgASgJEiUKCHBvc2ljaW9uGAIgASgLMhMuYnJvbnplYWdlLnYxLlB1bnRvEg4KBm9yaWdlbhgDIAEoDRIeChZlbGlnaWVyb25fY29tb19pbmljaWFsGAQgASgNEhIKCnJlc2lkZW50ZXMYBSABKA0iiQ0KB0VudGlkYWQSKAoHZmFjY2lvbhgBIAEoCzIVLmJyb256ZWFnZS52MS5GYWNjaW9uSAASMgoMYXNlbnRhbWllbnRvGAIgASgLMhouYnJvbnplYWdlLnYxLkFzZW50YW1pZW50b0gAEiQKBWhlcm9lGAMgASgLMhMuYnJvbnplYWdlLnYxLkhlcm9lSAASLAoJZXNjdWFkcm9uGAQgASgLMhcuYnJvbnplYWdlLnYxLkVzY3VhZHJvbkgAEioKCGVqZXJjaXRvGAUgASgLMhYuYnJvbnplYWdlLnYxLkVqZXJjaXRvSAASKgoIY2FyYXZhbmEYBiABKAsyFi5icm9uemVhZ2UudjEuQ2FyYXZhbmFIABIyCgxjb252b2NhdG9yaWEYByABKAsyGi5icm9uemVhZ2UudjEuQ29udm9jYXRvcmlhSAASRQoWY2FtcGFtZW50b19tZXJjZW5hcmlvcxgIIAEoCzIjLmJyb256ZWFnZS52MS5DYW1wYW1lbnRvTWVyY2VuYXJpb3NIABI/ChNjYW1wYW1lbnRvX2JhbmRpZG9zGAkgASgLMiAuYnJvbnplYWdlLnYxLkNhbXBhbWVudG9CYW5kaWRvc0gAEiQKBWFsaWpvGAogASgLMhMuYnJvbnplYWdlLnYxLkFsaWpvSAASNwoPYWN1ZXJkb190cnVlcXVlGAsgASgLMhwuYnJvbnplYWdlLnYxLkFjdWVyZG9UcnVlcXVlSAASMwoNb3JkZW5fbWVyY2FkbxgMIAEoCzIaLmJyb256ZWFnZS52MS5PcmRlbk1lcmNhZG9IABIyCghyZWxhY2lvbhgNIAEoCzIeLmJyb256ZWFnZS52MS5SZWxhY2lvblBvbGl0aWNhSAASLAoJcHJvcHVlc3RhGA4gASgLMhcuYnJvbnplYWdlLnYxLlByb3B1ZXN0YUgAEiYKBnRpdHVsbxgPIAEoCzIULmJyb256ZWFnZS52MS5UaXR1bG9IABI1Cg5hZWRhX3Jlc2lkZW50ZRgQIAEoCzIbLmJyb256ZWFnZS52MS5BZWRhUmVzaWRlbnRlSAASNwoPYWVkYV9pdGluZXJhbnRlGBEgASgLMhwuYnJvbnplYWdlLnYxLkFlZGFJdGluZXJhbnRlSAASKwoGbWlyYWRhGBIgASgLMhkuYnJvbnplYWdlLnYxLk1pcmFkYUludGVsSAASLQoHaW5mb3JtZRgTIAEoCzIaLmJyb256ZWFnZS52MS5JbmZvcm1lUGxhemFIABIoCgdiYXRhbGxhGBQgASgLMhUuYnJvbnplYWdlLnYxLkJhdGFsbGFIABImCgZwdWVibG8YFSABKAsyFC5icm9uemVhZ2UudjEuUHVlYmxvSAASKgoIYXZhbnphZGEYFiABKAsyFi5icm9uemVhZ2UudjEuQXZhbnphZGFIABIoCgRvYnJhGBcgASgLMhguYnJvbnplYWdlLnYxLk9icmFEZU1hcGFIABIpCgRub2RvGBggASgLMhkuYnJvbnplYWdlLnYxLk5vZG9SZWN1cnNvSAASLwoHbWVtb3JpYRgZIAEoCzIcLmJyb256ZWFnZS52MS5NZW1vcmlhRmFjY2lvbkgAEi8KC3JlZF9jYW1pbm9zGBogASgLMhguYnJvbnplYWdlLnYxLlJlZENhbWlub3NIABI3Cgt0ZWNub2xvZ2lhcxgbIAEoCzIgLmJyb256ZWFnZS52MS5UZWNub2xvZ2lhc0ZhY2Npb25IABI7ChFlc3RhZG9fdGVjbm9sb2dpYRgcIAEoCzIeLmJyb256ZWFnZS52MS5Fc3RhZG9UZWNub2xvZ2lhSAASMQoMem9uYV9mYWNjaW9uGB0gASgLMhkuYnJvbnplYWdlLnYxLlpvbmFGYWNjaW9uSAASPQoSaW5mb3JtZV9pbnNwZWNjaW9uGB4gASgLMh8uYnJvbnplYWdlLnYxLkluZm9ybWVJbnNwZWNjaW9uSAASNQoOZmljaGFfY29ub2NpZGEYHyABKAsyGy5icm9uemVhZ2UudjEuRmljaGFDb25vY2lkYUgAEkQKFmZhY2Npb25fZGVsX2RpcmVjdG9yaW8YISABKAsyIi5icm9uemVhZ2UudjEuRmFjY2lvbkRlbERpcmVjdG9yaW9IABIkCgVncnVwbxgiIAEoCzITLmJyb256ZWFnZS52MS5HcnVwb0gAQggKBmN1ZXJwb0oECCAQISLZAQoGQ2FtYmlvEiYKBHRpcG8YASABKA4yGC5icm9uemVhZ2UudjEuVGlwb0NhbWJpbxIqCgdlbnRpZGFkGAIgASgOMhkuYnJvbnplYWdlLnYxLlRpcG9FbnRpZGFkEgoKAmlkGAMgASgJEikKBWRhdG9zGAQgASgLMhUuYnJvbnplYWdlLnYxLkVudGlkYWRIAIgBARIXCg9jYW1wb3NfYm9ycmFkb3MYBSADKAkSEQoJcmVlbXBsYXphGAYgASgIEg4KBmNhbXBvcxgHIAMoCUIICgZfZGF0b3MipwEKBEZvdG8SJAoGYW1iaXRvGAEgASgLMhQuYnJvbnplYWdlLnYxLkFtYml0bxIPCgd2ZXJzaW9uGAIgASgEEigKCWVudGlkYWRlcxgDIAMoCzIVLmJyb256ZWFnZS52MS5FbnRpZGFkEjMKBm5pZWJsYRgEIAEoCzIeLmJyb256ZWFnZS52MS5OaWVibGFQcm95ZWN0YWRhSACIAQFCCQoHX25pZWJsYSL4AQoFRGVsdGESJAoGYW1iaXRvGAEgASgLMhQuYnJvbnplYWdlLnYxLkFtYml0bxINCgVkZXNkZRgCIAEoBBINCgVoYXN0YRgDIAEoBBIlCgdjYW1iaW9zGAQgAygLMhQuYnJvbnplYWdlLnYxLkNhbWJpbxIsCgdldmVudG9zGAUgAygLMhsuYnJvbnplYWdlLnYxLkV2ZW50b0RvbWluaW8SMwoGbmllYmxhGAYgASgLMh4uYnJvbnplYWdlLnYxLk5pZWJsYVByb3llY3RhZGFIAIgBARIWCg5wZXRpY2lvbl92aXN0YRgHIAEoDUIJCgdfbmllYmxhIlkKDFJlY2hhem9PcmRlbhIOCgZjb2RpZ28YASABKAkSDwoHbWVuc2FqZRgCIAEoCRIoCgdkZXRhbGxlGAMgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdCJKChBSZWZlcmVuY2lhQ3JlYWRhEioKB2VudGlkYWQYASABKA4yGS5icm9uemVhZ2UudjEuVGlwb0VudGlkYWQSCgoCaWQYAiABKAkijQIKDlJlc3VsdGFkb09yZGVuEhMKC3BldGljaW9uX2lkGAEgASgJEioKCXJlc3VsdGFkbxgCIAEoDjIXLmJyb256ZWFnZS52MS5SZXN1bHRhZG8SFAoMdmVyc2lvbl90cmFzGAMgASgEEjAKB3JlY2hhem8YBCABKAsyGi5icm9uemVhZ2UudjEuUmVjaGF6b09yZGVuSACIAQESLwoHY3JlYWRhcxgFIAMoCzIeLmJyb256ZWFnZS52MS5SZWZlcmVuY2lhQ3JlYWRhEisKBWRhdG9zGAYgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdEgBiAEBQgoKCF9yZWNoYXpvQggKBl9kYXRvcyJACghSZXZvY2FkbxIkCgZhbWJpdG8YASABKAsyFC5icm9uemVhZ2UudjEuQW1iaXRvEg4KBm1vdGl2bxgCIAEoCSJbCgVBdmlzbxIOCgZjb2RpZ28YASABKAkSDwoHbWVuc2FqZRgCIAEoCRInCgVyZWxvahgDIAEoCzITLmJyb256ZWFnZS52MS5SZWxvakgAiAEBQggKBl9yZWxvaiI9CgtFcnJvclNlc2lvbhIOCgZjb2RpZ28YASABKAkSDwoHbWVuc2FqZRgCIAEoCRINCgVmYXRhbBgDIAEoCCLvAQocTWVuc2FqZVBhcmFTZXJ2aWRvckRlQmF0YWxsYRIsCgZ0aWNrZXQYASABKAsyGi5icm9uemVhZ2UudjEuQmF0dGxlVGlja2V0SAASOwoNaW5jb3Jwb3JhY2lvbhgCIAEoCzIiLmJyb256ZWFnZS52MS5JbmNvcnBvcmFjaW9uQmF0YWxsYUgAEi0KBnRva2VucxgDIAEoCzIbLmJyb256ZWFnZS52MS5Ub2tlbnNCYXRhbGxhSAASKwoFYWN1c2UYBCABKAsyGi5icm9uemVhZ2UudjEuQWN1c2VCYXRhbGxhSABCCAoGY3VlcnBvIqoCChtNZW5zYWplUGFyYVByb2Nlc29EZUJhdGFsbGESLAoGdGlja2V0GAEgASgLMhouYnJvbnplYWdlLnYxLkJhdHRsZVRpY2tldEgAEjoKCmFzaWduYWNpb24YAiABKAsyJC5icm9uemVhZ2UudjEuQmF0dGxlU2VydmVyQXNzaWdubWVudEgAEjsKDWluY29ycG9yYWNpb24YAyABKAsyIi5icm9uemVhZ2UudjEuSW5jb3Jwb3JhY2lvbkJhdGFsbGFIABItCgZ0b2tlbnMYBCABKAsyGy5icm9uemVhZ2UudjEuVG9rZW5zQmF0YWxsYUgAEisKBWFjdXNlGAUgASgLMhouYnJvbnplYWdlLnYxLkFjdXNlQmF0YWxsYUgAQggKBmN1ZXJwbyKcAQoMQWN1c2VCYXRhbGxhEg8KB21lbnNhamUYASABKAkSEQoJYmF0dGxlX2lkGAIgASgJEioKCXJlc3VsdGFkbxgDIAEoDjIXLmJyb256ZWFnZS52MS5SZXN1bHRhZG8SMAoHcmVjaGF6bxgEIAEoCzIaLmJyb256ZWFnZS52MS5SZWNoYXpvT3JkZW5IAIgBAUIKCghfcmVjaGF6byKLAQoHQ3JvbmljYRITCgtwZXRpY2lvbl9pZBgBIAEoCRItCghlbnRyYWRhcxgCIAMoCzIbLmJyb256ZWFnZS52MS5FdmVudG9Eb21pbmlvEhQKDG1hc19hbnRpZ3VhcxgDIAEoCBIVCg1tYXNfcmVjaWVudGVzGAQgASgIEg8KB3ZlcnNpb24YBSABKAQisQYKEU1lbnNhamVEZVNlcnZpZG9yEhEKCXNlY3VlbmNpYRgBIAEoBBIuCgpiaWVudmVuaWRhGAIgASgLMhguYnJvbnplYWdlLnYxLkJpZW52ZW5pZGFIABIiCgRmb3RvGAMgASgLMhIuYnJvbnplYWdlLnYxLkZvdG9IABIkCgVkZWx0YRgEIAEoCzITLmJyb256ZWFnZS52MS5EZWx0YUgAEjEKCXJlc3VsdGFkbxgFIAEoCzIcLmJyb256ZWFnZS52MS5SZXN1bHRhZG9PcmRlbkgAEiIKBHBvbmcYBiABKAsyEi5icm9uemVhZ2UudjEuUG9uZ0gAEioKCHJldm9jYWRvGAcgASgLMhYuYnJvbnplYWdlLnYxLlJldm9jYWRvSAASJAoFYXZpc28YCCABKAsyEy5icm9uemVhZ2UudjEuQXZpc29IABIqCgVlcnJvchgJIAEoCzIZLmJyb256ZWFnZS52MS5FcnJvclNlc2lvbkgAEj0KB2JhdGFsbGEYCiABKAsyKi5icm9uemVhZ2UudjEuTWVuc2FqZVBhcmFTZXJ2aWRvckRlQmF0YWxsYUgAEigKB2Nyb25pY2EYCyABKAsyFS5icm9uemVhZ2UudjEuQ3JvbmljYUgAEiQKBWRpY2hvGA0gASgLMhMuYnJvbnplYWdlLnYxLkRpY2hvSAASNQoOY2hhdF9yZWNoYXphZG8YDiABKAsyGy5icm9uemVhZ2UudjEuQ2hhdFJlY2hhemFkb0gAEisKBWZpY2hhGA8gASgLMhouYnJvbnplYWdlLnYxLkZpY2hhRGVIZXJvZUgAEjsKEWFtaWdvc19jb25lY3RhZG9zGBAgASgLMh4uYnJvbnplYWdlLnYxLkFtaWdvc0NvbmVjdGFkb3NIABJKCg5ub21icmVzX2hlcm9lcxgMIAMoCzIyLmJyb256ZWFnZS52MS5NZW5zYWplRGVTZXJ2aWRvci5Ob21icmVzSGVyb2VzRW50cnkaNAoSTm9tYnJlc0hlcm9lc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCCAoGY3VlcnBvIpcBCgVEaWNobxImCgVjYW5hbBgBIAEoDjIXLmJyb256ZWFnZS52MS5DYW5hbENoYXQSFgoOYXV0b3JfaGVyb2VfaWQYAiABKAkSFAoMYXV0b3Jfbm9tYnJlGAMgASgJEg0KBXRleHRvGAQgASgJEg8KB2hvcmFfbXMYBSABKAMSGAoQZGVzdGlub19oZXJvZV9pZBgGIAEoCSIwCg1DaGF0UmVjaGF6YWRvEg4KBmNvZGlnbxgBIAEoCRIPCgdtZW5zYWplGAIgASgJIlcKDEZpY2hhRGVIZXJvZRIQCghoZXJvZV9pZBgBIAEoCRIOCgZub21icmUYAiABKAkSDQoFbml2ZWwYAyABKA0SFgoOZmFjY2lvbl9ub21icmUYBCABKAkiPQoQQW1pZ29zQ29uZWN0YWRvcxISCgpjb25lY3RhZG9zGAEgAygJEhUKDWRlc2NvbmVjdGFkb3MYAiADKAkqiAEKC1RpcG9DbGllbnRlEiAKHFRJUE9fQ0xJRU5URV9OT19FU1BFQ0lGSUNBRE8QABIRCg1DTElFTlRFX1VOSVRZEAESFQoRQ0xJRU5URV9BRE1JTl9XRUIQAhIPCgtDTElFTlRFX0JPVBADEhwKGENMSUVOVEVfU0VSVklET1JfQkFUQUxMQRAEKqkBCglDYW5hbENoYXQSHgoaQ0FOQUxfQ0hBVF9OT19FU1BFQ0lGSUNBRE8QABIQCgxDQU5BTF9SRUdJT04QARIPCgtDQU5BTF9QTEFaQRACEhEKDUNBTkFMX0ZBQ0NJT04QAxIPCgtDQU5BTF9HUlVQTxAEEhEKDUNBTkFMX1BSSVZBRE8QBRIRCg1DQU5BTF9CQVRBTExBEAYSDwoLQ0FOQUxfQkFORE8QByp6ChNEZWNpc2lvblJlYW51ZGFjaW9uEhwKGERFQ0lTSU9OX05PX0VTUEVDSUZJQ0FEQRAAEhYKElJFQU5VREFfQ09OX0RFTFRBUxABEhQKEFJFQU5VREFfQ09OX0ZPVE8QAhIXChNSRUFOVURBX1NJTl9OT1ZFREFEEAMqVQoKVGlwb0NhbWJpbxIfChtUSVBPX0NBTUJJT19OT19FU1BFQ0lGSUNBRE8QABIUChBDQU1CSU9fQUNUVUFMSVpBEAESEAoMQ0FNQklPX1FVSVRBEAIqfwoJUmVzdWx0YWRvEh0KGVJFU1VMVEFET19OT19FU1BFQ0lGSUNBRE8QABISCg5PUkRFTl9BQ0VQVEFEQRABEhMKD09SREVOX1JFQ0hBWkFEQRACEhUKEU9SREVOX1NJTl9DQU1CSU9TEAMSEwoPT1JERU5fRFVQTElDQURBEARCGKoCFUJyb256ZUFnZS5Db250cmFjdC5WMWIGcHJvdG8z", [file_google_protobuf_struct, file_bronzeage_v1_common, file_bronzeage_v1_entities, file_bronzeage_v1_events, file_bronzeage_v1_orders, file_bronzeage_v1_battle]);
 
 /**
  * Primer mensaje de toda sesión.
@@ -309,6 +309,20 @@ export type MensajeDeCliente = Message<"bronzeage.v1.MensajeDeCliente"> & {
      */
     value: PedirCronica;
     case: "pedirCronica";
+  } | {
+    /**
+     * chat (no es una orden: no gasta el tope de órdenes ni cuenta como pendiente)
+     *
+     * @generated from field: bronzeage.v1.Hablar hablar = 7;
+     */
+    value: Hablar;
+    case: "hablar";
+  } | {
+    /**
+     * @generated from field: bronzeage.v1.PedirFicha pedir_ficha = 8;
+     */
+    value: PedirFicha;
+    case: "pedirFicha";
   } | { case: undefined; value?: undefined };
 };
 
@@ -318,6 +332,54 @@ export type MensajeDeCliente = Message<"bronzeage.v1.MensajeDeCliente"> & {
  */
 export const MensajeDeClienteSchema: GenMessage<MensajeDeCliente> = /*@__PURE__*/
   messageDesc(file_bronzeage_v1_session, 5);
+
+/**
+ * Subida: hablar en un canal. `destino_heroe_id` solo en PRIVADO. Una línea de hasta 200 caracteres; rechazos por `ChatRechazado`.
+ *
+ * @generated from message bronzeage.v1.Hablar
+ */
+export type Hablar = Message<"bronzeage.v1.Hablar"> & {
+  /**
+   * @generated from field: bronzeage.v1.CanalChat canal = 1;
+   */
+  canal: CanalChat;
+
+  /**
+   * @generated from field: string destino_heroe_id = 2;
+   */
+  destinoHeroeId: string;
+
+  /**
+   * @generated from field: string texto = 3;
+   */
+  texto: string;
+};
+
+/**
+ * Describes the message bronzeage.v1.Hablar.
+ * Use `create(HablarSchema)` to create a new message.
+ */
+export const HablarSchema: GenMessage<Hablar> = /*@__PURE__*/
+  messageDesc(file_bronzeage_v1_session, 6);
+
+/**
+ * Subida: la tarjeta de un héroe conectado (Mayús+clic en su nombre).
+ *
+ * @generated from message bronzeage.v1.PedirFicha
+ */
+export type PedirFicha = Message<"bronzeage.v1.PedirFicha"> & {
+  /**
+   * @generated from field: string heroe_id = 1;
+   */
+  heroeId: string;
+};
+
+/**
+ * Describes the message bronzeage.v1.PedirFicha.
+ * Use `create(PedirFichaSchema)` to create a new message.
+ */
+export const PedirFichaSchema: GenMessage<PedirFicha> = /*@__PURE__*/
+  messageDesc(file_bronzeage_v1_session, 7);
 
 /**
  * Reloj de mundo. `mundo_ms` es el instante de mundo en el momento del envío; `factor_milesimas` los segundos de mundo por
@@ -355,7 +417,7 @@ export type Reloj = Message<"bronzeage.v1.Reloj"> & {
  * Use `create(RelojSchema)` to create a new message.
  */
 export const RelojSchema: GenMessage<Reloj> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 6);
+  messageDesc(file_bronzeage_v1_session, 8);
 
 /**
  * @generated from message bronzeage.v1.Pong
@@ -384,7 +446,7 @@ export type Pong = Message<"bronzeage.v1.Pong"> & {
  * Use `create(PongSchema)` to create a new message.
  */
 export const PongSchema: GenMessage<Pong> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 7);
+  messageDesc(file_bronzeage_v1_session, 9);
 
 /**
  * @generated from message bronzeage.v1.AmbitoSuscrito
@@ -418,7 +480,7 @@ export type AmbitoSuscrito = Message<"bronzeage.v1.AmbitoSuscrito"> & {
  * Use `create(AmbitoSuscritoSchema)` to create a new message.
  */
 export const AmbitoSuscritoSchema: GenMessage<AmbitoSuscrito> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 8);
+  messageDesc(file_bronzeage_v1_session, 10);
 
 /**
  * @generated from message bronzeage.v1.InfoMundo
@@ -498,7 +560,7 @@ export type InfoMundo = Message<"bronzeage.v1.InfoMundo"> & {
  * Use `create(InfoMundoSchema)` to create a new message.
  */
 export const InfoMundoSchema: GenMessage<InfoMundo> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 9);
+  messageDesc(file_bronzeage_v1_session, 11);
 
 /**
  * @generated from message bronzeage.v1.Bienvenida
@@ -552,7 +614,7 @@ export type Bienvenida = Message<"bronzeage.v1.Bienvenida"> & {
  * Use `create(BienvenidaSchema)` to create a new message.
  */
 export const BienvenidaSchema: GenMessage<Bienvenida> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 10);
+  messageDesc(file_bronzeage_v1_session, 12);
 
 /**
  * @generated from message bronzeage.v1.CampamentoParaElegir
@@ -591,7 +653,7 @@ export type CampamentoParaElegir = Message<"bronzeage.v1.CampamentoParaElegir"> 
  * Use `create(CampamentoParaElegirSchema)` to create a new message.
  */
 export const CampamentoParaElegirSchema: GenMessage<CampamentoParaElegir> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 11);
+  messageDesc(file_bronzeage_v1_session, 13);
 
 /**
  * Entidad con identidad.
@@ -798,6 +860,14 @@ export type Entidad = Message<"bronzeage.v1.Entidad"> & {
      */
     value: FaccionDelDirectorio;
     case: "faccionDelDirectorio";
+  } | {
+    /**
+     * HEROE de cada miembro: su grupo (id `grupo-N`)
+     *
+     * @generated from field: bronzeage.v1.Grupo grupo = 34;
+     */
+    value: Grupo;
+    case: "grupo";
   } | { case: undefined; value?: undefined };
 };
 
@@ -806,7 +876,7 @@ export type Entidad = Message<"bronzeage.v1.Entidad"> & {
  * Use `create(EntidadSchema)` to create a new message.
  */
 export const EntidadSchema: GenMessage<Entidad> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 12);
+  messageDesc(file_bronzeage_v1_session, 14);
 
 /**
  * FORMA DE UN CAMBIO (decisión del autor, 2026-10-22: híbrida). Hay dos formas y la elige `reemplaza`:
@@ -874,7 +944,7 @@ export type Cambio = Message<"bronzeage.v1.Cambio"> & {
  * Use `create(CambioSchema)` to create a new message.
  */
 export const CambioSchema: GenMessage<Cambio> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 13);
+  messageDesc(file_bronzeage_v1_session, 15);
 
 /**
  * Foto completa de un ámbito (al suscribirse, al reanudar tarde, tras un `Revocado` o un hueco de secuencia).
@@ -910,7 +980,7 @@ export type Foto = Message<"bronzeage.v1.Foto"> & {
  * Use `create(FotoSchema)` to create a new message.
  */
 export const FotoSchema: GenMessage<Foto> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 14);
+  messageDesc(file_bronzeage_v1_session, 16);
 
 /**
  * Cambios de un ámbito entre dos versiones.
@@ -961,7 +1031,7 @@ export type Delta = Message<"bronzeage.v1.Delta"> & {
  * Use `create(DeltaSchema)` to create a new message.
  */
 export const DeltaSchema: GenMessage<Delta> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 15);
+  messageDesc(file_bronzeage_v1_session, 17);
 
 /**
  * @generated from message bronzeage.v1.RechazoOrden
@@ -997,7 +1067,7 @@ export type RechazoOrden = Message<"bronzeage.v1.RechazoOrden"> & {
  * Use `create(RechazoOrdenSchema)` to create a new message.
  */
 export const RechazoOrdenSchema: GenMessage<RechazoOrden> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 16);
+  messageDesc(file_bronzeage_v1_session, 18);
 
 /**
  * Lo que creó una orden: una clase de entidad por orden. P. ej. `anadir_edificio_manualmente` → EDIFICIO `ed-<plaza>-<n>`; `comprometer_recinto` → RECINTO;
@@ -1022,7 +1092,7 @@ export type ReferenciaCreada = Message<"bronzeage.v1.ReferenciaCreada"> & {
  * Use `create(ReferenciaCreadaSchema)` to create a new message.
  */
 export const ReferenciaCreadaSchema: GenMessage<ReferenciaCreada> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 17);
+  messageDesc(file_bronzeage_v1_session, 19);
 
 /**
  * @generated from message bronzeage.v1.ResultadoOrden
@@ -1068,7 +1138,7 @@ export type ResultadoOrden = Message<"bronzeage.v1.ResultadoOrden"> & {
  * Use `create(ResultadoOrdenSchema)` to create a new message.
  */
 export const ResultadoOrdenSchema: GenMessage<ResultadoOrden> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 18);
+  messageDesc(file_bronzeage_v1_session, 20);
 
 /**
  * El cliente deja de ver un ámbito (salió de la plaza, acabó la batalla...): debe descartar sus entidades.
@@ -1092,7 +1162,7 @@ export type Revocado = Message<"bronzeage.v1.Revocado"> & {
  * Use `create(RevocadoSchema)` to create a new message.
  */
 export const RevocadoSchema: GenMessage<Revocado> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 19);
+  messageDesc(file_bronzeage_v1_session, 21);
 
 /**
  * @generated from message bronzeage.v1.Aviso
@@ -1121,7 +1191,7 @@ export type Aviso = Message<"bronzeage.v1.Aviso"> & {
  * Use `create(AvisoSchema)` to create a new message.
  */
 export const AvisoSchema: GenMessage<Aviso> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 20);
+  messageDesc(file_bronzeage_v1_session, 22);
 
 /**
  * @generated from message bronzeage.v1.ErrorSesion
@@ -1150,7 +1220,7 @@ export type ErrorSesion = Message<"bronzeage.v1.ErrorSesion"> & {
  * Use `create(ErrorSesionSchema)` to create a new message.
  */
 export const ErrorSesionSchema: GenMessage<ErrorSesion> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 21);
+  messageDesc(file_bronzeage_v1_session, 23);
 
 /**
  * Sesión de servidor de batalla: mensajes de vuelta.
@@ -1195,7 +1265,7 @@ export type MensajeParaServidorDeBatalla = Message<"bronzeage.v1.MensajeParaServ
  * Use `create(MensajeParaServidorDeBatallaSchema)` to create a new message.
  */
 export const MensajeParaServidorDeBatallaSchema: GenMessage<MensajeParaServidorDeBatalla> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 22);
+  messageDesc(file_bronzeage_v1_session, 24);
 
 /**
  * El lanzador de servidores de batalla (`bronzeage-lanzador`, Batalla_Unity_Ciclo §8.8; 2026-11-11) es quien abre la sesión `CLIENTE_SERVIDOR_BATALLA`, reclama las
@@ -1255,7 +1325,7 @@ export type MensajeParaProcesoDeBatalla = Message<"bronzeage.v1.MensajeParaProce
  * Use `create(MensajeParaProcesoDeBatallaSchema)` to create a new message.
  */
 export const MensajeParaProcesoDeBatallaSchema: GenMessage<MensajeParaProcesoDeBatalla> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 23);
+  messageDesc(file_bronzeage_v1_session, 25);
 
 /**
  * La respuesta del servidor a un mensaje del servidor de batalla (antes un `Aviso` cuando era un rechazo; ahora también se sabe lo aceptado).
@@ -1295,7 +1365,7 @@ export type AcuseBatalla = Message<"bronzeage.v1.AcuseBatalla"> & {
  * Use `create(AcuseBatallaSchema)` to create a new message.
  */
 export const AcuseBatallaSchema: GenMessage<AcuseBatalla> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 24);
+  messageDesc(file_bronzeage_v1_session, 26);
 
 /**
  * Una página de la crónica (respuesta a `PedirCronica`). Para seguir hacia atrás: `hasta_version` = la versión de la primera entrada − 1; hacia
@@ -1343,7 +1413,7 @@ export type Cronica = Message<"bronzeage.v1.Cronica"> & {
  * Use `create(CronicaSchema)` to create a new message.
  */
 export const CronicaSchema: GenMessage<Cronica> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 25);
+  messageDesc(file_bronzeage_v1_session, 27);
 
 /**
  * @generated from message bronzeage.v1.MensajeDeServidor
@@ -1419,6 +1489,30 @@ export type MensajeDeServidor = Message<"bronzeage.v1.MensajeDeServidor"> & {
      */
     value: Cronica;
     case: "cronica";
+  } | {
+    /**
+     * @generated from field: bronzeage.v1.Dicho dicho = 13;
+     */
+    value: Dicho;
+    case: "dicho";
+  } | {
+    /**
+     * @generated from field: bronzeage.v1.ChatRechazado chat_rechazado = 14;
+     */
+    value: ChatRechazado;
+    case: "chatRechazado";
+  } | {
+    /**
+     * @generated from field: bronzeage.v1.FichaDeHeroe ficha = 15;
+     */
+    value: FichaDeHeroe;
+    case: "ficha";
+  } | {
+    /**
+     * @generated from field: bronzeage.v1.AmigosConectados amigos_conectados = 16;
+     */
+    value: AmigosConectados;
+    case: "amigosConectados";
   } | { case: undefined; value?: undefined };
 
   /**
@@ -1436,7 +1530,133 @@ export type MensajeDeServidor = Message<"bronzeage.v1.MensajeDeServidor"> & {
  * Use `create(MensajeDeServidorSchema)` to create a new message.
  */
 export const MensajeDeServidorSchema: GenMessage<MensajeDeServidor> = /*@__PURE__*/
-  messageDesc(file_bronzeage_v1_session, 26);
+  messageDesc(file_bronzeage_v1_session, 28);
+
+/**
+ * Bajada: un mensaje de chat. `hora_ms` es la hora del servidor (ms desde 1970). En PRIVADO lleva además `destino_heroe_id`, para que quien habla vea su propio mensaje.
+ *
+ * @generated from message bronzeage.v1.Dicho
+ */
+export type Dicho = Message<"bronzeage.v1.Dicho"> & {
+  /**
+   * @generated from field: bronzeage.v1.CanalChat canal = 1;
+   */
+  canal: CanalChat;
+
+  /**
+   * @generated from field: string autor_heroe_id = 2;
+   */
+  autorHeroeId: string;
+
+  /**
+   * @generated from field: string autor_nombre = 3;
+   */
+  autorNombre: string;
+
+  /**
+   * @generated from field: string texto = 4;
+   */
+  texto: string;
+
+  /**
+   * @generated from field: int64 hora_ms = 5;
+   */
+  horaMs: bigint;
+
+  /**
+   * @generated from field: string destino_heroe_id = 6;
+   */
+  destinoHeroeId: string;
+};
+
+/**
+ * Describes the message bronzeage.v1.Dicho.
+ * Use `create(DichoSchema)` to create a new message.
+ */
+export const DichoSchema: GenMessage<Dicho> = /*@__PURE__*/
+  messageDesc(file_bronzeage_v1_session, 29);
+
+/**
+ * Bajada: el mensaje no se mandó. Códigos: `chat.demasiado_rapido`, `chat.demasiado_largo`, `chat.texto_invalido` (vacío o de varias líneas), `chat.sin_canal`, `chat.no_conectado`.
+ *
+ * @generated from message bronzeage.v1.ChatRechazado
+ */
+export type ChatRechazado = Message<"bronzeage.v1.ChatRechazado"> & {
+  /**
+   * @generated from field: string codigo = 1;
+   */
+  codigo: string;
+
+  /**
+   * @generated from field: string mensaje = 2;
+   */
+  mensaje: string;
+};
+
+/**
+ * Describes the message bronzeage.v1.ChatRechazado.
+ * Use `create(ChatRechazadoSchema)` to create a new message.
+ */
+export const ChatRechazadoSchema: GenMessage<ChatRechazado> = /*@__PURE__*/
+  messageDesc(file_bronzeage_v1_session, 30);
+
+/**
+ * Bajada: la respuesta a `PedirFicha`. `faccion_nombre` vacío si no tiene Facción.
+ *
+ * @generated from message bronzeage.v1.FichaDeHeroe
+ */
+export type FichaDeHeroe = Message<"bronzeage.v1.FichaDeHeroe"> & {
+  /**
+   * @generated from field: string heroe_id = 1;
+   */
+  heroeId: string;
+
+  /**
+   * @generated from field: string nombre = 2;
+   */
+  nombre: string;
+
+  /**
+   * @generated from field: uint32 nivel = 3;
+   */
+  nivel: number;
+
+  /**
+   * @generated from field: string faccion_nombre = 4;
+   */
+  faccionNombre: string;
+};
+
+/**
+ * Describes the message bronzeage.v1.FichaDeHeroe.
+ * Use `create(FichaDeHeroeSchema)` to create a new message.
+ */
+export const FichaDeHeroeSchema: GenMessage<FichaDeHeroe> = /*@__PURE__*/
+  messageDesc(file_bronzeage_v1_session, 31);
+
+/**
+ * Bajada: qué amigos están conectados (con una sesión de héroe abierta). Al entrar llega la lista entera en `conectados`; después, solo los cambios.
+ *
+ * @generated from message bronzeage.v1.AmigosConectados
+ */
+export type AmigosConectados = Message<"bronzeage.v1.AmigosConectados"> & {
+  /**
+   * @generated from field: repeated string conectados = 1;
+   */
+  conectados: string[];
+
+  /**
+   * @generated from field: repeated string desconectados = 2;
+   */
+  desconectados: string[];
+};
+
+/**
+ * Describes the message bronzeage.v1.AmigosConectados.
+ * Use `create(AmigosConectadosSchema)` to create a new message.
+ */
+export const AmigosConectadosSchema: GenMessage<AmigosConectados> = /*@__PURE__*/
+  messageDesc(file_bronzeage_v1_session, 32);
 
 /**
  * @generated from enum bronzeage.v1.TipoCliente
@@ -1475,6 +1695,57 @@ export const TipoClienteSchema: GenEnum<TipoCliente> = /*@__PURE__*/
   enumDesc(file_bronzeage_v1_session, 0);
 
 /**
+ * @generated from enum bronzeage.v1.CanalChat
+ */
+export enum CanalChat {
+  /**
+   * @generated from enum value: CANAL_CHAT_NO_ESPECIFICADO = 0;
+   */
+  CANAL_CHAT_NO_ESPECIFICADO = 0,
+
+  /**
+   * @generated from enum value: CANAL_REGION = 1;
+   */
+  CANAL_REGION = 1,
+
+  /**
+   * @generated from enum value: CANAL_PLAZA = 2;
+   */
+  CANAL_PLAZA = 2,
+
+  /**
+   * @generated from enum value: CANAL_FACCION = 3;
+   */
+  CANAL_FACCION = 3,
+
+  /**
+   * @generated from enum value: CANAL_GRUPO = 4;
+   */
+  CANAL_GRUPO = 4,
+
+  /**
+   * @generated from enum value: CANAL_PRIVADO = 5;
+   */
+  CANAL_PRIVADO = 5,
+
+  /**
+   * @generated from enum value: CANAL_BATALLA = 6;
+   */
+  CANAL_BATALLA = 6,
+
+  /**
+   * @generated from enum value: CANAL_BANDO = 7;
+   */
+  CANAL_BANDO = 7,
+}
+
+/**
+ * Describes the enum bronzeage.v1.CanalChat.
+ */
+export const CanalChatSchema: GenEnum<CanalChat> = /*@__PURE__*/
+  enumDesc(file_bronzeage_v1_session, 1);
+
+/**
  * @generated from enum bronzeage.v1.DecisionReanudacion
  */
 export enum DecisionReanudacion {
@@ -1507,7 +1778,7 @@ export enum DecisionReanudacion {
  * Describes the enum bronzeage.v1.DecisionReanudacion.
  */
 export const DecisionReanudacionSchema: GenEnum<DecisionReanudacion> = /*@__PURE__*/
-  enumDesc(file_bronzeage_v1_session, 1);
+  enumDesc(file_bronzeage_v1_session, 2);
 
 /**
  * @generated from enum bronzeage.v1.TipoCambio
@@ -1535,7 +1806,7 @@ export enum TipoCambio {
  * Describes the enum bronzeage.v1.TipoCambio.
  */
 export const TipoCambioSchema: GenEnum<TipoCambio> = /*@__PURE__*/
-  enumDesc(file_bronzeage_v1_session, 2);
+  enumDesc(file_bronzeage_v1_session, 3);
 
 /**
  * @generated from enum bronzeage.v1.Resultado
@@ -1575,5 +1846,5 @@ export enum Resultado {
  * Describes the enum bronzeage.v1.Resultado.
  */
 export const ResultadoSchema: GenEnum<Resultado> = /*@__PURE__*/
-  enumDesc(file_bronzeage_v1_session, 3);
+  enumDesc(file_bronzeage_v1_session, 4);
 

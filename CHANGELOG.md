@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.270.0] — 2026-12-16 · Grupos, amigos y chat
+
+Novedades:
+- Chat con canales: región, plaza, Facción, grupo, mensajes privados y, en las batallas, batalla y bando. Un botón abajo a la izquierda lo abre (o la tecla Intro) y avisa de lo que no has leído.
+- Clic en un nombre del chat para susurrarle, invitarle al grupo, pedirle amistad o bloquearle; Mayús+clic enseña su Facción y su nivel.
+- Grupos de hasta cinco héroes, de cualquier Facción: no se atacan entre ellos, ven las columnas de los demás y ganan un 10 % más de experiencia por estar en grupo.
+- Nueva ventana «Compañía» en la barra de arriba, con tu grupo, tus amigos y tus bloqueados; las invitaciones y peticiones salen arriba y caducan a los 60 segundos.
+
+Sobre el contrato del motor 638268a (nucleo 0.118.0, contrato 0.76.0, BAN90: pide partida nueva). `contrato/sesion.ts`: `hablar`, `pedirFicha` y `alChat`
+(`Dicho`, `ChatRechazado`, `FichaDeHeroe`, `AmigosConectados`, fuera del estado); `contrato/social.ts` lee del `HEROE` el grupo, los amigos y las
+invitaciones; `ui/capaSocial.ts` monta encima de cualquier pantalla el chat (`ui/chat.ts`, `ui/chatLogica.ts`), la tira del grupo y los avisos, y
+`ui/compania.ts` es la ventana del panel del jugador. El historial del chat (100 por canal) va en `localStorage` por héroe y se borra al cerrar sesión.
+En batalla el mundo está desmontado (0.269.17): `abrirLaBatalla` llama a `cambiarLugarDelChat` al entrar y al salir para pasar a los canales
+de batalla y bando y volver; la regla de style.css deja ver el chat junto a la pantalla de carga.
+
 ## [0.269.17] — 2026-12-16 · Batallas: una pantalla aparte, con pantalla de carga
 
 Novedades:
