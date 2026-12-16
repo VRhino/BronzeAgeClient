@@ -908,7 +908,7 @@ El servidor manda en cada paso la `ruta` de cada bloque (`BloqueVisto.ruta`: el 
 enemigo ahora), **solo en los de tu bando**: el enemigo no ve tus órdenes. Por eso, en combate, el paso ya no es uno para todos sino uno por bando. Con
 Espacio mantenido se dibuja la ruta entera de cada escuadra (línea por tramos y una cruz en cada punto). El cliente ya no adivina destinos al dar la orden.
 Sin dibujo de ruta a mano alzada. Tras una orden de mover o atacar (clic derecho, trazo o Alt), la de las escuadras que la recibieron se ve sola un
-momento (`RECIEN_MS`, 1,3 s desde el clic: hasta que llega el paso con la ruta nueva y un segundo más), con los círculos de donde acabarán si es de
+momento (`RECIEN_MS`, 1,8 s desde el clic, los últimos 0,7 desvaneciéndose: `FUNDIDO_MS`), con los círculos de donde acabarán si es de
 mover (Víctor 2026-12-16, cliente 0.271.3). El cursor sobre un enemigo (su huella o su bandera) es una espada; sobre una tuya, la mano.
 
 **Cámara de escuadra.** F (con algo elegido) hace que la cámara siga el centro de lo elegido; otra F la suelta. Se suelta sola al mover la cámara con

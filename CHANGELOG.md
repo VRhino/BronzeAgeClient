@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.4] — 2026-12-16 · Batallas: la ruta de cada orden se desvanece
+
+Novedades:
+- La banda verde y los círculos que salen al dar una orden se desvanecen poco a poco en vez de desaparecer de golpe.
+
+`pintarDestinos`: opacidad de la banda y los anillos por `FUNDIDO_MS` (0,7 s) al final de `RECIEN_MS` (ahora 1,8 s); con Espacio, entera.
+
 ## [0.271.3] — 2026-12-16 · Batallas: se ve adónde va cada orden
 
 Novedades:

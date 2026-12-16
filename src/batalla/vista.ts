@@ -450,12 +450,16 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Las que acaban de recibir una orden de mover o atacar, y hasta cuándo se pinta su ruta como con Espacio (tras el clic, hasta que llega el paso
    * con la ruta nueva y un segundo más). */
   let recien = { ids: new Set<string>(), hasta: 0 };
-  const RECIEN_MS = 1300;
+  const RECIEN_MS = 1800, FUNDIDO_MS = 700;
   /** Con Espacio mantenido, la ruta de cada escuadra: de donde está a su primer punto, y de ahí a los siguientes, en flecha al final; y, si
    * acaba en un sitio (no en un enemigo), sus hombres allí. */
   function pintarDestinos(bloques: BloqueVisto[]): void {
     // con Espacio, todas; un momento tras una orden de mover o atacar, las que la recibieron (Víctor, 2026-12-16)
-    const vistos = espacio ? bloques : performance.now() < recien.hasta ? bloques.filter((b) => recien.ids.has(b.id)) : [];
+    const queda = recien.hasta - performance.now(), vistos = espacio ? bloques : queda > 0 ? bloques.filter((b) => recien.ids.has(b.id)) : [];
+    // la de tras una orden se desvanece al final, no se quita de golpe (Víctor, 2026-12-16)
+    const fundido = espacio ? 1 : Math.min(1, queda / FUNDIDO_MS);
+    (lineasDestino.material as THREE.MeshBasicMaterial).opacity = 0.75 * fundido;
+    (anillosDeDestino.material as THREE.MeshBasicMaterial).opacity = 0.9 * fundido;
     const lineas = tramosDeRuta(vistos).slice(0, MAX_LINEAS);
     lineasDestino.visible = lineas.length > 0;
     /** Hacia dónde mirará al llegar la que va a un sitio: la de la orden o, sin ella, hacia donde andaba. */
