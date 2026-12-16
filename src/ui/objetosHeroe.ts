@@ -10,7 +10,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import type { Escuadron, HeroeProyectado, ItemInstancia, SlotEquipo } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { catalogoDeObjetos, clasesDeHeroe, fichaDeObjeto, nombreDeClase, NOMBRE_DE_ATRIBUTO, type AtributoDeClase, type CombateDeObjeto, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
-import { claveDeRareza, textoDeTier } from './fichaCombate';
+import { claveDeRareza } from './fichaCombate';
 import { htmlEleccion } from './eleccion';
 
 type Escapar = (valor: string) => string;
@@ -170,11 +170,6 @@ const rareza = rarezaDeObjeto;
 export function noSePuedePoner(h: HeroeProyectado, id: string): boolean {
   const f = fichaDeObjeto(id);
   return !!f && f.tipo === 'armadura' && !!f.tipoArmadura && !pesosDeLaClase(h).includes(f.tipoArmadura);
-}
-/** «Arma · clase Dagas · Tier II, poco común», para un `title`. */
-export function textoDeTipoDeObjeto(id: string): string {
-  const f = fichaDeObjeto(id);
-  return f ? `${textoDeTipo(f)}${f.tier ? ` · ${textoDeTier(f.tier)}` : ''}` : id;
 }
 const num = (n: number): string => (Number.isInteger(n) ? String(n) : String(+n.toFixed(2)).replace('.', ','));
 

@@ -56,5 +56,3 @@ export const estadoCliente: EstadoClienteJugador = {
   modoFundacionActivo: false,
   posicionFundacion: null,
 };
-
-export const CAP_FUNDACION_POR_NIVEL = [1, 2, 3, 3, 4, 5, 5, 6, 6, 7] as const;

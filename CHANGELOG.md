@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.269.9] — 2026-12-16 · Limpieza: fuera el código que ya no se usaba
+
+Novedades:
+- Nada cambia a la vista: el juego pesa un poco menos al cargar porque se han quitado restos de pantallas antiguas.
+
+Fuera lo que nadie usaba: `avisar` (dialogo.ts), `consumoDeViveres` (apiCliente.ts, y su doble en `basePersonal.test.ts`), `textoDeTipoDeObjeto`
+(objetosHeroe.ts) y la copia de `CAP_FUNDACION_POR_NIVEL` en estadoCliente.ts (la buena llega del motor). En `style.css`, 214 reglas y 235 selectores
+de 124 clases que ya no salen en ningún sitio (Resumen viejo de la plaza, fichas viejas de reclutamiento, cola y panel viejos de obras, cabecera
+de la primera versión…) y los 4 comentarios que se quedaban sin nada debajo.
+
 ## [0.269.8] — 2026-12-15 · Batallas: las tropas de distancia pegan menos
 
 Novedades:

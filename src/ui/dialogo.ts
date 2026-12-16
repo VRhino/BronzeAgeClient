@@ -59,7 +59,3 @@ export function confirmar(texto: string, o: Omit<OpcionesDialogo, 'cancelar'> & 
   return abrir(texto, o);
 }
 
-/** Un aviso con un solo botón. */
-export function avisar(texto: string, titulo = 'Aviso'): Promise<void> {
-  return abrir(texto, { titulo, cancelar: null }).then(() => undefined);
-}
