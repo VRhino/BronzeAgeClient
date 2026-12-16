@@ -229,6 +229,13 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     protegidaHasta: instante(a.protegidaHastaMs), fundadoEn: instante(a.fundadoEnMs),
     ...estadoDeRebeldes(a),
     retomadaHasta: instante(a.retomadaHastaMs),
+    mantenimientoPorMinuto: a.medidorMantenimiento ? Number(a.medidorMantenimiento.porMinuto) : undefined,
+    empujeHastaMs: instante(a.empujeHastaMs),
+    oroProtegido: mil(a.oroProtegido),
+    tesoroSinSaqueoHastaMs: instante(a.tesoroSinSaqueoHastaMs),
+    fiesta: a.fiesta ? { id: a.fiesta.id, hastaMs: Number(a.fiesta.hastaMs) } : undefined,
+    fiestaDescansoHastaMs: instante(a.fiestaDescansoHastaMs),
+    cesta: a.poblacion && Object.keys(a.poblacion.cesta).length ? Object.fromEntries(Object.entries(a.poblacion.cesta).map(([k, v]) => [k, ppm(v)])) : undefined,
     poblacion: a.poblacion
       ? { pesants: valorDeRitmo(a.poblacion.pesants, ahora), artesanos: valorDeRitmo(a.poblacion.artesanos, ahora), nobleza: valorDeRitmo(a.poblacion.nobleza, ahora) }
       : undefined,

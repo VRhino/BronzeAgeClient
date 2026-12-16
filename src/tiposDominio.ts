@@ -264,14 +264,20 @@ export interface Asentamiento {
   tomada?: PlazaTomada;
   /** Tiene un levantamiento convocado (fase 4); lo ve todo el mundo. */
   levantamiento?: LevantamientoConvocado;
-  /** MAQUETA: la fiesta en curso y hasta cuándo descansa la gente (contrato 0.74.0, campos 96 y 97). */
+  /** La fiesta en curso (`banquete`, `festival` o `juegos`) y hasta cuándo dura; ausente si no hay. */
   fiesta?: { id: string; hastaMs: number };
+  /** Hasta cuándo no se puede celebrar otra fiesta (lo que queda de la en curso más su descanso); ausente si ya se puede. */
   fiestaDescansoHastaMs?: number;
-  /** MAQUETA: hasta cuándo dura el empuje de la fundación (contrato 0.74.0, campo 89). */
+  /** Hasta cuándo dura el empuje de la fundación (pesants ×2,5 e impuestos enteros); ausente si ya pasó. */
   empujeHastaMs?: number;
-  /** MAQUETA: `tesoro_sin_saqueo_hasta_ms` y el ritmo del medidor de mantenimiento (`medidor_mantenimiento.por_minuto`). */
+  /** El oro que no se puede robar, el de su Tesoro activo (0 sin Tesoro). */
+  oroProtegido?: number;
+  /** Hasta cuándo no se puede volver a saquear su oro tras un saqueo; ausente si ya se puede. */
   tesoroSinSaqueoHastaMs?: number;
+  /** Cuánto baja o sube por minuto el medidor de mantenimiento (`medidor_mantenimiento.por_minuto`). */
   mantenimientoPorMinuto?: number;
+  /** La cesta del último minuto: por bien que suma a la saciedad, la parte que se comió (0 a 1); el que falta no se comió. */
+  cesta?: Record<string, number>;
   /** Hasta cuándo dura la bonificación por haberla retomado (factor `retoma` del orden). */
   retomadaHasta?: number;
   poblacion?: { pesants: number; artesanos: number; nobleza: number };
