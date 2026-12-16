@@ -485,6 +485,8 @@ sin fuerza que solo puede retirarse.
   servidor comprueba el checklist de §2.3 antes de mandarlo.
 - **El informe:** con servidor, el motor emite `evento_pve.aplicada` o `batalla.aplicada` (con `ganaElAtacante`) y el botín. El cliente arma
   el informe con eso y con las bajas por escuadra que le manda el servidor de batallas al acabar.
+- **La pantalla del final** (victoria, derrota o empate) lleva «Volver al mapa» con una cuenta atrás de 10 s, como la de entrar: al acabar
+  vuelve sola al mapa (Víctor 2026-12-16, cliente 0.271.2; `VOLVER_EN_S` de `vista.ts`).
 
 ### 3.10 Cada tipo de batalla: qué añade y en qué orden (decisiones 6 y 8)
 

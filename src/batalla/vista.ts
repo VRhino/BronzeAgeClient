@@ -1183,8 +1183,16 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     fin.style.display = 'grid'; // no `hidden`: el display del estilo lo pisaba y la capa tapaba la batalla desde el principio
     fin.innerHTML = `<div style="text-align:center;max-width:460px"><div style="font-size:28px">${titulo}</div>
       <div>${detalle}</div>
-      <button type="button" class="batalla-volver" style="margin-top:12px">Volver al mapa</button></div>`;
-    $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(); };
+      <button type="button" class="batalla-volver" style="margin-top:12px">Volver al mapa (${VOLVER_EN_S} s)</button></div>`;
+    // cuenta atrás, como la de entrar: al acabar, al mapa solo (Víctor, 2026-12-16)
+    let quedan = VOLVER_EN_S;
+    const boton = $('.batalla-volver'), salir = () => { clearInterval(reloj); cerrar(); op.alSalir(); };
+    const reloj = window.setInterval(() => {
+      if (!boton.isConnected) return clearInterval(reloj);
+      if (--quedan <= 0) return salir();
+      boton.textContent = `Volver al mapa (${quedan} s)`;
+    }, 1000);
+    boton.onclick = salir;
   }
 
   /** Se agotaron los reintentos: si la batalla seguía, sales derrotado, herido y con tus tropas; si se perdió para todos, queda anulada. */
@@ -1220,6 +1228,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   return cerrar;
 }
+
+/** Lo que espera la pantalla del final antes de volver al mapa sola. */
+const VOLVER_EN_S = 10;
 
 const RECHAZO = {
   no_es_tuyo: 'Ese bloque no es tuyo.',

@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.2] — 2026-12-16 · Batallas: vuelta al mapa sola al acabar
+
+Novedades:
+- Al acabar una batalla, la pantalla de victoria o derrota te devuelve sola al mapa a los 10 segundos; el botón cuenta los que quedan y puedes volver antes.
+
+`acabar` (vista.ts): cuenta atrás de `VOLVER_EN_S` en el botón, que al llegar a 0 hace lo mismo que pulsarlo.
+
 ## [0.271.1] — 2026-12-16 · Batallas: devolver lo prestado y correr con la C
 
 Novedades:
