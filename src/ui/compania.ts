@@ -2,7 +2,7 @@
 // invitación y solicitud (Docs/Mechanics/Grupos_Y_Chat.md del motor, §3 y §5; maqueta aprobada por Víctor). Piezas puras que reciben `e` (escapar
 // HTML) y `cablear…` que pone los eventos. En la interfaz el `jefe` del contrato se llama «líder». Estilos: `estilos/compania.css`.
 import type { MiembroDeGrupo, Social } from '../contrato/social';
-import { medallonNivel } from './juegoVisual';
+import { insigniaDeRango, medallonNivel } from './juegoVisual';
 
 type Escapar = (valor: string) => string;
 /** Lanza una orden; devuelve el mensaje de error legible del servidor o `null` si salió bien (y ya refresca la pantalla). */
@@ -190,12 +190,14 @@ export function cablearCompania(panel: HTMLElement, op: { ejecutar: Ejecutar; su
 
 // --- La tira del grupo -------------------------------------------------------------------------------------------------------------------------
 
-/** Una ficha por compañero: escudo de nivel (aro rojo en batalla), nombre (con corona si es el líder), dónde está y su lámpara. Vacía sin grupo. */
-export function htmlTiraDelGrupo(social: Social, yoId: string, e: Escapar, nombreDePlaza?: (id: string) => string): string {
+/** Una ficha por integrante, uno mismo incluido, y debajo, sangrados, los mercenarios que manda (escudo de su rango, nombre y nivel): escudo de nivel (aro rojo en batalla), nombre (con corona si es el líder), dónde está y su lámpara. Vacía sin grupo. */
+export function htmlTiraDelGrupo(social: Social, e: Escapar): string {
   const g = social.grupo;
   if (!g) return '';
-  const fichas = g.miembros.filter((m) => m.id !== yoId).map((m) =>
-    `<div class="compania-ficha${m.batallaId ? ' en-batalla' : ''}">${medallon(m)}<div class="compania-f"><div class="compania-nm">${e(m.nombre)}${m.id === g.liderId ? ` ${CORONA}` : ''}</div><div class="compania-sub">${e(dondeEsta(m, nombreDePlaza))}</div></div><i class="compania-lampara" aria-hidden="true"></i></div>`).join('');
+  const mercenario = (x: MiembroDeGrupo['mercenarios'][number]): string =>
+    `<div class="compania-merc">${insigniaDeRango(x.rango, 18)}<span class="compania-nm">${e(x.nombre)}</span><small>Nv ${x.nivel}</small></div>`;
+  const fichas = g.miembros.map((m) =>
+    `<div class="compania-ficha${m.batallaId ? ' en-batalla' : ''}">${medallon(m)}<div class="compania-f"><div class="compania-nm">${e(m.nombre)}${m.id === g.liderId ? ` ${CORONA}` : ''}</div>${m.batallaId ? '<div class="compania-sub">⚔ En batalla</div>' : ''}</div><i class="compania-lampara" aria-hidden="true"></i></div>${m.mercenarios.map(mercenario).join('')}`).join('');
   return `<div class="compania-tira" aria-label="Tu grupo">${fichas}</div>`;
 }
 

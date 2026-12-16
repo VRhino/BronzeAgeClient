@@ -4,7 +4,7 @@ import type { MiembroDeGrupo, Social } from '../src/contrato/social';
 import { coloresDePestanas, htmlAvisosSociales, htmlCompania, htmlTiraDelGrupo, pendientesDeCompania } from '../src/ui/compania';
 
 const e = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const miembro = (id: string, extra: Partial<MiembroDeGrupo> = {}): MiembroDeGrupo => ({ id, nombre: id.toUpperCase(), nivel: 5, faccionNombre: null, plazaId: null, batallaId: null, ...extra });
+const miembro = (id: string, extra: Partial<MiembroDeGrupo> = {}): MiembroDeGrupo => ({ id, nombre: id.toUpperCase(), nivel: 5, faccionNombre: null, plazaId: null, batallaId: null, mercenarios: [], ...extra });
 const vacio: Social = { grupo: null, invitaciones: [], amigos: [], solicitudesRecibidas: [], solicitudesEnviadas: [], bloqueados: [] };
 const conGrupo = (liderId: string, n = 3, solicitudes: Social['grupo'] extends infer G ? NonNullable<G>['solicitudes'] : never = []): Social =>
   ({ ...vacio, grupo: { id: 'g', liderId, miembros: ['yo', 'ana', 'bea', 'cai', 'dan'].slice(0, n).map((id) => miembro(id)), solicitudes } });
@@ -121,15 +121,31 @@ describe('ventana: Amigos y Bloqueados', () => {
 
 describe('tira del grupo', () => {
   it('sin grupo no sale nada', () => {
-    expect(htmlTiraDelGrupo(vacio, 'yo', e)).toBe('');
+    expect(htmlTiraDelGrupo(vacio, e)).toBe('');
   });
-  it('una ficha por compañero (yo no), con la corona en el líder y el aro rojo de quien está en batalla', () => {
+  it('una ficha por integrante, yo incluido (Víctor 16-12), con la corona en el líder y el aro rojo de quien está en batalla', () => {
     const s: Social = { ...vacio, grupo: { id: 'g', liderId: 'ana', solicitudes: [], miembros: [miembro('yo'), miembro('ana'), miembro('bea', { batallaId: 'b' })] } };
-    const h = htmlTiraDelGrupo(s, 'yo', e);
-    expect(h.match(/class="compania-ficha/g)).toHaveLength(2);
-    expect(h).not.toContain('>YO<');
+    const h = htmlTiraDelGrupo(s, e);
+    expect(h.match(/class="compania-ficha/g)).toHaveLength(3);
     expect(h.match(/compania-corona/g)).toHaveLength(1);
     expect(h).toContain('medallon-nivel en-batalla');
+    // solo se dice dónde está quien combate: ni «En el mapa» ni la plaza (Víctor 16-12)
+    expect(h.match(/compania-sub/g)).toHaveLength(1);
+    expect(h).toContain('En batalla');
+    expect(h).not.toContain('En el mapa');
+  });
+});
+
+describe('tira del grupo: mercenarios', () => {
+  it('bajo cada integrante, sangrados, los mercenarios que manda con el escudo de su rango, nombre y nivel (Víctor 16-12)', () => {
+    const s: Social = { ...vacio, grupo: { id: 'g', liderId: 'yo', solicitudes: [], miembros: [miembro('yo', { mercenarios: [{ id: 'm1', nombre: 'Lykos', nivel: 7, rango: 3 }] }), miembro('ana')] } };
+    const h = htmlTiraDelGrupo(s, e);
+    expect(h.match(/class="compania-merc"/g)).toHaveLength(1);
+    // va justo detrás de la ficha de su comandante, antes de la siguiente
+    expect(h.indexOf('Lykos')).toBeGreaterThan(h.indexOf('>YO'));
+    expect(h.indexOf('Lykos')).toBeLessThan(h.indexOf('>ANA'));
+    expect(h).toContain('merc-insignia');
+    expect(h).toContain('Nv 7');
   });
 });
 

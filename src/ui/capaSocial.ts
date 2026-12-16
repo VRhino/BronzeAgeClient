@@ -22,7 +22,7 @@ const ordenar = (op: OpcionesCapaSocial, tipo: string, params: object): void => 
 let chat: ReturnType<typeof montarChat> | null = null;
 let heroeDelChat = '';
 
-/** Dónde está el héroe, para saber qué canales tiene: en una batalla, dentro de un sitio (plaza, campamento, pueblo, avanzada) o en el mapa. */
+/** Dónde está el héroe, para saber qué canales tiene: en una batalla, dentro de un sitio (plaza, campamento, pueblo, avanzada: cada uno con su canal de dentro, como el motor) o en el mapa. */
 function lugarDe(p: ProyeccionJugador): Lugar {
   if (document.querySelector('#batalla')) return 'batalla';
   const t = p.heroe.ubicacion.tipo;
@@ -37,6 +37,32 @@ function contenedor(clase: string): HTMLElement {
     document.body.appendChild(el);
   }
   return el;
+}
+
+const CLAVE_TIRA_PLEGADA = 'bronzeage.tiraGrupo.plegada';
+
+/** La capa de la tira: las fichas y una lengüeta que la pliega fuera de la pantalla, hacia la izquierda, y la vuelve a sacar (Víctor 16-12); se recuerda
+ * plegada o no en el navegador. */
+function tiraDelGrupo(): HTMLElement {
+  const nueva = !document.querySelector('.tira-grupo-capa');
+  const tira = contenedor('tira-grupo-capa');
+  if (!nueva) return tira;
+  tira.innerHTML = '<div class="tira-grupo-fichas"></div><button type="button" class="tira-grupo-lengueta"></button>';
+  const lengueta = tira.querySelector<HTMLButtonElement>('.tira-grupo-lengueta')!;
+  const plegar = (si: boolean): void => {
+    tira.classList.toggle('plegada', si);
+    lengueta.textContent = si ? '›' : '‹';
+    lengueta.title = lengueta.ariaLabel = si ? 'Sacar la tira del grupo' : 'Plegar la tira del grupo';
+  };
+  let guardada = false;
+  try { guardada = localStorage.getItem(CLAVE_TIRA_PLEGADA) === '1'; } catch { /* sin almacenamiento: abierta */ }
+  plegar(guardada);
+  lengueta.addEventListener('click', () => {
+    const si = !tira.classList.contains('plegada');
+    plegar(si);
+    try { localStorage.setItem(CLAVE_TIRA_PLEGADA, si ? '1' : '0'); } catch { /* sin almacenamiento: vale para esta sesión */ }
+  });
+  return tira;
 }
 
 /** Abre el chat en un privado con ese amigo (desde la pestaña Amigos de Compañía). */
@@ -78,7 +104,8 @@ export function actualizarCapaSocial(p: ProyeccionJugador | null, op: OpcionesCa
         return {
           lugar, tieneFaccion: !!ahora.faccionId, enGrupo: !!datosSociales()?.grupo, yoId: ahora.heroeId, yoNombre: ahora.heroe.displayName,
           regionNombre: columna ? regionEn(estadoCliente.mapaCache?.mapa, columna.posicionActual)?.nombre : undefined,
-          lugarNombre: u.tipo === 'asentamiento' ? ahora.asentamientos[0]?.nombre : u.tipo === 'pueblo' ? (() => { const x = (ahora.pueblos ?? []).find((q) => q.id === u.puebloId); return x ? nombreDePueblo(x) : undefined; })() : undefined,
+          dentro: u.tipo === 'mercenarios' ? 'Campamento' : u.tipo === 'pueblo' ? 'Pueblo' : u.tipo === 'avanzada' ? 'Avanzada' : undefined,
+          lugarNombre: u.tipo === 'mercenarios' ? 'el campamento de mercenarios' : u.tipo === 'avanzada' ? 'la avanzada' : u.tipo === 'asentamiento' ? ahora.asentamientos[0]?.nombre : u.tipo === 'pueblo' ? (() => { const x = (ahora.pueblos ?? []).find((q) => q.id === u.puebloId); return x ? nombreDePueblo(x) : undefined; })() : undefined,
         };
       },
       acciones: {
@@ -96,10 +123,10 @@ export function actualizarCapaSocial(p: ProyeccionJugador | null, op: OpcionesCa
   chat.actualizar();
 
   const e = op.escapar;
-  const tira = contenedor('tira-grupo-capa');
-  const html = htmlTiraDelGrupo(social, p.heroeId, e);
+  const tira = tiraDelGrupo();
+  const html = htmlTiraDelGrupo(social, e);
   tira.hidden = html === '';
-  pintar(tira, html, undefined, 'tira-grupo');
+  pintar(tira.querySelector<HTMLElement>('.tira-grupo-fichas')!, html, undefined, 'tira-grupo');
 
   const avisos = contenedor('compania-avisos');
   const htmlAvisos = htmlAvisosSociales(social, e);

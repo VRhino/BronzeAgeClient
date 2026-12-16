@@ -20,7 +20,7 @@ export const ACCIONES: Accion[] = [
   ...en('Órdenes', [{ id: 'alto', nombre: 'Alto', tecla: 'KeyH' }, { id: 'retirada', nombre: 'Retirada', tecla: 'KeyR' }, { id: 'carrera', nombre: 'A la carrera', tecla: 'KeyC' },
     { id: 'guardia', nombre: 'Guardia', tecla: 'KeyG' }, { id: 'escaramuza', nombre: 'Escaramuza', tecla: 'KeyV' }, { id: 'voluntad', nombre: 'Disparar a voluntad', tecla: 'KeyT' }]),
   ...en('Formaciones', formaciones),
-  ...en('Selección', [{ id: 'todas', nombre: 'Todo el ejército', tecla: 'KeyA', ctrl: true, fija: true }, { id: 'quitar', nombre: 'Quitar selección', tecla: 'Enter' }, { id: 'ociosa', nombre: 'Escuadra ociosa', tecla: 'Period' }]),
+  ...en('Selección', [{ id: 'todas', nombre: 'Todo el ejército', tecla: 'KeyA', ctrl: true, fija: true }, { id: 'quitar', nombre: 'Quitar selección', tecla: 'Backspace' }, { id: 'ociosa', nombre: 'Escuadra ociosa', tecla: 'Period' }]),
   ...en('Grupos', grupos),
   ...en('Pantalla', [{ id: 'lineas', nombre: 'Ver adónde van', tecla: 'Space' }, { id: 'mapa', nombre: 'Mapa y héroes', tecla: 'Tab' }, { id: 'teclas', nombre: 'Este panel', tecla: 'KeyK' },
     { id: 'rendimiento', nombre: 'Rendimiento', tecla: 'F10', fija: true }, { id: 'gizmos', nombre: 'Gizmos', tecla: 'F11', fija: true }]),
@@ -31,9 +31,9 @@ export type Tabla = Record<string, string>;
 
 export const POR_DEFECTO = (): Tabla => Object.fromEntries(ACCIONES.map((a) => [a.id, a.tecla]));
 
-/** Teclas que tienen otro dueño (el panel de rendimiento, los gizmos, el de administración, la mesa) o cancelan (solo la acción que las trae de fábrica,
- * F4 en la formación, la puede tener); y las que son solo modificador. */
-const RESERVADAS = ['Escape', 'F4', 'F9', 'F10', 'F11', 'F12'];
+/** Teclas que tienen otro dueño (el chat, Intro, desde el 16-12: antes era «Quitar selección»; el panel de rendimiento, los gizmos, el de administración, la
+ * mesa) o cancelan (solo la acción que las trae de fábrica, F4 en la formación, la puede tener); y las que son solo modificador. */
+const RESERVADAS = ['Enter', 'NumpadEnter', 'Escape', 'F4', 'F9', 'F10', 'F11', 'F12'];
 const MODIFICADORES = /^(Shift|Control|Alt|Meta|OS)(Left|Right)?$/;
 
 /** Cómo se llama una tecla en el panel: «W», «F3», «Espacio», «1»… */
@@ -62,7 +62,8 @@ export function cargarTeclas(texto: string | null): Tabla {
   const tabla = { ...base };
   for (const a of ACCIONES) {
     const c = (guardada as Record<string, unknown>)[a.id];
-    if (!a.fija && typeof c === 'string' && c) tabla[a.id] = c;
+    // una reservada guardada (Intro en «Quitar selección», de antes del chat) se queda en la de fábrica
+    if (!a.fija && typeof c === 'string' && c && (!RESERVADAS.includes(c) || c === a.tecla)) tabla[a.id] = c;
   }
   // ninguna tecla repetida (lo guardado salió de `asignar`, que no deja repetir; si no, se ha tocado a mano)
   const claves = ACCIONES.map((a) => `${a.ctrl ? '^' : ''}${tabla[a.id]}`);

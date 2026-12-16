@@ -5,6 +5,8 @@ import { AmbitoTipo } from '../src/contrato/gen/bronzeage/v1/common_pb';
 import { MensajeDeServidorSchema } from '../src/contrato/gen/bronzeage/v1/session_pb';
 import { Almacen } from '../src/contrato/almacen';
 import { leerSocial } from '../src/contrato/social';
+import { BienvenidaSchema } from '../src/contrato/gen/bronzeage/v1/session_pb';
+import { heroePropioId } from '../src/motor/proyeccion';
 
 
 function almacen(heroe: object, grupo?: object): Almacen {
@@ -46,18 +48,32 @@ describe('leerSocial', () => {
     const a = almacen({ grupoId: 'grupo-1' }, { id: 'grupo-1', jefeId: 'h-2', miembros: [
       { heroeId: 'h-2', nombre: 'Aristeo', nivel: 11, faccionNombre: 'Tirinto', plazaId: 'as-1' },
       { heroeId: 'h-1', nombre: '', nivel: 9, batallaId: 'b-1' },
-      { heroeId: 'h-4', nombre: 'Doro', nivel: 4 },
+      { heroeId: 'h-4', nombre: 'Doro', nivel: 4, mercenarios: [{ heroeId: 'h-8', nombre: 'Lykos', nivel: 7, rango: 3 }, { heroeId: 'h-5', nombre: '', nivel: 2, rango: 0 }] },
     ], solicitudes: [] });
     const g = leerSocial(a, 'h-1', 0)!.grupo!;
     expect(g.liderId).toBe('h-2');
     expect(g.miembros).toEqual([
-      { id: 'h-2', nombre: 'Aristeo', nivel: 11, faccionNombre: 'Tirinto', plazaId: 'as-1', batallaId: null },
-      { id: 'h-1', nombre: 'h-1', nivel: 9, faccionNombre: null, plazaId: null, batallaId: 'b-1' },
-      { id: 'h-4', nombre: 'Doro', nivel: 4, faccionNombre: null, plazaId: null, batallaId: null },
+      { id: 'h-2', nombre: 'Aristeo', nivel: 11, faccionNombre: 'Tirinto', plazaId: 'as-1', batallaId: null, mercenarios: [] },
+      { id: 'h-1', nombre: 'h-1', nivel: 9, faccionNombre: null, plazaId: null, batallaId: 'b-1', mercenarios: [] },
+      // los mercenarios de cada uno, con el nombre de `nombresHeroes` si no viene
+      { id: 'h-4', nombre: 'Doro', nivel: 4, faccionNombre: null, plazaId: null, batallaId: null, mercenarios: [{ id: 'h-8', nombre: 'Lykos', nivel: 7, rango: 3 }, { id: 'h-5', nombre: 'Thero', nivel: 2, rango: 0 }] },
     ]);
   });
 
   test('con `grupoId` pero sin la entidad Grupo en el almacén (aún no llegó), no hay grupo', () => {
     expect(leerSocial(almacen({ grupoId: 'grupo-1' }), 'h-1', 0)?.grupo).toBeNull();
+  });
+});
+
+describe('heroePropioId', () => {
+  test('cuenta nueva: la Bienvenida llega sin héroe y el que se crea en la sesión sale de su ámbito HEROE (Compañía vacía y sin chat, Víctor 16-12)', () => {
+    const sinHeroe = create(BienvenidaSchema, {});
+    expect(heroePropioId(sinHeroe, new Almacen())).toBeUndefined();
+    expect(heroePropioId(sinHeroe, almacen({}))).toBe('h-1');
+    expect(leerSocial(almacen({}), heroePropioId(sinHeroe, almacen({}))!, 0)).not.toBeNull();
+  });
+
+  test('con héroe en la Bienvenida, manda ese', () => {
+    expect(heroePropioId(create(BienvenidaSchema, { heroeId: 'h-7' }), almacen({}))).toBe('h-7');
   });
 });

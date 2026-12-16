@@ -641,6 +641,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   // las teclas son de la batalla: el mapa de debajo no las recibe (Víctor, 2026-12-14); F10, el panel de rendimiento, sí
   const tecla = (e: KeyboardEvent) => {
+    // el chat (ui/chat.ts): escribiendo en él, todas las teclas son suyas; Intro, fuera del panel de teclas, lo abre
+    if ((e.target as Element | null)?.closest?.('.chat-raiz') || ((e.code === 'Enter' || e.code === 'NumpadEnter') && !panelAbierto)) return;
     if (e.key !== 'F10') e.stopImmediatePropagation();
     if (e.key === 'Alt') e.preventDefault(); // Alt+clic derecho manda al cuerpo a cuerpo: que al soltarla no salte el menú del navegador
     // con el panel de teclas abierto: la tecla que espera una acción es suya; Esc o la tecla del panel lo cierran; las demás no mandan nada

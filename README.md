@@ -47,8 +47,8 @@ detalle y la disciplina de mantenimiento.
   columna a 15 o menos, «Atacar» (asediar, si es una plaza).
 - **Subida de nivel**: la pestaña Resumen enseña si la plaza puede subir, qué cuesta y qué lo impide; el Gobernador
   la pide. Las mejoras de edificio tardan y salen en la Cola.
-- **Compañía y chat** (contrato 0.76.0): grupos de hasta 5 héroes, amigos y bloqueados en la ventana «Compañía» (botón de la barra del jugador, con insignia de pendientes), la tira
-  del grupo y los avisos de invitación sobre cualquier pantalla, y el chat por canales (región o plaza, Facción, grupo, privado, batalla y bando) abajo a la izquierda. Las 12 órdenes
+- **Compañía y chat** (contrato 0.77.0): grupos de hasta 5 héroes, amigos y bloqueados en la ventana «Compañía» (botón de la barra del jugador, con insignia de pendientes), la tira
+  del grupo y los avisos de invitación sobre cualquier pantalla, y el chat por canales (región, o el de dentro en una plaza, un campamento, un pueblo o una avanzada; Facción, grupo, privado, batalla y bando) abajo a la izquierda. Las 12 órdenes
   están en [`docs/COMANDOS.md`](docs/COMANDOS.md); la pantalla, en `docs/Diseno_Interfaz.md` §5.
 - **Comandos**: 23 de los 76 de jugador — ver [`docs/COMANDOS.md`](docs/COMANDOS.md).
 

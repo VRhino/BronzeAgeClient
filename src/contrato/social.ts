@@ -12,6 +12,8 @@ export interface MiembroDeGrupo {
   /** Dónde está: dentro de una plaza, combatiendo, o en el mapa (ambos nulos). */
   plazaId: string | null;
   batallaId: string | null;
+  /** Los que manda (su Séquito), en su orden de prioridad. `rango`: 1 a 5, 0 sin ficha. */
+  mercenarios: { id: string; nombre: string; nivel: number; rango: number }[];
 }
 
 export interface SolicitudDeGrupo { id: string; nombre: string; nivel: number; faltaMs: number }
@@ -56,6 +58,7 @@ export function leerSocial(almacen: Almacen, heroeId: string, ahoraMs: number): 
         liderId: g.value.jefeId,
         miembros: g.value.miembros.map((m) => ({
           id: m.heroeId, nombre: m.nombre || nombre(m.heroeId), nivel: m.nivel, faccionNombre: m.faccionNombre ?? null, plazaId: m.plazaId ?? null, batallaId: m.batallaId ?? null,
+          mercenarios: m.mercenarios.map((x) => ({ id: x.heroeId, nombre: x.nombre || nombre(x.heroeId), nivel: x.nivel, rango: x.rango })),
         })),
         solicitudes: g.value.solicitudes.map((s) => ({ id: s.heroeId, nombre: s.nombre || nombre(s.heroeId), nivel: s.nivel, faltaMs: faltan(s.venceEnMs) })),
       };

@@ -53,6 +53,8 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
   let pestanas: PestanaChat[] = [];
   let activa = '';
   let sitio = '';
+  /** En batalla casi todas las teclas son de la batalla: el chat arranca cerrado, Intro lo abre y, al enviar, se cierra y las devuelve (Víctor 16-12). */
+  let enBatalla = false;
   let ultimoCanal: CanalChat | null = null;
   let temporizadorAviso = 0;
   let temporizadorRecarga = 0;
@@ -135,7 +137,7 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
   function cerrar(): void {
     cerrarMenu();
     abierto = false;
-    entrada.blur();
+    if (document.activeElement instanceof HTMLElement && raiz.contains(document.activeElement)) document.activeElement.blur();
     pintar();
   }
 
@@ -148,6 +150,8 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
       activa = '';
       sitio = '';
     }
+    if (c.lugar === 'batalla' && !enBatalla) cerrar();
+    enBatalla = c.lugar === 'batalla';
     pestanas = canalesDisponibles(c, historial.privados());
     if (!pestanas.some((p) => p.clave === activa)) activa = pestanas[0]?.clave ?? '';
     const llegada = c.lugar === 'mapa' ? (c.regionNombre ? `Entras en la región de ${c.regionNombre}` : '') : `Entras en ${c.lugarNombre ?? (c.lugar === 'batalla' ? 'la batalla' : 'la plaza')}`;
@@ -175,17 +179,19 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
     }
   });
 
-  function enviar(): void {
+  /** Manda lo escrito; `false` si no salió (se queda escrito, con el aviso de por qué). */
+  function enviar(): boolean {
     const p = pestanaActiva();
     const texto = entrada.value.trim();
-    if (!p || !texto) return;
-    if ([...texto].length > MAX_LETRAS) { aviso(`Tu mensaje pasa de ${MAX_LETRAS} letras: acórtalo.`); return; }
-    if (!hablarEnChat(p.canal, texto, p.interlocutorId ?? '')) { aviso('No hay conexión con la partida: no se ha enviado.'); return; }
+    if (!p || !texto) return false;
+    if ([...texto].length > MAX_LETRAS) { aviso(`Tu mensaje pasa de ${MAX_LETRAS} letras: acórtalo.`); return false; }
+    if (!hablarEnChat(p.canal, texto, p.interlocutorId ?? '')) { aviso('No hay conexión con la partida: no se ha enviado.'); return false; }
     ultimoCanal = p.canal;
     cubo.gastar(p.canal);
     entrada.value = '';
     aviso('');
     pintarEntrada();
+    return true;
   }
 
   // ---- menú de nombre y tarjeta ----
@@ -265,7 +271,13 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
   // mientras se escribe, ninguna tecla llega al juego
   for (const tipo of ['keydown', 'keyup', 'keypress'] as const) entrada.addEventListener(tipo, (ev) => ev.stopPropagation());
   entrada.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); if (entrada.value.trim()) enviar(); else entrada.blur(); }
+    if (ev.key === 'Enter' && !ev.isComposing) {
+      ev.preventDefault();
+      const escrito = !!entrada.value.trim();
+      if (escrito && !enviar()) return;
+      if (enBatalla) cerrar();
+      else if (!escrito) entrada.blur();
+    }
     else if (ev.key === 'Escape') cerrar();
   });
   entrada.addEventListener('input', pintarEntrada);
@@ -275,7 +287,8 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
     if (ev.key === 'Escape' && (abierto || menu)) { if (menu) cerrarMenu(); else cerrar(); }
     else if (ev.key === 'Enter') {
       const a = document.activeElement;
-      if (a && a !== document.body && a.matches('input, textarea, select, button, [contenteditable]')) return;
+      // en batalla, Intro es siempre del chat, también con el foco en un botón de la batalla (que si no lo pulsaría)
+      if (a && a !== document.body && a.matches(enBatalla ? 'input, textarea, select, [contenteditable]' : 'input, textarea, select, button, [contenteditable]')) return;
       ev.preventDefault();
       abrir();
     }
