@@ -165,6 +165,19 @@ export function htmlPlacaOrden(a: Asentamiento): string {
     + `${tomada ? `<span class="ord-sello"><i>${svgRebeldes}</i>TOMADA</span>` : a.levantamiento ? htmlEstandarte(a, o, r) : ''}</section>`;
 }
 
+/** MAQUETA: el Orden en pequeño para Facción › Plazas: el sello del color del tramo con la cifra, hacia dónde va y el nombre del tramo; lo demás,
+ * en el letrero. */
+export function htmlOrdenMini(a: Asentamiento): string {
+  const o = a.ordenPublico;
+  if (!o) return '';
+  const tomada = a.tomada !== undefined;
+  const nombre = tomada ? 'Tomada' : TRAMOS[o.estado]?.nombre ?? o.estado;
+  const va = Math.round(o.hacia) > Math.round(o.efectivo) ? '▲' : Math.round(o.hacia) < Math.round(o.efectivo) ? '▼' : '';
+  const detalle = tomada ? ['Plaza tomada por los rebeldes'] : [`${nombre}: ${textoDeOrden(o.efectivo)}`, `Va hacia ${textoDeOrden(o.hacia)}`, ...(a.levantamiento ? ['Hay un levantamiento convocado'] : [])];
+  return `<section class="asent-pie-grupo asent-pie-orden-mini" aria-label="Orden: ${nombre}"><div class="asent-pie-piezas"><span class="asent-recurso ord-mini${tomada ? ' tomada' : ''}" style="--acento:${tomada ? '#b8352a' : colorDe(o.estado)}" data-nombre="Orden" data-detalle="${detalle.join('&#10;')}">`
+    + `<b class="ord-mini-sello">${tomada ? '✕' : textoDeOrden(o.efectivo)}</b>${va ? `<i class="ord-mini-va">${va}</i>` : ''}<small>${nombre}</small>${a.levantamiento && !tomada ? '<i class="ord-mini-fuego" aria-hidden="true">🔥</i>' : ''}</span></div></section>`;
+}
+
 /** La gravedad de los rebeldes con ese orden (1 a 4), con la misma tabla que usa el motor al abrir la batalla (`cadencias.ocupaciones.gravedad`: baja, media, alta y colapso). */
 export const gravedadDeOrden = (efectivo: number, r: ReglasOrden): number => 1 + (r.cadencias?.ocupaciones.gravedad.slice(1).filter((limite) => efectivo <= limite).length ?? 0);
 

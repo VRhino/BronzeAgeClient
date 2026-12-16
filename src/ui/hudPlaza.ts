@@ -274,8 +274,8 @@ function htmlPiezaMantenimiento(a: Asentamiento, esc: Escapar): string {
 }
 
 // MAQUETA: los efectos sobre la plaza, cada uno un icono con su punto verde (a favor) o rojo (en contra); lo demás, en el letrero.
-interface Efecto { icono: string; bueno: boolean; nombre: string; detalle: string[] }
-function efectosDePlaza(a: Asentamiento): Efecto[] {
+export interface Efecto { icono: string; bueno: boolean; nombre: string; detalle: string[] }
+export function efectosDePlaza(a: Asentamiento): Efecto[] {
   const t = ahora(), fin = (ms: number | undefined) => (ms ?? 0) - t;
   const ef: Efecto[] = [];
   if (fin(a.empujeHastaMs) > 0) ef.push({ icono: '🌱', bueno: true, nombre: 'Empuje de la fundación', detalle: ['Los pesants crecen ×2,5.', 'Los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(fin(a.empujeHastaMs))}.`] });
@@ -309,9 +309,9 @@ export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
 
 /** La barra: sus placas en una sola pieza, cada una solo si tiene algo (de una plaza ajena no llegan ni los medidores ni el almacén ni el orden).
  * MAQUETA `mas`: placas que solo salen en otra vista (en Facción › Plazas: la población delante, el almacén entero en vez de la elección, obras y
- * guarnición detrás, antes del Orden). */
-export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string } = {}): string {
-  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, true) + htmlEfectosPie(a, esc) + (mas.detras ?? '') + htmlPlacaOrden(a);
+ * guarnición detrás, antes del Orden; el Orden en pequeño y sin efectos, que van en el detalle). */
+export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante?: string; almacen?: string; detras?: string; orden?: string; sinEfectos?: boolean } = {}): string {
+  const placas = (mas.delante ?? '') + (mas.almacen ?? htmlAlmacenPie(a, esc)) + htmlEstadoPie(a, esc, true) + (mas.sinEfectos ? '' : htmlEfectosPie(a, esc)) + (mas.detras ?? '') + (mas.orden ?? htmlPlacaOrden(a));
   return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 
