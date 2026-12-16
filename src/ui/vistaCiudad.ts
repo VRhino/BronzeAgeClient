@@ -5,7 +5,7 @@
 // (en cola). NO hay pausa ni prioridad por edificio (la pausa existe por RECETA y la prioridad la fija el motor): no se inventan.
 import type { ProyeccionJugador } from '../apiCliente';
 import { bloqueDeDatos, nivelesDeEdificio } from '../apiCliente';
-import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
+import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, RECURSOS_RAROS } from '../paletas';
 import { ayuda } from './ayuda';
 import { edificioBajoCursor, type SeleccionEdificio } from '../render';
 import type { Asentamiento, Edificio } from '../tiposDominio';
@@ -343,7 +343,7 @@ function recetasDe(a: Asentamiento, alCargar: () => void): RecetaAgregada[] {
     if (ed.estado !== 'activo' || ed.recetaParada) continue;
     const activo = insumoActivo(ed, alCargar);
     for (const r of nivelesDeEdificio(ed.tipo, alCargar)?.[String(ed.nivelInterno ?? 1)]?.recetas ?? []) {
-      if (activo && !(activo in r.consumePorUnidad)) continue;
+      if (activo && r.produce !== activo) continue;
       const ag = porRecurso.get(r.produce) ?? { produce: r.produce, talleres: new Map(), porMinuto: 0, insumos: r.consumePorUnidad, tecnologia: r.requiereTecnologia, edificioReq: r.requiereEdificio };
       ag.talleres.set(ed.tipo, (ag.talleres.get(ed.tipo) ?? 0) + 1);
       ag.porMinuto += r.produccionBase * factorDeBuey(ed, alCargar);
@@ -360,7 +360,14 @@ export function htmlRecetas(c: ContextoPlaza): string {
   const e = c.escapar;
   const pausadas = new Set(c.asentamiento.recetasPausadas ?? []);
   const adoptadas = adoptadasDe(c.proyeccion);
-  const filas = recetasDe(c.asentamiento, c.refrescar).map((r) => {
+  // MAQUETA: con un taller de una receta, las filas van agrupadas por taller (una cabecera por tipo, con cuántos hay)
+  const tallerDe = (r: RecetaAgregada): string => [...r.talleres.keys()][0] ?? '';
+  const cuantos = (t: string): number => internosDe(c.asentamiento).filter((x) => x.tipo === t && x.estado === 'activo').length;
+  let previo = '';
+  const filas = recetasDe(c.asentamiento, c.refrescar).sort((x, y) => nombreDe(tallerDe(x)).localeCompare(nombreDe(tallerDe(y)), 'es')).map((r) => {
+    const t = tallerDe(r);
+    const cab = t !== previo ? `<div class="mq-taller-cab">${iconoEdificio(t, 16)}<span>${e(nombreDe(t))}</span><small>${cuantos(t)}</small></div>` : '';
+    previo = t;
     const parada = pausadas.has(r.produce);
     const falta = adoptadas && r.tecnologia && !adoptadas.includes(r.tecnologia) ? r.tecnologia : '';
     // la receta que pide otro edificio activo de cierto nivel (`requiereEdificio`, motor ebfc4354): hoy, el Arma de Hierro de Calidad, una Fundición de nivel 3
@@ -377,7 +384,7 @@ export function htmlRecetas(c: ContextoPlaza): string {
     const interruptor = c.cargo
       ? `<button class="prod-interruptor${parada ? '' : ' encendido'}" type="button" data-receta="${e(r.produce)}" data-pausar="${parada ? '0' : '1'}" title="${parada ? 'Reanudar' : 'Parar'} en todos los talleres" aria-label="${parada ? 'Reanudar' : 'Parar'} ${e(nombre)}">${parada ? '▶' : '<span class="prod-pausa">❚❚</span>'}</button>`
       : `<span class="prod-estado" aria-hidden="true">${falta || sinEdificio ? '🔒' : parada ? '⏸' : '▶'}</span>`;
-    return `<div class="prod-receta ${estado}" title="${e(titulo)}">
+    return `${cab}<div class="prod-receta ${estado}" title="${e(titulo)}">
       <span class="prod-cadena">${insumos || '<span class="prod-insumo vacio">·</span>'}<span class="prod-flecha">➜</span><span class="prod-producto">${RECURSO_ICONO[r.produce] ?? '📦'}</span></span>
       <span class="prod-receta-cuerpo"><strong>${e(nombre)}</strong><span class="prod-receta-pie">${talleres}${r.porMinuto ? `<small>${fmt(r.porMinuto)}/min</small>` : ''}${r.talleres.size ? rinde : ''}${falta ? '<small class="falta">🔒 tecnología</small>' : sinEdificio ? `<small class="falta">🔒 ${e(sinEdificio)}</small>` : ''}</span></span>
       ${interruptor}
@@ -440,7 +447,7 @@ export function recursosDelAlmacen(a: Asentamiento): [string, Existencia][] {
 
 /** Una ficha del almacén: icono, neto por minuto con flecha y color, lo que hay frente a lo que cabe, lo que entra frente a lo que sale y cuándo
  * se llena o se acaba. */
-export function fichaRecurso(r: string, x: Existencia, e: Escapar): string {
+export function fichaRecurso(r: string, x: Existencia, e: Escapar, tesoro?: { protegido: number; sinSaqueoHasta?: number }): string {
   const { produce: p, consume: c, neto: n, lleno } = flujosDe(x);
   const fraccion = x.capacidad > 0 ? Math.min(1, x.cantidad / x.capacidad) : 0;
   const minutos = n > 0 && x.capacidad > 0 && !lleno ? (x.capacidad - x.cantidad) / n : n < 0 && x.cantidad > 0 ? x.cantidad / -n : null;
@@ -448,12 +455,17 @@ export function fichaRecurso(r: string, x: Existencia, e: Escapar): string {
   const titulo = textoDeExistencias(r, x);
   const flujo = p + c > 0 ? `<span class="prod-flujo" aria-hidden="true"><i class="entra" style="width:${((p / (p + c)) * 100).toFixed(1)}%"></i><i class="sale"></i></span>` : '<span class="prod-flujo quieto" aria-hidden="true"></span>';
   const aviso = lleno ? '<span class="prod-ficha-aviso lleno">LLENO</span>' : minutos !== null && n < 0 && minutos < 60 ? `<span class="prod-ficha-aviso baja">⏳${e(textoEnTiempoReal(minutos * 60_000).replace(/ (min|h|s|d)$/, (_, u: string) => (u === 'min' ? 'm' : u)))}</span>` : '';
-  return `<div class="prod-ficha${lleno ? ' lleno' : ''}${n < 0 ? ' baja' : n > 0 ? ' sube' : ''}"${atributoTip('recurso', r, e)} tabindex="0" role="group" aria-label="${e(titulo)}">
+  // MAQUETA: el oro de una plaza con Tesoro enseña lo que está a salvo del saqueo (y, tras un saqueo, cuánto falta para que se pueda volver a saquear)
+  const conTesoro = r === 'oro' && tesoro && tesoro.protegido > 0;
+  const aSalvo = conTesoro ? Math.min(x.cantidad, tesoro.protegido) : 0;
+  const tesoroHtml = conTesoro ? `<span class="prod-ficha-tesoro"><span title="El Tesoro protege ${miles(tesoro.protegido)} de oro: eso no se puede saquear">🔒 ${miles(aSalvo)} a salvo</span>${tesoro.sinSaqueoHasta && tesoro.sinSaqueoHasta > Date.now() ? `<span class="tregua" title="Tras el último saqueo, el Tesoro no se puede volver a saquear hasta entonces">🛡 sin saqueo ${e(textoEnTiempoReal(tesoro.sinSaqueoHasta - Date.now()))}</span>` : ''}</span>` : '';
+  const protegidoBarra = conTesoro && x.capacidad > 0 ? `<b class="prod-stock-salvo" style="width:${((Math.min(tesoro.protegido, x.capacidad) / x.capacidad) * 100).toFixed(1)}%"></b>` : '';
+  return `<div class="prod-ficha${conTesoro ? ' con-tesoro' : ''}${RECURSOS_RAROS.has(r) ? ' raro' : ''}${lleno ? ' lleno' : ''}${n < 0 ? ' baja' : n > 0 ? ' sube' : ''}"${atributoTip('recurso', r, e)} tabindex="0" role="group" aria-label="${e(titulo)}">
     <span class="prod-ficha-icono">${RECURSO_ICONO[r] ?? '📦'}</span>
     <span class="prod-ficha-neto ${signo(n)}">${n > 0 ? '▲' : n < 0 ? '▼' : '■'}&nbsp;${n > 0 ? '+' : ''}${fmt(n)}</span>
     <span class="prod-ficha-cifra">${Math.floor(x.cantidad)}${aviso || `<small>/${Math.floor(x.capacidad)}</small>`}</span>
-    <span class="prod-stock" aria-hidden="true"><i style="width:${(fraccion * 100).toFixed(1)}%"></i></span>
-    ${flujo}
+    <span class="prod-stock" aria-hidden="true"><i style="width:${(fraccion * 100).toFixed(1)}%"></i>${protegidoBarra}</span>
+    ${flujo}${tesoroHtml}
   </div>`;
 }
 

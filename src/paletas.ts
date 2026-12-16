@@ -50,6 +50,12 @@ export const RECURSO_NOMBRE: Record<string, string> = {
   chatarraCobre: 'Chatarra de cobre',
   chatarraBronce: 'Chatarra de bronce',
   chatarraHierro: 'Chatarra de hierro',
+  // las cinco materias raras (motor 435909fc): las dan los extractores y la cría y las piden las recetas de calidad
+  alumbre: 'Alumbre',
+  cobreArsenical: 'Cobre arsenical',
+  casiteritaPura: 'Casiterita pura',
+  hierroMeteorico: 'Hierro meteórico',
+  pielDeToro: 'Piel de toro',
 };
 
 /** Los recursos en el orden del motor (`Recurso` de `crates/asentamiento/src/recurso.rs`): un hecho que nombra un recurso por su índice
@@ -59,17 +65,19 @@ export const RECURSOS_POR_INDICE: readonly string[] = [
   'cuero', 'cueroCurtido', 'cueroCalidad', 'armaMadera', 'armaCobre', 'armaBronce', 'armaBronceCalidad', 'armaHierro', 'armaHierroCalidad',
   'armaduraBasica', 'armaduraIntermedia', 'armaduraBronce', 'armaduraBronceCalidad', 'carroGuerra', 'chatarraCobre', 'chatarraBronce', 'chatarraHierro',
   'harina', 'pan', 'carne', 'leche', 'queso', 'uva', 'aceituna', 'vino', 'aceite', 'cebada', 'cerveza', 'sesamo', 'aceiteSesamo',
+  'alumbre', 'cobreArsenical', 'casiteritaPura', 'hierroMeteorico', 'pielDeToro',
 ];
 
 export const RECURSO_ICONO: Record<string, string> = {
-  madera: '🪵', piedra: '🪨', trigo: '🌾', cobre: '🟠', estano: '⚙️', oro: '🪙', piel: '🐑',
+  // cada materia rara, junto a lo que la da (el orden de este objeto es el del almacén)
+  madera: '🪵', piedra: '🪨', alumbre: '🧂', trigo: '🌾', cobre: '🟠', cobreArsenical: '♦️', estano: '⚙️', casiteritaPura: '💠', oro: '🪙', piel: '🐑', pielDeToro: '🐂',
   // la comida, junto al trigo y a la piel (el orden de este objeto es el del almacén)
   harina: '🥣', pan: '🍞', carne: '🥩', leche: '🥛', queso: '🧀', uva: '🍇', vino: '🍷', cebada: '🍃', cerveza: '🍺',
   aceituna: '🌿', sesamo: '🌼', aceite: '🏺', aceiteSesamo: '🫙',
   lingoteCobre: '🔶', lingoteEstano: '🔩', lingoteBronce: '🟫', cuero: '🟤', cueroCurtido: '🧵',
   cueroCalidad: '✨', armaMadera: '🏹', armaCobre: '🗡️', armaBronce: '⚔️', armaBronceCalidad: '🛡️',
   armaduraBasica: '🥋', armaduraIntermedia: '🛡️', armaduraBronce: '🛡️', armaduraBronceCalidad: '🛡️',
-  hierro: '⛓️', lingoteHierro: '🔳', armaHierro: '🗡️', armaHierroCalidad: '⚔️', carroGuerra: '🛞',
+  hierro: '⛓️', hierroMeteorico: '☄️', lingoteHierro: '🔳', armaHierro: '🗡️', armaHierroCalidad: '⚔️', carroGuerra: '🛞',
   chatarraCobre: '🔩', chatarraBronce: '🔩', chatarraHierro: '🔩',
 };
 
@@ -116,7 +124,15 @@ export const RECURSO_COLOR: Record<string, string> = {
   chatarraCobre: '#8a5a3c',
   chatarraBronce: '#7a5c3a',
   chatarraHierro: '#6b6f74',
+  alumbre: '#e6e1f0',
+  cobreArsenical: '#c0504a',
+  casiteritaPura: '#3a8fd9',
+  hierroMeteorico: '#5a5070',
+  pielDeToro: '#3a2418',
 };
+
+/** Las materias raras: se marcan en morado allí donde salen (almacén, mercado, recetas). */
+export const RECURSOS_RAROS: ReadonlySet<string> = new Set(['alumbre', 'cobreArsenical', 'casiteritaPura', 'hierroMeteorico', 'pielDeToro']);
 
 export const BIOMA_COLOR: Record<string, string> = {
   agua: '#3a6ea5',

@@ -40,6 +40,8 @@ export interface CartaTablero { carril: string; col: number; fila: number; html:
 export function htmlTablero(o: {
   clave: string; esquina: string; NCOL: number; eras: EraTablero[]; carriles: CarrilTablero[]; cartas: CartaTablero[];
   ayuda: string; leyenda: string; icono: (tipo: string, n: number) => string; e: Escapar;
+  /** false: sin flechas ni «Ver todas las conexiones» (el árbol de reclutamiento, Víctor 2026-12-16: hacían crecer la pantalla). */
+  lineas?: boolean;
 }): string {
   const { e } = o;
   const todas = estado(o.clave).todas;
@@ -61,7 +63,8 @@ export function htmlTablero(o: {
   let idx = 2;
   for (const c of o.carriles) { filas.push('var(--ta-canal)'); idx++; fila0.set(c.id, idx); for (let i = 0; i < Math.max(1, c.filas); i++) { filas.push('auto'); idx++; } filaFin.set(c.id, idx); }
   filas.push('var(--ta-canal)');
-  let h = '<svg class="ta-lineas" aria-hidden="true"></svg>';
+  const lineas = o.lineas ?? true;
+  let h = lineas ? '<svg class="ta-lineas" aria-hidden="true"></svg>' : '';
   eras.forEach((x, i) => { h += `<div class="ta-era-fondo${i % 2 ? ' par' : ''}${i ? ' raya' : ''}${x.futura ? ' futura' : ''}" style="grid-column:${2 + x.base} / span ${x.cols}"></div>`; });
   o.carriles.forEach((c, i) => { h += `<div class="ta-carril-fondo${i % 2 ? ' par' : ''}${c.vacio ? ' cerrado' : ''}" data-carril="${e(c.id)}" style="grid-row:${fila0.get(c.id)} / ${filaFin.get(c.id)}"></div>`; });
   h += `<div class="ta-esquina"><span>${e(o.esquina)}</span></div>`;
@@ -71,7 +74,7 @@ export function htmlTablero(o: {
     h += `<div class="ta-carril-nombre${c.vacio ? ' cerrado' : ''}" style="grid-row:${fila0.get(c.id)} / ${filaFin.get(c.id)}" title="${e(c.nombre)}">${o.icono(c.icono, 30)}<strong>${e(c.nombre)}</strong><small>${e(c.sub)}</small></div>`;
   }
   for (const k of o.cartas) if (fila0.has(k.carril)) h += k.html(`grid-column:${2 + col(k.col)}; grid-row:${fila0.get(k.carril)! + k.fila}`);
-  return `<div class="ta-mandos"><button class="ta-btn-sec" type="button" data-ta-todas aria-pressed="${todas}"><span class="caja" aria-hidden="true">${todas ? '✓' : ''}</span>Ver todas las conexiones</button>
+  return `<div class="ta-mandos">${lineas ? `<button class="ta-btn-sec" type="button" data-ta-todas aria-pressed="${todas}"><span class="caja" aria-hidden="true">${todas ? '✓' : ''}</span>Ver todas las conexiones</button>` : ''}
       <span class="ta-ayuda">${o.ayuda}</span></div>
     <div class="ta-leyenda">${o.leyenda}</div>
     <div class="ta-tablero-marco"><div class="ta-tablero${todas ? ' todas' : ''}" data-ta-clave="${e(o.clave)}" style="grid-template-columns: var(--ta-carril) repeat(${NCOL}, var(--ta-carta)); grid-template-rows: ${filas.join(' ')}">${h}</div></div>`;
@@ -263,7 +266,7 @@ export function montarTablero(clave: string, raiz: HTMLElement, ctx: ContextoArb
   const tablero = raiz.querySelector<HTMLElement>(`.ta-tablero[data-ta-clave="${CSS.escape(clave)}"]`);
   const svg = tablero?.querySelector<SVGSVGElement>('.ta-lineas') ?? null;
   s.ctx = ctx;
-  if (!tablero || !svg) { s.tablero = null; return; }
+  if (!tablero) { s.tablero = null; return; }
   s.tablero = tablero;
   s.svg = svg;
   s.resaltado = null;

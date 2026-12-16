@@ -13,7 +13,7 @@ import { bloqueDeDatos, oroPorSoldado, type ProyeccionJugador, type TropaRecluta
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
 import { datosDelArbol, requisitos, ultimaEraVisible, cupoEra, eraOrd, erasOrdenadas, duracionDeEra, tecsDeEra, adoptadasEn, BRUTO, type Acc, type DatosArbol } from './arbolTecnologias';
-import { fijarDibujo, htmlTablero, montarTablero, muestraLinea, type CartaTablero, type ContextoArbol, type NodoTablero, type TipoArista } from './arbolTablero';
+import { fijarDibujo, htmlTablero, montarTablero, type CartaTablero, type ContextoArbol, type NodoTablero, type TipoArista } from './arbolTablero';
 import { iconoEdificio } from './iconosEdificio';
 import { tropaConColor } from './tropaConColor';
 import { iconoRitmo, piezaDeTropa, velocidadDePiezas } from './velocidadColumna';
@@ -150,21 +150,28 @@ export function disponerTropas(G: GrafoTropas, eraVisible: number, plegados: Set
     return c;
   };
   vis.forEach(colDe);
-  // El Centro Urbano en cuadro: tantas columnas como pida la raíz del número de tropas, sin pasar de las que ya tiene la Era (y una Era tiene al
-  // menos dos en el tablero: `MIN_COLS` de arbolTablero.ts).
-  for (const e of erasVis) {
-    const cu = vis.filter((n) => n.era === e.orden && n.carril === 'centroUrbano' && !n.preds.length && !n.hijos.some((h) => G.nodos.get(h)!.era === e.orden));
-    const usadas = new Set(vis.filter((n) => n.era === e.orden && n.carril !== 'centroUrbano').map((n) => local.get(n.id)!));
-    const ancho = Math.max(1, Math.min(Math.ceil(Math.sqrt(cu.length)), Math.max(2, usadas.size)));
-    cu.forEach((n, i) => local.set(n.id, i % ancho));
-  }
   const colsEra: Record<number, number> = {}, baseEra: Record<number, number> = {};
   const compacta = new Map<string, number>();
   let NCOL = 0;
+  // Dentro de la Era, una franja de columnas por tier (Víctor, 2026-12-16): las de tier 1 a la izquierda, cruzando todos los carriles, y ninguna
+  // carta de otro tier en sus columnas. Sin flechas, en cada carril las cartas de la franja van de 2 en 2 por filas.
+  const tierDe = (n: NodoTropa): number => n.d.tier ?? 1;
+  const ANCHO_FRANJA = 2;
   for (const e of erasVis) {
-    const usadas = [...new Set(vis.filter((n) => n.era === e.orden).map((n) => local.get(n.id)!))].sort((x, y) => x - y);
-    vis.filter((n) => n.era === e.orden).forEach((n) => compacta.set(n.id, usadas.indexOf(local.get(n.id)!)));
-    colsEra[e.orden] = Math.max(1, usadas.length);
+    const deEra = vis.filter((n) => n.era === e.orden);
+    let ancho = 0;
+    for (const t of [...new Set(deEra.map(tierDe))].sort((x, y) => x - y)) {
+      const porCarril = new Map<string, NodoTropa[]>();
+      for (const n of deEra) if (tierDe(n) === t) porCarril.set(n.carril, [...(porCarril.get(n.carril) ?? []), n]);
+      const w = Math.min(ANCHO_FRANJA, Math.max(...[...porCarril.values()].map((l) => l.length)));
+      for (const [carril, l] of porCarril) {
+        const orden = G.carriles.find((c) => c.id === carril)!.tropas;
+        l.sort((x, y) => local.get(x.id)! - local.get(y.id)! || x.d.nivelRequerido - y.d.nivelRequerido || x.d.escalon - y.d.escalon || orden.indexOf(x.id) - orden.indexOf(y.id))
+          .forEach((n, i) => compacta.set(n.id, ancho + (i % w)));
+      }
+      ancho += w;
+    }
+    colsEra[e.orden] = Math.max(1, ancho);
     baseEra[e.orden] = NCOL;
     NCOL += colsEra[e.orden]!;
   }
@@ -179,15 +186,7 @@ export function disponerTropas(G: GrafoTropas, eraVisible: number, plegados: Set
     const ts = c.tropas.map((t) => G.nodos.get(t)!).filter((n) => enVis.has(n.id))
       .sort((x, y) => x.col! - y.col! || x.d.nivelRequerido - y.d.nivelRequerido || x.d.escalon - y.d.escalon || orden(x) - orden(y));
     for (const n of ts) {
-      const dentro = n.preds.map((p) => G.nodos.get(p.de)!).filter((x) => x.carril === c.id && x.fila !== undefined);
-      const ok = (r: number): boolean => {
-        if (!libre(r, n.col!)) return false;
-        const p = dentro.find((q) => q.fila === r);
-        if (!p) return true;
-        for (let k = p.col! + 1; k < n.col!; k++) if (!libre(r, k)) return false;
-        return true;
-      };
-      n.fila = [...dentro.map((x) => x.fila!), ...Array.from({ length: 16 }, (_, i) => i)].find(ok) ?? 0;
+      n.fila = Array.from({ length: 16 }, (_, i) => i).find((r) => libre(r, n.col!)) ?? 0;
       (occ[n.fila] ??= new Set()).add(n.col!);
     }
     filas[c.id] = Math.max(1, occ.length);
@@ -350,28 +349,22 @@ export function htmlArbolDeLugar(D: DatosArbol, L: LugarDeReclutamiento, e: Esca
   const cartas: CartaTablero[] = [];
   for (const id of enCarta) {
     const n = G.nodos.get(id)!, t = n.d, est = L.estado(id);
-    const cruces = n.preds.filter((x) => G.nodos.get(x.de)!.carril !== n.carril && enCarta.has(x.de));
-    const porTipo = (['hito', 'implicita', 'logro'] as const).map((tp) => [tp, cruces.filter((x) => x.tipo === tp)] as const).filter(([, l]) => l.length);
+    const tras = n.preds.filter((x) => enCarta.has(x.de));
     const edificio = t.edificio === 'centroUrbano' ? EI(L.centro.icono, null, L.centro.nombre) : EI(t.edificio, t.nivelRequerido);
     cartas.push({ carril: n.carril, col: n.col!, fila: n.fila!, html: (estilo) => `<button type="button" class="ta-carta ta-tropa ${est}${t.tier ? ` r-${claveDeRareza(t.tier)}` : ''}" data-nodo="${e(id)}" style="${estilo}" aria-label="${e(t.nombre)}">
       <span class="ta-carta-cab"><span class="ta-carta-ico">${tropaConColor(t.id, { lado: 30 })}</span><span class="ta-carta-nombre">${tropaConColor(t.id, { nombre: t.nombre })}</span><span class="ta-medalla" aria-hidden="true">${MEDALLA[est] ?? ''}</span></span>
       <span class="ta-carta-datos">${edificio}<span>escalón ${t.escalon}</span><span>${t.unidadesPorDefecto} ${ORIGEN_ICONO[origenDeTropa(t)]}</span></span>
       <span class="ta-carta-stats">${stats(t)}</span>
-      ${porTipo.length ? `<span class="ta-carta-pide">${porTipo.map(([tp, l]) => `<span class="ta-pide">${muestraLinea(tp)}Tras ${l.map((x) => mini(G.nodos.get(x.de)!.d, 20)).join('')}${l.length === 1 ? `<span class="ta-pide-nombre">${e(corta(G.nodos.get(l[0]!.de)!.d.nombre, 26))}</span>` : ''}</span>`).join('')}</span>` : ''}
+      ${tras.length ? `<span class="ta-carta-pide"><span class="ta-pide">Tras ${tras.map((x) => mini(G.nodos.get(x.de)!.d, 20)).join('')}${tras.length === 1 ? `<span class="ta-pide-nombre">${e(corta(G.nodos.get(tras[0]!.de)!.d.nombre, 26))}</span>` : ''}</span></span>` : ''}
       <span class="ta-carta-estado">${L.carta(id, pz)}</span></button>` });
   }
-  const tipos = new Set([...enCarta].flatMap((id) => G.nodos.get(id)!.preds.filter((x) => enCarta.has(x.de)).map((x) => x.tipo)));
   const hay = new Set([...enCarta].map((id) => L.estado(id)));
   const sw = (est: EstadoTropa): string => (hay.has(est) && L.leyenda[est] ? `<span><span class="ta-muestra ${est}"></span>${L.leyenda[est]}</span>` : '');
   const ley = [
-    tipos.size ? '<span>B va tras A cuando B necesita la tecnología que habilita a A:</span>' : '',
-    tipos.has('hito') ? `<span>${muestraLinea('hito', 26)}su tecnología la pide en el hito</span>` : '',
-    tipos.has('implicita') ? `<span>${muestraLinea('implicita', 26)}la pide su edificio o su equipo</span>` : '',
-    tipos.has('logro') ? `<span>${muestraLinea('logro', 26)}la pide el logro de su tecnología (dependencia oculta)</span>` : '',
     ...(['lista', 'tuya', 'edificio', 'adoptable', 'bloqueada', 'futura'] as EstadoTropa[]).map(sw),
   ].filter(Boolean).join('');
   return htmlTablero({
-    clave: L.clave, esquina: 'Se recluta en · Era', NCOL: lay.NCOL, e, icono: L.icono ?? iconoEdificio, cartas, leyenda: ley, ayuda: L.ayuda,
+    clave: L.clave, esquina: 'Se recluta en · Era', NCOL: lay.NCOL, e, icono: L.icono ?? iconoEdificio, cartas, leyenda: ley, ayuda: L.ayuda, lineas: false,
     eras: lay.erasVis.map((x) => ({ base: lay.baseEra[x.orden]!, cols: lay.colsEra[x.orden]!, futura: futura(x.orden), cab: eraCab(x) })),
     carriles: carriles.map((c) => {
       const n = c.tropas.filter((t) => visibles.has(t)).length;

@@ -7,12 +7,12 @@
 // (`tiempoConstruccionMinutos`, la `obraMinutos` del nivel o `× MEJORA_EDIFICIO.multiplicadorPorNivel`), con las políticas de hoy
 // (`factorTiempoConstruccion`) y, si se reconstruye, `OCUPACION.fraccionCosteReconstruccion`.
 import { bloqueDeDatos, type ReglasPrestigio } from '../apiCliente';
-import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
+import { EDIFICIO_NOMBRE, RECURSO_COLOR, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, Edificio } from '../tiposDominio';
 import { estadoCliente } from './estadoCliente';
 import { iconoEdificio } from './iconosEdificio';
 import { ahora, chipsDeCoste, duracion } from './juegoVisual';
-import { maximoPorPlaza, topeDeEdificiosLleno } from './recetasUnicas';
+import { insumoActivo, maximoPorPlaza, topeDeEdificiosLleno } from './recetasUnicas';
 import { atributoTip } from './tipFicha';
 import { factorDePoliticas, fijarPlazaDelTip } from './tipsPlaza';
 
@@ -189,10 +189,15 @@ export function htmlConstruir(a: Asentamiento, cargo: Cargo, esc: Escapar, desta
     <div class="obra-construir-rejilla">${casillas.join('') || '<p class="mapa-lista-vacia">Ahora no hay nada que se pueda construir aquí.</p>'}</div>`;
 }
 
-/** Los edificios ya construidos de la plaza, por tipo (los activos). */
+/** Los edificios ya construidos de la plaza, por tipo (los activos); los talleres de una receta, además por la receta que trabajan («tipo|receta»). */
 function construidosPorTipo(a: Asentamiento): Map<string, Edificio[]> {
   const porTipo = new Map<string, Edificio[]>();
-  for (const e of a.edificios) if (e.estado === 'activo') porTipo.set(e.tipo, [...(porTipo.get(e.tipo) ?? []), e]);
+  for (const e of a.edificios) {
+    if (e.estado !== 'activo') continue;
+    const receta = insumoActivo(e);
+    const k = receta ? `${e.tipo}|${receta}` : e.tipo;
+    porTipo.set(k, [...(porTipo.get(k) ?? []), e]);
+  }
   return porTipo;
 }
 
@@ -202,14 +207,18 @@ export const cuantosConstruidos = (a: Asentamiento): number => a.edificios.filte
 /** Un cuadrito de un tipo construido: su icono, su nombre, cuántos hay (×N) y su nivel (el más alto). Un clic elige en la vista 3D uno de ese
  * tipo, y el siguiente clic el siguiente (`data-construido` = sus ids). Al pasar el ratón, el tooltip con ficha del tipo construido
  * (`data-tip="construido:<tipo>"`, ui/tipsPlaza.ts; Víctor, 2026-11-10), en vez del `title` del navegador. */
-function casillaConstruido(t: string, lista: Edificio[], esc: Escapar): string {
+function casillaConstruido(k: string, lista: Edificio[], esc: Escapar): string {
+  const [t, receta] = k.split('|') as [string, string | undefined];
   const niveles = lista.map((e) => e.nivelInterno ?? 1);
   const max = Math.max(...niveles), min = Math.min(...niveles);
   const mejorando = lista.filter((e) => e.mejora).length, danados = lista.filter((e) => e.danado).length;
   const notas = [mejorando ? `${mejorando} mejorándose` : '', danados ? `${danados} dañado${danados > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
-  const titulo = `${nombreDe(t)}${lista.length > 1 ? ` ×${lista.length}` : ''} · nivel ${min === max ? max : `${min} a ${max}`}${notas ? ` · ${notas}` : ''}`;
+  const titulo = `${nombreDe(t)}${receta ? ` · hace ${(RECURSO_NOMBRE[receta] ?? receta).toLowerCase()}` : ''}${lista.length > 1 ? ` ×${lista.length}` : ''} · nivel ${min === max ? max : `${min} a ${max}`}${notas ? ` · ${notas}` : ''}`;
   return `<button type="button" class="construido${danados ? ' danado' : ''}${mejorando ? ' mejorando' : ''}" data-construido="${esc(lista.map((e) => e.id).join(' '))}"${atributoTip('construido', t, esc)} aria-label="${esc(titulo)}">
-      <span class="construido-icono">${iconoEdificio(t, 24)}</span><span class="construido-nombre">${esc(nombreDe(t))}</span>${lista.length > 1 ? `<b class="construido-n">×${lista.length}</b>` : ''}<b class="construido-nivel">${max}</b></button>`;
+      <b class="construido-nivel" title="Nivel ${min === max ? max : `${min} a ${max}`}">Nv ${min === max ? max : `${min}-${max}`}</b>
+      ${lista.length > 1 ? `<b class="construido-n" title="${lista.length} edificios">${iconoEdificio(t, 11)}×${lista.length}</b>` : ''}
+      <span class="construido-icono">${iconoEdificio(t, 26)}</span><span class="construido-nombre">${esc(nombreDe(t))}</span>
+      ${receta ? `<span class="construido-receta" style="--color-receta:${RECURSO_COLOR[receta] ?? '#a97142'}"><i>${RECURSO_ICONO[receta] ?? '📦'}</i><span>${esc(RECURSO_NOMBRE[receta] ?? receta)}</span></span>` : ''}</button>`;
 }
 
 /** La ventana «Construidos» del cajón de Construcción (Víctor, 2026-11-06; antes, 0.153.0, una barra abajo del cajón): sube desde el cajón con su
@@ -221,9 +230,10 @@ export function htmlConstruidosVentana(a: Asentamiento, esc: Escapar): string {
   fijarPlazaDelTip(a);
   const grupos = [...GRUPOS_CONSTRUIR, { id: 'otros', nombre: 'Otros', icono: '', tipos: [] as string[] }];
   const secciones = grupos.map((g) => {
-    const tipos = [...porTipo.keys()].filter((t) => grupoDe(t) === g.id).sort((x, y) => {
-      const ix = g.tipos.indexOf(x), iy = g.tipos.indexOf(y);
-      return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy) || nombreDe(x).localeCompare(nombreDe(y), 'es');
+    const tipo = (k: string): string => k.split('|')[0]!;
+    const tipos = [...porTipo.keys()].filter((k) => grupoDe(tipo(k)) === g.id).sort((x, y) => {
+      const ix = g.tipos.indexOf(tipo(x)), iy = g.tipos.indexOf(tipo(y));
+      return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy) || nombreDe(tipo(x)).localeCompare(nombreDe(tipo(y)), 'es') || x.localeCompare(y, 'es');
     });
     if (!tipos.length) return '';
     const n = tipos.reduce((t, x) => t + porTipo.get(x)!.length, 0);

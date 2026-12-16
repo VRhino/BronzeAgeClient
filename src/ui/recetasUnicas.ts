@@ -29,14 +29,14 @@ const reglas = (alCargar?: () => void): Record<string, TallerDeUnaReceta> | null
 
 /** ¿Trabaja ese tipo una sola receta a la vez? (la bodega y la prensa). Sin los datos todavía, por su nombre. */
 export function esDeUnaReceta(tipo: string, alCargar?: () => void): boolean {
-  const r = reglas(alCargar);
-  return r ? tipo in r : tipo === 'bodega' || tipo === 'prensa';
+  // MAQUETA: todo taller con varias recetas en algún nivel (bodega, prensa, armería, fundición, curtiduría, gran fundición; motor 435909fc)
+  return Object.values(nivelesDeEdificio(tipo, alCargar) ?? {}).some((n) => (n.recetas?.length ?? 0) > 1);
 }
 
 /** El insumo de cada receta del nivel interno del edificio, en el orden del catálogo (la primera es la de partida). */
 export function insumosDe(e: Edificio, alCargar?: () => void): string[] {
   const recetas = nivelesDeEdificio(e.tipo, alCargar)?.[String(e.nivelInterno ?? 1)]?.recetas ?? [];
-  return recetas.map((r) => Object.keys(r.consumePorUnidad)[0]).filter((x): x is string => Boolean(x));
+  return recetas.map((r) => r.produce); // MAQUETA: se elige por lo que produce
 }
 
 /** El insumo de la receta que trabaja el edificio: el elegido o, sin elegir, el de la primera receta (como `insumo_activo` del motor). */
