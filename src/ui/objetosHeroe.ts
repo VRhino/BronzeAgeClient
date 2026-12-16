@@ -63,7 +63,7 @@ export function cifrasDe(item: Pick<ItemInstancia, 'itemDefinitionId' | 'estadis
 /** Lo que hace un consumible, en una línea. */
 export function textoDeEfecto(f: FichaObjeto): string {
   const x = f.efecto;
-  if (x?.experienciaTropa) return `Da ${x.experienciaTropa} de experiencia a una escuadra tuya que no sea prestada ni esté en el nivel 10.`;
+  if (x?.experienciaTropa) return `Da ${x.experienciaTropa} de experiencia a una escuadra tuya que no esté en el nivel 10.`;
   if (x?.experienciaHeroePct) return `Da a tu héroe el ${x.experienciaHeroePct}\u00a0% de lo que pide su nivel para subir.`;
   if (x?.monturaDe?.length) return `Una montura: ${x.monturaDe.map((m) => `${nombreDeObjeto(m.objeto)} (${Math.round(m.probabilidad * 100)}\u00a0%)`).join(', ')}. Va a la mochila; si no cabe, al almacén de objetos.`;
   return '';
@@ -114,8 +114,8 @@ export function vuelvenAlEquipar(h: HeroeProyectado, f: FichaObjeto): number {
   return f.hueco && h.equipamiento[f.hueco as SlotEquipo] ? 1 : 0;
 }
 
-/** Las escuadras que pueden recibir una medalla de tropa: las suyas, no prestadas, por debajo del nivel 10. */
-export const escuadrasParaMedalla = (h: HeroeProyectado): Escuadron[] => h.escuadrones.filter((s) => !s.prestada && s.nivel < 10);
+/** Las escuadras que pueden recibir una medalla de tropa: las suyas, por debajo del nivel 10. */
+export const escuadrasParaMedalla = (h: HeroeProyectado): Escuadron[] => h.escuadrones.filter((s) => s.nivel < 10);
 
 export type AccionDeObjeto =
   | { accion: 'equipar'; casilla: number; vuelven: number }

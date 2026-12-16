@@ -27,7 +27,6 @@ const MAX_SEGUIDAS = 3;
 /** Textos de reserva mientras el motor no publique su catálogo en `GET /v1/datos` (pedido el 2026-10-27; allí mandan los suyos). */
 const TEXTOS: Record<string, { titulo: string; texto: string }> = {
   H1: { titulo: 'Primeros pasos', texto: 'Sal al mundo desde tu plaza o tu campamento.' },
-  H2: { titulo: 'Tropa de préstamo', texto: 'Pide tropa prestada en un campamento de mercenarios.' },
   H3: { titulo: 'Hasta el final del camino', texto: 'Marcha y llega a tu destino.' },
   H4: { titulo: 'Repostar', texto: 'Rellena los víveres de tu columna en una plaza, una avanzada o un campamento.' },
   H5: { titulo: 'Ciudadano', texto: 'Entra en una Facción.' },
@@ -66,7 +65,7 @@ const TEXTOS: Record<string, { titulo: string; texto: string }> = {
 
 /** Cómo se lee cada contador bajo su barra («12 / 50 infantería»). */
 const CONTADOR: Record<string, string> = {
-  salidas: 'salidas', prestamos: 'préstamos', llegadas: 'llegadas', repostajes: 'repostajes', ciudadania: 'Facción', escuadrones: 'escuadras nuevas',
+  salidas: 'salidas', llegadas: 'llegadas', repostajes: 'repostajes', ciudadania: 'Facción', escuadrones: 'escuadras nuevas',
   infanteria: 'infantería', tiro: 'tiro', caballeria: 'caballería', uniones: 'uniones', batallas: 'batallas', bandidos: 'campamentos de bandidos',
   alijos: 'alijos', entregas: 'entregas', atributos: 'repartos de atributos', mercado: 'Mercado', barracon: 'Barracón', nivel: 'nivel', pueblos: 'pueblos',
   artesanos: 'artesanos', nobles: 'nobles', recintos: 'recintos', avanzadas: 'avanzadas', asedios: 'asedios resistidos', aldeas: 'aldeas', capital: 'capital',

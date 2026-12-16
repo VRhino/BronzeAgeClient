@@ -85,7 +85,7 @@ describe('lo que sale con cada pieza', () => {
 
   test('la medalla de tropa, solo con escuadras que la pueden recibir', () => {
     const medalla = [pieza('medalla_tropa_pequena', 0, 2)];
-    const p = proy({ mochila: medalla, escuadrones: [esc('esc-1', 10), esc('esc-2', 4, { prestada: { campamentoId: 'c' } } as Partial<Escuadron>), esc('esc-3', 2)] });
+    const p = proy({ mochila: medalla, escuadrones: [esc('esc-1', 10), esc('esc-3', 2)] });
     const usar = o.accionesDe(p, 'mochila', 0).find((a) => a.accion === 'usar');
     expect(usar && 'escuadras' in usar ? usar.escuadras?.map((s) => s.id) : null).toEqual(['esc-3']);
     expect(acciones(proy({ mochila: medalla, escuadrones: [esc('esc-1', 10)] }), 'mochila', 0)).toEqual(['guardar']);

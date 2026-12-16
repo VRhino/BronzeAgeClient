@@ -216,7 +216,7 @@ export function montarEleccionCampamento(raiz: HTMLElement, o: OpcionesEleccion)
     return `<div class="elegir-edificio">${iconoEdificio(ed, 34)}<div><strong>${e(EDIFICIO_NOMBRE[ed] ?? ed)}</strong><span>Su tropa típica: ${e(EDIFICIO_LEMA[ed] ?? 'tropa')}</span></div></div>
       ${!catalogo ? '<p class="elegir-nota">Cargando las tropas…</p>' : `
         <p class="elegir-sub">Desde el primer día</p>
-        ${ya.length ? `<div class="elegir-tropas">${ya.map((t) => chip(t, true)).join('')}</div>` : '<p class="elegir-nota aviso">Ninguna: aquí no se recluta hasta que alguien descubra su tecnología. Hasta entonces, la tropa que te prestan al nacer.</p>'}
+        ${ya.length ? `<div class="elegir-tropas">${ya.map((t) => chip(t, true)).join('')}</div>` : '<p class="elegir-nota aviso">Ninguna: aquí no se recluta hasta que alguien descubra su tecnología. Hasta entonces, la tropa con la que naces.</p>'}
         ${luego.length ? `<p class="elegir-sub">Cuando se descubra su tecnología</p><div class="elegir-tropas">${luego.map((t) => chip(t, false)).join('')}</div>` : ''}`}`;
   }
 

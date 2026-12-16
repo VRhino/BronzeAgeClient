@@ -13,7 +13,7 @@ const e = (s: string): string => s;
 const aqui = { tipo: 'asentamiento', asentamientoId: 'as-1' };
 const contigo = (ubicacion: object) => ({
   mercenarioId: 'm-7', orden: { tipo: 'unirse', objetivo: { campo: 'heroeId', id: 'h' }, dadaPorId: 'h', unido: false }, ubicacion,
-  escuadras: [{ id: 's-1', tropaId: 'lanceros', cantidad: 40, unidades: 40, nivel: 1, prestada: false, liderazgo: 2, enLoadoutActivo: true }],
+  escuadras: [{ id: 's-1', tropaId: 'lanceros', cantidad: 40, unidades: 40, nivel: 1, liderazgo: 2, enLoadoutActivo: true }],
 });
 const proy = (sequito: object[]): ProyeccionJugador => ({
   heroeId: 'h', faccionId: 'f-1', nombresDeCompaneros: { 'm-7': 'Arnth', 'm-8': 'Bela', 'm-9': 'Cato' },
@@ -57,7 +57,7 @@ describe('Salir al mundo con el Séquito', () => {
 });
 
 describe('Salir al mundo: volver a añadir a los del Séquito', () => {
-  const sin = (orden: object | null, ubicacion: object = aqui, id = 'm-8') => ({ mercenarioId: id, orden, ubicacion, escuadras: [{ id: 's-9', tropaId: 'lanceros', cantidad: 10, unidades: 10, nivel: 1, prestada: false, liderazgo: 1, enLoadoutActivo: true }] });
+  const sin = (orden: object | null, ubicacion: object = aqui, id = 'm-8') => ({ mercenarioId: id, orden, ubicacion, escuadras: [{ id: 's-9', tropaId: 'lanceros', cantidad: 10, unidades: 10, nivel: 1, liderazgo: 1, enLoadoutActivo: true }] });
   const guardando = { tipo: 'guardar', objetivo: { campo: 'asentamientoId', id: 'as-1' } };
 
   it('los que están aquí y no van «Contigo» salen con «Añadir»; los «Contigo» y los de otro lugar, no', () => {

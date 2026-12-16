@@ -7,7 +7,7 @@
 //    Séquito (ui/sequito.ts, 0.239.0), Héroe (atributos), Historial y Plazas conocidas.
 // Regla de Víctor: una acción solo sale donde se puede hacer. Reponer, por ejemplo, solo dentro de la plaza donde la escuadra se repone
 // (`reclutarTropa` con la escuadra hecha la completa hasta su tope, motor `militar::reclutamiento`) o en tu campamento de mercenarios
-// (`reclutarEnCampamento` para la tuya, `reponerPrestamo` gratis para las prestadas). Lo que no llega (equipo, oro, gente) va en rojo y lo apaga.
+// (`reclutarEnCampamento`). Lo que no llega (equipo, oro, gente) va en rojo y lo apaga.
 // Aquí no se decide ninguna regla del motor: si algo cambia, el rechazo del servidor se enseña tal cual.
 import type { ProyeccionJugador } from '../apiCliente';
 import { asignarGuarnicion, capacidadDeViveres, oroPorSoldado, retirarGuarnicion, tropasReclutables, type TropaReclutable, origenDeTropa } from '../apiCliente';
@@ -111,8 +111,7 @@ function dondeEstaLaEscuadra(p: ProyeccionJugador, s: Escuadron): string {
 /** Cómo se repone una escuadra desde donde está el héroe ahora, o `null` si aquí no se puede. */
 type Reponer =
   | { tipo: 'plaza'; asentamientoId: string; faltan: number; coste: Record<string, number>; a: Asentamiento; libres: number; origen: string; motivo: string }
-  | { tipo: 'campamento'; faltan: number; oro: number; motivo: string }
-  | { tipo: 'prestada'; faltan: number };
+  | { tipo: 'campamento'; faltan: number; oro: number; motivo: string };
 
 /** ¿Está esta columna a la puerta del lugar de ese punto (a `radioPuerta` de su borde)? */
 function aLaPuerta(p: ProyeccionJugador, ejercitoId: string, puerta: { x: number; y: number }): boolean {
@@ -135,12 +134,6 @@ function oroDe(p: ProyeccionJugador, c: CampamentoMercenarios): { pagarCon: Paga
   return fuentes.find((f) => f.pagarCon === pagarCon) ?? fuentes[0] ?? null;
 }
 
-/** Los hombres que faltan a tus escuadras prestadas que se reponen donde estás (gratis, en su campamento: dentro o con tu columna a su puerta). */
-export function prestadasPorReponer(p: ProyeccionJugador, repintar?: () => void): number {
-  const tropas = tropasReclutables(repintar) ?? [];
-  return p.heroe.escuadrones.reduce((t, s) => { const r = comoReponer(p, s, tropas); return t + (r?.tipo === 'prestada' ? r.faltan : 0); }, 0);
-}
-
 /** Peticiones_Playtest §4: reponer a distancia una escuadra cedida (guarnición de plaza, pueblo o avanzada, o escolta): el precio que da el motor y si el almacén personal llega. */
 export function reposicionCedida(p: ProyeccionJugador, s: Escuadron): { coste: Record<string, number>; llega: boolean } | null {
   if (!s.precioReponer || s.enBatalla || !['plaza', 'pueblo', 'avanzada', 'escolta'].includes(s.contenedor.tipo)) return null;
@@ -154,13 +147,6 @@ export function comoReponer(p: ProyeccionJugador, s: Escuadron, tropas: TropaRec
   const faltan = t.unidadesPorDefecto - s.cantidad;
   if (faltan <= 0) return null;
   const u = p.heroe.ubicacion;
-  // Las prestadas solo se reponen en su campamento, gratis.
-  if (s.prestada) {
-    const c = campamentoAMano(p);
-    if (!c || c.id !== s.prestada.campamentoId) return null;
-    const aqui = s.contenedor.tipo === 'campamento' || (s.contenedor.tipo === 'ejercito' && aLaPuerta(p, s.contenedor.ejercitoId, c.posicion));
-    return aqui ? { tipo: 'prestada', faltan } : null;
-  }
   // Dentro de una plaza de tu Facción: residiendo, las del campamento; ciudadano o residente, las de una columna a su puerta.
   if (u.tipo === 'asentamiento') {
     const a = p.asentamientos.find((x) => x.id === u.asentamientoId);
@@ -263,7 +249,6 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
   const activo = h.loadouts.find((l) => l.activo);
   const dentro = dentroDeSuResidencia(p) && minutosHerido(p) === null;
   const reponer = new Map(escuadras.map((s) => [s.id, comoReponer(p, s, tropas)] as const));
-  const prestadas = escuadras.filter((s) => reponer.get(s.id)?.tipo === 'prestada');
   const enCampamento = [...reponer.values()].some((x) => x?.tipo === 'campamento');
   const c = campamentoAMano(p);
   const fuentes = c && enCampamento ? fuentesDePago(p, c) : [];
@@ -272,9 +257,7 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
       <span class="obra-chip" title="Escuadras">⚔ ${escuadras.length}</span><span class="obra-chip" title="Hombres en total">🧑 ${total}</span>
       <span class="obra-chip" title="Liderazgo de tus escuadras en la guarnición de tu residencia, frente al cupo que te da">🛡 ${h.guarnicionOcupada}/${h.cupoGuarnicion}</span>
       ${fuentes.length > 1 ? `<div class="camp-pagar-con"><span>Pagar con</span>${htmlEleccion('data-base-pagar', fuentes.map((x) => ({ valor: x.pagarCon, etiqueta: x.nombre.charAt(0).toUpperCase() + x.nombre.slice(1), icono: x.pagarCon === 'carro' ? '🐂' : '🏠', detalle: `🪙 ${Math.floor(x.oro)}` })), oroDe(p, c!)?.pagarCon, e, 'chips', 'Pagar con')}</div>` : ''}
-      ${ayuda('base:tropas', 'Todas tus escuadras, estén donde estén, en su orden de combate (la primera entra primero; se cambia con las flechas). Se reponen hasta su tope donde se reclutan: dentro de tu plaza, con el equipo de su almacén y su gente libre (residiendo, las de tu campamento; las de tu columna, con ella a la puerta), o en tu campamento de mercenarios, con oro. Las prestadas se reponen gratis en su campamento. Las cedidas (en una plaza, un pueblo, una avanzada o una escolta) se reponen desde donde estés, con tu almacén personal.')}</div>`;
-  const botonPrestadas = prestadas.length
-    ? `<button class="btn-primary base-reponer-prestadas" type="button" data-base-reponer-prestadas>Reponer las prestadas · ${prestadas.reduce((t, s) => t + (reponer.get(s.id) as { faltan: number }).faltan, 0)} hombres, gratis</button>` : '';
+      ${ayuda('base:tropas', 'Todas tus escuadras, estén donde estén, en su orden de combate (la primera entra primero; se cambia con las flechas). Se reponen hasta su tope donde se reclutan: dentro de tu plaza, con el equipo de su almacén y su gente libre (residiendo, las de tu campamento; las de tu columna, con ella a la puerta), o en tu campamento de mercenarios, con oro. Las cedidas (en una plaza, un pueblo, una avanzada o una escolta) se reponen desde donde estés, con tu almacén personal.')}</div>`;
   if (escuadras.length === 0) return `${cabecera}<p class="mapa-lista-vacia">No tienes escuadras: se reclutan en la plaza o en el campamento donde resides.</p>`;
   const filas = escuadras.map((s, i) => {
     const t = tropas.find((x) => x.id === s.tropaId);
@@ -282,11 +265,11 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
     const pct = tope > 0 ? Math.min(100, Math.round((s.cantidad / tope) * 100)) : 100;
     const enCamp = s.contenedor.tipo === 'campamento';
     const defiende = enCamp && (s.enGuarnicion || (dentro && Boolean(activo?.squadIds.includes(s.id))));
-    const guarnicion = !enCamp || s.prestada ? ''
+    const guarnicion = !enCamp ? ''
       : s.enGuarnicion ? `<button type="button" class="btn-secondary" data-base-retirar="${e(s.id)}">Retirar de la guarnición</button>`
       : `<button type="button" class="btn-secondary" data-base-asignar="${e(s.id)}"${s.costeLiderazgo > libre ? ' disabled title="No cabe en el cupo de guarnición"' : ''}>A la guarnición</button>`;
     const r = reponer.get(s.id);
-    const boton = !r || r.tipo === 'prestada' ? ''
+    const boton = !r ? ''
       : r.tipo === 'plaza'
         ? `<button class="btn-primary base-reponer" type="button" data-base-reponer="${e(s.tropaId)}" data-plaza="${e(r.asentamientoId)}"${r.motivo ? ` disabled title="${e(r.motivo)}"` : ''}>Reponer ${r.faltan} <span class="recl-costes">${chipsDeCoste(r.a, r.coste, e)}<span class="obra-coste${r.libres < r.faltan ? ' falta' : ''}" title="${e(`${r.faltan} ${r.origen} libres de la plaza (hay ${r.libres})`)}">${ORIGEN_ICONO[r.origen]}${r.faltan}</span></span></button>`
         : `<button class="btn-primary base-reponer" type="button" data-base-reponer-camp="${e(s.tropaId)}"${r.motivo ? ` disabled title="${e(r.motivo)}"` : ''}>Reponer ${r.faltan} <span class="recl-costes"><span class="obra-coste${r.motivo.startsWith('No te llega') ? ' falta' : ''}">${iconoRec('oro')}${r.oro}</span></span></button>`;
@@ -294,9 +277,9 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
     const botonCedida = cedida && t
       ? `<button class="btn-primary base-reponer" type="button" data-base-reponer-cedida="${e(s.id)}"${cedida.llega ? '' : ' disabled title="Tu almacén personal no llega."'}>Reponer ${tope - s.cantidad} <span class="recl-costes">${Object.entries(cedida.coste).map(([r, n]) => `<span class="obra-coste${(p.heroe.almacenPersonal?.[r] ?? 0) < n ? ' falta' : ''}">${RECURSO_ICONO[r] ?? '📦'}${Math.floor(n)}</span>`).join('')}</span></button>` : '';
     // La carta de la escuadra como placa (Víctor, 2026-12-14, opción B): el cuadro de rareza grande con las flechas del orden debajo (el orden se lee
-    // por el sitio, sin número) y, a su derecha, los datos con su letrero; la prestada lleva la cinta en el cuadro.
+    // por el sitio, sin número) y, a su derecha, los datos con su letrero.
     return `<li class="base-escuadra${s.cantidad < tope ? ' mermada' : ''}">
-      <div class="base-esc-izq">${tropaConColor(s.tropaId, { lado: 56, prestada: Boolean(s.prestada) })}${htmlFlechasDeOrden('data-base-mover', i, escuadras.length, s.nombre, e)}</div>
+      <div class="base-esc-izq">${tropaConColor(s.tropaId, { lado: 56 })}${htmlFlechasDeOrden('data-base-mover', i, escuadras.length, s.nombre, e)}</div>
       <div class="base-escuadra-cuerpo">
         <div class="base-esc-cab">${tropaConColor(s.tropaId, { nombre: s.nombre })} ${chipLiderazgo(s)}${s.enGuarnicion ? '<em class="base-marca">en guarnición</em>' : ''}${defiende ? '<em class="base-marca">defiende</em>' : ''}</div>
         <div class="base-esc-datos">
@@ -308,7 +291,7 @@ function htmlTropas(p: ProyeccionJugador, e: Escapar, repintar: () => void): str
       </div>
     </li>`;
   }).join('');
-  return `${cabecera}${botonPrestadas}<ol class="base-escuadras">${filas}</ol><p class="faction-error" data-campo="error-base" role="alert"></p>`;
+  return `${cabecera}<ol class="base-escuadras">${filas}</ol><p class="faction-error" data-campo="error-base" role="alert"></p>`;
 }
 
 // ── Bienes ──
@@ -412,7 +395,6 @@ export function cablearBasePersonal(panel: HTMLElement, p: ProyeccionJugador, ct
     return ctx.ejecutar('reclutarEnCampamento', { tropaId: b.dataset.baseReponerCamp!, pagarCon: (c && oroDe(p, c)?.pagarCon) ?? 'almacenPersonal' });
   });
   boton('[data-base-reponer-cedida]', (b) => ctx.ejecutar('reponerCedida', { heroeId: p.heroeId, escuadraId: b.dataset.baseReponerCedida! }));
-  boton('[data-base-reponer-prestadas]', () => ctx.ejecutar('reponerPrestamo', {}));
   // la formación va en chips (`eleccion.ts`): `x` es su input oculto; si el servidor la rechaza, vuelve a marcarse la de antes
   panel.querySelectorAll<HTMLInputElement>('[data-base-formacion]').forEach((x) => x.addEventListener('change', async () => {
     const antes = p.heroe.escuadrones.find((s) => s.id === x.dataset.baseFormacion)?.formacion;

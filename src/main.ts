@@ -136,7 +136,6 @@ import { cablearMercadoDePlaza, htmlMercadoDePlaza } from './ui/mercadoDePlaza';
 import { svgPlanoBandidos } from './ui/planoBandidos';
 import { HTML_VENTANA_PUERTA, cablearBotonesDeVentana, cerrarVentanaPuerta, htmlAccionesPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
 import { caravanasALaPuerta, cablearCaravanasAdjuntas, htmlCaravanasAdjuntas } from './ui/caravanasAdjuntas';
-import { prestadasPorReponer } from './ui/basePersonal';
 import { tabernasDisponibles } from './ui/panelIntel';
 import { catalogoDeObjetos, clasesDeHeroe } from './ui/clasesHeroe';
 import { explicarError } from './ui/erroresServidor';
@@ -1513,12 +1512,11 @@ function renderSeleccionMercenarios(cont: HTMLElement, proyeccion: ProyeccionJug
   cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo({ tipo: 'punto', punto: campamento.posicion }));
   cablearAccionSeleccion(cont, '[data-puerta="entrar"]', 'entrarEnCampamento', { campamentoId: campamento.id, heroeId: proyeccion.heroeId }, () => { seleccionMapa = null; });
   cablearAccionSeleccion(cont, '[data-puerta="viveres"]', 'repostarEnCampamento', { campamentoId: campamento.id }, () => avisoMapa('Víveres llenos en el campamento.'));
-  cablearAccionSeleccion(cont, '[data-puerta="prestadas"]', 'reponerPrestamo', {}, () => avisoMapa('Prestadas repuestas, gratis.'));
 }
 
 /** Lo que se hace a la puerta de un campamento de mercenarios (0.193.0). Sin cambios en el motor: su mercado, su tablón, el fondo de refundación y
- * reclutar solo llegan estando dentro, así que no salen aquí. Directas: Marchar aquí, Entrar, Llenar víveres (gratis, con sitio en los víveres) y
- * Reponer las prestadas (las tuyas, gratis, si es tu campamento). Ventanas: Taberna (Mirada e informe, pagando con el carro) y Carga (tu almacén
+ * reclutar solo llegan estando dentro, así que no salen aquí. Directas: Marchar aquí, Entrar, Llenar víveres (gratis, con sitio en los víveres).
+ * Ventanas: Taberna (Mirada e informe, pagando con el carro) y Carga (tu almacén
  * personal, si resides aquí). */
 function puertaDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios, distancia: number | null, sinEntrar: boolean): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta> } {
   const acciones: AccionPuerta[] = [{ id: 'marchar', etiqueta: 'Marchar aquí', icono: '➜' }];
@@ -1530,8 +1528,6 @@ function puertaDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios, dist
   if (!col || distancia === null || distancia > radioDePuerta()) return { acciones, ventanas };
   const hueco = capacidadDeViveres() * Math.max(1, col.participantes.length) - Math.floor(p.heroe.viveres ?? 0);
   if (hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: '🌾', titulo: 'Gratis en el campamento.' });
-  const faltan = prestadasPorReponer(p, () => renderSeleccionMapa());
-  if (faltan > 0) acciones.push({ id: 'prestadas', etiqueta: `Reponer prestadas (${faltan})`, icono: '⚔', titulo: `Faltan ${faltan} hombres en tus escuadras prestadas: se reponen gratis.` });
   if (tabernasDisponibles(p).some((t) => t.origen.tipo === 'campamento' && t.origen.id === c.id)) {
     acciones.push({ id: 'taberna', etiqueta: 'Taberna', icono: iconoEdificio('taberna', 18), ventana: true });
     ventanas.taberna = () => ({ titulo: 'Taberna', icono: iconoEdificio('taberna', 28), ancho: 'ancha', html: renderPanelIntel(p, escaparHtml, c.id), cablear: (cuerpo) => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); }) });
@@ -2654,9 +2650,8 @@ async function mudarseAEstaPlaza(): Promise<void> {
   const p = estadoCliente.proyeccionUltima;
   const a = p?.asentamientos[0];
   if (!p || !a) return;
-  const prestadas = p.heroe.escuadrones.filter((s) => s.prestada);
   const guarnicion = p.heroe.escuadrones.some((s) => s.enGuarnicion);
-  const aviso = `Vas a hacer de ${a.nombre ?? a.id} tu base: dejas de residir donde vives ahora y tu campamento se muda contigo.${prestadas.length > 0 ? ` Se te retira la tropa prestada por tu campamento anterior (${prestadas.map((s) => `${s.nombre}: ${s.cantidad}`).join(', ')}).` : ''}${guarnicion ? ' Tu guarnición se suelta.' : ''} Después hay que esperar un tiempo para volver a mudarte. ¿Seguro?`;
+  const aviso = `Vas a hacer de ${a.nombre ?? a.id} tu base: dejas de residir donde vives ahora y tu campamento se muda contigo.${guarnicion ? ' Tu guarnición se suelta.' : ''} Después hay que esperar un tiempo para volver a mudarte. ¿Seguro?`;
   if (!(await confirmar(aviso, { titulo: '¿Hacer de esta plaza tu base?', aceptar: 'Hacerla mi base' }))) return;
   errorDePlaza(await ejecutarYRefrescar('cambiarResidencia', { destinoId: a.id, heroeId: p.heroeId }));
 }

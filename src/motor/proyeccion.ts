@@ -522,7 +522,6 @@ function escuadron(e: pb.Escuadron, ahora: number): d.Escuadron {
   return {
     id: e.id, nombre: e.nombre, heroeId: e.heroeId, tropaId: e.tropaId, origen: e.origen as d.Escuadron['origen'], cantidad: e.cantidad, nivel: e.nivel,
     experiencia: mil(e.experiencia), moral: valorDeRitmo(e.moral, ahora), contenedor,
-    prestada: e.prestadaPorCampamentoId ? { campamentoId: e.prestadaPorCampamentoId } : undefined,
     enGuarnicion: e.enGuarnicion, habilidadesDesbloqueadas: e.habilidadesDesbloqueadas, formacionesDesbloqueadas: e.formacionesDesbloqueadas,
     formacionSeleccionada: e.formacionSeleccionada, formacion: e.formacion, precioReponer: e.precioReponer ? cantidades(e.precioReponer) : undefined, enBatalla: e.reservaBatalla !== undefined, costeLiderazgo: 0, // lo pone apiCliente con el escalón de la tropa (LIDERAZGO de /v1/datos)
   };
@@ -637,7 +636,7 @@ function contrato(c: pb.Contrato): d.ContratoMercenario {
     equipamiento: c.equipamiento ? equipamiento(c.equipamiento) : undefined,
     equipoFijado: c.equipoFijado.length ? c.equipoFijado.map((x) => ({ hueco: x.hueco as d.SlotEquipo })) : undefined,
     loadoutFijadoId: c.loadoutFijadoId,
-    escuadras: c.equipamiento ? c.escuadras.map((x) => ({ id: x.id, tropaId: x.tropaId, cantidad: x.cantidad, unidades: x.unidades, precioReponer: x.precioReponer === undefined ? undefined : Number(x.precioReponer), nivel: x.nivel, prestada: x.prestada, liderazgo: x.liderazgo, enLoadoutActivo: x.enLoadoutActivo })) : undefined,
+    escuadras: c.equipamiento ? c.escuadras.map((x) => ({ id: x.id, tropaId: x.tropaId, cantidad: x.cantidad, unidades: x.unidades, precioReponer: x.precioReponer === undefined ? undefined : Number(x.precioReponer), nivel: x.nivel, liderazgo: x.liderazgo, enLoadoutActivo: x.enLoadoutActivo })) : undefined,
     liderazgo: c.liderazgo, ubicacion: c.ubicacion ? ubicacion(c.ubicacion) : undefined,
   };
 }

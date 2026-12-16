@@ -56,7 +56,7 @@ function html(c: ContextoPlaza): string {
 
   const huecos = [
     ...mias.map((s) => `<div class="salida-hueco lleno" title="${e(`${s.nombre} · ${s.cantidad} hombres`)}">
-        <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34, prestada: Boolean(s.prestada) })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
+        <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
         <small>Tuya${s.contenedor.tipo === 'plaza' ? ' · de visita' : ''} · ${s.cantidad} hombres ${chipLiderazgo(s)}</small>
         ${dentroDe(c) || resideAqui || aLaPuertaDe(c) ? `<button class="salida-hueco-quitar" type="button" data-guarnicion-retirar="${e(s.id)}" title="${s.contenedor.tipo === 'plaza' || aLaPuertaDe(c) ? 'Recogerla a tu columna' : 'Sacarla al campamento'}" aria-label="Sacar ${e(s.nombre)}">✕</button>` : ''}
       </div>`),
@@ -70,7 +70,7 @@ function html(c: ContextoPlaza): string {
 
   const lista = abierta ? `<div class="salida-elegir">${candidatas.map((s) => {
     const cabe = s.costeLiderazgo <= libre;
-    return `<button class="salida-candidata" type="button" data-guarnicion-asignar="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} pts"`}>${tropaConColor(s.tropaId, { lado: 26, prestada: Boolean(s.prestada) })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
+    return `<button class="salida-candidata" type="button" data-guarnicion-asignar="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} pts"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
   }).join('')}</div>` : '';
 
   // Los mercenarios del pool de la plaza: los que ya la guardan y los que puedes mandarle (`ordenarMercenario` guardar), a distancia: no hace falta estar dentro.

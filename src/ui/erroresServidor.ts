@@ -170,7 +170,6 @@ const MENSAJES: Record<string, string> = {
   'guarnicion.no_estas_dentro': 'Tienes que estar dentro de la plaza para recoger esa escuadra.',
   'escuadra.fuera_de_tu_columna': 'Esa escuadra no va en la columna con la que entraste.',
   'escuadra.ajena': 'Esa escuadra no es tuya.',
-  'escuadra.prestada': 'Esa escuadra es prestada: no recibe medallas.',
   'escuadra.nivel_maximo': 'Esa escuadra ya está en el nivel 10.',
   // El equipo, la mochila y el almacén de objetos (motor 457c278, Heroe_Y_Tropa §4.5 y §4.6).
   'equipo.fuera_de_lugar': 'El equipo se cambia dentro de una plaza, un pueblo o un campamento.',
@@ -294,7 +293,7 @@ const MENSAJES: Record<string, string> = {
   'sequito.no_esta_presente': 'Para añadirlo al ejército tiene que estar dentro del mismo lugar que tú.',
   'sequito.no_va_en_el_ejercito': 'No lo añadiste tú a este ejército: va por su propia orden.',
   'sequito.no_estan_juntos': 'Para reponer su tropa, tú y él tenéis que estar dentro de tu plaza o de tu campamento, donde resides.',
-  'sequito.nada_que_reponer': 'No hay tropa que reponer: está completa, en batalla, prestada o fuera.',
+  'sequito.nada_que_reponer': 'No hay tropa que reponer: está completa, en batalla o fuera.',
   'mercenarios.al_tope': 'Su escuadra de esa tropa ya está completa: el premio no se gasta.',
   'escuadra.no_cedida': 'Esa escuadra no está cedida: la de tu campamento se repone reclutando allí.',
   'reclutamiento.al_tope': 'Esa escuadra ya está completa.',

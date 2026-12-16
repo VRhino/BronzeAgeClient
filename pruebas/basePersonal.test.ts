@@ -36,13 +36,6 @@ describe('Base personal: reponer', () => {
     expect(comoReponer(cerca, esc('honderos', 12, { tipo: 'ejercito', ejercitoId: 'ej' }), tropas)?.tipo).toBe('plaza');
     expect(comoReponer(lejos, esc('honderos', 12, { tipo: 'ejercito', ejercitoId: 'ej' }), tropas)).toBeNull();
   });
-  it('la prestada solo en su campamento, gratis; fuera de él, nada', () => {
-    const camp = { id: 'camp-1', posicion: { x: 0, y: 0 }, residentesIds: ['h'] };
-    const dentro = { heroeId: 'h', heroe: { ubicacion: { tipo: 'mercenarios', campamentoId: 'camp-1' } }, asentamientos: [], ejercitos: [], campamentosMercenarios: [camp] } as unknown as ProyeccionJugador;
-    const prestada = esc('lenadores', 10, { tipo: 'campamento' }, { prestada: { campamentoId: 'camp-1' } });
-    expect(comoReponer(dentro, prestada, tropas)).toEqual({ tipo: 'prestada', faltan: 20 });
-    expect(comoReponer(enPlaza(true), prestada, tropas)).toBeNull();
-  });
 });
 
 describe('Base personal: reponer a distancia la tropa cedida', () => {

@@ -99,7 +99,7 @@ export interface EstadoPlaza {
   eraMundo: string;
   /** Nivel de cada edificio de reclutamiento de la plaza (0 si no lo tiene); el Centro Urbano lo tiene toda plaza. */
   niveles: Record<string, number>;
-  /** Tus escuadras (propias, no prestadas) por tropa. */
+  /** Tus escuadras por tropa. */
   escuadras: Record<string, number>;
 }
 
@@ -109,7 +109,7 @@ export function estadoPlazaDe(p: ProyeccionJugador, a: Asentamiento): EstadoPlaz
   const niveles: Record<string, number> = {};
   for (const x of a.edificios ?? []) if (x.estado === 'activo') niveles[x.tipo] = Math.max(niveles[x.tipo] ?? 0, x.nivelInterno ?? 1);
   const escuadras: Record<string, number> = {};
-  for (const s of p.heroe.escuadrones) if (!s.prestada) escuadras[s.tropaId] = s.cantidad;
+  for (const s of p.heroe.escuadrones) escuadras[s.tropaId] = s.cantidad;
   return { adoptadas: t.propias.adoptadas, aparecidas: t.propias.aparecidas, eraMundo: t.era, niveles, escuadras };
 }
 
@@ -225,7 +225,7 @@ function piezas(G: GrafoTropas, e: Escapar, icono: (tipo: string, n: number) => 
 
 /**
  * Lo que cambia entre la plaza y el campamento de mercenarios (Víctor, 2026-11-06: «la tropa del campamento, la misma interfaz que el
- * reclutamiento, con Campamento donde dice Centro Urbano y ahí pedir prestadas sus tropas»): el nombre del primer carril y qué tropas lleva,
+ * reclutamiento, con Campamento donde dice Centro Urbano»): el nombre del primer carril y qué tropas lleva,
  * qué carriles se pliegan, el estado de cada tropa y cómo se dice.
  */
 export interface LugarDeReclutamiento {

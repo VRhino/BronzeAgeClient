@@ -5,14 +5,12 @@
 import { ayuda } from './ayuda';
 import { chipLiderazgo } from './liderazgo';
 import { costoDeRefundacion, tropasReclutables, unidadesDeTropa, type ProyeccionJugador } from '../apiCliente';
-import { comoReponer, prestadasPorReponer } from './basePersonal';
 import { datosDeReclutamiento, grafoDe, htmlArbolDeLugar, montarArbolReclutamiento, nombreEdificio, ultimoDibujo, type EstadoPlaza, type EstadoTropa, type LugarDeReclutamiento } from './arbolReclutamiento';
 import { eraOrd, ultimaEraVisible, type DatosArbol } from './arbolTecnologias';
 import { iconoDeParte } from './hudInterior';
 import { iconoEdificio } from './iconosEdificio';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, RECURSOS_RAROS } from '../paletas';
 import type { CampamentoMercenarios, Escuadron } from '../tiposDominio';
-import { confirmar } from './dialogo';
 import { htmlEleccion } from './eleccion';
 import { tropaConColor } from './tropaConColor';
 import { cablearTablonMercenarios, htmlTablonMercenarios } from './mercenarios';
@@ -95,7 +93,7 @@ function dondeEstaLaEscuadra(s: Escuadron, p: ProyeccionJugador): string {
 }
 
 function filaEscuadra(s: Escuadron, p: ProyeccionJugador): string {
-  return `<div class="mapa-lista-item con-tropa">${tropaConColor(s.tropaId, { lado: 26, prestada: Boolean(s.prestada) })}<div><div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}</div><span>${s.cantidad} hombres · ${dondeEstaLaEscuadra(s, p)}</span></div></div>`;
+  return `<div class="mapa-lista-item con-tropa">${tropaConColor(s.tropaId, { lado: 26 })}<div><div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong> ${chipLiderazgo(s)}</div><span>${s.cantidad} hombres · ${dondeEstaLaEscuadra(s, p)}</span></div></div>`;
 }
 
 function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): string {
@@ -103,8 +101,8 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
   const resides = c.residentesIds.includes(heroe.id);
   const edificios = [...new Set(c.edificios)].map((t) => EDIFICIO_NOMBRE[t] ?? t);
   const info = ayuda('camp:resumen', `${resides
-    ? 'Este campamento es tu residencia: aquí guardas tu almacén, te prestan tropa y compras en el mercado completo.'
-    : 'No resides aquí: sales con la columna con la que entraste y solo te venden trigo. Si te mudas, la tropa prestada por tu campamento anterior se te retira.'}${p.faccionId === null ? '<br>Aún no tienes Facción: abre «Facción» en la barra de arriba para crear una o pedir ingreso.' : ''}`);
+    ? 'Este campamento es tu residencia: aquí guardas tu almacén, reclutas tropa y compras en el mercado completo.'
+    : 'No resides aquí: sales con la columna con la que entraste y solo te venden trigo.'}${p.faccionId === null ? '<br>Aún no tienes Facción: abre «Facción» en la barra de arriba para crear una o pedir ingreso.' : ''}`);
   return `
     <strong class="heroe-sub">Campamento${info}</strong>
     <div class="asent-ficha-grid">
@@ -113,7 +111,7 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
     </div>
     ${resides ? '' : '<button class="btn-secondary" type="button" id="btn-residir">Residir aquí</button>'}
     <strong class="heroe-sub">Tu tropa</strong>
-    ${heroe.escuadrones.length > 0 ? `<div class="mapa-lista">${heroe.escuadrones.map((s) => filaEscuadra(s, p)).join('')}</div>` : '<p class="asent-lado-nota">No tienes tropa. En la pestaña Tropa te prestan una.</p>'}
+    ${heroe.escuadrones.length > 0 ? `<div class="mapa-lista">${heroe.escuadrones.map((s) => filaEscuadra(s, p)).join('')}</div>` : '<p class="asent-lado-nota">No tienes tropa. En la pestaña Tropa la recluta.</p>'}
     <strong class="heroe-sub">Tu almacén</strong>
     ${listaRecursos(heroe.almacenPersonal ?? {}, e)}
     <strong class="heroe-sub">Edificios del campamento</strong>
@@ -122,10 +120,10 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
 
 /**
  * TROPA (Víctor, 2026-11-06): la misma interfaz que el reclutamiento de la plaza (`arbolReclutamiento.ts`), con «Campamento» donde dice Centro
- * Urbano y, en ese carril, las tropas que presta el campamento (gratis, sin experiencia, se retiran si dejas de residir). Los demás carriles son
+ * Urbano y, en ese carril, las tres levas del campamento. Los demás carriles son
  * los edificios militares del campamento (plegados si no los tiene), con lo que el servidor manda a quien reside (`mercadoCampamento.reclutamiento`):
  * precio por soldado en oro con el equipo dentro (recargo, reputación y descuento ya aplicados), si está desbloqueada y los reclutas que quedan.
- * Un clic abre la ficha con «Pedir prestada» o «Reclutar». Solo recluta: reponer va aparte, como en la plaza.
+ * Un clic abre la ficha con «Reclutar». Solo recluta: reponer va aparte, como en la plaza.
  */
 const CLAVE_ARBOL = 'campamento';
 
@@ -187,7 +185,7 @@ function lugarCampamento(D: DatosArbol, p: ProyeccionJugador, c: CampamentoMerce
   };
 }
 
-/** Lo que va bajo el tooltip de la ficha fija: pedir prestada, reclutar o por qué no. */
+/** Lo que va bajo el tooltip de la ficha fija: reclutar o por qué no. */
 function accionesCampamento(p: ProyeccionJugador, e: Escapar, id: string): string {
   const d = ultimoDibujo(CLAVE_ARBOL);
   const tr = d?.G.nodos.get(id)?.d;
@@ -232,7 +230,7 @@ function tropa(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): stri
     <div class="tec-arbol recl-arbol">${htmlArbolDeLugar(D, lugarCampamento(D, p, c), e)}</div>`;
 }
 
-/** Cablea el árbol de la Tropa: la ficha pide prestada o recluta (`pedirPrestamo`, `reclutarEnCampamento`). */
+/** Cablea el árbol de la Tropa: la ficha recluta (`reclutarEnCampamento`). */
 function cablearTropa(root: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar): void {
   const arbol = root.querySelector<HTMLElement>('.recl-arbol');
   if (!arbol) return;
@@ -503,23 +501,9 @@ export function cablearCampamento(root: HTMLElement, p: ProyeccionJugador, c: Ca
     );
   };
 
-  // Mudarse de residencia retira la tropa prestada por el campamento anterior (backend D45), esté donde esté: se avisa antes.
-  const prestadas = p.heroe.escuadrones.filter((s) => s.prestada);
-  const residir = root.querySelector<HTMLButtonElement>('#btn-residir');
-  if (residir && prestadas.length > 0) {
-    // El cuadro del juego no bloquea: se para el clic, se pregunta y, si acepta, se repite el clic dejándolo pasar.
-    let confirmado = false;
-    residir.addEventListener('click', (ev) => {
-      if (confirmado) { confirmado = false; return; }
-      ev.stopImmediatePropagation();
-      void confirmar(`Si resides aquí, el campamento donde te prestaron tropa la retira (${prestadas.map((s) => `${s.nombre}: ${s.cantidad}`).join(', ')}).`, { titulo: '¿Residir aquí?', aceptar: 'Residir aquí' })
-        .then((ok) => { if (ok) { confirmado = true; residir.click(); } });
-    }, true);
-  }
   conBoton('#btn-residir', 'residirEnCampamento', () => ({ heroeId, campamentoId: c.id }));
   root.querySelector<HTMLSelectElement>('#reclutar-pagar-con')?.addEventListener('change', (ev) => { pagarConElegido = (ev.target as HTMLSelectElement).value as typeof pagarConElegido; opciones.repintar(); });
   cablearTropa(root, p, ejecutar);
-  conBoton('.camp-reponer-prestadas', 'reponerPrestamo', () => ({}));
   cablearMercado(root, c, opciones);
   cablearTablonMercenarios(root, ejecutar, (m) => { if (error) error.textContent = m; }, opciones.repintar);
   const delFondo = function (this: HTMLButtonElement): { recurso: string; cantidad: number; lado: string } {

@@ -104,7 +104,6 @@ describe('la experiencia de la escuadra', () => {
     expect([1, 3, 4, 6, 9, 10].map(siguienteHabilidad)).toEqual([4, 4, 7, 7, 10, null]);
     expect(sinEtiquetas(htmlExperienciaEscuadra({ nivel: 5, experiencia: 220 }))).toBe('nivel 5 35/150 · habilidad en el 7');
     expect(sinEtiquetas(htmlExperienciaEscuadra({ nivel: 10, experiencia: 1400 }))).toBe('nivel 10 (el tope)');
-    expect(htmlExperienciaEscuadra({ nivel: 3, experiencia: 0, prestada: { campamentoId: 'c' } })).toContain('no gana experiencia');
   });
 });
 

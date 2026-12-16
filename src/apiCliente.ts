@@ -1002,7 +1002,7 @@ export function tropasReclutables(alCargar?: () => void): TropaReclutable[] | nu
   return balance(alCargar)?.catalogos?.TROPAS_RECLUTABLES ?? null;
 }
 
-/** Los hombres de una escuadra completa de esa tropa (`unidadesPorDefecto`), que es también lo que presta un campamento; `undefined` mientras no llegue el balance. */
+/** Los hombres de una escuadra completa de esa tropa (`unidadesPorDefecto`); `undefined` mientras no llegue el balance. */
 export function unidadesDeTropa(tropaId: string, alCargar?: () => void): number | undefined {
   return balance(alCargar)?.catalogos?.TROPAS_RECLUTABLES?.find((x) => x.id === tropaId)?.unidadesPorDefecto;
 }

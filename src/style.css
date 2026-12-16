@@ -5474,10 +5474,9 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .base-esc-nivel .base-esc-xp i { background: linear-gradient(90deg, #6d8fb8, #a9c6e6); }
 .base-formacion { display: inline-flex; align-items: center; gap: 5px; color: var(--pergamino); min-width: 0; }
 .base-escuadra-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.base-reponer .recl-costes, .base-reponer-prestadas { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
+.base-reponer .recl-costes { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
 .base-reponer .obra-coste { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: 2px; background: rgba(20, 14, 8, 0.78); color: var(--pergamino); font-size: 12px; }
 .base-reponer .obra-coste.falta { color: #ff8a7c; box-shadow: inset 0 0 0 1px rgba(226, 103, 90, 0.7); }
-.base-reponer-prestadas { align-self: flex-start; }
 .base-bienes { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .base-bienes-carga { display: flex; flex-direction: column; gap: 10px; }
 .base-viveres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--bronce-osc); border-radius: 3px; }
@@ -5571,7 +5570,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
   .base-esc-pie .base-escuadra-acciones { margin-left: 0; justify-content: flex-start; }
   .base-hazanas { grid-template-columns: 1fr 1fr; }
 }
-.btn-primary.base-reponer, .btn-primary.base-reponer-prestadas { width: auto; margin: 0; padding: 5px 12px; font-size: 0.85rem; display: inline-flex; align-items: center; }
+.btn-primary.base-reponer { width: auto; margin: 0; padding: 5px 12px; font-size: 0.85rem; display: inline-flex; align-items: center; }
 .base-lateral .faccion-lateral-pie { margin-top: 14px; }
 .base-viveres .form-input { padding: 4px 8px; }
 .base-viveres > span { flex-basis: 100%; }
@@ -6143,8 +6142,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .mp-fila .form-input.mp-cantidad { width: 100%; padding: 5px 6px; text-align: right; }
 .mp-fila .btn-primary.mp-tomar { width: auto; padding: 6px 12px; font-size: 0.78rem; }
 .mp-motivo { grid-column: 1 / -1; font-size: 0.7rem; color: var(--text-secondary); }
-/* Campamento → Tropa: «Reponer las prestadas» en la cabecera, pequeño, a la derecha */
-.camp-reponer-prestadas { width: auto; flex: none; margin-left: auto; padding: 4px 12px; font-size: 0.8rem; }
 
 /* La ventana «Almacén» de la puerta (0.222.0, Víctor 2026-11-19): centrada en escritorio, a pantalla completa en móvil. A la izquierda el almacén
    del sitio y a la derecha el carro; cada ficha, con su icono a la izquierda, pasa 10 al otro lado; «Confirmar» al final. */
@@ -6444,9 +6441,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .tropa-nombre.r-epica { color: #cba6ee; }
 .tropa-nombre.r-legendaria { color: #efbb6a; }
 span.tropa-cuadro { display: inline-grid; place-items: center; flex: none; background: #4a463d; }
-/* La escuadra prestada por un campamento: una cinta de pátina cruzada en la esquina de abajo del cuadro (Víctor, 2026-12-14). */
-span.tropa-cuadro.prestada { position: relative; overflow: hidden; }
-.tropa-cinta { position: absolute; bottom: 20%; right: -24%; width: 130%; transform: rotate(-40deg); transform-origin: center; text-align: center; font-weight: 700; line-height: 1.45; font-family: 'Inter', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #e8f6f1; background: #2f5a52; border-block: 1px solid #9fd4c4; pointer-events: auto; }
 /* Las flechas ▲▼ del orden de combate (Base y «Lo que llevas»). */
 .tropa-orden { display: flex; gap: 2px; }
 .tropa-orden button { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); color: var(--oro); border-radius: 2px; cursor: pointer; font-size: 0.62rem; line-height: 1; padding: 3px 5px; }
