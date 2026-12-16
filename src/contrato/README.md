@@ -8,8 +8,9 @@ TypeScript viejo). No sabe nada de la interfaz.
 | `gen/` | Tipos generados con `buf generate` desde `proto/` del motor. **No se editan**: `npm run contrato` los regenera. |
 | `REVISION` | El commit del motor con el que se generó `gen/` (una versión del contrato es un commit de `main` del motor). |
 | `acceso.ts` | `POST /v1/registro`, `POST /v1/sesiones` (token) y la descarga del artefacto de mundo (`GET /v1/mundo/<hash>`). |
-| `sesion.ts` | El WebSocket: `Hola`/`Bienvenida`, zstd, secuencia sin huecos, `ordenar()` con respuesta causal, `pedirCronica()`, `cambiarVista()`, reloj sincronizado (`ahoraMundo()`) y reconexión con reanudación por versión. |
+| `sesion.ts` | El WebSocket: `Hola`/`Bienvenida`, zstd, secuencia sin huecos, `ordenar()` con respuesta causal, `pedirCronica()`, `cambiarVista()`, reloj sincronizado (`ahoraMundo()`) y reconexión con reanudación por versión. El chat (fuera de las órdenes y de las versiones): `hablar()`, `pedirFicha()` y `alChat()` (`dicho`, `rechazo`, `amigos`). |
 | `almacen.ts` | Lo que el cliente guarda por ámbito (`HEROE:heroe-3`, `VISTA:f-1`...). Puerto de `crates/contrato/src/almacen.rs`. |
+| `social.ts` | Lo social del héroe propio leído del almacén (`leerSocial`): grupo con sus miembros y solicitudes, invitaciones, amigos, solicitudes de amistad y bloqueados. Solo lectura. |
 | `plaza.ts`, `niebla.ts` | El cambio parcial de la plaza (máscara de campos) y la niebla parcial (tramos de bytes). |
 
 ## Regenerar el contrato

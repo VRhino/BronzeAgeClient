@@ -3,6 +3,10 @@
 Documento de referencia de este cliente. El backend escucha bajo el prefijo `/v1`. Última revisión:
 **2026-09-26**, contra `BronzeAgeFase0@8091638` (rama `ritmo-crecimiento`: subida de nivel manual, obras en horas, asedio como orden y Batalla de Unity).
 
+> **Nota 2026-12-16:** este documento describe el REST del backend TypeScript. Desde la fase 7 el cliente habla con el motor en Rust por la sesión del
+> contrato 05 (`src/contrato/README.md`), y `apiCliente.ts` traduce a ella. Lo nuevo del chat y lo social, que **no existe en el REST**, está al final
+> en «Chat y lo social por la sesión del contrato» (contrato 0.76.0, revisión `638268a`, la de `src/contrato/REVISION`).
+
 Para el porqué de cada hueco y el orden en que conviene cerrarlos, ver
 [`Analisis_Brecha_Backend.md`](Analisis_Brecha_Backend.md); el catálogo de comandos, en
 [`COMANDOS.md`](COMANDOS.md).
@@ -423,6 +427,43 @@ El mensaje se obtiene de `{ "error": "..." }` cuando el backend lo devuelve. Los
 
 Ante un `401` de una petición autenticada, el wrapper intenta volver a autenticarse automáticamente usando el
 último usuario conocido. Si la reautenticación funciona, repite la petición original una vez.
+
+## Chat y lo social por la sesión del contrato
+
+Contrato 0.76.0 del motor, revisión `638268a` (`src/contrato/REVISION`; antes `cae7afa5`). Diseño y reglas: `Docs/Mechanics/Grupos_Y_Chat.md` del motor. Las 12 órdenes
+de grupo y amistad (258-269) están en [`COMANDOS.md`](COMANDOS.md); aquí, lo que no son órdenes ni REST.
+
+**Estado, por el `Heroe` propio y la entidad `Grupo`** (leído por `leerSocial` en `src/contrato/social.ts`, sin red ni pantalla):
+
+- `Heroe` 55 `grupo_id`, 56 `invitaciones_grupo` (`InvitacionGrupo { grupo_id, de_heroe_id, de_nombre, vence_en_ms }`), 57 `amigos`, 58 `solicitudes_amistad_recibidas`,
+  59 `solicitudes_amistad_enviadas` y 60 `bloqueados` (ids de héroe; el nombre sale de `almacen.nombresHeroes`). Solo en el héroe propio.
+- `TipoEntidad.GRUPO` = 37, cuerpo `grupo` (`almacen.ts`): `Grupo { id, version, jefe_id, miembros, solicitudes }`, en el ámbito `HEROE` de cada miembro, con los miembros
+  en orden de entrada (`MiembroGrupo`: `heroe_id`, `nombre`, `nivel`, `faccion_nombre?`, `plaza_id?` si está dentro de una plaza, `batalla_id?` si combate; sin ninguno, en el mapa)
+  y las `solicitudes` (`SolicitudGrupo`) solo en el del `jefe_id`. La interfaz llama «líder» al `jefe`.
+
+**Chat, fuera del estado** (la centralita del servidor no guarda nada: sin versiones, sin reanudación; lo perdido en una reconexión se pierde):
+
+| Mensaje | Dirección | Contenido |
+|---|---|---|
+| `Hablar` (`MensajeDeCliente` 7) | subida | `canal` (`CanalChat`), `destino_heroe_id` (solo `CANAL_PRIVADO`), `texto`. No es una orden: no gasta el tope de órdenes ni espera respuesta |
+| `PedirFicha` (8) | subida | `heroe_id`; la tarjeta de un héroe conectado |
+| `Dicho` (`MensajeDeServidor` 13) | bajada | `canal`, `autor_heroe_id`, `autor_nombre`, `texto`, `hora_ms` (hora de pared del servidor), `destino_heroe_id` (eco del privado) |
+| `ChatRechazado` (14) | bajada | `codigo`, `mensaje` |
+| `FichaDeHeroe` (15) | bajada | `heroe_id`, `nombre`, `nivel`, `faccion_nombre` (vacío sin Facción) |
+| `AmigosConectados` (16) | bajada | `conectados`, `desconectados`: al entrar la lista entera; luego, los cambios |
+
+Canales (`CanalChat`): `CANAL_REGION`, `CANAL_PLAZA`, `CANAL_FACCION`, `CANAL_GRUPO`, `CANAL_PRIVADO`, `CANAL_BATALLA`, `CANAL_BANDO`. Límites del servidor: una línea de hasta 200
+caracteres; un mensaje cada 2 s con ráfaga de 5 por héroe y, aparte, la región con uno cada 5 s. Rechazos de `ChatRechazado`: `chat.sin_canal`, `chat.texto_invalido`,
+`chat.demasiado_largo`, `chat.no_conectado` (también si hay un bloqueo, con el mismo texto) y `chat.demasiado_rapido`; un rechazo por canal, texto o destino no gasta ficha.
+Con un bloqueo en cualquier sentido el servidor no reparte el mensaje.
+
+**En el cliente** (`src/contrato/sesion.ts` y `src/apiCliente.ts`):
+
+- `Sesion.hablar(canal, texto, destinoHeroeId?)` → `false` si la sesión no está abierta; `Sesion.pedirFicha(heroeId)` → `Promise<FichaDeHeroe>`, que se rechaza a los 4 s si no llega
+  la ficha (el héroe no está conectado: el servidor contesta con `ChatRechazado`, que sale por `alChat`); `Sesion.alChat(f)` entrega un `EventoChat`: `dicho`, `rechazo` o `amigos`.
+- `alChatTiempoReal(f)` suscribe al chat (devuelve cómo dejar de oír), `hablarEnChat(canal, texto, destinoHeroeId?)`, `pedirFichaDeHeroe(heroeId)`, `datosSociales()` (el `Social` del héroe, o
+  `null` sin sesión o sin héroe) y `amigosEnElMundo()` (ids de los amigos conectados; se vacía al abrir otra sesión y se rellena con el primer `AmigosConectados`).
+- Pantallas: `ui/chat.ts` y `ui/compania.ts` (ver `Diseno_Interfaz.md` §5).
 
 ## Fuentes del contrato
 

@@ -2,7 +2,9 @@
 import type { MapaGenerado } from './terreno';
 import { anularSesion, entrar, ErrorDeAcceso, registrar } from './contrato/acceso';
 import { explicarError } from './ui/erroresServidor';
-import { ErrorDeSesion, Sesion } from './contrato/sesion';
+import { ErrorDeSesion, Sesion, type EventoChat } from './contrato/sesion';
+import { leerSocial, type Social } from './contrato/social';
+import type { CanalChat, FichaDeHeroe } from './contrato/gen/bronzeage/v1/session_pb';
 import { Resultado, TipoCliente } from './contrato/gen/bronzeage/v1/session_pb';
 import { TipoEntidad } from './contrato/gen/bronzeage/v1/common_pb';
 import { EstadoBatalla, type Batalla } from './contrato/gen/bronzeage/v1/battle_pb';
@@ -263,12 +265,31 @@ export async function servidorDisponible(): Promise<boolean> {
   }
 }
 
+/** El chat y lo social (Grupos_Y_Chat): lo que la centralita manda fuera del estado. `amigosConectados` se vacía al abrir otra sesión: al entrar llega la lista entera. */
+const oyentesChat = new Set<(e: EventoChat) => void>();
+const amigosConectados = new Set<string>();
+export function alChatTiempoReal(f: (e: EventoChat) => void): () => void {
+  oyentesChat.add(f);
+  return () => { oyentesChat.delete(f); };
+}
+/** Los amigos que están en el mundo ahora (ids de héroe). */
+export const amigosEnElMundo = (): ReadonlySet<string> => amigosConectados;
+/** Habla en un canal. `false` si no hay sesión abierta. Un rechazo (`chat.*`) llega por `alChatTiempoReal`. */
+export const hablarEnChat = (canal: CanalChat, texto: string, destinoHeroeId = ''): boolean => sesion?.hablar(canal, texto, destinoHeroeId) ?? false;
+export const pedirFichaDeHeroe = (heroeId: string): Promise<FichaDeHeroe> => (sesion ? sesion.pedirFicha(heroeId) : Promise.reject(new Error('sin sesión')));
+/** Grupo, amigos, bloqueados e invitaciones del héroe propio; `null` sin sesión o sin héroe. */
+export function datosSociales(): Social | null {
+  const id = sesion?.bienvenida?.heroeId;
+  return sesion && id ? leerSocial(sesion.almacen, id, sesion.ahoraMundo()) : null;
+}
+
 async function sesionAbierta(): Promise<Sesion> {
   if (sesion && sesion.estado !== 'cerrada') return sesion;
   if (abriendo) return abriendo;
   if (reemplazada) throw new ApiError(409, 'La partida está abierta en otra pestaña.');
   if (reiniciando) throw new ApiError(503, 'El servidor se está actualizando.');
   if (!sesionIdMemoria && !cargarSesionLocal()) throw new ApiError(401, 'No hay ninguna sesión activa. Inicie sesión primero.');
+  amigosConectados.clear();
   const s = new Sesion({ url: URL_WS, token: sesionIdMemoria!, versionCliente: VERSION_CLIENTE, mundoHash: mapaCargado?.hash });
   s.alCambiar(() => {
     avisarTick();
@@ -283,6 +304,13 @@ async function sesionAbierta(): Promise<Sesion> {
     guardarEvento(evento);
     oyenteDeEventos?.(evento);
     if (e.codigo === 'cronica.entrada') { const x = entradaDeCronica(e); for (const cb of oyentesCronica) cb(x); }
+  });
+  s.alChat((e) => {
+    if (e.tipo === 'amigos') {
+      for (const id of e.desconectados) amigosConectados.delete(id);
+      for (const id of e.conectados) amigosConectados.add(id);
+    }
+    for (const f of oyentesChat) f(e);
   });
   s.alEstado((estado, error) => {
     if (estado === 'cerrada' && error?.codigo === 'token_invalido') cerrarSesion();

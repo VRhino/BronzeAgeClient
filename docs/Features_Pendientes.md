@@ -22,7 +22,7 @@ Lo que le falta al cliente‑jugador, **contrastado con el backend** (`BronzeAge
 ## 1. Hecho
 
 - **Sesión:** login solo con la cuenta y pantalla de partidas (tu héroe, Facción con emblema y nivel; «Cambiar de partida»).
-- **Héroe y mundo:** barra del jugador (Héroe, Escuadras, Carro, Facción, Misiones, Avisos; la Tecnología, como pestaña de la Facción desde 0.123.0), panel Héroe, tiempo real por WebSocket con sondeo de apoyo, presencia, avisos por eventos, panel del Carro, víveres, repintado mínimo (`ui/repintado.ts`) y mapa de errores (`ui/erroresServidor.ts`). **La vista del mapa persiste** (zoom, pan, panel y selección, por partida).
+- **Héroe y mundo:** barra del jugador (Base —Héroe, Escuadras y Carro, una sola ventana desde 0.161.0—, Facción, Misiones, Compañía, Avisos y Mapa; la Tecnología, como pestaña de la Facción desde 0.123.0), panel Héroe, tiempo real por WebSocket con sondeo de apoyo, presencia, avisos por eventos, panel del Carro, víveres, repintado mínimo (`ui/repintado.ts`) y mapa de errores (`ui/erroresServidor.ts`). **La vista del mapa persiste** (zoom, pan, panel y selección, por partida).
 - **Salir al mundo** (tropa y carga; como ejército) y **ejércitos** completos: formar, unirse, preparación, sin destino fijo, entrar entero a campamento o plaza. **Salir de una plaza donde no resides** (`salirDeAsentamiento`).
 - **Mapa:** fichas de plaza (con **mercado de la plaza: tomar una orden ajena**), campamentos, alijos, ejércitos propios y **columnas y caravanas ajenas** (inspeccionar, perseguir, atacar/interceptar, dejar de perseguir, plantar cara a quien te persigue, fichas públicas de héroes ajenos).
 - **Plaza por edificio:**
@@ -34,6 +34,7 @@ Lo que le falta al cliente‑jugador, **contrastado con el backend** (`BronzeAge
 - **Facción:** crear, unirse, solicitar ingreso, cargos locales, anexión, fusión, admisión de otras Facciones, **traspaso del trono, Embajador, dejar la Facción y toda la diplomacia** (alianza, vasallaje con tributo, guerra, paz, romper, rebelión).
 - **Interfaz limpia (0.27.0):** texto explicativo tras un botón «ⓘ» en plaza, mapa, ejércitos, campamento y paneles del jugador; paneles laterales más anchos con tres columnas en plaza y campamento; Mercado con una sola pestaña Caravanas (escolta y aparcadas dentro de cada caravana); emblema de la ciudad en los trueques; sigilo completo de la Facción en el mapa.
 - **Tecnología y Aedas:** era y logros, adoptar, comprar a un Aeda, épicas.
+- **Grupos, amigos y chat (0.270.0, contrato 0.76.0):** las 12 órdenes de grupo y amistad, la ventana «Compañía» (Grupo, Amigos, Bloqueados) con su insignia en la barra, la tira del grupo, los avisos de invitación y el chat por canales con menú de nombre y tarjeta (`Diseno_Interfaz.md` §5, `COMANDOS.md`).
 
 ## 2. Pendiente — cliente
 
@@ -61,6 +62,7 @@ Todo lo de 0.26.0 se probó con **proyección fabricada** (el servidor rechaza l
 - **Campamento:** pagar con el carro, reponer con bajas, que la escuadra nueva se una a la columna, precio con reputación o sin asentamientos. *(Verificado en vivo: reclutar honderos y escaramuzadores, rechazos por tecnología y por falta de oro.)*
 - **Facción:** rebelión con trueques reales, guerra arrastrada por vasallaje con terceros, sucesión del trono con más de dos ciudadanos, un rechazo de dominio en estos paneles. *(Verificado en vivo con dos cuentas: alianza, guerra, paz, vasallaje, rebelión, Embajador, trono, dejar la Facción.)*
 - **Tecnología:** adoptar, comprar, empezar y abandonar con éxito; botones apagados por cargo.
+- **Compañía y chat (0.270.0):** la lógica va con pruebas (`pruebas/chatLogica.test.ts`, `pruebas/compania.test.ts`, `pruebas/social.test.ts`); falta verlo contra el motor con dos cuentas reales: invitar y aceptar, expulsar y pasar el mando, un privado, un bloqueo y los amigos conectados.
 
 - **Tanda 3 (0.28.0):** con dos cuentas en vivo se probó la diplomacia (propuesta, aceptación, rechazo, retirada y caducidad) y reclutar en campamento con precio real; con proyección fabricada, la barra de materiales, la tecnología con catálogo, los informes de inspección, el almacén a la puerta y los avisos agrupados con eventos simulados. Falta ver con estado real: eventos reales de intel y combate en los avisos, un `inspeccionar` real, la vista de un miembro que no es Rey en diplomacia y los comandos de caravana y de reclutar en plaza.
 - **Interfaz (0.27.0):** el ancho real de las columnas nuevas se vio solo en capturas de Chrome propio a cuatro tamaños (el panel integrado del navegador está oculto); la ficha de edificio por clic en el lienzo; las filas de tropas y el formulario de Mirada e Informe de la Taberna en pantalla; Muralla con botones apagados y la vista `#/legacy`; Anexión y Fusión con propuestas; la ayuda de elegir o crear Facción. Y los comandos de Mercado (escolta, aparcadas) con estado real.

@@ -8,6 +8,8 @@ import {
   alServidorReiniciando,
   servidorDisponible,
   alBatallaAsignada,
+  amigosEnElMundo,
+  datosSociales,
   retomarSesion,
   cargarSesionLocal,
   cerrarSesion,
@@ -124,6 +126,8 @@ import { cablearFundacionDePlaza, fundacionLista, htmlFundacionDePlaza } from '.
 import { cablearPoblacion, htmlPoblacion } from './ui/pestanaPoblacion';
 import { htmlCabeceraNivel, PESTANAS_NIVEL } from './ui/ventanaNivel';
 import { cablearCronica, htmlCronica, reiniciarCronica, soltarCronica } from './ui/cronica';
+import { actualizarCapaSocial, quitarCapaSocial, susurrarAAmigo } from './ui/capaSocial';
+import { cablearCompania, htmlCompania, pendientesDeCompania, type PestanaCompania } from './ui/compania';
 import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, historialDeAvisos, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
 import { htmlInforme, textoDeBotin, type InformeDeCombate } from './ui/informeCombate';
 import { cablearAvisos, htmlAvisos } from './ui/panelAvisos';
@@ -1808,6 +1812,8 @@ function cablearMenuEsquina(contenedor: HTMLElement): void {
 
 /** El menú del jugador abierto (la barra es la misma en el mapa, el campamento y el asentamiento). Se cierra al cambiar de pantalla. */
 let panelJugador: PanelJugador | null = null;
+/** La pestaña abierta de la ventana Compañía (grupo, amigos, bloqueados). */
+let pestanaCompania: PestanaCompania = 'grupo';
 /** La pestaña abierta de la pantalla de Facción; se recuerda al cerrarla y volverla a abrir. */
 let pestanaFaccion: PestanaFaccion = 'miembros';
 /** ¿Está abierto el mapa «desde dentro» (botón Mapa de la barra) sobre el campamento o el asentamiento? */
@@ -1831,6 +1837,7 @@ function renderPanelJugador(forzar = false): void {
   const barra = document.querySelector<HTMLElement>('.jugador-barra');
   const panel = document.querySelector<HTMLElement>('.jugador-panel');
   if (!barra || !panel || !proyeccion) return;
+  actualizarCapaSocial(proyeccion, { ejecutar: ejecutarYRefrescar, escapar: escaparHtml });
   barra.querySelectorAll<HTMLButtonElement>('[data-panel-jugador]').forEach((boton) => {
     boton.classList.toggle('activo', boton.dataset.panelJugador === panelJugador);
   });
@@ -1847,6 +1854,16 @@ function renderPanelJugador(forzar = false): void {
   if (panelJugador === 'cronica') {
     // La crónica del mundo (`ui/cronica.ts`): se pide al abrirla y lo nuevo llega en vivo.
     pintar(panel, htmlCronica(proyeccion, escaparHtml), () => cablearCronica(panel, () => { if (panelJugador === 'cronica') renderPanelJugador(true); }), 'cronica');
+    return;
+  }
+  if (panelJugador === 'compania') {
+    // La ventana Compañía (`ui/compania.ts`): el grupo, los amigos y los bloqueados.
+    const social = datosSociales();
+    if (!social) return;
+    pintar(panel, htmlCompania(social, { pestana: pestanaCompania, yoId: proyeccion.heroeId, conectados: amigosEnElMundo(), nombreDePlaza: (id) => proyeccion.asentamientos.find((a) => a.id === id)?.nombre ?? 'una plaza' }, escaparHtml), () => cablearCompania(panel, {
+      ejecutar: ejecutarYRefrescar, susurrar: (nombre) => { panelJugador = null; renderPanelJugador(true); susurrarAAmigo(nombre); },
+      cambiarPestana: (x) => { pestanaCompania = x; renderPanelJugador(true); }, repintar: () => renderPanelJugador(true), cerrar: () => { panelJugador = null; renderPanelJugador(true); },
+    }), `compania-${pestanaCompania}`);
     return;
   }
   if (panelJugador === 'avisos') {
@@ -1969,7 +1986,14 @@ function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
     misiones.hidden = n === 0;
     misiones.textContent = String(n);
   }
-  const badge = barra.querySelector<HTMLElement>('.jugador-badge:not(.misiones-badge)');
+  const pendientes = barra.querySelector<HTMLElement>('.compania-badge');
+  const social = datosSociales();
+  if (pendientes) {
+    const n = social ? pendientesDeCompania(social) : 0;
+    pendientes.hidden = n === 0;
+    pendientes.textContent = String(n);
+  }
+  const badge = barra.querySelector<HTMLElement>('.jugador-badge:not(.misiones-badge):not(.compania-badge)');
   if (badge) {
     const n = avisosNoLeidos();
     badge.hidden = n === 0;
@@ -3820,6 +3844,7 @@ async function cerrarSesionYVolverALogin(mensaje?: string): Promise<void> {
   cerrarSesion(mensaje === undefined);
   reiniciarAvisos();
   reiniciarCronica();
+  quitarCapaSocial();
   estadoCliente.usuarioActivo = '';
   estadoCliente.proyeccionUltima = null;
   estadoCliente.sinHeroe = false;
