@@ -46,6 +46,11 @@ export function susurrarAAmigo(nombre: string): void {
 }
 
 /** Quita lo social de la pantalla y olvida el historial del chat (al cerrar sesión o si cambia el héroe). */
+/** Al entrar en una batalla o salir de ella: el mundo está desmontado y nadie repinta, así que el chat cambia aquí de canales (batalla y bando). */
+export function cambiarLugarDelChat(): void {
+  chat?.actualizar();
+}
+
 export function quitarCapaSocial(): void {
   chat?.destruir();
   chat = null;

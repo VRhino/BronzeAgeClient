@@ -80,6 +80,8 @@ export interface Opciones {
   nombreFaccion?: (id: string | null) => string;
   /** Los gizmos (F11): solo en la mesa de pruebas, nunca en la partida (Víctor, 2026-12-16). */
   gizmos?: boolean;
+  /** Cuando llega el campo y se ha pintado: ya se puede quitar la pantalla de carga. */
+  alListo?: () => void;
 }
 
 /** Abre la batalla a pantalla completa dentro de `caja`. Devuelve con qué cerrarla. */
@@ -312,6 +314,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       info = m.campo;
       paso = m.campo;
       if (primera) proponerElDespliegue(m.campo);
+      if (primera && op.alListo) requestAnimationFrame(() => requestAnimationFrame(op.alListo!));
       const p = m.campo.spawns[m.campo.lado];
       marcoDespliegue.geometry.dispose();
       marcoDespliegue.geometry = marcoSobreElCampo(campo, m.campo.despliegue, 1.5);

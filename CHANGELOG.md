@@ -15,6 +15,23 @@ Sobre el contrato del motor 638268a (nucleo 0.118.0, contrato 0.76.0, BAN90: pid
 (`Dicho`, `ChatRechazado`, `FichaDeHeroe`, `AmigosConectados`, fuera del estado); `contrato/social.ts` lee del `HEROE` el grupo, los amigos y las
 invitaciones; `ui/capaSocial.ts` monta encima de cualquier pantalla el chat (`ui/chat.ts`, `ui/chatLogica.ts`), la tira del grupo y los avisos, y
 `ui/compania.ts` es la ventana del panel del jugador. El historial del chat (100 por canal) va en `localStorage` por héroe y se borra al cerrar sesión.
+En batalla el mundo está desmontado (0.269.17): `abrirLaBatalla` llama a `cambiarLugarDelChat` al entrar y al salir para pasar a los canales
+de batalla y bando y volver; la regla de style.css deja ver el chat junto a la pantalla de carga.
+
+## [0.269.17] — 2026-12-16 · Batallas: una pantalla aparte, con pantalla de carga
+
+Novedades:
+- Al entrar en una batalla sale una pantalla de carga con un consejo, en vez de quedarse en negro mientras se prepara el campo.
+- Mientras dura la batalla, el mundo se cierra del todo para que la batalla vaya más suelta; al salir vuelve con su pantalla de carga.
+
+`abrirLaBatalla` (main.ts) desmonta la pantalla del mundo (`desmontarPantalla`, lo de antes de `montar`: 3D, bucle de dibujo, sondeo de 3 s) y
+marca `enBatalla`: mientras, `enrutar` no monta nada y los avisos del servidor no piden la proyección. Al salir, `enrutar` monta la pantalla que
+toque con su carga y se pide la proyección. La carga de entrada se cierra con `Opciones.alListo` de `vista.ts` (primer campo pintado). La regla
+de style.css que oculta el body en batalla deja ver `.pantalla-carga`.
+
+De paso: `MarcasEnSuelo.destruir` (mundo3d/marcas.ts) lanzaba al vaciar su grupo de selección (un grupo sin geometría) y cortaba el resto de
+`VistaMundo3D.destruir`: el terreno, el paisaje, los árboles, la niebla y el cielo del mundo no se liberaban al salir de él (a la plaza, al
+campamento o, ahora, a la batalla). Prueba en `mundo3d.test.ts`.
 
 ## [0.269.16] — 2026-12-16 · Batallas: fuera las ayudas de pruebas
 

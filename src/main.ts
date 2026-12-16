@@ -126,7 +126,7 @@ import { cablearFundacionDePlaza, fundacionLista, htmlFundacionDePlaza } from '.
 import { cablearPoblacion, htmlPoblacion } from './ui/pestanaPoblacion';
 import { htmlCabeceraNivel, PESTANAS_NIVEL } from './ui/ventanaNivel';
 import { cablearCronica, htmlCronica, reiniciarCronica, soltarCronica } from './ui/cronica';
-import { actualizarCapaSocial, quitarCapaSocial, susurrarAAmigo } from './ui/capaSocial';
+import { actualizarCapaSocial, cambiarLugarDelChat, quitarCapaSocial, susurrarAAmigo } from './ui/capaSocial';
 import { cablearCompania, htmlCompania, pendientesDeCompania, type PestanaCompania } from './ui/compania';
 import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, historialDeAvisos, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
 import { htmlInforme, textoDeBotin, type InformeDeCombate } from './ui/informeCombate';
@@ -3706,10 +3706,7 @@ function ajustarOrientacion(pantalla: Pantalla): void {
   } catch { /* sin API de orientación: nada que hacer */ }
 }
 
-function montar(pantalla: Pantalla): void {
-  asegurarAvisoHorizontal();
-  ajustarOrientacion(pantalla);
-  document.body.classList.toggle('en-juego', pantalla !== 'login' && pantalla !== 'partidas');
+function desmontarPantalla(): void {
   // Que un fallo al desmontar la pantalla anterior no impida montar la nueva (al entrar, eso devolvía al login).
   try { limpiarPantalla?.(); } catch (e) { console.error(e); }
   limpiarPantalla = null;
@@ -3719,6 +3716,13 @@ function montar(pantalla: Pantalla): void {
   eleccionEnMapa = null;
   controlVistaMapa?.destruir();
   controlVistaMapa = null;
+}
+
+function montar(pantalla: Pantalla): void {
+  asegurarAvisoHorizontal();
+  ajustarOrientacion(pantalla);
+  document.body.classList.toggle('en-juego', pantalla !== 'login' && pantalla !== 'partidas');
+  desmontarPantalla();
   switch (pantalla) {
     case 'login': renderVistaLogin(); break;
     case 'partidas': montarPantallaPartidas(); break;
@@ -3817,6 +3821,8 @@ async function vistaLista(): Promise<void> {
 }
 
 function enrutar(): void {
+  // en batalla el mundo está desmontado y no se vuelve a montar hasta salir de ella
+  if (enBatalla) return;
   const destino = pantallaActual();
   if (destino !== pantallaMontada) {
     ventanaSalidaAbierta = false;
@@ -3866,6 +3872,7 @@ function canalesDe(p: ProyeccionJugador): string[] {
  * eventos llegan en ráfagas (un tick narra varios), así que se agrupan en un solo refresco. */
 let refrescoPorEvento: ReturnType<typeof setTimeout> | undefined;
 function alEventoDelServidor(): void {
+  if (enBatalla) return; // en batalla no se pide nada del mundo; al salir se pide todo
   // Un refresco a los 250 ms del primer cambio, y los que lleguen mientras tanto entran en él. Antes cada cambio volvía a esperar 250 ms: con
   // muchos héroes en marcha los cambios llegan seguidos y el refresco se iba retrasando sin llegar nunca.
   if (refrescoPorEvento !== undefined) return;
@@ -3929,18 +3936,33 @@ function avisoDeBatalla(b: Batalla, texto: string, boton: string, segundos = 0):
   }, 1000);
 }
 
-/** La batalla del héroe, a pantalla completa encima del mapa, que no se cierra hasta que acaba: mientras, el mundo no enseña nada encima (style.css). El servidor de batallas
- * es `VITE_BATALLAS` o, sin ella, el mismo host en el 8790. */
+/** En batalla: el mundo está desmontado (Víctor, 2026-12-16) y no se vuelve a montar hasta salir de ella. */
+let enBatalla = false;
+
+/** La batalla del héroe, en una pantalla aparte que no se cierra hasta que acaba: al entrar se desmonta el mundo (su 3D, su bucle de dibujo y su
+ * sondeo) para dejarle a la batalla la memoria y la tarjeta gráfica, con pantalla de carga hasta que llega el campo; al salir se vuelve a montar
+ * con la suya. Lo que quede del mundo en la página no se ve (style.css). El servidor de batallas es `VITE_BATALLAS` o, sin ella, el mismo host en
+ * el 8790. */
 // shortcut: un solo servidor de batallas para todas, no la instancia de la asignación; con Render (fase 4), la de `asignacionPropia.instancia`
 function abrirLaBatalla(b: Batalla): void {
-  if (document.querySelector('#batalla') || !b.ticket) return;
+  if (enBatalla || !b.ticket) return;
+  enBatalla = true;
+  abrirCarga(null, 'Entrando en la batalla');
+  desmontarPantalla();
+  app.innerHTML = '';
+  pantallaMontada = null;
   document.body.insertAdjacentHTML('beforeend', '<div id="batalla" style="position:fixed;inset:0;z-index:900;background:#000"></div>');
   const caja = document.querySelector('#batalla') as HTMLElement;
+  cambiarLugarDelChat();
   void import('./batalla/vista').then(({ abrirBatalla }) => abrirBatalla(caja, {
     url: import.meta.env.VITE_BATALLAS ?? `ws://${location.hostname}:8790`, battleId: b.id, token: b.asignacionPropia!.token, ticket: b.ticket!,
     nombreFaccion: (id) => (id && estadoCliente.proyeccionUltima?.facciones.find((f) => f.id === id)?.nombre) || '',
+    alListo: cerrarCarga,
     alSalir: () => {
       caja.remove();
+      enBatalla = false;
+      cambiarLugarDelChat();
+      enrutar(); // el mundo se vuelve a montar ya, con su pantalla de carga, con lo último que se sabía
       void refrescarDatosJuego().catch(() => {});
     },
   }));

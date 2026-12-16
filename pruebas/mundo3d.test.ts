@@ -546,3 +546,10 @@ describe('los carteles sobre columnas, ejércitos y caravanas', () => {
     expect(de('caravana:sin')).toBeUndefined();
   });
 });
+
+test('las marcas del suelo se destruyen sin lanzar, también con marcas pintadas (antes cortaba el resto de VistaMundo3D.destruir)', async () => {
+  const { MarcasEnSuelo } = await import('../src/mundo3d/marcas');
+  const m = new MarcasEnSuelo({ alturaU: () => 0, firma: () => 0, version: 0 });
+  m.actualizar({ columnas: [{ id: 'c', posicion: { x: 0, y: 0 }, formacion: true, color: '#ff0000' }], miradas: [], seleccion: { posicion: { x: 0, y: 0 }, radio: 2 } } as never, 0);
+  expect(() => m.destruir()).not.toThrow();
+});

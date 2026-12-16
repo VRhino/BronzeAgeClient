@@ -6643,8 +6643,9 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
 .ord-camp.rec { grid-template-columns: 30px 1fr auto auto; }
 
 /* En batalla (`#batalla`, a pantalla completa) no se ve nada del mundo encima: avisos, cargas ni paneles (Víctor, 2026-12-14). Solo el aviso de
-   sesión reemplazada (otra pestaña con la misma cuenta), el panel de rendimiento (F10) y el chat, con sus canales de batalla y bando. */
-body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin), .chat-raiz) { visibility: hidden; }
+   sesión reemplazada (otra pestaña con la misma cuenta), el panel de rendimiento (F10), la pantalla de carga al entrar y al salir
+   y el chat, con sus canales de batalla y bando. */
+body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin), .pantalla-carga, .chat-raiz) { visibility: hidden; }
 
 /* Materias raras: marco morado donde salen */
 .prod-ficha.raro { border-color: #8f62c0; background: linear-gradient(180deg, rgba(48, 28, 64, 0.95), rgba(20, 12, 28, 0.95)); }
