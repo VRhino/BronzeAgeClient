@@ -30,6 +30,8 @@ interface ReglasOrden {
   levantamiento?: { cancelaDesde: number; cancelaConMenosDe: number; avisoMinutos: number; calmaMinutos: number };
   /** MAQUETA: las fiestas (motor 435909fc, Orden_Publico §11). */
   fiestas?: { duracionMinutos: number; descansoMinutos: number; tipos: { id: string; plaza: number; puntos: number; costePorHabitante: Record<string, number> }[] };
+  /** La cesta por nivel de plaza (Orden_Publico §2.1): los bienes que cuenta ese nivel (se suman los de los de abajo) y su castigo. */
+  cesta?: { nivel: number; bienes: string[]; puntos: number }[];
   cadencias?: { resistencias: { tramos: { desde: number; tope: number }[] }; ocupaciones: { bajoDe: number; tope: number; liberacionMinutos: number; gravedad: number[] } };
 }
 export const reglas = (): ReglasOrden | null => bloqueDeDatos<ReglasOrden>('ORDEN_PUBLICO');

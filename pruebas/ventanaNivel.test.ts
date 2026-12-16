@@ -1,7 +1,12 @@
 // La ventana de la plaza con Subir de nivel, Fundación y Población (0.266.2): lo que pinta cada pestaña. Sin DOM.
 import { describe, expect, test, vi } from 'vitest';
-import datos from './plaza/datos.json';
+import datosPlaza from './plaza/datos.json';
 import type { Asentamiento } from '../src/tiposDominio';
+
+// Los datos de la mesa con lo que añadió el motor después: el nivel 2 pide población total y la cesta de `ORDEN_PUBLICO` (Orden_Publico §2.1).
+const datos = structuredClone(datosPlaza) as typeof datosPlaza & { documentos: Record<string, Record<string, unknown>> };
+datos.documentos.Economia_Construccion!.NIVEL_ASENTAMIENTO!.requisitos['2'] = { poblacion: 400, edificios: ['lenera'], pueblosActivos: 2 } as never;
+datos.documentos.Orden_Publico = { ORDEN_PUBLICO: { cesta: [{ nivel: 2, bienes: ['carne'], puntos: -10 }, { nivel: 3, bienes: ['pan', 'queso'], puntos: -7.5 }] } };
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
@@ -11,7 +16,7 @@ const { htmlPoblacion } = await import('../src/ui/pestanaPoblacion');
 const { htmlAscensoPlaza } = await import('../src/ui/panelCentro');
 const { htmlFundacionDePlaza, fundacionLista } = await import('../src/ui/panelFundacionDePlaza');
 const { barraBronce } = await import('../src/ui/ventanaNivel');
-for (const k of ['POBLACION', 'NIVEL_ASENTAMIENTO', 'ASCENSO_ASENTAMIENTO', 'EDIFICIO_CATALOGO', 'FUNDACION']) await new Promise<void>((listo) => { if (api.bloqueDeDatos(k, listo)) listo(); });
+for (const k of ['POBLACION', 'NIVEL_ASENTAMIENTO', 'ASCENSO_ASENTAMIENTO', 'ORDEN_PUBLICO', 'EDIFICIO_CATALOGO', 'FUNDACION']) await new Promise<void>((listo) => { if (api.bloqueDeDatos(k, listo)) listo(); });
 
 const e = (t: string): string => t;
 const viviendas = [1, 2, 3, 4].map((i) => ({ id: `v${i}`, tipo: 'vivienda', estado: 'activo' }));
@@ -71,6 +76,55 @@ describe('pestaña Subir de nivel', () => {
   test('quien no es Gobernador lo ve en el botón', () => {
     const h = htmlAscensoPlaza({ heroeId: 'h', faccionId: 'f-1', pueblos: [] } as never, plaza(), false, e);
     expect(h).toContain('solo el Gobernador');
+  });
+});
+
+describe('Subir al nivel 2 y la cesta', () => {
+  const p = { heroeId: 'h', faccionId: 'f-1', pueblos: [] } as never;
+  const sube1 = (x: Partial<Asentamiento> = {}) => htmlAscensoPlaza(p, plaza({ nivel: 1, nivelActual: 1, poblacion: { pesants: 318, artesanos: 54, nobleza: 3 }, ...x }), true, e);
+
+  test('pide la población total, con su barra y el reparto, y no una fila por clase', () => {
+    const h = sube1();
+    expect(h).toContain('Población');
+    expect(h).toContain('375 / 400');
+    expect(h).toContain('318 pesants · 54 artesanos · 3 nobles');
+    expect(h).not.toContain('>Pesants<');
+  });
+
+  test('la cesta con un bien sin cubrir: su porcentaje, el bien en rojo y la fila sin cumplir', () => {
+    const h = sube1({ cesta: { carne: 0.62 } });
+    expect(h).toContain('La gente come su cesta');
+    expect(h).toMatch(/vn-ficha falta"[^>]*>[^<]*Carne[^<]*<small>62 %/);
+    expect(h).toContain('Aún no come entero: carne');
+    expect(h).not.toContain('data-ir-orden');
+  });
+
+  test('con la cesta entera la fila se cumple, y los bienes de los niveles de abajo cuentan hasta el objetivo', () => {
+    expect(sube1({ cesta: { carne: 1 } })).toContain('La plaza come entera la cesta');
+    const h = htmlAscensoPlaza(p, plaza({ cesta: { carne: 1, pan: 1 } }), true, e);
+    expect(h).toContain('Aún no come entero: queso');
+    expect(h).toMatch(/Pan[^<]*<small>100 %/);
+  });
+
+  test('sin la cesta aún (no ha llegado) lo comprueba el servidor', () => {
+    expect(sube1()).toContain('lo comprueba el servidor');
+  });
+
+  test('el botón del orden sale solo si el factor cesta es negativo', () => {
+    const orden = (puntos: number) => ({ efectivo: 0, hacia: 0, sinTopeDeComida: 0, sinIncidentes: 0, estado: 'normalidad', factores: [{ id: 'cesta', puntos }], guarnicion: 0, guarnicionRequerida: 0, factorProduccion: 1, factorDemografico: 1 });
+    const h = sube1({ cesta: { carne: 0.5 }, ordenPublico: orden(-5) });
+    expect(h).toContain('data-ir-orden');
+    expect(h).toContain('resta <b>−5</b> de orden público');
+    expect(sube1({ cesta: { carne: 0.5 }, ordenPublico: orden(0) })).not.toContain('data-ir-orden');
+    expect(sube1({ cesta: { carne: 0.5 } })).not.toContain('data-ir-orden');
+  });
+
+  test('los edificios pedidos son cartas con su nombre y ✓ o ✗', () => {
+    const h = sube1();
+    expect(h).toContain('vn-cartas');
+    expect(h).toMatch(/vn-carta falta"[^]*?<i aria-hidden="true">✗<\/i>/);
+    const hecho = sube1({ edificios: [...viviendas, { id: 'l', tipo: 'lenera', estado: 'activo' }] as never });
+    expect(hecho).toMatch(/vn-carta hecho"[^]*?<i aria-hidden="true">✓<\/i>/);
   });
 });
 

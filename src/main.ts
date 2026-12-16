@@ -3089,6 +3089,7 @@ function cablearAccionesAsentLado(cont: HTMLElement, a: Asentamiento, cargo: 'go
     void ejecutarAccionAsent('alternarAutoConstruccion', { asentamientoId: a.id, pausada: !(ev.target as HTMLInputElement).checked });
   });
   cont.querySelector<HTMLButtonElement>('#btn-solicitar-ascenso')?.addEventListener('click', (ev) => void ejecutarAccionAsent('solicitarAscenso', { asentamientoId: a.id }, ev.currentTarget as HTMLElement));
+  cont.querySelector('[data-ir-orden]')?.addEventListener('click', () => { subDeVentana.estado = 'orden'; abrirVentanaPlaza('estado'); });
   if (!cargo) return;
   cont.querySelectorAll<HTMLButtonElement>('[data-construir]').forEach((b) => b.addEventListener('click', () => {
     // Uno apagado dice por qué no, en vez de pedirlo.
