@@ -4,7 +4,7 @@ import type { MiembroDeGrupo, Social } from '../src/contrato/social';
 import { coloresDePestanas, htmlAvisosSociales, htmlCompania, htmlTiraDelGrupo, pendientesDeCompania } from '../src/ui/compania';
 
 const e = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const miembro = (id: string, extra: Partial<MiembroDeGrupo> = {}): MiembroDeGrupo => ({ id, nombre: id.toUpperCase(), nivel: 5, faccionNombre: null, plazaId: null, batallaId: null, ...extra });
+const miembro = (id: string, extra: Partial<MiembroDeGrupo> = {}): MiembroDeGrupo => ({ id, nombre: id.toUpperCase(), nivel: 5, faccionNombre: null, plazaId: null, batallaId: null, mercenarios: [], ...extra });
 const vacio: Social = { grupo: null, invitaciones: [], amigos: [], solicitudesRecibidas: [], solicitudesEnviadas: [], bloqueados: [] };
 const conGrupo = (liderId: string, n = 3, solicitudes: Social['grupo'] extends infer G ? NonNullable<G>['solicitudes'] : never = []): Social =>
   ({ ...vacio, grupo: { id: 'g', liderId, miembros: ['yo', 'ana', 'bea', 'cai', 'dan'].slice(0, n).map((id) => miembro(id)), solicitudes } });
@@ -129,6 +129,19 @@ describe('tira del grupo', () => {
     expect(h.match(/class="compania-ficha/g)).toHaveLength(3);
     expect(h.match(/compania-corona/g)).toHaveLength(1);
     expect(h).toContain('medallon-nivel en-batalla');
+  });
+});
+
+describe('tira del grupo: mercenarios', () => {
+  it('bajo cada integrante, sangrados, los mercenarios que manda con el escudo de su rango, nombre y nivel (Víctor 16-12)', () => {
+    const s: Social = { ...vacio, grupo: { id: 'g', liderId: 'yo', solicitudes: [], miembros: [miembro('yo', { mercenarios: [{ id: 'm1', nombre: 'Lykos', nivel: 7, rango: 3 }] }), miembro('ana')] } };
+    const h = htmlTiraDelGrupo(s, e);
+    expect(h.match(/class="compania-merc"/g)).toHaveLength(1);
+    // va justo detrás de la ficha de su comandante, antes de la siguiente
+    expect(h.indexOf('Lykos')).toBeGreaterThan(h.indexOf('>YO'));
+    expect(h.indexOf('Lykos')).toBeLessThan(h.indexOf('>ANA'));
+    expect(h).toContain('merc-insignia');
+    expect(h).toContain('Nv 7');
   });
 });
 

@@ -140,13 +140,14 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   y deja todas las teclas a la escritura (la batalla, `vista.ts`, no atiende nada que venga del chat ni Intro, que ya no es «Quitar selección»: ahora Retroceso), e Intro
   envía y lo cierra, devolviendo las teclas a la batalla. Abierto es una
   tablilla (`.chat-tablilla`, 420 px) con pestañas por canal, el registro, una entrada de una línea de hasta 200 letras y las lentejas de la ráfaga (`.chat-rafaga`: cinco, y una sola en la región; las
-  dibuja el cubo de `chatLogica.ts` pero manda el servidor). Las pestañas son los canales que tienes ahora: Región en el mapa (también dentro de un campamento de mercenarios, un pueblo o una avanzada, como lo cuenta el motor), Plaza dentro de una plaza, Batalla y Bando combatiendo,
+  dibuja el cubo de `chatLogica.ts` pero manda el servidor). Las pestañas son los canales que tienes ahora: Región en el mapa, la de dentro en una plaza (Plaza), un campamento de mercenarios (Campamento), un pueblo (Pueblo) o una avanzada (Avanzada), cada sitio con su canal, Batalla y Bando combatiendo,
   Facción si tienes una, Grupo si estás en uno, y una por cada privado abierto. **Cada canal tiene su color**, en la pestaña y en el nombre de quien habla (región arena, plaza
   terracota, Facción oro, grupo verde, privado violeta, batalla rojo, bando azul). Un clic en un nombre abre el menú (Susurrar, Invitar al grupo, Pedir entrar en su grupo, Pedir /
   Quitar amistad y Bloquear, que pide un segundo clic) y Mayús+clic, la tarjeta del héroe (nivel y Facción, `pedirFichaDeHeroe`). Los bloqueados no se ven en ningún canal. El historial (100
   mensajes por canal) se guarda en el navegador por héroe y se borra al cerrar sesión (`borrarHistorialDeChat`).
 - **Tira del grupo** (`.tira-grupo-capa` > `.compania-tira`, `htmlTiraDelGrupo`): **solo se ve si estás en un grupo**. A la izquierda, a media altura, una ficha (`.compania-ficha`) por cada
-  integrante, tú incluido (Víctor, 2026-12-16): escudo de nivel, nombre con la corona del líder, dónde está (en batalla, en una plaza o en el mapa) y una lámpara que se pone roja si combate.
+  integrante, tú incluido (Víctor, 2026-12-16): escudo de nivel, nombre con la corona del líder, dónde está (en batalla, en una plaza o en el mapa) y una lámpara que se pone roja si combate; debajo, sangrados (`.compania-merc`), los mercenarios que manda,
+  con el escudo de su rango (`insigniaDeRango`), su nombre y su nivel.
 - **Ventana Compañía** (`ui/compania.ts`: `htmlCompania`, `cablearCompania`; `src/estilos/compania.css`): la abre el botón «Compañía» de la barra del jugador (`ui/barraJugador.ts`, entre
   Misiones y Avisos), con una insignia (`.compania-badge`) con lo que espera respuesta: invitaciones, solicitudes de entrada al grupo (las del líder) y peticiones de amistad (`pendientesDeCompania`).
   Sale dentro de `.jugador-panel`, centrada como el diario de Misiones, con tres pestañas (`.faccion-pestana`; un punto de color en cada una: Grupo azul si estás en uno, Amigos verde si hay alguno

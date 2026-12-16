@@ -83,6 +83,10 @@
 .compania-ficha .compania-lampara { position: absolute; right: 6px; top: 6px; width: 8px; height: 8px; }
 .compania-ficha.en-batalla .compania-lampara { background: #cf5330; box-shadow: 0 0 0 1px #0e0806, 0 0 7px rgba(207, 83, 48, 0.75); }
 .compania-ficha.en-batalla .compania-sub { color: var(--compania-aviso); }
+/* los mercenarios de cada uno, sangrados bajo su ficha (Víctor, 2026-12-16) */
+.compania-merc { display: flex; align-items: center; gap: 6px; margin: -2px 0 0 18px; padding: 2px 6px; background: #22170e; border: 1px solid #0e0806; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.06), 0 0 0 1px rgba(169, 121, 63, 0.3); }
+.compania-merc .compania-nm { flex: 1; min-width: 0; font-size: 0.76rem; font-weight: 500; }
+.compania-merc small { font-size: 0.68rem; color: #b39d78; }
 
 /* ---- los avisos: arriba al centro, donde salen los avisos; debajo del aviso del momento */
 .compania-avisos { position: fixed; left: 50%; top: calc(var(--jugador-alto) + 12px); transform: translateX(-50%); z-index: 48; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }

@@ -48,14 +48,15 @@ describe('leerSocial', () => {
     const a = almacen({ grupoId: 'grupo-1' }, { id: 'grupo-1', jefeId: 'h-2', miembros: [
       { heroeId: 'h-2', nombre: 'Aristeo', nivel: 11, faccionNombre: 'Tirinto', plazaId: 'as-1' },
       { heroeId: 'h-1', nombre: '', nivel: 9, batallaId: 'b-1' },
-      { heroeId: 'h-4', nombre: 'Doro', nivel: 4 },
+      { heroeId: 'h-4', nombre: 'Doro', nivel: 4, mercenarios: [{ heroeId: 'h-8', nombre: 'Lykos', nivel: 7, rango: 3 }, { heroeId: 'h-5', nombre: '', nivel: 2, rango: 0 }] },
     ], solicitudes: [] });
     const g = leerSocial(a, 'h-1', 0)!.grupo!;
     expect(g.liderId).toBe('h-2');
     expect(g.miembros).toEqual([
-      { id: 'h-2', nombre: 'Aristeo', nivel: 11, faccionNombre: 'Tirinto', plazaId: 'as-1', batallaId: null },
-      { id: 'h-1', nombre: 'h-1', nivel: 9, faccionNombre: null, plazaId: null, batallaId: 'b-1' },
-      { id: 'h-4', nombre: 'Doro', nivel: 4, faccionNombre: null, plazaId: null, batallaId: null },
+      { id: 'h-2', nombre: 'Aristeo', nivel: 11, faccionNombre: 'Tirinto', plazaId: 'as-1', batallaId: null, mercenarios: [] },
+      { id: 'h-1', nombre: 'h-1', nivel: 9, faccionNombre: null, plazaId: null, batallaId: 'b-1', mercenarios: [] },
+      // los mercenarios de cada uno, con el nombre de `nombresHeroes` si no viene
+      { id: 'h-4', nombre: 'Doro', nivel: 4, faccionNombre: null, plazaId: null, batallaId: null, mercenarios: [{ id: 'h-8', nombre: 'Lykos', nivel: 7, rango: 3 }, { id: 'h-5', nombre: 'Thero', nivel: 2, rango: 0 }] },
     ]);
   });
 

@@ -5,7 +5,7 @@ Documento de referencia de este cliente. El backend escucha bajo el prefijo `/v1
 
 > **Nota 2026-12-16:** este documento describe el REST del backend TypeScript. Desde la fase 7 el cliente habla con el motor en Rust por la sesión del
 > contrato 05 (`src/contrato/README.md`), y `apiCliente.ts` traduce a ella. Lo nuevo del chat y lo social, que **no existe en el REST**, está al final
-> en «Chat y lo social por la sesión del contrato» (contrato 0.76.0, revisión `638268a`, la de `src/contrato/REVISION`).
+> en «Chat y lo social por la sesión del contrato» (contrato 0.77.0, revisión `13851fe`, la de `src/contrato/REVISION`).
 
 Para el porqué de cada hueco y el orden en que conviene cerrarlos, ver
 [`Analisis_Brecha_Backend.md`](Analisis_Brecha_Backend.md); el catálogo de comandos, en
@@ -430,7 +430,7 @@ Ante un `401` de una petición autenticada, el wrapper intenta volver a autentic
 
 ## Chat y lo social por la sesión del contrato
 
-Contrato 0.76.0 del motor, revisión `638268a` (`src/contrato/REVISION`; antes `cae7afa5`). Diseño y reglas: `Docs/Mechanics/Grupos_Y_Chat.md` del motor. Las 12 órdenes
+Contrato 0.77.0 del motor, revisión `13851fe` (`src/contrato/REVISION`; antes `638268a`, 0.76.0). Diseño y reglas: `Docs/Mechanics/Grupos_Y_Chat.md` del motor. Las 12 órdenes
 de grupo y amistad (258-269) están en [`COMANDOS.md`](COMANDOS.md); aquí, lo que no son órdenes ni REST.
 
 **Estado, por el `Heroe` propio y la entidad `Grupo`** (leído por `leerSocial` en `src/contrato/social.ts`, sin red ni pantalla):
@@ -438,7 +438,7 @@ de grupo y amistad (258-269) están en [`COMANDOS.md`](COMANDOS.md); aquí, lo q
 - `Heroe` 55 `grupo_id`, 56 `invitaciones_grupo` (`InvitacionGrupo { grupo_id, de_heroe_id, de_nombre, vence_en_ms }`), 57 `amigos`, 58 `solicitudes_amistad_recibidas`,
   59 `solicitudes_amistad_enviadas` y 60 `bloqueados` (ids de héroe; el nombre sale de `almacen.nombresHeroes`). Solo en el héroe propio.
 - `TipoEntidad.GRUPO` = 37, cuerpo `grupo` (`almacen.ts`): `Grupo { id, version, jefe_id, miembros, solicitudes }`, en el ámbito `HEROE` de cada miembro, con los miembros
-  en orden de entrada (`MiembroGrupo`: `heroe_id`, `nombre`, `nivel`, `faccion_nombre?`, `plaza_id?` si está dentro de una plaza, `batalla_id?` si combate; sin ninguno, en el mapa)
+  en orden de entrada (`MiembroGrupo`: `heroe_id`, `nombre`, `nivel`, `faccion_nombre?`, `plaza_id?` si está dentro de una plaza, `batalla_id?` si combate; sin ninguno, en el mapa; y, desde el 0.77.0, `mercenarios`: su Séquito como `MercenarioDelMiembro { heroe_id, nombre, nivel, rango }`)
   y las `solicitudes` (`SolicitudGrupo`) solo en el del `jefe_id`. La interfaz llama «líder» al `jefe`.
 
 **Chat, fuera del estado** (la centralita del servidor no guarda nada: sin versiones, sin reanudación; lo perdido en una reconexión se pierde):
@@ -452,7 +452,7 @@ de grupo y amistad (258-269) están en [`COMANDOS.md`](COMANDOS.md); aquí, lo q
 | `FichaDeHeroe` (15) | bajada | `heroe_id`, `nombre`, `nivel`, `faccion_nombre` (vacío sin Facción) |
 | `AmigosConectados` (16) | bajada | `conectados`, `desconectados`: al entrar la lista entera; luego, los cambios |
 
-Canales (`CanalChat`): `CANAL_REGION`, `CANAL_PLAZA`, `CANAL_FACCION`, `CANAL_GRUPO`, `CANAL_PRIVADO`, `CANAL_BATALLA`, `CANAL_BANDO`. Límites del servidor: una línea de hasta 200
+Canales (`CanalChat`): `CANAL_REGION`, `CANAL_PLAZA` (el de dentro de cada sitio: plaza, campamento de mercenarios, pueblo o avanzada), `CANAL_FACCION`, `CANAL_GRUPO`, `CANAL_PRIVADO`, `CANAL_BATALLA`, `CANAL_BANDO`. Límites del servidor: una línea de hasta 200
 caracteres; un mensaje cada 2 s con ráfaga de 5 por héroe y, aparte, la región con uno cada 5 s. Rechazos de `ChatRechazado`: `chat.sin_canal`, `chat.texto_invalido`,
 `chat.demasiado_largo`, `chat.no_conectado` (también si hay un bloqueo, con el mismo texto) y `chat.demasiado_rapido`; un rechazo por canal, texto o destino no gasta ficha.
 Con un bloqueo en cualquier sentido el servidor no reparte el mensaje.

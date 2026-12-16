@@ -13,6 +13,11 @@ describe('Chat: qué canales hay', () => {
     expect(nombres({ lugar: 'plaza', tieneFaccion: false, enGrupo: false })).toEqual(['plaza']);
     expect(nombres({ lugar: 'batalla', tieneFaccion: false, enGrupo: false })).toEqual(['batalla', 'bando']);
   });
+  it('el canal de dentro lleva el nombre del sitio fuera de una plaza (campamento, pueblo, avanzada: Víctor 16-12), y sigue siendo el canal de plaza', () => {
+    const [p] = canalesDisponibles({ lugar: 'plaza', tieneFaccion: false, enGrupo: false, dentro: 'Campamento' });
+    expect(p).toMatchObject({ clave: 'plaza', canal: CanalChat.CANAL_PLAZA, nombre: 'Campamento' });
+    expect(canalesDisponibles({ lugar: 'plaza', tieneFaccion: false, enGrupo: false })[0]!.nombre).toBe('Plaza');
+  });
   it('facción y grupo solo si se tienen; un privado por conversación', () => {
     expect(nombres({ lugar: 'mapa', tieneFaccion: true, enGrupo: true }, [{ id: 'a', nombre: 'Aristeo' }, { id: 'b', nombre: 'Doro' }])).toEqual(['region', 'faccion', 'grupo', 'privado:a', 'privado:b']);
     const p = canalesDisponibles({ lugar: 'mapa', tieneFaccion: false, enGrupo: false }, [{ id: 'a', nombre: 'Aristeo' }]).at(-1)!;
