@@ -183,9 +183,10 @@ const RATON = `<section class="bk-raton"><h4>Ratón</h4>${[
 ].map(([que, como]) => `<div class="bk-fila"><span>${que}</span><kbd class="bk-tecla">${como}</kbd></div>`).join('')}</section>`;
 
 /** El panel de teclas: las acciones por secciones, cada una con su tecla en una placa (pulsarla es cambiarla: la siguiente tecla que pulses
- * será la suya), el motivo si esa tecla no vale, la leyenda de Mayús y «Restablecer». */
-export function htmlTeclas(tabla: Tabla, capturando: string | null, error: string): string {
-  const secciones = [...new Set(ACCIONES.map((a) => a.seccion))].map((s) => `<section><h4>${s}</h4>${ACCIONES.filter((a) => a.seccion === s).map((a) => `<div class="bk-fila"><span>${a.nombre}</span><button type="button" class="bk-tecla${capturando === a.id ? ' esperando' : ''}" data-tecla="${a.id}"${a.fija ? ' disabled title="Esta no se cambia"' : ''}>${capturando === a.id ? 'Pulsa…' : `${a.ctrl ? 'Ctrl+' : ''}${nombreDeTecla(tabla[a.id]!)}`}</button></div>`).join('')}</section>`).join('');
+ * será la suya), el motivo si esa tecla no vale, la leyenda de Mayús y «Restablecer». Los gizmos (F11), solo con `conGizmos` (la mesa). */
+export function htmlTeclas(tabla: Tabla, capturando: string | null, error: string, conGizmos = false): string {
+  const acciones = conGizmos ? ACCIONES : ACCIONES.filter((a) => a.id !== 'gizmos');
+  const secciones = [...new Set(acciones.map((a) => a.seccion))].map((s) => `<section><h4>${s}</h4>${acciones.filter((a) => a.seccion === s).map((a) => `<div class="bk-fila"><span>${a.nombre}</span><button type="button" class="bk-tecla${capturando === a.id ? ' esperando' : ''}" data-tecla="${a.id}"${a.fija ? ' disabled title="Esta no se cambia"' : ''}>${capturando === a.id ? 'Pulsa…' : `${a.ctrl ? 'Ctrl+' : ''}${nombreDeTecla(tabla[a.id]!)}`}</button></div>`).join('')}</section>`).join('');
   return `<div class="bk-cab"><h3>Teclas</h3><button type="button" class="bk-cerrar" data-cerrar title="Cerrar (Esc)">×</button></div>
     <div class="bk-lista">${secciones}${RATON}</div>
     <p class="bk-nota">Pulsa una tecla para cambiarla y luego la nueva. Con Mayús, el grupo se guarda, las ociosas se eligen todas y la cámara va más deprisa.</p>

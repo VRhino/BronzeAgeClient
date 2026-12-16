@@ -14,7 +14,7 @@ const SECRETO = 'mesa';
 const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
 let abiertas = 0;
 
-export const arrancar = (registro?: (s: string) => void) => arrancarServidor(0, SECRETO, registro ?? ((s) => console.log(`[mesa de batalla] ${s}`)));
+export const arrancar = (registro?: (s: string) => void) => arrancarServidor(0, SECRETO, registro ?? ((s) => console.log(`[mesa de batalla] ${s}`)), true);
 
 /** Abre en el servidor (en `puerto`) una batalla nueva con `ticket` (protobuf en base64), con un `battleId` suyo. Devuelve con qué entrar. */
 export async function abrir(puerto: number, ticketB64: string): Promise<{ puerto: number; battleId: string; token: string }> {

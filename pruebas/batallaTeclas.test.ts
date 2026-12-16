@@ -58,7 +58,10 @@ test('las teclas guardadas: se leen sobre las de fábrica; si no se leen o repit
 test('el panel enseña cada acción con su tecla, marca la que espera tecla y dice por qué no valió la última; el riel enseña las teclas cambiadas', () => {
   const t = ok(asignar(POR_DEFECTO(), 'alto', 'KeyJ'));
   const html = htmlTeclas(t, 'retirada', 'J ya es «Alto».');
-  for (const a of ACCIONES) expect(html).toContain(`data-tecla="${a.id}"`);
+  for (const a of ACCIONES) if (a.id !== 'gizmos') expect(html).toContain(`data-tecla="${a.id}"`);
+  // los gizmos, solo en la mesa
+  expect(html).not.toContain('data-tecla="gizmos"');
+  expect(htmlTeclas(t, null, '', true)).toContain('data-tecla="gizmos"');
   expect(html).toContain('bk-tecla esperando" data-tecla="retirada"');
   expect(html).toContain('J ya es «Alto».');
   expect(html).toContain('Ctrl+A');
