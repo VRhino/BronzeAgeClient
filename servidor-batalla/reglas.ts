@@ -106,6 +106,8 @@ export interface Bloque {
   sinFuerza?: boolean;
   /** El héroe del que es la escuadra (`heroeId` del ticket); sin él, de nadie (bandidos, escolta de una caravana). */
   de?: string;
+  /** Quién la mandaba antes de cederla a un aliado (`mando` es ahora el aliado): solo él la recupera y solo él la retira. */
+  cedidaPor?: string;
   /** Los modos de comportamiento (`MODOS`), de las escuadras de un humano; sin tocar, el de siempre: sin guardia, sin escaramuza y disparando a voluntad. */
   guardia?: boolean;
   escaramuza?: boolean;
@@ -563,7 +565,7 @@ function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargan
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena';
+export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -674,6 +676,7 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
   if (!activo(b)) return 'huyendo';
   if (b.sinFuerza && !('retirada' in orden)) return 'solo_retirada';
+  if ('retirada' in orden && b.cedidaPor) return 'solo_el_dueno';
   if ('mover' in orden && (!Number.isFinite(orden.mover.x) || !Number.isFinite(orden.mover.y) || Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
   if ('mover' in orden && !pisable(batalla, orden.mover)) return 'no_se_pisa';
   if ('mover' in orden) {
@@ -699,6 +702,48 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   const sale = b.ignorar.length > 0 && !('quieto' in orden) && !('atacar' in orden && b.ignorar.includes(orden.atacar));
   b.desengancha = sale ? REGLAS.desenganche.dura : 0;
   return null;
+}
+
+/** Cede el mando de un bloque de `heroe` a su aliado `a` (que sea un humano de su bando, conectado, lo mira el servidor): la escuadra sigue
+ * siendo suya y la recupera cuando quiera; el aliado le da todas las órdenes menos la retirada (Víctor, 2026-12-16). */
+export function ceder(batalla: Batalla, heroe: string, id: string, a: string): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b || !enCampo(b)) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe || b.cedidaPor) return 'no_es_tuyo';
+  [b.mando, b.cedidaPor] = [{ humano: a }, heroe];
+  return null;
+}
+
+/** El mando de un bloque cedido vuelve a su dueño: lo recupera él o se lo devuelve el aliado que lo manda. */
+export function recuperar(batalla: Batalla, heroe: string, id: string): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b || !enCampo(b)) return 'no_existe';
+  if (!b.cedidaPor || (b.cedidaPor !== heroe && !('humano' in b.mando && b.mando.humano === heroe))) return 'no_es_tuyo';
+  b.mando = { humano: b.cedidaPor };
+  delete b.cedidaPor;
+  return null;
+}
+
+/** A la carrera o al paso (la C o el botón », Víctor 2026-12-16): cambia la orden de mover o atacar que lleva y las de su cola; quieto, nada. */
+export function aCorrer(batalla: Batalla, heroe: string, id: string, correr: boolean): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (typeof correr !== 'boolean') return 'orden_invalida';
+  for (const o of [b.orden, ...(b.cola ?? [])]) if ('mover' in o || 'atacar' in o) o.correr = correr;
+  return null;
+}
+
+/** Lo que manda `heroe` cedido vuelve a sus dueños (se desconectó). Devuelve los dueños, para avisarles. */
+export function devolverCedidos(batalla: Batalla, heroe: string): string[] {
+  const duenos = new Set<string>();
+  for (const b of batalla.bloques) if (b.cedidaPor && 'humano' in b.mando && b.mando.humano === heroe) {
+    duenos.add(b.cedidaPor);
+    b.mando = { humano: b.cedidaPor };
+    delete b.cedidaPor;
+  }
+  return [...duenos];
 }
 
 /** Enciende o apaga un modo de comportamiento de un bloque de `heroe`: Guardia, de cualquiera; Escaramuza y Disparar a voluntad, de las de tiro. */

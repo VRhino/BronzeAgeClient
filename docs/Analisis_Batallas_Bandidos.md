@@ -428,6 +428,18 @@ sin fuerza que solo puede retirarse.
   escuadra que llega a su sitio se gira de golpe al rumbo del trazo.
 - **Cada humano manda los bloques de sus escuadras** (las de su `heroe_id`) y ve los de todos.
 - **Un mercenario de Séquito** (`comandante_id`) lo manda su comandante si está en la batalla. Si no, la IA.
+- **Ceder el mando a un aliado** (Víctor 2026-12-16, cliente 0.271.0). Quien manda una escuadra por ser suya (o la de un mercenario de su Séquito)
+  puede cederla, en la preparación o en combate, a otro humano de **su bando** que esté conectado (quién va en cada bando lo decide el motor; ni a
+  un bot ni a la IA). La escuadra sigue siendo de su dueño: sus bajas, abatidos y experiencia, y si el dueño sale de la batalla, sale con él. El
+  aliado le da todas las órdenes **menos la retirada** (`solo_el_dueno`), y no puede volver a cederla, pero sí **devolverla** (botón «Devolver» del
+  riel, en el sitio de 🤝, con las elegidas todas prestadas). El dueño la **recupera** cuando quiera, y si el aliado se desconecta vuelve sola al
+  dueño al momento. Al aliado le llega sin preguntar, con un aviso. En el servidor, `Bloque.cedidaPor`
+  guarda al dueño y `mando` pasa al aliado (`ceder`, `recuperar` y `devolverCedidos` de `reglas.ts`); a los dos les llega su `campo` otra vez
+  con sus `tuyos` nuevos. En el cliente, el botón 🤝 del riel (con las elegidas todas tuyas y algún aliado conectado) abre un botón por aliado;
+  la carta de la que cediste sigue tras las tuyas, a rayas y con «→ aliado», y un clic la recupera; la que te ceden lleva «de dueño» (las dos
+  etiquetas, abajo, en el sitio del nivel). La bandera de todo lo que mandas es amarilla, también la de tus mercenarios y la de las prestadas; el
+  modelo sigue con el color de quien es (verde, mercenario o prestada; azul, la que cediste).
+  Pruebas: `pruebas/batallaCeder.test.ts` y `batallaHud.test.ts`.
 - **Los héroes bot y las escuadras sin héroe** (guarniciones, escoltas, carreteros y bandidos) los maneja la IA de su bando.
 - **Entran todos los héroes del ticket** (decisión 9). La capacidad del motor (5, o 15 en un asedio o una avanzada) ya frena a quien se une
   después.
@@ -473,6 +485,8 @@ sin fuerza que solo puede retirarse.
   servidor comprueba el checklist de §2.3 antes de mandarlo.
 - **El informe:** con servidor, el motor emite `evento_pve.aplicada` o `batalla.aplicada` (con `ganaElAtacante`) y el botín. El cliente arma
   el informe con eso y con las bajas por escuadra que le manda el servidor de batallas al acabar.
+- **La pantalla del final** (victoria, derrota o empate) lleva «Volver al mapa» con una cuenta atrás de 10 s, como la de entrar: al acabar
+  vuelve sola al mapa (Víctor 2026-12-16, cliente 0.271.2; `VOLVER_EN_S` de `vista.ts`).
 
 ### 3.10 Cada tipo de batalla: qué añade y en qué orden (decisiones 6 y 8)
 
@@ -893,7 +907,9 @@ lleva `encadenar` en `mover` y `atacar`.
 El servidor manda en cada paso la `ruta` de cada bloque (`BloqueVisto.ruta`: el punto de su orden y los de su cola; en un ataque, donde está el
 enemigo ahora), **solo en los de tu bando**: el enemigo no ve tus órdenes. Por eso, en combate, el paso ya no es uno para todos sino uno por bando. Con
 Espacio mantenido se dibuja la ruta entera de cada escuadra (línea por tramos y una cruz en cada punto). El cliente ya no adivina destinos al dar la orden.
-Sin dibujo de ruta a mano alzada.
+Sin dibujo de ruta a mano alzada. Tras una orden de mover o atacar (clic derecho, trazo o Alt), la de las escuadras que la recibieron se ve sola un
+momento (`RECIEN_MS`, 1,8 s desde el clic, los últimos 0,7 desvaneciéndose: `FUNDIDO_MS`), con los círculos de donde acabarán si es de
+mover (Víctor 2026-12-16, cliente 0.271.3). El cursor sobre un enemigo (su huella o su bandera) es una espada; sobre una tuya, la mano.
 
 **Cámara de escuadra.** F (con algo elegido) hace que la cámara siga el centro de lo elegido; otra F la suelta. Se suelta sola al mover la cámara con
 el teclado, al girarla con el botón central, al pulsar el minimapa o saltar a un grupo o a una ociosa, y cuando ya no queda ninguna de esas escuadras en
@@ -1012,11 +1028,14 @@ versión en un campo `v`.
   - `alto`;
   - `retirada`;
   - `listo`;
+  - `ceder { a }` (al héroe aliado `a`) y `recuperar` (el dueño la recupera o el aliado la devuelve), §3.8;
+  - `aLaCarrera` (true o false): la C y el botón » con elegidas de camino les cambian el paso a la orden que llevan y a su cola (`aCorrer`); sin ninguna
+    de camino, la C solo marca que la próxima orden va corriendo;
   - en una caravana, `carro { id, mover { x, y } }` (cualquier jugador del bando que controla el carro) y `rendirse` (`true` vota la
     rendición de tu bando, `false` retira el voto).
 
   Las posiciones van en metros del campo, desde su centro, como en la mesa. Cada orden recibe `ok` o un rechazo con su código
-  (`no_es_tuyo`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja`, `acabada`, `carro_ajeno`,
+  (`no_es_tuyo`, `no_es_aliado`, `solo_el_dueno`, `huyendo`, `formacion_no_permitida`, `fuera_del_campo`, `fuera_de_la_franja`, `acabada`, `carro_ajeno`,
   `carro_asegurado`, `sin_carros`, `modo_no_permitido` u `orden_invalida`, un rumbo o un frente que no valen). Una orden de mover, atacar, alto o retirada a varios bloques la cumplen los que pueden: el rechazo
   solo llega si no la cumple ninguno (cliente 0.267.8).
 

@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { alcanceDe, desplegar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { aCorrer, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -76,6 +76,7 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
     ruta: b.lado === lado ? rutaDe(batalla, b) : [], blanco: b.blanco ?? null, tiros: esDeTiro(b.tropa) ? Math.max(0, Math.ceil((b.tiros ?? b.tropa.combate.municion!) - 1e-9)) : null,
     ...(b.lado === lado && 'mover' in ultima && { sitioFinal: ultima.rumbo === undefined ? {} : { rumbo: ultima.rumbo } }),
     ...(b.guardia && { guardia: true }), ...(b.escaramuza && { escaramuza: true }), ...(b.sinVoluntad && { sinVoluntad: true }),
+    ...(b.lado === lado && b.cedidaPor && 'humano' in b.mando && { cedida: { de: b.cedidaPor, a: b.mando.humano } }),
   };
   // los hombres que no están en su sitio (docs/Batallas_Por_Individuos.md §5.2)
   const d = b.hombres?.length === b.soldados ? empacarDesvios(v, b.hombres) : [];
@@ -114,7 +115,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const lado = ladoDe(sala, heroe), l = sala.batalla.llegadas, radio = REGLAS.carro.llegada;
     const suyos = sala.batalla.bloques.filter((b) => 'humano' in b.mando && b.mando.humano === heroe);
     return {
-      ...pasoDe(sala, lado), heroes: heroesDe(sala, lado), tipo: sala.ticket.contextoEstrategico?.tipo.case ?? '', spawns: sala.spawns, jugable: sala.batalla.jugable, lado,
+      ...pasoDe(sala, lado), heroes: heroesDe(sala, lado), tipo: sala.ticket.contextoEstrategico?.tipo.case ?? '', spawns: sala.spawns, jugable: sala.batalla.jugable, heroe, lado,
       tuyos: suyos.map((b) => b.id), formaciones: Object.fromEntries(suyos.map((b) => [b.id, b.permitidas])), despliegue: zonaDeDespliegue(sala.batalla, lado, sala.spawns[lado]), arranques: sala.batalla.arranques ?? null,
       llegadas: l ? { atacante: { ...l.atacante, radio }, defensor: { ...l.defensor, radio } } : null, radioCarro: REGLAS.carro.radio,
     };
@@ -242,6 +243,22 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       if (sala.fase === 'preparacion' && todosListos(sala)) empezar(sala);
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
     }
+    // ceder el mando a un aliado (un humano de tu bando que está en la batalla), recuperarlo o devolverlo: a los dos, su campo otra vez (sus `tuyos` cambian)
+    if ('ceder' in a || 'recuperar' in a) {
+      const h = quien.heroe, aliado = 'ceder' in a ? String(a.ceder?.a) : null;
+      const vale = !aliado || (aliado !== h && sala.jugadores.has(aliado) && !sala.salidos.has(aliado) && participantesDe(sala.ticket, sala.incorporaciones).some((x) => x.p.heroeId === aliado && !x.p.esBot && x.lado === ladoDe(sala, h)));
+      if (!vale) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'no_es_aliado' } });
+      let rechazo: RechazoDeOrden | null = null;
+      const tocados = new Set<string>();
+      for (const id of o.bloques) {
+        const b = sala.batalla.bloques.find((x) => x.id === id), antes = b && 'humano' in b.mando ? b.mando.humano : null;
+        const r = aliado ? ceder(sala.batalla, h, id, aliado) : recuperar(sala.batalla, h, id);
+        if (r) rechazo ??= r;
+        else if (b && antes && 'humano' in b.mando) tocados.add(antes).add(b.mando.humano);
+      }
+      for (const x of tocados) enviar(sala.jugadores.get(x), empaquetar({ v: VERSION, campo: campoPara(sala, x) }));
+      return enviar(ws, { v: VERSION, respuesta: tocados.size || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
+    }
     if ('formacion' in a) {
       for (const b of o.bloques) {
         const rechazo = formar(sala.batalla, quien.heroe, b, String(a.formacion));
@@ -259,6 +276,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       }
       enviar(ws, { v: VERSION, respuesta: cumplen || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
     };
+    if ('aLaCarrera' in a) return aTodos((b) => aCorrer(sala.batalla, quien.heroe!, b, a.aLaCarrera));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal
@@ -381,6 +399,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
           for (const c of s.batalla.carros ?? []) if (c.movidoPor === quien.heroe) [c.destino, c.movidoPor] = [null, null];
           // y su voto de rendición se va con él: al volver, su botón empieza sin votar
           s.votos.delete(quien.heroe);
+          // y lo que le habían cedido vuelve al momento a sus dueños (Víctor, 2026-12-16)
+          for (const d of devolverCedidos(s.batalla, quien.heroe)) enviar(s.jugadores.get(d), empaquetar({ v: VERSION, campo: campoPara(s, d) }));
         }
       });
     });

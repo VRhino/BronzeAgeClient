@@ -65,6 +65,11 @@
 .bc-carta.vac { border-color: #c9a227; }
 .bc-carta.huye { border-color: #e2675a; background: linear-gradient(180deg, #4a1a12, #1d0c08); box-shadow: 0 0 10px rgba(226, 103, 90, 0.45), 0 6px 14px #0009; }
 .bc-carta.caida { filter: grayscale(1) brightness(0.55); }
+.bc-carta.cedida { opacity: 0.6; border-style: dashed; }
+.bc-mando { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); max-width: 70px; padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; line-height: 14px; background: #26468a; border: 1px solid var(--bronce); border-radius: 2px; color: var(--pergamino); }
+.bc-ceder { align-items: center; gap: 3px; }
+.bc-aliado { padding: 3px 8px; background: linear-gradient(180deg, #2c4a86, #142449); border: 1px solid var(--bronce); border-radius: 2px; color: var(--pergamino); font: inherit; font-size: 12px; cursor: pointer; }
+.bc-aliado:hover { border-color: var(--oro); }
 .bc-carta .tropa-cuadro { border: 2px solid #6b4a29; box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.25); color: var(--oro-claro); --relleno: rgba(241, 220, 174, 0.22); }
 .bc-encima { position: absolute; top: -17px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
 .bc-encima i, .bd-ahora i { display: grid; place-items: center; width: 17px; height: 15px; font-style: normal; font-size: 11px; font-weight: 700; background: #1d140c; border: 1px solid var(--bronce-osc); border-bottom: 0; border-radius: 2px 2px 0 0; color: var(--oro); }

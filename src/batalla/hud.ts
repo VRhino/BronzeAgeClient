@@ -37,18 +37,33 @@ const sinEmpezar = (f: Fase) => f === 'esperando' || f === 'preparacion';
  * barra (con marcas al 75, 50 y 25 %, y en otro tono lo recién perdido, que se vacía), el cuadro de rareza con el icono, la moral y el
  * nivel. La elegida sube con borde de oro; la que huye, roja; la caída, gris; la atacada parpadea en rojo. `perdida`: lo recién perdido
  * y `hace` los segundos que lleva, para seguir el vaciado donde va aunque la carta se rehaga. */
-export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined, piedras: Piedras | null = null, atacada = false, perdida: (Perdida & { hace: number }) | null = null): string {
+export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined, piedras: Piedras | null = null, atacada = false, perdida: (Perdida & { hace: number }) | null = null, mando: Mando | null = null): string {
   const [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace], viva = b.estado !== 'muerto' && b.estado !== 'fuera';
   const encima = [b.heroe ? '<i class="bc-heroe" title="Va tu héroe">★</i>' : '', viva ? `<i title="${nombreDeFormacion(b.formacion)}">${iconoDeFormacion(b.formacion)}</i>` : '', hi && viva ? `<i class="bc-hace" title="${ht}">${hi}</i>` : '', ei ? `<i class="bc-est ${ec}" title="${et}">${ei}</i>` : '', piedras?.quedan === 0 && viva ? SIN_PIEDRAS : ''].join('');
   const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
-  return `<button class="bc-carta${elegida ? ' elegida' : ''}${ec ? ` ${ec}` : ''}${atacada && viva ? ' atacada' : ''}" type="button" data-bloque="${escapar(b.id)}" title="${escapar(b.nombre)}: ${et}${b.sinFuerza ? ', sin soldados: solo puede retirarse' : ''}">
+  // la que cediste no se elige: un clic la recupera
+  const cedida = mando && 'a' in mando, quien = mando ? escapar('a' in mando ? mando.a : mando.de) : '';
+  const titulo = cedida ? `${escapar(b.nombre)}: la manda ${quien}; clic para recuperarla` : `${escapar(b.nombre)}: ${et}${b.sinFuerza ? ', sin soldados: solo puede retirarse' : ''}${mando ? `; te la cede ${quien}` : ''}`;
+  return `<button class="bc-carta${elegida ? ' elegida' : ''}${ec ? ` ${ec}` : ''}${atacada && viva ? ' atacada' : ''}${cedida ? ' cedida' : ''}" type="button" ${cedida ? 'data-recuperar' : 'data-bloque'}="${escapar(b.id)}" title="${titulo}">
     <span class="bc-encima">${encima}</span>
     <span class="bc-cifra"><b>${b.soldados}</b><span class="bc-barra">${perdida ? `<i class="perdido" style="--de:${perdida.de}%;--a:${perdida.a}%;animation-delay:-${perdida.hace}s"></i>` : ''}<i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></span>
     ${tropaConColor(b.tropaId, { lado: 58 })}
     <span class="bc-moral${moral}" title="Moral ${b.moral}"><i style="width:${b.moral}%"></i></span>
     ${piedras ? `<span class="bc-municion" title="Munición: ${piedras.quedan} de ${piedras.de} por hombre"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span>` : ''}
-    ${t ? `<span class="bc-nivel" title="Nivel ${t.nivel}">${t.nivel}</span>` : ''}
+    ${mando ? `<span class="bc-mando">${cedida ? '→ ' : 'de '}${quien}</span>` : t ? `<span class="bc-nivel" title="Nivel ${t.nivel}">${t.nivel}</span>` : ''}
   </button>`;
+}
+
+/** Quién más tiene que ver con una carta: el aliado `a` quien la cediste, o el aliado `de` quien te la cedió (por sus nombres). */
+export type Mando = { a: string } | { de: string };
+
+/** Ceder el mando de las elegidas (todas tuyas, ninguna cedida) a un aliado de tu bando que está en la batalla: el botón y, abierto, un botón por
+ * aliado. Con `devolver` (las elegidas son todas prestadas), en su sitio, devolverlas a sus dueños. */
+export function htmlCeder(aliados: { id: string; nombre: string }[], abierto: boolean, devolver = false): string {
+  if (devolver) return '<div class="bc-grupo bc-ceder"><button class="asent-riel-boton" type="button" data-orden="devolver" title="Devolver las elegidas a su dueño"><span>↩🤝</span><kbd>Devolver</kbd></button></div>';
+  if (!aliados.length) return '';
+  const lista = abierto ? aliados.map((a) => `<button type="button" class="bc-aliado" data-ceder="${escapar(a.id)}">${escapar(a.nombre)}</button>`).join('') : '';
+  return `<div class="bc-grupo bc-ceder">${lista}<button class="asent-riel-boton${abierto ? ' activo' : ''}" type="button" data-orden="ceder" title="Ceder el mando de las elegidas a un aliado: siguen siendo tuyas y las recuperas con un clic en su carta"><span>🤝</span><kbd>Ceder</kbd></button></div>`;
 }
 
 /** Los modos de comportamiento (su tecla, en `teclas.ts`), con su icono y lo que hacen (Víctor, 2026-12-14). Disparar a voluntad está encendido de serie. */
@@ -69,13 +84,13 @@ export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean 
 
 /** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (encendidas las que pueden tomar todas
  * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
-export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO()): string {
+export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true): string {
   const k = (id: string) => nombreDeTecla(teclas[id]!);
   const ordenes = fase === 'en_curso'
     ? `<div class="bc-grupo">
       <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (${k('alto')})"><span>✋</span><kbd>${k('alto')}</kbd></button>
       <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (${k('carrera')}, o doble clic derecho)"><span>»</span><kbd>${k('carrera')}</kbd></button>
-      <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="Retirada (${k('retirada')})"><span>↩</span><kbd>${k('retirada')}</kbd></button></div>`
+      <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="${retirable ? `Retirada (${k('retirada')})` : 'Solo su dueño puede retirarlas'}"${retirable ? '' : ' disabled'}><span>↩</span><kbd>${k('retirada')}</kbd></button></div>`
     : '';
   const comportamiento = modos.length && fase !== 'acabada'
     ? `<div class="bc-grupo">${modos.map(({ modo, activo }) => `<button class="asent-riel-boton bc-modo${activo ? ' activo' : ''}" type="button" data-modo="${modo}" title="${MODO[modo].nombre} (${k(modo)}): ${MODO[modo].ayuda}"><span>${MODO[modo].icono}</span><kbd>${k(modo)}</kbd></button>`).join('')}</div>`

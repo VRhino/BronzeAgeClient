@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { htmlCarta, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
+const { htmlCarta, htmlCeder, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
@@ -24,6 +24,31 @@ describe('la carta', () => {
     const html = htmlCarta(b('a', { soldados: 20 }), false, undefined, null, false, { de: 100, a: 80, t: 0, hace: 0.5 });
     expect(html).toContain('class="perdido" style="--de:100%;--a:80%;animation-delay:-0.5s"');
     expect(html).toContain('<i style="width:80%"></i>');
+  });
+});
+
+describe('ceder el mando a un aliado', () => {
+  test('la que cediste no se elige: lleva a quién y un clic la recupera; la que te ceden, de quién es', () => {
+    const cedida = htmlCarta(b('a'), false, undefined, null, false, null, { a: 'Carla' });
+    expect(cedida).toContain('cedida" type="button" data-recuperar="a"');
+    expect(cedida).toContain('<span class="bc-mando">→ Carla</span>');
+    // la etiqueta va abajo, en el sitio del nivel
+    expect(htmlCarta(b('a'), false, { nivel: 3, experiencia: 0 }, null, false, null, { de: 'Ana' })).not.toContain('bc-nivel');
+    const prestada = htmlCarta(b('a'), false, undefined, null, false, null, { de: 'Ana' });
+    expect(prestada).toContain('data-bloque="a"');
+    expect(prestada).toContain('<span class="bc-mando">de Ana</span>');
+  });
+
+  test('sin aliados no hay botón; abierto, uno por aliado', () => {
+    expect(htmlCeder([], true)).toBe('');
+    expect(htmlCeder([{ id: 'carla', nombre: 'Carla' }], false)).not.toContain('data-ceder');
+    expect(htmlCeder([{ id: 'carla', nombre: 'Carla' }], true)).toContain('data-ceder="carla">Carla</button>');
+    // con las elegidas todas prestadas, en su sitio, devolverlas
+    expect(htmlCeder([], false, true)).toContain('data-orden="devolver"');
+  });
+
+  test('la retirada, apagada si solo llevas escuadras cedidas', () => {
+    expect(htmlRiel('en_curso', [], null, false, false, null, false, [], undefined, false)).toMatch(/data-orden="retirada" title="Solo su dueño puede retirarlas" disabled/);
   });
 });
 

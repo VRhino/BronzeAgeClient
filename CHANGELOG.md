@@ -3,6 +3,52 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.4] — 2026-12-16 · Batallas: la ruta de cada orden se desvanece
+
+Novedades:
+- La banda verde y los círculos que salen al dar una orden se desvanecen poco a poco en vez de desaparecer de golpe.
+
+`pintarDestinos`: opacidad de la banda y los anillos por `FUNDIDO_MS` (0,7 s) al final de `RECIEN_MS` (ahora 1,8 s); con Espacio, entera.
+
+## [0.271.3] — 2026-12-16 · Batallas: se ve adónde va cada orden
+
+Novedades:
+- Al dar una orden de mover o atacar, se ve un momento la banda verde con su flecha hasta el destino y, si es de mover, dónde acabarán tus hombres.
+- El cursor se convierte en una espada al pasar sobre una tropa enemiga o su bandera, y en una mano sobre las tuyas.
+
+`pintarDestinos` (vista.ts) pinta, además de con Espacio, la ruta de las que acaban de recibir una orden de mover o atacar durante `RECIEN_MS`;
+`CURSOR_ESPADA` (SVG en data URL) con `bloqueEn` en el `pointermove`.
+
+## [0.271.2] — 2026-12-16 · Batallas: vuelta al mapa sola al acabar
+
+Novedades:
+- Al acabar una batalla, la pantalla de victoria o derrota te devuelve sola al mapa a los 10 segundos; el botón cuenta los que quedan y puedes volver antes.
+
+`acabar` (vista.ts): cuenta atrás de `VOLVER_EN_S` en el botón, que al llegar a 0 hace lo mismo que pulsarlo.
+
+## [0.271.1] — 2026-12-16 · Batallas: devolver lo prestado y correr con la C
+
+Novedades:
+- Si un aliado te ha prestado escuadras, ahora puedes devolvérselas con el botón «Devolver» de la barra de abajo.
+- El nombre de quién manda o de quién es una escuadra prestada sale abajo en su carta y ya no tapa los iconos de arriba.
+- La C y el botón » hacen correr a las escuadras elegidas que ya van de camino, y las vuelven al paso si ya corrían.
+- Todas las escuadras que mandas llevan la bandera amarilla, también tus mercenarios y las prestadas.
+
+`recuperar` vale también para el aliado que la manda (la devuelve); acción nueva `aLaCarrera` (`aCorrer`: cambia `correr` de la orden y la cola). La
+etiqueta `.bc-mando` va abajo, en el sitio de `.bc-nivel`; el botón de ceder lleva «Ceder» bajo el icono. Bandera: relación `tuyo` para todo lo de
+`tuyos`; el color del modelo, igual que antes.
+
+## [0.271.0] — 2026-12-16 · Batallas: ceder el mando de tus escuadras a un aliado
+
+Novedades:
+- En batalla puedes ceder el mando de tus escuadras a un aliado de tu bando: elígelas y pulsa 🤝 en la barra de abajo. Siguen siendo tuyas.
+- Tu aliado las mueve y las lanza al ataque, pero solo tú puedes retirarlas. Las recuperas cuando quieras con un clic en su carta.
+- Si tu aliado se desconecta, las escuadras vuelven a ti al momento.
+
+Servidor de batallas: acciones `ceder { a }` y `recuperar` (rechazos `no_es_aliado` y `solo_el_dueno`); `Bloque.cedidaPor` guarda al dueño y el
+mando pasa al aliado; al cerrarse la conexión del aliado, `devolverCedidos`. El campo lleva `heroe` (tu héroe; antes se deducía de los bloques
+que mandas, que ya no vale) y `BloqueVisto.cedida { de, a }` en los de tu bando. Ni motor ni contrato. Docs: Analisis_Batallas_Bandidos.md §3.8 y §4.3.
+
 ## [0.270.5] — 2026-12-16 · La tira del grupo se pliega
 
 Novedades:
