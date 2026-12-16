@@ -165,7 +165,7 @@ export function htmlPlacaOrden(a: Asentamiento): string {
     + `${tomada ? `<span class="ord-sello"><i>${svgRebeldes}</i>TOMADA</span>` : a.levantamiento ? htmlEstandarte(a, o, r) : ''}</section>`;
 }
 
-/** MAQUETA: el Orden en pequeño para Facción › Plazas: el símbolo del tramo, la placa en su esmalte con la cifra y hacia dónde va; el nombre del tramo,; lo demás,
+/** MAQUETA: el Orden en pequeño para Facción › Plazas: el símbolo del tramo, la cifra en el color del tramo y hacia dónde va; el nombre del tramo,; lo demás,
  * en el letrero. */
 export function htmlOrdenMini(a: Asentamiento): string {
   const o = a.ordenPublico;
@@ -177,13 +177,8 @@ export function htmlOrdenMini(a: Asentamiento): string {
   const color = tomada ? '#b8352a' : colorDe(o.estado);
   // el símbolo de la tira por tramos: el fuego en los rojos, el disco solar en los del centro y el olivo en los verdes
   const simbolo = tomada || ['insurgencia', 'rebelion', 'colapso'].includes(o.estado) ? FUEGO : ['prosperidad', 'estabilidad'].includes(o.estado) ? OLIVO : SOL;
-  // una placa de la tira, en esmalte del color del tramo, con sus dos remaches y la cifra
-  const placa = `<svg class="ord-mini-placa" viewBox="0 0 46 20" width="46" height="20" aria-hidden="true">${DEFS}<rect x=".5" y=".5" width="45" height="19" rx="1.5" fill="#2a1d12" stroke="#0e0806"/>`
-    + `<rect x="2" y="2" width="42" height="16" rx="1" fill="${color}"/><rect x="2" y="2" width="42" height="16" rx="1" fill="url(#ord-esmalte)"/>`
-    + '<circle cx="5" cy="10" r="1.4" fill="url(#ord-oro)" stroke="#2a1a0c" stroke-width=".5"/><circle cx="41" cy="10" r="1.4" fill="url(#ord-oro)" stroke="#2a1a0c" stroke-width=".5"/>'
-    + `<text x="23" y="14.2" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d1206">${tomada ? '✕' : textoDeOrden(o.efectivo)}</text></svg>`;
   return `<section class="asent-pie-grupo asent-pie-orden-mini" aria-label="Orden: ${nombre}"><div class="asent-pie-piezas"><span class="asent-recurso ord-mini${tomada ? ' tomada' : ''}" style="--acento:${color}" data-nombre="Orden" data-detalle="${detalle.join('&#10;')}">`
-    + `<svg class="ord-mini-simbolo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${DEFS}${simbolo}</svg>${placa}${va ? `<i class="ord-mini-va">${va}</i>` : ''}${a.levantamiento && !tomada ? '<i class="ord-mini-fuego" aria-hidden="true">🔥</i>' : ''}</span></div></section>`;
+    + `<svg class="ord-mini-simbolo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${DEFS}${simbolo}</svg><b class="ord-mini-cifra">${tomada ? '✕' : textoDeOrden(o.efectivo)}</b>${va ? `<i class="ord-mini-va">${va}</i>` : ''}${a.levantamiento && !tomada ? '<i class="ord-mini-fuego" aria-hidden="true">🔥</i>' : ''}</span></div></section>`;
 }
 
 /** La gravedad de los rebeldes con ese orden (1 a 4), con la misma tabla que usa el motor al abrir la batalla (`cadencias.ocupaciones.gravedad`: baja, media, alta y colapso). */

@@ -6710,4 +6710,5 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-grupo { padding: 0 7px; }
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-piezas { gap: 4px; }
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-recurso { gap: 4px; padding-left: 3px; padding-right: 3px; font-size: 0.78rem; }
-.ord-mini-simbolo, .ord-mini-placa { display: block; flex: none; }
+.ord-mini-simbolo { display: block; flex: none; }
+.ord-mini-cifra { font: 700 0.95rem var(--fuente-titulo); color: var(--acento); font-variant-numeric: lining-nums tabular-nums; text-shadow: 0 1px 0 #000a; }
