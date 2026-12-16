@@ -7,7 +7,6 @@ import { regionEn } from '../mundo/region';
 import { montarChat } from './chat';
 import { borrarHistorialDeChat, type Lugar } from './chatLogica';
 import { cablearAvisosSociales, htmlAvisosSociales, htmlTiraDelGrupo } from './compania';
-import { nombreDePueblo } from './pueblos';
 import { mostrar } from './avisos';
 import { pintar } from './repintado';
 
@@ -22,11 +21,11 @@ const ordenar = (op: OpcionesCapaSocial, tipo: string, params: object): void => 
 let chat: ReturnType<typeof montarChat> | null = null;
 let heroeDelChat = '';
 
-/** Dónde está el héroe, para saber qué canales tiene: en una batalla, dentro de un sitio (plaza, campamento, pueblo, avanzada) o en el mapa. */
+/** Dónde está el héroe, para saber qué canales tiene, como lo cuenta el motor (`ficha_de_chat`): en una batalla, dentro de una plaza o, en cualquier otro
+ * sitio (el mapa, un campamento de mercenarios, un pueblo, una avanzada), en su región. */
 function lugarDe(p: ProyeccionJugador): Lugar {
   if (document.querySelector('#batalla')) return 'batalla';
-  const t = p.heroe.ubicacion.tipo;
-  return t === 'columna' || t === 'caravana' || t === 'desconectado' ? 'mapa' : 'plaza';
+  return p.heroe.ubicacion.tipo === 'asentamiento' ? 'plaza' : 'mapa';
 }
 
 function contenedor(clase: string): HTMLElement {
@@ -78,7 +77,7 @@ export function actualizarCapaSocial(p: ProyeccionJugador | null, op: OpcionesCa
         return {
           lugar, tieneFaccion: !!ahora.faccionId, enGrupo: !!datosSociales()?.grupo, yoId: ahora.heroeId, yoNombre: ahora.heroe.displayName,
           regionNombre: columna ? regionEn(estadoCliente.mapaCache?.mapa, columna.posicionActual)?.nombre : undefined,
-          lugarNombre: u.tipo === 'asentamiento' ? ahora.asentamientos[0]?.nombre : u.tipo === 'pueblo' ? (() => { const x = (ahora.pueblos ?? []).find((q) => q.id === u.puebloId); return x ? nombreDePueblo(x) : undefined; })() : undefined,
+          lugarNombre: u.tipo === 'asentamiento' ? ahora.asentamientos[0]?.nombre : undefined,
         };
       },
       acciones: {
@@ -97,7 +96,7 @@ export function actualizarCapaSocial(p: ProyeccionJugador | null, op: OpcionesCa
 
   const e = op.escapar;
   const tira = contenedor('tira-grupo-capa');
-  const html = htmlTiraDelGrupo(social, p.heroeId, e);
+  const html = htmlTiraDelGrupo(social, e);
   tira.hidden = html === '';
   pintar(tira, html, undefined, 'tira-grupo');
 

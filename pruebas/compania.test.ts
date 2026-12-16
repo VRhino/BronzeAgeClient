@@ -121,13 +121,12 @@ describe('ventana: Amigos y Bloqueados', () => {
 
 describe('tira del grupo', () => {
   it('sin grupo no sale nada', () => {
-    expect(htmlTiraDelGrupo(vacio, 'yo', e)).toBe('');
+    expect(htmlTiraDelGrupo(vacio, e)).toBe('');
   });
-  it('una ficha por compañero (yo no), con la corona en el líder y el aro rojo de quien está en batalla', () => {
+  it('una ficha por integrante, yo incluido (Víctor 16-12), con la corona en el líder y el aro rojo de quien está en batalla', () => {
     const s: Social = { ...vacio, grupo: { id: 'g', liderId: 'ana', solicitudes: [], miembros: [miembro('yo'), miembro('ana'), miembro('bea', { batallaId: 'b' })] } };
-    const h = htmlTiraDelGrupo(s, 'yo', e);
-    expect(h.match(/class="compania-ficha/g)).toHaveLength(2);
-    expect(h).not.toContain('>YO<');
+    const h = htmlTiraDelGrupo(s, e);
+    expect(h.match(/class="compania-ficha/g)).toHaveLength(3);
     expect(h.match(/compania-corona/g)).toHaveLength(1);
     expect(h).toContain('medallon-nivel en-batalla');
   });

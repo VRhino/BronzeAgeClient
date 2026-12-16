@@ -190,11 +190,11 @@ export function cablearCompania(panel: HTMLElement, op: { ejecutar: Ejecutar; su
 
 // --- La tira del grupo -------------------------------------------------------------------------------------------------------------------------
 
-/** Una ficha por compañero: escudo de nivel (aro rojo en batalla), nombre (con corona si es el líder), dónde está y su lámpara. Vacía sin grupo. */
-export function htmlTiraDelGrupo(social: Social, yoId: string, e: Escapar, nombreDePlaza?: (id: string) => string): string {
+/** Una ficha por integrante, uno mismo incluido: escudo de nivel (aro rojo en batalla), nombre (con corona si es el líder), dónde está y su lámpara. Vacía sin grupo. */
+export function htmlTiraDelGrupo(social: Social, e: Escapar, nombreDePlaza?: (id: string) => string): string {
   const g = social.grupo;
   if (!g) return '';
-  const fichas = g.miembros.filter((m) => m.id !== yoId).map((m) =>
+  const fichas = g.miembros.map((m) =>
     `<div class="compania-ficha${m.batallaId ? ' en-batalla' : ''}">${medallon(m)}<div class="compania-f"><div class="compania-nm">${e(m.nombre)}${m.id === g.liderId ? ` ${CORONA}` : ''}</div><div class="compania-sub">${e(dondeEsta(m, nombreDePlaza))}</div></div><i class="compania-lampara" aria-hidden="true"></i></div>`).join('');
   return `<div class="compania-tira" aria-label="Tu grupo">${fichas}</div>`;
 }

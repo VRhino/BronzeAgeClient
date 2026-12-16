@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.270.2] — 2026-12-16 · Chat en batalla, en el campamento y la tira del grupo
+
+Novedades:
+- En batalla el chat empieza cerrado: Intro lo abre y mientras escribes las teclas no mueven la batalla; con Intro se envía, se cierra y vuelves a mandar con el teclado.
+- «Quitar selección» en batalla pasa de Intro a Retroceso (se puede cambiar en el panel de teclas).
+- En un campamento de mercenarios, un pueblo o una avanzada el chat te pone en tu región, en vez de en una plaza donde no se podía hablar.
+- La tira del grupo te enseña también a ti, junto a tus compañeros.
+
+`capaSocial.lugarDe`: solo `asentamiento` es plaza, como en `ficha_de_chat` del motor (lo demás cae en su región); fuera la rama del nombre del
+pueblo. `chat.ts`: en batalla (`lugar === 'batalla'`) arranca cerrado, Intro lo abre también con el foco en un botón, e Intro envía y cierra (si el
+envío falla se queda abierto con el aviso); `cerrar` suelta el foco de cualquier cosa del chat. `batalla/vista.ts` no atiende teclas que vengan de
+`.chat-raiz` ni Intro (salvo con el panel de teclas). `batalla/teclas.ts`: `quitar` de fábrica en `Backspace`; Intro y NumpadEnter reservadas, y una
+tabla guardada con una reservada vuelve a la de fábrica en esa acción. `htmlTiraDelGrupo` pierde `yoId`. Pruebas en `batallaTeclas` y `compania`.
+
 ## [0.270.1] — 2026-12-16 · Compañía y chat con una cuenta recién creada
 
 Novedades:
