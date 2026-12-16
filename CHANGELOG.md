@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.0] — 2026-12-16 · Batallas: ceder el mando de tus escuadras a un aliado
+
+Novedades:
+- En batalla puedes ceder el mando de tus escuadras a un aliado de tu bando: elígelas y pulsa 🤝 en la barra de abajo. Siguen siendo tuyas.
+- Tu aliado las mueve y las lanza al ataque, pero solo tú puedes retirarlas. Las recuperas cuando quieras con un clic en su carta.
+- Si tu aliado se desconecta, las escuadras vuelven a ti al momento.
+
+Servidor de batallas: acciones `ceder { a }` y `recuperar` (rechazos `no_es_aliado` y `solo_el_dueno`); `Bloque.cedidaPor` guarda al dueño y el
+mando pasa al aliado; al cerrarse la conexión del aliado, `devolverCedidos`. El campo lleva `heroe` (tu héroe; antes se deducía de los bloques
+que mandas, que ya no vale) y `BloqueVisto.cedida { de, a }` en los de tu bando. Ni motor ni contrato. Docs: Analisis_Batallas_Bandidos.md §3.8 y §4.3.
+
 ## [0.270.0] — 2026-12-16 · Grupos, amigos y chat
 
 Novedades:

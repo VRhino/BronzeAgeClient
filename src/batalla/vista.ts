@@ -32,7 +32,7 @@ import { Piedras } from './piedras';
 import { tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { calavera, FORMACION, htmlCarta, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
+import { calavera, FORMACION, htmlCarta, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
@@ -179,7 +179,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let info: CampoDeBatalla | null = null, paso: Paso | null = null, ordenes = 0;
   /** Los héroes de la batalla (llegan con el campo y cuando cambian); si el Tab está abierto; si ya dijiste «listo»; si la próxima orden
    * va a la carrera; y desde cuándo corre la fase (para la barra del reloj). */
-  let heroes: HeroeVisto[] = [], tabAbierto = false, listo = false, carrera = false, fase = { fase: '', desde: 0 };
+  let heroes: HeroeVisto[] = [], tabAbierto = false, listo = false, carrera = false, cediendo = false, fase = { fase: '', desde: 0 };
   /** De cada escuadra tuya, su nivel y su experiencia del ticket. */
   const delTicket = new Map<string, DelTicket>();
   /** De cada héroe del ticket, a quién sirve (los mercenarios) y si es un bot. */
@@ -189,8 +189,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     for (const e of p.escuadras) delTicket.set(e.squadId, { nivel: e.nivel, experiencia: Number(e.experiencia) });
   }
   const colorDelBando = (l: Lado): number => (l === info?.lado ? AZUL : ROJO);
-  /** Tu héroe: el dueño humano de los bloques que mandas (los demás que mandas son de tus mercenarios). */
-  const yo = (): string | null => info?.tuyos.map((id) => (paso ?? info)?.bloques.find((b) => b.id === id)?.de).find((h) => h && !delHeroe.get(h)?.esBot) ?? null;
+  /** Tu héroe. */
+  const yo = (): string | null => info?.heroe ?? null;
   /** Quién lleva el bloque `b`, para su color: tú, un mercenario tuyo (también uno que se unió a mitad y mandas), un aliado o el enemigo. */
   const relacionDe = (b: BloqueVisto): Relacion => {
     if (!info || b.lado !== info.lado) return 'enemigo';
@@ -310,6 +310,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       // tuvieras ninguno (entraste antes de que llegaran los tuyos)
       const primera = !info;
       if (!info?.tuyos.length && (primera || m.campo.tuyos.length)) mirarA(m.campo);
+      if (info && paso) avisarDelMando(info.tuyos, paso.bloques, m.campo);
       if (primera) ponerLlegadas(m.campo);
       info = m.campo;
       paso = m.campo;
@@ -381,6 +382,22 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     lista.append(d);
     while (lista.children.length > AVISOS_A_LA_VEZ) lista.firstElementChild!.remove();
     setTimeout(() => d.remove(), AVISO_MS);
+  }
+  const nombreDe = (h: string) => heroes.find((x) => x.id === h)?.nombre ?? 'un aliado';
+  /** Al cambiar lo que mandas por una cesión (el campo llega otra vez): lo que te ceden, lo que te recuperan y lo que vuelve a ti; las elegidas que ya no mandas, fuera. */
+  function avisarDelMando(antes: string[], bloques: BloqueVisto[], campo: CampoDeBatalla): void {
+    const ahora = new Set(campo.tuyos), era = new Map(bloques.map((b) => [b.id, b]));
+    for (const id of campo.tuyos) {
+      if (antes.includes(id)) continue;
+      const b = campo.bloques.find((x) => x.id === id);
+      if (b?.cedida?.a === campo.heroe) avisar(`${nombreDe(b.cedida.de)} te cede ${b.nombre}`);
+      else if (b && era.get(id)?.cedida?.de === campo.heroe) avisar(`Vuelve a tu mando: ${b.nombre}`);
+    }
+    for (const id of antes) {
+      const b = era.get(id);
+      if (!ahora.has(id) && b?.cedida?.a === campo.heroe) avisar(`${nombreDe(b.cedida.de)} recupera ${b.nombre}`);
+      if (!ahora.has(id)) elegidos.delete(id);
+    }
   }
   /** El aviso que se queda (un rechazo, la conexión perdida) hasta la próxima orden; vacío, se quita. */
   function aviso(texto: string): void {
@@ -480,6 +497,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   /** Clic en una carta: la elige (Mayús suma, Ctrl suma o quita); en el riel, las órdenes, las formaciones, «Listo» y «Rendirse». */
   $('.bc-cartas').onclick = (e) => {
+    const cedida = (e.target as HTMLElement).closest<HTMLElement>('[data-recuperar]')?.dataset.recuperar;
+    if (cedida) return mandar({ orden: { id: ++ordenes, bloques: [cedida], accion: { recuperar: true } } });
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-bloque]')?.dataset.bloque;
     if (!id) return;
     elegir(elegidos, id, e);
@@ -499,7 +518,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if (que === 'retirada') ordenar({ retirada: true });
     else if (boton.dataset.modo) alternarModo(boton.dataset.modo as Modo);
     else if (que === 'carrera') carrera = !carrera;
-    else if (que === 'listo') {
+    else if (que === 'ceder') cediendo = !cediendo;
+    else if (boton.dataset.ceder) {
+      cediendo = false;
+      ordenar({ ceder: { a: boton.dataset.ceder } });
+    } else if (que === 'listo') {
       listo = true;
       aviso('');
       recordarDespliegue();
@@ -1039,12 +1062,19 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const piedrasDe = (b: BloqueVisto) => { const tiro = deTiro(b.tropaId); return tiro && b.tiros !== null ? { quedan: b.tiros, de: tiro.municion } : null; };
     const ahoraMs = performance.now(), perdidaDe = (id: string) => { const p = perdidas.get(id); return p && ahoraMs - p.t < PERDIDA_MS ? { ...p, hace: Math.round(ahoraMs - p.t) / 1000 } : null; };
-    const cartas = tuyos.map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b), (ataques.get(b.id) ?? 0) > ahoraMs, perdidaDe(b.id))).join('');
+    // tras las tuyas, las que cediste (un clic las recupera); en las que te cedieron, de quién son
+    const cedidas = bloques.filter((b) => b.cedida?.de === info!.heroe && viva(b)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
+    const mandoDe = (b: BloqueVisto) => (b.cedida?.de === info!.heroe ? { a: nombreDe(b.cedida.a) } : b.cedida ? { de: nombreDe(b.cedida.de) } : null);
+    const cartas = [...tuyos, ...cedidas].map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b), (ataques.get(b.id) ?? 0) > ahoraMs, perdidaDe(b.id), mandoDe(b))).join('');
     rehacer($('.bc-cartas'), cartas);
     const primero = tuyos.find((b) => elegidos.has(b.id));
     const libres = enCombate ? ociosas(bloques, info.tuyos).length : 0;
     rehacer($('.bc-pestanas'), htmlPestanas([...grupos].sort((a, b) => a[0] - b[0]).map(([n, g]) => ({ n, cuantas: g.size, elegido: g.size === elegidos.size && [...g].every((id) => elegidos.has(id)) })), libres, teclas));
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas);
+    const enMano = tuyos.filter((b) => elegidos.has(b.id)), propias = enMano.length > 0 && enMano.every((b) => !b.cedida) && paso.fase !== 'acabada';
+    const aliados = propias ? heroes.filter((h) => h.lado === info!.lado && h.id !== info!.heroe && h.estado === 'conectado') : [];
+    if (!aliados.length) cediendo = false;
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida))
+      + htmlCeder(aliados, cediendo);
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
     detalle.hidden = !primero;
@@ -1121,7 +1151,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       grande.miLado = info.lado;
     }
     $('.bt-tab').innerHTML = htmlTab({
-      fase: paso.fase, lado: info.lado, yo: heroes.find((h) => h.estado !== 'bot' && info!.tuyos.some((id) => bloques.find((b) => b.id === id)?.de === h.id))?.id ?? '',
+      fase: paso.fase, lado: info.lado, yo: info.heroe,
       titulo: TITULO[info.tipo] ?? 'Batalla', reloj: `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}`, heroes, bloques, carros, suministros, rendicion: paso.rendicion,
       sinHeroe: { atacante: SIN_HEROE[info.tipo] ?? 'Sin héroe', defensor: SIN_HEROE[info.tipo] ?? 'Sin héroe' },
       nombreFaccion: op.nombreFaccion ?? (() => ''), nombreClase: (id) => nombreDeClase(id),
@@ -1175,6 +1205,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 
 const RECHAZO = {
   no_es_tuyo: 'Ese bloque no es tuyo.',
+  no_es_aliado: 'Solo se cede a un aliado de tu bando que esté en la batalla.',
+  solo_el_dueno: 'Solo su dueño puede retirar esa escuadra.',
   huyendo: 'Huyen: no obedecen.',
   fuera_del_campo: 'Ese punto está fuera del campo.',
   acabada: 'La batalla ya acabó.',
