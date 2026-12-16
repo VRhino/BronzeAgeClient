@@ -431,11 +431,14 @@ sin fuerza que solo puede retirarse.
 - **Ceder el mando a un aliado** (Víctor 2026-12-16, cliente 0.271.0). Quien manda una escuadra por ser suya (o la de un mercenario de su Séquito)
   puede cederla, en la preparación o en combate, a otro humano de **su bando** que esté conectado (quién va en cada bando lo decide el motor; ni a
   un bot ni a la IA). La escuadra sigue siendo de su dueño: sus bajas, abatidos y experiencia, y si el dueño sale de la batalla, sale con él. El
-  aliado le da todas las órdenes **menos la retirada** (`solo_el_dueno`), y no puede volver a cederla. El dueño la **recupera** cuando quiera, y si
-  el aliado se desconecta vuelve sola al dueño al momento. Al aliado le llega sin preguntar, con un aviso. En el servidor, `Bloque.cedidaPor`
+  aliado le da todas las órdenes **menos la retirada** (`solo_el_dueno`), y no puede volver a cederla, pero sí **devolverla** (botón «Devolver» del
+  riel, en el sitio de 🤝, con las elegidas todas prestadas). El dueño la **recupera** cuando quiera, y si el aliado se desconecta vuelve sola al
+  dueño al momento. Al aliado le llega sin preguntar, con un aviso. En el servidor, `Bloque.cedidaPor`
   guarda al dueño y `mando` pasa al aliado (`ceder`, `recuperar` y `devolverCedidos` de `reglas.ts`); a los dos les llega su `campo` otra vez
   con sus `tuyos` nuevos. En el cliente, el botón 🤝 del riel (con las elegidas todas tuyas y algún aliado conectado) abre un botón por aliado;
-  la carta de la que cediste sigue tras las tuyas, a rayas y con «→ aliado», y un clic la recupera; la que te ceden lleva «de dueño».
+  la carta de la que cediste sigue tras las tuyas, a rayas y con «→ aliado», y un clic la recupera; la que te ceden lleva «de dueño» (las dos
+  etiquetas, abajo, en el sitio del nivel). La bandera de todo lo que mandas es amarilla, también la de tus mercenarios y la de las prestadas; el
+  modelo sigue con el color de quien es (verde, mercenario o prestada; azul, la que cediste).
   Pruebas: `pruebas/batallaCeder.test.ts` y `batallaHud.test.ts`.
 - **Los héroes bot y las escuadras sin héroe** (guarniciones, escoltas, carreteros y bandidos) los maneja la IA de su bando.
 - **Entran todos los héroes del ticket** (decisión 9). La capacidad del motor (5, o 15 en un asedio o una avanzada) ya frena a quien se une
@@ -1021,7 +1024,9 @@ versión en un campo `v`.
   - `alto`;
   - `retirada`;
   - `listo`;
-  - `ceder { a }` (al héroe aliado `a`) y `recuperar`, a bloques tuyos (§3.8);
+  - `ceder { a }` (al héroe aliado `a`) y `recuperar` (el dueño la recupera o el aliado la devuelve), §3.8;
+  - `aLaCarrera` (true o false): la C y el botón » con elegidas de camino les cambian el paso a la orden que llevan y a su cola (`aCorrer`); sin ninguna
+    de camino, la C solo marca que la próxima orden va corriendo;
   - en una caravana, `carro { id, mover { x, y } }` (cualquier jugador del bando que controla el carro) y `rendirse` (`true` vota la
     rendición de tu bando, `false` retira el voto).
 

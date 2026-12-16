@@ -714,13 +714,24 @@ export function ceder(batalla: Batalla, heroe: string, id: string, a: string): R
   return null;
 }
 
-/** El dueño recupera el mando de un bloque que cedió. */
+/** El mando de un bloque cedido vuelve a su dueño: lo recupera él o se lo devuelve el aliado que lo manda. */
 export function recuperar(batalla: Batalla, heroe: string, id: string): RechazoDeOrden | null {
   const b = batalla.bloques.find((x) => x.id === id);
   if (!b || !enCampo(b)) return 'no_existe';
-  if (b.cedidaPor !== heroe) return 'no_es_tuyo';
-  b.mando = { humano: heroe };
+  if (!b.cedidaPor || (b.cedidaPor !== heroe && !('humano' in b.mando && b.mando.humano === heroe))) return 'no_es_tuyo';
+  b.mando = { humano: b.cedidaPor };
   delete b.cedidaPor;
+  return null;
+}
+
+/** A la carrera o al paso (la C o el botón », Víctor 2026-12-16): cambia la orden de mover o atacar que lleva y las de su cola; quieto, nada. */
+export function aCorrer(batalla: Batalla, heroe: string, id: string, correr: boolean): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (typeof correr !== 'boolean') return 'orden_invalida';
+  for (const o of [b.orden, ...(b.cola ?? [])]) if ('mover' in o || 'atacar' in o) o.correr = correr;
   return null;
 }
 

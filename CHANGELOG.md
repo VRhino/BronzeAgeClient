@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.1] — 2026-12-16 · Batallas: devolver lo prestado y correr con la C
+
+Novedades:
+- Si un aliado te ha prestado escuadras, ahora puedes devolvérselas con el botón «Devolver» de la barra de abajo.
+- El nombre de quién manda o de quién es una escuadra prestada sale abajo en su carta y ya no tapa los iconos de arriba.
+- La C y el botón » hacen correr a las escuadras elegidas que ya van de camino, y las vuelven al paso si ya corrían.
+- Todas las escuadras que mandas llevan la bandera amarilla, también tus mercenarios y las prestadas.
+
+`recuperar` vale también para el aliado que la manda (la devuelve); acción nueva `aLaCarrera` (`aCorrer`: cambia `correr` de la orden y la cola). La
+etiqueta `.bc-mando` va abajo, en el sitio de `.bc-nivel`; el botón de ceder lleva «Ceder» bajo el icono. Bandera: relación `tuyo` para todo lo de
+`tuyos`; el color del modelo, igual que antes.
+
 ## [0.271.0] — 2026-12-16 · Batallas: ceder el mando de tus escuadras a un aliado
 
 Novedades:

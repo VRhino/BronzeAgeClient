@@ -383,6 +383,16 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     while (lista.children.length > AVISOS_A_LA_VEZ) lista.firstElementChild!.remove();
     setTimeout(() => d.remove(), AVISO_MS);
   }
+  /** Las elegidas que van de camino (mover o atacar, sin estar trabadas): a ellas la C les cambia el paso. */
+  const enMarcha = () => (paso?.bloques ?? []).filter((b) => elegidos.has(b.id) && (b.hace === 'marcha' || b.hace === 'carrera'));
+  /** La C y el botón »: las elegidas que van de camino pasan a la carrera (o al paso, si ya corrían todas); si ninguna va, la próxima orden va corriendo. */
+  function alternarCarrera(): void {
+    const van = enMarcha();
+    if (!van.length) carrera = !carrera;
+    else ordenar({ aLaCarrera: !van.every((b) => b.hace === 'carrera') });
+  }
+  /** Las que acabas de devolver: no te avisa de que su dueño las recupera. */
+  const devolviendo = new Set<string>();
   const nombreDe = (h: string) => heroes.find((x) => x.id === h)?.nombre ?? 'un aliado';
   /** Al cambiar lo que mandas por una cesión (el campo llega otra vez): lo que te ceden, lo que te recuperan y lo que vuelve a ti; las elegidas que ya no mandas, fuera. */
   function avisarDelMando(antes: string[], bloques: BloqueVisto[], campo: CampoDeBatalla): void {
@@ -395,7 +405,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     for (const id of antes) {
       const b = era.get(id);
-      if (!ahora.has(id) && b?.cedida?.a === campo.heroe) avisar(`${nombreDe(b.cedida.de)} recupera ${b.nombre}`);
+      if (!ahora.has(id) && b?.cedida?.a === campo.heroe && !devolviendo.delete(id)) avisar(`${nombreDe(b.cedida.de)} recupera ${b.nombre}`);
       if (!ahora.has(id)) elegidos.delete(id);
     }
   }
@@ -517,8 +527,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if (que === 'alto') ordenar({ alto: true });
     else if (que === 'retirada') ordenar({ retirada: true });
     else if (boton.dataset.modo) alternarModo(boton.dataset.modo as Modo);
-    else if (que === 'carrera') carrera = !carrera;
+    else if (que === 'carrera') alternarCarrera();
     else if (que === 'ceder') cediendo = !cediendo;
+    else if (que === 'devolver') {
+      for (const id of elegidos) devolviendo.add(id);
+      ordenar({ recuperar: true });
+    }
     else if (boton.dataset.ceder) {
       cediendo = false;
       ordenar({ ceder: { a: boton.dataset.ceder } });
@@ -699,7 +713,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (enCombate && a === 'alto') ordenar({ alto: true });
     if (enCombate && a === 'retirada') ordenar({ retirada: true });
     if (enCombate && a === 'carrera') {
-      carrera = !carrera;
+      alternarCarrera();
       if (paso) hud(paso.bloques);
     }
     if ((MODOS as readonly string[]).includes(a) && !e.repeat && paso && paso.fase !== 'acabada') alternarModo(a as Modo);
@@ -1042,7 +1056,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     r.sprite.visible = vivo;
     r.sprite.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 6.5, b.y);
-    const de = { tropaId: b.tropaId, relacion: relacionDe(b), tuyo: !!info?.tuyos.includes(b.id), elegido: elegidos.has(b.id), moral: b.moral, estado: b.estado }, clave = claveDe(de);
+    // la bandera de lo que mandas, amarilla aunque no sea tuyo (mercenarios, prestadas); el modelo sigue con el color de quien es (Víctor, 2026-12-16)
+    const de = { tropaId: b.tropaId, relacion: info?.tuyos.includes(b.id) ? 'tuyo' as const : relacionDe(b), tuyo: !!info?.tuyos.includes(b.id), elegido: elegidos.has(b.id), moral: b.moral, estado: b.estado }, clave = claveDe(de);
     if (!vivo || clave === r.dibujada) return;
     dibujarEstandarte(r.lienzo, de);
     (r.sprite.material.map as THREE.CanvasTexture).needsUpdate = true;
@@ -1072,11 +1087,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const primero = tuyos.find((b) => elegidos.has(b.id));
     const libres = enCombate ? ociosas(bloques, info.tuyos).length : 0;
     rehacer($('.bc-pestanas'), htmlPestanas([...grupos].sort((a, b) => a[0] - b[0]).map(([n, g]) => ({ n, cuantas: g.size, elegido: g.size === elegidos.size && [...g].every((id) => elegidos.has(id)) })), libres, teclas));
-    const enMano = tuyos.filter((b) => elegidos.has(b.id)), propias = enMano.length > 0 && enMano.every((b) => !b.cedida) && paso.fase !== 'acabada';
+    const enMano = tuyos.filter((b) => elegidos.has(b.id)), vivas = enMano.length > 0 && paso.fase !== 'acabada', propias = vivas && enMano.every((b) => !b.cedida);
+    const van = enMarcha(), corriendo = carrera || (van.length > 0 && van.every((b) => b.hace === 'carrera'));
     const aliados = propias ? heroes.filter((h) => h.lado === info!.lado && h.id !== info!.heroe && h.estado === 'conectado') : [];
     if (!aliados.length) cediendo = false;
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, carrera, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida))
-      + htmlCeder(aliados, cediendo);
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida))
+      + htmlCeder(aliados, cediendo, vivas && enMano.every((b) => b.cedida?.a === info!.heroe));
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
     detalle.hidden = !primero;

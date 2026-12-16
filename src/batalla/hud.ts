@@ -45,24 +45,25 @@ export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undef
   const cedida = mando && 'a' in mando, quien = mando ? escapar('a' in mando ? mando.a : mando.de) : '';
   const titulo = cedida ? `${escapar(b.nombre)}: la manda ${quien}; clic para recuperarla` : `${escapar(b.nombre)}: ${et}${b.sinFuerza ? ', sin soldados: solo puede retirarse' : ''}${mando ? `; te la cede ${quien}` : ''}`;
   return `<button class="bc-carta${elegida ? ' elegida' : ''}${ec ? ` ${ec}` : ''}${atacada && viva ? ' atacada' : ''}${cedida ? ' cedida' : ''}" type="button" ${cedida ? 'data-recuperar' : 'data-bloque'}="${escapar(b.id)}" title="${titulo}">
-    ${mando ? `<span class="bc-mando">${cedida ? '→ ' : 'de '}${quien}</span>` : ''}
     <span class="bc-encima">${encima}</span>
     <span class="bc-cifra"><b>${b.soldados}</b><span class="bc-barra">${perdida ? `<i class="perdido" style="--de:${perdida.de}%;--a:${perdida.a}%;animation-delay:-${perdida.hace}s"></i>` : ''}<i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></span>
     ${tropaConColor(b.tropaId, { lado: 58 })}
     <span class="bc-moral${moral}" title="Moral ${b.moral}"><i style="width:${b.moral}%"></i></span>
     ${piedras ? `<span class="bc-municion" title="Munición: ${piedras.quedan} de ${piedras.de} por hombre"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span>` : ''}
-    ${t ? `<span class="bc-nivel" title="Nivel ${t.nivel}">${t.nivel}</span>` : ''}
+    ${mando ? `<span class="bc-mando">${cedida ? '→ ' : 'de '}${quien}</span>` : t ? `<span class="bc-nivel" title="Nivel ${t.nivel}">${t.nivel}</span>` : ''}
   </button>`;
 }
 
 /** Quién más tiene que ver con una carta: el aliado `a` quien la cediste, o el aliado `de` quien te la cedió (por sus nombres). */
 export type Mando = { a: string } | { de: string };
 
-/** Ceder el mando de las elegidas (todas tuyas, ninguna cedida) a un aliado de tu bando que está en la batalla: el botón y, abierto, un botón por aliado. */
-export function htmlCeder(aliados: { id: string; nombre: string }[], abierto: boolean): string {
+/** Ceder el mando de las elegidas (todas tuyas, ninguna cedida) a un aliado de tu bando que está en la batalla: el botón y, abierto, un botón por
+ * aliado. Con `devolver` (las elegidas son todas prestadas), en su sitio, devolverlas a sus dueños. */
+export function htmlCeder(aliados: { id: string; nombre: string }[], abierto: boolean, devolver = false): string {
+  if (devolver) return '<div class="bc-grupo bc-ceder"><button class="asent-riel-boton" type="button" data-orden="devolver" title="Devolver las elegidas a su dueño"><span>↩🤝</span><kbd>Devolver</kbd></button></div>';
   if (!aliados.length) return '';
   const lista = abierto ? aliados.map((a) => `<button type="button" class="bc-aliado" data-ceder="${escapar(a.id)}">${escapar(a.nombre)}</button>`).join('') : '';
-  return `<div class="bc-grupo bc-ceder">${lista}<button class="asent-riel-boton${abierto ? ' activo' : ''}" type="button" data-orden="ceder" title="Ceder el mando de las elegidas a un aliado: siguen siendo tuyas y las recuperas con un clic en su carta"><span>🤝</span></button></div>`;
+  return `<div class="bc-grupo bc-ceder">${lista}<button class="asent-riel-boton${abierto ? ' activo' : ''}" type="button" data-orden="ceder" title="Ceder el mando de las elegidas a un aliado: siguen siendo tuyas y las recuperas con un clic en su carta"><span>🤝</span><kbd>Ceder</kbd></button></div>`;
 }
 
 /** Los modos de comportamiento (su tecla, en `teclas.ts`), con su icono y lo que hacen (Víctor, 2026-12-14). Disparar a voluntad está encendido de serie. */

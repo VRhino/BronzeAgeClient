@@ -40,7 +40,7 @@ async function hasta<T>(f: () => T | undefined | null | false, que: string, ms =
   }
 }
 
-test('ceder a un aliado, que la manda sin poder retirarla; el dueño la recupera; si el aliado se cae, vuelve sola', async () => {
+test('ceder a un aliado, que la manda sin poder retirarla y la devuelve; el dueño la recupera; si el aliado se cae, vuelve sola', async () => {
   const ticket = create(BattleTicketSchema, {
     battleId: 'ceder',
     atacante: { participantes: [
@@ -82,12 +82,20 @@ test('ceder a un aliado, que la manda sin poder retirarla; el dueño la recupera
   ana.ordenar(6, ['e-ana'], { alto: true });
   carla.ordenar(2, ['e-ana'], { alto: true });
   carla.ordenar(3, ['e-ana'], { retirada: true });
-  carla.ordenar(4, ['e-ana'], { recuperar: true });
+  carla.ordenar(4, ['e-ana'], { ceder: { a: 'ana' } });
   expect([await ana.respuesta(6), await carla.respuesta(2), await carla.respuesta(3), await carla.respuesta(4)]).toEqual(['no_es_tuyo', 'ok', 'solo_el_dueno', 'no_es_tuyo']);
 
-  // Ana la recupera
-  ana.ordenar(7, ['e-ana'], { recuperar: true });
+  // Carla se la devuelve
+  carla.ordenar(5, ['e-ana'], { recuperar: true });
+  expect(await carla.respuesta(5)).toBe('ok');
+  await hasta(() => ana.yo.campo!.tuyos.includes('e-ana') && !carla.yo.campo!.tuyos.includes('e-ana'), 'devuelta');
+
+  // se la cede otra vez y Ana la recupera
+  ana.ordenar(7, ['e-ana'], { ceder: { a: 'carla' } });
   expect(await ana.respuesta(7)).toBe('ok');
+  await hasta(() => carla.yo.campo!.tuyos.includes('e-ana'), 'cedida otra vez');
+  ana.ordenar(10, ['e-ana'], { recuperar: true });
+  expect(await ana.respuesta(10)).toBe('ok');
   await hasta(() => ana.yo.campo!.tuyos.includes('e-ana') && !carla.yo.campo!.tuyos.includes('e-ana'), 'la escuadra de vuelta');
   await hasta(() => !carla.yo.bloques.find((b) => b.id === 'e-ana')?.cedida, 'sin la marca de cedida');
 

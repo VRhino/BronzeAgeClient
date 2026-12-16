@@ -32,6 +32,8 @@ describe('ceder el mando a un aliado', () => {
     const cedida = htmlCarta(b('a'), false, undefined, null, false, null, { a: 'Carla' });
     expect(cedida).toContain('cedida" type="button" data-recuperar="a"');
     expect(cedida).toContain('<span class="bc-mando">→ Carla</span>');
+    // la etiqueta va abajo, en el sitio del nivel
+    expect(htmlCarta(b('a'), false, { nivel: 3, experiencia: 0 }, null, false, null, { de: 'Ana' })).not.toContain('bc-nivel');
     const prestada = htmlCarta(b('a'), false, undefined, null, false, null, { de: 'Ana' });
     expect(prestada).toContain('data-bloque="a"');
     expect(prestada).toContain('<span class="bc-mando">de Ana</span>');
@@ -41,6 +43,8 @@ describe('ceder el mando a un aliado', () => {
     expect(htmlCeder([], true)).toBe('');
     expect(htmlCeder([{ id: 'carla', nombre: 'Carla' }], false)).not.toContain('data-ceder');
     expect(htmlCeder([{ id: 'carla', nombre: 'Carla' }], true)).toContain('data-ceder="carla">Carla</button>');
+    // con las elegidas todas prestadas, en su sitio, devolverlas
+    expect(htmlCeder([], false, true)).toContain('data-orden="devolver"');
   });
 
   test('la retirada, apagada si solo llevas escuadras cedidas', () => {

@@ -1,7 +1,7 @@
 // Los modos de comportamiento de una escuadra (`servidor-batalla/reglas.ts`, ponerModo): Guardia, Escaramuza y Disparar a voluntad, y el ataque
 // «al cuerpo a cuerpo» de las de tiro (Alt+clic derecho). Sin tocar, todo se comporta como antes.
 import { describe, expect, test } from 'vitest';
-import { distancia, ordenar, paso, ponerModo, REGLAS, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
+import { aCorrer, distancia, ordenar, paso, ponerModo, REGLAS, trabados, type Batalla, type Bloque, type Mando, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const MILICIA: Tropa = {
@@ -185,5 +185,19 @@ describe('ponerModo se valida en el servidor', () => {
     expect(ponerModo(b, 'ana', 'a', 'guardia', false)).toBe('huyendo');
     h.sinFuerza = true;
     expect(ponerModo(b, 'ana', 'h', 'guardia', true)).toBe('solo_retirada');
+  });
+});
+
+describe('la C cambia el paso de la que va de camino (aCorrer, Víctor 2026-12-16)', () => {
+  test('la que marcha pasa a la carrera con su cola, y vuelve al paso; quieta, nada; ajena, no', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0, { orden: { mover: { x: 100, y: 0 } }, cola: [{ mover: { x: 100, y: 50 } }] }), b = batalla(a, bloque('d', 'defensor', 300, 0, Math.PI));
+    expect(aCorrer(b, 'ana', 'a', true)).toBeNull();
+    expect([a.orden, ...a.cola!].map((o) => 'mover' in o && o.correr)).toEqual([true, true]);
+    const antes = a.x;
+    correr(b, 2);
+    expect(a.x - antes).toBeGreaterThan(2 * MILICIA.velocidad / 10);
+    expect(aCorrer(b, 'ana', 'a', false)).toBeNull();
+    expect('mover' in a.orden && a.orden.correr).toBe(false);
+    expect(aCorrer(b, 'bea', 'a', true)).toBe('no_es_tuyo');
   });
 });

@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { aCorrer, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -243,20 +243,21 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       if (sala.fase === 'preparacion' && todosListos(sala)) empezar(sala);
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
     }
-    // ceder el mando a un aliado (un humano de tu bando que está en la batalla) o recuperarlo: a los dos, su campo otra vez (sus `tuyos` cambian)
+    // ceder el mando a un aliado (un humano de tu bando que está en la batalla), recuperarlo o devolverlo: a los dos, su campo otra vez (sus `tuyos` cambian)
     if ('ceder' in a || 'recuperar' in a) {
       const h = quien.heroe, aliado = 'ceder' in a ? String(a.ceder?.a) : null;
       const vale = !aliado || (aliado !== h && sala.jugadores.has(aliado) && !sala.salidos.has(aliado) && participantesDe(sala.ticket, sala.incorporaciones).some((x) => x.p.heroeId === aliado && !x.p.esBot && x.lado === ladoDe(sala, h)));
       if (!vale) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'no_es_aliado' } });
       let rechazo: RechazoDeOrden | null = null;
-      const otros = new Set<string>();
-      for (const b of o.bloques) {
-        const antes = sala.batalla.bloques.find((x) => x.id === b)?.mando, r = aliado ? ceder(sala.batalla, h, b, aliado) : recuperar(sala.batalla, h, b);
+      const tocados = new Set<string>();
+      for (const id of o.bloques) {
+        const b = sala.batalla.bloques.find((x) => x.id === id), antes = b && 'humano' in b.mando ? b.mando.humano : null;
+        const r = aliado ? ceder(sala.batalla, h, id, aliado) : recuperar(sala.batalla, h, id);
         if (r) rechazo ??= r;
-        else if (antes && 'humano' in antes) otros.add(aliado ?? antes.humano);
+        else if (b && antes && 'humano' in b.mando) tocados.add(antes).add(b.mando.humano);
       }
-      for (const x of otros.size ? [h, ...otros] : []) enviar(sala.jugadores.get(x), empaquetar({ v: VERSION, campo: campoPara(sala, x) }));
-      return enviar(ws, { v: VERSION, respuesta: otros.size || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
+      for (const x of tocados) enviar(sala.jugadores.get(x), empaquetar({ v: VERSION, campo: campoPara(sala, x) }));
+      return enviar(ws, { v: VERSION, respuesta: tocados.size || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
     }
     if ('formacion' in a) {
       for (const b of o.bloques) {
@@ -275,6 +276,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       }
       enviar(ws, { v: VERSION, respuesta: cumplen || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
     };
+    if ('aLaCarrera' in a) return aTodos((b) => aCorrer(sala.batalla, quien.heroe!, b, a.aLaCarrera));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal
