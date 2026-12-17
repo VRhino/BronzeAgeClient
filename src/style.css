@@ -6696,6 +6696,7 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 
 /* Los efectos sobre la plaza, en la carta del blasón bajo la población (no en la barra) */
 .asent-blason-efectos { display: flex; gap: 6px; margin-top: 4px; }
+.efecto-mas .efecto-icono { font: 700 0.72rem var(--fuente-titulo); color: var(--oro-claro); }
 .asent-blason-efectos .asent-recurso { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .asent-blason-efectos .efecto-icono { width: 24px; height: 24px; font-size: 0.9rem; }
 

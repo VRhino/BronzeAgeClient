@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.8] — 2026-12-17 · Lo malo de la plaza, en su blasón
+
+Novedades:
+- Dentro de la plaza, la escasez, el hambre, la recuperación y la ocupación salen en la carta del blasón, bajo la población, con su punto rojo, como la protección sale con el verde. Arriba ya no se repiten.
+- Si no caben todos en la carta, se ven los primeros (antes los malos) y un «+N»; al pasar por encima dice cuáles faltan.
+
+`efectosDePlaza` (ui/hudPlaza.ts) suma los estados de `comida` y pone primero los en contra; `recortarEfectos` deja los que caben y el «+N»; `htmlEstados` (ui/estados.ts) deja fuera los de la plaza cuando se ve su blasón.
+
 ## [0.271.7] — 2026-12-17 · La barra de comida de arriba dice lo mismo que el Estado
 
 Novedades:

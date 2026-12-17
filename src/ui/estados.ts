@@ -81,10 +81,14 @@ function contar(): void {
   document.querySelectorAll<HTMLElement>('[data-estado-hasta]').forEach((el) => { el.textContent = quedaHasta(Number(el.dataset.estadoHasta), Date.now() + desfaseMundo); });
 }
 
-/** Los estados como chips: icono + nombre, y la descripción en un tooltip propio (también accesible con el foco del teclado). */
-export function htmlEstados(p: ProyeccionJugador, e: (s: string) => string): string {
+/** Los de la plaza: con su blasón a la vista van en él, como efectos en contra (`efectosDePlaza`), y no aquí. */
+const DE_LA_PLAZA = new Set(['ocupada', 'comida', 'muere', 'recuperacion']);
+
+/** Los estados como chips: icono + nombre, y la descripción en un tooltip propio (también accesible con el foco del teclado).
+ * `conBlason`: se ve el blasón de la plaza, y los de la plaza no salen aquí. */
+export function htmlEstados(p: ProyeccionJugador, e: (s: string) => string, conBlason = false): string {
   desfaseMundo = p.instante - Date.now();
-  const lista = estadosActivos(p);
+  const lista = estadosActivos(p).filter((x) => !conBlason || !DE_LA_PLAZA.has(x.id));
   if (typeof document !== 'undefined' && lista.some((x) => x.hasta !== undefined)) { reloj ??= setInterval(contar, 1000); setTimeout(contar, 0); }
   return lista
     .map((x) => `<span class="estado" tabindex="0" aria-label="${e(x.nombre)}: ${e(x.descripcion)}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${ICONO[x.icono] ?? ''}</svg>${e(x.nombre)}<span class="estado-tip" role="tooltip"><strong>${e(x.nombre)}</strong>${e(x.descripcion)}${x.hasta !== undefined ? `<span class="estado-cuenta">Se te pasa en <b data-estado-hasta="${x.hasta}"></b></span>` : ''}</span></span>`)
