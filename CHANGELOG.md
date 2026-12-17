@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.7] — 2026-12-17 · La barra de comida de arriba dice lo mismo que el Estado
+
+Novedades:
+- La barra de comida de arriba marca ya lo que come la plaza, igual que «Cómo come la plaza» en el Estado: si hay escasez, el marcador baja a su color aunque la gente aún aguante.
+- El dibujo de la escasez grave es ahora un cuenco vacío y agrietado.
+
+`svgBarraNutricion` (ui/raciones.ts) pinta la cobertura media sobre los cortes de `ESTADO_ALIMENTARIO.estados` (la escala de `htmlComoCome`) en vez de la nutrición; fuera el candado del umbral de recuperación de la barra (sigue en el letrero y en los estados). Icono `grave` redibujado.
+
 ## [0.271.6] — 2026-12-17 · Mercado: cada orden con su total
 
 Novedades:
