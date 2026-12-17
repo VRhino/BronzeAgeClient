@@ -86,9 +86,8 @@ describe('la pieza de Nutrición', () => {
     // llenado solo de grave y hambruna, con sus colores
     expect(html.match(/<rect x="[\d.]+" y="6" width="[\d.]+" height="20" fill="(#[0-9a-f]+)"/g)?.map((r) => r.slice(-8, -1))).toEqual(['#d9792e', '#c8402f']);
     expect(html).toContain('nutricion estado-grave');
+    // el letrero ya no dice «Nutrición: 92 de 100», sino lo mismo que la aguja del Estado
     expect(html).toContain('data-nombre="Escasez grave · 52 %"');
-    // el icono de grave es el cuenco vacío y agrietado, sin la raya suelta de antes
-    expect(html).not.toContain('M9 8l6-3');
   });
 
   test('con la medalla a la derecha de la barra', () => {

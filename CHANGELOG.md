@@ -6,10 +6,10 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.271.7] — 2026-12-17 · La barra de comida de arriba dice lo mismo que el Estado
 
 Novedades:
-- La barra de comida de arriba marca ya lo que come la plaza, igual que «Cómo come la plaza» en el Estado: si hay escasez, el marcador baja a su color aunque la gente aún aguante.
-- El dibujo de la escasez grave es ahora un cuenco vacío y agrietado.
+- La barra de comida de la plaza (arriba y en la pestaña Plazas de la Facción) marca ya lo que come la plaza, igual que «Cómo come la plaza» en el Estado: si hay escasez, el marcador baja a su color.
+- Al pasar por encima ya no dice «Nutrición 100» cuando falta comida: dice el estado y cuánto come, por ejemplo «Hambruna · 32 %».
 
-`svgBarraNutricion` (ui/raciones.ts) pinta la cobertura media sobre los cortes de `ESTADO_ALIMENTARIO.estados` (la escala de `htmlComoCome`) en vez de la nutrición; fuera el candado del umbral de recuperación de la barra (sigue en el letrero y en los estados). Icono `grave` redibujado.
+`svgBarraNutricion` (ui/raciones.ts) pinta la cobertura media sobre los cortes de `ESTADO_ALIMENTARIO.estados` (la escala de `htmlComoCome`) en vez de la nutrición; fuera el candado del umbral de recuperación de la barra (sigue en el letrero y en los estados).
 
 ## [0.271.6] — 2026-12-17 · Mercado: cada orden con su total
 

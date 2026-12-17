@@ -42,7 +42,7 @@ export const ICONO_ESTADO: Record<string, string> = {
   bien: '<path d="M3 11h18l-2 8H5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.4" fill="currentColor"/><circle cx="12.5" cy="6.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="8.5" r="2.2" fill="currentColor"/>',
   leve: '<path d="M3 11h18l-2 8H5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="2.2" fill="currentColor"/><circle cx="13.5" cy="9" r="2.2" fill="currentColor"/>',
   moderada: '<path d="M4 11h16a8 8 0 0 1-16 0z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9.5" r="1.8" fill="currentColor"/>',
-  grave: '<path d="M4 11h16a8 8 0 0 1-16 0z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13 11.5l-2 2.5 2 2-1.5 2.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  grave: '<path d="M4 11h16a8 8 0 0 1-16 0z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 8l6-3" stroke="currentColor" stroke-width="1.5"/>',
   hambruna: '<path d="M12 21V6" stroke="currentColor" stroke-width="1.6"/><path d="M12 8c-2-1-3-3-3-5 2 0 3 2 3 5zm0 5c2-1 3-3 3-5-2 0-3 2-3 5z" fill="currentColor"/><path d="M3 21L21 3" stroke="currentColor" stroke-width="1.8"/>',
 };
 export const CANDADO = '<rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/>';
