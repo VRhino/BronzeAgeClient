@@ -24,7 +24,7 @@ import { cablearEncargo, htmlEncargo, motivoSinEncargo } from './encargoCaravana
 import { destinosDeCaravanaSimple } from './comercioEntreFacciones';
 import { mostrar as mostrarAviso, TEXTO_CAUSA_PERDIDA } from './avisos';
 import { olvidarEdicion } from './repintado';
-import { duracion, ICONO_CARRETA } from './juegoVisual';
+import { duracion, ICONO_CARRETA, miles } from './juegoVisual';
 import { iconoRitmo, velocidadDePiezas } from './velocidadColumna';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { insigniaConNivel, mercenariosParaCaravana, puedeSacarDeCaravana } from './mercenarios';
@@ -141,7 +141,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
     return `<button type="button" class="orden-ficha ${o.tipo}${vistaOrden.ver === o.id ? ' elegida' : ''}" data-orden-ver="${e(o.id)}" aria-pressed="${vistaOrden.ver === o.id}" title="${e(`${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${nombre}: ver el detalle`)}">
       <span class="orden-ficha-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}<i>${o.tipo === 'venta' ? '▲' : '▼'}</i></span>
       <span class="orden-ficha-cuerpo"><b>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${e(nombre)}</b><span class="orden-ficha-avance"><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span><small>${Math.floor(o.cantidadCumplida)}/${Math.floor(o.cantidad)}</small></span>
-        <span class="orden-ficha-datos"><span title="Precio por unidad">🪙 ${precioTxt(o.precioUnitario)}</span><span title="${o.tipo === 'venta' ? 'Por cobrar' : 'Por pagar'}">${o.tipo === 'venta' ? '⬇' : '⬆'} 🪙 ${Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario)}</span><span title="Caduca en">⏳ ${falta(o.expiraEn, p)}</span></span></span>
+        <span class="orden-ficha-datos"><span class="orden-ficha-total" title="${o.tipo === 'venta' ? 'Por cobrar' : 'Por pagar'}">${o.tipo === 'venta' ? '⬇' : '⬆'} 🪙 ${miles(Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario))}</span><span title="Caduca en">⏳ ${falta(o.expiraEn, p)}</span></span></span>
     </button>`;
   };
   const detalle = (o: (typeof mias)[number]): string => {

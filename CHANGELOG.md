@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.6] — 2026-12-17 · Mercado: cada orden con su total
+
+Novedades:
+- En el Mercado, cada compra o venta que tienes en pie enseña solo lo que queda por pagar o cobrar en total, sin el precio de cada unidad (sigue al abrirla).
+- Las cifras grandes llevan puntos de millar y ya no se salen de la tarjeta: si no caben, el plazo pasa a la línea de abajo.
+
+`ficha` (ui/panelMercado.ts): fuera el span del precio unitario, total con `miles`; `.orden-ficha-datos` con `flex-wrap` y título y total recortados con puntos suspensivos como último recurso.
+
 ## [0.271.5] — 2026-12-17 · El rebaño de la aldea ganadera, de un vistazo
 
 Novedades:
