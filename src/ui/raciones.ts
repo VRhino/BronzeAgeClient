@@ -101,28 +101,30 @@ export function lineasDeEstado(a: Asentamiento): string[] {
   return l;
 }
 
-/** El color de cada tramo de nutrición, del mejor al peor (los de `bandasNutricion`): los mismos de los estados alimentarios. */
-const COLOR_TRAMO = ['bien', 'leve', 'moderada', 'grave', 'hambruna'].map((id) => COLOR_ESTADO[id]!);
-// shortcut: sin los datos del motor aún (`bandasNutricion`), los cortes van de 20 en 20; mejorar si el motor cambia las bandas y la barra se pinta antes de recibirlas
-const CORTES_POR_DEFECTO = [80, 60, 40, 20, 0];
+// shortcut: sin los datos del motor aún (`estados`), los cortes de cobertura son los de hoy; mejorar si el motor cambia los estados y la barra se pinta antes de recibirlos
+const ESTADOS_POR_DEFECTO = [['bien', 1], ['leve', 0.85], ['moderada', 0.65], ['grave', 0.35], ['hambruna', 0]] as const;
 
-/** La barra de nutrición (132 × 20, alta 28 como la tira del Orden): hexágono alargado con las puntas en triángulo; el marco y los cortes de los tramos, gruesos y de
- * bronce en relieve, van por encima del esmalte y echan su sombra; dentro, el llenado hasta `valor` con el color de cada tramo, y un triángulo marcador encima. */
-function svgBarraNutricion(valor: number, c: Comida): string {
+/** La barra de comida (132 × 20, alta 28 como la tira del Orden): la misma escala que «Cómo come la plaza» del Estado (la cobertura media de 15 min, de 0 a la
+ * cobertura máxima, con los cortes de los estados alimentarios). Hexágono alargado con las puntas en triángulo; el marco y los cortes, gruesos y de bronce en relieve,
+ * van por encima del esmalte y echan su sombra; dentro, el llenado hasta la cobertura con el color de cada estado, y un triángulo marcador encima. */
+function svgBarraNutricion(c: Comida): string {
   const W = 132, H = 20, y0 = 6, y1 = y0 + H, G = 3;
+  const re = reglasEstado();
+  const tope = re.coberturaInstantaneaMaxima ?? 1.1;
+  const estados = re.estados?.length ? re.estados.map((s) => [s.id, s.coberturaDesde] as const) : ESTADOS_POR_DEFECTO;
   const x = (n: number): number => +(n / 100 * W).toFixed(2);
-  const v = Math.max(0, Math.min(100, valor)), xv = x(v);
-  const desde = (reglasEstado().bandasNutricion?.map((b) => b.nutricionDesde) ?? CORTES_POR_DEFECTO);
+  const v = Math.max(0, Math.min(100, c.coberturaMedia / tope * 100)), xv = x(v);
+  const desde = estados.map(([, d]) => d / tope * 100);
+  const colores = estados.map(([id]) => COLOR_ESTADO[id] ?? COLOR_ESTADO.hambruna!);
   const forma = `M0 ${y0 + H / 2} L${H / 2} ${y0} H${W - H / 2} L${W} ${y0 + H / 2} L${W - H / 2} ${y1} H${H / 2} Z`;
   const llenado = desde.map((d, i) => {
     const hasta = Math.min(i ? desde[i - 1]! : 100, v);
-    return hasta > d ? `<rect x="${x(d)}" y="${y0}" width="${(x(hasta) - x(d)).toFixed(2)}" height="${H}" fill="${COLOR_TRAMO[i] ?? COLOR_TRAMO.at(-1)}"/>` : '';
+    return hasta > d ? `<rect x="${x(d)}" y="${y0}" width="${(x(hasta) - x(d)).toFixed(2)}" height="${H}" fill="${colores[i] ?? colores.at(-1)}"/>` : '';
   }).join('');
   const cortes = desde.filter((d) => d > 0).map(x);
   const sombra = `<g stroke="#000" stroke-opacity=".7" stroke-width="${G + 2}" fill="none" transform="translate(1 1.4)" filter="url(#nut-d)"><path d="${forma}"/>${cortes.map((cx) => `<line x1="${cx}" y1="${y0}" x2="${cx}" y2="${y1}"/>`).join('')}</g>`;
   const marco = `<path d="${forma}" fill="none" stroke="#2a1608" stroke-width="${G + 1.2}"/><path d="${forma}" fill="none" stroke="url(#nut-b)" stroke-width="${G}"/><path d="${forma}" fill="none" stroke="#fff2c0" stroke-opacity=".35" stroke-width=".6" transform="translate(0 -.6)"/>`;
   const divisores = cortes.map((cx) => `<rect x="${(cx - G / 2).toFixed(2)}" y="${y0 - 1}" width="${G}" height="${H + 2}" fill="url(#nut-v)" stroke="#2a1608" stroke-width=".6"/><line x1="${(cx - G / 2 + .6).toFixed(2)}" y1="${y0}" x2="${(cx - G / 2 + .6).toFixed(2)}" y2="${y1}" stroke="#fff2c0" stroke-opacity=".45" stroke-width=".6"/>`).join('');
-  const candado = c.enRecuperacion ? `<g class="nutricion-umbral" transform="translate(${(x(c.umbralRecuperacion) - 4).toFixed(2)} ${y0 + H / 2 - 4}) scale(.333)" style="color:#f1dcae">${CANDADO}</g>` : '';
   const marcador = `<path d="M${xv - 5} 0 H${xv + 5} L${xv} ${y0 + 4} Z" fill="url(#nut-o)" stroke="#2a1a0c" stroke-width=".7"/>`;
   return `<svg class="nutricion-barra" viewBox="-2 0 ${W + 4} 28" width="${W + 4}" height="28" aria-hidden="true"><defs><clipPath id="nut-c"><path d="${forma}"/></clipPath><filter id="nut-d" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="1"/></filter>`
     + '<linearGradient id="nut-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>'
@@ -130,7 +132,7 @@ function svgBarraNutricion(valor: number, c: Comida): string {
     + '<linearGradient id="nut-v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8c888"/><stop offset=".5" stop-color="#b98a48"/><stop offset="1" stop-color="#6b4a29"/></linearGradient>'
     + '<linearGradient id="nut-o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c0"/><stop offset=".5" stop-color="#d8a85a"/><stop offset="1" stop-color="#7a5418"/></linearGradient></defs>'
     + `<path d="${forma}" fill="#140d07"/><g clip-path="url(#nut-c)">${llenado}<rect x="0" y="${y0}" width="${W}" height="${H}" fill="url(#nut-g)"/><line x1="${xv}" y1="${y0}" x2="${xv}" y2="${y1}" stroke="#fff2c0" stroke-width="1.3"/>${sombra}</g>`
-    + `${marco}${divisores}${candado}${marcador}</svg>`;
+    + `${marco}${divisores}${marcador}</svg>`;
 }
 
 /** La pieza de Nutrición (el icono del estado y su barra, sin número) y, a su derecha, la medalla de la política (solo si no es Normal: así se ve desde la barra que
@@ -141,8 +143,8 @@ export function htmlPiezaNutricion(a: Asentamiento, esc: Escapar, letrero: strin
   const nombre = NOMBRE_POLITICA[c.politica] ?? c.politica;
   const medalla = c.politica !== 'normal'
     ? `<span class="asent-recurso raciones-medalla" data-nombre="${esc(`Raciones: ${nombre}`)}" data-detalle="${esc('Las elige el Gobernador o el Tesorero en el Estado.')}">${svgPolitica(c.politica, 'raciones-medalla-dibujo')}</span>` : '';
-  return `<span class="asent-recurso nutricion estado-${esc(c.estado)}${c.mortalidad ? ' muere' : ''}" data-nombre="${esc(`Nutrición: ${Math.round(a.nutricionPoblacion)} de 100`)}" data-detalle="${letrero.map(esc).join('&#10;')}">`
-    + `${svgEstado(c.estado, 'nutricion-icono')}${svgBarraNutricion(a.nutricionPoblacion, c)}</span>${medalla}`;
+  return `<span class="asent-recurso nutricion estado-${esc(c.estado)}${c.mortalidad ? ' muere' : ''}" data-nombre="${esc(`${NOMBRE_ESTADO[c.estado] ?? c.estado} · ${pct(c.coberturaMedia)}`)}" data-detalle="${letrero.map(esc).join('&#10;')}">`
+    + `${svgEstado(c.estado, 'nutricion-icono')}${svgBarraNutricion(c)}</span>${medalla}`;
 }
 
 // ---------------------------------------------------------------- las cartas de raciones

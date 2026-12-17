@@ -68,28 +68,36 @@ describe('la pieza de Nutrición', () => {
     expect(html).not.toContain('raciones-medalla');
   });
 
-  test('la barra no lleva número, tiene los cortes de los tramos (20, 40, 60 y 80) y el marcador donde está la plaza', () => {
+  test('la barra no lleva número, tiene los cortes de los estados y el marcador donde está la plaza', () => {
     const html = htmlPiezaNutricion(plaza(), e, []);
     expect(html).toContain('<svg class="nutricion-barra"');
     expect(html).not.toMatch(/<\/svg>\s*92/);
     expect(html.match(/fill="url\(#nut-v\)"/g)).toHaveLength(4);
-    // 92 de 100 sobre 132 px: el marcador (triángulo) arranca a 121,44 − 5
-    expect(html).toContain('M116.44 0 H126.44 L121.44 10 Z');
-    // el llenado: un tramo por cada banda que alcanza el valor, con el color de su estado
-    expect(html.match(/<rect x="[\d.]+" y="6" width="[\d.]+" height="20" fill="#/g)).toHaveLength(5);
-    expect(html).not.toContain('nutricion-umbral');
+    // come el 100 % sobre la escala de 0 a 110 % en 132 px: el marcador (triángulo) arranca a 120 − 5
+    expect(html).toContain('M115 0 H125 L120 10 Z');
+    expect(html.match(/<rect x="[\d.]+" y="6" width="[\d.]+" height="20" fill="#/g)).toHaveLength(4);
   });
 
-  test('con la medalla a la derecha de la barra y el candado en el umbral de recuperación', () => {
+  test('con escasez grave, la barra de arriba dice lo mismo que el Estado aunque la nutrición siga alta', () => {
+    // la captura de Víctor (17-12): «Escasez grave · 52 %» en el Estado, con la nutrición aún en 92
+    const html = htmlPiezaNutricion(plaza({ estado: 'grave', coberturaMedia: 0.52 }, { nutricionPoblacion: 92 }), e, []);
+    // 52 % de 110 % sobre 132 px = 62,4: el marcador va ahí, no al final
+    expect(html).toContain('M57.4 0 H67.4 L62.4 10 Z');
+    // llenado solo de grave y hambruna, con sus colores
+    expect(html.match(/<rect x="[\d.]+" y="6" width="[\d.]+" height="20" fill="(#[0-9a-f]+)"/g)?.map((r) => r.slice(-8, -1))).toEqual(['#d9792e', '#c8402f']);
+    expect(html).toContain('nutricion estado-grave');
+    // el letrero ya no dice «Nutrición: 92 de 100», sino lo mismo que la aguja del Estado
+    expect(html).toContain('data-nombre="Escasez grave · 52 %"');
+  });
+
+  test('con la medalla a la derecha de la barra', () => {
     const html = htmlPiezaNutricion(plaza({ politica: 'bonanza', enRecuperacion: true, umbralRecuperacion: 40 }), e, []);
     expect(html.indexOf('raciones-medalla')).toBeGreaterThan(html.indexOf('nutricion-barra'));
-    expect(html).toContain('class="nutricion-umbral" transform="translate(48.80 12)');
   });
 
-  test('con otra política sale su medalla; en recuperación, la raya en el umbral; con mortalidad, late', () => {
+  test('con otra política sale su medalla; con mortalidad, late', () => {
     const html = htmlPiezaNutricion(plaza({ politica: 'racionamiento', estado: 'hambruna', mortalidad: true, enRecuperacion: true }, { nutricionPoblacion: 0 }), e, []);
     expect(html).toContain('Raciones: Racionamiento');
-    expect(html).toContain('class="nutricion-umbral"');
     expect(html).toContain(' muere');
   });
 
