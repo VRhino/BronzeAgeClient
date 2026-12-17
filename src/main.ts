@@ -152,7 +152,7 @@ import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAlde
 import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
-import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEfectosIconos, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
+import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEfectosIconos, recortarEfectos, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
 import { campamentosDeDescontento, elegirPestanaOrden, htmlPestanaOrden } from './ui/ordenPublico';
 import { CANDADO, htmlFilaDeRebeldes, motivoSinRetomar } from './ui/incidentes';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
@@ -1967,7 +1967,8 @@ function renderPanelJugador(forzar = false): void {
 /** Los indicadores de peligro de la barra: quién te persigue ahora (`teSigue` de los ejércitos avistados) y los avisos sin leer (rojo si alguno es un ataque). */
 function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
   const estados = barra.querySelector<HTMLElement>('.jugador-estados');
-  const htmlDeEstados = htmlEstados(p, escaparHtml);
+  // en la plaza, lo que le pasa a ella va en su blasón (`renderPanelEdificios` solo lo pinta donde está el riel)
+  const htmlDeEstados = htmlEstados(p, escaparHtml, !vistaMapaAbierta && Boolean(document.querySelector('.asent-riel')));
   if (estados && estados.dataset.pintado !== htmlDeEstados) { estados.innerHTML = htmlDeEstados; estados.dataset.pintado = htmlDeEstados; }
   const sigue = p.ejercitosAvistados.filter((x) => x.teSigue);
   const alerta = barra.querySelector<HTMLElement>('.jugador-alerta');
@@ -3326,7 +3327,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       poblacion: poblacionDelBlason(a, renderPanelEdificios),
       efectos: htmlEfectosIconos(a, escaparHtml),
     };
-    pintar(hud, htmlBlasonHud(b, escaparHtml), () => cablearBlasonHud(hud, {
+    const repintado = pintar(hud, htmlBlasonHud(b, escaparHtml), () => cablearBlasonHud(hud, {
       editar: () => {
         editandoNombrePlaza = true;
         pintarBlasones(p, a);
@@ -3347,6 +3348,8 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       ascenso: () => { if (ventanaPlaza !== 'ascenso') subDeVentana.ascenso = 'subir'; alternarVentanaPlaza('ascenso'); },
       poblacion: () => { subDeVentana.ascenso = 'poblacion'; abrirVentanaPlaza('ascenso'); },
     }), 'blason');
+    // shortcut: solo se recorta al repintar el blasón; si la ventana cambia de ancho sin repintarlo, el «+N» espera al siguiente cambio de la plaza
+    if (repintado) recortarEfectos(hud);
   }
   pintarPopBlason(p, a);
   pintarAscensoHud();
