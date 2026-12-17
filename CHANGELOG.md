@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.5] — 2026-12-17 · El rebaño de la aldea ganadera, de un vistazo
+
+Novedades:
+- En el resumen de la aldea ganadera, el rebaño se ve como un vaso pintado: cada vaca en su corral, la raya roja del pie de cría y las que faltan para llegar a ella.
+- Dice en cada momento qué está pasando: si el rebaño aún se está rehaciendo y solo da leche, si ya se sacrifica lo que nace (piel y carne) o si el almacén está lleno.
+
+`htmlRebano` (ui/pueblos.ts) sustituye la barra del rebaño en `htmlResumenPueblo`; las cabezas se reparten entre corrales solo para pintarlas.
+Va con el motor f2a64a1 (PR #109: los corrales nuevos traen su pie de cría al subir de nivel y sin pie no se promete piel ni carne).
+
 ## [0.271.4] — 2026-12-16 · Batallas: la ruta de cada orden se desvanece
 
 Novedades:

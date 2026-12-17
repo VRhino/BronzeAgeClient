@@ -1431,6 +1431,33 @@ export function htmlTrazadoPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Esca
   </div>`;
 }
 
+/** El rebaño de una aldea como un vaso micénico (Víctor 2026-12-17): cada corral con una vaca por cabeza, la raya roja del pie de cría, las que
+ * faltan para llegar a ella en perfil rojo a trazos y, por encima, el sitio de las que se sacrifican; y lo que está pasando ahora. Las cabezas se
+ * reparten entre los corrales solo para pintarlas (el motor no las lleva por corral). */
+/** `nombre` llega ya escapado. */
+export function htmlRebano(cabezas: number, nombre: string, esp: Especie, corrales: number, lleno: boolean): string {
+  const pie = esp.pieDeCriaPorCorral * corrales, tope = esp.topePorCorral * corrales, enteras = Math.floor(cabezas);
+  const estado = enteras < pie ? ['Faltan ' + (pie - enteras) + ' para el pie', 'Todo lo que nace se queda en el rebaño: hasta llegar a la raya solo da leche.']
+    : lleno ? ['No se sacrifica', 'El almacén está lleno: el rebaño crece hasta el tope. Cuando el carro lo vacíe, las que sobran se sacrifican.']
+    : ['Se sacrifica lo que nace', 'Pie completo: cada cabeza que nace de más entra en el almacén como piel y carne.'];
+  const vaca = (c: string): string => `<svg viewBox="0 0 32 22" class="${c}"><use href="#rebano-vaca"/></svg>`;
+  const corral = (i: number): string => {
+    const n = Math.floor(enteras / corrales) + (i < enteras % corrales ? 1 : 0);
+    const reses = Array.from({ length: esp.topePorCorral }, (_, k) => (k === esp.pieDeCriaPorCorral ? `<i class="rebano-raya"><span>pie de cría ${esp.pieDeCriaPorCorral}</span></i><small>Las que sobran: se sacrifican</small>` : '')
+      + vaca(k < n ? 'viva' : k < esp.pieDeCriaPorCorral ? 'falta' : 'libre')).join('');
+    return `<div class="rebano-corral"><h5><span>Corral ${i + 1}</span><span>${n} / ${esp.topePorCorral}</span></h5><small>Pie de cría: se guardan para criar</small><div class="rebano-reses">${reses}</div></div>`;
+  };
+  const da = Object.entries(esp.productos).map(([r, k]) => `${k} de ${(RECURSO_NOMBRE[r] ?? r).toLowerCase()}`).join(', ');
+  return `<div class="rebano-vaso">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rebano-vaca" viewBox="0 0 32 22"><path d="M5 8 q2-3 8-3 h9 q3 0 4.5 -1.5 l1.5 -2 l.6 2.4 q2.6 .6 2.4 3.2 l-2 1.2 q-.8 2 -2.6 2.4 v2.3 q0 2-1.4 2.4 v4.6 h-1.8 l-.4-4.2 h-8.6 l-.6 4.2 h-1.8 v-4.6 q-2-.6-2.6-2.8 q-1.6 1.4-2.8 5 l-1-.4 q.6-3.6 2.4-6.6 q-.6-1.4 1-3.6z"/></symbol></svg>
+    <div class="rebano-cab"><div><div class="rebano-kick">Rebaño ${nombre}</div><div class="rebano-num">${enteras}<small>cabezas</small></div><div>pie de cría ${pie} · tope ${tope}</div></div>
+      <div class="rebano-estado"><b>${estado[0]}</b>${estado[1]}</div></div>
+    <div class="rebano-corrales">${Array.from({ length: corrales }, (_, i) => corral(i)).join('')}</div>
+    <div class="rebano-flujo"><div><b>Vivas → leche</b>Cada cabeza viva da leche cada minuto.</div>
+      <div class="${enteras < pie || lleno ? 'apagado' : ''}"><b>Las que sobran → sacrificio</b>Cada cabeza da ${da}.</div></div>
+  </div>`;
+}
+
 function htmlResumenPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): string {
   const aldea = esAldea(x);
   const cult = cultivo(cultivoDe(x));
@@ -1439,7 +1466,6 @@ function htmlResumenPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
   const nivel = aldea ? pr?.aldea?.niveles?.[String(x.nivelAldea ?? 1)] : undefined;
   const siguiente = aldea && x.nivelAldea ? pr?.aldea?.niveles?.[String(x.nivelAldea + 1)] : undefined;
   const especie = x.rebano ? bloqueDeDatos<Record<string, Especie>>('ESPECIES', alLlegarDatos)?.[x.rebano.especie] : undefined;
-  const topeRebano = especie && nivel ? especie.topePorCorral * nivel.corrales : undefined;
   const mejora = (p.obrasDeMapa ?? []).find((o) => o.tipo === 'mejoraAldea' && o.destinoId === x.id);
   const ciudadano = x.propio;
   // subir de nivel: el Gobernador o el Maestro de Obras de la madre; un extractor, además, con la madre al nivel que pide el siguiente
@@ -1458,8 +1484,8 @@ function htmlResumenPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): s
     ${aldea ? `<strong class="heroe-sub">Aldea</strong>
       <p class="asent-lado-nota">${e(cult.aldea)}, nivel ${x.nivelAldea ?? 1}${nivel ? `: ${conCorrales(nivel)}` : ''}. ${e(cult.uso)}${enMarcha}</p>
       ${gestor && siguiente && !mejora ? `<div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-pueblo-dentro="mejorar" title="${e(`Al nivel ${x.nivelAldea! + 1}: ${conCorrales(siguiente)}. Pide ${listaRecursos(siguiente.coste)}, que se traen como una obra.`)}">Mejorar a nivel ${x.nivelAldea! + 1}</button></div>` : ''}
-      ${x.rebano ? `<div class="carro-ocupacion"><strong class="heroe-sub">Rebaño ${e(ESPECIE_NOMBRE[x.rebano.especie] ?? x.rebano.especie)}</strong><span>${n0(x.rebano.cabezas)}${topeRebano ? ` / ${topeRebano}` : ''} cabezas</span></div>${topeRebano ? barra(x.rebano.cabezas, topeRebano) : ''}
-        <p class="asent-lado-nota">Crece solo hasta el tope de sus corrales; lo que pasa del pie de cría entra como piel en el almacén.</p>` : ''}` : ''}
+      ${x.rebano ? (especie && nivel?.corrales ? htmlRebano(x.rebano.cabezas, e(ESPECIE_NOMBRE[x.rebano.especie] ?? x.rebano.especie), especie, nivel.corrales, lleno)
+        : `<div class="carro-ocupacion"><strong class="heroe-sub">Rebaño ${e(ESPECIE_NOMBRE[x.rebano.especie] ?? x.rebano.especie)}</strong><span>${n0(x.rebano.cabezas)} cabezas</span></div>`) : ''}` : ''}
     ${aldea ? '' : `<strong class="heroe-sub">${e(EDIFICIO_NOMBRE[x.tipo] ?? x.tipo)}</strong>
       <p class="asent-lado-nota">Nivel ${nivelDePueblo(x)}: ${factorDeExtractor(x) > 1 ? `saca ${veces(factorDeExtractor(x))} que en el nivel 1` : 'saca lo de serie'}.${enMarcha}</p>
       ${sigExtractor ? `<div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-pueblo-dentro="mejorar" title="${e(`${textoMejoraExtractor(sigExtractor)} Pide ${listaRecursos(sigExtractor.coste)}.`)}">Mejorar a nivel ${sigExtractor.nivel}</button></div>` : ''}
