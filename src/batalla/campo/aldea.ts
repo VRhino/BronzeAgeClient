@@ -102,13 +102,17 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
   const i = (x: number) => Math.min(n - 1, Math.max(0, x));
   // el relieve de debajo: sin `relieve`, una cota para todo (la media bajo las huellas); con él, el suavizado y recortado (`base`)
   let base: (k: number) => number, cota: number;
-  if (relieve) {
-    const I = new Float64Array((n + 1) * (n + 1)), r = Math.max(1, Math.round(relieve.suave / p));
+  // la media de las alturas en un cuadrado de lado 2r+1 muestras, con una tabla de sumas
+  const medias = (r: number) => {
+    const I = new Float64Array((n + 1) * (n + 1));
     for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) I[(j + 1) * (n + 1) + q + 1] = c.alturas[j * n + q]! + I[j * (n + 1) + q + 1]! + I[(j + 1) * (n + 1) + q]! - I[j * (n + 1) + q]!;
-    const media = (j: number, q: number) => {
+    return (j: number, q: number) => {
       const j0 = i(j - r), j1 = i(j + r) + 1, q0 = i(q - r), q1 = i(q + r) + 1;
       return (I[j1 * (n + 1) + q1]! - I[j0 * (n + 1) + q1]! - I[j1 * (n + 1) + q0]! + I[j0 * (n + 1) + q0]!) / ((j1 - j0) * (q1 - q0));
     };
+  };
+  if (relieve) {
+    const media = medias(Math.max(1, Math.round(relieve.suave / p)));
     const jc = i(Math.round((relieve.centro.y + L) / p)), qc = i(Math.round((relieve.centro.x + L) / p)), c0 = media(jc, qc);
     const S = new Float32Array(n * n);
     for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) {
@@ -134,7 +138,9 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
   // bajo cada huella, su cota (`terraza`): la de todo o la del relieve en su centro
   const terraza = new Float32Array(n * n);
   for (const h of huellas) {
-    const t = base(i(Math.round(((h.y0 + h.y1) / 2 + L) / p)) * n + i(Math.round(((h.x0 + h.x1) / 2 + L) / p)));
+    // con `relieve`, a escalones de un cuarto de margen: las casas vecinas de cota parecida comparten terraza
+    const b = base(i(Math.round(((h.y0 + h.y1) / 2 + L) / p)) * n + i(Math.round(((h.x0 + h.x1) / 2 + L) / p))), Q = margen / 4;
+    const t = relieve ? cota + Math.round((b - cota) / Q) * Q : b;
     for (let j = i(Math.ceil((h.y0 + L) / p)); j <= i(Math.floor((h.y1 + L) / p)); j++) {
       for (let q = i(Math.ceil((h.x0 + L) / p)); q <= i(Math.floor((h.x1 + L) / p)); q++) {
         const k = j * n + q;
@@ -165,6 +171,14 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
     // de la terraza al relieve de alrededor: sin `relieve`, en el borde del margen (son la misma cota); con él, en otro margen
     const e = relieve ? suave(Math.min(1, fuera / margen)) : fuera > 0 ? 1 : 0;
     c.alturas[k] = terraza[k]! + (suelo - terraza[k]!) * e;
+  }
+  // con `relieve`, entre terraza y terraza (calles, huecos) se suaviza en un margen, dos pasadas: sin escalones entre una casa y la de al lado
+  if (relieve) {
+    for (let pasada = 0; pasada < 2; pasada++) {
+      const media = medias(Math.max(1, Math.round(margen / 2 / p))), nuevas = Float32Array.from(c.alturas);
+      for (let k = 0; k < n * n; k++) if (seco(k) && d[k]! > 0 && d[k]! <= 2 * margen) nuevas[k] = media(Math.floor(k / n), k % n);
+      c.alturas.set(nuevas);
+    }
   }
   return cota;
 }

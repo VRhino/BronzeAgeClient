@@ -15,9 +15,9 @@ import { montarEdificio } from './modelos';
 import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
-import { MallasDePiezas, Piezas, type Pieza } from './piezas';
+import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
 import { montarRelleno } from './relleno';
-import { Suelo } from './suelo';
+import { Suelo, tierraDe } from './suelo';
 import { alturaDelCampo, generarCampo, PARAMETROS, recortar, type Campo, type Mundo } from '../batalla/campo/generador';
 import { aplanarHuellas, HOLGURA } from '../batalla/campo/aldea';
 import { colorEn, fundirSuelo, terrenoDelCampo } from '../batalla/vistaCampo';
@@ -287,6 +287,7 @@ export class VistaCiudad3D {
     };
     const { grupo, colores } = terrenoDelCampo(campo, 1, new THREE.MeshLambertMaterial({ vertexColors: true }), encima);
     this.base = colorEn(campo, colores, sitio); // el suelo pintado, del color del terreno en su centro, como la aldea en la batalla
+    if (relieve) tierraBajo(campo, colores, mezclar(this.base, tierraDe(c.nivel).color, tierraDe(c.nivel).alfa), huellasDe(c).map((q) => ({ x0: sitio.x + q.x * k, y0: sitio.y + q.y * k, x1: sitio.x + (q.x + q.ancho) * k, y1: sitio.y + (q.y + q.alto) * k })), MARGEN * c.celda * k);
     grupo.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) o.receiveShadow = true; });
     // el campo va en metros desde su centro; el asentamiento, en ul desde el suyo (a la cota de su núcleo), un pelo por encima del campo
     const h0 = cota, medio = campo.lado / 2;
@@ -656,6 +657,24 @@ export class VistaCiudad3D {
 
 /** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
 const MARGEN = 1, TALUD = 4;
+
+/** Sobre el relieve, entre las terrazas el terreno va del color de la tierra pisada (`base`, la de las calles), no de roca por la pendiente: a menos de `margen` m de
+ * las `cajas` (m del campo) del todo, y a menos del doble, a medias. */
+function tierraBajo(campo: Campo, colores: Float32Array, base: number, cajas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number): void {
+  const n = campo.nAlturas, p = campo.pasoAlturas, L = campo.lado / 2, peso = new Float32Array(n * n), b = new THREE.Color(base);
+  const i = (x: number) => Math.min(n - 1, Math.max(0, x));
+  for (const [r, w] of [[2 * margen, 0.5], [margen, 1]] as const) {
+    for (const q of cajas) {
+      for (let j = i(Math.ceil((q.y0 - r + L) / p)); j <= i(Math.floor((q.y1 + r + L) / p)); j++) {
+        for (let h = i(Math.ceil((q.x0 - r + L) / p)); h <= i(Math.floor((q.x1 + r + L) / p)); h++) peso[j * n + h] = w;
+      }
+    }
+  }
+  for (let k = 0; k < n * n; k++) {
+    if (!peso[k] || !Number.isNaN(campo.lamina[k]!)) continue;
+    for (const [e, v] of [b.r, b.g, b.b].entries()) colores[k * 3 + e] = colores[k * 3 + e]! + (v - colores[k * 3 + e]!) * peso[k]!;
+  }
+}
 
 /** Sobre el relieve: el relieve bajo la ciudad se suaviza en SUAVE márgenes (celdas) y no sube ni baja más de PENDIENTE (m/m, unos 8,5°) desde
  * el centro; las cajas que arrancan del suelo bajan ZOCALO ul más (`alzadas`). */
