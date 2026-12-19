@@ -5,8 +5,8 @@
 //   campamento   el de mercenarios: `salirDelCampamento`; si resides, tropa y carga de tu almacén personal; si no, sales con tu columna
 //   plazaAjena   `salirDeAsentamiento`: retomas la columna aparcada; si la plaza es de tu Facción, a la izquierda puedes convocar un ejército o unirte
 //                a uno que se prepara (con tu columna tal cual) y, a la derecha, el carro de tu columna y el almacén
-//                de la plaza, con «Al carro» (`cargarDePlaza`, salvo que el Gobernador lo cierre) y «A la plaza» (`dejarEnPlaza`) al momento, como
-//                en la ventana del Almacén (Víctor, 2026-11-07; 0.180.0)
+//                de la plaza, con la misma ventana del Almacén (`htmlAlmacenes`: flechas al momento, `cargarDePlaza` / `dejarEnPlaza`; Víctor, 2026-11-07,
+//                y unificada el 2026-12-19)
 //   pueblo       `salirDePueblo`: vuelves a la puerta con la columna con la que entraste
 //   avanzada     `salirDeAvanzada`: igual, a la puerta de la atalaya, el fuerte o la ciudadela
 // Donde se elige tropa, sale cargado el loadout activo (o todo, si ese loadout no tiene escuadras); se puede cambiar de loadout, quitar y añadir escuadras y,
@@ -27,7 +27,8 @@ import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSal
 import { htmlEleccion } from './eleccion';
 import { cablearPreparacion, escuadrasDeMiColumna, htmlPreparacion } from './convocatoria';
 import { actualizarConvocatorias, cablearSalidaComoEjercito, htmlSalidaComoEjercito } from './salidaComoEjercito';
-import { cablearCarro, htmlCarro, type Ejecutar } from './panelCarro';
+import type { Ejecutar } from './panelCarro';
+import { cablearAlmacenes, htmlAlmacenes, sitiosDentroDePlaza } from './almacenPuerta';
 import { cablearCaravanasAdjuntas, htmlCaravanasEnPlaza } from './caravanasAdjuntas';
 import { htmlLineaVelocidad, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, type VelocidadEstimada } from './velocidadColumna';
 import { velocidadEstimadaDeColumna } from '../mundo/tiempoDeMarcha';
@@ -204,9 +205,9 @@ function cambiado(p: ProyeccionJugador, l: LugarDeSalida): boolean {
   return delLoadout.length !== ahora.length || delLoadout.some((id, i) => id !== ahora[i]);
 }
 
-/** En una plaza de tu Facción en la que no resides, con tu columna: se cambia al momento entre su carro y el almacén de la plaza (`htmlCarro`).
+/** En una plaza de tu Facción en la que no resides, con tu columna: se cambia al momento entre su carro y el almacén de la plaza (la ventana del Almacén, `htmlAlmacenes`).
  * Como el motor (`a_mano.rs`): sacar, ciudadano de la Facción dueña salvo que su Gobernador lo cierre; dejar, también; sin hacer falta ser el Líder. */
-const intercambia = (p: ProyeccionJugador, l: LugarDeSalida): boolean =>
+const intercambia = (p: ProyeccionJugador, l: LugarDeSalida): l is Extract<LugarDeSalida, { tipo: 'plazaAjena' }> =>
   !tomada(l) && l.tipo === 'plazaAjena' && Boolean(p.faccionId) && l.asentamiento.faccionId === p.faccionId && miColumna(p) !== undefined;
 /** Una plaza tomada por los rebeldes: se puede salir de ella, pero sin carga de su almacén ni caravanas (`orden.plaza_tomada`). */
 const tomada = (l: LugarDeSalida): boolean => (l.tipo === 'residencia' || l.tipo === 'plazaAjena') && l.asentamiento.tomada !== undefined;
@@ -217,7 +218,7 @@ const seCarga = (p: ProyeccionJugador, l: LugarDeSalida): boolean => seElige(p, 
 function htmlCarga(p: ProyeccionJugador, l: LugarDeSalida, valores: Record<string, number>, e: Escapar): string {
   // las caravanas enganchadas a tu columna se cargan del almacén de esta plaza, como en la ventana Almacén
   const caravanas = (l.tipo === 'residencia' || l.tipo === 'plazaAjena') && !tomada(l) ? htmlCaravanasEnPlaza(p, l.asentamiento.id, e) : '';
-  if (intercambia(p, l)) return htmlCarro(p, e, false, true, false, false) + caravanas;
+  if (intercambia(p, l)) return htmlAlmacenes(p, sitiosDentroDePlaza(p, l.asentamiento), e); // ya lleva las caravanas enganchadas
   if (l.tipo === 'residencia' && tomada(l)) return '<p class="asent-lado-nota">La plaza está tomada por los rebeldes: no puedes cargar nada de su almacén.</p>';
   if (l.tipo === 'residencia') {
     const almacen = Object.fromEntries(Object.entries(l.asentamiento.almacen ?? {}).map(([r, v]) => [r, v.cantidad]));
@@ -321,8 +322,9 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
       // En tu campamento solo hay `vaciarCarro`: todo el carro al almacén personal, hasta donde quepa.
       async () => { const m = await ejecutar('vaciarCarro', { heroeId: p.heroeId }); repintar(); if (m) avisar(m); });
     cablearCaravanasDeSalida(raiz, p, l, ejecutar, avisar, repintar);
-    if (intercambia(p, l)) cablearCarro(raiz, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; }, p.heroeId);
-    cablearCaravanasAdjuntas(raiz, p, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; });
+    const yRepintar: Ejecutar = async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; };
+    if (intercambia(p, l)) cablearAlmacenes(raiz, p, sitiosDentroDePlaza(p, l.asentamiento), yRepintar, e);
+    else cablearCaravanasAdjuntas(raiz, p, yRepintar);
     const sel = seElige(p, l) ? prepararEleccion(p, l) : null;
     raiz.querySelector('[data-salida-mas]')?.addEventListener('click', () => { if (sel) { sel.eligiendo = !sel.eligiendo; repintar(); } });
     raiz.querySelectorAll<HTMLButtonElement>('[data-salida-anadir]').forEach((b) => b.addEventListener('click', () => {

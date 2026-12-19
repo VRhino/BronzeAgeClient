@@ -97,7 +97,8 @@ export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string
     if (n < 1 || enVuelo) return;
     enVuelo = true;
     raiz.querySelectorAll<HTMLButtonElement>('[data-carga-paso]').forEach((b) => { b.disabled = true; });
-    void Promise.resolve(orden(f.dataset.cargaFila!, n)).finally(() => { enVuelo = false; actualizar(); });
+    // si al volver la orden ya se repintó la ventana (filas nuevas con lo de ahora), estos datos son viejos: no se toca la tira nueva
+    void Promise.resolve(orden(f.dataset.cargaFila!, n)).finally(() => { enVuelo = false; if (f.isConnected) actualizar(); });
   };
   const subir = (f: HTMLElement, k: number): void => {
     if (cargar) { mandar(f, cargar, Math.min(k, Number(f.dataset.hay), Math.max(0, capacidad - ocupado))); return; }
@@ -130,7 +131,7 @@ export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string
   raiz.querySelector<HTMLButtonElement>('[data-carga-vaciar]')?.addEventListener('click', (ev) => {
     const b = ev.currentTarget as HTMLButtonElement;
     b.disabled = true;
-    void Promise.resolve(vaciar?.()).finally(() => { b.disabled = false; actualizar(); });
+    void Promise.resolve(vaciar?.()).finally(() => { b.disabled = false; if (b.isConnected) actualizar(); });
   });
   actualizar();
 }
