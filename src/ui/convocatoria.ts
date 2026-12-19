@@ -11,7 +11,7 @@ import { chipLiderazgo } from './liderazgo';
 import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
 import { insigniaConNivel, mercenariosParaEjercito, puedeQuitarle } from './mercenarios';
-import { sequitoDelEjercito } from './sequitoReglas';
+import { estaContigo, sequitoDelEjercito } from './sequitoReglas';
 import type { Ejecutar } from './panelCarro';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
 import { tropaConColor } from './tropaConColor';
@@ -331,11 +331,16 @@ function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['
   const delSequito = mias || iconos + ajenas ? [] : (p.heroe.sequito?.find((m) => m.mercenarioId === x.heroeId)?.escuadras
     ?? p.heroesVisibles.find((h) => h.heroeId === x.heroeId)?.escuadrasQueLleva ?? []).filter((s) => s.cantidad > 0);
   const deSequitoHtml = delSequito.map((s) => `<span class="conv-integrante-tropa" title="${e(`${tropasReclutables()?.find((t) => t.id === s.tropaId)?.nombre ?? s.tropaId} · nivel ${s.nivel} · ${s.cantidad} hombres`)}">${tropaConColor(s.tropaId, { lado: 26 })}</span>`).join('');
+  // En tu carta, además, las escuadras de los mercenarios de tu Séquito que van «Contigo» (salvo los que ya son integrantes con carta propia), agrupadas con su nombre.
+  const contigo = !mias ? [] : (p.heroe.sequito ?? []).filter((m) => estaContigo(m) && !c.integrantes.some((i) => i.heroeId === m.mercenarioId))
+    .map((m) => ({ m, escuadras: (m.escuadras ?? []).filter((s) => s.cantidad > 0) })).filter((g) => g.escuadras.length > 0);
+  const contigoHtml = contigo.map(({ m, escuadras }) => `<span class="conv-integrante-merc" data-conv-contigo="${e(m.mercenarioId)}"><small>${e(nombreDeHeroe(p, m.mercenarioId))}</small>${escuadras.map((s) => `<span class="conv-integrante-tropa" title="${e(`${tropasReclutables()?.find((t) => t.id === s.tropaId)?.nombre ?? s.tropaId} · nivel ${s.nivel} · ${s.cantidad} hombres`)}">${tropaConColor(s.tropaId, { lado: 26 })}</span>`).join('')}</span>`).join('');
+  const deContigo = contigo.flatMap((g) => g.escuadras);
   // Quien no elige tropa aquí sale con la de su columna, que solo se ve en la tuya: de los demás, sin datos, no se sabe.
-  const cuenta = mias ? mias.length : delSequito.length || x.escuadronIds.length;
+  const cuenta = mias ? mias.length + deContigo.length : delSequito.length || x.escuadronIds.length;
   const sinDatos = (iconos + ajenas + deSequitoHtml) === '';
-  return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong>${papel ? ` <em>${papel}</em>` : ''}${sinDatos && !mias ? '' : `<span>${cuenta} escuadra(s)${tropas.length > 0 ? ` · ${tropas.reduce((s, t) => s + t.cantidad, 0)} hombres` : ''}</span>`}</div>
-    <div class="conv-integrante-tropas">${iconos + ajenas + deSequitoHtml || (mias ? '<small>Sin tropa</small>' : '<small>Tropa sin ver</small>')}</div></li>`;
+  return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong>${papel ? ` <em>${papel}</em>` : ''}${sinDatos && !mias ? '' : `<span>${cuenta} escuadra(s)${tropas.length + deContigo.length > 0 ? ` · ${tropas.reduce((s, t) => s + t.cantidad, 0) + deContigo.reduce((s, t) => s + t.cantidad, 0)} hombres` : ''}</span>`}</div>
+    <div class="conv-integrante-tropas">${iconos + ajenas + deSequitoHtml + contigoHtml || (mias ? '<small>Sin tropa</small>' : '<small>Tropa sin ver</small>')}</div></li>`;
 }
 
 /** «Tu Séquito» en el ejército que preparas: los que van, con «Quitar», y los que se pueden añadir. Vacío si no hay ninguno de los dos. */

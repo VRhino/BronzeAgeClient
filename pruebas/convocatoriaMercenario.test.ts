@@ -28,3 +28,15 @@ describe('tropa de un mercenario en la convocatoria', () => {
     expect(htmlPreparacion(proy([]), e)!.izquierda).toContain('Tropa sin ver');
   });
 });
+
+describe('mercenarios «Contigo» en tu carta', () => {
+  const contigo = { mercenarioId: 'm2', orden: { tipo: 'unirse', objetivo: { campo: 'heroeId', valor: 'h' } }, escuadras: [{ id: 'a', tropaId: 't', cantidad: 12, nivel: 2 }] };
+  it('sus escuadras salen en tu carta, con su nombre, y suman a las tuyas', () => {
+    const html = htmlPreparacion(proy([contigo]), e)!.izquierda;
+    expect(html).toContain('data-conv-contigo="m2"');
+    expect(html).toContain('1 escuadra(s) · 12 hombres');
+  });
+  it('los que no van «Contigo» no salen en tu carta', () => {
+    expect(htmlPreparacion(proy([{ ...contigo, orden: { tipo: 'acompanar' } }]), e)!.izquierda).not.toContain('data-conv-contigo');
+  });
+});
