@@ -658,21 +658,22 @@ export class VistaCiudad3D {
 /** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
 const MARGEN = 1, TALUD = 4;
 
-/** Sobre el relieve, entre las terrazas el terreno va del color de la tierra pisada (`base`, la de las calles), no de roca por la pendiente: a menos de `margen` m de
- * las `cajas` (m del campo) del todo, y a menos del doble, a medias. */
+/** Sobre el relieve, entre las terrazas las cuestas van del color de la tierra pisada (`base`, la de las calles), no de roca: a menos de dos
+ * `margen` m de las `cajas` (m del campo), tanto más cuanto más empinado (desde la pendiente a la que el terreno empieza a pasar a roca); lo
+ * llano se queda con su color. */
 function tierraBajo(campo: Campo, colores: Float32Array, base: number, cajas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number): void {
-  const n = campo.nAlturas, p = campo.pasoAlturas, L = campo.lado / 2, peso = new Float32Array(n * n), b = new THREE.Color(base);
-  const i = (x: number) => Math.min(n - 1, Math.max(0, x));
-  for (const [r, w] of [[2 * margen, 0.5], [margen, 1]] as const) {
-    for (const q of cajas) {
-      for (let j = i(Math.ceil((q.y0 - r + L) / p)); j <= i(Math.floor((q.y1 + r + L) / p)); j++) {
-        for (let h = i(Math.ceil((q.x0 - r + L) / p)); h <= i(Math.floor((q.x1 + r + L) / p)); h++) peso[j * n + h] = w;
-      }
+  const n = campo.nAlturas, p = campo.pasoAlturas, L = campo.lado / 2, cerca = new Uint8Array(n * n), b = new THREE.Color(base), A = campo.alturas;
+  const i = (x: number) => Math.min(n - 1, Math.max(0, x)), r = 2 * margen;
+  for (const q of cajas) {
+    for (let j = i(Math.ceil((q.y0 - r + L) / p)); j <= i(Math.floor((q.y1 + r + L) / p)); j++) {
+      for (let h = i(Math.ceil((q.x0 - r + L) / p)); h <= i(Math.floor((q.x1 + r + L) / p)); h++) cerca[j * n + h] = 1;
     }
   }
   for (let k = 0; k < n * n; k++) {
-    if (!peso[k] || !Number.isNaN(campo.lamina[k]!)) continue;
-    for (const [e, v] of [b.r, b.g, b.b].entries()) colores[k * 3 + e] = colores[k * 3 + e]! + (v - colores[k * 3 + e]!) * peso[k]!;
+    if (!cerca[k] || !Number.isNaN(campo.lamina[k]!)) continue;
+    const j = Math.floor(k / n), h = k % n, pendiente = Math.hypot(A[j * n + i(h + 1)]! - A[j * n + i(h - 1)]!, A[i(j + 1) * n + h]! - A[i(j - 1) * n + h]!) / (2 * p);
+    const t = Math.min(1, Math.max(0, (pendiente - 0.3) / 0.3)), w = t * t * (3 - 2 * t);
+    for (const [e, v] of [b.r, b.g, b.b].entries()) colores[k * 3 + e] = colores[k * 3 + e]! + (v - colores[k * 3 + e]!) * w;
   }
 }
 
