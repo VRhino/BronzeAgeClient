@@ -287,7 +287,7 @@ export class VistaCiudad3D {
     };
     const { grupo, colores } = terrenoDelCampo(campo, 1, new THREE.MeshLambertMaterial({ vertexColors: true }), encima);
     this.base = colorEn(campo, colores, sitio); // el suelo pintado, del color del terreno en su centro, como la aldea en la batalla
-    if (relieve) tierraBajo(campo, colores, mezclar(this.base, tierraDe(c.nivel).color, tierraDe(c.nivel).alfa), grupos[0]!.map((q) => ({ x0: sitio.x + q.x * k, y0: sitio.y + q.y * k, x1: sitio.x + (q.x + q.ancho) * k, y1: sitio.y + (q.y + q.alto) * k })), MARGEN * c.celda * k);
+    if (relieve) tierraBajo(campo, colores, mezclar(this.base, tierraDe(c.nivel).color, tierraDe(c.nivel).alfa), grupos.flat().map((q) => ({ x0: sitio.x + q.x * k, y0: sitio.y + q.y * k, x1: sitio.x + (q.x + q.ancho) * k, y1: sitio.y + (q.y + q.alto) * k })), MARGEN * c.celda * k);
     grupo.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) o.receiveShadow = true; });
     // el campo va en metros desde su centro; el asentamiento, en ul desde el suyo (a la cota de su núcleo), un pelo por encima del campo
     const h0 = cota, medio = campo.lado / 2;
@@ -658,9 +658,10 @@ export class VistaCiudad3D {
 /** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
 const MARGEN = 1, TALUD = 4;
 
-/** Sobre el relieve, entre las terrazas del núcleo las cuestas van del color de la tierra pisada (`base`, la de las calles), no de roca:
- * tanto más cuanto más cerca de las `cajas` (m del campo; se apaga suave en dos `margen` m, sin forma de caja) y cuanto más empinado (desde la
- * pendiente a la que el terreno empieza a pasar a roca); lo llano y las laderas de fuera se quedan con su color. */
+/** Sobre el relieve, junto a lo construido (las terrazas del núcleo, el talud de una granja) las cuestas van del color de la tierra pisada
+ * (`base`, la de las calles), no de roca: tanto más cuanto más cerca de las `cajas` (m del campo; se apaga suave en dos `margen` m, sin forma
+ * de caja) y cuanto más empinado (desde la pendiente a la que el terreno empieza a pasar a roca); lo llano y las laderas de fuera se quedan
+ * con su color. */
 function tierraBajo(campo: Campo, colores: Float32Array, base: number, cajas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number): void {
   const n = campo.nAlturas, p = campo.pasoAlturas, L = campo.lado / 2, b = new THREE.Color(base), A = campo.alturas;
   const i = (x: number) => Math.min(n - 1, Math.max(0, x)), r = Math.max(1, Math.round(margen / p));
@@ -757,7 +758,8 @@ function campoAlrededor(w: Mundo, punto: Punto, grupos: readonly { x0: number; y
   const d = Math.round(R + HOLGURA), r = recortar(w, punto, PARAMETROS, d > PARAMETROS.distancia_pequena ? 'grande' : 'pequena');
   const campo = generarCampo(r, { atacante: null, defensor: null }, { ...PARAMETROS, distancia_pequena: d, distancia_grande: d });
   const sitio = { x: (punto.x - r.centro.x) * campo.escala, y: (punto.y - r.centro.y) * campo.escala };
-  const cotas = grupos.map((g, i) => aplanarHuellas(campo, g.map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 })), margen, talud, relieve && i === 0 ? { centro: sitio, suave: SUAVE * margen, pendiente: PENDIENTE } : undefined));
+  const hechos = new Float32Array(campo.nAlturas * campo.nAlturas).fill(Infinity);
+  const cotas = grupos.map((g, i) => aplanarHuellas(campo, g.map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 })), margen, talud, relieve && i === 0 ? { centro: sitio, suave: SUAVE * margen, pendiente: PENDIENTE } : undefined, hechos));
   ultimoCampo = { mundo: w, clave, campo, sitio, cota: cotas[0] ?? alturaDelCampo(campo, sitio.x, sitio.y) };
   return ultimoCampo;
 }

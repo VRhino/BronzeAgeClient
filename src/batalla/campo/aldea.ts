@@ -92,7 +92,7 @@ const TALUD_MAXIMO = 0.6;
  * Con `relieve`, la ciudad sobre el relieve (prueba de Víctor, 2026-12-19): bajo lo construido, el relieve suavizado (la media en `suave` m,
  * sin los baches del detalle) y, si sube o baja más de `pendiente` m/m desde `centro`, recortado a esa pendiente; cada huella, en una
  * terracita a la altura de ese relieve en su centro, que baja a él en otros `margen` m. Devuelve la altura del relieve suavizado en `centro`. */
-export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number, relieve?: { centro: P; suave: number; pendiente: number }): number {
+export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number, relieve?: { centro: P; suave: number; pendiente: number }, hechos?: Float32Array): number {
   const n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2, d = new Float32Array(n * n).fill(Infinity), seco = (k: number) => Number.isNaN(c.lamina[k]!);
   const i = (x: number) => Math.min(n - 1, Math.max(0, x));
   // el relieve de debajo: sin `relieve`, una cota para todo (la media bajo las huellas); con él, el suavizado y recortado (`base`)
@@ -157,12 +157,21 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
       }
     }
   }
-  const suave = (t: number) => t * t * (3 - 2 * t);
+  // el largo del talud, uno para todo el grupo: el de `talud` o, si el desnivel en él es grande, el que no pasa de `TALUD_MAXIMO` de
+  // pendiente media (la rampa, smoothstep, llega a 1,5 veces la media); sin llegar a los rellanos de antes (`hechos`, su distancia en m), que
+  // no se tocan. Antes salía celda a celda del desnivel de cada una, que en ladera crece con la distancia: por encima de 0,4 m/m la rampa no
+  // llegaba nunca al relieve y aplanaba el campo entero hacia la cota del grupo, también bajo el núcleo (Víctor, 2026-12-19, la granja de Lámpsaco)
+  let desnivel = 0, hueco = Infinity;
+  for (let k = 0; k < n * n; k++) {
+    if (seco(k) && d[k]! > margen && d[k]! <= margen + talud) desnivel = Math.max(desnivel, Math.abs(c.alturas[k]! - base(k)));
+    if (hechos && hechos[k]! <= margen) hueco = Math.min(hueco, d[k]! - 2 * margen);
+  }
+  const suave = (t: number) => t * t * (3 - 2 * t), largo = Math.max(margen, Math.min(Math.max(talud, (1.5 * desnivel) / TALUD_MAXIMO), hueco));
   for (let k = 0; k < n * n; k++) {
     if (!seco(k) || d[k]! === Infinity) continue;
-    // la rampa (smoothstep) llega a 1,5 veces la pendiente media: el talud, lo bastante largo para no pasar de la máxima
-    const b = base(k), fuera = Math.max(0, d[k]! - margen), t = fuera / Math.max(talud, (1.5 * Math.abs(c.alturas[k]! - b)) / TALUD_MAXIMO);
-    const suelo = t >= 1 ? c.alturas[k]! : b + (c.alturas[k]! - b) * suave(t);
+    const b = base(k), fuera = Math.max(0, d[k]! - margen), t = fuera / largo;
+    if (t >= 1) continue;
+    const suelo = b + (c.alturas[k]! - b) * suave(t);
     // de la terraza al relieve de alrededor: sin `relieve`, en el borde del margen (son la misma cota); con él, en otro margen
     const e = relieve ? suave(Math.min(1, fuera / margen)) : fuera > 0 ? 1 : 0;
     c.alturas[k] = terraza[k]! + (suelo - terraza[k]!) * e;
@@ -175,6 +184,7 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
       c.alturas.set(nuevas);
     }
   }
+  if (hechos) for (let k = 0; k < n * n; k++) hechos[k] = Math.min(hechos[k]!, d[k]!);
   return cota;
 }
 

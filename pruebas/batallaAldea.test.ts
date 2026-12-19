@@ -108,7 +108,7 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
 });
 
 // El terreno de alrededor de la vista 3D de un asentamiento (`ciudad3d/vista.ts`) aplana el campo solo bajo lo construido con `aplanarHuellas`.
-test('aplanarHuellas deja llano lo construido (a la media de debajo), con su margen, y el relieve de siempre a un talud de distancia', () => {
+test('aplanarHuellas deja llano lo construido (a la media de debajo), con su margen, y el relieve de siempre a un talud de distancia (más largo si el desnivel lo pide)', () => {
   const n = 201, paso = 10, lado = (n - 1) * paso, alturas = new Float32Array(n * n), lamina = new Float32Array(n * n).fill(NaN);
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) alturas[k] = 0.05 * i * paso + 20 * Math.sin(j / 7);
   lamina[0] = 1; // un punto con agua no se toca
@@ -117,6 +117,19 @@ test('aplanarHuellas deja llano lo construido (a la media de debajo), con su mar
   const casa = { x0: 100, y0: -50, x1: 160, y1: 0 }, margen = 15, talud = 60;
   const cota = aplanarHuellas(c, [casa, { ...casa, x0: -900, x1: -880 }], margen, talud);
   for (const [x, y] of [[100, -50], [160, 0], [130, -25], [100 - margen, -50], [-890, -20]] as const) expect(alturas[en(x, y)]).toBeCloseTo(cota, 5);
-  for (const [x, y] of [[160 + margen + talud + paso, 0], [0, 0], [500, 500]] as const) expect(alturas[en(x, y)]).toBe(antes[en(x, y)]);
+  for (const [x, y] of [[160 + margen + 6 * talud, 0], [500, 500]] as const) expect(alturas[en(x, y)]).toBe(antes[en(x, y)]);
   expect(alturas[0]).toBe(antes[0]);
+});
+
+// La granja de Lámpsaco (Víctor, 2026-12-19): en una ladera fuerte el talud no aplana el campo entero hacia el rellano ni sale en pared.
+test('aplanarHuellas en una ladera de 0,8 m/m: el relieve vuelve antes de 600 m y el talud no llega al doble de la ladera', () => {
+  const n = 601, paso = 2, lado = (n - 1) * paso, alturas = new Float32Array(n * n), lamina = new Float32Array(n * n).fill(NaN);
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) alturas[k] = 0.8 * i * paso;
+  const antes = Float32Array.from(alturas), c = { lado, nAlturas: n, pasoAlturas: paso, alturas, lamina } as never;
+  aplanarHuellas(c, [{ x0: -40, y0: -40, x1: 40, y1: 40 }], 13.65, 54.6);
+  const fila = 300 * n;
+  for (const i of [0, n - 1]) expect(alturas[fila + i]).toBeCloseTo(antes[fila + i]!, 0);
+  let peor = 0;
+  for (let i = 1; i < n; i++) peor = Math.max(peor, (alturas[fila + i]! - alturas[fila + i - 1]!) / paso);
+  expect(peor).toBeLessThan(2 * 0.8);
 });

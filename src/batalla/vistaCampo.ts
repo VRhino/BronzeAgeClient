@@ -637,6 +637,17 @@ export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Materi
   // bajo el agua, el color del lecho
   const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), color = new THREE.Color();
   const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
+  // la pendiente de cada vértice, en media de 5 × 5: la de un solo vértice va a saltos de celda y el paso a roca salía en dientes de sierra
+  const h = (i: number, j: number) => c.alturas[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))]!;
+  const S = new Float64Array((n + 1) * (n + 1));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const g = Math.hypot(h(i + 1, j) - h(i - 1, j), h(i, j + 1) - h(i, j - 1)) / (2 * c.pasoAlturas);
+    S[(j + 1) * (n + 1) + i + 1] = g + S[j * (n + 1) + i + 1]! + S[(j + 1) * (n + 1) + i]! - S[j * (n + 1) + i]!;
+  }
+  const pendienteEn = (i: number, j: number) => {
+    const i0 = Math.max(0, i - 2), i1 = Math.min(n, i + 3), j0 = Math.max(0, j - 2), j1 = Math.min(n, j + 3);
+    return (S[j1 * (n + 1) + i1]! - S[j0 * (n + 1) + i1]! - S[j1 * (n + 1) + i0]! + S[j0 * (n + 1) + i0]!) / ((i1 - i0) * (j1 - j0));
+  };
   for (let j = 0, k = 0; j < n; j++) {
     for (let i = 0; i < n; i++, k++) {
       const x = -L / 2 + i * c.pasoAlturas, z = -L / 2 + j * c.pasoAlturas, zona = zonaDelCampo(c, x, z);
@@ -645,8 +656,7 @@ export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Materi
       if (!Number.isNaN(c.lamina[k]!)) color.copy(COLOR_GRAVA).lerp(COLOR_LECHO, suaveEntre(0.6, 1.6, c.lamina[k]! - c.alturas[k]!));
       else if (zona === ZONA.somero || zona === ZONA.honda) color.setHex(COLOR_ZONA[zona]!);
       else {
-        const h = (di: number, dj: number) => c.alturas[Math.min(n - 1, Math.max(0, j + dj)) * n + Math.min(n - 1, Math.max(0, i + di))]!;
-        const pendiente = Math.hypot(h(1, 0) - h(-1, 0), h(0, 1) - h(0, -1)) / (2 * c.pasoAlturas), w = aMundo(x, z);
+        const pendiente = pendienteEn(i, j), w = aMundo(x, z);
         const bosque = Math.min(1, Math.max(0, celdaDeZonas(c, c.bosque, x, z)));
         color.setRGB(...colorDelSuelo(alturaDelMundo(c, c.alturas[k]!), pendiente, bosque, muestra(c.recorte.fertilidad, w.x, w.y), w.x, w.y));
         // la tierra mojada junto al agua, como la orilla del río del mapa de mundo (1,2 u, oscura junto al agua y desvaída hacia fuera)
