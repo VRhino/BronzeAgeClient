@@ -221,13 +221,13 @@ function htmlTropas(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): st
   const tope = c.liderazgo ?? 0;
   const vale = j && elegidas.size > 0 && suma <= tope;
   const mermadas = escuadras.filter((x) => x.cantidad < x.unidades);
-  const todo = mermadas.length > 1 ? `<button type="button" class="btn-primary" data-seq-reponer="${id}"${c.precioReponerTodo === undefined ? motivo : sinMonedas(p, c.precioReponerTodo)}>Reponer todo${conPrecio(c.precioReponerTodo)}</button>` : '';
+  const todo = mermadas.length > 1 && !(j && c.precioReponerTodo === undefined) ? `<button type="button" class="btn-primary" data-seq-reponer="${id}"${c.precioReponerTodo === undefined ? motivo : sinMonedas(p, c.precioReponerTodo)}>Reponer todo${conPrecio(c.precioReponerTodo)}</button>` : '';
   const dato = (icono: string, valor: number | undefined, titulo: string): string => (valor === undefined ? '' : `<span class="seq-esc-dato" title="${titulo}"><i aria-hidden="true">${icono}</i>${valor}</span>`);
   const filas = escuadras.map((x) => {
     const marcada = elegidas.has(x.id);
     const cabe = marcada || x.liderazgo <= tope - suma;
     const t = tropasReclutables()?.find((r) => r.id === x.tropaId);
-    const reponer = x.cantidad < x.unidades ? `<button class="btn-primary seq-esc-reponer" type="button" data-seq-reponer="${id}" data-escuadra="${e(x.id)}"${x.precioReponer === undefined ? motivo : sinMonedas(p, x.precioReponer)}>Reponer ${x.unidades - x.cantidad}${conPrecio(x.precioReponer)}</button>` : '';
+    const reponer = x.cantidad < x.unidades && !(j && x.precioReponer === undefined) ? `<button class="btn-primary seq-esc-reponer" type="button" data-seq-reponer="${id}" data-escuadra="${e(x.id)}"${x.precioReponer === undefined ? motivo : sinMonedas(p, x.precioReponer)}>Reponer ${x.unidades - x.cantidad}${conPrecio(x.precioReponer)}</button>` : '';
     return `<div class="seq-esc${t?.tier ? ` r-${claveDeRareza(t.tier)}` : ''}${marcada ? ' activo' : ''}">
       <span class="seq-esc-cab"><span class="seq-esc-ico">${tropaConColor(x.tropaId, { lado: 34 })}</span><button type="button" class="seq-ficha seq-loadout${marcada ? ' activo' : ''}" data-seq-escuadra="${e(x.id)}" aria-pressed="${marcada}"${!j ? motivo : cabe ? '' : ' disabled title="No le queda Liderazgo para ella"'}>${marcada ? '✓' : '○'} Loadout</button></span>
       <strong class="seq-esc-nombre">${tropaConColor(x.tropaId, { nombre: nombreDeTropa(x.tropaId) })}</strong>

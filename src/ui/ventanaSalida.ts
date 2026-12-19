@@ -317,9 +317,9 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
   pintar(raiz, html, () => {
     raiz.querySelector('[data-salida-cerrar]')?.addEventListener('click', cerrar);
     // En tu residencia lo que ya lleva el carro vuelve al almacén de la plaza al momento (`dejarEnPlaza`: dentro de la plaza, sin ser el Líder de nada).
-    if (seCarga(p, l)) cablearCargaDeSalida(raiz, l.tipo === 'residencia' ? async (recurso, cantidad) => { const m = await ejecutar('dejarEnPlaza', { asentamientoId: l.asentamiento.id, recurso, cantidad }); if (m) { avisar(m); repintar(); } else repintar(); } : undefined,
+    if (seCarga(p, l)) cablearCargaDeSalida(raiz, l.tipo === 'residencia' ? async (recurso, cantidad) => { const m = await ejecutar('dejarEnPlaza', { asentamientoId: l.asentamiento.id, recurso, cantidad }); repintar(); if (m) avisar(m); } : undefined,
       // En tu campamento solo hay `vaciarCarro`: todo el carro al almacén personal, hasta donde quepa.
-      async () => { const m = await ejecutar('vaciarCarro', { heroeId: p.heroeId }); if (m) avisar(m); repintar(); });
+      async () => { const m = await ejecutar('vaciarCarro', { heroeId: p.heroeId }); repintar(); if (m) avisar(m); });
     cablearCaravanasDeSalida(raiz, p, l, ejecutar, avisar, repintar);
     if (intercambia(p, l)) cablearCarro(raiz, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; }, p.heroeId);
     cablearCaravanasAdjuntas(raiz, p, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; });

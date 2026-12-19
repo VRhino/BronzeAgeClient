@@ -2932,7 +2932,7 @@ function pintarVentanaPlaza(p: ProyeccionJugador, a: Asentamiento, ajena: boolea
   ventana.setAttribute('aria-label', x.titulo);
   pintar(titulo, x.cabecera ?? `<span class="asent-ventana-icono" aria-hidden="true">${x.icono}</span><h2>${x.titulo}</h2>`, undefined, 'titulo');
   pintar(cuerpo, `${x.subs.length > 1 ? subpestanas(x.subs, x.sub, x.avisos) : ''}<div class="asent-lado-cuerpo">${x.html}</div>`, () => {
-    cuerpo.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach((b) => b.addEventListener('click', () => { subDeVentana[v] = b.dataset.sub!; renderPanelEdificios(); }));
+    cuerpo.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach((b) => b.addEventListener('click', () => { subDeVentana[v] = b.dataset.sub!; explicarRinde = false; renderPanelEdificios(); }));
     x.cablear();
   }, `${v}:${x.sub}`);
 }
@@ -3105,14 +3105,14 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       const subs = (Object.entries(PESTANAS_NIVEL) as [string, string][]).filter(([id]) => id !== 'fundacion' || reside);
       const sub = elegir(subs);
       const f = faccionDuena(p, a);
-      const abrirSub = (id: string) => () => { subDeVentana.ascenso = id; renderPanelEdificios(); };
+      const abrirSub = (id: string) => () => { subDeVentana.ascenso = id; explicarRinde = false; renderPanelEdificios(); };
       return {
         ...base, subs, sub, ancho: 'grande', titulo: a.nombre ?? a.id,
         cabecera: htmlCabeceraNivel({ escudo: svgSigilo(f?.sigilo, 40, { granRey: f?.granRey }), nombre: a.nombre ?? a.id, faccion: f?.nombre ?? 'Sin Facción', nivel: a.nivel }, escaparHtml),
         avisos: reside && fundacionListaEn(p, a) ? ['fundacion'] : [],
         ...(sub === 'fundacion' ? { html: htmlFundacionDePlaza(c), cablear: () => cablearFundacionDePlaza(c) }
           : sub === 'poblacion' ? { html: htmlPoblacion(c), cablear: () => cablearPoblacion(cuerpo, { irASubir: abrirSub('subir'), construirVivienda: () => { elegirGrupoDe('vivienda'); abrirVentanaPlaza('construccion'); } }) }
-            : { html: (explicarRinde && a.nivelActual !== undefined && a.nivelActual !== a.nivel ? htmlExplicacionRinde(a.nivel, a.nivelActual, a.rachaMantenimientoSano ?? 0, escaparHtml) : '') + (htmlAscensoPlaza(p, a, c.cargo === 'gobernador', escaparHtml, renderPanelEdificios) || '<p class="asent-lado-nota">Cargando los requisitos…</p>'), cablear: () => { cablearAccionesAsentLado(cuerpo, a, c.cargo); cuerpo.querySelectorAll('[data-rinde-cerrar]').forEach((x) => x.addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) { explicarRinde = false; renderPanelEdificios(); } })); } }),
+            : { html: (explicarRinde && a.nivelActual !== undefined && a.nivelActual !== a.nivel ? htmlExplicacionRinde(a.nivel, a.nivelActual, a.rachaMantenimientoSano ?? 0, escaparHtml) : '') + (htmlAscensoPlaza(p, a, c.cargo === 'gobernador', escaparHtml, renderPanelEdificios) || '<p class="asent-lado-nota">Cargando los requisitos…</p>'), cablear: () => { cablearAccionesAsentLado(cuerpo, a, c.cargo); cuerpo.querySelectorAll('[data-rinde-cerrar]').forEach((x) => x.addEventListener('click', (ev) => { if ((x as HTMLElement).classList.contains('vn-rinde-fondo') && ev.target !== x) return; explicarRinde = false; renderPanelEdificios(); })); } }),
       };
     }
     case 'edificio': {

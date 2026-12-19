@@ -34,14 +34,10 @@
 .ficha-requisitos li.ok { color: #9fd08a; }
 .ficha-requisitos li.falta { color: #f0a594; }
 
-/* 10) La ficha del edificio: recetas en una sola columna y más compactas; si no cabe, la columna se desplaza con una barra fina visible. */
+/* 10) Si la ficha del edificio no cabe, la columna se desplaza con una barra fina visible. */
 .asent-der { scrollbar-width: thin; scrollbar-color: var(--bronce) transparent; }
 .asent-der::-webkit-scrollbar { width: 6px; }
 .asent-der::-webkit-scrollbar-thumb { background: var(--bronce); border-radius: 3px; }
-.taller-recetas { grid-template-columns: 1fr; gap: 5px; }
-.taller-recetas .taller-receta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 5px 8px; }
-.taller-recetas .taller-receta-ico { width: 22px; height: 22px; font-size: 13px; }
-.taller-recetas .taller-receta-pie { margin-top: -1px; }
 
 /* Los efectos del blasón usan el tooltip flotante (.ta-tip): fuera el de CSS, que la columna con scroll cortaba. */
 .efecto[data-tip]::after { display: none; }

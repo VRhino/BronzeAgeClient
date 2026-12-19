@@ -22,11 +22,10 @@ export function htmlCargaDeSalida(disponible: Record<string, number>, de: string
   const nombre = (r: string): string => e(RECURSO_NOMBRE[r] ?? r);
   const flecha = (paso: string, txt: string, tit: string): string => {
     // shortcut: devolver por recurso en el campamento necesita una orden nueva del motor (solo existe `vaciarCarro`, que vacía todo), cuando exista se quita `vaciable`.
-    const t = vaciable && (paso.startsWith('-') || paso === 'nada') ? 'En el campamento solo se vacía el carro entero' : tit;
-    return `<button class="carga-todo" type="button" data-carga-paso="${paso}" title="${t}" aria-label="${t}">${txt}</button>`;
+    return `<button class="carga-todo" type="button" data-carga-paso="${paso}" title="${tit}" aria-label="${tit}">${txt}</button>`;
   };
   const lado = (lado: string, r: string, cuerpo: string): string => `<div class="reserva-ficha carga-lado" draggable="true" data-carga-lado="${lado}" data-carga-recurso="${e(r)}"><span class="reserva-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><span class="reserva-cuerpo">${cuerpo}</span></div>`;
-  return `<div class="carga-carro" data-carga-ocupado="${ocupado}" data-carga-capacidad="${Math.floor(capacidad)}" data-carga-dejable="${dejable ? 1 : 0}">
+  return `<div class="carga-carro" data-carga-ocupado="${ocupado}" data-carga-capacidad="${Math.floor(capacidad)}" data-carga-dejable="${dejable ? 1 : 0}" data-carga-vaciable="${vaciable ? 1 : 0}">
     <div class="obra-titulo"><span class="faction-kicker">${e(titulo)}</span><span class="obra-chip" data-carga-total>${ocupado + filas.reduce((a, r) => a + pendiente(r), 0)} / ${Math.floor(capacidad)}</span>${ayuda('salida:carga', `Lo que metas en el carro sale contigo, de ${e(de)}. Es lo que llevas para comer o gastar fuera, y lo que se arriesga si pierdes un combate (se pierde la mitad).`)}</div>
     <div class="carga-tira" data-carga-tira>${filas.map((r) => `<span data-carga-seg="${e(r)}" style="--c:${RECURSO_COLOR[r] ?? '#a9793f'}" title="${nombre(r)}"></span>`).join('')}<span class="libre" data-carga-libre>${libre}</span></div>
     ${filas.length === 0
@@ -52,12 +51,13 @@ export const topeDeCarga = (actual: number, suma: number, max: number, capacidad
 
 /** Cablea las flechas y el arrastre (limitados a lo que hay y a lo que cabe en el carro) y mantiene al día los dos lados, el total y la tira; `leerCarga` devuelve el mapa a enviar.
  * `vaciar`: el botón del campamento, que manda el carro entero al almacén personal al momento. `dejar`: lo que hace bajar a la plaza lo que el carro ya lleva (se manda al momento, no al salir); lo pendiente de subir se quita sin más. */
-export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string, cantidad: number) => void, vaciar?: () => void): void {
+export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string, cantidad: number) => void | Promise<void>, vaciar?: () => void | Promise<void>): void {
   const filas = Array.from(raiz.querySelectorAll<HTMLElement>('[data-carga-fila]'));
   const total = raiz.querySelector<HTMLElement>('[data-carga-total]');
   const ocupado = Number(raiz.querySelector<HTMLElement>('[data-carga-ocupado]')?.dataset.cargaOcupado ?? 0);
   const capacidad = Number(raiz.querySelector<HTMLElement>('[data-carga-capacidad]')?.dataset.cargaCapacidad ?? CAPACIDAD_CARRO_SALIDA);
   const dejable = !!dejar && raiz.querySelector<HTMLElement>('[data-carga-dejable]')?.dataset.cargaDejable === '1';
+  const vaciable = raiz.querySelector<HTMLElement>('[data-carga-vaciable]')?.dataset.cargaVaciable === '1';
   const entrada = (f: HTMLElement): HTMLInputElement => f.querySelector<HTMLInputElement>('input[data-carga]')!;
   const pendiente = (f: HTMLElement): number => Number(entrada(f).value) || 0;
   const actualizar = (): void => {
@@ -70,7 +70,7 @@ export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string
       f.querySelector('[data-carga-cant]')!.textContent = String(ya + pend);
       f.querySelector('[data-carga-lado="carro"]')?.classList.toggle('con', ya + pend > 0);
       const sube = enAlmacen < 1 || libre < 1, baja = pend < 1 && !(dejable && ya >= 1);
-      f.querySelectorAll<HTMLButtonElement>('[data-carga-paso]').forEach((b) => { b.disabled = paso(b.dataset.cargaPaso!) > 0 ? sube : baja; });
+      f.querySelectorAll<HTMLButtonElement>('[data-carga-paso]').forEach((b) => { b.disabled = paso(b.dataset.cargaPaso!) > 0 ? sube : baja; if (vaciable && paso(b.dataset.cargaPaso!) < 0) b.title = b.disabled ? 'En el campamento solo se vacía el carro entero' : b.getAttribute('aria-label')!; });
       const seg = raiz.querySelector<HTMLElement>(`[data-carga-seg="${CSS.escape(f.dataset.cargaFila!)}"]`);
       if (seg) { seg.hidden = ya + pend < 1; seg.style.flex = String(ya + pend); seg.textContent = ya + pend >= 40 ? (f.querySelector('.reserva-icono')?.textContent ?? '') : ''; }
     });
@@ -85,7 +85,7 @@ export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string
     const quita = Math.min(k, pendiente(f));
     fijar(f, pendiente(f) - quita);
     const resto = Math.min(k - quita, Number(f.dataset.ya));
-    if (dejable && resto >= 1) { raiz.querySelectorAll<HTMLButtonElement>('[data-carga-paso]').forEach((b) => { b.disabled = true; }); dejar!(f.dataset.cargaFila!, resto); }
+    if (dejable && resto >= 1) { raiz.querySelectorAll<HTMLButtonElement>('[data-carga-paso]').forEach((b) => { b.disabled = true; }); void Promise.resolve(dejar!(f.dataset.cargaFila!, resto)).finally(actualizar); }
   };
   const fijar = (f: HTMLElement, n: number): void => {
     if (n === pendiente(f)) return;
@@ -105,7 +105,11 @@ export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string
     const f = filas.find((x) => x.dataset.cargaFila === r);
     if (f && hacia && hacia !== desde) { ev.preventDefault(); mover(f, hacia === 'carro' ? Infinity : -Infinity); }
   });
-  raiz.querySelector<HTMLButtonElement>('[data-carga-vaciar]')?.addEventListener('click', (ev) => { (ev.currentTarget as HTMLButtonElement).disabled = true; vaciar?.(); });
+  raiz.querySelector<HTMLButtonElement>('[data-carga-vaciar]')?.addEventListener('click', (ev) => {
+    const b = ev.currentTarget as HTMLButtonElement;
+    b.disabled = true;
+    void Promise.resolve(vaciar?.()).finally(() => { b.disabled = false; actualizar(); });
+  });
   actualizar();
 }
 

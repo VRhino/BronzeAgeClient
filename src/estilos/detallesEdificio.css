@@ -11,6 +11,3 @@
 .edif-detalle > section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .edif-detalle .vn-h4 { margin-bottom: 2px; }
 .edif-detalle .ficha-receta { border: 0; background: none; padding: 0; }
-.edif-detalle .taller-recetas { grid-template-columns: 1fr 1fr; gap: 8px; }
-.edif-detalle .taller-recetas .taller-receta { display: flex; padding: 8px 10px; }
-.edif-detalle .taller-recetas .taller-receta-ico { width: 26px; height: 26px; font-size: inherit; }

@@ -4,7 +4,8 @@
  * de mercenarios dan solo monedas a quien ya tiene plaza y no gastan cupo (`botin_de_bandidos_para`).
  */
 import { rendimientosBandidos } from '../apiCliente';
-import { duracion, marcasNivel } from './juegoVisual';
+import { textoEnTiempoReal } from './estadoCliente';
+import { marcasNivel } from './juegoVisual';
 
 /** Cuántas de la ventana van gastadas y en cuántos minutos queda libre otra con botín entero (null si ninguna gastada). El motor solo poda la lista al destruir otra:
  * aquí se filtra a la ventana. */
@@ -21,7 +22,7 @@ export function htmlCupoBandidos(destruidos: readonly number[], instante: number
   if (soloMonedas) return '<div class="dato-largo cupo-bandidos"><span>Botín</span><strong>Solo monedas</strong><small>Es de los novatos sin plaza: no gasta tu cupo.</small></div>';
   const { usadas, completas, liberaEnMin } = cupoDeBandidos(destruidos, instante);
   const lleno = usadas >= completas;
-  const en = (min: number): string => duracion(min).replace(/ /g, '\u00a0');
+  const en = (min: number): string => textoEnTiempoReal(min * 60_000).replace(/ /g, '\u00a0');
   const pie = liberaEnMin === null ? `${completas} al día con botín entero.`
     : lleno ? `Solo monedas. Botín de nuevo en ${en(liberaEnMin)}.`
       : `Quedan ${completas - usadas}. Otro más en ${en(liberaEnMin)}.`;

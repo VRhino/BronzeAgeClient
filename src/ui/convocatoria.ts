@@ -205,7 +205,7 @@ function misEscuadrasQueSalen(p: ProyeccionJugador, c: Convocatoria, x: Convocat
 
 /** Las escuadras con hombres de los mercenarios de tu Séquito que van «Contigo», por mercenario (salvo los que ya son integrantes con carta propia): salen con tu columna. */
 function escuadrasContigo(p: ProyeccionJugador, c: Convocatoria) {
-  return (p.heroe.sequito ?? []).filter((m) => estaContigo(m) && !c.integrantes.some((i) => i.heroeId === m.mercenarioId))
+  return (p.heroe.sequito ?? []).filter((m) => estaContigo(m) && m.orden?.objetivo?.id === p.heroeId && !c.integrantes.some((i) => i.heroeId === m.mercenarioId))
     .map((m) => ({ m, escuadras: (m.escuadras ?? []).filter((s) => s.cantidad > 0) })).filter((g) => g.escuadras.length > 0);
 }
 
@@ -453,8 +453,8 @@ export function cablearPreparacion(raiz: ParentNode, p: ProyeccionJugador, ejecu
   if (bloqueCarga) {
     cablearCargaDeSalida(bloqueCarga, async (recurso, cantidad) => {
       const m = await ejecutar('dejarEnPlaza', { asentamientoId: c.lugar.id, recurso, cantidad });
-      if (m) avisar(m);
       repintar();
+      if (m) avisar(m);
     });
     // Cada cambio va al borrador; se repinta al soltar (change) para que se activen «Guardar carga» y «Descartar».
     const alCambiar = (): void => { borradorCarga = { convocatoriaId: c.id, carga: leerCarga(bloqueCarga) }; repintar(); };
