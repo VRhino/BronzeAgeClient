@@ -21,7 +21,7 @@ import { campamentoEnVista } from '../../src/ciudad3d/campamento';
 import { puebloEnVista } from '../../src/ciudad3d/pueblo';
 import { ciudadEnVista, hash3, hashTexto, type CiudadEnVista, type EpocaDePlaza, type FuenteDeCiudad } from '../../src/ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from '../../src/ciudad3d/minimapa';
-import { VistaCiudad3D, type BordeDelMundo } from '../../src/ciudad3d/vista';
+import { VistaCiudad3D } from '../../src/ciudad3d/vista';
 import { radioDePlaza } from '../../src/mundo/tamanos';
 import { escenaCampamento, plazaDeContrato } from '../../src/motor/proyeccion';
 import { EDIFICIO_NOMBRE } from '../../src/paletas';
@@ -447,7 +447,7 @@ async function rehacer(): Promise<void> {
   const c = ciudadEnVista(a, base.trazado, { instante, minutosDeObra: () => 60, epoca: epocaElegida(), sigilo: sigiloElegido() });
   if (c) for (const e of c.edificios) if (e.avance !== null) e.avance = Math.max(0, Math.min(1, obras + (hash3(e.semilla, 1, 1) - 0.5) * 0.3));
   ultima = c;
-  if (mundoPuesto) vista.fijarMundo({ x: mundoPuesto[0], y: mundoPuesto[1] }, radioDePlaza(a.nivel, (a.recintos?.length ?? 0) > 0), mundoPuesto[2], mundoPuesto[3], (new URLSearchParams(location.search).get('borde') ?? 'corte') as BordeDelMundo);
+  if (mundoPuesto) vista.fijarMundo({ x: mundoPuesto[0], y: mundoPuesto[1] }, radioDePlaza(a.nivel, (a.recintos?.length ?? 0) > 0), mundoPuesto[2], mundoPuesto[3]);
   vista.fijar(c);
   vista.seleccionar(seleccion);
   repintarMini();
@@ -470,8 +470,7 @@ setInterval(() => {
     if (v !== null) $<HTMLSelectElement>(id).value = v;
   }
 }
-// `?mundo=x,y,ancho,alto`: la plaza puesta en el mundo (u), para ver cómo acaba el suelo en su borde (capturas); `&borde=mar|acantilado|niebla`,
-// lo que se ve más allá (sin él, el corte seco)
+// `?mundo=x,y,ancho,alto`: la plaza puesta en el mundo (u), para ver cómo acaba el suelo en su borde (capturas)
 {
   const m = new URLSearchParams(location.search).get('mundo')?.split(',').map(Number);
   if (m?.length === 4) { mundoPuesto = m as [number, number, number, number]; }
