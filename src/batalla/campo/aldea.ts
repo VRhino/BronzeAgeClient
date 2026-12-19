@@ -92,41 +92,79 @@ const TALUD_MAXIMO = 0.6;
 /** Aplana el campo solo donde hay algo construido: bajo las `huellas` (cajas en m del campo) y hasta `margen` m de ellas (con las esquinas
  * redondeadas), a una cota, la media del relieve de debajo (en ladera reparte desmonte y terraplén), y lo devuelve a su relieve, suave, en un
  * talud de `talud` m o, si el desnivel es grande, de lo que haga falta para no pasar de `TALUD_MAXIMO`; el agua no se toca. Entre dos huellas
- * lejanas vuelve el relieve. Para la vista 3D de un asentamiento (`ciudad3d/vista.ts`); devuelve la cota. */
-export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number): number {
+ * lejanas vuelve el relieve. Para la vista 3D de un asentamiento (`ciudad3d/vista.ts`); devuelve la cota.
+ *
+ * Con `relieve`, la ciudad sobre el relieve (prueba de Víctor, 2026-12-19): bajo lo construido, el relieve suavizado (la media en `suave` m,
+ * sin los baches del detalle) y, si sube o baja más de `pendiente` m/m desde `centro`, recortado a esa pendiente; cada huella, en una
+ * terracita a la altura de ese relieve en su centro, que baja a él en otros `margen` m. Devuelve la altura del relieve suavizado en `centro`. */
+export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number, relieve?: { centro: P; suave: number; pendiente: number }): number {
   const n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2, d = new Float32Array(n * n).fill(Infinity), seco = (k: number) => Number.isNaN(c.lamina[k]!);
   const i = (x: number) => Math.min(n - 1, Math.max(0, x));
-  let suma = 0, cuantos = 0;
+  // el relieve de debajo: sin `relieve`, una cota para todo (la media bajo las huellas); con él, el suavizado y recortado (`base`)
+  let base: (k: number) => number, cota: number;
+  if (relieve) {
+    const I = new Float64Array((n + 1) * (n + 1)), r = Math.max(1, Math.round(relieve.suave / p));
+    for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) I[(j + 1) * (n + 1) + q + 1] = c.alturas[j * n + q]! + I[j * (n + 1) + q + 1]! + I[(j + 1) * (n + 1) + q]! - I[j * (n + 1) + q]!;
+    const media = (j: number, q: number) => {
+      const j0 = i(j - r), j1 = i(j + r) + 1, q0 = i(q - r), q1 = i(q + r) + 1;
+      return (I[j1 * (n + 1) + q1]! - I[j0 * (n + 1) + q1]! - I[j1 * (n + 1) + q0]! + I[j0 * (n + 1) + q0]!) / ((j1 - j0) * (q1 - q0));
+    };
+    const jc = i(Math.round((relieve.centro.y + L) / p)), qc = i(Math.round((relieve.centro.x + L) / p)), c0 = media(jc, qc);
+    const S = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) {
+      const tope = relieve.pendiente * p * Math.hypot(j - jc, q - qc);
+      S[j * n + q] = c0 + Math.min(tope, Math.max(-tope, media(j, q) - c0));
+    }
+    base = (k) => S[k]!;
+    cota = c0;
+  } else {
+    let suma = 0, cuantos = 0;
+    for (const h of huellas) {
+      for (let j = i(Math.ceil((h.y0 + L) / p)); j <= i(Math.floor((h.y1 + L) / p)); j++) {
+        for (let q = i(Math.ceil((h.x0 + L) / p)); q <= i(Math.floor((h.x1 + L) / p)); q++) {
+          const k = j * n + q;
+          if (seco(k)) { suma += c.alturas[k]!; cuantos++; }
+        }
+      }
+    }
+    if (!cuantos) return alturaDelCampo(c, (huellas[0]!.x0 + huellas[0]!.x1) / 2, (huellas[0]!.y0 + huellas[0]!.y1) / 2); // todo en el agua: no se aplana
+    cota = suma / cuantos;
+    base = () => cota;
+  }
+  // bajo cada huella, su cota (`terraza`): la de todo o la del relieve en su centro
+  const terraza = new Float32Array(n * n);
   for (const h of huellas) {
+    const t = base(i(Math.round(((h.y0 + h.y1) / 2 + L) / p)) * n + i(Math.round(((h.x0 + h.x1) / 2 + L) / p)));
     for (let j = i(Math.ceil((h.y0 + L) / p)); j <= i(Math.floor((h.y1 + L) / p)); j++) {
       for (let q = i(Math.ceil((h.x0 + L) / p)); q <= i(Math.floor((h.x1 + L) / p)); q++) {
         const k = j * n + q;
         if (d[k] === 0) continue;
         d[k] = 0;
-        if (seco(k)) { suma += c.alturas[k]!; cuantos++; }
+        terraza[k] = t;
       }
     }
   }
-  if (!cuantos) return alturaDelCampo(c, (huellas[0]!.x0 + huellas[0]!.x1) / 2, (huellas[0]!.y0 + huellas[0]!.y1) / 2); // todo en el agua: no se aplana
-  const cota = suma / cuantos;
-  // la distancia (m) a lo construido: dos pasadas de chaflán 5×5 (con los saltos de caballo, para que los taludes largos no salgan en estrella),
-  // de ida con los vecinos de atrás y de vuelta con los de delante
+  // la distancia (m) a lo construido y la terraza de lo más cercano: dos pasadas de chaflán 5×5 (con los saltos de caballo, para que los
+  // taludes largos no salgan en estrella), de ida con los vecinos de atrás y de vuelta con los de delante
   const atras = ([[-1, 0], [0, -1], [-1, -1], [1, -1], [-2, -1], [-1, -2], [1, -2], [2, -1]] as const).map(([dq, dj]) => [dq, dj, p * Math.hypot(dq, dj)] as const);
   for (const sentido of [1, -1]) {
     for (let jj = 0; jj < n; jj++) for (let qq = 0; qq < n; qq++) {
       const j = sentido > 0 ? jj : n - 1 - jj, q = sentido > 0 ? qq : n - 1 - qq, k = j * n + q;
       for (const [dq, dj, paso] of atras) {
-        const vq = q + dq * sentido, vj = j + dj * sentido;
-        if (vq >= 0 && vq < n && vj >= 0 && vj < n) d[k] = Math.min(d[k]!, d[vj * n + vq]! + paso);
+        const vq = q + dq * sentido, vj = j + dj * sentido, v = vj * n + vq;
+        if (vq >= 0 && vq < n && vj >= 0 && vj < n && d[v]! + paso < d[k]!) { d[k] = d[v]! + paso; terraza[k] = terraza[v]!; }
       }
     }
   }
+  const suave = (t: number) => t * t * (3 - 2 * t);
   for (let k = 0; k < n * n; k++) {
     if (!seco(k) || d[k]! === Infinity) continue;
     // la rampa (smoothstep) llega a 1,5 veces la pendiente media: el talud, lo bastante largo para no pasar de la máxima
-    const t = Math.max(0, d[k]! - margen) / Math.max(talud, (1.5 * Math.abs(c.alturas[k]! - cota)) / TALUD_MAXIMO);
-    if (t >= 1) continue;
-    c.alturas[k] = cota + (c.alturas[k]! - cota) * t * t * (3 - 2 * t);
+    const b = base(k), fuera = Math.max(0, d[k]! - margen), t = fuera / Math.max(talud, (1.5 * Math.abs(c.alturas[k]! - b)) / TALUD_MAXIMO);
+    const suelo = t >= 1 ? c.alturas[k]! : b + (c.alturas[k]! - b) * suave(t);
+    // de la terraza al relieve de alrededor: sin `relieve`, en el borde del margen (son la misma cota); con él, en otro margen
+    const e = relieve ? suave(Math.min(1, fuera / margen)) : fuera > 0 ? 1 : 0;
+    c.alturas[k] = terraza[k]! + (suelo - terraza[k]!) * e;
   }
   return cota;
 }

@@ -115,6 +115,8 @@ const vista = new VistaCiudad3D($('escena'), {
   alElegirMuralla: (m) => { $('ficha').textContent = `${m.clase === 'puerta' ? 'Puerta' : m.clase === 'torre' ? 'Torre' : 'Muralla'} · ${m.recintoId} · ${m.enPie ? `nivel ${m.nivel}` : 'sin levantar'} → Defensa`; },
   alMover: (h) => { minimapa.fijarHuella(h); miniCamp.fijarHuella(h); },
   rotulo: (e) => `${e.mejora ? 'Mejora' : 'Obra'} ${Math.round((e.avance ?? 0) * 100)} %`,
+  // `&relieve=0|1`: con el terreno de alrededor, la ciudad en el llano ceñido o sobre el relieve (sin decirlo, lo de la vista)
+  sobreElRelieve: new URLSearchParams(location.search).has('relieve') ? new URLSearchParams(location.search).get('relieve') !== '0' : undefined,
 });
 const lienzo2d = $<HTMLCanvasElement>('mapa');
 const minimapa = new Minimapa(lienzo2d);

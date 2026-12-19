@@ -50,7 +50,13 @@ export interface OpcionesCiudad3D {
   alMover?: (huella: Punto[]) => void;
   /** El texto del rótulo de un edificio en obra (su cuenta atrás); `null`, sin rótulo. */
   rotulo?: (e: EdificioEnVista) => string | null;
+  /** Con el terreno de alrededor, la ciudad sobre el relieve (cada huella en su terracita) en vez de en el llano ceñido; sin decirlo,
+   * `SOBRE_EL_RELIEVE`. */
+  sobreElRelieve?: boolean;
 }
+
+/** La ciudad sobre el relieve: la prueba de Víctor (2026-12-19), apagada en la partida hasta que se decida; el banco la enciende con `&relieve`. */
+const SOBRE_EL_RELIEVE = false;
 
 /** El sol, desde lo que mira la cámara. */
 const SOL = new THREE.Vector3(-70, 120, 50);
@@ -265,11 +271,13 @@ export class VistaCiudad3D {
   private ponerTerreno(): void {
     const m = this.mundo, c = this.ciudad, w = this.mundoDeBatalla;
     if (!m || !c || !w) return;
-    const k = CIUDAD3D.metrosPorUl, grupos = rellanos(huellasDe(c), 2 * (MARGEN + TALUD) * c.celda);
+    // sobre el relieve, una terracita por huella (sin las calles, que siguen el relieve suavizado); en el llano ceñido, un rellano por grupo
+    const k = CIUDAD3D.metrosPorUl, relieve = this.o.sobreElRelieve ?? SOBRE_EL_RELIEVE;
+    const grupos = relieve ? [huellasDe(c, false)] : rellanos(huellasDe(c), 2 * (MARGEN + TALUD) * c.celda);
     const clave = `${m.posicion.x},${m.posicion.y},${grupos.map((g) => g.map((q) => `${q.x},${q.y},${q.ancho},${q.alto}`).join(';')).join('|')}`;
     if (clave === this.terreno?.clave) return;
     const t0 = performance.now();
-    const { campo, sitio, cota } = campoAlrededor(w, m.posicion, grupos.map((g) => g.map((q) => ({ x0: q.x * k, y0: q.y * k, x1: (q.x + q.ancho) * k, y1: (q.y + q.alto) * k }))), MARGEN * c.celda * k, TALUD * c.celda * k);
+    const { campo, sitio, cota } = campoAlrededor(w, m.posicion, grupos.map((g) => g.map((q) => ({ x0: q.x * k, y0: q.y * k, x1: (q.x + q.ancho) * k, y1: (q.y + q.alto) * k }))), MARGEN * c.celda * k, TALUD * c.celda * k, relieve);
     if (this.terreno) { this.escena.remove(this.terreno.grupo); liberar(this.terreno.grupo); }
     // sin árboles a menos de dos celdas de lo construido y de los caminos (los huertos, rediles y corros de su lado son del relleno)
     const huellas = [...c.edificios, ...c.calles, ...c.caminos, ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - c.celda / 2, y: e.y - c.celda / 2, ancho: c.celda, alto: c.celda })))];
@@ -341,8 +349,13 @@ export class VistaCiudad3D {
   /** Las piezas a la altura del terreno de alrededor: las de un edificio, todas a la de su centro (en su llano); las demás, a la de su sitio. */
   private alzadas(lista: readonly Pieza[]): readonly Pieza[] {
     if (!this.terreno || !this.ciudad) return lista;
-    const centros = new Map(this.ciudad.edificios.map((e) => [e.id, this.alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2)]));
-    return lista.map((p) => ({ ...p, y: p.y + ((p.de ? centros.get(p.de) : undefined) ?? this.alturaEn(p.x, p.z)) }));
+    const c = this.ciudad, centros = new Map(c.edificios.map((e) => [e.id, this.alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2)]));
+    for (const r of c.recintos) r.celdas.forEach((q, k) => centros.set(idDeCeldaDeMuro(r.id, k), this.alturaEn(q.x, q.y)));
+    return lista.map((p) => {
+      const h = (p.de ? centros.get(p.de) : undefined) ?? this.alturaEn(p.x, p.z);
+      // el zócalo: las cajas de un edificio o de la muralla que arrancan del suelo bajan ZOCALO más, por si al lado el suelo está más bajo
+      return p.de && p.forma === 'caja' && p.y === 0 ? { ...p, y: h - ZOCALO, alto: p.alto + ZOCALO } : { ...p, y: p.y + h };
+    });
   }
 
   /** Corta el suelo (el pintado, el llano lejano y las calzadas) y las piezas (edificios, muralla, árboles) donde acaba el mundo; más allá, el color
@@ -481,7 +494,12 @@ export class VistaCiudad3D {
       if (m) return { muralla: m };
     }
     const p = new THREE.Vector3();
-    if (!this.rayo.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
+    // donde el rayo da en el suelo: en el plano a la altura del terreno donde dio la vez anterior (tres veces bastan con estas cuestas)
+    const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    for (let i = 0; i < 3; i++) {
+      if (!this.rayo.ray.intersectPlane(plano, p)) return null;
+      plano.constant = -this.alturaEn(p.x, p.z);
+    }
     const ed = edificioEn(c, { x: p.x, y: p.z });
     if (ed) return { edificio: ed.id };
     if (!conMuralla) return null;
@@ -639,14 +657,18 @@ export class VistaCiudad3D {
 /** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
 const MARGEN = 1, TALUD = 4;
 
+/** Sobre el relieve: el relieve bajo la ciudad se suaviza en SUAVE márgenes (celdas) y no sube ni baja más de PENDIENTE (m/m, unos 8,5°) desde
+ * el centro; las cajas que arrancan del suelo bajan ZOCALO ul más (`alzadas`). */
+const SUAVE = 4, PENDIENTE = 0.15, ZOCALO = 2;
+
 type Caja = { x: number; y: number; ancho: number; alto: number };
 
 /** Lo construido, en ul: edificios, calles, celdas de muralla y celdas del relleno de la plaza (huertos, rediles, almiares), sin los caminos
  * que salen al campo ni los corros del campo. */
-function huellasDe(c: CiudadEnVista): Caja[] {
+function huellasDe(c: CiudadEnVista, conCalles = true): Caja[] {
   const T = c.celda;
   return [
-    ...c.edificios, ...c.calles,
+    ...c.edificios, ...(conCalles ? c.calles : []),
     ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - T / 2, y: e.y - T / 2, ancho: T, alto: T }))),
     ...c.libres.filter((r) => !r.campo).map((r) => ({ x: r.x, y: r.y, ancho: T, alto: T })),
   ];
@@ -698,15 +720,15 @@ let ultimoCampo: { mundo: Mundo; clave: string; campo: Campo; sitio: Punto; cota
  * de la aldea (`distanciaDeArranque`). */
 // shortcut: se genera en el hilo principal (1,1-1,5 s el campo y 0,4 s su malla al entrar; el mundo, 0,3 s la primera vez); a un worker si se nota el tirón
 // shortcut: un grupo de las afueras que cae en el agua queda en su fondo; a mejorar si el motor puede poner granjas en el agua
-function campoAlrededor(w: Mundo, punto: Punto, grupos: readonly { x0: number; y0: number; x1: number; y1: number }[][], margen: number, talud: number): { campo: Campo; sitio: Punto; cota: number } {
-  const clave = `${punto.x},${punto.y},${margen},${talud},${JSON.stringify(grupos)}`;
+function campoAlrededor(w: Mundo, punto: Punto, grupos: readonly { x0: number; y0: number; x1: number; y1: number }[][], margen: number, talud: number, relieve: boolean): { campo: Campo; sitio: Punto; cota: number } {
+  const clave = `${punto.x},${punto.y},${margen},${talud},${relieve},${JSON.stringify(grupos)}`;
   if (ultimoCampo?.mundo === w && ultimoCampo.clave === clave) return ultimoCampo;
   let R = 0;
   for (const g of grupos) for (const q of g) R = Math.max(R, Math.hypot(Math.max(-q.x0, q.x1), Math.max(-q.y0, q.y1)));
   const d = Math.round(R + HOLGURA), r = recortar(w, punto, PARAMETROS, d > PARAMETROS.distancia_pequena ? 'grande' : 'pequena');
   const campo = generarCampo(r, { atacante: null, defensor: null }, { ...PARAMETROS, distancia_pequena: d, distancia_grande: d });
   const sitio = { x: (punto.x - r.centro.x) * campo.escala, y: (punto.y - r.centro.y) * campo.escala };
-  const cotas = grupos.map((g) => aplanarHuellas(campo, g.map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 })), margen, talud));
+  const cotas = grupos.map((g) => aplanarHuellas(campo, g.map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 })), margen, talud, relieve ? { centro: sitio, suave: SUAVE * margen, pendiente: PENDIENTE } : undefined));
   ultimoCampo = { mundo: w, clave, campo, sitio, cota: cotas[0] ?? alturaDelCampo(campo, sitio.x, sitio.y) };
   return ultimoCampo;
 }
