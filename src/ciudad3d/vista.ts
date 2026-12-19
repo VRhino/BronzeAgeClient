@@ -161,7 +161,10 @@ export class VistaCiudad3D {
   }
 
   /** La ciudad que se dibuja. Solo se rehace lo que cambió (los edificios, la muralla, el relleno, el suelo). */
-  fijar(c: CiudadEnVista | null): void {
+  fijar(ciudad: CiudadEnVista | null): void {
+    // con el terreno de alrededor, sin el relleno de las celdas libres (huertos, patios, rediles, corros de árboles): era para vestir el
+    // suelo liso; en el relieve sobra y encadena lo construido en rellanos de más (Víctor, 2026-12-19)
+    const c = ciudad && this.mundo && this.mundoDeBatalla ? { ...ciudad, libres: [] } : ciudad;
     this.ciudad = c;
     if (!c) return;
     const t0 = performance.now();
@@ -187,8 +190,7 @@ export class VistaCiudad3D {
     if (cr !== this.claves.relleno) {
       this.claves.relleno = cr;
       const p = new Piezas();
-      // con el terreno de alrededor, lo del campo (los corros de las afueras) lo ponen sus árboles, como en la batalla de la aldea
-      montarRelleno(p, this.terreno ? { ...c, libres: c.libres.filter((r) => !r.campo) } : c, Math.max(1, Math.min(5, c.nivel)));
+      montarRelleno(p, c, Math.max(1, Math.min(5, c.nivel)));
       this.relleno = this.cambiar(this.relleno, p);
     }
     this.suelo.actualizar(c, this.base);
@@ -264,15 +266,15 @@ export class VistaCiudad3D {
    * El terreno de alrededor: el campo de una batalla de 600 en la posición del asentamiento (el recorte de su ticket, 600 m jugables y el
    * anillo de 700: solo su suelo, su agua, sus árboles y la bajada a los vados), a la escala de las batallas de pueblo (`CIUDAD3D.metrosPorUl`
    * m por ul), y sin árboles encima ni al lado de lo construido. Si lo construido no cabe holgado en el de 600, el de 1000 (Víctor, 2026-12-19).
-   * Llano solo donde hay algo (`rellanos`, `aplanarHuellas`): el núcleo en un rellano y cada grupo suelto de las afueras (una granja con su
-   * huerto y su redil) en el suyo, a la altura del terreno (`alturaEn`); entre ellos, el relieve. Se corta con la bruma donde acaba
+   * Llano solo donde hay algo (`rellanos`, `aplanarHuellas`): el núcleo en un rellano y cada grupo suelto de las afueras (una granja) en el
+   * suyo, a la altura del terreno (`alturaEn`); entre ellos, el relieve. Se corta con la bruma donde acaba
    * (`cortarEnElBorde`). Se hace una vez por sitio y por lo construido: crece con la plaza.
    */
   private ponerTerreno(): void {
     const m = this.mundo, c = this.ciudad, w = this.mundoDeBatalla;
     if (!m || !c || !w) return;
     // un rellano por grupo; sobre el relieve, el núcleo (el primero), en una terracita por huella (sin las calles, que siguen el relieve
-    // suavizado), y los grupos sueltos de las afueras (una granja con su campo, huerto y redil), enteros en su rellano como en el llano ceñido
+    // suavizado), y los grupos sueltos de las afueras (una granja), enteros en su rellano como en el llano ceñido
     const k = CIUDAD3D.metrosPorUl, relieve = this.o.sobreElRelieve ?? SOBRE_EL_RELIEVE;
     const grupos = rellanos(huellasDe(c), 2 * (MARGEN + TALUD) * c.celda);
     if (relieve) grupos[0] = grupos[0]!.filter((q) => !c.calles.includes(q as never));
@@ -281,7 +283,7 @@ export class VistaCiudad3D {
     const t0 = performance.now();
     const { campo, sitio, cota } = campoAlrededor(w, m.posicion, grupos.map((g) => g.map((q) => ({ x0: q.x * k, y0: q.y * k, x1: (q.x + q.ancho) * k, y1: (q.y + q.alto) * k }))), MARGEN * c.celda * k, TALUD * c.celda * k, relieve);
     if (this.terreno) { this.escena.remove(this.terreno.grupo); liberar(this.terreno.grupo); }
-    // sin árboles a menos de dos celdas de lo construido y de los caminos (los huertos, rediles y corros de su lado son del relleno)
+    // sin árboles a menos de dos celdas de lo construido y de los caminos
     const huellas = [...c.edificios, ...c.calles, ...c.caminos, ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - c.celda / 2, y: e.y - c.celda / 2, ancho: c.celda, alto: c.celda })))];
     const H = 2 * c.celda, encima = (x: number, z: number) => {
       const u = (x - sitio.x) / k, v = (z - sitio.y) / k;
@@ -696,14 +698,12 @@ const SUAVE = 4, PENDIENTE = 0.15, ZOCALO = 2;
 
 type Caja = { x: number; y: number; ancho: number; alto: number };
 
-/** Lo construido, en ul: edificios, calles, celdas de muralla y celdas del relleno de la plaza (huertos, rediles, almiares), sin los caminos
- * que salen al campo ni los corros del campo. */
+/** Lo construido, en ul: edificios, calles y celdas de muralla, sin los caminos que salen al campo. */
 function huellasDe(c: CiudadEnVista): Caja[] {
   const T = c.celda;
   return [
     ...c.edificios, ...c.calles,
     ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - T / 2, y: e.y - T / 2, ancho: T, alto: T }))),
-    ...c.libres.filter((r) => !r.campo).map((r) => ({ x: r.x, y: r.y, ancho: T, alto: T })),
   ];
 }
 
