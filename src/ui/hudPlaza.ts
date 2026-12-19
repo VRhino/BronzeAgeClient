@@ -15,7 +15,7 @@ import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimi
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip } from './tipsPlaza';
 import { lineaDeNutricion } from './consumoPausado';
-import { htmlPiezaNutricion, lineasDeEstado } from './raciones';
+import { CANDADO, COLOR_ESTADO, ICONO_ESTADO, NOMBRE_ESTADO, coberturaDeMortalidad, htmlPiezaNutricion, lineasDeEstado } from './raciones';
 import { aldeaDeObra, iconoDeObra } from './pueblos';
 import { htmlPlacaOrden, reglas } from './ordenPublico';
 import { htmlGravedad } from './incidentes';
@@ -286,7 +286,38 @@ export function efectosDePlaza(a: Asentamiento): Efecto[] {
   if (fin(a.protegidaHasta) > 0) ef.push({ icono: '🛡️', bueno: true, nombre: 'Plaza protegida', detalle: ['Nadie puede atacarla.', `Le quedan ${textoEnTiempoReal(fin(a.protegidaHasta))}.`] });
   if (fin(a.tesoroSinSaqueoHastaMs) > 0) ef.push({ icono: '🔒', bueno: true, nombre: 'Tesoro a salvo', detalle: ['La saquearon hace poco: su oro no se puede saquear otra vez.', `Le quedan ${textoEnTiempoReal(fin(a.tesoroSinSaqueoHastaMs))}.`] });
   if (fin(a.ocupacionHasta) > 0) ef.push({ icono: '⚔️', bueno: false, nombre: 'Ocupada', detalle: ['Recauda menos oro y crece más despacio.', `Le quedan ${textoEnTiempoReal(fin(a.ocupacionHasta))}.`] });
-  return ef;
+  // lo que come la plaza, en contra, como los estados de la barra de arriba (Víctor, 2026-12-17: van en el blasón, no arriba)
+  const c = a.comida;
+  if (c && c.estado !== 'bien') ef.push({ icono: dibujoComida(ICONO_ESTADO[c.estado] ?? '', c.estado), bueno: false, nombre: NOMBRE_ESTADO[c.estado] ?? c.estado, detalle: [`La gente come el ${Math.round(c.coberturaMedia * 100)} % de lo que necesita (media de 15 min)${c.crecimiento > 0 ? '.' : ' y no crece.'}`, 'Míralo en el Estado.'] });
+  if (c?.mortalidad) ef.push({ icono: dibujoComida(ICONO_ESTADO.hambruna!, 'hambruna'), bueno: false, nombre: 'Mueren de hambre', detalle: ['Con la nutrición a 0, muere gente cada minuto.', `Se para en cuanto la comida llegue al ${Math.round(coberturaDeMortalidad() * 100)} % de lo que necesita.`] });
+  if (c?.enRecuperacion) ef.push({ icono: dibujoComida(CANDADO, 'moderada'), bueno: false, nombre: `Recuperándose (${Math.floor(a.nutricionPoblacion ?? 0)}/${Math.round(c.umbralRecuperacion)})`, detalle: [`Pasó hambre: no crece hasta que la nutrición llegue a ${Math.round(c.umbralRecuperacion)}.`] });
+  // los de en contra primero: si no caben todos, son los que se quedan a la vista
+  return [...ef.filter((e) => !e.bueno), ...ef.filter((e) => e.bueno)];
+}
+const dibujoComida = (dibujo: string, estado: string): string => `<svg viewBox="0 0 24 24" width="17" height="17" color="${COLOR_ESTADO[estado]}" aria-hidden="true">${dibujo}</svg>`;
+
+/** Si los efectos no caben en la carta del blasón, deja los que caben y un «+N» que lleva en su letrero los que no se ven. */
+export function recortarEfectos(el: HTMLElement): void {
+  const fila = el.querySelector<HTMLElement>('.asent-blason-efectos');
+  if (!fila) return;
+  fila.querySelector('.efecto-mas')?.remove();
+  const todos = Array.from(fila.querySelectorAll<HTMLElement>('.efecto'));
+  todos.forEach((x) => { x.style.display = ''; });
+  // por sus bordes y no por `scrollWidth`, que cuenta el letrero de cada icono (y con `overflow: hidden` el letrero no se vería)
+  const fin = fila.getBoundingClientRect().right;
+  const cabe = (): boolean => Array.from(fila.children).every((x) => (x as HTMLElement).style.display === 'none' || x.getBoundingClientRect().right <= fin + 0.5);
+  if (cabe()) return;
+  const mas = document.createElement('span');
+  mas.className = 'asent-recurso efecto efecto-mas';
+  fila.append(mas);
+  const ocultos: HTMLElement[] = [];
+  for (let i = todos.length - 1; i >= 0 && (ocultos.length === 0 || !cabe()); i--) {
+    todos[i]!.style.display = 'none';
+    ocultos.unshift(todos[i]!);
+    mas.innerHTML = `<span class="efecto-icono">+${ocultos.length}</span>`;
+  }
+  mas.dataset.nombre = ocultos.length === 1 ? 'Uno más' : `${ocultos.length} más`;
+  mas.dataset.detalle = ocultos.map((x) => x.dataset.nombre).join('\n');
 }
 
 /** Los iconos de los efectos, sin placa: van en la barra y, en el móvil, en el blasón. */
@@ -339,7 +370,7 @@ export interface BlasonHud {
   ascenso: 'listo' | 'abrir' | null;
   /** La línea de la población, bajo la Facción; `null` si no llega (plaza ajena). */
   poblacion: PoblacionBlason | null;
-  /** Los iconos de los efectos (`htmlEfectosIconos`); solo se ven en el móvil, donde salen de la barra. */
+  /** Los iconos de los efectos (`htmlEfectosIconos`), bajo la población; si no caben, `recortarEfectos`. */
   efectos?: string;
 }
 
