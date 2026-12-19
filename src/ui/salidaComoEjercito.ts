@@ -9,6 +9,7 @@ import { ayuda } from './ayuda';
 import { tropaConColor } from './tropaConColor';
 import { nombreDeHeroe } from './nombres';
 import { juntos } from './sequitoReglas';
+import { escuadrasQueLleva } from './sequitoLleva';
 import { htmlConvocatoriasAbiertas } from './convocatoria';
 import { POLITICA } from './ejercitos';
 import { pintar } from './repintado';
@@ -32,7 +33,7 @@ function htmlParaAnadir(p: ProyeccionJugador, lista: ContratoMercenario[], e: Es
   if (lista.length === 0) return '';
   return `<strong class="heroe-sub">Tu Séquito aquí${ayuda('salida:anadir', 'Los de tu Séquito que están contigo en este lugar y no van «Contigo». Añádelos y salen contigo, en ejército.')}</strong>
     <ul class="conv-integrantes">${lista.map((c) => {
-      const escuadras = c.escuadras ?? [];
+      const escuadras = escuadrasQueLleva(c);
       return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><span>${escuadras.reduce((t, x) => t + x.cantidad, 0)} hombres</span><button class="btn-secondary" type="button" data-salida-seq-anadir="${e(c.mercenarioId)}">Añadir</button></div></li>`;
     }).join('')}</ul>`;
 }
@@ -43,10 +44,9 @@ function htmlConContigo(p: ProyeccionJugador, van: ContratoMercenario[], e: Esca
   const u = p.heroe.ubicacion;
   const residencia = p.heroe.residenciaId?.startsWith('as-') ? p.heroe.residenciaId : null;
   const plaza = !p.faccionId ? null : u?.tipo === 'asentamiento' ? u.asentamientoId : u?.tipo === 'mercenarios' ? residencia : null;
-  // shortcut: enseña todas sus escuadras; el motor saca las que caben en su Liderazgo o las de su loadout fijado (`conducta::que_lleva`). Mejorar si la proyección publica cuáles saldrían.
   return `<label class="form-check"><input type="radio" name="salida-modo" value="personal" checked /> Sales en ejército con:${ayuda('salida:contigo', 'Los de tu Séquito con la orden «Contigo» salen contigo y tu columna sale como ejército. Quítalos y se quedan guardando la plaza; sin ninguno, vuelves a salir en columna personal.')}</label>
     <ul class="conv-integrantes">${van.map((c) => {
-      const escuadras = c.escuadras ?? [];
+      const escuadras = escuadrasQueLleva(c);
       return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><span>${escuadras.reduce((t, x) => t + x.cantidad, 0)} hombres</span>${plaza ? `<button class="btn-secondary" type="button" data-salida-seq-quitar="${e(c.mercenarioId)}" data-plaza="${e(plaza)}">Quitar</button>` : ''}</div>
         <div class="conv-integrante-tropas">${escuadras.map((x) => `<span class="conv-integrante-tropa" title="${e(`${x.cantidad} hombres · nivel ${x.nivel}`)}">${tropaConColor(x.tropaId, { lado: 26 })}</span>`).join('') || '<small>Sin tropa</small>'}</div></li>`;
     }).join('')}</ul>`;

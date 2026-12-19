@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.10] — 2026-12-19 · Almacén con flechas, la tropa del mercenario y su renombre
+
+Novedades:
+- El Almacén del mundo se maneja como Salir al mundo: tu carro frente al almacén, con flechas y arrastre, y arriba las pestañas «Plaza ↔ carro» y «Personal ↔ carro» (si tu almacén personal está en esa plaza). Cada flecha se aplica al momento; si una no se puede usar, sale apagada y dice por qué.
+- Al salir o convocar, un mercenario de tu Séquito enseña solo las tropas con las que sale de verdad: las de su loadout fijado o, sin él, las que caben en su Liderazgo.
+- Al armar un loadout en tu Base la lista ya no vuelve arriba en cada cambio.
+- La carta del mercenario lleva una barra de renombre con lo que falta para el siguiente rango; «rango máximo» solo sale en el último.
+
+Almacén (`ui/almacenPuerta.ts` sobre `ui/cargaDeSalida.ts` en modo «al momento»; fuera el borrador con «Confirmar»); tropa del mercenario (`ui/sequitoLleva.ts` `escuadrasQueLleva`, copia de `conducta::que_lleva`); scroll de la Base (`invalidar(el, conservarScroll)` en `ui/repintado.ts`, ámbito por pestaña); renombre (`ui/mercenarios.ts`, tope del rango siguiente desde el bloque `MERCENARIOS_CONTRATO` si la ficha no lo trae).
+
 ## [0.271.9] — 2026-12-19 · Detalles del cliente: Séquito, forja, plaza, salida y mapa
 
 Novedades:

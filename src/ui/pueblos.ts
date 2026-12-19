@@ -1182,7 +1182,7 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
       ventanas.almacen = () => ({
         titulo: 'Almacén', icono: '📦', ancho: 'centrada',
         html: htmlAlmacenPuerta(p, sitio, c.escapar),
-        cablear: (cuerpo) => cablearAlmacenPuerta(cuerpo, p, sitio, c.ejecutar, c.escapar),
+        cablear: (cuerpo) => cablearAlmacenPuerta(cuerpo, sitio, c.ejecutar),
       });
     }
     return ventanas;

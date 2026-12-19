@@ -12,6 +12,7 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
 import { insigniaConNivel, mercenariosParaEjercito, puedeQuitarle } from './mercenarios';
 import { estaContigo, sequitoDelEjercito } from './sequitoReglas';
+import { escuadrasQueLleva } from './sequitoLleva';
 import type { Ejecutar } from './panelCarro';
 import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSalida';
 import { tropaConColor } from './tropaConColor';
@@ -206,7 +207,7 @@ function misEscuadrasQueSalen(p: ProyeccionJugador, c: Convocatoria, x: Convocat
 /** Las escuadras con hombres de los mercenarios de tu Séquito que van «Contigo», por mercenario (salvo los que ya son integrantes con carta propia): salen con tu columna. */
 function escuadrasContigo(p: ProyeccionJugador, c: Convocatoria) {
   return (p.heroe.sequito ?? []).filter((m) => estaContigo(m) && m.orden?.objetivo?.id === p.heroeId && !c.integrantes.some((i) => i.heroeId === m.mercenarioId))
-    .map((m) => ({ m, escuadras: (m.escuadras ?? []).filter((s) => s.cantidad > 0) })).filter((g) => g.escuadras.length > 0);
+    .map((m) => ({ m, escuadras: escuadrasQueLleva(m) })).filter((g) => g.escuadras.length > 0);
 }
 
 /** La tropa con la que saldría el ejército: la tuya (con tus cambios sin guardar) y la de los demás integrantes (la que eligieron). */
@@ -334,8 +335,8 @@ function htmlIntegrante(p: ProyeccionJugador, c: Convocatoria, x: Convocatoria['
     return [`<span class="conv-integrante-tropa" title="${e(nombre)}">${tropaConColor(tropaId, { lado: 26 })}</span>`];
   }).join('');
   // Un mercenario de tu Séquito (`heroe.sequito[].escuadras`) o un héroe a la vista (`heroesVisibles[].escuadrasQueLleva`) enseña su tropa aunque la convocatoria no la lleve.
-  const delSequito = mias || iconos + ajenas ? [] : (p.heroe.sequito?.find((m) => m.mercenarioId === x.heroeId)?.escuadras
-    ?? p.heroesVisibles.find((h) => h.heroeId === x.heroeId)?.escuadrasQueLleva ?? []).filter((s) => s.cantidad > 0);
+  const merc = p.heroe.sequito?.find((m) => m.mercenarioId === x.heroeId);
+  const delSequito = mias || iconos + ajenas ? [] : (merc ? escuadrasQueLleva(merc) : p.heroesVisibles.find((h) => h.heroeId === x.heroeId)?.escuadrasQueLleva ?? []).filter((s) => s.cantidad > 0);
   const deSequitoHtml = delSequito.map((s) => `<span class="conv-integrante-tropa" title="${e(`${tropasReclutables()?.find((t) => t.id === s.tropaId)?.nombre ?? s.tropaId} · nivel ${s.nivel} · ${s.cantidad} hombres`)}">${tropaConColor(s.tropaId, { lado: 26 })}</span>`).join('');
   // En tu carta, además, las escuadras de los mercenarios de tu Séquito que van «Contigo» (salvo los que ya son integrantes con carta propia), agrupadas con su nombre.
   const contigo = mias ? escuadrasContigo(p, c) : [];

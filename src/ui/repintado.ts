@@ -115,8 +115,11 @@ export function olvidarEdicion(el: HTMLElement): void {
   tocados.delete(el);
 }
 
-/** Fuerza que el siguiente `pintar` repinte aunque el HTML sea el mismo (y olvida lo tocado): para «volver a empezar» ese panel. */
-export function invalidar(el: HTMLElement): void {
-  previos.delete(el);
+/** Fuerza que el siguiente `pintar` repinte aunque el HTML sea el mismo (y olvida lo tocado): para «volver a empezar» ese panel. Con `conservarScroll`, el repintado sigue
+ * siendo del mismo ámbito y deja el scroll donde estaba (sin él, olvida también qué se enseñaba y el scroll vuelve arriba). */
+export function invalidar(el: HTMLElement, conservarScroll = false): void {
+  const previo = previos.get(el);
+  if (conservarScroll && previo) previos.set(el, { html: '', primero: null, ambito: previo.ambito });
+  else previos.delete(el);
   tocados.delete(el);
 }
