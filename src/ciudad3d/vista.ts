@@ -21,6 +21,9 @@ import { Suelo } from './suelo';
 
 type Punto = { x: number; y: number };
 
+/** Lo que se ve más allá del borde del mundo: nada (el corte seco), una costa con su mar, un acantilado sobre el mar o la bruma del horizonte. */
+export type BordeDelMundo = 'corte' | 'mar' | 'acantilado' | 'niebla';
+
 /** Una celda de muralla elegida o señalada: su recinto, su clase y cómo está. */
 export interface MurallaElegida {
   recintoId: string;
@@ -84,7 +87,9 @@ export class VistaCiudad3D {
   private seleccion: { id: string; tipo: string } | null = null;
   private base: number;
   /** Dónde está en el mundo (u): su posición y su radio en el mapa, y el tamaño del mundo; sin él, el suelo no acaba. */
-  private mundo: { posicion: Punto; radio: number; ancho: number; alto: number } | null = null;
+  private mundo: { posicion: Punto; radio: number; ancho: number; alto: number; borde: BordeDelMundo } | null = null;
+  /** Lo que se ve más allá del borde del mundo (`fijarMundo`). */
+  private readonly orilla = new THREE.Group();
   private pasando: PointerEvent | null = null;
   private pasandoClase: 'edificio' | 'muralla' | null = null;
   private fotograma = 0;
@@ -127,7 +132,7 @@ export class VistaCiudad3D {
     this.lejano.rotation.x = -Math.PI / 2;
     this.lejano.position.y = -0.03;
     this.lejano.receiveShadow = true;
-    this.escena.add(this.lejano, this.suelo.malla, this.calzada.malla, this.resalte, this.blasones);
+    this.escena.add(this.lejano, this.suelo.malla, this.calzada.malla, this.resalte, this.blasones, this.orilla);
 
     this.entrada = instalarEntrada(this.lienzo, this.camara, { alClicar: (e) => this.clic(e), alPasar: (e) => { this.pasando = e; if (!e) this.avisarPaso(null, null); } });
     this.observador = new ResizeObserver(() => this.ajustar());
@@ -224,22 +229,73 @@ export class VistaCiudad3D {
     if (this.ciudad) this.suelo.actualizar(this.ciudad, base);
   }
 
-  /** Dónde está en el mundo, para que el suelo acabe en su borde: la posición y el radio en el mapa (u) y el tamaño del mundo (u). */
-  fijarMundo(posicion: Punto, radio: number, ancho: number, alto: number): void {
-    this.mundo = { posicion, radio, ancho, alto };
+  /** Dónde está en el mundo, para que el suelo acabe en su borde: la posición y el radio en el mapa (u), el tamaño del mundo (u) y lo que se ve más allá. */
+  fijarMundo(posicion: Punto, radio: number, ancho: number, alto: number, borde: BordeDelMundo = 'corte'): void {
+    this.mundo = { posicion, radio, ancho, alto, borde };
     this.cortarEnElBorde();
   }
 
-  /** Corta el suelo (el pintado, el llano lejano y las calzadas) y las piezas (edificios, muralla, árboles) donde acaba el mundo; más allá queda el color del horizonte, como en el mapa 3D. */
+  /** Corta el suelo (el pintado, el llano lejano y las calzadas) y las piezas (edificios, muralla, árboles) donde acaba el mundo, pone lo de más allá
+   * (`BordeDelMundo`) y no deja que la cámara mire más allá del borde. */
   private cortarEnElBorde(): void {
     const m = this.mundo, c = this.ciudad;
     if (!m || !c || !(c.radio > 0)) return;
     const k = m.radio / c.radio; // u del mapa por ul de la plaza
     const x0 = -m.posicion.x / k, x1 = (m.ancho - m.posicion.x) / k, y0 = -m.posicion.y / k, y1 = (m.alto - m.posicion.y) / k;
-    const planos = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -x0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), x1), new THREE.Plane(new THREE.Vector3(0, 0, 1), -y0), new THREE.Plane(new THREE.Vector3(0, 0, -1), y1)];
+    const planos = (fuera: number): THREE.Plane[] => [new THREE.Plane(new THREE.Vector3(1, 0, 0), fuera - x0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), x1 + fuera), new THREE.Plane(new THREE.Vector3(0, 0, 1), fuera - y0), new THREE.Plane(new THREE.Vector3(0, 0, -1), y1 + fuera)];
+    const dentro = planos(0);
     for (const mat of [this.lejano.material as THREE.Material, this.suelo.malla.material as THREE.Material, this.calzada.malla.material as THREE.Material, this.material]) {
       if (!mat.clippingPlanes) mat.needsUpdate = true; // el sombreador cambia al llevar planos
-      mat.clippingPlanes = planos;
+      mat.clippingPlanes = dentro;
+    }
+    this.camara.acotar({ x0, x1, y0, y1 });
+    for (const o of [...this.orilla.children] as THREE.Mesh[]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+    this.orilla.clear();
+    // shortcut: variantes conmutables para elegir con Víctor (banco `?borde=`); al elegir, se queda una y se borran las demás
+    const lamina = (y: number, material: THREE.Material): void => {
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), material);
+      l.rotation.x = -Math.PI / 2;
+      l.position.y = y;
+      l.receiveShadow = true;
+      this.orilla.add(l);
+    };
+    /** Un paño vertical en cada lado del mundo que caiga a la vista (hasta 6000 ul), de `arriba` a `abajo`, `dentro` ul hacia dentro del borde. */
+    const panos = (arriba: number, abajo: number, material: () => THREE.Material, dentro = 0): void => {
+      const L = 6000;
+      const lados = [
+        { a: x0 + dentro, b: [Math.max(y0, -L), Math.min(y1, L)], eje: 'x', giro: -Math.PI / 2 },
+        { a: x1 - dentro, b: [Math.max(y0, -L), Math.min(y1, L)], eje: 'x', giro: Math.PI / 2 },
+        { a: y0 + dentro, b: [Math.max(x0, -L), Math.min(x1, L)], eje: 'z', giro: Math.PI },
+        { a: y1 - dentro, b: [Math.max(x0, -L), Math.min(x1, L)], eje: 'z', giro: 0 },
+      ] as const;
+      for (const s of lados) {
+        const largo = s.b[1] - s.b[0], medio = (s.b[0] + s.b[1]) / 2;
+        if (Math.abs(s.a) > L || !(largo > 0)) continue;
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(largo, arriba - abajo), material());
+        p.position.set(s.eje === 'x' ? s.a : medio, (arriba + abajo) / 2, s.eje === 'x' ? medio : s.a);
+        p.rotation.y = s.giro;
+        this.orilla.add(p);
+      }
+    };
+    const srgb = (hex: number): THREE.Color => new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
+    if (m.borde === 'mar') {
+      // una franja de arena y el mar: la costa del fin del mundo
+      lamina(-0.06, new THREE.MeshLambertMaterial({ color: srgb(0xd9c79b), clippingPlanes: planos(14) }));
+      lamina(-0.9, new THREE.MeshPhongMaterial({ color: srgb(0x3d7e97), specular: srgb(0x3a4a55), shininess: 40 }));
+    } else if (m.borde === 'acantilado') {
+      // el suelo cae en un tajo de roca al mar, muy abajo
+      panos(0, -45, () => new THREE.MeshLambertMaterial({ color: srgb(0x8d775a), side: THREE.DoubleSide }));
+      lamina(-45, new THREE.MeshPhongMaterial({ color: srgb(0x2f6378), specular: srgb(0x2a3a44), shininess: 30 }));
+    } else if (m.borde === 'niebla') {
+      // más allá, el color del horizonte, y la bruma que se espesa hacia el borde: cortinas que suben del suelo y se desvanecen, una tras otra
+      const h = colorHorizonte();
+      lamina(-0.06, new THREE.MeshBasicMaterial({ color: h, fog: false }));
+      for (let d = 0; d <= 96; d += 4) panos(50, 0, () => new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+        uniforms: { uColor: { value: h } },
+        vertexShader: 'varying float vY; void main() { vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform vec3 uColor; varying float vY; void main() { gl_FragColor = vec4(uColor, 0.08 * pow(1.0 - vY, 1.5)); \n#include <colorspace_fragment>\n }',
+      }), d);
     }
   }
 
@@ -465,6 +521,7 @@ export class VistaCiudad3D {
     this.calzada.destruir();
     this.lejano.geometry.dispose();
     (this.lejano.material as THREE.Material).dispose();
+    for (const o of this.orilla.children as THREE.Mesh[]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
     this.material.dispose();
     this.matResalte.dispose();
     this.matResalteTenue.dispose();
