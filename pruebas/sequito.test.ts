@@ -77,16 +77,25 @@ describe('reponer la tropa del mercenario (contrato 0.43.0)', () => {
     expect(traducirOrden('reponerMercenario', { mercenarioId: 'h7' }).value).not.toHaveProperty('escuadraId');
   });
 
-  test('la carta enseña la tropa solo si hay precio, y atenúa lo que no alcanza', async () => {
-    const { htmlSequito } = await import('../src/ui/sequito');
-    const pintar = (c: ContratoMercenario, monedas: number) => htmlSequito({ heroeId: 'h1', instante: 0, heroe: { monedas, sequito: [c], cesiones: [], mando: { xp: 0, nivel: 1, plazas: 1 } }, heroesVisibles: [], facciones: [], nombresDeCompaneros: {} } as unknown as ProyeccionJugador, (t) => t);
-    const html = pintar(delMotor(), 450);
+  test('el panel Tropas enseña todas las escuadras con su Reponer dentro, y atenúa lo que no alcanza ni hay precio', async () => {
+    const { htmlSequito, cablearSequito } = await import('../src/ui/sequito');
+    const pintar = (c: ContratoMercenario, monedas: number) => ({ heroeId: 'h1', instante: 0, heroe: { monedas, sequito: [c], cesiones: [], mando: { xp: 0, nivel: 1, plazas: 1 } }, heroesVisibles: [], facciones: [], nombresDeCompaneros: {} } as unknown as ProyeccionJugador);
+    // abre el panel con el clic de su botón, sin DOM
+    const abrir = (p: ProyeccionJugador) => {
+      let clic = () => {};
+      const boton = { dataset: { seqPanel: 'tropas', merc: 'h7' }, addEventListener: (_: string, f: () => void) => { clic = f; } };
+      cablearSequito({ querySelectorAll: (q: string) => (q === '[data-seq-panel]' ? [boton] : []), querySelector: () => null } as unknown as HTMLElement, p, async () => null, () => {});
+      clic();
+    };
+    const p = pintar(delMotor(), 450);
+    abrir(p);
+    const html = htmlSequito(p, (t) => t);
     expect(html).toContain('12/20');
     expect(html).toMatch(/data-seq-reponer="h7"(?![^>]*data-escuadra)[^>]*disabled title="Te faltan 450 monedas"[^>]*>Reponer todo · 💰 900/);
-    expect(html).toMatch(/data-escuadra="e1"(?![^>]*disabled)[^>]*>Reponer · 💰 400/);
-    expect(html).toMatch(/data-escuadra="e2"[^>]*disabled[^>]*>Reponer · 💰 500/);
-    expect(html).not.toContain('data-escuadra="e3"');
-    expect(pintar({ ...delMotor(), precioReponerTodo: undefined }, 450)).not.toContain('data-seq-reponer');
+    expect(html).toMatch(/data-escuadra="e1"(?![^>]*disabled)[^>]*>Reponer 8 · 💰 400/);
+    expect(html).toMatch(/data-escuadra="e2"[^>]*disabled[^>]*>Reponer 15 · 💰 500/);
+    expect(html).not.toMatch(/data-seq-reponer="h7" data-escuadra="e3"/);
+    expect(html).not.toContain('<div class="seq-seccion">Tropa');
   });
 });
 

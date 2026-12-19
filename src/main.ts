@@ -91,7 +91,7 @@ import { cablearPausarConsumo, pausaConsumo } from './ui/consumoPausado';
 import { cablearRaciones, htmlComoCome, htmlDespensa, htmlMantenimiento, htmlRaciones } from './ui/raciones';
 import { montarPanelRendimiento } from './ui/panelRendimiento';
 import { armeriaDeCampamento, cablearArmeria, htmlArmeria, htmlArmeriaDeCampamento, pestanasDeArmeria } from './ui/armeria';
-import { cablearProduccionYRecetas, cablearVistaCiudad, confirmarCancelarObra, edificioSeleccionado, elegirEdificio, htmlExtraccion, htmlRecetas, htmlTooltipEdificio, repintarFicha } from './ui/vistaCiudad';
+import { cablearDetalleEdificio, cablearProduccionYRecetas, cablearVistaCiudad, confirmarCancelarObra, edificioElegidoEn, edificioSeleccionado, elegirEdificio, htmlCabeceraEdificio, htmlDetalleEdificio, htmlExtraccion, htmlRecetas, htmlTooltipEdificio, repintarFicha } from './ui/vistaCiudad';
 import { campamentoEnVista } from './ciudad3d/campamento';
 import { puebloEnVista } from './ciudad3d/pueblo';
 import { avanzadaEnVista, svgPlanoAvanzada } from './ciudad3d/avanzada';
@@ -115,7 +115,7 @@ import { cablearUnirseDesdePlaza, ejercitosParaUnirse, htmlUnirseDesdePlaza } fr
 import { cablearCargos } from './ui/panelCargos';
 import { cablearDiplomacia } from './ui/panelDiplomacia';
 import { instalarZoomPan, type ControlMapa } from './ui/pantallaMapa';
-import { radioDelMapa } from './mundo/tamanos';
+import { radioDelMapa, radioDePlaza } from './mundo/tamanos';
 import { agarre, fijarEscalaDeAgarre } from './ui/agarre';
 import { algoSeMueve, estadoDesdeProyeccion, type EstadoVista, type FundacionEnVista, type RadiosDeVision } from './mundo3d/estado';
 import { fuenteDesdeMapa, fuenteDesdeRelieve } from './mundo3d/fuente';
@@ -124,7 +124,7 @@ import { navegacionDesdeGrafo, type Navegacion } from './mundo3d/rejilla';
 import { guardarVistaMapa, leerVistaMapa } from './ui/vistaMapaGuardada';
 import { cablearFundacionDePlaza, fundacionLista, htmlFundacionDePlaza } from './ui/panelFundacionDePlaza';
 import { cablearPoblacion, htmlPoblacion } from './ui/pestanaPoblacion';
-import { htmlCabeceraNivel, PESTANAS_NIVEL } from './ui/ventanaNivel';
+import { htmlCabeceraNivel, htmlExplicacionRinde, PESTANAS_NIVEL } from './ui/ventanaNivel';
 import { cablearCronica, htmlCronica, reiniciarCronica, soltarCronica } from './ui/cronica';
 import { actualizarCapaSocial, cambiarLugarDelChat, quitarCapaSocial, susurrarAAmigo } from './ui/capaSocial';
 import { cablearCompania, htmlCompania, pendientesDeCompania, type PestanaCompania } from './ui/compania';
@@ -138,6 +138,7 @@ import { cablearPanelIntel, renderPanelIntel } from './ui/panelIntel';
 import { cablearMercenariosDeRegion, htmlMercenariosDeRegion, tabernaActiva } from './ui/tabernaRegion';
 import { cablearMercadoDePlaza, htmlMercadoDePlaza } from './ui/mercadoDePlaza';
 import { svgPlanoBandidos } from './ui/planoBandidos';
+import { htmlCupoBandidos } from './ui/cupoBandidos';
 import { HTML_VENTANA_PUERTA, cablearBotonesDeVentana, cerrarVentanaPuerta, htmlAccionesPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
 import { caravanasALaPuerta, cablearCaravanasAdjuntas, htmlCaravanasAdjuntas } from './ui/caravanasAdjuntas';
 import { tabernasDisponibles } from './ui/panelIntel';
@@ -530,6 +531,7 @@ function pintarCampamento3D(p: ProyeccionJugador, campamento: CampamentoMercenar
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((mapa) => {
       const suelo = colorDelSueloEn(mapa, campamento.posicion);
+      if (campamento3d === c3) c3.vista.fijarMundo(campamento.posicion, radioDelMapa('campamentoMercenarios'), mapa.config.ancho, mapa.config.alto);
       if (suelo && campamento3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -690,6 +692,7 @@ function pintarCentroPueblo(p: ProyeccionJugador, pueblo: PuebloDeMapa): void {
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((m) => {
       const suelo = colorDelSueloEn(m, pueblo.posicion);
+      if (pueblo3d === c3) c3.vista.fijarMundo(pueblo.posicion, pueblo.tipo === 'aldeaAgricola' ? radioDelMapa('aldea', pueblo.nivelAldea) : radioDelMapa('pueblo'), m.config.ancho, m.config.alto);
       if (suelo && pueblo3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -875,6 +878,7 @@ function pintarCentroAvanzada(p: ProyeccionJugador, x: AvanzadaDeMapa): void {
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((m) => {
       const suelo = colorDelSueloEn(m, x.posicion);
+      if (avanzada3d === c3) c3.vista.fijarMundo(x.posicion, radioDelMapa('avanzada', x.etapa), m.config.ancho, m.config.alto);
       if (suelo && avanzada3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -1443,7 +1447,7 @@ function renderSeleccionCampamento(cont: HTMLElement, proyeccion: ProyeccionJuga
     : campamento.campamentoMercenariosId ? `al campamento ${escaparHtml(nombreDeCampamento(estadoCliente.mapaCache?.mapa, proyeccion.campamentosMercenarios, campamento.campamentoMercenariosId))}` : '';
   if (!pintar(cont, `
     <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">Campamento de bandidos${ayuda('mapa:ficha-bandidos', `Plano esquemático: el servidor no publica el trazado de los campamentos de bandidos. El botín decrece si se destruyen muchos en un día. ${impide.length > 70 ? `${escaparHtml(impide)} ` : ''}Si cae, su botín (madera, piedra, trigo y monedas) va al carro de tu columna (lo que no quepa se pierde); mientras tu Facción no tiene plaza, es lo que llena el Fondo de la Caravana de Fundación. Si aguanta, quedas herido y pierdes la mitad del carro.`)}</span>
+    <span class="faction-kicker">Campamento de bandidos${ayuda('mapa:ficha-bandidos', `Plano esquemático: el servidor no publica el trazado de los campamentos de bandidos. Cada día solo los primeros dan recursos; después, solo monedas. ${impide.length > 70 ? `${escaparHtml(impide)} ` : ''}Si cae, su botín (madera, piedra, trigo y monedas) va al carro de tu columna (lo que no quepa se pierde); mientras tu Facción no tiene plaza, es lo que llena el Fondo de la Caravana de Fundación. Si aguanta, quedas herido y pierdes la mitad del carro.`)}</span>
     <h3>Bandidos · nivel ${campamento.nivel}</h3>
     <div class="bandidos-nivel" title="Nivel ${campamento.nivel} de 3">${[1, 2, 3].map((n) => `<i${n <= campamento.nivel ? ' class="on"' : ''}></i>`).join('')}<span>Nivel ${campamento.nivel} de 3</span></div>
     ${svgPlanoBandidos(campamento)}
@@ -1451,6 +1455,7 @@ function renderSeleccionCampamento(cont: HTMLElement, proyeccion: ProyeccionJuga
       <div><span>Nivel</span><strong>${campamento.nivel}</strong></div>
       <div><span>Poder</span><strong>${campamento.poder}</strong></div>
       ${nivel ? `<div><span>Defensores</span><strong>${nivel.unidades}</strong></div>${nivel.botinPorHeroe !== undefined || nivel.monedasPorHeroe !== undefined ? `<div class="dato-largo"><span>Botín por héroe</span><strong>${escaparHtml(textoDeBotin({ madera: nivel.botinPorHeroe ?? 0, piedra: nivel.botinPorHeroe ?? 0, trigo: nivel.botinPorHeroe ?? 0 }, nivel.monedasPorHeroe ?? 0, 1, '') ?? 'nada')}</strong></div>` : ''}` : ''}
+      ${htmlCupoBandidos(proyeccion.heroe.bandidosDestruidos ?? [], proyeccion.instante, Boolean(campamento.campamentoMercenariosId) && !(proyeccion.heroe.residenciaId?.startsWith('camp-') && !tieneAsentamientoPropio(proyeccion)))}
       ${distancia !== null ? `<div><span>Distancia</span><strong>${distancia}</strong></div>` : ''}
       ${((t) => t ? `<div class="dato-largo"><span>Tiempo hasta allí</span><strong>${escaparHtml(t)}</strong></div>` : '')(textoTiempoHasta(proyeccion, campamento.posicion))}
       ${acosa ? `<div class="dato-largo"><span>Acosa</span><strong>${acosa}</strong></div>` : ''}
@@ -2652,7 +2657,7 @@ function renderVentanaSalida(): void {
 
 /** Las ventanas de la plaza (Víctor, 2026-11-02, «rehacer la interfaz de asentamiento»): cada una con su icono en el riel de la izquierda, salvo la
  * subida de nivel (el medallón del blasón) e Información (el menú del avatar). Solo hay una abierta, a media pantalla, junto al riel. */
-type VentanaPlaza = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'ascenso' | 'informacion' | 'almacen' | 'estado';
+type VentanaPlaza = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'ascenso' | 'informacion' | 'almacen' | 'estado' | 'edificio';
 let ventanaPlaza: VentanaPlaza | null = null;
 /** La subpestaña elegida en cada ventana que tiene varias. */
 const subDeVentana: Partial<Record<VentanaPlaza, string>> = {};
@@ -2786,7 +2791,7 @@ function contextoPlaza(p: ProyeccionJugador, a: Asentamiento, cuerpo: HTMLElemen
 }
 
 /** Con la plaza tomada solo siguen Defensa, Territorio, Estado y Almacén (y la Información); el resto sale en el riel apagado con su candado. */
-const VENTANAS_DE_TOMADA = new Set<VentanaPlaza>(['defensa', 'territorio', 'estado', 'almacen', 'informacion']);
+const VENTANAS_DE_TOMADA = new Set<VentanaPlaza>(['defensa', 'territorio', 'estado', 'almacen', 'informacion', 'edificio']);
 const ventanaUsable = (v: VentanaPlaza, a: Asentamiento): boolean => !a.tomada || VENTANAS_DE_TOMADA.has(v);
 
 /** ¿Se puede abrir ahora esa ventana en esta plaza? */
@@ -2794,6 +2799,8 @@ function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamient
   const ajena = esPlazaAjena(p, a);
   if (v === 'informacion') return true;
   if (v === 'ascenso') return !ajena;
+  // el detalle del edificio elegido: lo abre el botón «Detalle» de su ficha y se cierra si ya no hay edificio elegido
+  if (v === 'edificio') return Boolean(edificioElegidoEn(a));
   // la ventana del Almacén: se abre con un clic en su placa de la barra de arriba
   if (v === 'almacen') return !ajena && Boolean(a.almacen);
   // la ventana del Estado: con un clic en su placa (Víctor, 2026-12-02), si llega alguno de sus medidores
@@ -2814,11 +2821,15 @@ function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamient
   return !def.requiere || a.edificios.some((e) => e.tipo === def.requiere!.tipo && e.estado === 'activo');
 }
 
-/** Abre una ventana de la plaza (o ninguna, con `null`) y repinta. */
-function abrirVentanaPlaza(v: VentanaPlaza | null): void {
+/** Si la ventana de ascenso lleva encima la explicación de «rinde como» (el blasón la abre; se cierra con su botón o al cambiar de ventana). */
+let explicarRinde = false;
+
+/** Abre una ventana de la plaza (o ninguna, con `null`) y repinta; con `explicar`, la de ascenso lleva encima por qué la plaza rinde como un nivel menos. */
+function abrirVentanaPlaza(v: VentanaPlaza | null, explicar = false): void {
   const plaza = estadoCliente.proyeccionUltima?.asentamientos[0];
   if (v && plaza && !ventanaUsable(v, plaza)) return;
   ventanaPlaza = v;
+  explicarRinde = explicar;
   renderPanelEdificios();
 }
 const alternarVentanaPlaza = (v: VentanaPlaza): void => abrirVentanaPlaza(ventanaPlaza === v ? null : v);
@@ -3101,8 +3112,13 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
         avisos: reside && fundacionListaEn(p, a) ? ['fundacion'] : [],
         ...(sub === 'fundacion' ? { html: htmlFundacionDePlaza(c), cablear: () => cablearFundacionDePlaza(c) }
           : sub === 'poblacion' ? { html: htmlPoblacion(c), cablear: () => cablearPoblacion(cuerpo, { irASubir: abrirSub('subir'), construirVivienda: () => { elegirGrupoDe('vivienda'); abrirVentanaPlaza('construccion'); } }) }
-            : { html: htmlAscensoPlaza(p, a, c.cargo === 'gobernador', escaparHtml, renderPanelEdificios) || '<p class="asent-lado-nota">Cargando los requisitos…</p>', cablear: () => cablearAccionesAsentLado(cuerpo, a, c.cargo) }),
+            : { html: (explicarRinde && a.nivelActual !== undefined && a.nivelActual !== a.nivel ? htmlExplicacionRinde(a.nivel, a.nivelActual, a.rachaMantenimientoSano ?? 0, escaparHtml) : '') + (htmlAscensoPlaza(p, a, c.cargo === 'gobernador', escaparHtml, renderPanelEdificios) || '<p class="asent-lado-nota">Cargando los requisitos…</p>'), cablear: () => { cablearAccionesAsentLado(cuerpo, a, c.cargo); cuerpo.querySelectorAll('[data-rinde-cerrar]').forEach((x) => x.addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) { explicarRinde = false; renderPanelEdificios(); } })); } }),
       };
+    }
+    case 'edificio': {
+      // el detalle del edificio elegido (Víctor, 2026-12-19): sus recetas y su información; la mejora está en la ficha pequeña
+      const edificio = edificioElegidoEn(a)!;
+      return { ...base, ancho: 'grande', titulo: EDIFICIO_NOMBRE[edificio.tipo] ?? edificio.tipo, cabecera: htmlCabeceraEdificio(edificio, escaparHtml), html: htmlDetalleEdificio(p, a, edificio, escaparHtml), cablear: () => cablearDetalleEdificio(c, edificio) };
     }
     case 'ejercito':
       return { ...base, ancho: 'estrecha', html: htmlUnirseDesdePlaza(p, a, escaparHtml), cablear: () => cablearUnirseDesdePlaza(cuerpo, p, a, ejecutarYRefrescar) };
@@ -3248,7 +3264,7 @@ function montarAsentamiento(): void {
   cablearTooltipEdificios(contenedor);
   montarCiudad3D(contenedor);
   cablearVistaCiudad(contenedor, {
-    proyeccion: () => estadoCliente.proyeccionUltima ?? undefined, ejecutar: ejecutarYRefrescar, escapar: escaparHtml,
+    proyeccion: () => estadoCliente.proyeccionUltima ?? undefined, escapar: escaparHtml, abrirDetalle: () => abrirVentanaPlaza('edificio'), ejecutar: ejecutarYRefrescar,
     redibujar: () => { if (estadoCliente.proyeccionUltima) void dibujarPantallaSegunModo(estadoCliente.proyeccionUltima); },
     repintarLista: renderPanelEdificios,
     // elegir un edificio en la lista de Construcción cierra la ventana, para ver cómo la cámara va a él
@@ -3346,6 +3362,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       residencia: () => { popBlason = popBlason === 'residencia' ? null : 'residencia'; renderPanelEdificios(); },
       capital: () => { popBlason = popBlason === 'capital' ? null : 'capital'; renderPanelEdificios(); },
       ascenso: () => { if (ventanaPlaza !== 'ascenso') subDeVentana.ascenso = 'subir'; alternarVentanaPlaza('ascenso'); },
+      rinde: () => { subDeVentana.ascenso = 'subir'; abrirVentanaPlaza('ascenso', true); },
       poblacion: () => { subDeVentana.ascenso = 'poblacion'; abrirVentanaPlaza('ascenso'); },
     }), 'blason');
     // shortcut: solo se recorta al repintar el blasón; si la ventana cambia de ancho sin repintarlo, el «+N» espera al siguiente cambio de la plaza
@@ -3581,6 +3598,7 @@ async function dibujarPantallaSegunModo(proyeccion: ProyeccionJugador): Promise<
       const trazado = proyeccion.trazadoPorAsentamiento?.[asentamiento.id];
       const suelo = mapa ? colorDelSueloEn(mapa, asentamiento.posicion) : null;
       if (suelo) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
+      if (mapa) c3.vista.fijarMundo(asentamiento.posicion, radioDePlaza(asentamiento.nivel, !!asentamiento.recintos?.length), mapa.config.ancho, mapa.config.alto);
       c3.vista.fijar(ciudadEnVista(asentamiento, trazado, { instante: proyeccion.instante, minutosDeObra: (e) => minutosDeObra(asentamiento, e), epoca: asentamiento.estiloEpoca, sigilo: faccionDuena(proyeccion, asentamiento)?.sigilo }));
       c3.vista.seleccionar(edificioSeleccionado());
       c3.minimapa.fijarTrazado(trazado);

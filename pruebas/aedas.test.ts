@@ -67,7 +67,7 @@ describe('avisos de los Aedas', () => {
     const perdida = textoDeHechoAeda(ev('aedas.epica_abandonada', { faccionId: 'f-1', aedaResidenteId: 'aeda-r2', tecnologia: 'bronce', motivo: 'conquista', plazaId: 'as-4' }), p)!;
     expect(perdida.importante).toBe(true);
     expect(perdida.texto).toContain('Pesinunte cayó');
-    expect(textoDeHechoAeda(ev('aedas.venta', { faccionId: 'f-1', aedaId: 'aeda-3', tecnologia: 'bronce', precio: 400 }, 'as-4'), p)!.texto).toContain('Tamiris por 400 de oro');
+    expect(textoDeHechoAeda(ev('aedas.venta', { faccionId: 'f-1', aedaId: 'aeda-3', tecnologia: 'bronce', precio: 400000 }, 'as-4'), p)!.texto).toContain('Tamiris por 400 de oro');
     // la crónica no es un aviso
     expect(textoDeHechoAeda(ev('aedas.canta_descubrimiento', { faccionId: 'f-1', tecnologia: 'bronce' }), p)).toBeNull();
   });

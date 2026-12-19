@@ -817,7 +817,7 @@ interface BalancePublico {
   politica?: { PUERTA?: { cerradaAPorDefecto?: string[] }; CAPITAL?: { cooldownDias?: number } };
   mundoYMilitar?: { LOGISTICA?: { capacidadViveresPorHeroe?: number; bonusViveres?: { tecnologia: string; factor: number }; capacidadCarroPorJugador?: number; radioEncuentro?: number; radioReabastecimiento?: number; factorConsumoEnMarcha?: number; factorConsumoEstacionado?: number }; MILITAR?: { racionPorSoldadoPorMinuto?: number }; FUNDACION?: { materialesIniciales?: Record<string, number>; viviendasIniciales?: number; costoMaderaExtraCaravana?: number }; MERCENARIOS?: { refundacion?: { porcentajeCoste?: number; excluir?: string[] }; radioProteccion?: number; edificiosMilitares?: string[]; nivelEdificios?: number }; MOVIMIENTO?: { radioPuerta?: number; radioInspeccion?: number; consumoPorParticipante?: number; factorConsumoMarchaForzada?: number }; RECLUTAMIENTO_ORO_POR_BANDA?: Record<string, number>; ORO_POR_CABALLO?: number };
   tecnologia?: CatalogoTecnologia;
-  internas?: { CAMPAMENTOS_BANDIDOS?: { niveles?: Record<string, NivelDeBandidos> } };
+  internas?: { CAMPAMENTOS_BANDIDOS?: { niveles?: Record<string, NivelDeBandidos>; rendimientos?: { ventanaHoras?: number; completas?: number } } };
 }
 import type { CondicionHito } from './tiposDominio';
 /** El grupo `tecnologia` del balance (Doc 6): catálogo de tecnologías, Eras, tarifas de adopción, Aedas y épicas. */
@@ -980,6 +980,12 @@ export interface NivelDeBandidos { poder: number; unidades: number; botinPorHero
 /** Los niveles de bandidos si ya se leyeron; la primera vez los pide al backend en segundo plano y avisa con `alCargar`. */
 export function nivelesBandidos(alCargar?: () => void): Record<string, NivelDeBandidos> | null {
   return balance(alCargar)?.internas?.CAMPAMENTOS_BANDIDOS?.niveles ?? null;
+}
+
+/** El cupo de botín entero de los bandidos (`CAMPAMENTOS_BANDIDOS.rendimientos`): 8 en 24 h mientras no llegue el balance. */
+export function rendimientosBandidos(): { ventanaHoras: number; completas: number } {
+  const r = balance()?.internas?.CAMPAMENTOS_BANDIDOS?.rendimientos;
+  return { ventanaHoras: r?.ventanaHoras ?? 24, completas: r?.completas ?? 8 };
 }
 
 /** Lo que cabe en el carro de una columna, como `Nucleo::capacidad_de_carga` del motor: un carro por héroe (`LOGISTICA.capacidadCarroPorJugador`, 500

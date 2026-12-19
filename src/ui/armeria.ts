@@ -15,7 +15,7 @@ import { htmlEleccion } from './eleccion';
 import { catalogoDeObjetos, nombreDeClase, type FichaObjeto } from './clasesHeroe';
 import { columnaQuePaga } from './columnaQuePaga';
 import { claveDeRareza } from './fichaCombate';
-import { cifrasDe, htmlCifras, htmlFichaDePieza, iconoDeObjeto, libresEn, nombreDeObjeto, pesosDeLaClase, rarezaDeObjeto, textoDeTipo } from './objetosHeroe';
+import { accionesDe, cifrasDe, htmlAccion, htmlCifras, htmlFichaDePieza, iconoDeObjeto, libresEn, motivoDeLugar, nombreDeObjeto, pesosDeLaClase, rarezaDeObjeto, textoDeTipo } from './objetosHeroe';
 
 type Escapar = (valor: string) => string;
 export type Ejecutar = (tipo: string, params: Record<string, unknown>) => Promise<string | null>;
@@ -178,6 +178,18 @@ let elegidaVenta: number | null = null;
 /** Hasta dónde bajaste la ventana de la tienda, para no volver arriba al comprar o filtrar. */
 let scrollDeTienda = 0;
 
+/** «Ponérsela» o «Usarla» de una pieza de la mochila, con lo mismo que el inventario (`accionesDe`); si no se puede aquí, el botón sale apagado con su motivo. */
+function htmlAccionesDeMochila(p: ProyeccionJugador, it: ItemInstancia, f: FichaObjeto, e: Escapar): string {
+  const hechas = accionesDe(p, 'mochila', it.casillaInventario).filter((a) => a.accion === 'equipar' || a.accion === 'usar');
+  if (hechas.length) return `<div class="obj-acciones arm-acciones">${hechas.map((a) => htmlAccion(a, f, e)).join('')}</div>`;
+  const equipa = f.tipo === 'arma' || f.tipo === 'montura' || f.tipo === 'armadura';
+  if (!equipa && f.tipo !== 'consumible') return '';
+  const motivo = motivoDeLugar(p)
+    ?? (f.tipo === 'armadura' && !pesosDeLaClase(p.heroe).includes(f.tipoArmadura ?? '') ? 'Tu clase no admite esta armadura.'
+      : equipa ? 'No cabe en la mochila lo que volvería al cambiarla.' : 'Ninguna escuadra puede recibirla.');
+  return `<div class="obj-acciones arm-acciones"><button class="btn-primary" type="button" disabled>${equipa ? 'Ponérsela' : 'Usarla'}</button><small class="obj-aviso">${e(motivo)}</small></div>`;
+}
+
 /** Una casilla de la rejilla: el icono con el borde del color de su rareza, como en la mochila; `cuantas` y `forjada` son sus marcas. */
 function casilla(atributo: string, valorAtributo: string, id: string, nombre: string, elegida: boolean, e: Escapar, cuantas = 1, forjada = false): string {
   return `<button type="button" class="obj-casilla ${rarezaDeObjeto(id)}${elegida ? ' elegida' : ''}" ${atributo}="${e(valorAtributo)}" aria-pressed="${elegida}" title="${e(nombre)}${cuantas > 1 ? ` ×${cuantas}` : ''}${forjada ? ' (forjada)' : ''}"><i aria-hidden="true">${iconoDeObjeto(id)}</i>${cuantas > 1 ? `<b>${cuantas}</b>` : ''}${forjada ? '<em aria-hidden="true">✦</em>' : ''}<span class="ta-sr">${e(nombre)}</span></button>`;
@@ -220,7 +232,7 @@ function htmlTienda(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
     const cuantas = it.cantidad > 1 ? `<input class="form-input obj-cantidad" type="number" min="1" max="${it.cantidad}" value="1" data-arm-cantidad aria-label="Cuántas" />` : '';
     const nota = it.itemInstanceId ? '<p class="obj-forjada">✦ Forjada: sus cifras, por la calidad que le salió.</p>' : '';
     const pie = `<div class="arm-ficha-pie"><span class="arm-precio">💰 ${miles(precioDeVenta(f))}${it.cantidad > 1 ? ' c/u' : ''}</span><span class="obj-mover">${cuantas}<button class="btn-secondary" type="button" data-arm-vender="${it.casillaInventario}">Vender</button></span></div>`;
-    return `<div class="arm-detalle" role="dialog" data-arm-detalle="${it.casillaInventario}"${it.casillaInventario === elegidaVenta ? '' : ' hidden'}><button type="button" class="arm-cerrar" data-arm-cerrar aria-label="Cerrar">✕</button>${htmlFichaDePieza(it, e, nota, pie)}</div>`;
+    return `<div class="arm-detalle" role="dialog" data-arm-detalle="${it.casillaInventario}"${it.casillaInventario === elegidaVenta ? '' : ' hidden'}><button type="button" class="arm-cerrar" data-arm-cerrar aria-label="Cerrar">✕</button>${htmlFichaDePieza(it, e, nota, pie + htmlAccionesDeMochila(p, it, f, e))}</div>`;
   }).join('');
   return `<div class="arm-tienda"><div class="arm-cab"><span class="arm-saldo">💰 <strong>${miles(monedas)}</strong> monedas</span><span class="arm-saldo">🎒 ${p.heroe.inventario.length}/${total}</span>
       ${libres < 1 ? '<p class="asent-lado-nota">La mochila está llena: vende algo o guárdalo en tu almacén de objetos antes de comprar.</p>' : ''}</div>
@@ -431,6 +443,12 @@ export function cablearArmeria(root: HTMLElement, a: Asentamiento, ejecutar: Eje
     const x = b.parentElement?.querySelector<HTMLInputElement>('[data-arm-cantidad]');
     const cantidad = x ? Math.max(1, Math.min(Number(x.max) || 1, Math.floor(Number(x.value) || 1))) : 1;
     return { casilla: Number(b.dataset.armVender), cantidad };
+  });
+  // equipar y usar, desde la ficha de la mochila: las mismas órdenes que el inventario (la escuadra de una medalla, la del chip de su ficha)
+  orden('[data-obj-equipar]', 'equiparObjeto', (b) => ({ casilla: Number(b.dataset.objEquipar) }), () => { elegidaVenta = null; });
+  orden('[data-obj-usar]', 'usarObjeto', (b) => {
+    const esc = b.closest('.arm-detalle')?.querySelector<HTMLInputElement>('[data-obj-escuadra]')?.value;
+    return { casilla: Number(b.dataset.objUsar), ...(esc ? { escuadronId: esc } : {}) };
   });
   // forjar: el banco trabaja unos segundos con su barra y entonces sale la orden; la ficha de lo forjado la pinta `htmlForja` al llegar la pieza
   ventanaViva = { root, ejecutar, repintar };

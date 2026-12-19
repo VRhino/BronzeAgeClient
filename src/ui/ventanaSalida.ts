@@ -221,7 +221,7 @@ function htmlCarga(p: ProyeccionJugador, l: LugarDeSalida, valores: Record<strin
   if (l.tipo === 'residencia' && tomada(l)) return '<p class="asent-lado-nota">La plaza está tomada por los rebeldes: no puedes cargar nada de su almacén.</p>';
   if (l.tipo === 'residencia') {
     const almacen = Object.fromEntries(Object.entries(l.asentamiento.almacen ?? {}).map(([r, v]) => [r, v.cantidad]));
-    return htmlCargaDeSalida(almacen, 'el almacén de la plaza', e, p.heroe.carro, valores) + caravanas;
+    return htmlCargaDeSalida(almacen, 'el almacén de la plaza', e, p.heroe.carro, valores, undefined, undefined, true) + caravanas;
   }
   if (resideEnCampamento(p, l)) return htmlCargaDeSalida(p.heroe.almacenPersonal ?? {}, 'tu almacén personal', e, p.heroe.carro, valores);
   const columna = miColumna(p);
@@ -316,7 +316,8 @@ export function pintarVentanaSalida(raiz: HTMLElement, p: ProyeccionJugador, l: 
   const bloqueo = (): string | null => { const usado = excesoDeLiderazgo(p, l); return usado === null ? null : avisoExceso(usado, p.heroe.liderazgoBase); };
   pintar(raiz, html, () => {
     raiz.querySelector('[data-salida-cerrar]')?.addEventListener('click', cerrar);
-    if (seCarga(p, l)) cablearCargaDeSalida(raiz);
+    // En tu residencia lo que ya lleva el carro vuelve al almacén de la plaza al momento (`dejarEnPlaza`: dentro de la plaza, sin ser el Líder de nada).
+    if (seCarga(p, l)) cablearCargaDeSalida(raiz, l.tipo === 'residencia' ? async (recurso, cantidad) => { const m = await ejecutar('dejarEnPlaza', { asentamientoId: l.asentamiento.id, recurso, cantidad }); if (m) { avisar(m); repintar(); } else repintar(); } : undefined);
     cablearCaravanasDeSalida(raiz, p, l, ejecutar, avisar, repintar);
     if (intercambia(p, l)) cablearCarro(raiz, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; }, p.heroeId);
     cablearCaravanasAdjuntas(raiz, p, async (tipo, params) => { const m = await ejecutar(tipo, params); if (!m) repintar(); return m; });

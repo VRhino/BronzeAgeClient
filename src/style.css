@@ -2882,17 +2882,9 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .carga-carro + .carga-carro { margin-top: 10px; }
 .carga-carro .obra-chip svg { width: 22px; height: 15px; vertical-align: middle; }
 .carga-carro .obra-titulo [data-carga-total].excedido { color: #e8806f; }
-.carga-barra { height: 8px; }
-.carga-barra i.excedido { background: var(--obra-rojo); }
-.carga-ya { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.carga-ya small { font-size: 0.72rem; color: var(--text-secondary); margin-right: 2px; }
 .carga-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
-.reserva-ficha.carga-ficha.con { border-color: var(--oro); border-left: 1px solid var(--oro); box-shadow: 0 0 0 1px rgba(216, 184, 120, 0.35); }
-.carga-ficha .form-input { width: 64px; flex: none; height: 28px; padding: 0 6px; font-size: 0.8rem; text-align: right; }
 .carga-todo { flex: none; padding: 4px 8px; border: 1px solid var(--bronce); border-radius: 3px; background: rgba(40, 29, 16, 0.9); color: var(--oro); font-size: 0.72rem; cursor: pointer; }
 .carga-todo:hover { border-color: var(--oro); color: var(--oro-claro); }
-.carga-ficha { flex-wrap: wrap; }
-.carga-todo[data-carga-mas] { padding: 4px 6px; }
 .conv-caravanas.contraida { grid-template-columns: 1fr; }
 .conv-caravanas.contraida .conv-caravana.elegida::after { content: '⇄'; font-size: 0.95rem; }
 .salida-col { overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; background: radial-gradient(ellipse at top, rgba(237, 224, 196, 0.05), transparent 70%), var(--marco-bg-alt); }

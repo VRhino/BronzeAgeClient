@@ -118,6 +118,26 @@ describe('la tienda', () => {
     expect(arm.piezasDeTienda(arm.armeriaDeCampamento('camp-1')).every((f) => f.tipo === 'montura' || !f.metal || f.metal === 'inicio' || f.metal === 'recluta')).toBe(true);
   });
 
+  test('en el lado de la mochila, «Ponérsela» y «Usarla» (con su escuadra) salen en la ficha; si no se puede aquí, apagados con su motivo', () => {
+    const e = (x: string) => x;
+    const mochila = [pieza('casco_ligera_cobre', 0), pieza('medalla_tropa_pequena', 1), pieza('medalla_heroe_pequena', 2)];
+    const p = proy({ mochila });
+    (p.heroe as unknown as { escuadrones: unknown[] }).escuadrones = [{ id: 'esc-1', nombre: 'Lanceros', nivel: 3 }];
+    const html = arm.htmlArmeriaDeCampamento(p, 'camp-1', e);
+    expect(html).toContain('data-obj-equipar="0"');
+    expect(html).toContain('data-obj-usar="1"');
+    expect(html).toContain('data-obj-escuadra');
+    expect(html).toContain('data-obj-usar="2"');
+    // la columna de comprar no lleva acciones de mochila
+    expect(html.split('data-arm-panel="vender"')[0]).not.toContain('data-obj-');
+    // fuera de una plaza o campamento: apagados con el motivo del inventario
+    const fuera = proy({ mochila });
+    (fuera.heroe as unknown as { ubicacion: unknown }).ubicacion = { tipo: 'mapa' };
+    const apagado = arm.htmlArmeriaDeCampamento(fuera, 'camp-1', e);
+    expect(apagado).not.toContain('data-obj-equipar');
+    expect(apagado).toContain('El equipo se cambia dentro de una plaza');
+  });
+
   test('paga la mitad de la ficha, hacia abajo', () => {
     expect(arm.precioDeVenta({ precio: 450 })).toBe(225);
     expect(arm.precioDeVenta({ precio: 5 })).toBe(2);

@@ -137,7 +137,7 @@ export function textoDeHechoAeda(e: EventoDominio, p: ProyeccionJugador | null):
     case 'aedas.revela':
       return { titulo: 'Aedas', importante: false, texto: `${d.aedaId ? nombreDeAeda(d.aedaId) : 'Un Aeda itinerante'} canta en ${plaza} ${tec}, que descubrió ${nombreFaccion(p, d.descubridoraId)}. Os falta su hito; mientras siga allí os la vende.` };
     case 'aedas.venta':
-      return { titulo: 'Aedas', importante: true, texto: `${plaza} le compra ${tec} a ${d.aedaId ? nombreDeAeda(d.aedaId) : 'un Aeda'}${d.precio ? ` por ${d.precio.toLocaleString('es')} de oro` : ''}: ya es de tu Facción, falta adoptarla.` };
+      return { titulo: 'Aedas', importante: true, texto: `${plaza} le compra ${tec} a ${d.aedaId ? nombreDeAeda(d.aedaId) : 'un Aeda'}${d.precio ? ` por ${(d.precio / 1000).toLocaleString('es')} de oro` : ''}: ya es de tu Facción, falta adoptarla.` };
     case 'aedas.residente_llega':
       return { titulo: 'Aedas', importante: false, texto: `${residente} se queda a vivir en ${plaza}: un Aeda residente que puede cantar una épica.` };
     case 'aedas.residente_se_va':

@@ -1,0 +1,18 @@
+/* Detalles del cliente (19-12): Salida. */
+/* 8: carga del carro en dos lados (almacén | carro) con flechas y la tira de lo que cabe. */
+.salida-col > * { flex-shrink: 0; } /* con 8 recursos la columna hace scroll en vez de apretar el panel */
+.carga-todo:disabled { opacity: 0.35; cursor: default; }
+.carga-tira { display: flex; height: 26px; border: 1px solid var(--bronce); border-radius: 3px; overflow: hidden; background: #0d0a06; }
+.carga-tira span { display: grid; place-items: center; min-width: 0; font-size: 0.9rem; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, white), var(--c) 60%, color-mix(in srgb, var(--c) 70%, black)); border-right: 1px solid var(--tinta); overflow: hidden; }
+.carga-tira span[hidden] { display: none; }
+.carga-tira span.libre { background: repeating-linear-gradient(135deg, rgba(107, 74, 41, 0.35) 0 4px, transparent 4px 8px); border-right: 0; font: 600 0.72rem var(--fuente-titulo); color: var(--oro); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.carga-doble { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px 6px; align-items: center; }
+.carga-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.carga-colcab { font: 600 0.7rem var(--fuente-titulo); letter-spacing: 0.1em; text-transform: uppercase; color: var(--oro); white-space: nowrap; }
+.carga-lado { cursor: grab; padding: 3px 8px; }
+.carga-lado:active { cursor: grabbing; }
+.carga-lado .reserva-icono { font-size: 1.05rem; }
+.carga-lado[data-carga-lado="carro"] .reserva-cuerpo b { font: 700 0.95rem var(--fuente-titulo); color: var(--oro-claro); }
+.carga-lado[data-carga-lado="carro"]:not(.con) .reserva-cuerpo b { color: var(--text-muted); }
+.carga-flechas { display: flex; gap: 2px; }
+.carga-flechas .carga-todo { padding: 3px 7px; font-size: 0.9rem; line-height: 1; }

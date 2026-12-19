@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es"><head>
+    <meta charset="UTF-8" />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/style.css">
+    <link rel="stylesheet" href="/src/estilos/hudBronce.css">
+    <link rel="stylesheet" href="/src/estilos/ventanaNivel.css">
+    <link rel="stylesheet" href="/src/estilos/chat.css">
+    <link rel="stylesheet" href="/src/estilos/compania.css">
+    <link rel="stylesheet" href="/src/estilos/detallesSequito.css">
+    <link rel="stylesheet" href="/src/estilos/detallesForja.css">
+    <link rel="stylesheet" href="/src/estilos/detallesPlaza.css">
+    <link rel="stylesheet" href="/src/estilos/detallesSalida.css">
+    <link rel="stylesheet" href="/src/estilos/detallesMapa.css">
+    <link rel="stylesheet" href="/src/estilos/detallesEdificio.css">
+<style>html,body{margin:0;height:100%} .plaza-3d{position:relative;width:100vw;height:100vh;overflow:hidden;background:linear-gradient(180deg,#5d7a3c,#7a6a44);--jugador-alto:44px;--pie-fin:44px}</style>
+</head><body>
+<div class="plaza-3d">
+  <aside class="asent-izq"><div class="asent-blason"></div><div class="asent-blason-pop" hidden></div></aside>
+  <aside class="asent-der"><div class="asent-ficha"></div></aside>
+  <section class="asent-ventana" role="dialog" data-ancho="grande" hidden>
+    <header class="asent-ventana-cab"><div class="asent-ventana-titulo"></div><button class="asent-ventana-cerrar" type="button" title="Cerrar (Esc)" aria-label="Cerrar">✕</button></header>
+    <div class="asent-edif-cuerpo"><div class="asent-lado-cuerpo"></div></div>
+  </section>
+</div>
+<script type="module" src="./plaza.ts"></script>
+</body></html>

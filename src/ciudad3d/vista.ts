@@ -83,6 +83,8 @@ export class VistaCiudad3D {
   private ciudad: CiudadEnVista | null = null;
   private seleccion: { id: string; tipo: string } | null = null;
   private base: number;
+  /** Dónde está en el mundo (u): su posición y su radio en el mapa, y el tamaño del mundo; sin él, el suelo no acaba. */
+  private mundo: { posicion: Punto; radio: number; ancho: number; alto: number } | null = null;
   private pasando: PointerEvent | null = null;
   private pasandoClase: 'edificio' | 'muralla' | null = null;
   private fotograma = 0;
@@ -97,6 +99,7 @@ export class VistaCiudad3D {
     registrarRenderer('plaza', this.renderer); // para el panel de rendimiento (F10)
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
+    this.renderer.localClippingEnabled = true; // el suelo se corta en el borde del mundo (`fijarMundo`)
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.lienzo.className = 'ciudad3d-lienzo';
     this.lienzo.tabIndex = 0;
@@ -170,6 +173,7 @@ export class VistaCiudad3D {
     }
     this.suelo.actualizar(c, this.base);
     this.calzada.actualizar(c);
+    this.cortarEnElBorde();
     this.claves.seleccion = '';
     this.medir('fijar', t0);
   }
@@ -218,6 +222,25 @@ export class VistaCiudad3D {
     this.base = base;
     (this.lejano.material as THREE.MeshLambertMaterial).color.setHex(base, THREE.SRGBColorSpace);
     if (this.ciudad) this.suelo.actualizar(this.ciudad, base);
+  }
+
+  /** Dónde está en el mundo, para que el suelo acabe en su borde: la posición y el radio en el mapa (u) y el tamaño del mundo (u). */
+  fijarMundo(posicion: Punto, radio: number, ancho: number, alto: number): void {
+    this.mundo = { posicion, radio, ancho, alto };
+    this.cortarEnElBorde();
+  }
+
+  /** Corta el suelo (el pintado, el llano lejano y las calzadas) y las piezas (edificios, muralla, árboles) donde acaba el mundo; más allá queda el color del horizonte, como en el mapa 3D. */
+  private cortarEnElBorde(): void {
+    const m = this.mundo, c = this.ciudad;
+    if (!m || !c || !(c.radio > 0)) return;
+    const k = m.radio / c.radio; // u del mapa por ul de la plaza
+    const x0 = -m.posicion.x / k, x1 = (m.ancho - m.posicion.x) / k, y0 = -m.posicion.y / k, y1 = (m.alto - m.posicion.y) / k;
+    const planos = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -x0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), x1), new THREE.Plane(new THREE.Vector3(0, 0, 1), -y0), new THREE.Plane(new THREE.Vector3(0, 0, -1), y1)];
+    for (const mat of [this.lejano.material as THREE.Material, this.suelo.malla.material as THREE.Material, this.calzada.malla.material as THREE.Material, this.material]) {
+      if (!mat.clippingPlanes) mat.needsUpdate = true; // el sombreador cambia al llevar planos
+      mat.clippingPlanes = planos;
+    }
   }
 
   /** El edificio elegido (resaltado fuerte) y los demás de su tipo (resaltado tenue). */

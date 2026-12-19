@@ -986,7 +986,7 @@ export function pintarTerreno(
     ctx.stroke();
   }
 
-  // 15. EJERCITOS PROPIOS: rastro de su ruta, discontinuo como el de las caravanas pero más visible (es por donde vas a ir)
+  // 15. TU COLUMNA: rastro de su ruta, discontinuo como el de las caravanas pero más visible (es por donde vas a ir); las de los demás miembros de la Facción no llevan rastro
   ctx.strokeStyle = 'rgba(241, 230, 200, 0.6)';
   ctx.lineWidth = anchoRuta;
   ctx.setLineDash(trazoRuta);
@@ -995,6 +995,7 @@ export function pintarTerreno(
   for (const ejercito of enElMapa) {
     // Estacionado acampo: no tiene trayecto pendiente que ensenar. Marchando y regresando si.
     if (ejercito.estado === 'estacionado' || !ejercito.ruta || ejercito.ruta.length < 2) continue;
+    if (!ejercito.participantes.some((p) => p.heroeId === proyeccion.heroeId)) continue;
     ctx.beginPath();
     ejercito.ruta.forEach((p, i) => {
       const x = p.x * escalaCanvas;
