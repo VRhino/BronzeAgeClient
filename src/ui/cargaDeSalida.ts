@@ -9,9 +9,9 @@ export const CAPACIDAD_CARRO_SALIDA = 500;
 type Escapar = (valor: string) => string;
 
 /** `disponible`: recurso → lo que puedes sacar (la reserva de trigo de la plaza la comprueba el backend). `de`: de dónde sale, para la explicación.
- * `yaEnCarro`: lo que el héroe ya trae en el carro (`heroe.carro`), que sale con él y ocupa sitio. `dejable`: lo que ya lleva puede bajar a la plaza (`dejarEnPlaza`).
+ * `yaEnCarro`: lo que el héroe ya trae en el carro (`heroe.carro`), que sale con él y ocupa sitio. `dejable`: lo que ya lleva puede bajar a la plaza (`dejarEnPlaza`). `vaciable`: en el campamento solo se puede vaciar el carro entero (`vaciarCarro`).
  * Dos lados (almacén | carro), una fila por recurso con flechas; lo que se sube queda pendiente en un `input[data-carga]` oculto hasta salir. */
-export function htmlCargaDeSalida(disponible: Record<string, number>, de: string, e: Escapar, yaEnCarro: Record<string, number> = {}, valores: Record<string, number> = {}, capacidad = CAPACIDAD_CARRO_SALIDA, titulo = 'Carga del carro', dejable = false): string {
+export function htmlCargaDeSalida(disponible: Record<string, number>, de: string, e: Escapar, yaEnCarro: Record<string, number> = {}, valores: Record<string, number> = {}, capacidad = CAPACIDAD_CARRO_SALIDA, titulo = 'Carga del carro', dejable = false, vaciable = false): string {
   // Lo ya elegido (`valores`) se enseña aunque el almacén se haya quedado sin ello: el motor lo comprueba al salir. Y lo que ya lleva, para poder devolverlo.
   const ya = Object.fromEntries(Object.entries(yaEnCarro).filter(([, n]) => n >= 1).map(([r, n]) => [r, Math.floor(n)]));
   const hay = (r: string): number => Math.floor(disponible[r] ?? 0);
@@ -20,7 +20,11 @@ export function htmlCargaDeSalida(disponible: Record<string, number>, de: string
   const pendiente = (r: string): number => Math.floor(valores[r] ?? 0);
   const libre = Math.max(0, Math.floor(capacidad) - ocupado - filas.reduce((a, r) => a + pendiente(r), 0));
   const nombre = (r: string): string => e(RECURSO_NOMBRE[r] ?? r);
-  const flecha = (paso: string, txt: string, tit: string): string => `<button class="carga-todo" type="button" data-carga-paso="${paso}" title="${tit}" aria-label="${tit}">${txt}</button>`;
+  const flecha = (paso: string, txt: string, tit: string): string => {
+    // shortcut: devolver por recurso en el campamento necesita una orden nueva del motor (solo existe `vaciarCarro`, que vacía todo), cuando exista se quita `vaciable`.
+    const t = vaciable && (paso.startsWith('-') || paso === 'nada') ? 'En el campamento solo se vacía el carro entero' : tit;
+    return `<button class="carga-todo" type="button" data-carga-paso="${paso}" title="${t}" aria-label="${t}">${txt}</button>`;
+  };
   const lado = (lado: string, r: string, cuerpo: string): string => `<div class="reserva-ficha carga-lado" draggable="true" data-carga-lado="${lado}" data-carga-recurso="${e(r)}"><span class="reserva-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><span class="reserva-cuerpo">${cuerpo}</span></div>`;
   return `<div class="carga-carro" data-carga-ocupado="${ocupado}" data-carga-capacidad="${Math.floor(capacidad)}" data-carga-dejable="${dejable ? 1 : 0}">
     <div class="obra-titulo"><span class="faction-kicker">${e(titulo)}</span><span class="obra-chip" data-carga-total>${ocupado + filas.reduce((a, r) => a + pendiente(r), 0)} / ${Math.floor(capacidad)}</span>${ayuda('salida:carga', `Lo que metas en el carro sale contigo, de ${e(de)}. Es lo que llevas para comer o gastar fuera, y lo que se arriesga si pierdes un combate (se pierde la mitad).`)}</div>
@@ -34,6 +38,7 @@ export function htmlCargaDeSalida(disponible: Record<string, number>, de: string
           ${lado('carro', r, `<b data-carga-cant>${(ya[r] ?? 0) + pendiente(r)}</b><small>${nombre(r)}</small>`)}
           <input type="hidden" min="0" max="${Math.max(hay(r), pendiente(r))}" value="${pendiente(r)}" data-carga="${e(r)}" />
         </div>`).join('')}</div>
+      ${vaciable && Object.keys(ya).length > 0 ? '<button class="btn-secondary carga-vaciar" type="button" data-carga-vaciar title="En el campamento solo se vacía el carro entero">↩ Vaciar el carro en tu almacén</button>' : ''}
       <p class="asent-lado-nota">Arrastra una ficha al otro lado o usa las flechas (‹ › de 10 en 10, « » todo lo que se pueda).</p>`}
   </div>`;
 }
@@ -46,8 +51,8 @@ export const topeDeCarga = (actual: number, suma: number, max: number, capacidad
   Math.max(0, Math.min(actual + suma, max, capacidad - otros));
 
 /** Cablea las flechas y el arrastre (limitados a lo que hay y a lo que cabe en el carro) y mantiene al día los dos lados, el total y la tira; `leerCarga` devuelve el mapa a enviar.
- * `dejar`: lo que hace bajar a la plaza lo que el carro ya lleva (se manda al momento, no al salir); lo pendiente de subir se quita sin más. */
-export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string, cantidad: number) => void): void {
+ * `vaciar`: el botón del campamento, que manda el carro entero al almacén personal al momento. `dejar`: lo que hace bajar a la plaza lo que el carro ya lleva (se manda al momento, no al salir); lo pendiente de subir se quita sin más. */
+export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string, cantidad: number) => void, vaciar?: () => void): void {
   const filas = Array.from(raiz.querySelectorAll<HTMLElement>('[data-carga-fila]'));
   const total = raiz.querySelector<HTMLElement>('[data-carga-total]');
   const ocupado = Number(raiz.querySelector<HTMLElement>('[data-carga-ocupado]')?.dataset.cargaOcupado ?? 0);
@@ -100,6 +105,7 @@ export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string
     const f = filas.find((x) => x.dataset.cargaFila === r);
     if (f && hacia && hacia !== desde) { ev.preventDefault(); mover(f, hacia === 'carro' ? Infinity : -Infinity); }
   });
+  raiz.querySelector<HTMLButtonElement>('[data-carga-vaciar]')?.addEventListener('click', (ev) => { (ev.currentTarget as HTMLButtonElement).disabled = true; vaciar?.(); });
   actualizar();
 }
 

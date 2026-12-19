@@ -16,3 +16,6 @@
 .carga-lado[data-carga-lado="carro"]:not(.con) .reserva-cuerpo b { color: var(--text-muted); }
 .carga-flechas { display: flex; gap: 2px; }
 .carga-flechas .carga-todo { padding: 3px 7px; font-size: 0.9rem; line-height: 1; }
+.carga-vaciar { width: 100%; margin-top: 6px; }
+/* 13: las escuadras de los mercenarios «Contigo» en tu carta de integrante, agrupadas con su nombre. */
+.conv-integrante-merc { display: flex; align-items: center; gap: 4px; padding: 0 6px; border-left: 2px solid var(--oro); }
