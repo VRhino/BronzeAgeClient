@@ -3,6 +3,22 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.9] — 2026-12-19 · Detalles del cliente: Séquito, forja, plaza, salida y mapa
+
+Novedades:
+- Séquito: la pestaña de cada mercenario se llama «Tropas»; sus escuadras van en cartas, cada una con su marca de loadout y su botón para reponerla, y arriba «Reponer todo». La ficha enseña su renombre y cuánto le falta para el siguiente rango.
+- Forja: lo que llevas en la mochila se puede poner o usar desde la tienda.
+- Los avisos de los Aedas dan el precio en monedas de verdad.
+- Ficha de edificio más corta: lo que hace ahora, «Cambiar receta», el bloque para mejorarlo (con lo que falta) y «Detalle» con todas las recetas y la información del edificio.
+- Blasón: las cuentas de población dicen cuánta gente cabe (diez cuentas, la casa llena; en rojo, la que sobra); «rinde como» abre una explicación con los niveles y lo que falta para recuperarse; los letreros de los efectos ya no se cortan.
+- Salir al mundo: tu carro frente al almacén con flechas, y arriba la tira de lo que llevas y lo que cabe. Lo que ya llevas vuelve al almacén de la plaza; en tu campamento, se vacía el carro entero.
+- Convocar: se ven las tropas de los mercenarios de tu Séquito y las de los que van contigo, y cuentan en la velocidad del ejército.
+- Bandidos: la ficha del campamento dice cuántos te quedan hoy con botín entero y cuándo vuelve; al elegirlos se ve su alcance de asalto a caravanas.
+- En el mapa solo se ve punteada tu ruta.
+- La plaza en 3D acaba en niebla en el borde del mundo.
+
+Séquito (`ui/sequito.ts` htmlTropas con cartas `.seq-esc`, `ayudaRenombre` en `ui/mercenarios.ts`); forja (`ui/armeria.ts` con `accionesDe`); Aedas (`ui/aedas.ts`, milésimas /1000); ficha de edificio (`ui/vistaCiudad.ts` ficha pequeña + `htmlOrdenesDeEdificio` + ventana 'edificio' `htmlDetalleEdificio`); blasón (`ui/hudPlaza.ts` sarta sobre el tope, botón «rinde como», tip flotante 'efecto'; `ui/ventanaNivel.ts` `htmlExplicacionRinde`); carga al salir (`ui/cargaDeSalida.ts` reescrito: flechas, arrastre, tira; `dejarEnPlaza` en plaza y `vaciarCarro` en campamento, shortcut: por recurso en campamento pide orden del motor); convocatoria (`ui/convocatoria.ts` séquito, héroes a la vista y `escuadrasContigo`); bandidos (`ui/cupoBandidos.ts`, alcance 7 u con shortcut hasta que lo mande el motor); rutas ajenas fuera (`mundo3d/vista.ts`, `render.ts`); borde del mundo (`ciudad3d/vista.ts` `fijarMundo`, niebla y cámara limitada). CSS en `src/estilos/detalles*.css`.
+
 ## [0.271.8] — 2026-12-17 · Lo malo de la plaza, en su blasón
 
 Novedades:

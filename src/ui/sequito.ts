@@ -2,10 +2,10 @@
 // Hasta cuatro mercenarios bot a tus órdenes, contratados para ti («Para mí» en el tablón) o cedidos por tu Facción; el Mando abre las plazas.
 // Diseño cerrado con Víctor el 2026-12-02 sobre su maqueta: arriba el Mando con sus cuatro plazas, las cesiones que te proponen, y una carta de bronce
 // por mercenario en su orden de entrada en batalla (flechas ▲▼ y arrastrar). Cada carta: lealtad y su descuento, el plazo, la orden (Contigo, Guardar),
-// renovar a distancia con monedas y la renovación automática, Despedir o Devolver; y, solo estando juntos, Equipo y Loadout.
+// renovar a distancia con monedas y la renovación automática, Despedir o Devolver; y Tropas (reponer y loadout) y, estando juntos, Equipo.
 // Lo del mercenario (escuadras, Liderazgo y dónde está) llega solo al comandante (`Heroe.sequito`). Quien decide es el motor.
 import { bloqueDeDatos, tropasReclutables, type ProyeccionJugador } from '../apiCliente';
-import type { ContratoMercenario, EscuadraDelSequito, ItemInstancia, SlotEquipo } from '../tiposDominio';
+import type { ContratoMercenario, ItemInstancia, SlotEquipo } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { clasesDeHeroe, fichaDeObjeto, nombreDeClase } from './clasesHeroe';
 import { confirmar } from './dialogo';
@@ -13,7 +13,7 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { nombreDeTropa } from './ejercitos';
 import { claveDeRareza } from './fichaCombate';
 import { tropaConColor } from './tropaConColor';
-import { cablearValorar, htmlValorar, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlSelect, textoDeObjetivo } from './mercenarios';
+import { cablearValorar, htmlValorar, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, RANGO_MERCENARIO, htmlFichaMercenario, htmlSelect, textoDeObjetivo } from './mercenarios';
 import { insigniaDeRango } from './juegoVisual';
 import { pintarLoQueDecides } from './mercenarioDecide';
 import { tieneQueDecidir } from './mercenarioDecideReglas';
@@ -23,7 +23,7 @@ import type { Ejecutar } from './panelCarro';
 import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, puedeJuramentar, xpParaNivel, type ReglasMando } from './sequitoReglas';
 
 type Escapar = (s: string) => string;
-type Panel = 'equipo' | 'loadout';
+type Panel = 'equipo' | 'tropas';
 
 const PLAZOS = [1, 3, 7];
 const dias = (d: number): string => `${d} día${d === 1 ? '' : 's'}`;
@@ -37,6 +37,8 @@ const borradorLoadout = new Map<string, Set<string>>();
 const reglasMando = (): ReglasMando | null => bloqueDeDatos<ReglasMando>('MANDO_SEQUITO');
 const lealtadDe = (p: ProyeccionJugador, id: string) => p.heroe.lealtades?.find((l) => l.mercenarioId === id);
 const cedido = (c: ContratoMercenario): boolean => c.trabajo !== 'servicio_personal';
+const conPrecio = (m?: number) => (m === undefined ? '' : ` · 💰 ${m.toLocaleString('es-ES')}`);
+const sinMonedas = (p: ProyeccionJugador, m?: number) => (p.heroe.monedas <= 0 ? ' disabled title="No tienes monedas"' : m !== undefined && m > p.heroe.monedas ? ` disabled title="Te faltan ${(m - p.heroe.monedas).toLocaleString('es-ES')} monedas"` : '');
 
 /** Las elecciones de pieza de mercenarios que ya no están en tu Séquito: sobreviven al contrato. */
 const piezasDeOtros = (p: ProyeccionJugador) => (p.heroe.eleccionesPieza ?? []).filter((x) => x.venceEn > p.instante && !(p.heroe.sequito ?? []).some((c) => c.mercenarioId === x.mercenarioId));
@@ -138,21 +140,14 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
   const descuento = l?.descuentoPct ? ` con tu −${l.descuentoPct} %` : '';
   // El precio de hoy, que manda el motor; el que cobra lo calcula él al renovar.
   const cuesta = (d: number) => c.tarifas?.find((t) => t.plazoDias === d)?.monedas;
-  const conPrecio = (m?: number) => (m === undefined ? '' : ` · 💰 ${m.toLocaleString('es-ES')}`);
-  const sinMonedas = (m?: number) => (p.heroe.monedas <= 0 ? ' disabled title="No tienes monedas"' : m !== undefined && m > p.heroe.monedas ? ` disabled title="Te faltan ${(m - p.heroe.monedas).toLocaleString('es-ES')} monedas"` : '');
   const renovar = cedido(c) || acabando || c.juramentado ? '' : `<div class="seq-seccion">Renovar a distancia, con tus monedas${descuento}${ayuda('base:renovar', 'Añade el plazo al vencimiento que ya tiene y pagas la tarifa de hoy en monedas. Renovar suma lealtad, una vez al día. La automática lo renueva sola al vencer si te llegan las monedas.')}</div>
-    <div class="seq-renovar">${PLAZOS.map((d) => `<button type="button" class="seq-ficha" data-seq-renovar="${id}" data-plazo="${d}"${sinMonedas(cuesta(d))}>+${dias(d)}${conPrecio(cuesta(d))}</button>`).join('')}
+    <div class="seq-renovar">${PLAZOS.map((d) => `<button type="button" class="seq-ficha" data-seq-renovar="${id}" data-plazo="${d}"${sinMonedas(p, cuesta(d))}>+${dias(d)}${conPrecio(cuesta(d))}</button>`).join('')}
       <span class="seq-auto">Automática ${[0, ...PLAZOS].map((d) => `<button type="button" class="merc-chip${(c.renovacionAutomaticaDias ?? 0) === d ? ' activo' : ''}" data-seq-auto="${id}" data-plazo="${d}">${d ? `${d} d` : 'No'}</button>`).join('')}</span></div>${puedeJuramentar(p, c) ? `<div class="seq-renovar"><button type="button" class="seq-ficha" data-seq-juramentar="${id}" title="Con su lealtad al tope: pagas una vez la tarifa del juramento y su contrato no vence nunca">⚔ Juramentar</button></div>` : ''}`;
-  // Solo si llega el precio (juntos en tu residencia y con escuadras mermadas): lo que cobra lo calcula el motor, todo o nada.
-  const mermadas = (c.escuadras ?? []).filter((x) => x.precioReponer !== undefined);
-  const tropa = c.precioReponerTodo === undefined ? '' : `<div class="seq-seccion">Tropa${ayuda('base:reponer', 'Completas con tus monedas las escuadras de tu mercenario. Pagas todo o no se repone nada.')}</div>
-    ${mermadas.length > 1 ? `<div class="seq-renovar"><button type="button" class="seq-ficha" data-seq-reponer="${id}"${sinMonedas(c.precioReponerTodo)}>Reponer todo${conPrecio(c.precioReponerTodo)}</button></div>` : ''}
-    ${mermadas.map((x) => `<div class="seq-fila"><span>${tropaConColor(x.tropaId, { lado: 24 })}</span><span>${tropaConColor(x.tropaId, { nombre: nombreDeTropa(x.tropaId) })}</span><div class="seq-barra"><i style="width:${x.unidades ? Math.min(100, (x.cantidad / x.unidades) * 100).toFixed(1) : 0}%"></i></div><span>${x.cantidad}/${x.unidades}</span><button type="button" class="seq-ficha" data-seq-reponer="${id}" data-escuadra="${e(x.id)}"${sinMonedas(x.precioReponer)}>Reponer${conPrecio(x.precioReponer)}</button></div>`).join('')}`;
   const j = juntos(p, c);
   const panelBtn = (que: Panel, nombre: string) => (`<button class="btn-secondary${abierto?.id === c.mercenarioId && abierto.que === que ? ' activo' : ''}" type="button" data-seq-panel="${que}" data-merc="${id}">${nombre}</button>`);
   const juntosHtml = acabando ? '' : j
-    ? `${panelBtn('equipo', 'Equipo')}${panelBtn('loadout', 'Loadout')}`
-    : '<small class="seq-nota">Para equiparle, entrad en el mismo lugar.</small>';
+    ? `${panelBtn('equipo', 'Equipo')}${panelBtn('tropas', 'Tropas')}`
+    : `<small class="seq-nota">Para equiparle, entrad en el mismo lugar.</small>${panelBtn('tropas', 'Tropas')}`;
   const final = acabando
     ? `<small class="merc-motivo">${c.devolucionAplazada ? 'Vuelve a tu Facción al acabar su batalla.' : 'Su contrato ya acabó: sale al terminar su batalla.'}</small>`
     : `<button class="btn-secondary merc-peligro" type="button" data-seq-${cedido(c) ? 'devolver' : 'despedir'}="${id}">${cedido(c) ? 'Devolver' : 'Despedir'}</button>`;
@@ -161,9 +156,10 @@ function htmlCarta(p: ProyeccionJugador, c: ContratoMercenario, i: number, total
       ${insigniaDeRango(ficha?.rango ?? 1, 32)}<span class="merc-nombre"><strong>${e(nombreDeHeroe(p, c.mercenarioId))}</strong><small>${e(sub)}</small></span><span class="seq-chapa">${cedido(c) ? 'Cedido' : 'Personal'}</span></div>
     <div class="seq-fila"><span class="seq-ico">♥</span><span>Lealtad ${l?.valor ?? 0}</span><div class="seq-barra seq-leal"><i style="width:${l?.valor ?? 0}%"></i></div><span class="seq-desc">${l?.descuentoPct ? `−${l.descuentoPct} %` : 'sin descuento'}</span></div>
     <div class="seq-fila"><span class="seq-ico">⏳</span>${tiempo}</div>
+    ${ficha ? `<div class="seq-renombre">${htmlFichaMercenario(ficha, e, false, false)}</div>` : ''}
     <div class="merc-linea merc-orden-actual">${htmlOrden(p, c, e)}</div>
     ${tieneQueDecidir(p, c.mercenarioId, c) ? `<div class="dec-contenedor" data-seq-decide="${id}"></div>` : ''}
-    ${ordenes}${renovar}${tropa}
+    ${ordenes}${renovar}
     <footer class="seq-pie">${juntosHtml}<span class="seq-pie-fin">${final}</span></footer>
   </article>`;
 }
@@ -212,32 +208,39 @@ function htmlEquipo(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): st
     </div></section>`;
 }
 
-/** Una escuadra del mercenario como carta: borde de su rareza, icono, nombre, nivel, hombres, lo que ocupa de Liderazgo y su vida, poder y
- * velocidad del catálogo. Fuera del loadout y sin Liderazgo libre para ella, no se puede elegir. */
-function htmlCartaEscuadra(x: EscuadraDelSequito, elegida: boolean, libre: number, e: Escapar): string {
-  const t = tropasReclutables()?.find((r) => r.id === x.tropaId);
-  const cabe = elegida || x.liderazgo <= libre;
-  const dato = (icono: string, valor: number | undefined, titulo: string): string => (valor === undefined ? '' : `<span class="seq-esc-dato" title="${titulo}"><i aria-hidden="true">${icono}</i>${valor}</span>`);
-  return `<button type="button" class="seq-esc${t?.tier ? ` r-${claveDeRareza(t.tier)}` : ''}${elegida ? ' activo' : ''}" data-seq-escuadra="${e(x.id)}"${cabe ? '' : ' disabled title="No le queda Liderazgo para ella"'}>
-    <span class="seq-esc-cab"><span class="seq-esc-ico">${tropaConColor(x.tropaId, { lado: 34 })}</span><span class="seq-esc-marca" aria-hidden="true">${elegida ? '✓' : ''}</span></span>
-    <strong class="seq-esc-nombre">${tropaConColor(x.tropaId, { nombre: nombreDeTropa(x.tropaId) })}</strong>
-    <span class="seq-esc-sub">Nivel ${x.nivel}</span>
-    <span class="seq-esc-cifras"><span title="Hombres"><b>${x.cantidad}/${x.unidades}</b> hombres</span><span title="Liderazgo que ocupa"><b>${x.liderazgo}</b> ♛</span></span>
-    <span class="seq-esc-datos">${dato('❤', t?.combate?.vida, 'Vida por soldado')}${dato('⚔️', t?.poderBase, 'Poder')}${dato('➹', t?.velocidad, 'Velocidad (u/min)')}</span>
-    ${cabe ? '' : '<span class="seq-esc-nota">No cabe</span>'}</button>`;
-}
-
-function htmlLoadout(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): string {
+/** Las tropas del mercenario: sus escuadras como las del héroe en la Base personal (borde de rareza, nombre, nivel, hombres y Liderazgo), cada una con su
+ * «Reponer» y la marca del loadout. Sin estar juntos se ven, pero reponer y fijar el loadout se apagan. */
+function htmlTropas(p: ProyeccionJugador, c: ContratoMercenario, e: Escapar): string {
   const escuadras = c.escuadras ?? [];
+  const id = e(c.mercenarioId);
+  const j = juntos(p, c);
+  const motivo = ' disabled title="Entrad los dos en tu residencia"';
   const elegidas = borradorLoadout.get(c.mercenarioId) ?? new Set(escuadras.filter((x) => x.enLoadoutActivo).map((x) => x.id));
   borradorLoadout.set(c.mercenarioId, elegidas);
   const suma = escuadras.filter((x) => elegidas.has(x.id)).reduce((s, x) => s + x.liderazgo, 0);
   const tope = c.liderazgo ?? 0;
-  const vale = elegidas.size > 0 && suma <= tope;
-  return `<section class="seq-panel"><h4>Loadout de ${e(nombreDeHeroe(p, c.mercenarioId))}<small>entre sus escuadras; queda fijado como su loadout «Séquito»</small></h4>
-    ${escuadras.length ? `<div class="seq-escuadras">${escuadras.map((x) => htmlCartaEscuadra(x, elegidas.has(x.id), tope - suma, e)).join('')}</div>` : '<p class="seq-nota">No tiene escuadras.</p>'}
+  const vale = j && elegidas.size > 0 && suma <= tope;
+  const mermadas = escuadras.filter((x) => x.cantidad < x.unidades);
+  const todo = mermadas.length > 1 && !(j && c.precioReponerTodo === undefined) ? `<button type="button" class="btn-primary" data-seq-reponer="${id}"${c.precioReponerTodo === undefined ? motivo : sinMonedas(p, c.precioReponerTodo)}>Reponer todo${conPrecio(c.precioReponerTodo)}</button>` : '';
+  const dato = (icono: string, valor: number | undefined, titulo: string): string => (valor === undefined ? '' : `<span class="seq-esc-dato" title="${titulo}"><i aria-hidden="true">${icono}</i>${valor}</span>`);
+  const filas = escuadras.map((x) => {
+    const marcada = elegidas.has(x.id);
+    const cabe = marcada || x.liderazgo <= tope - suma;
+    const t = tropasReclutables()?.find((r) => r.id === x.tropaId);
+    const reponer = x.cantidad < x.unidades && !(j && x.precioReponer === undefined) ? `<button class="btn-primary seq-esc-reponer" type="button" data-seq-reponer="${id}" data-escuadra="${e(x.id)}"${x.precioReponer === undefined ? motivo : sinMonedas(p, x.precioReponer)}>Reponer ${x.unidades - x.cantidad}${conPrecio(x.precioReponer)}</button>` : '';
+    return `<div class="seq-esc${t?.tier ? ` r-${claveDeRareza(t.tier)}` : ''}${marcada ? ' activo' : ''}">
+      <span class="seq-esc-cab"><span class="seq-esc-ico">${tropaConColor(x.tropaId, { lado: 34 })}</span><button type="button" class="seq-ficha seq-loadout${marcada ? ' activo' : ''}" data-seq-escuadra="${e(x.id)}" aria-pressed="${marcada}"${!j ? motivo : cabe ? '' : ' disabled title="No le queda Liderazgo para ella"'}>${marcada ? '✓' : '○'} Loadout</button></span>
+      <strong class="seq-esc-nombre">${tropaConColor(x.tropaId, { nombre: nombreDeTropa(x.tropaId) })}</strong>
+      <span class="seq-esc-sub">Nivel ${x.nivel}</span>
+      <span class="seq-esc-cifras"><span title="Hombres"><b>${x.cantidad}/${x.unidades}</b> hombres</span><span title="Liderazgo que ocupa"><b>${x.liderazgo}</b> ♛</span></span>
+      <span class="seq-esc-datos">${dato('❤', t?.combate?.vida, 'Vida por soldado')}${dato('⚔️', t?.poderBase, 'Poder')}${dato('➹', t?.velocidad, 'Velocidad (u/min)')}</span>
+      ${reponer}</div>`;
+  }).join('');
+  return `<section class="seq-panel"><h4>Tropas de ${e(nombreDeHeroe(p, c.mercenarioId))}${ayuda('base:reponer', 'Completas con tus monedas las escuadras de tu mercenario (pagas todo o no se repone nada); los dos juntos en tu residencia. Marca las que irán en su loadout «Séquito»: el que usa al salir contigo.')}<span class="seq-panel-todo">${todo}</span></h4>
+    ${j ? '' : '<small class="seq-nota">Entrad los dos en tu residencia para reponer y fijar su loadout.</small>'}
+    ${escuadras.length ? `<div class="seq-escuadras">${filas}</div>` : '<p class="seq-nota">No tiene escuadras.</p>'}
     <div class="seq-fila"><span>Su Liderazgo</span><div class="seq-barra${suma > tope ? ' pasado' : ''}"><i style="width:${tope ? Math.min(100, (suma / tope) * 100).toFixed(1) : 0}%"></i></div><span>${suma} / ${tope}</span></div>
-    <div class="merc-ordenar-fila"><button class="btn-primary" type="button" data-seq-loadout="${e(c.mercenarioId)}"${vale ? '' : ' disabled'}>Fijar loadout</button>${c.loadoutFijadoId ? `<button class="btn-secondary" type="button" data-seq-soltar-loadout="${e(c.mercenarioId)}">Soltar: que elija él</button>` : ''}</div></section>`;
+    <div class="merc-ordenar-fila"><button class="btn-primary" type="button" data-seq-loadout="${id}"${vale ? '' : j ? ' disabled' : motivo}>Fijar loadout</button>${c.loadoutFijadoId ? `<button class="btn-secondary" type="button" data-seq-soltar-loadout="${id}"${j ? '' : motivo}>Soltar: que elija él</button>` : ''}</div></section>`;
 }
 
 // ── la pestaña ──
@@ -255,7 +258,7 @@ export function htmlSequito(p: ProyeccionJugador, e: Escapar): string {
   ].join('');
   const c = abierto ? sequito.find((x) => x.mercenarioId === abierto!.id) : undefined;
   const j = !!c && juntos(p, c);
-  const panel = !c || !j ? '' : abierto!.que === 'equipo' ? htmlEquipo(p, c, e) : htmlLoadout(p, c, e);
+  const panel = !c ? '' : abierto!.que === 'tropas' ? htmlTropas(p, c, e) : j ? htmlEquipo(p, c, e) : '';
   if (!panel) abierto = null;
   return `${htmlMando(p)}${htmlCesiones(p, e)}${htmlConsigna(p, e)}${piezasDeOtros(p).map((x) => `<div class="dec-contenedor" data-seq-decide="${e(x.mercenarioId)}"></div>`).join('')}${htmlValorar(p, e, true)}
     <div class="seq-cartas">${sequito.map((x, i) => htmlCarta(p, x, i, sequito.length, e)).join('')}${huecos}</div>

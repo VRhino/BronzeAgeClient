@@ -11,7 +11,7 @@ import { fromBinary } from '@bufbuild/protobuf';
 import { ArtefactoDeMundoSchema, PaqueteRelieveSchema } from '../../src/contrato/gen/bronzeage/v1/world_pb';
 import { mapaDesdeArtefacto } from '../../src/mundo/artefacto';
 import { Relieve } from '../../src/mundo/relieve';
-import { ANCHOS, etiquetasDesdeProyeccion, mundoVacio, trazosDeFronteras, type CaravanaEnVista, type ColumnaEnVista, type EstadoVista, type EtiquetaEnVista, type FundacionEnVista, type MiradaEnVista, type MundoEnVista, type SeleccionEnVista } from '../../src/mundo3d/estado';
+import { ANCHOS, dondeEstaLaSeleccion, etiquetasDesdeProyeccion, mundoVacio, trazosDeFronteras, type CaravanaEnVista, type ColumnaEnVista, type EstadoVista, type EtiquetaEnVista, type FundacionEnVista, type MiradaEnVista, type MundoEnVista, type SeleccionEnVista } from '../../src/mundo3d/estado';
 import { circulo, suavizarCamino } from '../../src/mundo3d/lineas';
 import { fuenteDesdeMapa, fuenteDesdeRelieve } from '../../src/mundo3d/fuente';
 import { VistaMundo3D } from '../../src/mundo3d/vista';
@@ -85,11 +85,13 @@ async function arrancar(): Promise<void> {
     ...mundo.avanzadas.map((x) => ({ posicion: x.posicion, radio: radioDeAvanzada(x.etapa) + HOLGURA_ARO })),
     ...mundo.obras.map((x) => ({ posicion: x.posicion, radio: radioDeObra(x.tipo) + HOLGURA_ARO })),
     ...mundo.alijos.map((x) => ({ posicion: x.posicion, radio: radioDeAlijo() + HOLGURA_ARO })),
-    ...mundo.bandidos.map((x) => ({ posicion: x.posicion, radio: radioDeBandidos() + HOLGURA_ARO })),
+    ...mundo.bandidos.map((x) => dondeEstaLaSeleccion({ campamentosBandidos: [x] } as unknown as ProyeccionJugador, { tipo: 'campamento', id: x.id }, mundo)!),
     ...mundo.batallas.map((x) => ({ posicion: x.posicion, radio: radioDeBatalla() + HOLGURA_ARO })),
     ...mundo.campamentos.map((x) => ({ posicion: x.posicion, radio: radioDeCampamento() + HOLGURA_ARO })),
     ...[...ajenas, ...caravanas].map((x) => ({ posicion: x.posicion, radio: 0.7 })),
   ];
+  // `?selBandidos`: arranca con el campamento de bandidos seleccionado (capturas del alcance de su asalto)
+  if (parametros.has('selBandidos')) seleccion = seleccionables()[mundo.plazas.length + mundo.pueblos.length + mundo.avanzadas.length + mundo.obras.length + mundo.alijos.length] ?? null;
   for (const c of artefacto.campamentos) {
     const posicion = { x: Number(c.posicion?.x ?? 0n) / 1000, y: Number(c.posicion?.y ?? 0n) / 1000 };
     mundo.campamentos.push({ id: c.id, posicion, radioProteccion: 10 });
@@ -222,6 +224,8 @@ function mundoDePrueba(c: Punto, vacio: boolean): { mundo: MundoEnVista; ajenas:
   // lo ajeno: una columna en formación junto a la plaza ajena, bandidos, un alijo y una batalla; caravanas propia y ajena; dos Miradas
   ajenas.push({ id: 'ajena', mia: false, propia: false, posicion: en(-6, 4, ajena), ruta: [], jinetes: 2, tropa: { porHeroe: [0, 0], ejercito: false }, color: AJENO, carros: { carga: 0, fundacion: true }, formacion: true, faccionId: 'f-ajena', heroe: 'Agamenón' });
   ajenas.push({ id: 'ejercito', mia: false, propia: false, posicion: en(4, 5), ruta: [], jinetes: 3, tropa: { porHeroe: [2, 2, 1], ejercito: true }, color: AJENO, carros: { carga: 1, fundacion: false }, formacion: false, faccionId: 'f-ajena' });
+  // `?aliada`: una columna de otro miembro de tu Facción, en marcha, con su ruta (capturas de las rutas punteadas)
+  if (parametros.has('aliada')) ajenas.push({ id: 'aliada', mia: false, propia: true, posicion: en(-3, -3), ruta: [en(-3, -3), en(-10, -14), en(-8, -24)], jinetes: 2, tropa: { porHeroe: [1, 1], ejercito: true }, color: PROPIO, carros: { carga: 0, fundacion: false }, formacion: false, faccionId: 'f-propia', heroe: 'Patroclo' });
   m.bandidos.push({ id: 'bandidos', posicion: en(-4, 12), nivel: 2 });
   m.alijos.push({ id: 'alijo', posicion: en(3, 6) });
   m.batallas.push({ id: 'batalla', posicion: en(18, -10), propia: false });

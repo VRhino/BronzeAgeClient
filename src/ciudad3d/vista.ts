@@ -83,6 +83,10 @@ export class VistaCiudad3D {
   private ciudad: CiudadEnVista | null = null;
   private seleccion: { id: string; tipo: string } | null = null;
   private base: number;
+  /** Dónde está en el mundo (u): su posición y su radio en el mapa, y el tamaño del mundo; sin él, el suelo no acaba. */
+  private mundo: { posicion: Punto; radio: number; ancho: number; alto: number } | null = null;
+  /** Lo que se ve más allá del borde del mundo (`fijarMundo`). */
+  private readonly orilla = new THREE.Group();
   private pasando: PointerEvent | null = null;
   private pasandoClase: 'edificio' | 'muralla' | null = null;
   private fotograma = 0;
@@ -97,6 +101,7 @@ export class VistaCiudad3D {
     registrarRenderer('plaza', this.renderer); // para el panel de rendimiento (F10)
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
+    this.renderer.localClippingEnabled = true; // el suelo se corta en el borde del mundo (`fijarMundo`)
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.lienzo.className = 'ciudad3d-lienzo';
     this.lienzo.tabIndex = 0;
@@ -124,7 +129,7 @@ export class VistaCiudad3D {
     this.lejano.rotation.x = -Math.PI / 2;
     this.lejano.position.y = -0.03;
     this.lejano.receiveShadow = true;
-    this.escena.add(this.lejano, this.suelo.malla, this.calzada.malla, this.resalte, this.blasones);
+    this.escena.add(this.lejano, this.suelo.malla, this.calzada.malla, this.resalte, this.blasones, this.orilla);
 
     this.entrada = instalarEntrada(this.lienzo, this.camara, { alClicar: (e) => this.clic(e), alPasar: (e) => { this.pasando = e; if (!e) this.avisarPaso(null, null); } });
     this.observador = new ResizeObserver(() => this.ajustar());
@@ -170,6 +175,7 @@ export class VistaCiudad3D {
     }
     this.suelo.actualizar(c, this.base);
     this.calzada.actualizar(c);
+    this.cortarEnElBorde();
     this.claves.seleccion = '';
     this.medir('fijar', t0);
   }
@@ -218,6 +224,63 @@ export class VistaCiudad3D {
     this.base = base;
     (this.lejano.material as THREE.MeshLambertMaterial).color.setHex(base, THREE.SRGBColorSpace);
     if (this.ciudad) this.suelo.actualizar(this.ciudad, base);
+  }
+
+  /** Dónde está en el mundo, para que el suelo acabe en su borde: la posición y el radio en el mapa (u) y el tamaño del mundo (u). */
+  fijarMundo(posicion: Punto, radio: number, ancho: number, alto: number): void {
+    this.mundo = { posicion, radio, ancho, alto };
+    this.cortarEnElBorde();
+  }
+
+  /** Corta el suelo (el pintado, el llano lejano y las calzadas) y las piezas (edificios, muralla, árboles) donde acaba el mundo; más allá, el color
+   * del horizonte, y la bruma que se espesa hacia el borde (Víctor, 2026-12-19). La cámara no mira más allá del borde. */
+  private claveBorde = '';
+  private cortarEnElBorde(): void {
+    const m = this.mundo, c = this.ciudad;
+    if (!m || !c || !(c.radio > 0)) return;
+    const clave = `${m.posicion.x},${m.posicion.y},${m.radio},${m.ancho},${m.alto},${c.radio}`;
+    if (clave === this.claveBorde) return; // main.ts llama a fijarMundo y a fijar en cada repintado
+    this.claveBorde = clave;
+    // shortcut: los blasones (materialesBlason) y el resalte no se recortan en el borde; a mejorar si una plaza puede quedar pegada al borde.
+    const k = m.radio / c.radio; // u del mapa por ul de la plaza
+    const x0 = -m.posicion.x / k, x1 = (m.ancho - m.posicion.x) / k, y0 = -m.posicion.y / k, y1 = (m.alto - m.posicion.y) / k;
+    const planos = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -x0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), x1), new THREE.Plane(new THREE.Vector3(0, 0, 1), -y0), new THREE.Plane(new THREE.Vector3(0, 0, -1), y1)];
+    for (const mat of [this.lejano.material as THREE.Material, this.suelo.malla.material as THREE.Material, this.calzada.malla.material as THREE.Material, this.material]) {
+      if (!mat.clippingPlanes) mat.needsUpdate = true; // el sombreador cambia al llevar planos
+      mat.clippingPlanes = planos;
+    }
+    this.camara.acotar({ x0, x1, y0, y1 });
+    for (const o of [...this.orilla.children] as THREE.Mesh[]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+    this.orilla.clear();
+    const h = colorHorizonte();
+    const vacio = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), new THREE.MeshBasicMaterial({ color: h, fog: false }));
+    vacio.rotation.x = -Math.PI / 2;
+    vacio.position.y = -0.06;
+    this.orilla.add(vacio);
+    // la bruma: cortinas que suben del suelo y se desvanecen, una cada 4 ul en los últimos 96 ul de cada lado que caiga a la vista (hasta 6000 ul)
+    const bruma = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      uniforms: { uColor: { value: h } },
+      vertexShader: 'varying float vY; void main() { vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uColor; varying float vY; void main() { gl_FragColor = vec4(uColor, 0.08 * pow(1.0 - vY, 1.5)); \n#include <colorspace_fragment>\n }',
+    });
+    const L = 6000, alto = 50;
+    for (let d = 0; d <= 96; d += 4) {
+      const lados = [
+        { a: x0 + d, b: [Math.max(y0, -L), Math.min(y1, L)], eje: 'x' },
+        { a: x1 - d, b: [Math.max(y0, -L), Math.min(y1, L)], eje: 'x' },
+        { a: y0 + d, b: [Math.max(x0, -L), Math.min(x1, L)], eje: 'z' },
+        { a: y1 - d, b: [Math.max(x0, -L), Math.min(x1, L)], eje: 'z' },
+      ] as const;
+      for (const s of lados) {
+        const largo = s.b[1] - s.b[0], medio = (s.b[0] + s.b[1]) / 2;
+        if (Math.abs(s.a) > L || !(largo > 0)) continue;
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(largo, alto), bruma);
+        p.position.set(s.eje === 'x' ? s.a : medio, alto / 2, s.eje === 'x' ? medio : s.a);
+        if (s.eje === 'x') p.rotation.y = Math.PI / 2;
+        this.orilla.add(p);
+      }
+    }
   }
 
   /** El edificio elegido (resaltado fuerte) y los demás de su tipo (resaltado tenue). */
@@ -442,6 +505,7 @@ export class VistaCiudad3D {
     this.calzada.destruir();
     this.lejano.geometry.dispose();
     (this.lejano.material as THREE.Material).dispose();
+    for (const o of this.orilla.children as THREE.Mesh[]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
     this.material.dispose();
     this.matResalte.dispose();
     this.matResalteTenue.dispose();

@@ -71,14 +71,23 @@ function medallaHtml(m: FichaMercenario['medallas'][number], e: Escapar, entera:
   return `<span class="merc-medalla merc-grado-${m.grado}" title="${e(titulo)}">${x.icono}${entera && m.siguienteUmbral !== undefined ? `<small>${m.cuenta}/${m.siguienteUmbral}</small>` : ''}</span>`;
 }
 
+/** Cómo sube el renombre, con las cifras del bloque `MERCENARIOS_CONTRATO` (Mercenarios_Por_Contrato §8.2-§8.3); sin el bloque, nada. */
+function ayudaRenombre(): string {
+  const b = bloqueDeDatos<{ plazos: { dias: number; renombre: number }[]; renombre: { atacar: { bandidosPorNivel: number }; defensaGanada: number; escoltaLlegada: number; gradoMedalla: number[] }; rangos: { id: string; renombre: number }[] }>('MERCENARIOS_CONTRATO');
+  if (!b) return '';
+  const n = (x: number): string => x.toLocaleString('es-ES');
+  const r = b.renombre;
+  return ayuda('merc:renombre', `El renombre solo se gana bajo contrato. Acabar un contrato temporal sin despido: ${b.plazos.map((x) => `+${x.renombre} (${dias(x.dias)})`).join(', ')}. Vencer bandidos con «Atacar»: +${r.atacar.bandidosPorNivel} por nivel del campamento. Defender lo que guarda: +${r.defensaGanada}. Escolta que llega a su destino: +${r.escoltaLlegada}. Cada grado nuevo de una medalla: ${r.gradoMedalla.map((x) => `+${x}`).join(', ')}. Si lo despiden, pierde lo ganado en ese contrato.<br>Rangos: ${b.rangos.filter((x) => x.renombre > 0).map((x) => `${RANGO_MERCENARIO[x.id] ?? x.id} ${n(x.renombre)}`).join(', ')}. Cada rango nuevo da un premio de tropa.`, 'Cómo sube el renombre');
+}
+
 /** La ficha de un mercenario. `entera`: con la cuenta de cada medalla y el historial (la propia y la del tablón); si no, la reducida del héroe público. */
-function htmlFichaMercenario(f: FichaMercenario, e: Escapar, entera = true, conRango = true): string {
+export function htmlFichaMercenario(f: FichaMercenario, e: Escapar, entera = true, conRango = true): string {
   const siguiente = f.renombreSiguienteRango;
   const medallas = f.medallas.filter((m) => m.grado > 0 || (entera && m.cuenta > 0));
   const h = f.historial;
   const cumplidos = h && h.firmados > 0 ? Math.round((h.terminados / h.firmados) * 100) : undefined;
   return `<div class="merc-ficha">
-    ${conRango ? `<div class="merc-rango">${insigniaDeRango(f.rango)}<div><strong>${e(RANGO_MERCENARIO[f.rangoId] ?? f.rangoId)}</strong><small>${f.renombre}${siguiente ? ` / ${siguiente}` : ''} de renombre</small></div></div>` : `<small class="merc-renombre-texto">Renombre ${f.renombre}${siguiente ? ` / ${siguiente} para ${e(RANGO_MERCENARIO[RANGO_POR_NUMERO[f.rango + 1] ?? ''] ?? 'el siguiente rango')}` : ' · rango máximo'}</small>`}
+    ${conRango ? `<div class="merc-rango">${insigniaDeRango(f.rango)}<div><strong>${e(RANGO_MERCENARIO[f.rangoId] ?? f.rangoId)}</strong><small>${f.renombre}${siguiente ? ` / ${siguiente}` : ''} de renombre${ayudaRenombre()}</small></div></div>` : `<small class="merc-renombre-texto">Renombre ${f.renombre}${siguiente ? ` / ${siguiente} para ${e(RANGO_MERCENARIO[RANGO_POR_NUMERO[f.rango + 1] ?? ''] ?? 'el siguiente rango')}` : ' · rango máximo'}${ayudaRenombre()}</small>`}
     ${siguiente ? `<div class="faccion-xp-barra merc-renombre" title="${f.renombre} de ${siguiente} para el rango siguiente"><span style="width:${Math.min(100, (f.renombre / siguiente) * 100).toFixed(1)}%"></span></div>` : ''}
     ${medallas.length ? `<div class="merc-medallas">${medallas.map((m) => medallaHtml(m, e, entera)).join('')}</div>` : ''}
     ${entera && h ? `<div class="merc-historial" title="Contratos firmados, cumplidos, despidos y valoraciones buenas y malas"><span>📜 ${h.firmados}</span><span>✓ ${h.terminados}</span><span>✗ ${h.despidos}</span><span>👍 ${h.buenas}</span><span>👎 ${h.malas}</span>${cumplidos !== undefined ? `<span class="merc-fiable">${cumplidos} % cumplidos</span>` : ''}</div>` : ''}

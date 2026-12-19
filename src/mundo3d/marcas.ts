@@ -68,11 +68,14 @@ export class MarcasEnSuelo {
       if (fun) this.fundar(fun);
     }
     const aros = [...(m.seleccion ? [m.seleccion] : []), ...(m.porEntregar ?? [])];
-    const claveSel = `${aros.map((s) => `${f(s.posicion.x)},${f(s.posicion.y)}:${s.radio}`).join(';')}:${this.suelo.version}`;
+    const claveSel = `${aros.map((s) => `${f(s.posicion.x)},${f(s.posicion.y)}:${s.radio}:${s.alcance ?? ''}`).join(';')}:${this.suelo.version}`;
     if (claveSel !== this.claveSeleccion) {
       this.claveSeleccion = claveSel;
       this.vaciar(this.seleccion);
-      for (const s of aros) this.aro(this.seleccion, s.posicion, s.radio, 0.07, this.matSeleccion);
+      for (const s of aros) {
+        this.aro(this.seleccion, s.posicion, s.radio, 0.07, this.matSeleccion);
+        if (s.alcance) this.aro(this.seleccion, s.posicion, s.alcance, 0.12, this.material(COLOR.prohibido, 0.85), true);
+      }
     }
     this.matSeleccion.opacity = 0.55 + 0.45 * Math.sin(ahora / 260) ** 2;
   }

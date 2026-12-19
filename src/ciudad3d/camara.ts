@@ -13,6 +13,7 @@ export class CamaraDeCiudad {
   private readonly ahora = { x: 0, y: 0, distancia: 60, giro: 0.6, inclinacion: CIUDAD3D.inclinacion.inicial as number };
   /** Hasta dónde se puede alejar y llevar el punto (ul). */
   private limite = { distancia: 300, radio: 150 };
+  private mundo: { x0: number; x1: number; y0: number; y1: number } | null = null;
 
   /** Se ajusta a una plaza de `radio` ul que lo abarca todo hasta `extension`. `centrar`: vuelve a mirar al centro. */
   ajustar(radio: number, extension: number, centrar: boolean, nucleo = radio): void {
@@ -66,9 +67,17 @@ export class CamaraDeCiudad {
   get foco(): Punto { return { x: this.ahora.x, y: this.ahora.y }; }
   get giro(): number { return this.ahora.giro; }
 
+  /** El mundo acaba en este rectángulo (ul): lo que mira no sale de él. */
+  acotar(r: { x0: number; x1: number; y0: number; y1: number }): void {
+    this.mundo = r;
+    this.limitar();
+  }
+
   private limitar(): void {
     const r = Math.hypot(this.pedido.x, this.pedido.y), R = this.limite.radio;
     if (r > R) { this.pedido.x *= R / r; this.pedido.y *= R / r; }
+    const m = this.mundo;
+    if (m) { this.pedido.x = Math.min(m.x1, Math.max(m.x0, this.pedido.x)); this.pedido.y = Math.min(m.y1, Math.max(m.y0, this.pedido.y)); }
     this.pedido.distancia = Math.min(this.limite.distancia, Math.max(CIUDAD3D.distancia.min, this.pedido.distancia));
   }
 

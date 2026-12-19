@@ -189,6 +189,9 @@ describe('lo ajeno, los nombres y lo seleccionado', () => {
     expect(dondeEstaLaSeleccion(p, { tipo: 'formacion', id: 'av-1' }, m)).toEqual({ posicion: { x: 40, y: 40 }, radio: 0.7 });
     expect(dondeEstaLaSeleccion(p, { tipo: 'caravanaAjena', id: 'cav-1' }, m)?.posicion).toEqual({ x: 50, y: 50 });
     expect(dondeEstaLaSeleccion(p, { tipo: 'alijo', id: 'no-esta' }, m)).toBeNull();
+    // un campamento de bandidos seleccionado lleva además el alcance con que asalta caravanas (7 u)
+    const bandidos = dondeEstaLaSeleccion({ campamentosBandidos: [{ id: 'b-1', posicion: { x: 3, y: 4 } }] } as unknown as typeof p, { tipo: 'campamento', id: 'b-1' }, m);
+    expect([bandidos?.posicion, bandidos?.alcance]).toEqual([{ x: 3, y: 4 }, 7]);
   });
 });
 

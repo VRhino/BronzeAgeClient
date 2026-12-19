@@ -1,14 +1,13 @@
-// La carga del carro al salir: +10 / +50 / +100 junto a «Todo», topados a lo que hay y a lo que cabe en el carro.
+// La carga del carro al salir: flechas « ‹ › » (de 10 en 10 o todo), topadas a lo que hay y a lo que cabe en el carro.
 import { describe, expect, it } from 'vitest';
 import { htmlCargaDeSalida, topeDeCarga } from '../src/ui/cargaDeSalida';
 
 const e = (s: string): string => s;
 
 describe('botones de la carga', () => {
-  it('cada ficha lleva +10, +50, +100 y Todo', () => {
+  it('cada recurso lleva las flechas « ‹ › »', () => {
     const html = htmlCargaDeSalida({ trigo: 300 }, 'la plaza', e);
-    for (const k of [10, 50, 100]) expect(html).toContain(`data-carga-mas="${k}" data-carga-de="trigo">+${k}</button>`);
-    expect(html).toContain('data-carga-todo="trigo">Todo');
+    for (const paso of ['nada', '-10', '10', 'todo']) expect(html).toContain(`data-carga-paso="${paso}"`);
   });
   it('el tope respeta lo que hay y lo que cabe en el carro', () => {
     expect(topeDeCarga(20, 50, 300, 500, 0)).toBe(70);

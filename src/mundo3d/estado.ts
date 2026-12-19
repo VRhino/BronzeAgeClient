@@ -80,7 +80,14 @@ export interface FundacionEnVista {
   prohibidos?: { centro: Punto; radio: number }[];
 }
 /** Lo seleccionado en el mapa: un aro alrededor. */
-export interface SeleccionEnVista { posicion: Punto; radio: number }
+export interface SeleccionEnVista {
+  posicion: Punto;
+  radio: number;
+  /** Hasta dónde llega lo que hace (los bandidos, a asaltar caravanas): un segundo aro, discontinuo y rojizo. */
+  alcance?: number;
+}
+// shortcut: el radio de asalto (7 u) no llega del motor; leerlo de /v1/datos cuando el motor lo mande
+const ALCANCE_ASALTO_BANDIDOS = 7;
 /** Un nombre sobre el mundo (HTML encima del lienzo). `tenue` = lo que solo se recuerda. */
 /** Un nombre sobre el mundo. El texto va siempre en blanco; `color` (el de la Facción o el del campamento) es el filete de la izquierda. Una plaza
  * lleva además el escudo de su Facción (`sigilo`, SVG en línea) y debajo del nombre `subtexto` («Nivel n»). */
@@ -369,7 +376,10 @@ export function dondeEstaLaSeleccion(p: ProyeccionJugador, sel: { tipo: string; 
       const plaza = mundo.plazas.find((x) => x.id === sel.id);
       return plaza ? { posicion: plaza.posicion, radio: aro(radioDePlaza(plaza.nivel, plaza.muralla)) } : null;
     }
-    case 'campamento': return en(p.campamentosBandidos?.find((x) => x.id === sel.id)?.posicion, aro(radioDeBandidos()));
+    case 'campamento': {
+      const aroBandidos = en(p.campamentosBandidos?.find((x) => x.id === sel.id)?.posicion, aro(radioDeBandidos()));
+      return aroBandidos && { ...aroBandidos, alcance: ALCANCE_ASALTO_BANDIDOS };
+    }
     case 'mercenarios': return en(p.campamentosMercenarios?.find((x) => x.id === sel.id)?.posicion, aro(radioDeCampamento()));
     case 'alijo': return en(p.alijos?.find((x) => x.id === sel.id)?.posicion, aro(radioDeAlijo()));
     case 'batalla': return en(p.batallas?.find((x) => x.battleId === sel.id)?.punto, aro(radioDeBatalla()));

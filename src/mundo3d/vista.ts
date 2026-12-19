@@ -93,8 +93,7 @@ export class VistaMundo3D {
   private readonly matRuta = new THREE.LineBasicMaterial({ color: 0xf1e6c8, transparent: true, opacity: 0.85 });
   /** La ruta de la columna del jugador: punteada y más marcada que el rastro de las demás (Víctor, 2026-10-31); el aro del destino sigue entero. */
   private readonly matRutaMia = new THREE.LineDashedMaterial({ color: 0xf1e6c8, transparent: true, opacity: 0.9, dashSize: 0.35, gapSize: 0.25 });
-  /** Las rutas de las demás columnas de la Facción y de las caravanas: un rastro discontinuo, más tenue el de las caravanas (como en el 2D). */
-  private readonly matRutaFaccion = new THREE.LineDashedMaterial({ color: 0xf1e6c8, transparent: true, opacity: 0.6, dashSize: 0.6, gapSize: 0.4 });
+  /** Las rutas de las caravanas propias: un rastro discontinuo y tenue (como en el 2D). */
   private readonly matRutaCaravana = new THREE.LineDashedMaterial({ color: 0xf1e6c8, transparent: true, opacity: 0.35, dashSize: 0.6, gapSize: 0.4 });
   /** Los nombres de los nodos cercanos ya explorados, y dónde y con qué niebla se calcularon. */
   private nodos: { clave: string; lista: EtiquetaEnVista[] } = { clave: '', lista: [] };
@@ -414,7 +413,7 @@ export class VistaMundo3D {
   }
 
   /** Bajo la columna del jugador, un aro en el suelo (la mira del 2D: entre los árboles se pierde), su ruta y el aro de su destino; las demás
-   * de la Facción y las caravanas propias, su rastro discontinuo. Cada ruta se muestrea una vez y se va acortando por delante (`RutaEnSuelo`);
+   * caravanas propias, su rastro discontinuo (las columnas de los demás miembros de la Facción no llevan). Cada ruta se muestrea una vez y se va acortando por delante (`RutaEnSuelo`);
    * la mira se rehace cuando la columna avanza un poco y el aro, cuando cambia el destino. Las rutas de lo que está más allá de lo que se
    * carga no se pintan (la bruma las tapa). */
   private ponerLineas(lista: readonly ColumnaEnVista[], caravanas: readonly CaravanaEnVista[], heroe: Punto, alcance: number): void {
@@ -431,9 +430,10 @@ export class VistaMundo3D {
     };
     let mira: Punto | null = null, destino: Punto | null = null;
     for (const c of lista) {
-      if (!c.propia) continue;
-      if (c.mia) { mira = c.posicion; if (c.ruta.length >= 2) destino = c.ruta[c.ruta.length - 1]!; }
-      ruta(c.id, c.ruta, c.posicion, c.mia ? this.matRutaMia : this.matRutaFaccion);
+      if (!c.mia) continue;
+      mira = c.posicion;
+      if (c.ruta.length >= 2) destino = c.ruta[c.ruta.length - 1]!;
+      ruta(c.id, c.ruta, c.posicion, this.matRutaMia);
     }
     for (const c of caravanas) ruta(`caravana:${c.id}`, c.ruta, c.posicion, this.matRutaCaravana);
     for (const [clave, r] of this.rutas) if (!vivas.has(clave)) { r.destruir(); this.rutas.delete(clave); }
@@ -517,7 +517,6 @@ export class VistaMundo3D {
     this.destino?.geometry.dispose();
     this.matRuta.dispose();
     this.matRutaMia.dispose();
-    this.matRutaFaccion.dispose();
     this.matRutaCaravana.dispose();
     this.matMira.dispose();
     this.marcas.destruir();

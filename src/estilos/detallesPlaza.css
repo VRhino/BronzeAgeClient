@@ -1,0 +1,43 @@
+/* Detalles del cliente (19-12): Plaza. */
+
+/* 11) La sarta de población: cada cuenta es una décima parte de lo que cabe; pasado el tope, las cuentas de más van en rojo y algo separadas. */
+.asent-blason-sarta i.ll.ex { background: radial-gradient(circle at 35% 30%, #ffc2b6, #d4503f 55%, #6e1a10); }
+.asent-blason-sarta i:nth-child(11) { margin-left: 4px; }
+
+/* 15) «Rinde como N»: el botón del blasón y su explicación, una ventana algo menor encima de Subir de nivel, que queda oscurecido detrás. */
+.asent-blason-rinde { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.asent-blason-rinde b { display: inline-grid; place-items: center; width: 13px; height: 13px; margin-left: 3px; border-radius: 50%; background: #3a2a18; box-shadow: 0 0 0 1px #a9793f; color: var(--oro-claro); font: 800 9px Inter, system-ui, sans-serif; }
+.asent-blason-rinde:hover { text-decoration: underline; }
+.vn-rinde-fondo { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 16px; background: rgba(8, 5, 3, 0.72); animation: vn-rinde-entra 0.16s ease-out; }
+@keyframes vn-rinde-entra { from { opacity: 0; } }
+.vn-rinde { width: min(600px, 100%); max-height: 100%; overflow: auto; padding: 14px 18px 0; border-color: #a9793f; box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.35), 0 10px 30px #000c; }
+.vn-rinde header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; margin-bottom: 14px; border-bottom: 9px solid #2f5a52; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232f5a52'/%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E") 0 0 16 0 / 0 0 9px 0 round; }
+.vn-rinde h3 { margin: 0; font: 700 19px var(--fuente-titulo); letter-spacing: 0.03em; color: var(--oro-claro); }
+.vn-rinde-x { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #140d07; box-shadow: inset 0 0 0 1px #6b4a29; color: var(--oro-claro); cursor: pointer; }
+.vn-rinde-escala { display: flex; align-items: flex-start; justify-content: center; margin: 6px 0 14px; }
+.vn-rinde-escala > i { flex: none; width: 34px; height: 2px; margin-top: 21px; background: linear-gradient(90deg, #a9793f, #6b4a29); }
+.vn-rinde-escala > i.perdido { background: repeating-linear-gradient(90deg, #6b4a29 0 4px, transparent 4px 7px); }
+.vn-rinde-paso { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 62px; }
+.vn-rinde-paso .medallon-nivel { transform: scale(1.25); margin: 3px 0 5px; }
+.vn-rinde-paso small { min-height: 14px; font: 700 11.5px Inter, system-ui, sans-serif; color: var(--oro-claro); text-transform: uppercase; letter-spacing: 0.05em; }
+.vn-rinde-paso.perdido small { color: #f0a594; }
+.vn-rinde-porque { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 600 14px Inter, system-ui, sans-serif; color: var(--oro-claro); }
+.vn-rinde-vuelve { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; margin-bottom: 14px; border-radius: 2px; background: #140d07; box-shadow: inset 0 0 0 1px #6b4a29; }
+.vn-rinde-vuelve b { font: 700 13px var(--fuente-titulo); letter-spacing: 0.08em; text-transform: uppercase; color: var(--oro); }
+.vn-rinde-vuelve .vn-barra { width: 300px; height: auto; }
+.vn-rinde-vuelve small { color: var(--text-secondary); font-size: 12.5px; }
+.vn-rinde .vn-pie-placa { width: calc(100% + 36px); margin: 6px -18px 0; }
+
+/* 9) Mejora que aún no se puede: el bloque apagado, con lo cumplido (✓) y lo que falta (✗). */
+.ficha-mejora.apagada { opacity: 0.92; }
+.ficha-requisitos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; }
+.ficha-requisitos li.ok { color: #9fd08a; }
+.ficha-requisitos li.falta { color: #f0a594; }
+
+/* 10) Si la ficha del edificio no cabe, la columna se desplaza con una barra fina visible. */
+.asent-der { scrollbar-width: thin; scrollbar-color: var(--bronce) transparent; }
+.asent-der::-webkit-scrollbar { width: 6px; }
+.asent-der::-webkit-scrollbar-thumb { background: var(--bronce); border-radius: 3px; }
+
+/* Los efectos del blasón usan el tooltip flotante (.ta-tip): fuera el de CSS, que la columna con scroll cortaba. */
+.efecto[data-tip]::after { display: none; }

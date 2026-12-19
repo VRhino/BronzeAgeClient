@@ -1,6 +1,8 @@
 // Piezas comunes de la ventana de la plaza con «Subir de nivel», «Fundación» y «Población» (maquetas cerradas con Víctor el 2026-12-13, en estilo bronce y
 // greca): la cabecera con el escudo de la Facción y el medallón del nivel, las barras de bronce con puntas y el sello de ✓ ✗ ?. Su CSS: `estilos/ventanaNivel.css`.
+import { bloqueDeDatos } from '../apiCliente';
 import { medallonNivel } from './juegoVisual';
+import { textoEnTiempoReal } from './estadoCliente';
 
 type Escapar = (valor: string) => string;
 
@@ -34,4 +36,20 @@ export function htmlCabeceraNivel(c: CabeceraNivel, esc: Escapar): string {
 /** El pie de una placa que es el botón entero (carreta o icono entre dos filos de bronce). */
 export function htmlPieDePlaca(atributos: string, icono: string, texto: string, apagado = false): string {
   return `<button class="vn-pie-placa" type="button" ${atributos}${apagado ? ' disabled' : ''}><i></i>${icono}<span>${texto}</span><i></i></button>`;
+}
+
+/**
+ * La explicación de «rinde como N», una ventana algo más pequeña encima de Subir de nivel (que queda oscurecida detrás): los medallones del nivel de la plaza y
+ * del nivel al que rinde, por qué, y la recuperación como una barra de lo que lleva la racha de mantenimiento pagado entero.
+ */
+export function htmlExplicacionRinde(nivel: number, actual: number, racha: number, esc: Escapar): string {
+  const umbral = bloqueDeDatos<{ minutosSanosParaRecuperarNivel?: number }>('MANTENIMIENTO')?.minutosSanosParaRecuperarNivel;
+  const escala = Array.from({ length: nivel }, (_, i) => i + 1).map((n) => `${n > 1 ? `<i class="${n > actual ? 'perdido' : ''}"></i>` : ''}<span class="vn-rinde-paso ${n > actual ? 'perdido' : ''}">${medallonNivel(n, n > actual ? 'apagado' : '')}<small>${n === nivel ? 'tu plaza' : n === actual ? 'rinde como' : ''}</small></span>`).join('');
+  const recupera = umbral === undefined ? '' : `<div class="vn-rinde-vuelve"><b>Para volver a rendir como ${actual + 1}</b>${barraBronce(racha / umbral, racha > 0)}`
+    + `<small>${racha > 0 ? `${esc(textoEnTiempoReal(Math.min(racha, umbral) * 60_000))} de ${esc(textoEnTiempoReal(umbral * 60_000))} seguidos pagando el mantenimiento entero` : `Paga el mantenimiento entero ${esc(textoEnTiempoReal(umbral * 60_000))} seguidos`} · si falta algo, vuelve a cero</small></div>`;
+  return `<div class="vn-rinde-fondo" data-rinde-cerrar><section class="vn-rinde vn-placa" role="dialog" aria-label="Por qué rinde como nivel ${actual}">`
+    + `<header><h3>Rinde como nivel ${actual}</h3><button type="button" class="vn-rinde-x" data-rinde-cerrar aria-label="Cerrar">✕</button></header>`
+    + `<div class="vn-rinde-escala">${escala}</div>`
+    + `<p class="vn-rinde-porque">${htmlSello(false)}<span>No se pagó entero el mantenimiento</span></p>${recupera}`
+    + `<button type="button" class="vn-pie-placa" data-rinde-cerrar><i></i><span>Entendido</span><i></i></button></section></div>`;
 }

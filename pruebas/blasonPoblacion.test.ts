@@ -8,6 +8,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const api = await import('../src/apiCliente');
 const { htmlBlasonHud, poblacionDelBlason, htmlPieDePlaza, cablearBlasonHud } = await import('../src/ui/hudPlaza');
+const { htmlExplicacionRinde } = await import('../src/ui/ventanaNivel');
 await new Promise<void>((listo) => { if (api.bloqueDeDatos('POBLACION', listo)) listo(); });
 
 type Comida = NonNullable<Asentamiento['comida']>;
@@ -37,13 +38,26 @@ describe('la población del blasón', () => {
     expect(html).toContain('asent-blason-sello baja" title="Baja −');
   });
 
-  test('la sarta: llenas la gente, huecas el sitio, tenues lo que pasa del sitio', () => {
-    const html = blason(plaza());
-    const cuentas = html.match(/<i[^>]*><\/i>/g)!;
-    expect(cuentas).toHaveLength(20);
-    expect(cuentas.filter((c) => c.includes('"ll"')).length).toBeGreaterThan(0);
-    expect(cuentas.some((c) => c === '<i></i>')).toBe(true);
-    expect(cuentas.some((c) => c.includes('"ce"'))).toBe(true);
+  test('la sarta: diez cuentas son el tope, llenas hasta la gente; pasado el tope, cuentas rojas de más', () => {
+    const lleno = blason(plaza()).match(/<i[^>]*><\/i>/g)!;
+    expect(lleno).toHaveLength(10);
+    expect(lleno.some((c) => c === '<i></i>')).toBe(true);
+    expect(lleno.some((c) => c.includes('"ll"'))).toBe(true);
+    expect(blason(plaza())).toMatch(/title="40 de [\d.]+ que caben en las casas \(cada cuenta, [\d.]+\)"/);
+    const pasado = blason(plaza({}, { poblacion: { pesants: 300, artesanos: 100, nobleza: 0 } })).match(/<i[^>]*><\/i>/g)!;
+    expect(pasado.length).toBeGreaterThan(10);
+    expect(pasado.slice(10).every((c) => c.includes('ll ex'))).toBe(true);
+  });
+
+  test('rinde como: un botón que abre la explicación; ésta enseña los niveles y la racha', () => {
+    const b = htmlBlasonHud({ nombre: 'Tebas', faccion: 'Casa', escudo: '', nivel: 4, nivelActual: 3, renombrar: false, editando: false, residencia: null, capital: null, abierto: null, ascenso: null, poblacion: null }, e);
+    expect(b).toContain('data-rinde-como');
+    expect(b).toContain('rinde como 3');
+    const v = htmlExplicacionRinde(4, 3, 12, e);
+    expect(v).toContain('Rinde como nivel 3');
+    expect(v).toContain('tu plaza');
+    expect(v).toContain('12 min de 30 min seguidos');
+    expect(htmlExplicacionRinde(4, 3, 0, e)).toContain('Paga el mantenimiento entero 30 min seguidos');
   });
 
   test('de visita en una plaza ajena (sin población) no sale', () => {
@@ -54,7 +68,7 @@ describe('la población del blasón', () => {
   test('un clic en la línea abre la pestaña Población', () => {
     const el = { querySelector: (s: string) => (s === '[data-abrir-poblacion]' ? { addEventListener: (_: string, f: () => void) => f() } : null) } as unknown as HTMLElement;
     const poblacion = vi.fn();
-    cablearBlasonHud(el, { editar: vi.fn(), guardar: vi.fn(), cancelar: vi.fn(), residencia: vi.fn(), capital: vi.fn(), ascenso: vi.fn(), poblacion });
+    cablearBlasonHud(el, { editar: vi.fn(), guardar: vi.fn(), cancelar: vi.fn(), residencia: vi.fn(), capital: vi.fn(), ascenso: vi.fn(), rinde: vi.fn(), poblacion });
     expect(poblacion).toHaveBeenCalledOnce();
   });
 });

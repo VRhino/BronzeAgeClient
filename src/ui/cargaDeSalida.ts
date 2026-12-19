@@ -1,7 +1,7 @@
 // «Qué cargas en el carro al salir»: de tu almacén personal al salir de un campamento, del almacén de la plaza al salir de tu residencia
 // (`salirDelCampamento.carga` / `salirAlMundo.carga`, mapa recurso → cantidad). El carro de una columna nueva admite `LOGISTICA.capacidadCarroPorJugador`
 // del backend (copiado: el backend no lo publica antes de que exista la columna; si cambiara, el rechazo del backend lo dice).
-import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
+import { RECURSO_COLOR, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { ayuda } from './ayuda';
 
 export const CAPACIDAD_CARRO_SALIDA = 500;
@@ -9,56 +9,107 @@ export const CAPACIDAD_CARRO_SALIDA = 500;
 type Escapar = (valor: string) => string;
 
 /** `disponible`: recurso → lo que puedes sacar (la reserva de trigo de la plaza la comprueba el backend). `de`: de dónde sale, para la explicación.
- * `yaEnCarro`: lo que el héroe ya trae en el carro (`heroe.carro`), que sale con él y ocupa sitio. */
-export function htmlCargaDeSalida(disponible: Record<string, number>, de: string, e: Escapar, yaEnCarro: Record<string, number> = {}, valores: Record<string, number> = {}, capacidad = CAPACIDAD_CARRO_SALIDA, titulo = 'Carga del carro'): string {
-  // Lo ya elegido (`valores`) se enseña aunque el almacén se haya quedado sin ello: el motor lo comprueba al salir.
-  const filas = Object.entries({ ...Object.fromEntries(Object.keys(valores).map((r) => [r, 0])), ...disponible }).filter(([r, n]) => n >= 1 || (valores[r] ?? 0) > 0);
-  const ya = Object.entries(yaEnCarro).filter(([, n]) => n >= 1);
-  const ocupado = Math.floor(ya.reduce((a, [, n]) => a + n, 0));
-  const lleno = (n: number): string => `${Math.min(100, (n / Math.max(1, capacidad)) * 100).toFixed(1)}%`;
-  // Fichas como las de la reserva de la Tesorería, con una barra de lo que ocupa el carro (Víctor 2026-12-02: «que parezca la interfaz del juego»).
-  return `<div class="carga-carro" data-carga-ocupado="${ocupado}" data-carga-capacidad="${Math.floor(capacidad)}">
-    <div class="obra-titulo"><span class="faction-kicker">${e(titulo)}</span><span class="obra-chip" data-carga-total>${ocupado} / ${Math.floor(capacidad)}</span>${ayuda('salida:carga', `Lo que metas en el carro sale contigo, de ${e(de)}. Es lo que llevas para comer o gastar fuera, y lo que se arriesga si pierdes un combate (se pierde la mitad).`)}</div>
-    <span class="reserva-barra carga-barra"><i data-carga-barra style="width:${lleno(ocupado)}"></i></span>
-    ${ya.length > 0 ? `<div class="carga-ya"><small>Ya lleva</small>${ya.map(([r, n]) => `<span class="conv-caravana-recurso" title="${e(RECURSO_NOMBRE[r] ?? r)}">${RECURSO_ICONO[r] ?? '📦'} ${Math.floor(n)}</span>`).join('')}</div>` : ''}
+ * `yaEnCarro`: lo que el héroe ya trae en el carro (`heroe.carro`), que sale con él y ocupa sitio. `dejable`: lo que ya lleva puede bajar a la plaza (`dejarEnPlaza`). `vaciable`: en el campamento solo se puede vaciar el carro entero (`vaciarCarro`).
+ * Dos lados (almacén | carro), una fila por recurso con flechas; lo que se sube queda pendiente en un `input[data-carga]` oculto hasta salir. */
+export function htmlCargaDeSalida(disponible: Record<string, number>, de: string, e: Escapar, yaEnCarro: Record<string, number> = {}, valores: Record<string, number> = {}, capacidad = CAPACIDAD_CARRO_SALIDA, titulo = 'Carga del carro', dejable = false, vaciable = false): string {
+  // Lo ya elegido (`valores`) se enseña aunque el almacén se haya quedado sin ello: el motor lo comprueba al salir. Y lo que ya lleva, para poder devolverlo.
+  const ya = Object.fromEntries(Object.entries(yaEnCarro).filter(([, n]) => n >= 1).map(([r, n]) => [r, Math.floor(n)]));
+  const hay = (r: string): number => Math.floor(disponible[r] ?? 0);
+  const filas = [...new Set([...Object.keys(disponible), ...Object.keys(valores), ...Object.keys(ya)])].filter((r) => hay(r) >= 1 || (valores[r] ?? 0) > 0 || ya[r]);
+  const ocupado = Object.values(ya).reduce((a, n) => a + n, 0);
+  const pendiente = (r: string): number => Math.floor(valores[r] ?? 0);
+  const libre = Math.max(0, Math.floor(capacidad) - ocupado - filas.reduce((a, r) => a + pendiente(r), 0));
+  const nombre = (r: string): string => e(RECURSO_NOMBRE[r] ?? r);
+  const flecha = (paso: string, txt: string, tit: string): string => {
+    // shortcut: devolver por recurso en el campamento necesita una orden nueva del motor (solo existe `vaciarCarro`, que vacía todo), cuando exista se quita `vaciable`.
+    return `<button class="carga-todo" type="button" data-carga-paso="${paso}" title="${tit}" aria-label="${tit}">${txt}</button>`;
+  };
+  const lado = (lado: string, r: string, cuerpo: string): string => `<div class="reserva-ficha carga-lado" draggable="true" data-carga-lado="${lado}" data-carga-recurso="${e(r)}"><span class="reserva-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><span class="reserva-cuerpo">${cuerpo}</span></div>`;
+  return `<div class="carga-carro" data-carga-ocupado="${ocupado}" data-carga-capacidad="${Math.floor(capacidad)}" data-carga-dejable="${dejable ? 1 : 0}" data-carga-vaciable="${vaciable ? 1 : 0}">
+    <div class="obra-titulo"><span class="faction-kicker">${e(titulo)}</span><span class="obra-chip" data-carga-total>${ocupado + filas.reduce((a, r) => a + pendiente(r), 0)} / ${Math.floor(capacidad)}</span>${ayuda('salida:carga', `Lo que metas en el carro sale contigo, de ${e(de)}. Es lo que llevas para comer o gastar fuera, y lo que se arriesga si pierdes un combate (se pierde la mitad).`)}</div>
+    <div class="carga-tira" data-carga-tira>${filas.map((r) => `<span data-carga-seg="${e(r)}" style="--c:${RECURSO_COLOR[r] ?? '#a9793f'}" title="${nombre(r)}"></span>`).join('')}<span class="libre" data-carga-libre>${libre}</span></div>
     ${filas.length === 0
       ? `<p class="asent-lado-nota">No hay nada que cargar en ${e(de)}.</p>`
-      : `<div class="carga-rejilla">${filas.map(([r, n]) => `<div class="reserva-ficha carga-ficha${(valores[r] ?? 0) > 0 ? ' con' : ''}">
-        <span class="reserva-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span>
-        <span class="reserva-cuerpo"><b>${e(RECURSO_NOMBRE[r] ?? r)}</b><small>hay ${Math.floor(n)}</small></span>
-        <input class="form-input" type="number" min="0" max="${Math.max(Math.floor(n), Math.floor(valores[r] ?? 0))}" value="${Math.floor(valores[r] ?? 0)}" data-carga="${e(r)}" aria-label="${e(RECURSO_NOMBRE[r] ?? r)} al carro" />
-        ${[10, 50, 100].map((k) => `<button class="carga-todo" type="button" data-carga-mas="${k}" data-carga-de="${e(r)}">+${k}</button>`).join('')}
-        <button class="carga-todo" type="button" data-carga-todo="${e(r)}">Todo</button>
-      </div>`).join('')}</div>`}
+      : `<div class="carga-doble"><span class="carga-colcab">${e(de.replace(/^el /, '').replace(/^./, (c) => c.toUpperCase()))}</span><span></span><span class="carga-colcab">${titulo === 'Carga del carro' ? 'Tu carro' : 'Lo que lleva'}</span>
+        ${filas.map((r) => `<div class="carga-fila" data-carga-fila="${e(r)}" data-hay="${hay(r)}" data-ya="${ya[r] ?? 0}">
+          ${lado('almacen', r, `<b>${nombre(r)}</b><small data-carga-hay>hay ${Math.max(0, hay(r) - pendiente(r))}</small>`)}
+          <span class="carga-flechas">${flecha('nada', '«', 'Devolver todo')}${flecha('-10', '‹', 'Devolver 10')}${flecha('10', '›', 'Cargar 10')}${flecha('todo', '»', 'Cargar todo lo que quepa')}</span>
+          ${lado('carro', r, `<b data-carga-cant>${(ya[r] ?? 0) + pendiente(r)}</b><small>${nombre(r)}</small>`)}
+          <input type="hidden" min="0" max="${Math.max(hay(r), pendiente(r))}" value="${pendiente(r)}" data-carga="${e(r)}" />
+        </div>`).join('')}</div>
+      ${vaciable && Object.keys(ya).length > 0 ? '<button class="btn-secondary carga-vaciar" type="button" data-carga-vaciar title="En el campamento solo se vacía el carro entero">↩ Vaciar el carro en tu almacén</button>' : ''}
+      <p class="asent-lado-nota">Arrastra una ficha al otro lado o usa las flechas (‹ › de 10 en 10, « » todo lo que se pueda).</p>`}
   </div>`;
 }
+
+/** Paso de una flecha: «todo» y «nada» son infinitos. */
+const paso = (v: string): number => (v === 'todo' ? Infinity : v === 'nada' ? -Infinity : Number(v));
 
 /** Lo que queda en una ficha al sumarle `suma` (`Infinity` es «Todo»): topado a lo que hay (`max`) y a lo que cabe en el carro con lo demás (`otros`). */
 export const topeDeCarga = (actual: number, suma: number, max: number, capacidad: number, otros: number): number =>
   Math.max(0, Math.min(actual + suma, max, capacidad - otros));
 
-/** Cablea el total en vivo y los botones +10/+50/+100 y «Todo» (limitados a lo que cabe en el carro); `leerCarga` devuelve el mapa a enviar. */
-export function cablearCargaDeSalida(raiz: HTMLElement): void {
-  const entradas = Array.from(raiz.querySelectorAll<HTMLInputElement>('input[data-carga]'));
+/** Cablea las flechas y el arrastre (limitados a lo que hay y a lo que cabe en el carro) y mantiene al día los dos lados, el total y la tira; `leerCarga` devuelve el mapa a enviar.
+ * `vaciar`: el botón del campamento, que manda el carro entero al almacén personal al momento. `dejar`: lo que hace bajar a la plaza lo que el carro ya lleva (se manda al momento, no al salir); lo pendiente de subir se quita sin más. */
+export function cablearCargaDeSalida(raiz: HTMLElement, dejar?: (recurso: string, cantidad: number) => void | Promise<void>, vaciar?: () => void | Promise<void>): void {
+  const filas = Array.from(raiz.querySelectorAll<HTMLElement>('[data-carga-fila]'));
   const total = raiz.querySelector<HTMLElement>('[data-carga-total]');
   const ocupado = Number(raiz.querySelector<HTMLElement>('[data-carga-ocupado]')?.dataset.cargaOcupado ?? 0);
   const capacidad = Number(raiz.querySelector<HTMLElement>('[data-carga-capacidad]')?.dataset.cargaCapacidad ?? CAPACIDAD_CARRO_SALIDA);
-  const barra = raiz.querySelector<HTMLElement>('[data-carga-barra]');
+  const dejable = !!dejar && raiz.querySelector<HTMLElement>('[data-carga-dejable]')?.dataset.cargaDejable === '1';
+  const vaciable = raiz.querySelector<HTMLElement>('[data-carga-vaciable]')?.dataset.cargaVaciable === '1';
+  const entrada = (f: HTMLElement): HTMLInputElement => f.querySelector<HTMLInputElement>('input[data-carga]')!;
+  const pendiente = (f: HTMLElement): number => Number(entrada(f).value) || 0;
   const actualizar = (): void => {
-    const suma = ocupado + entradas.reduce((a, i) => a + (Number(i.value) || 0), 0);
+    const suma = ocupado + filas.reduce((a, f) => a + pendiente(f), 0);
+    const libre = Math.max(0, capacidad - suma);
     if (total) { total.textContent = `${suma} / ${capacidad}`; total.classList.toggle('excedido', suma > capacidad); }
-    if (barra) { barra.style.width = `${Math.min(100, (suma / Math.max(1, capacidad)) * 100).toFixed(1)}%`; barra.classList.toggle('excedido', suma > capacidad); }
-    entradas.forEach((i) => i.closest('.carga-ficha')?.classList.toggle('con', (Number(i.value) || 0) > 0));
+    filas.forEach((f) => {
+      const pend = pendiente(f), ya = Number(f.dataset.ya), enAlmacen = Number(f.dataset.hay) - pend;
+      f.querySelector('[data-carga-hay]')!.textContent = `hay ${Math.max(0, enAlmacen)}`;
+      f.querySelector('[data-carga-cant]')!.textContent = String(ya + pend);
+      f.querySelector('[data-carga-lado="carro"]')?.classList.toggle('con', ya + pend > 0);
+      const sube = enAlmacen < 1 || libre < 1, baja = pend < 1 && !(dejable && ya >= 1);
+      f.querySelectorAll<HTMLButtonElement>('[data-carga-paso]').forEach((b) => { b.disabled = paso(b.dataset.cargaPaso!) > 0 ? sube : baja; if (vaciable && paso(b.dataset.cargaPaso!) < 0) b.title = b.disabled ? 'En el campamento solo se vacía el carro entero' : b.getAttribute('aria-label')!; });
+      const seg = raiz.querySelector<HTMLElement>(`[data-carga-seg="${CSS.escape(f.dataset.cargaFila!)}"]`);
+      if (seg) { seg.hidden = ya + pend < 1; seg.style.flex = String(ya + pend); seg.textContent = ya + pend >= 40 ? (f.querySelector('.reserva-icono')?.textContent ?? '') : ''; }
+    });
+    const hueco = raiz.querySelector<HTMLElement>('[data-carga-libre]');
+    if (hueco) { hueco.style.flex = String(libre); hueco.textContent = libre > 60 ? `Caben ${libre}` : ''; hueco.hidden = libre < 1; }
   };
-  entradas.forEach((i) => i.addEventListener('input', actualizar));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-carga-todo], [data-carga-mas]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const entrada = entradas.find((i) => i.dataset.carga === (b.dataset.cargaTodo ?? b.dataset.cargaDe))!;
-      const otros = ocupado + entradas.reduce((a, i) => a + (i === entrada ? 0 : Number(i.value) || 0), 0);
-      entrada.value = String(topeDeCarga(Number(entrada.value) || 0, b.dataset.cargaMas ? Number(b.dataset.cargaMas) : Infinity, Number(entrada.max), capacidad, otros));
-      actualizar();
-    })
-  );
+  const subir = (f: HTMLElement, k: number): void => {
+    const otros = ocupado + filas.reduce((a, x) => a + (x === f ? 0 : pendiente(x)), 0);
+    fijar(f, topeDeCarga(pendiente(f), k, Number(entrada(f).max), capacidad, otros));
+  };
+  const bajar = (f: HTMLElement, k: number): void => {
+    const quita = Math.min(k, pendiente(f));
+    fijar(f, pendiente(f) - quita);
+    const resto = Math.min(k - quita, Number(f.dataset.ya));
+    if (dejable && resto >= 1) { raiz.querySelectorAll<HTMLButtonElement>('[data-carga-paso]').forEach((b) => { b.disabled = true; }); void Promise.resolve(dejar!(f.dataset.cargaFila!, resto)).finally(actualizar); }
+  };
+  const fijar = (f: HTMLElement, n: number): void => {
+    if (n === pendiente(f)) return;
+    entrada(f).value = String(n);
+    entrada(f).dispatchEvent(new Event('change'));
+    actualizar();
+  };
+  const mover = (f: HTMLElement, k: number): void => (k > 0 ? subir(f, k) : bajar(f, -k));
+  filas.forEach((f) => {
+    f.querySelectorAll<HTMLButtonElement>('[data-carga-paso]').forEach((b) => b.addEventListener('click', () => mover(f, paso(b.dataset.cargaPaso!))));
+    f.querySelectorAll<HTMLElement>('[data-carga-lado]').forEach((l) => l.addEventListener('dragstart', (ev) => ev.dataTransfer?.setData('text/plain', `${f.dataset.cargaFila}|${l.dataset.cargaLado}`)));
+  });
+  raiz.querySelector<HTMLElement>('.carga-doble')?.addEventListener('dragover', (ev) => ev.preventDefault());
+  raiz.querySelector<HTMLElement>('.carga-doble')?.addEventListener('drop', (ev) => {
+    const [r, desde] = (ev.dataTransfer?.getData('text/plain') ?? '').split('|');
+    const hacia = (ev.target as HTMLElement).closest<HTMLElement>('[data-carga-lado]')?.dataset.cargaLado;
+    const f = filas.find((x) => x.dataset.cargaFila === r);
+    if (f && hacia && hacia !== desde) { ev.preventDefault(); mover(f, hacia === 'carro' ? Infinity : -Infinity); }
+  });
+  raiz.querySelector<HTMLButtonElement>('[data-carga-vaciar]')?.addEventListener('click', (ev) => {
+    const b = ev.currentTarget as HTMLButtonElement;
+    b.disabled = true;
+    void Promise.resolve(vaciar?.()).finally(() => { b.disabled = false; actualizar(); });
+  });
   actualizar();
 }
 

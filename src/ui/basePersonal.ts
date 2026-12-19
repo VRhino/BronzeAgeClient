@@ -21,8 +21,9 @@ import { htmlEleccion } from './eleccion';
 import type { InformeDeCombate } from './informeCombate';
 import { htmlFlechasDeOrden, tropaConColor } from './tropaConColor';
 import { chipsDeCoste } from './juegoVisual';
+import { cupoDeBandidos } from './cupoBandidos';
 import { chipLiderazgo } from './liderazgo';
-import { estadoCliente } from './estadoCliente';
+import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { type Ejecutar } from './panelCarro';
 import { cablearAlmacenes, htmlAlmacenes, sitioPersonal } from './almacenPuerta';
 import { cablearHeroe, dentroDeSuResidencia, dondeEsta, editandoLoadout, htmlFichaHeroe, htmlLoadouts, minutosHerido, soltarBorrador, type Aplicar } from './panelHeroe';
@@ -324,7 +325,7 @@ function htmlHistorial(p: ProyeccionJugador, e: Escapar): string {
   const batallas = historialDeAvisos().map((x, i) => ({ x, i })).filter(({ x }) => x.informe);
   return `<div class="obra-titulo"><span class="faction-kicker">Hazañas</span></div>
     <div class="faction-stats base-hazanas">
-      <div><span>Campamentos de bandidos destruidos</span><strong>${bandidos.length}</strong>${ultimo ? `<small>el último hace ${hace(p.instante - ultimo)}</small>` : ''}</div>
+      <div><span>Campamentos de bandidos destruidos</span><strong>${bandidos.length}</strong>${ultimo ? `<small>el último hace ${hace(p.instante - ultimo)}</small>` : ''}${((c) => `<small>hoy ${c.usadas} de ${c.completas} con botín entero${c.usadas >= c.completas && c.liberaEnMin !== null ? `, vuelve en ${textoEnTiempoReal(c.liberaEnMin * 60_000)}` : ''}</small>`)(cupoDeBandidos(bandidos, p.instante))}</div>
       <div><span>Alijos abiertos</span><strong>${(h.alijosAbiertos ?? []).length}</strong></div>
       <div><span>Batallas de esta sesión</span><strong>${batallas.length}</strong></div>
     </div>

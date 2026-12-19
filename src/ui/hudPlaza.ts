@@ -12,7 +12,7 @@ import { ahora, barraAvance, cuentaAtras, medallonNivel, miles, tonoDe } from '.
 import { avanceDeObra, colaDeObras } from './panelObras';
 import { poblacionDePlaza } from './panelCentro';
 import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimientoPoblacion';
-import { atributoTip } from './tipFicha';
+import { atributoTip, registrarTip } from './tipFicha';
 import { fijarPlazaDelTip } from './tipsPlaza';
 import { lineaDeNutricion } from './consumoPausado';
 import { CANDADO, COLOR_ESTADO, ICONO_ESTADO, NOMBRE_ESTADO, coberturaDeMortalidad, htmlPiezaNutricion, lineasDeEstado } from './raciones';
@@ -309,6 +309,7 @@ export function recortarEfectos(el: HTMLElement): void {
   if (cabe()) return;
   const mas = document.createElement('span');
   mas.className = 'asent-recurso efecto efecto-mas';
+  mas.dataset.tip = 'efecto:';
   fila.append(mas);
   const ocultos: HTMLElement[] = [];
   for (let i = todos.length - 1; i >= 0 && (ocultos.length === 0 || !cabe()); i--) {
@@ -320,9 +321,13 @@ export function recortarEfectos(el: HTMLElement): void {
   mas.dataset.detalle = ocultos.map((x) => x.dataset.nombre).join('\n');
 }
 
+/** El letrero de un efecto (y del «+N»), flotando en <body> como los demás tooltips con ficha: el de CSS se cortaba en la columna del blasón, que hace scroll. */
+const escaparTip = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+registrarTip('efecto', (_x, el) => `<div class="ta-tip-cab"><div><h3>${escaparTip(el.dataset.nombre ?? '')}</h3></div></div>${(el.dataset.detalle ?? '').split('\n').filter(Boolean).map((l) => `<p>${escaparTip(l)}</p>`).join('')}`);
+
 /** Los iconos de los efectos, sin placa: van en la barra y, en el móvil, en el blasón. */
 export function htmlEfectosIconos(a: Asentamiento, esc: Escapar): string {
-  return efectosDePlaza(a).map((e) => `<span class="asent-recurso efecto" data-nombre="${esc(e.nombre)}" data-detalle="${e.detalle.map(esc).join('&#10;')}">`
+  return efectosDePlaza(a).map((e) => `<span class="asent-recurso efecto" data-tip="efecto:" data-nombre="${esc(e.nombre)}" data-detalle="${e.detalle.map(esc).join('&#10;')}">`
     + `<span class="efecto-icono" aria-hidden="true">${e.icono}</span><i class="efecto-punto ${e.bueno ? 'bueno' : 'malo'}" aria-label="${e.bueno ? 'a favor' : 'en contra'}"></i></span>`).join('');
 }
 
@@ -401,29 +406,29 @@ const SELLO_POBLACION: Record<PoblacionBlason['tendencia'], string> = {
   baja: '<svg viewBox="0 0 14 12" width="12" height="11" aria-hidden="true"><path d="M7 11 L13 1 H1 Z" fill="#e2675a" stroke="#3a0c08" stroke-width="1"/></svg>',
 };
 
-/** La sarta de cuentas: llenas, la gente; huecas, el sitio libre en las casas; más tenues, lo que queda pasado el sitio. */
-const CUENTAS = 20;
+/** La sarta de cuentas: cada una vale una décima parte de lo que cabe en las casas (diez cuentas, el tope); llenas, la gente; pasado el tope, más cuentas en rojo (hasta 5 de más). */
+const CUENTAS = 10;
 function htmlSarta(total: number, caben: number): string {
-  // cada cuenta vale lo mismo, redondeado a 50 para que la sarta no baile de un repintado a otro
-  const valor = Math.max(50, Math.ceil(caben * 1.15 / CUENTAS / 50) * 50);
-  return Array.from({ length: CUENTAS }, (_, i) => {
-    const hasta = (i + 1) * valor;
-    return `<i${hasta <= total + valor / 2 ? ' class="ll"' : hasta > caben ? ' class="ce"' : ''}></i>`;
-  }).join('');
+  const llenas = Math.min(CUENTAS + 5, Math.round(total / (caben / CUENTAS)));
+  return Array.from({ length: Math.max(CUENTAS, llenas) }, (_, i) => `<i${i < llenas ? ` class="ll${i >= CUENTAS ? ' ex' : ''}"` : ''}></i>`).join('');
 }
 
 /** La línea de población del blasón: la figura, las almas, el sello de lo que pasa y la sarta. Un botón: abre la pestaña Población. */
 function htmlPoblacionBlason(p: PoblacionBlason, esc: Escapar): string {
-  const sarta = p.caben === null ? '' : `<span class="asent-blason-sarta" title="${esc(`${miles(p.total)} de ${miles(p.caben)} que caben en las casas`)}">${htmlSarta(p.total, p.caben)}</span>`;
+  const sarta = p.caben === null || p.caben <= 0 ? '' : `<span class="asent-blason-sarta" title="${esc(`${miles(p.total)} de ${miles(p.caben)} que caben en las casas (cada cuenta, ${miles(Math.round(p.caben / CUENTAS))})`)}">${htmlSarta(p.total, p.caben)}</span>`;
   return `<button type="button" class="asent-blason-pob" data-abrir-poblacion title="Población: abrir el detalle" aria-label="${esc(`Población: ${miles(p.total)} ${p.total === 1 ? 'alma' : 'almas'}. ${p.sello}`)}">`
     + `<span class="asent-blason-pob-fila">${FIGURA_PSI}<b>${miles(p.total)}</b><small>${p.total === 1 ? 'alma' : 'almas'}</small>`
     + `<span class="asent-blason-sello ${p.tendencia}" title="${esc(p.sello)}">${SELLO_POBLACION[p.tendencia]}</span></span>${sarta}</button>`;
 }
 
+/** «Rinde como N» (la plaza no pagó el mantenimiento y funciona como una de menos nivel): un botón que abre la explicación en la ventana de Subir de nivel. */
+function htmlRindeComo(actual: number): string {
+  return `<small class="asent-blason-opera"><button type="button" class="asent-blason-rinde" data-rinde-como title="Por el mantenimiento, funciona como una plaza de nivel ${actual}: pulsa para ver por qué">rinde como ${actual} <b aria-hidden="true">?</b></button></small>`;
+}
+
 /** El blasón: escudo con el medallón del nivel, el nombre (con su lápiz, o el campo para cambiarlo), la Facción, la población y, a la derecha, casa y corona. */
 export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
-  const opera = b.nivelActual !== undefined && b.nivelActual !== b.nivel
-    ? `<small class="asent-blason-opera" title="Por el mantenimiento, funciona como una plaza de nivel ${b.nivelActual}">rinde como ${b.nivelActual}</small>` : '';
+  const opera = b.nivelActual !== undefined && b.nivelActual !== b.nivel ? htmlRindeComo(b.nivelActual) : '';
   const nombre = b.editando && b.renombrar
     ? `<span class="asent-blason-renombrar"><input class="form-input" type="text" maxlength="32" data-campo="nombre-plaza" value="${esc(b.nombre)}" aria-label="Nombre de la ciudad" />
         <button type="button" class="asent-blason-ok" data-guardar-nombre title="Guardar el nombre (Intro)" aria-label="Guardar el nombre">✓</button><button type="button" data-cancelar-nombre title="Cancelar (Esc)" aria-label="Cancelar">✕</button></span>`
@@ -442,7 +447,7 @@ export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
 }
 
 /** Qué hace cada cosa del blasón. */
-export interface AccionesBlason { editar: () => void; guardar: (nombre: string) => void; cancelar: () => void; residencia: () => void; capital: () => void; ascenso: () => void; poblacion: () => void }
+export interface AccionesBlason { editar: () => void; guardar: (nombre: string) => void; cancelar: () => void; residencia: () => void; capital: () => void; ascenso: () => void; rinde: () => void; poblacion: () => void }
 
 export function cablearBlasonHud(el: HTMLElement, x: AccionesBlason): void {
   const campo = el.querySelector<HTMLInputElement>('[data-campo="nombre-plaza"]');
@@ -456,6 +461,7 @@ export function cablearBlasonHud(el: HTMLElement, x: AccionesBlason): void {
   el.querySelector('[data-residencia]')?.addEventListener('click', x.residencia);
   el.querySelector('[data-capital]')?.addEventListener('click', x.capital);
   el.querySelector('[data-ascenso]')?.addEventListener('click', x.ascenso);
+  el.querySelector('[data-rinde-como]')?.addEventListener('click', x.rinde);
   el.querySelector('[data-abrir-poblacion]')?.addEventListener('click', x.poblacion);
 }
 

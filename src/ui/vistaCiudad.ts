@@ -3,7 +3,7 @@
 // receta que trabaja, las demás en cartas y el cambio de receta (`elegirReceta`) para el Gobernador y el Maestro de Obras.
 // Qué se puede hacer con UN edificio, según el backend (Doc 4 y comandos): mejorarlo (activo, Gobernador/Maestro de Obras) y quitarlo de la cola
 // (en cola). NO hay pausa ni prioridad por edificio (la pausa existe por RECETA y la prioridad la fija el motor): no se inventan.
-import type { ProyeccionJugador, RecetaDeEdificio } from '../apiCliente';
+import type { NivelDeEdificio, ProyeccionJugador, RecetaDeEdificio } from '../apiCliente';
 import { bloqueDeDatos, catalogoDeTecnologia, nivelesDeEdificio } from '../apiCliente';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, RECURSOS_RAROS } from '../paletas';
 import { ayuda } from './ayuda';
@@ -101,11 +101,16 @@ const chipDeReceta = (a: Asentamiento, r: string, n: number, e: Escapar): string
   return `<span class="vn-ficha taller-insumo${raro ? ' raro' : ''}${(a.almacen?.[r]?.cantidad ?? 0) < n ? ' falta' : ''}" title="${e(`${RECURSO_NOMBRE[r] ?? r}${raro ? ' · materia rara' : ''}`)}">${RECURSO_ICONO[r] ?? '📦'} ${cantidadDeReceta(n)} <small>${e((RECURSO_NOMBRE[r] ?? r).toLowerCase())}</small></span>`;
 };
 
+/** La cabecera de una receta: su producto, su nombre y lo que hace por minuto. */
+const cabeceraDeReceta = (r: RecetaDeEdificio, e: Escapar, grande = false): string => `<span class="taller-receta-cab"><span class="taller-receta-ico${grande ? ' grande' : ''}">${RECURSO_ICONO[r.produce] ?? '📦'}</span><b>${e(RECURSO_NOMBRE[r.produce] ?? r.produce)}</b><small>${cantidadDeReceta(r.produccionBase)}/min</small></span>`;
+const insumosDeReceta = (a: Asentamiento, r: RecetaDeEdificio, e: Escapar): string => Object.entries(r.consumePorUnidad).map(([i, n]) => chipDeReceta(a, i, n, e)).join('');
+
 /** La ficha de un taller con varias recetas (bodega, prensa, armería, fundición, curtiduría, gran fundición): lo que hace ahora, con lo que
  * produce y lo que gasta por unidad, y las demás en cartas (lo que produce y lo que consume). Con cargo, la carta cambia de receta (`elegirReceta`,
  * con el recurso que produce); las que no caben por el tope de la plaza o piden un edificio salen apagadas. Las que la tecnología aún no abre
- * (`adoptadas`; `null` si no se sabe) no salen: una línea dice cuántas quedan ocultas. Vacío en los demás edificios. */
-export function htmlRecetaUnica(a: Asentamiento, edificio: Edificio, cargo: Cargo, e: Escapar, adoptadas: string[] | null = null): string {
+ * (`adoptadas`; `null` si no se sabe) no salen: una línea dice cuántas quedan ocultas. Con `soloActiva` (la ficha pequeña), solo la que hace ahora y, con cargo,
+ * el botón «Cambiar» que abre el detalle. Vacío en los demás edificios. */
+export function htmlRecetaUnica(a: Asentamiento, edificio: Edificio, cargo: Cargo, e: Escapar, adoptadas: string[] | null = null, soloActiva = false): string {
   if (!esDeUnaReceta(edificio.tipo)) return '';
   const activa = recetaActiva(edificio);
   const recetas = nivelesDeEdificio(edificio.tipo)?.[String(edificio.nivelInterno ?? 1)]?.recetas ?? [];
@@ -130,8 +135,8 @@ export function htmlRecetaUnica(a: Asentamiento, edificio: Edificio, cargo: Carg
   const elegibles = new Set(cargo ? recetasElegibles(a, edificio) : []);
   const pideEdificio = (r: RecetaDeEdificio): string => r.requiereEdificio && !(a.edificios ?? []).some((x) => x.tipo === r.requiereEdificio!.tipo && x.estado === 'activo' && (x.nivelInterno ?? 1) >= r.requiereEdificio!.nivel)
     ? `Pide ${nombreDe(r.requiereEdificio.tipo)} N${r.requiereEdificio.nivel}` : '';
-  const cabecera = (r: RecetaDeEdificio, grande = false): string => `<span class="taller-receta-cab"><span class="taller-receta-ico${grande ? ' grande' : ''}">${RECURSO_ICONO[r.produce] ?? '📦'}</span><b>${e(RECURSO_NOMBRE[r.produce] ?? r.produce)}</b><small>${cantidadDeReceta(r.produccionBase)}/min</small></span>`;
-  const insumos = (r: RecetaDeEdificio): string => Object.entries(r.consumePorUnidad).map(([i, n]) => chipDeReceta(a, i, n, e)).join('');
+  const cabecera = (r: RecetaDeEdificio, grande = false): string => cabeceraDeReceta(r, e, grande);
+  const insumos = (r: RecetaDeEdificio): string => insumosDeReceta(a, r, e);
   const carta = (r: RecetaDeEdificio): string => {
     const bloqueo = pideEdificio(r);
     const sePuede = elegibles.has(r.produce) && !bloqueo;
@@ -146,6 +151,12 @@ export function htmlRecetaUnica(a: Asentamiento, edificio: Edificio, cargo: Carg
     ? `<p class="asent-lado-nota">Todas las ${plural} de la plaza ${edificio.tipo === 'bodega' ? 'hacen la misma bebida' : 'sacan el aceite de la misma fuente'}: una ${tipo} solo cambia de receta si es la única${edificio.tipo === 'bodega' ? ', o con la plaza en el nivel 5' : ''}.</p>`
     : !cargo ? '<p class="asent-lado-nota">Lo que hace cada taller lo eligen el Gobernador y el Maestro de Obras.</p>' : '';
   const tecnologias = [...new Set(ocultas.map((r) => nombreDeTecnologia(catalogoDeTecnologia(), r.requiereTecnologia!)))].join(', ');
+  if (soloActiva) {
+    return `<div class="ficha-receta"><span class="faction-kicker">Hace ahora</span>
+      <div class="taller-receta activa">${cabecera(deActiva, true)}<span class="taller-receta-insumos">${insumos(deActiva)}<small class="taller-por">por unidad</small></span>${estado}</div>
+      ${cargo && recetas.length > 1 ? '<button class="btn-secondary ficha-cambiar" type="button" data-ficha-detalle>⇄ Cambiar receta</button>' : ''}
+    </div>`;
+  }
   return `<div class="ficha-mejora ficha-receta">
       <span class="faction-kicker">Hace ahora${ayuda(`plaza:receta-${edificio.tipo}`, regla)}</span>
       <div class="taller-receta activa">${cabecera(deActiva, true)}<span class="taller-receta-insumos">${insumos(deActiva)}<small class="taller-por">por unidad</small></span>${estado}</div>
@@ -171,46 +182,64 @@ export function htmlTooltipEdificio(p: ProyeccionJugador, edificio: Edificio, e:
   return `<strong>${e(nombreDe(edificio.tipo))}</strong><span>Nivel ${edificio.nivelInterno ?? 1} · ${estado}</span>${receta}${notas ? `<span>${e(notas)}</span>` : ''}${prod}${consumo}`;
 }
 
-function htmlFicha(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e: Escapar): string {
-  const nivel = edificio.nivelInterno ?? 1;
-  const cargo = cargoDe(a, p.heroeId);
-  const niveles = nivelesDeEdificio(edificio.tipo);
-  const estado = edificio.estado === 'activo' ? 'Activo' : edificio.estado === 'en_construccion' ? 'En construcción' : 'En cola';
-  const notas = [edificio.danado ? 'dañado (reconstrucción)' : null, edificio.pausadoPorAlmacenLleno ? 'parado — almacén lleno' : null].filter(Boolean);
+/** Lo que pide el nivel siguiente de un edificio y si ya se cumple: nivel de plaza, edificio y su nivel, y tecnología (sin saber las adoptadas, se da por cumplida). */
+function requisitosDeMejora(p: ProyeccionJugador, a: Asentamiento, siguiente: NivelDeEdificio): { ok: boolean; texto: string }[] {
+  const adoptadas = adoptadasDe(p);
+  const pide = siguiente.requiereEdificio;
+  const nivelPide = siguiente.requiereEdificioNivel ?? 1;
+  return [
+    ...(siguiente.requisitoNivelAsentamiento ? [{ ok: (a.nivelActual ?? a.nivel) >= siguiente.requisitoNivelAsentamiento, texto: `Plaza de nivel ${siguiente.requisitoNivelAsentamiento}` }] : []),
+    ...(pide ? [{ ok: (a.edificios ?? []).some((x) => x.tipo === pide && x.estado === 'activo' && (x.nivelInterno ?? 1) >= nivelPide), texto: `${nombreDe(pide)} de nivel ${nivelPide}` }] : []),
+    ...(siguiente.requiereTecnologia ? [{ ok: !adoptadas || adoptadas.includes(siguiente.requiereTecnologia), texto: `Tecnología: ${nombreDeTecnologia(catalogoDeTecnologia(), siguiente.requiereTecnologia)}` }] : []),
+  ];
+}
+
+const estadoDe = (edificio: Edificio): string => (edificio.estado === 'activo' ? 'Activo' : edificio.estado === 'en_construccion' ? 'En construcción' : 'En cola');
+
+/** La producción por minuto de ese edificio, en una lista. */
+function htmlProduccionDe(p: ProyeccionJugador, edificio: Edificio, e: Escapar): string {
   const prod = produccionDe(p, edificio)
     .map((x) => `<li>${RECURSO_ICONO[x.recurso] ?? '📦'} ${e(RECURSO_NOMBRE[x.recurso] ?? x.recurso)} · ${x.activos > 1 ? '≈ ' : ''}${fmt(x.porMinuto)}/min</li>`)
     .join('');
-  // la bodega y la prensa enseñan su receta en su bloque (`htmlRecetaUnica`), no la lista entera
-  const recetas = (esDeUnaReceta(edificio.tipo) ? [] : niveles?.[String(nivel)]?.recetas ?? [])
-    .map((r) => `<li>${e(RECURSO_NOMBRE[r.produce] ?? r.produce)}: ${costeTexto(r.consumePorUnidad, e) || 'sin insumos'} por unidad</li>`)
-    .join('');
+  return prod ? `<span class="faction-kicker">Producción</span><ul class="asent-ficha-lista">${prod}</ul>` : '';
+}
 
-  // La obra en marcha (construcción o mejora): su barra de avance y lo que le queda (Víctor, 2026-11-03).
+/** La obra en marcha (construcción o mejora): su barra de avance y lo que le queda (Víctor, 2026-11-03). */
+function htmlObraDe(a: Asentamiento, edificio: Edificio): string {
   const fin = edificio.mejora?.completaEn ?? (edificio.estado === 'en_construccion' ? edificio.completaEn : undefined);
-  const obra = typeof fin === 'number'
+  return typeof fin === 'number'
     ? `<div class="ficha-obra"><span class="ficha-obra-linea"><strong>${edificio.mejora ? `Mejorándose a N${edificio.mejora.nivelObjetivo}` : 'En construcción'}</strong><b>quedan ${cuentaAtras(fin)}</b></span>${barraAvance(avanceDeObra(a, edificio))}</div>`
     : '';
+}
 
-  // Mejorar va en la ficha (antes, en la lista de Construcción): la misma orden, `mejorarEdificioAhora`, con su coste del catálogo en fichas (en
-  // rojo lo que falta). Solo con cargo, y solo si el cliente no sabe ya que no se puede (nivel de plaza, edificio o tecnología que pide): «si no lo
-  // puedo hacer, para qué lo muestro» (Víctor, 2026-11-03). Lo demás lo valida el servidor y su rechazo sale flotando.
+const notasDe = (edificio: Edificio): string[] => [edificio.danado ? 'dañado (reconstrucción)' : null, edificio.pausadoPorAlmacenLleno ? 'parado — almacén lleno' : null].filter((x): x is string => Boolean(x));
+
+/** Lo que se puede ordenar sobre el edificio desde su ficha: mejorarlo (requisitos, coste y botón), quitarlo de la cola, cancelar su obra y el buey del molino. */
+function htmlOrdenesDeEdificio(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e: Escapar): string {
+  const nivel = edificio.nivelInterno ?? 1;
+  const cargo = cargoDe(a, p.heroeId);
+  const niveles = nivelesDeEdificio(edificio.tipo);
+  // Mejorar va en la ficha del edificio (Víctor, 2026-12-19; antes en la lista de Construcción): la misma orden, `mejorarEdificioAhora`, con su coste del catálogo en fichas (en
+  // rojo lo que falta). El botón, solo con cargo y si el cliente no sabe ya que no se puede; si no se puede (nivel de plaza, edificio o tecnología que
+  // pide), se enseña apagado con lo que falta. Lo demás lo valida el servidor y su rechazo sale flotando.
   let acciones = '';
-  if (cargo && edificio.tipo !== 'centroUrbano' && seOfreceMejorar(a, edificio)) {
-    const siguiente = niveles?.[String(nivel + 1)];
-    const plazaNivel = a.nivelActual ?? a.nivel;
-    const adoptadas = adoptadasDe(p);
-    const pideEdificio = siguiente?.requiereEdificio;
-    const sePuede = siguiente
-      && plazaNivel >= (siguiente.requisitoNivelAsentamiento ?? 0)
-      && (!pideEdificio || (a.edificios ?? []).some((x) => x.tipo === pideEdificio && x.estado === 'activo' && (x.nivelInterno ?? 1) >= (siguiente.requiereEdificioNivel ?? 1)))
-      && (!siguiente.requiereTecnologia || !adoptadas || adoptadas.includes(siguiente.requiereTecnologia));
-    if (siguiente && sePuede) {
+  const siguiente = niveles?.[String(nivel + 1)];
+  const ofrece = edificio.tipo !== 'centroUrbano' && seOfreceMejorar(a, edificio);
+  const requisitos = ofrece && siguiente ? requisitosDeMejora(p, a, siguiente) : [];
+  if (siguiente && requisitos.some((r) => !r.ok)) {
+    // Lo ve también quien no tiene cargo: qué le falta a este edificio para subir, sin botón.
+    acciones = `<div class="ficha-mejora apagada">
+        <span class="faction-kicker">Mejorar a N${nivel + 1}</span>
+        <ul class="ficha-requisitos">${requisitos.map((r) => `<li class="${r.ok ? 'ok' : 'falta'}">${r.ok ? '✓' : '✗'} ${e(r.texto)}</li>`).join('')}</ul>
+      </div>`;
+  } else if (cargo && ofrece) {
+    if (siguiente) {
       const coste = siguiente.costoMejora ?? {};
       const caro = Object.entries(coste).some(([r, n]) => (a.almacen?.[r]?.cantidad ?? 0) < n);
       acciones = `<div class="ficha-mejora${caro ? ' caro' : ''}">
           <span class="faction-kicker">Mejorar a N${nivel + 1}</span>
           <div class="ficha-mejora-coste">${Object.keys(coste).length ? chipsDeCoste(a, coste, e) : '<small>sin coste</small>'}${siguiente.obraMinutos ? `<small class="ficha-mejora-tiempo">⏳ ${duracion(siguiente.obraMinutos)}</small>` : ''}</div>
-          <button class="btn-primary" type="button" data-ficha-mejorar="${e(edificio.id)}"${caro ? ` title="${e('No hay bastante en el almacén todavía')}"` : ''}>⬆ Mejorar a N${nivel + 1}</button>
+          <button class="btn-primary" type="button" data-ficha-mejorar="${e(edificio.id)}"${caro ? ` title="${e('No hay bastante en el almacén todavía')}"` : ''}>⬆ Mejorar</button>
         </div>`;
     }
   } else if (cargo && (edificio.estado === 'en_cola' || edificio.mejoraEnCola !== undefined)) {
@@ -220,6 +249,17 @@ function htmlFicha(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e:
   if (cargo && (edificio.estado === 'en_construccion' || edificio.mejora)) {
     acciones += `<button class="btn-secondary ficha-cancelar-obra" type="button" data-ficha-cancelar-obra="${e(edificio.id)}" title="No se devuelve nada de lo pagado">✕ ${edificio.mejora ? 'Cancelar la mejora' : 'Cancelar la obra'}</button>`;
   }
+  return `${acciones}${htmlBuey(a, edificio, cargo, e)}`;
+}
+
+export function htmlDetalleEdificio(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e: Escapar): string {
+  const nivel = edificio.nivelInterno ?? 1;
+  const cargo = cargoDe(a, p.heroeId);
+  const niveles = nivelesDeEdificio(edificio.tipo);
+  // la bodega y la prensa enseñan su receta en su bloque (`htmlRecetaUnica`), no la lista entera
+  const recetas = (esDeUnaReceta(edificio.tipo) ? [] : niveles?.[String(nivel)]?.recetas ?? [])
+    .map((r) => `<li>${e(RECURSO_NOMBRE[r.produce] ?? r.produce)}: ${costeTexto(r.consumePorUnidad, e) || 'sin insumos'} por unidad</li>`)
+    .join('');
 
   // lo que el Albergue de caravanas suma a la flota del Mercado a su nivel (motor b5e27ace); sin Mercado activo no suma nada
   const cupo = edificio.tipo === 'albergueCaravanas' ? niveles?.[String(nivel)] : undefined;
@@ -228,16 +268,33 @@ function htmlFicha(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e:
     ? `<p class="asent-lado-nota">${conMercado ? 'Suma' : 'Sin un Mercado activo no suma nada; con él, suma'} a la flota ${cupo.cupoCaravanas ?? 0} caravanas y ${cupo.cupoCarros ?? 0} carros.</p>`
     : '';
 
+  const notas = notasDe(edificio);
+  const prod = htmlProduccionDe(p, edificio, e);
+  const recetaCompleta = htmlRecetaUnica(a, edificio, cargo, e, adoptadasDe(p));
+  const info = `${notas.length ? `<p class="asent-lado-nota">${e(notas.join(' · '))}</p>` : ''}${flota}${htmlObraDe(a, edificio)}${prod}${recetas ? `<span class="faction-kicker">Recetas de este nivel ${ayuda('plaza:ficha-recetas', 'Consumo por edificio: no lo publica el servidor.')}</span><ul class="asent-ficha-lista">${recetas}</ul>` : ''}`;
+  if (!info && !recetaCompleta) return '';
+  return `<div class="edif-detalle${recetaCompleta && info ? ' con-recetas' : ''}">
+    ${info ? `<section class="edif-info"><h3 class="vn-h4">El edificio</h3>${info}</section>` : ''}
+    ${recetaCompleta ? `<section class="edif-recetas"><h3 class="vn-h4">Recetas</h3>${recetaCompleta}</section>` : ''}
+  </div>`;
+}
+
+/** La cabecera de la ventana del detalle: el icono del edificio, su nombre y «Nivel N · estado». */
+export function htmlCabeceraEdificio(edificio: Edificio, e: Escapar): string {
+  return `<span class="vn-escudo">${iconoEdificio(edificio.tipo, 40)}</span><span class="vn-cab-texto"><h2>${e(nombreDe(edificio.tipo))}</h2><small>Nivel ${edificio.nivelInterno ?? 1} · ${e(estadoDe(edificio))}</small></span>`;
+}
+
+/** La ficha pequeña del panel derecho: lo esencial (nivel, estado, obra, lo que hace ahora y las órdenes, con «Mejorar») y «Detalle», que abre la ventana con las recetas y la información; sin nada que enseñar ahí, no hay «Detalle». */
+export function htmlFicha(p: ProyeccionJugador, a: Asentamiento, edificio: Edificio, e: Escapar): string {
+  const notas = notasDe(edificio);
+  const receta = htmlRecetaUnica(a, edificio, cargoDe(a, p.heroeId), e, adoptadasDe(p), true);
   return `<div class="asent-lado-cabecera"><span class="faction-kicker">${e(nombreDe(edificio.tipo))}</span><button type="button" class="asent-ficha-cerrar" data-ficha-cerrar title="Cerrar">✕</button></div>
-    <div class="asent-ficha-grid"><div><span>Nivel</span><strong>${nivel}</strong></div><div><span>Estado</span><strong>${e(estado)}</strong></div></div>
+    <div class="asent-ficha-grid"><div><span>Nivel</span><strong>${edificio.nivelInterno ?? 1}</strong></div><div><span>Estado</span><strong>${e(estadoDe(edificio))}</strong></div></div>
     ${notas.length ? `<p class="asent-lado-nota">${e(notas.join(' · '))}</p>` : ''}
-    ${flota}
-    ${obra}
-    ${prod ? `<span class="faction-kicker">Producción</span><ul class="asent-ficha-lista">${prod}</ul>` : ''}
-    ${recetas ? `<span class="faction-kicker">Recetas de este nivel ${ayuda('plaza:ficha-recetas', 'Consumo por edificio: no lo publica el servidor.')}</span><ul class="asent-ficha-lista">${recetas}</ul>` : ''}
-    ${htmlRecetaUnica(a, edificio, cargo, e, adoptadasDe(p))}
-    ${htmlBuey(a, edificio, cargo, e)}
-    ${acciones}`;
+    ${htmlObraDe(a, edificio)}
+    ${receta || htmlProduccionDe(p, edificio, e)}
+    ${htmlOrdenesDeEdificio(p, a, edificio, e)}
+    ${htmlDetalleEdificio(p, a, edificio, e) ? '<button class="btn-secondary ficha-detalle" type="button" data-ficha-detalle>Detalle</button>' : ''}`;
 }
 
 let estadoSolicitado: (() => ProyeccionJugador | undefined) | null = null;
@@ -256,6 +313,10 @@ function elegirTipo(tipo: string): void {
 
 /** Lo que hace la plaza cuando se elige un edificio desde la lista (la vista 3D lo enfoca). */
 let alElegirDeLista: (id: string) => void = () => undefined;
+/** Lo que hace «Detalle» (o «Cambiar receta») de la ficha: abrir la ventana del edificio elegido; lo pone `cablearVistaCiudad`. */
+let alAbrirDetalle: () => void = () => undefined;
+/** Lo que manda las órdenes de la ficha (mejorar, buey, quitar de la cola, cancelar); lo pone `cablearVistaCiudad`. */
+let alEjecutar: Ejecutar = () => Promise.resolve(null);
 
 /** Elige un edificio por su id (el clic en la vista 3D de la plaza), o ninguno con `null`. */
 export function elegirEdificio(id: string | null): void {
@@ -265,42 +326,58 @@ export function elegirEdificio(id: string | null): void {
   alCambiar();
 }
 let fichaEl: HTMLElement | null = null;
-let ejecutarFicha: Ejecutar | null = null;
 let escaparFicha: Escapar = (s) => s;
+
+/** El edificio elegido en esta plaza, si sigue en pie. */
+export const edificioElegidoEn = (a: Asentamiento): Edificio | undefined => (seleccion ? (a.edificios ?? []).find((x) => x.id === seleccion!.id) : undefined);
 
 /** Pinta (o esconde) la ficha según la selección y la proyección vigente. */
 export function repintarFicha(): void {
   if (!fichaEl?.isConnected) return;
   const p = estadoSolicitado?.();
   const a = p?.asentamientos[0];
-  const edificio = a && seleccion ? (a.edificios ?? []).find((x) => x.id === seleccion!.id) : undefined;
+  const edificio = a && edificioElegidoEn(a);
   if (!p || !a || !edificio) { seleccion = null; fichaEl.hidden = true; return; }
   fichaEl.hidden = false;
   pintar(fichaEl, htmlFicha(p, a, edificio, escaparFicha), () => {
-    // El rechazo sale flotando arriba al centro (`.aviso-global`), no al pie de la ficha, donde se perdía.
-    // El botón se queda «en marcha» hasta la respuesta, para que el clic se note al momento.
-    const lanzar = async (tipo: string, params: object, boton: HTMLElement): Promise<void> => {
-      boton.classList.add('pendiente');
-      boton.setAttribute('aria-busy', 'true');
-      try {
-        const mensaje = await ejecutarFicha!(tipo, params);
-        if (mensaje) mostrarAviso(mensaje, true);
-      } finally {
-        boton.classList.remove('pendiente');
-        boton.removeAttribute('aria-busy');
-      }
-    };
     fichaEl!.querySelector('[data-ficha-cerrar]')?.addEventListener('click', () => { seleccion = null; alCambiar(); });
-    fichaEl!.querySelector<HTMLElement>('[data-ficha-mejorar]')?.addEventListener('click', (ev) => void lanzar('mejorarEdificioAhora', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id }, ev.currentTarget as HTMLElement));
-    // `insumo` lleva el recurso que PRODUCE la receta elegida (no el que consume)
-    fichaEl!.querySelectorAll<HTMLElement>('[data-ficha-receta]').forEach((b) => b.addEventListener('click', (ev) => void lanzar('elegirReceta', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id, insumo: b.dataset.fichaReceta }, ev.currentTarget as HTMLElement)));
-    fichaEl!.querySelector<HTMLElement>('[data-ficha-buey]')?.addEventListener('click', (ev) => void lanzar('asignarBuey', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id }, ev.currentTarget as HTMLElement));
-    fichaEl!.querySelector<HTMLElement>('[data-ficha-quitar]')?.addEventListener('click', (ev) => void lanzar('quitarDeCola', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id }, ev.currentTarget as HTMLElement));
-    fichaEl!.querySelector<HTMLElement>('[data-ficha-cancelar-obra]')?.addEventListener('click', (ev) => {
-      const boton = ev.currentTarget as HTMLElement;
-      void confirmarCancelarObra(edificio).then((ok) => { if (ok) void lanzar('cancelarConstruccion', { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id }, boton); });
-    });
+    fichaEl!.querySelectorAll('[data-ficha-detalle]').forEach((b) => b.addEventListener('click', () => alAbrirDetalle()));
+    cablearOrdenesDeEdificio(alEjecutar, fichaEl!, p, a, edificio);
   }, 'ficha-edificio');
+}
+
+/** Lanza una orden del edificio. El rechazo sale flotando arriba al centro (`.aviso-global`), no al pie de la ficha, donde se perdía.
+ * El botón se queda «en marcha» hasta la respuesta, para que el clic se note al momento. */
+async function lanzar(ejecutar: Ejecutar, tipo: string, params: object, boton: HTMLElement): Promise<void> {
+  boton.classList.add('pendiente');
+  boton.setAttribute('aria-busy', 'true');
+  try {
+    const mensaje = await ejecutar(tipo, params);
+    if (mensaje) mostrarAviso(mensaje, true);
+  } finally {
+    boton.classList.remove('pendiente');
+    boton.removeAttribute('aria-busy');
+  }
+}
+
+/** Cablea las órdenes de la ficha del edificio (mejorar, comprar el buey, quitar de la cola y cancelar la obra). */
+function cablearOrdenesDeEdificio(ejecutar: Ejecutar, cuerpo: HTMLElement, p: ProyeccionJugador, a: Asentamiento, edificio: Edificio): void {
+  const base = { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id };
+  cuerpo.querySelector<HTMLElement>('[data-ficha-mejorar]')?.addEventListener('click', (ev) => void lanzar(ejecutar, 'mejorarEdificioAhora', base, ev.currentTarget as HTMLElement));
+  cuerpo.querySelector<HTMLElement>('[data-ficha-buey]')?.addEventListener('click', (ev) => void lanzar(ejecutar, 'asignarBuey', base, ev.currentTarget as HTMLElement));
+  cuerpo.querySelector<HTMLElement>('[data-ficha-quitar]')?.addEventListener('click', (ev) => void lanzar(ejecutar, 'quitarDeCola', base, ev.currentTarget as HTMLElement));
+  cuerpo.querySelector<HTMLElement>('[data-ficha-cancelar-obra]')?.addEventListener('click', (ev) => {
+    const boton = ev.currentTarget as HTMLElement;
+    void confirmarCancelarObra(edificio).then((ok) => { if (ok) void lanzar(ejecutar, 'cancelarConstruccion', base, boton); });
+  });
+}
+
+/** Cablea el cambio de receta de la ventana del detalle del edificio. */
+export function cablearDetalleEdificio(c: ContextoPlaza, edificio: Edificio): void {
+  const { proyeccion: p, asentamiento: a, cuerpo } = c;
+  const base = { asentamientoId: a.id, cargo: cargoDe(a, p.heroeId), edificioId: edificio.id };
+  // `insumo` lleva el recurso que PRODUCE la receta elegida (no el que consume)
+  cuerpo.querySelectorAll<HTMLElement>('[data-ficha-receta]').forEach((b) => b.addEventListener('click', (ev) => void lanzar(c.ejecutar, 'elegirReceta', { ...base, insumo: b.dataset.fichaReceta }, ev.currentTarget as HTMLElement)));
 }
 
 /** La confirmación de cancelar una obra o una mejora en curso: no se devuelve nada (también la usa «Obras» del panel izquierdo). */
@@ -314,14 +391,13 @@ export function confirmarCancelarObra(edificio: Edificio): Promise<boolean> {
 /** Cablea, una vez al montar la plaza, el clic sobre el lienzo, la ficha flotante y el clic en las filas de la lista de edificios. */
 export function cablearVistaCiudad(
   contenedor: HTMLElement,
-  o: { proyeccion: () => ProyeccionJugador | undefined; ejecutar: Ejecutar; escapar: Escapar; redibujar: () => void; repintarLista: () => void; enfocar?: (id: string) => void }
+  o: { proyeccion: () => ProyeccionJugador | undefined; escapar: Escapar; redibujar: () => void; repintarLista: () => void; enfocar?: (id: string) => void; abrirDetalle: () => void; ejecutar: Ejecutar }
 ): void {
   const canvas = contenedor.querySelector<HTMLCanvasElement>('#mapa');
   const mapa = contenedor.querySelector<HTMLElement>('.asent-mapa');
   if (!canvas || !mapa) return;
   seleccion = null;
   estadoSolicitado = o.proyeccion;
-  ejecutarFicha = o.ejecutar;
   escaparFicha = o.escapar;
   fichaEl = document.createElement('aside');
   fichaEl.className = 'asent-ficha';
@@ -330,6 +406,8 @@ export function cablearVistaCiudad(
   (contenedor.querySelector('.asent-der') ?? contenedor.querySelector('.asent-izq') ?? mapa).appendChild(fichaEl);
   alCambiar = () => { o.redibujar(); o.repintarLista(); repintarFicha(); };
   alElegirDeLista = o.enfocar ?? (() => undefined);
+  alAbrirDetalle = o.abrirDetalle;
+  alEjecutar = o.ejecutar;
 
   canvas.addEventListener('click', (evento) => {
     // de minimapa (bajo la vista 3D), el clic lleva la cámara y no elige
