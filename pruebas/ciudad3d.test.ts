@@ -1,12 +1,12 @@
 // La plaza 3D sin pintar: lo que sale de la proyección (`ciudadEnVista`) y los modelos hechos en código, contra ciudades reales del motor (las
 // de `pruebas/ciudad3d/ciudades/`). Lo primero que se comprueba es que se respeta el trazado: cada edificio en su huella, nada fuera de ella
-// más que un alero, y las celdas libres sin pisar calles, huellas ni muralla.
+// más que un alero.
 import { readFileSync } from 'node:fs';
 import { create, fromBinary } from '@bufbuild/protobuf';
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { anillosDe, campamentoEnVista } from '../src/ciudad3d/campamento';
-import { FORMA_BASE, girarLados, LADO } from '../src/ciudad3d/calles';
+import { FORMA_BASE, girarLados } from '../src/ciudad3d/calles';
 import { montarGuardacantones, teselasDe } from '../src/ciudad3d/calzada';
 import { ciudadEnVista, epocaDe, estiloDe, type CiudadEnVista } from '../src/ciudad3d/estado';
 import { CIUDAD3D, COLOR } from '../src/ciudad3d/config';
@@ -42,15 +42,6 @@ describe('la plaza que se dibuja', () => {
       expect(c.edificios.map((e) => e.id).sort()).toEqual(internos.map((e) => e.id).sort());
       for (const e of c.edificios) expect({ x: e.x, y: e.y, ancho: e.ancho, alto: e.alto }).toEqual(t.huellas[e.id]);
     });
-
-    test(`${nombre}: las celdas libres no pisan calles, caminos, huellas ni muralla`, () => {
-      const { c } = plaza(nombre);
-      const T = c.celda;
-      const pisa = (x: number, y: number, r: { x: number; y: number; ancho: number; alto: number }) => x < r.x + r.ancho - 1e-6 && x + T > r.x + 1e-6 && y < r.y + r.alto - 1e-6 && y + T > r.y + 1e-6;
-      const rects = [...c.calles, ...c.caminos, ...c.edificios], muro = c.recintos.flatMap((r) => r.celdas);
-      const malas = c.libres.filter((l) => rects.some((r) => pisa(l.x, l.y, r)) || muro.some((k) => Math.abs(l.x + T / 2 - k.x) < T / 2 && Math.abs(l.y + T / 2 - k.y) < T / 2));
-      expect(malas.slice(0, 3)).toEqual([]);
-    }, 30_000);
 
     test(`${nombre}: ninguna pieza de un edificio sale de su huella más que un alero, en ningún estilo ni estado`, () => {
       const { c } = plaza(nombre);
@@ -113,14 +104,6 @@ describe('el campamento de mercenarios', () => {
       }
     });
 
-    test(`campamento ${n}: lo de dentro de la empalizada no pisa piezas, calles ni empalizada; ni huertos ni rediles dentro`, () => {
-      const c = campamentoEnVista(campamento(n), { instante: 0 })!, T = c.celda;
-      const pisa = (x: number, y: number, r: { x: number; y: number; ancho: number; alto: number }) => x < r.x + r.ancho - 1e-6 && x + T > r.x + 1e-6 && y < r.y + r.alto - 1e-6 && y + T > r.y + 1e-6;
-      const rects = [...c.calles, ...c.caminos, ...c.edificios], muro = c.recintos.flatMap((r) => r.celdas);
-      const malas = c.libres.filter((l) => rects.some((r) => pisa(l.x, l.y, r)) || muro.some((k) => Math.abs(l.x + T / 2 - k.x) < T / 2 && Math.abs(l.y + T / 2 - k.y) < T / 2));
-      expect(malas.slice(0, 3)).toEqual([]);
-      expect(c.libres.filter((l) => !l.campo && (l.tipo === 'huerto' || l.tipo === 'patio')).length).toBe(0);
-    });
   }
 
   test('las tiendas, en cualquier variante, no salen de su celda más que un alero', () => {
@@ -415,21 +398,6 @@ describe('los pueblos extractores y las aldeas', () => {
       }
     });
 
-    test(`${nombre}: delante del final de cada calle o camino, dos celdas sin relleno (ni cercas ni almiares cortándolo)`, () => {
-      const c = puebloEnVista(escena(nombre, 2), { instante: 0 })!, T = c.celda;
-      const finales = c.red.filter((k) => k.forma === 'final');
-      expect(finales.length).toBeGreaterThan(0);
-      for (const k of finales) {
-        const dc = k.lados === LADO.E ? -1 : k.lados === LADO.O ? 1 : 0, df = k.lados === LADO.S ? -1 : k.lados === LADO.N ? 1 : 0;
-        for (let n = 1; n <= 2; n++) expect(c.libres.find((r) => r.x === (k.c + dc * n) * T && r.y === (k.f + df * n) * T), `${k.c},${k.f} +${n}`).toBeUndefined();
-      }
-    });
-
-    test(`${nombre}: lo que llena las celdas libres no pisa piezas ni calles`, () => {
-      const c = puebloEnVista(escena(nombre, 2), { instante: 0 })!, T = c.celda;
-      const pisa = (x: number, y: number, r: { x: number; y: number; ancho: number; alto: number }) => x < r.x + r.ancho - 1e-6 && x + T > r.x + 1e-6 && y < r.y + r.alto - 1e-6 && y + T > r.y + 1e-6;
-      expect(c.libres.filter((l) => [...c.calles, ...c.caminos, ...c.edificios].some((r) => pisa(l.x, l.y, r))).slice(0, 3)).toEqual([]);
-    });
   }
 
   test('las bocaminas de cada metal y la cantera, en cualquier estilo y variante, no salen de su parcela más que un alero', () => {

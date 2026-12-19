@@ -14,9 +14,8 @@ import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from 
 import type { Trazado } from './campo/pueblo';
 import { puebloEnVista } from '../ciudad3d/pueblo';
 import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
-import { montarRelleno } from '../ciudad3d/relleno';
 import { Suelo } from '../ciudad3d/suelo';
-import { Calzada } from '../ciudad3d/calzada';
+import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { esDeArbol, LLANO } from './campo/aldea';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
@@ -377,10 +376,10 @@ export class Vista3D {
 }
 
 /** La aldea con su planta del juego (`campo/aldea.ts`), con lo de la vista de la aldea (`ciudad3d`): el suelo (`Suelo`, difuminado por fuera
- * para que se funda con el campo), las calles y caminos (`Calzada`), los edificios (la granja del centro, con la cerca abierta), el relleno de
- * entre las casas y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Bajo la aldea el campo es
- * llano (`aplanar`); los campamentos, fuera de lo llano, cada uno a la altura del suelo más bajo de su huella. Las copas de los árboles del
- * relleno se apartan como las del campo (`huecos`). `base`: el color del campo en el centro, el del suelo de la aldea. */
+ * para que se funda con el campo), las calles y caminos (`Calzada`), los edificios (la granja del centro, con la cerca abierta), los
+ * guardacantones y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Bajo la aldea el campo es
+ * llano (`aplanar`); los campamentos, fuera de lo llano, cada uno a la altura del suelo más bajo de su huella. Las copas de los árboles de los
+ * edificios se apartan como las del campo (`huecos`). `base`: el color del campo en el centro, el del suelo de la aldea. */
 function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number): THREE.Group {
   const ciudad = puebloEnVista(a.escena, { instante: 0 })!, grupo = new THREE.Group(), k = a.metrosPorUl;
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
@@ -403,13 +402,13 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
   poner(llano, h0);
-  // los edificios y lo de entre las casas; las copas de los árboles, aparte
+  // los edificios y los guardacantones; las copas de los árboles, aparte
   const p = new Piezas();
   for (const e of ciudad.edificios) {
     if (e.id === a.centroId) e.abierta = a.escena.unidadesPorCelda;
     montarEdificio(p, e);
   }
-  montarRelleno(p, { ...ciudad, libres: a.relleno }, Math.max(1, Math.min(5, ciudad.nivel)));
+  montarGuardacantones(p, ciudad);
   const copa = (q: Pieza) => esDeArbol(q) && q.forma !== 'cilindro';
   poner(new MallasDePiezas(p.lista.filter((q) => !copa(q)), material).grupo);
   poner(new MallasDePiezas(p.lista.filter(copa), conHuecos(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 'true', 'copas-de-la-aldea')).grupo);

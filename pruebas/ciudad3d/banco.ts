@@ -144,7 +144,7 @@ async function rehacerCampamento(nombre: string): Promise<void> {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `${nombre}: ${c?.edificios.length ?? 0} piezas, empalizada de ${c?.recintos[0]?.celdas.length ?? 0} celdas (${c?.recintos.length ?? 0} anillo${c?.recintos.length === 1 ? '' : 's'}, ${c?.recintos[0]?.cerrado ? 'cerrado' : 'abierto'}), ${c?.libres.length ?? 0} celdas libres\npiezas: ${cuentas.edificios} edificios · ${cuentas.murallas} muralla · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `${nombre}: ${c?.edificios.length ?? 0} piezas, empalizada de ${c?.recintos[0]?.celdas.length ?? 0} celdas (${c?.recintos.length ?? 0} anillo${c?.recintos.length === 1 ? '' : 's'}, ${c?.recintos[0]?.cerrado ? 'cerrado' : 'abierto'})\npiezas: ${cuentas.edificios} edificios · ${cuentas.murallas} muralla · ${cuentas.guardacantones} guardacantones`;
 }
 
 /** Pone un plano en SVG de minimapa (el del campamento o el del pueblo). */
@@ -177,7 +177,7 @@ async function rehacerPueblo(nombre: string): Promise<void> {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `${nombre}: ${j.tipoExtractor}${e.cultivo ? ` de ${e.cultivo}` : ''}, estilo ${c?.nivel}, ${textoEpoca()}, ${c?.edificios.length ?? 0} piezas, radio ${c?.radio} ul, ${c?.libres.length ?? 0} celdas libres\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `${nombre}: ${j.tipoExtractor}${e.cultivo ? ` de ${e.cultivo}` : ''}, estilo ${c?.nivel}, ${textoEpoca()}, ${c?.edificios.length ?? 0} piezas, radio ${c?.radio} ul\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /**
@@ -207,7 +207,7 @@ function rehacerMuestra(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Albergue de caravanas: estilo 1 a 5 de izquierda a derecha, nivel 1 a 3 de arriba abajo, ${textoEpoca()}\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Albergue de caravanas: estilo 1 a 5 de izquierda a derecha, nivel 1 a 3 de arriba abajo, ${textoEpoca()}\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /** Los talleres de la comida y la estatua (tanda 69), cada fila un tipo y cada columna un estilo (del 1 al 5), con su calle delante. */
@@ -249,7 +249,7 @@ function rehacerComida(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Talleres de la comida y estatua (${textoEpoca()}): estilo 1 a 5 de izquierda a derecha; molino, molino con buey, horno, quesera, bodega de vino, bodega de cerveza, prensa de aceituna, prensa de sésamo y estatua de arriba abajo\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Talleres de la comida y estatua (${textoEpoca()}): estilo 1 a 5 de izquierda a derecha; molino, molino con buey, horno, quesera, bodega de vino, bodega de cerveza, prensa de aceituna, prensa de sésamo y estatua de arriba abajo\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /**
@@ -289,7 +289,7 @@ function rehacerMuralla(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Muralla de nivel ${nivel}, ${textoEpoca()}: puertas rectas (una de una celda al sur, una de dos al norte)\npiezas: ${cuentas.murallas} muralla · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Muralla de nivel ${nivel}, ${textoEpoca()}: puertas rectas (una de una celda al sur, una de dos al norte)\npiezas: ${cuentas.murallas} muralla · ${cuentas.guardacantones} guardacantones`;
 }
 
 /**
@@ -329,7 +329,7 @@ function rehacerEras(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Edificios por Era, estilo ${estilo}: Era I a V de arriba abajo; dos viviendas, Centro Urbano, Sala del Consejo, Maravilla, Mercado y Almacén de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Edificios por Era, estilo ${estilo}: Era I a V de arriba abajo; dos viviendas, Centro Urbano, Sala del Consejo, Maravilla, Mercado y Almacén de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /** El Tesoro (el tholos): cada fila un nivel del edificio (del 1 al 3), cada columna una Era (de la I a la V), en su huella de una celda con la
@@ -358,7 +358,7 @@ function rehacerTesoro(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Tesoro, estilo ${estilo}: nivel 1 a 3 de arriba abajo, Era I a V de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Tesoro, estilo ${estilo}: nivel 1 a 3 de arriba abajo, Era I a V de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /**
@@ -456,7 +456,7 @@ async function rehacer(): Promise<void> {
   vista.seleccionar(seleccion);
   repintarMini();
   const n = c?.edificios.length ?? 0, cuentas = vista.cuentas();
-  $('lectura').textContent = `${nombre}: nivel ${a.nivel}, ${textoEpoca()}${epocaElegida() ? ` (${c?.edificios.filter((e) => (e.epoca ?? 1) === epocaElegida()!.era).length ?? 0} de ${n} edificios ya en ella)` : ''}, radio ${c?.radio} ul, ${n} edificios, ${c?.recintos.length ?? 0} recintos, ${c?.libres.length ?? 0} celdas libres\npiezas: ${cuentas.edificios} edificios · ${cuentas.murallas} muralla · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `${nombre}: nivel ${a.nivel}, ${textoEpoca()}${epocaElegida() ? ` (${c?.edificios.filter((e) => (e.epoca ?? 1) === epocaElegida()!.era).length ?? 0} de ${n} edificios ya en ella)` : ''}, radio ${c?.radio} ul, ${n} edificios, ${c?.recintos.length ?? 0} recintos\npiezas: ${cuentas.edificios} edificios · ${cuentas.murallas} muralla · ${cuentas.guardacantones} guardacantones`;
 }
 
 for (const id of ['ciudad', 'nivel', 'era', 'grado', 'blason', 'muralla', 'albergue', 'cultivo', 'obras', 'ajena', 'saqueo', 'ascenso']) $(id).addEventListener(id === 'obras' ? 'input' : 'change', () => { if (id === 'blason') sigiloAlAzar = undefined; void rehacer(); });

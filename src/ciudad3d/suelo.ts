@@ -1,7 +1,6 @@
 // El suelo de la plaza: un plano con una textura pintada una vez en un lienzo 2D. Lleva el color del terreno donde está la plaza (el del mapa),
 // moteado; el disco urbano pisado; la tierra pisada bajo las calles y los caminos (la calzada va encima, en `calzada.ts`); la tierra apisonada
-// bajo cada edificio; los campos en surcos de las granjas; los huertos y patios de las celdas libres; el césped de los parques y las losas de
-// las plazas.
+// bajo cada edificio; los campos en surcos de las granjas; el césped de los parques y las losas de las plazas.
 import * as THREE from 'three';
 import { CIUDAD3D, COLOR } from './config';
 import { hash3, type CiudadEnVista } from './estado';
@@ -10,7 +9,7 @@ import { mezclar } from './piezas';
 // El suelo de las ciudades altas (Víctor, 2026-11-16: «el marrón de la base de los edificios afea la ciudad de niveles altos»): en los niveles 1 y 2
 // la tierra parda de siempre; en el 3, más clara y menos opaca; en el 4 y el 5 cada parcela según lo que es: lo público y lo monumental,
 // enlosado claro con su borde; las viviendas, un patio de tierra encalada con césped y un bancal; los talleres, tierra clara. El halo pisado
-// y la tierra bajo las calles, más claros y suaves, y las celdas libres vacías, de césped.
+// y la tierra bajo las calles, más claros y suaves.
 
 /** Los edificios públicos y monumentales, que en las ciudades altas van sobre enlosado. */
 const PUBLICOS = new Set(['centroUrbano', 'palacio', 'salaConsejo', 'maravilla', 'mercado', 'almacen', 'granero', 'barracon', 'caballerizas', 'galeriaDeTiro', 'albergueCaravanas', 'estatua', 'torreHomenaje']);
@@ -55,7 +54,7 @@ export class Suelo {
 
   /** Repinta el suelo si cambió lo que lleva. `base`: el color del terreno donde está la plaza. */
   actualizar(c: CiudadEnVista, base: number): void {
-    const clave = [c.id, c.nivel, c.radio, base, c.calles.length, c.caminos.length, c.libres.length, ...c.edificios.map((e) => `${e.id}:${e.tipo}:${e.estado}:${e.x},${e.y},${e.ancho},${e.alto}:${e.estilo}`)].join('|');
+    const clave = [c.id, c.nivel, c.radio, base, c.calles.length, c.caminos.length, ...c.edificios.map((e) => `${e.id}:${e.tipo}:${e.estado}:${e.x},${e.y},${e.ancho},${e.alto}:${e.estilo}`)].join('|');
     if (clave === this.clave) return;
     this.clave = clave;
     const medio = c.extension + CIUDAD3D.holgura;
@@ -87,7 +86,7 @@ export class Suelo {
 }
 
 function pintar(g: CanvasRenderingContext2D, c: CiudadEnVista, base: number, X: (x: number) => number, px: number, lado: number): void {
-  const T = c.celda, alto = c.nivel >= 4;
+  const T = c.celda;
   g.fillStyle = rgb(base);
   g.fillRect(0, 0, lado, lado);
   // moteado: manchas suaves más claras y más oscuras
@@ -100,10 +99,9 @@ function pintar(g: CanvasRenderingContext2D, c: CiudadEnVista, base: number, X: 
     g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   // lo poblado, pisado: la tierra de las calles y de alrededor de cada casa se desborda un poco (más cuanto más nivel)
-  const tierra = tierraDe(c.nivel), pisado = (0.22 + 0.06 * Math.min(5, c.nivel)) * tierra.alfa, cesped = c.nivel >= 4;
+  const tierra = tierraDe(c.nivel), pisado = (0.22 + 0.06 * Math.min(5, c.nivel)) * tierra.alfa;
   borroso(g, () => {
     g.fillStyle = rgb(tierra.color, pisado);
-    for (const r of c.libres) if (!r.campo && !(cesped && r.tipo === 'vacio')) g.fillRect(X(r.x), X(r.y), T * px, T * px);
     for (const r of c.calles) g.fillRect(X(r.x - T), X(r.y - T), (r.ancho + 2 * T) * px, (r.alto + 2 * T) * px);
   }, 6);
   // tierra apisonada bajo cada edificio (y su terreno propio: campos, césped, losas)
@@ -131,14 +129,6 @@ function pintar(g: CanvasRenderingContext2D, c: CiudadEnVista, base: number, X: 
     g.fillStyle = rgb(k.enPie ? COLOR.tierra : COLOR.tierraOscura, k.enPie ? 0.5 : 0.35);
     g.fillRect(X(k.x - T / 2), X(k.y - T / 2), T * px, T * px);
   }
-  // las celdas libres: huertos en surcos y patios de tierra clara
-  for (const r of c.libres) {
-    const x = X(r.x), y = X(r.y), w = T * px;
-    if (r.tipo === 'huerto') huerto(g, x, y, w, px, r.semilla);
-    else if (r.tipo === 'patio') { g.fillStyle = rgb(alto ? COLOR.losa : 0xc4ad86, 0.75); g.fillRect(x + px * 0.2, y + px * 0.2, w - px * 0.4, w - px * 0.4); }
-    else if (cesped && r.tipo === 'vacio' && !r.campo) { g.fillStyle = rgb(COLOR.cesped, 0.7); g.fillRect(x + px * 0.15, y + px * 0.15, w - px * 0.3, w - px * 0.3); }
-    else if (r.tipo === 'redil') { g.fillStyle = rgb(COLOR.tierraOscura, 0.35); g.beginPath(); g.arc(x + w / 2, y + w / 2, w * 0.36, 0, Math.PI * 2); g.fill(); }
-  }
 }
 
 /** Pinta con los bordes suavizados (los caminos de tierra no tienen arista). */
@@ -161,18 +151,6 @@ function surcos(g: CanvasRenderingContext2D, x: number, y: number, w: number, h:
   if (w >= h) for (let k = y + paso; k < y + h - px * 0.2; k += paso) { g.moveTo(x + px * 0.2, k); g.lineTo(x + w - px * 0.2, k); }
   else for (let k = x + paso; k < x + w - px * 0.2; k += paso) { g.moveTo(k, y + px * 0.2); g.lineTo(k, y + h - px * 0.2); }
   g.stroke();
-}
-
-/** Un huerto: bancales cortos de verde y tierra. */
-function huerto(g: CanvasRenderingContext2D, x: number, y: number, w: number, px: number, semilla: number): void {
-  g.fillStyle = rgb(0x7a5e40, 0.85);
-  g.fillRect(x + px * 0.3, y + px * 0.3, w - px * 0.6, w - px * 0.6);
-  const n = 4 + Math.floor(hash3(semilla, 2, 3) * 3), verdes = [0x6d8a3e, 0x87a24c, 0x5c7a35];
-  for (let k = 0; k < n; k++) {
-    g.fillStyle = rgb(verdes[k % 3]!, 0.9);
-    const yy = y + px * 0.4 + ((w - px * 0.8) * (k + 0.2)) / n;
-    g.fillRect(x + px * 0.4, yy, w - px * 0.8, ((w - px * 0.8) / n) * 0.55);
-  }
 }
 
 /** El enlosado claro de una parcela pública de las ciudades altas: losas de juntas suaves con un bordillo más oscuro. */

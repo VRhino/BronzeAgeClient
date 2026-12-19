@@ -1,12 +1,12 @@
 // La vista 3D de la plaza (sustituye a la vista de trazado en 2D, que queda de minimapa; Víctor, 2026-11-02). La escena: el cielo y la luz del
-// mundo 3D, el suelo pintado, los edificios hechos en código dentro de sus huellas, las murallas y el relleno de las celdas libres; la cámara
+// mundo 3D, el suelo pintado, los edificios hechos en código dentro de sus huellas, las murallas y los guardacantones; la cámara
 // que orbita, se desplaza y se acerca; el clic que elige un edificio y su resalte; los rótulos de las obras con su cuenta atrás.
 // Coordenadas de escena: x = x local del trazado, z = y local, y = altura; todo en ul (1 ul = 3 m).
 import * as THREE from 'three';
 import { registrarRenderer } from '../rendimiento';
 import './ciudad3d.css';
 import { Cielo, colorHorizonte } from '../mundo3d/cielo';
-import { Calzada } from './calzada';
+import { Calzada, montarGuardacantones } from './calzada';
 import { CamaraDeCiudad } from './camara';
 import { CIUDAD3D, COLOR } from './config';
 import { instalarEntrada, type EntradaDeCiudad } from './entrada';
@@ -16,7 +16,6 @@ import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
 import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
-import { montarRelleno } from './relleno';
 import { Suelo, tierraDe } from './suelo';
 import { alturaDelCampo, generarCampo, PARAMETROS, recortar, type Campo, type Mundo } from '../batalla/campo/generador';
 import { aplanarHuellas, HOLGURA } from '../batalla/campo/aldea';
@@ -83,8 +82,8 @@ export class VistaCiudad3D {
   private readonly rayo = new THREE.Raycaster();
   private edificios: MallasDePiezas | null = null;
   private murallas: MallasDePiezas | null = null;
-  private relleno: MallasDePiezas | null = null;
-  private claves = { edificios: '', murallas: '', relleno: '', seleccion: '', huella: '' };
+  private guardacantones: MallasDePiezas | null = null;
+  private claves = { edificios: '', murallas: '', guardacantones: '', seleccion: '', huella: '' };
   /** Los blasones de la Facción dueña en los pendones de las puertas: un plano por pendón, un material (con la textura del sigilo) por sigilo. */
   private readonly blasones = new THREE.Group();
   private readonly planoBlason = new THREE.PlaneGeometry(1, 1);
@@ -160,11 +159,8 @@ export class VistaCiudad3D {
     return this.ciudad;
   }
 
-  /** La ciudad que se dibuja. Solo se rehace lo que cambió (los edificios, la muralla, el relleno, el suelo). */
-  fijar(ciudad: CiudadEnVista | null): void {
-    // con el terreno de alrededor, sin el relleno de las celdas libres (huertos, patios, rediles, corros de árboles): era para vestir el
-    // suelo liso; en el relieve sobra y encadena lo construido en rellanos de más (Víctor, 2026-12-19)
-    const c = ciudad && this.mundo && this.mundoDeBatalla ? { ...ciudad, libres: [] } : ciudad;
+  /** La ciudad que se dibuja. Solo se rehace lo que cambió (los edificios, la muralla, los guardacantones, el suelo). */
+  fijar(c: CiudadEnVista | null): void {
     this.ciudad = c;
     if (!c) return;
     const t0 = performance.now();
@@ -186,12 +182,12 @@ export class VistaCiudad3D {
       this.murallas = this.cambiar(this.murallas, p);
       this.ponerBlasones(blasones, c.sigilo);
     }
-    const cr = `${c.id}:${c.nivel}:${c.radio}:${c.extension}:${c.libres.map((r) => `${r.x},${r.y}${r.tipo[0]}`).join(';')}:${cm.length}:${ce.length}:${c.red.length}:${this.terreno ? 't' : ''}`;
-    if (cr !== this.claves.relleno) {
-      this.claves.relleno = cr;
+    const cg = `${c.id}:${c.nivel}:${cm.length}:${ce.length}:${c.red.length}:${this.terreno ? 't' : ''}`;
+    if (cg !== this.claves.guardacantones) {
+      this.claves.guardacantones = cg;
       const p = new Piezas();
-      montarRelleno(p, c, Math.max(1, Math.min(5, c.nivel)));
-      this.relleno = this.cambiar(this.relleno, p);
+      montarGuardacantones(p, c);
+      this.guardacantones = this.cambiar(this.guardacantones, p);
     }
     this.suelo.actualizar(c, this.base);
     this.calzada.actualizar(c);
@@ -305,7 +301,7 @@ export class VistaCiudad3D {
     this.escena.add(grupo);
     this.lejano.visible = false;
     this.sueloDifuminado = null;
-    this.claves.edificios = this.claves.murallas = this.claves.relleno = ''; // se rehacen a la altura del terreno
+    this.claves.edificios = this.claves.murallas = this.claves.guardacantones = ''; // se rehacen a la altura del terreno
     this.medir('terreno', t0);
     this.fijar(c);
   }
@@ -443,8 +439,8 @@ export class VistaCiudad3D {
   }
 
   /** Cuántas piezas hay puestas (para el banco). */
-  cuentas(): { edificios: number; murallas: number; relleno: number } {
-    return { edificios: this.edificios?.cuantas ?? 0, murallas: this.murallas?.cuantas ?? 0, relleno: this.relleno?.cuantas ?? 0 };
+  cuentas(): { edificios: number; murallas: number; guardacantones: number } {
+    return { edificios: this.edificios?.cuantas ?? 0, murallas: this.murallas?.cuantas ?? 0, guardacantones: this.guardacantones?.cuantas ?? 0 };
   }
 
   /** Lo que tarda cada parte (ms, media móvil). */
@@ -638,7 +634,7 @@ export class VistaCiudad3D {
     cancelAnimationFrame(this.fotograma);
     this.observador.disconnect();
     this.entrada.destruir();
-    for (const m of [this.edificios, this.murallas, this.relleno]) m?.destruir();
+    for (const m of [this.edificios, this.murallas, this.guardacantones]) m?.destruir();
     this.blasones.clear();
     this.planoBlason.dispose();
     for (const m of this.materialesBlason.values()) { m.map?.dispose(); m.dispose(); }

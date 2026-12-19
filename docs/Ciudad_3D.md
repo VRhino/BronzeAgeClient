@@ -27,11 +27,7 @@ formas, reutilizando del mundo 3D el cielo, la luz y la manera de pintar miles d
 - **Dentro se ve todo lo que se vería con los ojos**: el trazado, la muralla, las obras. En la plaza propia, la cola de obras sale como
   estacas y cuerdas en el suelo. En la ajena no hay cola: la quita el motor (pendiente en el motor; hasta entonces se ven las estacas también
   allí).
-- **Las celdas libres se llenan.**
-  - Cerca de las casas (a 2 celdas o menos): huertos vallados, patios, árboles, rediles redondos, hornos, leña y almiares, según lo que hay al
-    lado.
-  - Más lejos: campo con árboles en bosquecillos, algún redil y algún almiar.
-  - Nada de esto ocupa sitio en el trazado: solo pinta lo que el trazado deja libre.
+- **Las celdas libres quedan sin adorno** (Víctor, 2026-12-19): entre las casas y alrededor se ve el terreno del mapa, el mismo que fuera.
 - **Fuera de esta tanda**: gente y animales que se mueven, y el cerro decorativo.
 
 ## Lo que se ve
@@ -259,9 +255,9 @@ con la planta en SVG como minimapa (`svgPlanoAvanzada`).
 
 ## Rendimiento
 
-- **Piezas**: una ciudad de nivel 5 con 244 edificios son unas 8.000 piezas de edificios, 1.700 de muralla y 17.500 de relleno.
+- **Piezas**: una ciudad de nivel 5 con 244 edificios son unas 8.000 piezas de edificios, 1.700 de muralla.
 - **Dibujo**: van en una malla instanciada por forma (una docena de llamadas de dibujo).
-- **Cuándo se rehace**: solo lo que cambia (edificios, muralla, relleno, suelo y calles, cada uno con su clave). Las obras se rehacen a
+- **Cuándo se rehace**: solo lo que cambia (edificios, muralla, guardacantones, suelo y calles, cada uno con su clave). Las obras se rehacen a
   saltos del 5 % de avance.
 - **Coste**: en el Chromium sin GPU de la nube, 10-30 ms por fotograma y unos 70 ms para montar la ciudad entera, más medio segundo para
   pintar las teselas de las calles (una vez por ciudad, o al cambiar la red o el nivel).

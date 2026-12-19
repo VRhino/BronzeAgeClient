@@ -57,20 +57,6 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     expect(buscarCamino(r, traz.suministros.defensor, traz.banderas.atacante, 400)).not.toBeNull();
   }, 30_000);
 
-  test('lo de entre las casas de la vista de la aldea: su cerca y lo que tiene bulto no se pisan; los árboles, sí', () => {
-    const { t, r } = estampada(EJES[0]!), a = t.planta!, k = a.metrosPorUl;
-    const en = (x: number, y: number) => ({ x: t.centro.x + x * k, y: t.centro.y + y * k });
-    const tipos = new Set(a.relleno.map((q) => q.tipo));
-    expect(tipos.has('huerto') && tipos.has('almiar') && tipos.has('arboles')).toBe(true);
-    // un almiar, en su celda
-    const almiar = a.relleno.find((q) => q.tipo === 'almiar')!;
-    expect(sueloEn(r, en(almiar.x + 1.5, almiar.y + 1.5))).toBe(SUELO.noSePisa);
-    // los árboles no cortan: el centro de una celda de árboles sin nada con bulto al lado se pisa
-    const libre = a.relleno.filter((q) => q.tipo === 'arboles').some((q) => sueloEn(r, en(q.x + 1.5, q.y + 1.5)) === SUELO.libre);
-    expect(libre).toBe(true);
-    expect(a.relleno.every((q) => !q.campo)).toBe(true);
-  });
-
   test('solo la de trigo de nivel 1: las demás, todavía sin su planta', () => {
     expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 2 }), spawnsCon(EJES[0]!) as never)).toBeNull();
     expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'vid', recurso: 'vid' }), spawnsCon(EJES[0]!) as never)).toBeNull();
