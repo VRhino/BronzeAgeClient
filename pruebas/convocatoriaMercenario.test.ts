@@ -5,7 +5,12 @@ vi.mock('../src/apiCliente', () => ({
   bloqueDeDatos: () => null, catalogoDeCaravanas: () => null, catalogoDePoliticas: () => null, cupoDeFlota: () => null, tropasReclutables: () => [],
   radioDeEncuentro: () => 2, radioDePuerta: () => 2, distanciasDeFundar: () => ({ plazas: 60, campamentos: 60 }), proyeccionAlInstante: () => ({ ejercitos: [] }),
 }));
+vi.mock('../src/ui/velocidadColumna', async (original) => {
+  const m = await original<typeof import('../src/ui/velocidadColumna')>();
+  return { ...m, piezaDeTropa: vi.fn(m.piezaDeTropa) };
+});
 import type { ProyeccionJugador } from '../src/apiCliente';
+import { piezaDeTropa } from '../src/ui/velocidadColumna';
 import { htmlPreparacion } from '../src/ui/convocatoria';
 
 const e = (s: string): string => s;
@@ -38,5 +43,10 @@ describe('mercenarios «Contigo» en tu carta', () => {
   });
   it('los que no van «Contigo» no salen en tu carta', () => {
     expect(htmlPreparacion(proy([{ ...contigo, orden: { tipo: 'acompanar' } }]), e)!.izquierda).not.toContain('data-conv-contigo');
+  });
+  it('cuentan en la velocidad de la columna', () => {
+    vi.mocked(piezaDeTropa).mockClear();
+    htmlPreparacion(proy([{ ...contigo, escuadras: [{ id: 'b', tropaId: 'lenta', cantidad: 5, nivel: 1 }] }]), e);
+    expect(piezaDeTropa).toHaveBeenCalledWith('lenta');
   });
 });
