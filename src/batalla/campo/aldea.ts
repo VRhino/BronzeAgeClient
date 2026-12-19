@@ -17,7 +17,7 @@ import { montarRelleno } from '../../ciudad3d/relleno';
 import type { EscenaPueblo } from '../../tiposDominio';
 import aldeaTrigo1 from '../../ciudad3d/plantasDePueblo/aldea-1.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
-import type { Campo, P, Spawns } from './generador';
+import { alturaDelCampo, type Campo, type P, type Spawns } from './generador';
 
 type Lado = 'atacante' | 'defensor';
 
@@ -73,11 +73,10 @@ export function aplanar(c: Campo, p: PuebloEnBatalla): void {
   aplanarEn(c, { x: (c.spawns.atacante.x + c.spawns.defensor.x) / 2, y: (c.spawns.atacante.y + c.spawns.defensor.y) / 2 }, j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda));
 }
 
-/** Aplana el campo en `r` m (más `llano.desde`) alrededor de `centro` (m del campo), a la altura de su centro, y lo devuelve a su relieve,
- * suave, hasta `llano.hasta`: bajo la aldea de una batalla y bajo el asentamiento de su vista 3D (`ciudad3d/vista.ts`), y en ella, con un
- * llano más corto, bajo cada edificio de las afueras. */
-export function aplanarEn(c: Campo, centro: P, r: number, llano = LLANO): void {
-  const a = r + llano.desde, b = r + llano.hasta, cx = centro.x, cy = centro.y, n = c.nAlturas;
+/** Aplana el campo en `r` m (más `LLANO.desde`) alrededor de `centro` (m del campo), a la altura de su centro, y lo devuelve a su relieve,
+ * suave, hasta `LLANO.hasta`: bajo la aldea de una batalla y bajo el asentamiento de su vista 3D (`ciudad3d/vista.ts`). */
+export function aplanarEn(c: Campo, centro: P, r: number): void {
+  const a = r + LLANO.desde, b = r + LLANO.hasta, cx = centro.x, cy = centro.y, n = c.nAlturas;
   const en = (x: number, y: number) => c.alturas[Math.round((y + c.lado / 2) / c.pasoAlturas) * n + Math.round((x + c.lado / 2) / c.pasoAlturas)]!;
   const h0 = en(cx, cy);
   for (let jj = 0, k = 0; jj < n; jj++) for (let i = 0; i < n; i++, k++) {
@@ -85,6 +84,44 @@ export function aplanarEn(c: Campo, centro: P, r: number, llano = LLANO): void {
     const t = Math.min(1, Math.max(0, (d - a) / (b - a)));
     c.alturas[k] = h0 + (c.alturas[k]! - h0) * t * t * (3 - 2 * t);
   }
+}
+
+/** Aplana el campo solo donde hay algo construido: bajo las `huellas` (cajas en m del campo) y `margen` m más, a una cota, la media del
+ * relieve de debajo (en ladera reparte desmonte y terraplén), y lo devuelve a su relieve, suave, en `talud` m; el agua no se toca. Entre dos
+ * huellas lejanas vuelve el relieve. Para la vista 3D de un asentamiento (`ciudad3d/vista.ts`); devuelve la cota. */
+export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number): number {
+  const n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2, d = new Float32Array(n * n).fill(Infinity), seco = (k: number) => Number.isNaN(c.lamina[k]!);
+  const i = (x: number) => Math.min(n - 1, Math.max(0, x));
+  let suma = 0, cuantos = 0;
+  for (const h of huellas) {
+    for (let j = i(Math.ceil((h.y0 - margen + L) / p)); j <= i(Math.floor((h.y1 + margen + L) / p)); j++) {
+      for (let q = i(Math.ceil((h.x0 - margen + L) / p)); q <= i(Math.floor((h.x1 + margen + L) / p)); q++) {
+        const k = j * n + q;
+        if (d[k] === 0) continue;
+        d[k] = 0;
+        if (seco(k)) { suma += c.alturas[k]!; cuantos++; }
+      }
+    }
+  }
+  if (!cuantos) return alturaDelCampo(c, (huellas[0]!.x0 + huellas[0]!.x1) / 2, (huellas[0]!.y0 + huellas[0]!.y1) / 2); // todo en el agua: no se aplana
+  const cota = suma / cuantos, D = p * Math.SQRT2;
+  // la distancia (m) a lo llano: dos pasadas de chaflán, de ida y de vuelta
+  for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) {
+    const k = j * n + q;
+    if (q > 0) d[k] = Math.min(d[k]!, d[k - 1]! + p);
+    if (j > 0) d[k] = Math.min(d[k]!, d[k - n]! + p, q > 0 ? d[k - n - 1]! + D : Infinity, q < n - 1 ? d[k - n + 1]! + D : Infinity);
+  }
+  for (let j = n - 1; j >= 0; j--) for (let q = n - 1; q >= 0; q--) {
+    const k = j * n + q;
+    if (q < n - 1) d[k] = Math.min(d[k]!, d[k + 1]! + p);
+    if (j < n - 1) d[k] = Math.min(d[k]!, d[k + n]! + p, q < n - 1 ? d[k + n + 1]! + D : Infinity, q > 0 ? d[k + n - 1]! + D : Infinity);
+  }
+  for (let k = 0; k < n * n; k++) {
+    if (d[k]! >= talud || !seco(k)) continue;
+    const t = d[k]! / talud;
+    c.alturas[k] = cota + (c.alturas[k]! - cota) * t * t * (3 - 2 * t);
+  }
+  return cota;
 }
 
 /** Lo de un árbol del relleno (`modelos.ts`, `arbol`): su tronco y su copa. El tronco es el cilindro sin tumbar (la leña va tumbada). */

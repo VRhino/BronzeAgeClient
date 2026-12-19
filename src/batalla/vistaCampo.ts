@@ -429,14 +429,22 @@ export function colorEn(c: Campo, col: Float32Array, q: P): number {
 
 /** El suelo de la vista de la aldea, que pinta un cuadrado opaco de `medio` ul de medio lado: transparente desde `desde` ul del centro hasta
  * del todo en `hasta`, para que se funda con el campo. */
-export function difuminar(m: THREE.MeshLambertMaterial, medio: number, desde: number, hasta: number): void {
-  const lienzo = m.map!.image as HTMLCanvasElement, g = lienzo.getContext('2d')!, L = lienzo.width, s = L / (2 * medio);
-  const gr = g.createRadialGradient(L / 2, L / 2, desde * s, L / 2, L / 2, hasta * s);
-  gr.addColorStop(0, 'rgba(0,0,0,1)');
-  gr.addColorStop(1, 'rgba(0,0,0,0)');
+function difuminar(m: THREE.MeshLambertMaterial, medio: number, desde: number, hasta: number): void {
+  fundirSuelo(m, (g, L) => {
+    const s = L / (2 * medio), gr = g.createRadialGradient(L / 2, L / 2, desde * s, L / 2, L / 2, hasta * s);
+    gr.addColorStop(0, 'rgba(0,0,0,1)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, L, L);
+  });
+}
+
+/** Deja de un suelo pintado (su textura, de lado `L` px) solo lo que tapa `mascara`, con su alfa, y lo pega al campo de debajo: en la batalla
+ * de la aldea (`difuminar`) y alrededor de lo construido en la vista 3D de un asentamiento (`ciudad3d/vista.ts`). */
+export function fundirSuelo(m: THREE.MeshLambertMaterial, mascara: (g: CanvasRenderingContext2D, L: number) => void): void {
+  const lienzo = m.map!.image as HTMLCanvasElement, g = lienzo.getContext('2d')!;
   g.globalCompositeOperation = 'destination-in';
-  g.fillStyle = gr;
-  g.fillRect(0, 0, L, L);
+  mascara(g, lienzo.width);
   m.map!.needsUpdate = true;
   m.transparent = true;
   m.depthWrite = false;
