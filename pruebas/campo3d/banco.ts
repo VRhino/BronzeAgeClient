@@ -13,8 +13,8 @@ import { ANCHOS, mundoVacio, type ColumnaEnVista, type EstadoVista } from '../..
 import { fuenteDesdeRelieve } from '../../src/mundo3d/fuente';
 import { VistaMundo3D } from '../../src/mundo3d/vista';
 import { TIPOS_DE_MATA } from '../../src/mundo3d/matas';
-import type { MapaGenerado, RasterU8 } from '../../src/terreno';
-import { bytesEnProtobuf, centroEnTierra, crearTicket, generarCampo, leerTicket, medidasDe, PARAMETROS, tamanoDe, type ContextoDeBatalla, type Campo, type Mundo, type P, type Parametros, type TicketDelLugar } from '../../src/batalla/campo/generador';
+import { mundoDesde } from '../../src/batalla/campo/mundo';
+import { bytesEnProtobuf, centroEnTierra, crearTicket, generarCampo, leerTicket, medidasDe, PARAMETROS, tamanoDe, type ContextoDeBatalla, type Campo, type P, type Parametros, type TicketDelLugar } from '../../src/batalla/campo/generador';
 import { Vista3D } from '../../src/batalla/vistaCampo';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -24,52 +24,6 @@ async function bajar(ruta: string): Promise<Uint8Array> {
   const r = await fetch(ruta);
   if (!r.ok) throw new Error(await r.text());
   return new Uint8Array(await r.arrayBuffer());
-}
-
-// ─────────────────────────── el mundo, como lo vería el motor ───────────────────────────
-
-/** Las celdas de agua del raster de terreno que son mar: las que tocan el borde del mapa o forman una masa grande. */
-function marDelTerreno(t: RasterU8): Uint8Array {
-  const n = t.columnas * t.filas, mar = new Uint8Array(n), visto = new Uint8Array(n), cola = new Int32Array(n);
-  for (let k0 = 0; k0 < n; k0++) {
-    if (visto[k0] || t.datos[k0] !== 1) continue;
-    let ini = 0, fin = 0, borde = false;
-    cola[fin++] = k0;
-    visto[k0] = 1;
-    while (ini < fin) {
-      const k = cola[ini++]!, i = k % t.columnas, j = (k - i) / t.columnas;
-      if (i === 0 || j === 0 || i === t.columnas - 1 || j === t.filas - 1) borde = true;
-      for (const v of [i > 0 ? k - 1 : -1, i + 1 < t.columnas ? k + 1 : -1, j > 0 ? k - t.columnas : -1, j + 1 < t.filas ? k + t.columnas : -1]) {
-        if (v >= 0 && !visto[v] && t.datos[v] === 1) {
-          visto[v] = 1;
-          cola[fin++] = v;
-        }
-      }
-    }
-    if (borde || fin >= 2000) for (let q = 0; q < fin; q++) mar[cola[q]!] = 1;
-  }
-  return mar;
-}
-
-function mundoDesde(mapa: MapaGenerado, relieve: Relieve): Mundo {
-  const t = mapa.rasters!.terreno!, b = mapa.rasters?.densidadBosque, f = mapa.rasters?.fertilidad, mar = marDelTerreno(t);
-  const indice = (r: RasterU8, i: number, j: number) => Math.min(r.filas - 1, Math.max(0, j)) * r.columnas + Math.min(r.columnas - 1, Math.max(0, i));
-  return {
-    ancho: mapa.config.ancho,
-    alto: mapa.config.alto,
-    celda: t.celda,
-    alturaEn: (x, y) => relieve.alturaEn(x, y),
-    aguaEn: (x, y) => relieve.aguaEn(x, y),
-    marEn: (x, y) => {
-      const i = Math.floor(x / t.celda), j = Math.floor(y / t.celda);
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (mar[indice(t, i + di, j + dj)]) return true;
-      return false;
-    },
-    terrenoCelda: (i, j) => t.datos[indice(t, i, j)]!,
-    bosqueCelda: (i, j) => (b ? b.datos[indice(b, i, j)]! : 0),
-    fertilidadCelda: (i, j) => (f ? f.datos[indice(f, i, j)]! : 128),
-    rios: mapa.rios.map((r) => ({ puntos: r.puntos, vados: r.vados ?? [], navegable: r.navegable, ...(r.anchos?.length ? { anchos: r.anchos } : {}) })),
-  };
 }
 
 // ─────────────────────────── estado ───────────────────────────

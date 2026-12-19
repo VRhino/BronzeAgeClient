@@ -17,12 +17,16 @@
 // han cambiado ya), también los pueblos y las muestras (`?era=3&grado=2`), y «muestra-eras» pone las cinco Eras en filas con los mismos edificios.
 import { fromBinary } from '@bufbuild/protobuf';
 import { AsentamientoSchema, CampamentoMercenariosSchema } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
+import { avanzadaEnVista } from '../../src/ciudad3d/avanzada';
 import { campamentoEnVista } from '../../src/ciudad3d/campamento';
 import { puebloEnVista } from '../../src/ciudad3d/pueblo';
 import { ciudadEnVista, hash3, hashTexto, type CiudadEnVista, type EpocaDePlaza, type FuenteDeCiudad } from '../../src/ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from '../../src/ciudad3d/minimapa';
 import { VistaCiudad3D } from '../../src/ciudad3d/vista';
-import { radioDePlaza } from '../../src/mundo/tamanos';
+import { ArtefactoDeMundoSchema, PaqueteRelieveSchema } from '../../src/contrato/gen/bronzeage/v1/world_pb';
+import { mapaDesdeArtefacto } from '../../src/mundo/artefacto';
+import { Relieve } from '../../src/mundo/relieve';
+import { mundoDesde } from '../../src/batalla/campo/mundo';
 import { escenaCampamento, plazaDeContrato } from '../../src/motor/proyeccion';
 import { EDIFICIO_NOMBRE } from '../../src/paletas';
 import { pintarAsentamiento } from '../../src/render';
@@ -119,7 +123,6 @@ const plano = document.getElementById('plano') as unknown as SVGSVGElement;
 const miniCamp = new Minimapa(plano);
 $('mini-camp').addEventListener('click', (e) => vista.centrar(miniCamp.puntoLocal(e)));
 
-let mundoPuesto: [number, number, number, number] | null = null;
 let actual: { asentamiento: Asentamiento; trazado: TrazadoAsentamiento | undefined } | null = null;
 
 function repintarMini(): void {
@@ -447,7 +450,6 @@ async function rehacer(): Promise<void> {
   const c = ciudadEnVista(a, base.trazado, { instante, minutosDeObra: () => 60, epoca: epocaElegida(), sigilo: sigiloElegido() });
   if (c) for (const e of c.edificios) if (e.avance !== null) e.avance = Math.max(0, Math.min(1, obras + (hash3(e.semilla, 1, 1) - 0.5) * 0.3));
   ultima = c;
-  if (mundoPuesto) vista.fijarMundo({ x: mundoPuesto[0], y: mundoPuesto[1] }, radioDePlaza(a.nivel, (a.recintos?.length ?? 0) > 0), mundoPuesto[2], mundoPuesto[3]);
   vista.fijar(c);
   vista.seleccionar(seleccion);
   repintarMini();
@@ -470,12 +472,19 @@ setInterval(() => {
     if (v !== null) $<HTMLSelectElement>(id).value = v;
   }
 }
-// `?mundo=x,y,ancho,alto`: la plaza puesta en el mundo (u), para ver cómo acaba el suelo en su borde (capturas)
-{
-  const m = new URLSearchParams(location.search).get('mundo')?.split(',').map(Number);
-  if (m?.length === 4) { mundoPuesto = m as [number, number, number, number]; }
+// `?mundo=x,y,ancho,alto`: lo que se ve puesto en el mundo (u), para ver cómo acaba el suelo en su borde (capturas)
+const mundoPuesto = new URLSearchParams(location.search).get('mundo')?.split(',').map(Number);
+if (mundoPuesto?.length === 4) vista.fijarMundo({ x: mundoPuesto[0]!, y: mundoPuesto[1]! }, mundoPuesto[2]!, mundoPuesto[3]!);
+// `&terreno`: con `?mundo=`, el terreno de alrededor sacado del mundo del motor (`/__banco/mundo` y `/__banco/relieve`, como la mesa del campo)
+if (mundoPuesto && new URLSearchParams(location.search).has('terreno')) {
+  void Promise.all(['/__banco/mundo', '/__banco/relieve'].map(async (r) => new Uint8Array(await (await fetch(r)).arrayBuffer()))).then(([a, r]) => {
+    vista.fijarTerreno(mundoDesde(mapaDesdeArtefacto(fromBinary(ArtefactoDeMundoSchema, a!)), new Relieve(fromBinary(PaqueteRelieveSchema, r!))));
+  });
 }
-void rehacer();
+// `?avanzada=1|2|3`: una avanzada de esa etapa en vez de lo del selector (capturas)
+const etapa = Number(new URLSearchParams(location.search).get('avanzada'));
+if (etapa) vista.fijar(avanzadaEnVista({ id: 'av-banco', etapa, enRuinas: false }, { instante: 0 }));
+else void rehacer();
 
 /** Para las capturas: mover la cámara desde fuera. */
 (window as unknown as { banco: unknown }).banco = {

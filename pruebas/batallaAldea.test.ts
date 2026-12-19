@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleTicketSchema, PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { ANCHO_DE_CALLE, HOLGURA, LLANO, trazadoDeAldea } from '../src/batalla/campo/aldea';
+import { ANCHO_DE_CALLE, aplanarEn, HOLGURA, LLANO, trazadoDeAldea } from '../src/batalla/campo/aldea';
 import { alturaDelCampo } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
@@ -119,4 +119,17 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     }
     expect(Math.hypot(b.x - t.centro.x, b.y - t.centro.y)).toBeLessThan(0.5);
   });
+});
+
+// El terreno de alrededor de la vista 3D de un asentamiento (`ciudad3d/vista.ts`) aplana el campo bajo lo construido con `aplanarEn`.
+test('aplanarEn deja llano lo construido (a la altura de su centro) y el relieve de siempre lejos', () => {
+  const n = 201, paso = 10, lado = (n - 1) * paso, alturas = new Float32Array(n * n);
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) alturas[k] = 0.05 * i * paso + 20 * Math.sin(j / 7);
+  const antes = Float32Array.from(alturas), c = { lado, nAlturas: n, pasoAlturas: paso, alturas } as never, centro = { x: 200, y: -100 }, r = 150;
+  const en = (x: number, y: number) => Math.round((y + lado / 2) / paso) * n + Math.round((x + lado / 2) / paso);
+  const h0 = antes[en(centro.x, centro.y)]!;
+  aplanarEn(c, centro, r);
+  for (const [dx, dy] of [[0, 0], [r, 0], [0, -r - LLANO.desde + paso], [-r, 30]] as const) expect(alturas[en(centro.x + dx, centro.y + dy)]).toBeCloseTo(h0, 5);
+  const lejos = en(centro.x - r - LLANO.hasta - 2 * paso, centro.y);
+  expect(alturas[lejos]).toBe(antes[lejos]);
 });

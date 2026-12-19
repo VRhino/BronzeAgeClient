@@ -115,10 +115,13 @@ import { cablearUnirseDesdePlaza, ejercitosParaUnirse, htmlUnirseDesdePlaza } fr
 import { cablearCargos } from './ui/panelCargos';
 import { cablearDiplomacia } from './ui/panelDiplomacia';
 import { instalarZoomPan, type ControlMapa } from './ui/pantallaMapa';
-import { radioDelMapa, radioDePlaza } from './mundo/tamanos';
+import { radioDelMapa } from './mundo/tamanos';
 import { agarre, fijarEscalaDeAgarre } from './ui/agarre';
 import { algoSeMueve, estadoDesdeProyeccion, type EstadoVista, type FundacionEnVista, type RadiosDeVision } from './mundo3d/estado';
 import { fuenteDesdeMapa, fuenteDesdeRelieve } from './mundo3d/fuente';
+import { mundoDesde } from './batalla/campo/mundo';
+import type { Mundo } from './batalla/campo/generador';
+import type { Relieve } from './mundo/relieve';
 import { VistaMundo3D } from './mundo3d/vista';
 import { navegacionDesdeGrafo, type Navegacion } from './mundo3d/rejilla';
 import { guardarVistaMapa, leerVistaMapa } from './ui/vistaMapaGuardada';
@@ -531,7 +534,8 @@ function pintarCampamento3D(p: ProyeccionJugador, campamento: CampamentoMercenar
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((mapa) => {
       const suelo = colorDelSueloEn(mapa, campamento.posicion);
-      if (campamento3d === c3) c3.vista.fijarMundo(campamento.posicion, radioDelMapa('campamentoMercenarios'), mapa.config.ancho, mapa.config.alto);
+      if (campamento3d === c3) c3.vista.fijarMundo(campamento.posicion, mapa.config.ancho, mapa.config.alto);
+      void mundoDeBatalla(mapa).then((w) => { if (w && campamento3d === c3) c3.vista.fijarTerreno(w); });
       if (suelo && campamento3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -692,7 +696,8 @@ function pintarCentroPueblo(p: ProyeccionJugador, pueblo: PuebloDeMapa): void {
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((m) => {
       const suelo = colorDelSueloEn(m, pueblo.posicion);
-      if (pueblo3d === c3) c3.vista.fijarMundo(pueblo.posicion, pueblo.tipo === 'aldeaAgricola' ? radioDelMapa('aldea', pueblo.nivelAldea) : radioDelMapa('pueblo'), m.config.ancho, m.config.alto);
+      if (pueblo3d === c3) c3.vista.fijarMundo(pueblo.posicion, m.config.ancho, m.config.alto);
+      void mundoDeBatalla(m).then((w) => { if (w && pueblo3d === c3) c3.vista.fijarTerreno(w); });
       if (suelo && pueblo3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -878,7 +883,8 @@ function pintarCentroAvanzada(p: ProyeccionJugador, x: AvanzadaDeMapa): void {
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((m) => {
       const suelo = colorDelSueloEn(m, x.posicion);
-      if (avanzada3d === c3) c3.vista.fijarMundo(x.posicion, radioDelMapa('avanzada', x.etapa), m.config.ancho, m.config.alto);
+      if (avanzada3d === c3) c3.vista.fijarMundo(x.posicion, m.config.ancho, m.config.alto);
+      void mundoDeBatalla(m).then((w) => { if (w && avanzada3d === c3) c3.vista.fijarTerreno(w); });
       if (suelo && avanzada3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -3563,6 +3569,16 @@ async function volverALasPartidas(): Promise<void> {
   enrutar();
 }
 
+/** El mundo como lo lee el recorte de una batalla (`batalla/campo/mundo.ts`), para el terreno de alrededor de las vistas 3D de los
+ * asentamientos; null sin relieve (y entonces, el llano de siempre). Se hace una vez por mapa y relieve. */
+let mundoHecho: { mapa: MapaGenerado; relieve: Relieve; mundo: Mundo } | null = null;
+async function mundoDeBatalla(mapa: MapaGenerado): Promise<Mundo | null> {
+  const relieve = await obtenerRelieve().catch(() => null);
+  if (!relieve) return null;
+  if (mundoHecho?.mapa !== mapa || mundoHecho.relieve !== relieve) mundoHecho = { mapa, relieve, mundo: mundoDesde(mapa, relieve) };
+  return mundoHecho.mundo;
+}
+
 async function sincronizarMapa(mapaId: string): Promise<MapaGenerado> {
   if (estadoCliente.mapaCache?.id === mapaId) return estadoCliente.mapaCache.mapa;
   const bajado = await obtenerMapa(estadoCliente.gameIdActivo, mapaId);
@@ -3599,7 +3615,8 @@ async function dibujarPantallaSegunModo(proyeccion: ProyeccionJugador): Promise<
       const trazado = proyeccion.trazadoPorAsentamiento?.[asentamiento.id];
       const suelo = mapa ? colorDelSueloEn(mapa, asentamiento.posicion) : null;
       if (suelo) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
-      if (mapa) c3.vista.fijarMundo(asentamiento.posicion, radioDePlaza(asentamiento.nivel, !!asentamiento.recintos?.length), mapa.config.ancho, mapa.config.alto);
+      if (mapa) c3.vista.fijarMundo(asentamiento.posicion, mapa.config.ancho, mapa.config.alto);
+      if (mapa) void mundoDeBatalla(mapa).then((w) => { if (w && ciudad3d === c3) c3.vista.fijarTerreno(w); });
       c3.vista.fijar(ciudadEnVista(asentamiento, trazado, { instante: proyeccion.instante, minutosDeObra: (e) => minutosDeObra(asentamiento, e), epoca: asentamiento.estiloEpoca, sigilo: faccionDuena(proyeccion, asentamiento)?.sigilo }));
       c3.vista.seleccionar(edificioSeleccionado());
       c3.minimapa.fijarTrazado(trazado);
