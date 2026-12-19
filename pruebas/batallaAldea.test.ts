@@ -133,3 +133,16 @@ test('aplanarHuellas en una ladera de 0,8 m/m: el relieve vuelve antes de 600 m 
   for (let i = 1; i < n; i++) peor = Math.max(peor, (alturas[fila + i]! - alturas[fila + i - 1]!) / paso);
   expect(peor).toBeLessThan(2 * 0.8);
 });
+
+test('aplanarHuellas inclinado (prueba A del banco): el rellano sigue la ladera hasta el tope de pendiente', () => {
+  const rellano = (tope: number) => {
+    const n = 201, paso = 2, alturas = new Float32Array(n * n), lamina = new Float32Array(n * n).fill(NaN);
+    for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) alturas[k] = 0.3 * i * paso;
+    aplanarHuellas({ lado: (n - 1) * paso, nAlturas: n, pasoAlturas: paso, alturas, lamina } as never, [{ x0: -30, y0: -30, x1: 30, y1: 30 }], 10, 40, undefined, undefined, tope);
+    const k = 100 * n + 100;
+    return [(alturas[k + 5]! - alturas[k - 5]!) / (10 * paso), (alturas[k + 5 * n]! - alturas[k - 5 * n]!) / (10 * paso)];
+  };
+  expect(rellano(0.5)[0]).toBeCloseTo(0.3, 3);
+  expect(rellano(0.1)[0]).toBeCloseTo(0.1, 3);
+  expect(rellano(0.1)[1]).toBeCloseTo(0, 3);
+});

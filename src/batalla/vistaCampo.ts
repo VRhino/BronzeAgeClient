@@ -631,14 +631,15 @@ function etiqueta(texto: string, color: number, alto: number, en: THREE.Vector3)
 /** El suelo del campo (con el color del mapa de mundo), su agua y sus árboles: lo que pinta la batalla y, alrededor de un asentamiento, su
  * vista 3D (`ciudad3d/vista.ts`). `oscuro`: cuánto queda el color fuera del área jugable (1, igual); `material`: el de los árboles; `sinArbol`:
  * dónde no se pone ninguno (x, z del campo). */
-export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
+export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false, relieve: Float32Array = c.alturas): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
   const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
   // el suelo, con el color del mapa de mundo (`colorDelSuelo`): por la altura de verdad, la pendiente, el bosque y la fertilidad del sitio;
   // bajo el agua, el color del lecho
   const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), color = new THREE.Color();
   const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-  // la pendiente de cada vértice, en media de 5 × 5: la de un solo vértice va a saltos de celda y el paso a roca salía en dientes de sierra
-  const h = (i: number, j: number) => c.alturas[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))]!;
+  // la pendiente de cada vértice, en media de 5 × 5: la de un solo vértice va a saltos de celda y el paso a roca salía en dientes de sierra.
+  // La del `relieve` de antes de aplanar lo construido (vista de un asentamiento, prueba `&talud=B` del banco): un talud no pasa a roca oscura
+  const h = (i: number, j: number) => relieve[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))]!;
   const S = new Float64Array((n + 1) * (n + 1));
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const g = Math.hypot(h(i + 1, j) - h(i - 1, j), h(i, j + 1) - h(i, j - 1)) / (2 * c.pasoAlturas);
@@ -682,6 +683,14 @@ export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Materi
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
   geo.computeVertexNormals();
+  // con otro `relieve` (el de antes de aplanar), su luz: el talud se alumbra como la ladera que era y no queda a contraluz como un bloque
+  if (relieve !== c.alturas) {
+    const nor = geo.getAttribute('normal') as THREE.BufferAttribute, v = new THREE.Vector3();
+    for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
+      v.set(h(i - 1, j) - h(i + 1, j), 2 * c.pasoAlturas, h(i, j - 1) - h(i, j + 1)).normalize();
+      nor.setXYZ(k, v.x, v.y, v.z);
+    }
+  }
   const suelo = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })), grupo = new THREE.Group();
   grupo.add(suelo);
 

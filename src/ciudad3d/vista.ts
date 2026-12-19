@@ -52,6 +52,10 @@ export interface OpcionesCiudad3D {
   /** Con el terreno de alrededor, la ciudad sobre el relieve (cada huella en su terracita) en vez de en el llano ceñido; sin decirlo,
    * `SOBRE_EL_RELIEVE`. */
   sobreElRelieve?: boolean;
+  /** Pruebas de Víctor (2026-12-20), solo en el banco, para la granja en ladera. `&talud=B`: el talud de los rellanos, con el color y la luz
+   * del relieve de antes. `&talud=A12`: los grupos sueltos de las afueras, en un rellano inclinado con la ladera (hasta 12°) y sus edificios
+   * apoyados en él, enteros. */
+  talud?: 'B' | { grados: number };
 }
 
 /** La ciudad sobre el relieve: la prueba de Víctor (2026-12-19), apagada en la partida hasta que se decida; el banco la enciende con `&relieve`. */
@@ -277,7 +281,7 @@ export class VistaCiudad3D {
     const clave = `${m.posicion.x},${m.posicion.y},${grupos.map((g) => g.map((q) => `${q.x},${q.y},${q.ancho},${q.alto}`).join(';')).join('|')}`;
     if (clave === this.terreno?.clave) return;
     const t0 = performance.now();
-    const { campo, sitio, cota } = campoAlrededor(w, m.posicion, grupos.map((g) => g.map((q) => ({ x0: q.x * k, y0: q.y * k, x1: (q.x + q.ancho) * k, y1: (q.y + q.alto) * k }))), MARGEN * c.celda * k, TALUD * c.celda * k, relieve);
+    const { campo, sitio, cota, natural } = campoAlrededor(w, m.posicion, grupos.map((g) => g.map((q) => ({ x0: q.x * k, y0: q.y * k, x1: (q.x + q.ancho) * k, y1: (q.y + q.alto) * k }))), MARGEN * c.celda * k, TALUD * c.celda * k, relieve, typeof this.o.talud === 'object' ? Math.tan((this.o.talud.grados * Math.PI) / 180) : undefined);
     if (this.terreno) { this.escena.remove(this.terreno.grupo); liberar(this.terreno.grupo); }
     // sin árboles a menos de dos celdas de lo construido y de los caminos
     const huellas = [...c.edificios, ...c.calles, ...c.caminos, ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - c.celda / 2, y: e.y - c.celda / 2, ancho: c.celda, alto: c.celda })))];
@@ -285,7 +289,7 @@ export class VistaCiudad3D {
       const u = (x - sitio.x) / k, v = (z - sitio.y) / k;
       return huellas.some((q) => u > q.x - H && u < q.x + q.ancho + H && v > q.y - H && v < q.y + q.alto + H);
     };
-    const { grupo, colores } = terrenoDelCampo(campo, 1, new THREE.MeshLambertMaterial({ vertexColors: true }), encima);
+    const { grupo, colores } = terrenoDelCampo(campo, 1, new THREE.MeshLambertMaterial({ vertexColors: true }), encima, this.o.talud === 'B' ? natural : undefined);
     this.base = colorEn(campo, colores, sitio); // el suelo pintado, del color del terreno en su centro, como la aldea en la batalla
     if (relieve) tierraBajo(campo, colores, mezclar(this.base, tierraDe(c.nivel).color, tierraDe(c.nivel).alfa), grupos.flat().map((q) => ({ x0: sitio.x + q.x * k, y0: sitio.y + q.y * k, x1: sitio.x + (q.x + q.ancho) * k, y1: sitio.y + (q.y + q.alto) * k })), MARGEN * c.celda * k);
     grupo.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) o.receiveShadow = true; });
@@ -352,8 +356,15 @@ export class VistaCiudad3D {
     if (!this.terreno || !this.ciudad) return lista;
     const c = this.ciudad, centros = new Map(c.edificios.map((e) => [e.id, this.alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2)]));
     for (const r of c.recintos) r.celdas.forEach((q, k) => centros.set(idDeCeldaDeMuro(r.id, k), this.alturaEn(q.x, q.y)));
+    // con `talud` A, un edificio en un rellano inclinado, apoyado en él entero (sin zócalo)
+    const laderas = new Map<string, { x: number; y: number; z: number; gx: number; gz: number }>();
+    if (typeof this.o.talud === 'object') for (const e of c.edificios) {
+      const x = e.x + e.ancho / 2, z = e.y + e.alto / 2, gx = (this.alturaEn(x + 1, z) - this.alturaEn(x - 1, z)) / 2, gz = (this.alturaEn(x, z + 1) - this.alturaEn(x, z - 1)) / 2;
+      if (Math.hypot(gx, gz) > 0.005) laderas.set(e.id, { x, y: centros.get(e.id)!, z, gx, gz });
+    }
     return lista.map((p) => {
-      const h = (p.de ? centros.get(p.de) : undefined) ?? this.alturaEn(p.x, p.z);
+      const h = (p.de ? centros.get(p.de) : undefined) ?? this.alturaEn(p.x, p.z), l = p.de ? laderas.get(p.de) : undefined;
+      if (l) return { ...p, y: p.y + h, ladera: l };
       // el zócalo: las cajas de un edificio o de la muralla que arrancan del suelo bajan ZOCALO más, por si al lado el suelo está más bajo
       return p.de && p.forma === 'caja' && p.y === 0 ? { ...p, y: h - ZOCALO, alto: p.alto + ZOCALO } : { ...p, y: p.y + h };
     });
@@ -742,16 +753,17 @@ function liberar(g: THREE.Object3D): void {
 }
 
 /** El último campo de alrededor que se hizo: volver al mismo asentamiento no lo rehace. */
-let ultimoCampo: { mundo: Mundo; clave: string; campo: Campo; sitio: Punto; cota: number } | null = null;
+let ultimoCampo: { mundo: Mundo; clave: string; campo: Campo; sitio: Punto; cota: number; natural: Float32Array } | null = null;
 
 /** El campo de una batalla en `punto` (u del mundo), con un rellano por cada grupo de huellas (`grupos`, cajas en m desde el asentamiento;
- * `aplanarHuellas`), y dónde cae el asentamiento en él (m del campo; el recorte se aparta del agua) y la cota de su núcleo (el primer grupo).
+ * `aplanarHuellas`), y dónde cae el asentamiento en él (m del campo; el recorte se aparta del agua), la cota de su núcleo (el primer grupo) y
+ * las alturas de antes de aplanar los grupos sueltos (`natural`, con el núcleo ya aplanado: el color y la luz del talud de una granja con `talud` B).
  * El de 600 o, si lo construido no cabe holgado en él, el de 1000. Las placas de los bandos, justo fuera de lo que abarca, como en la batalla
  * de la aldea (`distanciaDeArranque`). */
 // shortcut: se genera en el hilo principal (1,1-1,5 s el campo y 0,4 s su malla al entrar; el mundo, 0,3 s la primera vez); a un worker si se nota el tirón
 // shortcut: un grupo de las afueras que cae en el agua queda en su fondo; a mejorar si el motor puede poner granjas en el agua
-function campoAlrededor(w: Mundo, punto: Punto, grupos: readonly { x0: number; y0: number; x1: number; y1: number }[][], margen: number, talud: number, relieve: boolean): { campo: Campo; sitio: Punto; cota: number } {
-  const clave = `${punto.x},${punto.y},${margen},${talud},${relieve},${JSON.stringify(grupos)}`;
+function campoAlrededor(w: Mundo, punto: Punto, grupos: readonly { x0: number; y0: number; x1: number; y1: number }[][], margen: number, talud: number, relieve: boolean, inclinado?: number): { campo: Campo; sitio: Punto; cota: number; natural: Float32Array } {
+  const clave = `${punto.x},${punto.y},${margen},${talud},${relieve},${inclinado},${JSON.stringify(grupos)}`;
   if (ultimoCampo?.mundo === w && ultimoCampo.clave === clave) return ultimoCampo;
   let R = 0;
   for (const g of grupos) for (const q of g) R = Math.max(R, Math.hypot(Math.max(-q.x0, q.x1), Math.max(-q.y0, q.y1)));
@@ -759,7 +771,8 @@ function campoAlrededor(w: Mundo, punto: Punto, grupos: readonly { x0: number; y
   const campo = generarCampo(r, { atacante: null, defensor: null }, { ...PARAMETROS, distancia_pequena: d, distancia_grande: d });
   const sitio = { x: (punto.x - r.centro.x) * campo.escala, y: (punto.y - r.centro.y) * campo.escala };
   const hechos = new Float32Array(campo.nAlturas * campo.nAlturas).fill(Infinity);
-  const cotas = grupos.map((g, i) => aplanarHuellas(campo, g.map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 })), margen, talud, relieve && i === 0 ? { centro: sitio, suave: SUAVE * margen, pendiente: PENDIENTE } : undefined, hechos));
-  ultimoCampo = { mundo: w, clave, campo, sitio, cota: cotas[0] ?? alturaDelCampo(campo, sitio.x, sitio.y) };
+  let natural = campo.alturas;
+  const cotas = grupos.map((g, i) => (i === 1 && (natural = Float32Array.from(campo.alturas)), aplanarHuellas(campo, g.map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 })), margen, talud, relieve && i === 0 ? { centro: sitio, suave: SUAVE * margen, pendiente: PENDIENTE } : undefined, hechos, i > 0 ? inclinado : undefined)));
+  ultimoCampo = { mundo: w, clave, campo, sitio, cota: cotas[0] ?? alturaDelCampo(campo, sitio.x, sitio.y), natural };
   return ultimoCampo;
 }
