@@ -1,4 +1,4 @@
-// Panel «LO QUE LLEVAS» del riel del mapa: la tropa y el carro de tu columna, ahora mismo. Las escuadras salen en el orden en que entran en
+// Panel «LO QUE LLEVAS» del riel del mapa: la tropa y el carro de tu columna, ahora mismo (el carro, solo su tira; se pasa en la ventana «Almacén», Víctor 2026-12-19). Las escuadras salen en el orden en que entran en
 // combate (`ejercito.escuadronIds`; la batalla de Unity usa el mismo orden en `heroe.escuadrones`) y se reordenan con las flechas: el comando
 // `ordenarEscuadras` (backend 2026-10-07) pone las tuyas en el orden pedido. En un ejército con más héroes solo se ordenan las tuyas.
 import type { ProyeccionJugador } from '../apiCliente';
@@ -6,7 +6,9 @@ import type { Escuadron } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { cablearCaravanasAdjuntas, htmlCaravanasAdjuntas } from './caravanasAdjuntas';
 import { chipLiderazgo } from './liderazgo';
-import { cablearCarro, htmlCarro, type Ejecutar } from './panelCarro';
+import type { Ejecutar } from './panelCarro';
+import { capacidadDeCarga } from '../apiCliente';
+import { htmlTiraDeCarga } from './cargaDeSalida';
 import { htmlFlechasDeOrden, tropaConColor } from './tropaConColor';
 
 type Escapar = (valor: string) => string;
@@ -23,7 +25,8 @@ function escuadrasEnOrden(p: ProyeccionJugador): Escuadron[] {
   return columna.escuadronIds.flatMap((id) => porId.get(id) ?? []);
 }
 
-export function htmlColumna(p: ProyeccionJugador, e: Escapar): string {
+/** `almacen`: hay un almacén a mano (tu columna está a la puerta de una plaza de tu Facción o de tu residencia): sale el botón que abre su ventana «Almacén». */
+export function htmlColumna(p: ProyeccionJugador, e: Escapar, almacen = false): string {
   const columna = miColumna(p);
   if (!columna) return '<span class="faction-kicker">Lo que llevas</span><p class="mapa-lista-vacia">No estás en el mapa con una columna.</p>';
   const mias = escuadrasEnOrden(p);
@@ -47,11 +50,13 @@ export function htmlColumna(p: ProyeccionJugador, e: Escapar): string {
           .join('')}</ol>`}
     ${deOtros > 0 ? `<p class="asent-lado-nota">Además van ${deOtros} escuadras de los otros héroes del ejército.</p>` : ''}
     <p class="faction-error" data-campo="error-orden" role="alert"></p>
-    ${htmlCarro(p, e, false)}
+    ${htmlTiraDeCarga(columna.suministro ?? {}, capacidadDeCarga(columna, p.caravanas), 'Carro de tu columna', e)}
+    ${p.ejercitos.filter((c) => c !== columna && c.liderId === p.heroeId && Object.values(c.suministro ?? {}).some((n) => n >= 1)).map((c) => htmlTiraDeCarga(c.suministro ?? {}, capacidadDeCarga(c, p.caravanas), 'Resto del carro, aparcado en la puerta', e)).join('')}
+    ${almacen ? '<button class="btn-secondary" type="button" data-columna-almacen>📦 Almacén</button>' : ''}
     ${htmlCaravanasAdjuntas(p, e)}`;
 }
 
-export function cablearColumna(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar): void {
+export function cablearColumna(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, abrirAlmacen?: () => void): void {
   const error = raiz.querySelector<HTMLElement>('[data-campo="error-orden"]');
   raiz.querySelectorAll<HTMLButtonElement>('[data-mover]').forEach((boton) =>
     boton.addEventListener('click', async () => {
@@ -69,6 +74,6 @@ export function cablearColumna(raiz: HTMLElement, p: ProyeccionJugador, ejecutar
       if (error) error.textContent = mensaje ?? '';
     })
   );
-  cablearCarro(raiz, ejecutar);
+  raiz.querySelector('[data-columna-almacen]')?.addEventListener('click', () => abrirAlmacen?.());
   cablearCaravanasAdjuntas(raiz, p, ejecutar);
 }

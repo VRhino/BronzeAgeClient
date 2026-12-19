@@ -50,6 +50,14 @@ export function htmlCargaDeSalida(disponible: Record<string, number>, de: string
   </div>`;
 }
 
+/** Lo que lleva un carro, solo para verlo: el título con «lleva / cabe» y la tira de colores de la pieza de arriba (sin flechas ni filas). */
+export function htmlTiraDeCarga(lleva: Record<string, number>, capacidad: number, titulo: string, e: Escapar): string {
+  const filas = Object.entries(lleva).filter(([, n]) => n >= 1).map(([r, n]) => [r, Math.floor(n)] as const);
+  const total = filas.reduce((a, [, n]) => a + n, 0), libre = Math.max(0, Math.floor(capacidad) - total);
+  return `<div class="carga-carro"><div class="obra-titulo"><span class="faction-kicker">${e(titulo)}</span><span class="obra-chip">${total} / ${Math.floor(capacidad)}</span></div>
+    <div class="carga-tira">${filas.map(([r, n]) => `<span style="--c:${RECURSO_COLOR[r] ?? '#a9793f'};flex:${n}" title="${e(RECURSO_NOMBRE[r] ?? r)}: ${n}">${n >= 40 ? RECURSO_ICONO[r] ?? '' : ''}</span>`).join('')}<span class="libre" style="flex:${libre}"${libre < 1 ? ' hidden' : ''}>${libre > 60 ? `Caben ${libre}` : ''}</span></div></div>`;
+}
+
 /** Paso de una flecha: «todo» y «nada» son infinitos. */
 const paso = (v: string): number => (v === 'todo' ? Infinity : v === 'nada' ? -Infinity : Number(v));
 
