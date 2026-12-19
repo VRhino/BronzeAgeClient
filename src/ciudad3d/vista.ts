@@ -271,9 +271,11 @@ export class VistaCiudad3D {
   private ponerTerreno(): void {
     const m = this.mundo, c = this.ciudad, w = this.mundoDeBatalla;
     if (!m || !c || !w) return;
-    // sobre el relieve, una terracita por huella (sin las calles, que siguen el relieve suavizado); en el llano ceñido, un rellano por grupo
+    // un rellano por grupo; sobre el relieve, el núcleo (el primero), en una terracita por huella (sin las calles, que siguen el relieve
+    // suavizado), y los grupos sueltos de las afueras (una granja con su campo, huerto y redil), enteros en su rellano como en el llano ceñido
     const k = CIUDAD3D.metrosPorUl, relieve = this.o.sobreElRelieve ?? SOBRE_EL_RELIEVE;
-    const grupos = relieve ? [huellasDe(c, false)] : rellanos(huellasDe(c), 2 * (MARGEN + TALUD) * c.celda);
+    const grupos = rellanos(huellasDe(c), 2 * (MARGEN + TALUD) * c.celda);
+    if (relieve) grupos[0] = grupos[0]!.filter((q) => !c.calles.includes(q as never));
     const clave = `${m.posicion.x},${m.posicion.y},${grupos.map((g) => g.map((q) => `${q.x},${q.y},${q.ancho},${q.alto}`).join(';')).join('|')}`;
     if (clave === this.terreno?.clave) return;
     const t0 = performance.now();
@@ -287,7 +289,7 @@ export class VistaCiudad3D {
     };
     const { grupo, colores } = terrenoDelCampo(campo, 1, new THREE.MeshLambertMaterial({ vertexColors: true }), encima);
     this.base = colorEn(campo, colores, sitio); // el suelo pintado, del color del terreno en su centro, como la aldea en la batalla
-    if (relieve) tierraBajo(campo, colores, mezclar(this.base, tierraDe(c.nivel).color, tierraDe(c.nivel).alfa), huellasDe(c).map((q) => ({ x0: sitio.x + q.x * k, y0: sitio.y + q.y * k, x1: sitio.x + (q.x + q.ancho) * k, y1: sitio.y + (q.y + q.alto) * k })), MARGEN * c.celda * k);
+    if (relieve) tierraBajo(campo, colores, mezclar(this.base, tierraDe(c.nivel).color, tierraDe(c.nivel).alfa), grupos[0]!.map((q) => ({ x0: sitio.x + q.x * k, y0: sitio.y + q.y * k, x1: sitio.x + (q.x + q.ancho) * k, y1: sitio.y + (q.y + q.alto) * k })), MARGEN * c.celda * k);
     grupo.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) o.receiveShadow = true; });
     // el campo va en metros desde su centro; el asentamiento, en ul desde el suyo (a la cota de su núcleo), un pelo por encima del campo
     const h0 = cota, medio = campo.lado / 2;
@@ -658,21 +660,32 @@ export class VistaCiudad3D {
 /** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
 const MARGEN = 1, TALUD = 4;
 
-/** Sobre el relieve, entre las terrazas las cuestas van del color de la tierra pisada (`base`, la de las calles), no de roca: a menos de dos
- * `margen` m de las `cajas` (m del campo), tanto más cuanto más empinado (desde la pendiente a la que el terreno empieza a pasar a roca); lo
- * llano se queda con su color. */
+/** Sobre el relieve, entre las terrazas del núcleo las cuestas van del color de la tierra pisada (`base`, la de las calles), no de roca:
+ * tanto más cuanto más cerca de las `cajas` (m del campo; se apaga suave en dos `margen` m, sin forma de caja) y cuanto más empinado (desde la
+ * pendiente a la que el terreno empieza a pasar a roca); lo llano y las laderas de fuera se quedan con su color. */
 function tierraBajo(campo: Campo, colores: Float32Array, base: number, cajas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number): void {
-  const n = campo.nAlturas, p = campo.pasoAlturas, L = campo.lado / 2, cerca = new Uint8Array(n * n), b = new THREE.Color(base), A = campo.alturas;
-  const i = (x: number) => Math.min(n - 1, Math.max(0, x)), r = 2 * margen;
+  const n = campo.nAlturas, p = campo.pasoAlturas, L = campo.lado / 2, b = new THREE.Color(base), A = campo.alturas;
+  const i = (x: number) => Math.min(n - 1, Math.max(0, x)), r = Math.max(1, Math.round(margen / p));
+  // lo cerca: 1 bajo las cajas y una media celda más, emborronado dos veces en un margen (tablas de sumas)
+  let cerca = new Float32Array(n * n);
   for (const q of cajas) {
-    for (let j = i(Math.ceil((q.y0 - r + L) / p)); j <= i(Math.floor((q.y1 + r + L) / p)); j++) {
-      for (let h = i(Math.ceil((q.x0 - r + L) / p)); h <= i(Math.floor((q.x1 + r + L) / p)); h++) cerca[j * n + h] = 1;
+    for (let j = i(Math.ceil((q.y0 - margen / 2 + L) / p)); j <= i(Math.floor((q.y1 + margen / 2 + L) / p)); j++) {
+      for (let h = i(Math.ceil((q.x0 - margen / 2 + L) / p)); h <= i(Math.floor((q.x1 + margen / 2 + L) / p)); h++) cerca[j * n + h] = 1;
     }
   }
+  for (let pasada = 0; pasada < 2; pasada++) {
+    const I = new Float64Array((n + 1) * (n + 1)), nueva = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let h = 0; h < n; h++) I[(j + 1) * (n + 1) + h + 1] = cerca[j * n + h]! + I[j * (n + 1) + h + 1]! + I[(j + 1) * (n + 1) + h]! - I[j * (n + 1) + h]!;
+    for (let j = 0; j < n; j++) for (let h = 0; h < n; h++) {
+      const j0 = i(j - r), j1 = i(j + r) + 1, h0 = i(h - r), h1 = i(h + r) + 1;
+      nueva[j * n + h] = (I[j1 * (n + 1) + h1]! - I[j0 * (n + 1) + h1]! - I[j1 * (n + 1) + h0]! + I[j0 * (n + 1) + h0]!) / ((j1 - j0) * (h1 - h0));
+    }
+    cerca = nueva;
+  }
   for (let k = 0; k < n * n; k++) {
-    if (!cerca[k] || !Number.isNaN(campo.lamina[k]!)) continue;
+    if (cerca[k]! < 0.01 || !Number.isNaN(campo.lamina[k]!)) continue;
     const j = Math.floor(k / n), h = k % n, pendiente = Math.hypot(A[j * n + i(h + 1)]! - A[j * n + i(h - 1)]!, A[i(j + 1) * n + h]! - A[i(j - 1) * n + h]!) / (2 * p);
-    const t = Math.min(1, Math.max(0, (pendiente - 0.3) / 0.3)), w = t * t * (3 - 2 * t);
+    const t = Math.min(1, Math.max(0, (pendiente - 0.3) / 0.3)), w = t * t * (3 - 2 * t) * Math.min(1, 2 * cerca[k]!);
     for (const [e, v] of [b.r, b.g, b.b].entries()) colores[k * 3 + e] = colores[k * 3 + e]! + (v - colores[k * 3 + e]!) * w;
   }
 }
@@ -685,10 +698,10 @@ type Caja = { x: number; y: number; ancho: number; alto: number };
 
 /** Lo construido, en ul: edificios, calles, celdas de muralla y celdas del relleno de la plaza (huertos, rediles, almiares), sin los caminos
  * que salen al campo ni los corros del campo. */
-function huellasDe(c: CiudadEnVista, conCalles = true): Caja[] {
+function huellasDe(c: CiudadEnVista): Caja[] {
   const T = c.celda;
   return [
-    ...c.edificios, ...(conCalles ? c.calles : []),
+    ...c.edificios, ...c.calles,
     ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - T / 2, y: e.y - T / 2, ancho: T, alto: T }))),
     ...c.libres.filter((r) => !r.campo).map((r) => ({ x: r.x, y: r.y, ancho: T, alto: T })),
   ];
@@ -748,7 +761,7 @@ function campoAlrededor(w: Mundo, punto: Punto, grupos: readonly { x0: number; y
   const d = Math.round(R + HOLGURA), r = recortar(w, punto, PARAMETROS, d > PARAMETROS.distancia_pequena ? 'grande' : 'pequena');
   const campo = generarCampo(r, { atacante: null, defensor: null }, { ...PARAMETROS, distancia_pequena: d, distancia_grande: d });
   const sitio = { x: (punto.x - r.centro.x) * campo.escala, y: (punto.y - r.centro.y) * campo.escala };
-  const cotas = grupos.map((g) => aplanarHuellas(campo, g.map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 })), margen, talud, relieve ? { centro: sitio, suave: SUAVE * margen, pendiente: PENDIENTE } : undefined));
+  const cotas = grupos.map((g, i) => aplanarHuellas(campo, g.map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 })), margen, talud, relieve && i === 0 ? { centro: sitio, suave: SUAVE * margen, pendiente: PENDIENTE } : undefined));
   ultimoCampo = { mundo: w, clave, campo, sitio, cota: cotas[0] ?? alturaDelCampo(campo, sitio.x, sitio.y) };
   return ultimoCampo;
 }
