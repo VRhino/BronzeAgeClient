@@ -58,7 +58,7 @@ import { nombreDeCampamento, nombresDeCampamentosDelMapa } from './mundo/analisi
 import { bandidosEnElMapa } from './mundo/bandidos';
 import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from './ui/ventanaSalida';
 import { minutosHerido } from './ui/panelHeroe';
-import { baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
+import { ambitoBase, baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
 import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
 import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, type CapasTematicas } from './render';
 import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
@@ -1854,7 +1854,8 @@ function renderPanelJugador(forzar = false): void {
   if (panelJugador !== 'base') panel.classList.remove('jugador-panel-base');
   if (panelJugador === null) { panel.hidden = true; vaciar(panel); return; }
   panel.hidden = false;
-  if (forzar) invalidar(panel);
+  // La Base conserva el scroll al repintarse (cada clic del Séquito repinta); al cambiar de pestaña cambia el ámbito y vuelve arriba.
+  if (forzar) invalidar(panel, panelJugador === 'base');
   if (panelJugador !== 'cronica') soltarCronica();
   if (panelJugador === 'cronica') {
     // La crónica del mundo (`ui/cronica.ts`): se pide al abrirla y lo nuevo llega en vivo.
@@ -1888,7 +1889,7 @@ function renderPanelJugador(forzar = false): void {
       abrirInforme: mostrarInforme,
       abrirFaccion: (x) => { pestanaFaccion = x; panelJugador = 'faccion'; renderPanelJugador(true); },
       verEnMapa: (punto) => { panelJugador = null; renderPanelJugador(true); alternarVistaMapa(true, punto); },
-    }), 'base');
+    }), ambitoBase());
     return;
   }
   if (panelJugador === 'faccion') {

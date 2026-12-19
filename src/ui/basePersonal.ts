@@ -48,6 +48,8 @@ let pagarCon: PagarCon | null = null;
 let informeAbierto: string | null = null;
 
 function elegirPestanaBase(x: PestanaBase): void { pestana = x; soltarBorrador(); }
+/** Qué se enseña en la ventana: cambia con la pestaña, y con él se olvida el scroll (`pintar`). */
+export const ambitoBase = (): string => `base-${pestana}`;
 /** Con un loadout a medio editar la ventana no se repinta sola (se llevaría lo escrito). */
 export const baseOcupada = (): boolean => pestana === 'loadouts' && editandoLoadout();
 
