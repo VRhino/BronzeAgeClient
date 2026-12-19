@@ -48,7 +48,7 @@ export class Suelo {
 
   constructor(private readonly anisotropia: number) {
     this.material = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    this.malla = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.material);
+    this.malla = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 128, 128), this.material); // en malla: sigue el terreno de alrededor (`VistaCiudad3D.alzar`)
     this.malla.rotation.x = -Math.PI / 2;
     this.malla.receiveShadow = true;
   }

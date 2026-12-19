@@ -73,10 +73,11 @@ export function aplanar(c: Campo, p: PuebloEnBatalla): void {
   aplanarEn(c, { x: (c.spawns.atacante.x + c.spawns.defensor.x) / 2, y: (c.spawns.atacante.y + c.spawns.defensor.y) / 2 }, j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda));
 }
 
-/** Aplana el campo en `r` m (más `LLANO.desde`) alrededor de `centro` (m del campo), a la altura de su centro, y lo devuelve a su relieve,
- * suave, hasta `LLANO.hasta`: bajo la aldea de una batalla y bajo el asentamiento de su vista 3D (`ciudad3d/vista.ts`). */
-export function aplanarEn(c: Campo, centro: P, r: number): void {
-  const a = r + LLANO.desde, b = r + LLANO.hasta, cx = centro.x, cy = centro.y, n = c.nAlturas;
+/** Aplana el campo en `r` m (más `llano.desde`) alrededor de `centro` (m del campo), a la altura de su centro, y lo devuelve a su relieve,
+ * suave, hasta `llano.hasta`: bajo la aldea de una batalla y bajo el asentamiento de su vista 3D (`ciudad3d/vista.ts`), y en ella, con un
+ * llano más corto, bajo cada edificio de las afueras. */
+export function aplanarEn(c: Campo, centro: P, r: number, llano = LLANO): void {
+  const a = r + llano.desde, b = r + llano.hasta, cx = centro.x, cy = centro.y, n = c.nAlturas;
   const en = (x: number, y: number) => c.alturas[Math.round((y + c.lado / 2) / c.pasoAlturas) * n + Math.round((x + c.lado / 2) / c.pasoAlturas)]!;
   const h0 = en(cx, cy);
   for (let jj = 0, k = 0; jj < n; jj++) for (let i = 0; i < n; i++, k++) {

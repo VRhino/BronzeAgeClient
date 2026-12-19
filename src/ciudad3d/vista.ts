@@ -15,7 +15,7 @@ import { montarEdificio } from './modelos';
 import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
-import { MallasDePiezas, Piezas } from './piezas';
+import { MallasDePiezas, Piezas, type Pieza } from './piezas';
 import { montarRelleno } from './relleno';
 import { Suelo } from './suelo';
 import { alturaDelCampo, generarCampo, PARAMETROS, recortar, type Campo, type Mundo } from '../batalla/campo/generador';
@@ -90,7 +90,7 @@ export class VistaCiudad3D {
   private mundo: { posicion: Punto; ancho: number; alto: number } | null = null;
   /** El mundo de las batallas (`fijarTerreno`) y, con él, el terreno de alrededor: el campo, su malla (en ul), dónde acaba (ul) y su fondo. */
   private mundoDeBatalla: Mundo | null = null;
-  private terreno: { clave: string; grupo: THREE.Group; borde: { x0: number; x1: number; y0: number; y1: number }; fondo: number } | null = null;
+  private terreno: { clave: string; grupo: THREE.Group; borde: { x0: number; x1: number; y0: number; y1: number }; fondo: number; altura: (x: number, z: number) => number } | null = null;
   /** Donde acaba lo que se ve (x0, x1, y0, y1 en ul), para la niebla del terreno de alrededor (`nieblaHaciaElBorde`). */
   private readonly bordeNiebla = new THREE.Vector4();
   /** La textura del suelo ya difuminada hacia el terreno (se rehace cuando cambia el suelo). */
@@ -141,6 +141,7 @@ export class VistaCiudad3D {
     this.lejano.receiveShadow = true;
     this.escena.add(this.lejano, this.suelo.malla, this.calzada.malla, this.resalte, this.blasones, this.orilla);
 
+    this.camara.alturaEn = (x, z) => this.alturaEn(x, z);
     this.entrada = instalarEntrada(this.lienzo, this.camara, { alClicar: (e) => this.clic(e), alPasar: (e) => { this.pasando = e; if (!e) this.avisarPaso(null, null); } });
     this.observador = new ResizeObserver(() => this.ajustar());
     this.observador.observe(contenedor);
@@ -187,6 +188,7 @@ export class VistaCiudad3D {
     this.suelo.actualizar(c, this.base);
     this.calzada.actualizar(c);
     this.ponerTerreno();
+    if (this.terreno) { this.alzar(this.suelo.malla); this.alzar(this.calzada.malla); }
     this.difuminarSuelo();
     this.cortarEnElBorde();
     this.claves.seleccion = '';
@@ -255,16 +257,21 @@ export class VistaCiudad3D {
   /**
    * El terreno de alrededor: el campo de una batalla de 600 en la posición del asentamiento (el recorte de su ticket, 600 m jugables y el
    * anillo de 700: solo su suelo, su agua, sus árboles y la bajada a los vados), a la escala de las batallas de pueblo (`CIUDAD3D.metrosPorUl`
-   * m por ul), llano bajo lo construido (`aplanarEn`) y sin árboles encima ni al lado. Se corta con la bruma donde acaba (`cortarEnElBorde`). Se hace
-   * una vez por sitio y tamaño: lo construido crece con la plaza.
+   * m por ul), llano bajo el núcleo (`aplanarEn`) y bajo cada edificio de las afueras, que quedan a la altura del terreno (`alturaEn`), y sin
+   * árboles encima ni al lado. Si el núcleo no cabe holgado en el de 600, el de 1000 (Víctor, 2026-12-19). Se corta con la bruma donde acaba
+   * (`cortarEnElBorde`). Se hace una vez por sitio, núcleo y afueras: crecen con la plaza.
    */
   private ponerTerreno(): void {
     const m = this.mundo, c = this.ciudad, w = this.mundoDeBatalla;
     if (!m || !c || !w) return;
-    const clave = `${m.posicion.x},${m.posicion.y},${construido(c)}`;
+    const k = CIUDAD3D.metrosPorUl, rn = nucleoDe(c);
+    // las afueras: los edificios con el centro fuera del núcleo, cada uno en su llano (m desde el centro), con una celda de patio
+    const afueras = c.edificios.filter((e) => Math.hypot(e.x + e.ancho / 2, e.y + e.alto / 2) > rn)
+      .map((e) => ({ x: (e.x + e.ancho / 2) * k, y: (e.y + e.alto / 2) * k, r: (Math.hypot(e.ancho, e.alto) / 2 + c.celda) * k }));
+    const clave = `${m.posicion.x},${m.posicion.y},${rn},${afueras.map((a) => `${a.x},${a.y},${a.r}`).join(';')}`;
     if (clave === this.terreno?.clave) return;
-    const t0 = performance.now(), k = CIUDAD3D.metrosPorUl, R = construido(c) * k;
-    const { campo, sitio } = campoAlrededor(w, m.posicion, R);
+    const t0 = performance.now();
+    const { campo, sitio } = campoAlrededor(w, m.posicion, rn * k, afueras);
     if (this.terreno) { this.escena.remove(this.terreno.grupo); liberar(this.terreno.grupo); }
     // sin árboles a menos de dos celdas de lo construido y de los caminos (los huertos, rediles y corros de su lado son del relleno)
     const huellas = [...c.edificios, ...c.calles, ...c.caminos, ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - c.celda / 2, y: e.y - c.celda / 2, ancho: c.celda, alto: c.celda })))];
@@ -281,12 +288,13 @@ export class VistaCiudad3D {
     grupo.position.set(-sitio.x / k, -h0 / k - 0.05, -sitio.y / k);
     let fondo = Infinity;
     for (const h of campo.alturas) fondo = Math.min(fondo, h);
-    this.terreno = { clave, grupo, borde: { x0: (-medio - sitio.x) / k, x1: (medio - sitio.x) / k, y0: (-medio - sitio.y) / k, y1: (medio - sitio.y) / k }, fondo: (fondo - h0) / k - 1 };
+    const altura = (x: number, z: number) => (alturaDelCampo(campo, sitio.x + x * k, sitio.y + z * k) - h0) / k;
+    this.terreno = { clave, grupo, borde: { x0: (-medio - sitio.x) / k, x1: (medio - sitio.x) / k, y0: (-medio - sitio.y) / k, y1: (medio - sitio.y) / k }, fondo: (fondo - h0) / k - 1, altura };
     grupo.traverse((o) => { if (o instanceof THREE.Mesh) nieblaHaciaElBorde(o.material as THREE.Material, this.bordeNiebla); });
     this.escena.add(grupo);
     this.lejano.visible = false;
     this.sueloDifuminado = null;
-    this.claves.relleno = '';
+    this.claves.edificios = this.claves.murallas = this.claves.relleno = ''; // se rehacen a la altura del terreno
     this.medir('terreno', t0);
     this.fijar(c);
   }
@@ -295,8 +303,38 @@ export class VistaCiudad3D {
   private difuminarSuelo(): void {
     const c = this.ciudad, mat = this.suelo.malla.material as THREE.MeshLambertMaterial;
     if (!this.terreno || !c || !mat.map || mat.map === this.sueloDifuminado) return;
-    difuminar(mat, this.suelo.medio, construido(c) + 2, construido(c) + LLANO.desde / CIUDAD3D.metrosPorUl);
+    difuminar(mat, this.suelo.medio, nucleoDe(c), nucleoDe(c) + LLANO.desde / CIUDAD3D.metrosPorUl);
     this.sueloDifuminado = mat.map;
+  }
+
+  /** La altura del terreno de alrededor en (x, z) ul, desde la del centro (0 sin terreno). */
+  private alturaEn(x: number, z: number): number {
+    return this.terreno?.altura(x, z) ?? 0;
+  }
+
+  /** Lleva al terreno de alrededor una malla del suelo (la pintada, las calzadas), vértice a vértice: los caminos de fuera siguen sus cuestas. */
+  private alzar(m: THREE.Mesh): void {
+    const g = m.geometry, clave = `${this.terreno?.clave}:${m.scale.x}`;
+    if (g.userData.alzada === clave) return;
+    const p = g.getAttribute('position') as THREE.BufferAttribute, llano = (g.userData.llano ??= Float32Array.from(p.array as Float32Array)) as Float32Array;
+    m.updateMatrix();
+    const M = m.matrix, I = M.clone().invert(), v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromArray(llano, i * 3).applyMatrix4(M);
+      v.y += this.alturaEn(v.x, v.z);
+      v.applyMatrix4(I);
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    p.needsUpdate = true;
+    g.computeBoundingSphere();
+    g.userData.alzada = clave;
+  }
+
+  /** Las piezas a la altura del terreno de alrededor: las de un edificio, todas a la de su centro (en su llano); las demás, a la de su sitio. */
+  private alzadas(lista: readonly Pieza[]): readonly Pieza[] {
+    if (!this.terreno || !this.ciudad) return lista;
+    const centros = new Map(this.ciudad.edificios.map((e) => [e.id, this.alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2)]));
+    return lista.map((p) => ({ ...p, y: p.y + ((p.de ? centros.get(p.de) : undefined) ?? this.alturaEn(p.x, p.z)) }));
   }
 
   /** Corta el suelo (el pintado, el llano lejano y las calzadas) y las piezas (edificios, muralla, árboles) donde acaba el mundo; más allá, el color
@@ -396,7 +434,7 @@ export class VistaCiudad3D {
 
   private cambiar(antes: MallasDePiezas | null, p: Piezas): MallasDePiezas {
     if (antes) { this.escena.remove(antes.grupo); antes.destruir(); }
-    const m = new MallasDePiezas(p.lista, this.material);
+    const m = new MallasDePiezas(this.alzadas(p.lista), this.material);
     this.escena.add(m.grupo);
     return m;
   }
@@ -474,7 +512,7 @@ export class VistaCiudad3D {
 
   /** El marco del resalte alrededor de una huella. */
   private marco(e: EdificioEnVista, mat: THREE.Material, grueso: number): void {
-    const m = 0.15, x0 = e.x - m, x1 = e.x + e.ancho + m, z0 = e.y - m, z1 = e.y + e.alto + m, y = 0.07;
+    const m = 0.15, x0 = e.x - m, x1 = e.x + e.ancho + m, z0 = e.y - m, z1 = e.y + e.alto + m, y = 0.07 + this.alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2);
     const caja = (cx: number, cz: number, w: number, d: number): void => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), mat);
       b.position.set(cx, y, cz);
@@ -508,7 +546,7 @@ export class VistaCiudad3D {
         if (e.estado !== 'en_construccion' && !e.mejora) continue;
         const texto = this.o.rotulo(e);
         if (!texto) continue;
-        v.set(e.x + e.ancho / 2, 2.6, e.y + e.alto / 2).project(this.camara.camara);
+        v.set(e.x + e.ancho / 2, 2.6 + this.alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2), e.y + e.alto / 2).project(this.camara.camara);
         if (v.z > 1 || v.x < -1.05 || v.x > 1.05 || v.y < -1.05 || v.y > 1.05) continue;
         usados.add(e.id);
         let el = this.rotulos.get(e.id);
@@ -590,17 +628,9 @@ export class VistaCiudad3D {
   }
 }
 
-/** Hasta dónde llega lo construido desde el centro, en ul: edificios, calles y muralla, y dos celdas más (los huertos, patios y rediles de
- * su lado). Los caminos que salen al campo, no. */
-// shortcut: los caminos de fuera de lo construido van planos y el terreno de alrededor puede taparlos o dejarlos al aire; a mejorar si se notan
-function construido(c: CiudadEnVista): number {
-  let r = 0;
-  const caja = (x: number, y: number, ancho: number, alto: number) => { r = Math.max(r, Math.hypot(Math.max(Math.abs(x), Math.abs(x + ancho)), Math.max(Math.abs(y), Math.abs(y + alto)))); };
-  for (const e of c.edificios) caja(e.x, e.y, e.ancho, e.alto);
-  for (const q of c.calles) caja(q.x, q.y, q.ancho, q.alto);
-  for (const q of c.recintos) for (const k of q.celdas) caja(k.x - c.celda / 2, k.y - c.celda / 2, c.celda, c.celda);
-  return r + 2 * c.celda;
-}
+/** El núcleo, en ul: el de la plaza (`CiudadEnVista.nucleo`, sin caminos ni lo suelto de las afueras) y dos celdas más (los huertos, patios y
+ * rediles de su lado). */
+const nucleoDe = (c: CiudadEnVista): number => c.nucleo + 2 * c.celda;
 
 /** La niebla de un material del terreno de alrededor: además de la de la distancia a la cámara, la que se espesa en los últimos `BRUMA` ul
  * hacia donde acaba lo que se ve (`borde`: x0, x1, y0, y1), y lo tapa en el borde: desde arriba, las cortinas de bruma no lo tapan. */
@@ -630,16 +660,25 @@ function liberar(g: THREE.Object3D): void {
 /** El último campo de alrededor que se hizo: volver al mismo asentamiento no lo rehace. */
 let ultimoCampo: { mundo: Mundo; clave: string; campo: Campo; sitio: Punto } | null = null;
 
-/** El campo de una batalla de 600 en `punto` (u del mundo), llano en `R` m alrededor del asentamiento, y dónde cae este en él (m del campo; el
- * recorte se aparta del agua). Las placas de los bandos, justo fuera de lo que abarca, como en la batalla de la aldea (`distanciaDeArranque`). */
+/** El campo de una batalla en `punto` (u del mundo), llano (menos el agua) en `R` m alrededor del asentamiento y en su llano bajo cada
+ * edificio de las `afueras` (m desde el asentamiento), y dónde cae este en él (m del campo; el recorte se aparta del agua). El de 600 o, si el núcleo no
+ * cabe holgado en él, el de 1000. Las placas de los bandos, justo fuera de lo que abarca, como en la batalla de la aldea (`distanciaDeArranque`). */
 // shortcut: se genera en el hilo principal (1,1-1,5 s el campo y 0,4 s su malla al entrar; el mundo, 0,3 s la primera vez); a un worker si se nota el tirón
-function campoAlrededor(w: Mundo, punto: Punto, R: number): { campo: Campo; sitio: Punto } {
-  const clave = `${punto.x},${punto.y},${R}`;
+function campoAlrededor(w: Mundo, punto: Punto, R: number, afueras: readonly { x: number; y: number; r: number }[]): { campo: Campo; sitio: Punto } {
+  const clave = `${punto.x},${punto.y},${R},${afueras.map((a) => `${a.x},${a.y},${a.r}`).join(';')}`;
   if (ultimoCampo?.mundo === w && ultimoCampo.clave === clave) return ultimoCampo;
-  const r = recortar(w, punto, PARAMETROS, 'pequena');
-  const campo = generarCampo(r, { atacante: null, defensor: null }, { ...PARAMETROS, distancia_pequena: Math.round(R + HOLGURA) });
+  const d = Math.round(R + HOLGURA), r = recortar(w, punto, PARAMETROS, d > PARAMETROS.distancia_pequena ? 'grande' : 'pequena');
+  const campo = generarCampo(r, { atacante: null, defensor: null }, { ...PARAMETROS, distancia_pequena: d, distancia_grande: d });
   const sitio = { x: (punto.x - r.centro.x) * campo.escala, y: (punto.y - r.centro.y) * campo.escala };
+  // el agua (ríos, lagos, mar) se queda donde estaba: el llano no la tapa
+  // shortcut: un edificio de las afueras que cae en el agua queda en su fondo; a mejorar si el motor puede poner granjas en el agua
+  const antes = campo.alturas.slice();
+  for (const a of afueras) aplanarEn(campo, { x: sitio.x + a.x, y: sitio.y + a.y }, a.r, LLANO_DE_AFUERAS);
   aplanarEn(campo, sitio, R);
+  campo.lamina.forEach((l, k) => { if (!Number.isNaN(l)) campo.alturas[k] = antes[k]!; });
   ultimoCampo = { mundo: w, clave, campo, sitio };
   return ultimoCampo;
 }
+
+/** El llano bajo un edificio de las afueras, más corto que el del núcleo (m). */
+const LLANO_DE_AFUERAS = { desde: 3, hasta: 18 };
