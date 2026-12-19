@@ -86,16 +86,20 @@ export function aplanarEn(c: Campo, centro: P, r: number): void {
   }
 }
 
-/** Aplana el campo solo donde hay algo construido: bajo las `huellas` (cajas en m del campo) y `margen` m más, a una cota, la media del
- * relieve de debajo (en ladera reparte desmonte y terraplén), y lo devuelve a su relieve, suave, en `talud` m; el agua no se toca. Entre dos
- * huellas lejanas vuelve el relieve. Para la vista 3D de un asentamiento (`ciudad3d/vista.ts`); devuelve la cota. */
+/** La pendiente más fuerte del talud de `aplanarHuellas` (m/m): unos 31°. */
+const TALUD_MAXIMO = 0.6;
+
+/** Aplana el campo solo donde hay algo construido: bajo las `huellas` (cajas en m del campo) y hasta `margen` m de ellas (con las esquinas
+ * redondeadas), a una cota, la media del relieve de debajo (en ladera reparte desmonte y terraplén), y lo devuelve a su relieve, suave, en un
+ * talud de `talud` m o, si el desnivel es grande, de lo que haga falta para no pasar de `TALUD_MAXIMO`; el agua no se toca. Entre dos huellas
+ * lejanas vuelve el relieve. Para la vista 3D de un asentamiento (`ciudad3d/vista.ts`); devuelve la cota. */
 export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number): number {
   const n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2, d = new Float32Array(n * n).fill(Infinity), seco = (k: number) => Number.isNaN(c.lamina[k]!);
   const i = (x: number) => Math.min(n - 1, Math.max(0, x));
   let suma = 0, cuantos = 0;
   for (const h of huellas) {
-    for (let j = i(Math.ceil((h.y0 - margen + L) / p)); j <= i(Math.floor((h.y1 + margen + L) / p)); j++) {
-      for (let q = i(Math.ceil((h.x0 - margen + L) / p)); q <= i(Math.floor((h.x1 + margen + L) / p)); q++) {
+    for (let j = i(Math.ceil((h.y0 + L) / p)); j <= i(Math.floor((h.y1 + L) / p)); j++) {
+      for (let q = i(Math.ceil((h.x0 + L) / p)); q <= i(Math.floor((h.x1 + L) / p)); q++) {
         const k = j * n + q;
         if (d[k] === 0) continue;
         d[k] = 0;
@@ -104,21 +108,24 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
     }
   }
   if (!cuantos) return alturaDelCampo(c, (huellas[0]!.x0 + huellas[0]!.x1) / 2, (huellas[0]!.y0 + huellas[0]!.y1) / 2); // todo en el agua: no se aplana
-  const cota = suma / cuantos, D = p * Math.SQRT2;
-  // la distancia (m) a lo llano: dos pasadas de chaflán, de ida y de vuelta
-  for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) {
-    const k = j * n + q;
-    if (q > 0) d[k] = Math.min(d[k]!, d[k - 1]! + p);
-    if (j > 0) d[k] = Math.min(d[k]!, d[k - n]! + p, q > 0 ? d[k - n - 1]! + D : Infinity, q < n - 1 ? d[k - n + 1]! + D : Infinity);
-  }
-  for (let j = n - 1; j >= 0; j--) for (let q = n - 1; q >= 0; q--) {
-    const k = j * n + q;
-    if (q < n - 1) d[k] = Math.min(d[k]!, d[k + 1]! + p);
-    if (j < n - 1) d[k] = Math.min(d[k]!, d[k + n]! + p, q < n - 1 ? d[k + n + 1]! + D : Infinity, q > 0 ? d[k + n - 1]! + D : Infinity);
+  const cota = suma / cuantos;
+  // la distancia (m) a lo construido: dos pasadas de chaflán 5×5 (con los saltos de caballo, para que los taludes largos no salgan en estrella),
+  // de ida con los vecinos de atrás y de vuelta con los de delante
+  const atras = ([[-1, 0], [0, -1], [-1, -1], [1, -1], [-2, -1], [-1, -2], [1, -2], [2, -1]] as const).map(([dq, dj]) => [dq, dj, p * Math.hypot(dq, dj)] as const);
+  for (const sentido of [1, -1]) {
+    for (let jj = 0; jj < n; jj++) for (let qq = 0; qq < n; qq++) {
+      const j = sentido > 0 ? jj : n - 1 - jj, q = sentido > 0 ? qq : n - 1 - qq, k = j * n + q;
+      for (const [dq, dj, paso] of atras) {
+        const vq = q + dq * sentido, vj = j + dj * sentido;
+        if (vq >= 0 && vq < n && vj >= 0 && vj < n) d[k] = Math.min(d[k]!, d[vj * n + vq]! + paso);
+      }
+    }
   }
   for (let k = 0; k < n * n; k++) {
-    if (d[k]! >= talud || !seco(k)) continue;
-    const t = d[k]! / talud;
+    if (!seco(k) || d[k]! === Infinity) continue;
+    // la rampa (smoothstep) llega a 1,5 veces la pendiente media: el talud, lo bastante largo para no pasar de la máxima
+    const t = Math.max(0, d[k]! - margen) / Math.max(talud, (1.5 * Math.abs(c.alturas[k]! - cota)) / TALUD_MAXIMO);
+    if (t >= 1) continue;
     c.alturas[k] = cota + (c.alturas[k]! - cota) * t * t * (3 - 2 * t);
   }
   return cota;
