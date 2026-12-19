@@ -142,7 +142,7 @@ import { cablearMercenariosDeRegion, htmlMercenariosDeRegion, tabernaActiva } fr
 import { cablearMercadoDePlaza, htmlMercadoDePlaza } from './ui/mercadoDePlaza';
 import { svgPlanoBandidos } from './ui/planoBandidos';
 import { htmlCupoBandidos } from './ui/cupoBandidos';
-import { HTML_VENTANA_PUERTA, cablearBotonesDeVentana, cerrarVentanaPuerta, htmlAccionesPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
+import { HTML_VENTANA_PUERTA, abrirVentanaPuerta, cablearBotonesDeVentana, cerrarVentanaPuerta, htmlAccionesPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
 import { caravanasALaPuerta, cablearCaravanasAdjuntas, htmlCaravanasAdjuntas } from './ui/caravanasAdjuntas';
 import { tabernasDisponibles } from './ui/panelIntel';
 import { catalogoDeObjetos, clasesDeHeroe } from './ui/clasesHeroe';
@@ -994,6 +994,16 @@ function pintarCampamento(p: ProyeccionJugador, campamento: CampamentoMercenario
 
 /** La columna en la que MARCHA el jugador (Doc 5.12.2) — su posición en el mundo. `undefined` mientras esté
  * en una plaza o desconectado. */
+/** La plaza de tu Facción o tu residencia a cuya puerta está tu columna, para abrir su «Almacén» desde «Lo que llevas»; `null` si no hay ninguna. */
+function almacenALaPuerta(p: ProyeccionJugador): { tipo: 'asentamiento' | 'mercenarios'; id: string } | null {
+  const col = miColumna(p);
+  if (!col) return null;
+  const plaza = p.asentamientos.find((a) => (a.faccionId === p.faccionId || a.id === p.heroe.residenciaId) && estaALaPuerta(p, col.posicionActual, a.posicion));
+  if (plaza) return { tipo: 'asentamiento', id: plaza.id };
+  const camp = p.campamentosMercenarios.find((c) => (c.id === p.heroe.residenciaId || c.residentesIds.includes(p.heroeId)) && estaALaPuerta(p, col.posicionActual, c.posicion));
+  return camp ? { tipo: 'mercenarios', id: camp.id } : null;
+}
+
 function miColumna(proyeccion: ProyeccionJugador) {
   return proyeccion.ejercitos.find((ejercito) => ejercito.participantes.some((p) => p.heroeId === proyeccion.heroeId));
 }
@@ -2341,7 +2351,13 @@ function renderPanelRiel(): void {
   if (panelMapaAbierto === null) { panel.hidden = true; vaciar(panel); return; }
   panel.hidden = false;
   if (panelMapaAbierto === 'columna') {
-    pintar(panel, htmlColumna(proyeccion, escaparHtml), () => cablearColumna(panel, proyeccion, ejecutarYRefrescar), 'columna');
+    const almacen = almacenALaPuerta(proyeccion);
+    pintar(panel, htmlColumna(proyeccion, escaparHtml, almacen !== null), () => cablearColumna(panel, proyeccion, ejecutarYRefrescar, () => {
+      if (!almacen) return;
+      seleccionMapa = almacen; // su ficha ofrece la ventana «Almacén» (`puertaDePlaza`, `puertaDeCampamento`)
+      abrirVentanaPuerta(claveSeleccion(), 'almacen');
+      renderSeleccionMapa();
+    }), 'columna');
   } else if (panelMapaAbierto === 'ejercito') {
     // El modo mundo no se separa del héroe: ver otro sitio es abrir el modo mapa allí.
     pintar(panel, htmlPanelEjercito(proyeccion, escaparHtml), () => {

@@ -5600,8 +5600,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .obra-grupo.destaca { position: relative; }
 .obra-construir .asent-aviso-atencion { top: -6px; right: -6px; }
 /* «Tu carga» en la ventana del Almacén de la plaza (0.172.0) */
-.carga-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px 28px; align-items: start; }
-.carga-mia, .carga-plaza { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
 /* =====================================================================================
    AVANZADA POR DENTRO (`.avanzada-screen.plaza-3d`, Víctor 2026-11-07): el esqueleto del pueblo; el blasón con su emblema, el minimapa y, sin 3D,
