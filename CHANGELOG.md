@@ -11,7 +11,7 @@ Novedades:
 - Las jabalinas siguen como estaban.
 - La ficha de las tropas de tiro dice cada cuánto disparan.
 
-Servidor de batallas: `TiroDeTropa.recarga` (`tirosDeTropa.ts`: arco 6, honda 5, inmortales 4,8) en vez de la `cadencia` del catálogo, que se queda para el cuerpo a cuerpo; `reglas.ts` junta los disparos hasta una fila y la tira entera (`turno`, la fila que toca). La ficha de la batalla enseña la recarga (`htmlFichaCombate`, «⟳»). Mesa `?tipo=tiro` (arqueros, honderos y compuesto contra hacheros y granjeros). Pruebas en `pruebas/batallaRitmoDeTiro.test.ts`; ajustadas `batallaTiroPorHombre` y `batallaReglas`; el asedio sale de `batallaIaFin` (con el tiro lento no acaba antes del plazo). docs §3.5.
+Servidor de batallas: `TiroDeTropa.recarga` (`tirosDeTropa.ts`: arco 6, honda 5, inmortales 4,8) en vez de la `cadencia` del catálogo, que se queda para el cuerpo a cuerpo; `reglas.ts` junta los disparos hasta una fila y la tira entera (`turno`, la fila que toca). La ficha de la batalla enseña la recarga (`htmlFichaCombate`, «⟳»). Mesa `?tipo=tiro` (arqueros, honderos y compuesto contra hacheros y granjeros). Pruebas en `pruebas/batallaRitmoDeTiro.test.ts`; ajustadas `batallaTiroPorHombre` y `batallaReglas`; en el asedio de `batallaIaFin` se quitan las tropas de tiro (con el tiro lento no acababa antes del plazo). docs §3.5.
 
 ## [0.271.50] — 2026-12-20 · La caballería galopa
 
