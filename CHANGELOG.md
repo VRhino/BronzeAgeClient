@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.36] — 2026-12-20 · Retirarse y recargar
+
+Novedades:
+- La caballería y los carros tienen un botón nuevo, «Retirarse y recargar» (tecla Y): salen del choque sin quedarse tanto rato recibiendo por la espalda, se alejan unos 35 m a galope, dan la vuelta y vuelven a cargar al mismo enemigo.
+- Y un modo nuevo, «Cargar y volver» (tecla M): mientras está puesto lo hacen solos después de cada carga, golpe tras golpe.
+- La mesa de pruebas de la carga usa solo tropas con figura propia.
+
+Servidor de batallas: la orden `recargar` (`protocolo.ts`, rechazo `no_es_caballeria`) y el modo `volver` (`Bloque.cargaYVuelta`, al cliente como `cargaYVuelta`); `volver` (`reglas.ts`) le pone una orden de mover a la carrera 35 m lejos del enemigo con 1 s de desenganche y en la cola el ataque de vuelta (`Bloque.volviendo`: al llegar vacía `ignorar`, para que le cuente la carga); el modo la dispara al acabar cada carga. `PENETRA` pasa a `protocolo.ts` (la usa el cliente para saber cuáles son de caballería). Cliente de batalla: el botón y las teclas Y y M (`teclas.ts`), `conCaballeria` (`hud.ts`). Pruebas en `pruebas/batallaCarga.test.ts`. docs §3.4.
+
 ## [0.271.35] — 2026-12-20 · La carga de la caballería se mete en el enemigo
 
 Novedades:

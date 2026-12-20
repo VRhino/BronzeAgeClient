@@ -2,7 +2,7 @@
 // abajo la fila de cartas de tus escuadras sobre el riel de la plaza (órdenes, formaciones y «Listo» o «Rendirse»); a la izquierda el detalle
 // de la elegida; arriba el reloj en una barra, los carros de la caravana y las tomas en marcha; bajo el minimapa la calavera con tus abatidos.
 // Su CSS, `estilos/batalla.css`.
-import { MODOS, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
+import { MODOS, PENETRA, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
 import { combateDe, lanzamientosDe, tiraYCarga } from './tirosDeTropa';
 import { fuerzas, nombreDeLaBandera, type Perdida } from './estado';
@@ -92,15 +92,18 @@ const MODO: Record<Modo, { nombre: string; icono: string; ayuda: string }> = {
   escaramuza: { nombre: 'Escaramuza', icono: '↯', ayuda: 'se apartan cuando el cuerpo a cuerpo enemigo se les acerca' },
   voluntad: { nombre: 'Disparar a voluntad', icono: '◎', ayuda: 'apagado, solo tiran al objetivo que les mandas' },
   choque: { nombre: 'Al choque', icono: '⚔', ayuda: 'no tiran: si les mandas atacar, cargan y van al cuerpo a cuerpo' },
+  volver: { nombre: 'Cargar y volver', icono: '⟲', ayuda: 'tras cada carga se retiran 35 m, dan la vuelta y vuelven a cargar al mismo enemigo' },
 };
+/** De caballería (o carros): las que cargan y pueden retirarse a recargar. */
+const deCaballeria = (b: BloqueVisto) => b.tropaId in PENETRA;
 
 /** Los modos que pueden usar las escuadras elegidas (solo los de tiro, Escaramuza y Disparar a voluntad; las montadas que tiran y cargan, Al
- * choque), y si están encendidos en todas las que los usan. */
+ * choque; la caballería, Cargar y volver), y si están encendidos en todas las que los usan. */
 export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean }[] {
   const aptas = elegidas.filter((b) => viva(b) && !b.sinFuerza);
-  const encendido = (b: BloqueVisto, modo: Modo) => (modo === 'guardia' ? !!b.guardia : modo === 'escaramuza' ? !!b.escaramuza : modo === 'choque' ? !!b.alChoque : !b.sinVoluntad);
+  const encendido = (b: BloqueVisto, modo: Modo) => (modo === 'guardia' ? !!b.guardia : modo === 'escaramuza' ? !!b.escaramuza : modo === 'choque' ? !!b.alChoque : modo === 'volver' ? !!b.cargaYVuelta : !b.sinVoluntad);
   return MODOS.flatMap((modo) => {
-    const usan = aptas.filter((b) => modo === 'guardia' || (b.tiros !== null && (modo !== 'choque' || tiraYCarga(b.tropaId))));
+    const usan = aptas.filter((b) => modo === 'guardia' || (modo === 'volver' ? deCaballeria(b) : b.tiros !== null && (modo !== 'choque' || tiraYCarga(b.tropaId))));
     return usan.length ? [{ modo, activo: usan.every((b) => encendido(b, modo)) }] : [];
   });
 }
@@ -109,15 +112,19 @@ export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean 
 export const conJabalinas = (elegidas: BloqueVisto[]): boolean =>
   elegidas.some((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && lanzamientosDe(b.tropaId) !== null && (b.tiros ?? 0) > 0);
 
+/** Si alguna de las elegidas puede retirarse a recargar: de caballería, en pie y sin desbandar. */
+export const conCaballeria = (elegidas: BloqueVisto[]): boolean => elegidas.some((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && deCaballeria(b));
+
 /** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (encendidas las que pueden tomar todas
  * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
-export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, jabalinas = false): string {
+export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, jabalinas = false, recargar = false): string {
   const k = (id: string) => nombreDeTecla(teclas[id]!);
   const ordenes = fase === 'en_curso'
     ? `<div class="bc-grupo">
       <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (${k('alto')})"><span>✋</span><kbd>${k('alto')}</kbd></button>
       <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (${k('carrera')}, o doble clic derecho)"><span>»</span><kbd>${k('carrera')}</kbd></button>
       ${jabalinas ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="jabalinas" title="Lanzar jabalinas (${k('jabalinas')}): todos a la vez al enemigo a tiro; no vuelven a poder hasta que caen las que van por el aire, y sin jabalinas pelean cuerpo a cuerpo"><span>➶</span><kbd>${k('jabalinas')}</kbd></button>` : ''}
+      ${recargar ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="recargar" title="Retirarse y recargar (${k('recargar')}): salen del choque, se alejan 35 m y vuelven a cargar al mismo enemigo"><span>⤺</span><kbd>${k('recargar')}</kbd></button>` : ''}
       <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="${retirable ? `Retirada (${k('retirada')})` : 'Solo su dueño puede retirarlas'}"${retirable ? '' : ' disabled'}><span>↩</span><kbd>${k('retirada')}</kbd></button></div>`
     : '';
   const comportamiento = modos.length && fase !== 'acabada'

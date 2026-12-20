@@ -3,7 +3,7 @@
 // escuadra que se mete en el enemigo apartando a los que pilla y se reparte a pegar; las lanzas afianzadas la paran en seco.
 import { describe, expect, test } from 'vitest';
 import { taponar, vecinosDe } from '../servidor-batalla/pelea';
-import { columnasPara, fondo, frente, paso, PENETRA, REGLAS, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { columnasPara, fondo, frente, paso, PENETRA, ponerModo, recargar, REGLAS, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { sitiosDe } from '../src/batalla/soldados';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
@@ -65,4 +65,50 @@ test('al apartarse, el de más peso (la caballería que carga) aparta al otro y 
   const [a, b] = [v.grupos[0]!.hombres[0]!, v.grupos[1]!.hombres[0]!];
   expect(b.x - a.x).toBeCloseTo(1.1, 9);
   expect(-a.x).toBeCloseTo(0.5 / (REGLAS.impacto.peso + 1), 9);
+});
+
+describe('retirarse y recargar', () => {
+  /** 20 de tesalia que ya cargaron contra 40 espadas quietos y siguen trabados. */
+  function trabada(cargaYVuelta = false) {
+    const c = bloque('c', 'atacante', TESALIA, -60, 0, { atacar: 'd', correr: true }, 20, 'cuna'), d = bloque('d', 'defensor', ESPADA, 0, Math.PI, { quieto: true }, 40);
+    const bt = campo(c, d);
+    expect(ponerModo(bt, 'atacante', 'c', 'volver', cargaYVuelta)).toBeNull();
+    for (let k = 0; k < 400 && !(c.carga! > 0); k++) paso(bt);
+    return { bt, c, d };
+  }
+  /** Hasta que vuelve a cargar (o 60 s): lo más lejos que se fue del enemigo y si volvió a cargarle. */
+  function hastaOtraCarga(bt: Batalla, c: Bloque, d: Bloque) {
+    let lejos = 0, cargas = 0, antes = c.carga! > 0;
+    for (let k = 0; k < 60 / REGLAS.paso && cargas < 1; k++) {
+      paso(bt);
+      lejos = Math.max(lejos, Math.hypot(c.x - d.x, c.y - d.y));
+      if (c.carga! > 0 && !antes) cargas++;
+      antes = c.carga! > 0;
+    }
+    return { lejos, cargas };
+  }
+
+  test('la orden: sale pagando 1 s de desenganche (no 3), se aleja unos 35 m y vuelve a cargar al mismo', () => {
+    const { bt, c, d } = trabada();
+    for (let k = 0; k < 4 / REGLAS.paso; k++) paso(bt);
+    expect(recargar(bt, 'atacante', 'c')).toBeNull();
+    expect(c.desengancha).toBe(REGLAS.vuelta.salida);
+    const r = hastaOtraCarga(bt, c, d);
+    expect(r.lejos).toBeGreaterThan(REGLAS.vuelta.metros);
+    expect(r.cargas).toBe(1);
+    expect(c.orden).toEqual({ atacar: 'd', correr: true });
+  });
+
+  test('el modo Cargar y volver lo hace solo al acabar cada carga; sin él, se queda trabada', () => {
+    const con = trabada(true), sin = trabada(false);
+    expect(hastaOtraCarga(con.bt, con.c, con.d).cargas).toBe(1);
+    expect(hastaOtraCarga(sin.bt, sin.c, sin.d)).toMatchObject({ cargas: 0 });
+  });
+
+  test('solo la caballería', () => {
+    const e = bloque('e', 'atacante', ESPADA, -10, 0, { atacar: 'd' }, 20), d = bloque('d', 'defensor', ESPADA, 0, Math.PI, { quieto: true }, 20);
+    const bt = campo(e, d);
+    expect(recargar(bt, 'atacante', 'e')).toBe('no_es_caballeria');
+    expect(ponerModo(bt, 'atacante', 'e', 'volver', true)).toBe('modo_no_permitido');
+  });
 });

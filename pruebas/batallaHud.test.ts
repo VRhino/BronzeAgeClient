@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { htmlCarta, htmlDetalle, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
+const { htmlCarta, htmlDetalle, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe, conCaballeria } = await import('../src/batalla/hud');
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
@@ -104,7 +104,10 @@ describe('los modos del riel', () => {
     expect(modosDe([lanceros, honderos]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad']);
     // Al choque, solo las montadas que tiran y cargan (carros, jinetes escitas), encendido si lo están
     const carros = b('c', { tropaId: 'carros_guerra', tiros: 24 });
-    expect(modosDe([carros]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad', 'choque']);
+    expect(modosDe([carros]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad', 'choque', 'volver']);
+    // Cargar y volver, solo la caballería
+    expect(modosDe([b('j', { tropaId: 'jinetes_asirios' })]).map((m) => m.modo)).toEqual(['guardia', 'volver']);
+    expect(conCaballeria([b('j', { tropaId: 'jinetes_asirios' })]) && !conCaballeria([lanceros])).toBe(true);
     expect(modosDe([{ ...carros, alChoque: true }]).find((m) => m.modo === 'choque')!.activo).toBe(true);
     // la que no está en pie o va sin soldados no cuenta
     expect(modosDe([b('x', { estado: 'muerto', tiros: 3 }), b('y', { sinFuerza: true, tiros: 3 })])).toEqual([]);

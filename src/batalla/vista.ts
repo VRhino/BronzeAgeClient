@@ -2,7 +2,7 @@
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma, Ctrl suma o quita); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
 // y «Retirada» (o la R) los saca del campo por el borde de tu bando.
-// Alt+clic derecho en un enemigo: las de tiro van al cuerpo a cuerpo en vez de tirar. G, V, T y B (o los botones): Guardia, Escaramuza, Disparar a voluntad y Al choque.
+// Alt+clic derecho en un enemigo: las de tiro van al cuerpo a cuerpo en vez de tirar. G, V, T, B y M (o los botones): Guardia, Escaramuza, Disparar a voluntad, Al choque y Cargar y volver. Y: retirarse y recargar.
 // F1-F6 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
 // En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;
@@ -33,7 +33,7 @@ import { Piedras } from './piedras';
 import { lanzamientosDe, tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { calavera, conJabalinas, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
+import { calavera, conCaballeria, conJabalinas, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
@@ -616,6 +616,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if (boton.dataset.modo) alternarModo(boton.dataset.modo as Modo);
     else if (que === 'carrera') alternarCarrera();
     else if (que === 'jabalinas') ordenar({ jabalinas: true });
+    else if (que === 'recargar') ordenar({ recargar: true });
     else if (que === 'ceder') cediendo = !cediendo;
     else if (que === 'devolver') {
       for (const id of elegidos) devolviendo.add(id);
@@ -801,6 +802,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (enCombate && a === 'alto') ordenar({ alto: true });
     if (enCombate && a === 'retirada') ordenar({ retirada: true });
     if (enCombate && a === 'jabalinas' && !e.repeat && conJabalinas(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? [])) ordenar({ jabalinas: true });
+    if (enCombate && a === 'recargar' && !e.repeat && conCaballeria(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? [])) ordenar({ recargar: true });
     if (enCombate && a === 'carrera') {
       alternarCarrera();
       if (paso) hud(paso.bloques);
@@ -1208,7 +1210,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const van = enMarcha(), corriendo = corre() || (van.length > 0 && van.every((b) => b.hace === 'carrera'));
     const aliados = propias ? heroes.filter((h) => h.lado === info!.lado && h.id !== info!.heroe && h.estado === 'conectado') : [];
     if (!aliados.length) cediendo = false;
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), conJabalinas(enMano))
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), conJabalinas(enMano), conCaballeria(enMano))
       + htmlCeder(aliados, cediendo, vivas && enMano.every((b) => b.cedida?.a === info!.heroe));
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
@@ -1378,4 +1380,5 @@ const RECHAZO = {
   carro_ocupado: 'Ese carro lo tiene otro de tu bando: espera a que lo suelte.',
   sin_jabalinas: 'No les quedan jabalinas: a por más al suministro, o al cuerpo a cuerpo.',
   sin_blanco: 'No tienen a nadie a tiro, o aún vuelan sus jabalinas.',
+  no_es_caballeria: 'Solo la caballería y los carros pueden retirarse a recargar.',
 } as const;

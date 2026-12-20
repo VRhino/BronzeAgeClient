@@ -64,6 +64,7 @@ export interface BloqueVisto {
   escaramuza?: boolean;
   sinVoluntad?: boolean;
   alChoque?: boolean;
+  cargaYVuelta?: boolean;
   /** Solo en los de tu bando: la que su dueño (`de`, un héroe) cedió a un aliado (`a`), que la manda hasta que se la recupere. */
   cedida?: { de: string; a: string };
   /** Solo a quien pidió los gizmos (F11): cómo anda la escuadra en el servidor. */
@@ -88,8 +89,16 @@ interface GizmosDelBloque {
 
 /** Los modos de comportamiento de una escuadra tuya: Guardia (mantiene el sitio, no persigue), Escaramuza (las de tiro se apartan del cuerpo a
  * cuerpo que se acerca), Disparar a voluntad (encendido, las de tiro disparan a lo que alcancen; apagado, solo al objetivo que se les manda) y Al
- * choque (las montadas que tiran y cargan, `tiraYCarga`: encendido, no tiran y atacar es ir al cuerpo a cuerpo; Víctor, 2026-12-20). */
-export const MODOS = ['guardia', 'escaramuza', 'voluntad', 'choque'] as const;
+ * choque (las montadas que tiran y cargan, `tiraYCarga`: encendido, no tiran y atacar es ir al cuerpo a cuerpo; Víctor, 2026-12-20) y Cargar y
+ * volver (la caballería, `PENETRA`: tras cada carga se retira, da la vuelta y vuelve a cargar al mismo; Víctor, el mismo día). */
+export const MODOS = ['guardia', 'escaramuza', 'voluntad', 'choque', 'volver'] as const;
+/** La caballería (y los carros) de las batallas del navegador, con lo que se mete en el enemigo su carga (m, Víctor, 2026-12-20): los carros, 4,5;
+ * la pesada, 3; la ligera, 1,5. */
+export const PENETRA: Readonly<Record<string, number>> = {
+  carros_guerra: 4.5,
+  companeros: 3, caballeria_tesalia: 3, caballeria_noble_persa: 3, caballeria_asiria: 3,
+  exploradores_caballo: 1.5, jinetes_asirios: 1.5, jinetes_escitas: 1.5, prodromos: 1.5,
+};
 /** Las tropas de lanza: las únicas que pueden afianzarse (brace) y las que pegan más a la caballería. */
 export const TROPAS_DE_LANZA: readonly string[] = ['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'falangitas'];
 export type Modo = (typeof MODOS)[number];
@@ -223,14 +232,14 @@ export interface Fin {
  * miran, en radianes. `rumbo` solo, sin `frente`, solo gira; `frente` sin `rumbo` se rechaza. `cuerpo` (Alt+clic derecho): las de tiro van al
  * contacto en vez de tirar. `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). */
 type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number; encadenar?: boolean } | { atacar: { bloque: string }; correr?: boolean; cuerpo?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
-  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { carros: string[] };
+  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { recargar: true } | { carros: string[] };
 interface Orden {
   id: number;
   bloques: string[];
   accion: Accion;
 }
 
-type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco';
+type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria';
 
 /** `gizmos`: enciende o apaga los gizmos (F11) para esta conexión; de entrada, apagados. */
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden } | { v: number; gizmos: boolean };

@@ -373,6 +373,9 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
   - **Se reparten a pegar:** trabada, cada jinete (no solo los de la primera fila) se acerca al enemigo más cercano, como mucho 4 m.
   - **Rebota** contra lanzas afianzadas o un muro de escudos de frente: ni se mete ni da golpe de impacto, y recibe el castigo de siempre.
   - **La cuña parada** (trabada y ya sin carga) recibe ×1,25 por los flancos.
+  - **Retirarse y recargar** (0.271.36; botón ⤺, tecla Y, solo caballería y carros): sale del choque pagando 1 s de desenganche (no 3), se
+    aleja 35 m del enemigo a la carrera y vuelve a cargarle (`REGLAS.vuelta`). El modo **Cargar y volver** (tecla M) lo hace solo al acabar
+    cada carga, mientras ataca.
 - **Afianzarse (brace)** (Víctor, 2026-12-20; revisado el mismo día, cliente 0.271.26: **no es una orden, es un estado**): de las tropas de
   lanza (`milicia_lanceros`, `lanceros_mimbre`, `lanceros_pesados`, `hoplitas_ciudadanos`, `falangitas`). Se gana sola cuando la escuadra
   está parada (orden «quieto», sin cola), en **Línea** o en **Muro de escudos** (si la tropa lo tiene), sin estar cambiando de formación, y
