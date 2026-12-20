@@ -304,7 +304,7 @@ export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: I
   const porLado = bloquesNuevos(t, incorporaciones, datos, azarDe(`${t.battleId}-${incorporaciones.length}`), batalla.bloques);
   for (const lado of ['atacante', 'defensor'] as const) {
     if (placas) {
-      // shortcut: con muchos que se unen la línea puede salirse de la zona de despliegue (120 m) y su dueño la mete a mano; si pasa, una segunda fila
+      // shortcut: con muchos que se unen la línea puede salirse de la zona de despliegue (200 m) y su dueño la mete a mano; si pasa, una segunda fila
       const placa = placas[lado], f = lado === 'atacante' ? { x: -placas.eje.x, y: -placas.eje.y } : placas.eje, l = { x: -f.y, y: f.x };
       const suyos = batalla.bloques.filter((b) => b.lado === lado);
       let x = suyos.length ? Math.max(...suyos.map((b) => (b.x - placa.x) * l.x + (b.y - placa.y) * l.y + frente(b) / 2)) + HUECO : 0;

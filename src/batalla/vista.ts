@@ -21,7 +21,7 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { antesDeLaHuella, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
+import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, esDoble, juntarGrupo, marcasDeGrupos, mismaSeleccion, moverCarta, ociosas, ordenDeCartas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
@@ -32,7 +32,7 @@ import { Piedras } from './piedras';
 import { tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { calavera, FORMACION, htmlCarta, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
+import { afianzablesDe, calavera, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
@@ -178,8 +178,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 
   let info: CampoDeBatalla | null = null, paso: Paso | null = null, ordenes = 0;
   /** Los héroes de la batalla (llegan con el campo y cuando cambian); si el Tab está abierto; si ya dijiste «listo»; si la próxima orden
-   * va a la carrera; y desde cuándo corre la fase (para la barra del reloj). */
-  let heroes: HeroeVisto[] = [], tabAbierto = false, listo = false, carrera = false, cediendo = false, fase = { fase: '', desde: 0 };
+   * va a la carrera (las escuadras que había elegidas al pedirlo); y desde cuándo corre la fase (para la barra del reloj). */
+  let heroes: HeroeVisto[] = [], tabAbierto = false, listo = false, carrera: string[] | null = null, cediendo = false, fase = { fase: '', desde: 0 };
   /** De cada escuadra tuya, su nivel y su experiencia del ticket. */
   const delTicket = new Map<string, DelTicket>();
   /** De cada héroe del ticket, a quién sirve (los mercenarios) y si es un bot. */
@@ -201,6 +201,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los dos últimos pasos, para pintar entre ellos (un paso por detrás, para tener siempre los dos extremos). */
   let antes: Toma | null = null, ahora: Toma | null = null;
   const elegidos = new Set<string>();
+  /** El orden de las cartas de la barra (ids de escuadras y carros): el que dejó el jugador al arrastrarlas o al guardar grupos. */
+  let ordenCartas: string[] = [];
+  /** Los carros tuyos elegidos (caravana): se eligen junto a las escuadras, y el clic derecho al suelo los lleva. */
+  const carrosElegidos = new Set<string>();
+  const carrosTuyos = () => (info ? carros.filter((c) => c.dueno === info!.lado && !c.asegurado) : []);
   /** Hasta cuándo (ms) parpadea la carta de cada escuadra atacada, y lo recién perdido por cada una (la barra de hombres). */
   const ataques = new Map<string, number>(), perdidas = new Map<string, Perdida>();
   /** Los grupos 1-9 (Mayús+número guarda, número elige), la última pulsación de número y el último clic en una carta (dos seguidas centran
@@ -383,12 +388,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     while (lista.children.length > AVISOS_A_LA_VEZ) lista.firstElementChild!.remove();
     setTimeout(() => d.remove(), AVISO_MS);
   }
+  /** «A la carrera» pedido para lo que está elegido ahora: si la selección cambió, ya no vale. */
+  const corre = () => !!carrera && mismaSeleccion(carrera, elegidos);
   /** Las elegidas que van de camino (mover o atacar, sin estar trabadas): a ellas la C les cambia el paso. */
   const enMarcha = () => (paso?.bloques ?? []).filter((b) => elegidos.has(b.id) && (b.hace === 'marcha' || b.hace === 'carrera'));
   /** La C y el botón »: las elegidas que van de camino pasan a la carrera (o al paso, si ya corrían todas); si ninguna va, la próxima orden va corriendo. */
   function alternarCarrera(): void {
     const van = enMarcha();
-    if (!van.length) carrera = !carrera;
+    if (!van.length) carrera = corre() || !elegidos.size ? null : [...elegidos];
     else ordenar({ aLaCarrera: !van.every((b) => b.hace === 'carrera') });
   }
   /** Las que acabas de devolver: no te avisa de que su dueño las recupera. */
@@ -421,16 +428,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const sitiosDe = (a: Trazo) => (info ? sitiosDeMover(piezasElegidas(), a, info.jugable / 2 - 1) : null);
   const ordenar = (accion: object) => {
     if (!elegidos.size) return;
-    carroElegido = null;
     aviso('');
     if ('mover' in accion || 'atacar' in accion) recien = { ids: new Set(elegidos), hasta: performance.now() + RECIEN_MS };
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
   /** Elige `ids` (sumándolas a las que ya hay, o en su lugar) y rehace el HUD. */
   const poner = (ids: string[], sumar = false) => {
-    if (!sumar) elegidos.clear();
-    for (const id of ids) elegidos.add(id);
-    carroElegido = null;
+    if (!sumar) [elegidos, carrosElegidos].forEach((x) => x.clear());
+    for (const id of ids) (carros.some((c) => c.id === id) ? carrosElegidos : elegidos).add(id);
     if (paso) hud(paso.bloques);
   };
   /** Clic en una pestaña de grupo o en el botón de ociosas. */
@@ -485,6 +490,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     pos.needsUpdate = true;
     lineasDestino.geometry.setDrawRange(0, i);
   }
+  /** Afianzar a las elegidas que pueden, o dejarlo si ya lo están todas. */
+  const alternarAfianzar = () => {
+    const a = afianzablesDe(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? []);
+    if (a) ordenar({ afianzar: !a.activo });
+  };
   /** Los modos que pueden usar las escuadras elegidas, y el contrario del que tienen ahora todas las que lo usan. */
   const alternarModo = (modo: Modo) => {
     const m = modosDe(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? []).find((x) => x.modo === modo);
@@ -492,7 +502,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   /** Pinta (o esconde, con `null`) las huellas de destino de las elegidas para un trazo. */
   function pintarHuellas(a: Required<Trazo> | null): void {
-    const sitios = a && !carroElegido ? sitiosDe(a) : null;
+    const sitios = a && elegidos.size ? sitiosDe(a) : null;
     huellas.visible = !!sitios;
     ponerAnillos(anillosDelTrazo, sitios ? (paso?.bloques ?? []).filter((b) => sitios.has(b.id)).flatMap((b) => hombresEn(b, { ...sitios.get(b.id)!, rumbo: a!.rumbo }, sitios.get(b.id)!.columnas)) : []);
     if (!sitios) return;
@@ -513,17 +523,65 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Una orden de mover o atacar: a la carrera si se pidió (doble clic derecho) o si está encendido «A la carrera», que se apaga; con `encadenar`
    * (Mayús+clic derecho), detrás de la que lleva. */
   const ordenarAndando = (accion: object, correr: boolean, encadenar: boolean) => {
-    ordenar({ ...accion, correr: correr || carrera, encadenar });
-    carrera = false;
+    ordenar({ ...accion, correr: correr || corre(), encadenar });
+    carrera = null;
   };
+  /** Arrastrar una carta con el izquierdo (más de 6 px) la cambia de sitio en la fila; el clic que acaba el arrastre no elige. */
+  const cartasEl = $('.bc-cartas');
+  let arrastre: { id: string; x: number; y: number; antes: string | null; mueve: boolean } | null = null, sinClic = false;
+  const idDeCarta = (el: EventTarget | null) => { const d = (el as HTMLElement | null)?.closest<HTMLElement>('.bc-carta'); return d?.dataset.bloque ?? d?.dataset.recuperar ?? d?.dataset.carro ?? null; };
+  function marcarArrastre(): void {
+    const activo = !!arrastre?.mueve;
+    for (const el of Array.from(cartasEl.querySelectorAll<HTMLElement>('.bc-carta'))) {
+      const id = idDeCarta(el);
+      el.classList.toggle('arrastrada', activo && id === arrastre!.id);
+      el.classList.toggle('antes', activo && id === arrastre!.antes);
+    }
+    cartasEl.classList.toggle('al-final', activo && arrastre!.antes === null);
+  }
+  const moverArrastre = (e: PointerEvent) => {
+    if (!arrastre || (!arrastre.mueve && Math.hypot(e.clientX - arrastre.x, e.clientY - arrastre.y) < 6)) return;
+    arrastre.mueve = true;
+    const otras = Array.from(cartasEl.querySelectorAll<HTMLElement>('.bc-carta')).flatMap((el) => { const id = idDeCarta(el), r = el.getBoundingClientRect(); return id && id !== arrastre!.id ? [{ id, centro: r.left + r.width / 2 }] : []; });
+    arrastre.antes = antesDeX(otras, e.clientX);
+    marcarArrastre();
+  };
+  const soltarArrastre = () => {
+    window.removeEventListener('pointermove', moverArrastre);
+    const a = arrastre;
+    arrastre = null;
+    if (!a?.mueve) return;
+    ordenCartas = moverCarta(ordenCartas, a.id, a.antes);
+    sinClic = true;
+    setTimeout(() => (sinClic = false), 0);
+    if (paso) hud(paso.bloques);
+    marcarArrastre();
+  };
+  cartasEl.addEventListener('pointerdown', (e) => {
+    const id = idDeCarta(e.target);
+    if (e.button !== 0 || !id) return;
+    arrastre = { id, x: e.clientX, y: e.clientY, antes: null, mueve: false };
+    window.addEventListener('pointermove', moverArrastre);
+    window.addEventListener('pointerup', soltarArrastre, { once: true });
+  });
+  cartasEl.addEventListener('click', (e) => { if (sinClic) [e.stopImmediatePropagation(), sinClic = false]; }, true);
   /** Clic en una carta: la elige (Mayús suma, Ctrl suma o quita); en el riel, las órdenes, las formaciones, «Listo» y «Rendirse». */
   $('.bc-cartas').onclick = (e) => {
     const cedida = (e.target as HTMLElement).closest<HTMLElement>('[data-recuperar]')?.dataset.recuperar;
     if (cedida) return mandar({ orden: { id: ++ordenes, bloques: [cedida], accion: { recuperar: true } } });
+    const carro = (e.target as HTMLElement).closest<HTMLElement>('[data-carro]')?.dataset.carro;
+    if (carro) {
+      elegir(carrosElegidos, carro, e);
+      elegir(elegidos, null, e);
+      pintarCarros();
+      if (paso) hud(paso.bloques);
+      return;
+    }
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-bloque]')?.dataset.bloque;
     if (!id) return;
     elegir(elegidos, id, e);
-    carroElegido = null;
+    elegir(carrosElegidos, null, e);
+    pintarCarros();
     // doble clic en una carta: la vista se centra en esa escuadra
     const b = esDoble(ultimaCarta, id, e.timeStamp) ? paso?.bloques.find((x) => x.id === id) : undefined;
     ultimaCarta = { n: b ? '' : id, t: e.timeStamp };
@@ -539,6 +597,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if (que === 'retirada') ordenar({ retirada: true });
     else if (boton.dataset.modo) alternarModo(boton.dataset.modo as Modo);
     else if (que === 'carrera') alternarCarrera();
+    else if (que === 'afianzar') alternarAfianzar();
     else if (que === 'ceder') cediendo = !cediendo;
     else if (que === 'devolver') {
       for (const id of elegidos) devolviendo.add(id);
@@ -573,7 +632,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   /** Los carros del último paso y, por cada uno, su figura, su círculo de influencia (del color de quien lo controla; amarillo si se disputa
    * o si lo tienes elegido) y su barra (la conquista, del color de quien lo toma, o la cuenta de asegurar, en blanco). */
-  let carros: CarroVisto[] = [], carroElegido: string | null = null, rindo = false;
+  let carros: CarroVisto[] = [], rindo = false;
   const figurasCarro = new Map<string, { grupo: THREE.Group; lona: THREE.MeshLambertMaterial; aro: THREE.Mesh; donde: { x: number; y: number }; barra: { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string } }>();
   function pintarCarros(): void {
     for (const c of carros) {
@@ -603,7 +662,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         f.aro.geometry = aroSobreElCampo(campo, c.x, c.y, (info?.radioCarro ?? 15) - 0.6, info?.radioCarro ?? 15);
         f.donde = { x: c.x, y: c.y };
       }
-      (f.aro.material as THREE.MeshBasicMaterial).color.setHex(c.disputado || carroElegido === c.id ? 0xffd23f : colorDelBando(c.dueno));
+      (f.aro.material as THREE.MeshBasicMaterial).color.setHex(c.disputado || carrosElegidos.has(c.id) ? 0xffd23f : colorDelBando(c.dueno));
       f.barra.sprite.position.set(c.x, h + 4, c.y);
       const clave = `${c.tomando} ${c.progreso} ${c.asegurando}`;
       if (clave === f.barra.dibujada) continue;
@@ -711,7 +770,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (a.startsWith('grupo') && !e.repeat && paso) {
       const n = Number(a.slice(5));
       if (e.shiftKey) {
-        if (elegidos.size) grupos.set(n, new Set(elegidos));
+        if (elegidos.size) [grupos.set(n, new Set(elegidos)), ordenCartas = juntarGrupo(ordenCartas, elegidos)];
         else grupos.delete(n);
         hud(paso.bloques);
       } else if (grupos.has(n)) {
@@ -723,6 +782,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     if (enCombate && a === 'alto') ordenar({ alto: true });
     if (enCombate && a === 'retirada') ordenar({ retirada: true });
+    if (enCombate && a === 'afianzar' && !e.repeat) alternarAfianzar();
     if (enCombate && a === 'carrera') {
       alternarCarrera();
       if (paso) hud(paso.bloques);
@@ -764,7 +824,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     abajo = { x: e.clientX, y: e.clientY };
     if (e.button === 1) siguiendo = []; // girar la cámara con el ratón la suelta
     inicioDelTrazo = e.button === 2 ? sueloXY(e.clientX, e.clientY) : null;
-    const desde = e.button === 0 && e.altKey && elegidos.size && !carroElegido ? sueloXY(e.clientX, e.clientY) : null;
+    const desde = e.button === 0 && e.altKey && elegidos.size ? sueloXY(e.clientX, e.clientY) : null;
     llevar = desde && { desde, girar: e.ctrlKey || e.metaKey };
   });
   lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -782,22 +842,24 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       llevar = null;
       if (sitios) {
         aviso('');
-        for (const [id, s] of sitios) mandar({ orden: { id: ++ordenes, bloques: [id], accion: { mover: { x: s.x, y: s.y }, rumbo: s.rumbo, correr: carrera, encadenar: e.shiftKey } } });
+        for (const [id, s] of sitios) mandar({ orden: { id: ++ordenes, bloques: [id], accion: { mover: { x: s.x, y: s.y }, rumbo: s.rumbo, correr: corre(), encadenar: e.shiftKey } } });
         recien = { ids: new Set(sitios.keys()), hasta: performance.now() + RECIEN_MS };
-        carrera = false;
+        carrera = null;
       }
       return;
     }
     if (Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(e.button)) {
-      if (e.button === 2 && ini && !carroElegido) {
+      if (e.button === 2 && ini) {
         const fin = sueloXY(e.clientX, e.clientY);
         if (fin) ordenarAndando(trazoDe(ini, fin), false, e.shiftKey);
       }
       // el arrastre izquierdo es un recuadro: las tuyas que toca, por su huella en pantalla (con Mayús o Ctrl, suma)
       if (e.button === 0 && paso) {
         const r = lienzo.getBoundingClientRect(), caja3 = new THREE.Box3(), esquina = new THREE.Vector3();
-        const huellas = paso.bloques.filter((b) => info!.tuyos.includes(b.id) && viva(b)).flatMap((b) => {
-          caja3.setFromObject(mallas.get(b.id)!);
+        const objetos = [...paso.bloques.filter((b) => info!.tuyos.includes(b.id) && viva(b)).map((b) => [b.id, mallas.get(b.id)!] as const), ...carrosTuyos().map((c) => [c.id, figurasCarro.get(c.id)?.grupo] as const)];
+        const huellas = objetos.flatMap(([id, objeto]) => {
+          if (!objeto) return [];
+          caja3.setFromObject(objeto);
           const xs: number[] = [], ys: number[] = [];
           for (let k = 0; k < 8; k++) {
             esquina.set(k & 1 ? caja3.max.x : caja3.min.x, k & 2 ? caja3.max.y : caja3.min.y, k & 4 ? caja3.max.z : caja3.min.z).project(vista.camara);
@@ -805,7 +867,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
             xs.push(r.left + ((esquina.x + 1) / 2) * r.width);
             ys.push(r.top + ((1 - esquina.y) / 2) * r.height);
           }
-          return [{ id: b.id, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }];
+          return [{ id, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }];
         });
         poner(enRecuadro(huellas, abajo, { x: e.clientX, y: e.clientY }), e.shiftKey || e.ctrlKey || e.metaKey);
       }
@@ -819,15 +881,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         if (ultimoCtrl.id === bloque.id && e.timeStamp - ultimoCtrl.t < 400) for (const id of delMismoTipo(paso.bloques, info.tuyos, bloque.id)) elegidos.add(id);
         ultimoCtrl = { id: bloque.id, t: e.timeStamp };
       }
-      // un carro de tu bando se elige solo (sin bloques): el clic derecho lo mueve
+      // un carro tuyo se elige con las escuadras: el clic derecho lo lleva al suelo
       const carro = bloque ? undefined : carroEn(e.clientX, e.clientY);
-      carroElegido = carro && carro.dueno === info.lado ? carro.id : null;
-      if (carroElegido) elegidos.clear();
+      elegir(carrosElegidos, carro && carrosTuyos().some((c) => c.id === carro.id) ? carro.id : null, e);
       pintarCarros();
       if (paso) hud(paso.bloques);
-    } else if (e.button === 2 && carroElegido) {
-      const q = vista.sueloEn(e.clientX, e.clientY);
-      if (q) mandar({ orden: { id: ++ordenes, bloques: [], accion: { carro: { id: carroElegido, mover: { x: q.x, y: q.z } } } } });
     } else if (e.button === 2) {
       const correr = e.timeStamp - ultimoDerecho.t < 400 && Math.hypot(e.clientX - ultimoDerecho.x, e.clientY - ultimoDerecho.y) < 20;
       ultimoDerecho = { t: correr ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
@@ -835,7 +893,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (bloque && bloque.lado !== info.lado) ordenarAndando({ atacar: { bloque: bloque.id }, ...(e.altKey && { cuerpo: true }) }, correr, e.shiftKey);
       else {
         const q = vista.sueloEn(e.clientX, e.clientY);
-        if (q) ordenarAndando({ mover: { x: q.x, y: q.z } }, correr, e.shiftKey);
+        if (q) {
+          ordenarAndando({ mover: { x: q.x, y: q.z } }, correr, e.shiftKey);
+          for (const id of carrosElegidos) mandar({ orden: { id: ++ordenes, bloques: [], accion: { carro: { id, mover: { x: q.x, y: q.z } } } } });
+        }
       }
     }
   });
@@ -1084,11 +1145,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     for (const id of elegidos) if (!bloques.some((b) => b.id === id && b.estado !== 'muerto' && b.estado !== 'fuera')) elegidos.delete(id);
     purgarGrupos(grupos, bloques);
     if (!paso || !info) return;
+    if (!corre()) carrera = null;
+    for (const id of carrosElegidos) if (!carrosTuyos().some((c) => c.id === id)) carrosElegidos.delete(id);
     if (paso.fase !== fase.fase) fase = { fase: paso.fase, desde: Date.now() };
     const quedan = paso.plazo ? Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000)) : 0, total = paso.plazo ? paso.plazo - fase.desde : 0;
     const sinEmpezar = paso.fase === 'esperando' || paso.fase === 'preparacion', enCombate = paso.fase === 'en_curso';
     marcoDespliegue.visible = sinEmpezar;
-    $('.bt-cima').innerHTML = htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, carroElegido);
+    $('.bt-cima').innerHTML = htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, carrosElegidos);
     const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const piedrasDe = (b: BloqueVisto) => { const tiro = deTiro(b.tropaId); return tiro && b.tiros !== null ? { quedan: b.tiros, de: tiro.municion } : null; };
@@ -1096,16 +1159,22 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     // tras las tuyas, las que cediste (un clic las recupera); en las que te cedieron, de quién son
     const cedidas = bloques.filter((b) => b.cedida?.de === info!.heroe && viva(b)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     const mandoDe = (b: BloqueVisto) => (b.cedida?.de === info!.heroe ? { a: nombreDe(b.cedida.a) } : b.cedida ? { de: nombreDe(b.cedida.de) } : null);
-    const cartas = [...tuyos, ...cedidas].map((b) => htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b), (ataques.get(b.id) ?? 0) > ahoraMs, perdidaDe(b.id), mandoDe(b))).join('');
-    rehacer($('.bc-cartas'), cartas);
+    // las cartas en el orden del jugador (juntas por grupos, o como las arrastró); los carros de tu bando, con las escuadras
+    const suyosCarros = paso.carros.filter((c) => c.dueno === info!.lado);
+    ordenCartas = ordenDeCartas(ordenCartas, [...tuyos, ...cedidas, ...suyosCarros].map((x) => x.id));
+    const marcas = marcasDeGrupos(ordenCartas, grupos), cartasHtml = new Map<string, string>();
+    for (const b of [...tuyos, ...cedidas]) cartasHtml.set(b.id, htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b), (ataques.get(b.id) ?? 0) > ahoraMs, perdidaDe(b.id), mandoDe(b), marcas.get(b.id)));
+    for (const c of suyosCarros) cartasHtml.set(c.id, htmlCartaCarro(c, carrosElegidos.has(c.id), marcas.get(c.id)));
+    rehacer($('.bc-cartas'), ordenCartas.map((id) => cartasHtml.get(id)).join(''));
+    marcarArrastre();
     const primero = tuyos.find((b) => elegidos.has(b.id));
     const libres = enCombate ? ociosas(bloques, info.tuyos).length : 0;
     rehacer($('.bc-pestanas'), htmlPestanas([...grupos].sort((a, b) => a[0] - b[0]).map(([n, g]) => ({ n, cuantas: g.size, elegido: g.size === elegidos.size && [...g].every((id) => elegidos.has(id)) })), libres, teclas));
     const enMano = tuyos.filter((b) => elegidos.has(b.id)), vivas = enMano.length > 0 && paso.fase !== 'acabada', propias = vivas && enMano.every((b) => !b.cedida);
-    const van = enMarcha(), corriendo = carrera || (van.length > 0 && van.every((b) => b.hace === 'carrera'));
+    const van = enMarcha(), corriendo = corre() || (van.length > 0 && van.every((b) => b.hace === 'carrera'));
     const aliados = propias ? heroes.filter((h) => h.lado === info!.lado && h.id !== info!.heroe && h.estado === 'conectado') : [];
     if (!aliados.length) cediendo = false;
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida))
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), afianzablesDe(enMano))
       + htmlCeder(aliados, cediendo, vivas && enMano.every((b) => b.cedida?.a === info!.heroe));
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
@@ -1267,4 +1336,5 @@ const RECHAZO = {
   cola_llena: 'La ruta ya tiene demasiados puntos.',
   modo_no_permitido: 'Esa escuadra no puede usar ese modo.',
   orden_invalida: 'Esa orden no vale.',
+  no_puede_afianzar: 'Afianzarse: solo las tropas de lanza, paradas y en línea.',
 } as const;

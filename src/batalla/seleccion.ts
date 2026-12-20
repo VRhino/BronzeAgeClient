@@ -88,3 +88,37 @@ export function bandaConFlecha(desde: Punto, hasta: Punto, punta: boolean, ancho
 }
 /** Los lados del disco del codo: con 12, a la distancia de la cámara no se le ven las esquinas. */
 export const LADOS_DEL_CODO = 12;
+
+/** El orden de las cartas del jugador: lo que dejó, sin lo que ya no está en `ids` y con lo nuevo de `ids` al final. */
+export const ordenDeCartas = (orden: string[], ids: string[]): string[] => [...orden.filter((x) => ids.includes(x)), ...ids.filter((x) => !orden.includes(x))];
+
+/** Guardar un grupo junta sus cartas seguidas, donde está la primera de ellas, en el orden que tenían. */
+export function juntarGrupo(orden: string[], grupo: Iterable<string>): string[] {
+  const g = new Set(grupo), primero = orden.findIndex((x) => g.has(x));
+  return primero < 0 ? orden : [...orden.slice(0, primero), ...orden.filter((x) => g.has(x)), ...orden.slice(primero).filter((x) => !g.has(x))];
+}
+
+/** Pasar la carta `id` a justo antes de `antesDe` (al final si es null). */
+export function moverCarta(orden: string[], id: string, antesDe: string | null): string[] {
+  if (antesDe === id) return orden;
+  const resto = orden.filter((x) => x !== id), i = antesDe === null ? -1 : resto.indexOf(antesDe);
+  return i < 0 ? [...resto, id] : [...resto.slice(0, i), id, ...resto.slice(i)];
+}
+
+/** Ante qué carta cae una suelta con el ratón en `x`: la primera cuyo centro queda a la derecha; null, al final. */
+export const antesDeX = (cartas: { id: string; centro: number }[], x: number): string | null => cartas.find((c) => c.centro > x)?.id ?? null;
+
+/** De cada carta del `orden`, los números de los grupos que la tienen y si empieza un tramo nuevo (otros grupos que la anterior): ahí va el corte. */
+export function marcasDeGrupos(orden: string[], grupos: Grupos): Map<string, { grupos: number[]; corte: boolean }> {
+  const marcas = new Map<string, { grupos: number[]; corte: boolean }>();
+  let antes = '';
+  orden.forEach((id, i) => {
+    const ns = [...grupos].filter(([, g]) => g.has(id)).map(([n]) => n).sort((a, b) => a - b), clave = ns.join();
+    marcas.set(id, { grupos: ns, corte: i > 0 && clave !== antes });
+    antes = clave;
+  });
+  return marcas;
+}
+
+/** Si `a` y `b` son las mismas escuadras. */
+export const mismaSeleccion = (a: Iterable<string>, b: Set<string>): boolean => { const xs = new Set(a); return xs.size === b.size && [...xs].every((x) => b.has(x)); };

@@ -1,6 +1,6 @@
 // La selección de escuadras en la batalla (`src/batalla/seleccion.ts`) y las pestañas del HUD.
 import { expect, test, vi } from 'vitest';
-import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, LADOS_DEL_CODO, type Grupos } from '../src/batalla/seleccion';
+import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, LADOS_DEL_CODO, antesDeX, juntarGrupo, marcasDeGrupos, mismaSeleccion, moverCarta, ordenDeCartas, type Grupos } from '../src/batalla/seleccion';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
@@ -141,4 +141,40 @@ test('los codos de la ruta, redondeados: girando 30°, 90° o 150°, el borde de
       expect(cubre(v, codo.x + Math.cos(a) * r * 0.9, codo.y + Math.sin(a) * r * 0.9)).toBe(true);
     }
   }
+});
+
+test('el orden de las cartas: lo nuevo al final y lo que ya no está, fuera', () => {
+  expect(ordenDeCartas(['b', 'a', 'x'], ['a', 'b', 'c'])).toEqual(['b', 'a', 'c']);
+  expect(ordenDeCartas([], ['a', 'b'])).toEqual(['a', 'b']);
+});
+
+test('guardar un grupo junta sus cartas donde está la primera, y no toca si no hay ninguna', () => {
+  expect(juntarGrupo(['a', 'b', 'c', 'd', 'e'], ['e', 'b', 'd'])).toEqual(['a', 'b', 'd', 'e', 'c']);
+  expect(juntarGrupo(['a', 'b'], ['z'])).toEqual(['a', 'b']);
+  expect(juntarGrupo(['a', 'b', 'c'], ['a', 'b'])).toEqual(['a', 'b', 'c']);
+});
+
+test('mover una carta: antes de otra o al final; sobre sí misma, nada', () => {
+  expect(moverCarta(['a', 'b', 'c'], 'c', 'a')).toEqual(['c', 'a', 'b']);
+  expect(moverCarta(['a', 'b', 'c'], 'a', null)).toEqual(['b', 'c', 'a']);
+  expect(moverCarta(['a', 'b', 'c'], 'b', 'b')).toEqual(['a', 'b', 'c']);
+});
+
+test('la suelta cae antes de la primera carta cuyo centro queda a la derecha del ratón', () => {
+  const cartas = [{ id: 'a', centro: 40 }, { id: 'b', centro: 120 }];
+  expect(antesDeX(cartas, 30)).toBe('a');
+  expect(antesDeX(cartas, 100)).toBe('b');
+  expect(antesDeX(cartas, 200)).toBeNull();
+});
+
+test('las marcas de grupo: sus números en cada carta y un corte donde cambia el tramo', () => {
+  const grupos: Grupos = new Map([[1, new Set(['a', 'b'])], [2, new Set(['c'])], [3, new Set(['b'])]]);
+  const m = marcasDeGrupos(['a', 'b', 'c', 'd', 'e'], grupos);
+  expect([...m].map(([id, x]) => `${id}:${x.grupos.join('+')}:${x.corte}`)).toEqual(['a:1:false', 'b:1+3:true', 'c:2:true', 'd::true', 'e::false']);
+});
+
+test('«a la carrera» vale solo para la selección en que se pulsó', () => {
+  expect(mismaSeleccion(['a', 'b'], new Set(['b', 'a']))).toBe(true);
+  expect(mismaSeleccion(['a', 'b'], new Set(['a']))).toBe(false);
+  expect(mismaSeleccion(['a'], new Set(['a', 'c']))).toBe(false);
 });

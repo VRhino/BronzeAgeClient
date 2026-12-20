@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { htmlCarta, htmlCeder, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
+const { afianzablesDe, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
@@ -49,6 +49,25 @@ describe('ceder el mando a un aliado', () => {
 
   test('la retirada, apagada si solo llevas escuadras cedidas', () => {
     expect(htmlRiel('en_curso', [], null, false, false, null, false, [], undefined, false)).toMatch(/data-orden="retirada" title="Solo su dueño puede retirarlas" disabled/);
+  });
+});
+
+describe('las cartas de carro y las marcas de grupo', () => {
+  const carro = { id: 'car-1:0', x: 0, y: 0, de: 'atacante', dueno: 'atacante', progreso: 40, tomando: null, disputado: false, asegurando: 0, asegurado: null } as const;
+
+  test('el carro tuyo se elige por su carta; tomándolo el enemigo avisa; asegurado, no se elige', () => {
+    expect(htmlCartaCarro(carro, true)).toMatch(/bc-carro elegida.*data-carro="car-1:0"/s);
+    expect(htmlCartaCarro({ ...carro, tomando: 'defensor' }, false)).toContain('bc-carro tomando');
+    const seguro = htmlCartaCarro({ ...carro, asegurado: 'atacante' }, false);
+    expect(seguro).toContain('disabled');
+    expect(seguro).not.toContain('data-carro');
+  });
+
+  test('la carta lleva los números de sus grupos y el corte del tramo', () => {
+    const html = htmlCarta(b('a'), false, undefined, null, false, null, null, { grupos: [1, 3], corte: true });
+    expect(html).toContain('bc-carta corte');
+    expect(html).toContain('>1·3</i>');
+    expect(htmlCarta(b('a'), false, undefined)).not.toContain('bc-num');
   });
 });
 
@@ -102,5 +121,39 @@ describe('los modos del riel', () => {
     expect(riel('preparacion')).toContain('data-modo="escaramuza"');
     expect(riel('acabada')).not.toContain('data-modo');
     expect(riel('en_curso', [])).not.toContain('data-modo');
+  });
+});
+
+describe('afianzarse (brace)', () => {
+  const riel = (afianzar: { activo: boolean } | null, fase: Paso['fase'] = 'en_curso') => htmlRiel(fase, [], null, false, false, null, false, [], undefined, true, afianzar);
+
+  test('solo se ofrece si alguna elegida puede: de lanza, en línea y parada (o ya afianzada)', () => {
+    expect(afianzablesDe([b('l')])).toEqual({ activo: false });
+    expect(afianzablesDe([])).toBeNull();
+    expect(afianzablesDe([b('h', { tropaId: 'honderos', tiros: 30 })])).toBeNull();
+    expect(afianzablesDe([b('m', { hace: 'marcha' })])).toBeNull();
+    expect(afianzablesDe([b('f', { formacion: 'muro_escudos' })])).toBeNull();
+    expect(afianzablesDe([b('x', { estado: 'desbandada' }), b('y', { sinFuerza: true })])).toBeNull();
+    expect(afianzablesDe([b('a', { afianzada: true, hace: 'combate' })])).toEqual({ activo: true });
+  });
+
+  test('encendido si lo están todas las que pueden; las que no pueden no cuentan', () => {
+    const honderos = b('h', { tropaId: 'honderos', tiros: 30 });
+    expect(afianzablesDe([b('a', { afianzada: true }), b('c', { afianzada: true }), honderos])).toEqual({ activo: true });
+    expect(afianzablesDe([b('a', { afianzada: true }), b('c')])).toEqual({ activo: false });
+  });
+
+  test('el botón sale solo en combate y con alguna que pueda, con su tecla, y encendido si lo están', () => {
+    expect(riel(null)).not.toContain('data-orden="afianzar"');
+    expect(riel({ activo: false })).toContain('bc-orden" type="button" data-orden="afianzar"');
+    expect(riel({ activo: false })).toContain('<kbd>B</kbd>');
+    expect(riel({ activo: true })).toContain('bc-orden activo" type="button" data-orden="afianzar"');
+    expect(riel({ activo: false }, 'preparacion')).not.toContain('data-orden="afianzar"');
+  });
+
+  test('la carta enseña el icono mientras está en pie', () => {
+    expect(htmlCarta(b('a'), false, undefined)).not.toContain('Afianzada');
+    expect(htmlCarta(b('a', { afianzada: true }), false, undefined)).toContain('title="Afianzada');
+    expect(htmlCarta(b('a', { afianzada: true, estado: 'muerto' }), false, undefined)).not.toContain('Afianzada');
   });
 });

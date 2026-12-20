@@ -3,8 +3,8 @@ import { expect, test } from 'vitest';
 import { guardarDespliegue, proponerDespliegue } from '../src/batalla/despliegue';
 import type { Rect } from '../servidor-batalla/protocolo';
 
-/** La placa del atacante en (-100, 0), con el fondo hacia el oeste (eje -1, 0): 120 de ancho y 60 de fondo. */
-const placa: Rect = { x: -100, y: 0, eje: { x: -1, y: 0 }, ancho: 120, fondo: 60 };
+/** La placa del atacante en (-100, 0), con el fondo hacia el oeste (eje -1, 0): 200 de ancho y 100 de fondo. */
+const placa: Rect = { x: -100, y: 0, eje: { x: -1, y: 0 }, ancho: 200, fondo: 100 };
 const tuyas = [{ id: 'a', tropaId: 'milicia_lanceros', x: -90, y: 20, formacion: 'linea' }, { id: 'b', tropaId: 'honderos', x: -115, y: -30, formacion: 'dispersa' }];
 
 test('guarda cada escuadra relativa a la placa: hacia el fondo (f) y a su derecha (l), con su formación', () => {
@@ -21,7 +21,7 @@ test('la propuesta lo pone igual en la misma placa y, en otra placa (el otro ban
   const mismo = proponerDespliegue(guardado, tuyas, placa)!;
   expect(mismo.map((p) => [p.id, +p.x.toFixed(6), +p.y.toFixed(6), p.formacion])).toEqual([['a', -90, 20, 'linea'], ['b', -115, -30, 'dispersa']]);
   // el defensor, al otro lado y de cara a la inversa: 10 m por delante del centro de su placa y 20 a su derecha
-  const otra: Rect = { x: 100, y: 0, eje: { x: 1, y: 0 }, ancho: 120, fondo: 60 };
+  const otra: Rect = { x: 100, y: 0, eje: { x: 1, y: 0 }, ancho: 200, fondo: 100 };
   const a = proponerDespliegue(guardado, tuyas, otra)!.find((p) => p.id === 'a')!;
   expect([a.x, a.y]).toEqual([90, -20]);
 });

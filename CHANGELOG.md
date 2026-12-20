@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.12] — 2026-12-20 · Mando de batalla: grupos, carros y lanzas afianzadas
+
+Novedades:
+- Al guardar un grupo con Mayús y un número, sus cartas se juntan en la barra con su número; y puedes arrastrar cualquier carta para ordenarlas a tu gusto.
+- En las batallas de caravana, los carros que controlas salen en la barra de tropas y se eligen con el recuadro junto a tus tropas: el clic derecho los lleva adonde mandes.
+- «A la carrera» (la C o el botón ») solo hace correr a las tropas que tienes elegidas.
+- Las tropas de lanza pueden afianzarse (tecla B) paradas en línea: pegan más fuerte, a varios enemigos a la vez, también desde la segunda fila, y frenan la carga de la caballería que les llega de frente.
+- Las lanzas hacen más daño a los jinetes, y la caballería a los arqueros y honderos.
+- Ya no se puede atravesar al enemigo: una tropa bien puesta tapa una puerta o un camino.
+- La zona para colocar tus tropas antes de dar «Listo» es mucho más grande.
+
+Servidor de batallas: orden propia por bloque en `ordenar` (la de atacar se compartía y la C cambiaba la de todas); `chocaConEnemigo` en `andar` (el que huye no se para); `REGLAS.despliegue` 200 × 100; brace (`afianzar`, `REGLAS.brace`, `blancosDe` en `pelea.ts`, `TROPAS_DE_LANZA`) y `REGLAS.bonos` en `danoDeUno`. Cliente: orden de cartas (`ordenDeCartas`, `juntarGrupo`, `moverCarta` en `seleccion.ts`), carta de carro (`htmlCartaCarro`), `carrosElegidos`, «corre la próxima» atado a la selección (`mismaSeleccion`), tecla B y botón ⛨.
+
 ## [0.271.11] — 2026-12-20 · El terreno del mundo alrededor de tus plazas
 
 Novedades:

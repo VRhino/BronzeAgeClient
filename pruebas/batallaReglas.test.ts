@@ -368,20 +368,20 @@ describe('las reglas de la batalla', () => {
     expect(lejos.moral).toBeCloseTo(70, 5); // tier 2: disciplina ×1
   });
 
-  test('desplegar: tus bloques, donde quieras en el rectángulo de tu placa (120 m de lado a lado, 60 de fondo)', () => {
+  test('desplegar: tus bloques, donde quieras en el rectángulo de tu placa (200 m de lado a lado, 100 de fondo)', () => {
     const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a, bloque('d', 'defensor', 100, 0, Math.PI));
-    // el atacante huye hacia −x: el fondo va por x (de −40 a 20) y el ancho por y (de −60 a 60)
+    // el atacante huye hacia −x: el fondo va por x (de −60 a 40) y el ancho por y (de −100 a 100)
     const zona = zonaDeDespliegue(b, 'atacante', { x: -10, y: 0 });
-    expect(desplegar(b, 'ana', 'a', { x: -10, y: 59 }, zona)).toBeNull();
-    expect([a.x, a.y]).toEqual([-10, 59]);
-    // la esquina: a más de 60 m de la placa, pero dentro del rectángulo
-    expect(desplegar(b, 'ana', 'a', { x: -38, y: 58 }, zona)).toBeNull();
-    expect(desplegar(b, 'ana', 'a', { x: -10, y: 61 }, zona)).toBe('fuera_del_despliegue');
-    expect(desplegar(b, 'ana', 'a', { x: 21, y: 0 }, zona)).toBe('fuera_del_despliegue');
-    expect(desplegar(b, 'ana', 'a', { x: -41, y: 0 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 99 }, zona)).toBeNull();
+    expect([a.x, a.y]).toEqual([-10, 99]);
+    // la esquina: a más de 100 m de la placa, pero dentro del rectángulo
+    expect(desplegar(b, 'ana', 'a', { x: -58, y: 98 }, zona)).toBeNull();
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 101 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: 41, y: 0 }, zona)).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: -61, y: 0 }, zona)).toBe('fuera_del_despliegue');
     expect(desplegar(b, 'ana', 'a', { x: Number.NaN, y: 0 }, zona)).toBe('fuera_del_despliegue');
     expect(desplegar(b, 'ana', 'd', { x: -10, y: 0 }, zona)).toBe('no_es_tuyo');
-    expect([a.x, a.y]).toEqual([-38, 58]);
+    expect([a.x, a.y]).toEqual([-58, 98]);
   });
 
   test('las bajas: el daño acumulado mata a un soldado por cada `vida` y baja la moral', () => {
@@ -573,20 +573,20 @@ describe('las reglas de la batalla', () => {
     const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a), zona = zonaDeDespliegue(b, 'atacante', { x: -10, y: 0 });
     expect(desplegar(b, 'ana', 'a', { x: -10, y: 20 }, zona, { rumbo: 1, columnas: 99 })).toBeNull();
     expect([a.y, a.rumbo, a.columnas]).toEqual([20, 1, 13]);
-    expect(desplegar(b, 'ana', 'a', { x: -10, y: 70 }, zona, { rumbo: 2, columnas: 7 })).toBe('fuera_del_despliegue');
+    expect(desplegar(b, 'ana', 'a', { x: -10, y: 110 }, zona, { rumbo: 2, columnas: 7 })).toBe('fuera_del_despliegue');
     expect(desplegar(b, 'ana', 'a', { x: -10, y: 0 }, zona, { rumbo: NaN })).toBe('orden_invalida');
     expect([a.y, a.rumbo, a.columnas]).toEqual([20, 1, 13]);
   });
 
   test('en el despliegue, un grupo que se sale de la zona se corre entero lo justo para entrar; si no cabe, por ese lado se queda', () => {
     const b = batalla(bloque('a', 'atacante', 0, 0, 0)), zona = zonaDeDespliegue(b, 'atacante', { x: -10, y: 0 });
-    // fondo por x (de −40 a 20), ancho por y (de −60 a 60): la fila de detrás (x = −45) se sale 5 m
-    const sitios = new Map([['delante', { x: -30, y: 50 }], ['detras', { x: -45, y: 50 }]]);
+    // fondo por x (de −60 a 40), ancho por y (de −100 a 100): la fila de detrás (x = −65) se sale 5 m
+    const sitios = new Map([['delante', { x: -30, y: 50 }], ['detras', { x: -65, y: 50 }]]);
     meterEnZona(sitios, zona);
-    expect([...sitios.values()]).toEqual([{ x: -25, y: 50 }, { x: -40, y: 50 }]);
-    const ancho = new Map([['izq', { x: 0, y: -70 }], ['der', { x: 0, y: 70 }]]);
+    expect([...sitios.values()]).toEqual([{ x: -25, y: 50 }, { x: -60, y: 50 }]);
+    const ancho = new Map([['izq', { x: 0, y: -110 }], ['der', { x: 0, y: 110 }]]);
     meterEnZona(ancho, zona);
-    expect([...ancho.values()]).toEqual([{ x: 0, y: -70 }, { x: 0, y: 70 }]);
+    expect([...ancho.values()]).toEqual([{ x: 0, y: -110 }, { x: 0, y: 110 }]);
   });
 
   test('rehacer el frente con un trazo en combate cuesta como cambiar de formación; el mismo frente, nada', () => {

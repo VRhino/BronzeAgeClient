@@ -254,7 +254,7 @@ batalla en las pruebas. El cliente solo pinta.
     grande**. Son cifras de la mesa, no código nuevo, y el generador ya sabe acortar hasta 100 m si el terreno lo pide.
   - En la fase 0 hay 15 s de preparación, el despliegue es automático (en línea delante de la placa, en el orden del ticket) y solo se
     cambia la formación.
-  - Desde la fase 1, cada humano coloca sus bloques en un rectángulo de 120 m de lado a lado y 60 de fondo, centrado en su placa y de cara al enemigo, durante 60 s (hasta el 2026-12-12, un radio de 60 m; Víctor pidió el rectángulo al jugarlo), o hasta que todos los de su
+  - Desde la fase 1, cada humano coloca sus bloques en un rectángulo de 200 m de lado a lado y 100 de fondo, centrado en su placa y de cara al enemigo (hasta el 2026-12-20, 120 × 60 m), durante 60 s (hasta el 2026-12-12, un radio de 60 m; Víctor pidió el rectángulo al jugarlo), o hasta que todos los de su
     bando digan «listo».
 - **El borde:** un bloque sale de la batalla al cruzar el borde del área jugable. El que huye va hacia el borde que tiene detrás de su
   placa.
@@ -324,7 +324,7 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 - **Cuántos luchan:** `combatientes = min(soldados, ⌊ancho del contacto / separación⌋)`. Lucha la primera fila. En el catálogo todas las
   tropas de cuerpo a cuerpo tienen `alcance` 2, así que no hay datos para dar segunda fila a las lanzas, y no se inventan. Flanquear rinde
   porque el bloque tocado no gira y pelea con menos frente útil.
-- **Salir del contacto:** un bloque trabado que se mueve se desengancha, pero los 3 primeros segundos recibe golpes por la retaguardia.
+- **Salir del contacto:** un bloque trabado que se mueve se desengancha, pero los 3 primeros segundos recibe golpes por la retaguardia. Al salir no atraviesa al enemigo: el bloque no avanza un paso si con él su rectángulo entra, o se mete más, en el de un enemigo en campo (alejarse sí puede); si el enemigo le tapa el camino, se queda parado ante él y pelean; el que se ha desbandado no se para (si no, queda encajado entre dos enemigos y ninguno se mueve).
 - **Por el rectángulo del ancla**, no por sus hombres: el contacto, el lado y el daño (hasta la fase 2 de docs/Batallas_Por_Individuos.md).
   Las bajas sí caen en hombres concretos: en el cuerpo a cuerpo, el de la primera fila más cercano al que más daño hizo; en el tiro, uno al
   azar (con semilla). Su sitio lo ocupa el último hombre, que va andando a él.
@@ -344,13 +344,26 @@ daño        = golpes × dañoGolpe × acierto(0,6)
             × nivel       (1 + 0,03 × nivel_A)
             × moral       (vacilante 0,85)
             × día         (1 ± varianzaCombate, una tirada por bloque al empezar)
+            × brace       (1,15 si A está afianzada)
+            × contraCarga (2 si A está afianzada y B es caballería que le carga de frente)
+            × lanza       (1,5 si A es de lanza y B, caballería)
+            × jinete      (1,25 si A es caballería y B, de tiro)
 bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
 ```
 
 - **Las cifras** (vida, daño, penetración, defensa, alivio, bloqueo, cadencia y alcance) salen de `TROPAS_RECLUTABLES.combate`, en los
   datos de juego del motor (`/v1/datos/<versión>`).
 - **Carga:** cuenta si el bloque corrió 15 m o más en los 4 s anteriores al contacto. `bonusCarga` es 1,0 en la caballería y 0,3 en la
-  infantería. Frenar una carga con las lanzas queda **fuera de la primera versión** (decisión 13).
+  infantería. Frenar una carga con las lanzas: ver «Afianzarse», abajo.
+- **Afianzarse (brace)** (Víctor, 2026-12-20): orden de las tropas de lanza (`milicia_lanceros`, `lanceros_mimbre`, `lanceros_pesados`,
+  `hoplitas_ciudadanos`, `falangitas`), tecla B y botón del riel, que alterna. Solo con la escuadra parada (orden «quieto», sin cola) y en
+  línea; se pierde al recibir una orden de mover, atacar o retirada, al cambiar de formación, al desbandarse o al moverse el ancla.
+  Mientras dura: **+15 %** de daño en sus golpes; cada hombre pega hasta a **3 enemigos distintos** a su alcance a la vez, con el daño entero a
+  cada uno; la **2.ª fila pega por encima de la 1.ª** (su alcance crece lo que separa una fila de la siguiente); y solo pegan **hacia delante**,
+  a ±30° del rumbo. Contra la **caballería que le carga de frente**: esta pierde el bonus de la carga contra ella (la moral de la carga sí la
+  quita) y recibe **el doble** del daño de la escuadra afianzada mientras le dura la carga (3 s). La IA no la usa.
+- **Bonificaciones del cuerpo a cuerpo**, con o sin brace: las tropas de lanza **+50 %** contra la caballería, y la caballería **+25 %**
+  contra las de tiro. Cifras en `REGLAS.brace` y `REGLAS.bonos`.
 - **Escala:** 25 milicianos contra 25, en línea y de frente, causan unas 0,29 bajas por segundo. Un choque de igual a igual dura uno o dos
   minutos y lo decide la moral: hay tiempo para mandar un segundo bloque al flanco.
 
