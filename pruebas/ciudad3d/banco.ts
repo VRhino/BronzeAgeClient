@@ -17,12 +17,16 @@
 // han cambiado ya), también los pueblos y las muestras (`?era=3&grado=2`), y «muestra-eras» pone las cinco Eras en filas con los mismos edificios.
 import { fromBinary } from '@bufbuild/protobuf';
 import { AsentamientoSchema, CampamentoMercenariosSchema } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
+import { avanzadaEnVista } from '../../src/ciudad3d/avanzada';
 import { campamentoEnVista } from '../../src/ciudad3d/campamento';
 import { puebloEnVista } from '../../src/ciudad3d/pueblo';
 import { ciudadEnVista, hash3, hashTexto, type CiudadEnVista, type EpocaDePlaza, type FuenteDeCiudad } from '../../src/ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from '../../src/ciudad3d/minimapa';
 import { VistaCiudad3D } from '../../src/ciudad3d/vista';
-import { radioDePlaza } from '../../src/mundo/tamanos';
+import { ArtefactoDeMundoSchema, PaqueteRelieveSchema } from '../../src/contrato/gen/bronzeage/v1/world_pb';
+import { mapaDesdeArtefacto } from '../../src/mundo/artefacto';
+import { Relieve } from '../../src/mundo/relieve';
+import { mundoDesde } from '../../src/batalla/campo/mundo';
 import { escenaCampamento, plazaDeContrato } from '../../src/motor/proyeccion';
 import { EDIFICIO_NOMBRE } from '../../src/paletas';
 import { pintarAsentamiento } from '../../src/render';
@@ -49,7 +53,7 @@ function sigiloElegido(): Sigilo | undefined {
 }
 const textoEpoca = (): string => { const e = epocaElegida(); return e ? `Era ${ROMANO[e.era]}, punto ${e.grado}` : 'Era I'; };
 /** Las horas que vivió cada ciudad en el motor: su instante de mundo al volcarla. */
-const DIAS: Record<string, number> = { aldea: 3, pueblo: 8, ciudad: 16 };
+const DIAS: Record<string, number> = { aldea: 3, pueblo: 8, ciudad: 16, lampsaco: 0 };
 const HORA = 3_600_000;
 
 /** Lee una ciudad. En la página publicada van dentro como `data:` (y la política de la página no deja hacer `fetch` de un `data:`): se decodifica aquí. */
@@ -66,6 +70,13 @@ const cache = new Map<string, { asentamiento: Asentamiento; trazado: TrazadoAsen
 async function cargar(nombre: string): Promise<{ asentamiento: Asentamiento; trazado: TrazadoAsentamiento | undefined }> {
   const hecho = cache.get(nombre);
   if (hecho) return hecho;
+  if (nombre === 'lampsaco') {
+    // Lámpsaco, nivel 3, de la partida de Víctor (2026-12-20): el caso de verdad del terreno y del rendimiento al construir. Solo lo que dibuja la
+    // vista; en su sitio del mundo con `?plaza=lampsaco&mundo=657.188,1920.751,2667,2000&terreno`
+    const { asentamiento, trazado } = (await import('./ciudades/lampsaco.json')).default as unknown as { asentamiento: Asentamiento; trazado: TrazadoAsentamiento };
+    cache.set(nombre, { asentamiento, trazado });
+    return { asentamiento, trazado };
+  }
   const pb = fromBinary(AsentamientoSchema, await leerBinario(new URL(`./ciudades/${nombre}.bin`, import.meta.url).href));
   const p = plazaDeContrato(pb, DIAS[nombre]! * 24 * HORA);
   cache.set(nombre, p);
@@ -111,6 +122,8 @@ const vista = new VistaCiudad3D($('escena'), {
   alElegirMuralla: (m) => { $('ficha').textContent = `${m.clase === 'puerta' ? 'Puerta' : m.clase === 'torre' ? 'Torre' : 'Muralla'} · ${m.recintoId} · ${m.enPie ? `nivel ${m.nivel}` : 'sin levantar'} → Defensa`; },
   alMover: (h) => { minimapa.fijarHuella(h); miniCamp.fijarHuella(h); },
   rotulo: (e) => `${e.mejora ? 'Mejora' : 'Obra'} ${Math.round((e.avance ?? 0) * 100)} %`,
+  // `&relieve=0|1`: con el terreno de alrededor, la ciudad en el llano ceñido o sobre el relieve (sin decirlo, lo de la vista)
+  sobreElRelieve: new URLSearchParams(location.search).has('relieve') ? new URLSearchParams(location.search).get('relieve') !== '0' : undefined,
 });
 const lienzo2d = $<HTMLCanvasElement>('mapa');
 const minimapa = new Minimapa(lienzo2d);
@@ -119,7 +132,6 @@ const plano = document.getElementById('plano') as unknown as SVGSVGElement;
 const miniCamp = new Minimapa(plano);
 $('mini-camp').addEventListener('click', (e) => vista.centrar(miniCamp.puntoLocal(e)));
 
-let mundoPuesto: [number, number, number, number] | null = null;
 let actual: { asentamiento: Asentamiento; trazado: TrazadoAsentamiento | undefined } | null = null;
 
 function repintarMini(): void {
@@ -139,7 +151,7 @@ async function rehacerCampamento(nombre: string): Promise<void> {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `${nombre}: ${c?.edificios.length ?? 0} piezas, empalizada de ${c?.recintos[0]?.celdas.length ?? 0} celdas (${c?.recintos.length ?? 0} anillo${c?.recintos.length === 1 ? '' : 's'}, ${c?.recintos[0]?.cerrado ? 'cerrado' : 'abierto'}), ${c?.libres.length ?? 0} celdas libres\npiezas: ${cuentas.edificios} edificios · ${cuentas.murallas} muralla · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `${nombre}: ${c?.edificios.length ?? 0} piezas, empalizada de ${c?.recintos[0]?.celdas.length ?? 0} celdas (${c?.recintos.length ?? 0} anillo${c?.recintos.length === 1 ? '' : 's'}, ${c?.recintos[0]?.cerrado ? 'cerrado' : 'abierto'})\npiezas: ${cuentas.edificios} edificios · ${cuentas.murallas} muralla · ${cuentas.guardacantones} guardacantones`;
 }
 
 /** Pone un plano en SVG de minimapa (el del campamento o el del pueblo). */
@@ -172,7 +184,7 @@ async function rehacerPueblo(nombre: string): Promise<void> {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `${nombre}: ${j.tipoExtractor}${e.cultivo ? ` de ${e.cultivo}` : ''}, estilo ${c?.nivel}, ${textoEpoca()}, ${c?.edificios.length ?? 0} piezas, radio ${c?.radio} ul, ${c?.libres.length ?? 0} celdas libres\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `${nombre}: ${j.tipoExtractor}${e.cultivo ? ` de ${e.cultivo}` : ''}, estilo ${c?.nivel}, ${textoEpoca()}, ${c?.edificios.length ?? 0} piezas, radio ${c?.radio} ul\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /**
@@ -202,7 +214,7 @@ function rehacerMuestra(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Albergue de caravanas: estilo 1 a 5 de izquierda a derecha, nivel 1 a 3 de arriba abajo, ${textoEpoca()}\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Albergue de caravanas: estilo 1 a 5 de izquierda a derecha, nivel 1 a 3 de arriba abajo, ${textoEpoca()}\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /** Los talleres de la comida y la estatua (tanda 69), cada fila un tipo y cada columna un estilo (del 1 al 5), con su calle delante. */
@@ -244,7 +256,7 @@ function rehacerComida(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Talleres de la comida y estatua (${textoEpoca()}): estilo 1 a 5 de izquierda a derecha; molino, molino con buey, horno, quesera, bodega de vino, bodega de cerveza, prensa de aceituna, prensa de sésamo y estatua de arriba abajo\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Talleres de la comida y estatua (${textoEpoca()}): estilo 1 a 5 de izquierda a derecha; molino, molino con buey, horno, quesera, bodega de vino, bodega de cerveza, prensa de aceituna, prensa de sésamo y estatua de arriba abajo\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /**
@@ -284,7 +296,7 @@ function rehacerMuralla(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Muralla de nivel ${nivel}, ${textoEpoca()}: puertas rectas (una de una celda al sur, una de dos al norte)\npiezas: ${cuentas.murallas} muralla · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Muralla de nivel ${nivel}, ${textoEpoca()}: puertas rectas (una de una celda al sur, una de dos al norte)\npiezas: ${cuentas.murallas} muralla · ${cuentas.guardacantones} guardacantones`;
 }
 
 /**
@@ -324,7 +336,7 @@ function rehacerEras(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Edificios por Era, estilo ${estilo}: Era I a V de arriba abajo; dos viviendas, Centro Urbano, Sala del Consejo, Maravilla, Mercado y Almacén de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Edificios por Era, estilo ${estilo}: Era I a V de arriba abajo; dos viviendas, Centro Urbano, Sala del Consejo, Maravilla, Mercado y Almacén de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /** El Tesoro (el tholos): cada fila un nivel del edificio (del 1 al 3), cada columna una Era (de la I a la V), en su huella de una celda con la
@@ -353,7 +365,7 @@ function rehacerTesoro(): void {
   vista.fijar(c);
   vista.seleccionar(seleccion);
   const cuentas = vista.cuentas();
-  $('lectura').textContent = `Tesoro, estilo ${estilo}: nivel 1 a 3 de arriba abajo, Era I a V de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `Tesoro, estilo ${estilo}: nivel 1 a 3 de arriba abajo, Era I a V de izquierda a derecha\npiezas: ${cuentas.edificios} edificios · ${cuentas.guardacantones} guardacantones`;
 }
 
 /**
@@ -447,12 +459,11 @@ async function rehacer(): Promise<void> {
   const c = ciudadEnVista(a, base.trazado, { instante, minutosDeObra: () => 60, epoca: epocaElegida(), sigilo: sigiloElegido() });
   if (c) for (const e of c.edificios) if (e.avance !== null) e.avance = Math.max(0, Math.min(1, obras + (hash3(e.semilla, 1, 1) - 0.5) * 0.3));
   ultima = c;
-  if (mundoPuesto) vista.fijarMundo({ x: mundoPuesto[0], y: mundoPuesto[1] }, radioDePlaza(a.nivel, (a.recintos?.length ?? 0) > 0), mundoPuesto[2], mundoPuesto[3]);
   vista.fijar(c);
   vista.seleccionar(seleccion);
   repintarMini();
   const n = c?.edificios.length ?? 0, cuentas = vista.cuentas();
-  $('lectura').textContent = `${nombre}: nivel ${a.nivel}, ${textoEpoca()}${epocaElegida() ? ` (${c?.edificios.filter((e) => (e.epoca ?? 1) === epocaElegida()!.era).length ?? 0} de ${n} edificios ya en ella)` : ''}, radio ${c?.radio} ul, ${n} edificios, ${c?.recintos.length ?? 0} recintos, ${c?.libres.length ?? 0} celdas libres\npiezas: ${cuentas.edificios} edificios · ${cuentas.murallas} muralla · ${cuentas.relleno} relleno`;
+  $('lectura').textContent = `${nombre}: nivel ${a.nivel}, ${textoEpoca()}${epocaElegida() ? ` (${c?.edificios.filter((e) => (e.epoca ?? 1) === epocaElegida()!.era).length ?? 0} de ${n} edificios ya en ella)` : ''}, radio ${c?.radio} ul, ${n} edificios, ${c?.recintos.length ?? 0} recintos\npiezas: ${cuentas.edificios} edificios · ${cuentas.murallas} muralla · ${cuentas.guardacantones} guardacantones`;
 }
 
 for (const id of ['ciudad', 'nivel', 'era', 'grado', 'blason', 'muralla', 'albergue', 'cultivo', 'obras', 'ajena', 'saqueo', 'ascenso']) $(id).addEventListener(id === 'obras' ? 'input' : 'change', () => { if (id === 'blason') sigiloAlAzar = undefined; void rehacer(); });
@@ -470,12 +481,19 @@ setInterval(() => {
     if (v !== null) $<HTMLSelectElement>(id).value = v;
   }
 }
-// `?mundo=x,y,ancho,alto`: la plaza puesta en el mundo (u), para ver cómo acaba el suelo en su borde (capturas)
-{
-  const m = new URLSearchParams(location.search).get('mundo')?.split(',').map(Number);
-  if (m?.length === 4) { mundoPuesto = m as [number, number, number, number]; }
+// `?mundo=x,y,ancho,alto`: lo que se ve puesto en el mundo (u), para ver cómo acaba el suelo en su borde (capturas)
+const mundoPuesto = new URLSearchParams(location.search).get('mundo')?.split(',').map(Number);
+if (mundoPuesto?.length === 4) vista.fijarMundo({ x: mundoPuesto[0]!, y: mundoPuesto[1]! }, mundoPuesto[2]!, mundoPuesto[3]!);
+// `&terreno`: con `?mundo=`, el terreno de alrededor sacado del mundo del motor (`/__banco/mundo` y `/__banco/relieve`, como la mesa del campo)
+if (mundoPuesto && new URLSearchParams(location.search).has('terreno')) {
+  void Promise.all(['/__banco/mundo', '/__banco/relieve'].map(async (r) => new Uint8Array(await (await fetch(r)).arrayBuffer()))).then(([a, r]) => {
+    vista.fijarTerreno(mundoDesde(mapaDesdeArtefacto(fromBinary(ArtefactoDeMundoSchema, a!)), new Relieve(fromBinary(PaqueteRelieveSchema, r!))));
+  });
 }
-void rehacer();
+// `?avanzada=1|2|3`: una avanzada de esa etapa en vez de lo del selector (capturas)
+const etapa = Number(new URLSearchParams(location.search).get('avanzada'));
+if (etapa) vista.fijar(avanzadaEnVista({ id: 'av-banco', etapa, enRuinas: false }, { instante: 0 }));
+else void rehacer();
 
 /** Para las capturas: mover la cámara desde fuera. */
 (window as unknown as { banco: unknown }).banco = {

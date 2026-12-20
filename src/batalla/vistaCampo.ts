@@ -14,9 +14,8 @@ import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from 
 import type { Trazado } from './campo/pueblo';
 import { puebloEnVista } from '../ciudad3d/pueblo';
 import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
-import { montarRelleno } from '../ciudad3d/relleno';
 import { Suelo } from '../ciudad3d/suelo';
-import { Calzada } from '../ciudad3d/calzada';
+import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { esDeArbol, LLANO } from './campo/aldea';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
@@ -261,118 +260,12 @@ export class Vista3D {
     this.escena.add(this.grupo);
     this.puntosRegla = [];
     this.marcasRegla.clear();
-    const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
-
-    // el suelo, con el color del mapa de mundo (`colorDelSuelo`): por la altura de verdad, la pendiente, el bosque y la fertilidad del sitio;
-    // bajo el agua, el color del lecho
-    const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), color = new THREE.Color();
-    const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-    for (let j = 0, k = 0; j < n; j++) {
-      for (let i = 0; i < n; i++, k++) {
-        const x = -L / 2 + i * c.pasoAlturas, z = -L / 2 + j * c.pasoAlturas, zona = zonaDelCampo(c, x, z);
-        pos.set([x, c.alturas[k]!, z], k * 3);
-        // bajo el agua, el lecho por la profundidad de ese vértice: grava clara donde hay poca (el vado), oscuro donde cubre
-        if (!Number.isNaN(c.lamina[k]!)) color.copy(COLOR_GRAVA).lerp(COLOR_LECHO, suaveEntre(0.6, 1.6, c.lamina[k]! - c.alturas[k]!));
-        else if (zona === ZONA.somero || zona === ZONA.honda) color.setHex(COLOR_ZONA[zona]!);
-        else {
-          const h = (di: number, dj: number) => c.alturas[Math.min(n - 1, Math.max(0, j + dj)) * n + Math.min(n - 1, Math.max(0, i + di))]!;
-          const pendiente = Math.hypot(h(1, 0) - h(-1, 0), h(0, 1) - h(0, -1)) / (2 * c.pasoAlturas), w = aMundo(x, z);
-          const bosque = Math.min(1, Math.max(0, celdaDeZonas(c, c.bosque, x, z)));
-          color.setRGB(...colorDelSuelo(alturaDelMundo(c, c.alturas[k]!), pendiente, bosque, muestra(c.recorte.fertilidad, w.x, w.y), w.x, w.y));
-          // la tierra mojada junto al agua, como la orilla del río del mapa de mundo (1,2 u, oscura junto al agua y desvaída hacia fuera)
-          const dAgua = celdaDeZonas(c, c.aAgua, x, z), t = dAgua / (ORILLA_MUNDO * c.escala);
-          if (zona !== ZONA.arena && t < 1) color.lerp(COLOR_ORILLA, 0.8 * (1 - suaveEntre(0.1, 1, t)));
-          // la bajada al vado: tierra pisada, como el camino de grava del vado del mapa de mundo, desvaída hacia los lados y ladera arriba
-          if (c.pisado[k]! > 0) color.lerp(COLOR_BAJADA, 0.75 * c.pisado[k]!);
-        }
-        if (fuera(x, z)) color.multiplyScalar(0.8);
-        col.set([color.r, color.g, color.b], k * 3);
-      }
-    }
-    const indices = new Uint32Array((n - 1) * (n - 1) * 6);
-    for (let j = 0, q = 0; j < n - 1; j++) {
-      for (let i = 0; i < n - 1; i++) {
-        const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
-        indices.set([a, d, b, b, d, e], q);
-        q += 6;
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geo.setIndex(new THREE.BufferAttribute(indices, 1));
-    geo.computeVertexNormals();
-    this.suelo = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-    this.grupo.add(this.suelo);
-
-    // el agua: una lámina por celda de zonas con agua
-    // el agua, a la resolución de las alturas (2 m): una lámina por vértice con agua (y su vecino en seco, que el suelo tapa, para que la orilla
-    // no salga en escalera); clara y muy transparente donde hay poca agua (el vado, se ve el lecho de grava) y verdosa y opaca donde cubre
-    const lam = Float32Array.from(c.lamina);
-    for (let j = 0, k = 0; j < n; j++) {
-      for (let i = 0; i < n; i++, k++) {
-        if (!Number.isNaN(c.lamina[k]!)) continue;
-        for (const v of [i > 0 ? k - 1 : -1, i + 1 < n ? k + 1 : -1, j > 0 ? k - n : -1, j + 1 < n ? k + n : -1]) if (v >= 0 && !Number.isNaN(c.lamina[v]!)) { lam[k] = c.lamina[v]!; break; }
-      }
-    }
-    const somera = new THREE.Color(0xa8d8d0), honda = new THREE.Color(0x3f8f9c), aPos: number[] = [], aCol: number[] = [], aIdx: number[] = [], indice = new Int32Array(n * n).fill(-1);
-    const verticeDeAgua = (k: number): number => {
-      if (indice[k]! >= 0) return indice[k]!;
-      const i = k % n, j = (k - i) / n, x = -L / 2 + i * c.pasoAlturas, z = -L / 2 + j * c.pasoAlturas, t = suaveEntre(0.4, 1.4, lam[k]! - c.alturas[k]!);
-      // los rápidos: donde la lámina baja deprisa (un salto del río suavizado en rampa), espuma blanca, como agua que corre y cae
-      const en = (v: number) => (v >= 0 && v < n * n && !Number.isNaN(lam[v]!) ? lam[v]! : lam[k]!);
-      const caida = Math.hypot(en(i + 1 < n ? k + 1 : -1) - en(i > 0 ? k - 1 : -1), en(k + n) - en(k - n)) / (2 * c.pasoAlturas), espuma = suaveEntre(0.03, 0.15, caida);
-      color.copy(somera).lerp(honda, t).lerp(COLOR_ESPUMA, 0.85 * espuma);
-      if (fuera(x, z)) color.multiplyScalar(0.7);
-      aPos.push(x, lam[k]! + 0.05, z);
-      aCol.push(color.r, color.g, color.b, Math.max(0.3 + 0.55 * t, 0.9 * espuma));
-      return (indice[k] = aPos.length / 3 - 1);
-    };
-    for (let j = 0; j < n - 1; j++) {
-      for (let i = 0; i < n - 1; i++) {
-        const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
-        if ([a, b, d, e].some((v) => Number.isNaN(lam[v]!))) continue;
-        aIdx.push(verticeDeAgua(a), verticeDeAgua(d), verticeDeAgua(b), verticeDeAgua(b), verticeDeAgua(d), verticeDeAgua(e));
-      }
-    }
-    if (aIdx.length) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(aPos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(aCol, 4));
-      g.setIndex(aIdx);
-      g.computeVertexNormals();
-      this.grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false })));
-    }
-
-    // los árboles, como en el mapa de mundo: la especie de cada sitio (`especieDe`: por la altura y el agua cercana), sus geometrías y el
-    // color de su copa, a su tamaño de verdad (la copa de 0,5 u son 6 m)
-    const nArboles = c.arboles.length / 2;
-    this.arboles = new THREE.Group();
-    if (nArboles) {
-      const lista: { x: number; z: number; e: number; r: number; r2: number }[] = [];
-      for (let t = 0; t < nArboles; t++) {
-        const x = c.arboles[2 * t]!, z = c.arboles[2 * t + 1]!, w = aMundo(x, z), r = azar(Math.round(x * 8), Math.round(z * 8), 41);
-        const e = especieDe(w.x, w.y, alturaDelMundo(c, alturaDelCampo(c, x, z)), celdaDeZonas(c, c.aAgua, x, z) / c.escala, azar(Math.round(x * 8), Math.round(z * 8), 67));
-        lista.push({ x, z, e, r, r2: azar(Math.round(x * 8), Math.round(z * 8), 5) });
-      }
-      const material = materialDeArbolesConHuecos();
-      const mt = new THREE.Matrix4(), s = new THREE.Vector3(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), copa = new THREE.Color();
-      GEO_ARBOLES.cerca.forEach((geo, e) => {
-        const suyos = lista.filter((a) => a.e === e);
-        if (!suyos.length) return;
-        const malla = new THREE.InstancedMesh(geo, material, suyos.length);
-        suyos.forEach((a, k) => {
-          const esc = ESCALA_ARBOL * (0.75 + 0.5 * a.r), alto = 0.9 + 0.3 * a.r2;
-          qt.setFromEuler(eu.set(0, a.r * 6.28, 0));
-          mt.compose(p.set(a.x, alturaDelCampo(c, a.x, a.z) - 0.3, a.z), qt, s.set(esc, esc * alto, esc));
-          malla.setMatrixAt(k, mt);
-          malla.setColorAt(k, colorDeCopa(e, a.r, a.r2, copa));
-        });
-        this.arboles!.add(malla);
-      });
-    }
+    const L = c.lado, J = c.jugable, aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
+    const terreno = terrenoDelCampo(c, 0.8), col = terreno.colores;
+    this.suelo = terreno.suelo;
+    this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
-    this.grupo.add(this.arboles);
+    this.grupo.add(terreno.grupo);
 
     // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
     // las laderas (peñascos)
@@ -483,10 +376,10 @@ export class Vista3D {
 }
 
 /** La aldea con su planta del juego (`campo/aldea.ts`), con lo de la vista de la aldea (`ciudad3d`): el suelo (`Suelo`, difuminado por fuera
- * para que se funda con el campo), las calles y caminos (`Calzada`), los edificios (la granja del centro, con la cerca abierta), el relleno de
- * entre las casas y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Bajo la aldea el campo es
- * llano (`aplanar`); los campamentos, fuera de lo llano, cada uno a la altura del suelo más bajo de su huella. Las copas de los árboles del
- * relleno se apartan como las del campo (`huecos`). `base`: el color del campo en el centro, el del suelo de la aldea. */
+ * para que se funda con el campo), las calles y caminos (`Calzada`), los edificios (la granja del centro, con la cerca abierta), los
+ * guardacantones y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Bajo la aldea el campo es
+ * llano (`aplanar`); los campamentos, fuera de lo llano, cada uno a la altura del suelo más bajo de su huella. Las copas de los árboles de los
+ * edificios se apartan como las del campo (`huecos`). `base`: el color del campo en el centro, el del suelo de la aldea. */
 function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number): THREE.Group {
   const ciudad = puebloEnVista(a.escena, { instante: 0 })!, grupo = new THREE.Group(), k = a.metrosPorUl;
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
@@ -509,13 +402,13 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
   poner(llano, h0);
-  // los edificios y lo de entre las casas; las copas de los árboles, aparte
+  // los edificios y los guardacantones; las copas de los árboles, aparte
   const p = new Piezas();
   for (const e of ciudad.edificios) {
     if (e.id === a.centroId) e.abierta = a.escena.unidadesPorCelda;
     montarEdificio(p, e);
   }
-  montarRelleno(p, { ...ciudad, libres: a.relleno }, Math.max(1, Math.min(5, ciudad.nivel)));
+  montarGuardacantones(p, ciudad);
   const copa = (q: Pieza) => esDeArbol(q) && q.forma !== 'cilindro';
   poner(new MallasDePiezas(p.lista.filter((q) => !copa(q)), material).grupo);
   poner(new MallasDePiezas(p.lista.filter(copa), conHuecos(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 'true', 'copas-de-la-aldea')).grupo);
@@ -528,7 +421,7 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
 }
 
 /** El color del campo (hex, sRGB) en el vértice de alturas más cercano a `q`; `col`, los colores de los vértices (lineales). */
-function colorEn(c: Campo, col: Float32Array, q: P): number {
+export function colorEn(c: Campo, col: Float32Array, q: P): number {
   const n = c.nAlturas, i = clampN(Math.round((q.x + c.lado / 2) / c.pasoAlturas), 0, n - 1), j = clampN(Math.round((q.y + c.lado / 2) / c.pasoAlturas), 0, n - 1), k = (j * n + i) * 3;
   return new THREE.Color(col[k]!, col[k + 1]!, col[k + 2]!).getHex();
 }
@@ -536,13 +429,21 @@ function colorEn(c: Campo, col: Float32Array, q: P): number {
 /** El suelo de la vista de la aldea, que pinta un cuadrado opaco de `medio` ul de medio lado: transparente desde `desde` ul del centro hasta
  * del todo en `hasta`, para que se funda con el campo. */
 function difuminar(m: THREE.MeshLambertMaterial, medio: number, desde: number, hasta: number): void {
-  const lienzo = m.map!.image as HTMLCanvasElement, g = lienzo.getContext('2d')!, L = lienzo.width, s = L / (2 * medio);
-  const gr = g.createRadialGradient(L / 2, L / 2, desde * s, L / 2, L / 2, hasta * s);
-  gr.addColorStop(0, 'rgba(0,0,0,1)');
-  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  fundirSuelo(m, (g, L) => {
+    const s = L / (2 * medio), gr = g.createRadialGradient(L / 2, L / 2, desde * s, L / 2, L / 2, hasta * s);
+    gr.addColorStop(0, 'rgba(0,0,0,1)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, L, L);
+  });
+}
+
+/** Deja de un suelo pintado (su textura, de lado `L` px) solo lo que tapa `mascara`, con su alfa, y lo pega al campo de debajo: en la batalla
+ * de la aldea (`difuminar`) y alrededor de lo construido en la vista 3D de un asentamiento (`ciudad3d/vista.ts`). */
+export function fundirSuelo(m: THREE.MeshLambertMaterial, mascara: (g: CanvasRenderingContext2D, L: number) => void): void {
+  const lienzo = m.map!.image as HTMLCanvasElement, g = lienzo.getContext('2d')!;
   g.globalCompositeOperation = 'destination-in';
-  g.fillStyle = gr;
-  g.fillRect(0, 0, L, L);
+  mascara(g, lienzo.width);
   m.map!.needsUpdate = true;
   m.transparent = true;
   m.depthWrite = false;
@@ -725,4 +626,177 @@ function etiqueta(texto: string, color: number, alto: number, en: THREE.Vector3)
   sprite.scale.set(alto, alto, 1);
   sprite.position.copy(en);
   return sprite;
+}
+
+/** El suelo de `terrenoDelCampo` en las filas `desde`..`hasta` de las alturas: sus posiciones (`pos`) y sus colores (`col`). Al cambiar lo
+ * construido en la vista de un asentamiento, solo las filas que cambian (`rehacerFilasDelSuelo`). */
+function pintarSuelo(c: Campo, pos: Float32Array, col: Float32Array, oscuro: number, desde: number, hasta: number): void {
+  const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
+  // el suelo, con el color del mapa de mundo (`colorDelSuelo`): por la altura de verdad, la pendiente, el bosque y la fertilidad del sitio;
+  // bajo el agua, el color del lecho
+  const n = c.nAlturas, color = new THREE.Color();
+  const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
+  // la pendiente de cada vértice, en media de 5 × 5: la de un solo vértice va a saltos de celda y el paso a roca salía en dientes de sierra
+  const h = (i: number, j: number) => c.alturas[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))]!;
+  // (la tabla de sumas, solo de las filas a..b que hacen falta)
+  const a = Math.max(0, desde - 2), b = Math.min(n - 1, hasta + 2), S = new Float64Array((b - a + 2) * (n + 1));
+  for (let j = a; j <= b; j++) for (let i = 0; i < n; i++) {
+    const g = Math.hypot(h(i + 1, j) - h(i - 1, j), h(i, j + 1) - h(i, j - 1)) / (2 * c.pasoAlturas), f = j - a;
+    S[(f + 1) * (n + 1) + i + 1] = g + S[f * (n + 1) + i + 1]! + S[(f + 1) * (n + 1) + i]! - S[f * (n + 1) + i]!;
+  }
+  const pendienteEn = (i: number, j: number) => {
+    const i0 = Math.max(0, i - 2), i1 = Math.min(n, i + 3), j0 = Math.max(0, j - 2) - a, j1 = Math.min(n, j + 3) - a;
+    return (S[j1 * (n + 1) + i1]! - S[j0 * (n + 1) + i1]! - S[j1 * (n + 1) + i0]! + S[j0 * (n + 1) + i0]!) / ((i1 - i0) * (j1 - j0));
+  };
+  for (let j = desde; j <= hasta; j++) {
+    for (let i = 0, k = j * n; i < n; i++, k++) {
+      const x = -L / 2 + i * c.pasoAlturas, z = -L / 2 + j * c.pasoAlturas, zona = zonaDelCampo(c, x, z);
+      pos.set([x, c.alturas[k]!, z], k * 3);
+      // bajo el agua, el lecho por la profundidad de ese vértice: grava clara donde hay poca (el vado), oscuro donde cubre
+      if (!Number.isNaN(c.lamina[k]!)) color.copy(COLOR_GRAVA).lerp(COLOR_LECHO, suaveEntre(0.6, 1.6, c.lamina[k]! - c.alturas[k]!));
+      else if (zona === ZONA.somero || zona === ZONA.honda) color.setHex(COLOR_ZONA[zona]!);
+      else {
+        const pendiente = pendienteEn(i, j), w = aMundo(x, z);
+        const bosque = Math.min(1, Math.max(0, celdaDeZonas(c, c.bosque, x, z)));
+        color.setRGB(...colorDelSuelo(alturaDelMundo(c, c.alturas[k]!), pendiente, bosque, muestra(c.recorte.fertilidad, w.x, w.y), w.x, w.y));
+        // la tierra mojada junto al agua, como la orilla del río del mapa de mundo (1,2 u, oscura junto al agua y desvaída hacia fuera)
+        const dAgua = celdaDeZonas(c, c.aAgua, x, z), t = dAgua / (ORILLA_MUNDO * c.escala);
+        if (zona !== ZONA.arena && t < 1) color.lerp(COLOR_ORILLA, 0.8 * (1 - suaveEntre(0.1, 1, t)));
+        // la bajada al vado: tierra pisada, como el camino de grava del vado del mapa de mundo, desvaída hacia los lados y ladera arriba
+        if (c.pisado[k]! > 0) color.lerp(COLOR_BAJADA, 0.75 * c.pisado[k]!);
+      }
+      if (fuera(x, z)) color.multiplyScalar(oscuro);
+      col.set([color.r, color.g, color.b], k * 3);
+    }
+  }
+}
+
+/** Las normales del suelo en las filas `desde`..`hasta`, las de `computeVertexNormals` (la suma de las de sus triángulos, con el índice de
+ * `terrenoDelCampo`). */
+function normalesDelSuelo(c: Campo, pos: Float32Array, nor: Float32Array, desde: number, hasta: number): void {
+  const n = c.nAlturas, v = new THREE.Vector3();
+  nor.fill(0, desde * n * 3, (hasta + 1) * n * 3);
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  const sumar = (k: number) => {
+    if (k < desde * n || k >= (hasta + 1) * n) return;
+    nor[k * 3] = nor[k * 3]! + v.x; nor[k * 3 + 1] = nor[k * 3 + 1]! + v.y; nor[k * 3 + 2] = nor[k * 3 + 2]! + v.z;
+  };
+  // los triángulos de los cuadros de las filas desde-1..hasta, (a, d, b) y (b, d, e) como en el índice, con la normal de three (cb × ab)
+  for (let j = Math.max(0, desde - 1); j <= Math.min(n - 2, hasta); j++) for (let i = 0; i < n - 1; i++) {
+    const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
+    for (const [x, y, z] of [[a, d, b], [b, d, e]] as const) {
+      A.fromArray(pos, x * 3); B.fromArray(pos, y * 3); C.fromArray(pos, z * 3);
+      v.subVectors(C, B).cross(A.sub(B));
+      sumar(x); sumar(y); sumar(z);
+    }
+  }
+  for (let k = desde * n; k < (hasta + 1) * n; k++) { v.fromArray(nor, k * 3).normalize(); nor.set([v.x, v.y, v.z], k * 3); }
+}
+
+/** Rehace las filas `desde`..`hasta` del suelo de `terrenoDelCampo` tras cambiar `c.alturas` (lo construido de un asentamiento): posiciones,
+ * colores y normales, y solo eso sube a la tarjeta. */
+export function rehacerFilasDelSuelo(suelo: THREE.Mesh, c: Campo, oscuro: number, desde: number, hasta: number): void {
+  const g = suelo.geometry, n = c.nAlturas, [pos, col, nor] = (['position', 'color', 'normal'] as const).map((a) => g.getAttribute(a) as THREE.BufferAttribute);
+  pintarSuelo(c, pos!.array as Float32Array, col!.array as Float32Array, oscuro, desde, hasta);
+  normalesDelSuelo(c, pos!.array as Float32Array, nor!.array as Float32Array, Math.max(0, desde - 1), Math.min(n - 1, hasta + 1));
+  for (const at of [pos!, col!, nor!]) {
+    at.clearUpdateRanges();
+    at.addUpdateRange(Math.max(0, desde - 1) * n * 3, (Math.min(n - 1, hasta + 1) - Math.max(0, desde - 1) + 1) * n * 3);
+    at.needsUpdate = true;
+  }
+}
+
+/** El suelo del campo (con el color del mapa de mundo), su agua y sus árboles: lo que pinta la batalla y, alrededor de un asentamiento, su
+ * vista 3D (`ciudad3d/vista.ts`). `oscuro`: cuánto queda el color fuera del área jugable (1, igual); `material`: el de los árboles; `sinArbol`:
+ * dónde no se pone ninguno (x, z del campo). Con `pintar` false, el suelo sale sin pintar, para pintarlo a trozos (`rehacerFilasDelSuelo`). */
+export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false, pintar = true): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
+  const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
+  const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), color = new THREE.Color();
+  const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
+  if (pintar) pintarSuelo(c, pos, col, oscuro, 0, n - 1);
+  const indices = new Uint32Array((n - 1) * (n - 1) * 6);
+  for (let j = 0, q = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
+      indices.set([a, d, b, b, d, e], q);
+      q += 6;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  if (!pintar) geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
+  else geo.computeVertexNormals();
+  const suelo = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })), grupo = new THREE.Group();
+  grupo.add(suelo);
+
+  // el agua: una lámina por celda de zonas con agua
+  // el agua, a la resolución de las alturas (2 m): una lámina por vértice con agua (y su vecino en seco, que el suelo tapa, para que la orilla
+  // no salga en escalera); clara y muy transparente donde hay poca agua (el vado, se ve el lecho de grava) y verdosa y opaca donde cubre
+  const lam = Float32Array.from(c.lamina);
+  for (let j = 0, k = 0; j < n; j++) {
+    for (let i = 0; i < n; i++, k++) {
+      if (!Number.isNaN(c.lamina[k]!)) continue;
+      for (const v of [i > 0 ? k - 1 : -1, i + 1 < n ? k + 1 : -1, j > 0 ? k - n : -1, j + 1 < n ? k + n : -1]) if (v >= 0 && !Number.isNaN(c.lamina[v]!)) { lam[k] = c.lamina[v]!; break; }
+    }
+  }
+  const somera = new THREE.Color(0xa8d8d0), honda = new THREE.Color(0x3f8f9c), aPos: number[] = [], aCol: number[] = [], aIdx: number[] = [], indice = new Int32Array(n * n).fill(-1);
+  const verticeDeAgua = (k: number): number => {
+    if (indice[k]! >= 0) return indice[k]!;
+    const i = k % n, j = (k - i) / n, x = -L / 2 + i * c.pasoAlturas, z = -L / 2 + j * c.pasoAlturas, t = suaveEntre(0.4, 1.4, lam[k]! - c.alturas[k]!);
+    // los rápidos: donde la lámina baja deprisa (un salto del río suavizado en rampa), espuma blanca, como agua que corre y cae
+    const en = (v: number) => (v >= 0 && v < n * n && !Number.isNaN(lam[v]!) ? lam[v]! : lam[k]!);
+    const caida = Math.hypot(en(i + 1 < n ? k + 1 : -1) - en(i > 0 ? k - 1 : -1), en(k + n) - en(k - n)) / (2 * c.pasoAlturas), espuma = suaveEntre(0.03, 0.15, caida);
+    color.copy(somera).lerp(honda, t).lerp(COLOR_ESPUMA, 0.85 * espuma);
+    if (fuera(x, z)) color.multiplyScalar(1.5 * oscuro - 0.5); // el agua, algo más (0,7 con 0,8)
+    aPos.push(x, lam[k]! + 0.05, z);
+    aCol.push(color.r, color.g, color.b, Math.max(0.3 + 0.55 * t, 0.9 * espuma));
+    return (indice[k] = aPos.length / 3 - 1);
+  };
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
+      if ([a, b, d, e].some((v) => Number.isNaN(lam[v]!))) continue;
+      aIdx.push(verticeDeAgua(a), verticeDeAgua(d), verticeDeAgua(b), verticeDeAgua(b), verticeDeAgua(d), verticeDeAgua(e));
+    }
+  }
+  if (aIdx.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(aPos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(aCol, 4));
+    g.setIndex(aIdx);
+    g.computeVertexNormals();
+    grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false })));
+  }
+
+  // los árboles, como en el mapa de mundo: la especie de cada sitio (`especieDe`: por la altura y el agua cercana), sus geometrías y el
+  // color de su copa, a su tamaño de verdad (la copa de 0,5 u son 6 m)
+  const nArboles = c.arboles.length / 2;
+  const arboles = new THREE.Group();
+  if (nArboles) {
+    const lista: { x: number; z: number; e: number; r: number; r2: number }[] = [];
+    for (let t = 0; t < nArboles; t++) {
+      const x = c.arboles[2 * t]!, z = c.arboles[2 * t + 1]!, w = aMundo(x, z), r = azar(Math.round(x * 8), Math.round(z * 8), 41);
+      if (sinArbol(x, z)) continue;
+      const e = especieDe(w.x, w.y, alturaDelMundo(c, alturaDelCampo(c, x, z)), celdaDeZonas(c, c.aAgua, x, z) / c.escala, azar(Math.round(x * 8), Math.round(z * 8), 67));
+      lista.push({ x, z, e, r, r2: azar(Math.round(x * 8), Math.round(z * 8), 5) });
+    }
+    const mt = new THREE.Matrix4(), s = new THREE.Vector3(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), copa = new THREE.Color();
+    GEO_ARBOLES.cerca.forEach((geo, e) => {
+      const suyos = lista.filter((a) => a.e === e);
+      if (!suyos.length) return;
+      const malla = new THREE.InstancedMesh(geo, material, suyos.length);
+      suyos.forEach((a, k) => {
+        const esc = ESCALA_ARBOL * (0.75 + 0.5 * a.r), alto = 0.9 + 0.3 * a.r2;
+        qt.setFromEuler(eu.set(0, a.r * 6.28, 0));
+        mt.compose(p.set(a.x, alturaDelCampo(c, a.x, a.z) - 0.3, a.z), qt, s.set(esc, esc * alto, esc));
+        malla.setMatrixAt(k, mt);
+        malla.setColorAt(k, colorDeCopa(e, a.r, a.r2, copa));
+      });
+      arboles.add(malla);
+    });
+  }
+  grupo.add(arboles);
+  return { grupo, suelo, arboles, colores: col };
 }

@@ -1,9 +1,9 @@
 // Lo que pinta la vista 3D de la plaza, sacado de la proyección sin tocar three.js (se prueba solo): las huellas de los edificios con su
-// estado, su obra y su estilo; los recintos de muralla celda a celda, en el orden de su anillo; y las celdas libres de la ciudad con lo que
-// las rellena (huertos, patios, árboles…). Nada se mueve ni sale de su huella: el trazado manda (Víctor, 2026-11-02).
+// estado, su obra y su estilo; y los recintos de muralla celda a celda, en el orden de su anillo. Nada se mueve ni sale de su huella: el
+// trazado manda (Víctor, 2026-11-02).
 // Coordenadas: unidades locales del trazado (ul), x a la derecha e y hacia abajo, como el 2D; la celda del trazado mide `celda` ul.
 import type { Asentamiento, Edificio, RectanguloLocal, Sigilo, TrazadoAsentamiento } from '../tiposDominio';
-import { LADO, redDeCalles, type CeldaDeCalle } from './calles';
+import { redDeCalles, type CeldaDeCalle } from './calles';
 
 type Punto = { x: number; y: number };
 
@@ -80,19 +80,6 @@ export interface RecintoEnVista {
   epoca?: number;
 }
 
-export type TipoRelleno = 'huerto' | 'patio' | 'arboles' | 'redil' | 'horno' | 'lena' | 'almiar' | 'vacio';
-
-/** Una celda libre de la ciudad y lo que hay en ella. */
-export interface Relleno {
-  /** Esquina de la celda, en ul. */
-  x: number;
-  y: number;
-  tipo: TipoRelleno;
-  semilla: number;
-  /** Del campo de alrededor, no de la ciudad. */
-  campo?: boolean;
-}
-
 export interface CiudadEnVista {
   id: string;
   /** El sigilo de la Facción dueña de la plaza (Víctor, 2026-11-16): su blasón va en los pendones de las puertas de la muralla. Sin dueño
@@ -108,7 +95,6 @@ export interface CiudadEnVista {
   caminos: RectanguloLocal[];
   edificios: EdificioEnVista[];
   recintos: RecintoEnVista[];
-  libres: Relleno[];
   /** Hasta dónde llega algo de la plaza desde el centro (el lado medio del cuadrado que lo abarca todo), en ul. */
   extension: number;
   /** El radio de lo construido (sin caminos ni lo suelto de las afueras), en ul: lo que encuadra la cámara al entrar. */
@@ -264,7 +250,7 @@ export function ciudadEnVista(a: FuenteDeCiudad, t: TrazadoAsentamiento | undefi
     return { id: r.id, nivel: r.nivel, celdas, cerrado, mejorandoA: r.mejorandoA, lado: T, epoca: o.epoca && o.epoca.era > 1 ? Math.min(5, Math.floor(o.epoca.era)) : undefined };
   });
 
-  // Lo que abarca todo (para el suelo y la rejilla de celdas libres).
+  // Lo que abarca todo (para el suelo).
   let extension = t.radio ?? 0;
   const abarcar = (x: number, y: number): void => { extension = Math.max(extension, Math.abs(x), Math.abs(y)); };
   for (const r of [...t.calles, ...t.caminos]) { abarcar(r.x, r.y); abarcar(r.x + r.ancho, r.y + r.alto); }
@@ -277,7 +263,7 @@ export function ciudadEnVista(a: FuenteDeCiudad, t: TrazadoAsentamiento | undefi
   for (const r of recintos) for (const c of r.celdas) nucleo = Math.max(nucleo, Math.hypot(c.x, c.y) + T / 2);
 
   // Las celdas ocupadas: calles, caminos, huellas y muralla (planificada o en pie, porque ya ocupa suelo).
-  const LEJOS = 24, lado = Math.ceil(extension / T) + 2 + LEJOS, ocupada = new Map<number, string>();
+  const lado = Math.ceil(extension / T) + 2, ocupada = new Map<number, string>();
   const clave = (c: number, f: number): number => (c + lado) * (2 * lado + 1) + (f + lado);
   const marcar = (r: RectanguloLocal, que: string): void => {
     const { c0, c1, f0, f1 } = celdasDe(r, T);
@@ -299,28 +285,6 @@ export function ciudadEnVista(a: FuenteDeCiudad, t: TrazadoAsentamiento | undefi
     if (mas !== menos) e.frente = mas > menos ? 1 : -1;
   }
 
-  // Lo poblado: a cuántas celdas está cada una de un edificio o una calle (búsqueda en anchura, hasta `LEJOS`). El disco urbano es el techo de la
-  // ciudad, no lo que ocupa: lo que queda lejos de todo es campo.
-  const dist = new Map<number, number>(), cola: [number, number][] = [];
-  for (const [k, que] of ocupada) {
-    if (que === 'camino' || que === 'muro') continue;
-    const c = Math.floor(k / (2 * lado + 1)) - lado, f = (k % (2 * lado + 1)) - lado;
-    dist.set(k, 0);
-    cola.push([c, f]);
-  }
-  for (let i = 0; i < cola.length; i++) {
-    const [c, f] = cola[i]!, d = dist.get(clave(c, f))!;
-    if (d >= LEJOS) continue;
-    for (const [dc, df] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
-      const nc = c + dc, nf = f + df;
-      if (Math.abs(nc) >= lado || Math.abs(nf) >= lado) continue;
-      const k = clave(nc, nf);
-      if (dist.has(k)) continue;
-      dist.set(k, d + 1);
-      cola.push([nc, nf]);
-    }
-  }
-
   // el corazón de la plaza (en un campamento, su taberna): de él parten las calles principales
   const gobierno = (o.centroId !== undefined ? edificios.find((e) => e.id === o.centroId) : undefined)
     ?? edificios.find((e) => e.tipo === 'centroUrbano') ?? edificios.find((e) => e.tipo === 'palacio') ?? edificios.find((e) => e.tipo === 'taberna');
@@ -329,51 +293,7 @@ export function ciudadEnVista(a: FuenteDeCiudad, t: TrazadoAsentamiento | undefi
     centro: gobierno ? { x: gobierno.x + gobierno.ancho / 2, y: gobierno.y + gobierno.alto / 2 } : undefined,
     salidas: recintos.flatMap((r) => r.celdas.filter((k) => k.clase === 'puerta')),
   });
-  // delante de cada final de calle o camino, sus dos celdas siguientes, libres de relleno: que no acabe contra un almiar o una cerca (Víctor, 2026-12-15)
-  const delante = new Set<number>();
-  for (const k of red) if (k.forma === 'final') {
-    const dc = k.lados === LADO.E ? -1 : k.lados === LADO.O ? 1 : 0, df = k.lados === LADO.S ? -1 : k.lados === LADO.N ? 1 : 0;
-    for (let n = 1; n <= 2; n++) delante.add(clave(k.c + dc * n, k.f + df * n));
-  }
-  const libres: Relleno[] = [];
-  const dentro = radio - T * 0.5;
-  const cerca = Math.ceil(Math.min(extension, radio) / T) + LEJOS;
-  for (let c = -cerca; c < cerca; c++) {
-    for (let f = -cerca; f < cerca; f++) {
-      const k = clave(c, f);
-      if (ocupada.has(k) || delante.has(k)) continue;
-      const d = dist.get(k) ?? LEJOS + 1;
-      if (d > LEJOS) continue;
-      const cx = (c + 0.5) * T, cy = (f + 0.5) * T;
-      const u = hash3(c, f, 91), semilla = Math.floor(hash3(c, f, 17) * 1e9);
-      let tipo: TipoRelleno;
-      if (d <= 2 && Math.hypot(cx, cy) <= dentro) {
-        // en la ciudad: lo que hay junto a cada cosa
-        const vecinos = [ocupada.get(clave(c + 1, f)), ocupada.get(clave(c - 1, f)), ocupada.get(clave(c, f + 1)), ocupada.get(clave(c, f - 1))];
-        const junto = (que: string): boolean => vecinos.includes(que);
-        // junto a las tiendas de un campamento: leña, la reata de los caballos, heno y algún árbol; nada de huertos
-        if (junto('tienda')) tipo = u < 0.26 ? 'lena' : u < 0.42 ? 'arboles' : u < 0.52 ? 'almiar' : u < 0.6 ? 'redil' : 'vacio';
-        else if (junto('vivienda')) tipo = u < 0.38 ? 'huerto' : u < 0.62 ? 'patio' : u < 0.8 ? 'arboles' : u < 0.88 ? 'horno' : u < 0.94 ? 'lena' : 'vacio';
-        else if (junto('granja') || junto('granero') || junto('caballerizas') || junto('corral')) tipo = u < 0.3 ? 'almiar' : u < 0.55 ? 'redil' : u < 0.8 ? 'huerto' : 'arboles';
-        else if (junto('lenera') || junto('carpinteria') || junto('tallerCarpinteria')) tipo = u < 0.5 ? 'lena' : 'arboles';
-        else if (d === 1) tipo = u < 0.36 ? 'arboles' : u < 0.52 ? 'huerto' : u < 0.62 ? 'redil' : u < 0.67 ? 'horno' : u < 0.74 ? 'almiar' : 'vacio';
-        else tipo = u < 0.25 ? 'arboles' : u < 0.4 ? 'huerto' : u < 0.45 ? 'redil' : 'vacio';
-      } else {
-        // el campo: árboles en corros, más espesos cuanto más lejos; cerca de la ciudad, algún redil o almiar
-        const corro = hash3(Math.floor(c / 4), Math.floor(f / 4), 77) * 0.6 + hash3(c, f, 78) * 0.4;
-        const densidad = Math.min(0.62, 0.06 + (d - 2) * 0.03);
-        if (corro < densidad) tipo = 'arboles';
-        else if (d <= 6 && u < 0.03) tipo = u < 0.015 ? 'redil' : 'almiar';
-        else continue;
-        libres.push({ x: c * T, y: f * T, tipo, semilla, campo: true });
-        continue;
-      }
-      if (tipo === 'vacio') continue;
-      libres.push({ x: c * T, y: f * T, tipo, semilla });
-    }
-  }
-
-  return { id: a.id, sigilo: o.sigilo, nivel: a.nivel, radio, celda: T, calles: t.calles, caminos: t.caminos, edificios, recintos, libres, extension: Math.max(extension, radio), nucleo: Math.max(15, Math.min(nucleo, radio)), red };
+  return { id: a.id, sigilo: o.sigilo, nivel: a.nivel, radio, celda: T, calles: t.calles, caminos: t.caminos, edificios, recintos, extension: Math.max(extension, radio), nucleo: Math.max(15, Math.min(nucleo, radio)), red };
 }
 
 /** Si un punto (ul) cae en una huella; la de encima si se pisan (no debería). */

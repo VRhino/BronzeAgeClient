@@ -568,15 +568,18 @@ export class Calzada {
       ga.drawImage(pintarTesela(distintas.get(k)!, S), P - G, P - G, S + 2 * G, S + 2 * G, x0 - G, y0 - G, S + 2 * G, S + 2 * G);
       uv.set(k, [x0 / W, y0 / H, (x0 + S) / W, (y0 + S) / H]);
     });
-    // un cuadrado por celda, un pelo por encima del suelo
-    const T = c.celda, y = 0.015, pos = new Float32Array(c.red.length * 12), nor = new Float32Array(c.red.length * 12), uvs = new Float32Array(c.red.length * 8), idx: number[] = [];
+    // un cuadrado por celda, un pelo por encima del suelo, en N × N trozos: sobre el relieve sigue el terreno (`VistaCiudad3D.alzar`) sin
+    // hundirse en él entre esquina y esquina
+    const T = c.celda, y = 0.015, N = 6, V = (N + 1) * (N + 1), pos = new Float32Array(c.red.length * V * 3), nor = new Float32Array(c.red.length * V * 3), uvs = new Float32Array(c.red.length * V * 2), idx: number[] = [];
     c.red.forEach((x, i) => {
-      const [u0, v0, u1, v1] = uv.get(deCelda[i]!)!, x0 = x.c * T, x1 = x0 + T, z0 = x.f * T, z1 = z0 + T;
-      pos.set([x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1], i * 12);
-      nor.set([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], i * 12);
-      uvs.set([u0, v0, u1, v0, u1, v1, u0, v1], i * 8);
-      const b = i * 4;
-      idx.push(b, b + 3, b + 2, b, b + 2, b + 1);
+      const [u0, v0, u1, v1] = uv.get(deCelda[i]!)!, b = i * V;
+      for (let f = 0; f <= N; f++) for (let k = 0; k <= N; k++) {
+        const q = b + f * (N + 1) + k;
+        pos.set([(x.c + k / N) * T, y, (x.f + f / N) * T], q * 3);
+        nor.set([0, 1, 0], q * 3);
+        uvs.set([u0 + ((u1 - u0) * k) / N, v0 + ((v1 - v0) * f) / N], q * 2);
+        if (f < N && k < N) idx.push(q, q + N + 1, q + N + 2, q, q + N + 2, q + 1);
+      }
     });
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

@@ -5,7 +5,6 @@
 //   ciudadela  muro ciclópeo redondo de radio 9 celdas con torres: torre del homenaje grande, barracón, almacén, granero, patio de armas y pozo.
 // En ruinas, los edificios son escombro y la muralla queda en pie solo en parte.
 import type { AvanzadaDeMapa, CeldaMuro, Edificio, Recinto, RectanguloLocal } from '../tiposDominio';
-import { rellenoDeCampamento } from './campamento';
 import { ciudadEnVista, type CiudadEnVista, type OpcionesCiudad } from './estado';
 
 const T = 3;
@@ -73,13 +72,11 @@ export function avanzadaEnVista(x: Pick<AvanzadaDeMapa, 'id' | 'etapa' | 'enRuin
   // la calle: de la puerta al edificio de dentro, del ancho de la puerta (dos celdas); el camino, de la puerta hacia fuera
   const calles: RectanguloLocal[] = [{ x: -T, y: fondo, ancho: 2 * T, alto: abajo * T - fondo }];
   const caminos: RectanguloLocal[] = [{ x: -T, y: (abajo + 1) * T, ancho: 2 * T, alto: 8 * T }];
-  const c = ciudadEnVista(
+  return ciudadEnVista(
     { id: x.id, nivel: NIVEL[etapa]!.plaza, edificios, recintos: [recinto] },
     { calles, caminos, huellas, murallas: [], radio: (abajo + 2) * T, celda: T },
     { ...o, centroId: edificios[0]!.id },
   );
-  if (c) c.libres = rellenoDeCampamento(c, T);
-  return c;
 }
 
 /** La planta de la avanzada en SVG, para el minimapa y para cuando no hay 3D: el recinto celda a celda, las calles y los edificios. */

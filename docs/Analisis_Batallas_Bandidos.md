@@ -279,7 +279,7 @@ batalla en las pruebas. El cliente solo pinta.
     6,8 m podía caer en una celda o en ninguna). Esquiva el centro del bloque (su ancla); por un paso más estrecho que su frente la escuadra
     no cambia de columnas: pasan sus hombres, uno a uno (§3.2). A un destino que se mueve (un enemigo) se le rebusca el camino al alejarse 8 m
     o la décima parte de lo que falta. Además de la rejilla, el servidor tiene **los sólidos con su forma real** (`servidor-batalla/solidos.ts`):
-    las casas, la extracción y el relleno con bulto como cajas giradas, la cerca, las empalizadas y las tablas del relleno como tramos, y el
+    las casas y la extracción como cajas giradas, la cerca y las empalizadas como tramos, y el
     agua honda y el acantilado de la rejilla de zonas, con un índice por cubos de 8 m; son lo que no atraviesa ningún hombre.
     Coste: 15 contra 15 (900 hombres) peleando en la aldea de trigo de nivel 1, 1,9 ms por paso de media (p95 ~4,5 ms); antes de los
     hombres, 1,0 ms.
@@ -523,15 +523,12 @@ planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue
 - **El dibujo** (0.268.11, Víctor: «que se vea como en la vista 3D del pueblo»). Es lo de la vista de la aldea tal cual:
   - los modelos de `src/ciudad3d`;
   - su suelo (`Suelo`, difuminado por fuera para fundirse con el campo);
-  - sus calles y caminos (`Calzada`);
-  - el relleno de entre las casas (`relleno.ts`: huertos, rediles, almiares, hornos, leña y árboles, con la misma semilla).
+  - sus calles y caminos (`Calzada`).
 
   Para pintarlo plano, el campo es llano bajo la aldea hasta 35 m más allá de su radio, y vuelve suave al relieve hasta 150 m (`aplanar`).
   Una vuelta corta se veía como un anillo oscuro. Los campamentos, fuera de lo llano, van a la altura del suelo más bajo de su huella.
-- **El relleno en la rejilla.** Las tablas (cercas de huerto y rediles) son tramos de cerca. Lo demás con bulto (almiares, hornos, leña) es
-  una caja de 6 m al menos, para que tome su celda gire como gire. Los árboles no cortan, y su copa se aparta como la de los del campo.
-- **Lo que no se trae.** Los árboles del campo de alrededor de la vista de la aldea son unas 1550 celdas, hasta 460 m del centro: el campo
-  de batalla ya tiene su bosque, y taparían la holgura hasta los campamentos.
+- **Sin el adorno de entre las casas** (Víctor, 2026-12-19): ni huertos, rediles, almiares, hornos, leña ni árboles sueltos; tampoco en
+  la vista de la aldea.
 
 #### 3.10.1 Batallas de caravana (Víctor, 2026-12-11)
 

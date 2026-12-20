@@ -14,6 +14,8 @@ export class CamaraDeCiudad {
   /** Hasta dónde se puede alejar y llevar el punto (ul). */
   private limite = { distancia: 300, radio: 150 };
   private mundo: { x0: number; x1: number; y0: number; y1: number } | null = null;
+  /** La altura del suelo en un punto (ul): con el terreno de alrededor, lo de las afueras no está a la del centro. */
+  alturaEn: (x: number, y: number) => number = () => 0;
 
   /** Se ajusta a una plaza de `radio` ul que lo abarca todo hasta `extension`. `centrar`: vuelve a mirar al centro. */
   ajustar(radio: number, extension: number, centrar: boolean, nucleo = radio): void {
@@ -89,13 +91,22 @@ export class CamaraDeCiudad {
     a.distancia *= Math.exp(Math.log(p.distancia / a.distancia) * k);
     a.giro += (p.giro - a.giro) * k;
     a.inclinacion += (p.inclinacion - a.inclinacion) * k;
-    const th = (a.inclinacion * Math.PI) / 180, d = a.distancia, c = this.camara;
+    const th = (a.inclinacion * Math.PI) / 180, c = this.camara, h = this.alturaEn(a.x, a.y);
+    // mira al suelo de lo que mira; si una ladera se mete entre los dos, se acerca hasta quedar por encima de ella
+    let d = a.distancia, cx = 0, cy = 0, cz = 0;
+    for (let i = 0; i < 20; i++, d *= 0.85) {
+      cx = a.x + d * Math.cos(th) * Math.sin(a.giro);
+      cy = h + d * Math.sin(th);
+      cz = a.y + d * Math.cos(th) * Math.cos(a.giro);
+      const suelo = this.alturaEn(cx, cz);
+      if (suelo <= h || cy > suelo + 1) break;
+    }
     c.aspect = aspecto;
     c.near = Math.max(0.1, d * 0.02);
-    c.far = Math.max(800, d * 12);
+    c.far = Math.max(800, a.distancia * 12);
     c.updateProjectionMatrix();
-    c.position.set(a.x + d * Math.cos(th) * Math.sin(a.giro), d * Math.sin(th), a.y + d * Math.cos(th) * Math.cos(a.giro));
-    c.lookAt(a.x, 0, a.y);
+    c.position.set(cx, Math.max(cy, this.alturaEn(cx, cz) + 1), cz);
+    c.lookAt(a.x, h, a.y);
     c.updateMatrixWorld();
   }
 

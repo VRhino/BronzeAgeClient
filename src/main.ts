@@ -115,10 +115,12 @@ import { cablearUnirseDesdePlaza, ejercitosParaUnirse, htmlUnirseDesdePlaza } fr
 import { cablearCargos } from './ui/panelCargos';
 import { cablearDiplomacia } from './ui/panelDiplomacia';
 import { instalarZoomPan, type ControlMapa } from './ui/pantallaMapa';
-import { radioDelMapa, radioDePlaza } from './mundo/tamanos';
+import { radioDelMapa } from './mundo/tamanos';
 import { agarre, fijarEscalaDeAgarre } from './ui/agarre';
 import { algoSeMueve, estadoDesdeProyeccion, type EstadoVista, type FundacionEnVista, type RadiosDeVision } from './mundo3d/estado';
 import { fuenteDesdeMapa, fuenteDesdeRelieve } from './mundo3d/fuente';
+import { mundoDesde } from './batalla/campo/mundo';
+import type { Relieve } from './mundo/relieve';
 import { VistaMundo3D } from './mundo3d/vista';
 import { navegacionDesdeGrafo, type Navegacion } from './mundo3d/rejilla';
 import { guardarVistaMapa, leerVistaMapa } from './ui/vistaMapaGuardada';
@@ -139,7 +141,7 @@ import { cablearMercenariosDeRegion, htmlMercenariosDeRegion, tabernaActiva } fr
 import { cablearMercadoDePlaza, htmlMercadoDePlaza } from './ui/mercadoDePlaza';
 import { svgPlanoBandidos } from './ui/planoBandidos';
 import { htmlCupoBandidos } from './ui/cupoBandidos';
-import { HTML_VENTANA_PUERTA, cablearBotonesDeVentana, cerrarVentanaPuerta, htmlAccionesPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
+import { HTML_VENTANA_PUERTA, abrirVentanaPuerta, cablearBotonesDeVentana, cerrarVentanaPuerta, htmlAccionesPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
 import { caravanasALaPuerta, cablearCaravanasAdjuntas, htmlCaravanasAdjuntas } from './ui/caravanasAdjuntas';
 import { tabernasDisponibles } from './ui/panelIntel';
 import { catalogoDeObjetos, clasesDeHeroe } from './ui/clasesHeroe';
@@ -531,7 +533,8 @@ function pintarCampamento3D(p: ProyeccionJugador, campamento: CampamentoMercenar
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((mapa) => {
       const suelo = colorDelSueloEn(mapa, campamento.posicion);
-      if (campamento3d === c3) c3.vista.fijarMundo(campamento.posicion, radioDelMapa('campamentoMercenarios'), mapa.config.ancho, mapa.config.alto);
+      if (campamento3d === c3) c3.vista.fijarMundo(campamento.posicion, mapa.config.ancho, mapa.config.alto);
+      void mundoDeBatalla(mapa).then((w) => { if (w && campamento3d === c3) c3.vista.fijarTerreno(w); });
       if (suelo && campamento3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -692,7 +695,8 @@ function pintarCentroPueblo(p: ProyeccionJugador, pueblo: PuebloDeMapa): void {
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((m) => {
       const suelo = colorDelSueloEn(m, pueblo.posicion);
-      if (pueblo3d === c3) c3.vista.fijarMundo(pueblo.posicion, pueblo.tipo === 'aldeaAgricola' ? radioDelMapa('aldea', pueblo.nivelAldea) : radioDelMapa('pueblo'), m.config.ancho, m.config.alto);
+      if (pueblo3d === c3) c3.vista.fijarMundo(pueblo.posicion, m.config.ancho, m.config.alto);
+      void mundoDeBatalla(m).then((w) => { if (w && pueblo3d === c3) c3.vista.fijarTerreno(w); });
       if (suelo && pueblo3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -878,7 +882,8 @@ function pintarCentroAvanzada(p: ProyeccionJugador, x: AvanzadaDeMapa): void {
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((m) => {
       const suelo = colorDelSueloEn(m, x.posicion);
-      if (avanzada3d === c3) c3.vista.fijarMundo(x.posicion, radioDelMapa('avanzada', x.etapa), m.config.ancho, m.config.alto);
+      if (avanzada3d === c3) c3.vista.fijarMundo(x.posicion, m.config.ancho, m.config.alto);
+      void mundoDeBatalla(m).then((w) => { if (w && avanzada3d === c3) c3.vista.fijarTerreno(w); });
       if (suelo && avanzada3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
@@ -988,6 +993,16 @@ function pintarCampamento(p: ProyeccionJugador, campamento: CampamentoMercenario
 
 /** La columna en la que MARCHA el jugador (Doc 5.12.2) — su posición en el mundo. `undefined` mientras esté
  * en una plaza o desconectado. */
+/** La plaza de tu Facción o tu residencia a cuya puerta está tu columna, para abrir su «Almacén» desde «Lo que llevas»; `null` si no hay ninguna. */
+function almacenALaPuerta(p: ProyeccionJugador): { tipo: 'asentamiento' | 'mercenarios'; id: string } | null {
+  const col = miColumna(p);
+  if (!col) return null;
+  const plaza = p.asentamientos.find((a) => (a.faccionId === p.faccionId || a.id === p.heroe.residenciaId) && estaALaPuerta(p, col.posicionActual, a.posicion));
+  if (plaza) return { tipo: 'asentamiento', id: plaza.id };
+  const camp = p.campamentosMercenarios.find((c) => (c.id === p.heroe.residenciaId || c.residentesIds.includes(p.heroeId)) && estaALaPuerta(p, col.posicionActual, c.posicion));
+  return camp ? { tipo: 'mercenarios', id: camp.id } : null;
+}
+
 function miColumna(proyeccion: ProyeccionJugador) {
   return proyeccion.ejercitos.find((ejercito) => ejercito.participantes.some((p) => p.heroeId === proyeccion.heroeId));
 }
@@ -2335,7 +2350,13 @@ function renderPanelRiel(): void {
   if (panelMapaAbierto === null) { panel.hidden = true; vaciar(panel); return; }
   panel.hidden = false;
   if (panelMapaAbierto === 'columna') {
-    pintar(panel, htmlColumna(proyeccion, escaparHtml), () => cablearColumna(panel, proyeccion, ejecutarYRefrescar), 'columna');
+    const almacen = almacenALaPuerta(proyeccion);
+    pintar(panel, htmlColumna(proyeccion, escaparHtml, almacen !== null), () => cablearColumna(panel, proyeccion, ejecutarYRefrescar, () => {
+      if (!almacen) return;
+      seleccionMapa = almacen; // su ficha ofrece la ventana «Almacén» (`puertaDePlaza`, `puertaDeCampamento`)
+      abrirVentanaPuerta(claveSeleccion(), 'almacen');
+      renderSeleccionMapa();
+    }), 'columna');
   } else if (panelMapaAbierto === 'ejercito') {
     // El modo mundo no se separa del héroe: ver otro sitio es abrir el modo mapa allí.
     pintar(panel, htmlPanelEjercito(proyeccion, escaparHtml), () => {
@@ -3563,6 +3584,16 @@ async function volverALasPartidas(): Promise<void> {
   enrutar();
 }
 
+/** El mundo como lo lee el recorte de una batalla (`batalla/campo/mundo.ts`), para el terreno de alrededor de las vistas 3D de los
+ * asentamientos; null sin relieve (y entonces, el llano de siempre). Se hace una vez por mapa y relieve. */
+let mundoHecho: { mapa: MapaGenerado; relieve: Relieve; mundo: ReturnType<typeof mundoDesde> } | null = null;
+async function mundoDeBatalla(mapa: MapaGenerado): Promise<ReturnType<typeof mundoDesde> | null> {
+  const relieve = await obtenerRelieve().catch(() => null);
+  if (!relieve) return null;
+  if (mundoHecho?.mapa !== mapa || mundoHecho.relieve !== relieve) mundoHecho = { mapa, relieve, mundo: mundoDesde(mapa, relieve) };
+  return mundoHecho.mundo;
+}
+
 async function sincronizarMapa(mapaId: string): Promise<MapaGenerado> {
   if (estadoCliente.mapaCache?.id === mapaId) return estadoCliente.mapaCache.mapa;
   const bajado = await obtenerMapa(estadoCliente.gameIdActivo, mapaId);
@@ -3599,7 +3630,8 @@ async function dibujarPantallaSegunModo(proyeccion: ProyeccionJugador): Promise<
       const trazado = proyeccion.trazadoPorAsentamiento?.[asentamiento.id];
       const suelo = mapa ? colorDelSueloEn(mapa, asentamiento.posicion) : null;
       if (suelo) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
-      if (mapa) c3.vista.fijarMundo(asentamiento.posicion, radioDePlaza(asentamiento.nivel, !!asentamiento.recintos?.length), mapa.config.ancho, mapa.config.alto);
+      if (mapa) c3.vista.fijarMundo(asentamiento.posicion, mapa.config.ancho, mapa.config.alto);
+      if (mapa) void mundoDeBatalla(mapa).then((w) => { if (w && ciudad3d === c3) c3.vista.fijarTerreno(w); });
       c3.vista.fijar(ciudadEnVista(asentamiento, trazado, { instante: proyeccion.instante, minutosDeObra: (e) => minutosDeObra(asentamiento, e), epoca: asentamiento.estiloEpoca, sigilo: faccionDuena(proyeccion, asentamiento)?.sigilo }));
       c3.vista.seleccionar(edificioSeleccionado());
       c3.minimapa.fijarTrazado(trazado);
@@ -3648,6 +3680,8 @@ function repostarAlEntrar(p: ProyeccionJugador): void {
 async function refrescarDatosJuego(): Promise<void> {
   ultimoRefresco = Date.now();
   const respuesta = await consultarProyeccion(estadoCliente.gameIdActivo);
+  // con varias órdenes seguidas, varias consultas en vuelo: una que llega tarde con lo de antes no deshace lo nuevo
+  if (respuesta.version < (estadoCliente.proyeccionUltima?.version ?? 0)) return;
   medirRitmoDeMundo(respuesta.instante);
   estadoCliente.sinHeroe = respuesta.sinHeroe === true;
   estadoCliente.proyeccionUltima = respuesta.sinHeroe ? null : respuesta;

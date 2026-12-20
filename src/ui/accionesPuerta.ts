@@ -64,6 +64,11 @@ export function ofrecerVentanas(clave: string, ventanas: Record<string, () => Ve
 
 export const ventanaPuertaAbierta = (): string | null => (abierta_ && abierta_.clave === claveOfrecida ? abierta_.id : null);
 
+/** Abre la ventana `id` de la ficha `clave` (la del sitio que se acaba de elegir): «Almacén» desde «Lo que llevas». */
+export function abrirVentanaPuerta(clave: string, id: string): void {
+  abierta_ = { clave, id };
+}
+
 export function cerrarVentanaPuerta(): void {
   abierta_ = null;
 }

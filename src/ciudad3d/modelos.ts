@@ -1903,7 +1903,7 @@ function parque(m: Marco, estilo: number): void {
 }
 
 /** Un árbol: olivo, ciprés o roble (más olivos y cipreses en los niveles altos). */
-export function arbol(m: { forma: (f: Forma, color: number, u: number, v: number, l: number, s: number, h: number, y?: number) => void }, u: number, v: number, k: number, estilo: number): void {
+function arbol(m: { forma: (f: Forma, color: number, u: number, v: number, l: number, s: number, h: number, y?: number) => void }, u: number, v: number, k: number, estilo: number): void {
   const t = estilo >= 3 ? k : k * 0.6 + 0.4;
   if (t < 0.4) {
     // olivo: tronco bajo y copa ancha y aplastada

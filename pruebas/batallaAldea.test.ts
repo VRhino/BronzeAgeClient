@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleTicketSchema, PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { ANCHO_DE_CALLE, HOLGURA, LLANO, trazadoDeAldea } from '../src/batalla/campo/aldea';
+import { ANCHO_DE_CALLE, aplanarHuellas, HOLGURA, LLANO, trazadoDeAldea } from '../src/batalla/campo/aldea';
 import { alturaDelCampo } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
@@ -57,20 +57,6 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     expect(buscarCamino(r, traz.suministros.defensor, traz.banderas.atacante, 400)).not.toBeNull();
   }, 30_000);
 
-  test('lo de entre las casas de la vista de la aldea: su cerca y lo que tiene bulto no se pisan; los árboles, sí', () => {
-    const { t, r } = estampada(EJES[0]!), a = t.planta!, k = a.metrosPorUl;
-    const en = (x: number, y: number) => ({ x: t.centro.x + x * k, y: t.centro.y + y * k });
-    const tipos = new Set(a.relleno.map((q) => q.tipo));
-    expect(tipos.has('huerto') && tipos.has('almiar') && tipos.has('arboles')).toBe(true);
-    // un almiar, en su celda
-    const almiar = a.relleno.find((q) => q.tipo === 'almiar')!;
-    expect(sueloEn(r, en(almiar.x + 1.5, almiar.y + 1.5))).toBe(SUELO.noSePisa);
-    // los árboles no cortan: el centro de una celda de árboles sin nada con bulto al lado se pisa
-    const libre = a.relleno.filter((q) => q.tipo === 'arboles').some((q) => sueloEn(r, en(q.x + 1.5, q.y + 1.5)) === SUELO.libre);
-    expect(libre).toBe(true);
-    expect(a.relleno.every((q) => !q.campo)).toBe(true);
-  });
-
   test('solo la de trigo de nivel 1: las demás, todavía sin su planta', () => {
     expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 2 }), spawnsCon(EJES[0]!) as never)).toBeNull();
     expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'vid', recurso: 'vid' }), spawnsCon(EJES[0]!) as never)).toBeNull();
@@ -119,4 +105,31 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     }
     expect(Math.hypot(b.x - t.centro.x, b.y - t.centro.y)).toBeLessThan(0.5);
   });
+});
+
+// El terreno de alrededor de la vista 3D de un asentamiento (`ciudad3d/vista.ts`) aplana el campo solo bajo lo construido con `aplanarHuellas`.
+test('aplanarHuellas deja llano lo construido (a la media de debajo), con su margen, y el relieve de siempre a un talud de distancia (más largo si el desnivel lo pide)', () => {
+  const n = 201, paso = 10, lado = (n - 1) * paso, alturas = new Float32Array(n * n), lamina = new Float32Array(n * n).fill(NaN);
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) alturas[k] = 0.05 * i * paso + 20 * Math.sin(j / 7);
+  lamina[0] = 1; // un punto con agua no se toca
+  const antes = Float32Array.from(alturas), c = { lado, nAlturas: n, pasoAlturas: paso, alturas, lamina } as never;
+  const en = (x: number, y: number) => Math.round((y + lado / 2) / paso) * n + Math.round((x + lado / 2) / paso);
+  const casa = { x0: 100, y0: -50, x1: 160, y1: 0 }, margen = 15, talud = 60;
+  const cota = aplanarHuellas(c, [casa, { ...casa, x0: -900, x1: -880 }], margen, talud);
+  for (const [x, y] of [[100, -50], [160, 0], [130, -25], [100 - margen, -50], [-890, -20]] as const) expect(alturas[en(x, y)]).toBeCloseTo(cota, 5);
+  for (const [x, y] of [[160 + margen + 6 * talud, 0], [500, 500]] as const) expect(alturas[en(x, y)]).toBe(antes[en(x, y)]);
+  expect(alturas[0]).toBe(antes[0]);
+});
+
+// La granja de Lámpsaco (Víctor, 2026-12-19): en una ladera fuerte el talud no aplana el campo entero hacia el rellano ni sale en pared.
+test('aplanarHuellas en una ladera de 0,8 m/m: el relieve vuelve antes de 600 m y el talud no llega al doble de la ladera', () => {
+  const n = 601, paso = 2, lado = (n - 1) * paso, alturas = new Float32Array(n * n), lamina = new Float32Array(n * n).fill(NaN);
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) alturas[k] = 0.8 * i * paso;
+  const antes = Float32Array.from(alturas), c = { lado, nAlturas: n, pasoAlturas: paso, alturas, lamina } as never;
+  aplanarHuellas(c, [{ x0: -40, y0: -40, x1: 40, y1: 40 }], 13.65, 54.6);
+  const fila = 300 * n;
+  for (const i of [0, n - 1]) expect(alturas[fila + i]).toBeCloseTo(antes[fila + i]!, 0);
+  let peor = 0;
+  for (let i = 1; i < n; i++) peor = Math.max(peor, (alturas[fila + i]! - alturas[fila + i - 1]!) / paso);
+  expect(peor).toBeLessThan(2 * 0.8);
 });

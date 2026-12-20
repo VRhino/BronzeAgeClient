@@ -4855,6 +4855,8 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 /* Un botón de la plaza cuya orden está en camino (0.123.0): se nota al momento, sin esperar a que llegue la respuesta y se repinte. */
 .pendiente { cursor: progress !important; pointer-events: none; animation: obra-latido 0.9s ease-in-out infinite; }
 .obra-construir.pendiente, .obras-hud-ctl button.pendiente { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 12px rgba(232, 190, 100, 0.45); }
+/* el de construir admite otra orden mientras la primera va en camino: seis casas, seis clics seguidos (Víctor, 2026-12-20) */
+.obra-construir.pendiente { cursor: pointer !important; pointer-events: auto; }
 
 /* Tecnología como pestaña de la Facción (0.123.0; antes, el panel lateral de la barra de arriba): con más sitio, las filas son tarjetas y los botones,
  * de su tamaño. */
@@ -5599,9 +5601,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .obra-construir.destaca { border-color: #ffb020; box-shadow: 0 0 0 1px #ffb020, 0 0 12px rgba(255, 176, 32, 0.55); }
 .obra-grupo.destaca { position: relative; }
 .obra-construir .asent-aviso-atencion { top: -6px; right: -6px; }
-/* «Tu carga» en la ventana del Almacén de la plaza (0.172.0) */
-.carga-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px 28px; align-items: start; }
-.carga-mia, .carga-plaza { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
 /* =====================================================================================
    AVANZADA POR DENTRO (`.avanzada-screen.plaza-3d`, Víctor 2026-11-07): el esqueleto del pueblo; el blasón con su emblema, el minimapa y, sin 3D,
