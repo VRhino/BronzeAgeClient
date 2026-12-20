@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.70] — 2026-12-21 · Cada uno a su puesto
+
+Novedades:
+- Al mandar una escuadra hacia otro lado, la formación ya no gira entera sobre su centro: la escuadra encara el camino de golpe y cada soldado va por su cuenta a su nuevo puesto, sin cruzarse con los demás. Al llegar, lo mismo para encararse hacia donde la mandaste.
+- Los giros pequeños, de menos de 20°, se siguen haciendo andando.
+
+Servidor de batallas: `reasignar` (los puestos nuevos conservando el orden respecto al nuevo frente) en `andar` y al llegar, `REGLAS.pivote` (`reglas.ts`), `BloqueVisto.reasigna` (`protocolo.ts`, `servidor.ts`). Cliente: `Tropa` aplica los cambios de puesto (`soldados.ts`). Prueba en `pruebas/batallaGiro.test.ts`.
+
 ## [0.271.69] — 2026-12-21 · La lambda de Esparta
 
 Novedades:

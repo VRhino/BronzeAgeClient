@@ -11,7 +11,7 @@ import { enElCampo, sitiosDe } from '../src/batalla/soldados';
 import { buscarCamino, enRecta } from './camino';
 import { moverHombres, RADIO_A_PIE, RADIO_CARRO, RADIO_MONTADO, type Hombre, type Meta } from './hombres';
 import { pensarIa } from './ia';
-import { CATEGORIA, MODOS, TROPAS_DE_LANZA, type Categoria, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
+import { CATEGORIA, MODOS, TROPAS_DE_LANZA, type Reasigna, type Categoria, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { blancoDe, blancosDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
 import { celdasLibres, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
@@ -157,6 +157,8 @@ export interface Bloque {
   heridas?: number[];
   /** Lo que anduvo cada hombre en la ventana de la carga (m, con olvido): el bonus de carga, para los que llegan corriendo. */
   corrido?: number[];
+  /** Los últimos cambios de puestos al girar (`reasignar`), con cuándo, para el cliente. */
+  reasignas?: (Reasigna & { t: number })[];
   /** El hombre al que va el tiro enemigo hasta que caiga (al azar con semilla). */
   diana?: number;
   /** Los hombres que pegaron en el último paso (§6.2). */
@@ -335,6 +337,9 @@ export const REGLAS = {
   contacto: 1,
   giro: 30,
   giroCaballeria: 45,
+  // a partir de cuántos grados un giro deja de hacerse andando (poco a poco, como un bloque) y cada hombre va por su cuenta a su nuevo puesto
+  // (`reasignar`; Víctor, 2026-12-21: «acomodación individual»)
+  pivote: 20,
   huida: 2.2,
   acierto: 0.6,
   lado: { frente: 1, flanco: 1.5, retaguardia: 2 },
@@ -1104,6 +1109,12 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
   let delta = Math.atan2(dy, dx) - b.rumbo;
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+  // el giro grande no lo hace el bloque entero sobre su centro: la escuadra encara ya el avance y cada hombre va por su cuenta a su nuevo
+  // puesto (`reasignar`); el que huye, se retira, se desengancha o va lanzado a la carga gira andando, como antes
+  if (Math.abs(delta) > (REGLAS.pivote * Math.PI) / 180 && b.estado !== 'desbandada' && !('retirada' in b.orden) && !((b.desengancha ?? 0) > 0) && !lanzada(b)) {
+    reasignar(batalla, b, Math.atan2(dy, dx));
+    return false;
+  }
   b.rumbo += Math.max(-giro, Math.min(giro, delta));
   const paso = Math.min(d, velocidad * freno(b) * dt), siguiente = { x: b.x + (dx / d) * paso, y: b.y + (dy / d) * paso };
   // contra lo que no se pisa: si el camino era de antes, se rebusca en el paso siguiente; si es nuevo, no hay camino y se para
@@ -1119,6 +1130,37 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   [b.x, b.y] = [siguiente.x, siguiente.y];
   return meta === destino && paso >= d;
+}
+
+/** Encara `b` a `rumbo` de golpe y da a cada hombre su puesto nuevo, al que va por su cuenta (Víctor, 2026-12-21: antes la formación giraba
+ * entera sobre su centro). Los puestos se reparten conservando el orden respecto al nuevo frente: los de más adelante, a la primera fila, y
+ * en cada fila de izquierda a derecha; así no se cruzan. El cliente hace el mismo cambio (`BloqueVisto.reasigna`). */
+function reasignar(batalla: Batalla, b: Bloque, rumbo: number): void {
+  const antes = b.hombres;
+  b.rumbo = rumbo;
+  if (!antes?.length || antes.length !== b.soldados) return;
+  const c = Math.cos(rumbo), s = Math.sin(rumbo), adelante = (p: P) => (p.x - b.x) * c + (p.y - b.y) * s, lado = (p: P) => (p.y - b.y) * c - (p.x - b.x) * s;
+  const ss = susSitios(b), sitios = sitiosEnElCampo(b);
+  // los sitios, por filas (la primera, delante) y en cada una por el lado; los hombres, por lo adelantados que están, en tandas del tamaño de cada fila
+  const orden = ss.map((_, i) => i).sort((i, j) => ss[i]!.fila - ss[j]!.fila || lado(sitios[i]!) - lado(sitios[j]!));
+  const hombres = antes.map((_, i) => i).sort((i, j) => adelante(antes[j]!) - adelante(antes[i]!));
+  const de: number[] = new Array(antes.length);
+  for (let k = 0; k < orden.length; ) {
+    let fin = k;
+    while (fin < orden.length && ss[orden[fin]!]!.fila === ss[orden[k]!]!.fila) fin++;
+    const tanda = hombres.slice(k, fin).sort((i, j) => lado(antes[i]!) - lado(antes[j]!));
+    tanda.forEach((h, m) => (de[orden[k + m]!] = h));
+    k = fin;
+  }
+  if (de.every((h, i) => h === i)) return;
+  const permutar = <T>(l: T[] | undefined) => l?.length === de.length && l.splice(0, l.length, ...de.map((h) => l[h]!));
+  permutar(b.hombres);
+  permutar(b.heridas);
+  permutar(b.corrido);
+  b.golpean = undefined;
+  const n = (b.reasignas?.at(-1)?.n ?? 0) + 1;
+  b.reasignas = [...(b.reasignas ?? []).filter((r) => batalla.t - r.t < 2), { n, de, t: batalla.t }];
+  batalla.pelea = undefined;
 }
 
 /** Lo que pide `sitiosDe` de un bloque. */
@@ -1345,9 +1387,9 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     const correr = b.orden.correr === true, v = correr ? andando * REGLAS.correr : andando;
     if ('atacar' in b.orden && blancoDeTiro(batalla, b)?.id === b.orden.atacar) continue; // el de tiro se para a su alcance
     if ('mover' in b.orden) {
-      // shortcut: al llegar, gira de golpe al rumbo del trazo; con un giro a su ritmo (como en `andar`) si se ve brusco
+      // al llegar, encara el rumbo del trazo y cada hombre va por su cuenta a su puesto (`reasignar`)
       if (andar(batalla, b, b.orden.mover, v, dt, correr)) {
-        b.rumbo = b.orden.rumbo ?? b.rumbo;
+        if (b.orden.rumbo !== undefined) reasignar(batalla, b, b.orden.rumbo);
         acabada(b);
       }
     } else {

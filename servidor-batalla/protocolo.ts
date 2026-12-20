@@ -39,6 +39,9 @@ export interface BloqueVisto {
   golpean?: number[];
   /** Los hombres (índices) arrollados por una carga, que aún no vuelven a su sitio: el cliente los pinta despedidos, deprisa y tambaleándose. */
   derribados?: number[];
+  /** Los últimos cambios de puesto al girar (`reasignar` de `reglas.ts`), de los 2 últimos segundos: en cada uno, `de[i]` es el hombre que
+   * estaba en el sitio que ahora ocupa el sitio `i`. El cliente los aplica en orden de `n`, los que no ha visto. */
+  reasigna?: Reasigna[];
   /** Lo que le han roto del escudo las jabalinas (0 a 0,5), si algo. */
   escudoRoto?: number;
   /** Los proyectiles que salieron en el último paso (§7.2): del hombre `i` a `x, y`, en `vuela` s, y si dan a alguien. Se omite si ninguno. */
@@ -109,6 +112,9 @@ export const CATEGORIA: Readonly<Record<string, Categoria>> = {
 /** El nombre de cada categoría, para la ficha. */
 export const NOMBRE_CATEGORIA: Readonly<Record<Categoria, string>> = { ligera: 'Caballería ligera', media: 'Caballería media', pesada: 'Caballería pesada', carro: 'Carros' };
 /** Las tropas de lanza: las únicas que pueden afianzarse (brace) y las que pegan más a la caballería. */
+/** Un cambio de puestos al girar: `n`, su número; `de[i]`, el sitio que tenía antes el hombre que pasa al sitio `i`. */
+export interface Reasigna { n: number; de: number[] }
+
 export const TROPAS_DE_LANZA: readonly string[] = ['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'falangitas'];
 export type Modo = (typeof MODOS)[number];
 

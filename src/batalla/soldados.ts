@@ -146,8 +146,21 @@ export class Tropa {
   /** El bloque está parado (sus hombres, en su sitio o llegando). */
   quieto = true;
 
+  /** El último cambio de puestos del servidor (`BloqueVisto.reasigna`) que se ha aplicado. */
+  private reasignado: number | null = null;
+
   /** Pone los soldados al día con el bloque `b`, `dt` segundos después del cuadro anterior. */
   actualizar(b: BloqueVisto, dt: number): void {
+    // los cambios de puesto al girar que no ha visto, en orden: cada soldado sigue siendo el mismo, en su sitio nuevo (el de recién llegada no los aplica)
+    for (const r of b.reasigna ?? []) {
+      if (this.reasignado !== null && r.n > this.reasignado && r.de.length === this.soldados.length) {
+        const nuevo = new Map(r.de.map((viejo, i) => [viejo, i]));
+        for (const s of this.soldados) s.sitio = nuevo.get(s.sitio) ?? s.sitio;
+        this.soldados.sort((x, y) => x.sitio - y.sitio);
+      }
+      if (this.reasignado === null || r.n > this.reasignado) this.reasignado = r.n;
+    }
+    if (this.reasignado === null) this.reasignado = 0;
     const clave = `${b.tropaId}|${b.formacion}|${b.soldados}|${b.columnas}|${b.frente.toFixed(2)}|${b.fondo.toFixed(2)}`;
     if (clave !== this.clave) this.rehacer(b, clave);
     // la velocidad del bloque, suavizada (llega interpolado, a tramos de 250 ms)
