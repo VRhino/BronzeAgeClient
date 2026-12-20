@@ -113,11 +113,11 @@ export class Vista3D {
 
   /** El punto del suelo bajo (x, y) de la pantalla, o null. */
   sueloEn(x: number, y: number): THREE.Vector3 | null {
-    if (!this.suelo) return null;
+    if (!this.suelo || !this.campo) return null;
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camara);
-    return ray.intersectObject(this.suelo)[0]?.point ?? null;
+    return rayoAlSuelo(this.campo, ray.ray.origin, ray.ray.direction);
   }
 
   /** Pinta (en la fase de la batalla) o deja de pintar (oculta, en la del mundo). */
@@ -704,6 +704,28 @@ export function rehacerFilasDelSuelo(suelo: THREE.Mesh, c: Campo, oscuro: number
     at.addUpdateRange(Math.max(0, desde - 1) * n * 3, (Math.min(n - 1, hasta + 1) - Math.max(0, desde - 1) + 1) * n * 3);
     at.needsUpdate = true;
   }
+}
+
+const extremos = new WeakMap<Campo, { min: number; max: number }>();
+/** Donde el rayo (`o`, dirección `d` unitaria) toca el suelo del campo, por sus alturas: a pasos de medio paso de alturas entre la altura más alta
+ * y la más baja, y luego afinando a mitades. Lo mismo que lanzarlo contra la malla del suelo, sin recorrer sus triángulos uno a uno (85 ms por
+ * rayo, Víctor, 2026-12-20: cada clic derecho y cada movimiento del trazo paraban el juego). Null si mira arriba o no toca el campo. */
+export function rayoAlSuelo(c: Campo, o: THREE.Vector3, d: THREE.Vector3): THREE.Vector3 | null {
+  if (d.y >= 0) return null;
+  let e = extremos.get(c);
+  if (!e) {
+    e = { min: Infinity, max: -Infinity };
+    for (const h of c.alturas) [e.min, e.max] = [Math.min(e.min, h), Math.max(e.max, h)];
+    extremos.set(c, e);
+  }
+  const medio = c.lado / 2, debajo = (t: number) => o.y + d.y * t - alturaDelCampo(c, o.x + d.x * t, o.z + d.z * t);
+  const dentro = (t: number) => Math.abs(o.x + d.x * t) <= medio && Math.abs(o.z + d.z * t) <= medio;
+  const fin = (o.y - e.min) / -d.y, salto = c.pasoAlturas / 2;
+  let a = Math.max(0, (o.y - e.max) / -d.y), b = -1;
+  for (let t = a; t <= fin + salto; a = t, t += salto) if (dentro(t) && debajo(t) <= 0) { b = t; break; }
+  if (b < 0) return null;
+  for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (debajo(m) > 0) a = m; else b = m; }
+  return o.clone().addScaledVector(d, b);
 }
 
 /** El suelo del campo (con el color del mapa de mundo), su agua y sus árboles: lo que pinta la batalla y, alrededor de un asentamiento, su
