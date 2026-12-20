@@ -308,7 +308,8 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
   caballería ligera; 0.271.33), no a los 30 del catálogo. En **cuña** forman en punta entera (filas de 1, 2, 3…; 6 carros, 1-2-3; la de los
   demás es estrecha, n/5, y también crece de una en una). **Tiran** flechas con el arco compuesto (alcance 55 m, acierto 60, 24
   disparos: los de `arqueros_compuesto`; el motor no les da tiro, lo añade `combateDe` en `src/batalla/tirosDeTropa.ts`), parados como las
-  demás de tiro, y con Alt+clic derecho van al cuerpo a cuerpo; y **cargan y cuentan como caballería** en la carga y las bonificaciones
+  demás de tiro, y con Alt+clic derecho van al cuerpo a cuerpo (o con el modo **Al choque**, tecla B, que se queda puesto: no tiran y
+  atacar es cargar; también los jinetes escitas, 0.271.34); y **cargan y cuentan como caballería** en la carga y las bonificaciones
   (§3.4), sin el cuerpo a cuerpo mínimo de las de tiro.
 - **Sus hombres** (docs/Batallas_Por_Individuos.md, fase 1). El bloque es la formación: su ancla (centro, rumbo y columnas) con sus sitios,
   los de `sitiosDe` (`src/batalla/soldados.ts`, los mismos que pinta el navegador). Cada hombre existe en el servidor

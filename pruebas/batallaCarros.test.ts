@@ -4,7 +4,7 @@
 import { expect, test } from 'vitest';
 import { RADIO_A_PIE, RADIO_CARRO } from '../servidor-batalla/hombres';
 import { datosDe } from '../servidor-batalla/batalla';
-import { columnasPara, danoCuerpoACuerpo, fondo, frente, paso, pieza, REGLAS, VELOCIDAD_CARRO, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { columnasPara, danoCuerpoACuerpo, fondo, frente, paso, pieza, ponerModo, trabados, REGLAS, VELOCIDAD_CARRO, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { sitiosDe } from '../src/batalla/soldados';
 import { combateDe, tiroDe } from '../src/batalla/tirosDeTropa';
 
@@ -88,4 +88,15 @@ test('van a la velocidad de la caballería ligera, no a la de infantería que tr
   const [carros, milicia] = datosDe(json).tropas;
   expect([carros!.velocidad, milicia!.velocidad]).toEqual([VELOCIDAD_CARRO, 30]);
   expect(VELOCIDAD_CARRO).toBe(84);
+});
+
+test('al choque (B): las montadas que tiran y cargan dejan de tirar y van al cuerpo a cuerpo; las demás de tiro no pueden ponerse así', () => {
+  const ARQ: Tropa = { ...MILICIA, id: 'arqueros', combate: { ...MILICIA.combate, alcance: 55, precision: 60, municion: 24 } };
+  const c = bloque('c', 'atacante', ARQUEROS, 0, 0, { atacar: 'm' }, 6, 3), m = bloque('m', 'defensor', MILICIA, 40, Math.PI, { quieto: true }, 30, 10), a = bloque('a', 'atacante', ARQ, 0, 30, { quieto: true }, 10, 5);
+  const bt = campo(c, m, a);
+  expect(ponerModo(bt, 'atacante', 'a', 'choque', true)).toBe('modo_no_permitido');
+  expect(ponerModo(bt, 'atacante', 'c', 'choque', true)).toBeNull();
+  for (let k = 0; k < 120 && !trabados(bt, c).length; k++) paso(bt);
+  expect(trabados(bt, c)).toEqual([m]);
+  expect(c.tiros ?? 24).toBe(24);
 });

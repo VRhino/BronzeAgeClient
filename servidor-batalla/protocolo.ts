@@ -63,6 +63,7 @@ export interface BloqueVisto {
   guardia?: boolean;
   escaramuza?: boolean;
   sinVoluntad?: boolean;
+  alChoque?: boolean;
   /** Solo en los de tu bando: la que su dueño (`de`, un héroe) cedió a un aliado (`a`), que la manda hasta que se la recupere. */
   cedida?: { de: string; a: string };
   /** Solo a quien pidió los gizmos (F11): cómo anda la escuadra en el servidor. */
@@ -86,8 +87,9 @@ interface GizmosDelBloque {
 }
 
 /** Los modos de comportamiento de una escuadra tuya: Guardia (mantiene el sitio, no persigue), Escaramuza (las de tiro se apartan del cuerpo a
- * cuerpo que se acerca) y Disparar a voluntad (encendido, las de tiro disparan a lo que alcancen; apagado, solo al objetivo que se les manda). */
-export const MODOS = ['guardia', 'escaramuza', 'voluntad'] as const;
+ * cuerpo que se acerca), Disparar a voluntad (encendido, las de tiro disparan a lo que alcancen; apagado, solo al objetivo que se les manda) y Al
+ * choque (las montadas que tiran y cargan, `tiraYCarga`: encendido, no tiran y atacar es ir al cuerpo a cuerpo; Víctor, 2026-12-20). */
+export const MODOS = ['guardia', 'escaramuza', 'voluntad', 'choque'] as const;
 /** Las tropas de lanza: las únicas que pueden afianzarse (brace) y las que pegan más a la caballería. */
 export const TROPAS_DE_LANZA: readonly string[] = ['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'falangitas'];
 export type Modo = (typeof MODOS)[number];

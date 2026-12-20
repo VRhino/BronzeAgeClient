@@ -75,7 +75,7 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
     soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
     ruta: b.lado === lado ? rutaDe(batalla, b) : [], blanco: b.blanco ?? null, tiros: esDeTiro(b.tropa) ? Math.max(0, Math.ceil((b.tiros ?? b.tropa.combate.municion!) - 1e-9)) : null,
     ...(b.lado === lado && 'mover' in ultima && { sitioFinal: ultima.rumbo === undefined ? {} : { rumbo: ultima.rumbo } }),
-    ...(b.guardia && { guardia: true }), ...(b.escaramuza && { escaramuza: true }), ...(b.sinVoluntad && { sinVoluntad: true }),
+    ...(b.guardia && { guardia: true }), ...(b.escaramuza && { escaramuza: true }), ...(b.sinVoluntad && { sinVoluntad: true }), ...(b.alChoque && { alChoque: true }),
     ...(b.lado === lado && b.cedidaPor && 'humano' in b.mando && { cedida: { de: b.cedidaPor, a: b.mando.humano } }),
   };
   // los hombres que no están en su sitio (docs/Batallas_Por_Individuos.md §5.2)

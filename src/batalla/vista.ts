@@ -2,7 +2,7 @@
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma, Ctrl suma o quita); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
 // y «Retirada» (o la R) los saca del campo por el borde de tu bando.
-// Alt+clic derecho en un enemigo: las de tiro van al cuerpo a cuerpo en vez de tirar. G, V y T (o los botones): Guardia, Escaramuza y Disparar a voluntad.
+// Alt+clic derecho en un enemigo: las de tiro van al cuerpo a cuerpo en vez de tirar. G, V, T y B (o los botones): Guardia, Escaramuza, Disparar a voluntad y Al choque.
 // F1-F6 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
 // En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;

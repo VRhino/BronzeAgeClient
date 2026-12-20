@@ -4,7 +4,7 @@
 // Su CSS, `estilos/batalla.css`.
 import { MODOS, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
-import { combateDe, lanzamientosDe } from './tirosDeTropa';
+import { combateDe, lanzamientosDe, tiraYCarga } from './tirosDeTropa';
 import { fuerzas, nombreDeLaBandera, type Perdida } from './estado';
 import { viva } from './seleccion';
 import { htmlFichaCombate, textoDeTier } from '../ui/fichaCombate';
@@ -91,14 +91,17 @@ const MODO: Record<Modo, { nombre: string; icono: string; ayuda: string }> = {
   guardia: { nombre: 'Guardia', icono: '🛡', ayuda: 'mantiene el sitio: si les mandas atacar, no persiguen a más de 30 m de donde estaban, y vuelven' },
   escaramuza: { nombre: 'Escaramuza', icono: '↯', ayuda: 'se apartan cuando el cuerpo a cuerpo enemigo se les acerca' },
   voluntad: { nombre: 'Disparar a voluntad', icono: '◎', ayuda: 'apagado, solo tiran al objetivo que les mandas' },
+  choque: { nombre: 'Al choque', icono: '⚔', ayuda: 'no tiran: si les mandas atacar, cargan y van al cuerpo a cuerpo' },
 };
 
-/** Los modos que pueden usar las escuadras elegidas (solo los de tiro, Escaramuza y Disparar a voluntad), y si están encendidos en todas las que los usan. */
+/** Los modos que pueden usar las escuadras elegidas (solo los de tiro, Escaramuza y Disparar a voluntad; las montadas que tiran y cargan, Al
+ * choque), y si están encendidos en todas las que los usan. */
 export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean }[] {
   const aptas = elegidas.filter((b) => viva(b) && !b.sinFuerza);
+  const encendido = (b: BloqueVisto, modo: Modo) => (modo === 'guardia' ? !!b.guardia : modo === 'escaramuza' ? !!b.escaramuza : modo === 'choque' ? !!b.alChoque : !b.sinVoluntad);
   return MODOS.flatMap((modo) => {
-    const usan = aptas.filter((b) => modo === 'guardia' || b.tiros !== null);
-    return usan.length ? [{ modo, activo: usan.every((b) => (modo === 'guardia' ? !!b.guardia : modo === 'escaramuza' ? !!b.escaramuza : !b.sinVoluntad)) }] : [];
+    const usan = aptas.filter((b) => modo === 'guardia' || (b.tiros !== null && (modo !== 'choque' || tiraYCarga(b.tropaId))));
+    return usan.length ? [{ modo, activo: usan.every((b) => encendido(b, modo)) }] : [];
   });
 }
 

@@ -4,7 +4,7 @@
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
-import { ARCO_ALTO, lanzamientosDe, tiroDe } from '../src/batalla/tirosDeTropa';
+import { ARCO_ALTO, lanzamientosDe, tiraYCarga, tiroDe } from '../src/batalla/tirosDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { enElCampo, sitiosDe } from '../src/batalla/soldados';
@@ -116,6 +116,8 @@ export interface Bloque {
   guardia?: boolean;
   escaramuza?: boolean;
   sinVoluntad?: boolean;
+  /** Al choque: la montada que tira y carga no tira, y atacar es ir al cuerpo a cuerpo (como con Alt+clic, pero se queda puesto). */
+  alChoque?: boolean;
   /** Donde estaba al mandarle atacar: en guardia, no persigue a más de `REGLAS.guardia.radio` de aquí, y al acabar vuelve. */
   puesto?: P;
   /** Se está apartando del cuerpo a cuerpo (escaramuza) en este paso: no dispara. */
@@ -516,8 +518,8 @@ export function enAbanico(a: Bloque, e: P): boolean {
 /** A quién dispara `a` (que no está trabado ni andando), dentro de su abanico: al que le mandaron atacar si está a su alcance; si no, al más cercano (a voluntad). */
 function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
   if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden || a.replegando) return null;
-  // Alt+clic derecho: va al contacto en vez de tirar
-  if ('atacar' in a.orden && a.orden.cuerpo) return null;
+  // Alt+clic derecho, o puesta al choque: va al contacto en vez de tirar
+  if (a.alChoque || ('atacar' in a.orden && a.orden.cuerpo)) return null;
   const alcance = a.tropa.combate.alcance, orden = 'atacar' in a.orden ? batalla.bloques.find((x) => x.id === (a.orden as { atacar: string }).atacar) : undefined;
   if (orden && activo(orden) && enAbanico(a, orden) && cerca(a, orden, alcance)) return orden;
   if (a.sinVoluntad) return null;
@@ -815,16 +817,18 @@ export function devolverCedidos(batalla: Batalla, heroe: string): string[] {
   return [...duenos];
 }
 
-/** Enciende o apaga un modo de comportamiento de un bloque de `heroe`: Guardia, de cualquiera; Escaramuza y Disparar a voluntad, de las de tiro. */
+/** Enciende o apaga un modo de comportamiento de un bloque de `heroe`: Guardia, de cualquiera; Escaramuza y Disparar a voluntad, de las de tiro;
+ * Al choque, de las montadas que tiran y cargan. */
 export function ponerModo(batalla: Batalla, heroe: string, id: string, modo: Modo, encender: boolean): RechazoDeOrden | null {
   const b = batalla.bloques.find((x) => x.id === id);
   if (!b) return 'no_existe';
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
   if (!activo(b)) return 'huyendo';
   if (b.sinFuerza) return 'solo_retirada';
-  if (!MODOS.includes(modo) || typeof encender !== 'boolean' || (modo !== 'guardia' && !esDeTiro(b.tropa))) return 'modo_no_permitido';
+  if (!MODOS.includes(modo) || typeof encender !== 'boolean' || (modo !== 'guardia' && !esDeTiro(b.tropa)) || (modo === 'choque' && !tiraYCarga(b.tropa.id))) return 'modo_no_permitido';
   if (modo === 'guardia') b.guardia = encender;
   else if (modo === 'escaramuza') b.escaramuza = encender;
+  else if (modo === 'choque') b.alChoque = encender;
   else b.sinVoluntad = !encender;
   return null;
 }
@@ -1136,7 +1140,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       continue;
     }
     // escaramuza: las de tiro se apartan, salvo que vayan a un sitio o se retiren por orden
-    b.replegando = !!b.escaramuza && esDeTiro(b.tropa) && !b.sinFuerza && !('mover' in b.orden) && !('retirada' in b.orden) && replegar(batalla, b, andando * REGLAS.correr, dt);
+    b.replegando = !!b.escaramuza && esDeTiro(b.tropa) && !b.alChoque && !b.sinFuerza && !('mover' in b.orden) && !('retirada' in b.orden) && replegar(batalla, b, andando * REGLAS.correr, dt);
     if (b.replegando) continue;
     if ('quieto' in b.orden) continue;
     const nuevos = trabados(batalla, b).filter((e) => !b.ignorar.includes(e.id));

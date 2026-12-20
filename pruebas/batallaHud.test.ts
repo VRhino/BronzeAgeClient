@@ -102,6 +102,10 @@ describe('los modos del riel', () => {
     expect(modosDe([lanceros]).map((m) => m.modo)).toEqual(['guardia']);
     expect(modosDe([honderos]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad']);
     expect(modosDe([lanceros, honderos]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad']);
+    // Al choque, solo las montadas que tiran y cargan (carros, jinetes escitas), encendido si lo están
+    const carros = b('c', { tropaId: 'carros_guerra', tiros: 24 });
+    expect(modosDe([carros]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad', 'choque']);
+    expect(modosDe([{ ...carros, alChoque: true }]).find((m) => m.modo === 'choque')!.activo).toBe(true);
     // la que no está en pie o va sin soldados no cuenta
     expect(modosDe([b('x', { estado: 'muerto', tiros: 3 }), b('y', { sinFuerza: true, tiros: 3 })])).toEqual([]);
   });

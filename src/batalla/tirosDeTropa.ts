@@ -51,5 +51,9 @@ export function combateDe<C extends { alcance: number; precision?: number; munic
   return t ? { ...c, ...t } : n === null ? c : { ...c, municion: n };
 }
 
+/** Las montadas que tiran y cargan (Víctor, 2026-12-20): pueden ponerse «Al choque» (`MODOS`), y entonces no tiran y atacar es ir al cuerpo a cuerpo. */
+const TIRAN_Y_CARGAN = new Set(['carros_guerra', 'jinetes_escitas']);
+export const tiraYCarga = (tropaId: string) => TIRAN_Y_CARGAN.has(tropaId);
+
 /** Lo que alarga el vuelo el arco del tiro por alto. */
 export const ARCO_ALTO = 1.3;

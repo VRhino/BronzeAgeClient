@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.34] — 2026-12-20 · Al choque: tirar o cargar
+
+Novedades:
+- Los carros de guerra y los jinetes escitas tienen un modo nuevo, «Al choque» (botón ⚔ o la tecla B): mientras está puesto no tiran, y al mandarles atacar cargan y van al cuerpo a cuerpo. Quítalo y vuelven a tirar.
+
+Servidor de batallas: el modo `choque` (`MODOS`, `protocolo.ts`; `Bloque.alChoque`, que va al cliente) para las de `tiraYCarga` (`tirosDeTropa.ts`: carros y jinetes escitas): `blancoDeTiro` no tira (como Alt+clic, pero se queda puesto) y no se repliegan en escaramuza; `ponerModo` lo rechaza en las demás. Cliente de batalla: su botón en el riel (`modosDe`, `hud.ts`) y la tecla B (`teclas.ts`, libre desde 0.271.26). docs/Analisis_Batallas_Bandidos.md §3.2.
+
 ## [0.271.33] — 2026-12-20 · Carros más rápidos, lisos y con la cuña 1-2-3
 
 Novedades:
