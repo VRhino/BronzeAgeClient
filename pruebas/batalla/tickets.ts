@@ -66,7 +66,7 @@ export const MESAS: Record<string, Mesa> = {
   figuras: {
     nombre: 'Figuras de tropa (la nueva junto a la milicia y al muñeco)', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
-    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 20], ['caballeria_noble_persa', 10], ['caballeria_asiria', 10], ['caballeria_tesalia', 10]])] }),
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 20], ['companeros', 10], ['caballeria_noble_persa', 10], ['caballeria_tesalia', 10]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_armados', 20]])] }),
   },
   // muchas escuadras a la vez (15 por bando), para ver lo que cuesta mandarlas todas

@@ -157,6 +157,12 @@ test('la caballería noble persa, pesada: barda, petral, coraza y tiara', () => 
   expect(montas(g)).toHaveLength(montas(base).length + 4);
 });
 
+test('los compañeros: a caballo, con la piel de leopardo, la coraza de lino y el casco con cimera', () => {
+  const g = figuraDeTropa('companeros', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
+  const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
+  expect(montas(g)).toHaveLength(montas(base).length + 4);
+});
+
 test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante, casco y coselete, sin arma en la mano', () => {
   const g = figuraDeTropa('arqueros_compuesto', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(7);

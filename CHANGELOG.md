@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.46] — 2026-12-20 · Los compañeros, con figura propia
+
+Novedades:
+- Los compañeros tienen figura propia: caballo castaño oscuro con una piel de leopardo de silla, y el jinete con coraza blanca de lino y casco de bronce con cimera roja.
+
+Cliente de batalla: `CABALLERIA.companeros` (`figurasTropa.ts`, `GM.cascoCimera` y `GM.cimera`; la gualdrapa y la coraza de siempre, en `LEOPARDO` y `BLANCO`). La mesa `?tipo=figuras` los pone junto a la caballería noble persa y la tesalia. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.45] — 2026-12-20 · La caballería noble persa, pesada
 
 Novedades:

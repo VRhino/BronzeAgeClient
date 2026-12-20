@@ -299,8 +299,14 @@ const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE
     pelaje: lambert(0x8a3a1a),
     señas: () => [[GM.barda, ACOLCHADO], [GM.petral, MAT.bronce], [GM.coraza, MAT.bronce], [GM.tiara, BLANCO]],
   },
+  // los compañeros (la caballería de Alejandro): caballo castaño oscuro con la piel de leopardo de silla, el jinete con la coraza blanca de
+  // lino y el casco de bronce con la cimera roja de crin
+  companeros: {
+    pelaje: lambert(0x3a2418),
+    señas: () => [[GM.gualdrapa, LEOPARDO], [GM.coraza, BLANCO], [GM.cascoCimera, MAT.bronce], [GM.cimera, MAT.crin]],
+  },
 };
-const PURPURA = lambert(0x6a2a6a), ACOLCHADO = lambert(0x24345e);
+const PURPURA = lambert(0x6a2a6a), ACOLCHADO = lambert(0x24345e), LEOPARDO = lambert(0xc8902a);
 
 const GM = {
   cuerpo: caja(0.5 * M, 0.5 * M, LARGO_CABALLO_M * M, 0, LOMO - 0.25 * M, 0),
@@ -331,6 +337,9 @@ const GM = {
   // por fuera de la barda: más ancho y por delante de ella
   petral: caja(0.5 * M + 0.03, 0.5 * M, 0.12 * M, 0, LOMO - 0.22 * M, 0.84 * M),
   tiara: mergeGeometries([caja(0.042, 0.05, 0.042, 0, LOMO + 0.083, -0.002), caja(0.022, 0.02, 0.022, 0, LOMO + 0.113, 0.008)]),
+  // el casco redondo y, encima, la cimera de crin de delante a atrás
+  cascoCimera: new THREE.SphereGeometry(0.021, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, LOMO + 0.092, 0),
+  cimera: caja(0.008, 0.02, 0.046, 0, LOMO + 0.12, -0.004),
   petaso: mergeGeometries([new THREE.CylinderGeometry(0.032, 0.032, 0.004, 12).translate(0, LOMO + 0.098, 0), new THREE.CylinderGeometry(0.014, 0.018, 0.014, 10).translate(0, LOMO + 0.105, 0)]),
   // la lanza larga: el doble de lo que sube la de las demás
   astaLarga: caja(0.006, 0.26, 0.006, 0, 0.07, 0),
