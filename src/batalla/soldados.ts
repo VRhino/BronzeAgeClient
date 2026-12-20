@@ -57,7 +57,7 @@ const DESVIO: Record<string, { radio: number }> = {
 };
 
 /** Los `n` sitios del bloque, desde la primera fila: en filas de `columnas` (la última, centrada) en el rectángulo `frente` × `fondo` del
- * servidor; la cuña, en punta (cada fila, dos más que la de delante, hasta `columnas`). Con su desvío, fijo por `semilla` y sitio. Con la
+ * servidor; la cuña, en punta (cada fila, una más que la de delante, hasta `columnas`: 1, 2, 3…; Víctor, 2026-12-20). Con su desvío, fijo por `semilla` y sitio. Con la
  * `forma` propia de la tropa (formasDeTropa.ts), sus columnas, su separación y su desorden, y, al tresbolillo, cada fila impar medio paso
  * corrida. */
 export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string, forma: FormaDeTropa | null = null): Sitio[] {
@@ -70,7 +70,7 @@ export function sitios(formacion: string, n: number, columnas: number, frente: n
   const c = Math.max(1, columnas), ancho = frente / c, d = forma ?? DESVIO[formacion] ?? DESVIO.linea!;
   const anchos: number[] = [];
   for (let quedan = n, f = 0; quedan > 0; f++) {
-    const a = Math.min(quedan, formacion === 'cuna' ? Math.min(c, 1 + 2 * f) : c);
+    const a = Math.min(quedan, formacion === 'cuna' ? Math.min(c, 1 + f) : c);
     anchos.push(a);
     quedan -= a;
   }

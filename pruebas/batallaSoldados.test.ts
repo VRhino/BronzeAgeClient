@@ -19,7 +19,7 @@ describe('los soldados de un bloque', () => {
     expect(s.filter((x) => x.fila === 2).map((x) => x.lado)).toEqual([-3, -2, -1, 0, 1, 2, 3]);
     expect(s[0]!.delante).toBeGreaterThan(s[24]!.delante);
     const cuna = sitios('cuna', 10, 5, 5, 3, 'b');
-    expect([0, 1, 2].map((f) => cuna.filter((x) => x.fila === f).length)).toEqual([1, 3, 5]);
+    expect([0, 1, 2, 3].map((f) => cuna.filter((x) => x.fila === f).length)).toEqual([1, 2, 3, 4]);
   });
 
   test('el desvío es fijo por bloque y sitio, y la dispersa está más desordenada que la línea', () => {

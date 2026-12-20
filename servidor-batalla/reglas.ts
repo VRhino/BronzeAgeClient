@@ -395,10 +395,13 @@ const esMontada = (t: Tropa) => t.velocidad >= VELOCIDAD_CABALLERIA;
 /** Las que cargan y cuentan como caballería en las bonificaciones: las montadas y los carros (Víctor, 2026-12-20). */
 const deCaballeria = (t: Tropa) => esMontada(t) || CARROS.has(t.id);
 const separacionDe = (t: Tropa) => (CARROS.has(t.id) ? SEPARACION_CARRO : esMontada(t) ? SEPARACION_MONTADA : null);
-/** Las columnas de `soldados` de `tropaId` en `formacion`. Los carros en cuña, en punta de flecha entera (filas de 1, 3, 5…: tantas columnas como
- * pide la última), no estrecha como la de los demás (n/5, que con pocos se queda en columna). */
+/** Las columnas de `soldados` de `tropaId` en `formacion`. Los carros en cuña, en punta entera (filas de 1, 2, 3…: tantas columnas como pide la
+ * última; 6 carros, 1-2-3), no estrecha como la de los demás (n/5, que con pocos se queda en columna). */
 export const columnasPara = (tropaId: string, formacion: string, soldados: number) =>
-  formacion === 'cuna' && CARROS.has(tropaId) ? 2 * Math.ceil(Math.sqrt(soldados)) - 1 : Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
+  formacion === 'cuna' && CARROS.has(tropaId) ? Math.ceil((Math.sqrt(8 * soldados + 1) - 1) / 2) : Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
+/** La velocidad de los carros en las batallas del navegador (Víctor, 2026-12-20): la de la caballería ligera del catálogo (exploradores a caballo,
+ * jinetes asirios), no la de infantería que trae el motor; también a la carrera. */
+export const VELOCIDAD_CARRO = 84;
 /** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
 export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
 export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';

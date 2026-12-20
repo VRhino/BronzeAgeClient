@@ -26,7 +26,7 @@ import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, de
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
-import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
+import { escalaDeTropa, figuraDeTropa, ponerPostura, vaLiso } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, deTiro, distanciaEntre, enAbanico } from './tiro';
 import { Piedras } from './piedras';
@@ -1019,11 +1019,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         const golpe = b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, volteo = blanco ? t * 12 + s.fase * 4 : null;
         const jabalinas = lanzamientosDe(b.tropaId) === null ? null : { quedan: b.tiros ?? 0, enMano: (b.tiros ?? 0) > 0 && !((vuelaHasta.get(s) ?? 0) > t) };
         // el que está igual que en el fotograma anterior (quieto, sin golpear ni voltear) no se vuelve a colocar ni a poner en postura
-        const ahora = [s.x, s.y, suelo + s.alto, s.rumbo, s.balanceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano], antes = g.userData.puesto as number[] | undefined;
+        // el carro va liso: sin el vaivén de andar de los soldados
+        const [alto, balanceo] = vaLiso(b.tropaId) ? [0, 0] : [s.alto, s.balanceo];
+        const ahora = [s.x, s.y, suelo + alto, s.rumbo, balanceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano], antes = g.userData.puesto as number[] | undefined;
         if (!antes || ahora.some((v, k) => v !== antes[k])) {
           g.userData.puesto = ahora;
-          g.position.set(s.x, suelo + s.alto, s.y);
-          g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
+          g.position.set(s.x, suelo + alto, s.y);
+          g.rotation.set(0, Math.PI / 2 - s.rumbo, balanceo);
           g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
           ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas);
         }

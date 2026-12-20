@@ -12,7 +12,7 @@ import { combateDe } from '../src/batalla/tirosDeTropa';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, bloqueada, CARROS, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
+import { azarDe, bloqueada, CARROS, VELOCIDAD_CARRO, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -36,10 +36,10 @@ const PODER_REBELDE = { puebloOAldea: [200, 250, 300, 400], atalaya: [300, 375, 
 export function datosDe(json: { documentos: Record<string, Record<string, unknown>> }): DatosDeBatalla {
   const d = json.documentos, militar = d.Combate!.MILITAR as { varianzaCombate: number; poderPorHeroe: number; bonusPoderPorNivelEscuadra: number };
   return {
-    // las de jabalinas como habilidad (su munición, sus lanzamientos) y las que tiran aunque el motor no lo traiga (los carros)
+    // las de jabalinas como habilidad (su munición, sus lanzamientos), las que tiran aunque el motor no lo traiga y la velocidad (los carros)
     tropas: (d.Heroe_Y_Tropa!.TROPAS_RECLUTABLES as Tropa[]).map((t) => {
-      const c = combateDe(t.id, t.combate);
-      return c === t.combate ? t : { ...t, combate: c };
+      const c = combateDe(t.id, t.combate), carro = CARROS.has(t.id);
+      return c === t.combate && !carro ? t : { ...t, combate: c, ...(carro ? { velocidad: VELOCIDAD_CARRO } : {}) };
     }),
     varianza: militar.varianzaCombate,
     poderPorHeroe: militar.poderPorHeroe,

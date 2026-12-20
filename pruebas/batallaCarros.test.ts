@@ -3,7 +3,8 @@
 // mismo día) tiran flechas con el arco compuesto, cargan y cuentan como caballería en las bonificaciones, y forman en cuña.
 import { expect, test } from 'vitest';
 import { RADIO_A_PIE, RADIO_CARRO } from '../servidor-batalla/hombres';
-import { columnasPara, danoCuerpoACuerpo, fondo, frente, paso, pieza, REGLAS, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { datosDe } from '../servidor-batalla/batalla';
+import { columnasPara, danoCuerpoACuerpo, fondo, frente, paso, pieza, REGLAS, VELOCIDAD_CARRO, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { sitiosDe } from '../src/batalla/soldados';
 import { combateDe, tiroDe } from '../src/batalla/tirosDeTropa';
 
@@ -67,15 +68,24 @@ test('cargan y cuentan como caballería: la carga entera, +25 % contra las de ti
 });
 
 test('en cuña: en punta y sin que ningún carro quede a menos de 2,2 m de otro (2,4 menos el desorden de la cuña; al moverse se apartan)', () => {
-  const c = { ...bloque('c', 'atacante', ARQUEROS, 0, 0, { quieto: true }, 15, 3), formacion: 'cuna' };
+  const c = { ...bloque('c', 'atacante', ARQUEROS, 0, 0, { quieto: true }, 15, columnasPara('carros_guerra', 'cuna', 15)), formacion: 'cuna' };
   const ss = sitiosDe({ id: 'c', tropaId: c.tropa.id, formacion: 'cuna', soldados: 15, columnas: c.columnas, frente: frente(c), fondo: fondo(c) });
   expect(ss.filter((s) => s.fila === 0)).toHaveLength(1);
   for (const [i, s] of ss.entries()) for (const t of ss.slice(i + 1)) expect(Math.hypot(s.delante - t.delante, s.lado - t.lado)).toBeGreaterThanOrEqual(2 * RADIO_CARRO - 0.2);
 });
 
-test('los carros en cuña, en punta de flecha entera: 15 en filas de 1, 3, 5 y 6; los demás, estrecha como siempre', () => {
-  const c = { ...bloque('c', 'atacante', ARQUEROS, 0, 0, { quieto: true }, 15, columnasPara('carros_guerra', 'cuna', 15)), formacion: 'cuna' };
-  const ss = sitiosDe({ id: 'c', tropaId: c.tropa.id, formacion: 'cuna', soldados: 15, columnas: c.columnas, frente: frente(c), fondo: fondo(c) });
-  expect([0, 1, 2, 3].map((f) => ss.filter((s) => s.fila === f).length)).toEqual([1, 3, 5, 6]);
+test('los carros en cuña, en punta entera (Víctor: «la cuña es 1 2 3»): 6 en filas de 1, 2 y 3, la punta delante; los demás, estrecha como siempre', () => {
+  const c = { ...bloque('c', 'atacante', ARQUEROS, 0, 0, { quieto: true }, 6, columnasPara('carros_guerra', 'cuna', 6)), formacion: 'cuna' };
+  const ss = sitiosDe({ id: 'c', tropaId: c.tropa.id, formacion: 'cuna', soldados: 6, columnas: c.columnas, frente: frente(c), fondo: fondo(c) });
+  expect([0, 1, 2].map((f) => ss.filter((s) => s.fila === f).length)).toEqual([1, 2, 3]);
+  expect(ss.find((s) => s.fila === 0)!.delante).toBeGreaterThan(Math.max(...ss.filter((s) => s.fila === 2).map((s) => s.delante)));
+  expect(columnasPara('carros_guerra', 'cuna', 15)).toBe(5);
   expect(columnasPara('exploradores_caballo', 'cuna', 15)).toBe(3);
+});
+
+test('van a la velocidad de la caballería ligera, no a la de infantería que trae el motor', () => {
+  const json = { documentos: { Combate: { MILITAR: { varianzaCombate: 0, poderPorHeroe: 0, bonusPoderPorNivelEscuadra: 0 } }, Heroe_Y_Tropa: { TROPAS_RECLUTABLES: [CARROS, MILICIA] }, Generacion_Del_Mundo: { CAMPAMENTOS_BANDIDOS: { niveles: [] } } } };
+  const [carros, milicia] = datosDe(json).tropas;
+  expect([carros!.velocidad, milicia!.velocidad]).toEqual([VELOCIDAD_CARRO, 30]);
+  expect(VELOCIDAD_CARRO).toBe(84);
 });

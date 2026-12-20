@@ -315,6 +315,8 @@ function figuraMontada(tropaId: string, color: number): THREE.Group {
  * y, de pie dentro, el auriga y el arquero con casco, el arco compuesto y el carcaj (tiran y cargan). Unos 3 × 2 m, lo que le da el servidor
  * (`SEPARACION_CARRO` y `RADIO_CARRO`). Los caballos trotan como los de los montados, pero el carro no bota: va liso (Víctor, 2026-12-20). */
 const CARRO = 'carros_guerra';
+/** Las que van lisas, sin el vaivén de andar de los soldados (`Soldado.alto` y `.balanceo`, que suben, bajan y mecen la figura entera): el carro. */
+export const vaLiso = (tropaId: string) => tropaId === CARRO;
 const SUELO_CARRO = 0.5; // la altura del piso de la caja (m)
 const CABALLOS_CARRO = [-0.33, 0.33].map((x) => new THREE.Vector3(x * M, 0, 0.45 * M));
 const GC = {

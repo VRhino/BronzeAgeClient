@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.33] — 2026-12-20 · Carros más rápidos, lisos y con la cuña 1-2-3
+
+Novedades:
+- Los carros de guerra van tan rápido como la caballería ligera, andando y a la carrera.
+- El carro ya no se mece al moverse: va liso, solo trotan los caballos.
+- La cuña es en punta: una delante, dos detrás, tres detrás de esas… (con 6 carros, 1-2-3). Vale para todas las tropas que forman en cuña.
+
+Cliente de batalla: el vaivén de andar de los soldados (`Soldado.alto` y `.balanceo`, `soldados.ts`, que sube, baja y mece la figura entera) también se aplicaba al carro: era el bamboleo; `vaLiso` (`figurasTropa.ts`) lo quita en `pintarBloques` (`vista.ts`) para el carro. La cuña de `sitios` crece de una en una (1, 2, 3…) en vez de dos en dos. Servidor de batallas: `VELOCIDAD_CARRO` = 84 (la de los exploradores a caballo y los jinetes asirios) sobrescribe en `datosDe` la del catálogo (30); `columnasPara` de los carros en cuña, las que pide la punta 1-2-3 (6 → 3 columnas).
+
 ## [0.271.32] — 2026-12-20 · Los carros de guerra tiran, cargan y forman en cuña
 
 Novedades:

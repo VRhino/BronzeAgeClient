@@ -1,7 +1,7 @@
 // El jinete sobre su caballo de la batalla del navegador: el cuerpo del caballo mide lo que el servidor le da y el aire sigue a la velocidad.
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
-import { aireDe, figuraDeTropa, LARGO_CABALLO_M, ponerPostura } from '../src/batalla/figurasTropa';
+import { aireDe, figuraDeTropa, LARGO_CABALLO_M, ponerPostura, vaLiso } from '../src/batalla/figurasTropa';
 
 const M_POR_UNIDAD = 1.8 / 0.136;
 
@@ -138,7 +138,8 @@ test('el carro de guerra: dos caballos que trotan, la caja con sus ruedas y dos 
   expect(largo).toBeLessThan(3.5);
   ponerPostura(g, 'carros_guerra', false, 0, null, { fase: 1, velocidad: 8 });
   expect(g.getObjectByName('pata0')!.rotation.x).not.toBe(0);
-  // el carro no bota: va liso (Víctor, 2026-12-20)
+  // el carro no bota ni se mece al andar: va liso (Víctor, 2026-12-20)
   expect(g.children.filter((o) => o.name === 'monta').every((o) => o.position.y === 0)).toBe(true);
+  expect([vaLiso('carros_guerra'), vaLiso('milicia_lanceros'), vaLiso('exploradores_caballo')]).toEqual([true, false, false]);
   expect(g.getObjectByName('arma')).toBeUndefined(); // el arco va con el arquero, bota con el carro
 });
