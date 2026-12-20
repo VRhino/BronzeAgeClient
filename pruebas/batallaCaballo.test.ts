@@ -34,3 +34,10 @@ test('la lanza de la milicia luchando: bajada al frente según el golpe, con su 
   ponerPostura(g, 'milicia_lanceros', false, 0);
   expect(arma.rotation.x).toBeCloseTo(0.15);
 });
+
+test('los lanceros con escudo de mimbre: figura propia con el escudo, y bajan la lanza como la milicia', () => {
+  const g = figuraDeTropa('lanceros_mimbre', 0x3366cc)!;
+  expect(g.children.length).toBe(6);
+  ponerPostura(g, 'lanceros_mimbre', false, 0.5);
+  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.15 + 0.9 + 0.5 * 0.5);
+});

@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.14] — 2026-12-20 · Figura de los lanceros con escudo de mimbre
+
+Novedades:
+- Los lanceros con escudo de mimbre ya tienen figura propia en la batalla: lanza larga y un escudo de mimbre trenzado en el brazo izquierdo.
+
+Cliente de batalla: `lanceros_mimbre` en `PIEZAS` de `figurasTropa.ts` (escudo `G.mimbre` con tres tiras de trenzado unidas en una pieza, la lanza de la milicia); al luchar baja la lanza al frente como la milicia (`DE_LANZA`). Sin formaciones propias: forma como las tropas sin figura. Mesa `figuras`: la nueva junto a la milicia y al muñeco de siempre.
+
 ## [0.271.13] — 2026-12-20 · La batalla, más ligera
 
 Novedades:
