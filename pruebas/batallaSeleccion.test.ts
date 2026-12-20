@@ -1,6 +1,6 @@
 // La selección de escuadras en la batalla (`src/batalla/seleccion.ts`) y las pestañas del HUD.
 import { expect, test, vi } from 'vitest';
-import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, LADOS_DEL_CODO, antesDeX, juntarGrupo, marcasDeGrupos, mismaSeleccion, moverCarta, ordenDeCartas, type Grupos } from '../src/batalla/seleccion';
+import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, LADOS_DEL_CODO, antesDeX, juntarGrupo, marcasDeGrupos, mismaSeleccion, enMarchaDe, moverCarta, ordenDeCartas, type Grupos } from '../src/batalla/seleccion';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
@@ -177,4 +177,10 @@ test('«a la carrera» vale solo para la selección en que se pulsó', () => {
   expect(mismaSeleccion(['a', 'b'], new Set(['b', 'a']))).toBe(true);
   expect(mismaSeleccion(['a', 'b'], new Set(['a']))).toBe(false);
   expect(mismaSeleccion(['a'], new Set(['a', 'c']))).toBe(false);
+});
+
+test('van de camino las elegidas en marcha y las que acaban de recibir orden aunque sigan quietas: la C les cambia el paso ya', () => {
+  const bs = [b('a', { hace: 'marcha' }), b('q'), b('r'), b('x', { hace: 'carrera' })];
+  expect(enMarchaDe(bs, new Set(['a', 'q', 'r']), new Set()).map((x) => x.id)).toEqual(['a']);
+  expect(enMarchaDe(bs, new Set(['a', 'q', 'r']), new Set(['q', 'x'])).map((x) => x.id)).toEqual(['a', 'q']);
 });

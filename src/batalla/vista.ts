@@ -21,7 +21,7 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, esDoble, juntarGrupo, marcasDeGrupos, mismaSeleccion, moverCarta, ociosas, ordenDeCartas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
+import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, enMarchaDe, esDoble, juntarGrupo, marcasDeGrupos, mismaSeleccion, moverCarta, ociosas, ordenDeCartas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
@@ -395,7 +395,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** «A la carrera» pedido para lo que está elegido ahora: si la selección cambió, ya no vale. */
   const corre = () => !!carrera && mismaSeleccion(carrera, elegidos);
   /** Las elegidas que van de camino (mover o atacar, sin estar trabadas): a ellas la C les cambia el paso. */
-  const enMarcha = () => (paso?.bloques ?? []).filter((b) => elegidos.has(b.id) && (b.hace === 'marcha' || b.hace === 'carrera'));
+  const enMarcha = () => enMarchaDe(paso?.bloques ?? [], elegidos, recien.hasta > performance.now() ? recien.ids : new Set());
   /** La C y el botón »: las elegidas que van de camino pasan a la carrera (o al paso, si ya corrían todas); si ninguna va, la próxima orden va corriendo. */
   function alternarCarrera(): void {
     const van = enMarcha();
