@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.19] — 2026-12-20 · Figura de los hacheros armados
+
+Novedades:
+- Los hacheros armados ya tienen figura propia en la batalla: el hacha doble de bronce de mango largo, con sus dos hojas abiertas en mariposa, coraza y casco redondo de bronce.
+
+Cliente de batalla: `hacheros_armados` en `PIEZAS` de `figurasTropa.ts` (`G.coraza`, `G.casquete` en bronce, `G.labrysMango` y `G.labrysHojas`, un perfil de mariposa extruido); golpe de tajo amplio (`ARMA`: reposo 0,1, golpe 1,7). Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (escaramuzadores con jabalina) al otro.
+
 ## [0.271.18] — 2026-12-20 · Figura de los lanceros pesados micénicos
 
 Novedades:

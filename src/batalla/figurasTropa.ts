@@ -69,6 +69,11 @@ const G = {
   // los lanceros pesados micénicos: el escudo de torre de piel de buey, que tapa del hombro a la rodilla, y el casco alto de colmillos
   escudoTorre: caja(0.058, 0.11, 0.008, -0.026, 0.062, 0.03),
   cascoColmillos: new THREE.ConeGeometry(0.023, 0.042, 8).translate(0, 0.152, 0),
+  // los hacheros armados: la coraza de bronce sobre la túnica y el hacha doble (labrys) de mango largo, sus dos hojas abiertas en mariposa
+  coraza: caja(0.059, 0.05, 0.049, 0, 0.072, 0),
+  labrysMango: caja(0.006, 0.17, 0.006, 0, 0.05, 0),
+  labrysHojas: new THREE.ExtrudeGeometry(new THREE.Shape([[0, -0.005], [0.028, -0.024], [0.028, 0.024], [0, 0.005], [-0.028, 0.024], [-0.028, -0.024]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.004, bevelEnabled: false })
+    .translate(0, 0, -0.002).rotateY(Math.PI / 2).translate(0, 0.12, 0),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
@@ -95,6 +100,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   espadachines_bronce: () => [[G.cascoConico, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaHoja, MAT.bronce, 'arma']],
   // los lanceros pesados micénicos: escudo de torre, casco alto de colmillos de jabalí (blanco hueso) y la lanza larga
   lanceros_pesados: () => [[G.escudoTorre, MAT.buey, 'cuerpo'], [G.cascoColmillos, MAT.hueso, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
+  // los hacheros armados: casco redondo y coraza de bronce, y el hacha doble de bronce a dos manos
+  hacheros_armados: () => [[G.casquete, MAT.bronce, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.labrysMango, MAT.madera, 'arma'], [G.labrysHojas, MAT.bronce, 'arma']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };
 
@@ -134,6 +141,7 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   hacheros_ligeros: { reposo: 0.2, golpe: 1.6 },
   espadachines_bronce: { reposo: -0.1, golpe: 1.5 },
   lanceros_pesados: { reposo: 0.15, golpe: 0.5 },
+  hacheros_armados: { reposo: 0.1, golpe: 1.7 },
   honderos: { reposo: 0, golpe: 0 },
 };
 
