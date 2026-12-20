@@ -4,7 +4,7 @@
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
-import { ARCO_ALTO, lanzamientosDe, tiraYCarga, tiroDe } from '../src/batalla/tirosDeTropa';
+import { ARCO_ALTO, ESCUDOS, escudoDe, lanzamientosDe, tiraYCarga, tiroDe } from '../src/batalla/tirosDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { enElCampo, sitiosDe } from '../src/batalla/soldados';
@@ -595,7 +595,7 @@ export function aciertoDeTiro(a: Bloque, b: Bloque): number {
 
 /** El daño de un proyectil de `a` que da a un hombre de `b` por `lado`. */
 const golpeDeTiro = (a: Bloque, b: Bloque, lado: LadoDelBloque) =>
-  danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * bloqueoDe(b, lado) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+  danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * escudoContraTiro(b, lado, tiroDe(a.tropa.id).forma === 'alto') * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
 
 /** Los proyectiles que suelta `a` contra `b` (§7.1): `k`, por turnos entre sus hombres; dónde cae cada uno se decide ahora (a un hombre al
  * azar de `b`; el que falla, al suelo a 1–4 m de él; el tenso, en la primera casa, empalizada o cerca que cruce). */
@@ -684,6 +684,15 @@ export function lanzarJabalinas(batalla: Batalla, heroe: string, id: string): Re
   if (!blancoDeJabalinas(batalla, b)) return 'sin_blanco';
   b.andanada = true;
   return null;
+}
+
+/** Lo que deja pasar el escudo de `b` de un proyectil (Víctor, 2026-12-20; `ESCUDOS`): solo de frente; en muro de escudos, ×1,5 (hasta el
+ * 80 %); el que cae por alto (las flechas) pasa por encima del escudo, que para la mitad, salvo en testudo, con los escudos por arriba. */
+function escudoContraTiro(b: Bloque, lado: LadoDelBloque, alto: boolean): number {
+  const e = escudoDe(b.tropa.id);
+  if (!e || lado !== 'frente') return 1;
+  const para = Math.min(0.8, ESCUDOS[e].para * (b.formacion === 'muro_escudos' ? 1.5 : 1)) * (alto && b.formacion !== 'testudo' ? 0.5 : 1);
+  return 1 - para;
 }
 
 /** Lo que deja pasar el bloqueo de `b` (solo de frente; el muro de escudos, ×1,5). */

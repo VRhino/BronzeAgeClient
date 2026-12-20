@@ -62,3 +62,27 @@ export const tiraYCarga = (tropaId: string) => TIRAN_Y_CARGAN.has(tropaId);
 
 /** Lo que alarga el vuelo el arco del tiro por alto. */
 export const ARCO_ALTO = 1.3;
+
+/** Los escudos contra proyectiles (Víctor, 2026-12-20): lo que para cada tipo de lo que le llega de frente (flechas, piedras y jabalinas); el
+ * cuerpo a cuerpo sigue con el bloqueo del catálogo. */
+export const ESCUDOS = {
+  rodela: { nombre: 'rodela', para: 0.15 },
+  pelta: { nombre: 'pelta', para: 0.2 },
+  mimbre: { nombre: 'de mimbre', para: 0.25 },
+  redondo: { nombre: 'redondo', para: 0.35 },
+  aspis: { nombre: 'redondo grande', para: 0.45 },
+  torre: { nombre: 'de torre', para: 0.55 },
+} as const;
+export type Escudo = keyof typeof ESCUDOS;
+/** El escudo de cada tropa: el de su figura (`figurasTropa.ts`) y, las que aún no la tienen, el que trae su historia. Las que no están, sin
+ * escudo: no paran nada de lo que se les tira. */
+const ESCUDO_DE: Record<string, Escudo> = {
+  hacheros_ligeros: 'rodela',
+  peltastas: 'pelta', peltastas_ificrates: 'pelta', falangitas: 'pelta',
+  lanceros_mimbre: 'mimbre', inmortales: 'mimbre',
+  guerreros_filisteos: 'redondo', shardana: 'redondo',
+  espadachines_bronce: 'aspis', hoplitas_ciudadanos: 'aspis', espartiatas: 'aspis', epilektoi: 'aspis', hipaspistas: 'aspis',
+  hequetai: 'aspis', // el escudo en ocho, grande
+  lanceros_pesados: 'torre',
+};
+export const escudoDe = (tropaId: string): Escudo | null => ESCUDO_DE[tropaId] ?? null;

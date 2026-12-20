@@ -418,6 +418,11 @@ batallas, no la `cadencia` del catálogo (que se queda para el cuerpo a cuerpo):
 carros), honda 4 s (honderos, rodios), inmortales 3,8 s (0.271.52: 1 s menos que en 0.271.51, que hacían poco daño); las jabalinas, la del catálogo. Y **en andanadas**: toda la escuadra tira una
 vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 m de 30 hacheros ligeros: 14 bajas el primer minuto; sus 24 flechas, 120 s.
 
+**Los escudos contra proyectiles** (0.271.54, Víctor, 2026-12-20; `ESCUDOS` y `escudoDe` en `tirosDeTropa.ts`, `escudoContraTiro` en
+`reglas.ts`): en vez del bloqueo del catálogo (que sigue para el cuerpo a cuerpo), el escudo de la figura de cada tropa para una parte de lo que
+le llega de frente: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande (aspis, el de ocho) 45 %, torre 55 %; sin escudo, nada. Por el
+flanco y la espalda, nada. Las flechas (por alto) pasan por encima: la mitad, salvo en testudo. En muro de escudos, ×1,5 hasta el 80 %.
+
 **Las tropas de tiro no luchan cuerpo a cuerpo (decisión 12, comprobado).**
 - El catálogo del motor tiene **un solo** bloque de daño por tropa. En las de distancia (honderos, escaramuzadores, arqueros y arqueros con
   arco compuesto) es el del proyectil: los honderos, por ejemplo, 126 contundente, `alcance` 30, `precision` 30 y `municion` 30.

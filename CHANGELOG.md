@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.54] — 2026-12-20 · Los escudos paran flechas
+
+Novedades:
+- Los escudos paran parte de las flechas, piedras y jabalinas que llegan de frente, según el escudo de cada tropa: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande 45 % y de torre 55 %. Por el flanco o la espalda no paran nada.
+- Las flechas caen desde arriba y pasan por encima del escudo: contra ellas el escudo para la mitad, salvo en testudo. En muro de escudos para más.
+- Los hequetai llevan su escudo micénico en forma de ocho.
+- La ficha de la tropa dice qué escudo lleva y cuánto para.
+
+Servidor de batallas: `escudoContraTiro` (`reglas.ts`) en vez de `bloqueoDe` para los proyectiles; `ESCUDOS` y `escudoDe` (`tirosDeTropa.ts`). Cliente: `escudoOcho` en la figura de los hequetai (`figurasTropa.ts`), el escudo en la ficha (`hud.ts`). Mesa `?tipo=tiro` con blancos de varios escudos. Pruebas en `pruebas/batallaEscudos.test.ts`. docs §3.5.
+
 ## [0.271.53] — 2026-12-20 · Las flechas se reparten
 
 Novedades:

@@ -93,6 +93,9 @@ const G = {
   })(),
   bolaCasco: new THREE.SphereGeometry(0.006, 6, 4).translate(0, 0.158, 0),
   escudoRedondo: new THREE.CylinderGeometry(0.034, 0.034, 0.005, 14).rotateX(Math.PI / 2).translate(-0.028, 0.055, 0.028),
+  // el escudo micénico en ocho, de piel de toro (Víctor, 2026-12-20, para los hequetai): dos círculos, el de abajo algo mayor, con la cintura
+  // estrecha, delante del brazo izquierdo
+  escudoOcho: mergeGeometries([[0.026, 0.088], [0.03, 0.04]].map(([r, y]) => new THREE.CylinderGeometry(r!, r!, 0.006, 14).rotateX(Math.PI / 2).translate(-0.03, y!, 0.036))),
   // los lanceros pesados micénicos: el escudo de torre de piel de buey, que tapa del hombro a la rodilla, y el casco alto de colmillos
   escudoTorre: caja(0.058, 0.11, 0.008, -0.026, 0.062, 0.03),
   cascoColmillos: new THREE.ConeGeometry(0.023, 0.042, 8).translate(0, 0.152, 0),
@@ -136,8 +139,9 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   guerreros_filisteos: () => [[G.coronaPlumas, MAT.hueso, 'cuerpo'], [G.cinta, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.madera, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.hierro, 'arma'], [G.espadaLarga, MAT.hierro, 'arma']],
   // los shardana: el casco de bronce con dos cuernos grandes y la bola en lo alto, el escudo redondo de cuero con bollón y la espada larga de bronce
   shardana: () => [[G.casquete, MAT.bronce, 'cuerpo'], [G.cuernos, MAT.hueso, 'cuerpo'], [G.bolaCasco, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.cuero, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaLarga, MAT.bronce, 'arma']],
-  // los hequetai: la panoplia de bronce con el cuello alto y las hombreras anchas, el casco con la cresta roja de crin y la espada larga; sin escudo
-  hequetai: () => [[G.coraza, MAT.bronce, 'cuerpo'], [G.cuelloAlto, MAT.bronce, 'cuerpo'], [G.hombreras, MAT.bronce, 'cuerpo'], [G.casquete, MAT.bronce, 'cuerpo'], [G.cresta, MAT.crin, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaLarga, MAT.bronce, 'arma']],
+  // los hequetai: la panoplia de bronce con el cuello alto y las hombreras anchas, el casco con la cresta roja de crin, la espada larga y el
+  // escudo en ocho de piel de toro
+  hequetai: () => [[G.escudoOcho, MAT.buey, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.cuelloAlto, MAT.bronce, 'cuerpo'], [G.hombreras, MAT.bronce, 'cuerpo'], [G.casquete, MAT.bronce, 'cuerpo'], [G.cresta, MAT.crin, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaLarga, MAT.bronce, 'arma']],
   espadachines_bronce: () => [[G.cascoConico, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaHoja, MAT.bronce, 'arma']],
   // los lanceros pesados micénicos: escudo de torre, casco alto de colmillos de jabalí (blanco hueso) y la lanza larga
   lanceros_pesados: () => [[G.escudoTorre, MAT.buey, 'cuerpo'], [G.cascoColmillos, MAT.hueso, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
