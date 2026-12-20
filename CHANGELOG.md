@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.15] — 2026-12-20 · Figura de los espadachines de cobre
+
+Novedades:
+- Los espadachines de espada corta de cobre ya tienen figura propia en la batalla: casquete y cinto de cuero, y la espada de cobre rojizo en alto, sin escudo.
+
+Cliente de batalla: `espadachines_cobre` en `PIEZAS` de `figurasTropa.ts` (`G.casquete`, `G.cinto`; espada de empuñadura, guarda y hoja en `MAT.cobre`, algo más larga y gruesa que una de verdad para que se vea de lejos); la llevan casi vertical y golpean de tajo (`ARMA`: reposo −0,1, golpe 1,5). Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (hacheros ligeros) al otro.
+
 ## [0.271.14] — 2026-12-20 · Figura de los lanceros con escudo de mimbre
 
 Novedades:

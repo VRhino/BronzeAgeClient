@@ -41,3 +41,10 @@ test('los lanceros con escudo de mimbre: figura propia con el escudo, y bajan la
   ponerPostura(g, 'lanceros_mimbre', false, 0.5);
   expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.15 + 0.9 + 0.5 * 0.5);
 });
+
+test('los espadachines de cobre: figura propia con su espada, que golpea de tajo (sin bajarla al frente como las lanzas)', () => {
+  const g = figuraDeTropa('espadachines_cobre', 0x3366cc)!;
+  expect(g.children.filter((o) => o.name === 'arma')).toHaveLength(3);
+  ponerPostura(g, 'espadachines_cobre', false, 0.5);
+  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
+});

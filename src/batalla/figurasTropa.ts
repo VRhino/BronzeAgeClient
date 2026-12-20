@@ -12,7 +12,7 @@ function caja(w: number, h: number, d: number, x: number, y: number, z: number):
 }
 
 const lambert = (color: number) => new THREE.MeshLambertMaterial({ color });
-const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35) };
+const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35), cobre: lambert(0xe0905a) };
 const TUNICAS = new Map<number, THREE.MeshLambertMaterial>();
 const tunica = (color: number) => {
   let m = TUNICAS.get(color);
@@ -49,6 +49,12 @@ const G = {
   // el escudo de mimbre, en el brazo izquierdo y algo adelantado: un tablero alto de mimbre claro con tres tiras de trenzado más oscuro
   mimbre: caja(0.05, 0.078, 0.006, -0.024, 0.062, 0.027),
   mimbreTiras: mergeGeometries([0.04, 0.062, 0.084].map((y) => caja(0.052, 0.006, 0.002, -0.024, y, 0.031))),
+  // el casquete de cuero, media esfera sobre la cabeza
+  casquete: new THREE.SphereGeometry(0.022, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.134, 0),
+  // la espada corta de cobre, de unos 85 cm (0,065) desde la mano, algo gruesa para que se vea de lejos: empuñadura, guarda y hoja en punta
+  espadaPuno: caja(0.007, 0.018, 0.007, 0, 0.002, 0),
+  espadaGuarda: caja(0.007, 0.005, 0.022, 0, 0.013, 0),
+  espadaHoja: new THREE.CylinderGeometry(0.0015, 0.009, 0.065, 4).scale(0.6, 1, 1).translate(0, 0.048, 0),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
@@ -67,6 +73,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   ],
   // los lanceros con escudo de mimbre (Víctor, 2026-12-20, la primera de las que no tenían figura): la lanza de la milicia y el escudo de mimbre
   lanceros_mimbre: () => [[G.mimbre, MAT.mimbre, 'cuerpo'], [G.mimbreTiras, MAT.mimbreOscuro, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
+  // los espadachines de espada corta de cobre: casquete y cinto de cuero, la espada en la mano derecha, sin escudo
+  espadachines_cobre: () => [[G.casquete, MAT.cuero, 'cuerpo'], [G.cinto, MAT.cuero, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.cobre, 'arma'], [G.espadaHoja, MAT.cobre, 'arma']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };
 
@@ -102,6 +110,7 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   mineros: { reposo: 0.2, golpe: 1.6 },
   milicia_lanceros: { reposo: 0.15, golpe: 0.5 },
   lanceros_mimbre: { reposo: 0.15, golpe: 0.5 },
+  espadachines_cobre: { reposo: -0.1, golpe: 1.5 },
   honderos: { reposo: 0, golpe: 0 },
 };
 
