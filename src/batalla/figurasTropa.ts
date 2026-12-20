@@ -287,7 +287,14 @@ const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE
     pelaje: lambert(0x4a3020),
     señas: () => [[GM.barda, MAT.bronce], [GM.coraza, MAT.hierro], [GM.cascoConico, MAT.hierro]],
   },
+  // la caballería tesalia: caballo blanco (los de Tesalia, los más afamados), la capa púrpura al viento y el casco beocio de bronce, de ala
+  // ancha y caída
+  caballeria_tesalia: {
+    pelaje: lambert(0xdcd6c8),
+    señas: () => [[GM.capa, PURPURA], [GM.cascoBeocio, MAT.bronce]],
+  },
 };
+const PURPURA = lambert(0x6a2a6a);
 
 const GM = {
   cuerpo: caja(0.5 * M, 0.5 * M, LARGO_CABALLO_M * M, 0, LOMO - 0.25 * M, 0),
@@ -311,6 +318,10 @@ const GM = {
   // la barda: cubre el caballo de punta a punta y baja más que la gualdrapa; y la coraza, sobre el torso del jinete
   barda: caja(0.5 * M + 0.02, 0.62 * M, LARGO_CABALLO_M * M + 0.01, 0, LOMO - 0.28 * M, 0),
   coraza: caja(0.06, 0.04, 0.05, 0, LOMO + 0.04, 0),
+  // la capa, de los hombros hacia atrás y caída sobre la grupa
+  capa: caja(0.06, 0.008, 0.07, 0, 0, 0).rotateX(-0.6).translate(0, LOMO + 0.035, -0.045),
+  // el casco beocio: la copa y el ala ancha, algo caída
+  cascoBeocio: mergeGeometries([new THREE.SphereGeometry(0.02, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, LOMO + 0.094, 0), new THREE.CylinderGeometry(0.024, 0.03, 0.008, 10).translate(0, LOMO + 0.09, 0)]),
   petaso: mergeGeometries([new THREE.CylinderGeometry(0.032, 0.032, 0.004, 12).translate(0, LOMO + 0.098, 0), new THREE.CylinderGeometry(0.014, 0.018, 0.014, 10).translate(0, LOMO + 0.105, 0)]),
   // la lanza larga: el doble de lo que sube la de las demás
   astaLarga: caja(0.006, 0.26, 0.006, 0, 0.07, 0),

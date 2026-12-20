@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.43] — 2026-12-20 · La caballería tesalia, con figura propia
+
+Novedades:
+- La caballería tesalia tiene figura propia: caballo blanco, capa púrpura caída sobre la grupa y casco de bronce de ala ancha.
+
+Cliente de batalla: `CABALLERIA.caballeria_tesalia` (`figurasTropa.ts`, `GM.capa` y `GM.cascoBeocio`). La mesa `?tipo=figuras` la pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.42] — 2026-12-20 · La caballería asiria, con figura propia
 
 Novedades:
