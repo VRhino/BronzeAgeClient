@@ -74,13 +74,13 @@ test('en cuña: en punta y sin que ningún carro quede a menos de 2,2 m de otro 
   for (const [i, s] of ss.entries()) for (const t of ss.slice(i + 1)) expect(Math.hypot(s.delante - t.delante, s.lado - t.lado)).toBeGreaterThanOrEqual(2 * RADIO_CARRO - 0.2);
 });
 
-test('los carros en cuña, en punta entera (Víctor: «la cuña es 1 2 3»): 6 en filas de 1, 2 y 3, la punta delante; los demás, estrecha como siempre', () => {
+test('los carros en cuña, en punta entera (Víctor: «la cuña es 1 2 3»): 6 en filas de 1, 2 y 3, la punta delante; y los demás también', () => {
   const c = { ...bloque('c', 'atacante', ARQUEROS, 0, 0, { quieto: true }, 6, columnasPara('carros_guerra', 'cuna', 6)), formacion: 'cuna' };
   const ss = sitiosDe({ id: 'c', tropaId: c.tropa.id, formacion: 'cuna', soldados: 6, columnas: c.columnas, frente: frente(c), fondo: fondo(c) });
   expect([0, 1, 2].map((f) => ss.filter((s) => s.fila === f).length)).toEqual([1, 2, 3]);
   expect(ss.find((s) => s.fila === 0)!.delante).toBeGreaterThan(Math.max(...ss.filter((s) => s.fila === 2).map((s) => s.delante)));
   expect(columnasPara('carros_guerra', 'cuna', 15)).toBe(5);
-  expect(columnasPara('exploradores_caballo', 'cuna', 15)).toBe(3);
+  expect(columnasPara('exploradores_caballo', 'cuna', 15)).toBe(5);
 });
 
 test('van a la velocidad de la caballería ligera, no a la de infantería que trae el motor', () => {

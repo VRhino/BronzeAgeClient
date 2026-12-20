@@ -1,0 +1,68 @@
+// La carga de la caballería como impacto (Víctor, 2026-12-20: «al cargar quedan expuestos solo los 2 primeros… en vez de formar una cuña de verdad
+// y atravesar en la colisión y después repartirse a pegar»): la cuña en punta entera, el golpe de impacto de cada jinete que llega corriendo, la
+// escuadra que se mete en el enemigo apartando a los que pilla y se reparte a pegar; las lanzas afianzadas la paran en seco.
+import { describe, expect, test } from 'vitest';
+import { taponar, vecinosDe } from '../servidor-batalla/pelea';
+import { columnasPara, fondo, frente, paso, PENETRA, REGLAS, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { sitiosDe } from '../src/batalla/soldados';
+
+const cero = { perforante: 0, cortante: 0, contundente: 0 };
+const combate = { vida: 1e9, dano: { ...cero, cortante: 100 }, penetracion: cero, defensa: cero, alivio: cero, bloqueo: 0, cadencia: 2, alcance: 2 };
+const TESALIA: Tropa = { id: 'caballeria_tesalia', nombre: 'Tesalia', velocidad: 84, tier: 4, poderBase: 10, combate };
+const ESPADA: Tropa = { id: 'espadachines_bronce', nombre: 'Espadas', velocidad: 30, tier: 2, poderBase: 2, combate };
+const LANZA: Tropa = { ...ESPADA, id: 'milicia_lanceros', nombre: 'Lanzas' };
+const bloque = (id: string, lado: Bloque['lado'], tropa: Tropa, x: number, rumbo: number, orden: Bloque['orden'], soldados: number, formacion = 'linea'): Bloque => ({
+  id, squadId: id, lado, nombre: id, mando: { humano: lado }, tropa, nivel: 0, x, y: 0, rumbo, columnas: columnasPara(tropa.id, formacion, soldados), formacion,
+  permitidas: [formacion], soldados, iniciales: soldados, herida: 0, moral: 100, moralInicial: 100, estado: 'firme', rehecho: false, orden, ignorar: [], dia: 1, vistos: [],
+});
+const campo = (...bloques: Bloque[]): Batalla => ({ bloques, t: 0, jugable: 800, duracion: 9999, huida: { atacante: { x: -1, y: 0 }, defensor: { x: 1, y: 0 } } });
+
+/** 20 de caballería tesalia (en `formacion`) cargan a la carrera desde 60 m contra 40 de a pie en línea, quietos; hasta 3 s tras el choque. */
+function cargar(formacion: string, contra: Tropa = ESPADA) {
+  const c = bloque('c', 'atacante', TESALIA, -60, 0, { atacar: 'd', correr: true }, 20, formacion), d = bloque('d', 'defensor', contra, 0, Math.PI, { quieto: true }, 40);
+  const bt = campo(c, d);
+  // donde estaba el ancla al tocar al enemigo: en el paso del choque ya empieza a meterse
+  let k = 0, xChoque = c.x;
+  for (; k < 400 && !(c.carga! > 0); k++) [xChoque] = [c.x, paso(bt)];
+  const golpeanAlChocar = c.golpean?.length ?? 0;
+  for (let j = 0; j < 3 / REGLAS.paso; j++) paso(bt);
+  return { c, d, k, metido: c.x - xChoque, golpeanAlChocar, golpean: c.golpean?.length ?? 0 };
+}
+
+test('la cuña, en punta entera para todas: 20 jinetes en filas de 1, 2, 3, 4, 5 y 5', () => {
+  const c = bloque('c', 'atacante', TESALIA, 0, 0, { quieto: true }, 20, 'cuna');
+  const ss = sitiosDe({ id: 'c', tropaId: c.tropa.id, formacion: 'cuna', soldados: 20, columnas: c.columnas, frente: frente(c), fondo: fondo(c) });
+  expect([0, 1, 2, 3, 4, 5].map((f) => ss.filter((s) => s.fila === f).length)).toEqual([1, 2, 3, 4, 5, 5]);
+});
+
+describe('la carga se mete en el enemigo', () => {
+  test('la caballería que carga se mete lo suyo (en cuña, ×1,5) y tras meterse pegan muchos más que al chocar', () => {
+    const linea = cargar('linea'), cuna = cargar('cuna');
+    expect(cuna.k).toBeLessThan(400);
+    expect(PENETRA.caballeria_tesalia).toBe(3);
+    expect(linea.metido).toBeCloseTo(3, 1);
+    expect(cuna.metido).toBeCloseTo(3 * REGLAS.impacto.cuna, 1);
+    expect(cuna.golpean).toBeGreaterThan(2 * Math.max(1, cuna.golpeanAlChocar));
+    expect(cuna.golpean).toBeGreaterThanOrEqual(10);
+  });
+
+  test('las lanzas afianzadas la paran en seco: ni se mete ni da golpe de impacto', () => {
+    const r = cargar('cuna', LANZA);
+    expect(r.d.afianzada).toBe(true);
+    expect(r.metido).toBeLessThan(0.5);
+  });
+});
+
+test('cada jinete que llega corriendo da un golpe de impacto, uno solo, al alcanzar a su primer enemigo', () => {
+  const r = cargar('cuna');
+  expect(r.c.impactados!.filter(Boolean).length).toBeGreaterThanOrEqual(r.golpean - 2);
+  expect(r.c.impactados!.filter(Boolean).length).toBeLessThanOrEqual(20);
+});
+
+test('al apartarse, el de más peso (la caballería que carga) aparta al otro y apenas se mueve él', () => {
+  const v = vecinosDe([{ hombres: [{ x: 0, y: 0 }], lado: 0, radio: 0.8, peso: REGLAS.impacto.peso }, { hombres: [{ x: 0.6, y: 0 }], lado: 1, radio: 0.3 }]);
+  taponar(v, 1);
+  const [a, b] = [v.grupos[0]!.hombres[0]!, v.grupos[1]!.hombres[0]!];
+  expect(b.x - a.x).toBeCloseTo(1.1, 9);
+  expect(-a.x).toBeCloseTo(0.5 / (REGLAS.impacto.peso + 1), 9);
+});

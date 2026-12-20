@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.35] — 2026-12-20 · La carga de la caballería se mete en el enemigo
+
+Novedades:
+- La cuña es ahora una punta de flecha de verdad para todas las tropas: uno delante, dos detrás, tres detrás de esos…
+- La caballería y los carros que llegan cargando dan un golpe de impacto al entrar y se meten en la formación enemiga apartando a los que pillan: los carros, unos 4,5 m; la caballería pesada, 3 m; la ligera, 1,5 m. En cuña se meten la mitad más.
+- Tras meterse se reparten a pegar: ya no se quedan solos los dos de delante.
+- Contra lanzas afianzadas o un muro de escudos de frente, la carga rebota: ni entra ni da el golpe de impacto.
+- Una cuña que se queda parada sufre más por los flancos.
+
+Servidor de batallas: `REGLAS.impacto` y `PENETRA` (`reglas.ts`): al empezar la carga, `Bloque.penetra` (0 si `paraLaCarga`) y el ancla sigue recta aunque esté trabada; `Bloque.impactados`, un golpe de impacto por hombre (`danoDeUno` con una cadencia entera); `taponar` (`pelea.ts`) aparta según el `peso` del grupo (10 la que se mete) y `RADIO_MAX` pasa a 1,2 (el del carro, que no se buscaba entero); `cerrarLinea`, en la caballería, cierran todas las filas; la cuña parada, ×1,25 por los flancos; `FORMACIONES.cuna`, en punta entera para todas (y se quita el caso de los carros en `columnasPara`). Mesa `?tipo=carga`. Pruebas en `pruebas/batallaCarga.test.ts`. docs/Analisis_Batallas_Bandidos.md §3.2 y §3.4.
+
 ## [0.271.34] — 2026-12-20 · Al choque: tirar o cargar
 
 Novedades:

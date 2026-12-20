@@ -298,15 +298,15 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
   | línea | 3 | 1,05 × 1,05 m | la de referencia |
   | muro de escudos | 4 | 0,65 × 0,65 m | bloqueo frontal ×1,5; velocidad ×0,6 |
   | testudo | cuadrado | 0,8 × 0,8 m | acierto a distancia recibido ×0,2; cuerpo a cuerpo ×0,8; velocidad ×0,5 |
-  | cuña | estrecha (frente = n/5) | 1,1 × 1,1 m | carga ×1,3 |
+  | cuña | en punta: filas de 1, 2, 3… (0.271.35) | 1,1 × 1,1 m | carga ×1,3; la caballería se mete ×1,5; parada, flancos ×1,25 |
   | dispersa | 2 | 2,0 × 2,0 m | acierto a distancia recibido ×0,5; cuerpo a cuerpo ×0,7 |
 
   Las separaciones son las de Conquest (sus `*_Line`, `_ShieldWall`, `_Testudo`, `_Wedge` y `_Dispersed.asset`; Víctor, 2026-12-15).
   Al perder hombres, el bloque mantiene el frente y pierde filas. Las montadas (velocidad ≥ 60) forman, como poco, a 1,7 × 1,7 m; los
   **carros de guerra** (`carros_guerra`; Víctor, 2026-12-20, cliente 0.271.31; más separados en 0.271.32), con el sitio de un carro con sus dos
   caballos (unos 3 × 2 m), a **3,5 × 4,5 m** como poco, aunque su velocidad sea la de la infantería. Van a **84** (`VELOCIDAD_CARRO`, la de la
-  caballería ligera; 0.271.33), no a los 30 del catálogo. En **cuña** forman en punta entera (filas de 1, 2, 3…; 6 carros, 1-2-3; la de los
-  demás es estrecha, n/5, y también crece de una en una). **Tiran** flechas con el arco compuesto (alcance 55 m, acierto 60, 24
+  caballería ligera; 0.271.33), no a los 30 del catálogo. En **cuña** forman en punta entera (filas de 1, 2, 3…; 6 carros, 1-2-3), como
+  todas desde 0.271.35. **Tiran** flechas con el arco compuesto (alcance 55 m, acierto 60, 24
   disparos: los de `arqueros_compuesto`; el motor no les da tiro, lo añade `combateDe` en `src/batalla/tirosDeTropa.ts`), parados como las
   demás de tiro, y con Alt+clic derecho van al cuerpo a cuerpo (o con el modo **Al choque**, tecla B, que se queda puesto: no tiran y
   atacar es cargar; también los jinetes escitas, 0.271.34); y **cargan y cuentan como caballería** en la carga y las bonificaciones
@@ -356,6 +356,7 @@ daño        = golpes × dañoGolpe × acierto(0,6)
             × contraCarga (2 si A está afianzada y B es caballería que le carga de frente)
             × lanza       (1,5 si A es de lanza y B, caballería)
             × jinete      (1,25 si A es caballería y B, de tiro)
+            × cuñaParada  (1,25 si B está en cuña, sin carga, y A le pega por el flanco)
 bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
 ```
 
@@ -363,6 +364,15 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
   datos de juego del motor (`/v1/datos/<versión>`).
 - **Carga:** cuenta si el bloque corrió 15 m o más en los 4 s anteriores al contacto. `bonusCarga` es 1,0 en la caballería y 0,3 en la
   infantería. Frenar una carga con las lanzas: ver «Afianzarse», abajo.
+- **La carga de la caballería es un impacto** (Víctor, 2026-12-20, cliente 0.271.35; también los carros). Al cargar:
+  - **Golpe de impacto:** cada jinete que llega corriendo da un golpe más, entero y con el bonus de la carga, al alcanzar a su primer enemigo
+    (uno por jinete y carga).
+  - **Se mete en el enemigo:** el ancla sigue recta a la carrera aunque esté trabada, `PENETRA` metros (carros 4,5; pesada —compañeros,
+    tesalia, noble persa, asiria— 3; ligera —exploradores, jinetes asirios y escitas, pródromos— 1,5); en cuña, ×1,5. Mientras se mete,
+    sus jinetes **apartan** a los enemigos que pillan (pesan 10 contra 1 al separarse los que se pisan) y abren hueco.
+  - **Se reparten a pegar:** trabada, cada jinete (no solo los de la primera fila) se acerca al enemigo más cercano, como mucho 4 m.
+  - **Rebota** contra lanzas afianzadas o un muro de escudos de frente: ni se mete ni da golpe de impacto, y recibe el castigo de siempre.
+  - **La cuña parada** (trabada y ya sin carga) recibe ×1,25 por los flancos.
 - **Afianzarse (brace)** (Víctor, 2026-12-20; revisado el mismo día, cliente 0.271.26: **no es una orden, es un estado**): de las tropas de
   lanza (`milicia_lanceros`, `lanceros_mimbre`, `lanceros_pesados`, `hoplitas_ciudadanos`, `falangitas`). Se gana sola cuando la escuadra
   está parada (orden «quieto», sin cola), en **Línea** o en **Muro de escudos** (si la tropa lo tiene), sin estar cambiando de formación, y
