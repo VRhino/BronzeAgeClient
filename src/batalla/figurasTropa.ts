@@ -77,6 +77,12 @@ const G = {
   })),
   // la espada larga de hierro (de las de hoja recta y punta, larga para la época)
   espadaLarga: new THREE.CylinderGeometry(0.0015, 0.008, 0.095, 4).scale(0.6, 1, 1).translate(0, 0.063, 0),
+  // los cuernos de los shardana: dos medias lunas que salen de los lados del casco hacia fuera y arriba, y la bola en lo alto del casco
+  cuernos: (() => {
+    const cuerno = new THREE.TorusGeometry(0.022, 0.0045, 4, 8, Math.PI / 2).rotateZ(Math.PI / 2).translate(0.04, 0.13, 0);
+    return mergeGeometries([cuerno, cuerno.clone().rotateY(Math.PI)]);
+  })(),
+  bolaCasco: new THREE.SphereGeometry(0.006, 6, 4).translate(0, 0.158, 0),
   escudoRedondo: new THREE.CylinderGeometry(0.034, 0.034, 0.005, 14).rotateX(Math.PI / 2).translate(-0.028, 0.055, 0.028),
   // los lanceros pesados micénicos: el escudo de torre de piel de buey, que tapa del hombro a la rodilla, y el casco alto de colmillos
   escudoTorre: caja(0.058, 0.11, 0.008, -0.026, 0.062, 0.03),
@@ -115,6 +121,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   // los espadachines de bronce: casco cónico y escudo redondo grande, los dos de bronce, y la espada de bronce
   // los guerreros filisteos (Peleset): la corona de plumas, el escudo redondo de madera con bollón y la espada larga de hierro
   guerreros_filisteos: () => [[G.coronaPlumas, MAT.hueso, 'cuerpo'], [G.cinta, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.madera, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.hierro, 'arma'], [G.espadaLarga, MAT.hierro, 'arma']],
+  // los shardana: el casco de bronce con dos cuernos grandes y la bola en lo alto, el escudo redondo de cuero con bollón y la espada larga de bronce
+  shardana: () => [[G.casquete, MAT.bronce, 'cuerpo'], [G.cuernos, MAT.hueso, 'cuerpo'], [G.bolaCasco, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.cuero, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaLarga, MAT.bronce, 'arma']],
   espadachines_bronce: () => [[G.cascoConico, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaHoja, MAT.bronce, 'arma']],
   // los lanceros pesados micénicos: escudo de torre, casco alto de colmillos de jabalí (blanco hueso) y la lanza larga
   lanceros_pesados: () => [[G.escudoTorre, MAT.buey, 'cuerpo'], [G.cascoColmillos, MAT.hueso, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
@@ -166,6 +174,7 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   hacheros_ligeros: { reposo: 0.2, golpe: 1.6 },
   espadachines_bronce: { reposo: -0.1, golpe: 1.5 },
   guerreros_filisteos: { reposo: -0.1, golpe: 1.5 },
+  shardana: { reposo: -0.1, golpe: 1.5 },
   lanceros_pesados: { reposo: 0.15, golpe: 0.5 },
   hacheros_armados: { reposo: 0.1, golpe: 1.7 },
   escaramuzadores_jabalina: { reposo: 0.1, golpe: 1 },

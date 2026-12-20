@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.27] — 2026-12-20 · Figura de los shardana
+
+Novedades:
+- Los shardana ya tienen figura propia en la batalla: el casco de bronce con dos cuernos grandes y una bola en lo alto, el escudo redondo de cuero y la espada larga de bronce.
+
+Cliente de batalla: `shardana` en `PIEZAS` de `figurasTropa.ts` (`G.casquete` en bronce, `G.cuernos`, dos medias lunas de toro abierto a los lados, `G.bolaCasco`; `G.escudoRedondo` en cuero con `G.rodelaBollon`; `G.espadaLarga` en bronce); el tajo de los espadachines (`ARMA`: reposo −0,1, golpe 1,5). Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (hequetai) al otro; el rival, guerreros filisteos.
+
 ## [0.271.26] — 2026-12-20 · Afianzarse ya no es una orden
 
 Novedades:
