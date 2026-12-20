@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.28] — 2026-12-20 · Figura de los hequetai
+
+Novedades:
+- Los hequetai ya tienen figura propia en la batalla: la armadura de bronce con el cuello alto y las hombreras anchas, el casco con la cresta roja y la espada larga, sin escudo.
+
+Cliente de batalla: `hequetai` en `PIEZAS` de `figurasTropa.ts` (`G.coraza`, `G.cuelloAlto` y `G.hombreras` en bronce, la panoplia de Dendra; `G.casquete` en bronce con `G.cresta` en `MAT.crin`, rojo nuevo; `G.espadaLarga` en bronce); el tajo de los espadachines (`ARMA`: reposo −0,1, golpe 1,5). Mesa `figuras`: la nueva en el centro, la milicia y el muñeco (honderos rodios); el rival, hacheros armados.
+
 ## [0.271.27] — 2026-12-20 · Figura de los shardana
 
 Novedades:

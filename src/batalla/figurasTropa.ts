@@ -12,7 +12,7 @@ function caja(w: number, h: number, d: number, x: number, y: number, z: number):
 }
 
 const lambert = (color: number) => new THREE.MeshLambertMaterial({ color });
-const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35), cobre: lambert(0xe0905a), hueso: lambert(0xe6dcc2), buey: lambert(0xb08a5a) };
+const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35), cobre: lambert(0xe0905a), hueso: lambert(0xe6dcc2), buey: lambert(0xb08a5a), crin: lambert(0xa83228) };
 const TUNICAS = new Map<number, THREE.MeshLambertMaterial>();
 const tunica = (color: number) => {
   let m = TUNICAS.get(color);
@@ -89,6 +89,10 @@ const G = {
   cascoColmillos: new THREE.ConeGeometry(0.023, 0.042, 8).translate(0, 0.152, 0),
   // los hacheros armados: la coraza de bronce sobre la túnica y el hacha doble (labrys) de mango largo, sus dos hojas abiertas en mariposa
   coraza: caja(0.059, 0.05, 0.049, 0, 0.072, 0),
+  // la panoplia de los hequetai (la de Dendra): el cuello alto de bronce y las hombreras anchas, y el casco con la cresta de crin
+  cuelloAlto: new THREE.CylinderGeometry(0.02, 0.026, 0.016, 10).translate(0, 0.104, 0),
+  hombreras: mergeGeometries([-1, 1].map((x) => caja(0.022, 0.012, 0.054, x * 0.036, 0.098, 0))),
+  cresta: caja(0.006, 0.022, 0.044, 0, 0.162, -0.004),
   labrysMango: caja(0.006, 0.17, 0.006, 0, 0.05, 0),
   labrysHojas: new THREE.ExtrudeGeometry(new THREE.Shape([[0, -0.005], [0.028, -0.024], [0.028, 0.024], [0, 0.005], [-0.028, 0.024], [-0.028, -0.024]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.004, bevelEnabled: false })
     .translate(0, 0, -0.002).rotateY(Math.PI / 2).translate(0, 0.12, 0),
@@ -123,6 +127,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   guerreros_filisteos: () => [[G.coronaPlumas, MAT.hueso, 'cuerpo'], [G.cinta, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.madera, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.hierro, 'arma'], [G.espadaLarga, MAT.hierro, 'arma']],
   // los shardana: el casco de bronce con dos cuernos grandes y la bola en lo alto, el escudo redondo de cuero con bollón y la espada larga de bronce
   shardana: () => [[G.casquete, MAT.bronce, 'cuerpo'], [G.cuernos, MAT.hueso, 'cuerpo'], [G.bolaCasco, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.cuero, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaLarga, MAT.bronce, 'arma']],
+  // los hequetai: la panoplia de bronce con el cuello alto y las hombreras anchas, el casco con la cresta roja de crin y la espada larga; sin escudo
+  hequetai: () => [[G.coraza, MAT.bronce, 'cuerpo'], [G.cuelloAlto, MAT.bronce, 'cuerpo'], [G.hombreras, MAT.bronce, 'cuerpo'], [G.casquete, MAT.bronce, 'cuerpo'], [G.cresta, MAT.crin, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaLarga, MAT.bronce, 'arma']],
   espadachines_bronce: () => [[G.cascoConico, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaHoja, MAT.bronce, 'arma']],
   // los lanceros pesados micénicos: escudo de torre, casco alto de colmillos de jabalí (blanco hueso) y la lanza larga
   lanceros_pesados: () => [[G.escudoTorre, MAT.buey, 'cuerpo'], [G.cascoColmillos, MAT.hueso, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
@@ -175,6 +181,7 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   espadachines_bronce: { reposo: -0.1, golpe: 1.5 },
   guerreros_filisteos: { reposo: -0.1, golpe: 1.5 },
   shardana: { reposo: -0.1, golpe: 1.5 },
+  hequetai: { reposo: -0.1, golpe: 1.5 },
   lanceros_pesados: { reposo: 0.15, golpe: 0.5 },
   hacheros_armados: { reposo: 0.1, golpe: 1.7 },
   escaramuzadores_jabalina: { reposo: 0.1, golpe: 1 },

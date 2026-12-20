@@ -105,3 +105,10 @@ test('los shardana: casco con cuernos y bola, escudo redondo con bollón y espad
   ponerPostura(g, 'shardana', false, 0.5);
   expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
 });
+
+test('los hequetai: panoplia con cuello alto y hombreras, casco con cresta y espada larga, sin escudo', () => {
+  const g = figuraDeTropa('hequetai', 0x3366cc)!;
+  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(5);
+  ponerPostura(g, 'hequetai', false, 0.5);
+  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
+});
