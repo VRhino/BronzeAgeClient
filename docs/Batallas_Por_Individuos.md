@@ -28,7 +28,7 @@ Este documento acota el cambio antes del código. Cuando esté hecho, lo que que
 | 1 | Vida | Cada hombre tiene su vida; el daño de las cifras actuales cae en hombres concretos (los que están al alcance del arma) | 2 |
 | 2 | Enemigos | Se taponan: un hombre no atraviesa a un enemigo. El empuje por masa, fuera | 2 (empuje 4) |
 | 3 | Tiro propio | Los aliados no paran los disparos propios; sin fuego amigo | 3 |
-| 4 | Cuerpo | Radio 0,3 m a pie (cabe en el muro de 0,65 m) y 0,8 m a caballo (velocidad ≥ 60) | 1 |
+| 4 | Cuerpo | Radio 0,3 m a pie (cabe en el muro de 0,65 m), 0,8 m a caballo (velocidad ≥ 60) y 1,2 m el carro de guerra (`RADIO_CARRO`, 2026-12-20) | 1 |
 | 5 | Cambiar de formación | Sigue la regla de 3 s con +25 % de daño hasta la fase 4 | 4 |
 | 6 | Banderas, suministros y carros | Cuentan los hombres que están dentro del círculo, no el centro de la escuadra | 1 |
 | 7 | Carga | El bonus solo para los hombres que llegan corriendo | 2 |

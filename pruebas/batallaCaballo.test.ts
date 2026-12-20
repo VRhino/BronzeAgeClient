@@ -129,3 +129,14 @@ test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante,
   const caja = (i: number) => new THREE.Box3().setFromObject(g.children.filter((o) => o.name === 'cuerpo')[i]!);
   expect(caja(1).max.z).toBeGreaterThan(caja(0).min.z + 0.01);
 });
+
+test('el carro de guerra: dos caballos que trotan, la caja con sus ruedas y dos hombres, y unos 3 m de largo', () => {
+  const g = figuraDeTropa('carros_guerra', 0x3366cc)!;
+  expect(g.children.filter((o) => o.name.startsWith('pata'))).toHaveLength(8);
+  const largo = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).z * M_POR_UNIDAD;
+  expect(largo).toBeGreaterThan(2.7);
+  expect(largo).toBeLessThan(3.4);
+  ponerPostura(g, 'carros_guerra', false, 0, null, { fase: 1, velocidad: 3 });
+  expect(g.getObjectByName('pata0')!.rotation.x).not.toBe(0);
+  expect(g.getObjectByName('arma')!.position.x).toBeGreaterThan(0);
+});

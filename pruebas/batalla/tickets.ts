@@ -61,12 +61,12 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', INICIALES)] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', INICIALES)] }),
   },
-  // la figura nueva junto a la milicia y al muñeco de siempre (los carros de guerra aún no tienen la suya), para compararlas (Víctor,
+  // la figura nueva junto a la milicia y al muñeco de siempre (los exploradores a caballo, con caballo pero sin señas propias), para compararlas (Víctor,
   // 2026-12-20: las tropas sin figura propia, una a una)
   figuras: {
     nombre: 'Figuras de tropa (la nueva junto a la milicia y al muñeco)', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
-    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 20], ['arqueros_compuesto', 20], ['carros_guerra', 6]])] }),
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 20], ['carros_guerra', 6], ['exploradores_caballo', 10]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_armados', 20]])] }),
   },
   // muchas escuadras a la vez (15 por bando), para ver lo que cuesta mandarlas todas

@@ -15,6 +15,8 @@ export interface Hombre {
 /** El radio de un hombre a pie y el de uno montado (m). */
 export const RADIO_A_PIE = 0.3;
 export const RADIO_MONTADO = 0.8;
+/** El de un carro de guerra (Víctor, 2026-12-20): un carro con sus dos caballos mide unos 3 × 2 m; el círculo, lo ancho del carro y algo más. */
+export const RADIO_CARRO = 1.2;
 /** Lo que andan con la escuadra quieta (m/s, como `ANDAR` del cliente) y lo que pueden correr más que ella para alcanzar su sitio. */
 const ANDAR = 1.4;
 const ALCANCE = 1.25;

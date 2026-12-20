@@ -9,7 +9,7 @@ import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { enElCampo, sitiosDe } from '../src/batalla/soldados';
 import { buscarCamino, enRecta } from './camino';
-import { moverHombres, RADIO_A_PIE, RADIO_MONTADO, type Hombre, type Meta } from './hombres';
+import { moverHombres, RADIO_A_PIE, RADIO_CARRO, RADIO_MONTADO, type Hombre, type Meta } from './hombres';
 import { pensarIa } from './ia';
 import { MODOS, TROPAS_DE_LANZA, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { blancoDe, blancosDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
@@ -370,20 +370,28 @@ const FORMACIONES = {
 const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
 /** Cómo se colocan los hombres: la forma propia de la tropa si la tiene (`src/batalla/formasDeTropa.ts`, la misma que pinta el navegador), si no la de su
  * formación. Los efectos (velocidad, bloqueo, tiro…) son siempre los de la formación. */
-const colocacion = (tropaId: string, formacion: string, montada = false) => {
+const colocacion = (tropaId: string, formacion: string, minima: Separacion | null = null) => {
   const f = formaDe(tropaId, formacion) ?? forma(formacion);
-  return montada && (f.lateral < SEPARACION_MONTADA || f.filas < SEPARACION_MONTADA) ? ensanchada(f) : f;
+  return minima && (f.lateral < minima.lateral || f.filas < minima.filas) ? ensanchada(f, minima) : f;
 };
+type Separacion = { lateral: number; filas: number };
 /** Lo que pide el radio de un jinete (2 × 0,8 m, `RADIO_MONTADO`) y un poco más (Víctor, 2026-12-15): una montada forma así de abierta en toda formación,
  * sin encoger el modelo del caballo. Va en lo que se manda al cliente (`frente`, `fondo`, `pieza`): él coloca con eso. */
-const SEPARACION_MONTADA = 1.7;
-const ensanchadas = new WeakMap<object, { lateral: number; filas: number }>();
-const ensanchada = <T extends { lateral: number; filas: number }>(f: T): T => {
-  let e = ensanchadas.get(f) as T | undefined;
-  if (!e) ensanchadas.set(f, (e = { ...f, lateral: Math.max(f.lateral, SEPARACION_MONTADA), filas: Math.max(f.filas, SEPARACION_MONTADA) }));
+const SEPARACION_MONTADA: Separacion = { lateral: 1.7, filas: 1.7 };
+/** La de un carro (2 × `RADIO_CARRO` y algo más): 2,6 m de lado a lado y 3,6 m de una fila a la siguiente, lo largo del carro con sus caballos. */
+const SEPARACION_CARRO: Separacion = { lateral: 2.6, filas: 3.6 };
+/** Las tropas de carro: forman y chocan con el sitio de un carro, aunque su velocidad sea la de la infantería. */
+const CARROS = new Set(['carros_guerra']);
+const ensanchadas = new WeakMap<Separacion, WeakMap<object, Separacion>>();
+const ensanchada = <T extends Separacion>(f: T, minima: Separacion): T => {
+  let deEsta = ensanchadas.get(minima);
+  if (!deEsta) ensanchadas.set(minima, (deEsta = new WeakMap()));
+  let e = deEsta.get(f) as T | undefined;
+  if (!e) deEsta.set(f, (e = { ...f, lateral: Math.max(f.lateral, minima.lateral), filas: Math.max(f.filas, minima.filas) }));
   return e;
 };
 const esMontada = (t: Tropa) => t.velocidad >= VELOCIDAD_CABALLERIA;
+const separacionDe = (t: Tropa) => (CARROS.has(t.id) ? SEPARACION_CARRO : esMontada(t) ? SEPARACION_MONTADA : null);
 export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
 /** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
 export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
@@ -391,8 +399,8 @@ export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
 
 // ─────────────────────────── geometría ───────────────────────────
 
-export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion, esMontada(b.tropa)).lateral;
-export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion, esMontada(b.tropa)).filas;
+export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa)).lateral;
+export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa)).filas;
 
 // distancia, esquinas y separa se llaman miles de veces por paso: sin funciones dentro ni arrays de paso (prueba de carga 15 contra 15, 2026-12-14)
 function esquinas(b: Bloque): P[] {
@@ -673,7 +681,7 @@ export const trazoValido = (a: { rumbo?: number; frente?: number }) =>
 
 /** La escuadra tal como la coloca `src/batalla/trazo.ts`. */
 export function pieza(b: Bloque): Pieza {
-  const { lateral, filas } = colocacion(b.tropa.id, b.formacion, esMontada(b.tropa));
+  const { lateral, filas } = colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa));
   return { id: b.id, x: b.x, y: b.y, soldados: b.soldados, lateral, filas, tiro: esDeTiro(b.tropa) };
 }
 
@@ -843,7 +851,7 @@ const conEnemigos = (batalla: Batalla, umbral: number, d = alEnemigo(batalla)) =
 /** Los hombres de unas escuadras para `vecinosDe`. */
 const gruposDe = (bs: Bloque[]) => vecinosDe(bs.map((b) => ({ hombres: hombresDe(b), lado: b.lado === 'atacante' ? 0 : 1, radio: radioDe(b) })));
 
-const radioDe = (b: Bloque) => (b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? RADIO_MONTADO : RADIO_A_PIE);
+const radioDe = (b: Bloque) => (CARROS.has(b.tropa.id) ? RADIO_CARRO : b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? RADIO_MONTADO : RADIO_A_PIE);
 /** Hasta dónde pega un hombre de `b`, de borde a borde de los cuerpos: el alcance de su tropa; las de tiro, 1 m (§6.1). */
 export const alcanceDe = (b: Bloque) => (esDeTiro(b.tropa) ? 1 : b.tropa.combate.alcance);
 

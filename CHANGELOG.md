@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.31] — 2026-12-20 · Los carros de guerra, a su tamaño
+
+Novedades:
+- Los carros de guerra ya tienen figura propia en la batalla: dos caballos blancos tirando de un carro de dos ruedas, con el auriga y el guerrero de casco y lanza de pie dentro.
+- Los carros ocupan en el campo lo que ocupa un carro de verdad: forman más separados y no se meten unos en otros ni en el enemigo al chocar.
+
+Servidor de batallas: los carros (`CARROS` en `reglas.ts`) forman con `SEPARACION_CARRO` (2,6 × 3,6 m como poco, como `SEPARACION_MONTADA` de las montadas, que pasa a ser `{ lateral, filas }`; `colocacion` y `ensanchada` reciben la separación mínima, `separacionDe(tropa)`), y su hombre tiene `RADIO_CARRO` = 1,2 m (`hombres.ts`; `radioDe`) al moverse, apartarse y pelear. Su velocidad sigue siendo la del catálogo (30): no cuentan como montados para la carga ni las bonificaciones. Cliente de batalla: `figuraCarro` en `figurasTropa.ts`, en metros como el caballo (dos caballos de `GM` en blanco con sus patas, la caja y las ruedas, la lanza del tiro, los dos hombres y el casco del combatiente, y la lanza en `MANO_CARRO`), con la postura de los montados (`ponerPosturaMontada` recibe la mano). Prueba `pruebas/batallaCarros.test.ts`. Mesa `figuras`: los carros en el centro, la milicia y los exploradores a caballo. docs/Analisis_Batallas_Bandidos.md §3.2 y docs/Batallas_Por_Individuos.md.
+
 ## [0.271.30] — 2026-12-20 · Figura de los arqueros de arco compuesto
 
 Novedades:
