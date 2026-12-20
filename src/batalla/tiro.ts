@@ -4,6 +4,7 @@
 import type { BloqueVisto } from '../../servidor-batalla/protocolo';
 import { APERTURA } from '../../servidor-batalla/reglas';
 import { tropasReclutables } from '../apiCliente';
+import { lanzamientosDe } from './tirosDeTropa';
 
 /** Lo que hace falta del tiro de una tropa (de su ficha de combate). */
 export interface DeTiro {
@@ -18,7 +19,8 @@ export interface DeTiro {
 /** El tiro de la tropa `tropaId`; `null` si no es de tiro (las de tiro son las que traen munición, como en el servidor). */
 export function deTiro(tropaId: string): DeTiro | null {
   const c = tropasReclutables()?.find((t) => t.id === tropaId)?.combate;
-  return c && (c.municion ?? 0) > 0 ? { alcance: c.alcance, cadencia: c.cadencia, precision: c.precision ?? 0, municion: c.municion! } : null;
+  // las de jabalinas como habilidad: su munición, sus lanzamientos (como en el servidor, `datosDe`)
+  return c && (c.municion ?? 0) > 0 ? { alcance: c.alcance, cadencia: c.cadencia, precision: c.precision ?? 0, municion: lanzamientosDe(tropaId) ?? c.municion! } : null;
 }
 
 type P = { x: number; y: number };

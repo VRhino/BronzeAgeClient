@@ -4,6 +4,7 @@
 // Su CSS, `estilos/batalla.css`.
 import { MODOS, TROPAS_DE_LANZA, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
+import { lanzamientosDe } from './tirosDeTropa';
 import { fuerzas, nombreDeLaBandera, type Perdida } from './estado';
 import { viva } from './seleccion';
 import { htmlFichaCombate, textoDeTier } from '../ui/fichaCombate';
@@ -108,15 +109,20 @@ export function afianzablesDe(elegidas: BloqueVisto[]): { activo: boolean } | nu
   return aptas.length ? { activo: aptas.every((b) => b.afianzada) } : null;
 }
 
+/** Si alguna de las elegidas puede lanzar jabalinas (la habilidad): de las de jabalinas (`lanzamientosDe`), viva y con lanzamientos. */
+export const conJabalinas = (elegidas: BloqueVisto[]): boolean =>
+  elegidas.some((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && lanzamientosDe(b.tropaId) !== null && (b.tiros ?? 0) > 0);
+
 /** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (encendidas las que pueden tomar todas
  * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
-export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, afianzar: { activo: boolean } | null = null): string {
+export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, afianzar: { activo: boolean } | null = null, jabalinas = false): string {
   const k = (id: string) => nombreDeTecla(teclas[id]!);
   const ordenes = fase === 'en_curso'
     ? `<div class="bc-grupo">
       <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (${k('alto')})"><span>✋</span><kbd>${k('alto')}</kbd></button>
       <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (${k('carrera')}, o doble clic derecho)"><span>»</span><kbd>${k('carrera')}</kbd></button>
       ${afianzar ? `<button class="asent-riel-boton bc-orden${afianzar.activo ? ' activo' : ''}" type="button" data-orden="afianzar" title="Afianzar (${k('afianzar')}): quietas en línea, pegan un 15 % más, a tres enemigos a la vez y hacia delante, y frenan la carga de la caballería"><span>⛨</span><kbd>${k('afianzar')}</kbd></button>` : ''}
+      ${jabalinas ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="jabalinas" title="Lanzar jabalinas (${k('jabalinas')}): todos a la vez al enemigo a tiro; no vuelven a poder hasta que caen las que van por el aire, y sin jabalinas pelean cuerpo a cuerpo"><span>➶</span><kbd>${k('jabalinas')}</kbd></button>` : ''}
       <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="${retirable ? `Retirada (${k('retirada')})` : 'Solo su dueño puede retirarlas'}"${retirable ? '' : ' disabled'}><span>↩</span><kbd>${k('retirada')}</kbd></button></div>`
     : '';
   const comportamiento = modos.length && fase !== 'acabada'

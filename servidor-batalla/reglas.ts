@@ -4,7 +4,7 @@
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
 import { formaDe } from '../src/batalla/formasDeTropa';
-import { ARCO_ALTO, tiroDe } from '../src/batalla/tirosDeTropa';
+import { ARCO_ALTO, lanzamientosDe, tiroDe } from '../src/batalla/tirosDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { enElCampo, sitiosDe } from '../src/batalla/soldados';
@@ -102,6 +102,8 @@ export interface Bloque {
   tiros?: number;
   /** A quién disparó en el último paso. */
   blanco?: string | null;
+  /** Las de jabalinas como habilidad (`lanzamientosDe`): les mandaron lanzar y lo harán en el próximo paso. */
+  andanada?: boolean;
   /** El héroe que va con este bloque (su primera escuadra, §3.7): da el aura y, si se desbanda, los suyos pierden moral. */
   heroe?: string;
   /** El bloque mínimo de un héroe sin soldados vivos en su columna (§3.7): no hace daño, no cuenta para ganar y solo puede retirarse. */
@@ -523,13 +525,11 @@ export function aciertoDeTiro(a: Bloque, b: Bloque): number {
 const golpeDeTiro = (a: Bloque, b: Bloque, lado: LadoDelBloque) =>
   danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * bloqueoDe(b, lado) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
 
-/** Los proyectiles que suelta `a` contra `b` en `dt` segundos (§7.1): cada hombre uno por `cadencia`, por turnos; dónde cae cada uno se decide
- * ahora (a un hombre al azar de `b`; el que falla, al suelo a 1–4 m de él; el tenso, en la primera casa, empalizada o cerca que cruce). */
-function disparar(batalla: Batalla, a: Bloque, b: Bloque, dt: number): void {
+/** Los proyectiles que suelta `a` contra `b` (§7.1): `k`, por turnos entre sus hombres; dónde cae cada uno se decide ahora (a un hombre al
+ * azar de `b`; el que falla, al suelo a 1–4 m de él; el tenso, en la primera casa, empalizada o cerca que cruce). */
+function disparar(batalla: Batalla, a: Bloque, b: Bloque, k: number): void {
   const hs = a.hombres, objetivo = b.hombres;
   if (!hs?.length || !objetivo?.length) return;
-  const n = (a.recarga ?? 0) + (a.soldados * dt) / a.tropa.combate.cadencia, k = Math.floor(n);
-  a.recarga = n - k;
   const tiro = tiroDe(a.tropa.id), alto = tiro.forma === 'alto', azar = azarDe(`${a.id}-tiro-${batalla.t}`), p = aciertoDeTiro(a, b), dano = golpeDeTiro(a, b, ladoTocado(b, a));
   for (let q = 0; q < k; q++) {
     const i = (a.turno ?? 0) % hs.length, desde = hs[i]!, j = Math.floor(azar() * objetivo.length), h = objetivo[j]!;
@@ -546,6 +546,26 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, dt: number): void {
     (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano, llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto });
     a.disparos!.push({ i, x: hasta.x, y: hasta.y, vuela, acierta: !!hombre });
   }
+}
+
+/** Las de jabalinas como habilidad (`lanzamientosDe`): no tiran solas. */
+export const esDeJabalinas = (t: Tropa) => lanzamientosDe(t.id) !== null;
+
+/** A quién lanzaría `a` sus jabalinas ahora: a quien le dispararía, si le quedan y no tiene ninguna en el aire. */
+export const blancoDeJabalinas = (batalla: Batalla, a: Bloque): Bloque | null =>
+  !esDeJabalinas(a.tropa) || trabados(batalla, a).length || batalla.vuelos?.some((v) => v.de === a) ? null : blancoDeTiro(batalla, a);
+
+/** Lanzar jabalinas (la habilidad), un bloque de `heroe`: todos sus hombres a la vez en el próximo paso, al que tiene a tiro (§3.5). */
+export function lanzarJabalinas(batalla: Batalla, heroe: string, id: string): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (b.sinFuerza) return 'solo_retirada';
+  if (!esDeJabalinas(b.tropa) || (b.tiros ?? b.tropa.combate.municion!) <= 0) return 'sin_jabalinas';
+  if (!blancoDeJabalinas(batalla, b)) return 'sin_blanco';
+  b.andanada = true;
+  return null;
 }
 
 /** Lo que deja pasar el bloqueo de `b` (solo de frente; el muro de escudos, ×1,5). */
@@ -598,7 +618,7 @@ export function afianzar(batalla: Batalla, heroe: string, id: string, si: boolea
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'no_puede_afianzar' | 'carro_ocupado';
+export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'no_puede_afianzar' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -1175,13 +1195,24 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       }
     });
   }
-  // el tiro: el que no está trabado ni andando dispara, y gasta munición
+  // el tiro: el que no está trabado ni andando dispara, y gasta munición; las de jabalinas, solo cuando se les manda, todos a la vez
   for (const a of bs) {
+    if (esDeJabalinas(a.tropa)) {
+      const blanco = a.andanada ? blancoDeJabalinas(batalla, a) : null;
+      [a.andanada, a.blanco] = [false, blanco?.id ?? null];
+      if (!blanco) continue;
+      a.tiros = Math.max(0, (a.tiros ?? a.tropa.combate.municion!) - 1);
+      a.turno = 0;
+      disparar(batalla, a, blanco, a.hombres?.length ?? 0);
+      continue;
+    }
     const blanco = trabados(batalla, a).length ? null : blancoDeTiro(batalla, a);
     a.blanco = blanco?.id ?? null;
     if (!blanco) continue;
     a.tiros = (a.tiros ?? a.tropa.combate.municion!) - dt / a.tropa.combate.cadencia;
-    disparar(batalla, a, blanco, dt);
+    const n = (a.recarga ?? 0) + (a.soldados * dt) / a.tropa.combate.cadencia, k = Math.floor(n);
+    a.recarga = n - k;
+    disparar(batalla, a, blanco, k);
   }
   // los que llegan en este paso: al hombre al que iban, si sigue vivo (sin hombres, el que esté en su sitio)
   batalla.vuelos = batalla.vuelos?.filter((v) => {

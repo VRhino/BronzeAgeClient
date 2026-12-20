@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.21] — 2026-12-20 · Las jabalinas, una habilidad
+
+Novedades:
+- Los escaramuzadores con jabalina ya no tiran solos: con el botón «Lanzar jabalinas» (tecla L) todos lanzan a la vez al enemigo que tengan a tiro.
+- Tienen tres lanzamientos y no pueden lanzar otra vez hasta que caen las jabalinas que van por el aire; después pelean cuerpo a cuerpo, y el suministro se las repone.
+- Se ve cómo cada uno suelta la jabalina de la mano y cómo se va vaciando el haz de la espalda.
+
+Servidor de batallas: `lanzarJabalinas` y `blancoDeJabalinas` en `reglas.ts` (orden `{ jabalinas: true }`, rechazos `sin_jabalinas` y `sin_blanco`): la de `LANZAMIENTOS` (`tirosDeTropa.ts`, hoy `escaramuzadores_jabalina` = 3) no tira en el paso de tiro salvo con `andanada`, y entonces lanza una por hombre (`disparar` recibe cuántos); `datosDe` pone sus lanzamientos como su `municion`. La IA la manda sola con un blanco a tiro. Cliente: botón ➶ en el riel (`conJabalinas` en `hud.ts`) y tecla L (`teclas.ts`); la figura (`ponerPostura` con `Jabalinas`) esconde la de la mano mientras vuela la suya (`vuelaHasta` en `vista.ts`) y el haz enseña las que quedan sin la de la mano. Peltastas, peltastas de Ifícrates y agrianos siguen como antes. docs/Analisis_Batallas_Bandidos.md §3.5.
+
 ## [0.271.20] — 2026-12-20 · Escaramuzadores con jabalina: figura y jabalinas en el aire
 
 Novedades:

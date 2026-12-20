@@ -30,10 +30,10 @@ import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, deTiro, distanciaEntre, enAbanico } from './tiro';
 import { Piedras } from './piedras';
-import { tiroDe } from './tirosDeTropa';
+import { lanzamientosDe, tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { afianzablesDe, calavera, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
+import { afianzablesDe, calavera, conJabalinas, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
@@ -245,6 +245,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Por bloque, dónde va cada soldado (`soldados.ts`), y la figura de cada uno. */
   const tropas = new Map<string, Tropa>();
   const figuraDe = new WeakMap<Soldado, THREE.Group>();
+  /** Hasta cuándo (s, `performance.now`) vuela la jabalina de cada hombre de las de jabalinas como habilidad: mientras, no la lleva en la mano. */
+  const vuelaHasta = new WeakMap<Soldado, number>();
   /** Por bloque, su estandarte encima: un sprite con su lienzo, que se redibuja si cambia. */
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
@@ -619,6 +621,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if (boton.dataset.modo) alternarModo(boton.dataset.modo as Modo);
     else if (que === 'carrera') alternarCarrera();
     else if (que === 'afianzar') alternarAfianzar();
+    else if (que === 'jabalinas') ordenar({ jabalinas: true });
     else if (que === 'ceder') cediendo = !cediendo;
     else if (que === 'devolver') {
       for (const id of elegidos) devolviendo.add(id);
@@ -804,6 +807,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (enCombate && a === 'alto') ordenar({ alto: true });
     if (enCombate && a === 'retirada') ordenar({ retirada: true });
     if (enCombate && a === 'afianzar' && !e.repeat) alternarAfianzar();
+    if (enCombate && a === 'jabalinas' && !e.repeat && conJabalinas(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? [])) ordenar({ jabalinas: true });
     if (enCombate && a === 'carrera') {
       alternarCarrera();
       if (paso) hud(paso.bloques);
@@ -1020,14 +1024,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         // el hondero que dispara voltea la honda y el de jabalina la blande sobre el hombro (cada uno a su ritmo); sus proyectiles las suelta el servidor (`lanzarDisparos`)
         // solo pegan los que tienen a un enemigo al alcance (el servidor dice cuáles, docs/Batallas_Por_Individuos.md §6.2)
         const golpe = b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, volteo = blanco ? t * 12 + s.fase * 4 : null;
+        const jabalinas = lanzamientosDe(b.tropaId) === null ? null : { quedan: b.tiros ?? 0, enMano: (b.tiros ?? 0) > 0 && !((vuelaHasta.get(s) ?? 0) > t) };
         // el que está igual que en el fotograma anterior (quieto, sin golpear ni voltear) no se vuelve a colocar ni a poner en postura
-        const ahora = [s.x, s.y, suelo + s.alto, s.rumbo, s.balanceo, +rodilla, golpe, volteo ?? -1, s.velocidad], antes = g.userData.puesto as number[] | undefined;
+        const ahora = [s.x, s.y, suelo + s.alto, s.rumbo, s.balanceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano], antes = g.userData.puesto as number[] | undefined;
         if (!antes || ahora.some((v, k) => v !== antes[k])) {
           g.userData.puesto = ahora;
           g.position.set(s.x, suelo + s.alto, s.y);
           g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
           g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
-          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s);
+          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas);
         }
         figuras.push(g);
       });
@@ -1047,6 +1052,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       for (const d of b.disparos) {
         const s = suyos.find((x) => x.sitio === d.i);
         if (!s) continue;
+        if (lanzamientosDe(b.tropaId) !== null) vuelaHasta.set(s, performance.now() / 1000 + d.vuela);
         piedras.lanzar(new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), new THREE.Vector3(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, tiro, !d.acierta);
       }
     }
@@ -1205,7 +1211,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const van = enMarcha(), corriendo = corre() || (van.length > 0 && van.every((b) => b.hace === 'carrera'));
     const aliados = propias ? heroes.filter((h) => h.lado === info!.lado && h.id !== info!.heroe && h.estado === 'conectado') : [];
     if (!aliados.length) cediendo = false;
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), afianzablesDe(enMano))
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), afianzablesDe(enMano), conJabalinas(enMano))
       + htmlCeder(aliados, cediendo, vivas && enMano.every((b) => b.cedida?.a === info!.heroe));
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
@@ -1374,4 +1380,6 @@ const RECHAZO = {
   orden_invalida: 'Esa orden no vale.',
   no_puede_afianzar: 'Afianzarse: solo las tropas de lanza, paradas y en línea.',
   carro_ocupado: 'Ese carro lo tiene otro de tu bando: espera a que lo suelte.',
+  sin_jabalinas: 'No les quedan jabalinas: a por más al suministro, o al cuerpo a cuerpo.',
+  sin_blanco: 'No tienen a nadie a tiro, o aún vuelan sus jabalinas.',
 } as const;

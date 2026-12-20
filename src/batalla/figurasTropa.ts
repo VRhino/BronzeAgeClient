@@ -77,12 +77,12 @@ const G = {
   // la jabalina, de 1,8 m (0,136) desde la mano, con su punta de bronce, y el haz de tres a la espalda
   jabalinaAsta: caja(0.005, 0.136, 0.005, 0, 0.048, 0),
   jabalinaPunta: new THREE.ConeGeometry(0.0055, 0.018, 5).translate(0, 0.125, 0),
-  hazJabalinas: mergeGeometries([-0.25, 0, 0.25].map((g) => caja(0.004, 0.13, 0.004, 0, 0, 0).rotateZ(0.5 + g * 0.3).translate(-0.004 + g * 0.02, 0.075, -0.028))),
+  hazJabalinas: [-0.25, 0, 0.25].map((g) => caja(0.004, 0.13, 0.004, 0, 0, 0).rotateZ(0.5 + g * 0.3).translate(-0.004 + g * 0.02, 0.075, -0.028)),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
 
-type Parte = [THREE.BufferGeometry, THREE.Material, 'pie' | 'rodilla' | 'arma' | 'armaRodilla' | 'cuerpo'];
+type Parte = [THREE.BufferGeometry, THREE.Material, 'pie' | 'rodilla' | 'arma' | 'armaRodilla' | 'cuerpo' | 'haz'];
 
 /** Las piezas de cada tropa (sin el cuerpo y la cabeza, que llevan todas). Todas del mismo tamaño: sombreros y pieles poco más anchos
  * que la cabeza y el cuerpo, y las herramientas acaban a la misma altura, algo por encima de la cabeza; solo la lanza sube un poco más. */
@@ -106,8 +106,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   lanceros_pesados: () => [[G.escudoTorre, MAT.buey, 'cuerpo'], [G.cascoColmillos, MAT.hueso, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los hacheros armados: casco redondo y coraza de bronce, y el hacha doble de bronce a dos manos
   hacheros_armados: () => [[G.casquete, MAT.bronce, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.labrysMango, MAT.madera, 'arma'], [G.labrysHojas, MAT.bronce, 'arma']],
-  // los escaramuzadores con jabalina: el haz de jabalinas a la espalda y una en la mano; sin escudo ni armadura
-  escaramuzadores_jabalina: () => [[G.hazJabalinas, MAT.madera, 'cuerpo'], [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
+  // los escaramuzadores con jabalina: el haz de jabalinas a la espalda (cada una aparte, `haz`: se van gastando) y una en la mano; sin escudo ni armadura
+  escaramuzadores_jabalina: () => [...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };
 
@@ -131,6 +131,9 @@ export function figuraDeTropa(tropaId: string, color: number): THREE.Group | nul
   ponerPostura(g, tropaId, false, 0);
   return g;
 }
+
+/** Las jabalinas de un hombre de las de jabalinas como habilidad: las que le quedan (con la de la mano) y si tiene una en la mano (no vuela la suya). */
+export interface Jabalinas { quedan: number; enMano: boolean }
 
 /** El tamaño de cada figura frente a la milicia (Víctor, 2026-12-14: la milicia tiene el tamaño bueno; las levas, con sombrero, piel o
  * gorro y juntas, se veían más grandes). */
@@ -165,11 +168,15 @@ const MANO_JABALINA = new THREE.Vector3(0.034, 0.1, -0.03);
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
  * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
-export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }): void {
+export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null): void {
   if (CABALLERIA[tropaId]) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
+  let haz = 0;
   for (const o of g.children) {
-    if (o.name === 'pie') o.visible = !rodilla;
+    // las de jabalinas como habilidad: en el haz, las que quedan sin contar la de la mano; la de la mano, si le quedan y no está volando
+    if (o.name === 'haz') o.visible = !jabalinas || haz++ < jabalinas.quedan - 1;
+    else if (o.name === 'arma' && jabalinas && !jabalinas.enMano) o.visible = false;
+    else if (o.name === 'pie') o.visible = !rodilla;
     else if (o.name === 'rodilla') o.visible = rodilla;
     else if (o.name === 'arma') {
       o.visible = !rodilla;

@@ -8,6 +8,7 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
+import { lanzamientosDe } from '../src/batalla/tirosDeTropa';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
@@ -35,7 +36,11 @@ const PODER_REBELDE = { puebloOAldea: [200, 250, 300, 400], atalaya: [300, 375, 
 export function datosDe(json: { documentos: Record<string, Record<string, unknown>> }): DatosDeBatalla {
   const d = json.documentos, militar = d.Combate!.MILITAR as { varianzaCombate: number; poderPorHeroe: number; bonusPoderPorNivelEscuadra: number };
   return {
-    tropas: d.Heroe_Y_Tropa!.TROPAS_RECLUTABLES as Tropa[],
+    // las de jabalinas como habilidad: su munición, sus lanzamientos
+    tropas: (d.Heroe_Y_Tropa!.TROPAS_RECLUTABLES as Tropa[]).map((t) => {
+      const n = lanzamientosDe(t.id);
+      return n === null ? t : { ...t, combate: { ...t.combate, municion: n } };
+    }),
     varianza: militar.varianzaCombate,
     poderPorHeroe: militar.poderPorHeroe,
     porNivel: militar.bonusPoderPorNivelEscuadra,

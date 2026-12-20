@@ -1,7 +1,7 @@
 // La IA de las escuadras sin humano (docs/Analisis_Batallas_Bandidos.md §3.8), fase 1: «lo más básico, que se mueva». No hay niebla: ve todo. Cada
 // pocos segundos reparte tareas a su bando (banderas, carros o campo abierto) y cada escuadra hace la suya con las órdenes y los modos de siempre
 // (`mover`, `atacar`, Guardia, Escaramuza, la formación): ninguna regla de combate propia. Las escuadras de un humano no las toca nunca.
-import { activo, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
+import { activo, blancoDeJabalinas, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
 import type { Lado } from './protocolo';
 
 interface P {
@@ -75,8 +75,11 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
     }
     formacion(b, enemigos);
     if (reponer(batalla, b)) continue;
-    if (esDeTiro(b.tropa)) tirador(b, aliados, enemigos, trabadosConAliados);
-    else cuerpoACuerpo(b, tareas.get(b) ?? LIBRE, enemigos, amenazas);
+    if (esDeTiro(b.tropa)) {
+      tirador(b, aliados, enemigos, trabadosConAliados);
+      // las de jabalinas lanzan en cuanto tienen a quién (y no les queda ninguna en el aire)
+      if (blancoDeJabalinas(batalla, b)) b.andanada = true;
+    } else cuerpoACuerpo(b, tareas.get(b) ?? LIBRE, enemigos, amenazas);
   }
 }
 

@@ -393,6 +393,14 @@ daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel
   tiro más fuerte (arqueros escitas, 348 cada 2 s) da así 17 por hombre y segundo, la mitad que la de cuerpo a cuerpo más floja (granjeros y
   mineros, 58 cada 1,6 s: 36); unos arqueros dan 10 y unos honderos 7. Siguen sin ganar a nadie trabados: sacarlos antes del contacto sigue
   siendo lo suyo.
+- **Las jabalinas, una habilidad (Víctor, 2026-12-20, cliente 0.271.21).** Las tropas de `LANZAMIENTOS` (`src/batalla/tirosDeTropa.ts`; hoy
+  solo `escaramuzadores_jabalina`, con 3) no tiran solas. La habilidad «Lanzar jabalinas» (botón ➶ del riel, tecla L, orden `{ jabalinas: true }`;
+  la IA la usa sola en cuanto tiene a uno a tiro) hace que en el paso siguiente **cada hombre lance una** al objetivo que tenga a tiro (el
+  mandado o, a voluntad, el más cercano), con el daño y la precisión del catálogo. Gasta un lanzamiento y no se puede volver a lanzar hasta
+  que caen todas las que vuelan. Su munición son esos lanzamientos (`datosDe` la pone en `municion`); sin ellos pelean cuerpo a cuerpo como
+  cualquier tropa de tiro, y el suministro las repone como a las demás (confirmado por Víctor). En el cliente, cada hombre suelta la de la mano
+  mientras vuela la suya, y el haz de la espalda tiene las que le quedan sin contar la de la mano. Peltastas, peltastas de Ifícrates y agrianos
+  siguen tirando como hoy hasta que Víctor diga cuántos lanzamientos les da.
 
 ### 3.6 Moral y desbandada
 

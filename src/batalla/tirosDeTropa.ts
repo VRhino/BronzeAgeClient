@@ -31,5 +31,13 @@ const TIROS: Record<string, TiroDeTropa> = {
 /** El tiro de `tropaId`; la que no está, tenso como la honda. */
 export const tiroDe = (tropaId: string): TiroDeTropa => TIROS[tropaId] ?? HONDA;
 
+/** Las jabalinas como habilidad (Víctor, 2026-12-20): estas tropas no tiran solas; al mandárselo (la habilidad «Lanzar jabalinas»), todos sus
+ * hombres lanzan a la vez, y no vuelven a poder hasta que caen las que van por el aire. Su munición son estos lanzamientos (en vez de la del
+ * catálogo); sin ellos, pelean cuerpo a cuerpo. Las de jabalina que no están aquí aún tiran como hoy, hasta que Víctor diga cuántos les da. */
+const LANZAMIENTOS: Record<string, number> = { escaramuzadores_jabalina: 3 };
+
+/** Los lanzamientos de jabalinas de `tropaId` si las tira como habilidad; null si tira como siempre (o no tira). */
+export const lanzamientosDe = (tropaId: string): number | null => LANZAMIENTOS[tropaId] ?? null;
+
 /** Lo que alarga el vuelo el arco del tiro por alto. */
 export const ARCO_ALTO = 1.3;
