@@ -48,8 +48,9 @@ test('tiran flechas con el arco compuesto: alcance, acierto y munición de arque
   expect(tiroDe('carros_guerra').proyectil).toBe('flecha');
   const c = bloque('c', 'atacante', ARQUEROS, 0, 0, { quieto: true }, 6, 3), m = bloque('m', 'defensor', MILICIA, 40, Math.PI, { quieto: true }, 30, 10);
   const bt = campo(c, m);
-  for (let k = 0; k < 60; k++) paso(bt);
-  expect(bt.vuelos?.length ?? 0).toBeGreaterThan(0);
+  let tirados = 0;
+  for (let k = 0; k < 60; k++) [, tirados] = [paso(bt), tirados + (c.disparos?.length ?? 0)];
+  expect(tirados).toBeGreaterThan(0);
   expect(c.tiros).toBeLessThan(24);
 });
 

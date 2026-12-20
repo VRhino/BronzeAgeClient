@@ -39,7 +39,7 @@ describe('el tiro sobre hombres', () => {
   test('el daño llega con el vuelo, al hombre al que iba; si cae antes, no se le da a nadie', () => {
     for (const cae of [false, true]) {
       const a = bloque('a', 'atacante', tirador('honderos'), -20, 0, 1), d = bloque('d', 'defensor', MILICIA, 20, Math.PI), b = campo(undefined, a, d);
-      a.recarga = 0.99; // un disparo en el primer paso (0,25 s de los 5 de la honda), y ninguno más en los siguientes
+      a.recarga = 0; // un disparo en el primer paso (el único hombre suelta sin retraso), y ninguno más hasta dentro de 5 s
       paso(b);
       const v = b.vuelos![0]!;
       expect(b.vuelos).toHaveLength(1);

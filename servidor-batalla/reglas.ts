@@ -160,7 +160,7 @@ export interface Bloque {
   golpes?: { i: number; x: number; y: number }[];
   /** El tiro (§7.1): los proyectiles que salen en este paso (el hombre `i`, dónde caen, cuánto vuelan en s y si dan a alguien)… */
   disparos?: Disparo[];
-  /** …lo que va quedando de un disparo (cada hombre, uno por `cadencia`) y el hombre al que le toca el siguiente. */
+  /** …lo que lleva de la andanada (s; cada hombre tira una por recarga, `tiroDe`) y el hombre que tira. */
   recarga?: number;
   turno?: number;
 }
@@ -580,6 +580,10 @@ function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
   }
   return mejor;
 }
+
+/** Lo que tarda el hombre `i` en soltar en cada andanada (s): entre 0 y `DESFASE_DE_ANDANADA`, siempre el mismo para él. */
+const DESFASE_DE_ANDANADA = 0.6;
+const desfaseDeAndanada = (i: number) => ((i * 0.6180339887) % 1) * DESFASE_DE_ANDANADA;
 
 /** La parte de los disparos de `a` que da en un hombre de `b`: por precisión, por distancia (1 hasta la mitad del alcance, 0,5 en el máximo)
  * y por la formación de `b`. */
@@ -1370,17 +1374,17 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (!blanco) continue;
     const recarga = tiroDe(a.tropa.id).recarga ?? a.tropa.combate.cadencia;
     a.tiros = (a.tiros ?? a.tropa.combate.municion!) - dt / recarga;
-    // por filas (Víctor, 2026-12-20: que se vean las andanadas): los disparos se juntan hasta una fila entera, y esa fila tira a la vez; la
-    // siguiente andanada, la fila de detrás (`turno`, el primero de la fila que toca)
-    const hs = a.hombres?.length ?? a.soldados, fila = Math.max(1, Math.min(a.columnas, hs)), filas = Math.ceil(hs / fila);
-    const n = (a.recarga ?? 0) + (a.soldados * dt) / recarga, andanadas = Math.floor(n / fila);
-    a.recarga = n - andanadas * fila;
-    for (let v = 0; v < andanadas; v++) {
-      const r = Math.floor((a.turno ?? 0) / fila) % filas;
-      a.turno = r * fila;
-      disparar(batalla, a, blanco, Math.min(fila, hs - r * fila));
-      a.turno = ((r + 1) % filas) * fila;
+    // en andanadas (Víctor, 2026-12-20: que se vean): toda la escuadra tira una vez por recarga, cada hombre con su pequeño retraso
+    // (`DESFASE_DE_ANDANADA`), y `recarga` es lo que lleva de la andanada
+    const hs = a.hombres?.length ?? a.soldados, desde = a.recarga ?? 0, hasta = desde + dt;
+    for (let i = 0; i < hs; i++) {
+      const o = desfaseDeAndanada(i);
+      if ((o >= desde && o < hasta) || o + recarga < hasta) {
+        a.turno = i;
+        disparar(batalla, a, blanco, 1);
+      }
     }
+    a.recarga = hasta >= recarga ? hasta - recarga : hasta;
   }
   // los que llegan en este paso: al hombre al que iban, si sigue vivo (sin hombres, el que esté en su sitio)
   batalla.vuelos = batalla.vuelos?.filter((v) => {

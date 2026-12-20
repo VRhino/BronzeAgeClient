@@ -408,15 +408,15 @@ Sin proyectiles. Un bloque con `municion` que no está trabado y tiene un enemig
 cercano:
 
 ```
-disparos  = soldados × 0,25 s / recarga         // gastan munición; se juntan hasta una fila entera, que tira a la vez
+disparos  = soldados × 0,25 s / recarga         // gastan munición; en andanadas de toda la escuadra, cada uno con 0–0,6 s de retraso
 aciertos  = disparos × precisión/100 × distancia (1 hasta la mitad del alcance, 0,5 en el máximo) × formación del objetivo
 daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel × día
 ```
 
 **El ritmo de tiro** (0.271.51, Víctor, 2026-12-20: tiraban demasiado rápido): `recarga` (`tirosDeTropa.ts`) es la del servidor de
 batallas, no la `cadencia` del catálogo (que se queda para el cuerpo a cuerpo): arco 6 s (arqueros, compuesto, escitas, jinetes escitas,
-carros), honda 5 s (honderos, rodios), inmortales 4,8 s; las jabalinas, la del catálogo. Y **por filas**: cada andanada la tira una fila
-entera a la vez, y la siguiente la de detrás. 20 arqueros a 30 m de 30 hacheros ligeros: 12 bajas el primer minuto; sus 24 flechas, 144 s.
+carros), honda 5 s (honderos, rodios), inmortales 4,8 s; las jabalinas, la del catálogo. Y **en andanadas**: toda la escuadra tira una
+vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 m de 30 hacheros ligeros: 14 bajas el primer minuto; sus 24 flechas, 144 s.
 
 **Las tropas de tiro no luchan cuerpo a cuerpo (decisión 12, comprobado).**
 - El catálogo del motor tiene **un solo** bloque de daño por tropa. En las de distancia (honderos, escaramuzadores, arqueros y arqueros con

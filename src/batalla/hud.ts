@@ -97,6 +97,11 @@ const MODO: Record<Modo, { nombre: string; icono: string; ayuda: string }> = {
 /** De caballería (o carros): las que cargan y pueden retirarse a recargar. */
 const deCaballeria = (b: BloqueVisto) => b.tropaId in CATEGORIA;
 
+/** Si alguna de `elegidas` dispararía al enemigo que se le manda atacar (Víctor, 2026-12-20: entonces el cursor es un arco): de tiro, con
+ * munición, sin «Al choque» y sin Alt (que manda al cuerpo a cuerpo); las de jabalinas, no (las lanzan con su habilidad). */
+export const vaADisparar = (elegidas: BloqueVisto[], alt: boolean): boolean =>
+  !alt && elegidas.some((b) => (b.tiros ?? 0) > 0 && !b.alChoque && lanzamientosDe(b.tropaId) === null);
+
 /** Los modos que pueden usar las escuadras elegidas (solo los de tiro, Escaramuza y Disparar a voluntad; las montadas que tiran y cargan, Al
  * choque; la caballería, Cargar y volver), y si están encendidos en todas las que los usan. */
 export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean }[] {

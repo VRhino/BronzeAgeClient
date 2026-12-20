@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { htmlCarta, htmlDetalle, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe, conCaballeria } = await import('../src/batalla/hud');
+const { htmlCarta, htmlDetalle, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe, conCaballeria, vaADisparar } = await import('../src/batalla/hud');
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
@@ -150,4 +150,14 @@ describe('afianzada (brace): un estado, no una orden', () => {
     expect(htmlCarta(b('a', { afianzada: true }), false, undefined)).toContain('title="Afianzada');
     expect(htmlCarta(b('a', { afianzada: true, estado: 'muerto' }), false, undefined)).not.toContain('Afianzada');
   });
+});
+
+test('el cursor sobre un enemigo es el arco si alguna elegida le va a disparar (Víctor, 0.271.51); si no, la espada', () => {
+  const arqueros = b('a', { tropaId: 'arqueros', tiros: 12 }), lanzas = b('l');
+  expect(vaADisparar([arqueros, lanzas], false)).toBe(true);
+  expect(vaADisparar([arqueros], true)).toBe(false); // Alt: al cuerpo a cuerpo
+  expect(vaADisparar([b('a', { tropaId: 'arqueros', tiros: 0 })], false)).toBe(false); // sin flechas
+  expect(vaADisparar([b('e', { tropaId: 'jinetes_escitas', tiros: 12, alChoque: true })], false)).toBe(false);
+  expect(vaADisparar([b('j', { tropaId: 'escaramuzadores_jabalina', tiros: 3 })], false)).toBe(false); // las jabalinas, con su habilidad
+  expect(vaADisparar([lanzas], false)).toBe(false);
 });

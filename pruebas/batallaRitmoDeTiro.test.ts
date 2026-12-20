@@ -1,8 +1,7 @@
 // El ritmo de tiro (Víctor, 2026-12-20: tiraban demasiado rápido): arco cada 6 s y honda cada 5 por hombre, en vez de la cadencia del catálogo,
-// y por filas: cada andanada la tira una fila entera a la vez, y la siguiente la de detrás.
+// y en andanadas: toda la escuadra a la vez, cada hombre con su pequeño retraso.
 import { expect, test } from 'vitest';
 import { columnasPara, paso, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
-import { sitiosDe } from '../src/batalla/soldados';
 import { tiroDe } from '../src/batalla/tirosDeTropa';
 import datos from './plaza/datos.json';
 
@@ -23,26 +22,26 @@ test('el arco recarga en 6 s, la honda en 5 y los inmortales en 4,8; las jabalin
   expect(tiroDe('peltastas').recarga).toBeUndefined();
 });
 
-test('tiran por filas: cada andanada, una fila entera a la vez, y la siguiente la de detrás', () => {
-  const { a, b } = escena(30), sitios = sitiosDe({ id: 'a', tropaId: 'arqueros', formacion: 'linea', soldados: 20, columnas: a.columnas, frente: 0, fondo: 0 });
-  const filas: number[] = [];
+test('tiran en andanadas: toda la escuadra en poco más de medio segundo, y la siguiente a los 6 s', () => {
+  const { a, b } = escena(30), cuando = new Map<number, number[]>();
   for (let k = 0; k < 4 * 13; k++) {
     paso(b);
-    if (!a.disparos!.length) continue;
-    const de = new Set(a.disparos!.map((x) => sitios[x.i]!.fila));
-    expect(de.size).toBe(1);
-    expect(a.disparos!.length).toBe(sitios.filter((s) => s.fila === [...de][0]).length);
-    filas.push([...de][0]!);
+    for (const d of a.disparos!) cuando.set(d.i, [...(cuando.get(d.i) ?? []), b.t]);
   }
-  // 20 hombres en 3 filas: una andanada cada 2 s, de delante atrás
-  expect(filas.slice(0, 6)).toEqual([0, 1, 2, 0, 1, 2]);
+  // los 20, dos veces cada uno (a 0–0,75 s y 6 s después)
+  expect(cuando.size).toBe(20);
+  const primeras = [...cuando.values()].map((t) => t[0]!), segundas = [...cuando.values()].map((t) => t[1]!);
+  expect(Math.max(...primeras) - Math.min(...primeras)).toBeLessThanOrEqual(0.75);
+  for (const t of cuando.values()) expect(t[1]! - t[0]!).toBeCloseTo(6, 5);
+  expect(Math.min(...segundas)).toBeGreaterThan(Math.max(...primeras) + 5);
 });
 
-test('20 arqueros a 30 m de 30 hacheros: 8 a 12 bajas por minuto, y la munición les dura entre 2 y 3 minutos', () => {
+// (la primera andanada sale nada más empezar: en el primer minuto caben 10, y las bajas, unas 14)
+test('20 arqueros a 30 m de 30 hacheros: 8 a 15 bajas el primer minuto, y la munición les dura entre 2 y 3 minutos', () => {
   const { a, h, b } = escena(30);
   for (let k = 0; k < 4 * 60; k++) paso(b);
   expect(30 - h.soldados).toBeGreaterThanOrEqual(8);
-  expect(30 - h.soldados).toBeLessThanOrEqual(12);
+  expect(30 - h.soldados).toBeLessThanOrEqual(15);
   // en un minuto, 10 de sus 24 flechas: le duran 24 × 6 = 144 s
   expect(a.tiros).toBeCloseTo(24 - 60 / 6, 5);
   const dura = 60 + a.tiros! * 6;

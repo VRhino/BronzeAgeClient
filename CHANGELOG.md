@@ -7,11 +7,12 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - Los arqueros y los honderos tiran más despacio: cada arquero, una flecha cada 6 s; cada hondero, una piedra cada 5. Ya no vacían la aljaba en menos de un minuto: les dura dos o tres.
-- Tiran en andanadas, una fila entera a la vez y luego la de detrás, en vez de cada uno a su aire.
+- Tiran en andanadas: toda la tropa suelta casi a la vez, con un poco de diferencia entre unos y otros, en vez de cada uno a su aire.
 - Las jabalinas siguen como estaban.
 - La ficha de las tropas de tiro dice cada cuánto disparan.
+- Con arqueros u honderos elegidos, el cursor sobre un enemigo es un arco en vez de la espada: así sabes que le van a disparar. Con Alt (al cuerpo a cuerpo) o sin munición, vuelve la espada.
 
-Servidor de batallas: `TiroDeTropa.recarga` (`tirosDeTropa.ts`: arco 6, honda 5, inmortales 4,8) en vez de la `cadencia` del catálogo, que se queda para el cuerpo a cuerpo; `reglas.ts` junta los disparos hasta una fila y la tira entera (`turno`, la fila que toca). La ficha de la batalla enseña la recarga (`htmlFichaCombate`, «⟳»). Mesa `?tipo=tiro` (arqueros, honderos y compuesto contra hacheros y granjeros). Pruebas en `pruebas/batallaRitmoDeTiro.test.ts`; ajustadas `batallaTiroPorHombre` y `batallaReglas`; en el asedio de `batallaIaFin` se quitan las tropas de tiro (con el tiro lento no acababa antes del plazo). docs §3.5.
+Servidor de batallas: `TiroDeTropa.recarga` (`tirosDeTropa.ts`: arco 6, honda 5, inmortales 4,8) en vez de la `cadencia` del catálogo, que se queda para el cuerpo a cuerpo; `reglas.ts` hace que toda la escuadra tire una vez por recarga, cada hombre con su retraso (`desfaseDeAndanada`, 0–0,6 s). La ficha de la batalla enseña la recarga (`htmlFichaCombate`, «⟳»). Cliente: el cursor del arco (`CURSOR_ARCO`, `vaADisparar` en `hud.ts`). Mesa `?tipo=tiro` (arqueros, honderos y compuesto contra hacheros y granjeros). Pruebas en `pruebas/batallaRitmoDeTiro.test.ts`; ajustadas `batallaTiroPorHombre` y `batallaReglas`; en el asedio de `batallaIaFin` se quitan las tropas de tiro (con el tiro lento no acababa antes del plazo). docs §3.5.
 
 ## [0.271.50] — 2026-12-20 · La caballería galopa
 
