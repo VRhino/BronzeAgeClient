@@ -6,9 +6,9 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.271.71] — 2026-12-21 · El muro de escudos
 
 Novedades:
-- El muro de escudos (F4) solo lo forman las tropas de escudo mediano o grande: lanceros pesados, hoplitas, epilektoi, espartiatas, hipaspistas, hequetai, espadachines de bronce, shardana, guerreros filisteos y lanceros de mimbre. Las demás ya no lo ven en la barra.
+- El muro de escudos (F4) solo lo forman las tropas de escudo mediano o grande: lanceros pesados, hoplitas, epilektoi, espartiatas, hipaspistas, hequetai, espadachines de bronce, shardana, guerreros filisteos, lanceros de mimbre e inmortales. Las demás ya no lo ven en la barra.
 - El muro pasa a 2 filas de fondo: la primera adelanta el escudo y lo solapa con el del vecino, la segunda lo pega a la espalda del de delante, y las tropas de lanza la bajan al frente por encima de los escudos.
-- Nueva mesa de prueba «Muro de escudos», contra arqueros y caballería.
+- Nueva mesa de prueba «Muro de escudos», con todas esas tropas contra arqueros y caballería.
 
 Servidor de batallas: `MURO_DE_ESCUDOS` (`reglas.ts`) filtra la formación en `batalla.ts`; `FORMACIONES.muro_escudos` a n/2 columnas. Cliente: `ponerPostura(..., muro)` mueve las piezas del escudo y tiende la lanza (`figurasTropa.ts`, `vista.ts`). Mesa `muro` en `pruebas/batalla/tickets.ts`. Prueba en `pruebas/batallaMuro.test.ts`.
 

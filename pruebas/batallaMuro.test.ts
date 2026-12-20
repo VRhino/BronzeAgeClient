@@ -12,7 +12,7 @@ const spawns = { atacante: { x: -150, y: 0 }, defensor: { x: 150, y: 0 }, eje: {
 test('quién forma muro: las de escudo grande sí; los hacheros ligeros (rodela), los arqueros y la caballería no', () => {
   const b = crearBatalla(ticketDe('muro'), datosDe(datos as never), spawns as never, 600);
   const muro = (id: string) => b.bloques.find((x) => x.tropa.id === id)!.permitidas.includes('muro_escudos');
-  for (const id of ['hoplitas_ciudadanos', 'lanceros_pesados', 'espadachines_bronce', 'lanceros_mimbre']) expect(muro(id), id).toBe(true);
+  for (const id of ['lanceros_pesados', 'hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'hequetai', 'espadachines_bronce', 'shardana', 'guerreros_filisteos', 'lanceros_mimbre', 'inmortales']) expect(muro(id), id).toBe(true);
   for (const id of ['hacheros_ligeros', 'arqueros', 'caballeria_tesalia']) expect(muro(id), id).toBe(false);
 });
 
@@ -34,5 +34,5 @@ test('en muro: la 1.ª fila adelanta el escudo, la 2.ª lo sube, y la lanza va t
 test('el muro, 2 filas de fondo (Víctor, 2026-12-21)', () => {
   const b = crearBatalla(ticketDe('muro'), datosDe(datos as never), spawns as never, 600), h = b.bloques.find((x) => x.tropa.id === 'hoplitas_ciudadanos')!;
   expect(formar(b, YO, h.id, 'muro_escudos')).toBeNull();
-  expect(h.columnas).toBe(10);
+  expect(h.columnas).toBe(8);
 });

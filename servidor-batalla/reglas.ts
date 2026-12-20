@@ -433,8 +433,8 @@ export const FORMACIONES_CABALLERIA = ['dispersa', 'compacta', 'cuna'];
  * colocan, en `src/batalla/formasDeTropa.ts`. */
 export const FORMACIONES_FALANGE = ['dispersa', 'linea', 'cuadro'];
 /** Las que forman muro de escudos (Víctor, 2026-12-21): solo las de escudo mediano o grande (torre, aspis, en ocho, redondo y el de mimbre de
- * los lanceros), aunque su tecnología lo traiga; las demás, no. */
-export const MURO_DE_ESCUDOS = new Set(['lanceros_pesados', 'hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'hequetai', 'espadachines_bronce', 'shardana', 'guerreros_filisteos', 'lanceros_mimbre']);
+ * los lanceros y los inmortales), aunque su tecnología lo traiga; las demás, no. */
+export const MURO_DE_ESCUDOS = new Set(['lanceros_pesados', 'hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'hequetai', 'espadachines_bronce', 'shardana', 'guerreros_filisteos', 'lanceros_mimbre', 'inmortales']);
 /** El brace de `b`: el mejorado del cuadro de la falange, o el de siempre. */
 const braceDe = (b: Bloque) => (b.formacion === 'cuadro' ? REGLAS.braceCuadro : REGLAS.brace);
 /** Por el tier, lo entrenada que está la caballería (Víctor, 2026-12-20): `separacion`, × lo que se separan los jinetes (la mejor, más

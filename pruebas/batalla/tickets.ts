@@ -115,7 +115,7 @@ export const MESAS: Record<string, Mesa> = {
   muro: {
     nombre: 'Muro de escudos (contra arqueros y caballería)', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
-    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['hoplitas_ciudadanos', 20], ['lanceros_pesados', 20], ['espadachines_bronce', 20], ['lanceros_mimbre', 20], ['hacheros_ligeros', 20]])] }),
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['lanceros_pesados', 16], ['hoplitas_ciudadanos', 16], ['epilektoi', 16], ['espartiatas', 16], ['hipaspistas', 16], ['hequetai', 16], ['espadachines_bronce', 16], ['shardana', 16], ['guerreros_filisteos', 16], ['lanceros_mimbre', 16], ['inmortales', 16], ['hacheros_ligeros', 16]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['arqueros', 30], ['caballeria_tesalia', 12]])] }),
   },
   // las jabalinas (Víctor, 2026-12-20): todas como habilidad (L), atraviesan el escudo, lo rompen y quitan moral; contra rivales de varios tiers
