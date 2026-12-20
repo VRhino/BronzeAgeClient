@@ -3681,6 +3681,8 @@ function repostarAlEntrar(p: ProyeccionJugador): void {
 async function refrescarDatosJuego(): Promise<void> {
   ultimoRefresco = Date.now();
   const respuesta = await consultarProyeccion(estadoCliente.gameIdActivo);
+  // con varias órdenes seguidas, varias consultas en vuelo: una que llega tarde con lo de antes no deshace lo nuevo
+  if (respuesta.version < (estadoCliente.proyeccionUltima?.version ?? 0)) return;
   medirRitmoDeMundo(respuesta.instante);
   estadoCliente.sinHeroe = respuesta.sinHeroe === true;
   estadoCliente.proyeccionUltima = respuesta.sinHeroe ? null : respuesta;

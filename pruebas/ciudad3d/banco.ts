@@ -53,7 +53,7 @@ function sigiloElegido(): Sigilo | undefined {
 }
 const textoEpoca = (): string => { const e = epocaElegida(); return e ? `Era ${ROMANO[e.era]}, punto ${e.grado}` : 'Era I'; };
 /** Las horas que vivió cada ciudad en el motor: su instante de mundo al volcarla. */
-const DIAS: Record<string, number> = { aldea: 3, pueblo: 8, ciudad: 16 };
+const DIAS: Record<string, number> = { aldea: 3, pueblo: 8, ciudad: 16, lampsaco: 0 };
 const HORA = 3_600_000;
 
 /** Lee una ciudad. En la página publicada van dentro como `data:` (y la política de la página no deja hacer `fetch` de un `data:`): se decodifica aquí. */
@@ -70,6 +70,13 @@ const cache = new Map<string, { asentamiento: Asentamiento; trazado: TrazadoAsen
 async function cargar(nombre: string): Promise<{ asentamiento: Asentamiento; trazado: TrazadoAsentamiento | undefined }> {
   const hecho = cache.get(nombre);
   if (hecho) return hecho;
+  if (nombre === 'lampsaco') {
+    // Lámpsaco, nivel 3, de la partida de Víctor (2026-12-20): el caso de verdad del terreno y del rendimiento al construir. Solo lo que dibuja la
+    // vista; en su sitio del mundo con `?plaza=lampsaco&mundo=657.188,1920.751,2667,2000&terreno`
+    const { asentamiento, trazado } = (await import('./ciudades/lampsaco.json')).default as unknown as { asentamiento: Asentamiento; trazado: TrazadoAsentamiento };
+    cache.set(nombre, { asentamiento, trazado });
+    return { asentamiento, trazado };
+  }
   const pb = fromBinary(AsentamientoSchema, await leerBinario(new URL(`./ciudades/${nombre}.bin`, import.meta.url).href));
   const p = plazaDeContrato(pb, DIAS[nombre]! * 24 * HORA);
   cache.set(nombre, p);

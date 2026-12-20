@@ -4855,6 +4855,8 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 /* Un botón de la plaza cuya orden está en camino (0.123.0): se nota al momento, sin esperar a que llegue la respuesta y se repinte. */
 .pendiente { cursor: progress !important; pointer-events: none; animation: obra-latido 0.9s ease-in-out infinite; }
 .obra-construir.pendiente, .obras-hud-ctl button.pendiente { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 12px rgba(232, 190, 100, 0.45); }
+/* el de construir admite otra orden mientras la primera va en camino: seis casas, seis clics seguidos (Víctor, 2026-12-20) */
+.obra-construir.pendiente { cursor: pointer !important; pointer-events: auto; }
 
 /* Tecnología como pestaña de la Facción (0.123.0; antes, el panel lateral de la barra de arriba): con más sitio, las filas son tarjetas y los botones,
  * de su tamaño. */
