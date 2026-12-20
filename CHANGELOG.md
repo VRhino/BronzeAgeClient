@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.62] — 2026-12-20 · La falange
+
+Novedades:
+- Los falangitas, formados, hacen el erizo: las dos primeras filas tienden la sarisa al frente y las de atrás la llevan alzada e inclinada hacia delante. Andando, la llevan derecha.
+- Llevan el escudo macedonio redondo de bronce colgado delante del pecho, con su estrella, y coraza de lino.
+- Mesa de pruebas nueva de la falange: falangitas y hoplitas contra granjeros.
+
+Cliente: `erizo` en `ponerPostura` (la fila, si la falange está quieta o luchando; `vista.ts`), `SARISA_TENDIDA`/`SARISA_ALZADA`, `G.escudoMacedonio`, `G.estrella` (`figurasTropa.ts`). Mesa `?tipo=falange`. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.61] — 2026-12-20 · Todas las tropas a pie con su figura
 
 Novedades:

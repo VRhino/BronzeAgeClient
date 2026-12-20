@@ -139,6 +139,10 @@ const G = {
   // la sarisa de los falangitas, de unos 5,5 m (0,3): la más larga, apuntando arriba en reposo
   sarisaAsta: caja(0.005, 0.3, 0.005, 0, 0.09, 0),
   sarisaPunta: new THREE.ConeGeometry(0.006, 0.022, 6).translate(0, 0.25, 0),
+  // el escudo macedonio de los falangitas: redondo, de bronce, más pequeño que el aspis, colgado del cuello delante del pecho (las dos manos van
+  // a la sarisa), con la estrella en el centro
+  escudoMacedonio: new THREE.CylinderGeometry(0.032, 0.032, 0.005, 16).rotateX(Math.PI / 2).translate(-0.012, 0.064, 0.03),
+  estrella: new THREE.CylinderGeometry(0.009, 0.009, 0.002, 8).rotateX(Math.PI / 2).translate(-0.012, 0.064, 0.0335),
   // la tiara persa de tela, alta y blanda; el gorro escita de fieltro, en punta derecha
   tiara: caja(0.04, 0.026, 0.04, 0, 0.145, 0),
   gorroEscita: new THREE.ConeGeometry(0.021, 0.05, 8).translate(0, 0.155, 0),
@@ -193,8 +197,9 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   espartiatas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaLado, MAT.crin, 'cuerpo'], [G.capa, MAT.crin, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los hipaspistas macedonios: el casco tracio de bronce, la coraza de lino, el aspis y la lanza
   hipaspistas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.gorroTracio, MAT.bronce, 'cuerpo'], [G.coraza, MAT.lino, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
-  // los falangitas: la sarisa, el casco tracio de bronce y la pelta de bronce
-  falangitas: () => [[G.pelta, MAT.bronce, 'cuerpo'], [G.gorroTracio, MAT.bronce, 'cuerpo'], [G.sarisaAsta, MAT.madera, 'arma'], [G.sarisaPunta, MAT.hierro, 'arma']],
+  // los falangitas (Víctor, 2026-12-20, mejorada): la sarisa a dos manos, el escudo macedonio colgado delante del pecho con su estrella, el
+  // casco tracio de bronce y la coraza de lino
+  falangitas: () => [[G.escudoMacedonio, MAT.bronce, 'cuerpo'], [G.estrella, MAT.hueso, 'cuerpo'], [G.gorroTracio, MAT.bronce, 'cuerpo'], [G.coraza, MAT.lino, 'cuerpo'], [G.sarisaAsta, MAT.madera, 'arma'], [G.sarisaPunta, MAT.hierro, 'arma']],
   // los inmortales persas: la tiara de tela, el escudo de mimbre y el arco con su carcaj
   inmortales: () => [[G.tiara, MAT.lino, 'cuerpo'], [G.mimbre, MAT.mimbre, 'cuerpo'], [G.mimbreTiras, MAT.mimbreOscuro, 'cuerpo'], [G.arco, MAT.madera, 'cuerpo'], [G.arcoCuerda, MAT.hueso, 'cuerpo'], [G.carcaj, MAT.cuero, 'cuerpo'], [G.plumas, MAT.hueso, 'cuerpo']],
   // los arqueros escitas: el gorro de fieltro en punta, el arco en M y el carcaj (gorito)
@@ -262,7 +267,7 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   epilektoi: { reposo: 0.15, golpe: 0.5 },
   espartiatas: { reposo: 0.15, golpe: 0.5 },
   hipaspistas: { reposo: 0.15, golpe: 0.5 },
-  falangitas: { reposo: 0.1, golpe: 0.4 },
+  falangitas: { reposo: 0.05, golpe: 0.4 },
 };
 
 /** Las de lanza: al luchar, la bajan al frente. */
@@ -274,11 +279,14 @@ const DE_JABALINA = new Set(['escaramuzadores_jabalina', 'peltastas', 'peltastas
 /** La mano del hondero al voltear la honda: por encima de la cabeza; la del de jabalina, a la altura del hombro y algo atrás. */
 const MANO_VOLTEO = new THREE.Vector3(0.034, 0.15, 0.004);
 const MANO_JABALINA = new THREE.Vector3(0.034, 0.1, -0.03);
+/** La sarisa formada: tendida, casi horizontal, en las dos primeras filas; alzada e inclinada hacia delante en las de atrás (rad). */
+const SARISA_TENDIDA = 1.45, SARISA_ALZADA = 0.6;
 
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
- * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
-export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null): void {
+ * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `erizo`: la fila del falangita si la falange está formada (quieta o
+ * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
+export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null): void {
   if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId !== CARRO);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
   let haz = 0;
@@ -290,6 +298,14 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
     else if (o.name === 'rodilla') o.visible = rodilla;
     else if (o.name === 'arma') {
       o.visible = !rodilla;
+      // la sarisa formada (`erizo`, la fila del hombre): las dos primeras filas la tienden al frente, empujando poco, y las de atrás la llevan
+      // alzada e inclinada hacia delante: el erizo de la falange
+      if (tropaId === 'falangitas' && erizo !== null) {
+        o.position.copy(MANO);
+        o.rotation.set(erizo < 2 ? SARISA_TENDIDA + 0.04 * golpe : SARISA_ALZADA, 0, 0, 'XYZ');
+        o.updateMatrix();
+        continue;
+      }
       if (volteo !== null && DE_JABALINA.has(tropaId)) {
         // casi tendida y algo alzada, adelante y atrás como quien toma impulso
         o.position.copy(MANO_JABALINA);

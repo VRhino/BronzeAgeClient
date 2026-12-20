@@ -210,5 +210,16 @@ test('peltastas, ificrates y agrianos: su figura con el haz y la jabalina; las p
 test('las que quedaban, cada una con su figura (Víctor, 0.271.61)', () => {
   const ids = ['hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'falangitas', 'inmortales', 'arqueros_escitas', 'honderos_rodios'];
   const piezas = ids.map((id) => figuraDeTropa(id, 0x3366cc)!.children.length);
-  expect(piezas).toEqual([7, 8, 8, 7, 6, 9, 8, 7]);
+  expect(piezas).toEqual([7, 8, 8, 7, 8, 9, 8, 7]);
+});
+
+test('la sarisa de los falangitas: andando, derecha; formados, tendida en las dos primeras filas y alzada en las de atrás', () => {
+  const g = figuraDeTropa('falangitas', 0x3366cc)!, arma = g.getObjectByName('arma')!;
+  ponerPostura(g, 'falangitas', false, 0);
+  expect(arma.rotation.x).toBeCloseTo(0.05, 5);
+  for (const [fila, desde, hasta] of [[0, 1.4, 1.6], [1, 1.4, 1.6], [2, 0.5, 0.7], [5, 0.5, 0.7]] as const) {
+    ponerPostura(g, 'falangitas', false, 0, null, undefined, null, fila);
+    expect(arma.rotation.x).toBeGreaterThan(desde);
+    expect(arma.rotation.x).toBeLessThan(hasta);
+  }
 });
