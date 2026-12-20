@@ -51,6 +51,20 @@ export function blancoDe(v: Vecinos, g: number, i: number, alcance: number, rumb
   return mejor;
 }
 
+/** Como `blancoDe`, pero hasta `max` enemigos distintos (los de mejor nota primero) y solo los que están a `arco` rad o menos de `rumbo` a cada lado. */
+export function blancosDe(v: Vecinos, g: number, i: number, alcance: number, rumbo: number, ve: (a: P, b: P) => boolean, max: number, arco: number): { g: number; i: number }[] {
+  const yo = v.grupos[g]!, h = yo.hombres[i]!, fx = Math.cos(rumbo), fy = Math.sin(rumbo), cosArco = Math.cos(arco);
+  const hallados: { g: number; i: number; nota: number }[] = [];
+  cerca(v, h, alcance + yo.radio + RADIO_MAX, (k, j) => {
+    const o = v.grupos[k]!;
+    if (o.lado === yo.lado) return;
+    const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy);
+    if (d - yo.radio - o.radio > alcance || dx * fx + dy * fy < d * cosArco || !ve(h, e)) return;
+    hallados.push({ g: k, i: j, nota: d });
+  });
+  return hallados.sort((p, q) => p.nota - q.nota).slice(0, max);
+}
+
 /** El radio más grande de un hombre (a caballo). */
 const RADIO_MAX = 0.8;
 

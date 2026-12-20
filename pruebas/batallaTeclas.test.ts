@@ -11,12 +11,13 @@ const ok = (r: ReturnType<typeof asignar>): Tabla => ('tabla' in r ? r.tabla : (
 test('las teclas de fábrica no se repiten (Ctrl+A y A son distintas) y son las de siempre', () => {
   const t = POR_DEFECTO(), claves = ACCIONES.map((a) => `${a.ctrl ? '^' : ''}${t[a.id]}`);
   expect(new Set(claves).size).toBe(ACCIONES.length);
-  expect([t.camAdelante, t.alto, t.retirada, t.carrera, t.formacion1, t.formacion6, t.lineas, t.mapa, t.ociosa, t.quitar, t.grupo1, t.grupo9]).toEqual(['KeyW', 'KeyH', 'KeyR', 'KeyC', 'F1', 'F6', 'Space', 'Tab', 'Period', 'Backspace', 'Digit1', 'Digit9']);
+  expect([t.camAdelante, t.alto, t.retirada, t.carrera, t.afianzar, t.formacion1, t.formacion6, t.lineas, t.mapa, t.ociosa, t.quitar, t.grupo1, t.grupo9]).toEqual(['KeyW', 'KeyH', 'KeyR', 'KeyC', 'KeyB', 'F1', 'F6', 'Space', 'Tab', 'Period', 'Backspace', 'Digit1', 'Digit9']);
 });
 
 test('qué acción es cada pulsación: por la tecla física; Ctrl+A elige todo, la A sola es cámara; con Ctrl o Alt (del navegador) no hay acción', () => {
   const t = POR_DEFECTO();
   expect(accionDe(t, e('KeyH'))).toBe('alto');
+  expect(accionDe(t, e('KeyB'))).toBe('afianzar');
   expect(accionDe(t, e('Digit3'))).toBe('grupo3');
   expect(accionDe(t, e('KeyA'))).toBe('camIzquierda');
   expect(accionDe(t, e('KeyA', { ctrlKey: true }))).toBe('todas');
@@ -34,9 +35,9 @@ test('cambiar una tecla: la acción responde a la nueva y no a la vieja; repetir
   expect(asignar(POR_DEFECTO(), 'alto', 'KeyR')).toEqual({ error: 'R ya es «Retirada».' });
   expect(asignar(POR_DEFECTO(), 'alto', 'F10')).toEqual({ error: 'F10 no se puede usar: tiene otro uso.' });
   // F4 es de otro panel, salvo para la formación que la trae de fábrica
-  expect(ok(asignar(ok(asignar(POR_DEFECTO(), 'formacion4', 'KeyB')), 'formacion4', 'F4')).formacion4).toBe('F4');
+  expect(ok(asignar(ok(asignar(POR_DEFECTO(), 'formacion4', 'KeyN')), 'formacion4', 'F4')).formacion4).toBe('F4');
   expect(asignar(POR_DEFECTO(), 'alto', 'ShiftLeft')).toHaveProperty('error');
-  expect(asignar(POR_DEFECTO(), 'todas', 'KeyB')).toEqual({ error: 'Esa tecla no se puede cambiar.' });
+  expect(asignar(POR_DEFECTO(), 'todas', 'KeyN')).toEqual({ error: 'Esa tecla no se puede cambiar.' });
   // la tabla de partida no se toca
   expect(POR_DEFECTO().alto).toBe('KeyH');
 });
@@ -47,14 +48,14 @@ test('las teclas guardadas: se leen sobre las de fábrica; si no se leen o repit
   expect(cargarTeclas('no es json')).toEqual(POR_DEFECTO());
   expect(cargarTeclas(guardada({ alto: 'KeyJ', desconocida: 'KeyP' }))).toEqual({ ...POR_DEFECTO(), alto: 'KeyJ' });
   // un valor que no es texto se ignora; la fija no cambia
-  expect(cargarTeclas(guardada({ alto: 7, todas: 'KeyB' }))).toEqual(POR_DEFECTO());
+  expect(cargarTeclas(guardada({ alto: 7, todas: 'KeyN' }))).toEqual(POR_DEFECTO());
   // dos acciones con la misma tecla: de fábrica entera
   expect(cargarTeclas(guardada({ alto: 'KeyR' }))).toEqual(POR_DEFECTO());
   // Intro es del chat: una tabla guardada con Intro en «Quitar selección» (la de fábrica de antes) vuelve a la de fábrica en esa acción, y no se puede dar
   expect(cargarTeclas(guardada({ ...POR_DEFECTO(), quitar: 'Enter', alto: 'KeyJ' }))).toEqual({ ...POR_DEFECTO(), alto: 'KeyJ' });
   expect(asignar(POR_DEFECTO(), 'alto', 'Enter')).toEqual({ error: 'Intro no se puede usar: tiene otro uso.' });
   // lo que guarda el panel (la tabla entera) vuelve igual
-  const t = ok(asignar(POR_DEFECTO(), 'carrera', 'KeyB'));
+  const t = ok(asignar(POR_DEFECTO(), 'carrera', 'KeyN'));
   expect(cargarTeclas(JSON.stringify(t))).toEqual(t);
 });
 
@@ -73,4 +74,10 @@ test('el panel enseña cada acción con su tecla, marca la que espera tecla y di
   expect(htmlRiel('en_curso', [], null, false, false, null, false, [{ modo: 'guardia', activo: false }])).toContain('<kbd>G</kbd>');
   expect(nombreDeTecla('Space')).toBe('Espacio');
   expect(nombreDeTecla('Digit4')).toBe('4');
+});
+
+test('el panel de teclas lleva la calidad de la imagen, con la elegida marcada', () => {
+  const html = htmlTeclas(POR_DEFECTO(), null, '', false, 'media');
+  expect(html).toMatch(/class="bk-tecla esperando" data-calidad="media"/);
+  expect(html).toMatch(/class="bk-tecla" data-calidad="alta"/);
 });

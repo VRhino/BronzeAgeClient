@@ -25,3 +25,12 @@ describe('caballería de la batalla', () => {
     expect(pata.rotation.x).toBe(0);
   });
 });
+
+test('la lanza de la milicia luchando: bajada al frente según el golpe, con su giro puesto de una vez', () => {
+  const g = figuraDeTropa('milicia_lanceros', 0x3366cc)!, arma = g.getObjectByName('arma')!;
+  ponerPostura(g, 'milicia_lanceros', false, 0.5);
+  expect(arma.rotation.x).toBeCloseTo(0.15 + 0.9 + 0.5 * 0.5);
+  expect(arma.quaternion.angleTo(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.15 + 0.9 + 0.25, 0, 0)))).toBeCloseTo(0);
+  ponerPostura(g, 'milicia_lanceros', false, 0);
+  expect(arma.rotation.x).toBeCloseTo(0.15);
+});

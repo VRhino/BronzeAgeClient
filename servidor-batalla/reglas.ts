@@ -11,8 +11,8 @@ import { enElCampo, sitiosDe } from '../src/batalla/soldados';
 import { buscarCamino, enRecta } from './camino';
 import { moverHombres, RADIO_A_PIE, RADIO_MONTADO, type Hombre, type Meta } from './hombres';
 import { pensarIa } from './ia';
-import { MODOS, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
-import { blancoDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
+import { MODOS, TROPAS_DE_LANZA, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
+import { blancoDe, blancosDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
 import { celdasLibres, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
 interface PorTipo {
@@ -72,6 +72,8 @@ export interface Bloque {
   permitidas: string[];
   /** Los segundos que le quedan de cambiar de formación: recibe un 25 % más de daño. */
   cambiando?: number;
+  /** Afianzada (brace): quieta en línea, pega más y a más enemigos a la vez, y frena la carga de la caballería. */
+  afianzada?: boolean;
   soldados: number;
   iniciales: number;
   /** El daño recibido que aún no llega a una baja. */
@@ -181,6 +183,8 @@ interface Pelea {
   vecinos: Vecinos;
   bloques: Bloque[];
   blancos: Map<Bloque, ({ b: Bloque; i: number } | null)[]>;
+  /** Solo de las afianzadas: los demás enemigos (hasta `REGLAS.brace.blancos` en total con el de `blancos`) a los que pega cada hombre. */
+  mas: Map<Bloque, { b: Bloque; i: number }[][]>;
   trabas: Map<Bloque, Set<Bloque>>;
 }
 
@@ -240,6 +244,8 @@ export interface Carro {
   disputado: boolean;
   destino: P | null;
   movidoPor: string | null;
+  /** El héroe que lo tiene elegido: hasta que lo suelte, solo él lo manda (por turnos entre los de su bando, Víctor, 2026-12-20). */
+  tiene?: string;
   asegurando: number;
   asegurado: Lado | null;
   ruta?: Ruta;
@@ -325,11 +331,15 @@ export const REGLAS = {
   guardia: { radio: 30 },
   escaramuza: { radio: 20 },
   correr: 2.2,
-  despliegue: { ancho: 120, fondo: 60 },
+  despliegue: { ancho: 200, fondo: 100 },
   cambio: { dura: 3, dano: 1.25 },
   desenganche: { dura: 3, alcance: 5 },
   // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
+  // afianzarse (Víctor, 2026-12-20): +15 % de daño, hasta 3 enemigos a la vez en ±30° de su rumbo, y la caballería que carga de frente contra ella pierde el bonus y recibe ×2
+  brace: { dano: 1.15, blancos: 3, arco: 30, contraCarga: 2 },
+  // la lanza contra la caballería y la caballería contra las de tiro, en el cuerpo a cuerpo (Víctor, 2026-12-20)
+  bonos: { lanzaContraCaballeria: 1.5, caballeriaContraTiro: 1.25 },
   // los suministros (Víctor, 2026-12-09: «curar… las unidades aliadas dentro… y se pueden conquistar»; 2026-12-14: curan los heridos y reponen la
   // munición al 10 % por segundo, sin devolver a los muertos). El ritmo, el 10 % de la vida (o de la munición) de todo el bloque por segundo, y el
   // radio, 20 m al centro del bloque (los 10 de Conquest son para un héroe), por ajustar jugando. La toma, como en Conquest pero en 30 s
@@ -557,15 +567,38 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 /** El daño que hace un hombre de `a` a uno de `b` en `dt` segundos, por `lado` (§6.1): a ritmo continuo, golpe / cadencia. */
 function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargando: boolean): number {
-  const golpes = dt / a.tropa.combate.cadencia;
-  const bonus = (a.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
-  const carga = cargando ? 1 + bonus : 1;
-  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) ? REGLAS.cuerpoDeTiro : 1);
+  const golpes = dt / a.tropa.combate.cadencia, montada = esMontada(a.tropa), montadaB = esMontada(b.tropa);
+  const bonus = (montada ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
+  // la caballería que carga de frente contra una escuadra afianzada pierde el bonus, y esta le pega el doble mientras dure la carga
+  const carga = cargando && !(montada && b.afianzada && lado === 'frente') ? 1 + bonus : 1;
+  const alCaballo = a.afianzada && montadaB && (b.carga ?? 0) > 0 && ladoTocado(a, b) === 'frente' ? REGLAS.brace.contraCarga : 1;
+  const bonos = (montadaB && LANZA.has(a.tropa.id) ? REGLAS.bonos.lanzaContraCaballeria : 1) * (montada && esDeTiro(b.tropa) ? REGLAS.bonos.caballeriaContraTiro : 1);
+  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) ? REGLAS.cuerpoDeTiro : 1)
+    * (a.afianzada ? REGLAS.brace.dano : 1) * alCaballo * bonos;
+}
+const LANZA = new Set(TROPAS_DE_LANZA);
+
+/** ¿Puede afianzarse `b`? Tropa de lanza, parada (sin cola) y en línea. */
+const puedeAfianzar = (b: Bloque) => LANZA.has(b.tropa.id) && 'quieto' in b.orden && !b.cola?.length && b.formacion === 'linea';
+
+/** Afianzarse (brace) o dejarlo, un bloque de `heroe`: solo si puede (`puedeAfianzar`); se pierde al recibir una orden que no sea quieto, cambiar de formación, desbandarse o moverse. */
+export function afianzar(batalla: Batalla, heroe: string, id: string, si: boolean): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (b.sinFuerza) return 'solo_retirada';
+  if (typeof si !== 'boolean') return 'orden_invalida';
+  if (si && !puedeAfianzar(b)) return 'no_puede_afianzar';
+  if (!!b.afianzada === si) return null;
+  b.afianzada = si;
+  batalla.pelea = undefined;
+  return null;
 }
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena';
+export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'no_puede_afianzar' | 'carro_ocupado';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -586,7 +619,7 @@ export function meterEnZona(sitios: Map<string, P>, r: Rect): void {
   for (const p of sitios.values()) [p.x, p.y] = [p.x + r.eje.x * f + l.x * a, p.y + r.eje.y * f + l.y * a];
 }
 
-/** La zona de despliegue de un bando (§3.1): 120 m de lado a lado y 60 de fondo, centrada en su placa y de cara al enemigo. */
+/** La zona de despliegue de un bando (§3.1): 200 m de lado a lado y 100 de fondo, centrada en su placa y de cara al enemigo. */
 export function zonaDeDespliegue(batalla: Batalla, lado: Lado, placa: P): Rect {
   return { x: placa.x, y: placa.y, eje: batalla.huida[lado], ...REGLAS.despliegue };
 }
@@ -690,13 +723,13 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   }
   if (encadenar && ('mover' in b.orden || 'atacar' in b.orden) && ('mover' in orden || 'atacar' in orden)) {
     if ((b.cola?.length ?? 0) >= MAX_COLA) return 'cola_llena';
-    (b.cola ??= []).push(orden);
+    (b.cola ??= []).push({ ...orden });
     return null;
   }
   b.cola = [];
   rehacerFrente(b, orden);
   if ('atacar' in orden && !('atacar' in b.orden)) b.puesto = { x: b.x, y: b.y };
-  b.orden = orden;
+  b.orden = { ...orden };
   b.ignorar = trabados(batalla, b).map((e) => e.id);
   // salir de un choque (no seguir atacando al mismo) cuesta 3 s de golpes por la espalda
   const sale = b.ignorar.length > 0 && !('quieto' in orden) && !('atacar' in orden && b.ignorar.includes(orden.atacar));
@@ -805,19 +838,29 @@ function pelea(batalla: Batalla): Pelea {
   const lejania = alEnemigo(batalla), bloques = conEnemigos(batalla, CIERRA + 2, lejania), s = batalla.solidos, rejilla = batalla.noSePisa;
   const vecinos = gruposDe(bloques);
   const ve = s ? (a: P, c: P) => despejado(s, a, c, 0) : rejilla ? (a: P, c: P) => enRecta(rejilla, a, c) : () => true;
-  const blancos = new Map<Bloque, ({ b: Bloque; i: number } | null)[]>(), trabas = new Map(bloques.map((b) => [b, new Set<Bloque>()]));
+  const blancos = new Map<Bloque, ({ b: Bloque; i: number } | null)[]>(), mas = new Map<Bloque, { b: Bloque; i: number }[][]>(), trabas = new Map(bloques.map((b) => [b, new Set<Bloque>()]));
+  const traba = (b: Bloque, e: Bloque) => (trabas.get(b)!.add(e), trabas.get(e)!.add(b));
   bloques.forEach((b, g) => {
-    const cerca = lejania.get(b)! <= alcanceDe(b) + 1.6;
+    const afianzada = !!b.afianzada && activo(b), fila2 = afianzada ? colocacion(b.tropa.id, b.formacion).filas : 0;
+    const cerca = lejania.get(b)! <= alcanceDe(b) + fila2 + 1.6;
+    // afianzada: hasta 3 enemigos por hombre, solo hacia delante, y los de la 2.ª fila alcanzan una fila más lejos
+    const filas = afianzada ? susSitios(b).map((s) => s.fila) : null, extra: { b: Bloque; i: number }[][] = [];
     blancos.set(b, vecinos.grupos[g]!.hombres.map((_, i) => {
-      const r = cerca && blancoDe(vecinos, g, i, alcanceDe(b), b.rumbo, ve);
+      if (!cerca) return null;
+      if (filas) {
+        const rs = blancosDe(vecinos, g, i, alcanceDe(b) + (filas[i] === 1 ? fila2 : 0), b.rumbo, ve, REGLAS.brace.blancos, (REGLAS.brace.arco * Math.PI) / 180);
+        extra.push(rs.slice(1).map((r) => ({ b: bloques[r.g]!, i: r.i })));
+        for (const r of rs) traba(b, bloques[r.g]!);
+        return rs[0] ? { b: bloques[rs[0].g]!, i: rs[0].i } : null;
+      }
+      const r = blancoDe(vecinos, g, i, alcanceDe(b), b.rumbo, ve);
       if (!r) return null;
-      const e = bloques[r.g]!;
-      trabas.get(b)!.add(e);
-      trabas.get(e)!.add(b);
-      return { b: e, i: r.i };
+      traba(b, bloques[r.g]!);
+      return { b: bloques[r.g]!, i: r.i };
     }));
+    if (filas) mas.set(b, extra);
   });
-  return (batalla.pelea = { firma, vecinos, bloques, blancos, trabas });
+  return (batalla.pelea = { firma, vecinos, bloques, blancos, mas, trabas });
 }
 
 // ─────────────────────────── el paso ───────────────────────────
@@ -844,6 +887,19 @@ function replegar(batalla: Batalla, b: Bloque, velocidad: number, dt: number): b
 /** Lo que anda el ancla esperando a sus hombres: con más de 2 m de rezago frena, hasta un cuarto con 4,25 m; nunca se para del todo. */
 export const freno = (b: Bloque) => Math.min(1, Math.max(0.25, 1 - ((b.rezago ?? 0) - 2) / 3));
 
+/** ¿Entraría `b`, al ir a `sig`, en el rectángulo de un enemigo en campo, o se metería más en el que ya pisa? Alejarse o rozar sí se puede. */
+function chocaConEnemigo(batalla: Batalla, b: Bloque, sig: P): boolean {
+  const x0 = b.x, y0 = b.y;
+  for (const e of batalla.bloques) {
+    if (e.lado === b.lado || !enCampo(e) || lejos(b, e, SALTO)) continue;
+    [b.x, b.y] = [sig.x, sig.y];
+    const pisa = distancia(b, e) === 0;
+    [b.x, b.y] = [x0, y0];
+    if (pisa && Math.hypot(sig.x - e.x, sig.y - e.y) < Math.hypot(x0 - e.x, y0 - e.y)) return true;
+  }
+  return false;
+}
+
 /** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt` (con su `freno`), girando a su ritmo; devuelve si ya
  * llegó o si no hay camino (se para ante lo que no se pisa: su centro no entra). Corriendo, apunta lo corrido. */
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
@@ -860,6 +916,8 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
     b.ruta = undefined;
     return false;
   }
+  // shortcut: ante el enemigo que le tapa el camino se queda parado (y pelea); con un rodeo por A* que lo cuente como sólido si se ve que se atasca. El que huye no se para: si no, queda encajado entre dos y ninguno se mueve
+  if (b.estado !== 'desbandada' && chocaConEnemigo(batalla, b, siguiente)) return false;
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   [b.x, b.y] = [siguiente.x, siguiente.y];
   return meta === destino && paso >= d;
@@ -1036,6 +1094,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     b.carga = Math.max(0, (b.carga ?? 0) - dt);
     b.desengancha = Math.max(0, (b.desengancha ?? 0) - dt);
     b.cambiando = Math.max(0, (b.cambiando ?? 0) - dt);
+    if (b.afianzada && (b.estado === 'desbandada' || b.formacion !== 'linea' || !puedeAfianzar(b))) b.afianzada = false;
     b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
       andar(batalla, b, alBorde(batalla, b, batalla.huida[b.lado]), andando * REGLAS.huida, dt);
@@ -1109,6 +1168,11 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       a.golpean!.push(i);
       const e = hombresDe(t.b)[t.i]!;
       a.golpes?.push({ i, x: e.x, y: e.y });
+      for (const o of pe.mas.get(a)?.[i] ?? []) {
+        dar(a, o.b, danoDeUno(a, o.b, ladoRecibido(o.b, a, hs[i]!), dt, cargando && (a.corrido?.[i] ?? 0) >= REGLAS.carga.metros / 2), o.i);
+        const eo = hombresDe(o.b)[o.i]!;
+        a.golpes?.push({ i, x: eo.x, y: eo.y });
+      }
     });
   }
   // el tiro: el que no está trabado ni andando dispara, y gasta munición
@@ -1220,7 +1284,7 @@ function carrear(batalla: Batalla, c: Carro, dt: number): void {
   if (!c.disputado && n[otro] > 0) {
     c.tomando = otro;
     c.progreso += (100 / r.toma) * Math.min(r.rapidez, 1 + ((n[otro] - 1) * (r.rapidez - 1)) / (r.conTodos - 1)) * dt;
-    if (c.progreso >= 100) Object.assign(c, { dueno: otro, progreso: 0, tomando: null, destino: null, movidoPor: null, asegurando: 0 });
+    if (c.progreso >= 100) Object.assign(c, { dueno: otro, progreso: 0, tomando: null, destino: null, movidoPor: null, tiene: undefined, asegurando: 0 });
     return;
   }
   if (!c.disputado && c.progreso > 0) c.progreso = Math.max(0, c.progreso - (100 / r.toma) * dt);
@@ -1248,10 +1312,19 @@ export function moverCarro(batalla: Batalla, heroe: string, lado: Lado, id: stri
   if (!c) return 'no_existe';
   if (c.asegurado) return 'carro_asegurado';
   if (c.dueno !== lado) return 'carro_ajeno';
+  if (c.tiene && c.tiene !== heroe) return 'carro_ocupado';
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.abs(p.x) > batalla.jugable / 2 || Math.abs(p.y) > batalla.jugable / 2) return 'fuera_del_campo';
   if (!pisable(batalla, p)) return 'no_se_pisa';
   [c.destino, c.movidoPor] = [p, heroe];
   return null;
+}
+
+/** Los carros que `heroe` tiene elegidos: coge los de `ids` que estén libres (de su bando, sin asegurar y sin que los tenga otro) y suelta los demás que tenía. */
+export function elegirCarros(batalla: Batalla, heroe: string, lado: Lado, ids: string[]): void {
+  for (const c of batalla.carros ?? []) {
+    if (c.tiene === heroe && !ids.includes(c.id)) c.tiene = undefined;
+    else if (ids.includes(c.id) && !c.tiene && c.dueno === lado && !c.asegurado) c.tiene = heroe;
+  }
 }
 
 /** Con quién se queda cada carro al acabar (§3.10.1, apartado 6): el asegurado, con quien lo aseguró; si no, con el que gana o, en empate,

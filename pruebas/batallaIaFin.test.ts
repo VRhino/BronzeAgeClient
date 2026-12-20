@@ -11,8 +11,9 @@ import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { final, paso, REGLAS } from '../servidor-batalla/reglas';
 
 const spawns = { atacante: { x: -150, y: 0 }, defensor: { x: 150, y: 0 }, eje: { x: -1, y: 0 }, radio: 30 };
-/** Campo abierto con 15 escuadras por lado (3 héroes de 5), placas a 250 m en un campo de 800 m. */
-const TROPAS: [string, number][] = [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['exploradores_caballo', 10], ['espadachines_bronce', 30], ['honderos', 20]];
+/** Campo abierto con 15 escuadras por lado (3 héroes de 5), placas a 250 m en un campo de 800 m. Sin tropas de tiro (Víctor, 2026-12-20): las
+ * que se quedan sin munición se persiguen sin llegar al cuerpo a cuerpo y la batalla acaba por tiempo, y eso es lo que tienen que hacer. */
+const TROPAS: [string, number][] = [['hoplitas_ciudadanos', 30], ['lanceros_pesados', 20], ['exploradores_caballo', 10], ['espadachines_bronce', 30], ['hacheros_armados', 20]];
 const ticketGrande = () => create(BattleTicketSchema, {
   battleId: 'grande', ticketRevision: 1, reglas: { duracionMaximaSegundos: 1800 },
   atacante: { participantes: [1, 2, 3].map((i) => heroe(`a${i}`, `A${i}`, 'lanza_escudo_redondo', TROPAS)) },

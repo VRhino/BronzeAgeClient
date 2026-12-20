@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { aCorrer, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { afianzar, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -71,7 +71,7 @@ const cm = (p: { x: number; y: number }) => ({ x: Math.round(p.x * 100) / 100, y
 function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizmos = false): BloqueVisto {
   const ultima = [b.orden, ...(b.cola ?? [])].at(-1)!;
   const v: BloqueVisto = {
-    id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza,
+    id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza, ...(b.afianzada && { afianzada: true }),
     soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
     ruta: b.lado === lado ? rutaDe(batalla, b) : [], blanco: b.blanco ?? null, tiros: esDeTiro(b.tropa) ? Math.max(0, Math.ceil((b.tiros ?? b.tropa.combate.municion!) - 1e-9)) : null,
     ...(b.lado === lado && 'mover' in ultima && { sitioFinal: ultima.rumbo === undefined ? {} : { rumbo: ultima.rumbo } }),
@@ -126,7 +126,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => s.fase === 'en_curso' || s.fase === 'acabada' || b.lado === lado).map((b) => visto(s.batalla, b, lado, gizmos)),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
     banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
-    carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado })),
+    carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado, ...(c.tiene && { tiene: c.tiene }) })),
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
   });
 
@@ -232,6 +232,12 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       const rechazo = sala.fase === 'en_curso' ? moverCarro(sala.batalla, quien.heroe, ladoDe(sala, quien.heroe), a.carro.id, a.carro.mover) : 'no_existe';
       return enviar(ws, { v: VERSION, respuesta: rechazo ? { id: o.id, rechazo } : { id: o.id, ok: true } });
     }
+    // los carros que tiene elegidos el jugador: los coge si están libres y suelta los que deja
+    if ('carros' in a) {
+      if (!Array.isArray(a.carros) || a.carros.some((x) => typeof x !== 'string')) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'orden_invalida' } });
+      elegirCarros(sala.batalla, quien.heroe, ladoDe(sala, quien.heroe), a.carros);
+      return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
+    }
     if ('rendirse' in a) {
       if (!sala.batalla.llegadas || sala.batalla.saqueo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'sin_carros' } });
       if (a.rendirse) sala.votos.add(quien.heroe);
@@ -277,6 +283,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       enviar(ws, { v: VERSION, respuesta: cumplen || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
     };
     if ('aLaCarrera' in a) return aTodos((b) => aCorrer(sala.batalla, quien.heroe!, b, a.aLaCarrera));
+    if ('afianzar' in a) return aTodos((b) => afianzar(sala.batalla, quien.heroe!, b, a.afianzar));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal
@@ -397,6 +404,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
           s.fuera.set(quien.heroe, Date.now());
           // los carros que movía se quedan quietos, de su bando, hasta que otro los mueva
           for (const c of s.batalla.carros ?? []) if (c.movidoPor === quien.heroe) [c.destino, c.movidoPor] = [null, null];
+          // y los que tenía elegidos quedan libres para otro
+          elegirCarros(s.batalla, quien.heroe, ladoDe(s, quien.heroe), []);
           // y su voto de rendición se va con él: al volver, su botón empieza sin votar
           s.votos.delete(quien.heroe);
           // y lo que le habían cedido vuelve al momento a sus dueños (Víctor, 2026-12-16)

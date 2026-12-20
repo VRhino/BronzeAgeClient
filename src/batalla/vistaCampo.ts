@@ -1,6 +1,6 @@
 // El pintado del campo de batalla de la mesa (`pruebas/campo3d/`, `npm run campo3d`): la clase `Vista3D`, sacada de `banco.ts` para que la
 // usen la mesa y la vista de la batalla del cliente (`src/batalla/vista.ts`). Pinta el `Campo` de `campo/generador.ts` con three.js.
-import { registrarRenderer } from '../rendimiento';
+import { medir, registrarRenderer } from '../rendimiento';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { colorDeCopa, especieDe, geometrias } from '../mundo3d/especies';
@@ -70,7 +70,7 @@ export class Vista3D {
   private antes = 0;
 
   // shortcut: los oyentes de teclado de window y el ResizeObserver no se quitan nunca (cada batalla abierta deja los suyos, inertes); con un destruir() si se abren muchas sin recargar
-  constructor(private readonly caja: HTMLElement) {
+  constructor(private readonly caja: HTMLElement, calidad: Calidad = 'alta') {
     const escribiendo = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
     window.addEventListener('keydown', (e) => {
       const a = accionDe(this.teclas, e);
@@ -81,9 +81,10 @@ export class Vista3D {
     }, true);
     window.addEventListener('keyup', (e) => this.pulsadas.delete(e.code));
     window.addEventListener('blur', () => this.pulsadas.clear());
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); // el stencil, para que la banda de la ruta (vista.ts) no se oscurezca donde se pisa
+    // el suavizado de bordes no se cambia sin otro renderizador: el de la calidad con que se abre la batalla
+    this.renderer = new THREE.WebGLRenderer({ antialias: CALIDADES[calidad].suavizado, stencil: true }); // el stencil, para que la banda de la ruta (vista.ts) no se oscurezca donde se pisa
     registrarRenderer('batalla', this.renderer); // para el panel de rendimiento (F10)
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    this.renderer.setPixelRatio(Math.min(CALIDADES[calidad].escala, devicePixelRatio));
     caja.append(this.renderer.domElement);
     this.escena.background = new THREE.Color(COLOR_NIEBLA);
     this.escena.fog = new THREE.Fog(COLOR_NIEBLA, 1400, 3200);
@@ -113,11 +114,11 @@ export class Vista3D {
 
   /** El punto del suelo bajo (x, y) de la pantalla, o null. */
   sueloEn(x: number, y: number): THREE.Vector3 | null {
-    if (!this.suelo) return null;
+    if (!this.suelo || !this.campo) return null;
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camara);
-    return ray.intersectObject(this.suelo)[0]?.point ?? null;
+    return rayoAlSuelo(this.campo, ray.ray.origin, ray.ray.direction);
   }
 
   /** Pinta (en la fase de la batalla) o deja de pintar (oculta, en la del mundo). */
@@ -133,7 +134,7 @@ export class Vista3D {
       this.alCuadro(dt);
       this.limitar();
       this.mandos.update();
-      this.renderer.render(this.escena, this.camara);
+      medir('render', () => this.renderer.render(this.escena, this.camara));
     } : null);
     if (si) this.ajustar();
   }
@@ -179,6 +180,12 @@ export class Vista3D {
     const dy = y - t.y;
     t.set(x, y, z);
     c.set(c.x + mx * paso, c.y + dy, c.z + mz * paso);
+  }
+
+  /** Cambia la resolución a la de `c` (el suavizado, en la próxima batalla). */
+  calidad(c: Calidad): void {
+    this.renderer.setPixelRatio(Math.min(CALIDADES[c].escala, devicePixelRatio));
+    this.ajustar();
   }
 
   private ajustar(): void {
@@ -261,7 +268,7 @@ export class Vista3D {
     this.puntosRegla = [];
     this.marcasRegla.clear();
     const L = c.lado, J = c.jugable, aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-    const terreno = terrenoDelCampo(c, 0.8), col = terreno.colores;
+    const terreno = terrenoDelCampo(c, 0.8, undefined, undefined, true, true), col = terreno.colores;
     this.suelo = terreno.suelo;
     this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
@@ -706,22 +713,83 @@ export function rehacerFilasDelSuelo(suelo: THREE.Mesh, c: Campo, oscuro: number
   }
 }
 
+const extremos = new WeakMap<Campo, { min: number; max: number }>();
+/** Donde el rayo (`o`, dirección `d` unitaria) toca el suelo del campo, por sus alturas: a pasos de medio paso de alturas entre la altura más alta
+ * y la más baja, y luego afinando a mitades. Lo mismo que lanzarlo contra la malla del suelo, sin recorrer sus triángulos uno a uno (85 ms por
+ * rayo, Víctor, 2026-12-20: cada clic derecho y cada movimiento del trazo paraban el juego). Null si mira arriba o no toca el campo. */
+export function rayoAlSuelo(c: Campo, o: THREE.Vector3, d: THREE.Vector3): THREE.Vector3 | null {
+  if (d.y >= 0) return null;
+  let e = extremos.get(c);
+  if (!e) {
+    e = { min: Infinity, max: -Infinity };
+    for (const h of c.alturas) [e.min, e.max] = [Math.min(e.min, h), Math.max(e.max, h)];
+    extremos.set(c, e);
+  }
+  const medio = c.lado / 2, debajo = (t: number) => o.y + d.y * t - alturaDelCampo(c, o.x + d.x * t, o.z + d.z * t);
+  const dentro = (t: number) => Math.abs(o.x + d.x * t) <= medio && Math.abs(o.z + d.z * t) <= medio;
+  const fin = (o.y - e.min) / -d.y, salto = c.pasoAlturas / 2;
+  let a = Math.max(0, (o.y - e.max) / -d.y), b = -1;
+  for (let t = a; t <= fin + salto; a = t, t += salto) if (dentro(t) && debajo(t) <= 0) { b = t; break; }
+  if (b < 0) return null;
+  for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (debajo(m) > 0) a = m; else b = m; }
+  return o.clone().addScaledVector(d, b);
+}
+
+/** La calidad de la imagen de la batalla, que elige el jugador en el panel de teclas: cuántos píxeles por píxel de pantalla como mucho (en una
+ * pantalla de alta resolución, el doble son cuatro veces más píxeles que pintar) y si se suavizan los bordes. Para gráficas flojas. */
+export const CALIDADES = { alta: { escala: 2, suavizado: true }, media: { escala: 1.25, suavizado: true }, baja: { escala: 1, suavizado: false } } as const;
+export type Calidad = keyof typeof CALIDADES;
+
+/** Los triángulos del suelo, una rejilla de `n` × `n` vértices: dos por celda donde `fino(i, j)` (la celda que empieza en el vértice i, j), y en
+ * el resto, a trozos de `k` × `k` celdas (k par): un abanico desde el vértice del centro del trozo a sus cuatro esquinas, que por el lado que da
+ * a un trozo fino pasa también por los vértices de ese lado, para no dejar rendijas. Con k 1, todo fino. Lo de 2 m entre puntos eran 2 a 3
+ * millones de triángulos por fotograma, casi todo lo que dibujaba la batalla, y la mayoría fuera del área jugable (Víctor, 2026-12-20). */
+export function indicesDelSuelo(n: number, k: number, fino: (i: number, j: number) => boolean): Uint32Array {
+  const r: number[] = [], m = Math.floor((n - 1) / k), v = (i: number, j: number) => j * n + i;
+  // un trozo es fino si lo es alguna de sus celdas; lo que no llena un trozo entero (el borde de arriba y la derecha), fino
+  const trozoFino = (ti: number, tj: number) => {
+    if (k === 1 || ti >= m || tj >= m) return true;
+    for (let j = tj * k; j < tj * k + k; j++) for (let i = ti * k; i < ti * k + k; i++) if (fino(i, j)) return true;
+    return false;
+  };
+  const finos = Array.from({ length: (m + 1) * (m + 1) }, (_, t) => trozoFino(t % (m + 1), Math.floor(t / (m + 1))));
+  const esFino = (ti: number, tj: number) => ti >= 0 && tj >= 0 && ti <= m && tj <= m && finos[tj * (m + 1) + ti]!;
+  // de cara arriba (la normal hacia +y), como las celdas: (i, j) → (i, j + 1) → (i + 1, j)
+  const tri = (a: [number, number], b: [number, number], c: [number, number]) => {
+    const arriba = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0;
+    r.push(v(...a), ...(arriba ? [v(...b), v(...c)] : [v(...c), v(...b)]));
+  };
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+    if (!esFino(Math.min(m, Math.floor(i / k)), Math.min(m, Math.floor(j / k)))) continue;
+    tri([i, j], [i, j + 1], [i + 1, j]);
+    tri([i + 1, j], [i, j + 1], [i + 1, j + 1]);
+  }
+  for (let tj = 0; tj < m; tj++) for (let ti = 0; ti < m; ti++) {
+    if (esFino(ti, tj)) continue;
+    const i0 = ti * k, j0 = tj * k, c: [number, number] = [i0 + k / 2, j0 + k / 2];
+    // los cuatro lados: de qué esquina a cuál, hacia qué vecino, y si ese vecino es fino, por cada vértice del lado
+    for (const [a, b, vi, vj] of [[[i0, j0], [i0 + k, j0], ti, tj - 1], [[i0 + k, j0], [i0 + k, j0 + k], ti + 1, tj], [[i0 + k, j0 + k], [i0, j0 + k], ti, tj + 1], [[i0, j0 + k], [i0, j0], ti - 1, tj]] as [[number, number], [number, number], number, number][]) {
+      const pasos = esFino(vi, vj) ? k : 1;
+      for (let s = 0; s < pasos; s++) {
+        const p = (t: number): [number, number] => [a[0] + ((b[0] - a[0]) * t) / pasos, a[1] + ((b[1] - a[1]) * t) / pasos];
+        tri(c, p(s), p(s + 1));
+      }
+    }
+  }
+  return Uint32Array.from(r);
+}
+
 /** El suelo del campo (con el color del mapa de mundo), su agua y sus árboles: lo que pinta la batalla y, alrededor de un asentamiento, su
  * vista 3D (`ciudad3d/vista.ts`). `oscuro`: cuánto queda el color fuera del área jugable (1, igual); `material`: el de los árboles; `sinArbol`:
- * dónde no se pone ninguno (x, z del campo). Con `pintar` false, el suelo sale sin pintar, para pintarlo a trozos (`rehacerFilasDelSuelo`). */
-export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false, pintar = true): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
+ * dónde no se pone ninguno (x, z del campo). Con `pintar` false, el suelo sale sin pintar, para pintarlo a trozos (`rehacerFilasDelSuelo`). Con
+ * `bastoFuera`, el suelo fuera del área jugable va con menos triángulos (`indicesDelSuelo`). */
+export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false, pintar = true, bastoFuera = false): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
   const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
   const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), color = new THREE.Color();
   const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
   if (pintar) pintarSuelo(c, pos, col, oscuro, 0, n - 1);
-  const indices = new Uint32Array((n - 1) * (n - 1) * 6);
-  for (let j = 0, q = 0; j < n - 1; j++) {
-    for (let i = 0; i < n - 1; i++) {
-      const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
-      indices.set([a, d, b, b, d, e], q);
-      q += 6;
-    }
-  }
+  // fuera del área jugable (y de un margen), el suelo a trozos de 4 × 4 celdas: lo lejano no necesita tanto detalle
+  const margen = J / 2 + 16, indices = indicesDelSuelo(n, bastoFuera ? 4 : 1, (i, j) => Math.abs(-L / 2 + i * c.pasoAlturas) <= margen && Math.abs(-L / 2 + j * c.pasoAlturas) <= margen);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));

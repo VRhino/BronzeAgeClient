@@ -1,6 +1,6 @@
 // La selección de escuadras en la batalla (`src/batalla/seleccion.ts`) y las pestañas del HUD.
 import { expect, test, vi } from 'vitest';
-import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, LADOS_DEL_CODO, type Grupos } from '../src/batalla/seleccion';
+import { centroDe, delMismoTipo, enRecuadro, esDoble, ociosas, purgarGrupos, siguiente, todas, tramosDeRuta, bandaConFlecha, antesDeLaHuella, LADOS_DEL_CODO, antesDeX, juntarGrupo, marcasDeGrupos, mismaSeleccion, enMarchaDe, gruposAlSoltar, moverCarta, ordenDeCartas, type Grupos } from '../src/batalla/seleccion';
 import type { BloqueVisto } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
@@ -141,4 +141,61 @@ test('los codos de la ruta, redondeados: girando 30°, 90° o 150°, el borde de
       expect(cubre(v, codo.x + Math.cos(a) * r * 0.9, codo.y + Math.sin(a) * r * 0.9)).toBe(true);
     }
   }
+});
+
+test('el orden de las cartas: lo nuevo al final y lo que ya no está, fuera', () => {
+  expect(ordenDeCartas(['b', 'a', 'x'], ['a', 'b', 'c'])).toEqual(['b', 'a', 'c']);
+  expect(ordenDeCartas([], ['a', 'b'])).toEqual(['a', 'b']);
+});
+
+test('guardar un grupo junta sus cartas donde está la primera, y no toca si no hay ninguna', () => {
+  expect(juntarGrupo(['a', 'b', 'c', 'd', 'e'], ['e', 'b', 'd'])).toEqual(['a', 'b', 'd', 'e', 'c']);
+  expect(juntarGrupo(['a', 'b'], ['z'])).toEqual(['a', 'b']);
+  expect(juntarGrupo(['a', 'b', 'c'], ['a', 'b'])).toEqual(['a', 'b', 'c']);
+});
+
+test('mover una carta: antes de otra o al final; sobre sí misma, nada', () => {
+  expect(moverCarta(['a', 'b', 'c'], 'c', 'a')).toEqual(['c', 'a', 'b']);
+  expect(moverCarta(['a', 'b', 'c'], 'a', null)).toEqual(['b', 'c', 'a']);
+  expect(moverCarta(['a', 'b', 'c'], 'b', 'b')).toEqual(['a', 'b', 'c']);
+});
+
+test('la suelta cae antes de la primera carta cuyo centro queda a la derecha del ratón', () => {
+  const cartas = [{ id: 'a', centro: 40 }, { id: 'b', centro: 120 }];
+  expect(antesDeX(cartas, 30)).toBe('a');
+  expect(antesDeX(cartas, 100)).toBe('b');
+  expect(antesDeX(cartas, 200)).toBeNull();
+});
+
+test('las marcas de grupo: sus números en cada carta y un corte donde cambia el tramo', () => {
+  const grupos: Grupos = new Map([[1, new Set(['a', 'b'])], [2, new Set(['c'])], [3, new Set(['b'])]]);
+  const m = marcasDeGrupos(['a', 'b', 'c', 'd', 'e'], grupos);
+  expect([...m].map(([id, x]) => `${id}:${x.grupos.join('+')}:${x.corte}`)).toEqual(['a:1:false', 'b:1+3:true', 'c:2:true', 'd::true', 'e::false']);
+});
+
+test('«a la carrera» vale solo para la selección en que se pulsó', () => {
+  expect(mismaSeleccion(['a', 'b'], new Set(['b', 'a']))).toBe(true);
+  expect(mismaSeleccion(['a', 'b'], new Set(['a']))).toBe(false);
+  expect(mismaSeleccion(['a'], new Set(['a', 'c']))).toBe(false);
+});
+
+test('van de camino las elegidas en marcha y las que acaban de recibir orden aunque sigan quietas: la C les cambia el paso ya', () => {
+  const bs = [b('a', { hace: 'marcha' }), b('q'), b('r'), b('x', { hace: 'carrera' })];
+  expect(enMarchaDe(bs, new Set(['a', 'q', 'r']), new Set()).map((x) => x.id)).toEqual(['a']);
+  expect(enMarchaDe(bs, new Set(['a', 'q', 'r']), new Set(['q', 'x'])).map((x) => x.id)).toEqual(['a', 'q']);
+});
+
+test('soltar una carta dentro del tramo de un grupo la une; sacarla de su tramo la saca; moverla dentro del tramo o junto a él la deja', () => {
+  const grupos: Grupos = new Map([[1, new Set(['a', 'b', 'c'])], [2, new Set(['z'])]]);
+  const ids = (g: Grupos, n: number) => [...(g.get(n) ?? [])].sort();
+  // x, fuera, soltada entre a y b: entra en el 1
+  expect(ids(gruposAlSoltar(['a', 'x', 'b', 'c', 'y', 'z'], grupos, 'x'), 1)).toEqual(['a', 'b', 'c', 'x']);
+  // x junto al tramo, pero solo a un lado: no entra
+  expect(ids(gruposAlSoltar(['a', 'b', 'c', 'x', 'y', 'z'], grupos, 'x'), 1)).toEqual(['a', 'b', 'c']);
+  // a, del 1, llevada al final del tramo: sigue
+  expect(ids(gruposAlSoltar(['b', 'c', 'a', 'x', 'y', 'z'], grupos, 'a'), 1)).toEqual(['a', 'b', 'c']);
+  // a, sacada lejos de su tramo: sale
+  expect(ids(gruposAlSoltar(['b', 'c', 'x', 'y', 'a', 'z'], grupos, 'a'), 1)).toEqual(['b', 'c']);
+  // z, sola en su grupo: el grupo sigue aunque la muevas
+  expect(ids(gruposAlSoltar(['z', 'a', 'b', 'c', 'x', 'y'], grupos, 'z'), 2)).toEqual(['z']);
 });

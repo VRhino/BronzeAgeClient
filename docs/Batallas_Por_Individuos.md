@@ -119,6 +119,9 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
   herida de la escuadra (uno por cada `vida`, como antes); **quiénes, los más heridos** (su sitio lo ocupa el último, como en la fase 1). Con la
   vida de cada uno a secas, cada hombre de la primera fila recibía de uno solo y caían todos a la vez a la media hora de pelea, y ninguno antes.
   El tiro (por escuadra hasta la fase 3) cae en hombres al azar con semilla; los suministros curan primero a los más heridos.
+- **Afianzada** (brace, `docs/Analisis_Batallas_Bandidos.md` §3.4): cada hombre pega hasta a 3 enemigos distintos (`blancosDe`, los más cercanos
+  primero) a ±30° de su rumbo, con el daño entero a cada uno; los de la 2.ª fila, con el alcance más la separación entre filas. Todos los
+  que alcanzan cuentan para trabar la escuadra. Las demás escuadras siguen con un solo blanco por hombre (`blancoDe`).
 - **Enemigos que se taponan**: tras andar, ningún hombre queda a menos de los dos radios de un enemigo (se aparta él, y fuera de los sólidos).
 - **Cerrar la línea**: en una escuadra trabada que no se va (sin orden de mover), los de la primera fila van hacia el enemigo más cercano hasta
   tenerlo a medio alcance, como mucho 4 m desde su sitio (también el que ya pega: si volviera a su sitio, saldría del alcance y volvería, un paso

@@ -3,6 +3,29 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.13] — 2026-12-20 · La batalla, más ligera
+
+Novedades:
+- El terreno lejano, fuera de la zona de batalla, se dibuja con menos detalle: la mitad de trabajo para la tarjeta gráfica, sin que se note.
+- En el panel de teclas (⌨) puedes elegir la calidad de la imagen: Alta, Media o Baja. Si la batalla va a tirones en tu equipo, la Media o la Baja la aligeran.
+
+Cliente de batalla: el F10 enseña los ms de CPU de cada parte (`medir` en `rendimiento.ts`: render, pintarBloques, minimapa, huecos, mensaje con JSON.parse, hud). Suelo basto fuera del área jugable y 16 m de margen (`indicesDelSuelo` en `vistaCampo.ts`: abanicos de 4 × 4 celdas cosidos a lo fino, sin rendijas): de 2,57 a 1,00 millones de triángulos por fotograma en la mesa `muchas` y de 4,05 a 2,01 en el saqueo de pueblo. Medido en un Chrome con ventana y la GPU del PC (RTX 4080 SUPER) sin límite de fps: 1,8 ms por fotograma quieto, 2,7–3,3 ms en combate (15 contra 15); ahí la GPU no limita, así que los fps no cambian: la ganancia es para gráficas flojas. Calidad (`CALIDADES` en `vistaCampo.ts`, guardada en `bronzeage.calidad`): Alta, como hasta ahora (hasta 2 píxeles por píxel, con suavizado); Media, hasta 1,25 (en pantalla de doble densidad, 2,6 veces menos píxeles); Baja, 1 y sin suavizado (4 veces menos, el suavizado en la próxima batalla). En la RTX 4080 a doble densidad las tres dan lo mismo (≈600 fps, 1,65 ms): no la limitan los píxeles. Soldados (`pintarBloques`): el que está igual que en el fotograma anterior no se recoloca ni se pone en postura, y `ponerPostura` gira el arma de una vez (y no la de rodillas apagada): en combate, de 1,10 a 0,95 ms por fotograma y de 2,0 a 1,1 s de `setFromEuler` en 20 s. Los aros, abanicos y bandas del suelo, de una pasada (`forceSinglePass` en `SOBRE_EL_SUELO`, la ruta y los gizmos): three.js pinta lo transparente de dos caras en dos pasadas y rehacía su programa en cada una, en cada fotograma; quieto, de 1,73 a 1,53 ms por fotograma y de 75 a 67 llamadas de dibujo (en combate, de 91 a 78).
+
+## [0.271.12] — 2026-12-20 · Mando de batalla: grupos, carros y lanzas afianzadas
+
+Novedades:
+- Al guardar un grupo con Mayús y un número, sus cartas se juntan en la barra con su número; y puedes arrastrar cualquier carta de tropa por la barra para ordenarlas a tu gusto: si la sueltas dentro de un grupo, se une a él, y si la sacas de su grupo, sale. Los carros van siempre aparte, a la derecha.
+- En las batallas de caravana, los carros que controlas salen en la barra de tropas y se eligen con el recuadro junto a tus tropas: el clic derecho los lleva adonde mandes.
+- Con aliados en tu bando, los carros se manejan por turnos: mientras uno tiene un carro elegido solo él lo manda, y los demás ven en su carta quién lo tiene; en cuanto lo suelta, lo puede coger otro.
+- «A la carrera» (la C o el botón ») solo hace correr a las tropas que tienes elegidas, también si la pulsas justo después de darles la orden.
+- Las tropas de lanza pueden afianzarse (tecla B) paradas en línea: pegan más fuerte, a varios enemigos a la vez, también desde la segunda fila, y frenan la carga de la caballería que les llega de frente.
+- Las lanzas hacen más daño a los jinetes, y la caballería a los arqueros y honderos.
+- Ya no se puede atravesar al enemigo: una tropa bien puesta tapa una puerta o un camino.
+- La zona para colocar tus tropas antes de dar «Listo» es mucho más grande.
+- Mandar mover a tus tropas ya no deja el juego parado un momento, aunque lleves muchas.
+
+Servidor de batallas: orden propia por bloque en `ordenar` (la de atacar se compartía y la C cambiaba la de todas); `chocaConEnemigo` en `andar` (el que huye no se para); `REGLAS.despliegue` 200 × 100; brace (`afianzar`, `REGLAS.brace`, `blancosDe` en `pelea.ts`, `TROPAS_DE_LANZA`) y `REGLAS.bonos` en `danoDeUno`. Cliente: orden de cartas (`ordenDeCartas`, `juntarGrupo`, `moverCarta` en `seleccion.ts`), carta de carro (`htmlCartaCarro`), `carrosElegidos`, «corre la próxima» atado a la selección (`mismaSeleccion`), tecla B y botón ⛨. Carros por turnos: acción `carros` (los que tiene elegidos el jugador) con `elegirCarros`, `Carro.tiene` / `CarroVisto.tiene`, rechazo `carro_ocupado` en `moverCarro`, se sueltan al desconectarse; Ctrl+A elige también tus carros; la C cuenta como en marcha las que acaban de recibir orden (`enMarchaDe` con `recien`); las cartas de carro, tan altas como las de tropa. El punto del suelo bajo el ratón (`rayoAlSuelo`, por las alturas del campo) en vez del rayo contra la malla del suelo: 85 ms por rayo, dos por clic derecho y uno por cada movimiento del trazo; ahora menos de 2 ms. Mesa `muchas` (15 por bando). Barra: los carros fijos a la derecha (no se arrastran), la carta arrastrada sigue al ratón sujeta a la barra, y al soltarla `gruposAlSoltar` la une al grupo en cuyo tramo cae o la saca del que deja. Mesa: `brace` (lanzas contra caballería) y `caravana-dos` (un aliado en otra pestaña con `?como=aliado`). `batallaIaFin` «grande-15x15» sin tropas de tiro (Víctor, 2026-12-20: los tiradores sin munición se persiguen y la batalla acaba por tiempo).
+
 ## [0.271.11] — 2026-12-20 · El terreno del mundo alrededor de tus plazas
 
 Novedades:

@@ -39,7 +39,7 @@ const arco = (c: P, r: number, desde: number, hasta: number, n = 4): P[] => Arra
 export class Gizmos {
   readonly grupo = new THREE.Group();
   private readonly suelo: { noSePisa: Rejilla; solidos: Solidos };
-  private readonly celdas = encima(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: SOLIDO, depthTest: false, depthWrite: false, transparent: true, opacity: 0.18, side: THREE.DoubleSide })));
+  private readonly celdas = encima(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: SOLIDO, depthTest: false, depthWrite: false, transparent: true, opacity: 0.18, side: THREE.DoubleSide, forceSinglePass: true })));
   private readonly escuadras = encima(new THREE.LineSegments(new THREE.BufferGeometry(), materialDeRayas()));
   private readonly etiquetas = new Map<string, { sprite: THREE.Sprite; texto: string }>();
   private mirado: P | null = null;

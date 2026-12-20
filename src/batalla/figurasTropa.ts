@@ -120,12 +120,13 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
         continue;
       }
       o.position.copy(MANO);
-      o.rotation.set(0, 0, 0, 'XYZ');
-      // la lanza de pie, luchando, se baja al frente; las herramientas, un golpe de arriba abajo
-      o.rotation.x = tropaId === 'milicia_lanceros' ? a.reposo + (golpe > 0 ? 0.9 + a.golpe * golpe : 0) : a.reposo + a.golpe * golpe;
+      // la lanza de pie, luchando, se baja al frente; las herramientas, un golpe de arriba abajo (de una vez: cada cambio de giro rehace el cuaternión)
+      o.rotation.set(tropaId === 'milicia_lanceros' ? a.reposo + (golpe > 0 ? 0.9 + a.golpe * golpe : 0) : a.reposo + a.golpe * golpe, 0, 0, 'XYZ');
       o.updateMatrix();
     } else if (o.name === 'armaRodilla') {
       o.visible = rodilla;
+      // apagada, no se mueve
+      if (!rodilla) continue;
       o.rotation.x = 1.35 + 0.15 * golpe;
       o.updateMatrix();
     }
