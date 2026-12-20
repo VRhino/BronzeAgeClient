@@ -1012,6 +1012,9 @@ function chocaConEnemigo(batalla: Batalla, b: Bloque, sig: P): boolean {
   return false;
 }
 
+/** La caballería lanzada a la carga: corrió lo que pide una carga en su ventana (`REGLAS.carga`). */
+const lanzada = (b: Bloque) => deCaballeria(b.tropa) && (b.carrera ?? []).reduce((s, x) => s + x, 0) >= REGLAS.carga.metros;
+
 /** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt` (con su `freno`), girando a su ritmo; devuelve si ya
  * llegó o si no hay camino (se para ante lo que no se pisa: su centro no entra). Corriendo, apunta lo corrido. */
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false): boolean {
@@ -1029,7 +1032,9 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
     return false;
   }
   // shortcut: ante el enemigo que le tapa el camino se queda parado (y pelea); con un rodeo por A* que lo cuente como sólido si se ve que se atasca. El que huye no se para: si no, queda encajado entre dos y ninguno se mueve
-  if (b.estado !== 'desbandada' && chocaConEnemigo(batalla, b, siguiente)) return false;
+  // la caballería lanzada a la carga tampoco: sigue hasta que sus jinetes llegan a los hombres y le cuenta la carga (si no, se paraba en seco
+  // contra el rectángulo del que se le cruzaba y perdía el impulso; Víctor, 2026-12-20)
+  if (b.estado !== 'desbandada' && !lanzada(b) && chocaConEnemigo(batalla, b, siguiente)) return false;
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   [b.x, b.y] = [siguiente.x, siguiente.y];
   return meta === destino && paso >= d;
@@ -1097,6 +1102,9 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   });
   // el que huye no espera a nadie
   b.rezago = huye ? 0 : rezago;
+  // y su ancla (la bandera, el rectángulo que persiguen los que le atacan) va con sus hombres: si no, se quedaba atrás y la caballería que le
+  // cargaba se paraba contra ella sin llegar a los hombres (Víctor, 2026-12-20)
+  if (huye && hs.length) [b.x, b.y] = [hs.reduce((t, h) => t + h.x, 0) / hs.length, hs.reduce((t, h) => t + h.y, 0) / hs.length];
   const olvido = Math.exp(-dt / REGLAS.carga.ventana), c = b.corrido?.length === hs.length ? b.corrido : (b.corrido = hs.map(() => 0));
   hs.forEach((h, i) => (c[i] = c[i]! * olvido + Math.hypot(h.x - desde[i]!.x, h.y - desde[i]!.y)));
 }

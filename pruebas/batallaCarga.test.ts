@@ -3,7 +3,7 @@
 // escuadra que se mete en el enemigo apartando a los que pilla y se reparte a pegar; las lanzas afianzadas la paran en seco.
 import { describe, expect, test } from 'vitest';
 import { taponar, vecinosDe } from '../servidor-batalla/pelea';
-import { columnasPara, fondo, frente, paso, PENETRA, ponerModo, recargar, REGLAS, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { columnasPara, fondo, frente, paso, PENETRA, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { sitiosDe } from '../src/batalla/soldados';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
@@ -133,4 +133,34 @@ test('los arrollados salen despedidos (Víctor, 0.271.38: «no se ve que los emp
   for (let j = 0; j < 1.25 / REGLAS.paso; j++) paso(bt);
   expect(lejos(1)).toBeGreaterThanOrEqual(8);
   expect(d.hombres!.some((h) => (h.aturdido ?? 0) > bt.t)).toBe(true);
+});
+
+describe('los fallos de la carga que vio Víctor (0.271.39)', () => {
+  const en = (b: Bloque, y: number) => Object.assign(b, { y });
+
+  test('la escuadra que huye lleva su bandera con sus hombres, y la carga la alcanza y le cuenta', () => {
+    const c = bloque('c', 'atacante', TESALIA, -40, 0, { atacar: 'd', correr: true }, 20), d = bloque('d', 'defensor', ESPADA, 0, 0, { quieto: true }, 30);
+    Object.assign(d, { estado: 'desbandada', moral: 10 });
+    const bt = campo(c, d);
+    let cargo = false, lejosDeSusHombres = 0;
+    for (let k = 0; k < 60 / REGLAS.paso && !cargo; k++) {
+      paso(bt);
+      const mx = d.hombres!.reduce((s, h) => s + h.x, 0) / d.hombres!.length, my = d.hombres!.reduce((s, h) => s + h.y, 0) / d.hombres!.length;
+      cargo = c.carga! > 0;
+      // hasta la carga (en el paso del choque, el atropello los despide después de mover la bandera)
+      if (!cargo) lejosDeSusHombres = Math.max(lejosDeSusHombres, Math.hypot(d.x - mx, d.y - my));
+    }
+    expect(lejosDeSusHombres).toBeLessThan(0.5);
+    expect(cargo).toBe(true);
+  });
+
+  test('la que se cruza en medio de una carga se lleva el atropello: no se para en seco sin cargar', () => {
+    const c = bloque('c', 'atacante', TESALIA, -80, 0, { atacar: 'd', correr: true }, 20), d = bloque('d', 'defensor', ESPADA, 40, Math.PI, { quieto: true }, 30);
+    const i = en(bloque('i', 'defensor', ESPADA, -20, -Math.PI / 2, { mover: { x: -20, y: -40 }, correr: true }, 30), 25);
+    const bt = campo(c, d, i);
+    for (let k = 0; k < 30 / REGLAS.paso && !(c.carga! > 0); k++) paso(bt);
+    expect(c.carga).toBeGreaterThan(0);
+    expect(trabados(bt, c).map((x) => x.id)).toContain('i');
+    expect(c.penetra! + (c.arrolla ? 1 : 0)).toBeGreaterThan(0);
+  });
 });

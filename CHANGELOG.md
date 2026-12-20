@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.39] — 2026-12-20 · La carga no se frena antes de tiempo
+
+Novedades:
+- La caballería que carga contra una tropa que huye ya no se frena antes de alcanzarla: llega hasta sus hombres y los arrolla.
+- La bandera de una tropa que huye va con sus hombres, en vez de quedarse atrás sola.
+- Si a mitad de una carga se cruza otra tropa enemiga, la caballería la arrolla con todo el impulso en vez de pararse en seco.
+
+Causas: (1 y 2) en el servidor de batallas, los hombres de una escuadra en desbandada corren solos hacia el borde, pero su ancla (la bandera, y el rectángulo con el que choca quien la ataca) iba más despacio y se quedaba atrás; la caballería que la perseguía chocaba contra ese rectángulo, se frenaba a media velocidad y nunca llegaba a los hombres, y sin llegar no le contaba la carga. Ahora el ancla de la que huye va al centro de sus hombres (`moverSusHombres`, `reglas.ts`). (3) `mover` paraba en seco a cualquier escuadra cuyo siguiente paso chocaba con el rectángulo de un enemigo, y la que se cruzaba no era su objetivo: se quedaba a 5 m de los hombres, sin carga ni atropello. Ahora la caballería lanzada (la que lleva corridos los metros de una carga, `lanzada`) no se para ahí: sigue hasta tocar a los hombres y le cuenta la carga completa (impacto, penetración, despedidos). Contra lanzas afianzadas o muro de escudos sigue rebotando como antes. Pruebas en `pruebas/batallaCarga.test.ts`.
+
 ## [0.271.38] — 2026-12-20 · Se ve el atropello
 
 Novedades:
