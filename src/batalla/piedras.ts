@@ -17,14 +17,11 @@ const JABALINA = mergeGeometries([new THREE.BoxGeometry(0.08, 0.08, 1.8), new TH
 /** La flecha en vuelo: 0,9 m de astil fino a lo largo de z, punta y las plumas en cruz detrás (más gruesa que una de verdad, para verla). */
 const FLECHA = mergeGeometries([new THREE.BoxGeometry(0.06, 0.06, 0.9), new THREE.ConeGeometry(0.08, 0.15, 4).rotateX(Math.PI / 2).translate(0, 0, 0.52),
   new THREE.BoxGeometry(0.24, 0.015, 0.2).translate(0, 0, -0.35), new THREE.BoxGeometry(0.015, 0.24, 0.2).translate(0, 0, -0.35)]);
-/** La estela de la flecha (Víctor, 2026-12-20; solo de las flechas): una raya clara detrás, tan larga como lo volado hasta `ESTELA_M` m,
- * que se desvanece hacia atrás (su color lleva la transparencia: opaca junto a la flecha, nada en la cola). */
-const ESTELA_M = 5;
-const ESTELA = (() => {
-  const g = new THREE.BoxGeometry(0.03, 0.03, 1).translate(0, 0, -0.5), z = g.attributes.position!;
-  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: z.count }, (_, i) => [1, 1, 1, z.getZ(i) > -0.5 ? 0.5 : 0]).flat(), 4));
-  return g;
-})();
+/** La estela de la flecha (Víctor, 2026-12-20; solo de las flechas): el camino que acaba de recorrer, siguiendo su arco, en `TRAMOS` trozos
+ * rectos de blanco brillante (suman luz) que se apagan hacia atrás; cubre el último `ESTELA_K` del vuelo. */
+const TRAMOS = 8;
+const ESTELA_K = 0.3;
+const ESTELA = new THREE.BoxGeometry(0.05, 0.05, 1);
 /** Lo que dura el polvo (s) y su tamaño máximo (m). */
 const POLVO_S = 0.7;
 const POLVO_M = 1.4;
@@ -57,6 +54,9 @@ export class Piedras {
   private s = new THREE.Vector3();
   private p = new THREE.Vector3();
   private rumbo = new THREE.Vector3();
+  private a = new THREE.Vector3();
+  private b = new THREE.Vector3();
+  private color = new THREE.Color();
 
   constructor() {
     this.piedras = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.12, 0), new THREE.MeshLambertMaterial({ color: 0x8a8478 }), MAX_PIEDRAS);
@@ -64,7 +64,9 @@ export class Piedras {
       jabalina: new THREE.InstancedMesh(JABALINA, new THREE.MeshLambertMaterial({ color: 0x6a4a2a }), MAX_PIEDRAS),
       flecha: new THREE.InstancedMesh(FLECHA, new THREE.MeshLambertMaterial({ color: 0xd8c8a0 }), MAX_PIEDRAS),
     };
-    this.estelas = new THREE.InstancedMesh(ESTELA, new THREE.MeshBasicMaterial({ color: 0xf4ecd8, vertexColors: true, transparent: true, depthWrite: false }), MAX_PIEDRAS);
+    this.estelas = new THREE.InstancedMesh(ESTELA, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_PIEDRAS * TRAMOS);
+    // el brillo de cada tramo (por instancia): con la mezcla que suma luz, más oscuro es más tenue
+    this.estelas.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PIEDRAS * TRAMOS * 3), 3);
     this.polvo = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial({ color: 0xb8a582, transparent: true, opacity: 0.55, depthWrite: false }), MAX_POLVO);
     for (const im of [this.piedras, this.dePunta.jabalina, this.dePunta.flecha, this.polvo, this.estelas]) {
       im.count = 0;
@@ -88,6 +90,28 @@ export class Piedras {
     v.arco = tiro.forma === 'alto' ? ARCO_ALTURA_ALTO : proyectil === 'jabalina' ? ARCO_JABALINA : ARCO;
     // la flecha que falla no levanta polvo (Víctor, 2026-12-20)
     v.polvo = polvo && proyectil !== 'flecha';
+  }
+
+  /** El punto del arco de `v` a la fracción `k` del vuelo, en `fuera`. */
+  private punto(v: Vuelo, k: number, largo: number, fuera: THREE.Vector3): THREE.Vector3 {
+    fuera.lerpVectors(v.desde, v.hasta, k).y += v.arco * largo * 4 * k * (1 - k);
+    return fuera;
+  }
+
+  /** Los tramos de la estela de la flecha `v` (en `k` de su vuelo) desde la instancia `ne`; devuelve la siguiente libre. */
+  private estela(v: Vuelo, k: number, largo: number, ne: number): number {
+    const desde = Math.max(0, k - ESTELA_K), paso = (k - desde) / TRAMOS;
+    if (paso <= 0) return ne;
+    for (let i = 0; i < TRAMOS; i++) {
+      // de delante (i = 0, junto a la flecha) hacia atrás
+      const a = this.punto(v, k - i * paso, largo, this.a), b = this.punto(v, k - (i + 1) * paso, largo, this.b);
+      this.rumbo.subVectors(a, b);
+      const l = this.rumbo.length();
+      this.q.setFromUnitVectors(ADELANTE, this.rumbo.divideScalar(l || 1));
+      this.estelas.setMatrixAt(ne, this.m.compose(this.p.addVectors(a, b).multiplyScalar(0.5), this.q, this.s.set(1, 1, l)));
+      this.estelas.setColorAt(ne++, this.color.setScalar(0.9 * (1 - i / TRAMOS)));
+    }
+    return ne;
   }
 
   /** Avanza `dt` segundos: las que fallan, al llegar, dejan su polvo. */
@@ -126,11 +150,11 @@ export class Piedras {
       this.rumbo.subVectors(v.hasta, v.desde).y += v.arco * largo * 4 * (1 - 2 * k);
       this.q.setFromUnitVectors(ADELANTE, this.rumbo.normalize());
       this.dePunta[v.proyectil].setMatrixAt(n[v.proyectil]++, this.m.compose(this.p, this.q, this.s));
-      // la estela, detrás de la flecha y con su mismo giro: tan larga como lo volado, hasta `ESTELA_M`
-      if (v.proyectil === 'flecha' && v.t > 0) this.estelas.setMatrixAt(ne++, this.m.compose(this.p, this.q, this.s.set(1, 1, Math.min(ESTELA_M, k * largo))));
+      if (v.proyectil === 'flecha' && v.t > 0) ne = this.estela(v, k, largo, ne);
     }
     this.estelas.count = ne;
     this.estelas.instanceMatrix.needsUpdate = true;
+    this.estelas.instanceColor!.needsUpdate = true;
     this.piedras.count = np;
     this.piedras.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < PUNTAS.length; i++) {

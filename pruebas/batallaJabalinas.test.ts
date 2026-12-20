@@ -54,7 +54,7 @@ test('la estela, solo de las flechas; y la flecha que falla no levanta polvo (la
     p.actualizar(0.6);
     return { estela, polvo: polvo!.count };
   };
-  expect(tras('arqueros')).toEqual({ estela: 1, polvo: 0 });
+  expect(tras('arqueros')).toEqual({ estela: 8, polvo: 0 });
   expect(tras('honderos')).toEqual({ estela: 0, polvo: 1 });
   expect(tras('escaramuzadores_jabalina')).toEqual({ estela: 0, polvo: 1 });
 });
@@ -69,4 +69,24 @@ test('los vuelos se reutilizan: lanzar y avanzar no crean objetos nuevos, y llen
   expect(reserva.every((v) => antes.has(v))).toBe(true);
   p.actualizar(5);
   expect((p.grupo.children as THREE.InstancedMesh[]).slice(0, 3).map((m) => m.count)).toEqual([0, 0, 0]);
+});
+
+test('la estela de la flecha sigue su arco por detrás de ella y se apaga hacia la cola', () => {
+  const p = new Piedras(), [, , flechas, , estelas] = p.grupo.children as THREE.InstancedMesh[], m = new THREE.Matrix4(), c = new THREE.Color();
+  // por alto, de z 0 a 20 a 2 m de alto: y = 2 + 0,45 · 20 · 4 · k (1 − k), con k = z / 20
+  p.lanzar(new THREE.Vector3(0, 2, 0), new THREE.Vector3(0, 2, 20), 1, tiroDe('arqueros'), false);
+  p.actualizar(0.6);
+  flechas!.getMatrixAt(0, m);
+  const flecha = new THREE.Vector3().setFromMatrixPosition(m), zs: number[] = [], brillos: number[] = [];
+  for (let i = 0; i < estelas!.count; i++) {
+    estelas!.getMatrixAt(i, m);
+    const q = new THREE.Vector3().setFromMatrixPosition(m), k = q.z / 20;
+    expect(q.y).toBeCloseTo(2 + 36 * k * (1 - k), 1);
+    zs.push(q.z);
+    estelas!.getColorAt(i, c);
+    brillos.push(c.r);
+  }
+  expect(zs.every((z, i) => z < flecha.z && (i === 0 || z < zs[i - 1]!))).toBe(true);
+  expect(brillos.every((b, i) => i === 0 || b < brillos[i - 1]!)).toBe(true);
+  expect(flecha.z - zs.at(-1)!).toBeGreaterThan(4);
 });

@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.24] — 2026-12-20 · La estela de las flechas sigue su arco
+
+Novedades:
+- La estela de las flechas ahora dibuja el camino que acaba de recorrer cada flecha, curvada como su vuelo, y es de un blanco brillante que se apaga hacia la cola: una andanada deja sus arcos en el aire.
+
+Cliente de batalla (`piedras.ts`): la estela ya no es una raya recta detrás de la flecha sino `TRAMOS` = 8 trozos rectos sobre la parábola del vuelo, del punto de la flecha hacia atrás hasta el último `ESTELA_K` = 30 % del vuelo; blanco con mezcla aditiva (suma luz) y el brillo de cada tramo por instancia (`instanceColor`, de 0,9 junto a la flecha a casi nada en la cola). Sigue por instancias (8 por flecha, capacidad fija) y sin crear objetos por flecha ni por fotograma.
+
 ## [0.271.23] — 2026-12-20 · Estela de las flechas
 
 Novedades:
