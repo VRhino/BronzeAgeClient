@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.60] — 2026-12-20 · Peltastas, ificrates y agrianos con su figura
+
+Novedades:
+- Los peltastas llevan su gorro tracio de piel y la pelta, el escudo en media luna de mimbre.
+- Los peltastas de Ifícrates, casco cónico de bronce, coraza de lino y pelta de bronce.
+- Los agrianos, una piel a los hombros y una cinta en la cabeza, sin escudo.
+- Los tres llevan el haz de jabalinas a la espalda, que se va vaciando según lanzan, como los escaramuzadores.
+
+Cliente: `peltastas`, `peltastas_ificrates` y `agrianos` en `PIEZAS` y `ARMA`, `G.pelta`, `G.gorroTracio`, `MAT.lino` (`figurasTropa.ts`). Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.59] — 2026-12-20 · Mesa de jabalinas con rivales de varios niveles
 
 Novedades:

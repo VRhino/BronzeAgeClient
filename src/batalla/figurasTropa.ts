@@ -17,7 +17,7 @@ function tramo(x: number, y0: number, z0: number, y1: number, z1: number, g: num
 }
 
 const lambert = (color: number) => new THREE.MeshLambertMaterial({ color });
-const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35), cobre: lambert(0xe0905a), hueso: lambert(0xe6dcc2), buey: lambert(0xb08a5a), crin: lambert(0xa83228) };
+const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35), cobre: lambert(0xe0905a), hueso: lambert(0xe6dcc2), buey: lambert(0xb08a5a), crin: lambert(0xa83228), lino: lambert(0xe8e0c8) };
 const TUNICAS = new Map<number, THREE.MeshLambertMaterial>();
 const tunica = (color: number) => {
   let m = TUNICAS.get(color);
@@ -112,6 +112,22 @@ const G = {
   jabalinaAsta: caja(0.005, 0.136, 0.005, 0, 0.048, 0),
   jabalinaPunta: new THREE.ConeGeometry(0.0055, 0.018, 5).translate(0, 0.125, 0),
   hazJabalinas: [-0.25, 0, 0.25].map((g) => caja(0.004, 0.13, 0.004, 0, 0, 0).rotateZ(0.5 + g * 0.3).translate(-0.004 + g * 0.02, 0.075, -0.028)),
+  // la pelta de los peltastas: el escudo ligero en media luna, los cuernos arriba (un círculo con un bocado de otro), en el brazo izquierdo
+  pelta: (() => {
+    const R = 0.028, r = 0.017, c = 0.021, y = (R * R - r * r + c * c) / (2 * c), x = Math.sqrt(R * R - y * y), a = Math.atan2(y, x), b = Math.atan2(y - c, x);
+    const s = new THREE.Shape(), n = 16;
+    for (let i = 0; i <= n; i++) {
+      const t = a - (i / n) * (Math.PI + 2 * a);
+      s[i ? 'lineTo' : 'moveTo'](R * Math.cos(t), R * Math.sin(t));
+    }
+    for (let i = 0; i <= n; i++) {
+      const t = Math.PI - b + (i / n) * (Math.PI + 2 * b);
+      s.lineTo(r * Math.cos(t), c + r * Math.sin(t));
+    }
+    return new THREE.ExtrudeGeometry(s, { depth: 0.005, bevelEnabled: false }).translate(-0.03, 0.05, 0.026);
+  })(),
+  // el gorro tracio de piel de zorro, alto y con la punta vencida hacia delante
+  gorroTracio: new THREE.ConeGeometry(0.021, 0.042, 8).rotateX(0.45).translate(0, 0.148, 0.007),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
@@ -149,6 +165,12 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   hacheros_armados: () => [[G.casquete, MAT.bronce, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.labrysMango, MAT.madera, 'arma'], [G.labrysHojas, MAT.bronce, 'arma']],
   // los escaramuzadores con jabalina: el haz de jabalinas a la espalda (cada una aparte, `haz`: se van gastando) y una en la mano; sin escudo ni armadura
   escaramuzadores_jabalina: () => [...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
+  // los peltastas tracios (Víctor, 2026-12-20): la pelta de mimbre, el gorro de piel de zorro y las jabalinas, en la mano y en el haz
+  peltastas: () => [[G.pelta, MAT.mimbre, 'cuerpo'], [G.gorroTracio, MAT.pelaje, 'cuerpo'], ...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
+  // los peltastas de Ifícrates: la pelta de bronce, el casco cónico (pilos) y la coraza de lino
+  peltastas_ificrates: () => [[G.pelta, MAT.bronce, 'cuerpo'], [G.cascoConico, MAT.bronce, 'cuerpo'], [G.coraza, MAT.lino, 'cuerpo'], ...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
+  // los agrianos, montañeses peonios: la piel a los hombros y la cinta, sin escudo ni armadura, y las jabalinas
+  agrianos: () => [[G.piel, MAT.pelaje, 'cuerpo'], [G.cinta, MAT.cuero, 'cuerpo'], ...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
   // los arqueros de arco compuesto: el arco en M de dos colores (brazos oscuros, puntas claras), el casco de bronce y el coselete de cuero
   arqueros_compuesto: () => [[G.arcoRecurvo, MAT.cuero, 'cuerpo'], [G.arcoPuntas, MAT.hueso, 'cuerpo'], [G.arcoRecurvoCuerda, MAT.hueso, 'cuerpo'], [G.carcaj, MAT.cuero, 'cuerpo'], [G.plumas, MAT.hueso, 'cuerpo'], [G.casquete, MAT.bronce, 'cuerpo'], [G.coraza, MAT.cuero, 'cuerpo']],
   // los arqueros: el arco corto en la izquierda y el carcaj a la espalda; sin escudo ni armadura
@@ -201,6 +223,9 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   lanceros_pesados: { reposo: 0.15, golpe: 0.5 },
   hacheros_armados: { reposo: 0.1, golpe: 1.7 },
   escaramuzadores_jabalina: { reposo: 0.1, golpe: 1 },
+  peltastas: { reposo: 0.1, golpe: 1 },
+  peltastas_ificrates: { reposo: 0.1, golpe: 1 },
+  agrianos: { reposo: 0.1, golpe: 1 },
   honderos: { reposo: 0, golpe: 0 },
 };
 

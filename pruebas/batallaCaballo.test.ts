@@ -195,3 +195,14 @@ test('los montados cabecean adelante y atrás al galope (Víctor, 0.271.50), má
   expect(cabecea('carros_guerra')).toBe(false);
   expect(cabecea('espadachines_bronce')).toBe(false);
 });
+
+test('peltastas, ificrates y agrianos: su figura con el haz y la jabalina; las peltas con su pelta (Víctor, 0.271.60)', () => {
+  for (const id of ['peltastas', 'peltastas_ificrates', 'agrianos']) {
+    const g = figuraDeTropa(id, 0x3366cc)!;
+    expect(g.children.filter((o) => o.name === 'haz')).toHaveLength(3);
+    expect(g.children.filter((o) => o.name === 'arma')).toHaveLength(2);
+  }
+  expect(figuraDeTropa('peltastas', 0x3366cc)!.children).toHaveLength(9);
+  expect(figuraDeTropa('peltastas_ificrates', 0x3366cc)!.children).toHaveLength(10);
+  expect(figuraDeTropa('agrianos', 0x3366cc)!.children).toHaveLength(9);
+});
