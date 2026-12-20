@@ -139,6 +139,12 @@ test('los pródromos: a caballo, con el pétaso y una lanza más larga que la de
   expect(alto(g)).toBeGreaterThan(1.5 * alto(base));
 });
 
+test('la caballería asiria: el caballo acorazado, más tapado que el de los jinetes asirios, y el jinete con coraza y casco', () => {
+  const g = figuraDeTropa('caballeria_asiria', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
+  const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
+  expect(montas(g)).toHaveLength(montas(base).length + 3);
+});
+
 test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante, casco y coselete, sin arma en la mano', () => {
   const g = figuraDeTropa('arqueros_compuesto', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(7);

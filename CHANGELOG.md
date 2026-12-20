@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.42] — 2026-12-20 · La caballería asiria, con figura propia
+
+Novedades:
+- La caballería asiria tiene figura propia: el caballo cubierto con una barda de bronce de punta a punta y el jinete con coraza y casco cónico de hierro. Se distingue de los jinetes asirios, más ligeros, que llevan caballo negro con manta roja y casco de bronce.
+
+Cliente de batalla: `CABALLERIA.caballeria_asiria` (`figurasTropa.ts`, `GM.barda` y `GM.coraza`). La mesa `?tipo=figuras` la pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.41] — 2026-12-20 · Los pródromos, con figura propia
 
 Novedades:

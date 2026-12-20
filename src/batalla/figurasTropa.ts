@@ -281,6 +281,12 @@ const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE
     señas: () => [[GM.petaso, MAT.paja]],
     arma: () => [[GM.astaLarga, MAT.madera], [GM.puntaLarga, MAT.hierro]],
   },
+  // la caballería asiria (la pesada, no los jinetes): el caballo acorazado con la barda de bronce hasta las rodillas, y el jinete con coraza y
+  // casco cónico de hierro
+  caballeria_asiria: {
+    pelaje: lambert(0x4a3020),
+    señas: () => [[GM.barda, MAT.bronce], [GM.coraza, MAT.hierro], [GM.cascoConico, MAT.hierro]],
+  },
 };
 
 const GM = {
@@ -302,6 +308,9 @@ const GM = {
   gorroPicudo: new THREE.ConeGeometry(0.019, 0.056, 8).rotateX(0.35).translate(0, LOMO + 0.122, 0.006),
   // el gorito a la cadera izquierda, inclinado, con la punta del arco asomando por arriba
   gorito: caja(0.012, 0.05, 0.03, 0, 0, 0).rotateX(-0.5).translate(-0.04, LOMO + 0.005, -0.02),
+  // la barda: cubre el caballo de punta a punta y baja más que la gualdrapa; y la coraza, sobre el torso del jinete
+  barda: caja(0.5 * M + 0.02, 0.62 * M, LARGO_CABALLO_M * M + 0.01, 0, LOMO - 0.28 * M, 0),
+  coraza: caja(0.06, 0.04, 0.05, 0, LOMO + 0.04, 0),
   petaso: mergeGeometries([new THREE.CylinderGeometry(0.032, 0.032, 0.004, 12).translate(0, LOMO + 0.098, 0), new THREE.CylinderGeometry(0.014, 0.018, 0.014, 10).translate(0, LOMO + 0.105, 0)]),
   // la lanza larga: el doble de lo que sube la de las demás
   astaLarga: caja(0.006, 0.26, 0.006, 0, 0.07, 0),
