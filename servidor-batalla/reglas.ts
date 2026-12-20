@@ -417,12 +417,12 @@ const FORMACIONES = {
   dispersa: { columnas: (n: number) => n / 2, lateral: 2.0, filas: 2.0, velocidad: 1, bloqueo: 1, tiro: 0.5, cuerpo: 0.7, carga: 1 },
   // la compacta, la de la caballería (Víctor, 2026-12-20): un bloque apretado, sin nada especial; la carga, la normal
   compacta: { columnas: (n: number) => n / 3, lateral: 1.0, filas: 1.0, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
-  // el cuadro de la falange (Víctor, 2026-12-20): 4 filas de fondo y más lento; su brace, `REGLAS.braceCuadro`
-  cuadro: { columnas: (n: number) => n / 4, lateral: 1.0, filas: 1.0, velocidad: 0.8, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
+  // el cuadro de la falange (Víctor, 2026-12-20): 6 filas de fondo (0.271.67) y más lento; pegan las 4 primeras; su brace, `REGLAS.braceCuadro`
+  cuadro: { columnas: (n: number) => n / 6, lateral: 1.0, filas: 1.0, velocidad: 0.8, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
 };
 /** Las formaciones de la caballería y los carros (Víctor, 2026-12-20: la línea o el cuadro no tienen sentido en ellas): dispersa, compacta y cuña. */
 export const FORMACIONES_CABALLERIA = ['dispersa', 'compacta', 'cuna'];
-/** Las formaciones de los falangitas (Víctor, 2026-12-20): dispersa, línea (3 filas) y cuadro (4 filas), las dos últimas con su brace. Cómo se
+/** Las formaciones de los falangitas (Víctor, 2026-12-20): dispersa, línea (3 filas) y cuadro (6 filas), las dos últimas con su brace. Cómo se
  * colocan, en `src/batalla/formasDeTropa.ts`. */
 export const FORMACIONES_FALANGE = ['dispersa', 'linea', 'cuadro'];
 /** El brace de `b`: el mejorado del cuadro de la falange, o el de siempre. */

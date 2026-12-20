@@ -222,14 +222,18 @@ test('la sarisa de los falangitas: andando, derecha; formados, tendida en las do
     expect(arma.rotation.x).toBeGreaterThan(desde);
     expect(arma.rotation.x).toBeLessThan(hasta);
   }
-  // en cuadro, las 4 filas tendida, cada una más adelantada en la mano que la de delante; la 5.ª, alzada
-  const zs = [0, 1, 2, 3].map((fila) => {
+  // en cuadro, las 4 primeras filas tendida desde sus manos, cada una más larga que la de delante; la 5.ª y la 6.ª, alzada en abanico
+  const largos = [0, 1, 2, 3].map((fila) => {
     ponerPostura(g, 'falangitas', false, 0, null, undefined, null, fila, true);
     expect(arma.rotation.x).toBeGreaterThan(1.3);
-    return arma.position.z;
+    expect(arma.position.z).toBe(0.004);
+    return arma.scale.y;
   });
-  expect(zs).toEqual([...zs].sort((a, b) => a - b));
-  expect(new Set(zs).size).toBe(4);
-  ponerPostura(g, 'falangitas', false, 0, null, undefined, null, 4, true);
-  expect(arma.rotation.x).toBeLessThan(0.7);
+  expect(largos).toEqual([...largos].sort((a, b) => a - b));
+  expect(new Set(largos).size).toBe(4);
+  const alzadas = [4, 5].map((fila) => (ponerPostura(g, 'falangitas', false, 0, null, undefined, null, fila, true), arma.rotation.x));
+  expect(alzadas[0]).toBeLessThan(1.2);
+  expect(alzadas[1]).toBeLessThan(alzadas[0]!);
+  expect(alzadas[1]).toBeGreaterThan(0.5);
+  expect(arma.scale.y).toBe(1);
 });

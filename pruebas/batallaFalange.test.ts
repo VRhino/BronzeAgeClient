@@ -1,11 +1,11 @@
-// La falange (Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas) y cuadro (4 filas), y en línea y en cuadro se
+// La falange (Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas) y cuadro (6 filas, 0.271.67), y en línea y en cuadro se
 // afianzan (el brace). El del cuadro, mejorado (0.271.65): +25 % de daño, ×3 a la caballería que le carga de frente, y la infantería que le
 // carga de frente pierde su bonus; a cambio, el cuadro va a ×0,8 y recibe ×1,5 por flancos y espalda.
 import { expect, test } from 'vitest';
 import datos from './plaza/datos.json';
 import { ticketDe, YO } from './batalla/tickets';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
-import { danoCuerpoACuerpo, FORMACIONES_FALANGE, formar, paso, REGLAS, type Bloque } from '../servidor-batalla/reglas';
+import { combatientes, danoCuerpoACuerpo, FORMACIONES_FALANGE, formar, paso, REGLAS, type Bloque } from '../servidor-batalla/reglas';
 import type { Batalla } from '../servidor-batalla/reglas';
 
 const spawns = { atacante: { x: -150, y: 0 }, defensor: { x: 150, y: 0 }, eje: { x: -1, y: 0 }, radio: 30 };
@@ -23,7 +23,7 @@ test('solo dispersa, línea y cuadro', () => {
 test('en línea, 3 filas de fondo; en cuadro, 4; y en las dos se afianzan quietos', () => {
   const { b, f } = falange();
   b.bloques = [f];
-  for (const [formacion, filas] of [['linea', 3], ['cuadro', 4]] as const) {
+  for (const [formacion, filas] of [['linea', 3], ['cuadro', 6]] as const) {
     expect(formar(b, YO, f.id, formacion)).toBeNull();
     for (let k = 0; k < 80; k++) paso(b);
     expect(Math.ceil(f.soldados / f.columnas)).toBe(filas);
@@ -48,7 +48,9 @@ test('el cuadro afianzado: ×3 a la caballería que carga de frente, sin bonus l
   const contraCaballo = () => danoCuerpoACuerpo(f, caballo, 1) / danoCuerpoACuerpo(f, { ...caballo, carga: 0 }, 1);
   enCuadro('linea');
   expect(contraCaballo()).toBeCloseTo(REGLAS.brace.contraCarga, 5);
-  const recibeL = danoCuerpoACuerpo(flanco, f, 1);
+  // por hombre que pega (el cuadro es más hondo: por el flanco le tocan más)
+  const deFlanco = () => danoCuerpoACuerpo(flanco, f, 1) / combatientes(flanco, f);
+  const recibeL = deFlanco();
   enCuadro('cuadro');
   expect(contraCaballo()).toBeCloseTo(3, 5);
   const pega = danoCuerpoACuerpo(f, infanteria, 1);
@@ -56,10 +58,10 @@ test('el cuadro afianzado: ×3 a la caballería que carga de frente, sin bonus l
   // la infantería que carga de frente: lo mismo que sin cargar
   expect(danoCuerpoACuerpo(infanteria, f, 1)).toBeCloseTo(danoCuerpoACuerpo({ ...infanteria, carga: 0 }, f, 1), 9);
   // de flanco recibe ×1,5
-  expect(danoCuerpoACuerpo(flanco, f, 1) / recibeL).toBeCloseTo(REGLAS.cuadro.costado, 5);
+  expect(deFlanco() / recibeL).toBeCloseTo(REGLAS.cuadro.costado, 5);
 });
 
-test('en cuadro afianzado pegan las 4 filas, por encima de la primera (Víctor, 0.271.66); en línea, solo las 2 primeras', () => {
+test('en cuadro afianzado pegan las 4 primeras filas, por encima de la primera (Víctor, 0.271.66); en línea, solo las 2 primeras', () => {
   const pegan = (formacion: string) => {
     const { b, f } = falange(), g = b.bloques.find((x) => x.tropa.id === 'granjeros')!;
     b.bloques = [f, g];
@@ -79,4 +81,5 @@ test('en cuadro afianzado pegan las 4 filas, por encima de la primera (Víctor, 
   const linea = pegan('linea'), cuadro = pegan('cuadro');
   expect(linea.blancos).toBeLessThanOrEqual(2 * linea.columnas);
   expect(cuadro.blancos).toBeGreaterThan(2 * cuadro.columnas);
+  expect(cuadro.blancos).toBeLessThanOrEqual(4 * cuadro.columnas);
 });

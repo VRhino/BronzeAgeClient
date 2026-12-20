@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.67] — 2026-12-20 · El cuadro de seis filas
+
+Novedades:
+- El cuadro de la falange forma 6 filas de fondo. Las 4 primeras tienden la sarisa al frente y pegan; la 5.ª y la 6.ª la llevan alzada, cada una más derecha, y se ve el abanico de sarisas subiendo.
+- Cada falangita agarra su propia sarisa: en las filas de atrás es más larga, para que la punta pase por delante de la primera fila.
+
+Cliente: `ESCALON.largo` (la sarisa más larga por fila, desde la mano) y `alzaAtras` (`figurasTropa.ts`); el cuadro de los falangitas, `n / 6` (`formasDeTropa.ts`, `reglas.ts`). Pruebas en `pruebas/batallaCaballo.test.ts` y `pruebas/batallaFalange.test.ts`. docs §3.
+
 ## [0.271.66] — 2026-12-20 · Las cuatro filas del cuadro
 
 Novedades:

@@ -26,10 +26,10 @@ const FORMAS: Record<string, Record<string, FormaDeTropa>> = {
     reposo: { columnas: (n) => n / 3, lateral: 1.6, filas: 1.8, radio: 0.05 },
     linea: { columnas: (n) => n / 2, lateral: 1.05, filas: 1.05, radio: 0.03, tresbolillo: true, rodillas: true },
   },
-  // los falangitas (Víctor, 2026-12-20): en línea, 3 filas de fondo; en cuadro, 4; dispersa, la de siempre
+  // los falangitas (Víctor, 2026-12-20): en línea, 3 filas de fondo; en cuadro, 6 (0.271.67); dispersa, la de siempre
   falangitas: {
     linea: { columnas: (n) => n / 3, lateral: 1.05, filas: 1.05, radio: 0.03 },
-    cuadro: { columnas: (n) => n / 4, lateral: 1.0, filas: 1.0, radio: 0.03 },
+    cuadro: { columnas: (n) => n / 6, lateral: 1.0, filas: 1.0, radio: 0.03 },
     dispersa: { columnas: (n) => n / 2, lateral: 2.0, filas: 2.0, radio: 0.35 },
   },
   honderos: {
