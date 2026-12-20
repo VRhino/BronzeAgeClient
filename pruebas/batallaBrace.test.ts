@@ -1,9 +1,10 @@
-// Afianzarse (brace) y las bonificaciones de daño del cuerpo a cuerpo (Víctor, 2026-12-20): solo las tropas de lanza, paradas y en línea; +15 %, hasta 3
+// Afianzarse (brace) y las bonificaciones de daño del cuerpo a cuerpo (Víctor, 2026-12-20): un estado de las tropas de lanza, paradas en Línea o Muro
+// de escudos con todos en su sitio; +15 %, hasta 3
 // enemigos por hombre, la 2.ª fila pega por encima y solo hacia delante; la caballería que carga de frente contra ella pierde la carga y recibe el doble;
 // la lanza +50 % contra la caballería y la caballería +25 % contra las de tiro.
 import { describe, expect, test } from 'vitest';
 import { sitiosDe } from '../src/batalla/soldados';
-import { afianzar, danoCuerpoACuerpo, fondo, formar, frente, ordenar, paso, REGLAS, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { danoCuerpoACuerpo, fondo, formar, frente, ordenar, paso, REGLAS, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
 const LANCERO: Tropa = { id: 'milicia_lanceros', nombre: 'Milicia de lanceros', velocidad: 30, tier: 2, poderBase: 2, combate: { vida: 1e9, dano: { ...cero, perforante: 64 }, penetracion: cero, defensa: { ...cero, perforante: 10 }, alivio: cero, bloqueo: 20, cadencia: 1.5, alcance: 2 } };
@@ -23,49 +24,35 @@ const cara = (ta: Tropa, td: Tropa, ea: Partial<Bloque> = {}, ed: Partial<Bloque
   return [a, bloque('d', 'defensor', fondo(a) + 1, 0, Math.PI, td, ed)] as const;
 };
 
-describe('afianzar: quién puede y cuándo se pierde', () => {
-  test('solo de lanza, parada (sin cola) y en línea; con otra cosa se rechaza, y dejarlo siempre vale', () => {
-    const a = bloque('a', 'atacante', 0, 0, 0, LANCERO), bt = campo(a, bloque('e', 'atacante', 20, 0, 0, ESPADA), bloque('m', 'atacante', 40, 0, 0, LANCERO, { formacion: 'muro_escudos' }), bloque('o', 'atacante', 60, 0, 0, LANCERO, { orden: { mover: { x: 90, y: 0 } } }), bloque('c', 'atacante', 80, 0, 0, LANCERO, { cola: [{ mover: { x: 90, y: 0 } }] }));
-    expect(afianzar(bt, 'atacante', 'a', true)).toBeNull();
+describe('afianzada: un estado, no una orden (Víctor, 2026-12-20)', () => {
+  const tras = (bt: Batalla, n = 1) => {
+    for (let k = 0; k < n; k++) paso(bt);
+  };
+
+  test('la de lanza, quieta en Línea o en Muro de escudos y con todos en su sitio, se afianza sola; otras tropas y formaciones, no', () => {
+    const [linea, muro, otra, espada] = [bloque('a', 'atacante', 0, 0, 0, LANCERO), bloque('m', 'atacante', 40, 0, 0, LANCERO, { formacion: 'muro_escudos' }), bloque('r', 'atacante', 80, 0, 0, LANCERO, { formacion: 'reposo', permitidas: ['reposo', 'linea'] }), bloque('e', 'atacante', 120, 0, 0, ESPADA)];
+    tras(campo(linea, muro, otra, espada));
+    expect([linea, muro, otra, espada].map((b) => !!b.afianzada)).toEqual([true, true, false, false]);
+  });
+
+  test('lo pierde al moverse, al cambiar de formación y al desbandarse; parada otra vez y en su sitio, lo recupera', () => {
+    const a = bloque('a', 'atacante', 0, 0, 0, LANCERO), bt = campo(a, bloque('e', 'defensor', 200, 0, Math.PI, ESPADA));
+    tras(bt);
     expect(a.afianzada).toBe(true);
-    for (const id of ['e', 'm', 'o', 'c']) expect(afianzar(bt, 'atacante', id, true)).toBe('no_puede_afianzar');
-    expect(afianzar(bt, 'atacante', 'e', false)).toBeNull();
-    expect(afianzar(bt, 'atacante', 'a', false)).toBeNull();
+    ordenar(bt, 'atacante', 'a', { mover: { x: 12, y: 0 } });
+    tras(bt);
     expect(a.afianzada).toBe(false);
-    expect(afianzar(bt, 'defensor', 'a', true)).toBe('no_es_tuyo');
-    expect(afianzar(bt, 'atacante', 'z', true)).toBe('no_existe');
-    expect(afianzar(bt, 'atacante', 'a', 'si' as never)).toBe('orden_invalida');
-  });
-
-  test('se pierde al recibir una orden de mover, atacar o retirada, al cambiar de formación y al desbandarse; «alto» no la quita', () => {
-    const parada = (): [Batalla, Bloque] => {
-      const a = bloque('a', 'atacante', 0, 0, 0, LANCERO), bt = campo(a, bloque('e', 'defensor', 100, 0, Math.PI, ESPADA));
-      afianzar(bt, 'atacante', 'a', true);
-      return [bt, a];
-    };
-    for (const orden of [{ mover: { x: 30, y: 0 } }, { atacar: 'e' }, { retirada: true as const }]) {
-      const [bt, a] = parada();
-      ordenar(bt, 'atacante', 'a', orden);
-      paso(bt);
-      expect(a.afianzada, JSON.stringify(orden)).toBeFalsy();
-    }
-    let [bt, a] = parada();
-    ordenar(bt, 'atacante', 'a', { quieto: true });
-    paso(bt);
+    tras(bt, 80);
+    expect('quieto' in a.orden).toBe(true);
     expect(a.afianzada).toBe(true);
-    [bt, a] = parada();
     formar(bt, 'atacante', 'a', 'muro_escudos');
-    paso(bt);
-    expect(a.afianzada).toBeFalsy();
-    [bt, a] = parada();
+    tras(bt);
+    expect(a.afianzada).toBe(false); // cambiando de formación
+    tras(bt, 40);
+    expect(a.afianzada).toBe(true);
     [a.estado, a.moral] = ['desbandada', 0];
-    paso(bt);
-    expect(a.afianzada).toBeFalsy();
-  });
-
-  test('con ella no se afianza el que huye', () => {
-    const a = bloque('a', 'atacante', 0, 0, 0, LANCERO, { estado: 'desbandada' });
-    expect(afianzar(campo(a), 'atacante', 'a', true)).toBe('huyendo');
+    tras(bt);
+    expect(a.afianzada).toBe(false);
   });
 });
 
@@ -78,7 +65,8 @@ describe('afianzada: el daño', () => {
 
   test('cada hombre pega hasta a 3 enemigos distintos con el daño entero a cada uno, y la 2.ª fila pega por encima de la 1.ª', () => {
     const pega = (afianzada: boolean) => {
-      const [a, d] = cara(LANCERO, ESPADA, { afianzada }, { formacion: 'muro_escudos', columnas: 15, soldados: 60, iniciales: 60 });
+      // sin afianzar, la misma con otro nombre (no de lanza): si no, se afianzaría sola
+      const [a, d] = cara(afianzada ? LANCERO : ESPADA, ESPADA, {}, { formacion: 'muro_escudos', columnas: 15, soldados: 60, iniciales: 60 });
       const bt = campo(a, d);
       bt.gizmos = true;
       for (let k = 0; k < 40; k++) paso(bt);
@@ -96,7 +84,8 @@ describe('afianzada: el daño', () => {
 
   test('solo pega hacia delante (±30° de su rumbo): al enemigo que tiene detrás no le pega, sin afianzar sí', () => {
     const golpea = (afianzada: boolean) => {
-      const a = bloque('a', 'atacante', 0, 0, 0, LANCERO, { afianzada }), d = bloque('d', 'defensor', -(fondo(a) + 1), 0, 0, ESPADA);
+      // ya afianzada (con el enemigo pegado detrás no llegaría a estar toda en su sitio)
+      const a = bloque('a', 'atacante', 0, 0, 0, afianzada ? LANCERO : ESPADA, { afianzada }), d = bloque('d', 'defensor', -(fondo(a) + 1), 0, 0, ESPADA);
       const bt = campo(a, d);
       for (let k = 0; k < 40; k++) paso(bt);
       return a.golpean!.length;
@@ -127,7 +116,7 @@ describe('afianzada contra la carga de caballería', () => {
 
   test('la carga sigue quitando moral al bloque afianzado (la de siempre)', () => {
     const moral = (afianzada: boolean) => {
-      const d = bloque('d', 'defensor', 40, 0, Math.PI, LANCERO, { afianzada }), a = bloque('a', 'atacante', 0, 0, 0, CABALLO, { orden: { atacar: 'd', correr: true } });
+      const d = bloque('d', 'defensor', 40, 0, Math.PI, afianzada ? LANCERO : ESPADA), a = bloque('a', 'atacante', 0, 0, 0, CABALLO, { orden: { atacar: 'd', correr: true } });
       const bt = campo(a, d);
       for (let k = 0; k < 120 && !(a.carga! > 0); k++) paso(bt);
       expect(a.carga).toBeGreaterThan(0);

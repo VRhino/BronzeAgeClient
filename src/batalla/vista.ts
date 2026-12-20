@@ -33,7 +33,7 @@ import { Piedras } from './piedras';
 import { lanzamientosDe, tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { afianzablesDe, calavera, conJabalinas, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
+import { calavera, conJabalinas, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
@@ -504,11 +504,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     pos.needsUpdate = true;
     lineasDestino.geometry.setDrawRange(0, i);
   }
-  /** Afianzar a las elegidas que pueden, o dejarlo si ya lo están todas. */
-  const alternarAfianzar = () => {
-    const a = afianzablesDe(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? []);
-    if (a) ordenar({ afianzar: !a.activo });
-  };
   /** Los modos que pueden usar las escuadras elegidas, y el contrario del que tienen ahora todas las que lo usan. */
   const alternarModo = (modo: Modo) => {
     const m = modosDe(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? []).find((x) => x.modo === modo);
@@ -620,7 +615,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if (que === 'retirada') ordenar({ retirada: true });
     else if (boton.dataset.modo) alternarModo(boton.dataset.modo as Modo);
     else if (que === 'carrera') alternarCarrera();
-    else if (que === 'afianzar') alternarAfianzar();
     else if (que === 'jabalinas') ordenar({ jabalinas: true });
     else if (que === 'ceder') cediendo = !cediendo;
     else if (que === 'devolver') {
@@ -806,7 +800,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     if (enCombate && a === 'alto') ordenar({ alto: true });
     if (enCombate && a === 'retirada') ordenar({ retirada: true });
-    if (enCombate && a === 'afianzar' && !e.repeat) alternarAfianzar();
     if (enCombate && a === 'jabalinas' && !e.repeat && conJabalinas(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? [])) ordenar({ jabalinas: true });
     if (enCombate && a === 'carrera') {
       alternarCarrera();
@@ -1213,7 +1206,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const van = enMarcha(), corriendo = corre() || (van.length > 0 && van.every((b) => b.hace === 'carrera'));
     const aliados = propias ? heroes.filter((h) => h.lado === info!.lado && h.id !== info!.heroe && h.estado === 'conectado') : [];
     if (!aliados.length) cediendo = false;
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), afianzablesDe(enMano), conJabalinas(enMano))
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), conJabalinas(enMano))
       + htmlCeder(aliados, cediendo, vivas && enMano.every((b) => b.cedida?.a === info!.heroe));
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
@@ -1380,7 +1373,6 @@ const RECHAZO = {
   cola_llena: 'La ruta ya tiene demasiados puntos.',
   modo_no_permitido: 'Esa escuadra no puede usar ese modo.',
   orden_invalida: 'Esa orden no vale.',
-  no_puede_afianzar: 'Afianzarse: solo las tropas de lanza, paradas y en línea.',
   carro_ocupado: 'Ese carro lo tiene otro de tu bando: espera a que lo suelte.',
   sin_jabalinas: 'No les quedan jabalinas: a por más al suministro, o al cuerpo a cuerpo.',
   sin_blanco: 'No tienen a nadie a tiro, o aún vuelan sus jabalinas.',

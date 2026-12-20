@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { afianzar, lanzarJabalinas, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { lanzarJabalinas, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -283,7 +283,6 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       enviar(ws, { v: VERSION, respuesta: cumplen || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
     };
     if ('aLaCarrera' in a) return aTodos((b) => aCorrer(sala.batalla, quien.heroe!, b, a.aLaCarrera));
-    if ('afianzar' in a) return aTodos((b) => afianzar(sala.batalla, quien.heroe!, b, a.afianzar));
     if ('jabalinas' in a) return aTodos((b) => lanzarJabalinas(sala.batalla, quien.heroe!, b));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;

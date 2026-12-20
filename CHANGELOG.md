@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.26] — 2026-12-20 · Afianzarse ya no es una orden
+
+Novedades:
+- Las tropas de lanza se afianzan solas: paradas en línea (o en muro de escudos, si lo tienen) y con todos sus hombres en su sitio. Lo pierden al moverse, al cambiar de formación o al huir.
+- Ya no hay botón ni tecla para afianzarse; se ve en la carta (⛨) y en la ficha de la escuadra («Afianzados»).
+
+Servidor de batallas: `afianzada` pasa a ser un estado que se calcula en cada paso (`afianzarse` en `reglas.ts`, tras mover a los hombres): tropa de `TROPAS_DE_LANZA`, orden quieto sin cola, en `linea` o `muro_escudos`, sin cambiar de formación ni desbandada, y la gana con todos sus hombres a `EN_SU_SITIO` = 0,3 m o menos de su hueco; peleando la conserva. Fuera la orden `{ afianzar }` del protocolo, el rechazo `no_puede_afianzar`, la función `afianzar`, la tecla B (`teclas.ts`), el botón ⛨ del riel y `afianzablesDe` (`hud.ts`); la ficha (`htmlDetalle`) dice «Afianzados». Mismos efectos. docs/Analisis_Batallas_Bandidos.md §3.4.
+
 ## [0.271.25] — 2026-12-20 · Figura de los guerreros filisteos
 
 Novedades:

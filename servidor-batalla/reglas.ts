@@ -598,27 +598,26 @@ function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargan
 }
 const LANZA = new Set(TROPAS_DE_LANZA);
 
-/** ¿Puede afianzarse `b`? Tropa de lanza, parada (sin cola) y en línea. */
-const puedeAfianzar = (b: Bloque) => LANZA.has(b.tropa.id) && 'quieto' in b.orden && !b.cola?.length && b.formacion === 'linea';
+/** Afianzada (brace) no es una orden, es un estado (Víctor, 2026-12-20): la tropa de lanza en Línea (o en Muro de escudos, si lo tiene), parada
+ * (sin cola) y sin cambiar de formación. Lo gana cuando todos sus hombres llegan a su sitio (`EN_SU_SITIO`) y lo pierde al moverse, al cambiar
+ * de formación o al desbandarse; peleando lo guarda aunque los de delante se adelanten a pegar. */
+const puedeAfianzar = (b: Bloque) => LANZA.has(b.tropa.id) && 'quieto' in b.orden && !b.cola?.length && (b.formacion === 'linea' || b.formacion === 'muro_escudos') && !((b.cambiando ?? 0) > 0) && b.estado !== 'desbandada';
+/** Lo más que se aparta un hombre de su sitio para contar como en él (m). */
+const EN_SU_SITIO = 0.3;
+/** Si todos los hombres de `b` están en su sitio. */
+const enSuSitio = (b: Bloque) => !!b.hombres && sitiosEnElCampo(b).every((p, i) => { const h = b.hombres![i]; return !!h && Math.hypot(h.x - p.x, h.y - p.y) <= EN_SU_SITIO; });
 
-/** Afianzarse (brace) o dejarlo, un bloque de `heroe`: solo si puede (`puedeAfianzar`); se pierde al recibir una orden que no sea quieto, cambiar de formación, desbandarse o moverse. */
-export function afianzar(batalla: Batalla, heroe: string, id: string, si: boolean): RechazoDeOrden | null {
-  const b = batalla.bloques.find((x) => x.id === id);
-  if (!b) return 'no_existe';
-  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
-  if (!activo(b)) return 'huyendo';
-  if (b.sinFuerza) return 'solo_retirada';
-  if (typeof si !== 'boolean') return 'orden_invalida';
-  if (si && !puedeAfianzar(b)) return 'no_puede_afianzar';
-  if (!!b.afianzada === si) return null;
+/** Pone o quita el estado de afianzada de `b` (`puedeAfianzar`). */
+function afianzarse(batalla: Batalla, b: Bloque): void {
+  const si = puedeAfianzar(b) && (!!b.afianzada || enSuSitio(b));
+  if (!!b.afianzada === si) return;
   b.afianzada = si;
   batalla.pelea = undefined;
-  return null;
 }
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'no_puede_afianzar' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco';
+export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -1114,7 +1113,6 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     b.carga = Math.max(0, (b.carga ?? 0) - dt);
     b.desengancha = Math.max(0, (b.desengancha ?? 0) - dt);
     b.cambiando = Math.max(0, (b.cambiando ?? 0) - dt);
-    if (b.afianzada && (b.estado === 'desbandada' || b.formacion !== 'linea' || !puedeAfianzar(b))) b.afianzada = false;
     b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
       andar(batalla, b, alBorde(batalla, b, batalla.huida[b.lado]), andando * REGLAS.huida, dt);
@@ -1161,6 +1159,8 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   bs.forEach((b, i) => enCampo(b) && moverSusHombres(batalla, b, antes[i]!, dt));
   // los enemigos no se pisan; y con los hombres donde quedan, quién pega a quién
   taponarTodos(batalla);
+  // con los hombres donde quedan, las de lanza que se afianzan o lo dejan
+  for (const b of bs) if (enCampo(b)) afianzarse(batalla, b);
   batalla.pelea = undefined;
   const pe = pelea(batalla);
   pe.fija = true;

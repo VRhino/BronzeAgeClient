@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { afianzablesDe, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
+const { htmlCarta, htmlDetalle, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
@@ -128,31 +128,14 @@ describe('los modos del riel', () => {
   });
 });
 
-describe('afianzarse (brace)', () => {
-  const riel = (afianzar: { activo: boolean } | null, fase: Paso['fase'] = 'en_curso') => htmlRiel(fase, [], null, false, false, null, false, [], undefined, true, afianzar);
-
-  test('solo se ofrece si alguna elegida puede: de lanza, en línea y parada (o ya afianzada)', () => {
-    expect(afianzablesDe([b('l')])).toEqual({ activo: false });
-    expect(afianzablesDe([])).toBeNull();
-    expect(afianzablesDe([b('h', { tropaId: 'honderos', tiros: 30 })])).toBeNull();
-    expect(afianzablesDe([b('m', { hace: 'marcha' })])).toBeNull();
-    expect(afianzablesDe([b('f', { formacion: 'muro_escudos' })])).toBeNull();
-    expect(afianzablesDe([b('x', { estado: 'desbandada' }), b('y', { sinFuerza: true })])).toBeNull();
-    expect(afianzablesDe([b('a', { afianzada: true, hace: 'combate' })])).toEqual({ activo: true });
+describe('afianzada (brace): un estado, no una orden', () => {
+  test('el riel no tiene botón de afianzar', () => {
+    expect(htmlRiel('en_curso', [], null, false, false, null, false, [], undefined, true)).not.toContain('afianzar');
   });
 
-  test('encendido si lo están todas las que pueden; las que no pueden no cuentan', () => {
-    const honderos = b('h', { tropaId: 'honderos', tiros: 30 });
-    expect(afianzablesDe([b('a', { afianzada: true }), b('c', { afianzada: true }), honderos])).toEqual({ activo: true });
-    expect(afianzablesDe([b('a', { afianzada: true }), b('c')])).toEqual({ activo: false });
-  });
-
-  test('el botón sale solo en combate y con alguna que pueda, con su tecla, y encendido si lo están', () => {
-    expect(riel(null)).not.toContain('data-orden="afianzar"');
-    expect(riel({ activo: false })).toContain('bc-orden" type="button" data-orden="afianzar"');
-    expect(riel({ activo: false })).toContain('<kbd>B</kbd>');
-    expect(riel({ activo: true })).toContain('bc-orden activo" type="button" data-orden="afianzar"');
-    expect(riel({ activo: false }, 'preparacion')).not.toContain('data-orden="afianzar"');
+  test('la ficha lo dice en lo que hace ahora', () => {
+    expect(htmlDetalle(b('a', { afianzada: true, hace: 'quieto' }), undefined, true)).toContain('Afianzados');
+    expect(htmlDetalle(b('a', { hace: 'quieto' }), undefined, true)).not.toContain('Afianzados');
   });
 
   test('la carta enseña el icono mientras está en pie', () => {

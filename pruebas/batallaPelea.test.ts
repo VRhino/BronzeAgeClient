@@ -20,7 +20,8 @@ const filas = (b: Bloque) => sitiosDe({ id: b.id, tropaId: b.tropa.id, formacion
 
 describe('el cuerpo a cuerpo por hombre', () => {
   test('cara a cara, línea contra línea: solo pega la primera fila, y ningún par de enemigos se solapa en ningún paso', () => {
-    const a = milicia('a', 'atacante', -15, 0, 0, { atacar: 'd' }, { tropa: INMORTAL }), d = milicia('d', 'defensor', 15, 0, Math.PI, { quieto: true }, { tropa: INMORTAL });
+    // los dos van al choque: parada, la milicia (de lanza) se afianzaría sola y su 2.ª fila pegaría
+    const a = milicia('a', 'atacante', -15, 0, 0, { atacar: 'd' }, { tropa: INMORTAL }), d = milicia('d', 'defensor', 15, 0, Math.PI, { atacar: 'a' }, { tropa: INMORTAL });
     const bt = campo(a, d);
     let solape = Infinity;
     for (let k = 0; k < 160; k++) {
@@ -73,7 +74,8 @@ describe('el cuerpo a cuerpo por hombre', () => {
   });
 
   test('equilibrio: un 30 contra 30 de milicias de frente dura y causa bajas dentro de ±25 % de lo de main (65,5 s y 32 bajas)', () => {
-    const a = milicia('a', 'atacante', -15, 0, 0, { atacar: 'd' }), d = milicia('d', 'defensor', 15, 0, Math.PI, { quieto: true });
+    // los dos van al choque (parada, la milicia se afianzaría sola: el equilibrio es sin afianzar)
+    const a = milicia('a', 'atacante', -15, 0, 0, { atacar: 'd' }), d = milicia('d', 'defensor', 15, 0, Math.PI, { atacar: 'a' });
     const bt = campo(a, d);
     let contacto = -1;
     for (let k = 0; k < 4000 && ![a, d].some((b) => b.estado === 'desbandada' || b.estado === 'muerto'); k++) {

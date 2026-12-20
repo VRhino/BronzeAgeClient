@@ -29,7 +29,7 @@ export interface BloqueVisto {
   heroe: boolean;
   /** El bloque mínimo de un héroe sin soldados: solo puede retirarse. */
   sinFuerza: boolean;
-  /** Afianzada (brace): quieta en línea con la lanza al frente. Se omite si no. */
+  /** Afianzada (brace): un estado, no una orden; de lanza, quieta en Línea (o Muro de escudos) con todos en su sitio. Se omite si no. */
   afianzada?: true;
   soldados: number;
   /** Los hombres a más de 0,25 m de su sitio: tríos planos `[i, dx, dy]`, en decímetros enteros respecto a su sitio, en los ejes del campo
@@ -221,14 +221,14 @@ export interface Fin {
  * miran, en radianes. `rumbo` solo, sin `frente`, solo gira; `frente` sin `rumbo` se rechaza. `cuerpo` (Alt+clic derecho): las de tiro van al
  * contacto en vez de tirar. `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). */
 type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number; encadenar?: boolean } | { atacar: { bloque: string }; correr?: boolean; cuerpo?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
-  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { afianzar: boolean } | { jabalinas: true } | { carros: string[] };
+  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { carros: string[] };
 interface Orden {
   id: number;
   bloques: string[];
   accion: Accion;
 }
 
-type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'no_puede_afianzar' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco';
+type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco';
 
 /** `gizmos`: enciende o apaga los gizmos (F11) para esta conexión; de entrada, apagados. */
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden } | { v: number; gizmos: boolean };

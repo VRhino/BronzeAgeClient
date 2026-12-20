@@ -76,7 +76,7 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [...INICIALES, ...INICIALES, ...INICIALES])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [...INICIALES, ...INICIALES, ...INICIALES])] }),
   },
-  // las de lanza para afianzarse (B) contra la caballería que carga
+  // las de lanza, que se afianzan solas paradas en línea, contra la caballería que carga
   brace: {
     nombre: 'Lanzas contra caballería (afianzarse)', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },

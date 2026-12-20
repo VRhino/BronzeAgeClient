@@ -355,13 +355,15 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
   datos de juego del motor (`/v1/datos/<versión>`).
 - **Carga:** cuenta si el bloque corrió 15 m o más en los 4 s anteriores al contacto. `bonusCarga` es 1,0 en la caballería y 0,3 en la
   infantería. Frenar una carga con las lanzas: ver «Afianzarse», abajo.
-- **Afianzarse (brace)** (Víctor, 2026-12-20): orden de las tropas de lanza (`milicia_lanceros`, `lanceros_mimbre`, `lanceros_pesados`,
-  `hoplitas_ciudadanos`, `falangitas`), tecla B y botón del riel, que alterna. Solo con la escuadra parada (orden «quieto», sin cola) y en
-  línea; se pierde al recibir una orden de mover, atacar o retirada, al cambiar de formación, al desbandarse o al moverse el ancla.
-  Mientras dura: **+15 %** de daño en sus golpes; cada hombre pega hasta a **3 enemigos distintos** a su alcance a la vez, con el daño entero a
+- **Afianzarse (brace)** (Víctor, 2026-12-20; revisado el mismo día, cliente 0.271.26: **no es una orden, es un estado**): de las tropas de
+  lanza (`milicia_lanceros`, `lanceros_mimbre`, `lanceros_pesados`, `hoplitas_ciudadanos`, `falangitas`). Se gana sola cuando la escuadra
+  está parada (orden «quieto», sin cola), en **Línea** o en **Muro de escudos** (si la tropa lo tiene), sin estar cambiando de formación, y
+  con **todos sus hombres en su sitio** (a 0,3 m o menos del hueco que les toca en la formación). Se pierde al recibir una orden de mover,
+  atacar o retirada, al cambiar de formación o al desbandarse; peleando la conserva aunque los de la primera fila se adelanten a pegar. Se
+  ve en la carta (⛨) y en la ficha («Afianzados»); ya no hay tecla B ni botón en el riel. Mientras dura: **+15 %** de daño en sus golpes; cada hombre pega hasta a **3 enemigos distintos** a su alcance a la vez, con el daño entero a
   cada uno; la **2.ª fila pega por encima de la 1.ª** (su alcance crece lo que separa una fila de la siguiente); y solo pegan **hacia delante**,
   a ±30° del rumbo. Contra la **caballería que le carga de frente**: esta pierde el bonus de la carga contra ella (la moral de la carga sí la
-  quita) y recibe **el doble** del daño de la escuadra afianzada mientras le dura la carga (3 s). La IA no la usa.
+  quita) y recibe **el doble** del daño de la escuadra afianzada mientras le dura la carga (3 s). Las de la IA también se afianzan solas al pararse así.
 - **Bonificaciones del cuerpo a cuerpo**, con o sin brace: las tropas de lanza **+50 %** contra la caballería, y la caballería **+25 %**
   contra las de tiro. Cifras en `REGLAS.brace` y `REGLAS.bonos`.
 - **Escala:** 25 milicianos contra 25, en línea y de frente, causan unas 0,29 bajas por segundo. Un choque de igual a igual dura uno o dos

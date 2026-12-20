@@ -17,7 +17,7 @@ export const ACCIONES: Accion[] = [
   { id: 'camGiraIzq', nombre: 'Girar a la izquierda', tecla: 'KeyQ' }, { id: 'camGiraDer', nombre: 'Girar a la derecha', tecla: 'KeyE' },
   { id: 'camSube', nombre: 'Subir la cámara', tecla: 'KeyZ' }, { id: 'camBaja', nombre: 'Bajar la cámara', tecla: 'KeyX' },
   { id: 'seguir', nombre: 'Seguir a la escuadra', tecla: 'KeyF' }]),
-  ...en('Órdenes', [{ id: 'alto', nombre: 'Alto', tecla: 'KeyH' }, { id: 'retirada', nombre: 'Retirada', tecla: 'KeyR' }, { id: 'carrera', nombre: 'A la carrera', tecla: 'KeyC' }, { id: 'afianzar', nombre: 'Afianzar', tecla: 'KeyB' }, { id: 'jabalinas', nombre: 'Lanzar jabalinas', tecla: 'KeyL' },
+  ...en('Órdenes', [{ id: 'alto', nombre: 'Alto', tecla: 'KeyH' }, { id: 'retirada', nombre: 'Retirada', tecla: 'KeyR' }, { id: 'carrera', nombre: 'A la carrera', tecla: 'KeyC' }, { id: 'jabalinas', nombre: 'Lanzar jabalinas', tecla: 'KeyL' },
     { id: 'guardia', nombre: 'Guardia', tecla: 'KeyG' }, { id: 'escaramuza', nombre: 'Escaramuza', tecla: 'KeyV' }, { id: 'voluntad', nombre: 'Disparar a voluntad', tecla: 'KeyT' }]),
   ...en('Formaciones', formaciones),
   ...en('Selección', [{ id: 'todas', nombre: 'Todo el ejército', tecla: 'KeyA', ctrl: true, fija: true }, { id: 'quitar', nombre: 'Quitar selección', tecla: 'Backspace' }, { id: 'ociosa', nombre: 'Escuadra ociosa', tecla: 'Period' }]),
