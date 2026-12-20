@@ -49,8 +49,10 @@ const BLANCO = new THREE.Color(0xffffff);
 /** Las tropas y sus estandartes, por quién las lleva (Víctor, 2026-12-14): las tuyas amarillas, las de tus mercenarios verdes, las de tus
  * aliados azules y las del enemigo rojas. Lo elegido, en blanco (en el estandarte y el minimapa). */
 const COLOR_RELACION: Record<Relacion, number> = { tuyo: 0xd8b020, mercenario: 0x4f9a3a, aliado: 0x3a63c4, enemigo: 0xc8402f };
-/** Lo que se pinta en el suelo (aros y bordes): lo tapan los árboles y lo que haya delante, y se adelanta un poco para no parpadear con el relieve. */
-const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 } as const;
+/** Lo que se pinta en el suelo (aros y bordes): lo tapan los árboles y lo que haya delante, y se adelanta un poco para no parpadear con el relieve.
+ * De una pasada: three.js pinta lo transparente de dos caras en dos, cara de atrás y de delante, y rehace su programa en cada una, en cada
+ * fotograma; pegado al suelo no hace falta. */
+const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, forceSinglePass: true } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
 /** El título de la batalla en el Tab, por el tipo del ticket; y cómo se llama la fila de los bloques sin héroe. */
@@ -222,7 +224,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Las bandas de Espacio: la ruta de cada escuadra (la manda el servidor), una banda verde en el suelo que acaba en flecha (`bandaConFlecha`). */
   const MAX_LINEAS = 256, VERDE_RUTA = 0x8fd63a;
   const lineasDestino = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINEAS * (6 + 3 * LADOS_DEL_CODO) * 3), 3)), new THREE.MeshBasicMaterial({
-    color: VERDE_RUTA, depthTest: false, depthWrite: false, transparent: true, opacity: 0.75, side: THREE.DoubleSide,
+    color: VERDE_RUTA, depthTest: false, depthWrite: false, transparent: true, opacity: 0.75, side: THREE.DoubleSide, forceSinglePass: true,
     // cada píxel, una vez: donde se pisan los tramos, el codo o dos bandas, no sale más oscuro
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
   lineasDestino.frustumCulled = false;
