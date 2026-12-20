@@ -1,7 +1,7 @@
 // El jinete sobre su caballo de la batalla del navegador: el cuerpo del caballo mide lo que el servidor le da y el aire sigue a la velocidad.
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
-import { aireDe, figuraDeTropa, LARGO_CABALLO_M, ponerPostura, vaLiso } from '../src/batalla/figurasTropa';
+import { aireDe, cabecea, cabeceoDe, figuraDeTropa, LARGO_CABALLO_M, ponerPostura, vaLiso } from '../src/batalla/figurasTropa';
 
 const M_POR_UNIDAD = 1.8 / 0.136;
 
@@ -184,4 +184,14 @@ test('el carro de guerra: dos caballos que trotan, la caja con sus ruedas y dos 
   expect(g.children.filter((o) => o.name === 'monta').every((o) => o.position.y === 0)).toBe(true);
   expect([vaLiso('carros_guerra'), vaLiso('milicia_lanceros'), vaLiso('exploradores_caballo')]).toEqual([true, false, false]);
   expect(g.getObjectByName('arma')).toBeUndefined(); // el arco va con el arquero, bota con el carro
+});
+
+test('los montados cabecean adelante y atrás al galope (Víctor, 0.271.50), más que al trote y nada quietos; los carros y la infantería, no', () => {
+  const tope = (v: number) => Math.max(...Array.from({ length: 200 }, (_, i) => Math.abs(cabeceoDe(i * 0.1, v))));
+  expect(tope(0)).toBe(0);
+  expect(tope(9)).toBeGreaterThan(tope(2));
+  expect(tope(2)).toBeGreaterThan(0);
+  expect(cabecea('companeros')).toBe(true);
+  expect(cabecea('carros_guerra')).toBe(false);
+  expect(cabecea('espadachines_bronce')).toBe(false);
 });

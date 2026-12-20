@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.50] — 2026-12-20 · La caballería galopa
+
+Novedades:
+- Los jinetes ya no se mecen de lado como la infantería: cabecean adelante y atrás al ritmo de su caballo, poco al trote y más al galope. Los carros siguen yendo lisos.
+
+Cliente de batalla: `cabeceoDe` y `cabecea` (`figurasTropa.ts`), acompasados con las patas (`AIRE`); `vista.ts` gira la figura montada sobre su eje lateral en vez de ladearla. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.49] — 2026-12-20 · Las formaciones de la caballería
 
 Novedades:

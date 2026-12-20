@@ -425,6 +425,16 @@ export const aireDe = (velocidad: number): 'quieto' | 'trote' | 'galope' => (vel
  * más largo; al trote, en diagonal y el paso más corto. */
 const AIRE = { trote: { ciclo: 3, giro: 0.5, bote: 0.06 }, galope: { ciclo: 5, giro: 0.9, bote: 0.18 } };
 
+/** El cabeceo de un montado (rad, Víctor, 2026-12-20: «como un galopar, hacia enfrente y hacia atrás», en vez del vaivén de lado de la
+ * infantería): acompasado con sus patas (`fase` de ZANCADA), suave al trote y más amplio al galope; quieto, nada. */
+const CABECEO = { trote: 0.04, galope: 0.1 };
+export function cabeceoDe(fase: number, velocidad: number): number {
+  const aire = aireDe(velocidad);
+  return aire === 'quieto' ? 0 : Math.sin((fase * ZANCADA) / AIRE[aire].ciclo) * CABECEO[aire];
+}
+/** Las montadas (no el carro, que va liso), que cabecean en vez de mecerse de lado. */
+export const cabecea = (tropaId: string) => !!CABALLERIA[tropaId];
+
 /** Pone la postura de un caballo con su jinete: `fase` de ZANCADA (la del soldado) y `velocidad` mueven las patas y el lomo; `golpe` baja la lanza. */
 function ponerPosturaMontada(g: THREE.Group, golpe: number, fase: number, velocidad: number, bota = true): void {
   const aire = aireDe(velocidad), a = aire === 'quieto' ? null : AIRE[aire], f = a ? (fase * ZANCADA) / a.ciclo : 0;
