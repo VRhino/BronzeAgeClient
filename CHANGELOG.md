@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.40] — 2026-12-20 · Los jinetes escitas, con figura propia
+
+Novedades:
+- Los jinetes escitas tienen figura propia: caballo bayo claro, gorro alto y puntiagudo de fieltro rojo, la funda del arco a la cadera y el arco en la mano en vez de la lanza.
+
+Cliente de batalla: `CABALLERIA.jinetes_escitas` (`figurasTropa.ts`), con `arma` propia (el arco compuesto de los arqueros, traído a la mano del jinete) en vez de la lanza de las demás montadas. La mesa `?tipo=figuras` los pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.39] — 2026-12-20 · La carga no se frena antes de tiempo
 
 Novedades:

@@ -121,6 +121,16 @@ test('los jinetes asirios: a caballo, con la gualdrapa y el casco cónico, que b
   expect(montas(g).at(-1)!.position.y).toBeGreaterThan(0);
 });
 
+test('los jinetes escitas: a caballo, con el gorro picudo y el gorito, y el arco en la mano en vez de la lanza', () => {
+  const g = figuraDeTropa('jinetes_escitas', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
+  const de = (x: THREE.Group, n: string) => x.children.filter((o) => o.name === n);
+  expect(de(g, 'monta')).toHaveLength(de(base, 'monta').length + 2);
+  expect(de(g, 'arma')).toHaveLength(2);
+  // el arco es más corto que la lanza: no sube tanto desde la mano
+  const alto = (x: THREE.Group) => Math.max(...de(x, 'arma').map((o) => ((o as THREE.Mesh).geometry.computeBoundingBox(), (o as THREE.Mesh).geometry.boundingBox!.max.y)));
+  expect(alto(g)).toBeLessThan(alto(base));
+});
+
 test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante, casco y coselete, sin arma en la mano', () => {
   const g = figuraDeTropa('arqueros_compuesto', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(7);

@@ -263,10 +263,17 @@ const LOMO = 1.15 * M; // la altura del lomo, donde se sienta el jinete
 const PATA = 0.7 * M; // el largo de cada pata, de la cadera al suelo
 
 /** Cada caballería se distingue por el pelaje del caballo y lo que lleva el jinete; la base es la misma (se suman las demás montadas aquí). */
-const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE.BufferGeometry, THREE.Material][] }> = {
+const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE.BufferGeometry, THREE.Material][]; arma?: () => [THREE.BufferGeometry, THREE.Material][] }> = {
   exploradores_caballo: { pelaje: lambert(0x7a4a2a) },
   // los jinetes asirios: caballo negro con la gualdrapa roja a los costados y el casco cónico de bronce
   jinetes_asirios: { pelaje: lambert(0x2a2622), señas: () => [[GM.gualdrapa, MAT.crin], [GM.cascoConico, MAT.bronce]] },
+  // los jinetes escitas: caballo bayo claro, el gorro alto y puntiagudo de fieltro rojo, el gorito (la funda del arco) a la cadera y el arco
+  // compuesto en la mano en vez de la lanza: tiran a caballo
+  jinetes_escitas: {
+    pelaje: lambert(0xc9b48a),
+    señas: () => [[GM.gorroPicudo, MAT.crin], [GM.gorito, MAT.cuero]],
+    arma: () => [[GM.arcoJinete, MAT.cuero], [GM.arcoJinetePuntas, MAT.hueso]],
+  },
 };
 
 const GM = {
@@ -284,6 +291,13 @@ const GM = {
   // un poco más ancha que el caballo, para que asome a los costados
   gualdrapa: caja(0.5 * M + 0.016, 0.45 * M, 0.75 * M, 0, LOMO - 0.2 * M, -0.05 * M),
   cascoConico: new THREE.ConeGeometry(0.022, 0.045, 8).translate(0, LOMO + 0.115, 0),
+  // el gorro escita: más alto que el casco y con la punta vencida hacia delante
+  gorroPicudo: new THREE.ConeGeometry(0.019, 0.056, 8).rotateX(0.35).translate(0, LOMO + 0.122, 0.006),
+  // el gorito a la cadera izquierda, inclinado, con la punta del arco asomando por arriba
+  gorito: caja(0.012, 0.05, 0.03, 0, 0, 0).rotateX(-0.5).translate(-0.04, LOMO + 0.005, -0.02),
+  // el arco compuesto (el de los arqueros de arco compuesto) traído a la mano: desde ella, como la lanza
+  arcoJinete: G.arcoRecurvo.clone().translate(0.036, -0.062 + 0.03, -0.016),
+  arcoJinetePuntas: G.arcoPuntas.clone().translate(0.036, -0.062 + 0.03, -0.016),
 };
 /** Las caderas de las cuatro patas (delantera izquierda, delantera derecha, trasera izquierda, trasera derecha), y la mano del jinete. */
 const CADERAS = [[-0.17, 0.62], [0.17, 0.62], [-0.17, -0.62], [0.17, -0.62]].map(([x, z]) => new THREE.Vector3(x! * M, PATA, z! * M));
@@ -305,8 +319,7 @@ function figuraMontada(tropaId: string, color: number): THREE.Group {
   pieza(GM.cabezaJinete, MAT.piel, 'monta');
   for (const [geo, mat] of CABALLERIA[tropaId]!.señas?.() ?? []) pieza(geo, mat, 'monta');
   for (const x of [-0.034, 0.034]) pieza(GM.piernaJinete, t, 'monta', new THREE.Vector3(x, 0, 0));
-  pieza(GM.asta, MAT.madera, 'arma');
-  pieza(GM.punta, MAT.bronce, 'arma');
+  for (const [geo, mat] of CABALLERIA[tropaId]!.arma?.() ?? [[GM.asta, MAT.madera], [GM.punta, MAT.bronce]] as const) pieza(geo, mat, 'arma');
   ponerPostura(g, tropaId, false, 0);
   return g;
 }
