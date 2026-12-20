@@ -274,6 +274,13 @@ const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE
     señas: () => [[GM.gorroPicudo, MAT.crin], [GM.gorito, MAT.cuero]],
     arma: () => [[GM.arcoJinete, MAT.cuero], [GM.arcoJinetePuntas, MAT.hueso]],
   },
+  // los pródromos (exploradores macedonios): caballo gris, el pétaso (el sombrero griego de ala ancha) de paja y la lanza larga, la sarisa
+  // de caballería, que asoma muy por delante
+  prodromos: {
+    pelaje: lambert(0x8e8c86),
+    señas: () => [[GM.petaso, MAT.paja]],
+    arma: () => [[GM.astaLarga, MAT.madera], [GM.puntaLarga, MAT.hierro]],
+  },
 };
 
 const GM = {
@@ -295,6 +302,10 @@ const GM = {
   gorroPicudo: new THREE.ConeGeometry(0.019, 0.056, 8).rotateX(0.35).translate(0, LOMO + 0.122, 0.006),
   // el gorito a la cadera izquierda, inclinado, con la punta del arco asomando por arriba
   gorito: caja(0.012, 0.05, 0.03, 0, 0, 0).rotateX(-0.5).translate(-0.04, LOMO + 0.005, -0.02),
+  petaso: mergeGeometries([new THREE.CylinderGeometry(0.032, 0.032, 0.004, 12).translate(0, LOMO + 0.098, 0), new THREE.CylinderGeometry(0.014, 0.018, 0.014, 10).translate(0, LOMO + 0.105, 0)]),
+  // la lanza larga: el doble de lo que sube la de las demás
+  astaLarga: caja(0.006, 0.26, 0.006, 0, 0.07, 0),
+  puntaLarga: new THREE.ConeGeometry(0.007, 0.028, 6).translate(0, 0.214, 0),
   // el arco compuesto (el de los arqueros de arco compuesto) traído a la mano: desde ella, como la lanza
   arcoJinete: G.arcoRecurvo.clone().translate(0.036, -0.062 + 0.03, -0.016),
   arcoJinetePuntas: G.arcoPuntas.clone().translate(0.036, -0.062 + 0.03, -0.016),

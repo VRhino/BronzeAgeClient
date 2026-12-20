@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.41] — 2026-12-20 · Los pródromos, con figura propia
+
+Novedades:
+- Los pródromos tienen figura propia: caballo gris, sombrero griego de ala ancha de paja y una lanza mucho más larga que la de los demás jinetes.
+
+Cliente de batalla: `CABALLERIA.prodromos` (`figurasTropa.ts`), con `arma` propia (`GM.astaLarga` y `GM.puntaLarga`). La mesa `?tipo=figuras` los pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.40] — 2026-12-20 · Los jinetes escitas, con figura propia
 
 Novedades:
