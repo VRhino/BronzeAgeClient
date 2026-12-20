@@ -1023,18 +1023,20 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         const golpe = b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, volteo = blanco ? t * 12 + s.fase * 4 : null;
         // la falange formada (quieta o luchando): cada falangita, su fila, para tender o alzar la sarisa
         const erizo = b.tropaId === 'falangitas' && (tropa.quieto || b.hace === 'combate') ? tropa.filaDe(s) : null;
+        // y el muro de escudos formado: cada uno, su fila, para el escudo y la lanza
+        const muro = b.formacion === 'muro_escudos' && (tropa.quieto || b.hace === 'combate') ? tropa.filaDe(s) : null;
         const jabalinas = lanzamientosDe(b.tropaId) === null ? null : { quedan: b.tiros ?? 0, enMano: (b.tiros ?? 0) > 0 && !((vuelaHasta.get(s) ?? 0) > t) };
         // el que está igual que en el fotograma anterior (quieto, sin golpear ni voltear) no se vuelve a colocar ni a poner en postura
         // el carro va liso: sin el vaivén de andar de los soldados
         // y el montado cabecea adelante y atrás, al paso de su caballo, en vez de mecerse de lado
         const montado = cabecea(b.tropaId), [alto, balanceo] = vaLiso(b.tropaId) || montado ? [0, 0] : [s.alto, s.balanceo], cabeceo = montado ? cabeceoDe(s.fase, s.velocidad) : 0;
-        const ahora = [s.x, s.y, suelo + alto, s.rumbo, balanceo, cabeceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano, erizo ?? -1, +(b.formacion === 'cuadro')], antes = g.userData.puesto as number[] | undefined;
+        const ahora = [s.x, s.y, suelo + alto, s.rumbo, balanceo, cabeceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano, erizo ?? -1, +(b.formacion === 'cuadro'), muro ?? -1], antes = g.userData.puesto as number[] | undefined;
         if (!antes || ahora.some((v, k) => v !== antes[k])) {
           g.userData.puesto = ahora;
           g.position.set(s.x, suelo + alto, s.y);
           g.rotation.set(cabeceo, Math.PI / 2 - s.rumbo, balanceo, 'YXZ');
           g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
-          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas, erizo, b.formacion === 'cuadro');
+          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas, erizo, b.formacion === 'cuadro', muro);
         }
         figuras.push(g);
       });

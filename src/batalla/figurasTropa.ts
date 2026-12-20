@@ -289,12 +289,18 @@ const SARISA_TENDIDA = 1.45, SARISA_ALZADA = 0.6;
  * la primera fila y pasen por encima de los de delante (Víctor, 2026-12-20: adelantada en la mano, los de detrás parecían sin sarisa); las de detrás, alzada, cada fila un poco
  * más derecha (`alzaAtras`, rad por fila), el abanico que sube (Víctor, 2026-12-20). */
 const ESCALON = { largo: 0.35, y: 0.004, alza: 0.03, alzaAtras: 0.4 };
+/** Las piezas del escudo (y lo que lleva pintado o encima), que en el muro se mueven juntas. */
+const PIEZAS_ESCUDO = new Set<THREE.BufferGeometry>([G.aspis, G.lambdaIzq, G.lambdaDer, G.escudoRedondo, G.rodelaBollon, G.escudoOcho, G.escudoTorre, G.mimbre, G.mimbreTiras]);
+/** El muro de escudos formado (Víctor, 2026-12-21): la 1.ª fila adelanta el escudo (`adelanta`) y lo corre hacia el vecino de la izquierda
+ * (`abre`), solapándolo; las de detrás lo suben (`sube`) y lo pegan a la espalda del de delante (`pega`); y las de lanza de las 2 primeras
+ * filas la tienden al frente por encima de los escudos (`lanza`, rad; la mano, `alto` más arriba). */
+const MURO = { adelanta: 0.012, abre: -0.008, sube: 0.02, pega: 0.008, lanza: 1.35, alto: 0.012 };
 
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
  * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `erizo`: la fila del falangita si la falange está formada (quieta o
- * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `cuadro`: la falange está en cuadro, y la tienden sus 4 primeras filas, escalonada, y las de detrás la alzan en abanico. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
-export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false): void {
+ * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `cuadro`: la falange está en cuadro, y la tienden sus 4 primeras filas, escalonada, y las de detrás la alzan en abanico. `muro`: la fila del hombre si su escuadra está formada en muro de escudos (quieta o luchando); `null`, como siempre. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
+export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false, muro: number | null = null): void {
   if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId !== CARRO);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
   let haz = 0;
@@ -304,7 +310,10 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
     else if (o.name === 'arma' && jabalinas && !jabalinas.enMano) o.visible = false;
     else if (o.name === 'pie') o.visible = !rodilla;
     else if (o.name === 'rodilla') o.visible = rodilla;
-    else if (o.name === 'arma') {
+    else if (o.name === 'cuerpo' && PIEZAS_ESCUDO.has((o as THREE.Mesh).geometry)) {
+      o.position.set(muro === 0 ? MURO.abre : 0, muro !== null && muro > 0 ? MURO.sube : 0, muro === 0 ? MURO.adelanta : muro !== null ? MURO.pega : 0);
+      o.updateMatrix();
+    } else if (o.name === 'arma') {
       o.visible = !rodilla;
       o.scale.set(1, 1, 1);
       // la sarisa formada (`erizo`, la fila del hombre): las dos primeras filas la tienden al frente, empujando poco, y las de atrás la llevan
@@ -329,6 +338,12 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
         // la cuerda casi tendida, dando vueltas alrededor de la vertical de la mano alzada
         o.position.copy(MANO_VOLTEO);
         o.rotation.set(Math.PI / 2 + 0.25, volteo, 0, 'YXZ');
+        o.updateMatrix();
+        continue;
+      }
+      if (muro !== null && muro < 2 && DE_LANZA.has(tropaId)) {
+        o.position.set(MANO.x, MANO.y + MURO.alto, MANO.z);
+        o.rotation.set(MURO.lanza + 0.1 * golpe, 0, 0, 'XYZ');
         o.updateMatrix();
         continue;
       }

@@ -12,7 +12,7 @@ import { combateDe } from '../src/batalla/tirosDeTropa';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, VELOCIDAD_CARRO, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
+import { azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -162,6 +162,8 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
     // tecnología lo traiga, no lo toman (antes formaba como la línea y no salía en la barra)
     if (tropaId === 'falangitas') [permitidas, formacion] = [FORMACIONES_FALANGE, FORMACIONES_FALANGE.includes(formacion) ? formacion : 'linea'];
     else if (permitidas.includes('cuadro')) [permitidas, formacion] = [permitidas.filter((f) => f !== 'cuadro'), formacion === 'cuadro' ? 'linea' : formacion];
+    // el muro de escudos, solo las de escudo mediano o grande (`MURO_DE_ESCUDOS`)
+    if (!MURO_DE_ESCUDOS.has(tropaId) && permitidas.includes('muro_escudos')) [permitidas, formacion] = [permitidas.filter((f) => f !== 'muro_escudos'), formacion === 'muro_escudos' ? 'linea' : formacion];
     porLado[lado].push({
       id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],

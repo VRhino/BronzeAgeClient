@@ -415,7 +415,8 @@ const VELOCIDAD_CABALLERIA = 60;
  * `tiro` y `cuerpo`, sobre lo que recibe; `carga`, sobre el bonus de su carga. */
 const FORMACIONES = {
   linea: { columnas: (n: number) => n / 3, lateral: 1.05, filas: 1.05, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
-  muro_escudos: { columnas: (n: number) => n / 4, lateral: 0.65, filas: 0.65, velocidad: 0.6, bloqueo: 1.5, tiro: 1, cuerpo: 1, carga: 1 },
+  // el muro de escudos, 2 filas de fondo (Víctor, 2026-12-21; antes 4)
+  muro_escudos: { columnas: (n: number) => n / 2, lateral: 0.65, filas: 0.65, velocidad: 0.6, bloqueo: 1.5, tiro: 1, cuerpo: 1, carga: 1 },
   testudo: { columnas: (n: number) => Math.sqrt(n), lateral: 0.8, filas: 0.8, velocidad: 0.5, bloqueo: 1, tiro: 0.2, cuerpo: 0.8, carga: 1 },
   // la cuña, en punta entera: filas de 1, 2, 3… (Víctor, 2026-12-20: la estrecha, n/5, con pocos se quedaba en columna)
   cuna: { columnas: (n: number) => (Math.sqrt(8 * n + 1) - 1) / 2, lateral: 1.1, filas: 1.1, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1.3 },
@@ -431,6 +432,9 @@ export const FORMACIONES_CABALLERIA = ['dispersa', 'compacta', 'cuna'];
 /** Las formaciones de los falangitas (Víctor, 2026-12-20): dispersa, línea (3 filas) y cuadro (6 filas), las dos últimas con su brace. Cómo se
  * colocan, en `src/batalla/formasDeTropa.ts`. */
 export const FORMACIONES_FALANGE = ['dispersa', 'linea', 'cuadro'];
+/** Las que forman muro de escudos (Víctor, 2026-12-21): solo las de escudo mediano o grande (torre, aspis, en ocho, redondo y el de mimbre de
+ * los lanceros), aunque su tecnología lo traiga; las demás, no. */
+export const MURO_DE_ESCUDOS = new Set(['lanceros_pesados', 'hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'hequetai', 'espadachines_bronce', 'shardana', 'guerreros_filisteos', 'lanceros_mimbre']);
 /** El brace de `b`: el mejorado del cuadro de la falange, o el de siempre. */
 const braceDe = (b: Bloque) => (b.formacion === 'cuadro' ? REGLAS.braceCuadro : REGLAS.brace);
 /** Por el tier, lo entrenada que está la caballería (Víctor, 2026-12-20): `separacion`, × lo que se separan los jinetes (la mejor, más

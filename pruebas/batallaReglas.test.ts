@@ -330,9 +330,9 @@ describe('las reglas de la batalla', () => {
     expect(formar(b, 'beto', 'a', 'testudo')).toBe('no_es_tuyo');
     expect([frente(a), fondo(a)]).toEqual([9 * 1.05, 3 * 1.05]);
     expect(formar(b, 'ana', 'a', 'muro_escudos')).toBeNull();
-    expect(a.columnas).toBe(7); // 4 filas: 25 / 4
-    expect(frente(a)).toBeCloseTo(7 * 0.65, 5);
-    expect(fondo(a)).toBeCloseTo(4 * 0.65, 5);
+    expect(a.columnas).toBe(13); // 2 filas (0.271.71): 25 / 2
+    expect(frente(a)).toBeCloseTo(13 * 0.65, 5);
+    expect(fondo(a)).toBeCloseTo(2 * 0.65, 5);
     expect(a.cambiando).toBe(3);
     ordenar(b, 'ana', 'a', { mover: { x: 100, y: 0 } });
     correr(b, 10);

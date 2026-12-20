@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.71] — 2026-12-21 · El muro de escudos
+
+Novedades:
+- El muro de escudos (F4) solo lo forman las tropas de escudo mediano o grande: lanceros pesados, hoplitas, epilektoi, espartiatas, hipaspistas, hequetai, espadachines de bronce, shardana, guerreros filisteos y lanceros de mimbre. Las demás ya no lo ven en la barra.
+- El muro pasa a 2 filas de fondo: la primera adelanta el escudo y lo solapa con el del vecino, la segunda lo pega a la espalda del de delante, y las tropas de lanza la bajan al frente por encima de los escudos.
+- Nueva mesa de prueba «Muro de escudos», contra arqueros y caballería.
+
+Servidor de batallas: `MURO_DE_ESCUDOS` (`reglas.ts`) filtra la formación en `batalla.ts`; `FORMACIONES.muro_escudos` a n/2 columnas. Cliente: `ponerPostura(..., muro)` mueve las piezas del escudo y tiende la lanza (`figurasTropa.ts`, `vista.ts`). Mesa `muro` en `pruebas/batalla/tickets.ts`. Prueba en `pruebas/batallaMuro.test.ts`.
+
 ## [0.271.70] — 2026-12-21 · Cada uno a su puesto
 
 Novedades:
