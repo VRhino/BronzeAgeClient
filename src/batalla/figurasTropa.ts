@@ -11,6 +11,11 @@ function caja(w: number, h: number, d: number, x: number, y: number, z: number):
   return new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 }
 
+/** Una barra de grosor `g` de (y0, z0) a (y1, z1) en el plano x: para los tramos del arco recurvo. */
+function tramo(x: number, y0: number, z0: number, y1: number, z1: number, g: number): THREE.BufferGeometry {
+  return new THREE.BoxGeometry(g, Math.hypot(y1 - y0, z1 - z0), g).rotateX(Math.atan2(z1 - z0, y1 - y0)).translate(x, (y0 + y1) / 2, (z0 + z1) / 2);
+}
+
 const lambert = (color: number) => new THREE.MeshLambertMaterial({ color });
 const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35), cobre: lambert(0xe0905a), hueso: lambert(0xe6dcc2), buey: lambert(0xb08a5a), crin: lambert(0xa83228) };
 const TUNICAS = new Map<number, THREE.MeshLambertMaterial>();
@@ -41,6 +46,10 @@ const G = {
   arcoCuerda: caja(0.0015, 0.11, 0.0015, -0.036, 0.062, -0.005),
   carcaj: new THREE.CylinderGeometry(0.01, 0.008, 0.075, 8).rotateZ(-0.35).translate(0.01, 0.07, -0.032),
   plumas: caja(0.016, 0.014, 0.012, 0.024, 0.11, -0.032),
+  // el arco compuesto: más corto y en M, los brazos hacia atrás y las puntas de asta vueltas hacia delante, con la cuerda tocándolas
+  arcoRecurvo: mergeGeometries([1, -1].map((s) => tramo(-0.036, 0.062 + s * 0.008, 0.03, 0.062 + s * 0.044, 0.012, 0.007)).concat(caja(0.008, 0.018, 0.009, -0.036, 0.062, 0.031))),
+  arcoPuntas: mergeGeometries([1, -1].map((s) => tramo(-0.036, 0.062 + s * 0.043, 0.012, 0.062 + s * 0.056, 0.026, 0.006))),
+  arcoRecurvoCuerda: caja(0.0015, 0.1, 0.0015, -0.036, 0.062, 0.016),
   // las armas, desde la mano
   horcaMango: caja(0.006, 0.16, 0.006, 0, 0.035, 0),
   horcaPuas: caja(0.02, 0.022, 0.004, 0, 0.12, 0),
@@ -137,6 +146,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   // los escaramuzadores con jabalina: el haz de jabalinas a la espalda (cada una aparte, `haz`: se van gastando) y una en la mano; sin escudo ni armadura
   escaramuzadores_jabalina: () => [...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
   // los arqueros: el arco corto en la izquierda y el carcaj a la espalda; sin escudo ni armadura
+  // los arqueros de arco compuesto: el arco en M de dos colores (brazos oscuros, puntas claras), el casco de bronce y el coselete de cuero
+  arqueros_compuesto: () => [[G.arcoRecurvo, MAT.cuero, 'cuerpo'], [G.arcoPuntas, MAT.hueso, 'cuerpo'], [G.arcoRecurvoCuerda, MAT.hueso, 'cuerpo'], [G.carcaj, MAT.cuero, 'cuerpo'], [G.plumas, MAT.hueso, 'cuerpo'], [G.casquete, MAT.bronce, 'cuerpo'], [G.coraza, MAT.cuero, 'cuerpo']],
   arqueros: () => [[G.arco, MAT.madera, 'cuerpo'], [G.arcoCuerda, MAT.hueso, 'cuerpo'], [G.carcaj, MAT.cuero, 'cuerpo'], [G.plumas, MAT.hueso, 'cuerpo']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };

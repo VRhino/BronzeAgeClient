@@ -120,3 +120,12 @@ test('los jinetes asirios: a caballo, con la gualdrapa y el casco cónico, que b
   ponerPostura(g, 'jinetes_asirios', false, 0, null, { fase: 1, velocidad: 8 });
   expect(montas(g).at(-1)!.position.y).toBeGreaterThan(0);
 });
+
+test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante, casco y coselete, sin arma en la mano', () => {
+  const g = figuraDeTropa('arqueros_compuesto', 0x3366cc)!;
+  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(7);
+  expect(g.getObjectByName('arma')).toBeUndefined();
+  // las puntas, más adelante que los brazos: el arco se vuelve hacia delante en los extremos
+  const caja = (i: number) => new THREE.Box3().setFromObject(g.children.filter((o) => o.name === 'cuerpo')[i]!);
+  expect(caja(1).max.z).toBeGreaterThan(caja(0).min.z + 0.01);
+});

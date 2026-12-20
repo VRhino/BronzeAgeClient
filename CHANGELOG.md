@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.30] — 2026-12-20 · Figura de los arqueros de arco compuesto
+
+Novedades:
+- Los arqueros de arco compuesto ya tienen figura propia en la batalla: el arco más corto, en forma de M, oscuro y con las puntas claras vueltas hacia delante, el casco de bronce y el coselete de cuero.
+
+Cliente de batalla: `arqueros_compuesto` en `PIEZAS` de `figurasTropa.ts` (`G.arcoRecurvo`, brazos hacia atrás en cuero, `G.arcoPuntas` en hueso vueltas hacia delante y `G.arcoRecurvoCuerda`, hechos con `tramo`; `G.carcaj` y `G.plumas` de los arqueros; `G.casquete` en bronce; `G.coraza` en cuero). La flecha con estela, como los demás arcos. Mesa `figuras`: la nueva en el centro, la milicia y el muñeco (carros de guerra).
+
 ## [0.271.29] — 2026-12-20 · Figura de los jinetes asirios
 
 Novedades:
