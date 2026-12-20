@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.49] — 2026-12-20 · Las formaciones de la caballería
+
+Novedades:
+- La caballería y los carros solo forman en dispersa, compacta (la nueva, un bloque apretado) y cuña. La línea, el muro de escudos y las demás ya no salen para ellos.
+- Cuanto mejor es la caballería, más apretada forma: los exploradores van más abiertos y los compañeros, hombro con hombro.
+- La carga en cuña pega más cuanto mejor es la caballería. En compacta la carga es la normal; en dispersa también, pero las flechas les hacen la mitad.
+
+Servidor de batallas: `FORMACIONES.compacta` y `FORMACIONES_CABALLERIA` (reglas.ts); `batalla.ts` deja a la caballería solo esas tres (la formación que traiga, a compacta). `POR_TIER` da por tier la separación de los jinetes (`separacionDe`, ×1,25 / 1,1 / 1 / 0,9, sin bajar de 1,6 m) y el bonus de la carga en cuña (`cargaDeForma`, ×1,2 / 1,3 / 1,4 / 1,5). Cliente de batalla: la Compacta en la barra de formaciones (F7) y su icono. Pruebas en `pruebas/batallaCarga.test.ts`. docs §3.4.
+
 ## [0.271.48] — 2026-12-20 · Caballería ligera, media y pesada
 
 Novedades:

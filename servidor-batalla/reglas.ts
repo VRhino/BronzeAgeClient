@@ -398,7 +398,15 @@ const FORMACIONES = {
   // la cuña, en punta entera: filas de 1, 2, 3… (Víctor, 2026-12-20: la estrecha, n/5, con pocos se quedaba en columna)
   cuna: { columnas: (n: number) => (Math.sqrt(8 * n + 1) - 1) / 2, lateral: 1.1, filas: 1.1, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1.3 },
   dispersa: { columnas: (n: number) => n / 2, lateral: 2.0, filas: 2.0, velocidad: 1, bloqueo: 1, tiro: 0.5, cuerpo: 0.7, carga: 1 },
+  // la compacta, la de la caballería (Víctor, 2026-12-20): un bloque apretado, sin nada especial; la carga, la normal
+  compacta: { columnas: (n: number) => n / 3, lateral: 1.0, filas: 1.0, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
 };
+/** Las formaciones de la caballería y los carros (Víctor, 2026-12-20: la línea o el cuadro no tienen sentido en ellas): dispersa, compacta y cuña. */
+export const FORMACIONES_CABALLERIA = ['dispersa', 'compacta', 'cuna'];
+/** Por el tier, lo entrenada que está la caballería (Víctor, 2026-12-20): `separacion`, × lo que se separan los jinetes (la mejor, más
+ * apretada); `cuna`, × el bonus de su carga en cuña, en vez del ×1,3 de la infantería. */
+const POR_TIER: Record<number, { separacion: number; cuna: number }> = { 2: { separacion: 1.25, cuna: 1.2 }, 3: { separacion: 1.1, cuna: 1.3 }, 4: { separacion: 1, cuna: 1.4 }, 5: { separacion: 0.9, cuna: 1.5 } };
+const porTier = (t: Tropa) => POR_TIER[Math.max(2, Math.min(5, t.tier))]!;
 // shortcut: reposo, columna y cuadro (familias del motor sin fila en §3.2) forman como la línea; con sus cifras, si Víctor las da
 const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
 /** Cómo se colocan los hombres: la forma propia de la tropa si la tiene (`src/batalla/formasDeTropa.ts`, la misma que pinta el navegador), si no la de su
@@ -427,7 +435,12 @@ const ensanchada = <T extends Separacion>(f: T, minima: Separacion): T => {
 const esMontada = (t: Tropa) => t.velocidad >= VELOCIDAD_CABALLERIA;
 /** Las que cargan y cuentan como caballería en las bonificaciones: las montadas y los carros (Víctor, 2026-12-20). */
 const deCaballeria = (t: Tropa) => esMontada(t) || CARROS.has(t.id);
-const separacionDe = (t: Tropa) => (CARROS.has(t.id) ? SEPARACION_CARRO : esMontada(t) ? SEPARACION_MONTADA : null);
+// shortcut: el ×0,9 del tier 5 no baja de 1,6 m, lo que miden dos caballos (`RADIO_MONTADO`): más apretados se pisarían; con caballos más
+// pequeños, si hace falta
+const MONTADA_POR_TIER = Object.fromEntries(Object.entries(POR_TIER).map(([t, p]) => [t, { lateral: Math.max(1.6, SEPARACION_MONTADA.lateral * p.separacion), filas: Math.max(1.6, SEPARACION_MONTADA.filas * p.separacion) }]));
+const separacionDe = (t: Tropa) => (CARROS.has(t.id) ? SEPARACION_CARRO : esMontada(t) ? MONTADA_POR_TIER[Math.max(2, Math.min(5, t.tier))]! : null);
+/** El bonus de la carga de `b` por su formación: en cuña, la caballería según su tier (`POR_TIER`). */
+const cargaDeForma = (b: Bloque) => (b.formacion === 'cuna' && deCaballeria(b.tropa) ? porTier(b.tropa).cuna : forma(b.formacion).carga);
 /** Las columnas de `soldados` de `tropaId` en `formacion`. */
 export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
 /** La categoría de la caballería `t` (`CATEGORIA`; la montada que no está ahí, ligera); la infantería, ninguna. */
@@ -688,7 +701,7 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 /** El daño que hace un hombre de `a` a uno de `b` en `dt` segundos, por `lado` (§6.1): a ritmo continuo, golpe / cadencia. */
 function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargando: boolean): number {
   const golpes = dt / a.tropa.combate.cadencia, montada = deCaballeria(a.tropa), montadaB = deCaballeria(b.tropa);
-  const bonus = (montada ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
+  const bonus = (montada ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * cargaDeForma(a);
   // la caballería que carga de frente contra una escuadra afianzada pierde el bonus, y esta le pega el doble mientras dure la carga
   const carga = cargando && !(montada && b.afianzada && lado === 'frente') ? 1 + bonus : 1;
   const alCaballo = (a.afianzada || a.formacion === 'muro_escudos') && montadaB && (b.carga ?? 0) > 0 && ladoTocado(a, b) === 'frente' ? (a.afianzada ? REGLAS.brace.contraCarga : 1) * (categoriaDe(b.tropa)?.rebote ?? 1) : 1;

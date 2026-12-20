@@ -8,7 +8,7 @@ export interface Accion { id: string; nombre: string; seccion: string; tecla: st
 const en = (seccion: string, acciones: Omit<Accion, 'seccion'>[]): Accion[] => acciones.map((a) => ({ ...a, seccion }));
 
 const grupos = Array.from({ length: 9 }, (_, i) => ({ id: `grupo${i + 1}`, nombre: `Grupo ${i + 1}`, tecla: `Digit${i + 1}` }));
-const formaciones = ['En reposo', 'Línea', 'Dispersa', 'Muro de escudos', 'Testudo', 'Cuña'].map((n, i) => ({ id: `formacion${i + 1}`, nombre: n, tecla: `F${i + 1}` }));
+const formaciones = ['En reposo', 'Línea', 'Dispersa', 'Muro de escudos', 'Testudo', 'Cuña', 'Compacta'].map((n, i) => ({ id: `formacion${i + 1}`, nombre: n, tecla: `F${i + 1}` }));
 
 export const ACCIONES: Accion[] = [
   ...en('Cámara', [

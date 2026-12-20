@@ -3,7 +3,7 @@
 // escuadra que se mete en el enemigo apartando a los que pilla y se reparte a pegar; las lanzas afianzadas la paran en seco.
 import { describe, expect, test } from 'vitest';
 import { taponar, vecinosDe } from '../servidor-batalla/pelea';
-import { CATEGORIA, columnasPara, fondo, frente, paso, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { CATEGORIA, columnasPara, danoCuerpoACuerpo, fondo, FORMACIONES_CABALLERIA, frente, paso, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { sitiosDe } from '../src/batalla/soldados';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
@@ -205,5 +205,36 @@ describe('las categorías de la caballería (Víctor, 0.271.48): ligera, media, 
     expect(l.metido).toBeLessThan(0.5);
     // el doble mientras dura la carga; el cuerpo a cuerpo de antes y de después, igual
     expect(herido(l.c) / herido(m.c)).toBeGreaterThan(1.4);
+  });
+});
+
+describe('las formaciones de la caballería (Víctor, 0.271.49): dispersa, compacta y cuña, y mejor cuanto más tier', () => {
+  const tier = (t: number): Tropa => ({ ...TESALIA, tier: t });
+  const separacion = (t: number, formacion: string) => { const c = bloque('c', 'atacante', tier(t), 0, 0, { quieto: true }, 12, formacion); return frente(c) / c.columnas; };
+
+  test('solo dispersa, compacta y cuña', () => {
+    expect(FORMACIONES_CABALLERIA).toEqual(['dispersa', 'compacta', 'cuna']);
+  });
+
+  test('cuanto más tier, más apretada forma: ×1,25, ×1,1, ×1 y ×0,9 (sin bajar de 1,6 m, lo que miden dos caballos)', () => {
+    const [t2, t3, t4, t5] = [2, 3, 4, 5].map((t) => separacion(t, 'compacta'));
+    expect(t2! / t4!).toBeCloseTo(1.25, 5);
+    expect(t3! / t4!).toBeCloseTo(1.1, 5);
+    expect(t5).toBeLessThan(t4!);
+    expect(t5).toBeGreaterThanOrEqual(1.6);
+  });
+
+  test('la carga en cuña pega más cuanto más tier; en compacta o dispersa, sin extra', () => {
+    // cuánto más pega cargando que sin cargar: ×(1 + 1 × lo de su formación)
+    const conCarga = (t: number, formacion: string) => {
+      const c = bloque('c', 'atacante', tier(t), -2.5, 0, { atacar: 'd' }, 12, formacion), d = bloque('d', 'defensor', ESPADA, 0, Math.PI, { quieto: true }, 12);
+      const sin = danoCuerpoACuerpo(c, d, 1);
+      c.carga = 3;
+      return danoCuerpoACuerpo(c, d, 1) / sin;
+    };
+    expect(conCarga(2, 'cuna')).toBeCloseTo(1 + 1.2, 9);
+    expect(conCarga(5, 'cuna')).toBeCloseTo(1 + 1.5, 9);
+    expect(conCarga(5, 'compacta')).toBeCloseTo(2, 9);
+    expect(conCarga(5, 'dispersa')).toBeCloseTo(2, 9);
   });
 });

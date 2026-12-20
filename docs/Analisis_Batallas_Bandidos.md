@@ -381,6 +381,9 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
     velocidad ×1,1 / 1 / 0,9 / 1; golpe de impacto ×0,6 / 1 / 1,5 / 1,5; se mete 2 / 3,5 / 5 / 6 m; despide 1,5 / 2,5 / 3 / 3 m; quita 5 / 10 /
     15 / 15 de moral. **El choque se paga:** de frente, cada arrollado devuelve al jinete un golpe ×1 / 0,5 / 0,25 / 0,5; por el flanco o la
     espalda, nada. Contra lanzas afianzadas o muro, la ligera recibe el doble; y pega ×1,5 a los que huyen y a los de tiro.
+  - **Formaciones de la caballería** (0.271.49, `FORMACIONES_CABALLERIA`): solo dispersa, compacta y cuña (las demás no se pueden ordenar; la
+    que traiga, a compacta). Por tier (`POR_TIER`; 2 / 3 / 4 / 5): separación entre jinetes ×1,25 / 1,1 / 1 / 0,9 (sin bajar de 1,6 m) y bonus
+    de la carga en cuña ×1,2 / 1,3 / 1,4 / 1,5 (la infantería, ×1,3). Compacta, la carga normal; dispersa, la carga normal y la mitad de las flechas.
   - **La cuña parada** (trabada y ya sin carga) recibe ×1,25 por los flancos.
   - **Retirarse y recargar** (0.271.36; botón ⤺, tecla Y, solo caballería y carros): sale del choque pagando 1 s de desenganche (no 3), se
     aleja 35 m del enemigo a la carrera y vuelve a cargarle (`REGLAS.vuelta`). El modo **Cargar y volver** (tecla M) lo hace solo al acabar

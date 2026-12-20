@@ -72,6 +72,7 @@ const PUNTOS_FORMACION: Record<string, string> = {
   reposo: '4,6 9,5 14,7 6,12 12,13', linea: '2,9 5.5,9 9,9 12.5,9 16,9', columna: '7,3 11,3 7,7 11,7 7,11 11,11 7,15 11,15',
   dispersa: '3,4 12,3 8,9 15,11 4,14 11,16', muro_escudos: '2,7 5.5,7 9,7 12.5,7 16,7 3.5,11 7,11 10.5,11 14,11',
   testudo: '5,5 9,5 13,5 5,9 9,9 13,9 5,13 9,13 13,13', cuadro: '4,4 9,4 14,4 4,9 14,9 4,14 9,14 14,14', cuna: '9,3 6.5,7.5 11.5,7.5 4,12 9,12 14,12',
+  compacta: '5,5 9,5 13,5 5,9 9,9 13,9',
 };
 /** El icono de una formación: sus soldados en puntos. */
 export const iconoDeFormacion = (id: string): string =>

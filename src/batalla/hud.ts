@@ -14,8 +14,8 @@ import { ACCIONES, nombreDeTecla, POR_DEFECTO, type Tabla } from './teclas';
 
 const escapar = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** Las formaciones que se pueden elegir, con su tecla (F1-F6); columna y cuadro forman como la línea y no salen. */
-export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña']] as const;
+/** Las formaciones que se pueden elegir, con su tecla (F1-F7); columna y cuadro forman como la línea y no salen. La compacta, solo la caballería. */
+export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña'], ['compacta', 'Compacta']] as const;
 const nombreDeFormacion = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
 
 /** Lo que hace (encima de la carta) y cómo está su moral (si no está firme), con su icono. */
@@ -147,7 +147,7 @@ export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate:
   const partes = [ei ? `<i class="bc-est ${ec}">${ei}</i> ${et}` : '', hi ? `<i class="bc-hace">${hi}</i> ${ht}` : '', b.afianzada ? '<i class="bc-est">⛨</i> Afianzados' : ''].filter(Boolean);
   const ahora = enCombate && partes.length ? `<div class="bd-ahora">${partes.join(' · ')}</div>` : '';
   const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
-  return `<div class="bd-cab">${tropaConColor(b.tropaId, { lado: 46 })}<div><h3>${tropaConColor(b.tropaId, { nombre: b.nombre })}</h3>${tropa?.tier ? `<small>${textoDeTier(tropa.tier)}</small>` : ''}${CATEGORIA[b.tropaId] ? `<small class="bd-cat">${NOMBRE_CATEGORIA[CATEGORIA[b.tropaId]!]}</small>` : ''}</div></div>
+  return `<div class="bd-cab">${tropaConColor(b.tropaId, { lado: 46 })}<div><h3>${tropaConColor(b.tropaId, { nombre: b.nombre })}</h3>${tropa?.tier || CATEGORIA[b.tropaId] ? `<small>${[tropa?.tier ? textoDeTier(tropa.tier) : '', CATEGORIA[b.tropaId] ? NOMBRE_CATEGORIA[CATEGORIA[b.tropaId]!] : ''].filter(Boolean).join(' · ')}</small>` : ''}</div></div>
     ${ahora}
     <div class="bd-filas">
       <div><span>Soldados</span><b>${b.soldados} de ${b.iniciales}</b><span class="bd-barra"><i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></div>
