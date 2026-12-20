@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.58] — 2026-12-20 · Las jabalinas, también andando
+
+Novedades:
+- Las tropas de jabalinas ya pueden lanzar mientras caminan hacia el enemigo: antes había que pararlas primero, y si no, decía que no tenían a nadie a tiro.
+
+Servidor de batallas: `blancoDeJabalinas` busca blanco también con orden de mover (`reglas.ts`). Pruebas en `pruebas/batallaJabalinasMesa.test.ts`, con las tropas de la mesa.
+
 ## [0.271.57] — 2026-12-20 · Las jabalinas rompen escudos
 
 Novedades:

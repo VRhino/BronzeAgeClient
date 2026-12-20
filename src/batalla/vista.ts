@@ -1386,6 +1386,6 @@ const RECHAZO = {
   orden_invalida: 'Esa orden no vale.',
   carro_ocupado: 'Ese carro lo tiene otro de tu bando: espera a que lo suelte.',
   sin_jabalinas: 'No les quedan jabalinas: a por más al suministro, o al cuerpo a cuerpo.',
-  sin_blanco: 'No tienen a nadie a tiro, o aún vuelan sus jabalinas.',
+  sin_blanco: 'No tienen a nadie a tiro delante, están en el cuerpo a cuerpo o aún vuelan sus jabalinas.',
   no_es_caballeria: 'Solo la caballería y los carros pueden retirarse a recargar.',
 } as const;

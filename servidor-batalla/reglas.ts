@@ -576,8 +576,8 @@ export function enAbanico(a: Bloque, e: P): boolean {
 }
 
 /** A quién dispara `a` (que no está trabado ni andando), dentro de su abanico: al que le mandaron atacar si está a su alcance; si no, al más cercano (a voluntad). */
-function blancoDeTiro(batalla: Batalla, a: Bloque): Bloque | null {
-  if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || 'mover' in a.orden || a.replegando) return null;
+function blancoDeTiro(batalla: Batalla, a: Bloque, andando = false): Bloque | null {
+  if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || (!andando && 'mover' in a.orden) || a.replegando) return null;
   // Alt+clic derecho, o puesta al choque: va al contacto en vez de tirar
   if (a.alChoque || ('atacar' in a.orden && a.orden.cuerpo)) return null;
   const alcance = a.tropa.combate.alcance, orden = 'atacar' in a.orden ? batalla.bloques.find((x) => x.id === (a.orden as { atacar: string }).atacar) : undefined;
@@ -682,9 +682,10 @@ export function recargar(batalla: Batalla, heroe: string, id: string): RechazoDe
 /** Las de jabalinas como habilidad (`lanzamientosDe`): no tiran solas. */
 export const esDeJabalinas = (t: Tropa) => lanzamientosDe(t.id) !== null;
 
-/** A quién lanzaría `a` sus jabalinas ahora: a quien le dispararía, si le quedan y no tiene ninguna en el aire. */
+/** A quién lanzaría `a` sus jabalinas ahora: a quien le dispararía, si le quedan y no tiene ninguna en el aire. También andando (Víctor,
+ * 2026-12-20: con L mientras se acercaban, salía que no tenían a nadie a tiro). */
 export const blancoDeJabalinas = (batalla: Batalla, a: Bloque): Bloque | null =>
-  !esDeJabalinas(a.tropa) || trabados(batalla, a).length || batalla.vuelos?.some((v) => v.de === a) ? null : blancoDeTiro(batalla, a);
+  !esDeJabalinas(a.tropa) || trabados(batalla, a).length || batalla.vuelos?.some((v) => v.de === a) ? null : blancoDeTiro(batalla, a, true);
 
 /** Lanzar jabalinas (la habilidad), un bloque de `heroe`: todos sus hombres a la vez en el próximo paso, al que tiene a tiro (§3.5). */
 export function lanzarJabalinas(batalla: Batalla, heroe: string, id: string): RechazoDeOrden | null {
