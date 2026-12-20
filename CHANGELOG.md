@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.16] — 2026-12-20 · Figura de los hacheros ligeros
+
+Novedades:
+- Los hacheros ligeros ya tienen figura propia en la batalla: un hacha de bronce de una mano con hoja en media luna, una rodela de cuero en el brazo izquierdo, bandolera y una cinta en la cabeza; nada que ver con el hacha de trabajo y la piel de los leñadores.
+
+Cliente de batalla: `hacheros_ligeros` en `PIEZAS` de `figurasTropa.ts` (`G.bandolera`, `G.rodela` con `G.rodelaBollon`, `G.hachaGuerraMango` y `G.hachaGuerraHoja`, media luna de un cilindro partido); golpe de tajo como los leñadores (`ARMA`: reposo 0,2, golpe 1,6). Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (espadachines de bronce) al otro.
+
 ## [0.271.15] — 2026-12-20 · Figura de los espadachines de cobre
 
 Novedades:

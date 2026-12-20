@@ -48,3 +48,11 @@ test('los espadachines de cobre: figura propia con su espada, que golpea de tajo
   ponerPostura(g, 'espadachines_cobre', false, 0.5);
   expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
 });
+
+test('los hacheros ligeros: figura propia con rodela y hacha, que golpea de tajo', () => {
+  const g = figuraDeTropa('hacheros_ligeros', 0x3366cc)!;
+  expect(g.children.filter((o) => o.name === 'arma')).toHaveLength(2);
+  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(4);
+  ponerPostura(g, 'hacheros_ligeros', false, 0.5);
+  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.2 + 1.6 * 0.5);
+});

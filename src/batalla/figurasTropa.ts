@@ -55,6 +55,14 @@ const G = {
   espadaPuno: caja(0.007, 0.018, 0.007, 0, 0.002, 0),
   espadaGuarda: caja(0.007, 0.005, 0.022, 0, 0.013, 0),
   espadaHoja: new THREE.CylinderGeometry(0.0015, 0.009, 0.065, 4).scale(0.6, 1, 1).translate(0, 0.048, 0),
+  // la bandolera de cuero, cruzada del hombro derecho a la cadera izquierda
+  bandolera: new THREE.BoxGeometry(0.012, 0.11, 0.05).rotateZ(0.55).translate(0, 0.055, 0),
+  // el hacha de guerra de una mano: mango corto y hoja de bronce en media luna, más ancha que la del leñador
+  hachaGuerraMango: caja(0.006, 0.11, 0.006, 0, 0.035, 0),
+  hachaGuerraHoja: new THREE.CylinderGeometry(0.022, 0.022, 0.004, 10, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).translate(0, 0.075, 0.003),
+  // la rodela de cuero en el brazo izquierdo, con su bollón de bronce
+  rodela: new THREE.CylinderGeometry(0.025, 0.025, 0.005, 12).rotateX(Math.PI / 2).translate(-0.03, 0.055, 0.027),
+  rodelaBollon: new THREE.SphereGeometry(0.006, 6, 4).translate(-0.03, 0.055, 0.03),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
@@ -75,6 +83,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   lanceros_mimbre: () => [[G.mimbre, MAT.mimbre, 'cuerpo'], [G.mimbreTiras, MAT.mimbreOscuro, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los espadachines de espada corta de cobre: casquete y cinto de cuero, la espada en la mano derecha, sin escudo
   espadachines_cobre: () => [[G.casquete, MAT.cuero, 'cuerpo'], [G.cinto, MAT.cuero, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.cobre, 'arma'], [G.espadaHoja, MAT.cobre, 'arma']],
+  // los hacheros ligeros: la cabeza descubierta con una cinta de cuero, bandolera, rodela y el hacha de guerra de bronce; sin armadura
+  hacheros_ligeros: () => [[G.cinta, MAT.cuero, 'cuerpo'], [G.bandolera, MAT.cuero, 'cuerpo'], [G.rodela, MAT.cuero, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.hachaGuerraMango, MAT.madera, 'arma'], [G.hachaGuerraHoja, MAT.bronce, 'arma']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };
 
@@ -111,6 +121,7 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   milicia_lanceros: { reposo: 0.15, golpe: 0.5 },
   lanceros_mimbre: { reposo: 0.15, golpe: 0.5 },
   espadachines_cobre: { reposo: -0.1, golpe: 1.5 },
+  hacheros_ligeros: { reposo: 0.2, golpe: 1.6 },
   honderos: { reposo: 0, golpe: 0 },
 };
 
