@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.69] — 2026-12-21 · La lambda de Esparta
+
+Novedades:
+- Los espartiatas llevan en el escudo la lambda roja de su bandera.
+
+Cliente: `G.lambdaIzq`, `G.lambdaDer` en el aspis de los espartiatas (`figurasTropa.ts`). Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.68] — 2026-12-20 · Guardar el punto
 
 Novedades:

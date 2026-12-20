@@ -139,6 +139,9 @@ const G = {
   // la sarisa de los falangitas, de unos 5,5 m (0,3): la más larga, apuntando arriba en reposo
   sarisaAsta: caja(0.005, 0.3, 0.005, 0, 0.09, 0),
   sarisaPunta: new THREE.ConeGeometry(0.006, 0.022, 6).translate(0, 0.25, 0),
+  // la lambda (Λ) de los espartiatas en la cara del aspis, como en su bandera (Víctor, 2026-12-20): dos trazos que se juntan arriba
+  lambdaIzq: new THREE.BoxGeometry(0.006, 0.05, 0.002).rotateZ(-0.27).translate(-0.035, 0.056, 0.0335),
+  lambdaDer: new THREE.BoxGeometry(0.006, 0.05, 0.002).rotateZ(0.27).translate(-0.021, 0.056, 0.0335),
   // el escudo macedonio de los falangitas: redondo, de bronce, más pequeño que el aspis, colgado del cuello delante del pecho (las dos manos van
   // a la sarisa), con la estrella en el centro
   escudoMacedonio: new THREE.CylinderGeometry(0.032, 0.032, 0.005, 16).rotateX(Math.PI / 2).translate(-0.012, 0.064, 0.03),
@@ -193,8 +196,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   hoplitas_ciudadanos: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaCorintio, MAT.crin, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los epilektoi, hoplitas escogidos: como los hoplitas, y la coraza de bronce
   epilektoi: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaCorintio, MAT.crin, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
-  // los espartiatas: el corintio con la cresta de lado, la capa roja y el aspis
-  espartiatas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaLado, MAT.crin, 'cuerpo'], [G.capa, MAT.crin, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
+  // los espartiatas: el corintio con la cresta de lado, la capa roja y el aspis con la lambda
+  espartiatas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.lambdaIzq, MAT.crin, 'cuerpo'], [G.lambdaDer, MAT.crin, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaLado, MAT.crin, 'cuerpo'], [G.capa, MAT.crin, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los hipaspistas macedonios: el casco tracio de bronce, la coraza de lino, el aspis y la lanza
   hipaspistas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.gorroTracio, MAT.bronce, 'cuerpo'], [G.coraza, MAT.lino, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los falangitas (Víctor, 2026-12-20, mejorada): la sarisa a dos manos, el escudo macedonio colgado delante del pecho con su estrella, el
