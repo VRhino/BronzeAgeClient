@@ -71,6 +71,14 @@ test('los hacheros armados: coraza, casco y hacha doble, que golpea de tajo', ()
   expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.1 + 1.7 * 0.5);
 });
 
+test('los escaramuzadores con jabalina: al tirar la blanden sobre el hombro, de punta al frente, en vez de voltearla como la honda', () => {
+  const g = figuraDeTropa('escaramuzadores_jabalina', 0x3366cc)!, arma = g.getObjectByName('arma')!;
+  ponerPostura(g, 'escaramuzadores_jabalina', false, 0, 0);
+  expect(arma.rotation.order).toBe('XYZ');
+  expect(arma.rotation.x).toBeCloseTo(Math.PI / 2 - 0.35);
+  expect(arma.position.y).toBeCloseTo(0.1);
+});
+
 test('los espadachines de bronce: casco y escudo, y el tajo de los de cobre', () => {
   const g = figuraDeTropa('espadachines_bronce', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(2);

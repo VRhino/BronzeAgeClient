@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.20] — 2026-12-20 · Escaramuzadores con jabalina: figura y jabalinas en el aire
+
+Novedades:
+- Los escaramuzadores con jabalina ya tienen figura propia en la batalla: un haz de jabalinas a la espalda y una en la mano, que blanden sobre el hombro al tirar.
+- Las tropas de jabalina ya no tiran piedras: se ve volar cada jabalina, de punta, y más tendida que la piedra de la honda.
+
+Cliente de batalla: `escaramuzadores_jabalina` en `PIEZAS` de `figurasTropa.ts` (`G.hazJabalinas`, `G.jabalinaAsta`, `G.jabalinaPunta`); al tirar, las de `DE_JABALINA` (también peltastas, peltastas de Ifícrates y agrianos, cuando tengan figura) la blanden a la altura del hombro (`MANO_JABALINA`) en vez de voltear la honda. Proyectil propio: `proyectil` en `TiroDeTropa` (`tirosDeTropa.ts`; las flechas, de momento, piedras) y `Piedras.lanzar` recibe el tiro: las jabalinas van en su propio `InstancedMesh` (asta de 1,8 m y punta, más gruesas que de verdad para verlas de lejos), orientadas por la tangente del arco, con un arco más bajo que la piedra (`ARCO_JABALINA` 0,12 por metro frente a 0,18). Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (guerreros filisteos) al otro; el rival, escaramuzadores con jabalina, para ver el tiro de los dos lados.
+
 ## [0.271.19] — 2026-12-20 · Figura de los hacheros armados
 
 Novedades:

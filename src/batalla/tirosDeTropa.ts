@@ -6,11 +6,13 @@ export interface TiroDeTropa {
   forma: 'tensa' | 'alto';
   /** m/s, sobre el suelo. */
   velocidad: number;
+  /** Lo que se ve volar (Víctor, 2026-12-20: no es lo mismo una piedra que una jabalina). Las flechas, de momento, como piedras. */
+  proyectil: 'piedra' | 'jabalina';
 }
 
-const ARCO: TiroDeTropa = { forma: 'alto', velocidad: 40 };
-const HONDA: TiroDeTropa = { forma: 'tensa', velocidad: 28 };
-const JABALINA: TiroDeTropa = { forma: 'tensa', velocidad: 22 };
+const ARCO: TiroDeTropa = { forma: 'alto', velocidad: 40, proyectil: 'piedra' };
+const HONDA: TiroDeTropa = { forma: 'tensa', velocidad: 28, proyectil: 'piedra' };
+const JABALINA: TiroDeTropa = { forma: 'tensa', velocidad: 22, proyectil: 'jabalina' };
 
 const TIROS: Record<string, TiroDeTropa> = {
   arqueros: ARCO,

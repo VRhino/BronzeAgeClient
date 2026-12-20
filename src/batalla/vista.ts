@@ -1017,7 +1017,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
-        // el hondero que dispara voltea la honda (cada uno a su ritmo); sus piedras las suelta el servidor (`lanzarDisparos`)
+        // el hondero que dispara voltea la honda y el de jabalina la blande sobre el hombro (cada uno a su ritmo); sus proyectiles las suelta el servidor (`lanzarDisparos`)
         // solo pegan los que tienen a un enemigo al alcance (el servidor dice cuáles, docs/Batallas_Por_Individuos.md §6.2)
         const golpe = b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, volteo = blanco ? t * 12 + s.fase * 4 : null;
         // el que está igual que en el fotograma anterior (quieto, sin golpear ni voltear) no se vuelve a colocar ni a poner en postura
@@ -1043,11 +1043,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   function lanzarDisparos(bloques: BloqueVisto[]): void {
     for (const b of bloques) {
       if (!b.disparos) continue;
-      const suyos = tropas.get(b.id)?.soldados ?? [], alto = tiroDe(b.tropaId).forma === 'alto';
+      const suyos = tropas.get(b.id)?.soldados ?? [], tiro = tiroDe(b.tropaId);
       for (const d of b.disparos) {
         const s = suyos.find((x) => x.sitio === d.i);
         if (!s) continue;
-        piedras.lanzar(new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), new THREE.Vector3(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, alto, !d.acierta);
+        piedras.lanzar(new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), new THREE.Vector3(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, tiro, !d.acierta);
       }
     }
   }

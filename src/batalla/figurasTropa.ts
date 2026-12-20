@@ -74,6 +74,10 @@ const G = {
   labrysMango: caja(0.006, 0.17, 0.006, 0, 0.05, 0),
   labrysHojas: new THREE.ExtrudeGeometry(new THREE.Shape([[0, -0.005], [0.028, -0.024], [0.028, 0.024], [0, 0.005], [-0.028, 0.024], [-0.028, -0.024]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.004, bevelEnabled: false })
     .translate(0, 0, -0.002).rotateY(Math.PI / 2).translate(0, 0.12, 0),
+  // la jabalina, de 1,8 m (0,136) desde la mano, con su punta de bronce, y el haz de tres a la espalda
+  jabalinaAsta: caja(0.005, 0.136, 0.005, 0, 0.048, 0),
+  jabalinaPunta: new THREE.ConeGeometry(0.0055, 0.018, 5).translate(0, 0.125, 0),
+  hazJabalinas: mergeGeometries([-0.25, 0, 0.25].map((g) => caja(0.004, 0.13, 0.004, 0, 0, 0).rotateZ(0.5 + g * 0.3).translate(-0.004 + g * 0.02, 0.075, -0.028))),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
@@ -102,6 +106,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   lanceros_pesados: () => [[G.escudoTorre, MAT.buey, 'cuerpo'], [G.cascoColmillos, MAT.hueso, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los hacheros armados: casco redondo y coraza de bronce, y el hacha doble de bronce a dos manos
   hacheros_armados: () => [[G.casquete, MAT.bronce, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.labrysMango, MAT.madera, 'arma'], [G.labrysHojas, MAT.bronce, 'arma']],
+  // los escaramuzadores con jabalina: el haz de jabalinas a la espalda y una en la mano; sin escudo ni armadura
+  escaramuzadores_jabalina: () => [[G.hazJabalinas, MAT.madera, 'cuerpo'], [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };
 
@@ -142,18 +148,23 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   espadachines_bronce: { reposo: -0.1, golpe: 1.5 },
   lanceros_pesados: { reposo: 0.15, golpe: 0.5 },
   hacheros_armados: { reposo: 0.1, golpe: 1.7 },
+  escaramuzadores_jabalina: { reposo: 0.1, golpe: 1 },
   honderos: { reposo: 0, golpe: 0 },
 };
 
 /** Las de lanza: al luchar, la bajan al frente. */
 const DE_LANZA = new Set(['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados']);
 
-/** La mano del hondero al voltear la honda: por encima de la cabeza. */
+/** Las de jabalina: al tirar, la blanden sobre el hombro, de punta al frente, en vez de voltear la honda. */
+const DE_JABALINA = new Set(['escaramuzadores_jabalina', 'peltastas', 'peltastas_ificrates', 'agrianos']);
+
+/** La mano del hondero al voltear la honda: por encima de la cabeza; la del de jabalina, a la altura del hombro y algo atrás. */
 const MANO_VOLTEO = new THREE.Vector3(0.034, 0.15, 0.004);
+const MANO_JABALINA = new THREE.Vector3(0.034, 0.1, -0.03);
 
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
- * (rad); `null`, colgando. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
+ * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
 export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }): void {
   if (CABALLERIA[tropaId]) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
@@ -162,6 +173,13 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
     else if (o.name === 'rodilla') o.visible = rodilla;
     else if (o.name === 'arma') {
       o.visible = !rodilla;
+      if (volteo !== null && DE_JABALINA.has(tropaId)) {
+        // casi tendida y algo alzada, adelante y atrás como quien toma impulso
+        o.position.copy(MANO_JABALINA);
+        o.rotation.set(Math.PI / 2 - 0.35 + 0.25 * Math.sin(volteo / 3), 0, 0, 'XYZ');
+        o.updateMatrix();
+        continue;
+      }
       if (volteo !== null) {
         // la cuerda casi tendida, dando vueltas alrededor de la vertical de la mano alzada
         o.position.copy(MANO_VOLTEO);
