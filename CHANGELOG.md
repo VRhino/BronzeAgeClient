@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.22] — 2026-12-20 · Figura de los arqueros y flechas en el aire
+
+Novedades:
+- Los arqueros ya tienen figura propia en la batalla: el arco corto en la mano izquierda y el carcaj con sus plumas a la espalda, sin escudo ni armadura.
+- Los arqueros ya no tiran piedras: se ve volar cada flecha, fina, con sus plumas, de punta y en un arco alto.
+
+Cliente de batalla: `arqueros` en `PIEZAS` de `figurasTropa.ts` (`G.arco`, un toro abierto combado hacia delante, `G.arcoCuerda`, `G.carcaj` y `G.plumas`, todas fijas: sin arma que se mueva). Proyectil `flecha` en `TiroDeTropa` (`tirosDeTropa.ts`) para todos los de arco (arqueros, de arco compuesto, escitas, inmortales y jinetes escitas); en `piedras.ts` las que vuelan de punta (jabalina y flecha) van cada una en su `InstancedMesh` (`dePunta`); la flecha, astil de 0,9 m con punta y plumas en cruz, más gruesa que de verdad para verla, en el arco alto de siempre. Tiro continuo como antes. Mesa `figuras`: los arqueros en el centro, la milicia a un lado y el muñeco (guerreros filisteos) al otro; el rival, arqueros.
+
 ## [0.271.21] — 2026-12-20 · Las jabalinas, una habilidad
 
 Novedades:

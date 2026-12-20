@@ -36,6 +36,11 @@ const G = {
   cinto: caja(0.06, 0.016, 0.05, 0, 0.042, 0),
   cinta: caja(0.039, 0.008, 0.039, 0, 0.126, 0),
   zurron: caja(0.012, 0.026, 0.024, -0.035, 0.042, 0.004),
+  // el arco corto en la mano izquierda, de pie y combado hacia delante (1,45 m), con su cuerda; el carcaj a la espalda con las plumas asomando
+  arco: new THREE.TorusGeometry(0.06, 0.005, 4, 12, Math.PI * 0.75).rotateZ(-Math.PI * 0.375).rotateY(-Math.PI / 2).translate(-0.036, 0.062, -0.028),
+  arcoCuerda: caja(0.0015, 0.11, 0.0015, -0.036, 0.062, -0.005),
+  carcaj: new THREE.CylinderGeometry(0.01, 0.008, 0.075, 8).rotateZ(-0.35).translate(0.01, 0.07, -0.032),
+  plumas: caja(0.016, 0.014, 0.012, 0.024, 0.11, -0.032),
   // las armas, desde la mano
   horcaMango: caja(0.006, 0.16, 0.006, 0, 0.035, 0),
   horcaPuas: caja(0.02, 0.022, 0.004, 0, 0.12, 0),
@@ -108,6 +113,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   hacheros_armados: () => [[G.casquete, MAT.bronce, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.labrysMango, MAT.madera, 'arma'], [G.labrysHojas, MAT.bronce, 'arma']],
   // los escaramuzadores con jabalina: el haz de jabalinas a la espalda (cada una aparte, `haz`: se van gastando) y una en la mano; sin escudo ni armadura
   escaramuzadores_jabalina: () => [...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
+  // los arqueros: el arco corto en la izquierda y el carcaj a la espalda; sin escudo ni armadura
+  arqueros: () => [[G.arco, MAT.madera, 'cuerpo'], [G.arcoCuerda, MAT.hueso, 'cuerpo'], [G.carcaj, MAT.cuero, 'cuerpo'], [G.plumas, MAT.hueso, 'cuerpo']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };
 

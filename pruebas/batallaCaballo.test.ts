@@ -85,3 +85,9 @@ test('los espadachines de bronce: casco y escudo, y el tajo de los de cobre', ()
   ponerPostura(g, 'espadachines_bronce', false, 0.5);
   expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
 });
+
+test('los arqueros: el arco y el carcaj, sin arma en la mano que se mueva', () => {
+  const g = figuraDeTropa('arqueros', 0x3366cc)!;
+  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(4);
+  expect(g.getObjectByName('arma')).toBeUndefined();
+});
