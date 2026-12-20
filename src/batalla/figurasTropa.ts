@@ -293,6 +293,12 @@ const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE
     pelaje: lambert(0xdcd6c8),
     señas: () => [[GM.capa, PURPURA], [GM.cascoBeocio, MAT.bronce]],
   },
+  // la caballería noble persa: caballo alazán con el petral de bronce al pecho, y el jinete con la tiara (el capuchón blanco de tela que
+  // envuelve la cabeza y la barbilla, con la punta vencida hacia delante)
+  caballeria_noble_persa: {
+    pelaje: lambert(0x8a3a1a),
+    señas: () => [[GM.petral, MAT.bronce], [GM.tiara, BLANCO]],
+  },
 };
 const PURPURA = lambert(0x6a2a6a);
 
@@ -322,6 +328,8 @@ const GM = {
   capa: caja(0.06, 0.008, 0.07, 0, 0, 0).rotateX(-0.6).translate(0, LOMO + 0.035, -0.045),
   // el casco beocio: la copa y el ala ancha, algo caída
   cascoBeocio: mergeGeometries([new THREE.SphereGeometry(0.02, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, LOMO + 0.094, 0), new THREE.CylinderGeometry(0.024, 0.03, 0.008, 10).translate(0, LOMO + 0.09, 0)]),
+  petral: caja(0.5 * M + 0.02, 0.4 * M, 0.1 * M, 0, LOMO - 0.25 * M, 0.78 * M),
+  tiara: mergeGeometries([caja(0.042, 0.05, 0.042, 0, LOMO + 0.083, -0.002), caja(0.022, 0.02, 0.022, 0, LOMO + 0.113, 0.008)]),
   petaso: mergeGeometries([new THREE.CylinderGeometry(0.032, 0.032, 0.004, 12).translate(0, LOMO + 0.098, 0), new THREE.CylinderGeometry(0.014, 0.018, 0.014, 10).translate(0, LOMO + 0.105, 0)]),
   // la lanza larga: el doble de lo que sube la de las demás
   astaLarga: caja(0.006, 0.26, 0.006, 0, 0.07, 0),

@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.44] — 2026-12-20 · La caballería noble persa, con figura propia
+
+Novedades:
+- La caballería noble persa tiene figura propia: caballo alazán con una placa de bronce al pecho y el jinete con el capuchón blanco persa que le envuelve la cabeza.
+
+Cliente de batalla: `CABALLERIA.caballeria_noble_persa` (`figurasTropa.ts`, `GM.petral` y `GM.tiara`). La mesa `?tipo=figuras` la pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.43] — 2026-12-20 · La caballería tesalia, con figura propia
 
 Novedades:
