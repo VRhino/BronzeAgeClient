@@ -40,7 +40,7 @@ const sinEmpezar = (f: Fase) => f === 'esperando' || f === 'preparacion';
  * y `hace` los segundos que lleva, para seguir el vaciado donde va aunque la carta se rehaga. */
 export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined, piedras: Piedras | null = null, atacada = false, perdida: (Perdida & { hace: number }) | null = null, mando: Mando | null = null, marca: Marca | null = null): string {
   const [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace], viva = b.estado !== 'muerto' && b.estado !== 'fuera';
-  const encima = [b.heroe ? '<i class="bc-heroe" title="Va tu héroe">★</i>' : '', viva ? `<i title="${nombreDeFormacion(b.formacion)}">${iconoDeFormacion(b.formacion)}</i>` : '', hi && viva ? `<i class="bc-hace" title="${ht}">${hi}</i>` : '', ei ? `<i class="bc-est ${ec}" title="${et}">${ei}</i>` : '', piedras?.quedan === 0 && viva ? SIN_PIEDRAS : '', b.afianzada && viva ? '<i class="bc-est" title="Afianzada: pega más y a tres a la vez, y frena la carga">⛨</i>' : ''].join('');
+  const encima = [b.heroe ? '<i class="bc-heroe" title="Va tu héroe">★</i>' : '', viva ? `<i title="${nombreDeFormacion(b.formacion)}">${iconoDeFormacion(b.formacion)}</i>` : '', hi && viva ? `<i class="bc-hace" title="${ht}">${hi}</i>` : '', ei ? `<i class="bc-est ${ec}" title="${et}">${ei}</i>` : '', piedras?.quedan === 0 && viva ? SIN_PIEDRAS : '', b.afianzada && viva ? (b.formacion === 'cuadro' ? '<i class="bc-est" title="Erizo: el cuadro afianzado pega aún más y frena toda carga de frente">✷</i>' : '<i class="bc-est" title="Afianzada: pega más y a tres a la vez, y frena la carga">⛨</i>') : ''].join('');
   const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
   // la que cediste no se elige: un clic la recupera
   const cedida = mando && 'a' in mando, quien = mando ? escapar('a' in mando ? mando.a : mando.de) : '';
@@ -149,7 +149,7 @@ export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, ca
 export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate: boolean, piedras: Piedras | null = null): string {
   const tropa = tropasReclutables()?.find((x) => x.id === b.tropaId), [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace];
   const progreso = t ? progresoDeEscuadra({ nivel: t.nivel, experiencia: t.experiencia }) : null;
-  const partes = [ei ? `<i class="bc-est ${ec}">${ei}</i> ${et}` : '', hi ? `<i class="bc-hace">${hi}</i> ${ht}` : '', b.afianzada ? '<i class="bc-est">⛨</i> Afianzados' : ''].filter(Boolean);
+  const partes = [ei ? `<i class="bc-est ${ec}">${ei}</i> ${et}` : '', hi ? `<i class="bc-hace">${hi}</i> ${ht}` : '', b.afianzada ? (b.formacion === 'cuadro' ? '<i class="bc-est">✷</i> Erizo' : '<i class="bc-est">⛨</i> Afianzados') : ''].filter(Boolean);
   const ahora = enCombate && partes.length ? `<div class="bd-ahora">${partes.join(' · ')}</div>` : '';
   const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
   return `<div class="bd-cab">${tropaConColor(b.tropaId, { lado: 46 })}<div><h3>${tropaConColor(b.tropaId, { nombre: b.nombre })}</h3>${tropa?.tier || CATEGORIA[b.tropaId] ? `<small>${[tropa?.tier ? textoDeTier(tropa.tier) : '', CATEGORIA[b.tropaId] ? NOMBRE_CATEGORIA[CATEGORIA[b.tropaId]!] : ''].filter(Boolean).join(' · ')}</small>` : ''}</div></div>

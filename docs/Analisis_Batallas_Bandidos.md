@@ -424,8 +424,9 @@ le llega de frente: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande (
 flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.271.55) caen por alto y pasan por encima: la mitad, salvo en testudo; las de más cerca van tensas y el escudo las para enteras. En muro de escudos, ×1,5 hasta el 80 %.
 
 **La falange** (0.271.63, Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas de fondo) y cuadro (4 filas, F8). En
-línea y en cuadro se afianzan como las demás de lanza (el brace). El del cuadro es un brace mejorado (`REGLAS.braceCuadro`, 0.271.64): +30 % de
-daño, hasta 4 enemigos por hombre y ×3 a la caballería que le carga de frente; llegan las mismas filas que en línea.
+línea y en cuadro se afianzan como las demás de lanza (el brace). El del cuadro es un brace mejorado (`REGLAS.braceCuadro`, 0.271.65): +25 % de
+daño, hasta 3 enemigos por hombre, ×3 a la caballería que le carga de frente (que rebota sin entrar) y la infantería que le carga de frente
+pierde su bonus; llegan las mismas filas que en línea. Su precio, afianzado o no: ×0,8 de velocidad y ×1,5 recibido por flancos y espalda.
 
 **Las jabalinas** (0.271.56, Víctor, 2026-12-20; `REGLAS.jabalina`): todas como habilidad (escaramuzadores, peltastas e ificrates 3
 lanzamientos, agrianos 4). Atraviesan el escudo: contra ellas para la mitad de su cifra. Cada andanada que llega de frente rompe el escudo

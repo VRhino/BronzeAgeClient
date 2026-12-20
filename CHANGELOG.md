@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.65] — 2026-12-20 · El erizo de la falange
+
+Novedades:
+- El cuadro de la falange afianzado hace el erizo: pega un 25 % más (en línea, un 15 %), la caballería que le carga de frente recibe el triple y rebota, y la infantería que le carga de frente pierde el empuje de la carga.
+- A cambio, en cuadro la falange anda más despacio y recibe un 50 % más por los flancos y la espalda.
+- La carta de la falange marca «Erizo» cuando el cuadro está afianzado.
+
+Servidor de batallas: `REGLAS.braceCuadro` (daño 1,25, blancos 3, contraCarga 3), `REGLAS.cuadro.costado`, `FORMACIONES.cuadro` (velocidad 0,8), la infantería sin bonus contra el cuadro afianzado (`reglas.ts`). Cliente: «Erizo» en `hud.ts`. Prueba en `pruebas/batallaFalange.test.ts`. docs §3.
+
 ## [0.271.64] — 2026-12-20 · El cuadro de la falange, mejor que la línea
 
 Novedades:

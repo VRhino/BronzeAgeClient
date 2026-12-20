@@ -1,10 +1,11 @@
 // La falange (Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas) y cuadro (4 filas), y en línea y en cuadro se
-// afianzan (el brace; el del cuadro, mejorado: +30 % de daño, hasta 4 enemigos por hombre, ×3 a la caballería que le carga).
+// afianzan (el brace). El del cuadro, mejorado (0.271.65): +25 % de daño, ×3 a la caballería que le carga de frente, y la infantería que le
+// carga de frente pierde su bonus; a cambio, el cuadro va a ×0,8 y recibe ×1,5 por flancos y espalda.
 import { expect, test } from 'vitest';
 import datos from './plaza/datos.json';
 import { ticketDe, YO } from './batalla/tickets';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
-import { FORMACIONES_FALANGE, formar, paso, REGLAS } from '../servidor-batalla/reglas';
+import { danoCuerpoACuerpo, FORMACIONES_FALANGE, formar, paso, REGLAS, type Bloque } from '../servidor-batalla/reglas';
 
 const spawns = { atacante: { x: -150, y: 0 }, defensor: { x: 150, y: 0 }, eje: { x: -1, y: 0 }, radio: 30 };
 const falange = () => {
@@ -27,5 +28,32 @@ test('en línea, 3 filas de fondo; en cuadro, 4; y en las dos se afianzan quieto
     expect(Math.ceil(f.soldados / f.columnas)).toBe(filas);
     expect(f.afianzada).toBe(true);
   }
-  expect(REGLAS.braceCuadro).toEqual({ ...REGLAS.brace, dano: 1.3, blancos: 4, contraCarga: 3 });
+  expect(REGLAS.braceCuadro).toEqual({ ...REGLAS.brace, dano: 1.25, contraCarga: 3 });
+});
+
+test('el cuadro afianzado: ×3 a la caballería que carga de frente, sin bonus la infantería que carga, y ×1,5 recibido de flanco', () => {
+  const { b, f } = falange(), cab = b.bloques.find((x) => x.tropa.id === 'falangitas')!;
+  const otro = (id: string, x: number, y: number, rumbo: number): Bloque => ({ ...structuredClone({ ...f, tropa: undefined, hombres: undefined }), tropa: f.tropa, id, lado: 'defensor', x, y, rumbo, afianzada: false, formacion: 'linea' } as Bloque);
+  b.bloques = [f];
+  const enCuadro = (formacion: string) => {
+    formar(b, YO, f.id, formacion);
+    for (let k = 0; k < 80; k++) paso(b);
+    expect(f.afianzada).toBe(true);
+  };
+  const delante = (dist: number) => ({ x: f.x + Math.cos(f.rumbo) * dist, y: f.y + Math.sin(f.rumbo) * dist });
+  const caballo: Bloque = { ...otro('c', delante(6).x, delante(6).y, f.rumbo + Math.PI), tropa: { ...f.tropa, id: 'caballeria_tesalia', velocidad: 84 }, carga: 2 };
+  const infanteria: Bloque = { ...otro('i', delante(6).x, delante(6).y, f.rumbo + Math.PI), carga: 2 };
+  const flanco = otro('l', f.x + Math.cos(f.rumbo + Math.PI / 2) * 12, f.y + Math.sin(f.rumbo + Math.PI / 2) * 12, f.rumbo - Math.PI / 2);
+  const contraCaballo = () => danoCuerpoACuerpo(f, caballo, 1) / danoCuerpoACuerpo(f, { ...caballo, carga: 0 }, 1);
+  enCuadro('linea');
+  expect(contraCaballo()).toBeCloseTo(REGLAS.brace.contraCarga, 5);
+  const recibeL = danoCuerpoACuerpo(flanco, f, 1);
+  enCuadro('cuadro');
+  expect(contraCaballo()).toBeCloseTo(3, 5);
+  const pega = danoCuerpoACuerpo(f, infanteria, 1);
+  expect(pega / danoCuerpoACuerpo({ ...f, afianzada: false }, infanteria, 1)).toBeCloseTo(1.25, 5);
+  // la infantería que carga de frente: lo mismo que sin cargar
+  expect(danoCuerpoACuerpo(infanteria, f, 1)).toBeCloseTo(danoCuerpoACuerpo({ ...infanteria, carga: 0 }, f, 1), 9);
+  // de flanco recibe ×1,5
+  expect(danoCuerpoACuerpo(flanco, f, 1) / recibeL).toBeCloseTo(REGLAS.cuadro.costado, 5);
 });
