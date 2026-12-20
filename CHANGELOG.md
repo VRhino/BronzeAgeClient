@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.29] — 2026-12-20 · Figura de los jinetes asirios
+
+Novedades:
+- Los jinetes asirios ya tienen figura propia en la batalla: caballo negro con una manta roja a los costados y el jinete con el casco cónico de bronce y la lanza.
+
+Cliente de batalla: `jinetes_asirios` en `CABALLERIA` de `figurasTropa.ts`, con pelaje negro y `señas` nuevas para las montadas (piezas de más que botan con el caballo): `GM.gualdrapa` en `MAT.crin` y `GM.cascoConico` en bronce; la lanza de la base. Mesa `figuras`: la nueva en el centro, la milicia y el muñeco (arqueros de arco compuesto).
+
 ## [0.271.28] — 2026-12-20 · Figura de los hequetai
 
 Novedades:

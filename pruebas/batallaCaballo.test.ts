@@ -112,3 +112,11 @@ test('los hequetai: panoplia con cuello alto y hombreras, casco con cresta y esp
   ponerPostura(g, 'hequetai', false, 0.5);
   expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
 });
+
+test('los jinetes asirios: a caballo, con la gualdrapa y el casco cónico, que botan con el caballo', () => {
+  const g = figuraDeTropa('jinetes_asirios', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
+  const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
+  expect(montas(g)).toHaveLength(montas(base).length + 2);
+  ponerPostura(g, 'jinetes_asirios', false, 0, null, { fase: 1, velocidad: 8 });
+  expect(montas(g).at(-1)!.position.y).toBeGreaterThan(0);
+});

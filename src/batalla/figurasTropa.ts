@@ -251,8 +251,10 @@ const LOMO = 1.15 * M; // la altura del lomo, donde se sienta el jinete
 const PATA = 0.7 * M; // el largo de cada pata, de la cadera al suelo
 
 /** Cada caballería se distingue por el pelaje del caballo y lo que lleva el jinete; la base es la misma (se suman las demás montadas aquí). */
-const CABALLERIA: Record<string, { pelaje: THREE.Material }> = {
+const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE.BufferGeometry, THREE.Material][] }> = {
   exploradores_caballo: { pelaje: lambert(0x7a4a2a) },
+  // los jinetes asirios: caballo negro con la gualdrapa roja a los costados y el casco cónico de bronce
+  jinetes_asirios: { pelaje: lambert(0x2a2622), señas: () => [[GM.gualdrapa, MAT.crin], [GM.cascoConico, MAT.bronce]] },
 };
 
 const GM = {
@@ -267,6 +269,9 @@ const GM = {
   piernaJinete: caja(0.016, 0.05, 0.022, 0, LOMO - 0.02, 0),
   asta: caja(0.006, 0.15, 0.006, 0, 0.04, 0),
   punta: new THREE.ConeGeometry(0.007, 0.024, 6).translate(0, 0.127, 0),
+  // un poco más ancha que el caballo, para que asome a los costados
+  gualdrapa: caja(0.5 * M + 0.016, 0.45 * M, 0.75 * M, 0, LOMO - 0.2 * M, -0.05 * M),
+  cascoConico: new THREE.ConeGeometry(0.022, 0.045, 8).translate(0, LOMO + 0.115, 0),
 };
 /** Las caderas de las cuatro patas (delantera izquierda, delantera derecha, trasera izquierda, trasera derecha), y la mano del jinete. */
 const CADERAS = [[-0.17, 0.62], [0.17, 0.62], [-0.17, -0.62], [0.17, -0.62]].map(([x, z]) => new THREE.Vector3(x! * M, PATA, z! * M));
@@ -286,6 +291,7 @@ function figuraMontada(tropaId: string, color: number): THREE.Group {
   CADERAS.forEach((c, i) => pieza(GM.pata, pelaje, `pata${i}`, c));
   pieza(GM.torso, t, 'monta');
   pieza(GM.cabezaJinete, MAT.piel, 'monta');
+  for (const [geo, mat] of CABALLERIA[tropaId]!.señas?.() ?? []) pieza(geo, mat, 'monta');
   for (const x of [-0.034, 0.034]) pieza(GM.piernaJinete, t, 'monta', new THREE.Vector3(x, 0, 0));
   pieza(GM.asta, MAT.madera, 'arma');
   pieza(GM.punta, MAT.bronce, 'arma');
