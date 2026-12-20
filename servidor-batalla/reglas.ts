@@ -595,7 +595,7 @@ export function aciertoDeTiro(a: Bloque, b: Bloque): number {
 
 /** El daño de un proyectil de `a` que da a un hombre de `b` por `lado`. */
 const golpeDeTiro = (a: Bloque, b: Bloque, lado: LadoDelBloque) =>
-  danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * escudoContraTiro(b, lado, tiroDe(a.tropa.id).forma === 'alto') * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+  danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * escudoContraTiro(b, lado, porAlto(a, b)) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
 
 /** Los proyectiles que suelta `a` contra `b` (§7.1): `k`, por turnos entre sus hombres; dónde cae cada uno se decide ahora (a un hombre al
  * azar de `b`; el que falla, al suelo a 1–4 m de él; el tenso, en la primera casa, empalizada o cerca que cruce). */
@@ -686,8 +686,13 @@ export function lanzarJabalinas(batalla: Batalla, heroe: string, id: string): Re
   return null;
 }
 
+/** Si la flecha de `a` le cae a `b` por alto, por encima del escudo (Víctor, 2026-12-20: solo el tiro largo): la de arco, de más del 60 % de su
+ * alcance; más cerca va tensa y el escudo la para entera. */
+const TIRO_LARGO = 0.6;
+const porAlto = (a: Bloque, b: Bloque) => tiroDe(a.tropa.id).forma === 'alto' && distancia(a, b) > TIRO_LARGO * a.tropa.combate.alcance;
+
 /** Lo que deja pasar el escudo de `b` de un proyectil (Víctor, 2026-12-20; `ESCUDOS`): solo de frente; en muro de escudos, ×1,5 (hasta el
- * 80 %); el que cae por alto (las flechas) pasa por encima del escudo, que para la mitad, salvo en testudo, con los escudos por arriba. */
+ * 80 %); el que cae por alto (las flechas de lejos, `porAlto`) pasa por encima del escudo, que para la mitad, salvo en testudo, con los escudos por arriba. */
 function escudoContraTiro(b: Bloque, lado: LadoDelBloque, alto: boolean): number {
   const e = escudoDe(b.tropa.id);
   if (!e || lado !== 'frente') return 1;

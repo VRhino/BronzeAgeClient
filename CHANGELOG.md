@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.55] — 2026-12-20 · El escudo, mejor contra las flechas de cerca
+
+Novedades:
+- Las flechas tiradas de cerca (a menos de algo más de la mitad del alcance del arco) van rectas, y el escudo las para enteras. Solo las de lejos caen desde arriba y el escudo para la mitad, salvo en testudo.
+
+Servidor de batallas: `porAlto` (`reglas.ts`), el arco a más del 60 % de su alcance (`TIRO_LARGO`). Pruebas en `pruebas/batallaEscudos.test.ts`. docs §3.5.
+
 ## [0.271.54] — 2026-12-20 · Los escudos paran flechas
 
 Novedades:

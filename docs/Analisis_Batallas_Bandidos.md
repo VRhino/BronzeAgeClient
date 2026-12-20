@@ -421,7 +421,7 @@ vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 
 **Los escudos contra proyectiles** (0.271.54, Víctor, 2026-12-20; `ESCUDOS` y `escudoDe` en `tirosDeTropa.ts`, `escudoContraTiro` en
 `reglas.ts`): en vez del bloqueo del catálogo (que sigue para el cuerpo a cuerpo), el escudo de la figura de cada tropa para una parte de lo que
 le llega de frente: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande (aspis, el de ocho) 45 %, torre 55 %; sin escudo, nada. Por el
-flanco y la espalda, nada. Las flechas (por alto) pasan por encima: la mitad, salvo en testudo. En muro de escudos, ×1,5 hasta el 80 %.
+flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.271.55) caen por alto y pasan por encima: la mitad, salvo en testudo; las de más cerca van tensas y el escudo las para enteras. En muro de escudos, ×1,5 hasta el 80 %.
 
 **Las tropas de tiro no luchan cuerpo a cuerpo (decisión 12, comprobado).**
 - El catálogo del motor tiene **un solo** bloque de daño por tropa. En las de distancia (honderos, escaramuzadores, arqueros y arqueros con
