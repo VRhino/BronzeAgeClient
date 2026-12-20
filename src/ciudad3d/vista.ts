@@ -53,14 +53,10 @@ export interface OpcionesCiudad3D {
   /** Con el terreno de alrededor, la ciudad sobre el relieve (cada huella en su terracita) en vez de en el llano ceñido; sin decirlo,
    * `SOBRE_EL_RELIEVE`. */
   sobreElRelieve?: boolean;
-  /** Pruebas de Víctor (2026-12-20), solo en el banco, para la granja en ladera. `&talud=B`: el talud de los rellanos, con el color y la luz
-   * del relieve de antes. `&talud=A12`: los grupos sueltos de las afueras, en un rellano inclinado con la ladera (hasta 12°) y sus edificios
-   * apoyados en él, enteros. */
-  talud?: 'B' | { grados: number };
 }
 
-/** La ciudad sobre el relieve: la prueba de Víctor (2026-12-19), apagada en la partida hasta que se decida; el banco la enciende con `&relieve`. */
-const SOBRE_EL_RELIEVE = false;
+/** La ciudad sobre el relieve (decidido por Víctor el 2026-12-20); el banco la apaga con `&relieve=0`. */
+const SOBRE_EL_RELIEVE = true;
 
 /** El sol, desde lo que mira la cámara. */
 const SOL = new THREE.Vector3(-70, 120, 50);
@@ -108,7 +104,7 @@ export class VistaCiudad3D {
   private natural: { campo: Campo; sitio: P } | null = null;
   private mundoMandado: MundoConFuente | null = null;
   private destruida = false;
-  private readonly aplanar = enSerie((e: PedidoDeTerreno) => this.rehacerTerreno(e));
+  private readonly aplanar = enSerie((e: PedidoDeTerreno) => this.rehacerTerreno(e).catch((x: unknown) => { this.terrenoPedido = ''; throw x; }));
   /** Donde acaba lo que se ve (x0, x1, y0, y1 en ul), para la niebla del terreno de alrededor (`nieblaHaciaElBorde`). */
   private readonly bordeNiebla = new THREE.Vector4();
   /** La textura del suelo ya difuminada hacia el terreno (se rehace cuando cambia el suelo). */
@@ -289,7 +285,7 @@ export class VistaCiudad3D {
     const clave = `${m.posicion.x},${m.posicion.y},${huellas.map((q) => `${q.x},${q.y},${q.ancho},${q.alto}`).join(';')}`;
     if (clave === this.terreno?.clave || clave === this.terrenoPedido) return;
     const grupos = rellanos(huellas, 2 * (MARGEN + TALUD) * c.celda);
-    if (relieve) grupos[0] = grupos[0]!.filter((q) => !c.calles.includes(q as never));
+    if (relieve && grupos[0]) grupos[0] = grupos[0].filter((q) => !c.calles.includes(q as never));
     this.terrenoPedido = clave;
     this.aplanar({ clave, w, posicion: m.posicion, grupos, relieve });
   }
@@ -306,7 +302,7 @@ export class VistaCiudad3D {
     for (const q of cajas.flat()) R = Math.max(R, Math.hypot(Math.max(-q.x0, q.x1), Math.max(-q.y0, q.y1)));
     const margen = MARGEN * c.celda * k, r = await this.terrenoFuera({
       mundo: e.w === this.mundoMandado ? undefined : e.w.fuente, punto: e.posicion, radio: R, grupos: cajas, margen,
-      talud: TALUD * c.celda * k, relieve: e.relieve, inclinado: typeof this.o.talud === 'object' ? Math.tan((this.o.talud.grados * Math.PI) / 180) : undefined,
+      talud: TALUD * c.celda * k, relieve: e.relieve,
     });
     this.mundoMandado = e.w;
     if (this.destruida) return;
@@ -319,7 +315,7 @@ export class VistaCiudad3D {
       const u = (x - sitio.x) / k, v = (z - sitio.y) / k;
       return huellas.some((q) => u > q.x - H && u < q.x + q.ancho + H && v > q.y - H && v < q.y + q.alto + H);
     };
-    const natural = this.o.talud === 'B' ? (r.natural ?? undefined) : undefined, enCampo = cajas.flat().map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 }));
+    const enCampo = cajas.flat().map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 }));
     const tierra = () => mezclar(this.base, tierraDe(c.nivel).color, tierraDe(c.nivel).alfa), n = campo.nAlturas, t = this.terreno;
     if (t?.campo === campo) {
       // el mismo campo: solo las filas que cambian, y unas cuantas más (el color va por la pendiente de alrededor y la tierra se emborrona)
@@ -332,15 +328,15 @@ export class VistaCiudad3D {
         const tinte = e.relieve ? tierraBajo(campo, t.colores, tierra(), enCampo, margen) : null;
         asentarArboles(t.arboles, campo, encima, a, b);
         this.medir('terreno', t0);
-        if (!(await this.aTrozos(a, b, (f, h) => { rehacerFilasDelSuelo(t.suelo, campo, 1, f, h, natural); tinte?.(f, h); }))) return;
+        if (!(await this.aTrozos(a, b, (f, h) => { rehacerFilasDelSuelo(t.suelo, campo, 1, f, h); tinte?.(f, h); }))) return;
         t0 = performance.now();
       }
     } else {
       // otro campo: la malla entera, pintada a trozos (como arriba) antes de ponerla; hasta entonces sigue la de antes, o el llano
       campo.alturas.set(r.alturas);
-      const { grupo, suelo, arboles, colores } = terrenoDelCampo(campo, 1, new THREE.MeshLambertMaterial({ vertexColors: true }), encima, natural, false);
+      const { grupo, suelo, arboles, colores } = terrenoDelCampo(campo, 1, new THREE.MeshLambertMaterial({ vertexColors: true }), encima, false);
       this.medir('terreno', t0);
-      if (!(await this.aTrozos(0, n - 1, (f, h) => rehacerFilasDelSuelo(suelo, campo, 1, f, h, natural)))) return liberar(grupo);
+      if (!(await this.aTrozos(0, n - 1, (f, h) => rehacerFilasDelSuelo(suelo, campo, 1, f, h)))) return liberar(grupo);
       this.base = colorEn(campo, colores, sitio); // el suelo pintado, del color del terreno en su centro, como la aldea en la batalla
       if (e.relieve && !(await this.aTrozos(0, n - 1, tierraBajo(campo, colores, tierra(), enCampo, margen)))) return liberar(grupo);
       t0 = performance.now();
@@ -434,15 +430,8 @@ export class VistaCiudad3D {
     if (!this.terreno || !this.ciudad) return lista;
     const c = this.ciudad, centros = new Map(c.edificios.map((e) => [e.id, this.alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2)]));
     for (const r of c.recintos) r.celdas.forEach((q, k) => centros.set(idDeCeldaDeMuro(r.id, k), this.alturaEn(q.x, q.y)));
-    // con `talud` A, un edificio en un rellano inclinado, apoyado en él entero (sin zócalo)
-    const laderas = new Map<string, { x: number; y: number; z: number; gx: number; gz: number }>();
-    if (typeof this.o.talud === 'object') for (const e of c.edificios) {
-      const x = e.x + e.ancho / 2, z = e.y + e.alto / 2, gx = (this.alturaEn(x + 1, z) - this.alturaEn(x - 1, z)) / 2, gz = (this.alturaEn(x, z + 1) - this.alturaEn(x, z - 1)) / 2;
-      if (Math.hypot(gx, gz) > 0.005) laderas.set(e.id, { x, y: centros.get(e.id)!, z, gx, gz });
-    }
     return lista.map((p) => {
-      const h = (p.de ? centros.get(p.de) : undefined) ?? this.alturaEn(p.x, p.z), l = p.de ? laderas.get(p.de) : undefined;
-      if (l) return { ...p, y: p.y + h, ladera: l };
+      const h = (p.de ? centros.get(p.de) : undefined) ?? this.alturaEn(p.x, p.z);
       // el zócalo: las cajas de un edificio o de la muralla que arrancan del suelo bajan ZOCALO más, por si al lado el suelo está más bajo
       return p.de && p.forma === 'caja' && p.y === 0 ? { ...p, y: h - ZOCALO, alto: p.alto + ZOCALO } : { ...p, y: p.y + h };
     });
@@ -834,9 +823,9 @@ function liberar(g: THREE.Object3D): void {
   g.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
 }
 
-/** Lo que pide `ponerTerreno`: su clave, el mundo y dónde, los grupos de huellas (ul) y si va sobre el relieve. */
 /** El mundo de las batallas y de lo que sale (`mundoDesde`), para rehacerlo en el worker. */
 type MundoConFuente = Mundo & { readonly fuente: FuenteDelMundo };
+/** Lo que pide `ponerTerreno`: su clave, el mundo y dónde, los grupos de huellas (ul) y si va sobre el relieve. */
 type PedidoDeTerreno = { clave: string; w: MundoConFuente; posicion: Punto; grupos: Caja[][]; relieve: boolean };
 
 /** Los árboles de las filas `desde`..`hasta` de las alturas tras cambiar lo construido: a la altura nueva y, los que caen `encima`, fuera. */

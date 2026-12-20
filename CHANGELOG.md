@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.11] — 2026-12-20 · El terreno del mundo alrededor de tus plazas
+
+Novedades:
+- Al entrar en una plaza, pueblo, aldea, avanzada o campamento ves el terreno de verdad alrededor: sus lomas, árboles, caminos y ríos, que acaban en niebla.
+- La ciudad se asienta sobre el relieve: cada edificio en su terraza, la muralla siguiendo el terreno y las granjas de las afueras en su rellano.
+- Fuera los adornos sueltos (huertos, patios, rediles, almiares): entre las casas se ve el terreno del mapa. En las batallas de aldea ya no estorban.
+- Construir varias cosas seguidas ya no congela la pantalla, y entrar en una ciudad grande tampoco: el terreno aparece un momento después.
+- Una sola ventana de almacén en todas partes: también al salir de una plaza de tu Facción que no es la tuya y en «Lo que llevas».
+- La tira de lo que llevas ya no enseña un «caben» de antes de tu última orden.
+
+Terreno (`ciudad3d/vista.ts` `ponerTerreno`/`rehacerTerreno`, `SOBRE_EL_RELIEVE` encendido; `ciudad3d/aplanado.ts` y `aplanado.worker.ts`; `batalla/campo/aldea.ts` `aplanarHuellas`; `batalla/vistaCampo.ts` `terrenoDelCampo`, `rehacerFilasDelSuelo`, pendiente media 5×5 para el paso a roca); relleno de celdas libres borrado (`relleno.ts`); almacén único (`ui/almacenPuerta.ts`, `panelColumna` con `htmlTiraDeCarga`; fuera `htmlCarro`/`cablearCarro`).
+
 ## [0.271.10] — 2026-12-19 · Almacén con flechas, la tropa del mercenario y su renombre
 
 Novedades:

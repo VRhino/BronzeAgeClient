@@ -25,9 +25,6 @@ export interface Pieza {
   color: number;
   /** El edificio al que pertenece (para el clic). */
   de?: string;
-  /** Apoyada en una ladera (prueba `&talud=A` del banco): el edificio entero, girado como un cuerpo rígido alrededor de (`x`, `y`, `z`)
-   * hasta el plano de pendientes `gx` (en x) y `gz` (en z). */
-  ladera?: { x: number; y: number; z: number; gx: number; gz: number };
 }
 
 const GEO: Record<Forma, THREE.BufferGeometry> = (() => {
@@ -124,7 +121,6 @@ export class MallasDePiezas {
       l.push(p);
     }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), s = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color();
-    const arriba = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), t = new THREE.Matrix4(), r = new THREE.Matrix4();
     for (const [forma, lista] of porForma) {
       const im = new THREE.InstancedMesh(GEO[forma], material, lista.length);
       const ids: (string | undefined)[] = [];
@@ -133,13 +129,7 @@ export class MallasDePiezas {
         q.setFromEuler(e);
         s.set(p.ancho, p.alto, p.fondo);
         v.set(p.x, p.y, p.z);
-        m.compose(v, q, s);
-        const l = p.ladera;
-        if (l) {
-          r.makeRotationFromQuaternion(q.setFromUnitVectors(arriba, n.set(-l.gx, 1, -l.gz).normalize()));
-          m.premultiply(t.makeTranslation(-l.x, -l.y, -l.z)).premultiply(r).premultiply(t.makeTranslation(l.x, l.y, l.z));
-        }
-        im.setMatrixAt(k, m);
+        im.setMatrixAt(k, m.compose(v, q, s));
         im.setColorAt(k, c.setHex(p.color, THREE.SRGBColorSpace));
         ids.push(p.de);
       });

@@ -92,7 +92,7 @@ const TALUD_MAXIMO = 0.6;
  * Con `relieve`, la ciudad sobre el relieve (prueba de Víctor, 2026-12-19): bajo lo construido, el relieve suavizado (la media en `suave` m,
  * sin los baches del detalle) y, si sube o baja más de `pendiente` m/m desde `centro`, recortado a esa pendiente; cada huella, en una
  * terracita a la altura de ese relieve en su centro, que baja a él en otros `margen` m. Devuelve la altura del relieve suavizado en `centro`. */
-export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number, relieve?: { centro: P; suave: number; pendiente: number }, hechos?: Float32Array, inclinado?: number): number {
+export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number, relieve?: { centro: P; suave: number; pendiente: number }, hechos?: Float32Array): number {
   const n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2, d = new Float32Array(n * n).fill(Infinity), seco = (k: number) => Number.isNaN(c.lamina[k]!);
   const i = (x: number) => Math.min(n - 1, Math.max(0, x));
   // el relieve de debajo: sin `relieve`, una cota para todo (la media bajo las huellas); con él, el suavizado y recortado (`base`)
@@ -117,28 +117,18 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
     base = (k) => S[k]!;
     cota = c0;
   } else {
-    // con `inclinado` (prueba `&talud=A` del banco), el plano que mejor ajusta al relieve de debajo, con su pendiente topada a `inclinado` m/m
-    let suma = 0, cuantos = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, sxh = 0, syh = 0;
+    let suma = 0, cuantos = 0;
     for (const h of huellas) {
       for (let j = i(Math.ceil((h.y0 + L) / p)); j <= i(Math.floor((h.y1 + L) / p)); j++) {
         for (let q = i(Math.ceil((h.x0 + L) / p)); q <= i(Math.floor((h.x1 + L) / p)); q++) {
-          const k = j * n + q, a = c.alturas[k]!;
-          if (!seco(k)) continue;
-          suma += a; cuantos++; sx += q; sy += j; sxx += q * q; syy += j * j; sxy += q * j; sxh += q * a; syh += j * a;
+          const k = j * n + q;
+          if (seco(k)) { suma += c.alturas[k]!; cuantos++; }
         }
       }
     }
     if (!cuantos) return alturaDelCampo(c, (huellas[0]!.x0 + huellas[0]!.x1) / 2, (huellas[0]!.y0 + huellas[0]!.y1) / 2); // todo en el agua: no se aplana
     cota = suma / cuantos;
-    const mq = sx / cuantos, mj = sy / cuantos, vqq = sxx / cuantos - mq * mq, vjj = syy / cuantos - mj * mj, vqj = sxy / cuantos - mq * mj;
-    const cq = sxh / cuantos - mq * cota, cj = syh / cuantos - mj * cota, det = vqq * vjj - vqj * vqj;
-    let gq = 0, gj = 0;
-    if (inclinado && det > 1e-9) {
-      [gq, gj] = [(cq * vjj - cj * vqj) / det / p, (cj * vqq - cq * vqj) / det / p];
-      const g = Math.hypot(gq, gj);
-      if (g > inclinado) [gq, gj] = [(gq * inclinado) / g, (gj * inclinado) / g];
-    }
-    base = (k) => cota + (gq * ((k % n) - mq) + gj * (Math.floor(k / n) - mj)) * p;
+    base = () => cota;
   }
   // bajo cada huella, su cota (`terraza`): la de todo o la del relieve en su centro
   const terraza = new Float32Array(n * n);
@@ -151,7 +141,7 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
         const k = j * n + q;
         if (d[k] === 0) continue;
         d[k] = 0;
-        terraza[k] = inclinado ? base(k) : t;
+        terraza[k] = t;
       }
     }
   }
@@ -184,8 +174,7 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
     const suelo = b + (c.alturas[k]! - b) * suave(t);
     // de la terraza al relieve de alrededor: sin `relieve`, en el borde del margen (son la misma cota); con él, en otro margen
     const e = relieve ? suave(Math.min(1, fuera / margen)) : fuera > 0 ? 1 : 0;
-    const tz = inclinado ? b : terraza[k]!;
-    c.alturas[k] = tz + (suelo - tz) * e;
+    c.alturas[k] = terraza[k]! + (suelo - terraza[k]!) * e;
   }
   // con `relieve`, entre terraza y terraza (calles, huecos) se suaviza en un margen, dos pasadas: sin escalones entre una casa y la de al lado
   if (relieve) {

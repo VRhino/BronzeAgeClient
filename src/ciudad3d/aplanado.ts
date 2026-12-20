@@ -41,7 +41,6 @@ export interface Encargo {
   margen: number;
   talud: number;
   relieve: boolean;
-  inclinado?: number;
 }
 
 /** Lo que se pide al worker: el mundo (la primera vez y cuando cambia), dónde está el asentamiento y cuánto abarca lo construido, y sus grupos. */
@@ -50,18 +49,15 @@ export type PedidoDeCampo = Omit<Encargo, 'alturas' | 'lamina' | 'nAlturas' | 'p
 /** Lo que contesta: el aplanado y el campo natural con su sitio; el campo, solo si es otro que el de la vez anterior. */
 export type RespuestaDeCampo = ReturnType<typeof aplanarGrupos> & { campo: Campo | null; sitio: P };
 
-/** Un rellano por cada grupo de huellas (`aplanarHuellas`, el núcleo el primero) sobre las alturas del encargo. Da las alturas, la cota del
- * núcleo y las de antes de aplanar los grupos sueltos (`natural`, con el núcleo ya aplanado: el color y la luz del talud de una granja con
- * `talud` B; null con un solo grupo, que son las mismas). */
-export function aplanarGrupos(e: Encargo): { alturas: Float32Array; natural: Float32Array | null; cota: number } {
+/** Un rellano por cada grupo de huellas (`aplanarHuellas`, el núcleo el primero) sobre las alturas del encargo. Da las alturas y la cota
+ * del núcleo. */
+export function aplanarGrupos(e: Encargo): { alturas: Float32Array; cota: number } {
   const c = e as unknown as Campo, s = e.sitio, hechos = new Float32Array(e.nAlturas * e.nAlturas).fill(Infinity);
-  let natural: Float32Array | null = null;
   const cotas = e.grupos.map((g, i) => {
-    if (i === 1) natural = Float32Array.from(e.alturas);
     const cajas = g.map((q) => ({ x0: s.x + q.x0, y0: s.y + q.y0, x1: s.x + q.x1, y1: s.y + q.y1 }));
-    return aplanarHuellas(c, cajas, e.margen, e.talud, e.relieve && i === 0 ? { centro: s, suave: SUAVE * e.margen, pendiente: PENDIENTE } : undefined, hechos, i > 0 ? e.inclinado : undefined);
+    return aplanarHuellas(c, cajas, e.margen, e.talud, e.relieve && i === 0 ? { centro: s, suave: SUAVE * e.margen, pendiente: PENDIENTE } : undefined, hechos);
   });
-  return { alturas: e.alturas, natural, cota: cotas[0] ?? NaN };
+  return { alturas: e.alturas, cota: cotas[0] ?? NaN };
 }
 
 /** Una tarea a la vez: lo que llega mientras corre espera, y de eso solo lo último, que ya lo lleva todo (Víctor, 2026-12-20: «si recibo 6,

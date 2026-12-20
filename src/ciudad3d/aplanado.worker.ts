@@ -12,8 +12,8 @@ self.onmessage = (m: MessageEvent<PedidoDeCampo>) => {
   const { mundo: fuente, punto, radio, ...e } = m.data;
   if (fuente) mundo = mundoDesde(fuente.mapa, new Relieve(fuente.paquete));
   const n = campoNatural(mundo!, punto, radio), c = n.campo, nuevo = n !== ultimo;
-  ultimo = n;
   const r = aplanarGrupos({ ...e, alturas: Float32Array.from(n.alturas), lamina: c.lamina, nAlturas: c.nAlturas, pasoAlturas: c.pasoAlturas, lado: c.lado, sitio: n.sitio });
   const respuesta: RespuestaDeCampo = { ...r, campo: nuevo ? c : null, sitio: n.sitio };
-  (self as unknown as Worker).postMessage(respuesta, [r.alturas.buffer, ...(r.natural ? [r.natural.buffer] : [])]);
+  (self as unknown as Worker).postMessage(respuesta, [r.alturas.buffer]);
+  ultimo = n;
 };

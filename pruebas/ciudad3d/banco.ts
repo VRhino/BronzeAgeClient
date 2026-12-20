@@ -124,7 +124,6 @@ const vista = new VistaCiudad3D($('escena'), {
   rotulo: (e) => `${e.mejora ? 'Mejora' : 'Obra'} ${Math.round((e.avance ?? 0) * 100)} %`,
   // `&relieve=0|1`: con el terreno de alrededor, la ciudad en el llano ceñido o sobre el relieve (sin decirlo, lo de la vista)
   sobreElRelieve: new URLSearchParams(location.search).has('relieve') ? new URLSearchParams(location.search).get('relieve') !== '0' : undefined,
-  talud: ((t) => (t === 'B' ? 'B' : t?.startsWith('A') ? { grados: Number(t.slice(1)) || 12 } : undefined))(new URLSearchParams(location.search).get('talud')),
 });
 const lienzo2d = $<HTMLCanvasElement>('mapa');
 const minimapa = new Minimapa(lienzo2d);

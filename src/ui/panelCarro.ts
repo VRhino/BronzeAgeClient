@@ -7,7 +7,6 @@ import type { Point } from '../terreno';
 
 export type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
 
-
 /** Cuánto lleva y cuánto cabe, con una barra: verde, ámbar desde el 80 % y roja llena. Sin capacidad (un backend anterior), solo el título. */
 export function ocupacion(titulo: string, recursos: Record<string, number>, capacidad: number | undefined): string {
   if (capacidad === undefined || capacidad <= 0) return `<strong class="heroe-sub">${titulo}</strong>`;

@@ -28,6 +28,10 @@ formas, reutilizando del mundo 3D el cielo, la luz y la manera de pintar miles d
   estacas y cuerdas en el suelo. En la ajena no hay cola: la quita el motor (pendiente en el motor; hasta entonces se ven las estacas también
   allí).
 - **Las celdas libres quedan sin adorno** (Víctor, 2026-12-19): entre las casas y alrededor se ve el terreno del mapa, el mismo que fuera.
+- **Alrededor, el terreno del mundo** (Víctor, 2026-12-19/20): el recorte de batalla de 600 m (de 1000 si lo construido no cabe), con su
+  relieve, árboles y caminos, y niebla donde acaba. La ciudad va **sobre el relieve**: cada edificio en su terracita, la muralla por tramos y
+  los grupos sueltos de las afueras (una granja) en su rellano. Se rehace fuera del hilo principal (`aplanado.worker.ts`), así construir
+  no para la interfaz.
 - **Fuera de esta tanda**: gente y animales que se mueven, y el cerro decorativo.
 
 ## Lo que se ve

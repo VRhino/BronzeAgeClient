@@ -630,15 +630,14 @@ function etiqueta(texto: string, color: number, alto: number, en: THREE.Vector3)
 
 /** El suelo de `terrenoDelCampo` en las filas `desde`..`hasta` de las alturas: sus posiciones (`pos`) y sus colores (`col`). Al cambiar lo
  * construido en la vista de un asentamiento, solo las filas que cambian (`rehacerFilasDelSuelo`). */
-function pintarSuelo(c: Campo, pos: Float32Array, col: Float32Array, oscuro: number, relieve: Float32Array, desde: number, hasta: number): void {
+function pintarSuelo(c: Campo, pos: Float32Array, col: Float32Array, oscuro: number, desde: number, hasta: number): void {
   const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
   // el suelo, con el color del mapa de mundo (`colorDelSuelo`): por la altura de verdad, la pendiente, el bosque y la fertilidad del sitio;
   // bajo el agua, el color del lecho
   const n = c.nAlturas, color = new THREE.Color();
   const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-  // la pendiente de cada vértice, en media de 5 × 5: la de un solo vértice va a saltos de celda y el paso a roca salía en dientes de sierra.
-  // La del `relieve` de antes de aplanar lo construido (vista de un asentamiento, prueba `&talud=B` del banco): un talud no pasa a roca oscura
-  const h = (i: number, j: number) => relieve[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))]!;
+  // la pendiente de cada vértice, en media de 5 × 5: la de un solo vértice va a saltos de celda y el paso a roca salía en dientes de sierra
+  const h = (i: number, j: number) => c.alturas[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))]!;
   // (la tabla de sumas, solo de las filas a..b que hacen falta)
   const a = Math.max(0, desde - 2), b = Math.min(n - 1, hasta + 2), S = new Float64Array((b - a + 2) * (n + 1));
   for (let j = a; j <= b; j++) for (let i = 0; i < n; i++) {
@@ -672,18 +671,10 @@ function pintarSuelo(c: Campo, pos: Float32Array, col: Float32Array, oscuro: num
   }
 }
 
-/** Las normales del suelo en las filas `desde`..`hasta`: las de `computeVertexNormals` (la suma de las de sus triángulos, con el índice de
- * `terrenoDelCampo`) o, con otro `relieve` (el de antes de aplanar), las de él: el talud se alumbra como la ladera que era y no queda a contraluz como un bloque. */
-function normalesDelSuelo(c: Campo, pos: Float32Array, nor: Float32Array, relieve: Float32Array, desde: number, hasta: number): void {
+/** Las normales del suelo en las filas `desde`..`hasta`, las de `computeVertexNormals` (la suma de las de sus triángulos, con el índice de
+ * `terrenoDelCampo`). */
+function normalesDelSuelo(c: Campo, pos: Float32Array, nor: Float32Array, desde: number, hasta: number): void {
   const n = c.nAlturas, v = new THREE.Vector3();
-  if (relieve !== c.alturas) {
-    const h = (i: number, j: number) => relieve[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))]!;
-    for (let j = desde; j <= hasta; j++) for (let i = 0, k = j * n; i < n; i++, k++) {
-      v.set(h(i - 1, j) - h(i + 1, j), 2 * c.pasoAlturas, h(i, j - 1) - h(i, j + 1)).normalize();
-      nor.set([v.x, v.y, v.z], k * 3);
-    }
-    return;
-  }
   nor.fill(0, desde * n * 3, (hasta + 1) * n * 3);
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
   const sumar = (k: number) => {
@@ -704,10 +695,10 @@ function normalesDelSuelo(c: Campo, pos: Float32Array, nor: Float32Array, reliev
 
 /** Rehace las filas `desde`..`hasta` del suelo de `terrenoDelCampo` tras cambiar `c.alturas` (lo construido de un asentamiento): posiciones,
  * colores y normales, y solo eso sube a la tarjeta. */
-export function rehacerFilasDelSuelo(suelo: THREE.Mesh, c: Campo, oscuro: number, desde: number, hasta: number, relieve: Float32Array = c.alturas): void {
+export function rehacerFilasDelSuelo(suelo: THREE.Mesh, c: Campo, oscuro: number, desde: number, hasta: number): void {
   const g = suelo.geometry, n = c.nAlturas, [pos, col, nor] = (['position', 'color', 'normal'] as const).map((a) => g.getAttribute(a) as THREE.BufferAttribute);
-  pintarSuelo(c, pos!.array as Float32Array, col!.array as Float32Array, oscuro, relieve, desde, hasta);
-  normalesDelSuelo(c, pos!.array as Float32Array, nor!.array as Float32Array, relieve, Math.max(0, desde - 1), Math.min(n - 1, hasta + 1));
+  pintarSuelo(c, pos!.array as Float32Array, col!.array as Float32Array, oscuro, desde, hasta);
+  normalesDelSuelo(c, pos!.array as Float32Array, nor!.array as Float32Array, Math.max(0, desde - 1), Math.min(n - 1, hasta + 1));
   for (const at of [pos!, col!, nor!]) {
     at.clearUpdateRanges();
     at.addUpdateRange(Math.max(0, desde - 1) * n * 3, (Math.min(n - 1, hasta + 1) - Math.max(0, desde - 1) + 1) * n * 3);
@@ -718,11 +709,11 @@ export function rehacerFilasDelSuelo(suelo: THREE.Mesh, c: Campo, oscuro: number
 /** El suelo del campo (con el color del mapa de mundo), su agua y sus árboles: lo que pinta la batalla y, alrededor de un asentamiento, su
  * vista 3D (`ciudad3d/vista.ts`). `oscuro`: cuánto queda el color fuera del área jugable (1, igual); `material`: el de los árboles; `sinArbol`:
  * dónde no se pone ninguno (x, z del campo). Con `pintar` false, el suelo sale sin pintar, para pintarlo a trozos (`rehacerFilasDelSuelo`). */
-export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false, relieve: Float32Array = c.alturas, pintar = true): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
+export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false, pintar = true): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
   const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
   const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), color = new THREE.Color();
   const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-  if (pintar) pintarSuelo(c, pos, col, oscuro, relieve, 0, n - 1);
+  if (pintar) pintarSuelo(c, pos, col, oscuro, 0, n - 1);
   const indices = new Uint32Array((n - 1) * (n - 1) * 6);
   for (let j = 0, q = 0; j < n - 1; j++) {
     for (let i = 0; i < n - 1; i++) {
@@ -737,7 +728,6 @@ export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Materi
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
   if (!pintar) geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
   else geo.computeVertexNormals();
-  if (pintar && relieve !== c.alturas) normalesDelSuelo(c, pos, geo.getAttribute('normal').array as Float32Array, relieve, 0, n - 1);
   const suelo = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })), grupo = new THREE.Group();
   grupo.add(suelo);
 
