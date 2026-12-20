@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.18] — 2026-12-20 · Figura de los lanceros pesados micénicos
+
+Novedades:
+- Los lanceros pesados micénicos ya tienen figura propia en la batalla: un escudo de torre que los tapa del hombro a la rodilla, el casco alto y blanco de colmillos de jabalí y la lanza larga, que bajan al frente al luchar.
+
+Cliente de batalla: `lanceros_pesados` en `PIEZAS` de `figurasTropa.ts` (`G.escudoTorre` en `MAT.buey`, `G.cascoColmillos` en `MAT.hueso`, la lanza de la milicia) y en `DE_LANZA`. Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (hacheros armados) al otro.
+
 ## [0.271.17] — 2026-12-20 · Figura de los espadachines de bronce
 
 Novedades:

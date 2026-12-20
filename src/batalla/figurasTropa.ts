@@ -12,7 +12,7 @@ function caja(w: number, h: number, d: number, x: number, y: number, z: number):
 }
 
 const lambert = (color: number) => new THREE.MeshLambertMaterial({ color });
-const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35), cobre: lambert(0xe0905a) };
+const MAT = { piel: lambert(0xc89a78), madera: lambert(0x8a6440), hierro: lambert(0x6f6f73), bronce: lambert(0xc08a3e), paja: lambert(0xd9c07a), cuero: lambert(0x5a3c22), pelaje: lambert(0x7a5a3a), lana: lambert(0x3a2e24), piedra: lambert(0x9a948a), mimbre: lambert(0xc29a55), mimbreOscuro: lambert(0x8a6a35), cobre: lambert(0xe0905a), hueso: lambert(0xe6dcc2), buey: lambert(0xb08a5a) };
 const TUNICAS = new Map<number, THREE.MeshLambertMaterial>();
 const tunica = (color: number) => {
   let m = TUNICAS.get(color);
@@ -66,6 +66,9 @@ const G = {
   // el casco cónico de bronce y el escudo redondo grande de bronce, en el brazo izquierdo
   cascoConico: new THREE.ConeGeometry(0.025, 0.032, 8).translate(0, 0.148, 0),
   escudoRedondo: new THREE.CylinderGeometry(0.034, 0.034, 0.005, 14).rotateX(Math.PI / 2).translate(-0.028, 0.055, 0.028),
+  // los lanceros pesados micénicos: el escudo de torre de piel de buey, que tapa del hombro a la rodilla, y el casco alto de colmillos
+  escudoTorre: caja(0.058, 0.11, 0.008, -0.026, 0.062, 0.03),
+  cascoColmillos: new THREE.ConeGeometry(0.023, 0.042, 8).translate(0, 0.152, 0),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
@@ -90,6 +93,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   hacheros_ligeros: () => [[G.cinta, MAT.cuero, 'cuerpo'], [G.bandolera, MAT.cuero, 'cuerpo'], [G.rodela, MAT.cuero, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.hachaGuerraMango, MAT.madera, 'arma'], [G.hachaGuerraHoja, MAT.bronce, 'arma']],
   // los espadachines de bronce: casco cónico y escudo redondo grande, los dos de bronce, y la espada de bronce
   espadachines_bronce: () => [[G.cascoConico, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaHoja, MAT.bronce, 'arma']],
+  // los lanceros pesados micénicos: escudo de torre, casco alto de colmillos de jabalí (blanco hueso) y la lanza larga
+  lanceros_pesados: () => [[G.escudoTorre, MAT.buey, 'cuerpo'], [G.cascoColmillos, MAT.hueso, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };
 
@@ -128,11 +133,12 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   espadachines_cobre: { reposo: -0.1, golpe: 1.5 },
   hacheros_ligeros: { reposo: 0.2, golpe: 1.6 },
   espadachines_bronce: { reposo: -0.1, golpe: 1.5 },
+  lanceros_pesados: { reposo: 0.15, golpe: 0.5 },
   honderos: { reposo: 0, golpe: 0 },
 };
 
 /** Las de lanza: al luchar, la bajan al frente. */
-const DE_LANZA = new Set(['milicia_lanceros', 'lanceros_mimbre']);
+const DE_LANZA = new Set(['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados']);
 
 /** La mano del hondero al voltear la honda: por encima de la cabeza. */
 const MANO_VOLTEO = new THREE.Vector3(0.034, 0.15, 0.004);

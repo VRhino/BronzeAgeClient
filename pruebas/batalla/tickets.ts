@@ -61,13 +61,13 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', INICIALES)] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', INICIALES)] }),
   },
-  // la figura nueva junto a la milicia y al muñeco de siempre (los lanceros pesados aún no tienen la suya), para compararlas (Víctor,
+  // la figura nueva junto a la milicia y al muñeco de siempre (los hacheros armados aún no tienen la suya), para compararlas (Víctor,
   // 2026-12-20: las tropas sin figura propia, una a una)
   figuras: {
     nombre: 'Figuras de tropa (la nueva junto a la milicia y al muñeco)', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
-    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 20], ['espadachines_bronce', 20], ['lanceros_pesados', 20]])] }),
-    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 20]])] }),
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 20], ['lanceros_pesados', 20], ['hacheros_armados', 20]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['lanceros_pesados', 20]])] }),
   },
   // muchas escuadras a la vez (15 por bando), para ver lo que cuesta mandarlas todas
   muchas: {

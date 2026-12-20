@@ -57,6 +57,13 @@ test('los hacheros ligeros: figura propia con rodela y hacha, que golpea de tajo
   expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.2 + 1.6 * 0.5);
 });
 
+test('los lanceros pesados: escudo de torre y casco, y bajan la lanza como la milicia', () => {
+  const g = figuraDeTropa('lanceros_pesados', 0x3366cc)!;
+  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(2);
+  ponerPostura(g, 'lanceros_pesados', false, 0.5);
+  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.15 + 0.9 + 0.5 * 0.5);
+});
+
 test('los espadachines de bronce: casco y escudo, y el tajo de los de cobre', () => {
   const g = figuraDeTropa('espadachines_bronce', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(2);
