@@ -616,7 +616,8 @@ test('las formas propias de las tropas iniciales y el abanico de tiro: el servid
   expect([milicia.columnas, frente(milicia), fondo(milicia)]).toEqual([9, 9 * 1.6, 3 * 1.8]);
   const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: { ...HONDEROS, id: 'honderos' } });
   expect(formar(batalla(honderos), 'ana', 'h', 'dispersa')).toBeNull();
-  expect([honderos.columnas, frente(honderos), fondo(honderos)]).toEqual([13, 13 * 2.0, 2 * 2.0]);
+  // la dispersa, 4 filas de fondo (0.271.68)
+  expect([honderos.columnas, frente(honderos), fondo(honderos)]).toEqual([7, 7 * 2.0, 4 * 2.0]);
 
   // dispara solo dentro de su abanico (35° a cada lado desde las esquinas del frente): al de delante sí, al de al lado no, aunque esté más cerca
   const tirador = bloque('t', 'atacante', 0, 0, 0, { tropa: HONDEROS, columnas: 5, soldados: 10 });

@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.68] — 2026-12-20 · Guardar el punto
+
+Novedades:
+- Una tropa afianzada (en línea o en cuadro) guarda su punto: pelea con lo que le llega, pero nadie sale de la formación tras el enemigo.
+- La barra de abajo enseña solo las formaciones que pueden tomar las tropas elegidas; con varias, las que pueden tomar todas.
+- La formación dispersa forma 4 filas de fondo en vez de 2, para que no se abra tanto a lo ancho. Vale para todas las tropas.
+
+Servidor de batallas: la afianzada no cierra la línea (`moverSusHombres`), la dispersa a `n / 4` (`reglas.ts`). Cliente: la barra sin las formaciones que no valen (`hud.ts`), la dispersa a `n / 4` (`formasDeTropa.ts`). Prueba en `pruebas/batallaFalange.test.ts`.
+
 ## [0.271.67] — 2026-12-20 · El cuadro de seis filas
 
 Novedades:

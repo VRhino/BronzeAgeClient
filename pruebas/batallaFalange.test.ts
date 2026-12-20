@@ -83,3 +83,22 @@ test('en cuadro afianzado pegan las 4 primeras filas, por encima de la primera (
   expect(cuadro.blancos).toBeGreaterThan(2 * cuadro.columnas);
   expect(cuadro.blancos).toBeLessThanOrEqual(4 * cuadro.columnas);
 });
+
+test('la afianzada guarda su punto (Víctor, 0.271.68): pelea con lo que le llega, pero nadie sale de su sitio tras el enemigo', () => {
+  const { b, f } = falange(), g = b.bloques.find((x) => x.tropa.id === 'granjeros')!;
+  b.bloques = [f, g];
+  b.fase = 'en_curso' as never;
+  formar(b, YO, f.id, 'linea');
+  for (let k = 0; k < 80; k++) paso(b);
+  expect(f.afianzada).toBe(true);
+  const sitios = f.hombres!.map((h) => ({ x: h.x, y: h.y })), ancla = { x: f.x, y: f.y };
+  let lejos = 0;
+  for (let k = 0; k < 1000; k++) {
+    paso(b);
+    f.hombres!.forEach((h, i) => (lejos = Math.max(lejos, Math.hypot(h.x - sitios[i]!.x, h.y - sitios[i]!.y))));
+  }
+  expect(30 - g.soldados).toBeGreaterThan(0);
+  expect(f.afianzada).toBe(true);
+  expect(Math.hypot(f.x - ancla.x, f.y - ancla.y)).toBeLessThan(0.01);
+  expect(lejos).toBeLessThan(0.5);
+});

@@ -120,7 +120,7 @@ export const conJabalinas = (elegidas: BloqueVisto[]): boolean =>
 /** Si alguna de las elegidas puede retirarse a recargar: de caballería, en pie y sin desbandar. */
 export const conCaballeria = (elegidas: BloqueVisto[]): boolean => elegidas.some((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && deCaballeria(b));
 
-/** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (encendidas las que pueden tomar todas
+/** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (solo las que pueden tomar todas
  * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
 export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, jabalinas = false, recargar = false): string {
   const k = (id: string) => nombreDeTecla(teclas[id]!);
@@ -135,7 +135,8 @@ export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, ca
   const comportamiento = modos.length && fase !== 'acabada'
     ? `<div class="bc-grupo">${modos.map(({ modo, activo }) => `<button class="asent-riel-boton bc-modo${activo ? ' activo' : ''}" type="button" data-modo="${modo}" title="${MODO[modo].nombre} (${k(modo)}): ${MODO[modo].ayuda}"><span>${MODO[modo].icono}</span><kbd>${k(modo)}</kbd></button>`).join('')}</div>`
     : '';
-  const formas = `<div class="bc-grupo">${FORMACION.map(([f, n], i) => `<button type="button" class="asent-riel-boton${f === actual ? ' activo' : ''}" data-f="${f}" title="${n} (${k(`formacion${i + 1}`)})"${pueden.includes(f) ? '' : ' disabled'}>${iconoDeFormacion(f)}<kbd>${k(`formacion${i + 1}`)}</kbd></button>`).join('')}</div>`;
+  // solo las que pueden tomar las elegidas (Víctor, 2026-12-20), cada una con su tecla de siempre
+  const formas = `<div class="bc-grupo">${FORMACION.map(([f, n], i) => (pueden.includes(f) ? `<button type="button" class="asent-riel-boton${f === actual ? ' activo' : ''}" data-f="${f}" title="${n} (${k(`formacion${i + 1}`)})">${iconoDeFormacion(f)}<kbd>${k(`formacion${i + 1}`)}</kbd></button>` : '')).join('')}</div>`;
   const derecha = sinEmpezar(fase)
     ? `<button class="vn-pie-placa bc-listo" type="button" data-orden="listo"${listo ? ' disabled' : ''}><i></i><span>${listo ? 'Esperando a los demás…' : 'Listo'}</span><i></i></button>`
     : fase === 'en_curso' && rendicion

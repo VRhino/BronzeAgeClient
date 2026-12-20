@@ -414,7 +414,8 @@ const FORMACIONES = {
   testudo: { columnas: (n: number) => Math.sqrt(n), lateral: 0.8, filas: 0.8, velocidad: 0.5, bloqueo: 1, tiro: 0.2, cuerpo: 0.8, carga: 1 },
   // la cuña, en punta entera: filas de 1, 2, 3… (Víctor, 2026-12-20: la estrecha, n/5, con pocos se quedaba en columna)
   cuna: { columnas: (n: number) => (Math.sqrt(8 * n + 1) - 1) / 2, lateral: 1.1, filas: 1.1, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1.3 },
-  dispersa: { columnas: (n: number) => n / 2, lateral: 2.0, filas: 2.0, velocidad: 1, bloqueo: 1, tiro: 0.5, cuerpo: 0.7, carga: 1 },
+  // la dispersa, 4 filas de fondo (Víctor, 2026-12-20: con 2 se abría demasiado a lo ancho)
+  dispersa: { columnas: (n: number) => n / 4, lateral: 2.0, filas: 2.0, velocidad: 1, bloqueo: 1, tiro: 0.5, cuerpo: 0.7, carga: 1 },
   // la compacta, la de la caballería (Víctor, 2026-12-20): un bloque apretado, sin nada especial; la carga, la normal
   compacta: { columnas: (n: number) => n / 3, lateral: 1.0, filas: 1.0, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
   // el cuadro de la falange (Víctor, 2026-12-20): 6 filas de fondo (0.271.67) y más lento; pegan las 4 primeras; su brace, `REGLAS.braceCuadro`
@@ -1172,7 +1173,8 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
     // el que se topa con algo rodea hasta el ancla (que ya va por su camino al borde): un A* corto, no uno hasta el borde por cada hombre
     const h = batalla.huida[b.lado];
     [destinos, rastro, lados] = [hs.map((p) => ({ x: p.x + h.x * 3, y: p.y + h.y * 3 })), [], undefined];
-  } else if (!('mover' in b.orden) && trabados(batalla, b).length) destinos = cerrarLinea(batalla, b, destinos); // el que se va no cierra
+  } else if (!('mover' in b.orden) && !b.afianzada && trabados(batalla, b).length) destinos = cerrarLinea(batalla, b, destinos); // el que se va no cierra
+  // y la afianzada guarda su punto (Víctor, 2026-12-20): nadie sale de su sitio tras el enemigo, pega al que le llega
   // el arrollado por una carga se queda donde lo despidieron un rato
   if (hs.some((h) => (h.aturdido ?? 0) > batalla.t)) destinos = destinos.map((p, i) => ((hs[i]!.aturdido ?? 0) > batalla.t ? { x: hs[i]!.x, y: hs[i]!.y } : p));
   const rezago = moverHombres(hs, destinos, rastro, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui),
