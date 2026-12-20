@@ -280,11 +280,12 @@ export class VistaCiudad3D {
     if (!m || !c || !w) return;
     // un rellano por grupo; sobre el relieve, el núcleo (el primero), en una terracita por huella (sin las calles, que siguen el relieve
     // suavizado), y los grupos sueltos de las afueras (una granja), enteros en su rellano como en el llano ceñido
-    const relieve = this.o.sobreElRelieve ?? SOBRE_EL_RELIEVE;
-    const grupos = rellanos(huellasDe(c), 2 * (MARGEN + TALUD) * c.celda);
-    if (relieve) grupos[0] = grupos[0]!.filter((q) => !c.calles.includes(q as never));
-    const clave = `${m.posicion.x},${m.posicion.y},${grupos.map((g) => g.map((q) => `${q.x},${q.y},${q.ancho},${q.alto}`).join(';')).join('|')}`;
+    // la clave, de lo construido sin agrupar: agruparlo (`rellanos`, n²) solo si cambió; main.ts llama a `fijar` en cada refresco
+    const relieve = this.o.sobreElRelieve ?? SOBRE_EL_RELIEVE, huellas = huellasDe(c);
+    const clave = `${m.posicion.x},${m.posicion.y},${huellas.map((q) => `${q.x},${q.y},${q.ancho},${q.alto}`).join(';')}`;
     if (clave === this.terreno?.clave || clave === this.terrenoPedido) return;
+    const grupos = rellanos(huellas, 2 * (MARGEN + TALUD) * c.celda);
+    if (relieve) grupos[0] = grupos[0]!.filter((q) => !c.calles.includes(q as never));
     this.terrenoPedido = clave;
     this.aplanar({ clave, w, posicion: m.posicion, grupos, relieve });
   }
