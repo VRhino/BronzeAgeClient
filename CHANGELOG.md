@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.47] — 2026-12-20 · Los compañeros, con capa y casco frigio
+
+Novedades:
+- Los compañeros llevan capa roja y casco frigio de bronce, con la cimera alta vencida hacia delante, en vez del casco redondo con cresta.
+
+Cliente de batalla: `CABALLERIA.companeros` (`figurasTropa.ts`) cambia `GM.cascoCimera` y `GM.cimera` por `GM.capa` (en rojo) y `GM.cascoFrigio`. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.46] — 2026-12-20 · Los compañeros, con figura propia
 
 Novedades:
