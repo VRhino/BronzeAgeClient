@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.17] — 2026-12-20 · Figura de los espadachines de bronce
+
+Novedades:
+- Los espadachines con espadas y escudos de bronce ya tienen figura propia en la batalla: casco cónico y escudo redondo grande, los dos de bronce, y la espada en alto.
+
+Cliente de batalla: `espadachines_bronce` en `PIEZAS` de `figurasTropa.ts` (`G.cascoConico`, `G.escudoRedondo` y la espada de los de cobre en `MAT.bronce`); el mismo tajo que los de cobre. Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (lanceros pesados) al otro.
+
 ## [0.271.16] — 2026-12-20 · Figura de los hacheros ligeros
 
 Novedades:

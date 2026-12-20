@@ -63,6 +63,9 @@ const G = {
   // la rodela de cuero en el brazo izquierdo, con su bollón de bronce
   rodela: new THREE.CylinderGeometry(0.025, 0.025, 0.005, 12).rotateX(Math.PI / 2).translate(-0.03, 0.055, 0.027),
   rodelaBollon: new THREE.SphereGeometry(0.006, 6, 4).translate(-0.03, 0.055, 0.03),
+  // el casco cónico de bronce y el escudo redondo grande de bronce, en el brazo izquierdo
+  cascoConico: new THREE.ConeGeometry(0.025, 0.032, 8).translate(0, 0.148, 0),
+  escudoRedondo: new THREE.CylinderGeometry(0.034, 0.034, 0.005, 14).rotateX(Math.PI / 2).translate(-0.028, 0.055, 0.028),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
@@ -85,6 +88,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   espadachines_cobre: () => [[G.casquete, MAT.cuero, 'cuerpo'], [G.cinto, MAT.cuero, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.cobre, 'arma'], [G.espadaHoja, MAT.cobre, 'arma']],
   // los hacheros ligeros: la cabeza descubierta con una cinta de cuero, bandolera, rodela y el hacha de guerra de bronce; sin armadura
   hacheros_ligeros: () => [[G.cinta, MAT.cuero, 'cuerpo'], [G.bandolera, MAT.cuero, 'cuerpo'], [G.rodela, MAT.cuero, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.hachaGuerraMango, MAT.madera, 'arma'], [G.hachaGuerraHoja, MAT.bronce, 'arma']],
+  // los espadachines de bronce: casco cónico y escudo redondo grande, los dos de bronce, y la espada de bronce
+  espadachines_bronce: () => [[G.cascoConico, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaHoja, MAT.bronce, 'arma']],
   honderos: (t) => [[G.cinta, t, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
 };
 
@@ -122,6 +127,7 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   lanceros_mimbre: { reposo: 0.15, golpe: 0.5 },
   espadachines_cobre: { reposo: -0.1, golpe: 1.5 },
   hacheros_ligeros: { reposo: 0.2, golpe: 1.6 },
+  espadachines_bronce: { reposo: -0.1, golpe: 1.5 },
   honderos: { reposo: 0, golpe: 0 },
 };
 
