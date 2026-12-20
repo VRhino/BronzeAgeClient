@@ -1011,15 +1011,22 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
-        g.position.set(s.x, alturaDelCampo(campo, s.x, s.y) + s.alto, s.y);
-        g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
-        g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
-        if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, alturaDelCampo(campo, s.x, s.y) + 0.05, s.y));
+        const suelo = alturaDelCampo(campo, s.x, s.y);
+        if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
         // el hondero que dispara voltea la honda (cada uno a su ritmo); sus piedras las suelta el servidor (`lanzarDisparos`)
         // solo pegan los que tienen a un enemigo al alcance (el servidor dice cuáles, docs/Batallas_Por_Individuos.md §6.2)
-        ponerPostura(g, b.tropaId, rodilla, b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, blanco ? t * 12 + s.fase * 4 : null, s);
+        const golpe = b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, volteo = blanco ? t * 12 + s.fase * 4 : null;
+        // el que está igual que en el fotograma anterior (quieto, sin golpear ni voltear) no se vuelve a colocar ni a poner en postura
+        const ahora = [s.x, s.y, suelo + s.alto, s.rumbo, s.balanceo, +rodilla, golpe, volteo ?? -1, s.velocidad], antes = g.userData.puesto as number[] | undefined;
+        if (!antes || ahora.some((v, k) => v !== antes[k])) {
+          g.userData.puesto = ahora;
+          g.position.set(s.x, suelo + s.alto, s.y);
+          g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
+          g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
+          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s);
+        }
         figuras.push(g);
       });
     }
