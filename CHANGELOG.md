@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.25] — 2026-12-20 · Figura de los guerreros filisteos
+
+Novedades:
+- Los guerreros filisteos ya tienen figura propia en la batalla: la corona de plumas alrededor de la cabeza, el escudo redondo de madera con su bollón y la espada larga de hierro.
+
+Cliente de batalla: `guerreros_filisteos` en `PIEZAS` de `figurasTropa.ts` (`G.coronaPlumas`, diez plumas tiesas en corro sobre una cinta de bronce; `G.escudoRedondo` en madera con `G.rodelaBollon`; `G.espadaLarga` de hierro); el tajo de los espadachines (`ARMA`: reposo −0,1, golpe 1,5). Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (shardana) al otro; el rival, espadachines de bronce.
+
 ## [0.271.24] — 2026-12-20 · La estela de las flechas sigue su arco
 
 Novedades:
