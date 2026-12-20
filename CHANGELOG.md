@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.64] — 2026-12-20 · El cuadro de la falange, mejor que la línea
+
+Novedades:
+- La falange afianzada en cuadro pega un 30 % más (en línea, un 15 %), a hasta 4 enemigos por hombre (en línea, 3), y la caballería que le carga de frente recibe el triple (en línea, el doble).
+
+Servidor de batallas: `REGLAS.braceCuadro` (daño 1,3, blancos 4, contraCarga 3). Prueba en `pruebas/batallaFalange.test.ts`. docs §3.
+
 ## [0.271.63] — 2026-12-20 · Las formaciones de la falange
 
 Novedades:

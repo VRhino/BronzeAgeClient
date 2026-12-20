@@ -363,9 +363,9 @@ export const REGLAS = {
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
   // afianzarse (Víctor, 2026-12-20): +15 % de daño, hasta 3 enemigos a la vez en ±30° de su rumbo, y la caballería que carga de frente contra ella pierde el bonus y recibe ×2
   brace: { dano: 1.15, blancos: 3, arco: 30, contraCarga: 2 },
-  // el brace de la falange en Cuadro (Víctor, 2026-12-20: «una versión mejorada del brace con más bonificaciones»): de momento, el mismo que en
-  // Línea, hasta que Víctor dé las cifras
-  braceCuadro: { dano: 1.15, blancos: 3, arco: 30, contraCarga: 2 },
+  // el brace de la falange en Cuadro (Víctor, 2026-12-20: «una versión mejorada del brace con más bonificaciones»): +30 % de daño, hasta 4
+  // enemigos por hombre y ×3 a la caballería que le carga de frente; llegan las mismas filas que en Línea
+  braceCuadro: { dano: 1.3, blancos: 4, arco: 30, contraCarga: 3 },
   // la carga de la caballería como impacto (Víctor, 2026-12-20): cada jinete que llega corriendo da un golpe más al entrar, la escuadra se mete en
   // el enemigo lo que diga su categoría (`REGLAS.categorias`, en cuña, ×1,5) apartando a los que pilla (`peso`), salvo contra lanzas afianzadas o un muro de escudos de
   // frente, que la paran en seco; y la cuña parada recibe más por los flancos
