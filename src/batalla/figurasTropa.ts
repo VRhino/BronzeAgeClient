@@ -214,7 +214,7 @@ const MANO_JABALINA = new THREE.Vector3(0.034, 0.1, -0.03);
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
  * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
 export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null): void {
-  if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId === CARRO ? MANO_CARRO : MANO_JINETE);
+  if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId !== CARRO);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
   let haz = 0;
   for (const o of g.children) {
@@ -312,8 +312,8 @@ function figuraMontada(tropaId: string, color: number): THREE.Group {
 }
 
 /** El carro de guerra (Víctor, 2026-12-20), en metros como el caballo: dos caballos blancos uncidos delante, la caja de madera sobre dos ruedas
- * y, de pie dentro, el auriga y el combatiente con casco y lanza (la tropa pega cuerpo a cuerpo, de punta). Unos 3 × 2 m, lo que le da el servidor
- * (`SEPARACION_CARRO` y `RADIO_CARRO`). Botan y trotan como los montados. */
+ * y, de pie dentro, el auriga y el arquero con casco, el arco compuesto y el carcaj (tiran y cargan). Unos 3 × 2 m, lo que le da el servidor
+ * (`SEPARACION_CARRO` y `RADIO_CARRO`). Los caballos trotan como los de los montados, pero el carro no bota: va liso (Víctor, 2026-12-20). */
 const CARRO = 'carros_guerra';
 const SUELO_CARRO = 0.5; // la altura del piso de la caja (m)
 const CABALLOS_CARRO = [-0.33, 0.33].map((x) => new THREE.Vector3(x * M, 0, 0.45 * M));
@@ -322,11 +322,12 @@ const GC = {
   ruedas: mergeGeometries([-0.68, 0.68].map((x) => new THREE.CylinderGeometry(0.45 * M, 0.45 * M, 0.08 * M, 12).rotateZ(Math.PI / 2).translate(x * M, 0.45 * M, -0.95 * M))),
   lanza: caja(0.06 * M, 0.06 * M, 1.4 * M, 0, 0.85 * M, 0.15 * M),
   // los dos de pie en la caja: el auriga delante a la izquierda, el combatiente detrás a la derecha
-  torsos: mergeGeometries([[-0.2, -0.7], [0.25, -1.15]].map(([x, z]) => caja(0.45 * M, 0.6 * M, 0.3 * M, x! * M, (SUELO_CARRO + 1.2) * M, z! * M))),
-  cabezas: mergeGeometries([[-0.2, -0.7], [0.25, -1.15]].map(([x, z]) => caja(0.27 * M, 0.27 * M, 0.27 * M, x! * M, (SUELO_CARRO + 1.64) * M, z! * M))),
-  casco: new THREE.SphereGeometry(0.17 * M, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0.25 * M, (SUELO_CARRO + 1.72) * M, -1.15 * M),
+  torsos: mergeGeometries([[-0.2, -0.7], [0.25, -1.0]].map(([x, z]) => caja(0.45 * M, 0.6 * M, 0.3 * M, x! * M, (SUELO_CARRO + 1.2) * M, z! * M))),
+  cabezas: mergeGeometries([[-0.2, -0.7], [0.25, -1.0]].map(([x, z]) => caja(0.27 * M, 0.27 * M, 0.27 * M, x! * M, (SUELO_CARRO + 1.64) * M, z! * M))),
+  casco: new THREE.SphereGeometry(0.17 * M, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0.25 * M, (SUELO_CARRO + 1.72) * M, -1.0 * M),
 };
-const MANO_CARRO = new THREE.Vector3(0.45 * M, (SUELO_CARRO + 1.3) * M, -1.05 * M);
+// el arco y el carcaj del arquero: los de los arqueros de arco compuesto, en su sitio de la caja
+const ARQUERO_CARRO = (geo: THREE.BufferGeometry) => geo.clone().translate(0.25 * M, SUELO_CARRO * M, -1.0 * M);
 const BLANCO = lambert(0xe2dccd);
 
 function figuraCarro(color: number): THREE.Group {
@@ -348,8 +349,7 @@ function figuraCarro(color: number): THREE.Group {
   pieza(GC.torsos, t, 'monta');
   pieza(GC.cabezas, MAT.piel, 'monta');
   pieza(GC.casco, MAT.bronce, 'monta');
-  pieza(GM.asta, MAT.madera, 'arma');
-  pieza(GM.punta, MAT.bronce, 'arma');
+  for (const [geo, mat] of [[G.arcoRecurvo, MAT.cuero], [G.arcoPuntas, MAT.hueso], [G.arcoRecurvoCuerda, MAT.hueso], [G.carcaj, MAT.cuero], [G.plumas, MAT.hueso]] as const) pieza(ARQUERO_CARRO(geo), mat, 'monta');
   ponerPostura(g, CARRO, false, 0);
   return g;
 }
@@ -363,13 +363,13 @@ export const aireDe = (velocidad: number): 'quieto' | 'trote' | 'galope' => (vel
 const AIRE = { trote: { ciclo: 3, giro: 0.5, bote: 0.06 }, galope: { ciclo: 5, giro: 0.9, bote: 0.18 } };
 
 /** Pone la postura de un caballo con su jinete: `fase` de ZANCADA (la del soldado) y `velocidad` mueven las patas y el lomo; `golpe` baja la lanza. */
-function ponerPosturaMontada(g: THREE.Group, golpe: number, fase: number, velocidad: number, mano: THREE.Vector3): void {
+function ponerPosturaMontada(g: THREE.Group, golpe: number, fase: number, velocidad: number, bota = true): void {
   const aire = aireDe(velocidad), a = aire === 'quieto' ? null : AIRE[aire], f = a ? (fase * ZANCADA) / a.ciclo : 0;
-  const bote = a ? Math.abs(Math.sin(f)) * a.bote * M : 0;
+  const bote = a && bota ? Math.abs(Math.sin(f)) * a.bote * M : 0;
   for (const o of g.children) {
     if (o.name === 'monta') o.position.y = bote;
     else if (o.name === 'arma') {
-      o.position.copy(mano).y += bote;
+      o.position.copy(MANO_JINETE).y += bote;
       o.rotation.x = REPOSO_ARMA + GOLPE_ARMA * golpe;
     } else if (o.name.startsWith('pata')) {
       const i = Number(o.name.slice(4));

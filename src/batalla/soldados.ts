@@ -74,8 +74,9 @@ export function sitios(formacion: string, n: number, columnas: number, frente: n
     anchos.push(a);
     quedan -= a;
   }
-  // la cuña tiene más filas que el rectángulo del servidor: se aparta como la línea (1,2 m por 1 de ancho) y se centra en el bloque
-  const pasoFila = formacion === 'cuna' ? ancho * 1.2 : fondo / anchos.length, primera = ((anchos.length - 1) * pasoFila) / 2;
+  // la cuña tiene más filas que el rectángulo del servidor: se aparta como la línea (1,2 m por 1 de ancho), y nunca menos que las filas del
+  // servidor (los carros, 3,6 m), y se centra en el bloque
+  const pasoFila = formacion === 'cuna' ? Math.max(ancho * 1.2, fondo / Math.ceil(n / c)) : fondo / anchos.length, primera = ((anchos.length - 1) * pasoFila) / 2;
   const r: Sitio[] = [];
   anchos.forEach((a, fila) => {
     for (let k = 0; k < a; k++) {

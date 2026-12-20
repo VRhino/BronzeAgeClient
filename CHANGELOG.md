@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.32] — 2026-12-20 · Los carros de guerra tiran, cargan y forman en cuña
+
+Novedades:
+- Los carros de guerra llevan un arquero con arco compuesto: tiran flechas desde lejos y, cuando los mandas al cuerpo a cuerpo (Alt + clic derecho), cargan como la caballería.
+- Cuentan como caballería: su carga pega fuerte y castigan más a las tropas de tiro, pero las lanzas les hacen más daño y una formación de lanzas afianzada les para la carga.
+- Pueden formar en cuña, en punta de flecha.
+- Forman más separados, y el carro ya no se bambolea al moverse.
+
+Servidor de batallas: `combateDe` (`src/batalla/tirosDeTropa.ts`) añade a `carros_guerra` el tiro de `arqueros_compuesto` (alcance 55, precisión 60, munición 24; `TIRO_AÑADIDO`) y la flecha (`TIROS`); lo usan `datosDe` (y con él las jabalinas como habilidad), la ficha del cliente (`deTiro`) y la de la escuadra (`htmlDetalle`). En `reglas.ts`, los carros cuentan como caballería en la carga y las bonificaciones (`deCaballeria`) y no tienen el cuerpo a cuerpo mínimo de las de tiro; en cuña, `columnasPara` les da la punta de flecha entera (2·⌈√n⌉ − 1 columnas); `batalla.ts` les añade la cuña a las permitidas; `SEPARACION_CARRO` pasa a 3,5 × 4,5 m. `sitios` (`soldados.ts`): en cuña, las filas nunca más juntas que las del servidor. Cliente de batalla: el combatiente del carro, arquero con el arco y el carcaj de los arqueros de arco compuesto; el carro no bota (`ponerPosturaMontada`, `bota`), los caballos trotan. Mesa `figuras`: 6 carros. Pruebas en `pruebas/batallaCarros.test.ts`; docs/Analisis_Batallas_Bandidos.md §3.2.
+
 ## [0.271.31] — 2026-12-20 · Los carros de guerra, a su tamaño
 
 Novedades:

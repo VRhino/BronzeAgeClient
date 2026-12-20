@@ -4,7 +4,7 @@
 // Su CSS, `estilos/batalla.css`.
 import { MODOS, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
-import { lanzamientosDe } from './tirosDeTropa';
+import { combateDe, lanzamientosDe } from './tirosDeTropa';
 import { fuerzas, nombreDeLaBandera, type Perdida } from './estado';
 import { viva } from './seleccion';
 import { htmlFichaCombate, textoDeTier } from '../ui/fichaCombate';
@@ -130,7 +130,7 @@ export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, ca
 }
 
 /** El detalle de la escuadra elegida: nombre y tier, lo que hace, soldados, moral, abatidos, formación, nivel y experiencia, y la ficha de
- * combate del catálogo (la del árbol de reclutamiento). */
+ * combate del catálogo (la del árbol de reclutamiento), con el tiro de las batallas del navegador (`combateDe`: el de los carros). */
 export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate: boolean, piedras: Piedras | null = null): string {
   const tropa = tropasReclutables()?.find((x) => x.id === b.tropaId), [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace];
   const progreso = t ? progresoDeEscuadra({ nivel: t.nivel, experiencia: t.experiencia }) : null;
@@ -147,7 +147,7 @@ export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate:
       <div><span>Formación</span><b>${nombreDeFormacion(b.formacion)}</b></div>
       ${t ? `<div><span>Nivel ${t.nivel}</span><b>${progreso ? `${progreso.lleva}/${progreso.pide}` : 'el tope'}</b>${progreso ? `<span class="bd-barra xp"><i style="width:${progreso.pct}%"></i></span>` : ''}</div>` : ''}
     </div>
-    ${tropa ? htmlFichaCombate(tropa, escapar) : ''}`;
+    ${tropa ? htmlFichaCombate({ ...tropa, combate: tropa.combate && combateDe(tropa.id, tropa.combate) }, escapar) : ''}`;
 }
 
 /** La calavera de los abatidos. */

@@ -303,8 +303,12 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 
   Las separaciones son las de Conquest (sus `*_Line`, `_ShieldWall`, `_Testudo`, `_Wedge` y `_Dispersed.asset`; Víctor, 2026-12-15).
   Al perder hombres, el bloque mantiene el frente y pierde filas. Las montadas (velocidad ≥ 60) forman, como poco, a 1,7 × 1,7 m; los
-  **carros de guerra** (`carros_guerra`; Víctor, 2026-12-20, cliente 0.271.31), con el sitio de un carro con sus dos caballos (unos 3 × 2 m),
-  a **2,6 × 3,6 m** como poco, aunque su velocidad sea la de la infantería.
+  **carros de guerra** (`carros_guerra`; Víctor, 2026-12-20, cliente 0.271.31; más separados en 0.271.32), con el sitio de un carro con sus dos
+  caballos (unos 3 × 2 m), a **3,5 × 4,5 m** como poco, aunque su velocidad sea la de la infantería. En **cuña** forman en punta de flecha
+  entera (filas de 1, 3, 5…; la de los demás es estrecha, n/5). **Tiran** flechas con el arco compuesto (alcance 55 m, acierto 60, 24
+  disparos: los de `arqueros_compuesto`; el motor no les da tiro, lo añade `combateDe` en `src/batalla/tirosDeTropa.ts`), parados como las
+  demás de tiro, y con Alt+clic derecho van al cuerpo a cuerpo; y **cargan y cuentan como caballería** en la carga y las bonificaciones
+  (§3.4), sin el cuerpo a cuerpo mínimo de las de tiro.
 - **Sus hombres** (docs/Batallas_Por_Individuos.md, fase 1). El bloque es la formación: su ancla (centro, rumbo y columnas) con sus sitios,
   los de `sitiosDe` (`src/batalla/soldados.ts`, los mismos que pinta el navegador). Cada hombre existe en el servidor
   (`servidor-batalla/hombres.ts`): el hombre `i` persigue el sitio `i`; si no lo ve en línea despejada (con su radio, 0,3 m a pie, 0,8 a

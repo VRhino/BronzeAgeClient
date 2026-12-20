@@ -17,6 +17,7 @@ const JABALINA: TiroDeTropa = { forma: 'tensa', velocidad: 22, proyectil: 'jabal
 const TIROS: Record<string, TiroDeTropa> = {
   arqueros: ARCO,
   arqueros_compuesto: ARCO,
+  carros_guerra: ARCO,
   arqueros_escitas: ARCO,
   inmortales: ARCO,
   jinetes_escitas: ARCO,
@@ -38,6 +39,17 @@ const LANZAMIENTOS: Record<string, number> = { escaramuzadores_jabalina: 3 };
 
 /** Los lanzamientos de jabalinas de `tropaId` si las tira como habilidad; null si tira como siempre (o no tira). */
 export const lanzamientosDe = (tropaId: string): number | null => LANZAMIENTOS[tropaId] ?? null;
+
+/** Las que el motor trae sin tiro y en las batallas del navegador tiran (Víctor, 2026-12-20: los carros de guerra, con el arco compuesto de su
+ * combatiente; las cifras, las de `arqueros_compuesto`). El resto de su ficha, la del catálogo. */
+const TIRO_AÑADIDO: Record<string, { alcance: number; precision: number; municion: number }> = { carros_guerra: { alcance: 55, precision: 60, municion: 24 } };
+
+/** El combate de `tropaId` en las batallas del navegador (el servidor, `datosDe`, y la ficha del cliente, `deTiro`): con el tiro añadido, o con
+ * sus lanzamientos de jabalina como munición; si no, el del catálogo tal cual. */
+export function combateDe<C extends { alcance: number; precision?: number; municion?: number }>(tropaId: string, c: C): C {
+  const t = TIRO_AÑADIDO[tropaId], n = lanzamientosDe(tropaId);
+  return t ? { ...c, ...t } : n === null ? c : { ...c, municion: n };
+}
 
 /** Lo que alarga el vuelo el arco del tiro por alto. */
 export const ARCO_ALTO = 1.3;

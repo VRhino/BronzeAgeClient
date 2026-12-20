@@ -8,11 +8,11 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
-import { lanzamientosDe } from '../src/batalla/tirosDeTropa';
+import { combateDe } from '../src/batalla/tirosDeTropa';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, bloqueada, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
+import { azarDe, bloqueada, CARROS, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -36,10 +36,10 @@ const PODER_REBELDE = { puebloOAldea: [200, 250, 300, 400], atalaya: [300, 375, 
 export function datosDe(json: { documentos: Record<string, Record<string, unknown>> }): DatosDeBatalla {
   const d = json.documentos, militar = d.Combate!.MILITAR as { varianzaCombate: number; poderPorHeroe: number; bonusPoderPorNivelEscuadra: number };
   return {
-    // las de jabalinas como habilidad: su munición, sus lanzamientos
+    // las de jabalinas como habilidad (su munición, sus lanzamientos) y las que tiran aunque el motor no lo traiga (los carros)
     tropas: (d.Heroe_Y_Tropa!.TROPAS_RECLUTABLES as Tropa[]).map((t) => {
-      const n = lanzamientosDe(t.id);
-      return n === null ? t : { ...t, combate: { ...t.combate, municion: n } };
+      const c = combateDe(t.id, t.combate);
+      return c === t.combate ? t : { ...t, combate: c };
     }),
     varianza: militar.varianzaCombate,
     poderPorHeroe: militar.poderPorHeroe,
@@ -156,6 +156,8 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
       permitidas = suyas.length ? suyas : ['reposo'];
       if (!permitidas.includes(formacion)) formacion = permitidas.includes('reposo') ? 'reposo' : permitidas[0]!;
     }
+    // los carros forman en cuña aunque su tecnología no la traiga (Víctor, 2026-12-20)
+    if (CARROS.has(tropaId) && !permitidas.includes('cuna')) permitidas = [...permitidas, 'cuna'];
     porLado[lado].push({
       id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],

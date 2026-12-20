@@ -378,10 +378,11 @@ type Separacion = { lateral: number; filas: number };
 /** Lo que pide el radio de un jinete (2 × 0,8 m, `RADIO_MONTADO`) y un poco más (Víctor, 2026-12-15): una montada forma así de abierta en toda formación,
  * sin encoger el modelo del caballo. Va en lo que se manda al cliente (`frente`, `fondo`, `pieza`): él coloca con eso. */
 const SEPARACION_MONTADA: Separacion = { lateral: 1.7, filas: 1.7 };
-/** La de un carro (2 × `RADIO_CARRO` y algo más): 2,6 m de lado a lado y 3,6 m de una fila a la siguiente, lo largo del carro con sus caballos. */
-const SEPARACION_CARRO: Separacion = { lateral: 2.6, filas: 3.6 };
+/** La de un carro (Víctor, 2026-12-20: «más separados»): 3,5 m de lado a lado (el carro mide 2) y 4,5 m de una fila a la siguiente (con sus
+ * caballos, 3,3). */
+const SEPARACION_CARRO: Separacion = { lateral: 3.5, filas: 4.5 };
 /** Las tropas de carro: forman y chocan con el sitio de un carro, aunque su velocidad sea la de la infantería. */
-const CARROS = new Set(['carros_guerra']);
+export const CARROS = new Set(['carros_guerra']);
 const ensanchadas = new WeakMap<Separacion, WeakMap<object, Separacion>>();
 const ensanchada = <T extends Separacion>(f: T, minima: Separacion): T => {
   let deEsta = ensanchadas.get(minima);
@@ -391,8 +392,13 @@ const ensanchada = <T extends Separacion>(f: T, minima: Separacion): T => {
   return e;
 };
 const esMontada = (t: Tropa) => t.velocidad >= VELOCIDAD_CABALLERIA;
+/** Las que cargan y cuentan como caballería en las bonificaciones: las montadas y los carros (Víctor, 2026-12-20). */
+const deCaballeria = (t: Tropa) => esMontada(t) || CARROS.has(t.id);
 const separacionDe = (t: Tropa) => (CARROS.has(t.id) ? SEPARACION_CARRO : esMontada(t) ? SEPARACION_MONTADA : null);
-export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
+/** Las columnas de `soldados` de `tropaId` en `formacion`. Los carros en cuña, en punta de flecha entera (filas de 1, 3, 5…: tantas columnas como
+ * pide la última), no estrecha como la de los demás (n/5, que con pocos se queda en columna). */
+export const columnasPara = (tropaId: string, formacion: string, soldados: number) =>
+  formacion === 'cuna' && CARROS.has(tropaId) ? 2 * Math.ceil(Math.sqrt(soldados)) - 1 : Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
 /** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
 export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
 export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
@@ -486,7 +492,7 @@ function danoGolpe(a: Combate, b: Combate): number {
   return d;
 }
 
-/** Las tropas de tiro: su cuerpo a cuerpo es mínimo (`REGLAS.cuerpoDeTiro`, §3.5, decisión 12). */
+/** Las tropas de tiro: su cuerpo a cuerpo es mínimo (`REGLAS.cuerpoDeTiro`, §3.5, decisión 12), salvo los carros, que tiran y cargan. */
 export const esDeTiro = (t: Tropa) => (t.combate.municion ?? 0) > 0;
 export const activo = (b: Bloque) => b.estado === 'firme' || b.estado === 'vacilante';
 const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
@@ -595,13 +601,13 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 /** El daño que hace un hombre de `a` a uno de `b` en `dt` segundos, por `lado` (§6.1): a ritmo continuo, golpe / cadencia. */
 function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargando: boolean): number {
-  const golpes = dt / a.tropa.combate.cadencia, montada = esMontada(a.tropa), montadaB = esMontada(b.tropa);
+  const golpes = dt / a.tropa.combate.cadencia, montada = deCaballeria(a.tropa), montadaB = deCaballeria(b.tropa);
   const bonus = (montada ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
   // la caballería que carga de frente contra una escuadra afianzada pierde el bonus, y esta le pega el doble mientras dure la carga
   const carga = cargando && !(montada && b.afianzada && lado === 'frente') ? 1 + bonus : 1;
   const alCaballo = a.afianzada && montadaB && (b.carga ?? 0) > 0 && ladoTocado(a, b) === 'frente' ? REGLAS.brace.contraCarga : 1;
   const bonos = (montadaB && LANZA.has(a.tropa.id) ? REGLAS.bonos.lanzaContraCaballeria : 1) * (montada && esDeTiro(b.tropa) ? REGLAS.bonos.caballeriaContraTiro : 1);
-  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) ? REGLAS.cuerpoDeTiro : 1)
+  return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) && !CARROS.has(a.tropa.id) ? REGLAS.cuerpoDeTiro : 1)
     * (a.afianzada ? REGLAS.brace.dano : 1) * alCaballo * bonos;
 }
 const LANZA = new Set(TROPAS_DE_LANZA);
