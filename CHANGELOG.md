@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.63] — 2026-12-20 · Las formaciones de la falange
+
+Novedades:
+- Los falangitas forman solo en dispersa, línea y cuadro (tecla F8).
+- En línea forman 3 filas de fondo y en cuadro 4, y en las dos se afianzan quietos como las demás tropas de lanza.
+- Por ahora el cuadro se afianza igual que la línea. Sus ventajas propias llegarán pronto.
+
+Servidor de batallas: `FORMACIONES_FALANGE` y `REGLAS.braceCuadro` (de momento igual que `brace`), `braceDe`, el cuadro en `puedeAfianzar` (`reglas.ts`, `batalla.ts`). Cliente: la forma de los falangitas (`formasDeTropa.ts`), el Cuadro en la barra (`hud.ts`, `teclas.ts`). Pruebas en `pruebas/batallaFalange.test.ts`. docs §3.
+
 ## [0.271.62] — 2026-12-20 · La falange
 
 Novedades:

@@ -363,6 +363,9 @@ export const REGLAS = {
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
   // afianzarse (Víctor, 2026-12-20): +15 % de daño, hasta 3 enemigos a la vez en ±30° de su rumbo, y la caballería que carga de frente contra ella pierde el bonus y recibe ×2
   brace: { dano: 1.15, blancos: 3, arco: 30, contraCarga: 2 },
+  // el brace de la falange en Cuadro (Víctor, 2026-12-20: «una versión mejorada del brace con más bonificaciones»): de momento, el mismo que en
+  // Línea, hasta que Víctor dé las cifras
+  braceCuadro: { dano: 1.15, blancos: 3, arco: 30, contraCarga: 2 },
   // la carga de la caballería como impacto (Víctor, 2026-12-20): cada jinete que llega corriendo da un golpe más al entrar, la escuadra se mete en
   // el enemigo lo que diga su categoría (`REGLAS.categorias`, en cuña, ×1,5) apartando a los que pilla (`peso`), salvo contra lanzas afianzadas o un muro de escudos de
   // frente, que la paran en seco; y la cuña parada recibe más por los flancos
@@ -414,6 +417,11 @@ const FORMACIONES = {
 };
 /** Las formaciones de la caballería y los carros (Víctor, 2026-12-20: la línea o el cuadro no tienen sentido en ellas): dispersa, compacta y cuña. */
 export const FORMACIONES_CABALLERIA = ['dispersa', 'compacta', 'cuna'];
+/** Las formaciones de los falangitas (Víctor, 2026-12-20): dispersa, línea (3 filas) y cuadro (4 filas), las dos últimas con su brace. Cómo se
+ * colocan, en `src/batalla/formasDeTropa.ts`. */
+export const FORMACIONES_FALANGE = ['dispersa', 'linea', 'cuadro'];
+/** El brace de `b`: el mejorado del cuadro de la falange, o el de siempre. */
+const braceDe = (b: Bloque) => (b.formacion === 'cuadro' ? REGLAS.braceCuadro : REGLAS.brace);
 /** Por el tier, lo entrenada que está la caballería (Víctor, 2026-12-20): `separacion`, × lo que se separan los jinetes (la mejor, más
  * apretada); `cuna`, × el bonus de su carga en cuña, en vez del ×1,3 de la infantería. */
 const POR_TIER: Record<number, { separacion: number; cuna: number }> = { 2: { separacion: 1.25, cuna: 1.2 }, 3: { separacion: 1.1, cuna: 1.3 }, 4: { separacion: 1, cuna: 1.4 }, 5: { separacion: 0.9, cuna: 1.5 } };
@@ -739,18 +747,18 @@ function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargan
   const bonus = (montada ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * cargaDeForma(a);
   // la caballería que carga de frente contra una escuadra afianzada pierde el bonus, y esta le pega el doble mientras dure la carga
   const carga = cargando && !(montada && b.afianzada && lado === 'frente') ? 1 + bonus : 1;
-  const alCaballo = (a.afianzada || a.formacion === 'muro_escudos') && montadaB && (b.carga ?? 0) > 0 && ladoTocado(a, b) === 'frente' ? (a.afianzada ? REGLAS.brace.contraCarga : 1) * (categoriaDe(b.tropa)?.rebote ?? 1) : 1;
+  const alCaballo = (a.afianzada || a.formacion === 'muro_escudos') && montadaB && (b.carga ?? 0) > 0 && ladoTocado(a, b) === 'frente' ? (a.afianzada ? braceDe(a).contraCarga : 1) * (categoriaDe(b.tropa)?.rebote ?? 1) : 1;
   const bonos = (montadaB && LANZA.has(a.tropa.id) ? REGLAS.bonos.lanzaContraCaballeria : 1) * (montada && esDeTiro(b.tropa) ? REGLAS.bonos.caballeriaContraTiro : 1)
     * (montada && (esDeTiro(b.tropa) || b.estado === 'desbandada') ? (categoriaDe(a.tropa)?.persigue ?? 1) : 1);
   return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) && !CARROS.has(a.tropa.id) ? REGLAS.cuerpoDeTiro : 1)
-    * (a.afianzada ? REGLAS.brace.dano : 1) * alCaballo * bonos * (b.formacion === 'cuna' && !((b.carga ?? 0) > 0) && lado === 'flanco' ? REGLAS.impacto.cunaParada : 1);
+    * (a.afianzada ? braceDe(a).dano : 1) * alCaballo * bonos * (b.formacion === 'cuna' && !((b.carga ?? 0) > 0) && lado === 'flanco' ? REGLAS.impacto.cunaParada : 1);
 }
 const LANZA = new Set(TROPAS_DE_LANZA);
 
-/** Afianzada (brace) no es una orden, es un estado (Víctor, 2026-12-20): la tropa de lanza en Línea (o en Muro de escudos, si lo tiene), parada
+/** Afianzada (brace) no es una orden, es un estado (Víctor, 2026-12-20): la tropa de lanza en Línea (o en Muro de escudos, o en el Cuadro de la falange), parada
  * (sin cola) y sin cambiar de formación. Lo gana cuando todos sus hombres llegan a su sitio (`EN_SU_SITIO`) y lo pierde al moverse, al cambiar
  * de formación o al desbandarse; peleando lo guarda aunque los de delante se adelanten a pegar. */
-const puedeAfianzar = (b: Bloque) => LANZA.has(b.tropa.id) && 'quieto' in b.orden && !b.cola?.length && (b.formacion === 'linea' || b.formacion === 'muro_escudos') && !((b.cambiando ?? 0) > 0) && b.estado !== 'desbandada';
+const puedeAfianzar = (b: Bloque) => LANZA.has(b.tropa.id) && 'quieto' in b.orden && !b.cola?.length && (b.formacion === 'linea' || b.formacion === 'muro_escudos' || b.formacion === 'cuadro') && !((b.cambiando ?? 0) > 0) && b.estado !== 'desbandada';
 /** Lo más que se aparta un hombre de su sitio para contar como en él (m). */
 const EN_SU_SITIO = 0.3;
 /** Si todos los hombres de `b` están en su sitio. */
@@ -1021,7 +1029,7 @@ function pelea(batalla: Batalla): Pelea {
     blancos.set(b, vecinos.grupos[g]!.hombres.map((_, i) => {
       if (!cerca) return null;
       if (filas) {
-        const rs = blancosDe(vecinos, g, i, alcanceDe(b) + (filas[i] === 1 ? fila2 : 0), b.rumbo, ve, REGLAS.brace.blancos, (REGLAS.brace.arco * Math.PI) / 180);
+        const rs = blancosDe(vecinos, g, i, alcanceDe(b) + (filas[i] === 1 ? fila2 : 0), b.rumbo, ve, braceDe(b).blancos, (braceDe(b).arco * Math.PI) / 180);
         extra.push(rs.slice(1).map((r) => ({ b: bloques[r.g]!, i: r.i })));
         for (const r of rs) traba(b, bloques[r.g]!);
         return rs[0] ? { b: bloques[rs[0].g]!, i: rs[0].i } : null;

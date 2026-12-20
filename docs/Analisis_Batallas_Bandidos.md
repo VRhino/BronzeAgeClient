@@ -423,6 +423,10 @@ vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 
 le llega de frente: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande (aspis, el de ocho) 45 %, torre 55 %; sin escudo, nada. Por el
 flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.271.55) caen por alto y pasan por encima: la mitad, salvo en testudo; las de más cerca van tensas y el escudo las para enteras. En muro de escudos, ×1,5 hasta el 80 %.
 
+**La falange** (0.271.63, Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas de fondo) y cuadro (4 filas, F8). En
+línea y en cuadro se afianzan como las demás de lanza (el brace). El del cuadro será un brace mejorado: `REGLAS.braceCuadro`, de momento con
+las mismas cifras que `REGLAS.brace`, hasta que Víctor las dé.
+
 **Las jabalinas** (0.271.56, Víctor, 2026-12-20; `REGLAS.jabalina`): todas como habilidad (escaramuzadores, peltastas e ificrates 3
 lanzamientos, agrianos 4). Atraviesan el escudo: contra ellas para la mitad de su cifra. Cada andanada que llega de frente rompe el escudo
 un 10 % más, hasta el 50 %, para toda la batalla y contra todo, también el bloqueo del cuerpo a cuerpo (0.271.57, Víctor eligió esto en vez

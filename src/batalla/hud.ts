@@ -14,8 +14,8 @@ import { ACCIONES, nombreDeTecla, POR_DEFECTO, type Tabla } from './teclas';
 
 const escapar = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** Las formaciones que se pueden elegir, con su tecla (F1-F7); columna y cuadro forman como la línea y no salen. La compacta, solo la caballería. */
-export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña'], ['compacta', 'Compacta']] as const;
+/** Las formaciones que se pueden elegir, con su tecla (F1-F8); columna no sale. La compacta, solo la caballería; el cuadro, solo la falange. */
+export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña'], ['compacta', 'Compacta'], ['cuadro', 'Cuadro']] as const;
 const nombreDeFormacion = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
 
 /** Lo que hace (encima de la carta) y cómo está su moral (si no está firme), con su icono. */
