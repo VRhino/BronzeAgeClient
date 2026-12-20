@@ -15,8 +15,10 @@ const falange = () => {
   return { b, f: b.bloques.find((x) => x.tropa.id === 'falangitas')! };
 };
 
-test('solo dispersa, línea y cuadro', () => {
-  expect(falange().f.permitidas).toEqual(FORMACIONES_FALANGE);
+test('solo dispersa, línea y cuadro; y el cuadro, solo ellos (0.271.68)', () => {
+  const { b, f } = falange();
+  expect(f.permitidas).toEqual(FORMACIONES_FALANGE);
+  expect(b.bloques.find((x) => x.tropa.id === 'hoplitas_ciudadanos')!.permitidas).not.toContain('cuadro');
   expect(FORMACIONES_FALANGE).toEqual(['dispersa', 'linea', 'cuadro']);
 });
 

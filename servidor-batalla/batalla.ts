@@ -158,8 +158,10 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
     }
     // la caballería y los carros: solo dispersa, compacta y cuña, la traiga o no su tecnología (Víctor, 2026-12-20); de las demás, a compacta
     if (CATEGORIA[tropaId]) [permitidas, formacion] = [FORMACIONES_CABALLERIA, FORMACIONES_CABALLERIA.includes(formacion) ? formacion : 'compacta'];
-    // los falangitas: solo dispersa, línea y cuadro (Víctor, 2026-12-20); de las demás, a línea
+    // los falangitas: solo dispersa, línea y cuadro (Víctor, 2026-12-20); de las demás, a línea. El cuadro es solo suyo: las demás, aunque su
+    // tecnología lo traiga, no lo toman (antes formaba como la línea y no salía en la barra)
     if (tropaId === 'falangitas') [permitidas, formacion] = [FORMACIONES_FALANGE, FORMACIONES_FALANGE.includes(formacion) ? formacion : 'linea'];
+    else if (permitidas.includes('cuadro')) [permitidas, formacion] = [permitidas.filter((f) => f !== 'cuadro'), formacion === 'cuadro' ? 'linea' : formacion];
     porLado[lado].push({
       id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
