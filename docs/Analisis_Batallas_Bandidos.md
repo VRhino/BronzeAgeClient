@@ -414,9 +414,9 @@ daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel
 ```
 
 **El ritmo de tiro** (0.271.51, Víctor, 2026-12-20: tiraban demasiado rápido): `recarga` (`tirosDeTropa.ts`) es la del servidor de
-batallas, no la `cadencia` del catálogo (que se queda para el cuerpo a cuerpo): arco 6 s (arqueros, compuesto, escitas, jinetes escitas,
-carros), honda 5 s (honderos, rodios), inmortales 4,8 s; las jabalinas, la del catálogo. Y **en andanadas**: toda la escuadra tira una
-vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 m de 30 hacheros ligeros: 14 bajas el primer minuto; sus 24 flechas, 144 s.
+batallas, no la `cadencia` del catálogo (que se queda para el cuerpo a cuerpo): arco 5 s (arqueros, compuesto, escitas, jinetes escitas,
+carros), honda 4 s (honderos, rodios), inmortales 3,8 s (0.271.52: 1 s menos que en 0.271.51, que hacían poco daño); las jabalinas, la del catálogo. Y **en andanadas**: toda la escuadra tira una
+vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 m de 30 hacheros ligeros: 14 bajas el primer minuto; sus 24 flechas, 120 s.
 
 **Las tropas de tiro no luchan cuerpo a cuerpo (decisión 12, comprobado).**
 - El catálogo del motor tiene **un solo** bloque de daño por tropa. En las de distancia (honderos, escaramuzadores, arqueros y arqueros con

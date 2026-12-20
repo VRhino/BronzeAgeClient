@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.52] — 2026-12-20 · Los arqueros tiran algo más rápido
+
+Novedades:
+- Arqueros y honderos tiran un segundo antes que en la versión anterior: cada arquero, una flecha cada 5 s; cada hondero, una piedra cada 4. Hacen más daño, y la munición les dura unos dos minutos.
+- El cursor del arco, mejor dibujado: la flecha con una sola punta y plumas en la cola, y el arco curvado hacia la punta.
+
+Servidor de batallas: `TiroDeTropa.recarga` (`tirosDeTropa.ts`), arco 5, honda 4, inmortales 3,8. Cliente: `CURSOR_ARCO` redibujado (`vista.ts`). Pruebas en `pruebas/batallaRitmoDeTiro.test.ts`. docs §3.5.
+
 ## [0.271.51] — 2026-12-20 · El ritmo de tiro
 
 Novedades:

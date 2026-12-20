@@ -9,12 +9,12 @@ export interface TiroDeTropa {
   /** Lo que se ve volar (Víctor, 2026-12-20: no es lo mismo una piedra que una flecha o una jabalina). */
   proyectil: 'piedra' | 'jabalina' | 'flecha';
   /** Los s entre un disparo y el siguiente de cada hombre, en vez de la `cadencia` del catálogo (que sigue siendo la del cuerpo a cuerpo);
-   * sin ella, la del catálogo (Víctor, 2026-12-20: tiraban demasiado rápido; arco 6 s, honda 5 s). */
+   * sin ella, la del catálogo (Víctor, 2026-12-20: tiraban demasiado rápido; arco 6 s, honda 5 s; luego, 1 s menos: hacían poco daño). */
   recarga?: number;
 }
 
-const ARCO: TiroDeTropa = { forma: 'alto', velocidad: 40, proyectil: 'flecha', recarga: 6 };
-const HONDA: TiroDeTropa = { forma: 'tensa', velocidad: 28, proyectil: 'piedra', recarga: 5 };
+const ARCO: TiroDeTropa = { forma: 'alto', velocidad: 40, proyectil: 'flecha', recarga: 5 };
+const HONDA: TiroDeTropa = { forma: 'tensa', velocidad: 28, proyectil: 'piedra', recarga: 4 };
 const JABALINA: TiroDeTropa = { forma: 'tensa', velocidad: 22, proyectil: 'jabalina' };
 
 const TIROS: Record<string, TiroDeTropa> = {
@@ -22,8 +22,8 @@ const TIROS: Record<string, TiroDeTropa> = {
   arqueros_compuesto: ARCO,
   carros_guerra: ARCO,
   arqueros_escitas: ARCO,
-  // los inmortales tiran algo más rápido que los arqueros en el catálogo (1,6 s frente a 2): en la misma proporción
-  inmortales: { ...ARCO, recarga: 4.8 },
+  // los inmortales tiran algo más rápido que los arqueros en el catálogo (1,6 s frente a 2): algo menos
+  inmortales: { ...ARCO, recarga: 3.8 },
   jinetes_escitas: ARCO,
   honderos: HONDA,
   honderos_rodios: HONDA,
