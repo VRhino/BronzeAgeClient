@@ -376,6 +376,11 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
     despedidos deprisa y ladeados (`BloqueVisto.derribados`; 0.271.38): la línea queda abollada.
   - **Se reparten a pegar:** trabada, cada jinete (no solo los de la primera fila) se acerca al enemigo más cercano, como mucho 4 m.
   - **Rebota** contra lanzas afianzadas o un muro de escudos de frente: ni se mete ni da golpe de impacto, y recibe el castigo de siempre.
+  - **Categorías** (0.271.48, `CATEGORIA` en protocolo.ts, `REGLAS.categorias`): ligera (exploradores, jinetes asirios, pródromos, jinetes
+    escitas), media (caballería asiria, tesalia), pesada (noble persa, compañeros) y carros. Por categoría (ligera / media / pesada / carros):
+    velocidad ×1,1 / 1 / 0,9 / 1; golpe de impacto ×0,6 / 1 / 1,5 / 1,5; se mete 2 / 3,5 / 5 / 6 m; despide 1,5 / 2,5 / 3 / 3 m; quita 5 / 10 /
+    15 / 15 de moral. **El choque se paga:** de frente, cada arrollado devuelve al jinete un golpe ×1 / 0,5 / 0,25 / 0,5; por el flanco o la
+    espalda, nada. Contra lanzas afianzadas o muro, la ligera recibe el doble; y pega ×1,5 a los que huyen y a los de tiro.
   - **La cuña parada** (trabada y ya sin carga) recibe ×1,25 por los flancos.
   - **Retirarse y recargar** (0.271.36; botón ⤺, tecla Y, solo caballería y carros): sale del choque pagando 1 s de desenganche (no 3), se
     aleja 35 m del enemigo a la carrera y vuelve a cargarle (`REGLAS.vuelta`). El modo **Cargar y volver** (tecla M) lo hace solo al acabar

@@ -110,7 +110,8 @@ describe('afianzada contra la carga de caballería', () => {
       const d = bloque('d', 'defensor', 0, 0, 0, LANCERO, { afianzada: true }), a = bloque('a', 'atacante', fondo(d) + 1, 0, Math.PI, CABALLO, { carga });
       return danoCuerpoACuerpo(d, a, 1);
     };
-    expect(dano(3) / dano(0)).toBeCloseTo(2, 9);
+    // y la ligera (los exploradores), el doble de eso (0.271.48, `REGLAS.categorias.ligera.rebote`)
+    expect(dano(3) / dano(0)).toBeCloseTo(2 * REGLAS.categorias.ligera.rebote, 9);
     expect(REGLAS.brace.contraCarga).toBe(2);
   });
 
@@ -122,7 +123,7 @@ describe('afianzada contra la carga de caballería', () => {
       expect(a.carga).toBeGreaterThan(0);
       return d.moral;
     };
-    expect(moral(true)).toBeLessThan(100 - REGLAS.carga.moral + 1);
+    expect(moral(true)).toBeLessThan(100 - REGLAS.categorias.ligera.moral + 1);
     expect(moral(true)).toBeCloseTo(moral(false), 5);
   });
 });
@@ -135,9 +136,10 @@ describe('las bonificaciones contra caballería y contra tiro, con o sin brace',
     for (const id of ['lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'falangitas']) expect(ratio({ ...LANCERO, id })).toBeCloseTo(1.5, 9);
   });
 
-  test('la caballería hace un 25 % más a las de tiro; contra las demás, nada', () => {
+  test('la caballería hace un 25 % más a las de tiro (y la ligera, ×1,5 encima: 0.271.48); contra las demás, nada', () => {
     const ratio = (ta: Tropa, td: Tropa) => { const [a, d] = cara(ta, td), [, p] = cara(ta, { ...td, combate: { ...td.combate, municion: undefined } }); return danoCuerpoACuerpo(a, d, 1) / danoCuerpoACuerpo(a, p, 1); };
-    expect(ratio(CABALLO, TIRO)).toBeCloseTo(1.25, 9);
+    expect(ratio(CABALLO, TIRO)).toBeCloseTo(1.25 * REGLAS.categorias.ligera.persigue, 9);
+    expect(ratio({ ...CABALLO, id: 'caballeria_tesalia' }, TIRO)).toBeCloseTo(1.25, 9);
     expect(ratio(LANCERO, TIRO)).toBeCloseTo(1, 9);
     expect(ratio(CABALLO, ESPADA)).toBeCloseTo(1, 9);
   });

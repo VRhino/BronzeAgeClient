@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.48] — 2026-12-20 · Caballería ligera, media y pesada
+
+Novedades:
+- La caballería se divide en ligera, media y pesada, y la ficha de cada tropa dice cuál es.
+- La ligera (exploradores, jinetes asirios, pródromos y jinetes escitas) corre más, pero su carga pega poco y apenas entra en la línea. A cambio hace más daño a los que huyen y a los arqueros y honderos.
+- La media (caballería asiria y tesalia) carga como hasta ahora.
+- La pesada (caballería noble persa y compañeros) va algo más lenta, pero su carga pega más fuerte, entra más hondo, despide más lejos y asusta más.
+- Cargar de frente se paga: cada enemigo arrollado de la primera fila devuelve un golpe al jinete. La ligera lo recibe entero, la media la mitad y la pesada un cuarto, gracias a su armadura. Por el flanco o la espalda no hay golpe de vuelta.
+- Contra lanzas afianzadas o un muro de escudos, la caballería ligera sale el doble de mal parada.
+- La caballería que persigue a una tropa que huye ya no avanza a trompicones.
+
+Servidor de batallas: `CATEGORIA` (protocolo.ts) sustituye a `PENETRA`, y `REGLAS.categorias` (reglas.ts) da por categoría `velocidad` (× la del catálogo), `golpe` (× el golpe de impacto), `penetra`, `empuje`, `moral`, `choque` (× el golpe que devuelve cada arrollado de frente), `rebote` (× lo que recibe de lanzas afianzadas o muro) y `persigue` (× su daño a los que huyen y a los de tiro). `chocaConEnemigo` ya no para contra una escuadra en desbandada. Cliente de batalla: la ficha (`htmlDetalle`, hud.ts) dice la categoría. Pruebas en `pruebas/batallaCarga.test.ts`. docs §3.4.
+
 ## [0.271.47] — 2026-12-20 · Los compañeros, con capa y casco frigio
 
 Novedades:

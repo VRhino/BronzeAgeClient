@@ -11,7 +11,7 @@ import { enElCampo, sitiosDe } from '../src/batalla/soldados';
 import { buscarCamino, enRecta } from './camino';
 import { moverHombres, RADIO_A_PIE, RADIO_CARRO, RADIO_MONTADO, type Hombre, type Meta } from './hombres';
 import { pensarIa } from './ia';
-import { MODOS, PENETRA, TROPAS_DE_LANZA, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
+import { CATEGORIA, MODOS, TROPAS_DE_LANZA, type Categoria, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { blancoDe, blancosDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
 import { celdasLibres, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
@@ -96,7 +96,7 @@ export interface Bloque {
   carrera?: number[];
   /** Los segundos que le quedan del bonus de carga. */
   carga?: number;
-  /** Los metros que le quedan de meterse en el enemigo en esta carga (la caballería, `PENETRA`): el ancla sigue adelante aunque esté trabada. */
+  /** Los metros que le quedan de meterse en el enemigo en esta carga (la caballería, `REGLAS.categorias`): el ancla sigue adelante aunque esté trabada. */
   penetra?: number;
   /** Arrolla en esta carga (la caballería a la que no paran, `paraLaCarga`): mientras le dura, sus jinetes apartan a los enemigos que pisan (`peso`). */
   arrolla?: boolean;
@@ -353,7 +353,7 @@ export const REGLAS = {
   // afianzarse (Víctor, 2026-12-20): +15 % de daño, hasta 3 enemigos a la vez en ±30° de su rumbo, y la caballería que carga de frente contra ella pierde el bonus y recibe ×2
   brace: { dano: 1.15, blancos: 3, arco: 30, contraCarga: 2 },
   // la carga de la caballería como impacto (Víctor, 2026-12-20): cada jinete que llega corriendo da un golpe más al entrar, la escuadra se mete en
-  // el enemigo lo que diga `PENETRA` (en cuña, ×1,5) apartando a los que pilla (`peso`), salvo contra lanzas afianzadas o un muro de escudos de
+  // el enemigo lo que diga su categoría (`REGLAS.categorias`, en cuña, ×1,5) apartando a los que pilla (`peso`), salvo contra lanzas afianzadas o un muro de escudos de
   // frente, que la paran en seco; y la cuña parada recibe más por los flancos
   // (0.271.37: arrolla mientras le dura la carga, no solo mientras se mete; el golpe de impacto despide al enemigo `empuje` m hacia atrás; y se
   // mete frenando, a la carrera hasta los últimos `frena` m)
@@ -364,6 +364,16 @@ export const REGLAS = {
   vuelta: { metros: 35, salida: 1 },
   // la lanza contra la caballería y la caballería contra las de tiro, en el cuerpo a cuerpo (Víctor, 2026-12-20)
   bonos: { lanzaContraCaballeria: 1.5, caballeriaContraTiro: 1.25 },
+  // las categorías de la caballería (`CATEGORIA`, Víctor, 2026-12-20): `velocidad`, × la del catálogo; `golpe`, × el golpe de impacto; `penetra`,
+  // lo que se mete en el enemigo (m; en cuña, ×1,5); `empuje`, lo que despide al golpeado (m; a los de al lado, el 60 %); `moral`, la que quita la
+  // carga a cada cargado; `choque`, × el golpe que le devuelve cada arrollado de la primera fila si carga de frente (por el flanco o la espalda, nada);
+  // `rebote`, × lo que recibe de las lanzas afianzadas o el muro que le paran la carga; `persigue`, × su daño a los que huyen y a los de tiro
+  categorias: {
+    ligera: { velocidad: 1.1, golpe: 0.6, penetra: 2, empuje: 1.5, moral: 5, choque: 1, rebote: 2, persigue: 1.5 },
+    media: { velocidad: 1, golpe: 1, penetra: 3.5, empuje: 2.5, moral: 10, choque: 0.5, rebote: 1, persigue: 1 },
+    pesada: { velocidad: 0.9, golpe: 1.5, penetra: 5, empuje: 3, moral: 15, choque: 0.25, rebote: 1, persigue: 1 },
+    carro: { velocidad: 1, golpe: 1.5, penetra: 6, empuje: 3, moral: 15, choque: 0.5, rebote: 1, persigue: 1 },
+  } satisfies Record<Categoria, { velocidad: number; golpe: number; penetra: number; empuje: number; moral: number; choque: number; rebote: number; persigue: number }>,
   // los suministros (Víctor, 2026-12-09: «curar… las unidades aliadas dentro… y se pueden conquistar»; 2026-12-14: curan los heridos y reponen la
   // munición al 10 % por segundo, sin devolver a los muertos). El ritmo, el 10 % de la vida (o de la munición) de todo el bloque por segundo, y el
   // radio, 20 m al centro del bloque (los 10 de Conquest son para un héroe), por ajustar jugando. La toma, como en Conquest pero en 30 s
@@ -420,9 +430,11 @@ const deCaballeria = (t: Tropa) => esMontada(t) || CARROS.has(t.id);
 const separacionDe = (t: Tropa) => (CARROS.has(t.id) ? SEPARACION_CARRO : esMontada(t) ? SEPARACION_MONTADA : null);
 /** Las columnas de `soldados` de `tropaId` en `formacion`. */
 export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
-/** Lo que se mete en el enemigo la carga de `t` (`PENETRA`; la montada que no está ahí, 3). La infantería no se mete. */
-export { PENETRA };
-const penetraDe = (t: Tropa) => (deCaballeria(t) ? (PENETRA[t.id] ?? 3) : 0);
+/** La categoría de la caballería `t` (`CATEGORIA`; la montada que no está ahí, ligera); la infantería, ninguna. */
+const categoriaDe = (t: Tropa) => (deCaballeria(t) ? REGLAS.categorias[CATEGORIA[t.id] ?? 'ligera'] : null);
+/** Lo que se mete en el enemigo la carga de `t`. La infantería no se mete. */
+const penetraDe = (t: Tropa) => categoriaDe(t)?.penetra ?? 0;
+export { CATEGORIA };
 /** ¿Para `e` en seco la carga de `b`? Si está afianzada o en muro de escudos y `b` le llega de frente. */
 const paraLaCarga = (e: Bloque, b: Bloque) => (!!e.afianzada || e.formacion === 'muro_escudos') && ladoTocado(e, b) === 'frente';
 /** La velocidad de los carros en las batallas del navegador (Víctor, 2026-12-20): la de la caballería ligera del catálogo (exploradores a caballo,
@@ -596,12 +608,12 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, k: number): void {
 function atropellar(batalla: Batalla, a: Bloque, h: P, e: Bloque, j: number): void {
   const hs = e.hombres, t = hs?.[j];
   if (!hs || !t) return;
-  const fx = Math.cos(a.rumbo), fy = Math.sin(a.rumbo), centro = { x: t.x, y: t.y }, im = REGLAS.impacto;
+  const fx = Math.cos(a.rumbo), fy = Math.sin(a.rumbo), centro = { x: t.x, y: t.y }, im = REGLAS.impacto, empuje = categoriaDe(a.tropa)?.empuje ?? im.empuje;
   hs.forEach((o: Hombre, k) => {
     const d = Math.hypot(o.x - centro.x, o.y - centro.y);
     if (k !== j && d > im.atropello) return;
     // varios jinetes pueden despedir al mismo, hasta un tope mientras le dura
-    const ya = (o.aturdido ?? 0) > batalla.t ? (o.despedido ?? 0) : 0, m = Math.min(k === j ? im.empuje : im.vecinos, im.tope - ya);
+    const ya = (o.aturdido ?? 0) > batalla.t ? (o.despedido ?? 0) : 0, m = Math.min(k === j ? empuje : empuje * (im.vecinos / im.empuje), im.tope - ya);
     if (m <= 0.05) return;
     // hacia delante del jinete y hacia fuera de él
     const rx = o.x - h.x, ry = o.y - h.y, rd = Math.hypot(rx, ry) || 1, ux = fx + (0.6 * rx) / rd, uy = fy + (0.6 * ry) / rd, un = Math.hypot(ux, uy) || 1;
@@ -679,8 +691,9 @@ function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargan
   const bonus = (montada ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * forma(a.formacion).carga;
   // la caballería que carga de frente contra una escuadra afianzada pierde el bonus, y esta le pega el doble mientras dure la carga
   const carga = cargando && !(montada && b.afianzada && lado === 'frente') ? 1 + bonus : 1;
-  const alCaballo = a.afianzada && montadaB && (b.carga ?? 0) > 0 && ladoTocado(a, b) === 'frente' ? REGLAS.brace.contraCarga : 1;
-  const bonos = (montadaB && LANZA.has(a.tropa.id) ? REGLAS.bonos.lanzaContraCaballeria : 1) * (montada && esDeTiro(b.tropa) ? REGLAS.bonos.caballeriaContraTiro : 1);
+  const alCaballo = (a.afianzada || a.formacion === 'muro_escudos') && montadaB && (b.carga ?? 0) > 0 && ladoTocado(a, b) === 'frente' ? (a.afianzada ? REGLAS.brace.contraCarga : 1) * (categoriaDe(b.tropa)?.rebote ?? 1) : 1;
+  const bonos = (montadaB && LANZA.has(a.tropa.id) ? REGLAS.bonos.lanzaContraCaballeria : 1) * (montada && esDeTiro(b.tropa) ? REGLAS.bonos.caballeriaContraTiro : 1)
+    * (montada && (esDeTiro(b.tropa) || b.estado === 'desbandada') ? (categoriaDe(a.tropa)?.persigue ?? 1) : 1);
   return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) && !CARROS.has(a.tropa.id) ? REGLAS.cuerpoDeTiro : 1)
     * (a.afianzada ? REGLAS.brace.dano : 1) * alCaballo * bonos * (b.formacion === 'cuna' && !((b.carga ?? 0) > 0) && lado === 'flanco' ? REGLAS.impacto.cunaParada : 1);
 }
@@ -1003,7 +1016,8 @@ export const freno = (b: Bloque) => Math.min(1, Math.max(0.25, 1 - ((b.rezago ??
 function chocaConEnemigo(batalla: Batalla, b: Bloque, sig: P): boolean {
   const x0 = b.x, y0 = b.y;
   for (const e of batalla.bloques) {
-    if (e.lado === b.lado || !enCampo(e) || lejos(b, e, SALTO)) continue;
+    // la que huye no es un muro: se la alcanza (si no, quien la persigue avanzaba a trompicones; Víctor, 2026-12-20)
+    if (e.lado === b.lado || !enCampo(e) || e.estado === 'desbandada' || lejos(b, e, SALTO)) continue;
     [b.x, b.y] = [sig.x, sig.y];
     const pisa = distancia(b, e) === 0;
     [b.x, b.y] = [x0, y0];
@@ -1213,7 +1227,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   const cargados = new Map<Bloque, number>(), antes = bs.map((b) => ({ x: b.x, y: b.y }));
   for (const b of bs) {
     if (!enCampo(b)) continue;
-    const andando = (b.tropa.velocidad / 20) * forma(b.formacion).velocidad;
+    const andando = (b.tropa.velocidad / 20) * forma(b.formacion).velocidad * (categoriaDe(b.tropa)?.velocidad ?? 1);
     const cargaba = (b.carga ?? 0) > 0;
     b.carga = Math.max(0, (b.carga ?? 0) - dt);
     // cargar y volver: acabada la carga, se retira para volver a cargar al mismo
@@ -1241,7 +1255,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
         // se mete contando desde que toca, no desde que le alcanza la lanza: antes, la mitad se iba en cerrar el alcance y se paraban en el borde
         b.penetra = nuevos.some((e) => paraLaCarga(e, b)) || !deCaballeria(b.tropa) ? 0 : penetraDe(b.tropa) * (b.formacion === 'cuna' ? REGLAS.impacto.cuna : 1) + alcanceDe(b) + radioDe(b);
         b.arrolla = b.penetra > 0;
-        for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + REGLAS.carga.moral);
+        for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + (categoriaDe(b.tropa)?.moral ?? REGLAS.carga.moral));
       }
       b.carrera = [];
       // la caballería que carga se mete en el enemigo, a la carrera y recta, apartando a los que pilla (`taponarTodos`, con su `peso`)
@@ -1311,7 +1325,10 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       // el golpe de impacto: el jinete que llega corriendo, al alcanzar a su primer enemigo (no contra el que para la carga)
       if (corrio && deCaballeria(a.tropa) && a.impactados && !a.impactados[i] && !paraLaCarga(t.b, a)) {
         a.impactados[i] = true;
-        dar(a, t.b, danoDeUno(a, t.b, ladoRecibido(t.b, a, hs[i]!), REGLAS.impacto.golpes * a.tropa.combate.cadencia, true), t.i);
+        const cat = categoriaDe(a.tropa)!, lado = ladoRecibido(t.b, a, hs[i]!);
+        dar(a, t.b, cat.golpe * danoDeUno(a, t.b, lado, REGLAS.impacto.golpes * a.tropa.combate.cadencia, true), t.i);
+        // el choque se paga: de frente, el arrollado le devuelve un golpe entero al jinete (lo que le ahorre su armadura, `choque`)
+        if (lado === 'frente' && activo(t.b)) dar(t.b, a, cat.choque * danoDeUno(t.b, a, 'frente', t.b.tropa.combate.cadencia, false), i);
         atropellar(batalla, a, hs[i]!, t.b, t.i);
       }
       a.golpean!.push(i);

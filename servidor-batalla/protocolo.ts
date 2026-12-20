@@ -92,15 +92,20 @@ interface GizmosDelBloque {
 /** Los modos de comportamiento de una escuadra tuya: Guardia (mantiene el sitio, no persigue), Escaramuza (las de tiro se apartan del cuerpo a
  * cuerpo que se acerca), Disparar a voluntad (encendido, las de tiro disparan a lo que alcancen; apagado, solo al objetivo que se les manda) y Al
  * choque (las montadas que tiran y cargan, `tiraYCarga`: encendido, no tiran y atacar es ir al cuerpo a cuerpo; Víctor, 2026-12-20) y Cargar y
- * volver (la caballería, `PENETRA`: tras cada carga se retira, da la vuelta y vuelve a cargar al mismo; Víctor, el mismo día). */
+ * volver (la caballería, `CATEGORIA`: tras cada carga se retira, da la vuelta y vuelve a cargar al mismo; Víctor, el mismo día). */
 export const MODOS = ['guardia', 'escaramuza', 'voluntad', 'choque', 'volver'] as const;
-/** La caballería (y los carros) de las batallas del navegador, con lo que se mete en el enemigo su carga (m, Víctor, 2026-12-20; 0.271.37, más,
- * para que se vea atravesar 3 filas o más): los carros, 6; la pesada, 4,5; la ligera, 3. */
-export const PENETRA: Readonly<Record<string, number>> = {
-  carros_guerra: 6,
-  companeros: 4.5, caballeria_tesalia: 4.5, caballeria_noble_persa: 4.5, caballeria_asiria: 4.5,
-  exploradores_caballo: 3, jinetes_asirios: 3, jinetes_escitas: 3, prodromos: 3,
+/** Las categorías de la caballería (Víctor, 2026-12-20): la ligera, rápida y de carga floja; la media; la pesada, más lenta y de carga fuerte; y
+ * los carros. Lo que cambia cada una está en `REGLAS.categorias` (reglas.ts). */
+export type Categoria = 'ligera' | 'media' | 'pesada' | 'carro';
+/** La caballería (y los carros) de las batallas del navegador, con su categoría. */
+export const CATEGORIA: Readonly<Record<string, Categoria>> = {
+  carros_guerra: 'carro',
+  companeros: 'pesada', caballeria_noble_persa: 'pesada',
+  caballeria_asiria: 'media', caballeria_tesalia: 'media',
+  exploradores_caballo: 'ligera', jinetes_asirios: 'ligera', jinetes_escitas: 'ligera', prodromos: 'ligera',
 };
+/** El nombre de cada categoría, para la ficha. */
+export const NOMBRE_CATEGORIA: Readonly<Record<Categoria, string>> = { ligera: 'Caballería ligera', media: 'Caballería media', pesada: 'Caballería pesada', carro: 'Carros' };
 /** Las tropas de lanza: las únicas que pueden afianzarse (brace) y las que pegan más a la caballería. */
 export const TROPAS_DE_LANZA: readonly string[] = ['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'falangitas'];
 export type Modo = (typeof MODOS)[number];

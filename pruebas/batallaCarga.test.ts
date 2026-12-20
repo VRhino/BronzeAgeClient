@@ -3,7 +3,7 @@
 // escuadra que se mete en el enemigo apartando a los que pilla y se reparte a pegar; las lanzas afianzadas la paran en seco.
 import { describe, expect, test } from 'vitest';
 import { taponar, vecinosDe } from '../servidor-batalla/pelea';
-import { columnasPara, fondo, frente, paso, PENETRA, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { CATEGORIA, columnasPara, fondo, frente, paso, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { sitiosDe } from '../src/batalla/soldados';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
@@ -18,8 +18,8 @@ const bloque = (id: string, lado: Bloque['lado'], tropa: Tropa, x: number, rumbo
 const campo = (...bloques: Bloque[]): Batalla => ({ bloques, t: 0, jugable: 800, duracion: 9999, huida: { atacante: { x: -1, y: 0 }, defensor: { x: 1, y: 0 } } });
 
 /** 20 de caballería tesalia (en `formacion`) cargan a la carrera desde 60 m contra 40 de a pie en línea, quietos; hasta 3 s tras el choque. */
-function cargar(formacion: string, contra: Tropa = ESPADA) {
-  const c = bloque('c', 'atacante', TESALIA, -60, 0, { atacar: 'd', correr: true }, 20, formacion), d = bloque('d', 'defensor', contra, 0, Math.PI, { quieto: true }, 40);
+function cargar(formacion: string, contra: Tropa = ESPADA, quien: Tropa = TESALIA) {
+  const c = bloque('c', 'atacante', quien, -60, 0, { atacar: 'd', correr: true }, 20, formacion), d = bloque('d', 'defensor', contra, 0, Math.PI, { quieto: true }, 40);
   const bt = campo(c, d);
   // donde estaba el ancla al tocar al enemigo: en el paso del choque ya empieza a meterse
   let k = 0, xChoque = c.x;
@@ -42,7 +42,7 @@ describe('la carga se mete en el enemigo', () => {
   test('la caballería que carga atraviesa la línea (Víctor, 0.271.37: «se quedan fijos» en el borde) y la deforma; en cuña, más', () => {
     const linea = cargar('linea'), cuna = cargar('cuna');
     expect(cuna.k).toBeLessThan(400);
-    expect(PENETRA.caballeria_tesalia).toBe(4.5);
+    expect(CATEGORIA.caballeria_tesalia).toBe('media');
     // las 3 filas de espadas, a 1,05 m: los de delante las pasan
     expect(linea.dentro).toBeGreaterThan(2.5);
     expect(cuna.dentro).toBeGreaterThan(linea.dentro);
@@ -75,9 +75,11 @@ test('al apartarse, el de más peso (la caballería que carga) aparta al otro y 
 });
 
 describe('retirarse y recargar', () => {
-  /** 20 de tesalia que ya cargaron contra 40 espadas quietos y siguen trabados. */
+  /** 20 de tesalia que ya cargaron contra 40 espadas quietos (que no se desbandan) y siguen trabados. */
   function trabada(cargaYVuelta = false) {
     const c = bloque('c', 'atacante', TESALIA, -60, 0, { atacar: 'd', correr: true }, 20, 'cuna'), d = bloque('d', 'defensor', ESPADA, 0, Math.PI, { quieto: true }, 40);
+    // con las categorías (0.271.48) la carga los acaba desbandando, y la que persigue a la que huye vuelve a cargarle sola
+    d.moral = d.moralInicial = 1e6;
     const bt = campo(c, d);
     expect(ponerModo(bt, 'atacante', 'c', 'volver', cargaYVuelta)).toBeNull();
     for (let k = 0; k < 400 && !(c.carga! > 0); k++) paso(bt);
@@ -162,5 +164,46 @@ describe('los fallos de la carga que vio Víctor (0.271.39)', () => {
     expect(c.carga).toBeGreaterThan(0);
     expect(trabados(bt, c).map((x) => x.id)).toContain('i');
     expect(c.penetra! + (c.arrolla ? 1 : 0)).toBeGreaterThan(0);
+  });
+});
+
+describe('las categorías de la caballería (Víctor, 0.271.48): ligera, media, pesada y carros', () => {
+  const EXPLORADORES: Tropa = { ...TESALIA, id: 'exploradores_caballo', nombre: 'Exploradores' }, PERSA: Tropa = { ...TESALIA, id: 'caballeria_noble_persa', nombre: 'Persa' };
+  const herido = (b: Bloque) => (b.heridas ?? []).reduce((s, x) => s + x, 0);
+
+  test('cada categoría corre a su velocidad: la ligera un 10 % más que la media y la pesada un 10 % menos', () => {
+    const corrido = (t: Tropa) => {
+      const c = bloque('c', 'atacante', t, 0, 0, { mover: { x: 300, y: 0 }, correr: true }, 10), bt = campo(c);
+      for (let k = 0; k < 40; k++) paso(bt);
+      return c.x;
+    };
+    const [l, m, p] = [corrido(EXPLORADORES), corrido(TESALIA), corrido(PERSA)];
+    expect(l / m).toBeCloseTo(1.1, 1);
+    expect(p / m).toBeCloseTo(0.9, 1);
+  });
+
+  test('la pesada se mete más que la media y la media más que la ligera', () => {
+    const [l, m, p] = [cargar('linea', ESPADA, EXPLORADORES), cargar('linea'), cargar('linea', ESPADA, PERSA)];
+    expect(p.metido).toBeGreaterThan(m.metido);
+    expect(m.metido).toBeGreaterThan(l.metido);
+  });
+
+  test('el choque se paga de frente (cada arrollado de la primera fila devuelve el golpe), y por el flanco no', () => {
+    const alChocar = (rumboEnemigo: number) => {
+      const c = bloque('c', 'atacante', TESALIA, -60, 0, { atacar: 'd', correr: true }, 20), d = bloque('d', 'defensor', ESPADA, 0, rumboEnemigo, { quieto: true }, 40);
+      const bt = campo(c, d);
+      for (let k = 0; k < 400 && !(c.carga! > 0); k++) paso(bt);
+      return herido(c);
+    };
+    const golpe = 2 * 100 * REGLAS.acierto;
+    // de frente, al menos un golpe (a la mitad, la media) por cada jinete de la primera fila; por el flanco, muy poco más que el cuerpo a cuerpo
+    expect(alChocar(Math.PI) - alChocar(Math.PI / 2)).toBeGreaterThan(golpe * REGLAS.categorias.media.choque);
+  });
+
+  test('contra lanzas afianzadas todas rebotan, y la ligera se lleva el doble', () => {
+    const l = cargar('linea', LANZA, EXPLORADORES), m = cargar('linea', LANZA);
+    expect(l.metido).toBeLessThan(0.5);
+    // el doble mientras dura la carga; el cuerpo a cuerpo de antes y de después, igual
+    expect(herido(l.c) / herido(m.c)).toBeGreaterThan(1.4);
   });
 });

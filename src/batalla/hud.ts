@@ -2,7 +2,7 @@
 // abajo la fila de cartas de tus escuadras sobre el riel de la plaza (órdenes, formaciones y «Listo» o «Rendirse»); a la izquierda el detalle
 // de la elegida; arriba el reloj en una barra, los carros de la caravana y las tomas en marcha; bajo el minimapa la calavera con tus abatidos.
 // Su CSS, `estilos/batalla.css`.
-import { MODOS, PENETRA, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
+import { CATEGORIA, MODOS, NOMBRE_CATEGORIA, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
 import { combateDe, lanzamientosDe, tiraYCarga } from './tirosDeTropa';
 import { fuerzas, nombreDeLaBandera, type Perdida } from './estado';
@@ -95,7 +95,7 @@ const MODO: Record<Modo, { nombre: string; icono: string; ayuda: string }> = {
   volver: { nombre: 'Cargar y volver', icono: '⟲', ayuda: 'tras cada carga se retiran 35 m, dan la vuelta y vuelven a cargar al mismo enemigo' },
 };
 /** De caballería (o carros): las que cargan y pueden retirarse a recargar. */
-const deCaballeria = (b: BloqueVisto) => b.tropaId in PENETRA;
+const deCaballeria = (b: BloqueVisto) => b.tropaId in CATEGORIA;
 
 /** Los modos que pueden usar las escuadras elegidas (solo los de tiro, Escaramuza y Disparar a voluntad; las montadas que tiran y cargan, Al
  * choque; la caballería, Cargar y volver), y si están encendidos en todas las que los usan. */
@@ -147,7 +147,7 @@ export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate:
   const partes = [ei ? `<i class="bc-est ${ec}">${ei}</i> ${et}` : '', hi ? `<i class="bc-hace">${hi}</i> ${ht}` : '', b.afianzada ? '<i class="bc-est">⛨</i> Afianzados' : ''].filter(Boolean);
   const ahora = enCombate && partes.length ? `<div class="bd-ahora">${partes.join(' · ')}</div>` : '';
   const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
-  return `<div class="bd-cab">${tropaConColor(b.tropaId, { lado: 46 })}<div><h3>${tropaConColor(b.tropaId, { nombre: b.nombre })}</h3>${tropa?.tier ? `<small>${textoDeTier(tropa.tier)}</small>` : ''}</div></div>
+  return `<div class="bd-cab">${tropaConColor(b.tropaId, { lado: 46 })}<div><h3>${tropaConColor(b.tropaId, { nombre: b.nombre })}</h3>${tropa?.tier ? `<small>${textoDeTier(tropa.tier)}</small>` : ''}${CATEGORIA[b.tropaId] ? `<small class="bd-cat">${NOMBRE_CATEGORIA[CATEGORIA[b.tropaId]!]}</small>` : ''}</div></div>
     ${ahora}
     <div class="bd-filas">
       <div><span>Soldados</span><b>${b.soldados} de ${b.iniciales}</b><span class="bd-barra"><i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></div>
