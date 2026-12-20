@@ -53,6 +53,21 @@ describe('los soldados de un bloque', () => {
     });
   });
 
+  test('el arrollado por una carga (derribados) sale despedido deprisa, sin girarse, y ladeado; el que no, anda a su paso', () => {
+    const t = new Tropa(), antes = bloque();
+    t.actualizar(antes, 0);
+    const hombres = posicionesDe(antes);
+    hombres[0] = { x: hombres[0]!.x + 3, y: hombres[0]!.y };
+    hombres[1] = { x: hombres[1]!.x + 3, y: hombres[1]!.y };
+    const b = { ...antes, desvios: empacarDesvios(antes, hombres), derribados: [0] };
+    const x0 = t.soldados.map((s) => s.x), rumbo0 = t.soldados[0]!.rumbo;
+    correr(t, () => b, 0.25);
+    expect(t.soldados[0]!.x - x0[0]!).toBeGreaterThan(1.5);
+    expect(t.soldados[1]!.x - x0[1]!).toBeLessThan(0.6);
+    expect(t.soldados[0]!.rumbo).toBe(rumbo0);
+    expect(Math.abs(t.soldados[0]!.balanceo)).toBeGreaterThan(0.3);
+  });
+
   test('al caer el hombre 3, el último soldado toma su sitio desde donde estaba (como `quitarHombres` del servidor) y los demás no se mueven', () => {
     const t = new Tropa(), antes = bloque();
     t.actualizar(antes, 0);

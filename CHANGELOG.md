@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.38] — 2026-12-20 · Se ve el atropello
+
+Novedades:
+- Los enemigos que arrolla una carga de caballería salen despedidos hacia atrás y a los lados, trastabillando, y también los que tienen al lado.
+- Se quedan un momento donde caen antes de volver a su sitio, así que la línea queda abollada donde entró la caballería.
+
+Causa de que no se viera: en el servidor el golpe de impacto despedía solo a su enemigo 1,5 m, y el arrollado volvía andando a su sitio en el paso siguiente (con 20 jinetes, unos 6 de 30 se movían más de 1 m); y el cliente pinta cada soldado andando hacia su sitio a 1,75 m/s como mucho y mirando adonde anda, así que el poco empuje se veía como un paso atrás tranquilo. Servidor de batallas: `atropellar` (`reglas.ts`) despide `REGLAS.impacto.empuje` (2,5 m) al golpeado y `impacto.vecinos` (1,5 m) a los suyos a `impacto.atropello` m, hacia donde va el jinete y hacia fuera, hasta `impacto.tope` (4 m) por hombre; `Hombre.aturdido` (`hombres.ts`) los deja donde caen `impacto.aturde` (1,75 s); van al cliente como `BloqueVisto.derribados`. Cliente de batalla: `soldados.ts`, el derribado va a 7 m/s, sin girarse y ladeado. Pruebas en `pruebas/batallaCarga.test.ts` y `pruebas/batallaSoldados.test.ts`. docs §3.4.
+
 ## [0.271.37] — 2026-12-20 · La caballería atropella
 
 Novedades:

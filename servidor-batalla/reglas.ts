@@ -357,7 +357,9 @@ export const REGLAS = {
   // frente, que la paran en seco; y la cuña parada recibe más por los flancos
   // (0.271.37: arrolla mientras le dura la carga, no solo mientras se mete; el golpe de impacto despide al enemigo `empuje` m hacia atrás; y se
   // mete frenando, a la carrera hasta los últimos `frena` m)
-  impacto: { golpes: 1, cuna: 1.5, peso: 10, cunaParada: 1.25, empuje: 1.5, frena: 2 },
+  // (0.271.38: despide 2,5 m, sobre todo hacia donde va el jinete, y 1,5 m a los suyos a `atropello` m o menos, hasta `tope` m cada uno; y los arrollados no vuelven a su
+  // sitio en `aturde` s: si no, volvían al paso siguiente y no se veía)
+  impacto: { golpes: 1, cuna: 1.5, peso: 10, cunaParada: 1.25, empuje: 2.5, vecinos: 1.5, tope: 4, atropello: 1.3, aturde: 1.75, frena: 2 },
   // retirarse y recargar (Víctor, 2026-12-20): se aleja 35 m del enemigo a la carrera, pagando 1 s de desenganche y no 3, y vuelve a cargarle
   vuelta: { metros: 35, salida: 1 },
   // la lanza contra la caballería y la caballería contra las de tiro, en el cuerpo a cuerpo (Víctor, 2026-12-20)
@@ -587,6 +589,26 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, k: number): void {
     (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano, llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto });
     a.disparos!.push({ i, x: hasta.x, y: hasta.y, vuela, acierta: !!hombre });
   }
+}
+
+/** El golpe de impacto del jinete `h` de `a` despide (atropella) al hombre `j` de `e` `REGLAS.impacto.empuje` m y a los suyos que tiene al lado
+ * `impacto.vecinos` m, sobre todo hacia donde va el jinete y algo hacia fuera de él; y no vuelven a su sitio en `impacto.aturde` s. */
+function atropellar(batalla: Batalla, a: Bloque, h: P, e: Bloque, j: number): void {
+  const hs = e.hombres, t = hs?.[j];
+  if (!hs || !t) return;
+  const fx = Math.cos(a.rumbo), fy = Math.sin(a.rumbo), centro = { x: t.x, y: t.y }, im = REGLAS.impacto;
+  hs.forEach((o: Hombre, k) => {
+    const d = Math.hypot(o.x - centro.x, o.y - centro.y);
+    if (k !== j && d > im.atropello) return;
+    // varios jinetes pueden despedir al mismo, hasta un tope mientras le dura
+    const ya = (o.aturdido ?? 0) > batalla.t ? (o.despedido ?? 0) : 0, m = Math.min(k === j ? im.empuje : im.vecinos, im.tope - ya);
+    if (m <= 0.05) return;
+    // hacia delante del jinete y hacia fuera de él
+    const rx = o.x - h.x, ry = o.y - h.y, rd = Math.hypot(rx, ry) || 1, ux = fx + (0.6 * rx) / rd, uy = fy + (0.6 * ry) / rd, un = Math.hypot(ux, uy) || 1;
+    const q = { x: o.x + (ux / un) * m, y: o.y + (uy / un) * m };
+    if (!pisable(batalla, q)) return;
+    [o.x, o.y, o.aturdido, o.despedido] = [q.x, q.y, batalla.t + im.aturde, ya + m];
+  });
 }
 
 /** Retirarse y recargar (Víctor, 2026-12-20): la caballería se aleja `REGLAS.vuelta.metros` de `e` a la carrera, pagando `REGLAS.vuelta.salida` s de
@@ -1066,6 +1088,8 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
     const h = batalla.huida[b.lado];
     [destinos, rastro, lados] = [hs.map((p) => ({ x: p.x + h.x * 3, y: p.y + h.y * 3 })), [], undefined];
   } else if (!('mover' in b.orden) && trabados(batalla, b).length) destinos = cerrarLinea(batalla, b, destinos); // el que se va no cierra
+  // el arrollado por una carga se queda donde lo despidieron un rato
+  if (hs.some((h) => (h.aturdido ?? 0) > batalla.t)) destinos = destinos.map((p, i) => ((hs[i]!.aturdido ?? 0) > batalla.t ? { x: hs[i]!.x, y: hs[i]!.y } : p));
   const rezago = moverHombres(hs, destinos, rastro, s, { velocidad, radio, dt, rodeo: (h) => rodeoHasta(batalla, h, aqui),
     metas: batalla.gizmos ? (b.metas = []) : undefined,
     lados,
@@ -1280,9 +1304,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       if (corrio && deCaballeria(a.tropa) && a.impactados && !a.impactados[i] && !paraLaCarga(t.b, a)) {
         a.impactados[i] = true;
         dar(a, t.b, danoDeUno(a, t.b, ladoRecibido(t.b, a, hs[i]!), REGLAS.impacto.golpes * a.tropa.combate.cadencia, true), t.i);
-        // y lo despide hacia atrás (atropellado): la línea enemiga se deforma
-        const e = hombresDe(t.b)[t.i]!, h = hs[i]!, dx = e.x - h.x, dy = e.y - h.y, dd = Math.hypot(dx, dy) || 1, q = { x: e.x + (dx / dd) * REGLAS.impacto.empuje, y: e.y + (dy / dd) * REGLAS.impacto.empuje };
-        if (pisable(batalla, q)) [e.x, e.y] = [q.x, q.y];
+        atropellar(batalla, a, hs[i]!, t.b, t.i);
       }
       a.golpean!.push(i);
       const e = hombresDe(t.b)[t.i]!;

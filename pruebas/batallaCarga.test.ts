@@ -119,3 +119,18 @@ describe('retirarse y recargar', () => {
     expect(ponerModo(bt, 'atacante', 'e', 'volver', true)).toBe('modo_no_permitido');
   });
 });
+
+test('los arrollados salen despedidos (Víctor, 0.271.38: «no se ve que los empujen») y no vuelven a su sitio hasta pasado un rato', () => {
+  const c = bloque('c', 'atacante', TESALIA, -60, 0, { atacar: 'd', correr: true }, 20), d = bloque('d', 'defensor', ESPADA, 0, Math.PI, { quieto: true }, 30);
+  const bt = campo(c, d);
+  for (let k = 0; k < 400 && !(c.carga! > 0); k++) paso(bt);
+  const ini = d.hombres!.map((h) => ({ ...h })), lejos = (m: number) => d.hombres!.filter((h, i) => Math.hypot(h.x - ini[i]!.x, h.y - ini[i]!.y) > m).length;
+  paso(bt);
+  expect(lejos(1)).toBeGreaterThanOrEqual(8);
+  expect(lejos(2)).toBeGreaterThanOrEqual(3);
+  // ningún jinete lo lanza más allá del tope
+  expect(Math.max(...d.hombres!.map((h, i) => Math.hypot(h.x - ini[i]!.x, h.y - ini[i]!.y)))).toBeLessThan(REGLAS.impacto.tope + 1);
+  for (let j = 0; j < 1.25 / REGLAS.paso; j++) paso(bt);
+  expect(lejos(1)).toBeGreaterThanOrEqual(8);
+  expect(d.hombres!.some((h) => (h.aturdido ?? 0) > bt.t)).toBe(true);
+});

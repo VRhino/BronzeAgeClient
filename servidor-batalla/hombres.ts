@@ -10,6 +10,10 @@ interface P {
 export interface Hombre {
   x: number;
   y: number;
+  /** Arrollado por una carga: hasta este momento (`Batalla.t`) no vuelve a su sitio, se queda donde lo despidieron. */
+  aturdido?: number;
+  /** Lo que lleva despedido mientras está aturdido (m): con un tope, para que varios jinetes no lo lancen lejísimos. */
+  despedido?: number;
 }
 
 /** El radio de un hombre a pie y el de uno montado (m). */

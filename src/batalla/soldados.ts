@@ -35,6 +35,8 @@ const TOPE = 1.25; // sobre la velocidad del bloque, para alcanzar su sitio (k_r
 const ONDA_FILA_S = 0.08, ONDA_AZAR_S = 0.1; // el arranque por filas (L-4)
 const GIRO = 6; // rad/s
 export const ZANCADA = 1.4; // m por ciclo de vaivén
+const DESPEDIDO = 7; // m/s: el arrollado por una carga (`BloqueVisto.derribados`) sale despedido, no anda
+const TAMBALEO = 0.45; // rad: y va ladeado, trastabillando
 
 /** Un número de 0 a 1 fijo para cada (semilla, i, k). */
 function azar(semilla: string, i: number, k: number): number {
@@ -158,19 +160,20 @@ export class Tropa {
     const vb = Math.hypot(this.v.x, this.v.y), tope = TOPE * Math.max(vb, ANDAR);
     if (this.quieto && vb > 0.05) for (const s of this.soldados) s.espera = this.sitios[s.sitio]!.fila * ONDA_FILA_S + azar(b.id, s.sitio, 4) * ONDA_AZAR_S;
     this.quieto = vb < 0.05;
-    const destinos = posicionesDe(b, this.sitios);
+    const destinos = posicionesDe(b, this.sitios), caidos = new Set(b.derribados ?? []);
     for (const s of this.soldados) {
+      const cae = caidos.has(s.sitio);
       const p = destinos[s.sitio]!;
       const ex = p.x + this.v.x * ADELANTO_S - s.x, ey = p.y + this.v.y * ADELANTO_S - s.y, e = Math.hypot(ex, ey);
       const lejos = Math.hypot(p.x - s.x, p.y - s.y);
       let v = 0;
       if (s.espera > 0) s.espera -= dt;
-      else if (lejos > LLEGADA / 2) v = Math.min(tope, vb + Math.max(0, (lejos - LLEGADA) / RECUPERA_S), (lejos / Math.max(dt, 1e-3)));
+      else if (lejos > LLEGADA / 2) v = Math.min(cae ? DESPEDIDO : tope, cae ? Infinity : vb + Math.max(0, (lejos - LLEGADA) / RECUPERA_S), (lejos / Math.max(dt, 1e-3)));
       const paso = Math.min(e, v * dt);
       if (paso > 0 && e > 0) [s.x, s.y] = [s.x + (ex / e) * paso, s.y + (ey / e) * paso];
       s.velocidad = dt > 0 ? paso / dt : 0;
       // mira adonde anda y, quieto, al frente del bloque con su desvío
-      const quiere = s.velocidad > 0.3 && e > 0 ? Math.atan2(ey, ex) : b.rumbo;
+      const quiere = cae ? s.rumbo : s.velocidad > 0.3 && e > 0 ? Math.atan2(ey, ex) : b.rumbo;
       const delta = Math.atan2(Math.sin(quiere - s.rumbo), Math.cos(quiere - s.rumbo));
       s.rumbo += Math.max(-GIRO * dt, Math.min(GIRO * dt, delta));
       // el vaivén: sube y baja dos veces por zancada y se mece; quieto, se apaga
@@ -178,6 +181,7 @@ export class Tropa {
       const fuerza = Math.min(1, s.velocidad / 1);
       s.alto = Math.abs(Math.sin(s.fase)) * 0.08 * fuerza;
       s.balanceo = Math.sin(s.fase) * 0.06 * fuerza;
+      if (cae) [s.alto, s.balanceo] = [0, s.sitio % 2 ? TAMBALEO : -TAMBALEO];
     }
   }
 
