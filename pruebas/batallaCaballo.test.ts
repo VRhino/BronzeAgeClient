@@ -151,10 +151,10 @@ test('la caballería tesalia: a caballo, con la capa y el casco beocio', () => {
   expect(montas(g)).toHaveLength(montas(base).length + 2);
 });
 
-test('la caballería noble persa: a caballo, con el petral y la tiara', () => {
+test('la caballería noble persa, pesada: barda, petral, coraza y tiara', () => {
   const g = figuraDeTropa('caballeria_noble_persa', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
   const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
-  expect(montas(g)).toHaveLength(montas(base).length + 2);
+  expect(montas(g)).toHaveLength(montas(base).length + 4);
 });
 
 test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante, casco y coselete, sin arma en la mano', () => {

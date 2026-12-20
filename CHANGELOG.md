@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.45] — 2026-12-20 · La caballería noble persa, pesada
+
+Novedades:
+- La caballería noble persa ya parece pesada: el caballo va cubierto con una manta acolchada azul oscuro y una placa de bronce grande al pecho, y el jinete lleva coraza de escamas de bronce, además del capuchón blanco persa.
+
+Cliente de batalla: `CABALLERIA.caballeria_noble_persa` (`figurasTropa.ts`) suma `GM.barda` (de tela, `ACOLCHADO`) y `GM.coraza` (de bronce), y el petral crece para asomar por fuera de la barda. La mesa `?tipo=figuras` la pone junto a la caballería asiria y la tesalia para compararlas. Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.44] — 2026-12-20 · La caballería noble persa, con figura propia
 
 Novedades:
