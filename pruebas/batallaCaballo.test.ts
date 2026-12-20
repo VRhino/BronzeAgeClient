@@ -206,3 +206,9 @@ test('peltastas, ificrates y agrianos: su figura con el haz y la jabalina; las p
   expect(figuraDeTropa('peltastas_ificrates', 0x3366cc)!.children).toHaveLength(10);
   expect(figuraDeTropa('agrianos', 0x3366cc)!.children).toHaveLength(9);
 });
+
+test('las que quedaban, cada una con su figura (Víctor, 0.271.61)', () => {
+  const ids = ['hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'falangitas', 'inmortales', 'arqueros_escitas', 'honderos_rodios'];
+  const piezas = ids.map((id) => figuraDeTropa(id, 0x3366cc)!.children.length);
+  expect(piezas).toEqual([7, 8, 8, 7, 6, 9, 8, 7]);
+});

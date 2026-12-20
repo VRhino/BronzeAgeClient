@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.61] — 2026-12-20 · Todas las tropas a pie con su figura
+
+Novedades:
+- Hoplitas: casco corintio con cresta, el aspis grande de bronce y la lanza.
+- Epilektoi, como los hoplitas y con coraza de bronce; espartiatas, con la cresta de lado y la capa roja; hipaspistas, con casco tracio de bronce y coraza de lino.
+- Falangitas con la sarisa, la lanza larguísima, casco tracio y pelta de bronce.
+- Inmortales con su tiara, escudo de mimbre y arco; arqueros escitas con gorro en punta y arco en M; honderos rodios con casquete y bandolera.
+
+Cliente: las ocho en `PIEZAS`, `ARMA` y `DE_LANZA`; `G.aspis`, `corintio`, `crestaCorintio`, `crestaLado`, `capa`, `sarisa…`, `tiara`, `gorroEscita` (`figurasTropa.ts`). Prueba en `pruebas/batallaCaballo.test.ts`.
+
 ## [0.271.60] — 2026-12-20 · Peltastas, ificrates y agrianos con su figura
 
 Novedades:

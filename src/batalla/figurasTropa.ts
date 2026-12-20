@@ -128,6 +128,20 @@ const G = {
   })(),
   // el gorro tracio de piel de zorro, alto y con la punta vencida hacia delante
   gorroTracio: new THREE.ConeGeometry(0.021, 0.042, 8).rotateX(0.45).translate(0, 0.148, 0.007),
+  // el aspis de los hoplitas: el escudo redondo grande de bronce, mayor que el redondo, con su reborde
+  aspis: new THREE.CylinderGeometry(0.042, 0.042, 0.006, 16).rotateX(Math.PI / 2).translate(-0.028, 0.058, 0.03),
+  // el casco corintio de bronce, que tapa la cara (algo mayor que la cabeza), con la cresta de crin de delante atrás; la de los espartiatas, de lado
+  corintio: caja(0.04, 0.04, 0.04, 0, 0.12, 0),
+  crestaCorintio: caja(0.006, 0.02, 0.046, 0, 0.15, -0.002),
+  crestaLado: caja(0.05, 0.02, 0.006, 0, 0.15, 0),
+  // la capa roja de los espartiatas, a la espalda
+  capa: caja(0.058, 0.09, 0.006, 0, 0.058, -0.026),
+  // la sarisa de los falangitas, de unos 5,5 m (0,3): la más larga, apuntando arriba en reposo
+  sarisaAsta: caja(0.005, 0.3, 0.005, 0, 0.09, 0),
+  sarisaPunta: new THREE.ConeGeometry(0.006, 0.022, 6).translate(0, 0.25, 0),
+  // la tiara persa de tela, alta y blanda; el gorro escita de fieltro, en punta derecha
+  tiara: caja(0.04, 0.026, 0.04, 0, 0.145, 0),
+  gorroEscita: new THREE.ConeGeometry(0.021, 0.05, 8).translate(0, 0.155, 0),
   hondaCuerda: caja(0.002, 0.05, 0.002, 0, -0.025, 0),
   hondaPiedra: caja(0.008, 0.008, 0.008, 0, -0.052, 0),
 };
@@ -171,6 +185,22 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   peltastas_ificrates: () => [[G.pelta, MAT.bronce, 'cuerpo'], [G.cascoConico, MAT.bronce, 'cuerpo'], [G.coraza, MAT.lino, 'cuerpo'], ...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
   // los agrianos, montañeses peonios: la piel a los hombros y la cinta, sin escudo ni armadura, y las jabalinas
   agrianos: () => [[G.piel, MAT.pelaje, 'cuerpo'], [G.cinta, MAT.cuero, 'cuerpo'], ...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
+  // los hoplitas ciudadanos (Víctor, 2026-12-20): el casco corintio con su cresta, el aspis de bronce y la lanza
+  hoplitas_ciudadanos: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaCorintio, MAT.crin, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
+  // los epilektoi, hoplitas escogidos: como los hoplitas, y la coraza de bronce
+  epilektoi: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaCorintio, MAT.crin, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
+  // los espartiatas: el corintio con la cresta de lado, la capa roja y el aspis
+  espartiatas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaLado, MAT.crin, 'cuerpo'], [G.capa, MAT.crin, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
+  // los hipaspistas macedonios: el casco tracio de bronce, la coraza de lino, el aspis y la lanza
+  hipaspistas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.gorroTracio, MAT.bronce, 'cuerpo'], [G.coraza, MAT.lino, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
+  // los falangitas: la sarisa, el casco tracio de bronce y la pelta de bronce
+  falangitas: () => [[G.pelta, MAT.bronce, 'cuerpo'], [G.gorroTracio, MAT.bronce, 'cuerpo'], [G.sarisaAsta, MAT.madera, 'arma'], [G.sarisaPunta, MAT.hierro, 'arma']],
+  // los inmortales persas: la tiara de tela, el escudo de mimbre y el arco con su carcaj
+  inmortales: () => [[G.tiara, MAT.lino, 'cuerpo'], [G.mimbre, MAT.mimbre, 'cuerpo'], [G.mimbreTiras, MAT.mimbreOscuro, 'cuerpo'], [G.arco, MAT.madera, 'cuerpo'], [G.arcoCuerda, MAT.hueso, 'cuerpo'], [G.carcaj, MAT.cuero, 'cuerpo'], [G.plumas, MAT.hueso, 'cuerpo']],
+  // los arqueros escitas: el gorro de fieltro en punta, el arco en M y el carcaj (gorito)
+  arqueros_escitas: () => [[G.gorroEscita, MAT.cuero, 'cuerpo'], [G.arcoRecurvo, MAT.cuero, 'cuerpo'], [G.arcoPuntas, MAT.hueso, 'cuerpo'], [G.arcoRecurvoCuerda, MAT.hueso, 'cuerpo'], [G.carcaj, MAT.cuero, 'cuerpo'], [G.plumas, MAT.hueso, 'cuerpo']],
+  // los honderos rodios: como los honderos, con el casquete y la bandolera de cuero
+  honderos_rodios: () => [[G.casquete, MAT.cuero, 'cuerpo'], [G.bandolera, MAT.cuero, 'cuerpo'], [G.zurron, MAT.cuero, 'cuerpo'], [G.hondaCuerda, MAT.cuero, 'arma'], [G.hondaPiedra, MAT.piedra, 'arma']],
   // los arqueros de arco compuesto: el arco en M de dos colores (brazos oscuros, puntas claras), el casco de bronce y el coselete de cuero
   arqueros_compuesto: () => [[G.arcoRecurvo, MAT.cuero, 'cuerpo'], [G.arcoPuntas, MAT.hueso, 'cuerpo'], [G.arcoRecurvoCuerda, MAT.hueso, 'cuerpo'], [G.carcaj, MAT.cuero, 'cuerpo'], [G.plumas, MAT.hueso, 'cuerpo'], [G.casquete, MAT.bronce, 'cuerpo'], [G.coraza, MAT.cuero, 'cuerpo']],
   // los arqueros: el arco corto en la izquierda y el carcaj a la espalda; sin escudo ni armadura
@@ -227,10 +257,16 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   peltastas_ificrates: { reposo: 0.1, golpe: 1 },
   agrianos: { reposo: 0.1, golpe: 1 },
   honderos: { reposo: 0, golpe: 0 },
+  honderos_rodios: { reposo: 0, golpe: 0 },
+  hoplitas_ciudadanos: { reposo: 0.15, golpe: 0.5 },
+  epilektoi: { reposo: 0.15, golpe: 0.5 },
+  espartiatas: { reposo: 0.15, golpe: 0.5 },
+  hipaspistas: { reposo: 0.15, golpe: 0.5 },
+  falangitas: { reposo: 0.1, golpe: 0.4 },
 };
 
 /** Las de lanza: al luchar, la bajan al frente. */
-const DE_LANZA = new Set(['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados']);
+const DE_LANZA = new Set(['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'falangitas']);
 
 /** Las de jabalina: al tirar, la blanden sobre el hombro, de punta al frente, en vez de voltear la honda. */
 const DE_JABALINA = new Set(['escaramuzadores_jabalina', 'peltastas', 'peltastas_ificrates', 'agrianos']);
