@@ -1,12 +1,13 @@
 // Panel de rendimiento del cliente (Víctor, 2026-11-05): se abre y se cierra con F10 y solo mide mientras está abierto, así que cerrado no cuesta
 // nada en producción. Enseña:
 //   fotograma  fps, ms por fotograma (media, p95, máximo) de los últimos segundos, medidos con requestAnimationFrame
+//   partes     ms de CPU de cada parte medida con `medir` (`rendimiento.ts`): en la batalla, el cuadro, el render, los bloques, el hud…
 //   dibujo     llamadas de dibujo, triángulos, geometrías y texturas de cada vista 3D en pantalla (renderer.info, `rendimiento.ts`)
 //   memoria    el montón de JS (solo en Chrome, `performance.memory`)
 //   red        ping, bytes y mensajes por segundo, lo que tarda en aplicarse cada cambio y cada orden por tipo (`contrato/medidas.ts`)
 // «Copiar» deja todo en el portapapeles como JSON, para pegarlo en un informe.
 import { medidas } from '../contrato/medidas';
-import { infoDeRenderers } from '../rendimiento';
+import { infoDeRenderers, medirPartes, tiemposDePartes } from '../rendimiento';
 
 /** Los fotogramas que entran en la media y el p95 (unos 4 s a 60 fps). */
 const FOTOGRAMAS = 240;
@@ -41,6 +42,7 @@ function foto() {
   return {
     fotograma: f ? { fps: 1000 / f.media, ...f } : null,
     dibujo: infoDeRenderers(),
+    partes: tiemposDePartes().map(([nombre, v]) => ({ nombre, ...estadisticas(v)! })),
     memoria: memoria ? { usadaMB: memoria.usedJSHeapSize / 1_048_576, limiteMB: memoria.jsHeapSizeLimit / 1_048_576 } : null,
     red: medidas.resumen(),
   };
@@ -64,6 +66,7 @@ function pintar(): void {
     ${d.dibujo.length
       ? d.dibujo.map((r) => `<div class="rendimiento-grupo"><b>Dibujo · ${esc(r.nombre)}</b><span>${miles(r.llamadas)} llamadas · ${miles(r.triangulos)} triángulos</span><small>${r.geometrias} geometrías · ${r.texturas} texturas</small></div>`).join('')
       : '<div class="rendimiento-grupo"><b>Dibujo</b><span>sin vista 3D en pantalla</span></div>'}
+    ${d.partes.length ? `<div class="rendimiento-grupo"><b>CPU por parte (ms)</b><table><tr><th>parte</th><th>media</th><th>p95</th><th>máx</th></tr>${d.partes.map((p) => `<tr><td>${esc(p.nombre)}</td><td>${ms(p.media)}</td><td>${ms(p.p95)}</td><td>${ms(p.max)}</td></tr>`).join('')}</table></div>` : ''}
     <div class="rendimiento-grupo"><b>Memoria JS</b><span>${d.memoria ? `${Math.round(d.memoria.usadaMB)} MB de ${Math.round(d.memoria.limiteMB)} MB` : 'solo en Chrome'}</span></div>
     <div class="rendimiento-grupo"><b>Red</b>
       <span class="${red.ping.media === undefined ? '' : tono(red.ping.media, 80, 250)}">ping ${ms(red.ping.ultima)} ms · media ${ms(red.ping.media)} · p95 ${ms(red.ping.p95)}</span>
@@ -88,6 +91,7 @@ function abrir(): void {
   document.body.appendChild(caja);
   intervalos = [];
   anterior = 0;
+  medirPartes(true);
   bucle = requestAnimationFrame(fotograma);
   temporizador = setInterval(pintar, REPINTAR_MS);
   pintar();
@@ -100,6 +104,7 @@ function cerrar(): void {
   caja?.remove();
   caja = null;
   intervalos = [];
+  medirPartes(false);
 }
 
 /** Abre o cierra el panel. */

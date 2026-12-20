@@ -13,6 +13,7 @@
 // carta centra la vista en ella; al dar «Listo» se recuerda el despliegue; las teclas son las de `teclas.ts`, que el panel (⌨ o K) cambia.
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
+import { medir } from '../rendimiento';
 import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
@@ -298,7 +299,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       setTimeout(conectar, ENTRE_REINTENTOS_MS);
     };
     ws.onmessage = (e: MessageEvent) => {
-      cola = cola.then(() => (typeof e.data === 'string' ? e.data : new Response(new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())).then((t) => alMensaje(JSON.parse(t) as DelServidor)).catch((err) => console.error('batalla: mensaje que no se abre', err));
+      cola = cola.then(() => (typeof e.data === 'string' ? e.data : new Response(new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())).then((t) => medir('mensaje (con JSON.parse)', () => alMensaje(JSON.parse(t) as DelServidor))).catch((err) => console.error('batalla: mensaje que no se abre', err));
     };
   };
   let cola = Promise.resolve();
@@ -356,17 +357,21 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     pintarSuministros();
     pintarBanderas();
     pintarCarros();
-    hud(paso.bloques);
+    medir('hud', () => hud(paso!.bloques));
   };
   conectar();
   // cada cuadro, los bloques entre los dos últimos pasos
   let ultimo = performance.now();
   let cuadro = requestAnimationFrame(function pintar() {
+    medir('cuadro (bloques, minimapa…)', () => pintarCuadro());
+    cuadro = requestAnimationFrame(pintar);
+  });
+  function pintarCuadro(): void {
     const t = performance.now(), dt = Math.min(0.1, (t - ultimo) / 1000);
     ultimo = t;
     if (ahora) {
-      const bloques = entre(antes, ahora, t - 1000 * PASO_S);
-      pintarBloques(bloques, dt);
+      const bloques = medir('entre', () => entre(antes, ahora!, t - 1000 * PASO_S));
+      medir('pintarBloques', () => pintarBloques(bloques, dt));
       pintarAlcance(bloques);
       pintarDestinos(bloques);
       // la cámara sigue a las escuadras de V, salvo que la muevas con el teclado o ya no quede ninguna en pie
@@ -377,11 +382,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       }
       const mira = { x: vista.mandos.target.x, y: vista.mandos.target.z };
       if (gizmos?.grupo.visible) gizmos.celdasCerca(mira);
-      minimapa.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
+      medir('minimapa', () => minimapa.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe));
       if (tabAbierto) grande?.pintar(bloques, suministros, banderas, carros, elegidos, mira, relacionDe);
     }
-    cuadro = requestAnimationFrame(pintar);
-  });
+  }
 
   /** Un aviso que pasa, en cinta bajo el minimapa: verde si es bueno para ti, rojo si es malo; como mucho 3, 2 s cada uno. */
   function avisar(texto: string): void {
@@ -976,7 +980,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const figuras: THREE.Group[] = [];
     let nCirculos = 0;
     const matriz = new THREE.Matrix4();
-    vista.huecos(bloques.filter((b) => b.estado !== 'muerto' && b.estado !== 'fuera').map((b) => ({ x: b.x, y: b.y, radio: Math.hypot(b.frente, b.fondo) / 2 })));
+    medir('huecos en las copas', () => vista.huecos(bloques.filter((b) => b.estado !== 'muerto' && b.estado !== 'fuera').map((b) => ({ x: b.x, y: b.y, radio: Math.hypot(b.frente, b.fondo) / 2 }))));
     for (const b of bloques) {
       let m = mallas.get(b.id);
       const vivo = b.estado !== 'muerto' && b.estado !== 'fuera';

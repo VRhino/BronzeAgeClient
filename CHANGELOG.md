@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.13] — 2026-12-20 · La batalla, más ligera
+
+Novedades:
+- El terreno lejano, fuera de la zona de batalla, se dibuja con menos detalle: la mitad de trabajo para la tarjeta gráfica, sin que se note.
+
+Cliente de batalla: el F10 enseña los ms de CPU de cada parte (`medir` en `rendimiento.ts`: render, pintarBloques, minimapa, huecos, mensaje con JSON.parse, hud). Suelo basto fuera del área jugable y 16 m de margen (`indicesDelSuelo` en `vistaCampo.ts`: abanicos de 4 × 4 celdas cosidos a lo fino, sin rendijas): de 2,57 a 1,00 millones de triángulos por fotograma en la mesa `muchas` y de 4,05 a 2,01 en el saqueo de pueblo. Medido en un Chrome con ventana y la GPU del PC (RTX 4080 SUPER) sin límite de fps: 1,8 ms por fotograma quieto, 2,7–3,3 ms en combate (15 contra 15); ahí la GPU no limita, así que los fps no cambian: la ganancia es para gráficas flojas.
+
 ## [0.271.12] — 2026-12-20 · Mando de batalla: grupos, carros y lanzas afianzadas
 
 Novedades:
