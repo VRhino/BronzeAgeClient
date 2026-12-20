@@ -21,7 +21,7 @@ import { Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
-import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, enMarchaDe, esDoble, juntarGrupo, marcasDeGrupos, mismaSeleccion, moverCarta, ociosas, ordenDeCartas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
+import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, enMarchaDe, esDoble, juntarGrupo, gruposAlSoltar, marcasDeGrupos, mismaSeleccion, moverCarta, ociosas, ordenDeCartas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
@@ -532,22 +532,26 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   /** Arrastrar una carta con el izquierdo (más de 6 px) la cambia de sitio en la fila; el clic que acaba el arrastre no elige. */
   const cartasEl = $('.bc-cartas');
-  let arrastre: { id: string; x: number; y: number; antes: string | null; mueve: boolean } | null = null, sinClic = false;
+  /** El arrastre de una carta: dónde empezó, cuánto se ha corrido (sujeta a la barra: `min`/`max`) y ante qué carta caería. */
+  let arrastre: { id: string; x: number; y: number; dx: number; min: number; max: number; antes: string | null; mueve: boolean } | null = null, sinClic = false;
+  const cartasDeTropa = () => Array.from(cartasEl.querySelectorAll<HTMLElement>('.bc-carta:not(.bc-carro)'));
   const idDeCarta = (el: EventTarget | null) => { const d = (el as HTMLElement | null)?.closest<HTMLElement>('.bc-carta'); return d?.dataset.bloque ?? d?.dataset.recuperar ?? d?.dataset.carro ?? null; };
   function marcarArrastre(): void {
-    const activo = !!arrastre?.mueve;
-    for (const el of Array.from(cartasEl.querySelectorAll<HTMLElement>('.bc-carta'))) {
-      const id = idDeCarta(el);
-      el.classList.toggle('arrastrada', activo && id === arrastre!.id);
+    const activo = !!arrastre?.mueve, tropas = cartasDeTropa();
+    tropas.forEach((el, i) => {
+      const id = idDeCarta(el), mia = activo && id === arrastre!.id;
+      el.classList.toggle('arrastrada', mia);
+      el.style.translate = mia ? `${arrastre!.dx}px 0` : '';
       el.classList.toggle('antes', activo && id === arrastre!.antes);
-    }
-    cartasEl.classList.toggle('al-final', activo && arrastre!.antes === null);
+      el.classList.toggle('despues', activo && arrastre!.antes === null && i === tropas.length - 1);
+    });
   }
   const moverArrastre = (e: PointerEvent) => {
     if (!arrastre || (!arrastre.mueve && Math.hypot(e.clientX - arrastre.x, e.clientY - arrastre.y) < 6)) return;
     arrastre.mueve = true;
-    const otras = Array.from(cartasEl.querySelectorAll<HTMLElement>('.bc-carta')).flatMap((el) => { const id = idDeCarta(el), r = el.getBoundingClientRect(); return id && id !== arrastre!.id ? [{ id, centro: r.left + r.width / 2 }] : []; });
-    arrastre.antes = antesDeX(otras, e.clientX);
+    arrastre.dx = Math.min(arrastre.max, Math.max(arrastre.min, e.clientX - arrastre.x));
+    const otras = cartasDeTropa().flatMap((el) => { const id = idDeCarta(el), r = el.getBoundingClientRect(); return id && id !== arrastre!.id ? [{ id, centro: r.left + r.width / 2 }] : []; });
+    arrastre.antes = antesDeX(otras, arrastre.x + arrastre.dx);
     marcarArrastre();
   };
   const soltarArrastre = () => {
@@ -556,15 +560,20 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     arrastre = null;
     if (!a?.mueve) return;
     ordenCartas = moverCarta(ordenCartas, a.id, a.antes);
+    const nuevos = gruposAlSoltar(ordenCartas, grupos, a.id);
+    grupos.clear();
+    for (const [n, g] of nuevos) grupos.set(n, g);
     sinClic = true;
     setTimeout(() => (sinClic = false), 0);
     if (paso) hud(paso.bloques);
     marcarArrastre();
   };
   cartasEl.addEventListener('pointerdown', (e) => {
-    const id = idDeCarta(e.target);
-    if (e.button !== 0 || !id) return;
-    arrastre = { id, x: e.clientX, y: e.clientY, antes: null, mueve: false };
+    // los carros no se arrastran: van fijos a la derecha
+    const carta = (e.target as HTMLElement).closest<HTMLElement>('.bc-carta:not(.bc-carro)'), id = idDeCarta(carta);
+    if (e.button !== 0 || !carta || !id) return;
+    const r = carta.getBoundingClientRect(), barra = cartasEl.getBoundingClientRect();
+    arrastre = { id, x: e.clientX, y: e.clientY, dx: 0, min: barra.left - r.left, max: barra.right - r.right, antes: null, mueve: false };
     window.addEventListener('pointermove', moverArrastre);
     window.addEventListener('pointerup', soltarArrastre, { once: true });
   });
@@ -1166,12 +1175,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const cedidas = bloques.filter((b) => b.cedida?.de === info!.heroe && viva(b)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     const mandoDe = (b: BloqueVisto) => (b.cedida?.de === info!.heroe ? { a: nombreDe(b.cedida.a) } : b.cedida ? { de: nombreDe(b.cedida.de) } : null);
     // las cartas en el orden del jugador (juntas por grupos, o como las arrastró); los carros de tu bando, con las escuadras
+    // los carros, fijos a la derecha y aparte
     const suyosCarros = paso.carros.filter((c) => c.dueno === info!.lado);
-    ordenCartas = ordenDeCartas(ordenCartas, [...tuyos, ...cedidas, ...suyosCarros].map((x) => x.id));
-    const marcas = marcasDeGrupos(ordenCartas, grupos), cartasHtml = new Map<string, string>();
+    ordenCartas = ordenDeCartas(ordenCartas, [...tuyos, ...cedidas].map((x) => x.id));
+    const todasLasCartas = [...ordenCartas, ...suyosCarros.map((c) => c.id)], marcas = marcasDeGrupos(todasLasCartas, grupos), cartasHtml = new Map<string, string>();
     for (const b of [...tuyos, ...cedidas]) cartasHtml.set(b.id, htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b), (ataques.get(b.id) ?? 0) > ahoraMs, perdidaDe(b.id), mandoDe(b), marcas.get(b.id)));
     for (const c of suyosCarros) cartasHtml.set(c.id, htmlCartaCarro(c, carrosElegidos.has(c.id), marcas.get(c.id), c.tiene && c.tiene !== info.heroe ? nombreDe(c.tiene) : null));
-    rehacer($('.bc-cartas'), ordenCartas.map((id) => cartasHtml.get(id)).join(''));
+    rehacer($('.bc-cartas'), todasLasCartas.map((id) => cartasHtml.get(id)).join(''));
     marcarArrastre();
     const primero = tuyos.find((b) => elegidos.has(b.id));
     const libres = enCombate ? ociosas(bloques, info.tuyos).length : 0;

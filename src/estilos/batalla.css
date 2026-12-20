@@ -184,6 +184,6 @@ i.bc-est.sinpiedras { color: #fff; background: #6a5a4a; border-color: #2a1f15; }
 .bc-carro.asegurado { filter: grayscale(0.6) brightness(0.8); cursor: default; }
 .bc-cartas .bc-carta { user-select: none; touch-action: none; }
 .bc-carta.arrastrada { opacity: 0.45; }
-.bc-carta.antes::before, .bc-cartas.al-final .bc-carta:last-child::after { content: ""; position: absolute; top: -4px; bottom: -4px; width: 4px; background: var(--oro); box-shadow: 0 0 8px var(--oro); border-radius: 2px; }
+.bc-carta.antes::before, .bc-carta.despues::after { content: ""; position: absolute; top: -4px; bottom: -4px; width: 4px; background: var(--oro); box-shadow: 0 0 8px var(--oro); border-radius: 2px; }
 .bc-carta.antes::before { left: -6px; }
-.bc-cartas.al-final .bc-carta:last-child::after { right: -6px; }
+.bc-carta.despues::after { right: -6px; }

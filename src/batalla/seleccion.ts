@@ -126,3 +126,16 @@ export const mismaSeleccion = (a: Iterable<string>, b: Set<string>): boolean => 
 /** Las elegidas que van de camino: en marcha o a la carrera, o con una orden de mover o atacar recién dada (`recien`) aunque aún no hayan arrancado. */
 export const enMarchaDe = (bloques: BloqueVisto[], elegidos: Set<string>, recien: Set<string>): BloqueVisto[] =>
   bloques.filter((b) => elegidos.has(b.id) && (b.hace === 'marcha' || b.hace === 'carrera' || recien.has(b.id)));
+
+/** Los grupos tras soltar la carta `id` donde está ahora en `orden`: entra en los grupos cuyo tramo queda a los dos lados (la soltaste dentro), sigue
+ * en los suyos si queda junto a otra del grupo (o si es la única) y sale de los que deja atrás. */
+export function gruposAlSoltar(orden: string[], grupos: Grupos, id: string): Grupos {
+  const i = orden.indexOf(id), antes = orden[i - 1], despues = orden[i + 1], r: Grupos = new Map();
+  for (const [n, g] of grupos) {
+    const a = antes !== undefined && g.has(antes), d = despues !== undefined && g.has(despues), s = new Set(g);
+    if (a && d) s.add(id);
+    else if (!a && !d && g.size > 1) s.delete(id);
+    if (s.size) r.set(n, s);
+  }
+  return r;
+}
