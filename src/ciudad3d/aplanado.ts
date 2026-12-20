@@ -1,8 +1,9 @@
-// El terreno de alrededor de un asentamiento (`vista.ts`, `ponerTerreno`), en dos partes: el campo natural, caro (recorte y `generarCampo`,
-// 1-2,5 s), una vez por sitio; y el aplanado de lo construido, que se rehace al construir, fuera del hilo principal (`aplanado.worker.ts`).
+// El terreno de alrededor de un asentamiento (`vista.ts`, `ponerTerreno`), en dos partes, las dos fuera del hilo principal (`aplanado.worker.ts`):
+// el campo natural, caro (recorte y `generarCampo`, 1-2,5 s), una vez por sitio; y el aplanado de lo construido, que se rehace al construir.
 
 import { aplanarHuellas, HOLGURA } from '../batalla/campo/aldea';
 import { generarCampo, PARAMETROS, recortar, type Campo, type Mundo, type P } from '../batalla/campo/generador';
+import type { FuenteDelMundo } from '../batalla/campo/mundo';
 
 /** Una caja en m del campo, desde el asentamiento. */
 export type CajaEnM = { x0: number; y0: number; x1: number; y1: number };
@@ -19,8 +20,6 @@ let natural: { mundo: Mundo; punto: P; d: number; campo: Campo; sitio: P; altura
 /** El campo de una batalla en `punto` (u del mundo) que abarca `radio` m (y una holgura), sin aplanar: dónde cae el asentamiento en él (m del
  * campo; el recorte se aparta del agua) y sus alturas naturales. El de 600 o, si lo construido no cabe holgado en él, el de 1000. Se guarda
  * el último: construir no lo rehace mientras quepa en él, ni volver al mismo asentamiento. */
-// shortcut: se genera en el hilo principal (1-2,5 s al entrar; el mundo, 0,3 s la primera vez); a un worker si se nota el tirón, con el mundo
-// (`Mundo`, con funciones) rehecho allí
 export function campoNatural(w: Mundo, punto: P, radio: number): { campo: Campo; sitio: P; alturas: Float32Array } {
   const d = Math.ceil((radio + HOLGURA) / PASO) * PASO;
   if (natural?.mundo === w && natural.punto.x === punto.x && natural.punto.y === punto.y && natural.d >= d) return natural;
@@ -44,6 +43,12 @@ export interface Encargo {
   relieve: boolean;
   inclinado?: number;
 }
+
+/** Lo que se pide al worker: el mundo (la primera vez y cuando cambia), dónde está el asentamiento y cuánto abarca lo construido, y sus grupos. */
+export type PedidoDeCampo = Omit<Encargo, 'alturas' | 'lamina' | 'nAlturas' | 'pasoAlturas' | 'lado' | 'sitio'> & { mundo?: FuenteDelMundo; punto: P; radio: number };
+
+/** Lo que contesta: el aplanado y el campo natural con su sitio; el campo, solo si es otro que el de la vez anterior. */
+export type RespuestaDeCampo = ReturnType<typeof aplanarGrupos> & { campo: Campo | null; sitio: P };
 
 /** Un rellano por cada grupo de huellas (`aplanarHuellas`, el núcleo el primero) sobre las alturas del encargo. Da las alturas, la cota del
  * núcleo y las de antes de aplanar los grupos sueltos (`natural`, con el núcleo ya aplanado: el color y la luz del talud de una granja con

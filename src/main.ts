@@ -120,7 +120,6 @@ import { agarre, fijarEscalaDeAgarre } from './ui/agarre';
 import { algoSeMueve, estadoDesdeProyeccion, type EstadoVista, type FundacionEnVista, type RadiosDeVision } from './mundo3d/estado';
 import { fuenteDesdeMapa, fuenteDesdeRelieve } from './mundo3d/fuente';
 import { mundoDesde } from './batalla/campo/mundo';
-import type { Mundo } from './batalla/campo/generador';
 import type { Relieve } from './mundo/relieve';
 import { VistaMundo3D } from './mundo3d/vista';
 import { navegacionDesdeGrafo, type Navegacion } from './mundo3d/rejilla';
@@ -3587,8 +3586,8 @@ async function volverALasPartidas(): Promise<void> {
 
 /** El mundo como lo lee el recorte de una batalla (`batalla/campo/mundo.ts`), para el terreno de alrededor de las vistas 3D de los
  * asentamientos; null sin relieve (y entonces, el llano de siempre). Se hace una vez por mapa y relieve. */
-let mundoHecho: { mapa: MapaGenerado; relieve: Relieve; mundo: Mundo } | null = null;
-async function mundoDeBatalla(mapa: MapaGenerado): Promise<Mundo | null> {
+let mundoHecho: { mapa: MapaGenerado; relieve: Relieve; mundo: ReturnType<typeof mundoDesde> } | null = null;
+async function mundoDeBatalla(mapa: MapaGenerado): Promise<ReturnType<typeof mundoDesde> | null> {
   const relieve = await obtenerRelieve().catch(() => null);
   if (!relieve) return null;
   if (mundoHecho?.mapa !== mapa || mundoHecho.relieve !== relieve) mundoHecho = { mapa, relieve, mundo: mundoDesde(mapa, relieve) };

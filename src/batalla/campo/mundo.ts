@@ -1,5 +1,6 @@
 // El `Mundo` del generador del campo (`generador.ts`) a partir del mapa del artefacto y su paquete de relieve: lo que el motor sabe del mundo
 // para hacer el recorte de una batalla. Lo usan la mesa (`pruebas/campo3d/`) y la vista 3D de los asentamientos (el terreno de alrededor).
+import type { PaqueteRelieve } from '../../contrato/gen/bronzeage/v1/world_pb';
 import type { Relieve } from '../../mundo/relieve';
 import type { MapaGenerado, RasterU8 } from '../../terreno';
 import type { Mundo } from './generador';
@@ -27,7 +28,10 @@ function marDelTerreno(t: RasterU8): Uint8Array {
   return mar;
 }
 
-export function mundoDesde(mapa: MapaGenerado, relieve: Relieve): Mundo {
+/** De lo que sale un `Mundo`, para rehacerlo en un worker (`ciudad3d/aplanado.worker.ts`): son datos, sin funciones. */
+export type FuenteDelMundo = { mapa: MapaGenerado; paquete: PaqueteRelieve };
+
+export function mundoDesde(mapa: MapaGenerado, relieve: Relieve): Mundo & { readonly fuente: FuenteDelMundo } {
   const t = mapa.rasters!.terreno!, b = mapa.rasters?.densidadBosque, f = mapa.rasters?.fertilidad, mar = marDelTerreno(t);
   const indice = (r: RasterU8, i: number, j: number) => Math.min(r.filas - 1, Math.max(0, j)) * r.columnas + Math.min(r.columnas - 1, Math.max(0, i));
   return {
@@ -44,6 +48,7 @@ export function mundoDesde(mapa: MapaGenerado, relieve: Relieve): Mundo {
     terrenoCelda: (i, j) => t.datos[indice(t, i, j)]!,
     bosqueCelda: (i, j) => (b ? b.datos[indice(b, i, j)]! : 0),
     fertilidadCelda: (i, j) => (f ? f.datos[indice(f, i, j)]! : 128),
+    fuente: { mapa, paquete: relieve.paquete },
     rios: mapa.rios.map((r) => ({ puntos: r.puntos, vados: r.vados ?? [], navegable: r.navegable, ...(r.anchos?.length ? { anchos: r.anchos } : {}) })),
   };
 }

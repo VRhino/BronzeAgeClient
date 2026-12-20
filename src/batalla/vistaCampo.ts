@@ -717,12 +717,12 @@ export function rehacerFilasDelSuelo(suelo: THREE.Mesh, c: Campo, oscuro: number
 
 /** El suelo del campo (con el color del mapa de mundo), su agua y sus árboles: lo que pinta la batalla y, alrededor de un asentamiento, su
  * vista 3D (`ciudad3d/vista.ts`). `oscuro`: cuánto queda el color fuera del área jugable (1, igual); `material`: el de los árboles; `sinArbol`:
- * dónde no se pone ninguno (x, z del campo). */
-export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false, relieve: Float32Array = c.alturas): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
+ * dónde no se pone ninguno (x, z del campo). Con `pintar` false, el suelo sale sin pintar, para pintarlo a trozos (`rehacerFilasDelSuelo`). */
+export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Material = materialDeArbolesConHuecos(), sinArbol: (x: number, z: number) => boolean = () => false, relieve: Float32Array = c.alturas, pintar = true): { grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array } {
   const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
   const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), color = new THREE.Color();
   const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-  pintarSuelo(c, pos, col, oscuro, relieve, 0, n - 1);
+  if (pintar) pintarSuelo(c, pos, col, oscuro, relieve, 0, n - 1);
   const indices = new Uint32Array((n - 1) * (n - 1) * 6);
   for (let j = 0, q = 0; j < n - 1; j++) {
     for (let i = 0; i < n - 1; i++) {
@@ -735,8 +735,9 @@ export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Materi
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
-  geo.computeVertexNormals();
-  if (relieve !== c.alturas) normalesDelSuelo(c, pos, geo.getAttribute('normal').array as Float32Array, relieve, 0, n - 1);
+  if (!pintar) geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
+  else geo.computeVertexNormals();
+  if (pintar && relieve !== c.alturas) normalesDelSuelo(c, pos, geo.getAttribute('normal').array as Float32Array, relieve, 0, n - 1);
   const suelo = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })), grupo = new THREE.Group();
   grupo.add(suelo);
 

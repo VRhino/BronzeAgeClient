@@ -51,6 +51,8 @@ export class Relieve {
   readonly filas: number;
   readonly teselasX: number;
   readonly teselasY: number;
+  /** El paquete del que sale: el worker del terreno de alrededor (`ciudad3d/aplanado.worker.ts`) rehace con él el relieve. */
+  readonly paquete: PaqueteRelieve;
   private readonly teselas: TeselaRelieve[];
   /** Las teselas abiertas, de la menos a la más usada hace poco. */
   private readonly abiertas = new Map<number, TeselaAbierta>();
@@ -67,6 +69,7 @@ export class Relieve {
     this.filas = p.filas;
     this.teselasX = p.teselasX;
     this.teselasY = p.teselasY;
+    this.paquete = p;
     this.teselas = p.teselas;
     if (this.lado <= 0 || this.teselas.length !== this.teselasX * this.teselasY) throw new Error('paquete de relieve mal formado');
   }
