@@ -83,13 +83,16 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['falangitas', 30], ['milicia_lanceros', 25], ['lanceros_pesados', 20]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['caballeria_tesalia', 20], ['jinetes_asirios', 20], ['exploradores_caballo', 10]])] }),
   },
-  // la carga de la caballería (Víctor, 2026-12-20): carros, jinetes asirios y exploradores a caballo (las que ya tienen figura) contra
-  // infantería sin lanzas (que no le paran la carga); sin arqueros hasta revisar su ritmo de tiro (Víctor, 2026-12-20)
+  // la carga de la caballería (Víctor, 2026-12-20): todas las caballerías y los carros contra infantería sin lanzas (que no le paran la
+  // carga), y granjeros, flojos, para ver la carga contra la que huye; sin arqueros hasta revisar su ritmo de tiro (Víctor, 2026-12-20)
   carga: {
     nombre: 'Carga de caballería', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
-    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['carros_guerra', 6], ['jinetes_asirios', 20], ['exploradores_caballo', 20]])] }),
-    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['hacheros_ligeros', 30]])] }),
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [
+      ['carros_guerra', 6], ['exploradores_caballo', 12], ['jinetes_asirios', 12], ['jinetes_escitas', 12], ['prodromos', 12],
+      ['caballeria_asiria', 12], ['caballeria_tesalia', 12], ['caballeria_noble_persa', 12], ['companeros', 12],
+    ])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['hacheros_ligeros', 30], ['granjeros', 30]])] }),
   },
   caravana: {
     nombre: 'Caravana (carros de los dos bandos)', jugable: true,
