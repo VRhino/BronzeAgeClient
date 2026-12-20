@@ -6,6 +6,7 @@ import datos from './plaza/datos.json';
 import { ticketDe, YO } from './batalla/tickets';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { danoCuerpoACuerpo, FORMACIONES_FALANGE, formar, paso, REGLAS, type Bloque } from '../servidor-batalla/reglas';
+import type { Batalla } from '../servidor-batalla/reglas';
 
 const spawns = { atacante: { x: -150, y: 0 }, defensor: { x: 150, y: 0 }, eje: { x: -1, y: 0 }, radio: 30 };
 const falange = () => {
@@ -56,4 +57,26 @@ test('el cuadro afianzado: ×3 a la caballería que carga de frente, sin bonus l
   expect(danoCuerpoACuerpo(infanteria, f, 1)).toBeCloseTo(danoCuerpoACuerpo({ ...infanteria, carga: 0 }, f, 1), 9);
   // de flanco recibe ×1,5
   expect(danoCuerpoACuerpo(flanco, f, 1) / recibeL).toBeCloseTo(REGLAS.cuadro.costado, 5);
+});
+
+test('en cuadro afianzado pegan las 4 filas, por encima de la primera (Víctor, 0.271.66); en línea, solo las 2 primeras', () => {
+  const pegan = (formacion: string) => {
+    const { b, f } = falange(), g = b.bloques.find((x) => x.tropa.id === 'granjeros')!;
+    b.bloques = [f, g];
+    b.fase = 'en_curso' as never;
+    formar(b, YO, f.id, formacion);
+    for (let k = 0; k < 80; k++) paso(b);
+    // los granjeros (la IA) van a por la falange; en cuanto la tocan, cuántos falangitas tienen a quién pegar
+    for (let k = 0; k < 2000 && !(g.herida > 0 || g.soldados < 30); k++) paso(b);
+    let blancos = 0;
+    for (let k = 0; k < 40; k++) {
+      paso(b);
+      const p = (b as Batalla).pelea;
+      if (p) blancos = Math.max(blancos, p.blancos.get(f)?.filter(Boolean).length ?? 0);
+    }
+    return { blancos, columnas: f.columnas };
+  };
+  const linea = pegan('linea'), cuadro = pegan('cuadro');
+  expect(linea.blancos).toBeLessThanOrEqual(2 * linea.columnas);
+  expect(cuadro.blancos).toBeGreaterThan(2 * cuadro.columnas);
 });

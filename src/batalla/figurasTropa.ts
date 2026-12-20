@@ -281,12 +281,15 @@ const MANO_VOLTEO = new THREE.Vector3(0.034, 0.15, 0.004);
 const MANO_JABALINA = new THREE.Vector3(0.034, 0.1, -0.03);
 /** La sarisa formada: tendida, casi horizontal, en las dos primeras filas; alzada e inclinada hacia delante en las de atrás (rad). */
 const SARISA_TENDIDA = 1.45, SARISA_ALZADA = 0.6;
+/** En el cuadro las 4 filas la tienden, escalonada: cada fila de atrás, más adelantada en la mano (z), más alta (y) y algo más alzada (rad),
+ * para que sus puntas salgan por delante de la primera fila y pasen por encima de los de delante. */
+const ESCALON = { z: 0.03, y: 0.008, alza: 0.03 };
 
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
  * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `erizo`: la fila del falangita si la falange está formada (quieta o
- * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
-export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null): void {
+ * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `cuadro`: la falange está en cuadro, y la tienden sus 4 filas, escalonada. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
+export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false): void {
   if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId !== CARRO);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
   let haz = 0;
@@ -299,10 +302,11 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
     else if (o.name === 'arma') {
       o.visible = !rodilla;
       // la sarisa formada (`erizo`, la fila del hombre): las dos primeras filas la tienden al frente, empujando poco, y las de atrás la llevan
-      // alzada e inclinada hacia delante: el erizo de la falange
+      // alzada e inclinada hacia delante: el erizo de la falange; en cuadro, las 4 filas tendida y escalonada (`ESCALON`)
       if (tropaId === 'falangitas' && erizo !== null) {
-        o.position.copy(MANO);
-        o.rotation.set(erizo < 2 ? SARISA_TENDIDA + 0.04 * golpe : SARISA_ALZADA, 0, 0, 'XYZ');
+        const k = cuadro ? erizo : 0;
+        o.position.set(MANO.x, MANO.y + ESCALON.y * k, MANO.z + ESCALON.z * k);
+        o.rotation.set(erizo < (cuadro ? 4 : 2) ? SARISA_TENDIDA - ESCALON.alza * k + 0.04 * golpe : SARISA_ALZADA, 0, 0, 'XYZ');
         o.updateMatrix();
         continue;
       }

@@ -1031,13 +1031,15 @@ function pelea(batalla: Batalla): Pelea {
   const traba = (b: Bloque, e: Bloque) => (trabas.get(b)!.add(e), trabas.get(e)!.add(b));
   bloques.forEach((b, g) => {
     const afianzada = !!b.afianzada && activo(b), fila2 = afianzada ? colocacion(b.tropa.id, b.formacion).filas : 0;
-    const cerca = lejania.get(b)! <= alcanceDe(b) + fila2 + 1.6;
-    // afianzada: hasta 3 enemigos por hombre, solo hacia delante, y los de la 2.ª fila alcanzan una fila más lejos
+    // las filas de atrás que llegan por encima de la primera: la 2.ª; en el cuadro de la falange (Víctor, 2026-12-20), las 4
+    const tras = b.formacion === 'cuadro' ? 3 : 1;
+    const cerca = lejania.get(b)! <= alcanceDe(b) + fila2 * tras + 1.6;
+    // afianzada: hasta 3 enemigos por hombre, solo hacia delante, y los de la 2.ª fila (en cuadro, las 4) alcanzan tantas filas más lejos
     const filas = afianzada ? susSitios(b).map((s) => s.fila) : null, extra: { b: Bloque; i: number }[][] = [];
     blancos.set(b, vecinos.grupos[g]!.hombres.map((_, i) => {
       if (!cerca) return null;
       if (filas) {
-        const rs = blancosDe(vecinos, g, i, alcanceDe(b) + (filas[i] === 1 ? fila2 : 0), b.rumbo, ve, braceDe(b).blancos, (braceDe(b).arco * Math.PI) / 180);
+        const rs = blancosDe(vecinos, g, i, alcanceDe(b) + (filas[i]! <= tras ? filas[i]! * fila2 : 0), b.rumbo, ve, braceDe(b).blancos, (braceDe(b).arco * Math.PI) / 180);
         extra.push(rs.slice(1).map((r) => ({ b: bloques[r.g]!, i: r.i })));
         for (const r of rs) traba(b, bloques[r.g]!);
         return rs[0] ? { b: bloques[rs[0].g]!, i: rs[0].i } : null;

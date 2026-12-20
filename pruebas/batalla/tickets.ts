@@ -103,12 +103,12 @@ export const MESAS: Record<string, Mesa> = {
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_ligeros', 30], ['granjeros', 30], ['shardana', 20], ['lanceros_pesados', 20], ['hequetai', 20]])] }),
   },
   // la falange por separado (Víctor, 2026-12-20): los falangitas, con unos hoplitas al lado para comparar, contra granjeros, para ver la
-  // sarisa tendida y alzada formados, y avanzando y luchando
+  // sarisa tendida y alzada formados, y avanzando y luchando; y una caballería rival que carga, para ver el erizo del cuadro contra ella
   falange: {
-    nombre: 'Falange (falangitas y hoplitas contra granjeros)', jugable: true,
+    nombre: 'Falange (falangitas y hoplitas contra granjeros y caballería)', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['falangitas', 40], ['hoplitas_ciudadanos', 30]])] }),
-    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 30]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 30], ['caballeria_tesalia', 12]])] }),
   },
   // las jabalinas (Víctor, 2026-12-20): todas como habilidad (L), atraviesan el escudo, lo rompen y quitan moral; contra rivales de varios tiers
   // (granjeros T1, milicia y hacheros ligeros T2, lanceros de mimbre y espadachines T3) y los hoplitas (T4, escudo grande) de referencia

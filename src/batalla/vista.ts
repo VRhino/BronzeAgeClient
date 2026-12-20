@@ -1028,13 +1028,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         // el carro va liso: sin el vaivén de andar de los soldados
         // y el montado cabecea adelante y atrás, al paso de su caballo, en vez de mecerse de lado
         const montado = cabecea(b.tropaId), [alto, balanceo] = vaLiso(b.tropaId) || montado ? [0, 0] : [s.alto, s.balanceo], cabeceo = montado ? cabeceoDe(s.fase, s.velocidad) : 0;
-        const ahora = [s.x, s.y, suelo + alto, s.rumbo, balanceo, cabeceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano, erizo ?? -1], antes = g.userData.puesto as number[] | undefined;
+        const ahora = [s.x, s.y, suelo + alto, s.rumbo, balanceo, cabeceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano, erizo ?? -1, +(b.formacion === 'cuadro')], antes = g.userData.puesto as number[] | undefined;
         if (!antes || ahora.some((v, k) => v !== antes[k])) {
           g.userData.puesto = ahora;
           g.position.set(s.x, suelo + alto, s.y);
           g.rotation.set(cabeceo, Math.PI / 2 - s.rumbo, balanceo, 'YXZ');
           g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
-          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas, erizo);
+          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas, erizo, b.formacion === 'cuadro');
         }
         figuras.push(g);
       });

@@ -426,7 +426,7 @@ flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.
 **La falange** (0.271.63, Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas de fondo) y cuadro (4 filas, F8). En
 línea y en cuadro se afianzan como las demás de lanza (el brace). El del cuadro es un brace mejorado (`REGLAS.braceCuadro`, 0.271.65): +25 % de
 daño, hasta 3 enemigos por hombre, ×3 a la caballería que le carga de frente (que rebota sin entrar) y la infantería que le carga de frente
-pierde su bonus; llegan las mismas filas que en línea. Su precio, afianzado o no: ×0,8 de velocidad y ×1,5 recibido por flancos y espalda.
+pierde su bonus; en el cuadro afianzado pegan las 4 filas por encima de la primera (0.271.66), y en línea, la 1.ª y la 2.ª. Su precio, afianzado o no: ×0,8 de velocidad y ×1,5 recibido por flancos y espalda.
 
 **Las jabalinas** (0.271.56, Víctor, 2026-12-20; `REGLAS.jabalina`): todas como habilidad (escaramuzadores, peltastas e ificrates 3
 lanzamientos, agrianos 4). Atraviesan el escudo: contra ellas para la mitad de su cifra. Cada andanada que llega de frente rompe el escudo

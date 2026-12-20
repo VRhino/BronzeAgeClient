@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.66] — 2026-12-20 · Las cuatro filas del cuadro
+
+Novedades:
+- En cuadro, las 4 filas de la falange tienden la sarisa al frente, escalonada, y todas sobresalen por delante de la primera fila.
+- Con el cuadro afianzado pegan las 4 filas a la vez. En línea no cambia nada: pegan las dos primeras.
+- La mesa de la falange trae caballería rival, para probar la carga contra el cuadro.
+
+Servidor de batallas: en cuadro afianzado alcanzan las filas 2.ª a 4.ª, cada una tantas filas más lejos (`reglas.ts`). Cliente: `cuadro` en `ponerPostura`, `ESCALON` (`figurasTropa.ts`, `vista.ts`). Mesa `falange` con caballeria_tesalia. Pruebas en `pruebas/batallaFalange.test.ts` y `pruebas/batallaCaballo.test.ts`. docs §3.
+
 ## [0.271.65] — 2026-12-20 · El erizo de la falange
 
 Novedades:

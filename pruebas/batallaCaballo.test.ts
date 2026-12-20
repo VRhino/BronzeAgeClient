@@ -222,4 +222,14 @@ test('la sarisa de los falangitas: andando, derecha; formados, tendida en las do
     expect(arma.rotation.x).toBeGreaterThan(desde);
     expect(arma.rotation.x).toBeLessThan(hasta);
   }
+  // en cuadro, las 4 filas tendida, cada una más adelantada en la mano que la de delante; la 5.ª, alzada
+  const zs = [0, 1, 2, 3].map((fila) => {
+    ponerPostura(g, 'falangitas', false, 0, null, undefined, null, fila, true);
+    expect(arma.rotation.x).toBeGreaterThan(1.3);
+    return arma.position.z;
+  });
+  expect(zs).toEqual([...zs].sort((a, b) => a - b));
+  expect(new Set(zs).size).toBe(4);
+  ponerPostura(g, 'falangitas', false, 0, null, undefined, null, 4, true);
+  expect(arma.rotation.x).toBeLessThan(0.7);
 });
