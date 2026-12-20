@@ -17,23 +17,41 @@ const JABALINA = mergeGeometries([new THREE.BoxGeometry(0.08, 0.08, 1.8), new TH
 /** La flecha en vuelo: 0,9 m de astil fino a lo largo de z, punta y las plumas en cruz detrás (más gruesa que una de verdad, para verla). */
 const FLECHA = mergeGeometries([new THREE.BoxGeometry(0.06, 0.06, 0.9), new THREE.ConeGeometry(0.08, 0.15, 4).rotateX(Math.PI / 2).translate(0, 0, 0.52),
   new THREE.BoxGeometry(0.24, 0.015, 0.2).translate(0, 0, -0.35), new THREE.BoxGeometry(0.015, 0.24, 0.2).translate(0, 0, -0.35)]);
+/** La estela de la flecha (Víctor, 2026-12-20; solo de las flechas): una raya clara detrás, tan larga como lo volado hasta `ESTELA_M` m,
+ * que se desvanece hacia atrás (su color lleva la transparencia: opaca junto a la flecha, nada en la cola). */
+const ESTELA_M = 5;
+const ESTELA = (() => {
+  const g = new THREE.BoxGeometry(0.03, 0.03, 1).translate(0, 0, -0.5), z = g.attributes.position!;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: z.count }, (_, i) => [1, 1, 1, z.getZ(i) > -0.5 ? 0.5 : 0]).flat(), 4));
+  return g;
+})();
 /** Lo que dura el polvo (s) y su tamaño máximo (m). */
 const POLVO_S = 0.7;
 const POLVO_M = 1.4;
 
 const ADELANTE = new THREE.Vector3(0, 0, 1);
+const PUNTAS = ['jabalina', 'flecha'] as const;
 
 interface Vuelo { desde: THREE.Vector3; hasta: THREE.Vector3; t: number; dura: number; polvo: boolean; arco: number; proyectil: TiroDeTropa['proyectil'] }
 interface Polvo { donde: THREE.Vector3; t: number }
+
+const nuevoVuelo = (): Vuelo => ({ desde: new THREE.Vector3(), hasta: new THREE.Vector3(), t: 0, dura: 1, polvo: false, arco: 0, proyectil: 'piedra' });
+const nuevoPolvo = (): Polvo => ({ donde: new THREE.Vector3(), t: 0 });
 
 export class Piedras {
   readonly grupo = new THREE.Group();
   private piedras: THREE.InstancedMesh;
   /** Las que vuelan de punta, cada una en su malla. */
   private dePunta: Record<'jabalina' | 'flecha', THREE.InstancedMesh>;
+  private estelas: THREE.InstancedMesh;
   private polvo: THREE.InstancedMesh;
-  private vuelos: Vuelo[] = [];
-  private nubes: Polvo[] = [];
+  // los vuelos y las nubes, en reservas fijas que se reutilizan (Víctor, 2026-12-20): los vivos son los `nv`/`nn` primeros; el que acaba se
+  // cambia por el último vivo. Ni lanzar ni cada fotograma crean objetos
+  private vuelos = Array.from({ length: MAX_PIEDRAS }, nuevoVuelo);
+  private nv = 0;
+  private nubes = Array.from({ length: MAX_POLVO }, nuevoPolvo);
+  private nn = 0;
+  private cuenta = { jabalina: 0, flecha: 0 };
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private s = new THREE.Vector3();
@@ -46,8 +64,9 @@ export class Piedras {
       jabalina: new THREE.InstancedMesh(JABALINA, new THREE.MeshLambertMaterial({ color: 0x6a4a2a }), MAX_PIEDRAS),
       flecha: new THREE.InstancedMesh(FLECHA, new THREE.MeshLambertMaterial({ color: 0xd8c8a0 }), MAX_PIEDRAS),
     };
+    this.estelas = new THREE.InstancedMesh(ESTELA, new THREE.MeshBasicMaterial({ color: 0xf4ecd8, vertexColors: true, transparent: true, depthWrite: false }), MAX_PIEDRAS);
     this.polvo = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial({ color: 0xb8a582, transparent: true, opacity: 0.55, depthWrite: false }), MAX_POLVO);
-    for (const im of [this.piedras, this.dePunta.jabalina, this.dePunta.flecha, this.polvo]) {
+    for (const im of [this.piedras, this.dePunta.jabalina, this.dePunta.flecha, this.polvo, this.estelas]) {
       im.count = 0;
       im.frustumCulled = false;
       this.grupo.add(im);
@@ -58,27 +77,43 @@ export class Piedras {
    * según `tiro`; con `polvo`, el que falla. Sale un poco más tarde al azar (hasta un paso del servidor) y llega igual: si no, los de un paso
    * saldrían todos a la vez. */
   lanzar(desde: THREE.Vector3, hasta: THREE.Vector3, dura: number, tiro: TiroDeTropa, polvo: boolean): void {
-    if (this.vuelos.length >= MAX_PIEDRAS) this.vuelos.shift();
+    // lleno: se recicla el que más ha volado
+    const v = this.nv < MAX_PIEDRAS ? this.vuelos[this.nv++]! : this.vuelos.reduce((a, b) => (b.t / b.dura > a.t / a.dura ? b : a));
     const espera = Math.random() * Math.min(0.25, dura / 2), proyectil = tiro.proyectil;
-    const arco = tiro.forma === 'alto' ? ARCO_ALTURA_ALTO : proyectil === 'jabalina' ? ARCO_JABALINA : ARCO;
-    this.vuelos.push({ desde: desde.clone(), hasta: hasta.clone(), t: -espera, dura: Math.max(0.05, dura - espera), polvo, arco, proyectil });
+    v.desde.copy(desde);
+    v.hasta.copy(hasta);
+    v.t = -espera;
+    v.dura = Math.max(0.05, dura - espera);
+    v.proyectil = proyectil;
+    v.arco = tiro.forma === 'alto' ? ARCO_ALTURA_ALTO : proyectil === 'jabalina' ? ARCO_JABALINA : ARCO;
+    // la flecha que falla no levanta polvo (Víctor, 2026-12-20)
+    v.polvo = polvo && proyectil !== 'flecha';
   }
 
   /** Avanza `dt` segundos: las que fallan, al llegar, dejan su polvo. */
   actualizar(dt: number): void {
-    const vivas: Vuelo[] = [];
-    for (const v of this.vuelos) {
+    for (let i = 0; i < this.nv; ) {
+      const v = this.vuelos[i]!;
       v.t += dt;
-      if (v.t < v.dura) vivas.push(v);
-      else if (v.polvo) {
-        if (this.nubes.length >= MAX_POLVO) this.nubes.shift();
-        this.nubes.push({ donde: v.hasta, t: 0 });
+      if (v.t < v.dura) {
+        i++;
+        continue;
       }
+      if (v.polvo) {
+        // lleno: se recicla la nube más vieja
+        const nube = this.nn < MAX_POLVO ? this.nubes[this.nn++]! : this.nubes.reduce((a, b) => (b.t > a.t ? b : a));
+        nube.donde.copy(v.hasta);
+        nube.t = 0;
+      }
+      // el último vivo a su sitio, y este a la reserva
+      this.vuelos[i] = this.vuelos[--this.nv]!;
+      this.vuelos[this.nv] = v;
     }
-    this.vuelos = vivas;
-    let np = 0;
-    const n = { jabalina: 0, flecha: 0 };
-    for (const v of this.vuelos) {
+    let np = 0, ne = 0;
+    const n = this.cuenta;
+    n.jabalina = n.flecha = 0;
+    for (let i = 0; i < this.nv; i++) {
+      const v = this.vuelos[i]!;
       // aún en la mano (`espera`): sin pintar
       const k = Math.max(0, v.t) / v.dura, largo = v.desde.distanceTo(v.hasta), alto = v.arco * largo * 4 * k * (1 - k);
       this.p.lerpVectors(v.desde, v.hasta, k).y += alto;
@@ -91,21 +126,31 @@ export class Piedras {
       this.rumbo.subVectors(v.hasta, v.desde).y += v.arco * largo * 4 * (1 - 2 * k);
       this.q.setFromUnitVectors(ADELANTE, this.rumbo.normalize());
       this.dePunta[v.proyectil].setMatrixAt(n[v.proyectil]++, this.m.compose(this.p, this.q, this.s));
+      // la estela, detrás de la flecha y con su mismo giro: tan larga como lo volado, hasta `ESTELA_M`
+      if (v.proyectil === 'flecha' && v.t > 0) this.estelas.setMatrixAt(ne++, this.m.compose(this.p, this.q, this.s.set(1, 1, Math.min(ESTELA_M, k * largo))));
     }
+    this.estelas.count = ne;
+    this.estelas.instanceMatrix.needsUpdate = true;
     this.piedras.count = np;
     this.piedras.instanceMatrix.needsUpdate = true;
-    for (const p of ['jabalina', 'flecha'] as const) {
-      this.dePunta[p].count = n[p];
-      this.dePunta[p].instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < PUNTAS.length; i++) {
+      const malla = this.dePunta[PUNTAS[i]!];
+      malla.count = n[PUNTAS[i]!];
+      malla.instanceMatrix.needsUpdate = true;
     }
-    this.nubes = this.nubes.filter((n) => (n.t += dt) < POLVO_S);
-    this.nubes.forEach((n, i) => {
-      // crece deprisa y luego se encoge mientras se posa
-      const k = n.t / POLVO_S, lado = POLVO_M * Math.sin(Math.PI * Math.sqrt(k));
-      this.p.copy(n.donde).y += lado * 0.3;
-      this.polvo.setMatrixAt(i, this.m.compose(this.p, this.q.identity(), this.s.set(lado, lado * 0.6, lado)));
-    });
-    this.polvo.count = this.nubes.length;
+    for (let i = 0; i < this.nn; ) {
+      const nube = this.nubes[i]!;
+      if ((nube.t += dt) < POLVO_S) {
+        // crece deprisa y luego se encoge mientras se posa
+        const k = nube.t / POLVO_S, lado = POLVO_M * Math.sin(Math.PI * Math.sqrt(k));
+        this.p.copy(nube.donde).y += lado * 0.3;
+        this.polvo.setMatrixAt(i++, this.m.compose(this.p, this.q.identity(), this.s.set(lado, lado * 0.6, lado)));
+        continue;
+      }
+      this.nubes[i] = this.nubes[--this.nn]!;
+      this.nubes[this.nn] = nube;
+    }
+    this.polvo.count = this.nn;
     this.polvo.instanceMatrix.needsUpdate = true;
   }
 }

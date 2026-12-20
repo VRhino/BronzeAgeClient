@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.23] — 2026-12-20 · Estela de las flechas
+
+Novedades:
+- Las flechas dejan una estela clara detrás mientras vuelan, que se desvanece hacia la cola. Las piedras y las jabalinas no la llevan.
+- La flecha que falla ya no levanta la nube de polvo al caer; las piedras y las jabalinas sí.
+
+Cliente de batalla (`piedras.ts`): estela por instancias (`estelas`, una caja de 1 m estirada a lo volado hasta `ESTELA_M` = 5 m, con la transparencia en el color de sus vértices: 0,5 junto a la flecha y 0 en la cola), solo de las flechas; las flechas no levantan polvo. Los vuelos y las nubes pasan a reservas fijas reutilizadas (1024 y 512, el vivo que acaba se cambia por el último; lleno, se recicla el que más ha volado o la nube más vieja): ni `lanzar` ni `actualizar` crean objetos, y `lanzarDisparos` (`vista.ts`) reutiliza dos vectores. Medido en la mesa con dos bloques de arqueros tirándose (F10): `pintarBloques` 0,1 ms antes y después; lo de los proyectiles ya era poco, la reserva quita su basura.
+
 ## [0.271.22] — 2026-12-20 · Figura de los arqueros y flechas en el aire
 
 Novedades:

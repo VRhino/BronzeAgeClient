@@ -1045,6 +1045,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 
   /** Los proyectiles que salieron en el último paso (docs/Batallas_Por_Individuos.md §7.2): cada uno de la mano de su tirador (el soldado de
    * su sitio) adonde dice el servidor y en lo que tarda; el que da, a la altura del pecho; el que no, al suelo con su polvo. */
+  // `Piedras.lanzar` los copia: dos para todos los disparos
+  const deLaMano = new THREE.Vector3(), alBlanco = new THREE.Vector3();
   function lanzarDisparos(bloques: BloqueVisto[]): void {
     for (const b of bloques) {
       if (!b.disparos) continue;
@@ -1053,7 +1055,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         const s = suyos.find((x) => x.sitio === d.i);
         if (!s) continue;
         if (lanzamientosDe(b.tropaId) !== null) vuelaHasta.set(s, performance.now() / 1000 + d.vuela);
-        piedras.lanzar(new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), new THREE.Vector3(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, tiro, !d.acierta);
+        piedras.lanzar(deLaMano.set(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), alBlanco.set(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, tiro, !d.acierta);
       }
     }
   }

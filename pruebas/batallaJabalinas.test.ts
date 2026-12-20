@@ -44,3 +44,29 @@ test('la jabalina va en su propia malla, de punta hacia donde vuela: subiendo al
   expect(alSalir.y).toBeGreaterThan(0);
   expect(rumbo(0.55).y).toBeLessThan(0);
 });
+
+test('la estela, solo de las flechas; y la flecha que falla no levanta polvo (la piedra y la jabalina, sí)', () => {
+  const tras = (tropa: string) => {
+    const p = new Piedras(), [, , , polvo, estelas] = p.grupo.children as THREE.InstancedMesh[];
+    p.lanzar(new THREE.Vector3(0, 2, 0), new THREE.Vector3(0, 0, 20), 1, tiroDe(tropa), true);
+    p.actualizar(0.6);
+    const estela = estelas!.count;
+    p.actualizar(0.6);
+    return { estela, polvo: polvo!.count };
+  };
+  expect(tras('arqueros')).toEqual({ estela: 1, polvo: 0 });
+  expect(tras('honderos')).toEqual({ estela: 0, polvo: 1 });
+  expect(tras('escaramuzadores_jabalina')).toEqual({ estela: 0, polvo: 1 });
+});
+
+test('los vuelos se reutilizan: lanzar y avanzar no crean objetos nuevos, y lleno se recicla el que más ha volado', () => {
+  const p = new Piedras(), reserva = (p as unknown as { vuelos: object[] }).vuelos, antes = new Set(reserva);
+  for (let k = 0; k < 3000; k++) {
+    p.lanzar(new THREE.Vector3(0, 2, 0), new THREE.Vector3(0, 2, 20), 1, tiroDe(k % 2 ? 'arqueros' : 'honderos'), true);
+    if (k % 7 === 0) p.actualizar(0.1);
+  }
+  expect(reserva.length).toBe(1024);
+  expect(reserva.every((v) => antes.has(v))).toBe(true);
+  p.actualizar(5);
+  expect((p.grupo.children as THREE.InstancedMesh[]).slice(0, 3).map((m) => m.count)).toEqual([0, 0, 0]);
+});
