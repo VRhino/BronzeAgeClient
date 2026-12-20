@@ -205,7 +205,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   let ordenCartas: string[] = [];
   /** Los carros tuyos elegidos (caravana): se eligen junto a las escuadras, y el clic derecho al suelo los lleva. */
   const carrosElegidos = new Set<string>();
-  const carrosTuyos = () => (info ? carros.filter((c) => c.dueno === info!.lado && !c.asegurado) : []);
+  const carrosTuyos = () => (info ? carros.filter((c) => c.dueno === info!.lado && !c.asegurado && (!c.tiene || c.tiene === info!.heroe)) : []);
+  /** Los carros elegidos que sabe el servidor: al cambiar se le dicen, para que nadie más de tu bando los mande mientras los tengas. */
+  let carrosDichos = '';
   /** Hasta cuándo (ms) parpadea la carta de cada escuadra atacada, y lo recién perdido por cada una (la barra de hombres). */
   const ataques = new Map<string, number>(), perdidas = new Map<string, Perdida>();
   /** Los grupos 1-9 (Mayús+número guarda, número elige), la última pulsación de número y el último clic en una carta (dos seguidas centran
@@ -311,6 +313,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     if ('campo' in m) clearTimeout(espera);
     if ('campo' in m) {
+      // al volver a entrar el servidor ya los soltó: se le dicen otra vez
+      carrosDichos = '';
       // el campo llega otra vez si recibes bloques a mitad (un mercenario tuyo que se une): la cámara se queda donde está, salvo que aún no
       // tuvieras ninguno (entraste antes de que llegaran los tuyos)
       const primera = !info;
@@ -756,7 +760,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (a === 'teclas' && !e.repeat) abrirPanel(true);
     if (a === 'gizmos' && op.gizmos && !e.repeat) alternarGizmos();
     if (a === 'quitar') poner([]);
-    if (a === 'todas' && paso && info) poner(todas(paso.bloques, info.tuyos));
+    if (a === 'todas' && paso && info) poner([...todas(paso.bloques, info.tuyos), ...carrosTuyos().map((c) => c.id)]);
     if (a === 'lineas') espacio = true;
     if (a === 'ociosa' && !e.repeat) {
       if (e.shiftKey && paso && info && enCombate) poner(ociosas(paso.bloques, info.tuyos));
@@ -1147,6 +1151,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!paso || !info) return;
     if (!corre()) carrera = null;
     for (const id of carrosElegidos) if (!carrosTuyos().some((c) => c.id === id)) carrosElegidos.delete(id);
+    const dichos = [...carrosElegidos].sort().join();
+    if (dichos !== carrosDichos && ws.readyState === WebSocket.OPEN) [mandar({ orden: { id: ++ordenes, bloques: [], accion: { carros: [...carrosElegidos] } } }), carrosDichos = dichos];
     if (paso.fase !== fase.fase) fase = { fase: paso.fase, desde: Date.now() };
     const quedan = paso.plazo ? Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000)) : 0, total = paso.plazo ? paso.plazo - fase.desde : 0;
     const sinEmpezar = paso.fase === 'esperando' || paso.fase === 'preparacion', enCombate = paso.fase === 'en_curso';
@@ -1164,7 +1170,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     ordenCartas = ordenDeCartas(ordenCartas, [...tuyos, ...cedidas, ...suyosCarros].map((x) => x.id));
     const marcas = marcasDeGrupos(ordenCartas, grupos), cartasHtml = new Map<string, string>();
     for (const b of [...tuyos, ...cedidas]) cartasHtml.set(b.id, htmlCarta(b, elegidos.has(b.id), delTicket.get(b.id), piedrasDe(b), (ataques.get(b.id) ?? 0) > ahoraMs, perdidaDe(b.id), mandoDe(b), marcas.get(b.id)));
-    for (const c of suyosCarros) cartasHtml.set(c.id, htmlCartaCarro(c, carrosElegidos.has(c.id), marcas.get(c.id)));
+    for (const c of suyosCarros) cartasHtml.set(c.id, htmlCartaCarro(c, carrosElegidos.has(c.id), marcas.get(c.id), c.tiene && c.tiene !== info.heroe ? nombreDe(c.tiene) : null));
     rehacer($('.bc-cartas'), ordenCartas.map((id) => cartasHtml.get(id)).join(''));
     marcarArrastre();
     const primero = tuyos.find((b) => elegidos.has(b.id));
@@ -1337,4 +1343,5 @@ const RECHAZO = {
   modo_no_permitido: 'Esa escuadra no puede usar ese modo.',
   orden_invalida: 'Esa orden no vale.',
   no_puede_afianzar: 'Afianzarse: solo las tropas de lanza, paradas y en línea.',
+  carro_ocupado: 'Ese carro lo tiene otro de tu bando: espera a que lo suelte.',
 } as const;

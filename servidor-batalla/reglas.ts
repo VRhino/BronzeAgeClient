@@ -244,6 +244,8 @@ export interface Carro {
   disputado: boolean;
   destino: P | null;
   movidoPor: string | null;
+  /** El héroe que lo tiene elegido: hasta que lo suelte, solo él lo manda (por turnos entre los de su bando, Víctor, 2026-12-20). */
+  tiene?: string;
   asegurando: number;
   asegurado: Lado | null;
   ruta?: Ruta;
@@ -596,7 +598,7 @@ export function afianzar(batalla: Batalla, heroe: string, id: string, si: boolea
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'no_puede_afianzar';
+export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'no_puede_afianzar' | 'carro_ocupado';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -1282,7 +1284,7 @@ function carrear(batalla: Batalla, c: Carro, dt: number): void {
   if (!c.disputado && n[otro] > 0) {
     c.tomando = otro;
     c.progreso += (100 / r.toma) * Math.min(r.rapidez, 1 + ((n[otro] - 1) * (r.rapidez - 1)) / (r.conTodos - 1)) * dt;
-    if (c.progreso >= 100) Object.assign(c, { dueno: otro, progreso: 0, tomando: null, destino: null, movidoPor: null, asegurando: 0 });
+    if (c.progreso >= 100) Object.assign(c, { dueno: otro, progreso: 0, tomando: null, destino: null, movidoPor: null, tiene: undefined, asegurando: 0 });
     return;
   }
   if (!c.disputado && c.progreso > 0) c.progreso = Math.max(0, c.progreso - (100 / r.toma) * dt);
@@ -1310,10 +1312,19 @@ export function moverCarro(batalla: Batalla, heroe: string, lado: Lado, id: stri
   if (!c) return 'no_existe';
   if (c.asegurado) return 'carro_asegurado';
   if (c.dueno !== lado) return 'carro_ajeno';
+  if (c.tiene && c.tiene !== heroe) return 'carro_ocupado';
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.abs(p.x) > batalla.jugable / 2 || Math.abs(p.y) > batalla.jugable / 2) return 'fuera_del_campo';
   if (!pisable(batalla, p)) return 'no_se_pisa';
   [c.destino, c.movidoPor] = [p, heroe];
   return null;
+}
+
+/** Los carros que `heroe` tiene elegidos: coge los de `ids` que estén libres (de su bando, sin asegurar y sin que los tenga otro) y suelta los demás que tenía. */
+export function elegirCarros(batalla: Batalla, heroe: string, lado: Lado, ids: string[]): void {
+  for (const c of batalla.carros ?? []) {
+    if (c.tiene === heroe && !ids.includes(c.id)) c.tiene = undefined;
+    else if (ids.includes(c.id) && !c.tiene && c.dueno === lado && !c.asegurado) c.tiene = heroe;
+  }
 }
 
 /** Con quién se queda cada carro al acabar (§3.10.1, apartado 6): el asegurado, con quien lo aseguró; si no, con el que gana o, en empate,

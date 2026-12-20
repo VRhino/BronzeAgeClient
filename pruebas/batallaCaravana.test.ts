@@ -5,7 +5,7 @@ import WebSocket from 'ws';
 import { expect, test } from 'vitest';
 import { BattleServerAssignmentSchema, BattleTicketSchema, ClaseCaravana, IncorporacionBatallaSchema, LadoId, RazonVictoria } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { alSeco, carrosDelTicket, crearBatalla, datosDe, incorporar, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
-import { dentroDe, final, moverCarro, paso, repartoDeCarros, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { dentroDe, elegirCarros, final, moverCarro, paso, repartoDeCarros, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import { arrancarServidor } from '../servidor-batalla/servidor';
 import datosJson from './plaza/datos.json';
 import type { Spawns } from '../src/batalla/campo/generador';
@@ -109,6 +109,22 @@ test('el carro va adonde lo mandan a 1 m/s, se para con enemigos en su círculo 
   pasos(b, 30);
   expect(c.asegurado).toBe('atacante');
   expect(moverCarro(b, 'ana', 'atacante', 'car-9:0', { x: 0, y: 0 })).toBe('carro_asegurado');
+});
+
+test('un carro se manda por turnos: mientras uno del bando lo tiene elegido, los demás no lo cogen ni lo mueven', () => {
+  const b = batalla(), c = carro(b, 'car-9:0'), p = { x: 0, y: -125 };
+  elegirCarros(b, 'ana', 'atacante', ['car-9:0', 'car-7:0']);
+  expect(c.tiene).toBe('ana');
+  expect(carro(b, 'car-7:0').tiene).toBeUndefined(); // el del enemigo no se coge
+  elegirCarros(b, 'eva', 'atacante', ['car-9:0']);
+  expect(c.tiene).toBe('ana');
+  expect(moverCarro(b, 'eva', 'atacante', 'car-9:0', p)).toBe('carro_ocupado');
+  expect(moverCarro(b, 'ana', 'atacante', 'car-9:0', p)).toBeNull();
+  // al soltarlo, lo coge otro
+  elegirCarros(b, 'ana', 'atacante', []);
+  expect(c.tiene).toBeUndefined();
+  elegirCarros(b, 'eva', 'atacante', ['car-9:0']);
+  expect(moverCarro(b, 'eva', 'atacante', 'car-9:0', p)).toBeNull();
 });
 
 test('los carros de un bando sin humanos los lleva la IA a su círculo de llegada', () => {

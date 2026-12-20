@@ -61,6 +61,13 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', INICIALES)] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', INICIALES)] }),
   },
+  // las de lanza para afianzarse (B) contra la caballería que carga
+  brace: {
+    nombre: 'Lanzas contra caballería (afianzarse)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['falangitas', 30], ['milicia_lanceros', 25], ['lanceros_pesados', 20]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['caballeria_tesalia', 20], ['jinetes_asirios', 20], ['exploradores_caballo', 10]])] }),
+  },
   caravana: {
     nombre: 'Caravana (carros de los dos bandos)', jugable: true,
     contexto: { case: 'caravana', value: { caravanaId: 'caravana-d', punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [
@@ -68,6 +75,16 @@ export const MESAS: Record<string, Mesa> = {
       { caravanaId: 'caravana-d', lado: LadoId.DEFENSOR, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-d', 3) },
     ] } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
+  },
+  // dos jugadores del mismo bando (el otro, en otra pestaña con `?como=aliado`): los carros se mandan por turnos
+  'caravana-dos': {
+    nombre: 'Caravana con un aliado (abre otra pestaña con ?como=aliado)', jugable: true,
+    contexto: { case: 'caravana', value: { caravanaId: 'caravana-d', punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [
+      { caravanaId: 'caravana-a', lado: LadoId.ATACANTE, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-a', 3) },
+      { caravanaId: 'caravana-d', lado: LadoId.DEFENSOR, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-d', 3) },
+    ] } },
+    atacante: () => ({ participantes: [tu(), heroe('aliado', 'Aliado', 'hacha_dos_manos', [['espadachines_bronce', 30], ['hacheros_armados', 20]], { esBot: false })] }),
+    defensor: () => ({ participantes: [rival()] }),
   },
   asedio: {
     nombre: 'Asedio (sin murallas aún)', jugable: true,

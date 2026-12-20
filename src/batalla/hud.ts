@@ -59,15 +59,17 @@ export type Marca = { grupos: number[]; corte: boolean };
 const htmlMarca = (m: Marca | null) => (m?.grupos.length ? `<i class="bc-num" title="Grupo ${m.grupos.join(' y ')}">${m.grupos.join('·')}</i>` : '');
 
 /** La carta de un carro tuyo (caravana): la misma placa que las de tropa, con el carro por escudo; sale ⚔ si se lucha por él, ! si el enemigo lo
- * toma (con su barra), ⏳ mientras lo aseguras y ✓ si ya está asegurado (esa no se elige: ya no se mueve). */
-export function htmlCartaCarro(c: CarroVisto, elegido: boolean, marca: Marca | null = null): string {
+ * toma (con su barra), ⏳ mientras lo aseguras y ✓ si ya está asegurado (esa no se elige: ya no se mueve). Si lo tiene elegido otro de tu bando
+ * (`otro`, su nombre), tampoco se elige, y lo dice abajo. */
+export function htmlCartaCarro(c: CarroVisto, elegido: boolean, marca: Marca | null = null, otro: string | null = null): string {
   const [icono, texto, clase] = c.asegurado ? ['✓', 'Asegurado: es tuyo al acabar', ' asegurado'] : c.disputado ? ['⚔', 'Se lucha por él', ''] : c.tomando ? ['!', 'El enemigo lo está tomando', ' tomando'] : c.asegurando ? ['⏳', `Lo estás asegurando: ${c.asegurando} de 60 s`, ''] : ['', 'Tuyo', ''];
   const pct = c.tomando ? c.progreso : c.asegurando ? Math.round((100 * c.asegurando) / 60) : 0;
-  return `<button class="bc-carta bc-carro${elegido ? ' elegida' : ''}${clase}${marca?.corte ? ' corte' : ''}" type="button" ${c.asegurado ? 'disabled' : `data-carro="${escapar(c.id)}"`} title="Carro: ${texto}">
+  const quien = otro ? escapar(otro) : '';
+  return `<button class="bc-carta bc-carro${elegido ? ' elegida' : ''}${clase}${marca?.corte ? ' corte' : ''}${otro ? ' cedida' : ''}" type="button" ${c.asegurado || otro ? 'disabled' : `data-carro="${escapar(c.id)}"`} title="Carro: ${texto}${otro ? `; lo tiene ${quien}` : ''}">
     ${htmlMarca(marca)}<span class="bc-encima">${icono ? `<i class="bc-est" title="${texto}">${icono}</i>` : ''}</span>
     <svg viewBox="0 0 30 24" width="58" height="46" aria-hidden="true"><path d="M3 9h20v7H3z" fill="#7a5530" stroke="#2a1a0c"/><circle cx="8" cy="18" r="3.5" fill="#3a2a18" stroke="#c99a52"/><circle cx="19" cy="18" r="3.5" fill="#3a2a18" stroke="#c99a52"/><path d="M23 12h5" stroke="#7a5530" stroke-width="2"/><path d="M13 9V1" stroke="#c99a52" stroke-width="1.4"/><path d="M13 1h9l-2 2.5 2 2.5h-9z" fill="#4a7be0"/></svg>
     <span class="bc-moral${c.tomando ? ' roja' : ''}" title="${texto}"><i style="width:${pct}%"></i></span>
-    <span class="bc-mando">Carro</span>
+    <span class="bc-mando">${otro ? quien : 'Carro'}</span>
   </button>`;
 }
 

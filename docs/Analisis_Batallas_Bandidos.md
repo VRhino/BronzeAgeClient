@@ -773,6 +773,7 @@ Van después del cambio del motor.
   tres veces más rápida con 20; parada con los dos bandos; se vacía sin el que la toma), quieto con enemigos en su círculo, asegurando (60 s
   que se paran con el enemigo en el círculo de llegada) y asegurado.
 - Las órdenes `carro` de cualquier jugador del bando lo llevan a 1 m/s; se para si el que lo movía se desconecta.
+- Por turnos (Víctor, 2026-12-20): el jugador que tiene un carro elegido (acción `carros`, la lista de los que tiene) es el único que lo manda (a los demás, `carro_ocupado`) hasta que lo suelta o se desconecta; los demás ven en su carta quién lo tiene.
 - La rendición, con la mitad más uno de los conectados del bando que no han salido.
 - Los cuatro finales: rendición, exterminio, todos asegurados (empate) y tiempo (empate en una caravana).
 - Manda al motor `objetivos` (cada carro y su bando: el asegurado se queda con su bando; el resto, para el que gana, o con quien lo
@@ -1041,7 +1042,7 @@ versión en un campo `v`.
   - `ceder { a }` (al héroe aliado `a`) y `recuperar` (el dueño la recupera o el aliado la devuelve), §3.8;
   - `aLaCarrera` (true o false): la C y el botón » con elegidas de camino les cambian el paso a la orden que llevan y a su cola (`aCorrer`); sin ninguna
     de camino, la C solo marca que la próxima orden va corriendo;
-  - en una caravana, `carro { id, mover { x, y } }` (cualquier jugador del bando que controla el carro) y `rendirse` (`true` vota la
+  - en una caravana, `carro { id, mover { x, y } }` (cualquier jugador del bando que controla el carro y que no lo tenga elegido otro), `carros` (la lista de los carros que tiene elegidos: coge los libres y suelta los demás) y `rendirse` (`true` vota la
     rendición de tu bando, `false` retira el voto).
 
   Las posiciones van en metros del campo, desde su centro, como en la mesa. Cada orden recibe `ok` o un rechazo con su código

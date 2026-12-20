@@ -39,11 +39,20 @@ window.addEventListener('keydown', (e) => {
   panel.hidden = !panel.hidden;
 }, true);
 
-const r = await fetch('/__mesa/abrir', { method: 'POST', body: aB64(ticket) });
-if (!r.ok) throw new Error(await r.text());
-const b = (await r.json()) as { puerto: number; battleId: string; token: string };
+// `?como=aliado`: entra en la última batalla abierta como ese héroe del ticket (dos jugadores en dos pestañas), sin abrir otra
+const como = new URLSearchParams(location.search).get('como'), ULTIMA = 'mesa-batalla:ultima';
+let b: { puerto: number; battleId: string; token: string; tokens: Record<string, string> };
+if (como) b = JSON.parse(localStorage.getItem(ULTIMA) ?? 'null');
+else {
+  const r = await fetch('/__mesa/abrir', { method: 'POST', body: aB64(ticket) });
+  if (!r.ok) throw new Error(await r.text());
+  b = await r.json();
+  localStorage.setItem(ULTIMA, JSON.stringify(b));
+}
+const token = como ? b?.tokens[como] : b.token;
+if (!token) throw new Error(`no hay batalla abierta con «${como}»: abre antes la mesa sin ?como`);
 abrirBatalla(document.querySelector('#batalla')!, {
-  url: `ws://${location.hostname}:${b.puerto}`, battleId: b.battleId, token: b.token, ticket,
+  url: `ws://${location.hostname}:${b.puerto}`, battleId: b.battleId, token, ticket,
   // «Volver al mapa»: aquí no hay mapa, otra batalla igual
   alSalir: () => location.reload(),
   gizmos: true,

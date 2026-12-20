@@ -61,6 +61,10 @@ describe('las cartas de carro y las marcas de grupo', () => {
     const seguro = htmlCartaCarro({ ...carro, asegurado: 'atacante' }, false);
     expect(seguro).toContain('disabled');
     expect(seguro).not.toContain('data-carro');
+    // el que tiene elegido otro de tu bando: no se elige, y dice quién
+    const ajeno = htmlCartaCarro(carro, false, null, 'Eva');
+    expect(ajeno).toMatch(/disabled.*<span class="bc-mando">Eva<\/span>/s);
+    expect(ajeno).not.toContain('data-carro');
   });
 
   test('la carta lleva los números de sus grupos y el corte del tramo', () => {
