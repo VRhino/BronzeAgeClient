@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.59] — 2026-12-20 · Mesa de jabalinas con rivales de varios niveles
+
+Novedades:
+- La mesa de pruebas de jabalinas pone enfrente granjeros, milicia, hacheros ligeros, lanceros de mimbre, espadachines y hoplitas, para comparar cuánto hacen las jabalinas contra cada uno.
+
+Mesa `?tipo=jabalinas` (`pruebas/batalla/tickets.ts`): sin caballería ni lanceros pesados.
+
 ## [0.271.58] — 2026-12-20 · Las jabalinas, también andando
 
 Novedades:
