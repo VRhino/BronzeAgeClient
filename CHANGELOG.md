@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.37] — 2026-12-20 · La caballería atropella
+
+Novedades:
+- La caballería que carga de frente ya no se queda clavada en la primera fila: atraviesa la línea enemiga, unas tres filas la ligera y más la pesada y los carros, y frena al perder la carrera.
+- Los enemigos arrollados salen despedidos hacia atrás y a los lados: la línea queda deformada.
+- Contra lanzas afianzadas o un muro de escudos de frente sigue rebotando, como antes.
+- La mesa de pruebas de la carga, sin arqueros por ahora.
+
+Servidor de batallas: la causa de que se pararan en el borde era que `Bloque.penetra` se contaba desde que la lanza alcanzaba al enemigo (2 m de alcance y el radio del caballo): casi toda se iba en llegar al cuerpo, y con 1,5 m de la ligera no pasaban de la primera fila; y el `peso` que aparta duraba solo mientras el ancla se metía (un paso), así que los enemigos volvían a empujarlos. Ahora `penetra` suma `alcanceDe` y `radioDe`; `PENETRA` (`protocolo.ts`) pasa a 6 / 4,5 / 3 (carros / pesada / ligera); `Bloque.arrolla` deja el `peso` toda la carga; el golpe de impacto despide a su enemigo `REGLAS.impacto.empuje` (1,5 m); y el ancla frena en los últimos `impacto.frena` (2 m). La infantería no cambia. Pruebas en `pruebas/batallaCarga.test.ts`. docs §3.4.
+
 ## [0.271.36] — 2026-12-20 · Retirarse y recargar
 
 Novedades:

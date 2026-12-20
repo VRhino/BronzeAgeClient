@@ -367,9 +367,11 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
 - **La carga de la caballería es un impacto** (Víctor, 2026-12-20, cliente 0.271.35; también los carros). Al cargar:
   - **Golpe de impacto:** cada jinete que llega corriendo da un golpe más, entero y con el bonus de la carga, al alcanzar a su primer enemigo
     (uno por jinete y carga).
-  - **Se mete en el enemigo:** el ancla sigue recta a la carrera aunque esté trabada, `PENETRA` metros (carros 4,5; pesada —compañeros,
-    tesalia, noble persa, asiria— 3; ligera —exploradores, jinetes asirios y escitas, pródromos— 1,5); en cuña, ×1,5. Mientras se mete,
-    sus jinetes **apartan** a los enemigos que pillan (pesan 10 contra 1 al separarse los que se pisan) y abren hueco.
+  - **Se mete en el enemigo:** el ancla sigue recta a la carrera aunque esté trabada, `PENETRA` metros contados desde que toca (más su
+    alcance y su radio, que se van en llegar al cuerpo; 0.271.37) (carros 6; pesada —compañeros, tesalia, noble persa, asiria— 4,5; ligera
+    —exploradores, jinetes asirios y escitas, pródromos— 3); en cuña, ×1,5; frena en los últimos 2 m. Mientras le dura la carga, sus
+    jinetes **arrollan**: apartan a los enemigos que pillan (pesan 10 contra 1 al separarse los que se pisan), y el golpe de impacto
+    **despide** a su enemigo 1,5 m hacia atrás: la línea se deforma.
   - **Se reparten a pegar:** trabada, cada jinete (no solo los de la primera fila) se acerca al enemigo más cercano, como mucho 4 m.
   - **Rebota** contra lanzas afianzadas o un muro de escudos de frente: ni se mete ni da golpe de impacto, y recibe el castigo de siempre.
   - **La cuña parada** (trabada y ya sin carga) recibe ×1,25 por los flancos.

@@ -92,12 +92,12 @@ interface GizmosDelBloque {
  * choque (las montadas que tiran y cargan, `tiraYCarga`: encendido, no tiran y atacar es ir al cuerpo a cuerpo; Víctor, 2026-12-20) y Cargar y
  * volver (la caballería, `PENETRA`: tras cada carga se retira, da la vuelta y vuelve a cargar al mismo; Víctor, el mismo día). */
 export const MODOS = ['guardia', 'escaramuza', 'voluntad', 'choque', 'volver'] as const;
-/** La caballería (y los carros) de las batallas del navegador, con lo que se mete en el enemigo su carga (m, Víctor, 2026-12-20): los carros, 4,5;
- * la pesada, 3; la ligera, 1,5. */
+/** La caballería (y los carros) de las batallas del navegador, con lo que se mete en el enemigo su carga (m, Víctor, 2026-12-20; 0.271.37, más,
+ * para que se vea atravesar 3 filas o más): los carros, 6; la pesada, 4,5; la ligera, 3. */
 export const PENETRA: Readonly<Record<string, number>> = {
-  carros_guerra: 4.5,
-  companeros: 3, caballeria_tesalia: 3, caballeria_noble_persa: 3, caballeria_asiria: 3,
-  exploradores_caballo: 1.5, jinetes_asirios: 1.5, jinetes_escitas: 1.5, prodromos: 1.5,
+  carros_guerra: 6,
+  companeros: 4.5, caballeria_tesalia: 4.5, caballeria_noble_persa: 4.5, caballeria_asiria: 4.5,
+  exploradores_caballo: 3, jinetes_asirios: 3, jinetes_escitas: 3, prodromos: 3,
 };
 /** Las tropas de lanza: las únicas que pueden afianzarse (brace) y las que pegan más a la caballería. */
 export const TROPAS_DE_LANZA: readonly string[] = ['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'falangitas'];

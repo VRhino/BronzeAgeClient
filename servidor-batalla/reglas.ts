@@ -98,6 +98,8 @@ export interface Bloque {
   carga?: number;
   /** Los metros que le quedan de meterse en el enemigo en esta carga (la caballería, `PENETRA`): el ancla sigue adelante aunque esté trabada. */
   penetra?: number;
+  /** Arrolla en esta carga (la caballería a la que no paran, `paraLaCarga`): mientras le dura, sus jinetes apartan a los enemigos que pisan (`peso`). */
+  arrolla?: boolean;
   /** De sus hombres, los que ya dieron el golpe de impacto en esta carga: uno cada uno, el primero que alcanza a un enemigo. */
   impactados?: boolean[];
   /** Los segundos que le quedan de desengancharse: los de `ignorar` le siguen dando, por la retaguardia (§3.3). */
@@ -353,7 +355,9 @@ export const REGLAS = {
   // la carga de la caballería como impacto (Víctor, 2026-12-20): cada jinete que llega corriendo da un golpe más al entrar, la escuadra se mete en
   // el enemigo lo que diga `PENETRA` (en cuña, ×1,5) apartando a los que pilla (`peso`), salvo contra lanzas afianzadas o un muro de escudos de
   // frente, que la paran en seco; y la cuña parada recibe más por los flancos
-  impacto: { golpes: 1, cuna: 1.5, peso: 10, cunaParada: 1.25 },
+  // (0.271.37: arrolla mientras le dura la carga, no solo mientras se mete; el golpe de impacto despide al enemigo `empuje` m hacia atrás; y se
+  // mete frenando, a la carrera hasta los últimos `frena` m)
+  impacto: { golpes: 1, cuna: 1.5, peso: 10, cunaParada: 1.25, empuje: 1.5, frena: 2 },
   // retirarse y recargar (Víctor, 2026-12-20): se aleja 35 m del enemigo a la carrera, pagando 1 s de desenganche y no 3, y vuelve a cargarle
   vuelta: { metros: 35, salida: 1 },
   // la lanza contra la caballería y la caballería contra las de tiro, en el cuerpo a cuerpo (Víctor, 2026-12-20)
@@ -414,9 +418,9 @@ const deCaballeria = (t: Tropa) => esMontada(t) || CARROS.has(t.id);
 const separacionDe = (t: Tropa) => (CARROS.has(t.id) ? SEPARACION_CARRO : esMontada(t) ? SEPARACION_MONTADA : null);
 /** Las columnas de `soldados` de `tropaId` en `formacion`. */
 export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
-/** Lo que se mete en el enemigo la carga de `t` (`PENETRA`; la montada que no está ahí, 1,5). La infantería no se mete. */
+/** Lo que se mete en el enemigo la carga de `t` (`PENETRA`; la montada que no está ahí, 3). La infantería no se mete. */
 export { PENETRA };
-const penetraDe = (t: Tropa) => (deCaballeria(t) ? (PENETRA[t.id] ?? 1.5) : 0);
+const penetraDe = (t: Tropa) => (deCaballeria(t) ? (PENETRA[t.id] ?? 3) : 0);
 /** ¿Para `e` en seco la carga de `b`? Si está afianzada o en muro de escudos y `b` le llega de frente. */
 const paraLaCarga = (e: Bloque, b: Bloque) => (!!e.afianzada || e.formacion === 'muro_escudos') && ladoTocado(e, b) === 'frente';
 /** La velocidad de los carros en las batallas del navegador (Víctor, 2026-12-20): la de la caballería ligera del catálogo (exploradores a caballo,
@@ -908,7 +912,7 @@ function alEnemigo(batalla: Batalla): Map<Bloque, number> {
 const conEnemigos = (batalla: Batalla, umbral: number, d = alEnemigo(batalla)) => [...d].filter(([, x]) => x <= umbral).map(([b]) => b);
 
 /** Los hombres de unas escuadras para `vecinosDe`. */
-const gruposDe = (bs: Bloque[]) => vecinosDe(bs.map((b) => ({ hombres: hombresDe(b), lado: b.lado === 'atacante' ? 0 : 1, radio: radioDe(b), peso: (b.penetra ?? 0) > 0 ? REGLAS.impacto.peso : 1 })));
+const gruposDe = (bs: Bloque[]) => vecinosDe(bs.map((b) => ({ hombres: hombresDe(b), lado: b.lado === 'atacante' ? 0 : 1, radio: radioDe(b), peso: b.arrolla && (b.carga ?? 0) > 0 ? REGLAS.impacto.peso : 1 })));
 
 const radioDe = (b: Bloque) => (CARROS.has(b.tropa.id) ? RADIO_CARRO : b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? RADIO_MONTADO : RADIO_A_PIE);
 /** Hasta dónde pega un hombre de `b`, de borde a borde de los cuerpos: el alcance de su tropa; las de tiro, 1 m (§6.1). */
@@ -1202,13 +1206,16 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       if (b.carrera.reduce((s, x) => s + x, 0) >= REGLAS.carga.metros) {
         b.carga = REGLAS.carga.dura;
         b.impactados = [];
-        b.penetra = nuevos.some((e) => paraLaCarga(e, b)) ? 0 : penetraDe(b.tropa) * (b.formacion === 'cuna' ? REGLAS.impacto.cuna : 1);
+        // se mete contando desde que toca, no desde que le alcanza la lanza: antes, la mitad se iba en cerrar el alcance y se paraban en el borde
+        b.penetra = nuevos.some((e) => paraLaCarga(e, b)) || !deCaballeria(b.tropa) ? 0 : penetraDe(b.tropa) * (b.formacion === 'cuna' ? REGLAS.impacto.cuna : 1) + alcanceDe(b) + radioDe(b);
+        b.arrolla = b.penetra > 0;
         for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + REGLAS.carga.moral);
       }
       b.carrera = [];
       // la caballería que carga se mete en el enemigo, a la carrera y recta, apartando a los que pilla (`taponarTodos`, con su `peso`)
       if ((b.penetra ?? 0) > 0 && (b.carga ?? 0) > 0) {
-        const d = Math.min(b.penetra!, andando * REGLAS.correr * dt), sig = { x: b.x + Math.cos(b.rumbo) * d, y: b.y + Math.sin(b.rumbo) * d };
+        // frena al final: se para por perder la carrera, no en seco
+        const d = Math.min(b.penetra!, andando * REGLAS.correr * dt * Math.max(0.25, Math.min(1, b.penetra! / REGLAS.impacto.frena))), sig = { x: b.x + Math.cos(b.rumbo) * d, y: b.y + Math.sin(b.rumbo) * d };
         if (pisable(batalla, sig)) [b.x, b.y, b.penetra] = [sig.x, sig.y, b.penetra! - d];
         else b.penetra = 0;
       } else b.penetra = 0;
@@ -1273,6 +1280,9 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       if (corrio && deCaballeria(a.tropa) && a.impactados && !a.impactados[i] && !paraLaCarga(t.b, a)) {
         a.impactados[i] = true;
         dar(a, t.b, danoDeUno(a, t.b, ladoRecibido(t.b, a, hs[i]!), REGLAS.impacto.golpes * a.tropa.combate.cadencia, true), t.i);
+        // y lo despide hacia atrás (atropellado): la línea enemiga se deforma
+        const e = hombresDe(t.b)[t.i]!, h = hs[i]!, dx = e.x - h.x, dy = e.y - h.y, dd = Math.hypot(dx, dy) || 1, q = { x: e.x + (dx / dd) * REGLAS.impacto.empuje, y: e.y + (dy / dd) * REGLAS.impacto.empuje };
+        if (pisable(batalla, q)) [e.x, e.y] = [q.x, q.y];
       }
       a.golpean!.push(i);
       const e = hombresDe(t.b)[t.i]!;

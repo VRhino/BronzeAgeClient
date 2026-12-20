@@ -24,9 +24,12 @@ function cargar(formacion: string, contra: Tropa = ESPADA) {
   // donde estaba el ancla al tocar al enemigo: en el paso del choque ya empieza a meterse
   let k = 0, xChoque = c.x;
   for (; k < 400 && !(c.carga! > 0); k++) [xChoque] = [c.x, paso(bt)];
-  const golpeanAlChocar = c.golpean?.length ?? 0;
+  const golpeanAlChocar = c.golpean?.length ?? 0, enemigos = d.hombres!.map((h) => ({ ...h })), borde = Math.min(...enemigos.map((h) => h.x));
   for (let j = 0; j < 3 / REGLAS.paso; j++) paso(bt);
-  return { c, d, k, metido: c.x - xChoque, golpeanAlChocar, golpean: c.golpean?.length ?? 0 };
+  // lo que pasan del borde de la línea enemiga los 5 jinetes más hondos, de media; y los enemigos arrollados (a más de 1 m de donde estaban)
+  const hondos = c.hombres!.map((h) => h.x - borde).sort((a, b) => b - a).slice(0, 5);
+  const arrollados = d.hombres!.filter((h, i) => Math.hypot(h.x - enemigos[i]!.x, h.y - enemigos[i]!.y) > 1).length;
+  return { c, d, k, metido: c.x - xChoque, dentro: hondos.reduce((s, x) => s + x, 0) / 5, arrollados, golpeanAlChocar, golpean: c.golpean?.length ?? 0 };
 }
 
 test('la cuña, en punta entera para todas: 20 jinetes en filas de 1, 2, 3, 4, 5 y 5', () => {
@@ -36,12 +39,15 @@ test('la cuña, en punta entera para todas: 20 jinetes en filas de 1, 2, 3, 4, 5
 });
 
 describe('la carga se mete en el enemigo', () => {
-  test('la caballería que carga se mete lo suyo (en cuña, ×1,5) y tras meterse pegan muchos más que al chocar', () => {
+  test('la caballería que carga atraviesa la línea (Víctor, 0.271.37: «se quedan fijos» en el borde) y la deforma; en cuña, más', () => {
     const linea = cargar('linea'), cuna = cargar('cuna');
     expect(cuna.k).toBeLessThan(400);
-    expect(PENETRA.caballeria_tesalia).toBe(3);
-    expect(linea.metido).toBeCloseTo(3, 1);
-    expect(cuna.metido).toBeCloseTo(3 * REGLAS.impacto.cuna, 1);
+    expect(PENETRA.caballeria_tesalia).toBe(4.5);
+    // las 3 filas de espadas, a 1,05 m: los de delante las pasan
+    expect(linea.dentro).toBeGreaterThan(2.5);
+    expect(cuna.dentro).toBeGreaterThan(linea.dentro);
+    expect(cuna.metido).toBeGreaterThan(linea.metido);
+    expect(linea.arrollados).toBeGreaterThanOrEqual(5);
     expect(cuna.golpean).toBeGreaterThan(2 * Math.max(1, cuna.golpeanAlChocar));
     expect(cuna.golpean).toBeGreaterThanOrEqual(10);
   });
@@ -50,6 +56,7 @@ describe('la carga se mete en el enemigo', () => {
     const r = cargar('cuna', LANZA);
     expect(r.d.afianzada).toBe(true);
     expect(r.metido).toBeLessThan(0.5);
+    expect(r.dentro).toBeLessThan(0);
   });
 });
 
