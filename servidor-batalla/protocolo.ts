@@ -39,6 +39,8 @@ export interface BloqueVisto {
   golpean?: number[];
   /** Los hombres (índices) arrollados por una carga, que aún no vuelven a su sitio: el cliente los pinta despedidos, deprisa y tambaleándose. */
   derribados?: number[];
+  /** Lo que le han roto del escudo las jabalinas (0 a 0,5), si algo. */
+  escudoRoto?: number;
   /** Los proyectiles que salieron en el último paso (§7.2): del hombre `i` a `x, y`, en `vuela` s, y si dan a alguien. Se omite si ninguno. */
   disparos?: { i: number; x: number; y: number; vuela: number; acierta: boolean }[];
   moral: number;

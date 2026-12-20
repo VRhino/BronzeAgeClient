@@ -90,21 +90,47 @@ describe('las jabalinas contra el escudo y la moral (Víctor, 0.271.56)', () => 
     expect(andanada(SHARDANA).dano / andanada(GRANJEROS).dano).toBeCloseTo(1 - 0.35 * REGLAS.jabalina.escudo, 9);
   });
 
-  test('la andanada que llega de frente traba el escudo 10 s, contra todo; y quita 5 de moral una vez', () => {
+  test('cada andanada de frente rompe el escudo un 10 % más, hasta el 50 %, para toda la batalla y contra todo; y quita 5 de moral', () => {
     const { a, d, b } = andanada(SHARDANA), x = bloque('x', 'atacante', MILICIA, 0, 0);
+    a.tiros = 99;
     Object.assign(x, { x: 12 - 4, rumbo: 0 });
     const antes = danoCuerpoACuerpo(x, d, 1);
     hasta(b, () => !b.vuelos?.length);
-    expect(d.escudoTrabado).toBeGreaterThan(9);
+    expect(d.escudoRoto).toBeCloseTo(0.1, 9);
     expect(d.moral).toBe(50 - REGLAS.jabalina.moral);
-    // trabado: el escudo para la mitad, también en el cuerpo a cuerpo
+    // roto, también en el cuerpo a cuerpo
     expect(danoCuerpoACuerpo(x, d, 1)).toBeGreaterThan(antes);
     lanzarJabalinas(b, 'atacante', 'a');
     paso(b);
-    expect(b.vuelos![0]!.dano / andanada(GRANJEROS).dano).toBeCloseTo(1 - 0.35 * REGLAS.jabalina.escudo * REGLAS.jabalina.trabado, 9);
-    // a los 10 s, suelto
-    for (let k = 0; k < 4 * 11; k++) paso(b);
-    expect(d.escudoTrabado).toBe(0);
-    expect(a.tiros).toBe(1);
+    expect(b.vuelos![0]!.dano / andanada(GRANJEROS).dano).toBeCloseTo(1 - 0.35 * REGLAS.jabalina.escudo * 0.9, 9);
+    // seis andanadas más: no pasa del 50 %, y no se arregla
+    for (let k = 0; k < 6; k++) {
+      hasta(b, () => !b.vuelos?.length);
+      lanzarJabalinas(b, 'atacante', 'a');
+      paso(b);
+    }
+    hasta(b, () => !b.vuelos?.length);
+    for (let k = 0; k < 4 * 30; k++) paso(b);
+    expect(d.escudoRoto).toBe(REGLAS.jabalina.roto);
+  });
+
+  test('la carga que le llega en los 5 s siguientes a la andanada quita 5 de moral más', () => {
+    const CABALLO: Tropa = { ...MILICIA, id: 'caballeria_tesalia', velocidad: 84, combate: { ...MILICIA.combate, dano: cero } };
+    const perdida = (reciente: boolean) => {
+      const d = bloque('d', 'defensor', GRANJEROS, 0, Math.PI), c = bloque('c', 'atacante', CABALLO, -40, 0), b = campo(c, d);
+      Object.assign(d, { moral: 50, moralInicial: 50 });
+      if (reciente) d.jabalinazoEn = 0;
+      ordenar(b, 'atacante', 'c', { atacar: 'd', correr: true });
+      hasta(b, () => (c.carga ?? 0) > 0);
+      return { moral: 50 - d.moral, t: b.t };
+    };
+    const sin = perdida(false), con = perdida(true);
+    expect(con.t).toBeLessThanOrEqual(REGLAS.jabalina.cargaEn);
+    expect(con.moral - sin.moral).toBeCloseTo(REGLAS.jabalina.moral * (1.2 - 0.1 * GRANJEROS.tier), 5);
+  });
+
+  test('×1,25 contra la caballería', () => {
+    const CABALLO: Tropa = { ...GRANJEROS, id: 'caballeria_tesalia', velocidad: 84 };
+    expect(andanada(CABALLO).dano / andanada(GRANJEROS).dano).toBeCloseTo(REGLAS.jabalina.caballeria, 9);
   });
 });

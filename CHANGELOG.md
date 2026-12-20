@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.57] — 2026-12-20 · Las jabalinas rompen escudos
+
+Novedades:
+- Cada andanada de jabalinas que llega de frente rompe el escudo un 10 % más, hasta la mitad, y ya no se arregla en toda la batalla: para menos flechas, piedras y jabalinas, y también defiende peor en el cuerpo a cuerpo. La ficha lo enseña, por ejemplo «redondo · 35 % (−20 %)».
+- Ya no traban el escudo un rato: ahora lo rompen.
+- Si después de una andanada les cargas en menos de 5 s, pierden el doble de moral por la andanada.
+- Las jabalinas hacen un 25 % más de daño a la caballería.
+- La mesa de jabalinas tiene también caballería enemiga.
+
+Servidor de batallas: `REGLAS.jabalina` (rompe 0,1, roto 0,5, moral 5, cargaEn 5 s, caballería 1,25), `Bloque.escudoRoto` y `.jabalinazoEn`, `sano` en `escudoContraTiro` y `bloqueoDe`, la moral de la carga (`reglas.ts`); `BloqueVisto.escudoRoto` (`protocolo.ts`, `servidor.ts`). Cliente: la ficha con lo roto (`hud.ts`). Pruebas en `pruebas/batallaJabalinasHabilidad.test.ts`. docs §3.5.
+
 ## [0.271.56] — 2026-12-20 · Las jabalinas
 
 Novedades:

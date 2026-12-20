@@ -424,8 +424,10 @@ le llega de frente: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande (
 flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.271.55) caen por alto y pasan por encima: la mitad, salvo en testudo; las de más cerca van tensas y el escudo las para enteras. En muro de escudos, ×1,5 hasta el 80 %.
 
 **Las jabalinas** (0.271.56, Víctor, 2026-12-20; `REGLAS.jabalina`): todas como habilidad (escaramuzadores, peltastas e ificrates 3
-lanzamientos, agrianos 4). Atraviesan el escudo: contra ellas para la mitad de su cifra. La andanada que llega de frente traba el escudo 10 s:
-mientras, vale la mitad contra todo, también el bloqueo del cuerpo a cuerpo. Y quita 5 de moral de una vez por andanada.
+lanzamientos, agrianos 4). Atraviesan el escudo: contra ellas para la mitad de su cifra. Cada andanada que llega de frente rompe el escudo
+un 10 % más, hasta el 50 %, para toda la batalla y contra todo, también el bloqueo del cuerpo a cuerpo (0.271.57, Víctor eligió esto en vez
+de trabarlo 10 s). Quita 5 de moral de una vez por andanada, y otros 5 si al blanco le cargan en los 5 s siguientes. Contra la caballería,
+×1,25.
 
 **Las tropas de tiro no luchan cuerpo a cuerpo (decisión 12, comprobado).**
 - El catálogo del motor tiene **un solo** bloque de daño por tropa. En las de distancia (honderos, escaramuzadores, arqueros y arqueros con

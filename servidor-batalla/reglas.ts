@@ -104,9 +104,11 @@ export interface Bloque {
   impactados?: boolean[];
   /** Los segundos que le quedan de desengancharse: los de `ignorar` le siguen dando, por la retaguardia (§3.3). */
   desengancha?: number;
-  /** Los s que le quedan con el escudo trabado por las jabalinas (`REGLAS.jabalina`), y la andanada de jabalinas que le dio la última. */
-  escudoTrabado?: number;
+  /** Lo que tiene roto el escudo por las jabalinas (0 a `REGLAS.jabalina.roto`), la andanada de jabalinas que le dio la última (cuándo salió)
+   * y cuándo le llegó. */
+  escudoRoto?: number;
   jabalinazo?: number;
+  jabalinazoEn?: number;
   /** Los disparos que le quedan a cada hombre (las tropas de tiro; empieza en su `municion`). */
   tiros?: number;
   /** A quién disparó en el último paso. */
@@ -189,7 +191,7 @@ interface Vuelo {
   desde: P;
   hasta: P;
   alto: boolean;
-  /** Las de jabalina, de frente: cuándo salió su andanada (para trabarle el escudo y quitarle la moral una vez por andanada). */
+  /** Las de jabalina, de frente: cuándo salió su andanada (para romperle el escudo y quitarle la moral una vez por andanada). */
   jabalina?: number;
 }
 
@@ -353,9 +355,10 @@ export const REGLAS = {
   despliegue: { ancho: 200, fondo: 100 },
   cambio: { dura: 3, dano: 1.25 },
   desenganche: { dura: 3, alcance: 5 },
-  // las jabalinas (Víctor, 2026-12-20): `escudo`, lo que vale el escudo contra ellas (pesan y lo atraviesan); la andanada que le llega de frente le
-  // traba el escudo `traba` s, que vale `trabado` contra todo (también el cuerpo a cuerpo); y quita `moral` de una vez
-  jabalina: { escudo: 0.5, traba: 10, trabado: 0.5, moral: 5 },
+  // las jabalinas (Víctor, 2026-12-20): `escudo`, lo que vale el escudo contra ellas (pesan y lo atraviesan); cada andanada que le llega de
+  // frente le rompe el escudo `rompe` más, hasta `roto`, para toda la batalla y contra todo (también el cuerpo a cuerpo); quita `moral` de una
+  // vez, y otro tanto si le cargan en los `cargaEn` s siguientes; y contra la caballería, ×`caballeria`
+  jabalina: { escudo: 0.5, rompe: 0.1, roto: 0.5, moral: 5, cargaEn: 5, caballeria: 1.25 },
   // 12 m y no los 15 de §3.4: la infantería corriendo hace 3,3 m/s, 13,2 m en 4 s, y con 15 nunca cargaría
   carga: { metros: 12, ventana: 4, dura: 3, infanteria: 0.3, caballeria: 1.0, moral: 10 },
   // afianzarse (Víctor, 2026-12-20): +15 % de daño, hasta 3 enemigos a la vez en ±30° de su rumbo, y la caballería que carga de frente contra ella pierde el bonus y recibe ×2
@@ -603,7 +606,8 @@ export function aciertoDeTiro(a: Bloque, b: Bloque): number {
 
 /** El daño de un proyectil de `a` que da a un hombre de `b` por `lado`. */
 const golpeDeTiro = (a: Bloque, b: Bloque, lado: LadoDelBloque) =>
-  danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * escudoContraTiro(b, lado, porAlto(a, b), tiroDe(a.tropa.id).proyectil === 'jabalina') * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+  danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * escudoContraTiro(b, lado, porAlto(a, b), tiroDe(a.tropa.id).proyectil === 'jabalina') *
+  (tiroDe(a.tropa.id).proyectil === 'jabalina' && deCaballeria(b.tropa) ? REGLAS.jabalina.caballeria : 1) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
 
 /** Los proyectiles que suelta `a` contra `b` (§7.1): `k`, por turnos entre sus hombres; dónde cae cada uno se decide ahora (a un hombre al
  * azar de `b`; el que falla, al suelo a 1–4 m de él; el tenso, en la primera casa, empalizada o cerca que cruce). */
@@ -706,14 +710,14 @@ function escudoContraTiro(b: Bloque, lado: LadoDelBloque, alto: boolean, jabalin
   const e = escudoDe(b.tropa.id);
   if (!e || lado !== 'frente') return 1;
   const para = Math.min(0.8, ESCUDOS[e].para * (b.formacion === 'muro_escudos' ? 1.5 : 1)) * (alto && b.formacion !== 'testudo' ? 0.5 : 1);
-  return 1 - para * (jabalina ? REGLAS.jabalina.escudo : 1) * trabado(b);
+  return 1 - para * (jabalina ? REGLAS.jabalina.escudo : 1) * sano(b);
 }
-/** Lo que le vale el escudo a `b` mientras se lo traban las jabalinas (`REGLAS.jabalina`). */
-const trabado = (b: Bloque) => ((b.escudoTrabado ?? 0) > 0 ? REGLAS.jabalina.trabado : 1);
+/** Lo que le queda del escudo a `b` con lo que le han roto las jabalinas (`REGLAS.jabalina`). */
+const sano = (b: Bloque) => 1 - (b.escudoRoto ?? 0);
 
 /** Lo que deja pasar el bloqueo de `b` (solo de frente; el muro de escudos, ×1,5). */
 function bloqueoDe(b: Bloque, lado: LadoDelBloque): number {
-  const bl = b.tropa.combate.bloqueo * forma(b.formacion).bloqueo * trabado(b);
+  const bl = b.tropa.combate.bloqueo * forma(b.formacion).bloqueo * sano(b);
   return lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
 }
 /** Cambiando de formación, recibe un 25 % más. */
@@ -1262,7 +1266,6 @@ export function queHace(batalla: Batalla, b: Bloque): Hace {
 /** Avanza la batalla `dt` segundos (el servidor lo llama cada 250 ms). */
 export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   const bs = batalla.bloques, m = REGLAS.moral;
-  for (const b of bs) if (b.escudoTrabado) b.escudoTrabado = Math.max(0, b.escudoTrabado - dt);
   // la del final del paso anterior, si nada se movió desde entonces (`firma`)
   pelea(batalla).fija = true;
   pensarIa(batalla, dt);
@@ -1299,7 +1302,8 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
         // se mete contando desde que toca, no desde que le alcanza la lanza: antes, la mitad se iba en cerrar el alcance y se paraban en el borde
         b.penetra = nuevos.some((e) => paraLaCarga(e, b)) || !deCaballeria(b.tropa) ? 0 : penetraDe(b.tropa) * (b.formacion === 'cuna' ? REGLAS.impacto.cuna : 1) + alcanceDe(b) + radioDe(b);
         b.arrolla = b.penetra > 0;
-        for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + (categoriaDe(b.tropa)?.moral ?? REGLAS.carga.moral));
+        // y la que acaba de recibir una andanada de jabalinas, otro tanto de la andanada (Víctor, 2026-12-20)
+        for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + (categoriaDe(b.tropa)?.moral ?? REGLAS.carga.moral) + (e.jabalinazoEn !== undefined && batalla.t - e.jabalinazoEn <= REGLAS.jabalina.cargaEn ? REGLAS.jabalina.moral : 0));
       }
       b.carrera = [];
       // la caballería que carga se mete en el enemigo, a la carrera y recta, apartando a los que pilla (`taponarTodos`, con su `peso`)
@@ -1418,10 +1422,10 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (v.llega > batalla.t + dt) return true;
     const k = !v.hombre ? -1 : v.a.hombres ? v.a.hombres.indexOf(v.hombre as Hombre) : v.j < v.a.soldados ? v.j : -1;
     if (k >= 0 && enCampo(v.a)) dar(v.de, v.a, v.dano, k);
-    // la andanada de jabalinas que le llega de frente: le traba el escudo y, una vez por andanada, le quita moral
-    if (v.jabalina !== undefined && enCampo(v.a)) {
-      v.a.escudoTrabado = REGLAS.jabalina.traba;
-      if (v.a.jabalinazo !== v.jabalina) [v.a.jabalinazo, v.a.moral] = [v.jabalina, Math.max(0, v.a.moral - REGLAS.jabalina.moral)];
+    // la andanada de jabalinas que le llega de frente, una vez por andanada: le rompe el escudo y le quita moral
+    if (v.jabalina !== undefined && enCampo(v.a) && v.a.jabalinazo !== v.jabalina) {
+      const j = REGLAS.jabalina;
+      Object.assign(v.a, { jabalinazo: v.jabalina, jabalinazoEn: batalla.t, escudoRoto: Math.min(j.roto, (v.a.escudoRoto ?? 0) + j.rompe), moral: Math.max(0, v.a.moral - j.moral) });
     }
     return false;
   });

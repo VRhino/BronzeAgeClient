@@ -160,7 +160,7 @@ export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate:
       ${piedras ? `<div><span>Munición</span><b>${piedras.quedan} de ${piedras.de}</b><span class="bd-barra municion"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span></div>` : ''}
       ${enCombate ? `<div class="bd-abat"><span>Abatidos</span><b>${calavera(16)} ${b.abatidos}</b></div>` : ''}
       <div><span>Formación</span><b>${nombreDeFormacion(b.formacion)}</b></div>
-      ${escudoDe(b.tropaId) ? `<div title="Lo que para de las flechas, piedras y jabalinas que le llegan de frente; las flechas, que caen por alto, la mitad salvo en testudo"><span>Escudo</span><b>${ESCUDOS[escudoDe(b.tropaId)!].nombre} · ${Math.round(ESCUDOS[escudoDe(b.tropaId)!].para * 100)} %</b></div>` : ''}
+      ${escudoDe(b.tropaId) ? `<div title="Lo que para de las flechas, piedras y jabalinas que le llegan de frente; las flechas, que caen por alto, la mitad salvo en testudo"><span>Escudo</span><b>${ESCUDOS[escudoDe(b.tropaId)!].nombre} · ${Math.round(ESCUDOS[escudoDe(b.tropaId)!].para * 100)} %${b.escudoRoto ? ` (−${Math.round(b.escudoRoto * 100)} %)` : ''}</b></div>` : ''}
       ${t ? `<div><span>Nivel ${t.nivel}</span><b>${progreso ? `${progreso.lleva}/${progreso.pide}` : 'el tope'}</b>${progreso ? `<span class="bd-barra xp"><i style="width:${progreso.pct}%"></i></span>` : ''}</div>` : ''}
     </div>
     ${tropa ? htmlFichaCombate({ ...tropa, combate: tropa.combate && combateDe(tropa.id, tropa.combate) }, escapar, tiroDe(tropa.id).recarga) : ''}`;

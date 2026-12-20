@@ -102,13 +102,13 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['arqueros', 20], ['honderos', 20], ['arqueros_compuesto', 20]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_ligeros', 30], ['granjeros', 30], ['shardana', 20], ['lanceros_pesados', 20], ['hequetai', 20]])] }),
   },
-  // las jabalinas (Víctor, 2026-12-20): todas como habilidad (L), atraviesan el escudo, lo traban y quitan moral; contra hoplitas y lanceros
-  // pesados (escudo grande y de torre) y granjeros (sin escudo)
+  // las jabalinas (Víctor, 2026-12-20): todas como habilidad (L), atraviesan el escudo, lo rompen y quitan moral; contra hoplitas y lanceros
+  // pesados (escudo grande y de torre), granjeros (sin escudo) y caballería tesalia (×1,25)
   jabalinas: {
     nombre: 'Jabalinas contra escudos', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['peltastas', 20], ['escaramuzadores_jabalina', 20], ['agrianos', 20]])] }),
-    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hoplitas_ciudadanos', 30], ['lanceros_pesados', 20], ['granjeros', 30]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hoplitas_ciudadanos', 30], ['lanceros_pesados', 20], ['granjeros', 30], ['caballeria_tesalia', 12]])] }),
   },
   caravana: {
     nombre: 'Caravana (carros de los dos bandos)', jugable: true,
