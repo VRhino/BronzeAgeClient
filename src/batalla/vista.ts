@@ -18,7 +18,7 @@ import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type Ca
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
-import { Vista3D } from './vistaCampo';
+import { CALIDADES, type Calidad, Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
@@ -63,6 +63,7 @@ const SIN_HEROE: Record<string, string> = { campamentoBandidos: 'Bandidos', cara
 const AVISOS_A_LA_VEZ = 3, AVISO_MS = 2000;
 /** Dónde se guardan las teclas cambiadas. */
 const CLAVE_TECLAS = 'bronzeage.teclas';
+const CLAVE_CALIDAD = 'bronzeage.calidad';
 /** `localStorage` sin romper la batalla si el navegador no lo deja (modo privado, lleno). */
 const leer = (clave: string): string | null => { try { return localStorage.getItem(clave); } catch { return null; } };
 const escribir = (clave: string, valor: string): void => { try { localStorage.setItem(clave, valor); } catch { /* sin guardar */ } };
@@ -168,7 +169,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     <div class="bc-recuadro" hidden></div>
     <div class="batalla-fin" style="position:absolute;inset:0;display:none;place-items:center;background:#0008;color:#fff;font:18px sans-serif"></div>`;
   const $ = <T extends HTMLElement>(s: string) => caja.querySelector(s) as T;
-  const vista = new Vista3D($('.batalla-campo'));
+  let calidad: Calidad = (Object.keys(CALIDADES) as Calidad[]).find((c) => c === leer(CLAVE_CALIDAD)) ?? 'alta';
+  const vista = new Vista3D($('.batalla-campo'), calidad);
   vista.soldadosDeReferencia = false;
   /** Las teclas de la batalla (`teclas.ts`): la cámara de `vistaCampo.ts` lee esta misma tabla, así que se cambia en su sitio. */
   const teclas = cargarTeclas(leer(CLAVE_TECLAS));
@@ -1228,7 +1230,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   function pintarPanel(): void {
     $('.bt-teclas').hidden = !panelAbierto;
-    if (panelAbierto) rehacer($('.bt-teclas'), htmlTeclas(teclas, cambiando, errorTeclas, op.gizmos));
+    if (panelAbierto) rehacer($('.bt-teclas'), htmlTeclas(teclas, cambiando, errorTeclas, op.gizmos, calidad));
   }
   $('.bt-teclas-boton').onclick = () => abrirPanel(!panelAbierto);
   $('.bt-teclas').onclick = (e) => {
@@ -1239,6 +1241,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       escribir(CLAVE_TECLAS, JSON.stringify(teclas));
       [cambiando, errorTeclas] = [null, ''];
     } else if (boton?.dataset.tecla) [cambiando, errorTeclas] = [boton.dataset.tecla, ''];
+    else if (boton?.dataset.calidad) {
+      calidad = boton.dataset.calidad as Calidad;
+      escribir(CLAVE_CALIDAD, calidad);
+      vista.calidad(calidad);
+    }
     pintarPanel();
     if (paso) hud(paso.bloques);
   };

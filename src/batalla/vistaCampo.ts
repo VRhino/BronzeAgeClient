@@ -70,7 +70,7 @@ export class Vista3D {
   private antes = 0;
 
   // shortcut: los oyentes de teclado de window y el ResizeObserver no se quitan nunca (cada batalla abierta deja los suyos, inertes); con un destruir() si se abren muchas sin recargar
-  constructor(private readonly caja: HTMLElement) {
+  constructor(private readonly caja: HTMLElement, calidad: Calidad = 'alta') {
     const escribiendo = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
     window.addEventListener('keydown', (e) => {
       const a = accionDe(this.teclas, e);
@@ -81,9 +81,10 @@ export class Vista3D {
     }, true);
     window.addEventListener('keyup', (e) => this.pulsadas.delete(e.code));
     window.addEventListener('blur', () => this.pulsadas.clear());
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); // el stencil, para que la banda de la ruta (vista.ts) no se oscurezca donde se pisa
+    // el suavizado de bordes no se cambia sin otro renderizador: el de la calidad con que se abre la batalla
+    this.renderer = new THREE.WebGLRenderer({ antialias: CALIDADES[calidad].suavizado, stencil: true }); // el stencil, para que la banda de la ruta (vista.ts) no se oscurezca donde se pisa
     registrarRenderer('batalla', this.renderer); // para el panel de rendimiento (F10)
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    this.renderer.setPixelRatio(Math.min(CALIDADES[calidad].escala, devicePixelRatio));
     caja.append(this.renderer.domElement);
     this.escena.background = new THREE.Color(COLOR_NIEBLA);
     this.escena.fog = new THREE.Fog(COLOR_NIEBLA, 1400, 3200);
@@ -179,6 +180,12 @@ export class Vista3D {
     const dy = y - t.y;
     t.set(x, y, z);
     c.set(c.x + mx * paso, c.y + dy, c.z + mz * paso);
+  }
+
+  /** Cambia la resolución a la de `c` (el suavizado, en la próxima batalla). */
+  calidad(c: Calidad): void {
+    this.renderer.setPixelRatio(Math.min(CALIDADES[c].escala, devicePixelRatio));
+    this.ajustar();
   }
 
   private ajustar(): void {
@@ -727,6 +734,11 @@ export function rayoAlSuelo(c: Campo, o: THREE.Vector3, d: THREE.Vector3): THREE
   for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (debajo(m) > 0) a = m; else b = m; }
   return o.clone().addScaledVector(d, b);
 }
+
+/** La calidad de la imagen de la batalla, que elige el jugador en el panel de teclas: cuántos píxeles por píxel de pantalla como mucho (en una
+ * pantalla de alta resolución, el doble son cuatro veces más píxeles que pintar) y si se suavizan los bordes. Para gráficas flojas. */
+export const CALIDADES = { alta: { escala: 2, suavizado: true }, media: { escala: 1.25, suavizado: true }, baja: { escala: 1, suavizado: false } } as const;
+export type Calidad = keyof typeof CALIDADES;
 
 /** Los triángulos del suelo, una rejilla de `n` × `n` vértices: dos por celda donde `fino(i, j)` (la celda que empieza en el vértice i, j), y en
  * el resto, a trozos de `k` × `k` celdas (k par): un abanico desde el vértice del centro del trozo a sus cuatro esquinas, que por el lado que da

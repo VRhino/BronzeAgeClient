@@ -225,12 +225,13 @@ const RATON = `<section class="bk-raton"><h4>Ratón</h4>${[
 ].map(([que, como]) => `<div class="bk-fila"><span>${que}</span><kbd class="bk-tecla">${como}</kbd></div>`).join('')}</section>`;
 
 /** El panel de teclas: las acciones por secciones, cada una con su tecla en una placa (pulsarla es cambiarla: la siguiente tecla que pulses
- * será la suya), el motivo si esa tecla no vale, la leyenda de Mayús y «Restablecer». Los gizmos (F11), solo con `conGizmos` (la mesa). */
-export function htmlTeclas(tabla: Tabla, capturando: string | null, error: string, conGizmos = false): string {
+ * será la suya), el motivo si esa tecla no vale, la leyenda de Mayús y «Restablecer». Los gizmos (F11), solo con `conGizmos` (la mesa). Al final,
+ * la calidad de la imagen (`CALIDADES` de `vistaCampo.ts`), con `calidad` marcada. */
+export function htmlTeclas(tabla: Tabla, capturando: string | null, error: string, conGizmos = false, calidad = 'alta'): string {
   const acciones = conGizmos ? ACCIONES : ACCIONES.filter((a) => a.id !== 'gizmos');
   const secciones = [...new Set(acciones.map((a) => a.seccion))].map((s) => `<section><h4>${s}</h4>${acciones.filter((a) => a.seccion === s).map((a) => `<div class="bk-fila"><span>${a.nombre}</span><button type="button" class="bk-tecla${capturando === a.id ? ' esperando' : ''}" data-tecla="${a.id}"${a.fija ? ' disabled title="Esta no se cambia"' : ''}>${capturando === a.id ? 'Pulsa…' : `${a.ctrl ? 'Ctrl+' : ''}${nombreDeTecla(tabla[a.id]!)}`}</button></div>`).join('')}</section>`).join('');
   return `<div class="bk-cab"><h3>Teclas</h3><button type="button" class="bk-cerrar" data-cerrar title="Cerrar (Esc)">×</button></div>
-    <div class="bk-lista">${secciones}${RATON}</div>
+    <div class="bk-lista">${secciones}${RATON}<section class="bk-calidad"><h4>Imagen</h4><div class="bk-fila"><span>Calidad</span>${[['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].map(([c, nombre]) => `<button type="button" class="bk-tecla${c === calidad ? ' esperando' : ''}" data-calidad="${c}" title="${c === 'alta' ? 'La más nítida' : c === 'media' ? 'Menos píxeles: más ligera' : 'La más ligera, sin suavizar los bordes (del todo, en la próxima batalla)'}">${nombre}</button>`).join('')}</div></section></div>
     <p class="bk-nota">Pulsa una tecla para cambiarla y luego la nueva. Con Mayús, el grupo se guarda, las ociosas se eligen todas y la cámara va más deprisa.</p>
     ${error ? `<p class="bk-error">${error}</p>` : ''}
     <button type="button" class="bk-restablecer" data-restablecer>Restablecer</button>`;

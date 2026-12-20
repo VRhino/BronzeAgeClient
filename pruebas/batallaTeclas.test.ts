@@ -75,3 +75,9 @@ test('el panel enseña cada acción con su tecla, marca la que espera tecla y di
   expect(nombreDeTecla('Space')).toBe('Espacio');
   expect(nombreDeTecla('Digit4')).toBe('4');
 });
+
+test('el panel de teclas lleva la calidad de la imagen, con la elegida marcada', () => {
+  const html = htmlTeclas(POR_DEFECTO(), null, '', false, 'media');
+  expect(html).toMatch(/class="bk-tecla esperando" data-calidad="media"/);
+  expect(html).toMatch(/class="bk-tecla" data-calidad="alta"/);
+});
