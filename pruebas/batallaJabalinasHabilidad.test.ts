@@ -2,7 +2,7 @@
 // hasta que caen las que vuelan, los escaramuzadores tienen 3 lanzamientos y sin ellos pelean cuerpo a cuerpo. La IA la usa sola.
 import { describe, expect, test } from 'vitest';
 import { pensarIa } from '../servidor-batalla/ia';
-import { lanzarJabalinas, ordenar, paso, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { danoCuerpoACuerpo, lanzarJabalinas, ordenar, paso, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { figuraDeTropa, ponerPostura } from '../src/batalla/figurasTropa';
 import { lanzamientosDe } from '../src/batalla/tirosDeTropa';
 
@@ -20,9 +20,9 @@ const hasta = (b: Batalla, si: () => boolean) => {
 };
 
 describe('las jabalinas, una habilidad', () => {
-  test('3 lanzamientos para los escaramuzadores; las demás de jabalina, como hoy hasta que Víctor diga', () => {
-    expect(lanzamientosDe('escaramuzadores_jabalina')).toBe(3);
-    for (const id of ['peltastas', 'agrianos', 'honderos']) expect(lanzamientosDe(id)).toBeNull();
+  test('lanzamientos: 3 los escaramuzadores, peltastas e ificrates, 4 los agrianos (0.271.56); las de otro tiro, no', () => {
+    expect(['escaramuzadores_jabalina', 'peltastas', 'peltastas_ificrates', 'agrianos'].map(lanzamientosDe)).toEqual([3, 3, 3, 4]);
+    for (const id of ['arqueros', 'honderos']) expect(lanzamientosDe(id)).toBeNull();
   });
 
   test('sin mandarlo no tiran; mandado, todos a la vez (una por hombre) y no otra hasta que caen', () => {
@@ -72,5 +72,39 @@ describe('las jabalinas, una habilidad', () => {
     expect([ver('haz'), ver('arma')]).toEqual([1, 0]);
     ponerPostura(g, 'escaramuzadores_jabalina', false, 0, null, undefined, { quedan: 0, enMano: false });
     expect([ver('haz'), ver('arma')]).toEqual([0, 0]);
+  });
+});
+
+describe('las jabalinas contra el escudo y la moral (Víctor, 0.271.56)', () => {
+  // los shardana, con escudo redondo (35 % contra proyectiles) y bloqueo 250 en el cuerpo a cuerpo; los granjeros, sin escudo
+  const SHARDANA: Tropa = { ...MILICIA, id: 'shardana', combate: { ...MILICIA.combate, bloqueo: 250 } }, GRANJEROS: Tropa = { ...MILICIA, id: 'granjeros', combate: { ...MILICIA.combate, bloqueo: 0 } };
+  const andanada = (contra: Tropa) => {
+    const a = bloque('a', 'atacante', JABALINAS, -12, 0), d = bloque('d', 'defensor', contra, 12, Math.PI), b = campo(a, d);
+    Object.assign(d, { moral: 50, moralInicial: 50 });
+    lanzarJabalinas(b, 'atacante', 'a');
+    paso(b);
+    return { a, d, b, dano: b.vuelos![0]!.dano };
+  };
+
+  test('atraviesan el escudo: para la mitad de su cifra', () => {
+    expect(andanada(SHARDANA).dano / andanada(GRANJEROS).dano).toBeCloseTo(1 - 0.35 * REGLAS.jabalina.escudo, 9);
+  });
+
+  test('la andanada que llega de frente traba el escudo 10 s, contra todo; y quita 5 de moral una vez', () => {
+    const { a, d, b } = andanada(SHARDANA), x = bloque('x', 'atacante', MILICIA, 0, 0);
+    Object.assign(x, { x: 12 - 4, rumbo: 0 });
+    const antes = danoCuerpoACuerpo(x, d, 1);
+    hasta(b, () => !b.vuelos?.length);
+    expect(d.escudoTrabado).toBeGreaterThan(9);
+    expect(d.moral).toBe(50 - REGLAS.jabalina.moral);
+    // trabado: el escudo para la mitad, también en el cuerpo a cuerpo
+    expect(danoCuerpoACuerpo(x, d, 1)).toBeGreaterThan(antes);
+    lanzarJabalinas(b, 'atacante', 'a');
+    paso(b);
+    expect(b.vuelos![0]!.dano / andanada(GRANJEROS).dano).toBeCloseTo(1 - 0.35 * REGLAS.jabalina.escudo * REGLAS.jabalina.trabado, 9);
+    // a los 10 s, suelto
+    for (let k = 0; k < 4 * 11; k++) paso(b);
+    expect(d.escudoTrabado).toBe(0);
+    expect(a.tiros).toBe(1);
   });
 });

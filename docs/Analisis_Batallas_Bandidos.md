@@ -423,6 +423,10 @@ vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 
 le llega de frente: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande (aspis, el de ocho) 45 %, torre 55 %; sin escudo, nada. Por el
 flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.271.55) caen por alto y pasan por encima: la mitad, salvo en testudo; las de más cerca van tensas y el escudo las para enteras. En muro de escudos, ×1,5 hasta el 80 %.
 
+**Las jabalinas** (0.271.56, Víctor, 2026-12-20; `REGLAS.jabalina`): todas como habilidad (escaramuzadores, peltastas e ificrates 3
+lanzamientos, agrianos 4). Atraviesan el escudo: contra ellas para la mitad de su cifra. La andanada que llega de frente traba el escudo 10 s:
+mientras, vale la mitad contra todo, también el bloqueo del cuerpo a cuerpo. Y quita 5 de moral de una vez por andanada.
+
 **Las tropas de tiro no luchan cuerpo a cuerpo (decisión 12, comprobado).**
 - El catálogo del motor tiene **un solo** bloque de daño por tropa. En las de distancia (honderos, escaramuzadores, arqueros y arqueros con
   arco compuesto) es el del proyectil: los honderos, por ejemplo, 126 contundente, `alcance` 30, `precision` 30 y `municion` 30.

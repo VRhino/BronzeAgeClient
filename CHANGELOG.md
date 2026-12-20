@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.56] — 2026-12-20 · Las jabalinas
+
+Novedades:
+- Peltastas, ificrates y agrianos lanzan las jabalinas cuando tú se lo mandas, todos a la vez, como los escaramuzadores: 3 veces los peltastas y los ificrates, 4 los agrianos.
+- Las jabalinas pesan y atraviesan el escudo: el escudo para la mitad que contra una flecha o una piedra.
+- La andanada de jabalinas que llega de frente traba los escudos durante 10 s: en ese rato el escudo para la mitad contra todo, también en el cuerpo a cuerpo. Lanzar y cargar después tiene premio.
+- Cada andanada de jabalinas que les cae quita algo de moral de golpe.
+- Mesa nueva de pruebas: jabalinas contra hoplitas, lanceros pesados y granjeros.
+
+Servidor de batallas: `REGLAS.jabalina` (escudo 0,5; traba 10 s; trabado 0,5; moral 5), `escudoContraTiro` y `bloqueoDe` con `trabado`, `Bloque.escudoTrabado` y `.jabalinazo`, `Vuelo.jabalina` (`reglas.ts`); `LANZAMIENTOS` con peltastas, ificrates y agrianos (`tirosDeTropa.ts`). Mesa `?tipo=jabalinas`. Pruebas en `pruebas/batallaJabalinasHabilidad.test.ts`. docs §3.5.
+
 ## [0.271.55] — 2026-12-20 · El escudo, mejor contra las flechas de cerca
 
 Novedades:
