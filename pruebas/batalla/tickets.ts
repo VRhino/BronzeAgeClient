@@ -94,6 +94,14 @@ export const MESAS: Record<string, Mesa> = {
     ])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['hacheros_ligeros', 30], ['granjeros', 30]])] }),
   },
+  // el ritmo de tiro (Víctor, 2026-12-20: arco cada 6 s, honda cada 5, por filas): arqueros, honderos y arqueros con arco compuesto contra
+  // hacheros y granjeros, quietos
+  tiro: {
+    nombre: 'Ritmo de tiro (arqueros y honderos)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['arqueros', 20], ['honderos', 20], ['arqueros_compuesto', 20]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_ligeros', 30], ['granjeros', 30]])] }),
+  },
   caravana: {
     nombre: 'Caravana (carros de los dos bandos)', jugable: true,
     contexto: { case: 'caravana', value: { caravanaId: 'caravana-d', punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [

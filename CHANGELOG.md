@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.51] — 2026-12-20 · El ritmo de tiro
+
+Novedades:
+- Los arqueros y los honderos tiran más despacio: cada arquero, una flecha cada 6 s; cada hondero, una piedra cada 5. Ya no vacían la aljaba en menos de un minuto: les dura dos o tres.
+- Tiran en andanadas, una fila entera a la vez y luego la de detrás, en vez de cada uno a su aire.
+- Las jabalinas siguen como estaban.
+- La ficha de las tropas de tiro dice cada cuánto disparan.
+
+Servidor de batallas: `TiroDeTropa.recarga` (`tirosDeTropa.ts`: arco 6, honda 5, inmortales 4,8) en vez de la `cadencia` del catálogo, que se queda para el cuerpo a cuerpo; `reglas.ts` junta los disparos hasta una fila y la tira entera (`turno`, la fila que toca). La ficha de la batalla enseña la recarga (`htmlFichaCombate`, «⟳»). Mesa `?tipo=tiro` (arqueros, honderos y compuesto contra hacheros y granjeros). Pruebas en `pruebas/batallaRitmoDeTiro.test.ts`; ajustadas `batallaTiroPorHombre` y `batallaReglas`; el asedio sale de `batallaIaFin` (con el tiro lento no acaba antes del plazo). docs §3.5.
+
 ## [0.271.50] — 2026-12-20 · La caballería galopa
 
 Novedades:

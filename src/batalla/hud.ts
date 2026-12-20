@@ -4,7 +4,7 @@
 // Su CSS, `estilos/batalla.css`.
 import { CATEGORIA, MODOS, NOMBRE_CATEGORIA, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
-import { combateDe, lanzamientosDe, tiraYCarga } from './tirosDeTropa';
+import { combateDe, lanzamientosDe, tiraYCarga, tiroDe } from './tirosDeTropa';
 import { fuerzas, nombreDeLaBandera, type Perdida } from './estado';
 import { viva } from './seleccion';
 import { htmlFichaCombate, textoDeTier } from '../ui/fichaCombate';
@@ -157,7 +157,7 @@ export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate:
       <div><span>Formación</span><b>${nombreDeFormacion(b.formacion)}</b></div>
       ${t ? `<div><span>Nivel ${t.nivel}</span><b>${progreso ? `${progreso.lleva}/${progreso.pide}` : 'el tope'}</b>${progreso ? `<span class="bd-barra xp"><i style="width:${progreso.pct}%"></i></span>` : ''}</div>` : ''}
     </div>
-    ${tropa ? htmlFichaCombate({ ...tropa, combate: tropa.combate && combateDe(tropa.id, tropa.combate) }, escapar) : ''}`;
+    ${tropa ? htmlFichaCombate({ ...tropa, combate: tropa.combate && combateDe(tropa.id, tropa.combate) }, escapar, tiroDe(tropa.id).recarga) : ''}`;
 }
 
 /** La calavera de los abatidos. */
