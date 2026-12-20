@@ -44,3 +44,16 @@ test('20 arqueros a 30 m de 30 hacheros: unas 14 bajas el primer minuto, y la mu
   // en un minuto, 12 de sus 24 flechas: le duran 24 × 5 = 120 s
   expect(a.tiros).toBeCloseTo(24 - 60 / 5, 5);
 });
+
+test('los que sueltan en el mismo momento no caen todos en el mismo sitio (Víctor, 0.271.53)', () => {
+  const { a, b } = escena(30);
+  let mas = 0;
+  for (let k = 0; k < 4 * 6; k++) {
+    paso(b);
+    const n = a.disparos!.length;
+    if (n < 2) continue;
+    mas = Math.max(mas, n);
+    expect(new Set(a.disparos!.map((d) => `${d.x.toFixed(2)},${d.y.toFixed(2)}`)).size).toBeGreaterThan(n / 2);
+  }
+  expect(mas).toBeGreaterThan(1);
+});

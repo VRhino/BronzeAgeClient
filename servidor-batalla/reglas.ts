@@ -602,7 +602,8 @@ const golpeDeTiro = (a: Bloque, b: Bloque, lado: LadoDelBloque) =>
 function disparar(batalla: Batalla, a: Bloque, b: Bloque, k: number): void {
   const hs = a.hombres, objetivo = b.hombres;
   if (!hs?.length || !objetivo?.length) return;
-  const tiro = tiroDe(a.tropa.id), alto = tiro.forma === 'alto', azar = azarDe(`${a.id}-tiro-${batalla.t}`), p = aciertoDeTiro(a, b), dano = golpeDeTiro(a, b, ladoTocado(b, a));
+  // el azar, el de este hombre (`turno`) en este momento: con el de toda la escuadra, los que sueltan en el mismo paso caían todos en el mismo sitio
+  const tiro = tiroDe(a.tropa.id), alto = tiro.forma === 'alto', azar = azarDe(`${a.id}-tiro-${batalla.t}-${a.turno ?? 0}`), p = aciertoDeTiro(a, b), dano = golpeDeTiro(a, b, ladoTocado(b, a));
   for (let q = 0; q < k; q++) {
     const i = (a.turno ?? 0) % hs.length, desde = hs[i]!, j = Math.floor(azar() * objetivo.length), h = objetivo[j]!;
     a.turno = i + 1;

@@ -40,6 +40,7 @@ describe('el tiro sobre hombres', () => {
     for (const cae of [false, true]) {
       const a = bloque('a', 'atacante', tirador('honderos'), -20, 0, 1), d = bloque('d', 'defensor', MILICIA, 20, Math.PI), b = campo(undefined, a, d);
       a.recarga = 0; // un disparo en el primer paso (el único hombre suelta sin retraso), y ninguno más hasta dentro de 5 s
+      a.tropa = { ...a.tropa, combate: { ...a.tropa.combate, alcance: 80 } }; // a 40 m, en la mitad de su alcance: acierta seguro
       paso(b);
       const v = b.vuelos![0]!;
       expect(b.vuelos).toHaveLength(1);

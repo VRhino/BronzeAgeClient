@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.53] — 2026-12-20 · Las flechas se reparten
+
+Novedades:
+- Las flechas y las piedras de una andanada ya no caen todas en el mismo sitio: cada una va a un soldado distinto, y las que fallan caen repartidas a su alrededor.
+
+Servidor de batallas: `disparar` (`reglas.ts`) toma el azar de cada hombre (`turno`) y no el de la escuadra entera, que desde las andanadas de 0.271.51 hacía que los que soltaban en el mismo paso fuesen al mismo hombre y al mismo punto. Prueba en `pruebas/batallaRitmoDeTiro.test.ts`.
+
 ## [0.271.52] — 2026-12-20 · Los arqueros tiran algo más rápido
 
 Novedades:
