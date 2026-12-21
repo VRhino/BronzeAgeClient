@@ -9,6 +9,7 @@ import { alturaDelCampo } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { estampar, SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
+import { REGLAS } from '../servidor-batalla/reglas';
 import { buscarCamino, enRecta, sueloEn } from '../servidor-batalla/camino';
 import { columnasPara, frente, paso, pisable, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { crearBatalla, datosDe } from '../servidor-batalla/batalla';
@@ -93,6 +94,11 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     expect(traz.cerca.length).toBeGreaterThan(20);
     const explanada = traz.afueras![1]!;
     expect(alturaDelCampo(c, explanada.x, explanada.y) - alturaDelCampo(c, X.x, X.y)).toBeCloseTo(2 * traz.planta!.metrosPorUl, 0);
+    // el círculo de toma del suministro de la explanada, entero arriba; y el de cada bandera, entero a su altura (Víctor, 2026-12-21: se tomaba desde abajo)
+    for (const [p, que] of [[explanada, 'explanada'], [traz.banderas.centro, 'X'], [traz.banderas.atacante, 'atacante'], [traz.banderas.defensor, 'defensor']] as const) {
+      const h = alturaDelCampo(c, p.x, p.y), radio = que === 'explanada' ? REGLAS.suministro.radio : REGLAS.bandera.radio;
+      for (let k = 0; k < 24; k++) expect(Math.abs(alturaDelCampo(c, p.x + radio * Math.cos(k * Math.PI / 12), p.y + radio * Math.sin(k * Math.PI / 12)) - h), `círculo de ${que}`).toBeLessThan(1);
+    }
     // el otro neutral, en la aldea, a la altura de la X y a menos de 140 m de ella (Víctor, 2026-12-21: junto al corral quedaba muy apartado)
     const neutral = traz.afueras![0]!;
     expect(Math.abs(alturaDelCampo(c, neutral.x, neutral.y) - alturaDelCampo(c, X.x, X.y))).toBeLessThan(1);

@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.94] — 2026-12-21 · El suministro de la explanada, entero arriba
+
+Novedades:
+- En las aldeas de mina y de cantera, la explanada se ensancha alrededor de su suministro: todo su círculo queda arriba, y ya no se puede tomar desde el pie del acantilado. Se sigue subiendo por las dos rampas de siempre.
+
+Cliente: `explanada_de_suministro` en `minas.py` (A, en 12,−6; B2, en −3,5,−11) y los `mina|cantera-<a|b>-N.json`, regenerados; la bocamina que caía dentro pasa a la pared más cercana. La prueba de la mina pide los círculos del suministro de la explanada y de las banderas enteros a su altura.
+
 ## [0.271.93] — 2026-12-21 · El otro suministro de la mina, el apartado
 
 Novedades:

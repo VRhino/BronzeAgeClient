@@ -56,6 +56,20 @@ def rampa(celdas, a, b):
     n = len(celdas)
     for k, q in enumerate(celdas): G[q] = 'r'; RH[q] = a + (b - a) * (k + 1) / (n + 1)
 CAMPS = {}; SUMS = []; MEDIDAS = []; NOTAS = {}
+def explanada_de_suministro(x, y):
+    """El suministro de la explanada, en (x, y) celdas: todo su círculo de toma (25 m y 5 de margen) arriba, en explanada (Víctor, 2026-12-21:
+    se tomaba desde abajo). Lo que cae dentro (campo, roca, una bocamina) pasa a explanada; cada bocamina que cae, a la pared más cercana de fuera."""
+    R = 25 / 13.65 + 0.35
+    dentro = lambda c, f: math.hypot(max(c - x, 0, x - c - 1), max(f - y, 0, y - f - 1)) < R
+    caen = 0
+    for c in range(math.floor(x - R) - 1, math.floor(x + R) + 2):
+        for f in range(math.floor(y - R) - 1, math.floor(y + R) + 2):
+            if dentro(c, f) and G.get((c, f), '.') in '.#M': caen += G.get((c, f)) == 'M'; G[(c, f)] = 'e'
+    for _ in range(caen):
+        pared = [q for q, g in G.items() if g == '#' and not dentro(*q) and any(G.get((q[0] + a, q[1] + b)) == 'e' for a, b in ((0, 1), (1, 0), (0, -1), (-1, 0)))]
+        G[min(pared, key=lambda q: (q[0] + .5 - x) ** 2 + (q[1] + .5 - y) ** 2)] = 'M'
+    SUMS.append((x, y))
+
 def campamento(lado, c, f, puerta):
     """El campamento de un bando: la bandera en (c, f), delante de la puerta; el recinto, 12 ul de lado, detrás, mirando por `puerta` (dc, df)."""
     CAMPS[lado] = ((c, f), puerta)
@@ -90,7 +104,7 @@ if NOMBRE == 'mina-a':
     linea([(0, -19), (0, -20)])
     campamento('defensor', 0, -20, (0, 1)); campamento('atacante', 21, 3, (-1, 0))
     # el neutral del corral, en la aldea, al oeste de la X (Víctor, 2026-12-21: junto al corral quedaba «muy apartado»)
-    SUMS += [(-4.5, 3.5), (10.5, -5.5)]
+    SUMS += [(-4.5, 3.5)]; explanada_de_suministro(12.0, -6.0)
     MEDIDAS += [((5, -9.5), (5, -8.5)), ((11.5, -1.5), (12.5, -1.5))]
 elif NOMBRE == 'mina-b':
     NOTAS['t'] = 'Mina B · la roca atravesada parte la aldea; la mina, fuera'
@@ -117,7 +131,7 @@ elif NOMBRE == 'mina-b':
     bloque(-17, 3, 2, 2, 'C')
     campamento('atacante', 20, 0, (-1, 0)); campamento('defensor', *((-9, 19) if NV == 3 else (-10, 16)), (0, -1))
     # el neutral del corral, en la aldea, al sur de la X, a igual camino de los dos campamentos (que en el 3 cambia el del defensor)
-    SUMS += [(1.5, 4.5) if NV < 3 else (4.5, 8.5), (-3.5, -9.5)]
+    SUMS += [(1.5, 4.5) if NV < 3 else (4.5, 8.5)]; explanada_de_suministro(-3.5, -11.0)
     MEDIDAS += [((-8.5, -8.5), (-7.5, -8.5)), ((-0.5, -8.5), (0.5, -8.5))]
 elif NOMBRE == 'cantera-c':
     NOTAS['t'] = 'Cantera C · el tajo, atajo entre los dos campamentos'
