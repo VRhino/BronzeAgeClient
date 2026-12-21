@@ -110,10 +110,10 @@ const CAMPO_GRANDE = new Set(['saqueoPueblo', 'intentoOcupacion', 'contraRebelde
 export function campoDelTicket(t: BattleTicket): Campo {
   const c = t.contextoEstrategico?.tipo;
   const r = recorteDelTicket(t) ?? recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, CAMPO_GRANDE.has(c?.case ?? ''));
-  const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined;
+  const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined, id = c?.value && 'puebloId' in c.value ? (c.value.puebloId ?? '') : '';
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
-  const d = pueblo ? distanciaDeArranque(pueblo) : null;
+  const d = pueblo ? distanciaDeArranque(pueblo, id) : null;
   const campo = generarCampo(r.recorte, r.procedencias, c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA);
-  if (d) aplanar(campo, pueblo!);
+  if (d) aplanar(campo, pueblo!, id);
   return campo;
 }

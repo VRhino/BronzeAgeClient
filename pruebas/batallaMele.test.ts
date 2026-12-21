@@ -24,8 +24,10 @@ const bloque = (id: string, lado: 'atacante' | 'defensor', tropaId: string, form
 test('unos mineros que van a por unos hoplitas metidos en la granja del centro no los golpean con la cerca en medio', () => {
   const t = trazadoDeAldea(trigo1, spawns as never)!, r: Rejilla = { lado: 2000, celda: 4, n: N, celdas: new Uint8Array(N * N) }, c = t.centro;
   estampar(t, r);
-  const h = bloque('h', 'atacante', 'hoplitas_ciudadanos', 'linea', c.x + 6, c.y + 6, { quieto: true } as never);
-  const m = bloque('m', 'defensor', 'mineros', 'reposo', c.x - 40, c.y - 15, { atacar: 'h' } as never);
+  // en el marco de la aldea, girada; los mineros, en la calle de su anillo, con la cerca de por medio
+  const g = t.planta!.giro, en = (x: number, y: number) => ({ x: c.x + x * Math.cos(g) - y * Math.sin(g), y: c.y + x * Math.sin(g) + y * Math.cos(g) });
+  const h = bloque('h', 'atacante', 'hoplitas_ciudadanos', 'linea', en(6, 6).x, en(6, 6).y, { quieto: true } as never);
+  const m = bloque('m', 'defensor', 'mineros', 'reposo', en(-20, -15).x, en(-20, -15).y, { atacar: 'h' } as never);
   const bt: Batalla = { bloques: [h, m], t: 0, jugable: 800, duracion: 900, huida: { atacante: { x: 1, y: 0 }, defensor: { x: -1, y: 0 } }, noSePisa: r };
   let golpes = 0;
   for (let i = 0; i < 200; i++) {

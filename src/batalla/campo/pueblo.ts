@@ -47,6 +47,8 @@ export interface Trazado {
   campamentos: Record<Lado, Campamento>;
   banderas: Record<Lado | 'centro', P>;
   suministros: Record<Lado, P>;
+  /** Los suministros de los complejos de los lados de la aldea: de nadie al empezar, a disputar. */
+  afueras?: P[];
   /** Con la planta del juego (`aldea.ts`): lo que dibuja el navegador con los modelos de la vista de la aldea. */
   planta?: PlantaEnBatalla;
 }
@@ -69,8 +71,8 @@ const sumar = (a: P, b: P, k = 1): P => ({ x: a.x + b.x * k, y: a.y + b.y * k })
 export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | null {
   const c = t.contextoEstrategico?.tipo;
   if ((c?.case !== 'saqueoPueblo' && c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') || !c.value.pueblo) return null;
-  // shortcut: solo la aldea de trigo de nivel 1 tiene ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
-  return trazadoDeAldea(c.value.pueblo, spawns) ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
+  // shortcut: solo las aldeas de trigo de nivel 1 a 3 tienen ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
+  return trazadoDeAldea(c.value.pueblo, spawns, c.value.puebloId ?? '') ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
 }
 
 /** Una semilla de un texto (FNV-1a). */
@@ -152,8 +154,8 @@ export function refinar(r: Rejilla, celda: number): Rejilla {
   return { lado: r.lado, celda, n, celdas };
 }
 
-/** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen), y la
- * cerca y las empalizadas, que tampoco (las celdas que cruzan). */
+/** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen, y la
+ * de su centro), y la cerca y las empalizadas, que tampoco (las celdas que cruzan). */
 export function estampar(t: Trazado, r: Rejilla): void {
   const celda = (p: P) => {
     const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);
@@ -169,6 +171,18 @@ export function estampar(t: Trazado, r: Rejilla): void {
         const cx = (k % r.n) * r.celda + r.celda / 2 - r.lado / 2 - c.x, cy = Math.floor(k / r.n) * r.celda + r.celda / 2 - r.lado / 2 - c.y;
         if (Math.abs(cx * cg + cy * sg) <= c.ancho / 2 + 0.5 && Math.abs(-cx * sg + cy * cg) <= c.fondo / 2 + 0.5) r.celdas[k] = SUELO.noSePisa;
       }
+    }
+    // y la de su centro: lo más pequeño que una celda (un árbol, un almiar) también se esquiva
+    const k0 = celda(c);
+    if (k0 >= 0) r.celdas[k0] = SUELO.noSePisa;
+  }
+  // en la de mina, lo alto de la roca tampoco: dentro de sus muros, nadie llega, y nadie se despliega ahí (la zona de despliegue la toca)
+  const pl = t.planta, re = pl?.relieve;
+  if (pl && re) {
+    const cos = Math.cos(pl.giro), sin = Math.sin(pl.giro), k = pl.metrosPorUl, [u0, v0, u1, v1] = re.caja, R = Math.hypot(Math.max(-u0, u1), Math.max(-v0, v1)) * k;
+    for (let y = pl.centro.y - R; y <= pl.centro.y + R; y += r.celda) for (let x = pl.centro.x - R; x <= pl.centro.x + R; x += r.celda) {
+      const dx = (x - pl.centro.x) / k, dy = (y - pl.centro.y) / k, kk = celda({ x, y });
+      if (kk >= 0 && re.clase(dx * cos + dy * sin, -dx * sin + dy * cos) === 3) r.celdas[kk] = SUELO.noSePisa;
     }
   }
   for (const s of [...t.cerca, ...t.campamentos.atacante.tramos, ...t.campamentos.defensor.tramos]) {

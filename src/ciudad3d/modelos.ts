@@ -24,7 +24,7 @@
 // Y su estado: en obra, un armazón de postes y vigas que crece con el avance; en mejora, su modelo con andamios; en cola (solo la propia),
 // estacas y cuerda; dañado, ruina de muros bajos, escombro y vigas quemadas.
 import { CIUDAD3D, COLOR } from './config';
-import { hash3, type EdificioEnVista } from './estado';
+import { hash3, type AdornosDeAldea, type CiudadEnVista, type EdificioEnVista } from './estado';
 import { mezclar, oscurecer, type Forma, type Piezas } from './piezas';
 
 /** El marco de una huella: `u` a lo largo de su lado largo y `v` a lo ancho, desde su centro. */
@@ -332,7 +332,7 @@ function tapia(m: Marco, u0: number, v0: number, u1: number, v1: number, color: 
 }
 
 /** Una valla de zarzo: postes y dos varas. */
-function valla(m: Marco, u0: number, v0: number, u1: number, v1: number, alto = 0.45): void {
+function valla(m: Pick<Marco, 'poste' | 'viga'>, u0: number, v0: number, u1: number, v1: number, alto = 0.45): void {
   const l = Math.hypot(u1 - u0, v1 - v0), n = Math.max(2, Math.round(l / 0.7) + 1);
   for (let i = 0; i < n; i++) m.poste(COLOR.madera, u0 + ((u1 - u0) * i) / (n - 1), v0 + ((v1 - v0) * i) / (n - 1), alto, 0.06);
   m.viga(COLOR.zarzo, u0, v0, u1, v1, alto * 0.45, 0.05, alto * 0.45);
@@ -359,10 +359,103 @@ function cercoAbierto(m: Marco, l: number, s: number, hueco: number, piedra: boo
   }
 }
 
+/** La cerca de un campo de `l` × `s`: entera; en la batalla (`e.aTrozos`), a trozos; la del campo de la bandera, abierta. */
+function cercaDeCampo(m: Marco, l: number, s: number, estilo: number): void {
+  const piedra = estilo > 2, color = estilo >= 4 ? COLOR.piedraClara : COLOR.piedra;
+  if (m.e.abierta) cercoAbierto(m, l, s, m.e.abierta, piedra, color);
+  else if (!m.e.aTrozos) cerco(m, 0, 0, l, s, piedra, color);
+  else for (const [u0, v0, u1, v1] of trozosDeCerca(l, s, (k) => m.azar(k))) piedra ? tapia(m, u0, v0, u1, v1, color, 0.42, 0.16) : valla(m, u0, v0, u1, v1);
+}
+/** Los tramos [u0, v0, u1, v1] de la cerca a trozos de un campo de `l` × `s` centrado en (0, 0), pocos y sueltos (`azar`, el de su
+ * edificio): en cada lado, 6 de cada 10 veces, uno de 1,2 a 2,4 ul. La batalla (`aldea.ts`) choca con los mismos. */
+export function trozosDeCerca(l: number, s: number, azar: (k: number) => number): [number, number, number, number][] {
+  const a = -l / 2, b = l / 2, c = -s / 2, d = s / 2;
+  const lados = [[a, c, b, c], [b, c, b, d], [b, d, a, d], [a, d, a, c]] as const;
+  const trozos: [number, number, number][] = [];
+  lados.forEach((_, i) => {
+    const len = i % 2 ? s : l;
+    if (azar(60 + i) < 0.6) { const t = 1.2 + 1.2 * azar(64 + i), t0 = (len - t) * azar(68 + i); trozos.push([i, t0, t0 + t]); }
+  });
+  return trozos.map(([i, t0, t1]) => {
+    const [u0, v0, u1, v1] = lados[i]!, len = Math.hypot(u1 - u0, v1 - v0);
+    return [u0 + ((u1 - u0) * t0) / len, v0 + ((v1 - v0) * t0) / len, u0 + ((u1 - u0) * t1) / len, v0 + ((v1 - v0) * t1) / len];
+  });
+}
+
 /** La casilla del campo de `l` × `s`: en la Era I, de techo plano y `h` de alto; después, el cuerpo de casa de su época. */
 function casita(m: Marco, estilo: number, u: number, v: number, l: number, s: number, h: number): void {
   if (m.era === 1) casaPlana(m, u, v, l, s, h, fabrica(m, estilo), { frente: 1 });
   else bloque(m, estilo, u, v, l, s, { frente: 1 });
+}
+
+/** Lo suelto de la aldea de cultivo nueva (`AdornosDeAldea`); lo de las parcelas, con el estilo de sus casas (el del almacén). */
+export function montarAdornos(p: Piezas, a: AdornosDeAldea, c: CiudadEnVista): void {
+  for (const [x0, y0, x1, y1] of a.vallas) valla(p, x0, y0, x1, y1);
+  a.atrezo.forEach(([que, u, v, g], i) => atrezo(p, que, u, v, g, i * 7919));
+  const casa = c.edificios.find((e) => e.tipo === 'almacen') ?? c.edificios[0];
+  a.cuerpos.forEach(([que, u, v, l, s, g], i) => {
+    const n = p.lista.length;
+    if (que === 'bocamina' || que === 'montones' || que === 'horno' || que === 'carro' || que === 'frente' || que === 'sillares') deMina(p, que, u, v, g, a.mina ?? 'minaCobre', i * 104729);
+    else cuerpoDeAldea(p, que, u, v, l, s, g, casa?.estilo ?? 1, i * 104729, casa?.epoca);
+    // en la aldea de mina, a la altura de su relieve (la explanada)
+    const dy = c.relieve?.altura(u, v) ?? 0;
+    if (dy) for (let k = n; k < p.lista.length; k++) p.lista[k]!.y += dy;
+  });
+}
+
+/** Lo de la mina de una aldea de mina, en (u, v), mirando hacia `giro`: la bocamina (`bocamina`, de una celda; la entrada, hacia `giro`), los
+ * montones de escoria y de mineral, el horno de fundir con su leña y un carro. */
+function deMina(p: Piezas, que: string, u: number, v: number, giro: number, tipo: string, semilla: number): void {
+  const m = new Marco(p, { x: u - 1.5, y: v - 1.5, ancho: 3, alto: 3, semilla, epoca: 1 } as unknown as EdificioEnVista), c = COLOR.mina[tipo] ?? COLOR.mina.minaCobre!;
+  // la bocamina abre hacia +v (o −v, a su azar): se gira para que abra hacia `giro`
+  const g = que === 'bocamina' ? giro + ((m.azar(1) < 0.5 ? -1 : 1) * Math.PI) / 2 : giro;
+  Object.assign(m, { g, c: Math.cos(g), s: Math.sin(g) });
+  if (que === 'bocamina') return bocamina(m, tipo, 2);
+  if (que === 'montones') {
+    m.forma('cono', c.escombrera, -0.6, -0.4, 1.3, 1.2, 0.6);
+    m.forma('cono', mezclar(c.escombrera, COLOR.roca, 0.5), 0.1, -0.9, 0.7, 0.6, 0.35);
+    m.forma('cono', c.mineral, 0.75, 0.45, 0.9, 0.85, 0.42);
+    return;
+  }
+  // la cantera: el frente de corte, tres bancos que bajan desde la pared (en −u) hacia la explanada, de piedra clara recién sacada, con
+  // cascotes al pie y la palanca; y los sillares apilados junto a la rastra con su bloque
+  const tono = (k: number) => mezclar(COLOR.rocaClara, COLOR.roca, 0.1 + 0.35 * m.azar(10 + k));
+  if (que === 'frente') {
+    ([[0.15, 1.3], [0.65, 0.8], [1.1, 0.35]] as const).forEach(([u, h], k) => m.caja(tono(k), u, m.entre(20 + k, -0.1, 0.1), 0.5, 2.8 - k * 0.3, h));
+    for (let k = 0; k < 4; k++) m.forma('copa', tono(30 + k), 1.4 + m.azar(40 + k) * 0.3, (m.azar(50 + k) - 0.5) * 2.4, 0.22, 0.18, 0.12);
+    return m.forma('cilindro', COLOR.madera, 0.95, 0.9, 0.06, 0.06, 1.0, 0.35, 0, -0.5);
+  }
+  if (que === 'sillares') {
+    for (let k = 0; k < 3; k++) m.caja(tono(k), -0.95 + k * 0.5, -0.3, 0.46, 0.7, 0.36, 0, m.entre(60 + k, -0.05, 0.05));
+    for (let k = 0; k < 2; k++) m.caja(tono(5 + k), -0.7 + k * 0.5, -0.3, 0.46, 0.7, 0.34, 0.36);
+    for (const a of [-1, 1]) m.viga(COLOR.madera, 0.4, 0.5 + a * 0.18, 1.1, 0.5 + a * 0.18, 0.02, 0.08, 0.08);
+    return m.caja(COLOR.rocaClara, 0.75, 0.5, 0.6, 0.36, 0.3, 0.1);
+  }
+  if (que === 'horno') {
+    horno(m, 0, 0, 0.6, COLOR.adobe);
+    m.forma('cilindro', COLOR.adobe, 0.3, -0.3, 0.3, 0.3, 1.1);
+    return lena(m, 0, 0.95, 0.9, 2, 0);
+  }
+  carroParado(m, 0, 0, 0, Math.floor(m.azar(5) * 4));
+}
+
+/** Un carro, un montón de leña o un almiar sueltos en (u, v), girados `giro`. */
+function atrezo(p: Piezas, que: string, u: number, v: number, giro: number, semilla: number): void {
+  const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca: 1 } as unknown as EdificioEnVista);
+  if (que === 'carro') carroParado(m, 0, 0, giro, Math.floor(m.azar(5) * 4));
+  else if (que === 'lena') lena(m, 0, 0, 1.2, 3, giro);
+  else almiar(m, 0, 0, 0.45);
+}
+
+/** Lo de una parcela, centrado en (u, v), de `l` a lo largo de `giro` y `s` de fondo. */
+function cuerpoDeAldea(p: Piezas, que: string, u: number, v: number, l: number, s: number, giro: number, estilo: number, semilla: number, epoca = 1): void {
+  const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca } as unknown as EdificioEnVista);
+  if (que === 'lena') return lena(m, 0, 0, l, 3, giro); // los troncos se tumban con su propio giro, sobre el marco sin girar
+  Object.assign(m, { g: giro, c: Math.cos(giro), s: Math.sin(giro) });
+  if (que === 'casa') bloque(m, estilo === 1 && l / s < 1.45 ? 2 : estilo, 0, 0, l, s, { frente: -1 });
+  else if (que === 'choza') choza(m, 0, 0, Math.min(l, s) / 2, { frente: -1 });
+  else if (que === 'cobertizo') cobertizo(m, 0, 0, l, s, estilo, 0.8);
+  else almiar(m, 0, 0, Math.min(l, s) / 2);
 }
 
 /** Un montón de leña: troncos tumbados en capas. */
@@ -1008,11 +1101,15 @@ function granja(m: Marco, estilo: number): void {
   const L = m.L - 0.3, S = m.S - 0.3, trigo = m.azar(1) < 0.5;
   const n = Math.max(3, Math.floor(S / 0.55));
   for (let i = 0; i < n; i++) m.losa(trigo ? COLOR.trigo : COLOR.cultivo, 0, -S / 2 + 0.3 + ((S - 0.6) * i) / (n - 1), L - 0.5, 0.26, 0.12);
-  if (m.e.abierta) cercoAbierto(m, L, S, m.e.abierta, estilo > 2, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
-  else if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
-  // la abierta es campo de batalla: sin choza ni almiar, que se cruzarían
-  if (m.e.abierta) return;
+  cercaDeCampo(m, L, S, estilo);
+  // la abierta es campo de batalla (la de la bandera neutral): su choza, en una esquina, entre la cerca y las aberturas, y sin almiar
+  // (Víctor, 2026-12-21)
+  if (m.e.abierta) {
+    const r = Math.min(0.55, (L - m.e.abierta) / 4 - 0.1), u = L / 2 - 0.15 - r, v = -S / 2 + 0.15 + r;
+    if (estilo <= 2) choza(m, u, v, r, { frente: 1 });
+    else casita(m, estilo, u, v, 2 * r, 2 * r, 0.9);
+    return;
+  }
   const ch = Math.min(0.8, S * 0.15);
   if (estilo <= 2) choza(m, L / 2 - ch - 0.3, -S / 2 + ch + 0.3, ch, { frente: 1 });
   else casita(m, estilo, L / 2 - 0.9, -S / 2 + 0.7, 1.2, 0.9, 0.9);
@@ -1410,8 +1507,7 @@ function vina(m: Marco, estilo: number): void {
       if (m.azar(800 + i * 50 + k) < 0.3) m.forma('copa', COLOR.uva, u, v + 0.14, 0.1, 0.1, 0.14, 0.3);
     }
   }
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
   // los cestos de la vendimia
   for (let i = 0; i < 3; i++) {
     m.forma('cilindro', COLOR.zarzo, -L / 2 + 0.45 + i * 0.3, S / 2 - 0.35, 0.24, 0.24, 0.2);
@@ -1433,8 +1529,7 @@ function olivar(m: Marco, estilo: number): void {
     m.forma('copa', COLOR.olivo, u, v, 1.15 * g, 1.05 * g, 0.75 * g, 0.4 * g);
     if (k < 0.25) m.forma('copa', COLOR.aceituna, u + 0.2, v + 0.15, 0.3, 0.3, 0.22, 0.55 * g);
   }
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
   // la escalera de varear apoyada y los cestos
   const eu = -L / 2 + 0.55, ev = S / 2 - 0.4;
   for (const k of [-0.12, 0.12]) m.forma('cilindro', COLOR.madera, eu + k, ev, 0.04, 0.04, 1.1, 0, 0, 0.35);
@@ -1450,6 +1545,18 @@ function olivar(m: Marco, estilo: number): void {
  * El cebadal: la tierra labrada en surcos con la cebada en pie, densa y baja, de verde que amarillea a espiga; al fondo de +v, junto al hueco
  * de la cerca, la parte segada con las gavillas atadas y una hacina; la cerca, la choza del campo (la casa en los altos) y la hoz en su poste.
  */
+/** El pasto de la aldea ganadera nueva (`batalla/campo/aldea.ts`): hierba, su cerca y un rebaño de ovejas paciendo, en grupos. */
+function pasto(m: Marco, estilo: number): void {
+  const L = m.L - 0.3, S = m.S - 0.3;
+  m.losa(COLOR.cultivo, 0, 0, L - 0.2, S - 0.2, 0.03);
+  cercaDeCampo(m, L, S, estilo);
+  const grupos = Math.max(2, Math.round((L * S) / 40));
+  for (let g = 0; g < grupos; g++) {
+    const gu = (m.azar(300 + g) - 0.5) * (L - 3), gv = (m.azar(320 + g) - 0.5) * (S - 3);
+    for (let i = 0; i < 6; i++) oveja(m, gu + (m.azar(340 + g * 10 + i) - 0.5) * 2, gv + (m.azar(360 + g * 10 + i) - 0.5) * 2, m.azar(380 + g * 10 + i) * Math.PI * 2, 1.7);
+  }
+}
+
 function cebadal(m: Marco, estilo: number): void {
   const L = m.L - 0.3, S = m.S - 0.3;
   m.losa(COLOR.tierra, 0, 0, L - 0.2, S - 0.2, 0.03);
@@ -1475,8 +1582,7 @@ function cebadal(m: Marco, estilo: number): void {
     m.forma('cono', COLOR.cebada, gu, gv, 0.3, 0.3, 0.16, 0.45);
   }
   m.forma('cono', COLOR.cebada, largo / 2 - 0.55, vs, 0.8, 0.8, 0.7, 0.03);
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
   const ch = Math.min(0.7, S * 0.13);
   if (estilo <= 2) choza(m, L / 2 - ch - 0.3, -S / 2 + ch + 0.3, ch, { frente: 1 });
   else casita(m, estilo, L / 2 - 0.9, -S / 2 + 0.7, 1.2, 0.9, 0.9);
@@ -1519,8 +1625,7 @@ function sesamal(m: Marco, estilo: number): void {
     m.forma('cilindro', COLOR.zarzo, ue - 0.25 + i * 0.3, vs + secadero / 2 - 0.05, 0.24, 0.24, 0.2);
     m.forma('copa', COLOR.sesamo, ue - 0.25 + i * 0.3, vs + secadero / 2 - 0.05, 0.2, 0.2, 0.08, 0.17);
   }
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
 }
 
 /** Un puesto de mercado: mesa, cuatro postes y su toldo. */
@@ -1903,7 +2008,7 @@ function parque(m: Marco, estilo: number): void {
 }
 
 /** Un árbol: olivo, ciprés o roble (más olivos y cipreses en los niveles altos). */
-function arbol(m: { forma: (f: Forma, color: number, u: number, v: number, l: number, s: number, h: number, y?: number) => void }, u: number, v: number, k: number, estilo: number): void {
+export function arbol(m: { forma: (f: Forma, color: number, u: number, v: number, l: number, s: number, h: number, y?: number) => void }, u: number, v: number, k: number, estilo: number): void {
   const t = estilo >= 3 ? k : k * 0.6 + 0.4;
   if (t < 0.4) {
     // olivo: tronco bajo y copa ancha y aplastada
@@ -2261,6 +2366,7 @@ function terminado(m: Marco, tipo: string, estilo: number): void {
         case 'oliva': return olivar(m, estilo);
         case 'cebada': return cebadal(m, estilo);
         case 'sesamo': return sesamal(m, estilo);
+        case 'ganado': return pasto(m, estilo);
         default: return granja(m, estilo);
       }
     case 'lenera': return lenera(m, estilo);

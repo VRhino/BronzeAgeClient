@@ -3,6 +3,162 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.94] — 2026-12-21 · El suministro de la explanada, entero arriba
+
+Novedades:
+- En las aldeas de mina y de cantera, la explanada se ensancha alrededor de su suministro: todo su círculo queda arriba, y ya no se puede tomar desde el pie del acantilado. Se sigue subiendo por las dos rampas de siempre.
+
+Cliente: `explanada_de_suministro` en `minas.py` (A, en 12,−6; B2, en −3,5,−11) y los `mina|cantera-<a|b>-N.json`, regenerados; la bocamina que caía dentro pasa a la pared más cercana. La prueba de la mina pide los círculos del suministro de la explanada y de las banderas enteros a su altura.
+
+## [0.271.93] — 2026-12-21 · El otro suministro de la mina, el apartado
+
+Novedades:
+- En las aldeas de mina y de cantera, el suministro de la explanada vuelve arriba, junto a las bocaminas y los frentes de corte.
+- El que estaba junto al corral, lejos de todo, pasa a la aldea, cerca de la plaza y a la misma distancia para los dos bandos.
+
+Cliente: deshace la 0.271.91; `SUMS` de `minas.py` mueve el del corral (A, celda −5,3; B2, 1,4, o 4,8 en el 3) y los `mina|cantera-<a|b>-N.json`, regenerados. La prueba de la mina pide ese neutral a la altura de la X y a menos de 140 m.
+
+## [0.271.92] — 2026-12-21 · Una sola tabla de minas
+
+Novedades:
+- Nada que se vea: arreglo interno.
+
+Cliente: `MINAS` (`campo/mina.ts`) sale de `RECURSO_DE_EXTRACTOR` (`motor/proyeccion.ts`), sin copia propia.
+
+## [0.271.91] — 2026-12-21 · El suministro de la mina, en la aldea
+
+Novedades:
+- En las aldeas de mina y de cantera, el suministro neutral que estaba arriba, en la explanada, baja a la aldea, entre la plaza y el pie de las rampas: más cerca de la lucha, y a la misma distancia para los dos bandos.
+
+Cliente: `SUMS` de `minas.py` (A, celda 5,−3; B2, 0,−5, o −2,−4 en el 3) y los `mina|cantera-<a|b>-N.json` regenerados; la prueba de la mina comprueba que el neutral queda a la altura de la X y a menos de 100 m.
+
+## [0.271.90] — 2026-12-21 · Las canteras al pie de la roca
+
+Novedades:
+- Las aldeas de cantera de nivel 1 a 3 tienen los mismos dos mapas que las de mina, en la batalla y al visitarlas: la explanada alta con sus rampas, pero en lugar de bocaminas, frentes de corte a bancos contra la pared, y en lugar de escoria, sillares apilados y la rastra con su bloque.
+- Sin horno de fundir: la cantera no lo necesita.
+
+Cliente: `MINAS.piedra = 'cantera'` y `cantera-<a|b>-N.json` (`minas.py mina-<a|b> <carpeta> N cantera --escena`, que ahora nombra el fichero por el tipo); `frente` y `sillares` en `deMina` (`modelos.ts`), con su choque en `trazadoDeAldea`; el color de su explanada en `COLOR.mina.cantera`. Las pruebas que querían un pueblo sin mapa propio usan ahora un aserradero (`madera`). En la mesa, F9 → recurso «piedra».
+
+## [0.271.89] — 2026-12-21 · Los campamentos de la mina, detrás de su tropa
+
+Novedades:
+- En las aldeas de mina, cada campamento queda justo detrás de donde forma su tropa al empezar, y esa primera fila sale entera en llano, sin roca ni empalizada debajo.
+
+Cliente: el trazado de mina (A o B2) sale de la id del pueblo (`trazadoDeMina`, que pasan `campoDelTicket`, `trazadoDelTicket` y `aldeaDeVisita`), sin usar `cultivo`; la mesa lo fuerza con una id de pueblo que lo saca (`idConTrazado`, `&mina=` y F9). Cada campamento va de la otra placa hacia fuera de la suya (`fuera` en `trazadoDeAldea`; en las de cultivo, igual que antes). La prueba de la mina comprueba la fila del servidor.
+
+## [0.271.88] — 2026-12-21 · La mina partida por la roca
+
+Novedades:
+- Las aldeas de mina tienen un segundo mapa: una roca larga parte la aldea en dos pasillos que se juntan junto al centro, y la mina queda fuera, en una explanada al pie de la cresta, con dos rampas de cara al campo.
+- Cada mina tiene uno de los dos mapas, y es el mismo en la batalla y al visitarla.
+- Ya no se puede desplegar encima de la roca.
+
+Cliente: `conTrazado` (`campo/mina.ts`) elige A o B2 por la id del pueblo (desde la 0.271.89, `trazadoDeMina`, sin `cultivo`); `mina-b-N.json` de `minas.py mina-b`. En `minas.py`, las rampas de la B2 salen de frente al campo y la punta de la roca atravesada sale de la zona de despliegue del atacante. `estampar` marca lo alto de la roca como no pisable. En la mesa, `&mina=a|b` o «mina» en F9.
+
+## [0.271.87] — 2026-12-21 · La bandera del campamento, fuera de la roca
+
+Novedades:
+- La bandera de cada campamento queda en llano, junto al camino de su puerta, sin que su círculo se meta en la roca.
+
+Cliente: la bandera de cada campamento busca, delante de la puerta, un lado con su círculo entero fuera del relieve (`libre` en `trazadoDeAldea`); si no cabe a ninguno, sobre el camino. En todos los niveles y trazados de mina; en las demás aldeas, igual que antes. La prueba de la mina comprueba que el círculo es llano.
+
+## [0.271.86] — 2026-12-21 · Las rampas de la mina, lisas
+
+Novedades:
+- Las rampas que suben a la explanada de la mina son ahora una cuesta lisa de tierra, sin picos ni huecos en los lados.
+- Las paredes de roca y su pie se ven de roca: ya no sale hierba en lo empinado.
+- La rampa de la derecha ya no va pegada a la pared de la cresta: sale de frente hacia el campo y baja a la calle de la aldea.
+
+Cliente: en la batalla el relieve de la mina deja de ser una malla aparte; se pinta en el propio campo (`pintarRelieve` en `vistaCampo.ts`, con `coloresDeRelieve`). La rampa sube de corrido entre sus vecinas sin muro, pesadas por cercanía (`relieveDe`), y la malla de la visita va a 1,1 m. En el plano (`minas.py`), la rampa del este pasa a (12, -1..-2), de cara al campo; las distancias siguen en 328 m.
+
+## [0.271.85] — 2026-12-21 · Aldeas de mina al pie de la roca
+
+Novedades:
+- Las aldeas de mina de nivel 1 a 3 tienen mapa nuevo, en la batalla y al visitarlas: la aldea al pie de una cresta de roca, con la mina en una explanada alta a la que se sube por dos rampas.
+- En la explanada, las bocaminas con sus carros, los montones de escoria y mineral y un suministro sin dueño; desde el nivel 2, el horno de fundir en la aldea.
+- Los dos bandos llegan desde lados distintos, con la roca entre ellos, y recorren lo mismo hasta el centro.
+
+Cliente: `src/batalla/campo/mina.ts` (el mapa `mina-a-N.json` de `pruebas/planos-aldea/minas.py`, el relieve con sus muros y dónde va en el campo), que usan `plantaDe`, `aplanar` y `trazadoDeAldea`; la malla del relieve en `src/ciudad3d/relieve.ts`, en la batalla y en la visita; lo de la mina en `montarAdornos`.
+
+## [0.271.84] — 2026-12-21 · Aldeas ganaderas para pelear en sus calles
+
+Novedades:
+- Las aldeas ganaderas de nivel 1 a 3 tienen mapa nuevo, en la batalla y al visitarlas: calles anchas que salen en molinete del centro, corrales redondos con su choza y su ganado, y pastos con rebaños de ovejas en lugar de campos de trigo.
+- Fuera, como en las de cultivo: los campamentos en diagonal, los almacenes, granero, corral y leñera a los lados con sus suministros sin dueño.
+
+Cliente: `MAPAS_GANADERA` y `ganadera-N-parcelas.json` en `src/batalla/campo/aldea.ts` (la ganadera ya pasa por `plantaDe`); el pasto en `modelos.ts`; `plano.py` acepta `ganado`.
+
+## [0.271.83] — 2026-12-21 · La aldea que visitas es la de la batalla
+
+Novedades:
+- Al visitar una aldea de cultivo de nivel 1 a 3, ves la misma aldea en la que se pelea: sus calles anchas, las casas con sus patios, chozas, almiares y leña, los campos grandes con la cerca a trozos y, a los lados, sus almacenes, granero, corral y leñera.
+- Todas las aldeas de cultivo del mismo nivel tienen por ahora la misma forma.
+
+Cliente: `aldeaDeVisita` (`src/batalla/campo/aldea.ts`) saca la planta de la batalla sin girar y sin campamentos, banderas, bosquecillos ni barricadas, en lugar de la del motor (`main.ts`, y el banco ciudad3d). `ciudadDeAldea` arma la ciudad de las dos vistas, y `montarAdornos` (`modelos.ts`) pinta en las dos lo que no es edificio (`CiudadEnVista.adornos`). Pendiente para el motor en `docs/Aldea_En_Batalla.md`.
+
+## [0.271.82] — 2026-12-21 · Aldeas para pelear en sus calles
+
+Novedades:
+- Las batallas en aldeas de cultivo (trigo, cebada, vid, olivo y sésamo) tienen un mapa nuevo. La aldea está girada y se llega a la bandera del centro en diagonal, solo por las esquinas de las calles que la rodean.
+- Todas las calles tienen el ancho de una escuadra en línea, para poder pelear en ellas. Entre algunas casas quedan pasos estrechos que sirven de atajo.
+- En los niveles 2 y 3, cada casa tiene su parcela con patio, cobertizo, choza, almiares o leña. Las tropas chocan con lo que se ve y cruzan los patios.
+- Los campos de cultivo son el doble de grandes y su cerca va a trozos, con huecos para pasar.
+- A cada lado de la aldea hay un complejo con un suministro que no es de nadie al empezar: hay que ir a tomarlo. Hay también bosquecillos en los flancos y caminos de carro hasta los campamentos.
+- La bandera de cada campamento está delante de su puerta, a un lado del camino.
+- Las tropas rodean de antemano los árboles y los montones pequeños, en vez de toparse con ellos.
+
+Cliente y servidor de batallas: `trazadoDeAldea` (`src/batalla/campo/aldea.ts`) usa la planta de trigo para toda aldea de cultivo de nivel 1 a 3 (`CULTIVOS`), con los campos del doble de área (`agrandarCampos`), la aldea girada 40° y los complejos, bosquecillos y caminos de fuera. Los niveles 2 y 3 salen de `MAPAS` y de `aldea-N-parcelas.json` (`cuerpoDeAldea`, en `modelos.ts`). La cerca a trozos de los campos (`trozosDeCerca`, `EdificioEnVista.aTrozos`) solo la pinta la batalla. `estampar` (`pueblo.ts`) marca también la celda del centro de cada sólido. Los suministros de los complejos (`Trazado.afueras`) empiezan sin dueño (`batalla.ts`). Decisiones en `docs/Aldea_En_Batalla.md`, con la herramienta de planos (`pruebas/planos-aldea/`).
+
+## [0.271.81] — 2026-12-21 · La choza del centro, y sin árboles en la aldea
+
+Novedades:
+- En las batallas de aldea, la granja del centro, la de la bandera neutral, vuelve a tener su choza en una esquina. No tapa las entradas y las tropas chocan con ella.
+- Ya no salen árboles ni matorrales dentro de la aldea ni dentro de los campamentos.
+
+Cliente y servidor de batallas: en `granja` (`src/ciudad3d/modelos.ts`), la abierta lleva su choza (o su casita, desde el estilo 3) en la esquina, entre la cerca y las aberturas. Solo la pinta la batalla, la única que abre una granja. `trazadoDeAldea` saca también su choque de la maqueta. `enElPueblo` (`src/batalla/vistaCampo.ts`) quita los árboles y la decoración del círculo de la planta y de los campamentos.
+
+## [0.271.80] — 2026-12-21 · Sin esperar al que se topa con una casa
+
+Novedades:
+- Cuando un lado de tu escuadra se topa con una casa al avanzar, los hombres de ese lado ya no la rodean uno a uno mientras el resto los espera. Se ponen al momento detrás de la escuadra, en el camino que lleva, y vuelven a su sitio en cuanto pasan la casa. La escuadra no cambia de forma y sigue a su paso.
+
+Servidor de batallas: `aCubierto` de `reglas.ts`, desde `moverSusHombres`. Si el rectángulo de la escuadra toca algo sólido, el hombre cuyo sitio cae en un sólido va a un hueco libre del rastro del ancla, a 1,5, 3, 4,5 o 6 m de la última fila, por turnos. Así su rezago no frena al ancla (`freno`). Sin hueco libre, a su sitio, como antes. En campo abierto solo cuesta una consulta `libre` por escuadra y paso.
+
+## [0.271.79] — 2026-12-21 · Se choca con lo que se ve
+
+Novedades:
+- En las batallas de aldea, las tropas solo chocan con las casas y el almacén que se ven, con su forma: la choza redonda, la casa larga o la casa con patio. El suelo de alrededor ya no para a nadie.
+- Al empezar, tus escuadras solo se pueden colocar fuera de tu campamento: la zona de despliegue acaba antes de su empalizada.
+
+Cliente y servidor de batallas: `trazadoDeAldea` (`src/batalla/campo/aldea.ts`) saca las casas de las piezas de su maqueta (`montarEdificio`) que se levantan del suelo, de 0,6 ul de alto o más y de 1 ul² de planta o más: las cajas, como cajas; las redondas, un polígono de 16 tramos. Antes era el solar entero menos 0,4 ul. La zona de despliegue de un pueblo (`despliegues` de `Batalla`, en `batalla.ts`; la usa `zonaDeDespliegue`) acaba por detrás donde empieza el campamento.
+
+## [0.271.78] — 2026-12-21 · Un campamento más limpio
+
+Novedades:
+- Fuera de la empalizada del campamento ya no quedan tiras de tierra sueltas ni el puente de tablas delante de la entrada: solo las estacas sobre la hierba, las dos torres y el dintel de la puerta.
+- Las torres de la puerta quedan detrás de la empalizada, sin postes que asomen por delante de las estacas.
+- Los troncos de la empalizada van pegados unos a otros: ya no se ve a través de ellos, parece un muro.
+
+Cliente: con `pasoAbierto` (`src/ciudad3d/murallas.ts`), la empalizada no monta foso ni puente, las torres de la puerta van 0,8 ul por detrás de la línea de las estacas y las estacas, a 0,15 ul en vez de 0,22 (miden 0,17 de grueso). La vista de la aldea no cambia.
+
+## [0.271.77] — 2026-12-21 · Campamentos bien cerrados y con la entrada despejada
+
+Novedades:
+- En las batallas de aldea, la empalizada de cada campamento cierra bien: cada lado es una sola hilera de estacas y las esquinas encajan. Antes, una parte salía metida hacia dentro.
+- La entrada del campamento es el doble de ancha y ya no tiene hojas de puerta: se ve tan ancha como el hueco por el que pasan las tropas.
+- Las tropas ya no se hunden junto a la empalizada ni en la entrada: el campamento no tiene el terraplén de tierra y las estacas están en el suelo.
+- Las estacas están justo donde chocan las tropas: ya no parece que las atraviesen.
+
+Cliente: los campamentos de `pintarAldea` (`src/batalla/vistaCampo.ts`) se montan centrados en sí mismos, porque `montarMurallas` saca el lado de fuera del centro (0, 0) y el campamento está lejos de él. Nuevo `pasoAbierto` de `montarMurallas` (`src/ciudad3d/murallas.ts`), solo para la batalla: el paso ocupa toda la celda de puerta, como el hueco del servidor, sin hojas; sin talud (medía 1,9 m a la escala de la batalla y llenaba también el paso), y las estacas en el suelo y sobre la línea de los tramos del servidor, no 1,4 m hacia fuera. La vista de la aldea no cambia.
+
+## [0.271.76] — 2026-12-21 · Las aldeas de trigo, como son
+
+Novedades:
+- Las batallas en una aldea de trigo de nivel 2 o 3 se libran en la aldea de verdad, la misma que ves al entrar en ella: sus casas, su almacén, el corral del buey y sus 4 o 6 granjas con su cerca, que corta el paso. Hasta ahora solo la de nivel 1 salía así.
+
+Cliente y servidor de batallas: `plantaDe` de `src/batalla/campo/aldea.ts` elige la planta de `aldea-2.json` y `aldea-3.json` por nivel, y la escena lleva el nivel del pueblo en `nivelMadre`. Pruebas en `pruebas/batallaAldea.test.ts`.
+
 ## [0.271.75] — 2026-12-21 · El enemigo también forma
 
 Novedades:

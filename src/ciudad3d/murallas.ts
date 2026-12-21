@@ -236,24 +236,29 @@ function ejesDeTorre(tr: Tramo): { g: number; n: V } {
 /** El sitio de la torre de una celda que flanquea la puerta: en su centro, algo hacia fuera. */
 const sitioDeTorre = (tr: Tramo, fuera: number): V => { const { n } = ejesDeTorre(tr); return { x: tr.c.x + n.x * fuera, y: tr.c.y + n.y * fuera }; };
 
-function empalizada(p: Piezas, tr: Tramo, paso: Tramo[] | null, flancos: readonly (Tramo | undefined)[] = [], flanco = false): void {
-  const { c } = tr, puerta = c.clase === 'puerta';
+/** `abierto`: el ancho del paso (ul) sin hojas, todo el de la celda de puerta, y sin talud, foso ni puente, con las estacas juntas (que se tocan, 0,17 de grueso), en el suelo y en la línea del muro
+ * (los campamentos de la batalla, donde los hombres pisan el campo y chocan en esa línea); 0, la de siempre. */
+function empalizada(p: Piezas, tr: Tramo, paso: Tramo[] | null, flancos: readonly (Tramo | undefined)[] = [], flanco = false, abierto = 0): void {
+  // las estacas, `fuera` de la línea del muro; el centro de las torres de la puerta (lado 1,5), a horcajadas o, en la batalla, detrás de ellas
+  const { c } = tr, puerta = c.clase === 'puerta', fuera = abierto ? 0 : 0.3, torre = abierto ? -0.8 : 0.1;
   // el talud y el foso
-  p.caja(COLOR.talud, c.x, c.y, 1.5, 1.5, 0.42, giroDe(tr.t));
-  for (const h of tr.hacia) {
-    aLoLargo(p, COLOR.talud, tr, h, 1.5, 0.42);
-    aLoLargo(p, COLOR.foso, tr, h, 0.55, 0.03, 0, 1.15, 0.3);
+  if (!abierto) {
+    p.caja(COLOR.talud, c.x, c.y, 1.5, 1.5, 0.42, giroDe(tr.t));
+    for (const h of tr.hacia) {
+      aLoLargo(p, COLOR.talud, tr, h, 1.5, 0.42);
+      aLoLargo(p, COLOR.foso, tr, h, 0.55, 0.03, 0, 1.15, 0.3);
+    }
   }
   // las estacas, sobre el talud, un poco hacia fuera; en la puerta, el paso queda libre
   const est = (q: V, k: number): void => {
-    if (puerta && Math.hypot(q.x - c.x, q.y - c.y) < 0.75) return;
-    p.poste(mezclar(COLOR.madera, COLOR.maderaOscura, hash3(Math.round(q.x * 10), Math.round(q.y * 10), 5)), q.x, q.y, 1.55 + 0.35 * hash3(Math.round(q.x * 10), Math.round(q.y * 10), k), 0.17, 0.38);
+    if (puerta && Math.hypot(q.x - c.x, q.y - c.y) < (abierto ? abierto / 2 + 0.01 : 0.75)) return;
+    p.poste(mezclar(COLOR.madera, COLOR.maderaOscura, hash3(Math.round(q.x * 10), Math.round(q.y * 10), 5)), q.x, q.y, 1.55 + 0.35 * hash3(Math.round(q.x * 10), Math.round(q.y * 10), k), 0.17, abierto ? 0 : 0.38);
   };
-  if (!puerta) est({ x: c.x + tr.n.x * 0.3, y: c.y + tr.n.y * 0.3 }, 1);
-  tr.hacia.forEach((h, j) => { if (!tr.aPuerta[j]) puntos(tr, h, 0.22, 0.3).forEach((q, k) => est(q, k + 2)); });
+  if (!puerta) est({ x: c.x + tr.n.x * fuera, y: c.y + tr.n.y * fuera }, 1);
+  tr.hacia.forEach((h, j) => { if (!tr.aPuerta[j]) puntos(tr, h, abierto ? 0.15 : 0.22, fuera).forEach((q, k) => est(q, k + 2)); });
   // la torre de la puerta, más alta y más ancha que las de vigía (si la celda ya era de torre, la de la puerta va en su lugar)
   if (flanco) {
-    const q = sitioDeTorre(tr, 0.1), { g, n } = ejesDeTorre(tr);
+    const q = sitioDeTorre(tr, torre), { g, n } = ejesDeTorre(tr);
     torreDeMadera(p, q.x, q.y, 1.5, ALTO_TORRE_PUERTA, g);
     // el pendón, colgado de la plataforma por fuera
     pendon(p, { x: q.x + n.x * 0.8, y: q.y + n.y * 0.8 }, g, 0.62, ALTO_TORRE_PUERTA * 0.78 - 1.25, ALTO_TORRE_PUERTA * 0.78 - 0.05, n);
@@ -263,14 +268,14 @@ function empalizada(p: Piezas, tr: Tramo, paso: Tramo[] | null, flancos: readonl
     // una sola puerta para todo el paso (dos celdas de puerta seguidas son una puerta ancha): un poste a cada lado, las hojas, el dintel
     // de lado a lado y su tejadillo
     const a = paso[0]!.c, b = paso[paso.length - 1]!.c, l = Math.hypot(b.x - a.x, b.y - a.y);
-    const t = l > 0.01 ? { x: (b.x - a.x) / l, y: (b.y - a.y) / l } : tr.t, n = tr.n, g = giroDe(t), ancho = l + 1.6;
-    const mx = (a.x + b.x) / 2 + n.x * 0.3, mz = (a.y + b.y) / 2 + n.y * 0.3;
+    const t = l > 0.01 ? { x: (b.x - a.x) / l, y: (b.y - a.y) / l } : tr.t, n = tr.n, g = giroDe(t), ancho = l + (abierto || 1.6);
+    const mx = (a.x + b.x) / 2 + n.x * fuera, mz = (a.y + b.y) / 2 + n.y * fuera;
     const largo = ancho / 2 - 0.12;
     for (const s of [-1, 1]) {
       const x = mx + (t.x * s * ancho) / 2, z = mz + (t.y * s * ancho) / 2;
-      p.poste(COLOR.maderaOscura, x, z, 2.6, 0.26, 0.3);
+      p.poste(COLOR.maderaOscura, x, z, 2.6, 0.26, abierto ? 0 : 0.3);
       // las hojas, colgadas de su poste y entreabiertas hacia dentro, con sus travesaños; y una antorcha en cada poste
-      hoja(p, { x: x - t.x * s * 0.12, y: z - t.y * s * 0.12 }, t, n, s, largo, 1.6, 0.42, COLOR.madera, COLOR.maderaOscura, 2);
+      if (!abierto) hoja(p, { x: x - t.x * s * 0.12, y: z - t.y * s * 0.12 }, t, n, s, largo, 1.6, 0.42, COLOR.madera, COLOR.maderaOscura, 2);
       antorcha(p, { x, y: z }, n, 1.75);
     }
     p.caja(COLOR.maderaOscura, mx, mz, ancho + 0.1, 0.3, 0.22, g, 2.6);
@@ -281,12 +286,14 @@ function empalizada(p: Piezas, tr: Tramo, paso: Tramo[] | null, flancos: readonl
     for (const s of [-1, 1]) p.caja(COLOR.cuerno, bx + t.x * s * 0.3, bz + t.y * s * 0.3, 0.07, 0.07, 0.24, g, 2.62);
     // el puente de tablas sobre el foso, delante del paso
     const fx = (a.x + b.x) / 2 + n.x * 1.15, fz = (a.y + b.y) / 2 + n.y * 1.15;
-    p.caja(COLOR.madera, fx, fz, Math.max(1.3, l + 1.2), 0.95, 0.07, g, 0.02);
-    for (const s of [-1, 1]) p.caja(COLOR.maderaOscura, fx + (t.x * s * Math.max(1.3, l + 1.2)) / 2, fz + (t.y * s * Math.max(1.3, l + 1.2)) / 2, 0.1, 1.0, 0.14, g, 0.02);
+    if (!abierto) {
+      p.caja(COLOR.madera, fx, fz, Math.max(1.3, l + 1.2), 0.95, 0.07, g, 0.02);
+      for (const s of [-1, 1]) p.caja(COLOR.maderaOscura, fx + (t.x * s * Math.max(1.3, l + 1.2)) / 2, fz + (t.y * s * Math.max(1.3, l + 1.2)) / 2, 0.1, 1.0, 0.14, g, 0.02);
+    }
     const [fa, fb] = flancos;
     if (fa?.c.enPie && fb?.c.enPie) {
       // la pasarela de torre a torre, a la altura de sus plataformas, con su baranda por fuera
-      const qa = sitioDeTorre(fa, 0.1), qb = sitioDeTorre(fb, 0.1), y = ALTO_TORRE_PUERTA * 0.78;
+      const qa = sitioDeTorre(fa, torre), qb = sitioDeTorre(fb, torre), y = ALTO_TORRE_PUERTA * 0.78;
       p.viga(COLOR.madera, qa.x, qa.y, qb.x, qb.y, y, 0.9, 0.12);
       p.viga(COLOR.madera, qa.x + n.x * 0.42, qa.y + n.y * 0.42, qb.x + n.x * 0.42, qb.y + n.y * 0.42, y + 0.5, 0.06);
       const l2 = Math.hypot(qb.x - qa.x, qb.y - qa.y), np = Math.max(2, Math.round(l2 / 0.7));
@@ -593,9 +600,10 @@ const ALTO_NIVEL = [0, 2.0, 2.5, 3.5];
 
 /**
  * Monta todos los recintos de la plaza en `p`. Con el `sigilo` de la Facción dueña, los pendones de las puertas van del color de su campo y se
- * devuelven los blasones que la vista pone encima (`Blason`); sin él, los pendones rojos de siempre y ningún blasón.
+ * devuelven los blasones que la vista pone encima (`Blason`); sin él, los pendones rojos de siempre y ningún blasón. `pasoAbierto`: las puertas de
+ * empalizada sin hojas y con el paso de toda la celda (los campamentos de la batalla).
  */
-export function montarMurallas(p: Piezas, recintos: readonly RecintoEnVista[], sigilo?: Sigilo): Blason[] {
+export function montarMurallas(p: Piezas, recintos: readonly RecintoEnVista[], sigilo?: Sigilo, pasoAbierto = false): Blason[] {
   estandarte = sigilo ? { panio: colorDePanio(sigilo), blasones: [] } : null;
   for (const r of recintos) {
     const ts = tramos(r), pasos = pasosDePuerta(ts), era = Math.max(1, Math.min(5, Math.floor(r.epoca ?? 1)));
@@ -610,7 +618,7 @@ export function montarMurallas(p: Piezas, recintos: readonly RecintoEnVista[], s
       if (n === 1) {
         const paso = pasoDe.get(tr.k);
         // los flancos del paso (para la pasarela), si son de empalizada
-        empalizada(p, tr, paso?.celdas ?? null, paso ? paso.flancos.map((x) => (x && x.c.nivel <= 1 ? x : undefined)) : [], flanco);
+        empalizada(p, tr, paso?.celdas ?? null, paso ? paso.flancos.map((x) => (x && x.c.nivel <= 1 ? x : undefined)) : [], flanco, pasoAbierto ? ladoDe(r) : 0);
       } else if (era > 1) muroDeEra(p, tr, era, n, flanco);
       else if (n === 2) piedraYAdobe(p, tr, flanco);
       else ciclopea(p, tr, flanco);

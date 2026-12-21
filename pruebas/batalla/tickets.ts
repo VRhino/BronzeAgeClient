@@ -4,6 +4,7 @@
 // shortcut: todos en campo llano (sin recorte del mundo); con un recorte de muestra del mundo real (como la mesa `campo3d`), el relieve de verdad
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
 import { BattleTicketSchema, ClaseCaravana, LadoId, ModalidadCaravana, TipoEstructuraOcupable, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+import { trazadoDeMina } from '../../src/batalla/campo/mina';
 
 type Init = MessageInitShape<typeof BattleTicketSchema>;
 type Bando = NonNullable<Init['atacante']>;
@@ -209,4 +210,9 @@ export function ticketDe(tipo: string, battleId = 'mesa'): BattleTicket {
     battleId, ticketRevision: 1, atacante: m.atacante(), defensor: m.defensor(),
     contextoEstrategico: { tipo: m.contexto }, reglas: { duracionMaximaSegundos: 1800 },
   });
+}
+
+/** Una id de pueblo de la mesa que saca el trazado de mina `t` (`trazadoDeMina`): para ver la A o la B2 a voluntad. */
+export function idConTrazado(t: 'a' | 'b'): string {
+  for (let n = 0; ; n++) if (trazadoDeMina(`pueblo-mesa-${n}`) === t) return `pueblo-mesa-${n}`;
 }

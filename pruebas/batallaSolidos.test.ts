@@ -11,6 +11,12 @@ import { choca, despejado, sacar, solidosDe } from '../servidor-batalla/solidos'
 
 const LADO = 1200;
 const libre = (celda: number): Rejilla => ({ lado: LADO, celda, n: Math.ceil(LADO / celda), celdas: new Uint8Array(Math.ceil(LADO / celda) ** 2) });
+/** Un punto delante de la puerta de un campamento, a 10 m: la puerta da a la aldea por el eje de la planta más cercano. */
+const delanteDe = (cm: { centro: { x: number; y: number }; eje: { x: number; y: number }; lado: number }, c: { x: number; y: number }) => {
+  const u = cm.eje, v = { x: -u.y, y: u.x }, dx = cm.centro.x - c.x, dy = cm.centro.y - c.y, px = dx * u.x + dy * u.y, py = dx * v.x + dy * v.y;
+  const d = Math.abs(px) >= Math.abs(py) ? { x: -Math.sign(px) * u.x, y: -Math.sign(px) * u.y } : { x: -Math.sign(py) * v.x, y: -Math.sign(py) * v.y };
+  return { x: cm.centro.x + d.x * (cm.lado / 2 + 10), y: cm.centro.y + d.y * (cm.lado / 2 + 10) };
+};
 const traz = (parcial: Partial<Trazado>) => ({ casas: [], cerca: [], extraccion: null, campamentos: { atacante: { tramos: [] }, defensor: { tramos: [] } }, ...parcial }) as unknown as Trazado;
 
 describe('choca, sacar y despejado', () => {
@@ -75,12 +81,13 @@ describe('la aldea de trigo de nivel 1', () => {
     }
     expect(cerrados).toBe(0);
     // la puerta de cada campamento: de la placa al centro del campamento, y a las cuatro aberturas de la granja del centro
-    const k = t.planta!.metrosPorUl, v = { x: -eje.y, y: eje.x };
+    // los ejes de la planta: la aldea va girada
+    const k = t.planta!.metrosPorUl, u = t.campamentos.atacante.eje, v = { x: -u.y, y: u.x };
     for (const l of ['atacante', 'defensor'] as const) {
-      expect(despejado(s, t.banderas[l], t.campamentos[l].centro, 0.3), `${l} despejado`).toBe(true);
+      expect(despejado(s, delanteDe(t.campamentos[l], t.centro), t.campamentos[l].centro, 0.3), `${l} despejado`).toBe(true);
       expect(buscarCamino(r, t.banderas[l], t.campamentos[l].centro, 400), `${l} A*`).not.toBeNull();
     }
-    for (const d of [eje, { x: -eje.x, y: -eje.y }, v, { x: -v.x, y: -v.y }]) {
+    for (const d of [u, { x: -u.x, y: -u.y }, v, { x: -v.x, y: -v.y }]) {
       const fuera = { x: t.centro.x + d.x * 4.5 * k, y: t.centro.y + d.y * 4.5 * k };
       expect(despejado(s, fuera, t.centro, 0.3), 'abertura despejada').toBe(true);
       expect(buscarCamino(r, fuera, t.centro, 400), 'abertura A*').not.toBeNull();

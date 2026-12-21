@@ -12,13 +12,14 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { COLORES } from '../mundo3d/maquetas';
 import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from './campo/generador';
 import type { Trazado } from './campo/pueblo';
-import { puebloEnVista } from '../ciudad3d/pueblo';
 import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
 import { Suelo } from '../ciudad3d/suelo';
 import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
-import { esDeArbol, LLANO } from './campo/aldea';
-import { montarEdificio } from '../ciudad3d/modelos';
+import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
+import { arbol, montarAdornos, montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
+import { coloresDeRelieve } from '../ciudad3d/relieve';
+import { COLOR } from '../ciudad3d/config';
 
 const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
@@ -268,11 +269,14 @@ export class Vista3D {
     this.puntosRegla = [];
     this.marcasRegla.clear();
     const L = c.lado, J = c.jugable, aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-    const terreno = terrenoDelCampo(c, 0.8, undefined, undefined, true, true), col = terreno.colores;
+    // ni árboles ni matas en el pueblo ni dentro de sus campamentos (Víctor, 2026-12-21)
+    const construido = pueblo ? enElPueblo(pueblo) : () => false;
+    const terreno = terrenoDelCampo(c, 0.8, undefined, construido, true, true), col = terreno.colores;
     this.suelo = terreno.suelo;
     this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
     this.grupo.add(terreno.grupo);
+    if (pueblo?.planta?.relieve) pintarRelieve(c, pueblo.planta, terreno.suelo);
 
     // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
     // las laderas (peñascos)
@@ -281,7 +285,7 @@ export class Vista3D {
     if (nDeco) {
       const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
       const porTipo: number[][] = TIPOS_DE_MATA.map(() => []);
-      for (let k = 0; k < nDeco; k++) porTipo[c.decoracion[5 * k + 2]!]!.push(k);
+      for (let k = 0; k < nDeco; k++) if (!construido(c.decoracion[5 * k]!, c.decoracion[5 * k + 1]!)) porTipo[c.decoracion[5 * k + 2]!]!.push(k);
       const mt = new THREE.Matrix4(), s = new THREE.Vector3(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), tono = new THREE.Color();
       porTipo.forEach((lista, t) => {
         if (!lista.length) return;
@@ -382,13 +386,32 @@ export class Vista3D {
   }
 }
 
+/** ¿Cae (x, z) del campo en el pueblo `t` (el círculo de su planta o, sin ella, hasta su casa o cerca más lejana del centro, y 5 m más) o
+ * dentro de uno de sus campamentos? */
+function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
+  const lejos = (p: { x: number; y: number }) => Math.hypot(p.x - t.centro.x, p.y - t.centro.y);
+  const r = t.planta ? t.planta.escena.radio * t.planta.metrosPorUl : Math.max(0, ...t.casas.map((c) => lejos(c) + Math.hypot(c.ancho, c.fondo) / 2), ...t.cerca.flatMap((s) => [lejos(s.a), lejos(s.b)])) + 5;
+  const campamentos = [t.campamentos.atacante, t.campamentos.defensor];
+  // en la de mina, tampoco en su roca ni en su explanada, ni a menos de una celda de ellas
+  const p = t.planta, re = p?.relieve, cos = Math.cos(p?.giro ?? 0), sin = Math.sin(p?.giro ?? 0);
+  const enLaRoca = (x: number, z: number) => {
+    if (!p || !re) return false;
+    const dx = (x - p.centro.x) / p.metrosPorUl, dy = (z - p.centro.y) / p.metrosPorUl, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
+    return [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => re.clase(u + a!, v + b!) > 0);
+  };
+  return (x, z) => Math.hypot(x - t.centro.x, z - t.centro.y) < r || enLaRoca(x, z) || campamentos.some((cm) => {
+    const dx = x - cm.centro.x, dy = z - cm.centro.y;
+    return Math.abs(dx * cm.eje.x + dy * cm.eje.y) < cm.lado / 2 && Math.abs(dy * cm.eje.x - dx * cm.eje.y) < cm.lado / 2;
+  });
+}
+
 /** La aldea con su planta del juego (`campo/aldea.ts`), con lo de la vista de la aldea (`ciudad3d`): el suelo (`Suelo`, difuminado por fuera
  * para que se funda con el campo), las calles y caminos (`Calzada`), los edificios (la granja del centro, con la cerca abierta), los
  * guardacantones y las empalizadas de los campamentos; la planta en ul, a `metrosPorUl` m, girada y en su centro. Bajo la aldea el campo es
  * llano (`aplanar`); los campamentos, fuera de lo llano, cada uno a la altura del suelo más bajo de su huella. Las copas de los árboles de los
  * edificios se apartan como las del campo (`huecos`). `base`: el color del campo en el centro, el del suelo de la aldea. */
 function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number): THREE.Group {
-  const ciudad = puebloEnVista(a.escena, { instante: 0 })!, grupo = new THREE.Group(), k = a.metrosPorUl;
+  const ciudad = ciudadDeAldea(a, { instante: 0 }, true), grupo = new THREE.Group(), k = a.metrosPorUl;
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   const cos = Math.cos(a.giro), sin = Math.sin(a.giro);
   const en = (x: number, y: number): P => ({ x: a.centro.x + (x * cos - y * sin) * k, y: a.centro.y + (x * sin + y * cos) * k });
@@ -405,26 +428,53 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   plano.actualizar(ciudad, base);
   difuminar(plano.malla.material as THREE.MeshLambertMaterial, plano.medio, radio + 2, radio + LLANO.desde / k);
   calzada.actualizar(ciudad);
+  // los caminos de fuera salen del llano de la aldea: la calzada, sobre el relieve
+  const pos = calzada.malla.geometry.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) { const q = en(pos.getX(i), pos.getZ(i)); pos.setY(i, (alturaDelCampo(c, q.x, q.y) - h0) / k + 0.015); }
+  pos.needsUpdate = true;
   const llano = new THREE.Group();
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
   poner(llano, h0);
   // los edificios y los guardacantones; las copas de los árboles, aparte
   const p = new Piezas();
-  for (const e of ciudad.edificios) {
-    if (e.id === a.centroId) e.abierta = a.escena.unidadesPorCelda;
-    montarEdificio(p, e);
-  }
+  for (const e of ciudad.edificios) montarEdificio(p, e);
   montarGuardacantones(p, ciudad);
+  // los bosquecillos, cada árbol a la altura del campo bajo él
+  for (const [u, v, t] of a.arboles) {
+    const q = en(u, v), dy = (alturaDelCampo(c, q.x, q.y) - h0) / k;
+    arbol({ forma: (f, color, x, z, l, s, h, y = 0) => p.forma(f, color, x, z, l, s, h, 0, y + dy) }, u, v, t, 1);
+  }
+  montarAdornos(p, ciudad.adornos!, ciudad);
   const copa = (q: Pieza) => esDeArbol(q) && q.forma !== 'cilindro';
   poner(new MallasDePiezas(p.lista.filter((q) => !copa(q)), material).grupo);
   poner(new MallasDePiezas(p.lista.filter(copa), conHuecos(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 'true', 'copas-de-la-aldea')).grupo);
   for (const r of a.recintos) {
-    const m = new Piezas();
-    montarMurallas(m, [r]);
-    poner(new MallasDePiezas(m.lista, material).grupo, suelo(r.celdas.map((q) => [q.x, q.y])));
+    // centrado en sí mismo: la empalizada sabe dónde es fuera por el centro (0, 0); en el de la aldea, la mitad salía hacia dentro
+    const m = new Piezas(), cx = r.celdas.reduce((s, q) => s + q.x, 0) / r.celdas.length, cy = r.celdas.reduce((s, q) => s + q.y, 0) / r.celdas.length;
+    montarMurallas(m, [{ ...r, celdas: r.celdas.map((q) => ({ ...q, x: q.x - cx, y: q.y - cy })) }], undefined, true);
+    const o = new MallasDePiezas(m.lista, material).grupo, q = en(cx, cy);
+    poner(o, suelo(r.celdas.map((q) => [q.x, q.y])));
+    o.position.x = q.x;
+    o.position.z = q.y;
   }
   return grupo;
+}
+
+/** El relieve de la aldea de mina, que el campo ya lleva (`aplanar`): sus vértices, del color de su clase (`coloresDeRelieve`, los de la
+ * visita) y, en lo empinado (las paredes y su pie), de roca; sin hierba en las laderas ni malla aparte que se separe del campo. */
+function pintarRelieve(c: Campo, a: NonNullable<Trazado['planta']>, suelo: THREE.Mesh): void {
+  const r = a.relieve!, k = a.metrosPorUl, cos = Math.cos(a.giro), sin = Math.sin(a.giro), n = c.nAlturas, p = c.pasoAlturas, H = c.alturas;
+  const colores = coloresDeRelieve(COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca).map((h) => new THREE.Color().setHex(h, THREE.SRGBColorSpace));
+  const roca = colores[3]!, attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array, [u0, v0, u1, v1] = r.caja;
+  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+    const dx = (-c.lado / 2 + i * p - a.centro.x) / k, dy = (-c.lado / 2 + j * p - a.centro.y) / k, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
+    if (u < u0 - 3 || u > u1 + 3 || v < v0 - 3 || v > v1 + 3) continue;
+    const q = j * n + i, pendiente = Math.max(Math.abs(H[q + 1]! - H[q - 1]!), Math.abs(H[q + n]! - H[q - n]!)) / (2 * p), clase = r.clase(u, v);
+    if (pendiente > 0.45) roca.toArray(col, q * 3);
+    else if (clase > 0) colores[clase]!.toArray(col, q * 3);
+  }
+  attr.needsUpdate = true;
 }
 
 /** El color del campo (hex, sRGB) en el vértice de alturas más cercano a `q`; `col`, los colores de los vértices (lineales). */

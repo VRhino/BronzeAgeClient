@@ -245,7 +245,9 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   };
   const plan = BANDERAS_POR_TIPO[t.contextoEstrategico?.tipo.case ?? ''], pueblo = trazadoDelTicket(t, spawns);
   const suministros = pueblo
-    ? [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor)]
+    ? [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor),
+      // los de los complejos de los lados de la aldea, de nadie al empezar: se toman como los demás
+      ...(pueblo.afueras ?? []).map((p, i) => ({ ...suministro(`afueras-${i + 1}`, i ? 'defensor' : 'atacante', p), dueno: null }))]
     : plan
       ? (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i) => suministro(`${lado}-${String.fromCharCode(65 + i)}`, lado, sitio(lado, p.suministro))))
       : [suministro('atacante', 'atacante', spawns.atacante), suministro('defensor', 'defensor', spawns.defensor)];
@@ -280,6 +282,13 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     const filas = Math.ceil(suyos.length / 8), centro = 15 + (filas - 1) * 5;
     arranques[lado] = { x: placa.x + h.x * centro, y: placa.y + h.y * centro, eje: h, ancho: (Math.min(8, suyos.length) - 1) * 5 + 10, fondo: (filas - 1) * 10 + 10 };
   }
+  // en un pueblo, nadie se despliega en su campamento ni encima de su empalizada (Víctor, 2026-12-21: «solo fuera»): la zona acaba por detrás
+  // donde empieza el campamento (su centro menos medio lado, a lo largo de la huida); por delante, igual que siempre
+  const despliegue = (lado: Lado): Rect => {
+    const h = huida[lado], placa = spawns[lado], cm = pueblo!.campamentos[lado], { ancho, fondo } = REGLAS.despliegue;
+    const atras = Math.min(fondo / 2, (cm.centro.x - placa.x) * h.x + (cm.centro.y - placa.y) * h.y - cm.lado / 2), c = (atras - fondo / 2) / 2;
+    return { x: placa.x + h.x * c, y: placa.y + h.y * c, eje: h, ancho, fondo: fondo / 2 + atras };
+  };
   const borde = jugable / 2 - REGLAS.carro.delBorde;
   return {
     bloques: [...porLado.atacante, ...porLado.defensor],
@@ -290,6 +299,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     jugable,
     duracion: Math.max(60, (t.reglas?.duracionMaximaSegundos ?? 900) - MARGEN_S),
     huida,
+    ...(pueblo ? { despliegues: { atacante: despliegue('atacante'), defensor: despliegue('defensor') } } : {}),
     ...(conCarros(t) ? {
       ...(t.contextoEstrategico?.tipo.case === 'saqueoCaravana' ? { saqueo: true } : {}),
       carros,

@@ -47,6 +47,8 @@ export interface EdificioEnVista {
   /** La granja del centro de una batalla de aldea (`batalla/campo/aldea.ts`): su cerca solo en las esquinas, con una abertura de tantos ul en
    * medio de cada frente, y sin choza ni almiar. */
   abierta?: number;
+  /** Los otros campos de una batalla de aldea: su cerca, a trozos sueltos (`modelos.ts`, `trozosDeCerca`). */
+  aTrozos?: boolean;
   /** La bodega o la prensa (motor b55e90f, `Edificio.receta`): el insumo de la receta que trabaja (`uva` o `cebada`; `aceituna` o `sesamo`). */
   receta?: string;
 }
@@ -101,6 +103,28 @@ export interface CiudadEnVista {
   nucleo: number;
   /** Las calles y los caminos celda a celda: con qué vecinas se une cada una y cuánto se usa (`calles.ts`). */
   red: CeldaDeCalle[];
+  /** Lo suelto de la aldea de cultivo nueva (`batalla/campo/aldea.ts`, `ciudadDeAldea`), en ul. */
+  adornos?: AdornosDeAldea;
+  /** El relieve de la aldea de mina (`batalla/campo/mina.ts`): la roca y la explanada, sobre el suelo de la aldea. */
+  relieve?: RelieveDeAldea;
+}
+
+/** Lo que no es edificio en la aldea de cultivo nueva: cercas de madera [u0, v0, u1, v1], atrezo [qué (carro, lena, almiar), u, v, giro] y lo
+ * de las parcelas [qué (casa, choza, cobertizo, almiar, lena; en la de mina, bocamina, montones, horno y carro), u, v, largo, fondo, giro]. */
+export interface AdornosDeAldea {
+  vallas: [number, number, number, number][];
+  atrezo: [string, number, number, number][];
+  cuerpos: [string, number, number, number, number, number][];
+  /** En la aldea de mina, el tipo de su mina (`minaCobre`…): el color de su escombrera y de su mineral. */
+  mina?: string;
+}
+
+/** El relieve de una aldea, en ul: su altura sobre el suelo de la aldea en (u, v), su clase (0, el llano; 1, la explanada; 2, una rampa;
+ * 3, la roca) y la caja [u0, v0, u1, v1] fuera de la cual es llano. */
+export interface RelieveDeAldea {
+  altura(u: number, v: number): number;
+  clase(u: number, v: number): number;
+  caja: [number, number, number, number];
 }
 
 /** Un número fijo entre 0 y 1 por texto. */

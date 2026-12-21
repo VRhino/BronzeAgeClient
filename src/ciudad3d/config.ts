@@ -62,6 +62,8 @@ export const COLOR = {
     minaCobre: { escombrera: 0x7c766a, mineral: 0x4f8f6f },
     minaEstano: { escombrera: 0x6c655b, mineral: 0x34302d },
     minaHierro: { escombrera: 0x7f5b45, mineral: 0x8e3f2a },
+    // la cantera: el polvo de piedra de su explanada
+    cantera: { escombrera: 0xc4bca8, mineral: 0xddd6c4 },
   } as Record<string, { escombrera: number; mineral: number }>,
   roca: 0x9b9384, rocaClara: 0xc9c1ad,
   estaca: 0xd8c08a, cuerda: 0xe8d8a8, ruina: 0x6f655a, quemado: 0x3f3730,

@@ -13,7 +13,7 @@ import { moverHombres, RADIO_A_PIE, RADIO_CARRO, RADIO_MONTADO, type Hombre, typ
 import { pensarIa } from './ia';
 import { CATEGORIA, MODOS, TROPAS_DE_LANZA, type Reasigna, type Categoria, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { blancoDe, blancosDe, cerca as cercanos, taponar, vecinosDe, type Vecinos } from './pelea';
-import { celdasLibres, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
+import { celdasLibres, choca, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
 interface PorTipo {
   perforante: number;
@@ -248,6 +248,8 @@ export interface Batalla {
   llegadas?: Record<Lado, P>;
   /** Y el rectángulo en el que salieron los carros de cada bando. */
   arranques?: Partial<Record<Lado, Rect>>;
+  /** En un pueblo, la zona de despliegue de cada bando, recortada para que acabe antes de su campamento (`zonaDeDespliegue`). */
+  despliegues?: Record<Lado, Rect>;
   /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
   saqueo?: boolean;
   /** Los segundos que faltan para que la IA vuelva a decidir (`ia.ts`). */
@@ -886,9 +888,10 @@ export function meterEnZona(sitios: Map<string, P>, r: Rect): void {
   for (const p of sitios.values()) [p.x, p.y] = [p.x + r.eje.x * f + l.x * a, p.y + r.eje.y * f + l.y * a];
 }
 
-/** La zona de despliegue de un bando (§3.1): 200 m de lado a lado y 100 de fondo, centrada en su placa y de cara al enemigo. */
+/** La zona de despliegue de un bando (§3.1): 200 m de lado a lado y 100 de fondo, centrada en su placa y de cara al enemigo; en un pueblo, la
+ * recortada por detrás hasta su campamento. */
 export function zonaDeDespliegue(batalla: Batalla, lado: Lado, placa: P): Rect {
-  return { x: placa.x, y: placa.y, eje: batalla.huida[lado], ...REGLAS.despliegue };
+  return batalla.despliegues?.[lado] ?? { x: placa.x, y: placa.y, eje: batalla.huida[lado], ...REGLAS.despliegue };
 }
 
 /** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera dentro de la zona de despliegue de su bando. */
@@ -1241,6 +1244,28 @@ function reasignar(batalla: Batalla, b: Bloque, rumbo: number): void {
   batalla.pelea = undefined;
 }
 
+/** Los destinos de los hombres de `b` cuyo sitio cae en un sólido (un lado de la escuadra contra una casa; Víctor, 2026-12-21): en vez de
+ * rodearlo uno a uno y frenar al ancla con su rezago, cada uno va al primer hueco libre detrás de la escuadra, en el camino que ha hecho su
+ * ancla (`rastro`, a 1,5, 3, 4,5 o 6 m de la última fila), y vuelve a su sitio en cuanto se destapa. La escuadra no cambia de forma. Sin
+ * hueco, a su sitio, como antes. En campo abierto (nada sólido en todo su rectángulo) no mira nada más. */
+function aCubierto(s: Solidos, b: Bloque, sitios: P[], rastro: P[], radio: number): P[] {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of sitios) [x0, y0, x1, y1] = [Math.min(x0, p.x), Math.min(y0, p.y), Math.max(x1, p.x), Math.max(y1, p.y)];
+  if (libre(s, x0 - radio, y0 - radio, x1 + radio, y1 + radio)) return sitios;
+  // los huecos, por el rastro hacia atrás (sin rastro bastante, en línea recta detrás del ancla)
+  const huecos: P[] = [], ux = Math.cos(b.rumbo), uy = Math.sin(b.rumbo), detras = fondo(b) / 2;
+  for (let k = 1, i = rastro.length - 1, hecho = 0; k <= 4; k++) {
+    const d = detras + 1.5 * k;
+    while (i > 0 && hecho + Math.hypot(rastro[i]!.x - rastro[i - 1]!.x, rastro[i]!.y - rastro[i - 1]!.y) < d) hecho += Math.hypot(rastro[i]!.x - rastro[i - 1]!.x, rastro[i]!.y - rastro[i - 1]!.y), i--;
+    const a = rastro[i], c = rastro[i - 1], l = a && c ? Math.hypot(a.x - c.x, a.y - c.y) : 0;
+    const q = a && c && l > 0 ? { x: a.x + ((c.x - a.x) * (d - hecho)) / l, y: a.y + ((c.y - a.y) * (d - hecho)) / l } : { x: b.x - ux * d, y: b.y - uy * d };
+    if (!choca(s, q, radio)) huecos.push(q);
+  }
+  // repartidos por los huecos, uno a cada uno por turnos
+  let n = 0;
+  return sitios.map((p) => (huecos.length && choca(s, p, radio) ? huecos[n++ % huecos.length]! : p));
+}
+
 /** Lo que pide `sitiosDe` de un bloque. */
 const deSitios = (b: Bloque) => ({ id: b.id, tropaId: b.tropa.id, tier: b.tropa.tier, formacion: b.formacion, soldados: b.soldados, columnas: b.columnas, frente: frente(b), fondo: fondo(b) });
 /** Los sitios de `b` en el campo: adonde va cada uno de sus hombres. */
@@ -1286,6 +1311,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   if (r.length > 1 && Math.hypot(r.at(-2)!.x - b.x, r.at(-2)!.y - b.y) < 1) r[r.length - 1] = aqui;
   else r.push(aqui);
   if (r.length > RASTRO) r.shift();
+  if (batalla.solidos) destinos = aCubierto(s, b, destinos, r, radio);
   // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
   const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b), huye = b.estado === 'desbandada' || 'retirada' in b.orden;
   let rastro = r, lados: number[] | undefined = susSitios(b).map((q) => q.lado);
