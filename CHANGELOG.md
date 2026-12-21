@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.80] — 2026-12-21 · Sin esperar al que se topa con una casa
+
+Novedades:
+- Cuando un lado de tu escuadra se topa con una casa al avanzar, los hombres de ese lado ya no la rodean uno a uno mientras el resto los espera. Se ponen al momento detrás de la escuadra, en el camino que lleva, y vuelven a su sitio en cuanto pasan la casa. La escuadra no cambia de forma y sigue a su paso.
+
+Servidor de batallas: `aCubierto` de `reglas.ts`, desde `moverSusHombres`. Si el rectángulo de la escuadra toca algo sólido, el hombre cuyo sitio cae en un sólido va a un hueco libre del rastro del ancla, a 1,5, 3, 4,5 o 6 m de la última fila, por turnos. Así su rezago no frena al ancla (`freno`). Sin hueco libre, a su sitio, como antes. En campo abierto solo cuesta una consulta `libre` por escuadra y paso.
+
 ## [0.271.79] — 2026-12-21 · Se choca con lo que se ve
 
 Novedades:
