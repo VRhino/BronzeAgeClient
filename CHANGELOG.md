@@ -9,8 +9,9 @@ Novedades:
 - Las rampas que suben a la explanada de la mina son ahora una cuesta lisa de tierra, sin picos ni huecos en los lados.
 - Las paredes de roca y su pie se ven de roca: ya no sale hierba en lo empinado.
 - La rampa de la derecha ya no va pegada a la pared de la cresta: sale de frente hacia el campo y baja a la calle de la aldea.
+- La bandera de cada campamento queda en llano, junto al camino de su puerta, sin que su círculo se meta en la roca.
 
-Cliente: en la batalla el relieve de la mina deja de ser una malla aparte; se pinta en el propio campo (`pintarRelieve` en `vistaCampo.ts`, con `coloresDeRelieve`). La rampa sube de corrido entre sus vecinas sin muro, pesadas por cercanía (`relieveDe`), y la malla de la visita va a 1,1 m. En el plano (`minas.py`), la rampa del este pasa a (12, -1..-2), de cara al campo; las distancias siguen en 328 m.
+Cliente: en la batalla el relieve de la mina deja de ser una malla aparte; se pinta en el propio campo (`pintarRelieve` en `vistaCampo.ts`, con `coloresDeRelieve`). La rampa sube de corrido entre sus vecinas sin muro, pesadas por cercanía (`relieveDe`), y la malla de la visita va a 1,1 m. En el plano (`minas.py`), la rampa del este pasa a (12, -1..-2), de cara al campo; las distancias siguen en 328 m. La bandera de cada campamento busca un sitio con su círculo fuera del relieve (`libre` en `trazadoDeAldea`), en todos los niveles y trazados de mina.
 
 ## [0.271.85] — 2026-12-21 · Aldeas de mina al pie de la roca
 

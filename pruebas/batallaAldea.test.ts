@@ -88,6 +88,11 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     expect(alturaDelCampo(c, explanada.x, explanada.y) - alturaDelCampo(c, X.x, X.y)).toBeCloseTo(2 * traz.planta!.metrosPorUl, 0);
     const r: Rejilla = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: new Uint8Array(c.nZonas * c.nZonas) };
     estampar(traz, r);
+    // el círculo de cada bandera de campamento, entero en el llano: nada de roca ni explanada (Víctor, 2026-12-21)
+    for (const l of ['atacante', 'defensor'] as const) {
+      const b = traz.banderas[l], h = alturaDelCampo(c, b.x, b.y);
+      for (let k = 0; k < 12; k++) expect(Math.abs(alturaDelCampo(c, b.x + c.spawns!.radio * Math.cos(k * Math.PI / 6), b.y + c.spawns!.radio * Math.sin(k * Math.PI / 6)) - h), `${l} bandera`).toBeLessThan(1);
+    }
     for (const l of ['atacante', 'defensor'] as const) for (const desde of [traz.banderas[l], delanteDe(traz.campamentos[l], X)]) {
       expect(buscarCamino(r, desde, X, 400), `${l} a la X`).not.toBeNull();
       expect(buscarCamino(r, desde, explanada, 400), `${l} a la explanada`).not.toBeNull();

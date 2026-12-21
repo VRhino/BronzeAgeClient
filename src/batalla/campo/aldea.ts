@@ -602,11 +602,14 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
       if (r) bocas.push({ l, boca: r[0], fuera: r[1] });
     }
     const deLaAldea = new Set([...j.trazado.calles].flatMap((r) => { const q = new Set<string>(); marcar(q, r.x, r.y, r.x + r.ancho, r.y + r.alto); return [...q]; }));
-    // la bandera de cada campamento, delante de su puerta y a un lado del camino que sale de ella: a 2 celdas del muro y 2 de través
+    // la bandera de cada campamento, delante de su puerta y a un lado del camino que sale de ella: a 2 celdas del muro y 2 de través. En la
+    // de mina, con su círculo entero fuera de la roca y de la explanada (si no cabe a ningún lado, sobre el camino)
+    const R = spawns.radio / k + 1;
+    const libre = ([x, y]: [number, number]) => !relieve || [0.5, 1].every((f) => Array.from({ length: 12 }, (_, a) => (a * Math.PI) / 6).every((a) => relieve.clase(x + Math.cos(a) * R * f, y + Math.sin(a) * R * f) === 0));
     for (const l of ['atacante', 'defensor'] as const) {
       const [cx, cy] = aPlano(campamentos[l].centro), enX = Math.abs(cx) >= Math.abs(cy), s = Math.sign(enX ? cx : cy) || 1;
-      const sitios = [1, -1].map((t): [number, number] => (enX ? [cx - s * 4.5 * T, cy + t * 2 * T] : [cx + t * 2 * T, cy - s * 4.5 * T]));
-      frentes[l] = en(...(sitios.find((q) => !calle.has(cl(...q))) ?? sitios[0]!));
+      const sitios = [1, -1, 0].map((t): [number, number] => (enX ? [cx - s * 4.5 * T, cy + t * 2 * T] : [cx + t * 2 * T, cy - s * 4.5 * T]));
+      frentes[l] = en(...(sitios.find((q) => !calle.has(cl(...q)) && libre(q)) ?? sitios.find(libre) ?? sitios[0]!));
     }
     for (const q of complejos) {
       // el ramal se junta con el camino de un campamento ya en el campo, fuera de la aldea: si no, hace un bucle pegado a ella
