@@ -29,7 +29,7 @@ export interface BloqueVisto {
   heroe: boolean;
   /** El bloque mínimo de un héroe sin soldados: solo puede retirarse. */
   sinFuerza: boolean;
-  /** Afianzada (brace): quieta en línea con la lanza al frente. Se omite si no. */
+  /** Afianzada (brace): un estado, no una orden; de lanza, quieta en Línea (o Muro de escudos) con todos en su sitio. Se omite si no. */
   afianzada?: true;
   soldados: number;
   /** Los hombres a más de 0,25 m de su sitio: tríos planos `[i, dx, dy]`, en decímetros enteros respecto a su sitio, en los ejes del campo
@@ -37,6 +37,21 @@ export interface BloqueVisto {
   desvios?: number[];
   /** Los hombres (índices) que pegaron en el último paso (docs/Batallas_Por_Individuos.md §6.2): el cliente anima solo a esos. Se omite si ninguno. */
   golpean?: number[];
+  /** Los hombres (índices) arrollados por una carga, que aún no vuelven a su sitio: el cliente los pinta despedidos, deprisa y tambaleándose. */
+  derribados?: number[];
+  /** El tier de su tropa: su reposo (`REPOSO_POR_TIER`, formasDeTropa.ts). */
+  tier?: number;
+  /** ¡Empujad! (las de muro de escudos): los segundos que le faltan para poder volver a empujar, y los que lleva desde su último empujón (solo
+   * mientras dura, para verlo). */
+  empujeEspera?: number;
+  /** …y lo que dura entera esa espera (s, por su tier). */
+  empujeTotal?: number;
+  empujon?: number;
+  /** Los últimos cambios de puesto al girar (`reasignar` de `reglas.ts`), de los 2 últimos segundos: en cada uno, `de[i]` es el hombre que
+   * estaba en el sitio que ahora ocupa el sitio `i`. El cliente los aplica en orden de `n`, los que no ha visto. */
+  reasigna?: Reasigna[];
+  /** Lo que le han roto del escudo las jabalinas (0 a 0,5), si algo. */
+  escudoRoto?: number;
   /** Los proyectiles que salieron en el último paso (§7.2): del hombre `i` a `x, y`, en `vuela` s, y si dan a alguien. Se omite si ninguno. */
   disparos?: { i: number; x: number; y: number; vuela: number; acierta: boolean }[];
   moral: number;
@@ -63,6 +78,8 @@ export interface BloqueVisto {
   guardia?: boolean;
   escaramuza?: boolean;
   sinVoluntad?: boolean;
+  alChoque?: boolean;
+  cargaYVuelta?: boolean;
   /** Solo en los de tu bando: la que su dueño (`de`, un héroe) cedió a un aliado (`a`), que la manda hasta que se la recupere. */
   cedida?: { de: string; a: string };
   /** Solo a quien pidió los gizmos (F11): cómo anda la escuadra en el servidor. */
@@ -86,9 +103,26 @@ interface GizmosDelBloque {
 }
 
 /** Los modos de comportamiento de una escuadra tuya: Guardia (mantiene el sitio, no persigue), Escaramuza (las de tiro se apartan del cuerpo a
- * cuerpo que se acerca) y Disparar a voluntad (encendido, las de tiro disparan a lo que alcancen; apagado, solo al objetivo que se les manda). */
-export const MODOS = ['guardia', 'escaramuza', 'voluntad'] as const;
+ * cuerpo que se acerca), Disparar a voluntad (encendido, las de tiro disparan a lo que alcancen; apagado, solo al objetivo que se les manda) y Al
+ * choque (las montadas que tiran y cargan, `tiraYCarga`: encendido, no tiran y atacar es ir al cuerpo a cuerpo; Víctor, 2026-12-20) y Cargar y
+ * volver (la caballería, `CATEGORIA`: tras cada carga se retira, da la vuelta y vuelve a cargar al mismo; Víctor, el mismo día). */
+export const MODOS = ['guardia', 'escaramuza', 'voluntad', 'choque', 'volver'] as const;
+/** Las categorías de la caballería (Víctor, 2026-12-20): la ligera, rápida y de carga floja; la media; la pesada, más lenta y de carga fuerte; y
+ * los carros. Lo que cambia cada una está en `REGLAS.categorias` (reglas.ts). */
+export type Categoria = 'ligera' | 'media' | 'pesada' | 'carro';
+/** La caballería (y los carros) de las batallas del navegador, con su categoría. */
+export const CATEGORIA: Readonly<Record<string, Categoria>> = {
+  carros_guerra: 'carro',
+  companeros: 'pesada', caballeria_noble_persa: 'pesada',
+  caballeria_asiria: 'media', caballeria_tesalia: 'media',
+  exploradores_caballo: 'ligera', jinetes_asirios: 'ligera', jinetes_escitas: 'ligera', prodromos: 'ligera',
+};
+/** El nombre de cada categoría, para la ficha. */
+export const NOMBRE_CATEGORIA: Readonly<Record<Categoria, string>> = { ligera: 'Caballería ligera', media: 'Caballería media', pesada: 'Caballería pesada', carro: 'Carros' };
 /** Las tropas de lanza: las únicas que pueden afianzarse (brace) y las que pegan más a la caballería. */
+/** Un cambio de puestos al girar: `n`, su número; `de[i]`, el sitio que tenía antes el hombre que pasa al sitio `i`. */
+export interface Reasigna { n: number; de: number[] }
+
 export const TROPAS_DE_LANZA: readonly string[] = ['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'falangitas'];
 export type Modo = (typeof MODOS)[number];
 
@@ -221,14 +255,14 @@ export interface Fin {
  * miran, en radianes. `rumbo` solo, sin `frente`, solo gira; `frente` sin `rumbo` se rechaza. `cuerpo` (Alt+clic derecho): las de tiro van al
  * contacto en vez de tirar. `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). */
 type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number; encadenar?: boolean } | { atacar: { bloque: string }; correr?: boolean; cuerpo?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
-  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { afianzar: boolean } | { carros: string[] };
+  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { recargar: true } | { empujar: true } | { carros: string[] };
 interface Orden {
   id: number;
   bloques: string[];
   accion: Accion;
 }
 
-type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'no_puede_afianzar' | 'carro_ocupado';
+type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera' | 'en_reposo';
 
 /** `gizmos`: enciende o apaga los gizmos (F11) para esta conexión; de entrada, apagados. */
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden } | { v: number; gizmos: boolean };

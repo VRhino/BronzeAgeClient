@@ -3,8 +3,8 @@
 
 export interface P { x: number; y: number }
 
-/** Un grupo de hombres (los de una escuadra): sus posiciones, su bando y su radio. */
-export interface Grupo { hombres: P[]; lado: number; radio: number }
+/** Un grupo de hombres (los de una escuadra): sus posiciones, su bando y su radio; `peso`, lo que empuja al apartarse (`taponar`; 1 si no). */
+export interface Grupo { hombres: P[]; lado: number; radio: number; peso?: number }
 
 const CUBO = 2;
 const clave = (cx: number, cy: number) => cx * 65536 + cy;
@@ -65,10 +65,10 @@ export function blancosDe(v: Vecinos, g: number, i: number, alcance: number, rum
   return hallados.sort((p, q) => p.nota - q.nota).slice(0, max);
 }
 
-/** El radio más grande de un hombre (a caballo). */
-const RADIO_MAX = 0.8;
+/** El radio más grande de un hombre (un carro, `RADIO_CARRO`). */
+const RADIO_MAX = 1.2;
 
-/** Aparta a los enemigos que se pisan (a menos de sus dos radios): cada uno la mitad de lo que se pisan, `vueltas` veces. Devuelve los hombres
+/** Aparta a los enemigos que se pisan (a menos de sus dos radios): cada uno la mitad de lo que se pisan (o según su `peso`), `vueltas` veces. Devuelve los hombres
  * que movió (grupo, índice), para sacarlos de los sólidos. */
 export function taponar(v: Vecinos, vueltas = 2): Set<number> {
   const movidos = new Set<number>();
@@ -80,9 +80,10 @@ export function taponar(v: Vecinos, vueltas = 2): Set<number> {
         if (o.lado === yo.lado || k < g) return; // cada par una vez
         const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy), min = yo.radio + o.radio;
         if (d >= min) return;
-        // encima del todo: se apartan de lado
-        const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [Math.cos(g + i), Math.sin(g + i)], m = (min - d) / 2;
-        [h.x, h.y, e.x, e.y] = [h.x - ux * m, h.y - uy * m, e.x + ux * m, e.y + uy * m];
+        // encima del todo: se apartan de lado; el de más peso (la caballería que carga) aparta al otro más de lo que se aparta él
+        const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [Math.cos(g + i), Math.sin(g + i)], py = yo.peso ?? 1, po = o.peso ?? 1;
+        const my = ((min - d) * po) / (py + po), mo = ((min - d) * py) / (py + po);
+        [h.x, h.y, e.x, e.y] = [h.x - ux * my, h.y - uy * my, e.x + ux * mo, e.y + uy * mo];
         movidos.add(g * 4096 + i).add(k * 4096 + j);
         alguno = true;
       });

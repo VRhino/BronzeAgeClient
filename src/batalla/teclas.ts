@@ -8,7 +8,8 @@ export interface Accion { id: string; nombre: string; seccion: string; tecla: st
 const en = (seccion: string, acciones: Omit<Accion, 'seccion'>[]): Accion[] => acciones.map((a) => ({ ...a, seccion }));
 
 const grupos = Array.from({ length: 9 }, (_, i) => ({ id: `grupo${i + 1}`, nombre: `Grupo ${i + 1}`, tecla: `Digit${i + 1}` }));
-const formaciones = ['En reposo', 'Línea', 'Dispersa', 'Muro de escudos', 'Testudo', 'Cuña'].map((n, i) => ({ id: `formacion${i + 1}`, nombre: n, tecla: `F${i + 1}` }));
+// las de `FORMACION`, en su orden; sin el testudo (Víctor, 2026-12-21), su F5 queda libre y las demás guardan su tecla
+const formaciones = [['En reposo', 'F1'], ['Línea', 'F2'], ['Dispersa', 'F3'], ['Muro de escudos', 'F4'], ['Cuña', 'F6'], ['Compacta', 'F7'], ['Cuadro', 'F8']].map(([n, t], i) => ({ id: `formacion${i + 1}`, nombre: n!, tecla: t! }));
 
 export const ACCIONES: Accion[] = [
   ...en('Cámara', [
@@ -17,8 +18,10 @@ export const ACCIONES: Accion[] = [
   { id: 'camGiraIzq', nombre: 'Girar a la izquierda', tecla: 'KeyQ' }, { id: 'camGiraDer', nombre: 'Girar a la derecha', tecla: 'KeyE' },
   { id: 'camSube', nombre: 'Subir la cámara', tecla: 'KeyZ' }, { id: 'camBaja', nombre: 'Bajar la cámara', tecla: 'KeyX' },
   { id: 'seguir', nombre: 'Seguir a la escuadra', tecla: 'KeyF' }]),
-  ...en('Órdenes', [{ id: 'alto', nombre: 'Alto', tecla: 'KeyH' }, { id: 'retirada', nombre: 'Retirada', tecla: 'KeyR' }, { id: 'carrera', nombre: 'A la carrera', tecla: 'KeyC' }, { id: 'afianzar', nombre: 'Afianzar', tecla: 'KeyB' },
-    { id: 'guardia', nombre: 'Guardia', tecla: 'KeyG' }, { id: 'escaramuza', nombre: 'Escaramuza', tecla: 'KeyV' }, { id: 'voluntad', nombre: 'Disparar a voluntad', tecla: 'KeyT' }]),
+  ...en('Órdenes', [{ id: 'alto', nombre: 'Alto', tecla: 'KeyH' }, { id: 'retirada', nombre: 'Retirada', tecla: 'KeyR' }, { id: 'carrera', nombre: 'A la carrera', tecla: 'KeyC' }, { id: 'jabalinas', nombre: 'Lanzar jabalinas', tecla: 'KeyL' },
+    { id: 'recargar', nombre: 'Retirarse y recargar', tecla: 'KeyY' }, { id: 'empujar', nombre: '¡Empujad! (muro de escudos)', tecla: 'KeyP' },
+    { id: 'guardia', nombre: 'Guardia', tecla: 'KeyG' }, { id: 'escaramuza', nombre: 'Escaramuza', tecla: 'KeyV' }, { id: 'voluntad', nombre: 'Disparar a voluntad', tecla: 'KeyT' },
+    { id: 'choque', nombre: 'Al choque', tecla: 'KeyB' }, { id: 'volver', nombre: 'Cargar y volver', tecla: 'KeyM' }]),
   ...en('Formaciones', formaciones),
   ...en('Selección', [{ id: 'todas', nombre: 'Todo el ejército', tecla: 'KeyA', ctrl: true, fija: true }, { id: 'quitar', nombre: 'Quitar selección', tecla: 'Backspace' }, { id: 'ociosa', nombre: 'Escuadra ociosa', tecla: 'Period' }]),
   ...en('Grupos', grupos),

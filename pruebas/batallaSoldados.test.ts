@@ -19,7 +19,7 @@ describe('los soldados de un bloque', () => {
     expect(s.filter((x) => x.fila === 2).map((x) => x.lado)).toEqual([-3, -2, -1, 0, 1, 2, 3]);
     expect(s[0]!.delante).toBeGreaterThan(s[24]!.delante);
     const cuna = sitios('cuna', 10, 5, 5, 3, 'b');
-    expect([0, 1, 2].map((f) => cuna.filter((x) => x.fila === f).length)).toEqual([1, 3, 5]);
+    expect([0, 1, 2, 3].map((f) => cuna.filter((x) => x.fila === f).length)).toEqual([1, 2, 3, 4]);
   });
 
   test('el desvío es fijo por bloque y sitio, y la dispersa está más desordenada que la línea', () => {
@@ -51,6 +51,21 @@ describe('los soldados de un bloque', () => {
       const esperado = i === 4 ? { x: p.x + 1.5, y: p.y - 2 } : quedan[i]!;
       expect(Math.hypot(s.x - esperado.x, s.y - esperado.y)).toBeLessThan(0.15);
     });
+  });
+
+  test('el arrollado por una carga (derribados) sale despedido deprisa, sin girarse, y ladeado; el que no, anda a su paso', () => {
+    const t = new Tropa(), antes = bloque();
+    t.actualizar(antes, 0);
+    const hombres = posicionesDe(antes);
+    hombres[0] = { x: hombres[0]!.x + 3, y: hombres[0]!.y };
+    hombres[1] = { x: hombres[1]!.x + 3, y: hombres[1]!.y };
+    const b = { ...antes, desvios: empacarDesvios(antes, hombres), derribados: [0] };
+    const x0 = t.soldados.map((s) => s.x), rumbo0 = t.soldados[0]!.rumbo;
+    correr(t, () => b, 0.25);
+    expect(t.soldados[0]!.x - x0[0]!).toBeGreaterThan(1.5);
+    expect(t.soldados[1]!.x - x0[1]!).toBeLessThan(0.6);
+    expect(t.soldados[0]!.rumbo).toBe(rumbo0);
+    expect(Math.abs(t.soldados[0]!.balanceo)).toBeGreaterThan(0.3);
   });
 
   test('al caer el hombre 3, el último soldado toma su sitio desde donde estaba (como `quitarHombres` del servidor) y los demás no se mueven', () => {

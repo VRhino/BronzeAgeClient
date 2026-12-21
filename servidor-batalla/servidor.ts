@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { afianzar, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { empujar, empujeDe, lanzarJabalinas, recargar, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -72,16 +72,23 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
   const ultima = [b.orden, ...(b.cola ?? [])].at(-1)!;
   const v: BloqueVisto = {
     id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza, ...(b.afianzada && { afianzada: true }),
-    soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
+    soldados: b.soldados, tier: b.tropa.tier, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
     ruta: b.lado === lado ? rutaDe(batalla, b) : [], blanco: b.blanco ?? null, tiros: esDeTiro(b.tropa) ? Math.max(0, Math.ceil((b.tiros ?? b.tropa.combate.municion!) - 1e-9)) : null,
     ...(b.lado === lado && 'mover' in ultima && { sitioFinal: ultima.rumbo === undefined ? {} : { rumbo: ultima.rumbo } }),
-    ...(b.guardia && { guardia: true }), ...(b.escaramuza && { escaramuza: true }), ...(b.sinVoluntad && { sinVoluntad: true }),
+    ...(b.guardia && { guardia: true }), ...(b.escaramuza && { escaramuza: true }), ...(b.sinVoluntad && { sinVoluntad: true }), ...(b.alChoque && { alChoque: true }), ...(b.cargaYVuelta && { cargaYVuelta: true }),
     ...(b.lado === lado && b.cedidaPor && 'humano' in b.mando && { cedida: { de: b.cedidaPor, a: b.mando.humano } }),
   };
   // los hombres que no están en su sitio (docs/Batallas_Por_Individuos.md §5.2)
   const d = b.hombres?.length === b.soldados ? empacarDesvios(v, b.hombres) : [];
   if (d.length) v.desvios = d;
   if (b.golpean?.length) v.golpean = b.golpean;
+  const derribados = (b.hombres ?? []).flatMap((h, i) => ((h.aturdido ?? 0) > batalla.t ? [i] : []));
+  if (derribados.length) v.derribados = derribados;
+  const reasigna = (b.reasignas ?? []).filter((r) => batalla.t - r.t < 2).map(({ n, de }) => ({ n, de }));
+  if (reasigna.length) v.reasigna = reasigna;
+  if (b.escudoRoto) v.escudoRoto = b.escudoRoto;
+  if (b.empujeEspera) [v.empujeEspera, v.empujeTotal] = [Math.round(b.empujeEspera * 10) / 10, empujeDe(b.tropa).espera];
+  if (b.empujon !== undefined && b.empujon < empujeDe(b.tropa).aturde) v.empujon = Math.round(b.empujon * 100) / 100;
   if (b.disparos?.length) v.disparos = b.disparos.map((d) => ({ ...d, ...cm(d), vuela: Math.round(d.vuela * 1000) / 1000 }));
   if (gizmos) v.gizmos = { ruta: rutaDe(batalla, b).map(cm), rastro: (b.rastro ?? []).map(cm), metas: (b.metas ?? []).map((m) => ({ ...cm(m), rastro: m.rastro })), rezago: Math.round((b.rezago ?? 0) * 100) / 100, freno: Math.round(freno(b) * 100) / 100,
     golpes: (b.golpes ?? []).map((g) => ({ i: g.i, ...cm(g) })), alcance: alcanceDe(b),
@@ -283,7 +290,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       enviar(ws, { v: VERSION, respuesta: cumplen || !rechazo ? { id: o.id, ok: true } : { id: o.id, rechazo } });
     };
     if ('aLaCarrera' in a) return aTodos((b) => aCorrer(sala.batalla, quien.heroe!, b, a.aLaCarrera));
-    if ('afianzar' in a) return aTodos((b) => afianzar(sala.batalla, quien.heroe!, b, a.afianzar));
+    if ('jabalinas' in a) return aTodos((b) => lanzarJabalinas(sala.batalla, quien.heroe!, b));
+    if ('recargar' in a) return aTodos((b) => recargar(sala.batalla, quien.heroe!, b));
+    if ('empujar' in a) return aTodos((b) => empujar(sala.batalla, quien.heroe!, b));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal

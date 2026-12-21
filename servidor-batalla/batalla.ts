@@ -8,10 +8,11 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
+import { combateDe } from '../src/batalla/tirosDeTropa';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, bloqueada, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
+import { azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -35,7 +36,11 @@ const PODER_REBELDE = { puebloOAldea: [200, 250, 300, 400], atalaya: [300, 375, 
 export function datosDe(json: { documentos: Record<string, Record<string, unknown>> }): DatosDeBatalla {
   const d = json.documentos, militar = d.Combate!.MILITAR as { varianzaCombate: number; poderPorHeroe: number; bonusPoderPorNivelEscuadra: number };
   return {
-    tropas: d.Heroe_Y_Tropa!.TROPAS_RECLUTABLES as Tropa[],
+    // las de jabalinas como habilidad (su munición, sus lanzamientos), las que tiran aunque el motor no lo traiga y la velocidad (los carros)
+    tropas: (d.Heroe_Y_Tropa!.TROPAS_RECLUTABLES as Tropa[]).map((t) => {
+      const c = combateDe(t.id, t.combate), carro = CARROS.has(t.id);
+      return c === t.combate && !carro ? t : { ...t, combate: c, ...(carro ? { velocidad: VELOCIDAD_CARRO } : {}) };
+    }),
     varianza: militar.varianzaCombate,
     poderPorHeroe: militar.poderPorHeroe,
     porNivel: militar.bonusPoderPorNivelEscuadra,
@@ -151,8 +156,19 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
       permitidas = suyas.length ? suyas : ['reposo'];
       if (!permitidas.includes(formacion)) formacion = permitidas.includes('reposo') ? 'reposo' : permitidas[0]!;
     }
+    // la caballería y los carros: solo dispersa, compacta y cuña, la traiga o no su tecnología (Víctor, 2026-12-20); de las demás, a compacta
+    if (CATEGORIA[tropaId]) [permitidas, formacion] = [FORMACIONES_CABALLERIA, FORMACIONES_CABALLERIA.includes(formacion) ? formacion : 'compacta'];
+    // los falangitas: solo dispersa, línea y cuadro (Víctor, 2026-12-20); de las demás, a línea. El cuadro es solo suyo: las demás, aunque su
+    // tecnología lo traiga, no lo toman (antes formaba como la línea y no salía en la barra)
+    if (tropaId === 'falangitas') [permitidas, formacion] = [FORMACIONES_FALANGE, FORMACIONES_FALANGE.includes(formacion) ? formacion : 'linea'];
+    else if (permitidas.includes('cuadro')) [permitidas, formacion] = [permitidas.filter((f) => f !== 'cuadro'), formacion === 'cuadro' ? 'linea' : formacion];
+    // sin testudo ni columna para nadie, y la cuña solo para la caballería y los carros (Víctor, 2026-12-21), aunque su tecnología los traiga
+    const fuera = CATEGORIA[tropaId] ? ['testudo', 'columna'] : ['testudo', 'columna', 'cuna'];
+    if (permitidas.some((f) => fuera.includes(f))) [permitidas, formacion] = [permitidas.filter((f) => !fuera.includes(f)), fuera.includes(formacion) ? 'linea' : formacion];
+    // el muro de escudos, solo las de escudo mediano o grande (`MURO_DE_ESCUDOS`)
+    if (!MURO_DE_ESCUDOS.has(tropaId) && permitidas.includes('muro_escudos')) [permitidas, formacion] = [permitidas.filter((f) => f !== 'muro_escudos'), formacion === 'muro_escudos' ? 'linea' : formacion];
     porLado[lado].push({
-      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
+      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n, tr.tier), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   };
@@ -202,7 +218,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     const lado = rebeldes!.lado, formacion = formaDe(tr.id, 'reposo') ? 'reposo' : 'linea';
     porLado[lado].push({
       id: `rebeldes-${i + 1}`, squadId: null, lado, nombre: 'Rebeldes', mando: { ia: lado }, tropa: tr, nivel: 1, x: 0, y: 0, rumbo: 0,
-      columnas: columnasPara(tr.id, formacion, hombres), formacion, permitidas: SIN_TECNOLOGIA, soldados: hombres, iniciales: hombres, herida: 0, moral: 100, moralInicial: 100,
+      columnas: columnasPara(tr.id, formacion, hombres, tr.tier), formacion, permitidas: SIN_TECNOLOGIA, soldados: hombres, iniciales: hombres, herida: 0, moral: 100, moralInicial: 100,
       estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   });

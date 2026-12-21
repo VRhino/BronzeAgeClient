@@ -22,7 +22,7 @@ describe('el tiro sobre hombres', () => {
     for (const [id, pasa] of [['honderos', false], ['arqueros', true]] as const) {
       const a = bloque('a', 'atacante', tirador(id), -15, 0), d = bloque('d', 'defensor', MILICIA, 15, Math.PI), b = campo(CASA, a, d);
       const caen: number[] = [];
-      for (let k = 0; k < 40; k++) {
+      for (let k = 0; k < 120; k++) {
         paso(b);
         caen.push(...a.disparos!.map((x) => x.x));
       }
@@ -39,7 +39,8 @@ describe('el tiro sobre hombres', () => {
   test('el daño llega con el vuelo, al hombre al que iba; si cae antes, no se le da a nadie', () => {
     for (const cae of [false, true]) {
       const a = bloque('a', 'atacante', tirador('honderos'), -20, 0, 1), d = bloque('d', 'defensor', MILICIA, 20, Math.PI), b = campo(undefined, a, d);
-      a.recarga = 0.9; // un disparo en el primer paso, y ninguno más en los siguientes
+      a.recarga = 0; // un disparo en el primer paso (el único hombre suelta sin retraso), y ninguno más hasta dentro de 5 s
+      a.tropa = { ...a.tropa, combate: { ...a.tropa.combate, alcance: 80 } }; // a 40 m, en la mitad de su alcance: acierta seguro
       paso(b);
       const v = b.vuelos![0]!;
       expect(b.vuelos).toHaveLength(1);

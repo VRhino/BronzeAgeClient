@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { afianzablesDe, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe } = await import('../src/batalla/hud');
+const { htmlCarta, htmlDetalle, htmlCartaCarro, htmlCeder, htmlCima, htmlRiel, modosDe, conCaballeria, vaADisparar } = await import('../src/batalla/hud');
 
 const b = (id: string, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
   id, lado: 'atacante', nombre: 'Milicia', x: 0, y: 0, rumbo: 0, frente: 9, fondo: 3.6, columnas: 9, formacion: 'linea', heroe: false, sinFuerza: false,
@@ -102,6 +102,13 @@ describe('los modos del riel', () => {
     expect(modosDe([lanceros]).map((m) => m.modo)).toEqual(['guardia']);
     expect(modosDe([honderos]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad']);
     expect(modosDe([lanceros, honderos]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad']);
+    // Al choque, solo las montadas que tiran y cargan (carros, jinetes escitas), encendido si lo están
+    const carros = b('c', { tropaId: 'carros_guerra', tiros: 24 });
+    expect(modosDe([carros]).map((m) => m.modo)).toEqual(['guardia', 'escaramuza', 'voluntad', 'choque', 'volver']);
+    // Cargar y volver, solo la caballería
+    expect(modosDe([b('j', { tropaId: 'jinetes_asirios' })]).map((m) => m.modo)).toEqual(['guardia', 'volver']);
+    expect(conCaballeria([b('j', { tropaId: 'jinetes_asirios' })]) && !conCaballeria([lanceros])).toBe(true);
+    expect(modosDe([{ ...carros, alChoque: true }]).find((m) => m.modo === 'choque')!.activo).toBe(true);
     // la que no está en pie o va sin soldados no cuenta
     expect(modosDe([b('x', { estado: 'muerto', tiros: 3 }), b('y', { sinFuerza: true, tiros: 3 })])).toEqual([]);
   });
@@ -128,31 +135,14 @@ describe('los modos del riel', () => {
   });
 });
 
-describe('afianzarse (brace)', () => {
-  const riel = (afianzar: { activo: boolean } | null, fase: Paso['fase'] = 'en_curso') => htmlRiel(fase, [], null, false, false, null, false, [], undefined, true, afianzar);
-
-  test('solo se ofrece si alguna elegida puede: de lanza, en línea y parada (o ya afianzada)', () => {
-    expect(afianzablesDe([b('l')])).toEqual({ activo: false });
-    expect(afianzablesDe([])).toBeNull();
-    expect(afianzablesDe([b('h', { tropaId: 'honderos', tiros: 30 })])).toBeNull();
-    expect(afianzablesDe([b('m', { hace: 'marcha' })])).toBeNull();
-    expect(afianzablesDe([b('f', { formacion: 'muro_escudos' })])).toBeNull();
-    expect(afianzablesDe([b('x', { estado: 'desbandada' }), b('y', { sinFuerza: true })])).toBeNull();
-    expect(afianzablesDe([b('a', { afianzada: true, hace: 'combate' })])).toEqual({ activo: true });
+describe('afianzada (brace): un estado, no una orden', () => {
+  test('el riel no tiene botón de afianzar', () => {
+    expect(htmlRiel('en_curso', [], null, false, false, null, false, [], undefined, true)).not.toContain('afianzar');
   });
 
-  test('encendido si lo están todas las que pueden; las que no pueden no cuentan', () => {
-    const honderos = b('h', { tropaId: 'honderos', tiros: 30 });
-    expect(afianzablesDe([b('a', { afianzada: true }), b('c', { afianzada: true }), honderos])).toEqual({ activo: true });
-    expect(afianzablesDe([b('a', { afianzada: true }), b('c')])).toEqual({ activo: false });
-  });
-
-  test('el botón sale solo en combate y con alguna que pueda, con su tecla, y encendido si lo están', () => {
-    expect(riel(null)).not.toContain('data-orden="afianzar"');
-    expect(riel({ activo: false })).toContain('bc-orden" type="button" data-orden="afianzar"');
-    expect(riel({ activo: false })).toContain('<kbd>B</kbd>');
-    expect(riel({ activo: true })).toContain('bc-orden activo" type="button" data-orden="afianzar"');
-    expect(riel({ activo: false }, 'preparacion')).not.toContain('data-orden="afianzar"');
+  test('la ficha lo dice en lo que hace ahora', () => {
+    expect(htmlDetalle(b('a', { afianzada: true, hace: 'quieto' }), undefined, true)).toContain('Afianzados');
+    expect(htmlDetalle(b('a', { hace: 'quieto' }), undefined, true)).not.toContain('Afianzados');
   });
 
   test('la carta enseña el icono mientras está en pie', () => {
@@ -160,4 +150,14 @@ describe('afianzarse (brace)', () => {
     expect(htmlCarta(b('a', { afianzada: true }), false, undefined)).toContain('title="Afianzada');
     expect(htmlCarta(b('a', { afianzada: true, estado: 'muerto' }), false, undefined)).not.toContain('Afianzada');
   });
+});
+
+test('el cursor sobre un enemigo es el arco si alguna elegida le va a disparar (Víctor, 0.271.51); si no, la espada', () => {
+  const arqueros = b('a', { tropaId: 'arqueros', tiros: 12 }), lanzas = b('l');
+  expect(vaADisparar([arqueros, lanzas], false)).toBe(true);
+  expect(vaADisparar([arqueros], true)).toBe(false); // Alt: al cuerpo a cuerpo
+  expect(vaADisparar([b('a', { tropaId: 'arqueros', tiros: 0 })], false)).toBe(false); // sin flechas
+  expect(vaADisparar([b('e', { tropaId: 'jinetes_escitas', tiros: 12, alChoque: true })], false)).toBe(false);
+  expect(vaADisparar([b('j', { tropaId: 'escaramuzadores_jabalina', tiros: 3 })], false)).toBe(false); // las jabalinas, con su habilidad
+  expect(vaADisparar([lanzas], false)).toBe(false);
 });

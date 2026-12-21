@@ -35,6 +35,8 @@ const TOPE = 1.25; // sobre la velocidad del bloque, para alcanzar su sitio (k_r
 const ONDA_FILA_S = 0.08, ONDA_AZAR_S = 0.1; // el arranque por filas (L-4)
 const GIRO = 6; // rad/s
 export const ZANCADA = 1.4; // m por ciclo de vaivén
+const DESPEDIDO = 7; // m/s: el arrollado por una carga (`BloqueVisto.derribados`) sale despedido, no anda
+const TAMBALEO = 0.45; // rad: y va ladeado, trastabillando
 
 /** Un número de 0 a 1 fijo para cada (semilla, i, k). */
 function azar(semilla: string, i: number, k: number): number {
@@ -45,19 +47,18 @@ function azar(semilla: string, i: number, k: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** El desvío de cada formación, en fracción del ancho de un hombre (los de Conquest: el reposo, 0,15 m en 1,2 m; el muro y el testudo,
+/** El desvío de cada formación, en fracción del ancho de un hombre (los de Conquest: el reposo, 0,15 m en 1,2 m; el muro,
  * ninguno). */
 const DESVIO: Record<string, { radio: number }> = {
   reposo: { radio: 0.12 },
   linea: { radio: 0.05 },
   cuna: { radio: 0.07 },
   muro_escudos: { radio: 0 },
-  testudo: { radio: 0 },
   dispersa: { radio: 0.35 },
 };
 
 /** Los `n` sitios del bloque, desde la primera fila: en filas de `columnas` (la última, centrada) en el rectángulo `frente` × `fondo` del
- * servidor; la cuña, en punta (cada fila, dos más que la de delante, hasta `columnas`). Con su desvío, fijo por `semilla` y sitio. Con la
+ * servidor; la cuña, en punta (cada fila, una más que la de delante, hasta `columnas`: 1, 2, 3…; Víctor, 2026-12-20). Con su desvío, fijo por `semilla` y sitio. Con la
  * `forma` propia de la tropa (formasDeTropa.ts), sus columnas, su separación y su desorden, y, al tresbolillo, cada fila impar medio paso
  * corrida. */
 export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string, forma: FormaDeTropa | null = null): Sitio[] {
@@ -70,12 +71,13 @@ export function sitios(formacion: string, n: number, columnas: number, frente: n
   const c = Math.max(1, columnas), ancho = frente / c, d = forma ?? DESVIO[formacion] ?? DESVIO.linea!;
   const anchos: number[] = [];
   for (let quedan = n, f = 0; quedan > 0; f++) {
-    const a = Math.min(quedan, formacion === 'cuna' ? Math.min(c, 1 + 2 * f) : c);
+    const a = Math.min(quedan, formacion === 'cuna' ? Math.min(c, 1 + f) : c);
     anchos.push(a);
     quedan -= a;
   }
-  // la cuña tiene más filas que el rectángulo del servidor: se aparta como la línea (1,2 m por 1 de ancho) y se centra en el bloque
-  const pasoFila = formacion === 'cuna' ? ancho * 1.2 : fondo / anchos.length, primera = ((anchos.length - 1) * pasoFila) / 2;
+  // la cuña tiene más filas que el rectángulo del servidor: se aparta como la línea (1,2 m por 1 de ancho), y nunca menos que las filas del
+  // servidor (los carros, 3,6 m), y se centra en el bloque
+  const pasoFila = formacion === 'cuna' ? Math.max(ancho * 1.2, fondo / Math.ceil(n / c)) : fondo / anchos.length, primera = ((anchos.length - 1) * pasoFila) / 2;
   const r: Sitio[] = [];
   anchos.forEach((a, fila) => {
     for (let k = 0; k < a; k++) {
@@ -101,14 +103,14 @@ export function enElCampo(b: { x: number; y: number; rumbo: number }, s: Sitio):
 export function hombresEn(b: BloqueVisto, en: { x: number; y: number; rumbo: number }, columnas = b.columnas): { x: number; y: number }[] {
   const lateral = b.frente / b.columnas, filas = b.fondo / Math.max(1, Math.ceil(b.soldados / b.columnas));
   const frente = columnas * lateral, fondo = Math.max(1, Math.ceil(b.soldados / columnas)) * filas;
-  return sitios(b.formacion, b.soldados, columnas, frente, fondo, b.id, formaDe(b.tropaId, b.formacion)).map((s) => enElCampo(en, s));
+  return sitios(b.formacion, b.soldados, columnas, frente, fondo, b.id, formaDe(b.tropaId, b.formacion, b.tier)).map((s) => enElCampo(en, s));
 }
 
 /** Lo que hace falta de un bloque para saber sus sitios (y los desvíos de sus hombres). */
-type DeSitios = Pick<BloqueVisto, 'id' | 'tropaId' | 'formacion' | 'soldados' | 'columnas' | 'frente' | 'fondo'>;
+type DeSitios = Pick<BloqueVisto, 'id' | 'tropaId' | 'tier' | 'formacion' | 'soldados' | 'columnas' | 'frente' | 'fondo'>;
 
 /** Los sitios de `b`: los mismos en el servidor y en el cliente (misma función, misma semilla `b.id`). */
-export const sitiosDe = (b: DeSitios): Sitio[] => sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id, formaDe(b.tropaId, b.formacion));
+export const sitiosDe = (b: DeSitios): Sitio[] => sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id, formaDe(b.tropaId, b.formacion, b.tier));
 
 const DESVIO_MIN = 0.25; // m: a menos de esto de su sitio, el hombre no se manda
 
@@ -143,8 +145,21 @@ export class Tropa {
   /** El bloque está parado (sus hombres, en su sitio o llegando). */
   quieto = true;
 
+  /** El último cambio de puestos del servidor (`BloqueVisto.reasigna`) que se ha aplicado. */
+  private reasignado: number | null = null;
+
   /** Pone los soldados al día con el bloque `b`, `dt` segundos después del cuadro anterior. */
   actualizar(b: BloqueVisto, dt: number): void {
+    // los cambios de puesto al girar que no ha visto, en orden: cada soldado sigue siendo el mismo, en su sitio nuevo (el de recién llegada no los aplica)
+    for (const r of b.reasigna ?? []) {
+      if (this.reasignado !== null && r.n > this.reasignado && r.de.length === this.soldados.length) {
+        const nuevo = new Map(r.de.map((viejo, i) => [viejo, i]));
+        for (const s of this.soldados) s.sitio = nuevo.get(s.sitio) ?? s.sitio;
+        this.soldados.sort((x, y) => x.sitio - y.sitio);
+      }
+      if (this.reasignado === null || r.n > this.reasignado) this.reasignado = r.n;
+    }
+    if (this.reasignado === null) this.reasignado = 0;
     const clave = `${b.tropaId}|${b.formacion}|${b.soldados}|${b.columnas}|${b.frente.toFixed(2)}|${b.fondo.toFixed(2)}`;
     if (clave !== this.clave) this.rehacer(b, clave);
     // la velocidad del bloque, suavizada (llega interpolado, a tramos de 250 ms)
@@ -157,19 +172,20 @@ export class Tropa {
     const vb = Math.hypot(this.v.x, this.v.y), tope = TOPE * Math.max(vb, ANDAR);
     if (this.quieto && vb > 0.05) for (const s of this.soldados) s.espera = this.sitios[s.sitio]!.fila * ONDA_FILA_S + azar(b.id, s.sitio, 4) * ONDA_AZAR_S;
     this.quieto = vb < 0.05;
-    const destinos = posicionesDe(b, this.sitios);
+    const destinos = posicionesDe(b, this.sitios), caidos = new Set(b.derribados ?? []);
     for (const s of this.soldados) {
+      const cae = caidos.has(s.sitio);
       const p = destinos[s.sitio]!;
       const ex = p.x + this.v.x * ADELANTO_S - s.x, ey = p.y + this.v.y * ADELANTO_S - s.y, e = Math.hypot(ex, ey);
       const lejos = Math.hypot(p.x - s.x, p.y - s.y);
       let v = 0;
       if (s.espera > 0) s.espera -= dt;
-      else if (lejos > LLEGADA / 2) v = Math.min(tope, vb + Math.max(0, (lejos - LLEGADA) / RECUPERA_S), (lejos / Math.max(dt, 1e-3)));
+      else if (lejos > LLEGADA / 2) v = Math.min(cae ? DESPEDIDO : tope, cae ? Infinity : vb + Math.max(0, (lejos - LLEGADA) / RECUPERA_S), (lejos / Math.max(dt, 1e-3)));
       const paso = Math.min(e, v * dt);
       if (paso > 0 && e > 0) [s.x, s.y] = [s.x + (ex / e) * paso, s.y + (ey / e) * paso];
       s.velocidad = dt > 0 ? paso / dt : 0;
       // mira adonde anda y, quieto, al frente del bloque con su desvío
-      const quiere = s.velocidad > 0.3 && e > 0 ? Math.atan2(ey, ex) : b.rumbo;
+      const quiere = cae ? s.rumbo : s.velocidad > 0.3 && e > 0 ? Math.atan2(ey, ex) : b.rumbo;
       const delta = Math.atan2(Math.sin(quiere - s.rumbo), Math.cos(quiere - s.rumbo));
       s.rumbo += Math.max(-GIRO * dt, Math.min(GIRO * dt, delta));
       // el vaivén: sube y baja dos veces por zancada y se mece; quieto, se apaga
@@ -177,6 +193,7 @@ export class Tropa {
       const fuerza = Math.min(1, s.velocidad / 1);
       s.alto = Math.abs(Math.sin(s.fase)) * 0.08 * fuerza;
       s.balanceo = Math.sin(s.fase) * 0.06 * fuerza;
+      if (cae) [s.alto, s.balanceo] = [0, s.sitio % 2 ? TAMBALEO : -TAMBALEO];
     }
   }
 

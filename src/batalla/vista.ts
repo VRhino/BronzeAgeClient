@@ -2,7 +2,7 @@
 // soldados de la miniatura del mapa, conectada al servidor de batallas (`servidor-batalla/servidor.ts`) con el protocolo de `servidor-batalla/protocolo.ts`.
 // Clic en un bloque tuyo lo elige (Mayús suma, Ctrl suma o quita); clic derecho en el suelo los mueve allí, y en un bloque enemigo lo atacan; «Alto» (o la H) los para
 // y «Retirada» (o la R) los saca del campo por el borde de tu bando.
-// Alt+clic derecho en un enemigo: las de tiro van al cuerpo a cuerpo en vez de tirar. G, V y T (o los botones): Guardia, Escaramuza y Disparar a voluntad.
+// Alt+clic derecho en un enemigo: las de tiro van al cuerpo a cuerpo en vez de tirar. G, V, T, B y M (o los botones): Guardia, Escaramuza, Disparar a voluntad, Al choque y Cargar y volver. Y: retirarse y recargar.
 // F1-F6 (o los botones), la formación de los elegidos. Arriba a la derecha, el minimapa (un clic lleva la cámara allí); en el campo, los
 // puntos de suministro, una casita con el tejado del color de su dueño. Antes de empezar, el clic derecho despliega dentro del rectángulo de tu placa, y «Listo».
 // En una caravana (§3.10.1): los carros con su círculo, su barra de conquista y su cuenta de asegurar, el círculo de llegada de cada bando y el rectángulo donde salen sus carros;
@@ -26,14 +26,14 @@ import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, de
 import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
-import { escalaDeTropa, figuraDeTropa, ponerPostura } from './figurasTropa';
+import { cabecea, cabeceoDe, escalaDeTropa, figuraDeTropa, ponerPostura, vaLiso } from './figurasTropa';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, deTiro, distanciaEntre, enAbanico } from './tiro';
 import { Piedras } from './piedras';
-import { tiroDe } from './tirosDeTropa';
+import { lanzamientosDe, tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { afianzablesDe, calavera, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, type DelTicket } from './hud';
+import { botonJabalinas, calavera, conCaballeria, conJabalinas, empujeDe, enMuro, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, vaADisparar, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
@@ -41,6 +41,8 @@ import '../estilos/batalla.css';
 import '../estilos/batallaTab.css';
 
 /** El paso del servidor (s): se pinta uno por detrás, entre los dos últimos. */
+/** Lo que dura el empujón de los escudos del muro (s, ¡Empujad!): luego golpea todo el muro a la vez. */
+const EMPUJON = 0.4;
 const PASO_S = 0.25;
 /** Suministros, carros y llegadas, del bando: el tuyo azul y el del enemigo rojo, ataques o defiendas (Víctor, 2026-12-14; el amarillo es
  * solo para tus tropas). */
@@ -245,6 +247,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Por bloque, dónde va cada soldado (`soldados.ts`), y la figura de cada uno. */
   const tropas = new Map<string, Tropa>();
   const figuraDe = new WeakMap<Soldado, THREE.Group>();
+  /** Hasta cuándo (s, `performance.now`) vuela la jabalina de cada hombre de las de jabalinas como habilidad: mientras, no la lleva en la mano. */
+  const vuelaHasta = new WeakMap<Soldado, number>();
   /** Por bloque, su estandarte encima: un sprite con su lienzo, que se redibuja si cambia. */
   const barras = new Map<string, { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string }>();
   const tropel = new Tropel();
@@ -502,11 +506,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     pos.needsUpdate = true;
     lineasDestino.geometry.setDrawRange(0, i);
   }
-  /** Afianzar a las elegidas que pueden, o dejarlo si ya lo están todas. */
-  const alternarAfianzar = () => {
-    const a = afianzablesDe(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? []);
-    if (a) ordenar({ afianzar: !a.activo });
-  };
   /** Los modos que pueden usar las escuadras elegidas, y el contrario del que tienen ahora todas las que lo usan. */
   const alternarModo = (modo: Modo) => {
     const m = modosDe(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? []).find((x) => x.modo === modo);
@@ -618,7 +617,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if (que === 'retirada') ordenar({ retirada: true });
     else if (boton.dataset.modo) alternarModo(boton.dataset.modo as Modo);
     else if (que === 'carrera') alternarCarrera();
-    else if (que === 'afianzar') alternarAfianzar();
+    else if (que === 'jabalinas') ordenar({ jabalinas: true });
+    else if (que === 'recargar') ordenar({ recargar: true });
+    else if (que === 'empujar') ordenar({ empujar: true });
     else if (que === 'ceder') cediendo = !cediendo;
     else if (que === 'devolver') {
       for (const id of elegidos) devolviendo.add(id);
@@ -803,7 +804,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     if (enCombate && a === 'alto') ordenar({ alto: true });
     if (enCombate && a === 'retirada') ordenar({ retirada: true });
-    if (enCombate && a === 'afianzar' && !e.repeat) alternarAfianzar();
+    if (enCombate && a === 'jabalinas' && !e.repeat && conJabalinas(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? [])) ordenar({ jabalinas: true });
+    if (enCombate && a === 'empujar' && !e.repeat && enMuro(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? [])) ordenar({ empujar: true });
+    if (enCombate && a === 'recargar' && !e.repeat && conCaballeria(paso?.bloques.filter((b) => elegidos.has(b.id)) ?? [])) ordenar({ recargar: true });
     if (enCombate && a === 'carrera') {
       alternarCarrera();
       if (paso) hud(paso.bloques);
@@ -938,8 +941,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       pintarHuellas(fin ? trazoDe(inicioDelTrazo, fin) : null);
     } else if (!llevar) pintarHuellas(null);
     const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
-    // el cursor, según lo que toca: la espada sobre un enemigo (su huella o su bandera), la mano sobre una tuya
-    lienzo.style.cursor = !enemigo ? '' : enemigo.lado !== info!.lado ? CURSOR_ESPADA : info!.tuyos.includes(enemigo.id) ? 'pointer' : '';
+    // el cursor, según lo que toca: sobre un enemigo (su huella o su bandera), el arco si alguna elegida le va a disparar y si no la espada; la
+    // mano sobre una tuya
+    const tira = () => vaADisparar(paso!.bloques.filter((b) => elegidos.has(b.id)), e.altKey);
+    lienzo.style.cursor = !enemigo ? '' : enemigo.lado !== info!.lado ? (tira() ? CURSOR_ARCO : CURSOR_ESPADA) : info!.tuyos.includes(enemigo.id) ? 'pointer' : '';
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
     aTiro.hidden = !tiradores.length;
     if (!tiradores.length) return;
@@ -1007,7 +1012,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       let tropa = tropas.get(b.id);
       if (!tropa) tropas.set(b.id, (tropa = new Tropa()));
       tropa.actualizar(b, dt);
-      const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion), t = performance.now() / 1000;
+      const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion, b.tier), t = performance.now() / 1000;
       // el tiro: a quién dispara (lo dice el servidor)
       const tiro = deTiro(b.tropaId), blanco = tiro && b.blanco ? (bloques.find((e) => e.id === b.blanco) ?? null) : null;
       tropa.soldados.forEach((s, i) => {
@@ -1017,17 +1022,27 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
-        // el hondero que dispara voltea la honda (cada uno a su ritmo); sus piedras las suelta el servidor (`lanzarDisparos`)
+        // el hondero que dispara voltea la honda y el de jabalina la blande sobre el hombro (cada uno a su ritmo); sus proyectiles las suelta el servidor (`lanzarDisparos`)
         // solo pegan los que tienen a un enemigo al alcance (el servidor dice cuáles, docs/Batallas_Por_Individuos.md §6.2)
-        const golpe = b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, volteo = blanco ? t * 12 + s.fase * 4 : null;
+        // tras el empujón del muro (¡Empujad!), todo el muro golpea a la vez
+        const aUna = b.empujon !== undefined && b.formacion === 'muro_escudos' && b.empujon > EMPUJON;
+        const golpe = aUna ? (Math.sin((b.empujon! - EMPUJON) * 9 - Math.PI / 2) + 1) / 2 : b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, volteo = blanco ? t * 12 + s.fase * 4 : null;
+        // la falange formada (quieta o luchando): cada falangita, su fila, para tender o alzar la sarisa
+        const erizo = b.tropaId === 'falangitas' && (tropa.quieto || b.hace === 'combate') ? tropa.filaDe(s) : null;
+        // y el muro de escudos formado: cada uno, su fila, para el escudo y la lanza
+        const muro = b.formacion === 'muro_escudos' && (tropa.quieto || b.hace === 'combate') ? tropa.filaDe(s) : null;
+        const jabalinas = lanzamientosDe(b.tropaId) === null ? null : { quedan: b.tiros ?? 0, enMano: (b.tiros ?? 0) > 0 && !((vuelaHasta.get(s) ?? 0) > t) };
         // el que está igual que en el fotograma anterior (quieto, sin golpear ni voltear) no se vuelve a colocar ni a poner en postura
-        const ahora = [s.x, s.y, suelo + s.alto, s.rumbo, s.balanceo, +rodilla, golpe, volteo ?? -1, s.velocidad], antes = g.userData.puesto as number[] | undefined;
+        // el carro va liso: sin el vaivén de andar de los soldados
+        // y el montado cabecea adelante y atrás, al paso de su caballo, en vez de mecerse de lado
+        const montado = cabecea(b.tropaId), [alto, balanceo] = vaLiso(b.tropaId) || montado ? [0, 0] : [s.alto, s.balanceo], cabeceo = montado ? cabeceoDe(s.fase, s.velocidad) : 0;
+        const ahora = [s.x, s.y, suelo + alto, s.rumbo, balanceo, cabeceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano, erizo ?? -1, +(b.formacion === 'cuadro'), muro ?? -1, b.empujon ?? -1], antes = g.userData.puesto as number[] | undefined;
         if (!antes || ahora.some((v, k) => v !== antes[k])) {
           g.userData.puesto = ahora;
-          g.position.set(s.x, suelo + s.alto, s.y);
-          g.rotation.set(0, Math.PI / 2 - s.rumbo, s.balanceo);
+          g.position.set(s.x, suelo + alto, s.y);
+          g.rotation.set(cabeceo, Math.PI / 2 - s.rumbo, balanceo, 'YXZ');
           g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
-          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s);
+          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas, erizo, b.formacion === 'cuadro', muro, muro === 0 && b.empujon !== undefined && b.empujon < EMPUJON ? 1 - b.empujon / EMPUJON : 0);
         }
         figuras.push(g);
       });
@@ -1040,14 +1055,17 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 
   /** Los proyectiles que salieron en el último paso (docs/Batallas_Por_Individuos.md §7.2): cada uno de la mano de su tirador (el soldado de
    * su sitio) adonde dice el servidor y en lo que tarda; el que da, a la altura del pecho; el que no, al suelo con su polvo. */
+  // `Piedras.lanzar` los copia: dos para todos los disparos
+  const deLaMano = new THREE.Vector3(), alBlanco = new THREE.Vector3();
   function lanzarDisparos(bloques: BloqueVisto[]): void {
     for (const b of bloques) {
       if (!b.disparos) continue;
-      const suyos = tropas.get(b.id)?.soldados ?? [], alto = tiroDe(b.tropaId).forma === 'alto';
+      const suyos = tropas.get(b.id)?.soldados ?? [], tiro = tiroDe(b.tropaId);
       for (const d of b.disparos) {
         const s = suyos.find((x) => x.sitio === d.i);
         if (!s) continue;
-        piedras.lanzar(new THREE.Vector3(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), new THREE.Vector3(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, alto, !d.acierta);
+        if (lanzamientosDe(b.tropaId) !== null) vuelaHasta.set(s, performance.now() / 1000 + d.vuela);
+        piedras.lanzar(deLaMano.set(s.x, alturaDelCampo(campo, s.x, s.y) + 2, s.y), alBlanco.set(d.x, alturaDelCampo(campo, d.x, d.y) + (d.acierta ? 1.2 : 0), d.y), d.vuela, tiro, !d.acierta);
       }
     }
   }
@@ -1205,7 +1223,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const van = enMarcha(), corriendo = corre() || (van.length > 0 && van.every((b) => b.hace === 'carrera'));
     const aliados = propias ? heroes.filter((h) => h.lado === info!.lado && h.id !== info!.heroe && h.estado === 'conectado') : [];
     if (!aliados.length) cediendo = false;
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), afianzablesDe(enMano))
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), botonJabalinas(enMano), conCaballeria(enMano), empujeDe(enMano))
       + htmlCeder(aliados, cediendo, vivas && enMano.every((b) => b.cedida?.a === info!.heroe));
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
@@ -1351,6 +1369,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 /** El cursor sobre un enemigo: una espada de bronce, con la punta arriba a la izquierda (donde apunta). */
 const CURSOR_ESPADA = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g stroke="#2a1a0c" stroke-width="1.5" stroke-linejoin="round"><path d="M2 2 L6 2 L19 15 L15 19 L2 6 Z" fill="#e8c27a"/><path d="M14 20 L20 14 L22 16 L16 22 Z" fill="#8a5a26"/><path d="M18 20 L20 18 L26 24 L24 26 Z" fill="#6b4a29"/></g></svg>')}") 2 2, crosshair`;
 
+/** El cursor sobre un enemigo al que le van a disparar: un arco de madera con su flecha, la punta de bronce arriba a la izquierda (donde apunta),
+ * el arco curvado hacia ella y la cuerda y las plumas detrás. */
+const CURSOR_ARCO = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g stroke="#2a1a0c" stroke-linejoin="round" stroke-linecap="round"><path d="M6 25 Q6 6 25 6" fill="none" stroke-width="4"/><path d="M6 25 Q6 6 25 6" fill="none" stroke="#8a5a26" stroke-width="2.2"/><path d="M6 25 L25 6" fill="none" stroke="#e8d8b0" stroke-width="0.8"/><path d="M15 15 L13 19 L19 25 L21 21 Z M15 15 L19 13 L25 19 L21 21 Z" fill="#d8cdb0" stroke-width="1"/><path d="M3 3 L22 22" stroke-width="2.6"/><path d="M3 3 L22 22" stroke="#6b4a29" stroke-width="1.2"/><path d="M2 2 L9 4 L4 9 Z" fill="#e8c27a" stroke-width="1.2"/></g></svg>')}") 2 2, crosshair`;
+
 /** Lo que espera la pantalla del final antes de volver al mapa sola. */
 const VOLVER_EN_S = 10;
 
@@ -1372,6 +1394,10 @@ const RECHAZO = {
   cola_llena: 'La ruta ya tiene demasiados puntos.',
   modo_no_permitido: 'Esa escuadra no puede usar ese modo.',
   orden_invalida: 'Esa orden no vale.',
-  no_puede_afianzar: 'Afianzarse: solo las tropas de lanza, paradas y en línea.',
   carro_ocupado: 'Ese carro lo tiene otro de tu bando: espera a que lo suelte.',
+  sin_jabalinas: 'No les quedan jabalinas: a por más al suministro, o al cuerpo a cuerpo.',
+  sin_blanco: 'No tienen a nadie delante: a tiro para sus jabalinas (y sin ninguna en el aire), o pegado a su muro para empujarlo.',
+  no_es_caballeria: 'Solo la caballería y los carros pueden retirarse a recargar.',
+  en_espera: 'Aún no pueden volver a empujar: están recobrando el aliento.',
+  en_reposo: 'En reposo no hay habilidades: forma primero.',
 } as const;

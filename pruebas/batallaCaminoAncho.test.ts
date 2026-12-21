@@ -35,7 +35,8 @@ describe('el camino prefiere los huecos anchos según el frente', () => {
 });
 
 describe('la caballería forma más abierta', () => {
-  const tropa = (velocidad: number): Tropa => ({ id: 'x', nombre: 'x', velocidad, tier: 1, poderBase: 1, combate: {} as never });
+  // tier 4: la separación de la montada sin el ajuste por tier (0.271.49)
+  const tropa = (velocidad: number): Tropa => ({ id: 'x', nombre: 'x', velocidad, tier: 4, poderBase: 1, combate: {} as never });
   const bloque = (velocidad: number, formacion: string): Bloque => ({ tropa: tropa(velocidad), formacion, columnas: 6, soldados: 30 } as Bloque);
   /** La separación de los sitios (lateral y entre filas) que manda el servidor; el desorden de cada formación (dispersa, la línea) la mueve unos centímetros. */
   const separacion = (b: Bloque) => [frente(b) / b.columnas, fondo(b) / Math.ceil(b.soldados / b.columnas)];

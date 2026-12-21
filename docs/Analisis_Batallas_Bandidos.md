@@ -295,18 +295,49 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 
   | Formación | Filas | Separación (lateral × entre filas) | Efecto |
   |---|---|---|---|
+  | reposo | 3 (el tier 1, 4) | por el tier: 2,2 / 1,8 / 1,5 / 1,25 / 1,1 m (0.271.74) | sin brace ni habilidades (0.271.73) |
   | línea | 3 | 1,05 × 1,05 m | la de referencia |
-  | muro de escudos | 4 | 0,65 × 0,65 m | bloqueo frontal ×1,5; velocidad ×0,6 |
-  | testudo | cuadrado | 0,8 × 0,8 m | acierto a distancia recibido ×0,2; cuerpo a cuerpo ×0,8; velocidad ×0,5 |
-  | cuña | estrecha (frente = n/5) | 1,1 × 1,1 m | carga ×1,3 |
-  | dispersa | 2 | 2,0 × 2,0 m | acierto a distancia recibido ×0,5; cuerpo a cuerpo ×0,7 |
+  | muro de escudos | 2 (0.271.71) | 0,65 × 0,65 m | bloqueo frontal ×1,5; velocidad ×0,6; pega ×0,75; flancos y espalda ×1,5; ¡Empujad! (0.271.72) |
+  | cuña | en punta: filas de 1, 2, 3… (0.271.35) | 1,1 × 1,1 m | solo caballería y carros (0.271.72); carga ×1,3; la caballería se mete ×1,5; parada, flancos ×1,25 |
+  | compacta | 3 | 1,0 × 1,0 m | la de la caballería, sin efectos |
+  | cuadro | 6 | 1,0 × 1,0 m | solo la falange; ver «La falange» en §3.5 |
+  | dispersa | 4 | 2,0 × 2,0 m | acierto a distancia recibido ×0,5; cuerpo a cuerpo ×0,7 |
+
+  **Qué toma cada tropa** (Víctor, 2026-12-21; `bloque()` en `servidor-batalla/batalla.ts`, aunque la tecnología del motor traiga otras):
+  nadie tiene testudo (romano, fuera de época) ni columna (formaba igual que la línea). La cuña, compacta y dispersa son las únicas de la
+  caballería y los carros (`FORMACIONES_CABALLERIA`). Los falangitas, dispersa, línea y cuadro (`FORMACIONES_FALANGE`). El muro de escudos, solo
+  las 11 tropas de escudo mediano o grande (`MURO_DE_ESCUDOS`: lanceros pesados y de mimbre, hoplitas, epilektoi, espartiatas, hipaspistas,
+  hequetai, espadachines de bronce, shardana, filisteos e inmortales). Las levas, solo reposo; la milicia, reposo y línea; los honderos, reposo,
+  línea y dispersa (`src/batalla/formasDeTropa.ts`). Las demás, reposo, línea y dispersa. La tabla visual de todas está en la rama
+  `claude/capturas-figuras`, `capturas/tabla-formaciones/`.
+
+  **El reposo** (0.271.73–74) muestra el entrenamiento: su cohesión va por el tier (`REPOSO_POR_TIER`), con la separación y el desorden bajando
+  del 1 (en turba) al 5 (alineados, casi como en línea). En reposo no hay brace ni habilidades: ni jabalinas ni «Al choque».
+
+  **Al girar** (0.271.70, `reasignar` en `reglas.ts`): un giro de más de 20° (`REGLAS.pivote`) no lo hace el bloque entero sobre su centro.
+  La escuadra encara ya el rumbo nuevo y cada hombre va por su cuenta a su nuevo puesto, repartidos para no cruzarse: los más adelantados a la
+  1.ª fila y en cada fila de izquierda a derecha. Igual al llegar al final de un trazo. El que huye, se retira, se desengancha o va lanzado a la
+  carga gira andando, como antes.
+
+  **¡Empujad!** (0.271.72, botón ⇶ y tecla P; `REGLAS.empuje`): solo en muro de escudos y contra la infantería trabada de frente con su 1.ª
+  fila (la caballería no se deja). Echa atrás a esos hombres y a sus vecinos a 1,2 m (1 m los tier 1–3, 2 m los 4–5), que quedan
+  desequilibrados 1,5 / 2,5 s: no pegan, no bloquean y reciben ×1,5. El muro da ese paso adelante y golpea a la vez. Espera 25 / 15 s; se ve
+  en el botón y en la ficha. La IA empuja en cuanto puede.
 
   Las separaciones son las de Conquest (sus `*_Line`, `_ShieldWall`, `_Testudo`, `_Wedge` y `_Dispersed.asset`; Víctor, 2026-12-15).
-  Al perder hombres, el bloque mantiene el frente y pierde filas.
+  Al perder hombres, el bloque mantiene el frente y pierde filas. Las montadas (velocidad ≥ 60) forman, como poco, a 1,7 × 1,7 m; los
+  **carros de guerra** (`carros_guerra`; Víctor, 2026-12-20, cliente 0.271.31; más separados en 0.271.32), con el sitio de un carro con sus dos
+  caballos (unos 3 × 2 m), a **3,5 × 4,5 m** como poco, aunque su velocidad sea la de la infantería. Van a **84** (`VELOCIDAD_CARRO`, la de la
+  caballería ligera; 0.271.33), no a los 30 del catálogo. En **cuña** forman en punta entera (filas de 1, 2, 3…; 6 carros, 1-2-3), como
+  todas desde 0.271.35. **Tiran** flechas con el arco compuesto (alcance 55 m, acierto 60, 24
+  disparos: los de `arqueros_compuesto`; el motor no les da tiro, lo añade `combateDe` en `src/batalla/tirosDeTropa.ts`), parados como las
+  demás de tiro, y con Alt+clic derecho van al cuerpo a cuerpo (o con el modo **Al choque**, tecla B, que se queda puesto: no tiran y
+  atacar es cargar; también los jinetes escitas, 0.271.34); y **cargan y cuentan como caballería** en la carga y las bonificaciones
+  (§3.4), sin el cuerpo a cuerpo mínimo de las de tiro.
 - **Sus hombres** (docs/Batallas_Por_Individuos.md, fase 1). El bloque es la formación: su ancla (centro, rumbo y columnas) con sus sitios,
   los de `sitiosDe` (`src/batalla/soldados.ts`, los mismos que pinta el navegador). Cada hombre existe en el servidor
-  (`servidor-batalla/hombres.ts`): el hombre `i` persigue el sitio `i`; si no lo ve en línea despejada (con su radio, 0,3 m a pie y 0,8 a
-  caballo, velocidad ≥ 60), va al punto más adelantado que vea del rastro del ancla (sus últimos 40 m); se aparta de los suyos (no de los
+  (`servidor-batalla/hombres.ts`): el hombre `i` persigue el sitio `i`; si no lo ve en línea despejada (con su radio, 0,3 m a pie, 0,8 a
+  caballo, velocidad ≥ 60, y 1,2 el carro de guerra), va al punto más adelantado que vea del rastro del ancla (sus últimos 40 m); se aparta de los suyos (no de los
   aliados: se cruzan) y nunca entra en un sólido (§3.1). Corre hasta ×1,25 la velocidad de su escuadra; con ella quieta, a 1,4 m/s. Se crean
   en sus sitios en el primer paso del bloque, y en la desbandada y la retirada siguen al ancla igual.
 - **El ancla espera a sus hombres:** con un rezago (el percentil 95 de lo que les falta hasta adonde van: su sitio o, si no lo ven, el rastro del ancla) de más de 2 m, frena: su velocidad
@@ -348,6 +379,7 @@ daño        = golpes × dañoGolpe × acierto(0,6)
             × contraCarga (2 si A está afianzada y B es caballería que le carga de frente)
             × lanza       (1,5 si A es de lanza y B, caballería)
             × jinete      (1,25 si A es caballería y B, de tiro)
+            × cuñaParada  (1,25 si B está en cuña, sin carga, y A le pega por el flanco)
 bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
 ```
 
@@ -355,13 +387,39 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
   datos de juego del motor (`/v1/datos/<versión>`).
 - **Carga:** cuenta si el bloque corrió 15 m o más en los 4 s anteriores al contacto. `bonusCarga` es 1,0 en la caballería y 0,3 en la
   infantería. Frenar una carga con las lanzas: ver «Afianzarse», abajo.
-- **Afianzarse (brace)** (Víctor, 2026-12-20): orden de las tropas de lanza (`milicia_lanceros`, `lanceros_mimbre`, `lanceros_pesados`,
-  `hoplitas_ciudadanos`, `falangitas`), tecla B y botón del riel, que alterna. Solo con la escuadra parada (orden «quieto», sin cola) y en
-  línea; se pierde al recibir una orden de mover, atacar o retirada, al cambiar de formación, al desbandarse o al moverse el ancla.
-  Mientras dura: **+15 %** de daño en sus golpes; cada hombre pega hasta a **3 enemigos distintos** a su alcance a la vez, con el daño entero a
+- **La carga de la caballería es un impacto** (Víctor, 2026-12-20, cliente 0.271.35; también los carros). Al cargar:
+  - **Golpe de impacto:** cada jinete que llega corriendo da un golpe más, entero y con el bonus de la carga, al alcanzar a su primer enemigo
+    (uno por jinete y carga).
+  - **Se mete en el enemigo:** el ancla sigue recta a la carrera aunque esté trabada, `PENETRA` metros contados desde que toca (más su
+    alcance y su radio, que se van en llegar al cuerpo; 0.271.37) (carros 6; pesada —compañeros, tesalia, noble persa, asiria— 4,5; ligera
+    —exploradores, jinetes asirios y escitas, pródromos— 3); en cuña, ×1,5; frena en los últimos 2 m. Mientras le dura la carga, sus
+    jinetes **arrollan**: apartan a los enemigos que pillan (pesan 10 contra 1 al separarse los que se pisan), y el golpe de impacto
+    **despide** a su enemigo 2,5 m y a los suyos que tiene al lado (a 1,3 m o menos) 1,5 m, hacia donde va el jinete y hacia fuera, hasta 4 m
+    cada uno; los despedidos se quedan donde caen 1,75 s antes de volver a su sitio (`Hombre.aturdido`), y el cliente los pinta
+    despedidos deprisa y ladeados (`BloqueVisto.derribados`; 0.271.38): la línea queda abollada.
+  - **Se reparten a pegar:** trabada, cada jinete (no solo los de la primera fila) se acerca al enemigo más cercano, como mucho 4 m.
+  - **Rebota** contra lanzas afianzadas o un muro de escudos de frente: ni se mete ni da golpe de impacto, y recibe el castigo de siempre.
+  - **Categorías** (0.271.48, `CATEGORIA` en protocolo.ts, `REGLAS.categorias`): ligera (exploradores, jinetes asirios, pródromos, jinetes
+    escitas), media (caballería asiria, tesalia), pesada (noble persa, compañeros) y carros. Por categoría (ligera / media / pesada / carros):
+    velocidad ×1,1 / 1 / 0,9 / 1; golpe de impacto ×0,6 / 1 / 1,5 / 1,5; se mete 2 / 3,5 / 5 / 6 m; despide 1,5 / 2,5 / 3 / 3 m; quita 5 / 10 /
+    15 / 15 de moral. **El choque se paga:** de frente, cada arrollado devuelve al jinete un golpe ×1 / 0,5 / 0,25 / 0,5; por el flanco o la
+    espalda, nada. Contra lanzas afianzadas o muro, la ligera recibe el doble; y pega ×1,5 a los que huyen y a los de tiro.
+  - **Formaciones de la caballería** (0.271.49, `FORMACIONES_CABALLERIA`): solo dispersa, compacta y cuña (las demás no se pueden ordenar; la
+    que traiga, a compacta). Por tier (`POR_TIER`; 2 / 3 / 4 / 5): separación entre jinetes ×1,25 / 1,1 / 1 / 0,9 (sin bajar de 1,6 m) y bonus
+    de la carga en cuña ×1,2 / 1,3 / 1,4 / 1,5 (la infantería, ×1,3). Compacta, la carga normal; dispersa, la carga normal y la mitad de las flechas.
+  - **La cuña parada** (trabada y ya sin carga) recibe ×1,25 por los flancos.
+  - **Retirarse y recargar** (0.271.36; botón ⤺, tecla Y, solo caballería y carros): sale del choque pagando 1 s de desenganche (no 3), se
+    aleja 35 m del enemigo a la carrera y vuelve a cargarle (`REGLAS.vuelta`). El modo **Cargar y volver** (tecla M) lo hace solo al acabar
+    cada carga, mientras ataca.
+- **Afianzarse (brace)** (Víctor, 2026-12-20; revisado el mismo día, cliente 0.271.26: **no es una orden, es un estado**): de las tropas de
+  lanza (`milicia_lanceros`, `lanceros_mimbre`, `lanceros_pesados`, `hoplitas_ciudadanos`, `falangitas`). Se gana sola cuando la escuadra
+  está parada (orden «quieto», sin cola), en **Línea** o en **Muro de escudos** (si la tropa lo tiene), sin estar cambiando de formación, y
+  con **todos sus hombres en su sitio** (a 0,3 m o menos del hueco que les toca en la formación). Se pierde al recibir una orden de mover,
+  atacar o retirada, al cambiar de formación o al desbandarse; peleando la conserva aunque los de la primera fila se adelanten a pegar. Se
+  ve en la carta (⛨) y en la ficha («Afianzados»); ya no hay tecla B ni botón en el riel. Mientras dura: **+15 %** de daño en sus golpes; cada hombre pega hasta a **3 enemigos distintos** a su alcance a la vez, con el daño entero a
   cada uno; la **2.ª fila pega por encima de la 1.ª** (su alcance crece lo que separa una fila de la siguiente); y solo pegan **hacia delante**,
   a ±30° del rumbo. Contra la **caballería que le carga de frente**: esta pierde el bonus de la carga contra ella (la moral de la carga sí la
-  quita) y recibe **el doble** del daño de la escuadra afianzada mientras le dura la carga (3 s). La IA no la usa.
+  quita) y recibe **el doble** del daño de la escuadra afianzada mientras le dura la carga (3 s). Las de la IA también se afianzan solas al pararse así.
 - **Bonificaciones del cuerpo a cuerpo**, con o sin brace: las tropas de lanza **+50 %** contra la caballería, y la caballería **+25 %**
   contra las de tiro. Cifras en `REGLAS.brace` y `REGLAS.bonos`.
 - **Escala:** 25 milicianos contra 25, en línea y de frente, causan unas 0,29 bajas por segundo. Un choque de igual a igual dura uno o dos
@@ -373,10 +431,31 @@ Sin proyectiles. Un bloque con `municion` que no está trabado y tiene un enemig
 cercano:
 
 ```
-disparos  = soldados × 0,25 s / cadencia        // gastan munición
+disparos  = soldados × 0,25 s / recarga         // gastan munición; en andanadas de toda la escuadra, cada uno con 0–0,6 s de retraso
 aciertos  = disparos × precisión/100 × distancia (1 hasta la mitad del alcance, 0,5 en el máximo) × formación del objetivo
 daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel × día
 ```
+
+**El ritmo de tiro** (0.271.51, Víctor, 2026-12-20: tiraban demasiado rápido): `recarga` (`tirosDeTropa.ts`) es la del servidor de
+batallas, no la `cadencia` del catálogo (que se queda para el cuerpo a cuerpo): arco 5 s (arqueros, compuesto, escitas, jinetes escitas,
+carros), honda 4 s (honderos, rodios), inmortales 3,8 s (0.271.52: 1 s menos que en 0.271.51, que hacían poco daño); las jabalinas, la del catálogo. Y **en andanadas**: toda la escuadra tira una
+vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 m de 30 hacheros ligeros: 14 bajas el primer minuto; sus 24 flechas, 120 s.
+
+**Los escudos contra proyectiles** (0.271.54, Víctor, 2026-12-20; `ESCUDOS` y `escudoDe` en `tirosDeTropa.ts`, `escudoContraTiro` en
+`reglas.ts`): en vez del bloqueo del catálogo (que sigue para el cuerpo a cuerpo), el escudo de la figura de cada tropa para una parte de lo que
+le llega de frente: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande (aspis, el de ocho) 45 %, torre 55 %; sin escudo, nada. Por el
+flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.271.55) caen por alto y pasan por encima: la mitad; las de más cerca van tensas y el escudo las para enteras. En muro de escudos, ×1,5 hasta el 80 %.
+
+**La falange** (0.271.63, Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas de fondo) y cuadro (6 filas, F8). En
+línea y en cuadro se afianzan como las demás de lanza (el brace). El del cuadro es un brace mejorado (`REGLAS.braceCuadro`, 0.271.65): +25 % de
+daño, hasta 3 enemigos por hombre, ×3 a la caballería que le carga de frente (que rebota sin entrar) y la infantería que le carga de frente
+pierde su bonus; el cuadro forma 6 filas de fondo (0.271.67) y, afianzado, pegan sus 4 primeras por encima de la primera (0.271.66), y en línea, la 1.ª y la 2.ª. Su precio, afianzado o no: ×0,8 de velocidad y ×1,5 recibido por flancos y espalda.
+
+**Las jabalinas** (0.271.56, Víctor, 2026-12-20; `REGLAS.jabalina`): todas como habilidad (escaramuzadores, peltastas e ificrates 3
+lanzamientos, agrianos 4). Atraviesan el escudo: contra ellas para la mitad de su cifra. Cada andanada que llega de frente rompe el escudo
+un 10 % más, hasta el 50 %, para toda la batalla y contra todo, también el bloqueo del cuerpo a cuerpo (0.271.57, Víctor eligió esto en vez
+de trabarlo 10 s). Quita 5 de moral de una vez por andanada, y otros 5 si al blanco le cargan en los 5 s siguientes. Contra la caballería,
+×1,25.
 
 **Las tropas de tiro no luchan cuerpo a cuerpo (decisión 12, comprobado).**
 - El catálogo del motor tiene **un solo** bloque de daño por tropa. En las de distancia (honderos, escaramuzadores, arqueros y arqueros con
@@ -393,6 +472,14 @@ daño      = aciertos × dañoGolpe × lado × bloqueo (solo de frente) × nivel
   tiro más fuerte (arqueros escitas, 348 cada 2 s) da así 17 por hombre y segundo, la mitad que la de cuerpo a cuerpo más floja (granjeros y
   mineros, 58 cada 1,6 s: 36); unos arqueros dan 10 y unos honderos 7. Siguen sin ganar a nadie trabados: sacarlos antes del contacto sigue
   siendo lo suyo.
+- **Las jabalinas, una habilidad (Víctor, 2026-12-20, cliente 0.271.21).** Las tropas de `LANZAMIENTOS` (`src/batalla/tirosDeTropa.ts`; hoy
+  solo `escaramuzadores_jabalina`, con 3) no tiran solas. La habilidad «Lanzar jabalinas» (botón ➶ del riel, tecla L, orden `{ jabalinas: true }`;
+  la IA la usa sola en cuanto tiene a uno a tiro) hace que en el paso siguiente **cada hombre lance una** al objetivo que tenga a tiro (el
+  mandado o, a voluntad, el más cercano), con el daño y la precisión del catálogo. Gasta un lanzamiento y no se puede volver a lanzar hasta
+  que caen todas las que vuelan. Su munición son esos lanzamientos (`datosDe` la pone en `municion`); sin ellos pelean cuerpo a cuerpo como
+  cualquier tropa de tiro, y el suministro las repone como a las demás (confirmado por Víctor). En el cliente, cada hombre suelta la de la mano
+  mientras vuela la suya, y el haz de la espalda tiene las que le quedan sin contar la de la mano. Peltastas, peltastas de Ifícrates y agrianos
+  siguen tirando como hoy hasta que Víctor diga cuántos lanzamientos les da.
 
 ### 3.6 Moral y desbandada
 

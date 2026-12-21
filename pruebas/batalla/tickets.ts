@@ -61,6 +61,14 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', INICIALES)] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', INICIALES)] }),
   },
+  // la figura nueva junto a la milicia y al muñeco de siempre (los exploradores a caballo, con caballo pero sin señas propias), para compararlas (Víctor,
+  // 2026-12-20: las tropas sin figura propia, una a una)
+  figuras: {
+    nombre: 'Figuras de tropa (la nueva junto a la milicia y al muñeco)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 20], ['companeros', 10], ['caballeria_noble_persa', 10], ['caballeria_tesalia', 10]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_armados', 20]])] }),
+  },
   // muchas escuadras a la vez (15 por bando), para ver lo que cuesta mandarlas todas
   muchas: {
     nombre: 'Muchas tropas (15 por bando)', jugable: true,
@@ -68,12 +76,67 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [...INICIALES, ...INICIALES, ...INICIALES])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [...INICIALES, ...INICIALES, ...INICIALES])] }),
   },
-  // las de lanza para afianzarse (B) contra la caballería que carga
+  // las de lanza, que se afianzan solas paradas en línea, contra la caballería que carga
   brace: {
     nombre: 'Lanzas contra caballería (afianzarse)', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['falangitas', 30], ['milicia_lanceros', 25], ['lanceros_pesados', 20]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['caballeria_tesalia', 20], ['jinetes_asirios', 20], ['exploradores_caballo', 10]])] }),
+  },
+  // la carga de la caballería (Víctor, 2026-12-20): todas las caballerías y los carros contra infantería sin lanzas (que no le paran la
+  // carga), y granjeros, flojos, para ver la carga contra la que huye; sin arqueros hasta revisar su ritmo de tiro (Víctor, 2026-12-20)
+  carga: {
+    nombre: 'Carga de caballería', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [
+      ['carros_guerra', 6], ['exploradores_caballo', 12], ['jinetes_asirios', 12], ['jinetes_escitas', 12], ['prodromos', 12],
+      ['caballeria_asiria', 12], ['caballeria_tesalia', 12], ['caballeria_noble_persa', 12], ['companeros', 12],
+    ])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['hacheros_ligeros', 30], ['granjeros', 30]])] }),
+  },
+  // el ritmo de tiro y los escudos (Víctor, 2026-12-20): arqueros, honderos y arqueros con arco compuesto contra granjeros (sin escudo),
+  // hacheros (rodela), shardana (redondo), hequetai (en ocho) y lanceros pesados (de torre)
+  tiro: {
+    nombre: 'Ritmo de tiro (arqueros y honderos)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['arqueros', 20], ['honderos', 20], ['arqueros_compuesto', 20]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_ligeros', 30], ['granjeros', 30], ['shardana', 20], ['lanceros_pesados', 20], ['hequetai', 20]])] }),
+  },
+  // la falange por separado (Víctor, 2026-12-20): los falangitas, con unos hoplitas al lado para comparar, contra granjeros, para ver la
+  // sarisa tendida y alzada formados, y avanzando y luchando; y una caballería rival que carga, para ver el erizo del cuadro contra ella
+  falange: {
+    nombre: 'Falange (falangitas y hoplitas contra granjeros y caballería)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['falangitas', 40], ['hoplitas_ciudadanos', 30]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 30], ['caballeria_tesalia', 12]])] }),
+  },
+  // el muro de escudos (Víctor, 2026-12-21): las de escudo grande que lo forman y unos hacheros ligeros (rodela) que no; enfrente, arqueros que
+  // les tiran y una caballería que les carga
+  // el reposo por tier (Víctor, 2026-12-21): una tropa de cada tier, del 1 al 5, una junto a otra
+  reposo: {
+    nombre: 'Reposo por tier (1 a 5)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    // ya en reposo, para que se desplieguen sin pisarse
+    atacante: () => {
+      const h = heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['granjeros', 30], ['hacheros_ligeros', 30], ['espadachines_cobre', 30], ['hoplitas_ciudadanos', 30], ['espartiatas', 30]]);
+      return { participantes: [{ ...h, escuadras: h.escuadras.map((e) => ({ ...e, formacion: 'reposo' })) }] };
+    },
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 10]])] }),
+  },
+  muro: {
+    nombre: 'Muro de escudos (contra arqueros y caballería)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['lanceros_pesados', 16], ['hoplitas_ciudadanos', 16], ['epilektoi', 16], ['espartiatas', 16], ['hipaspistas', 16], ['hequetai', 16], ['espadachines_bronce', 16], ['shardana', 16], ['guerreros_filisteos', 16], ['lanceros_mimbre', 16], ['inmortales', 16], ['hacheros_ligeros', 16]])] }),
+    // y, para el empuje (¡Empujad!, Víctor, 2026-12-21), infantería de cuerpo a cuerpo que se les pegue
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['arqueros', 30], ['caballeria_tesalia', 12], ['espadachines_bronce', 30], ['hacheros_ligeros', 30]])] }),
+  },
+  // las jabalinas (Víctor, 2026-12-20): todas como habilidad (L), atraviesan el escudo, lo rompen y quitan moral; contra rivales de varios tiers
+  // (granjeros T1, milicia y hacheros ligeros T2, lanceros de mimbre y espadachines T3) y los hoplitas (T4, escudo grande) de referencia
+  jabalinas: {
+    nombre: 'Jabalinas contra escudos', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['peltastas', 20], ['escaramuzadores_jabalina', 20], ['agrianos', 20]])] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 30], ['milicia_lanceros', 20], ['hacheros_ligeros', 20], ['lanceros_mimbre', 20], ['espadachines_bronce', 20], ['hoplitas_ciudadanos', 30]])] }),
   },
   caravana: {
     nombre: 'Caravana (carros de los dos bandos)', jugable: true,

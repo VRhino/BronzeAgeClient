@@ -302,7 +302,8 @@ describe('las reglas de la batalla', () => {
     // a 30 m, la mitad; a 31, nada
     const h2 = { ...h, tiros: undefined }; d = lejos(30); b = batalla(h2, d);
     for (let k = 0; k < 80; k++) paso(b);
-    expect(Math.abs((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126 * 0.5) - 1)).toBeLessThan(0.15);
+    // (0,2: tiran por filas, en andanadas de 9, y en 20 s caben pocas)
+    expect(Math.abs((25 * 800 - vida(d)) / ((25 * 20 / 1.5) * 0.3 * 126 * 0.5) - 1)).toBeLessThan(0.2);
     d = lejos(31); b = batalla({ ...h, tiros: undefined }, d);
     paso(b);
     expect(vida(d)).toBe(25 * 800);
@@ -326,12 +327,12 @@ describe('las reglas de la batalla', () => {
   test('formaciones: solo las permitidas; cambian el frente y el fondo, la velocidad y el daño recibido, y cambiar cuesta 3 s', () => {
     const a = bloque('a', 'atacante', 0, 0, 0), b = batalla(a);
     expect(formar(b, 'ana', 'a', 'cuadro')).toBe('formacion_no_permitida');
-    expect(formar(b, 'beto', 'a', 'testudo')).toBe('no_es_tuyo');
+    expect(formar(b, 'beto', 'a', 'muro_escudos')).toBe('no_es_tuyo');
     expect([frente(a), fondo(a)]).toEqual([9 * 1.05, 3 * 1.05]);
     expect(formar(b, 'ana', 'a', 'muro_escudos')).toBeNull();
-    expect(a.columnas).toBe(7); // 4 filas: 25 / 4
-    expect(frente(a)).toBeCloseTo(7 * 0.65, 5);
-    expect(fondo(a)).toBeCloseTo(4 * 0.65, 5);
+    expect(a.columnas).toBe(13); // 2 filas (0.271.71): 25 / 2
+    expect(frente(a)).toBeCloseTo(13 * 0.65, 5);
+    expect(fondo(a)).toBeCloseTo(2 * 0.65, 5);
     expect(a.cambiando).toBe(3);
     ordenar(b, 'ana', 'a', { mover: { x: 100, y: 0 } });
     correr(b, 10);
@@ -344,12 +345,10 @@ describe('las reglas de la batalla', () => {
       t.formacion = f;
       return danoCuerpoACuerpo(golpea, t, 1) / danoCuerpoACuerpo(golpea, bloque('t', 'atacante', 0, 0, 0), 1);
     };
-    expect(recibe('testudo')).toBeCloseTo(0.8, 5);
     expect(recibe('dispersa')).toBeCloseTo(0.7, 5);
     expect(recibe('linea', { cambiando: 1 })).toBeCloseTo(1.25, 5);
     const honderos = bloque('h', 'defensor', 15, 0, Math.PI, { tropa: HONDEROS });
     const tiro = (f: string) => aciertoDeTiro(honderos, { ...bloque('t', 'atacante', 0, 0, 0), formacion: f });
-    expect(tiro('testudo') / tiro('linea')).toBeCloseTo(0.2, 5);
     expect(tiro('dispersa') / tiro('linea')).toBeCloseTo(0.5, 5);
   });
 
@@ -608,14 +607,15 @@ describe('las reglas de la batalla', () => {
 });
 
 test('las formas propias de las tropas iniciales y el abanico de tiro: el servidor coincide con lo que pinta el navegador (2026-12-14)', () => {
-  // la milicia en línea: 2 filas a 1,05 m (13 delante y 12 detrás); en reposo, 1,6 × 1,8; los honderos dispersos, 2,0 × 2,0
+  // la milicia en línea: 2 filas a 1,05 m (13 delante y 12 detrás); en reposo, la de su tier 2 (1,8 × 1,8, 0.271.74); los honderos dispersos, 2,0 × 2,0
   const milicia = bloque('m', 'atacante', 0, 0, 0, { tropa: { ...MILICIA, id: 'milicia_lanceros' }, columnas: 13 });
   expect([frente(milicia), fondo(milicia)]).toEqual([13 * 1.05, 2 * 1.05]);
   expect(formar(batalla(milicia), 'ana', 'm', 'reposo')).toBeNull();
-  expect([milicia.columnas, frente(milicia), fondo(milicia)]).toEqual([9, 9 * 1.6, 3 * 1.8]);
+  expect([milicia.columnas, frente(milicia), fondo(milicia)]).toEqual([9, 9 * 1.8, 3 * 1.8]);
   const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: { ...HONDEROS, id: 'honderos' } });
   expect(formar(batalla(honderos), 'ana', 'h', 'dispersa')).toBeNull();
-  expect([honderos.columnas, frente(honderos), fondo(honderos)]).toEqual([13, 13 * 2.0, 2 * 2.0]);
+  // la dispersa, 4 filas de fondo (0.271.68)
+  expect([honderos.columnas, frente(honderos), fondo(honderos)]).toEqual([7, 7 * 2.0, 4 * 2.0]);
 
   // dispara solo dentro de su abanico (35° a cada lado desde las esquinas del frente): al de delante sí, al de al lado no, aunque esté más cerca
   const tirador = bloque('t', 'atacante', 0, 0, 0, { tropa: HONDEROS, columnas: 5, soldados: 10 });

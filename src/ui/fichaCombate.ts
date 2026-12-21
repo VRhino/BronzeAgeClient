@@ -30,8 +30,9 @@ const FILAS: [keyof Pick<CombateDeTropa, 'dano' | 'penetracion' | 'defensa' | 'a
 ];
 const num = (n: number): string => (Number.isInteger(n) ? String(n) : String(+n.toFixed(2)).replace('.', ','));
 
-/** El bloque «Combate» del tooltip de una tropa; vacío si el catálogo no trae su ficha. Las filas todo a cero no salen. */
-export function htmlFichaCombate(t: Pick<TropaReclutable, 'tier' | 'combate'>, e: Escapar): string {
+/** El bloque «Combate» del tooltip de una tropa; vacío si el catálogo no trae su ficha. Las filas todo a cero no salen. `recarga`, los s entre
+ * disparos de las batallas del navegador, si no son la cadencia. */
+export function htmlFichaCombate(t: Pick<TropaReclutable, 'tier' | 'combate'>, e: Escapar, recarga?: number): string {
   const c = t.combate;
   if (!c) return '';
   // La rareza ya no se escribe: la lleva el borde del tooltip (`.ta-tip:has(.ta-tip-marca)`) y el de la carta de la tropa.
@@ -45,6 +46,7 @@ export function htmlFichaCombate(t: Pick<TropaReclutable, 'tier' | 'combate'>, e
     ['↔', `${num(c.alcance)} m`, 'Alcance'],
     ...(c.precision !== undefined ? [['🎯', num(c.precision), 'Precisión (1-100)']] : []),
     ...(c.municion !== undefined ? [['➶', num(c.municion), 'Munición']] : []),
+    ...(recarga !== undefined && c.municion ? [['⟳', `${num(recarga)} s`, 'Recarga: segundos entre disparos']] : []),
   ].map(([i, v, titulo]) => `<span class="ta-rec" title="${e(titulo!)}"><i aria-hidden="true">${i}</i><b>${e(v!)}</b><span class="ta-sr">${e(titulo!)}</span></span>`).join('');
   const tabla = filas ? `<table class="ta-combate"><thead><tr><td></td>${TIPOS.map(([, i, n]) => `<th scope="col" title="${n}"><span aria-hidden="true">${i}</span> ${n}</th>`).join('')}</tr></thead><tbody>${filas}</tbody></table>` : '';
   return `<h4>Combate${marca}</h4><div class="ta-fichas">${sueltas}</div>${tabla}`;

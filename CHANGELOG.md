@@ -3,6 +3,509 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.74] — 2026-12-21 · La cohesión del reposo, paso a paso
+
+Novedades:
+- En reposo, cada tier se ve distinto: cuanto más entrenada la tropa, más juntos y más ordenados están sus hombres. Las levas de tier 1 van muy separadas y en desorden, y las de tier 5 forman alineadas, casi como en línea.
+
+Servidor de batallas y cliente: `REPOSO_POR_TIER` en `src/batalla/formasDeTropa.ts`, con la separación (2,2 · 1,8 · 1,5 · 1,25 · 1,1 m) y el desorden (0,45 · 0,32 · 0,2 · 0,12 · 0) de cada tier; `formaDe` y `columnasPara` toman el tier. La mesa `reposo`, con una tropa de cada tier. Pruebas en `pruebas/batallaFormaciones.test.ts`.
+
+## [0.271.73] — 2026-12-21 · El reposo según el entrenamiento
+
+Novedades:
+- El reposo enseña lo entrenada que está la tropa: las levas de tier 1 van en turba, cada tier forma más ordenado, y las de tier 5 están alineadas, algo más sueltas que en línea.
+- En reposo no hay habilidades: no se lanzan jabalinas ni se puede ir «Al choque». El botón se apaga y, si se pulsa la tecla, un aviso lo explica. Tampoco se afianzan, como ya pasaba.
+- Fuera la columna, que formaba igual que la línea.
+- Los honderos ya pueden formar en línea, como los honderos rodios.
+
+Servidor de batallas: `FORMACIONES.reposo`, sin `columna` (`reglas.ts`, `batalla.ts`); `en_reposo` en `lanzarJabalinas`, `blancoDeJabalinas` y `ponerModo`; `BloqueVisto.tier` (`protocolo.ts`, `servidor.ts`). Cliente: `REPOSO_POR_TIER` en `sitios` (`soldados.ts`), la línea de los honderos (`formasDeTropa.ts`), el botón apagado (`hud.ts`, `vista.ts`). Pruebas en `pruebas/batallaFormaciones.test.ts`.
+
+## [0.271.72] — 2026-12-21 · ¡Empujad!
+
+Novedades:
+- Las tropas en muro de escudos tienen una nueva orden, «¡Empujad!» (tecla P o su botón): la primera fila echa atrás a la infantería enemiga que tiene pegada de frente, que se queda un momento sin pegar ni cubrirse y recibe más; el muro da un paso al frente y golpea a la vez. A la caballería no le afecta.
+- Las tropas de tier 3 empujan 1 m, aturden 1,5 s y esperan 25 s para volver a empujar; las de tier 4 y 5, 2 m, 2,5 s y 15 s. Los enemigos también lo usan.
+- La espera se ve en el botón, que se va vaciando con los segundos que faltan, y en la ficha de la escuadra («⟳ 12 s»).
+- El muro de escudos ahora tiene un precio: pega un 25 % menos y recibe ×1,5 por los flancos y la espalda.
+- Se quita el testudo, y la cuña queda solo para la caballería y los carros. Las demás formaciones guardan su tecla; F5 queda libre.
+
+Servidor de batallas: `empujar`, `empujables`, `aplicarEmpuje`, `empujeDe`, `REGLAS.empuje` y `REGLAS.muro` (`reglas.ts`); la IA empuja (`ia.ts`); `BloqueVisto.empujeEspera`, `empujeTotal` y `empujon` (`protocolo.ts`, `servidor.ts`); sin testudo ni cuña a pie (`batalla.ts`). Cliente: botón, tecla y ficha (`hud.ts`, `teclas.ts`, `vista.ts`, `batalla.css`); el escudo adelantado de golpe (`figurasTropa.ts`). Pruebas en `pruebas/batallaMuro.test.ts` y `pruebas/batallaFormaciones.test.ts`.
+
+## [0.271.71] — 2026-12-21 · El muro de escudos
+
+Novedades:
+- El muro de escudos (F4) solo lo forman las tropas de escudo mediano o grande: lanceros pesados, hoplitas, epilektoi, espartiatas, hipaspistas, hequetai, espadachines de bronce, shardana, guerreros filisteos, lanceros de mimbre e inmortales. Las demás ya no lo ven en la barra.
+- El muro pasa a 2 filas de fondo: la primera adelanta el escudo y lo solapa con el del vecino, la segunda lo pega a la espalda del de delante, y las tropas de lanza la bajan al frente por encima de los escudos.
+- Nueva mesa de prueba «Muro de escudos», con todas esas tropas contra arqueros y caballería.
+
+Servidor de batallas: `MURO_DE_ESCUDOS` (`reglas.ts`) filtra la formación en `batalla.ts`; `FORMACIONES.muro_escudos` a n/2 columnas. Cliente: `ponerPostura(..., muro)` mueve las piezas del escudo y tiende la lanza (`figurasTropa.ts`, `vista.ts`). Mesa `muro` en `pruebas/batalla/tickets.ts`. Prueba en `pruebas/batallaMuro.test.ts`.
+
+## [0.271.70] — 2026-12-21 · Cada uno a su puesto
+
+Novedades:
+- Al mandar una escuadra hacia otro lado, la formación ya no gira entera sobre su centro: la escuadra encara el camino de golpe y cada soldado va por su cuenta a su nuevo puesto, sin cruzarse con los demás. Al llegar, lo mismo para encararse hacia donde la mandaste.
+- Los giros pequeños, de menos de 20°, se siguen haciendo andando.
+
+Servidor de batallas: `reasignar` (los puestos nuevos conservando el orden respecto al nuevo frente) en `andar` y al llegar, `REGLAS.pivote` (`reglas.ts`), `BloqueVisto.reasigna` (`protocolo.ts`, `servidor.ts`). Cliente: `Tropa` aplica los cambios de puesto (`soldados.ts`). Prueba en `pruebas/batallaGiro.test.ts`.
+
+## [0.271.69] — 2026-12-21 · La lambda de Esparta
+
+Novedades:
+- Los espartiatas llevan en el escudo la lambda roja de su bandera.
+
+Cliente: `G.lambdaIzq`, `G.lambdaDer` en el aspis de los espartiatas (`figurasTropa.ts`). Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.68] — 2026-12-20 · Guardar el punto
+
+Novedades:
+- Una tropa afianzada (en línea o en cuadro) guarda su punto: pelea con lo que le llega, pero nadie sale de la formación tras el enemigo.
+- La barra de abajo enseña solo las formaciones que pueden tomar las tropas elegidas; con varias, las que pueden tomar todas.
+- La formación dispersa forma 4 filas de fondo en vez de 2, para que no se abra tanto a lo ancho. Vale para todas las tropas.
+- El cuadro es solo de la falange: las demás tropas ya no lo ofrecen.
+
+Servidor de batallas: la afianzada no cierra la línea (`moverSusHombres`), la dispersa a `n / 4` (`reglas.ts`), el cuadro solo de los falangitas (`batalla.ts`). Cliente: la barra sin las formaciones que no valen (`hud.ts`), la dispersa a `n / 4` (`formasDeTropa.ts`). Prueba en `pruebas/batallaFalange.test.ts`.
+
+## [0.271.67] — 2026-12-20 · El cuadro de seis filas
+
+Novedades:
+- El cuadro de la falange forma 6 filas de fondo. Las 4 primeras tienden la sarisa al frente y pegan; la 5.ª y la 6.ª la llevan alzada, cada una más derecha, y se ve el abanico de sarisas subiendo.
+- Cada falangita agarra su propia sarisa: en las filas de atrás es más larga, para que la punta pase por delante de la primera fila.
+
+Cliente: `ESCALON.largo` (la sarisa más larga por fila, desde la mano) y `alzaAtras` (`figurasTropa.ts`); el cuadro de los falangitas, `n / 6` (`formasDeTropa.ts`, `reglas.ts`). Pruebas en `pruebas/batallaCaballo.test.ts` y `pruebas/batallaFalange.test.ts`. docs §3.
+
+## [0.271.66] — 2026-12-20 · Las cuatro filas del cuadro
+
+Novedades:
+- En cuadro, las 4 filas de la falange tienden la sarisa al frente, escalonada, y todas sobresalen por delante de la primera fila.
+- Con el cuadro afianzado pegan las 4 filas a la vez. En línea no cambia nada: pegan las dos primeras.
+- La mesa de la falange trae caballería rival, para probar la carga contra el cuadro.
+
+Servidor de batallas: en cuadro afianzado alcanzan las filas 2.ª a 4.ª, cada una tantas filas más lejos (`reglas.ts`). Cliente: `cuadro` en `ponerPostura`, `ESCALON` (`figurasTropa.ts`, `vista.ts`). Mesa `falange` con caballeria_tesalia. Pruebas en `pruebas/batallaFalange.test.ts` y `pruebas/batallaCaballo.test.ts`. docs §3.
+
+## [0.271.65] — 2026-12-20 · El erizo de la falange
+
+Novedades:
+- El cuadro de la falange afianzado hace el erizo: pega un 25 % más (en línea, un 15 %), la caballería que le carga de frente recibe el triple y rebota, y la infantería que le carga de frente pierde el empuje de la carga.
+- A cambio, en cuadro la falange anda más despacio y recibe un 50 % más por los flancos y la espalda.
+- La carta de la falange marca «Erizo» cuando el cuadro está afianzado.
+
+Servidor de batallas: `REGLAS.braceCuadro` (daño 1,25, blancos 3, contraCarga 3), `REGLAS.cuadro.costado`, `FORMACIONES.cuadro` (velocidad 0,8), la infantería sin bonus contra el cuadro afianzado (`reglas.ts`). Cliente: «Erizo» en `hud.ts`. Prueba en `pruebas/batallaFalange.test.ts`. docs §3.
+
+## [0.271.64] — 2026-12-20 · El cuadro de la falange, mejor que la línea
+
+Novedades:
+- La falange afianzada en cuadro pega un 30 % más (en línea, un 15 %), a hasta 4 enemigos por hombre (en línea, 3), y la caballería que le carga de frente recibe el triple (en línea, el doble).
+
+Servidor de batallas: `REGLAS.braceCuadro` (daño 1,3, blancos 4, contraCarga 3). Prueba en `pruebas/batallaFalange.test.ts`. docs §3.
+
+## [0.271.63] — 2026-12-20 · Las formaciones de la falange
+
+Novedades:
+- Los falangitas forman solo en dispersa, línea y cuadro (tecla F8).
+- En línea forman 3 filas de fondo y en cuadro 4, y en las dos se afianzan quietos como las demás tropas de lanza.
+- Por ahora el cuadro se afianza igual que la línea. Sus ventajas propias llegarán pronto.
+
+Servidor de batallas: `FORMACIONES_FALANGE` y `REGLAS.braceCuadro` (de momento igual que `brace`), `braceDe`, el cuadro en `puedeAfianzar` (`reglas.ts`, `batalla.ts`). Cliente: la forma de los falangitas (`formasDeTropa.ts`), el Cuadro en la barra (`hud.ts`, `teclas.ts`). Pruebas en `pruebas/batallaFalange.test.ts`. docs §3.
+
+## [0.271.62] — 2026-12-20 · La falange
+
+Novedades:
+- Los falangitas, formados, hacen el erizo: las dos primeras filas tienden la sarisa al frente y las de atrás la llevan alzada e inclinada hacia delante. Andando, la llevan derecha.
+- Llevan el escudo macedonio redondo de bronce colgado delante del pecho, con su estrella, y coraza de lino.
+- Mesa de pruebas nueva de la falange: falangitas y hoplitas contra granjeros.
+
+Cliente: `erizo` en `ponerPostura` (la fila, si la falange está quieta o luchando; `vista.ts`), `SARISA_TENDIDA`/`SARISA_ALZADA`, `G.escudoMacedonio`, `G.estrella` (`figurasTropa.ts`). Mesa `?tipo=falange`. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.61] — 2026-12-20 · Todas las tropas a pie con su figura
+
+Novedades:
+- Hoplitas: casco corintio con cresta, el aspis grande de bronce y la lanza.
+- Epilektoi, como los hoplitas y con coraza de bronce; espartiatas, con la cresta de lado y la capa roja; hipaspistas, con casco tracio de bronce y coraza de lino.
+- Falangitas con la sarisa, la lanza larguísima, casco tracio y pelta de bronce.
+- Inmortales con su tiara, escudo de mimbre y arco; arqueros escitas con gorro en punta y arco en M; honderos rodios con casquete y bandolera.
+
+Cliente: las ocho en `PIEZAS`, `ARMA` y `DE_LANZA`; `G.aspis`, `corintio`, `crestaCorintio`, `crestaLado`, `capa`, `sarisa…`, `tiara`, `gorroEscita` (`figurasTropa.ts`). Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.60] — 2026-12-20 · Peltastas, ificrates y agrianos con su figura
+
+Novedades:
+- Los peltastas llevan su gorro tracio de piel y la pelta, el escudo en media luna de mimbre.
+- Los peltastas de Ifícrates, casco cónico de bronce, coraza de lino y pelta de bronce.
+- Los agrianos, una piel a los hombros y una cinta en la cabeza, sin escudo.
+- Los tres llevan el haz de jabalinas a la espalda, que se va vaciando según lanzan, como los escaramuzadores.
+
+Cliente: `peltastas`, `peltastas_ificrates` y `agrianos` en `PIEZAS` y `ARMA`, `G.pelta`, `G.gorroTracio`, `MAT.lino` (`figurasTropa.ts`). Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.59] — 2026-12-20 · Mesa de jabalinas con rivales de varios niveles
+
+Novedades:
+- La mesa de pruebas de jabalinas pone enfrente granjeros, milicia, hacheros ligeros, lanceros de mimbre, espadachines y hoplitas, para comparar cuánto hacen las jabalinas contra cada uno.
+
+Mesa `?tipo=jabalinas` (`pruebas/batalla/tickets.ts`): sin caballería ni lanceros pesados.
+
+## [0.271.58] — 2026-12-20 · Las jabalinas, también andando
+
+Novedades:
+- Las tropas de jabalinas ya pueden lanzar mientras caminan hacia el enemigo: antes había que pararlas primero, y si no, decía que no tenían a nadie a tiro.
+
+Servidor de batallas: `blancoDeJabalinas` busca blanco también con orden de mover (`reglas.ts`). Pruebas en `pruebas/batallaJabalinasMesa.test.ts`, con las tropas de la mesa.
+
+## [0.271.57] — 2026-12-20 · Las jabalinas rompen escudos
+
+Novedades:
+- Cada andanada de jabalinas que llega de frente rompe el escudo un 10 % más, hasta la mitad, y ya no se arregla en toda la batalla: para menos flechas, piedras y jabalinas, y también defiende peor en el cuerpo a cuerpo. La ficha lo enseña, por ejemplo «redondo · 35 % (−20 %)».
+- Ya no traban el escudo un rato: ahora lo rompen.
+- Si después de una andanada les cargas en menos de 5 s, pierden el doble de moral por la andanada.
+- Las jabalinas hacen un 25 % más de daño a la caballería.
+- La mesa de jabalinas tiene también caballería enemiga.
+
+Servidor de batallas: `REGLAS.jabalina` (rompe 0,1, roto 0,5, moral 5, cargaEn 5 s, caballería 1,25), `Bloque.escudoRoto` y `.jabalinazoEn`, `sano` en `escudoContraTiro` y `bloqueoDe`, la moral de la carga (`reglas.ts`); `BloqueVisto.escudoRoto` (`protocolo.ts`, `servidor.ts`). Cliente: la ficha con lo roto (`hud.ts`). Pruebas en `pruebas/batallaJabalinasHabilidad.test.ts`. docs §3.5.
+
+## [0.271.56] — 2026-12-20 · Las jabalinas
+
+Novedades:
+- Peltastas, ificrates y agrianos lanzan las jabalinas cuando tú se lo mandas, todos a la vez, como los escaramuzadores: 3 veces los peltastas y los ificrates, 4 los agrianos.
+- Las jabalinas pesan y atraviesan el escudo: el escudo para la mitad que contra una flecha o una piedra.
+- La andanada de jabalinas que llega de frente traba los escudos durante 10 s: en ese rato el escudo para la mitad contra todo, también en el cuerpo a cuerpo. Lanzar y cargar después tiene premio.
+- Cada andanada de jabalinas que les cae quita algo de moral de golpe.
+- Mesa nueva de pruebas: jabalinas contra hoplitas, lanceros pesados y granjeros.
+
+Servidor de batallas: `REGLAS.jabalina` (escudo 0,5; traba 10 s; trabado 0,5; moral 5), `escudoContraTiro` y `bloqueoDe` con `trabado`, `Bloque.escudoTrabado` y `.jabalinazo`, `Vuelo.jabalina` (`reglas.ts`); `LANZAMIENTOS` con peltastas, ificrates y agrianos (`tirosDeTropa.ts`). Mesa `?tipo=jabalinas`. Pruebas en `pruebas/batallaJabalinasHabilidad.test.ts`. docs §3.5.
+
+## [0.271.55] — 2026-12-20 · El escudo, mejor contra las flechas de cerca
+
+Novedades:
+- Las flechas tiradas de cerca (a menos de algo más de la mitad del alcance del arco) van rectas, y el escudo las para enteras. Solo las de lejos caen desde arriba y el escudo para la mitad, salvo en testudo.
+
+Servidor de batallas: `porAlto` (`reglas.ts`), el arco a más del 60 % de su alcance (`TIRO_LARGO`). Pruebas en `pruebas/batallaEscudos.test.ts`. docs §3.5.
+
+## [0.271.54] — 2026-12-20 · Los escudos paran flechas
+
+Novedades:
+- Los escudos paran parte de las flechas, piedras y jabalinas que llegan de frente, según el escudo de cada tropa: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande 45 % y de torre 55 %. Por el flanco o la espalda no paran nada.
+- Las flechas caen desde arriba y pasan por encima del escudo: contra ellas el escudo para la mitad, salvo en testudo. En muro de escudos para más.
+- Los hequetai llevan su escudo micénico en forma de ocho.
+- La ficha de la tropa dice qué escudo lleva y cuánto para.
+
+Servidor de batallas: `escudoContraTiro` (`reglas.ts`) en vez de `bloqueoDe` para los proyectiles; `ESCUDOS` y `escudoDe` (`tirosDeTropa.ts`). Cliente: `escudoOcho` en la figura de los hequetai (`figurasTropa.ts`), el escudo en la ficha (`hud.ts`). Mesa `?tipo=tiro` con blancos de varios escudos. Pruebas en `pruebas/batallaEscudos.test.ts`. docs §3.5.
+
+## [0.271.53] — 2026-12-20 · Las flechas se reparten
+
+Novedades:
+- Las flechas y las piedras de una andanada ya no caen todas en el mismo sitio: cada una va a un soldado distinto, y las que fallan caen repartidas a su alrededor.
+
+Servidor de batallas: `disparar` (`reglas.ts`) toma el azar de cada hombre (`turno`) y no el de la escuadra entera, que desde las andanadas de 0.271.51 hacía que los que soltaban en el mismo paso fuesen al mismo hombre y al mismo punto. Prueba en `pruebas/batallaRitmoDeTiro.test.ts`.
+
+## [0.271.52] — 2026-12-20 · Los arqueros tiran algo más rápido
+
+Novedades:
+- Arqueros y honderos tiran un segundo antes que en la versión anterior: cada arquero, una flecha cada 5 s; cada hondero, una piedra cada 4. Hacen más daño, y la munición les dura unos dos minutos.
+- El cursor del arco, mejor dibujado: la flecha con una sola punta y plumas en la cola, y el arco curvado hacia la punta.
+
+Servidor de batallas: `TiroDeTropa.recarga` (`tirosDeTropa.ts`), arco 5, honda 4, inmortales 3,8. Cliente: `CURSOR_ARCO` redibujado (`vista.ts`). Pruebas en `pruebas/batallaRitmoDeTiro.test.ts`. docs §3.5.
+
+## [0.271.51] — 2026-12-20 · El ritmo de tiro
+
+Novedades:
+- Los arqueros y los honderos tiran más despacio: cada arquero, una flecha cada 6 s; cada hondero, una piedra cada 5. Ya no vacían la aljaba en menos de un minuto: les dura dos o tres.
+- Tiran en andanadas: toda la tropa suelta casi a la vez, con un poco de diferencia entre unos y otros, en vez de cada uno a su aire.
+- Las jabalinas siguen como estaban.
+- La ficha de las tropas de tiro dice cada cuánto disparan.
+- Con arqueros u honderos elegidos, el cursor sobre un enemigo es un arco en vez de la espada: así sabes que le van a disparar. Con Alt (al cuerpo a cuerpo) o sin munición, vuelve la espada.
+
+Servidor de batallas: `TiroDeTropa.recarga` (`tirosDeTropa.ts`: arco 6, honda 5, inmortales 4,8) en vez de la `cadencia` del catálogo, que se queda para el cuerpo a cuerpo; `reglas.ts` hace que toda la escuadra tire una vez por recarga, cada hombre con su retraso (`desfaseDeAndanada`, 0–0,6 s). La ficha de la batalla enseña la recarga (`htmlFichaCombate`, «⟳»). Cliente: el cursor del arco (`CURSOR_ARCO`, `vaADisparar` en `hud.ts`). Mesa `?tipo=tiro` (arqueros, honderos y compuesto contra hacheros y granjeros). Pruebas en `pruebas/batallaRitmoDeTiro.test.ts`; ajustadas `batallaTiroPorHombre` y `batallaReglas`; en el asedio de `batallaIaFin` se quitan las tropas de tiro (con el tiro lento no acababa antes del plazo). docs §3.5.
+
+## [0.271.50] — 2026-12-20 · La caballería galopa
+
+Novedades:
+- Los jinetes ya no se mecen de lado como la infantería: cabecean adelante y atrás al ritmo de su caballo, poco al trote y más al galope. Los carros siguen yendo lisos.
+
+Cliente de batalla: `cabeceoDe` y `cabecea` (`figurasTropa.ts`), acompasados con las patas (`AIRE`); `vista.ts` gira la figura montada sobre su eje lateral en vez de ladearla. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.49] — 2026-12-20 · Las formaciones de la caballería
+
+Novedades:
+- La caballería y los carros solo forman en dispersa, compacta (la nueva, un bloque apretado) y cuña. La línea, el muro de escudos y las demás ya no salen para ellos.
+- Cuanto mejor es la caballería, más apretada forma: los exploradores van más abiertos y los compañeros, hombro con hombro.
+- La carga en cuña pega más cuanto mejor es la caballería. En compacta la carga es la normal; en dispersa también, pero las flechas les hacen la mitad.
+
+Servidor de batallas: `FORMACIONES.compacta` y `FORMACIONES_CABALLERIA` (reglas.ts); `batalla.ts` deja a la caballería solo esas tres (la formación que traiga, a compacta). `POR_TIER` da por tier la separación de los jinetes (`separacionDe`, ×1,25 / 1,1 / 1 / 0,9, sin bajar de 1,6 m) y el bonus de la carga en cuña (`cargaDeForma`, ×1,2 / 1,3 / 1,4 / 1,5). Cliente de batalla: la Compacta en la barra de formaciones (F7) y su icono. Pruebas en `pruebas/batallaCarga.test.ts`. docs §3.4.
+
+## [0.271.48] — 2026-12-20 · Caballería ligera, media y pesada
+
+Novedades:
+- La caballería se divide en ligera, media y pesada, y la ficha de cada tropa dice cuál es.
+- La ligera (exploradores, jinetes asirios, pródromos y jinetes escitas) corre más, pero su carga pega poco y apenas entra en la línea. A cambio hace más daño a los que huyen y a los arqueros y honderos.
+- La media (caballería asiria y tesalia) carga como hasta ahora.
+- La pesada (caballería noble persa y compañeros) va algo más lenta, pero su carga pega más fuerte, entra más hondo, despide más lejos y asusta más.
+- Cargar de frente se paga: cada enemigo arrollado de la primera fila devuelve un golpe al jinete. La ligera lo recibe entero, la media la mitad y la pesada un cuarto, gracias a su armadura. Por el flanco o la espalda no hay golpe de vuelta.
+- Contra lanzas afianzadas o un muro de escudos, la caballería ligera sale el doble de mal parada.
+- La caballería que persigue a una tropa que huye ya no avanza a trompicones.
+
+Servidor de batallas: `CATEGORIA` (protocolo.ts) sustituye a `PENETRA`, y `REGLAS.categorias` (reglas.ts) da por categoría `velocidad` (× la del catálogo), `golpe` (× el golpe de impacto), `penetra`, `empuje`, `moral`, `choque` (× el golpe que devuelve cada arrollado de frente), `rebote` (× lo que recibe de lanzas afianzadas o muro) y `persigue` (× su daño a los que huyen y a los de tiro). `chocaConEnemigo` ya no para contra una escuadra en desbandada. Cliente de batalla: la ficha (`htmlDetalle`, hud.ts) dice la categoría. Pruebas en `pruebas/batallaCarga.test.ts`. docs §3.4.
+
+## [0.271.47] — 2026-12-20 · Los compañeros, con capa y casco frigio
+
+Novedades:
+- Los compañeros llevan capa roja y casco frigio de bronce, con la cimera alta vencida hacia delante, en vez del casco redondo con cresta.
+
+Cliente de batalla: `CABALLERIA.companeros` (`figurasTropa.ts`) cambia `GM.cascoCimera` y `GM.cimera` por `GM.capa` (en rojo) y `GM.cascoFrigio`. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.46] — 2026-12-20 · Los compañeros, con figura propia
+
+Novedades:
+- Los compañeros tienen figura propia: caballo castaño oscuro con una piel de leopardo de silla, y el jinete con coraza blanca de lino y casco de bronce con cimera roja.
+
+Cliente de batalla: `CABALLERIA.companeros` (`figurasTropa.ts`, `GM.cascoCimera` y `GM.cimera`; la gualdrapa y la coraza de siempre, en `LEOPARDO` y `BLANCO`). La mesa `?tipo=figuras` los pone junto a la caballería noble persa y la tesalia. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.45] — 2026-12-20 · La caballería noble persa, pesada
+
+Novedades:
+- La caballería noble persa ya parece pesada: el caballo va cubierto con una manta acolchada azul oscuro y una placa de bronce grande al pecho, y el jinete lleva coraza de escamas de bronce, además del capuchón blanco persa.
+
+Cliente de batalla: `CABALLERIA.caballeria_noble_persa` (`figurasTropa.ts`) suma `GM.barda` (de tela, `ACOLCHADO`) y `GM.coraza` (de bronce), y el petral crece para asomar por fuera de la barda. La mesa `?tipo=figuras` la pone junto a la caballería asiria y la tesalia para compararlas. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.44] — 2026-12-20 · La caballería noble persa, con figura propia
+
+Novedades:
+- La caballería noble persa tiene figura propia: caballo alazán con una placa de bronce al pecho y el jinete con el capuchón blanco persa que le envuelve la cabeza.
+
+Cliente de batalla: `CABALLERIA.caballeria_noble_persa` (`figurasTropa.ts`, `GM.petral` y `GM.tiara`). La mesa `?tipo=figuras` la pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.43] — 2026-12-20 · La caballería tesalia, con figura propia
+
+Novedades:
+- La caballería tesalia tiene figura propia: caballo blanco, capa púrpura caída sobre la grupa y casco de bronce de ala ancha.
+
+Cliente de batalla: `CABALLERIA.caballeria_tesalia` (`figurasTropa.ts`, `GM.capa` y `GM.cascoBeocio`). La mesa `?tipo=figuras` la pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.42] — 2026-12-20 · La caballería asiria, con figura propia
+
+Novedades:
+- La caballería asiria tiene figura propia: el caballo cubierto con una barda de bronce de punta a punta y el jinete con coraza y casco cónico de hierro. Se distingue de los jinetes asirios, más ligeros, que llevan caballo negro con manta roja y casco de bronce.
+
+Cliente de batalla: `CABALLERIA.caballeria_asiria` (`figurasTropa.ts`, `GM.barda` y `GM.coraza`). La mesa `?tipo=figuras` la pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.41] — 2026-12-20 · Los pródromos, con figura propia
+
+Novedades:
+- Los pródromos tienen figura propia: caballo gris, sombrero griego de ala ancha de paja y una lanza mucho más larga que la de los demás jinetes.
+
+Cliente de batalla: `CABALLERIA.prodromos` (`figurasTropa.ts`), con `arma` propia (`GM.astaLarga` y `GM.puntaLarga`). La mesa `?tipo=figuras` los pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.40] — 2026-12-20 · Los jinetes escitas, con figura propia
+
+Novedades:
+- Los jinetes escitas tienen figura propia: caballo bayo claro, gorro alto y puntiagudo de fieltro rojo, la funda del arco a la cadera y el arco en la mano en vez de la lanza.
+
+Cliente de batalla: `CABALLERIA.jinetes_escitas` (`figurasTropa.ts`), con `arma` propia (el arco compuesto de los arqueros, traído a la mano del jinete) en vez de la lanza de las demás montadas. La mesa `?tipo=figuras` los pone junto a la milicia y los exploradores. Prueba en `pruebas/batallaCaballo.test.ts`.
+
+## [0.271.39] — 2026-12-20 · La carga no se frena antes de tiempo
+
+Novedades:
+- La caballería que carga contra una tropa que huye ya no se frena antes de alcanzarla: llega hasta sus hombres y los arrolla.
+- La bandera de una tropa que huye va con sus hombres, en vez de quedarse atrás sola.
+- Si a mitad de una carga se cruza otra tropa enemiga, la caballería la arrolla con todo el impulso en vez de pararse en seco.
+
+Causas: (1 y 2) en el servidor de batallas, los hombres de una escuadra en desbandada corren solos hacia el borde, pero su ancla (la bandera, y el rectángulo con el que choca quien la ataca) iba más despacio y se quedaba atrás; la caballería que la perseguía chocaba contra ese rectángulo, se frenaba a media velocidad y nunca llegaba a los hombres, y sin llegar no le contaba la carga. Ahora el ancla de la que huye va al centro de sus hombres (`moverSusHombres`, `reglas.ts`). (3) `mover` paraba en seco a cualquier escuadra cuyo siguiente paso chocaba con el rectángulo de un enemigo, y la que se cruzaba no era su objetivo: se quedaba a 5 m de los hombres, sin carga ni atropello. Ahora la caballería lanzada (la que lleva corridos los metros de una carga, `lanzada`) no se para ahí: sigue hasta tocar a los hombres y le cuenta la carga completa (impacto, penetración, despedidos). Contra lanzas afianzadas o muro de escudos sigue rebotando como antes. Pruebas en `pruebas/batallaCarga.test.ts`.
+
+## [0.271.38] — 2026-12-20 · Se ve el atropello
+
+Novedades:
+- Los enemigos que arrolla una carga de caballería salen despedidos hacia atrás y a los lados, trastabillando, y también los que tienen al lado.
+- Se quedan un momento donde caen antes de volver a su sitio, así que la línea queda abollada donde entró la caballería.
+
+Causa de que no se viera: en el servidor el golpe de impacto despedía solo a su enemigo 1,5 m, y el arrollado volvía andando a su sitio en el paso siguiente (con 20 jinetes, unos 6 de 30 se movían más de 1 m); y el cliente pinta cada soldado andando hacia su sitio a 1,75 m/s como mucho y mirando adonde anda, así que el poco empuje se veía como un paso atrás tranquilo. Servidor de batallas: `atropellar` (`reglas.ts`) despide `REGLAS.impacto.empuje` (2,5 m) al golpeado y `impacto.vecinos` (1,5 m) a los suyos a `impacto.atropello` m, hacia donde va el jinete y hacia fuera, hasta `impacto.tope` (4 m) por hombre; `Hombre.aturdido` (`hombres.ts`) los deja donde caen `impacto.aturde` (1,75 s); van al cliente como `BloqueVisto.derribados`. Cliente de batalla: `soldados.ts`, el derribado va a 7 m/s, sin girarse y ladeado. Pruebas en `pruebas/batallaCarga.test.ts` y `pruebas/batallaSoldados.test.ts`. docs §3.4.
+
+## [0.271.37] — 2026-12-20 · La caballería atropella
+
+Novedades:
+- La caballería que carga de frente ya no se queda clavada en la primera fila: atraviesa la línea enemiga, unas tres filas la ligera y más la pesada y los carros, y frena al perder la carrera.
+- Los enemigos arrollados salen despedidos hacia atrás y a los lados: la línea queda deformada.
+- Contra lanzas afianzadas o un muro de escudos de frente sigue rebotando, como antes.
+- La mesa de pruebas de la carga, sin arqueros por ahora.
+
+Servidor de batallas: la causa de que se pararan en el borde era que `Bloque.penetra` se contaba desde que la lanza alcanzaba al enemigo (2 m de alcance y el radio del caballo): casi toda se iba en llegar al cuerpo, y con 1,5 m de la ligera no pasaban de la primera fila; y el `peso` que aparta duraba solo mientras el ancla se metía (un paso), así que los enemigos volvían a empujarlos. Ahora `penetra` suma `alcanceDe` y `radioDe`; `PENETRA` (`protocolo.ts`) pasa a 6 / 4,5 / 3 (carros / pesada / ligera); `Bloque.arrolla` deja el `peso` toda la carga; el golpe de impacto despide a su enemigo `REGLAS.impacto.empuje` (1,5 m); y el ancla frena en los últimos `impacto.frena` (2 m). La infantería no cambia. Pruebas en `pruebas/batallaCarga.test.ts`. docs §3.4.
+
+## [0.271.36] — 2026-12-20 · Retirarse y recargar
+
+Novedades:
+- La caballería y los carros tienen un botón nuevo, «Retirarse y recargar» (tecla Y): salen del choque sin quedarse tanto rato recibiendo por la espalda, se alejan unos 35 m a galope, dan la vuelta y vuelven a cargar al mismo enemigo.
+- Y un modo nuevo, «Cargar y volver» (tecla M): mientras está puesto lo hacen solos después de cada carga, golpe tras golpe.
+- La mesa de pruebas de la carga usa solo tropas con figura propia.
+
+Servidor de batallas: la orden `recargar` (`protocolo.ts`, rechazo `no_es_caballeria`) y el modo `volver` (`Bloque.cargaYVuelta`, al cliente como `cargaYVuelta`); `volver` (`reglas.ts`) le pone una orden de mover a la carrera 35 m lejos del enemigo con 1 s de desenganche y en la cola el ataque de vuelta (`Bloque.volviendo`: al llegar vacía `ignorar`, para que le cuente la carga); el modo la dispara al acabar cada carga. `PENETRA` pasa a `protocolo.ts` (la usa el cliente para saber cuáles son de caballería). Cliente de batalla: el botón y las teclas Y y M (`teclas.ts`), `conCaballeria` (`hud.ts`). Pruebas en `pruebas/batallaCarga.test.ts`. docs §3.4.
+
+## [0.271.35] — 2026-12-20 · La carga de la caballería se mete en el enemigo
+
+Novedades:
+- La cuña es ahora una punta de flecha de verdad para todas las tropas: uno delante, dos detrás, tres detrás de esos…
+- La caballería y los carros que llegan cargando dan un golpe de impacto al entrar y se meten en la formación enemiga apartando a los que pillan: los carros, unos 4,5 m; la caballería pesada, 3 m; la ligera, 1,5 m. En cuña se meten la mitad más.
+- Tras meterse se reparten a pegar: ya no se quedan solos los dos de delante.
+- Contra lanzas afianzadas o un muro de escudos de frente, la carga rebota: ni entra ni da el golpe de impacto.
+- Una cuña que se queda parada sufre más por los flancos.
+
+Servidor de batallas: `REGLAS.impacto` y `PENETRA` (`reglas.ts`): al empezar la carga, `Bloque.penetra` (0 si `paraLaCarga`) y el ancla sigue recta aunque esté trabada; `Bloque.impactados`, un golpe de impacto por hombre (`danoDeUno` con una cadencia entera); `taponar` (`pelea.ts`) aparta según el `peso` del grupo (10 la que se mete) y `RADIO_MAX` pasa a 1,2 (el del carro, que no se buscaba entero); `cerrarLinea`, en la caballería, cierran todas las filas; la cuña parada, ×1,25 por los flancos; `FORMACIONES.cuna`, en punta entera para todas (y se quita el caso de los carros en `columnasPara`). Mesa `?tipo=carga`. Pruebas en `pruebas/batallaCarga.test.ts`. docs/Analisis_Batallas_Bandidos.md §3.2 y §3.4.
+
+## [0.271.34] — 2026-12-20 · Al choque: tirar o cargar
+
+Novedades:
+- Los carros de guerra y los jinetes escitas tienen un modo nuevo, «Al choque» (botón ⚔ o la tecla B): mientras está puesto no tiran, y al mandarles atacar cargan y van al cuerpo a cuerpo. Quítalo y vuelven a tirar.
+
+Servidor de batallas: el modo `choque` (`MODOS`, `protocolo.ts`; `Bloque.alChoque`, que va al cliente) para las de `tiraYCarga` (`tirosDeTropa.ts`: carros y jinetes escitas): `blancoDeTiro` no tira (como Alt+clic, pero se queda puesto) y no se repliegan en escaramuza; `ponerModo` lo rechaza en las demás. Cliente de batalla: su botón en el riel (`modosDe`, `hud.ts`) y la tecla B (`teclas.ts`, libre desde 0.271.26). docs/Analisis_Batallas_Bandidos.md §3.2.
+
+## [0.271.33] — 2026-12-20 · Carros más rápidos, lisos y con la cuña 1-2-3
+
+Novedades:
+- Los carros de guerra van tan rápido como la caballería ligera, andando y a la carrera.
+- El carro ya no se mece al moverse: va liso, solo trotan los caballos.
+- La cuña es en punta: una delante, dos detrás, tres detrás de esas… (con 6 carros, 1-2-3). Vale para todas las tropas que forman en cuña.
+
+Cliente de batalla: el vaivén de andar de los soldados (`Soldado.alto` y `.balanceo`, `soldados.ts`, que sube, baja y mece la figura entera) también se aplicaba al carro: era el bamboleo; `vaLiso` (`figurasTropa.ts`) lo quita en `pintarBloques` (`vista.ts`) para el carro. La cuña de `sitios` crece de una en una (1, 2, 3…) en vez de dos en dos. Servidor de batallas: `VELOCIDAD_CARRO` = 84 (la de los exploradores a caballo y los jinetes asirios) sobrescribe en `datosDe` la del catálogo (30); `columnasPara` de los carros en cuña, las que pide la punta 1-2-3 (6 → 3 columnas).
+
+## [0.271.32] — 2026-12-20 · Los carros de guerra tiran, cargan y forman en cuña
+
+Novedades:
+- Los carros de guerra llevan un arquero con arco compuesto: tiran flechas desde lejos y, cuando los mandas al cuerpo a cuerpo (Alt + clic derecho), cargan como la caballería.
+- Cuentan como caballería: su carga pega fuerte y castigan más a las tropas de tiro, pero las lanzas les hacen más daño y una formación de lanzas afianzada les para la carga.
+- Pueden formar en cuña, en punta de flecha.
+- Forman más separados, y el carro ya no se bambolea al moverse.
+
+Servidor de batallas: `combateDe` (`src/batalla/tirosDeTropa.ts`) añade a `carros_guerra` el tiro de `arqueros_compuesto` (alcance 55, precisión 60, munición 24; `TIRO_AÑADIDO`) y la flecha (`TIROS`); lo usan `datosDe` (y con él las jabalinas como habilidad), la ficha del cliente (`deTiro`) y la de la escuadra (`htmlDetalle`). En `reglas.ts`, los carros cuentan como caballería en la carga y las bonificaciones (`deCaballeria`) y no tienen el cuerpo a cuerpo mínimo de las de tiro; en cuña, `columnasPara` les da la punta de flecha entera (2·⌈√n⌉ − 1 columnas); `batalla.ts` les añade la cuña a las permitidas; `SEPARACION_CARRO` pasa a 3,5 × 4,5 m. `sitios` (`soldados.ts`): en cuña, las filas nunca más juntas que las del servidor. Cliente de batalla: el combatiente del carro, arquero con el arco y el carcaj de los arqueros de arco compuesto; el carro no bota (`ponerPosturaMontada`, `bota`), los caballos trotan. Mesa `figuras`: 6 carros. Pruebas en `pruebas/batallaCarros.test.ts`; docs/Analisis_Batallas_Bandidos.md §3.2.
+
+## [0.271.31] — 2026-12-20 · Los carros de guerra, a su tamaño
+
+Novedades:
+- Los carros de guerra ya tienen figura propia en la batalla: dos caballos blancos tirando de un carro de dos ruedas, con el auriga y el guerrero de casco y lanza de pie dentro.
+- Los carros ocupan en el campo lo que ocupa un carro de verdad: forman más separados y no se meten unos en otros ni en el enemigo al chocar.
+
+Servidor de batallas: los carros (`CARROS` en `reglas.ts`) forman con `SEPARACION_CARRO` (2,6 × 3,6 m como poco, como `SEPARACION_MONTADA` de las montadas, que pasa a ser `{ lateral, filas }`; `colocacion` y `ensanchada` reciben la separación mínima, `separacionDe(tropa)`), y su hombre tiene `RADIO_CARRO` = 1,2 m (`hombres.ts`; `radioDe`) al moverse, apartarse y pelear. Su velocidad sigue siendo la del catálogo (30): no cuentan como montados para la carga ni las bonificaciones. Cliente de batalla: `figuraCarro` en `figurasTropa.ts`, en metros como el caballo (dos caballos de `GM` en blanco con sus patas, la caja y las ruedas, la lanza del tiro, los dos hombres y el casco del combatiente, y la lanza en `MANO_CARRO`), con la postura de los montados (`ponerPosturaMontada` recibe la mano). Prueba `pruebas/batallaCarros.test.ts`. Mesa `figuras`: los carros en el centro, la milicia y los exploradores a caballo. docs/Analisis_Batallas_Bandidos.md §3.2 y docs/Batallas_Por_Individuos.md.
+
+## [0.271.30] — 2026-12-20 · Figura de los arqueros de arco compuesto
+
+Novedades:
+- Los arqueros de arco compuesto ya tienen figura propia en la batalla: el arco más corto, en forma de M, oscuro y con las puntas claras vueltas hacia delante, el casco de bronce y el coselete de cuero.
+
+Cliente de batalla: `arqueros_compuesto` en `PIEZAS` de `figurasTropa.ts` (`G.arcoRecurvo`, brazos hacia atrás en cuero, `G.arcoPuntas` en hueso vueltas hacia delante y `G.arcoRecurvoCuerda`, hechos con `tramo`; `G.carcaj` y `G.plumas` de los arqueros; `G.casquete` en bronce; `G.coraza` en cuero). La flecha con estela, como los demás arcos. Mesa `figuras`: la nueva en el centro, la milicia y el muñeco (carros de guerra).
+
+## [0.271.29] — 2026-12-20 · Figura de los jinetes asirios
+
+Novedades:
+- Los jinetes asirios ya tienen figura propia en la batalla: caballo negro con una manta roja a los costados y el jinete con el casco cónico de bronce y la lanza.
+
+Cliente de batalla: `jinetes_asirios` en `CABALLERIA` de `figurasTropa.ts`, con pelaje negro y `señas` nuevas para las montadas (piezas de más que botan con el caballo): `GM.gualdrapa` en `MAT.crin` y `GM.cascoConico` en bronce; la lanza de la base. Mesa `figuras`: la nueva en el centro, la milicia y el muñeco (arqueros de arco compuesto).
+
+## [0.271.28] — 2026-12-20 · Figura de los hequetai
+
+Novedades:
+- Los hequetai ya tienen figura propia en la batalla: la armadura de bronce con el cuello alto y las hombreras anchas, el casco con la cresta roja y la espada larga, sin escudo.
+
+Cliente de batalla: `hequetai` en `PIEZAS` de `figurasTropa.ts` (`G.coraza`, `G.cuelloAlto` y `G.hombreras` en bronce, la panoplia de Dendra; `G.casquete` en bronce con `G.cresta` en `MAT.crin`, rojo nuevo; `G.espadaLarga` en bronce); el tajo de los espadachines (`ARMA`: reposo −0,1, golpe 1,5). Mesa `figuras`: la nueva en el centro, la milicia y el muñeco (honderos rodios); el rival, hacheros armados.
+
+## [0.271.27] — 2026-12-20 · Figura de los shardana
+
+Novedades:
+- Los shardana ya tienen figura propia en la batalla: el casco de bronce con dos cuernos grandes y una bola en lo alto, el escudo redondo de cuero y la espada larga de bronce.
+
+Cliente de batalla: `shardana` en `PIEZAS` de `figurasTropa.ts` (`G.casquete` en bronce, `G.cuernos`, dos medias lunas de toro abierto a los lados, `G.bolaCasco`; `G.escudoRedondo` en cuero con `G.rodelaBollon`; `G.espadaLarga` en bronce); el tajo de los espadachines (`ARMA`: reposo −0,1, golpe 1,5). Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (hequetai) al otro; el rival, guerreros filisteos.
+
+## [0.271.26] — 2026-12-20 · Afianzarse ya no es una orden
+
+Novedades:
+- Las tropas de lanza se afianzan solas: paradas en línea (o en muro de escudos, si lo tienen) y con todos sus hombres en su sitio. Lo pierden al moverse, al cambiar de formación o al huir.
+- Ya no hay botón ni tecla para afianzarse; se ve en la carta (⛨) y en la ficha de la escuadra («Afianzados»).
+
+Servidor de batallas: `afianzada` pasa a ser un estado que se calcula en cada paso (`afianzarse` en `reglas.ts`, tras mover a los hombres): tropa de `TROPAS_DE_LANZA`, orden quieto sin cola, en `linea` o `muro_escudos`, sin cambiar de formación ni desbandada, y la gana con todos sus hombres a `EN_SU_SITIO` = 0,3 m o menos de su hueco; peleando la conserva. Fuera la orden `{ afianzar }` del protocolo, el rechazo `no_puede_afianzar`, la función `afianzar`, la tecla B (`teclas.ts`), el botón ⛨ del riel y `afianzablesDe` (`hud.ts`); la ficha (`htmlDetalle`) dice «Afianzados». Mismos efectos. docs/Analisis_Batallas_Bandidos.md §3.4.
+
+## [0.271.25] — 2026-12-20 · Figura de los guerreros filisteos
+
+Novedades:
+- Los guerreros filisteos ya tienen figura propia en la batalla: la corona de plumas alrededor de la cabeza, el escudo redondo de madera con su bollón y la espada larga de hierro.
+
+Cliente de batalla: `guerreros_filisteos` en `PIEZAS` de `figurasTropa.ts` (`G.coronaPlumas`, diez plumas tiesas en corro sobre una cinta de bronce; `G.escudoRedondo` en madera con `G.rodelaBollon`; `G.espadaLarga` de hierro); el tajo de los espadachines (`ARMA`: reposo −0,1, golpe 1,5). Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (shardana) al otro; el rival, espadachines de bronce.
+
+## [0.271.24] — 2026-12-20 · La estela de las flechas sigue su arco
+
+Novedades:
+- La estela de las flechas ahora dibuja el camino que acaba de recorrer cada flecha, curvada como su vuelo, y es de un blanco brillante que se apaga hacia la cola: una andanada deja sus arcos en el aire.
+
+Cliente de batalla (`piedras.ts`): la estela ya no es una raya recta detrás de la flecha sino `TRAMOS` = 8 trozos rectos sobre la parábola del vuelo, del punto de la flecha hacia atrás hasta el último `ESTELA_K` = 30 % del vuelo; blanco con mezcla aditiva (suma luz) y el brillo de cada tramo por instancia (`instanceColor`, de 0,9 junto a la flecha a casi nada en la cola). Sigue por instancias (8 por flecha, capacidad fija) y sin crear objetos por flecha ni por fotograma.
+
+## [0.271.23] — 2026-12-20 · Estela de las flechas
+
+Novedades:
+- Las flechas dejan una estela clara detrás mientras vuelan, que se desvanece hacia la cola. Las piedras y las jabalinas no la llevan.
+- La flecha que falla ya no levanta la nube de polvo al caer; las piedras y las jabalinas sí.
+
+Cliente de batalla (`piedras.ts`): estela por instancias (`estelas`, una caja de 1 m estirada a lo volado hasta `ESTELA_M` = 5 m, con la transparencia en el color de sus vértices: 0,5 junto a la flecha y 0 en la cola), solo de las flechas; las flechas no levantan polvo. Los vuelos y las nubes pasan a reservas fijas reutilizadas (1024 y 512, el vivo que acaba se cambia por el último; lleno, se recicla el que más ha volado o la nube más vieja): ni `lanzar` ni `actualizar` crean objetos, y `lanzarDisparos` (`vista.ts`) reutiliza dos vectores. Medido en la mesa con dos bloques de arqueros tirándose (F10): `pintarBloques` 0,1 ms antes y después; lo de los proyectiles ya era poco, la reserva quita su basura.
+
+## [0.271.22] — 2026-12-20 · Figura de los arqueros y flechas en el aire
+
+Novedades:
+- Los arqueros ya tienen figura propia en la batalla: el arco corto en la mano izquierda y el carcaj con sus plumas a la espalda, sin escudo ni armadura.
+- Los arqueros ya no tiran piedras: se ve volar cada flecha, fina, con sus plumas, de punta y en un arco alto.
+
+Cliente de batalla: `arqueros` en `PIEZAS` de `figurasTropa.ts` (`G.arco`, un toro abierto combado hacia delante, `G.arcoCuerda`, `G.carcaj` y `G.plumas`, todas fijas: sin arma que se mueva). Proyectil `flecha` en `TiroDeTropa` (`tirosDeTropa.ts`) para todos los de arco (arqueros, de arco compuesto, escitas, inmortales y jinetes escitas); en `piedras.ts` las que vuelan de punta (jabalina y flecha) van cada una en su `InstancedMesh` (`dePunta`); la flecha, astil de 0,9 m con punta y plumas en cruz, más gruesa que de verdad para verla, en el arco alto de siempre. Tiro continuo como antes. Mesa `figuras`: los arqueros en el centro, la milicia a un lado y el muñeco (guerreros filisteos) al otro; el rival, arqueros.
+
+## [0.271.21] — 2026-12-20 · Las jabalinas, una habilidad
+
+Novedades:
+- Los escaramuzadores con jabalina ya no tiran solos: con el botón «Lanzar jabalinas» (tecla L) todos lanzan a la vez al enemigo que tengan a tiro.
+- Tienen tres lanzamientos y no pueden lanzar otra vez hasta que caen las jabalinas que van por el aire; después pelean cuerpo a cuerpo, y el suministro se las repone.
+- Se ve cómo cada uno suelta la jabalina de la mano y cómo se va vaciando el haz de la espalda.
+
+Servidor de batallas: `lanzarJabalinas` y `blancoDeJabalinas` en `reglas.ts` (orden `{ jabalinas: true }`, rechazos `sin_jabalinas` y `sin_blanco`): la de `LANZAMIENTOS` (`tirosDeTropa.ts`, hoy `escaramuzadores_jabalina` = 3) no tira en el paso de tiro salvo con `andanada`, y entonces lanza una por hombre (`disparar` recibe cuántos); `datosDe` pone sus lanzamientos como su `municion`. La IA la manda sola con un blanco a tiro. Cliente: botón ➶ en el riel (`conJabalinas` en `hud.ts`) y tecla L (`teclas.ts`); la figura (`ponerPostura` con `Jabalinas`) esconde la de la mano mientras vuela la suya (`vuelaHasta` en `vista.ts`) y el haz enseña las que quedan sin la de la mano. Peltastas, peltastas de Ifícrates y agrianos siguen como antes. docs/Analisis_Batallas_Bandidos.md §3.5.
+
+## [0.271.20] — 2026-12-20 · Escaramuzadores con jabalina: figura y jabalinas en el aire
+
+Novedades:
+- Los escaramuzadores con jabalina ya tienen figura propia en la batalla: un haz de jabalinas a la espalda y una en la mano, que blanden sobre el hombro al tirar.
+- Las tropas de jabalina ya no tiran piedras: se ve volar cada jabalina, de punta, y más tendida que la piedra de la honda.
+
+Cliente de batalla: `escaramuzadores_jabalina` en `PIEZAS` de `figurasTropa.ts` (`G.hazJabalinas`, `G.jabalinaAsta`, `G.jabalinaPunta`); al tirar, las de `DE_JABALINA` (también peltastas, peltastas de Ifícrates y agrianos, cuando tengan figura) la blanden a la altura del hombro (`MANO_JABALINA`) en vez de voltear la honda. Proyectil propio: `proyectil` en `TiroDeTropa` (`tirosDeTropa.ts`; las flechas, de momento, piedras) y `Piedras.lanzar` recibe el tiro: las jabalinas van en su propio `InstancedMesh` (asta de 1,8 m y punta, más gruesas que de verdad para verlas de lejos), orientadas por la tangente del arco, con un arco más bajo que la piedra (`ARCO_JABALINA` 0,12 por metro frente a 0,18). Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (guerreros filisteos) al otro; el rival, escaramuzadores con jabalina, para ver el tiro de los dos lados.
+
+## [0.271.19] — 2026-12-20 · Figura de los hacheros armados
+
+Novedades:
+- Los hacheros armados ya tienen figura propia en la batalla: el hacha doble de bronce de mango largo, con sus dos hojas abiertas en mariposa, coraza y casco redondo de bronce.
+
+Cliente de batalla: `hacheros_armados` en `PIEZAS` de `figurasTropa.ts` (`G.coraza`, `G.casquete` en bronce, `G.labrysMango` y `G.labrysHojas`, un perfil de mariposa extruido); golpe de tajo amplio (`ARMA`: reposo 0,1, golpe 1,7). Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (escaramuzadores con jabalina) al otro.
+
+## [0.271.18] — 2026-12-20 · Figura de los lanceros pesados micénicos
+
+Novedades:
+- Los lanceros pesados micénicos ya tienen figura propia en la batalla: un escudo de torre que los tapa del hombro a la rodilla, el casco alto y blanco de colmillos de jabalí y la lanza larga, que bajan al frente al luchar.
+
+Cliente de batalla: `lanceros_pesados` en `PIEZAS` de `figurasTropa.ts` (`G.escudoTorre` en `MAT.buey`, `G.cascoColmillos` en `MAT.hueso`, la lanza de la milicia) y en `DE_LANZA`. Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (hacheros armados) al otro.
+
+## [0.271.17] — 2026-12-20 · Figura de los espadachines de bronce
+
+Novedades:
+- Los espadachines con espadas y escudos de bronce ya tienen figura propia en la batalla: casco cónico y escudo redondo grande, los dos de bronce, y la espada en alto.
+
+Cliente de batalla: `espadachines_bronce` en `PIEZAS` de `figurasTropa.ts` (`G.cascoConico`, `G.escudoRedondo` y la espada de los de cobre en `MAT.bronce`); el mismo tajo que los de cobre. Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (lanceros pesados) al otro.
+
+## [0.271.16] — 2026-12-20 · Figura de los hacheros ligeros
+
+Novedades:
+- Los hacheros ligeros ya tienen figura propia en la batalla: un hacha de bronce de una mano con hoja en media luna, una rodela de cuero en el brazo izquierdo, bandolera y una cinta en la cabeza; nada que ver con el hacha de trabajo y la piel de los leñadores.
+
+Cliente de batalla: `hacheros_ligeros` en `PIEZAS` de `figurasTropa.ts` (`G.bandolera`, `G.rodela` con `G.rodelaBollon`, `G.hachaGuerraMango` y `G.hachaGuerraHoja`, media luna de un cilindro partido); golpe de tajo como los leñadores (`ARMA`: reposo 0,2, golpe 1,6). Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (espadachines de bronce) al otro.
+
+## [0.271.15] — 2026-12-20 · Figura de los espadachines de cobre
+
+Novedades:
+- Los espadachines de espada corta de cobre ya tienen figura propia en la batalla: casquete y cinto de cuero, y la espada de cobre rojizo en alto, sin escudo.
+
+Cliente de batalla: `espadachines_cobre` en `PIEZAS` de `figurasTropa.ts` (`G.casquete`, `G.cinto`; espada de empuñadura, guarda y hoja en `MAT.cobre`, algo más larga y gruesa que una de verdad para que se vea de lejos); la llevan casi vertical y golpean de tajo (`ARMA`: reposo −0,1, golpe 1,5). Sin formaciones propias. Mesa `figuras`: la nueva en el centro, la milicia a un lado y el muñeco (hacheros ligeros) al otro.
+
+## [0.271.14] — 2026-12-20 · Figura de los lanceros con escudo de mimbre
+
+Novedades:
+- Los lanceros con escudo de mimbre ya tienen figura propia en la batalla: lanza larga y un escudo de mimbre trenzado en el brazo izquierdo.
+
+Cliente de batalla: `lanceros_mimbre` en `PIEZAS` de `figurasTropa.ts` (escudo `G.mimbre` con tres tiras de trenzado unidas en una pieza, la lanza de la milicia); al luchar baja la lanza al frente como la milicia (`DE_LANZA`). Sin formaciones propias: forma como las tropas sin figura. Mesa `figuras`: la nueva junto a la milicia y al muñeco de siempre.
+
 ## [0.271.13] — 2026-12-20 · La batalla, más ligera
 
 Novedades:

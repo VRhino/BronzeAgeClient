@@ -149,5 +149,5 @@ test('cada tropa inicial solo toma sus formaciones, y la que no es suya pasa a s
     defensor: {}, contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } }, reglas: { duracionMaximaSegundos: 900 },
   });
   const de = Object.fromEntries(crearBatalla(t, datos, SPAWNS, 600).bloques.filter((b) => b.squadId).map((b) => [b.tropa.id, [b.formacion, b.permitidas]]));
-  expect(de).toEqual({ granjeros: ['reposo', ['reposo']], milicia_lanceros: ['reposo', ['reposo', 'linea']], honderos: ['dispersa', ['reposo', 'dispersa']] });
+  expect(de).toEqual({ granjeros: ['reposo', ['reposo']], milicia_lanceros: ['reposo', ['reposo', 'linea']], honderos: ['dispersa', ['reposo', 'linea', 'dispersa']] });
 });

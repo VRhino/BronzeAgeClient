@@ -106,6 +106,8 @@ i.bc-est.sinpiedras { color: #fff; background: #6a5a4a; border-color: #2a1f15; }
 .bc-grupo + .bc-grupo { margin-left: 6px; padding-left: 6px; border-left: 2px solid rgba(169, 121, 63, 0.6); }
 .bc-riel .asent-riel-boton svg { width: 24px; height: 24px; }
 .bc-riel .asent-riel-boton:disabled { opacity: 0.3; cursor: default; }
+/* ¡Empujad! en espera: lo que falta, un relleno que baja, y los segundos en vez del icono */
+.bc-riel .asent-riel-boton.en-espera { background: linear-gradient(to top, rgba(0, 0, 0, 0.45) var(--espera), transparent var(--espera)); color: var(--oro-claro); }
 .bc-riel kbd { font: 600 9px Inter, sans-serif; color: #b9a88b; }
 .bc-orden span, .bc-modo span { font-size: 20px; line-height: 1; color: var(--oro-claro); }
 .bc-riel .bc-listo { position: relative; z-index: 1; width: auto; min-width: 190px; min-height: 48px; margin: 0 0 0 14px; }

@@ -21,12 +21,16 @@ const ticketGrande = () => create(BattleTicketSchema, {
   contextoEstrategico: { tipo: { case: 'campoAbierto', value: { punto: { x: 50_000n, y: 50_000n }, solitarios: false } } },
 });
 const jugables = Object.keys(MESAS).filter((k) => MESAS[k]!.jugable);
+/** Las mesas en las que se quitan las tropas de tiro (Víctor, 2026-12-20: la de tiro sin munición va a por más y vuelve, y eso está bien): el
+ * asedio, que desde 0.271.51 (arco cada 6 s) acababa con unos arqueros y unos honderos tirándose sin llegar al plazo. */
+const SIN_TIRO = new Set(['asedio']);
 
 describe('la IA sola acaba la batalla', () => {
   test.each([...jugables, 'grande-15x15'])('%s', { timeout: 120_000 }, (tipo) => {
     const grande = tipo === 'grande-15x15', sp = grande ? { ...spawns, atacante: { x: -250, y: 0 }, defensor: { x: 250, y: 0 } } : spawns;
     const b = crearBatalla(grande ? ticketGrande() : ticketDe(tipo), datosDe(datos as never), sp as never, grande ? 800 : 600);
     alSeco(b, sp as never);
+    if (SIN_TIRO.has(tipo)) b.bloques = b.bloques.filter((x) => !x.tropa.combate.municion);
     for (const x of b.bloques) x.mando = { ia: x.lado };
     const inicio = performance.now();
     let f = final(b), pasos = 0;
