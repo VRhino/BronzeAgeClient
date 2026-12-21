@@ -18,7 +18,7 @@ import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
 import { arbol, montarAdornos, montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
-import { mallaDeRelieve } from '../ciudad3d/relieve';
+import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { COLOR } from '../ciudad3d/config';
 
 const COLOR_ZONA: Record<number, number> = {
@@ -276,6 +276,7 @@ export class Vista3D {
     this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
     this.grupo.add(terreno.grupo);
+    if (pueblo?.planta?.relieve) pintarRelieve(c, pueblo.planta, terreno.suelo);
 
     // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
     // las laderas (peñascos)
@@ -435,8 +436,6 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
   poner(llano, h0);
-  // la de mina: su roca, su explanada y sus rampas, pintadas sobre el campo, que ya lleva su relieve (`aplanar`)
-  if (a.relieve) poner(mallaDeRelieve(a.relieve, COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca, (u, v) => { const q = en(u, v); return (alturaDelCampo(c, q.x, q.y) - h0) / k + 0.02; }));
   // los edificios y los guardacantones; las copas de los árboles, aparte
   const p = new Piezas();
   for (const e of ciudad.edificios) montarEdificio(p, e);
@@ -460,6 +459,22 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
     o.position.z = q.y;
   }
   return grupo;
+}
+
+/** El relieve de la aldea de mina, que el campo ya lleva (`aplanar`): sus vértices, del color de su clase (`coloresDeRelieve`, los de la
+ * visita) y, en lo empinado (las paredes y su pie), de roca; sin hierba en las laderas ni malla aparte que se separe del campo. */
+function pintarRelieve(c: Campo, a: NonNullable<Trazado['planta']>, suelo: THREE.Mesh): void {
+  const r = a.relieve!, k = a.metrosPorUl, cos = Math.cos(a.giro), sin = Math.sin(a.giro), n = c.nAlturas, p = c.pasoAlturas, H = c.alturas;
+  const colores = coloresDeRelieve(COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca).map((h) => new THREE.Color().setHex(h, THREE.SRGBColorSpace));
+  const roca = colores[3]!, attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array, [u0, v0, u1, v1] = r.caja;
+  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+    const dx = (-c.lado / 2 + i * p - a.centro.x) / k, dy = (-c.lado / 2 + j * p - a.centro.y) / k, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
+    if (u < u0 - 3 || u > u1 + 3 || v < v0 - 3 || v > v1 + 3) continue;
+    const q = j * n + i, pendiente = Math.max(Math.abs(H[q + 1]! - H[q - 1]!), Math.abs(H[q + n]! - H[q - n]!)) / (2 * p), clase = r.clase(u, v);
+    if (pendiente > 0.45) roca.toArray(col, q * 3);
+    else if (clase > 0) colores[clase]!.toArray(col, q * 3);
+  }
+  attr.needsUpdate = true;
 }
 
 /** El color del campo (hex, sRGB) en el vértice de alturas más cercano a `q`; `col`, los colores de los vértices (lineales). */

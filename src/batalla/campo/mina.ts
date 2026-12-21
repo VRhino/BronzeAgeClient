@@ -49,18 +49,21 @@ export function relieveDe(m: MapaDeMina): RelieveDeAldea & { muros: [number, num
   const rampa = new Map(m.rampas.map(([c, f, h]) => [`${c},${f}`, h!]));
   const clase = (c: number, f: number) => { const l = letra(c, f); return l === '#' || l === 'M' ? 3 : l === 'e' || l === 'o' ? 1 : l === 'r' ? 2 : 0; };
   const alto = (c: number, f: number) => { const k = clase(c, f); return k === 3 ? ROCA : k === 1 ? EXPLANADA : k === 2 ? rampa.get(`${c},${f}`) ?? 0 : 0; };
-  // para las rampas, de corrido entre los centros de las celdas: la roca de al lado, a la altura de lo que se pisa junto a ella
-  const base = (c: number, f: number) => {
-    if (clase(c, f) !== 3) return alto(c, f);
-    const v = [[1, 0], [0, 1], [-1, 0], [0, -1]].filter(([a, b]) => [1, 2].includes(clase(c + a!, f + b!))).map(([a, b]) => alto(c + a!, f + b!));
-    return v.length ? Math.max(...v) : ROCA;
-  };
   const celda = (u: number, v: number): [number, number] => [Math.floor(u / T), Math.floor(v / T)];
   const altura = (u: number, v: number) => {
     const [c, f] = celda(u, v), k = clase(c, f);
     if (k === 2) {
-      const x = u / T - 0.5, y = v / T - 0.5, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j;
-      return (base(i, j) * (1 - a) + base(i + 1, j) * a) * (1 - b) + (base(i, j + 1) * (1 - a) + base(i + 1, j + 1) * a) * b;
+      // la rampa, de corrido y sin escalón: entre los bordes que dan a las vecinas por las que se pasa (sin muro), cada uno a la altura de su
+      // vecina (o la media, si es rampa), pesados por lo cerca que esté; recta, sube a lo largo; en el codo, dobla
+      const x = u / T - c, y = v / T - f, h0 = alto(c, f);
+      let suma = 0, peso = 0;
+      for (const [a, b, d] of [[-1, 0, x], [1, 0, 1 - x], [0, -1, y], [0, 1, 1 - y]] as const) {
+        const k2 = clase(c + a, f + b), h = alto(c + a, f + b);
+        if (Math.abs(h - h0) > SALTO) continue;
+        const w = 1 / Math.max(d, 1e-3);
+        suma += w * (k2 === 2 ? (h + h0) / 2 : h); peso += w;
+      }
+      return peso ? suma / peso : h0;
     }
     // la roca, con algo de lomo y de picos
     if (k === 3) return ROCA + 0.25 * Math.sin(u * 0.31 + v * 0.23) + 0.6 * Math.max(0, Math.sin(u * 0.07 - v * 0.05));

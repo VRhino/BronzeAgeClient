@@ -15,8 +15,9 @@ batalla (campamentos, banderas, bosquecillos, carro y leña de las bocas). Los c
   tocar el motor ni el generador. La roca (27 m) y la explanada de la mina (9 m, de tres celdas de ancho) se alzan en el campo
   (`aplanar`); sus bordes son muros que no se cruzan (`relieveDe(...).muros`, en `cerca`) y a la explanada se sube por dos rampas del
   ancho de una calle. En ella, 1, 2 o 3 bocaminas con su carro, montones de escoria y mineral y el suministro neutral; el horno, en la
-  aldea desde el nivel 2; la X, un pozo. Choque solo en lo que se ve. La roca, la explanada y las rampas se pintan con su malla
-  (`ciudad3d/relieve.ts`), la misma en la batalla (sobre el campo) y en la visita. La cantera y el trazado B2, pendientes.
+  aldea desde el nivel 2; la X, un pozo. Choque solo en lo que se ve. En la batalla, la roca, la explanada y las rampas son el propio
+  campo, pintado por clase y, en lo empinado, de roca (`pintarRelieve`); en la visita, su malla (`ciudad3d/relieve.ts`), con los mismos
+  colores. Las rampas suben de corrido, sin escalón, y las dos salen de frente al campo, lejos de la pared (0.271.86, tras verlo Víctor). La cantera y el trazado B2, pendientes.
 - Todas las aldeas de cultivo del mismo nivel salen iguales, también en la visita: el estilo y la época siguen viniendo del motor, la planta no.
 - **Pendiente para el motor**: la planta que manda para las aldeas de cultivo (`EscenaPueblo`, `urbanismo::planta_de_pueblo`) ya no se usa
   en el cliente. Sigue en el contrato; cuando el motor se pueda tocar, que mande esta (o su semilla) para que cada aldea sea distinta.

@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.86] — 2026-12-21 · Las rampas de la mina, lisas
+
+Novedades:
+- Las rampas que suben a la explanada de la mina son ahora una cuesta lisa de tierra, sin picos ni huecos en los lados.
+- Las paredes de roca y su pie se ven de roca: ya no sale hierba en lo empinado.
+- La rampa de la derecha ya no va pegada a la pared de la cresta: sale de frente hacia el campo y baja a la calle de la aldea.
+
+Cliente: en la batalla el relieve de la mina deja de ser una malla aparte; se pinta en el propio campo (`pintarRelieve` en `vistaCampo.ts`, con `coloresDeRelieve`). La rampa sube de corrido entre sus vecinas sin muro, pesadas por cercanía (`relieveDe`), y la malla de la visita va a 1,1 m. En el plano (`minas.py`), la rampa del este pasa a (12, -1..-2), de cara al campo; las distancias siguen en 328 m.
+
 ## [0.271.85] — 2026-12-21 · Aldeas de mina al pie de la roca
 
 Novedades:

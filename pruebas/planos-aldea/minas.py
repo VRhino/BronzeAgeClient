@@ -74,11 +74,11 @@ if NOMBRE == 'mina-a':
         if g == 'e':
             for q in ((c + 1, f), (c, f - 1), (c + 1, f - 1)):
                 if G.get(q) == '#': G[q] = 'e'
-    rampa([(5, -9), (6, -9)], 0, 2); rampa([(15, -3), (14, -3)], 0, 2)
+    rampa([(5, -9), (6, -9)], 0, 2); rampa([(12, -1), (12, -2)], 0, 2); G[(14, -3)] = '#'  # la de la derecha, de cara al campo, lejos de la pared
     G[(10, -9)] = 'M'; G[(12, -7)] = 'M'; G[(14, -5)] = 'M'
     for q in ((9, -7), (11, -5)): G[q] = 'o'
     linea([(0, -19), (0, -14), (1, -10), (1, -2)]); linea([(21, 3), (15, 2), (9, 1), (1, 0)])
-    linea([(1, -10), (4, -9), (6, -9)], '='); linea([(16, -2), (15, -3)], '=')
+    linea([(1, -10), (4, -9), (6, -9)], '='); linea([(12, 1), (12, 0)], '=')
     linea([(-1, 1), (-1, 5), (-5, 8), (-11, 8), (-13, 4), (-11, 0), (-6, -1), (-2, -1)])
     linea([(0, 1), (3, 5), (8, 7), (14, 6), (17, 3)])
     linea([(-2, -1), (-5, -5), (-4, -11), (0, -14)])
@@ -90,7 +90,7 @@ if NOMBRE == 'mina-a':
     linea([(0, -19), (0, -20)])
     campamento('defensor', 0, -20, (0, 1)); campamento('atacante', 21, 3, (-1, 0))
     SUMS += [(-12.5, 4.5), (10.5, -5.5)]
-    MEDIDAS += [((5, -9.5), (5, -8.5)), ((14.5, -2), (15.5, -2))]
+    MEDIDAS += [((5, -9.5), (5, -8.5)), ((11.5, -1.5), (12.5, -1.5))]
 elif NOMBRE == 'mina-b':
     NOTAS['t'] = 'Mina B · la roca atravesada parte la aldea; la mina, fuera'
     NOTAS['d'] = 'Una roca larga cruza la aldea y deja dos pasillos que se juntan junto a la X: el del norte, corto y abierto; el del sur, más largo y a cubierto. La mina queda fuera, al pie de su cresta, con una rampa hacia cada pasillo: ir a por el suministro de la mina aparta del camino a la X.'
