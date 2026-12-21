@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.95] — 2026-12-21 · La mesa de batallas, en su puerto
+
+Novedades:
+- Nada que se vea: arreglo interno.
+
+Cliente: `npm run mesa-batalla` arranca en el 5176 (`--strictPort`), sin chocar con el cliente de juego, que sigue en el 5174; el README, al día.
+
 ## [0.271.94] — 2026-12-21 · El suministro de la explanada, entero arriba
 
 Novedades:

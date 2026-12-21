@@ -121,7 +121,7 @@ de `vite.config.ts` lo deja en la versión, la fecha y las líneas `Novedades:` 
 npm run mesa-batalla
 ```
 
-Abre `http://localhost:5174/pruebas/batalla/` con una batalla viva y jugable contra la IA, sin motor, lanzador ni cuenta: el plugin
+Abre `http://localhost:5176/pruebas/batalla/` con una batalla viva y jugable contra la IA, sin motor, lanzador ni cuenta: el plugin
 `mesaBatalla` de `vite.config.ts` arranca dentro de Vite el servidor de batallas de este repo (`servidor-batalla/`) y hace de relé con un
 ticket de muestra (`pruebas/batalla/tickets.ts`, el `BattleTicket` del contrato, con tropas de `pruebas/plaza/datos.json`). `?tipo=` elige
 la muestra: `campamento`, `campo-abierto`, `caravana`, `asedio`, `saqueo-pueblo`, `avanzada`, `saqueo-caravana`, `intento-ocupacion`,
