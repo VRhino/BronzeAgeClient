@@ -420,9 +420,13 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   poner(new MallasDePiezas(p.lista.filter((q) => !copa(q)), material).grupo);
   poner(new MallasDePiezas(p.lista.filter(copa), conHuecos(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 'true', 'copas-de-la-aldea')).grupo);
   for (const r of a.recintos) {
-    const m = new Piezas();
-    montarMurallas(m, [r]);
-    poner(new MallasDePiezas(m.lista, material).grupo, suelo(r.celdas.map((q) => [q.x, q.y])));
+    // centrado en sí mismo: la empalizada sabe dónde es fuera por el centro (0, 0); en el de la aldea, la mitad salía hacia dentro
+    const m = new Piezas(), cx = r.celdas.reduce((s, q) => s + q.x, 0) / r.celdas.length, cy = r.celdas.reduce((s, q) => s + q.y, 0) / r.celdas.length;
+    montarMurallas(m, [{ ...r, celdas: r.celdas.map((q) => ({ ...q, x: q.x - cx, y: q.y - cy })) }], undefined, true);
+    const o = new MallasDePiezas(m.lista, material).grupo, q = en(cx, cy);
+    poner(o, suelo(r.celdas.map((q) => [q.x, q.y])));
+    o.position.x = q.x;
+    o.position.z = q.y;
   }
   return grupo;
 }

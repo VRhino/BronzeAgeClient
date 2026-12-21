@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.77] — 2026-12-21 · Campamentos bien cerrados y con la entrada despejada
+
+Novedades:
+- En las batallas de aldea, la empalizada de cada campamento cierra bien: cada lado es una sola hilera de estacas y las esquinas encajan. Antes, una parte salía metida hacia dentro.
+- La entrada del campamento es el doble de ancha y ya no tiene hojas de puerta: se ve tan ancha como el hueco por el que pasan las tropas.
+- Las tropas ya no se hunden junto a la empalizada ni en la entrada: el campamento no tiene el terraplén de tierra y las estacas están en el suelo.
+- Las estacas están justo donde chocan las tropas: ya no parece que las atraviesen.
+
+Cliente: los campamentos de `pintarAldea` (`src/batalla/vistaCampo.ts`) se montan centrados en sí mismos, porque `montarMurallas` saca el lado de fuera del centro (0, 0) y el campamento está lejos de él. Nuevo `pasoAbierto` de `montarMurallas` (`src/ciudad3d/murallas.ts`), solo para la batalla: el paso ocupa toda la celda de puerta, como el hueco del servidor, sin hojas; sin talud (medía 1,9 m a la escala de la batalla y llenaba también el paso), y las estacas en el suelo y sobre la línea de los tramos del servidor, no 1,4 m hacia fuera. La vista de la aldea no cambia.
+
 ## [0.271.76] — 2026-12-21 · Las aldeas de trigo, como son
 
 Novedades:
