@@ -168,7 +168,7 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
     // el muro de escudos, solo las de escudo mediano o grande (`MURO_DE_ESCUDOS`)
     if (!MURO_DE_ESCUDOS.has(tropaId) && permitidas.includes('muro_escudos')) [permitidas, formacion] = [permitidas.filter((f) => f !== 'muro_escudos'), formacion === 'muro_escudos' ? 'linea' : formacion];
     porLado[lado].push({
-      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
+      id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n, tr.tier), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   };
@@ -218,7 +218,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     const lado = rebeldes!.lado, formacion = formaDe(tr.id, 'reposo') ? 'reposo' : 'linea';
     porLado[lado].push({
       id: `rebeldes-${i + 1}`, squadId: null, lado, nombre: 'Rebeldes', mando: { ia: lado }, tropa: tr, nivel: 1, x: 0, y: 0, rumbo: 0,
-      columnas: columnasPara(tr.id, formacion, hombres), formacion, permitidas: SIN_TECNOLOGIA, soldados: hombres, iniciales: hombres, herida: 0, moral: 100, moralInicial: 100,
+      columnas: columnasPara(tr.id, formacion, hombres, tr.tier), formacion, permitidas: SIN_TECNOLOGIA, soldados: hombres, iniciales: hombres, herida: 0, moral: 100, moralInicial: 100,
       estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
     });
   });

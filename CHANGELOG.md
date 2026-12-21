@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.74] — 2026-12-21 · La cohesión del reposo, paso a paso
+
+Novedades:
+- En reposo, cada tier se ve distinto: cuanto más entrenada la tropa, más juntos y más ordenados están sus hombres. Las levas de tier 1 van muy separadas y en desorden, y las de tier 5 forman alineadas, casi como en línea.
+
+Servidor de batallas y cliente: `REPOSO_POR_TIER` en `src/batalla/formasDeTropa.ts`, con la separación (2,2 · 1,8 · 1,5 · 1,25 · 1,1 m) y el desorden (0,45 · 0,32 · 0,2 · 0,12 · 0) de cada tier; `formaDe` y `columnasPara` toman el tier. La mesa `reposo`, con una tropa de cada tier. Pruebas en `pruebas/batallaFormaciones.test.ts`.
+
 ## [0.271.73] — 2026-12-21 · El reposo según el entrenamiento
 
 Novedades:

@@ -427,7 +427,7 @@ const VELOCIDAD_CABALLERIA = 60;
 const FORMACIONES = {
   linea: { columnas: (n: number) => n / 3, lateral: 1.05, filas: 1.05, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
   // el muro de escudos, 2 filas de fondo (Víctor, 2026-12-21; antes 4)
-  // el reposo (Víctor, 2026-12-21): algo más suelto que la línea; su desorden, por el tier (`REPOSO_POR_TIER`, soldados.ts)
+  // el reposo (Víctor, 2026-12-21): sus efectos; cómo se colocan, por el tier (`REPOSO_POR_TIER`, formasDeTropa.ts)
   reposo: { columnas: (n: number) => n / 3, lateral: 1.25, filas: 1.25, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
   muro_escudos: { columnas: (n: number) => n / 2, lateral: 0.65, filas: 0.65, velocidad: 0.6, bloqueo: 1.5, tiro: 1, cuerpo: 1, carga: 1 },
   // la cuña, en punta entera: filas de 1, 2, 3… (Víctor, 2026-12-20: la estrecha, n/5, con pocos se quedaba en columna)
@@ -456,8 +456,8 @@ const porTier = (t: Tropa) => POR_TIER[Math.max(2, Math.min(5, t.tier))]!;
 const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
 /** Cómo se colocan los hombres: la forma propia de la tropa si la tiene (`src/batalla/formasDeTropa.ts`, la misma que pinta el navegador), si no la de su
  * formación. Los efectos (velocidad, bloqueo, tiro…) son siempre los de la formación. */
-const colocacion = (tropaId: string, formacion: string, minima: Separacion | null = null) => {
-  const f = formaDe(tropaId, formacion) ?? forma(formacion);
+const colocacion = (tropaId: string, formacion: string, minima: Separacion | null = null, tier?: number) => {
+  const f = formaDe(tropaId, formacion, tier) ?? forma(formacion);
   return minima && (f.lateral < minima.lateral || f.filas < minima.filas) ? ensanchada(f, minima) : f;
 };
 type Separacion = { lateral: number; filas: number };
@@ -487,7 +487,7 @@ const separacionDe = (t: Tropa) => (CARROS.has(t.id) ? SEPARACION_CARRO : esMont
 /** El bonus de la carga de `b` por su formación: en cuña, la caballería según su tier (`POR_TIER`). */
 const cargaDeForma = (b: Bloque) => (b.formacion === 'cuna' && deCaballeria(b.tropa) ? porTier(b.tropa).cuna : forma(b.formacion).carga);
 /** Las columnas de `soldados` de `tropaId` en `formacion`. */
-export const columnasPara = (tropaId: string, formacion: string, soldados: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion).columnas(soldados)));
+export const columnasPara = (tropaId: string, formacion: string, soldados: number, tier?: number) => Math.max(1, Math.ceil(colocacion(tropaId, formacion, null, tier).columnas(soldados)));
 /** La categoría de la caballería `t` (`CATEGORIA`; la montada que no está ahí, ligera); la infantería, ninguna. */
 const categoriaDe = (t: Tropa) => (deCaballeria(t) ? REGLAS.categorias[CATEGORIA[t.id] ?? 'ligera'] : null);
 /** Lo que se mete en el enemigo la carga de `t`. La infantería no se mete. */
@@ -504,8 +504,8 @@ export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
 
 // ─────────────────────────── geometría ───────────────────────────
 
-export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa)).lateral;
-export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa)).filas;
+export const frente = (b: Bloque) => b.columnas * colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa), b.tropa.tier).lateral;
+export const fondo = (b: Bloque) => Math.max(1, Math.ceil(b.soldados / b.columnas)) * colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa), b.tropa.tier).filas;
 
 // distancia, esquinas y separa se llaman miles de veces por paso: sin funciones dentro ni arrays de paso (prueba de carga 15 contra 15, 2026-12-14)
 function esquinas(b: Bloque): P[] {
@@ -921,7 +921,7 @@ export const trazoValido = (a: { rumbo?: number; frente?: number }) =>
 
 /** La escuadra tal como la coloca `src/batalla/trazo.ts`. */
 export function pieza(b: Bloque): Pieza {
-  const { lateral, filas } = colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa));
+  const { lateral, filas } = colocacion(b.tropa.id, b.formacion, separacionDe(b.tropa), b.tropa.tier);
   return { id: b.id, x: b.x, y: b.y, soldados: b.soldados, lateral, filas, tiro: esDeTiro(b.tropa) };
 }
 
@@ -940,7 +940,7 @@ export function formar(batalla: Batalla, heroe: string, id: string, formacion: s
 /** Cambia la formación de `b`, que tarda 3 s en cambiar (los humanos, con `formar`; la IA, directamente). */
 export function ponerFormacion(b: Bloque, formacion: string): void {
   b.formacion = formacion;
-  b.columnas = columnasPara(b.tropa.id, formacion, b.soldados);
+  b.columnas = columnasPara(b.tropa.id, formacion, b.soldados, b.tropa.tier);
   b.cambiando = REGLAS.cambio.dura;
 }
 
@@ -1114,7 +1114,7 @@ function pelea(batalla: Batalla): Pelea {
   const blancos = new Map<Bloque, ({ b: Bloque; i: number } | null)[]>(), mas = new Map<Bloque, { b: Bloque; i: number }[][]>(), trabas = new Map(bloques.map((b) => [b, new Set<Bloque>()]));
   const traba = (b: Bloque, e: Bloque) => (trabas.get(b)!.add(e), trabas.get(e)!.add(b));
   bloques.forEach((b, g) => {
-    const afianzada = !!b.afianzada && activo(b), fila2 = afianzada ? colocacion(b.tropa.id, b.formacion).filas : 0;
+    const afianzada = !!b.afianzada && activo(b), fila2 = afianzada ? colocacion(b.tropa.id, b.formacion, null, b.tropa.tier).filas : 0;
     // las filas de atrás que llegan por encima de la primera: la 2.ª; en el cuadro de la falange (Víctor, 2026-12-20), las 4
     const tras = b.formacion === 'cuadro' ? 3 : 1;
     const cerca = lejania.get(b)! <= alcanceDe(b) + fila2 * tras + 1.6;

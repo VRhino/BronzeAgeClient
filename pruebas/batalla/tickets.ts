@@ -112,6 +112,17 @@ export const MESAS: Record<string, Mesa> = {
   },
   // el muro de escudos (Víctor, 2026-12-21): las de escudo grande que lo forman y unos hacheros ligeros (rodela) que no; enfrente, arqueros que
   // les tiran y una caballería que les carga
+  // el reposo por tier (Víctor, 2026-12-21): una tropa de cada tier, del 1 al 5, una junto a otra
+  reposo: {
+    nombre: 'Reposo por tier (1 a 5)', jugable: true,
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    // ya en reposo, para que se desplieguen sin pisarse
+    atacante: () => {
+      const h = heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['granjeros', 30], ['hacheros_ligeros', 30], ['espadachines_cobre', 30], ['hoplitas_ciudadanos', 30], ['espartiatas', 30]]);
+      return { participantes: [{ ...h, escuadras: h.escuadras.map((e) => ({ ...e, formacion: 'reposo' })) }] };
+    },
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 10]])] }),
+  },
   muro: {
     nombre: 'Muro de escudos (contra arqueros y caballería)', jugable: true,
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },

@@ -607,11 +607,11 @@ describe('las reglas de la batalla', () => {
 });
 
 test('las formas propias de las tropas iniciales y el abanico de tiro: el servidor coincide con lo que pinta el navegador (2026-12-14)', () => {
-  // la milicia en línea: 2 filas a 1,05 m (13 delante y 12 detrás); en reposo, 1,6 × 1,8; los honderos dispersos, 2,0 × 2,0
+  // la milicia en línea: 2 filas a 1,05 m (13 delante y 12 detrás); en reposo, la de su tier 2 (1,8 × 1,8, 0.271.74); los honderos dispersos, 2,0 × 2,0
   const milicia = bloque('m', 'atacante', 0, 0, 0, { tropa: { ...MILICIA, id: 'milicia_lanceros' }, columnas: 13 });
   expect([frente(milicia), fondo(milicia)]).toEqual([13 * 1.05, 2 * 1.05]);
   expect(formar(batalla(milicia), 'ana', 'm', 'reposo')).toBeNull();
-  expect([milicia.columnas, frente(milicia), fondo(milicia)]).toEqual([9, 9 * 1.6, 3 * 1.8]);
+  expect([milicia.columnas, frente(milicia), fondo(milicia)]).toEqual([9, 9 * 1.8, 3 * 1.8]);
   const honderos = bloque('h', 'atacante', 0, 0, 0, { tropa: { ...HONDEROS, id: 'honderos' } });
   expect(formar(batalla(honderos), 'ana', 'h', 'dispersa')).toBeNull();
   // la dispersa, 4 filas de fondo (0.271.68)

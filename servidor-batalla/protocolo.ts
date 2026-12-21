@@ -39,7 +39,7 @@ export interface BloqueVisto {
   golpean?: number[];
   /** Los hombres (índices) arrollados por una carga, que aún no vuelven a su sitio: el cliente los pinta despedidos, deprisa y tambaleándose. */
   derribados?: number[];
-  /** El tier de su tropa: el desorden de su reposo (`REPOSO_POR_TIER`, soldados.ts). */
+  /** El tier de su tropa: su reposo (`REPOSO_POR_TIER`, formasDeTropa.ts). */
   tier?: number;
   /** ¡Empujad! (las de muro de escudos): los segundos que le faltan para poder volver a empujar, y los que lleva desde su último empujón (solo
    * mientras dura, para verlo). */

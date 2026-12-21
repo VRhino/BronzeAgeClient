@@ -1012,7 +1012,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       let tropa = tropas.get(b.id);
       if (!tropa) tropas.set(b.id, (tropa = new Tropa()));
       tropa.actualizar(b, dt);
-      const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion), t = performance.now() / 1000;
+      const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion, b.tier), t = performance.now() / 1000;
       // el tiro: a quién dispara (lo dice el servidor)
       const tiro = deTiro(b.tropaId), blanco = tiro && b.blanco ? (bloques.find((e) => e.id === b.blanco) ?? null) : null;
       tropa.soldados.forEach((s, i) => {
