@@ -359,33 +359,23 @@ function cercoAbierto(m: Marco, l: number, s: number, hueco: number, piedra: boo
   }
 }
 
-// PRUEBA TEMPORAL de cercas con huecos (VITE_CERCAS = A, B o C al arrancar la mesa). La batalla (`aldea.ts`) choca con los mismos tramos
-export const CERCAS = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CERCAS ?? (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_CERCAS;
-function cercaProbando(m: Marco, l: number, s: number, modo: string, piedra: boolean, color: number): void {
-  const lado = piedra ? (u0: number, v0: number, u1: number, v1: number) => tapia(m, u0, v0, u1, v1, color, 0.42, 0.16) : (u0: number, v0: number, u1: number, v1: number) => valla(m, u0, v0, u1, v1);
-  for (const t of trozosDeCerca(l, s, modo, (k) => m.azar(k))) lado(...t);
+/** La cerca de un campo de `l` × `s`: entera; en la batalla (`e.aTrozos`), a trozos; la del campo de la bandera, abierta. */
+function cercaDeCampo(m: Marco, l: number, s: number, estilo: number): void {
+  const piedra = estilo > 2, color = estilo >= 4 ? COLOR.piedraClara : COLOR.piedra;
+  if (m.e.abierta) cercoAbierto(m, l, s, m.e.abierta, piedra, color);
+  else if (!m.e.aTrozos) cerco(m, 0, 0, l, s, piedra, color);
+  else for (const [u0, v0, u1, v1] of trozosDeCerca(l, s, (k) => m.azar(k))) piedra ? tapia(m, u0, v0, u1, v1, color, 0.42, 0.16) : valla(m, u0, v0, u1, v1);
 }
-/** Los tramos [u0, v0, u1, v1] de la cerca de un campo de `l` × `s` centrado en (0, 0); `azar` el de su edificio. */
-export function trozosDeCerca(l: number, s: number, modo: string, azar: (k: number) => number): [number, number, number, number][] {
+/** Los tramos [u0, v0, u1, v1] de la cerca a trozos de un campo de `l` × `s` centrado en (0, 0), pocos y sueltos (`azar`, el de su
+ * edificio): en cada lado, 6 de cada 10 veces, uno de 1,2 a 2,4 ul. La batalla (`aldea.ts`) choca con los mismos. */
+export function trozosDeCerca(l: number, s: number, azar: (k: number) => number): [number, number, number, number][] {
   const a = -l / 2, b = l / 2, c = -s / 2, d = s / 2;
   const lados = [[a, c, b, c], [b, c, b, d], [b, d, a, d], [a, d, a, c]] as const;
   const trozos: [number, number, number][] = [];
   lados.forEach((_, i) => {
     const len = i % 2 ? s : l;
-    if (modo === 'A') trozos.push([i, 0, len / 2 - 1.5], [i, len / 2 + 1.5, len]); // un hueco de una calle (3 ul) en medio
-    // en tres trozos, con dos huecos de 0,8 ul (3,6 m), para pasar en columna
-    else if (modo === 'B') { const g = 0.8, p = (len - 2 * g) / 3; trozos.push([i, 0, p], [i, p + g, 2 * p + g], [i, 2 * p + 2 * g, len]); }
-    // D, pocas y sueltas: en cada lado, 6 de cada 10 veces, un trozo de 1,2 a 2,4 ul en un sitio fijo por edificio
-    else if (modo === 'D') {
-      if (azar(60 + i) < 0.6) { const t = 1.2 + 1.2 * azar(64 + i), t0 = (len - t) * azar(68 + i); trozos.push([i, t0, t0 + t]); }
-    } else for (let k = 0; k < 4; k++) trozos.push([i, (k * len) / 4, ((k + 1) * len) / 4]);
+    if (azar(60 + i) < 0.6) { const t = 1.2 + 1.2 * azar(64 + i), t0 = (len - t) * azar(68 + i); trozos.push([i, t0, t0 + t]); }
   });
-  // C, rota: cada lado en 4 trozos, y faltan de 1 a 3 rachas de 1 o 2 trozos, fijas por edificio
-  if (modo === 'C') {
-    const quitar = new Set<number>(), n = 1 + Math.floor(azar(80) * 3);
-    for (let j = 0; j < n; j++) { const ini = Math.floor(azar(81 + j) * 16), largo = azar(90 + j) < 0.5 ? 1 : 2; for (let q = 0; q < largo; q++) quitar.add((ini + q) % 16); }
-    for (let k = 15; k >= 0; k--) if (quitar.has(k)) trozos.splice(k, 1);
-  }
   return trozos.map(([i, t0, t1]) => {
     const [u0, v0, u1, v1] = lados[i]!, len = Math.hypot(u1 - u0, v1 - v0);
     return [u0 + ((u1 - u0) * t0) / len, v0 + ((v1 - v0) * t0) / len, u0 + ((u1 - u0) * t1) / len, v0 + ((v1 - v0) * t1) / len];
@@ -398,7 +388,7 @@ function casita(m: Marco, estilo: number, u: number, v: number, l: number, s: nu
   else bloque(m, estilo, u, v, l, s, { frente: 1 });
 }
 
-/** PRUEBA TEMPORAL (batalla de aldea, VITE_TACTICA): un carro, un montón de leña o un almiar sueltos en (u, v), girados `giro`. */
+/** Para la batalla de aldea: un carro, un montón de leña o un almiar sueltos en (u, v), girados `giro`. */
 export function atrezo(p: Piezas, que: string, u: number, v: number, giro: number, semilla: number): void {
   const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca: 1 } as unknown as EdificioEnVista);
   if (que === 'carro') carroParado(m, 0, 0, giro, Math.floor(m.azar(5) * 4));
@@ -406,7 +396,7 @@ export function atrezo(p: Piezas, que: string, u: number, v: number, giro: numbe
   else almiar(m, 0, 0, 0.45);
 }
 
-/** PRUEBA TEMPORAL (batalla de aldea, VITE_TACTICA): lo de una parcela, centrado en (u, v), de `l` a lo largo de `giro` y `s` de fondo. */
+/** Para la batalla de aldea: lo de una parcela, centrado en (u, v), de `l` a lo largo de `giro` y `s` de fondo. */
 export function cuerpoDeAldea(p: Piezas, que: string, u: number, v: number, l: number, s: number, giro: number, estilo: number, semilla: number, epoca = 1): void {
   const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca } as unknown as EdificioEnVista);
   if (que === 'lena') return lena(m, 0, 0, l, 3, giro); // los troncos se tumban con su propio giro, sobre el marco sin girar
@@ -1060,10 +1050,7 @@ function granja(m: Marco, estilo: number): void {
   const L = m.L - 0.3, S = m.S - 0.3, trigo = m.azar(1) < 0.5;
   const n = Math.max(3, Math.floor(S / 0.55));
   for (let i = 0; i < n; i++) m.losa(trigo ? COLOR.trigo : COLOR.cultivo, 0, -S / 2 + 0.3 + ((S - 0.6) * i) / (n - 1), L - 0.5, 0.26, 0.12);
-  if (!m.e.abierta && CERCAS) cercaProbando(m, L, S, CERCAS, estilo > 2, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
-  else if (m.e.abierta) cercoAbierto(m, L, S, m.e.abierta, estilo > 2, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
-  else if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
   // la abierta es campo de batalla (la de la bandera neutral): su choza, en una esquina, entre la cerca y las aberturas, y sin almiar
   // (Víctor, 2026-12-21)
   if (m.e.abierta) {
@@ -1469,8 +1456,7 @@ function vina(m: Marco, estilo: number): void {
       if (m.azar(800 + i * 50 + k) < 0.3) m.forma('copa', COLOR.uva, u, v + 0.14, 0.1, 0.1, 0.14, 0.3);
     }
   }
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
   // los cestos de la vendimia
   for (let i = 0; i < 3; i++) {
     m.forma('cilindro', COLOR.zarzo, -L / 2 + 0.45 + i * 0.3, S / 2 - 0.35, 0.24, 0.24, 0.2);
@@ -1492,8 +1478,7 @@ function olivar(m: Marco, estilo: number): void {
     m.forma('copa', COLOR.olivo, u, v, 1.15 * g, 1.05 * g, 0.75 * g, 0.4 * g);
     if (k < 0.25) m.forma('copa', COLOR.aceituna, u + 0.2, v + 0.15, 0.3, 0.3, 0.22, 0.55 * g);
   }
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
   // la escalera de varear apoyada y los cestos
   const eu = -L / 2 + 0.55, ev = S / 2 - 0.4;
   for (const k of [-0.12, 0.12]) m.forma('cilindro', COLOR.madera, eu + k, ev, 0.04, 0.04, 1.1, 0, 0, 0.35);
@@ -1534,8 +1519,7 @@ function cebadal(m: Marco, estilo: number): void {
     m.forma('cono', COLOR.cebada, gu, gv, 0.3, 0.3, 0.16, 0.45);
   }
   m.forma('cono', COLOR.cebada, largo / 2 - 0.55, vs, 0.8, 0.8, 0.7, 0.03);
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
   const ch = Math.min(0.7, S * 0.13);
   if (estilo <= 2) choza(m, L / 2 - ch - 0.3, -S / 2 + ch + 0.3, ch, { frente: 1 });
   else casita(m, estilo, L / 2 - 0.9, -S / 2 + 0.7, 1.2, 0.9, 0.9);
@@ -1578,8 +1562,7 @@ function sesamal(m: Marco, estilo: number): void {
     m.forma('cilindro', COLOR.zarzo, ue - 0.25 + i * 0.3, vs + secadero / 2 - 0.05, 0.24, 0.24, 0.2);
     m.forma('copa', COLOR.sesamo, ue - 0.25 + i * 0.3, vs + secadero / 2 - 0.05, 0.2, 0.2, 0.08, 0.17);
   }
-  if (estilo <= 2) cerco(m, 0, 0, L, S, false);
-  else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  cercaDeCampo(m, L, S, estilo);
 }
 
 /** Un puesto de mercado: mesa, cuatro postes y su toldo. */

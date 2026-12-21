@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.82] — 2026-12-21 · Aldeas para pelear en sus calles
+
+Novedades:
+- Las batallas en aldeas de cultivo (trigo, cebada, vid, olivo y sésamo) tienen un mapa nuevo. La aldea está girada y se llega a la bandera del centro en diagonal, solo por las esquinas de las calles que la rodean.
+- Todas las calles tienen el ancho de una escuadra en línea, para poder pelear en ellas. Entre algunas casas quedan pasos estrechos que sirven de atajo.
+- En los niveles 2 y 3, cada casa tiene su parcela con patio, cobertizo, choza, almiares o leña. Las tropas chocan con lo que se ve y cruzan los patios.
+- Los campos de cultivo son el doble de grandes y su cerca va a trozos, con huecos para pasar.
+- A cada lado de la aldea hay un complejo con un suministro que no es de nadie al empezar: hay que ir a tomarlo. Hay también bosquecillos en los flancos y caminos de carro hasta los campamentos.
+- La bandera de cada campamento está delante de su puerta, a un lado del camino.
+- Las tropas rodean de antemano los árboles y los montones pequeños, en vez de toparse con ellos.
+
+Cliente y servidor de batallas: `trazadoDeAldea` (`src/batalla/campo/aldea.ts`) usa la planta de trigo para toda aldea de cultivo de nivel 1 a 3 (`CULTIVOS`), con los campos del doble de área (`agrandarCampos`), la aldea girada 40° y los complejos, bosquecillos y caminos de fuera. Los niveles 2 y 3 salen de `MAPAS` y de `aldea-N-parcelas.json` (`cuerpoDeAldea`, en `modelos.ts`). La cerca a trozos de los campos (`trozosDeCerca`, `EdificioEnVista.aTrozos`) solo la pinta la batalla. `estampar` (`pueblo.ts`) marca también la celda del centro de cada sólido. Los suministros de los complejos (`Trazado.afueras`) empiezan sin dueño (`batalla.ts`). Decisiones en `docs/Aldea_En_Batalla.md`, con la herramienta de planos (`pruebas/planos-aldea/`).
+
 ## [0.271.81] — 2026-12-21 · La choza del centro, y sin árboles en la aldea
 
 Novedades:

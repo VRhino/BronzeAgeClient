@@ -11,7 +11,7 @@ import { TipoEstructuraOcupable, type PuebloEnBatalla } from '../../contrato/gen
 import { CIUDAD3D, COLOR } from '../../ciudad3d/config';
 import type { CeldaDeMuro, RecintoEnVista } from '../../ciudad3d/estado';
 import { Piezas, type Pieza } from '../../ciudad3d/piezas';
-import { CERCAS, montarEdificio, trozosDeCerca } from '../../ciudad3d/modelos';
+import { montarEdificio, trozosDeCerca } from '../../ciudad3d/modelos';
 import { hash3, hashTexto } from '../../ciudad3d/estado';
 import { puebloEnVista } from '../../ciudad3d/pueblo';
 import type { EscenaPueblo } from '../../tiposDominio';
@@ -30,18 +30,15 @@ interface PlantaJson {
   tipoExtractor: string;
   planta: { id: string; tipo: string; posicion: { x: number; y: number }; ancho: number; alto: number }[];
   trazado: { unidadesPorCelda: number; radioUl: number; calles: EscenaPueblo['calles']; caminos: EscenaPueblo['caminos'] };
-  /** PRUEBA TEMPORAL: los callejones de la planta (celda y sentido: '-' a lo largo de x, '|' de y), estrechados con cercas de huerto. */
-  callejones?: [number, number, string][];
-  /** PRUEBA TEMPORAL: las parcelas del plano aprobado (Víctor, 2026-12-21): lo que hay en cada una (casa, choza, cobertizo, almiar, leña: en
-   * ul, centro, largo, fondo y giro) y las cercas de huerto que dan al campo; y las celdas de las casas, que los caminos no cruzan. */
+  /** Las parcelas de su plano (`pruebas/planos-aldea`): lo que hay en cada una (casa, choza, cobertizo, almiar, leña: en ul, centro, largo,
+   * fondo y giro) y las cercas de huerto que dan al campo; y las celdas de las casas, que los caminos no cruzan. */
   parcelas?: { cuerpos: (string | number)[][]; cercas: number[][]; sinBarricadas?: boolean };
   solares?: [number, number][];
 }
 
-// PRUEBA TEMPORAL (Víctor, 2026-12-21: «vamos a complejizar el pueblo»): plantas de batalla de la aldea de trigo de nivel 2 y 3, con las
-// mismas piezas que las de plantilla pero en manzanas apretadas, a la X solo se llega por las esquinas del anillo (nunca de frente) y con
-// callejones. Una letra por celda de 3 ul; la columna 0 es la celda -8 y la fila 0 la -7. X: la granja del centro (2×2), H: casa, A: almacén
-// (1×2), C: corral (4×3), 1-5: campos (2×2), =: calle, -/|: callejón, ~: camino.
+// Las plantas de batalla de la aldea de cultivo de nivel 2 y 3: a la X solo se llega por las esquinas del anillo, nunca de frente; las casas,
+// de `aldea-N-parcelas.json`. Una letra por celda de 3 ul; la columna 0 es la celda -8 y la fila 0 la -7. X: la granja del centro (2×2),
+// H: casa, A: almacén (1×2), C: corral (4×3), 1-5: campos (2×2), =, - y |: calle, ~: camino.
 const MAPAS: Record<number, string[]> = {
   2: [
     '................',
@@ -77,22 +74,20 @@ const MAPAS: Record<number, string[]> = {
     '................',
   ],
 };
-function plantaDeMapa(base: PlantaJson, filas: string[], parcelas?: PlantaJson['parcelas']): PlantaJson {
+function plantaDeMapa(base: PlantaJson, filas: string[], parcelas: NonNullable<PlantaJson['parcelas']>): PlantaJson {
   const solares: [number, number][] = [];
   const T = base.trazado.unidadesPorCelda, visto = new Set<string>(), planta: PlantaJson['planta'] = [], calles: PlantaJson['trazado']['calles'] = [];
-  const caminos: PlantaJson['trazado']['caminos'] = [], callejones: [number, number, string][] = [], letra = (i: number, k: number) => filas[k]?.[i] ?? '.';
+  const caminos: PlantaJson['trazado']['caminos'] = [], letra = (i: number, k: number) => filas[k]?.[i] ?? '.';
   const tipos: Record<string, string> = { X: 'granja', H: 'vivienda', A: 'almacen', C: 'corral' };
   filas.forEach((fila, k) => [...fila].forEach((ch, i) => {
     const c = i - 8, f = k - 7, r = { x: c * T, y: f * T, ancho: T, alto: T };
-    if (ch === '=') calles.push(r);
+    if (ch === '=' || ch === '-' || ch === '|') calles.push(r);
     else if (ch === '~') caminos.push(r);
-    else if ((ch === '-' || ch === '|') && parcelas) calles.push(r); // con parcelas, todas las calles tienen el ancho entero (una escuadra en línea)
-    else if (ch === '-' || ch === '|') { caminos.push(r); callejones.push([c, f, ch]); }
-    else if (ch === 'H' && parcelas) solares.push([c, f]); // la casa la ponen las parcelas
+    else if (ch === 'H') solares.push([c, f]); // la casa la ponen las parcelas
     else if (ch !== '.' && !visto.has(`${i},${k}`)) {
       // la pieza: las celdas con la misma letra hacia la derecha y hacia abajo (las casas, de una en una)
       let w = 1, h = 1;
-      if (ch !== 'H') { while (letra(i + w, k) === ch) w++; while (letra(i, k + h) === ch) h++; }
+      { while (letra(i + w, k) === ch) w++; while (letra(i, k + h) === ch) h++; }
       for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) visto.add(`${i + a},${k + b}`);
       planta.push({ id: '', tipo: tipos[ch] ?? 'granja', posicion: { x: (c + w / 2) * T * 1000, y: (f + h / 2) * T * 1000 }, ancho: w * T, alto: h * T, ...(ch === 'A' ? { rotado: true } : {}) });
     }
@@ -101,7 +96,7 @@ function plantaDeMapa(base: PlantaJson, filas: string[], parcelas?: PlantaJson['
   planta.sort((a, b) => Number(b.posicion.x === 0 && b.posicion.y === 0) - Number(a.posicion.x === 0 && a.posicion.y === 0));
   planta.forEach((p, n) => (p.id = `${base.id}-${n}`));
   const radioUl = Math.max(...planta.map((p) => Math.hypot(Math.abs(p.posicion.x / 1000) + p.ancho / 2, Math.abs(p.posicion.y / 1000) + p.alto / 2)));
-  return { ...base, planta, callejones, ...(parcelas ? { parcelas, solares } : {}), trazado: { ...base.trazado, calles, caminos, radioUl } };
+  return { ...base, planta, parcelas, solares, trazado: { ...base.trazado, calles, caminos, radioUl } };
 }
 
 /** El ancho de una calle de la planta (una celda, 3 ul): el frente de una escuadra de milicia de lanceros en línea (`CIUDAD3D.metrosPorUl`), la
@@ -118,32 +113,31 @@ export interface PlantaEnBatalla {
   centro: P;
   giro: number;
   metrosPorUl: number;
-  /** PRUEBA TEMPORAL (VITE_TACTICA): los árboles de los bosquecillos [u, v, k], en ul de la planta. */
-  arboles?: [number, number, number][];
-  /** Y las cercas de madera de los complejos [u0, v0, u1, v1]. */
-  vallas?: [number, number, number, number][];
-  /** Y el atrezo de la aldea: [qué (carro, lena, almiar), u, v, giro]. */
-  atrezo?: [string, number, number, number][];
-  /** Y lo de las parcelas: [qué (casa, choza, cobertizo, almiar, lena), u, v, largo, fondo, giro]. */
-  cuerpos?: [string, number, number, number, number, number][];
+  /** Los árboles de los bosquecillos [u, v, k], en ul de la planta. */
+  arboles: [number, number, number][];
+  /** Las cercas de madera de los complejos y los huertos [u0, v0, u1, v1]. */
+  vallas: [number, number, number, number][];
+  /** El atrezo de la aldea: [qué (carro, lena, almiar), u, v, giro]. */
+  atrezo: [string, number, number, number][];
+  /** Lo de las parcelas: [qué (casa, choza, cobertizo, almiar, lena), u, v, largo, fondo, giro]. */
+  cuerpos: [string, number, number, number, number, number][];
 }
-
-// PRUEBA TEMPORAL: lo aprendido de mapas de verdad (Víctor, 2026-12-21), con VITE_TACTICA al arrancar la mesa
-const TACTICA = !!((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TACTICA ?? (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_TACTICA);
 
 /** La planta de plantilla de un pueblo del ticket, o null si aún no hay (cada caso se hace aparte). */
-// shortcut: plantas de plantilla copiadas del motor (las del banco ciudad3d): todas las aldeas de trigo de un nivel salen iguales en batalla; la de cada pueblo (con su semilla) pide que el motor la mande en el ticket
+// shortcut: plantas de plantilla copiadas del motor (las del banco ciudad3d): todas las aldeas de cultivo de un nivel salen iguales en batalla; la de cada pueblo (con su semilla) pide que el motor la mande en el ticket
 function plantaDe(p: PuebloEnBatalla): PlantaJson | null {
-  const aldea = p.tipo === TipoEstructuraOcupable.ESTRUCTURA_ALDEA, cultivo = p.cultivo || p.recurso || 'trigo';
-  let j: PlantaJson | null = aldea && cultivo === 'trigo' ? ([aldeaTrigo1, aldeaTrigo2, aldeaTrigo3][p.nivel - 1] ?? null) : null;
-  if (j && TACTICA && MAPAS[p.nivel]) j = plantaDeMapa(j, MAPAS[p.nivel]!, p.nivel === 3 ? aldea3Parcelas : p.nivel === 2 ? aldea2Parcelas : undefined);
-  return j && escalar(j, CAMPOS);
+  if (p.tipo !== TipoEstructuraOcupable.ESTRUCTURA_ALDEA || !CULTIVOS.includes(cultivoDe(p))) return null;
+  const j: PlantaJson | undefined = [aldeaTrigo1, aldeaTrigo2, aldeaTrigo3][p.nivel - 1];
+  if (!j) return null;
+  const parcelas = [, , aldea2Parcelas, aldea3Parcelas][p.nivel];
+  return agrandarCampos(MAPAS[p.nivel] && parcelas ? plantaDeMapa(j, MAPAS[p.nivel]!, parcelas) : j);
 }
+const CULTIVOS = ['trigo', 'cebada', 'vid', 'oliva', 'sesamo'];
+const cultivoDe = (p: PuebloEnBatalla) => p.cultivo || p.recurso || 'trigo';
 
-// PRUEBA TEMPORAL: campos más grandes (VITE_CAMPOS al arrancar la mesa: lo leen el cliente y el servidor de batallas)
-export const CAMPOS = Number((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CAMPOS ?? (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_CAMPOS ?? 1) || 1;
-export function escalar(j: PlantaJson, f: number): PlantaJson {
-  if (f === 1) return j;
+/** Los campos de cultivo, más grandes que en la vista del pueblo (Víctor, 2026-12-21: «más terreno de cultivo»). */
+function agrandarCampos(j: PlantaJson): PlantaJson {
+  const f = 2;
   // solo los campos (no el del centro) crecen, hacia fuera: × f de área. Los de un eje se alargan hacia fuera; los de una diagonal, × √f
   // por lado, hacia su esquina. Calles, casas y el centro, como estaban
   let radio = j.trazado.radioUl;
@@ -307,9 +301,9 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
   if (!j) return null;
   const T = j.trazado.unidadesPorCelda, k = ANCHO_DE_CALLE / T;
   const centro = { x: (spawns.atacante.x + spawns.defensor.x) / 2, y: (spawns.atacante.y + spawns.defensor.y) / 2 };
-  // con la prueba, la aldea girada 40° respecto a la línea de los campamentos: se llega en diagonal, no por una calle recta hasta la bandera
+  // la aldea, girada 40° respecto a la línea de los campamentos: se llega en diagonal, no por una calle recta hasta la bandera
   const azar = (n: number) => hash3(Math.floor(hashTexto(j.id) * 1e9), n, 11);
-  const tuerce = TACTICA ? ((azar(1) < 0.5 ? 1 : -1) * 40 * Math.PI) / 180 : 0;
+  const tuerce = ((azar(1) < 0.5 ? 1 : -1) * 40 * Math.PI) / 180;
   const u = { x: spawns.eje.x * Math.cos(tuerce) - spawns.eje.y * Math.sin(tuerce), y: spawns.eje.x * Math.sin(tuerce) + spawns.eje.y * Math.cos(tuerce) }, giro = Math.atan2(u.y, u.x);
   /** De la planta (ul) al campo (m). */
   const en = (x: number, y: number): P => ({ x: centro.x + (x * u.x - y * u.y) * k, y: centro.y + (x * u.y + y * u.x) * k });
@@ -322,7 +316,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
   const recintos: RecintoEnVista[] = [];
   const campamento = (l: Lado): Campamento => {
     // en la línea de su placa, un poco más allá; la puerta, en el lado que mira a la aldea
-    const [px, py] = aPlano(spawns[l]), d = Math.hypot(px, py), rejilla = (v: number) => (TACTICA ? (Math.round(v / T - 0.5) + 0.5) * T : v);
+    const [px, py] = aPlano(spawns[l]), d = Math.hypot(px, py), rejilla = (v: number) => (Math.round(v / T - 0.5) + 0.5) * T;
     const cx = rejilla((px / d) * (d + 1 + 2.5 * T)), cy = rejilla((py / d) * (d + 1 + 2.5 * T));
     const enX = Math.abs(px) >= Math.abs(py), s = Math.sign(enX ? px : py) || 1;
     const celdas: CeldaDeMuro[] = [];
@@ -342,13 +336,12 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
   };
   const campamentos = { atacante: campamento('atacante'), defensor: campamento('defensor') };
 
-
-  // ── PRUEBA TEMPORAL (VITE_TACTICA, Víctor 2026-12-21): a cada lado de la aldea, fuera de la línea de los campamentos, un suministro de nadie
+  // a cada lado de la aldea, fuera de la línea de los campamentos, un suministro de nadie
   // en un complejo de la propia aldea (en U: dos almacenes y un granero, con cercas que estrechan la entrada; o un corral con su cobertizo y
   // media cerca); bosquecillos en los flancos; y caminos de carro de la calzada de la aldea, por la rejilla, sin pisar campos ni edificios
   const planta = [...j.planta], caminos = [...j.trazado.caminos], arboles: [number, number, number][] = [], vallas: [number, number, number, number][] = [], afueras: P[] = [];
   const frentes: Partial<Record<Lado, P>> = {}, atrezo: [string, number, number, number][] = [], cuerpos: [string, number, number, number, number, number][] = [];
-  if (TACTICA) {
+  {
     const [ax, ay] = aPlano(campamentos.atacante.centro), na = Math.hypot(ax, ay), nx = -ay / na, ny = ax / na;
     const choca = (x0: number, y0: number, x1: number, y1: number) =>
       planta.some((p) => Math.abs(p.posicion.x / 1000 - (x0 + x1) / 2) * 2 < p.ancho + (x1 - x0) && Math.abs(p.posicion.y / 1000 - (y0 + y1) / 2) * 2 < p.alto + (y1 - y0)) ||
@@ -449,17 +442,16 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
       camino(q.entrada, deFuera);
     }
 
-    // ── la aldea en sí (Víctor, 2026-12-21): manzanas y entradas de distinta anchura, con cosas de aldea (cercas de huerto, leña, carros, almiares)
+    // la aldea en sí: parcelas o manzanas, y entradas con cosas de aldea (cercas de huerto, leña, carros, almiares)
     const n = (key: string) => key.split(',').map(Number) as [number, number], DIR4 = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
     const poner = (que: string, x: number, y: number, giroA: number, largo: number, ancho: number, desplaza = 0) => {
       atrezo.push([que, x, y, giroA]);
       casas.push({ ...en(x + Math.cos(giroA) * desplaza, y + Math.sin(giroA) * desplaza), ancho: largo * k, fondo: ancho * k, giro: giro + giroA });
     };
-    // 1. manzanas: las casas ocupan su solar a medias y entre choza y choza se pasa. Cada solar de casa se cierra con cerca de huerto por los
-    // lados que dan al campo abierto, a un campo de cultivo o al corral (no a las calles ni a los caminos): cada grupo de casas con sus campos
-    // hace de manzana, se entra a los solares desde la calle y no se atraviesa. Detrás de algunas cercas, un almiar (cobertura)
+    // 1. con parcelas (niveles 2 y 3): lo de cada parcela, con su choque; las cercas de huerto que dan al campo, a trozos. Sin ellas (nivel 1),
+    // manzanas: cada solar de casa se cierra con cerca de huerto por los lados que dan al campo abierto, a un campo o al corral (no a las
+    // calles ni a los caminos); detrás de algunas cercas, un almiar (cobertura)
     const casa = new Set<string>(), nucleo = new Set<string>();
-    // con parcelas (el plano aprobado del nivel 3): lo de cada parcela, con su choque; las cercas de huerto que dan al campo, a trozos
     for (const [que, x, y, l, s, g] of (j.parcelas?.cuerpos ?? []) as [string, number, number, number, number, number][]) {
       cuerpos.push([que, x, y, l, s, g]);
       casas.push({ ...en(x, y), ancho: l * k, fondo: s * k, giro: giro + g });
@@ -481,21 +473,13 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
         if (!ocupado.has(v) && azar(700 + c * 31 + f * 7 + lado) < 0.3) poner('almiar', (x0 + x1) / 2 + dc * 1.2, (y0 + y1) / 2 + df * 1.2, 0, 0.9, 0.9);
       });
     }
-    // los callejones: la cerca de huerto de cada lado entra 0,9 ul; queda 1,2 ul (unos 5,5 m), una columna
-    for (const [c, f, d] of j.callejones ?? []) for (const o of [0.9, T - 0.9]) {
-      const q: [number, number, number, number] = d === '|' ? [c * T + o, f * T, c * T + o, (f + 1) * T] : [c * T, f * T + o, (c + 1) * T, f * T + o];
-      vallas.push(q);
-      cerca.push(tramo([q[0], q[1]], [q[2], q[3]]));
-    }
-    // 2. entradas: en la boca de calle por la que llega el camino directo de cada campamento, un carro y un montón de leña de través que dejan
-    // un paso de una columna (~1 ul, 4,5 m); las bocas de los ramales de los complejos quedan anchas: cada bando tiene una estrecha y una ancha
+    // 2. entradas: a los lados de la boca de calle por la que llega el camino directo de cada campamento, un carro y un montón de leña, de
+    // estorbo y cobertura; la calle no baja del frente de una escuadra (Víctor, 2026-12-21). En el nivel 2, nada
     for (const b of bocas) {
       if (b.l === null || !bocas.some((o) => o.l === null && o.boca !== b.boca) || j.parcelas?.sinBarricadas) continue;
       const [c, f] = n(b.boca), [oc, of] = n(b.fuera), dx = oc - c, dy = of - f, ax = -dy, ay = dx, x = (c + 0.5) * T, y = (f + 0.5) * T, ga = Math.atan2(ay, ax);
-      // con parcelas, a los lados de la boca: la calle no baja del frente de una escuadra (Víctor, 2026-12-21); quedan de estorbo y cobertura
-      const o = j.parcelas ? [2.2, 2.1] : [1.1, 1.2];
-      poner('carro', x - ax * o[0]!, y - ay * o[0]!, ga, 1.3, 0.6, 0.28);
-      poner('lena', x + ax * o[1]!, y + ay * o[1]!, ga, 1.2, 0.6);
+      poner('carro', x - ax * 2.2, y - ay * 2.2, ga, 1.3, 0.6, 0.28);
+      poner('lena', x + ax * 2.1, y + ay * 2.1, ga, 1.2, 0.6);
     }
   }
 
@@ -506,7 +490,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
       const a = x - (p.ancho - 0.3) / 2, b = x + (p.ancho - 0.3) / 2, c = y - (p.alto - 0.3) / 2, d = y + (p.alto - 0.3) / 2, h = T / 2;
       if (p.id === centroId) {
         for (const [sx, sy] of [[a, c], [b, c], [a, d], [b, d]] as const) cerca.push(tramo([sx, sy], [sx === a ? x - h : x + h, sy]), tramo([sx, sy], [sx, sy === c ? y - h : y + h]));
-      } else if (!CERCAS) cerca.push(tramo([a, c], [b, c]), tramo([b, c], [b, d]), tramo([b, d], [a, d]), tramo([a, d], [a, c]));
+      }
     } else if (p.tipo === 'corral') {
       // el cercado redondo de la maqueta (`corral`), cerrado en 24 tramos (no se aparta de su círculo más de 0,2 m): su portillo de 0,4 ul
       // (1,8 m) es más estrecho que los 3 m que abre la rejilla de 1 m, así que no se entra. Antes era su caja, y sus esquinas, fuera del
@@ -519,20 +503,20 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
   const escena: EscenaPueblo = {
     puebloId: j.id, tipo: j.tipoExtractor, nivelMadre: pueblo.nivel, unidadesPorCelda: T, radio: j.trazado.radioUl,
     edificios: planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
-    calles: j.trazado.calles, caminos, cultivo: 'trigo',
+    calles: j.trazado.calles, caminos, cultivo: cultivoDe(pueblo),
   };
   // casas, almacén y la choza de la granja del centro: lo que se levanta de su maqueta (`modelos.ts`), no su solar entero (Víctor, 2026-12-21: el suelo de alrededor chocaba). Las
   // piezas de suelo de 0,6 ul de alto o más y de 1 ul² de planta o más (ni leña, ni almiar, ni vallas, ni tejados): las cajas, como cajas; las
   // redondas (la choza), un polígono de 16 tramos
   for (const e of puebloEnVista(escena, { instante: 0 })!.edificios) {
-    // PRUEBA TEMPORAL: la cerca con huecos, con los tramos de su dibujo
-    if (CERCAS && e.tipo === 'granja' && e.id !== centroId) {
+    // la cerca de los campos, a trozos, con los tramos de su dibujo
+    if (e.tipo === 'granja' && e.id !== centroId) {
       const cx = e.x + e.ancho / 2, cy = e.y + e.alto / 2;
-      for (const [u0, v0, u1, v1] of trozosDeCerca(e.ancho - 0.3, e.alto - 0.3, CERCAS, (k) => hash3(e.semilla, k, 3))) cerca.push(tramo([cx + u0, cy + v0], [cx + u1, cy + v1]));
+      for (const [u0, v0, u1, v1] of trozosDeCerca(e.ancho - 0.3, e.alto - 0.3, (k) => hash3(e.semilla, k, 3))) cerca.push(tramo([cx + u0, cy + v0], [cx + u1, cy + v1]));
     }
-    if (e.tipo !== 'vivienda' && e.tipo !== 'almacen' && e.tipo !== 'granero' && e.id !== centroId) continue;
-    // la del centro, abierta, como la pinta la batalla (`vistaCampo.ts`)
-    if (e.id === centroId) e.abierta = T;
+    if (!['vivienda', 'almacen', 'granero', 'lenera'].includes(e.tipo) && e.id !== centroId) continue;
+    // la del centro, de trigo y abierta, como la pinta la batalla (`vistaCampo.ts`)
+    if (e.id === centroId) { e.abierta = T; e.cultivo = undefined; }
     const m = new Piezas();
     montarEdificio(m, e);
     for (const q of m.lista) {
@@ -545,10 +529,10 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
   }
 
   return {
-    aldea: true, nivel: pueblo.nivel, recurso: pueblo.recurso, cultivo: 'trigo', centro, casas, cerca, campos: [], extraccion: null, campamentos,
+    aldea: true, nivel: pueblo.nivel, recurso: pueblo.recurso, cultivo: cultivoDe(pueblo), centro, casas, cerca, campos: [], extraccion: null, campamentos,
     banderas: { atacante: { ...(frentes.atacante ?? spawns.atacante) }, defensor: { ...(frentes.defensor ?? spawns.defensor) }, centro },
     suministros: { atacante: campamentos.atacante.centro, defensor: campamentos.defensor.centro },
     ...(afueras.length ? { afueras } : {}),
-    planta: { escena, recintos, centroId, centro, giro, metrosPorUl: k, ...(TACTICA ? { arboles, vallas, atrezo, cuerpos } : {}) },
+    planta: { escena, recintos, centroId, centro, giro, metrosPorUl: k, arboles, vallas, atrezo, cuerpos },
   };
 }

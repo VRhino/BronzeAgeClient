@@ -47,7 +47,7 @@ export interface Trazado {
   campamentos: Record<Lado, Campamento>;
   banderas: Record<Lado | 'centro', P>;
   suministros: Record<Lado, P>;
-  /** PRUEBA TEMPORAL (VITE_TACTICA): dos suministros más en las afueras, de nadie al empezar, a disputar. */
+  /** Los suministros de los complejos de los lados de la aldea: de nadie al empezar, a disputar. */
   afueras?: P[];
   /** Con la planta del juego (`aldea.ts`): lo que dibuja el navegador con los modelos de la vista de la aldea. */
   planta?: PlantaEnBatalla;
@@ -154,8 +154,8 @@ export function refinar(r: Rejilla, celda: number): Rejilla {
   return { lado: r.lado, celda, n, celdas };
 }
 
-/** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen), y la
- * cerca y las empalizadas, que tampoco (las celdas que cruzan). */
+/** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen, y la
+ * de su centro), y la cerca y las empalizadas, que tampoco (las celdas que cruzan). */
 export function estampar(t: Trazado, r: Rejilla): void {
   const celda = (p: P) => {
     const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);
@@ -172,6 +172,9 @@ export function estampar(t: Trazado, r: Rejilla): void {
         if (Math.abs(cx * cg + cy * sg) <= c.ancho / 2 + 0.5 && Math.abs(-cx * sg + cy * cg) <= c.fondo / 2 + 0.5) r.celdas[k] = SUELO.noSePisa;
       }
     }
+    // y la de su centro: lo más pequeño que una celda (un árbol, un almiar) también se esquiva
+    const k0 = celda(c);
+    if (k0 >= 0) r.celdas[k0] = SUELO.noSePisa;
   }
   for (const s of [...t.cerca, ...t.campamentos.atacante.tramos, ...t.campamentos.defensor.tramos]) {
     const largo = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);

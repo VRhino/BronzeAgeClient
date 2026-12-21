@@ -134,9 +134,10 @@ test('el corral de la aldea es su cerca redonda: no se cruza, pero junto a ella 
   const trigo1 = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 1, recurso: 'trigo', cultivo: 'trigo' });
   const spawns = { atacante: { x: 275, y: 0 }, defensor: { x: -275, y: 0 }, eje: { x: 1, y: 0 }, puntos: [], giro: 0, distancia: 275, radio: 25 };
   const t = trazadoDeAldea(trigo1, spawns as never)!, s = solidosDe(t, { lado: 1200, celda: 4, n: 300, celdas: new Uint8Array(300 * 300) });
-  // el corral de la planta (aldea-1.json): en (15, −1,5) ul, de 12 × 9; a 4,55 m por ul, radio (9 − 0,3) / 2 ul
-  const k = 13.65 / 3, c = { x: 15 * k, y: -1.5 * k }, r = 4.35 * k;
-  expect(choca(s, { x: c.x + r * 0.85, y: c.y + r * 0.85 }, RADIO_A_PIE), 'en la esquina de la caja, fuera del círculo').toBe(false);
-  expect(choca(s, { x: c.x + r, y: c.y }, RADIO_A_PIE), 'sobre la cerca').toBe(true);
-  expect(despejado(s, { x: c.x + r + 5, y: c.y }, c, RADIO_A_PIE), 'de fuera adentro').toBe(false);
+  // el corral de la planta (aldea-1.json): en (15, −1,5) ul, de 12 × 9; a 4,55 m por ul, radio (9 − 0,3) / 2 ul; en el campo, con el giro de la aldea
+  const k = 13.65 / 3, g = t.planta!.giro, en = (x: number, y: number) => ({ x: x * Math.cos(g) - y * Math.sin(g), y: x * Math.sin(g) + y * Math.cos(g) });
+  const r = 4.35 * k, c = en(15 * k, -1.5 * k), mas = (x: number, y: number) => { const d = en(x, y); return { x: c.x + d.x, y: c.y + d.y }; };
+  expect(choca(s, mas(r * 0.85, r * 0.85), RADIO_A_PIE), 'en la esquina de la caja, fuera del círculo').toBe(false);
+  expect(choca(s, mas(r, 0), RADIO_A_PIE), 'sobre la cerca').toBe(true);
+  expect(despejado(s, mas(r + 5, 0), c, RADIO_A_PIE), 'de fuera adentro').toBe(false);
 });

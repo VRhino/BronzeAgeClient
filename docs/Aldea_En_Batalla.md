@@ -1,0 +1,30 @@
+# La aldea de cultivo en batalla
+
+El mapa de una batalla en una aldea de cultivo (trigo, cebada, vid, olivo o sésamo), de nivel 1 a 3: `src/batalla/campo/aldea.ts`
+(`trazadoDeAldea`). Solo en batalla: la vista del pueblo en la partida sigue con la planta que manda el motor.
+
+## Lo decidido (Víctor, 2026-12-21)
+
+- **Ancho de calle**: ninguna calle ni boca de calle baja del frente de una unidad en línea (una celda, 13,65 m), para que se pueda
+  pelear en las calles. Entre edificios quedan pasos de unos 6 m: atajos, no calles.
+- **Nada atravesado en las bocas**: ni cercas ni barricadas cierran una entrada. En los niveles 1 y 3, un carro y un montón de leña a
+  los lados de la boca por la que llega el camino de cada campamento, de cobertura; en el 2, nada.
+- **A la X, en diagonal**: la aldea va girada 40° respecto a la línea de los campamentos, y a la granja del centro solo se llega por
+  las esquinas del anillo de calles, nunca de frente.
+- **Parcelas** (niveles 2 y 3): cada casa en su parcela, con lo que tiene dentro (fachada, patio en U, paso de 6 m o choza), y huertos
+  con almiar o leña. Se choca con lo que se ve; patios y pasos se cruzan. Las cercas de huerto van a trozos y solo hacia el campo.
+- **Campos**: el doble de grandes que en la vista del pueblo; su cerca, a trozos sueltos. El del centro, de trigo y abierto.
+- **Fuera**: los campamentos delante de cada placa, con su bandera delante de la puerta y a un lado del camino; a cada lado de la
+  aldea, un complejo (almacenes y granero, o corral y leñera) con un suministro de nadie al empezar; bosquecillos en los flancos;
+  caminos de carro de los campamentos y los complejos a la aldea.
+
+## Los planos
+
+Los niveles 2 y 3 salen de `MAPAS` (una letra por celda) y de `aldea-N-parcelas.json`. Antes de tocar la escena, el cambio se enseña
+en imagen. Para sacar las imágenes de un nivel (lectura táctica, solo modelos y parcelas) y rehacer su `aldea-N-parcelas.json`:
+
+```
+python pruebas/planos-aldea/plano.py <nivel> <carpeta de las imágenes>
+```
+
+Necesita Python con Pillow.

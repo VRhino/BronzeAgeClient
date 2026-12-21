@@ -91,7 +91,6 @@ export class Vista3D {
     this.camara = new THREE.PerspectiveCamera(45, 1, 1, 6000);
     this.camara.position.set(0, 520, 760);
     this.mandos = new OrbitControls(this.camara, this.renderer.domElement);
-    (window as unknown as { __vista: unknown }).__vista = this; // PRUEBA TEMPORAL
     this.mandos.target.set(0, 0, 0);
     // el izquierdo es de la selección (recuadro), el central gira la cámara y el derecho solo da órdenes (Víctor, 2026-12-14); desplazar, con WASD
     this.mandos.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: null };
@@ -419,15 +418,13 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   const plano = new Suelo(4), calzada = new Calzada(4), radio = a.escena.radio;
   plano.actualizar(ciudad, base);
   difuminar(plano.malla.material as THREE.MeshLambertMaterial, plano.medio, radio + 2, radio + LLANO.desde / k);
-  // con parcelas, las casas no son edificios y las calles poco usadas saldrían de callejón (senda estrecha): todas, del ancho de calle
-  if (a.cuerpos?.length) for (const x of ciudad.red) if (x.clase === 'callejon') x.clase = 'principal';
+  // las casas de las parcelas no son edificios y las calles poco usadas saldrían de callejón (senda estrecha): todas, del ancho de calle
+  for (const x of ciudad.red) if (x.clase === 'callejon') x.clase = 'principal';
   calzada.actualizar(ciudad);
-  // PRUEBA TEMPORAL (VITE_TACTICA): los caminos de fuera salen del llano de la aldea: la calzada, sobre el relieve
-  if (a.arboles) {
-    const pos = calzada.malla.geometry.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < pos.count; i++) { const q = en(pos.getX(i), pos.getZ(i)); pos.setY(i, (alturaDelCampo(c, q.x, q.y) - h0) / k + 0.015); }
-    pos.needsUpdate = true;
-  }
+  // los caminos de fuera salen del llano de la aldea: la calzada, sobre el relieve
+  const pos = calzada.malla.geometry.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) { const q = en(pos.getX(i), pos.getZ(i)); pos.setY(i, (alturaDelCampo(c, q.x, q.y) - h0) / k + 0.015); }
+  pos.needsUpdate = true;
   const llano = new THREE.Group();
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
@@ -435,19 +432,22 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   // los edificios y los guardacantones; las copas de los árboles, aparte
   const p = new Piezas();
   for (const e of ciudad.edificios) {
-    if (e.id === a.centroId) e.abierta = a.escena.unidadesPorCelda;
+    // la del centro, de trigo y abierta; los otros campos, con la cerca a trozos
+    if (e.id === a.centroId) { e.abierta = a.escena.unidadesPorCelda; e.cultivo = undefined; }
+    else if (e.tipo === 'granja') e.aTrozos = true;
     montarEdificio(p, e);
   }
   montarGuardacantones(p, ciudad);
-  // PRUEBA TEMPORAL (VITE_TACTICA): los bosquecillos, cada árbol a la altura del campo bajo él
-  for (const [u, v, t] of a.arboles ?? []) {
+  // los bosquecillos, cada árbol a la altura del campo bajo él
+  for (const [u, v, t] of a.arboles) {
     const q = en(u, v), dy = (alturaDelCampo(c, q.x, q.y) - h0) / k;
     arbol({ forma: (f, color, x, z, l, s, h, y = 0) => p.forma(f, color, x, z, l, s, h, 0, y + dy) }, u, v, t, 1);
   }
-  for (const [x0, y0, x1, y1] of a.vallas ?? []) valla(p, x0, y0, x1, y1);
-  (a.atrezo ?? []).forEach(([que, u, v, g], i) => atrezo(p, que, u, v, g, i * 7919));
+  for (const [x0, y0, x1, y1] of a.vallas) valla(p, x0, y0, x1, y1);
+  a.atrezo.forEach(([que, u, v, g], i) => atrezo(p, que, u, v, g, i * 7919));
+  // lo de las parcelas, con el estilo de las casas de la aldea (el del almacén)
   const casaDeVerdad = ciudad.edificios.find((e) => e.tipo === 'almacen') ?? ciudad.edificios[0];
-  (a.cuerpos ?? []).forEach(([que, u, v, l, s, g], i) => cuerpoDeAldea(p, que, u, v, l, s, g, casaDeVerdad?.estilo ?? 1, i * 104729, casaDeVerdad?.epoca));
+  a.cuerpos.forEach(([que, u, v, l, s, g], i) => cuerpoDeAldea(p, que, u, v, l, s, g, casaDeVerdad?.estilo ?? 1, i * 104729, casaDeVerdad?.epoca));
   const copa = (q: Pieza) => esDeArbol(q) && q.forma !== 'cilindro';
   poner(new MallasDePiezas(p.lista.filter((q) => !copa(q)), material).grupo);
   poner(new MallasDePiezas(p.lista.filter(copa), conHuecos(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 'true', 'copas-de-la-aldea')).grupo);

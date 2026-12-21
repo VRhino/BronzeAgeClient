@@ -47,6 +47,8 @@ export interface EdificioEnVista {
   /** La granja del centro de una batalla de aldea (`batalla/campo/aldea.ts`): su cerca solo en las esquinas, con una abertura de tantos ul en
    * medio de cada frente, y sin choza ni almiar. */
   abierta?: number;
+  /** Los otros campos de una batalla de aldea: su cerca, a trozos sueltos (`modelos.ts`, `trozosDeCerca`). */
+  aTrozos?: boolean;
   /** La bodega o la prensa (motor b55e90f, `Edificio.receta`): el insumo de la receta que trabaja (`uva` o `cebada`; `aceituna` o `sesamo`). */
   receta?: string;
 }

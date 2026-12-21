@@ -16,6 +16,12 @@ const LADO = 2000, CELDA = 4, N = LADO / CELDA;
 const spawnsCon = (eje: { x: number; y: number }) => ({ atacante: { x: eje.x * 275, y: eje.y * 275 }, defensor: { x: -eje.x * 275, y: -eje.y * 275 }, eje, puntos: [], giro: 0, distancia: 275, radio: 25 });
 const trigo1 = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 1, recurso: 'trigo', cultivo: 'trigo' });
 const EJES = [{ x: 1, y: 0 }, { x: 0, y: -1 }, { x: Math.SQRT1_2, y: Math.SQRT1_2 }, { x: Math.cos(1), y: Math.sin(1) }];
+/** Un punto delante de la puerta de un campamento, a 10 m: la puerta da a la aldea por el eje de la planta más cercano. */
+const delanteDe = (cm: { centro: { x: number; y: number }; eje: { x: number; y: number }; lado: number }, c: { x: number; y: number }) => {
+  const u = cm.eje, v = { x: -u.y, y: u.x }, dx = cm.centro.x - c.x, dy = cm.centro.y - c.y, px = dx * u.x + dy * u.y, py = dx * v.x + dy * v.y;
+  const d = Math.abs(px) >= Math.abs(py) ? { x: -Math.sign(px) * u.x, y: -Math.sign(px) * u.y } : { x: -Math.sign(py) * v.x, y: -Math.sign(py) * v.y };
+  return { x: cm.centro.x + d.x * (cm.lado / 2 + 10), y: cm.centro.y + d.y * (cm.lado / 2 + 10) };
+};
 const estampada = (eje: { x: number; y: number }, pueblo = trigo1) => {
   const t = trazadoDeAldea(pueblo, spawnsCon(eje) as never)!, r: Rejilla = { lado: LADO, celda: CELDA, n: N, celdas: new Uint8Array(N * N) };
   estampar(t, r);
@@ -57,9 +63,11 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     expect(buscarCamino(r, traz.suministros.defensor, traz.banderas.atacante, 400)).not.toBeNull();
   }, 30_000);
 
-  test('solo las de trigo de nivel 1 a 3: las demás, todavía sin su planta', () => {
+  test('las de cultivo de nivel 1 a 3, con la planta de la de trigo y sus campos de su cultivo (el del centro, de trigo); las demás, todavía sin su planta', () => {
     expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 4 }), spawnsCon(EJES[0]!) as never)).toBeNull();
-    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'vid', recurso: 'vid' }), spawnsCon(EJES[0]!) as never)).toBeNull();
+    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'ganado', recurso: 'ganado' }), spawnsCon(EJES[0]!) as never)).toBeNull();
+    const vid = trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'vid', recurso: 'vid' }), spawnsCon(EJES[0]!) as never)!;
+    expect(vid.planta!.escena.cultivo).toBe('vid');
     expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, recurso: 'cobre' }), spawnsCon(EJES[0]!) as never)).toBeNull();
   });
 
@@ -73,7 +81,7 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     }
   });
 
-  // las de nivel 2 y 3, con su planta: más granjas (4 y 6), con su cerca, y las placas igual de lejos
+  // las de nivel 2 y 3, con su planta: más granjas (4 y 6), con su cerca, y más grandes: las placas, más lejos
   test.each([[2, 4], [3, 6]])('la de nivel %i, con su planta (%i granjas): casas y cercas no se pisan, y desde cada placa y campamento se llega al centro', (nivel, granjas) => {
     const pueblo = create(PuebloEnBatallaSchema, { ...trigo1, nivel });
     for (const eje of EJES) {
@@ -86,24 +94,28 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
         expect(buscarCamino(r, t.suministros[l], t.centro, 400), `${l} campamento`).not.toBeNull();
       }
     }
-    expect(distanciaDeArranque(pueblo)).toBe(distanciaDeArranque(trigo1));
+    expect(distanciaDeArranque(pueblo)).toBeGreaterThan(distanciaDeArranque(trigo1)!);
   });
 
   test('a la granja del centro se entra por cualquiera de sus cuatro aberturas; a la otra granja, no se entra', () => {
-    const { t, r } = estampada(EJES[0]!), k = t.planta!.metrosPorUl;
+    const { t, r } = estampada(EJES[0]!), k = t.planta!.metrosPorUl, g = t.planta!.giro;
+    // de la planta (ul) al campo: la aldea va girada
+    const en = (x: number, y: number) => ({ x: t.centro.x + (x * Math.cos(g) - y * Math.sin(g)) * k, y: t.centro.y + (x * Math.sin(g) + y * Math.cos(g)) * k });
     // de fuera (a 4,5 ul del centro, en la calle) al centro en línea recta, por cada frente
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) expect(enRecta(r, { x: t.centro.x + dx! * 4.5 * k, y: t.centro.y + dy! * 4.5 * k }, t.centro), `${dx},${dy}`).toBe(true);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) expect(enRecta(r, en(dx! * 4.5, dy! * 4.5), t.centro), `${dx},${dy}`).toBe(true);
     // en diagonal, por la esquina, no
-    expect(enRecta(r, { x: t.centro.x + 4 * k, y: t.centro.y + 4 * k }, t.centro)).toBe(false);
+    expect(enRecta(r, en(4, 4), t.centro)).toBe(false);
     // la granja del norte (y = −12 ul): su cerca cerrada
-    expect(buscarCamino(r, t.centro, { x: t.centro.x, y: t.centro.y - 12 * k }, 400)).toBeNull();
+    expect(enRecta(r, t.centro, en(0, -12))).toBe(false);
   });
 
   test('a un campamento se entra por la puerta, que da a la aldea; por detrás, no', () => {
     const { t, r } = estampada(EJES[0]!);
-    const cm = t.campamentos.atacante, detras = { x: cm.centro.x + cm.eje.x * (cm.lado / 2 + 10), y: cm.centro.y + cm.eje.y * (cm.lado / 2 + 10) };
+    const cm = t.campamentos.atacante, delante = delanteDe(cm, t.centro), detras = { x: 2 * cm.centro.x - delante.x, y: 2 * cm.centro.y - delante.y };
     expect(enRecta(r, detras, cm.centro)).toBe(false);
-    expect(enRecta(r, t.banderas.atacante, cm.centro)).toBe(true);
+    // desde delante de la puerta, sí; y desde la bandera, a un lado de la puerta, por el camino
+    expect(enRecta(r, delante, cm.centro)).toBe(true);
+    expect(buscarCamino(r, t.banderas.atacante, cm.centro, 400)).not.toBeNull();
     expect(buscarCamino(r, detras, cm.centro, 400)!.length).toBeGreaterThan(1);
   });
 
