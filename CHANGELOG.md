@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.91] — 2026-12-21 · El suministro de la mina, en la aldea
+
+Novedades:
+- En las aldeas de mina y de cantera, el suministro neutral que estaba arriba, en la explanada, baja a la aldea, entre la plaza y el pie de las rampas: más cerca de la lucha, y a la misma distancia para los dos bandos.
+
+Cliente: `SUMS` de `minas.py` (A, celda 5,−3; B2, 0,−5, o −2,−4 en el 3) y los `mina|cantera-<a|b>-N.json` regenerados; la prueba de la mina comprueba que el neutral queda a la altura de la X y a menos de 100 m.
+
 ## [0.271.90] — 2026-12-21 · Las canteras al pie de la roca
 
 Novedades:
