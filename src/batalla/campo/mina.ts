@@ -35,16 +35,14 @@ export const MINAS: Record<string, string> = { cobre: 'minaCobre', estano: 'mina
 
 const esMina = (p: PuebloEnBatalla) => p.tipo === TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR && !!MINAS[p.recurso];
 
-/** El pueblo con el trazado de su mina (Víctor, 2026-12-21: la A o la B2, al azar de cada mina) en `cultivo`, que en un extractor va vacío:
- * así lo llevan el ticket, el servidor y la visita sin tocar el contrato. Si ya trae uno (`a` o `b`, la mesa lo fuerza), ese. */
-export function conTrazado(p: PuebloEnBatalla, id: string): PuebloEnBatalla {
-  return esMina(p) && !p.cultivo ? { ...p, cultivo: hashTexto(id, 31) < 0.5 ? 'a' : 'b' } : p;
-}
+/** El trazado de la mina del pueblo `id` (Víctor, 2026-12-21: la A o la B2, al azar de cada mina): de su id, así el servidor, el campo y la
+ * visita sacan el mismo. */
+export const trazadoDeMina = (id: string): 'a' | 'b' => (hashTexto(id, 31) < 0.5 ? 'a' : 'b');
 
-/** El mapa de la aldea de mina del pueblo (el trazado B2 si `cultivo` es `b`; si no, el A), o null si no lo es. */
-export function mapaDeMina(p: PuebloEnBatalla): MapaDeMina | null {
+/** El mapa de la aldea de mina del pueblo `id`, o null si no lo es. */
+export function mapaDeMina(p: PuebloEnBatalla, id: string): MapaDeMina | null {
   if (!esMina(p)) return null;
-  return ((p.cultivo === 'b' ? [minaB1, minaB2, minaB3] : [minaA1, minaA2, minaA3]) as MapaDeMina[])[p.nivel - 1] ?? null;
+  return ((trazadoDeMina(id) === 'b' ? [minaB1, minaB2, minaB3] : [minaA1, minaA2, minaA3]) as MapaDeMina[])[p.nivel - 1] ?? null;
 }
 
 const T = 3;

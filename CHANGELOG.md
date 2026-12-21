@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.89] — 2026-12-21 · Los campamentos de la mina, detrás de su tropa
+
+Novedades:
+- En las aldeas de mina, cada campamento queda justo detrás de donde forma su tropa al empezar, y esa primera fila sale entera en llano, sin roca ni empalizada debajo.
+
+Cliente: el trazado de mina (A o B2) sale de la id del pueblo (`trazadoDeMina`, que pasan `campoDelTicket`, `trazadoDelTicket` y `aldeaDeVisita`), sin usar `cultivo`; la mesa lo fuerza con una id de pueblo que lo saca (`idConTrazado`, `&mina=` y F9). Cada campamento va de la otra placa hacia fuera de la suya (`fuera` en `trazadoDeAldea`; en las de cultivo, igual que antes). La prueba de la mina comprueba la fila del servidor.
+
 ## [0.271.88] — 2026-12-21 · La mina partida por la roca
 
 Novedades:
@@ -10,7 +17,7 @@ Novedades:
 - Cada mina tiene uno de los dos mapas, y es el mismo en la batalla y al visitarla.
 - Ya no se puede desplegar encima de la roca.
 
-Cliente: `conTrazado` (`campo/mina.ts`) elige A o B2 por la id del pueblo y lo lleva en `cultivo` (vacío en un extractor), así el servidor, el campo y la visita usan el mismo; `mina-b-N.json` de `minas.py mina-b`. En `minas.py`, las rampas de la B2 salen de frente al campo y la punta de la roca atravesada sale de la zona de despliegue del atacante. `estampar` marca lo alto de la roca como no pisable. En la mesa, `&mina=a|b` o «mina» en F9.
+Cliente: `conTrazado` (`campo/mina.ts`) elige A o B2 por la id del pueblo (desde la 0.271.89, `trazadoDeMina`, sin `cultivo`); `mina-b-N.json` de `minas.py mina-b`. En `minas.py`, las rampas de la B2 salen de frente al campo y la punta de la roca atravesada sale de la zona de despliegue del atacante. `estampar` marca lo alto de la roca como no pisable. En la mesa, `&mina=a|b` o «mina» en F9.
 
 ## [0.271.87] — 2026-12-21 · La bandera del campamento, fuera de la roca
 

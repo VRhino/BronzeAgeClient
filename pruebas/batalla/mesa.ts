@@ -8,7 +8,7 @@ import { abrirBatalla } from '../../src/batalla/vista';
 import { montarPanelRendimiento } from '../../src/ui/panelRendimiento';
 import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
-import { ticketDe } from './tickets';
+import { idConTrazado, ticketDe } from './tickets';
 
 datosDeMuestra();
 // F10, el panel de rendimiento: como en el cliente (`src/main.ts`)
@@ -18,7 +18,7 @@ const GUARDADO = 'mesa-batalla:ticket';
 const aB64 = (t: BattleTicket) => btoa(String.fromCharCode(...toBinary(BattleTicketSchema, t)));
 
 // `?tipo=` es la muestra de ese tipo, desde cero; sin él, el ticket guardado (o la muestra del campamento). `&mina=a` o `&mina=b`: en una
-// de mina, el trazado A o el B2 (`campo/mina.ts`); sin él, el de su azar
+// de mina, el trazado A o el B2 (`campo/mina.ts`), con una id de pueblo que lo saca (el servidor lo saca de ella también)
 const tipo = new URLSearchParams(location.search).get('tipo'), trazado = new URLSearchParams(location.search).get('mina');
 // y se quita de la URL: la recarga de Vite sigue con lo que edites
 if (tipo) {
@@ -27,8 +27,8 @@ if (tipo) {
 }
 const guardado = localStorage.getItem(GUARDADO);
 const ticket = guardado ? fromBinary(BattleTicketSchema, Uint8Array.from(atob(guardado), (c) => c.charCodeAt(0))) : ticketDe(tipo ?? 'campamento');
-const enPueblo = ticket.contextoEstrategico?.tipo.value as { pueblo?: { cultivo?: string } } | undefined;
-if (trazado && enPueblo?.pueblo) enPueblo.pueblo.cultivo = trazado;
+const enPueblo = ticket.contextoEstrategico?.tipo.value as { puebloId?: string } | undefined;
+if ((trazado === 'a' || trazado === 'b') && enPueblo && 'puebloId' in enPueblo) enPueblo.puebloId = idConTrazado(trazado);
 const guardar = (t: BattleTicket) => localStorage.setItem(GUARDADO, aB64(t));
 guardar(ticket);
 

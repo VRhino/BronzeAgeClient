@@ -29,7 +29,7 @@ import ganadera2Parcelas from './ganadera-2-parcelas.json';
 import ganadera3Parcelas from './ganadera-3-parcelas.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
 import { alturaDelCampo, type Campo, type P, type Spawns } from './generador';
-import { colocarMina, conTrazado, distanciaDeMina, mapaDeMina, MINAS, relieveDe } from './mina';
+import { colocarMina, distanciaDeMina, mapaDeMina, MINAS, relieveDe, trazadoDeMina } from './mina';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 
 type Lado = 'atacante' | 'defensor';
@@ -194,8 +194,8 @@ export interface PlantaEnBatalla {
 
 /** La planta de plantilla de un pueblo del ticket, o null si aún no hay (cada caso se hace aparte). */
 // shortcut: plantas de plantilla copiadas del motor (las del banco ciudad3d): todas las aldeas de cultivo de un nivel salen iguales en batalla; la de cada pueblo (con su semilla) pide que el motor la mande en el ticket
-function plantaDe(p: PuebloEnBatalla): PlantaJson | null {
-  const mina = mapaDeMina(p);
+function plantaDe(p: PuebloEnBatalla, id: string): PlantaJson | null {
+  const mina = mapaDeMina(p, id);
   if (mina) {
     // la de mina, con la X en un pozo
     const base: PlantaJson = { id: `mina-${p.nivel}`, tipoExtractor: MINAS[p.recurso]!, planta: [], trazado: { unidadesPorCelda: 3, radioUl: 0, calles: [], caminos: [] } };
@@ -232,10 +232,10 @@ function agrandarCampos(j: PlantaJson): PlantaJson {
 export const HOLGURA = 75;
 
 /** A qué distancia del centro van las placas en una aldea con su planta (m): su radio más la holgura; null si aún no tiene planta. */
-export function distanciaDeArranque(p: PuebloEnBatalla): number | null {
-  const mina = mapaDeMina(p);
+export function distanciaDeArranque(p: PuebloEnBatalla, id = ''): number | null {
+  const mina = mapaDeMina(p, id);
   if (mina) return distanciaDeMina(mina);
-  const j = plantaDe(p);
+  const j = plantaDe(p, id);
   return j && Math.round(j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda) + HOLGURA);
 }
 
@@ -244,8 +244,8 @@ export function distanciaDeArranque(p: PuebloEnBatalla): number | null {
 export const LLANO = { desde: 35, hasta: 150 };
 
 /** Aplana el campo bajo la aldea del ticket (a la altura de su centro) y lo devuelve a su relieve, suave, hasta `LLANO.hasta`. */
-export function aplanar(c: Campo, p: PuebloEnBatalla): void {
-  const j = plantaDe(p), mina = mapaDeMina(p);
+export function aplanar(c: Campo, p: PuebloEnBatalla, id = ''): void {
+  const j = plantaDe(p, id), mina = mapaDeMina(p, id);
   if (!j || !c.spawns) return;
   if (mina) {
     // la de mina: llano bajo la aldea y, encima, su relieve (la roca, la explanada y las rampas)
@@ -407,14 +407,14 @@ const visitas = new Map<string, PlantaEnBatalla | null>();
 export function aldeaDeVisita(e: EscenaPueblo, nivel: number, o: OpcionesCiudad): { escena: EscenaPueblo; ciudad: CiudadEnVista } | null {
   const cultivo = e.cultivo || 'trigo', recurso = Object.keys(MINAS).find((r) => MINAS[r] === e.tipo);
   if (e.tipo !== 'aldeaAgricola' && !recurso) return null;
-  // la de mina, con su trazado (A o B2), el mismo que en su batalla
   const pueblo = recurso
-    ? conTrazado(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel, recurso }), e.puebloId)
+    ? create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel, recurso })
     : create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel, cultivo, recurso: cultivo });
-  const clave = `${recurso ? `${recurso}-${pueblo.cultivo}` : cultivo}:${nivel}`;
+  // la de mina, con su trazado (A o B2), el mismo que en su batalla
+  const clave = `${recurso ? `${recurso}-${trazadoDeMina(e.puebloId)}` : cultivo}:${nivel}`;
   if (!visitas.has(clave)) {
     // unas placas cualesquiera: la planta, en ul, no depende de ellas más que en el lado de los complejos
-    visitas.set(clave, trazadoDeAldea(pueblo, { atacante: { x: 200, y: 0 }, defensor: { x: -200, y: 0 }, eje: { x: 1, y: 0 } } as Spawns)?.planta ?? null);
+    visitas.set(clave, trazadoDeAldea(pueblo, { atacante: { x: 200, y: 0 }, defensor: { x: -200, y: 0 }, eje: { x: 1, y: 0 } } as Spawns, e.puebloId)?.planta ?? null);
   }
   const a = visitas.get(clave);
   if (!a) return null;
@@ -423,10 +423,10 @@ export function aldeaDeVisita(e: EscenaPueblo, nivel: number, o: OpcionesCiudad)
 }
 
 /** El trazado de la batalla con la planta del juego, o null si el pueblo aún no tiene la suya. */
-export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado | null {
-  const j = plantaDe(pueblo);
+export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns, id = ''): Trazado | null {
+  const j = plantaDe(pueblo, id);
   if (!j) return null;
-  const T = j.trazado.unidadesPorCelda, k = ANCHO_DE_CALLE / T, mina = mapaDeMina(pueblo), relieve = mina && relieveDe(mina);
+  const T = j.trazado.unidadesPorCelda, k = ANCHO_DE_CALLE / T, mina = mapaDeMina(pueblo, id), relieve = mina && relieveDe(mina);
   const azar = (n: number) => hash3(Math.floor(hashTexto(j.id) * 1e9), n, 11);
   // la aldea, girada 40° respecto a la línea de los campamentos: se llega en diagonal, no por una calle recta hasta la bandera. La de mina,
   // con las banderas de su mapa en las placas: la X, a un lado de la línea de los campamentos, que llegan en L
@@ -445,11 +445,17 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
   const casas: Caja[] = [], cerca: Tramo[] = [], centroId = j.planta[0]!.id;
   // los campamentos: un recinto de 5 × 5 celdas de empalizada delante de cada placa, por fuera, con la puerta (una celda) hacia la aldea
   const recintos: RecintoEnVista[] = [];
+  // hacia fuera de cada placa: de la otra a ella, detrás de la fila con que empieza su bando. En la aldea de cultivo, lo mismo que desde la X
+  // (que está entre las dos); en la de mina, la X queda a un lado y así el campamento no se mete en esa fila
+  const fuera = (l: Lado) => {
+    const [px, py] = aPlano(spawns[l]), [ox, oy] = aPlano(spawns[l === 'atacante' ? 'defensor' : 'atacante']), d = Math.hypot(px - ox, py - oy);
+    const dx = (px - ox) / d, dy = (py - oy) / d, enX = Math.abs(dx) >= Math.abs(dy);
+    return { px, py, dx, dy, enX, s: Math.sign(enX ? dx : dy) || 1 };
+  };
   const campamento = (l: Lado): Campamento => {
     // en la línea de su placa, un poco más allá; la puerta, en el lado que mira a la aldea
-    const [px, py] = aPlano(spawns[l]), d = Math.hypot(px, py), rejilla = (v: number) => (Math.round(v / T - 0.5) + 0.5) * T;
-    const cx = rejilla((px / d) * (d + 1 + 2.5 * T)), cy = rejilla((py / d) * (d + 1 + 2.5 * T));
-    const enX = Math.abs(px) >= Math.abs(py), s = Math.sign(enX ? px : py) || 1;
+    const { px, py, dx, dy, enX, s } = fuera(l), rejilla = (v: number) => (Math.round(v / T - 0.5) + 0.5) * T;
+    const cx = rejilla(px + dx * (1 + 2.5 * T)), cy = rejilla(py + dy * (1 + 2.5 * T));
     const celdas: CeldaDeMuro[] = [];
     for (let i = -2; i <= 2; i++) for (let jj = -2; jj <= 2; jj++) {
       if (Math.max(Math.abs(i), Math.abs(jj)) !== 2) continue;
@@ -599,7 +605,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     // de la puerta de cada campamento a la calle más a mano; después, de cada complejo a la aldea y a esos caminos
     const bocas: { l: Lado | null; boca: string; fuera: string }[] = [];
     for (const l of ['atacante', 'defensor'] as const) {
-      const [cx, cy] = aPlano(campamentos[l].centro), enX = Math.abs(cx) >= Math.abs(cy), s = Math.sign(enX ? cx : cy) || 1;
+      const [cx, cy] = aPlano(campamentos[l].centro), { enX, s } = fuera(l);
       const r = camino(enX ? [cx - s * 3 * T, cy] : [cx, cy - s * 3 * T], new Set(calle));
       if (r) bocas.push({ l, boca: r[0], fuera: r[1] });
     }
@@ -609,7 +615,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     const R = spawns.radio / k + 1;
     const libre = ([x, y]: [number, number]) => !relieve || [0.5, 1].every((f) => Array.from({ length: 12 }, (_, a) => (a * Math.PI) / 6).every((a) => relieve.clase(x + Math.cos(a) * R * f, y + Math.sin(a) * R * f) === 0));
     for (const l of ['atacante', 'defensor'] as const) {
-      const [cx, cy] = aPlano(campamentos[l].centro), enX = Math.abs(cx) >= Math.abs(cy), s = Math.sign(enX ? cx : cy) || 1;
+      const [cx, cy] = aPlano(campamentos[l].centro), { enX, s } = fuera(l);
       const sitios = [1, -1, 0].map((t): [number, number] => (enX ? [cx - s * 4.5 * T, cy + t * 2 * T] : [cx + t * 2 * T, cy - s * 4.5 * T]));
       frentes[l] = en(...(sitios.find((q) => !calle.has(cl(...q)) && libre(q)) ?? sitios.find(libre) ?? sitios[0]!));
     }

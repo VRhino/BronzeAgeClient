@@ -11,6 +11,10 @@ import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { estampar, SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { buscarCamino, enRecta, sueloEn } from '../servidor-batalla/camino';
 import { columnasPara, frente, paso, pisable, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { crearBatalla, datosDe } from '../servidor-batalla/batalla';
+import { idConTrazado, ticketDe } from './batalla/tickets';
+import datosJson from './plaza/datos.json';
+const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
 
 const LADO = 2000, CELDA = 4, N = LADO / CELDA;
 const spawnsCon = (eje: { x: number; y: number }) => ({ atacante: { x: eje.x * 275, y: eje.y * 275 }, defensor: { x: -eje.x * 275, y: -eje.y * 275 }, eje, puntos: [], giro: 0, distancia: 275, radio: 25 });
@@ -79,8 +83,9 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
   // muros que no se cruzan; desde cada placa y cada campamento se llega a la X y, por las rampas, al suministro de la explanada
   // (y la B2: la roca atravesada parte la aldea; la explanada, fuera, al pie de la cresta norte. Sus campamentos no van en L)
   test.each([1, 2, 3].flatMap((n) => [[n, 'a'], [n, 'b']]))('la de mina de nivel %i, trazado %s: con su relieve, y se llega a la X y a la explanada', (nivel, trazado) => {
-    const pueblo = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: nivel as number, recurso: 'cobre', cultivo: trazado as string });
-    const t = create(BattleTicketSchema, { battleId: 'b', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n }, pueblo } } } });
+    // la muestra de saqueo de la mesa, con sus escuadras, en una mina de ese nivel y trazado
+    const t = ticketDe('saqueo-pueblo'), v = t.contextoEstrategico!.tipo.value as { puebloId: string; pueblo: { nivel: number } };
+    [v.puebloId, v.pueblo.nivel] = [idConTrazado(trazado as 'a' | 'b'), nivel as number];
     const c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, X = traz.centro, A = c.spawns!.atacante, D = c.spawns!.defensor;
     const a = { x: A.x - X.x, y: A.y - X.y }, d = { x: D.x - X.x, y: D.y - X.y };
     if (trazado === 'a') expect(Math.abs(Math.atan2(a.x * d.y - a.y * d.x, a.x * d.x + a.y * d.y))).toBeLessThan(2); // en L, no de frente
@@ -93,6 +98,15 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     for (const l of ['atacante', 'defensor'] as const) {
       const b = traz.banderas[l], h = alturaDelCampo(c, b.x, b.y);
       for (let k = 0; k < 12; k++) expect(Math.abs(alturaDelCampo(c, b.x + c.spawns!.radio * Math.cos(k * Math.PI / 6), b.y + c.spawns!.radio * Math.sin(k * Math.PI / 6)) - h), `${l} bandera`).toBeLessThan(1);
+    }
+    // la fila con que el servidor empieza delante de cada placa: entera en el llano, sin roca, muro ni empalizada debajo
+    for (const b of crearBatalla(t, datos, c.spawns!, c.jugable).bloques) {
+      const placa = c.spawns![b.lado], h = alturaDelCampo(c, placa.x, placa.y), lx = -Math.sin(b.rumbo), ly = Math.cos(b.rumbo);
+      for (const s of [-0.5, 0, 0.5]) {
+        const x = b.x + lx * frente(b) * s, y = b.y + ly * frente(b) * s;
+        expect(Math.abs(alturaDelCampo(c, x, y) - h), `${b.lado} fila`).toBeLessThan(1);
+        expect(r.celdas[Math.floor((y + r.lado / 2) / r.celda) * r.n + Math.floor((x + r.lado / 2) / r.celda)], `${b.lado} fila`).not.toBe(SUELO.noSePisa);
+      }
     }
     for (const l of ['atacante', 'defensor'] as const) for (const desde of [traz.banderas[l], delanteDe(traz.campamentos[l], X)]) {
       expect(buscarCamino(r, desde, X, 400), `${l} a la X`).not.toBeNull();
