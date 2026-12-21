@@ -401,7 +401,7 @@ const TIPO_OBRA: Record<number, d.ObraDeMapa['tipo']> = { 1: 'pueblo', 2: 'avanz
  * Lo que saca cada extractor: el `produccionBase<Recurso>` de su edificio en el catálogo del motor (`Pueblo::recurso`). El motor manda el almacén
  * de un extractor en `almacen_local`, sin el nombre del recurso (solo la aldea llega por recurso, en `almacen_por_recurso`).
  */
-const RECURSO_DE_EXTRACTOR: Record<string, string> = { cantera: 'piedra', mina: 'oro', minaCobre: 'cobre', minaEstano: 'estano', minaHierro: 'hierro' };
+export const RECURSO_DE_EXTRACTOR: Record<string, string> = { cantera: 'piedra', mina: 'oro', minaCobre: 'cobre', minaEstano: 'estano', minaHierro: 'hierro' };
 
 /** El recurso que guarda el almacén de un extractor (un tipo nuevo que este cliente no conoce, con su propio nombre). */
 export function recursoDeExtractor(tipo: string): string {

@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.92] — 2026-12-21 · Una sola tabla de minas
+
+Novedades:
+- Nada que se vea: arreglo interno.
+
+Cliente: `MINAS` (`campo/mina.ts`) sale de `RECURSO_DE_EXTRACTOR` (`motor/proyeccion.ts`), sin copia propia.
+
 ## [0.271.91] — 2026-12-21 · El suministro de la mina, en la aldea
 
 Novedades:
