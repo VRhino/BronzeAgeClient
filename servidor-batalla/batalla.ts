@@ -245,7 +245,9 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   };
   const plan = BANDERAS_POR_TIPO[t.contextoEstrategico?.tipo.case ?? ''], pueblo = trazadoDelTicket(t, spawns);
   const suministros = pueblo
-    ? [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor)]
+    ? [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor),
+      // PRUEBA TEMPORAL: los de las afueras, de nadie al empezar: se toman como los demás
+      ...(pueblo.afueras ?? []).map((p, i) => ({ ...suministro(`afueras-${i + 1}`, i ? 'defensor' : 'atacante', p), dueno: null }))]
     : plan
       ? (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i) => suministro(`${lado}-${String.fromCharCode(65 + i)}`, lado, sitio(lado, p.suministro))))
       : [suministro('atacante', 'atacante', spawns.atacante), suministro('defensor', 'defensor', spawns.defensor)];

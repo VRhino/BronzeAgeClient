@@ -47,6 +47,8 @@ export interface Trazado {
   campamentos: Record<Lado, Campamento>;
   banderas: Record<Lado | 'centro', P>;
   suministros: Record<Lado, P>;
+  /** PRUEBA TEMPORAL (VITE_TACTICA): dos suministros más en las afueras, de nadie al empezar, a disputar. */
+  afueras?: P[];
   /** Con la planta del juego (`aldea.ts`): lo que dibuja el navegador con los modelos de la vista de la aldea. */
   planta?: PlantaEnBatalla;
 }

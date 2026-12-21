@@ -332,7 +332,7 @@ function tapia(m: Marco, u0: number, v0: number, u1: number, v1: number, color: 
 }
 
 /** Una valla de zarzo: postes y dos varas. */
-function valla(m: Marco, u0: number, v0: number, u1: number, v1: number, alto = 0.45): void {
+export function valla(m: Pick<Marco, 'poste' | 'viga'>, u0: number, v0: number, u1: number, v1: number, alto = 0.45): void {
   const l = Math.hypot(u1 - u0, v1 - v0), n = Math.max(2, Math.round(l / 0.7) + 1);
   for (let i = 0; i < n; i++) m.poste(COLOR.madera, u0 + ((u1 - u0) * i) / (n - 1), v0 + ((v1 - v0) * i) / (n - 1), alto, 0.06);
   m.viga(COLOR.zarzo, u0, v0, u1, v1, alto * 0.45, 0.05, alto * 0.45);
@@ -359,10 +359,62 @@ function cercoAbierto(m: Marco, l: number, s: number, hueco: number, piedra: boo
   }
 }
 
+// PRUEBA TEMPORAL de cercas con huecos (VITE_CERCAS = A, B o C al arrancar la mesa). La batalla (`aldea.ts`) choca con los mismos tramos
+export const CERCAS = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CERCAS ?? (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_CERCAS;
+function cercaProbando(m: Marco, l: number, s: number, modo: string, piedra: boolean, color: number): void {
+  const lado = piedra ? (u0: number, v0: number, u1: number, v1: number) => tapia(m, u0, v0, u1, v1, color, 0.42, 0.16) : (u0: number, v0: number, u1: number, v1: number) => valla(m, u0, v0, u1, v1);
+  for (const t of trozosDeCerca(l, s, modo, (k) => m.azar(k))) lado(...t);
+}
+/** Los tramos [u0, v0, u1, v1] de la cerca de un campo de `l` × `s` centrado en (0, 0); `azar` el de su edificio. */
+export function trozosDeCerca(l: number, s: number, modo: string, azar: (k: number) => number): [number, number, number, number][] {
+  const a = -l / 2, b = l / 2, c = -s / 2, d = s / 2;
+  const lados = [[a, c, b, c], [b, c, b, d], [b, d, a, d], [a, d, a, c]] as const;
+  const trozos: [number, number, number][] = [];
+  lados.forEach((_, i) => {
+    const len = i % 2 ? s : l;
+    if (modo === 'A') trozos.push([i, 0, len / 2 - 1.5], [i, len / 2 + 1.5, len]); // un hueco de una calle (3 ul) en medio
+    // en tres trozos, con dos huecos de 0,8 ul (3,6 m), para pasar en columna
+    else if (modo === 'B') { const g = 0.8, p = (len - 2 * g) / 3; trozos.push([i, 0, p], [i, p + g, 2 * p + g], [i, 2 * p + 2 * g, len]); }
+    // D, pocas y sueltas: en cada lado, 6 de cada 10 veces, un trozo de 1,2 a 2,4 ul en un sitio fijo por edificio
+    else if (modo === 'D') {
+      if (azar(60 + i) < 0.6) { const t = 1.2 + 1.2 * azar(64 + i), t0 = (len - t) * azar(68 + i); trozos.push([i, t0, t0 + t]); }
+    } else for (let k = 0; k < 4; k++) trozos.push([i, (k * len) / 4, ((k + 1) * len) / 4]);
+  });
+  // C, rota: cada lado en 4 trozos, y faltan de 1 a 3 rachas de 1 o 2 trozos, fijas por edificio
+  if (modo === 'C') {
+    const quitar = new Set<number>(), n = 1 + Math.floor(azar(80) * 3);
+    for (let j = 0; j < n; j++) { const ini = Math.floor(azar(81 + j) * 16), largo = azar(90 + j) < 0.5 ? 1 : 2; for (let q = 0; q < largo; q++) quitar.add((ini + q) % 16); }
+    for (let k = 15; k >= 0; k--) if (quitar.has(k)) trozos.splice(k, 1);
+  }
+  return trozos.map(([i, t0, t1]) => {
+    const [u0, v0, u1, v1] = lados[i]!, len = Math.hypot(u1 - u0, v1 - v0);
+    return [u0 + ((u1 - u0) * t0) / len, v0 + ((v1 - v0) * t0) / len, u0 + ((u1 - u0) * t1) / len, v0 + ((v1 - v0) * t1) / len];
+  });
+}
+
 /** La casilla del campo de `l` × `s`: en la Era I, de techo plano y `h` de alto; después, el cuerpo de casa de su época. */
 function casita(m: Marco, estilo: number, u: number, v: number, l: number, s: number, h: number): void {
   if (m.era === 1) casaPlana(m, u, v, l, s, h, fabrica(m, estilo), { frente: 1 });
   else bloque(m, estilo, u, v, l, s, { frente: 1 });
+}
+
+/** PRUEBA TEMPORAL (batalla de aldea, VITE_TACTICA): un carro, un montón de leña o un almiar sueltos en (u, v), girados `giro`. */
+export function atrezo(p: Piezas, que: string, u: number, v: number, giro: number, semilla: number): void {
+  const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca: 1 } as unknown as EdificioEnVista);
+  if (que === 'carro') carroParado(m, 0, 0, giro, Math.floor(m.azar(5) * 4));
+  else if (que === 'lena') lena(m, 0, 0, 1.2, 3, giro);
+  else almiar(m, 0, 0, 0.45);
+}
+
+/** PRUEBA TEMPORAL (batalla de aldea, VITE_TACTICA): lo de una parcela, centrado en (u, v), de `l` a lo largo de `giro` y `s` de fondo. */
+export function cuerpoDeAldea(p: Piezas, que: string, u: number, v: number, l: number, s: number, giro: number, estilo: number, semilla: number, epoca = 1): void {
+  const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca } as unknown as EdificioEnVista);
+  Object.assign(m, { g: giro, c: Math.cos(giro), s: Math.sin(giro) });
+  if (que === 'casa') bloque(m, estilo === 1 && l / s < 1.45 ? 2 : estilo, 0, 0, l, s, { frente: -1 });
+  else if (que === 'choza') choza(m, 0, 0, Math.min(l, s) / 2, { frente: -1 });
+  else if (que === 'cobertizo') cobertizo(m, 0, 0, l, s, estilo, 0.8);
+  else if (que === 'lena') lena(m, 0, 0, l, 3);
+  else almiar(m, 0, 0, Math.min(l, s) / 2);
 }
 
 /** Un montón de leña: troncos tumbados en capas. */
@@ -1008,7 +1060,8 @@ function granja(m: Marco, estilo: number): void {
   const L = m.L - 0.3, S = m.S - 0.3, trigo = m.azar(1) < 0.5;
   const n = Math.max(3, Math.floor(S / 0.55));
   for (let i = 0; i < n; i++) m.losa(trigo ? COLOR.trigo : COLOR.cultivo, 0, -S / 2 + 0.3 + ((S - 0.6) * i) / (n - 1), L - 0.5, 0.26, 0.12);
-  if (m.e.abierta) cercoAbierto(m, L, S, m.e.abierta, estilo > 2, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  if (!m.e.abierta && CERCAS) cercaProbando(m, L, S, CERCAS, estilo > 2, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
+  else if (m.e.abierta) cercoAbierto(m, L, S, m.e.abierta, estilo > 2, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
   else if (estilo <= 2) cerco(m, 0, 0, L, S, false);
   else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
   // la abierta es campo de batalla (la de la bandera neutral): su choza, en una esquina, entre la cerca y las aberturas, y sin almiar
@@ -1909,7 +1962,7 @@ function parque(m: Marco, estilo: number): void {
 }
 
 /** Un árbol: olivo, ciprés o roble (más olivos y cipreses en los niveles altos). */
-function arbol(m: { forma: (f: Forma, color: number, u: number, v: number, l: number, s: number, h: number, y?: number) => void }, u: number, v: number, k: number, estilo: number): void {
+export function arbol(m: { forma: (f: Forma, color: number, u: number, v: number, l: number, s: number, h: number, y?: number) => void }, u: number, v: number, k: number, estilo: number): void {
   const t = estilo >= 3 ? k : k * 0.6 + 0.4;
   if (t < 0.4) {
     // olivo: tronco bajo y copa ancha y aplastada

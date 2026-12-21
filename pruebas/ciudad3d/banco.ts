@@ -16,6 +16,7 @@
 // Desde 0.208.0, la época (Víctor, 2026-11-16): los mandos «Era» y «Punto» visten la plaza de la Era que se elija con su punto (1 a 3: cuántas casas
 // han cambiado ya), también los pueblos y las muestras (`?era=3&grado=2`), y «muestra-eras» pone las cinco Eras en filas con los mismos edificios.
 import { fromBinary } from '@bufbuild/protobuf';
+import { CAMPOS, escalar } from '../../src/batalla/campo/aldea';
 import { AsentamientoSchema, CampamentoMercenariosSchema } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
 import { avanzadaEnVista } from '../../src/ciudad3d/avanzada';
 import { campamentoEnVista } from '../../src/ciudad3d/campamento';
@@ -103,7 +104,8 @@ const pueblos = new Map<string, PuebloJson>();
 async function cargarPueblo(nombre: string): Promise<PuebloJson> {
   const hecho = pueblos.get(nombre);
   if (hecho) return hecho;
-  const j = JSON.parse(new TextDecoder().decode(await leerBinario(new URL(`../../src/ciudad3d/plantasDePueblo/${nombre}.json`, import.meta.url).href))) as PuebloJson;
+  // PRUEBA TEMPORAL: los campos más grandes de la batalla (VITE_CAMPOS)
+  const j = escalar(JSON.parse(new TextDecoder().decode(await leerBinario(new URL(`../../src/ciudad3d/plantasDePueblo/${nombre}.json`, import.meta.url).href))) as never, CAMPOS) as unknown as PuebloJson;
   pueblos.set(nombre, j);
   return j;
 }
