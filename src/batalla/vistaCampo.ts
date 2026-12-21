@@ -419,6 +419,8 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   const plano = new Suelo(4), calzada = new Calzada(4), radio = a.escena.radio;
   plano.actualizar(ciudad, base);
   difuminar(plano.malla.material as THREE.MeshLambertMaterial, plano.medio, radio + 2, radio + LLANO.desde / k);
+  // con parcelas, las casas no son edificios y las calles poco usadas saldrían de callejón (senda estrecha): todas, del ancho de calle
+  if (a.cuerpos?.length) for (const x of ciudad.red) if (x.clase === 'callejon') x.clase = 'principal';
   calzada.actualizar(ciudad);
   // PRUEBA TEMPORAL (VITE_TACTICA): los caminos de fuera salen del llano de la aldea: la calzada, sobre el relieve
   if (a.arboles) {

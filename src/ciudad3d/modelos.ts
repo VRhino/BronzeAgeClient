@@ -409,11 +409,11 @@ export function atrezo(p: Piezas, que: string, u: number, v: number, giro: numbe
 /** PRUEBA TEMPORAL (batalla de aldea, VITE_TACTICA): lo de una parcela, centrado en (u, v), de `l` a lo largo de `giro` y `s` de fondo. */
 export function cuerpoDeAldea(p: Piezas, que: string, u: number, v: number, l: number, s: number, giro: number, estilo: number, semilla: number, epoca = 1): void {
   const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca } as unknown as EdificioEnVista);
+  if (que === 'lena') return lena(m, 0, 0, l, 3, giro); // los troncos se tumban con su propio giro, sobre el marco sin girar
   Object.assign(m, { g: giro, c: Math.cos(giro), s: Math.sin(giro) });
   if (que === 'casa') bloque(m, estilo === 1 && l / s < 1.45 ? 2 : estilo, 0, 0, l, s, { frente: -1 });
   else if (que === 'choza') choza(m, 0, 0, Math.min(l, s) / 2, { frente: -1 });
   else if (que === 'cobertizo') cobertizo(m, 0, 0, l, s, estilo, 0.8);
-  else if (que === 'lena') lena(m, 0, 0, l, 3);
   else almiar(m, 0, 0, Math.min(l, s) / 2);
 }
 
