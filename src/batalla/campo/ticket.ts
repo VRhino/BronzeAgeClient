@@ -4,6 +4,7 @@
 import type { BattleTicket, RejillaDelLugar } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
+import { conTrazado } from './mina';
 import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
@@ -110,7 +111,7 @@ const CAMPO_GRANDE = new Set(['saqueoPueblo', 'intentoOcupacion', 'contraRebelde
 export function campoDelTicket(t: BattleTicket): Campo {
   const c = t.contextoEstrategico?.tipo;
   const r = recorteDelTicket(t) ?? recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, CAMPO_GRANDE.has(c?.case ?? ''));
-  const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined;
+  const pueblo = c?.value && 'pueblo' in c.value && c.value.pueblo ? conTrazado(c.value.pueblo, c.value.puebloId ?? '') : undefined;
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
   const d = pueblo ? distanciaDeArranque(pueblo) : null;
   const campo = generarCampo(r.recorte, r.procedencias, c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA);

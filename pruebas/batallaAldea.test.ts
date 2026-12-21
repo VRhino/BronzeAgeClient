@@ -77,12 +77,13 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
 
   // la de mina (trazado A): las placas en las banderas de su mapa, en L respecto a la X; la roca y la explanada, alzadas en el campo y con
   // muros que no se cruzan; desde cada placa y cada campamento se llega a la X y, por las rampas, al suministro de la explanada
-  test.each([1, 2, 3])('la de mina de nivel %i: en L, con su relieve, y se llega a la X y a la explanada', (nivel) => {
-    const pueblo = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel, recurso: 'cobre' });
+  // (y la B2: la roca atravesada parte la aldea; la explanada, fuera, al pie de la cresta norte. Sus campamentos no van en L)
+  test.each([1, 2, 3].flatMap((n) => [[n, 'a'], [n, 'b']]))('la de mina de nivel %i, trazado %s: con su relieve, y se llega a la X y a la explanada', (nivel, trazado) => {
+    const pueblo = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: nivel as number, recurso: 'cobre', cultivo: trazado as string });
     const t = create(BattleTicketSchema, { battleId: 'b', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n }, pueblo } } } });
     const c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, X = traz.centro, A = c.spawns!.atacante, D = c.spawns!.defensor;
     const a = { x: A.x - X.x, y: A.y - X.y }, d = { x: D.x - X.x, y: D.y - X.y };
-    expect(Math.abs(Math.atan2(a.x * d.y - a.y * d.x, a.x * d.x + a.y * d.y))).toBeLessThan(2); // en L, no de frente
+    if (trazado === 'a') expect(Math.abs(Math.atan2(a.x * d.y - a.y * d.x, a.x * d.x + a.y * d.y))).toBeLessThan(2); // en L, no de frente
     expect(traz.cerca.length).toBeGreaterThan(20);
     const explanada = traz.afueras![1]!;
     expect(alturaDelCampo(c, explanada.x, explanada.y) - alturaDelCampo(c, X.x, X.y)).toBeCloseTo(2 * traz.planta!.metrosPorUl, 0);

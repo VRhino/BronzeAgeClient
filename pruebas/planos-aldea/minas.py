@@ -94,17 +94,19 @@ if NOMBRE == 'mina-a':
 elif NOMBRE == 'mina-b':
     NOTAS['t'] = 'Mina B · la roca atravesada parte la aldea; la mina, fuera'
     NOTAS['d'] = 'Una roca larga cruza la aldea y deja dos pasillos que se juntan junto a la X: el del norte, corto y abierto; el del sur, más largo y a cubierto. La mina queda fuera, al pie de su cresta, con una rampa hacia cada pasillo: ir a por el suministro de la mina aparta del camino a la X.'
-    mancha([(3, -4), (9, -6), (14, -5), (17, -2), (14, 2), (9, 3), (3, 2)], '#')
+    mancha([(3, -4), (9, -6), (12, -5), (14, -2), (12, 2), (9, 3), (3, 2)], '#')  # la punta, fuera de la zona de despliegue del atacante
     mancha([(-22, -20), (12, -20), (10, -15), (4, -12), (-4, -12), (-12, -12), (-18, -14), (-22, -13)], '#')
     for c in range(-12, 4):
         for f in (-12, -11): G[(c, f)] = '#'
     for c in range(-8, 1):
         for f in (-11, -10): G[(c, f)] = 'e'
-    for q in ((-7, -10), (-3, -11), (0, -10)): G[q] = 'o'
+    for q in ((-7, -10), (-3, -11), (0, -11)): G[q] = 'o'
     G[(-7, -12)] = 'M'; G[(-4, -12)] = 'M'; G[(-1, -12)] = 'M'
-    rampa([(-10, -10), (-9, -10)], 0, 2); rampa([(2, -10), (1, -10)], 0, 2)
+    # las rampas, de frente al campo desde los extremos de la explanada (no a lo largo de la pared); donde iban antes, roca
+    rampa([(-8, -8), (-8, -9)], 0, 2); rampa([(0, -8), (0, -9)], 0, 2)
+    for q in ((-10, -10), (-9, -10), (1, -10), (2, -10)): G[q] = '#'
     linea([(1, -1), (3, -6), (9, -8), (15, -7), (19, -3), (19, 0)]); linea([(1, 0), (3, 4), (9, 5), (14, 4), (19, 1)])
-    linea([(3, -6), (3, -10)]); linea([(-8, -3), (-11, -6), (-11, -10)])
+    linea([(3, -6), (3, -7), (0, -7)]); linea([(-8, -3), (-11, -6), (-11, -7), (-8, -7)])
     linea([(-1, 1), (-4, 6), (-6, 12), (-10, 15), (-9, 19)]); linea([(-2, -1), (-8, -3), (-14, -2), (-20, 0)])
     linea([(-4, 6), (-9, 7), (-14, 4), (-14, -2)])
     casas([(3, 4), (9, 5), (16, 4)], lados=(1,), cada=(1, 1, 0)); casas([(3, -6), (9, -8)], lados=(-1,), cada=(1, 0, 1))
@@ -114,7 +116,7 @@ elif NOMBRE == 'mina-b':
     bloque(-17, 3, 2, 2, 'C')
     campamento('atacante', 20, 0, (-1, 0)); campamento('defensor', *((-9, 19) if NV == 3 else (-10, 16)), (0, -1))
     SUMS += [(-14.5, 5.5), (-3.5, -9.5)]
-    MEDIDAS += [((-9.5, -10), (-9.5, -9)), ((1.5, -10), (1.5, -9))]
+    MEDIDAS += [((-8.5, -8.5), (-7.5, -8.5)), ((-0.5, -8.5), (0.5, -8.5))]
 elif NOMBRE == 'cantera-c':
     NOTAS['t'] = 'Cantera C · el tajo, atajo entre los dos campamentos'
     NOTAS['d'] = 'La aldea se estira por el camino que rodea el cerro. El tajo lo corta en diagonal: es el único atajo entre los dos lados, y lleva al suministro neutral, pero no a la X. ¿Rodear por la aldea o meterse en el cañón?'

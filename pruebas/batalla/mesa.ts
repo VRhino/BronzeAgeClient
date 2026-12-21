@@ -17,8 +17,9 @@ montarPanelRendimiento();
 const GUARDADO = 'mesa-batalla:ticket';
 const aB64 = (t: BattleTicket) => btoa(String.fromCharCode(...toBinary(BattleTicketSchema, t)));
 
-// `?tipo=` es la muestra de ese tipo, desde cero; sin él, el ticket guardado (o la muestra del campamento)
-const tipo = new URLSearchParams(location.search).get('tipo');
+// `?tipo=` es la muestra de ese tipo, desde cero; sin él, el ticket guardado (o la muestra del campamento). `&mina=a` o `&mina=b`: en una
+// de mina, el trazado A o el B2 (`campo/mina.ts`); sin él, el de su azar
+const tipo = new URLSearchParams(location.search).get('tipo'), trazado = new URLSearchParams(location.search).get('mina');
 // y se quita de la URL: la recarga de Vite sigue con lo que edites
 if (tipo) {
   localStorage.removeItem(GUARDADO);
@@ -26,6 +27,8 @@ if (tipo) {
 }
 const guardado = localStorage.getItem(GUARDADO);
 const ticket = guardado ? fromBinary(BattleTicketSchema, Uint8Array.from(atob(guardado), (c) => c.charCodeAt(0))) : ticketDe(tipo ?? 'campamento');
+const enPueblo = ticket.contextoEstrategico?.tipo.value as { pueblo?: { cultivo?: string } } | undefined;
+if (trazado && enPueblo?.pueblo) enPueblo.pueblo.cultivo = trazado;
 const guardar = (t: BattleTicket) => localStorage.setItem(GUARDADO, aB64(t));
 guardar(ticket);
 

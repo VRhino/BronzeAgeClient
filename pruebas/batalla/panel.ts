@@ -63,7 +63,7 @@ export function montarPanel(caja: HTMLElement, inicial: BattleTicket, alCambiar:
     const grave = 'gravedad' in v ? `<label>gravedad <input data-k="gravedad" type="number" min="1" max="4" value="${v.gravedad}" style="width:3em"></label>` : '';
     return `<div class="fila">Pueblo <select data-k="ptipo">${opciones([['extractor', 'Extractor'], ['aldea', 'Aldea']], aldea ? 'aldea' : 'extractor')}</select>
       ${aldea ? `<select data-k="pcultivo">${opciones(lista(Object.keys(CULTIVOS)), p.cultivo ?? '')}</select>`
-        : `<select data-k="precurso">${opciones(lista(RECURSOS), p.recurso)}</select>`}
+        : `<select data-k="precurso">${opciones(lista(RECURSOS), p.recurso)}</select> <label>mina <select data-k="ptrazado">${opciones([['', 'al azar'], ['a', 'A'], ['b', 'B2']], p.cultivo ?? '')}</select></label>`}
       <label>nivel <input data-k="pnivel" type="number" min="1" max="5" value="${p.nivel}" style="width:3em"></label>${grave}</div>`;
   }
 
@@ -94,7 +94,7 @@ export function montarPanel(caja: HTMLElement, inicial: BattleTicket, alCambiar:
       }
     }
     const v = delPueblo();
-    if (v && (k === 'ptipo' || k === 'pcultivo' || k === 'precurso' || k === 'pnivel' || k === 'gravedad')) {
+    if (v && (k === 'ptipo' || k === 'pcultivo' || k === 'ptrazado' || k === 'precurso' || k === 'pnivel' || k === 'gravedad')) {
       const pu = (v.pueblo ??= create(PuebloEnBatallaSchema));
       if (k === 'ptipo') {
         const aldea = el.value === 'aldea';
@@ -104,6 +104,8 @@ export function montarPanel(caja: HTMLElement, inicial: BattleTicket, alCambiar:
       }
       if (k === 'pcultivo') { pu.cultivo = el.value; pu.recurso = CULTIVOS[el.value] ?? el.value; }
       if (k === 'precurso') pu.recurso = el.value;
+      // en un extractor de mina, el trazado (A o B2; vacío, el de su azar), en `cultivo` (`campo/mina.ts`)
+      if (k === 'ptrazado') pu.cultivo = el.value || undefined;
       if (k === 'pnivel') pu.nivel = Math.min(5, Math.max(1, Number(el.value)));
       if (k === 'gravedad' && 'gravedad' in v) v.gravedad = Math.min(4, Math.max(1, Number(el.value)));
       if ('tipo' in v) [v.tipo, v.nivel] = [pu.tipo, pu.nivel];

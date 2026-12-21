@@ -29,7 +29,7 @@ import ganadera2Parcelas from './ganadera-2-parcelas.json';
 import ganadera3Parcelas from './ganadera-3-parcelas.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
 import { alturaDelCampo, type Campo, type P, type Spawns } from './generador';
-import { colocarMina, distanciaDeMina, mapaDeMina, MINAS, relieveDe } from './mina';
+import { colocarMina, conTrazado, distanciaDeMina, mapaDeMina, MINAS, relieveDe } from './mina';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 
 type Lado = 'atacante' | 'defensor';
@@ -405,12 +405,14 @@ const visitas = new Map<string, PlantaEnBatalla | null>();
  * batalla (campamentos, banderas, bosquecillos, carros y leña de las bocas), en lugar de la planta del motor; el estilo, el de la escena. Null
  * si no es una de ellas. */
 export function aldeaDeVisita(e: EscenaPueblo, nivel: number, o: OpcionesCiudad): { escena: EscenaPueblo; ciudad: CiudadEnVista } | null {
-  const cultivo = e.cultivo || 'trigo', recurso = Object.keys(MINAS).find((r) => MINAS[r] === e.tipo), clave = `${recurso ?? cultivo}:${nivel}`;
+  const cultivo = e.cultivo || 'trigo', recurso = Object.keys(MINAS).find((r) => MINAS[r] === e.tipo);
   if (e.tipo !== 'aldeaAgricola' && !recurso) return null;
+  // la de mina, con su trazado (A o B2), el mismo que en su batalla
+  const pueblo = recurso
+    ? conTrazado(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel, recurso }), e.puebloId)
+    : create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel, cultivo, recurso: cultivo });
+  const clave = `${recurso ? `${recurso}-${pueblo.cultivo}` : cultivo}:${nivel}`;
   if (!visitas.has(clave)) {
-    const pueblo = recurso
-      ? create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel, recurso })
-      : create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel, cultivo, recurso: cultivo });
     // unas placas cualesquiera: la planta, en ul, no depende de ellas más que en el lado de los complejos
     visitas.set(clave, trazadoDeAldea(pueblo, { atacante: { x: 200, y: 0 }, defensor: { x: -200, y: 0 }, eje: { x: 1, y: 0 } } as Spawns)?.planta ?? null);
   }

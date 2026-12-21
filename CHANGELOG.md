@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.88] — 2026-12-21 · La mina partida por la roca
+
+Novedades:
+- Las aldeas de mina tienen un segundo mapa: una roca larga parte la aldea en dos pasillos que se juntan junto al centro, y la mina queda fuera, en una explanada al pie de la cresta, con dos rampas de cara al campo.
+- Cada mina tiene uno de los dos mapas, y es el mismo en la batalla y al visitarla.
+- Ya no se puede desplegar encima de la roca.
+
+Cliente: `conTrazado` (`campo/mina.ts`) elige A o B2 por la id del pueblo y lo lleva en `cultivo` (vacío en un extractor), así el servidor, el campo y la visita usan el mismo; `mina-b-N.json` de `minas.py mina-b`. En `minas.py`, las rampas de la B2 salen de frente al campo y la punta de la roca atravesada sale de la zona de despliegue del atacante. `estampar` marca lo alto de la roca como no pisable. En la mesa, `&mina=a|b` o «mina» en F9.
+
 ## [0.271.87] — 2026-12-21 · La bandera del campamento, fuera de la roca
 
 Novedades:

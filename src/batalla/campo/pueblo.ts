@@ -6,6 +6,7 @@ import { TipoEstructuraOcupable, type BattleTicket, type PuebloEnBatalla } from 
 import { azar } from '../../mundo3d/ruido';
 import type { P, Spawns } from './generador';
 import { trazadoDeAldea, type PlantaEnBatalla } from './aldea';
+import { conTrazado } from './mina';
 
 type Lado = 'atacante' | 'defensor';
 
@@ -72,7 +73,7 @@ export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | nul
   const c = t.contextoEstrategico?.tipo;
   if ((c?.case !== 'saqueoPueblo' && c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') || !c.value.pueblo) return null;
   // shortcut: solo las aldeas de trigo de nivel 1 a 3 tienen ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
-  return trazadoDeAldea(c.value.pueblo, spawns) ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
+  return trazadoDeAldea(conTrazado(c.value.pueblo, c.value.puebloId ?? ''), spawns) ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
 }
 
 /** Una semilla de un texto (FNV-1a). */
@@ -175,6 +176,15 @@ export function estampar(t: Trazado, r: Rejilla): void {
     // y la de su centro: lo más pequeño que una celda (un árbol, un almiar) también se esquiva
     const k0 = celda(c);
     if (k0 >= 0) r.celdas[k0] = SUELO.noSePisa;
+  }
+  // en la de mina, lo alto de la roca tampoco: dentro de sus muros, nadie llega, y nadie se despliega ahí (la zona de despliegue la toca)
+  const pl = t.planta, re = pl?.relieve;
+  if (pl && re) {
+    const cos = Math.cos(pl.giro), sin = Math.sin(pl.giro), k = pl.metrosPorUl, [u0, v0, u1, v1] = re.caja, R = Math.hypot(Math.max(-u0, u1), Math.max(-v0, v1)) * k;
+    for (let y = pl.centro.y - R; y <= pl.centro.y + R; y += r.celda) for (let x = pl.centro.x - R; x <= pl.centro.x + R; x += r.celda) {
+      const dx = (x - pl.centro.x) / k, dy = (y - pl.centro.y) / k, kk = celda({ x, y });
+      if (kk >= 0 && re.clase(dx * cos + dy * sin, -dx * sin + dy * cos) === 3) r.celdas[kk] = SUELO.noSePisa;
+    }
   }
   for (const s of [...t.cerca, ...t.campamentos.atacante.tramos, ...t.campamentos.defensor.tramos]) {
     const largo = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);

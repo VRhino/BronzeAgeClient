@@ -10,6 +10,10 @@ import type { P, Spawns } from './generador';
 import minaA1 from './mina-a-1.json';
 import minaA2 from './mina-a-2.json';
 import minaA3 from './mina-a-3.json';
+import minaB1 from './mina-b-1.json';
+import minaB2 from './mina-b-2.json';
+import minaB3 from './mina-b-3.json';
+import { hashTexto } from '../../ciudad3d/estado';
 
 /** El mapa de una aldea de mina, de `minas.py --escena`: una letra por celda de 3 ul (la columna 0 es la celda −origen[0] y la fila 0 la
  * −origen[1]; la X, en las celdas −1 y 0). Las de la aldea, como en `aldea.ts`; las del relieve: #, roca; M, roca con una bocamina; e,
@@ -29,11 +33,18 @@ export interface MapaDeMina {
 /** Las minas de cada recurso (`RECURSO_DE_EXTRACTOR` del motor): el tipo de su boca en la vista de la aldea. */
 export const MINAS: Record<string, string> = { cobre: 'minaCobre', estano: 'minaEstano', hierro: 'minaHierro', oro: 'mina' };
 
-/** El mapa de la aldea de mina del pueblo, o null si no lo es o aún no tiene el suyo. */
-// shortcut: todas las minas usan el trazado A; la B2 y la elección por azar entran cuando esté hecha
+const esMina = (p: PuebloEnBatalla) => p.tipo === TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR && !!MINAS[p.recurso];
+
+/** El pueblo con el trazado de su mina (Víctor, 2026-12-21: la A o la B2, al azar de cada mina) en `cultivo`, que en un extractor va vacío:
+ * así lo llevan el ticket, el servidor y la visita sin tocar el contrato. Si ya trae uno (`a` o `b`, la mesa lo fuerza), ese. */
+export function conTrazado(p: PuebloEnBatalla, id: string): PuebloEnBatalla {
+  return esMina(p) && !p.cultivo ? { ...p, cultivo: hashTexto(id, 31) < 0.5 ? 'a' : 'b' } : p;
+}
+
+/** El mapa de la aldea de mina del pueblo (el trazado B2 si `cultivo` es `b`; si no, el A), o null si no lo es. */
 export function mapaDeMina(p: PuebloEnBatalla): MapaDeMina | null {
-  if (p.tipo !== TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR || !MINAS[p.recurso]) return null;
-  return ([minaA1, minaA2, minaA3] as MapaDeMina[])[p.nivel - 1] ?? null;
+  if (!esMina(p)) return null;
+  return ((p.cultivo === 'b' ? [minaB1, minaB2, minaB3] : [minaA1, minaA2, minaA3]) as MapaDeMina[])[p.nivel - 1] ?? null;
 }
 
 const T = 3;
