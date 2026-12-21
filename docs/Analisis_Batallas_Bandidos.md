@@ -295,11 +295,34 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 
   | Formación | Filas | Separación (lateral × entre filas) | Efecto |
   |---|---|---|---|
+  | reposo | 3 (el tier 1, 4) | por el tier: 2,2 / 1,8 / 1,5 / 1,25 / 1,1 m (0.271.74) | sin brace ni habilidades (0.271.73) |
   | línea | 3 | 1,05 × 1,05 m | la de referencia |
-  | muro de escudos | 4 | 0,65 × 0,65 m | bloqueo frontal ×1,5; velocidad ×0,6 |
-  | testudo | cuadrado | 0,8 × 0,8 m | acierto a distancia recibido ×0,2; cuerpo a cuerpo ×0,8; velocidad ×0,5 |
-  | cuña | en punta: filas de 1, 2, 3… (0.271.35) | 1,1 × 1,1 m | carga ×1,3; la caballería se mete ×1,5; parada, flancos ×1,25 |
-  | dispersa | 2 | 2,0 × 2,0 m | acierto a distancia recibido ×0,5; cuerpo a cuerpo ×0,7 |
+  | muro de escudos | 2 (0.271.71) | 0,65 × 0,65 m | bloqueo frontal ×1,5; velocidad ×0,6; pega ×0,75; flancos y espalda ×1,5; ¡Empujad! (0.271.72) |
+  | cuña | en punta: filas de 1, 2, 3… (0.271.35) | 1,1 × 1,1 m | solo caballería y carros (0.271.72); carga ×1,3; la caballería se mete ×1,5; parada, flancos ×1,25 |
+  | compacta | 3 | 1,0 × 1,0 m | la de la caballería, sin efectos |
+  | cuadro | 6 | 1,0 × 1,0 m | solo la falange; ver «La falange» en §3.5 |
+  | dispersa | 4 | 2,0 × 2,0 m | acierto a distancia recibido ×0,5; cuerpo a cuerpo ×0,7 |
+
+  **Qué toma cada tropa** (Víctor, 2026-12-21; `bloque()` en `servidor-batalla/batalla.ts`, aunque la tecnología del motor traiga otras):
+  nadie tiene testudo (romano, fuera de época) ni columna (formaba igual que la línea). La cuña, compacta y dispersa son las únicas de la
+  caballería y los carros (`FORMACIONES_CABALLERIA`). Los falangitas, dispersa, línea y cuadro (`FORMACIONES_FALANGE`). El muro de escudos, solo
+  las 11 tropas de escudo mediano o grande (`MURO_DE_ESCUDOS`: lanceros pesados y de mimbre, hoplitas, epilektoi, espartiatas, hipaspistas,
+  hequetai, espadachines de bronce, shardana, filisteos e inmortales). Las levas, solo reposo; la milicia, reposo y línea; los honderos, reposo,
+  línea y dispersa (`src/batalla/formasDeTropa.ts`). Las demás, reposo, línea y dispersa. La tabla visual de todas está en la rama
+  `claude/capturas-figuras`, `capturas/tabla-formaciones/`.
+
+  **El reposo** (0.271.73–74) muestra el entrenamiento: su cohesión va por el tier (`REPOSO_POR_TIER`), con la separación y el desorden bajando
+  del 1 (en turba) al 5 (alineados, casi como en línea). En reposo no hay brace ni habilidades: ni jabalinas ni «Al choque».
+
+  **Al girar** (0.271.70, `reasignar` en `reglas.ts`): un giro de más de 20° (`REGLAS.pivote`) no lo hace el bloque entero sobre su centro.
+  La escuadra encara ya el rumbo nuevo y cada hombre va por su cuenta a su nuevo puesto, repartidos para no cruzarse: los más adelantados a la
+  1.ª fila y en cada fila de izquierda a derecha. Igual al llegar al final de un trazo. El que huye, se retira, se desengancha o va lanzado a la
+  carga gira andando, como antes.
+
+  **¡Empujad!** (0.271.72, botón ⇶ y tecla P; `REGLAS.empuje`): solo en muro de escudos y contra la infantería trabada de frente con su 1.ª
+  fila (la caballería no se deja). Echa atrás a esos hombres y a sus vecinos a 1,2 m (1 m los tier 1–3, 2 m los 4–5), que quedan
+  desequilibrados 1,5 / 2,5 s: no pegan, no bloquean y reciben ×1,5. El muro da ese paso adelante y golpea a la vez. Espera 25 / 15 s; se ve
+  en el botón y en la ficha. La IA empuja en cuanto puede.
 
   Las separaciones son las de Conquest (sus `*_Line`, `_ShieldWall`, `_Testudo`, `_Wedge` y `_Dispersed.asset`; Víctor, 2026-12-15).
   Al perder hombres, el bloque mantiene el frente y pierde filas. Las montadas (velocidad ≥ 60) forman, como poco, a 1,7 × 1,7 m; los
@@ -421,9 +444,9 @@ vez por recarga, cada hombre con su retraso fijo de 0 a 0,6 s. 20 arqueros a 30 
 **Los escudos contra proyectiles** (0.271.54, Víctor, 2026-12-20; `ESCUDOS` y `escudoDe` en `tirosDeTropa.ts`, `escudoContraTiro` en
 `reglas.ts`): en vez del bloqueo del catálogo (que sigue para el cuerpo a cuerpo), el escudo de la figura de cada tropa para una parte de lo que
 le llega de frente: rodela 15 %, pelta 20 %, mimbre 25 %, redondo 35 %, grande (aspis, el de ocho) 45 %, torre 55 %; sin escudo, nada. Por el
-flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.271.55) caen por alto y pasan por encima: la mitad, salvo en testudo; las de más cerca van tensas y el escudo las para enteras. En muro de escudos, ×1,5 hasta el 80 %.
+flanco y la espalda, nada. Las flechas de lejos (más del 60 % de su alcance, 0.271.55) caen por alto y pasan por encima: la mitad; las de más cerca van tensas y el escudo las para enteras. En muro de escudos, ×1,5 hasta el 80 %.
 
-**La falange** (0.271.63, Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas de fondo) y cuadro (4 filas, F8). En
+**La falange** (0.271.63, Víctor, 2026-12-20): los falangitas solo forman en dispersa, línea (3 filas de fondo) y cuadro (6 filas, F8). En
 línea y en cuadro se afianzan como las demás de lanza (el brace). El del cuadro es un brace mejorado (`REGLAS.braceCuadro`, 0.271.65): +25 % de
 daño, hasta 3 enemigos por hombre, ×3 a la caballería que le carga de frente (que rebota sin entrar) y la infantería que le carga de frente
 pierde su bonus; el cuadro forma 6 filas de fondo (0.271.67) y, afianzado, pegan sus 4 primeras por encima de la primera (0.271.66), y en línea, la 1.ª y la 2.ª. Su precio, afianzado o no: ×0,8 de velocidad y ×1,5 recibido por flancos y espalda.
