@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.78] — 2026-12-21 · Un campamento más limpio
+
+Novedades:
+- Fuera de la empalizada del campamento ya no quedan tiras de tierra sueltas ni el puente de tablas delante de la entrada: solo las estacas sobre la hierba, las dos torres y el dintel de la puerta.
+- Las torres de la puerta quedan detrás de la empalizada, sin postes que asomen por delante de las estacas.
+- Los troncos de la empalizada van pegados unos a otros: ya no se ve a través de ellos, parece un muro.
+
+Cliente: con `pasoAbierto` (`src/ciudad3d/murallas.ts`), la empalizada no monta foso ni puente, las torres de la puerta van 0,8 ul por detrás de la línea de las estacas y las estacas, a 0,15 ul en vez de 0,22 (miden 0,17 de grueso). La vista de la aldea no cambia.
+
 ## [0.271.77] — 2026-12-21 · Campamentos bien cerrados y con la entrada despejada
 
 Novedades:
