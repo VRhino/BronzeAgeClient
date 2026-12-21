@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.81] — 2026-12-21 · La choza del centro, y sin árboles en la aldea
+
+Novedades:
+- En las batallas de aldea, la granja del centro, la de la bandera neutral, vuelve a tener su choza en una esquina. No tapa las entradas y las tropas chocan con ella.
+- Ya no salen árboles ni matorrales dentro de la aldea ni dentro de los campamentos.
+
+Cliente y servidor de batallas: en `granja` (`src/ciudad3d/modelos.ts`), la abierta lleva su choza (o su casita, desde el estilo 3) en la esquina, entre la cerca y las aberturas. Solo la pinta la batalla, la única que abre una granja. `trazadoDeAldea` saca también su choque de la maqueta. `enElPueblo` (`src/batalla/vistaCampo.ts`) quita los árboles y la decoración del círculo de la planta y de los campamentos.
+
 ## [0.271.80] — 2026-12-21 · Sin esperar al que se topa con una casa
 
 Novedades:

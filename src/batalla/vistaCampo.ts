@@ -268,7 +268,9 @@ export class Vista3D {
     this.puntosRegla = [];
     this.marcasRegla.clear();
     const L = c.lado, J = c.jugable, aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-    const terreno = terrenoDelCampo(c, 0.8, undefined, undefined, true, true), col = terreno.colores;
+    // ni árboles ni matas en el pueblo ni dentro de sus campamentos (Víctor, 2026-12-21)
+    const construido = pueblo ? enElPueblo(pueblo) : () => false;
+    const terreno = terrenoDelCampo(c, 0.8, undefined, construido, true, true), col = terreno.colores;
     this.suelo = terreno.suelo;
     this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
@@ -281,7 +283,7 @@ export class Vista3D {
     if (nDeco) {
       const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
       const porTipo: number[][] = TIPOS_DE_MATA.map(() => []);
-      for (let k = 0; k < nDeco; k++) porTipo[c.decoracion[5 * k + 2]!]!.push(k);
+      for (let k = 0; k < nDeco; k++) if (!construido(c.decoracion[5 * k]!, c.decoracion[5 * k + 1]!)) porTipo[c.decoracion[5 * k + 2]!]!.push(k);
       const mt = new THREE.Matrix4(), s = new THREE.Vector3(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), tono = new THREE.Color();
       porTipo.forEach((lista, t) => {
         if (!lista.length) return;
@@ -380,6 +382,18 @@ export class Vista3D {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) nieblaDelCampo(m as THREE.Material);
     });
   }
+}
+
+/** ¿Cae (x, z) del campo en el pueblo `t` (el círculo de su planta o, sin ella, hasta su casa o cerca más lejana del centro, y 5 m más) o
+ * dentro de uno de sus campamentos? */
+function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
+  const lejos = (p: { x: number; y: number }) => Math.hypot(p.x - t.centro.x, p.y - t.centro.y);
+  const r = t.planta ? t.planta.escena.radio * t.planta.metrosPorUl : Math.max(0, ...t.casas.map((c) => lejos(c) + Math.hypot(c.ancho, c.fondo) / 2), ...t.cerca.flatMap((s) => [lejos(s.a), lejos(s.b)])) + 5;
+  const campamentos = [t.campamentos.atacante, t.campamentos.defensor];
+  return (x, z) => Math.hypot(x - t.centro.x, z - t.centro.y) < r || campamentos.some((cm) => {
+    const dx = x - cm.centro.x, dy = z - cm.centro.y;
+    return Math.abs(dx * cm.eje.x + dy * cm.eje.y) < cm.lado / 2 && Math.abs(dy * cm.eje.x - dx * cm.eje.y) < cm.lado / 2;
+  });
 }
 
 /** La aldea con su planta del juego (`campo/aldea.ts`), con lo de la vista de la aldea (`ciudad3d`): el suelo (`Suelo`, difuminado por fuera

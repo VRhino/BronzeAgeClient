@@ -1011,8 +1011,14 @@ function granja(m: Marco, estilo: number): void {
   if (m.e.abierta) cercoAbierto(m, L, S, m.e.abierta, estilo > 2, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
   else if (estilo <= 2) cerco(m, 0, 0, L, S, false);
   else cerco(m, 0, 0, L, S, true, estilo >= 4 ? COLOR.piedraClara : COLOR.piedra);
-  // la abierta es campo de batalla: sin choza ni almiar, que se cruzarían
-  if (m.e.abierta) return;
+  // la abierta es campo de batalla (la de la bandera neutral): su choza, en una esquina, entre la cerca y las aberturas, y sin almiar
+  // (Víctor, 2026-12-21)
+  if (m.e.abierta) {
+    const r = Math.min(0.55, (L - m.e.abierta) / 4 - 0.1), u = L / 2 - 0.15 - r, v = -S / 2 + 0.15 + r;
+    if (estilo <= 2) choza(m, u, v, r, { frente: 1 });
+    else casita(m, estilo, u, v, 2 * r, 2 * r, 0.9);
+    return;
+  }
   const ch = Math.min(0.8, S * 0.15);
   if (estilo <= 2) choza(m, L / 2 - ch - 0.3, -S / 2 + ch + 0.3, ch, { frente: 1 });
   else casita(m, estilo, L / 2 - 0.9, -S / 2 + 0.7, 1.2, 0.9, 0.9);

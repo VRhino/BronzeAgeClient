@@ -229,11 +229,13 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     edificios: j.planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
     calles: j.trazado.calles, caminos: j.trazado.caminos, cultivo: 'trigo',
   };
-  // casas y almacén: lo que se levanta de su maqueta (`modelos.ts`), no su solar entero (Víctor, 2026-12-21: el suelo de alrededor chocaba). Las
+  // casas, almacén y la choza de la granja del centro: lo que se levanta de su maqueta (`modelos.ts`), no su solar entero (Víctor, 2026-12-21: el suelo de alrededor chocaba). Las
   // piezas de suelo de 0,6 ul de alto o más y de 1 ul² de planta o más (ni leña, ni almiar, ni vallas, ni tejados): las cajas, como cajas; las
   // redondas (la choza), un polígono de 16 tramos
   for (const e of puebloEnVista(escena, { instante: 0 })!.edificios) {
-    if (e.tipo !== 'vivienda' && e.tipo !== 'almacen') continue;
+    if (e.tipo !== 'vivienda' && e.tipo !== 'almacen' && e.id !== centroId) continue;
+    // la del centro, abierta, como la pinta la batalla (`vistaCampo.ts`)
+    if (e.id === centroId) e.abierta = T;
     const m = new Piezas();
     montarEdificio(m, e);
     for (const q of m.lista) {
