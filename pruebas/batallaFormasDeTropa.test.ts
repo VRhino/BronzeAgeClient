@@ -8,7 +8,7 @@ describe('las formaciones propias de las tropas iniciales', () => {
     expect(formacionesDe('mineros', todas)).toEqual(['reposo']);
     expect(formacionesDe('granjeros', todas)).toEqual(['reposo']);
     expect(formacionesDe('milicia_lanceros', todas)).toEqual(['reposo', 'linea']);
-    expect(formacionesDe('honderos', todas)).toEqual(['reposo', 'dispersa']);
+    expect(formacionesDe('honderos', todas)).toEqual(['reposo', 'linea', 'dispersa']);
     expect(formacionesDe('espadachines_cobre', todas)).toEqual(todas);
   });
 

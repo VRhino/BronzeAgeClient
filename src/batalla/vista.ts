@@ -33,7 +33,7 @@ import { Piedras } from './piedras';
 import { lanzamientosDe, tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { calavera, conCaballeria, conJabalinas, empujeDe, enMuro, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, vaADisparar, type DelTicket } from './hud';
+import { botonJabalinas, calavera, conCaballeria, conJabalinas, empujeDe, enMuro, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlPestanas, htmlRiel, htmlTeclas, modosDe, vaADisparar, type DelTicket } from './hud';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
@@ -1223,7 +1223,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const van = enMarcha(), corriendo = corre() || (van.length > 0 && van.every((b) => b.hace === 'carrera'));
     const aliados = propias ? heroes.filter((h) => h.lado === info!.lado && h.id !== info!.heroe && h.estado === 'conectado') : [];
     if (!aliados.length) cediendo = false;
-    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), conJabalinas(enMano), conCaballeria(enMano), empujeDe(enMano))
+    const riel = htmlRiel(paso.fase, puedenFormar(), primero?.formacion ?? null, corriendo, listo, paso.rendicion?.[info.lado] ?? null, rindo, modosDe(bloques.filter((b) => elegidos.has(b.id))), teclas, !enMano.length || enMano.some((b) => !b.cedida), botonJabalinas(enMano), conCaballeria(enMano), empujeDe(enMano))
       + htmlCeder(aliados, cediendo, vivas && enMano.every((b) => b.cedida?.a === info!.heroe));
     rehacer($('.bc-riel'), riel);
     const detalle = $('.bt-detalle');
@@ -1399,4 +1399,5 @@ const RECHAZO = {
   sin_blanco: 'No tienen a nadie delante: a tiro para sus jabalinas (y sin ninguna en el aire), o pegado a su muro para empujarlo.',
   no_es_caballeria: 'Solo la caballería y los carros pueden retirarse a recargar.',
   en_espera: 'Aún no pueden volver a empujar: están recobrando el aliento.',
+  en_reposo: 'En reposo no hay habilidades: forma primero.',
 } as const;

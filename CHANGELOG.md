@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.73] — 2026-12-21 · El reposo según el entrenamiento
+
+Novedades:
+- El reposo enseña lo entrenada que está la tropa: las levas de tier 1 van en turba, cada tier forma más ordenado, y las de tier 5 están alineadas, algo más sueltas que en línea.
+- En reposo no hay habilidades: no se lanzan jabalinas ni se puede ir «Al choque». El botón se apaga y, si se pulsa la tecla, un aviso lo explica. Tampoco se afianzan, como ya pasaba.
+- Fuera la columna, que formaba igual que la línea.
+- Los honderos ya pueden formar en línea, como los honderos rodios.
+
+Servidor de batallas: `FORMACIONES.reposo`, sin `columna` (`reglas.ts`, `batalla.ts`); `en_reposo` en `lanzarJabalinas`, `blancoDeJabalinas` y `ponerModo`; `BloqueVisto.tier` (`protocolo.ts`, `servidor.ts`). Cliente: `REPOSO_POR_TIER` en `sitios` (`soldados.ts`), la línea de los honderos (`formasDeTropa.ts`), el botón apagado (`hud.ts`, `vista.ts`). Pruebas en `pruebas/batallaFormaciones.test.ts`.
+
 ## [0.271.72] — 2026-12-21 · ¡Empujad!
 
 Novedades:

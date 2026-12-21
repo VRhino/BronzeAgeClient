@@ -427,6 +427,8 @@ const VELOCIDAD_CABALLERIA = 60;
 const FORMACIONES = {
   linea: { columnas: (n: number) => n / 3, lateral: 1.05, filas: 1.05, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
   // el muro de escudos, 2 filas de fondo (Víctor, 2026-12-21; antes 4)
+  // el reposo (Víctor, 2026-12-21): algo más suelto que la línea; su desorden, por el tier (`REPOSO_POR_TIER`, soldados.ts)
+  reposo: { columnas: (n: number) => n / 3, lateral: 1.25, filas: 1.25, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
   muro_escudos: { columnas: (n: number) => n / 2, lateral: 0.65, filas: 0.65, velocidad: 0.6, bloqueo: 1.5, tiro: 1, cuerpo: 1, carga: 1 },
   // la cuña, en punta entera: filas de 1, 2, 3… (Víctor, 2026-12-20: la estrecha, n/5, con pocos se quedaba en columna)
   cuna: { columnas: (n: number) => (Math.sqrt(8 * n + 1) - 1) / 2, lateral: 1.1, filas: 1.1, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1.3 },
@@ -451,7 +453,6 @@ const braceDe = (b: Bloque) => (b.formacion === 'cuadro' ? REGLAS.braceCuadro : 
  * apretada); `cuna`, × el bonus de su carga en cuña, en vez del ×1,3 de la infantería. */
 const POR_TIER: Record<number, { separacion: number; cuna: number }> = { 2: { separacion: 1.25, cuna: 1.2 }, 3: { separacion: 1.1, cuna: 1.3 }, 4: { separacion: 1, cuna: 1.4 }, 5: { separacion: 0.9, cuna: 1.5 } };
 const porTier = (t: Tropa) => POR_TIER[Math.max(2, Math.min(5, t.tier))]!;
-// shortcut: reposo y columna (familias del motor sin fila en §3.2) forman como la línea; con sus cifras, si Víctor las da
 const forma = (f: string) => FORMACIONES[(f in FORMACIONES ? f : 'linea') as keyof typeof FORMACIONES];
 /** Cómo se colocan los hombres: la forma propia de la tropa si la tiene (`src/batalla/formasDeTropa.ts`, la misma que pinta el navegador), si no la de su
  * formación. Los efectos (velocidad, bloqueo, tiro…) son siempre los de la formación. */
@@ -498,7 +499,7 @@ const paraLaCarga = (e: Bloque, b: Bloque) => (!!e.afianzada || e.formacion === 
  * jinetes asirios), no la de infantería que trae el motor; también a la carrera. */
 export const VELOCIDAD_CARRO = 84;
 /** Las familias que no piden tecnología: las de una escuadra sin dueño, como los bandidos. */
-export const SIN_TECNOLOGIA = ['reposo', 'linea', 'columna', 'dispersa'];
+export const SIN_TECNOLOGIA = ['reposo', 'linea', 'dispersa'];
 export type LadoDelBloque = 'frente' | 'flanco' | 'retaguardia';
 
 // ─────────────────────────── geometría ───────────────────────────
@@ -718,7 +719,7 @@ export const esDeJabalinas = (t: Tropa) => lanzamientosDe(t.id) !== null;
 /** A quién lanzaría `a` sus jabalinas ahora: a quien le dispararía, si le quedan y no tiene ninguna en el aire. También andando (Víctor,
  * 2026-12-20: con L mientras se acercaban, salía que no tenían a nadie a tiro). */
 export const blancoDeJabalinas = (batalla: Batalla, a: Bloque): Bloque | null =>
-  !esDeJabalinas(a.tropa) || trabados(batalla, a).length || batalla.vuelos?.some((v) => v.de === a) ? null : blancoDeTiro(batalla, a, true);
+  !esDeJabalinas(a.tropa) || a.formacion === 'reposo' || trabados(batalla, a).length || batalla.vuelos?.some((v) => v.de === a) ? null : blancoDeTiro(batalla, a, true);
 
 /** Lanzar jabalinas (la habilidad), un bloque de `heroe`: todos sus hombres a la vez en el próximo paso, al que tiene a tiro (§3.5). */
 export function lanzarJabalinas(batalla: Batalla, heroe: string, id: string): RechazoDeOrden | null {
@@ -728,6 +729,8 @@ export function lanzarJabalinas(batalla: Batalla, heroe: string, id: string): Re
   if (!activo(b)) return 'huyendo';
   if (b.sinFuerza) return 'solo_retirada';
   if (!esDeJabalinas(b.tropa) || (b.tiros ?? b.tropa.combate.municion!) <= 0) return 'sin_jabalinas';
+  // en reposo, sin habilidades (Víctor, 2026-12-21)
+  if (b.formacion === 'reposo') return 'en_reposo';
   if (!blancoDeJabalinas(batalla, b)) return 'sin_blanco';
   b.andanada = true;
   return null;
@@ -862,7 +865,7 @@ function afianzarse(batalla: Batalla, b: Bloque): void {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera';
+export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera' | 'en_reposo';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -1054,6 +1057,7 @@ export function ponerModo(batalla: Batalla, heroe: string, id: string, modo: Mod
   if (!activo(b)) return 'huyendo';
   if (b.sinFuerza) return 'solo_retirada';
   if (!MODOS.includes(modo) || typeof encender !== 'boolean' || (modo === 'volver' ? !deCaballeria(b.tropa) : modo !== 'guardia' && !esDeTiro(b.tropa)) || (modo === 'choque' && !tiraYCarga(b.tropa.id))) return 'modo_no_permitido';
+  if (modo === 'choque' && encender && b.formacion === 'reposo') return 'en_reposo';
   if (modo === 'guardia') b.guardia = encender;
   else if (modo === 'escaramuza') b.escaramuza = encender;
   else if (modo === 'choque') b.alChoque = encender;
@@ -1238,7 +1242,7 @@ function reasignar(batalla: Batalla, b: Bloque, rumbo: number): void {
 }
 
 /** Lo que pide `sitiosDe` de un bloque. */
-const deSitios = (b: Bloque) => ({ id: b.id, tropaId: b.tropa.id, formacion: b.formacion, soldados: b.soldados, columnas: b.columnas, frente: frente(b), fondo: fondo(b) });
+const deSitios = (b: Bloque) => ({ id: b.id, tropaId: b.tropa.id, tier: b.tropa.tier, formacion: b.formacion, soldados: b.soldados, columnas: b.columnas, frente: frente(b), fondo: fondo(b) });
 /** Los sitios de `b` en el campo: adonde va cada uno de sus hombres. */
 const sitiosEnElCampo = (b: Bloque): P[] => susSitios(b).map((s) => enElCampo(b, s));
 /** Los sitios de `b` en su formación (`sitiosDe`), guardados mientras no cambie nada de lo que los da: se piden en cada paso. */

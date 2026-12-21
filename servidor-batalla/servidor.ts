@@ -72,7 +72,7 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
   const ultima = [b.orden, ...(b.cola ?? [])].at(-1)!;
   const v: BloqueVisto = {
     id: b.id, lado: b.lado, nombre: b.nombre, x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b), columnas: b.columnas, formacion: b.formacion, heroe: !!b.heroe, sinFuerza: !!b.sinFuerza, ...(b.afianzada && { afianzada: true }),
-    soldados: b.soldados, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
+    soldados: b.soldados, tier: b.tropa.tier, moral: Math.round(b.moral), estado: b.estado, tropaId: b.tropa.id, iniciales: b.iniciales, de: b.de ?? null, abatidos: Math.floor(b.abatidos ?? 0), hace: queHace(batalla, b),
     ruta: b.lado === lado ? rutaDe(batalla, b) : [], blanco: b.blanco ?? null, tiros: esDeTiro(b.tropa) ? Math.max(0, Math.ceil((b.tiros ?? b.tropa.combate.municion!) - 1e-9)) : null,
     ...(b.lado === lado && 'mover' in ultima && { sitioFinal: ultima.rumbo === undefined ? {} : { rumbo: ultima.rumbo } }),
     ...(b.guardia && { guardia: true }), ...(b.escaramuza && { escaramuza: true }), ...(b.sinVoluntad && { sinVoluntad: true }), ...(b.alChoque && { alChoque: true }), ...(b.cargaYVuelta && { cargaYVuelta: true }),

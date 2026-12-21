@@ -32,7 +32,9 @@ const FORMAS: Record<string, Record<string, FormaDeTropa>> = {
     cuadro: { columnas: (n) => n / 6, lateral: 1.0, filas: 1.0, radio: 0.03 },
     dispersa: { columnas: (n) => n / 4, lateral: 2.0, filas: 2.0, radio: 0.35 },
   },
+  // los honderos, también en línea (Víctor, 2026-12-21), como los rodios
   honderos: {
+    linea: { columnas: (n) => n / 3, lateral: 1.05, filas: 1.05, radio: 0.05 },
     reposo: { columnas: (n) => n / 3, lateral: 1.3, filas: 1.5, radio: 0.12 },
     dispersa: { columnas: (n) => n / 4, lateral: 2.0, filas: 2.0, radio: 0.35 },
   },

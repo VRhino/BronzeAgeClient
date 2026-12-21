@@ -39,6 +39,8 @@ export interface BloqueVisto {
   golpean?: number[];
   /** Los hombres (índices) arrollados por una carga, que aún no vuelven a su sitio: el cliente los pinta despedidos, deprisa y tambaleándose. */
   derribados?: number[];
+  /** El tier de su tropa: el desorden de su reposo (`REPOSO_POR_TIER`, soldados.ts). */
+  tier?: number;
   /** ¡Empujad! (las de muro de escudos): los segundos que le faltan para poder volver a empujar, y los que lleva desde su último empujón (solo
    * mientras dura, para verlo). */
   empujeEspera?: number;
@@ -260,7 +262,7 @@ interface Orden {
   accion: Accion;
 }
 
-type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera';
+type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera' | 'en_reposo';
 
 /** `gizmos`: enciende o apaga los gizmos (F11) para esta conexión; de entrada, apagados. */
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden } | { v: number; gizmos: boolean };

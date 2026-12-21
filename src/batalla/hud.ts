@@ -116,6 +116,9 @@ export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean 
 /** Si alguna de las elegidas puede lanzar jabalinas (la habilidad): de las de jabalinas (`lanzamientosDe`), viva y con lanzamientos. */
 export const conJabalinas = (elegidas: BloqueVisto[]): boolean =>
   elegidas.some((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && lanzamientosDe(b.tropaId) !== null && (b.tiros ?? 0) > 0);
+/** El botón de las jabalinas: `'reposo'` (apagado) si todas las que podrían lanzar están en reposo (sin habilidades, Víctor, 2026-12-21). */
+export const botonJabalinas = (elegidas: BloqueVisto[]): boolean | 'reposo' =>
+  conJabalinas(elegidas) && (elegidas.some((b) => lanzamientosDe(b.tropaId) !== null && (b.tiros ?? 0) > 0 && b.formacion !== 'reposo') || 'reposo');
 
 /** Las elegidas en muro de escudos que pueden empujar (¡Empujad!): en pie y sin desbandar. */
 const enMuroDe = (elegidas: BloqueVisto[]) => elegidas.filter((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && b.formacion === 'muro_escudos');
@@ -133,13 +136,13 @@ export const conCaballeria = (elegidas: BloqueVisto[]): boolean => elegidas.some
 
 /** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (solo las que pueden tomar todas
  * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
-export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, jabalinas = false, recargar = false, empujar: { espera: number; total: number } | null = null): string {
+export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, jabalinas: boolean | 'reposo' = false, recargar = false, empujar: { espera: number; total: number } | null = null): string {
   const k = (id: string) => nombreDeTecla(teclas[id]!);
   const ordenes = fase === 'en_curso'
     ? `<div class="bc-grupo">
       <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (${k('alto')})"><span>✋</span><kbd>${k('alto')}</kbd></button>
       <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (${k('carrera')}, o doble clic derecho)"><span>»</span><kbd>${k('carrera')}</kbd></button>
-      ${jabalinas ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="jabalinas" title="Lanzar jabalinas (${k('jabalinas')}): todos a la vez al enemigo a tiro; no vuelven a poder hasta que caen las que van por el aire, y sin jabalinas pelean cuerpo a cuerpo"><span>➶</span><kbd>${k('jabalinas')}</kbd></button>` : ''}
+      ${jabalinas ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="jabalinas" title="${jabalinas === 'reposo' ? 'En reposo no lanzan: forma en línea o dispersa' : `Lanzar jabalinas (${k('jabalinas')}): todos a la vez al enemigo a tiro; no vuelven a poder hasta que caen las que van por el aire, y sin jabalinas pelean cuerpo a cuerpo`}"${jabalinas === 'reposo' ? ' disabled' : ''}><span>➶</span><kbd>${k('jabalinas')}</kbd></button>` : ''}
       ${empujar ? `<button class="asent-riel-boton bc-orden${empujar.espera > 0 ? ' en-espera' : ''}" type="button" data-orden="empujar"${empujar.espera > 0 ? ` style="--espera:${Math.round((100 * empujar.espera) / empujar.total / 5) * 5}%"` : ''} title="¡Empujad! (${k('empujar')}): en muro, la primera fila echa atrás a la infantería que tiene pegada de frente, que queda un momento sin pegar ni cubrirse; el muro da un paso y golpea. Luego hay que esperar a recobrar el aliento"><span>${empujar.espera > 0 ? Math.ceil(empujar.espera) : '⇶'}</span><kbd>${k('empujar')}</kbd></button>` : ''}
       ${recargar ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="recargar" title="Retirarse y recargar (${k('recargar')}): salen del choque, se alejan 35 m y vuelven a cargar al mismo enemigo"><span>⤺</span><kbd>${k('recargar')}</kbd></button>` : ''}
       <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="${retirable ? `Retirada (${k('retirada')})` : 'Solo su dueño puede retirarlas'}"${retirable ? '' : ' disabled'}><span>↩</span><kbd>${k('retirada')}</kbd></button></div>`

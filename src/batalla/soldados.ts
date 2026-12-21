@@ -56,19 +56,23 @@ const DESVIO: Record<string, { radio: number }> = {
   muro_escudos: { radio: 0 },
   dispersa: { radio: 0.35 },
 };
+/** El desorden del reposo por el tier de la tropa (Víctor, 2026-12-21): su entrenamiento; las levas (tier 1), en turba, y cada tier más
+ * ordenado, hasta el 5, alineado (con la separación del reposo, algo más que la línea). */
+export const REPOSO_POR_TIER = [0.45, 0.45, 0.3, 0.2, 0.1, 0];
 
 /** Los `n` sitios del bloque, desde la primera fila: en filas de `columnas` (la última, centrada) en el rectángulo `frente` × `fondo` del
  * servidor; la cuña, en punta (cada fila, una más que la de delante, hasta `columnas`: 1, 2, 3…; Víctor, 2026-12-20). Con su desvío, fijo por `semilla` y sitio. Con la
  * `forma` propia de la tropa (formasDeTropa.ts), sus columnas, su separación y su desorden, y, al tresbolillo, cada fila impar medio paso
  * corrida. */
-export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string, forma: FormaDeTropa | null = null): Sitio[] {
+export function sitios(formacion: string, n: number, columnas: number, frente: number, fondo: number, semilla: string, forma: FormaDeTropa | null = null, tier?: number): Sitio[] {
   if (forma) {
     // las suyas, o menos si un trazo la estrecha: si no, se pinta en corro donde el servidor tiene una fila larga
     columnas = Math.max(1, Math.min(columnas, Math.ceil(forma.columnas(n))));
     frente = columnas * forma.lateral;
     fondo = Math.ceil(n / columnas) * forma.filas;
   }
-  const c = Math.max(1, columnas), ancho = frente / c, d = forma ?? DESVIO[formacion] ?? DESVIO.linea!;
+  const c = Math.max(1, columnas), ancho = frente / c;
+  const d = formacion === 'reposo' && tier !== undefined ? { radio: REPOSO_POR_TIER[Math.max(1, Math.min(5, tier))]! } : (forma ?? DESVIO[formacion] ?? DESVIO.linea!);
   const anchos: number[] = [];
   for (let quedan = n, f = 0; quedan > 0; f++) {
     const a = Math.min(quedan, formacion === 'cuna' ? Math.min(c, 1 + f) : c);
@@ -107,10 +111,10 @@ export function hombresEn(b: BloqueVisto, en: { x: number; y: number; rumbo: num
 }
 
 /** Lo que hace falta de un bloque para saber sus sitios (y los desvíos de sus hombres). */
-type DeSitios = Pick<BloqueVisto, 'id' | 'tropaId' | 'formacion' | 'soldados' | 'columnas' | 'frente' | 'fondo'>;
+type DeSitios = Pick<BloqueVisto, 'id' | 'tropaId' | 'tier' | 'formacion' | 'soldados' | 'columnas' | 'frente' | 'fondo'>;
 
 /** Los sitios de `b`: los mismos en el servidor y en el cliente (misma función, misma semilla `b.id`). */
-export const sitiosDe = (b: DeSitios): Sitio[] => sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id, formaDe(b.tropaId, b.formacion));
+export const sitiosDe = (b: DeSitios): Sitio[] => sitios(b.formacion, b.soldados, b.columnas, b.frente, b.fondo, b.id, formaDe(b.tropaId, b.formacion), b.tier);
 
 const DESVIO_MIN = 0.25; // m: a menos de esto de su sitio, el hombre no se manda
 
