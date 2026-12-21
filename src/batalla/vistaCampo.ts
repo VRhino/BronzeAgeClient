@@ -12,12 +12,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { COLORES } from '../mundo3d/maquetas';
 import { alturaDelCampo, muestra, ZONA, zonaDelCampo, type Campo, type P } from './campo/generador';
 import type { Trazado } from './campo/pueblo';
-import { puebloEnVista } from '../ciudad3d/pueblo';
 import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
 import { Suelo } from '../ciudad3d/suelo';
 import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
-import { esDeArbol, LLANO } from './campo/aldea';
-import { arbol, atrezo, cuerpoDeAldea, montarEdificio, valla } from '../ciudad3d/modelos';
+import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
+import { arbol, montarAdornos, montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
 
 const COLOR_ZONA: Record<number, number> = {
@@ -402,7 +401,7 @@ function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
  * llano (`aplanar`); los campamentos, fuera de lo llano, cada uno a la altura del suelo más bajo de su huella. Las copas de los árboles de los
  * edificios se apartan como las del campo (`huecos`). `base`: el color del campo en el centro, el del suelo de la aldea. */
 function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number): THREE.Group {
-  const ciudad = puebloEnVista(a.escena, { instante: 0 })!, grupo = new THREE.Group(), k = a.metrosPorUl;
+  const ciudad = ciudadDeAldea(a, { instante: 0 }, true), grupo = new THREE.Group(), k = a.metrosPorUl;
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   const cos = Math.cos(a.giro), sin = Math.sin(a.giro);
   const en = (x: number, y: number): P => ({ x: a.centro.x + (x * cos - y * sin) * k, y: a.centro.y + (x * sin + y * cos) * k });
@@ -418,8 +417,6 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   const plano = new Suelo(4), calzada = new Calzada(4), radio = a.escena.radio;
   plano.actualizar(ciudad, base);
   difuminar(plano.malla.material as THREE.MeshLambertMaterial, plano.medio, radio + 2, radio + LLANO.desde / k);
-  // las casas de las parcelas no son edificios y las calles poco usadas saldrían de callejón (senda estrecha): todas, del ancho de calle
-  for (const x of ciudad.red) if (x.clase === 'callejon') x.clase = 'principal';
   calzada.actualizar(ciudad);
   // los caminos de fuera salen del llano de la aldea: la calzada, sobre el relieve
   const pos = calzada.malla.geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -431,23 +428,14 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   poner(llano, h0);
   // los edificios y los guardacantones; las copas de los árboles, aparte
   const p = new Piezas();
-  for (const e of ciudad.edificios) {
-    // la del centro, de trigo y abierta; los otros campos, con la cerca a trozos
-    if (e.id === a.centroId) { e.abierta = a.escena.unidadesPorCelda; e.cultivo = undefined; }
-    else if (e.tipo === 'granja') e.aTrozos = true;
-    montarEdificio(p, e);
-  }
+  for (const e of ciudad.edificios) montarEdificio(p, e);
   montarGuardacantones(p, ciudad);
   // los bosquecillos, cada árbol a la altura del campo bajo él
   for (const [u, v, t] of a.arboles) {
     const q = en(u, v), dy = (alturaDelCampo(c, q.x, q.y) - h0) / k;
     arbol({ forma: (f, color, x, z, l, s, h, y = 0) => p.forma(f, color, x, z, l, s, h, 0, y + dy) }, u, v, t, 1);
   }
-  for (const [x0, y0, x1, y1] of a.vallas) valla(p, x0, y0, x1, y1);
-  a.atrezo.forEach(([que, u, v, g], i) => atrezo(p, que, u, v, g, i * 7919));
-  // lo de las parcelas, con el estilo de las casas de la aldea (el del almacén)
-  const casaDeVerdad = ciudad.edificios.find((e) => e.tipo === 'almacen') ?? ciudad.edificios[0];
-  a.cuerpos.forEach(([que, u, v, l, s, g], i) => cuerpoDeAldea(p, que, u, v, l, s, g, casaDeVerdad?.estilo ?? 1, i * 104729, casaDeVerdad?.epoca));
+  montarAdornos(p, ciudad.adornos!, ciudad);
   const copa = (q: Pieza) => esDeArbol(q) && q.forma !== 'cilindro';
   poner(new MallasDePiezas(p.lista.filter((q) => !copa(q)), material).grupo);
   poner(new MallasDePiezas(p.lista.filter(copa), conHuecos(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 'true', 'copas-de-la-aldea')).grupo);

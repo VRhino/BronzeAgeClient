@@ -20,6 +20,7 @@ import { AsentamientoSchema, CampamentoMercenariosSchema } from '../../src/contr
 import { avanzadaEnVista } from '../../src/ciudad3d/avanzada';
 import { campamentoEnVista } from '../../src/ciudad3d/campamento';
 import { puebloEnVista } from '../../src/ciudad3d/pueblo';
+import { aldeaDeVisita } from '../../src/batalla/campo/aldea';
 import { ciudadEnVista, hash3, hashTexto, type CiudadEnVista, type EpocaDePlaza, type FuenteDeCiudad } from '../../src/ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from '../../src/ciudad3d/minimapa';
 import { VistaCiudad3D } from '../../src/ciudad3d/vista';
@@ -178,8 +179,10 @@ async function rehacerPueblo(nombre: string): Promise<void> {
     edificios: planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
     calles: j.trazado.calles, caminos: j.trazado.caminos, cultivo,
   };
-  fijarPlano(svgPlanoPueblo(e));
-  const c = puebloEnVista(e, { instante: 0, epoca: epocaElegida() });
+  // las aldeas de cultivo, con la planta de la batalla, como en la partida
+  const visita = aldeaDeVisita(e, Number(nombre.slice(-1)) || 1, { instante: 0, epoca: epocaElegida() });
+  fijarPlano(svgPlanoPueblo(visita?.escena ?? e));
+  const c = visita?.ciudad ?? puebloEnVista(e, { instante: 0, epoca: epocaElegida() });
   campActual = c;
   vista.fijar(c);
   vista.seleccionar(seleccion);

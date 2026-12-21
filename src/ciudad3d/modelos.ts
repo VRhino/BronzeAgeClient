@@ -24,7 +24,7 @@
 // Y su estado: en obra, un armazón de postes y vigas que crece con el avance; en mejora, su modelo con andamios; en cola (solo la propia),
 // estacas y cuerda; dañado, ruina de muros bajos, escombro y vigas quemadas.
 import { CIUDAD3D, COLOR } from './config';
-import { hash3, type EdificioEnVista } from './estado';
+import { hash3, type AdornosDeAldea, type CiudadEnVista, type EdificioEnVista } from './estado';
 import { mezclar, oscurecer, type Forma, type Piezas } from './piezas';
 
 /** El marco de una huella: `u` a lo largo de su lado largo y `v` a lo ancho, desde su centro. */
@@ -332,7 +332,7 @@ function tapia(m: Marco, u0: number, v0: number, u1: number, v1: number, color: 
 }
 
 /** Una valla de zarzo: postes y dos varas. */
-export function valla(m: Pick<Marco, 'poste' | 'viga'>, u0: number, v0: number, u1: number, v1: number, alto = 0.45): void {
+function valla(m: Pick<Marco, 'poste' | 'viga'>, u0: number, v0: number, u1: number, v1: number, alto = 0.45): void {
   const l = Math.hypot(u1 - u0, v1 - v0), n = Math.max(2, Math.round(l / 0.7) + 1);
   for (let i = 0; i < n; i++) m.poste(COLOR.madera, u0 + ((u1 - u0) * i) / (n - 1), v0 + ((v1 - v0) * i) / (n - 1), alto, 0.06);
   m.viga(COLOR.zarzo, u0, v0, u1, v1, alto * 0.45, 0.05, alto * 0.45);
@@ -388,16 +388,24 @@ function casita(m: Marco, estilo: number, u: number, v: number, l: number, s: nu
   else bloque(m, estilo, u, v, l, s, { frente: 1 });
 }
 
-/** Para la batalla de aldea: un carro, un montón de leña o un almiar sueltos en (u, v), girados `giro`. */
-export function atrezo(p: Piezas, que: string, u: number, v: number, giro: number, semilla: number): void {
+/** Lo suelto de la aldea de cultivo nueva (`AdornosDeAldea`); lo de las parcelas, con el estilo de sus casas (el del almacén). */
+export function montarAdornos(p: Piezas, a: AdornosDeAldea, c: CiudadEnVista): void {
+  for (const [x0, y0, x1, y1] of a.vallas) valla(p, x0, y0, x1, y1);
+  a.atrezo.forEach(([que, u, v, g], i) => atrezo(p, que, u, v, g, i * 7919));
+  const casa = c.edificios.find((e) => e.tipo === 'almacen') ?? c.edificios[0];
+  a.cuerpos.forEach(([que, u, v, l, s, g], i) => cuerpoDeAldea(p, que, u, v, l, s, g, casa?.estilo ?? 1, i * 104729, casa?.epoca));
+}
+
+/** Un carro, un montón de leña o un almiar sueltos en (u, v), girados `giro`. */
+function atrezo(p: Piezas, que: string, u: number, v: number, giro: number, semilla: number): void {
   const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca: 1 } as unknown as EdificioEnVista);
   if (que === 'carro') carroParado(m, 0, 0, giro, Math.floor(m.azar(5) * 4));
   else if (que === 'lena') lena(m, 0, 0, 1.2, 3, giro);
   else almiar(m, 0, 0, 0.45);
 }
 
-/** Para la batalla de aldea: lo de una parcela, centrado en (u, v), de `l` a lo largo de `giro` y `s` de fondo. */
-export function cuerpoDeAldea(p: Piezas, que: string, u: number, v: number, l: number, s: number, giro: number, estilo: number, semilla: number, epoca = 1): void {
+/** Lo de una parcela, centrado en (u, v), de `l` a lo largo de `giro` y `s` de fondo. */
+function cuerpoDeAldea(p: Piezas, que: string, u: number, v: number, l: number, s: number, giro: number, estilo: number, semilla: number, epoca = 1): void {
   const m = new Marco(p, { x: u, y: v, ancho: 0, alto: 0, semilla, epoca } as unknown as EdificioEnVista);
   if (que === 'lena') return lena(m, 0, 0, l, 3, giro); // los troncos se tumban con su propio giro, sobre el marco sin girar
   Object.assign(m, { g: giro, c: Math.cos(giro), s: Math.sin(giro) });

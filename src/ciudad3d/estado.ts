@@ -103,6 +103,16 @@ export interface CiudadEnVista {
   nucleo: number;
   /** Las calles y los caminos celda a celda: con qué vecinas se une cada una y cuánto se usa (`calles.ts`). */
   red: CeldaDeCalle[];
+  /** Lo suelto de la aldea de cultivo nueva (`batalla/campo/aldea.ts`, `ciudadDeAldea`), en ul. */
+  adornos?: AdornosDeAldea;
+}
+
+/** Lo que no es edificio en la aldea de cultivo nueva: cercas de madera [u0, v0, u1, v1], atrezo [qué (carro, lena, almiar), u, v, giro] y lo
+ * de las parcelas [qué (casa, choza, cobertizo, almiar, lena), u, v, largo, fondo, giro]. */
+export interface AdornosDeAldea {
+  vallas: [number, number, number, number][];
+  atrezo: [string, number, number, number][];
+  cuerpos: [string, number, number, number, number, number][];
 }
 
 /** Un número fijo entre 0 y 1 por texto. */

@@ -94,6 +94,7 @@ import { armeriaDeCampamento, cablearArmeria, htmlArmeria, htmlArmeriaDeCampamen
 import { cablearDetalleEdificio, cablearProduccionYRecetas, cablearVistaCiudad, confirmarCancelarObra, edificioElegidoEn, edificioSeleccionado, elegirEdificio, htmlCabeceraEdificio, htmlDetalleEdificio, htmlExtraccion, htmlRecetas, htmlTooltipEdificio, repintarFicha } from './ui/vistaCiudad';
 import { campamentoEnVista } from './ciudad3d/campamento';
 import { puebloEnVista } from './ciudad3d/pueblo';
+import { aldeaDeVisita } from './batalla/campo/aldea';
 import { avanzadaEnVista, svgPlanoAvanzada } from './ciudad3d/avanzada';
 import { dejarDeSeguir, puedeSeguir, quienSigo, seguirA } from './ui/seguir';
 import { almacenDelPie, avanzadaActual, cablearAvanzada, faccionAmiga, htmlParteAvanzada, iconoDeAvanzada, madreDe, nombreDeEtapa, partesDeAvanzada, type ParteAvanzada } from './ui/avanzadas';
@@ -673,7 +674,9 @@ function pintarCentroPueblo(p: ProyeccionJugador, pueblo: PuebloDeMapa): void {
   const planoEl = mini?.querySelector<HTMLElement>('.pueblo-plano');
   const aviso = app.querySelector<HTMLElement>('.pueblo-aviso-batalla');
   if (!mapa || !lienzo || !escenaEl || !mini || !planoEl) return;
-  const escena = p.escenasPueblo.find((e) => e.puebloId === pueblo.id);
+  const delMotor = p.escenasPueblo.find((e) => e.puebloId === pueblo.id), opciones = { instante: p.instante, epoca: delMotor?.estiloEpocaMadre };
+  // las aldeas de cultivo de nivel 1 a 3, con la planta de la batalla (la del motor no se usa)
+  const visita = delMotor && pueblo.nivelAldea ? aldeaDeVisita(delMotor, pueblo.nivelAldea, opciones) : null, escena = visita?.escena ?? delMotor;
   const plano = escena ? svgPlanoPueblo(escena) : '';
   const en3d = Boolean(escena && plano) && montarPueblo3D(mapa);
   mapa.classList.toggle('asent-mapa-3d', en3d);
@@ -687,7 +690,7 @@ function pintarCentroPueblo(p: ProyeccionJugador, pueblo: PuebloDeMapa): void {
   if (c3.plano !== plano) {
     c3.plano = plano;
     planoEl.innerHTML = plano;
-    c3.vista.fijar(puebloEnVista(escena, { instante: p.instante, epoca: escena.estiloEpocaMadre }));
+    c3.vista.fijar(visita?.ciudad ?? puebloEnVista(escena, opciones));
     const encuadre = encuadreDeSvg(planoEl.querySelector('svg'));
     if (encuadre) c3.minimapa.fijarEncuadre(encuadre);
   }

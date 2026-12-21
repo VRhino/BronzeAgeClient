@@ -11,7 +11,7 @@ import { CamaraDeCiudad } from './camara';
 import { CIUDAD3D, COLOR } from './config';
 import { instalarEntrada, type EntradaDeCiudad } from './entrada';
 import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista } from './estado';
-import { montarEdificio } from './modelos';
+import { montarAdornos, montarEdificio } from './modelos';
 import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
@@ -181,6 +181,7 @@ export class VistaCiudad3D {
       this.claves.edificios = ce;
       const p = new Piezas();
       for (const e of c.edificios) montarEdificio(p, e);
+      if (c.adornos) montarAdornos(p, c.adornos, c);
       this.edificios = this.cambiar(this.edificios, p);
     }
     const cm = `${c.sigilo ? JSON.stringify(c.sigilo) : '-'}#` + c.recintos.map((r) => `${r.id}:${r.cerrado}:${r.mejorandoA}:${r.epoca ?? 1}:${r.celdas.map((k) => `${k.x},${k.y},${k.clase[0]}${k.enPie ? k.nivel : 0}`).join(';')}`).join('|');

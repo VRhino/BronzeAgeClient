@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.83] — 2026-12-21 · La aldea que visitas es la de la batalla
+
+Novedades:
+- Al visitar una aldea de cultivo de nivel 1 a 3, ves la misma aldea en la que se pelea: sus calles anchas, las casas con sus patios, chozas, almiares y leña, los campos grandes con la cerca a trozos y, a los lados, sus almacenes, granero, corral y leñera.
+- Todas las aldeas de cultivo del mismo nivel tienen por ahora la misma forma.
+
+Cliente: `aldeaDeVisita` (`src/batalla/campo/aldea.ts`) saca la planta de la batalla sin girar y sin campamentos, banderas, bosquecillos ni barricadas, en lugar de la del motor (`main.ts`, y el banco ciudad3d). `ciudadDeAldea` arma la ciudad de las dos vistas, y `montarAdornos` (`modelos.ts`) pinta en las dos lo que no es edificio (`CiudadEnVista.adornos`). Pendiente para el motor en `docs/Aldea_En_Batalla.md`.
+
 ## [0.271.82] — 2026-12-21 · Aldeas para pelear en sus calles
 
 Novedades:

@@ -7,9 +7,10 @@
 // (`aplanar`), para pintar su suelo y sus calles como en la vista de la aldea.
 // Coordenadas: la planta en unidades locales (ul), x a la derecha e y hacia abajo; en la batalla, `x` a lo largo del eje de las placas (hacia el
 // atacante) e `y` de través, a `METROS_POR_UL` m por ul.
-import { TipoEstructuraOcupable, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
+import { create } from '@bufbuild/protobuf';
+import { PuebloEnBatallaSchema, TipoEstructuraOcupable, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import { CIUDAD3D, COLOR } from '../../ciudad3d/config';
-import type { CeldaDeMuro, RecintoEnVista } from '../../ciudad3d/estado';
+import type { CeldaDeMuro, CiudadEnVista, OpcionesCiudad, RecintoEnVista } from '../../ciudad3d/estado';
 import { Piezas, type Pieza } from '../../ciudad3d/piezas';
 import { montarEdificio, trozosDeCerca } from '../../ciudad3d/modelos';
 import { hash3, hashTexto } from '../../ciudad3d/estado';
@@ -294,6 +295,40 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
 
 /** Lo de un árbol (`modelos.ts`, `arbol`): su tronco y su copa. El tronco es el cilindro sin tumbar. */
 export const esDeArbol = (p: Pieza) => p.forma === 'copa' || (p.forma === 'cono' && p.color === COLOR.cipres) || (p.forma === 'cilindro' && p.color === COLOR.tronco && !p.inclina);
+
+/** La ciudad de la vista 3D de una aldea con su planta nueva, la misma en la batalla y en la visita: los campos con la cerca a trozos (con
+ * `abierta`, el del centro, de trigo y abierto: la batalla), todas las calles del ancho de calle (las casas de las parcelas no son edificios
+ * y las poco usadas saldrían de callejón) y lo suelto en `adornos`. */
+export function ciudadDeAldea(a: PlantaEnBatalla, o: OpcionesCiudad, abierta = false): CiudadEnVista {
+  const c = puebloEnVista(a.escena, o)!;
+  for (const e of c.edificios) {
+    if (e.id !== a.centroId) e.aTrozos = e.tipo === 'granja' || undefined;
+    else if (abierta) { e.abierta = a.escena.unidadesPorCelda; e.cultivo = undefined; }
+  }
+  for (const x of c.red) if (x.clase === 'callejon') x.clase = 'principal';
+  c.adornos = { vallas: a.vallas, atrezo: a.atrezo, cuerpos: a.cuerpos };
+  return c;
+}
+
+/** Las plantas de visita ya hechas, por cultivo y nivel: todas las aldeas de cultivo de un nivel salen iguales. */
+const visitas = new Map<string, PlantaEnBatalla | null>();
+
+/** La aldea de cultivo de nivel 1 a 3 en la vista 3D de su visita: la misma que en la batalla (Víctor, 2026-12-21), sin girar y sin lo de la
+ * batalla (campamentos, banderas, bosquecillos, carros y leña de las bocas), en lugar de la planta del motor; el estilo, el de la escena. Null
+ * si no es una de ellas. */
+export function aldeaDeVisita(e: EscenaPueblo, nivel: number, o: OpcionesCiudad): { escena: EscenaPueblo; ciudad: CiudadEnVista } | null {
+  const cultivo = e.cultivo || 'trigo', clave = `${cultivo}:${nivel}`;
+  if (e.tipo !== 'aldeaAgricola') return null;
+  if (!visitas.has(clave)) {
+    const pueblo = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel, cultivo, recurso: cultivo });
+    // unas placas cualesquiera: la planta, en ul, no depende de ellas más que en el lado de los complejos
+    visitas.set(clave, trazadoDeAldea(pueblo, { atacante: { x: 200, y: 0 }, defensor: { x: -200, y: 0 }, eje: { x: 1, y: 0 } } as Spawns)?.planta ?? null);
+  }
+  const a = visitas.get(clave);
+  if (!a) return null;
+  const escena: EscenaPueblo = { ...a.escena, puebloId: e.puebloId, nivelMadre: e.nivelMadre, estiloEpocaMadre: e.estiloEpocaMadre };
+  return { escena, ciudad: ciudadDeAldea({ ...a, escena, atrezo: a.atrezo.filter(([q]) => q === 'almiar') }, o) };
+}
 
 /** El trazado de la batalla con la planta del juego, o null si el pueblo aún no tiene la suya. */
 export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado | null {

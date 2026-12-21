@@ -1,7 +1,13 @@
 # La aldea de cultivo en batalla
 
-El mapa de una batalla en una aldea de cultivo (trigo, cebada, vid, olivo o sésamo), de nivel 1 a 3: `src/batalla/campo/aldea.ts`
-(`trazadoDeAldea`). Solo en batalla: la vista del pueblo en la partida sigue con la planta que manda el motor.
+El mapa de una aldea de cultivo (trigo, cebada, vid, olivo o sésamo), de nivel 1 a 3: `src/batalla/campo/aldea.ts` (`trazadoDeAldea`).
+La batalla y la vista del pueblo al visitarlo en la partida usan el mismo (Víctor, 2026-12-21: «la vista 3D de batalla y la de visita sean
+las mismas, las nuevas»): `ciudadDeAldea` arma la ciudad de las dos, y la visita (`aldeaDeVisita`) la saca sin girar y sin lo de la
+batalla (campamentos, banderas, bosquecillos, carro y leña de las bocas). Los caminos de los campamentos sí quedan, como caminos de la aldea.
+
+- Todas las aldeas de cultivo del mismo nivel salen iguales, también en la visita: el estilo y la época siguen viniendo del motor, la planta no.
+- **Pendiente para el motor**: la planta que manda para las aldeas de cultivo (`EscenaPueblo`, `urbanismo::planta_de_pueblo`) ya no se usa
+  en el cliente. Sigue en el contrato; cuando el motor se pueda tocar, que mande esta (o su semilla) para que cada aldea sea distinta.
 
 ## Lo decidido (Víctor, 2026-12-21)
 
