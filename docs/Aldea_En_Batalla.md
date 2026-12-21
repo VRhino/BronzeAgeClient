@@ -5,6 +5,10 @@ La batalla y la vista del pueblo al visitarlo en la partida usan el mismo (Víct
 las mismas, las nuevas»): `ciudadDeAldea` arma la ciudad de las dos, y la visita (`aldeaDeVisita`) la saca sin girar y sin lo de la
 batalla (campamentos, banderas, bosquecillos, carro y leña de las bocas). Los caminos de los campamentos sí quedan, como caminos de la aldea.
 
+- **La ganadera** (Víctor aprobó el plano v1 el 2026-12-21): las mismas reglas y lo de fuera igual (campamentos en diagonal, suministros
+  neutrales, complejos, giro de 40° en batalla), con su propio mapa (`MAPAS_GANADERA`): las calles salen en molinete de las esquinas del
+  anillo de la X; en vez de campos de cultivo, corrales redondos (2, 3 y 4) y pastos con su rebaño; 6, 9 y 13 casas. Parcelas en
+  `ganadera-N-parcelas.json` (`plano.py <nivel> <carpeta> ganado`).
 - Todas las aldeas de cultivo del mismo nivel salen iguales, también en la visita: el estilo y la época siguen viniendo del motor, la planta no.
 - **Pendiente para el motor**: la planta que manda para las aldeas de cultivo (`EscenaPueblo`, `urbanismo::planta_de_pueblo`) ya no se usa
   en el cliente. Sigue en el contrato; cuando el motor se pueda tocar, que mande esta (o su semilla) para que cada aldea sea distinta.

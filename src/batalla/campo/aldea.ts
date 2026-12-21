@@ -21,6 +21,12 @@ import aldeaTrigo2 from '../../ciudad3d/plantasDePueblo/aldea-2.json';
 import aldeaTrigo3 from '../../ciudad3d/plantasDePueblo/aldea-3.json';
 import aldea2Parcelas from './aldea-2-parcelas.json';
 import aldea3Parcelas from './aldea-3-parcelas.json';
+import ganadera1 from '../../ciudad3d/plantasDePueblo/ganadera-1.json';
+import ganadera2 from '../../ciudad3d/plantasDePueblo/ganadera-2.json';
+import ganadera3 from '../../ciudad3d/plantasDePueblo/ganadera-3.json';
+import ganadera1Parcelas from './ganadera-1-parcelas.json';
+import ganadera2Parcelas from './ganadera-2-parcelas.json';
+import ganadera3Parcelas from './ganadera-3-parcelas.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
 import { alturaDelCampo, type Campo, type P, type Spawns } from './generador';
 
@@ -72,6 +78,61 @@ const MAPAS: Record<number, string[]> = {
     '..55....H.-H....',
     '..55...33.......',
     '.......33.......',
+    '................',
+  ],
+};
+// Las de la aldea ganadera de nivel 1 a 3 (Víctor, 2026-12-21, el plano v1): las calles salen de las esquinas del anillo de la X en molinete;
+// en vez de campos de cultivo, corrales (C) y pastos (1-3)
+const MAPAS_GANADERA: Record<number, string[]> = {
+  1: [
+    '................',
+    '.........~......',
+    '...11....=CCCC..',
+    '...11...H=CCCC..',
+    '.....H..H=CCCC..',
+    '......====......',
+    '......=XX=A.....',
+    '.....H=XX=A.....',
+    '......====......',
+    '..CCCC=H........',
+    '..CCCC=H...22...',
+    '..CCCC=....22...',
+    '......~.........',
+    '................',
+    '................',
+  ],
+  2: [
+    '................',
+    '.........~......',
+    '...11....=CCCC..',
+    '...11...H=CCCC..',
+    '....HH..H=CCCC..',
+    '...=======..CCCC',
+    '......=XX=A.CCCC',
+    '.....H=XX=A.CCCC',
+    '......=======...',
+    '..CCCC=H..HH.22.',
+    '..CCCC=H.....22.',
+    '..CCCC=.........',
+    '......~.........',
+    '................',
+    '................',
+  ],
+  3: [
+    '......11........',
+    '..CCCC11.~.CCCC.',
+    '..CCCC...=.CCCC.',
+    '..CCCC..H=.CCCC.',
+    '....HH..H=H.....',
+    '...=======..CCCC',
+    '33.HH.=XX=A.CCCC',
+    '33...H=XX=A.CCCC',
+    '......=======...',
+    '..CCCC=H..HH.22.',
+    '..CCCC=H.....22.',
+    '..CCCC=H........',
+    '......~.........',
+    '................',
     '................',
   ],
 };
@@ -128,12 +189,13 @@ export interface PlantaEnBatalla {
 // shortcut: plantas de plantilla copiadas del motor (las del banco ciudad3d): todas las aldeas de cultivo de un nivel salen iguales en batalla; la de cada pueblo (con su semilla) pide que el motor la mande en el ticket
 function plantaDe(p: PuebloEnBatalla): PlantaJson | null {
   if (p.tipo !== TipoEstructuraOcupable.ESTRUCTURA_ALDEA || !CULTIVOS.includes(cultivoDe(p))) return null;
-  const j: PlantaJson | undefined = [aldeaTrigo1, aldeaTrigo2, aldeaTrigo3][p.nivel - 1];
+  const ganado = cultivoDe(p) === 'ganado', mapas = ganado ? MAPAS_GANADERA : MAPAS;
+  const j: PlantaJson | undefined = (ganado ? [ganadera1, ganadera2, ganadera3] : [aldeaTrigo1, aldeaTrigo2, aldeaTrigo3])[p.nivel - 1];
   if (!j) return null;
-  const parcelas = [, , aldea2Parcelas, aldea3Parcelas][p.nivel];
-  return agrandarCampos(MAPAS[p.nivel] && parcelas ? plantaDeMapa(j, MAPAS[p.nivel]!, parcelas) : j);
+  const parcelas = (ganado ? [, ganadera1Parcelas, ganadera2Parcelas, ganadera3Parcelas] : [, , aldea2Parcelas, aldea3Parcelas])[p.nivel];
+  return agrandarCampos(mapas[p.nivel] && parcelas ? plantaDeMapa(j, mapas[p.nivel]!, parcelas) : j);
 }
-const CULTIVOS = ['trigo', 'cebada', 'vid', 'oliva', 'sesamo'];
+const CULTIVOS = ['trigo', 'cebada', 'vid', 'oliva', 'sesamo', 'ganado'];
 const cultivoDe = (p: PuebloEnBatalla) => p.cultivo || p.recurso || 'trigo';
 
 /** Los campos de cultivo, más grandes que en la vista del pueblo (Víctor, 2026-12-21: «más terreno de cultivo»). */
@@ -310,10 +372,10 @@ export function ciudadDeAldea(a: PlantaEnBatalla, o: OpcionesCiudad, abierta = f
   return c;
 }
 
-/** Las plantas de visita ya hechas, por cultivo y nivel: todas las aldeas de cultivo de un nivel salen iguales. */
+/** Las plantas de visita ya hechas, por cultivo y nivel: todas las aldeas de un cultivo y un nivel salen iguales. */
 const visitas = new Map<string, PlantaEnBatalla | null>();
 
-/** La aldea de cultivo de nivel 1 a 3 en la vista 3D de su visita: la misma que en la batalla (Víctor, 2026-12-21), sin girar y sin lo de la
+/** La aldea de cultivo o ganadera de nivel 1 a 3 en la vista 3D de su visita: la misma que en la batalla (Víctor, 2026-12-21), sin girar y sin lo de la
  * batalla (campamentos, banderas, bosquecillos, carros y leña de las bocas), en lugar de la planta del motor; el estilo, el de la escena. Null
  * si no es una de ellas. */
 export function aldeaDeVisita(e: EscenaPueblo, nivel: number, o: OpcionesCiudad): { escena: EscenaPueblo; ciudad: CiudadEnVista } | null {

@@ -179,7 +179,7 @@ async function rehacerPueblo(nombre: string): Promise<void> {
     edificios: planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
     calles: j.trazado.calles, caminos: j.trazado.caminos, cultivo,
   };
-  // las aldeas de cultivo, con la planta de la batalla, como en la partida
+  // las aldeas de cultivo y la ganadera, con la planta de la batalla, como en la partida
   const visita = aldeaDeVisita(e, Number(nombre.slice(-1)) || 1, { instante: 0, epoca: epocaElegida() });
   fijarPlano(svgPlanoPueblo(visita?.escena ?? e));
   const c = visita?.ciudad ?? puebloEnVista(e, { instante: 0, epoca: epocaElegida() });

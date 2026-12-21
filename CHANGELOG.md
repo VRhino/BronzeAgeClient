@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.84] — 2026-12-21 · Aldeas ganaderas para pelear en sus calles
+
+Novedades:
+- Las aldeas ganaderas de nivel 1 a 3 tienen mapa nuevo, en la batalla y al visitarlas: calles anchas que salen en molinete del centro, corrales redondos con su choza y su ganado, y pastos con rebaños de ovejas en lugar de campos de trigo.
+- Fuera, como en las de cultivo: los campamentos en diagonal, los almacenes, granero, corral y leñera a los lados con sus suministros sin dueño.
+
+Cliente: `MAPAS_GANADERA` y `ganadera-N-parcelas.json` en `src/batalla/campo/aldea.ts` (la ganadera ya pasa por `plantaDe`); el pasto en `modelos.ts`; `plano.py` acepta `ganado`.
+
 ## [0.271.83] — 2026-12-21 · La aldea que visitas es la de la batalla
 
 Novedades:

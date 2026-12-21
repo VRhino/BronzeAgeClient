@@ -1,15 +1,17 @@
-# Los planos de la aldea de cultivo de batalla (nivel 2 o 3), en imagen: lectura táctica, solo modelos y parcelas; y sus parcelas, en
-# src/batalla/campo/aldea-N-parcelas.json. Uso: python pruebas/planos-aldea/plano.py <nivel> <carpeta de las imágenes>
+# Los planos de la aldea de batalla, en imagen: lectura táctica, solo modelos y parcelas; y sus parcelas, en src/batalla/campo/aldea-N-parcelas.json
+# (o ganadera-N-). Uso: python pruebas/planos-aldea/plano.py <nivel> <carpeta de las imágenes> [ganado]
 import json, re, math, random, hashlib, heapq, sys, subprocess, tempfile, os
 from PIL import Image, ImageDraw, ImageFont
 NIVEL = sys.argv[1] if len(sys.argv) > 1 else '3'
 RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+GANADO = len(sys.argv) > 3 and sys.argv[3] == 'ganado'
+PRE = 'ganadera' if GANADO else 'aldea'
 LIMPIO = NIVEL == '2'  # el nivel 2, sin barricadas en las bocas
-_tmp = os.path.join(tempfile.gettempdir(), f'aldea-{NIVEL}.json')
-subprocess.run(f'npx tsx pruebas/planos-aldea/exportar.ts {NIVEL} "{_tmp}"', shell=True, check=True, cwd=RAIZ)
+_tmp = os.path.join(tempfile.gettempdir(), f'{PRE}-{NIVEL}.json')
+subprocess.run(f'npx tsx pruebas/planos-aldea/exportar.ts {NIVEL} "{_tmp}" {'ganado' if GANADO else 'trigo'}', shell=True, check=True, cwd=RAIZ)
 D = json.load(open(_tmp))
 s = open(os.path.join(RAIZ, 'src', 'batalla', 'campo', 'aldea.ts'), encoding='utf8').read()
-m = s[s.index('const MAPAS'):s.index('function plantaDeMapa')]
+m = s[s.index('const MAPAS_GANADERA' if GANADO else 'const MAPAS'):s.index('function plantaDeMapa')]
 b = m[m.index(f"  {NIVEL}: ["):]
 F = [list(r) for r in re.findall(r"'([^']+)'", b[:b.index('],')])]
 
@@ -166,6 +168,13 @@ def escena(L, parcelas=False):
                 for k in range(1, 12): L.linepx([(x0 + .3, y0 + k * hh / 12), (x0 + w - .3, y0 + k * hh / 12)], (84, 136, 60), 1)
                 choza(L, x0 + w - 1.0, y0 + 1.0, .8)  # la choza de la granja del centro, en su esquina
             else:
+                if GANADO:  # el pasto, con su rebaño
+                    L.poly([(x0 + .15, y0 + .15), (x0 + w - .15, y0 + .15), (x0 + w - .15, y0 + hh - .15), (x0 + .15, y0 + hh - .15)], (126, 158, 84))
+                    rnd = random.Random(int(x * 100 + y))
+                    for _ in range(int(w * hh / 6)):
+                        ox, oy = x0 + 1 + rnd.random() * (w - 2), y0 + 1 + rnd.random() * (hh - 2)
+                        for _ in range(5): L.circ(ox + rnd.uniform(-.8, .8), oy + rnd.uniform(-.8, .8), .22, (236, 232, 220), C['borde'])
+                    continue
                 L.poly([(x0 + .15, y0 + .15), (x0 + w - .15, y0 + .15), (x0 + w - .15, y0 + hh - .15), (x0 + .15, y0 + hh - .15)], C['trigo'])
                 vert_ = w < hh
                 for k in range(1, int((w if vert_ else hh) * 2)):
@@ -343,10 +352,10 @@ def tactica(L):
         L.d.text((x0 + 10 * L.SS, y0 + (8 + k * 21) * L.SS), t, fill=col, font=fl)
 
 out = os.path.join(sys.argv[2] if len(sys.argv) > 2 else '.', '')
-L = Lienzo(19); escena(L, True); iconos(L); L.guardar(out + f'p{NIVEL}-parcelas-cerca.png')
-L = Lienzo(19); escena(L); iconos(L); L.guardar(out + f'p{NIVEL}-modelos-cerca.png')
-L = Lienzo(8.4); escena(L); iconos(L); L.guardar(out + f'p{NIVEL}-modelos.png')
-L = Lienzo(8.4); tactica(L); L.guardar(out + f'p{NIVEL}-tactica.png')
+L = Lienzo(19); escena(L, True); iconos(L); L.guardar(out + f'{PRE[0]}{NIVEL}-parcelas-cerca.png')
+L = Lienzo(19); escena(L); iconos(L); L.guardar(out + f'{PRE[0]}{NIVEL}-modelos-cerca.png')
+L = Lienzo(8.4); escena(L); iconos(L); L.guardar(out + f'{PRE[0]}{NIVEL}-modelos.png')
+L = Lienzo(8.4); tactica(L); L.guardar(out + f'{PRE[0]}{NIVEL}-tactica.png')
 print('ok')
 
 # ── para la escena: los cuerpos de cada parcela y las cercas de huerto, en ul del plano
@@ -366,5 +375,5 @@ for i, (tipo, (dc, df)) in plan.items():
         else: cuerpos += [['lena', x, y, 1.2, .6, h('ga', gc, gf) * 3]]
 r3 = lambda v: round(v, 3)
 json.dump({'cuerpos': [[k, *map(r3, rest)] for k, *rest in cuerpos], 'cercas': [list(map(r3, q)) for q in cercas_huerto], **({'sinBarricadas': True} if LIMPIO else {})},
-          open(os.path.join(RAIZ, 'src', 'batalla', 'campo', f'aldea-{NIVEL}-parcelas.json'), 'w'))
+          open(os.path.join(RAIZ, 'src', 'batalla', 'campo', f'{PRE}-{NIVEL}-parcelas.json'), 'w'))
 print(len(cuerpos), len(cercas_huerto))

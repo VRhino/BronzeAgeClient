@@ -1502,6 +1502,18 @@ function olivar(m: Marco, estilo: number): void {
  * El cebadal: la tierra labrada en surcos con la cebada en pie, densa y baja, de verde que amarillea a espiga; al fondo de +v, junto al hueco
  * de la cerca, la parte segada con las gavillas atadas y una hacina; la cerca, la choza del campo (la casa en los altos) y la hoz en su poste.
  */
+/** El pasto de la aldea ganadera nueva (`batalla/campo/aldea.ts`): hierba, su cerca y un rebaño de ovejas paciendo, en grupos. */
+function pasto(m: Marco, estilo: number): void {
+  const L = m.L - 0.3, S = m.S - 0.3;
+  m.losa(COLOR.cultivo, 0, 0, L - 0.2, S - 0.2, 0.03);
+  cercaDeCampo(m, L, S, estilo);
+  const grupos = Math.max(2, Math.round((L * S) / 40));
+  for (let g = 0; g < grupos; g++) {
+    const gu = (m.azar(300 + g) - 0.5) * (L - 3), gv = (m.azar(320 + g) - 0.5) * (S - 3);
+    for (let i = 0; i < 6; i++) oveja(m, gu + (m.azar(340 + g * 10 + i) - 0.5) * 2, gv + (m.azar(360 + g * 10 + i) - 0.5) * 2, m.azar(380 + g * 10 + i) * Math.PI * 2, 1.7);
+  }
+}
+
 function cebadal(m: Marco, estilo: number): void {
   const L = m.L - 0.3, S = m.S - 0.3;
   m.losa(COLOR.tierra, 0, 0, L - 0.2, S - 0.2, 0.03);
@@ -2311,6 +2323,7 @@ function terminado(m: Marco, tipo: string, estilo: number): void {
         case 'oliva': return olivar(m, estilo);
         case 'cebada': return cebadal(m, estilo);
         case 'sesamo': return sesamal(m, estilo);
+        case 'ganado': return pasto(m, estilo);
         default: return granja(m, estilo);
       }
     case 'lenera': return lenera(m, estilo);

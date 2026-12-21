@@ -63,9 +63,13 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     expect(buscarCamino(r, traz.suministros.defensor, traz.banderas.atacante, 400)).not.toBeNull();
   }, 30_000);
 
-  test('las de cultivo de nivel 1 a 3, con la planta de la de trigo y sus campos de su cultivo (el del centro, de trigo); las demás, todavía sin su planta', () => {
+  test('las de cultivo de nivel 1 a 3, con la planta de la de trigo y sus campos de su cultivo (el del centro, de trigo), y las ganaderas con la suya; las demás, todavía sin su planta', () => {
     expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, nivel: 4 }), spawnsCon(EJES[0]!) as never)).toBeNull();
-    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'ganado', recurso: 'ganado' }), spawnsCon(EJES[0]!) as never)).toBeNull();
+    // la ganadera, con la suya: sus corrales (2, 3 y 4) y, en vez de campos, pastos
+    for (const nivel of [1, 2, 3]) {
+      const g = trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, nivel, cultivo: 'ganado', recurso: 'ganado' }), spawnsCon(EJES[0]!) as never)!;
+      expect(g.planta!.escena.edificios.filter((e) => e.tipo === 'corral' && !e.edificioId.startsWith('complejo'))).toHaveLength(nivel + 1);
+    }
     const vid = trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'vid', recurso: 'vid' }), spawnsCon(EJES[0]!) as never)!;
     expect(vid.planta!.escena.cultivo).toBe('vid');
     expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, recurso: 'cobre' }), spawnsCon(EJES[0]!) as never)).toBeNull();

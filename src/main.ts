@@ -675,7 +675,7 @@ function pintarCentroPueblo(p: ProyeccionJugador, pueblo: PuebloDeMapa): void {
   const aviso = app.querySelector<HTMLElement>('.pueblo-aviso-batalla');
   if (!mapa || !lienzo || !escenaEl || !mini || !planoEl) return;
   const delMotor = p.escenasPueblo.find((e) => e.puebloId === pueblo.id), opciones = { instante: p.instante, epoca: delMotor?.estiloEpocaMadre };
-  // las aldeas de cultivo de nivel 1 a 3, con la planta de la batalla (la del motor no se usa)
+  // las aldeas de cultivo y las ganaderas de nivel 1 a 3, con la planta de la batalla (la del motor no se usa)
   const visita = delMotor && pueblo.nivelAldea ? aldeaDeVisita(delMotor, pueblo.nivelAldea, opciones) : null, escena = visita?.escena ?? delMotor;
   const plano = escena ? svgPlanoPueblo(escena) : '';
   const en3d = Boolean(escena && plano) && montarPueblo3D(mapa);
