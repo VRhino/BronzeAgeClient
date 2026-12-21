@@ -10,7 +10,9 @@
 import { TipoEstructuraOcupable, type PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import { CIUDAD3D, COLOR } from '../../ciudad3d/config';
 import type { CeldaDeMuro, RecintoEnVista } from '../../ciudad3d/estado';
-import type { Pieza } from '../../ciudad3d/piezas';
+import { Piezas, type Pieza } from '../../ciudad3d/piezas';
+import { montarEdificio } from '../../ciudad3d/modelos';
+import { puebloEnVista } from '../../ciudad3d/pueblo';
 import type { EscenaPueblo } from '../../tiposDominio';
 import aldeaTrigo1 from '../../ciudad3d/plantasDePueblo/aldea-1.json';
 import aldeaTrigo2 from '../../ciudad3d/plantasDePueblo/aldea-2.json';
@@ -207,10 +209,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
   const casas: Caja[] = [], cerca: Tramo[] = [], centroId = j.planta[0]!.id;
   for (const p of j.planta) {
     const x = p.posicion.x / 1000, y = p.posicion.y / 1000;
-    if (p.tipo === 'vivienda' || p.tipo === 'almacen') {
-      // la casa de la maqueta, sin la holgura de su huella
-      casas.push({ ...en(x, y), ancho: (p.ancho - 0.4) * k, fondo: (p.alto - 0.4) * k, giro });
-    } else if (p.tipo === 'granja') {
+    if (p.tipo === 'granja') {
       // la cerca de la maqueta (`modelos.ts`, `granja`): el campo menos 0,3 ul; en la del centro, solo las esquinas
       const a = x - (p.ancho - 0.3) / 2, b = x + (p.ancho - 0.3) / 2, c = y - (p.alto - 0.3) / 2, d = y + (p.alto - 0.3) / 2, h = T / 2;
       if (p.id === centroId) {
@@ -230,6 +229,21 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     edificios: j.planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
     calles: j.trazado.calles, caminos: j.trazado.caminos, cultivo: 'trigo',
   };
+  // casas y almacén: lo que se levanta de su maqueta (`modelos.ts`), no su solar entero (Víctor, 2026-12-21: el suelo de alrededor chocaba). Las
+  // piezas de suelo de 0,6 ul de alto o más y de 1 ul² de planta o más (ni leña, ni almiar, ni vallas, ni tejados): las cajas, como cajas; las
+  // redondas (la choza), un polígono de 16 tramos
+  for (const e of puebloEnVista(escena, { instante: 0 })!.edificios) {
+    if (e.tipo !== 'vivienda' && e.tipo !== 'almacen') continue;
+    const m = new Piezas();
+    montarEdificio(m, e);
+    for (const q of m.lista) {
+      if (q.y > 0.05 || q.alto < 0.6 || q.ancho * q.fondo < 1) continue;
+      if (q.forma === 'cilindro') {
+        const r = q.ancho / 2, punta = (i: number): [number, number] => [q.x + r * Math.cos((i * Math.PI) / 8), q.z + r * Math.sin((i * Math.PI) / 8)];
+        for (let i = 0; i < 16; i++) cerca.push(tramo(punta(i), punta(i + 1)));
+      } else casas.push({ ...en(q.x, q.z), ancho: q.ancho * k, fondo: q.fondo * k, giro: giro + q.giro });
+    }
+  }
   // los campamentos: un recinto de 5 × 5 celdas de empalizada delante de cada placa, por fuera, con la puerta (una celda) hacia la aldea
   const recintos: RecintoEnVista[] = [];
   const campamento = (l: Lado): Campamento => {

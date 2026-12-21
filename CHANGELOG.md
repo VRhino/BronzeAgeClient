@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.79] — 2026-12-21 · Se choca con lo que se ve
+
+Novedades:
+- En las batallas de aldea, las tropas solo chocan con las casas y el almacén que se ven, con su forma: la choza redonda, la casa larga o la casa con patio. El suelo de alrededor ya no para a nadie.
+- Al empezar, tus escuadras solo se pueden colocar fuera de tu campamento: la zona de despliegue acaba antes de su empalizada.
+
+Cliente y servidor de batallas: `trazadoDeAldea` (`src/batalla/campo/aldea.ts`) saca las casas de las piezas de su maqueta (`montarEdificio`) que se levantan del suelo, de 0,6 ul de alto o más y de 1 ul² de planta o más: las cajas, como cajas; las redondas, un polígono de 16 tramos. Antes era el solar entero menos 0,4 ul. La zona de despliegue de un pueblo (`despliegues` de `Batalla`, en `batalla.ts`; la usa `zonaDeDespliegue`) acaba por detrás donde empieza el campamento.
+
 ## [0.271.78] — 2026-12-21 · Un campamento más limpio
 
 Novedades:

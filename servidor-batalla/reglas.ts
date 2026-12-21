@@ -248,6 +248,8 @@ export interface Batalla {
   llegadas?: Record<Lado, P>;
   /** Y el rectángulo en el que salieron los carros de cada bando. */
   arranques?: Partial<Record<Lado, Rect>>;
+  /** En un pueblo, la zona de despliegue de cada bando, recortada para que acabe antes de su campamento (`zonaDeDespliegue`). */
+  despliegues?: Record<Lado, Rect>;
   /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
   saqueo?: boolean;
   /** Los segundos que faltan para que la IA vuelva a decidir (`ia.ts`). */
@@ -886,9 +888,10 @@ export function meterEnZona(sitios: Map<string, P>, r: Rect): void {
   for (const p of sitios.values()) [p.x, p.y] = [p.x + r.eje.x * f + l.x * a, p.y + r.eje.y * f + l.y * a];
 }
 
-/** La zona de despliegue de un bando (§3.1): 200 m de lado a lado y 100 de fondo, centrada en su placa y de cara al enemigo. */
+/** La zona de despliegue de un bando (§3.1): 200 m de lado a lado y 100 de fondo, centrada en su placa y de cara al enemigo; en un pueblo, la
+ * recortada por detrás hasta su campamento. */
 export function zonaDeDespliegue(batalla: Batalla, lado: Lado, placa: P): Rect {
-  return { x: placa.x, y: placa.y, eje: batalla.huida[lado], ...REGLAS.despliegue };
+  return batalla.despliegues?.[lado] ?? { x: placa.x, y: placa.y, eje: batalla.huida[lado], ...REGLAS.despliegue };
 }
 
 /** El despliegue a mano (§3.1): antes de empezar, cada humano pone sus bloques donde quiera dentro de la zona de despliegue de su bando. */
