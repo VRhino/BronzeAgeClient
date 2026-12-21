@@ -393,7 +393,36 @@ export function montarAdornos(p: Piezas, a: AdornosDeAldea, c: CiudadEnVista): v
   for (const [x0, y0, x1, y1] of a.vallas) valla(p, x0, y0, x1, y1);
   a.atrezo.forEach(([que, u, v, g], i) => atrezo(p, que, u, v, g, i * 7919));
   const casa = c.edificios.find((e) => e.tipo === 'almacen') ?? c.edificios[0];
-  a.cuerpos.forEach(([que, u, v, l, s, g], i) => cuerpoDeAldea(p, que, u, v, l, s, g, casa?.estilo ?? 1, i * 104729, casa?.epoca));
+  a.cuerpos.forEach(([que, u, v, l, s, g], i) => {
+    const n = p.lista.length;
+    if (que === 'bocamina' || que === 'montones' || que === 'horno' || que === 'carro') deMina(p, que, u, v, g, a.mina ?? 'minaCobre', i * 104729);
+    else cuerpoDeAldea(p, que, u, v, l, s, g, casa?.estilo ?? 1, i * 104729, casa?.epoca);
+    // en la aldea de mina, a la altura de su relieve (la explanada)
+    const dy = c.relieve?.altura(u, v) ?? 0;
+    if (dy) for (let k = n; k < p.lista.length; k++) p.lista[k]!.y += dy;
+  });
+}
+
+/** Lo de la mina de una aldea de mina, en (u, v), mirando hacia `giro`: la bocamina (`bocamina`, de una celda; la entrada, hacia `giro`), los
+ * montones de escoria y de mineral, el horno de fundir con su leña y un carro. */
+function deMina(p: Piezas, que: string, u: number, v: number, giro: number, tipo: string, semilla: number): void {
+  const m = new Marco(p, { x: u - 1.5, y: v - 1.5, ancho: 3, alto: 3, semilla, epoca: 1 } as unknown as EdificioEnVista), c = COLOR.mina[tipo] ?? COLOR.mina.minaCobre!;
+  // la bocamina abre hacia +v (o −v, a su azar): se gira para que abra hacia `giro`
+  const g = que === 'bocamina' ? giro + ((m.azar(1) < 0.5 ? -1 : 1) * Math.PI) / 2 : giro;
+  Object.assign(m, { g, c: Math.cos(g), s: Math.sin(g) });
+  if (que === 'bocamina') return bocamina(m, tipo, 2);
+  if (que === 'montones') {
+    m.forma('cono', c.escombrera, -0.6, -0.4, 1.3, 1.2, 0.6);
+    m.forma('cono', mezclar(c.escombrera, COLOR.roca, 0.5), 0.1, -0.9, 0.7, 0.6, 0.35);
+    m.forma('cono', c.mineral, 0.75, 0.45, 0.9, 0.85, 0.42);
+    return;
+  }
+  if (que === 'horno') {
+    horno(m, 0, 0, 0.6, COLOR.adobe);
+    m.forma('cilindro', COLOR.adobe, 0.3, -0.3, 0.3, 0.3, 1.1);
+    return lena(m, 0, 0.95, 0.9, 2, 0);
+  }
+  carroParado(m, 0, 0, 0, Math.floor(m.azar(5) * 4));
 }
 
 /** Un carro, un montón de leña o un almiar sueltos en (u, v), girados `giro`. */

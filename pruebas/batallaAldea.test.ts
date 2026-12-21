@@ -72,8 +72,27 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     }
     const vid = trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'vid', recurso: 'vid' }), spawnsCon(EJES[0]!) as never)!;
     expect(vid.planta!.escena.cultivo).toBe('vid');
-    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, recurso: 'cobre' }), spawnsCon(EJES[0]!) as never)).toBeNull();
+    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, recurso: 'piedra' }), spawnsCon(EJES[0]!) as never)).toBeNull();
   });
+
+  // la de mina (trazado A): las placas en las banderas de su mapa, en L respecto a la X; la roca y la explanada, alzadas en el campo y con
+  // muros que no se cruzan; desde cada placa y cada campamento se llega a la X y, por las rampas, al suministro de la explanada
+  test.each([1, 2, 3])('la de mina de nivel %i: en L, con su relieve, y se llega a la X y a la explanada', (nivel) => {
+    const pueblo = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel, recurso: 'cobre' });
+    const t = create(BattleTicketSchema, { battleId: 'b', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n }, pueblo } } } });
+    const c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, X = traz.centro, A = c.spawns!.atacante, D = c.spawns!.defensor;
+    const a = { x: A.x - X.x, y: A.y - X.y }, d = { x: D.x - X.x, y: D.y - X.y };
+    expect(Math.abs(Math.atan2(a.x * d.y - a.y * d.x, a.x * d.x + a.y * d.y))).toBeLessThan(2); // en L, no de frente
+    expect(traz.cerca.length).toBeGreaterThan(20);
+    const explanada = traz.afueras![1]!;
+    expect(alturaDelCampo(c, explanada.x, explanada.y) - alturaDelCampo(c, X.x, X.y)).toBeCloseTo(2 * traz.planta!.metrosPorUl, 0);
+    const r: Rejilla = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: new Uint8Array(c.nZonas * c.nZonas) };
+    estampar(traz, r);
+    for (const l of ['atacante', 'defensor'] as const) for (const desde of [traz.banderas[l], delanteDe(traz.campamentos[l], X)]) {
+      expect(buscarCamino(r, desde, X, 400), `${l} a la X`).not.toBeNull();
+      expect(buscarCamino(r, desde, explanada, 400), `${l} a la explanada`).not.toBeNull();
+    }
+  }, 30_000);
 
   test.each(EJES)('casas, corral y cercas no se pisan; desde cada placa y cada campamento se llega al centro (eje %o)', (eje) => {
     const { t, r } = estampada(eje);

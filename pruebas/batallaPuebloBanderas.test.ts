@@ -13,7 +13,12 @@ import datosJson from './plaza/datos.json';
 const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
 const SPAWNS: Spawns = { atacante: { x: -100, y: 0 }, defensor: { x: 100, y: 0 }, puntos: [], eje: { x: -1, y: 0 }, giro: 0, distancia: 100, radio: 25 };
 const PUEBLOS = ['saqueo-pueblo', 'intento-ocupacion', 'contra-rebeldes'];
-const batalla = (tipo: string) => crearBatalla(ticketDe(tipo), datos, SPAWNS, 600);
+// el pueblo de las muestras de la mesa es una mina, que va con su mapa (`campo/mina.ts`); aquí, el trazado de siempre: una cantera
+const batalla = (tipo: string) => {
+  const t = ticketDe(tipo), v = t.contextoEstrategico!.tipo.value as { pueblo?: { recurso: string } };
+  if (v.pueblo?.recurso === 'cobre') v.pueblo.recurso = 'piedra';
+  return crearBatalla(t, datos, SPAWNS, 600);
+};
 const bandera = (b: Batalla, id: string) => b.banderas!.find((f) => f.id === id)!;
 /** Todos quietos y lejos, salvo `b`, que se pone en (x, y). */
 function soloEn(bt: Batalla, b: Bloque, x: number, y: number): void {

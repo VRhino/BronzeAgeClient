@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.85] — 2026-12-21 · Aldeas de mina al pie de la roca
+
+Novedades:
+- Las aldeas de mina de nivel 1 a 3 tienen mapa nuevo, en la batalla y al visitarlas: la aldea al pie de una cresta de roca, con la mina en una explanada alta a la que se sube por dos rampas.
+- En la explanada, las bocaminas con sus carros, los montones de escoria y mineral y un suministro sin dueño; desde el nivel 2, el horno de fundir en la aldea.
+- Los dos bandos llegan desde lados distintos, con la roca entre ellos, y recorren lo mismo hasta el centro.
+
+Cliente: `src/batalla/campo/mina.ts` (el mapa `mina-a-N.json` de `pruebas/planos-aldea/minas.py`, el relieve con sus muros y dónde va en el campo), que usan `plantaDe`, `aplanar` y `trazadoDeAldea`; la malla del relieve en `src/ciudad3d/relieve.ts`, en la batalla y en la visita; lo de la mina en `montarAdornos`.
+
 ## [0.271.84] — 2026-12-21 · Aldeas ganaderas para pelear en sus calles
 
 Novedades:

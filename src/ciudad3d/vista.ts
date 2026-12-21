@@ -10,7 +10,8 @@ import { Calzada, montarGuardacantones } from './calzada';
 import { CamaraDeCiudad } from './camara';
 import { CIUDAD3D, COLOR } from './config';
 import { instalarEntrada, type EntradaDeCiudad } from './entrada';
-import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista } from './estado';
+import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista, type RelieveDeAldea } from './estado';
+import { mallaDeRelieve } from './relieve';
 import { montarAdornos, montarEdificio } from './modelos';
 import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
@@ -82,6 +83,8 @@ export class VistaCiudad3D {
   private readonly observador: ResizeObserver;
   private readonly rayo = new THREE.Raycaster();
   private edificios: MallasDePiezas | null = null;
+  /** El relieve de la aldea de mina (`relieve.ts`) y de qué relieve es. */
+  private relieve: { de: RelieveDeAldea; malla: THREE.Mesh } | null = null;
   private murallas: MallasDePiezas | null = null;
   private guardacantones: MallasDePiezas | null = null;
   private claves = { edificios: '', murallas: '', guardacantones: '', seleccion: '', huella: '' };
@@ -199,10 +202,15 @@ export class VistaCiudad3D {
       montarGuardacantones(p, c);
       this.guardacantones = this.cambiar(this.guardacantones, p);
     }
+    if (c.relieve !== this.relieve?.de) {
+      if (this.relieve) { this.escena.remove(this.relieve.malla); this.relieve.malla.geometry.dispose(); (this.relieve.malla.material as THREE.Material).dispose(); }
+      this.relieve = c.relieve ? { de: c.relieve, malla: mallaDeRelieve(c.relieve, COLOR.mina[c.adornos?.mina ?? '']?.escombrera ?? COLOR.roca) } : null;
+      if (this.relieve) this.escena.add(this.relieve.malla);
+    }
     this.suelo.actualizar(c, this.base);
     this.calzada.actualizar(c);
     this.ponerTerreno();
-    if (this.terreno) { this.alzar(this.suelo.malla); this.alzar(this.calzada.malla); }
+    if (this.terreno) { this.alzar(this.suelo.malla); this.alzar(this.calzada.malla); if (this.relieve) this.alzar(this.relieve.malla); }
     this.difuminarSuelo();
     this.cortarEnElBorde();
     this.claves.seleccion = '';
@@ -455,7 +463,7 @@ export class VistaCiudad3D {
     const planos = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -x0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), x1), new THREE.Plane(new THREE.Vector3(0, 0, 1), -y0), new THREE.Plane(new THREE.Vector3(0, 0, -1), y1)];
     const delTerreno: THREE.Material[] = [];
     t?.grupo.traverse((o) => { if (o instanceof THREE.Mesh) delTerreno.push(o.material as THREE.Material); });
-    for (const mat of [this.lejano.material as THREE.Material, this.suelo.malla.material as THREE.Material, this.calzada.malla.material as THREE.Material, this.material, ...delTerreno]) {
+    for (const mat of [this.lejano.material as THREE.Material, this.suelo.malla.material as THREE.Material, this.calzada.malla.material as THREE.Material, this.material, ...(this.relieve ? [this.relieve.malla.material as THREE.Material] : []), ...delTerreno]) {
       if (!mat.clippingPlanes) mat.needsUpdate = true; // el sombreador cambia al llevar planos
       mat.clippingPlanes = planos;
     }
@@ -716,6 +724,7 @@ export class VistaCiudad3D {
     this.observador.disconnect();
     this.entrada.destruir();
     for (const m of [this.edificios, this.murallas, this.guardacantones]) m?.destruir();
+    if (this.relieve) { this.relieve.malla.geometry.dispose(); (this.relieve.malla.material as THREE.Material).dispose(); }
     this.blasones.clear();
     this.planoBlason.dispose();
     for (const m of this.materialesBlason.values()) { m.map?.dispose(); m.dispose(); }

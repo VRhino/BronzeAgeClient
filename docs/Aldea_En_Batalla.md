@@ -9,6 +9,14 @@ batalla (campamentos, banderas, bosquecillos, carro y leña de las bocas). Los c
   neutrales, complejos, giro de 40° en batalla), con su propio mapa (`MAPAS_GANADERA`): las calles salen en molinete de las esquinas del
   anillo de la X; en vez de campos de cultivo, corrales redondos (2, 3 y 4) y pastos con su rebaño; 6, 9 y 13 casas. Parcelas en
   `ganadera-N-parcelas.json` (`plano.py <nivel> <carpeta> ganado`).
+- **La de mina** (Víctor eligió los trazados A y B2 el 2026-12-21; de momento todas usan el A): `src/batalla/campo/mina.ts` y
+  `mina-a-N.json` (`pruebas/planos-aldea/minas.py mina-a <carpeta> <nivel> mina --escena`). La aldea al pie de una cresta de roca que se
+  mete entre los dos campamentos, que llegan en L: las banderas del mapa van en las placas, así que la X queda a un lado de su línea, sin
+  tocar el motor ni el generador. La roca (27 m) y la explanada de la mina (9 m, de tres celdas de ancho) se alzan en el campo
+  (`aplanar`); sus bordes son muros que no se cruzan (`relieveDe(...).muros`, en `cerca`) y a la explanada se sube por dos rampas del
+  ancho de una calle. En ella, 1, 2 o 3 bocaminas con su carro, montones de escoria y mineral y el suministro neutral; el horno, en la
+  aldea desde el nivel 2; la X, un pozo. Choque solo en lo que se ve. La roca, la explanada y las rampas se pintan con su malla
+  (`ciudad3d/relieve.ts`), la misma en la batalla (sobre el campo) y en la visita. La cantera y el trazado B2, pendientes.
 - Todas las aldeas de cultivo del mismo nivel salen iguales, también en la visita: el estilo y la época siguen viniendo del motor, la planta no.
 - **Pendiente para el motor**: la planta que manda para las aldeas de cultivo (`EscenaPueblo`, `urbanismo::planta_de_pueblo`) ya no se usa
   en el cliente. Sigue en el contrato; cuando el motor se pueda tocar, que mande esta (o su semilla) para que cada aldea sea distinta.

@@ -1,0 +1,107 @@
+// La aldea de mina de una batalla de pueblo (Víctor, 2026-12-21: el trazado A del plano de minerales, `pruebas/planos-aldea/minas.py`): la
+// aldea al pie de una cresta de roca que se mete entre los dos campamentos, que llegan en L; la mina, en una explanada alta al pie de la roca,
+// con una rampa del ancho de una calle desde cada lado. Aquí, lo que no es de la aldea de siempre (`aldea.ts`): el mapa de cada nivel, el
+// relieve (la altura de cada sitio y los muros de roca, que no se cruzan) y dónde va en el campo, que lo dan las placas de los dos bandos.
+import type { PuebloEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
+import { TipoEstructuraOcupable } from '../../contrato/gen/bronzeage/v1/battle_pb';
+import { CIUDAD3D } from '../../ciudad3d/config';
+import type { RelieveDeAldea } from '../../ciudad3d/estado';
+import type { P, Spawns } from './generador';
+import minaA1 from './mina-a-1.json';
+import minaA2 from './mina-a-2.json';
+import minaA3 from './mina-a-3.json';
+
+/** El mapa de una aldea de mina, de `minas.py --escena`: una letra por celda de 3 ul (la columna 0 es la celda −origen[0] y la fila 0 la
+ * −origen[1]; la X, en las celdas −1 y 0). Las de la aldea, como en `aldea.ts`; las del relieve: #, roca; M, roca con una bocamina; e,
+ * explanada; o, explanada con montones de escoria y mineral; r, rampa (su altura, en `rampas`); h, horno; T, árboles. */
+export interface MapaDeMina {
+  origen: number[];
+  filas: string[];
+  rampas: number[][];
+  /** La celda de la bandera de cada campamento: ahí van las placas. */
+  banderas: { atacante: number[]; defensor: number[] };
+  /** Los suministros neutrales, en ul. */
+  suministros: number[][];
+  cuerpos: (string | number)[][];
+  cercas: number[][];
+}
+
+/** Las minas de cada recurso (`RECURSO_DE_EXTRACTOR` del motor): el tipo de su boca en la vista de la aldea. */
+export const MINAS: Record<string, string> = { cobre: 'minaCobre', estano: 'minaEstano', hierro: 'minaHierro', oro: 'mina' };
+
+/** El mapa de la aldea de mina del pueblo, o null si no lo es o aún no tiene el suyo. */
+// shortcut: todas las minas usan el trazado A; la B2 y la elección por azar entran cuando esté hecha
+export function mapaDeMina(p: PuebloEnBatalla): MapaDeMina | null {
+  if (p.tipo !== TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR || !MINAS[p.recurso]) return null;
+  return ([minaA1, minaA2, minaA3] as MapaDeMina[])[p.nivel - 1] ?? null;
+}
+
+const T = 3;
+/** La altura (ul) de la roca y de la explanada. */
+const ROCA = 6, EXPLANADA = 2;
+/** El desnivel (ul) entre dos celdas vecinas a partir del cual no se pasa: entre ellas, un muro de roca. */
+const SALTO = 1.05;
+
+/** El relieve de la aldea de mina: su altura en cada sitio (ul, con la roca y la explanada, y las rampas de corrido), su clase y los muros. */
+export function relieveDe(m: MapaDeMina): RelieveDeAldea & { muros: [number, number, number, number][] } {
+  const [oc, of] = m.origen as [number, number], nc = m.filas[0]!.length, nf = m.filas.length;
+  const letra = (c: number, f: number) => m.filas[f + of]?.[c + oc] ?? '.';
+  const rampa = new Map(m.rampas.map(([c, f, h]) => [`${c},${f}`, h!]));
+  const clase = (c: number, f: number) => { const l = letra(c, f); return l === '#' || l === 'M' ? 3 : l === 'e' || l === 'o' ? 1 : l === 'r' ? 2 : 0; };
+  const alto = (c: number, f: number) => { const k = clase(c, f); return k === 3 ? ROCA : k === 1 ? EXPLANADA : k === 2 ? rampa.get(`${c},${f}`) ?? 0 : 0; };
+  // para las rampas, de corrido entre los centros de las celdas: la roca de al lado, a la altura de lo que se pisa junto a ella
+  const base = (c: number, f: number) => {
+    if (clase(c, f) !== 3) return alto(c, f);
+    const v = [[1, 0], [0, 1], [-1, 0], [0, -1]].filter(([a, b]) => [1, 2].includes(clase(c + a!, f + b!))).map(([a, b]) => alto(c + a!, f + b!));
+    return v.length ? Math.max(...v) : ROCA;
+  };
+  const celda = (u: number, v: number): [number, number] => [Math.floor(u / T), Math.floor(v / T)];
+  const altura = (u: number, v: number) => {
+    const [c, f] = celda(u, v), k = clase(c, f);
+    if (k === 2) {
+      const x = u / T - 0.5, y = v / T - 0.5, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j;
+      return (base(i, j) * (1 - a) + base(i + 1, j) * a) * (1 - b) + (base(i, j + 1) * (1 - a) + base(i + 1, j + 1) * a) * b;
+    }
+    // la roca, con algo de lomo y de picos
+    if (k === 3) return ROCA + 0.25 * Math.sin(u * 0.31 + v * 0.23) + 0.6 * Math.max(0, Math.sin(u * 0.07 - v * 0.05));
+    return alto(c, f);
+  };
+  // los muros: los lados de celda con más desnivel que `SALTO` (fuera del mapa, el llano), seguidos en un tramo
+  const muros: [number, number, number, number][] = [];
+  const salto = (c: number, f: number, c2: number, f2: number) => Math.abs(alto(c, f) - alto(c2, f2)) > SALTO;
+  for (let c = -oc - 1; c < nc - oc; c++) {
+    for (let f = -of - 1, desde: number | null = null; f <= nf - of; f++) {
+      const hay = f < nf - of && salto(c, f, c + 1, f);
+      if (hay && desde === null) desde = f;
+      if (!hay && desde !== null) { muros.push([(c + 1) * T, desde * T, (c + 1) * T, f * T]); desde = null; }
+    }
+  }
+  for (let f = -of - 1; f < nf - of; f++) {
+    for (let c = -oc - 1, desde: number | null = null; c <= nc - oc; c++) {
+      const hay = c < nc - oc && salto(c, f, c, f + 1);
+      if (hay && desde === null) desde = c;
+      if (!hay && desde !== null) { muros.push([desde * T, (f + 1) * T, c * T, (f + 1) * T]); desde = null; }
+    }
+  }
+  const relieve = m.filas.flatMap((fila, k) => [...fila].map((_, i) => [i - oc, k - of] as const)).filter(([c, f]) => clase(c, f) > 0);
+  const caja: [number, number, number, number] = [
+    Math.min(...relieve.map(([c]) => c)) * T, Math.min(...relieve.map(([, f]) => f)) * T, (Math.max(...relieve.map(([c]) => c)) + 1) * T, (Math.max(...relieve.map(([, f]) => f)) + 1) * T,
+  ];
+  return { altura, clase: (u, v) => clase(...celda(u, v)), caja, muros };
+}
+
+/** Dónde va la aldea de mina en el campo: la bandera de cada campamento del mapa, en la placa de su bando. El centro (m del campo) es el de la
+ * X y `u` (unitario), hacia donde va el eje x del mapa; a `CIUDAD3D.metrosPorUl` m por ul. */
+export function colocarMina(m: MapaDeMina, spawns: Spawns): { centro: P; u: P } {
+  const k = CIUDAD3D.metrosPorUl, en = (q: number[]): P => ({ x: (q[0]! + 0.5) * T, y: (q[1]! + 0.5) * T });
+  const a = en(m.banderas.atacante), d = en(m.banderas.defensor), A = spawns.atacante, D = spawns.defensor;
+  const giro = Math.atan2(A.y - D.y, A.x - D.x) - Math.atan2(a.y - d.y, a.x - d.x), u = { x: Math.cos(giro), y: Math.sin(giro) };
+  const mx = (a.x + d.x) / 2, my = (a.y + d.y) / 2;
+  return { u, centro: { x: (A.x + D.x) / 2 - (mx * u.x - my * u.y) * k, y: (A.y + D.y) / 2 - (mx * u.y + my * u.x) * k } };
+}
+
+/** A qué distancia del centro del campo van las placas en una aldea de mina (m): la mitad de la que hay entre las banderas de su mapa. */
+export function distanciaDeMina(m: MapaDeMina): number {
+  const [a, d] = [m.banderas.atacante, m.banderas.defensor];
+  return (Math.hypot(a[0]! - d[0]!, a[1]! - d[1]!) * T * CIUDAD3D.metrosPorUl) / 2;
+}

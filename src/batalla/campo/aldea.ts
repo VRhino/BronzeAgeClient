@@ -29,6 +29,8 @@ import ganadera2Parcelas from './ganadera-2-parcelas.json';
 import ganadera3Parcelas from './ganadera-3-parcelas.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
 import { alturaDelCampo, type Campo, type P, type Spawns } from './generador';
+import { colocarMina, distanciaDeMina, mapaDeMina, MINAS, relieveDe } from './mina';
+import type { RelieveDeAldea } from '../../ciudad3d/estado';
 
 type Lado = 'atacante' | 'defensor';
 
@@ -136,17 +138,19 @@ const MAPAS_GANADERA: Record<number, string[]> = {
     '................',
   ],
 };
-function plantaDeMapa(base: PlantaJson, filas: string[], parcelas: NonNullable<PlantaJson['parcelas']>): PlantaJson {
+/** La planta de un mapa de celdas: la celda (0, 0) en la columna `origen[0]` y la fila `origen[1]`; la X, la granja del centro o, en la de mina,
+ * `centro`. Las letras del relieve de la de mina (`mina.ts`) no son piezas. */
+function plantaDeMapa(base: PlantaJson, filas: string[], parcelas: NonNullable<PlantaJson['parcelas']>, origen = [8, 7], centro = 'granja'): PlantaJson {
   const solares: [number, number][] = [];
   const T = base.trazado.unidadesPorCelda, visto = new Set<string>(), planta: PlantaJson['planta'] = [], calles: PlantaJson['trazado']['calles'] = [];
   const caminos: PlantaJson['trazado']['caminos'] = [], letra = (i: number, k: number) => filas[k]?.[i] ?? '.';
-  const tipos: Record<string, string> = { X: 'granja', H: 'vivienda', A: 'almacen', C: 'corral' };
+  const tipos: Record<string, string> = { X: centro, H: 'vivienda', A: 'almacen', C: 'corral' };
   filas.forEach((fila, k) => [...fila].forEach((ch, i) => {
-    const c = i - 8, f = k - 7, r = { x: c * T, y: f * T, ancho: T, alto: T };
+    const c = i - origen[0]!, f = k - origen[1]!, r = { x: c * T, y: f * T, ancho: T, alto: T };
     if (ch === '=' || ch === '-' || ch === '|') calles.push(r);
     else if (ch === '~') caminos.push(r);
     else if (ch === 'H') solares.push([c, f]); // la casa la ponen las parcelas
-    else if (ch !== '.' && !visto.has(`${i},${k}`)) {
+    else if (!'.#eroMhT'.includes(ch) && !visto.has(`${i},${k}`)) {
       // la pieza: las celdas con la misma letra hacia la derecha y hacia abajo (las casas, de una en una)
       let w = 1, h = 1;
       { while (letra(i + w, k) === ch) w++; while (letra(i, k + h) === ch) h++; }
@@ -181,13 +185,22 @@ export interface PlantaEnBatalla {
   vallas: [number, number, number, number][];
   /** El atrezo de la aldea: [qué (carro, lena, almiar), u, v, giro]. */
   atrezo: [string, number, number, number][];
-  /** Lo de las parcelas: [qué (casa, choza, cobertizo, almiar, lena), u, v, largo, fondo, giro]. */
+  /** Lo de las parcelas: [qué (casa, choza, cobertizo, almiar, lena), u, v, largo, fondo, giro]; en la de mina, también lo de la mina. */
   cuerpos: [string, number, number, number, number, number][];
+  /** En la de mina, su relieve y el tipo de su mina. */
+  relieve?: RelieveDeAldea;
+  mina?: string;
 }
 
 /** La planta de plantilla de un pueblo del ticket, o null si aún no hay (cada caso se hace aparte). */
 // shortcut: plantas de plantilla copiadas del motor (las del banco ciudad3d): todas las aldeas de cultivo de un nivel salen iguales en batalla; la de cada pueblo (con su semilla) pide que el motor la mande en el ticket
 function plantaDe(p: PuebloEnBatalla): PlantaJson | null {
+  const mina = mapaDeMina(p);
+  if (mina) {
+    // la de mina, con la X en un pozo
+    const base: PlantaJson = { id: `mina-${p.nivel}`, tipoExtractor: MINAS[p.recurso]!, planta: [], trazado: { unidadesPorCelda: 3, radioUl: 0, calles: [], caminos: [] } };
+    return plantaDeMapa(base, mina.filas, { cuerpos: mina.cuerpos, cercas: mina.cercas, sinBarricadas: true }, mina.origen, 'pozo');
+  }
   if (p.tipo !== TipoEstructuraOcupable.ESTRUCTURA_ALDEA || !CULTIVOS.includes(cultivoDe(p))) return null;
   const ganado = cultivoDe(p) === 'ganado', mapas = ganado ? MAPAS_GANADERA : MAPAS;
   const j: PlantaJson | undefined = (ganado ? [ganadera1, ganadera2, ganadera3] : [aldeaTrigo1, aldeaTrigo2, aldeaTrigo3])[p.nivel - 1];
@@ -220,6 +233,8 @@ export const HOLGURA = 75;
 
 /** A qué distancia del centro van las placas en una aldea con su planta (m): su radio más la holgura; null si aún no tiene planta. */
 export function distanciaDeArranque(p: PuebloEnBatalla): number | null {
+  const mina = mapaDeMina(p);
+  if (mina) return distanciaDeMina(mina);
   const j = plantaDe(p);
   return j && Math.round(j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda) + HOLGURA);
 }
@@ -230,8 +245,18 @@ export const LLANO = { desde: 35, hasta: 150 };
 
 /** Aplana el campo bajo la aldea del ticket (a la altura de su centro) y lo devuelve a su relieve, suave, hasta `LLANO.hasta`. */
 export function aplanar(c: Campo, p: PuebloEnBatalla): void {
-  const j = plantaDe(p);
+  const j = plantaDe(p), mina = mapaDeMina(p);
   if (!j || !c.spawns) return;
+  if (mina) {
+    // la de mina: llano bajo la aldea y, encima, su relieve (la roca, la explanada y las rampas)
+    const { centro, u } = colocarMina(mina, c.spawns), k = ANCHO_DE_CALLE / j.trazado.unidadesPorCelda, r = relieveDe(mina), n = c.nAlturas;
+    aplanarEn(c, centro, j.trazado.radioUl * k);
+    for (let jj = 0, q = 0; jj < n; jj++) for (let i = 0; i < n; i++, q++) {
+      const dx = (-c.lado / 2 + i * c.pasoAlturas - centro.x) / k, dy = (-c.lado / 2 + jj * c.pasoAlturas - centro.y) / k;
+      c.alturas[q] = c.alturas[q]! + r.altura(dx * u.x + dy * u.y, -dx * u.y + dy * u.x) * k;
+    }
+    return;
+  }
   aplanarEn(c, { x: (c.spawns.atacante.x + c.spawns.defensor.x) / 2, y: (c.spawns.atacante.y + c.spawns.defensor.y) / 2 }, j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda));
 }
 
@@ -368,21 +393,24 @@ export function ciudadDeAldea(a: PlantaEnBatalla, o: OpcionesCiudad, abierta = f
     else if (abierta) { e.abierta = a.escena.unidadesPorCelda; e.cultivo = undefined; }
   }
   for (const x of c.red) if (x.clase === 'callejon') x.clase = 'principal';
-  c.adornos = { vallas: a.vallas, atrezo: a.atrezo, cuerpos: a.cuerpos };
+  c.adornos = { vallas: a.vallas, atrezo: a.atrezo, cuerpos: a.cuerpos, ...(a.mina ? { mina: a.mina } : {}) };
+  if (a.relieve) c.relieve = a.relieve;
   return c;
 }
 
 /** Las plantas de visita ya hechas, por cultivo y nivel: todas las aldeas de un cultivo y un nivel salen iguales. */
 const visitas = new Map<string, PlantaEnBatalla | null>();
 
-/** La aldea de cultivo o ganadera de nivel 1 a 3 en la vista 3D de su visita: la misma que en la batalla (Víctor, 2026-12-21), sin girar y sin lo de la
+/** La aldea de cultivo, ganadera o de mina de nivel 1 a 3 en la vista 3D de su visita: la misma que en la batalla (Víctor, 2026-12-21), sin girar y sin lo de la
  * batalla (campamentos, banderas, bosquecillos, carros y leña de las bocas), en lugar de la planta del motor; el estilo, el de la escena. Null
  * si no es una de ellas. */
 export function aldeaDeVisita(e: EscenaPueblo, nivel: number, o: OpcionesCiudad): { escena: EscenaPueblo; ciudad: CiudadEnVista } | null {
-  const cultivo = e.cultivo || 'trigo', clave = `${cultivo}:${nivel}`;
-  if (e.tipo !== 'aldeaAgricola') return null;
+  const cultivo = e.cultivo || 'trigo', recurso = Object.keys(MINAS).find((r) => MINAS[r] === e.tipo), clave = `${recurso ?? cultivo}:${nivel}`;
+  if (e.tipo !== 'aldeaAgricola' && !recurso) return null;
   if (!visitas.has(clave)) {
-    const pueblo = create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel, cultivo, recurso: cultivo });
+    const pueblo = recurso
+      ? create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel, recurso })
+      : create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel, cultivo, recurso: cultivo });
     // unas placas cualesquiera: la planta, en ul, no depende de ellas más que en el lado de los complejos
     visitas.set(clave, trazadoDeAldea(pueblo, { atacante: { x: 200, y: 0 }, defensor: { x: -200, y: 0 }, eje: { x: 1, y: 0 } } as Spawns)?.planta ?? null);
   }
@@ -396,12 +424,16 @@ export function aldeaDeVisita(e: EscenaPueblo, nivel: number, o: OpcionesCiudad)
 export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado | null {
   const j = plantaDe(pueblo);
   if (!j) return null;
-  const T = j.trazado.unidadesPorCelda, k = ANCHO_DE_CALLE / T;
-  const centro = { x: (spawns.atacante.x + spawns.defensor.x) / 2, y: (spawns.atacante.y + spawns.defensor.y) / 2 };
-  // la aldea, girada 40° respecto a la línea de los campamentos: se llega en diagonal, no por una calle recta hasta la bandera
+  const T = j.trazado.unidadesPorCelda, k = ANCHO_DE_CALLE / T, mina = mapaDeMina(pueblo), relieve = mina && relieveDe(mina);
   const azar = (n: number) => hash3(Math.floor(hashTexto(j.id) * 1e9), n, 11);
+  // la aldea, girada 40° respecto a la línea de los campamentos: se llega en diagonal, no por una calle recta hasta la bandera. La de mina,
+  // con las banderas de su mapa en las placas: la X, a un lado de la línea de los campamentos, que llegan en L
   const tuerce = ((azar(1) < 0.5 ? 1 : -1) * 40 * Math.PI) / 180;
-  const u = { x: spawns.eje.x * Math.cos(tuerce) - spawns.eje.y * Math.sin(tuerce), y: spawns.eje.x * Math.sin(tuerce) + spawns.eje.y * Math.cos(tuerce) }, giro = Math.atan2(u.y, u.x);
+  const { centro, u } = mina ? colocarMina(mina, spawns) : {
+    centro: { x: (spawns.atacante.x + spawns.defensor.x) / 2, y: (spawns.atacante.y + spawns.defensor.y) / 2 },
+    u: { x: spawns.eje.x * Math.cos(tuerce) - spawns.eje.y * Math.sin(tuerce), y: spawns.eje.x * Math.sin(tuerce) + spawns.eje.y * Math.cos(tuerce) },
+  };
+  const giro = Math.atan2(u.y, u.x);
   /** De la planta (ul) al campo (m). */
   const en = (x: number, y: number): P => ({ x: centro.x + (x * u.x - y * u.y) * k, y: centro.y + (x * u.y + y * u.x) * k });
   const tramo = (a: [number, number], b: [number, number]): Tramo => ({ a: en(...a), b: en(...b) });
@@ -459,15 +491,25 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
       }
       return null;
     };
-    const flanco = azar(2) < 0.5 ? 1 : -1;
-    const complejos = [
+    const flanco = azar(2) < 0.5 ? 1 : -1, letra = (c: number, f: number) => (mina ? mina.filas[f + mina.origen[1]!]?.[c + mina.origen[0]!] ?? '.' : '.');
+    // la de mina, sin complejos: sus suministros neutrales, los de su mapa
+    const complejos = mina ? [] : [
       // en U: el granero detrás, un almacén a cada lado, y por delante dos cercas que dejan una entrada de una calle
       complejo(flanco, [['granero', -4.5, 0, 3, 6], ['almacen', 0, -4.5, 6, 3], ['almacen', 0, 4.5, 6, 3]], [[3.8, -6, 3.8, -1.5], [3.8, 1.5, 3.8, 6]], 0),
       // un corral grande con su cobertizo detrás, y media cerca por un lado
       complejo(-flanco, [['corral', -1.5, -4.5, 9, 9], ['lenera', -4.5, 4.5, 3, 6]], [[3.8, 1.5, 3.8, 6], [3.8, 6, -1.5, 6]], 1),
     ].filter((q) => q !== null);
-    // bosquecillos: dos por bando, en los flancos entre su campamento y la aldea; los troncos no se cruzan
-    (['atacante', 'defensor'] as const).forEach((l, i) => {
+    // bosquecillos: dos por bando, en los flancos entre su campamento y la aldea; los troncos no se cruzan. En la de mina, los de su mapa: dos
+    // árboles por celda
+    if (mina) mina.filas.forEach((fila, kk) => [...fila].forEach((ch, i) => {
+      const c = i - mina.origen[0]!, f = kk - mina.origen[1]!;
+      if (ch === 'T') for (const n of [0, 1]) {
+        const x = (c + azar(2000 + i * 53 + kk * 7 + n)) * T, y = (f + azar(3000 + i * 53 + kk * 7 + n)) * T;
+        arboles.push([x, y, azar(4000 + i * 53 + kk * 7 + n)]);
+        casas.push({ ...en(x, y), ancho: 1.5, fondo: 1.5, giro: 0 });
+      }
+    }));
+    else (['atacante', 'defensor'] as const).forEach((l, i) => {
       const [cx, cy] = aPlano(campamentos[l].centro), D = Math.hypot(cx, cy), dx = cx / D, dy = cy / D;
       for (const f of [1, -1]) {
         const o = 11 + 5 * azar(20 + i * 2 + (f > 0 ? 1 : 0)), gx = dx * D * 0.55 + nx * f * o, gy = dy * D * 0.55 + ny * f * o, n = 6 + Math.floor(azar(30 + i * 2 + (f > 0 ? 1 : 0)) * 7);
@@ -492,6 +534,41 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     for (const [x, y] of arboles) ocupado.add(cl(x, y));
     for (const [x0, y0, x1, y1] of vallas) ocupado.add(cl((x0 + x1) / 2, (y0 + y1) / 2));
     for (const q of complejos) ocupado.add(cl(...q.c)); // el suministro, despejado: el camino llega a la entrada
+    if (mina) {
+      // la de mina: los caminos no suben a la roca ni a la explanada; los muros de roca no se cruzan; y lo de la mina, cada cosa con el choque
+      // de lo que se ve (en ul, a lo largo de su giro): las bocaminas (la entrada, hacia la explanada) con un carro al lado, los montones de
+      // escoria y mineral, y el horno con su leña
+      for (const [x0, y0, x1, y1] of relieve!.muros) cerca.push(tramo([x0, y0], [x1, y1]));
+      for (const [x, y] of mina.suministros) afueras.push(en(x!, y!));
+      const choque = (x: number, y: number, l: number, s: number, g: number) => casas.push({ ...en(x, y), ancho: l * k, fondo: s * k, giro: giro + g });
+      mina.filas.forEach((fila, kk) => [...fila].forEach((ch, i) => {
+        const c = i - mina.origen[0]!, f = kk - mina.origen[1]!, x = (c + 0.5) * T, y = (f + 0.5) * T, h = (n: number) => azar(5000 + i * 53 + kk * 7 + n);
+        if ('#Meorh'.includes(ch)) ocupado.add(`${c},${f}`);
+        if (ch === 'M') {
+          const d = ([[1, 0], [0, 1], [-1, 0], [0, -1]] as const).find(([a, b]) => 'eo'.includes(letra(c + a, f + b)));
+          if (!d) return;
+          const g = Math.atan2(d[1], d[0]), bx = x + d[0] * 2.05, by = y + d[1] * 2.05;
+          cuerpos.push(['bocamina', bx, by, 3, 3, g]);
+          choque(bx - d[0] * 0.1, by - d[1] * 0.1, 2.3, 2.5, g);
+          // y su carro, a un lado, arrimado a la roca, si ahí hay explanada
+          for (const s of [1, -1]) {
+            const cx = bx - d[1] * s * 2.1 - d[0] * 0.5, cy = by + d[0] * s * 2.1 - d[1] * 0.5;
+            if (!'eo'.includes(letra(Math.floor(cx / T), Math.floor(cy / T)))) continue;
+            cuerpos.push(['carro', cx, cy, 1, 0.5, g + Math.PI / 2]);
+            choque(cx, cy, 1, 0.5, g + Math.PI / 2);
+            break;
+          }
+        } else if (ch === 'o') {
+          const g = h(1) * 2 * Math.PI, cg = Math.cos(g), sg = Math.sin(g);
+          cuerpos.push(['montones', x, y, 3, 3, g]);
+          for (const [a, b, dm] of [[-0.6, -0.4, 1.3], [0.1, -0.9, 0.7], [0.75, 0.45, 0.9]] as const) choque(x + a * cg - b * sg, y + a * sg + b * cg, dm * 0.8, dm * 0.8, g);
+        } else if (ch === 'h') {
+          cuerpos.push(['horno', x, y, 2, 2, 0]);
+          choque(x, y, 1.2, 1.2, 0);
+          choque(x, y + 0.95, 0.9, 0.5, 0);
+        }
+      }));
+    }
     /** El camino de `desde` a la meta más a mano; devuelve la celda de la meta y la del camino que llega a ella. */
     const camino = (desde: [number, number], metas: Set<string>): [string, string] | null => {
       const [c0, f0] = cl(...desde).split(',').map(Number) as [number, number], DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
@@ -630,6 +707,6 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     banderas: { atacante: { ...(frentes.atacante ?? spawns.atacante) }, defensor: { ...(frentes.defensor ?? spawns.defensor) }, centro },
     suministros: { atacante: campamentos.atacante.centro, defensor: campamentos.defensor.centro },
     ...(afueras.length ? { afueras } : {}),
-    planta: { escena, recintos, centroId, centro, giro, metrosPorUl: k, arboles, vallas, atrezo, cuerpos },
+    planta: { escena, recintos, centroId, centro, giro, metrosPorUl: k, arboles, vallas, atrezo, cuerpos, ...(relieve ? { relieve, mina: j.tipoExtractor } : {}) },
   };
 }

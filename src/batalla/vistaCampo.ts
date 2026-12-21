@@ -18,6 +18,8 @@ import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
 import { arbol, montarAdornos, montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
+import { mallaDeRelieve } from '../ciudad3d/relieve';
+import { COLOR } from '../ciudad3d/config';
 
 const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
@@ -389,7 +391,14 @@ function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
   const lejos = (p: { x: number; y: number }) => Math.hypot(p.x - t.centro.x, p.y - t.centro.y);
   const r = t.planta ? t.planta.escena.radio * t.planta.metrosPorUl : Math.max(0, ...t.casas.map((c) => lejos(c) + Math.hypot(c.ancho, c.fondo) / 2), ...t.cerca.flatMap((s) => [lejos(s.a), lejos(s.b)])) + 5;
   const campamentos = [t.campamentos.atacante, t.campamentos.defensor];
-  return (x, z) => Math.hypot(x - t.centro.x, z - t.centro.y) < r || campamentos.some((cm) => {
+  // en la de mina, tampoco en su roca ni en su explanada, ni a menos de una celda de ellas
+  const p = t.planta, re = p?.relieve, cos = Math.cos(p?.giro ?? 0), sin = Math.sin(p?.giro ?? 0);
+  const enLaRoca = (x: number, z: number) => {
+    if (!p || !re) return false;
+    const dx = (x - p.centro.x) / p.metrosPorUl, dy = (z - p.centro.y) / p.metrosPorUl, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
+    return [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => re.clase(u + a!, v + b!) > 0);
+  };
+  return (x, z) => Math.hypot(x - t.centro.x, z - t.centro.y) < r || enLaRoca(x, z) || campamentos.some((cm) => {
     const dx = x - cm.centro.x, dy = z - cm.centro.y;
     return Math.abs(dx * cm.eje.x + dy * cm.eje.y) < cm.lado / 2 && Math.abs(dy * cm.eje.x - dx * cm.eje.y) < cm.lado / 2;
   });
@@ -426,6 +435,8 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
   poner(llano, h0);
+  // la de mina: su roca, su explanada y sus rampas, pintadas sobre el campo, que ya lleva su relieve (`aplanar`)
+  if (a.relieve) poner(mallaDeRelieve(a.relieve, COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca, (u, v) => { const q = en(u, v); return (alturaDelCampo(c, q.x, q.y) - h0) / k + 0.02; }));
   // los edificios y los guardacantones; las copas de los árboles, aparte
   const p = new Piezas();
   for (const e of ciudad.edificios) montarEdificio(p, e);
