@@ -294,13 +294,13 @@ const PIEZAS_ESCUDO = new Set<THREE.BufferGeometry>([G.aspis, G.lambdaIzq, G.lam
 /** El muro de escudos formado (Víctor, 2026-12-21): la 1.ª fila adelanta el escudo (`adelanta`) y lo corre hacia el vecino de la izquierda
  * (`abre`), solapándolo; las de detrás lo suben (`sube`) y lo pegan a la espalda del de delante (`pega`); y las de lanza de las 2 primeras
  * filas la tienden al frente por encima de los escudos (`lanza`, rad; la mano, `alto` más arriba). */
-const MURO = { adelanta: 0.012, abre: -0.008, sube: 0.02, pega: 0.008, lanza: 1.35, alto: 0.012 };
+const MURO = { adelanta: 0.012, abre: -0.008, sube: 0.02, pega: 0.008, lanza: 1.35, alto: 0.012, empujon: 0.03 };
 
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
  * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `erizo`: la fila del falangita si la falange está formada (quieta o
- * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `cuadro`: la falange está en cuadro, y la tienden sus 4 primeras filas, escalonada, y las de detrás la alzan en abanico. `muro`: la fila del hombre si su escuadra está formada en muro de escudos (quieta o luchando); `null`, como siempre. `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
-export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false, muro: number | null = null): void {
+ * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `cuadro`: la falange está en cuadro, y la tienden sus 4 primeras filas, escalonada, y las de detrás la alzan en abanico. `muro`: la fila del hombre si su escuadra está formada en muro de escudos (quieta o luchando); `null`, como siempre; `empujon`, de 1 a 0, el escudo de la 1.ª fila adelantado de golpe (¡Empujad!). `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
+export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false, muro: number | null = null, empujon = 0): void {
   if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId !== CARRO);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
   let haz = 0;
@@ -311,7 +311,7 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
     else if (o.name === 'pie') o.visible = !rodilla;
     else if (o.name === 'rodilla') o.visible = rodilla;
     else if (o.name === 'cuerpo' && PIEZAS_ESCUDO.has((o as THREE.Mesh).geometry)) {
-      o.position.set(muro === 0 ? MURO.abre : 0, muro !== null && muro > 0 ? MURO.sube : 0, muro === 0 ? MURO.adelanta : muro !== null ? MURO.pega : 0);
+      o.position.set(muro === 0 ? MURO.abre : 0, muro !== null && muro > 0 ? MURO.sube : 0, muro === 0 ? MURO.adelanta + MURO.empujon * empujon : muro !== null ? MURO.pega : 0);
       o.updateMatrix();
     } else if (o.name === 'arma') {
       o.visible = !rodilla;

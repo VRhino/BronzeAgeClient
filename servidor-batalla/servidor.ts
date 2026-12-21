@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { lanzarJabalinas, recargar, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { empujar, empujeDe, lanzarJabalinas, recargar, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -87,6 +87,8 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
   const reasigna = (b.reasignas ?? []).filter((r) => batalla.t - r.t < 2).map(({ n, de }) => ({ n, de }));
   if (reasigna.length) v.reasigna = reasigna;
   if (b.escudoRoto) v.escudoRoto = b.escudoRoto;
+  if (b.empujeEspera) [v.empujeEspera, v.empujeTotal] = [Math.round(b.empujeEspera * 10) / 10, empujeDe(b.tropa).espera];
+  if (b.empujon !== undefined && b.empujon < empujeDe(b.tropa).aturde) v.empujon = Math.round(b.empujon * 100) / 100;
   if (b.disparos?.length) v.disparos = b.disparos.map((d) => ({ ...d, ...cm(d), vuela: Math.round(d.vuela * 1000) / 1000 }));
   if (gizmos) v.gizmos = { ruta: rutaDe(batalla, b).map(cm), rastro: (b.rastro ?? []).map(cm), metas: (b.metas ?? []).map((m) => ({ ...cm(m), rastro: m.rastro })), rezago: Math.round((b.rezago ?? 0) * 100) / 100, freno: Math.round(freno(b) * 100) / 100,
     golpes: (b.golpes ?? []).map((g) => ({ i: g.i, ...cm(g) })), alcance: alcanceDe(b),
@@ -290,6 +292,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if ('aLaCarrera' in a) return aTodos((b) => aCorrer(sala.batalla, quien.heroe!, b, a.aLaCarrera));
     if ('jabalinas' in a) return aTodos((b) => lanzarJabalinas(sala.batalla, quien.heroe!, b));
     if ('recargar' in a) return aTodos((b) => recargar(sala.batalla, quien.heroe!, b));
+    if ('empujar' in a) return aTodos((b) => empujar(sala.batalla, quien.heroe!, b));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal

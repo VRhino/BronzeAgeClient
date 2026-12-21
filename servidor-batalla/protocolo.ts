@@ -39,6 +39,12 @@ export interface BloqueVisto {
   golpean?: number[];
   /** Los hombres (índices) arrollados por una carga, que aún no vuelven a su sitio: el cliente los pinta despedidos, deprisa y tambaleándose. */
   derribados?: number[];
+  /** ¡Empujad! (las de muro de escudos): los segundos que le faltan para poder volver a empujar, y los que lleva desde su último empujón (solo
+   * mientras dura, para verlo). */
+  empujeEspera?: number;
+  /** …y lo que dura entera esa espera (s, por su tier). */
+  empujeTotal?: number;
+  empujon?: number;
   /** Los últimos cambios de puesto al girar (`reasignar` de `reglas.ts`), de los 2 últimos segundos: en cada uno, `de[i]` es el hombre que
    * estaba en el sitio que ahora ocupa el sitio `i`. El cliente los aplica en orden de `n`, los que no ha visto. */
   reasigna?: Reasigna[];
@@ -247,14 +253,14 @@ export interface Fin {
  * miran, en radianes. `rumbo` solo, sin `frente`, solo gira; `frente` sin `rumbo` se rechaza. `cuerpo` (Alt+clic derecho): las de tiro van al
  * contacto en vez de tirar. `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). */
 type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number; encadenar?: boolean } | { atacar: { bloque: string }; correr?: boolean; cuerpo?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
-  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { recargar: true } | { carros: string[] };
+  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { recargar: true } | { empujar: true } | { carros: string[] };
 interface Orden {
   id: number;
   bloques: string[];
   accion: Accion;
 }
 
-type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria';
+type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera';
 
 /** `gizmos`: enciende o apaga los gizmos (F11) para esta conexión; de entrada, apagados. */
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden } | { v: number; gizmos: boolean };

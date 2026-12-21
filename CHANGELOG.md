@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.72] — 2026-12-21 · ¡Empujad!
+
+Novedades:
+- Las tropas en muro de escudos tienen una nueva orden, «¡Empujad!» (tecla P o su botón): la primera fila echa atrás a la infantería enemiga que tiene pegada de frente, que se queda un momento sin pegar ni cubrirse y recibe más; el muro da un paso al frente y golpea a la vez. A la caballería no le afecta.
+- Las tropas de tier 3 empujan 1 m, aturden 1,5 s y esperan 25 s para volver a empujar; las de tier 4 y 5, 2 m, 2,5 s y 15 s. Los enemigos también lo usan.
+- La espera se ve en el botón, que se va vaciando con los segundos que faltan, y en la ficha de la escuadra («⟳ 12 s»).
+- El muro de escudos ahora tiene un precio: pega un 25 % menos y recibe ×1,5 por los flancos y la espalda.
+- Se quita el testudo, y la cuña queda solo para la caballería y los carros. Las demás formaciones guardan su tecla; F5 queda libre.
+
+Servidor de batallas: `empujar`, `empujables`, `aplicarEmpuje`, `empujeDe`, `REGLAS.empuje` y `REGLAS.muro` (`reglas.ts`); la IA empuja (`ia.ts`); `BloqueVisto.empujeEspera`, `empujeTotal` y `empujon` (`protocolo.ts`, `servidor.ts`); sin testudo ni cuña a pie (`batalla.ts`). Cliente: botón, tecla y ficha (`hud.ts`, `teclas.ts`, `vista.ts`, `batalla.css`); el escudo adelantado de golpe (`figurasTropa.ts`). Pruebas en `pruebas/batallaMuro.test.ts` y `pruebas/batallaFormaciones.test.ts`.
+
 ## [0.271.71] — 2026-12-21 · El muro de escudos
 
 Novedades:

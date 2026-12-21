@@ -15,7 +15,7 @@ import { ACCIONES, nombreDeTecla, POR_DEFECTO, type Tabla } from './teclas';
 const escapar = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Las formaciones que se pueden elegir, con su tecla (F1-F8); columna no sale. La compacta, solo la caballería; el cuadro, solo la falange. */
-export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['testudo', 'Testudo'], ['cuna', 'Cuña'], ['compacta', 'Compacta'], ['cuadro', 'Cuadro']] as const;
+export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['cuna', 'Cuña'], ['compacta', 'Compacta'], ['cuadro', 'Cuadro']] as const;
 const nombreDeFormacion = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
 
 /** Lo que hace (encima de la carta) y cómo está su moral (si no está firme), con su icono. */
@@ -117,18 +117,30 @@ export function modosDe(elegidas: BloqueVisto[]): { modo: Modo; activo: boolean 
 export const conJabalinas = (elegidas: BloqueVisto[]): boolean =>
   elegidas.some((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && lanzamientosDe(b.tropaId) !== null && (b.tiros ?? 0) > 0);
 
+/** Las elegidas en muro de escudos que pueden empujar (¡Empujad!): en pie y sin desbandar. */
+const enMuroDe = (elegidas: BloqueVisto[]) => elegidas.filter((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && b.formacion === 'muro_escudos');
+export const enMuro = (elegidas: BloqueVisto[]): boolean => enMuroDe(elegidas).length > 0;
+/** El botón de ¡Empujad! de las elegidas: `null`, sin él; si no, lo que le falta a la que antes puede volver a empujar (s) y su espera entera. */
+export function empujeDe(elegidas: BloqueVisto[]): { espera: number; total: number } | null {
+  const en = enMuroDe(elegidas);
+  if (!en.length) return null;
+  const b = en.reduce((m, x) => ((x.empujeEspera ?? 0) < (m.empujeEspera ?? 0) ? x : m));
+  return { espera: b.empujeEspera ?? 0, total: b.empujeTotal ?? 1 };
+}
+
 /** Si alguna de las elegidas puede retirarse a recargar: de caballería, en pie y sin desbandar. */
 export const conCaballeria = (elegidas: BloqueVisto[]): boolean => elegidas.some((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && deCaballeria(b));
 
 /** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (solo las que pueden tomar todas
  * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
-export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, jabalinas = false, recargar = false): string {
+export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, jabalinas = false, recargar = false, empujar: { espera: number; total: number } | null = null): string {
   const k = (id: string) => nombreDeTecla(teclas[id]!);
   const ordenes = fase === 'en_curso'
     ? `<div class="bc-grupo">
       <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (${k('alto')})"><span>✋</span><kbd>${k('alto')}</kbd></button>
       <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (${k('carrera')}, o doble clic derecho)"><span>»</span><kbd>${k('carrera')}</kbd></button>
       ${jabalinas ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="jabalinas" title="Lanzar jabalinas (${k('jabalinas')}): todos a la vez al enemigo a tiro; no vuelven a poder hasta que caen las que van por el aire, y sin jabalinas pelean cuerpo a cuerpo"><span>➶</span><kbd>${k('jabalinas')}</kbd></button>` : ''}
+      ${empujar ? `<button class="asent-riel-boton bc-orden${empujar.espera > 0 ? ' en-espera' : ''}" type="button" data-orden="empujar"${empujar.espera > 0 ? ` style="--espera:${Math.round((100 * empujar.espera) / empujar.total / 5) * 5}%"` : ''} title="¡Empujad! (${k('empujar')}): en muro, la primera fila echa atrás a la infantería que tiene pegada de frente, que queda un momento sin pegar ni cubrirse; el muro da un paso y golpea. Luego hay que esperar a recobrar el aliento"><span>${empujar.espera > 0 ? Math.ceil(empujar.espera) : '⇶'}</span><kbd>${k('empujar')}</kbd></button>` : ''}
       ${recargar ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="recargar" title="Retirarse y recargar (${k('recargar')}): salen del choque, se alejan 35 m y vuelven a cargar al mismo enemigo"><span>⤺</span><kbd>${k('recargar')}</kbd></button>` : ''}
       <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="${retirable ? `Retirada (${k('retirada')})` : 'Solo su dueño puede retirarlas'}"${retirable ? '' : ' disabled'}><span>↩</span><kbd>${k('retirada')}</kbd></button></div>`
     : '';
@@ -161,7 +173,8 @@ export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate:
       ${piedras ? `<div><span>Munición</span><b>${piedras.quedan} de ${piedras.de}</b><span class="bd-barra municion"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span></div>` : ''}
       ${enCombate ? `<div class="bd-abat"><span>Abatidos</span><b>${calavera(16)} ${b.abatidos}</b></div>` : ''}
       <div><span>Formación</span><b>${nombreDeFormacion(b.formacion)}</b></div>
-      ${escudoDe(b.tropaId) ? `<div title="Lo que para de las flechas, piedras y jabalinas que le llegan de frente; las flechas, que caen por alto, la mitad salvo en testudo"><span>Escudo</span><b>${ESCUDOS[escudoDe(b.tropaId)!].nombre} · ${Math.round(ESCUDOS[escudoDe(b.tropaId)!].para * 100)} %${b.escudoRoto ? ` (−${Math.round(b.escudoRoto * 100)} %)` : ''}</b></div>` : ''}
+      ${escudoDe(b.tropaId) ? `<div title="Lo que para de las flechas, piedras y jabalinas que le llegan de frente; las flechas, que caen por alto, la mitad"><span>Escudo</span><b>${ESCUDOS[escudoDe(b.tropaId)!].nombre} · ${Math.round(ESCUDOS[escudoDe(b.tropaId)!].para * 100)} %${b.escudoRoto ? ` (−${Math.round(b.escudoRoto * 100)} %)` : ''}</b></div>` : ''}
+      ${b.formacion === 'muro_escudos' || b.empujeEspera ? `<div title="¡Empujad!: cuándo puede volver a empujar"><span>Empuje</span><b>${b.empujeEspera ? `⟳ ${Math.ceil(b.empujeEspera)} s` : 'listo'}</b></div>` : ''}
       ${t ? `<div><span>Nivel ${t.nivel}</span><b>${progreso ? `${progreso.lleva}/${progreso.pide}` : 'el tope'}</b>${progreso ? `<span class="bd-barra xp"><i style="width:${progreso.pct}%"></i></span>` : ''}</div>` : ''}
     </div>
     ${tropa ? htmlFichaCombate({ ...tropa, combate: tropa.combate && combateDe(tropa.id, tropa.combate) }, escapar, tiroDe(tropa.id).recarga) : ''}`;

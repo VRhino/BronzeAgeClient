@@ -162,6 +162,9 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
     // tecnología lo traiga, no lo toman (antes formaba como la línea y no salía en la barra)
     if (tropaId === 'falangitas') [permitidas, formacion] = [FORMACIONES_FALANGE, FORMACIONES_FALANGE.includes(formacion) ? formacion : 'linea'];
     else if (permitidas.includes('cuadro')) [permitidas, formacion] = [permitidas.filter((f) => f !== 'cuadro'), formacion === 'cuadro' ? 'linea' : formacion];
+    // sin testudo para nadie, y la cuña solo para la caballería y los carros (Víctor, 2026-12-21), aunque su tecnología los traiga
+    const fuera = CATEGORIA[tropaId] ? ['testudo'] : ['testudo', 'cuna'];
+    if (permitidas.some((f) => fuera.includes(f))) [permitidas, formacion] = [permitidas.filter((f) => !fuera.includes(f)), fuera.includes(formacion) ? 'linea' : formacion];
     // el muro de escudos, solo las de escudo mediano o grande (`MURO_DE_ESCUDOS`)
     if (!MURO_DE_ESCUDOS.has(tropaId) && permitidas.includes('muro_escudos')) [permitidas, formacion] = [permitidas.filter((f) => f !== 'muro_escudos'), formacion === 'muro_escudos' ? 'linea' : formacion];
     porLado[lado].push({

@@ -115,6 +115,11 @@ export interface Bloque {
   blanco?: string | null;
   /** Las de jabalinas como habilidad (`lanzamientosDe`): les mandaron lanzar y lo harán en el próximo paso. */
   andanada?: boolean;
+  /** ¡Empujad! (`empujar`): los segundos que le quedan de espera para volver a empujar, los que lleva su muro desde el último empujón (mientras dura
+   * el aturdimiento de los empujados, para que se vea) y, la empujada, los que le quedan desequilibrada: no pega ni bloquea y recibe más. */
+  empujeEspera?: number;
+  empujon?: number;
+  desequilibrada?: number;
   /** El héroe que va con este bloque (su primera escuadra, §3.7): da el aura y, si se desbanda, los suyos pierden moral. */
   heroe?: string;
   /** El bloque mínimo de un héroe sin soldados vivos en su columna (§3.7): no hace daño, no cuenta para ganar y solo puede retirarse. */
@@ -374,6 +379,12 @@ export const REGLAS = {
   // en `FORMACIONES.cuadro`)
   braceCuadro: { dano: 1.25, blancos: 3, arco: 30, contraCarga: 3 },
   cuadro: { costado: 1.5 },
+  // el muro de escudos (Víctor, 2026-12-21): lo que paga, × su daño y × lo que recibe por flancos y espalda (como el cuadro); y su empuje
+  // (`empujar`), por el tier: `metros` que echa atrás a los que tiene de frente (y que avanza él), `aturde` s que quedan desequilibrados,
+  // `espera` s hasta poder volver; `vecinos`, m alrededor de cada uno de los que tocan su 1.ª fila que también salen empujados; los
+  // desequilibrados reciben ×`recibe`
+  muro: { dano: 0.75, costado: 1.5 },
+  empuje: { bajo: { metros: 1, aturde: 1.5, espera: 25 }, alto: { metros: 2, aturde: 2.5, espera: 15 }, vecinos: 1.2, recibe: 1.5 },
   // la carga de la caballería como impacto (Víctor, 2026-12-20): cada jinete que llega corriendo da un golpe más al entrar, la escuadra se mete en
   // el enemigo lo que diga su categoría (`REGLAS.categorias`, en cuña, ×1,5) apartando a los que pilla (`peso`), salvo contra lanzas afianzadas o un muro de escudos de
   // frente, que la paran en seco; y la cuña parada recibe más por los flancos
@@ -417,7 +428,6 @@ const FORMACIONES = {
   linea: { columnas: (n: number) => n / 3, lateral: 1.05, filas: 1.05, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
   // el muro de escudos, 2 filas de fondo (Víctor, 2026-12-21; antes 4)
   muro_escudos: { columnas: (n: number) => n / 2, lateral: 0.65, filas: 0.65, velocidad: 0.6, bloqueo: 1.5, tiro: 1, cuerpo: 1, carga: 1 },
-  testudo: { columnas: (n: number) => Math.sqrt(n), lateral: 0.8, filas: 0.8, velocidad: 0.5, bloqueo: 1, tiro: 0.2, cuerpo: 0.8, carga: 1 },
   // la cuña, en punta entera: filas de 1, 2, 3… (Víctor, 2026-12-20: la estrecha, n/5, con pocos se quedaba en columna)
   cuna: { columnas: (n: number) => (Math.sqrt(8 * n + 1) - 1) / 2, lateral: 1.1, filas: 1.1, velocidad: 1, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1.3 },
   // la dispersa, 4 filas de fondo (Víctor, 2026-12-20: con 2 se abría demasiado a lo ancho)
@@ -630,7 +640,7 @@ export function aciertoDeTiro(a: Bloque, b: Bloque): number {
 /** El daño de un proyectil de `a` que da a un hombre de `b` por `lado`. */
 const golpeDeTiro = (a: Bloque, b: Bloque, lado: LadoDelBloque) =>
   danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.lado[lado] * costado(b, lado) * escudoContraTiro(b, lado, porAlto(a, b), tiroDe(a.tropa.id).proyectil === 'jabalina') *
-  (tiroDe(a.tropa.id).proyectil === 'jabalina' && deCaballeria(b.tropa) ? REGLAS.jabalina.caballeria : 1) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia;
+  (tiroDe(a.tropa.id).proyectil === 'jabalina' && deCaballeria(b.tropa) ? REGLAS.jabalina.caballeria : 1) * recibe(b) * (1 + REGLAS.porNivel * a.nivel) * a.dia * pegaEn(a);
 
 /** Los proyectiles que suelta `a` contra `b` (§7.1): `k`, por turnos entre sus hombres; dónde cae cada uno se decide ahora (a un hombre al
  * azar de `b`; el que falla, al suelo a 1–4 m de él; el tenso, en la primera casa, empalizada o cerca que cruce). */
@@ -723,17 +733,72 @@ export function lanzarJabalinas(batalla: Batalla, heroe: string, id: string): Re
   return null;
 }
 
+/** El empuje de `t` por su tier (`REGLAS.empuje`): el de los tier 4 y 5, más fuerte. */
+export const empujeDe = (t: Tropa) => (t.tier >= 4 ? REGLAS.empuje.alto : REGLAS.empuje.bajo);
+
+/** A quién empujaría `b` ahora (¡Empujad!, Víctor, 2026-12-21): en muro de escudos, sin cambiar de formación y sin espera, los hombres de infantería
+ * enemiga que su 1.ª fila tiene trabados de frente. La caballería no se deja empujar. */
+export function empujables(batalla: Batalla, b: Bloque): { b: Bloque; i: number }[] {
+  if (!MURO_DE_ESCUDOS.has(b.tropa.id) || b.formacion !== 'muro_escudos' || !activo(b) || b.sinFuerza || (b.cambiando ?? 0) > 0 || (b.empujeEspera ?? 0) > 0) return [];
+  const pe = pelea(batalla), filas = susSitios(b).map((s) => s.fila);
+  return (pe.blancos.get(b) ?? []).flatMap((t, i) => (t && filas[i] === 0 && !deCaballeria(t.b.tropa) && ladoTocado(b, hombresDe(t.b)[t.i]!) === 'frente' ? [t] : []));
+}
+
+/** ¡Empujad! (Víctor, 2026-12-21): la 1.ª fila del muro echa atrás `metros` a los que tiene de frente y a sus vecinos (el trastabilleo de la
+ * carga, `aturdido`), que quedan desequilibrados `aturde` s; el muro da un paso adelante, formado (su ancla); y espera `espera` s. */
+// shortcut: el desequilibrio es de la escuadra entera empujada, no solo de sus hombres empujados; por hombre si se nota con escuadras anchas
+function aplicarEmpuje(batalla: Batalla, b: Bloque, objetivos: { b: Bloque; i: number }[]): void {
+  const em = empujeDe(b.tropa), fx = Math.cos(b.rumbo), fy = Math.sin(b.rumbo), ya = new Set<Hombre>();
+  for (const o of objetivos) {
+    const hs = o.b.hombres, c = hs?.[o.i];
+    if (!hs || !c) continue;
+    const centro = { x: c.x, y: c.y };
+    for (const h of hs) {
+      if (ya.has(h) || Math.hypot(h.x - centro.x, h.y - centro.y) > REGLAS.empuje.vecinos) continue;
+      ya.add(h);
+      const q = { x: h.x + fx * em.metros, y: h.y + fy * em.metros };
+      if (pisable(batalla, q)) [h.x, h.y, h.aturdido, h.despedido] = [q.x, q.y, batalla.t + em.aturde, em.metros];
+    }
+    o.b.desequilibrada = em.aturde;
+  }
+  const q = { x: b.x + fx * em.metros, y: b.y + fy * em.metros };
+  if (pisable(batalla, q)) [b.x, b.y] = [q.x, q.y];
+  [b.empujeEspera, b.empujon] = [em.espera, 0];
+  batalla.pelea = undefined;
+}
+
+/** ¡Empujad!, un bloque de `heroe` (`empujables`). */
+export function empujar(batalla: Batalla, heroe: string, id: string): RechazoDeOrden | null {
+  const b = batalla.bloques.find((x) => x.id === id);
+  if (!b) return 'no_existe';
+  if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
+  if (!activo(b)) return 'huyendo';
+  if (b.sinFuerza) return 'solo_retirada';
+  if (!MURO_DE_ESCUDOS.has(b.tropa.id) || b.formacion !== 'muro_escudos') return 'formacion_no_permitida';
+  if ((b.empujeEspera ?? 0) > 0) return 'en_espera';
+  const objetivos = empujables(batalla, b);
+  if (!objetivos.length) return 'sin_blanco';
+  aplicarEmpuje(batalla, b, objetivos);
+  return null;
+}
+
+/** La IA: empuja en cuanto puede. */
+export function empujarSiPuede(batalla: Batalla, b: Bloque): void {
+  const objetivos = empujables(batalla, b);
+  if (objetivos.length) aplicarEmpuje(batalla, b, objetivos);
+}
+
 /** Si la flecha de `a` le cae a `b` por alto, por encima del escudo (Víctor, 2026-12-20: solo el tiro largo): la de arco, de más del 60 % de su
  * alcance; más cerca va tensa y el escudo la para entera. */
 const TIRO_LARGO = 0.6;
 const porAlto = (a: Bloque, b: Bloque) => tiroDe(a.tropa.id).forma === 'alto' && distancia(a, b) > TIRO_LARGO * a.tropa.combate.alcance;
 
 /** Lo que deja pasar el escudo de `b` de un proyectil (Víctor, 2026-12-20; `ESCUDOS`): solo de frente; en muro de escudos, ×1,5 (hasta el
- * 80 %); el que cae por alto (las flechas de lejos, `porAlto`) pasa por encima del escudo, que para la mitad, salvo en testudo, con los escudos por arriba. */
+ * 80 %); el que cae por alto (las flechas de lejos, `porAlto`) pasa por encima del escudo, que para la mitad. */
 function escudoContraTiro(b: Bloque, lado: LadoDelBloque, alto: boolean, jabalina = false): number {
   const e = escudoDe(b.tropa.id);
   if (!e || lado !== 'frente') return 1;
-  const para = Math.min(0.8, ESCUDOS[e].para * (b.formacion === 'muro_escudos' ? 1.5 : 1)) * (alto && b.formacion !== 'testudo' ? 0.5 : 1);
+  const para = Math.min(0.8, ESCUDOS[e].para * (b.formacion === 'muro_escudos' ? 1.5 : 1)) * (alto ? 0.5 : 1);
   return 1 - para * (jabalina ? REGLAS.jabalina.escudo : 1) * sano(b);
 }
 /** Lo que le queda del escudo a `b` con lo que le han roto las jabalinas (`REGLAS.jabalina`). */
@@ -741,13 +806,16 @@ const sano = (b: Bloque) => 1 - (b.escudoRoto ?? 0);
 
 /** Lo que deja pasar el bloqueo de `b` (solo de frente; el muro de escudos, ×1,5). */
 function bloqueoDe(b: Bloque, lado: LadoDelBloque): number {
+  if ((b.desequilibrada ?? 0) > 0) return 1;
   const bl = b.tropa.combate.bloqueo * forma(b.formacion).bloqueo * sano(b);
   return lado === 'frente' ? 1 - bl / (bl + REGLAS.bloqueoBase) : 1;
 }
 /** Cambiando de formación, recibe un 25 % más. */
-const recibe = (b: Bloque) => ((b.cambiando ?? 0) > 0 ? REGLAS.cambio.dano : 1);
-/** En cuadro, recibe más por flancos y espalda (`REGLAS.cuadro.costado`). */
-const costado = (b: Bloque, lado: LadoDelBloque) => (b.formacion === 'cuadro' && lado !== 'frente' ? REGLAS.cuadro.costado : 1);
+const recibe = (b: Bloque) => ((b.cambiando ?? 0) > 0 ? REGLAS.cambio.dano : 1) * ((b.desequilibrada ?? 0) > 0 ? REGLAS.empuje.recibe : 1);
+/** En cuadro o en muro de escudos, recibe más por flancos y espalda (`REGLAS.cuadro.costado`, `REGLAS.muro.costado`). */
+const costado = (b: Bloque, lado: LadoDelBloque) => (lado === 'frente' ? 1 : b.formacion === 'cuadro' ? REGLAS.cuadro.costado : b.formacion === 'muro_escudos' ? REGLAS.muro.costado : 1);
+/** Lo que pega `a` por su formación: en muro de escudos, menos (`REGLAS.muro.dano`). */
+const pegaEn = (a: Bloque) => (a.formacion === 'muro_escudos' ? REGLAS.muro.dano : 1);
 
 /** Por dónde recibe `b` los golpes de `a` (dados desde `desde`, su centro o uno de sus hombres): por la retaguardia si se está desenganchando de él. */
 const ladoRecibido = (b: Bloque, a: Bloque, desde: P = a): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : ladoTocado(b, desde));
@@ -760,6 +828,8 @@ export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
 
 /** El daño que hace un hombre de `a` a uno de `b` en `dt` segundos, por `lado` (§6.1): a ritmo continuo, golpe / cadencia. */
 function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargando: boolean): number {
+  // la desequilibrada por un empujón no pega
+  if ((a.desequilibrada ?? 0) > 0) return 0;
   const golpes = dt / a.tropa.combate.cadencia, montada = deCaballeria(a.tropa), montadaB = deCaballeria(b.tropa);
   const bonus = (montada ? REGLAS.carga.caballeria : REGLAS.carga.infanteria) * cargaDeForma(a);
   // la caballería que carga de frente contra una escuadra afianzada pierde el bonus, y esta le pega el doble mientras dure la carga; contra
@@ -769,7 +839,7 @@ function danoDeUno(a: Bloque, b: Bloque, lado: LadoDelBloque, dt: number, cargan
   const bonos = (montadaB && LANZA.has(a.tropa.id) ? REGLAS.bonos.lanzaContraCaballeria : 1) * (montada && esDeTiro(b.tropa) ? REGLAS.bonos.caballeriaContraTiro : 1)
     * (montada && (esDeTiro(b.tropa) || b.estado === 'desbandada') ? (categoriaDe(a.tropa)?.persigue ?? 1) : 1);
   return golpes * danoGolpe(a.tropa.combate, b.tropa.combate) * REGLAS.acierto * REGLAS.lado[lado] * costado(b, lado) * bloqueoDe(b, lado) * forma(b.formacion).cuerpo * recibe(b) * carga * (1 + REGLAS.porNivel * a.nivel) * (a.estado === 'vacilante' ? REGLAS.vacilante : 1) * a.dia * (esDeTiro(a.tropa) && !CARROS.has(a.tropa.id) ? REGLAS.cuerpoDeTiro : 1)
-    * (a.afianzada ? braceDe(a).dano : 1) * alCaballo * bonos * (b.formacion === 'cuna' && !((b.carga ?? 0) > 0) && lado === 'flanco' ? REGLAS.impacto.cunaParada : 1);
+    * (a.afianzada ? braceDe(a).dano : 1) * alCaballo * bonos * pegaEn(a) * (b.formacion === 'cuna' && !((b.carga ?? 0) > 0) && lado === 'flanco' ? REGLAS.impacto.cunaParada : 1);
 }
 const LANZA = new Set(TROPAS_DE_LANZA);
 
@@ -792,7 +862,7 @@ function afianzarse(batalla: Batalla, b: Bloque): void {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria';
+export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -1352,6 +1422,9 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     }
     b.desengancha = Math.max(0, (b.desengancha ?? 0) - dt);
     b.cambiando = Math.max(0, (b.cambiando ?? 0) - dt);
+    b.empujeEspera = Math.max(0, (b.empujeEspera ?? 0) - dt);
+    b.desequilibrada = Math.max(0, (b.desequilibrada ?? 0) - dt);
+    if (b.empujon !== undefined) b.empujon += dt;
     b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
       andar(batalla, b, alBorde(batalla, b, batalla.huida[b.lado]), andando * REGLAS.huida, dt);

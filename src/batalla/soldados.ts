@@ -47,14 +47,13 @@ function azar(semilla: string, i: number, k: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** El desvío de cada formación, en fracción del ancho de un hombre (los de Conquest: el reposo, 0,15 m en 1,2 m; el muro y el testudo,
+/** El desvío de cada formación, en fracción del ancho de un hombre (los de Conquest: el reposo, 0,15 m en 1,2 m; el muro,
  * ninguno). */
 const DESVIO: Record<string, { radio: number }> = {
   reposo: { radio: 0.12 },
   linea: { radio: 0.05 },
   cuna: { radio: 0.07 },
   muro_escudos: { radio: 0 },
-  testudo: { radio: 0 },
   dispersa: { radio: 0.35 },
 };
 

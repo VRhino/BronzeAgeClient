@@ -1,5 +1,5 @@
 // Los escudos contra proyectiles (Víctor, 2026-12-20): cada tropa con el escudo de su figura para una parte de lo que le llega de frente; por el
-// flanco, nada; las flechas, que caen por alto, la mitad salvo en testudo; el muro de escudos, ×1,5.
+// flanco, nada; las flechas, que caen por alto, la mitad; el muro de escudos, ×1,5.
 import { expect, test } from 'vitest';
 import { columnasPara, paso, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { ESCUDOS, escudoDe } from '../src/batalla/tirosDeTropa';
@@ -33,8 +33,7 @@ test('de frente para su parte (las piedras y las flechas de cerca, entera; las d
   expect(golpe('honderos', 'shardana', 'linea', true) / golpe('honderos', 'granjeros', 'linea', true)).toBeCloseTo(1, 9);
 });
 
-test('en testudo, el escudo para las flechas entero; en muro de escudos, ×1,5', () => {
-  expect(golpe('arqueros', 'lanceros_pesados', 'testudo', false, 60) / golpe('arqueros', 'granjeros', 'testudo', false, 60)).toBeCloseTo(0.45, 9);
+test('en muro de escudos, ×1,5 (el testudo ya no está, Víctor, 2026-12-21)', () => {
   expect(golpe('honderos', 'lanceros_pesados', 'muro_escudos') / golpe('honderos', 'granjeros', 'muro_escudos')).toBeCloseTo(1 - 0.8, 9);
   expect(golpe('honderos', 'shardana', 'muro_escudos') / golpe('honderos', 'granjeros', 'muro_escudos')).toBeCloseTo(1 - 0.525, 9);
 });
