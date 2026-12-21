@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.75] — 2026-12-21 · El enemigo también forma
+
+Novedades:
+- Las escuadras del enemigo ya no se quedan en reposo cuando te acercas: a unos 60 pasos, o al ir a atacar, forman en línea (o dispersa, si no la tienen). Así lanzan sus jabalinas y se afianzan con las lanzas como las tuyas. Las levas, que solo saben estar en reposo, siguen igual.
+
+Servidor de batallas: `formacion` de `ia.ts` saca del reposo (`IA.formar`). Cliente: la colocación propia del reposo de levas, milicia y honderos pasa a ser la de su tier (`REPOSO_POR_TIER`), y fuera `TURBA` y `DESVIO.reposo`, que ya no se usaban. Pruebas en `pruebas/batallaIaReposo.test.ts`.
+
 ## [0.271.74] — 2026-12-21 · La cohesión del reposo, paso a paso
 
 Novedades:

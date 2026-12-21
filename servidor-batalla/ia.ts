@@ -21,6 +21,8 @@ const IA = {
   muyHerida: 0.5,
   // se pone en muro de escudos si los tiradores que le apuntan suman esta fracción de sus hombres
   muro: 0.5,
+  // sale del reposo con un enemigo a estos metros (o a su alcance, si es mayor)
+  formar: 60,
   // los metros que deja un tirador entre su fondo y el del cuerpo a cuerpo al que sigue
   detras: 4,
   // a menos de tantos metros de su sitio ya está en él
@@ -167,10 +169,17 @@ function reponer(batalla: Batalla, b: Bloque): boolean {
   return !!b.repone;
 }
 
-/** Muro de escudos si le tiran mucho (y la tropa lo permite); de vuelta a línea cuando ya no hay tiradores enemigos a su alcance. El resto del tiempo
+/** Sale del reposo con el enemigo cerca. Muro de escudos si le tiran mucho (y la tropa lo permite); de vuelta a línea cuando ya no hay tiradores enemigos a su alcance. El resto del tiempo
  * no cambia de formación: cambiar cuesta 3 s recibiendo más daño. */
 function formacion(b: Bloque, enemigos: Bloque[]): void {
   if ((b.cambiando ?? 0) > 0) return;
+  // en reposo no hay brace ni habilidades: forma en línea (o dispersa, si no la tiene) con un enemigo cerca o al ir a atacarle; las levas, que
+  // solo tienen reposo, se quedan en él
+  if (b.formacion === 'reposo') {
+    const formada = ['linea', 'dispersa'].find((f) => b.permitidas.includes(f));
+    if (formada && ('atacar' in b.orden || enemigos.some((e) => distancia(e, b) <= Math.max(IA.formar, b.tropa.combate.alcance)))) ponerFormacion(b, formada);
+    return;
+  }
   const tiro = enemigos.filter((e) => e.blanco === b.id).reduce((s, e) => s + e.soldados, 0);
   const amenazado = enemigos.some((e) => esDeTiro(e.tropa) && (e.tiros ?? e.tropa.combate.municion!) > 0 && distancia(e, b) <= e.tropa.combate.alcance);
   if (b.formacion !== 'muro_escudos' && b.permitidas.includes('muro_escudos') && tiro >= IA.muro * b.soldados) ponerFormacion(b, 'muro_escudos');
