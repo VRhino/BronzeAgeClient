@@ -76,16 +76,17 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     }
     const vid = trazadoDeAldea(create(PuebloEnBatallaSchema, { ...trigo1, cultivo: 'vid', recurso: 'vid' }), spawnsCon(EJES[0]!) as never)!;
     expect(vid.planta!.escena.cultivo).toBe('vid');
-    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, recurso: 'piedra' }), spawnsCon(EJES[0]!) as never)).toBeNull();
+    expect(trazadoDeAldea(create(PuebloEnBatallaSchema, { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 1, recurso: 'madera' }), spawnsCon(EJES[0]!) as never)).toBeNull();
   });
 
   // la de mina (trazado A): las placas en las banderas de su mapa, en L respecto a la X; la roca y la explanada, alzadas en el campo y con
   // muros que no se cruzan; desde cada placa y cada campamento se llega a la X y, por las rampas, al suministro de la explanada
   // (y la B2: la roca atravesada parte la aldea; la explanada, fuera, al pie de la cresta norte. Sus campamentos no van en L)
-  test.each([1, 2, 3].flatMap((n) => [[n, 'a'], [n, 'b']]))('la de mina de nivel %i, trazado %s: con su relieve, y se llega a la X y a la explanada', (nivel, trazado) => {
+  // (y la cantera, con los mismos trazados)
+  test.each([1, 2, 3].flatMap((n) => ['a', 'b'].flatMap((t) => ['cobre', 'piedra'].map((r) => [n, t, r]))))('la de mina de nivel %i, trazado %s, de %s: con su relieve, y se llega a la X y a la explanada', (nivel, trazado, recurso) => {
     // la muestra de saqueo de la mesa, con sus escuadras, en una mina de ese nivel y trazado
-    const t = ticketDe('saqueo-pueblo'), v = t.contextoEstrategico!.tipo.value as { puebloId: string; pueblo: { nivel: number } };
-    [v.puebloId, v.pueblo.nivel] = [idConTrazado(trazado as 'a' | 'b'), nivel as number];
+    const t = ticketDe('saqueo-pueblo'), v = t.contextoEstrategico!.tipo.value as { puebloId: string; pueblo: { nivel: number; recurso: string } };
+    [v.puebloId, v.pueblo.nivel, v.pueblo.recurso] = [idConTrazado(trazado as 'a' | 'b'), nivel as number, recurso as string];
     const c = campoDelTicket(t), traz = trazadoDelTicket(t, c.spawns!)!, X = traz.centro, A = c.spawns!.atacante, D = c.spawns!.defensor;
     const a = { x: A.x - X.x, y: A.y - X.y }, d = { x: D.x - X.x, y: D.y - X.y };
     if (trazado === 'a') expect(Math.abs(Math.atan2(a.x * d.y - a.y * d.x, a.x * d.x + a.y * d.y))).toBeLessThan(2); // en L, no de frente

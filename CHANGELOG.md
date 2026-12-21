@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.90] — 2026-12-21 · Las canteras al pie de la roca
+
+Novedades:
+- Las aldeas de cantera de nivel 1 a 3 tienen los mismos dos mapas que las de mina, en la batalla y al visitarlas: la explanada alta con sus rampas, pero en lugar de bocaminas, frentes de corte a bancos contra la pared, y en lugar de escoria, sillares apilados y la rastra con su bloque.
+- Sin horno de fundir: la cantera no lo necesita.
+
+Cliente: `MINAS.piedra = 'cantera'` y `cantera-<a|b>-N.json` (`minas.py mina-<a|b> <carpeta> N cantera --escena`, que ahora nombra el fichero por el tipo); `frente` y `sillares` en `deMina` (`modelos.ts`), con su choque en `trazadoDeAldea`; el color de su explanada en `COLOR.mina.cantera`. Las pruebas que querían un pueblo sin mapa propio usan ahora un aserradero (`madera`). En la mesa, F9 → recurso «piedra».
+
 ## [0.271.89] — 2026-12-21 · Los campamentos de la mina, detrás de su tropa
 
 Novedades:

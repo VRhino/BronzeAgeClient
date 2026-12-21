@@ -546,6 +546,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns, id = '')
       // la de mina: los caminos no suben a la roca ni a la explanada; los muros de roca no se cruzan; y lo de la mina, cada cosa con el choque
       // de lo que se ve (en ul, a lo largo de su giro): las bocaminas (la entrada, hacia la explanada) con un carro al lado, los montones de
       // escoria y mineral, y el horno con su leña
+      const cantera = j.tipoExtractor === 'cantera';
       for (const [x0, y0, x1, y1] of relieve!.muros) cerca.push(tramo([x0, y0], [x1, y1]));
       for (const [x, y] of mina.suministros) afueras.push(en(x!, y!));
       const choque = (x: number, y: number, l: number, s: number, g: number) => casas.push({ ...en(x, y), ancho: l * k, fondo: s * k, giro: giro + g });
@@ -556,8 +557,14 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns, id = '')
           const d = ([[1, 0], [0, 1], [-1, 0], [0, -1]] as const).find(([a, b]) => 'eo'.includes(letra(c + a, f + b)));
           if (!d) return;
           const g = Math.atan2(d[1], d[0]), bx = x + d[0] * 2.05, by = y + d[1] * 2.05;
-          cuerpos.push(['bocamina', bx, by, 3, 3, g]);
-          choque(bx - d[0] * 0.1, by - d[1] * 0.1, 2.3, 2.5, g);
+          // en la cantera, el frente de corte: tres bancos de piedra recién sacada contra la pared, de 1,4 ul de fondo
+          if (cantera) {
+            cuerpos.push(['frente', x + d[0] * 1.6, y + d[1] * 1.6, 3, 3, g]); // ya en la explanada, a su altura
+            choque(x + d[0] * 2.2, y + d[1] * 2.2, 1.4, 2.8, g);
+          } else {
+            cuerpos.push(['bocamina', bx, by, 3, 3, g]);
+            choque(bx - d[0] * 0.1, by - d[1] * 0.1, 2.3, 2.5, g);
+          }
           // y su carro, a un lado, arrimado a la roca, si ahí hay explanada
           for (const s of [1, -1]) {
             const cx = bx - d[1] * s * 2.1 - d[0] * 0.5, cy = by + d[0] * s * 2.1 - d[1] * 0.5;
@@ -568,8 +575,14 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns, id = '')
           }
         } else if (ch === 'o') {
           const g = h(1) * 2 * Math.PI, cg = Math.cos(g), sg = Math.sin(g);
-          cuerpos.push(['montones', x, y, 3, 3, g]);
-          for (const [a, b, dm] of [[-0.6, -0.4, 1.3], [0.1, -0.9, 0.7], [0.75, 0.45, 0.9]] as const) choque(x + a * cg - b * sg, y + a * sg + b * cg, dm * 0.8, dm * 0.8, g);
+          if (cantera) {
+            // los sillares apilados y la rastra con su bloque
+            cuerpos.push(['sillares', x, y, 3, 3, g]);
+            for (const [a, b, l, s] of [[-0.45, -0.3, 1.5, 0.75], [0.75, 0.5, 0.8, 0.5]] as const) choque(x + a * cg - b * sg, y + a * sg + b * cg, l, s, g);
+          } else {
+            cuerpos.push(['montones', x, y, 3, 3, g]);
+            for (const [a, b, dm] of [[-0.6, -0.4, 1.3], [0.1, -0.9, 0.7], [0.75, 0.45, 0.9]] as const) choque(x + a * cg - b * sg, y + a * sg + b * cg, dm * 0.8, dm * 0.8, g);
+          }
         } else if (ch === 'h') {
           cuerpos.push(['horno', x, y, 2, 2, 0]);
           choque(x, y, 1.2, 1.2, 0);

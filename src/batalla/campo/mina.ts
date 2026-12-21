@@ -13,6 +13,12 @@ import minaA3 from './mina-a-3.json';
 import minaB1 from './mina-b-1.json';
 import minaB2 from './mina-b-2.json';
 import minaB3 from './mina-b-3.json';
+import canteraA1 from './cantera-a-1.json';
+import canteraA2 from './cantera-a-2.json';
+import canteraA3 from './cantera-a-3.json';
+import canteraB1 from './cantera-b-1.json';
+import canteraB2 from './cantera-b-2.json';
+import canteraB3 from './cantera-b-3.json';
 import { hashTexto } from '../../ciudad3d/estado';
 
 /** El mapa de una aldea de mina, de `minas.py --escena`: una letra por celda de 3 ul (la columna 0 es la celda −origen[0] y la fila 0 la
@@ -30,8 +36,9 @@ export interface MapaDeMina {
   cercas: number[][];
 }
 
-/** Las minas de cada recurso (`RECURSO_DE_EXTRACTOR` del motor): el tipo de su boca en la vista de la aldea. */
-export const MINAS: Record<string, string> = { cobre: 'minaCobre', estano: 'minaEstano', hierro: 'minaHierro', oro: 'mina' };
+/** Las minas de cada recurso (`RECURSO_DE_EXTRACTOR` del motor): el tipo de su boca en la vista de la aldea. La cantera, con los mismos
+ * trazados: frentes de corte a bancos en lugar de bocaminas, y sillares en lugar de escoria (Víctor, 2026-12-21). */
+export const MINAS: Record<string, string> = { cobre: 'minaCobre', estano: 'minaEstano', hierro: 'minaHierro', oro: 'mina', piedra: 'cantera' };
 
 const esMina = (p: PuebloEnBatalla) => p.tipo === TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR && !!MINAS[p.recurso];
 
@@ -42,7 +49,9 @@ export const trazadoDeMina = (id: string): 'a' | 'b' => (hashTexto(id, 31) < 0.5
 /** El mapa de la aldea de mina del pueblo `id`, o null si no lo es. */
 export function mapaDeMina(p: PuebloEnBatalla, id: string): MapaDeMina | null {
   if (!esMina(p)) return null;
-  return ((trazadoDeMina(id) === 'b' ? [minaB1, minaB2, minaB3] : [minaA1, minaA2, minaA3]) as MapaDeMina[])[p.nivel - 1] ?? null;
+  const b = trazadoDeMina(id) === 'b', cantera = p.recurso === 'piedra';
+  const mapas = cantera ? (b ? [canteraB1, canteraB2, canteraB3] : [canteraA1, canteraA2, canteraA3]) : b ? [minaB1, minaB2, minaB3] : [minaA1, minaA2, minaA3];
+  return (mapas as MapaDeMina[])[p.nivel - 1] ?? null;
 }
 
 const T = 3;

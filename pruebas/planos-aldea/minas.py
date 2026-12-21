@@ -1,6 +1,6 @@
 # Los trazados de las aldeas de minerales (Víctor, 2026-12-21: la A y la B2, de nivel 1 a 3, mina y cantera), con los modelos y la lectura
 # táctica de plano.py y un relieve por celdas (roca, explanada, rampas). Con --escena, además, lo que lee la escena de la batalla
-# (`src/batalla/campo/<trazado>-<nivel>.json`: el mapa de celdas, las rampas, las banderas, los suministros neutrales y lo de las parcelas).
+# (`src/batalla/campo/<mina|cantera>-<a|b>-<nivel>.json`: el mapa de celdas, las rampas, las banderas, los suministros neutrales y lo de las parcelas).
 # Uso: python minas.py <mina-a|mina-b> <carpeta> [nivel] [mina|cantera] [--escena]
 import json, re, math, random, hashlib, heapq, sys, os
 import numpy as np
@@ -395,4 +395,4 @@ if '--escena' in sys.argv:
     json.dump({'origen': [OC, OF], 'filas': filas, 'rampas': [[c, f, r3(h_)] for (c, f), h_ in sorted(RH.items())],
                'banderas': {l: list(q) for l, (q, _) in CAMPS.items()}, 'suministros': [[r3(x * T), r3(y * T)] for x, y in SUMS],
                'cuerpos': [[k, *map(r3, rest)] for k, *rest in cuerpos], 'cercas': [list(map(r3, q)) for q in cercas_huerto]},
-              open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'batalla', 'campo', f'{NOMBRE}-{NV}.json'), 'w'), separators=(',', ':'))
+              open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'batalla', 'campo', f"{TIPO}-{NOMBRE.split('-')[1]}-{NV}.json"), 'w'), separators=(',', ':'))

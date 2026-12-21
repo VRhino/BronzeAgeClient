@@ -395,7 +395,7 @@ export function montarAdornos(p: Piezas, a: AdornosDeAldea, c: CiudadEnVista): v
   const casa = c.edificios.find((e) => e.tipo === 'almacen') ?? c.edificios[0];
   a.cuerpos.forEach(([que, u, v, l, s, g], i) => {
     const n = p.lista.length;
-    if (que === 'bocamina' || que === 'montones' || que === 'horno' || que === 'carro') deMina(p, que, u, v, g, a.mina ?? 'minaCobre', i * 104729);
+    if (que === 'bocamina' || que === 'montones' || que === 'horno' || que === 'carro' || que === 'frente' || que === 'sillares') deMina(p, que, u, v, g, a.mina ?? 'minaCobre', i * 104729);
     else cuerpoDeAldea(p, que, u, v, l, s, g, casa?.estilo ?? 1, i * 104729, casa?.epoca);
     // en la aldea de mina, a la altura de su relieve (la explanada)
     const dy = c.relieve?.altura(u, v) ?? 0;
@@ -416,6 +416,20 @@ function deMina(p: Piezas, que: string, u: number, v: number, giro: number, tipo
     m.forma('cono', mezclar(c.escombrera, COLOR.roca, 0.5), 0.1, -0.9, 0.7, 0.6, 0.35);
     m.forma('cono', c.mineral, 0.75, 0.45, 0.9, 0.85, 0.42);
     return;
+  }
+  // la cantera: el frente de corte, tres bancos que bajan desde la pared (en −u) hacia la explanada, de piedra clara recién sacada, con
+  // cascotes al pie y la palanca; y los sillares apilados junto a la rastra con su bloque
+  const tono = (k: number) => mezclar(COLOR.rocaClara, COLOR.roca, 0.1 + 0.35 * m.azar(10 + k));
+  if (que === 'frente') {
+    ([[0.15, 1.3], [0.65, 0.8], [1.1, 0.35]] as const).forEach(([u, h], k) => m.caja(tono(k), u, m.entre(20 + k, -0.1, 0.1), 0.5, 2.8 - k * 0.3, h));
+    for (let k = 0; k < 4; k++) m.forma('copa', tono(30 + k), 1.4 + m.azar(40 + k) * 0.3, (m.azar(50 + k) - 0.5) * 2.4, 0.22, 0.18, 0.12);
+    return m.forma('cilindro', COLOR.madera, 0.95, 0.9, 0.06, 0.06, 1.0, 0.35, 0, -0.5);
+  }
+  if (que === 'sillares') {
+    for (let k = 0; k < 3; k++) m.caja(tono(k), -0.95 + k * 0.5, -0.3, 0.46, 0.7, 0.36, 0, m.entre(60 + k, -0.05, 0.05));
+    for (let k = 0; k < 2; k++) m.caja(tono(5 + k), -0.7 + k * 0.5, -0.3, 0.46, 0.7, 0.34, 0.36);
+    for (const a of [-1, 1]) m.viga(COLOR.madera, 0.4, 0.5 + a * 0.18, 1.1, 0.5 + a * 0.18, 0.02, 0.08, 0.08);
+    return m.caja(COLOR.rocaClara, 0.75, 0.5, 0.6, 0.36, 0.3, 0.1);
   }
   if (que === 'horno') {
     horno(m, 0, 0, 0.6, COLOR.adobe);

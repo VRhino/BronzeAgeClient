@@ -17,7 +17,8 @@ batalla (campamentos, banderas, bosquecillos, carro y leña de las bocas). Los c
   ancho de una calle. En ella, 1, 2 o 3 bocaminas con su carro, montones de escoria y mineral y el suministro neutral; el horno, en la
   aldea desde el nivel 2; la X, un pozo. Choque solo en lo que se ve. En la batalla, la roca, la explanada y las rampas son el propio
   campo, pintado por clase y, en lo empinado, de roca (`pintarRelieve`); en la visita, su malla (`ciudad3d/relieve.ts`), con los mismos
-  colores. Las rampas suben de corrido, sin escalón, y las dos salen de frente al campo, lejos de la pared (0.271.86, tras verlo Víctor). La cantera, pendiente.
+  colores. Las rampas suben de corrido, sin escalón, y las dos salen de frente al campo, lejos de la pared (0.271.86, tras verlo Víctor). La cantera (0.271.90), con los mismos trazados (`cantera-<a|b>-N.json`):
+  frentes de corte a bancos contra la pared en lugar de bocaminas, sillares y rastra en lugar de escoria, sin horno.
 - **La B2** (0.271.88): una roca atravesada parte la aldea en dos pasillos que se juntan junto a la X; la explanada, fuera, al pie de la
   cresta norte, con 2 rampas de frente al campo (`mina-b-N.json`). Cada mina elige A o B2 por la id de su pueblo (`trazadoDeMina`): el servidor, el
   campo y la visita la tienen, así que sacan el mismo, sin tocar el contrato. La mesa lo fuerza con `&mina=a|b` o en F9, poniendo una id de
