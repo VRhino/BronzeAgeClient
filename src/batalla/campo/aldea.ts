@@ -18,6 +18,7 @@ import type { EscenaPueblo } from '../../tiposDominio';
 import aldeaTrigo1 from '../../ciudad3d/plantasDePueblo/aldea-1.json';
 import aldeaTrigo2 from '../../ciudad3d/plantasDePueblo/aldea-2.json';
 import aldeaTrigo3 from '../../ciudad3d/plantasDePueblo/aldea-3.json';
+import aldea2Parcelas from './aldea-2-parcelas.json';
 import aldea3Parcelas from './aldea-3-parcelas.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
 import { alturaDelCampo, type Campo, type P, type Spawns } from './generador';
@@ -33,7 +34,7 @@ interface PlantaJson {
   callejones?: [number, number, string][];
   /** PRUEBA TEMPORAL: las parcelas del plano aprobado (Víctor, 2026-12-21): lo que hay en cada una (casa, choza, cobertizo, almiar, leña: en
    * ul, centro, largo, fondo y giro) y las cercas de huerto que dan al campo; y las celdas de las casas, que los caminos no cruzan. */
-  parcelas?: { cuerpos: (string | number)[][]; cercas: number[][] };
+  parcelas?: { cuerpos: (string | number)[][]; cercas: number[][]; sinBarricadas?: boolean };
   solares?: [number, number][];
 }
 
@@ -46,14 +47,14 @@ const MAPAS: Record<number, string[]> = {
     '................',
     '.......11.......',
     '.......11.......',
-    '......|.H.=.....',
+    '......|...=.....',
     '....HH|HH==.....',
-    '....H.====|.CCCC',
+    '......====|.CCCC',
     '.22..A=XX=HHCCCC',
     '.22.-A=XX=HHCCCC',
     '....--====-.....',
     '.....=HHH|H.....',
-    '.....=.H.|H.....',
+    '.....=...|......',
     '.....~.33.......',
     '.......33.......',
     '................',
@@ -135,7 +136,7 @@ const TACTICA = !!((import.meta as { env?: Record<string, string | undefined> })
 function plantaDe(p: PuebloEnBatalla): PlantaJson | null {
   const aldea = p.tipo === TipoEstructuraOcupable.ESTRUCTURA_ALDEA, cultivo = p.cultivo || p.recurso || 'trigo';
   let j: PlantaJson | null = aldea && cultivo === 'trigo' ? ([aldeaTrigo1, aldeaTrigo2, aldeaTrigo3][p.nivel - 1] ?? null) : null;
-  if (j && TACTICA && MAPAS[p.nivel]) j = plantaDeMapa(j, MAPAS[p.nivel]!, p.nivel === 3 ? aldea3Parcelas : undefined);
+  if (j && TACTICA && MAPAS[p.nivel]) j = plantaDeMapa(j, MAPAS[p.nivel]!, p.nivel === 3 ? aldea3Parcelas : p.nivel === 2 ? aldea2Parcelas : undefined);
   return j && escalar(j, CAMPOS);
 }
 
@@ -489,7 +490,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
     // 2. entradas: en la boca de calle por la que llega el camino directo de cada campamento, un carro y un montón de leña de través que dejan
     // un paso de una columna (~1 ul, 4,5 m); las bocas de los ramales de los complejos quedan anchas: cada bando tiene una estrecha y una ancha
     for (const b of bocas) {
-      if (b.l === null || !bocas.some((o) => o.l === null && o.boca !== b.boca)) continue;
+      if (b.l === null || !bocas.some((o) => o.l === null && o.boca !== b.boca) || j.parcelas?.sinBarricadas) continue;
       const [c, f] = n(b.boca), [oc, of] = n(b.fuera), dx = oc - c, dy = of - f, ax = -dy, ay = dx, x = (c + 0.5) * T, y = (f + 0.5) * T, ga = Math.atan2(ay, ax);
       // con parcelas, a los lados de la boca: la calle no baja del frente de una escuadra (Víctor, 2026-12-21); quedan de estorbo y cobertura
       const o = j.parcelas ? [2.2, 2.1] : [1.1, 1.2];
