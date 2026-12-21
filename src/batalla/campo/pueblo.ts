@@ -69,7 +69,7 @@ const sumar = (a: P, b: P, k = 1): P => ({ x: a.x + b.x * k, y: a.y + b.y * k })
 export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | null {
   const c = t.contextoEstrategico?.tipo;
   if ((c?.case !== 'saqueoPueblo' && c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') || !c.value.pueblo) return null;
-  // shortcut: solo la aldea de trigo de nivel 1 tiene ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
+  // shortcut: solo las aldeas de trigo de nivel 1 a 3 tienen ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
   return trazadoDeAldea(c.value.pueblo, spawns) ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
 }
 

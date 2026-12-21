@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.76] — 2026-12-21 · Las aldeas de trigo, como son
+
+Novedades:
+- Las batallas en una aldea de trigo de nivel 2 o 3 se libran en la aldea de verdad, la misma que ves al entrar en ella: sus casas, su almacén, el corral del buey y sus 4 o 6 granjas con su cerca, que corta el paso. Hasta ahora solo la de nivel 1 salía así.
+
+Cliente y servidor de batallas: `plantaDe` de `src/batalla/campo/aldea.ts` elige la planta de `aldea-2.json` y `aldea-3.json` por nivel, y la escena lleva el nivel del pueblo en `nivelMadre`. Pruebas en `pruebas/batallaAldea.test.ts`.
+
 ## [0.271.75] — 2026-12-21 · El enemigo también forma
 
 Novedades:

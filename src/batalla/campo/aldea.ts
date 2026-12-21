@@ -13,6 +13,8 @@ import type { CeldaDeMuro, RecintoEnVista } from '../../ciudad3d/estado';
 import type { Pieza } from '../../ciudad3d/piezas';
 import type { EscenaPueblo } from '../../tiposDominio';
 import aldeaTrigo1 from '../../ciudad3d/plantasDePueblo/aldea-1.json';
+import aldeaTrigo2 from '../../ciudad3d/plantasDePueblo/aldea-2.json';
+import aldeaTrigo3 from '../../ciudad3d/plantasDePueblo/aldea-3.json';
 import type { Caja, Campamento, Tramo, Trazado } from './pueblo';
 import { alturaDelCampo, type Campo, type P, type Spawns } from './generador';
 
@@ -42,10 +44,10 @@ export interface PlantaEnBatalla {
 }
 
 /** La planta de plantilla de un pueblo del ticket, o null si aún no hay (cada caso se hace aparte). */
-// shortcut: plantas de plantilla copiadas del motor (las del banco ciudad3d): todas las aldeas de trigo de nivel 1 salen iguales en batalla; la de cada pueblo (con su semilla) pide que el motor la mande en el ticket
+// shortcut: plantas de plantilla copiadas del motor (las del banco ciudad3d): todas las aldeas de trigo de un nivel salen iguales en batalla; la de cada pueblo (con su semilla) pide que el motor la mande en el ticket
 function plantaDe(p: PuebloEnBatalla): PlantaJson | null {
   const aldea = p.tipo === TipoEstructuraOcupable.ESTRUCTURA_ALDEA, cultivo = p.cultivo || p.recurso || 'trigo';
-  return aldea && cultivo === 'trigo' && p.nivel === 1 ? aldeaTrigo1 : null;
+  return aldea && cultivo === 'trigo' ? ([aldeaTrigo1, aldeaTrigo2, aldeaTrigo3][p.nivel - 1] ?? null) : null;
 }
 
 /** Cuánto queda entre el borde de la aldea (su radio) y la placa de cada bando (Víctor, 2026-12-15: «los arranques más lejos del pueblo»). */
@@ -224,7 +226,7 @@ export function trazadoDeAldea(pueblo: PuebloEnBatalla, spawns: Spawns): Trazado
   }
 
   const escena: EscenaPueblo = {
-    puebloId: j.id, tipo: j.tipoExtractor, nivelMadre: 1, unidadesPorCelda: T, radio: j.trazado.radioUl,
+    puebloId: j.id, tipo: j.tipoExtractor, nivelMadre: pueblo.nivel, unidadesPorCelda: T, radio: j.trazado.radioUl,
     edificios: j.planta.map((p) => ({ edificioId: p.id, tipo: p.tipo, posicion: { x: p.posicion.x / 1000, y: p.posicion.y / 1000 }, ancho: p.ancho, alto: p.alto })),
     calles: j.trazado.calles, caminos: j.trazado.caminos, cultivo: 'trigo',
   };
