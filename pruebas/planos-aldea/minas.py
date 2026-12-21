@@ -89,8 +89,8 @@ if NOMBRE == 'mina-a':
     bloque(-14, 1, 2, 2, 'C')
     linea([(0, -19), (0, -20)])
     campamento('defensor', 0, -20, (0, 1)); campamento('atacante', 21, 3, (-1, 0))
-    # el neutral de la mina, en la aldea, entre la X y las rampas (Víctor, 2026-12-21: en la explanada quedaba «demasiado lejos de todo»)
-    SUMS += [(-12.5, 4.5), (5.5, -2.5)]
+    # el neutral del corral, en la aldea, al oeste de la X (Víctor, 2026-12-21: junto al corral quedaba «muy apartado»)
+    SUMS += [(-4.5, 3.5), (10.5, -5.5)]
     MEDIDAS += [((5, -9.5), (5, -8.5)), ((11.5, -1.5), (12.5, -1.5))]
 elif NOMBRE == 'mina-b':
     NOTAS['t'] = 'Mina B · la roca atravesada parte la aldea; la mina, fuera'
@@ -116,8 +116,8 @@ elif NOMBRE == 'mina-b':
     mancha([(-12, 8), (-8, 9), (-8, 12), (-12, 12)], 'T'); mancha([(9, 8), (14, 8), (14, 11), (9, 11)], 'T')
     bloque(-17, 3, 2, 2, 'C')
     campamento('atacante', 20, 0, (-1, 0)); campamento('defensor', *((-9, 19) if NV == 3 else (-10, 16)), (0, -1))
-    # el neutral de la mina, en la aldea, entre la X y las rampas, a igual camino de los dos campamentos (que en el 3 cambia el del defensor)
-    SUMS += [(-14.5, 5.5), (-1.5, -3.5) if NV == 3 else (-0.5, -4.5)]
+    # el neutral del corral, en la aldea, al sur de la X, a igual camino de los dos campamentos (que en el 3 cambia el del defensor)
+    SUMS += [(1.5, 4.5) if NV < 3 else (4.5, 8.5), (-3.5, -9.5)]
     MEDIDAS += [((-8.5, -8.5), (-7.5, -8.5)), ((-0.5, -8.5), (0.5, -8.5))]
 elif NOMBRE == 'cantera-c':
     NOTAS['t'] = 'Cantera C · el tajo, atajo entre los dos campamentos'

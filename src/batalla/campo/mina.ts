@@ -19,7 +19,6 @@ import canteraA3 from './cantera-a-3.json';
 import canteraB1 from './cantera-b-1.json';
 import canteraB2 from './cantera-b-2.json';
 import canteraB3 from './cantera-b-3.json';
-import { RECURSO_DE_EXTRACTOR } from '../../motor/proyeccion';
 import { hashTexto } from '../../ciudad3d/estado';
 
 /** El mapa de una aldea de mina, de `minas.py --escena`: una letra por celda de 3 ul (la columna 0 es la celda −origen[0] y la fila 0 la
@@ -37,9 +36,9 @@ export interface MapaDeMina {
   cercas: number[][];
 }
 
-/** Las minas de cada recurso (`RECURSO_DE_EXTRACTOR` del motor, al revés): el tipo de su boca en la vista de la aldea. La cantera, con los mismos
+/** Las minas de cada recurso (`RECURSO_DE_EXTRACTOR` del motor): el tipo de su boca en la vista de la aldea. La cantera, con los mismos
  * trazados: frentes de corte a bancos en lugar de bocaminas, y sillares en lugar de escoria (Víctor, 2026-12-21). */
-export const MINAS: Record<string, string> = Object.fromEntries(Object.entries(RECURSO_DE_EXTRACTOR).map(([tipo, recurso]) => [recurso, tipo]));
+export const MINAS: Record<string, string> = { cobre: 'minaCobre', estano: 'minaEstano', hierro: 'minaHierro', oro: 'mina', piedra: 'cantera' };
 
 const esMina = (p: PuebloEnBatalla) => p.tipo === TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR && !!MINAS[p.recurso];
 

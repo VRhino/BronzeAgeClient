@@ -7,7 +7,6 @@ import { BattleTicketSchema, PuebloEnBatallaSchema, TipoEstructuraOcupable } fro
 import { ANCHO_DE_CALLE, aplanarHuellas, distanciaDeArranque, HOLGURA, LLANO, trazadoDeAldea } from '../src/batalla/campo/aldea';
 import { alturaDelCampo } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
-import { mapaDeMina } from '../src/batalla/campo/mina';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { estampar, SUELO, type Rejilla } from '../src/batalla/campo/pueblo';
 import { buscarCamino, enRecta, sueloEn } from '../servidor-batalla/camino';
@@ -81,7 +80,7 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
   });
 
   // la de mina (trazado A): las placas en las banderas de su mapa, en L respecto a la X; la roca y la explanada, alzadas en el campo y con
-  // muros que no se cruzan; desde cada placa y cada campamento se llega a la X y, por las rampas, a la explanada
+  // muros que no se cruzan; desde cada placa y cada campamento se llega a la X y, por las rampas, al suministro de la explanada
   // (y la B2: la roca atravesada parte la aldea; la explanada, fuera, al pie de la cresta norte. Sus campamentos no van en L)
   // (y la cantera, con los mismos trazados)
   test.each([1, 2, 3].flatMap((n) => ['a', 'b'].flatMap((t) => ['cobre', 'piedra'].map((r) => [n, t, r]))))('la de mina de nivel %i, trazado %s, de %s: con su relieve, y se llega a la X y a la explanada', (nivel, trazado, recurso) => {
@@ -92,15 +91,12 @@ describe('la aldea de trigo de nivel 1 en batalla', () => {
     const a = { x: A.x - X.x, y: A.y - X.y }, d = { x: D.x - X.x, y: D.y - X.y };
     if (trazado === 'a') expect(Math.abs(Math.atan2(a.x * d.y - a.y * d.x, a.x * d.x + a.y * d.y))).toBeLessThan(2); // en L, no de frente
     expect(traz.cerca.length).toBeGreaterThan(20);
-    // la explanada, en una celda suya entre explanada y lejos de las bocaminas; el neutral de la mina, abajo, en la aldea y a menos de 100 m de la X (Víctor, 2026-12-21)
-    const m = mapaDeMina(v.pueblo as never, v.puebloId)!, l = (c: number, f: number) => m.filas[f + m.origen[1]!]?.[c + m.origen[0]!];
-    const [ec, ef] = m.filas.flatMap((fila, f) => [...fila].map((_, c) => [c - m.origen[0]!, f - m.origen[1]!])).find(([c, f]) =>
-      [-1, 0, 1].every((a) => l(c! + a, f!) === 'e' && [-1, 1].every((b) => l(c! + a, f! + b) !== 'M')))!;
-    const pl = traz.planta!, ou = (ec! + 0.5) * 3, ov = (ef! + 0.5) * 3, cg = Math.cos(pl.giro), sg = Math.sin(pl.giro);
-    const explanada = { x: pl.centro.x + (ou * cg - ov * sg) * pl.metrosPorUl, y: pl.centro.y + (ou * sg + ov * cg) * pl.metrosPorUl }, neutral = traz.afueras![1]!;
-    expect(alturaDelCampo(c, explanada.x, explanada.y) - alturaDelCampo(c, X.x, X.y)).toBeCloseTo(2 * pl.metrosPorUl, 0);
+    const explanada = traz.afueras![1]!;
+    expect(alturaDelCampo(c, explanada.x, explanada.y) - alturaDelCampo(c, X.x, X.y)).toBeCloseTo(2 * traz.planta!.metrosPorUl, 0);
+    // el otro neutral, en la aldea, a la altura de la X y a menos de 140 m de ella (Víctor, 2026-12-21: junto al corral quedaba muy apartado)
+    const neutral = traz.afueras![0]!;
     expect(Math.abs(alturaDelCampo(c, neutral.x, neutral.y) - alturaDelCampo(c, X.x, X.y))).toBeLessThan(1);
-    expect(Math.hypot(neutral.x - X.x, neutral.y - X.y)).toBeLessThan(100);
+    expect(Math.hypot(neutral.x - X.x, neutral.y - X.y)).toBeLessThan(140);
     const r: Rejilla = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: new Uint8Array(c.nZonas * c.nZonas) };
     estampar(traz, r);
     // el círculo de cada bandera de campamento, entero en el llano: nada de roca ni explanada (Víctor, 2026-12-21)
