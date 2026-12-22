@@ -6,8 +6,8 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.271.95] — 2026-12-22 · La comisión del Mercado, a la vista
 
 Novedades:
-- Al comprar o vender en el Mercado de otra plaza, cada orden dice cuánto pagas o cobras de verdad con la comisión, y la cuenta cambia con la cantidad que escribes.
-- En lo que pones a la venta o pides en tu Mercado se explica que lo cobrado y lo pagado van a tu precio, quién paga la comisión y que se queda en tu plaza.
+- Al comprar o vender en el Mercado de otra plaza, el botón dice el oro que pagas o cobras de verdad, según la cantidad que escribes, y un sello ⚖️ enseña la comisión.
+- En lo que pones a la venta o pides en tu Mercado, dos fichas enseñan la comisión: 🛡️ para los de tu Facción y 🏳️ para los de otra.
 
 Cliente: `tasaDelMostrador` (`mercadoDePlaza.ts`) lee `COMISION` (3 % en la Facción; 8 % fuera, por las políticas de la plaza propia; de una ajena no se ven); el oro sale como en el motor, hacia arriba. Prueba: `comisionMercado.test.ts`.
 

@@ -27,9 +27,7 @@ export function tasaDelMostrador(mismaFaccion: boolean, factorExterno: number): 
 export const pctComision = (tasa: number): string => `${Math.round(tasa * 1000) / 10} %`;
 
 /** El oro de tomar `q` de la orden con la comisión, hacia arriba como el motor: en una venta lo que pagas, en una compra lo que cobras. */
-const oroConComision = (q: number, precio: number, venta: boolean, tasa: number): number => Math.ceil(q * precio * (venta ? 1 + tasa : 1 - tasa) - 1e-9);
-const textoCoste = (q: number, precio: number, venta: boolean, tasa: number): string =>
-  `${venta ? 'Pagas' : 'Cobras'} ≈ ${oroConComision(Math.max(0, Math.floor(q)), precio, venta, tasa)} 🪙 (${(precio * (venta ? 1 + tasa : 1 - tasa)).toFixed(3)} c/u, ${venta ? '+' : '−'}${pctComision(tasa)} de comisión)`;
+const textoCoste = (q: number, precio: number, venta: boolean, tasa: number): string => `🪙 ${Math.ceil(Math.max(0, Math.floor(q)) * precio * (venta ? 1 + tasa : 1 - tasa) - 1e-9)}`;
 
 /** Lo que falta para caducar, en tiempo de MUNDO (como el panel de órdenes de la plaza propia). */
 const falta = (ms: number): string => (ms >= 3_600_000 ? `${Math.round(ms / 3_600_000)} h` : ms >= 60_000 ? `${Math.round(ms / 60_000)} min` : `${Math.max(0, Math.round(ms / 1000))} s`);
@@ -66,11 +64,12 @@ export function htmlMercadoDePlaza(p: ProyeccionJugador, plazaId: string, e: Esc
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
     const venta = o.tipo === 'venta';
     const coste = tasa === null ? '' : `<small class="mp-coste" data-orden-coste="${e(o.id)}" data-precio="${o.precioUnitario}" data-tasa="${tasa}" data-venta="${venta}">${textoCoste(pendiente, o.precioUnitario, venta, tasa)}</small>`;
+    const sello = tasa === null ? '' : `<span class="obra-chip" title="Comisión de la plaza, ya contada en el botón">⚖️ ${venta ? '+' : '−'}${pctComision(tasa)}</span>`;
     return `<div class="mp-fila ${o.tipo}" data-orden-fila="${e(o.id)}">
       <span class="orden-ficha-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}<i>${venta ? '▲' : '▼'}</i></span>
-      <span class="mp-cuerpo"><b>${nombre}</b><small>${Math.floor(pendiente)} de ${Math.floor(o.cantidad)} · 🪙 ${o.precioUnitario.toFixed(2)} c/u · ${caducada ? 'caducada' : `caduca en ${falta(o.expiraEn - p.instante)}`}</small><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span>${coste}</span>
-      <input class="form-input mp-cantidad" type="number" min="1" step="1" value="${Math.max(1, Math.floor(pendiente))}" data-orden-cantidad="${e(o.id)}" aria-label="Cantidad de ${nombre}" ${motivo ? 'disabled' : ''}${titulo} />
-      <button class="btn-primary mp-tomar" type="button" data-orden-tomar="${e(o.id)}"${motivo ? ' disabled' : ''}${titulo}>${venta ? 'Comprar' : 'Vender'}</button>
+      <span class="mp-cuerpo"><b>${nombre}</b><small>${Math.floor(pendiente)}/${Math.floor(o.cantidad)} · 🪙 ${o.precioUnitario.toFixed(2)} · ⏳ ${caducada ? 'caducada' : falta(o.expiraEn - p.instante)}</small><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span></span>
+      <span class="mp-cuenta"><input class="form-input mp-cantidad" type="number" min="1" step="1" value="${Math.max(1, Math.floor(pendiente))}" data-orden-cantidad="${e(o.id)}" aria-label="Cantidad de ${nombre}" ${motivo ? 'disabled' : ''}${titulo} />${sello}</span>
+      <button class="btn-primary mp-tomar" type="button" data-orden-tomar="${e(o.id)}"${motivo ? ' disabled' : ''}${titulo}>${venta ? 'Comprar' : 'Vender'}${coste}</button>
       ${motivo && !general ? `<span class="mp-motivo">${e(motivo)}</span>` : ''}
     </div>`;
   };

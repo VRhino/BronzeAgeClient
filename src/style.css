@@ -3750,6 +3750,8 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .contrato-barra strong { font-weight: 800; font-size: 0.95rem; }
 .contrato-ley { display: flex; justify-content: space-between; margin: 6px 2px 12px; font-size: 0.74rem; color: #5a3a18; }
 .contrato-ley b { font-weight: 800; font-size: 0.88rem; color: var(--tinta-p); }
+.contrato-tasas { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.contrato-tasas i { padding: 0 4px; border: 1px solid rgba(90, 60, 20, 0.45); border-radius: 9px; font-style: normal; font-weight: 700; color: var(--tinta-p); }
 .contrato-filas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 8px; text-align: center; border-top: 1px solid rgba(90, 60, 20, 0.4); }
 .contrato-filas b { display: block; font-weight: 800; font-size: 1.1rem; color: var(--tinta-p); }
 .contrato-filas small { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: #6a4a24; }
@@ -6145,6 +6147,9 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .mp-cuerpo .obra-barra i { background: var(--tono); box-shadow: none; }
 .mp-fila .form-input.mp-cantidad { width: 100%; padding: 5px 6px; text-align: right; }
 .mp-fila .btn-primary.mp-tomar { width: auto; padding: 6px 12px; font-size: 0.78rem; }
+.mp-cuenta { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.mp-cuenta .obra-chip { margin: 0; }
+.mp-tomar .mp-coste { display: block; font-size: 0.72rem; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .mp-motivo { grid-column: 1 / -1; font-size: 0.7rem; color: var(--text-secondary); }
 
 /* La ventana «Almacén» de la puerta (0.222.0, Víctor 2026-11-19): centrada en escritorio, a pantalla completa en móvil. A la izquierda el almacén
