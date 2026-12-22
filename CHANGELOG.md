@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.96] — 2026-12-22 · Rebeldes en las plazas y bandidos de nivel 4 y 5
+
+Novedades:
+- En el levantamiento de una plaza, los rebeldes atacan; al retomar una plaza tomada, la defienden. Son más cuanto mayor es la plaza.
+- Los campamentos de bandidos de nivel 4 y 5 traen su propia tropa: lanceros de mimbre y honderos, y en el 5 también espadachines de bronce.
+
+Cliente: `rebeldesDeLaBatalla` (`servidor-batalla/batalla.ts`) pone los del `levantamiento` (atacantes, con la gravedad del ticket) y los de la `retoma` (defensores, gravedad 4), con 400 de poder por nivel de plaza (`ORDEN_PUBLICO.rebeldes.poderDePlazaPorNivel`, 400 de respaldo); `resolverConNumeros` cuenta ese poder. `PLANTILLA_BANDIDOS` lleva la tropa de cada bloque y los niveles 4 y 5 (anexo B.8). En la mesa, los dos tipos se juegan y `jugable` sale; la prueba de la IA sola los juega sin tropas de tiro, como el asedio.
+
 ## [0.271.95] — 2026-12-21 · La mesa de batallas, en su puerto
 
 Novedades:

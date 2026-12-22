@@ -25,12 +25,12 @@ export interface DatosDeBatalla {
   porNivel: number;
   /** Los campamentos de bandidos por nivel: su poder y sus hombres. */
   bandidos: Record<string, { poder: number; unidades: number }>;
-  /** El poder fijo de los rebeldes por gravedad (1 a 4), frente a un pueblo o aldea y frente a una atalaya (`ORDEN_PUBLICO.rebeldes.poder`). */
-  rebeldes: { puebloOAldea: number[]; atalaya: number[] };
+  /** El poder fijo de los rebeldes por gravedad (1 a 4), frente a un pueblo o aldea y frente a una atalaya (`ORDEN_PUBLICO.rebeldes.poder`), y el de una plaza por su nivel (`poderDePlazaPorNivel`). */
+  rebeldes: { puebloOAldea: number[]; atalaya: number[]; plaza: number };
 }
 
 // shortcut: el de Orden_Publico.md del motor (25e260c), por si `/v1/datos` no trae ese documento (los datos de muestra de la mesa no lo traen); fuera cuando lo traigan siempre
-const PODER_REBELDE = { puebloOAldea: [200, 250, 300, 400], atalaya: [300, 375, 450, 600] };
+const PODER_REBELDE = { puebloOAldea: [200, 250, 300, 400], atalaya: [300, 375, 450, 600], plaza: 400 };
 
 /** El subconjunto de `/v1/datos` que usan las batallas. */
 export function datosDe(json: { documentos: Record<string, Record<string, unknown>> }): DatosDeBatalla {
@@ -45,7 +45,8 @@ export function datosDe(json: { documentos: Record<string, Record<string, unknow
     poderPorHeroe: militar.poderPorHeroe,
     porNivel: militar.bonusPoderPorNivelEscuadra,
     bandidos: (d.Generacion_Del_Mundo!.CAMPAMENTOS_BANDIDOS as { niveles: DatosDeBatalla['bandidos'] }).niveles,
-    rebeldes: (d.Orden_Publico?.ORDEN_PUBLICO as { rebeldes?: { poder?: DatosDeBatalla['rebeldes'] } } | undefined)?.rebeldes?.poder ?? PODER_REBELDE,
+    rebeldes: ((r) => ({ ...PODER_REBELDE, ...r?.poder, plaza: r?.poderDePlazaPorNivel ?? PODER_REBELDE.plaza }))(
+      (d.Orden_Publico?.ORDEN_PUBLICO as { rebeldes?: { poder?: Omit<DatosDeBatalla['rebeldes'], 'plaza'>; poderDePlazaPorNivel?: number } } | undefined)?.rebeldes),
   };
 }
 
@@ -86,24 +87,29 @@ function bandidosDeLaBatalla(t: BattleTicket): { lado: Lado; nivel: number } | n
 }
 
 /** Los rebeldes que pone el servidor (Víctor, 2026-12-14): los que intentan ocupar un pueblo o una atalaya (el atacante viene vacío) y los que
- * la defienden cuando se va contra ellos (el defensor viene vacío); con su gravedad y si la estructura es una atalaya. */
-function rebeldesDeLaBatalla(t: BattleTicket): { lado: Lado; gravedad: number; atalaya: boolean } | null {
+ * la defienden cuando se va contra ellos (el defensor viene vacío); con su gravedad y si la estructura es una atalaya. En una plaza, los que se
+ * levantan (atacan) y los que la tienen tomada en una retoma (defienden, de gravedad 4: se toma al llegar a −100), con su nivel. */
+function rebeldesDeLaBatalla(t: BattleTicket): Rebeldes | null {
   const c = t.contextoEstrategico?.tipo;
   const vacio = (b: BattleTicket['defensor']) => !b?.participantes.length && !b?.escuadrasSinHeroe.length;
+  if (c?.case === 'levantamiento') return vacio(t.atacante) ? { lado: 'atacante', gravedad: c.value.gravedad, atalaya: false, plaza: c.value.nivelPlaza } : null;
+  if (c?.case === 'retoma') return vacio(t.defensor) ? { lado: 'defensor', gravedad: 4, atalaya: false, plaza: c.value.nivelPlaza } : null;
   if (c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') return null;
   const lado: Lado = c.case === 'intentoOcupacion' ? 'atacante' : 'defensor';
   return vacio(bandoDe(t, lado)) ? { lado, gravedad: c.value.gravedad, atalaya: c.value.tipo === TipoEstructuraOcupable.ESTRUCTURA_ATALAYA } : null;
 }
 
+type Rebeldes = { lado: Lado; gravedad: number; atalaya: boolean; plaza?: number };
+
 /** El poder fijo de los rebeldes de la batalla. */
-const poderRebelde = (datos: DatosDeBatalla, r: { gravedad: number; atalaya: boolean }) =>
-  (r.atalaya ? datos.rebeldes.atalaya : datos.rebeldes.puebloOAldea)[Math.min(4, Math.max(1, r.gravedad)) - 1] ?? 0;
+const poderRebelde = (datos: DatosDeBatalla, r: Omit<Rebeldes, 'lado'>) =>
+  r.plaza ? datos.rebeldes.plaza * r.plaza : (r.atalaya ? datos.rebeldes.atalaya : datos.rebeldes.puebloOAldea)[Math.min(4, Math.max(1, r.gravedad)) - 1] ?? 0;
 
 /** Las escuadras de los rebeldes (Víctor, 2026-12-14: «dependiendo de la gravedad, tropas de tier más alto para llenar ese poder»): de tier
  * gravedad + 1 (2 a 5), la primera de a pie de cuerpo a cuerpo y la primera de a pie de tiro de los datos, con dos tercios del poder y uno, en
  * escuadras de como mucho 30. */
 // shortcut: la mezcla (dos tercios cuerpo a cuerpo, un tercio de tiro, siempre las primeras de su tier) es mía; con la composición que dé Víctor
-export function escuadrasRebeldes(datos: DatosDeBatalla, r: { gravedad: number; atalaya: boolean }): { tropa: Tropa; hombres: number }[] {
+export function escuadrasRebeldes(datos: DatosDeBatalla, r: Omit<Rebeldes, 'lado'>): { tropa: Tropa; hombres: number }[] {
   const tier = Math.min(5, Math.max(1, r.gravedad) + 1), apie = datos.tropas.filter((q) => q.tier === tier && q.velocidad < 60), poder = poderRebelde(datos, r);
   return [apie.find((q) => !q.combate.municion), apie.find((q) => q.combate.municion)].flatMap((tropa, i) => {
     if (!tropa) return [];
@@ -124,9 +130,14 @@ export function carrosDelTicket(t: BattleTicket): { id: string; lado: Lado }[] {
   return caravanas.flatMap((k) => k.carros.map((x) => ({ id: x.carroId, lado: (k.lado === LadoId.ATACANTE ? 'atacante' : 'defensor') as Lado })));
 }
 
-/** 1, 2 o 3 bloques de milicia de 10, 15 y 20 hombres según el nivel (§3.8, decisión 11). */
-const PLANTILLA_BANDIDOS: Record<number, number[]> = { 1: [10], 2: [15, 15], 3: [20, 20, 20] };
 const TROPA_BANDIDOS = 'milicia_lanceros';
+/** Los bloques de bandidos de cada nivel, [tropa, hombres]: de 1 a 3, milicia de 10, 15 y 20 hombres (§3.8, decisión 11); el 4 y el 5, los del
+ * anexo B.8 del diseño del motor. */
+const PLANTILLA_BANDIDOS: Record<number, [string, number][]> = {
+  1: [[TROPA_BANDIDOS, 10]], 2: [[TROPA_BANDIDOS, 15], [TROPA_BANDIDOS, 15]], 3: [[TROPA_BANDIDOS, 20], [TROPA_BANDIDOS, 20], [TROPA_BANDIDOS, 20]],
+  4: [['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]],
+  5: [['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]],
+};
 /** 60 s para desplegar a mano (o hasta que todos digan «listo»), empezando en línea delante de la placa, y la duración del ticket menos 5
  * min de margen (§3.1). */
 export const PREPARACION_S = 60;
@@ -204,9 +215,9 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
 /** La batalla del ticket, con cada bloque desplegado en línea delante de la placa de su bando, en el orden del ticket. */
 export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spawns, jugable: number): Batalla {
   const azar = azarDe(t.battleId), porLado = bloquesNuevos(t, [], datos, azar, []);
-  const tropa = datos.tropas.find((q) => q.id === TROPA_BANDIDOS)!, bandidos = bandidosDeLaBatalla(t);
-  (PLANTILLA_BANDIDOS[bandidos?.nivel ?? 0] ?? []).forEach((n, i) => {
-    const lado = bandidos!.lado;
+  const bandidos = bandidosDeLaBatalla(t);
+  (PLANTILLA_BANDIDOS[bandidos?.nivel ?? 0] ?? []).forEach(([id, n], i) => {
+    const lado = bandidos!.lado, tropa = datos.tropas.find((q) => q.id === id)!;
     porLado[lado].push({
       id: `bandidos-${i + 1}`, squadId: null, lado, nombre: 'Bandidos', mando: { ia: lado }, tropa, nivel: 1, x: 0, y: 0, rumbo: 0,
       columnas: columnasPara(tropa.id, 'linea', n), formacion: 'linea', permitidas: SIN_TECNOLOGIA, soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,

@@ -28,7 +28,7 @@ export const heroe = (heroeId: string, nombre: string, clase: string, tropas: [s
 const INICIALES: [string, number][] = [['granjeros', 30], ['lenadores', 30], ['mineros', 30], ['milicia_lanceros', 25], ['honderos', 20]];
 const tu = () => heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['exploradores_caballo', 10]]);
 const rival = () => heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]]);
-/** Sin nadie: los bandidos o los rebeldes que pone el servidor (los de un levantamiento o una retoma, aún no). */
+/** Sin nadie: los bandidos o los rebeldes que pone el servidor. */
 const vacio = (): Bando => ({});
 /** La guarnición estándar del motor: una escuadra sin héroe de 30 mineros. */
 const guarnicion = () => [escuadra(undefined, 1, 'mineros', 30)];
@@ -36,8 +36,6 @@ const carros = (prefijo: string, n: number) => Array.from({ length: n }, (_, i) 
 
 export interface Mesa {
   nombre: string;
-  /** ¿La juega ya el servidor de batallas? Los rebeldes de un levantamiento o una retoma aún no los pone: su bando sale vacío y la batalla acaba al empezar. */
-  jugable: boolean;
   contexto: Contexto;
   atacante: () => Bando;
   defensor: () => Bando;
@@ -45,19 +43,19 @@ export interface Mesa {
 
 export const MESAS: Record<string, Mesa> = {
   campamento: {
-    nombre: 'Campamento de bandidos', jugable: true,
+    nombre: 'Campamento de bandidos',
     contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 2 } },
     atacante: () => ({ participantes: [tu()] }), defensor: vacio,
   },
   'campo-abierto': {
-    nombre: 'Campo abierto', jugable: true,
+    nombre: 'Campo abierto',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [tu(), heroe('mercenario', 'Mercenario', 'hacha_dos_manos', [['hacheros_armados', 20]], { comandanteId: YO })] }),
     defensor: () => ({ participantes: [rival()] }),
   },
   // las cinco tropas iniciales con sus figuras y sus formaciones propias (batalla/formasDeTropa.ts), en los dos bandos
   'tropas-iniciales': {
-    nombre: 'Tropas iniciales (figuras y formaciones)', jugable: true,
+    nombre: 'Tropas iniciales (figuras y formaciones)',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', INICIALES)] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', INICIALES)] }),
@@ -65,21 +63,21 @@ export const MESAS: Record<string, Mesa> = {
   // la figura nueva junto a la milicia y al muñeco de siempre (los exploradores a caballo, con caballo pero sin señas propias), para compararlas (Víctor,
   // 2026-12-20: las tropas sin figura propia, una a una)
   figuras: {
-    nombre: 'Figuras de tropa (la nueva junto a la milicia y al muñeco)', jugable: true,
+    nombre: 'Figuras de tropa (la nueva junto a la milicia y al muñeco)',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 20], ['companeros', 10], ['caballeria_noble_persa', 10], ['caballeria_tesalia', 10]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_armados', 20]])] }),
   },
   // muchas escuadras a la vez (15 por bando), para ver lo que cuesta mandarlas todas
   muchas: {
-    nombre: 'Muchas tropas (15 por bando)', jugable: true,
+    nombre: 'Muchas tropas (15 por bando)',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [...INICIALES, ...INICIALES, ...INICIALES])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [...INICIALES, ...INICIALES, ...INICIALES])] }),
   },
   // las de lanza, que se afianzan solas paradas en línea, contra la caballería que carga
   brace: {
-    nombre: 'Lanzas contra caballería (afianzarse)', jugable: true,
+    nombre: 'Lanzas contra caballería (afianzarse)',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['falangitas', 30], ['milicia_lanceros', 25], ['lanceros_pesados', 20]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['caballeria_tesalia', 20], ['jinetes_asirios', 20], ['exploradores_caballo', 10]])] }),
@@ -87,7 +85,7 @@ export const MESAS: Record<string, Mesa> = {
   // la carga de la caballería (Víctor, 2026-12-20): todas las caballerías y los carros contra infantería sin lanzas (que no le paran la
   // carga), y granjeros, flojos, para ver la carga contra la que huye; sin arqueros hasta revisar su ritmo de tiro (Víctor, 2026-12-20)
   carga: {
-    nombre: 'Carga de caballería', jugable: true,
+    nombre: 'Carga de caballería',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [
       ['carros_guerra', 6], ['exploradores_caballo', 12], ['jinetes_asirios', 12], ['jinetes_escitas', 12], ['prodromos', 12],
@@ -98,7 +96,7 @@ export const MESAS: Record<string, Mesa> = {
   // el ritmo de tiro y los escudos (Víctor, 2026-12-20): arqueros, honderos y arqueros con arco compuesto contra granjeros (sin escudo),
   // hacheros (rodela), shardana (redondo), hequetai (en ocho) y lanceros pesados (de torre)
   tiro: {
-    nombre: 'Ritmo de tiro (arqueros y honderos)', jugable: true,
+    nombre: 'Ritmo de tiro (arqueros y honderos)',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['arqueros', 20], ['honderos', 20], ['arqueros_compuesto', 20]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['hacheros_ligeros', 30], ['granjeros', 30], ['shardana', 20], ['lanceros_pesados', 20], ['hequetai', 20]])] }),
@@ -106,7 +104,7 @@ export const MESAS: Record<string, Mesa> = {
   // la falange por separado (Víctor, 2026-12-20): los falangitas, con unos hoplitas al lado para comparar, contra granjeros, para ver la
   // sarisa tendida y alzada formados, y avanzando y luchando; y una caballería rival que carga, para ver el erizo del cuadro contra ella
   falange: {
-    nombre: 'Falange (falangitas y hoplitas contra granjeros y caballería)', jugable: true,
+    nombre: 'Falange (falangitas y hoplitas contra granjeros y caballería)',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['falangitas', 40], ['hoplitas_ciudadanos', 30]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 30], ['caballeria_tesalia', 12]])] }),
@@ -115,7 +113,7 @@ export const MESAS: Record<string, Mesa> = {
   // les tiran y una caballería que les carga
   // el reposo por tier (Víctor, 2026-12-21): una tropa de cada tier, del 1 al 5, una junto a otra
   reposo: {
-    nombre: 'Reposo por tier (1 a 5)', jugable: true,
+    nombre: 'Reposo por tier (1 a 5)',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     // ya en reposo, para que se desplieguen sin pisarse
     atacante: () => {
@@ -125,7 +123,7 @@ export const MESAS: Record<string, Mesa> = {
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 10]])] }),
   },
   muro: {
-    nombre: 'Muro de escudos (contra arqueros y caballería)', jugable: true,
+    nombre: 'Muro de escudos (contra arqueros y caballería)',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['lanceros_pesados', 16], ['hoplitas_ciudadanos', 16], ['epilektoi', 16], ['espartiatas', 16], ['hipaspistas', 16], ['hequetai', 16], ['espadachines_bronce', 16], ['shardana', 16], ['guerreros_filisteos', 16], ['lanceros_mimbre', 16], ['inmortales', 16], ['hacheros_ligeros', 16]])] }),
     // y, para el empuje (¡Empujad!, Víctor, 2026-12-21), infantería de cuerpo a cuerpo que se les pegue
@@ -134,13 +132,13 @@ export const MESAS: Record<string, Mesa> = {
   // las jabalinas (Víctor, 2026-12-20): todas como habilidad (L), atraviesan el escudo, lo rompen y quitan moral; contra rivales de varios tiers
   // (granjeros T1, milicia y hacheros ligeros T2, lanceros de mimbre y espadachines T3) y los hoplitas (T4, escudo grande) de referencia
   jabalinas: {
-    nombre: 'Jabalinas contra escudos', jugable: true,
+    nombre: 'Jabalinas contra escudos',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['peltastas', 20], ['escaramuzadores_jabalina', 20], ['agrianos', 20]])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['granjeros', 30], ['milicia_lanceros', 20], ['hacheros_ligeros', 20], ['lanceros_mimbre', 20], ['espadachines_bronce', 20], ['hoplitas_ciudadanos', 30]])] }),
   },
   caravana: {
-    nombre: 'Caravana (carros de los dos bandos)', jugable: true,
+    nombre: 'Caravana (carros de los dos bandos)',
     contexto: { case: 'caravana', value: { caravanaId: 'caravana-d', punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [
       { caravanaId: 'caravana-a', lado: LadoId.ATACANTE, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-a', 2) },
       { caravanaId: 'caravana-d', lado: LadoId.DEFENSOR, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-d', 3) },
@@ -149,7 +147,7 @@ export const MESAS: Record<string, Mesa> = {
   },
   // dos jugadores del mismo bando (el otro, en otra pestaña con `?como=aliado`): los carros se mandan por turnos
   'caravana-dos': {
-    nombre: 'Caravana con un aliado (abre otra pestaña con ?como=aliado)', jugable: true,
+    nombre: 'Caravana con un aliado (abre otra pestaña con ?como=aliado)',
     contexto: { case: 'caravana', value: { caravanaId: 'caravana-d', punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [
       { caravanaId: 'caravana-a', lado: LadoId.ATACANTE, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-a', 3) },
       { caravanaId: 'caravana-d', lado: LadoId.DEFENSOR, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-d', 3) },
@@ -158,45 +156,45 @@ export const MESAS: Record<string, Mesa> = {
     defensor: () => ({ participantes: [rival()] }),
   },
   asedio: {
-    nombre: 'Asedio (sin murallas aún)', jugable: true,
+    nombre: 'Asedio (sin murallas aún)',
     contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa' } },
     atacante: () => ({ capacidadMaxima: 15, participantes: [tu()] }),
     defensor: () => ({ capacidadMaxima: 15, participantes: [rival()], escuadrasSinHeroe: [escuadra(undefined, 1, 'milicia_lanceros', 40)] }),
   },
   'saqueo-pueblo': {
-    nombre: 'Saqueo de pueblo', jugable: true,
+    nombre: 'Saqueo de pueblo',
     contexto: { case: 'saqueoPueblo', value: { puebloId: 'pueblo-mesa', punto, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, recurso: 'cobre' } } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ escuadrasSinHeroe: guarnicion() }),
   },
   avanzada: {
-    nombre: 'Avanzada', jugable: true,
+    nombre: 'Avanzada',
     contexto: { case: 'avanzada', value: { avanzadaId: 'avanzada-mesa', etapa: 1, punto } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
   },
   'saqueo-caravana': {
-    nombre: 'Saqueo de caravana (bandidos)', jugable: true,
+    nombre: 'Saqueo de caravana (bandidos)',
     contexto: { case: 'saqueoCaravana', value: { campamentoId: 'campamento-mesa', nivel: 2, punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [
       { caravanaId: 'caravana-d', lado: LadoId.DEFENSOR, clase: ClaseCaravana.COMERCIAL, carros: carros('carro-d', 3) },
     ] } },
     atacante: vacio, defensor: () => ({ participantes: [tu()] }),
   },
   'intento-ocupacion': {
-    nombre: 'Intento de ocupación (atacan los rebeldes)', jugable: true,
+    nombre: 'Intento de ocupación (atacan los rebeldes)',
     contexto: { case: 'intentoOcupacion', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, nivelPlaza: 2, gravedad: 2, punto, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, recurso: 'cobre' } } },
     atacante: vacio, defensor: () => ({ participantes: [tu()], escuadrasSinHeroe: guarnicion() }),
   },
   'contra-rebeldes': {
-    nombre: 'Recuperación (defienden los rebeldes)', jugable: true,
+    nombre: 'Recuperación (defienden los rebeldes)',
     contexto: { case: 'contraRebeldes', value: { puebloId: 'pueblo-mesa', tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 2, nivelPlaza: 2, gravedad: 2, punto, recuperacion: true, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_ALDEA, nivel: 2, recurso: 'trigo', cultivo: 'trigo' } } },
     atacante: () => ({ participantes: [tu()] }), defensor: vacio,
   },
   levantamiento: {
-    nombre: 'Levantamiento (sin rebeldes aún)', jugable: false,
+    nombre: 'Levantamiento (atacan los rebeldes)',
     contexto: { case: 'levantamiento', value: { asentamientoId: 'plaza-mesa', nivelPlaza: 2, gravedad: 3, campamentos: [1, 2], punto } },
     atacante: vacio, defensor: () => ({ participantes: [tu()] }),
   },
   retoma: {
-    nombre: 'Retoma (sin rebeldes aún)', jugable: false,
+    nombre: 'Retoma (defienden los rebeldes)',
     contexto: { case: 'retoma', value: { asentamientoId: 'plaza-mesa', nivelPlaza: 2, punto } },
     atacante: () => ({ participantes: [tu()] }), defensor: vacio,
   },

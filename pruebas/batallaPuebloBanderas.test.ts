@@ -99,8 +99,34 @@ describe('los rebeldes', () => {
     expect(escuadrasRebeldes(datos, { gravedad: 1, atalaya: false }).every((e) => e.hombres <= 30)).toBe(true);
   });
 
+  test('en una plaza: atacan en el levantamiento y defienden en la retoma, con la IA y 400 de poder por nivel; y la batalla no acaba al empezar', () => {
+    for (const [tipo, lado] of [['levantamiento', 'atacante'], ['retoma', 'defensor']] as const) {
+      const b = batalla(tipo), rebeldes = b.bloques.filter((x) => x.nombre === 'Rebeldes');
+      expect(rebeldes.length).toBeGreaterThan(0);
+      expect(rebeldes.every((x) => x.lado === lado && 'ia' in x.mando)).toBe(true);
+      expect(Math.abs(rebeldes.reduce((s, x) => s + x.soldados * x.tropa.poderBase, 0) - 800) / 800).toBeLessThan(0.1);
+      paso(b);
+      expect(final(b)).toBeNull();
+    }
+  });
+
   test('sin humanos, con números: cuentan con su poder fijo', () => {
     const t = ticketDe('contra-rebeldes'), a = create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' });
     expect(resolverConNumeros(t, a, [], datos, 1000, 'v').ganador).toBeGreaterThan(0);
+    // en la retoma, los rebeldes de la plaza (800) pueden más que un héroe solo
+    expect(resolverConNumeros(ticketDe('retoma'), a, [], datos, 1000, 'v').ganador).toBe(2);
+  });
+});
+
+describe('los bandidos de un campamento', () => {
+  test('cada nivel, con su plantilla de tropas y hombres', () => {
+    const plantilla = (nivel: number) => {
+      const t = ticketDe('campamento');
+      (t.contextoEstrategico!.tipo.value as { nivel: number }).nivel = nivel;
+      return crearBatalla(t, datos, SPAWNS, 600).bloques.filter((x) => x.nombre === 'Bandidos').map((x) => [x.tropa.id, x.soldados]);
+    };
+    expect(plantilla(2)).toEqual([['milicia_lanceros', 15], ['milicia_lanceros', 15]]);
+    expect(plantilla(4)).toEqual([['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]]);
+    expect(plantilla(5)).toEqual([['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]]);
   });
 });
