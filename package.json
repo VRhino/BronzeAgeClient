@@ -1,6 +1,6 @@
 {
   "name": "bronze-age-cliente-jugador",
-  "version": "0.271.94",
+  "version": "0.271.97",
   "description": "Cliente de jugador. Sin ninguna dependencia de código del motor: habla con él solo por red. Fase 7: pasa del REST del backend TypeScript al WebSocket del contrato 05 del motor en Rust (src/contrato/, generado con buf desde VRhino/BronzeAge; revisión en src/contrato/REVISION).",
   "type": "module",
   "scripts": {
@@ -17,7 +17,7 @@
     "ciudad3d": "vite --open /pruebas/ciudad3d/",
     "campo3d": "vite --open /pruebas/campo3d/",
     "batallas": "node --import tsx servidor-batalla/servidor.ts",
-    "mesa-batalla": "vite --mode mesa --open /pruebas/batalla/"
+    "mesa-batalla": "vite --mode mesa --port 5176 --strictPort --open /pruebas/batalla/"
   },
   "devDependencies": {
     "@bufbuild/buf": "1.73.0",

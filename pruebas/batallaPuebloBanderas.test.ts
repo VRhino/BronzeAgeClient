@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleServerAssignmentSchema, RazonVictoria } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { crearBatalla, datosDe, escuadrasRebeldes, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
-import { final, paso, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { final, fondo, frente, paso, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { ticketDe } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
@@ -99,8 +99,47 @@ describe('los rebeldes', () => {
     expect(escuadrasRebeldes(datos, { gravedad: 1, atalaya: false }).every((e) => e.hombres <= 30)).toBe(true);
   });
 
+  test('en una plaza: una turba de tier 1 y 2 que ataca en el levantamiento y defiende en la retoma, con la IA y 400 de poder por nivel, en filas que no se pisan; y la batalla no acaba al empezar', () => {
+    for (const [tipo, lado] of [['levantamiento', 'atacante'], ['retoma', 'defensor']] as const) {
+      for (const nivel of [1, 5]) {
+        const t = ticketDe(tipo);
+        (t.contextoEstrategico!.tipo.value as { nivelPlaza: number }).nivelPlaza = nivel;
+        const b = crearBatalla(t, datos, SPAWNS, 600), rebeldes = b.bloques.filter((x) => x.nombre === 'Rebeldes');
+        expect(rebeldes.every((x) => x.lado === lado && 'ia' in x.mando && x.tropa.tier <= 2)).toBe(true);
+        expect(Math.abs(rebeldes.reduce((s, x) => s + x.soldados * x.tropa.poderBase, 0) - 400 * nivel) / (400 * nivel)).toBeLessThan(0.1);
+        // los rumbos van por el eje x: frente en y, fondo en x
+        const caja = (x: Bloque) => ({ x0: x.x - fondo(x) / 2, x1: x.x + fondo(x) / 2, y0: x.y - frente(x) / 2, y1: x.y + frente(x) / 2 });
+        for (const [i, a] of rebeldes.entries()) {
+          const p = caja(a);
+          expect(Math.max(-p.x0, p.x1, -p.y0, p.y1)).toBeLessThan(b.jugable / 2);
+          for (const o of rebeldes.slice(i + 1)) {
+            const q = caja(o);
+            expect(p.x0 < q.x1 && q.x0 < p.x1 && p.y0 < q.y1 && q.y0 < p.y1, `${a.id} pisa ${o.id}`).toBe(false);
+          }
+        }
+        paso(b);
+        expect(final(b)).toBeNull();
+      }
+    }
+  });
+
   test('sin humanos, con números: cuentan con su poder fijo', () => {
     const t = ticketDe('contra-rebeldes'), a = create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' });
     expect(resolverConNumeros(t, a, [], datos, 1000, 'v').ganador).toBeGreaterThan(0);
+    // en la retoma, los rebeldes de la plaza (800) pueden más que un héroe solo
+    expect(resolverConNumeros(ticketDe('retoma'), a, [], datos, 1000, 'v').ganador).toBe(2);
+  });
+});
+
+describe('los bandidos de un campamento', () => {
+  test('cada nivel, con su plantilla de tropas y hombres', () => {
+    const plantilla = (nivel: number) => {
+      const t = ticketDe('campamento');
+      (t.contextoEstrategico!.tipo.value as { nivel: number }).nivel = nivel;
+      return crearBatalla(t, datos, SPAWNS, 600).bloques.filter((x) => x.nombre === 'Bandidos').map((x) => [x.tropa.id, x.soldados]);
+    };
+    expect(plantilla(2)).toEqual([['milicia_lanceros', 15], ['milicia_lanceros', 15]]);
+    expect(plantilla(4)).toEqual([['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]]);
+    expect(plantilla(5)).toEqual([['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]]);
   });
 });
