@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.97] — 2026-12-22 · Los rebeldes de una plaza, una turba
+
+Novedades:
+- Los rebeldes que se levantan contra una plaza, o que la defienden cuando se retoma, son ahora una turba: granjeros, leñadores y mineros, milicia y honderos. Son muchos más hombres, más débiles uno a uno, y crecen con el nivel de la plaza.
+- Forman en varias filas delante de su campamento, con los honderos detrás.
+
+Cliente: `escuadrasRebeldes` (`servidor-batalla/batalla.ts`), en una plaza, reparte 400 × nivel de poder en tercios: tier 1 (granjeros, leñadores y mineros a partes iguales), `milicia_lanceros` y `honderos`, en escuadras de 30 como mucho; los de pueblo, aldea y atalaya no cambian, y la gravedad 4 de la retoma sale. `crearBatalla` pone esa turba en filas del ancho de la zona de despliegue (200 m), hacia atrás. Mesa: `&plaza=1..5` en levantamiento y retoma. La prueba de la IA sola ya los juega con sus honderos.
+
 ## [0.271.96] — 2026-12-22 · Rebeldes en las plazas y bandidos de nivel 4 y 5
 
 Novedades:

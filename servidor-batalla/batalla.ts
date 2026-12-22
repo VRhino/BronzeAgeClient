@@ -12,7 +12,7 @@ import { combateDe } from '../src/batalla/tirosDeTropa';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
+import { azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, fondo, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -88,32 +88,41 @@ function bandidosDeLaBatalla(t: BattleTicket): { lado: Lado; nivel: number } | n
 
 /** Los rebeldes que pone el servidor (Víctor, 2026-12-14): los que intentan ocupar un pueblo o una atalaya (el atacante viene vacío) y los que
  * la defienden cuando se va contra ellos (el defensor viene vacío); con su gravedad y si la estructura es una atalaya. En una plaza, los que se
- * levantan (atacan) y los que la tienen tomada en una retoma (defienden, de gravedad 4: se toma al llegar a −100), con su nivel. */
+ * levantan (atacan) y los que la tienen tomada en una retoma (defienden), con su nivel. */
 function rebeldesDeLaBatalla(t: BattleTicket): Rebeldes | null {
   const c = t.contextoEstrategico?.tipo;
   const vacio = (b: BattleTicket['defensor']) => !b?.participantes.length && !b?.escuadrasSinHeroe.length;
-  if (c?.case === 'levantamiento') return vacio(t.atacante) ? { lado: 'atacante', gravedad: c.value.gravedad, atalaya: false, plaza: c.value.nivelPlaza } : null;
-  if (c?.case === 'retoma') return vacio(t.defensor) ? { lado: 'defensor', gravedad: 4, atalaya: false, plaza: c.value.nivelPlaza } : null;
+  if (c?.case === 'levantamiento') return vacio(t.atacante) ? { lado: 'atacante', plaza: c.value.nivelPlaza } : null;
+  if (c?.case === 'retoma') return vacio(t.defensor) ? { lado: 'defensor', plaza: c.value.nivelPlaza } : null;
   if (c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') return null;
   const lado: Lado = c.case === 'intentoOcupacion' ? 'atacante' : 'defensor';
   return vacio(bandoDe(t, lado)) ? { lado, gravedad: c.value.gravedad, atalaya: c.value.tipo === TipoEstructuraOcupable.ESTRUCTURA_ATALAYA } : null;
 }
 
-type Rebeldes = { lado: Lado; gravedad: number; atalaya: boolean; plaza?: number };
+/** La fuerza de los rebeldes: la de una plaza, por su nivel; la de un pueblo, una aldea o una atalaya, por su gravedad. */
+type FuerzaRebelde = { plaza: number } | { gravedad: number; atalaya: boolean };
+type Rebeldes = FuerzaRebelde & { lado: Lado };
 
 /** El poder fijo de los rebeldes de la batalla. */
-const poderRebelde = (datos: DatosDeBatalla, r: Omit<Rebeldes, 'lado'>) =>
-  r.plaza ? datos.rebeldes.plaza * r.plaza : (r.atalaya ? datos.rebeldes.atalaya : datos.rebeldes.puebloOAldea)[Math.min(4, Math.max(1, r.gravedad)) - 1] ?? 0;
+const poderRebelde = (datos: DatosDeBatalla, r: FuerzaRebelde) =>
+  'plaza' in r ? datos.rebeldes.plaza * r.plaza : (r.atalaya ? datos.rebeldes.atalaya : datos.rebeldes.puebloOAldea)[Math.min(4, Math.max(1, r.gravedad)) - 1] ?? 0;
+
+/** Los rebeldes de una plaza (Víctor, 2026-12-22: «una turba […] entre tier 2 y tier 1»): un tercio del poder en granjeros, leñadores y mineros a
+ * partes iguales, uno en milicia y uno en honderos; detrás, los de tiro. */
+const TURBA_DE_PLAZA: [string, number][] = [['granjeros', 1 / 9], ['lenadores', 1 / 9], ['mineros', 1 / 9], ['milicia_lanceros', 1 / 3], ['honderos', 1 / 3]];
 
 /** Las escuadras de los rebeldes (Víctor, 2026-12-14: «dependiendo de la gravedad, tropas de tier más alto para llenar ese poder»): de tier
- * gravedad + 1 (2 a 5), la primera de a pie de cuerpo a cuerpo y la primera de a pie de tiro de los datos, con dos tercios del poder y uno, en
- * escuadras de como mucho 30. */
+ * gravedad + 1 (2 a 5), la primera de a pie de cuerpo a cuerpo y la primera de a pie de tiro de los datos, con dos tercios del poder y uno; en
+ * una plaza, la turba. En escuadras de como mucho 30. */
 // shortcut: la mezcla (dos tercios cuerpo a cuerpo, un tercio de tiro, siempre las primeras de su tier) es mía; con la composición que dé Víctor
-export function escuadrasRebeldes(datos: DatosDeBatalla, r: Omit<Rebeldes, 'lado'>): { tropa: Tropa; hombres: number }[] {
-  const tier = Math.min(5, Math.max(1, r.gravedad) + 1), apie = datos.tropas.filter((q) => q.tier === tier && q.velocidad < 60), poder = poderRebelde(datos, r);
-  return [apie.find((q) => !q.combate.municion), apie.find((q) => q.combate.municion)].flatMap((tropa, i) => {
+export function escuadrasRebeldes(datos: DatosDeBatalla, r: FuerzaRebelde): { tropa: Tropa; hombres: number }[] {
+  const poder = poderRebelde(datos, r), apie = 'plaza' in r ? [] : datos.tropas.filter((q) => q.tier === Math.min(5, Math.max(1, r.gravedad) + 1) && q.velocidad < 60);
+  const mezcla: [Tropa | undefined, number][] = 'plaza' in r
+    ? TURBA_DE_PLAZA.map(([id, parte]) => [datos.tropas.find((q) => q.id === id), parte])
+    : [[apie.find((q) => !q.combate.municion), 2 / 3], [apie.find((q) => q.combate.municion), 1 / 3]];
+  return mezcla.flatMap(([tropa, parte]) => {
     if (!tropa) return [];
-    const hombres = Math.max(1, Math.round((poder * (i ? 1 / 3 : 2 / 3)) / tropa.poderBase)), n = Math.ceil(hombres / 30);
+    const hombres = Math.max(1, Math.round((poder * parte) / tropa.poderBase)), n = Math.ceil(hombres / 30);
     return Array.from({ length: n }, (_, k) => ({ tropa, hombres: Math.floor(hombres / n) + (k < hombres % n ? 1 : 0) }));
   });
 }
@@ -234,17 +243,29 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     });
   });
 
-  // en línea, delante de la placa, mirando al otro bando (el eje va del defensor al atacante)
+  // en línea, delante de la placa, mirando al otro bando (el eje va del defensor al atacante); la turba de una plaza, en filas del ancho de la
+  // zona de despliegue, hacia atrás
   for (const lado of ['atacante', 'defensor'] as const) {
     const placa = spawns[lado], f = lado === 'atacante' ? { x: -spawns.eje.x, y: -spawns.eje.y } : spawns.eje, l = { x: -f.y, y: f.x };
-    const bs = porLado[lado], ancho = bs.reduce((s, b) => s + frente(b), 0) + HUECO * Math.max(0, bs.length - 1);
-    let x = -ancho / 2;
-    for (const b of bs) {
-      const c = x + frente(b) / 2;
-      b.x = placa.x + f.x * DELANTE + l.x * c;
-      b.y = placa.y + f.y * DELANTE + l.y * c;
-      b.rumbo = Math.atan2(f.y, f.x);
-      x += frente(b) + HUECO;
+    const tope = rebeldes?.lado === lado && 'plaza' in rebeldes ? REGLAS.despliegue.ancho : Infinity, filas: Bloque[][] = [[]];
+    for (const b of porLado[lado]) {
+      const fila = filas.at(-1)!;
+      if (fila.length && fila.reduce((s, o) => s + frente(o) + HUECO, frente(b)) > tope) filas.push([b]);
+      else fila.push(b);
+    }
+    let delante = DELANTE, antes = 0;
+    for (const bs of filas) {
+      const ancho = bs.reduce((s, b) => s + frente(b), 0) + HUECO * Math.max(0, bs.length - 1), hondo = Math.max(0, ...bs.map(fondo));
+      if (antes) delante -= antes / 2 + HUECO + hondo / 2;
+      let x = -ancho / 2;
+      for (const b of bs) {
+        const c = x + frente(b) / 2;
+        b.x = placa.x + f.x * delante + l.x * c;
+        b.y = placa.y + f.y * delante + l.y * c;
+        b.rumbo = Math.atan2(f.y, f.x);
+        x += frente(b) + HUECO;
+      }
+      antes = hondo;
     }
   }
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;

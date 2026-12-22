@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleServerAssignmentSchema, RazonVictoria } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { crearBatalla, datosDe, escuadrasRebeldes, resolverConNumeros, resultadoDe } from '../servidor-batalla/batalla';
-import { final, paso, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { final, fondo, frente, paso, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { ticketDe } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
@@ -99,14 +99,27 @@ describe('los rebeldes', () => {
     expect(escuadrasRebeldes(datos, { gravedad: 1, atalaya: false }).every((e) => e.hombres <= 30)).toBe(true);
   });
 
-  test('en una plaza: atacan en el levantamiento y defienden en la retoma, con la IA y 400 de poder por nivel; y la batalla no acaba al empezar', () => {
+  test('en una plaza: una turba de tier 1 y 2 que ataca en el levantamiento y defiende en la retoma, con la IA y 400 de poder por nivel, en filas que no se pisan; y la batalla no acaba al empezar', () => {
     for (const [tipo, lado] of [['levantamiento', 'atacante'], ['retoma', 'defensor']] as const) {
-      const b = batalla(tipo), rebeldes = b.bloques.filter((x) => x.nombre === 'Rebeldes');
-      expect(rebeldes.length).toBeGreaterThan(0);
-      expect(rebeldes.every((x) => x.lado === lado && 'ia' in x.mando)).toBe(true);
-      expect(Math.abs(rebeldes.reduce((s, x) => s + x.soldados * x.tropa.poderBase, 0) - 800) / 800).toBeLessThan(0.1);
-      paso(b);
-      expect(final(b)).toBeNull();
+      for (const nivel of [1, 5]) {
+        const t = ticketDe(tipo);
+        (t.contextoEstrategico!.tipo.value as { nivelPlaza: number }).nivelPlaza = nivel;
+        const b = crearBatalla(t, datos, SPAWNS, 600), rebeldes = b.bloques.filter((x) => x.nombre === 'Rebeldes');
+        expect(rebeldes.every((x) => x.lado === lado && 'ia' in x.mando && x.tropa.tier <= 2)).toBe(true);
+        expect(Math.abs(rebeldes.reduce((s, x) => s + x.soldados * x.tropa.poderBase, 0) - 400 * nivel) / (400 * nivel)).toBeLessThan(0.1);
+        // los rumbos van por el eje x: frente en y, fondo en x
+        const caja = (x: Bloque) => ({ x0: x.x - fondo(x) / 2, x1: x.x + fondo(x) / 2, y0: x.y - frente(x) / 2, y1: x.y + frente(x) / 2 });
+        for (const [i, a] of rebeldes.entries()) {
+          const p = caja(a);
+          expect(Math.max(-p.x0, p.x1, -p.y0, p.y1)).toBeLessThan(b.jugable / 2);
+          for (const o of rebeldes.slice(i + 1)) {
+            const q = caja(o);
+            expect(p.x0 < q.x1 && q.x0 < p.x1 && p.y0 < q.y1 && q.y0 < p.y1, `${a.id} pisa ${o.id}`).toBe(false);
+          }
+        }
+        paso(b);
+        expect(final(b)).toBeNull();
+      }
     }
   });
 

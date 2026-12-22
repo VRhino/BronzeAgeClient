@@ -18,8 +18,9 @@ const GUARDADO = 'mesa-batalla:ticket';
 const aB64 = (t: BattleTicket) => btoa(String.fromCharCode(...toBinary(BattleTicketSchema, t)));
 
 // `?tipo=` es la muestra de ese tipo, desde cero; sin él, el ticket guardado (o la muestra del campamento). `&mina=a` o `&mina=b`: en una
-// de mina, el trazado A o el B2 (`campo/mina.ts`), con una id de pueblo que lo saca (el servidor lo saca de ella también)
-const tipo = new URLSearchParams(location.search).get('tipo'), trazado = new URLSearchParams(location.search).get('mina');
+// de mina, el trazado A o el B2 (`campo/mina.ts`), con una id de pueblo que lo saca (el servidor lo saca de ella también). `&plaza=1..5`: en un
+// levantamiento o una retoma, el nivel de la plaza
+const tipo = new URLSearchParams(location.search).get('tipo'), trazado = new URLSearchParams(location.search).get('mina'), plaza = Number(new URLSearchParams(location.search).get('plaza'));
 // y se quita de la URL: la recarga de Vite sigue con lo que edites
 if (tipo) {
   localStorage.removeItem(GUARDADO);
@@ -27,8 +28,9 @@ if (tipo) {
 }
 const guardado = localStorage.getItem(GUARDADO);
 const ticket = guardado ? fromBinary(BattleTicketSchema, Uint8Array.from(atob(guardado), (c) => c.charCodeAt(0))) : ticketDe(tipo ?? 'campamento');
-const enPueblo = ticket.contextoEstrategico?.tipo.value as { puebloId?: string } | undefined;
+const enPueblo = ticket.contextoEstrategico?.tipo.value as { puebloId?: string; nivelPlaza?: number } | undefined;
 if ((trazado === 'a' || trazado === 'b') && enPueblo && 'puebloId' in enPueblo) enPueblo.puebloId = idConTrazado(trazado);
+if (plaza >= 1 && plaza <= 5 && enPueblo && 'nivelPlaza' in enPueblo) enPueblo.nivelPlaza = plaza;
 const guardar = (t: BattleTicket) => localStorage.setItem(GUARDADO, aB64(t));
 guardar(ticket);
 
