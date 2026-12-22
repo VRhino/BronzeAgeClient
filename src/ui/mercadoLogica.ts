@@ -27,6 +27,12 @@ export function apartadoDeOrden(tipo: 'compra' | 'venta', cantidad: number, prec
  * `⌈cantidad × precio⌉` del motor no pase del total. */
 export const precioDeTotal = (total: number, cantidad: number): number => Math.floor((total * 1_000_000) / cantidad) / 1_000_000;
 
+/** El oro que ya ha salido por una orden de compra, de lo que le queda apartado, y la comisión que se ha quedado la plaza por el camino. */
+export function pagadoDeCompra(o: OrdenMercado): { pagado: number; comision: number } {
+  const pagado = Math.max(0, Math.ceil(o.cantidad * o.precioUnitario - 1e-6) - (o.apartado ?? 0));
+  return { pagado, comision: Math.max(0, o.cantidadCumplida * o.precioUnitario - pagado) };
+}
+
 /** Por qué la orden no se puede poner (sin existencias, sin oro o sin espacio de comercio), o `null` si cabe o no se puede saber. */
 export function motivoOrden(a: Asentamiento, tipo: 'compra' | 'venta', recurso: string, cantidad: number, precio?: number): string | null {
   const apartado = apartadoDeOrden(tipo, cantidad, precio);

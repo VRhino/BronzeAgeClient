@@ -94,16 +94,18 @@ const conTip = (x: EventTarget | null): HTMLElement | null => (x instanceof Elem
 function instalar(): void {
   if (instalado || typeof document === 'undefined') return;
   instalado = true;
+  let tactil = false; // con el dedo, el tooltip se queda hasta tocar en otro sitio
+  document.addEventListener('pointerdown', (ev) => { tactil = ev.pointerType === 'touch'; }, true);
   document.addEventListener('mouseover', (ev) => {
     raton = { x: ev.clientX, y: ev.clientY };
     const el = conTip(ev.target);
     if (el && el !== ancla) mostrar(el, ev);
-    else if (!el && ancla) ocultar();
+    else if (!el && ancla && !tactil) ocultar();
   });
   document.addEventListener('mousemove', (ev) => { raton = { x: ev.clientX, y: ev.clientY }; if (ancla) colocar(ev); });
-  document.addEventListener('mouseout', (ev) => { if (ancla && !conTip(ev.relatedTarget)) ocultar(); });
+  document.addEventListener('mouseout', (ev) => { if (ancla && !tactil && !conTip(ev.relatedTarget)) ocultar(); });
   document.addEventListener('focusin', (ev) => { const el = conTip(ev.target); if (el) { raton = null; mostrar(el, ev); } });
   document.addEventListener('focusout', () => ocultar());
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ancla) ocultar(); });
-  document.addEventListener('click', () => ocultar(), true);
+  document.addEventListener('click', (ev) => { const el = conTip(ev.target); if (!tactil || !el || el.closest('button')) ocultar(); }, true);
 }

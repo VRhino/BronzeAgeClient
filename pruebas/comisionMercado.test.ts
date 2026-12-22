@@ -22,6 +22,7 @@ test('en una plaza de otra Facción, comprar 500 a 0,2 cuesta 108: el total en e
   const html = htmlMercadoDePlaza(mapa('f-2', 'venta'), 'as-1', e);
   expect(html).toMatch(/Comprar<small[^>]*>🪙 108<\/small>/);
   expect(html).toContain('⚖️ +8 %');
+  expect(html).toContain('500 × 0.200 = 100 🪙\n⚖️ 8 % de comisión = +8 🪙\nPagas 🪙 108 (0.216 c/u)');
 });
 
 test('vender a una orden de compra de tu Facción cobra con el 3 % de menos', () => {
@@ -34,5 +35,15 @@ test('el contrato del dueño lleva las dos comisiones en fichas, la de su Facci�
   const a = { id: 'as-1', nombre: 'Eretria', posicion: { x: 0, y: 0 }, nivel: 2, casasCompradas: ['h'], cargos: {}, almacen: { oro: { cantidad: 100, capacidad: 2000 } } } as never;
   const html = htmlOrdenes({ heroeId: 'h', instante: 0, ordenes: [orden('venta', 462)] } as never, a, e);
   expect(html).toContain('<b>92</b> cobrado');
-  expect(html).toContain('<i>🛡️ +3 %</i><i>🏳️ +8 %</i>');
+  expect(html).toMatch(/Paga un 3 % más: 0\.206 🪙 c\/u en vez de 0\.200&#10;Por las 500 son 3 🪙, que entran en tu plaza">🛡️ \+3 %/);
+  expect(html).toMatch(/Por las 500 son 8 🪙, que entran en tu plaza">🏳️ \+8 %/);
+});
+
+test('la barra de una compra separa lo pagado de la comisión que se queda la plaza', () => {
+  const a = { id: 'as-1', nombre: 'Eretria', posicion: { x: 0, y: 0 }, nivel: 2, casasCompradas: ['h'], cargos: {}, almacen: { oro: { cantidad: 100, capacidad: 2000 } } } as never;
+  // 500 a 0,2 apartan 100; servidas 250 a otra Facción (−8 %) salen 46 de oro y la plaza se queda 4
+  const html = htmlOrdenes({ heroeId: 'h', instante: 0, ordenes: [{ ...orden('compra', 250), apartado: 54 }] } as never, a, e);
+  expect(html).toContain('<b>46</b> pagado');
+  expect(html).toContain('🟦 Pagado: 46 🪙&#10;🟧 Comisión, se queda en tu plaza: 4 🪙&#10;⬜ Por pagar: 50 🪙');
+  expect(html).toContain('<i class="comision" style="left:46.0%;width:4.0%">');
 });

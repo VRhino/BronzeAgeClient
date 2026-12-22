@@ -8,6 +8,8 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - Al comprar o vender en el Mercado de otra plaza, el botón dice el oro que pagas o cobras de verdad, según la cantidad que escribes, y un sello ⚖️ enseña la comisión.
 - En lo que pones a la venta o pides en tu Mercado, dos fichas enseñan la comisión: 🛡️ para los de tu Facción y 🏳️ para los de otra.
+- Al pasar por encima de esos sellos (o tocarlos en el móvil) ves la cuenta: cuánto es y a cuánto oro equivale.
+- La barra de lo que pides separa en naranja la comisión que se ha quedado en tu plaza, y lo pagado es ya el oro que ha salido de verdad.
 
 Cliente: `tasaDelMostrador` (`mercadoDePlaza.ts`) lee `COMISION` (3 % en la Facción; 8 % fuera, por las políticas de la plaza propia; de una ajena no se ven); el oro sale como en el motor, hacia arriba. Prueba: `comisionMercado.test.ts`.
 

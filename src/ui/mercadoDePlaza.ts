@@ -29,6 +29,13 @@ export const pctComision = (tasa: number): string => `${Math.round(tasa * 1000) 
 /** El oro de tomar `q` de la orden con la comisión, hacia arriba como el motor: en una venta lo que pagas, en una compra lo que cobras. */
 const textoCoste = (q: number, precio: number, venta: boolean, tasa: number): string => `🪙 ${Math.ceil(Math.max(0, Math.floor(q)) * precio * (venta ? 1 + tasa : 1 - tasa) - 1e-9)}`;
 
+export const cifra = (n: number): string => String(Math.round(n * 10) / 10);
+/** El tooltip del sello: de dónde sale el total del botón. */
+const detalleComision = (q: number, precio: number, venta: boolean, tasa: number): string => {
+  const n = Math.max(0, Math.floor(q)), signo = venta ? '+' : '−';
+  return [`${n} × ${precio.toFixed(3)} = ${cifra(n * precio)} 🪙`, `⚖️ ${pctComision(tasa)} de comisión = ${signo}${cifra(n * precio * tasa)} 🪙`, `${venta ? 'Pagas' : 'Cobras'} ${textoCoste(q, precio, venta, tasa)} (${(precio * (venta ? 1 + tasa : 1 - tasa)).toFixed(3)} c/u)`].join('\n');
+};
+
 /** Lo que falta para caducar, en tiempo de MUNDO (como el panel de órdenes de la plaza propia). */
 const falta = (ms: number): string => (ms >= 3_600_000 ? `${Math.round(ms / 3_600_000)} h` : ms >= 60_000 ? `${Math.round(ms / 60_000)} min` : `${Math.max(0, Math.round(ms / 1000))} s`);
 
@@ -64,7 +71,7 @@ export function htmlMercadoDePlaza(p: ProyeccionJugador, plazaId: string, e: Esc
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
     const venta = o.tipo === 'venta';
     const coste = tasa === null ? '' : `<small class="mp-coste" data-orden-coste="${e(o.id)}" data-precio="${o.precioUnitario}" data-tasa="${tasa}" data-venta="${venta}">${textoCoste(pendiente, o.precioUnitario, venta, tasa)}</small>`;
-    const sello = tasa === null ? '' : `<span class="obra-chip" title="Comisión de la plaza, ya contada en el botón">⚖️ ${venta ? '+' : '−'}${pctComision(tasa)}</span>`;
+    const sello = tasa === null ? '' : `<span class="obra-chip" tabindex="0" data-tip="efecto:" data-orden-sello="${e(o.id)}" data-nombre="Comisión ${plaza?.faccionId === p.faccionId ? 'en tu Facción' : 'con otra Facción'}" data-detalle="${e(detalleComision(pendiente, o.precioUnitario, venta, tasa))}">⚖️ ${venta ? '+' : '−'}${pctComision(tasa)}</span>`;
     return `<div class="mp-fila ${o.tipo}" data-orden-fila="${e(o.id)}">
       <span class="orden-ficha-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}<i>${venta ? '▲' : '▼'}</i></span>
       <span class="mp-cuerpo"><b>${nombre}</b><small>${Math.floor(pendiente)}/${Math.floor(o.cantidad)} · 🪙 ${o.precioUnitario.toFixed(2)} · ⏳ ${caducada ? 'caducada' : falta(o.expiraEn - p.instante)}</small><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span></span>
@@ -87,7 +94,12 @@ export function htmlMercadoDePlaza(p: ProyeccionJugador, plazaId: string, e: Esc
 export function cablearMercadoDePlaza(cont: HTMLElement, plazaId: string, ctx: ContextoMercado, heroeId: string): void {
   cont.querySelectorAll<HTMLElement>('[data-orden-coste]').forEach((coste) => {
     const campo = Array.from(cont.querySelectorAll<HTMLInputElement>('[data-orden-cantidad]')).find((i) => i.dataset.ordenCantidad === coste.dataset.ordenCoste);
-    campo?.addEventListener('input', () => { coste.textContent = textoCoste(Number(campo.value) || 0, Number(coste.dataset.precio), coste.dataset.venta === 'true', Number(coste.dataset.tasa)); });
+    const sello = Array.from(cont.querySelectorAll<HTMLElement>('[data-orden-sello]')).find((i) => i.dataset.ordenSello === coste.dataset.ordenCoste);
+    campo?.addEventListener('input', () => {
+      const cuenta = [Number(campo.value) || 0, Number(coste.dataset.precio), coste.dataset.venta === 'true', Number(coste.dataset.tasa)] as const;
+      coste.textContent = textoCoste(...cuenta);
+      if (sello) sello.dataset.detalle = detalleComision(...cuenta);
+    });
   });
   cont.querySelectorAll<HTMLButtonElement>('[data-orden-tomar]').forEach((boton) => boton.addEventListener('click', async () => {
     const ordenId = boton.dataset.ordenTomar!;
