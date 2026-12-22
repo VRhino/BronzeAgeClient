@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.95] — 2026-12-22 · La comisión del Mercado, a la vista
+
+Novedades:
+- Al comprar o vender en el Mercado de otra plaza, cada orden dice cuánto pagas o cobras de verdad con la comisión, y la cuenta cambia con la cantidad que escribes.
+- En lo que pones a la venta o pides en tu Mercado se explica que lo cobrado y lo pagado van a tu precio, quién paga la comisión y que se queda en tu plaza.
+
+Cliente: `tasaDelMostrador` (`mercadoDePlaza.ts`) lee `COMISION` (3 % en la Facción; 8 % fuera, por las políticas de la plaza propia; de una ajena no se ven); el oro sale como en el motor, hacia arriba. Prueba: `comisionMercado.test.ts`.
+
 ## [0.271.94] — 2026-12-21 · El suministro de la explanada, entero arriba
 
 Novedades:

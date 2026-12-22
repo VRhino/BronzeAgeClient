@@ -2,7 +2,7 @@
 // `Comercio_Fisico_Definicion.md`). Exige una columna PROPIA a la puerta de la plaza y ser su Líder; el servidor «sirve lo que puede»
 // (el tope real sale de la orden, el almacén de la plaza, su oro, tu carro y lo que llevas) y devuelve `{ cantidad, valor, comision }`.
 // Aquí solo se avisa de lo evidente (sin columna, lejos, no Líder, caducada): el que decide es el servidor y su rechazo se enseña tal cual.
-import { radioDePuerta, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, radioDePuerta, type ProyeccionJugador } from '../apiCliente';
 import { aLaPuerta, distanciaAlBorde } from './puerta';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { ayuda } from './ayuda';
@@ -15,6 +15,21 @@ interface ContextoMercado {
 }
 
 const num = (n: number): string => n.toFixed(1);
+
+/** La comisión del mostrador (Comercio_Caravanas §8.3) que paga quien toma la orden: `tasaMismaFaccion` en su Facción; si no, `tasaExterna` × las políticas
+ * de la plaza. `null` sin el balance. */
+export function tasaDelMostrador(mismaFaccion: boolean, factorExterno: number): number | null {
+  const c = bloqueDeDatos<{ tasaMismaFaccion?: number; tasaExterna?: number }>('COMISION');
+  const t = mismaFaccion ? c?.tasaMismaFaccion : c?.tasaExterna;
+  return t === undefined ? null : mismaFaccion ? t : t * factorExterno;
+}
+
+export const pctComision = (tasa: number): string => `${Math.round(tasa * 1000) / 10} %`;
+
+/** El oro de tomar `q` de la orden con la comisión, hacia arriba como el motor: en una venta lo que pagas, en una compra lo que cobras. */
+const oroConComision = (q: number, precio: number, venta: boolean, tasa: number): number => Math.ceil(q * precio * (venta ? 1 + tasa : 1 - tasa) - 1e-9);
+const textoCoste = (q: number, precio: number, venta: boolean, tasa: number): string =>
+  `${venta ? 'Pagas' : 'Cobras'} ≈ ${oroConComision(Math.max(0, Math.floor(q)), precio, venta, tasa)} 🪙 (${(precio * (venta ? 1 + tasa : 1 - tasa)).toFixed(3)} c/u, ${venta ? '+' : '−'}${pctComision(tasa)} de comisión)`;
 
 /** Lo que falta para caducar, en tiempo de MUNDO (como el panel de órdenes de la plaza propia). */
 const falta = (ms: number): string => (ms >= 3_600_000 ? `${Math.round(ms / 3_600_000)} h` : ms >= 60_000 ? `${Math.round(ms / 60_000)} min` : `${Math.max(0, Math.round(ms / 1000))} s`);
@@ -37,6 +52,9 @@ export function htmlMercadoDePlaza(p: ProyeccionJugador, plazaId: string, e: Esc
   const ordenes = (p.ordenes ?? []).filter((o) => o.asentamientoId === plazaId && o.estado === 'activa');
   if (ordenes.length === 0) return '';
   const general = motivoGeneral(p, plazaId);
+  const plaza = [...p.asentamientosAvistados, ...p.asentamientos].find((a) => a.id === plazaId);
+  // shortcut: de una plaza ajena no se ven sus políticas y la tasa externa va sin su factor; si llegan, multiplicarla por su factorComisionExterna.
+  const tasa = tasaDelMostrador(plaza?.faccionId === p.faccionId, 1);
   // Una fila por orden: icono, qué y cuánto (con la barra de lo cumplido), cantidad a tomar y el botón. Rediseño 2026-11-18: antes, una tarjeta por
   // orden con la cantidad y el botón a todo el ancho (dos órdenes por pantalla en un móvil).
   const fila = (o: (typeof ordenes)[number]): string => {
@@ -47,9 +65,10 @@ export function htmlMercadoDePlaza(p: ProyeccionJugador, plazaId: string, e: Esc
     const nombre = e(RECURSO_NOMBRE[o.recurso] ?? o.recurso);
     const hecho = o.cantidad > 0 ? Math.min(1, o.cantidadCumplida / o.cantidad) : 0;
     const venta = o.tipo === 'venta';
+    const coste = tasa === null ? '' : `<small class="mp-coste" data-orden-coste="${e(o.id)}" data-precio="${o.precioUnitario}" data-tasa="${tasa}" data-venta="${venta}">${textoCoste(pendiente, o.precioUnitario, venta, tasa)}</small>`;
     return `<div class="mp-fila ${o.tipo}" data-orden-fila="${e(o.id)}">
       <span class="orden-ficha-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}<i>${venta ? '▲' : '▼'}</i></span>
-      <span class="mp-cuerpo"><b>${nombre}</b><small>${Math.floor(pendiente)} de ${Math.floor(o.cantidad)} · 🪙 ${o.precioUnitario.toFixed(2)} c/u · ${caducada ? 'caducada' : `caduca en ${falta(o.expiraEn - p.instante)}`}</small><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span></span>
+      <span class="mp-cuerpo"><b>${nombre}</b><small>${Math.floor(pendiente)} de ${Math.floor(o.cantidad)} · 🪙 ${o.precioUnitario.toFixed(2)} c/u · ${caducada ? 'caducada' : `caduca en ${falta(o.expiraEn - p.instante)}`}</small><span class="obra-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i></span>${coste}</span>
       <input class="form-input mp-cantidad" type="number" min="1" step="1" value="${Math.max(1, Math.floor(pendiente))}" data-orden-cantidad="${e(o.id)}" aria-label="Cantidad de ${nombre}" ${motivo ? 'disabled' : ''}${titulo} />
       <button class="btn-primary mp-tomar" type="button" data-orden-tomar="${e(o.id)}"${motivo ? ' disabled' : ''}${titulo}>${venta ? 'Comprar' : 'Vender'}</button>
       ${motivo && !general ? `<span class="mp-motivo">${e(motivo)}</span>` : ''}
@@ -67,6 +86,10 @@ export function htmlMercadoDePlaza(p: ProyeccionJugador, plazaId: string, e: Esc
 }
 
 export function cablearMercadoDePlaza(cont: HTMLElement, plazaId: string, ctx: ContextoMercado, heroeId: string): void {
+  cont.querySelectorAll<HTMLElement>('[data-orden-coste]').forEach((coste) => {
+    const campo = Array.from(cont.querySelectorAll<HTMLInputElement>('[data-orden-cantidad]')).find((i) => i.dataset.ordenCantidad === coste.dataset.ordenCoste);
+    campo?.addEventListener('input', () => { coste.textContent = textoCoste(Number(campo.value) || 0, Number(coste.dataset.precio), coste.dataset.venta === 'true', Number(coste.dataset.tasa)); });
+  });
   cont.querySelectorAll<HTMLButtonElement>('[data-orden-tomar]').forEach((boton) => boton.addEventListener('click', async () => {
     const ordenId = boton.dataset.ordenTomar!;
     const campo = Array.from(cont.querySelectorAll<HTMLInputElement>('[data-orden-cantidad]')).find((i) => i.dataset.ordenCantidad === ordenId);

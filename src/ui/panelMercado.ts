@@ -32,6 +32,8 @@ import { accionesDeCarros, casillaDeOrden, motivoOrden, precioDeTotal } from './
 import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
 import { htmlEleccion } from './eleccion';
+import { pctComision, tasaDelMostrador } from './mercadoDePlaza';
+import { factorDePoliticas } from './tipsPlaza';
 
 type Escapar = (valor: string) => string;
 
@@ -144,6 +146,8 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
         <span class="orden-ficha-datos"><span class="orden-ficha-total" title="${o.tipo === 'venta' ? 'Por cobrar' : 'Por pagar'}">${o.tipo === 'venta' ? '⬇' : '⬆'} 🪙 ${miles(Math.round((o.cantidad - o.cantidadCumplida) * o.precioUnitario))}</span><span title="Caduca en">⏳ ${falta(o.expiraEn, p)}</span></span></span>
     </button>`;
   };
+  const misma = tasaDelMostrador(true, 1), externa = tasaDelMostrador(false, factorDePoliticas(a, 'factorComisionExterna'));
+  const tasas = misma === null || externa === null ? null : [pctComision(misma), pctComision(externa)];
   const detalle = (o: (typeof mias)[number]): string => {
     // Un contrato sellado (Víctor, 2026-12-11, de las cinco propuestas la 4): la cuenta cantidad × precio = total, la barra de lo servido, apartado y ritmo, y al pie
     // el ⏳ del juego con la vida de la orden, el lacre y romper el contrato. Todo sale de lo que trae la orden.
@@ -155,6 +159,9 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
     const arena = Math.min(1, vida / plazo);
     const ritmo = vida >= 60_000 ? Math.round((o.cantidadCumplida / vida) * 3_600_000) : null;
     const oro = (n: number): string => String(Math.round(n));
+    const comision = tasas ? (venta
+      ? `Cifras a tu precio: quien te compra paga aparte la comisión (${tasas[0]} de tu Facción, ${tasas[1]} de otra), y entra en tu plaza.`
+      : `Cifras a tu precio: quien te vende cobra la comisión de menos (${tasas[0]} de tu Facción, ${tasas[1]} de otra), y lo que te ahorras vuelve a tu plaza al cerrarse la orden.`) : '';
     const pieza = (ico: string, cifra: string, que: string, clase = ''): string => `<div class="contrato-pieza${clase}"><span class="contrato-ico">${ico}</span><b>${cifra}</b><small>${que}</small></div>`;
     return `<div class="orden-detalle contrato ${o.tipo}" data-orden-panel="${e(o.id)}"${vistaOrden.ver === o.id ? '' : ' hidden'}>
       <button type="button" class="orden-detalle-cerrar" data-orden-ver="${e(o.id)}" aria-label="Cerrar el detalle">✕</button>
@@ -162,6 +169,7 @@ export function htmlOrdenes(p: ProyeccionJugador, a: Asentamiento, e: Escapar): 
       <div class="contrato-cuenta">${pieza(icono, String(Math.floor(o.cantidad)), nombre, ' grande')}<span class="contrato-op">×</span>${pieza('🪙', precioTxt(o.precioUnitario), 'c/u')}<span class="contrato-op">=</span>${pieza('🏛️', oro(o.cantidad * o.precioUnitario), 'total')}</div>
       <div class="contrato-barra"><i style="width:${(hecho * 100).toFixed(1)}%"></i><span><strong>${Math.floor(o.cantidadCumplida)}</strong> / ${Math.floor(o.cantidad)} ${venta ? 'vendido' : 'comprado'} · ${Math.round(hecho * 100)} %</span></div>
       <div class="contrato-ley"><span>✅ <b>${oro(o.cantidadCumplida * o.precioUnitario)}</b> ${venta ? 'cobrado' : 'pagado'}</span><span>💰 <b>${oro((o.cantidad - o.cantidadCumplida) * o.precioUnitario)}</b> ${venta ? 'por cobrar' : 'por pagar'}</span></div>
+      ${comision ? `<p class="asent-lado-nota contrato-comision">${comision}</p>` : ''}
       <div class="contrato-filas">
         <div title="Apartado del almacén para esta orden: si la borras, vuelve"><b>${Math.floor(o.apartado ?? 0)}</b><small>${venta ? icono : '🪙'} apartado</small></div>
         <div title="Unidades servidas por hora desde que se puso"><b>${ritmo === null ? '—' : `${ritmo}/h`}</b><small>📈 ritmo</small></div>
