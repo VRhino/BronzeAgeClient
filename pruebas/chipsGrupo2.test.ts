@@ -1,5 +1,5 @@
 // Chips en lugar de desplegables, grupo 2 (lista del 2026-12-07, 5.11, 5.12 y parte de 5.14): el animal del carro, el recurso a cargar, descargar,
-// aparcar, truequear y añadir a la reserva, y el destino de la caravana, a qué caravana pasar un carro y de qué plaza carga la caravana adjunta.
+// aparcar y truequear, y el destino de la caravana, a qué caravana pasar un carro y de qué plaza carga la caravana adjunta.
 // Cada uno es un grupo `.eleccion` con su input oculto que lleva el atributo del select de antes; los de lugar, ordenados por cercanía.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import datos from './plaza/datos.json';
@@ -12,7 +12,6 @@ const { catalogoDeCaravanas } = await import('../src/apiCliente');
 const { cablearCaravanas, htmlCaravanas } = await import('../src/ui/panelMercado');
 const { htmlCaravanasAdjuntas } = await import('../src/ui/caravanasAdjuntas');
 const { SUBPESTANA_TRUEQUES } = await import('../src/ui/panelTrueques');
-const { htmlReservaRecursos } = await import('../src/ui/panelTesoreria');
 
 beforeAll(async () => {
   await new Promise<void>((listo) => { if (catalogoDeCaravanas(listo)) listo(); });
@@ -147,12 +146,5 @@ describe('plaza', () => {
     expect(html).toContain('↩ retirado');
     // otro héroe de la plaza, aunque tenga el cargo, no lo ve
     expect(html).not.toContain('data-trueque-retirar="t-4"');
-  });
-
-  test('5.12 añadir a la reserva: fichas de los recursos que aún no están', () => {
-    const g = grupo(htmlReservaRecursos(ctx()), 'data-reserva-anadir');
-    expect(g.forma).toBe('fichas');
-    expect(g.opciones).not.toContain('trigo');
-    expect(g.opciones).toContain('cobre');
   });
 });

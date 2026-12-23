@@ -1,35 +1,25 @@
-// CONSTRUIR de la plaza (0.109.0: el cajón que sustituye al riel al pulsar Construcción): la auto-construcción y la rejilla de edificios que se
-// pueden poner en la cola, por tipos. Solo lo que se puede hacer (Víctor, 2026-11-03): sin cargo no hay nada, y lo que el cliente sabe que no se
-// puede (único ya levantado, nivel de plaza, tecnología…) no sale; lo que no se puede pagar todavía sí, con el coste en rojo. Las obras en marcha
-// y la cola van en el panel bajo el blasón (`htmlObrasHud`, ui/hudPlaza.ts), mejorar va en la ficha del edificio (ui/vistaCiudad.ts) y la
-// producción en la ventana del Almacén. Aquí no se decide ninguna regla: el motor valida y su rechazo sale flotando.
-// La barra de avance de las obras es una estimación: el motor manda solo cuándo acaba la obra; la duración sale del catálogo
-// (`tiempoConstruccionMinutos`, la `obraMinutos` del nivel o `× MEJORA_EDIFICIO.multiplicadorPorNivel`), con las políticas de hoy
-// (`factorTiempoConstruccion`) y, si se reconstruye, `OCUPACION.fraccionCosteReconstruccion`.
+// Construir: lo que se puede poner en la cola, por grupos, lo que ya está en pie y las obras en marcha. Solo sale lo que el cliente sabe que se puede pedir (el motor valida y su rechazo sale
+// flotando); lo que aún no se puede pagar sí sale, con lo que falta. El avance de una obra es una estimación: el motor manda cuándo acaba y la duración sale del catálogo con las políticas de hoy.
 import { bloqueDeDatos, type ReglasPrestigio } from '../apiCliente';
-import { EDIFICIO_NOMBRE, RECURSO_COLOR, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
-import type { Asentamiento, Edificio } from '../tiposDominio';
-import { estadoCliente } from './estadoCliente';
-import { iconoEdificio } from './iconosEdificio';
-import { ahora, chipsDeCoste, duracion } from './juegoVisual';
+import { dibujoA } from '../dibujos/dibujos';
+import { EDIFICIO_NOMBRE } from '../paletas';
+import type { Asentamiento, Edificio, ObraDeMapa } from '../tiposDominio';
+import { confirmar } from './dialogo';
+import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import type { ContextoPlaza } from './ganchos';
+import { ahora, cuentaAtras, duracion, miles } from './juegoVisual';
+import { adobes, cinta, escapar, lacre, letrero } from './piezas';
+import { faltaVivienda } from './hudPlaza';
+import { entregaDeObra, obraDeFuera } from './pueblos';
 import { recetaActiva, maximoPorPlaza, topeDeEdificiosLleno } from './recetasUnicas';
 import { atributoTip } from './tipFicha';
 import { factorDePoliticas, fijarPlazaDelTip } from './tipsPlaza';
+import { alTocar, faltan, mandar, motivoDePago, nombreDeRecurso, palanca, precio, reloj } from './ventanaPlaza';
+import { romano } from './ventanaHeroeAjeno';
 
-type Escapar = (valor: string) => string;
 type Cargo = 'gobernador' | 'maestroObras' | null;
 
 const nombreDe = (tipo: string): string => EDIFICIO_NOMBRE[tipo] ?? tipo;
-
-/** Edificios que un Gobernador / Maestro de Obras puede añadir a mano (el backend gatea nivel, únicos y
- * topes; aquí solo se ofrece el catálogo). Fuera: centroUrbano, puestoMercado, los extractores de `mapa` y la Granja (motor e4923d4d: la ciudad
- * solo tiene la de la fundación, que se mejora; el trigo de más sale de las aldeas agrícolas). */
-const EDIFICIOS_MANUALES = [
-  'vivienda', 'almacen', 'granero', 'lenera',
-  'barracon', 'galeriaDeTiro', 'palacio', 'mercado', 'albergueCaravanas', 'taberna',
-  'fundicion', 'granFundicion', 'curtiduria', 'armeria', 'carpinteria', 'maravilla',
-  'molino', 'horno', 'quesera', 'bodega', 'prensa',
-] as const;
 
 interface DefEdificio {
   costo?: Record<string, number>;
@@ -123,73 +113,31 @@ export function seOfreceMejorar(a: Asentamiento, e: Edificio): boolean {
   return e.estado === 'activo' && !e.mejora && e.mejoraEnCola === undefined && colaDeObras(a).length < tope;
 }
 
-/** Los tipos de edificio para las pestañas de «Construir» (petición de Víctor, 2026-11-02). El catálogo del motor no los agrupa: es solo cómo se
- * enseñan. Un edificio nuevo del catálogo que no esté en ninguno cae en «Otros». */
-const GRUPOS_CONSTRUIR: { id: string; nombre: string; icono: string; tipos: string[] }[] = [
-  { id: 'ciudad', nombre: 'Ciudad', icono: 'vivienda', tipos: ['vivienda', 'almacen', 'granero', 'pozo', 'parque', 'plaza'] },
-  { id: 'recursos', nombre: 'Recursos', icono: 'granja', tipos: ['granja', 'lenera'] },
-  // los talleres de la comida de la tanda 69: pan de pesants y queso, vino y aceite de artesanos
-  { id: 'comida', nombre: 'Comida', icono: 'horno', tipos: ['molino', 'horno', 'quesera', 'bodega', 'prensa'] },
-  { id: 'talleres', nombre: 'Talleres', icono: 'fundicion', tipos: ['fundicion', 'granFundicion', 'curtiduria', 'armeria', 'carpinteria', 'patioDeGremios'] },
-  { id: 'militar', nombre: 'Militar', icono: 'barracon', tipos: ['barracon', 'galeriaDeTiro', 'caballerizas', 'plazaDeArmas'] },
-  { id: 'gobierno', nombre: 'Gobierno', icono: 'palacio', tipos: ['salaConsejo', 'palacio', 'taberna', 'mercado', 'albergueCaravanas', 'maravilla', 'estatua'] },
+/** Los grupos de «Construir». El catálogo del motor no los agrupa: es solo cómo se enseñan. Un edificio que no esté en ninguno cae en el primero. */
+const GRUPOS: { nombre: string; dibujo: string; tipos: string[] }[] = [
+  { nombre: 'Ciudad', dibujo: 'e-vivienda', tipos: ['vivienda', 'centroUrbano', 'almacen', 'lenera', 'mercado', 'albergueCaravanas', 'pozo', 'parque', 'plaza', 'puestoMercado'] },
+  { nombre: 'Comida', dibujo: 'e-horno', tipos: ['granja', 'granero', 'molino', 'horno', 'quesera', 'bodega', 'prensa'] },
+  { nombre: 'Talleres', dibujo: 'e-fundicion', tipos: ['fundicion', 'granFundicion', 'curtiduria', 'armeria', 'carpinteria', 'patioDeGremios'] },
+  { nombre: 'Ejército', dibujo: 'e-barracon', tipos: ['barracon', 'galeriaDeTiro', 'caballerizas', 'plazaDeArmas'] },
+  { nombre: 'Gobierno', dibujo: 'e-palacio', tipos: ['taberna', 'tesoro', 'salaConsejo', 'palacio', 'estatua', 'maravilla'] },
 ];
-const grupoDe = (tipo: string): string => GRUPOS_CONSTRUIR.find((g) => g.tipos.includes(tipo))?.id ?? 'otros';
+const grupoDe = (tipo: string): number => Math.max(0, GRUPOS.findIndex((g) => g.tipos.includes(tipo)));
+const porOrden = (x: string, y: string): number => { const g = GRUPOS[grupoDe(x)]!.tipos; return g.indexOf(x) - g.indexOf(y); };
 
-/** La pestaña de «Construir» elegida. Sin «Todos» desde 0.115.0 (Víctor, 2026-11-03): siempre hay un tipo elegido, de serie el primero que tiene
- * algo. Vive entre repintados. */
-let grupoConstruir = '';
+/** El grupo elegido de «Construir» y el turno de la cola que se está moviendo (su edificio). Viven entre repintados. */
+let grupo = 0;
+let moviendo = '';
 
-/** La Granja es única en la ciudad (motor e4923d4d, `EDIFICIOS_UNICOS`): con la de la fundación en pie no se ofrece otra. */
-const hayGranja = (a: Asentamiento): boolean => (a.edificios ?? []).some((x) => x.tipo === 'granja');
-
-/** Construir: pestañas por tipo (ciudad, recursos, comida, talleres, militar, gobierno) con cuántos se pueden levantar ya, y una casilla por edificio
- * con su icono y su coste. Solo los que se pueden pedir: los que el cliente sabe que no (`motivoParaConstruir`) no salen. Vacío sin cargo. */
-/** Abre la pestaña de «Construir» donde está ese tipo (el «+» de la Vivienda en la barra de Población, 0.171.0). */
-export function elegirGrupoDe(tipo: string): void { grupoConstruir = grupoDe(tipo); }
-
-/** `destacar`: un tipo que hace falta (la Vivienda, cuando ya no cabe más gente): su casilla y su pestaña llevan el «!». */
-export function htmlConstruir(a: Asentamiento, cargo: Cargo, esc: Escapar, destacar?: string): string {
-  if (!cargo) return '';
-  fijarPlazaDelTip(a);
-  const cat = catalogo();
-  const tipos = cat
-    ? Object.keys(cat).filter((t) => Object.keys(cat[t]!.costo ?? {}).length > 0 && !t.startsWith('mina') && t !== 'cantera' && t !== 'corral' && !(t === 'granja' && hayGranja(a)))
-    : [...EDIFICIOS_MANUALES];
-  const info = tipos.map((t) => {
-    const def = cat?.[t] ?? {};
-    const motivo = cat ? motivoParaConstruir(a, t, def, cargo) : '';
-    const coste = def.costo ?? {};
-    const caro = Object.entries(coste).some(([r, n]) => (a.almacen?.[r]?.cantidad ?? 0) < n);
-    return { t, def, motivo, coste, caro, grupo: grupoDe(t) };
-  }).filter((x) => !x.motivo);
-  const grupos = [...GRUPOS_CONSTRUIR, { id: 'otros', nombre: 'Otros', icono: 'centroUrbano', tipos: [] }].filter((g) => info.some((x) => x.grupo === g.id));
-  if (!grupos.some((g) => g.id === grupoConstruir)) grupoConstruir = grupos[0]?.id ?? '';
-  // En cada pestaña, cuántos se pueden poner ya en la cola (sin candado y con qué pagarlos).
-  const listos = (id: string): number => info.filter((x) => x.grupo === id && !x.motivo && !x.caro).length;
-  const pestana = (id: string, nombre: string, icono: string): string => {
-    const n = listos(id);
-    const falta = destacar !== undefined && grupoDe(destacar) === id && info.some((x) => x.t === destacar);
-    return `<button class="obra-grupo${grupoConstruir === id ? ' activo' : ''}${falta ? ' destaca' : ''}" type="button" data-grupo-construir="${esc(id)}" title="${esc(`${nombre}: ${n} para construir ya`)}" aria-pressed="${grupoConstruir === id}">
-      <span class="obra-grupo-icono">${icono}</span><span class="obra-grupo-nombre">${esc(nombre)}</span>${n ? `<span class="obra-grupo-n">${n}</span>` : ''}${falta ? '<b class="asent-aviso-atencion" aria-hidden="true">!</b>' : ''}
-    </button>`;
-  };
-  const pestanas = `<div class="obra-grupos" role="tablist">${grupos.map((g) => pestana(g.id, g.nombre, iconoEdificio(g.icono, 20))).join('')}</div>`;
-  const casillas = info.filter((x) => x.grupo === grupoConstruir).map(({ t, def, coste, caro }) => {
-    const tiempo = def.tiempoConstruccionMinutos ? ` · ${duracion(Math.round(def.tiempoConstruccionMinutos * factorDePoliticas(a, 'factorTiempoConstruccion')))}` : '';
-    const costeTexto = Object.entries(coste).map(([r, n]) => `${n} ${RECURSO_NOMBRE[r] ?? r}`).join(', ');
-    const titulo = `${nombreDe(t)}${costeTexto ? ` · ${costeTexto}` : ''}${tiempo}${caro ? ' · No hay bastante en el almacén' : ''}`;
-    return `<button class="obra-construir${caro ? ' caro' : ''}${t === destacar ? ' destaca' : ''}" type="button" data-construir="${esc(t)}"${atributoTip('edificio', t, esc)} aria-label="${esc(titulo)}">
-      ${t === destacar ? '<b class="asent-aviso-atencion" aria-hidden="true">!</b>' : ''}<span class="obra-construir-icono">${iconoEdificio(t, 30)}</span>
-      <span class="obra-construir-nombre">${esc(nombreDe(t))}</span>
-      <span class="obra-construir-coste">${chipsDeCoste(a, coste, esc, 2)}</span>
-    </button>`;
-  });
-  return `${pestanas}
-    <div class="obra-construir-rejilla">${casillas.join('') || '<p class="mapa-lista-vacia">Ahora no hay nada que se pueda construir aquí.</p>'}</div>`;
+/** Lo que se puede pedir ahora (lo que el cliente sabe que no, no sale). Las minas, la cantera, el corral y otra Granja no se piden aquí. */
+export function construibles(a: Asentamiento, cargo: Cargo): { tipo: string; coste: Record<string, number>; minutos: number }[] {
+  const cat = catalogo() ?? {};
+  return Object.entries(cat)
+    .filter(([t, d]) => Object.keys(d.costo ?? {}).length > 0 && !t.startsWith('mina') && t !== 'cantera' && t !== 'corral' && !(t === 'granja' && a.edificios.some((x) => x.tipo === t)) && !motivoParaConstruir(a, t, d, cargo))
+    .map(([tipo, d]) => ({ tipo, coste: d.costo!, minutos: Math.round((d.tiempoConstruccionMinutos ?? 0) * factorDePoliticas(a, 'factorTiempoConstruccion')) }))
+    .sort((x, y) => porOrden(x.tipo, y.tipo));
 }
 
-/** Los edificios ya construidos de la plaza, por tipo (los activos); los talleres de una receta, además por la receta que trabajan («tipo|receta»). */
+/** Los edificios en pie, juntos por tipo; los talleres de una receta, además por la receta que trabajan («tipo|receta»). */
 function construidosPorTipo(a: Asentamiento): Map<string, Edificio[]> {
   const porTipo = new Map<string, Edificio[]>();
   for (const e of a.edificios) {
@@ -201,59 +149,100 @@ function construidosPorTipo(a: Asentamiento): Map<string, Edificio[]> {
   return porTipo;
 }
 
-/** Cuántos edificios construidos tiene la plaza (lo que dice el botón «Construidos» del cajón). */
-export const cuantosConstruidos = (a: Asentamiento): number => a.edificios.filter((e) => e.estado === 'activo').length;
-
-/** Un cuadrito de un tipo construido: su icono, su nombre, cuántos hay (×N) y su nivel (el más alto). Un clic elige en la vista 3D uno de ese
- * tipo, y el siguiente clic el siguiente (`data-construido` = sus ids). Al pasar el ratón, el tooltip con ficha del tipo construido
- * (`data-tip="construido:<tipo>"`, ui/tipsPlaza.ts; Víctor, 2026-11-10), en vez del `title` del navegador. */
-function casillaConstruido(k: string, lista: Edificio[], esc: Escapar): string {
+/** Los de un tipo en la balda: cuántos, su nivel (el más alto) y la flecha si alguno se está mejorando. Tocar abre la carta de uno; otra vez, la del siguiente. */
+function casillaConstruido([k, lista]: [string, Edificio[]]): string {
   const [t, receta] = k.split('|') as [string, string | undefined];
-  const niveles = lista.map((e) => e.nivelInterno ?? 1);
-  const max = Math.max(...niveles), min = Math.min(...niveles);
+  const niveles = lista.map((e) => e.nivelInterno ?? 1), max = Math.max(...niveles), min = Math.min(...niveles);
   const mejorando = lista.filter((e) => e.mejora).length, danados = lista.filter((e) => e.danado).length;
-  const notas = [mejorando ? `${mejorando} mejorándose` : '', danados ? `${danados} dañado${danados > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
-  const titulo = `${nombreDe(t)}${receta ? ` · hace ${(RECURSO_NOMBRE[receta] ?? receta).toLowerCase()}` : ''}${lista.length > 1 ? ` ×${lista.length}` : ''} · nivel ${min === max ? max : `${min} a ${max}`}${notas ? ` · ${notas}` : ''}`;
-  return `<button type="button" class="construido${danados ? ' danado' : ''}${mejorando ? ' mejorando' : ''}" data-construido="${esc(lista.map((e) => e.id).join(' '))}"${atributoTip('construido', t, esc)} aria-label="${esc(titulo)}">
-      <b class="construido-nivel">Nv ${min === max ? max : `${min}-${max}`}</b>
-      ${lista.length > 1 ? `<b class="construido-n">${iconoEdificio(t, 11)}×${lista.length}</b>` : ''}
-      <span class="construido-icono">${iconoEdificio(t, 26)}</span><span class="construido-nombre">${esc(nombreDe(t))}</span>
-      ${receta ? `<span class="construido-receta" style="--color-receta:${RECURSO_COLOR[receta] ?? '#a97142'}"><i>${RECURSO_ICONO[receta] ?? '📦'}</i><span>${esc(RECURSO_NOMBRE[receta] ?? receta)}</span></span>` : ''}</button>`;
+  const conNivel = Object.keys(catalogo()?.[t]?.niveles ?? {}).length > 1;
+  const detalle = [
+    conNivel ? `Nivel ${min === max ? romano(max) : `${romano(min)} a ${romano(max)}`}` : '', receta ? `Hace ${nombreDeRecurso(receta)}` : '',
+    mejorando ? cuantosVan(mejorando, 'mejorándose') : '', danados ? cuantosVan(danados, 'dañados') : '',
+  ].filter(Boolean);
+  return `<button type="button" class="vp-enpie${danados ? ' mal' : ''}" data-construido="${escapar(lista.map((e) => e.id).join(' '))}"${letrero(nombreDe(t), detalle)}>${dibujoA(`e-${t}`, 56)}${lista.length > 1 ? `<b>${lista.length}</b>` : ''}${conNivel ? `<i>${romano(max)}</i>` : ''}${receta ? `<em>${dibujoA(`r-${receta}`, 22)}</em>` : ''}${mejorando ? '<u></u>' : ''}</button>`;
 }
+const cuantosVan = (n: number, que: string): string => (n === 1 ? `Uno ${que.replace(/s$/, '')}` : `${n} ${que}`);
 
-/** La ventana «Construidos» del cajón de Construcción (Víctor, 2026-11-06; antes, 0.153.0, una barra abajo del cajón): sube desde el cajón con su
- * mismo ancho y enseña los edificios ya construidos agrupados como las pestañas de Construir (Ciudad, Recursos, Talleres, Militar, Gobierno), un
- * cuadrito por tipo. Por tipo y no uno a uno: una plaza grande tiene cientos de viviendas. */
-export function htmlConstruidosVentana(a: Asentamiento, esc: Escapar): string {
-  const porTipo = construidosPorTipo(a);
-  if (!porTipo.size) return '';
-  fijarPlazaDelTip(a);
-  const grupos = [...GRUPOS_CONSTRUIR, { id: 'otros', nombre: 'Otros', icono: '', tipos: [] as string[] }];
-  const secciones = grupos.map((g) => {
-    const tipo = (k: string): string => k.split('|')[0]!;
-    const tipos = [...porTipo.keys()].filter((k) => grupoDe(tipo(k)) === g.id).sort((x, y) => {
-      const ix = g.tipos.indexOf(tipo(x)), iy = g.tipos.indexOf(tipo(y));
-      return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy) || nombreDe(tipo(x)).localeCompare(nombreDe(tipo(y)), 'es') || x.localeCompare(y, 'es');
-    });
-    if (!tipos.length) return '';
-    const n = tipos.reduce((t, x) => t + porTipo.get(x)!.length, 0);
-    return `<section class="construidos-grupo"><h3>${g.icono ? iconoEdificio(g.icono, 16) : ''}<span>${esc(g.nombre)}</span><small>${n}</small></h3>
-      <div class="construidos-fila">${tipos.map((t) => casillaConstruido(t, porTipo.get(t)!, esc)).join('')}</div></section>`;
+/** Las obras en marcha; tocar una pregunta si se deja. */
+const obra = (a: Asentamiento, e: Edificio): string =>
+  `<button type="button" class="vp-tajo" data-obra-cancelar="${escapar(e.id)}"${letrero('Dejar la obra', ['No se devuelve lo pagado.'])}>${dibujoA(`e-${e.tipo}`, 40)}<span><b>${escapar(nombreDe(e.tipo))}${e.mejora ? `, a nivel ${romano(e.mejora.nivelObjetivo)}` : e.danado ? ', reparación' : ''}</b>${adobes(avanceDeObra(a, e) ?? 0)}<small>${cuentaAtras(e.mejora?.completaEn ?? e.completaEn)}</small></span></button>`;
+
+/** El pie: las obras en marcha, la cola con sus turnos y las obras solas. */
+function htmlCuadrillas(a: Asentamiento): string {
+  const enMarcha = a.edificios.filter((e) => e.mejora || e.estado === 'en_construccion').sort((x, y) => (x.mejora?.completaEn ?? x.completaEn ?? 0) - (y.mejora?.completaEn ?? y.completaEn ?? 0));
+  const cola = colaDeObras(a), i = cola.findIndex((e) => e.id === moviendo);
+  const turnos = Array.from({ length: Math.max(cola.length, bloqueDeDatos<{ maximoEnCola?: number }>('NECESIDADES')?.maximoEnCola ?? 0) }, (_, n) => {
+    const e = cola[n];
+    if (!e) return `<span class="vp-turno vac"><i>${n + 1}</i></span>`;
+    return `<button type="button" class="vp-turno" data-turno="${escapar(e.id)}" aria-pressed="${n === i}"${letrero(nombreDe(e.tipo), [e.mejoraEnCola !== undefined ? `Sube a nivel ${romano(e.mejoraEnCola)}.` : e.danado ? 'Se repara.' : '', 'Espera su turno.'].filter(Boolean))}>${dibujoA(`e-${e.tipo}`, 34)}<i>${n + 1}</i>${e.mejoraEnCola !== undefined ? '<u></u>' : ''}</button>`;
   }).join('');
-  return `<div class="construidos-cab"><h2>Construidos <small>${cuantosConstruidos(a)}</small></h2><button type="button" class="construidos-cerrar" data-construidos-cerrar aria-label="Cerrar">✕</button></div>
-    <div class="construidos-cuerpo">${secciones}</div>`;
+  const mover = (texto: string, atributos: string, apagado = false, clase = ''): string => `<button type="button" class="${clase}" ${atributos}${apagado ? ' disabled' : ''}>${texto}</button>`;
+  return `<div class="vp-cuadrillas">${enMarcha.length ? `<div class="vp-tajos">${enMarcha.map((e) => obra(a, e)).join('')}</div>` : ''}<div class="vp-turnos">${turnos}${i >= 0
+    ? `<span class="vp-mueve">${mover('Antes', `data-cola-mover="arriba" data-edificio="${escapar(moviendo)}"`, i === 0)}${mover('Después', `data-cola-mover="abajo" data-edificio="${escapar(moviendo)}"`, i === cola.length - 1)}${mover('Quitar', `data-cola-quitar="${escapar(moviendo)}"`, false, 'mal')}</span>`
+    : `<span class="vp-solas"><b>Obras solas</b>${palanca(!a.autoConstruccionPausada, 'Obras solas', 'data-obras-solas', ['Encendido, los vecinos levantan lo que haga falta. Apagado, solo lo que tú mandes.'])}</span>`}</div></div>`;
 }
 
-/** Con varios del mismo tipo, cada clic en su cuadrito elige el siguiente. */
+/** Las obras de fuera de la muralla; tocar una lleva a su ficha en Territorio. */
+function htmlObrasDeFuera(a: Asentamiento, obras: readonly ObraDeMapa[]): string {
+  const lista = obras.filter((o) => o.madreId === a.id && o.propia);
+  return lista.length ? `${cinta('Fuera de la muralla')}${lista.map((o) => {
+    const { pedido, hecho } = entregaDeObra(o), { id, nombre } = obraDeFuera(o);
+    return `<button type="button" class="vp-fila" data-obra-de-fuera="${escapar(o.id)}">${dibujoA(id, 40)}<span><b>${escapar(nombre)}</b>${adobes(pedido ? hecho / pedido : 1)}</span>${lacre(o.terminaEn !== undefined ? textoEnTiempoReal(o.terminaEn - ahora()) : `Faltan ${miles(pedido - hecho)}`, o.terminaEn !== undefined ? 'v' : 'a')}</button>`;
+  }).join('')}` : '';
+}
+
+/** Construir: las lengüetas (cuántos se pueden pagar ya, o «!» si hace falta), lo que se puede levantar, lo que ya está en pie y las obras. `urge`: la Vivienda, cuando no cabe más gente. */
+export function htmlConstruir(c: ContextoPlaza): { lengua: string; html: string; pie: string } {
+  const { asentamiento: a, cargo } = c, urge = faltaVivienda(a) ? 'vivienda' : undefined;
+  fijarPlazaDelTip(a);
+  const lista = construibles(a, cargo), listos = (i: number): number => lista.filter((x) => grupoDe(x.tipo) === i && !faltan(a, x.coste).length).length;
+  const lengua = `<nav class="losa-lengua vp-dibujadas">${GRUPOS.map((g, i) => `<button type="button" data-grupo-construir="${i}" aria-pressed="${grupo === i}">${dibujoA(g.dibujo, 30)}<span>${g.nombre}</span>${urge && grupoDe(urge) === i ? '<i class="ya">!</i>' : listos(i) ? `<i>${listos(i)}</i>` : ''}</button>`).join('')}</nav>`;
+  const cartas = lista.filter((x) => grupoDe(x.tipo) === grupo).map(({ tipo, coste, minutos }) => {
+    const no = motivoDePago(a, coste);
+    return `<button type="button" class="vp-edif${no ? ' pobre' : ''}" data-construir="${escapar(tipo)}"${atributoTip('edificio', tipo, escapar)}>${tipo === urge ? '<i class="vp-urge">Hace falta</i>' : ''}${dibujoA(`e-${tipo}`, 74)}<b>${escapar(nombreDe(tipo))}</b>${precio(a, coste)}${no ? `<span class="vp-motivo">${escapar(no)}</span>` : reloj(duracion(minutos))}</button>`;
+  }).join('');
+  const enPie = [...construidosPorTipo(a)].filter(([k]) => grupoDe(k.split('|')[0]!) === grupo).sort(([x], [y]) => porOrden(x.split('|')[0]!, y.split('|')[0]!));
+  return {
+    lengua, pie: htmlCuadrillas(a),
+    html: `${cartas ? `<div class="vp-solar">${cartas}</div>` : '<p class="vp-nadie">Aquí no hay nada más que levantar por ahora.</p>'}
+      ${enPie.length ? `${cinta('Ya en pie')}<div class="vp-balda">${enPie.map(casillaConstruido).join('')}</div>` : ''}${htmlObrasDeFuera(a, c.proyeccion.obrasDeMapa ?? [])}`,
+  };
+}
+
+/** Con varios del mismo tipo, cada toque en su casilla elige el siguiente. */
 const siguienteConstruido = new Map<string, number>();
-export function construidoAlClicar(ids: string): string {
-  const lista = ids.split(' ').filter(Boolean);
+function construidoAlClicar(ids: string): string {
+  const lista = ids.split(' ');
   const k = siguienteConstruido.get(ids) ?? 0;
   siguienteConstruido.set(ids, (k + 1) % lista.length);
   return lista[k % lista.length]!;
 }
 
-/** Las pestañas de «Construir»: cambian el tipo que se ve y repintan. */
-export function cablearPanelObras(raiz: ParentNode, repintar: () => void): void {
-  raiz.querySelectorAll<HTMLButtonElement>('[data-grupo-construir]').forEach((b) => b.addEventListener('click', () => { grupoConstruir = b.dataset.grupoConstruir!; repintar(); }));
+/** La confirmación de cancelar una obra o una mejora en curso: no se devuelve nada (también la usa «Obras» del panel izquierdo). */
+export function confirmarCancelarObra(edificio: Edificio): Promise<boolean> {
+  const nombre = nombreDe(edificio.tipo);
+  return edificio.mejora
+    ? confirmar(`${nombre} se queda en su nivel y no se devuelve nada de lo pagado. La siguiente obra de la cola empieza ya.`, { titulo: '¿Cancelar la mejora?', aceptar: 'Cancelar la mejora', cancelar: 'Seguir', peligro: true })
+    : confirmar(`${nombre} desaparece con su sitio y no se devuelve nada de lo pagado. La siguiente obra de la cola empieza ya.`, { titulo: '¿Cancelar la obra?', aceptar: 'Cancelar la obra', cancelar: 'Seguir', peligro: true });
+}
+
+/** Cablea las órdenes de las obras: cancelar, mover y quitar de la cola (también bajo el blasón). */
+export function cablearObras(c: ContextoPlaza): void {
+  const { cuerpo, asentamiento: a } = c, base = { asentamientoId: a.id, cargo: c.cargo };
+  alTocar(cuerpo, 'data-obra-cancelar', (id, b) => {
+    const edificio = a.edificios.find((x) => x.id === id);
+    if (edificio) void confirmarCancelarObra(edificio).then((ok) => { if (ok) void mandar(c, b, 'cancelarConstruccion', { ...base, edificioId: id }); });
+  });
+  alTocar(cuerpo, 'data-cola-mover', (direccion, b) => void mandar(c, b, 'moverEnCola', { ...base, edificioId: b.dataset.edificio, direccion }));
+  alTocar(cuerpo, 'data-cola-quitar', (id, b) => void mandar(c, b, 'quitarDeCola', { ...base, edificioId: id }));
+}
+
+export function cablearConstruir(c: ContextoPlaza): void {
+  const { cuerpo, asentamiento: a } = c;
+  cablearObras(c);
+  alTocar(cuerpo, 'data-grupo-construir', (v) => { grupo = Number(v); c.refrescar(); });
+  alTocar(cuerpo, 'data-construir', (tipo, b) => void mandar(c, b, 'anadirEdificioManualmente', { asentamientoId: a.id, cargo: c.cargo, tipo }));
+  alTocar(cuerpo, 'data-construido', (ids) => c.verEdificio(construidoAlClicar(ids)));
+  alTocar(cuerpo, 'data-turno', (id) => { moviendo = moviendo === id ? '' : id; c.refrescar(); });
+  alTocar(cuerpo, 'data-obras-solas', (_v, b) => void mandar(c, b, 'alternarAutoConstruccion', { asentamientoId: a.id, pausada: !a.autoConstruccionPausada }));
 }

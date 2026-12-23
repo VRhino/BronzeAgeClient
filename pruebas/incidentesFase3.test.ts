@@ -1,7 +1,8 @@
 // Orden público fase 3 (0.261.20, contrato de la fase 3): resistencia y ocupación de pueblos, aldeas y atalayas. El incidente llega a la proyección, las batallas de intento de ocupación y de
 // «Recuperar», la franja de la tarjeta, la fila del orden, «Qué está pasando», los avisos, las convocatorias y quién puede recuperar.
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, AvanzadaDeMapa, OrdenPublico, PuebloDeMapa } from '../src/tiposDominio';
@@ -32,19 +33,16 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { Almacen } = await import('../src/contrato/almacen');
 const { EPOCA_CONTRATO, proyectar } = await import('../src/motor/proyeccion');
-const { filasDeOrden, elegirPestanaOrden, htmlPestanaOrden } = await import('../src/ui/ordenPublico');
-// la ventana del Orden abre en Resumen; «Qué está pasando» es su tercera pestaña
-afterEach(() => elegirPestanaOrden('resumen'));
-const { htmlBotonRecuperar, htmlIncidente, motivoSinRecuperar, poderDeRebeldes, recuperacionTuya, umbralDeResistencia } = await import('../src/ui/incidentes');
+const { factoresDe, htmlPasando } = await import('../src/ui/panelOrden');
+const { fichaDeAvanzada, fichaDePueblo } = await import('../src/ui/fichaTerritorio');
+const { motivoSinRecuperar, poderDeRebeldes, recuperacionTuya, umbralDeResistencia } = await import('../src/ui/incidentes');
 const { convocatoriaDeOrden, faseDelLanzador, nombreDeEstructura, textoDeOrden, veElAvisoDeOrden } = await import('../src/ui/saqueo');
 const { historialDeAvisos, procesar, reiniciarAvisos, textoDeIncidente } = await import('../src/ui/avisos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
-const { fichasDeIncidentes } = await import('../src/ui/pueblos');
 const { explicarError: mensajeDeError } = await import('../src/ui/erroresServidor');
 
 beforeAll(async () => { await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); }); });
 
-const e = (s: string): string => s;
 const AHORA = EPOCA_CONTRATO + 1_000_000;
 const plaza = (efectivo: number, factores: OrdenPublico['factores'] = []): Asentamiento => ({
   id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', nivel: 3, edificios: [], posicion: { x: 0, y: 0 },
@@ -85,46 +83,28 @@ describe('el contrato llega al cliente', () => {
   });
 });
 
-describe('la franja de la tarjeta', () => {
-  test('resistencia de un extractor: produce la mitad, −5 al orden y la raya en −40', () => {
-    const h = htmlIncidente(mina({ incidente: res }), plaza(-52), proy(), '', e);
-    expect(h).toContain('En resistencia');
-    expect(h).toContain('Produce la mitad');
-    expect(h).toContain('−5');
-    expect(h).toContain('Se acaba sola al pasar de −40');
-    expect(h).toContain('<b>−52</b>');
+describe('su ficha en Territorio', () => {
+  const ficha = (x: PuebloDeMapa | AvanzadaDeMapa, a = plaza(-52), p = proy()): string => { const c = contextoDe(a, p); return 'tipo' in x ? fichaDePueblo(c, x) : fichaDeAvanzada(c, x); };
+
+  test('un pueblo minero que se resiste: saca la mitad, lo que resta y cuándo se acaba', () => {
+    expect(texto(ficha(mina({ incidente: res })))).toContain('La gente se resiste Saca la mitad. Resta 5 al Orden. Se acaba sola cuando el Orden pase de −40.');
     expect(umbralDeResistencia()).toBe(-40);
   });
 
-  test('resistencia de una aldea: resta orden y no toca la comida, ni dice que produzca la mitad', () => {
-    const h = htmlIncidente(aldea({ incidente: res }), plaza(-52), proy(), '', e);
-    expect(h).toContain('la comida no se toca');
-    expect(h).not.toContain('Produce la mitad');
+  test('una aldea que se resiste sigue dando comida', () => {
+    const h = texto(ficha(aldea({ incidente: res })));
+    expect(h).toContain('Sigue dando comida igual. Resta 5');
+    expect(h).not.toContain('la mitad');
   });
 
-  test('ocupada: rebeldes con su gravedad y la fuerza de la tabla, efectos apagados, −10 y la raya en −70', () => {
-    const h = htmlIncidente(aldea({ incidente: ocu(2) }), plaza(-74), proy(), '<button>Recuperar</button>', e);
-    expect(h).toContain('Rebeldes');
-    expect(h).toContain('⚔ 250');
-    expect(h.match(/<i class="on">/g)).toHaveLength(2);
-    expect(h).toContain('No produce, ni comida');
-    expect(h).toContain('Carro parado');
-    expect(h).toContain('−10');
-    expect(h).toContain('Se van solos al pasar de −70');
-    expect(h).toContain('<button>Recuperar</button>');
-    expect(htmlIncidente(atalaya({ incidente: ocu(4) }), plaza(-74), proy(), '', e)).toContain('⚔ 600');
-    expect(htmlIncidente(atalaya({ incidente: ocu(1) }), plaza(-74), proy(), '', e)).toContain('No vigila');
+  test('ocupada: la fuerza de los rebeldes de la tabla, lo que deja de hacer, lo que resta y cuándo se van', () => {
+    expect(texto(ficha(aldea({ incidente: ocu(2) })))).toContain('La tienen los rebeldes No produce y su carro no se mueve. Su fuerza es 250. Resta 10 al Orden. Se van solos cuando el Orden pase de −70.');
+    expect(texto(ficha(atalaya({ incidente: ocu(4) })))).toContain('No vigila ni deja entrar. Su fuerza es 600.');
     expect([poderDeRebeldes('extractor', 1), poderDeRebeldes('aldea', 4), poderDeRebeldes('atalaya', 3)]).toEqual([200, 400, 450]);
   });
 
-  test('de una plaza ajena no hay barra del orden (no se ve) y sin incidente no hay franja', () => {
-    expect(htmlIncidente(mina({ incidente: res, propio: false }), undefined, undefined, '', e)).not.toContain('barrita');
-    expect(htmlIncidente(mina(), plaza(-52), proy(), '', e)).toBe('');
-  });
-
-  test('con el orden por encima de −70 dice cada cuánto se libera una', () => {
-    expect(htmlIncidente(mina({ incidente: ocu(1) }), plaza(-60), proy(), '', e)).toMatch(/una cada .*h/);
-    expect(htmlIncidente(mina({ incidente: ocu(1) }), plaza(-80), proy(), '', e)).not.toContain('una cada');
+  test('sin incidente no dice nada de rebeldes', () => {
+    expect(ficha(mina())).not.toMatch(/rebeldes|resiste/i);
   });
 });
 
@@ -136,50 +116,46 @@ describe('«Recuperar»', () => {
     expect(motivoSinRecuperar(proy(), mina({ incidente: res }))).toBe('Solo se recupera lo que está ocupado.');
     expect(motivoSinRecuperar(proy(), mina({ incidente: ocu(2), batallaId: 'b' }))).toBe('Ya se lucha aquí.');
     expect(motivoSinRecuperar(proy({ asentamientos: [{ ...plaza(-100), tomada: { desde: 0, nivel: 3 } }] }), x)).toBe('Su plaza está tomada por los rebeldes: retómala y quedará libre.');
-    expect(htmlBotonRecuperar(proy(), x, e)).toContain('disabled');
-    expect(htmlBotonRecuperar(proy(), mina({ propio: false, incidente: ocu(2) }), e)).toBe('');
-    expect(htmlBotonRecuperar(proy(), x, e)).toContain('data-pueblo-accion="recuperar" data-pueblo="pueblo-1"');
-    expect(htmlBotonRecuperar(proy(), atalaya({ incidente: ocu(2) }), e)).toContain('data-avanzada="av-1"');
+    const h = fichaDePueblo(contextoDe(plaza(-74), proy({ ejercitos: [] })), x);
+    expect(h).toMatch(/data-recuperar="pueblo-1"[^>]* disabled/);
+    expect(h).toContain('Acerca tu columna a su puerta.');
+    expect(fichaDeAvanzada(contextoDe(plaza(-74), proy()), atalaya({ incidente: ocu(2) }))).toContain('data-recuperar="av-1"');
+    expect(fichaDePueblo(contextoDe({ ...plaza(-74), faccionId: 'f-2' }, proy()), mina({ propio: false, incidente: ocu(2) }))).not.toContain('data-recuperar');
   });
 
-  test('quien la lanzó ve la cuenta atrás con «Cancelar» en la tarjeta', () => {
+  test('quien la lanzó ve la cuenta atrás en su ficha, y la puede dejar', () => {
     const b = { battleId: 'b-1', estado: 'convocando', contexto: { tipo: 'contra_rebeldes', recuperacion: true }, punto: { x: 0, y: 0 }, bandos: {}, ladoPropio: 'atacante', convocatoriaHasta: AHORA + 24_000 };
     const p = proy({ batallas: [b] });
     const x = mina({ incidente: ocu(2), batallaId: 'b-1' });
     expect(recuperacionTuya(p, x)?.segundos).toBeGreaterThan(0);
-    expect(htmlIncidente(x, plaza(-74), p, '', e)).toContain('data-recuperar-cancelar="b-1"');
+    expect(fichaDePueblo(contextoDe(plaza(-74), p), x)).toContain('data-no-recuperar="b-1"');
     expect(recuperacionTuya(proy({ batallas: [{ ...b, ladoPropio: undefined }] }), x)).toBeUndefined();
     expect(recuperacionTuya(proy({ batallas: [{ ...b, contexto: { tipo: 'contra_rebeldes', recuperacion: false } }] }), x)).toBeUndefined();
   });
 });
 
-describe('la pestaña Orden', () => {
-  test('las filas resistencias y ocupaciones, con lo que restan cada una y «Ver en el mapa»', () => {
-    const a = plaza(-74, [{ id: 'resistencias', puntos: -5 }, { id: 'ocupaciones', puntos: -20 }]);
-    const p = proy({ pueblos: [mina({ incidente: res }), aldea({ incidente: ocu(2) })], avanzadas: [atalaya({ incidente: ocu(1) })] });
-    const fichas = fichasDeIncidentes(p, a);
-    const filas = filasDeOrden(a, [], fichas);
-    expect(filas.filter((f) => f.id === 'resistencias' || f.id === 'ocupaciones').map((f) => [f.nombre, f.detalle, f.puntos, f.ir])).toEqual([
-      ['Pueblos en resistencia', '−5 cada uno', -5, ['mapa:pueblo-1', 'Ver en el mapa']],
-      ['Estructuras ocupadas', '−10 cada una', -20, ['mapa:pueblo-2', 'Ver en el mapa']],
+describe('El Orden', () => {
+  const p = proy({ pueblos: [mina({ incidente: res }), aldea({ incidente: ocu(2) })], avanzadas: [atalaya({ incidente: ocu(1) })] });
+
+  test('en «Por qué», cuántos lugares se resisten y cuántos tienen los rebeldes', () => {
+    expect(factoresDe(plaza(-74, [{ id: 'resistencias', puntos: -5 }, { id: 'ocupaciones', puntos: -20 }])).map((f) => [f.nombre, f.puntos, f.ir])).toEqual([
+      ['Un lugar se resiste', -5, 'orden:pasando'], ['Los rebeldes tienen 2 lugares', -20, 'orden:pasando'],
     ]);
   });
 
-  test('«Qué está pasando»: cuántos admite el orden de ahora, las fichas y «Recuperar» solo en las ocupadas', () => {
-    elegirPestanaOrden('pasa');
-    const a = plaza(-74);
-    const p = proy({ pueblos: [mina({ incidente: res }), aldea({ incidente: ocu(2) })], avanzadas: [atalaya({ incidente: ocu(1) })] });
-    const h = htmlPestanaOrden(a, e, [], fichasDeIncidentes(p, a));
-    expect(h).toContain('<b>1 de 2</b><small>pueblos en resistencia');
-    expect(h).toContain('<b>2 de 2</b><small>pueblos y atalayas ocupados');
-    expect(h.match(/data-orden-recuperar=/g)).toHaveLength(2);
-    expect(h).toContain('data-orden-ir="mapa:av-1"');
-    expect(htmlPestanaOrden(plaza(-74), e, [], [fichasDeIncidentes(p, a)[0]!])).toContain('Con este orden caben hasta 2 en resistencia y 2 ocupadas');
-    // sin nada en la plaza, «Todo en orden», y debajo lo que el tramo de ahora ya admite
-    expect(htmlPestanaOrden(plaza(-5), e, [], [])).toContain('<b>Todo en orden</b>');
-    expect(htmlPestanaOrden(plaza(-5), e, [], [])).not.toContain('ord-nota');
-    expect(htmlPestanaOrden(plaza(-50), e, [], [])).toContain('<b>Todo en orden</b>');
-    expect(htmlPestanaOrden(plaza(-50), e, [], [])).toMatch(/puede haber hasta .*1 pueblo en resistencia/);
+  test('en «Qué está pasando», cada lugar con su «Ver», y «Recuperar» solo en el ocupado que tienes delante', () => {
+    const h = htmlPasando(contextoDe(plaza(-74), { ...p, ejercitos: [{ id: 'e-1', participantes: [{ heroeId: 'h', unidoEn: 0 }], posicionActual: { x: 14.5, y: 0 }, escuadronIds: [] }] as never })).html;
+    expect([...h.matchAll(/data-lugar-ver="([^"]+)"/g)].map((m) => m[1])).toEqual(['pueblo-1', 'pueblo-2', 'av-1']);
+    expect([...h.matchAll(/data-recupera="([^"]+)"/g)].map((m) => m[1])).toEqual(['av-1']);
+    expect(texto(h)).toContain('Mina de cobre se resiste Da la mitad hasta que suba el Orden.');
+  });
+
+  test('sin nada, «Todo en orden» y lo que podría pasar con este Orden', () => {
+    const nada = (efectivo: number): string => texto(htmlPasando(contextoDe(plaza(efectivo), proy())).html);
+    expect(nada(-5)).toContain('Todo en orden Nadie se queja');
+    expect(nada(-50)).toContain('pueblos que se resistan');
+    expect(nada(-50)).not.toContain('lugares ocupados');
+    expect(nada(-74)).toContain('pueblos que se resistan y lugares ocupados');
   });
 });
 

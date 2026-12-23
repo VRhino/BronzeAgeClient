@@ -1,7 +1,8 @@
 // El equilibrio del arranque en el cliente (0.269.10, motor cae7afa): lo que llega de la plaza (fiesta, empuje, Tesoro, cesta, ritmo del mantenimiento) en
-// sus unidades, las fiestas de la ventana del Orden, los efectos y el mantenimiento de la barra, y la población del nivel 2 contada como el motor.
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+// sus unidades, las fiestas de «El Orden», los efectos y el mantenimiento de la barra, y la población del nivel 2 contada como el motor.
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { Asentamiento, OrdenPublico } from '../src/tiposDominio';
 import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
@@ -11,12 +12,11 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { EPOCA_CONTRATO, plazaDeContrato } = await import('../src/motor/proyeccion');
-const { elegirPestanaOrden, htmlPestanaOrden } = await import('../src/ui/ordenPublico');
+const { htmlFiestas } = await import('../src/ui/panelOrden');
 const { efectosDePlaza, htmlEfectosIconos, htmlBarraPlaza } = await import('../src/ui/hudPlaza');
 const { recetaActiva } = await import('../src/ui/recetasUnicas');
 
 beforeAll(async () => { await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); }); });
-afterEach(() => elegirPestanaOrden('resumen'));
 
 const e = (s: string): string => s;
 const HORA = 3_600_000;
@@ -40,22 +40,22 @@ describe('lo que llega de la plaza', () => {
 });
 
 describe('las fiestas', () => {
+  const fiestas = (x: Partial<Asentamiento> = {}): string => htmlFiestas(contextoDe({ cargos: { gobernadorId: 'h' }, ...plaza(x) })).html;
+
   test('el coste va por habitantes enteros y sin redondear: 100 habitantes, 25 de oro, y con 25 se puede', () => {
-    elegirPestanaOrden('fiestas');
-    const h = htmlPestanaOrden(plaza(), e, [], [], true);
-    expect(h).toContain('100 habitantes');
-    expect(h).toMatch(/data-celebrar-fiesta="banquete">Celebrar/);
-    expect(h).not.toContain('Falta');
-    expect(htmlPestanaOrden(plaza({ almacen: { oro: { cantidad: 24 } } } as Partial<Asentamiento>), e, [], [], true)).toMatch(/data-celebrar-fiesta="banquete" disabled/);
+    expect(fiestas()).toMatch(/data-celebrar="banquete">Celebrar/);
+    expect(fiestas()).not.toContain('Falta');
+    expect(fiestas({ almacen: { oro: { cantidad: 24 }, carne: { cantidad: 5 }, pan: { cantidad: 5 } } } as Partial<Asentamiento>)).toMatch(/Falta oro.*data-celebrar="banquete" disabled/s);
   });
 
   test('sin cargo no sale el botón; en curso dice cuánto le queda, y acabada ya no', () => {
-    elegirPestanaOrden('fiestas');
-    expect(htmlPestanaOrden(plaza(), e)).toContain('La celebran el Gobernador o el Tesorero');
-    const curso = htmlPestanaOrden(plaza({ fiesta: { id: 'banquete', hastaMs: Date.now() + 2 * HORA } }), e, [], [], true);
-    expect(curso).toContain('En curso · acaba en');
-    expect(curso).not.toContain('data-celebrar-fiesta');
-    expect(htmlPestanaOrden(plaza({ fiesta: { id: 'banquete', hastaMs: Date.now() - HORA } }), e, [], [], true)).toContain('data-celebrar-fiesta="banquete"');
+    const otro = htmlFiestas(contextoDe({ ...plaza(), cargos: { gobernadorId: 'otro' } })).html;
+    expect(otro).not.toContain('data-celebrar');
+    expect(otro).toContain('Las celebran el Gobernador y el Tesorero.');
+    const curso = fiestas({ fiesta: { id: 'banquete', hastaMs: Date.now() + 2 * HORA } });
+    expect(texto(curso)).toMatch(/Banquete en la plaza .*2 h/);
+    expect(curso).not.toContain('data-celebrar');
+    expect(fiestas({ fiesta: { id: 'banquete', hastaMs: Date.now() - HORA } })).toContain('data-celebrar="banquete"');
   });
 });
 
@@ -63,7 +63,7 @@ describe('la barra de la plaza', () => {
   test('los efectos: el empuje con su tasa del motor, la fiesta mientras dura', () => {
     const ef = efectosDePlaza(plaza({ empujeHastaMs: Date.now() + HORA, fiesta: { id: 'festival', hastaMs: Date.now() + HORA } }));
     expect(ef.map((x) => x.nombre)).toEqual(['Empuje de la fundación', 'Festival']);
-    expect(ef[0]!.detalle[0]).toBe('Los pesants crecen ×2,5.');
+    expect(ef[0]!.detalle[0]).toBe('Los campesinos crecen ×2,5.');
     expect(efectosDePlaza(plaza({ fiesta: { id: 'festival', hastaMs: Date.now() - 1 } }))).toEqual([]);
   });
 

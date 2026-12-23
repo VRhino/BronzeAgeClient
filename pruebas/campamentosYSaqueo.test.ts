@@ -1,7 +1,8 @@
 // Orden público fase 2 (0.261.19, contrato 0.66.0): los campamentos de descontento (su origen llega al cliente, la bandera negra del mapa, la carta «Qué está pasando»,
 // la fila del factor, «sin incidentes sería» y sus avisos), el saqueo de caravanas (avisos de robo y de rechazo, «🛡 N min» en la flota) y la causa «por bandidos» que ya no existe.
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, CampamentoBandido, OrdenPublico } from '../src/tiposDominio';
@@ -25,9 +26,7 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 const { bloqueDeDatos, catalogoDeCaravanas } = await import('../src/apiCliente');
 const { Almacen } = await import('../src/contrato/almacen');
 const { proyectar } = await import('../src/motor/proyeccion');
-const { campamentosDeDescontento, filasDeOrden, elegirPestanaOrden, htmlPestanaOrden, topeDeDescontento } = await import('../src/ui/ordenPublico');
-// la ventana del Orden abre en Resumen; «Qué está pasando» es su tercera pestaña
-afterEach(() => elegirPestanaOrden('resumen'));
+const { factoresDe, htmlPasando } = await import('../src/ui/panelOrden');
 const { historialDeAvisos, procesar, textoDeSaqueo } = await import('../src/ui/avisos');
 const { htmlCaravanas } = await import('../src/ui/panelMercado');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
@@ -37,7 +36,7 @@ beforeAll(async () => {
   await new Promise<void>((listo) => { if (catalogoDeCaravanas(listo)) listo(); });
 });
 
-const e = (s: string): string => s;
+const pasando = (a: Asentamiento, campamentosBandidos: CampamentoBandido[] = []): string => htmlPasando(contextoDe(a, { campamentosBandidos })).html;
 const orden = (o: Partial<OrdenPublico>): OrdenPublico => ({
   efectivo: -28, hacia: -35, sinTopeDeComida: -35, sinIncidentes: -25, estado: 'descontento', factores: [], guarnicion: 0, guarnicionRequerida: 0, factorProduccion: 0.95, factorDemografico: 0.9, ...o,
 });
@@ -66,48 +65,34 @@ describe('el contrato llega al cliente', () => {
 
 describe('Orden: «Qué está pasando»', () => {
   test('solo cuentan los de descontento de esa plaza', () => {
-    const todos = [camp('band-1', 'descontento', 'as-1'), camp('band-2', 'fundacional', 'as-1'), camp('band-3', 'exterior', 'as-1'), camp('band-4', 'descontento', 'as-2')];
-    expect(campamentosDeDescontento(todos, plaza({})).map((c) => c.id)).toEqual(['band-1']);
+    const h = pasando(plaza({}), [camp('band-1', 'descontento', 'as-1'), camp('band-2', 'fundacional', 'as-1'), camp('band-3', 'exterior', 'as-1'), camp('band-4', 'descontento', 'as-2')]);
+    expect([...h.matchAll(/data-ver="([^"]+)"/g)].map((m) => m[1])).toEqual(['band-1']);
   });
 
-  test('cuántos admite el orden de ahora y desde dónde admite más', () => {
-    const r = BLOQUE;
-    expect(topeDeDescontento(orden({ efectivo: -5 }), r)).toEqual({ tope: 0, siguiente: { debajoDe: -10, tope: 1 } });
-    expect(topeDeDescontento(orden({ efectivo: -28 }), r)).toEqual({ tope: 2, siguiente: { debajoDe: -40, tope: 4 } });
-    expect(topeDeDescontento(orden({ efectivo: -45 }), r)).toEqual({ tope: 4, siguiente: { debajoDe: -70, tope: 6 } });
-    expect(topeDeDescontento(orden({ efectivo: -100 }), r)).toEqual({ tope: 6 });
+  test('cuántos caben con el Orden de ahora', () => {
+    const caben = (efectivo: number): string | undefined => texto(pasando(plaza({ efectivo }), [camp('band-1', 'descontento', 'as-1')])).match(/caben (\d+)/)?.[1];
+    expect([-5, -28, -45, -100].map(caben)).toEqual(['0', '2', '4', '6']);
   });
 
-  test('la carta lleva una ficha por campamento con su nivel y «Ver en el mapa», y cuántos caben', () => {
-    elegirPestanaOrden('pasa');
-    const a = plaza({ efectivo: -45 });
-    const h = htmlPestanaOrden(a, e, [camp('band-1', 'descontento', 'as-1', 2), camp('band-5', 'descontento', 'as-1', 3)]);
-    expect(h).toContain('Qué está pasando');
-    expect(h).toContain('<b>2 de 4</b>');
-    expect(h).toContain('nivel 3');
-    expect(h).toContain('data-orden-ir="mapa:band-5"');
-    expect(h).toContain('Con el orden por debajo de −70 se admiten hasta 6.');
+  test('uno por campamento, con su nivel, y tocarlo lleva al mapa', () => {
+    const h = pasando(plaza({ efectivo: -45 }), [camp('band-1', 'descontento', 'as-1', 2), camp('band-5', 'descontento', 'as-1', 3)]);
+    expect(texto(h)).toContain('2 campamentos de descontento Con este Orden caben 4. Cada uno resta 5.');
+    expect(h).toMatch(/data-ver="band-5">.*?<span>Nivel III<\/span>/);
   });
 
-  test('sin campamentos ni incidentes: «Todo en orden», sin cuentas ni fichas y sin la palabra «objetivo»', () => {
-    elegirPestanaOrden('pasa');
-    const h = htmlPestanaOrden(plaza({ efectivo: -5, hacia: -5, sinIncidentes: -5, estado: 'tension' }), e);
-    expect(h).toContain('<b>Todo en orden</b>');
-    expect(h).not.toContain(' de 0</b>');
-    expect(h).not.toContain('ord-camp"');
-    expect(h.toLowerCase()).not.toContain('objetivo');
+  test('sin campamentos ni incidentes: «Todo en orden», y lo que podría salir con este Orden', () => {
+    expect(pasando(plaza({ efectivo: -5, hacia: -5, sinIncidentes: -5, estado: 'tension' }))).toContain('<b>Todo en orden</b>Nadie se queja');
+    expect(pasando(plaza({ efectivo: -28 }))).toContain('<b>Todo en orden</b>Pero con este Orden puede haber 2 campamentos de descontento.');
   });
 
-  test('la fila «Campamentos de descontento» sale del factor y lleva al mapa si hay uno a la vista', () => {
-    const a = plaza({ factores: [{ id: 'campamentos', puntos: -10 }] });
-    const fila = filasDeOrden(a, [camp('band-1', 'descontento', 'as-1')]).find((f) => f.id === 'campamentos')!;
-    expect([fila.nombre, fila.puntos, fila.detalle, fila.ir]).toEqual(['Campamentos de descontento', -10, '−5 cada uno, hasta −30', ['mapa:band-1', 'Ver en el mapa']]);
-    expect(filasDeOrden(a).find((f) => f.id === 'campamentos')!.ir).toBeUndefined();
+  test('en «Por qué», cuántos campamentos son los puntos del factor, y adónde lleva', () => {
+    const [x] = factoresDe(plaza({ factores: [{ id: 'campamentos', puntos: -10 }] })).slice(-1);
+    expect([x!.nombre, x!.puntos, x!.ir]).toEqual(['2 campamentos de descontento', -10, 'orden:pasando']);
   });
 
-  test('«sin incidentes sería X» solo cuando hay incidentes', () => {
-    expect(htmlPestanaOrden(plaza({ hacia: -35, sinIncidentes: -25 }), e)).toContain('sin incidentes sería <b>−25</b>');
-    expect(htmlPestanaOrden(plaza({ hacia: -35, sinIncidentes: -35 }), e)).not.toContain('sin incidentes');
+  test('a dónde iría el Orden sin incidentes, solo cuando los hay', () => {
+    expect(pasando(plaza({ hacia: -35, sinIncidentes: -25 }))).toContain('el Orden iría a −25');
+    expect(pasando(plaza({ hacia: -35, sinIncidentes: -35 }))).not.toContain('Sin todo esto');
   });
 });
 
@@ -179,10 +164,10 @@ describe('flota', () => {
   const proyeccion = (caravanas: object[]) => ({ heroeId: 'h', faccionId: 'f-1', instante: 1_000_000, facciones: [], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [], heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] }, asentamientos: [a], asentamientosAvistados: [], asentamientosConocidos: [], caravanas }) as never;
 
   test('la caravana protegida lleva «🛡» con lo que le queda; la que no, nada', () => {
-    const h = htmlCaravanas(proyeccion([caravana({ protegidaHasta: 1_000_000 + 42 * 60_000 })]), a as never, e);
+    const h = htmlCaravanas(proyeccion([caravana({ protegidaHasta: 1_000_000 + 42 * 60_000 })]), a as never, (s) => s);
     expect(h).toContain('flota-protegida');
     expect(h).toMatch(/🛡 \d+ ?(min|s|h)/);
-    expect(htmlCaravanas(proyeccion([caravana({ protegidaHasta: 999_000 })]), a as never, e)).not.toContain('flota-protegida');
-    expect(htmlCaravanas(proyeccion([caravana({})]), a as never, e)).not.toContain('flota-protegida');
+    expect(htmlCaravanas(proyeccion([caravana({ protegidaHasta: 999_000 })]), a as never, (s) => s)).not.toContain('flota-protegida');
+    expect(htmlCaravanas(proyeccion([caravana({})]), a as never, (s) => s)).not.toContain('flota-protegida');
   });
 });

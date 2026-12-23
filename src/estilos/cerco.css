@@ -130,22 +130,22 @@
 .cerco-linea .dibujo { flex: none; width: 28px; height: 25px; }
 .cerco-dentro { display: flex; align-items: flex-end; padding: 6px 0; }
 .cerco-dentro > b { margin-left: 8px; font: 700 16px var(--fuente-titulo); }
-.ciudad-screen:has(> .asent-cuerpo > .pz-cercada:not([hidden])) :is(.asent-izq, .misiones-rastreador) { visibility: hidden; }
+.ciudad-screen:has(> .asent-cuerpo > .pz-losa:not([hidden])) :is(.asent-izq, .misiones-rastreador) { visibility: hidden; }
 .ciudad-screen .asent-ocupacion:has([data-ver-cerco]) strong { display: block; }
 .ciudad-screen .asent-ocupacion .acto { flex: none; min-height: 36px; }
-body:has(.pz-cercada:not([hidden])) .chat-raiz { display: none; }
+body:has(:is(.pz-losa, .puerta-losa):not([hidden])) .chat-raiz { display: none; }
 @media (min-width: 761px) {
   /* dentro del campamento, el chat deja sitio a la puerta */
   body:has(.mundo-screen > .pz-salir:not([hidden])) .chat-raiz { --chat-izq: 190px; }
   body:has(.mundo-screen > .pz-salir:not([hidden])) .chat-raiz.abierto { --chat-izq: 16px; --chat-abajo: 146px; }
-  .ciudad-screen:has(.pz-cercada:not([hidden])) .pz-barra { left: 596px; transform: none; max-width: none; }
-  .ciudad-screen:has(.pz-cercada:not([hidden])) .pz-medidores { display: none; }
+  .ciudad-screen:has(.pz-losa:not([hidden])) .pz-barra { left: 596px; transform: none; max-width: none; }
+  .ciudad-screen:has(.pz-losa:not([hidden])) .pz-medidores { display: none; }
 }
 @media (max-width: 1399px) {
   .mundo-screen.con-ventana:has(> .pz-salir:not([hidden])) .pz-barra { visibility: hidden; }
 }
 @media (max-width: 1040px) {
-  .ciudad-screen:has(.pz-cercada:not([hidden])) .pz-barra { visibility: hidden; }
+  .ciudad-screen:has(.pz-losa:not([hidden])) .pz-barra { visibility: hidden; }
 }
 
 /* ---- el final, a pantalla completa ---- */

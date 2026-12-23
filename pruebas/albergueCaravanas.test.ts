@@ -19,7 +19,7 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ documentos: { Asentamientos: { EDIFICIO_CATALOGO: CATALOGO, EDIFICIOS_UNICOS: ['mercado', 'albergueCaravanas'] } } }) })));
 
 const { bloqueDeDatos, cupoDeFlota } = await import('../src/apiCliente');
-const { htmlConstruir } = await import('../src/ui/panelObras');
+const { construibles } = await import('../src/ui/panelObras');
 const { explicarError } = await import('../src/ui/erroresServidor');
 
 beforeAll(async () => {
@@ -28,7 +28,7 @@ beforeAll(async () => {
 
 const plaza = (edificios: { tipo: string; estado: 'activo' | 'en_construccion' | 'en_cola'; nivelInterno?: number }[]): Asentamiento =>
   ({ id: 'as-1', nivel: 1, nivelActual: 1, almacen: { madera: { cantidad: 500 } }, edificios: edificios.map((e, i) => ({ id: `e${i}`, posicion: { x: 0, y: 0 }, ...e })) }) as unknown as Asentamiento;
-const ofrece = (a: Asentamiento, tipo: string): boolean => htmlConstruir(a, 'gobernador', (t) => t).includes(`data-construir="${tipo}"`);
+const ofrece = (a: Asentamiento, tipo: string): boolean => construibles(a, 'gobernador').some((x) => x.tipo === tipo);
 
 describe('el Albergue de caravanas en «Construir»', () => {
   test('sin Mercado, o con el Mercado aún en obra, no sale: pide uno activo', () => {
@@ -36,10 +36,8 @@ describe('el Albergue de caravanas en «Construir»', () => {
     expect(ofrece(plaza([{ tipo: 'mercado', estado: 'en_construccion' }]), 'albergueCaravanas')).toBe(false);
   });
 
-  test('con el Mercado activo sale, con su nombre y su coste', () => {
-    const html = htmlConstruir(plaza([{ tipo: 'mercado', estado: 'activo' }]), 'gobernador', (t) => t);
-    expect(html).toContain('data-construir="albergueCaravanas"');
-    expect(html).toContain('Albergue de caravanas · 80 Madera');
+  test('con el Mercado activo sale, con su coste', () => {
+    expect(construibles(plaza([{ tipo: 'mercado', estado: 'activo' }]), 'gobernador')).toContainEqual({ tipo: 'albergueCaravanas', coste: { madera: 80 }, minutos: 240 });
   });
 
   test('es único: con uno levantado no se ofrece otro', () => {

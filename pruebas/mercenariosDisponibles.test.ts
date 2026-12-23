@@ -7,7 +7,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })
 const { estaContigo } = await import('../src/ui/sequitoReglas');
 const { mercenariosParaCaravana, mercenariosParaEjercito, mercenariosParaGuarnicion, htmlMercenariosPlaza, htmlMercenariosGuarnicion, esDisponible } = await import('../src/ui/mercenarios');
 const { htmlPreparacion } = await import('../src/ui/convocatoria');
-const { SUBPESTANA_GUARNICION } = await import('../src/ui/panelGuarnicion');
+const { htmlGuarnicion } = await import('../src/ui/panelGuarnicion');
 const { htmlCuerpoPueblo } = await import('../src/ui/pueblos');
 const { htmlParteAvanzada } = await import('../src/ui/avanzadas');
 const PLAZA = { campo: 'asentamientoId', id: 'as-1' } as const;
@@ -67,13 +67,13 @@ describe('mercenarios disponibles', () => {
     const a = plaza([contrato('heroe-6'), contrato('heroe-7', { ubicacion: lejos }), contrato('heroe-8', { orden: guarda })]);
     expect(mercenariosParaCaravana(p(a), a as never).map((c) => c.mercenarioId)).toEqual(['heroe-6']);
   });
-  it('el panel de guarnición los enseña: botón para los libres y carta de los que ya guardan', () => {
+  it('el panel de guarnición los enseña: «Que guarde» para los libres y «Relevar» para los que ya guardan', () => {
     const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: guarda })]);
-    const html = SUBPESTANA_GUARNICION.html({ proyeccion: p(a), asentamiento: a, resideAqui: true, escapar: (v: string) => v } as never);
-    expect(html).toContain('data-guarnicion-mercenario="heroe-6"');
-    expect(html).not.toContain('data-guarnicion-mercenario="heroe-7"');
+    const html = htmlGuarnicion({ proyeccion: p(a), asentamiento: a, resideAqui: true } as never).html;
+    expect(html).toContain('data-que-guarde="heroe-6"');
+    expect(html).not.toContain('data-que-guarde="heroe-7"');
     expect(html).toContain('Patroclo');
-    expect(html).toContain('data-guarnicion-quitar="heroe-7"');
+    expect(html).toContain('data-relevar="heroe-7"');
   });
   it('«Quitar» solo a quien le alcanza la orden', () => {
     const a = plaza([contrato('heroe-7', { orden: guarda })]);

@@ -2,10 +2,9 @@
 // inicial, el nivel del héroe con su curva y su aviso, el aceite de sésamo y el nivel 5 de la plaza, la escolta del carro de acarreo sin Mercado
 // y la receta que pide edificio.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
-import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, Edificio } from '../src/tiposDominio';
-import type { ContextoPlaza } from '../src/ui/ganchos';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
@@ -13,8 +12,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { clasesDeHeroe, catalogoDeObjetos, equipoInicial, htmlSelectorDeClase, nombreDeClase, textoDeArmaduras } = await import('../src/ui/clasesHeroe');
 const { experienciaParaSubir, progresoDeNivel, textoDeNivelSubido } = await import('../src/ui/progresionHeroe');
-const { htmlAscensoPlaza } = await import('../src/ui/panelCentro');
-const { htmlRecetas } = await import('../src/ui/vistaCiudad');
+const { htmlSubir } = await import('../src/ui/panelCentro');
+const { htmlTalleres } = await import('../src/ui/panelAlmacen');
 const { puntosDeEscolta, puntosDeEscoltaDelCarro } = await import('../src/ui/panelMercado');
 const { procesar, historialDeAvisos } = await import('../src/ui/avisos');
 const { bienesDeConsumo } = await import('../src/ui/consumoPausado');
@@ -85,12 +84,11 @@ describe('el aceite de sésamo y el nivel 5', () => {
   });
 
   test('una plaza de nivel 4 ofrece subir al 5, con los dos aceites en el coste', () => {
-    const p = { heroeId: 'h', faccionId: 'f-1', pueblos: [], asentamientos: [], facciones: [] } as unknown as ProyeccionJugador;
-    const a = { id: 'as-1', nivel: 4, nivelActual: 4, faccionId: 'f-1', cargos: { gobernadorId: 'h' }, almacen: {}, edificios: [], poblacion: { pesants: 100, artesanos: 10, nobleza: 1 } } as unknown as Asentamiento;
-    const html = htmlAscensoPlaza(p, a, true, esc);
-    expect(sinEtiquetas(html)).toContain('nivel 5');
-    expect(html).toContain('Aceite de sésamo');
-    expect(html).toContain('Aceite de oliva');
+    const { html } = htmlSubir(contextoDe({ nivel: 4, nivelActual: 4, poblacion: { pesants: 100, artesanos: 10, nobleza: 1 } }));
+    expect(html).toContain('Con el nivel V');
+    const coste = html.slice(html.indexOf('Qué cuesta'));
+    expect(coste).toContain('Aceite de sésamo');
+    expect(coste).toContain('Aceite de oliva');
   });
 });
 
@@ -103,15 +101,11 @@ describe('lo pequeño', () => {
   });
 
   test('en Talleres, el Arma de Hierro de Calidad dice que le falta la Fundición de nivel 3', () => {
-    const contexto = (edificios: Edificio[]): ContextoPlaza => ({
-      proyeccion: { heroeId: 'h', facciones: [] }, asentamiento: { id: 'as-1', nivel: 5, edificios } as unknown as Asentamiento, cargo: null, escapar: esc, refrescar: () => {},
-    }) as unknown as ContextoPlaza;
     // Talleres solo enseña lo que hace cada taller: la armería tiene elegida el arma de hierro de calidad
     const armeria = { ...edificio('a', 'armeria', 3), receta: 'armaHierroCalidad' } as Edificio;
-    const sin = htmlRecetas(contexto([armeria]));
-    expect(sin).toContain('🔒 Fundición de nivel 3');
-    expect(sin).toContain('le falta una Fundición de nivel 3 en la plaza');
-    expect(htmlRecetas(contexto([armeria, edificio('f', 'fundicion', 2)]))).toContain('🔒 Fundición de nivel 3');
-    expect(htmlRecetas(contexto([armeria, edificio('f', 'fundicion', 3)]))).not.toContain('Fundición de nivel 3');
+    const talleres = (...e: Edificio[]): string => texto(htmlTalleres(contextoDe({ nivel: 5, edificios: [armeria, ...e] })).html);
+    expect(talleres()).toMatch(/Aún no se puede .*Pide Fundición de nivel III/);
+    expect(talleres(edificio('f', 'fundicion', 2))).toContain('Pide Fundición de nivel III');
+    expect(talleres(edificio('f', 'fundicion', 3))).not.toContain('Pide Fundición');
   });
 });
