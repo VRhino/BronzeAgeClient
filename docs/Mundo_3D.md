@@ -568,4 +568,6 @@ Las decisiones:
 - **El despliegue** (`sitiosDeFuerte`): en el fuerte, cada escuadra va al primer sitio del plano donde cabe entera (+1 m) sin pisar nada
   construido, ni cerca, ni roca, ni a otra escuadra, de cara a lo que diga el sitio. El defensor solo nace dentro: primero en anillos
   alrededor de su base y, si no cabe, por las calles de la zona alta y después la baja. El atacante nace delante de su campamento. La
-  escuadra que se une a media batalla (`incorporar`) aún no usa los sitios.
+  escuadra que se une (`incorporar`) también va a los sitios, sin pisar a las ya desplegadas; empezada la batalla, la del defensor nace junto
+  a su base y la del atacante entra por su borde.
+- **Las manzanas vacías** (restos diminutos del suavizado, sin ningún edificio) no se cercan.

@@ -150,22 +150,30 @@ function hacerOcupado() {
 }
 
 /** Dónde nace cada escuadra de un bando en el fuerte, en el orden de `medidas` (frente y fondo, m): en el primer sitio del plano donde cabe
- * entera (+1 m) sin pisar nada ni a otra, de cara a lo que diga el sitio. Null para la que no cabe en ninguno. */
-export function sitiosDeFuerte(spawns: Spawns, lado: 'atacante' | 'defensor', medidas: { frente: number; fondo: number }[]): ({ x: number; y: number; rumbo: number } | null)[] {
+ * entera (+1 m) sin pisar nada, ni a otra, ni a las ya desplegadas (`desplegadas`, en el campo), de cara a lo que diga el sitio. Null para la que no cabe en ninguno. */
+export function sitiosDeFuerte(spawns: Spawns, lado: 'atacante' | 'defensor', medidas: { frente: number; fondo: number }[], desplegadas: { x: number; y: number; rumbo: number; frente: number; fondo: number }[] = []): ({ x: number; y: number; rumbo: number } | null)[] {
   const { centro, giro } = colocarFuerte(spawns), c = Math.cos(giro), s = Math.sin(giro), ocupado = (ocupadoYa ??= hacerOcupado()), { x0, y0, n } = ocupado, r = ocupado.rejilla[lado].slice();
   const dentroDe = (x: number, y: number) => { const i = Math.floor(x - x0), j = Math.floor(y - y0); return i >= 0 && j >= 0 && i < n && j < n ? j * n + i : -1; };
+  /** Las celdas de la huella (+1 m) en (x, y) del plano, mirando a (fx, fy); null si pisa algo. */
+  const huella = (x: number, y: number, fx: number, fy: number, frente: number, fondo: number, aunque = false) => {
+    const celdas: number[] = [];
+    for (let a = -frente / 2 - 1; a <= frente / 2 + 1; a += 0.5) for (let b = -fondo / 2 - 1; b <= fondo / 2 + 1; b += 0.5) {
+      const q = dentroDe(x - fy * a + fx * b, y + fx * a + fy * b);
+      if (q >= 0 && r[q] && !aunque) return null;
+      if (q >= 0) celdas.push(q);
+    }
+    return celdas;
+  };
+  for (const d of desplegadas) {
+    const dx = d.x - centro.x, dy = d.y - centro.y;
+    for (const q of huella(dx * c + dy * s, -dx * s + dy * c, Math.cos(d.rumbo - giro), Math.sin(d.rumbo - giro), d.frente, d.fondo, true)!) r[q] = 1;
+  }
   return medidas.map(({ frente, fondo }) => {
     for (const [x, y, hx, hy] of FUERTE.sitios[lado]) {
       // de frente (`frente` de través de su mirada) y, por si no, de lado
       for (const [fx, fy] of [[hx!, hy!], [-hy!, hx!]]) {
-        const lx = -fy!, ly = fx!, celdas: number[] = [];
-        let cabe = true;
-        for (let a = -frente / 2 - 1; a <= frente / 2 + 1 && cabe; a += 0.5) for (let b = -fondo / 2 - 1; b <= fondo / 2 + 1; b += 0.5) {
-          const q = dentroDe(x! + lx * a + fx! * b, y! + ly * a + fy! * b);
-          if (q >= 0 && r[q]) { cabe = false; break; }
-          if (q >= 0) celdas.push(q);
-        }
-        if (!cabe) continue;
+        const celdas = huella(x!, y!, fx!, fy!, frente, fondo);
+        if (!celdas) continue;
         for (const q of celdas) r[q] = 1;
         return { x: centro.x + x! * c - y! * s, y: centro.y + x! * s + y! * c, rumbo: Math.atan2(fx! * s + fy! * c, fx! * c - fy! * s) };
       }

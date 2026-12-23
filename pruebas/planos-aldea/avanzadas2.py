@@ -885,6 +885,12 @@ def exportar_fuerte(M, S, H, ruta):
     def suelo(x, y, a, l, f):
         p = rot(x, y, a); hs = [h(*p(u, v)) for u in (-l / 2, 0, l / 2) for v in (-f / 2, 0, f / 2)]; return round(min(hs), 2), round(max(hs), 2)
     r2 = lambda v: round(v, 2)
+    # fuera las manzanas sin ningún edificio (restos diminutos del suavizado)
+    lab, n = ndimage.label(S.manzana_g > .5)
+    con = {lab[int(y - M.y0), int(x - M.x0)] for _, rs, _ in M.ed for x, y, _, _, _ in rs if 0 <= y - M.y0 < M.ny and 0 <= x - M.x0 < M.nx}
+    vacias = [i for i in range(1, n + 1) if i not in con]
+    print('manzanas vacías', [int((lab == i).sum()) for i in vacias])
+    S.manzana_g = np.where(np.isin(lab, vacias), 0.0, S.manzana_g)
     piezas, pretiles = [], []
     def pieza(tipo, x, y, l, f, a, arriba):
         lo, _ = suelo(x, y, a, l, f); piezas.append([tipo, r2(x), r2(y), r2(l), r2(f), round(a, 4), lo, r2(arriba)])

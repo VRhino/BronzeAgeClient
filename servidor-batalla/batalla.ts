@@ -367,9 +367,9 @@ export function alSeco(batalla: Batalla, spawns: Spawns): void {
 /** Despliega lo que trae la última incorporación (§3.8): sus bloques entran en línea a 15 m del borde de su bando (en una caravana, en su
  * círculo de llegada, §3.10.1), mirando al centro. Si aún no ha empezado (`placas`, Víctor 2026-12-15), entran junto a los de su bando:
  * en la misma línea delante de su placa, a la derecha del último, y se despliegan como los demás. En los
- * últimos 30 s no se despliega: sus escuadras salen enteras y sin desplegar. Devuelve los bloques nuevos. */
-// shortcut: en el fuerte, la que se incorpora entra en línea y no en los sitios del plano (`sitiosDeFuerte`); llevarla a ellos si llega dentro de un edificio o del muro
-export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla, placas?: Spawns): Bloque[] {
+ * últimos 30 s no se despliega: sus escuadras salen enteras y sin desplegar. En el fuerte, en su sitio del plano (`spawns`, las placas de la
+ * batalla). Devuelve los bloques nuevos. */
+export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla, placas?: Spawns, spawns = placas): Bloque[] {
   if (batalla.duracion - batalla.t < UNIRSE_HASTA_S) return [];
   const porLado = bloquesNuevos(t, incorporaciones, datos, azarDe(`${t.battleId}-${incorporaciones.length}`), batalla.bloques);
   for (const lado of ['atacante', 'defensor'] as const) {
@@ -392,6 +392,11 @@ export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: I
       [b.x, b.y, b.rumbo] = [h.x * d + l.x * c, h.y * d + l.y * c, Math.atan2(-h.y, -h.x)];
       x += frente(b) + HUECO;
     }
+  }
+  // en el fuerte, en su sitio del plano, sin pisar a los que ya están; empezada la batalla, el atacante sigue entrando por su borde
+  if (esFuerte(t)) for (const lado of placas ? (['atacante', 'defensor'] as const) : (['defensor'] as const)) {
+    const ya = batalla.bloques.filter((b) => b.estado !== 'fuera' && b.estado !== 'muerto').map((b) => ({ x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b) }));
+    if (spawns) sitiosDeFuerte(spawns, lado, porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) })), ya).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
   }
   const nuevos = [...porLado.atacante, ...porLado.defensor];
   batalla.bloques.push(...nuevos);
