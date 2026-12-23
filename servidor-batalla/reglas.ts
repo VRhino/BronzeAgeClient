@@ -339,6 +339,12 @@ export function pisable(batalla: Batalla, p: P, piso = 1): boolean {
   return (!!(pi & 1) && pisableEn(batalla.noSePisa, p)) || (!!(pi & 2) && pisableEn(batalla.pisos!.muro, p));
 }
 
+/** Acerca `p`, si cae donde no se pisa, a `hacia` (que se pisa) de 2 en 2 m hasta dar con suelo que se pise. */
+export function alPisable(batalla: Batalla, p: P, hacia: P): void {
+  const d = Math.hypot(hacia.x - p.x, hacia.y - p.y);
+  for (let k = 0; k < d && !pisable(batalla, p); k += 2) [p.x, p.y] = [p.x + ((hacia.x - p.x) * 2) / (d - k), p.y + ((hacia.y - p.y) * 2) / (d - k)];
+}
+
 /** El piso de un ancla o de un hombre (bits): sin él, el suelo. */
 export const pisoDe = (x: { x: number; piso?: number }) => x.piso ?? 1;
 /** Lo que hay en la celda de `p` (`CLASE`): sin muro, suelo. */

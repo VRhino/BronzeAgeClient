@@ -4,7 +4,7 @@ import { obraDeFuerte, trazadoDeFuerte, type Etapa } from '../src/batalla/campo/
 import type { Spawns } from '../src/batalla/campo/generador';
 import { estampar, SUELO, type Caja, type Rejilla, type Trazado } from '../src/batalla/campo/pueblo';
 import type { Lado } from './protocolo';
-import { activo, esDeTiro, ordenar, quitarHombres, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type RechazoDeOrden } from './reglas';
+import { activo, alPisable, esDeTiro, ordenar, quitarHombres, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type RechazoDeOrden } from './reglas';
 import { aCaja, conCajas, solidosDe, type Solidos } from './solidos';
 import { prepararZonas, retocarZonas } from './camino';
 import { cabezaDe, ESCALA, pieDe, pisaEn, sitioDeEscala, subidoEn, type Escala, type ObraDeEscalas } from './escalas';
@@ -95,6 +95,8 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): v
     const k = (i - (juegos - 1) / 2) * 9;
     return { id: `escala-${i}`, x: base.x + hx * 14 - hy * k, y: base.y + hy * 14 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'suelo' as const, caidas: 0, t: 0 };
   });
+  // en la ciudadela, delante de la bandera hay agua: los que caen donde no se pisa, hacia ella
+  for (const e of batalla.escalas) alPisable(batalla, e, base);
   batalla.puertas = o.puertas.map((p, i) => {
     const m = { x: (p.a.x + p.b.x) / 2, y: (p.a.y + p.b.y) / 2 }, w = Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y);
     const t = o.torreones.reduce((a, b) => (Math.hypot(b.x - m.x, b.y - m.y) < Math.hypot(a.x - m.x, a.y - m.y) ? b : a));

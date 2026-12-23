@@ -14,7 +14,7 @@ import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import type { CampamentoDeBandidos } from '../src/batalla/campo/bandidos';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, fondo, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
+import { alPisable, azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, fondo, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -383,10 +383,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
 /** Los carros, las banderas, los suministros y el círculo de llegada que caen en agua honda o en un acantilado se acercan a la placa de su bando (que
  * siempre se pisa) de 2 en 2 m hasta dar con suelo que se pise. */
 export function alSeco(batalla: Batalla, spawns: Spawns): void {
-  const acercar = (p: { x: number; y: number }, placa: { x: number; y: number }) => {
-    const d = Math.hypot(placa.x - p.x, placa.y - p.y);
-    for (let k = 0; k < d && !pisable(batalla, p); k += 2) [p.x, p.y] = [p.x + ((placa.x - p.x) * 2) / (d - k), p.y + ((placa.y - p.y) * 2) / (d - k)];
-  };
+  const acercar = (p: { x: number; y: number }, placa: { x: number; y: number }) => alPisable(batalla, p, placa);
   for (const c of batalla.carros ?? []) acercar(c, spawns[c.dueno]);
   for (const p of [...(batalla.suministros ?? []), ...(batalla.banderas ?? [])]) acercar(p, spawns[p.de]);
   for (const lado of ['atacante', 'defensor'] as const) if (batalla.llegadas) acercar(batalla.llegadas[lado], spawns[lado]);
