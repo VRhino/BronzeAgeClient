@@ -1,5 +1,5 @@
 // La ventana «Almacén»: lo guardado, los talleres, la reserva del Tesorero y lo que va y viene del carro. Su CSS, en `estilos/ventanas.css`.
-import { bloqueDeDatos, catalogoDeTecnologia, nivelesDeEdificio } from '../apiCliente';
+import { bloqueDeDatos, catalogoDeTecnologia, nivelesDeEdificio, type ProyeccionJugador } from '../apiCliente';
 import { dibujoA, figura } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, Edificio } from '../tiposDominio';
@@ -16,6 +16,7 @@ import { ahora, cuentaAtras, duracion, miles } from './juegoVisual';
 import { acto, cinta, escapar, lacre, letrero } from './piezas';
 import { recetaActiva } from './recetasUnicas';
 import { atributoTip } from './tipFicha';
+import type { Ejecutar } from './panelCarro';
 import { fijarPlazaDelTip, flujosDe, produccionBaseDe } from './tipsPlaza';
 import { adoptadasDe, alTocar, candado, cifra, contador, cuantoHay, cupo, FLECHA, fila, mandar, nada, nombre, nombreDeRecurso, palanca } from './ventanaPlaza';
 import { romano } from './ventanaHeroeAjeno';
@@ -228,30 +229,44 @@ const sitioDe = (sitios: SitioAlmacen[]): SitioAlmacen => sitios.find((s) => s.c
 const conAlgo = (x: Record<string, number>): [string, number][] => ORDEN.filter((r) => (x[r] ?? 0) >= 1).map((r) => [r, Math.floor(x[r]!)]);
 const libreEn = (carro: { bienes: Record<string, number>; capacidad: number }): number => Math.max(0, Math.floor(carro.capacidad) - Object.values(carro.bienes).reduce((t, n) => t + Math.floor(n), 0));
 
-export function htmlCarro(c: ContextoPlaza): { html: string; pie?: string } {
-  const { proyeccion: p, asentamiento: a } = c, sitios = sitiosDentroDePlaza(p, a), s = sitioDe(sitios), carro = carroDe(p), lleva = conAlgo(carro.bienes), libre = libreEn(carro), uso = Math.floor(carro.capacidad) - libre;
-  const personal = s.clave === 'personal', alli = conAlgo(s.almacen), que = punado === Infinity ? 'todo lo que quepa' : `${punado}`, columna = miColumna(p);
-  const gobernador = !a.tomada && a.cargos?.gobernadorId === p.heroeId, cerrado = Boolean(a.almacenCerradoACiudadanos), caravanas = columna?.caravanasAdjuntasIds?.length ? htmlCaravanasAdjuntas(p) : '';
+/** El carro y el sitio de donde se carga (también en Tu base): tocar una cosa la pasa al otro lado. `parte`: cuán llena sale cada vasija del sitio. */
+export function htmlTrasvase(p: ProyeccionJugador, sitios: SitioAlmacen[], parte: (r: string, s: SitioAlmacen) => number): { html: string; pie?: string } {
+  const s = sitioDe(sitios), carro = carroDe(p), lleva = conAlgo(carro.bienes), libre = libreEn(carro), uso = Math.floor(carro.capacidad) - libre;
+  const personal = s.clave === 'personal', alli = conAlgo(s.almacen), que = punado === Infinity ? 'todo lo que quepa' : `${punado}`;
   return {
     html: `<div class="vp-carro"><span class="vp-carga">${lleva.map(([r, n]) => { const no = s.motivoDejar(r); return `<button type="button" data-bajar="${r}"${no ? ' disabled' : ''}${letrero(RECURSO_NOMBRE[r]!, [no ?? `Toca para bajar ${que}.`])}>${dibujoA(`r-${r}`, 38)}<b>${miles(n)}</b></button>`; }).join('') || '<small>El carro va vacío</small>'}</span>${dibujoA('caravana', 118)}${cupo(uso, Math.floor(carro.capacidad))}</div>
       ${sitios.length > 1 ? `<div class="vp-lados" role="group" aria-label="De dónde se carga">${sitios.map((x) => `<button type="button" data-sitio="${escapar(x.clave)}" aria-pressed="${x === s}">${dibujoA(x.clave === 'personal' ? 'alijo' : 'e-almacen', 40)}<b>${x.clave === 'personal' ? 'Tu almacén' : 'Almacén de la plaza'}</b></button>`).join('')}</div>` : cinta(personal ? 'Tu almacén' : 'Almacén de la plaza')}
-      ${s.motivoSacar ? fila(candado(38), 'No se puede sacar', escapar(s.motivoSacar)) : alli.length ? `<div class="vp-estante">${alli.map(([r, n]) => `<button type="button" class="vp-bien" data-subir="${r}"${libre ? '' : ' disabled'}${letrero(RECURSO_NOMBRE[r]!, [libre ? `Toca para subir ${que} al carro.` : 'El carro va lleno.'])}>${vasija(r, personal ? 0.4 : lleno(a, r))}<b>${miles(n)}</b></button>`).join('')}</div>` : nada('alijo', 'Vacío', 'Aquí no hay nada que cargar.')}
+      ${s.motivoSacar ? fila(candado(38), 'No se puede sacar', escapar(s.motivoSacar)) : alli.length ? `<div class="vp-estante">${alli.map(([r, n]) => `<button type="button" class="vp-bien" data-subir="${r}"${libre ? '' : ' disabled'}${letrero(RECURSO_NOMBRE[r]!, [libre ? `Toca para subir ${que} al carro.` : 'El carro va lleno.'])}>${vasija(r, parte(r, s))}<b>${miles(n)}</b></button>`).join('')}</div>` : nada('alijo', 'Vacío', 'Aquí no hay nada que cargar.')}
       <div class="vp-linea2" role="group" aria-label="Cuánto mueve cada toque">${PUNADOS.map(([n, texto]) => `<button type="button" class="vp-liso" data-punado="${n}" aria-pressed="${n === punado}">${texto}</button>`).join('')}</div>
-      <p class="vp-pista">Toca algo para subirlo al carro. Tócalo en el carro para bajarlo ${personal ? 'a tu almacén' : 'al almacén de la plaza'}.</p>
+      <p class="vp-pista">Toca algo para subirlo al carro. Tócalo en el carro para bajarlo ${personal ? 'a tu almacén' : 'al almacén de la plaza'}.</p>`,
+    pie: sitios.some((x) => x.clave === 'personal') && !miColumna(p) && lleva.length ? `<div class="losa-pie">${acto('Todo a mi almacén', 'data-todo-a-lo-mio', { id: 'alijo' })}</div>` : undefined,
+  };
+}
+
+export function cablearTrasvase({ cuerpo, ejecutar }: { cuerpo: HTMLElement; ejecutar: Ejecutar }, p: ProyeccionJugador, sitios: SitioAlmacen[], repintar: () => void): void {
+  const s = sitioDe(sitios), carro = carroDe(p);
+  const pasar = (b: HTMLElement, [tipo, params]: [string, object], n: number): void => { if (n >= 1) void mandar({ ejecutar }, b, tipo, params); else mostrarAviso('No cabe más.', true); };
+  alTocar(cuerpo, 'data-sitio', (clave) => { sitioElegido = clave; repintar(); });
+  alTocar(cuerpo, 'data-punado', (n) => { punado = Number(n); repintar(); });
+  alTocar(cuerpo, 'data-subir', (r, b) => { const n = Math.min(punado, Math.floor(s.almacen[r] ?? 0), libreEn(carro)); pasar(b, s.sacar(r, n), n); });
+  alTocar(cuerpo, 'data-bajar', (r, b) => { const n = Math.min(punado, Math.floor(carro.bienes[r] ?? 0), Math.floor(s.hueco(r, s.almacen))); pasar(b, s.dejar(r, n), n); });
+  alTocar(cuerpo, 'data-todo-a-lo-mio', (_v, b) => void mandar({ ejecutar }, b, 'vaciarCarro', { heroeId: p.heroeId }));
+}
+
+export function htmlCarro(c: ContextoPlaza): { html: string; pie?: string } {
+  const { proyeccion: p, asentamiento: a } = c, { html, pie } = htmlTrasvase(p, sitiosDentroDePlaza(p, a), (r, s) => (s.clave === 'personal' ? 0.4 : lleno(a, r)));
+  const gobernador = !a.tomada && a.cargos?.gobernadorId === p.heroeId, cerrado = Boolean(a.almacenCerradoACiudadanos), caravanas = miColumna(p)?.caravanasAdjuntasIds?.length ? htmlCaravanasAdjuntas(p) : '';
+  return {
+    html: `${html}
       ${caravanas ? cinta('Caravanas contigo') + caravanas : ''}
       ${gobernador ? fila(cerrado ? candado(40) : dibujoA('e-almacen', 40), cerrado ? 'Cerrado a los vecinos' : 'Abierto a los vecinos', cerrado ? 'Solo tú y el Tesorero sacáis cosas.' : 'Cualquiera de tu Facción puede sacar cosas.', palanca(!cerrado, 'Almacén abierto a los vecinos', 'data-abierto')) : ''}`,
-    pie: sitios.length > 1 && !columna && lleva.length ? `<div class="losa-pie">${acto('Todo a mi almacén', 'data-todo-a-lo-mio', { id: 'alijo' })}</div>` : undefined,
+    pie,
   };
 }
 
 export function cablearCarro(c: ContextoPlaza): void {
-  const { proyeccion: p, asentamiento: a, cuerpo, refrescar } = c, s = sitioDe(sitiosDentroDePlaza(p, a)), carro = carroDe(p);
-  const pasar = (b: HTMLElement, [tipo, params]: [string, object], n: number): void => { if (n >= 1) void mandar(c, b, tipo, params); else mostrarAviso('No cabe más.', true); };
-  alTocar(cuerpo, 'data-sitio', (clave) => { sitioElegido = clave; refrescar(); });
-  alTocar(cuerpo, 'data-punado', (n) => { punado = Number(n); refrescar(); });
-  alTocar(cuerpo, 'data-subir', (r, b) => { const n = Math.min(punado, Math.floor(s.almacen[r] ?? 0), libreEn(carro)); pasar(b, s.sacar(r, n), n); });
-  alTocar(cuerpo, 'data-bajar', (r, b) => { const n = Math.min(punado, Math.floor(carro.bienes[r] ?? 0), Math.floor(s.hueco(r, s.almacen))); pasar(b, s.dejar(r, n), n); });
-  alTocar(cuerpo, 'data-todo-a-lo-mio', (_v, b) => void mandar(c, b, 'vaciarCarro', { heroeId: p.heroeId }));
+  const { proyeccion: p, asentamiento: a, cuerpo } = c;
+  cablearTrasvase(c, p, sitiosDentroDePlaza(p, a), c.refrescar);
   alTocar(cuerpo, 'data-abierto', (_v, b) => void mandar(c, b, 'cerrarAlmacenACiudadanos', { asentamientoId: a.id, cerrado: b.getAttribute('aria-checked') === 'true' }));
   cablearCaravanasAdjuntas(cuerpo, p, c.ejecutar);
 }

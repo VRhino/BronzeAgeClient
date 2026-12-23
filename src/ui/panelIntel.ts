@@ -135,7 +135,7 @@ function listaMiradas(p: ProyeccionJugador): string {
 }
 
 /** Mini plano del layout de un Informe: un cuadrado por edificio, del color de su tipo, sobre una cuadrícula local al asentamiento. */
-function planoDeInforme(inf: InformePlaza): string {
+export function planoDeInforme(inf: InformePlaza): string {
   const internos = inf.edificios.filter((e) => e.ambito !== 'mapa');
   if (internos.length === 0) return '';
   const xs = internos.map((e) => e.posicion.x);
@@ -153,7 +153,7 @@ function planoDeInforme(inf: InformePlaza): string {
 
 /** El Informe abierto: cabecera con el nivel en escudo, la Facción y los héroes dentro; el plano; los edificios y la guarnición como iconos con su
  * cuenta, y cada recinto de muralla con una barra de lo levantado. */
-export function detalleInforme(inf: InformePlaza, p: ProyeccionJugador, e: Escapar): string {
+function detalleInforme(inf: InformePlaza, p: ProyeccionJugador, e: Escapar): string {
   const porTipo = new Map<string, number>();
   for (const ed of inf.edificios) porTipo.set(ed.tipo, (porTipo.get(ed.tipo) ?? 0) + 1);
   const tropas = new Map<string, number>();

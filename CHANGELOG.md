@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.102] — 2026-12-23 · Las tropas con la cara de sus cartas
+## [0.271.103] — 2026-12-23 · Las tropas con la cara de sus cartas
 
 Novedades:
 - En la batalla, cada tropa se ve como en su carta: con su casco, su escudo, su ropa y su arma, y un contorno oscuro.
@@ -14,6 +14,23 @@ Novedades:
 - El color de tu bando se ve también por la espalda y de lejos: en la cresta, la túnica, la capa, el borde del escudo o la manta del caballo.
 
 Cliente: `batalla/figurasDibujo.ts`, nuevo: cada figura en pocas piezas (cuerpo, brazo del arma con su arma, brazo del escudo con su escudo y las piernas), cada una una sola geometría con color por vértice, un material para todas y el contorno dentro de la misma geometría (la copia del revés); y una pieza entera y más simple para verlas de lejos (desde 120, 100 o 70 m según la calidad). `figuraDeTropa` y `ponerPostura` siguen siendo la entrada; `ponerPostura` lleva `lejos`. El arma va en la derecha (−x) y el escudo en la izquierda (+x), y en el muro el escudo se corre a +x. `vista.ts`: la sombra (una malla instanciada) y el cambio de lejos por escuadra con margen. Mesas `?tipo=modelos` (las cuatro en los dos bandos) y `?tipo=modelos-muchas` (15 escuadras por bando). Fuera de `figurasTropa.ts` lo que dejan sin uso estas cuatro. Las otras 33, igual. Luego, `figurasDibujo.ts` se parte: las piezas comunes en `figurasComun.ts` y las tropas por familias (`figurasInfanteria.ts`, `figurasTiradores.ts`, `figurasMontadas.ts`), cada una `{ tipo, piezas, lanza?, postura? }`; la de lejos, sin tapas, codos, rodillas ni ojos (todas bajo 700 triángulos a pie). Tanda 1: las 12 de infantería de choque, con la milicia de rodillas (pieza `rodilla`) y la sarisa en su pieza (`arma`, con el erizo y el cuadro de antes); `pruebas/batallaModelos.test.ts` recorre todas las de dibujo. Mesas `?tipo=modelos-tanda1`, `-tanda2` y `-tanda3`. Sin el estado global de la de lejos: lo dice el número de lados (`lejos(n)`, 4 o menos), así que de cerca los tubos de 4 lados van sin tapas. Bronce oscuro `BRD`; `tabla` en cuadros de dos tonos (`mimbre`); el casco tracio, mayor y con cubrenuca. Tanda 3: las 7 caballerías y `carros_guerra` en `figurasMontadas.ts` (el carro: `monta`, `ruedas`, `arco` y ocho patas); su sombra en `vista.ts`. `funda` pinta el borde (la mitad de abajo de la caída y la tira de atrás) del dueño; `capucha` en las piezas comunes; los compañeros, con `montada`, `hombre` y `vuela` como las demás. Tanda 2: las 13 levas y tiradores en `figurasTiradores.ts`, con sus posturas (honda, jabalina con haz y arco); pruebas de la honda, la jabalina, el arco (también a caballo y en el carro) y las ruedas del carro. Rojos fijos de las levas y los tiradores, a teja (`TEJA`); el haz de repuesto, fuera de la de lejos. Fuera de `figurasTropa.ts` las figuras viejas (piezas, caballería y carro de antes): ya todas son de dibujo.
+
+## [0.271.102] — 2026-12-23 · Tu base, Reclutar y la Armería, de barro y bronce
+
+Novedades:
+- Tu base es nueva y vale también en el móvil de pie: tu héroe, su equipo, tus tropas, tu Séquito, tus bienes y tus hazañas. Se abre tocando tu yelmo, el estandarte «Base» o con la tecla B.
+- El equipo va alrededor de tu figura. El color de cada pieza dice su tier, y al tocar una se ve lo que ganas o pierdes frente a la que llevas.
+- Tus grupos de tropa son estandartes. Al tocar una tropa eliges cómo forma, cuándo pelea y si guarda tu base, y la repones.
+- De cada mercenario de tu Séquito se ve cuánto le queda contigo, lo que le mandas, su equipo y sus tropas, cada cosa en su pestaña.
+- En Hazañas quedan tus combates, con las bajas y el botín, y lo que sabes por dentro de otras plazas.
+- Reclutar enseña un patio por edificio con las tropas que puedes tener. La ficha de cada una dice lo que cuesta, cómo pelea, de dónde sale su equipo y a qué tropas lleva.
+- La Armería tiene su puesto para comprar y vender, que marca lo que mejora lo tuyo, y una forja donde se ve trabajar la pieza y la calidad con la que sale.
+- El campamento de mercenarios usa las mismas ventanas de tropa y de Armería.
+- La Crónica, los ajustes y «Cerrar sesión» están ahora en Tu base, al pie del héroe.
+- Corregido: cambiar el orden en que pelean tus tropas no se veía en la lista.
+
+Cliente: `ui/basePersonal.ts` es la ventana y la lista de pestañas; cada una en su fichero: `panelHeroe`, `baseEquipo`, `baseTropas`, `sequito`, `baseBienes` y `baseHazanas`, con lo común en `baseComun` y los objetos en `casillaObjeto`. Reclutar en `reclutar.ts` y `fichaTropa.ts`; la Armería en `armeriaTienda.ts` y `armeriaForja.ts`, con las reglas en `armeria.ts`. Estilos en `estilos/base.css` y `estilos/reclutar.css`. El motor manda las escuadras sin ordenar: `motor/proyeccion.ts` las pone por `escuadronesIds`. Fuera el menú de esquina, el árbol de reclutamiento (queda su grafo, `grafoTropas.ts`), `detallesSequito.css`, `detallesForja.css` y unas 400 reglas de `style.css`. `docs/Diseno_Interfaz.md`, `docs/COMANDOS.md` y `docs/Panel_Asentamiento.md`, al día.
+
 ## [0.271.101] — 2026-12-23 · Las ventanas de la plaza, de barro y bronce
 
 Novedades:

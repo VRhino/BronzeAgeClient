@@ -1,7 +1,9 @@
 // El Séquito en el cliente (entrada 82, 0.239.0): lo que el cliente adelanta para enseñar solo lo que se puede hacer (`src/ui/sequitoReglas.ts`).
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, test, vi } from 'vitest';
+import { botones } from './plaza/contexto';
 import type { ProyeccionJugador } from '../src/apiCliente';
+import type { ContextoBase } from '../src/ui/baseComun';
 import type { ContratoMercenario, HeroeProyectado } from '../src/tiposDominio';
 import { AsentamientoSchema, ContratoSchema, EquipamientoSchema, EscuadraDelSequitoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { traducirOrden } from '../src/motor/ordenes';
@@ -77,41 +79,37 @@ describe('reponer la tropa del mercenario (contrato 0.43.0)', () => {
     expect(traducirOrden('reponerMercenario', { mercenarioId: 'h7' }).value).not.toHaveProperty('escuadraId');
   });
 
-  test('el panel Tropas enseña todas las escuadras con su Reponer dentro, y atenúa lo que no alcanza ni hay precio', async () => {
-    const { htmlSequito, cablearSequito } = await import('../src/ui/sequito');
-    const pintar = (c: ContratoMercenario, monedas: number) => ({ heroeId: 'h1', instante: 0, heroe: { monedas, sequito: [c], cesiones: [], mando: { xp: 0, nivel: 1, plazas: 1 } }, heroesVisibles: [], facciones: [], nombresDeCompaneros: {} } as unknown as ProyeccionJugador);
-    // abre el panel con el clic de su botón, sin DOM
-    const abrir = (p: ProyeccionJugador) => {
-      let clic = () => {};
-      const boton = { dataset: { seqPanel: 'tropas', merc: 'h7' }, addEventListener: (_: string, f: () => void) => { clic = f; } };
-      cablearSequito({ querySelectorAll: (q: string) => (q === '[data-seq-panel]' ? [boton] : []), querySelector: () => null } as unknown as HTMLElement, p, async () => null, () => {});
-      clic();
-    };
-    const p = pintar(delMotor(), 450);
-    abrir(p);
-    const html = htmlSequito(p, (t) => t);
-    expect(html).toContain('12/20');
-    expect(html).toMatch(/data-seq-reponer="h7"(?![^>]*data-escuadra)[^>]*disabled title="Te faltan 450 monedas"[^>]*>Reponer todo · 💰 900/);
-    expect(html).toMatch(/data-escuadra="e1"(?![^>]*disabled)[^>]*>Reponer 8 · 💰 400/);
-    expect(html).toMatch(/data-escuadra="e2"[^>]*disabled[^>]*>Reponer 15 · 💰 500/);
-    expect(html).not.toMatch(/data-seq-reponer="h7" data-escuadra="e3"/);
-    expect(html).not.toContain('<div class="seq-seccion">Tropa');
+  test('sus tropas: cada una con su «Reponer», apagado si no alcanza, y sin él si está entera', async () => {
+    const { mira, tocar } = await sequito({ sequito: [delMotor()], monedas: 450 });
+    tocar('data-parte-merc', 'tropas');
+    const html = mira();
+    expect(html).toContain('12<small>/20</small>');
+    expect(html).toMatch(/data-cura-todas disabled/);
+    expect(html).toMatch(/data-cura="e1"(?![^>]*disabled)/);
+    expect(html).toMatch(/data-cura="e2"[^>]*disabled/);
+    expect(html).not.toContain('data-cura="e3"');
   });
 });
 
-describe('la carta del Séquito: Contigo y Guardar', () => {
-  test('ofrece Contigo y Guardar, no «Ir a»; una orden guardar dada muestra su etiqueta', async () => {
-    vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
-    const { htmlSequito } = await import('../src/ui/sequito');
-    const p = {
-      heroeId: 'h1', faccionId: 'f-1', facciones: [], instante: 0, heroesVisibles: [], nombresDeCompaneros: { h7: 'Arnth' }, asentamientos: [], asentamientosConocidos: [], asentamientosAvistados: [], pueblos: [], avanzadas: [], caravanas: [], ejercitos: [], convocatorias: [], ejercitosAvistados: [], caravanasAvistadas: [], campamentosMercenarios: [],
-      heroe: { id: 'h1', ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, monedas: 0, mando: { xp: 0, nivel: 1, plazas: 1 }, lealtades: [], escuadrones: [],
-        sequito: [{ mercenarioId: 'h7', trabajo: 'servicio_personal', orden: { tipo: 'guardar', objetivo: { campo: 'asentamientoId', id: 'as-1' } }, escuadras: [] }] },
-    } as unknown as ProyeccionJugador;
-    const html = htmlSequito(p, (s) => s);
-    expect(html).toContain('data-seq-orden="conmigo"');
-    expect(html).toContain('data-seq-orden="guardar"');
-    expect(html).not.toContain('data-seq-orden="ir_a"');
-    expect(html).toContain('<strong>Guardar</strong>');
-  });
+/** La pestaña Séquito sin DOM, con ese héroe. */
+async function sequito(heroe: object) {
+  vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
+  const { PESTANA_SEQUITO } = await import('../src/ui/sequito'), b = botones(), ejecutar = vi.fn(async () => null);
+  const proyeccion = {
+    heroeId: 'h1', faccionId: 'f-1', facciones: [], instante: 0, heroesVisibles: [], nombresDeCompaneros: { h7: 'Arnth' }, asentamientos: [{ id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', posicion: { x: 0, y: 0 } }], asentamientosConocidos: [], asentamientosAvistados: [], pueblos: [], avanzadas: [], caravanas: [], ejercitos: [], convocatorias: [], ejercitosAvistados: [], campamentosBandidos: [], relaciones: [],
+    heroe: { id: 'h1', ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, monedas: 0, mando: { xp: 0, nivel: 1, plazas: 1 }, lealtades: [], cesiones: [], escuadrones: [], inventario: [], ...heroe },
+  } as unknown as ProyeccionJugador;
+  const c = { proyeccion, cuerpo: b.cuerpo, ejecutar, irA: () => null, repintar: () => PESTANA_SEQUITO.cablear(c) } as unknown as ContextoBase;
+  PESTANA_SEQUITO.cablear(c);
+  return { tocar: b.tocar, ejecutar, mira: () => PESTANA_SEQUITO.pintar(c).html };
+}
+
+test('sus órdenes: Contigo o Que guarde un sitio, con la que tiene marcada', async () => {
+  const { mira, tocar, ejecutar } = await sequito({ sequito: [{ mercenarioId: 'h7', trabajo: 'servicio_personal', orden: { tipo: 'guardar', objetivo: { campo: 'asentamientoId', id: 'as-1' } }, escuadras: [] }] });
+  tocar('data-parte-merc', 'ordenes');
+  expect(mira()).toContain('data-orden="contigo" aria-pressed="false"');
+  expect(mira()).toContain('data-orden="guardar" aria-pressed="true"');
+  expect(mira()).toMatch(/data-guarda="asentamientoId:as-1" aria-pressed="true"/);
+  await tocar('data-orden', 'contigo');
+  expect(ejecutar).toHaveBeenCalledWith('ordenarMercenario', { mercenarioIds: ['h7'], tipo: 'unirse', objetivo: { heroeId: 'h1' } });
 });

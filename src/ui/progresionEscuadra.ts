@@ -8,12 +8,9 @@
 //    congeló la suya). Cómo es cada una lo decide Conquest.
 import { bloqueDeDatos } from '../apiCliente';
 import type { Escuadron } from '../tiposDominio';
-import { htmlEleccion } from './eleccion';
-
-type Escapar = (valor: string) => string;
 
 interface Militar { experienciaParaSubirEscuadra?: number[]; nivelMaximoEscuadra?: number; nivelesHabilidadEscuadra?: number[] }
-export interface FamiliaDeFormacion { id: string; nombre: string; tecnologia: string | null }
+interface FamiliaDeFormacion { id: string; nombre: string; tecnologia: string | null }
 
 const militar = (): Militar | null => bloqueDeDatos<Militar>('MILITAR');
 const CURVA = [10, 25, 50, 100, 150, 200, 250, 275, 315];
@@ -35,7 +32,7 @@ export function siguienteHabilidad(nivel: number): number | null {
 }
 
 /** Las familias de `FORMACIONES`, la de reposo la primera. */
-const familiasDeFormacion = (): FamiliaDeFormacion[] => bloqueDeDatos<{ familias?: FamiliaDeFormacion[] }>('FORMACIONES')?.familias ?? [];
+export const familiasDeFormacion = (): FamiliaDeFormacion[] => bloqueDeDatos<{ familias?: FamiliaDeFormacion[] }>('FORMACIONES')?.familias ?? [];
 
 /** Las que puede elegir una escuadra de un héroe con estas tecnologías adoptadas en su Facción (`null`: sin Facción). */
 export function formacionesPermitidas(adoptadas: readonly string[] | null): FamiliaDeFormacion[] {
@@ -48,23 +45,17 @@ export function nombreDeFormacion(id: string | undefined): string {
   return (fs.find((f) => f.id === (id || fs[0]?.id)) ?? null)?.nombre ?? (id || 'En reposo');
 }
 
-/** La barra de experiencia de la escuadra en su fila de Tropas. */
-export function htmlExperienciaEscuadra(s: Pick<Escuadron, 'nivel' | 'experiencia'>): string {
-  const p = progresoDeEscuadra(s);
-  const hab = siguienteHabilidad(s.nivel);
-  const titulo = p ? `Hacia el nivel ${s.nivel + 1}: ${p.lleva} de ${p.pide}${hab ? `. En el nivel ${hab} gana una habilidad nueva` : ''}` : 'En el nivel de tope';
-  return `<span class="base-esc-nivel" title="${titulo}">nivel ${s.nivel}${p ? ` <span class="obra-barra base-esc-xp"><i style="width:${p.pct}%"></i></span> ${p.lleva}/${p.pide}` : ' (el tope)'}${hab ? ` · habilidad en el ${hab}` : ''}</span>`;
-}
-
-/** El selector de formación de una escuadra; sin él mientras combate (sale la que lleva) o si solo hay una que elegir. */
-export function htmlSelectorFormacion(s: Pick<Escuadron, 'id' | 'formacion' | 'enBatalla'>, permitidas: FamiliaDeFormacion[], e: Escapar): string {
-  const actual = s.formacion || permitidas[0]?.id || 'reposo';
-  if (s.enBatalla) return `<span class="base-formacion" title="La formación se congeló al empezar la batalla">⛨ ${e(nombreDeFormacion(actual))} <em class="heroe-marca">en batalla</em></span>`;
-  if (permitidas.length <= 1) return '';
-  // Una elegida que la Facción ya no permite (perdió la tecnología) se sigue viendo, marcada y apagada: en la batalla irá la de reposo.
-  const fuera = permitidas.some((f) => f.id === actual) ? [] : [{ valor: actual, etiqueta: nombreDeFormacion(actual), icono: iconoDeFormacion(actual), detalle: 'ya no la permite tu Facción', deshabilitada: true }];
-  const opciones = [...fuera, ...permitidas.map((f) => ({ valor: f.id, etiqueta: f.nombre, icono: iconoDeFormacion(f.id) }))];
-  return `<div class="base-formacion" title="La formación que adopta en la batalla, si su tropa la tiene; si no, la de reposo"><span aria-hidden="true">⛨</span>${htmlEleccion(`data-base-formacion="${e(s.id)}"`, opciones, actual, e, 'chips', 'Formación')}</div>`;
+/** Cómo se ven los soldados en cada formación: una fila por línea; `o` un hombre, `=` un escudo al frente y `#` hombro con hombro. */
+const FILAS: Record<string, string> = {
+  reposo: '.ooo./.ooo./.ooo.', linea: 'ooooooo/ooooooo', columna: 'oo/oo/oo/oo', dispersa: 'o.o.o.o/.o.o.o./o.o.o.o', muro_escudos: '=======/ooooooo', testudo: '#####/#####/#####', cuadro: 'ooooo/o...o/o...o/ooooo', cuna: '...o.../..ooo../.ooooo./ooooooo',
+};
+/** El dibujo de una formación, de `alto` píxeles; una que no se conoce, la de reposo. */
+export function dibujoDeFormacion(id: string, alto: number): string {
+  const filas = (FILAS[id] ?? FILAS.reposo!).split('/');
+  return `<svg class="bp-for" width="${alto * 1.5}" height="${alto}" viewBox="0 0 45 30" aria-hidden="true">${filas.flatMap((fila, j) => [...fila].map((q, i) => {
+    const x = 22.5 + (i - (fila.length - 1) / 2) * 6, y = 15 + (j - (filas.length - 1) / 2) * 7;
+    return q === 'o' ? `<circle cx="${x}" cy="${y}" r="2.4"/>` : q === '=' ? `<path d="M${x - 2.6} ${y - 2.5}h5.2v5h-5.2Z" fill="#8f3a26"/>` : q === '#' ? `<path d="M${x - 2.7} ${y - 3.1}h5.4v6.2h-5.4Z"/>` : '';
+  })).join('')}</svg>`;
 }
 
 /** Cómo se ven los soldados en cada formación, en puntos (x, y en 0-18); una que no se conoce, la de reposo. */

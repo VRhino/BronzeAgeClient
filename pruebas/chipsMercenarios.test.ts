@@ -5,7 +5,7 @@ import type { Asentamiento, CampamentoMercenarios, ContratoMercenario } from '..
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 const { htmlMercenariosPlaza, htmlSelect, htmlTablonMercenarios, objetivosPropios, porCercania } = await import('../src/ui/mercenarios');
-const { pintarLoQueDecides } = await import('../src/ui/mercenarioDecide');
+const { htmlLoQueDecides } = await import('../src/ui/mercenarioDecide');
 const { htmlSeccionCampamento } = await import('../src/ui/pantallaCampamento');
 
 const e = (t: string): string => t;
@@ -119,12 +119,10 @@ describe('5.14: objetivos y lugares por cercanía', () => {
   });
 });
 
-test('5.9: la tropa del premio, en cartas con su icono', () => {
-  const caja = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
+test('5.9: la tropa del premio, cada una con su lámina', () => {
   const p = { heroeId: 'h1', instante: 0, heroe: { eleccionesPieza: [] } } as unknown as ProyeccionJugador;
-  const c = { mercenarioId: 'm1', comandanteId: 'h1', firmadoPorId: 'h1', premios: 1, tropasDePremio: ['lancero', 'arquero'] } as unknown as ContratoMercenario;
-  pintarLoQueDecides(caja as never, p, 'm1', c, async () => null, () => {});
-  expect(chips(caja.innerHTML, 'data-dec-tropa')).toEqual(['lancero', 'arquero']);
-  expect(caja.innerHTML).toContain('eleccion eleccion-cartas');
-  expect(caja.innerHTML).toContain('<svg');
+  const c = { mercenarioId: 'm1', comandanteId: 'h1', firmadoPorId: 'h1', premios: 1, tropasDePremio: ['lanceros_mimbre', 'arqueros'] } as unknown as ContratoMercenario;
+  const h = htmlLoQueDecides(p, 'm1', c);
+  expect([...h.matchAll(/data-dec-premio="([^"]*)"/g)].map((m) => m[1])).toEqual(['lanceros_mimbre', 'arqueros']);
+  expect(h).toContain('#d-t-arqueros');
 });

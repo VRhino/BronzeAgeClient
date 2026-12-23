@@ -1,7 +1,0 @@
-/* Detalles del cliente (19-12): Sequito. */
-.seq-panel-todo { margin-left: auto; }
-.seq-panel-todo .btn-primary, .seq-esc-reponer { width: auto; padding: 5px 11px; font-size: 0.8rem; }
-.seq-esc-reponer { margin-top: auto; justify-content: center; padding: 5px 4px; font-size: 0.72rem; white-space: nowrap; }
-.seq-esc-cab .seq-ficha { padding: 2px 7px; font-size: 0.72rem; }
-.seq-loadout.activo { border-color: var(--oro); color: var(--oro); box-shadow: 0 0 0 1px var(--oro) inset; }
-.seq-renombre { display: flex; flex-direction: column; gap: 3px; }
