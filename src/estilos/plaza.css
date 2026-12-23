@@ -221,8 +221,9 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
   .ciudad-screen.plaza-3d :is(.asent-ventana, .jugador-panel-completo) { inset: 10px; width: auto; max-height: none; transform: none; z-index: 8; }
   .ciudad-screen :where(.jugador-panel) { left: 16px; top: 74px; z-index: 8; }
   .ciudad-screen .asent-der, .ciudad-screen:has(.asent-ocupacion:not([hidden])) .asent-der { top: 14px; bottom: 436px; left: 14px; right: 76px; width: auto; z-index: 4; }
-  .ciudad-screen .asent-ocupacion { top: auto; bottom: 436px; left: 50%; max-width: calc(100% - 28px); }
-  .ciudad-screen .asent-ocupacion > span { padding: 6px 22px; gap: 8px; font-size: 12px; line-height: 1.25; white-space: normal; }
+  .ciudad-screen .asent-ocupacion { top: auto; bottom: 436px; left: 10px; transform: none; max-width: calc(100% - 72px); }
+  .ciudad-screen .asent-ocupacion .dibujo { display: none; }
+  .ciudad-screen .asent-ocupacion > span { padding: 6px 20px; gap: 8px; font-size: 12px; line-height: 1.25; white-space: normal; }
   .ciudad-screen .asent-ocupacion strong { font-size: 14px; }
   .ciudad-screen.plaza-3d:has(.asent-ocupacion:not([hidden])) .asent-izq { max-height: calc(100% - 545px); }
   body:has(.ciudad-screen) .chat-raiz.abierto { --chat-abajo: 384px; }
