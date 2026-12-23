@@ -79,13 +79,6 @@ test('los escaramuzadores con jabalina: al tirar la blanden sobre el hombro, de 
   expect(arma.position.y).toBeCloseTo(0.1);
 });
 
-test('los espadachines de bronce: casco y escudo, y el tajo de los de cobre', () => {
-  const g = figuraDeTropa('espadachines_bronce', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(2);
-  ponerPostura(g, 'espadachines_bronce', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
-});
-
 test('los arqueros: el arco y el carcaj, sin arma en la mano que se mueva', () => {
   const g = figuraDeTropa('arqueros', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(4);
@@ -157,12 +150,6 @@ test('la caballería noble persa, pesada: barda, petral, coraza y tiara', () => 
   expect(montas(g)).toHaveLength(montas(base).length + 4);
 });
 
-test('los compañeros: a caballo, con la piel de leopardo, la coraza de lino, la capa y el casco frigio', () => {
-  const g = figuraDeTropa('companeros', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
-  const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
-  expect(montas(g)).toHaveLength(montas(base).length + 4);
-});
-
 test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante, casco y coselete, sin arma en la mano', () => {
   const g = figuraDeTropa('arqueros_compuesto', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(7);
@@ -208,9 +195,9 @@ test('peltastas, ificrates y agrianos: su figura con el haz y la jabalina; las p
 });
 
 test('las que quedaban, cada una con su figura (Víctor, 0.271.61)', () => {
-  const ids = ['hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'falangitas', 'inmortales', 'arqueros_escitas', 'honderos_rodios'];
+  const ids = ['epilektoi', 'hipaspistas', 'falangitas', 'inmortales', 'arqueros_escitas', 'honderos_rodios'];
   const piezas = ids.map((id) => figuraDeTropa(id, 0x3366cc)!.children.length);
-  expect(piezas).toEqual([7, 8, 10, 7, 8, 9, 8, 7]);
+  expect(piezas).toEqual([8, 7, 8, 9, 8, 7]);
 });
 
 test('la sarisa de los falangitas: andando, derecha; formados, tendida en las dos primeras filas y alzada en las de atrás', () => {

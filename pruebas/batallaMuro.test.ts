@@ -17,17 +17,17 @@ test('quién forma muro: las de escudo grande sí; los hacheros ligeros (rodela)
 });
 
 test('en muro: la 1.ª fila adelanta el escudo, la 2.ª lo sube, y la lanza va tendida en las dos primeras', () => {
-  const g = figuraDeTropa('hoplitas_ciudadanos', 0x3366cc)!, arma = g.getObjectByName('arma')!;
+  const g = figuraDeTropa('epilektoi', 0x3366cc)!, arma = g.getObjectByName('arma')!;
   const escudo = g.children.find((o) => o.name === 'cuerpo')!; // el aspis, la primera pieza
-  ponerPostura(g, 'hoplitas_ciudadanos', false, 0);
+  ponerPostura(g, 'epilektoi', false, 0);
   expect([escudo.position.z, escudo.position.y]).toEqual([0, 0]);
   const enReposo = arma.rotation.x;
-  ponerPostura(g, 'hoplitas_ciudadanos', false, 0, null, undefined, null, null, false, 0);
+  ponerPostura(g, 'epilektoi', false, 0, null, undefined, null, null, false, 0);
   expect(escudo.position.z).toBeGreaterThan(0);
   expect(arma.rotation.x).toBeGreaterThan(1.2);
-  ponerPostura(g, 'hoplitas_ciudadanos', false, 0, null, undefined, null, null, false, 1);
+  ponerPostura(g, 'epilektoi', false, 0, null, undefined, null, null, false, 1);
   expect(escudo.position.y).toBeGreaterThan(0);
-  ponerPostura(g, 'hoplitas_ciudadanos', false, 0, null, undefined, null, null, false, 3);
+  ponerPostura(g, 'epilektoi', false, 0, null, undefined, null, null, false, 3);
   expect(arma.rotation.x).toBe(enReposo);
 });
 

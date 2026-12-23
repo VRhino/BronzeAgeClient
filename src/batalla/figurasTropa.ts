@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ZANCADA } from './soldados';
+import { DIBUJO, figuraDibujo, hombroJinete, posturaDibujo, verDeLejos } from './figurasDibujo';
 
 function caja(w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry {
   return new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -130,18 +131,12 @@ const G = {
   gorroTracio: new THREE.ConeGeometry(0.021, 0.042, 8).rotateX(0.45).translate(0, 0.148, 0.007),
   // el aspis de los hoplitas: el escudo redondo grande de bronce, mayor que el redondo, con su reborde
   aspis: new THREE.CylinderGeometry(0.042, 0.042, 0.006, 16).rotateX(Math.PI / 2).translate(-0.028, 0.058, 0.03),
-  // el casco corintio de bronce, que tapa la cara (algo mayor que la cabeza), con la cresta de crin de delante atrás; la de los espartiatas, de lado
+  // el casco corintio de bronce, que tapa la cara (algo mayor que la cabeza), con la cresta de crin de delante atrás
   corintio: caja(0.04, 0.04, 0.04, 0, 0.12, 0),
   crestaCorintio: caja(0.006, 0.02, 0.046, 0, 0.15, -0.002),
-  crestaLado: caja(0.05, 0.02, 0.006, 0, 0.15, 0),
-  // la capa roja de los espartiatas, a la espalda
-  capa: caja(0.058, 0.09, 0.006, 0, 0.058, -0.026),
   // la sarisa de los falangitas, de unos 5,5 m (0,3): la más larga, apuntando arriba en reposo
   sarisaAsta: caja(0.005, 0.3, 0.005, 0, 0.09, 0),
   sarisaPunta: new THREE.ConeGeometry(0.006, 0.022, 6).translate(0, 0.25, 0),
-  // la lambda (Λ) de los espartiatas en la cara del aspis, como en su bandera (Víctor, 2026-12-20): dos trazos que se juntan arriba
-  lambdaIzq: new THREE.BoxGeometry(0.006, 0.05, 0.002).rotateZ(-0.27).translate(-0.035, 0.056, 0.0335),
-  lambdaDer: new THREE.BoxGeometry(0.006, 0.05, 0.002).rotateZ(0.27).translate(-0.021, 0.056, 0.0335),
   // el escudo macedonio de los falangitas: redondo, de bronce, más pequeño que el aspis, colgado del cuello delante del pecho (las dos manos van
   // a la sarisa), con la estrella en el centro
   escudoMacedonio: new THREE.CylinderGeometry(0.032, 0.032, 0.005, 16).rotateX(Math.PI / 2).translate(-0.012, 0.064, 0.03),
@@ -171,7 +166,6 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   espadachines_cobre: () => [[G.casquete, MAT.cuero, 'cuerpo'], [G.cinto, MAT.cuero, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.cobre, 'arma'], [G.espadaHoja, MAT.cobre, 'arma']],
   // los hacheros ligeros: la cabeza descubierta con una cinta de cuero, bandolera, rodela y el hacha de guerra de bronce; sin armadura
   hacheros_ligeros: () => [[G.cinta, MAT.cuero, 'cuerpo'], [G.bandolera, MAT.cuero, 'cuerpo'], [G.rodela, MAT.cuero, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.hachaGuerraMango, MAT.madera, 'arma'], [G.hachaGuerraHoja, MAT.bronce, 'arma']],
-  // los espadachines de bronce: casco cónico y escudo redondo grande, los dos de bronce, y la espada de bronce
   // los guerreros filisteos (Peleset): la corona de plumas, el escudo redondo de madera con bollón y la espada larga de hierro
   guerreros_filisteos: () => [[G.coronaPlumas, MAT.hueso, 'cuerpo'], [G.cinta, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.madera, 'cuerpo'], [G.rodelaBollon, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.hierro, 'arma'], [G.espadaLarga, MAT.hierro, 'arma']],
   // los shardana: el casco de bronce con dos cuernos grandes y la bola en lo alto, el escudo redondo de cuero con bollón y la espada larga de bronce
@@ -179,7 +173,6 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   // los hequetai: la panoplia de bronce con el cuello alto y las hombreras anchas, el casco con la cresta roja de crin, la espada larga y el
   // escudo en ocho de piel de toro
   hequetai: () => [[G.escudoOcho, MAT.buey, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.cuelloAlto, MAT.bronce, 'cuerpo'], [G.hombreras, MAT.bronce, 'cuerpo'], [G.casquete, MAT.bronce, 'cuerpo'], [G.cresta, MAT.crin, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaLarga, MAT.bronce, 'arma']],
-  espadachines_bronce: () => [[G.cascoConico, MAT.bronce, 'cuerpo'], [G.escudoRedondo, MAT.bronce, 'cuerpo'], [G.espadaPuno, MAT.cuero, 'arma'], [G.espadaGuarda, MAT.bronce, 'arma'], [G.espadaHoja, MAT.bronce, 'arma']],
   // los lanceros pesados micénicos: escudo de torre, casco alto de colmillos de jabalí (blanco hueso) y la lanza larga
   lanceros_pesados: () => [[G.escudoTorre, MAT.buey, 'cuerpo'], [G.cascoColmillos, MAT.hueso, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los hacheros armados: casco redondo y coraza de bronce, y el hacha doble de bronce a dos manos
@@ -192,12 +185,8 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
   peltastas_ificrates: () => [[G.pelta, MAT.bronce, 'cuerpo'], [G.cascoConico, MAT.bronce, 'cuerpo'], [G.coraza, MAT.lino, 'cuerpo'], ...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
   // los agrianos, montañeses peonios: la piel a los hombros y la cinta, sin escudo ni armadura, y las jabalinas
   agrianos: () => [[G.piel, MAT.pelaje, 'cuerpo'], [G.cinta, MAT.cuero, 'cuerpo'], ...G.hazJabalinas.map((h): Parte => [h, MAT.madera, 'haz']), [G.jabalinaAsta, MAT.madera, 'arma'], [G.jabalinaPunta, MAT.bronce, 'arma']],
-  // los hoplitas ciudadanos (Víctor, 2026-12-20): el casco corintio con su cresta, el aspis de bronce y la lanza
-  hoplitas_ciudadanos: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaCorintio, MAT.crin, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los epilektoi, hoplitas escogidos: como los hoplitas, y la coraza de bronce
   epilektoi: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaCorintio, MAT.crin, 'cuerpo'], [G.coraza, MAT.bronce, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
-  // los espartiatas: el corintio con la cresta de lado, la capa roja y el aspis con la lambda
-  espartiatas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.lambdaIzq, MAT.crin, 'cuerpo'], [G.lambdaDer, MAT.crin, 'cuerpo'], [G.corintio, MAT.bronce, 'cuerpo'], [G.crestaLado, MAT.crin, 'cuerpo'], [G.capa, MAT.crin, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los hipaspistas macedonios: el casco tracio de bronce, la coraza de lino, el aspis y la lanza
   hipaspistas: () => [[G.aspis, MAT.bronce, 'cuerpo'], [G.gorroTracio, MAT.bronce, 'cuerpo'], [G.coraza, MAT.lino, 'cuerpo'], [G.lanzaAsta, MAT.madera, 'arma'], [G.lanzaPunta, MAT.bronce, 'arma']],
   // los falangitas (Víctor, 2026-12-20, mejorada): la sarisa a dos manos, el escudo macedonio colgado delante del pecho con su estrella, el
@@ -218,6 +207,11 @@ const PIEZAS: Record<string, (color: THREE.Material) => Parte[]> = {
 
 /** La figura de la tropa `tropaId` con la túnica `color`; `null` si no es una de las iniciales (va el muñeco de siempre). */
 export function figuraDeTropa(tropaId: string, color: number): THREE.Group | null {
+  if (DIBUJO[tropaId]) {
+    const g = figuraDibujo(tropaId, color);
+    ponerPostura(g, tropaId, false, 0);
+    return g;
+  }
   if (CABALLERIA[tropaId]) return figuraMontada(tropaId, color);
   if (tropaId === CARRO) return figuraCarro(color);
   const piezas = PIEZAS[tropaId];
@@ -254,7 +248,6 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   lanceros_mimbre: { reposo: 0.15, golpe: 0.5 },
   espadachines_cobre: { reposo: -0.1, golpe: 1.5 },
   hacheros_ligeros: { reposo: 0.2, golpe: 1.6 },
-  espadachines_bronce: { reposo: -0.1, golpe: 1.5 },
   guerreros_filisteos: { reposo: -0.1, golpe: 1.5 },
   shardana: { reposo: -0.1, golpe: 1.5 },
   hequetai: { reposo: -0.1, golpe: 1.5 },
@@ -266,15 +259,13 @@ const ARMA: Record<string, { reposo: number; golpe: number }> = {
   agrianos: { reposo: 0.1, golpe: 1 },
   honderos: { reposo: 0, golpe: 0 },
   honderos_rodios: { reposo: 0, golpe: 0 },
-  hoplitas_ciudadanos: { reposo: 0.15, golpe: 0.5 },
   epilektoi: { reposo: 0.15, golpe: 0.5 },
-  espartiatas: { reposo: 0.15, golpe: 0.5 },
   hipaspistas: { reposo: 0.15, golpe: 0.5 },
   falangitas: { reposo: 0.05, golpe: 0.4 },
 };
 
 /** Las de lanza: al luchar, la bajan al frente. */
-const DE_LANZA = new Set(['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'falangitas']);
+const DE_LANZA = new Set(['milicia_lanceros', 'lanceros_mimbre', 'lanceros_pesados', 'epilektoi', 'hipaspistas', 'falangitas']);
 
 /** Las de jabalina: al tirar, la blanden sobre el hombro, de punta al frente, en vez de voltear la honda. */
 const DE_JABALINA = new Set(['escaramuzadores_jabalina', 'peltastas', 'peltastas_ificrates', 'agrianos']);
@@ -290,17 +281,24 @@ const SARISA_TENDIDA = 1.45, SARISA_ALZADA = 0.6;
  * más derecha (`alzaAtras`, rad por fila), el abanico que sube (Víctor, 2026-12-20). */
 const ESCALON = { largo: 0.35, y: 0.004, alza: 0.03, alzaAtras: 0.4 };
 /** Las piezas del escudo (y lo que lleva pintado o encima), que en el muro se mueven juntas. */
-const PIEZAS_ESCUDO = new Set<THREE.BufferGeometry>([G.aspis, G.lambdaIzq, G.lambdaDer, G.escudoRedondo, G.rodelaBollon, G.escudoOcho, G.escudoTorre, G.mimbre, G.mimbreTiras]);
+const PIEZAS_ESCUDO = new Set<THREE.BufferGeometry>([G.aspis, G.escudoRedondo, G.rodelaBollon, G.escudoOcho, G.escudoTorre, G.mimbre, G.mimbreTiras]);
 /** El muro de escudos formado (Víctor, 2026-12-21): la 1.ª fila adelanta el escudo (`adelanta`) y lo corre hacia el vecino de la izquierda
  * (`abre`), solapándolo; las de detrás lo suben (`sube`) y lo pegan a la espalda del de delante (`pega`); y las de lanza de las 2 primeras
- * filas la tienden al frente por encima de los escudos (`lanza`, rad; la mano, `alto` más arriba). */
+ * filas la tienden al frente por encima de los escudos (`lanza`, rad; la mano, `alto` más arriba). Las figuras de dibujo llevan el escudo en la
+ * izquierda (+x), y lo corren hacia +x. */
 const MURO = { adelanta: 0.012, abre: -0.008, sube: 0.02, pega: 0.008, lanza: 1.35, alto: 0.012, empujon: 0.03 };
+const MURO_DIBUJO = { ...MURO, abre: -MURO.abre };
 
 /** De pie o de rodillas (la milicia), y el golpe: `golpe` de 0 a 1 (0, quieto con el arma en su sitio). La lanza de pie, al luchar, baja
  * hacia delante; la de rodillas va casi tendida al frente. `volteo`: el hondero que dispara, la honda girando sobre la cabeza en ese ángulo
  * (rad), o el de jabalina que la blande (`DE_JABALINA`); `null`, colgando. `erizo`: la fila del falangita si la falange está formada (quieta o
- * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `cuadro`: la falange está en cuadro, y la tienden sus 4 primeras filas, escalonada, y las de detrás la alzan en abanico. `muro`: la fila del hombre si su escuadra está formada en muro de escudos (quieta o luchando); `null`, como siempre; `empujon`, de 1 a 0, el escudo de la 1.ª fila adelantado de golpe (¡Empujad!). `paso`: la fase y la velocidad del soldado, para el aire de un caballo. Pone al día las matrices de las piezas que cambian. */
-export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false, muro: number | null = null, empujon = 0): void {
+ * luchando), para tender o alzar la sarisa; `null`, la lleva derecha. `cuadro`: la falange está en cuadro, y la tienden sus 4 primeras filas, escalonada, y las de detrás la alzan en abanico. `muro`: la fila del hombre si su escuadra está formada en muro de escudos (quieta o luchando); `null`, como siempre; `empujon`, de 1 a 0, el escudo de la 1.ª fila adelantado de golpe (¡Empujad!). `paso`: la fase y la velocidad del soldado, para el aire de un caballo y las piernas. `lejos`: las de dibujo, en su pieza entera y quieta. Pone al día las matrices de las piezas que cambian. */
+export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false, muro: number | null = null, empujon = 0, lejos = false): void {
+  if (DIBUJO[tropaId]) {
+    if (verDeLejos(g, lejos)) return;
+    if (DIBUJO[tropaId] === 'montada') return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, true, hombroJinete());
+    return posturaDibujo(g, tropaId, golpe, paso, muro, empujon, MURO_DIBUJO);
+  }
   if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId !== CARRO);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
   let haz = 0;
@@ -364,11 +362,11 @@ export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, 
 // ---- La caballería: un jinete sobre su caballo, con las mismas piezas simples que la infantería ----
 
 /** De metros a las medidas de la figura (0,136 = 1,8 m): el caballo se dibuja en metros para que mida lo que el servidor le da. */
-const M = 0.136 / 1.8;
+export const M = 0.136 / 1.8;
 /** El cuerpo del caballo: 1,6 m de largo, el diámetro del radio de un montado en el servidor (`RADIO_MONTADO` 0,8 m, hombres.ts). */
 export const LARGO_CABALLO_M = 1.6;
-const LOMO = 1.15 * M; // la altura del lomo, donde se sienta el jinete
-const PATA = 0.7 * M; // el largo de cada pata, de la cadera al suelo
+export const LOMO = 1.15 * M; // la altura del lomo, donde se sienta el jinete
+export const PATA = 0.7 * M; // el largo de cada pata, de la cadera al suelo
 
 /** Cada caballería se distingue por el pelaje del caballo y lo que lleva el jinete; la base es la misma (se suman las demás montadas aquí). */
 const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE.BufferGeometry, THREE.Material][]; arma?: () => [THREE.BufferGeometry, THREE.Material][] }> = {
@@ -407,14 +405,8 @@ const CABALLERIA: Record<string, { pelaje: THREE.Material; señas?: () => [THREE
     pelaje: lambert(0x8a3a1a),
     señas: () => [[GM.barda, ACOLCHADO], [GM.petral, MAT.bronce], [GM.coraza, MAT.bronce], [GM.tiara, BLANCO]],
   },
-  // los compañeros (la caballería de Alejandro): caballo castaño oscuro con la piel de leopardo de silla, el jinete con la coraza blanca de
-  // lino, la capa roja y el casco frigio de bronce, con la cimera vencida hacia delante (Víctor, 2026-12-20: la capa y otro casco)
-  companeros: {
-    pelaje: lambert(0x3a2418),
-    señas: () => [[GM.gualdrapa, LEOPARDO], [GM.coraza, BLANCO], [GM.capa, MAT.crin], [GM.cascoFrigio, MAT.bronce]],
-  },
 };
-const PURPURA = lambert(0x6a2a6a), ACOLCHADO = lambert(0x24345e), LEOPARDO = lambert(0xc8902a);
+const PURPURA = lambert(0x6a2a6a), ACOLCHADO = lambert(0x24345e);
 
 const GM = {
   cuerpo: caja(0.5 * M, 0.5 * M, LARGO_CABALLO_M * M, 0, LOMO - 0.25 * M, 0),
@@ -445,8 +437,6 @@ const GM = {
   // por fuera de la barda: más ancho y por delante de ella
   petral: caja(0.5 * M + 0.03, 0.5 * M, 0.12 * M, 0, LOMO - 0.22 * M, 0.84 * M),
   tiara: mergeGeometries([caja(0.042, 0.05, 0.042, 0, LOMO + 0.083, -0.002), caja(0.022, 0.02, 0.022, 0, LOMO + 0.113, 0.008)]),
-  // el casco frigio: la copa redonda y la cimera alta, de bronce, vencida hacia delante
-  cascoFrigio: mergeGeometries([new THREE.SphereGeometry(0.021, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, LOMO + 0.092, 0), new THREE.ConeGeometry(0.016, 0.04, 8).rotateX(0.8).translate(0, LOMO + 0.115, 0.012)]),
   petaso: mergeGeometries([new THREE.CylinderGeometry(0.032, 0.032, 0.004, 12).translate(0, LOMO + 0.098, 0), new THREE.CylinderGeometry(0.014, 0.018, 0.014, 10).translate(0, LOMO + 0.105, 0)]),
   // la lanza larga: el doble de lo que sube la de las demás
   astaLarga: caja(0.006, 0.26, 0.006, 0, 0.07, 0),
@@ -456,9 +446,10 @@ const GM = {
   arcoJinetePuntas: G.arcoPuntas.clone().translate(0.036, -0.062 + 0.03, -0.016),
 };
 /** Las caderas de las cuatro patas (delantera izquierda, delantera derecha, trasera izquierda, trasera derecha), y la mano del jinete. */
-const CADERAS = [[-0.17, 0.62], [0.17, 0.62], [-0.17, -0.62], [0.17, -0.62]].map(([x, z]) => new THREE.Vector3(x! * M, PATA, z! * M));
+export const CADERAS = [[-0.17, 0.62], [0.17, 0.62], [-0.17, -0.62], [0.17, -0.62]].map(([x, z]) => new THREE.Vector3(x! * M, PATA, z! * M));
 const MANO_JINETE = new THREE.Vector3(0.036, LOMO + 0.045, 0.008);
-const REPOSO_ARMA = 0.9, GOLPE_ARMA = 0.6;
+export const REPOSO_ARMA = 0.9;
+const GOLPE_ARMA = 0.6;
 
 function figuraMontada(tropaId: string, color: number): THREE.Group {
   const t = tunica(color), pelaje = CABALLERIA[tropaId]!.pelaje, g = new THREE.Group();
@@ -541,16 +532,17 @@ export function cabeceoDe(fase: number, velocidad: number): number {
   return aire === 'quieto' ? 0 : Math.sin((fase * ZANCADA) / AIRE[aire].ciclo) * CABECEO[aire];
 }
 /** Las montadas (no el carro, que va liso), que cabecean en vez de mecerse de lado. */
-export const cabecea = (tropaId: string) => !!CABALLERIA[tropaId];
+export const cabecea = (tropaId: string) => !!CABALLERIA[tropaId] || DIBUJO[tropaId] === 'montada';
 
-/** Pone la postura de un caballo con su jinete: `fase` de ZANCADA (la del soldado) y `velocidad` mueven las patas y el lomo; `golpe` baja la lanza. */
-function ponerPosturaMontada(g: THREE.Group, golpe: number, fase: number, velocidad: number, bota = true): void {
+/** Pone la postura de un caballo con su jinete: `fase` de ZANCADA (la del soldado) y `velocidad` mueven las patas y el lomo; `golpe` baja la
+ * lanza, que gira desde `mano`. */
+function ponerPosturaMontada(g: THREE.Group, golpe: number, fase: number, velocidad: number, bota = true, mano = MANO_JINETE): void {
   const aire = aireDe(velocidad), a = aire === 'quieto' ? null : AIRE[aire], f = a ? (fase * ZANCADA) / a.ciclo : 0;
   const bote = a && bota ? Math.abs(Math.sin(f)) * a.bote * M : 0;
   for (const o of g.children) {
     if (o.name === 'monta') o.position.y = bote;
     else if (o.name === 'arma') {
-      o.position.copy(MANO_JINETE).y += bote;
+      o.position.copy(mano).y += bote;
       o.rotation.x = REPOSO_ARMA + GOLPE_ARMA * golpe;
     } else if (o.name.startsWith('pata')) {
       const i = Number(o.name.slice(4));

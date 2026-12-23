@@ -27,6 +27,7 @@ import { accionDe, asignar, cargarTeclas, POR_DEFECTO } from './teclas';
 import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './despliegue';
 import { hombresEn, Tropa, type Soldado } from './soldados';
 import { cabecea, cabeceoDe, escalaDeTropa, figuraDeTropa, ponerPostura, vaLiso } from './figurasTropa';
+import { DIBUJO } from './figurasDibujo';
 import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
 import { abanico, deTiro, distanciaEntre, enAbanico } from './tiro';
 import { Piedras } from './piedras';
@@ -57,6 +58,20 @@ const COLOR_RELACION: Record<Relacion, number> = { tuyo: 0xd8b020, mercenario: 0
 const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, forceSinglePass: true } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
+/** Desde cuántos m de la cámara van de lejos las figuras de dibujo, por calidad. */
+const LEJOS: Record<Calidad, number> = { alta: 120, media: 100, baja: 70 };
+/** La mancha de la sombra: negra en el centro y que se desvanece hacia el borde. */
+function difuminado(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, '#9a9a9a');
+  g.addColorStop(0.5, '#707070');
+  g.addColorStop(1, '#000');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
 /** El título de la batalla en el Tab, por el tipo del ticket; y cómo se llama la fila de los bloques sin héroe. */
 const TITULO: Record<string, string> = {
   campamentoBandidos: 'Campamento de bandidos', campoAbierto: 'Batalla en campo abierto', caravana: 'Asalto a una caravana', saqueoCaravana: 'Saqueo de caravana',
@@ -263,6 +278,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   circulos.frustumCulled = false;
   circulos.count = 0;
   vista.escena.add(circulos);
+  /** La sombra redonda y suave bajo cada hombre de las figuras de dibujo (alargada bajo el caballo), para que no parezcan flotar. */
+  const MAX_SOMBRAS = 4096;
+  const sombras = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, color: 0x000000, transparent: true, alphaMap: difuminado() }), MAX_SOMBRAS);
+  sombras.frustumCulled = false;
+  sombras.count = 0;
+  vista.escena.add(sombras);
+  const matrizSombra = new THREE.Matrix4(), escalaSombra = new THREE.Vector3(), giroSombra = new THREE.Quaternion(), enSombra = new THREE.Vector3(), ARRIBA = new THREE.Vector3(0, 1, 0);
+  /** De cada bloque, si sus figuras de dibujo van en la pieza de lejos. */
+  const deLejos = new Map<string, boolean>();
   /** Los mismos círculos, uno por hombre, donde quedarían las escuadras: en verde las del trazo con el botón derecho, en amarillo los destinos
    * de Espacio (Víctor, 2026-12-15). Encima de todo, como sus líneas: también de las calles y los huertos de una aldea. */
   const MAX_HUELLAS = 4096;
@@ -368,6 +392,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     medir('hud', () => hud(paso!.bloques));
   };
   conectar();
+  // para mirarla y mandar desde la consola o un navegador de pruebas
+  if (import.meta.env.DEV) Object.assign(window, { __batalla: { vista, ordenar: (bloques: string[], accion: object) => mandar({ orden: { id: ++ordenes, bloques, accion } }), get bloques() { return ahora?.bloques ?? []; }, get info() { return info; } } });
   // cada cuadro, los bloques entre los dos últimos pasos
   let ultimo = performance.now();
   let cuadro = requestAnimationFrame(function pintar() {
@@ -982,12 +1008,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.camara.position.set(p.x - c.spawns.eje.x * 90 * (c.lado === 'atacante' ? -1 : 1), h + 70, p.y - c.spawns.eje.y * 90 * (c.lado === 'atacante' ? -1 : 1));
   }
 
-  // shortcut: los soldados andan con un vaivén, sin piernas ni golpes; con las animaciones de las figuras, si se hacen
+  // shortcut: los de las figuras viejas andan con un vaivén, sin piernas; las de dibujo (`figurasDibujo.ts`) ya las mueven; las demás, en su tanda
   /** Cada bloque, con un soldado de la miniatura del mapa por cada hombre que le queda (cada uno camina a su sitio de la formación,
    * `soldados.ts`), su huella y su barra de moral. Cada cuadro, `dt` segundos después del anterior. */
   function pintarBloques(bloques: BloqueVisto[], dt: number): void {
     const figuras: THREE.Group[] = [];
-    let nCirculos = 0;
+    let nCirculos = 0, nSombras = 0;
     const matriz = new THREE.Matrix4();
     medir('huecos en las copas', () => vista.huecos(bloques.filter((b) => b.estado !== 'muerto' && b.estado !== 'fuera').map((b) => ({ x: b.x, y: b.y, radio: Math.hypot(b.frente, b.fondo) / 2 }))));
     for (const b of bloques) {
@@ -1015,11 +1041,16 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion, b.tier), t = performance.now() / 1000;
       // el tiro: a quién dispara (lo dice el servidor)
       const tiro = deTiro(b.tropaId), blanco = tiro && b.blanco ? (bloques.find((e) => e.id === b.blanco) ?? null) : null;
+      // las de dibujo, de lejos en su pieza entera: a partir de `LEJOS` m de la cámara, con un margen para que no parpadeen al ir y venir
+      const dibujo = DIBUJO[b.tropaId], d = vista.camara.position.distanceTo(enSombra.set(b.x, alturaDelCampo(campo, b.x, b.y), b.y));
+      const lejos = !!dibujo && (d > LEJOS[calidad] * 1.1 || (d > LEJOS[calidad] * 0.9 && !!deLejos.get(b.id)));
+      deLejos.set(b.id, lejos);
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
         const suelo = alturaDelCampo(campo, s.x, s.y);
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
+        if (dibujo && nSombras < MAX_SOMBRAS) sombras.setMatrixAt(nSombras++, matrizSombra.compose(enSombra.set(s.x, suelo + 0.04, s.y), giroSombra.setFromAxisAngle(ARRIBA, Math.PI / 2 - s.rumbo), dibujo === 'montada' ? escalaSombra.set(0.7, 1, 1.2) : escalaSombra.set(0.65, 1, 0.65)));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
         // el hondero que dispara voltea la honda y el de jabalina la blande sobre el hombro (cada uno a su ritmo); sus proyectiles las suelta el servidor (`lanzarDisparos`)
@@ -1036,13 +1067,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         // el carro va liso: sin el vaivén de andar de los soldados
         // y el montado cabecea adelante y atrás, al paso de su caballo, en vez de mecerse de lado
         const montado = cabecea(b.tropaId), [alto, balanceo] = vaLiso(b.tropaId) || montado ? [0, 0] : [s.alto, s.balanceo], cabeceo = montado ? cabeceoDe(s.fase, s.velocidad) : 0;
-        const ahora = [s.x, s.y, suelo + alto, s.rumbo, balanceo, cabeceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano, erizo ?? -1, +(b.formacion === 'cuadro'), muro ?? -1, b.empujon ?? -1], antes = g.userData.puesto as number[] | undefined;
+        const ahora = [s.x, s.y, suelo + alto, s.rumbo, balanceo, cabeceo, +rodilla, golpe, volteo ?? -1, s.velocidad, jabalinas?.quedan ?? -1, +!!jabalinas?.enMano, erizo ?? -1, +(b.formacion === 'cuadro'), muro ?? -1, b.empujon ?? -1, +lejos], antes = g.userData.puesto as number[] | undefined;
         if (!antes || ahora.some((v, k) => v !== antes[k])) {
           g.userData.puesto = ahora;
           g.position.set(s.x, suelo + alto, s.y);
           g.rotation.set(cabeceo, Math.PI / 2 - s.rumbo, balanceo, 'YXZ');
           g.scale.setScalar(ESCALA_SOLDADO * escalaDeTropa(b.tropaId));
-          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas, erizo, b.formacion === 'cuadro', muro, muro === 0 && b.empujon !== undefined && b.empujon < EMPUJON ? 1 - b.empujon / EMPUJON : 0);
+          ponerPostura(g, b.tropaId, rodilla, golpe, volteo, s, jabalinas, erizo, b.formacion === 'cuadro', muro, muro === 0 && b.empujon !== undefined && b.empujon < EMPUJON ? 1 - b.empujon / EMPUJON : 0, lejos);
         }
         figuras.push(g);
       });
@@ -1050,6 +1081,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     tropel.pintar([{ figuras }]);
     circulos.count = nCirculos;
     circulos.instanceMatrix.needsUpdate = true;
+    sombras.count = nSombras;
+    sombras.instanceMatrix.clearUpdateRanges();
+    sombras.instanceMatrix.addUpdateRange(0, nSombras * 16);
+    sombras.instanceMatrix.needsUpdate = true;
     piedras.actualizar(dt);
   }
 

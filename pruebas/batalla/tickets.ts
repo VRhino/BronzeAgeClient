@@ -26,6 +26,7 @@ export const heroe = (heroeId: string, nombre: string, clase: string, tropas: [s
 });
 
 const INICIALES: [string, number][] = [['granjeros', 30], ['lenadores', 30], ['mineros', 30], ['milicia_lanceros', 25], ['honderos', 20]];
+const MODELOS: [string, number][] = [['espadachines_bronce', 30], ['hoplitas_ciudadanos', 30], ['espartiatas', 30], ['companeros', 12]];
 const tu = () => heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['exploradores_caballo', 10]]);
 const rival = () => heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]]);
 /** Sin nadie: los bandidos o los rebeldes que pone el servidor. */
@@ -74,6 +75,20 @@ export const MESAS: Record<string, Mesa> = {
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
     atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [...INICIALES, ...INICIALES, ...INICIALES])] }),
     defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [...INICIALES, ...INICIALES, ...INICIALES])] }),
+  },
+  // las figuras nuevas, con el aspecto de los dibujos de la interfaz (Víctor, 2026-12-23): las cuatro de muestra en los dos bandos
+  modelos: {
+    nombre: 'Figuras nuevas (las cuatro de muestra)',
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', MODELOS)] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', MODELOS)] }),
+  },
+  // y 15 escuadras por bando de las cuatro, para medir lo que cuestan
+  'modelos-muchas': {
+    nombre: 'Figuras nuevas (15 escuadras por bando)',
+    contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [...MODELOS, ...MODELOS, ...MODELOS, ...MODELOS].slice(0, 15))] }),
+    defensor: () => ({ participantes: [heroe('rival', 'Héroe rival', 'espada_escudo_mediano', [...MODELOS, ...MODELOS, ...MODELOS, ...MODELOS].slice(0, 15))] }),
   },
   // las de lanza, que se afianzan solas paradas en línea, contra la caballería que carga
   brace: {
