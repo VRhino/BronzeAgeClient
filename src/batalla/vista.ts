@@ -1044,7 +1044,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         if (!g) figuraDe.set(s, (g = libres[i]!));
         const suelo = alturaDelCampo(campo, s.x, s.y);
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
-        if (dibujo && nSombras < MAX_SOMBRAS) sombras.setMatrixAt(nSombras++, matrizSombra.compose(enSombra.set(s.x, suelo + 0.04, s.y), giroSombra.setFromAxisAngle(ARRIBA, Math.PI / 2 - s.rumbo), dibujo === 'montada' ? escalaSombra.set(0.7, 1, 1.2) : escalaSombra.set(0.65, 1, 0.65)));
+        if (dibujo && nSombras < MAX_SOMBRAS) sombras.setMatrixAt(nSombras++, matrizSombra.compose(enSombra.set(s.x, suelo + 0.04, s.y), giroSombra.setFromAxisAngle(ARRIBA, Math.PI / 2 - s.rumbo), dibujo === 'montada' ? escalaSombra.set(0.7, 1, 1.2) : dibujo === 'carro' ? escalaSombra.set(0.85, 1, 1.6) : escalaSombra.set(0.65, 1, 0.65)));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
         const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
         // el hondero que dispara voltea la honda y el de jabalina la blande sobre el hombro (cada uno a su ritmo); sus proyectiles las suelta el servidor (`lanzarDisparos`)

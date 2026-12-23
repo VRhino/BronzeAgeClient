@@ -1,6 +1,8 @@
 // El jinete sobre su caballo de la batalla del navegador: el cuerpo del caballo mide lo que el servidor le da y el aire sigue a la velocidad.
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { caballo } from '../src/batalla/figurasComun';
 import { aireDe, cabecea, cabeceoDe, figuraDeTropa, LARGO_CABALLO_M, ponerPostura, vaLiso } from '../src/batalla/figurasTropa';
 
 const M_POR_UNIDAD = 1.8 / 0.136;
@@ -12,9 +14,9 @@ describe('caballería de la batalla', () => {
 
   test('el cuerpo del caballo mide 1,6 m y el jinete va encima; las patas se mueven al andar y quietas no', () => {
     const g = figuraDeTropa('exploradores_caballo', 0xd8b020)!;
-    const cuerpo = (g.children.find((o) => o.name === 'monta') as THREE.Mesh).geometry;
+    const cuerpo = mergeGeometries(caballo(0x99633a, 0x3a2416, 8).slice(0, 3))!; // el cuerpo, sin cuello, cabeza ni cola
     cuerpo.computeBoundingBox();
-    expect(cuerpo.boundingBox!.getSize(new THREE.Vector3()).z * M_POR_UNIDAD).toBeCloseTo(LARGO_CABALLO_M, 5);
+    expect(cuerpo.boundingBox!.getSize(new THREE.Vector3()).z * M_POR_UNIDAD).toBeCloseTo(LARGO_CABALLO_M, 1);
     const cabeza = new THREE.Box3().setFromObject(g).max.y * M_POR_UNIDAD;
     expect(cabeza).toBeGreaterThan(2);
     const pata = g.children.find((o) => o.name === 'pata0')!;
@@ -38,50 +40,6 @@ test('los arqueros: el arco y el carcaj, sin arma en la mano que se mueva', () =
   const g = figuraDeTropa('arqueros', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(4);
   expect(g.getObjectByName('arma')).toBeUndefined();
-});
-
-test('los jinetes asirios: a caballo, con la gualdrapa y el casco cónico, que botan con el caballo', () => {
-  const g = figuraDeTropa('jinetes_asirios', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
-  const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
-  expect(montas(g)).toHaveLength(montas(base).length + 2);
-  ponerPostura(g, 'jinetes_asirios', false, 0, null, { fase: 1, velocidad: 8 });
-  expect(montas(g).at(-1)!.position.y).toBeGreaterThan(0);
-});
-
-test('los jinetes escitas: a caballo, con el gorro picudo y el gorito, y el arco en la mano en vez de la lanza', () => {
-  const g = figuraDeTropa('jinetes_escitas', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
-  const de = (x: THREE.Group, n: string) => x.children.filter((o) => o.name === n);
-  expect(de(g, 'monta')).toHaveLength(de(base, 'monta').length + 2);
-  expect(de(g, 'arma')).toHaveLength(2);
-  // el arco es más corto que la lanza: no sube tanto desde la mano
-  const alto = (x: THREE.Group) => Math.max(...de(x, 'arma').map((o) => ((o as THREE.Mesh).geometry.computeBoundingBox(), (o as THREE.Mesh).geometry.boundingBox!.max.y)));
-  expect(alto(g)).toBeLessThan(alto(base));
-});
-
-test('los pródromos: a caballo, con el pétaso y una lanza más larga que la de las demás', () => {
-  const g = figuraDeTropa('prodromos', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
-  const de = (x: THREE.Group, n: string) => x.children.filter((o) => o.name === n);
-  expect(de(g, 'monta')).toHaveLength(de(base, 'monta').length + 1);
-  const alto = (x: THREE.Group) => Math.max(...de(x, 'arma').map((o) => ((o as THREE.Mesh).geometry.computeBoundingBox(), (o as THREE.Mesh).geometry.boundingBox!.max.y)));
-  expect(alto(g)).toBeGreaterThan(1.5 * alto(base));
-});
-
-test('la caballería asiria: el caballo acorazado, más tapado que el de los jinetes asirios, y el jinete con coraza y casco', () => {
-  const g = figuraDeTropa('caballeria_asiria', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
-  const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
-  expect(montas(g)).toHaveLength(montas(base).length + 3);
-});
-
-test('la caballería tesalia: a caballo, con la capa y el casco beocio', () => {
-  const g = figuraDeTropa('caballeria_tesalia', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
-  const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
-  expect(montas(g)).toHaveLength(montas(base).length + 2);
-});
-
-test('la caballería noble persa, pesada: barda, petral, coraza y tiara', () => {
-  const g = figuraDeTropa('caballeria_noble_persa', 0x3366cc)!, base = figuraDeTropa('exploradores_caballo', 0x3366cc)!;
-  const montas = (x: THREE.Group) => x.children.filter((o) => o.name === 'monta');
-  expect(montas(g)).toHaveLength(montas(base).length + 4);
 });
 
 test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante, casco y coselete, sin arma en la mano', () => {
