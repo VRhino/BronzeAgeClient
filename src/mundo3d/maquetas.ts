@@ -8,6 +8,8 @@ import { MUNDO3D } from './config';
 import type { MundoEnVista } from './estado';
 import type { NieblaDeGuerra } from './niebla';
 import type { SueloPintado } from './terreno';
+import { svgEmblema } from '../sigilo/emblemas';
+import { haloPara } from '../sigilo/sigilo';
 import { dibujadoDeAldea, dibujadoDeAlijo, dibujadoDeAvanzada, dibujadoDeBandidos, dibujadoDeCampamento, dibujadoDePlaza, dibujadoDePueblo, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 
 export const COLORES = {
@@ -37,6 +39,25 @@ function hoguera(p: Piezas, x: number, y: number, s: number): void {
   p.caja('ascuas', x, y, 0.025 * s, 0.025 * s, 0.035 * s, 0.9, 0.05 * s);
 }
 
+/** El emblema de una Facción y su color. */
+export interface Emblema { id: string; color: string }
+/** El alto de la tela de la enseña de una plaza, en unidades de su maqueta. */
+const TELA = 0.48;
+
+/** El paño de la enseña de una Facción: su color, dos franjas y su emblema, que se pinta al cargar. */
+function panoDe(color: string, emblema: Emblema): THREE.CanvasTexture {
+  const lienzo = Object.assign(document.createElement('canvas'), { width: 256, height: 160 }), g = lienzo.getContext('2d')!;
+  const textura = Object.assign(new THREE.CanvasTexture(lienzo), { colorSpace: THREE.SRGBColorSpace });
+  g.fillStyle = color;
+  g.fillRect(0, 0, 256, 160);
+  g.fillStyle = '#efe0b8';
+  for (const y of [6, 146]) g.fillRect(0, y, 256, 8);
+  const img = new Image();
+  img.onload = () => { g.drawImage(img, 68, 20, 120, 120); textura.needsUpdate = true; };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100">${svgEmblema(emblema.id, emblema.color, haloPara(emblema.color))}</svg>`)}`;
+  return textura;
+}
+
 /** Una pieza: caja (o tienda) en (x, y) de `ancho` × `fondo` × `alto` u, girada `giro` rad, inclinada `inclina` rad de lado y subida `base` u
  * sobre el suelo. */
 interface Pieza { x: number; y: number; ancho: number; fondo: number; alto: number; giro: number; base: number; inclina?: number }
@@ -56,10 +77,14 @@ const GEO = (() => {
   // la bandera, con el asta en x = 0: ondea hacia +x
   const bandera = new THREE.BoxGeometry(1, 1, 1);
   bandera.translate(0.5, -0.5, 0);
-  return { caja, tienda, bandera };
+  // la tela de una enseña: cuatro pliegues, con el asta en x = 0
+  const ensena = new THREE.PlaneGeometry(1, 1, 4, 1), v = ensena.attributes.position!;
+  for (let k = 0; k < v.count; k++) v.setZ(k, [0, 1, 0.1, 1.1, 0.4][k % 5]!);
+  ensena.translate(0.5, -0.5, 0);
+  return { caja, tienda, bandera, ensena };
 })();
 
-/** Las piezas de una escena de maquetas, por material, y las banderas por color. */
+/** Las piezas de una escena de maquetas, por material, y las banderas por color (con el emblema de su Facción, por `color|emblema|color del emblema`). */
 class Piezas {
   readonly por = new Map<string, Pieza[]>();
   readonly banderas = new Map<string, Pieza[]>();
@@ -95,13 +120,16 @@ class Piezas {
       this.caja(mat, (x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(x1 - x0, y1 - y0) + 0.02, grueso, alto, Math.atan2(y1 - y0, x1 - x0));
     }
   }
-  /** Un asta de `alto` u con su bandera de `color` arriba. */
-  bandera(x: number, y: number, alto: number, color: string, base = 0): void {
+  /** Un asta de `alto` u con su bandera de `color` arriba, de `tela` u de alto; con `emblema`, la enseña de una Facción. */
+  bandera(x: number, y: number, alto: number, color: string, base = 0, tela = 0.1 * MUNDO3D.maqueta, emblema?: Emblema): Pieza {
     const M = MUNDO3D.maqueta;
     this.caja('madera', x, y, 0.02 * M, 0.02 * M, alto, 0, base);
-    let l = this.banderas.get(color);
-    if (!l) this.banderas.set(color, (l = []));
-    l.push({ x, y, ancho: 0.16 * M, fondo: 0.012 * M, alto: 0.1 * M, giro: 0, base: base + alto });
+    const clave = emblema ? `${color}|${emblema.id}|${emblema.color}` : color;
+    let l = this.banderas.get(clave);
+    if (!l) this.banderas.set(clave, (l = []));
+    const pieza: Pieza = { x, y, ancho: 1.6 * tela, fondo: emblema ? 0.2 * tela : 0.012 * M, alto: tela, giro: 0, base: base + alto };
+    l.push(pieza);
+    return pieza;
   }
 }
 
@@ -172,17 +200,19 @@ function casas(p: Piezas, x: number, y: number, n: number, desde: number, hasta:
  *  4. muralla con torres, palacio de dos plantas y templo con columnas;
  *  5. doble muralla con torres, ciudadela interior y zigurat escalonado.
  * `muralla` (lo que la VISTA dice de fuera, `tiene_muralla`; 0.179.0): sin ella, la de piedra no se dibuja aunque el nivel la tuviera; con ella
- * en el nivel 1 o 2, una empalizada al borde. Sin saberlo (la plaza recordada), lo del nivel.
+ * en el nivel 1 o 2, una empalizada al borde. Sin saberlo (la plaza recordada), lo del nivel. Devuelve su bandera.
  */
-function ciudad(p: Piezas, x: number, y: number, rc: number, nivel: number, color: string, sem: number, muralla?: boolean, estado?: EstadoPlaza): void {
+function ciudad(p: Piezas, x: number, y: number, rc: number, nivel: number, color: string, sem: number, muralla?: boolean, estado?: EstadoPlaza, emblema?: Emblema): Pieza {
   // más altas sin ocupar más suelo (0.175.0, Víctor 2026-11-07): todo sube `MUNDO3D.altoPlaza` (la tela de la bandera, no)
   const antes = new Map([...p.por].map(([mat, l]) => [mat, l.length])), banderas = new Map([...p.banderas].map(([c, l]) => [c, l.length]));
-  ciudadPlana(p, x, y, rc, nivel, estado === 'tomada' ? COLOR_REBELDES : color, sem, muralla);
+  const tomada = estado === 'tomada';
+  const bandera = ciudadPlana(p, x, y, rc, nivel, tomada ? COLOR_REBELDES : color, sem, muralla, tomada ? undefined : emblema);
   const H = MUNDO3D.altoPlaza;
   for (const [mat, l] of p.por) for (let k = antes.get(mat) ?? 0; k < l.length; k++) { l[k]!.alto *= H; l[k]!.base *= H; }
   for (const [c, l] of p.banderas) for (let k = banderas.get(c) ?? 0; k < l.length; k++) l[k]!.base *= H;
   // el adorno va después de subir la ciudad, para que no se estire con ella
   if (estado) adornoDePlaza(p, x, y, rc, nivel, sem, muralla, estado);
+  return bandera;
 }
 
 /** Dónde arde algo en el adorno de una plaza con estado, como desplazamientos desde su centro y antes de agrandarla hasta su borde real: las hogueras y las casas ardiendo; `C` es la unidad de la
@@ -237,12 +267,13 @@ export function fuegosDePlaza(pos: { x: number; y: number }, rc: number, nivel: 
   return [...hogueras, ...casas].map(([dx, dy]) => ({ x: pos.x + dx * k, y: pos.y + dy * k }));
 }
 
-function ciudadPlana(p: Piezas, x: number, y: number, rc: number, nivel: number, color: string, sem: number, muralla?: boolean): void {
+function ciudadPlana(p: Piezas, x: number, y: number, rc: number, nivel: number, color: string, sem: number, muralla?: boolean, emblema?: Emblema): Pieza {
   // en una plaza grande todo lo de dentro (casas, palacio, templos, muralla) crece con ella: más grande, no más casas sin fin
   const r = rc * MUNDO3D.maqueta, M = MUNDO3D.maqueta * Math.max(1, rc / 2), n = Math.max(1, Math.min(5, Math.round(nivel)));
   // compacta: las casas llenan, de la plaza hacia fuera, hasta lo que ocupa la ciudad (`radioDePlaza`: el caserío y el poblado, menos que la
   // muralla de las amuralladas)
   const cuantas = 400;
+  const tela = emblema && TELA * M;
   const borde = Math.max(0.3 * M, dibujadoDePlaza(rc, n) - 0.05 * M);
   // la cuadrícula de la plaza, girada por plaza; lo del centro, girado con ella
   const giro = azar(sem, 0, 11) * Math.PI / 2, cg = Math.cos(giro), sg = Math.sin(giro);
@@ -257,8 +288,7 @@ function ciudadPlana(p: Piezas, x: number, y: number, rc: number, nivel: number,
     p.anillo(cx, cy, 0.12 * M, 0.04 * M, 0.015 * M, 'madera', -1);
     casas(p, x, y, cuantas, 0.3 * M, borde, M * 0.85, sem, 0.15, giro, [{ x: cx, y: cy, r: 0.13 * M }]);
     const [bx, by] = en(0.1, -0.14);
-    p.bandera(bx, by, 0.4 * M, color);
-    return;
+    return p.bandera(bx, by, 0.4 * M, color, 0, tela, emblema);
   }
   if (n === 2) {
     // la plaza: la casa grande con su patio (cuatro alas bajas) a un lado, el granero y el pozo enfrente, y las casas en manzanas alrededor
@@ -271,8 +301,7 @@ function ciudadPlana(p: Piezas, x: number, y: number, rc: number, nivel: number,
     p.caja('muro', px, py, 0.05 * M, 0.05 * M, 0.035 * M, giro);
     casas(p, x, y, cuantas, 0.48 * M, borde, M, sem, 0.3, giro);
     const [bx, by] = en(0.14, -0.2);
-    p.bandera(bx, by, 0.5 * M, color);
-    return;
+    return p.bandera(bx, by, 0.5 * M, color, 0, tela, emblema);
   }
   // desde el 3, amurallada: cuanto más nivel, muralla más alta y gruesa
   // (sin muralla de verdad, `muralla === false`, no se dibuja y las casas llegan hasta el borde)
@@ -319,7 +348,7 @@ function ciudadPlana(p: Piezas, x: number, y: number, rc: number, nivel: number,
   const huecos: Hueco[] = n === 3 ? [{ x: x + 0.32 * M, y: y - 0.12 * M, r: 0.16 * M }] : n === 4 ? [{ x: x + 0.38 * M, y: y - 0.12 * M, r: 0.22 * M }]
     : [{ x, y, r: ri + 0.04 * M }, { x: x + ri + 0.35 * M, y: y + 0.2 * M, r: 0.24 * M }];
   casas(p, x, y, cuantas, n === 5 ? 0 : 0.3 * M, r - (amurallada ? grueso : 0) - 0.05 * M, M, sem, 0.25 + 0.1 * (n - 3), 0, huecos);
-  p.bandera(x + 0.12 * M, y + 0.1 * M, (n === 5 ? 0.7 : 0.55) * M, color, n === 5 ? 0.36 * M : n === 4 ? 0.32 * M : 0.22 * M);
+  return p.bandera(x + 0.12 * M, y + 0.1 * M, (n === 5 ? 0.7 : 0.55) * M, color, n === 5 ? 0.36 * M : n === 4 ? 0.32 * M : 0.22 * M, tela, emblema);
 }
 
 /**
@@ -558,15 +587,20 @@ export class Maquetas {
   /** Lo puesto, para volver a asentarlo cuando cambia el suelo pintado de debajo (`SueloPintado.version`). */
   private puestas: (() => void)[] = [];
   private version = -1;
+  /** Las enseñas puestas, que miran siempre a la cámara. */
+  private ensenas: (() => void)[] = [];
+  /** La punta del asta de cada plaza, por el id de su marca: `base` u sobre el suelo de (x, y). */
+  readonly astas = new Map<string, Readonly<Pieza>>();
+  private giro = 0;
 
   constructor(private readonly niebla: NieblaDeGuerra, private readonly suelo: SueloPintado) {}
 
   /** El material de un color, encima o bajo la niebla (se crean una vez). */
-  private material(color: number | string, bajoNiebla: boolean): THREE.MeshLambertMaterial {
-    const clave = `${color}|${bajoNiebla}`;
+  private material(color: number | string, bajoNiebla: boolean, emblema?: Emblema): THREE.MeshLambertMaterial {
+    const clave = `${color}|${bajoNiebla}|${emblema?.id}|${emblema?.color}`;
     let m = this.materiales.get(clave);
     if (!m) {
-      m = new THREE.MeshLambertMaterial({ color });
+      m = new THREE.MeshLambertMaterial(emblema ? { map: panoDe(String(color), emblema), flatShading: true } : { color });
       if (bajoNiebla) this.niebla.aplicar(m);
       this.materiales.set(clave, m);
     }
@@ -577,7 +611,7 @@ export class Maquetas {
   actualizar(m: MundoEnVista): boolean {
     const f = (v: number) => v.toFixed(2);
     const clave = [
-      ...m.plazas.map((x) => `P${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${f(x.radioCiudad)}:${x.nivel}:${x.color}:${x.recordada}:${x.muralla}:${x.estado ?? ''}`),
+      ...m.plazas.map((x) => `P${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${f(x.radioCiudad)}:${x.nivel}:${x.color}:${x.recordada}:${x.muralla}:${x.estado ?? ''}:${x.emblema?.id}:${x.emblema?.color}`),
       ...m.pueblos.map((x) => `U${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.aldea}:${x.nivel ?? 1}:${x.color}:${x.cultivo ?? ''}:${x.incidente ?? ''}`),
       ...m.avanzadas.map((x) => `A${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.etapa}:${x.ruinas}:${x.color}:${x.incidente ?? ''}`),
       ...m.obras.map((x) => `O${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.arrancada}:${x.color}:${x.tipo}`),
@@ -597,7 +631,7 @@ export class Maquetas {
     // cada maqueta, agrandada desde lo que mide dibujada hasta su borde real (`huellas.ts`)
     for (const x of m.plazas) {
       const n = Math.max(1, Math.min(5, Math.round(x.nivel))), r = radioDePlaza(n, x.muralla), p = x.recordada ? bajo : encima;
-      p.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDePlaza(x.radioCiudad, n), () => ciudad(p, x.posicion.x, x.posicion.y, x.radioCiudad, x.nivel, x.color, semilla(x.posicion.x, x.posicion.y), x.muralla, x.estado));
+      p.aEscala(x.posicion.x, x.posicion.y, r / dibujadoDePlaza(x.radioCiudad, n), () => { this.astas.set(`plaza:${x.id}`, ciudad(p, x.posicion.x, x.posicion.y, x.radioCiudad, x.nivel, x.color, semilla(x.posicion.x, x.posicion.y), x.muralla, x.estado, x.emblema)); });
       // con el corro de estandartes fuera de la muralla, el claro del bosque es mayor
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: r + (x.estado === 'levantamiento' ? 1 : 0.3) });
     }
@@ -634,13 +668,20 @@ export class Maquetas {
     return true;
   }
 
+  /** Vuelve las enseñas de las plazas hacia la cámara, girada `giro` rad. */
+  orientar(giro: number): void {
+    if (giro === this.giro) return;
+    this.giro = giro;
+    for (const asentar of this.ensenas) asentar();
+  }
+
   private poner(p: Piezas, bajoNiebla: boolean): void {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), v = new THREE.Vector3();
     const malla = (geo: THREE.BufferGeometry, mat: THREE.Material, lista: Pieza[], escala: (x: Pieza) => [number, number, number]) => {
       const im = new THREE.InstancedMesh(geo, mat, lista.length);
       const asentar = () => {
         lista.forEach((x, k) => {
-          e.set(0, -x.giro, x.inclina ?? 0);
+          e.set(0, geo === GEO.ensena ? this.giro : -x.giro, x.inclina ?? 0);
           q.setFromEuler(e);
           s.set(...escala(x));
           v.set(x.x, this.suelo.alturaU(x.x, x.y) - 0.02 + x.base, x.y);
@@ -651,6 +692,7 @@ export class Maquetas {
       };
       asentar();
       this.puestas.push(asentar);
+      if (geo === GEO.ensena) this.ensenas.push(asentar);
       im.castShadow = im.receiveShadow = true;
       this.grupo.add(im);
     };
@@ -658,11 +700,16 @@ export class Maquetas {
       const tienda = mat === 'lona' || mat === 'lonaOscura';
       malla(tienda ? GEO.tienda : GEO.caja, this.material(COLORES[mat as Material], bajoNiebla), lista, (x) => [x.ancho, x.alto, x.fondo]);
     }
-    for (const [color, lista] of p.banderas) malla(GEO.bandera, this.material(color, bajoNiebla), lista, (x) => [x.ancho, x.alto, x.fondo]);
+    for (const [clave, lista] of p.banderas) {
+      const [color, id, tinta] = clave.split('|') as [string, string?, string?];
+      malla(id ? GEO.ensena : GEO.bandera, this.material(color, bajoNiebla, id && tinta ? { id, color: tinta } : undefined), lista, (x) => [x.ancho, x.alto, x.fondo]);
+    }
   }
 
   private vaciar(): void {
     this.puestas = [];
+    this.ensenas = [];
+    this.astas.clear();
     for (const im of [...this.grupo.children]) {
       this.grupo.remove(im);
       (im as THREE.InstancedMesh).dispose();
@@ -671,7 +718,7 @@ export class Maquetas {
 
   destruir(): void {
     this.vaciar();
-    for (const m of this.materiales.values()) m.dispose();
+    for (const m of this.materiales.values()) { m.map?.dispose(); m.dispose(); }
   }
 }
 

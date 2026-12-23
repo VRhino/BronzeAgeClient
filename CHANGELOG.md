@@ -10,6 +10,7 @@ Novedades:
 - Cada cosa del mapa lleva su marca, con su dibujo y su nombre, y el borde dice qué es para ti: un sol amarillo, tú; azul, los tuyos y tus aliados; púas rojas, un enemigo; bronce, los demás.
 - Al tocar algo sale su carta: qué es para ti, lo que se sabe y lo que puedes hacer. Si está lejos, «Marchar» lleva allí a tu columna.
 - En Ejército se ve a cada héroe con su tropa y, debajo de él, a sus mercenarios con la suya.
+- Sobre cada ciudad del mapa ondea la bandera de su Facción, grande y con su emblema.
 - Fundar pinta en el suelo dónde se puede y dónde no, y cuenta el trigo, el bosque y los yacimientos que tendría la plaza.
 - «Llenar» pasa de una vez a los víveres todo el trigo del carro que quepa.
 - Hay un minimapa redondo; al tocarlo se abre el mapa entero.

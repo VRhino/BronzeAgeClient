@@ -336,6 +336,7 @@ export class VistaMundo3D {
     t = this.medir('terreno', t);
     const cerca = this.mundoCercano(estado.mundo, x, y);
     this.maquetas.actualizar(cerca);
+    this.maquetas.orientar(this.camara.giro);
     this.trazos.actualizar(estado.mundo.trazos, x, y, hastaTrazos);
     t = this.medir('maquetasYTrazos', t);
     const despejes = `${this.maquetas.claveClaros}|${this.trazos.claveCaminos}`;
@@ -358,7 +359,7 @@ export class VistaMundo3D {
     this.fundar.fijar(estado.fundacion);
     this.rejilla.actualizar(x, y);
     t = this.medir('columnasYMarcas', t);
-    this.etiquetas.actualizar([...estado.etiquetas.filter((e) => dentro(e.posicion)), ...this.etiquetasDeNodos(x, y, estado)], this.camara.camara, w, h, this.alturaU, estado.heroe, (this.bruma.near + this.bruma.far) / 2);
+    this.etiquetas.actualizar([...estado.etiquetas.filter((e) => dentro(e.posicion)), ...this.etiquetasDeNodos(x, y, estado)], this.camara.camara, w, h, this.alturaU, estado.heroe, (this.bruma.near + this.bruma.far) / 2, this.maquetas.astas);
     t = this.medir('etiquetas', t);
     // la sombra sigue al héroe y cubre lo que se ve
     const r = Math.min(120, Math.max(20, d * 1.6));

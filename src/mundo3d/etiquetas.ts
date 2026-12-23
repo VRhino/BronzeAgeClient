@@ -48,20 +48,21 @@ export class Etiquetas {
   }
 
   /** Coloca `lista` vista con `camara` en un lienzo de `ancho` × `alto` px. `alturaU(x, y)` da el suelo; `cerca` (x, y) el punto desde el que se
-   * mide `lejos`. */
-  actualizar(lista: readonly EtiquetaEnVista[], camara: THREE.Camera, ancho: number, alto: number, alturaU: (x: number, y: number) => number, cerca: { x: number; y: number }, lejos: number): void {
+   * mide `lejos`; `astas`, la punta de la bandera de cada plaza: su marca va pegada a ella, a la izquierda, para no tapar la tela. */
+  actualizar(lista: readonly EtiquetaEnVista[], camara: THREE.Camera, ancho: number, alto: number, alturaU: (x: number, y: number) => number, cerca: { x: number; y: number }, lejos: number, astas: ReadonlyMap<string, { x: number; y: number; base: number }> = new Map()): void {
     const puestas = new Set<string>(), ocupadas: Caja[] = [];
     for (const e of [...lista].sort((a, b) => peso(a) - peso(b))) {
       if (Math.hypot(e.posicion.x - cerca.x, e.posicion.y - cerca.y) > lejos) continue;
-      const v = this.v.set(e.posicion.x, alturaU(e.posicion.x, e.posicion.y) + (ALTURA[e.tipo] ?? 0.1), e.posicion.y).project(camara);
+      const asta = astas.get(e.id), en = asta ?? e.posicion;
+      const v = this.v.set(en.x, alturaU(en.x, en.y) + (asta?.base ?? ALTURA[e.tipo] ?? 0.1), en.y).project(camara);
       if (v.z > 1 || v.z < -1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) continue;
       puestas.add(e.id);
       const viva = this.vivas.get(e.id) ?? this.nueva(e);
       viva.posicion = e.posicion;
       const clave = JSON.stringify([e.dibujo, e.trato, e.texto, e.subtexto, e.hay, e.color, e.tenue, e.elegida, e.sigilo?.length]);
       if (viva.clave !== clave) this.pinta(viva, e, clave);
-      const x = ((v.x + 1) / 2) * ancho, y = ((1 - v.y) / 2) * alto, m = viva.medalla / 2, y0 = y - viva.alto - 8;
-      const derecha: Caja = [x - m, y0, x - m + viva.ancho, y - 8], izquierda: Caja = [x + m - viva.ancho, y0, x + m, y - 8], sola: Caja = [x - m, y0, x + m, y - 8];
+      const x = ((v.x + 1) / 2) * ancho, y = ((1 - v.y) / 2) * alto, m = viva.medalla / 2, y0 = asta ? y : y - viva.alto - 8, y1 = y0 + viva.alto;
+      const derecha: Caja = asta ? [x - viva.ancho, y0, x, y1] : [x - m, y0, x - m + viva.ancho, y1], izquierda: Caja = asta ? derecha : [x + m - viva.ancho, y0, x + m, y1], sola: Caja = asta ? [x - viva.medalla, y0, x, y1] : [x - m, y0, x + m, y1];
       const cabe = (c: Caja): boolean => c[0] > 0 && c[2] < ancho - ESTANDARTES && !ocupadas.some((o) => chocan(c, o));
       const lado = cabe(derecha) ? '' : cabe(izquierda) ? 'a-la-izquierda' : 'sin-placa', caja = lado === '' ? derecha : lado === 'sin-placa' ? sola : izquierda;
       const visible = lado !== 'sin-placa' || (viva.medalla > 0 && !ocupadas.some((o) => chocan(sola, o)));

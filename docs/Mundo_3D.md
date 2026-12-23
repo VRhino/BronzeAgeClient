@@ -25,7 +25,7 @@ escalas y la cámara se decidieron con la mesa de escalas 3D del motor (`Conside
 |---|---|
 | Copa de árbol | 0,3 u |
 | Maquetas en general (`maqueta`) | ×0,8 (Víctor, 2026-11-07); los factores de abajo van encima |
-| Plazas (maquetas) | la ciudad, al 10 % del radio de su zona; todo ×1,7 de alto (`altoPlaza`) |
+| Plazas (maquetas) | la ciudad, al 10 % del radio de su zona; todo ×1,7 de alto (`altoPlaza`); en lo alto, la enseña de su Facción (su color y su emblema, `TELA`), o la bandera negra si la tienen los rebeldes |
 | Pueblos, aldeas y avanzadas | ×1,6 (`pueblo`, `avanzada`) |
 | Rocas de los nodos | ×0,5 (`nodo`) |
 | Héroes y tropa | ×2 (soldado de 3,3 m de Unity, 1 u = 12 m) |

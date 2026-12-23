@@ -12,7 +12,7 @@
 .marca-placa b { display: block; font-weight: 700; }
 .marca-placa small { display: flex; align-items: center; gap: 4px; font: 500 12px/1.2 Inter, sans-serif; color: #d9c7a0; }
 .marca-placa small .dibujo { width: 18px; height: 16px; }
-.marca:has(.marca-med)::after { content: ""; position: absolute; left: 24px; top: 100%; width: 3px; height: 12px; margin-top: -3px; background: linear-gradient(#d8b878, #5a3a1a); box-shadow: 0 0 0 1px #1a1008; }
+.marca:not(.marca-plaza):has(.marca-med)::after { content: ""; position: absolute; left: 24px; top: 100%; width: 3px; height: 12px; margin-top: -3px; background: linear-gradient(#d8b878, #5a3a1a); box-shadow: 0 0 0 1px #1a1008; }
 .marca.a-la-izquierda { flex-direction: row-reverse; }
 .marca.a-la-izquierda .marca-placa { margin: 0 -15px 0 0; padding: 3px 21px 4px 12px; border-radius: 4px 0 0 4px; }
 .marca.a-la-izquierda::after { left: auto; right: 24px; }

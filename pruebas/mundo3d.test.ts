@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import { Arboles, arbolesDelTrozo, caucesDe, franjas, POR_ARBOL, type Entorno } from '../src/mundo3d/arboles';
 import { CamaraDeJuego, distanciaDeEncuadre } from '../src/mundo3d/camara';
+import { colorHex } from '../src/sigilo/sigilo';
 import { ACERCADO, encuadres, MUNDO3D } from '../src/mundo3d/config';
 import { ANCHOS, dondeEstaLaSeleccion, estadoDesdeProyeccion, mundoDesdeProyeccion } from '../src/mundo3d/estado';
 import { etiquetasDesdeProyeccion } from '../src/mundo3d/carteles';
@@ -293,6 +294,14 @@ describe('lo que hay en el mundo, sacado de la proyección', () => {
     expect(Math.min(...zonasDeLoRecordado(vista, conocidos, propias).get('r-1')!.map((q) => q.x))).toBeCloseTo(15, 6);
   });
 
+  test('la bandera de cada plaza, vista o recordada, lleva el emblema de su Facción; sin sigilo, ninguno', () => {
+    const sigilo = { emblemaId: 'toro', colorPrimarioId: 'rojo', colorEmblemaId: 'blanco' };
+    const q = { ...p, facciones: [{ id: 'f-2', sigilo }, { id: 'f-1' }], asentamientosAvistados: ['f-2', 'f-1'].map((faccionId, i) => ({ id: `v-${i}`, faccionId, posicion: { x: 0, y: 0 }, nivel: 1 })),
+      asentamientosConocidos: [{ asentamientoId: 'r-1', faccionId: 'f-2', posicion: { x: 90, y: 0 }, nivel: 1, conocidoEn: 0 }] } as unknown as ProyeccionJugador;
+    const toro = { id: 'toro', color: colorHex('blanco') };
+    expect(mundoDesdeProyeccion(q, REGLAS).plazas.map((x) => x.emblema)).toEqual([toro, undefined, toro]);
+  });
+
   test('pueblos, avanzadas y obras con el color de su Facción; la mejora de una aldea no se pinta aparte', () => {
     expect(m.pueblos.map((x) => [x.id, x.aldea])).toEqual([['pu', true], ['ex', false]]);
     expect(m.pueblos[0]!.color).toBe(m.plazas[0]!.color); // el de su plaza madre ajena
@@ -575,6 +584,9 @@ describe('las marcas amontonadas', () => {
     const lado = (x: ReturnType<typeof elemento>) => ['a-la-izquierda', 'sin-placa', 'tapada'].find((c) => x.clases.has(c)) ?? '';
     // se colocan por importancia: la plaza, la caravana, la avanzada, el Aeda y el alijo
     expect(puestos.slice(1).map(lado)).toEqual(['', 'a-la-izquierda', '', 'tapada', 'sin-placa']);
+    // con bandera, la de la plaza acaba en su asta (en x = 2, a 520 px) y baja desde la punta, sin tapar la tela
+    new Etiquetas({ appendChild: () => {} } as never).actualizar([marca('plaza', 'plaza', 0)], camara, 1000, 1000, () => 0, { x: 0, y: 0 }, 1000, new Map([['plaza', { x: 2, y: 0, base: 3 }]]));
+    expect((puestos.at(-1)!.style as { transform?: string }).transform).toMatch(/^translate\(380\.0px, 500/);
     vi.unstubAllGlobals();
   });
 });
