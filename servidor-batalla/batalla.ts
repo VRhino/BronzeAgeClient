@@ -154,7 +154,7 @@ function gruposDeBandidos(c: CampamentoDeBandidos, datos: DatosDeBatalla, azar: 
     const tropa = datos.tropas.find((q) => q.id === g.tropa)!, formacion = formaDe(tropa.id, 'reposo') ? 'reposo' : 'linea', p = c.en(g.en), rumbo = g.rumbo + c.giro;
     return {
       id: `bandidos-${i + 1}`, squadId: null, lado: 'defensor', nombre: tropa.nombre, mando: { ia: 'defensor' }, tropa, nivel: 1, ...p, rumbo,
-      columnas: columnasPara(tropa.id, formacion, g.hombres, tropa.tier), formacion, permitidas: SIN_TECNOLOGIA, soldados: g.hombres, iniciales: g.hombres, herida: 0, moral: 100, moralInicial: 100,
+      columnas: columnasPara(tropa.id, formacion, g.hombres, tropa.tier), formacion, permitidas: formacionesDe(tropa.id, SIN_TECNOLOGIA), soldados: g.hombres, iniciales: g.hombres, herida: 0, moral: 100, moralInicial: 100,
       estado: 'firme', rehecho: true, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
       vigia: { frente: g.frente, espalda: g.espalda, ...(g.guarda ? { guarda: g.guarda } : {}), puesto: { ...p }, rumbo, alerta: false },
     };

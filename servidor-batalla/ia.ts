@@ -97,13 +97,12 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
 const VISTA_DE_FRENTE = (70 * Math.PI) / 180;
 const angulo = (d: number) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
 
-/** Los bandidos del campamento de nivel 1 (Víctor, 2026-12-23): quietos hasta ver a alguien o perder un hombre, y sin avisarse entre ellos.
+/** Los bandidos del campamento de nivel 1 (Víctor, 2026-12-23): quietos hasta ver a alguien o perder un hombre (y reaccionan en la decisión siguiente), sin avisarse entre ellos.
  * Alertados, van a por el más cercano; los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. */
 function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
   const v = b.vigia!;
   const ve = (e: Bloque) => distancia(b, e) <= (angulo(Math.atan2(e.y - b.y, e.x - b.x) - b.rumbo) <= VISTA_DE_FRENTE ? v.frente : v.espalda);
-  v.alerta ||= b.soldados < b.iniciales || enemigos.some(ve);
-  if (!v.alerta) return;
+  if (!v.alerta) return void (v.alerta = b.soldados < b.iniciales || enemigos.some(ve));
   formacion(b, enemigos);
   const toca = trabados(batalla, b);
   if (toca.length) {

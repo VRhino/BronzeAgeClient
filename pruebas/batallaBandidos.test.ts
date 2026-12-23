@@ -3,7 +3,7 @@
 // caravana, con su plantilla de siempre.
 import { describe, expect, test } from 'vitest';
 import { crearBatalla, datosDe } from '../servidor-batalla/batalla';
-import { distancia, paso, pisable, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { distancia, ladoTocado, paso, pisable, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import { sueloDe } from '../servidor-batalla/solidos';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 import { colocarBandidos, ESCENA_BANDIDOS_1 as E } from '../src/batalla/campo/bandidos';
@@ -45,14 +45,14 @@ describe('el nivel 1', () => {
     for (const q of [...E.grupos.map((g) => g.en), ...E.suministros, ...E.caminos[0]!.puntos.slice(1, -1)]) expect(pisable(b, en(q)), `${q}`).toBe(true);
   }, 20_000);
 
-  test('no se mueven con el enemigo lejos ni con uno a más de 12 m por detrás', () => {
+  test('no se mueven con el enemigo lejos ni con uno a más de 6 m por detrás', () => {
     const b = crearBatalla(ticketDe('bandidos-1'), datos, SPAWNS, 600), l = grupo(b, 2), atras = { x: -Math.cos(E.grupos[1]!.rumbo), y: -Math.sin(E.grupos[1]!.rumbo) };
     const antes = b.bloques.filter((x) => x.lado === 'defensor').map(redondo);
     segundos(b, 6);
     expect(b.bloques.filter((x) => x.lado === 'defensor').map(redondo)).toEqual(antes);
-    // por la espalda de los leñadores, a poco más de 12 m de borde a borde
-    let d = 8, a = poner(b, 52 + atras.x * d, -2 + atras.y * d);
-    while (distancia(a, l) <= 12.5) a = poner(b, 52 + atras.x * (d += 0.5), -2 + atras.y * d);
+    // por la espalda de los leñadores, a poco más de 6 m de borde a borde
+    let d = 3, a = poner(b, 52 + atras.x * d, -2 + atras.y * d);
+    while (distancia(a, l) <= 6.5) a = poner(b, 52 + atras.x * (d += 0.5), -2 + atras.y * d);
     segundos(b, 6);
     expect([l.vigia!.alerta, ...redondo(l)]).toEqual([false, ...antes[1]!]);
   });
@@ -61,9 +61,36 @@ describe('el nivel 1', () => {
     const b = crearBatalla(ticketDe('bandidos-1'), datos, SPAWNS, 600), [g, , m] = [grupo(b, 1), grupo(b, 2), grupo(b, 3)];
     poner(b, -24 + Math.cos(E.grupos[0]!.rumbo) * 25, 50 + Math.sin(E.grupos[0]!.rumbo) * 25);
     m.soldados--;
-    segundos(b, 2.5);
+    segundos(b, 4.5);
     expect([g.vigia!.alerta, 'atacar' in g.orden, grupo(b, 2).vigia!.alerta, m.vigia!.alerta, 'atacar' in m.orden]).toEqual([true, true, false, true, true]);
   });
+});
+
+describe('en el campo del ticket, con su suelo', () => {
+  const t = ticketDe('bandidos-1'), c = campoDelTicket(t), suelo = sueloDe(t, c), en = colocarBandidos(c.spawns!).en;
+  const batalla = () => Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), suelo);
+
+  test('los granjeros en desbandada salen del campo sin quedarse en la roca', () => {
+    const b = batalla(), g = grupo(b, 1);
+    Object.assign(g, { estado: 'desbandada', moral: 0 });
+    for (let s = 0; s < 120 && g.estado === 'desbandada'; s += 1) segundos(b, 1);
+    expect(g.estado).toBe('fuera');
+  }, 30_000);
+
+  // y pega: sus hombres cierran contra el blanco aunque ninguno lo alcance todavía (`tocaSuBlanco`)
+  test('una escuadra que llega por la senda pega por la espalda a los leñadores', () => {
+    const b = batalla(), l = grupo(b, 2), [a, otra] = tuyas(b);
+    Object.assign(a!, en(E.caminos[1]!.puntos[4]!), { orden: { atacar: l.id, correr: true }, mando: { ia: 'atacante' } });
+    Object.assign(otra!, en(E.placa));
+    delete b.pelea;
+    let pego = false;
+    for (let s = 0; s < 40 && !pego; s += REGLAS.paso) {
+      const antes = l.herida + l.soldados * 1e6;
+      paso(b, REGLAS.paso);
+      pego = l.herida + l.soldados * 1e6 !== antes && ladoTocado(l, a!) === 'retaguardia';
+    }
+    expect(pego).toBe(true);
+  }, 30_000);
 });
 
 test('el nivel 2 y el saqueo de caravana de nivel 1 siguen con su plantilla', () => {
