@@ -28,29 +28,6 @@ describe('caballería de la batalla', () => {
   });
 });
 
-test('los escaramuzadores con jabalina: al tirar la blanden sobre el hombro, de punta al frente, en vez de voltearla como la honda', () => {
-  const g = figuraDeTropa('escaramuzadores_jabalina', 0x3366cc)!, arma = g.getObjectByName('arma')!;
-  ponerPostura(g, 'escaramuzadores_jabalina', false, 0, 0);
-  expect(arma.rotation.order).toBe('XYZ');
-  expect(arma.rotation.x).toBeCloseTo(Math.PI / 2 - 0.35);
-  expect(arma.position.y).toBeCloseTo(0.1);
-});
-
-test('los arqueros: el arco y el carcaj, sin arma en la mano que se mueva', () => {
-  const g = figuraDeTropa('arqueros', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(4);
-  expect(g.getObjectByName('arma')).toBeUndefined();
-});
-
-test('los arqueros de arco compuesto: el arco en M con las puntas hacia delante, casco y coselete, sin arma en la mano', () => {
-  const g = figuraDeTropa('arqueros_compuesto', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(7);
-  expect(g.getObjectByName('arma')).toBeUndefined();
-  // las puntas, más adelante que los brazos: el arco se vuelve hacia delante en los extremos
-  const caja = (i: number) => new THREE.Box3().setFromObject(g.children.filter((o) => o.name === 'cuerpo')[i]!);
-  expect(caja(1).max.z).toBeGreaterThan(caja(0).min.z + 0.01);
-});
-
 test('el carro de guerra: dos caballos que trotan, la caja con sus ruedas y dos hombres, el arquero con su arco, y unos 3 m de largo', () => {
   const g = figuraDeTropa('carros_guerra', 0x3366cc)!;
   expect(g.children.filter((o) => o.name.startsWith('pata'))).toHaveLength(8);
@@ -73,21 +50,4 @@ test('los montados cabecean adelante y atrás al galope (Víctor, 0.271.50), má
   expect(cabecea('companeros')).toBe(true);
   expect(cabecea('carros_guerra')).toBe(false);
   expect(cabecea('espadachines_bronce')).toBe(false);
-});
-
-test('peltastas, ificrates y agrianos: su figura con el haz y la jabalina; las peltas con su pelta (Víctor, 0.271.60)', () => {
-  for (const id of ['peltastas', 'peltastas_ificrates', 'agrianos']) {
-    const g = figuraDeTropa(id, 0x3366cc)!;
-    expect(g.children.filter((o) => o.name === 'haz')).toHaveLength(3);
-    expect(g.children.filter((o) => o.name === 'arma')).toHaveLength(2);
-  }
-  expect(figuraDeTropa('peltastas', 0x3366cc)!.children).toHaveLength(9);
-  expect(figuraDeTropa('peltastas_ificrates', 0x3366cc)!.children).toHaveLength(10);
-  expect(figuraDeTropa('agrianos', 0x3366cc)!.children).toHaveLength(9);
-});
-
-test('las que quedaban, cada una con su figura (Víctor, 0.271.61)', () => {
-  const ids = ['inmortales', 'arqueros_escitas', 'honderos_rodios'];
-  const piezas = ids.map((id) => figuraDeTropa(id, 0x3366cc)!.children.length);
-  expect(piezas).toEqual([9, 8, 7]);
 });

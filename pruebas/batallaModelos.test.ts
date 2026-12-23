@@ -133,3 +133,69 @@ test('una figura por dueño: el mismo color comparte geometrías, otro no', () =
   expect(geo(0x3366cc)).toBe(geo(0x3366cc));
   expect(geo(0x3366cc)).not.toBe(geo(0xc8402f));
 });
+
+const K = 0.136 / 62;
+const ver = (g: THREE.Group, ...n: string[]) => n.map((x) => g.children.filter((o) => o.name === x && o.visible).length);
+
+test('la honda: colgando en reposo; tirando, el brazo en alto y la honda girando sobre la cabeza', () => {
+  for (const id of ['honderos', 'honderos_rodios']) {
+    const g = figuraDeTropa(id, 0x3366cc)!;
+    ponerPostura(g, id, false, 0, null);
+    expect(ver(g, 'brazoD', 'brazoDTira', 'honda'), id).toEqual([1, 0, 0]);
+    ponerPostura(g, id, false, 0, 1);
+    expect(ver(g, 'brazoD', 'brazoDTira', 'honda'), id).toEqual([0, 1, 1]);
+    g.updateMatrixWorld(true);
+    expect(centro(pieza(g, 'honda')).y).toBeGreaterThan(62 * K);
+    const a = pieza(g, 'honda').rotation.y;
+    ponerPostura(g, id, false, 0, 2.5);
+    expect(pieza(g, 'honda').rotation.y).not.toBe(a);
+  }
+});
+
+test('la jabalina: el haz baja con las que quedan, la de la mano se va mientras vuela y al tirar va atrás y arriba', () => {
+  for (const id of ['escaramuzadores_jabalina', 'peltastas', 'peltastas_ificrates', 'agrianos']) {
+    const g = figuraDeTropa(id, 0x3366cc)!;
+    ponerPostura(g, id, false, 0, null, undefined, { quedan: 3, enMano: true });
+    expect(ver(g, 'haz', 'arma'), id).toEqual([2, 1]);
+    const y = pieza(g, 'arma').position.y;
+    ponerPostura(g, id, false, 0, 0, undefined, { quedan: 3, enMano: true });
+    expect(ver(g, 'brazoD', 'brazoDTira'), id).toEqual([0, 1]);
+    expect(pieza(g, 'arma').position.y).toBeGreaterThan(y);
+    ponerPostura(g, id, false, 0, null, undefined, { quedan: 2, enMano: false });
+    expect(ver(g, 'haz', 'arma'), id).toEqual([1, 0]);
+    ponerPostura(g, id, false, 0, null, undefined, { quedan: 0, enMano: false });
+    expect(ver(g, 'haz', 'arma'), id).toEqual([0, 0]);
+  }
+});
+
+test('el arco: bajo en la izquierda en reposo; tirando, el brazo izquierdo tendido delante y la derecha tensando a la cara', () => {
+  for (const id of ['arqueros', 'arqueros_compuesto', 'arqueros_escitas', 'inmortales']) {
+    const g = figuraDeTropa(id, 0x3366cc)!;
+    ponerPostura(g, id, false, 0, null);
+    expect(ver(g, 'brazoI', 'brazoITira'), id).toEqual([1, 0]);
+    g.updateMatrixWorld(true);
+    expect(centro(pieza(g, 'brazoI')).y).toBeLessThan(40 * K);
+    ponerPostura(g, id, false, 0, 0);
+    expect(ver(g, 'brazoI', 'brazoITira', 'brazoD'), id).toEqual([0, 1, 0]);
+    g.updateMatrixWorld(true);
+    const tiro = new THREE.Box3().setFromObject(pieza(g, 'brazoITira'));
+    expect(tiro.max.z).toBeGreaterThan(22 * K);
+    expect(tiro.max.y).toBeGreaterThan(48 * K);
+  }
+  // a caballo y en el carro, el arco bajado en reposo y tendido al tirar
+  for (const [id, n] of [['jinetes_escitas', 'arma'], ['carros_guerra', 'arco']] as const) {
+    const g = figuraDeTropa(id, 0x3366cc)!;
+    ponerPostura(g, id, false, 0, null);
+    const bajado = pieza(g, n).rotation.x;
+    ponerPostura(g, id, false, 0, 0);
+    expect(pieza(g, n).rotation.x, id).toBeLessThan(bajado);
+  }
+});
+
+test('el carro: las ruedas giran al andar y quietas no', () => {
+  const g = figuraDeTropa('carros_guerra', 0x3366cc)!;
+  ponerPostura(g, 'carros_guerra', false, 0, null, { fase: 1, velocidad: 3 });
+  expect(pieza(g, 'ruedas').rotation.x).not.toBe(0);
+  ponerPostura(g, 'carros_guerra', false, 0, null, { fase: 1, velocidad: 0 });
+  expect(pieza(g, 'ruedas').rotation.x).toBe(0);
+});
