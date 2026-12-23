@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.107] — 2026-12-23 · Bandidos de nivel 4: el caudillo
+
+Novedades:
+- Los campamentos de bandidos de nivel 4 tienen caudillo: si haces huir a su escuadra, ganas.
+- En «El caudillo te busca» viene él a buscarte, con jinetes que llegan por los lados; hay una roca donde cubrirte la espalda.
+- En «El campamento del caudillo» está en su campamento: puedes llegar por detrás por un barranco, y tiene jinetes en un corral.
+- Al empezar, ninguna de tus escuadras queda metida en una roca, aunque vayáis varios héroes.
+
+Cliente y servidor de batallas: escenas del nivel 4 en `src/batalla/campo/bandidos-4-{caudillo,campamento}.json`. `caudillo` (el grupo con `heroe` puesto, «El caudillo»; `Batalla.caudillo`): si deja de estar activo, `final` da la razón nueva `caudillo` (al motor, OBJETIVOS_CAPTURADOS; «El caudillo ha huido.»); el nivel 5 puede tener caudillo sin ganar así, dejando `Batalla.caudillo` sin poner. En `vigia`, `sale` (alertado a tantos s; andando hasta tener a alguien a 40 m; alertado antes, corre y pierde su `ruta`) y `sigue` (40 m detrás de ese grupo, hacia la huida, mientras no tenga a nadie a 30 m). Alertado el caudillo, los demás con `guarda` dejan de guardar y salen. `corral` [x, y, radio]: 13 tramos en arco que no se cruzan, pintados con la cerca de los pueblos. Las piezas `granja`, con la vivienda de la vista de la aldea. Las escuadras del atacante con hombres donde no se pisa retroceden de 2 en 2 m contra la mira del despliegue al abrir la sala y al incorporarse. Mesas `bandidos-4-caudillo` y `-campamento`, con un héroe de nivel 12; la mesa `campamento`, ahora de nivel 5. La plantilla sigue: la usan el nivel 5 y el saqueo de caravana.
+
 ## [0.271.106] — 2026-12-23 · Bandidos de nivel 3: la guarida y el rescate del carro
 
 Novedades:

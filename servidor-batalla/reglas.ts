@@ -147,7 +147,7 @@ export interface Bloque {
   curada?: boolean;
   /** Los bandidos del campamento de nivel 1 (`ia.ts`, `vigilar`): lo que ven de frente y de espaldas (m), su sitio y su rumbo, hasta dónde lo
    * guardan (sin `guarda`, persiguen) y si ya los alertaron. */
-  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean; oculto?: boolean; trampa?: P[]; escolta?: string; oye?: number; patrulla?: P[]; ruta?: P[] };
+  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean; oculto?: boolean; trampa?: P[]; escolta?: string; oye?: number; patrulla?: P[]; ruta?: P[]; sale?: number; sigue?: string };
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
   /** Desbandada: el punto del borde por el que huye, el mismo toda la huida. */
@@ -259,6 +259,8 @@ export interface Batalla {
   centro?: P;
   casa?: P;
   alarma?: number;
+  /** El bloque del caudillo de un campamento de bandidos: si deja de estar activo, gana el atacante. */
+  caudillo?: string;
   /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
   saqueo?: boolean;
   /** Los segundos que faltan para que la IA vuelva a decidir (`ia.ts`). */
@@ -1839,6 +1841,8 @@ export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } 
   const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
   if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
+  const caudillo = batalla.caudillo && batalla.bloques.find((b) => b.id === batalla.caudillo);
+  if (caudillo && !activo(caudillo)) return { ganador: 'atacante', razon: 'caudillo' };
   // si las dos bases caen en el mismo paso, gana el atacante (Víctor, 2026-12-14): se mira antes la del defensor
   const caida = (de: Lado) => batalla.banderas?.some((f) => f.base && f.de === de && f.dueno !== de);
   if (caida('defensor')) return { ganador: 'atacante', razon: 'bandera_base' };

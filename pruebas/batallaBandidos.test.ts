@@ -1,10 +1,13 @@
 // Los campamentos de bandidos con escena (`src/batalla/campo/bandidos.ts`). El de nivel 1, «Los merodeadores»: sus tres grupos en su sitio
 // del plano con un solo suministro de nadie, lo que no se pisa, cómo vigilan (`vigilar`, ia.ts) y sus consejos (`consejos.ts`). Las tres
 // escenas del nivel 2: la bandera, los escondidos y los carros que huyen. Las dos del nivel 3: la alarma, los que oyen, la patrulla, los
-// refuerzos, la ruta, la empalizada y el carro robado. El nivel 4 y el saqueo de caravana, con su plantilla de siempre.
+// refuerzos, la ruta, la empalizada y el carro robado. Las dos del nivel 4: el caudillo, `sale`, `sigue`, el corral y las escuadras que
+// caen en la roca. El nivel 5 y el saqueo de caravana, con su plantilla de siempre.
 import { describe, expect, test } from 'vitest';
-import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
-import { distancia, escondido, final, ladoTocado, ordenar, paso, pisable, repartoDeCarros, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { alSeco, crearBatalla, datosDe, resultadoDe } from '../servidor-batalla/batalla';
+import { create } from '@bufbuild/protobuf';
+import { BattleServerAssignmentSchema, BattleTicketSchema, RazonVictoria } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { distancia, escondido, final, hombresDe, ladoTocado, ordenar, paso, pisable, repartoDeCarros, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import { sueloDe } from '../servidor-batalla/solidos';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 import { colocarBandidos, ESCENA_BANDIDOS_1 as E, escenaDeBandidos, escenaDelCampamento } from '../src/batalla/campo/bandidos';
@@ -13,7 +16,7 @@ import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { consejoDe, type Consejos } from '../src/batalla/consejos';
 import { avisosDe, textoDelFin } from '../src/batalla/estado';
 import { SUELO } from '../src/batalla/campo/pueblo';
-import { ticketDe } from './batalla/tickets';
+import { heroe, MESAS, ticketDe } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
 
 const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
@@ -129,7 +132,7 @@ describe('el nivel 2', () => {
   test('la misma id da siempre la misma escena; con muchas, salen las tres', () => {
     expect(escenaDelCampamento('bandidos-7', 2)).toBe(escenaDelCampamento('bandidos-7', 2));
     expect(new Set(Array.from({ length: 30 }, (_, i) => escenaDelCampamento(`bandidos-${i}`, 2)!.nombre)).size).toBe(3);
-    expect(escenaDelCampamento('bandidos-7', 4)).toBeNull();
+    expect(escenaDelCampamento('bandidos-7', 5)).toBeNull();
   });
 
   test('la bandera: 30 s solos dentro ganan', () => {
@@ -334,11 +337,96 @@ describe('el nivel 3', () => {
   });
 });
 
-test('el nivel 4 y el saqueo de caravana de nivel 1 siguen con su plantilla', () => {
+describe('el nivel 4', () => {
+  const { escena, nueva, enLa, solo } = enNivel(4);
+  const conSuelo = (t: ReturnType<typeof ticketDe>) => { const c = campoDelTicket(t); return Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c), { spawns: c.spawns! }); };
+
+  test.each(['caudillo', 'campamento'])('«%s»: sus grupos, y se pisa lo que hay que pisar; el corral, no', (k) => {
+    const t = ticketDe(`bandidos-4-${k}`), e = escena(k), c = campoDelTicket(t), b = Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c)), en = colocarBandidos(c.spawns!, e).en;
+    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, g.hombres]));
+    for (const q of [...e.grupos.flatMap((g) => [g.en, ...(g.ruta ?? [])]), ...(e.suministros ?? [])]) expect(pisable(b, en(q)), `${q}`).toBe(true);
+    for (const s of colocarBandidos(c.spawns!, e).corral) expect([0.25, 0.5, 0.75].some((f) => !pisable(b, { x: s.a.x + (s.b.x - s.a.x) * f, y: s.a.y + (s.b.y - s.a.y) * f }))).toBe(true);
+    expect(colocarBandidos(c.spawns!, e).corral.length).toBe(e.corral ? 13 : 0);
+  }, 30_000);
+
+  test('si la escuadra del caudillo huye, ganas; al motor, como objetivos capturados', () => {
+    const b = nueva('caudillo'), g = grupo(b, 3);
+    expect([g.heroe, g.nombre, final(b)]).toEqual(['caudillo', 'El caudillo', null]);
+    g.estado = 'desbandada';
+    expect(final(b)).toEqual({ ganador: 'atacante', razon: 'caudillo' });
+    expect(resultadoDe(ticketDe('bandidos-4-caudillo'), create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' }), [], 'atacante', 'caudillo', [], 0, 1, 'v', []).razon).toBe(RazonVictoria.OBJETIVOS_CAPTURADOS);
+    expect(textoDelFin({ ganador: 'atacante', razon: 'caudillo', carros: [], escuadras: [] } as never, 'atacante', 0).detalle).toBe('El caudillo ha huido. Caídos: 0.');
+  });
+
+  test('`sale`: a sus segundos sale andando hacia ti; a menos de 40 m, corriendo', () => {
+    const b = nueva('caudillo'), g = grupo(b, 1), a = solo(b, 'caudillo', escena('caudillo').placa, [1]);
+    b.bloques = b.bloques.filter((x) => x === a || x === g);
+    segundos(b, 14);
+    expect(g.vigia!.alerta).toBe(false);
+    segundos(b, 5);
+    expect([g.vigia!.alerta, g.orden]).toEqual([true, { atacar: a.id, correr: false }]);
+    Object.assign(a, { x: g.x + 30, y: g.y });
+    delete b.pelea;
+    segundos(b, 2);
+    expect(g.orden).toEqual({ atacar: a.id, correr: true });
+  });
+
+  test('`sigue`: va 40 m detrás del suyo mientras no tenga a nadie a 30 m; luego, a por el más cercano', () => {
+    const b = nueva('caudillo'), [g1, g3] = [grupo(b, 1), grupo(b, 3)], a = solo(b, 'caudillo', escena('caudillo').placa, [1, 3]), h = b.huida.defensor;
+    segundos(b, 19);
+    const m = (g3.orden as { mover: { x: number; y: number } }).mover;
+    expect(Math.hypot(m.x - g1.x - h.x * 40, m.y - g1.y - h.y * 40)).toBeLessThan(5);
+    Object.assign(a, { x: g1.x - h.x * 20, y: g1.y - h.y * 20 });
+    delete b.pelea;
+    segundos(b, 2);
+    expect('atacar' in g3.orden).toBe(true);
+  });
+
+  test('`ruta` con `sale`: corre por ella; alertado antes de tiempo, la pierde', () => {
+    const b = nueva('caudillo'), [g4, g5] = [grupo(b, 4), grupo(b, 5)];
+    solo(b, 'caudillo', escena('caudillo').placa, [4, 5]);
+    g5.soldados--;
+    segundos(b, 2.5);
+    expect([g5.vigia!.alerta, g5.vigia!.ruta, g4.vigia!.alerta]).toEqual([true, undefined, false]);
+    segundos(b, 10);
+    expect(g4.orden).toEqual({ mover: enLa('caudillo', [-168, -40]), correr: true });
+  });
+
+  test('alertado el caudillo, los que guardan dejan de guardar y salen; él no', () => {
+    const b = nueva('campamento'), [g1, g3] = [grupo(b, 1), grupo(b, 3)];
+    solo(b, 'campamento', escena('campamento').placa, [1, 2, 3]);
+    segundos(b, 2.5);
+    expect([g1.vigia!.alerta, g1.vigia!.guarda]).toEqual([false, 24]);
+    g3.vigia!.alerta = true;
+    segundos(b, 2);
+    expect([g1.vigia!.alerta, g1.vigia!.guarda, g3.vigia!.guarda]).toEqual([true, undefined, 24]);
+  });
+
+  test('los jinetes salen del corral por su abertura', () => {
+    const b = conSuelo(ticketDe('bandidos-4-campamento')), g = grupo(b, 4), e = escena('campamento'), [cx, cy, r] = e.corral!, centro = colocarBandidos(b.spawns, e).en([cx!, cy!]);
+    solo(b, 'campamento', e.placa, [4]);
+    b.alarma = 0;
+    segundos(b, 40);
+    expect(Math.hypot(g.x - centro.x, g.y - centro.y)).toBeGreaterThan(r! + 5);
+    expect(hombresDe(g).every((p) => pisable(b, p))).toBe(true);
+  }, 30_000);
+
+  test('con tres héroes, ninguna escuadra empieza en la roca', () => {
+    const tres = ['yo', 'h2', 'h3'].map((id) => heroe(id, id, 'lanza_escudo_redondo', [['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['arqueros', 20]]));
+    const t = create(BattleTicketSchema, { battleId: 'mesa', ticketRevision: 1, atacante: { participantes: tres }, defensor: {}, contextoEstrategico: { tipo: MESAS['bandidos-4-caudillo']!.contexto }, reglas: { duracionMaximaSegundos: 1800 } });
+    const b = conSuelo(t);
+    alSeco(b, b.spawns);
+    const tuyas = b.bloques.filter((x) => x.lado === 'atacante');
+    expect(tuyas.length).toBe(9);
+    expect(tuyas.flatMap(hombresDe).filter((p) => !pisable(b, p)).length).toBe(0);
+  }, 30_000);
+});
+
+test('el nivel 5 y el saqueo de caravana de nivel 1 siguen con su plantilla', () => {
   const saqueo = ticketDe('saqueo-caravana'), c = saqueo.contextoEstrategico!.tipo;
   if (c.case === 'saqueoCaravana') c.value.nivel = 1;
   const de = (b: Batalla) => b.bloques.filter((x) => x.id.startsWith('bandidos-')).map((x) => [x.tropa.id, x.soldados, !!x.vigia]);
-  expect(de(crearBatalla(ticketDe('campamento'), datos, SPAWNS, 600))).toEqual([['lanceros_mimbre', 25, false], ['lanceros_mimbre', 25, false], ['honderos', 18, false]]);
+  expect(de(crearBatalla(ticketDe('campamento'), datos, SPAWNS, 600))).toEqual([['espadachines_bronce', 18, false], ['espadachines_bronce', 18, false], ['lanceros_mimbre', 25, false], ['honderos', 10, false]]);
   expect(de(crearBatalla(saqueo, datos, SPAWNS, 600))).toEqual([['milicia_lanceros', 10, false]]);
 });
 

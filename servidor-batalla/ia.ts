@@ -94,8 +94,9 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
   }
 }
 
-/** Los de ruta corren por ella hasta tener un enemigo a menos de tantos m. */
-const RUTA_HASTA = 28;
+/** Los de ruta corren por ella hasta tener un enemigo a menos de tantos m; los que salen solos van andando hasta tenerlo a menos de `ANDA_HASTA`;
+ * los que siguen a otro, `DETRAS` m detrás de él mientras no tenga a nadie a menos de `SIGUE_HASTA`. */
+const RUTA_HASTA = 28, ANDA_HASTA = 40, DETRAS = 40, SIGUE_HASTA = 30;
 /** De frente: hasta 70° a cada lado de su rumbo. */
 const VISTA_DE_FRENTE = (70 * Math.PI) / 180;
 const angulo = (d: number) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
@@ -105,7 +106,9 @@ const angulo = (d: number) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
  * tomada 3 s salen todos y nadie guarda. La alarma de la batalla es el primero que se alerta (o la bandera); los que oyen, se alertan sus `oye` s
  * después. Los escondidos saltan también al pisar el atacante la trampa o al no quedar ningún grupo a la vista (los que oyen, solo si aún no
  * hubo alarma), y ya no se esconden más. Alertados, los de ruta corren por ella hasta tener a alguien a 28 m; luego van a por el más cercano;
- * los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. */
+ * los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. Los de `sale` se alertan a sus s de empezar y van
+ * andando hasta tener a alguien a 40 m (alertados antes, corren y sin ruta); los que siguen a otro grupo van 40 m detrás de él mientras no tenga a
+ * nadie a 30 m. Alertado el caudillo, los demás dejan de guardar y salen. */
 function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
   const v = b.vigia!;
   const ve = (e: Bloque) => distancia(b, e) <= (angulo(Math.atan2(e.y - b.y, e.x - b.x) - b.rumbo) <= VISTA_DE_FRENTE ? v.frente : v.espalda);
@@ -114,11 +117,18 @@ function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
     delete v.guarda;
     batalla.alarma ??= batalla.t;
   }
+  const caudillo = batalla.bloques.find((x) => x.id === batalla.caudillo);
+  if (caudillo?.vigia?.alerta && caudillo !== b && v.guarda !== undefined) {
+    delete v.guarda;
+    v.alerta = true;
+  }
   if (!v.alerta) {
+    const sale = v.sale !== undefined && batalla.t >= v.sale;
     const oye = v.oye !== undefined && batalla.alarma !== undefined && batalla.t >= batalla.alarma + v.oye;
     const solos = (v.oye === undefined || batalla.alarma === undefined) && !batalla.bloques.some((x) => x.lado === b.lado && activo(x) && x.vigia && !x.vigia.oculto);
     const salta = v.oculto && (enemigos.some((e) => v.trampa && hombresDe(e).some((h) => enPoligono(v.trampa!, h))) || solos);
-    v.alerta = bandera || oye || !!salta || b.soldados < b.iniciales || enemigos.some(ve);
+    v.alerta = bandera || oye || sale || !!salta || b.soldados < b.iniciales || enemigos.some(ve);
+    if (v.alerta && v.sale !== undefined && !sale) delete v.sale, delete v.ruta;
     if (v.alerta) {
       delete v.oculto;
       batalla.alarma ??= batalla.t;
@@ -142,8 +152,10 @@ function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
     if (v.ruta[0]) return poner(b, { mover: copia(v.ruta[0]), correr: true });
     delete v.ruta;
   }
+  const lider = v.sigue ? batalla.bloques.find((x) => x.id === v.sigue) : undefined, atras = batalla.huida[b.lado];
+  if (lider && activo(lider) && !enemigos.some((e) => distancia(lider, e) < SIGUE_HASTA)) return poner(b, { mover: { x: lider.x + atras.x * DETRAS, y: lider.y + atras.y * DETRAS } });
   const e = mejorPor(v.guarda === undefined ? enemigos : enemigos.filter((x) => mide(v.puesto, x) <= v.guarda!), (x) => distancia(b, x));
-  if (e) return poner(b, { atacar: e.id, correr: true });
+  if (e) return poner(b, { atacar: e.id, correr: v.sale === undefined || distancia(b, e) < ANDA_HASTA });
   if (v.guarda === undefined) return;
   poner(b, mide(b, v.puesto) > IA.tolerancia || angulo(b.rumbo - v.rumbo) > 0.3 ? { mover: copia(v.puesto), rumbo: v.rumbo } : { quieto: true });
 }

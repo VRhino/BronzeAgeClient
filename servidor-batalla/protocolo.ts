@@ -243,7 +243,7 @@ export interface CampoDeBatalla extends Paso {
   radioCarro: number;
 }
 
-export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados' | 'bandera_base' | 'carros_tomados' | 'carros_escapados';
+export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados' | 'bandera_base' | 'carros_tomados' | 'carros_escapados' | 'caudillo';
 export interface Fin {
   /** null: empate (en una caravana, con todos asegurados o con el tiempo). */
   ganador: Lado | null;

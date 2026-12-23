@@ -1,4 +1,4 @@
-// Lo de un campamento de bandidos con escena en la vista de la batalla (`campo/bandidos.ts`): las tiendas de la vista de la aldea (`ciudad3d`),
+// Lo de un campamento de bandidos con escena en la vista de la batalla (`campo/bandidos.ts`): las tiendas y las casas de la vista de la aldea (`ciudad3d`),
 // la carreta de las caravanas del mundo y, por código y sencillos, la hoguera, el carro volcado, la barricada, el botín y los pájaros. Las rocas y
 // los caminos ya van en el suelo del campo.
 import * as THREE from 'three';
@@ -16,10 +16,10 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos): THREE.Group {
   for (const [que, x0, y0, largo, fondo, g] of b.escena.piezas) {
     const q = b.en([x0, y0]), giro = g + b.giro, cos = Math.cos(giro), sin = Math.sin(giro), y = h(q.x, q.y);
     const en = (u: number, v: number) => ({ x: q.x + u * cos - v * sin, z: q.y + u * sin + v * cos });
-    if (que === 'tienda') {
-      // la del campamento de la vista de la aldea, en ul
+    if (que === 'tienda' || que === 'granja') {
+      // la tienda del campamento de la vista de la aldea, o su casa, en ul
       const t = new Piezas(), ancho = largo / k + 0.4, alto = fondo / k + 0.4;
-      montarEdificio(t, { id: `tienda-${x0}`, tipo: 'tienda', x: -ancho / 2, y: -alto / 2, ancho, alto, estado: 'activo', avance: null, mejora: false, danado: false, nivel: 1, estilo: 1, semilla: Math.abs(x0 * 31 + y0) });
+      montarEdificio(t, { id: `${que}-${x0}`, tipo: que === 'tienda' ? 'tienda' : 'vivienda', x: -ancho / 2, y: -alto / 2, ancho, alto, estado: 'activo', avance: null, mejora: false, danado: false, nivel: 1, estilo: 1, semilla: Math.abs(x0 * 31 + y0) });
       const o = new MallasDePiezas(t.lista, material).grupo;
       o.scale.setScalar(k);
       o.rotation.y = -giro;

@@ -29,7 +29,7 @@ function aProtobuf(t: TicketDelLugar) {
   const rejilla = (g: TicketDelLugar['recorte']['bosque']) => ({ origen: punto(g.origen), paso: Math.round(g.paso * 1000), columnas: g.columnas, filas: g.filas, valores: Uint8Array.from(g.valores) });
   return create(BattleTicketSchema, {
     battleId: 'b-1',
-    contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { campamentoId: 'c-1', punto: punto(t.punto), nivel: 4 } } },
+    contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { campamentoId: 'c-1', punto: punto(t.punto), nivel: 5 } } },
     mapa: {
       case: 'mapaReferencia',
       value: {

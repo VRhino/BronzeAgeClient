@@ -133,6 +133,7 @@ export function textoDelFin(f: Fin, lado: Lado, caidos: number, rescate = false)
     bandera_base: f.ganador === lado ? 'Has tomado la bandera base del enemigo.' : 'El enemigo ha tomado tu bandera base.',
     carros_tomados: rescate ? 'El carro está a salvo.' : 'Has tomado sus carros.',
     carros_escapados: 'Se han escapado dos carros.',
+    caudillo: 'El caudillo ha huido.',
   }[f.razon];
   const tuyos = f.carros.filter((c) => c.lado === lado).length;
   const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';
