@@ -14,7 +14,7 @@ const { clasesDeHeroe, catalogoDeObjetos, equipoInicial, htmlSelectorDeClase, no
 const { experienciaParaSubir, progresoDeNivel, textoDeNivelSubido } = await import('../src/ui/progresionHeroe');
 const { htmlSubir } = await import('../src/ui/panelCentro');
 const { htmlTalleres } = await import('../src/ui/panelAlmacen');
-const { puntosDeEscolta, puntosDeEscoltaDelCarro } = await import('../src/ui/panelMercado');
+const { puntosDeEscoltaDelCarro } = await import('../src/ui/flotaLogica');
 const { procesar, historialDeAvisos } = await import('../src/ui/avisos');
 const { bienesDeConsumo } = await import('../src/ui/consumoPausado');
 
@@ -95,7 +95,6 @@ describe('el aceite de sésamo y el nivel 5', () => {
 describe('lo pequeño', () => {
   test('el carro de acarreo de una madre sin Mercado admite 100 de escolta', () => {
     const sinMercado = { id: 'as-1', edificios: [] } as unknown as Asentamiento;
-    expect(puntosDeEscolta(sinMercado)).toBeUndefined();
     expect(puntosDeEscoltaDelCarro(sinMercado)).toBe(100);
     expect(puntosDeEscoltaDelCarro({ id: 'as-1', edificios: [edificio('m', 'mercado', 2)] } as unknown as Asentamiento)).toBe(200);
   });

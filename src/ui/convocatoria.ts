@@ -18,7 +18,7 @@ import { cablearCargaDeSalida, htmlCargaDeSalida, leerCarga } from './cargaDeSal
 import { tropaConColor } from './tropaConColor';
 import { ICONO_CARRETA as CARRETA } from './juegoVisual';
 import { proyeccionAlInstante, tropasReclutables } from '../apiCliente';
-import { capacidadDeCaravana, mismoSitio, nombreDeCaravana } from './panelMercado';
+import { capacidadDeCaravana, mismoSitio, nombreDeCaravana } from './flotaLogica';
 import { mostrar as mostrarAviso } from './avisos';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { cifraVelocidad, htmlLineaVelocidad, iconoRitmo, piezaDeCaravana, piezaDeFundacion, piezaDeTropa, velocidadDePiezas, type PiezaDeColumna, type VelocidadEstimada } from './velocidadColumna';

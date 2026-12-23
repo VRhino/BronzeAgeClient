@@ -6,13 +6,16 @@ import type { ProyeccionJugador } from '../apiCliente';
 import { dibujo } from '../dibujos/dibujos';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { AcuerdoTrueque, Caravana, LineaTrueque } from '../tiposDominio';
-import { columnaALaPuerta, miColumna } from './ejercitos';
+import { columnaALaPuerta, miColumna, nombreDeTropa } from './ejercitos';
 import { htmlEleccion } from './eleccion';
 import { escoltaDe } from './fichaMundo';
 import { miles } from './juegoVisual';
+import { insigniaConNivel } from './mercenarios';
 import type { Ejecutar } from './panelCarro';
-import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
+import { nombreDeCaravana } from './flotaLogica';
+import { nombreDeHeroe } from './nombres';
 import { acto, adobes, cinta, escapar, lacre, letrero, nota, recursos } from './piezas';
+import { tropaConColor } from './tropaConColor';
 
 type Escapar = (valor: string) => string;
 type Punto = { x: number; y: number };
@@ -61,6 +64,29 @@ function truequesPendientes(p: ProyeccionJugador): { acuerdo: AcuerdoTrueque; fa
 function contenido(c: Caravana, e: Escapar): string {
   const lista = Object.entries(c.contenido ?? {}).filter(([, n]) => n >= 1);
   return lista.length === 0 ? 'vacía' : lista.map(([r, n]) => `${icono(r)} ${e(nombre(r))} ${Math.floor(n)}`).join(' · ');
+}
+
+/** Una escuadra de la escolta en hueco: su tropa, sus hombres y de quién es. */
+function huecoDeTropa(p: ProyeccionJugador, info: { tropaId: string; cantidad: number; heroeId: string }, e: Escapar): string {
+  const tropa = nombreDeTropa(info.tropaId), heroe = nombreDeHeroe(p, info.heroeId);
+  return `<div class="salida-hueco lleno ajena" title="${e(`${tropa} · ${info.cantidad} hombres · de ${heroe}`)}">
+    <span class="salida-hueco-icono">${tropaConColor(info.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(info.tropaId, { nombre: tropa })}</span>
+    <small>${info.cantidad} hombres · de <strong class="guarnicion-dueno">${e(heroe)}</strong></small></div>`;
+}
+
+/** Un mercenario que va dentro de la caravana: su nombre y sus escuadras. */
+function huecoDeMercenario(p: ProyeccionJugador, m: NonNullable<Caravana['escoltaMercenarios']>[number], e: Escapar): string {
+  const quien = nombreDeHeroe(p, m.heroeId), tropas = m.escuadras.filter((x) => x.tropaId).map((x) => `${nombreDeTropa(x.tropaId)} ${x.cantidad}`).join(', ');
+  return `<div class="salida-hueco lleno ajena" title="${e(`${quien}${tropas ? ` · ${tropas}` : ''}`)}">
+    ${insigniaConNivel(p, m.heroeId)}<span class="salida-hueco-nombre">${e(quien)}</span>
+    <small>${e(tropas || 'Sin tropa')}</small></div>`;
+}
+
+/** La escolta de una caravana, solo para mirar: sus escuadras y sus mercenarios. Vacío sin escolta. */
+function htmlEscoltaPuesta(c: Caravana, p: ProyeccionJugador, e: Escapar): string {
+  const huecos = (c.escolta ?? []).filter((x) => x.tropaId).map((x) => huecoDeTropa(p, x, e)), mercenarios = (c.escoltaMercenarios ?? []).map((m) => huecoDeMercenario(p, m, e));
+  return (huecos.length ? `<strong class="heroe-sub">Escolta</strong><div class="salida-huecos">${huecos.join('')}</div>` : '')
+    + (mercenarios.length ? `<strong class="heroe-sub">Mercenarios</strong><div class="salida-huecos">${mercenarios.join('')}</div>` : '');
 }
 
 /** Una caravana enganchada en la ventana Almacén: se carga de esa plaza (a su puerta o dentro), solo de lo que tiene. */

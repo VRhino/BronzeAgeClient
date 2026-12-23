@@ -30,7 +30,7 @@ import { colorDeFertilidad } from '../mundo/capasDelMapa';
 import { radioDelMapa } from '../mundo/tamanos';
 import { NOMBRE_DE_CULTIVO } from './capasMapa';
 import type { ContextoFicha, ContextoPlaza, FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
-import { puntosDeEscoltaDelCarro } from './panelMercado';
+import { puntosDeEscoltaDelCarro } from './flotaLogica';
 import type { Ejecutar } from './panelCarro';
 import { nombreDeHeroe } from './nombres';
 import { confirmar } from './dialogo';

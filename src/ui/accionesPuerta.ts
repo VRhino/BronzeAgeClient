@@ -2,6 +2,7 @@
 // que abren una ventana (Almacén, Mercado, Taberna, Guarnición…), `data-puerta-ventana`, que este módulo abre y cierra con el panel de siempre dentro.
 import { dibujo } from '../dibujos/dibujos';
 import { acto, banda, cabecera, escapar, letrero } from './piezas';
+import { quitarMapa } from './mapaDeRutas';
 import { pintar, vaciar } from './repintado';
 
 /** Un botón de la carta. `icono`: su dibujo (`dibujos.ts`). `ventana`: abre la ventana con ese id; si no, es una acción directa (`atributos`, y sin ellos `data-puerta="id"`). `motivo`:
@@ -17,8 +18,9 @@ export interface AccionPuerta {
   atributos?: string;
 }
 
-/** Lo que pinta una ventana de la puerta: título, icono (un dibujo), ancho y el panel de dentro con su cableado. */
-export interface VentanaPuerta {
+/** Lo que pinta una ventana de la puerta: título, icono (un dibujo), ancho y el panel de dentro con su cableado; o una `losa` de la plaza, que se pinta sola. */
+export type VentanaPuerta = PanelPuerta | { losa: (cuerpo: HTMLElement) => void };
+interface PanelPuerta {
   titulo: string;
   icono: string;
   ancho?: 'estrecha' | 'normal' | 'ancha' | 'centrada' | 'heroe';
@@ -85,9 +87,18 @@ export function pintarVentanaPuerta(ventana: HTMLElement | null, alCerrar: () =>
     ventana.hidden = losa.hidden = true;
     vaciar(cuerpo);
     vaciar(losa);
+    quitarMapa();
     return;
   }
   const x = hacer();
+  if ('losa' in x) {
+    ventana.hidden = true;
+    losa.hidden = false;
+    vaciar(cuerpo);
+    x.losa(losa);
+    return;
+  }
+  quitarMapa();
   ventana.hidden = x.barro === true;
   losa.hidden = !x.barro;
   if (x.barro) {

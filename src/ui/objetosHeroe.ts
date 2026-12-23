@@ -97,17 +97,19 @@ function pesosDeLaClase(h: HeroeProyectado): string[] {
   return clasesDeHeroe()?.find((c) => c.id === clase)?.armaduras ?? [];
 }
 
+/** Las armaduras puestas que no admite el arma de esa clase. */
+export function armadurasQueSobran(equipo: Partial<Record<SlotEquipo, { itemDefinitionId: string } | null>>, clase: string | undefined): SlotEquipo[] {
+  const admite = clasesDeHeroe()?.find((c) => c.id === clase)?.armaduras ?? [];
+  return (['casco', 'torso', 'guantes', 'pantalones', 'botas'] as const).filter((x) => {
+    const p = equipo[x];
+    const peso = p ? fichaDeObjeto(p.itemDefinitionId)?.tipoArmadura : undefined;
+    return p && peso && !admite.includes(peso);
+  });
+}
+
 /** Cuántas piezas volverían a la mochila al equipar esta: la que había en el hueco y, con un arma de otra clase, las armaduras que esa clase no admite. */
 export function vuelvenAlEquipar(h: HeroeProyectado, f: FichaObjeto): number {
-  if (f.tipo === 'arma') {
-    const admite = clasesDeHeroe()?.find((c) => c.id === f.clase)?.armaduras ?? [];
-    const fuera = (['casco', 'torso', 'guantes', 'pantalones', 'botas'] as const).filter((x) => {
-      const p = h.equipamiento[x];
-      const peso = p ? fichaDeObjeto(p.itemDefinitionId)?.tipoArmadura : undefined;
-      return p && peso && !admite.includes(peso);
-    });
-    return 1 + fuera.length;
-  }
+  if (f.tipo === 'arma') return 1 + armadurasQueSobran(h.equipamiento, f.clase).length;
   return f.hueco && h.equipamiento[f.hueco as SlotEquipo] ? 1 : 0;
 }
 

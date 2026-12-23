@@ -2,7 +2,15 @@
 import { aperturaPara, armeriaDeCampamento, grupoEnPlaza, puedeAbrirLaForja } from './armeria';
 import { cablearAbrirForja, cablearForja, htmlAbrirForja, htmlForja } from './armeriaForja';
 import { cablearTienda, htmlTienda } from './armeriaTienda';
+import { estaDentro, mandaLaFlota } from './flotaLogica';
 import type { ContextoPlaza, VentanaPlaza } from './ganchos';
+import { ponerMapa, quitarMapa } from './mapaDeRutas';
+import { cablearCaravanas, htmlCaravanas } from './mercadoFlota';
+import { cablearMostrador, htmlMostrador } from './mercadoMostrador';
+import { cablearPuestos, htmlPuestos } from './mercadoPuestos';
+import { cablearRegion, hayRegion, htmlRegion } from './mercadoRegion';
+import { cablearRutas, htmlRutas } from './mercadoRutas';
+import { cablearTrueques, htmlTrueques, truequePorContestar } from './mercadoTrueques';
 import { cablearCarro, cablearGuardado, cablearReserva, cablearTalleres, htmlCarro, htmlGuardado, htmlReserva, htmlTalleres } from './panelAlmacen';
 import { cablearSubir, htmlSubir } from './panelCentro';
 import { dibujoA } from '../dibujos/dibujos';
@@ -22,12 +30,16 @@ import { cablearReclutar, cablearTropaDeCampamento, htmlReclutar, htmlTropaDeCam
 import { pintar } from './repintado';
 import { alTocar, cuerpoConFicha, fila, type Pintado } from './ventanaPlaza';
 
-export type VentanaDeBarro = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'ciudad' | 'almacen' | 'comida' | 'mantenimiento' | 'orden' | 'reclutamiento' | 'armeria';
+export type VentanaDeBarro = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'ciudad' | 'almacen' | 'comida' | 'mantenimiento' | 'orden' | 'reclutamiento' | 'mercado' | 'armeria';
 
 interface Parte { id: string; nombre: string; pintar: (c: ContextoPlaza) => Pintado; cablear?: (c: ContextoPlaza) => void; visible?: (c: ContextoPlaza) => boolean; avisa?: (c: ContextoPlaza) => boolean }
 interface Losa { titulo: string; dibujo: string; partes: Parte[] }
 
 const sigueNuestra = (c: ContextoPlaza): boolean => !c.asentamiento.tomada;
+const esAjena = ({ proyeccion: p, asentamiento: a }: ContextoPlaza): boolean => a.faccionId !== p.faccionId;
+const dentro = (c: ContextoPlaza): boolean => estaDentro(c.proyeccion, c.asentamiento);
+/** Lo que del Mercado se maneja estando dentro o, desde la puerta, con un cargo sobre sus rutas (motor 906fb24). */
+const dentroOManda = (c: ContextoPlaza): boolean => !esAjena(c) && (dentro(c) || (c.resideAqui && mandaLaFlota(c.proyeccion, c.asentamiento)));
 
 const LOSAS: Record<VentanaDeBarro, Losa> = {
   construccion: { titulo: 'Construir', dibujo: 'construir', partes: [{ id: 'construir', nombre: 'Construir', pintar: htmlConstruir, cablear: cablearConstruir }] },
@@ -52,6 +64,14 @@ const LOSAS: Record<VentanaDeBarro, Losa> = {
     { id: 'porque', nombre: 'Por qué', pintar: htmlPorque }, { id: 'fiestas', nombre: 'Fiestas', pintar: htmlFiestas, cablear: cablearFiestas }, { id: 'pasando', nombre: 'Qué está pasando', pintar: htmlPasando, cablear: cablearPasando },
   ] },
   reclutamiento: { titulo: 'Reclutar', dibujo: 'reclutar', partes: [{ id: 'reclutar', nombre: 'Reclutar', pintar: htmlReclutar, cablear: cablearReclutar }] },
+  mercado: { titulo: 'Mercado', dibujo: 'mercado', partes: [
+    { id: 'ordenes', nombre: 'Órdenes', pintar: htmlPuestos, cablear: cablearPuestos, visible: (c) => c.resideAqui && (dentro(c) || [c.asentamiento.cargos?.gobernadorId, c.asentamiento.cargos?.tesoreroId].includes(c.proyeccion.heroeId)) },
+    { id: 'mostrador', nombre: 'Órdenes', pintar: htmlMostrador, cablear: cablearMostrador, visible: (c) => !c.resideAqui },
+    { id: 'trueques', nombre: 'Trueques', pintar: htmlTrueques, cablear: cablearTrueques, visible: dentroOManda, avisa: truequePorContestar },
+    { id: 'caravanas', nombre: 'Caravanas', pintar: htmlCaravanas, cablear: cablearCaravanas, visible: (c) => !esAjena(c) && (dentro(c) || c.resideAqui) },
+    { id: 'rutas', nombre: 'Rutas', pintar: htmlRutas, cablear: cablearRutas, visible: (c) => c.resideAqui },
+    { id: 'region', nombre: 'Región', pintar: htmlRegion, cablear: cablearRegion, visible: (c) => dentroOManda(c) && hayRegion(c) },
+  ] },
   armeria: { titulo: 'Armería', dibujo: 'armeria', partes: [
     { id: 'tienda', nombre: 'Tienda', pintar: htmlTienda, cablear: cablearTienda }, { id: 'forja', nombre: 'Forja', pintar: htmlForja, cablear: cablearForja, visible: ({ proyeccion: p, asentamiento: a }) => aperturaPara(a, grupoEnPlaza(p, a)).abierta },
     { id: 'abrir', nombre: 'Abrir a otros', pintar: htmlAbrirForja, cablear: cablearAbrirForja, visible: (c) => puedeAbrirLaForja(c.proyeccion, c.asentamiento, c.resideAqui) },
@@ -68,12 +88,13 @@ export function pintarLosa(c: ContextoPlaza, v: VentanaDeBarro, sub: string | un
   const { titulo, dibujo, partes } = LOSAS[v], visibles = partes.filter((x) => x.visible?.(c) ?? true);
   const parte = visibles.find((x) => x.id === sub) ?? visibles[0]!, x = parte.pintar(c);
   const lengua = x.lengua ?? (visibles.length > 1 ? lenguetas(visibles.map((y) => y.nombre), visibles.indexOf(parte), 'data-parte', visibles.map((y) => y.avisa?.(c) ?? false)) : '');
-  pintar(c.cuerpo, enLosa(v === 'ciudad' ? c.asentamiento.nombre ?? titulo : titulo, dibujo, { ...x, encima: `${lengua}${sigueNuestra(c) ? '' : fila(dibujoA('levanta', 38), 'Tomada por los rebeldes', 'Aquí no se manda nada hasta recuperarla.', '', 'vp-aviso')}${x.encima ?? ''}` }), () => {
+  pintar(c.cuerpo, enLosa(v === 'ciudad' || (v === 'mercado' && esAjena(c)) ? c.asentamiento.nombre ?? titulo : titulo, dibujo, { ...x, encima: `${lengua}${sigueNuestra(c) ? '' : fila(dibujoA('levanta', 38), 'Tomada por los rebeldes', 'Aquí no se manda nada hasta recuperarla.', '', 'vp-aviso')}${x.encima ?? ''}` }), () => {
     alTocar(c.cuerpo, 'data-losa-cerrar', () => c.ir(null));
     alTocar(c.cuerpo, 'data-parte', (i) => c.ir(v, visibles[Number(i)]!.id));
     alTocar(c.cuerpo, 'data-ir', (donde) => { const [ventana, sub] = donde.split(':'); c.ir(ventana as VentanaPlaza, sub); });
     parte.cablear?.(c);
   }, `${v}:${parte.id}`);
+  if (x.mapa) ponerMapa(c.cuerpo, c.proyeccion, x.mapa); else quitarMapa();
 }
 
 /** Las ventanas de barro del campamento de mercenarios: su tropa y su Armería, que solo es tienda. */

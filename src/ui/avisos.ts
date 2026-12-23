@@ -22,7 +22,7 @@ import { plazo } from './panelDiplomacia';
 import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { textoDeHechoAeda } from './aedas';
-import { nombreDeCaravana } from './panelMercado';
+import { nombreDeCaravana } from './flotaLogica';
 import { nombreDePueblo } from './pueblos';
 import type { ProyeccionJugador } from '../apiCliente';
 import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';

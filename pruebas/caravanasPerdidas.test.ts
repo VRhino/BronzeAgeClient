@@ -1,6 +1,7 @@
 // Las caravanas perdidas (0.261.16): el aviso dice nombre, causa, carros y carga con «Ver en el mapa»; la flota enseña una ficha gris 24 h con su ✕,
 // que la quita solo en este navegador.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { contextoDe, enUso, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
@@ -9,7 +10,7 @@ const almacenamiento = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ?? null, setItem: (k: string, v: string) => void almacenamiento.set(k, v), removeItem: (k: string) => void almacenamiento.delete(k) });
 
 const { catalogoDeCaravanas } = await import('../src/apiCliente');
-const { cablearCaravanas, htmlCaravanas } = await import('../src/ui/panelMercado');
+const { cablearCaravanas, htmlCaravanas } = await import('../src/ui/mercadoFlota');
 const { historialDeAvisos, procesar, textoDeCaravanaPerdida } = await import('../src/ui/avisos');
 const { htmlAvisos } = await import('../src/ui/panelAvisos');
 
@@ -18,16 +19,9 @@ beforeAll(async () => {
 });
 
 const e = (s: string): string => s;
-const AQUI = { x: 0, y: 0 };
 const HORA = 3_600_000;
 const perdida = { caravanaId: 'car-9', nombre: 'La Gaviota', tipo: 'comercial', causa: 'sin_camino', posicion: { x: 40, y: 12 }, contenido: { trigo: 30, madera: 20 }, carros: 3, perdidaEn: 0 };
-const a = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, casasCompradas: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }],
-  almacen: {}, cargos: { tesoreroId: 'h' }, caravanasPerdidas: [perdida] };
-const proyeccion = (instante: number, caravanas: object[] = []) => ({
-  heroeId: 'h', faccionId: 'f-1', instante, facciones: [], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [],
-  heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
-  asentamientos: [a], asentamientosAvistados: [], asentamientosConocidos: [], caravanas,
-}) as never;
+const flota = (instante: number) => enUso(htmlCaravanas, cablearCaravanas, contextoDe({ caravanasPerdidas: [perdida] } as never, { instante }));
 
 describe('aviso', () => {
   test('caravana entera: nombre, causa, carros y carga; urgente y con sitio para el mapa', () => {
@@ -48,23 +42,20 @@ describe('aviso', () => {
 });
 
 describe('ficha en la flota', () => {
-  test('sale en gris con causa, carros y carga aunque la flota esté vacía', () => {
-    const h = htmlCaravanas(proyeccion(HORA), a as never, e);
-    expect(h).toContain('flota-fila perdida');
-    expect(h).toContain('La Gaviota');
-    expect(h).toContain('Perdida: no encontró camino de vuelta');
-    expect(h).toContain('🛞 3');
-    expect(h).toContain('50 perdidos');
+  test('sale con causa, carros y carga aunque la flota esté vacía', () => {
+    const h = flota(HORA).ve();
+    expect(h).toContain('me-cara perdida');
+    for (const x of ['La Gaviota', 'No encontró camino de vuelta, hace 1 h', '3 carros']) expect(texto(h)).toContain(x);
+    expect(h).toMatch(/Trigo.*30.*Madera.*20/s);
   });
 
   test('a las 24 h ya no sale', () => {
-    expect(htmlCaravanas(proyeccion(24 * HORA), a as never, e)).not.toContain('flota-fila perdida');
+    expect(flota(24 * HORA).ve()).not.toContain('me-cara perdida');
   });
 
-  test('el ✕ la quita solo aquí', () => {
-    const p = proyeccion(HORA);
-    const boton = { dataset: { perdidaQuitar: 'car-9|0' }, addEventListener: (_: string, f: () => void) => f() };
-    cablearCaravanas({ querySelectorAll: (s: string) => (s === '[data-perdida-quitar]' ? [boton] : []), querySelector: () => null } as unknown as HTMLElement, p, a as never, async () => null);
-    expect(htmlCaravanas(p, a as never, e)).not.toContain('flota-fila perdida');
+  test('el ✕ la quita solo aquí', async () => {
+    const f = flota(HORA);
+    await f.toca('data-perdida-quitar', 'car-9|0');
+    expect(f.ve()).not.toContain('me-cara perdida');
   });
 });

@@ -501,6 +501,8 @@ export interface Caravana {
   destinoAsentamientoId?: string;
   posicionActual: Point;
   ruta?: Point[];
+  /** Cuándo acaba el camino que lleva (instante de mundo); sin él, está parada. */
+  llegaEn?: number;
   /** Estado de la caravana (motor, Doc 3.13). `'aparcada'` (2026-09-09, Doc 3.13.7) = una caravana adjunta
    * que su ejército dejó en una plaza de la Facción al `guarnecer`: sigue siendo de su origen, no la usa la
    * anfitriona. Sin interfaz que lo lea todavía — el mapa solo pinta la posición. */
@@ -853,6 +855,9 @@ export interface OrdenMercado {
   estado: 'activa' | 'cumplida' | 'expirada' | 'cancelada';
   /** Lo que la orden tiene apartado del almacén (mercancía en una venta, oro en una compra), en unidades; solo lo ve su Facción. */
   apartado?: number;
+  /** El oro que se ha quedado la plaza de comisión en lo ya servido: a los de su Facción y a los demás; solo lo ve su Facción. */
+  comisionPropia?: number;
+  comisionAjena?: number;
 }
 
 /** Una línea de un trueque (motor, `LineaTrueque`): un recurso, lo pactado y lo ya entregado por caravana. */

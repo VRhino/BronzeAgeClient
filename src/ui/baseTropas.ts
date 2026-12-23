@@ -9,7 +9,7 @@ import { fuentesDePago, type FuenteDePago, type PagarCon } from './columnaQuePag
 import { confirmar } from './dialogo';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { minutosHerido } from './panelHeroe';
-import { nombreDeCaravana } from './panelMercado';
+import { nombreDeCaravana } from './flotaLogica';
 import { acto, cinta, cuantos, escapar, letrero, tier } from './piezas';
 import { dibujoDeFormacion, familiasDeFormacion, formacionesPermitidas, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } from './progresionEscuadra';
 import { nombreDePueblo } from './pueblos';

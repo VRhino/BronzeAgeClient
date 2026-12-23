@@ -220,7 +220,7 @@ completa de plazas con sus cargos (hoy no lo hace — `Features_Pendientes.md` �
 ## 12. Estructura propuesta del panel
 
 > **Desde 0.271.101** (2026-12-23) las ventanas de la plaza son las de `docs/Diseno_Interfaz.md` §5, «Vista de la plaza»: Construir, Gobierno, Defensa, Territorio, La ciudad, Almacén, La comida,
-> Mantenimiento y El Orden. Lo de abajo cuenta cómo se llegó hasta ellas.
+> Mantenimiento, El Orden y, desde 0.271.106, el Mercado. Lo de abajo cuenta cómo se llegó hasta ellas.
 
 La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, estilo city-builder.
 
@@ -292,8 +292,8 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > **Albergue de caravanas** (0.128.0, motor b5e27ace). Sale en «Construir», en Gobierno junto al Mercado, solo con un Mercado activo (lo
 > que pide su nivel 1, `requiereEdificio`; el rechazo del motor, `obra.falta_edificio`, tiene su texto). Su ficha dice lo que suma a la flota a
 > su nivel (3 caravanas y 5 carros en el 1, 6 y 10 en el 2, 12 y 22 en el 3) y que sin Mercado activo no suma nada; mejorarlo pide el
-> Mercado del mismo nivel. La flota del Mercado (Caravanas) cuenta su cupo y el de la «Ampliación de Flota» (`cupoDeFlota`) y lo dice en la
-> cabecera («Mercado nivel N · Albergue nivel K»). Un clic en él, en la vista 3D, abre el Mercado en Caravanas.
+> Mercado del mismo nivel. La flota del Mercado (Caravanas) cuenta su cupo y el de la «Ampliación de Flota» (`cupoDeFlota`) y lo dice en el
+> letrero de la cabecera. Un clic en él, en la vista 3D, abre el Mercado en Caravanas.
 >
 > **Centro urbano › subida de nivel, Resumen y Cargos** (0.86.0, 2026-11-02, `ui/panelCentro.ts`). **Subida**: tarjeta
 > con el escudo de ahora ➜ el del nivel siguiente (apagado, o dorado si se puede), un piloto por requisito (verde, rojo, gris = lo comprueba el
@@ -325,14 +325,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > ▲ ventas y ▼ compras y un clic abre sus órdenes (cantidad, recurso, precio y caducidad; solo para verlas, se toman desde el Mercado › Región);
 > las que no tienen dicen «sin órdenes» y no se abren.
 >
-> **Mercado** (0.88.0, 2026-11-02, `ui/panelMercado.ts`, `ui/panelTrueques.ts`). **Órdenes**: una boleta con ▲ Vender
-> (ámbar) / ▼ Comprar (azul), el almacén como inventario de casillas (lo que hay primero; lo vacío, apagado), cantidad y precio con lo que se cobra
-> o paga, y las órdenes en pie como fichas con su barra de cumplido. **Caravanas**: cabecera con el Mercado, los cupos de caravanas y carros en
-> casillas, el Liderazgo de escolta y «＋ Crear»; cada caravana, una tarjeta con su carreta, el color de su estado, cuatro cifras (carga, velocidad
-> con el color de ritmo, preparación, carros que tiran) y los carros con su animal en una casilla (punteada en rojo si no tiene); «Reservada», en
-> interruptor; la aparcada aquí, con su carga en fichas. **Trueques**: cada pacto con las dos plazas frente a frente (escudo, lo que da cada una en
-> fichas con lo entregado), el estado como sello y «Aceptar» / «Rechazar»; para proponer, la plaza en tarjetas y una balanza Das / Recibes.
-> Todos los rechazos salen flotando.
+> **Mercado**: desde 0.271.106 es una ventana de barro, en `docs/Diseno_Interfaz.md` §5.
 >
 > **Muralla, Puerta, Tesorería y Fundación** (0.89.0, 2026-11-02, `ui/panelMuralla.ts`, `ui/panelPuerta.ts`, `ui/panelAliados.ts`,
 > `ui/panelTesoreria.ts`, `ui/panelFundacionDePlaza.ts`). **Muralla**: el plano de los anillos celda a celda (en pie del

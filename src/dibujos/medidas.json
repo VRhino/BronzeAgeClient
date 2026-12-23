@@ -53,6 +53,12 @@
   "fertil": [46,46],
   "moneda": [34,34],
   "plano": [54,58],
+  "caballo": [113,97],
+  "camello": [126,111],
+  "contrato": [60,62],
+  "comision": [56,58],
+  "martillo": [58,54],
+  "viaje": [66,50],
   "cerco": [86,72],
   "brecha": [70,50],
   "ariete": [64,42],
@@ -334,5 +340,13 @@
   "r-carroGuerra": [134,71],
   "r-chatarraCobre": [42,30],
   "r-chatarraBronce": [42,30],
-  "r-chatarraHierro": [42,30]
+  "r-chatarraHierro": [42,30],
+  "car-basico": [-54,-74,126,79],
+  "car-basico-buey": [-54,-82,236,87],
+  "car-basico-caballo": [-54,-86,224,91],
+  "car-basico-camello": [-54,-101,242,106],
+  "car-reforzado": [-64,-74,136,79],
+  "car-reforzado-buey": [-64,-82,246,87],
+  "car-reforzado-caballo": [-64,-86,234,91],
+  "car-reforzado-camello": [-64,-101,252,106]
 }

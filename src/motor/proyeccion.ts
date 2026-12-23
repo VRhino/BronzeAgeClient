@@ -398,7 +398,7 @@ function caravana(c: pb.Caravana, ahora: number): d.Caravana {
     escoltaIds: c.escoltaIds, escolta: c.escolta.length ? c.escolta.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
     escoltaMercenarios: c.escoltaMercenarios.length ? c.escoltaMercenarios.map((m) => ({ heroeId: m.heroeId, escuadras: m.escuadras.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) })) : undefined, carros: c.carros.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
     reservadaManual: c.reservadaManual, contenido: cantidades(c.contenido), capacidad: c.capacidad !== undefined ? mil(c.capacidad) : undefined, caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs), protegidaHasta: instante(c.protegidaHastaMs),
-    encargo: c.encargo ? encargo(c.encargo) : undefined,
+    llegaEn: ruta.length ? instante(c.plan!.vertices.at(-1)!.enMs) : undefined, encargo: c.encargo ? encargo(c.encargo) : undefined,
   }, c.plan, ahora);
 }
 
@@ -1042,6 +1042,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     ordenes: deAmbito('', 'ordenMercado').map((o) => ({
       id: o.id, asentamientoId: o.asentamientoId, tipo: o.esCompra ? 'compra' : 'venta', recurso: o.recurso, cantidad: mil(o.cantidad), cantidadCumplida: mil(o.cantidadCumplida),
       precioUnitario: ppm(o.precioUnitario), creadoEn: instante(o.creadoEnMs)!, expiraEn: instante(o.expiraEnMs)!, estado: ESTADO_ORDEN[o.estado] ?? 'activa', apartado: mil(o.apartado),
+      comisionPropia: mil(o.comisionPropia), comisionAjena: mil(o.comisionAjena),
     })),
     acuerdos: deAmbito('FACCION:', 'acuerdoTrueque').map((t) => ({
       id: t.id, asentamientoAId: t.asentamientoAId, asentamientoBId: t.asentamientoBId,
