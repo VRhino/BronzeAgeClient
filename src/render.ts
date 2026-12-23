@@ -478,6 +478,8 @@ function rioALaVista(rio: { puntos: Point[] }, v: { x0: number; y0: number; x1: 
 export interface CapasTematicas {
   /** Sin los nombres de los nodos (de cerca). */
   sinNombres?: boolean;
+  /** Solo terreno, ríos, caminos y niebla: lo demás lo pone encima quien lo pide. */
+  soloSuelo?: boolean;
   /** La fertilidad del suelo para un cultivo (de serie, el trigo), con el corte de la aldea agrícola. */
   fertilidad?: { minimaAldea: number; cultivo?: Cultivo };
   /** Las parcelas de bosque, con lo que se sabe de cada una. */
@@ -677,7 +679,7 @@ export function pintarTerreno(
 
   // 4. DIBUJAR NODOS DE RECURSOS. De lejos, su icono pequeño (como el admin); de cerca, a escala: las parcelas como su círculo de 4 u, la piedra como roca y
   // los metales como rombo con su nombre (estos no tienen extensión en el mundo, se marcan en px fijos).
-  for (const nodo of general ? [] : mapa.nodos) {
+  for (const nodo of general || capas.soloSuelo ? [] : mapa.nodos) {
     if (!aLaVista(nodo.posicion, 6)) continue;
     const x = nodo.posicion.x * escalaCanvas;
     const y = nodo.posicion.y * escalaCanvas;
@@ -769,22 +771,27 @@ export function pintarTerreno(
   // 5. RED DE CAMINOS (Doc 1.6). Va BAJO la niebla: el servidor manda los tramos con algun extremo explorado, ya
   // fusionados, y una calzada explorada hace rato se ve como todo lo demas de esa zona, a media luz. El grosor
   // dice cuanto se usa: sendero, camino, calzada.
-  ctx.strokeStyle = 'rgba(139, 90, 43, 0.9)';
-  ctx.setLineDash([6, 4]);
-  for (const camino of proyeccion.caminos || []) {
-    if (camino.puntos.length < 2) continue;
-    // Sin `escalon` (un servidor anterior a la red de caminos), grosor de camino.
-    ctx.lineWidth = [1.2, 2.5, 4][camino.escalon ?? 1] ?? 2.5;
-    ctx.beginPath();
-    camino.puntos.forEach((p, i) => {
-      const x = p.x * escalaCanvas;
-      const y = p.y * escalaCanvas;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+  for (const [color, borde] of [['rgba(74, 52, 28, 0.55)', 1.6], ['#c8a873', 0]] as const) {
+    ctx.strokeStyle = color;
+    for (const camino of proyeccion.caminos || []) {
+      if (camino.puntos.length < 2) continue;
+      // Sin `escalon` (un servidor anterior a la red de caminos), grosor de camino.
+      ctx.lineWidth = ([1.2, 2.5, 4][camino.escalon ?? 1] ?? 2.5) + borde;
+      ctx.beginPath();
+      camino.puntos.forEach((p, i, todos) => {
+        const x = p.x * escalaCanvas, y = p.y * escalaCanvas, sigue = todos[i + 1];
+        if (i === 0) ctx.moveTo(x, y);
+        else if (sigue) ctx.quadraticCurveTo(x, y, (x + sigue.x * escalaCanvas) / 2, (y + sigue.y * escalaCanvas) / 2);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
   }
-  ctx.setLineDash([]);
+
+  // `?sinNiebla` en `npm run dev` la quita, para mirar el terreno entero mientras se desarrolla.
+  const sinNiebla = import.meta.env.DEV && new URLSearchParams(location.search).has('sinNiebla');
+  const ponerNiebla = (): void => { if (proyeccion.exploracion && !sinNiebla) pintarNiebla(ctx, proyeccion.exploracion, escalaCanvas); };
+  if (capas.soloSuelo) { ponerNiebla(); return; }
 
   // 6. FRONTERAS AJENAS. Van BAJO la mascara a proposito, y ahi esta la gracia: del contorno solo se llega a
   // ver el tramo que cae en tierra explorada. Pasar cerca de una frontera te enseña ESE tramo, no el mapa
@@ -851,9 +858,7 @@ export function pintarTerreno(
   }
 
   // 8. >>> LA NIEBLA <<<
-  // `?sinNiebla` en `npm run dev` la quita, para mirar el terreno entero mientras se desarrolla.
-  const sinNiebla = import.meta.env.DEV && new URLSearchParams(location.search).has('sinNiebla');
-  if (proyeccion.exploracion && !sinNiebla) pintarNiebla(ctx, proyeccion.exploracion, escalaCanvas);
+  ponerNiebla();
 
   // 8b. LAS CAPAS QUE SE PONEN Y QUITAN (modo mapa): fertilidad y parcelas de bosque. Encima de la niebla para que se lean igual en lo que se
   // ve que en lo que se recuerda, pero solo sobre lo explorado alguna vez: son geografía, y de lo no explorado no se sabe ni eso.

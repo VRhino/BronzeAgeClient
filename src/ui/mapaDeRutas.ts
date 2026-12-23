@@ -230,7 +230,7 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
     suelo.width = Math.round(w * 1.5);
     suelo.height = Math.round(h * 1.5);
     ctx.setTransform(1, 0, 0, 1, -x * cam.k, -y * cam.k);
-    pintarTerreno(ctx, mapa, { ...p, asentamientos: [], caravanas: [], ejercitos: [], ejercitosAvistados: [], batallas: [], alijos: [], cercos: [] }, cam.k, false, { sinNombres: true });
+    pintarTerreno(ctx, mapa, p, cam.k, false, { soloSuelo: true });
     pintado = { x, y, k: cam.k, niebla };
     situarSuelo();
   }

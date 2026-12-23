@@ -203,7 +203,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     Solo se ofrece lo que el jugador puede mandar; con la plaza tomada, la ventana lo dice arriba y no ofrece nada. Una línea que tiene remedio lleva a la ventana donde se arregla (`data-ir="ventana:parte"`);
     - **Mercado** (`estilos/comercio.css`, clases `me-…` y `ru-…`; lo común, en `mercadoComun.ts`): **Órdenes** (`mercadoPuestos.ts`; si no vives allí, comprar y vender con tu carro, `mercadoMostrador.ts`),
       **Trueques** (`mercadoTrueques.ts`), **Caravanas** (`mercadoFlota.ts`; las cuentas, en `flotaLogica.ts`), **Rutas** (`mercadoRutas.ts`; las reglas, en `rutasLogica.ts`) y **Región** (`mercadoRegion.ts`).
-      Trazar una ruta o mandar una caravana pone el mapa detrás (`mapaDeRutas.ts`): se toca la ciudad y, si no vale, dice por qué. En «Sin parar», cada parada cuenta lo que quedó a bordo de la vuelta
+      Trazar una ruta o mandar una caravana pone el mapa detrás (`mapaDeRutas.ts`; el suelo, con `soloSuelo` de `render.ts`, y encima los dibujos nuevos): se toca la ciudad y, si no vale, dice por qué. En «Sin parar», cada parada cuenta lo que quedó a bordo de la vuelta
       anterior; en «Una vez», no. La comisión se enseña con la moneda partida. A la puerta de una plaza se abre la misma ventana, con lo que allí se puede;
   - las demás (Taberna, Aedas, Mercenarios, Información; `.asent-ventana`) siguen con las piezas de antes hasta su turno;
   - la carta de la aldea nueva (`htmlCartaDeAldea`, `ui/pueblos.ts`) sale en el mapa, junto al punto tocado: cómo es la tierra, lo que daría y lo que cuesta, o por qué no cabe;
