@@ -60,7 +60,7 @@ import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from 
 import { minutosHerido } from './ui/panelHeroe';
 import { ambitoBase, baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
 import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
-import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, type CapasTematicas } from './render';
+import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, trazarContorno, type CapasTematicas } from './render';
 import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
 import { cablearCapas, cultivoVisible, htmlCapas } from './ui/capasMapa';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from './paletas';
@@ -150,7 +150,7 @@ import { explicarError } from './ui/erroresServidor';
 import { motivosParaCrearFaccion } from './ui/validarFaccion';
 import { nombreDeHeroe } from './ui/nombres';
 import { htmlEstados } from './ui/estados';
-import { htmlFilaProteccion, motivoProtegida } from './ui/proteccionPlaza';
+import { htmlFilaProteccion } from './ui/proteccionPlaza';
 import { cablearInteriorPueblo, cultivosDesbloqueados, fichasDeIncidentes, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
 import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
 import { htmlMiembrosFaccion } from './ui/participacion';
@@ -1225,28 +1225,18 @@ function renderSeleccionMapaCuerpo(): void {
   }
   const faccion = proyeccion.facciones.find((f) => f.id === asentamiento.faccionId);
   const propio = asentamiento.faccionId === proyeccion.faccionId;
-  const ataque = propio ? null : alcanceDeAtaque(proyeccion, asentamiento.posicion, true);
+  const distancia = propio ? null : alcanceDeAtaque(proyeccion, asentamiento.posicion).distancia;
   const miCol = miColumna(proyeccion);
   const entraEjercito = miCol !== undefined && (miCol.tipo === 'ejercito' || miCol.participantes.length > 1);
   const soyLider = miCol?.liderId === proyeccion.heroeId;
-  // Solo un ejército abre un asedio (backend Doc 5.15.1b): una columna personal puede unirse a uno abierto desde su batalla en el mapa.
-  if (ataque && !ataque.impide && miColumna(proyeccion)?.tipo === 'personal') ataque.impide = 'Solo un ejército abre un asedio: tu columna personal puede unirse a uno ya abierto.';
-  // protegida (un día tras su fundación o su conquista): el motor rechaza el asedio (`combate.plaza_protegida`)
-  const protegida = asentamiento.recordado === null ? motivoProtegida(asentamiento, proyeccion.instante, renderSeleccionMapa) : '';
-  if (ataque && protegida) ataque.impide = protegida;
   cont.hidden = false;
-  // Lo largo (cómo entra un ejército, qué es atacar) va tras ⓘ; el motivo de una línea de un botón apagado se queda a la vista.
+  // Lo largo (cómo entra un ejército) va tras ⓘ; el motivo de una línea de un botón apagado se queda a la vista.
   const motivoEntrada = !entraEjercito ? '' : !propio && !faccionAmiga(proyeccion, asentamiento.faccionId) ? 'Un ejército solo entra entero en una plaza de su Facción o de una aliada.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.';
-  const motivoAtaque = ataque ? ataque.impide : '';
-  const motivoInspeccion = ataque?.distancia == null ? 'Sal al mundo con tu columna para mirar de cerca.'
-    : ataque.distancia > radioDeInspeccion() ? `Acércate: estás a ${ataque.distancia} y se inspecciona a ${radioDeInspeccion()}. Su Facción recibe un aviso.` : '';
-  const puerta = puertaDePlaza(proyeccion, asentamiento, { propio, ataque, motivoInspeccion, entraEjercito, soyLider });
+  const motivoInspeccion = distancia === null ? 'Sal al mundo con tu columna para mirar de cerca.'
+    : distancia > radioDeInspeccion() ? `Acércate: estás a ${distancia} y se inspecciona a ${radioDeInspeccion()}. Su Facción recibe un aviso.` : '';
+  const puerta = puertaDePlaza(proyeccion, asentamiento, { propio, motivoInspeccion, entraEjercito, soyLider });
   ofrecerVentanas(claveSeleccion(), puerta.ventanas);
-  const ayudaPlaza = [
-    entraEjercito && soyLider && (propio || faccionAmiga(proyeccion, asentamiento.faccionId)) ? 'Tu ejército entra entero y se desarma: los que residen aquí entran como siempre; los demás, de visita. En una plaza aliada, la puerta ha de abrirse a todos sus héroes. Las caravanas adjuntas entran con él, sean de donde sean.' : '',
-    ataque && !motivoAtaque ? 'Atacar es asediarla: si cae pasa a tu Facción; si aguanta, quedas herido.' : '',
-    motivoAtaque.length > 70 ? motivoAtaque : '',
-  ].filter(Boolean).map(escaparHtml).join('<br>');
+  const ayudaPlaza = entraEjercito && soyLider && (propio || faccionAmiga(proyeccion, asentamiento.faccionId)) ? 'Tu ejército entra entero y se desarma: los que residen aquí entran como siempre; los demás, de visita. En una plaza aliada, la puerta ha de abrirse a todos sus héroes. Las caravanas adjuntas entran con él, sean de donde sean.' : '';
   if (!pintar(cont, `
     <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
     <span class="faction-kicker">${propio ? 'Tu asentamiento' : 'Asentamiento'}${asentamiento.recordado !== null ? ' · recordado' : ''}${ayudaPlaza ? ayuda('mapa:ficha-plaza', ayudaPlaza) : ''}</span>
@@ -1259,13 +1249,12 @@ function renderSeleccionMapaCuerpo(): void {
       ${asentamiento.recordado === null && asentamiento.armeriaActiva ? '<div><span>Armería</span><strong>⚒️ Tienda y forja</strong></div>' : ''}
       ${asentamiento.recordado === null ? htmlFilaProteccion(asentamiento, proyeccion.instante, escaparHtml, renderSeleccionMapa) + htmlFilaDeRebeldes(asentamiento) : ''}
       ${asentamiento.recordado !== null ? `<div><span>Visto</span><strong>${escaparHtml(fechaDeMundo(asentamiento.recordado))}</strong></div>` : ''}
-      ${ataque?.distancia != null ? `<div><span>Distancia</span><strong>${ataque.distancia}</strong></div>` : ''}
+      ${distancia !== null ? `<div><span>Distancia</span><strong>${distancia}</strong></div>` : ''}
       ${((t) => t ? `<div class="dato-largo"><span>Tiempo hasta allí</span><strong>${escaparHtml(t)}</strong></div>` : '')(textoTiempoHasta(proyeccion, asentamiento.posicion))}
     </div>
     ${htmlAccionesPuerta(puerta.acciones, escaparHtml)}
     ${!propio ? htmlInformeDeInspeccion(proyeccion, 'asentamiento', asentamiento.id, escaparHtml) : ''}
     ${motivoEntrada ? `<p class="mapa-lista-vacia">${motivoEntrada}</p>` : ''}
-    ${motivoAtaque && motivoAtaque.length <= 70 ? `<p class="mapa-lista-vacia">${escaparHtml(motivoAtaque)}</p>` : ''}
     <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`, undefined, claveSeleccion())) return;
   cablearBotonesDeVentana(cont, claveSeleccion(), renderSeleccionMapa);
   cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
@@ -1279,7 +1268,6 @@ function renderSeleccionMapaCuerpo(): void {
     if (error) { boton.disabled = false; fijarErrorSeleccion(cont, error); } else avisoMapa('Miras de cerca: su Facción recibe un aviso.');
   });
   cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo({ tipo: 'asentamiento', id: asentamiento.id }));
-  cont.querySelector<HTMLButtonElement>('[data-puerta="atacar"]')?.addEventListener('click', (evento) => void atacarPlaza(cont, evento.currentTarget as HTMLButtonElement, asentamiento.id));
   cont.querySelector('[data-puerta="entrar"]')?.addEventListener('click', async () => {
     try {
       // Un ejército entra entero y se desarma (`guarnecer`); una columna personal, por la puerta de siempre.
@@ -1297,9 +1285,9 @@ function renderSeleccionMapaCuerpo(): void {
 /** Lo que se hace a la puerta de una plaza (0.193.0, Víctor 2026-11-10: un botón por acción, y una ventana con su panel de siempre para lo que lo
  * pide). Sin cambios en el motor: lo que no se puede hacer desde fuera no sale (pasar del carro al almacén de la plaza, por ejemplo, es solo
  * dentro). Directas: Marchar aquí, Entrar, Llenar víveres (tu Facción: de una aliada no se sabe desde fuera si abre su almacén; el Líder, con sitio en
- * los víveres), Atacar e Inspeccionar (ajena), La batalla (si hay un asedio). Ventanas: Mercado (sus órdenes), Caravanas (cargar de una plaza de tu
+ * los víveres), Inspeccionar (ajena), La batalla (si hay un asedio). Ventanas: Mercado (sus órdenes), Caravanas (cargar de una plaza de tu
  * Facción o entregar un trueque, con caravanas enganchadas), Taberna (la de tu Facción, si compras intel) y Carga (tu almacén personal, si resides). */
-function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio: boolean; ataque: { distancia: number | null; impide: string } | null; motivoInspeccion: string; entraEjercito: boolean; soyLider: boolean }): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta>; batallaId?: string } {
+function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio: boolean; motivoInspeccion: string; entraEjercito: boolean; soyLider: boolean }): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta>; batallaId?: string } {
   const acciones: AccionPuerta[] = [{ id: 'marchar', etiqueta: 'Marchar aquí', icono: '➜' }];
   const ventanas: Record<string, () => VentanaPuerta> = {};
   const col = miColumna(p);
@@ -1314,8 +1302,7 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
   const abreAlmacen = x.propio;
   const hueco = col ? capacidadDeViveres() * Math.max(1, col.participantes.length) - Math.floor(p.heroe.viveres ?? 0) : 0;
   if (aLaPuerta && lider && abreAlmacen && hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: '🌾', titulo: 'Llena los víveres de tu columna con el trigo de la plaza (sin bajar de su reserva).' });
-  if (x.ataque) acciones.push({ id: 'atacar', etiqueta: 'Atacar', icono: '⚔', principal: true, motivo: x.ataque.impide || undefined });
-  if (x.ataque && a.recordado === null) acciones.push({ id: 'inspeccionar', etiqueta: 'Inspeccionar', icono: '👁', motivo: x.motivoInspeccion || undefined });
+  if (!x.propio && a.recordado === null) acciones.push({ id: 'inspeccionar', etiqueta: 'Inspeccionar', icono: '👁', motivo: x.motivoInspeccion || undefined });
   // «Retomar» (fase 4): la plaza tomada de tu Facción, con tu ejército a la puerta; apagado, con el motivo
   if (a.tomada && x.propio) acciones.push({ id: 'retomar', etiqueta: 'Retomar', icono: '⚔', principal: true, motivo: motivoSinRetomar(p, a) || undefined, titulo: 'Lanza la retoma: 30 segundos de convocatoria para que se unan los héroes de tu Facción y sus aliadas.' });
   const batalla = (p.batallas ?? []).find((b) => b.contexto.asentamientoId === a.id);
@@ -1434,27 +1421,6 @@ function alcanceDeAtaque(proyeccion: ProyeccionJugador, punto: { x: number; y: n
             : protegido ? `Estás a menos de ${radioDeProteccionMercenarios()} del campamento de mercenarios ${protegido.id}: a su lado nadie inicia un combate.`
               : '';
   return { distancia, impide };
-}
-
-/** Atacar una plaza de otra Facción es asediarla (Doc 5.12.4): llegar a ella solo es acampar delante. Una batalla,
- * cuando se ordena; si cae pasa a tu Facción, y si aguanta quedas herido. */
-async function atacarPlaza(cont: HTMLElement, boton: HTMLButtonElement, asentamientoId: string): Promise<void> {
-  const proyeccion = estadoCliente.proyeccionUltima;
-  if (!proyeccion) return;
-  boton.disabled = true;
-  const mensaje = await ejecutarYRefrescar('atacar', { heroeId: proyeccion.heroeId, objetivo: { tipo: 'asentamiento', id: asentamientoId } });
-  if (mensaje) {
-    boton.disabled = false;
-    const error = cont.querySelector<HTMLElement>('#mapa-seleccion-error');
-    if (error) error.textContent = mensaje;
-    return;
-  }
-  const despues = estadoCliente.proyeccionUltima;
-  const enBatalla = despues?.batallas?.some((b) => b.ladoPropio !== undefined && b.contexto.asentamientoId === asentamientoId);
-  const caida = despues && asentamientosDelMapa(despues).find((a) => a.id === asentamientoId)?.faccionId === despues.faccionId;
-  // Sin combate (sin tropa a ninguno de los dos lados) la plaza aguanta y nadie queda herido: se mira, no se supone.
-  const herido = despues && minutosHerido(despues) !== null;
-  avisoMapa(enBatalla ? 'Empieza la batalla por la plaza.' : caida ? 'La plaza cae: ahora es de tu Facción.' : herido ? 'La plaza aguanta: quedas herido.' : 'La plaza aguanta.');
 }
 
 function renderSeleccionCampamento(cont: HTMLElement, proyeccion: ProyeccionJugador, campamento: CampamentoBandido): void {
@@ -1844,7 +1810,7 @@ let vistaMapaAbierta = false;
 let controlVistaMapa: ControlMapa | null = null;
 /** Elegir un punto en el modo mapa (la aldea agrícola, `ui/pueblos.ts`): el clic lo manda en vez de solo mirar; con `carta`, el clic elige el
  * `punto` y sale la carta junto a él, que lo manda con «Colocar aquí». Se olvida al cerrar el mapa. */
-let eleccionEnMapa: { texto: string; zona?: { x: number; y: number }[]; alElegir: (q: { x: number; y: number }) => Promise<string | null>; sitios?: SitiosDeAldea | null; carta?: (q: { x: number; y: number }) => string; punto?: { x: number; y: number } } | null = null;
+let eleccionEnMapa: { texto: string; zona?: { x: number; y: number }[][]; alElegir: (q: { x: number; y: number }) => Promise<string | null>; sitios?: SitiosDeAldea | null; carta?: (q: { x: number; y: number }) => string; punto?: { x: number; y: number } } | null = null;
 selectorDePunto.abrir = (texto, centro, zona, alElegir, sitios, cultivo, carta) => {
   eleccionEnMapa = { texto, zona, alElegir, sitios, carta };
   // eligiendo el sitio de una aldea con la capa de fertilidad puesta, la capa pasa a su cultivo: lo que se ve debajo de los cuadritos verdes es
@@ -2280,12 +2246,11 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
   pintarMiradas(ctx, p.miradasIntel ?? [], p.instante, escala);
   // Eligiendo el sitio de una aldea: la zona de la plaza, que es donde cabe.
   const zona = eleccionEnMapa?.zona;
-  if (zona && zona.length > 2) {
+  if (zona) {
     ctx.beginPath();
-    zona.forEach((q, i) => (i === 0 ? ctx.moveTo(q.x * escala, q.y * escala) : ctx.lineTo(q.x * escala, q.y * escala)));
-    ctx.closePath();
+    for (const c of zona) trazarContorno(ctx, c, escala);
     ctx.fillStyle = 'rgba(216, 184, 120, 0.12)';
-    ctx.fill();
+    ctx.fill('evenodd');
     ctx.strokeStyle = '#d8b878';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);

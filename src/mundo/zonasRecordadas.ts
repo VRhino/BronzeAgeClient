@@ -12,9 +12,9 @@ interface Disco { centro: Point; radio: number; faccionId: string }
 const LADOS = 48;
 
 /** El radio de una silueta vista: lo más lejos que llega del centro (los vértices sin recortar caen en el círculo). */
-function radioDeSilueta(centro: Point, zona: readonly Point[]): number {
+function radioDeSilueta(centro: Point, zona: readonly (readonly Point[])[]): number {
   let r = 0;
-  for (const q of zona) r = Math.max(r, Math.hypot(q.x - centro.x, q.y - centro.y));
+  for (const c of zona) for (const q of c) r = Math.max(r, Math.hypot(q.x - centro.x, q.y - centro.y));
   return r;
 }
 
@@ -43,7 +43,7 @@ function poligonoDeZona(yo: Disco, otros: readonly Disco[], lados = LADOS): Poin
 }
 
 /** Una plaza propia con su zona real (`Asentamiento.zonaReal`): la de dentro no viene entre las avistadas. */
-export interface PlazaConZona { id: string; posicion: Point; faccionId: string; zonaReal?: Point[] }
+export interface PlazaConZona { id: string; posicion: Point; faccionId: string; zonaReal?: Point[][] }
 
 /**
  * La zona de cada plaza recordada que tiene radio, recortada contra las demás que se conocen, por id. `propias`: las plazas de tu Facción con
@@ -52,10 +52,10 @@ export interface PlazaConZona { id: string; posicion: Point; faccionId: string; 
  */
 export function zonasDeLoRecordado(avistados: readonly AsentamientoAvistado[] | undefined, conocidos: readonly AsentamientoConocido[] | undefined, propias: readonly PlazaConZona[] = []): Map<string, Point[]> {
   const discos: (Disco & { id: string })[] = [];
-  for (const a of avistados ?? []) if ((a.zona?.length ?? 0) >= 3) discos.push({ id: a.id, centro: a.posicion, radio: radioDeSilueta(a.posicion, a.zona), faccionId: a.faccionId || `sin-${a.id}` });
+  for (const a of avistados ?? []) if (a.zona?.length) discos.push({ id: a.id, centro: a.posicion, radio: radioDeSilueta(a.posicion, a.zona), faccionId: a.faccionId || `sin-${a.id}` });
   for (const a of propias) {
-    if ((a.zonaReal?.length ?? 0) < 3 || discos.some((d) => d.id === a.id)) continue;
-    discos.push({ id: a.id, centro: a.posicion, radio: radioDeSilueta(a.posicion, a.zonaReal!), faccionId: a.faccionId || `sin-${a.id}` });
+    if (!a.zonaReal?.length || discos.some((d) => d.id === a.id)) continue;
+    discos.push({ id: a.id, centro: a.posicion, radio: radioDeSilueta(a.posicion, a.zonaReal), faccionId: a.faccionId || `sin-${a.id}` });
   }
   for (const c of conocidos ?? []) if (c.radioPotencial !== undefined) discos.push({ id: c.asentamientoId, centro: c.posicion, radio: c.radioPotencial, faccionId: c.faccionId || `sin-${c.asentamientoId}` });
   const out = new Map<string, Point[]>();

@@ -200,9 +200,9 @@ function mundoDePrueba(c: Punto, vacio: boolean): { mundo: MundoEnVista; ajenas:
   const choque = en(-20, -14), cuadro = (x0: number, x1: number, y0 = -4, y1 = 4): Punto[] => [en(x0, y0, choque), en(x1, y0, choque), en(x1, y1, choque), en(x0, y1, choque)];
   const colores: Record<string, string> = { a: AJENO, b: OTRO };
   const zonasChoque = [
-    { faccionId: 'a', contorno: cuadro(-12, -4), recordada: false, color: AJENO },
-    { faccionId: 'a', contorno: cuadro(-4, 4), recordada: false, color: AJENO },
-    { faccionId: 'b', contorno: cuadro(4, 12), recordada: false, color: OTRO },
+    { faccionId: 'a', contornos: [cuadro(-12, -4)], recordada: false, color: AJENO },
+    { faccionId: 'a', contornos: [cuadro(-4, 4)], recordada: false, color: AJENO },
+    { faccionId: 'b', contornos: [cuadro(4, 12)], recordada: false, color: OTRO },
   ];
   m.trazos.push(...trazosDeFronteras(zonasChoque, (f) => colores[f] ?? OTRO, 'propia', true));
   // caminos (en escalera, nodo a nodo como los manda el servidor), con el trazado suavizado como en el juego: un solo tramo del héroe a la ajena

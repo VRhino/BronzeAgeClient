@@ -96,6 +96,7 @@ export function identidad(c: Cuerpo): [TipoEntidad, string] {
     case 'memoria': return [TipoEntidad.MEMORIA_FACCION, c.value.faccionId];
     case 'faccionDelDirectorio': return [TipoEntidad.FACCION_DEL_DIRECTORIO, c.value.id];
     case 'grupo': return [TipoEntidad.GRUPO, c.value.id];
+    case 'cerco': return [TipoEntidad.CERCO, c.value.id];
   }
 }
 

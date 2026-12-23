@@ -131,7 +131,7 @@ describe('lo ajeno, los nombres y lo seleccionado', () => {
       { id: 'cav-1', posicionActual: { x: 50, y: 50 }, faccionId: 'f-2', escoltada: false },
       { id: 'cav-2', posicionActual: { x: 60, y: 60 }, faccionId: 'f-2', escoltada: true },
     ],
-    asentamientosAvistados: [{ id: 'a-1', nombre: 'Micenas', faccionId: 'f-2', posicion: { x: 100, y: 100 }, nivel: 2, zona: circulo({ x: 100, y: 100 }, 10, 24).slice(0, -1) }],
+    asentamientosAvistados: [{ id: 'a-1', nombre: 'Micenas', faccionId: 'f-2', posicion: { x: 100, y: 100 }, nivel: 2, zona: [circulo({ x: 100, y: 100 }, 10, 24).slice(0, -1)] }],
     asentamientosConocidos: [{ asentamientoId: 'a-2', nombre: 'Tirinto', faccionId: 'f-2', posicion: { x: 300, y: 100 }, nivel: 1, conocidoEn: 0 }],
     miradasIntel: [{ id: 'm1', faccionId: 'f-1', origenId: 'o', centro: { x: 1, y: 1 }, radio: 6, compradaEn: 0, expiraEn: 90_000, libreEn: 200_000 }, { id: 'm2', faccionId: 'f-1', origenId: 'o', centro: { x: 2, y: 2 }, radio: 6, compradaEn: 0, expiraEn: -1, libreEn: 30_000 }],
     territorioPorEjercito: { 'ej-1': 'f-2', 'ej-2': 'f-1' },
@@ -196,7 +196,7 @@ describe('lo ajeno, los nombres y lo seleccionado', () => {
 });
 
 describe('lo que hay en el mundo, sacado de la proyección', () => {
-  const zona = circulo({ x: 100, y: 100 }, 15, 48).slice(0, -1);
+  const zona = [circulo({ x: 100, y: 100 }, 15, 48).slice(0, -1)];
   const p = {
     heroeId: 'heroe-1', faccionId: 'f-1', ejercitos: [], exploracion: undefined,
     facciones: [{ id: 'f-1' }, { id: 'f-2' }],
@@ -279,10 +279,10 @@ describe('lo que hay en el mundo, sacado de la proyección', () => {
     const zonaReal = Array.from({ length: 48 }, (_, i) => ({ x: 20 * Math.cos((Math.PI * 2 * i) / 48), y: 20 * Math.sin((Math.PI * 2 * i) / 48) }));
     const conocidos = [{ asentamientoId: 'r-1', faccionId: 'f-3', posicion: { x: 30, y: 0 }, nivel: 1, conocidoEn: 0, radioPotencial: 20 }] as AsentamientoConocido[];
     expect(Math.min(...zonasDeLoRecordado([], conocidos).get('r-1')!.map((q) => q.x))).toBeCloseTo(10, 6); // sin ella, se metía 10 u en la tuya
-    const propias = [{ id: 'as-1', faccionId: 'f-1', posicion: { x: 0, y: 0 }, zonaReal }];
+    const propias = [{ id: 'as-1', faccionId: 'f-1', posicion: { x: 0, y: 0 }, zonaReal: [zonaReal] }];
     expect(Math.min(...zonasDeLoRecordado([], conocidos, propias).get('r-1')!.map((q) => q.x))).toBeCloseTo(15, 6);
     // si la propia ya viene entre las avistadas (estás fuera), no se cuenta dos veces
-    const vista = [{ id: 'as-1', faccionId: 'f-1', posicion: { x: 0, y: 0 }, nivel: 1, zona: zonaReal }];
+    const vista = [{ id: 'as-1', faccionId: 'f-1', posicion: { x: 0, y: 0 }, nivel: 1, zona: [zonaReal] }];
     expect(Math.min(...zonasDeLoRecordado(vista, conocidos, propias).get('r-1')!.map((q) => q.x))).toBeCloseTo(15, 6);
   });
 

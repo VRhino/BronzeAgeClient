@@ -216,16 +216,6 @@ export function cinta(puntos: readonly Punto[], alturaU: (x: number, y: number) 
   return geo;
 }
 
-/** El signo del área de un contorno en (x, y): 1 si va en sentido antihorario (su interior queda a la izquierda), -1 si no. */
-export function sentidoDe(puntos: readonly Punto[]): 1 | -1 {
-  let a = 0;
-  for (let k = 0; k < puntos.length; k++) {
-    const p = puntos[k]!, q = puntos[(k + 1) % puntos.length]!;
-    a += p.x * q.y - q.x * p.y;
-  }
-  return a >= 0 ? 1 : -1;
-}
-
 /** Los puntos de un círculo (cerrado: el último repite el primero). */
 export function circulo(centro: Punto, r: number, lados = Math.max(24, Math.ceil(r * 6))): Punto[] {
   const out: Punto[] = [];

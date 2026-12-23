@@ -49,7 +49,7 @@ describe('por qué no cabe una aldea en un punto', () => {
 
 describe('la carta de la aldea en el punto tocado', () => {
   const a = { id: 'as-1', nombre: 'Cnosos', nivel: 1, faccionId: 'f-1', posicion: { x: 30, y: 30 }, almacen: { madera: { cantidad: 1410 }, oro: { cantidad: 5 } },
-    zonaReal: Array.from({ length: 32 }, (_, i) => ({ x: 30 + 28 * Math.cos((i / 32) * Math.PI * 2), y: 30 + 28 * Math.sin((i / 32) * Math.PI * 2) })), edificios: [] } as unknown as Asentamiento;
+    zonaReal: [Array.from({ length: 32 }, (_, i) => ({ x: 30 + 28 * Math.cos((i / 32) * Math.PI * 2), y: 30 + 28 * Math.sin((i / 32) * Math.PI * 2) }))], edificios: [] } as unknown as Asentamiento;
   const p = { heroeId: 'h', faccionId: 'f-1', asentamientos: [a], asentamientosAvistados: [], pueblos: [{ id: 'pueblo-1', tipo: 'aldeaAgricola', nombre: 'Ámnisos', madreId: 'as-1', propio: true, posicion: { x: 30, y: 50 }, almacen: {}, capacidad: 0 }], obrasDeMapa: [] } as unknown as ProyeccionJugador;
   const esc = (t: string) => t;
   estadoCliente.mapaCache = { mapa } as never;

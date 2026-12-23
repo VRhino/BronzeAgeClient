@@ -1,7 +1,8 @@
 import { bloqueDeDatos, radioZonaInicial, type ProyeccionJugador } from '../apiCliente';
 import { densidadBosqueEn, pendienteEn } from '../mundo/pintarArtefacto';
 import { sitiosDeAldea, type SitiosDeAldea } from '../mundo/fertilidad';
-import { dentro, fuentesOcupadas, ocupadosParaAldea, reglasDeAldea } from './pueblos';
+import { dentro } from '../mundo/fronteras';
+import { fuentesOcupadas, ocupadosParaAldea, reglasDeAldea } from './pueblos';
 import { RECURSO_NOMBRE } from '../paletas';
 import { estadoCliente } from './estadoCliente';
 
@@ -38,8 +39,8 @@ export function parcelasAlFundar(posicion: { x: number; y: number }): ParcelaAlF
 export function clasificadorDeParcelas(p: ProyeccionJugador, fundando = false): (x: { id: string; centro: { x: number; y: number } }) => EstadoParcela {
   const ocupadas = fuentesOcupadas(p);
   const zonas: ((q: { x: number; y: number }) => boolean)[] = [
-    ...p.asentamientos.filter((a) => (a.zonaReal?.length ?? 0) > 2 && (fundando || a.faccionId !== p.faccionId)).map((a) => (q: { x: number; y: number }) => dentro(q, a.zonaReal!)),
-    ...(p.asentamientosAvistados ?? []).filter((a) => a.zona.length > 2 && (fundando || a.faccionId !== p.faccionId)).map((a) => (q: { x: number; y: number }) => dentro(q, a.zona)),
+    ...p.asentamientos.filter((a) => a.zonaReal && (fundando || a.faccionId !== p.faccionId)).map((a) => (q: { x: number; y: number }) => dentro(a.zonaReal!, q)),
+    ...(p.asentamientosAvistados ?? []).filter((a) => (fundando || a.faccionId !== p.faccionId)).map((a) => (q: { x: number; y: number }) => dentro(a.zona, q)),
     ...(p.asentamientosConocidos ?? []).filter((a) => a.radioPotencial && (fundando || a.faccionId !== p.faccionId)).map((a) => (q: { x: number; y: number }) => Math.hypot(q.x - a.posicion.x, q.y - a.posicion.y) <= a.radioPotencial!),
   ];
   const memo = new Map<string, EstadoParcela>();

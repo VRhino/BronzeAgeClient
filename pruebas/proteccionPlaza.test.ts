@@ -7,7 +7,7 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { htmlFilaProteccion, minutosDeProteccion, motivoProtegida, proteccionRestante, protegidaHasta } = await import('../src/ui/proteccionPlaza');
+const { htmlFilaProteccion, minutosDeProteccion, proteccionRestante, protegidaHasta } = await import('../src/ui/proteccionPlaza');
 
 beforeAll(async () => {
   await new Promise<void>((listo) => { if (bloqueDeDatos('OCUPACION', listo)) listo(); });
@@ -33,12 +33,10 @@ describe('la protección de una plaza', () => {
     expect(proteccionRestante({ protegidaHasta: 10 * H, fundadoEn: 0 }, 12 * H)).toBeUndefined();
   });
 
-  test('la fila de la ficha y el motivo del Atacar apagado, solo mientras dura', () => {
+  test('la fila de la ficha, solo mientras dura', () => {
     const fila = htmlFilaProteccion({ fundadoEn: 0 }, 6 * H, esc);
     expect(fila).toContain('🛡 Protegida');
     expect(fila).toMatch(/le queda \d+ (h|min|d)/);
-    expect(motivoProtegida({ fundadoEn: 0 }, 6 * H)).toMatch(/^Está protegida: se podrá atacar dentro de/);
     expect(htmlFilaProteccion({ fundadoEn: 0 }, 25 * H, esc)).toBe('');
-    expect(motivoProtegida({ fundadoEn: 0 }, 25 * H)).toBe('');
   });
 });

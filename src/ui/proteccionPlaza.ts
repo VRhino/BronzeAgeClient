@@ -34,9 +34,3 @@ export function htmlFilaProteccion(a: ConProteccion, ahora: number, e: Escapar, 
   if (queda === undefined) return '';
   return `<div class="ficha-proteccion" title="Nadie puede atacarla mientras dure: toda plaza nace protegida y lo vuelve a estar tras una conquista."><span>🛡 Protegida</span><strong>${e(`le queda ${textoEnTiempoReal(queda)}`)}</strong></div>`;
 }
-
-/** El motivo del botón Atacar apagado mientras está protegida. */
-export function motivoProtegida(a: ConProteccion, ahora: number, alCargar?: () => void): string {
-  const queda = proteccionRestante(a, ahora, alCargar);
-  return queda === undefined ? '' : `Está protegida: se podrá atacar dentro de ${textoEnTiempoReal(queda)}.`;
-}

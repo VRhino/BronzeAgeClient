@@ -654,14 +654,14 @@ export type HeroeExpulsado = Message<"bronzeage.v1.HeroeExpulsado"> & {
   heroeId: string;
 
   /**
-   * `as-N`, `pueblo-N`, `av-N` o `camp-N`
+   * `as-N`, `pueblo-N`, `av-N`, `cerco-N` o `camp-N`
    *
    * @generated from field: string lugar_id = 2;
    */
   lugarId: string;
 
   /**
-   * puerta_cerrada | conquista | ruina | desalojo
+   * puerta_cerrada | ruina | conquista | destruido | ocupado | cerco_levantado | desalojo
    *
    * @generated from field: string motivo = 3;
    */
