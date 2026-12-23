@@ -248,6 +248,10 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
   .mundo-screen .pz-riel button { flex-basis: 88px; width: 88px; }
   .mundo-screen .pz-barra .mu-llenar, .mundo-screen.con-ventana .pz-barra .mu-paso { display: none; }
 }
+@media (min-width: 761px) and (max-width: 1190px) and (min-height: 521px) {
+  .mundo-screen .asent-ocupacion { left: 346px; transform: none; }
+  .mundo-screen:has(> .asent-ocupacion:not([hidden])) .guias-mundo { top: 164px; }
+}
 @media (min-width: 761px) and (max-width: 959px) and (min-height: 521px) {
   .mundo-screen { --minimapa: 120px; }
   .mundo-screen .pz-barra { top: auto; bottom: 128px; max-width: none; }
@@ -257,7 +261,7 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 @media (max-width: 760px) and (min-height: 521px) {
   .mundo-screen { --minimapa: 76px; }
   .mundo-screen .pz-blason { top: 10px; left: 10px; width: min(316px, calc(100% - 84px)); }
-  .mundo-screen .pz-riel { left: 10px; right: 10px; bottom: 10px; max-width: none; grid-template-columns: repeat(5, 1fr); }
+  .mundo-screen .pz-riel { left: 10px; right: 10px; bottom: 10px; max-width: none; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
   .mundo-screen .pz-riel button { width: auto; padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; }
   .mundo-screen .pz-barra { top: auto; bottom: 108px; left: 10px; right: 10px; max-width: none; flex-wrap: wrap; justify-content: center; row-gap: 2px; }
   .mundo-screen .pz-barra > * { padding: 3px 9px; }
@@ -269,7 +273,10 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
   .mundo-screen .misiones-rastreador { display: none; }
   .mundo-screen :is(.asent-ocupacion, .jugador-alerta) { top: 200px; left: 10px; transform: none; max-width: calc(100% - 84px); }
   .mundo-screen:has(> .asent-ocupacion:not([hidden])) .jugador-alerta { top: 268px; }
+  .mundo-screen .asent-ocupacion > span { gap: 8px; padding: 6px 18px; font-size: 12.5px; line-height: 1.25; white-space: normal; }
+  .mundo-screen .asent-ocupacion strong { font-size: 14px; }
   .mundo-screen .asent-ocupacion .dibujo { display: none; }
+  .mundo-screen .pz-salir { left: 66px; bottom: 246px; }
   :is(.mapa-siguiendo, .mundo-screen .mapa-aviso) { bottom: 246px; }
   .mu-ventana, .mu-ventana.mu-fundar { inset: 10px; width: auto; z-index: 8; }
   .mu-ventana.mu-fundar { top: auto; height: 50vh; }

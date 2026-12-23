@@ -279,7 +279,7 @@ describe('el mundo 3D', () => {
     const levantamiento = fuegosDePlaza(pos, 2, 3, true, 'levantamiento'), tomada = fuegosDePlaza(pos, 2, 3, true, 'tomada');
     expect(levantamiento).toHaveLength(4);
     expect(tomada).toHaveLength(6);
-    const m = { plazas: [{ id: 'as-1', posicion: pos, radioCiudad: 2, color: '#fff', recordada: false, nivel: 3, muralla: true, estado: 'tomada' as const }], pueblos: [], avanzadas: [], campamentos: [], bandidos: [] } as never;
+    const m = { plazas: [{ id: 'as-1', posicion: pos, radioCiudad: 2, color: '#fff', recordada: false, nivel: 3, muralla: true, estado: 'tomada' as const }], pueblos: [], avanzadas: [], cercos: [], campamentos: [], bandidos: [] } as never;
     const sin = chimeneas({ ...(m as object), plazas: [{ ...(m as { plazas: object[] }).plazas[0], estado: undefined }] } as never);
     expect(chimeneas(m)).toHaveLength(sin.length + 6);
   });

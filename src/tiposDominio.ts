@@ -60,6 +60,13 @@ export interface FaccionDelDirectorio {
   derrotada: boolean;
   /** Facción de bots: su Rey es un bot (motor afd53b8). */
   esBot?: boolean;
+  horaDeAsalto?: HoraDeAsalto;
+}
+
+/** La hora (de Madrid, en punto) a la que se asaltan sus ciudades, y el cambio que el Rey tenga pedido. */
+export interface HoraDeAsalto {
+  hora: number;
+  nueva?: { hora: number; en: number };
 }
 
 export interface Faccion {
@@ -74,6 +81,7 @@ export interface Faccion {
   /** Héroes que pidieron entrar (`solicitarIngreso`); el Rey acepta o deniega (`responderSolicitud`). */
   solicitudesIds?: string[];
   reputacion?: number;
+  horaDeAsalto?: HoraDeAsalto;
   /** Ajuste del Rey (backend Doc 2.2, 5.15.1b): sus ataques admiten héroes de otras Facciones. Ausente = no. */
   admiteOtrasEnAtaques?: boolean;
   /** Instante de MUNDO de la última designación de capital (el traslado tiene enfriamiento, Doc 2.2). */
@@ -391,6 +399,8 @@ export interface Asentamiento {
   mercenariosRegion?: OfertaMercenario[];
   /** El cupo de guarnición por héroe en esta plaza, en Liderazgo (motor `cupo_guarnicion`): el mismo para residentes y de visita. Solo desde dentro. */
   cupoGuarnicion?: number;
+  brechas?: Brecha[];
+  descansoDeAsalto?: DescansoDeAsalto;
 }
 
 export type GrupoPuerta = 'neutrales' | 'aliados' | 'enemigos' | 'aedas';
@@ -431,7 +441,7 @@ interface LevantamientoConvocado { batallaEn?: number }
 export interface BatallaVisible {
   battleId: string;
   estado: 'convocando' | 'asignada' | 'en_curso' | 'aplicada' | 'cancelada' | 'fallida';
-  /** `tipo`: `asedio` (con `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
+  /** `tipo`: `asedio` (con `asentamientoId`, `cercoId` y `fase`: `murallas` o `interior` si son dos), `cerco` (una salida contra el campamento, con `cercoId` y `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
    * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`), `campamento_bandidos` (un evento PvE, con `campamentoId` y `nivel`), `intento_ocupacion` (los rebeldes
    * intentan ocupar) o `contra_rebeldes` (la lucha contra los de una ocupada; con `recuperacion` la lanzó la Facción dueña): ambos con `puebloId` o `avanzadaId`,
    * `estructura` (`extractor`, `aldea` o `atalaya`), `nivel`, `nivelPlaza` y `gravedad`; `levantamiento` (los rebeldes asaltan la plaza `asentamientoId`, con `nivelPlaza`, `gravedad`
@@ -710,6 +720,8 @@ export interface AsentamientoAvistado {
   /** Tomada por los rebeldes y con levantamiento convocado (fase 4): los ve todo el mundo; la hora del levantamiento y lo demás de la tomada, solo su Facción. */
   tomada?: PlazaTomada;
   levantamiento?: LevantamientoConvocado;
+  brechas?: Brecha[];
+  descansoDeAsalto?: DescansoDeAsalto;
 }
 
 /** Lo que dio `inspeccionar` (backend 2026-10-09): composición de una columna, carga de una caravana o defensa de una plaza. */
@@ -964,6 +976,59 @@ export interface IncidenteDeEstructura {
   nivelPlaza: number;
 }
 
+/** Un cerco: el campamento que una Facción planta junto a una ciudad ajena para asaltarla. */
+export interface CercoDeMapa {
+  id: string;
+  asentamientoId: string;
+  atacanteId: string;
+  defensoraId: string;
+  /** Quien lo plantó. */
+  liderId: string;
+  posicion: Point;
+  plantadoEn: number;
+  /** La hora de asalto del defensor al plantarse, y el primer día en que puede tocarle. */
+  hora: number;
+  primeraHora: number;
+  /** El asalto ya con día; en una ciudad de nivel 5, dos fases. */
+  cita?: { en: number; fase: number; fases: number };
+  /** Lo que pesa la Facción atacante, y con lo que lleva esperando. */
+  peso: number;
+  pesoDeTurno: number;
+  /** Rompió hace poco una alianza o un vasallaje con el defensor: va detrás de todos. */
+  lazoRoto: boolean;
+  /** Hasta cuándo elige el vencedor qué hacer con la ciudad. */
+  eleccionHasta?: number;
+  sinSalidasHasta?: number;
+  batallaId?: string;
+  /** Solo lo saben la Facción atacante y quien está dentro. */
+  campamento?: {
+    almacen: Record<string, number>;
+    ampliaciones: number;
+    trigoPorMinuto: number;
+    sinViveresDesde?: number;
+    guarnicionIds: string[];
+    /** Lo que daría cada final, mientras se elige. */
+    finales?: { oro: number; saqueo: Record<string, number>; sinVasallaje?: string; tributoMaximo: Record<string, number> };
+  };
+}
+
+/** Un trozo de muralla abierto por un cerco: `celdas` seguidas de su recinto desde la `desde`. */
+export interface Brecha {
+  id: number;
+  recintoId: string;
+  desde: number;
+  celdas: number;
+  abiertaEn: number;
+  /** Cuándo acaba la obra que la cierra. */
+  cierraEn?: number;
+}
+
+/** Tras un asalto, nadie que pese lo mismo o menos que `peso` puede asaltarla hasta entonces. */
+export interface DescansoDeAsalto {
+  hasta: number;
+  peso: number;
+}
+
 /** Una avanzada en el mapa (atalaya, fuerte o ciudadela de una plaza madre). `propia` = de tu Facción. */
 export interface AvanzadaDeMapa {
   id: string;
@@ -1095,7 +1160,7 @@ export interface Escuadron {
   /** `pueblo`: en la guarnición de un pueblo o una aldea (`guarnecerPueblo`), fuera de su campamento y de su columna. */
   /** `avanzada`: en la guarnición de una avanzada de la plaza madre donde resides (`guarnecerAvanzada`), dentro de tu cupo de Liderazgo. */
   /** `plaza`: dejada de visita en la guarnición de una plaza de tu Facción donde no resides (motor 7a6a0c48): fuera de tu columna, se recoge desde dentro. */
-  contenedor: { tipo: 'campamento' } | { tipo: 'ejercito'; ejercitoId: string } | { tipo: 'escolta'; caravanaId: string } | { tipo: 'pueblo'; puebloId: string } | { tipo: 'plaza'; asentamientoId: string } | { tipo: 'avanzada'; avanzadaId: string } | { tipo: 'fuera' };
+  contenedor: { tipo: 'campamento' } | { tipo: 'ejercito'; ejercitoId: string } | { tipo: 'escolta'; caravanaId: string } | { tipo: 'pueblo'; puebloId: string } | { tipo: 'plaza'; asentamientoId: string } | { tipo: 'avanzada'; avanzadaId: string } | { tipo: 'cerco'; cercoId: string } | { tipo: 'fuera' };
   /** En la guarnición de tu residencia (`asignarGuarnicion`). Solo con `contenedor: campamento`. */
   enGuarnicion: boolean;
   /** Progresión táctica de Conquest: el backend la guarda sin interpretarla. */
@@ -1141,6 +1206,8 @@ export interface HeroeProyectado {
     | { tipo: 'pueblo'; puebloId: string }
     /** Dentro de una avanzada (`entrarEnAvanzada`). */
     | { tipo: 'avanzada'; avanzadaId: string }
+    /** Dentro del campamento de un cerco (`entrarEnCerco`). */
+    | { tipo: 'cerco'; cercoId: string }
     /** Dentro de una caravana como escolta de mercenarios: sin posición propia, la de la caravana. */
     | { tipo: 'caravana'; caravanaId: string }
     | { tipo: 'desconectado'; punto: Point };

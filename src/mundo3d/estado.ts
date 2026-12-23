@@ -8,7 +8,8 @@ import type { SitiosDeAldea } from '../mundo/fertilidad';
 import { faccionColor } from '../paletas';
 import { colorHex } from '../sigilo/sigilo';
 import type { NieblaProyectada } from '../tiposDominio';
-import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
+import { sitioDeCerco } from '../mundo/cercos';
+import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeCerco, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 import type { TropaDeColumna } from './figuras';
 import type { Emblema, EstadoPlaza } from './maquetas';
 import { circulo, suavizarCamino } from './lineas';
@@ -106,6 +107,8 @@ interface AvanzadaEnVista { id: string; posicion: Punto; etapa: number; ruinas: 
 interface ObraEnVista { id: string; posicion: Punto; arrancada: boolean; color: string; tipo: string }
 /** Un campamento de mercenarios con su anillo de protección. */
 interface CampamentoEnVista { id: string; posicion: Punto; radioProteccion: number }
+/** El campamento de un cerco, con la bandera de su Facción. */
+interface CercoEnVista { id: string; posicion: Punto; color: string; emblema?: Emblema }
 /** Una raya sobre el terreno: camino, frontera o zona. `bajoNiebla` = la oscurece la niebla, como en el 2D; si no, va encima. */
 export interface TrazoEnVista { puntos: Punto[]; ancho: number; color: string; bajoNiebla: boolean; tipo: 'camino' | 'frontera' | 'zona' | 'anillo'; recordada?: boolean;
   /** De un camino: 0 sendero, 1 camino de tierra (su textura). En el mundo abierto no hay calzadas: el escalón 2 del servidor va como 1. */
@@ -122,6 +125,7 @@ export interface MundoEnVista {
   avanzadas: AvanzadaEnVista[];
   obras: ObraEnVista[];
   campamentos: CampamentoEnVista[];
+  cercos: CercoEnVista[];
   /** Campamentos de bandidos: solo los que se ven ahora (no tienen memoria). */
   bandidos: { id: string; posicion: Punto; nivel: number; /** Los de descontento (bandera negra). */ rebelde?: true }[];
   alijos: { id: string; posicion: Punto }[];
@@ -130,7 +134,7 @@ export interface MundoEnVista {
   trazos: TrazoEnVista[];
 }
 
-export const mundoVacio = (): MundoEnVista => ({ plazas: [], pueblos: [], avanzadas: [], obras: [], campamentos: [], bandidos: [], alijos: [], batallas: [], trazos: [] });
+export const mundoVacio = (): MundoEnVista => ({ plazas: [], pueblos: [], avanzadas: [], obras: [], campamentos: [], cercos: [], bandidos: [], alijos: [], batallas: [], trazos: [] });
 
 export interface EstadoVista {
   /** Donde mira la cámara: la cabeza de la columna del jugador o, si no va en una, el sitio donde está. */
@@ -316,6 +320,7 @@ export function dondeEstaLaSeleccion(p: ProyeccionJugador, sel: { tipo: string; 
       return aroBandidos && { ...aroBandidos, alcance: ALCANCE_ASALTO_BANDIDOS };
     }
     case 'mercenarios': return en(p.campamentosMercenarios?.find((x) => x.id === sel.id)?.posicion, aro(radioDeCampamento()));
+    case 'cerco': return en(mundo.cercos.find((x) => x.id === sel.id)?.posicion, aro(radioDeCerco()));
     case 'alijo': return en(p.alijos?.find((x) => x.id === sel.id)?.posicion, aro(radioDeAlijo()));
     case 'batalla': return en(p.batallas?.find((x) => x.battleId === sel.id)?.punto, aro(radioDeBatalla()));
     case 'puebloMapa': {
@@ -434,6 +439,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
     // la mejora de una aldea no se pinta aparte: la aldea ya está
     obras: (p.obrasDeMapa ?? []).filter((o) => o.tipo !== 'mejoraAldea').map((o) => ({ id: o.id, posicion: o.posicion, arrancada: o.terminaEn !== undefined, color: colorDeMadre(o.madreId, o.propia), tipo: o.tipo })),
     campamentos,
+    cercos: (p.cercos ?? []).map((c) => ({ id: c.id, posicion: sitioDeCerco(p, c), color: color(c.atacanteId), emblema: emblema(c.atacanteId) })),
     bandidos: bandidosEnElMapa(p).map((c) => ({ id: c.id, posicion: c.posicion, nivel: c.nivel, ...(c.origen === 'descontento' ? { rebelde: true as const } : {}) })),
     alijos: (p.alijos ?? []).map((a) => ({ id: a.id, posicion: a.posicion })),
     batallas: (p.batallas ?? []).map((b) => ({ id: b.battleId, posicion: b.punto, propia: !!b.ladoPropio })),

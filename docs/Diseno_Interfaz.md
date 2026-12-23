@@ -224,6 +224,14 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - la carta de lo que tocas (`.mu-carta`), a la derecha: todas pasan por `htmlFicha` (`ui/fichaMundo.ts`): su dibujo con el color de su Facción, el lacre de lo que es para ti, lo que
     se sabe y lo que puedes hacer. Si es un sitio y tu columna está lejos, la primera acción es «Marchar»;
   - de pie (hasta 760 px) la barra baja sobre la repisa y las cartas y ventanas van a lo ancho; hasta 960 px la barra baja también, y en el móvil apaisado la repisa se queda en dibujos.
+- **El cerco** (`src/estilos/cerco.css`; maqueta aprobada por Víctor, 2026-12-23). Las cuentas (turno, próxima brecha, comida) van en `ui/cercoReglas.ts`; el motor decide:
+  - **Cercar** (`htmlPlantar`, `ui/cerco.ts`): desde la carta de una ciudad o la repisa, solo si mandas y estás a su pie. Lo que falta se dice en el pie, junto al botón apagado;
+  - **dentro del campamento** (`ui/cercoMundo.ts`): el mundo, con el blasón y la barra del cerco (comida, madera, héroes, brechas), su repisa (El cerco, El asalto, Quién está, Almacén, Levantarlo) y la puerta
+    de salir. Se abre «El cerco» al entrar y «El asalto» cuando empieza. Quien no manda no ve «Levantarlo» ni «Ampliar»;
+  - **te cercan**: cinta roja en la plaza y ventana «El cerco», la primera de la repisa, con el color del atacante (`.pz-cercada`; El cerco, La muralla, La hora);
+  - **quién va primero** (`htmlCola`): estandartes más altos cuanto más pesa cada Facción; seis y la tuya, y el resto se cuenta;
+  - **el final** (`ui/cercoFinal.ts`, `.cerco-sala`): a pantalla completa, encima de lo que haya. Tres cartas para elegir, dos si no es la capital; y cómo queda cada bando cuando el cerco se acaba. El reloj y
+    el tributo se actualizan sin repintar, para no soltar la barra que se arrastra.
 - **Pantalla de carga** (`.pantalla-carga`, 0.102.0, petición de Víctor del 2026-11-02): al pasar del mundo a una plaza, un
   campamento o un pueblo, al volver y al entrar en la partida. Una imagen a pantalla completa (de la mesa de escalas 3D o de la
   vista 3D de la plaza) con un acercamiento lento; el consejo centrado en el cuarto inferior, con «Consejo» encima en Cinzel oro,
@@ -250,7 +258,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/mundo.css` (el mundo) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).

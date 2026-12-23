@@ -28,7 +28,7 @@ const ARO: Record<Trato, string> = {
 
 function html(e: EtiquetaEnVista): string {
   const medalla = e.dibujo ? `<span class="marca-med"><svg viewBox="0 0 50 50" aria-hidden="true"><g stroke="#1a1008" stroke-width="1.6">${ARO[e.trato]}<circle cx="25" cy="25" r="17.5" fill="#f0dcae"/></g></svg>${dibujo(e.dibujo)}${e.sigilo ? `<i>${e.sigilo}</i>` : ''}</span>` : '';
-  return `${medalla}${e.texto ? `<span class="marca-placa"><b>${escapar(e.texto)}</b>${e.subtexto || e.hay ? `<small>${escapar(e.subtexto ?? '')}${(e.hay ?? []).map(dibujo).join('')}</small>` : ''}</span>` : ''}`;
+  return `${medalla}${e.texto ? `<span class="marca-placa"><b>${escapar(e.texto)}</b>${e.subtexto || e.hay ? `<small>${escapar(e.subtexto ?? '')}${(e.hay ?? []).map((d) => dibujo(d)).join('')}</small>` : ''}</span>` : ''}`;
 }
 
 interface Viva { el: HTMLElement; clave: string; posicion: { x: number; y: number }; ancho: number; medalla: number; alto: number; donde?: string; clase?: string }
