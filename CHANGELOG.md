@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.101] — 2026-12-23 · Las tropas con la cara de sus cartas
+## [0.271.102] — 2026-12-23 · Las tropas con la cara de sus cartas
 
 Novedades:
 - En la batalla, los espadachines de bronce, los hoplitas, los espartiatas y los compañeros se ven como en sus cartas: con su casco, su escudo pintado, su capa y su contorno oscuro.
@@ -20,6 +20,20 @@ Novedades:
 - Los peltastas llevan su capucha de zorro y una pelta de mimbre trenzado en media luna; el arco compuesto es una curva suave; los honderos y los de jabalina tienden el brazo izquierdo al frente al tirar; y en las levas y los tiradores el color del bando se ve mejor por detrás.
 
 Cliente: `batalla/figurasDibujo.ts`, nuevo: cada figura en pocas piezas (cuerpo, brazo del arma con su arma, brazo del escudo con su escudo y las piernas), cada una una sola geometría con color por vértice, un material para todas y el contorno dentro de la misma geometría (la copia del revés); y una pieza entera y más simple para verlas de lejos (desde 120, 100 o 70 m según la calidad). `figuraDeTropa` y `ponerPostura` siguen siendo la entrada; `ponerPostura` lleva `lejos`. El arma va en la derecha (−x) y el escudo en la izquierda (+x), y en el muro el escudo se corre a +x. `vista.ts`: la sombra (una malla instanciada) y el cambio de lejos por escuadra con margen. Mesas `?tipo=modelos` (las cuatro en los dos bandos) y `?tipo=modelos-muchas` (15 escuadras por bando). Fuera de `figurasTropa.ts` lo que dejan sin uso estas cuatro. Las otras 33, igual. Luego, `figurasDibujo.ts` se parte: las piezas comunes en `figurasComun.ts` y las tropas por familias (`figurasInfanteria.ts`, `figurasTiradores.ts`, `figurasMontadas.ts`), cada una `{ tipo, piezas, lanza?, postura? }`; la de lejos, sin tapas, codos, rodillas ni ojos (todas bajo 700 triángulos a pie). Tanda 1: las 12 de infantería de choque, con la milicia de rodillas (pieza `rodilla`) y la sarisa en su pieza (`arma`, con el erizo y el cuadro de antes); `pruebas/batallaModelos.test.ts` recorre todas las de dibujo. Mesas `?tipo=modelos-tanda1`, `-tanda2` y `-tanda3`. Sin el estado global de la de lejos: lo dice el número de lados (`lejos(n)`, 4 o menos), así que de cerca los tubos de 4 lados van sin tapas. Bronce oscuro `BRD`; `tabla` en cuadros de dos tonos (`mimbre`); el casco tracio, mayor y con cubrenuca. Tanda 3: las 7 caballerías y `carros_guerra` en `figurasMontadas.ts` (el carro: `monta`, `ruedas`, `arco` y ocho patas); su sombra en `vista.ts`. `funda` pinta el borde (la mitad de abajo de la caída y la tira de atrás) del dueño; `capucha` en las piezas comunes; los compañeros, con `montada`, `hombre` y `vuela` como las demás. Tanda 2: las 13 levas y tiradores en `figurasTiradores.ts`, con sus posturas (honda, jabalina con haz y arco); pruebas de la honda, la jabalina, el arco (también a caballo y en el carro) y las ruedas del carro. Rojos fijos de las levas y los tiradores, a teja (`TEJA`); el haz de repuesto, fuera de la de lejos. Fuera de `figurasTropa.ts` las figuras viejas (piezas, caballería y carro de antes): ya todas son de dibujo.
+## [0.271.101] — 2026-12-23 · Las ventanas de la plaza, de barro y bronce
+
+Novedades:
+- Las ventanas de la plaza son nuevas y valen también en el móvil de pie: Construir, Gobierno, Defensa, Territorio, La ciudad, Almacén, La comida, Mantenimiento y El Orden.
+- Al tocar un edificio sale su carta: lo que hace ahora, lo que gana con el nivel siguiente y qué le falta.
+- En Gobierno, los cargos son sillas: toca una y elige quién se sienta.
+- Territorio enseña el terreno de verdad alrededor de la plaza, con tus pueblos, avanzadas, obras y yacimientos. Toca uno para ver cómo va o qué puedes mandar.
+- En El Orden, lo que suma y lo que resta tiran de una soga. Toca una línea para ir a la ventana donde se arregla.
+- Se pueden comprar cabezas de ganado para una aldea con el rebaño pequeño, y sofocar un levantamiento sin esperar a que empiece.
+- Subir la plaza de nivel y celebrar una fiesta piden confirmación, porque gastan mucho de una vez.
+- En una plaza tomada por los rebeldes, las ventanas lo dicen y ya no ofrecen lo que no se puede hacer.
+- Corregidos dos avisos: el de cambio de raciones, que podía nombrar otra ración, y el del levantamiento, que decía que se paraba subiendo el Orden.
+
+Cliente: `ui/losasPlaza.ts` reúne las ventanas y sus partes; lo común, en `ui/ventanaPlaza.ts` y `estilos/ventanas.css`. Cada una en su fichero: `panelObras`, `panelGobierno`, `panelMuralla`, `panelGuarnicion`, `panelPuerta`, `panelTerritorio` y `fichaTerritorio`, `panelCentro`, `panelGente`, `panelFundacionDePlaza`, `panelAlmacen`, `panelComida`, `panelMantenimiento` y `panelOrden`; la carta de un edificio en `cartaEdificio` y la de tu base en `cartaBase`. `ContextoPlaza` lleva `ir`, `verEdificio`, `verEnMapa` y `salir`. `ordenPoliticas` va por ración, que es el número del evento (el motor sirve el bloque por orden alfabético). Fuera `panelTesoreria`, `panelResidencia`, `panelAliados`, `pestanaMuralla`, `pestanaPoblacion`, `ventanaNivel`, `estilos/detallesEdificio.css`, sentar en un cargo arrastrando y el CSS que dejan sin uso. Las pruebas de ventanas comparten `pruebas/plaza/contexto.ts`. `docs/Diseno_Interfaz.md` y `docs/COMANDOS.md`, al día.
 
 ## [0.271.100] — 2026-12-23 · El cerco
 

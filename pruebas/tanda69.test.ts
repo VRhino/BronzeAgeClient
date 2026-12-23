@@ -2,6 +2,7 @@
 // del motor): los edificios de la comida en «Construir», la estatua y la Maravilla por prestigio, la refundación sin oro, el botín de bandidos en
 // madera, piedra, trigo y monedas, y los rechazos nuevos.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, Edificio, PuebloDeMapa } from '../src/tiposDominio';
@@ -12,16 +13,17 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos, costoDeRefundacion } = await import('../src/apiCliente');
-const { htmlConstruir, elegirGrupoDe } = await import('../src/ui/panelObras');
+const { construibles } = await import('../src/ui/panelObras');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { textoDeBotin } = await import('../src/ui/informeCombate');
 const { explicarError } = await import('../src/ui/erroresServidor');
 const { RECURSO_NOMBRE, RECURSO_ICONO, EDIFICIO_NOMBRE } = await import('../src/paletas');
 const { htmlDiplomacia } = await import('../src/ui/panelDiplomacia');
 const { htmlLateralFaccion } = await import('../src/ui/pestanaFaccion');
-const { htmlBuey, htmlRecetas } = await import('../src/ui/vistaCiudad');
+const { htmlCarta } = await import('../src/ui/cartaEdificio');
+const { htmlTalleres } = await import('../src/ui/panelAlmacen');
 const { loQueAbreElPrestigio } = await import('../src/ui/avisos');
-const { produce, SUBPESTANA_PUEBLOS } = await import('../src/ui/pueblos');
+const { cultivosPosibles, produce } = await import('../src/ui/pueblos');
 const { sitiosDeAldea } = await import('../src/mundo/fertilidad');
 
 beforeAll(async () => {
@@ -36,11 +38,8 @@ function conFaccion(prestigio: number, capitalId = 'as-1'): void {
   estadoCliente.proyeccionUltima = { faccionId: 'f-1', facciones: [{ id: 'f-1', nombre: 'Uno', nivel: 1, prestigio, capitalId }], tecnologiasAdoptadas: [] } as unknown as ProyeccionJugador;
 }
 
-/** ¿Sale la casilla de ese tipo en «Construir»? Solo se pintan las de la pestaña abierta: se abre la suya antes de mirar. */
-const ofrece = (a: Asentamiento, tipo: string): boolean => {
-  elegirGrupoDe(tipo);
-  return htmlConstruir(a, 'gobernador', (t) => t).includes(`data-construir="${tipo}"`);
-};
+/** ¿Se ofrece ese tipo en «Construir»? */
+const ofrece = (a: Asentamiento, tipo: string): boolean => construibles(a, 'gobernador').some((x) => x.tipo === tipo);
 
 describe('los recursos y edificios nuevos', () => {
   test('los nueve recursos de la comida tienen nombre e icono', () => {
@@ -52,12 +51,6 @@ describe('los recursos y edificios nuevos', () => {
 
   test('los seis edificios tienen nombre', () => {
     for (const t of ['molino', 'horno', 'quesera', 'bodega', 'prensa', 'estatua']) expect(EDIFICIO_NOMBRE[t]).toBeTruthy();
-  });
-
-  test('«Construir» tiene la pestaña Comida, y en el nivel 1 trae el molino y el horno, no la quesera', () => {
-    conFaccion(0);
-    const html = htmlConstruir(plaza(1), 'gobernador', (t) => t);
-    expect(html).toContain('data-grupo-construir="comida"');
   });
 });
 
@@ -190,31 +183,27 @@ describe('el buey del molino', () => {
   const molino = (buey: boolean, estado: Edificio['estado'] = 'activo'): Edificio => ({ id: 'ed-7', tipo: 'molino', estado, nivelInterno: 1, posicion: { x: 0, y: 0 }, ...(buey ? { buey } : {}) }) as Edificio;
   const conOro = (oro: number): Asentamiento => ({ ...plaza(1), almacen: { oro: { cantidad: oro, capacidad: 1000 } } }) as unknown as Asentamiento;
 
-  test('con cargo y sin buey se ofrece comprarlo por su precio, también con la obra en marcha', () => {
-    for (const estado of ['activo', 'en_construccion'] as const) {
-      const html = htmlBuey(conOro(50), molino(false, estado), 'gobernador', esc);
-      expect(html).toContain('data-ficha-buey="ed-7"');
-      expect(html).toContain('el doble');
-      expect(html).toContain('12');
-    }
+  test('con cargo y sin buey se ofrece comprarlo por su precio', () => {
+    const html = htmlCarta(contextoDe(conOro(50)), molino(false), false);
+    expect(html).toContain('data-poner-buey');
+    expect(texto(html)).toMatch(/Poner un buey Muele el doble con el mismo trigo por saco\. 12/);
   });
 
   test('sin cargo no se ofrece; con buey se dice que muele el doble', () => {
-    expect(htmlBuey(conOro(50), molino(false), null, esc)).toBe('');
-    const con = htmlBuey(conOro(50), molino(true), null, esc);
-    expect(con).not.toContain('data-ficha-buey');
-    expect(con).toContain('muele el doble');
+    const sinCargo = (e: Edificio): string => htmlCarta(contextoDe(conOro(50), {}, { cargo: null }), e, false);
+    expect(sinCargo(molino(false))).not.toContain('buey');
+    expect(sinCargo(molino(true))).not.toContain('data-poner-buey');
+    expect(texto(sinCargo(molino(true)))).toContain('El buey tira de la muela Muele el doble');
   });
 
   test('otro edificio no lleva buey', () => {
-    expect(htmlBuey(conOro(50), { ...molino(false), tipo: 'horno' }, 'gobernador', esc)).toBe('');
+    expect(htmlCarta(contextoDe(conOro(50)), { ...molino(false), tipo: 'horno' }, false)).not.toContain('buey');
   });
 
   test('en «Talleres», el molino con buey hace el doble de harina', () => {
     const ritmo = (buey: boolean): string => {
       const a = { ...plaza(1), edificios: [molino(buey)] } as unknown as Asentamiento;
-      const c = { proyeccion: { heroeId: 'h', facciones: [] }, asentamiento: a, cargo: null, escapar: esc, refrescar: () => {} } as unknown as ContextoPlaza;
-      return htmlRecetas(c).match(/<small>([\d.,]+)\/min<\/small>/)?.[1] ?? '';
+      return texto(htmlTalleres(contextoDe(a)).html).match(/([\d.,]+) por minuto/)?.[1] ?? '';
     };
     expect(ritmo(false)).toBe('4');
     expect(ritmo(true)).toBe('8');
@@ -240,8 +229,7 @@ describe('el cultivo de las aldeas', () => {
     const cultivos = (nivel: number): string[] => {
       const a = { ...plaza(nivel), posicion: { x: 50, y: 50 }, faccionId: 'f-1', cargos: { gobernadorId: 'h' } } as unknown as Asentamiento;
       const proyeccion = { heroeId: 'h', faccionId: 'f-1', facciones: [], asentamientos: [a], asentamientosAvistados: [], pueblos: [], obrasDeMapa: [], avanzadas: [], caravanas: [] } as unknown as ProyeccionJugador;
-      const c = { proyeccion, asentamiento: a, cargo: 'gobernador', resideAqui: true, escapar: esc, refrescar: () => {} } as unknown as ContextoPlaza;
-      return [...SUBPESTANA_PUEBLOS.html(c).matchAll(/name="pueblo-cultivo" value="(\w+)"/g)].map((m) => m[1]!);
+      return cultivosPosibles(proyeccion, a).map((x) => x.id);
     };
     // desde el motor 3d05872 la ganadera sale desde el nivel 1, así que ya siempre hay que elegir
     expect(cultivos(1)).toEqual(['trigo', 'ganado']);

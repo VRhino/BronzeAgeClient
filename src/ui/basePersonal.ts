@@ -82,7 +82,7 @@ function miColumna(p: ProyeccionJugador): Ejercito | undefined {
 function plaza(p: ProyeccionJugador, id: string): { nombre?: string; posicion?: { x: number; y: number } } | undefined {
   return [...p.asentamientos, ...(p.plazasPropias ?? []), ...p.asentamientosAvistados].find((a) => a.id === id);
 }
-const nombrePlaza = (p: ProyeccionJugador, id: string): string => plaza(p, id)?.nombre ?? id;
+export const nombrePlaza = (p: ProyeccionJugador, id: string): string => plaza(p, id)?.nombre ?? id;
 
 /** La residencia: su nombre, si es plaza o campamento y dónde está. */
 function residencia(p: ProyeccionJugador): { nombre: string; tipo: 'plaza' | 'campamento'; posicion?: { x: number; y: number } } | null {

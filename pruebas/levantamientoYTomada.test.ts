@@ -1,7 +1,8 @@
 // Orden público fase 4 (0.261.22, contrato de la fase 4): el levantamiento y la plaza tomada en el cliente. Llegan a la proyección (también en plazas ajenas y en las batallas), la placa con su estandarte o
 // su sello, la ficha de la pestaña Orden, la franja de la tomada, «Retomar» y sus motivos, las convocatorias, los avisos, volver a la base, el almacén y la salida, el 3D y los textos de los rechazos.
-import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, OrdenPublico } from '../src/tiposDominio';
@@ -33,9 +34,11 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { Almacen } = await import('../src/contrato/almacen');
 const { EPOCA_CONTRATO, proyectar } = await import('../src/motor/proyeccion');
-const { filasDeOrden, gravedadDeOrden, elegirPestanaOrden, htmlPestanaOrden, htmlPlacaOrden, reglas } = await import('../src/ui/ordenPublico');
-// la ventana del Orden abre en Resumen; «Qué está pasando» es su tercera pestaña
-afterEach(() => elegirPestanaOrden('resumen'));
+const { gravedadDeOrden, htmlPlacaOrden, reglas } = await import('../src/ui/ordenPublico');
+const { factoresDe, htmlPasando } = await import('../src/ui/panelOrden');
+const { htmlBase } = await import('../src/ui/cartaBase');
+const { htmlCarro, htmlReserva } = await import('../src/ui/panelAlmacen');
+const { htmlPuerta } = await import('../src/ui/panelPuerta');
 const { rasgoDeRebeldes, motivoSinRetomar } = await import('../src/ui/incidentes');
 const { htmlOcupacion } = await import('../src/ui/hudPlaza');
 const { convocatoriaDeOrden, faseDelLanzador, textoDeOrden, veElAvisoDeOrden } = await import('../src/ui/saqueo');
@@ -51,7 +54,6 @@ const { chimeneas } = await import('../src/mundo3d/vida');
 
 beforeAll(async () => { await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); }); });
 
-const e = (s: string): string => s;
 const AHORA = EPOCA_CONTRATO + 1_000_000;
 const HORA = 60_000;
 const orden = (efectivo: number): OrdenPublico => ({ efectivo, hacia: efectivo, sinTopeDeComida: efectivo, sinIncidentes: efectivo, estado: efectivo <= -100 ? 'colapso' : 'insurgencia', factores: [], guarnicion: 0, guarnicionRequerida: 0, factorProduccion: 1, factorDemografico: 1 });
@@ -108,30 +110,25 @@ describe('la placa de la barra', () => {
     expect(h).toContain('TOMADA');
     expect(h).toContain(' tomada');
     expect(h).not.toContain('ord-eti');
-    expect(h).toContain('data-abrir-orden');
+    expect(h).toContain('data-abrir="orden"');
   });
 });
 
-describe('la pestaña Orden', () => {
-  test('la ficha del levantamiento dice cuándo es y cómo pararlo, con lo que hay ahora', () => {
-    elegirPestanaOrden('pasa');
-    const a = plaza({ levantamiento: { batallaEn: AHORA + 5 * 60 * HORA } }, -90);
-    const h = htmlPestanaOrden(a, e, [{ id: 'c-1', origen: 'descontento', asentamientoId: 'as-1', nivel: 2, posicion: { x: 0, y: 0 } }, { id: 'c-2', origen: 'descontento', asentamientoId: 'as-1', nivel: 1, posicion: { x: 1, y: 1 } }] as never);
-    expect(h).toContain('Levantamiento convocado');
-    expect(h).toContain('Dentro de 5 h');
-    expect(h).toContain('sube a <b>−40</b> (ahora −90)');
-    expect(h).toContain('menos de <b>2</b> campamentos de descontento (ahora 2)');
-    expect(h.indexOf('Levantamiento convocado')).toBeLessThan(h.lastIndexOf('Qué está pasando')); // el primero es el nombre de la pestaña
-    expect(htmlPestanaOrden(plaza({}, -90), e)).not.toContain('Levantamiento convocado');
-    expect(htmlPestanaOrden(plaza({ levantamiento: {} }, -90), e)).toContain('Los rebeldes se levantarán');
+describe('El Orden', () => {
+  test('el levantamiento dice cuándo es y que ya no se para; dentro, se puede sofocar', () => {
+    const leva = (a: Asentamiento, p = proy()): { html: string; pie?: string } => htmlPasando(contextoDe(a, p));
+    const x = leva(plaza({ levantamiento: { batallaEn: AHORA + 5 * 60 * HORA } }, -90));
+    expect(texto(x.html)).toContain('Levantamiento en 5 h El Orden tocó fondo y la gente ya se arma. Llega aunque ahora suba.');
+    expect(texto(x.html)).toContain('Si ganas, 2 d de calma.');
+    expect(x.pie).toContain('data-sofocar');
+    expect(leva(plaza({ levantamiento: {} }, -90), proy({ heroe: { ubicacion: { tipo: 'mapa' }, escuadrones: [] } })).pie).toBeUndefined();
+    expect(leva(plaza({}, -90)).html).not.toContain('Levantamiento');
   });
 
-  test('la fila «Plaza retomada» del factor retoma, con lo que le queda', () => {
+  test('en «Por qué», la plaza recuperada con lo que le queda', () => {
     const a = plaza({ retomadaHasta: AHORA + 30 * 60 * HORA }, -40);
     a.ordenPublico!.factores = [{ id: 'retoma', puntos: 20 }];
-    const f = filasDeOrden(a).find((x) => x.id === 'retoma')!;
-    expect([f.nombre, f.puntos]).toEqual(['Plaza retomada', 20]);
-    expect(f.detalle).toContain('1 d 6 h');
+    expect(factoresDe(a).map((f) => [f.nombre, f.puntos])).toEqual([['Plaza recuperada, aún 1 d 6 h', 20]]);
   });
 });
 
@@ -150,6 +147,22 @@ describe('las cintas bajo la barra', () => {
     expect(h).toContain('III → II en 9 h');
     expect(h).toContain('No baja de 100 almas');
     expect(h).toContain('Se retoma desde fuera (los rebeldes pesan 1200)');
+  });
+
+  test('tomada, tu base no deja cambiar nada: ni el nombre, ni la capital, ni mudarse; sí dejar la plaza', () => {
+    const tomada = { desde: 0, nivel: 3 } as never, rey = { facciones: [{ id: 'f', reyId: 'h' }] as never };
+    expect(htmlBase(contextoDe({}, rey))).toMatch(/data-base-nombre[^]*data-base-capital/);
+    const mia = htmlBase(contextoDe({ tomada }, rey));
+    expect(mia).not.toMatch(/data-base-(nombre|capital)/);
+    expect(mia).toContain('data-base-dejar');
+    expect(htmlBase(contextoDe({ tomada }, rey, { resideAqui: false }))).not.toContain('data-base-mudar');
+  });
+
+  test('tomada, ni la puerta ni la reserva ni el almacén se mandan, aunque seas el Rey y el Tesorero', () => {
+    const c = (tomada?: object) => contextoDe({ cargos: { gobernadorId: 'h', tesoreroId: 'h' } as never, almacen: { trigo: { cantidad: 100, capacidad: 500 } } as never, reservaManual: { trigo: 50 }, tomada: tomada as never }, { facciones: [{ id: 'f', reyId: 'h' }] as never }, { cargo: tomada ? null : 'gobernador' });
+    const mandos = (x: ReturnType<typeof c>): string[] => [htmlPuerta(x), htmlReserva(x), htmlCarro(x)].map((y) => [...y.html.matchAll(/<button[^>]* data-(pasa|vetando|viveres|mas|otra|abierto)\b[^>]*>/g)].filter((m) => !m[0].includes(' disabled')).map((m) => m[1]).join());
+    expect(mandos(c())).toEqual(['pasa,pasa,pasa,pasa,vetando,viveres', 'mas', 'abierto']);
+    expect(mandos(c({ desde: 0, nivel: 3 }))).toEqual(['', '', '']);
   });
 
   test('en el nivel 1 no baja más; sin población mínima (plaza ajena) no la dice; sin tomada, la ocupación de siempre', () => {
@@ -208,10 +221,8 @@ describe('los avisos', () => {
   };
 
   test('los textos de cada hecho, con las cifras de las reglas', () => {
-    expect(textoDeRebeldes('orden.levantamiento_convocado', 'Micenas', {})).toBe('Los rebeldes de Micenas se levantarán en 24 h si el orden no sube a −40.');
-    expect([0, 1, 2, 3].map((c) => textoDeRebeldes('orden.levantamiento_cancelado', 'Micenas', { causa: c }))).toEqual([
-      'Se cancela el levantamiento de Micenas: el orden de la plaza se recuperó.',
-      'Se cancela el levantamiento de Micenas: quedan pocos campamentos de descontento.',
+    expect(textoDeRebeldes('orden.levantamiento_convocado', 'Micenas', {})).toBe('Los rebeldes de Micenas se levantarán en 24 h. Llegan aunque suba el Orden: hay que vencerlos.');
+    expect([2, 3].map((c) => textoDeRebeldes('orden.levantamiento_cancelado', 'Micenas', { causa: c }))).toEqual([
       'Se cancela el levantamiento de Micenas: la plaza cambió de dueño.',
       'Se cancela el levantamiento de Micenas: la plaza cayó en ruina.',
     ]);

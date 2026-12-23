@@ -219,6 +219,7 @@ export const EDIFICIO_NOMBRE: Record<string, string> = {
   caballerizas: 'Caballerizas',
   salaConsejo: 'Sala del Consejo',
   palacio: 'Palacio',
+  tesoro: 'Tesoro',
   mercado: 'Mercado',
   taberna: 'Taberna',
   puestoMercado: 'Puesto de mercado',

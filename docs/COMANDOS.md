@@ -97,8 +97,8 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Wrapper 
 ### Fundación y expansión
 
 - [x] `fundar` — sin `params` (`{}`; antes `fundarAsentamiento`): se funda DONDE SE ESTÁ, con la Caravana de Fundación enganchada a tu columna; los ciudadanos de la columna son cofundadores, hasta 5 (Doc 1.3) · riel del mapa › Fundar
-- [x] `lanzarCaravanaFundacion` — `origenAsentamientoId` · Centro urbano › Fundación
-- [x] `desarmarCaravanaFundacion` — `caravanaId` · Centro urbano › Fundación (titular, caravana suelta y en la puerta de su plaza)
+- [x] `lanzarCaravanaFundacion` — `origenAsentamientoId` · La ciudad › Fundar otra (`ui/panelFundacionDePlaza.ts`)
+- [x] `desarmarCaravanaFundacion` — `caravanaId` · La ciudad › Fundar otra (titular, caravana suelta y en la puerta de su plaza)
 
 ### Facción y ciudadanía
 
@@ -111,25 +111,25 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Wrapper 
 
 - [x] `asignarRey` — `{ faccionId, heroeId }` · Facción › Cargos › Traspasar el trono (`ui/panelCargos.ts`)
 - [x] `asignarEmbajador` — `{ faccionId, heroeId }` · Facción › Cargos › Designar Embajador (`ui/panelCargos.ts`)
-- [x] `asignarCargoLocal` — `asentamientoId`, `cargo`, `heroeId` · panel Facción de la pantalla Asentamiento (el Rey nombra Gobernador; el Gobernador, el resto)
-- [x] `activarPolitica` — `asentamientoId`, `cargo`, `politicaId` · Centro urbano › Tesorería (cada cargo, las de su pool; el Gobernador, todas)
+- [x] `asignarCargoLocal` — `asentamientoId`, `cargo`, `heroeId` · Gobierno › Cargos (`ui/panelGobierno.ts`; el Rey nombra Gobernador; el Gobernador, el resto)
+- [x] `activarPolitica` — `asentamientoId`, `cargo`, `politicaId` · Gobierno › Políticas (cada cargo, las de su lista; el Gobernador, todas)
 
 ### Construcción y gestión local
 
-- [x] `anadirEdificioManualmente` — `asentamientoId`, `cargo`, `tipo` · pestaña Edificios
-- [x] `quitarDeCola` — `asentamientoId`, `cargo`, `edificioId` · pestaña Cola
-- [x] `moverEnCola` — `asentamientoId`, `cargo`, `edificioId`, `direccion` (`arriba` \| `abajo`) · pestaña Cola
+- [x] `anadirEdificioManualmente` — `asentamientoId`, `cargo`, `tipo` · Construir
+- [x] `quitarDeCola` — `asentamientoId`, `cargo`, `edificioId` · Construir, o la carta del edificio
+- [x] `moverEnCola` — `asentamientoId`, `cargo`, `edificioId`, `direccion` (`arriba` \| `abajo`) · Construir
 - [x] `mejorarEdificioAhora` — `asentamientoId`, `cargo`, `edificioId` · arranca la mejora (se paga ya, dura `edificio.mejora.completaEn`, ocupa cuadrilla) · pestaña Edificios (⬆); la mejora en curso sale en la pestaña Cola
-- [x] `alternarAutoConstruccion` — `asentamientoId`, `pausada` · pestaña Resumen
+- [x] `alternarAutoConstruccion` — `asentamientoId`, `pausada` · Construir, «Obras solas»
 - [x] `solicitarAscenso` — `asentamientoId` · solo el Gobernador residente, sin `cargo` · pestaña Resumen, «Subir a nivel N», apagado mientras `ascensoDeAsentamiento.puede` sea falso (se listan los bloqueos, el coste, la obra y el déficit de mantenimiento). Rechazo de dominio: `ascenso.invalido`
-- [x] `calibrarReservaManual` — `asentamientoId`, `recurso`, `valor` (0–999) · Centro urbano › Tesorería (solo el Tesorero residente presente)
+- [x] `calibrarReservaManual` — `asentamientoId`, `recurso`, `valor` (0–999) · Almacén › Reserva (solo el Tesorero residente presente)
 - [x] `renombrarAsentamiento` — `asentamientoId`, `nombre` (vacío = volver a mostrar el id; hasta 32 caracteres) · lápiz ✎ del blasón de la plaza (solo residentes; 0.98.0)
 
 ### Murallas — sistema completo
 
-- [x] `comprometerRecinto` — `asentamientoId`, `cargo`, `nivel` (1 \| 2 \| 3) · pestaña Muralla (solo en `#/legacy`: falta traerla a la plaza)
-- [x] `abandonarRecinto` — `asentamientoId`, `recintoId` · pestaña Muralla (solo en `#/legacy`: falta traerla a la plaza); solo el Gobernador, sin `cargo`
-- [x] `mejorarRecinto` — `asentamientoId`, `cargo`, `recintoId` · pestaña Muralla (solo en `#/legacy`: falta traerla a la plaza)
+- [x] `comprometerRecinto` — `asentamientoId`, `cargo`, `nivel` (1 \| 2 \| 3) · Defensa › Muralla
+- [x] `abandonarRecinto` — `asentamientoId`, `recintoId` · Defensa › Muralla; solo el Gobernador, sin `cargo`
+- [x] `mejorarRecinto` — `asentamientoId`, `cargo`, `recintoId` · Defensa › Muralla (`ui/panelMuralla.ts`)
 
 ### Diplomacia
 
@@ -193,7 +193,7 @@ Panel «Salir» de un campamento y «Salir al mundo» de la plaza (`ui/convocato
 - [x] `unirseAEjercito` — `ejercitoId`, `asentamientoId`, `heroeId`, `escuadronIds` · icono «Unirse a un ejército» del riel de la plaza (solo sale cuando se puede, desde 0.114.0): sumarte con tropa de tu campamento a un ejército de tu Facción que pasa a ≤ 60 de la plaza
 - ~~`replegarEjercito`~~ — retirada por el motor (los ejércitos no vuelven solos); el cliente quitó su botón en 0.255.2. Parar la marcha es `estacionarEjercito`
 - [x] `estacionarEjercito` — `ejercitoId` · ventana ⚑ Ejército del mapa (Líder, en marcha)
-- [x] `alternarReabastecerAliados` — `{ asentamientoId, permitido }` · `src/ui/panelAliados.ts` (subpestaña «Aliados» de Centro urbano)
+- [x] `alternarReabastecerAliados` — `{ asentamientoId, permitido }` · Defensa › Puerta
 - [x] `adjuntarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · al salir: con el ejército de la convocatoria (`src/ui/convocatoria.ts`) y, de visita, las aparcadas marcadas en «Salir al mundo» (`src/ui/caravanasDeSalida.ts`, 0.237.0); acepta también `aparcada`. El flujo de la Caravana de Fundación del panel `fundar` sigue igual.
 - [x] `soltarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · «Salir al mundo» › Caravanas de tu columna › Dejarla aquí / Devolver a la flota (solo dentro; desde 0.237.0, antes en «Lo que llevas», donde el motor siempre la rechazaba). Sustituye a `aparcarCaravana`, retirada en el contrato 0.35.0
 - [x] `cargarCaravana` — `{ ejercitoId, caravanaId, asentamientoId, recurso, cantidad }` · «Lo que llevas» › caravana enganchada › Cargar
@@ -211,8 +211,8 @@ columna plantada en algún sitio.
 - [x] `marcharA` — `heroeId`, `objetivo`: `{ tipo: 'asentamiento', id }` o `{ tipo: 'punto', punto: { x, y } }` · rectifica el rumbo de la columna en la que vas, sin límite de veces · clic en el mapa
 - [x] `entrarEnAsentamiento` — `asentamientoId`, `heroeId` · en tu residencia disuelve la columna (tropas a tu campamento, carro al almacén); en cualquier otra la deja aparcada intacta · botón «Entrar» del panel de Selección
 - [x] `salirDeAsentamiento` — `{ asentamientoId, heroeId }` · `src/ui/salidaDePlazaAjena.ts` (panel «Salir» de la plaza, `pintarSalidaAsentamiento` en `main.ts`)
-- [x] `fijarPuerta` — `{ asentamientoId, heroeId, cerradaA[] }` · Centro urbano › Puerta (`ui/panelPuerta.ts`)
-- [x] `vetarJugador` — `{ asentamientoId, heroeId, vetadoId, vetar }` · Centro urbano › Puerta
+- [x] `fijarPuerta` — `{ asentamientoId, heroeId, cerradaA[] }` · Defensa › Puerta (`ui/panelPuerta.ts`)
+- [x] `vetarJugador` — `{ asentamientoId, heroeId, vetadoId, vetar }` · Defensa › Puerta
 
 ### Interacción en el mapa (Doc 5.12.3)
 
@@ -273,8 +273,8 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 
 ### Residencia, capital y Facción
 
-- [x] `dejarResidencia` — `{ heroeId }` · Centro urbano › Residencia (`ui/panelResidencia.ts`)
-- [x] `designarCapital` — `{ faccionId, asentamientoId }` · Centro urbano › Residencia
+- [x] `dejarResidencia` — `{ heroeId }` · la carta de tu base
+- [x] `designarCapital` — `{ faccionId, asentamientoId }` · la carta de tu base (`ui/cartaBase.ts`)
 - [x] `solicitarIngreso` — `faccionId` · pestaña Facción (la Facción puede exigir solicitud)
 - [x] `responderSolicitud` — `faccionId`, `heroeId`, `aceptar` · pestaña Facción (quien tiene el cargo)
 - [x] `admitirOtrasFacciones` — `faccionId`, `admitir` · `ui/panelAdmision.ts`
@@ -286,7 +286,7 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 
 ### Gestión local
 
-- [x] `alternarReceta` — `asentamientoId`, `recurso`, `pausada` · Centro urbano › Recetas (`ui/vistaCiudad.ts`)
+- [x] `alternarReceta` — `asentamientoId`, `recurso`, `pausada` · Almacén › Talleres (`ui/panelAlmacen.ts`)
 - [x] `elegirReceta` — `asentamientoId`, `cargo`, `edificioId`, `insumo` (`uva` \| `cebada` \| `aceituna` \| `sesamo`) · ficha de la bodega o la prensa, solo
   las recetas que caben en el tope de la plaza (`ui/vistaCiudad.ts`, `ui/recetasUnicas.ts`; motor b55e90f)
 - [x] `comprarMirada` — `origen` (`{ tipo: 'asentamiento' \| 'campamento', id }`), `centro` · pestaña Taberna (Doc 5.12.10)

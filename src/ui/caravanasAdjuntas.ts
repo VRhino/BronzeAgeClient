@@ -6,7 +6,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import { dibujo } from '../dibujos/dibujos';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { AcuerdoTrueque, Caravana, LineaTrueque } from '../tiposDominio';
-import { columnaALaPuerta } from './ejercitos';
+import { columnaALaPuerta, miColumna } from './ejercitos';
 import { htmlEleccion } from './eleccion';
 import { escoltaDe } from './fichaMundo';
 import { miles } from './juegoVisual';
@@ -85,7 +85,7 @@ const enOrden = (r: Record<string, number>): [string, number][] => Object.entrie
 
 function htmlCaravanaContigo(p: ProyeccionJugador, c: Caravana): string {
   const conocidas = conocidos(p), lleva = cargaTotal(c), cabe = c.capacidad ?? 0, escolta = escoltaDe(p, c);
-  const puerta = conocidas.find((a) => columnaALaPuerta(p, a.posicion));
+  const dentro = p.asentamientos.find((a) => a.id === miColumna(p)?.dentroDe), puerta = dentro ?? conocidas.find((a) => columnaALaPuerta(p, a.posicion));
   const fundacion = c.tipo === 'construccion';
   const mia = puerta && puerta.faccionId === p.faccionId && !fundacion ? puerta : undefined;
   const almacen = mia && [...p.asentamientos, ...p.asentamientosAvistados].find((x) => x.id === mia.id)?.almacen;
@@ -99,7 +99,7 @@ function htmlCaravanaContigo(p: ProyeccionJugador, c: Caravana): string {
   }).join('');
   const hay = enOrden(Object.fromEntries(Object.entries(almacen ?? {}).map(([r, v]) => [r, v.cantidad])));
   return `<section class="mu-caravana">
-    ${nota(dibujo(c.escolta?.length || c.escoltaIds?.length ? 'caravanaEscolta' : 'caravana'), fundacion ? 'Caravana de Fundación' : nombreDeCaravana(c), puerta ? `A la puerta de ${escapar(puerta.nombre ?? 'una plaza')}` : 'Va con tu columna, a su paso', lacre('Contigo', 'v'))}
+    ${nota(dibujo(c.escolta?.length || c.escoltaIds?.length ? 'caravanaEscolta' : 'caravana'), fundacion ? 'Caravana de Fundación' : nombreDeCaravana(c), puerta ? `${dentro ? 'Dentro de' : 'A la puerta de'} ${escapar(puerta.nombre ?? 'una plaza')}` : 'Va con tu columna, a su paso', lacre('Contigo', 'v'))}
     ${cabe ? `<div class="mu-carga"><b>${miles(lleva)} de ${miles(cabe)}</b>${adobes(lleva / cabe)}</div>` : ''}
     <div class="mu-carga">${!carga.length ? 'Va vacía.' : mia ? fichas(carga, orden('descargar'), `Toca para dejar ${PUNADO} en ${mia.nombre ?? 'la plaza'}.`) : recursos(carga)}</div>
     ${trueques}

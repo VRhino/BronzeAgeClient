@@ -1,17 +1,17 @@
-// Gobierno (0.251.1, Víctor 2026-12-07, C + B de la maqueta): los cargos se nombran desde la lista de residentes. Se toca una silla y el residente
-// ofrece «Nombrar aquí» (C), o se arrastra el residente a la silla (B). Solo a quien acepta el servidor: ciudadano, reside aquí y sin marca.
-// Sin DOM: sobre el HTML y con elementos falsos que guardan sus escuchas.
+// Gobierno: los cargos se dan tocando una silla y luego a quién. Solo salen los que acepta el servidor: ciudadanos que residen aquí y sin marca. Y lo que cada política le hace al Orden.
 import { describe, expect, test, vi } from 'vitest';
+import { botones, contextoDe, texto } from './plaza/contexto';
+import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 
-vi.hoisted(() => {
-  vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
-  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
-});
+vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
+vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
+vi.mock('../src/ui/dialogo', async (de) => ({ ...(await de<object>()), confirmar: async () => true }));
 
-const { htmlCargosPlaza, cablearCargosPlaza } = await import('../src/ui/panelCentro');
+const { bloqueDeDatos } = await import('../src/apiCliente');
+const { cablearCargos, htmlCargos, htmlPoliticas } = await import('../src/ui/panelGobierno');
+await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); });
 
-const e = (t: string): string => t.replace(/"/g, '&quot;');
 // h-1 Gobernador (y Rey), h-2 y h-3 residen, h-4 es ciudadano de otra plaza, h-5 mercenario con marca, h-6 visita con puntos
 const proy = (reyId = 'h-1'): ProyeccionJugador => ({
   heroeId: 'h-1', faccionId: 'f-1', instante: 0, heroe: { displayName: 'Yo' },
@@ -30,88 +30,45 @@ const proy = (reyId = 'h-1'): ProyeccionJugador => ({
 }) as unknown as ProyeccionJugador;
 const plaza = (cargos: object = { gobernadorId: 'h-1', tesoreroId: 'h-3' }) => ({ id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', cargos, participacion: { 'h-1': 9, 'h-2': 5, 'h-3': 2, 'h-6': 4 }, casasCompradas: ['h-4'] });
 
-/** Un elemento falso: guarda sus escuchas para dispararlas. */
-const elemento = (dataset: Record<string, string>) => {
-  const escuchas: Record<string, (ev?: unknown) => unknown> = {};
-  return { dataset, disabled: false, classList: { add: () => {}, remove: () => {} }, escuchas, addEventListener: (t: string, f: (ev?: unknown) => unknown) => { escuchas[t] = f; } };
-};
-/** El contexto con las sillas y los botones que `cablearCargosPlaza` busca. */
-function contexto(p: ProyeccionJugador, a: object, nodos: { sillas?: ReturnType<typeof elemento>[]; botones?: ReturnType<typeof elemento>[] } = {}) {
-  const ejecutar = vi.fn(async () => null as string | null);
-  const refrescar = vi.fn();
-  const cuerpo = {
-    querySelectorAll: (s: string) => (s === '.cargo-silla.elegible' ? nodos.sillas ?? [] : s === '[data-nombrar]' ? nodos.botones ?? [] : []),
-    querySelector: () => null,
-  };
-  return { c: { proyeccion: p, asentamiento: a, escapar: e, cuerpo, refrescar, ejecutar }, ejecutar, refrescar };
+function abrir(p: ProyeccionJugador, a: object) {
+  const { cuerpo, tocar } = botones(), c = contextoDe(a, p, { cuerpo });
+  cablearCargos(c);
+  const candidatos = (): string[] => [...htmlCargos(c).html.matchAll(/data-sentar="([^"]+)"/g)].map((m) => m[1]!);
+  return { c, tocar, candidatos, leer: (): string => texto(htmlCargos(c).html) };
 }
-const fila = (html: string, id: string): string => {
-  const i = html.indexOf(`data-heroe="${id}"`);
-  return html.slice(html.lastIndexOf('<li', i), html.indexOf('</li>', i));
-};
 
-describe('Gobierno: nombrar desde la lista de residentes', () => {
-  test('el Gobernador toca una silla y nombra con «Nombrar aquí»; solo a quien el servidor acepta', async () => {
-    const p = proy('h-9');
-    const a = plaza();
-    const silla = elemento({ cargo: 'tesorero' });
-    const { c, refrescar } = contexto(p, a, { sillas: [silla] });
-
-    // sin silla tocada: sillas suyas tocables, la del Gobernador no; nadie ofrece botón; se arrastran los que pueden recibirlo
-    let html = htmlCargosPlaza(c as never);
-    expect(html).toMatch(/class="cargo-silla vacante elegible" data-cargo="maestroObras" role="button"/);
-    expect(html).toMatch(/class="cargo-silla yo bloqueada" data-cargo="gobernador">[\s\S]*Lo nombra el Rey/);
-    expect(html).not.toContain('Nombrar aquí');
-    expect(fila(html, 'h-2')).toContain('draggable="true"');
-    expect(fila(html, 'h-5')).toContain('sin cargos');
-    expect(fila(html, 'h-5')).not.toContain('draggable');
-    expect(fila(html, 'h-4')).not.toContain('draggable'); // compró casa pero reside en otra plaza
-    expect(fila(html, 'h-6')).not.toContain('draggable'); // de visita
-
-    // toca la silla del Tesorero: queda marcada y la lista ofrece «Nombrar aquí» (con «ya lo es» al titular)
-    cablearCargosPlaza(c as never);
-    silla.escuchas.click!();
-    expect(refrescar).toHaveBeenCalled();
-    html = htmlCargosPlaza(c as never);
-    expect(html).toMatch(/cargo-silla elegible marcada" data-cargo="tesorero"[\s\S]*?Elige a quién en la lista/);
-    expect(fila(html, 'h-2')).toContain('data-nombrar="h-2"');
-    expect(fila(html, 'h-2')).toContain('title="Sustituye a Briseida"');
-    expect(fila(html, 'h-3')).toContain('ya lo es');
-    expect(fila(html, 'h-4')).not.toContain('data-nombrar');
-    expect(fila(html, 'h-5')).not.toContain('data-nombrar');
-    expect(fila(html, 'h-6')).not.toContain('data-nombrar');
-
-    // «Nombrar aquí» en Aquiles pide el cargo y desmarca la silla
-    const boton = elemento({ nombrar: 'h-2' });
-    const { c: c2, ejecutar } = contexto(p, a, { botones: [boton] });
-    cablearCargosPlaza(c2 as never);
-    boton.escuchas.click!();
-    await vi.waitFor(() => expect(ejecutar).toHaveBeenCalledWith('asignarCargoLocal', { asentamientoId: 'as-1', cargo: 'tesorero', heroeId: 'h-2' }));
-    await vi.waitFor(() => expect(htmlCargosPlaza(c2 as never)).not.toContain('marcada'));
+describe('Gobierno: dar un cargo', () => {
+  test('el Gobernador toca una silla y elige a quién; solo salen los que el servidor acepta', async () => {
+    const { c, tocar, candidatos, leer } = abrir(proy('h-9'), plaza());
+    // de serie, la primera silla vacía de las suyas: el Maestro de Obras. h-4 vive en otra plaza, h-5 lleva marca y h-6 está de visita
+    expect(candidatos()).toEqual(['h-1', 'h-2', 'h-3']);
+    tocar('data-silla', 'tesorero');
+    expect(leer()).toContain('Sentar a otro');
+    expect(candidatos()).toEqual(['h-1', 'h-2']); // quien ya se sienta en ella no sale
+    tocar('data-sentar', 'h-2');
+    await vi.waitFor(() => expect(c.ejecutar).toHaveBeenCalledWith('asignarCargoLocal', { asentamientoId: 'as-1', cargo: 'tesorero', heroeId: 'h-2' }));
+    tocar('data-silla', 'gobernador');
+    expect(candidatos()).toEqual([]);
+    expect(leer()).toContain('Esta silla la da el Rey');
   });
 
-  test('arrastrar a un residente a una silla lo nombra', async () => {
-    const silla = elemento({ cargo: 'general' });
-    const { c, ejecutar } = contexto(proy(), plaza(), { sillas: [silla] });
-    cablearCargosPlaza(c as never);
-    const ev = { preventDefault: vi.fn(), dataTransfer: { getData: () => 'h-3' } };
-    silla.escuchas.drop!(ev);
-    expect(ev.preventDefault).toHaveBeenCalled();
-    await vi.waitFor(() => expect(ejecutar).toHaveBeenCalledWith('asignarCargoLocal', { asentamientoId: 'as-1', cargo: 'general', heroeId: 'h-3' }));
-  });
+  test('el Rey sin ser Gobernador solo da la silla del Gobernador; quien no manda no da ninguna', () => {
+    const rey = abrir(proy(), plaza({}));
+    rey.tocar('data-silla', 'gobernador');
+    expect(rey.candidatos()).toEqual(['h-1', 'h-2', 'h-3']);
+    rey.tocar('data-silla', 'tesorero');
+    expect(rey.candidatos()).toEqual([]);
+    expect(rey.leer()).toContain('Esta silla la da el Gobernador, y no hay.');
 
-  test('el Rey sin ser Gobernador solo nombra al Gobernador; quien no nombra no ve acciones', () => {
-    const sinGobernador = plaza({});
-    const rey = htmlCargosPlaza(contexto(proy(), sinGobernador).c as never);
-    expect(rey).toMatch(/cargo-silla vacante elegible" data-cargo="gobernador"/);
-    expect(rey).toMatch(/cargo-silla vacante bloqueada" data-cargo="tesorero"[\s\S]*?Lo nombra el Gobernador/);
-
-    const nadie = { ...proy('h-9'), heroeId: 'h-2' } as ProyeccionJugador;
-    const html = htmlCargosPlaza(contexto(nadie, plaza()).c as never);
-    expect(html).not.toContain('elegible');
-    expect(html).not.toContain('bloqueada');
-    expect(html).not.toContain('draggable');
-    expect(html).not.toContain('ranking-accion');
-    expect(html).not.toContain('Tócala');
+    const nadie = abrir({ ...proy('h-9'), heroeId: 'h-2' } as ProyeccionJugador, plaza());
+    for (const silla of ['gobernador', 'tesorero', 'general']) {
+      nadie.tocar('data-silla', silla);
+      expect(nadie.candidatos()).toEqual([]);
+    }
   });
+});
+
+test('cada política dice lo que le hace al Orden', () => {
+  const t = texto(htmlPoliticas(contextoDe(plaza(), { ...proy(), heroe: { displayName: 'Yo', residenciaId: 'as-1' } } as never)).html);
+  expect(t).toMatch(/Orden [+−]\d/);
 });

@@ -31,7 +31,7 @@ import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { anotarCalidadDeForja, textoDeHechoArmeria } from './armeria';
 import { avisoDeCerco } from './cercoAvisos';
 import { anotarFinal } from './cercoFinal';
-import { avisoDeTramo, reglas, textoDeOrden } from './ordenPublico';
+import { avisoDeTramo, reglas } from './ordenPublico';
 import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
 import { nombreDeEstructura } from './saqueo';
 import { TEXTO_DE_LIBERACION } from './ordenPublico';
@@ -305,14 +305,14 @@ const CODIGOS_DE_REBELDES = new Set(['orden.levantamiento_convocado', 'orden.lev
 /** Los que son urgentes: la convocatoria, el comienzo y la caída de la plaza. */
 const URGENTES_DE_REBELDES = new Set(['orden.levantamiento_convocado', 'orden.levantamiento_empieza', 'orden.plaza_tomada']);
 /** Por qué se cancela un levantamiento (`causa` de `orden.levantamiento_cancelado`). */
-const TEXTO_DE_CANCELACION = ['el orden de la plaza se recuperó', 'quedan pocos campamentos de descontento', 'la plaza cambió de dueño', 'la plaza cayó en ruina'];
+const TEXTO_DE_CANCELACION: Record<number, string> = { 2: 'la plaza cambió de dueño', 3: 'la plaza cayó en ruina' };
 
-/** Lo que dice el aviso de un hecho del levantamiento o de la plaza tomada; las cifras (24 h de aviso, orden que lo para, 48 h de calma) salen de las reglas del orden. */
+/** Lo que dice el aviso de un hecho del levantamiento o de la plaza tomada; las cifras (el aviso y la calma) salen de las reglas del orden. */
 export function textoDeRebeldes(codigo: string, plaza: string, q: Record<string, unknown>): string | null {
   const l = reglas()?.levantamiento;
   const en = (minutos: number | undefined): string => (minutos === undefined ? 'poco' : textoEnTiempoReal(minutos * 60_000));
   switch (codigo) {
-    case 'orden.levantamiento_convocado': return `Los rebeldes de ${plaza} se levantarán en ${en(l?.avisoMinutos)} si el orden no sube a ${textoDeOrden(l?.cancelaDesde ?? -40)}.`;
+    case 'orden.levantamiento_convocado': return `Los rebeldes de ${plaza} se levantarán en ${en(l?.avisoMinutos)}. Llegan aunque suba el Orden: hay que vencerlos.`;
     case 'orden.levantamiento_cancelado': return `Se cancela el levantamiento de ${plaza}: ${TEXTO_DE_CANCELACION[Number(q.causa)] ?? 'ya no se levantan'}.`;
     case 'orden.levantamiento_empieza': return `¡Los rebeldes asaltan ${plaza}! Defiéndela.`;
     case 'orden.levantamiento_sofocado': return `${plaza} sofoca el levantamiento: los rebeldes no lo intentarán de nuevo en ${en(l?.calmaMinutos)}.`;

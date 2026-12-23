@@ -1,6 +1,7 @@
 // Punto 7 (0.266.4): tocar el mapa elige el sitio de la aldea y sale su carta; el porqué de un sitio que no vale lo calcula el cliente con las
 // mismas reglas que pintan los cuadritos (`sitioDeAldea` y `sitiosDeAldea` comparten la comprobación).
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento } from '../src/tiposDominio';
@@ -51,24 +52,23 @@ describe('la carta de la aldea en el punto tocado', () => {
   const a = { id: 'as-1', nombre: 'Cnosos', nivel: 1, faccionId: 'f-1', posicion: { x: 30, y: 30 }, almacen: { madera: { cantidad: 1410 }, oro: { cantidad: 5 } },
     zonaReal: [Array.from({ length: 32 }, (_, i) => ({ x: 30 + 28 * Math.cos((i / 32) * Math.PI * 2), y: 30 + 28 * Math.sin((i / 32) * Math.PI * 2) }))], edificios: [] } as unknown as Asentamiento;
   const p = { heroeId: 'h', faccionId: 'f-1', asentamientos: [a], asentamientosAvistados: [], pueblos: [{ id: 'pueblo-1', tipo: 'aldeaAgricola', nombre: 'Ámnisos', madreId: 'as-1', propio: true, posicion: { x: 30, y: 50 }, almacen: {}, capacidad: 0 }], obrasDeMapa: [] } as unknown as ProyeccionJugador;
-  const esc = (t: string) => t;
   estadoCliente.mapaCache = { mapa } as never;
 
-  test('en un buen sitio: la tierra, lo que daría, el coste (en rojo lo que falta) y «Colocar aquí»', () => {
-    const html = htmlCartaDeAldea(p, a, 'trigo', { x: 10, y: 30 }, esc);
-    expect(html).toContain('Aldea de trigo');
-    expect(html).toContain('Cnosos · su 2.ª aldea');
-    expect(html).toContain('0,80');
-    expect(html).toContain('12,8 por minuto'); // 2 granjas × 8 × 0,8
+  test('en un buen sitio: la tierra, lo que daría, el coste (con lo que falta marcado) y «Marcar aquí»', () => {
+    const html = htmlCartaDeAldea(p, a, 'trigo', { x: 10, y: 30 }), t = texto(html);
+    expect(t).toContain('Aldea de trigo');
+    expect(t).toContain('La 2.ª aldea de Cnosos, a 20 u.');
+    expect(t).toContain('Tierra de 80 de 100');
+    expect(t).toContain('Daría 12,8 por minuto'); // 2 granjas × 8 × 0,8
     expect(html).toContain('data-aldea-colocar');
-    expect(html).toMatch(/carta-aldea-ficha falta[^>]*>🪙? ?[^<]*12/);
+    expect(html).toMatch(/class="no"[^>]*data-nombre="oro"/i);
   });
 
   test('donde no cabe: el porqué, con el nombre de lo que estorba, y solo elegir otro punto', () => {
-    const html = htmlCartaDeAldea(p, a, 'trigo', { x: 33, y: 50 }, esc);
+    const html = htmlCartaDeAldea(p, a, 'trigo', { x: 33, y: 50 });
     expect(html).toContain('Pegada a Ámnisos');
     expect(html).toContain('esta queda a 3 u');
     expect(html).not.toContain('data-aldea-colocar');
-    expect(html).toContain('Elegir otro punto');
+    expect(html).toContain('Otro punto');
   });
 });
