@@ -222,8 +222,8 @@ export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: numbe
   const cs = paso.carros, bs = paso.banderas;
   if (!cs.length && !bs.length) return barra + ayuda;
   /** Dos grupos de piezas (las tuyas y las suyas) con cuántas tiene cada bando. */
-  const grupos = (tus: string, suyas: string, tuyos: string[], suyos: string[], tienes: number, total: number) => `<div class="bt-carros"><span class="bt-grupo"><small>${tus}</small><span>${tuyos.join('')}</span></span>
-    <span class="bt-cuenta"><b class="a">${tienes}</b><small>tienes · tienen</small><b class="d">${total - tienes}</b></span>
+  const grupos = (tus: string, suyas: string, tuyos: string[], suyos: string[], tienes: number, total: number, entre = 'tienes · tienen') => `<div class="bt-carros"><span class="bt-grupo"><small>${tus}</small><span>${tuyos.join('')}</span></span>
+    <span class="bt-cuenta"><b class="a">${tienes}</b><small>${entre}</small><b class="d">${total - tienes}</b></span>
     <span class="bt-grupo"><small>${suyas}</small><span>${suyos.join('')}</span></span></div>`;
   const carros = cs.length ? grupos('Tus carros', 'Los suyos', cs.filter((c) => c.de === lado).map((c) => htmlCarroCima(c, lado, !!carrosElegidos?.has(c.id))), cs.filter((c) => c.de !== lado).map((c) => htmlCarroCima(c, lado, false)), cs.filter((c) => (c.asegurado ?? c.dueno) === lado).length, cs.length) : '';
   // la del centro de un pueblo, con las de quien la tiene (de nadie, con las suyas)
@@ -231,7 +231,7 @@ export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: numbe
   // las hogueras: apagadas y encendidas
   const apagada = (b: BanderaVisto) => b.dueno !== b.de, hogueras = bs.some((b) => b.hoguera);
   const banderas = !bs.length ? '' : hogueras
-    ? grupos('Apagadas', 'Encendidas', bs.filter(apagada).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !apagada(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter(apagada).length, bs.length)
+    ? grupos('Apagadas', 'Encendidas', bs.filter(apagada).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !apagada(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter(apagada).length, bs.length, '·')
     : grupos('Tus banderas', 'Las suyas', bs.filter(tuya).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !tuya(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.dueno === lado).length, bs.length);
   const tomasBanderas = bs.filter((b) => b.disputado || b.tomando).map((b) => {
     const [texto, clase, cifra] = b.disputado ? [`Se lucha por ${nombreDeLaBandera(b, lado)}`, 'lucha', '⚔'] : [b.tomando === lado ? `${b.hoguera ? 'Apagas' : 'Tomas'} ${nombreDeLaBandera(b, lado)}` : `El enemigo toma ${nombreDeLaBandera(b, lado)}`, b.tomando === lado ? 'mia' : 'suya', `${b.progreso} %`];

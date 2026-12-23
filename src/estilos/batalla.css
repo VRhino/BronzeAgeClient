@@ -20,7 +20,7 @@
 .bt-fuerza.a { justify-content: flex-end; }
 .bt-fuerza i { display: block; height: 100%; }
 .bt-fuerza.a i { background: linear-gradient(90deg, #2f55b0, #4a7be0); } .bt-fuerza.d i { background: linear-gradient(90deg, #e0503a, #a83420); }
-.bt-ayuda { max-width: 520px; text-align: center; margin: 0; padding: 2px 12px; background: rgba(20, 16, 12, 0.85); border: 1px solid #3a2a18; color: #c9b896; font-size: 12px; }
+.bt-ayuda { max-width: 560px; text-align: center; margin: 0; padding: 2px 12px; background: rgba(20, 16, 12, 0.85); border: 1px solid #3a2a18; color: #c9b896; font-size: 12px; }
 .bt-carros { display: flex; align-items: center; gap: 12px; padding: 3px 12px 5px; background: linear-gradient(180deg, rgba(34, 26, 18, 0.93), rgba(20, 16, 12, 0.93)); border: 1px solid var(--bronce-osc); border-radius: 2px; }
 .bt-grupo { display: grid; justify-items: center; }
 .bt-grupo small { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #b9a88b; }
