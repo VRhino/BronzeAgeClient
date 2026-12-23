@@ -1053,7 +1053,8 @@ def exportar_fuerte(M, S, H, ruta):
         puertas=[[n, *map(r2, p_), *map(r2, q_)] for p_, q_, n, _ in M.puertas],
         banderas=dict(x=list(X_FUERTE), base=list(BASE), atacante=[cx, cy], **{b[0].lower(): [b[1], b[2]] for b in M.banderas if b[0] in 'AB'}),
         suministros=dict(atacante=list(sum_atacante(M)), **{{'junto a B': 'oeste', 'junto a A': 'este'}.get(u[3], u[3]): [u[0], u[1]] for u in M.sums}),
-        placas=dict(atacante=[r2(cx + d[0] * 24), r2(cy + d[1] * 24)], defensor=list(BASE)), sitios=dict(defensor=sit_d, atacante=sit_a))
+        placas=dict(atacante=[r2(cx + d[0] * 24), r2(cy + d[1] * 24)], defensor=list(BASE)), sitios=dict(defensor=sit_d, atacante=sit_a),
+        asedio=[[r2(x), r2(y), round(nx, 4), round(ny, 4)] for (x, y), (nx, ny) in M.asedio])
     print('zonas', Z, 'piezas', len(piezas), 'pretiles', len(pretiles), 'cercas', len(cercas), 'sitios', len(sit_d), len(sit_a))
     with open(ruta, 'w', encoding='utf8') as f: json.dump(datos, f, ensure_ascii=False, separators=(',', ':'))
 ETAPA = sys.argv[sys.argv.index('--etapa') + 1] if '--etapa' in sys.argv else '2'

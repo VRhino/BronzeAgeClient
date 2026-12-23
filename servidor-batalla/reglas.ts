@@ -13,7 +13,8 @@ import { moverHombres, RADIO_A_PIE, RADIO_CARRO, RADIO_MONTADO, type Hombre, typ
 import { pensarIa } from './ia';
 import { CATEGORIA, MODOS, TROPAS_DE_LANZA, type Reasigna, type Categoria, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { blancoDe, blancosDe, cerca as cercanos, mismoPiso, taponar, vecinosDe, type Vecinos } from './pelea';
-import { CLASE, escalaDe, escalear, olvidarEscalas, puertear, trepa, type Pisos, type Puerta } from './muro';
+import { CLASE, danarTorre, escalaDe, escalear, olvidarEscalas, olvidarTorres, puertear, torreDe, torrear, trepa, velocidadDeTorre, type Pisos, type Puerta } from './muro';
+import { subidaDeTorre, type Torre } from './torres';
 import { ESCALA, type Escala } from './escalas';
 import { aCaja, celdasLibres, choca, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
@@ -211,6 +212,8 @@ interface Vuelo {
   alto: boolean;
   /** Las de jabalina, de frente: cuándo salió su andanada (para romperle el escudo y quitarle la moral una vez por andanada). */
   jabalina?: number;
+  /** El que va a uno de los que empujan una torre, desde delante de ella: se lo come la torre. */
+  torre?: Torre;
 }
 
 /** Quién pega a quién en este paso (§6): el enemigo al que pega cada hombre de cada escuadra en campo, y con qué escuadras está trabada. */
@@ -276,6 +279,8 @@ export interface Batalla {
   puertas?: Puerta[];
   /** Los juegos de escalas del atacante (`escalas.ts`). */
   escalas?: Escala[];
+  /** Las torres de asedio del atacante (`torres.ts`). */
+  torres?: Torre[];
   obras?: number;
   /** Los caminos rebuscados en este paso por un cambio de `obras` (`REBUSCAS_POR_PASO`). */
   rebuscas?: number;
@@ -339,6 +344,12 @@ export function pisable(batalla: Batalla, p: P, piso = 1): boolean {
   return (!!(pi & 1) && pisableEn(batalla.noSePisa, p)) || (!!(pi & 2) && pisableEn(batalla.pisos!.muro, p));
 }
 
+/** Acerca `p`, si cae donde no se pisa, a `hacia` (que se pisa) de 2 en 2 m hasta dar con suelo que se pise. */
+export function alPisable(batalla: Batalla, p: P, hacia: P): void {
+  const d = Math.hypot(hacia.x - p.x, hacia.y - p.y);
+  for (let k = 0; k < d && !pisable(batalla, p); k += 2) [p.x, p.y] = [p.x + ((hacia.x - p.x) * 2) / (d - k), p.y + ((hacia.y - p.y) * 2) / (d - k)];
+}
+
 /** El piso de un ancla o de un hombre (bits): sin él, el suelo. */
 export const pisoDe = (x: { x: number; piso?: number }) => x.piso ?? 1;
 /** Lo que hay en la celda de `p` (`CLASE`): sin muro, suelo. */
@@ -353,10 +364,12 @@ function claseEn(batalla: Batalla, p: P): number {
  * pasaba del uno al otro cambiaba de piso sin su escuadra y se quedaba arriba, solo). */
 function pisoEn(batalla: Batalla, p: P, antes: number, sube = true): number {
   const c = claseEn(batalla, p);
-  return c === CLASE.subida || c === CLASE.escala ? (sube ? 3 : 1) : antes !== 3 ? antes : c === CLASE.muro ? 2 : 1;
+  return c === CLASE.subida || c === CLASE.escala || c === CLASE.puente ? (sube ? 3 : 1) : antes !== 3 ? antes : c === CLASE.muro ? 2 : 1;
 }
 /** ¿Está `p` en una escala, por encima de la cara del muro (donde el suelo de siempre no se pisa)? Ahí se va con los sólidos del muro. */
-const sobreElMuro = (batalla: Batalla, p: P) => claseEn(batalla, p) === CLASE.escala && !pisableEn(batalla.pisos!.suelo.noSePisa, p);
+/** ¿Es la clase `c` de una subida que pasa sobre la cara del muro (una escala o el puente de una torre)? */
+const deCara = (c: number | undefined) => c === CLASE.escala || c === CLASE.puente;
+const sobreElMuro = (batalla: Batalla, p: P) => deCara(claseEn(batalla, p)) && !pisableEn(batalla.pisos!.suelo.noSePisa, p);
 /** Los sólidos de un piso: los del muro (lo que no es muro) o los del suelo; en una escala, sobre el muro, los del muro. */
 const solidosDePiso = (batalla: Batalla, piso: number, en?: P) =>
   batalla.pisos && (piso === 2 || (piso === 3 && en && sobreElMuro(batalla, en))) ? batalla.pisos.solidosMuro : batalla.solidos ?? SIN_SOLIDOS;
@@ -679,6 +692,11 @@ function blancoDeTiro(batalla: Batalla, a: Bloque, andando = false): Bloque | nu
   if (!activo(a) || !esDeTiro(a.tropa) || (a.tiros ?? a.tropa.combate.municion!) <= 0 || (!andando && 'mover' in a.orden) || a.replegando) return null;
   // Alt+clic derecho, o puesta al choque: va al contacto en vez de tirar
   if (a.alChoque || ('atacar' in a.orden && a.orden.cuerpo)) return null;
+  // la IA, a los que empujan una torre si los tiene a tiro, antes que a quien le mandó (docs/Batallas_Por_Individuos.md, «Las torres de asedio»)
+  if ('ia' in a.mando) for (const t of batalla.torres ?? []) {
+    const e = t.estado === 'empujada' && t.lleva ? batalla.bloques.find((x) => x.id === t.lleva) : undefined;
+    if (e && e.lado !== a.lado && enCampo(e) && enAbanico(a, e) && cerca(a, e, alcanceContra(a, e))) return e;
+  }
   const orden = 'atacar' in a.orden ? batalla.bloques.find((x) => x.id === (a.orden as { atacar: string }).atacar) : undefined;
   if (orden && activo(orden) && enAbanico(a, orden) && cerca(a, orden, alcanceContra(a, orden))) return orden;
   if (a.sinVoluntad) return null;
@@ -698,6 +716,9 @@ function blancoDeTiro(batalla: Batalla, a: Bloque, andando = false): Bloque | nu
 export const ALTURA = { alcance: 1.2, pretil: 0.5 };
 /** El alcance del tiro de `a` contra `e` (`ALTURA`). */
 const alcanceContra = (a: Bloque, e: Bloque) => a.tropa.combate.alcance * (pisoDe(a) === 2 && pisoDe(e) !== 2 ? ALTURA.alcance : 1);
+
+/** De la torre, lo que es su frente: el tiro que sale más allá de esto (m, hacia donde mira) le da a ella y no a los que la empujan. */
+const TORRE_FRENTE = 0;
 
 /** Lo que tarda el hombre `i` en soltar en cada andanada (s): entre 0 y `DESFASE_DE_ANDANADA`, siempre el mismo para él. */
 const DESFASE_DE_ANDANADA = 0.6;
@@ -735,8 +756,11 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, k: number): void {
     // shortcut: el bosque no para nada; que pare por probabilidad cuando haya bosque en los campos de batalla. Del muro o al muro, nada lo para
     const paro = !alto && batalla.solidos && pisoDe(desde) === 1 && pisoDe(h) === 1 ? tope(batalla.solidos, desde, hasta) : null;
     if (paro) [hasta, hombre] = [paro, null];
+    // a los que empujan una torre, de frente, se lo come ella
+    const t = batalla.torres && torreDe(batalla, b.id), torre = t && (desde.x - t.x) * Math.cos(t.rumbo) + (desde.y - t.y) * Math.sin(t.rumbo) > TORRE_FRENTE ? t : undefined;
+    if (torre) [hasta, hombre] = [{ x: torre.x, y: torre.y }, null];
     const vuela = (Math.hypot(hasta.x - desde.x, hasta.y - desde.y) / tiro.velocidad) * (alto ? ARCO_ALTO : 1);
-    (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano, llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto, ...(jabalina && { jabalina: batalla.t }) });
+    (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano, llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto, ...(jabalina && { jabalina: batalla.t }), ...(torre && { torre }) });
     a.disparos!.push({ i, x: hasta.x, y: hasta.y, vuela, acierta: !!hombre });
   }
 }
@@ -942,7 +966,7 @@ function afianzarse(batalla: Batalla, b: Bloque): void {
 
 // ─────────────────────────── órdenes ───────────────────────────
 
-export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera' | 'en_reposo' | 'puerta_rota' | 'no_a_pie' | 'sin_escala' | 'escala_ocupada' | 'no_se_escala' | 'con_escala';
+export type RechazoDeOrden = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera' | 'en_reposo' | 'puerta_rota' | 'no_a_pie' | 'sin_escala' | 'escala_ocupada' | 'no_se_escala' | 'con_escala' | 'sin_torre' | 'torre_ocupada' | 'no_se_arrima';
 
 /** ¿Está `p` dentro del rectángulo `r`? */
 export function dentroDe(r: Rect, p: P): boolean {
@@ -1077,6 +1101,7 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   }
   b.cola = [];
   olvidarEscalas(batalla, b.id);
+  olvidarTorres(batalla, b.id);
   rehacerFrente(b, orden);
   if ('atacar' in orden && !('atacar' in b.orden)) b.puesto = { x: b.x, y: b.y };
   b.orden = { ...orden };
@@ -1293,6 +1318,7 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   }
   b.rumbo += Math.max(-giro, Math.min(giro, delta));
   if (claseEn(batalla, b) === CLASE.escala) velocidad = Math.min(velocidad, ESCALA.trepa);
+  if (batalla.torres && torreDe(batalla, b.id)) velocidad = Math.min(velocidad, velocidadDeTorre(b));
   const paso = Math.min(d, velocidad * freno(b) * dt), siguiente = { x: b.x + (dx / d) * paso, y: b.y + (dy / d) * paso };
   // contra lo que no se pisa: si el camino era de antes, se rebusca en el paso siguiente; si es nuevo, no hay camino y se para
   if (!pisable(batalla, siguiente, pisoDe(b))) {
@@ -1436,7 +1462,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   else {
     // cada uno con los sólidos de su piso (docs/Batallas_Por_Individuos.md, «El muro»); el de una subida, con los del piso de su sitio
     // en una escala, con los del muro salvo el que baja y ya está fuera de la cara del muro
-    const arriba = hs.map((h, i) => h.piso === 2 || (h.piso === 3 && (claseEn(batalla, h) === CLASE.escala ? sobreElMuro(batalla, h) || claseEn(batalla, destinos[i]!) !== CLASE.suelo : claseEn(batalla, destinos[i]!) === CLASE.muro || pisoDe(b) === 2)));
+    const arriba = hs.map((h, i) => h.piso === 2 || (h.piso === 3 && (deCara(claseEn(batalla, h)) ? sobreElMuro(batalla, h) || claseEn(batalla, destinos[i]!) !== CLASE.suelo : claseEn(batalla, destinos[i]!) === CLASE.muro || pisoDe(b) === 2)));
     for (const m of [false, true]) {
       const is = hs.flatMap((_, i) => (arriba[i] === m ? [i] : []));
       if (!is.length) continue;
@@ -1690,7 +1716,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   }
   // el tiro: el que no está trabado ni andando dispara, y gasta munición; las de jabalinas, solo cuando se les manda, todos a la vez
   for (const a of bs) {
-    if (batalla.escalas && escalaDe(batalla, a.id)) continue; // con la escala a cuestas no se tira
+    if ((batalla.escalas && escalaDe(batalla, a.id)) || (batalla.torres && torreDe(batalla, a.id))) continue; // con la escala a cuestas, o empujando, no se tira
     if (esDeJabalinas(a.tropa)) {
       const blanco = a.andanada ? blancoDeJabalinas(batalla, a) : null;
       [a.andanada, a.blanco] = [false, blanco?.id ?? null];
@@ -1722,6 +1748,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (v.llega > batalla.t + dt) return true;
     const k = !v.hombre ? -1 : v.a.hombres ? v.a.hombres.indexOf(v.hombre as Hombre) : v.j < v.a.soldados ? v.j : -1;
     if (k >= 0 && enCampo(v.a)) dar(v.de, v.a, v.dano, k);
+    if (v.torre) danarTorre(batalla, v.torre, v.dano);
     // la andanada de jabalinas que le llega de frente, una vez por andanada: le rompe el escudo y le quita moral
     if (v.jabalina !== undefined && enCampo(v.a) && v.a.jabalinazo !== v.jabalina) {
       const j = REGLAS.jabalina;
@@ -1805,12 +1832,14 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   for (const c of batalla.carros ?? []) carrear(batalla, c, dt);
   if (batalla.puertas) puertear(batalla, dt);
   if (batalla.escalas) escalear(batalla, dt);
+  if (batalla.torres) torrear(batalla, dt);
   batalla.t += dt;
   soltar(batalla);
 }
 
-/** La subida más cercana a `b`, o una escala de su bando apoyada. */
-const subidaDe = (batalla: Batalla, b: Bloque) => [...(batalla.pisos?.subidas ?? []), ...(batalla.escalas ?? []).flatMap((e) => (e.estado === 'puesta' && e.lado === b.lado ? [e.sitio!] : []))]
+/** La subida más cercana a `b`, o una escala de su bando apoyada o una torre suya arrimada. */
+const subidaDe = (batalla: Batalla, b: Bloque) => [...(batalla.pisos?.subidas ?? []), ...(batalla.escalas ?? []).flatMap((e) => (e.estado === 'puesta' && e.lado === b.lado ? [e.sitio!] : [])),
+  ...(batalla.torres ?? []).flatMap((t) => (t.estado === 'arrimada' && b.lado === 'atacante' ? [subidaDeTorre(batalla.pisos!.obra.asedio[t.sitio!]!)] : []))]
   .reduce<Caja | undefined>((a, c) => (!a || Math.hypot(c.x - b.x, c.y - b.y) < Math.hypot(a.x - b.x, a.y - b.y) ? c : a), undefined);
 /** ¿Está `b` en el muro con su subida más cercana tomada (algún enemigo en ella)? */
 function acorralada(batalla: Batalla, b: Bloque): boolean {

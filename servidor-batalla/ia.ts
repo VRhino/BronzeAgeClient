@@ -144,6 +144,14 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
     libres.splice(libres.indexOf(b), 1);
     tareas.set(b, { meta: cabezaDe(e.sitio!), radio: IA.carga, piso: 2 });
   }
+  // y una al paso del muro adonde va cada torre de asedio, o donde está arrimada
+  if (lado === 'defensor') for (const t of batalla.torres ?? []) {
+    const s = t.sitio === undefined || t.estado === 'rota' ? undefined : batalla.pisos!.obra.asedio[t.sitio];
+    const b = s && mejorPor(libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA), (x) => mide(x, s));
+    if (!s || !b) continue;
+    libres.splice(libres.indexOf(b), 1);
+    tareas.set(b, { meta: { x: s.x, y: s.y }, radio: IA.carga, piso: 2 });
+  }
   if (fuera.length && lado === 'defensor') for (const p of fuera) {
     const b = mejorPor(libres, (x) => mide(x, p.hoja));
     if (!b) break;

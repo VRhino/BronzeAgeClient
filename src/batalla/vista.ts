@@ -1609,4 +1609,7 @@ const RECHAZO = {
   escala_ocupada: 'Esa escala ya la lleva otra escuadra, o esta ya lleva una.',
   no_se_escala: 'Ahí no se apoya una escala: busca un trozo de muro sin torre ni puerta, con suelo firme delante.',
   con_escala: 'Con la escala a cuestas no se corre ni se forma muro de escudos.',
+  sin_torre: 'No hay torre que empujar: solo el atacante, y la que está parada.',
+  torre_ocupada: 'Esa torre ya la empuja otra escuadra, o esta ya lleva una escala o una torre.',
+  no_se_arrima: 'La torre solo se arrima en los sitios marcados, y en uno libre.',
 } as const;

@@ -7,6 +7,7 @@ import type { RelieveDeAldea } from '../../ciudad3d/estado';
 import { aplanarEn } from './aldea';
 import type { Campo, P, Spawns } from './generador';
 import type { Caja, Trazado } from './pueblo';
+import type { SitioDeTorre } from '../../../servidor-batalla/torres';
 import atalaya from './atalaya-v1.json';
 import fuerte from './fuerte-v2.json';
 import ciudadela from './ciudadela-v2.json';
@@ -26,6 +27,8 @@ export interface DatosDeFuerte {
   suministros: { atacante: XY; alta: XY; oeste: XY; este: XY };
   placas: { atacante: XY; defensor: XY };
   sitios: { atacante: XY[]; defensor: XY[] };
+  /** Los sitios para arrimar una torre de asedio: su punto en el muro y la normal hacia fuera. */
+  asedio?: [number, number, number, number][];
 }
 export type Etapa = 1 | 2 | 3;
 /** Por etapa: su plano y lo que hay que allanar del campo bajo él (m desde su origen). */
@@ -163,7 +166,7 @@ const TOPE_SUBIDA = 6;
 /** Lo de arriba del fuerte, en el campo (docs/Batallas_Por_Individuos.md, «El muro»): el paso del muro, los machones y los torreones (`fuera`,
  * si dan al campo: su +v, hacia fuera), y los torreones aparte; las torres; las subidas, de abajo arriba por su `giro`; y las puertas, su boca de `a` a `b` (`fuera`,
  * si da al campo). */
-export function obraDeFuerte(spawns: Spawns, etapa: Etapa = 2): { muros: (Caja & { fuera: boolean })[]; torreones: Caja[]; torres: Caja[]; subidas: Caja[]; tope: number; puertas: { nombre: string; a: P; b: P; fuera: boolean }[] } {
+export function obraDeFuerte(spawns: Spawns, etapa: Etapa = 2): { muros: (Caja & { fuera: boolean })[]; torreones: Caja[]; torres: Caja[]; subidas: Caja[]; tope: number; puertas: { nombre: string; a: P; b: P; fuera: boolean }[]; asedio: SitioDeTorre[] } {
   const FUERTE = PLANOS[etapa][0], relieve = relieveDePlano(etapa), { centro, giro } = colocarFuerte(spawns, etapa), c = Math.cos(giro), s = Math.sin(giro);
   const en = (x: number, y: number): P => ({ x: centro.x + x * c - y * s, y: centro.y + x * s + y * c });
   const dentro = (x: number, y: number) => relieve.dentro(x / k, y / k) >= 0.5;
@@ -178,6 +181,11 @@ export function obraDeFuerte(spawns: Spawns, etapa: Etapa = 2): { muros: (Caja &
     puertas: FUERTE.puertas.map(([nombre, x0, y0, x1, y1]) => {
       const w = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / w, ny = (x1 - x0) / w, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
       return { nombre, a: en(x0, y0), b: en(x1, y1), fuera: dentro(mx + nx * 15, my + ny * 15) !== dentro(mx - nx * 15, my - ny * 15) };
+    }),
+    // la cara de fuera, a medio fondo del trozo de muro más cercano
+    asedio: (FUERTE.asedio ?? []).map(([x, y, nx, ny]) => {
+      const m = pieza('muro').reduce((a, b) => (Math.hypot(b[1] - x, b[2] - y) < Math.hypot(a[1] - x, a[2] - y) ? b : a));
+      return { ...en(x, y), nx: nx * c - ny * s, ny: nx * s + ny * c, cara: m[4] / 2 };
     }),
   };
 }

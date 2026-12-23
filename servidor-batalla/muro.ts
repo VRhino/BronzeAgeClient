@@ -1,13 +1,15 @@
 // El muro del fuerte (docs/Batallas_Por_Individuos.md, «El muro»): los dos pisos de la batalla, el suelo y lo de arriba del muro, que se
-// juntan en las subidas; y sus puertas, que empiezan cerradas, se abren y se cierran, se toman con su torreón y se rompen.
+// juntan en las subidas; sus puertas, que empiezan cerradas, se abren y se cierran, se toman con su torreón y se rompen; y las escalas y las
+// torres de asedio del atacante, que apoyadas o arrimadas son una subida más.
 import { obraDeFuerte, trazadoDeFuerte, type Etapa } from '../src/batalla/campo/fuerte';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { estampar, SUELO, type Caja, type Rejilla, type Trazado } from '../src/batalla/campo/pueblo';
 import type { Lado } from './protocolo';
-import { activo, esDeTiro, ordenar, quitarHombres, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type RechazoDeOrden } from './reglas';
+import { activo, alPisable, esDeTiro, fondo, ordenar, quitarHombres, REGLAS, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type RechazoDeOrden } from './reglas';
 import { aCaja, conCajas, solidosDe, type Solidos } from './solidos';
 import { prepararZonas, retocarZonas } from './camino';
 import { cabezaDe, ESCALA, pieDe, pisaEn, sitioDeEscala, subidoEn, type Escala, type ObraDeEscalas } from './escalas';
+import { arrimoDe, pieDeCarril, subidaDeTorre, TORRE, type SitioDeTorre, type Torre } from './torres';
 
 interface P {
   x: number;
@@ -15,8 +17,9 @@ interface P {
 }
 
 /** Lo que hay en cada celda de la rejilla del suelo: nada que se pise, solo suelo, solo muro, una subida (los dos pisos, y se pasa de uno
- * a otro), los dos sin subida (bajo un torreón, la boca de su puerta) o una escala apoyada (una subida por la que se trepa). */
-export const CLASE = { nada: 0, suelo: 1, muro: 2, subida: 3, bajoTorreon: 4, escala: 5 } as const;
+ * a otro), los dos sin subida (bajo un torreón, la boca de su puerta), una escala apoyada (una subida por la que se trepa) o una torre de
+ * asedio arrimada y su puente (una subida que, como la escala, pasa sobre la cara del muro). */
+export const CLASE = { nada: 0, suelo: 1, muro: 2, subida: 3, bajoTorreon: 4, escala: 5, puente: 6 } as const;
 
 /** Los dos pisos: el del muro, con su rejilla y sus sólidos (lo que no es muro), la `clase` de cada celda, lo de arriba del muro (`muros`, con
  * `fuera` si da al campo) y el suelo sin puertas (las cerradas se le añaden, `rehacer`); lo que mira una escala (`obra`) y la base del defensor
@@ -29,7 +32,7 @@ export interface Pisos {
   muros: (Caja & { fuera: boolean })[];
   subidas: Caja[];
   suelo: { noSePisa: Rejilla; solidos: Solidos };
-  obra: ObraDeEscalas;
+  obra: ObraDeEscalas & { asedio: SitioDeTorre[] };
   dentro: P;
 }
 
@@ -95,6 +98,14 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): v
     const k = (i - (juegos - 1) / 2) * 9;
     return { id: `escala-${i}`, x: base.x + hx * 14 - hy * k, y: base.y + hy * 14 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'suelo' as const, caidas: 0, t: 0 };
   });
+  // y las torres de asedio, más allá, si el plano tiene dónde arrimarlas
+  const torres = o.asedio.length ? TORRE.torres[etapa === 3 ? 'ciudadela' : 'fuerte'] : 0;
+  batalla.torres = Array.from({ length: torres }, (_, i) => {
+    const k = (i - (torres - 1) / 2) * 16;
+    return { id: `torre-${i}`, x: base.x + hx * 30 - hy * k, y: base.y + hy * 30 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'parada' as const, vida: TORRE.vida };
+  });
+  // en la ciudadela, delante de la bandera hay agua: los que caen donde no se pisa, hacia ella
+  for (const e of [...batalla.escalas, ...batalla.torres]) alPisable(batalla, e, base);
   batalla.puertas = o.puertas.map((p, i) => {
     const m = { x: (p.a.x + p.b.x) / 2, y: (p.a.y + p.b.y) / 2 }, w = Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y);
     const t = o.torreones.reduce((a, b) => (Math.hypot(b.x - m.x, b.y - m.y) < Math.hypot(a.x - m.x, a.y - m.y) ? b : a));
@@ -113,6 +124,7 @@ function rehacer(batalla: Batalla): void {
   const r = { ...p.suelo.noSePisa, celdas: p.suelo.noSePisa.celdas.slice() };
   estampar({ casas: cerradas, extraccion: null, cerca: [], campamentos: { atacante: { tramos: [] }, defensor: { tramos: [] } } } as unknown as Trazado, r);
   for (const e of batalla.escalas ?? []) if (e.estado === 'puesta') enCaja(r, e.sitio!, (k) => void (r.celdas[k] = SUELO.libre));
+  for (const t of batalla.torres ?? []) if (t.estado === 'arrimada') enCaja(r, subidaDeTorre(p.obra.asedio[t.sitio!]!), (k) => void (r.celdas[k] = SUELO.libre));
   batalla.noSePisa = r;
   batalla.solidos = conCajas(p.suelo.solidos, cerradas);
   batalla.obras = (batalla.obras ?? 0) + 1;
@@ -211,17 +223,17 @@ export function olvidarEscalas(batalla: Batalla, id: string): void {
   }
 }
 
-/** Lo que había en el muro, sus clases y sus enlaces bajo cada escala apoyada, para dejarlo como estaba al caer. */
-const bajoLaEscala = new WeakMap<Escala, [number, number, number, number][]>();
-/** Apoya (o quita, `quitar`) la escala `e` en el muro, sus clases y sus enlaces: en su sitio, una subida (se pisa en los dos pisos y se pasa de
- * uno a otro). Se cambian en su sitio, y las zonas del muro solo en sus celdas (`retocarZonas`): copiar y recalcular el muro entero daba un
- * tirón mayor que el de abrir una puerta. */
-function apoyar(batalla: Batalla, e: Escala, quitar = false): void {
+/** Lo que había en el muro, sus clases y sus enlaces bajo cada escala apoyada (o torre arrimada), para dejarlo como estaba al quitarla. */
+const bajoLaEscala = new WeakMap<object, [number, number, number, number][]>();
+/** Apoya la escala (o arrima la torre) `e` en el muro, sus clases y sus enlaces: en `caja`, una subida de `clase` (se pisa en los dos pisos y
+ * se pasa de uno a otro); sin `caja`, la quita. Se cambian en su sitio, y las zonas del muro solo en sus celdas (`retocarZonas`): copiar y
+ * recalcular el muro entero daba un tirón mayor que el de abrir una puerta. */
+function apoyar(batalla: Batalla, e: object, caja?: Caja, clase: number = CLASE.escala): void {
   const p = batalla.pisos!, m = p.muro.celdas;
-  if (quitar) for (const [k, a, b, c] of bajoLaEscala.get(e) ?? []) [m[k], p.clase[k], p.enlace[k]] = [a, b, c];
+  if (!caja) for (const [k, a, b, c] of bajoLaEscala.get(e) ?? []) [m[k], p.clase[k], p.enlace[k]] = [a, b, c];
   else {
     const antes: [number, number, number, number][] = [];
-    enCaja(p.muro, e.sitio!, (k) => void (antes.push([k, m[k]!, p.clase[k]!, p.enlace[k]!]), (m[k] = SUELO.libre), (p.clase[k] = CLASE.escala), (p.enlace[k] = 1)));
+    enCaja(p.muro, caja, (k) => void (antes.push([k, m[k]!, p.clase[k]!, p.enlace[k]!]), (m[k] = SUELO.libre), (p.clase[k] = clase), (p.enlace[k] = 1)));
     bajoLaEscala.set(e, antes);
   }
   retocarZonas(p.muro, (bajoLaEscala.get(e) ?? []).map(([k]) => k));
@@ -247,7 +259,7 @@ export function escalear(batalla: Batalla, dt: number): void {
         if (e.sitio && Math.hypot(b.x - pieDe(e.sitio).x, b.y - pieDe(e.sitio).y) <= 3) [e.estado, e.t, e.x, e.y, e.rumbo] = ['apoyando', 0, pieDe(e.sitio).x, pieDe(e.sitio).y, e.sitio.giro];
       } else if ((e.t += dt) >= ESCALA.apoyar) {
         [e.estado, e.lleva, e.lado, e.t] = ['puesta', undefined, b.lado, 0];
-        apoyar(batalla, e);
+        apoyar(batalla, e, e.sitio);
         cambio = true;
       }
     } else if (e.estado === 'puesta') {
@@ -265,7 +277,7 @@ export function escalear(batalla: Batalla, dt: number): void {
 // shortcut: los de la escuadra que quedan del otro lado (arriba o al pie) se quedan allí sin poder seguirla; que busquen su camino si se ve en partida
 function caer(batalla: Batalla, e: Escala): true {
   const c = e.sitio!, pie = pieDe(c), cabeza = cabezaDe(c), suelo = pisaEn(batalla.pisos!.suelo.noSePisa), ux = -Math.sin(c.giro), uy = Math.cos(c.giro);
-  apoyar(batalla, e, true);
+  apoyar(batalla, e);
   for (const b of batalla.bloques) {
     if (!b.hombres) continue;
     const muertos: number[] = [];
@@ -287,3 +299,113 @@ function caer(batalla: Batalla, e: Escala): true {
   return true;
 }
 const mudar = (b: Bloque, a: P & { piso: number }) => void ([b.x, b.y, b.piso, b.ruta] = [a.x, a.y, a.piso, undefined]);
+
+// ─────────────────────────── las torres de asedio ───────────────────────────
+
+/** La torre que empuja la escuadra `id`. */
+export const torreDe = (batalla: Batalla, id: string): Torre | undefined => batalla.torres?.find((t) => t.lleva === id && t.estado === 'empujada');
+/** Lo deprisa que empuja `b` su torre: `TORRE.velocidad` con `REGLAS.carro.conTodos` hombres y, con menos, como la toma de un carro. */
+export function velocidadDeTorre(b: Bloque): number {
+  const r = REGLAS.carro, n = b.hombres?.length ?? b.soldados;
+  return (TORRE.velocidad * Math.min(r.rapidez, 1 + ((Math.max(1, n) - 1) * (r.rapidez - 1)) / (r.conTodos - 1))) / r.rapidez;
+}
+/** A cuántos m del centro de su escuadra va la torre, delante. */
+const delante = (b: Bloque) => fondo(b) / 2 + TORRE.lado / 2 + 1;
+
+/** Ir a por la torre `torre` y empujarla al llegar: solo el atacante, a pie, la que no empuja otra ni está arrimada o rota. */
+export function empujarTorre(batalla: Batalla, heroe: string, id: string, torre: string): RechazoDeOrden | null {
+  const b = bloque(batalla, id), t = batalla.torres?.find((x) => x.id === torre);
+  if (!b || !t) return 'no_existe';
+  if (b.lado !== 'atacante' || t.estado === 'rota' || t.estado === 'arrimada') return 'sin_torre';
+  if (b.tropa.velocidad >= VELOCIDAD_CABALLERIA) return 'no_a_pie';
+  if (t.estado === 'empujada' || torreDe(batalla, id) || escalaDe(batalla, id)) return 'torre_ocupada';
+  const r = ordenar(batalla, heroe, id, { mover: { x: t.x, y: t.y } });
+  if (!r) t.cogiendo = id;
+  return r;
+}
+
+/** Llevar la torre que empuja al sitio marcado `sitio`: por su camino hasta el pie del carril y, por él, hasta arrimarla al muro. */
+export function arrimarTorre(batalla: Batalla, heroe: string, id: string, sitio: number): RechazoDeOrden | null {
+  const t = torreDe(batalla, id), s = batalla.pisos?.obra.asedio[sitio];
+  if (!bloque(batalla, id)) return 'no_existe';
+  if (!t) return 'sin_torre';
+  if (!s || batalla.torres!.some((x) => x !== t && x.sitio === sitio && x.estado !== 'rota')) return 'no_se_arrima';
+  const pie = pieDeCarril(s), r = ordenar(batalla, heroe, id, { mover: pie, rumbo: Math.atan2(-s.ny, -s.nx) });
+  if (!r) [t.sitio, t.carril] = [sitio, false];
+  return r;
+}
+
+/** La escuadra `id` recibe otra orden: deja de ir a por su torre y de llevar la suya a su sitio (la sigue empujando). */
+export function olvidarTorres(batalla: Batalla, id: string): void {
+  for (const t of batalla.torres ?? []) {
+    if (t.cogiendo === id) t.cogiendo = undefined;
+    if (t.lleva === id && t.estado === 'empujada') [t.sitio, t.carril] = [undefined, false];
+  }
+}
+
+/** La torre `t` pierde `d` de vida (un tiro o los golpes de un paso); a 0, cae: si está arrimada, mueren `TORRE.muere` de los que hay en su
+ * subida y los demás se quedan en su piso. Devuelve si cayó. */
+export function danarTorre(batalla: Batalla, t: Torre, d: number): boolean {
+  if (t.estado === 'rota' || (t.vida -= d) > 0) return false;
+  if (t.estado === 'arrimada') {
+    const c = subidaDeTorre(batalla.pisos!.obra.asedio[t.sitio!]!), suelo = pisaEn(batalla.pisos!.suelo.noSePisa);
+    apoyar(batalla, t);
+    let n = 0;
+    for (const b of batalla.bloques) {
+      if (!b.hombres) continue;
+      const muertos: number[] = [];
+      // los de su subida (y los de su borde, que pisaban en ella), cada `1 / muere`, muertos; los demás, al piso que pisan
+      b.hombres.forEach((h, i) => {
+        if (h.piso !== 3 || aCaja(c, h) > 1) return;
+        if (aCaja(c, h) <= 0 && n++ % Math.round(1 / TORRE.muere) === 0) muertos.push(i);
+        else h.piso = suelo(h) ? 1 : 2;
+      });
+      if (muertos.length) {
+        quitarHombres(b, muertos);
+        b.soldados -= muertos.length;
+      }
+      if (b.piso === 3 && aCaja(c, b) <= 1) [b.piso, b.ruta] = [suelo(b) ? 1 : 2, undefined];
+    }
+  }
+  Object.assign(t, { estado: 'rota', lleva: undefined, cogiendo: undefined, vida: 0 });
+  rehacer(batalla);
+  return true;
+}
+
+/** Un paso de las torres: se coge la de quien llega a ella; la empujada va delante de su escuadra (y se queda parada si huye o cae), por el
+ * carril de su sitio hasta arrimarse; y los de a pie del otro bando pegados a ella le pegan. */
+export function torrear(batalla: Batalla, dt: number): void {
+  let cambio = false;
+  for (const t of batalla.torres ?? []) {
+    if (t.estado === 'rota') continue;
+    const c = t.cogiendo ? bloque(batalla, t.cogiendo) : undefined;
+    if (t.cogiendo && (!c || !activo(c) || t.estado !== 'parada')) t.cogiendo = undefined;
+    else if (c && Math.hypot(c.x - t.x, c.y - t.y) <= delante(c) + 3) [t.estado, t.lleva, t.cogiendo] = ['empujada', c.id, undefined];
+    const b = t.estado === 'empujada' && t.lleva ? bloque(batalla, t.lleva) : undefined;
+    if (t.estado === 'empujada' && (!b || !activo(b))) Object.assign(t, { estado: 'parada', lleva: undefined, sitio: undefined, carril: false });
+    else if (b) {
+      [t.x, t.y, t.rumbo] = [b.x + Math.cos(b.rumbo) * delante(b), b.y + Math.sin(b.rumbo) * delante(b), b.rumbo];
+      const s = t.sitio === undefined ? undefined : batalla.pisos!.obra.asedio[t.sitio];
+      // al pie del carril, recta por él hasta que la torre toque el muro
+      if (s && !t.carril && Math.hypot(b.x - pieDeCarril(s).x, b.y - pieDeCarril(s).y) <= 4) {
+        const a = arrimoDe(s), g = Math.atan2(-s.ny, -s.nx);
+        Object.assign(b, { orden: { mover: { x: a.x - Math.cos(g) * delante(b), y: a.y - Math.sin(g) * delante(b) }, rumbo: g }, ruta: undefined });
+        t.carril = true;
+      } else if (s && t.carril && Math.hypot(t.x - arrimoDe(s).x, t.y - arrimoDe(s).y) <= 1.5) {
+        Object.assign(t, { ...arrimoDe(s), rumbo: Math.atan2(-s.ny, -s.nx), estado: 'arrimada', lleva: undefined, carril: false });
+        apoyar(batalla, t, subidaDeTorre(s), CLASE.puente);
+        cambio = true;
+      }
+    }
+    // los golpes: cada hombre de a pie del defensor (ni de tiro ni montado) a 1 m de ella
+    let golpes = 0;
+    const caja = { x: t.x, y: t.y, ancho: TORRE.lado, fondo: TORRE.lado, giro: t.rumbo };
+    for (const o of batalla.bloques) {
+      if (o.lado === 'atacante' || !activo(o) || !o.hombres || esDeTiro(o.tropa) || o.tropa.velocidad >= VELOCIDAD_CABALLERIA || o.sinFuerza) continue;
+      if (Math.hypot(o.x - t.x, o.y - t.y) > TORRE.lado + 40) continue;
+      for (const h of o.hombres) if ((h.piso ?? 1) & 1 && cerca(caja, h, 1)) golpes++;
+    }
+    if (golpes) danarTorre(batalla, t, golpes * TORRE.golpe * dt);
+  }
+  if (cambio) rehacer(batalla);
+}
