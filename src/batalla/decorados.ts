@@ -538,3 +538,94 @@ export function hogueraDeSenales(grupo: THREE.Group): { llama: THREE.Object3D; h
   grupo.add(llama, apagada);
   return { llama, humo: [apagada] };
 }
+
+/** Si `q` cae dentro del polígono `p`. */
+function dentroDe(q: P, p: P[]): boolean {
+  let d = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i]!.y > q.y) !== (p[j]!.y > q.y) && q.x < ((p[j]!.x - p[i]!.x) * (q.y - p[i]!.y)) / (p[j]!.y - p[i]!.y) + p[i]!.x) d = !d;
+  return d;
+}
+
+/** Triángulos de Delaunay (Bowyer-Watson) de `ps`: índices de tres en tres. */
+function delaunay(ps: P[]): number[] {
+  const n = ps.length, M = 1e5, todos = [...ps, { x: -M, y: -M }, { x: M, y: -M }, { x: 0, y: M }];
+  let tris: number[][] = [[n, n + 1, n + 2]];
+  const circulo = (t: number[]) => {
+    const [a, b, c] = t.map((i) => todos[i]!) as [P, P, P], d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    const ux = ((a.x ** 2 + a.y ** 2) * (b.y - c.y) + (b.x ** 2 + b.y ** 2) * (c.y - a.y) + (c.x ** 2 + c.y ** 2) * (a.y - b.y)) / d;
+    const uy = ((a.x ** 2 + a.y ** 2) * (c.x - b.x) + (b.x ** 2 + b.y ** 2) * (a.x - c.x) + (c.x ** 2 + c.y ** 2) * (b.x - a.x)) / d;
+    return [ux, uy, (a.x - ux) ** 2 + (a.y - uy) ** 2];
+  };
+  let circ = tris.map(circulo);
+  for (let i = 0; i < n; i++) {
+    const q = todos[i]!, malos: number[] = [];
+    circ.forEach(([x, y, r2], k) => { if ((q.x - x!) ** 2 + (q.y - y!) ** 2 < r2!) malos.push(k); });
+    const bordes = new Map<string, number[]>();
+    for (const k of malos) for (let e = 0; e < 3; e++) {
+      const a = tris[k]![e]!, b = tris[k]![(e + 1) % 3]!, clave = a < b ? `${a},${b}` : `${b},${a}`;
+      if (bordes.has(clave)) bordes.delete(clave); else bordes.set(clave, [a, b]);
+    }
+    const quedan = new Set(malos);
+    tris = tris.filter((_, k) => !quedan.has(k));
+    circ = circ.filter((_, k) => !quedan.has(k));
+    for (const [a, b] of bordes.values()) { const t = [a!, b!, i]; tris.push(t); circ.push(circulo(t)); }
+  }
+  return tris.filter((t) => t.every((i) => i < n)).flat();
+}
+
+/** La roca: una cáscara de caras planas encima del suelo del campo, que tapa su relieve liso: el pie, 2 m fuera del borde y bajo tierra; por
+ * dentro, puntos cada unos 4,5 m algo por encima del campo; las caras, de tonos de piedra según lo empinadas y un poco al azar. Encima, unos
+ * peñascos sueltos; al pie, cantos pequeños. */
+export function roca(t: Taller, poligono: P[]): void {
+  const n = poligono.length, area = poligono.reduce((s, p, i) => s + p.x * poligono[(i + 1) % n]!.y - poligono[(i + 1) % n]!.x * p.y, 0) / 2, giro = Math.sign(area) || 1;
+  // el borde, cada 4 m, y su pie sacado 2 m hacia fuera
+  const borde: P[] = [], pie: P[] = [];
+  poligono.forEach((a, i) => {
+    const b = poligono[(i + 1) % n]!, l = Math.hypot(b.x - a.x, b.y - a.y), m = Math.max(1, Math.round(l / 4));
+    for (let k = 0; k < m; k++) borde.push({ x: a.x + ((b.x - a.x) * k) / m, y: a.y + ((b.y - a.y) * k) / m });
+  });
+  borde.forEach((p, i) => {
+    const a = borde[(i + borde.length - 1) % borde.length]!, b = borde[(i + 1) % borde.length]!, dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+    pie.push({ x: p.x + (giro * dy * 2) / l, y: p.y - (giro * dx * 2) / l });
+  });
+  const ps: P[] = [...pie, ...borde], alto: number[] = [...pie.map((p) => t.h(p.x, p.y) - 0.3), ...borde.map((p) => t.h(p.x, p.y) + 0.15 + 0.3 * az(p.x, p.y, 30))];
+  const xs = borde.map((p) => p.x), ys = borde.map((p) => p.y);
+  for (let x = Math.min(...xs); x < Math.max(...xs); x += 4.5) for (let y = Math.min(...ys); y < Math.max(...ys); y += 4.5) {
+    const q = { x: x + (az(x, y, 31) - 0.5) * 3, y: y + (az(x, y, 32) - 0.5) * 3 };
+    if (dentroDe(q, poligono) && Math.min(...borde.map((b) => Math.hypot(b.x - q.x, b.y - q.y))) > 2) { ps.push(q); alto.push(t.h(q.x, q.y) + 0.2 + 0.6 * az(q.x, q.y, 33)); }
+  }
+  const tris = delaunay(ps);
+  const caras: number[] = [];
+  for (let k = 0; k < tris.length; k += 3) if (dentroDe({ x: (ps[tris[k]!]!.x + ps[tris[k + 1]!]!.x + ps[tris[k + 2]!]!.x) / 3, y: (ps[tris[k]!]!.y + ps[tris[k + 1]!]!.y + ps[tris[k + 2]!]!.y) / 3 }, pie)) caras.push(tris[k]!, tris[k + 1]!, tris[k + 2]!);
+  // que el campo no asome por encima de una cara: se mira en su centro y a media arista, y se suben sus esquinas
+  for (let vuelta = 0; vuelta < 3; vuelta++) for (let k = 0; k < caras.length; k += 3) {
+    const [a, b, c] = [caras[k]!, caras[k + 1]!, caras[k + 2]!];
+    let falta = 0;
+    for (const [wa, wb, wc] of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]) {
+      const x = ps[a]!.x * wa! + ps[b]!.x * wb! + ps[c]!.x * wc!, y = ps[a]!.y * wa! + ps[b]!.y * wb! + ps[c]!.y * wc!;
+      falta = Math.max(falta, t.h(x, y) + 0.1 - (alto[a]! * wa! + alto[b]! * wb! + alto[c]! * wc!));
+    }
+    if (falta > 0) for (const i of [a, b, c]) if (i >= pie.length) alto[i]! += falta;
+  }
+  const pos: number[] = [], col: number[] = [], tonos = [COLOR.piedraOscura, COLOR.roca, COLOR.piedra, COLOR.piedraClara, COLOR.rocaClara].map((h) => new THREE.Color(h));
+  const v = (i: number) => new THREE.Vector3(ps[i]!.x, alto[i]!, ps[i]!.y);
+  for (let k = 0; k < caras.length; k += 3) {
+    let [A, B, C] = [v(caras[k]!), v(caras[k + 1]!), v(caras[k + 2]!)];
+    const nrm = new THREE.Vector3().crossVectors(B.clone().sub(A), C.clone().sub(A));
+    if (nrm.y < 0) { [B, C] = [C, B]; nrm.negate(); }
+    const llano = nrm.normalize().y, c = tonos[Math.min(4, Math.max(0, Math.floor(llano * 4.2 - 0.6 + az(A.x, A.z, 34) * 1.2)))]!;
+    pos.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
+    for (let j = 0; j < 3; j++) col.push(c.r, c.g, c.b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  t.solido.push(g);
+  // peñascos encima, cantos al pie
+  const dentro = ps.slice(pie.length + borde.length);
+  for (let i = 0; i < Math.min(6, Math.floor(dentro.length / 12)); i++) {
+    const q = dentro[Math.floor(az(i, dentro.length, 35) * dentro.length)]!, r = 0.6 + 0.9 * az(q.x, q.y, 36);
+    t.pon(canto(r * 1.3, r, r * 1.1, i), [COLOR.roca, COLOR.piedra][i % 2]!, q.x, t.h(q.x, q.y) + 0.3, q.y, az(q.x, q.y, 37) * 6);
+  }
+  pie.forEach((p, i) => { if (az(p.x, p.y, 38) < 0.3) t.suelo(canto(0.3, 0.22, 0.25, i), COLOR.piedraOscura, p.x, p.y, i, 0.05); });
+}

@@ -6,7 +6,7 @@ import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
 import type { CampamentoDeBandidos } from './campo/bandidos';
-import { aSegmento, carroEn, corral, hoguera, empalizada, muro, sueltos, Taller, tienda, type P, type Tramo } from './decorados';
+import { aSegmento, carroEn, corral, hoguera, roca, empalizada, muro, sueltos, Taller, tienda, type P, type Tramo } from './decorados';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { pajaro } from '../mundo3d/vida';
 
@@ -20,6 +20,7 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos, empalizadas: T
   empalizada(t, empalizadas, b.centro, puerta);
   muro(t, b.muros);
   corral(t, b.corral);
+  b.rocas.forEach((r) => roca(t, r));
   // la tercera tienda, el único cobertizo; las demás, a dos aguas y redondas por turnos
   let tiendas = 0;
   for (const [que, x0, y0, largo, fondo, g] of b.escena.piezas) {
