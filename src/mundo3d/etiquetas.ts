@@ -43,7 +43,7 @@ export class Etiquetas {
   private readonly v = new THREE.Vector3();
 
   constructor(contenedor: HTMLElement, private readonly alPulsar?: (punto: { x: number; y: number }) => void) {
-    this.capa.className = 'marcas';
+    this.capa.className = 'marcas-mundo';
     contenedor.appendChild(this.capa);
   }
 

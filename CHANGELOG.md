@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.99] — 2026-12-23 · El mundo, de barro y bronce
+
+Novedades:
+- El mundo estrena la misma interfaz que la plaza. Arriba, el blasón de tu columna, con tu tropa y lo que estás haciendo; al lado, los víveres, el carro, el paso y la marcha forzada; abajo, Lo que llevas, Ejército, Fundar y Vista.
+- Cada cosa del mapa lleva su marca, con su dibujo y su nombre, y el borde dice qué es para ti: un sol amarillo, tú; azul, los tuyos y tus aliados; púas rojas, un enemigo; bronce, los demás.
+- Al tocar algo sale su carta: qué es para ti, lo que se sabe y lo que puedes hacer. Si está lejos, «Marchar» lleva allí a tu columna.
+- En Ejército se ve a cada héroe con su tropa y, debajo de él, a sus mercenarios con la suya.
+- Fundar pinta en el suelo dónde se puede y dónde no, y cuenta el trigo, el bosque y los yacimientos que tendría la plaza.
+- «Llenar» pasa de una vez a los víveres todo el trigo del carro que quepa.
+- Hay un minimapa redondo; al tocarlo se abre el mapa entero.
+
+Cliente: `ui/hudMundo.ts` (blasón, barra, cinta y repisa), `ui/fichaMundo.ts` (`htmlFicha`: todas las cartas con la misma forma y «Marchar» si tienen `lugar`), `ui/ventanaFundar.ts`, `ui/queHaces.ts`, `ui/minimapaMundo.ts`, `ui/piezas.ts` y `.losa` (ventanas y cartas), `mundo3d/carteles.ts` (qué marca lleva cada cosa) y `estilos/mundo.css`. Las marcas amontonadas se reparten por importancia. La entrega de materiales de una obra va en su carta. Unirse a un ejército desde la plaza pide que esté a la puerta (`aLaPuerta`), como el motor. Fuera «Mis cosas», el selector de cantidad de los víveres, `estilos/detallesMapa.css` y el CSS que deja sin uso. Lo de dentro de los sitios y las ventanas de la plaza, sin cambios. `docs/Diseno_Interfaz.md` y `docs/Mundo_3D.md`, al día.
+
 ## [0.271.98] — 2026-12-23 · La plaza, de barro y bronce
 
 Novedades:
