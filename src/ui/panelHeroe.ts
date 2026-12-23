@@ -16,7 +16,7 @@ import { tropaConColor } from './tropaConColor';
 export type Aplicar = (peticion: Promise<RespuestaComando>) => Promise<string | null>;
 type Escapar = (valor: string) => string;
 const ATRIBUTOS: [AtributoHeroe, string][] = [['fuerza', 'Fuerza'], ['destreza', 'Destreza'], ['armadura', 'Armadura'], ['vitalidad', 'Vitalidad']];
-const DONDE = { campamento: 'Campamento', ejercito: 'En columna', escolta: 'Escoltando', pueblo: 'Guarneciendo un pueblo', plaza: 'En la guarnición de otra plaza', avanzada: 'Guarneciendo una avanzada', fuera: 'Fuera del mundo' } as const;
+const DONDE = { campamento: 'Campamento', ejercito: 'En columna', escolta: 'Escoltando', pueblo: 'Guarneciendo un pueblo', plaza: 'En la guarnición de otra plaza', avanzada: 'Guarneciendo una avanzada', cerco: 'De guardia en vuestro cerco', fuera: 'Fuera del mundo' } as const;
 
 /** El loadout que se está editando (`loadoutId` ausente = uno nuevo), o `null`. Mientras exista, el sondeo de 3 s no
  * repinta la ventana: se llevaría por delante lo escrito. */
@@ -92,6 +92,7 @@ export function dondeEsta(heroe: HeroeProyectado, proyeccion: ProyeccionJugador)
   if (u.tipo === 'mercenarios') return `en el campamento ${u.campamentoId}`;
   if (u.tipo === 'pueblo') return 'dentro de un pueblo';
   if (u.tipo === 'avanzada') return 'dentro de una avanzada';
+  if (u.tipo === 'cerco') return 'en el campamento del cerco';
   if (u.tipo === 'caravana') return 'dentro de una caravana';
   const plaza = [...proyeccion.asentamientos, ...proyeccion.asentamientosAvistados].find((a) => a.id === u.asentamientoId);
   return `en ${plaza?.nombre ?? u.asentamientoId}`;

@@ -38,7 +38,7 @@ const distancia = (a: { x: number; y: number }, b: { x: number; y: number }): nu
 /** ¿Va el héroe a bordo de su columna a la puerta del lugar de `punto` (a `radioDePuerta` o menos de su borde), sin entrar? Lo que el motor 906fb24 acepta además de dentro. */
 export function columnaALaPuerta(p: ProyeccionJugador, punto: { x: number; y: number }): boolean {
   const c = miColumna(p);
-  return c !== undefined && aLaPuerta(p, c.posicionActual, punto);
+  return c !== undefined && !c.dentroDe && aLaPuerta(p, c.posicionActual, punto);
 }
 
 export function miColumna(p: ProyeccionJugador): Ejercito | undefined {

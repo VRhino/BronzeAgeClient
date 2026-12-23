@@ -1,6 +1,7 @@
 // Lo que ocupa en el suelo cada maqueta del mundo 3D (0.175.0, Víctor 2026-11-07): de aquí salen el aro de lo seleccionado («el círculo
 // alrededor de la maqueta es demasiado grande, que sea del tamaño de la maqueta»), la zona de clic y el claro sin árboles. El colisionador
 // de cliente de 0.175.0 se quitó en 0.177.0 (Víctor: con la marcha parada al borde no se llegaba a la puerta para entrar).
+import { RADIO_CERCO } from '../mundo/cercos';
 import { radioDelMapa, radioDePlaza as radioReal } from '../mundo/tamanos';
 import { MUNDO3D } from './config';
 
@@ -35,6 +36,8 @@ export const radioDeAvanzada = (etapa: number): number => radioDelMapa('avanzada
 export const radioDeObra = (tipo?: string): number => (tipo === 'pueblo' ? radioDePueblo(false) : tipo === 'aldea' ? radioDePueblo(true, 1) : 0.4 * M());
 export const radioDeCampamento = (): number => radioDelMapa('campamentoMercenarios');
 export const radioDeBandidos = (): number => radioDelMapa('campamentoBandidos');
+/** El campamento de un cerco (`mundo/cercos.ts`). */
+export const radioDeCerco = (): number => RADIO_CERCO;
 export const radioDeAlijo = (): number => radioDelMapa('alijo');
 export const radioDeBatalla = (): number => 0.65;
 

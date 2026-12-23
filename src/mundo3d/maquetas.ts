@@ -10,7 +10,7 @@ import type { NieblaDeGuerra } from './niebla';
 import type { SueloPintado } from './terreno';
 import { svgEmblema } from '../sigilo/emblemas';
 import { haloPara } from '../sigilo/sigilo';
-import { dibujadoDeAldea, dibujadoDeAlijo, dibujadoDeAvanzada, dibujadoDeBandidos, dibujadoDeCampamento, dibujadoDePlaza, dibujadoDePueblo, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
+import { dibujadoDeAldea, dibujadoDeAlijo, dibujadoDeAvanzada, dibujadoDeBandidos, dibujadoDeCampamento, dibujadoDePlaza, dibujadoDePueblo, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeCampamento, radioDeCerco, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 
 export const COLORES = {
   muro: 0xc9b48f, adobe: 0xd2bf9a, techo: 0xa8714a, madera: 0x8a6440, lona: 0xd8cfbd, ruina: 0x7d7466, campo: 0xb59a3a, mina: 0x4a4038,
@@ -538,15 +538,15 @@ function obraDePueblo(p: Piezas, x: number, y: number, r: number, aldea: boolean
   }
 }
 
-/** Un campamento de mercenarios: empalizada, tiendas en corro y el asta en medio. */
-function campamento(p: Piezas, x: number, y: number, sem: number): void {
+/** Un campamento de mercenarios, o el de un cerco (`color` y `emblema` de su Facción): empalizada, tiendas en corro y el asta en medio, que devuelve. */
+function campamento(p: Piezas, x: number, y: number, sem: number, color = COLOR_MERCENARIOS, emblema?: Emblema): Pieza {
   const M = MUNDO3D.maqueta * MUNDO3D.campamento;
   p.anillo(x, y, 0.6 * M, 0.07 * M, 0.03 * M, 'madera');
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * 2 * Math.PI + hash(sem, k, 1) * 0.4, d = (0.25 + 0.2 * hash(sem, k, 2)) * M;
     p.add('lona', { x: x + d * Math.cos(a), y: y + d * Math.sin(a), ancho: 0.18 * M, fondo: 0.18 * M, alto: 0.14 * M, giro: a, base: 0 });
   }
-  p.bandera(x, y, 0.5 * M, COLOR_MERCENARIOS);
+  return p.bandera(x, y, 0.5 * M, color, 0, emblema && 0.7 * TELA * MUNDO3D.maqueta, emblema);
 }
 
 /** Un campamento de bandidos: tiendas oscuras en corro (más cuanto más nivel), la hoguera y su bandera roja (negra si es de descontento). */
@@ -616,6 +616,7 @@ export class Maquetas {
       ...m.avanzadas.map((x) => `A${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.etapa}:${x.ruinas}:${x.color}:${x.incidente ?? ''}`),
       ...m.obras.map((x) => `O${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.arrancada}:${x.color}:${x.tipo}`),
       ...m.campamentos.map((x) => `C${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}`),
+      ...m.cercos.map((x) => `K${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.color}:${x.emblema?.id}:${x.emblema?.color}`),
       ...m.bandidos.map((x) => `B${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.nivel}:${x.rebelde ?? ''}`),
       ...m.alijos.map((x) => `J${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}`),
       ...m.batallas.map((x) => `T${x.id}:${f(x.posicion.x)},${f(x.posicion.y)}:${x.propia}`),
@@ -654,6 +655,10 @@ export class Maquetas {
     for (const x of m.campamentos) {
       encima.aEscala(x.posicion.x, x.posicion.y, radioDeCampamento() / dibujadoDeCampamento(), () => campamento(encima, x.posicion.x, x.posicion.y, semilla(x.posicion.x, x.posicion.y)));
       claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeCampamento() + 0.3 });
+    }
+    for (const x of m.cercos) {
+      encima.aEscala(x.posicion.x, x.posicion.y, radioDeCerco() / dibujadoDeCampamento(), () => { this.astas.set(`cerco:${x.id}`, campamento(encima, x.posicion.x, x.posicion.y, semilla(x.posicion.x, x.posicion.y), x.color, x.emblema)); });
+      claros.push({ x: x.posicion.x, y: x.posicion.y, r: radioDeCerco() + 0.3 });
     }
     for (const x of m.bandidos) {
       encima.aEscala(x.posicion.x, x.posicion.y, radioDeBandidos() / dibujadoDeBandidos(), () => bandidos(encima, x.posicion.x, x.posicion.y, x.nivel, semilla(x.posicion.x, x.posicion.y), x.rebelde));

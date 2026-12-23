@@ -5,6 +5,7 @@
 import { alEntrarEnCronica, catalogoDeTecnologia, paginaDeCronica, type EntradaCronica, type ProyeccionJugador } from '../apiCliente';
 import { textoContador } from './arbolTecnologias';
 import { ayuda } from './ayuda';
+import { MOTIVO } from './cercoAvisos';
 
 type Escapar = (valor: string) => string;
 
@@ -82,16 +83,34 @@ function nombres(p: ProyeccionJugador): Nombres {
   };
 }
 
+/** Cómo acaba un cerco, por su `motivo`. */
+const FIN_DE_CERCO: Record<number, (atacante: string, defensor: string, plaza: string) => string> = {
+  [MOTIVO.hambre]: (a, _b, plaza) => `El hambre levanta el cerco de ${a} sobre ${plaza}.`,
+  [MOTIVO.perdido]: (a, _b, plaza) => `${plaza} aguanta el asalto de ${a}.`,
+  [MOTIVO.noPresentado]: (a, _b, plaza) => `Nadie de ${a} se presenta al asalto de ${plaza}.`,
+  [MOTIVO.quedarsela]: (a, _b, plaza) => `${a} se queda con ${plaza}.`,
+  [MOTIVO.saquearla]: (a, _b, plaza) => `${a} saquea ${plaza} y se marcha.`,
+  [MOTIVO.vasalla]: (a, b) => `${b} se rinde y es vasalla de ${a}.`,
+};
+
 /** Icono y frase de una entrada. */
 export function fraseDeCronica(x: EntradaCronica, p: ProyeccionJugador): { icono: string; texto: string } {
-  const n = nombres(p), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string };
+  const n = nombres(p), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number };
   const [a, b, c] = (d.faccionIds ?? []).map((f) => n.faccion(f));
   const plaza = n.plaza(d.asentamientoId);
   const una = (...opciones: string[]): string => opciones[hash(claveDe(x)) % opciones.length]!;
   const cat = catalogoDeTecnologia(() => {});
   const tec = d.tecnologia ? cat?.TECNOLOGIAS[d.tecnologia]?.nombre ?? d.tecnologia.replace(/[._]/g, ' ') : 'un saber nuevo';
   const titulo = (p.titulos ?? []).find((t) => t.tituloId === d.titulo)?.nombre ?? (d.titulo ?? 'un título').replace(/[._]/g, ' ');
+  const quien = a ?? 'Una Facción', suya = b ?? 'otra';
   switch (x.tipo) {
+    case 'cerco.plantado': return { icono: '⛺', texto: una(`${quien} cerca ${plaza}, de ${suya}.`, `Las tiendas de ${quien} se alzan ante los muros de ${plaza}.`) };
+    case 'cerco.turno_cerrado': return { icono: '⛺', texto: `${quien} se gana el turno: asaltará ${plaza}.` };
+    case 'cerco.asalto_convocado': return { icono: '⚔', texto: una(`${quien} asalta ${plaza}.`, `Suenan los cuernos ante ${plaza}: ${quien} va al asalto.`) };
+    case 'cerco.asalto_aplazado': return { icono: '⛺', texto: `El asalto de ${quien} a ${plaza} pasa a otro día.` };
+    case 'cerco.brecha_abierta': return { icono: '⚒', texto: `Se abre una brecha en la muralla de ${plaza}.` };
+    case 'cerco.eleccion': return { icono: '⚔', texto: `${plaza} cae ante ${quien}, que decide su suerte.` };
+    case 'cerco.acabado': return { icono: '⛺', texto: FIN_DE_CERCO[d.motivo ?? 0]?.(quien, suya, plaza) ?? `${quien} levanta el cerco de ${plaza}.` };
     case 'asentamiento.conquistada':
       return { icono: '⚔', texto: una(`${a ?? 'Una Facción'} arranca ${plaza} de manos de ${b ?? 'sus dueños'}.`, `${plaza} cae: sus puertas se abren a ${a ?? 'los vencedores'} y ${b ?? 'sus dueños'} la pierde.`) };
     case 'asentamiento.ruinas':

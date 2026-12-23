@@ -10,7 +10,7 @@ import { esperandoAFundar } from './ventanaFundar';
 /** Lo que no tiene nombre propio. */
 const UN: Record<string, string> = {
   batalla: 'una batalla', formacion: 'una formación', ejercito: 'una columna de tu Facción', ejercitoAjeno: 'una columna ajena', caravanaAjena: 'una caravana ajena', caravana: 'tu caravana',
-  avanzadaMapa: 'una avanzada', obraMapa: 'una obra', alijo: 'un alijo', mercenarios: 'un campamento de mercenarios', campamento: 'un campamento de bandidos',
+  avanzadaMapa: 'una avanzada', obraMapa: 'una obra', alijo: 'un alijo', mercenarios: 'un campamento de mercenarios', campamento: 'un campamento de bandidos', cerco: 'un campamento de cerco',
 };
 
 export const comoSeLlama = (p: ProyeccionJugador, sel: { tipo: string; id: string }): string => UN[sel.tipo] ?? rotuloDe(p, sel).titulo;
@@ -21,6 +21,7 @@ function puertaDe(p: ProyeccionJugador): string | null {
   const pueblo = (p.pueblos ?? []).find((x) => columnaALaPuerta(p, x.posicion));
   if (pueblo) return nombreDePueblo(pueblo);
   if ((p.avanzadas ?? []).some((x) => columnaALaPuerta(p, x.posicion))) return UN.avanzadaMapa!;
+  if ((p.cercos ?? []).some((x) => columnaALaPuerta(p, x.posicion))) return UN.cerco!;
   return p.campamentosMercenarios.some((x) => columnaALaPuerta(p, x.posicion)) ? UN.mercenarios! : null;
 }
 

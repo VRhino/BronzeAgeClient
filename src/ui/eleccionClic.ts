@@ -75,6 +75,10 @@ export function rotuloDe(p: ProyeccionJugador, sel: { tipo: string; id: string }
       const a = (p.aedasAvistados ?? []).find((x) => x.id === sel.id);
       return { icono: 'aedaCanta', titulo: `Aeda ${nombreDeAeda(sel.id)}`, detalle: a?.enAsentamientoId ? `Parado en ${nombreDePlaza(p, a.enAsentamientoId)}` : 'De camino' };
     }
+    case 'cerco': {
+      const c = (p.cercos ?? []).find((x) => x.id === sel.id);
+      return { icono: 'cerco', titulo: 'Campamento de cerco', detalle: c ? junta(faccion(p, c.atacanteId), `sobre ${nombreDePlaza(p, c.asentamientoId)}`) : '' };
+    }
     case 'alijo': return { icono: 'alijo', titulo: 'Alijo', detalle: 'Recursos sueltos en el suelo' };
     case 'mercenarios': return { icono: 'mercenarios', titulo: 'Campamento de mercenarios', detalle: '' };
     case 'campamento': {

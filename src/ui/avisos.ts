@@ -29,6 +29,8 @@ import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
 import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { anotarCalidadDeForja, textoDeHechoArmeria } from './armeria';
+import { avisoDeCerco } from './cercoAvisos';
+import { anotarFinal } from './cercoFinal';
 import { avisoDeTramo, reglas, textoDeOrden } from './ordenPublico';
 import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
 import { nombreDeEstructura } from './saqueo';
@@ -344,6 +346,12 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     // Intel: informativo, se agrupa por tipo y plaza (o columna/caravana) de origen.
     const titulo = e.codigo === 'asentamiento.informe_pedido' ? 'Pidieron tu plano' : 'Te observaron';
     anotar({ ...base, texto: e.mensaje, clase: 'mirada', titulo, categoria: 'inteligencia', urgente: false, clave: `${e.codigo}|${e.asentamientoId ?? ''}` }, modo);
+    return;
+  }
+  if (e.codigo.startsWith('cerco.')) {
+    const proy = estadoCliente.proyeccionUltima, x = proy && avisoDeCerco(e, proy), q = (e.payload ?? {}) as { x?: number; y?: number; cercoId?: string };
+    if (!silencioso) anotarFinal(e);
+    if (x) anotar({ ...base, texto: x.texto, clase: x.clase, titulo: x.titulo, categoria: 'combate', urgente: x.urgente, clave: `${e.codigo}|${q.cercoId ?? ''}|${e.version}`, punto: q.x !== undefined && q.y !== undefined ? { x: q.x / 1000, y: q.y / 1000 } : undefined }, modo, x.peligro);
     return;
   }
   if (e.codigo.startsWith('convocatoria.')) {

@@ -60,7 +60,7 @@ const ESCALA_SOLDADO = 1.8 / 0.136;
 /** El título de la batalla en el Tab, por el tipo del ticket; y cómo se llama la fila de los bloques sin héroe. */
 const TITULO: Record<string, string> = {
   campamentoBandidos: 'Campamento de bandidos', campoAbierto: 'Batalla en campo abierto', caravana: 'Asalto a una caravana', saqueoCaravana: 'Saqueo de caravana',
-  asedio: 'Asedio', saqueoPueblo: 'Saqueo de un pueblo', avanzada: 'Asalto a una avanzada', intentoOcupacion: 'Ocupación', contraRebeldes: 'Contra los rebeldes', levantamiento: 'Levantamiento', retoma: 'Retoma de la plaza',
+  asedio: 'Asedio', cerco: 'Salida contra el cerco', saqueoPueblo: 'Saqueo de un pueblo', avanzada: 'Asalto a una avanzada', intentoOcupacion: 'Ocupación', contraRebeldes: 'Contra los rebeldes', levantamiento: 'Levantamiento', retoma: 'Retoma de la plaza',
 };
 const SIN_HEROE: Record<string, string> = { campamentoBandidos: 'Bandidos', caravana: 'Escolta de la caravana', saqueoCaravana: 'Escolta de la caravana' };
 /** Los avisos: como mucho 3 a la vez, 2 s cada uno (Víctor, 2026-12-14). */

@@ -10,8 +10,8 @@ export async function cargarDibujos(): Promise<void> {
   document.body.append(caja);
 }
 
-/** Un dibujo de la hoja; su tamaño lo da el CSS de donde va. Los edificios son `e-<tipo>` y los recursos `r-<recurso>`, con los nombres del motor. */
-export const dibujo = (id: string): string => `<svg class="dibujo" aria-hidden="true"><use href="#d-${id}"/></svg>`;
+/** Un dibujo de la hoja; su tamaño lo da el CSS de donde va. Los edificios son `e-<tipo>` y los recursos `r-<recurso>`, con los nombres del motor. `faccion`: el color de otra Facción que la de la pantalla. */
+export const dibujo = (id: string, faccion = ''): string => `<svg class="dibujo"${faccion && ` style="--faccion:${faccion}"`} aria-hidden="true"><use href="#d-${id}"/></svg>`;
 
 /** Una tropa (`t-<tropa>`) o un héroe (`h-<clase>`, `hy-` si eres tú, `hm-` si es mercenario), a la escala que pide `alto`: las lanzas sobresalen y los pies quedan a la misma altura. */
 export function figura(id: string, alto: number): string {

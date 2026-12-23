@@ -99,7 +99,7 @@ import { encuadreDeSvg, Minimapa } from './ciudad3d/minimapa';
 import { VistaCiudad3D, type MurallaElegida } from './ciudad3d/vista';
 import { colorDelSueloEn } from './mundo/pintarArtefacto';
 import { barraAvance, cuentaAtras, miles } from './ui/juegoVisual';
-import { cuantos, dato, datos, lacre, letrero, recursos } from './ui/piezas';
+import { banda, cabecera, cuantos, dato, datos, lacre, lenguetas, letrero, recursos } from './ui/piezas';
 import { iconoEdificio } from './ui/iconosEdificio';
 import { cablearPlegables } from './ui/plegable';
 import { FICHAS_MAPA_EXTRA, SELECTORES_MAPA_EXTRA, SUBPESTANAS_CENTRO_EXTRA, SUBPESTANAS_MERCADO_EXTRA, type ContextoFicha, type ContextoPlaza, type FichaMapaExtra, type SubpestanaPlaza } from './ui/ganchos';
@@ -166,6 +166,10 @@ import { actualizarSeguimiento, cablearMisiones, elegirPestanaMisiones, htmlList
 import { pintarCamino, type AccionCamino } from './ui/caminoPrimeraPlaza';
 import { dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
 import { cablearFundar, capasDeFundar, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
+import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, levantar, partesDelCampamento } from './ui/cerco';
+import { pintarFinal, reiniciarFinal } from './ui/cercoFinal';
+import { alPieDe, htmlBarraCerco, htmlBlasonCerco, htmlCercosDeCiudad, htmlCintaDeCerco, htmlHambreEnElCerco, htmlRepisaCerco, laCercais } from './ui/cercoMundo';
+import { asaltoDe, cercable, cercoActual, cercosDe, ciudadDe, reglasCerco } from './ui/cercoReglas';
 import { htmlBarraMundo, htmlBlasonMundo, htmlRepisaMundo, htmlSinViveres, viveresDe, type PanelMundo } from './ui/hudMundo';
 import { pintarMinimapa } from './ui/minimapaMundo';
 import { comoSeLlama, queHaces } from './ui/queHaces';
@@ -1070,7 +1074,7 @@ type ObjetoBajoElClic = ObjetoDelClic<Objetivo>;
 
 /** En qué orden salen en la lista las cosas bajo un mismo clic, por tipo (lo de los selectores de `ui/ganchos.ts` que no esté aquí, tras la
  * formación); dentro de un tipo, de la más cercana a la más lejana. */
-const ORDEN_DEL_CLIC = ['batalla', 'ejercito', 'formacion', 'ejercitoAjeno', 'caravanaAjena', 'caravana', 'puebloMapa', 'avanzadaMapa', 'obraMapa', 'alijo', 'mercenarios', 'campamento', 'asentamiento'];
+const ORDEN_DEL_CLIC = ['batalla', 'ejercito', 'formacion', 'ejercitoAjeno', 'caravanaAjena', 'caravana', 'puebloMapa', 'avanzadaMapa', 'obraMapa', 'cerco', 'alijo', 'mercenarios', 'campamento', 'asentamiento'];
 const rangoDelClic = (tipo: string): number => { const i = ORDEN_DEL_CLIC.indexOf(tipo); return i < 0 ? ORDEN_DEL_CLIC.indexOf('formacion') + 0.5 : i; };
 
 /** Todo lo que hay bajo un clic en `punto` (unidades de mundo), cada cosa con su radio de agarre, en el orden de `ORDEN_DEL_CLIC`. Vacío: suelo.
@@ -1106,6 +1110,8 @@ function resolverClic(proy: ProyeccionJugador, objetos: readonly ObjetoBajoElCli
 async function marcharAObjetivo(objetivo: Objetivo, destino: string | null = null): Promise<void> {
   const proyeccion = estadoCliente.proyeccionUltima;
   if (!proyeccion) return;
+  // dentro del campamento de un cerco se mira, no se marcha
+  if (cercoActual(proyeccion)) return;
   dejarDeSeguir(); // una orden del jugador corta el seguimiento
   // Un ejército lo dirige su Líder con sus clics (backend 2026-10-08); una formación sin 3 héroes no se mueve. Si el clic abrió una ficha, no se avisa.
   const mia = miColumna(proyeccion);
@@ -1211,7 +1217,7 @@ const FICHA_PLAZA: FichaMapaExtra = {
       dice: [`Nivel ${a.nivel}, de ${escaparHtml(nombreDeFaccion(p, a.faccionId))}.`, lejania(p, a.posicion), !viva && `Como la viste hace ${textoEnTiempoReal(p.instante - a.recordado!)}.`],
       cuerpo: `${viva ? rasgos(
         a.tieneMuralla !== undefined && rasgo('e-muralla', a.tieneMuralla ? 'Con muralla' : 'Sin muralla', [], a.tieneMuralla), a.mercadoActivo !== undefined && rasgo('mercado', a.mercadoActivo ? 'Con mercado' : 'Sin mercado', [], a.mercadoActivo),
-        a.armeriaActiva === true && rasgo('armeria', 'Con Armería', ['Tienda y forja.']), rasgoDeProteccion(a, p.instante, renderSeleccionMapa), rasgoDeRebeldes(a)) : ''}${propia ? '' : htmlInformeDePlaza(p, a.id)}`,
+        a.armeriaActiva === true && rasgo('armeria', 'Con Armería', ['Tienda y forja.']), rasgoDeProteccion(a, p.instante, renderSeleccionMapa), rasgoDeRebeldes(a)) : ''}${htmlCercosDeCiudad(p, a)}${propia ? '' : htmlInformeDePlaza(p, a.id)}`,
       lugar: a.posicion, acciones: puertaDePlaza(p, a).acciones,
       motivo: !conEjercito ? '' : !propia && !faccionAmiga(p, a.faccionId) ? 'Un ejército solo entra en una plaza de su Facción o de una aliada.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.',
     });
@@ -1221,6 +1227,7 @@ const FICHA_PLAZA: FichaMapaExtra = {
     const batalla = (p.batallas ?? []).find((b) => b.contexto.asentamientoId === a.id);
     cont.querySelector('[data-puerta="batalla"]')?.addEventListener('click', () => { if (batalla) c.verBatalla(batalla.battleId); });
     cont.querySelector('[data-puerta="caravanas"]')?.addEventListener('click', () => abrirPanelRiel('columna', 2));
+    cont.querySelector('[data-puerta="cercar"]')?.addEventListener('click', () => { plazaACercar = a.id; abrirPanelRiel('cercar'); });
     // Un ejército entra entero y se desarma (`guarnecer`); una columna personal, por la puerta de siempre. Si entra, el router lleva a la plaza.
     cablearOrden(cont, '[data-puerta="entrar"]', c, comoVoy(p).conEjercito ? 'guarnecer' : 'entrarEnAsentamiento', { asentamientoId: a.id, heroeId: p.heroeId }, c.cerrar);
     cablearOrden(cont, '[data-puerta="retomar"]', c, 'recuperarEstructura', { heroeId: p.heroeId, asentamientoId: a.id });
@@ -1235,7 +1242,7 @@ const FICHA_PLAZA: FichaMapaExtra = {
  * los víveres), Inspeccionar (ajena), La batalla (si hay un asedio). Ventanas: Mercado (sus órdenes), Caravanas (cargar de una plaza de tu
  * Facción o entregar un trueque, con caravanas enganchadas), Taberna (la de tu Facción, si compras intel) y Carga (tu almacén personal, si resides). */
 function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta> } {
-  const col = miColumna(p), propio = a.faccionId === p.faccionId, { conEjercito, soyLider } = comoVoy(p);
+  const mia = miColumna(p), col = mia?.dentroDe ? undefined : mia, propio = a.faccionId === p.faccionId, { conEjercito, soyLider } = comoVoy(p);
   const acciones: AccionPuerta[] = [];
   const ventanas: Record<string, () => VentanaPuerta> = {};
   const aLaPuerta = col !== undefined && estaALaPuerta(p, col.posicionActual, a.posicion);
@@ -1254,6 +1261,8 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa): { acciones:
     const lejos = col ? Math.hypot(col.posicionActual.x - a.posicion.x, col.posicionActual.y - a.posicion.y) > radioDeInspeccion() : undefined;
     acciones.push({ id: 'inspeccionar', etiqueta: 'Inspeccionar', icono: 'ojo', titulo: 'Ves su guarnición y quién hay dentro. Su Facción recibe un aviso.', motivo: lejos === undefined ? 'Sal al mundo con tu columna.' : lejos ? 'Acércate más.' : undefined });
   }
+  // «Cercar»: solo quien manda, con lo que falte dicho en su ventana
+  if (col && a.recordado === null && cercable(p, a.faccionId) && !laCercais(p, a.id)) acciones.push({ id: 'cercar', etiqueta: 'Cercar', icono: 'cerco', principal: true, titulo: 'La única forma de tomar una ciudad: mira qué hace falta y qué cuesta.' });
   // «Retomar» (fase 4): la plaza tomada de tu Facción, con tu ejército a la puerta; apagado, con el motivo
   if (a.tomada && propio) acciones.push({ id: 'retomar', etiqueta: 'Retomar', icono: 'batalla', principal: true, motivo: motivoSinRetomar(p, a) || undefined, titulo: 'Lanza la retoma: 30 segundos de convocatoria para que se unan los héroes de tu Facción y sus aliadas.' });
   if ((p.batallas ?? []).some((b) => b.contexto.asentamientoId === a.id)) acciones.push({ id: 'batalla', etiqueta: 'La batalla', icono: 'batalla', titulo: 'Abre el asedio: desde él te unes a un lado.' });
@@ -1350,7 +1359,7 @@ function subsDeMercadoALaPuerta(p: ProyeccionJugador, a: Asentamiento): [string,
 /** `conSoldados`: solo un asedio pide soldados en la columna (Combate §6 del motor: «un héroe solo no abre un asedio»); contra bandidos el héroe
  * suma su poder (15) y puede atacar sin tropa. */
 function alcanceDeAtaque(proyeccion: ProyeccionJugador, punto: { x: number; y: number }, conSoldados = false): { distancia: number | null; impide: string } {
-  const columna = miColumna(proyeccion);
+  const mia = miColumna(proyeccion), columna = mia?.dentroDe ? undefined : mia;
   const distancia = columna ? Math.round(Math.hypot(columna.posicionActual.x - punto.x, columna.posicionActual.y - punto.y)) : null;
   // Desde el 23-11 se ataca desde el BORDE del objetivo (`radioEncuentro` de su contorno), no desde su centro.
   const alBorde = columna ? Math.ceil(distanciaAlBorde(proyeccion, columna.posicionActual, punto) - 1e-9) : null;
@@ -1963,7 +1972,7 @@ document.addEventListener('keydown', (ev) => {
 
 /** Dónde está el héroe en el mundo, para centrar el mapa: su columna, o el campamento o la plaza donde está. */
 function posicionDelHeroe(p: ProyeccionJugador): { x: number; y: number } | null {
-  return miColumna(p)?.posicionActual ?? campamentoActual(p)?.posicion ?? p.asentamientos[0]?.posicion ?? null;
+  return miColumna(p)?.posicionActual ?? cercoActual(p)?.posicion ?? campamentoActual(p)?.posicion ?? p.asentamientos[0]?.posicion ?? null;
 }
 
 /** Lo que se mira del mapa ahora (2026-12-07, recorte de tráfico): con el modo mapa abierto, lo que enseña su cámara; en el mundo 3D, lo que
@@ -2208,16 +2217,30 @@ function renderHudMundo(p: ProyeccionJugador): void {
   const pantalla = document.querySelector<HTMLElement>('.mundo-screen');
   if (!pantalla) return;
   const pieza = (selector: string): HTMLElement => pantalla.querySelector<HTMLElement>(selector)!;
-  const columna = miColumna(p), porHeroe = capacidadDeViveres(() => renderHudMundo(p));
-  pintar(pieza('.pz-blason'), htmlBlasonMundo(p, columna, queHaces(p, columna, destinoMarcha)));
-  const barra = pieza('.pz-barra'), cinta = pieza('.asent-ocupacion'), sinViveres = columna ? htmlSinViveres(p, columna, porHeroe) : '';
-  barra.hidden = !columna;
-  if (columna) pintar(barra, htmlBarraMundo(p, columna, porHeroe));
+  const columna = miColumna(p), porHeroe = capacidadDeViveres(() => renderHudMundo(p)), cerco = cercoActual(p), reglas = cerco && reglasCerco(() => renderHudMundo(p));
+  pintar(pieza('.pz-blason'), cerco ? htmlBlasonCerco(p, cerco) : htmlBlasonMundo(p, columna, queHaces(p, columna, destinoMarcha)));
+  const barra = pieza('.pz-barra'), cinta = pieza('.asent-ocupacion'), sinViveres = cerco ? htmlHambreEnElCerco(p, cerco) : columna ? htmlSinViveres(p, columna, porHeroe) : '';
+  const htmlBarra = cerco ? (reglas ? htmlBarraCerco(p, cerco, reglas) : '') : columna ? htmlBarraMundo(p, columna, porHeroe) : '';
+  barra.hidden = !htmlBarra;
+  if (htmlBarra) pintar(barra, htmlBarra);
   cinta.hidden = !sinViveres;
   pintar(cinta, sinViveres);
-  pintar(pieza('.pz-riel'), htmlRepisaMundo(p, columna, panelMapaAbierto));
+  pintar(pieza('.pz-riel'), cerco ? htmlRepisaCerco(p, cerco, panelMapaAbierto) : htmlRepisaMundo(p, columna, panelMapaAbierto, Boolean(alPieDe(p))));
+  pieza('.pz-salir').hidden = !cerco;
   const mapa = estadoCliente.mapaCache?.mapa, donde = posicionDelHeroe(p);
   if (mapa && donde) pintarMinimapa(pantalla.querySelector<HTMLCanvasElement>('.asent-minimapa canvas')!, mapa, p, donde);
+}
+
+/** El campamento de cerco del último pintado, y si tenía asalto: al entrar en uno se abre su ventana, al empezar el asalto la suya, y al salir se cierra. */
+let cercoPintado = '';
+/** La ciudad de la ventana «Cercar». */
+let plazaACercar: string | undefined;
+
+/** Las ventanas de un cerco: plantarlo y, dentro del campamento, las suyas. */
+function pintarPanelDeCerco(panel: HTMLElement, p: ProyeccionJugador): void {
+  const r = reglasCerco(renderPanelRiel), c = cercoActual(p), a = p.asentamientosAvistados.find((x) => x.id === plazaACercar);
+  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : htmlCerco(p, c, r);
+  pintar(panel, html, () => cablearCerco(panel, p, ejecutarYRefrescar), panelMapaAbierto ?? '');
 }
 
 /** Pinta los paneles del mundo y la ventana abierta. Se llama al montar el Mapa y en cada refresco. */
@@ -2230,7 +2253,14 @@ function renderPanelRiel(): void {
   // primera vez (Víctor, 2026-11-22: «fundar sin adivinar»).
   const llevada = columna?.caravanaFundacionId;
   if (llevada && panelFundarAbiertoPor !== llevada) { panelFundarAbiertoPor = llevada; panelMapaAbierto = 'fundar'; lenguaMundo = 0; }
-  if (!columna && panelMapaAbierto !== 'vista') panelMapaAbierto = null;
+  const cerco = cercoActual(proyeccion);
+  const enAsalto = cerco && asaltoDe(proyeccion, cerco), pintado = cerco ? `${cerco.id}:${Boolean(enAsalto)}` : '';
+  if (pintado !== cercoPintado) panelMapaAbierto = !cerco ? null : enAsalto ? 'asalto' : 'cerco';
+  cercoPintado = pintado;
+  if (panelMapaAbierto === 'cercar') plazaACercar ??= alPieDe(proyeccion);
+  else plazaACercar = undefined;
+  const suyas: PanelMundo[] = cerco ? partesDelCampamento(proyeccion, cerco).map(([id]) => id) : ['columna', 'ejercito', 'fundar', 'vista', ...(proyeccion.asentamientosAvistados.some((a) => a.id === plazaACercar) ? ['cercar' as const] : [])];
+  if (panelMapaAbierto && (!suyas.includes(panelMapaAbierto) || (!columna && panelMapaAbierto !== 'vista'))) panelMapaAbierto = null;
   estadoCliente.modoFundacionActivo = Boolean(columna) && (panelMapaAbierto === 'fundar' || Boolean(llevada));
   estadoCliente.posicionFundacion = estadoCliente.modoFundacionActivo && columna ? columna.posicionActual : null;
   renderHudMundo(proyeccion);
@@ -2242,6 +2272,7 @@ function renderPanelRiel(): void {
   panel.hidden = panelMapaAbierto === null;
   if (panelMapaAbierto === null) vaciar(panel);
   else if (panelMapaAbierto === 'vista') pintar(panel, htmlVista(reglasDeAldea().fertilidadMinima, cultivosDeLasCapas()), () => cablearVista(panel, cultivosDeLasCapas(), aplicarCapas), 'vista');
+  else if (cerco || panelMapaAbierto === 'cercar') pintarPanelDeCerco(panel, proyeccion);
   else if (!columna) return;
   else if (panelMapaAbierto === 'columna') {
     const almacen = almacenALaPuerta(proyeccion);
@@ -2265,9 +2296,13 @@ async function ordenDelMundo(orden: string): Promise<void> {
   const p = estadoCliente.proyeccionUltima, columna = p ? miColumna(p) : undefined;
   if (orden === 'heroe') { alternarBase(); return; }
   if (orden === 'mapa') { alternarVistaMapa(); return; }
-  if (!p || !columna) return;
+  const cerco = p && cercoActual(p), reglas = reglasCerco();
   let mensaje: string | null = null;
-  if (orden === 'llenar') mensaje = await ejecutarYRefrescar('pasarAViveres', { cantidad: viveresDe(p, columna, capacidadDeViveres()).pasan });
+  if (cerco) {
+    if (orden === 'salir') mensaje = await ejecutarYRefrescar('salirDeCerco', { cercoId: cerco.id, heroeId: p.heroeId });
+    else if (orden === 'levantar' && reglas) mensaje = await levantar(p, cerco, reglas, ejecutarYRefrescar);
+  } else if (!p || !columna) return;
+  else if (orden === 'llenar') mensaje = await ejecutarYRefrescar('pasarAViveres', { cantidad: viveresDe(p, columna, capacidadDeViveres()).pasan });
   else if (orden === 'forzada') mensaje = await ejecutarYRefrescar('marchaForzada', { ejercitoId: columna.id, activa: columna.marchaForzada !== true });
   else if (orden === 'base') {
     const vuelta = vueltaABase(p, columna);
@@ -2316,6 +2351,7 @@ function montarMapa(): void {
     ${HTML_VENTANA_PUERTA}
     <p class="mapa-aviso" role="status" hidden></p>
     <nav class="pz-riel" aria-label="Ventanas del mundo"></nav>
+    <button type="button" class="pz-salir" data-mundo="salir" hidden>${dibujo('puerta')}<span>Salir</span></button>
     <button type="button" class="asent-minimapa" data-mundo="mapa" title="Abrir el mapa" aria-label="Abrir el mapa"><canvas width="344" height="344"></canvas></button>
     <div class="mapa-zoom-movil" role="group" aria-label="Zoom del mapa"><button type="button" data-zoom-mundo="in" aria-label="Acercar" title="Acercar">+</button><button type="button" data-zoom-mundo="out" aria-label="Alejar" title="Alejar">−</button></div>
     ${menuEsquinaHtml(true)}
@@ -2385,7 +2421,7 @@ function montarMapa(): void {
   fotograma = requestAnimationFrame(animar);
   const guardarVista = (): void => {
     const donde = estadoCliente.proyeccionUltima ? posicionDelHeroe(estadoCliente.proyeccionUltima) : null;
-    guardarVistaMapa(gameId, { escala: 1, cx: donde?.x ?? 0, cy: donde?.y ?? 0, panel: panelMapaAbierto === 'fundar' ? null : panelMapaAbierto, seleccion: seleccionMapa });
+    guardarVistaMapa(gameId, { escala: 1, cx: donde?.x ?? 0, cy: donde?.y ?? 0, panel: (['columna', 'ejercito', 'vista'] as const).find((x) => x === panelMapaAbierto) ?? null, seleccion: seleccionMapa });
   };
   addEventListener('pagehide', guardarVista); // recarga o cierre de pestaña
   limpiarPantalla = () => {
@@ -2461,7 +2497,7 @@ function renderVentanaSalida(): void {
 
 /** Las ventanas de la plaza (Víctor, 2026-11-02, «rehacer la interfaz de asentamiento»): cada una con su icono en el riel de la izquierda, salvo la
  * subida de nivel (el medallón del blasón) e Información (el menú del avatar). Solo hay una abierta, a media pantalla, junto al riel. */
-type VentanaPlaza = 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'ascenso' | 'informacion' | 'almacen' | 'estado' | 'edificio';
+type VentanaPlaza = 'cerco' | 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'ascenso' | 'informacion' | 'almacen' | 'estado' | 'edificio';
 let ventanaPlaza: VentanaPlaza | null = null;
 /** La subpestaña elegida en cada ventana que tiene varias. */
 const subDeVentana: Partial<Record<VentanaPlaza, string>> = {};
@@ -2554,6 +2590,8 @@ function programarDibujoPlaza(proyeccion: ProyeccionJugador): void {
  * lo puedo hacer, para qué lo muestro»): Taberna y Mercado, con el edificio activo; Construcción, con cargo de Gobernador o Maestro de Obras, y no
  * abre ventana sino el cajón que ocupa el sitio del riel (`htmlCajonConstruir`). */
 const RIEL: { id: VentanaPlaza; titulo: string; corto?: string; dibujo: string; requiere?: { tipo: string; nombre: string }; deVisita?: true }[] = [
+  // solo sale con la ciudad cercada; a quien está de visita, cuando hay un asalto al que unirse
+  { id: 'cerco', titulo: 'El cerco', dibujo: 'cerco', deVisita: true },
   { id: 'construccion', titulo: 'Construcción', corto: 'Construir', dibujo: 'construir' },
   { id: 'gobierno', titulo: 'Gobierno', dibujo: 'gobierno' },
   { id: 'defensa', titulo: 'Defensa', dibujo: 'defensa' },
@@ -2595,13 +2633,14 @@ function contextoPlaza(p: ProyeccionJugador, a: Asentamiento, cuerpo: HTMLElemen
 }
 
 /** Con la plaza tomada solo siguen Defensa, Territorio, Estado y Almacén (y la Información); el resto sale en el riel apagado con su candado. */
-const VENTANAS_DE_TOMADA = new Set<VentanaPlaza>(['defensa', 'territorio', 'estado', 'almacen', 'informacion', 'edificio']);
+const VENTANAS_DE_TOMADA = new Set<VentanaPlaza>(['cerco', 'defensa', 'territorio', 'estado', 'almacen', 'informacion', 'edificio']);
 const ventanaUsable = (v: VentanaPlaza, a: Asentamiento): boolean => !a.tomada || VENTANAS_DE_TOMADA.has(v);
 
 /** ¿Se puede abrir ahora esa ventana en esta plaza? */
 function ventanaDisponible(v: VentanaPlaza, p: ProyeccionJugador, a: Asentamiento): boolean {
   const ajena = esPlazaAjena(p, a);
   if (v === 'informacion') return true;
+  if (v === 'cerco') return cercosDe(p, a.id).some((c) => !ajena || asaltoDe(p, c));
   if (v === 'ascenso') return !ajena;
   // el detalle del edificio elegido: lo abre el botón «Detalle» de su ficha y se cierra si ya no hay edificio elegido
   if (v === 'edificio') return Boolean(edificioElegidoEn(a));
@@ -2650,7 +2689,14 @@ function renderPanelEdificios(): void {
   const ajena = esPlazaAjena(p, a);
   pintarBlasones(p, a);
   const ocupacion = document.querySelector<HTMLElement>('.asent-ocupacion');
-  if (ocupacion) { const html = htmlOcupacion(a); ocupacion.hidden = !html; pintar(ocupacion, html, () => ocupacion.querySelector('[data-ver-orden]')?.addEventListener('click', () => { subDeVentana.estado = 'orden'; abrirVentanaPlaza('estado'); }), 'ocupacion'); }
+  if (ocupacion) {
+    const html = `${ventanaPlaza === 'cerco' ? '' : htmlCintaDeCerco(p, a.id)}${htmlOcupacion(a)}`;
+    ocupacion.hidden = !html;
+    pintar(ocupacion, html, () => {
+      ocupacion.querySelector('[data-ver-orden]')?.addEventListener('click', () => { subDeVentana.estado = 'orden'; abrirVentanaPlaza('estado'); });
+      ocupacion.querySelector('[data-ver-cerco]')?.addEventListener('click', () => abrirVentanaPlaza('cerco'));
+    }, 'ocupacion');
+  }
   const cargo = cargoConstructor(a, p.heroeId);
   const obras = document.querySelector<HTMLElement>('.pz-obras');
   if (obras) {
@@ -2690,9 +2736,10 @@ function renderPanelEdificios(): void {
       // sin sitio para más gente, Construcción lleva el «!» (Víctor, 2026-11-07): hace falta una Vivienda
       const insignia = v.id === 'construccion' && faltaVivienda(a) ? '<b class="asent-aviso-atencion" title="No cabe más gente: hace falta una Vivienda">!</b>'
         : v.id === 'construccion' && enMarcha ? `<b class="pz-cuenta">${enMarcha}</b>`
+        : v.id === 'cerco' ? '<b class="pz-cuenta">!</b>'
         : v.id === 'mercenarios' && mercenariosQuePidenAtencion(p, a) ? `<b class="pz-cuenta" title="Contratos a punto de vencer o por valorar">${mercenariosQuePidenAtencion(p, a)}</b>` : '';
       const apagada = !ventanaUsable(v.id, a);
-      return `<button type="button" data-ventana-plaza="${v.id}" title="${apagada ? 'Tomada: no se puede usar' : v.titulo}" aria-label="${v.titulo}" aria-pressed="${v.id === ventanaPlaza}"${apagada ? ' aria-disabled="true"' : ''}>${dibujo(v.dibujo)}<span>${v.corto ?? v.titulo}</span>${apagada ? dibujo('candado') : insignia}</button>`;
+      return `<button type="button" data-ventana-plaza="${v.id}" title="${apagada ? 'Tomada: no se puede usar' : v.titulo}" aria-label="${v.titulo}" aria-pressed="${v.id === ventanaPlaza}"${apagada ? ' aria-disabled="true"' : ''}>${dibujo(v.dibujo, v.id === 'cerco' ? faccionColor(cercosDe(p, a.id)[0]!.atacanteId, p.facciones) : '')}<span>${v.corto ?? v.titulo}</span>${apagada ? dibujo('candado') : insignia}</button>`;
     }).join('');
     pintar(riel, botones, () => riel.querySelectorAll<HTMLButtonElement>('[data-ventana-plaza]').forEach((b) => b.addEventListener('click', () => alternarVentanaPlaza(b.dataset.ventanaPlaza as VentanaPlaza))), 'riel');
   }
@@ -2728,7 +2775,8 @@ function pintarVentanaPlaza(p: ProyeccionJugador, a: Asentamiento, ajena: boolea
   const titulo = ventana?.querySelector<HTMLElement>('.asent-ventana-titulo');
   const cuerpo = ventana?.querySelector<HTMLElement>('.asent-edif-cuerpo');
   if (!ventana || !titulo || !cuerpo) return;
-  if (!ventanaPlaza || ventanaPlaza === 'construccion') { ventana.hidden = true; vaciar(cuerpo); return; }
+  pintarCercada(p, a);
+  if (!ventanaPlaza || ventanaPlaza === 'construccion' || ventanaPlaza === 'cerco') { ventana.hidden = true; vaciar(cuerpo); return; }
   const v = ventanaPlaza;
   const x = contenidoDeVentana(v, contextoPlaza(p, a, cuerpo), ajena);
   ventana.hidden = false;
@@ -2739,6 +2787,22 @@ function pintarVentanaPlaza(p: ProyeccionJugador, a: Asentamiento, ajena: boolea
     cuerpo.querySelectorAll<HTMLButtonElement>('[data-sub]').forEach((b) => b.addEventListener('click', () => { subDeVentana[v] = b.dataset.sub!; explicarRinde = false; renderPanelEdificios(); }));
     x.cablear();
   }, `${v}:${x.sub}`);
+}
+
+/** La ventana de la ciudad cercada; con el asalto encima, el asalto. */
+function pintarCercada(p: ProyeccionJugador, a: Asentamiento): void {
+  const losa = document.querySelector<HTMLElement>('.pz-cercada')!, r = ventanaPlaza === 'cerco' ? reglasCerco(renderPanelEdificios) : undefined;
+  losa.hidden = !r;
+  if (!r) { vaciar(losa); return; }
+  losa.style.setProperty('--faccion', faccionColor(cercosDe(p, a.id)[0]!.atacanteId, p.facciones));
+  const asaltado = cercosDe(p, a.id).find((c) => asaltoDe(p, c)), parte = Math.max(0, PARTES_DE_CERCADA.findIndex(([id]) => id === subDeVentana.cerco)), sub = asaltado ? 'asalto' : PARTES_DE_CERCADA[parte]![0];
+  const html = asaltado ? htmlAsalto(p, asaltado, r, 'data-cercada-cerrar')
+    : `${cabecera(`${ciudadDe(p, a.id).nombre}, cercada`, 'data-cercada-cerrar', 'cerco')}${banda}${lenguetas(PARTES_DE_CERCADA.map(([, nombre]) => nombre), parte, 'data-cercada')}<div class="losa-cuerpo">${htmlCercada(p, a.id, sub)}</div>${banda}`;
+  pintar(losa, html, () => {
+    losa.querySelector('[data-cercada-cerrar]')?.addEventListener('click', () => abrirVentanaPlaza(null));
+    losa.querySelectorAll<HTMLButtonElement>('[data-cercada]').forEach((b) => b.addEventListener('click', () => { subDeVentana.cerco = PARTES_DE_CERCADA[Number(b.dataset.cercada)]![0]; renderPanelEdificios(); }));
+    cablearCerco(losa, p, ejecutarYRefrescar, a.id);
+  }, `cerco:${sub}`);
 }
 
 /** Qué lleva cada ventana. Lo que antes era una subpestaña de Centro urbano sigue pintándose con lo suyo (`SUBPESTANAS_CENTRO_EXTRA`). */
@@ -2757,6 +2821,7 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
     return { ...base, subs, sub, html: s ? s.html(c) : '<p class="asent-lado-nota">Aquí no hay nada que ver todavía.</p>', cablear: () => { cablearPlegables(cuerpo); s?.cablear?.(c); } };
   };
   switch (v) {
+    case 'cerco':
     case 'construccion':
       // no se pinta como ventana: es el cajón del riel (`htmlCajonConstruir`)
       return { ...base, html: '', cablear: () => undefined };
@@ -3038,6 +3103,7 @@ function montarAsentamiento(): void {
         <header class="asent-ventana-cab"><div class="asent-ventana-titulo"></div><button class="asent-ventana-cerrar" type="button" data-ventana-cerrar title="Cerrar (Esc)" aria-label="Cerrar">✕</button></header>
         <div class="asent-edif-cuerpo"></div>
       </section>
+      <section class="losa mu-ventana pz-cercada" role="dialog" aria-label="La ciudad, cercada" hidden></section>
     </div>
     <div class="asent-tooltip" hidden></div>
     ${HTML_VELO_SALIDA}
@@ -3344,6 +3410,7 @@ async function volverALasPartidas(): Promise<void> {
   cerrarPresencia();
   reiniciarAvisos();
   reiniciarCronica();
+  reiniciarFinal();
   recordarPartida('');
   estadoCliente.gameIdActivo = '';
   estadoCliente.proyeccionUltima = null;
@@ -3462,7 +3529,8 @@ async function refrescarDatosJuego(): Promise<void> {
     }, ejecutarYRefrescar);
     repostarAlEntrar(respuesta);
     fijarCanalesTiempoReal(canalesDe(respuesta));
-    void avisarDeEventos(estadoCliente.gameIdActivo, respuesta.version);
+    // el final de un cerco va encima de la pantalla que haya, y sale de sus eventos
+    void avisarDeEventos(estadoCliente.gameIdActivo, respuesta.version).then(() => { if (!enBatalla && estadoCliente.proyeccionUltima) pintarFinal(estadoCliente.proyeccionUltima, ejecutarYRefrescar); });
   }
   enrutar();
 }
@@ -3666,6 +3734,7 @@ async function cerrarSesionYVolverALogin(mensaje?: string): Promise<void> {
   cerrarSesion(mensaje === undefined);
   reiniciarAvisos();
   reiniciarCronica();
+  reiniciarFinal();
   quitarCapaSocial();
   estadoCliente.usuarioActivo = '';
   estadoCliente.proyeccionUltima = null;

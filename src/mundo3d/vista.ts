@@ -22,7 +22,7 @@ import { Matas } from './matas';
 import { Vida } from './vida';
 import { aro, cinta, circulo, rutaPendiente, RutaEnSuelo } from './lineas';
 import { Maquetas } from './maquetas';
-import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
+import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeCerco, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 import { MarcasEnSuelo } from './marcas';
 import { NieblaDeGuerra } from './niebla';
 import { CapaDeFertilidad } from './capaFertilidad';
@@ -283,6 +283,7 @@ export class VistaMundo3D {
       ...m.avanzadas.map((x) => ({ posicion: x.posicion, radio: radioDeAvanzada(x.etapa) + HOLGURA_ARO })),
       ...m.obras.map((x) => ({ posicion: x.posicion, radio: radioDeObra(x.tipo) + HOLGURA_ARO })),
       ...m.campamentos.map((x) => ({ posicion: x.posicion, radio: radioDeCampamento() + HOLGURA_ARO })),
+      ...m.cercos.map((x) => ({ posicion: x.posicion, radio: radioDeCerco() + HOLGURA_ARO })),
       ...m.bandidos.map((x) => ({ posicion: x.posicion, radio: radioDeBandidos() + HOLGURA_ARO })),
       ...m.alijos.map((x) => ({ posicion: x.posicion, radio: radioDeAlijo() + HOLGURA_ARO })),
       ...m.batallas.map((x) => ({ posicion: x.posicion, radio: radioDeBatalla() + HOLGURA_ARO })),
@@ -483,7 +484,7 @@ export class VistaMundo3D {
     const mundo: MundoEnVista = {
       plazas: m.plazas.filter((p) => dentro(p.posicion)), pueblos: m.pueblos.filter((p) => dentro(p.posicion)),
       avanzadas: m.avanzadas.filter((p) => dentro(p.posicion)), obras: m.obras.filter((p) => dentro(p.posicion)),
-      campamentos: m.campamentos.filter((p) => dentro(p.posicion)), bandidos: m.bandidos.filter((p) => dentro(p.posicion)),
+      campamentos: m.campamentos.filter((p) => dentro(p.posicion)), cercos: m.cercos.filter((p) => dentro(p.posicion)), bandidos: m.bandidos.filter((p) => dentro(p.posicion)),
       alijos: m.alijos.filter((p) => dentro(p.posicion)), batallas: m.batallas.filter((p) => dentro(p.posicion)), trazos: m.trazos,
     };
     this.cercano = { de: m, clave, mundo };

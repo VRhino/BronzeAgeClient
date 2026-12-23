@@ -146,7 +146,8 @@ suelo, luego el paisaje, los árboles y la vegetación baja. Lo que se aleja se 
   de más de 2 u de radio lo de dentro crece con ella. Todo sube ×1,7. El pueblo es una empalizada con casas: la aldea agrícola lleva sus campos (de su cultivo: dorados de
   trigo, hileras de cepas, olivos, cebada pálida con surcos verdes o matas de sésamo con su flor, estas dos desde 0.191.0) y el
   extractor su bocamina. La avanzada es empalizada y torre, más alta en cada etapa, de piedra desde el fuerte, baja y gris en ruinas. La
-  obra es un andamio con su montón de material, con muros a media altura cuando ya arrancó. El campamento de mercenarios son tiendas en corro.
+  obra es un andamio con su montón de material, con muros a media altura cuando ya arrancó. El campamento de mercenarios son tiendas en corro; el de un cerco, el mismo con la bandera de su Facción, y si
+  se plantó pegado a la ciudad se dibuja fuera de ella (`sitioDeCerco`, `src/mundo/cercos.ts`).
   Cada una lleva una bandera del color de su Facción. Una malla instanciada por material. Las plazas recordadas van bajo la niebla; lo
   demás, encima.
 - **Rayas** (`trazos.ts`). Cintas pegadas al relieve, recortadas a 240 u del héroe:

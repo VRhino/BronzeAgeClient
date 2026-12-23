@@ -51,7 +51,7 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 
 /* ---- las obras: el avance, en una hilera de adobes ---- */
 .pz-obras { display: flex; flex-direction: column; gap: 16px; }
-.pz-obras[hidden], .pz-obra[hidden], .pz-barra[hidden] { display: none; }
+.pz-obras[hidden], .pz-obra[hidden], .pz-barra[hidden], .pz-salir[hidden] { display: none; }
 .pz-obra, .pz-cola { position: relative; display: flex; align-items: center; gap: 4px 11px; padding: 5px 12px 6px 8px; color: var(--oro-claro); background: var(--bronce-placa); box-shadow: var(--marco); border-radius: 3px; }
 .pz-obra { flex-wrap: wrap; padding-bottom: 21px; }
 .pz-obra > .dibujo { width: 46px; height: 42px; margin-bottom: -15px; }

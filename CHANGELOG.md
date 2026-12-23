@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.100] — 2026-12-23 · El cerco
+
+Novedades:
+- Las ciudades se conquistan con un cerco. Si eres Rey o General, lleva tu ejército al pie de una ciudad enemiga y pulsa «Cercar»: ahí ves qué hace falta, qué cuesta y cuándo sería el primer asalto.
+- El campamento tiene sus propias ventanas: en qué va el cerco, quién va primero, las brechas de la muralla, quién está dentro, la comida que queda y el almacén, que se amplía con madera y piedra.
+- El día del asalto todos ven cuántos héroes van, cuánto dura y el botón para unirse. Con la batalla empezada también se entra, mientras quede sitio.
+- Al tomar una ciudad se elige entre quedársela, saquearla o, si es la capital, hacer vasalla a su Facción. Antes de elegir se ve cuánto oro, botín y tributo sacarías.
+- Si cercan tu ciudad, una cinta roja lo avisa y la ventana «El cerco» dice quién es, a qué hora ataca y cómo cerrar las brechas. Desde ahí se sale a por ellos.
+- Los campamentos de cerco se ven en el mapa, con la bandera de quien ataca, y se les puede atacar.
+- Los avisos y la Crónica cuentan cada paso de un cerco.
+
+Cliente: contrato 0.83.0 (`c72ce4b`). Las ventanas en `ui/cerco.ts` y `ui/cercoMuralla.ts`, las cuentas en `ui/cercoReglas.ts`, el mapa y la pantalla de dentro del campamento en `ui/cercoMundo.ts`, el final en `ui/cercoFinal.ts` y los avisos en `ui/cercoAvisos.ts`; `estilos/cerco.css`. El campamento se pinta en 3D (`mundo3d/maquetas.ts`) y en 2D (`render.ts`), apartado de la ciudad por `mundo/cercos.ts`. Dentro del campamento la columna no marcha y la repisa del mundo pasa a ser la suya. `dibujo(id, faccion)` pinta un dibujo con el color de otra Facción. Las brechas no salen aún en la batalla del navegador. `docs/Diseno_Interfaz.md` y `docs/Mundo_3D.md`, al día.
+
 ## [0.271.99] — 2026-12-23 · El mundo, de barro y bronce
 
 Novedades:
