@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ZANCADA } from './soldados';
-import { DIBUJO, figuraDibujo, hombroJinete, posturaDibujo, verDeLejos } from './figurasDibujo';
+import { hombroJinete } from './figurasComun';
+import { DIBUJO, figuraDibujo, posturaDibujo, verDeLejos } from './figurasDibujo';
 
 function caja(w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry {
   return new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -295,8 +296,8 @@ const MURO_DIBUJO = { ...MURO, abre: -MURO.abre };
 export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false, muro: number | null = null, empujon = 0, lejos = false): void {
   if (DIBUJO[tropaId]) {
     if (verDeLejos(g, lejos)) return;
-    if (DIBUJO[tropaId] === 'montada') return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, true, hombroJinete());
-    return posturaDibujo(g, tropaId, golpe, paso, muro, empujon, MURO_DIBUJO);
+    if (DIBUJO[tropaId] === 'montada') ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, true, hombroJinete());
+    return posturaDibujo(g, tropaId, { rodilla, golpe, volteo, paso, jabalinas, erizo, cuadro, muro, empujon }, MURO_DIBUJO);
   }
   if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId !== CARRO);
   const a = ARMA[tropaId] ?? { reposo: 0, golpe: 0 };
