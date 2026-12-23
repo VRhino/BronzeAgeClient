@@ -170,7 +170,7 @@ export class VistaMundo3D {
     this.etiquetas = new Etiquetas(contenedor, (punto) => this.o.alClicar(punto));
     this.rejilla = new RejillaDeMovimiento(this.suelo);
     this.escena.add(this.terreno.grupo, this.paisaje.grupo, this.arboles.grupo, this.matas.grupo, this.vida.grupo, this.maquetas.grupo, this.trazos.grupo, this.marcas.grupo, this.lineas, this.rejilla.grupo, this.tropel.grupo);
-    this.entrada = instalarEntrada(this.lienzo, this.camara, (e) => this.clic(e), () => {}); // el zoom se lee de la cámara en cada fotograma
+    this.entrada = instalarEntrada(this.lienzo, this.camara, (e) => this.clic(e), (e) => this.pasar(e)); // el zoom se lee de la cámara en cada fotograma
     this.observador = new ResizeObserver(() => this.ajustar());
     this.observador.observe(contenedor);
     this.ajustar();
@@ -266,6 +266,13 @@ export class VistaMundo3D {
     if (!p) return;
     const centros = this.iman(p);
     this.o.alClicar(centros[0] ?? p, evento, centros);
+  }
+
+  /** El cursor: la espada sobre un enemigo, la mano sobre lo demás que se toca; en el suelo, el de `style.css`. */
+  private pasar(evento: PointerEvent): void {
+    const p = this.aMundo(evento), c = p && this.iman(p)[0];
+    const enemigo = c && this.ultimo!.etiquetas.some((e) => e.trato === 'enemigo' && e.posicion.x === c.x && e.posicion.y === c.y);
+    this.lienzo.style.cursor = c ? `var(--cursor-${enemigo ? 'atacar' : 'pulsar'})` : '';
   }
 
   /** Un clic cerca de algo que se puede seleccionar cae en su centro: su zona de clic es lo que ocupa su maqueta, y como poco

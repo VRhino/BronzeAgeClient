@@ -1129,11 +1129,15 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
     if (e instanceof ComandoDesconocido) return { resultado: { ok: false, codigoError: 'comando_desconocido', detalleError: e.message } };
     throw e;
   }
+  const html = document.documentElement, reloj = setTimeout(() => html.classList.add('esperando'), 300);
   let r;
   try {
     r = await s.ordenar(cuerpo);
   } catch (e) {
     throw aApiError(e);
+  } finally {
+    clearTimeout(reloj);
+    html.classList.remove('esperando');
   }
   const ok = r.resultado === Resultado.ORDEN_ACEPTADA || r.resultado === Resultado.ORDEN_SIN_CAMBIOS || r.resultado === Resultado.ORDEN_DUPLICADA;
   const datos = r.datos as Record<string, unknown> | undefined;

@@ -1,6 +1,6 @@
 /* La plaza (`.ciudad-screen`, maqueta aprobada por Víctor, 2026-12-23). Lo que lleva `.hud-barro` vale también en el mundo (`mundo.css`). Lo que comparte con el campamento, los pueblos y las avanzadas (`.plaza-3d`) sigue en `style.css`. */
 .ciudad-screen { --col-izq: 326px; --minimapa: 172px; --riel-alto: 88px; }
-:where(.pz-blason, .pz-barra, .pz-riel, .pz-obras) button, .pz-salir { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+:where(.pz-blason, .pz-barra, .pz-riel, .pz-obras) button, .pz-salir { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: var(--cursor-pulsar); }
 .hud-barro :is(.pz-blason, .pz-barra, .pz-riel, .jugador-botones) :focus-visible, .hud-barro :is(.pz-salir, .mapa-avatar):focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 
 /* ---- la columna de la izquierda ---- */
@@ -74,7 +74,7 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-casilla:hover .pz-casilla-ctl, .pz-casilla:focus-within .pz-casilla-ctl { display: flex; }
 .pz-casilla-ctl button { padding: 2px 4px; font-size: 10px; background: #7a5227; color: #fff0cc; }
 .pz-casilla-ctl button:hover:not(:disabled) { background: #a9793f; }
-.pz-casilla-ctl button:disabled { opacity: 0.35; cursor: default; }
+.pz-casilla-ctl button:disabled { opacity: 0.35; }
 
 /* ---- la barra: el almacén por dentro de cada hueco, la columna, el cuenco y la tira del Orden ---- */
 .pz-barra { position: absolute; top: 14px; left: calc(50% + 126px); transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 462px); padding: 3px 5px 4px; background: var(--bronce-placa); box-shadow: var(--marco); border-radius: 3px; }
@@ -94,7 +94,7 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-cuenco.estado-grave { color: #ffb46a; }
 .pz-cuenco.estado-hambruna { color: #ff9b7a; }
 .pz-racion { position: absolute; right: -4px; top: -2px; width: 26px; height: 21px; padding: 2px; color: #2a1206; background: #d9a63e; border-radius: 50%; box-shadow: 0 0 0 1.5px #1a1008; }
-.ciudad-screen .pz-barra .asent-pie-orden { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 3px 10px 18px; background: none; border: 0; box-shadow: -1px 0 #a9793f77; cursor: pointer; }
+.ciudad-screen .pz-barra .asent-pie-orden { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 3px 10px 18px; background: none; border: 0; box-shadow: -1px 0 #a9793f77; cursor: var(--cursor-pulsar); }
 .pz-barra .asent-pie-titulo { display: none; }
 .pz-barra.tomada > .pz-almacen, .pz-barra.tomada .pz-estado { filter: brightness(0.55) saturate(0.6); }
 
@@ -136,7 +136,6 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-riel button[aria-pressed="true"] { background: radial-gradient(circle at 50% 30%, #ffd76a99, #a9793f55); color: #fff3d4; font-weight: 600; }
 .pz-cuenta { position: absolute; right: 7px; top: 2px; min-width: 20px; height: 20px; border-radius: 10px; background: #ffd23f; color: #2a1608; font: 700 12px/20px Inter, sans-serif; text-align: center; box-shadow: 0 0 0 1.5px #1a1008; }
 .pz-riel .asent-aviso-atencion { top: 2px; right: 7px; }
-.pz-riel button[aria-disabled="true"] { cursor: not-allowed; }
 .pz-riel button[aria-disabled="true"] > .dibujo:first-child { filter: grayscale(0.8) brightness(0.6); }
 .pz-riel button > .dibujo + span + .dibujo { position: absolute; right: 8px; top: 4px; width: 24px; height: 26px; }
 .ciudad-screen.plaza-3d .asent-minimapa { right: 16px; bottom: 16px; border: 0; border-radius: 50%; box-shadow: 0 0 0 2px #1a1008, 0 0 0 9px #8a5f2e, 0 0 0 11px #d8b878, 0 0 0 13px #1a1008, 0 8px 20px #000b; }

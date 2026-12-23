@@ -17,7 +17,8 @@
 .marca.a-la-izquierda .marca-placa { margin: 0 -15px 0 0; padding: 3px 21px 4px 12px; border-radius: 4px 0 0 4px; }
 .marca.a-la-izquierda::after { left: auto; right: 24px; }
 .marca.sin-placa .marca-placa, .marca.tapada { display: none; }
-.marca.es-pulsable { pointer-events: auto; cursor: pointer; }
+.marca.es-pulsable { pointer-events: auto; cursor: var(--cursor-pulsar); }
+.marca.es-pulsable.es-enemigo { cursor: var(--cursor-atacar); }
 .marca.es-pulsable:hover { z-index: 2; filter: drop-shadow(0 3px 4px #000a) brightness(1.18); }
 .marca.sin-placa:hover .marca-placa { display: block; }
 .marca.es-tu .marca-placa { background: #f6c94f; color: #2a1608; }

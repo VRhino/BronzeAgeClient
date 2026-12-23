@@ -621,7 +621,7 @@ export class VistaCiudad3D {
     this.pasandoClase = clase;
     if (x && 'edificio' in x) this.o.alPasar?.(x.edificio, e);
     else if (x) this.o.alPasarMuralla?.(x.muralla, e);
-    this.lienzo.style.cursor = x ? 'pointer' : '';
+    this.lienzo.style.cursor = x ? 'var(--cursor-pulsar)' : '';
   }
 
   /** El marco del resalte alrededor de una huella. */

@@ -88,7 +88,7 @@ export function cablearVistaCiudad(contenedor: HTMLElement, o: {
     const c = contexto(canvas);
     if (c) elegirEdificio(edificioBajoCursor(canvas, evento, c.asentamiento, c.proyeccion.trazadoPorAsentamiento?.[c.asentamiento.id])?.id ?? null);
   });
-  canvas.style.cursor = 'pointer';
+  canvas.style.cursor = 'var(--cursor-pulsar)';
 }
 
 // ---------------------------------------------------------------- Subpestaña «Recetas» (alternarReceta)
