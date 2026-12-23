@@ -1,0 +1,195 @@
+// El campamento de bandidos de nivel 1, «Los merodeadores» (Víctor, 2026-12-23): el tutorial de combate de un héroe que va solo, en su plano
+// (`bandidos-1.json`, en m: x a la derecha e y hacia abajo, como el campo). El plano se gira para que su placa caiga en la del atacante; nunca
+// se refleja. Lo mismo en el servidor (lo que no se pisa, los grupos y el suministro) y en el navegador (lo que se pinta).
+import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
+import type { RelieveDeAldea } from '../../ciudad3d/estado';
+import type { Rect } from '../../../servidor-batalla/protocolo';
+import { azar } from '../../mundo3d/ruido';
+import { aplanarEn, LLANO } from './aldea';
+import { ZONA, type Campo, type P, type Spawns } from './generador';
+import type { Trazado } from './pueblo';
+import escena1 from './bandidos-1.json';
+
+type XY = number[];
+/** Una escena de un campamento de bandidos: lo que lleva su plano. */
+export interface EscenaDeBandidos {
+  centro: XY;
+  lado: number;
+  placa: XY;
+  /** La zona de despliegue del atacante, centrada en su placa: de lado a lado, de fondo y hacia dónde mira. */
+  despliegue: { ancho: number; fondo: number; mira: XY };
+  caminos: { ancho: number; fuerza: number; puntos: XY[] }[];
+  /** No se pisan. */
+  rocas: XY[][];
+  /** Elipses: centro y semiejes. */
+  bosques: XY[];
+  /** Tramos que no se cruzan. */
+  barricadas: XY[][];
+  /** [qué, x, y, largo, fondo, giro]: no se pisan. */
+  piezas: [string, number, number, number, number, number][];
+  botin: XY[];
+  /** De nadie al empezar. */
+  suministros: XY[];
+  /** Cada grupo, quieto en su sitio hasta que ve a alguien (de frente, ±70° con `frente` m; si no, `espalda`) o pierde un hombre; con
+   * `guarda`, solo sale a por quien entra a tantos m de su sitio y luego vuelve. */
+  grupos: { tropa: string; hombres: number; en: XY; rumbo: number; frente: number; espalda: number; guarda?: number }[];
+  /** Hacia dónde huyen. */
+  huida: XY;
+}
+export const ESCENA_BANDIDOS_1 = escena1 as EscenaDeBandidos;
+
+/** El campamento colocado en el campo: el origen del plano en `centro`, girado `giro` (a 1 m por ul, para `pintarRelieve`). */
+export interface CampamentoDeBandidos {
+  escena: EscenaDeBandidos;
+  centro: P;
+  giro: number;
+  metrosPorUl: number;
+  en(q: XY): P;
+  rocas: P[][];
+  /** Las rocas, en m del plano, para pintarlas (clase 3). */
+  relieve: RelieveDeAldea;
+  despliegue: Rect;
+  huida: P;
+}
+
+/** ¿Es el campamento de bandidos de nivel 1 (el defensor vacío: los pone el servidor)? */
+export function esBandidos1(t: BattleTicket): boolean {
+  const c = t.contextoEstrategico?.tipo, d = t.defensor;
+  return c?.case === 'campamentoBandidos' && c.value.nivel === 1 && !d?.participantes.length && !d?.escuadrasSinHeroe.length;
+}
+
+const E = ESCENA_BANDIDOS_1;
+/** A qué distancia del centro del campo van las placas (m): la del centro del plano a la suya. */
+export const DISTANCIA_BANDIDOS = Math.hypot(E.placa[0]! - E.centro[0]!, E.placa[1]! - E.centro[1]!);
+
+export function enPoligono(poligono: P[], p: P): boolean {
+  let dentro = false;
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
+    const a = poligono[i]!, b = poligono[j]!;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) dentro = !dentro;
+  }
+  return dentro;
+}
+
+const aSegmento = (p: P, a: P, b: P) => {
+  const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+};
+const alBorde = (poligono: P[], p: P) => Math.min(...poligono.map((a, i) => aSegmento(p, a, poligono[(i + 1) % poligono.length]!)));
+const xy = (q: XY): P => ({ x: q[0]!, y: q[1]! });
+
+/** El camino por sus puntos, en curva (Catmull-Rom centrípeta, sin picos ni lazos), un punto por metro. */
+function curva(ps: XY[]): P[] {
+  const v = ps.map(xy), fuera: P[] = [];
+  const t = (a: P, b: P) => Math.max(1e-3, Math.sqrt(Math.hypot(b.x - a.x, b.y - a.y)));
+  const mezcla = (a: P, b: P, ta: number, tb: number, u: number): P => ({ x: ((tb - u) * a.x + (u - ta) * b.x) / (tb - ta), y: ((tb - u) * a.y + (u - ta) * b.y) / (tb - ta) });
+  for (let i = 0; i + 1 < v.length; i++) {
+    const p0 = v[Math.max(0, i - 1)]!, p1 = v[i]!, p2 = v[i + 1]!, p3 = v[Math.min(v.length - 1, i + 2)]!;
+    const t1 = t(p0, p1), t2 = t1 + t(p1, p2), t3 = t2 + t(p2, p3), n = Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y));
+    for (let k = 0; k < n; k++) {
+      const u = t1 + ((t2 - t1) * k) / n, a1 = mezcla(p0, p1, 0, t1, u), a2 = mezcla(p1, p2, t1, t2, u), a3 = mezcla(p2, p3, t2, t3, u);
+      fuera.push(mezcla(mezcla(a1, a2, 0, t2, u), mezcla(a2, a3, t1, t3, u), t1, t2, u));
+    }
+  }
+  fuera.push(v.at(-1)!);
+  return fuera;
+}
+const CURVAS = E.caminos.map((c) => ({ ...c, curva: curva(c.puntos) }));
+
+/** El campamento en el campo: la placa del plano en la del atacante, girado sobre ella hacia el centro del campo. */
+export function colocarBandidos(spawns: Spawns): CampamentoDeBandidos {
+  const A = spawns.atacante, M = { x: (A.x + spawns.defensor.x) / 2, y: (A.y + spawns.defensor.y) / 2 };
+  const giro = Math.atan2(A.y - M.y, A.x - M.x) - Math.atan2(E.placa[1]! - E.centro[1]!, E.placa[0]! - E.centro[0]!), c = Math.cos(giro), s = Math.sin(giro);
+  const centro = { x: A.x - (E.placa[0]! * c - E.placa[1]! * s), y: A.y - (E.placa[0]! * s + E.placa[1]! * c) };
+  const en = (q: XY): P => ({ x: centro.x + q[0]! * c - q[1]! * s, y: centro.y + q[0]! * s + q[1]! * c });
+  const vector = (q: XY): P => { const d = Math.hypot(q[0]!, q[1]!) || 1; return { x: (q[0]! * c - q[1]! * s) / d, y: (q[0]! * s + q[1]! * c) / d }; };
+  const rocasPlano = E.rocas.map((r) => r.map(xy)), todas = rocasPlano.flat(), mira = vector(E.despliegue.mira);
+  return {
+    escena: E, centro, giro, metrosPorUl: 1, en,
+    rocas: E.rocas.map((r) => r.map(en)),
+    relieve: {
+      altura: () => 0,
+      clase: (u, v) => (rocasPlano.some((r) => enPoligono(r, { x: u, y: v })) ? 3 : 0),
+      caja: [Math.min(...todas.map((p) => p.x)), Math.min(...todas.map((p) => p.y)), Math.max(...todas.map((p) => p.x)), Math.max(...todas.map((p) => p.y))],
+    },
+    despliegue: { ...A, eje: { x: -mira.x, y: -mira.y }, ancho: E.despliegue.ancho, fondo: E.despliegue.fondo },
+    huida: vector([E.huida[0]! - E.centro[0]!, E.huida[1]! - E.centro[1]!]),
+  };
+}
+
+/** Lo de cada vértice del campo en el plano: (u, v) desde su origen, o null fuera de su cuadrado (con `margen` m más). */
+function enElPlano(b: CampamentoDeBandidos, margen = 0) {
+  const cos = Math.cos(b.giro), sin = Math.sin(b.giro), medio = E.lado / 2 + margen;
+  return (x: number, y: number): P | null => {
+    const dx = x - b.centro.x, dy = y - b.centro.y, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
+    return Math.abs(u - E.centro[0]!) <= medio && Math.abs(v - E.centro[1]!) <= medio ? { x: u, y: v } : null;
+  };
+}
+
+/** ¿Sirve el campo? No, si bajo el plano hay agua honda o acantilado. */
+export function sirveParaBandidos(c: Campo): boolean {
+  if (!c.spawns) return false;
+  const plano = enElPlano(colocarBandidos(c.spawns)), n = c.nZonas;
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
+    if ((c.zonas[k] === ZONA.honda || c.zonas[k] === ZONA.acantilado) && plano(-c.lado / 2 + (i + 0.5) * c.celdaZonas, -c.lado / 2 + (j + 0.5) * c.celdaZonas)) return false;
+  }
+  return true;
+}
+
+/** El campo bajo el plano: llano, con talud hacia fuera; las rocas, alzadas; los caminos, pisados; sin los árboles ni las matas del mundo
+ * en el plano, y con los de sus bosques. */
+export function alzarBandidos(c: Campo): void {
+  if (!c.spawns) return;
+  const b = colocarBandidos(c.spawns), plano = enElPlano(b), n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2;
+  aplanarEn(c, b.en(E.centro), E.lado * Math.SQRT1_2 - LLANO.desde);
+  const rocas = E.rocas.map((r) => r.map(xy));
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
+    const q = plano(-L + i * p, -L + j * p), roca = q && rocas.find((r) => enPoligono(r, q));
+    if (!q || !roca) continue;
+    // la roca: sube desde su borde en unos 6 m, con lomos y picos
+    const d = Math.min(1, alBorde(roca, q) / 6), lomo = 5.5 + 2 * Math.sin(q.x * 0.21 + q.y * 0.17) + 1.2 * Math.max(0, Math.sin(q.x * 0.5 - q.y * 0.4));
+    c.alturas[k] = c.alturas[k]! + (1 - (1 - d) ** 2) * lomo;
+  }
+  // los caminos: lo pisado, fuerte en medio y desvaído hacia los lados
+  for (const { ancho, fuerza, curva } of CURVAS) for (const s of curva) {
+    const w = b.en([s.x, s.y]), r = ancho / 2 + 1.5;
+    for (let j = Math.max(0, Math.floor((w.y - r + L) / p)); j <= Math.min(n - 1, Math.ceil((w.y + r + L) / p)); j++) {
+      for (let i = Math.max(0, Math.floor((w.x - r + L) / p)); i <= Math.min(n - 1, Math.ceil((w.x + r + L) / p)); i++) {
+        const d = Math.hypot(-L + i * p - w.x, -L + j * p - w.y), t = Math.min(1, Math.max(0, (d - ancho / 2 + 1) / 2.5)), k = j * n + i;
+        c.pisado[k] = Math.max(c.pisado[k]!, fuerza * (1 - t * t * (3 - 2 * t)));
+      }
+    }
+  }
+  const cerca = enElPlano(b, 2), pisado = (x: number, y: number) => c.pisado[Math.min(n - 1, Math.max(0, Math.round((y + L) / p))) * n + Math.min(n - 1, Math.max(0, Math.round((x + L) / p)))]!;
+  const libre = (x: number, y: number) => { const q = cerca(x, y); return pisado(x, y) < 0.1 && !(q && rocas.some((r) => enPoligono(r, q) || alBorde(r, q) < 1.5)); };
+  const deco: number[] = [];
+  for (let k = 0; k < c.decoracion.length; k += 5) if (libre(c.decoracion[k]!, c.decoracion[k + 1]!)) deco.push(...c.decoracion.subarray(k, k + 5));
+  c.decoracion = Float32Array.from(deco);
+  const arboles: number[] = [];
+  for (let k = 0; k < c.arboles.length; k += 2) if (!plano(c.arboles[k]!, c.arboles[k + 1]!) && libre(c.arboles[k]!, c.arboles[k + 1]!)) arboles.push(c.arboles[k]!, c.arboles[k + 1]!);
+  // los bosques del plano: un árbol cada unos 5 m, movido al azar
+  E.bosques.forEach(([cx, cy, rx, ry], f) => {
+    for (let v = -ry!; v <= ry!; v += 5) for (let u = -rx!; u <= rx!; u += 5) {
+      const a = u + (azar(f, Math.round(u), Math.round(v)) - 0.5) * 3, e = v + (azar(f + 50, Math.round(u), Math.round(v)) - 0.5) * 3;
+      if ((a / rx!) ** 2 + (e / ry!) ** 2 > 1) continue;
+      const w = b.en([cx! + a, cy! + e]);
+      if (libre(w.x, w.y)) arboles.push(w.x, w.y);
+    }
+  });
+  c.arboles = Float32Array.from(arboles);
+}
+
+/** Lo que no se pisa del campamento, como el trazado de un pueblo: tiendas, carro y hoguera (cajas), y el borde de las rocas y las
+ * barricadas (tramos; el dentro de las rocas, `estampar`). Sin campamentos, banderas ni suministros de bando. */
+export function trazadoDeBandidos(spawns: Spawns): Trazado {
+  const b = colocarBandidos(spawns), nada = { centro: spawns.atacante, eje: spawns.eje, lado: 0, tramos: [] };
+  return {
+    aldea: false, nivel: 1, recurso: '', cultivo: null, centro: b.en(E.centro), campos: [], extraccion: null,
+    casas: E.piezas.map(([, x, y, largo, fondo, giro]) => ({ ...b.en([x, y]), ancho: largo, fondo, giro: giro + b.giro })),
+    cerca: [...b.rocas.flatMap((r) => r.map((a, i) => ({ a, b: r[(i + 1) % r.length]! }))), ...E.barricadas.map(([a, z]) => ({ a: b.en(a!), b: b.en(z!) }))],
+    campamentos: { atacante: nada, defensor: nada },
+    banderas: { atacante: spawns.atacante, defensor: spawns.defensor, centro: b.en(E.centro) },
+    suministros: { atacante: spawns.atacante, defensor: spawns.defensor },
+    bandidos: b,
+  };
+}

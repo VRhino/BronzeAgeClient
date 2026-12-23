@@ -19,6 +19,7 @@ import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
 import { arbol, montarAdornos, montarEdificio, montarFuerte } from '../ciudad3d/modelos';
 import { ciudadDeFuerte } from '../ciudad3d/avanzada';
 import { montarMurallas } from '../ciudad3d/murallas';
+import { pintarBandidos } from './vistaBandidos';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { COLOR } from '../ciudad3d/config';
 
@@ -271,7 +272,7 @@ export class Vista3D {
     this.marcasRegla.clear();
     const L = c.lado, J = c.jugable, aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
     // ni árboles ni matas en el pueblo ni dentro de sus campamentos (Víctor, 2026-12-21)
-    const construido = pueblo ? enElPueblo(pueblo) : () => false;
+    const construido = pueblo && !pueblo.bandidos ? enElPueblo(pueblo) : () => false;
     const terreno = terrenoDelCampo(c, 0.8, undefined, construido, true, true), col = terreno.colores;
     this.suelo = terreno.suelo;
     this.arboles = terreno.arboles;
@@ -279,6 +280,7 @@ export class Vista3D {
     this.grupo.add(terreno.grupo);
     const relieve = pueblo?.planta ?? pueblo?.fuerte;
     if (relieve?.relieve) pintarRelieve(c, relieve, terreno.suelo);
+    if (pueblo?.bandidos) pintarRelieve(c, pueblo.bandidos, terreno.suelo);
 
     // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
     // las laderas (peñascos)
@@ -375,7 +377,7 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pueblo.fuerte ? pintarFuerte(c, pueblo.fuerte) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
+    if (pueblo) this.grupo.add(pueblo.fuerte ? pintarFuerte(c, pueblo.fuerte) : pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.

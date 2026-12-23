@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.105] — 2026-12-23 · La atalaya y la ciudadela
+## [0.271.106] — 2026-12-23 · La atalaya y la ciudadela
 
 Novedades:
 - El asalto a una atalaya se libra en su plano: un cerro bajo con una empalizada de dos puertas, la torre de vigía, el pozo, la leñera y arboledas alrededor. Los dos bandos llegan de lados distintos y se la disputan: gana el centro quien lo tome, y con él puede ir a por la base enemiga.
@@ -14,10 +14,11 @@ Novedades:
 - Una escuadra mandada a un sitio al que no se puede llegar ya no congela la batalla un instante.
 - En la ciudadela, el río cruza el campo de borde a borde; en la atalaya, los caminos llegan hasta sus puertas.
 - En la visita del fuerte y de la ciudadela, lo de fuera del muro es hierba, como en la batalla.
+- En la ciudadela ya no crece ningún árbol dentro del río.
 
 Cliente: los planos salen de `pruebas/planos-aldea/avanzadas.py --escena` (`atalaya-v1.json`) y `avanzadas2.py --etapa 3 --escena` (`ciudadela-v2.json`), con el formato del fuerte; `campo/fuerte.ts`, `montarFuerte` y `ciudadDeFuerte` sirven las tres etapas. `bloqueada` admite `tras` (las banderas que han de caer antes). Los muros son sólidos y no se andan. La mesa `avanzada` pasa a llamarse `atalaya` y hay una nueva, `ciudadela`; pruebas en `pruebas/batallaAvanzadas.test.ts`. Las decisiones, en `docs/Mundo_3D.md` («La atalaya y la ciudadela»). El A* sabe de antemano, por zonas de la rejilla, cuándo no hay camino: en la ciudadela, buscar hasta agotar la rejilla costaba hasta 1,6 s por paso. El río de la ciudadela sigue `LARGO_RIO` (600 m) por cada cabo con el ancho y el rumbo de sus últimas filas; los caminos de la atalaya (`avanzadas.py`) acaban 6 m dentro de su puerta; la ladera de la visita es de hierba en las tres etapas.
 
-## [0.271.104] — 2026-12-23 · El fuerte, en piedra
+## [0.271.105] — 2026-12-23 · El fuerte, en piedra
 
 Novedades:
 - El asalto a un fuerte tiene su plano propio: un cerro con un cortado de roca, una muralla de piedra con torres y una puerta grande con su torreón.
@@ -27,6 +28,16 @@ Novedades:
 - La defensa empieza dentro del fuerte y el asaltante delante de su campamento; nadie aparece dentro de una casa, un muro o una cerca.
 
 Cliente: el plano sale de `pruebas/planos-aldea/avanzadas2.py --escena` a `src/batalla/campo/fuerte-v2.json`; `campo/fuerte.ts` lo lleva al trazado (obstáculos, relieve, campamento, banderas y suministros) y `ciudad3d/modelos.ts` (`montarFuerte`) lo pinta en la batalla y en la visita. La muralla es un sólido y las puertas están abiertas: ni se anda por la muralla ni hay escalas; el adarve y sus pretiles solo se ven. Las cercas son sólidas, el despliegue usa los sitios del plano (`sitiosDeFuerte`), también para los que se unen (`incorporar`: el defensor, junto a su base aunque la batalla haya empezado) y el suelo se tiñe por `RelieveDeAldea.tinte`. El servidor ya no cae si una escuadra empujaría a un hombre que acaba de morir (`empujables`). Pruebas cortas de rutas por las cuatro bocas y de 15 contra 15 en `pruebas/batallaFuerte.test.ts`, y la mesa `?tipo=fuerte`. Las decisiones, en `docs/Mundo_3D.md` («El fuerte v2»).
+## [0.271.104] — 2026-12-23 · Los merodeadores, el campamento de bandidos de nivel 1
+
+Novedades:
+- El campamento de bandidos de nivel 1 tiene su propio mapa: un camino, dos rocas grandes, bosque, tiendas, una hoguera y un carro volcado.
+- Los bandidos esperan en tres grupos y no se mueven hasta que te ven o les cae un hombre. Los leñadores solo pelean si te acercas a su puesto.
+- Junto al carro volcado hay un suministro sin dueño: quédate a su lado y será tuyo.
+- La primera vez te van dando cuatro consejos para aprender a atacar, a curar a tus heridos, a coger al enemigo por la espalda y a hacerle huir.
+- Tus escuadras ya no se quedan paradas delante del enemigo sin pelear, y los que huyen rodean las rocas en vez de quedarse contra ellas.
+
+Cliente y servidor de batallas: el plano en `src/batalla/campo/bandidos-1.json` y `bandidos.ts` (girado al eje de llegada; se aplana debajo, rocas de relieve que no se pisan, caminos pintados en curva, bosques propios; si el recorte trae agua honda o acantilado dentro, el campo llano de las aldeas). Se engancha por `trazadoDelTicket` con `Trazado.bandidos`. Los grupos, con `Bloque.vigia` (`vigilar` en `ia.ts`): de frente ±70° a su alcance y por detrás al de espalda; los leñadores guardan 14 m de su puesto. Siempre los mismos 20, sin rehacerse; huyen a (190,−84) del plano. Un suministro de nadie y sin banderas. Consejos en `consejos.ts`, guardados por héroe en `localStorage`. Mesa `?tipo=bandidos-1` (`&consejos=1` los olvida). Luego: los hombres cierran filas contra su blanco a 1 m aunque ninguno lo alcance (`tocaSuBlanco`); el que huye guarda su punto de salida (`salida`) y sus hombres corren hacia el siguiente punto de su ruta; los vigías reaccionan en la decisión siguiente y los leñadores ven 6 m por la espalda; las levas de los grupos, en reposo (`formacionesDe`). `modelos-tanda2`, en `SIN_TIRO` de `batallaIaFin`. El nivel 2 y el saqueo de caravana, igual. Pruebas en `pruebas/batallaBandidos.test.ts`.
 
 ## [0.271.103] — 2026-12-23 · Las tropas con la cara de sus cartas
 

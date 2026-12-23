@@ -8,6 +8,7 @@ import type { P, Spawns } from './generador';
 import { trazadoDeAldea, type PlantaEnBatalla } from './aldea';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 import { etapaDePlano, trazadoDeFuerte, type Etapa } from './fuerte';
+import { enPoligono, esBandidos1, trazadoDeBandidos, type CampamentoDeBandidos } from './bandidos';
 
 type Lado = 'atacante' | 'defensor';
 
@@ -55,6 +56,8 @@ export interface Trazado {
   planta?: PlantaEnBatalla;
   /** En una avanzada (`fuerte.ts`): dónde va su plano (el origen, en `centro`, girado `giro`) y su relieve, en ul. */
   fuerte?: { etapa: Etapa; centro: P; giro: number; metrosPorUl: number; relieve: RelieveDeAldea };
+  /** En el campamento de bandidos de nivel 1 (`bandidos.ts`): su plano en el campo. */
+  bandidos?: CampamentoDeBandidos;
 }
 
 /** Las medidas del trazado (m), por ajustar jugando. */
@@ -76,6 +79,7 @@ export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | nul
   const c = t.contextoEstrategico?.tipo;
   const etapa = etapaDePlano(t);
   if (etapa) return trazadoDeFuerte(spawns, etapa);
+  if (esBandidos1(t)) return trazadoDeBandidos(spawns);
   if ((c?.case !== 'saqueoPueblo' && c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') || !c.value.pueblo) return null;
   // shortcut: solo las aldeas de trigo de nivel 1 a 3 tienen ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
   return trazadoDeAldea(c.value.pueblo, spawns, c.value.puebloId ?? '') ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
@@ -190,6 +194,14 @@ export function estampar(t: Trazado, r: Rejilla): void {
     for (let y = pl.centro.y - R; y <= pl.centro.y + R; y += r.celda) for (let x = pl.centro.x - R; x <= pl.centro.x + R; x += r.celda) {
       const dx = (x - pl.centro.x) / k, dy = (y - pl.centro.y) / k, kk = celda({ x, y });
       if (kk >= 0 && re.clase(dx * cos + dy * sin, -dx * sin + dy * cos) === 3) r.celdas[kk] = SUELO.noSePisa;
+    }
+  }
+  // las rocas del campamento de bandidos, enteras
+  for (const roca of t.bandidos?.rocas ?? []) {
+    const x0 = Math.min(...roca.map((p) => p.x)), x1 = Math.max(...roca.map((p) => p.x)), y0 = Math.min(...roca.map((p) => p.y)), y1 = Math.max(...roca.map((p) => p.y));
+    for (let y = y0; y <= y1; y += r.celda) for (let x = x0; x <= x1; x += r.celda) {
+      const k = celda({ x, y });
+      if (k >= 0 && enPoligono(roca, { x: (k % r.n + 0.5) * r.celda - r.lado / 2, y: (Math.floor(k / r.n) + 0.5) * r.celda - r.lado / 2 })) r.celdas[k] = SUELO.noSePisa;
     }
   }
   for (const s of [...t.cerca, ...t.campamentos.atacante.tramos, ...t.campamentos.defensor.tramos]) {

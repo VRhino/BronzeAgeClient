@@ -20,8 +20,9 @@ const SPAWNS: Spawns = { atacante: { x: 0, y: -100 }, defensor: { x: 0, y: 100 }
 const redondo = (p: { x: number; y: number }) => [Math.round(p.x), Math.round(p.y)];
 
 describe('las banderas por tipo de batalla', () => {
-  // las de un pueblo, con las banderas de su trazado: en batallaPuebloBanderas.test.ts; las de las avanzadas, en batallaFuerte.test.ts y batallaAvanzadas.test.ts
-  test.each(Object.entries(MESAS).filter(([tipo, m]) => !['atalaya', 'fuerte', 'ciudadela'].includes(tipo) && !(m.contexto.value && 'pueblo' in m.contexto.value && m.contexto.value.pueblo)))('la mesa «%s»', (tipo, mesa) => {
+  // las de un pueblo, con las banderas de su trazado: en batallaPuebloBanderas.test.ts; las de las avanzadas, en batallaFuerte.test.ts y
+  // batallaAvanzadas.test.ts; la de bandidos de nivel 1, en batallaBandidos.test.ts
+  test.each(Object.entries(MESAS).filter(([tipo, m]) => !['atalaya', 'fuerte', 'ciudadela', 'bandidos-1'].includes(tipo) && !(m.contexto.value && 'pueblo' in m.contexto.value && m.contexto.value.pueblo)))('la mesa «%s»', (tipo, mesa) => {
     const b = crearBatalla(ticketDe(tipo), datos, SPAWNS, 600), plan = BANDERAS_POR_TIPO[mesa.contexto.case!];
     // el del centro ya no existe
     expect(b.suministros!.some((s) => s.id === 'centro')).toBe(false);
