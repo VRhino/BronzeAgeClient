@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/apiCliente', () => ({
   bloqueDeDatos: () => null, catalogoDeTecnologia: () => null, tropasReclutables: () => [], oroPorSoldado: (t: { edificio: string }) => (t.edificio === 'centroUrbano' ? 0 : 2),
-  rendimientosBandidos: () => ({ ventanaHoras: 24, completas: 8 }), radioDePuerta: () => 2, capacidadDeViveres: () => 350, asignarGuarnicion: () => null, retirarGuarnicion: () => null,
+  rendimientosBandidos: () => ({ ventanaHoras: 24, completas: 8 }), radioDePuerta: () => 2, capacidadDeViveres: () => 350,
   origenDeTropa: (t: { escalon: number; poblacion?: string }) => t.poblacion ?? (t.escalon <= 2 ? 'pesants' : t.escalon === 3 ? 'artesanos' : 'nobleza'),
 }));
 import type { ProyeccionJugador, TropaReclutable } from '../src/apiCliente';
-import { comoReponer, reposicionCedida } from '../src/ui/basePersonal';
+import { comoReponer, reposicionCedida } from '../src/ui/baseTropas';
 
 const tropas = [
   { id: 'honderos', nombre: 'Honderos', tecnologia: 'x', edificio: 'galeriaDeTiro', nivelRequerido: 1, costoEquipo: { armaMadera: 1 }, unidadesPorDefecto: 20, escalon: 1 },

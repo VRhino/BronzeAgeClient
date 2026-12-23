@@ -537,7 +537,7 @@ Parámetros:
 
 En desarrollo, el juego deja la vista en `window.__vista3d` y `?sinNiebla` la quita.
 
-## El fuerte v2 (0.271.102)
+## El fuerte v2 (0.271.104)
 
 El fuerte de una avanzada en etapa 2 es un plano fijo: `pruebas/planos-aldea/avanzadas2.py <salida> --escena src/batalla/campo/fuerte-v2.json`
 lo exporta en metros del plano, y `src/batalla/campo/fuerte.ts` lo usa para la batalla (el trazado y el despliegue del servidor) y para la

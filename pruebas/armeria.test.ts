@@ -1,9 +1,10 @@
 // La 0.207.0 (motor 457c278, datos de `pruebas/plaza/datos.json`): la Armería de la plaza. Tu grupo en la plaza, la apertura de la forja y su
 // impuesto, lo que vende la tienda y lo que paga, las recetas que la Era y los metales abren con lo que te falta, los materiales a mano, quién abre
-// la forja y qué pestañas salen, los avisos, el fondo de la plaza para pagar contratos, las cuatro órdenes y la plaza ajena vista desde dentro
+// la forja, los avisos, el fondo de la plaza para pagar contratos, las cuatro órdenes y la plaza ajena vista desde dentro
 // (su Armería, sus edificios y sus murallas) tal como la proyecta el cliente. Sin DOM.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { botones, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, ItemInstancia } from '../src/tiposDominio';
@@ -16,6 +17,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const { bloqueDeDatos, catalogoDeTecnologia } = await import('../src/apiCliente');
 const arm = await import('../src/ui/armeria');
+const { cablearTienda, htmlTienda } = await import('../src/ui/armeriaTienda');
+const { anotarCalidadDeForja, cablearAbrirForja, cablearForja, htmlAbrirForja, htmlForja } = await import('../src/ui/armeriaForja');
 const { fuentesDeRegion } = await import('../src/ui/tabernaRegion');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const { plazaDeContrato, proyectar } = await import('../src/motor/proyeccion');
@@ -111,31 +114,48 @@ describe('la tienda', () => {
     expect(piezas.some((f) => f.metal === 'cobre')).toBe(false);
   });
 
-  test('la Armería de un campamento solo vende lo que no pide tecnología y no tiene forja', () => {
-    const html = arm.htmlArmeriaDeCampamento(proy({ era: 3 }), 'camp-1', (x: string) => x);
-    expect(html).toContain('recluta');
-    expect(html).not.toContain('Forja');
+  /** La tienda de `a`, con sus botones: `mira` la vuelve a leer. */
+  const abierta = (p: ProyeccionJugador, a: Asentamiento) => {
+    const b = botones(), c = { proyeccion: p, asentamiento: a, cuerpo: b.cuerpo, ejecutar: vi.fn(async (): Promise<string | null> => null), refrescar: vi.fn() };
+    cablearTienda(c);
+    return { ...b, ejecutar: c.ejecutar, mira: () => htmlTienda(c) };
+  };
+
+  test('la Armería de un campamento solo vende lo que no pide tecnología, y dice que no tiene forja', () => {
+    const t = abierta(proy({ era: 3 }), arm.armeriaDeCampamento('camp-1'));
+    expect(texto(t.mira().html)).toContain('El campamento no tiene forja');
     expect(arm.piezasDeTienda(arm.armeriaDeCampamento('camp-1')).every((f) => f.tipo === 'montura' || !f.metal || f.metal === 'inicio' || f.metal === 'recluta')).toBe(true);
   });
 
-  test('en el lado de la mochila, «Ponérsela» y «Usarla» (con su escuadra) salen en la ficha; si no se puede aquí, apagados con su motivo', () => {
-    const e = (x: string) => x;
-    const mochila = [pieza('casco_ligera_cobre', 0), pieza('medalla_tropa_pequena', 1), pieza('medalla_heroe_pequena', 2)];
-    const p = proy({ mochila });
-    (p.heroe as unknown as { escuadrones: unknown[] }).escuadrones = [{ id: 'esc-1', nombre: 'Lanceros', nivel: 3 }];
-    const html = arm.htmlArmeriaDeCampamento(p, 'camp-1', e);
-    expect(html).toContain('data-obj-equipar="0"');
-    expect(html).toContain('data-obj-usar="1"');
-    expect(html).toContain('data-obj-escuadra');
-    expect(html).toContain('data-obj-usar="2"');
-    // la columna de comprar no lleva acciones de mochila
-    expect(html.split('data-arm-panel="vender"')[0]).not.toContain('data-obj-');
-    // fuera de una plaza o campamento: apagados con el motivo del inventario
-    const fuera = proy({ mochila });
-    (fuera.heroe as unknown as { ubicacion: unknown }).ubicacion = { tipo: 'mapa' };
-    const apagado = arm.htmlArmeriaDeCampamento(fuera, 'camp-1', e);
-    expect(apagado).not.toContain('data-obj-equipar');
-    expect(apagado).toContain('El equipo se cambia dentro de una plaza');
+  test('comprar: apagado y con lo que falta si no te llega; al comprarla, la pieza ya es tuya y se puede poner', async () => {
+    const p = proy({ monedas: 10, mochila: [] }), t = abierta(p, plaza());
+    t.tocar('data-tipo', 'armadura');
+    t.tocar('data-mira', 'casco_ligera_cobre');
+    expect(t.mira().ficha).toMatch(/Te faltan [\d.]+ monedas/);
+    expect(t.mira().ficha).toMatch(/data-compra[^>]*disabled/);
+    p.heroe.monedas = 9999;
+    expect(t.mira().ficha).not.toContain('disabled');
+    t.ejecutar.mockImplementation(async () => { p.heroe.inventario = [pieza('casco_ligera_cobre', 4)]; return null; });
+    await t.tocar('data-compra');
+    expect(t.ejecutar).toHaveBeenCalledWith('comprarObjeto', { objeto: 'casco_ligera_cobre' });
+    await vi.waitFor(() => expect(t.mira().ficha).toContain('Ya está en tu mochila'));
+    expect(t.mira().ficha).toContain('data-equipar');
+    t.tocar('data-ficha-x');
+  });
+
+  test('vender: tantas como se elijan; donde no se cambia el equipo, el motivo en vez de «Equipar»', async () => {
+    const p = proy({ mochila: [pieza('crisol', 3, 5), pieza('casco_ligera_cobre', 0)] }), t = abierta(p, plaza());
+    t.tocar('data-lado', 'vender');
+    t.tocar('data-mira-mia', '3');
+    t.tocar('data-cuantas', '4');
+    await t.tocar('data-vende');
+    expect(t.ejecutar).toHaveBeenCalledWith('venderObjeto', { casilla: 3, cantidad: 4 });
+    t.tocar('data-mira-mia', '0');
+    expect(t.mira().ficha).toContain('data-equipar');
+    (p.heroe as unknown as { ubicacion: unknown }).ubicacion = { tipo: 'mapa' };
+    expect(t.mira().ficha).not.toContain('data-equipar');
+    expect(t.mira().ficha).toContain('El equipo se cambia dentro de una plaza');
+    t.tocar('data-lado', 'comprar');
   });
 
   test('paga la mitad de la ficha, hacia abajo', () => {
@@ -183,17 +203,68 @@ describe('la forja', () => {
   });
 });
 
-describe('quién abre la forja y qué pestañas salen', () => {
-  test('el Tesorero o el Gobernador, residente y dentro', () => {
+describe('la ventana de la forja', () => {
+  test('la receta elegida, encendida; al forjar, la pieza con su calidad hasta «Continuar»', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('document', { createElement: () => ({ toggleAttribute: () => {} }) });
+    const p = proy({ monedas: 9999, personal: { lingoteCobre: 50, cuero: 50 }, mochila: [pieza('plano_2', 0, 2), pieza('crisol', 1, 9)] }), b = botones();
+    const forjar = async () => { p.heroe.inventario = [...p.heroe.inventario, { ...pieza('casco_ligera_cobre', 2), itemInstanceId: 'obj-7' } as ItemInstancia]; return null; };
+    const c = { proyeccion: p, asentamiento: plaza({ casasCompradas: ['heroe-1'] }), cuerpo: b.cuerpo, ejecutar: vi.fn(forjar), refrescar: vi.fn() };
+    cablearForja(c);
+    b.tocar('data-elige', 'casco_ligera_cobre');
+    expect(htmlForja(c).html).toMatch(/data-forja(?![^>]*disabled)/);
+    b.tocar('data-forja');
+    expect(texto(htmlForja(c).html)).toContain('Forjando…');
+    expect(c.ejecutar).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(c.ejecutar).toHaveBeenCalledWith('forjarObjeto', { objeto: 'casco_ligera_cobre' });
+    expect(htmlForja(c).pie).toContain('data-equipar');
+    anotarCalidadDeForja('7', 104);
+    expect(texto(htmlForja(c).html)).toContain('Calidad 104');
+    b.tocar('data-sigue');
+    expect(htmlForja(c).pie).toBeUndefined();
+    // si se la pone desde Tu base, la Armería ya no ofrece equiparla
+    p.heroe.inventario = p.heroe.inventario.filter((x) => x.itemInstanceId !== 'obj-7');
+    htmlForja(c);
+    b.tocar('data-forja');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(htmlForja(c).pie).toContain('data-equipar');
+    p.heroe.inventario = p.heroe.inventario.filter((x) => x.itemInstanceId !== 'obj-7');
+    expect(htmlForja(c).pie).toBeUndefined();
+    vi.useRealTimers();
+  });
+
+  test('sin nada para gastar, el botón se apaga y dice cuánto falta', () => {
+    const h = htmlForja({ proyeccion: proy({ mochila: [], monedas: 0 }), asentamiento: plaza(), cuerpo: botones().cuerpo, ejecutar: async () => null, refrescar: () => {} }).html;
+    expect(texto(h)).toMatch(/Te faltan \d+ cosas/);
+    expect(h).toMatch(/data-forja[^>]*disabled/);
+    expect(texto(h)).toContain('Puedes forjar 0 de');
+  });
+
+  test('abrirla a otros: cada grupo con su palanca y su recargo; se guarda solo lo cambiado', async () => {
+    const b = botones(), c = { proyeccion: proy(), asentamiento: plaza({ puertaCerradaA: ['enemigos'] } as Partial<Asentamiento>), cuerpo: b.cuerpo, ejecutar: vi.fn(async () => null), refrescar: vi.fn() };
+    expect(htmlAbrirForja(c).html).toMatch(/data-recargo="aliados:100" aria-pressed="true"/);
+    expect(htmlAbrirForja(c).html).not.toContain('data-recargo="neutrales');
+    expect(htmlAbrirForja(c).pie).toBe('');
+    cablearAbrirForja(c);
+    b.tocar('data-grupo', 'neutrales');
+    b.tocar('data-recargo', 'neutrales:500');
+    expect(htmlAbrirForja(c).pie).toContain('data-guarda');
+    await b.tocar('data-guarda');
+    await vi.waitFor(() => expect(htmlAbrirForja(c).pie).toBe(''));
+    expect(c.ejecutar.mock.calls).toEqual([['configurarForja', { asentamientoId: 'as-1', grupo: 'neutrales', abierta: true, recargoPct: 500 }]]);
+    b.tocar('data-grupo', 'enemigos');
+    expect(texto(htmlAbrirForja(c).html)).toContain('Tu puerta les está cerrada');
+    b.tocar('data-deshace');
+    expect(htmlAbrirForja(c).pie).toBe('');
+  });
+
+  test('la abre el Tesorero o el Gobernador, residente y dentro', () => {
     const conCargo = plaza({ cargos: { gobernadorId: 'heroe-9', tesoreroId: 'heroe-1' } } as Partial<Asentamiento>);
     expect(arm.puedeAbrirLaForja(proy(), conCargo, true)).toBe(true);
     expect(arm.puedeAbrirLaForja(proy(), conCargo, false)).toBe(false);
     expect(arm.puedeAbrirLaForja(proy({ dentroDe: 'as-2' }), conCargo, true)).toBe(false);
     expect(arm.puedeAbrirLaForja(proy(), plaza(), true)).toBe(false);
-    expect(arm.pestanasDeArmeria(proy(), conCargo, true).map(([id]) => id)).toEqual(['tienda', 'forja', 'abrir']);
-    expect(arm.pestanasDeArmeria(proy(), plaza(), true).map(([id]) => id)).toEqual(['tienda', 'forja']);
-    expect(arm.pestanasDeArmeria(proy({ relacion: 'alianza', dentroDe: 'as-9' }), plaza({ ajena: true }), false).map(([id]) => id)).toEqual(['tienda', 'forja']);
-    expect(arm.pestanasDeArmeria(proy({ dentroDe: 'as-9' }), plaza({ ajena: true }), false).map(([id]) => id)).toEqual(['tienda']);
   });
 });
 
@@ -203,7 +274,7 @@ describe('los avisos, los rechazos y las órdenes', () => {
     expect(arm.textoDeHechoArmeria('heroe.objeto_comprado', { objeto: 'casco_ligera_cobre', precio: 200 }, nombre)).toMatch(/^Compras .+ por 200 monedas\. Va a tu mochila\.$/);
     expect(arm.textoDeHechoArmeria('heroe.objeto_vendido', { objeto: 'crisol', cantidad: 3, cobro: 6 }, nombre)).toMatch(/^Vendes 3 × .+ por 6 monedas\.$/);
     expect(arm.textoDeHechoArmeria('heroe.objeto_forjado', { objeto: 'casco_ligera_cobre', calidad: 104, impuesto: 200, pieza: 7 }, nombre)).toMatch(/calidad del 104 %\. Pagas 200 monedas/);
-    expect(arm.textoDeHechoArmeria('asentamiento.forja_configurada', { plaza: 'as-9', grupo: 'neutrales', abierta: 1, recargo: 200 }, nombre)).toBe('La forja de Hattusa se abre a los neutrales, +200 % (×3).');
+    expect(arm.textoDeHechoArmeria('asentamiento.forja_configurada', { plaza: 'as-9', grupo: 'neutrales', abierta: 1, recargo: 200 }, nombre)).toBe('La forja de Hattusa se abre a los neutrales, con un recargo del 200 %.');
     expect(arm.textoDeHechoArmeria('asentamiento.forja_configurada', { plaza: 'as-9', grupo: 'enemigos', abierta: 0, recargo: 500 }, nombre)).toBe('La forja de Hattusa se cierra a los enemigos.');
     expect(arm.textoDeHechoArmeria('heroe.otra_cosa', {}, nombre)).toBeNull();
   });

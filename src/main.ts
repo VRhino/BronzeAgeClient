@@ -54,7 +54,9 @@ import { nombreDeCampamento } from './mundo/analisisCampamento';
 import { bandidosEnElMapa } from './mundo/bandidos';
 import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from './ui/ventanaSalida';
 import { minutosHerido } from './ui/panelHeroe';
-import { ambitoBase, baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
+import type { ContextoBase } from './ui/baseComun';
+import { elegirEscuadra } from './ui/baseTropas';
+import { ambitoBase, cablearBasePersonal, elegirPestanaBase, htmlBasePersonal } from './ui/basePersonal';
 import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
 import { cargarDibujos, dibujo } from './dibujos/dibujos';
 import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, trazarContorno, type CapasTematicas } from './render';
@@ -82,9 +84,8 @@ import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { cablearGuarnicion, htmlGuarnicion } from './ui/panelGuarnicion';
 import { htmlInformeDePlaza, nombreDeFaccion } from './ui/interaccionAjena';
 import { cablearObras, minutosDeObra } from './ui/panelObras';
-import { esDeBarro, pintarLosa, type VentanaDeBarro } from './ui/losasPlaza';
+import { esDeBarro, pintarLosa, pintarLosaDeCampamento, type VentanaDeBarro } from './ui/losasPlaza';
 import { montarPanelRendimiento } from './ui/panelRendimiento';
-import { armeriaDeCampamento, cablearArmeria, htmlArmeria, htmlArmeriaDeCampamento, pestanasDeArmeria } from './ui/armeria';
 import { cablearVistaCiudad, edificioSeleccionado, elegirEdificio, htmlTooltipEdificio, repintarFicha } from './ui/vistaCiudad';
 import { campamentoEnVista } from './ciudad3d/campamento';
 import { puebloEnVista } from './ciudad3d/pueblo';
@@ -104,7 +105,6 @@ import { abrirEleccionClic, cerrarEleccionClic, eleccionClicAbierta, sinRepetir,
 import { montarAcceso } from './ui/pantallaAcceso';
 import { montarPartidas } from './ui/pantallaPartidas';
 import { cablearCaravanas, cablearOrdenes, cablearRutas, htmlCaravanas, htmlOrdenes, htmlRutas, nombreDeCaravana } from './ui/panelMercado';
-import { cablearReclutamiento, htmlReclutamiento } from './ui/reclutamiento';
 import { peticionesNuevasConv } from './ui/convocatoria';
 import { cablearUnirseDesdePlaza, ejercitosParaUnirse, htmlUnirseDesdePlaza } from './ui/unirseDesdePlaza';
 import { cablearCargos } from './ui/panelCargos';
@@ -203,8 +203,15 @@ function errorDeRechazo(resultado: RespuestaComando['resultado'], porDefecto: st
 
 /** Ejecuta un comando y refresca; devuelve el mensaje de error si lo rechaza, o `null` si fue bien. La usan las
  * tres acciones de muralla (Consideraciones/Murallas_Definicion.md) y `crearHeroe`. */
-function ejecutarYRefrescar(tipo: string, params: object): Promise<string | null> {
-  return aplicarYRefrescar(ejecutarComando(estadoCliente.gameIdActivo, tipo, params));
+async function ejecutarYRefrescar(tipo: string, params: object): Promise<string | null> {
+  try {
+    const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, tipo, params);
+    if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'El servidor rechazó la operación.');
+    await refrescarDatosJuego();
+    return null;
+  } catch (err) {
+    return mensajeError(err);
+  }
 }
 
 /** Como `ejecutarYRefrescar`, devolviendo además los `datos` del comando (p. ej. lo que sirvió de verdad una compra). */
@@ -216,18 +223,6 @@ async function ejecutarConDatosYRefrescar(tipo: string, params: object): Promise
     return { error: null, datos: respuesta.resultado.datos };
   } catch (err) {
     return { error: mensajeError(err) };
-  }
-}
-
-/** Lo mismo con la petición ya lanzada, para los wrappers tipados de `apiCliente.ts` (panel del héroe). */
-async function aplicarYRefrescar(peticion: Promise<RespuestaComando>): Promise<string | null> {
-  try {
-    const respuesta = await peticion;
-    if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'El servidor rechazó la operación.');
-    await refrescarDatosJuego();
-    return null;
-  } catch (err) {
-    return mensajeError(err);
   }
 }
 
@@ -402,7 +397,6 @@ function montarCampamento(): void {
   const proyeccion = estadoCliente.proyeccionUltima;
   const campamento = proyeccion && campamentoActual(proyeccion);
   if (!proyeccion || !campamento) { montar('cargando'); return; }
-  menuEsquinaAbierto = false;
   ventanaCamp = null;
   // lo de la plaza no se queda abierto por debajo (su Esc y su riel miran estas variables)
   ventanaPlaza = null;
@@ -428,15 +422,16 @@ function montarCampamento(): void {
         <header class="asent-ventana-cab"><div class="asent-ventana-titulo"></div><button class="asent-ventana-cerrar" type="button" data-ventana-cerrar title="Cerrar (Esc)" aria-label="Cerrar">✕</button></header>
         <div class="asent-edif-cuerpo camp-lado"></div>
       </section>
+      <section class="losa mu-ventana pz-losa vp" role="dialog" aria-label="Ventana del campamento" hidden></section>
     </div>
     <div class="asent-tooltip" hidden></div>
     ${HTML_VELO_SALIDA}
     <aside class="jugador-panel" hidden></aside>
-    ${menuEsquinaHtml()}
+    ${htmlMedallon()}
   </div>`;
   vigilarPieArriba(app.querySelector<HTMLElement>('.plaza-3d'));
   const contenedor = app.querySelector<HTMLElement>('.asent-screen')!;
-  cablearMenuEsquina(contenedor);
+  cablearMedallon(contenedor);
   cablearBarraJugador(contenedor);
   contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', abrirVentanaSalida);
   contenedor.querySelector('[data-ventana-cerrar]')?.addEventListener('click', () => abrirParteCampamento(null));
@@ -551,7 +546,6 @@ function montarPueblo(): void {
   const proyeccion = estadoCliente.proyeccionUltima;
   const pueblo = proyeccion && puebloActual(proyeccion);
   if (!proyeccion || !pueblo) { montar('cargando'); return; }
-  menuEsquinaAbierto = false;
   ventanaPueblo = null;
   ventanaPlaza = null;
   app.innerHTML = `<div class="asent-screen pueblo-screen plaza-3d">
@@ -582,11 +576,11 @@ function montarPueblo(): void {
     <div class="asent-tooltip" hidden></div>
     ${HTML_VELO_SALIDA}
     <aside class="jugador-panel" hidden></aside>
-    ${menuEsquinaHtml()}
+    ${htmlMedallon()}
   </div>`;
   vigilarPieArriba(app.querySelector<HTMLElement>('.plaza-3d'));
   const contenedor = app.querySelector<HTMLElement>('.asent-screen')!;
-  cablearMenuEsquina(contenedor);
+  cablearMedallon(contenedor);
   cablearBarraJugador(contenedor);
   contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', abrirVentanaSalida);
   contenedor.querySelector('[data-ventana-cerrar]')?.addEventListener('click', () => abrirPartePueblo(null));
@@ -752,7 +746,6 @@ function montarAvanzada(): void {
   const proyeccion = estadoCliente.proyeccionUltima;
   const x = proyeccion && avanzadaActual(proyeccion);
   if (!proyeccion || !x) { montar('cargando'); return; }
-  menuEsquinaAbierto = false;
   ventanaAvanzada = null;
   ventanaPlaza = null;
   app.innerHTML = `<div class="asent-screen avanzada-screen plaza-3d">
@@ -781,11 +774,11 @@ function montarAvanzada(): void {
     <div class="asent-tooltip" hidden></div>
     ${HTML_VELO_SALIDA}
     <aside class="jugador-panel" hidden></aside>
-    ${menuEsquinaHtml()}
+    ${htmlMedallon()}
   </div>`;
   vigilarPieArriba(app.querySelector<HTMLElement>('.plaza-3d'));
   const contenedor = app.querySelector<HTMLElement>('.asent-screen')!;
-  cablearMenuEsquina(contenedor);
+  cablearMedallon(contenedor);
   cablearBarraJugador(contenedor);
   contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', abrirVentanaSalida);
   contenedor.querySelector('[data-ventana-cerrar]')?.addEventListener('click', () => abrirParteAvanzada(null));
@@ -968,7 +961,12 @@ function pintarCampamento(p: ProyeccionJugador, campamento: CampamentoMercenario
       abrirParteCampamento(ventanaCamp === parte ? null : parte);
     })), 'riel-camp');
   const abierta = ventanaCamp;
-  if (!abierta) { ventana.hidden = true; vaciar(lado); return; }
+  const losa = app.querySelector<HTMLElement>('.camp-screen .pz-losa')!, deBarro = abierta === 'tropa' || abierta === 'armeria';
+  losa.hidden = !deBarro;
+  losa.style.setProperty('--faccion', faccionColor(p.faccionId ?? '', p.facciones));
+  if (deBarro) pintarLosaDeCampamento({ proyeccion: p, campamento, cuerpo: losa, ejecutar: ejecutarYRefrescar, refrescar: () => abrirParteCampamento(ventanaCamp) }, abierta, () => abrirParteCampamento(null));
+  else vaciar(losa);
+  if (!abierta || deBarro) { ventana.hidden = true; vaciar(lado); return; }
   ventana.hidden = false;
   ventana.dataset.ancho = anchoDeParteCampamento(abierta);
   pintar(titulo, htmlTituloDeParte(abierta, secciones.find((x) => x.id === abierta)?.etiqueta ?? abierta, escaparHtml), undefined, 'titulo-camp');
@@ -982,12 +980,6 @@ function pintarCampamento(p: ProyeccionJugador, campamento: CampamentoMercenario
   }, abierta);
   const taberna = lado.querySelector<HTMLElement>('#camp-taberna');
   if (taberna) pintarIntel(taberna, p, () => pintarCampamento(p, campamento));
-  // la Armería del campamento (solo tienda): su ventana se repinta sola con `pintar`, que conserva lo elegido
-  const armeria = lado.querySelector<HTMLElement>('#camp-armeria');
-  if (armeria) {
-    const repintarArmeria = (): void => { invalidar(armeria); const q = estadoCliente.proyeccionUltima; if (q) pintarCampamento(q, campamento); };
-    pintar(armeria, htmlArmeriaDeCampamento(p, campamento.id, escaparHtml), () => cablearArmeria(armeria, armeriaDeCampamento(campamento.id), ejecutarYRefrescar, repintarArmeria), 'armeria-camp');
-  }
 }
 
 /** La columna en la que MARCHA el jugador (Doc 5.12.2) — su posición en el mundo. `undefined` mientras esté
@@ -1227,7 +1219,7 @@ const FICHA_PLAZA: FichaMapaExtra = {
 };
 
 /** Desde fuera de la plaza no hay ventanas suyas a las que ir. */
-const SIN_VENTANAS = { ir: () => {}, verEdificio: () => {}, verEnMapa: () => {}, salir: () => {} };
+const SIN_VENTANAS = { ir: () => {}, verEdificio: () => {}, verEnMapa: () => {}, salir: () => {}, verTropa: () => {} };
 
 /** Lo que se hace a la puerta de una plaza (0.193.0, Víctor 2026-11-10: un botón por acción, y una ventana con su panel de siempre para lo que lo
  * pide). Sin cambios en el motor: lo que no se puede hacer desde fuera no sale (pasar del carro al almacén de la plaza, por ejemplo, es solo
@@ -1489,7 +1481,6 @@ let panelMapaAbierto: PanelMundo | null = null;
 let lenguaMundo = 0;
 /** Cómo se llama lo último que se tocó para ir hacia ello (el blasón del mundo). */
 let destinoMarcha: string | null = null;
-let menuEsquinaAbierto = false;
 /** ¿Está montado el modo mundo (la pantalla Mapa)? Desde dentro de una plaza el modo mapa es solo para mirar. */
 let enModoMundo = false;
 
@@ -1605,8 +1596,6 @@ async function fundarAqui(): Promise<string | null> {
 
 /** Abre una ventana del mundo por su lengüeta, o la cierra si ya estaba abierta por ella (sin `lengua`, por cualquiera). */
 function abrirPanelRiel(panel: PanelMundo, lengua?: number): void {
-  menuEsquinaAbierto = false;
-  sincronizarMenuEsquina();
   panelMapaAbierto = panelMapaAbierto === panel && (lengua ?? lenguaMundo) === lenguaMundo ? null : panel;
   lenguaMundo = lengua ?? 0;
   // en un hueco pequeño la ventana y la ficha se taparían
@@ -1614,43 +1603,21 @@ function abrirPanelRiel(panel: PanelMundo, lengua?: number): void {
   renderPanelRiel(); // la vista 3D lee la vista previa de fundar en cada fotograma
 }
 
-// --- MENÚ DE ESQUINA (compartido entre las pantallas Mapa y Asentamiento) -----------------------
+// --- TU MEDALLÓN (en todas las pantallas del juego): abre Tu base por el héroe ----------------------
 
-/** Markup del avatar + menú desplegable + overlay JSON. Las clases llevan prefijo `mapa-` por herencia,
- * pero el componente es común a las dos pantallas a pantalla completa. Crónica e Información (esta, solo en la plaza) salieron de la barra
- * del jugador a este menú, junto a «Cerrar sesión» (Víctor, 2026-12-14). En la plaza el avatar es el casco del héroe con su nivel. */
-function menuEsquinaHtml(enPlaza = false): string {
-  const nombre = estadoCliente.proyeccionUltima?.heroe.displayName ?? estadoCliente.usuarioActivo;
-  const iniciales = escaparHtml(nombre.substring(0, 2).toUpperCase());
-  return `
-    <button class="mapa-avatar" type="button" aria-label="Menú de sesión">${enPlaza ? `${dibujo('casco')}<i>${estadoCliente.proyeccionUltima?.heroe.nivel ?? ''}</i>` : iniciales}</button>
-    <div class="mapa-menu" hidden>
-      <button data-menu="cronica" type="button">Crónica</button>
-      ${enPlaza ? '<button data-menu="informacion" type="button">Información</button>' : ''}
-      <button data-menu="refrescar" type="button">Refrescar</button>
-      <button data-menu="rejilla" type="button">${textoRejilla()}</button>
-      <button data-menu="pantalla" type="button">${textoPantallaCompleta()}</button>
-      <button data-menu="partidas" type="button">Cambiar de partida</button>
-      <button data-menu="logout" type="button">Cerrar sesión</button>
-    </div>
-`;
-}
+const htmlMedallon = (): string => {
+  const p = estadoCliente.proyeccionUltima;
+  return `<button class="mapa-avatar" type="button" aria-label="Tu héroe">${dibujo('casco', faccionColor(p?.faccionId ?? '', p?.facciones ?? []))}<i>${p?.heroe.nivel ?? ''}</i></button>`;
+};
+const cablearMedallon = (contenedor: HTMLElement): void => contenedor.querySelector('.mapa-avatar')?.addEventListener('click', () => { elegirPestanaBase('heroe'); alternarBase(true); });
 
-/** La rejilla de movimiento del servidor sobre el 3D (menú de la esquina); se recuerda en este navegador. */
+/** La rejilla de movimiento del servidor sobre el 3D (Tu base › Ajustes); se recuerda en este navegador. */
 let rejillaVisible = (() => { try { return localStorage.getItem('bronzeage.rejilla') === '1'; } catch { return false; } })();
 let navegacion3d: Navegacion | null = null;
 /** La vista 3D montada ahora, si la hay (para la rejilla). */
 let vista3dActiva: VistaMundo3D | null = null;
 
-function textoRejilla(): string {
-  return rejillaVisible ? '✓ Rejilla de movimiento' : 'Mostrar rejilla de movimiento';
-}
-
-function textoPantallaCompleta(): string {
-  return document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
-}
-
-/** Entra o sale de la pantalla completa del navegador (menú de la esquina). */
+/** Entra o sale de la pantalla completa del navegador (Tu base › Ajustes). */
 async function alternarPantallaCompleta(): Promise<void> {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -1662,10 +1629,14 @@ async function alternarPantallaCompleta(): Promise<void> {
   } catch { /* el navegador la puede negar (sin gesto, iframe): no pasa nada */ }
 }
 
-// el texto del menú sigue al estado real (también al salir con Esc)
-document.addEventListener('fullscreenchange', () => {
-  document.querySelectorAll<HTMLButtonElement>('[data-menu="pantalla"]').forEach((b) => { b.textContent = textoPantallaCompleta(); });
-});
+// la palanca sigue al estado real (también al salir con Esc)
+document.addEventListener('fullscreenchange', () => { if (panelJugador === 'base') renderPanelJugador(); });
+
+function alternarRejilla(): void {
+  rejillaVisible = !rejillaVisible;
+  try { localStorage.setItem('bronzeage.rejilla', rejillaVisible ? '1' : ''); } catch { /* sin almacenamiento: vale para esta sesión */ }
+  aplicarRejilla();
+}
 
 function aplicarRejilla(): void {
   if (!vista3dActiva) return;
@@ -1674,39 +1645,6 @@ function aplicarRejilla(): void {
     navegacion3d = grafo ? navegacionDesdeGrafo(grafo) : null;
   }
   vista3dActiva.fijarRejilla(navegacion3d, rejillaVisible);
-}
-
-function sincronizarMenuEsquina(): void {
-  const menu = document.querySelector<HTMLElement>('.mapa-menu');
-  if (menu) menu.hidden = !menuEsquinaAbierto;
-}
-
-function cablearMenuEsquina(contenedor: HTMLElement): void {
-  contenedor.querySelector('.mapa-avatar')?.addEventListener('click', () => { menuEsquinaAbierto = !menuEsquinaAbierto; sincronizarMenuEsquina(); });
-  contenedor.querySelector('[data-menu="cronica"]')?.addEventListener('click', () => {
-    menuEsquinaAbierto = false;
-    sincronizarMenuEsquina();
-    panelJugador = panelJugador === 'cronica' ? null : 'cronica';
-    renderPanelJugador(true);
-  });
-  contenedor.querySelector('[data-menu="informacion"]')?.addEventListener('click', () => { menuEsquinaAbierto = false; sincronizarMenuEsquina(); alternarVentanaPlaza('informacion'); });
-  contenedor.querySelector('[data-menu="refrescar"]')?.addEventListener('click', () => { menuEsquinaAbierto = false; sincronizarMenuEsquina(); void refrescarDatosJuego(); });
-  contenedor.querySelector<HTMLButtonElement>('[data-menu="rejilla"]')?.addEventListener('click', (ev) => {
-    rejillaVisible = !rejillaVisible;
-    try { localStorage.setItem('bronzeage.rejilla', rejillaVisible ? '1' : ''); } catch { /* sin almacenamiento: vale para esta sesión */ }
-    (ev.currentTarget as HTMLButtonElement).textContent = textoRejilla();
-    menuEsquinaAbierto = false;
-    sincronizarMenuEsquina();
-    aplicarRejilla();
-  });
-  contenedor.querySelector<HTMLButtonElement>('[data-menu="pantalla"]')?.addEventListener('click', () => {
-    menuEsquinaAbierto = false;
-    sincronizarMenuEsquina();
-    void alternarPantallaCompleta();
-  });
-  contenedor.querySelector('[data-menu="partidas"]')?.addEventListener('click', () => volverALasPartidas());
-  contenedor.querySelector('[data-menu="logout"]')?.addEventListener('click', () => cerrarSesionYVolverALogin());
-  sincronizarMenuEsquina();
 }
 
 // --- BARRA SUPERIOR DEL JUGADOR (héroe, escuadras, Facción) Y VISTA DE MAPA DESDE DENTRO ---------------
@@ -1744,14 +1682,13 @@ function renderPanelJugador(forzar = false): void {
   });
   barra.querySelector('[data-ver-mapa]')?.classList.toggle('activo', vistaMapaAbierta);
   pintarAlertas(barra, proyeccion);
+  document.querySelectorAll('.mapa-avatar i').forEach((nivel) => { nivel.textContent = String(proyeccion.heroe.nivel); });
   // La Facción va a pantalla completa; el resto, en el panel lateral.
-  if (panelJugador !== 'faccion' && panelJugador !== 'base') panel.classList.remove('jugador-panel-completo', 'jugador-panel-faccion');
+  if (panelJugador !== 'faccion') panel.classList.remove('jugador-panel-completo', 'jugador-panel-faccion');
   if (panelJugador !== 'misiones') panel.classList.remove('jugador-panel-diario');
-  if (panelJugador !== 'base') panel.classList.remove('jugador-panel-base');
   if (panelJugador === null) { panel.hidden = true; vaciar(panel); return; }
   panel.hidden = false;
-  // La Base conserva el scroll al repintarse (cada clic del Séquito repinta); al cambiar de pestaña cambia el ámbito y vuelve arriba.
-  if (forzar) invalidar(panel, panelJugador === 'base');
+  if (forzar) invalidar(panel);
   if (panelJugador !== 'cronica') soltarCronica();
   if (panelJugador === 'cronica') {
     // La crónica del mundo (`ui/cronica.ts`): se pide al abrirla y lo nuevo llega en vivo.
@@ -1774,18 +1711,22 @@ function renderPanelJugador(forzar = false): void {
     return;
   }
   if (panelJugador === 'base') {
-    // La Base personal (`ui/basePersonal.ts`), a pantalla completa como la Facción. Con un loadout a medio editar no se repinta sola.
-    if (!forzar && baseOcupada()) return;
-    panel.classList.add('jugador-panel-completo', 'jugador-panel-faccion', 'jugador-panel-base');
-    const repintar = (): void => renderPanelJugador(true);
-    // En marcha el carro y la ración cambian con cada tick: se repinta solo si cambió, devolviendo lo que se estaba escribiendo.
-    pintar(panel, htmlBasePersonal(proyeccion, escaparHtml, repintar), () => cablearBasePersonal(panel, proyeccion, {
-      ejecutar: ejecutarYRefrescar, aplicar: aplicarYRefrescar, repintar,
-      cerrar: () => { panelJugador = null; renderPanelJugador(true); },
-      abrirInforme: mostrarInforme,
+    const cerrar = (): void => alternarBase(false), repintar = (): void => renderPanelJugador();
+    const contexto: ContextoBase = {
+      proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar, cerrar, irA: irDesdeLaBase, abrirInforme: mostrarInforme,
       abrirFaccion: (x) => { pestanaFaccion = x; panelJugador = 'faccion'; renderPanelJugador(true); },
-      verEnMapa: (punto) => { panelJugador = null; renderPanelJugador(true); alternarVistaMapa(true, punto); },
-    }), ambitoBase());
+      abrirCronica: () => { panelJugador = 'cronica'; renderPanelJugador(true); },
+      verEnMapa: (punto) => { cerrar(); alternarVistaMapa(true, punto); },
+      ajustes: [
+        { nombre: 'Pantalla completa', encendido: Boolean(document.fullscreenElement), hacer: () => void alternarPantallaCompleta() },
+        { nombre: 'Rejilla de movimiento', encendido: rejillaVisible, hacer: () => { alternarRejilla(); repintar(); } },
+        { nombre: 'Volver a cargar', hacer: () => void refrescarDatosJuego() },
+        { nombre: 'Cambiar de partida', hacer: () => void volverALasPartidas() },
+      ],
+      cerrarSesion: () => void cerrarSesionYVolverALogin(),
+    };
+    panel.style.setProperty('--faccion', faccionColor(proyeccion.faccionId ?? '', proyeccion.facciones));
+    pintar(panel, htmlBasePersonal(contexto), () => cablearBasePersonal(contexto), ambitoBase());
     return;
   }
   if (panelJugador === 'faccion') {
@@ -1932,8 +1873,6 @@ function cablearBarraJugador(contenedor: HTMLElement): void {
   contenedor.querySelectorAll<HTMLButtonElement>('[data-panel-jugador]').forEach((boton) => {
     boton.addEventListener('click', () => {
       const id = boton.dataset.panelJugador as PanelJugador;
-      menuEsquinaAbierto = false;
-      sincronizarMenuEsquina();
       panelJugador = panelJugador === id ? null : id;
       renderPanelJugador(true);
     });
@@ -1941,11 +1880,26 @@ function cablearBarraJugador(contenedor: HTMLElement): void {
   contenedor.querySelector('[data-ver-mapa]')?.addEventListener('click', () => alternarVistaMapa());
 }
 
-/** Abre o cierra la Base personal (tecla B y yelmo de la barra). */
+/** Las partes del campamento que son ventanas de la plaza en Tu base. */
+const PARTE_DE_CAMPAMENTO: Partial<Record<VentanaPlaza, SeccionCampamento>> = { base: 'resumen', reclutamiento: 'tropa', armeria: 'armeria', mercenarios: 'mercenarios' };
+/** Lleva de Tu base a esa ventana del sitio donde estás, o `null` si aquí no la hay. Donde no caben las dos, la base se cierra. */
+function irDesdeLaBase(v: VentanaPlaza, parte?: string): (() => void) | null {
+  const p = estadoCliente.proyeccionUltima, a = p?.asentamientos[0], c = p && campamentoActual(p), seccion = PARTE_DE_CAMPAMENTO[v];
+  const abrir = p && a && document.querySelector('.ciudad-screen') && ventanaDisponible(v, p, a) && ventanaUsable(v, a) ? () => irAVentana(v, parte)
+    : p && c && seccion && document.querySelector('.camp-screen') && seccionesDeCampamento(p, c).some((x) => x.id === seccion) ? () => abrirParteCampamento(seccion) : null;
+  return abrir && (() => { if (window.innerWidth < 1100) alternarBase(false); abrir(); });
+}
+
+/** Abre Tu base por esa escuadra. */
+function verTropa(id: string): void {
+  elegirPestanaBase('tropas');
+  elegirEscuadra(id);
+  alternarBase(true);
+}
+
+/** Abre o cierra Tu base (tecla B, el estandarte «Base» y, por el héroe, tu medallón). */
 function alternarBase(abrir = panelJugador !== 'base'): void {
   if (!document.querySelector('.jugador-barra')) return;
-  menuEsquinaAbierto = false;
-  sincronizarMenuEsquina();
   panelJugador = abrir ? 'base' : null;
   renderPanelJugador(true);
 }
@@ -2328,7 +2282,6 @@ function montarMapa(): void {
   const vista = leerVistaMapa(gameId);
   seleccionMapa = (vista?.seleccion as typeof seleccionMapa) ?? null;
   panelMapaAbierto = vista?.panel ?? null;
-  menuEsquinaAbierto = false;
   lenguaMundo = 0;
   destinoMarcha = null;
   app.innerHTML = `<div class="mapa-screen mundo-screen hud-barro" style="--faccion:${proyeccion.faccionId ? faccionColor(proyeccion.faccionId, proyeccion.facciones) : '#8a7a5c'}">
@@ -2346,7 +2299,7 @@ function montarMapa(): void {
     <button type="button" class="pz-salir" data-mundo="salir" hidden>${dibujo('puerta')}<span>Salir</span></button>
     <button type="button" class="asent-minimapa" data-mundo="mapa" title="Abrir el mapa" aria-label="Abrir el mapa"><canvas width="344" height="344"></canvas></button>
     <div class="mapa-zoom-movil" role="group" aria-label="Zoom del mapa"><button type="button" data-zoom-mundo="in" aria-label="Acercar" title="Acercar">+</button><button type="button" data-zoom-mundo="out" aria-label="Alejar" title="Alejar">−</button></div>
-    ${menuEsquinaHtml(true)}
+    ${htmlMedallon()}
   </div>`;
   const contenedor = document.querySelector<HTMLElement>('.mundo-screen')!;
   contenedor.addEventListener('click', clicEnElMundo);
@@ -2431,7 +2384,7 @@ function montarMapa(): void {
     estadoCliente.posicionFundacion = null;
   };
 
-  cablearMenuEsquina(contenedor);
+  cablearMedallon(contenedor);
   cablearBarraJugador(contenedor);
 
   renderPanelRiel();
@@ -2577,7 +2530,8 @@ function subpestanas(lista: [string, string][], actual: string): string {
 /** Lo que reciben las piezas de la plaza para pintarse en `cuerpo`. */
 function contextoPlaza(p: ProyeccionJugador, a: Asentamiento, cuerpo: HTMLElement): ContextoPlaza {
   return { proyeccion: p, asentamiento: a, cuerpo, ejecutar: ejecutarYRefrescar, refrescar: () => { renderPieDePlaza(); renderPanelEdificios(); }, cargo: a.tomada ? null : cargoConstructor(a, p.heroeId), resideAqui: resideEnLaPlaza(p, a), escapar: escaparHtml, ir: irAVentana,
-    verEdificio: (id) => { elegirEdificio(id); ciudad3d?.vista.enfocar(id); }, verEnMapa: (punto) => { abrirVentanaPlaza(null); alternarVistaMapa(true, punto); }, salir: abrirVentanaSalida };
+    verEdificio: (id) => { elegirEdificio(id); ciudad3d?.vista.enfocar(id); }, verEnMapa: (punto) => { abrirVentanaPlaza(null); alternarVistaMapa(true, punto); }, salir: abrirVentanaSalida,
+    verTropa };
 }
 
 /** Con la plaza tomada solo siguen estas; el resto sale en el riel apagado con su candado. */
@@ -2736,8 +2690,6 @@ function contenidoDeVentana(v: Exclude<VentanaPlaza, 'cerco' | 'base' | VentanaD
       }
       return { ...base, subs, sub: subs.length ? 'mercenarios' : '', ancho: 'completa', html: htmlMercenariosPlaza(p, a, escaparHtml), cablear: () => cablearMercenariosPlaza(cuerpo, p, a, ejecutarYRefrescar, repintar, (texto, centro, alElegir) => selectorDePunto.abrir?.(texto, centro, undefined, alElegir)) };
     }
-    case 'reclutamiento':
-      return { ...base, ancho: 'completa', html: htmlReclutamiento(p, a, escaparHtml, renderPanelEdificios), cablear: () => cablearReclutamiento(cuerpo, p, a, ejecutarYRefrescar, renderPanelEdificios) };
     case 'taberna':
       return { ...base, ancho: 'completa', html: renderPanelIntel(p, escaparHtml), cablear: () => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderPanelEdificios(); }) };
     case 'mercado': {
@@ -2768,15 +2720,6 @@ function contenidoDeVentana(v: Exclude<VentanaPlaza, 'cerco' | 'base' | VentanaD
           else if (sub === 'rutas') cablearRutas(cuerpo, p, ejecutarYRefrescar, renderPanelEdificios);
           else cablearOrdenes(cuerpo, a, ejecutarYRefrescar);
         },
-      };
-    }
-    case 'armeria': {
-      const subs = pestanasDeArmeria(p, a, c.resideAqui);
-      const sub = elegir(subs);
-      return {
-        ...base, ancho: 'completa', subs: subs.length > 1 ? subs : [], sub,
-        html: htmlArmeria(p, a, c.resideAqui, sub, escaparHtml),
-        cablear: () => cablearArmeria(cuerpo, a, ejecutarYRefrescar, () => { invalidar(cuerpo); renderPanelEdificios(); }),
       };
     }
     case 'ejercito':
@@ -2813,12 +2756,11 @@ function renderPieDePlaza(): void {
   }, 'pie');
 }
 
-/** La puerta de salir, abajo a la izquierda («Salir al mundo» si resides en la plaza, «Salir» si estás de visita), y el nivel del héroe en su medallón. */
+/** La puerta de salir, abajo a la izquierda: «Salir al mundo» si resides en la plaza, «Salir» si estás de visita. */
 function renderPanelAsent(): void {
   const p = estadoCliente.proyeccionUltima, plaza = p?.asentamientos[0];
-  const salir = document.querySelector('.pz-salir span'), nivel = document.querySelector('.hud-barro .mapa-avatar i');
+  const salir = document.querySelector('.pz-salir span');
   if (salir && p && plaza) salir.textContent = resideEnLaPlaza(p, plaza) ? 'Salir al mundo' : 'Salir';
-  if (nivel && p) nivel.textContent = String(p.heroe.nivel);
 }
 
 /**
@@ -2831,7 +2773,6 @@ function montarAsentamiento(): void {
   const asentamiento = proyeccion?.asentamientos[0];
   if (!proyeccion || !asentamiento) { montar('cargando'); return; }
   estadoCliente.modoVista = 'asentamiento';
-  menuEsquinaAbierto = false;
   ventanaPlaza = null;
   editandoNombrePlaza = false;
   app.innerHTML = `<div class="asent-screen ciudad-screen plaza-3d hud-barro" style="--faccion:${proyeccion.faccionId ? faccionColor(proyeccion.faccionId, proyeccion.facciones) : '#8a7a5c'}">
@@ -2863,13 +2804,13 @@ function montarAsentamiento(): void {
     <div class="asent-tooltip" hidden></div>
     ${HTML_VELO_SALIDA}
     <aside class="jugador-panel" hidden></aside>
-    ${menuEsquinaHtml(true)}
+    ${htmlMedallon()}
   </div>`;
   vigilarPieArriba(app.querySelector<HTMLElement>('.plaza-3d'));
   const contenedor = document.querySelector<HTMLElement>('.asent-screen')!;
-  contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', () => { menuEsquinaAbierto = false; sincronizarMenuEsquina(); abrirVentanaSalida(); });
+  contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', abrirVentanaSalida);
   contenedor.querySelector('[data-ventana-cerrar]')?.addEventListener('click', () => abrirVentanaPlaza(null));
-  cablearMenuEsquina(contenedor);
+  cablearMedallon(contenedor);
   cablearBarraJugador(contenedor);
   cablearTooltipEdificios(contenedor);
   montarCiudad3D(contenedor);

@@ -13,9 +13,12 @@ export async function cargarDibujos(): Promise<void> {
 /** Un dibujo de la hoja; su tamaño lo da el CSS de donde va. Los edificios son `e-<tipo>` y los recursos `r-<recurso>`, con los nombres del motor. `faccion`: el color de otra Facción que la de la pantalla. */
 export const dibujo = (id: string, faccion = ''): string => `<svg class="dibujo"${faccion && ` style="--faccion:${faccion}"`} aria-hidden="true"><use href="#d-${id}"/></svg>`;
 
+/** El ancho y el alto de un dibujo en la hoja. */
+export const medidaDe = (id: string): [number, number] => (medidas as unknown as Record<string, [number, number]>)[id] ?? [1, 1];
+
 /** Un dibujo de `alto` píxeles, con el ancho que le toca. */
 export function dibujoA(id: string, alto: number, faccion = ''): string {
-  const [ancho, suAlto] = (medidas as unknown as Record<string, [number, number]>)[id] ?? [1, 1];
+  const [ancho, suAlto] = medidaDe(id);
   return `<svg class="dibujo" style="width:${Math.round((ancho * alto) / suAlto)}px;height:${alto}px${faccion && `;--faccion:${faccion}`}" aria-hidden="true"><use href="#d-${id}"/></svg>`;
 }
 

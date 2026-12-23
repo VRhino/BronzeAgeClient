@@ -33,7 +33,3 @@ export const cartaDeEscuadra = (s: EscuadraEnCarta, detalle: string, quitar = ''
 /** Una escuadra que se puede poner (dejar en guarnición, escoltar): botón con su icono, su nombre y `detalle`; `atributos` lleva los `data-*` y, si no cabe, `disabled`. */
 export const candidataDeEscuadra = (s: EscuadraEnCarta, atributos: string, detalle: string): string =>
   `<button class="salida-candidata" type="button" ${atributos}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${detalle}</small></span></button>`;
-
-/** Las flechas ▲▼ del orden de combate bajo el cuadro de una escuadra (Base y «Lo que llevas»): `atributo` lleva su posición `i` de `n`, y `data-dir` −1 o 1. */
-export const htmlFlechasDeOrden = (atributo: string, i: number, n: number, nombre: string, e: (s: string) => string): string =>
-  `<span class="tropa-orden"><button type="button" ${atributo}="${i}" data-dir="-1" aria-label="Subir ${e(nombre)}"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" ${atributo}="${i}" data-dir="1" aria-label="Bajar ${e(nombre)}"${i === n - 1 ? ' disabled' : ''}>▼</button></span>`;

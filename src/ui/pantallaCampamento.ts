@@ -4,12 +4,7 @@
 // tal cual en `#camp-error`. Los menús del jugador (héroe, escuadras, Facción) están en la barra superior (`barraJugador.ts`).
 import { ayuda } from './ayuda';
 import { chipLiderazgo } from './liderazgo';
-import { bloqueDeDatos, costoDeRefundacion, tropasReclutables, type ProyeccionJugador } from '../apiCliente';
-import { comoReponer } from './basePersonal';
-import { datosDeReclutamiento, grafoDe, htmlArbolDeLugar, montarArbolReclutamiento, nombreEdificio, ultimoDibujo, type EstadoPlaza, type EstadoTropa, type LugarDeReclutamiento } from './arbolReclutamiento';
-import { eraOrd, ultimaEraVisible, type DatosArbol } from './arbolTecnologias';
-import { iconoDeParte } from './hudInterior';
-import { iconoEdificio } from './iconosEdificio';
+import { costoDeRefundacion, type ProyeccionJugador } from '../apiCliente';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, RECURSOS_RAROS } from '../paletas';
 import type { CampamentoMercenarios, Escuadron } from '../tiposDominio';
 import { htmlEleccion } from './eleccion';
@@ -24,13 +19,7 @@ export type SeccionCampamento = 'resumen' | 'tropa' | 'mercado' | 'armeria' | 'm
 
 const ETIQUETA: Record<SeccionCampamento, string> = { resumen: 'Resumen', tropa: 'Tropa', mercado: 'Mercado', armeria: 'Armería', mercenarios: 'Mercenarios', fondo: 'Fondo', taberna: 'Taberna' };
 
-/** Las tres levas de escalón 1 que el campamento ofrece siempre, a 1 de oro por soldado (Campamentos_Mercenarios §5.1 y §6). */
-const LEVAS = new Set(['lenadores', 'granjeros', 'mineros']);
-
 const nombreRecurso = (r: string): string => RECURSO_NOMBRE[r] ?? r;
-
-/** De dónde sale el oro de «Reclutar»: vive entre repintados, como el bien elegido del mercado. */
-let pagarConElegido: 'almacenPersonal' | 'carro' = 'almacenPersonal';
 
 /**
  * El carro que llevas en este campamento, como el motor (`carro_en_campamento`, e4923d4d): el de la columna en la que vas (dentro o a la puerta)
@@ -67,10 +56,10 @@ export function seccionesDeCampamento(p: ProyeccionJugador, c: Pick<CampamentoMe
   return ids.map((id) => ({ id, etiqueta: ETIQUETA[id] }));
 }
 
-/** El ancho de la ventana de cada parte (`.asent-ventana[data-ancho]`): Mercenarios y Taberna a pantalla completa; Tropa y Mercado en una ventana
+/** El ancho de la ventana de cada parte (`.asent-ventana[data-ancho]`): Mercenarios y Taberna a pantalla completa; Mercado en una ventana
  * centrada como la de Misiones (0.129.0: al empezar la partida hay poco que poner en ellas); el resto, la normal. */
-export function anchoDeParteCampamento(parte: SeccionCampamento): 'completa' | 'centrada' | 'normal' {
-  return parte === 'mercenarios' || parte === 'taberna' || parte === 'tropa' || parte === 'armeria' ? 'completa' : parte === 'mercado' ? 'centrada' : 'normal';
+export function anchoDeParteCampamento(parte: ParteCampamento): 'completa' | 'centrada' | 'normal' {
+  return parte === 'mercenarios' || parte === 'taberna' ? 'completa' : parte === 'mercado' ? 'centrada' : 'normal';
 }
 
 function listaRecursos(recursos: Record<string, number>, e: Escapar): string {
@@ -118,140 +107,6 @@ function resumen(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): st
     ${listaRecursos(heroe.almacenPersonal ?? {}, e)}
     <strong class="heroe-sub">Edificios del campamento</strong>
     <p class="asent-lado-nota">${edificios.map(e).join(' · ') || 'Ninguno.'}</p>`;
-}
-
-/**
- * TROPA (Víctor, 2026-11-06): la misma interfaz que el reclutamiento de la plaza (`arbolReclutamiento.ts`), con «Campamento» donde dice Centro
- * Urbano y, en ese carril, las tres levas del campamento. Los demás carriles son
- * los edificios militares del campamento (plegados si no los tiene), con lo que el servidor manda a quien reside (`mercadoCampamento.reclutamiento`):
- * precio por soldado en oro con el equipo dentro (recargo, reputación y descuento ya aplicados), si está desbloqueada y los reclutas que quedan.
- * Un clic abre la ficha con «Reclutar». Solo recluta: reponer va aparte, como en la plaza.
- */
-const CLAVE_ARBOL = 'campamento';
-
-function lugarCampamento(D: DatosArbol, p: ProyeccionJugador, c: CampamentoMercenarios): LugarDeReclutamiento {
-  const G = grafoDe(D);
-  const t = p.tecnologia;
-  const adoptadas = t?.propias?.adoptadas ?? p.tecnologiasAdoptadas ?? [];
-  const escuadras: Record<string, number> = {};
-  for (const s of p.heroe.escuadrones) escuadras[s.tropaId] = s.cantidad;
-  const E: EstadoPlaza = { adoptadas, aparecidas: t?.propias?.aparecidas ?? [], eraMundo: t?.era ?? '', niveles: {}, escuadras };
-  const oferta = new Map((p.mercadoCampamento?.reclutamiento?.tropas ?? []).map((o) => [o.tropaId, o]));
-  const precioLeva = bloqueDeDatos<{ oroPorSoldadoDeLeva?: number }>('MERCENARIOS')?.oroPorSoldadoDeLeva ?? 0;
-  const eraDe = (id: string): number => G.nodos.get(id)?.era ?? 1;
-  const mundo = t?.era ? eraOrd(D, t.era) : null;
-  // Lo que se puede hacer aquí no se esconde detrás de las Eras de tu Facción: la Era de lo que el campamento ya ofrece también se ve.
-  const eraVisible = Math.max(ultimaEraVisible(D, adoptadas), ...[...oferta.values()].filter((o) => o.desbloqueada).map((o) => eraDe(o.tropaId)), ...[...LEVAS].map(eraDe));
-  const estado = (id: string): EstadoTropa => {
-    const tr = G.nodos.get(id)!.d;
-    if (tr.edificio === 'centroUrbano') return escuadras[id] !== undefined ? 'tuya' : 'lista';
-    const o = oferta.get(id);
-    if (!o) return mundo !== null && eraDe(id) > mundo ? 'futura' : 'edificio';
-    if (!o.desbloqueada) return 'bloqueada';
-    return escuadras[id] !== undefined ? 'tuya' : 'lista';
-  };
-  const oro = (n: number): string => `<span class="ta-rec" title="Oro"><i aria-hidden="true">${RECURSO_ICONO['oro'] ?? '🪙'}</i><b>${formatoPrecio(n)}</b></span>`;
-  return {
-    clave: CLAVE_ARBOL, donde: 'este campamento', E, eraVisible, eraMundo: mundo, sinEdificios: true,
-    centro: { nombre: 'Campamento', icono: 'campamento', tropas: LEVAS },
-    icono: (tipo, n) => (tipo === 'campamento' ? iconoDeParte('campamento', n) : iconoEdificio(tipo, n)),
-    plegado: (carril) => (carril !== 'centroUrbano' && !c.edificios.includes(carril) ? `Este campamento no tiene ${nombreEdificio(carril)}: aquí no se recluta` : null),
-    estado,
-    carta: (id, { EI }) => {
-      const tr = G.nodos.get(id)!.d, est = estado(id), o = oferta.get(id);
-      if (est === 'lista') return `Lista · ${oro(o?.precioPorSoldado ?? precioLeva)} por soldado`;
-      if (est === 'tuya') return escuadras[id]! < tr.unidadesPorDefecto ? `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto} · reponer ${oro((o?.precioPorSoldado ?? precioLeva) * (tr.unidadesPorDefecto - escuadras[id]!))}` : `Tu escuadra <b>${escuadras[id]}</b>/${tr.unidadesPorDefecto}`;
-      if (est === 'edificio') return `Falta ${EI(tr.edificio, tr.nivelRequerido)} en el campamento`;
-      if (est === 'futura') return `Bloqueada: la Era ${['', 'I', 'II', 'III', 'IV', 'V'][eraDe(id)]} aún no empieza`;
-      return 'El campamento aún no la ofrece';
-    },
-    caja: (id, { EI }) => {
-      const tr = G.nodos.get(id)!.d, est = estado(id), o = oferta.get(id);
-      if (tr.edificio === 'centroUrbano' && est === 'lista') return `<b>Leva del campamento:</b> cualquier residente la recluta aquí por ${oro(o?.precioPorSoldado ?? precioLeva)} de oro por soldado. Tu héroe nace con las que le caben en su Liderazgo.`;
-      return {
-        lista: `<b>Lista para reclutar</b> en este campamento por ${oro(o?.precioPorSoldado ?? 0)} de oro por soldado, con el equipo dentro.`,
-        tuya: `<b>Ya tienes su escuadra</b> (${escuadras[id]} de ${tr.unidadesPorDefecto} hombres${escuadras[id]! < tr.unidadesPorDefecto ? ': aquí repones los que faltan, al mismo precio' : ''}). Un héroe tiene una escuadra por tropa.`,
-        edificio: `<b>El campamento tiene ${EI(tr.edificio)},</b> pero esta tropa pide ${EI(tr.edificio, tr.nivelRequerido)}.`,
-        adoptable: '',
-        bloqueada: '<b>El campamento aún no la ofrece.</b> Los campamentos ofrecen una tropa 72 h después de que la primera Facción descubra su tecnología, o cuando la adopte la mitad de las Facciones vivas.',
-        futura: `<b>Bloqueada:</b> la Era ${['', 'I', 'II', 'III', 'IV', 'V'][eraDe(id)]} aún no ha empezado en el mundo.`,
-      }[est];
-    },
-    porSoldado: (id) => {
-      const o = oferta.get(id);
-      if (!o) return null;
-      if (LEVAS.has(id)) return `<h4>Por soldado</h4><ul><li>${oro(o.precioPorSoldado)}, precio fijo de la leva</li><li>1 recluta del campamento</li></ul>`;
-      return `<h4>Por soldado</h4><ul><li>${oro(o.precioPorSoldado)} con el equipo dentro (recargo, reputación y descuento ya aplicados)</li><li>1 recluta del campamento</li></ul>`;
-    },
-    leyenda: { lista: 'se recluta aquí', tuya: 'ya la tienes', edificio: 'el campamento no tiene el edificio a su nivel', bloqueada: 'el campamento aún no la ofrece', futura: 'bloqueada: su Era aún no empieza' },
-    ayuda: 'Pasa el ratón por una tropa para ver qué pide; haz clic para abrir su ficha y reclutarla o reponerla. Arrastra el tablero para moverte.',
-  };
-}
-
-/** Lo que va bajo el tooltip de la ficha fija: reclutar o por qué no. */
-function accionesCampamento(p: ProyeccionJugador, e: Escapar, id: string): string {
-  const d = ultimoDibujo(CLAVE_ARBOL);
-  const tr = d?.G.nodos.get(id)?.d;
-  if (!d || !tr) return '';
-  const nota = (txt: string): string => `<p class="ta-ficha-nota">${txt}</p>`;
-  const est = d.L.estado(id);
-  const mia = p.heroe.escuadrones.find((x) => x.tropaId === id);
-  const faltan = mia ? tr.unidadesPorDefecto - mia.cantidad : tr.unidadesPorDefecto;
-  if (est === 'tuya' && faltan <= 0) return nota(`Ya tienes una escuadra de ${e(tr.nombre)}, completa.`);
-  // reponer solo en el campamento o en una columna a su puerta (Campamentos_Mercenarios §5.3), nunca de guarnición ni de escolta
-  if (mia && comoReponer(p, mia, tropasReclutables() ?? [])?.tipo !== 'campamento') return nota(`Tu escuadra de ${e(tr.nombre)} se repone aquí cuando está en el campamento o en tu columna a su puerta.`);
-  if (est !== 'lista' && est !== 'tuya') return '';
-  const oferta = p.mercadoCampamento?.reclutamiento;
-  const o = oferta?.tropas.find((x) => x.tropaId === id);
-  if (!oferta || !o) return '';
-  const columna = p.ejercitos.find((x) => x.liderId === p.heroe.id);
-  const oroOrigen = Math.floor(pagarConElegido === 'carro' ? columna?.suministro?.['oro'] ?? 0 : p.heroe.almacenPersonal?.['oro'] ?? 0);
-  const oro = Math.ceil(o.precioPorSoldado * faltan);
-  const motivo = oferta.poblacion < faltan ? `Faltan reclutas: hay ${Math.floor(oferta.poblacion)} y hacen falta ${faltan}.`
-    : oro > oroOrigen ? `No te llega el oro: ${oro} y tienes ${oroOrigen} en ${pagarConElegido === 'carro' ? 'el carro' : 'tu almacén'}.` : '';
-  return `${motivo ? nota(e(motivo)) : ''}<button class="btn-primary ta-ficha-boton" type="button" data-ficha-reclutar-camp="${e(id)}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>⚔ ${mia ? 'Reponer' : 'Reclutar'} ${faltan} <span class="recl-costes"><span class="obra-coste${oro > oroOrigen ? ' falta' : ''}">${RECURSO_ICONO['oro'] ?? '🪙'}${oro}</span></span></button>`;
-}
-
-let escaparCamp: Escapar = (s) => s;
-function tropa(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): string {
-  const heroe = p.heroe;
-  if (!c.residentesIds.includes(heroe.id)) return '<p class="asent-lado-nota">Solo se recluta tropa en el campamento donde resides: pulsa «Residir aquí» en Resumen.</p>';
-  const D = datosDeReclutamiento();
-  const oferta = p.mercadoCampamento?.reclutamiento;
-  if (!D || !oferta) return '<p class="asent-lado-nota">Cargando las tropas…</p>';
-  escaparCamp = e;
-  const columna = p.ejercitos.find((x) => x.liderId === heroe.id);
-  if (pagarConElegido === 'carro' && !columna) pagarConElegido = 'almacenPersonal';
-  const oroAlmacen = Math.floor(heroe.almacenPersonal?.['oro'] ?? 0);
-  const oroCarro = Math.floor(columna?.suministro?.['oro'] ?? 0);
-  const info = ayuda('camp:reclutar', 'Todas las tropas, en carriles por el edificio del campamento donde se reclutan; si el campamento no lo tiene, su carril se pliega. En el carril del Campamento, las tres levas: tu héroe nace con ellas y aquí las repones o reclutas por 1 de oro por soldado. Lo demás se paga solo con oro, con el equipo dentro, y con los reclutas del campamento. Un héroe tiene una escuadra por tropa.');
-  return `<div class="obra-titulo"><span class="faction-kicker">Tropa</span>
-      <span class="obra-chip" title="Reclutas del campamento">🧑 ${Math.floor(oferta.poblacion)}/${Math.floor(oferta.topePoblacion)} reclutas</span>
-      <div class="camp-pagar-con"><span>Pagar con</span>
-        ${htmlEleccion('id="reclutar-pagar-con"', [
-          { valor: 'almacenPersonal', etiqueta: 'Mi almacén personal', icono: '🏠', detalle: `🪙 ${oroAlmacen}` },
-          ...(columna ? [{ valor: 'carro', etiqueta: 'El carro de mi columna', icono: '🐂', detalle: `🪙 ${oroCarro} · a la puerta` }] : []),
-        ], pagarConElegido, e, 'chips', 'Pagar con')}</div>${info}</div>
-    <div class="tec-arbol recl-arbol">${htmlArbolDeLugar(D, lugarCampamento(D, p, c), e)}</div>`;
-}
-
-/** Cablea el árbol de la Tropa: la ficha recluta (`reclutarEnCampamento`). */
-function cablearTropa(root: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar): void {
-  const arbol = root.querySelector<HTMLElement>('.recl-arbol');
-  if (!arbol) return;
-  montarArbolReclutamiento(arbol, {
-    acciones: (id) => accionesCampamento(p, escaparCamp, id),
-    cablearAcciones: (caja) => {
-      const accion = (selector: string, tipo: string, params: (b: HTMLButtonElement) => object): void => caja.querySelectorAll<HTMLButtonElement>(selector).forEach((b) => b.addEventListener('click', async (ev) => {
-        ev.stopPropagation();
-        b.disabled = true;
-        const mensaje = await ejecutar(tipo, params(b));
-        const campo = caja.querySelector<HTMLElement>(`[data-campo="error-ficha-${CLAVE_ARBOL}"]`);
-        if (mensaje !== null) { b.disabled = false; if (campo) campo.textContent = mensaje; }
-      }));
-      accion('[data-ficha-reclutar-camp]', 'reclutarEnCampamento', (b) => ({ tropaId: b.dataset.fichaReclutarCamp!, pagarCon: pagarConElegido }));
-    },
-  }, CLAVE_ARBOL);
 }
 
 /** El bien elegido en el mercado, el resultado de la última compra y de dónde sale el oro: viven entre repintados (el sondeo de 3 s no los borra). */
@@ -420,16 +275,16 @@ function fondo(p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): stri
     ${caravana ? `<p class="asent-lado-nota">Caravana de Fundación lista${caravana.estado === 'disponible' ? ': espera aquí dentro hasta que un ejército de tu Facción se la lleve al salir' : caravana.titularId === heroe.id ? ', y la llevas tú' : ''}.</p>` : ''}`;
 }
 
+/** Las que se pintan aquí; Tropa y Armería son ventanas de barro (`losasPlaza.ts`). */
+type ParteCampamento = Exclude<SeccionCampamento, 'tropa' | 'armeria'>;
 /** El HTML de una subpestaña. La Taberna (intel) la pinta `main.ts` en `#camp-taberna`, porque comparte panel con la plaza. */
-export function htmlSeccionCampamento(seccion: SeccionCampamento, p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): string {
+export function htmlSeccionCampamento(seccion: ParteCampamento, p: ProyeccionJugador, c: CampamentoMercenarios, e: Escapar): string {
   switch (seccion) {
     case 'resumen': return resumen(p, c, e);
-    case 'tropa': return tropa(p, c, e);
     case 'mercado': return mercado(p, c, e);
     case 'mercenarios': return htmlTablonMercenarios(p, c.tablon, e, c);
     case 'fondo': return fondo(p, c, e);
     case 'taberna': return '<div id="camp-taberna"></div>';
-    case 'armeria': return '<div id="camp-armeria"></div>';
   }
 }
 
@@ -507,8 +362,6 @@ export function cablearCampamento(root: HTMLElement, p: ProyeccionJugador, c: Ca
   };
 
   conBoton('#btn-residir', 'residirEnCampamento', () => ({ heroeId, campamentoId: c.id }));
-  root.querySelector<HTMLSelectElement>('#reclutar-pagar-con')?.addEventListener('change', (ev) => { pagarConElegido = (ev.target as HTMLSelectElement).value as typeof pagarConElegido; opciones.repintar(); });
-  cablearTropa(root, p, ejecutar);
   cablearMercado(root, c, opciones);
   cablearTablonMercenarios(root, ejecutar, (m) => { if (error) error.textContent = m; }, opciones.repintar);
   const delFondo = function (this: HTMLButtonElement): { recurso: string; cantidad: number; lado: string } {
