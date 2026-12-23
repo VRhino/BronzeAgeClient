@@ -98,7 +98,7 @@ export function sueltos(tramos: Tramo[]): P[] {
 /** La empalizada: troncos acabados en punta, tocándose, de alturas, giros y tonos desiguales; dos largueros y sus ataduras por el lado de
  * `dentro`; en sus extremos sueltos (las puertas), un poste más grueso y alto. Con `calavera`, una de buey en los postes de esa puerta. */
 export function empalizada(t: Taller, tramos: Tramo[], dentro: P, calavera?: P[]): void {
-  const tonos = [COLOR.madera, COLOR.tronco, tono(COLOR.madera, 0.85), tono(COLOR.tronco, 1.15)];
+  const tonos = [tono(COLOR.madera, 1.25), tono(COLOR.tronco, 1.3), tono(COLOR.madera, 1.1), tono(COLOR.tronco, 1.45)];
   for (const { a, b } of tramos) {
     const l = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l, giro = Math.atan2(uy, ux), n = Math.max(1, Math.round(l / 0.34));
     const lado = Math.sign((dentro.x - a.x) * -uy + (dentro.y - a.y) * ux) || 1, nx = -uy * lado, ny = ux * lado;
@@ -106,7 +106,7 @@ export function empalizada(t: Taller, tramos: Tramo[], dentro: P, calavera?: P[]
       const x = a.x + ux * (i + 0.5) * (l / n), y = a.y + uy * (i + 0.5) * (l / n), r = az(x, y);
       const alto = 2.25 + 0.5 * r, grueso = 0.16 + 0.03 * az(x, y, 1), color = tonos[Math.floor(az(x, y, 2) * 4)]!;
       t.suelo(cilindro(grueso, grueso * 0.92, alto, 5, true), color, x, y, r * 6, 0.3);
-      t.pon(cono(grueso * 0.92, 0.45 + 0.2 * r, 5), tono(color, 1.1), x, t.h(x, y) - 0.3 + alto, y, r * 6);
+      t.pon(cono(grueso * 0.92, 0.45 + 0.2 * r, 5), tono(COLOR.estaca, 0.8 + 0.1 * r), x, t.h(x, y) - 0.3 + alto, y, r * 6);
     }
     t.sombra((a.x + b.x) / 2 + nx * 0.6, (a.y + b.y) / 2 + ny * 0.6, l / 2 + 0.5, 1.1, giro, 0.3);
     // los largueros, en trozos de 2 m que siguen el suelo, y sus ataduras
@@ -202,13 +202,14 @@ export function muro(t: Taller, tramos: Tramo[]): void {
   }
 }
 
-/** Una tienda que llena su huella (`largo` × `fondo` m, girada `giro`, con su centro en `q`), de una de tres clases según `semilla`: a dos aguas,
- * redonda de pieles o cobertizo abierto por delante (+v). */
-export function tienda(t: Taller, q: P, largo: number, fondo: number, giro: number, semilla: number): void {
+/** Una tienda que llena su huella (`largo` × `fondo` m, girada `giro`, con su centro en `q`), de una de tres `clase`s: a dos aguas (0),
+ * redonda de pieles (1) o cobertizo abierto por delante (+v, 2); sus tonos, según `semilla`. */
+export function tienda(t: Taller, q: P, largo: number, fondo: number, giro: number, clase: number, semilla: number): void {
   const cos = Math.cos(giro), sin = Math.sin(giro), en = (u: number, v: number) => ({ x: q.x + u * cos - v * sin, y: q.y + u * sin + v * cos });
-  const s0 = t.h(q.x, q.y), clase = Math.floor(azar(semilla, 7, 1) * 3), r = (k: number) => azar(semilla, k, 2);
-  const lonas = [COLOR.lona, COLOR.lonaVieja, tono(COLOR.ocre, 0.85), tono(COLOR.rojo, 0.8), tono(COLOR.cuero, 1.1)];
-  const tela = lonas[Math.floor(r(0) * (clase === 1 ? 2 : 5))]!, remiendo = lonas[(Math.floor(r(0) * 5) + 2) % 5]!;
+  const s0 = t.h(q.x, q.y), r = (k: number) => azar(semilla, k, 2);
+  // sin rojos ni ocres vivos: en la batalla el rojo es un bando
+  const lonas = [tono(COLOR.lona, 0.8), tono(COLOR.lonaVieja, 0.85), tono(COLOR.lonaVieja, 0.75), tono(COLOR.cuero, 1.2), COLOR.piel];
+  const tela = lonas[Math.floor(r(0) * 5)]!, franja = r(3) < 0.5 ? COLOR.pielOscura : tono(tela, 0.85);
   const V = (u: number, y: number, v: number) => { const p = en(u, v); return new THREE.Vector3(p.x, s0 + y, p.y); };
   t.sombra(q.x, q.y, largo / 2 + 0.6, fondo / 2 + 0.6, giro, 0.35);
   const estaca = (u: number, v: number, alto: number, hu: number, hv: number) => {
@@ -239,10 +240,11 @@ export function tienda(t: Taller, q: P, largo: number, fondo: number, giro: numb
       const p0 = en(0, 0);
       t.pon(g, c, p0.x, s0, p0.y, giro);
     }
-    // el faldón recogido a cada lado y un remiendo
-    for (const s of [-1, 1]) { const p = en(0, s * A * 0.96); t.pon(rollo(0.11, L, 5), tono(tela, 0.85), p.x, s0, p.y, giro); }
+    // una franja oscura a media lona en unas, el faldón recogido a cada lado y un remiendo
+    if (r(3) < 0.5) for (const s of [-1, 1]) { const p = en(0, s * A * 0.5); t.pon(caja(L + 0.02, 0.03, 0.25).rotateX(s * Math.atan2(H, A)), COLOR.pielOscura, p.x, s0 + H * 0.5 - 0.08, p.y, giro); }
+    for (const s of [-1, 1]) { const p = en(0, s * A * 0.96); t.pon(rollo(0.11, L, 5), franja, p.x, s0, p.y, giro); }
     const pr = en(-L * 0.15, A * 0.47);
-    t.pon(caja(0.7, 0.03, 0.55).rotateX(Math.atan2(H, A)), remiendo, pr.x, s0 + H * 0.53 - 0.08, pr.y, giro);
+    t.pon(caja(0.45, 0.03, 0.35).rotateY(0.5).rotateX(Math.atan2(H, A)), tono(tela, 0.9), pr.x, s0 + H * 0.53 - 0.08, pr.y, giro);
     for (const u of [-L / 2 - 0.05, L / 2 + 0.05]) {
       for (const s of [-1, 1]) t.pon(entre(cilindro(0.05, 0.04, 1, 4), V(u, 0, s * A * 0.9), V(u, H + 0.45, -s * A * 0.35)), COLOR.madera, 0, 0, 0);
       estaca(u + Math.sign(u) * 1.2, 0, H, u, 0);
@@ -273,18 +275,15 @@ export function tienda(t: Taller, q: P, largo: number, fondo: number, giro: numb
     for (const [u, v, al] of [[-U, Vf, alta], [U, Vf, alta], [-U, -Vf, baja], [U, -Vf, baja]] as const) { const p = en(u, v); t.suelo(cilindro(0.06, 0.05, al + 0.1, 4), COLOR.madera, p.x, p.y, 0, 0.05); }
     const techo = new THREE.BufferGeometry(), ps: number[] = [], n = 4;
     for (let i = 0; i < n; i++) {
-      const f0 = i / n, f1 = (i + 1) / n, y = (f: number) => baja + (alta - baja) * f - Math.sin(f * Math.PI) * 0.15 + 0.1, v = (f: number) => -Vf - 0.3 + (2 * Vf + 0.6) * f;
+      const f0 = i / n, f1 = (i + 1) / n, y = (f: number) => baja + (alta - baja) * f - Math.sin(f * Math.PI) * 0.35 + 0.1, v = (f: number) => -Vf - 0.3 + (2 * Vf + 0.6) * f;
       const a = [-U - 0.25, y(f0), v(f0)], b = [U + 0.25, y(f0), v(f0)], c = [U + 0.25, y(f1), v(f1)], d = [-U - 0.25, y(f1), v(f1)];
       ps.push(...a, ...c, ...b, ...a, ...d, ...c, ...a, ...b, ...c, ...a, ...c, ...d);
     }
     techo.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3));
     t.pon(techo, tela, q.x, s0, q.y, giro);
-    for (const u of [-U, U]) {
-      const lado = new THREE.BufferGeometry();
-      lado.setAttribute('position', new THREE.Float32BufferAttribute([u, 0, -Vf, u, 0, Vf * 0.2, u, baja, -Vf, u, 0, Vf * 0.2, u, 0, -Vf, u, baja, -Vf], 3));
-      t.pon(lado, tono(tela, 0.88), q.x, s0, q.y, giro);
-    }
-    t.pon(caja(2 * U, 0.03, 0.6).rotateX(-0.3), remiendo, en(U * 0.3, 0).x, s0 + (alta + baja) / 2 + 0.05, en(U * 0.3, 0).y, giro);
+    // los paños de los lados y el de atrás, hasta el suelo
+    for (const u of [-U, U]) t.pon(paño([u, 0, -Vf], [u, 0, Vf], [u, alta, Vf], [u, baja, -Vf]), tono(tela, 0.88), q.x, s0, q.y, giro);
+    t.pon(paño([-U, 0, -Vf], [U, 0, -Vf], [U, baja, -Vf], [-U, baja, -Vf]), tono(tela, 0.8), q.x, s0, q.y, giro);
     for (let i = 0; i < 4; i++) {
       const p = en(-U + 0.5 + i * ((2 * U - 1) / 3), -Vf * 0.4 + r(10 + i) * 0.4);
       if (i % 2) t.suelo(cilindro(0.32, 0.28, 0.55, 6), COLOR.lona, p.x, p.y, 0, 0.02);
@@ -292,6 +291,11 @@ export function tienda(t: Taller, q: P, largo: number, fondo: number, giro: numb
     }
     for (const u of [-U, U]) estaca(u * 1.35, Vf + 0.9, alta, u, Vf);
   }
+}
+
+/** Un paño de cuatro esquinas, por las dos caras. */
+function paño(a: number[], b: number[], c: number[], d: number[]): G {
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d, ...a, ...c, ...b, ...a, ...d, ...c], 3));
 }
 
 /** El humo y las chispas: puntos que suben, crecen y se deshacen solos en la tarjeta (sin texturas), con su reloj. */
@@ -394,3 +398,89 @@ function sombras(ss: number[][], h: (x: number, z: number) => number): THREE.Mes
   return Object.assign(m, { name: 'sombras' });
 }
 const MATERIAL_SOMBRA = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+
+/** El carro de bueyes, en m, a lo largo de +z con el buey delante: caja de tablas con sus laterales, cuatro ruedas macizas de tres tablas con
+ * su cubo, lanza y yugo, y la carga bajo una lona (`lona`, aparte, para teñirla). Sin buey ni lanza entera, `volcado`: le falta una rueda. */
+function piezasDelCarro(volcado: boolean): { madera: G[]; lona: G } {
+  const madera: G[] = [], pon = (g: G, color: number, x: number, y: number, z: number) => madera.push(pintar(g.translate(x, y, z), color));
+  const tablas = [COLOR.madera, tono(COLOR.madera, 0.88), tono(COLOR.madera, 1.1)];
+  pon(caja(2, 0.12, 3), COLOR.maderaOscura, 0, 0.95, 0);
+  for (const s of [-1, 1]) {
+    for (const [k, y] of [[0, 1.07], [1, 1.33]] as const) pon(caja(0.08, 0.25, 3), tablas[k + (s > 0 ? 1 : 0)]!, s * 0.98, y, 0);
+    pon(caja(2, 0.5, 0.08), tablas[s > 0 ? 0 : 2]!, 0, 1.07, s * 1.48);
+    pon(rollo(0.07, 2.4, 5), COLOR.maderaOscura, 0, 0.53, s * 0.95);
+  }
+  for (const [x, z] of [[-1.12, -0.95], [1.12, -0.95], [-1.12, 0.95], [1.12, 0.95]] as const) {
+    if (volcado && x > 0 && z > 0) continue;
+    rueda(madera, x, 0.6, z, Math.sign(x));
+  }
+  const lanza = volcado ? [new THREE.Vector3(0, 0.8, 1.5), new THREE.Vector3(0.15, 0.9, 2.6)] : [new THREE.Vector3(0, 0.8, 1.5), new THREE.Vector3(0, 1.15, 3.75)];
+  madera.push(pintar(entre(cilindro(0.07, 0.06, 1, 5), lanza[0]!, lanza[1]!), COLOR.madera));
+  if (!volcado) {
+    pon(rollo(0.07, 1.5, 5), COLOR.maderaOscura, 0, 1.33, 3.75);
+    buey(madera, 4.45);
+  }
+  // la carga: los fardos que asoman detrás y la lona combada encima, con sus cuerdas
+  pon(cilindro(0.22, 0.18, 0.7, 6), COLOR.barro, -0.5, 1.01, -1.25);
+  pon(caja(0.7, 0.45, 0.4), COLOR.paja, 0.4, 1.01, -1.2);
+  const lona = new THREE.CylinderGeometry(0.98, 0.98, 2.7, 8, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 1.15, 1).translate(0, 1.05, 0.1).toNonIndexed();
+  for (const z of [-0.8, 0.1, 1.0]) madera.push(pintar(new THREE.CylinderGeometry(1.0, 1.0, 0.07, 8, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 1.15, 1).translate(0, 1.05, z), COLOR.cuerda));
+  lona.deleteAttribute('uv');
+  lona.computeVertexNormals();
+  return { madera, lona };
+}
+
+/** Una rueda maciza de tres tablas, de cara a ±x (`lado`), con su cubo. */
+function rueda(a: G[], x: number, y: number, z: number, lado: number): void {
+  a.push(pintar(new THREE.CylinderGeometry(0.6, 0.6, 0.12, 10).rotateZ(Math.PI / 2).translate(x, y, z), COLOR.madera));
+  for (const dz of [-0.2, 0.2]) a.push(pintar(new THREE.BoxGeometry(0.02, 1.1, 0.03).translate(x + lado * 0.065, y, z + dz), COLOR.maderaOscura));
+  a.push(pintar(new THREE.CylinderGeometry(0.15, 0.17, 0.3, 6).rotateZ(Math.PI / 2).translate(x + lado * 0.05, y, z), COLOR.maderaOscura));
+}
+
+/** El buey, a lo largo de +z con su cruz en `z`: lomo, cruz, testuz, cuernos, papada, patas y rabo. */
+function buey(a: G[], z: number): void {
+  const pon = (g: G, color: number, x: number, y: number, zz: number) => a.push(pintar(g.translate(x, y, zz), color));
+  const piel = COLOR.buey, oscura = tono(COLOR.buey, 0.75);
+  pon(caja(0.78, 0.7, 1.8), piel, 0, 0.78, z + 0.15);
+  pon(caja(0.62, 0.22, 0.5), piel, 0, 1.4, z - 0.45 + 1.2);
+  pon(caja(0.5, 0.45, 0.55), piel, 0, 0.95, z + 1.2);
+  pon(caja(0.16, 0.38, 0.6), oscura, 0, 0.55, z + 1.15);
+  a.push(pintar(new THREE.BoxGeometry(0.4, 0.42, 0.62).rotateX(0.7).translate(0, 1.05, z + 1.6), piel));
+  pon(caja(0.3, 0.22, 0.2), oscura, 0, 0.72, z + 1.86);
+  pon(caja(0.44, 0.12, 0.18), tono(piel, 1.1), 0, 1.26, z + 1.42);
+  for (const s of [-1, 1]) {
+    a.push(pintar(entre(cilindro(0.05, 0.015, 1, 4), new THREE.Vector3(s * 0.2, 1.33, z + 1.45), new THREE.Vector3(s * 0.48, 1.6, z + 1.6)), COLOR.cuerno));
+    for (const dz of [-0.6, 0.85]) pon(cilindro(0.1, 0.08, 0.8, 5), oscura, s * 0.27, 0, z + dz);
+  }
+  a.push(pintar(entre(cilindro(0.04, 0.03, 1, 4), new THREE.Vector3(0, 1.4, z - 0.75), new THREE.Vector3(0, 0.55, z - 0.88)), oscura));
+}
+
+/** El carro de bueyes, con su lona de `lona` y la sombra debajo. */
+export function carroConBuey(lona: THREE.Material): THREE.Group {
+  const p = piezasDelCarro(false), t = new Taller(() => 0);
+  t.solido.push(...p.madera);
+  t.sombra(0, 1.8, 3.9, 1.6, Math.PI / 2, 0.35);
+  const g = new THREE.Group().add(...t.mallas(), new THREE.Mesh(p.lona, lona));
+  return g;
+}
+
+/** El carro en el campo, en `t`, con su centro en `q` y mirando a `giro` (el buey delante): de pie con su buey y su lona, o volcado de lado,
+ * con una rueda suelta, la lanza rota y la carga por el suelo. */
+export function carroEn(t: Taller, q: P, giro: number, escala: number, volcado: boolean): void {
+  const p = piezasDelCarro(volcado), y = t.h(q.x, q.y), m = new THREE.Matrix4().makeRotationY(Math.PI / 2 - giro).multiply(new THREE.Matrix4().makeScale(escala, escala, escala));
+  if (volcado) m.multiply(new THREE.Matrix4().makeTranslation(-0.2, 1.05, 0)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2 - 0.08));
+  m.setPosition(q.x, y - 0.05, q.y);
+  const lona = pintar(p.lona, volcado ? COLOR.lonaVieja : COLOR.lona);
+  for (const g of [...p.madera, lona]) t.solido.push(g.applyMatrix4(m));
+  const c = Math.cos(giro), s = Math.sin(giro), en = (u: number, v: number) => ({ x: q.x + u * c - v * s, y: q.y + u * s + v * c });
+  t.sombra(q.x, q.y, 2 * escala, 1.4 * escala, giro, 0.35);
+  if (!volcado) return;
+  const r = en(-0.5, 2.2), lanza = en(3.2, 0.8);
+  t.suelo(new THREE.CylinderGeometry(0.6, 0.6, 0.12, 10).translate(0, 0.06, 0), COLOR.madera, r.x, r.y, 0, 0);
+  t.suelo(rollo(0.06, 1.4, 5), COLOR.madera, lanza.x, lanza.y, giro + 0.5, 0);
+  for (let i = 0; i < 4; i++) {
+    const p2 = en(-1.4 + i * 0.9, -1.6 - (i % 2) * 0.6);
+    if (i === 2) t.suelo(rollo(0.24, 0.7, 6), COLOR.barro, p2.x, p2.y, giro + 1, 0);
+    else t.suelo(cilindro(0.3, 0.24, 0.5, 6).rotateX(1.3), [COLOR.lona, COLOR.paja, COLOR.lonaVieja][i % 3]!, p2.x, p2.y + 0.2, giro + i, -0.25);
+  }
+}

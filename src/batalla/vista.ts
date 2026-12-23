@@ -21,7 +21,7 @@ import { trazadoDelTicket } from './campo/pueblo';
 import { ESCENA_BANDIDOS_1, escenaDeBandidos } from './campo/bandidos';
 import { claveDeConsejos, consejoDe, CONSEJOS, type Consejos } from './consejos';
 import { CALIDADES, type Calidad, Vista3D } from './vistaCampo';
-import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
+import { soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, enMarchaDe, esDoble, juntarGrupo, gruposAlSoltar, marcasDeGrupos, mismaSeleccion, moverCarta, ociosas, ordenDeCartas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
@@ -40,6 +40,7 @@ import { botonJabalinas, calavera, conCaballeria, conJabalinas, empujeDe, enMuro
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
+import { carroConBuey } from './decorados';
 import { hogueraDeSenales } from './vistaBandidos';
 import '../estilos/batalla.css';
 import '../estilos/batallaTab.css';
@@ -730,12 +731,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       f.barra.dibujada = clave;
     }
   }
-  /** Un carro: el de las caravanas del mundo con su buey delante (+z), a la escala de los soldados y algo más grande para que se vea y se
-   * pueda pinchar; su lona, con material propio para teñirla del dueño. */
+  /** Un carro de bueyes con el buey delante (+z), del tamaño del de las caravanas del mundo a la escala de los soldados por 1,5, para que se
+   * vea y se pueda pinchar; su lona, con material propio para teñirla del dueño. */
   function nuevoCarro(): { grupo: THREE.Group; lona: THREE.MeshLambertMaterial } {
-    const lona = new THREE.MeshLambertMaterial(), grupo = carroDelMundo(true, 'buey', lona);
-    grupo.scale.setScalar(ESCALA_SOLDADO * 1.5);
-    return { grupo, lona };
+    const lona = new THREE.MeshLambertMaterial({ flatShading: true });
+    return { grupo: carroConBuey(lona), lona };
   }
 
   /** El rectángulo de despliegue de tu placa, mientras no empieza. */

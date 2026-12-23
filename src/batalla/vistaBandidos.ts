@@ -6,9 +6,8 @@ import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
 import type { CampamentoDeBandidos } from './campo/bandidos';
-import { aSegmento, corral, empalizada, muro, sueltos, Taller, tienda, type P, type Tramo } from './decorados';
+import { aSegmento, carroEn, corral, empalizada, muro, sueltos, Taller, tienda, type P, type Tramo } from './decorados';
 import { alturaDelCampo, type Campo } from './campo/generador';
-import { carro } from '../mundo3d/figuras';
 import { pajaro } from '../mundo3d/vida';
 
 /** El campamento, con sus `empalizadas` (los tramos de los campamentos del trazado). */
@@ -21,10 +20,12 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos, empalizadas: T
   empalizada(t, empalizadas, b.centro, puerta);
   muro(t, b.muros);
   corral(t, b.corral);
+  // la tercera tienda, el único cobertizo; las demás, a dos aguas y redondas por turnos
+  let tiendas = 0;
   for (const [que, x0, y0, largo, fondo, g] of b.escena.piezas) {
     const q = b.en([x0, y0]), giro = g + b.giro, cos = Math.cos(giro), sin = Math.sin(giro), y = h(q.x, q.y);
     const en = (u: number, v: number) => ({ x: q.x + u * cos - v * sin, z: q.y + u * sin + v * cos });
-    if (que === 'tienda') tienda(t, q, largo, fondo, giro, Math.abs(x0 * 31 + y0));
+    if (que === 'tienda') tienda(t, q, largo, fondo, giro, tiendas === 2 ? 2 : tiendas % 2, Math.abs(x0 * 31 + y0)), tiendas++;
     else if (que === 'granja') {
       // la casa de la vista de la aldea, en ul
       const casa = new Piezas(), ancho = largo / k + 0.4, alto = fondo / k + 0.4;
@@ -34,29 +35,13 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos, empalizadas: T
       o.rotation.y = -giro;
       o.position.set(q.x, y, q.y);
       grupo.add(o);
-    } else if (que === 'carreta') {
-      // el carro de caravana del mundo, de `largo` m con su buey
-      const o = carro(true, 'buey'), z = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).z;
-      o.scale.setScalar(largo / z);
-      o.rotation.y = Math.PI / 2 - giro;
-      o.position.set(q.x, y, q.y);
-      grupo.add(o);
-    } else if (que === 'hoguera') {
+    } else if (que === 'carreta') carroEn(t, q, giro, largo / 7.2, false);
+    else if (que === 'hoguera') {
       for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, s = en(Math.cos(a) * 0.8, Math.sin(a) * 0.8); p.caja(COLOR.piedraOscura, s.x, s.z, 0.4, 0.3, 0.25, a, y); }
       p.forma('cilindro', COLOR.carbon, q.x, q.y, 1.2, 1.2, 0.1, 0, y);
       p.forma('cono', COLOR.fuego, q.x, q.y, 0.7, 0.7, 1, 0, y + 0.1);
       for (const a of [0.4, 2.5, 4.4]) { const s = en(Math.cos(a) * 1.9, Math.sin(a) * 1.9); p.caja(COLOR.tronco, s.x, s.z, 1.6, 0.4, 0.4, a + Math.PI / 2, y); }
-    } else {
-      // el carro volcado, de lado: el suelo de tablas en pie, el lateral en tierra, una rueda debajo y otra arriba, y lo que llevaba, por el suelo
-      const tabla = en(0, fondo / 2 - 0.15), lateral = en(0, -0.2), arriba = en(-0.4, fondo / 2 - 0.4);
-      p.caja(COLOR.madera, tabla.x, tabla.z, largo * 0.8, 0.2, 1.5, giro, y);
-      p.caja(COLOR.maderaOscura, lateral.x, lateral.z, largo * 0.8, fondo * 0.6, 0.15, giro, y);
-      p.forma('cilindro', COLOR.madera, arriba.x, arriba.z, 1.3, 1.3, 0.15, 0, y + 1.5);
-      p.forma('cilindro', COLOR.maderaOscura, arriba.x, arriba.z, 0.3, 0.3, 1.5, 0, y);
-      const lanza = [en(largo * 0.4, fondo / 2 - 0.2), en(largo * 0.75, fondo / 2 + 0.6)] as const;
-      p.viga(COLOR.madera, lanza[0].x, lanza[0].z, lanza[1].x, lanza[1].z, y, 0.15);
-      for (let i = 0; i < 3; i++) { const s = en(-1.5 + i * 1.2, -fondo / 2 - 0.4 - (i % 2) * 0.5); sacos(p, s.x, s.z, y, giro + i); }
-    }
+    } else carroEn(t, q, giro, largo / 4.4, true);
   }
   // la barricada: troncos atravesados y estacas
   for (const [a, z] of b.escena.barricadas) {
