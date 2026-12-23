@@ -9,7 +9,7 @@ Novedades:
 - La plaza estrena interfaz, la primera de todas las que van a cambiar. El blasón es una tablilla de barro; el almacén, la comida, el mantenimiento y el Orden van en una sola barra, y las obras avanzan en una hilera de adobes.
 - Dibujos nuevos, con su nombre debajo, para Construir, Gobierno, Defensa y las demás ventanas. Tus propias ventanas (Base, Facción, Misiones…) son ahora estandartes a la derecha.
 - Se sale al mundo por la puerta de la ciudad, abajo a la izquierda, y el minimapa es redondo.
-- En el móvil, la plaza se ve también de pie, y la comida y el mantenimiento están siempre a la vista.
+- En el móvil, la comida y el mantenimiento están siempre a la vista.
 - Una cinta roja avisa del levantamiento, de la ocupación o de la plaza tomada.
 - Las fronteras muestran los huecos de verdad: donde manda un pueblo de otra Facción, tu territorio se corta.
 - El botón «Atacar» de las ciudades desaparece: se conquistan con un cerco, que llegará al mapa más adelante.
