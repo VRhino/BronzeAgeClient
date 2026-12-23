@@ -1,7 +1,7 @@
 // El HUD de la plaza en 3D (rehecho el 2026-12-23 con la maqueta aprobada por Víctor; estilos en `estilos/plaza.css`, dibujos en `dibujos/dibujos.ts`). Arriba a la
 // izquierda, el blasón de barro: escudo, nivel (abre la subida), nombre, población, base y capital, y lo que le pasa a la plaza. Debajo, las obras. Arriba al centro, la
 // barra: Almacén (hasta 8 recursos), mantenimiento, comida y Orden; cada cosa abre su ventana, y debajo salen las cintas de peligro. Aquí está el HTML y su cableado;
-// quien lo pinta y ejecuta los comandos es `main.ts`. `htmlPieDePlaza` es la barra de antes, que sigue en Facción › Plazas.
+// quien lo pinta y ejecuta los comandos es `main.ts`.
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { dibujo } from '../dibujos/dibujos';
 import type { Asentamiento, Edificio, ObraDeMapa } from '../tiposDominio';
@@ -13,27 +13,13 @@ import { poblacionDePlaza } from './panelCentro';
 import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimientoPoblacion';
 import { letrero } from './piezas';
 import { lineaDeNutricion } from './consumoPausado';
-import { NOMBRE_ESTADO, coberturaDeMortalidad, htmlCuenco, htmlPiezaNutricion, lineasDeEstado } from './raciones';
+import { NOMBRE_ESTADO, coberturaDeMortalidad, htmlCuenco, lineasDeEstado } from './raciones';
 import { entregaDeObra, obraDeFuera } from './pueblos';
 import { gravedadDeOrden, htmlPlacaOrden, reglas } from './ordenPublico';
 import { htmlGravedad } from './incidentes';
 import { romano } from './ventanaHeroeAjeno';
 
 type Escapar = (valor: string) => string;
-
-// ---------------------------------------------------------------- la barra de antes (Facción › Plazas)
-
-/** Una pieza de la barra: icono, cifra y barrita de llenado; al pasar, un letrero con el nombre y el detalle (una línea por elemento). */
-export function pieza(icono: string, cifra: string, llenado: number, nombre: string, detalle: string[], clase: string, esc: Escapar): string {
-  const pct = Math.max(0, Math.min(100, llenado));
-  return `<span class="asent-recurso${clase ? ` ${clase}` : ''}" data-nombre="${esc(nombre)}" data-detalle="${detalle.map(esc).join('&#10;')}">`
-    + `<span class="asent-recurso-icono" aria-hidden="true">${icono}</span>${cifra}<span class="asent-recurso-barra" style="--llenado:${pct.toFixed(1)}%"></span></span>`;
-}
-
-/** Una placa de la barra (sin letrero: `titulo` es solo su nombre para quien no la ve). `extra`: atributos más (la del Almacén se pulsa). */
-export function grupo(clase: string, titulo: string, piezas: string, extra = ''): string {
-  return `<section class="asent-pie-grupo asent-pie-${clase}" aria-label="${titulo}"${extra}><div class="asent-pie-piezas">${piezas}</div></section>`;
-}
 
 // ---------------------------------------------------------------- qué recursos van en la barra
 
@@ -176,13 +162,6 @@ export function fijarEstadoVisible(si: boolean): void {
   estadoMemoria = si;
 }
 
-/** El mantenimiento de 0 a 100 y la nutrición con el color del estado alimentario, con su palabra y qué los mueve en el letrero. */
-function htmlEstadoPie(a: Asentamiento, esc: Escapar): string {
-  if (!estadoVisible()) return '';
-  const piezas = htmlPiezaMantenimiento(a, esc) + htmlPiezaNutricion(a, esc, lineasDeNutricion(a));
-  return piezas ? grupo('estado', 'Estado', piezas) : '';
-}
-
 const lineasDeNutricion = (a: Asentamiento): string[] => [...lineasDeEstado(a), ...(lineaDeNutricion(a) ? [lineaDeNutricion(a)!] : [])];
 
 /** En la barra de la plaza: la columna del mantenimiento y el cuenco de la comida, cada uno con su ventana. */
@@ -195,15 +174,7 @@ function htmlEstado(a: Asentamiento, esc: Escapar): string {
     + (c && typeof a.nutricionPoblacion === 'number' ? boton('comida', 'Comida', lineasDeNutricion(a), htmlCuenco(c, 'barra')) : '');
 }
 
-// El mantenimiento solo con su icono, uno por estado: al día (columna entera), perdiendo (agrietada, el medidor baja) y en ruina (rota).
-const COLUMNA = (cuerpo: string, color: string): string => `<svg class="mant-icono" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g fill="${color}" stroke="#1a0f06" stroke-width="1" stroke-linejoin="round">${cuerpo}</g></svg>`;
-const ICONO_MANTENIMIENTO = {
-  bien: COLUMNA('<path d="M5 3h14v2.5H5z"/><path d="M7 5.5h10l-1 1.5H8z"/><path d="M8.5 7h7v12h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M11 8v10M13 8v10" stroke="#5f7a2c" stroke-width=".8"/>', '#9fd06a'),
-  perdiendo: COLUMNA('<path d="M5 3h14v2.5H5z"/><path d="M7 5.5h10l-1 1.5H8z"/><path d="M8.5 7h7v12h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M12.6 7.5 10.8 11l2.2 1.8-1.8 3.6" fill="none" stroke="#1a0f06" stroke-width="1.3"/>', '#e8b54a'),
-  mal: COLUMNA('<path d="M8.5 11.5 15.5 10v9h-7z"/><path d="M6 19h12v2.5H6z"/><path d="M3.5 6.5 9 3.6l1.2 2.2-5.5 2.9z"/><path d="M14 4.5h6.5V7H14z" transform="rotate(18 17 6)"/>', '#e2675a'),
-} as const;
-
-function mantenimientoDe(a: Asentamiento): { estado: keyof typeof ICONO_MANTENIMIENTO; detalle: string[] } | null {
+function mantenimientoDe(a: Asentamiento): { estado: 'bien' | 'perdiendo' | 'mal'; detalle: string[] } | null {
   const m = a.medidorMantenimiento;
   if (typeof m !== 'number') return null;
   const menor = a.nivelActual !== undefined && a.nivelActual !== a.nivel;
@@ -213,11 +184,6 @@ function mantenimientoDe(a: Asentamiento): { estado: keyof typeof ICONO_MANTENIM
     ...(estado === 'perdiendo' ? ['Los ingresos no cubren el mantenimiento: el medidor baja.'] : []),
     'Si se hunde, la plaza rinde como una de nivel menor.',
     ...(menor ? [`Ahora rinde como una de nivel ${a.nivelActual}.`] : [])] };
-}
-
-function htmlPiezaMantenimiento(a: Asentamiento, esc: Escapar): string {
-  const m = mantenimientoDe(a);
-  return m ? `<span class="asent-recurso mant mant-${m.estado}" data-nombre="Mantenimiento" data-detalle="${m.detalle.map(esc).join('&#10;')}">${ICONO_MANTENIMIENTO[m.estado]}</span>` : '';
 }
 
 // Los efectos sobre la plaza, cada uno un sello con el borde verde (a favor) o rojo (en contra); lo demás, en el letrero.
@@ -268,22 +234,6 @@ export function recortarEfectos(el: HTMLElement): void {
 /** Los sellos de los efectos, en el blasón. */
 export function htmlEfectosIconos(a: Asentamiento, esc: Escapar): string {
   return efectosDePlaza(a).map((e) => `<span class="pz-efecto${e.bueno ? '' : ' malo'}"${letrero(e.nombre, e.detalle)} aria-label="${esc(e.nombre)}">${e.icono}</span>`).join('');
-}
-
-/** La población en la barra, solo el total con su icono; el reparto por clases, en el letrero. */
-export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
-  const p = a.poblacion;
-  if (!p) return '';
-  const total = Math.floor(p.pesants) + Math.floor(p.artesanos) + Math.floor(p.nobleza);
-  return grupo('poblacion', 'Población', `<span class="asent-recurso pob-total" data-nombre="Población" data-detalle="${[
-    `${miles(total)} ${total === 1 ? 'alma' : 'almas'}`, `Campesinos: ${miles(Math.floor(p.pesants))}`, `Artesanos: ${miles(Math.floor(p.artesanos))}`, `Nobleza: ${miles(Math.floor(p.nobleza))}`,
-  ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">👥</span>${miles(total)}</span>`);
-}
-
-/** La barra de una plaza en Facción › Plazas: la población delante, el almacén entero, su Estado, el Orden en pequeño y, detrás, obras y guarnición. */
-export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante: string; almacen: string; detras: string; orden: string }): string {
-  const placas = mas.delante + mas.almacen + htmlEstadoPie(a, esc) + mas.orden + mas.detras;
-  return placas ? `<div class="asent-pie-barra">${placas}</div>` : '';
 }
 
 /** La barra de arriba de la plaza, cada cosa solo si llega (de una plaza ajena no llegan ni el almacén ni los medidores ni el orden). */

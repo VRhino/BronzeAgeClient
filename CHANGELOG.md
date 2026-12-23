@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.107] — 2026-12-23 · La Facción, como un reino
+
+Novedades:
+- La ventana de tu Facción es nueva y vale también en el móvil de pie. Al abrirla ves la sala del trono, con el Rey y el Embajador, y debajo lo que pide tu atención: tócalo y te lleva a su sitio.
+- En Ciudades se ve cada una con su Gobernador, su orden y su gente. El Rey puede nombrar Gobernador de cualquiera sin ir hasta ella, y elegir la hora a la que os pueden asaltar.
+- En Gente están quienes piden entrar, los ejércitos que hay fuera y todos los ciudadanos, con los que más han hecho por la Facción delante.
+- En Diplomacia, tus tratos rodean tu escudo y se ve de un vistazo quién es aliado, vasallo, enemigo o comercia contigo. Con muchos a la vez se juntan por clases, y las guerras, por bandos.
+- Antes de romper una alianza, declarar una guerra o rebelarte, te dice a quién arrastra y cuánta reputación cuesta.
+- En Saber, cada saber es un medallón que se va llenando con lo que hace todo el mundo. Al tocarlo te dice lo que falta, lo que abre y lo que cuesta.
+- El Tablón junta las misiones de hoy y de la semana y las hazañas del reino, y desde ahí sigues una en pantalla.
+- Si no tienes Facción, puedes pedir entrar en varias a la vez, y crear la tuya con su escudo pieza a pieza.
+
+Cliente: `ui/faccion.ts` es la ventana, con una pestaña por fichero (`faccionReino`, `faccionCiudades`, `faccionGente`, `faccionDiplomacia`, `faccionSaber`, `faccionTablon`) y `faccionNueva` para quien no tiene ninguna; lo común, en `faccionComun`, y las reglas sin pantalla, en `faccionLogica`. Estilos en `estilos/faccion.css`. Salen `pestanaFaccion`, `panelDiplomacia`, `panelAnexion`, `panelFusion`, `panelAdmision`, `panelCargos`, `panelTecnologia`, `arbolTablero` y `participacion`, con su CSS. `svgSigilo` tiene la opción `canto` (bronce y contorno oscuro). El mismo motor, sin partida nueva.
+
 ## [0.271.106] — 2026-12-23 · El Mercado, los trueques y las rutas sobre el mapa
 
 Novedades:

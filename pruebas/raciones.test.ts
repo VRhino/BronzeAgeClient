@@ -15,7 +15,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const api = await import('../src/apiCliente');
 const { plazaDeContrato } = await import('../src/motor/proyeccion');
 const { traducirOrden } = await import('../src/motor/ordenes');
-const { htmlPiezaNutricion, lineasDeEstado, ordenPoliticas } = await import('../src/ui/raciones');
+const { htmlCuenco, lineasDeEstado, ordenPoliticas } = await import('../src/ui/raciones');
 const { cablearRaciones, htmlMesa, htmlRaciones } = await import('../src/ui/panelComida');
 const { estadosActivos } = await import('../src/ui/estados');
 const { procesar, historialDeAvisos } = await import('../src/ui/avisos');
@@ -63,44 +63,17 @@ describe('el contrato 0.45.0', () => {
   });
 });
 
-describe('la pieza de Nutrición', () => {
-  test('lleva el color y el icono del estado, la flecha y, con Normal, sin medalla', () => {
-    const html = htmlPiezaNutricion(plaza(), e, []);
-    expect(html).toContain('nutricion estado-bien');
-    expect(html).not.toContain('raciones-medalla');
-  });
-
-  test('la barra no lleva número, tiene los cortes de los estados y el marcador donde está la plaza', () => {
-    const html = htmlPiezaNutricion(plaza(), e, []);
-    expect(html).toContain('<svg class="nutricion-barra"');
-    expect(html).not.toMatch(/<\/svg>\s*92/);
-    expect(html.match(/fill="url\(#nut-v\)"/g)).toHaveLength(4);
-    // come el 100 % sobre la escala de 0 a 110 % en 132 px: el marcador (triángulo) arranca a 120 − 5
-    expect(html).toContain('M115 0 H125 L120 10 Z');
-    expect(html.match(/<rect x="[\d.]+" y="6" width="[\d.]+" height="20" fill="#/g)).toHaveLength(4);
-  });
-
-  test('con escasez grave, la barra de arriba dice lo mismo que el Estado aunque la nutrición siga alta', () => {
+describe('el cuenco de la comida', () => {
+  test('con escasez grave lo dice aunque la nutrición siga alta', () => {
     // la captura de Víctor (17-12): «Escasez grave · 52 %» en el Estado, con la nutrición aún en 92
-    const html = htmlPiezaNutricion(plaza({ estado: 'grave', coberturaMedia: 0.52 }, { nutricionPoblacion: 92 }), e, []);
-    // 52 % de 110 % sobre 132 px = 62,4: el marcador va ahí, no al final
-    expect(html).toContain('M57.4 0 H67.4 L62.4 10 Z');
-    // llenado solo de grave y hambruna, con sus colores
-    expect(html.match(/<rect x="[\d.]+" y="6" width="[\d.]+" height="20" fill="(#[0-9a-f]+)"/g)?.map((r) => r.slice(-8, -1))).toEqual(['#d9792e', '#c8402f']);
-    expect(html).toContain('nutricion estado-grave');
-    // el letrero ya no dice «Nutrición: 92 de 100», sino lo mismo que la aguja del Estado
-    expect(html).toContain('data-nombre="Escasez grave · 52 %"');
+    const html = htmlCuenco({ ...COMIDA, estado: 'grave', coberturaMedia: 0.52 }, 'x');
+    expect(html).toContain('estado-grave');
+    expect(texto(html)).toBe('Pasa hambre');
   });
 
-  test('con la medalla a la derecha de la barra', () => {
-    const html = htmlPiezaNutricion(plaza({ politica: 'bonanza', enRecuperacion: true, umbralRecuperacion: 40 }), e, []);
-    expect(html.indexOf('raciones-medalla')).toBeGreaterThan(html.indexOf('nutricion-barra'));
-  });
-
-  test('con otra política sale su medalla; con mortalidad, late', () => {
-    const html = htmlPiezaNutricion(plaza({ politica: 'racionamiento', estado: 'hambruna', mortalidad: true, enRecuperacion: true }, { nutricionPoblacion: 0 }), e, []);
-    expect(html).toContain('Raciones: Racionamiento');
-    expect(html).toContain(' muere');
+  test('con otra ración que la normal lleva su medalla', () => {
+    expect(htmlCuenco(COMIDA, 'x')).not.toContain('pz-racion');
+    expect(htmlCuenco({ ...COMIDA, politica: 'bonanza' }, 'x')).toContain('pz-racion');
   });
 
   test('el letrero dice el estado, lo que recorta y la política', () => {
@@ -110,10 +83,6 @@ describe('la pieza de Nutrición', () => {
     expect(l).toContain('Desnutrida: talleres −10 %.');
     expect(l).toContain('Recaudación −19 % (con Austeridad).');
     expect(l).toContain('Raciones: Austeridad.');
-  });
-
-  test('sin los datos de comida, no hay pieza', () => {
-    expect(htmlPiezaNutricion(plaza({}, { comida: undefined }), e, [])).toBe('');
   });
 });
 

@@ -1,5 +1,5 @@
 // Chips en lugar de desplegables, grupo 3 (aprobado por Víctor el 2026-12-07, 5.9, 5.13 y 5.14): la tropa de serie del escalón de la avanzada en
-// cartas; los héroes (Embajador y trono, sucesor del ejército, vetar en la puerta) y los lugares de la taberna en chips en fila,
+// cartas; los héroes (sucesor del ejército, vetar en la puerta) y los lugares de la taberna en chips en fila,
 // los lugares por cercanía al héroe. Sin DOM: sobre el HTML, con el input oculto que lleva los atributos que tenía el select.
 import { describe, expect, test, vi } from 'vitest';
 import { botones } from './plaza/contexto';
@@ -20,7 +20,6 @@ vi.mock('../src/apiCliente', async (original) => ({
 }));
 
 const { htmlEleccionDeTropa } = await import('../src/ui/avanzadas');
-const { htmlCargos } = await import('../src/ui/panelCargos');
 const { htmlPanelEjercito } = await import('../src/ui/ejercitos');
 const { cablearPuerta, htmlPuerta } = await import('../src/ui/panelPuerta');
 const { renderPanelIntel } = await import('../src/ui/panelIntel');
@@ -62,14 +61,6 @@ describe('5.9 tropa del escalón de la avanzada, en cartas de tropa', () => {
 });
 
 describe('5.13 héroes en chips con desplazamiento', () => {
-  test('Embajador y trono', () => {
-    const p = proy();
-    const html = htmlCargos(p, p.facciones[0]!, e);
-    expect(html).not.toContain('<select');
-    expect(grupo(html, 'id="sel-embajador"')).toEqual({ forma: 'fila', valores: ['h-1', 'h-2', 'h-3', 'h-4'], activo: 'h-1' });
-    expect(grupo(html, 'id="sel-rey"')).toEqual({ forma: 'fila', valores: ['h-2', 'h-3', 'h-4'], activo: 'h-2' });
-  });
-
   test('el Líder puede dar el mando a cada uno de los que van con él', () => {
     const ej = { id: 'ej-1', tipo: 'ejercito', liderId: 'h-1', estado: 'acampado', posicionActual: { x: 0, y: 0 }, participantes: [{ heroeId: 'h-1' }, { heroeId: 'h-2' }, { heroeId: 'h-4' }] };
     const html = htmlPanelEjercito(proy({ ejercitos: [ej] }));

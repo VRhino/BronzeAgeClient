@@ -249,7 +249,7 @@ function htmlSuMuralla(p: ProyeccionJugador, ciudad: Ciudad, cercos: CercoDeMapa
 const cargoDeObras = (p: ProyeccionJugador, cargos?: { gobernadorId?: string | null; maestroObrasId?: string | null }): 'gobernador' | 'maestroObras' | null =>
   (cargos?.gobernadorId === p.heroeId ? 'gobernador' : cargos?.maestroObrasId === p.heroeId ? 'maestroObras' : null);
 
-function htmlHora(p: ProyeccionJugador, r: ReglasCerco): string {
+export function htmlHora(p: ProyeccionJugador, r: ReglasCerco): string {
   const f = p.facciones.find((x) => x.id === p.faccionId), hora = f?.horaDeAsalto?.hora ?? r.horaMinima, nueva = f?.horaDeAsalto?.nueva, rey = f?.reyId === p.heroeId;
   return `<div class="cerco-hora"><span>${dibujo('avisos')}<b>${hora}:00</b></span><p>Es la hora a la que os pueden asaltar, <b>la misma para todas vuestras ciudades</b>. La sabe todo el mundo, y es hora de Madrid.</p></div>
     ${cinta(rey ? 'Cambiarla' : 'Solo la cambia el Rey')}<div class="cerco-horas">${Array.from({ length: r.horaMaxima - r.horaMinima + 1 }, (_, i) => r.horaMinima + i).map((h) => `<button type="button" data-cerco="hora:${h}" aria-pressed="${(nueva?.hora ?? hora) === h}"${rey ? '' : ' disabled'}>${h}:00</button>`).join('')}</div>

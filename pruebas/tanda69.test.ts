@@ -18,8 +18,8 @@ const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { textoDeBotin } = await import('../src/ui/informeCombate');
 const { explicarError } = await import('../src/ui/erroresServidor');
 const { RECURSO_NOMBRE, RECURSO_ICONO, EDIFICIO_NOMBRE } = await import('../src/paletas');
-const { htmlDiplomacia } = await import('../src/ui/panelDiplomacia');
-const { htmlLateralFaccion } = await import('../src/ui/pestanaFaccion');
+const { noSeFirma, propuestas, proponibles } = await import('../src/ui/faccionLogica');
+const { PESTANA_REINO } = await import('../src/ui/faccionReino');
 const { htmlCarta } = await import('../src/ui/cartaEdificio');
 const { htmlTalleres } = await import('../src/ui/panelAlmacen');
 const { loQueAbreElPrestigio } = await import('../src/ui/avisos');
@@ -117,8 +117,6 @@ describe('los rechazos nuevos', () => {
 
 // ---------------------------------------------------------------- tanda 1 (0.185.0)
 
-const esc = (t: string): string => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
 /** Tu Facción (f-1, eres su Rey) y Troya (f-2), con las alianzas activas que se digan de cada una y sus topes. */
 function diplomacia(o: { mias: number; topeMio: number; suyas?: number; topeSuyo?: number; propuestaDeTroya?: boolean }): ProyeccionJugador {
   const aliadas = (de: string, n: number, desde: number) => Array.from({ length: n }, (_, i) => ({ tipo: 'alianza', estado: 'activa', faccionAId: de, faccionBId: `f-${desde + i}` }));
@@ -130,46 +128,40 @@ function diplomacia(o: { mias: number; topeMio: number; suyas?: number; topeSuyo
     propuestasAnexion: [], propuestasFusion: [],
   } as unknown as ProyeccionJugador;
 }
-const proponerAlianza = (p: ProyeccionJugador): boolean =>
-  htmlDiplomacia(p, p.facciones[0]!, esc, { id: 'f-2', nombre: 'Troya' }).includes('data-propuesta-poner="alianza"');
+const impideAlianza = (p: ProyeccionJugador): string | undefined => proponibles(p, 'f-2').find(([t]) => t === 'alianza')?.[1];
 
 describe('el tope de alianzas, por prestigio', () => {
-  test('«Alianza» solo se ofrece si a las dos Facciones les cabe otra', () => {
-    expect(proponerAlianza(diplomacia({ mias: 0, topeMio: 1 }))).toBe(true);
-    expect(proponerAlianza(diplomacia({ mias: 1, topeMio: 1 }))).toBe(false);
-    expect(proponerAlianza(diplomacia({ mias: 1, topeMio: 2, suyas: 3, topeSuyo: 3 }))).toBe(false);
+  test('«Alianza» solo se puede proponer si a las dos Facciones les cabe otra, y dice a cuál no', () => {
+    expect(impideAlianza(diplomacia({ mias: 0, topeMio: 1 }))).toBe('');
+    expect(impideAlianza(diplomacia({ mias: 1, topeMio: 1 }))).toBe('No os cabe otra alianza');
+    expect(impideAlianza(diplomacia({ mias: 1, topeMio: 2, suyas: 3, topeSuyo: 3 }))).toBe('No les cabe otra alianza');
   });
 
-  test('una alianza que llega con el tope lleno solo se puede rechazar, y dice por qué', () => {
-    const lleno = htmlDiplomacia(diplomacia({ mias: 1, topeMio: 1, propuestaDeTroya: true }), diplomacia({ mias: 1, topeMio: 1 }).facciones[0]!, esc);
-    expect(lleno).not.toContain('data-aceptar="si"');
-    expect(lleno).toContain('data-aceptar="no"');
-    expect(lleno).toContain('todas las alianzas que le da su prestigio');
-    const conHueco = htmlDiplomacia(diplomacia({ mias: 0, topeMio: 1, propuestaDeTroya: true }), diplomacia({ mias: 0, topeMio: 1 }).facciones[0]!, esc);
-    expect(conHueco).toContain('data-aceptar="si"');
+  test('una alianza que llega con el tope lleno no se puede firmar, y dice por qué', () => {
+    const motivo = (mias: number): string => { const p = diplomacia({ mias, topeMio: 1, propuestaDeTroya: true }); return noSeFirma(p, propuestas(p)[0]!); };
+    expect(motivo(1)).toBe('Ya no os cabe otra alianza.');
+    expect(motivo(0)).toBe('');
   });
 });
 
 describe('el prestigio en la ventana de la Facción', () => {
   const conPrestigio = (prestigio: number, tope: number, alianzas = 0): string => {
     const p = diplomacia({ mias: alianzas, topeMio: tope });
+    Object.assign(p, { ejercitos: [], cercos: [], plazasPropias: [] });
     (p.facciones[0] as { prestigio?: number }).prestigio = prestigio;
-    return htmlLateralFaccion(p, esc);
+    return texto(PESTANA_REINO.pintar(p, () => {}).html);
   };
 
-  test('enseña el prestigio, las alianzas que caben y lo próximo que abre', () => {
-    const html = conPrestigio(340, 4, 1);
-    expect(html).toContain('Prestigio');
-    expect(html).toContain('aria-label="Prestigio: 340"');
-    expect(html).toContain('Alianzas <b>1 de 4</b>');
-    expect(html).toContain('Estatuas <b>1</b>');
-    expect(html).toContain('A 400: una alianza más');
+  test('enseña lo que falta para la siguiente estatua, las alianzas que caben y cuándo cabrá otra', () => {
+    const t = conPrestigio(340, 4, 1);
+    expect(t).toContain('Con 160 más podréis levantar la 2.ª estatua.');
+    expect(t).toContain('Caben 4 alianzas y tenéis 1. A 400, otra más.');
   });
 
-  test('un umbral que abre varias cosas a la vez las nombra todas', () => {
-    expect(conPrestigio(450, 5)).toContain('A 500: una alianza más y la 2.ª estatua');
-    expect(conPrestigio(0, 1)).toContain('A 100: una alianza más');
-    expect(conPrestigio(1950, 20)).toContain('A 2000: una alianza más y la Maravilla');
+  test('sin nada todavía, la primera estatua; después de todas las estatuas, la Maravilla', () => {
+    expect(conPrestigio(0, 1)).toContain('Con 200 más podréis levantar la primera estatua.');
+    expect(conPrestigio(1950, 20)).toContain('Con 50 más podréis levantar una Maravilla.');
+    expect(conPrestigio(2000, 21)).toContain('Podéis levantarlo todo.');
   });
 
   test('los avisos dicen lo que abre cruzar un umbral', () => {

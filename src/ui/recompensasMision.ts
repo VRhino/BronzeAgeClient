@@ -21,6 +21,8 @@ export interface Premio {
   destino: string;
   /** La recompensa fija de su tipo de misión. */
   fija: boolean;
+  /** Qué recurso, tropa u objeto es. */
+  clave?: string;
 }
 
 const cifra = (n: number): string => (Number.isInteger(n) ? String(n) : n.toLocaleString('es-ES', { maximumFractionDigits: 2 }));
@@ -47,9 +49,9 @@ export function premiosDeMision(fija: { participacion?: number; xp?: number }, l
     if (r.cantidad <= 0) continue;
     if (r.tipo === 'xp') premios.push({ tipo: 'xp', icono: '⭐', cifra: cifra(r.cantidad), nombre: 'XP de Facción', destino: cobro === 'personal' ? 'Experiencia para tu Facción (sin Facción no suma)' : 'Experiencia para la Facción de la plaza', fija: false });
     else if (r.tipo === 'oro') premios.push({ tipo: 'oro', icono: RECURSO_ICONO.oro ?? '🪙', cifra: cifra(r.cantidad), nombre: 'oro', destino: `Oro ${ALMACEN[cobro]}`, fija: false });
-    else if (r.tipo === 'recurso' && r.clave) premios.push({ tipo: 'recurso', icono: RECURSO_ICONO[r.clave] ?? '📦', cifra: cifra(r.cantidad), nombre: (RECURSO_NOMBRE[r.clave] ?? r.clave).toLowerCase(), destino: `${RECURSO_NOMBRE[r.clave] ?? r.clave} ${ALMACEN[cobro]}`, fija: false });
-    else if (r.tipo === 'tropa' && r.clave) premios.push({ tipo: 'tropa', icono: tropaConColor(r.clave, { lado: 16 }), cifra: cifra(r.cantidad), nombre: nombreDeTropa(r.clave), destino: 'Soldados que nacen en el campamento donde resides: completan tu escuadra de esa tropa hasta su tope y lo que sobra se pierde', fija: false });
-    else if (r.tipo === 'objeto' && r.clave) { const o = premioDeObjeto(r.clave); premios.push({ tipo: 'objeto', icono: o.icono, cifra: cifra(r.cantidad), nombre: o.nombre, destino: DESTINO_OBJETO, fija: false }); }
+    else if (r.tipo === 'recurso' && r.clave) premios.push({ tipo: 'recurso', clave: r.clave, icono: RECURSO_ICONO[r.clave] ?? '📦', cifra: cifra(r.cantidad), nombre: (RECURSO_NOMBRE[r.clave] ?? r.clave).toLowerCase(), destino: `${RECURSO_NOMBRE[r.clave] ?? r.clave} ${ALMACEN[cobro]}`, fija: false });
+    else if (r.tipo === 'tropa' && r.clave) premios.push({ tipo: 'tropa', clave: r.clave, icono: tropaConColor(r.clave, { lado: 16 }), cifra: cifra(r.cantidad), nombre: nombreDeTropa(r.clave), destino: 'Soldados que nacen en el campamento donde resides: completan tu escuadra de esa tropa hasta su tope y lo que sobra se pierde', fija: false });
+    else if (r.tipo === 'objeto' && r.clave) { const o = premioDeObjeto(r.clave); premios.push({ tipo: 'objeto', clave: r.clave, icono: o.icono, cifra: cifra(r.cantidad), nombre: o.nombre, destino: DESTINO_OBJETO, fija: false }); }
   }
   return premios;
 }
@@ -62,7 +64,7 @@ export function premiosDeDiaria(): Premio[] {
   return tabla.map((x) => {
     const o = premioDeObjeto(x.objeto);
     const suerte = x.probabilidad < 1 ? ` (${Math.round(x.probabilidad * 100)} %)` : '';
-    return { tipo: 'objeto', icono: o.icono, cifra: cifra(x.cantidad), nombre: `${o.nombre}${suerte}`, destino: `${DESTINO_OBJETO}${suerte ? '. Sale con esa probabilidad' : ''}`, fija: false };
+    return { tipo: 'objeto', clave: x.objeto, icono: o.icono, cifra: cifra(x.cantidad), nombre: `${o.nombre}${suerte}`, destino: `${DESTINO_OBJETO}${suerte ? '. Sale con esa probabilidad' : ''}`, fija: false };
   });
 }
 

@@ -11,7 +11,6 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const { bloqueDeDatos, tropasReclutables } = await import('../src/apiCliente');
 const { htmlConstruir } = await import('../src/ui/panelObras');
-const { fichaRecurso } = await import('../src/ui/vistaCiudad');
 const { cablearGuardado, htmlGuardado } = await import('../src/ui/panelAlmacen');
 const { htmlTipEdificio, htmlTipRecurso, loQueAnade, loQueDaAhora } = await import('../src/ui/tipsPlaza');
 const { contenidoTip } = await import('../src/ui/tipFicha');
@@ -134,12 +133,8 @@ describe('el tooltip de los recursos del Almacén', () => {
   };
   const sinFaccion = (): void => { estadoCliente.proyeccionUltima = null; };
 
-  test('las fichas y las vasijas del Almacén lo piden, con las cifras para el teclado', () => {
+  test('las vasijas del Almacén lo piden', () => {
     const a = plaza(1, [], { trigo: { cantidad: 300, capacidad: 800, porMinuto: 4, produccion: 10, consumido: 6 } });
-    const ficha = fichaRecurso('trigo', a.almacen!.trigo! as never, esc);
-    expect(ficha).toContain('data-tip="recurso:trigo"');
-    expect(ficha).toContain('aria-label="Trigo: 300 de 800 · por minuto produce 10, consume 6 · neto +4/min');
-    expect(ficha).not.toContain('title=');
     expect(htmlGuardado(contextoDe(a)).html).toContain('data-tip="recurso:madera"');
     expect(contenidoTip({ dataset: { tip: 'recurso:madera' } } as unknown as HTMLElement)).toContain('Madera');
   });

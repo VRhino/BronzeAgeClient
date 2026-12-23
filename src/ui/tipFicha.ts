@@ -1,5 +1,5 @@
 // Tooltips con ficha (0.192.0, Víctor 2026-11-10): los de los botones de «Construir» y los de los recursos del Almacén, con la misma pinta que
-// los de los árboles de tecnologías y de tropas (`.ta-tip`, ui/arbolTablero.ts). Un elemento lo pide con `data-tip="tipo:argumento"`; quien
+// los del árbol de tropas (`.ta-tip`). Un elemento lo pide con `data-tip="tipo:argumento"`; quien
 // sabe pintar ese tipo se apunta con `registrarTip`. El tooltip vive en <body>, sigue al ratón (o se pone junto al elemento con el teclado) y
 // se va al salir, al pulsar Esc o cuando el elemento desaparece en un repintado sin otro igual bajo el ratón (si el repintado pone el mismo en su
 // sitio, el tooltip pasa a él con las cifras nuevas). No se fija ni tiene acciones: el clic sigue siendo del botón.

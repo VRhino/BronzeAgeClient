@@ -12,15 +12,12 @@ import { radioDeEncuentro, tropasReclutables } from '../apiCliente';
 import { dibujo } from '../dibujos/dibujos';
 import { aLaPuerta } from './puerta';
 import type { Ejercito } from '../tiposDominio';
-import { ayuda } from './ayuda';
 import { nombreDeClase } from './clasesHeroe';
 import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
 import { textoEnTiempoReal } from './estadoCliente';
 import type { Ejecutar } from './panelCarro';
 import { acto, banda, cabecera, cinta, cuantos, escapar, heroe, letrero, tropa } from './piezas';
-
-type Escapar = (valor: string) => string;
 
 /** Héroes que hacen falta para que una formación sea un ejército (`FORMACION_EJERCITO.minimo` del backend). */
 export const MINIMO_FORMACION = 3;
@@ -30,8 +27,6 @@ export const POLITICA: Record<'aceptar' | 'preguntar' | 'rechazar', string> = {
   preguntar: 'decide el Líder (10 s)',
   rechazar: 'cerrado',
 };
-
-const ESTADO: Record<Ejercito['estado'], string> = { marchando: 'en marcha', estacionado: 'acampado', regresando: 'de vuelta' };
 
 const distancia = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -70,21 +65,6 @@ export function motivoParaUnirse(p: ProyeccionJugador, c: Ejercito): string {
   const lejos = distancia(mi.posicionActual, c.posicionActual);
   if (lejos > radioDeEncuentro()) return `Estás a ${Math.round(lejos)}: hay que estar a ${radioDeEncuentro()} o menos, uno junto al otro.`;
   return '';
-}
-
-function filaEjercito(p: ProyeccionJugador, c: Ejercito, e: Escapar): string {
-  const mi = miColumna(p);
-  const motivo = motivoParaUnirse(p, c);
-  const politica = c.politicaDeUnion ?? 'rechazar';
-  const lider = c.liderId ? nombreDeHeroe(p, c.liderId) : '—';
-  const plazo = c.formacion ? textoEnTiempoReal(c.formacion.expiraEn - p.instante) : '';
-  const lejos = mi ? ` · a ${Math.round(distancia(mi.posicionActual, c.posicionActual))} de ti` : '';
-  return `<div class="ejercito-fila">
-    <div><strong>${c.formacion ? 'Formación' : 'Ejército'} de ${e(lider)}</strong>
-      <span>${c.participantes.length} héroe(s)${c.formacion ? ` (hacen falta ${MINIMO_FORMACION}; se deshace en ${plazo})` : ` · ${ESTADO[c.estado]}`} · ${POLITICA[politica]}${lejos}</span></div>
-    ${c.dentroDe ? '' : `<button class="btn-secondary" type="button" data-centrar-x="${c.posicionActual.x}" data-centrar-y="${c.posicionActual.y}">Ver en el mapa</button>`}
-    <button class="btn-primary" type="button" data-unirse-ejercito="${e(c.id)}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>${politica === 'preguntar' ? 'Pedir unirme' : 'Unirme'}</button>
-    ${motivo && mi ? `<small>${e(motivo)}</small>` : ''}</div>`;
 }
 
 export const nombreDeTropa = (id: string): string => tropasReclutables()?.find((t) => t.id === id)?.nombre ?? (id.charAt(0).toUpperCase() + id.slice(1)).replace(/_/g, ' ');
@@ -152,15 +132,6 @@ export function htmlPanelEjercito(p: ProyeccionJugador): string {
   return `${cabecera(titulo, 'data-panel-cerrar', 'ejercito')}${banda}
     <div class="losa-cuerpo">${mi.participantes.length > 1 ? cinta('Van contigo') : ''}${htmlHeroes(p, mi)}${htmlMiSituacion(p, mi)}
       <p class="losa-fallo" data-campo="error-ejercito" role="alert"></p></div>${banda}`;
-}
-
-/** La pestaña «Ejércitos» de la Facción (antes, al pie del panel del mapa): los ejércitos y formaciones de tu Facción que no son tu columna. */
-export function htmlEjercitosFaccion(p: ProyeccionJugador, e: Escapar): string {
-  const otros = ejercitosDeLaFaccion(p);
-  return `<section class="faccion-ejercitos">
-    <strong class="heroe-sub">Ejércitos y formaciones de tu Facción${ayuda('ejercito:otros', 'Se forman con «Organizar ejército» en la ventana Ejército del mapa (⚑), o convocándolos dentro de un campamento o de tu plaza. Para unirte en campo, ve con tu columna personal junto a él.')}</strong>
-    ${otros.length > 0 ? otros.map((c) => filaEjercito(p, c, e)).join('') : '<p class="mapa-lista-vacia">No hay ninguno ahora.</p>'}
-    <p class="faction-error" data-campo="error-ejercito" role="alert"></p></section>`;
 }
 
 /** Cablea los botones de la ventana, de la pestaña de la Facción y de la ficha («Ver en el mapa» lo cablea quien la monta); `avisar` es el aviso global si no hay dónde escribir el error. */

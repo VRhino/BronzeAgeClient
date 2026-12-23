@@ -63,7 +63,7 @@ import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisuali
 import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
 import { cablearCapas, cablearVista, cultivoVisible, htmlCapas, htmlVista } from './ui/capasMapa';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from './paletas';
-import type { Alijo, Asentamiento, AsentamientoAvistado, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Edificio, EscenaCampamento, Faccion, ParamsCrearHeroe, Point, PuebloDeMapa, Sigilo } from './tiposDominio';
+import type { Alijo, Asentamiento, AsentamientoAvistado, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Edificio, EscenaCampamento, Faccion, ParamsCrearHeroe, Point, PuebloDeMapa } from './tiposDominio';
 import { svgSigilo } from './sigilo/sigilo';
 import { alCargarSigilos } from './sigilo/lienzo';
 import { anchoDeParteCampamento, cablearCampamento, campamentoActual, htmlSeccionCampamento, seccionesDeCampamento, type SeccionCampamento } from './ui/pantallaCampamento';
@@ -72,14 +72,12 @@ import { nombreDePiezaPueblo, svgPlanoPueblo } from './ui/planoPueblo';
 import type { MapaGenerado } from './terreno';
 import { estadoCliente, medirRitmoDeMundo, textoEnTiempoReal } from './ui/estadoCliente';
 import { clasificadorDeParcelas, parcelasAlFundar, sitiosDeAldeaAlFundar } from './ui/pestanaAsentamientos';
-import { cablearListaDiplomacia, cablearPlazasFaccion, elegirFaccion, elegirPiezaSigilo, olvidarSigiloEnCreacion, sigiloEnCreacion, fijarOcultarBots, htmlLateralFaccion, htmlListaFacciones, ocultarBotsAlPedirIngreso, PESTANAS_FACCION, renderPestanaFaccion, type PestanaFaccion } from './ui/pestanaFaccion';
-import { cablearAnexion } from './ui/panelAnexion';
-import { cablearFusion } from './ui/panelFusion';
-import { cablearAdmision } from './ui/panelAdmision';
+import { ambitoFaccion, cablearFaccion, elegirEnFaccion, htmlFaccion } from './ui/faccion';
+import type { ContextoFaccion } from './ui/faccionComun';
 import { cablearAvisoSaqueo } from './ui/avisoSaqueo';
 import { formacionesVisibles } from './ui/panelBatalla';
 import { cablearOrden, dibujoDeBandidos, htmlFicha, lejania, nombreDeBandidos, rasgo, rasgos, selloDe } from './ui/fichaMundo';
-import { cablearPanelEjercito, columnaALaPuerta, ejercitosDeLaFaccion, htmlEjercitosFaccion, htmlPanelEjercito, peticionesNuevas } from './ui/ejercitos';
+import { cablearPanelEjercito, columnaALaPuerta, ejercitosDeLaFaccion, htmlPanelEjercito, peticionesNuevas } from './ui/ejercitos';
 import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { cablearGuarnicion, htmlGuarnicion } from './ui/panelGuarnicion';
 import { htmlInformeDePlaza, nombreDeFaccion } from './ui/interaccionAjena';
@@ -109,8 +107,6 @@ import { montarAcceso } from './ui/pantallaAcceso';
 import { montarPartidas } from './ui/pantallaPartidas';
 import { peticionesNuevasConv } from './ui/convocatoria';
 import { cablearUnirseDesdePlaza, ejercitosParaUnirse, htmlUnirseDesdePlaza } from './ui/unirseDesdePlaza';
-import { cablearCargos } from './ui/panelCargos';
-import { cablearDiplomacia } from './ui/panelDiplomacia';
 import { instalarZoomPan, type ControlMapa } from './ui/pantallaMapa';
 import { radioDelMapa } from './mundo/tamanos';
 import { agarre, fijarEscalaDeAgarre } from './ui/agarre';
@@ -127,7 +123,6 @@ import { cablearCompania, htmlCompania, pendientesDeCompania, type PestanaCompan
 import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, historialDeAvisos, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
 import { htmlInforme, type InformeDeCombate } from './ui/informeCombate';
 import { cablearAvisos, htmlAvisos } from './ui/panelAvisos';
-import { cablearTecnologia, htmlTecnologia } from './ui/panelTecnologia';
 import { cablearColumna, htmlColumna } from './ui/panelColumna';
 import { cablearAlmacenes, htmlAlmacenes, sitioDePlaza, sitioPersonal } from './ui/almacenPuerta';
 import { cablearPanelIntel, renderPanelIntel } from './ui/panelIntel';
@@ -138,13 +133,11 @@ import { caravanasALaPuerta } from './ui/caravanasAdjuntas';
 import { tabernasDisponibles } from './ui/panelIntel';
 import { catalogoDeObjetos, clasesDeHeroe } from './ui/clasesHeroe';
 import { explicarError } from './ui/erroresServidor';
-import { motivosParaCrearFaccion } from './ui/validarFaccion';
 import { nombreDeHeroe } from './ui/nombres';
 import { htmlEstados } from './ui/estados';
 import { rasgoDeProteccion } from './ui/proteccionPlaza';
 import { cablearInteriorPueblo, cultivosDesbloqueados, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
 import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
-import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
 import { cablearBlasonHud, htmlBlasonHud, htmlBarraPlaza, htmlEfectosIconos, recortarEfectos, htmlObrasHud, htmlOcupacion, faltaVivienda, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
@@ -156,7 +149,7 @@ import { cablearBase, htmlBase } from './ui/cartaBase';
 import { cablearTablon, htmlTablon } from './ui/tablon';
 import { estaContigo } from './ui/sequitoReglas';
 import { cablearMercenariosPlaza, htmlMercenariosPlaza, mercenariosQuePidenAtencion, pendientesDeValorar } from './ui/mercenarios';
-import { actualizarSeguimiento, cablearMisiones, elegirPestanaMisiones, htmlListaMisiones, htmlPanelMisiones, misionesPorReclamar, pintarRastreador } from './ui/misiones';
+import { actualizarSeguimiento, cablearMisiones, elegirPestanaMisiones, htmlPanelMisiones, misionesPorReclamar, pintarRastreador } from './ui/misiones';
 import { pintarCamino, type AccionCamino } from './ui/caminoPrimeraPlaza';
 import { dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
 import { cablearFundar, capasDeFundar, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
@@ -225,129 +218,6 @@ async function ejecutarConDatosYRefrescar(tipo: string, params: object): Promise
   } catch (err) {
     return { error: mensajeError(err) };
   }
-}
-
-/** Cablea el flujo crear/unirse a Facción sobre cualquier contenedor que lleve el HTML de
- * `renderPestanaFaccion` (`ui/pestanaFaccion.ts`): lo usan el panel legacy, el riel del Mapa y la pantalla Campamento.
- * `rerender` repinta ese contenedor tras un cambio de modo (inicio/crear/pedir ingreso); un éxito va por
- * `refrescarDatosJuego`. */
-function cablearFaccion(root: ParentNode, proyeccion: ProyeccionJugador, rerender: () => void): void {
-  root.querySelector('#btn-crear-faccion')?.addEventListener('click', () => { estadoCliente.modoPanelFaccion = 'crear'; rerender(); });
-  root.querySelector('#btn-unirse-faccion')?.addEventListener('click', () => { estadoCliente.modoPanelFaccion = 'unirse'; rerender(); });
-  root.querySelector('#btn-volver-faccion')?.addEventListener('click', () => { estadoCliente.modoPanelFaccion = 'inicio'; rerender(); });
-
-  const form = root.querySelector<HTMLFormElement>('#form-crear-faccion');
-  const sigiloElegido = (): Sigilo => sigiloEnCreacion();
-  /** Enseña TODOS los motivos por los que el backend rechazaría el formulario (él solo dice el primero) y apaga «Crear» mientras haya alguno. */
-  const validar = (mostrar = true): string[] => {
-    const motivos = motivosParaCrearFaccion(proyeccion, root.querySelector<HTMLInputElement>('#input-nombre-faccion')?.value ?? '', sigiloElegido());
-    const aviso = root.querySelector('#error-faccion');
-    if (aviso && mostrar) aviso.innerHTML = motivos.length > 0 ? `<ul class="faction-motivos">${motivos.map((m) => `<li>${escaparHtml(m)}</li>`).join('')}</ul>` : '';
-    const crear = root.querySelector<HTMLButtonElement>('#btn-submit-crear-faccion');
-    if (crear) crear.disabled = motivos.length > 0;
-    return motivos;
-  };
-  root.querySelectorAll<HTMLButtonElement>('button[data-pieza]').forEach((cuadro) => cuadro.addEventListener('click', () => {
-    const pieza = cuadro.dataset.pieza as keyof Sigilo;
-    elegirPiezaSigilo(pieza, cuadro.dataset.valor ?? '');
-    root.querySelectorAll(`button[data-pieza="${pieza}"]`).forEach((b) => b.classList.toggle('sigilo-opcion--elegida', b === cuadro));
-    const previa = root.querySelector('#sigilo-previa');
-    if (previa) previa.innerHTML = svgSigilo(sigiloElegido(), 280);
-    validar();
-  }));
-  const nombreGrande = root.querySelector('#faccion-crear-nombre');
-  root.querySelector('#input-nombre-faccion')?.addEventListener('input', (e) => {
-    if (nombreGrande) nombreGrande.textContent = (e.target as HTMLInputElement).value.trim() || 'Tu facción';
-    validar();
-  });
-  // Al abrir solo se apaga «Crear» si hace falta; los motivos salen en cuanto se toca algo.
-  if (form) validar(false);
-  form?.addEventListener('submit', async (evento) => {
-    evento.preventDefault();
-    if (validar().length > 0) return;
-    const input = root.querySelector<HTMLInputElement>('#input-nombre-faccion');
-    const boton = root.querySelector<HTMLButtonElement>('#btn-submit-crear-faccion');
-    const error = root.querySelector<HTMLParagraphElement>('#error-faccion');
-    if (!input || !boton) return;
-    boton.disabled = true;
-    boton.textContent = 'Creando...';
-    try {
-      const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'crearFaccion', { nombre: input.value.trim(), sigilo: sigiloElegido() });
-      if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'El servidor rechazó la operación.');
-      estadoCliente.modoPanelFaccion = 'inicio';
-      olvidarSigiloEnCreacion();
-      await refrescarDatosJuego();
-    } catch (err) {
-      boton.disabled = false;
-      boton.textContent = 'Crear facción';
-      if (error) error.textContent = mensajeError(err);
-    }
-  });
-
-  const lista = root.querySelector<HTMLDivElement>('#lista-facciones');
-  const busqueda = root.querySelector<HTMLInputElement>('#input-buscar-faccion');
-  if (lista && busqueda) {
-    const pintarLista = (): void => {
-      const llena = (faccion: Faccion): boolean => { const x = proyeccion.directorioFacciones?.find((y) => y.id === faccion.id); return !!x?.ciudadanosMaximo && x.ciudadanos >= x.ciudadanosMaximo; };
-      const deBots = (faccion: Faccion): boolean => !!(faccion.esBot || proyeccion.directorioFacciones?.find((x) => x.id === faccion.id)?.esBot);
-      const pedir = (faccion: Faccion): string => (faccion.solicitudesIds ?? []).includes(proyeccion.heroeId)
-        ? `<span class="faccion-pedido-acciones"><span class="faccion-pedido">Pedido: decide su Rey</span><button class="btn-secondary btn-cancelar-solicitud" type="button" data-cancelar-solicitud="${escaparHtml(faccion.id)}">Cancelar</button></span>`
-        : deBots(faccion) ? '<span class="faccion-pedido" title="Un jugador no entra en una Facción de bots">🤖 De bots</span>'
-        : llena(faccion) ? '<span class="faccion-pedido" title="Su nivel no admite más miembros">Facción llena</span>'
-        : `<button class="btn-join-faction" type="button" data-faccion-id="${escaparHtml(faccion.id)}">Pedir ingreso</button>`;
-      lista.innerHTML = htmlListaFacciones(proyeccion, escaparHtml, { termino: busqueda.value, accion: pedir, botsAlFinal: true, sinBots: ocultarBotsAlPedirIngreso });
-      lista.querySelectorAll<HTMLButtonElement>('.btn-join-faction').forEach((boton) => boton.addEventListener('click', async () => {
-        boton.disabled = true;
-        boton.textContent = 'Pidiendo...';
-        try {
-          const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'solicitarIngreso', { faccionId: boton.dataset.faccionId });
-          if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'El servidor rechazó la operación.');
-          boton.textContent = 'Pedido: decide su Rey';
-          await refrescarDatosJuego();
-        } catch (err) {
-          boton.disabled = false;
-          boton.textContent = 'Pedir ingreso';
-          const aviso = document.createElement('p');
-          aviso.className = 'faction-error';
-          aviso.textContent = mensajeError(err);
-          boton.parentElement?.appendChild(aviso);
-        }
-      }));
-      // El solicitante retira su solicitud (motor, 2026-11-19); las que tenga en otras siguen.
-      lista.querySelectorAll<HTMLButtonElement>('[data-cancelar-solicitud]').forEach((boton) => boton.addEventListener('click', async () => {
-        boton.disabled = true;
-        boton.textContent = 'Cancelando...';
-        try {
-          const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'cancelarSolicitud', { faccionId: boton.dataset.cancelarSolicitud });
-          if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'El servidor rechazó la operación.');
-          await refrescarDatosJuego();
-        } catch (err) {
-          boton.disabled = false;
-          boton.textContent = 'Cancelar';
-          const aviso = document.createElement('p');
-          aviso.className = 'faction-error';
-          aviso.textContent = mensajeError(err);
-          boton.parentElement?.appendChild(aviso);
-        }
-      }));
-    };
-    busqueda.addEventListener('input', pintarLista);
-    root.querySelector<HTMLInputElement>('#check-sin-bots')?.addEventListener('change', (ev) => { fijarOcultarBots((ev.target as HTMLInputElement).checked); pintarLista(); });
-    pintarLista();
-  }
-
-  // El Rey contesta las solicitudes de ingreso (`renderPestanaFaccion`, vista de detalle).
-  root.querySelectorAll<HTMLButtonElement>('[data-solicitud]').forEach((boton) => boton.addEventListener('click', async () => {
-    boton.disabled = true;
-    const mensaje = await ejecutarYRefrescar('responderSolicitud', { faccionId: proyeccion.faccionId, heroeId: boton.dataset.solicitud, aceptar: boton.dataset.aceptar === 'si' });
-    if (mensaje) { boton.disabled = false; avisoMapa(mensaje); }
-  }));
-
-  cablearAnexion(root, proyeccion, ejecutarYRefrescar, avisoMapa);
-  cablearFusion(root, proyeccion, ejecutarYRefrescar, avisoMapa);
-  cablearAdmision(root, proyeccion, ejecutarYRefrescar, avisoMapa);
-  cablearCargos(root, proyeccion, ejecutarYRefrescar, avisoMapa);
-  cablearDiplomacia(root, proyeccion, ejecutarYRefrescar, avisoMapa);
 }
 
 /** Punto de entrada de la creación de héroe, para la pantalla provisional y para la definitiva. Con el héroe
@@ -1613,8 +1483,6 @@ function aplicarRejilla(): void {
 let panelJugador: PanelJugador | null = null;
 /** La pestaña abierta de la ventana Compañía (grupo, amigos, bloqueados). */
 let pestanaCompania: PestanaCompania = 'grupo';
-/** La pestaña abierta de la pantalla de Facción; se recuerda al cerrarla y volverla a abrir. */
-let pestanaFaccion: PestanaFaccion = 'miembros';
 /** ¿Está abierto el mapa «desde dentro» (botón Mapa de la barra) sobre el campamento o el asentamiento? */
 let vistaMapaAbierta = false;
 let controlVistaMapa: ControlMapa | null = null;
@@ -1643,8 +1511,6 @@ function renderPanelJugador(forzar = false): void {
   barra.querySelector('[data-ver-mapa]')?.classList.toggle('activo', vistaMapaAbierta);
   pintarAlertas(barra, proyeccion);
   document.querySelectorAll('.mapa-avatar i').forEach((nivel) => { nivel.textContent = String(proyeccion.heroe.nivel); });
-  // La Facción va a pantalla completa; el resto, en el panel lateral.
-  if (panelJugador !== 'faccion') panel.classList.remove('jugador-panel-completo', 'jugador-panel-faccion');
   if (panelJugador !== 'misiones') panel.classList.remove('jugador-panel-diario');
   if (panelJugador === null) { panel.hidden = true; vaciar(panel); return; }
   panel.hidden = false;
@@ -1674,7 +1540,7 @@ function renderPanelJugador(forzar = false): void {
     const cerrar = (): void => alternarBase(false), repintar = (): void => renderPanelJugador();
     const contexto: ContextoBase = {
       proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar, cerrar, irA: irDesdeLaBase, abrirInforme: mostrarInforme,
-      abrirFaccion: (x) => { pestanaFaccion = x; panelJugador = 'faccion'; renderPanelJugador(true); },
+      abrirFaccion: (x) => { elegirEnFaccion(x); panelJugador = 'faccion'; renderPanelJugador(true); },
       abrirCronica: () => { panelJugador = 'cronica'; renderPanelJugador(true); },
       verEnMapa: (punto) => { cerrar(); alternarVistaMapa(true, punto); },
       ajustes: [
@@ -1690,65 +1556,10 @@ function renderPanelJugador(forzar = false): void {
     return;
   }
   if (panelJugador === 'faccion') {
-    // Creando una Facción o buscando a cuál pedir ingreso, el formulario es del jugador: solo se repinta al cambiar de modo (`forzar`).
-    if (!forzar && proyeccion.faccionId === null && panel.querySelector('#form-crear-faccion, #input-buscar-faccion')) return;
-    // Con Facción, a pantalla completa y por pestañas (sustituye al panel lateral); sin ella, la elección de crear o pedir ingreso.
-    const propia = proyeccion.facciones.find((f) => f.id === proyeccion.faccionId);
-    const pestana = propia ? (pestanaFaccion === 'resumen' ? 'miembros' : pestanaFaccion) : 'resumen';
-    let cuerpo: string;
-    if (propia && pestana === 'tablon') {
-      cuerpo = propia.tablon ? `<section class="faccion-tablon">${htmlTablon(proyeccion, { tipo: 'faccion', id: propia.id, tablon: propia.tablon }, escaparHtml)}</section>` : '<p class="mapa-lista-vacia">Tu Facción aún no tiene tablón.</p>';
-    } else if (propia && pestana === 'tecnologia') {
-      // antes, el botón «Tecnología» de la barra de arriba (hasta la 0.121): la tecnología es de la Facción
-      cuerpo = `<section class="faccion-tecnologia">${htmlTecnologia(proyeccion, escaparHtml, false)}</section>`;
-    } else if (propia && pestana === 'ejercitos') {
-      // antes, al pie del panel Ejército del mapa (hasta la 0.131)
-      cuerpo = htmlEjercitosFaccion(proyeccion, escaparHtml);
-    } else if (propia && pestana === 'misiones') {
-      cuerpo = `<section class="faccion-misiones" data-dueno="faccion">${htmlListaMisiones(proyeccion, 'faccion', escaparHtml)}</section>`;
-    } else {
-      cuerpo = renderPestanaFaccion(proyeccion, escaparHtml, pestana, propia && pestana === 'miembros' ? htmlMiembrosFaccion(proyeccion, propia, escaparHtml) : '', Boolean(propia));
-    }
-    const pendientes = propia?.reyId === proyeccion.heroeId ? (propia.solicitudesIds ?? []).length : 0;
-    const pestanas = propia
-      ? `<nav class="faccion-pestanas" role="tablist">${PESTANAS_FACCION.map(([id, nombre]) => `<button type="button" role="tab" class="faccion-pestana${id === pestana ? ' activo' : ''}" aria-selected="${id === pestana}" data-pestana-faccion="${id}">${nombre}${id === 'miembros' && pendientes ? ` <span class="faccion-aviso">${pendientes}</span>` : ''}</button>`).join('')}</nav>`
-      : '';
-    const cabecera = `<div class="faccion-cabecera"><div class="mapa-panel-jugador">${propia ? 'Facción' : escaparHtml(proyeccion.heroe.displayName)}</div><button class="btn-secondary" type="button" data-cerrar-faccion aria-label="Cerrar">Cerrar</button></div>`;
-    // Con Facción: el panel fijo de la izquierda (escudo, nombre, plazas, títulos y Dejar) y, a la derecha, las pestañas.
-    const html = propia
-      ? `${cabecera}<div class="faccion-marco">${htmlLateralFaccion(proyeccion, escaparHtml)}<div class="faccion-principal">${pestanas}<div class="faccion-cuerpo${pestana === 'diplomacia' ? ' faccion-cuerpo-diplomacia' : pestana === 'plazas' || pestana === 'tecnologia' ? ' faccion-cuerpo-ancho' : ''}">${cuerpo}</div></div></div>`
-      : `${cabecera}<div class="faccion-cuerpo">${cuerpo}</div>`;
-    panel.classList.add('jugador-panel-completo');
-    panel.classList.toggle('jugador-panel-faccion', Boolean(propia));
-    pintar(panel, html, () => {
-      cablearFaccion(panel, proyeccion, () => renderPanelJugador(true));
-      cablearPlazasFaccion(panel, () => renderPanelJugador(true));
-      cablearListaDiplomacia(panel, () => renderPanelJugador(true));
-      panel.querySelectorAll<HTMLButtonElement>('[data-pestana-faccion]').forEach((b) => b.addEventListener('click', () => {
-        pestanaFaccion = b.dataset.pestanaFaccion as PestanaFaccion;
-        renderPanelJugador(true);
-      }));
-      panel.querySelector('[data-cerrar-faccion]')?.addEventListener('click', () => { panelJugador = null; renderPanelJugador(true); });
-      // Diplomacia: la Facción pulsada en la lista de la derecha se abre en el centro.
-      panel.querySelectorAll<HTMLButtonElement>('[data-elegir-faccion]').forEach((b) => b.addEventListener('click', () => {
-        elegirFaccion(b.dataset.elegirFaccion === proyeccion.faccionId ? null : b.dataset.elegirFaccion ?? null);
-        renderPanelJugador(true);
-      }));
-      // «Ver en el mapa» de la pestaña Plazas: cierra la ventana y centra el mapa en la plaza.
-      panel.querySelectorAll<HTMLButtonElement>('[data-centrar-x]').forEach((b) => b.addEventListener('click', () => {
-        panelJugador = null;
-        renderPanelJugador(true);
-        alternarVistaMapa(true, { x: Number(b.dataset.centrarX), y: Number(b.dataset.centrarY) });
-      }));
-      const seccion = panel.querySelector<HTMLElement>('.faccion-misiones');
-      if (seccion) cablearMisiones(seccion, proyeccion, ejecutarYRefrescar, () => renderPanelJugador(true));
-      const tecnologia = panel.querySelector<HTMLElement>('.faccion-tecnologia');
-      if (tecnologia) cablearTecnologia(tecnologia, ejecutarYRefrescar);
-      const ejercitos = panel.querySelector<HTMLElement>('.faccion-ejercitos');
-      if (ejercitos) cablearPanelEjercito(ejercitos, proyeccion, ejecutarYRefrescar, (m) => mostrarAviso(m, true));
-      const tablon = panel.querySelector<HTMLElement>('.faccion-tablon');
-      if (tablon) cablearTablon(tablon, ejecutarYRefrescar, () => renderPanelJugador(true));
-    }, `faccion:${pestana}`);
+    const cerrar = (): void => { panelJugador = null; renderPanelJugador(true); }, repintar = (): void => renderPanelJugador();
+    const contexto: ContextoFaccion = { proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar, cerrar, verEnMapa: (punto) => { cerrar(); alternarVistaMapa(true, punto); } };
+    panel.style.setProperty('--faccion', faccionColor(proyeccion.faccionId ?? '', proyeccion.facciones));
+    pintar(panel, htmlFaccion(proyeccion, repintar), () => cablearFaccion(contexto), ambitoFaccion(proyeccion));
     return;
   }
   if (panelJugador === 'misiones') {

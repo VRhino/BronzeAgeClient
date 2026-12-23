@@ -1,4 +1,4 @@
-// Los AEDAS en el mundo (Tecnologia_Aedas §6-7), fuera del panel de Tecnología de la Facción (`panelTecnologia.ts`):
+// Los AEDAS en el mundo (Tecnologia_Aedas §6-7), fuera de Facción › Saber (`faccionSaber.ts`):
 //   mapa     los itinerantes que se ven (`aedasAvistados`, de la VISTA como una columna ajena: posición y tramo de su plan) se pintan en el modo
 //            mapa con una lira (`dibujarAedasEnMapa`) y en el mundo 3D con su figura (`mundo3d/figuras.ts`); uno parado en una plaza no anda
 //            por ella: se ve en el cartel de la plaza. Un clic los selecciona (`aedasBajoElClic`) y abre su ficha (`FICHA_AEDA`).

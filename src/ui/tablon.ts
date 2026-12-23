@@ -20,9 +20,9 @@ type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
 export interface DuenoTablon { tipo: 'plaza' | 'faccion'; id: string; tablon: Tablon }
 
 /** Lo que se puede elegir a la vez de cada duración. */
-const MAX_ELEGIDAS = 7;
+export const MAX_ELEGIDAS = 7;
 
-const CARGO_NOMBRE: Record<string, string> = {
+export const CARGO_NOMBRE: Record<string, string> = {
   rey: 'Rey', embajador: 'Embajador', gobernador: 'Gobernador', maestroObras: 'Maestro de Obras', maestroCaravanas: 'Maestro de Caravanas', tesorero: 'Tesorero', general: 'General',
 };
 const ESTADO_TEXTO: Record<EstadoRecurrente, string> = { en_curso: 'en curso', cumplida: '¡Cumplida!', reclamada: 'reclamada', caducada: 'caducada' };
@@ -47,7 +47,7 @@ function reclamasGrupal(p: ProyeccionJugador, d: DuenoTablon): boolean {
 }
 
 /** Tus cargos (para las misiones que solo acepta el titular de uno). */
-function misCargos(p: ProyeccionJugador, d: DuenoTablon): Set<string> {
+export function misCargos(p: ProyeccionJugador, d: DuenoTablon): Set<string> {
   const f = p.facciones.find((x) => x.id === p.faccionId);
   const r = new Set<string>();
   if (f?.reyId === p.heroeId) r.add('rey');
@@ -59,7 +59,7 @@ function misCargos(p: ProyeccionJugador, d: DuenoTablon): Set<string> {
 
 /** La fija de su tipo (plaza → participación, Facción → XP) y la lista libre (recompensas flexibles, motor 168a3be). Una individual la cobra el
  * héroe; una grupal, la plaza o la Facción del tablón. */
-function premios(x: DefinicionRecurrente, d: DuenoTablon): Premio[] {
+export function premios(x: DefinicionRecurrente, d: DuenoTablon): Premio[] {
   const cobro = x.tipo === 'individual' ? 'personal' : d.tipo === 'plaza' ? 'plaza' : 'faccion';
   const lista = premiosDeMision({ participacion: x.participacion, xp: x.experiencia }, x.recompensas, cobro, x.tipo === 'grupal');
   // una diaria individual da además los objetos de `BOTIN_OBJETOS.misionDiaria` (motor 457c278)

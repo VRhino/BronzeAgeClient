@@ -123,7 +123,7 @@ export const PESTANA_HEROE: PestanaDeBase = {
 
 function irAlCargo(c: ContextoBase, cargo: string): void {
   const [clave, sitio] = cargo.split('@');
-  if (!sitio) return c.abrirFaccion(clave === 'embajador' ? 'diplomacia' : 'miembros');
+  if (!sitio) return c.abrirFaccion(clave === 'embajador' ? 'diplomacia' : 'gente');
   const aqui = c.proyeccion.asentamientos[0]?.id === sitio ? c.irA('gobierno') : null, punto = plaza(c.proyeccion, sitio)?.posicion;
   if (aqui) aqui();
   else if (punto) c.verEnMapa(punto);

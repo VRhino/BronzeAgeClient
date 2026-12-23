@@ -9,7 +9,7 @@ import datos from './plaza/datos.json';
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 const { comerciaCon, destinosDeCaravanaSimple, oroDelCircuito, recursosDeParadaAjena, tieneAcuerdoComercial } = await import('../src/ui/comercioEntreFacciones');
-const { htmlDiplomacia, htmlPropuesta } = await import('../src/ui/panelDiplomacia');
+const { proponibles } = await import('../src/ui/faccionLogica');
 const { cablearRegion, hayRegion, htmlRegion } = await import('../src/ui/mercadoRegion');
 const avisos = await import('../src/ui/avisos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
@@ -68,37 +68,18 @@ describe('la caravana simple', () => {
 });
 
 describe('el acuerdo comercial en la diplomacia', () => {
-  const e = (t: string): string => t;
+  const ofrece = (p: ProyeccionJugador): string | undefined => proponibles(p, 'f-2').find(([t]) => t === 'comercio')?.[1];
   it('se ofrece a quien no lo tiene ni está en guerra, y a Rey o Embajador', () => {
-    const p = proy();
-    expect(htmlPropuesta(p, p.facciones[0]!, 'f-2', e)).toContain('data-propuesta-poner="comercio"');
-    expect(htmlPropuesta(proy({ acuerdos: ['f-2'] }), p.facciones[0]!, 'f-2', e)).not.toContain('data-propuesta-poner="comercio"');
-    expect(htmlPropuesta(proy({ relaciones: [rel('guerra')] }), p.facciones[0]!, 'f-2', e)).not.toContain('data-propuesta-poner="comercio"');
-    expect(htmlPropuesta(proy({ propuestas: [{ id: 'prop-1', tipo: 'comercio', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1 }] }), p.facciones[0]!, 'f-2', e)).not.toContain('data-propuesta-poner="comercio"');
-    const sinCargo = proy({ faccion: { reyId: 'h-9' } });
-    expect(htmlPropuesta(sinCargo, sinCargo.facciones[0]!, 'f-2', e)).toBe('');
+    expect(ofrece(proy())).toBe('');
+    expect(ofrece(proy({ acuerdos: ['f-2'] }))).toBeUndefined();
+    expect(ofrece(proy({ relaciones: [rel('guerra')] }))).toBeUndefined();
+    expect(ofrece(proy({ propuestas: [{ id: 'prop-1', tipo: 'comercio', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1 }] }))).toBe('Ya está propuesto');
+    expect(ofrece(proy({ faccion: { reyId: 'h-9', embajadorId: 'h-1' } }))).toBe('');
+    expect(proponibles(proy({ faccion: { reyId: 'h-9' } }), 'f-2')).toEqual([]);
   });
   it('la alianza no impide firmarlo aparte, y una propuesta de alianza pendiente tampoco', () => {
-    const p = proy({ relaciones: [rel('alianza')] });
-    expect(htmlPropuesta(p, p.facciones[0]!, 'f-2', e)).toContain('data-propuesta-poner="comercio"');
-    const q = proy({ propuestas: [{ id: 'prop-2', tipo: 'alianza', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1 }] });
-    expect(htmlPropuesta(q, q.facciones[0]!, 'f-2', e)).toContain('data-propuesta-poner="comercio"');
-  });
-  it('el acuerdo firmado se ve con «Romper acuerdo»; la alianza dice que ya comercia', () => {
-    const p = proy({ acuerdos: ['f-2'], relaciones: [rel('alianza', 'f-1', 'f-3')] });
-    const html = htmlDiplomacia(p, p.facciones[0]!, e);
-    expect(html).toContain('Acuerdo comercial con Hattusa');
-    expect(html).toContain('data-dipl-romper-acuerdo="f-2"');
-    expect(html).toContain('Ya comerciáis');
-    const ficha = htmlDiplomacia(p, p.facciones[0]!, e, { id: 'f-3', nombre: 'Troya' });
-    expect(ficha).not.toContain('Acuerdo comercial con Hattusa');
-  });
-  it('la propuesta pendiente se lee como acuerdo comercial y se contesta con las órdenes de siempre', () => {
-    const recibida = proy({ propuestas: [{ id: 'prop-3', tipo: 'comercio', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1e9 }] });
-    const html = htmlDiplomacia(recibida, recibida.facciones[0]!, e);
-    expect(html).toContain('Hattusa te propone un acuerdo comercial');
-    expect(html).toContain('data-dipl-responder="prop-3" data-tipo="comercio" data-aceptar="si"');
-    expect(htmlDiplomacia(proy({ propuestas: [{ id: 'prop-4', tipo: 'comercio', faccionAId: 'f-1', faccionBId: 'f-2', expiraEn: 1e9 }] }), recibida.facciones[0]!, e)).toContain('Propones un acuerdo comercial a Hattusa');
+    expect(ofrece(proy({ relaciones: [rel('alianza')] }))).toBe('');
+    expect(ofrece(proy({ propuestas: [{ id: 'prop-2', tipo: 'alianza', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1 }] }))).toBe('');
   });
   it('las órdenes del contrato existen y los rechazos nuevos tienen su texto; el que ya no existe, no', () => {
     expect(traducirOrden('proponerAcuerdoComercial', { faccionAId: 'f-1', faccionBId: 'f-2' })).toMatchObject({ case: 'proponerAcuerdoComercial', value: { faccionAId: 'f-1', faccionBId: 'f-2' } });
