@@ -150,6 +150,8 @@ export interface Bloque {
   abatidos?: number;
   /** El piso de su ancla (docs/Batallas_Por_Individuos.md, «El muro»), en bits: 1 el suelo, 2 el muro, 3 en una subida. Sin él, el suelo. */
   piso?: number;
+  /** La que huye del muro: el pie de la subida por la que baja. */
+  bajando?: P;
   /** El camino que lleva (`haciaPorCamino`). */
   ruta?: Ruta;
   /** Sus hombres (docs/Batallas_Por_Individuos.md §5): el hombre `i` va al sitio `i` de `sitiosDe`. Sin ellos, cada uno está en su sitio: se
@@ -1384,7 +1386,9 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
   const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b), huye = b.estado === 'desbandada' || 'retirada' in b.orden;
   let rastro = r, lados: number[] | undefined = susSitios(b).map((q) => q.lado);
-  if (huye) {
+  // en el fuerte, el que huye va con su escuadra tras el ancla, que sabe por dónde se baja del muro (cada uno por su cuenta se subía a las subidas)
+  // shortcut: en el fuerte huyen en formación; que corran desperdigados cuando el camino de cada uno sepa de pisos
+  if (huye && !batalla.pisos) {
     // el que se topa con algo rodea hasta el ancla (que ya va por su camino al borde): un A* corto, no uno hasta el borde por cada hombre
     const h = batalla.huida[b.lado];
     [destinos, rastro, lados] = [hs.map((p) => ({ x: p.x + h.x * 3, y: p.y + h.y * 3 })), [], undefined];
@@ -1412,7 +1416,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   b.rezago = huye ? 0 : rezago;
   // y su ancla (la bandera, el rectángulo que persiguen los que le atacan) va con sus hombres: si no, se quedaba atrás y la caballería que le
   // cargaba se paraba contra ella sin llegar a los hombres (Víctor, 2026-12-20)
-  if (huye && hs.length) [b.x, b.y] = [hs.reduce((t, h) => t + h.x, 0) / hs.length, hs.reduce((t, h) => t + h.y, 0) / hs.length];
+  if (huye && !batalla.pisos && hs.length) [b.x, b.y] = [hs.reduce((t, h) => t + h.x, 0) / hs.length, hs.reduce((t, h) => t + h.y, 0) / hs.length];
   const olvido = Math.exp(-dt / REGLAS.carga.ventana), c = b.corrido?.length === hs.length ? b.corrido : (b.corrido = hs.map(() => 0));
   hs.forEach((h, i) => (c[i] = c[i]! * olvido + Math.hypot(h.x - desde[i]!.x, h.y - desde[i]!.y)));
 }
@@ -1537,9 +1541,10 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (b.empujon !== undefined) b.empujon += dt;
     b.carrera = [...(b.carrera ?? []), 0].slice(-Math.round(REGLAS.carga.ventana / dt));
     if (b.estado === 'desbandada') {
-      // del muro, por su subida más cercana (docs/Batallas_Por_Individuos.md, «El muro»)
-      const s = pisoDe(b) === 2 ? subidaDe(batalla, b) : undefined;
-      andar(batalla, b, s ? { x: s.x - Math.cos(s.giro) * (s.ancho / 2 - 1), y: s.y - Math.sin(s.giro) * (s.ancho / 2 - 1) } : alBorde(batalla, b, batalla.huida[b.lado]), andando * REGLAS.huida, dt);
+      // del muro, por su subida más cercana hasta el pie (docs/Batallas_Por_Individuos.md, «El muro»); de ahí, como en el suelo
+      const s = pisoDe(b) === 2 && !b.bajando ? subidaDe(batalla, b) : undefined;
+      if (s) b.bajando = { x: s.x - Math.cos(s.giro) * (s.ancho / 2 + 2), y: s.y - Math.sin(s.giro) * (s.ancho / 2 + 2) };
+      if (andar(batalla, b, b.bajando ?? alBorde(batalla, b, batalla.huida[b.lado]), andando * REGLAS.huida, dt, false, 1)) b.bajando = undefined;
       continue;
     }
     // escaramuza: las de tiro se apartan, salvo que vayan a un sitio o se retiren por orden
@@ -1738,9 +1743,9 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     else if (Math.abs(b.x) > batalla.jugable / 2 || Math.abs(b.y) > batalla.jugable / 2) b.estado = 'fuera';
     else if (b.estado === 'desbandada') {
       // la que huye por el muro con su subida tomada se queda y pelea
-      if (acorralada(batalla, b)) [b.estado, b.orden, b.cola] = ['vacilante', { quieto: true }, []];
+      if (acorralada(batalla, b)) [b.estado, b.orden, b.cola, b.bajando] = ['vacilante', { quieto: true }, [], undefined];
       else if (!b.rehecho && b.moral >= m.obedece) {
-        b.rehecho = true;
+        [b.rehecho, b.bajando] = [true, undefined];
         b.estado = 'vacilante';
         parar(b);
       }

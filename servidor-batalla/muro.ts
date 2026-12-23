@@ -124,7 +124,8 @@ export function mandarPuerta(batalla: Batalla, lado: Lado, id: string, abrir: bo
 }
 
 /** Un paso de las puertas: la que espera a cerrarse se cierra con su boca libre; quien tiene solo él hombres sobre su torreón `PUERTA.toma`
- * s pasa a mandarla; y la cerrada pierde vida por cada hombre de a pie del otro bando (ni de tiro ni montado) que la tiene al alcance, hasta romperse. */
+ * s pasa a mandarla; y la cerrada pierde vida por cada hombre de a pie del otro bando (ni de tiro ni montado) de una escuadra que la tiene al
+ * alcance, hasta romperse. */
 export function puertear(batalla: Batalla, dt: number): void {
   let cambio = false;
   for (const p of batalla.puertas ?? []) {
@@ -133,10 +134,13 @@ export function puertear(batalla: Batalla, dt: number): void {
     for (const b of batalla.bloques) {
       if (!activo(b) || !b.hombres) continue;
       const golpea = !p.abierta && b.lado !== p.dueno && !esDeTiro(b.tropa) && b.tropa.velocidad < VELOCIDAD_CABALLERIA && !b.sinFuerza;
+      let pegada = false;
       for (const h of b.hombres) {
         if (h.piso === 2 && cerca(p.torreon, h, 0)) arriba.add(b.lado);
-        else if (golpea && (h.piso ?? 1) & 1 && cerca(p.hoja, h, PUERTA.alcance + 0.3)) golpes++;
+        else if (golpea && !pegada && (h.piso ?? 1) & 1 && cerca(p.hoja, h, PUERTA.alcance + 0.3)) pegada = true;
       }
+      // la escuadra pegada a la hoja la rompe entera: los de delante golpean y los de detrás empujan y relevan
+      if (pegada) golpes += b.hombres.filter((h) => (h.piso ?? 1) & 1).length;
     }
     const solo = arriba.size === 1 ? [...arriba][0]! : null;
     p.toma = solo && solo !== p.dueno ? { lado: solo, t: (p.toma?.lado === solo ? p.toma.t : 0) + dt } : undefined;
