@@ -14,6 +14,8 @@ export interface Hombre {
   aturdido?: number;
   /** Lo que lleva despedido mientras está aturdido (m): con un tope, para que varios jinetes no lo lancen lejísimos. */
   despedido?: number;
+  /** Dónde está (docs/Batallas_Por_Individuos.md, «El muro»), en bits: 1 el suelo, 2 el muro, 3 en una subida (los dos). Sin él, el suelo. */
+  piso?: number;
 }
 
 /** El radio de un hombre a pie y el de uno montado (m). */

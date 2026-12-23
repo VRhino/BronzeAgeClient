@@ -101,6 +101,8 @@ export function trazadoDeFuerte(spawns: Spawns): Trazado {
   const casas: Caja[] = [];
   for (const [t, x, y, l, f, a] of FUERTE.piezas) {
     if (t === 'torreon') for (const lado of [-1, 1]) casas.push(caja(x + Math.cos(a) * lado * (l / 2 - 1.5), y + Math.sin(a) * lado * (l / 2 - 1.5), 3, f, a));
+    // de la subida, solo lo de arriba: lo de abajo se pisa desde el suelo (`obraDeFuerte`)
+    else if (t === 'subida') casas.push(caja(x + Math.cos(a) * (l / 2 - TOPE_SUBIDA / 2), y + Math.sin(a) * (l / 2 - TOPE_SUBIDA / 2), TOPE_SUBIDA, f, a));
     else if (t !== 'hoja') casas.push(caja(x, y, l, f, a));
   }
   for (const [, x, y, l, f, a] of FUERTE.edificios) casas.push(caja(x, y, l, f, a));
@@ -117,6 +119,32 @@ export function trazadoDeFuerte(spawns: Spawns): Trazado {
     suministros: { atacante: en(FUERTE.suministros.atacante), defensor: en(FUERTE.suministros.alta) },
     afueras: [en(FUERTE.suministros.oeste), en(FUERTE.suministros.este)],
     fuerte: { centro, giro, metrosPorUl: k, relieve: RELIEVE_FUERTE },
+  };
+}
+
+/** De una subida (20 m), los metros de arriba que no se pisan desde el suelo, y los de abajo que no se pisan desde el muro: en los del medio
+ * (8 m) se está en los dos pisos. */
+const TOPE_SUBIDA = 6;
+
+/** Lo de arriba del fuerte, en el campo (docs/Batallas_Por_Individuos.md, «El muro»): el paso del muro, los machones y los torreones (`fuera`,
+ * si dan al campo: su +v, hacia fuera), y los torreones aparte; las torres; las subidas, de abajo arriba por su `giro`; y las puertas, su boca de `a` a `b` (`fuera`,
+ * si da al campo). */
+export function obraDeFuerte(spawns: Spawns): { muros: (Caja & { fuera: boolean })[]; torreones: Caja[]; torres: Caja[]; subidas: Caja[]; tope: number; puertas: { nombre: string; a: P; b: P; fuera: boolean }[] } {
+  const { centro, giro } = colocarFuerte(spawns), c = Math.cos(giro), s = Math.sin(giro);
+  const en = (x: number, y: number): P => ({ x: centro.x + x * c - y * s, y: centro.y + x * s + y * c });
+  const dentro = (x: number, y: number) => RELIEVE_FUERTE.dentro(x / k, y / k) >= 0.5;
+  const caja = (x: number, y: number, ancho: number, fondo: number, a: number): Caja => ({ ...en(x, y), ancho, fondo, giro: a + giro });
+  const pieza = (t: string) => FUERTE.piezas.filter((p) => p[0] === t);
+  return {
+    torreones: pieza('torreon').map(([, x, y, l, f, a]) => caja(x, y, l, f, a)),
+    muros: [...pieza('muro'), ...pieza('machon'), ...pieza('torreon')].map(([, x, y, l, f, a]) => ({ ...caja(x, y, l, f, a), fuera: !dentro(x - Math.sin(a) * (f / 2 + 6), y + Math.cos(a) * (f / 2 + 6)) })),
+    torres: pieza('torre').map(([, x, y, l, f, a]) => caja(x, y, l, f, a)),
+    subidas: pieza('subida').map(([, x, y, l, f, a]) => caja(x, y, l, f, a)),
+    tope: TOPE_SUBIDA,
+    puertas: FUERTE.puertas.map(([nombre, x0, y0, x1, y1]) => {
+      const w = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / w, ny = (x1 - x0) / w, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      return { nombre, a: en(x0, y0), b: en(x1, y1), fuera: dentro(mx + nx * 15, my + ny * 15) !== dentro(mx - nx * 15, my - ny * 15) };
+    }),
   };
 }
 

@@ -112,19 +112,30 @@ let g = new Float32Array(0), padre = new Int32Array(0), visto = new Uint32Array(
 /** El camino de `desde` a `hasta` dentro del cuadrado de medio lado `medio` (m) alrededor del centro del campo: los puntos por los que pasa,
  * sin `desde` y acabando en `hasta`; null si no se llega (o `hasta` no se pisa). Con `ancho` (m, el frente de una escuadra), los pasos por
  * celdas con menos holgura que su mitad cuestan más: prefiere los huecos anchos si no la alargan demasiado; sin él, el camino más corto. */
-export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number, ancho?: number): P[] | null {
+export const buscarCamino = (r: Rejilla, desde: P, hasta: P, medio: number, ancho?: number): P[] | null => buscar([r], null, desde, 1, hasta, 1, medio, ancho);
+
+/** Como `buscarCamino`, por los dos pisos (docs/Batallas_Por_Individuos.md, «El muro»): `pisos[0]`, el suelo, y `pisos[1]`, el muro; se pasa
+ * de uno a otro en las celdas de `enlace` (las subidas). `desde` y `hasta` van con su piso (bits: 1 el suelo, 2 el muro). */
+export const buscarCaminoEnPisos = (pisos: [Rejilla, Rejilla], enlace: Uint8Array, desde: P, pisoDesde: number, hasta: P, pisoHasta: number, medio: number, ancho?: number): P[] | null =>
+  buscar(pisos, enlace, desde, pisoDesde, hasta, pisoHasta, medio, ancho);
+
+function buscar(capas: Rejilla[], enlace: Uint8Array | null, desde: P, pisoDesde: number, hasta: P, pisoHasta: number, medio: number, ancho?: number): P[] | null {
+  const r = capas[0]!;
   // la ventana de celdas en la que se busca
-  const i0 = Math.max(0, Math.floor((r.lado / 2 - medio) / r.celda)), i1 = Math.min(r.n - 1, Math.floor((r.lado / 2 + medio) / r.celda)), w = i1 - i0 + 1;
+  const i0 = Math.max(0, Math.floor((r.lado / 2 - medio) / r.celda)), i1 = Math.min(r.n - 1, Math.floor((r.lado / 2 + medio) / r.celda)), w = i1 - i0 + 1, ww = w * w;
   const local = (p: P) => {
     const i = Math.min(i1, Math.max(i0, Math.floor((p.x + r.lado / 2) / r.celda))), j = Math.min(i1, Math.max(i0, Math.floor((p.y + r.lado / 2) / r.celda)));
     return (j - i0) * w + (i - i0);
   };
-  const suelo = (k: number) => r.celdas[(Math.floor(k / w) + i0) * r.n + (k % w) + i0]!;
-  const ini = local(desde), fin = local(hasta), suelos = r.celdas;
-  if (suelo(fin) === SUELO.noSePisa) return null;
-  if (visto.length < w * w) [g, padre, visto, cerrada] = [new Float32Array(w * w), new Int32Array(w * w), new Uint32Array(w * w), new Uint32Array(w * w)];
+  // la celda `k` de la ventana (en cualquier piso) en la rejilla
+  const enRejilla = (k: number) => { const l = k % ww; return (Math.floor(l / w) + i0) * r.n + (l % w) + i0; };
+  const ini = local(desde), fin = local(hasta);
+  const metas = capas.map((c, p) => !!((pisoHasta >> p) & 1) && c.celdas[enRejilla(fin)] !== SUELO.noSePisa);
+  if (!metas.some(Boolean)) return null;
+  const total = ww * capas.length;
+  if (visto.length < total) [g, padre, visto, cerrada] = [new Float32Array(total), new Int32Array(total), new Uint32Array(total), new Uint32Array(total)];
   const abiertos = new Monton();
-  const pide = ancho ? Math.min(ancho / 2, HOLGURA_MAXIMA) : 0, holgura = pide > 0 ? holguraDe(r) : null;
+  const pide = ancho ? Math.min(ancho / 2, HOLGURA_MAXIMA) : 0, holguras = pide > 0 ? capas.map(holguraDe) : null;
   vez++;
   const fi = fin % w, fj = Math.floor(fin / w);
   // la distancia octil, en celdas: nunca más que el coste de verdad. Por un milésimo más, entre caminos iguales sigue el que va más adelantado
@@ -133,18 +144,26 @@ export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number, anch
     const dx = Math.abs(i - fi), dy = Math.abs(j - fj);
     return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * 1.001;
   };
-  [g[ini], padre[ini], visto[ini]] = [0, -1, vez];
-  abiertos.meter(ini, h(ini % w, Math.floor(ini / w)));
+  const meter = (v: number, nuevo: number, de: number) => {
+    if (visto[v] === vez && nuevo >= g[v]!) return;
+    [g[v], visto[v], padre[v]] = [nuevo, vez, de];
+    const l = v % ww;
+    abiertos.meter(v, nuevo + h(l % w, Math.floor(l / w)));
+  };
+  capas.forEach((_, p) => (pisoDesde >> p) & 1 && meter(p * ww + ini, 0, -1));
+  if (abiertos.vacio) meter(ini, 0, -1);
+  let llegada = -1;
   while (!abiertos.vacio) {
     const k = abiertos.sacar();
     if (cerrada[k] === vez) continue;
-    if (k === fin) break;
+    const capa = Math.floor(k / ww), l = k - capa * ww, base = capa * ww;
+    if (l === fin && metas[capa]) { llegada = k; break; }
     cerrada[k] = vez;
-    const ki = k % w, kj = (k - ki) / w, gk = g[k]!;
+    const ki = l % w, kj = (l - ki) / w, gk = g[k]!, suelos = capas[capa]!.celdas, holgura = holguras?.[capa];
     for (let q = 0; q < 8; q++) {
       const di = VECINOS_I[q]!, dj = VECINOS_J[q]!, ni = ki + di, nj = kj + dj;
       if (ni < 0 || nj < 0 || ni >= w || nj >= w) continue;
-      const v = nj * w + ni;
+      const v = base + nj * w + ni;
       // la celda (i, j) de la ventana es la (i + i0, j + i0) de la rejilla
       if (cerrada[v] === vez || suelos[(nj + i0) * r.n + ni + i0] === SUELO.noSePisa) continue;
       // en diagonal, sin cortar la esquina de lo que no se pisa
@@ -154,28 +173,32 @@ export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number, anch
         const tiene = holgura[(nj + i0) * r.n + ni + i0]! * r.celda;
         if (tiene < pide) paso *= 1 + PENA_ESTRECHO * (1 - tiene / pide);
       }
-      const nuevo = gk + paso;
-      if (visto[v] === vez && nuevo >= g[v]!) continue;
-      g[v] = nuevo;
-      visto[v] = vez;
-      padre[v] = k;
-      abiertos.meter(v, nuevo + h(ni, nj));
+      meter(v, gk + paso, k);
+    }
+    // en una subida, al otro piso, en la misma celda
+    const c = enRejilla(l);
+    if (enlace?.[c]) for (let p = 0; p < capas.length; p++) {
+      const v = p * ww + l;
+      if (p !== capa && cerrada[v] !== vez && capas[p]!.celdas[c] !== SUELO.noSePisa) meter(v, gk, k);
     }
   }
-  if (visto[fin] !== vez) return null;
+  if (llegada < 0) return null;
   // las celdas del camino, del final al principio, en puntos (sus centros), con `desde` y `hasta` en sus extremos
   const celdas: number[] = [];
-  for (let k = fin; k !== -1; k = padre[k]!) celdas.push(k);
+  for (let k = llegada; k !== -1; k = padre[k]!) celdas.push(k);
   celdas.reverse();
-  const centro = (k: number): P => ({ x: ((k % w) + i0 + 0.5) * r.celda - r.lado / 2, y: (Math.floor(k / w) + i0 + 0.5) * r.celda - r.lado / 2 });
+  const capa = celdas.map((k) => Math.floor(k / ww));
+  const centro = (k: number): P => { const l = k % ww; return { x: ((l % w) + i0 + 0.5) * r.celda - r.lado / 2, y: (Math.floor(l / w) + i0 + 0.5) * r.celda - r.lado / 2 }; };
   const puntos = celdas.map(centro);
   puntos[0] = { ...desde };
   puntos[puntos.length - 1] = { ...hasta };
+  // alisado, en cada piso por su rejilla; donde se cambia de piso, su punto
   const alisado: P[] = [];
   for (let i = 0; i < puntos.length - 1;) {
     let j = i + 1;
-    while (j + 1 < puntos.length && enRecta(r, puntos[i]!, puntos[j + 1]!)) j++;
-    alisado.push(puntos[j]!);
+    while (j + 1 < puntos.length && capa[j + 1] === capa[i] && capa[j] === capa[i] && enRecta(capas[capa[i]!]!, puntos[i]!, puntos[j + 1]!)) j++;
+    const a = alisado.at(-1);
+    if (!a || a.x !== puntos[j]!.x || a.y !== puntos[j]!.y) alisado.push(puntos[j]!);
     i = j;
   }
   return alisado;
