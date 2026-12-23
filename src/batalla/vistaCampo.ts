@@ -87,6 +87,7 @@ export class Vista3D {
     this.renderer = new THREE.WebGLRenderer({ antialias: CALIDADES[calidad].suavizado, stencil: true }); // el stencil, para que la banda de la ruta (vista.ts) no se oscurezca donde se pisa
     registrarRenderer('batalla', this.renderer); // para el panel de rendimiento (F10)
     this.renderer.setPixelRatio(Math.min(CALIDADES[calidad].escala, devicePixelRatio));
+    this.renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
     caja.append(this.renderer.domElement);
     this.escena.background = new THREE.Color(COLOR_NIEBLA);
     this.escena.fog = new THREE.Fog(COLOR_NIEBLA, 1400, 3200);
