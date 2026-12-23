@@ -204,10 +204,10 @@ function enElPlano(b: CampamentoDeBandidos, margen = 0) {
   };
 }
 
-/** ¿Hay agua bajo el plano, o tanta que no caben las placas? */
+/** ¿Hay agua bajo el plano (con hogueras, también a 80 m de él, de donde salen sus refuerzos), o tanta que no caben las placas? */
 export function aguaBajoElPlano(c: Campo, E: EscenaDeBandidos): boolean {
   if (!c.spawns) return true;
-  const plano = enElPlano(colocarBandidos(c.spawns, E)), n = c.nZonas;
+  const plano = enElPlano(colocarBandidos(c.spawns, E), E.hogueras ? 80 : 0), n = c.nZonas;
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
     if ((c.zonas[k] === ZONA.honda || c.zonas[k] === ZONA.somero) && plano(-c.lado / 2 + (i + 0.5) * c.celdaZonas, -c.lado / 2 + (j + 0.5) * c.celdaZonas)) return true;
   }

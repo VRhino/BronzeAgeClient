@@ -3,9 +3,9 @@
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, test } from 'vitest';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { crearTicket, leerTicket, ZONA, type Mundo, type P, type TicketDelLugar } from '../src/batalla/campo/generador';
+import { crearTicket, leerTicket, ZONA, zonaDelCampo, type Mundo, type P, type TicketDelLugar } from '../src/batalla/campo/generador';
 import { campoDelTicket, recorteDelTicket } from '../src/batalla/campo/ticket';
-import { colocarBandidos, enPoligono, ESCENA_BANDIDOS_1 } from '../src/batalla/campo/bandidos';
+import { colocarBandidos, enPoligono, ESCENA_BANDIDOS_1, escenaDeBandidos } from '../src/batalla/campo/bandidos';
 
 /** Un mundo llano a 480 m (clase llano por la altura) con un río norte-sur en x = 100, con un vado. */
 const MUNDO: Mundo = {
@@ -99,5 +99,14 @@ describe('el campo de una batalla de verdad', { timeout: 30_000 }, () => {
       // el relieve del mundo, no el campo llano
       expect(Math.max(...c.alturas.subarray(0, c.nAlturas)) - Math.min(...c.alturas.subarray(0, c.nAlturas))).toBeGreaterThan(40);
     }
+  });
+
+  test('los refuerzos de las hogueras no nacen al otro lado de un río', () => {
+    // el río pasa fuera del plano, por donde sale el refuerzo de la hoguera del fondo
+    const t = aProtobuf(crearTicket(MUNDO, { x: 96, y: 60 }, { atacante: { x: 86, y: 60 }, defensor: null }, 'hash')), tipo = t.contextoEstrategico!.tipo;
+    if (tipo.case === 'campamentoBandidos') Object.assign(tipo.value, { nivel: 5, campamentoId: 'c-0' });
+    const E = escenaDeBandidos(t)!, c = campoDelTicket(t), b = colocarBandidos(c.spawns!, E);
+    const zonas = E.hogueras!.flatMap((h) => Array.from({ length: 101 }, (_, k) => { const [d, a] = [b.en(h.en), b.en(h.sale)]; return zonaDelCampo(c, d.x + ((a.x - d.x) * k) / 100, d.y + ((a.y - d.y) * k) / 100); }));
+    expect(zonas).not.toContain(ZONA.honda);
   });
 });
