@@ -24,7 +24,7 @@ export function mallaDeRelieve(r: RelieveDeAldea, escombrera: number): THREE.Mes
     alzado[k] = r.altura(u, v) > 0.01 ? 1 : 0;
     pos.set([u, r.altura(u, v), v], k * 3);
     const t = r.tinte?.(u, v);
-    c.setHex(t ? mezclar(colores[0]!, t[0], t[1]) : colores[r.clase(u, v)]!, THREE.SRGBColorSpace).toArray(col, k * 3);
+    c.setHex(t ? mezclar(r.ladera ?? colores[0]!, t[0], t[1]) : colores[r.clase(u, v)]!, THREE.SRGBColorSpace).toArray(col, k * 3);
   }
   // los cuadros con algún vértice alzado
   const indices: number[] = [];

@@ -7,7 +7,7 @@ import { azar } from '../../mundo3d/ruido';
 import type { P, Spawns } from './generador';
 import { trazadoDeAldea, type PlantaEnBatalla } from './aldea';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
-import { esFuerte, trazadoDeFuerte } from './fuerte';
+import { etapaDePlano, trazadoDeFuerte, type Etapa } from './fuerte';
 import { enPoligono, esBandidos1, trazadoDeBandidos, type CampamentoDeBandidos } from './bandidos';
 
 type Lado = 'atacante' | 'defensor';
@@ -48,14 +48,14 @@ export interface Trazado {
   extraccion: Caja | null;
   /** Los campamentos de cada bando, con su empalizada: como la cerca, se entra por su puerta. */
   campamentos: Record<Lado, Campamento>;
-  banderas: Record<Lado | 'centro', P>;
+  banderas: Record<Lado | 'centro', P> & { /** Las A y B de la ciudadela. */ otras?: P[] };
   suministros: Record<Lado, P>;
   /** Los suministros de los complejos de los lados de la aldea: de nadie al empezar, a disputar. */
   afueras?: P[];
   /** Con la planta del juego (`aldea.ts`): lo que dibuja el navegador con los modelos de la vista de la aldea. */
   planta?: PlantaEnBatalla;
-  /** En el fuerte (`fuerte.ts`): dónde va su plano (el origen, en `centro`, girado `giro`) y su relieve, en ul. */
-  fuerte?: { centro: P; giro: number; metrosPorUl: number; relieve: RelieveDeAldea };
+  /** En una avanzada (`fuerte.ts`): dónde va su plano (el origen, en `centro`, girado `giro`) y su relieve, en ul. */
+  fuerte?: { etapa: Etapa; centro: P; giro: number; metrosPorUl: number; relieve: RelieveDeAldea };
   /** En el campamento de bandidos de nivel 1 (`bandidos.ts`): su plano en el campo. */
   bandidos?: CampamentoDeBandidos;
 }
@@ -77,7 +77,8 @@ const sumar = (a: P, b: P, k = 1): P => ({ x: a.x + b.x * k, y: a.y + b.y * k })
 /** El trazado del pueblo de un ticket; null si la batalla no es de un pueblo (o el ticket no dice cómo es). */
 export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | null {
   const c = t.contextoEstrategico?.tipo;
-  if (esFuerte(t)) return trazadoDeFuerte(spawns);
+  const etapa = etapaDePlano(t);
+  if (etapa) return trazadoDeFuerte(spawns, etapa);
   if (esBandidos1(t)) return trazadoDeBandidos(spawns);
   if ((c?.case !== 'saqueoPueblo' && c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') || !c.value.pueblo) return null;
   // shortcut: solo las aldeas de trigo de nivel 1 a 3 tienen ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes

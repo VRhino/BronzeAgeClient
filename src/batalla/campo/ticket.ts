@@ -4,7 +4,7 @@
 import type { BattleTicket, RejillaDelLugar } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
-import { alzarFuerte, DISTANCIA_FUERTE, esFuerte } from './fuerte';
+import { alzarFuerte, distanciaDePlano, etapaDePlano } from './fuerte';
 import { alzarBandidos, DISTANCIA_BANDIDOS, esBandidos1, sirveParaBandidos } from './bandidos';
 import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
@@ -114,16 +114,16 @@ export function campoDelTicket(t: BattleTicket): Campo {
   const r = recorteDelTicket(t) ?? recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, CAMPO_GRANDE.has(c?.case ?? ''));
   const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined, id = c?.value && 'puebloId' in c.value ? (c.value.puebloId ?? '') : '';
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
-  // en el fuerte y en el campamento de bandidos de nivel 1, las placas, las de su plano, y el campo, el suyo (`fuerte.ts`, con su cerro;
+  // en una avanzada y en el campamento de bandidos de nivel 1, las placas, las de su plano, y el campo, el suyo (`fuerte.ts`, con su cerro;
   // `bandidos.ts`, con agua honda o acantilado bajo el plano, sobre el llano)
-  const fuerte = esFuerte(t), bandidos = esBandidos1(t), d = fuerte ? DISTANCIA_FUERTE : bandidos ? DISTANCIA_BANDIDOS : pueblo ? distanciaDeArranque(pueblo, id) : null;
+  const etapa = etapaDePlano(t), bandidos = esBandidos1(t), d = etapa ? distanciaDePlano(etapa) : bandidos ? DISTANCIA_BANDIDOS : pueblo ? distanciaDeArranque(pueblo, id) : null;
   const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA;
   let campo = generarCampo(r.recorte, r.procedencias, parametros);
   if (bandidos && !sirveParaBandidos(campo)) {
     const llano = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
     campo = generarCampo(llano.recorte, llano.procedencias, parametros);
   }
-  if (fuerte) alzarFuerte(campo);
+  if (etapa) alzarFuerte(campo, etapa);
   else if (bandidos) alzarBandidos(campo);
   else if (d) aplanar(campo, pueblo!, id);
   return campo;

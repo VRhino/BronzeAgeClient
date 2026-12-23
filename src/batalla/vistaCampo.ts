@@ -396,8 +396,8 @@ function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
   const lejos = (p: { x: number; y: number }) => Math.hypot(p.x - t.centro.x, p.y - t.centro.y);
   const r = t.planta ? t.planta.escena.radio * t.planta.metrosPorUl : Math.max(0, ...t.casas.map((c) => lejos(c) + Math.hypot(c.ancho, c.fondo) / 2), ...t.cerca.flatMap((s) => [lejos(s.a), lejos(s.b)])) + 5;
   const campamentos = [t.campamentos.atacante, t.campamentos.defensor];
-  // en la de mina, tampoco en su roca ni en su explanada, ni a menos de una celda de ellas
-  const p = t.planta, re = p?.relieve, cos = Math.cos(p?.giro ?? 0), sin = Math.sin(p?.giro ?? 0);
+  // en la de mina, tampoco en su roca ni en su explanada, ni a menos de una celda de ellas; en el fuerte y la ciudadela, ni en su roca ni en su río
+  const p = t.planta ?? t.fuerte, re = p?.relieve, cos = Math.cos(p?.giro ?? 0), sin = Math.sin(p?.giro ?? 0);
   const enLaRoca = (x: number, z: number) => {
     if (!p || !re) return false;
     const dx = (x - p.centro.x) / p.metrosPorUl, dy = (z - p.centro.y) / p.metrosPorUl, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
@@ -465,11 +465,11 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   return grupo;
 }
 
-/** El fuerte de la avanzada (`campo/fuerte.ts`), el de su visita (`ciudadDeFuerte`) con la empalizada del campamento del atacante: en ul,
+/** La atalaya, el fuerte o la ciudadela de la avanzada (`campo/fuerte.ts`), el de su visita (`ciudadDeFuerte`) con la empalizada del campamento del atacante: en ul,
  * a `metrosPorUl` m, girado y con el origen de su plano en `centro`; su relieve ya va en el campo (`alzarFuerte`). */
 function pintarFuerte(c: Campo, f: NonNullable<Trazado['fuerte']>): THREE.Group {
   const p = new Piezas();
-  montarFuerte(p, ciudadDeFuerte({ instante: 0 }), true, false);
+  montarFuerte(p, ciudadDeFuerte({ instante: 0 }, 'fuerte', false, f.etapa), true, false);
   const o = new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo;
   o.scale.setScalar(f.metrosPorUl);
   o.rotation.y = -f.giro;

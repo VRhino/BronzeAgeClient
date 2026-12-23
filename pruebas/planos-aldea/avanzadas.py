@@ -401,6 +401,67 @@ def hoy():
     for k, (t, col) in enumerate(filas): d.text((x0 + 10 * SS, y0 + (8 + k * 21) * SS), t, fill=col, font=fl)
     L.guardar(OUT + 'avanzada-hoy.png')
 
+def exportar_atalaya(ruta):
+    """Lo que lee la escena (`src/batalla/campo/fuerte.ts`), en metros: el mismo formato que `avanzadas2.py --escena`. Uso: --escena <json>."""
+    atalaya()
+    r2 = lambda v: round(v, 2)
+    alt = lambda x, y: r2(altura(x / M, y / M) * M)
+    X0, Y0, NX, NY = -190, -210, 251, 261
+    xs, ys = np.meshgrid(X0 + 2 * np.arange(NX), Y0 + 2 * np.arange(NY))
+    m_de = lambda c: (c + .5) * CEL
+    borde = 4.5 * CEL  # la empalizada, por el centro de sus celdas
+    letras = lambda a: [''.join(chr(48 + int(v)) for v in fila) for fila in a]
+    dist = np.full(xs.shape, 1e9)
+    for _, cs in TRK:
+        pts = suave([(m_de(c), m_de(f)) for c, f in cs[::3] + cs[-1:]])  # una de cada tres celdas: sin dientes de sierra
+        # el que acaba junto a una puerta, hasta su boca y 6 m dentro del patio
+        for (gx, gy), (nx, ny) in (((2.5 * CEL, borde), (0, -1)), ((-borde, -3.5 * CEL), (1, 0))):
+            if math.dist(pts[0], (gx, gy)) < math.dist(pts[-1], (gx, gy)): pts = pts[::-1]
+            if math.dist(pts[-1], (gx, gy)) < 30: pts = pts + [(gx - 6 * nx, gy - 6 * ny), (gx + 6 * nx, gy + 6 * ny)]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            dx, dy = bx - ax, by - ay; t = np.clip(((xs - ax) * dx + (ys - ay) * dy) / (dx * dx + dy * dy or 1), 0, 1)
+            dist = np.minimum(dist, np.hypot(xs - ax - t * dx, ys - ay - t * dy))
+    cero = letras(np.zeros(xs.shape))
+    piezas = []
+    def pieza(tipo, x, y, l, f, a, alto): piezas.append([tipo, r2(x), r2(y), r2(l), r2(f), round(a, 4), alt(x, y), r2(alt(x, y) + alto)])
+    # los cuatro lados, cortados por las puertas (una celda entera); a cada lado de la puerta, un poste más grueso y alto
+    for fijo, eje, celdas in (('y', -borde, ()), ('y', borde, (2,)), ('x', -borde, (-4,)), ('x', borde, ())):
+        cortes = [-borde] + [v for c in celdas for v in (c * CEL, (c + 1) * CEL)] + [borde]
+        for a, b in zip(cortes[::2], cortes[1::2]):
+            n = math.ceil((b - a) / 6)
+            for i in range(n):
+                v = a + (i + .5) * (b - a) / n
+                x, y, g = (v, eje, 0) if fijo == 'y' else (eje, v, math.pi / 2)
+                pieza('estaca', x, y, (b - a) / n + .2, 1.2, g, 3.2)
+        for c in celdas:
+            for v in (c * CEL - .7, (c + 1) * CEL + .7):
+                pieza('estaca', *((v, eje) if fijo == 'y' else (eje, v)), 1.4, 1.4, 0, 4.5)
+    edificios = [[t, r2((c + w / 2) * CEL), r2((f + h / 2) * CEL), r2(w * CEL - .6 * M), r2(h * CEL - .6 * M), 0, alt((c + w / 2) * CEL, (f + h / 2) * CEL)] for t, c, f, w, h in ED]
+    rnd = random.Random(7)
+    arboles = [['arbol', r2((c + .2 + .6 * rnd.random()) * CEL), r2((f + .2 + .6 * rnd.random()) * CEL), round(rnd.uniform(0, math.pi), 4)] for (c, f), g in G.items() if g == 'T']
+    # los campamentos, detrás de su bandera y abiertos hacia la X (6 ul de medio lado, la entrada de 6 ul)
+    empalizada, campos, sitios = [], {}, {}
+    sums = dict(zip(('atacante', 'alta'), [(x * M, y * M) for x, y in suministros()[:2]]), este=(SUMS[0][0] * CEL, SUMS[0][1] * CEL), oeste=(SUMS[1][0] * CEL, SUMS[1][1] * CEL))
+    for lado, ((c, f), (dc, df), _) in CAMPS.items():
+        bx, by = m_de(c), m_de(f); campos[lado] = [r2(bx), r2(by)]
+        p = lambda u, v: (r2(bx + dc * u - df * v), r2(by + df * u + dc * v))
+        atras, medio = 9 * M, 6 * M
+        for (u0, v0), (u1, v1) in (((medio, -medio), (medio, -3 * M)), ((medio, 3 * M), (medio, medio)), ((medio, medio), (-medio, medio)), ((-medio, medio), (-medio, -medio)), ((-medio, -medio), (medio, -medio))):
+            empalizada.append([*p(u0 - atras, v0), *p(u1 - atras, v1)])
+        q = sorted((p(u, v) for u in range(6, 150, 6) for v in range(-90, 91, 6)), key=lambda q: math.dist(q, p(6, 0)))
+        sitios['atacante' if lado == 'atacante' else 'defensor'] = [[*xy, dc, df] for xy in q if max(abs(xy[0]), abs(xy[1])) > borde + 8]
+    datos = dict(
+        suelo=dict(x0=X0, y0=Y0, paso=2, alturas=letras([[min(70, round(alt(x, y) / .2)) for x, y in zip(fx, fy)] for fx, fy in zip(xs, ys)]),
+                   dentro=[''.join(str(int(v)) for v in fila) for fila in (np.abs(xs) <= borde) & (np.abs(ys) <= borde)],
+                   calle=letras(np.round(np.clip((5 - dist) / 2, 0, 1) * 40)), manzana=cero, roca=cero),
+        piezas=piezas, pretiles=[], cercas=[], edificios=edificios, cobertura=[[*a, alt(a[1], a[2])] for a in arboles], empalizada=empalizada,
+        puertas=[[n, r2(a), r2(b), r2(c), r2(d)] for n, a, b, c, d in (('puerta sur', 2 * CEL, borde, 3 * CEL, borde), ('puerta oeste', -borde, -4 * CEL, -borde, -3 * CEL))],
+        banderas=dict(x=[0, 0], base=campos['defensor'], atacante=campos['atacante']),
+        suministros={k: [r2(x), r2(y)] for k, (x, y) in sums.items()},
+        placas=campos, sitios=sitios)
+    with open(ruta, 'w', encoding='utf8') as f: json.dump(datos, f, ensure_ascii=False, separators=(',', ':'))
+if '--escena' in sys.argv: exportar_atalaya(sys.argv[sys.argv.index('--escena') + 1]); sys.exit(0)
+
 hoy()
 notas = {}
 for nombre, hacer in (('atalaya', atalaya), ('fuerte', fuerte), ('ciudadela', ciudadela)):

@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.109] — 2026-12-23 · La ciudadela, con muralla que se pisa y escalas
+
+Novedades:
+- En la ciudadela se sube a la muralla, se forma y se pelea arriba, como en el fuerte.
+- Sus seis puertas empiezan cerradas: las dos de la ciudad, la del fuerte, su poterna y las dos que suben a la parte alta.
+- El asaltante tiene cuatro juegos de escalas para la muralla de la ciudad o la del fuerte.
+- La defensa cierra las puertas del fuerte en cuanto pierde una de las banderas de la ciudad.
+
+Servidor y cliente: la ciudadela (de `claude/atalaya-ciudadela`) con el muro y las escalas: `obraDeFuerte`, `arribaDelFuerte` y `ponerMuro` van por etapa (2 y 3; la atalaya, sin muro), `ESCALA.juegos.ciudadela`; la IA del defensor tiene abiertas las de dentro mientras conserva todas sus banderas menos la base. Docs en `docs/Batallas_Por_Individuos.md` §9.3; pruebas en `pruebas/batallaEscalas.test.ts` («la ciudadela»).
+
 ## [0.271.108] — 2026-12-23 · Las escalas de asalto
 
 Novedades:
@@ -28,6 +38,21 @@ Novedades:
 - Si la puerta de fuera ya está abierta, el asaltante va a romper una de las de dentro.
 
 Servidor y cliente: dos pisos (`servidor-batalla/muro.ts`), caminos por los dos con sus zonas, golpes, empujes y choques por piso, el tiro con la altura, las puertas (abrir, cerrar, tomar y romper) y la IA del fuerte (sin hombres que se quedan en el muro sin su escuadra, y abrir una puerta ya no da tirones); el cliente manda `piso: 2` al muro, pinta arriba a los de `arriba` y las hojas de `puertas` en su estado (el modelo del fuerte ya no trae las suyas). Las reglas, en `docs/Batallas_Por_Individuos.md` §8; corregidas las del asedio en `docs/Analisis_Batallas_Bandidos.md`. Pruebas en `pruebas/batallaMuroPisable.test.ts`; la mesa juega la defensa con `?tipo=fuerte&lado=defensor`.
+
+## [0.271.106] — 2026-12-23 · La atalaya y la ciudadela
+
+Novedades:
+- El asalto a una atalaya se libra en su plano: un cerro bajo con una empalizada de dos puertas, la torre de vigía, el pozo, la leñera y arboledas alrededor. Los dos bandos llegan de lados distintos y se la disputan: gana el centro quien lo tome, y con él puede ir a por la base enemiga.
+- El asalto a una ciudadela se libra en la suya: el fuerte arriba y, a sus pies, una ciudad en media luna con su muralla, sus calles y casas cercadas y el río.
+- En la ciudadela las banderas caen por orden: primero una de las dos de la ciudad (A o B), después la del fuerte (C) y por último la base de arriba. Una bandera ya perdida se puede recuperar.
+- La defensa de la ciudadela sale de dentro, y nadie empieza dentro de una casa, un muro, una cerca o el agua.
+- La visita a la atalaya y a la ciudadela enseña el mismo plano que su batalla.
+- Una escuadra mandada a un sitio al que no se puede llegar ya no congela la batalla un instante.
+- En la ciudadela, el río cruza el campo de borde a borde; en la atalaya, los caminos llegan hasta sus puertas.
+- En la visita del fuerte y de la ciudadela, lo de fuera del muro es hierba, como en la batalla.
+- En la ciudadela ya no crece ningún árbol dentro del río.
+
+Cliente: los planos salen de `pruebas/planos-aldea/avanzadas.py --escena` (`atalaya-v1.json`) y `avanzadas2.py --etapa 3 --escena` (`ciudadela-v2.json`), con el formato del fuerte; `campo/fuerte.ts`, `montarFuerte` y `ciudadDeFuerte` sirven las tres etapas. `bloqueada` admite `tras` (las banderas que han de caer antes). Los muros son sólidos y no se andan. La mesa `avanzada` pasa a llamarse `atalaya` y hay una nueva, `ciudadela`; pruebas en `pruebas/batallaAvanzadas.test.ts`. Las decisiones, en `docs/Mundo_3D.md` («La atalaya y la ciudadela»). El A* sabe de antemano, por zonas de la rejilla, cuándo no hay camino: en la ciudadela, buscar hasta agotar la rejilla costaba hasta 1,6 s por paso. El río de la ciudadela sigue `LARGO_RIO` (600 m) por cada cabo con el ancho y el rumbo de sus últimas filas; los caminos de la atalaya (`avanzadas.py`) acaban 6 m dentro de su puerta; la ladera de la visita es de hierba en las tres etapas.
 
 ## [0.271.105] — 2026-12-23 · El fuerte, en piedra
 

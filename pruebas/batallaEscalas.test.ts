@@ -1,7 +1,8 @@
 // Las escalas del fuerte (docs/Batallas_Por_Individuos.md, «Las escalas»): una milicia coge un juego, lo apoya en un tramo vacío y sube por
 // él; en uno defendido, la rechazan y se la tiran; quien trepa no pega y recibe más; con la escala a cuestas no se corre, ni se tira, ni se
 // forma muro de escudos; a la segunda caída se rompe; la que huye la suelta y otra la coge; el defensor de la IA acude a ella; quien huye
-// de arriba baja por la suya; y si cae con el atacante arriba, este se queda arriba.
+// de arriba baja por la suya; y si cae con el atacante arriba, este se queda arriba. En la ciudadela, igual: con sus 4 juegos se toma un
+// tramo, y en una batalla de la IA nadie se queda en otro piso que su escuadra.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
@@ -12,22 +13,24 @@ import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { cogerEscala, escalarMuro, ponerMuro, trepa } from '../servidor-batalla/muro';
 import { cabezaDe, ESCALA, pieDe, pisaEn, sitioDeEscala, type Escala } from '../servidor-batalla/escalas';
 import { aCorrer, formar, ordenar, paso, pisable, pisoDe, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import type { Etapa } from '../src/batalla/campo/fuerte';
 import datosJson from './plaza/datos.json';
 
 type P = { x: number; y: number };
 const datos = datosDe(datosJson as never);
 
-/** Una batalla del fuerte con las escuadras `at` y `de`, ya empezada y mandada a mano; con `ia`, la del defensor la manda la IA. */
-function fuerte(at: [string, number][], de: [string, number][], ia = false): Batalla {
+/** Una batalla del fuerte (o de la ciudadela, `mesa`) con las escuadras `at` y `de`, ya empezada y mandada a mano; con `ia`, la del defensor
+ * la manda la IA (con `'todos'`, las dos). */
+function fuerte(at: [string, number][], de: [string, number][], ia: boolean | 'todos' = false, mesa: 'fuerte' | 'ciudadela' = 'fuerte'): Batalla {
   const t = create(BattleTicketSchema, { battleId: 'escalas', ticketRevision: 1, reglas: { duracionMaximaSegundos: 1800 },
     atacante: { participantes: [heroe('a1', 'A1', 'lanza_escudo_redondo', at)] }, defensor: { participantes: [heroe('d1', 'D1', 'espada_escudo_mediano', de)] },
-    contextoEstrategico: { tipo: MESAS.fuerte!.contexto } });
+    contextoEstrategico: { tipo: MESAS[mesa]!.contexto } });
   const c = campoDelTicket(t), s = sueloDe(t, c), b = crearBatalla(t, datos, c.spawns!, c.jugable);
   b.noSePisa = s.noSePisa;
   b.solidos = s.solidos;
   alSeco(b, c.spawns!);
-  ponerMuro(b, c.spawns!);
-  for (const x of b.bloques) x.mando = ia && x.lado === 'defensor' ? { ia: x.lado } : ({ humano: 'yo' } as never);
+  ponerMuro(b, c.spawns!, (mesa === 'ciudadela' ? 3 : 2) as Etapa);
+  for (const x of b.bloques) x.mando = ia === 'todos' || (ia && x.lado === 'defensor') ? { ia: x.lado } : ({ humano: 'yo' } as never);
   return b;
 }
 const de = (b: Batalla, lado: string, n = 0) => b.bloques.filter((x) => x.lado === lado)[n]!;
@@ -192,5 +195,31 @@ describe('las escalas', { timeout: 120_000 }, () => {
         expect(salta).toBe(0);
       }
     }
+  });
+});
+
+describe('la ciudadela', { timeout: 300_000 }, () => {
+  test('con sus 4 juegos, una milicia toma por escalas un tramo vacío de la muralla de la ciudad', () => {
+    const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]], false, 'ciudadela'), a = de(b, 'atacante'), s = sitio(b);
+    expect(b.escalas).toHaveLength(ESCALA.juegos.ciudadela);
+    poner(de(b, 'defensor'), rincon(b), 1, 0);
+    apoyar(b, a, s);
+    expect(ordenar(b, 'yo', a.id, { mover: arriba(s.c, 3), piso: 2 })).toBeNull();
+    correr(b, 60, () => a.hombres!.every((h) => pisoDe(h) === 2));
+    expect(pisos(a)).toEqual({ 2: 25 });
+  });
+
+  test('en una batalla de la IA, nadie se queda en otro piso que su escuadra fuera de una subida', () => {
+    const b = fuerte([['hoplitas_ciudadanos', 30], ['espadachines_bronce', 30], ['arqueros', 20]], [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]], 'todos', 'ciudadela');
+    const fuera = new Map<object, number>();
+    let peor = 0;
+    correr(b, 300, () => {
+      for (const x of b.bloques) for (const h of x.hombres ?? []) {
+        const solo = pisoDe(h) !== 3 && pisoDe(x) !== 3 && !(pisoDe(h) & pisoDe(x));
+        fuera.set(h, solo ? (fuera.get(h) ?? 0) + REGLAS.paso : 0);
+        peor = Math.max(peor, fuera.get(h)!);
+      }
+    });
+    expect(peor).toBeLessThan(10);
   });
 });

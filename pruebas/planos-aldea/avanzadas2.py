@@ -905,12 +905,27 @@ def exportar_fuerte(M, S, H, ruta):
                 ms.append([x, y, s0 + L * (i + .5) / n, alta, suelo(x, y, math.atan2(b[1] - a[1], b[0] - a[0]), 1, w)[1]])
             s0 += L
         cad.append((c, w, pol, ms))
-    for *_, ms in cad:
+    ciudad = [k for k in cad if M.nombre == 'ciudadela' and k[2] is not FUERTE and k[2] is not ALTA]
+    fuerte_ = [k for k in cad if not any(k is j for j in ciudad)]
+    for *_, ms in fuerte_:
         sa = [m[2] for m in ms if m[3]]
         for m in ms: m.append(min((abs(m[2] - s) for s in sa), default=math.inf))
-    Z = {True: max(m[4] for *_, ms in cad for m in ms if m[3]) + ALTO_MURO, False: max(m[4] for *_, ms in cad for m in ms if m[5] > 9 + RAMPA) + ALTO_MURO}
-    for *_, ms in cad:
+    Z = {True: max(m[4] for *_, ms in fuerte_ for m in ms if m[3]) + ALTO_MURO, False: max(m[4] for *_, ms in fuerte_ for m in ms if m[5] > 9 + RAMPA) + ALTO_MURO}
+    for *_, ms in fuerte_:
         for m in ms: m[5] = Z[True] if m[5] <= 9 else max(Z[False], Z[True] - (Z[True] - Z[False]) * (m[5] - 9) / RAMPA, m[4] + 2)
+    if ciudad:  # el muro de la ciudad, a su altura; en la punta que toca al fuerte, rampa hasta el paso de este
+        arriba = [m for *_, ms in fuerte_ for m in ms]
+        puntas = []
+        for c, _, _, ms in ciudad:
+            for fin, s_ in ((c[0], 0.0), (c[-1], largo_de(c))):
+                q = min(arriba, key=lambda m: math.dist(fin, m[:2]))
+                if math.dist(fin, q[:2]) < 20: puntas.append((ms, s_, q[5]))
+        lejos = lambda ms, m: all(abs(m[2] - s_) > 9 + RAMPA for k, s_, _ in puntas if k is ms)
+        z0 = max(m[4] for *_, ms in ciudad for m in ms if lejos(ms, m)) + ALTO_MURO
+        for *_, ms in ciudad:
+            for m in ms:
+                m.append(max([z0, m[4] + 2] + [h_ - (h_ - z0) * max(0, abs(m[2] - s_) - 9) / RAMPA for k, s_, h_ in puntas if k is ms]))
+        Z['ciudad'] = z0
     def alto(x, y):  # el paso de arriba del muro más cercano
         return min(((math.dist((x, y), m[:2]), m[5]) for *_, ms in cad for m in ms))[1]
     # el muro: en trozos de 12 m como mucho (en la rampa, de 1,5), con +v hacia fuera; en cada quiebro, un machón a la altura del paso
@@ -1031,21 +1046,26 @@ def exportar_fuerte(M, S, H, ruta):
     sit_a = [q for q in sit_a if fuera_(*q[:2])]
     datos = dict(
         suelo=dict(x0=M.x0 + .5, y0=M.y0 + .5, paso=2, alturas=[''.join(chr(48 + v) for v in fila) for fila in alto_s], dentro=[''.join(str(int(v)) for v in fila) for fila in dentro[sub]],
-                   calle=suave_(calle), manzana=[''.join(chr(48 + v) for v in fila) for fila in np.clip(np.round(S.manzana_g[sub] * 40), 0, 40).astype(int)], roca=suave_(S.roca)),
+                   calle=suave_(calle), manzana=[''.join(chr(48 + v) for v in fila) for fila in np.clip(np.round(S.manzana_g[sub] * 40), 0, 40).astype(int)], roca=suave_(M.mascara(lambda d: [d.polygon([M.g(p) for p in r], fill=1) for r in M.roca])),
+                   **({'agua': suave_(M.mascara(lambda d: [d.polygon([M.g(p) for p in r], fill=1) for r in M.agua]))} if M.agua else {})),
         piezas=piezas, pretiles=pretiles, cercas=cercas, edificios=edificios, cobertura=[[t, r2(x), r2(y), round(g, 4), r2(h(x, y))] for x, y, t, g in M.cobertura],
         empalizada=[[*p(u0, v0), *p(u1, v1)] for (u0, v0), (u1, v1) in (((14, -14), (14, -7)), ((14, 7), (14, 14)), ((14, 14), (-14, 14)), ((-14, 14), (-14, -14)), ((-14, -14), (14, -14)))],
         puertas=[[n, *map(r2, p_), *map(r2, q_)] for p_, q_, n, _ in M.puertas],
-        banderas=dict(x=list(X_FUERTE), base=list(BASE), atacante=[cx, cy]),
-        suministros=dict(atacante=list(sum_atacante(M)), **{u[3]: [u[0], u[1]] for u in M.sums}),
+        banderas=dict(x=list(X_FUERTE), base=list(BASE), atacante=[cx, cy], **{b[0].lower(): [b[1], b[2]] for b in M.banderas if b[0] in 'AB'}),
+        suministros=dict(atacante=list(sum_atacante(M)), **{{'junto a B': 'oeste', 'junto a A': 'este'}.get(u[3], u[3]): [u[0], u[1]] for u in M.sums}),
         placas=dict(atacante=[r2(cx + d[0] * 24), r2(cy + d[1] * 24)], defensor=list(BASE)), sitios=dict(defensor=sit_d, atacante=sit_a))
     print('zonas', Z, 'piezas', len(piezas), 'pretiles', len(pretiles), 'cercas', len(cercas), 'sitios', len(sit_d), len(sit_a))
     with open(ruta, 'w', encoding='utf8') as f: json.dump(datos, f, ensure_ascii=False, separators=(',', ':'))
-if '--escena' in sys.argv: exportar_fuerte(M, S, H, sys.argv[sys.argv.index('--escena') + 1]); sys.exit(0)
+ETAPA = sys.argv[sys.argv.index('--etapa') + 1] if '--etapa' in sys.argv else '2'
+def escena_pedida(etapa):
+    if '--escena' in sys.argv and ETAPA == etapa: exportar_fuerte(M, S, H, sys.argv[sys.argv.index('--escena') + 1]); sys.exit(0)
+escena_pedida('2')
 
 # CIUDADELA
 M = Mapa('ciudadela', 'Ciudadela v2 · el fuerte arriba y la ciudad baja en media luna', '', (-470, -210, 220, 380))
 ESC, CEN, LADO = 1.55, (-128, 88), 1000
 S, H, R, fijos, frente = hacer(M, ciudadela, 9, ESC, CEN, LADO)
+escena_pedida('3')
 av = comprobar(M, S, H, R); print('ciudadela', av or 'ok')
 A0 = bandera_atacante(M); A, B, Cc = A_CIUDAD, (-172, -50), X_FUERTE
 med = {}

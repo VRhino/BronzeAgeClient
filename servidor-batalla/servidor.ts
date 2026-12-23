@@ -15,7 +15,7 @@ import {
   type BattleResult, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { hiloDeCampos } from './campoAparte';
-import { esFuerte } from '../src/batalla/campo/fuerte';
+import { etapaDePlano } from '../src/batalla/campo/fuerte';
 import { cogerEscala, escalarMuro, mandarPuerta, ponerMuro, PUERTA } from './muro';
 import { ESCALA } from './escalas';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
@@ -176,7 +176,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     sala.batalla.noSePisa = campo.noSePisa;
     sala.batalla.solidos = campo.solidos;
     alSeco(sala.batalla, campo.spawns);
-    if (esFuerte(ticket)) ponerMuro(sala.batalla, campo.spawns);
+    // el muro de piedra, en el fuerte y la ciudadela; la atalaya tiene empalizada
+    const etapa = etapaDePlano(ticket);
+    if (etapa === 2 || etapa === 3) ponerMuro(sala.batalla, campo.spawns, etapa);
     registro(`${id}: abierta (${campo.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }

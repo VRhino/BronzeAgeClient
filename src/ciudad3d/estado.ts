@@ -139,6 +139,8 @@ export interface RelieveDeAldea {
   clase(u: number, v: number): number;
   /** El color del suelo y cuánto tapa el de debajo (0 a 1), si no basta el de la clase: bordes suaves. */
   tinte?(u: number, v: number): [number, number];
+  /** En la visita, el color del relieve donde no hay otro (la ladera de hierba de la atalaya); si no, el de la clase 0. */
+  ladera?: number;
   caja: [number, number, number, number];
 }
 

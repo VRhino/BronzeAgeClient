@@ -209,10 +209,10 @@ function dePuerta(p: Puerta, d: number): P {
   return { x: p.hoja.x + (dx / n) * d, y: p.hoja.y + (dy / n) * d };
 }
 
-/** Las puertas que manda la IA de `lado`: el defensor, las de fuera cerradas y las de dentro abiertas mientras tenga la X; el atacante, la que
- * gane, abierta. */
+/** Las puertas que manda la IA de `lado`: el defensor, las de fuera cerradas y las de dentro abiertas mientras tenga la X (en la ciudadela,
+ * todas las suyas menos la base: caída una de la ciudad, cierra el fuerte); el atacante, la que gane, abierta. */
 function mandarPuertas(batalla: Batalla, lado: Lado): void {
-  const x = batalla.banderas?.find((f) => f.de === 'defensor' && !f.base), conX = !x || x.dueno === 'defensor';
+  const conX = !batalla.banderas?.some((f) => f.de === 'defensor' && !f.base && f.dueno !== 'defensor');
   for (const p of batalla.puertas!) {
     if (p.dueno !== lado || p.rota) continue;
     const abierta = lado === 'atacante' || (!p.fuera && conX);

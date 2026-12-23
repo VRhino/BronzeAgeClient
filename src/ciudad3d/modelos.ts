@@ -418,11 +418,20 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, ho
     valla(p, u0, v0, u1, v1, 1.2 / k);
     alzar(n, c.relieve?.altura((u0 + u1) / 2, (v0 + v1) / 2) ?? 0);
   }
+  // una fila de postes afilados de `l` ul, centrada en (u, v)
+  const estacas = (u: number, v: number, g: number, l: number, alto: number, y: number, cada = 0.2, grueso = 0.09) => {
+    const n = Math.ceil(l / cada);
+    for (let i = 0; i < n; i++) { const a = -l / 2 + (i + 0.5) * (l / n); p.poste(COLOR.madera, u + a * Math.cos(g), v + a * Math.sin(g), alto + (0.4 / k) * hash3(i, n, 5), grueso, y); }
+  };
   // de lo local de una pieza (a lo largo de su giro, de través) a la planta
   const caja = (color: number, u: number, v: number, g: number, a: number, b: number, l: number, s: number, h: number, y: number) =>
     p.forma('caja', color, u + a * Math.cos(g) - b * Math.sin(g), v + a * Math.sin(g) + b * Math.cos(g), l, s, h, g, y);
   f.piezas.forEach(([t, u, v, l, s, g, suelo, arriba]) => {
-    if (t === 'muro') {
+    if (t === 'estaca') {
+      // la empalizada de la atalaya; las jambas de sus puertas, casi cuadradas, un tronco grueso
+      if (l > 2 * s) estacas(u, v, g, l, arriba - suelo, suelo - 0.05, 0.13, 0.13);
+      else p.forma('cilindro', COLOR.maderaOscura, u, v, l, s, arriba - suelo, 0, suelo - 0.05);
+    } else if (t === 'muro') {
       caja(COLOR.piedra, u, v, g, 0, 0, l, s, arriba - suelo + 0.3, suelo - 0.3);
       caja(COLOR.piedraClara, u, v, g, 0, 0, l, s, 0.02, arriba);
     } else if (t === 'machon') {
@@ -469,11 +478,14 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, ho
       atrezo(p, 'carro', u, v, g, i * 7919);
       alzar(n, suelo);
       if (t === 'maquina') { caja(COLOR.madera, u, v, g, 0, 0, 10 / k, 6 / k, 0.5 / k, suelo + 0.25); caja(COLOR.maderaOscura, u, v, g, 6.5 / k, 0, 3 / k, 0.5 / k, 0.4 / k, suelo + 0.4); }
+    } else if (t === 'arbol') {
+      arbol(p, u, v, hash3(i, 1, 41), 3 * hash3(i, 2, 41));
+      alzar(n, suelo);
     } else for (const b of [-1.2, 1.2]) caja(COLOR.madera, u, v, g, 0, b / k, 10 / k, 0.25 / k, 0.2 / k, suelo);
   });
   if (empalizada) for (const [u0, v0, u1, v1] of f.empalizada) {
-    const n = Math.ceil(Math.hypot(u1 - u0, v1 - v0) / 0.2);
-    for (let i = 0; i <= n; i++) p.poste(COLOR.madera, u0 + ((u1 - u0) * i) / n, v0 + ((v1 - v0) * i) / n, (2.6 + 0.4 * hash3(i, n, 5)) / k, 0.09);
+    const u = (u0 + u1) / 2, v = (v0 + v1) / 2;
+    estacas(u, v, Math.atan2(v1 - v0, u1 - u0), Math.hypot(u1 - u0, v1 - v0), 2.6 / k, c.relieve?.altura(u, v) ?? 0);
   }
 }
 

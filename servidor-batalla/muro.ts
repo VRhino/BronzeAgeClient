@@ -1,6 +1,6 @@
 // El muro del fuerte (docs/Batallas_Por_Individuos.md, «El muro»): los dos pisos de la batalla, el suelo y lo de arriba del muro, que se
 // juntan en las subidas; y sus puertas, que empiezan cerradas, se abren y se cierran, se toman con su torreón y se rompen.
-import { obraDeFuerte, trazadoDeFuerte } from '../src/batalla/campo/fuerte';
+import { obraDeFuerte, trazadoDeFuerte, type Etapa } from '../src/batalla/campo/fuerte';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { estampar, SUELO, type Caja, type Rejilla, type Trazado } from '../src/batalla/campo/pueblo';
 import type { Lado } from './protocolo';
@@ -67,10 +67,10 @@ function enCaja(r: Rejilla, c: Caja, f: (k: number, u: number) => void, mas = 0)
 }
 
 /** Pone en la batalla del fuerte (con su suelo ya puesto) el piso del muro y las puertas, cerradas y del defensor. */
-export function ponerMuro(batalla: Batalla, spawns: Spawns): void {
+export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): void {
   const r = batalla.noSePisa, s = batalla.solidos;
   if (!r || !s) return;
-  const o = obraDeFuerte(spawns), celdas = new Uint8Array(r.n * r.n).fill(SUELO.noSePisa), subida = new Uint8Array(r.n * r.n);
+  const o = obraDeFuerte(spawns, etapa), celdas = new Uint8Array(r.n * r.n).fill(SUELO.noSePisa), subida = new Uint8Array(r.n * r.n);
   const muro: Rejilla = { lado: r.lado, celda: r.celda, n: r.n, celdas }, libre = (k: number) => void (celdas[k] = SUELO.libre);
   for (const m of [...o.muros, ...o.torreones]) enCaja(muro, m, libre);
   for (const c of o.subidas) {
@@ -86,12 +86,13 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns): void {
     clase[k] = g0 && g1 ? (subida[k] ? CLASE.subida : CLASE.bajoTorreon) : g0 ? CLASE.suelo : g1 ? CLASE.muro : CLASE.nada;
     enlace[k] = clase[k] === CLASE.subida ? 1 : 0;
   }
-  const t = trazadoDeFuerte(spawns), dentro = t.banderas.defensor, base = t.banderas.atacante;
+  const t = trazadoDeFuerte(spawns, etapa), dentro = t.banderas.defensor, base = t.banderas.atacante;
   batalla.pisos = { muro, solidosMuro: solidosDe(null, muro), clase, enlace, muros: o.muros, subidas: o.subidas, suelo: { noSePisa: r, solidos: s }, obra: o, dentro };
   // los juegos de escalas, en fila delante de la bandera del atacante, de cara al fuerte
   const d = Math.hypot(dentro.x - base.x, dentro.y - base.y), hx = (dentro.x - base.x) / d, hy = (dentro.y - base.y) / d;
-  batalla.escalas = Array.from({ length: ESCALA.juegos.fuerte }, (_, i) => {
-    const k = (i - (ESCALA.juegos.fuerte - 1) / 2) * 9;
+  const juegos = ESCALA.juegos[etapa === 3 ? 'ciudadela' : 'fuerte'];
+  batalla.escalas = Array.from({ length: juegos }, (_, i) => {
+    const k = (i - (juegos - 1) / 2) * 9;
     return { id: `escala-${i}`, x: base.x + hx * 14 - hy * k, y: base.y + hy * 14 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'suelo' as const, caidas: 0, t: 0 };
   });
   batalla.puertas = o.puertas.map((p, i) => {

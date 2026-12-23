@@ -571,3 +571,22 @@ Las decisiones:
   escuadra que se une (`incorporar`) también va a los sitios, sin pisar a las ya desplegadas; empezada la batalla, la del defensor nace junto
   a su base y la del atacante entra por su borde.
 - **Las manzanas vacías** (restos diminutos del suavizado, sin ningún edificio) no se cercan.
+
+## La atalaya y la ciudadela (0.271.106)
+
+Las tres etapas de una avanzada comparten formato y código: `campo/fuerte.ts` carga el JSON de la etapa (`etapaDePlano`), y la visita y la
+batalla salen de él (`ciudadDeFuerte`, `montarFuerte`). La mesa las abre con `?tipo=atalaya|fuerte|ciudadela`.
+
+- **La atalaya** (`atalaya-v1.json`, `avanzadas.py <salida> --escena <json>`) es el plano v1, de celdas a 13,65 m. La empalizada son piezas
+  `estaca` (sólidas, sin paso de arriba), cortada en cada puerta por una celda entera entre dos troncos; los árboles de las arboledas son
+  cobertura sólida de 2 × 2 m. Como en el plano, los dos campamentos están fuera y la X es de nadie: banderas como las del saqueo de una
+  aldea (las dos bases, que toma quien tiene el centro). Por eso aquí el defensor no nace dentro.
+- **La ciudadela** (`ciudadela-v2.json`, `avanzadas2.py <salida> --etapa 3 --escena <json>`) es el fuerte y la ciudad baja. El adarve tiene
+  una altura por zona; el muro de la ciudad sube con rampa a la del fuerte donde lo toca. El río va en `suelo.agua`: no se pisa y se tiñe de
+  azul. El llano bajo el plano es de 480 m de radio.
+- **Las banderas de la ciudadela**: A y B en la ciudad, C en la X del fuerte y la base arriba (D). `Bandera.tras` lista las que han de caer
+  antes: la C, A o B; la base, la C. La que ya cayó deja de estar bloqueada, para que la defensa pueda recuperarla.
+- La escuadra que se une (`incorporar`) va a los sitios de su plano, como en el fuerte.
+- **Límite conocido**: la ciudadela jugada solo por la IA no acaba en 1500 s (gana la defensa por tiempo; por aniquilación, a los ~1866 s). Es la regla; la IA que ataca se mejora en la fase 4.
+- El río de la ciudadela sigue 600 m por cada cabo (`LARGO_RIO`), con el ancho y el rumbo de sus últimas 20 filas: cruza el campo jugable de borde a borde, y todo lo que nace y los suministros quedan del mismo lado que la X.
+

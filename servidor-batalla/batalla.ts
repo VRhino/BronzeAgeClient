@@ -9,7 +9,7 @@ import {
 import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
 import { combateDe } from '../src/batalla/tirosDeTropa';
-import { esFuerte, sitiosDeFuerte } from '../src/batalla/campo/fuerte';
+import { esFuerte, etapaDePlano, sitiosDeFuerte } from '../src/batalla/campo/fuerte';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import type { CampamentoDeBandidos } from '../src/batalla/campo/bandidos';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
@@ -285,9 +285,10 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       antes = hondo;
     }
   }
-  // en el fuerte, cada escuadra donde cabe en su sitio del plano (el defensor, dentro)
-  if (esFuerte(t)) for (const lado of ['atacante', 'defensor'] as const) {
-    sitiosDeFuerte(spawns, lado, porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) }))).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
+  // en una avanzada, cada escuadra donde cabe en su sitio del plano (en el fuerte y la ciudadela, el defensor dentro)
+  const etapa = etapaDePlano(t);
+  if (etapa) for (const lado of ['atacante', 'defensor'] as const) {
+    sitiosDeFuerte(spawns, lado, porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) })), [], etapa).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
   }
   if (merodeadores) porLado.defensor.push(...gruposDeBandidos(merodeadores, datos, azar));
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;
@@ -310,14 +311,21 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   // en un pueblo (Víctor, 2026-12-14): la del centro, de nadie, y la base de cada bando delante de su campamento; en la ocupación y contra los
   // rebeldes, solo la del defensor: el atacante gana con las dos
   // en el fuerte (Víctor, 2026-12-23): la X, del defensor, y su base arriba, que no se toma mientras tenga la X (`bloqueada`); la del
-  // atacante, en su campamento
-  const delPueblo = (): Bandera[] => t.contextoEstrategico?.tipo.case === 'avanzada' ? [
-    { ...suministro('atacante-A', 'atacante', pueblo!.banderas.atacante), base: true, bloqueada: false },
-    { ...suministro('defensor-A', 'defensor', pueblo!.banderas.centro), base: false, bloqueada: false },
-    { ...suministro('defensor-B', 'defensor', pueblo!.banderas.defensor), base: true, bloqueada: false },
+  // atacante, en su campamento. En la ciudadela, además, las A y B de la ciudad: la X (la C) no se toma hasta que caiga A o B, ni la base
+  // hasta que caiga la C (`tras`). La atalaya, como la aldea de un saqueo: la X de nadie y las dos bases
+  const delFuerte = (id: string, de: Lado, p: { x: number; y: number }, base = false, tras?: string[]): Bandera => ({ ...suministro(id, de, p), base, bloqueada: false, tras });
+  const delPueblo = (): Bandera[] => esFuerte(t) ? [
+    delFuerte('atacante-A', 'atacante', pueblo!.banderas.atacante, true),
+    delFuerte('defensor-A', 'defensor', pueblo!.banderas.centro),
+    delFuerte('defensor-B', 'defensor', pueblo!.banderas.defensor, true),
+  ] : etapa === 3 ? [
+    delFuerte('atacante-A', 'atacante', pueblo!.banderas.atacante, true),
+    ...pueblo!.banderas.otras!.map((p, i) => delFuerte(`defensor-${'AB'[i]}`, 'defensor', p)),
+    delFuerte('defensor-C', 'defensor', pueblo!.banderas.centro, false, ['defensor-A', 'defensor-B']),
+    delFuerte('defensor-D', 'defensor', pueblo!.banderas.defensor, true, ['defensor-C']),
   ] : [
     { ...suministro('centro', 'defensor', pueblo!.banderas.centro), dueno: null, base: false, bloqueada: false, centro: true },
-    ...(t.contextoEstrategico?.tipo.case === 'saqueoPueblo' ? ['atacante', 'defensor'] as const : ['defensor'] as const)
+    ...(t.contextoEstrategico?.tipo.case === 'saqueoPueblo' || etapa === 1 ? ['atacante', 'defensor'] as const : ['defensor'] as const)
       .map((lado) => ({ ...suministro(`${lado}-base`, lado, pueblo!.banderas[lado]), base: true, bloqueada: false })),
   ];
   const banderas: Bandera[] | undefined = pueblo ? delPueblo() : plan && (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i, todas) => ({
@@ -413,10 +421,11 @@ export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: I
       x += frente(b) + HUECO;
     }
   }
-  // en el fuerte, en su sitio del plano, sin pisar a los que ya están; empezada la batalla, el atacante sigue entrando por su borde
-  if (esFuerte(t)) for (const lado of placas ? (['atacante', 'defensor'] as const) : (['defensor'] as const)) {
+  // en una avanzada, en su sitio del plano, sin pisar a los que ya están; empezada la batalla, el atacante sigue entrando por su borde
+  const etapa = etapaDePlano(t);
+  if (etapa) for (const lado of placas ? (['atacante', 'defensor'] as const) : (['defensor'] as const)) {
     const ya = batalla.bloques.filter((b) => b.estado !== 'fuera' && b.estado !== 'muerto').map((b) => ({ x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b) }));
-    if (spawns) sitiosDeFuerte(spawns, lado, porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) })), ya).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
+    if (spawns) sitiosDeFuerte(spawns, lado, porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) })), ya, etapa).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
   }
   const nuevos = [...porLado.atacante, ...porLado.defensor];
   batalla.bloques.push(...nuevos);

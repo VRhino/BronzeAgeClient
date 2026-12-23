@@ -323,6 +323,8 @@ export interface Bandera extends Suministro {
   base: boolean;
   bloqueada: boolean;
   centro?: boolean;
+  /** En la ciudadela: no se toma hasta que caiga alguna de estas (ids de banderas del mismo bando). */
+  tras?: string[];
 }
 
 /** ¿Se puede pisar (x, y) en `r`? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
@@ -1924,6 +1926,8 @@ function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
 /** ¿Está bloqueada `f`? Lo está la base de un bando mientras ese bando conserve alguna de sus otras banderas; en un pueblo, mientras el otro
  * bando no tenga el centro. */
 export function bloqueada(banderas: Bandera[], f: Bandera): boolean {
+  // con `tras`, hasta que caiga alguna de ellas; la que ya cayó se puede recuperar
+  if (f.tras) return f.dueno === f.de && banderas.every((o) => !f.tras!.includes(o.id) || o.dueno === o.de);
   const centro = banderas.find((o) => o.centro);
   if (centro) return f.base && centro.dueno !== otroLado(f.de);
   return f.base && banderas.some((o) => o.de === f.de && !o.base && o.dueno === f.de);

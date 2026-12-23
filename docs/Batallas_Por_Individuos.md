@@ -186,7 +186,7 @@ probabilidad) no entra ahora.
 
 ## 8. El muro (fase 1, 0.271.107)
 
-Las batallas en lo alto del muro de piedra del fuerte (y de la ciudadela, cuando se le pase): reglas aprobadas por Víctor el 2026-12-23. La
+Las batallas en lo alto del muro de piedra del fuerte y de la ciudadela (desde 0.271.109): reglas aprobadas por Víctor el 2026-12-23. La
 plaza y su empalizada no lo tienen. Las escalas van en la fase 2 (§9); las torres de asedio, el ariete y la empalizada que se rompe, después.
 
 ### 8.1 Qué cambia
@@ -231,7 +231,7 @@ empalizada que se rompe, después.
 
 ### 9.1 Qué cambia
 
-- **Los juegos.** Un juego son 4 escalas juntas, 6 m de ancho. Hay 3 en el fuerte y habrá 4 en la ciudadela cuando tenga muro (`ESCALA.juegos`,
+- **Los juegos.** Un juego son 4 escalas juntas, 6 m de ancho. Hay 3 en el fuerte y 4 en la ciudadela (`ESCALA.juegos`,
   en `servidor-batalla/escalas.ts`, el único sitio donde se cambia la cantidad; la mesa la coge al abrir la batalla siguiente). Empiezan tirados
   en fila delante de la bandera del atacante.
 - **Cogerlas.** Clic derecho en un juego tirado: la escuadra va a él y se lo carga. Solo el atacante y solo los de a pie (`no_a_pie`). Con él a
@@ -264,3 +264,13 @@ la tiran, y ninguno de los que trepan pega; quien trepa recibe un 50 % más; con
 escudos, y la caballería no la coge; la segunda caída la rompe, y la que huye la suelta y otra la coge; la IA del defensor acude a la cabeza;
 quien huye de arriba baja por ella; y si se la tiran con la escuadra arriba, nadie cambia de piso. El 15 contra 15 del fuerte cuesta lo mismo
 que en la fase 1 (5,8 ms de media por paso). En la mesa, `?tipo=fuerte` juega el asalto con escalas.
+
+### 9.3 La ciudadela (0.271.109)
+
+Las mismas reglas del muro y de las escalas: su muro de piedra se pisa, con sus 22 subidas; sus seis puertas empiezan cerradas (la grande y la
+norte de la ciudad, que dan al campo; la del fuerte, su poterna, la alta y la rampa, de dentro); y tiene sus 4 juegos. La atalaya se queda con su
+empalizada, sin segundo piso ni escalas (`ponerMuro`, solo en las etapas 2 y 3). Con todo cerrado, el defensor llega desde donde nace a sus
+cuatro banderas, por el muro y sus subidas. La IA del defensor tiene abiertas las de dentro mientras conserva todas sus banderas menos la base:
+en el fuerte, la X; en la ciudadela, en cuanto cae la A o la B de la ciudad, cierra el fuerte. Las zonas sin salida ya eran de los dos pisos (§8).
+`pruebas/batallaEscalas.test.ts` («la ciudadela»): con sus 4 juegos se toma un tramo vacío de la muralla de la ciudad; en una batalla de la IA
+nadie se queda en otro piso que su escuadra. En la mesa, `?tipo=ciudadela` (y `&lado=defensor`).
