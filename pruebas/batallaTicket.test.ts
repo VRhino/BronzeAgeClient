@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { crearTicket, leerTicket, ZONA, type Mundo, type P, type TicketDelLugar } from '../src/batalla/campo/generador';
 import { campoDelTicket, recorteDelTicket } from '../src/batalla/campo/ticket';
+import { colocarBandidos, enPoligono, ESCENA_BANDIDOS_1 } from '../src/batalla/campo/bandidos';
 
 /** Un mundo llano a 480 m (clase llano por la altura) con un río norte-sur en x = 100, con un vado. */
 const MUNDO: Mundo = {
@@ -87,8 +88,12 @@ describe('el campo de una batalla de verdad', { timeout: 30_000 }, () => {
     // en cuesta: 4 m por u del mundo
     const conRio: Mundo = { ...MUNDO, alturaEn: (x, y) => MUNDO.alturaEn(x, y) + 4 * x }, cortado: Mundo = { ...MUNDO, rios: [], alturaEn: (x, y) => MUNDO.alturaEn(x, y) + (x > 60 ? 60 : 0) };
     for (const c of [conCampamento(conRio, { x: 98.5, y: 60 }), conCampamento(cortado, { x: 60, y: 60 })]) {
-      const cerca = [...c.zonas].filter((_, k) => Math.hypot(((k % c.nZonas) + 0.5) * c.celdaZonas - c.lado / 2, (Math.floor(k / c.nZonas) + 0.5) * c.celdaZonas - c.lado / 2) < 165);
-      expect(cerca.filter((z) => z === ZONA.somero || z === ZONA.honda || z === ZONA.acantilado)).toEqual([]);
+      // bajo el plano, ni agua ni más acantilado que sus rocas
+      const { rocas } = colocarBandidos(c.spawns!, ESCENA_BANDIDOS_1), malas = [...c.zonas].filter((z, k) => {
+        const q = { x: ((k % c.nZonas) + 0.5) * c.celdaZonas - c.lado / 2, y: (Math.floor(k / c.nZonas) + 0.5) * c.celdaZonas - c.lado / 2 };
+        return Math.hypot(q.x, q.y) < 165 && (z === ZONA.somero || z === ZONA.honda || (z === ZONA.acantilado && !rocas.some((r) => enPoligono(r, q))));
+      });
+      expect(malas).toEqual([]);
       // el relieve del mundo, no el campo llano
       expect(Math.max(...c.alturas.subarray(0, c.nAlturas)) - Math.min(...c.alturas.subarray(0, c.nAlturas))).toBeGreaterThan(40);
     }

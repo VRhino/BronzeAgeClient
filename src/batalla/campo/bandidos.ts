@@ -5,7 +5,7 @@
 import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 import type { Rect } from '../../../servidor-batalla/protocolo';
-import { azar } from '../../mundo3d/ruido';
+import { azar, manchas } from '../../mundo3d/ruido';
 import { aplanarEn, LLANO, mediasDe } from './aldea';
 import { alturaDelCampo, PARAMETROS, zonaDelCampo, ZONA, type Campo, type P, type Spawns } from './generador';
 import type { Trazado } from './pueblo';
@@ -208,12 +208,13 @@ export function alzarBandidos(c: Campo, E: EscenaDeBandidos): void {
   if (!c.spawns) return;
   const b = colocarBandidos(c.spawns, E), plano = enElPlano(b), n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2;
   suavizarBajoElPlano(c, b.en(E.centro), E);
-  const rocas = E.rocas.map((r) => r.map(xy));
+  // las rocas pueden salirse del cuadrado del plano
+  const rocas = E.rocas.map((r) => r.map(xy)), cerca = enElPlano(b, 40);
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
-    const q = plano(-L + i * p, -L + j * p), roca = q && rocas.find((r) => enPoligono(r, q));
+    const q = cerca(-L + i * p, -L + j * p), roca = q && rocas.find((r) => enPoligono(r, q));
     if (!q || !roca) continue;
     // la roca: sube desde su borde en unos 6 m, con lomos y picos
-    const d = Math.min(1, alBorde(roca, q) / 6), lomo = 5.5 + 2 * Math.sin(q.x * 0.21 + q.y * 0.17) + 1.2 * Math.max(0, Math.sin(q.x * 0.5 - q.y * 0.4));
+    const d = Math.min(1, alBorde(roca, q) / 6), lomo = 3.5 + 5 * manchas(q.x, q.y, 22, 3) + 2 * manchas(q.x, q.y, 7, 5);
     c.alturas[k] = c.alturas[k]! + (1 - (1 - d) ** 2) * lomo;
   }
   // los caminos: lo pisado, fuerte en medio y desvaído hacia los lados
@@ -226,7 +227,7 @@ export function alzarBandidos(c: Campo, E: EscenaDeBandidos): void {
       }
     }
   }
-  const cerca = enElPlano(b, 2), pisado = (x: number, y: number) => c.pisado[Math.min(n - 1, Math.max(0, Math.round((y + L) / p))) * n + Math.min(n - 1, Math.max(0, Math.round((x + L) / p)))]!;
+  const pisado = (x: number, y: number) => c.pisado[Math.min(n - 1, Math.max(0, Math.round((y + L) / p))) * n + Math.min(n - 1, Math.max(0, Math.round((x + L) / p)))]!;
   const libre = (x: number, y: number) => { const q = cerca(x, y); return pisado(x, y) < 0.1 && zonaDelCampo(c, x, y) !== ZONA.acantilado && !(q && rocas.some((r) => enPoligono(r, q) || alBorde(r, q) < 1.5)); };
   const deco: number[] = [];
   for (let k = 0; k < c.decoracion.length; k += 5) if (libre(c.decoracion[k]!, c.decoracion[k + 1]!)) deco.push(...c.decoracion.subarray(k, k + 5));
@@ -243,6 +244,17 @@ export function alzarBandidos(c: Campo, E: EscenaDeBandidos): void {
     }
   });
   c.arboles = Float32Array.from(arboles);
+  // y en el minimapa: sus rocas (solo por dentro, que lo gris no se pisa), sus caminos y sus bosques
+  const e = c.celdaZonas * Math.SQRT1_2;
+  for (let k = 0; k < c.zonas.length; k++) {
+    const x = -L + ((k % c.nZonas) + 0.5) * c.celdaZonas, y = -L + (Math.floor(k / c.nZonas) + 0.5) * c.celdaZonas, q = cerca(x, y);
+    if (!q || c.zonas[k] === ZONA.acantilado) continue;
+    if (rocas.some((r) => enPoligono(r, q) && alBorde(r, q) > e)) c.zonas[k] = ZONA.acantilado;
+    else if (!plano(x, y)) continue;
+    else if (pisado(x, y) > 0.3) c.zonas[k] = ZONA.camino;
+    else if (E.bosques.some(([cx, cy, rx, ry]) => ((q.x - cx!) / rx!) ** 2 + ((q.y - cy!) / ry!) ** 2 <= 1)) c.zonas[k] = ZONA.bosqueCerrado;
+    else if (c.zonas[k] === ZONA.bosqueClaro || c.zonas[k] === ZONA.bosqueCerrado) c.zonas[k] = ZONA.llano;
+  }
 }
 
 /** Lo que no se pisa del campamento, como el trazado de un pueblo: tiendas, carro y hoguera (cajas), y el borde de las rocas y las

@@ -7,7 +7,7 @@ import { distancia, escondido, final, ladoTocado, ordenar, paso, pisable, repart
 import { sueloDe } from '../servidor-batalla/solidos';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
 import { colocarBandidos, ESCENA_BANDIDOS_1 as E, escenaDeBandidos, escenaDelCampamento } from '../src/batalla/campo/bandidos';
-import type { Spawns } from '../src/batalla/campo/generador';
+import { ZONA, zonaDelCampo, type Spawns } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { consejoDe, type Consejos } from '../src/batalla/consejos';
 import { ticketDe } from './batalla/tickets';
@@ -111,6 +111,10 @@ describe('el nivel 2', () => {
     const t = ticketDe(`bandidos-2-${k}`), e = escena(k), c = campoDelTicket(t), en = colocarBandidos(c.spawns!, e).en, b = Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c));
     expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, g.hombres]));
     for (const q of [...e.grupos.map((g) => g.en), ...(e.carros ?? []), ...(e.bandera ? [e.bandera] : []), ...e.caminos.flatMap((w) => w.puntos.slice(1, -1))]) expect(pisable(b, en(q)), `${q}`).toBe(true);
+    // y en el minimapa se ven sus bosques y su camino
+    const zona = (q: number[]) => { const p = en(q); return zonaDelCampo(c, p.x, p.y); };
+    expect(e.bosques.map(zona)).toEqual(e.bosques.map(() => ZONA.bosqueCerrado));
+    expect(zona(e.caminos[0]!.puntos[3]!)).toBe(ZONA.camino);
   }, 30_000);
 
   test('la misma id da siempre la misma escena; con muchas, salen las tres', () => {

@@ -11,6 +11,7 @@ Novedades:
 - Antes de empezar se te dice qué tienes que hacer para ganar.
 - En la emboscada y el paso tienen una bandera: si aguantas 30 segundos junto a ella sin enemigos dentro, ganas, pero al poco de pisarla salen todos a por ti.
 - En la emboscada hay bandidos escondidos en el bosque. Fíjate en los pájaros que vuelan encima.
+- Las rocas, los caminos y los bosques de los campamentos de bandidos salen en el minimapa.
 - Los carros que huyen van solos por el camino hacia la salida. Se paran si llegas a su lado; toma dos y ganas, pero si se escapan dos, pierdes.
 - Los campamentos de bandidos tienen ahora las cuestas y los árboles del sitio donde están, también junto a un río o en la montaña.
 

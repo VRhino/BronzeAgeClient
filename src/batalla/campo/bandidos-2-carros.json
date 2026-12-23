@@ -1,6 +1,6 @@
 {
   "nombre": "Los carros que huyen",
-  "objetivo": "Toma 2 de los 3 carros o acaba con la escolta. Si escapan 2, pierdes.",
+  "objetivo": "Toma 2 de los 3 carros o acaba con la escolta. Si escapan 2, pierdes: andando no llegas.",
   "centro": [15, 10],
   "lado": 330,
   "placa": [-104, -92],

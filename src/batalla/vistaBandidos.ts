@@ -66,17 +66,17 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos): THREE.Group {
   return grupo;
 }
 
-/** Seis pájaros dando vueltas a unos 10 m sobre `q`: siempre, el cliente no sabe si los de debajo siguen escondidos. */
+/** Diez pájaros claros dando vueltas a unos 20 m sobre `q`, por encima de los árboles: siempre, el cliente no sabe si los de debajo siguen escondidos. */
 function bandada(q: { x: number; y: number }, suelo: number): THREE.InstancedMesh {
-  const n = 6, m = new THREE.InstancedMesh(pajaro(), new THREE.MeshBasicMaterial({ color: 0x332f2c, side: THREE.DoubleSide }), n), o = new THREE.Object3D();
+  const n = 10, m = new THREE.InstancedMesh(pajaro(), new THREE.MeshBasicMaterial({ color: 0xf4f0e4, side: THREE.DoubleSide }), n), o = new THREE.Object3D();
   m.frustumCulled = false;
   m.onBeforeRender = () => {
     const t = performance.now() / 1000;
     for (let i = 0; i < n; i++) {
-      const a = t * 0.5 + i * 0.5, r = 7 + (i % 3);
-      o.position.set(q.x + Math.cos(a) * r, suelo + 10 + Math.sin(t + i) * 0.6, q.y + Math.sin(a) * r);
+      const a = t * 0.5 + i * 0.7, r = 9 + (i % 3) * 3;
+      o.position.set(q.x + Math.cos(a) * r, suelo + 20 + (i % 4) + Math.sin(t + i) * 0.6, q.y + Math.sin(a) * r);
       o.rotation.set(0, -a, Math.sin(t * 9 + i) * 0.3);
-      o.scale.setScalar(5);
+      o.scale.setScalar(12);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
     }
