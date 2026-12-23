@@ -214,6 +214,8 @@ export interface BanderaVisto {
   bloqueada: boolean;
   /** La del centro de un pueblo: empieza de nadie (`dueno` null). */
   centro?: boolean;
+  /** Una hoguera de un campamento de bandidos: su `dueno`, el atacante si la apagó. */
+  hoguera?: boolean;
   dueno: Lado | null;
   progreso: number;
   tomando: Lado | null;
@@ -243,7 +245,7 @@ export interface CampoDeBatalla extends Paso {
   radioCarro: number;
 }
 
-export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados' | 'bandera_base' | 'carros_tomados' | 'carros_escapados' | 'caudillo';
+export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados' | 'bandera_base' | 'carros_tomados' | 'carros_escapados' | 'caudillo' | 'hogueras';
 export interface Fin {
   /** null: empate (en una caravana, con todos asegurados o con el tiempo). */
   ganador: Lado | null;

@@ -90,3 +90,27 @@ function sacos(p: Piezas, x: number, z: number, y: number, giro: number): void {
   p.forma('cilindro', COLOR.lona, x, z, 0.6, 0.55, 0.65, giro, y);
   p.forma('cupula', COLOR.lona, x, z, 0.55, 0.5, 0.18, giro, y + 0.65);
 }
+
+/** La hoguera de señales, en `grupo` (con su pie en el suelo): una pila de leña de unos 3 m, la llama y una columna de humo que se ve de lejos. */
+export function hogueraDeSenales(grupo: THREE.Group): { llama: THREE.Object3D; humo: THREE.Mesh[] } {
+  const p = new Piezas();
+  p.forma('cono', COLOR.tronco, 0, 0, 3.4, 3.4, 3, 0, 0);
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; p.caja(COLOR.tronco, Math.cos(a) * 1.9, Math.sin(a) * 1.9, 2.2, 0.4, 0.4, a + Math.PI / 2, 0); }
+  grupo.add(new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
+  const llama = new THREE.Group();
+  for (const [color, r, alto] of [[0xff6a14, 1.5, 4.5], [0xffd23f, 0.8, 2.8]] as const) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, alto, 7), new THREE.MeshBasicMaterial({ color }));
+    m.position.y = 2 + alto / 2;
+    llama.add(m);
+  }
+  llama.onBeforeRender = () => llama.scale.set(1, 0.85 + 0.15 * Math.sin(performance.now() / 90), 1);
+  const material = new THREE.MeshBasicMaterial({ color: 0x8a8580, transparent: true, opacity: 0.35, depthWrite: false }), bola = new THREE.SphereGeometry(1, 8, 6);
+  const humo = Array.from({ length: 10 }, (_, i) => {
+    const s = new THREE.Mesh(bola, material);
+    s.scale.setScalar(1.6 + i * 0.6);
+    s.onBeforeRender = () => s.position.set(Math.sin(performance.now() / 3000 + i) * i * 0.4, 6 + i * 4.5, i * 0.8);
+    return s;
+  });
+  grupo.add(llama, ...humo);
+  return { llama, humo };
+}

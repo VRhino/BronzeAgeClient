@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.108] — 2026-12-23 · Bandidos de nivel 5: la fortaleza y las tres hogueras
+
+Novedades:
+- Los campamentos de bandidos de nivel 5 son grandes: id dos héroes.
+- «La fortaleza» tiene muralla y tres banderas; mientras conserven alguna de las dos de fuera, la de dentro no se puede tomar y les llegan refuerzos.
+- En «Las tres hogueras», cada hoguera encendida llama a más bandidos hasta que la apagas; con las tres apagadas, ganas.
+
+Cliente y servidor de batallas: escenas del nivel 5 en `src/batalla/campo/bandidos-5-{fortaleza,hogueras}.json`. `banderas` (defensor-A, -B y la base -C, cerrada con `bloqueada` mientras tengan A o B; toma de 60 s). `hogueras`: banderas con `hoguera`, 20 m, toma de 15 s, sin base; apagada no se reenciende (`banderear`); las tres, razón `hogueras` (al motor, OBJETIVOS_CAPTURADOS; «Has apagado las tres hogueras.»); cabecera, minimapa y avisos las cuentan como hogueras; en el campo, pila de leña, llama y columna de humo (`hogueraDeSenales`). Con hogueras, el caudillo es héroe pero no gana al huir. `oleada`: los grupos se crean con la batalla (`Batalla.oleada.reserva`) y `oleadas` (ia.ts) los saca a los 30 s de la alarma y cada `cada` s, uno por salida con alguna de sus banderas en pie, alertados y andando hasta los 40 m (`sale: 0`). `puesto`: alertado, vuelve a su bandera mientras sea suya y no tenga a nadie a 45 m. `forma`: empieza en ella y `formacion` no se la cambia (`vigia.fija`). `muros`: tramos en `cerca` (no se cruzan y paran el tiro tenso, como hoy), pintados de piedra de 3 m. El objetivo de la preparación se parte en líneas de 520 px como mucho. Mesas `bandidos-5-fortaleza` y `-hogueras`, con dos héroes de nivel 12 (el segundo, a tu mando); fuera la mesa `campamento`. La plantilla sigue entera: la usa el saqueo de caravana, de nivel 1 a 5.
+
 ## [0.271.107] — 2026-12-23 · Bandidos de nivel 4: el caudillo
 
 Novedades:

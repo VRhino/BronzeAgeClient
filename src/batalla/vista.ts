@@ -40,6 +40,7 @@ import { botonJabalinas, calavera, conCaballeria, conJabalinas, empujeDe, enMuro
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
+import { hogueraDeSenales } from './vistaBandidos';
 import '../estilos/batalla.css';
 import '../estilos/batallaTab.css';
 
@@ -763,7 +764,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
    * banderas: las banderas son los puntos de captura, con su asta. */
   let suministros: SuministroVisto[] = [], banderas: BanderaVisto[] = [];
-  const mastiles = new Map<string, { aro: THREE.Mesh; pano: THREE.Mesh }>();
+  const mastiles = new Map<string, { aro: THREE.Mesh; pano?: THREE.Mesh; llama?: THREE.Object3D; humo?: THREE.Mesh[] }>();
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
   /** Los gizmos (F11, `gizmos.ts`): se crean la primera vez que se encienden. */
   let gizmos: Gizmos | null = null;
@@ -1182,18 +1183,29 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         const aro = new THREE.Mesh(aroSobreElCampo(campo, f.x, f.y, f.radio - 0.8, f.radio), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
         aro.renderOrder = 9;
         vista.escena.add(aro);
-        const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8 * grande, 6), new THREE.MeshLambertMaterial({ color: 0x5a3c22 }));
-        asta.position.y = 4 * grande;
-        const pano = new THREE.Mesh(new THREE.PlaneGeometry(3.6 * grande, 2.2 * grande), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
-        pano.position.set(1.9 * grande, 7 * grande, 0);
-        grupo.add(asta, pano);
         grupo.position.set(f.x, h, f.y);
         vista.escena.add(grupo);
-        mastiles.set(f.id, (m = { aro, pano }));
+        if (f.hoguera) mastiles.set(f.id, (m = { aro, ...hogueraDeSenales(grupo) }));
+        else {
+          const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8 * grande, 6), new THREE.MeshLambertMaterial({ color: 0x5a3c22 }));
+          asta.position.y = 4 * grande;
+          const pano = new THREE.Mesh(new THREE.PlaneGeometry(3.6 * grande, 2.2 * grande), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+          pano.position.set(1.9 * grande, 7 * grande, 0);
+          grupo.add(asta, pano);
+          mastiles.set(f.id, (m = { aro, pano }));
+        }
+      }
+      // la hoguera apagada: sin llama y con poco humo
+      if (m.llama) {
+        const viva = f.dueno === f.de;
+        m.llama.visible = viva;
+        m.humo!.forEach((s, i) => (s.visible = viva || i < 3));
+        (m.aro.material as THREE.MeshBasicMaterial).color.setHex(f.disputado ? 0xffd23f : viva ? 0xff8a1e : 0x808080);
+        continue;
       }
       // la del centro de un pueblo, mientras no es de nadie, blanca
       const color = f.bloqueada ? 0x808080 : f.dueno ? colorDelBando(f.dueno) : 0xe8e0c8;
-      (m.pano.material as THREE.MeshLambertMaterial).color.setHex(color);
+      (m.pano!.material as THREE.MeshLambertMaterial).color.setHex(color);
       (m.aro.material as THREE.MeshBasicMaterial).color.setHex(f.disputado ? 0xffd23f : color);
     }
   }

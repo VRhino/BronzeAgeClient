@@ -17,6 +17,8 @@ import guarida from './bandidos-3-guarida.json';
 import rescate from './bandidos-3-rescate.json';
 import caudillo from './bandidos-4-caudillo.json';
 import campamentoDelCaudillo from './bandidos-4-campamento.json';
+import fortaleza from './bandidos-5-fortaleza.json';
+import hogueras from './bandidos-5-hogueras.json';
 
 type XY = number[];
 /** Una escena de un campamento de bandidos: lo que lleva su plano. */
@@ -42,6 +44,8 @@ export interface EscenaDeBandidos {
   empalizadas?: XY[][];
   /** [x, y, radio]: una valla baja en arco que no se cruza, abierta unos 12 m hacia +y. */
   corral?: number[];
+  /** Tramos que no se cruzan, con un muro de piedra viejo. */
+  muros?: XY[][];
   /** [qué, x, y, largo, fondo, giro]: no se pisan. */
   piezas: [string, number, number, number, number, number][];
   botin: XY[];
@@ -49,6 +53,14 @@ export interface EscenaDeBandidos {
   suministros: XY[];
   /** La base del defensor: se toma en 30 s; a los 3 s de tomarla, salen todos. */
   bandera?: XY;
+  /** [letra, x, y]: las banderas del defensor, que se toman en 60 s; la última es su base, cerrada mientras tenga alguna de las otras. */
+  banderas?: [string, number, number][];
+  /** Las hogueras: se apagan en 15 s y no se vuelven a encender; con las tres apagadas, gana el atacante. Cada una encendida llama a un grupo
+   * de cada oleada, que sale de su `sale`. */
+  hogueras?: { en: XY; sale: XY }[];
+  /** Los refuerzos: a los 30 s de la alarma y luego cada `cada` s, hasta `max` grupos; con banderas, uno desde `sale` mientras tengan alguna
+   * de las de fuera; con hogueras, uno por cada encendida. */
+  oleada?: { tropa: string; hombres: number; cada: number; max: number; sale?: XY };
   /** [x0, y0, x1, y1]: si el atacante la pisa, saltan los escondidos. */
   trampa?: number[];
   /** Donde dan vueltas los pájaros: la pista de los escondidos. */
@@ -58,20 +70,21 @@ export interface EscenaDeBandidos {
   carros?: XY[];
   salida?: XY;
   casa?: XY;
-  /** El grupo que lleva al caudillo: si deja de estar activo, gana el atacante. */
+  /** El grupo que lleva al caudillo: si deja de estar activo, gana el atacante (con hogueras, no). */
   caudillo?: number;
   /** Cada grupo, quieto en su sitio hasta que ve a alguien (de frente, ±70° con `frente` m; si no, `espalda`) o pierde un hombre; con
    * `guarda`, solo sale a por quien entra a tantos m de su sitio y luego vuelve; `oculto`, escondido hasta que se alerta; `carro`, el que escolta;
    * `oye`, se alerta tantos s después de la alarma de la batalla; `patrulla`, anda ida y vuelta por esos puntos hasta alertarse; `ruta`, ya
    * alertado, corre por esos puntos hasta tener a alguien cerca; `sale`, se alerta a tantos s de empezar y va andando hasta tener a alguien a 40 m;
-   * `sigue`, ya alertado, va detrás de ese grupo mientras no tenga a nadie cerca. */
-  grupos: { tropa: string; hombres: number; en: XY; rumbo: number; frente: number; espalda: number; guarda?: number; oculto?: boolean; carro?: number; oye?: number; patrulla?: XY[]; ruta?: XY[]; sale?: number; sigue?: number }[];
+   * `sigue`, ya alertado, va detrás de ese grupo mientras no tenga a nadie cerca; `puesto`, guarda esa bandera (u hoguera) mientras sea suya;
+   * `forma`, la formación en que empieza y se queda. */
+  grupos: { tropa: string; hombres: number; en: XY; rumbo: number; frente: number; espalda: number; guarda?: number; oculto?: boolean; carro?: number; oye?: number; patrulla?: XY[]; ruta?: XY[]; sale?: number; sigue?: number; puesto?: number; forma?: string }[];
   /** Hacia dónde huyen. */
   huida: XY;
 }
 export const ESCENA_BANDIDOS_1 = escena1 as EscenaDeBandidos;
 /** Las escenas de cada nivel; los que no tienen, con su plantilla (`batalla.ts`). */
-const ESCENAS: Record<number, EscenaDeBandidos[]> = { 1: [ESCENA_BANDIDOS_1], 2: [emboscada, pasoEstrecho, carrosQueHuyen] as EscenaDeBandidos[], 3: [guarida, rescate] as unknown as EscenaDeBandidos[], 4: [caudillo, campamentoDelCaudillo] as unknown as EscenaDeBandidos[] };
+const ESCENAS: Record<number, EscenaDeBandidos[]> = { 1: [ESCENA_BANDIDOS_1], 2: [emboscada, pasoEstrecho, carrosQueHuyen] as EscenaDeBandidos[], 3: [guarida, rescate] as unknown as EscenaDeBandidos[], 4: [caudillo, campamentoDelCaudillo] as unknown as EscenaDeBandidos[], 5: [fortaleza, hogueras] as unknown as EscenaDeBandidos[] };
 
 /** El campamento colocado en el campo: el origen del plano en `centro`, girado `giro` (a 1 m por ul, para `pintarRelieve`). */
 export interface CampamentoDeBandidos {
@@ -90,8 +103,9 @@ export interface CampamentoDeBandidos {
   /** Cada carro y los puntos del camino principal que le quedan hasta la salida (o hasta casa). */
   carros: { en: P; huye: P[] }[];
   casa?: P;
-  /** Los tramos del corral. */
+  /** Los tramos del corral y los de los muros. */
   corral: { a: P; b: P }[];
+  muros: { a: P; b: P }[];
 }
 
 /** La escena de un campamento: siempre la misma para la misma id (la del ticket y la del mapa son la misma, `ids::bandidos` del motor). */
@@ -177,6 +191,7 @@ export function colocarBandidos(spawns: Spawns, E: EscenaDeBandidos): Campamento
     carros,
     ...(E.casa ? { casa: en(E.casa) } : {}),
     corral: corral.slice(1).map((z, i) => ({ a: corral[i]!, b: z })),
+    muros: (E.muros ?? []).flatMap((l) => l.slice(1).map((z, i) => ({ a: en(l[i]!), b: en(z) }))),
   };
 }
 
@@ -318,14 +333,14 @@ export function alzarBandidos(c: Campo, E: EscenaDeBandidos): void {
 }
 
 /** Lo que no se pisa del campamento, como el trazado de un pueblo: tiendas, carro y hoguera (cajas), y el borde de las rocas y las
- * barricadas y el corral (tramos; el dentro de las rocas, `estampar`); las empalizadas, como la del campamento del defensor de un pueblo. Sin banderas ni
+ * barricadas, el corral y los muros (tramos; el dentro de las rocas, `estampar`); las empalizadas, como la del campamento del defensor de un pueblo. Sin banderas ni
  * suministros de bando. */
 export function trazadoDeBandidos(spawns: Spawns, E: EscenaDeBandidos): Trazado {
   const b = colocarBandidos(spawns, E), nada = { centro: spawns.atacante, eje: spawns.eje, lado: 0, tramos: [] };
   return {
     aldea: false, nivel: 1, recurso: '', cultivo: null, centro: b.en(E.centro), campos: [], extraccion: null,
     casas: E.piezas.map(([, x, y, largo, fondo, giro]) => ({ ...b.en([x, y]), ancho: largo, fondo, giro: giro + b.giro })),
-    cerca: [...b.rocas.flatMap((r) => r.map((a, i) => ({ a, b: r[(i + 1) % r.length]! }))), ...E.barricadas.map(([a, z]) => ({ a: b.en(a!), b: b.en(z!) })), ...b.corral],
+    cerca: [...b.rocas.flatMap((r) => r.map((a, i) => ({ a, b: r[(i + 1) % r.length]! }))), ...E.barricadas.map(([a, z]) => ({ a: b.en(a!), b: b.en(z!) })), ...b.corral, ...b.muros],
     campamentos: { atacante: nada, defensor: { ...nada, tramos: (E.empalizadas ?? []).flatMap((l) => l.slice(1).map((z, i) => ({ a: b.en(l[i]!), b: b.en(z) }))) } },
     banderas: { atacante: spawns.atacante, defensor: spawns.defensor, centro: b.en(E.centro) },
     suministros: { atacante: spawns.atacante, defensor: spawns.defensor },

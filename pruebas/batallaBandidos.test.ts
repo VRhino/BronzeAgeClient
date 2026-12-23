@@ -2,7 +2,8 @@
 // del plano con un solo suministro de nadie, lo que no se pisa, cómo vigilan (`vigilar`, ia.ts) y sus consejos (`consejos.ts`). Las tres
 // escenas del nivel 2: la bandera, los escondidos y los carros que huyen. Las dos del nivel 3: la alarma, los que oyen, la patrulla, los
 // refuerzos, la ruta, la empalizada y el carro robado. Las dos del nivel 4: el caudillo, `sale`, `sigue`, el corral y las escuadras que
-// caen en la roca. El nivel 5 y el saqueo de caravana, con su plantilla de siempre.
+// caen en la roca. Las dos del nivel 5: las banderas de la fortaleza y sus muros, las hogueras, las oleadas, `puesto` y `forma`. El
+// saqueo de caravana, con su plantilla de siempre.
 import { describe, expect, test } from 'vitest';
 import { alSeco, crearBatalla, datosDe, resultadoDe } from '../servidor-batalla/batalla';
 import { create } from '@bufbuild/protobuf';
@@ -14,7 +15,7 @@ import { colocarBandidos, ESCENA_BANDIDOS_1 as E, escenaDeBandidos, escenaDelCam
 import { ZONA, zonaDelCampo, type Spawns } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { consejoDe, type Consejos } from '../src/batalla/consejos';
-import { avisosDe, textoDelFin } from '../src/batalla/estado';
+import { avisosDe, avisosDeBanderas, textoDelFin } from '../src/batalla/estado';
 import { SUELO } from '../src/batalla/campo/pueblo';
 import { heroe, MESAS, ticketDe } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
@@ -132,7 +133,7 @@ describe('el nivel 2', () => {
   test('la misma id da siempre la misma escena; con muchas, salen las tres', () => {
     expect(escenaDelCampamento('bandidos-7', 2)).toBe(escenaDelCampamento('bandidos-7', 2));
     expect(new Set(Array.from({ length: 30 }, (_, i) => escenaDelCampamento(`bandidos-${i}`, 2)!.nombre)).size).toBe(3);
-    expect(escenaDelCampamento('bandidos-7', 5)).toBeNull();
+    expect(escenaDelCampamento('bandidos-7', 6)).toBeNull();
   });
 
   test('la bandera: 30 s solos dentro ganan', () => {
@@ -422,11 +423,154 @@ describe('el nivel 4', () => {
   }, 30_000);
 });
 
-test('el nivel 5 y el saqueo de caravana de nivel 1 siguen con su plantilla', () => {
+describe('el nivel 5', () => {
+  const { escena, nueva, enLa, solo } = enNivel(5);
+  const conSuelo = (t: ReturnType<typeof ticketDe>) => { const c = campoDelTicket(t); return Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c), { spawns: c.spawns! }); };
+  const suyos = (b: Batalla) => b.bloques.filter((x) => x.lado === 'defensor').length;
+  const bandera = (b: Batalla, id: string) => b.banderas!.find((f) => f.id === id)!;
+
+  test.each(['fortaleza', 'hogueras'])('«%s»: sus grupos, dos héroes, y se pisa lo que hay que pisar; los muros, no', (k) => {
+    const t = ticketDe(`bandidos-5-${k}`), e = escena(k), b = conSuelo(t), en = colocarBandidos(b.spawns, e).en;
+    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, g.hombres]));
+    expect([tuyas(b).length, b.oleada!.reserva.length]).toEqual([6, e.oleada!.max]);
+    for (const q of [...e.grupos.map((g) => g.en), ...(e.banderas ?? []).map(([, x, y]) => [x, y]), ...(e.hogueras ?? []).flatMap((h) => [h.en, h.sale]), ...(e.oleada!.sale ? [e.oleada!.sale] : [])]) expect(pisable(b, en(q)), `${q}`).toBe(true);
+    for (const [a, z] of e.muros ?? []) expect([0.25, 0.5, 0.75].some((f) => !pisable(b, en([a![0]! + (z![0]! - a![0]!) * f, a![1]! + (z![1]! - a![1]!) * f]))), `${a}`).toBe(true);
+  }, 30_000);
+
+  test('la fortaleza: a la de dentro se entra andando por la puerta y por cada una de las dos brechas, y por nada más', () => {
+    const t = ticketDe('bandidos-5-fortaleza'), e = escena('fortaleza'), c = campoDelTicket(t), en = colocarBandidos(c.spawns!, e).en, r = sueloDe(t, c).noSePisa, o = r.lado / 2, L = c.jugable / 2;
+    const celda = (p: { x: number; y: number }) => Math.floor((p.y + o) / r.celda) * r.n + Math.floor((p.x + o) / r.celda);
+    const centro = (k: number) => ({ x: (k % r.n + 0.5) * r.celda - o, y: (Math.floor(k / r.n) + 0.5) * r.celda - o });
+    const huecos = [[[-10, -4], [10, -4]], [[68, -59], [67, -76]], [[-46, -99], [-58, -87]]].map((h) => h.map(en));
+    const aTramo = (p: { x: number; y: number }, [a, z]: { x: number; y: number }[]) => {
+      const dx = z!.x - a!.x, dy = z!.y - a!.y, f = Math.max(0, Math.min(1, ((p.x - a!.x) * dx + (p.y - a!.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(a!.x + dx * f - p.x, a!.y + dy * f - p.y);
+    };
+    /** ¿Se va de la placa a la bandera de dentro con solo esos huecos abiertos? */
+    const llega = (abiertos: number[]) => {
+      const vale = (k: number) => { const q = centro(k); return Math.abs(q.x) < L && Math.abs(q.y) < L && r.celdas[k] !== SUELO.noSePisa && huecos.every((h, i) => abiertos.includes(i) || aTramo(q, h) > 3); };
+      const meta = celda(en([0, -62])), visto = new Uint8Array(r.n * r.n), cola = [celda(en(e.placa))];
+      for (let k = cola.pop(); k !== undefined; k = cola.pop()) {
+        if (k === meta) return true;
+        for (const v of [k - 1, k + 1, k - r.n, k + r.n]) if (v >= 0 && v < visto.length && !visto[v] && vale(v)) cola.push(v), (visto[v] = 1);
+      }
+      return false;
+    };
+    expect([llega([]), llega([0]), llega([1]), llega([2])]).toEqual([false, true, true, true]);
+  }, 30_000);
+
+  test('la de dentro no se toma mientras tengan alguna de las de fuera; con las tres, ganas', () => {
+    const b = nueva('fortaleza'), [A, B, C] = ['A', 'B', 'C'].map((l) => bandera(b, `defensor-${l}`));
+    expect([C!.base, C!.bloqueada, C!.toma, A!.base]).toEqual([true, true, undefined, false]);
+    solo(b, 'fortaleza', [0, -62], [1]);
+    Object.assign(grupo(b, 1), enLa('fortaleza', [150, 150]), { mando: { humano: 'nadie' } });
+    delete b.oleada;
+    segundos(b, 5);
+    A!.dueno = 'atacante';
+    segundos(b, 5);
+    expect([C!.bloqueada, C!.progreso]).toEqual([true, 0]);
+    B!.dueno = 'atacante';
+    segundos(b, 30);
+    expect([C!.dueno, final(b)]).toEqual(['defensor', null]);
+    segundos(b, 31);
+    expect([C!.dueno, final(b)]).toEqual(['atacante', { ganador: 'atacante', razon: 'bandera_base' }]);
+  });
+
+  test('las oleadas de la fortaleza: a los 30 s de la alarma, una cada 60 s, andando; ninguna sin las de fuera, y hasta 4', () => {
+    const b = nueva('fortaleza'), e = escena('fortaleza');
+    solo(b, 'fortaleza', e.placa, []);
+    b.alarma = 0;
+    segundos(b, 29);
+    expect(suyos(b)).toBe(0);
+    segundos(b, 4);
+    const o = b.bloques.at(-1)!;
+    expect([suyos(b), o.tropa.id, o.soldados, redondo(o.vigia!.puesto), o.vigia!.alerta]).toEqual([1, 'milicia_lanceros', 20, redondo(enLa('fortaleza', e.oleada!.sale!)), true]);
+    expect(o.orden).toMatchObject({ correr: false });
+    segundos(b, 60);
+    expect(suyos(b)).toBe(2);
+    bandera(b, 'defensor-A').dueno = bandera(b, 'defensor-B').dueno = 'atacante';
+    segundos(b, 120);
+    expect(suyos(b)).toBe(2);
+    bandera(b, 'defensor-B').dueno = 'defensor';
+    segundos(b, 300);
+    expect(suyos(b)).toBe(4);
+  });
+
+  test('las oleadas de las hogueras: una por cada encendida, desde la suya', () => {
+    const b = nueva('hogueras'), e = escena('hogueras');
+    solo(b, 'hogueras', e.placa, []);
+    b.alarma = 0;
+    segundos(b, 33);
+    expect(suyos(b)).toBe(3);
+    bandera(b, 'hoguera-1').dueno = 'atacante';
+    segundos(b, 60);
+    expect([suyos(b), b.bloques.slice(-2).map((x) => redondo(x.vigia!.puesto))]).toEqual([5, [redondo(enLa('hogueras', e.hogueras![1]!.sale)), redondo(enLa('hogueras', e.hogueras![2]!.sale))]]);
+  });
+
+  test('el que guarda una bandera: va a por quien tiene a menos de 45 m y si no, vuelve a ella; perdida, a por el más cercano', () => {
+    const b = nueva('fortaleza'), g = grupo(b, 1), a = solo(b, 'fortaleza', [-100, 50], [1]), v = g.vigia!;
+    v.alerta = true;
+    Object.assign(a, { x: g.x + 30, y: g.y });
+    delete b.pelea;
+    segundos(b, 2);
+    expect(g.orden).toMatchObject({ atacar: a.id });
+    Object.assign(g, { x: v.puesto.x + 10, y: v.puesto.y });
+    Object.assign(a, { x: v.puesto.x + 70, y: v.puesto.y });
+    delete b.pelea;
+    segundos(b, 2);
+    expect(g.orden).toEqual({ mover: v.puesto, rumbo: v.rumbo });
+    bandera(b, 'defensor-A').dueno = 'atacante';
+    segundos(b, 2);
+    expect(g.orden).toMatchObject({ atacar: a.id });
+  });
+
+  test('la hoguera se apaga en 15 s y no se vuelve a encender; con las tres apagadas, ganas', () => {
+    const b = nueva('hogueras'), e = escena('hogueras'), h = bandera(b, 'hoguera-1'), a = solo(b, 'hogueras', e.hogueras![0]!.en, [7]), c = grupo(b, 7);
+    c.mando = { humano: 'nadie' };
+    delete b.oleada;
+    segundos(b, 14);
+    expect(h.dueno).toBe('defensor');
+    segundos(b, 1.5);
+    expect(h.dueno).toBe('atacante');
+    Object.assign(a, enLa('hogueras', e.placa));
+    Object.assign(c, enLa('hogueras', e.hogueras![0]!.en));
+    delete b.pelea;
+    segundos(b, 20);
+    expect([h.dueno, final(b)]).toEqual(['atacante', null]);
+    bandera(b, 'hoguera-2').dueno = bandera(b, 'hoguera-3').dueno = 'atacante';
+    expect(final(b)).toEqual({ ganador: 'atacante', razon: 'hogueras' });
+    expect(resultadoDe(ticketDe('bandidos-5-hogueras'), create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' }), [], 'atacante', 'hogueras', [], 0, 1, 'v', []).razon).toBe(RazonVictoria.OBJETIVOS_CAPTURADOS);
+    expect(textoDelFin({ ganador: 'atacante', razon: 'hogueras', carros: [], escuadras: [] } as never, 'atacante', 0).detalle).toBe('Has apagado las tres hogueras. Caídos: 0.');
+  });
+
+  test('en las hogueras, que huya el caudillo no gana la batalla', () => {
+    const b = nueva('hogueras'), c = grupo(b, 7);
+    expect([c.heroe, c.nombre, b.caudillo]).toEqual(['caudillo', 'El caudillo', undefined]);
+    c.estado = 'desbandada';
+    expect(final(b)).toBeNull();
+  });
+
+  test('`forma`: los del muro de escudos se quedan en él aunque nadie les tire', () => {
+    const b = nueva('fortaleza'), g = grupo(b, 3);
+    expect([g.formacion, grupo(b, 4).formacion]).toEqual(['muro_escudos', 'muro_escudos']);
+    solo(b, 'fortaleza', [0, 10], [3]);
+    g.vigia!.alerta = true;
+    segundos(b, 6);
+    expect(g.formacion).toBe('muro_escudos');
+  });
+
+  test('los avisos: cada hoguera apagada, con las que quedan; y cada oleada, como refuerzos', () => {
+    const h = (id: string, dueno: 'atacante' | 'defensor') => ({ id, x: 0, y: 0, radio: 20, de: 'defensor', base: false, bloqueada: false, hoguera: true, dueno, progreso: 0, tomando: null, disputado: false }) as const;
+    expect(avisosDeBanderas([h('hoguera-1', 'defensor'), h('hoguera-2', 'defensor')], [h('hoguera-1', 'atacante'), h('hoguera-2', 'defensor')], 'atacante')).toEqual(['Has apagado una hoguera. Quedan 1.']);
+    const v = (id: string, lado: 'atacante' | 'defensor') => ({ id, lado, x: 0, y: 0, estado: 'firme' }) as BloqueVisto;
+    expect(avisosDe([v('yo-1', 'atacante'), v('bandidos-1', 'defensor')], [v('yo-1', 'atacante'), v('bandidos-1', 'defensor'), v('bandidos-8', 'defensor')], 'atacante', 'Les llegan refuerzos.')).toEqual(['Les llegan refuerzos.']);
+  });
+});
+
+test('el saqueo de caravana sigue con su plantilla', () => {
   const saqueo = ticketDe('saqueo-caravana'), c = saqueo.contextoEstrategico!.tipo;
   if (c.case === 'saqueoCaravana') c.value.nivel = 1;
   const de = (b: Batalla) => b.bloques.filter((x) => x.id.startsWith('bandidos-')).map((x) => [x.tropa.id, x.soldados, !!x.vigia]);
-  expect(de(crearBatalla(ticketDe('campamento'), datos, SPAWNS, 600))).toEqual([['espadachines_bronce', 18, false], ['espadachines_bronce', 18, false], ['lanceros_mimbre', 25, false], ['honderos', 10, false]]);
   expect(de(crearBatalla(saqueo, datos, SPAWNS, 600))).toEqual([['milicia_lanceros', 10, false]]);
 });
 

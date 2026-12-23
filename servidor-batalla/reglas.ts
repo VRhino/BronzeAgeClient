@@ -147,7 +147,7 @@ export interface Bloque {
   curada?: boolean;
   /** Los bandidos del campamento de nivel 1 (`ia.ts`, `vigilar`): lo que ven de frente y de espaldas (m), su sitio y su rumbo, hasta dónde lo
    * guardan (sin `guarda`, persiguen) y si ya los alertaron. */
-  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean; oculto?: boolean; trampa?: P[]; escolta?: string; oye?: number; patrulla?: P[]; ruta?: P[]; sale?: number; sigue?: string };
+  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean; oculto?: boolean; trampa?: P[]; escolta?: string; oye?: number; patrulla?: P[]; ruta?: P[]; sale?: number; sigue?: string; bandera?: string; fija?: boolean };
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
   /** Desbandada: el punto del borde por el que huye, el mismo toda la huida. */
@@ -261,6 +261,9 @@ export interface Batalla {
   alarma?: number;
   /** El bloque del caudillo de un campamento de bandidos: si deja de estar activo, gana el atacante. */
   caudillo?: string;
+  /** Los refuerzos de un campamento de bandidos: los grupos que quedan por salir, cada cuánto y desde dónde (cada salida, mientras alguna de
+   * sus banderas `si` siga siendo del defensor). */
+  oleada?: { reserva: Bloque[]; cada: number; proxima?: number; salidas: { en: P; si: string[] }[] };
   /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
   saqueo?: boolean;
   /** Los segundos que faltan para que la IA vuelva a decidir (`ia.ts`). */
@@ -317,6 +320,8 @@ export interface Bandera extends Suministro {
   toma?: number;
   bloqueada: boolean;
   centro?: boolean;
+  /** Una hoguera de un campamento de bandidos: apagada (tomada), no se vuelve a encender. */
+  hoguera?: boolean;
 }
 
 /** ¿Se puede pisar (x, y)? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
@@ -1826,8 +1831,9 @@ export function bloqueada(banderas: Bandera[], f: Bandera): boolean {
 }
 
 /** Un paso de una bandera: la base del defensor, mientras conserve otra bandera, está bloqueada (no se toma, y lo que llevara tomado se pierde);
- * las demás, como un suministro de toma lenta. */
+ * las demás, como un suministro de toma lenta; la hoguera apagada, ya no. */
 function banderear(batalla: Batalla, f: Bandera, dt: number): void {
+  if (f.hoguera && f.dueno !== f.de) return;
   f.bloqueada = bloqueada(batalla.banderas!, f);
   if (f.bloqueada) [f.progreso, f.tomando, f.disputado] = [0, null, false];
   else tomar(batalla.bloques, f, REGLAS.bandera.radio, f.toma ?? REGLAS.bandera.toma, dt);
@@ -1843,6 +1849,8 @@ export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } 
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
   const caudillo = batalla.caudillo && batalla.bloques.find((b) => b.id === batalla.caudillo);
   if (caudillo && !activo(caudillo)) return { ganador: 'atacante', razon: 'caudillo' };
+  const hogueras = batalla.banderas?.filter((f) => f.hoguera);
+  if (hogueras?.length && hogueras.every((f) => f.dueno !== f.de)) return { ganador: 'atacante', razon: 'hogueras' };
   // si las dos bases caen en el mismo paso, gana el atacante (Víctor, 2026-12-14): se mira antes la del defensor
   const caida = (de: Lado) => batalla.banderas?.some((f) => f.base && f.de === de && f.dueno !== de);
   if (caida('defensor')) return { ganador: 'atacante', razon: 'bandera_base' };

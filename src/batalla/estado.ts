@@ -27,7 +27,7 @@ export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[]
 const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
 
 /** Cómo llama el jugador de `lado` a una bandera: la base de uno de los dos bandos, la del centro de un pueblo o la bandera con su letra. */
-export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : b.centro ? 'la bandera del centro' : `la bandera ${b.id.slice(-1)}`);
+export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.hoguera ? 'una hoguera' : b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : b.centro ? 'la bandera del centro' : `la bandera ${b.id.slice(-1)}`);
 
 /** Los avisos de los puntos que se toman (suministros y banderas), de un paso al siguiente: el que cambia de dueño y el que el enemigo empieza a tomarte. */
 function avisosDePuntos<T extends { id: string; dueno: Lado | null; tomando: Lado | null }>(antes: T[], ahora: T[], lado: Lado, nombreDe: (p: T) => string): string[] {
@@ -44,11 +44,14 @@ function avisosDePuntos<T extends { id: string; dueno: Lado | null; tomando: Lad
 /** Los avisos de los suministros, de un paso al siguiente. */
 export const avisosDeSuministros = (antes: SuministroVisto[], ahora: SuministroVisto[], lado: Lado): string[] => avisosDePuntos(antes, ahora, lado, (s) => nombreDelSuministro(s, lado));
 
-/** Los avisos de las banderas, de un paso al siguiente: los de un suministro y, además, el que bloquea o desbloquea la base del defensor. */
+/** Los avisos de las banderas, de un paso al siguiente: los de un suministro y, además, el que bloquea o desbloquea la base del defensor; las
+ * hogueras, la que se apaga y cuántas quedan. */
 export function avisosDeBanderas(antes: BanderaVisto[], ahora: BanderaVisto[], lado: Lado): string[] {
-  const previo = new Map(antes.map((b) => [b.id, b])), avisos = avisosDePuntos(antes, ahora, lado, (b) => nombreDeLaBandera(b, lado));
+  const previo = new Map(antes.map((b) => [b.id, b])), avisos = avisosDePuntos(antes.filter((b) => !b.hoguera), ahora.filter((b) => !b.hoguera), lado, (b) => nombreDeLaBandera(b, lado));
+  const encendidas = ahora.filter((b) => b.hoguera && b.dueno === b.de).length;
   for (const b of ahora) {
     const p = previo.get(b.id);
+    if (b.hoguera && p && b.dueno !== p.dueno) avisos.push(`${b.dueno === lado ? 'Has apagado' : 'El enemigo ha apagado'} una hoguera. ${encendidas ? `Quedan ${encendidas}.` : 'No queda ninguna.'}`);
     if (p && b.bloqueada !== p.bloqueada) avisos.push(`${b.de === lado ? 'Tu base' : 'La base enemiga'} ${b.bloqueada ? 'vuelve a estar bloqueada' : 'ya se puede tomar'}.`);
   }
   return avisos;
@@ -134,6 +137,7 @@ export function textoDelFin(f: Fin, lado: Lado, caidos: number, rescate = false)
     carros_tomados: rescate ? 'El carro está a salvo.' : 'Has tomado sus carros.',
     carros_escapados: 'Se han escapado dos carros.',
     caudillo: 'El caudillo ha huido.',
+    hogueras: 'Has apagado las tres hogueras.',
   }[f.razon];
   const tuyos = f.carros.filter((c) => c.lado === lado).length;
   const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';

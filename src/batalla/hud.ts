@@ -194,9 +194,10 @@ function htmlCarroCima(c: CarroVisto, lado: Lado, elegido: boolean): string {
     + `${c.asegurado ? '<b class="sello">✓</b>' : ''}${cambio ? `<em class="robo ${ganado ? 'gana' : 'pierde'}">${ganado ? 'robado' : 'perdido'}</em>` : ''}</span>`;
 }
 
-/** Una bandera en la cima: del color de quien la tiene (blanca, de nadie); con su letra (★ la base, ◆ la del centro de un pueblo) y un candado si
+/** Una hoguera en la cima, una llama (gris, apagada); una bandera, del color de quien la tiene (blanca, de nadie); con su letra (★ la base, ◆ la del centro de un pueblo) y un candado si
  * la base aún no se puede tomar. */
 function htmlBanderaCima(b: BanderaVisto, lado: Lado): string {
+  if (b.hoguera) return `<span class="bt-carro bt-bandera ${b.dueno === b.de ? 'd' : 'apagada'}" title="${b.dueno === b.de ? 'Una hoguera encendida' : 'Una hoguera apagada'}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2c5 6 7 9 7 13a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3 0-6 1-9z" fill="${b.dueno === b.de ? '#ff8a1e' : '#6b6b6b'}" stroke="#2a1a0c" stroke-width="1.2"/></svg></span>`;
   return `<span class="bt-carro bt-bandera ${b.dueno === lado ? 'a' : b.dueno ? 'd' : 'n'}${b.bloqueada ? ' bloqueada' : ''}" title="${nombreDeLaBandera(b, lado)}${b.bloqueada ? ': aún no se puede tomar' : ''}">`
     + `<svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><path d="M7 23V1" stroke="#c99a52" stroke-width="1.6"/><path d="M7 2h20l-4 5.5 4 5.5H7z" class="bandera"/><text x="15" y="10.5" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">${b.base ? '★' : b.centro ? '◆' : b.id.slice(-1)}</text></svg>`
     + `${b.bloqueada ? '<b class="sello">🔒</b>' : ''}</span>`;
@@ -227,9 +228,13 @@ export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: numbe
   const carros = cs.length ? grupos('Tus carros', 'Los suyos', cs.filter((c) => c.de === lado).map((c) => htmlCarroCima(c, lado, !!carrosElegidos?.has(c.id))), cs.filter((c) => c.de !== lado).map((c) => htmlCarroCima(c, lado, false)), cs.filter((c) => (c.asegurado ?? c.dueno) === lado).length, cs.length) : '';
   // la del centro de un pueblo, con las de quien la tiene (de nadie, con las suyas)
   const tuya = (b: BanderaVisto) => (b.centro ? b.dueno === lado : b.de === lado);
-  const banderas = bs.length ? grupos('Tus banderas', 'Las suyas', bs.filter(tuya).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !tuya(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.dueno === lado).length, bs.length) : '';
+  // las hogueras: apagadas y encendidas
+  const apagada = (b: BanderaVisto) => b.dueno !== b.de, hogueras = bs.some((b) => b.hoguera);
+  const banderas = !bs.length ? '' : hogueras
+    ? grupos('Apagadas', 'Encendidas', bs.filter(apagada).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !apagada(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter(apagada).length, bs.length)
+    : grupos('Tus banderas', 'Las suyas', bs.filter(tuya).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !tuya(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.dueno === lado).length, bs.length);
   const tomasBanderas = bs.filter((b) => b.disputado || b.tomando).map((b) => {
-    const [texto, clase, cifra] = b.disputado ? [`Se lucha por ${nombreDeLaBandera(b, lado)}`, 'lucha', '⚔'] : [b.tomando === lado ? `Tomas ${nombreDeLaBandera(b, lado)}` : `El enemigo toma ${nombreDeLaBandera(b, lado)}`, b.tomando === lado ? 'mia' : 'suya', `${b.progreso} %`];
+    const [texto, clase, cifra] = b.disputado ? [`Se lucha por ${nombreDeLaBandera(b, lado)}`, 'lucha', '⚔'] : [b.tomando === lado ? `${b.hoguera ? 'Apagas' : 'Tomas'} ${nombreDeLaBandera(b, lado)}` : `El enemigo toma ${nombreDeLaBandera(b, lado)}`, b.tomando === lado ? 'mia' : 'suya', `${b.progreso} %`];
     return `<div class="bt-toma ${clase}"><span>${texto}</span><span class="bt-toma-barra"><i style="width:${b.progreso}%"></i></span><b>${cifra}</b></div>`;
   }).join('');
   const tomas = tomasBanderas + cs.filter((c) => !c.asegurado && (c.disputado || c.tomando || c.asegurando)).map((c) => {

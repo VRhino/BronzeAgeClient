@@ -34,12 +34,12 @@ describe('qué hay bajo el clic', () => {
     expect(r('caravanaAjena', 'cav-1')).toEqual(['Caravana ajena', 'Hatti, escoltada']);
     expect(r('puebloMapa', 'pu-1')).toEqual(['Aldea de trigo', 'De Pesinunte']);
     expect(r('avanzadaMapa', 'av-9')).toEqual(['Fuerte', 'De Ilión, en ruinas']);
-    expect(r('campamento', 'b-1')).toEqual(['Campamento de bandidos', 'Nivel 5']);
+    expect(r('campamento', 'b-1')).toEqual(['Campamento de bandidos', 'Nivel 5 · Las tres hogueras']);
     expect(r('batalla', 'bt-1')).toEqual(['Batalla', 'Combates en ella']);
   });
 
   test('dos campamentos de bandidos del mismo nivel se distinguen por la distancia a tu héroe', () => {
-    expect(rotuloDe(p, { tipo: 'campamento', id: 'b-1' }, { x: 3, y: 4 }).detalle).toBe('Nivel 5 · a 5 de ti');
+    expect(rotuloDe(p, { tipo: 'campamento', id: 'b-1' }, { x: 3, y: 4 }).detalle).toBe('Nivel 5 · Las tres hogueras · a 5 de ti');
     // con escena, su nombre (`campo/bandidos.ts`)
     expect(rotuloDe(p, { tipo: 'campamento', id: 'bandidos-2' }, { x: 3, y: 4 }).detalle).toBe('Nivel 2 · La emboscada del bosque · a 5 de ti');
   });

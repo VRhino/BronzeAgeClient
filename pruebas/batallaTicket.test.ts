@@ -65,8 +65,10 @@ describe('el campo de una batalla de verdad', { timeout: 30_000 }, () => {
   });
 
   test('los spawns del servidor, a 100 m del centro; y sin recorte, el campo llano (el grande en un pueblo, a 150 m)', () => {
-    const json = crearTicket(MUNDO, { x: 60, y: 60 }, { atacante: { x: 50, y: 60 }, defensor: null }, 'hash');
-    const campo = campoDelTicket(aProtobuf(json));
+    const json = crearTicket(MUNDO, { x: 60, y: 60 }, { atacante: { x: 50, y: 60 }, defensor: null }, 'hash'), t = aProtobuf(json);
+    // del 1 al 5, los campamentos tienen escena, con sus placas: uno sin nivel, sin ella
+    (t.contextoEstrategico!.tipo.value as { nivel: number }).nivel = 0;
+    const campo = campoDelTicket(t);
     expect(campo.jugable).toBe(600);
     expect(campo.spawns?.distancia).toBe(100);
     const llano = campoDelTicket(create(BattleTicketSchema, { battleId: 'b-2', contextoEstrategico: { tipo: { case: 'saqueoPueblo', value: { puebloId: 'p', punto: { x: 5000n, y: 7000n } } } } }));

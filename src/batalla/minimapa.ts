@@ -106,7 +106,19 @@ export class Minimapa {
         g.strokeStyle = this.colorDelBando(f.tomando);
         g.stroke();
       }
-      // el asta y el paño; la base, con el paño más grande
+      // la hoguera, una llama naranja (gris, apagada); la bandera, el asta y el paño, más grande la base
+      if (f.hoguera) {
+        g.beginPath();
+        g.moveTo(px, py - 7);
+        g.quadraticCurveTo(px + 6, py + 1, px, py + 5);
+        g.quadraticCurveTo(px - 6, py + 1, px, py - 7);
+        g.lineWidth = 1.5;
+        g.strokeStyle = '#000';
+        g.stroke();
+        g.fillStyle = f.dueno === f.de ? '#ff8a1e' : '#7a7a7a';
+        g.fill();
+        continue;
+      }
       const ancho = f.base ? 8 : 6;
       g.beginPath();
       g.moveTo(px - 2, py + 5);

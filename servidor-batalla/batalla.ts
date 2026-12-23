@@ -148,10 +148,16 @@ const PLANTILLA_BANDIDOS: Record<number, [string, number][]> = {
   4: [['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]],
   5: [['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]],
 };
-/** Los grupos de un campamento de bandidos con escena, cada uno en su sitio del plano y vigilando (`vigilar`, ia.ts); el que huye no se rehace. */
+/** La bandera (u hoguera) `n` de la escena. */
+const banderaDe = (E: CampamentoDeBandidos['escena'], n: number) => (E.hogueras ? `hoguera-${n + 1}` : `defensor-${E.banderas![n]![0]}`);
+
+/** Los grupos de un campamento de bandidos con escena, cada uno en su sitio del plano y vigilando (`vigilar`, ia.ts); el que huye no se rehace.
+ * Detrás, los de sus oleadas, que salen ya alertados (`sale` a los 0 s) y van andando hasta tener a alguien cerca. */
 function gruposDeBandidos(c: CampamentoDeBandidos, datos: DatosDeBatalla, azar: () => number): Bloque[] {
-  return c.escena.grupos.map((g, i) => {
-    const tropa = datos.tropas.find((q) => q.id === g.tropa)!, formacion = formaDe(tropa.id, 'reposo') ? 'reposo' : 'linea', p = c.en(g.en), rumbo = g.rumbo + c.giro;
+  const o = c.escena.oleada, sale = o?.sale ?? c.escena.hogueras?.[0]?.sale;
+  const oleadas = o ? Array.from({ length: o.max }, () => ({ tropa: o.tropa, hombres: o.hombres, en: sale!, rumbo: 0, frente: 0, espalda: 0, sale: 0 })) : [];
+  return [...c.escena.grupos, ...oleadas].map((g: CampamentoDeBandidos['escena']['grupos'][number], i) => {
+    const tropa = datos.tropas.find((q) => q.id === g.tropa)!, formacion = g.forma ?? (formaDe(tropa.id, 'reposo') ? 'reposo' : 'linea'), p = c.en(g.en), rumbo = g.rumbo + c.giro;
     return {
       id: `bandidos-${i + 1}`, squadId: null, lado: 'defensor', nombre: tropa.nombre, mando: { ia: 'defensor' }, tropa, nivel: 1, ...p, rumbo,
       // el caudillo: su aura y, si huye, el golpe a los suyos, como un héroe
@@ -164,6 +170,7 @@ function gruposDeBandidos(c: CampamentoDeBandidos, datos: DatosDeBatalla, azar: 
         // la patrulla, de ida y vuelta: a, b, c, b, a…
         ...(g.oye !== undefined ? { oye: g.oye } : {}), ...(g.patrulla ? { patrulla: [...g.patrulla, ...g.patrulla.slice(1, -1).reverse()].map(c.en) } : {}), ...(g.ruta ? { ruta: g.ruta.map(c.en) } : {}),
         ...(g.sale !== undefined ? { sale: g.sale } : {}), ...(g.sigue !== undefined ? { sigue: `bandidos-${g.sigue + 1}` } : {}),
+        ...(g.puesto !== undefined ? { bandera: banderaDe(c.escena, g.puesto) } : {}), ...(g.forma ? { fija: true } : {}),
       },
     };
   });
@@ -292,7 +299,8 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       antes = hondo;
     }
   }
-  if (merodeadores) porLado.defensor.push(...gruposDeBandidos(merodeadores, datos, azar));
+  const deCampamento = merodeadores ? gruposDeBandidos(merodeadores, datos, azar) : [], E = merodeadores?.escena;
+  porLado.defensor.push(...deCampamento.splice(0, E?.grupos.length ?? 0));
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;
   const suministro = (id: string, de: Lado, p: { x: number; y: number }): Suministro => ({ id, x: p.x, y: p.y, de, dueno: de, progreso: 0, tomando: null, disputado: false });
   // un sitio de las tablas de banderas (`banderas.ts`) en el campo: desde la placa de su bando, hacia el enemigo y a su izquierda
@@ -318,8 +326,13 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       .map((lado) => ({ ...suministro(`${lado}-base`, lado, pueblo!.banderas[lado]), base: true, bloqueada: false })),
   ];
   const bandera = merodeadores?.escena.bandera;
+  // las de la fortaleza (la última, su base) y las hogueras
+  const deEscena: Bandera[] = [
+    ...(E?.banderas ?? []).map(([, x, y], i, todas) => ({ ...suministro(banderaDe(E!, i), 'defensor', merodeadores!.en([x, y])), base: i === todas.length - 1, bloqueada: false })),
+    ...(E?.hogueras ?? []).map((h, i) => ({ ...suministro(banderaDe(E!, i), 'defensor', merodeadores!.en(h.en)), base: false, bloqueada: false, toma: 100 / 15, hoguera: true })),
+  ];
   const banderas: Bandera[] | undefined = bandera ? [{ ...suministro('defensor-base', 'defensor', merodeadores!.en(bandera)), base: true, bloqueada: false, toma: 100 / 30 }]
-    : pueblo ? delPueblo() : plan && (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i, todas) => ({
+    : deEscena.length ? deEscena : pueblo ? delPueblo() : plan && (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i, todas) => ({
     ...suministro(`${lado}-${String.fromCharCode(65 + i)}`, lado, sitio(lado, p.bandera)), dueno: lado, base: i === todas.length - 1, bloqueada: false,
   })));
   // ya en la preparación, la base del defensor se ve bloqueada
@@ -367,7 +380,12 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     ...(merodeadores ? { despliegues: { atacante: merodeadores.despliegue, defensor: { ...spawns.defensor, eje: huida.defensor, ...REGLAS.despliegue } } } : {}),
     ...(merodeadores?.carros.length ? { carros } : {}),
     ...(merodeadores ? { centro: merodeadores.en(merodeadores.escena.centro), ...(merodeadores.casa ? { casa: merodeadores.casa } : {}) } : {}),
-    ...(merodeadores?.escena.caudillo !== undefined ? { caudillo: `bandidos-${merodeadores.escena.caudillo + 1}` } : {}),
+    // con hogueras, el caudillo no gana la batalla si huye
+    ...(E?.caudillo !== undefined && !E.hogueras ? { caudillo: `bandidos-${E.caudillo + 1}` } : {}),
+    ...(E?.oleada ? { oleada: {
+      reserva: deCampamento, cada: E.oleada.cada,
+      salidas: E.hogueras ? E.hogueras.map((h, i) => ({ en: merodeadores!.en(h.sale), si: [banderaDe(E, i)] })) : [{ en: merodeadores!.en(E.oleada.sale!), si: deEscena.filter((f) => !f.base).map((f) => f.id) }],
+    } } : {}),
     ...(pueblo ? { despliegues: { atacante: despliegue('atacante'), defensor: despliegue('defensor') } } : {}),
     ...(conCarros(t) ? {
       ...(t.contextoEstrategico?.tipo.case === 'saqueoCaravana' ? { saqueo: true } : {}),
@@ -466,7 +484,7 @@ export function salidasSinCastigo(t: BattleTicket, a: BattleServerAssignment, in
 
 const RAZON = { aniquilacion: RazonVictoria.ANIQUILACION, tiempo_agotado: RazonVictoria.TIEMPO_AGOTADO, rendicion: RazonVictoria.RENDICION, todos_asegurados: RazonVictoria.TODOS_ASEGURADOS, bandera_base: RazonVictoria.OBJETIVOS_CAPTURADOS,
   // el motor solo tiene cinco: los carros de los bandidos tomados, como la bandera; escapados, como el tiempo
-  carros_tomados: RazonVictoria.OBJETIVOS_CAPTURADOS, carros_escapados: RazonVictoria.TIEMPO_AGOTADO, caudillo: RazonVictoria.OBJETIVOS_CAPTURADOS };
+  carros_tomados: RazonVictoria.OBJETIVOS_CAPTURADOS, carros_escapados: RazonVictoria.TIEMPO_AGOTADO, caudillo: RazonVictoria.OBJETIVOS_CAPTURADOS, hogueras: RazonVictoria.OBJETIVOS_CAPTURADOS };
 const LADO = { atacante: LadoId.ATACANTE, defensor: LadoId.DEFENSOR };
 
 /** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, en una caravana, un objetivo por carro

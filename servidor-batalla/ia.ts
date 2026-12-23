@@ -48,6 +48,7 @@ export function pensarIa(batalla: Batalla, dt: number): void {
   batalla.iaEn = (batalla.iaEn ?? 0) - dt;
   if (batalla.iaEn > 0) return;
   batalla.iaEn = IA.cada;
+  oleadas(batalla);
   for (const lado of ['atacante', 'defensor'] as const) pensarBando(batalla, lado);
 }
 
@@ -97,6 +98,22 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
 /** Los de ruta corren por ella hasta tener un enemigo a menos de tantos m; los que salen solos van andando hasta tenerlo a menos de `ANDA_HASTA`;
  * los que siguen a otro, `DETRAS` m detrás de él mientras no tenga a nadie a menos de `SIGUE_HASTA`. */
 const RUTA_HASTA = 28, ANDA_HASTA = 40, DETRAS = 40, SIGUE_HASTA = 30;
+/** Los que guardan una bandera vuelven a ella si no tienen a nadie a menos de tantos m; las oleadas, a tantos s de la alarma. */
+const PUESTO_HASTA = 45, OLEADA_TRAS = 30;
+
+/** Sale cada oleada de un campamento de bandidos: un grupo por cada salida con alguna de sus banderas aún suya, hasta que no quedan. */
+function oleadas(batalla: Batalla): void {
+  const o = batalla.oleada;
+  if (!o || batalla.alarma === undefined || batalla.t < (o.proxima ??= batalla.alarma + OLEADA_TRAS)) return;
+  o.proxima += o.cada;
+  for (const s of o.salidas) {
+    if (!o.reserva.length) return;
+    if (!batalla.banderas?.some((f) => s.si.includes(f.id) && f.dueno === f.de)) continue;
+    const b = o.reserva.shift()!;
+    [b.x, b.y, b.vigia!.puesto] = [s.en.x, s.en.y, copia(s.en)];
+    batalla.bloques.push(b);
+  }
+}
 /** De frente: hasta 70° a cada lado de su rumbo. */
 const VISTA_DE_FRENTE = (70 * Math.PI) / 180;
 const angulo = (d: number) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
@@ -108,7 +125,8 @@ const angulo = (d: number) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
  * hubo alarma), y ya no se esconden más. Alertados, los de ruta corren por ella hasta tener a alguien a 28 m; luego van a por el más cercano;
  * los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. Los de `sale` se alertan a sus s de empezar y van
  * andando hasta tener a alguien a 40 m (alertados antes, corren y sin ruta); los que siguen a otro grupo van 40 m detrás de él mientras no tenga a
- * nadie a 30 m. Alertado el caudillo, los demás dejan de guardar y salen. */
+ * nadie a 30 m. Alertado el caudillo, los demás dejan de guardar y salen. Los de un puesto, mientras siga siendo suyo, vuelven a él si no tienen
+ * a nadie a 45 m. */
 function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
   const v = b.vigia!;
   const ve = (e: Bloque) => distancia(b, e) <= (angulo(Math.atan2(e.y - b.y, e.x - b.x) - b.rumbo) <= VISTA_DE_FRENTE ? v.frente : v.espalda);
@@ -152,6 +170,8 @@ function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
     if (v.ruta[0]) return poner(b, { mover: copia(v.ruta[0]), correr: true });
     delete v.ruta;
   }
+  const puesto = v.bandera && batalla.banderas?.find((f) => f.id === v.bandera);
+  if (puesto && puesto.dueno === puesto.de && !enemigos.some((e) => distancia(b, e) <= PUESTO_HASTA)) return poner(b, mide(b, v.puesto) > IA.tolerancia ? { mover: copia(v.puesto), rumbo: v.rumbo } : { quieto: true });
   const lider = v.sigue ? batalla.bloques.find((x) => x.id === v.sigue) : undefined, atras = batalla.huida[b.lado];
   if (lider && activo(lider) && !enemigos.some((e) => distancia(lider, e) < SIGUE_HASTA)) return poner(b, { mover: { x: lider.x + atras.x * DETRAS, y: lider.y + atras.y * DETRAS } });
   const e = mejorPor(v.guarda === undefined ? enemigos : enemigos.filter((x) => mide(v.puesto, x) <= v.guarda!), (x) => distancia(b, x));
@@ -251,7 +271,7 @@ function reponer(batalla: Batalla, b: Bloque): boolean {
 /** Sale del reposo con el enemigo cerca. Muro de escudos si le tiran mucho (y la tropa lo permite); de vuelta a línea cuando ya no hay tiradores enemigos a su alcance. El resto del tiempo
  * no cambia de formación: cambiar cuesta 3 s recibiendo más daño. */
 function formacion(b: Bloque, enemigos: Bloque[]): void {
-  if ((b.cambiando ?? 0) > 0) return;
+  if ((b.cambiando ?? 0) > 0 || b.vigia?.fija) return;
   // en reposo no hay brace ni habilidades: forma en línea (o dispersa, si no la tiene) con un enemigo cerca o al ir a atacarle; las levas, que
   // solo tienen reposo, se quedan en él
   if (b.formacion === 'reposo') {
