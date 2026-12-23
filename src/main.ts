@@ -1182,7 +1182,7 @@ function colocarFicha(cont: HTMLElement, donde: Point): void {
   if (!anclaDeFicha) return;
   const { x, y } = anclaDeFicha, ancho = cont.offsetWidth, alto = cont.offsetHeight, W = cont.parentElement!.clientWidth, H = cont.parentElement!.clientHeight;
   const chat = document.querySelector('.chat-raiz.abierto')?.getBoundingClientRect(), sobreElChat = chat && alto + 20 < chat.top;
-  const izquierda = panelMapaAbierto === 'fundar' ? 466 : panelMapaAbierto ? 594 : chat && !sobreElChat ? chat.right + 14 : 12, derecha = W - ancho - 92, tapa = (l: number): boolean => l < W / 2 + 60 && l + ancho > W / 2 - 60;
+  const ventana = document.querySelector('.mu-ventana:not([hidden])')?.getBoundingClientRect(), izquierda = ventana ? ventana.right + 14 : chat && !sobreElChat ? chat.right + 14 : 12, derecha = W - ancho - 92, tapa = (l: number): boolean => l < W / 2 + 60 && l + ancho > W / 2 - 60;
   const lados = [x + 95, x - ancho - 60].filter((l) => l >= izquierda && l <= derecha), left = lados.find((l) => !tapa(l)) ?? lados[0] ?? derecha;
   const suelo = sobreElChat && left < chat.right ? chat.top - 10 : H - 150;
   cont.style.setProperty('--x', `${Math.round(Math.max(izquierda, left))}px`);
@@ -1602,12 +1602,12 @@ async function fundarAqui(): Promise<string | null> {
   }
 }
 
-/** Abre una ventana del mundo, o la cierra si ya estaba abierta por esa lengüeta. */
-function abrirPanelRiel(panel: PanelMundo, lengua = 0): void {
+/** Abre una ventana del mundo por su lengüeta, o la cierra si ya estaba abierta por ella (sin `lengua`, por cualquiera). */
+function abrirPanelRiel(panel: PanelMundo, lengua?: number): void {
   menuEsquinaAbierto = false;
   sincronizarMenuEsquina();
-  panelMapaAbierto = panelMapaAbierto === panel && lenguaMundo === lengua ? null : panel;
-  lenguaMundo = lengua;
+  panelMapaAbierto = panelMapaAbierto === panel && (lengua ?? lenguaMundo) === lenguaMundo ? null : panel;
+  lenguaMundo = lengua ?? 0;
   // en un hueco pequeño la ventana y la ficha se taparían
   if (panelMapaAbierto && seleccionMapa) { seleccionMapa = null; renderSeleccionMapa(); }
   renderPanelRiel(); // la vista 3D lee la vista previa de fundar en cada fotograma
@@ -2281,7 +2281,7 @@ async function ordenDelMundo(orden: string): Promise<void> {
 function clicEnElMundo(ev: Event): void {
   const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-panel], [data-mundo], [data-panel-cerrar], [data-lengua], [data-cerrar-ficha]');
   if (!b || b.getAttribute('aria-disabled') === 'true') return;
-  if (b.dataset.panel) abrirPanelRiel(b.dataset.panel as PanelMundo, Number(b.dataset.lengua ?? 0));
+  if (b.dataset.panel) abrirPanelRiel(b.dataset.panel as PanelMundo, b.dataset.lengua === undefined ? undefined : Number(b.dataset.lengua));
   else if (b.dataset.mundo) void ordenDelMundo(b.dataset.mundo);
   else if (b.dataset.lengua !== undefined) { lenguaMundo = Number(b.dataset.lengua); renderPanelRiel(); }
   else if (b.dataset.cerrarFicha !== undefined) cerrarFicha();
