@@ -2,7 +2,7 @@
 // Las piezas, en `figurasComun.ts`; las tropas, por familias.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { deLejos, K, unir, type Pieza, type Postura, type Tropa } from './figurasComun';
+import { K, unir, type Pieza, type Postura, type Tropa } from './figurasComun';
 import { INFANTERIA } from './figurasInfanteria';
 import { MONTADAS } from './figurasMontadas';
 import { TIRADORES } from './figurasTiradores';
@@ -35,9 +35,7 @@ function hecha(id: string, color: number): Hecha {
     if (p.nombre === 'arma' && TROPAS[id]!.tipo === 'montada') geo.rotateX(-REPOSO_ARMA);
     return { nombre: p.nombre, geo, pivote: new THREE.Vector3(...p.pivote) };
   });
-  deLejos.ahora = true;
   const lejos = mergeGeometries(hacer(id, color, LADOS.lejos).filter((p) => p.lejos !== false).map((p) => unir(p.con, p.sin ?? [], CONTORNO.lejos * K).translate(...p.pivote)))!;
-  deLejos.ahora = false;
   HECHAS.set(clave, (h = { piezas, lejos }));
   return h;
 }
