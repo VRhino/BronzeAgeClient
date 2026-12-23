@@ -88,6 +88,12 @@ export function cablearNombre(cuerpo: HTMLElement, guardar: (boton: HTMLElement,
   campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guarda(); else if (ev.key === 'Escape') { ev.stopPropagation(); deja(); } });
 }
 
+/** Lo que pinta una parte de una ventana: el cuerpo y, si los lleva, sus lengüetas propias, lo que va fijo encima, la ficha de lo elegido (sube desde abajo) y el pie. */
+export interface Pintado { html: string; lengua?: string; encima?: string; ficha?: string; pie?: string }
+/** El cuerpo de una ventana y, encima, la ficha de lo elegido. */
+export const cuerpoConFicha = ({ html, ficha }: Pintado): string =>
+  `<div class="bp-medio"><div class="losa-cuerpo${ficha ? ' bp-con' : ''}">${html}</div>${ficha ? `<div class="bp-ficha"><button type="button" class="losa-x" data-ficha-x aria-label="Cerrar">✕</button>${ficha}</div>` : ''}</div>`;
+
 /** Manda una orden con el botón en espera; el rechazo sale flotando. Devuelve si salió bien. */
 export async function mandar(c: Pick<ContextoPlaza, 'ejecutar'>, boton: HTMLElement, tipo: string, params: object): Promise<boolean> {
   boton.toggleAttribute('disabled', true);

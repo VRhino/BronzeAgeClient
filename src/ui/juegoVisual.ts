@@ -1,7 +1,6 @@
 // PIEZAS VISUALES de los paneles de la plaza con aire de juego de estrategia (petición de Víctor, 2026-11-02): tiempos, barras de avance, marcas de
 // nivel, chips de coste, medallones de nivel y medidores con color. Las usan el panel de obras (`panelObras.ts`) y Centro urbano (`panelCentro.ts`);
 // los estilos van en `style.css` (bloques «Panel de obras» y «Centro urbano»).
-import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { estadoCliente } from './estadoCliente';
 
 type Escapar = (valor: string) => string;
@@ -31,18 +30,6 @@ export function cuentaAtras(instanteFin: number | undefined): string {
 
 /** Barra de avance (0 a 1); `null` = sin saber cuánto (rayas que corren). */
 export const barraAvance = (x: number | null): string => `<span class="obra-barra${x === null ? ' indefinida' : ''}"><i style="width:${x === null ? 100 : (x * 100).toFixed(1)}%"></i></span>`;
-
-/** Un coste en chips con icono; en rojo lo que el almacén no cubre. Con más recursos que `maximo`, los primeros y «+N» (el coste entero, en el título). */
-export function chipsDeCoste(a: { almacen?: Record<string, { cantidad: number }> }, coste: Record<string, number>, esc: Escapar, maximo = Infinity): string {
-  const lista = Object.entries(coste);
-  const resto = lista.length > maximo ? lista.length - maximo + 1 : 0;
-  const hay = (r: string): number => a.almacen?.[r]?.cantidad ?? 0;
-  const faltaEnResto = resto > 0 && lista.slice(maximo - 1).some(([r, n]) => hay(r) < n);
-  return (resto ? lista.slice(0, maximo - 1) : lista).map(([r, n]) => {
-    const falta = hay(r) < n;
-    return `<span class="obra-coste${falta ? ' falta' : ''}" title="${esc(`${n} ${RECURSO_NOMBRE[r] ?? r}${falta ? ` (hay ${Math.floor(hay(r))})` : ''}`)}">${RECURSO_ICONO[r] ?? '📦'}${n}</span>`;
-  }).join('') + (resto ? `<span class="obra-coste${faltaEnResto ? ' falta' : ''}">+${resto}</span>` : '');
-}
 
 /** Un medallón de nivel (escudo con la cifra). `clase`: 'apagado' (aún no), 'listo' (se puede subir) o '' (el de ahora). `'?'`: un nivel que no se sabe. */
 export function medallonNivel(nivel: number | '?', clase = '', titulo = `Nivel ${nivel}`): string {

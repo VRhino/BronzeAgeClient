@@ -1,72 +1,53 @@
 // LO QUE DECIDES de un mercenario (Mercenarios_Por_Contrato §3.7, §8.3 y §8.6): quien lo manda elige la pieza de 1 entre 3 al completar un contrato,
-// reparte los puntos de atributo que gana a su servicio y gasta sus premios de tropa. Un bloque suelto, sin saber de dónde se llama: el Séquito
-// y la ventana de mercenarios de la plaza lo pintan en su contenedor. Se enseña SOLO lo que puedes hacer; quien valida es el motor.
+// reparte los puntos de atributo que gana a su servicio y gasta sus premios de tropa. Lo pintan el Séquito y la ventana de mercenarios de la plaza,
+// en barro (`.vp`). Se enseña SOLO lo que puedes hacer; quien valida es el motor.
 import type { ProyeccionJugador } from '../apiCliente';
+import { dibujoA, figura } from '../dibujos/dibujos';
 import type { ContratoMercenario, EleccionPieza } from '../tiposDominio';
-import { loQueDecides } from './mercenarioDecideReglas';
+import { ATRIBUTOS, cifrasDeCosa, cosa } from './casillaObjeto';
+import { NOMBRE_DE_ATRIBUTO } from './clasesHeroe';
 import { nombreDeTropa } from './ejercitos';
-import { htmlEleccion } from './eleccion';
-import { tropaConColor } from './tropaConColor';
 import { textoEnTiempoReal } from './estadoCliente';
+import { loQueDecides } from './mercenarioDecideReglas';
 import { nombreDeHeroe } from './nombres';
-import { HUECOS, htmlFichaDePieza } from './objetosHeroe';
 import type { Ejecutar } from './panelCarro';
+import { acto, cuantos, escapar } from './piezas';
+import { rarezaDeTropa } from './tropaConColor';
+import { alTocar, mandar } from './ventanaPlaza';
 
-const e = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-const ATRIBUTOS: readonly [string, string][] = [['fuerza', 'Fuerza'], ['destreza', 'Destreza'], ['armadura', 'Armadura'], ['vitalidad', 'Vitalidad']];
+type Decision = 'pieza' | 'puntos' | 'premio';
 
 /** Los puntos que se van poniendo (nada se manda hasta «Repartir»); viven entre repintados. */
 const reparto = new Map<string, Record<string, number>>();
 
-function htmlPieza(p: ProyeccionJugador, x: EleccionPieza): string {
-  const cartas = x.candidatas.map((k) => htmlFichaDePieza(k.pieza, e, HUECOS.find(([h]) => h === k.hueco)?.[1] ?? k.hueco,
-    `<div class="obj-acciones"><button class="btn-primary" type="button" data-dec-pieza="${e(k.hueco)}">Elegir</button></div>`)).join('');
-  return `<div class="dec-bloque"><strong class="heroe-sub">Una pieza para ${e(nombreDeHeroe(p, x.mercenarioId))}</strong>
-    <small class="seq-nota">Elige una: las otras se descartan. Si no eliges, se pone sola en ${e(textoEnTiempoReal(Math.max(0, x.venceEn - p.instante)))}.</small>
-    <div class="dec-piezas">${cartas}</div></div>`;
+const htmlPieza = (p: ProyeccionJugador, x: EleccionPieza): string => `<b>Elige una pieza para ${escapar(nombreDeHeroe(p, x.mercenarioId))}</b><p>Las otras se pierden. Si no eliges, se la pone solo en ${escapar(textoEnTiempoReal(Math.max(0, x.venceEn - p.instante)))}.</p>
+  <span class="bp-tres">${x.candidatas.map((k) => `<span class="bp-candidata">${cosa(k.pieza, { alto: 50 })}${cifrasDeCosa(k.pieza)}${acto('Elegir', `data-dec-pieza="${escapar(k.hueco)}"`, { clase: 'fuerte' })}</span>`).join('')}</span>`;
+
+function htmlPuntos(mercenarioId: string, puntos: number): string {
+  const puesto = reparto.get(mercenarioId) ?? {}, quedan = puntos - Object.values(puesto).reduce((s, n) => s + n, 0);
+  return `<b>${quedan ? `Le quedan ${cuantos(quedan, 'punto')} por repartir` : 'Todos puestos'}</b><div class="bp-atrs">${ATRIBUTOS.map((a) => `<div class="bp-atr${puesto[a] ? ' bp-va' : ''}">${dibujoA(a, 34)}<span>${NOMBRE_DE_ATRIBUTO[a]}</span><span class="bp-mm"><button type="button" data-dec-menos="${a}" aria-label="Quitar un punto de ${NOMBRE_DE_ATRIBUTO[a]}"${puesto[a] ? '' : ' disabled'}>−</button><em>${puesto[a] || ''}</em><button type="button" data-dec-mas="${a}" aria-label="Poner un punto en ${NOMBRE_DE_ATRIBUTO[a]}"${quedan ? '' : ' disabled'}>+</button></span></div>`).join('')}</div>
+    ${quedan < puntos ? acto('Repartir', 'data-dec-repartir', { clase: 'fuerte' }) : ''}`;
 }
 
-function htmlPuntos(mercenarioId: string, quedan: number): string {
-  const puesto = reparto.get(mercenarioId) ?? {};
-  const libres = quedan - Object.values(puesto).reduce((s, n) => s + n, 0);
-  const filas = ATRIBUTOS.map(([id, nombre]) => `<div class="dec-atributo"><span>${nombre}</span><b>+${puesto[id] ?? 0}</b><span class="atr-botones"><button type="button" class="atr-menos" data-dec-menos="${id}" aria-label="Quitar un punto de ${nombre}"${(puesto[id] ?? 0) > 0 ? '' : ' disabled'}>−</button><button type="button" class="atr-mas" data-dec-mas="${id}" aria-label="Poner un punto en ${nombre}"${libres > 0 ? '' : ' disabled'}>+</button></span></div>`).join('');
-  const puestos = quedan - libres;
-  return `<div class="dec-bloque"><strong class="heroe-sub">Puntos de atributo por repartir: ${libres}</strong>${filas}
-    <div class="merc-ordenar-fila"><button class="btn-primary" type="button" data-dec-repartir${puestos > 0 ? '' : ' disabled'}>Repartir</button></div></div>`;
-}
+const htmlPremios = (premios: number, tropas: string[]): string => `<b>Ha ganado ${premios === 1 ? 'una tropa: elige cuál' : `${premios} tropas: elige una`}</b><span class="bp-aq">${tropas.map((t) => `<button type="button" class="bp-pre con-ti ${rarezaDeTropa(t)}" data-dec-premio="${escapar(t)}">${figura(`t-${t}`, 58)}<small>${escapar(nombreDeTropa(t))}</small></button>`).join('')}</span>`;
 
-function htmlPremios(premios: number, tropas: string[]): string {
-  return `<div class="dec-bloque"><strong class="heroe-sub">🎖 ${premios} escuadra${premios === 1 ? '' : 's'} de premio de tropa</strong>
-    <div class="merc-ordenar-fila">${htmlEleccion('data-dec-tropa', tropas.map((t) => ({ valor: t, etiqueta: nombreDeTropa(t), icono: tropaConColor(t, { lado: 30 }) })), undefined, e, 'cartas', 'Tropa del premio')}<button class="btn-primary" type="button" data-dec-premio>Elegir tropa</button></div></div>`;
-}
-
-/**
- * Pinta en `contenedor` lo que decides de `mercenarioId`; con `c` (su contrato, si lo tiene a la vista) también puntos y premios. Si no hay nada que decidir lo deja vacío.
- * `repintar` se llama tras cada orden aceptada.
- */
-export function pintarLoQueDecides(contenedor: HTMLElement, p: ProyeccionJugador, mercenarioId: string, c: ContratoMercenario | undefined, ejecutar: Ejecutar, repintar: () => void): void {
+/** Lo que decides ahora de `mercenarioId` (de lo que se pide en `que`), o nada. Con `c`, su contrato, también los puntos y los premios. */
+export function htmlLoQueDecides(p: ProyeccionJugador, mercenarioId: string, c: ContratoMercenario | undefined, que: Decision[] = ['pieza', 'puntos', 'premio']): string {
   const d = loQueDecides(p, mercenarioId, c);
-  contenedor.innerHTML = [
-    d.pieza ? htmlPieza(p, d.pieza) : '',
-    d.puntos > 0 ? htmlPuntos(mercenarioId, d.puntos) : '',
-    d.premios > 0 ? htmlPremios(d.premios, d.tropas) : '',
-  ].join('') + '<p class="faction-error" role="alert" data-dec-error></p>';
-  const error = contenedor.querySelector<HTMLElement>('[data-dec-error]')!;
-  const enviar = async (b: HTMLButtonElement, tipo: string, params: object): Promise<void> => {
-    b.disabled = true;
-    const m = await ejecutar(tipo, params);
-    error.textContent = m ?? '';
-    if (m) { b.disabled = false; return; }
-    reparto.delete(mercenarioId);
-    repintar();
-  };
-  contenedor.querySelectorAll<HTMLButtonElement>('[data-dec-pieza]').forEach((b) => b.addEventListener('click', () => void enviar(b, 'elegirPiezaDeMercenario', { mercenarioId, hueco: b.dataset.decPieza })));
-  const poner = (id: string, delta: number): void => { const r = { ...reparto.get(mercenarioId) }; r[id] = (r[id] ?? 0) + delta; reparto.set(mercenarioId, r); repintar(); };
-  contenedor.querySelectorAll<HTMLButtonElement>('[data-dec-mas]').forEach((b) => b.addEventListener('click', () => poner(b.dataset.decMas!, 1)));
-  contenedor.querySelectorAll<HTMLButtonElement>('[data-dec-menos]').forEach((b) => b.addEventListener('click', () => poner(b.dataset.decMenos!, -1)));
-  contenedor.querySelector<HTMLButtonElement>('[data-dec-repartir]')?.addEventListener('click', (ev) =>
-    void enviar(ev.currentTarget as HTMLButtonElement, 'repartirPuntosDeMercenario', { mercenarioId, atributos: Object.fromEntries(Object.entries(reparto.get(mercenarioId) ?? {}).filter(([, n]) => n > 0)) }));
-  contenedor.querySelector<HTMLButtonElement>('[data-dec-premio]')?.addEventListener('click', (ev) =>
-    void enviar(ev.currentTarget as HTMLButtonElement, 'elegirPremioDeTropa', { mercenarioId, tropaId: contenedor.querySelector<HTMLSelectElement>('[data-dec-tropa]')!.value }));
+  const bloques = [d.pieza && que.includes('pieza') ? htmlPieza(p, d.pieza) : '', d.puntos > 0 && que.includes('puntos') ? htmlPuntos(mercenarioId, d.puntos) : '', d.premios > 0 && que.includes('premio') ? htmlPremios(d.premios, d.tropas) : ''].filter(Boolean);
+  return bloques.map((b) => `<div class="bp-eli" data-decide="${escapar(mercenarioId)}">${b}</div>`).join('');
+}
+
+/** Los botones de `htmlLoQueDecides`; `repintar` se llama tras cada cambio. */
+export function cablearLoQueDecides(raiz: HTMLElement, ejecutar: Ejecutar, repintar: () => void): void {
+  raiz.querySelectorAll<HTMLElement>('[data-decide]').forEach((caja) => {
+    const mercenarioId = caja.dataset.decide!;
+    const manda = async (b: HTMLElement, tipo: string, params: object): Promise<void> => { if (await mandar({ ejecutar }, b, tipo, { mercenarioId, ...params })) { reparto.delete(mercenarioId); repintar(); } };
+    const poner = (a: string, n: number): void => { const r = reparto.get(mercenarioId) ?? {}; reparto.set(mercenarioId, { ...r, [a]: (r[a] ?? 0) + n }); repintar(); };
+    alTocar(caja, 'data-dec-pieza', (hueco, b) => void manda(b, 'elegirPiezaDeMercenario', { hueco }));
+    alTocar(caja, 'data-dec-mas', (a) => poner(a, 1));
+    alTocar(caja, 'data-dec-menos', (a) => poner(a, -1));
+    alTocar(caja, 'data-dec-repartir', (_v, b) => void manda(b, 'repartirPuntosDeMercenario', { atributos: Object.fromEntries(Object.entries(reparto.get(mercenarioId) ?? {}).filter(([, n]) => n > 0)) }));
+    alTocar(caja, 'data-dec-premio', (tropaId, b) => void manda(b, 'elegirPremioDeTropa', { tropaId }));
+  });
 }

@@ -11,7 +11,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos, capacidadDeViveres, origenDeTropa } = await import('../src/apiCliente');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { htmlFichaCombate, textoDeTier } = await import('../src/ui/fichaCombate');
-const { formacionesPermitidas, htmlExperienciaEscuadra, htmlSelectorFormacion, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } = await import('../src/ui/progresionEscuadra');
+const { formacionesPermitidas, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } = await import('../src/ui/progresionEscuadra');
 const { duracionDeEra, textoContador } = await import('../src/ui/arbolTecnologias');
 const { explicarError: textoDeError } = await import('../src/ui/erroresServidor');
 
@@ -102,8 +102,6 @@ describe('la experiencia de la escuadra', () => {
 
   test('la habilidad nueva en los niveles 4, 7 y 10', () => {
     expect([1, 3, 4, 6, 9, 10].map(siguienteHabilidad)).toEqual([4, 4, 7, 7, 10, null]);
-    expect(sinEtiquetas(htmlExperienciaEscuadra({ nivel: 5, experiencia: 220 }))).toBe('nivel 5 35/150 · habilidad en el 7');
-    expect(sinEtiquetas(htmlExperienciaEscuadra({ nivel: 10, experiencia: 1400 }))).toBe('nivel 10 (el tope)');
   });
 });
 
@@ -114,19 +112,6 @@ describe('la formación de la escuadra', () => {
     expect(formacionesPermitidas(['disciplina_formacion'])).toHaveLength(8);
     expect(nombreDeFormacion('')).toBe('En reposo');
     expect(nombreDeFormacion('muro_escudos')).toBe('Muro de escudos');
-  });
-
-  test('el selector: la elegida marcada; en batalla, solo el nombre; una que ya no se permite, a la vista y apagada', () => {
-    const todas = formacionesPermitidas(['disciplina_formacion']);
-    const h = htmlSelectorFormacion({ id: 'esc-3', formacion: 'cuna', enBatalla: false }, todas, esc);
-    expect(h).toContain('data-base-formacion="esc-3"');
-    expect(h).toMatch(/class="eleccion-op activo"[^>]*data-eleccion-valor="cuna"/);
-    const batalla = htmlSelectorFormacion({ id: 'esc-3', formacion: 'cuna', enBatalla: true }, todas, esc);
-    expect(batalla).not.toContain('<select');
-    expect(sinEtiquetas(batalla)).toContain('Cuña en batalla');
-    const sinTec = htmlSelectorFormacion({ id: 'esc-3', formacion: 'testudo', enBatalla: false }, formacionesPermitidas(null), esc);
-    expect(sinTec).toMatch(/class="eleccion-op activo"[^>]*data-eleccion-valor="testudo" disabled>.*Testudo.*ya no la permite tu Facción/);
-    expect(htmlSelectorFormacion({ id: 'esc-3', formacion: '', enBatalla: false }, todas, esc)).toContain('<input type="hidden" data-base-formacion="esc-3" value="reposo" />');
   });
 
   test('los rechazos de elegir la formación, en castellano', () => {
