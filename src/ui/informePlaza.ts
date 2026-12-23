@@ -13,7 +13,7 @@ import { nombre, persona } from './ventanaPlaza';
 
 export function hace(ms: number): string {
   const min = Math.max(0, Math.round(ms / 60_000));
-  return min < 1 ? 'un momento' : min < 90 ? `${min} min` : min < 60 * 36 ? `${Math.round(min / 60)} h` : `${Math.round(min / 1440)} d`;
+  return min < 1 ? 'un momento' : min < 90 ? `${min}\u00a0min` : min < 60 * 36 ? `${Math.round(min / 60)}\u00a0h` : `${Math.round(min / 1440)}\u00a0d`;
 }
 /** El lado de una celda de muralla, y el de un edificio en el plano (el informe no dice cuánto ocupa). */
 const CELDA = 3, LADO = 5;
