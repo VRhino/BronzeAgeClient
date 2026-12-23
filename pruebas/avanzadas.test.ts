@@ -1,5 +1,5 @@
-// La avanzada por dentro (`ciudad3d/avanzada.ts`): en cada etapa, el recinto cierra con su puerta abajo y nada de dentro pisa la muralla ni se sale
-// de ella; en ruinas, los edificios son escombro y la muralla queda en pie solo en parte.
+// La avanzada por dentro (`ciudad3d/avanzada.ts`): cada etapa, su plano (lo que hay dentro y su muro o empalizada); en ruinas, los edificios
+// son escombro y el muro queda en pie solo en parte.
 import { describe, expect, it } from 'vitest';
 import { avanzadaEnVista } from '../src/ciudad3d/avanzada';
 
