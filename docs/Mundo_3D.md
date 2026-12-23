@@ -588,4 +588,5 @@ batalla salen de él (`ciudadDeFuerte`, `montarFuerte`). La mesa las abre con `?
   antes: la C, A o B; la base, la C. La que ya cayó deja de estar bloqueada, para que la defensa pueda recuperarla.
 - La escuadra que se une (`incorporar`) va a los sitios de su plano, como en el fuerte.
 - **Límite conocido**: la ciudadela jugada solo por la IA no acaba en 1500 s (gana la defensa por tiempo; por aniquilación, a los ~1866 s). Es la regla; la IA que ataca se mejora en la fase 4.
+- El río de la ciudadela sigue 600 m por cada cabo (`LARGO_RIO`), con el ancho y el rumbo de sus últimas 20 filas: cruza el campo jugable de borde a borde, y todo lo que nace y los suministros quedan del mismo lado que la X.
 

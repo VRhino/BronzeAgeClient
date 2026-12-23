@@ -414,6 +414,10 @@ def exportar_atalaya(ruta):
     dist = np.full(xs.shape, 1e9)
     for _, cs in TRK:
         pts = suave([(m_de(c), m_de(f)) for c, f in cs[::3] + cs[-1:]])  # una de cada tres celdas: sin dientes de sierra
+        # el que acaba junto a una puerta, hasta su boca y 6 m dentro del patio
+        for (gx, gy), (nx, ny) in (((2.5 * CEL, borde), (0, -1)), ((-borde, -3.5 * CEL), (1, 0))):
+            if math.dist(pts[0], (gx, gy)) < math.dist(pts[-1], (gx, gy)): pts = pts[::-1]
+            if math.dist(pts[-1], (gx, gy)) < 30: pts = pts + [(gx - 6 * nx, gy - 6 * ny), (gx + 6 * nx, gy + 6 * ny)]
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
             dx, dy = bx - ax, by - ay; t = np.clip(((xs - ax) * dx + (ys - ay) * dy) / (dx * dx + dy * dy or 1), 0, 1)
             dist = np.minimum(dist, np.hypot(xs - ax - t * dx, ys - ay - t * dy))

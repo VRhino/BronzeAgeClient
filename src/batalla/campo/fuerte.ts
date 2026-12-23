@@ -50,6 +50,8 @@ export function distanciaDePlano(etapa: Etapa): number {
 }
 
 const ROCA = 8, CORRAL = 0x8a7a4c;
+/** Cuánto sigue el río más allá del plano (m), por cada cabo: hasta el borde del campo jugable de la ciudadela, y en la visita hasta perderse. */
+const LARGO_RIO = 600;
 const suave = (x: number) => Math.min(1, Math.max(0, (x - 0.3) / 0.4));
 
 export type RelieveDeFuerte = RelieveDeAldea & { dentro(u: number, v: number): number };
@@ -64,29 +66,39 @@ function hacerRelieve(plano: DatosDeFuerte): RelieveDeFuerte {
     return (f(i, j) * (1 - a) + f(i + 1, j) * a) * (1 - b) + (f(i, j + 1) * (1 - a) + f(i + 1, j + 1) * a) * b;
   };
   const fuera = (u: number, v: number) => { const x = (u * k - x0) / paso, y = (v * k - y0) / paso; return x < 0 || y < 0 || x > nx - 1 || y > ny - 1; };
+  // el río sigue por sus dos cabos, `LARGO_RIO` m más allá del plano, con el ancho y el rumbo de sus últimas 20 filas
+  const fila = (j: number) => { const i = [...agua![j]!].flatMap((q, i) => (q.charCodeAt(0) - 48 > 20 ? [i] : [])); return i.length ? { c: (i[0]! + i.at(-1)!) / 2, medio: (i.at(-1)! - i[0]! + 1) / 2 } : null; };
+  const filas = agua ? agua.map((_, j) => j).filter((j) => fila(j)) : [];
+  const cabo = (j: number, dentro: number) => { const a = fila(j)!, b = fila(j + dentro)!; return { j, c: a.c, medio: a.medio, rumbo: (a.c - b.c) / -dentro }; };
+  const cabos = filas.length ? [cabo(filas[0]!, 20), cabo(filas.at(-1)!, -20)] as const : null, largo = LARGO_RIO / paso;
+  const rio = (u: number, v: number) => {
+    const x = (u * k - x0) / paso, y = (v * k - y0) / paso, e = cabos && (y < cabos[0].j ? cabos[0] : y > cabos[1].j ? cabos[1] : null);
+    if (!e) return fuera(u, v) ? 0 : bilineal(w, u, v);
+    return Math.abs(y - e.j) > largo ? 0 : Math.min(1, Math.max(0, 0.5 + (e.medio - Math.abs(x - e.c - e.rumbo * (y - e.j))) / 2));
+  };
   return {
     altura(u, v) {
-      if (fuera(u, v)) return 0;
+      if (fuera(u, v)) return (0.2 * suave(rio(u, v))) / k;
       const rr = suave(bilineal(r, u, v));
-      return (bilineal(h, u, v) + 0.2 * suave(bilineal(w, u, v)) + rr * (ROCA + 0.6 * Math.sin(u * 0.9 + v * 0.7) + 1.5 * Math.max(0, Math.sin(u * 0.3 - v * 0.2)))) / k;
+      return (bilineal(h, u, v) + 0.2 * suave(rio(u, v)) + rr * (ROCA + 0.6 * Math.sin(u * 0.9 + v * 0.7) + 1.5 * Math.max(0, Math.sin(u * 0.3 - v * 0.2)))) / k;
     },
     clase(u, v) {
-      if (fuera(u, v)) return 0;
-      return bilineal(r, u, v) > 0.5 || bilineal(w, u, v) > 0.5 ? 3 : bilineal(c, u, v) > 0.5 ? 2 : bilineal(m, u, v) > 0.5 ? 4 : bilineal(d, u, v) > 0.5 ? 1 : 0;
+      if (fuera(u, v)) return rio(u, v) > 0.5 ? 3 : 0;
+      return bilineal(r, u, v) > 0.5 || rio(u, v) > 0.5 ? 3 : bilineal(c, u, v) > 0.5 ? 2 : bilineal(m, u, v) > 0.5 ? 4 : bilineal(d, u, v) > 0.5 ? 1 : 0;
     },
     tinte(u, v) {
-      if (fuera(u, v)) return [COLOR.tierra, 0];
+      if (fuera(u, v)) return [COLOR.agua, suave(rio(u, v))];
       const de = bilineal(d, u, v), cc = suave(bilineal(c, u, v)), mm = suave(bilineal(m, u, v)), rr = suave(bilineal(r, u, v));
-      const ww = suave(bilineal(w, u, v));
+      const ww = suave(rio(u, v));
       const color = mezclar(mezclar(mezclar(mezclar(DENTRO, CORRAL, mm), COLOR.tierra, cc), COLOR.roca, rr), COLOR.agua, ww);
       return [color, Math.max(de, cc, rr, ww)];
     },
     dentro: (u, v) => (fuera(u, v) ? 0 : bilineal(d, u, v)),
-    caja: [x0 / k, y0 / k, (x0 + paso * (nx - 1)) / k, (y0 + paso * (ny - 1)) / k],
+    caja: [x0 / k, (y0 - (cabos ? LARGO_RIO : 0)) / k, (x0 + paso * (nx - 1)) / k, (y0 + paso * (ny - 1) + (cabos ? LARGO_RIO : 0)) / k],
   };
 }
 const RELIEVES: Partial<Record<Etapa, RelieveDeFuerte>> = {};
-export const relieveDePlano = (etapa: Etapa): RelieveDeFuerte => (RELIEVES[etapa] ??= { ...hacerRelieve(PLANOS[etapa][0]), ...(etapa === 1 ? { ladera: COLOR.cesped } : {}) });
+export const relieveDePlano = (etapa: Etapa): RelieveDeFuerte => (RELIEVES[etapa] ??= { ...hacerRelieve(PLANOS[etapa][0]), ladera: COLOR.cesped });
 export const RELIEVE_FUERTE = relieveDePlano(2);
 
 /** Dónde va el plano en el campo: la placa de cada bando del plano, en la del ticket. El origen del plano, en `centro` (m del campo), girado `giro`. */
