@@ -1,8 +1,9 @@
 // La IA de las escuadras sin humano (docs/Analisis_Batallas_Bandidos.md §3.8), fase 1: «lo más básico, que se mueva». No hay niebla: ve todo. Cada
 // pocos segundos reparte tareas a su bando (banderas, carros o campo abierto) y cada escuadra hace la suya con las órdenes y los modos de siempre
 // (`mover`, `atacar`, Guardia, Escaramuza, la formación): ninguna regla de combate propia. Las escuadras de un humano no las toca nunca.
-import { activo, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
+import { activo, ALTURA, pisoDe, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
 import type { Lado } from './protocolo';
+import { mandarPuerta, type Puerta } from './muro';
 
 interface P {
   x: number;
@@ -27,13 +28,17 @@ const IA = {
   detras: 4,
   // a menos de tantos metros de su sitio ya está en él
   tolerancia: 6,
+  // en el fuerte, a cuántos metros por dentro de su puerta de fuera la guarda el defensor
+  puerta: 14,
 };
 
-/** Qué hace una escuadra de cuerpo a cuerpo: `puesto`, lo guarda en Guardia; `meta`, va allí; sin ninguno, va a por el enemigo. `radio`: hasta dónde reacciona al enemigo. */
+/** Qué hace una escuadra de cuerpo a cuerpo: `puesto`, lo guarda en Guardia; `meta`, va allí; sin ninguno, va a por el enemigo. `radio`: hasta dónde
+ * reacciona al enemigo. `pegada`: llega a la meta del todo (la hoja de una puerta, a romperla). */
 interface Tarea {
   puesto?: P;
   meta?: P;
   radio: number;
+  pegada?: boolean;
 }
 const LIBRE: Tarea = { radio: Infinity };
 
@@ -63,6 +68,7 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
   const amenazas = aliados.filter((a) => esDeTiro(a.tropa)).flatMap((a) => contacto.get(a)!);
   const cuerpos = mios.filter((b) => !esDeTiro(b.tropa) && !deCampamento(batalla, b));
   const tareas = repartir(batalla, lado, cuerpos);
+  if (batalla.puertas) mandarPuertas(batalla, lado);
   for (const b of mios) {
     if (deCampamento(batalla, b)) {
       // Víctor puede cambiarlo: los bandidos de un campamento esperan y cargan contra el más cercano a `REGLAS.radioIa`, como siempre
@@ -78,11 +84,13 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
     formacion(b, enemigos);
     if (reponer(batalla, b)) continue;
     if (esDeTiro(b.tropa)) {
+      if (lado === 'defensor' && batalla.puertas && enElPretil(batalla, b, mios, enemigos)) continue;
       tirador(b, aliados, enemigos, trabadosConAliados);
       // las de jabalinas lanzan en cuanto tienen a quién (y no les queda ninguna en el aire)
       if (blancoDeJabalinas(batalla, b)) b.andanada = true;
     } else {
-      cuerpoACuerpo(b, tareas.get(b) ?? LIBRE, enemigos, amenazas);
+      // en el fuerte, a por los de su piso: a los de lo alto del muro no se llega sin subir (las escalas, más adelante)
+      cuerpoACuerpo(b, tareas.get(b) ?? LIBRE, batalla.pisos ? enemigos.filter((e) => pisoDe(e) & pisoDe(b)) : enemigos, amenazas);
       // las de muro de escudos, trabadas de frente, empujan en cuanto pueden (¡Empujad!)
       empujarSiPuede(batalla, b);
     }
@@ -95,6 +103,18 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
   const tareas = new Map<Bloque, Tarea>(), libres = [...cuerpos];
   const guardia = (sitio: P): Tarea => ({ puesto: copia(sitio), radio: REGLAS.guardia.radio });
   const aOtra = (b: Bloque, sitios: P[]): Tarea => ({ meta: copia(mejorPor(sitios, (s) => mide(b, s))!), radio: IA.carga });
+  // en el fuerte: el defensor pone una escuadra junto a cada puerta de fuera, por dentro; el atacante, con todas cerradas, va a romper la más cercana
+  const fuera = batalla.puertas?.filter((p) => p.fuera) ?? [];
+  if (fuera.length && lado === 'defensor') for (const p of fuera) {
+    const b = mejorPor(libres, (x) => mide(x, p.hoja));
+    if (!b) break;
+    libres.splice(libres.indexOf(b), 1);
+    tareas.set(b, guardia(dePuerta(p, -IA.puerta)));
+  }
+  if (fuera.length && lado === 'atacante' && fuera.every((p) => !p.abierta)) {
+    for (const b of libres) tareas.set(b, { meta: dePuerta(mejorPor(fuera, (p) => mide(b, p.hoja))!, fondo(b) / 2 + 0.6), radio: IA.carga, pegada: true });
+    return tareas;
+  }
   if (batalla.carros?.length) {
     const vivos = batalla.carros.filter((c) => !c.asegurado), propios = vivos.filter((c) => c.dueno === lado), ajenos = vivos.filter((c) => c.dueno !== lado);
     // escolta sus carros; el bando que no los tiene (o los asalta) va a por los del otro
@@ -136,7 +156,42 @@ function cuerpoACuerpo(b: Bloque, t: Tarea, enemigos: Bloque[], amenazas: Bloque
   const socorro = t.puesto ? undefined : mejorPor(amenazas.filter((e) => distancia(b, e) <= IA.socorro), (e) => distancia(b, e));
   const e = socorro ?? mejorPor(enemigos.filter(alcanza), (x) => distancia(b, x));
   if (e) poner(b, { atacar: e.id, correr: distancia(b, e) <= IA.carga });
-  else poner(b, sitio && mide(b, sitio) > IA.tolerancia ? { mover: sitio } : { quieto: true });
+  else poner(b, sitio && mide(b, sitio) > (t.pegada ? 0.5 : IA.tolerancia) ? { mover: sitio } : { quieto: true });
+}
+
+/** El punto a `d` m de la hoja de `p`, hacia fuera del fuerte (hacia dentro, si `d` < 0). */
+function dePuerta(p: Puerta, d: number): P {
+  const dx = p.hoja.x - p.torreon.x, dy = p.hoja.y - p.torreon.y, n = Math.hypot(dx, dy) || 1;
+  return { x: p.hoja.x + (dx / n) * d, y: p.hoja.y + (dy / n) * d };
+}
+
+/** Las puertas que manda la IA de `lado`: el defensor, las de fuera cerradas y las de dentro abiertas mientras tenga la X; el atacante, la que
+ * gane, abierta. */
+function mandarPuertas(batalla: Batalla, lado: Lado): void {
+  const x = batalla.banderas?.find((f) => f.de === 'defensor' && !f.base), conX = !x || x.dueno === 'defensor';
+  for (const p of batalla.puertas!) {
+    if (p.dueno !== lado || p.rota) continue;
+    const abierta = lado === 'atacante' || (!p.fuera && conX);
+    if (abierta !== (p.abierta && !p.cerrar)) mandarPuerta(batalla, lado, p.id, abierta);
+  }
+}
+
+/** Los tiradores del defensor del fuerte, tras el pretil: cada uno en su trozo de muro junto a las puertas de fuera, de cara al campo, y desde
+ * allí tiran a quien alcancen (con lo que da la altura); devuelve si lo hace. Sin munición, como los demás (`reponer`). */
+function enElPretil(batalla: Batalla, b: Bloque, mios: Bloque[], enemigos: Bloque[]): boolean {
+  const fuera = batalla.puertas!.filter((p) => p.fuera), muros = batalla.pisos?.muros.filter((m) => m.fuera);
+  if (!fuera.length || !muros?.length || (b.tiros ?? b.tropa.combate.municion!) <= 0) return false;
+  // los trozos de muro de fuera más cerca de una puerta (sin pisar su torreón), repartidos por turno entre los tiradores
+  const tiradores = mios.filter((x) => esDeTiro(x.tropa)), i = tiradores.indexOf(b);
+  const p = fuera[i % fuera.length]!, cerca = muros.filter((m) => mide(m, p.torreon) > p.torreon.ancho / 2 + 4).sort((m, n) => mide(m, p.hoja) - mide(n, p.hoja));
+  const sitio = cerca[Math.floor(i / fuera.length) * 3 % Math.max(1, cerca.length)];
+  if (!sitio) return false;
+  b.guardia = false;
+  b.escaramuza = false;
+  const blanco = mejorPor(enemigos.filter((e) => distancia(b, e) <= b.tropa.combate.alcance * ALTURA.alcance), (e) => distancia(b, e));
+  if (blanco && b.piso === 2) poner(b, { atacar: blanco.id });
+  else poner(b, mide(b, sitio) > IA.tolerancia || b.piso !== 2 ? { mover: copia(sitio), piso: 2 } : { quieto: true });
+  return true;
 }
 
 /** Tiradores: no cargan. Disparan al enemigo más cercano a su alcance; mejor uno que no esté trabado con los suyos. Si no tienen a quién, se

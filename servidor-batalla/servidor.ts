@@ -15,6 +15,8 @@ import {
   type BattleResult, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { hiloDeCampos } from './campoAparte';
+import { esFuerte } from '../src/batalla/campo/fuerte';
+import { mandarPuerta, ponerMuro, PUERTA } from './muro';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
@@ -87,6 +89,8 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
   const reasigna = (b.reasignas ?? []).filter((r) => batalla.t - r.t < 2).map(({ n, de }) => ({ n, de }));
   if (reasigna.length) v.reasigna = reasigna;
   if (b.escudoRoto) v.escudoRoto = b.escudoRoto;
+  const arriba = batalla.pisos ? (b.hombres ?? []).flatMap((h, i) => ((h.piso ?? 1) & 2 ? [i] : [])) : [];
+  if (arriba.length) v.arriba = arriba;
   if (b.empujeEspera) [v.empujeEspera, v.empujeTotal] = [Math.round(b.empujeEspera * 10) / 10, empujeDe(b.tropa).espera];
   if (b.empujon !== undefined && b.empujon < empujeDe(b.tropa).aturde) v.empujon = Math.round(b.empujon * 100) / 100;
   if (b.disparos?.length) v.disparos = b.disparos.map((d) => ({ ...d, ...cm(d), vuela: Math.round(d.vuela * 1000) / 1000 }));
@@ -135,6 +139,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
     carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado, ...(c.tiene && { tiene: c.tiene }) })),
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
+    ...(s.batalla.puertas && { puertas: s.batalla.puertas.map((p) => ({ id: p.id, nombre: p.nombre, x: p.hoja.x, y: p.hoja.y, abierta: p.abierta, rota: p.rota, dueno: p.dueno, ...(p.toma && { toma: { lado: p.toma.lado, progreso: Math.round((p.toma.t / PUERTA.toma) * 100) / 100 } }) })) }),
   });
 
   /** Los héroes de la batalla, con su estado (las filas del Tab); antes de empezar, solo los del bando `lado`. */
@@ -168,6 +173,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     sala.batalla.noSePisa = campo.noSePisa;
     sala.batalla.solidos = campo.solidos;
     alSeco(sala.batalla, campo.spawns);
+    if (esFuerte(ticket)) ponerMuro(sala.batalla, campo.spawns);
     registro(`${id}: abierta (${campo.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }
@@ -245,6 +251,10 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       elegirCarros(sala.batalla, quien.heroe, ladoDe(sala, quien.heroe), a.carros);
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
     }
+    if ('puerta' in a) {
+      const rechazo = sala.fase === 'en_curso' && typeof a.puerta?.id === 'string' ? mandarPuerta(sala.batalla, ladoDe(sala, quien.heroe), a.puerta.id, a.puerta.abrir === true) : 'no_existe';
+      return enviar(ws, { v: VERSION, respuesta: rechazo ? { id: o.id, rechazo } : { id: o.id, ok: true } });
+    }
     if ('rendirse' in a) {
       if (!sala.batalla.llegadas || sala.batalla.saqueo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'sin_carros' } });
       if (a.rendirse) sala.votos.add(quien.heroe);
@@ -297,7 +307,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal
     if ('mover' in a && !trazoValido(a)) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'orden_invalida' } });
-    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr, rumbo: a.rumbo } : 'atacar' in a ? { atacar: a.atacar.bloque, correr, ...(a.cuerpo && { cuerpo: true }) } : 'retirada' in a ? { retirada: true } : { quieto: true };
+    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr, rumbo: a.rumbo, ...(a.piso === 2 && { piso: 2 }) } : 'atacar' in a ? { atacar: a.atacar.bloque, correr, ...(a.cuerpo && { cuerpo: true }) } : 'retirada' in a ? { retirada: true } : { quieto: true };
     // varios bloques a un punto, o un trazo: cada uno a su sitio, guardando la forma o a lo largo de la línea (fuera del campo, la orden tal cual, que se rechaza)
     // shortcut: con Mayús y varios bloques, los sitios se calculan desde donde están ahora y no desde el final de su ruta; con el último punto de cada uno si hace falta
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));

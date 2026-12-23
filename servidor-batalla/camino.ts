@@ -82,6 +82,50 @@ const VECINOS_I = [1, -1, 0, 0, 1, 1, -1, -1], VECINOS_J = [0, 0, 1, -1, 1, -1, 
 
 /** Lo lejos (en celdas) que está cada celda de la más cercana que no se pisa: dos pasadas (ida y vuelta) con coste 1 y √2. Se calcula una vez por
  * rejilla y se guarda; fuera de la rejilla no hay nada que no se pise. */
+/** Las zonas de una rejilla: el número de la de cada celda que se pisa (0, la que no), las que se tocan por un lado. Como el A* no corta
+ * esquinas, de una zona no se llega a otra: sin buscar, se sabe que no hay camino (en el campo grande de la ciudadela, buscar hasta agotar
+ * la rejilla costaba más de un segundo). Se calcula una vez por rejilla y se guarda. */
+const zonas = new WeakMap<Uint8Array, Int32Array>();
+function zonasDe(r: Rejilla): Int32Array {
+  let z = zonas.get(r.celdas);
+  if (z) return z;
+  const n = r.n, cola = new Int32Array(n * n);
+  z = new Int32Array(n * n);
+  for (let k0 = 0, zona = 0; k0 < z.length; k0++) {
+    if (z[k0] || r.celdas[k0] === SUELO.noSePisa) continue;
+    z[k0] = ++zona;
+    for (let a = 0, b = 1, k = (cola[0] = k0); a < b; k = cola[++a]!) {
+      const i = k % n;
+      for (const v of [i > 0 ? k - 1 : -1, i < n - 1 ? k + 1 : -1, k - n, k + n]) if (v >= 0 && v < z.length && !z[v] && r.celdas[v] !== SUELO.noSePisa) [z[v], cola[b++]] = [zona, v];
+    }
+  }
+  zonas.set(r.celdas, z);
+  return z;
+}
+
+/** Las zonas de los dos pisos juntas por sus enlaces: la raíz de cada zona (las del suelo, `1..`; las del muro, desde `base`). Se calcula una vez por
+ * enlace y suelo (cambia al abrirse o cerrarse una puerta). */
+const uniones = new WeakMap<Uint8Array, { de: Uint8Array[]; raiz: Int32Array; base: number }>();
+function unionesDe(capas: Rejilla[], enlace: Uint8Array) {
+  const u = uniones.get(enlace);
+  if (u && u.de[0] === capas[0]!.celdas && u.de[1] === capas[1]!.celdas) return u;
+  const z0 = zonasDe(capas[0]!), z1 = zonasDe(capas[1]!), base = z0.reduce((a, v) => Math.max(a, v), 0) + 1, raiz = new Int32Array(base + z1.reduce((a, v) => Math.max(a, v), 0) + 1).map((_, i) => i);
+  const de = (x: number): number => (raiz[x] === x ? x : (raiz[x] = de(raiz[x]!)));
+  for (let k = 0; k < enlace.length; k++) if (enlace[k] && z0[k] && z1[k]) raiz[de(z0[k]!)] = de(base + z1[k]!);
+  for (let i = 0; i < raiz.length; i++) raiz[i] = de(i);
+  const nuevo = { de: [capas[0]!.celdas, capas[1]!.celdas], raiz, base };
+  uniones.set(enlace, nuevo);
+  return nuevo;
+}
+/** ¿Se llega de la celda `a` del piso `p` a la `b` del piso `q`? Si la de salida no se pisa (se sale de donde no se debería), sí: que lo diga la búsqueda. */
+function seTocan(capas: Rejilla[], enlace: Uint8Array | null, p: number, a: number, q: number, b: number): boolean {
+  const za = zonasDe(capas[p]!)[a]!, zb = zonasDe(capas[q]!)[b]!;
+  if (!za) return true;
+  if (!enlace || capas.length === 1) return p === q && za === zb;
+  const u = unionesDe(capas, enlace), id = (piso: number, z: number) => u.raiz[piso ? u.base + z : z];
+  return id(p, za) === id(q, zb);
+}
+
 const holguras = new WeakMap<Uint8Array, Float32Array>();
 function holguraDe(r: Rejilla): Float32Array {
   let h = holguras.get(r.celdas);
@@ -132,6 +176,9 @@ function buscar(capas: Rejilla[], enlace: Uint8Array | null, desde: P, pisoDesde
   const ini = local(desde), fin = local(hasta);
   const metas = capas.map((c, p) => !!((pisoHasta >> p) & 1) && c.celdas[enRejilla(fin)] !== SUELO.noSePisa);
   if (!metas.some(Boolean)) return null;
+  // sin buscar: si de la zona de salida no se llega a la de ninguna meta, no hay camino (`zonasDe`)
+  const sale = (p: number) => !!((pisoDesde >> p) & 1);
+  if (!metas.some((m, p) => m && capas.some((_, q) => sale(q) && seTocan(capas, enlace, q, enRejilla(ini), p, enRejilla(fin))))) return null;
   const total = ww * capas.length;
   if (visto.length < total) [g, padre, visto, cerrada] = [new Float32Array(total), new Int32Array(total), new Uint32Array(total), new Uint32Array(total)];
   const abiertos = new Monton();

@@ -1240,7 +1240,8 @@ function chocaConEnemigo(batalla: Batalla, b: Bloque, sig: P): boolean {
     [b.x, b.y] = [sig.x, sig.y];
     const pisa = distancia(b, e) === 0;
     [b.x, b.y] = [x0, y0];
-    if (pisa && Math.hypot(sig.x - e.x, sig.y - e.y) < Math.hypot(x0 - e.x, y0 - e.y)) return true;
+    // con una cerca (lo que no se pisa) por medio no le tapa: rodea por su camino (si no, se quedaban los dos parados a cada lado de ella)
+    if (pisa && Math.hypot(sig.x - e.x, sig.y - e.y) < Math.hypot(x0 - e.x, y0 - e.y) && (!batalla.noSePisa || enRecta(batalla.noSePisa, b, e))) return true;
   }
   return false;
 }

@@ -84,6 +84,8 @@ export interface BloqueVisto {
   cedida?: { de: string; a: string };
   /** Solo a quien pidió los gizmos (F11): cómo anda la escuadra en el servidor. */
   gizmos?: GizmosDelBloque;
+  /** En el fuerte, los hombres (índices) que están en lo alto del muro o en una subida: el cliente los pinta a su altura. Se omite si ninguno. */
+  arriba?: number[];
 }
 
 /** Los gizmos de una escuadra (de los dos bandos): el camino que le queda (`ruta`, también la de las enemigas), el `rastro` de su ancla, adónde fue
@@ -156,6 +158,8 @@ export interface Paso {
   /** Los héroes de la batalla: en el campo y, después, solo en el paso en que cambian. Antes de empezar, solo los de tu bando (y los
    * bloques, solo los tuyos y los de tus aliados: el enemigo no se ve hasta empezar). */
   heroes?: HeroeVisto[];
+  /** Las puertas del fuerte; en el resto, ninguna. */
+  puertas?: PuertaVisto[];
 }
 
 /** Un rectángulo del campo (m): su centro, el eje de su fondo (unitario, hacia el borde de detrás de su bando), su ancho de lado a lado y
@@ -198,6 +202,19 @@ export interface SuministroVisto {
   progreso: number;
   tomando: Lado | null;
   disputado: boolean;
+}
+
+/** Una puerta del fuerte: cerrada, abierta o rota; de quién es (quien la abre y la cierra) y, si alguien le está tomando el torreón, quién y
+ * cuánto lleva (0-1). */
+export interface PuertaVisto {
+  id: string;
+  nombre: string;
+  x: number;
+  y: number;
+  abierta: boolean;
+  rota: boolean;
+  dueno: Lado;
+  toma?: { lado: Lado; progreso: number };
 }
 
 /** Una bandera (`defensor-A`, `atacante-A`…): como un suministro, con su dueño, lo tomado (0-100) y por quién y si está disputada; `de`, el bando
@@ -253,16 +270,17 @@ export interface Fin {
 /** `correr`: a la carrera (doble clic derecho); llegar corriendo al contacto es una carga. `rumbo` y `frente` (arrastrar con el botón derecho):
  * el trazo, cuyo centro es `mover`; `frente`, su longitud en m (los hombres de frente se recortan a lo que admite cada tropa); `rumbo`, hacia dónde
  * miran, en radianes. `rumbo` solo, sin `frente`, solo gira; `frente` sin `rumbo` se rechaza. `cuerpo` (Alt+clic derecho): las de tiro van al
- * contacto en vez de tirar. `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). */
-type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number; encadenar?: boolean } | { atacar: { bloque: string }; correr?: boolean; cuerpo?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
-  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { recargar: true } | { empujar: true } | { carros: string[] };
+ * contacto en vez de tirar. `encadenar`: detrás de la orden que lleva (Mayús+clic derecho). `piso`: en el fuerte, 2 para ir a lo alto del muro
+ * (docs/Batallas_Por_Individuos.md, «El muro»). `puerta`: abrir o cerrar una puerta del fuerte (`bloques` vacío). */
+type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number; encadenar?: boolean; piso?: 1 | 2 } | { atacar: { bloque: string }; correr?: boolean; cuerpo?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
+  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { recargar: true } | { empujar: true } | { carros: string[] } | { puerta: { id: string; abrir: boolean } };
 interface Orden {
   id: number;
   bloques: string[];
   accion: Accion;
 }
 
-type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera' | 'en_reposo';
+type Rechazo = 'no_es_tuyo' | 'no_es_aliado' | 'solo_el_dueno' | 'huyendo' | 'fuera_del_campo' | 'acabada' | 'no_existe' | 'formacion_no_permitida' | 'fuera_del_despliegue' | 'no_se_pisa' | 'solo_retirada' | 'carro_ajeno' | 'carro_asegurado' | 'sin_carros' | 'modo_no_permitido' | 'orden_invalida' | 'cola_llena' | 'carro_ocupado' | 'sin_jabalinas' | 'sin_blanco' | 'no_es_caballeria' | 'en_espera' | 'en_reposo' | 'puerta_rota';
 
 /** `gizmos`: enciende o apaga los gizmos (F11) para esta conexión; de entrada, apagados. */
 export type DelCliente = { v: number; entrar: { token: string } } | { v: number; orden: Orden } | { v: number; gizmos: boolean };
