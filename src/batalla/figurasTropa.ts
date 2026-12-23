@@ -284,8 +284,7 @@ const ESCALON = { largo: 0.35, y: 0.004, alza: 0.03, alzaAtras: 0.4 };
 const PIEZAS_ESCUDO = new Set<THREE.BufferGeometry>([G.aspis, G.escudoRedondo, G.rodelaBollon, G.escudoOcho, G.escudoTorre, G.mimbre, G.mimbreTiras]);
 /** El muro de escudos formado (Víctor, 2026-12-21): la 1.ª fila adelanta el escudo (`adelanta`) y lo corre hacia el vecino de la izquierda
  * (`abre`), solapándolo; las de detrás lo suben (`sube`) y lo pegan a la espalda del de delante (`pega`); y las de lanza de las 2 primeras
- * filas la tienden al frente por encima de los escudos (`lanza`, rad; la mano, `alto` más arriba). Las figuras de dibujo llevan el escudo en la
- * izquierda (+x), y lo corren hacia +x. */
+ * filas la tienden al frente por encima de los escudos (`lanza`, rad; la mano, `alto` más arriba). */
 const MURO = { adelanta: 0.012, abre: -0.008, sube: 0.02, pega: 0.008, lanza: 1.35, alto: 0.012, empujon: 0.03 };
 const MURO_DIBUJO = { ...MURO, abre: -MURO.abre };
 

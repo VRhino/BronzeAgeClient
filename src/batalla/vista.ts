@@ -58,9 +58,8 @@ const COLOR_RELACION: Record<Relacion, number> = { tuyo: 0xd8b020, mercenario: 0
 const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, forceSinglePass: true } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
-/** Desde cuántos m de la cámara van de lejos las figuras de dibujo, por calidad. */
+/** Desde cuántos m van de lejos las figuras de dibujo. */
 const LEJOS: Record<Calidad, number> = { alta: 120, media: 100, baja: 70 };
-/** La mancha de la sombra: negra en el centro y que se desvanece hacia el borde. */
 function difuminado(): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -278,14 +277,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   circulos.frustumCulled = false;
   circulos.count = 0;
   vista.escena.add(circulos);
-  /** La sombra redonda y suave bajo cada hombre de las figuras de dibujo (alargada bajo el caballo), para que no parezcan flotar. */
   const MAX_SOMBRAS = 4096;
   const sombras = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, color: 0x000000, transparent: true, alphaMap: difuminado() }), MAX_SOMBRAS);
   sombras.frustumCulled = false;
   sombras.count = 0;
   vista.escena.add(sombras);
   const matrizSombra = new THREE.Matrix4(), escalaSombra = new THREE.Vector3(), giroSombra = new THREE.Quaternion(), enSombra = new THREE.Vector3(), ARRIBA = new THREE.Vector3(0, 1, 0);
-  /** De cada bloque, si sus figuras de dibujo van en la pieza de lejos. */
   const deLejos = new Map<string, boolean>();
   /** Los mismos círculos, uno por hombre, donde quedarían las escuadras: en verde las del trazo con el botón derecho, en amarillo los destinos
    * de Espacio (Víctor, 2026-12-15). Encima de todo, como sus líneas: también de las calles y los huertos de una aldea. */
@@ -392,8 +389,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     medir('hud', () => hud(paso!.bloques));
   };
   conectar();
-  // para mirarla y mandar desde la consola o un navegador de pruebas
-  if (import.meta.env.DEV) Object.assign(window, { __batalla: { vista, ordenar: (bloques: string[], accion: object) => mandar({ orden: { id: ++ordenes, bloques, accion } }), get bloques() { return ahora?.bloques ?? []; }, get info() { return info; } } });
   // cada cuadro, los bloques entre los dos últimos pasos
   let ultimo = performance.now();
   let cuadro = requestAnimationFrame(function pintar() {
@@ -1041,7 +1036,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion, b.tier), t = performance.now() / 1000;
       // el tiro: a quién dispara (lo dice el servidor)
       const tiro = deTiro(b.tropaId), blanco = tiro && b.blanco ? (bloques.find((e) => e.id === b.blanco) ?? null) : null;
-      // las de dibujo, de lejos en su pieza entera: a partir de `LEJOS` m de la cámara, con un margen para que no parpadeen al ir y venir
       const dibujo = DIBUJO[b.tropaId], d = vista.camara.position.distanceTo(enSombra.set(b.x, alturaDelCampo(campo, b.x, b.y), b.y));
       const lejos = !!dibujo && (d > LEJOS[calidad] * 1.1 || (d > LEJOS[calidad] * 0.9 && !!deLejos.get(b.id)));
       deLejos.set(b.id, lejos);
