@@ -1,7 +1,7 @@
 // Las batallas en el muro del fuerte (docs/Batallas_Por_Individuos.md, «El muro»): cada uno en su piso, el suelo o lo alto del muro; se forma
 // y se pelea arriba; nadie pega a otro piso, tampoco bajo un torreón; el tiro desde arriba llega más lejos y el pretil para la mitad de lo que
-// sube (no al de una subida); las puertas se rompen, se toman con su torreón y no se cierran con alguien en la boca; se huye por la subida; y
-// una batalla de la IA en el fuerte acaba.
+// sube (no al de una subida); las puertas se rompen, se toman con su torreón y no se cierran con alguien en la boca; se huye por la subida, y
+// por otra puerta si se cierra la suya; y una batalla de la IA en el fuerte acaba.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
@@ -85,6 +85,21 @@ describe('el muro', { timeout: 120_000 }, () => {
       correr(b, 20);
       expect(a.soldados + d.soldados < 50).toBe(pegan);
     }
+  });
+
+  test('la que ataca desde el pie a una del muro no se queda cerrando abajo: sube por su subida y pelea arriba', () => {
+    const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), a = de(b, 'atacante'), d = de(b, 'defensor'), { m, giro } = paseo(b, 11);
+    // a, al pie del muro por el lado del suelo, justo debajo de d
+    const n = { x: -Math.sin(giro), y: Math.cos(giro) }, k = [1, -1].find((k) => clase(b, { x: m.x + n.x * k * 12, y: m.y + n.y * k * 12 }) === CLASE.suelo)!;
+    let pie = 4;
+    while (clase(b, { x: m.x + n.x * k * pie, y: m.y + n.y * k * pie }) !== CLASE.suelo) pie += 0.5;
+    poner(d, m, 2, giro, 8);
+    poner(a, { x: m.x + n.x * k * (pie + 1), y: m.y + n.y * k * (pie + 1) }, 1, Math.atan2(-n.y * k, -n.x * k), 8);
+    correr(b, 1);
+    expect(ordenar(b, 'yo', a.id, { atacar: d.id })).toBeNull();
+    correr(b, 40);
+    expect(pisoDe(a)).toBe(2);
+    expect(d.soldados).toBeLessThan(25);
   });
 
   test('el tiro: desde el muro al suelo llega un 20 % más lejos; desde el suelo, el pretil para la mitad, pero no al de una subida', () => {
@@ -191,6 +206,24 @@ describe('los caminos y la huida', { timeout: 120_000 }, () => {
       correr(b, tomada ? 10 : 20, () => void ([bajo, huyo] = [bajo || d.hombres!.every((h) => pisoDe(h) === 1), huyo || d.estado === 'desbandada']));
       expect([bajo, huyo]).toEqual([!tomada, !tomada]);
     }
+  });
+
+  test('la que huye por una puerta que se le cierra delante sale por otra', () => {
+    const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), a = de(b, 'atacante'), d = de(b, 'defensor');
+    for (const p of b.puertas!) expect(mandarPuerta(b, 'defensor', p.id, true)).toBeNull();
+    poner(a, rincon(b), 1, 0);
+    correr(b, 1);
+    [d.heroe, d.moral] = [undefined, 0];
+    let cerrada: string | undefined;
+    correr(b, 360, () => {
+      // que no se rehaga
+      d.moral = 0;
+      const p = !cerrada && b.puertas!.find((p) => p.fuera && Math.hypot(p.hoja.x - d.x, p.hoja.y - d.y) < 45);
+      if (p) [cerrada] = [p.id, mandarPuerta(b, 'defensor', p.id, false)];
+    });
+    expect(cerrada).toBeDefined();
+    expect(b.puertas!.find((p) => p.id === cerrada)!.abierta).toBe(false);
+    expect(d.estado).toBe('fuera');
   });
 
   test('en una subida, uno arriba y otro abajo pelean, y uno de los dos pasa', () => {

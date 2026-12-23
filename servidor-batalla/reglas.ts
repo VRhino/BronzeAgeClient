@@ -146,12 +146,17 @@ export interface Bloque {
   /** La IA (`ia.ts`): va a su suministro a reponerse; y si ya se curó de las heridas, no vuelve por ellas (el suministro no devuelve a los muertos). */
   repone?: boolean;
   curada?: boolean;
+  /** Los bandidos del campamento de nivel 1 (`ia.ts`, `vigilar`): lo que ven de frente y de espaldas (m), su sitio y su rumbo, hasta dónde lo
+   * guardan (sin `guarda`, persiguen) y si ya los alertaron. */
+  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean };
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
   /** El piso de su ancla (docs/Batallas_Por_Individuos.md, «El muro»), en bits: 1 el suelo, 2 el muro, 3 en una subida. Sin él, el suelo. */
   piso?: number;
   /** La que huye del muro: el pie de la subida por la que baja. */
   bajando?: P;
+  /** Desbandada: el punto del borde por el que huye, el mismo toda la huida. */
+  salida?: P;
   /** El camino que lleva (`haciaPorCamino`). */
   ruta?: Ruta;
   /** Sus hombres (docs/Batallas_Por_Individuos.md §5): el hombre `i` va al sitio `i` de `sitiosDe`. Sin ellos, cada uno está en su sitio: se
@@ -1370,6 +1375,12 @@ function rodeoHasta(batalla: Batalla, h: Hombre, hasta: P, piso: number): P {
   return haciaPorCamino(batalla, q, hasta, undefined, piso);
 }
 
+/** ¿Tiene a menos de `REGLAS.contacto` a la escuadra a la que ataca? Sus hombres cierran aunque ninguno la alcance todavía. */
+const tocaSuBlanco = (batalla: Batalla, b: Bloque): boolean => {
+  const id = 'atacar' in b.orden ? b.orden.atacar : null, o = id && batalla.bloques.find((x) => x.id === id);
+  return !!o && enCampo(o) && cerca(b, o, REGLAS.contacto);
+};
+
 /** Un paso de los hombres de `b` tras su ancla, que estaba en `antes` (docs/Batallas_Por_Individuos.md §5.1): cada uno a su sitio, rodeando lo
  * que no se pisa por el rastro del ancla. Sin hombres (o si no cuadran con sus soldados, o si el ancla saltó, al desplegarla), se ponen en sus
  * sitios (fuera de los sólidos). Con el ancla quieta, a su paso. Trabada, el de la primera fila que no tiene a quién pegar se adelanta
@@ -1391,9 +1402,9 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   // shortcut: en el fuerte huyen en formación; que corran desperdigados cuando el camino de cada uno sepa de pisos
   if (huye && !batalla.pisos) {
     // el que se topa con algo rodea hasta el ancla (que ya va por su camino al borde): un A* corto, no uno hasta el borde por cada hombre
-    const h = batalla.huida[b.lado];
+    const q = b.ruta?.puntos[0], n = q ? Math.hypot(q.x - b.x, q.y - b.y) : 0, h = q && n > 0.1 ? { x: (q.x - b.x) / n, y: (q.y - b.y) / n } : batalla.huida[b.lado];
     [destinos, rastro, lados] = [hs.map((p) => ({ x: p.x + h.x * 3, y: p.y + h.y * 3 })), [], undefined];
-  } else if (!('mover' in b.orden) && !b.afianzada && trabados(batalla, b).length) destinos = cerrarLinea(batalla, b, destinos); // el que se va no cierra
+  } else if (!('mover' in b.orden) && !b.afianzada && (trabados(batalla, b).length || tocaSuBlanco(batalla, b))) destinos = cerrarLinea(batalla, b, destinos); // el que se va no cierra
   // y la afianzada guarda su punto (Víctor, 2026-12-20): nadie sale de su sitio tras el enemigo, pega al que le llega
   // el arrollado por una carga se queda donde lo despidieron un rato
   if (hs.some((h) => (h.aturdido ?? 0) > batalla.t)) destinos = destinos.map((p, i) => ((hs[i]!.aturdido ?? 0) > batalla.t ? { x: hs[i]!.x, y: hs[i]!.y } : p));
@@ -1545,7 +1556,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       // del muro, por su subida más cercana hasta el pie (docs/Batallas_Por_Individuos.md, «El muro»); de ahí, como en el suelo
       const s = pisoDe(b) === 2 && !b.bajando ? subidaDe(batalla, b) : undefined;
       if (s) b.bajando = { x: s.x - Math.cos(s.giro) * (s.ancho / 2 + 2), y: s.y - Math.sin(s.giro) * (s.ancho / 2 + 2) };
-      if (andar(batalla, b, b.bajando ?? alBorde(batalla, b, batalla.huida[b.lado]), andando * REGLAS.huida, dt, false, 1)) b.bajando = undefined;
+      if (andar(batalla, b, b.bajando ?? (b.salida ??= alBorde(batalla, b, batalla.huida[b.lado])), andando * REGLAS.huida, dt, false, 1)) b.bajando = undefined;
       continue;
     }
     // escaramuza: las de tiro se apartan, salvo que vayan a un sitio o se retiren por orden
@@ -1748,6 +1759,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       else if (!b.rehecho && b.moral >= m.obedece) {
         [b.rehecho, b.bajando] = [true, undefined];
         b.estado = 'vacilante';
+        b.salida = undefined;
         parar(b);
       }
     } else if (b.moral < m.desbandada && !acorralada(batalla, b)) {

@@ -184,7 +184,7 @@ probabilidad) no entra ahora.
 4. Carga 15 contra 15 no peor que la de la fase 2.
 5. Capturas con F11: tiro tenso parado por una casa y tiro por alto por encima.
 
-## 8. El muro (fase 1, 0.271.106)
+## 8. El muro (fase 1, 0.271.107)
 
 Las batallas en lo alto del muro de piedra del fuerte (y de la ciudadela, cuando se le pase): reglas aprobadas por Víctor el 2026-12-23. La
 plaza y su empalizada no lo tienen. Las escalas, las torres de asedio, el ariete y la empalizada que se rompe van en la fase 2.

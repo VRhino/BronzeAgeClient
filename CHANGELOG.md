@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.106] — 2026-12-23 · Se pelea en lo alto del muro
+## [0.271.107] — 2026-12-23 · Se pelea en lo alto del muro
 
 Novedades:
 - En el fuerte se sube a la muralla por sus escaleras de piedra y se forma y se pelea arriba, con las mismas órdenes: clic derecho o una línea sobre el muro.
@@ -15,7 +15,7 @@ Novedades:
 
 Servidor y cliente: dos pisos (`servidor-batalla/muro.ts`), caminos por los dos con sus zonas, golpes, empujes y choques por piso, el tiro con la altura, las puertas (abrir, cerrar, tomar y romper) y la IA del fuerte; el cliente manda `piso: 2` al muro, pinta arriba a los de `arriba` y las hojas de `puertas`. Las reglas, en `docs/Batallas_Por_Individuos.md` §8; corregidas las del asedio en `docs/Analisis_Batallas_Bandidos.md`. Pruebas en `pruebas/batallaMuroPisable.test.ts`.
 
-## [0.271.104] — 2026-12-23 · El fuerte, en piedra
+## [0.271.105] — 2026-12-23 · El fuerte, en piedra
 
 Novedades:
 - El asalto a un fuerte tiene su plano propio: un cerro con un cortado de roca, una muralla de piedra con torres y una puerta grande con su torreón.
@@ -25,6 +25,16 @@ Novedades:
 - La defensa empieza dentro del fuerte y el asaltante delante de su campamento; nadie aparece dentro de una casa, un muro o una cerca.
 
 Cliente: el plano sale de `pruebas/planos-aldea/avanzadas2.py --escena` a `src/batalla/campo/fuerte-v2.json`; `campo/fuerte.ts` lo lleva al trazado (obstáculos, relieve, campamento, banderas y suministros) y `ciudad3d/modelos.ts` (`montarFuerte`) lo pinta en la batalla y en la visita. La muralla es un sólido y las puertas están abiertas: ni se anda por la muralla ni hay escalas; el adarve y sus pretiles solo se ven. Las cercas son sólidas, el despliegue usa los sitios del plano (`sitiosDeFuerte`), también para los que se unen (`incorporar`: el defensor, junto a su base aunque la batalla haya empezado) y el suelo se tiñe por `RelieveDeAldea.tinte`. El servidor ya no cae si una escuadra empujaría a un hombre que acaba de morir (`empujables`). Pruebas cortas de rutas por las cuatro bocas y de 15 contra 15 en `pruebas/batallaFuerte.test.ts`, y la mesa `?tipo=fuerte`. Las decisiones, en `docs/Mundo_3D.md` («El fuerte v2»).
+## [0.271.104] — 2026-12-23 · Los merodeadores, el campamento de bandidos de nivel 1
+
+Novedades:
+- El campamento de bandidos de nivel 1 tiene su propio mapa: un camino, dos rocas grandes, bosque, tiendas, una hoguera y un carro volcado.
+- Los bandidos esperan en tres grupos y no se mueven hasta que te ven o les cae un hombre. Los leñadores solo pelean si te acercas a su puesto.
+- Junto al carro volcado hay un suministro sin dueño: quédate a su lado y será tuyo.
+- La primera vez te van dando cuatro consejos para aprender a atacar, a curar a tus heridos, a coger al enemigo por la espalda y a hacerle huir.
+- Tus escuadras ya no se quedan paradas delante del enemigo sin pelear, y los que huyen rodean las rocas en vez de quedarse contra ellas.
+
+Cliente y servidor de batallas: el plano en `src/batalla/campo/bandidos-1.json` y `bandidos.ts` (girado al eje de llegada; se aplana debajo, rocas de relieve que no se pisan, caminos pintados en curva, bosques propios; si el recorte trae agua honda o acantilado dentro, el campo llano de las aldeas). Se engancha por `trazadoDelTicket` con `Trazado.bandidos`. Los grupos, con `Bloque.vigia` (`vigilar` en `ia.ts`): de frente ±70° a su alcance y por detrás al de espalda; los leñadores guardan 14 m de su puesto. Siempre los mismos 20, sin rehacerse; huyen a (190,−84) del plano. Un suministro de nadie y sin banderas. Consejos en `consejos.ts`, guardados por héroe en `localStorage`. Mesa `?tipo=bandidos-1` (`&consejos=1` los olvida). Luego: los hombres cierran filas contra su blanco a 1 m aunque ninguno lo alcance (`tocaSuBlanco`); el que huye guarda su punto de salida (`salida`) y sus hombres corren hacia el siguiente punto de su ruta; los vigías reaccionan en la decisión siguiente y los leñadores ven 6 m por la espalda; las levas de los grupos, en reposo (`formacionesDe`). `modelos-tanda2`, en `SIN_TIRO` de `batallaIaFin`. El nivel 2 y el saqueo de caravana, igual. Pruebas en `pruebas/batallaBandidos.test.ts`.
 
 ## [0.271.103] — 2026-12-23 · Las tropas con la cara de sus cartas
 

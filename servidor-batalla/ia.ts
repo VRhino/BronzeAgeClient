@@ -70,6 +70,10 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
   const tareas = repartir(batalla, lado, cuerpos);
   if (batalla.puertas) mandarPuertas(batalla, lado);
   for (const b of mios) {
+    if (b.vigia) {
+      vigilar(batalla, b, enemigos);
+      continue;
+    }
     if (deCampamento(batalla, b)) {
       // Víctor puede cambiarlo: los bandidos de un campamento esperan y cargan contra el más cercano a `REGLAS.radioIa`, como siempre
       const e = mejorPor(enemigos.filter((x) => distancia(b, x) <= REGLAS.radioIa), (x) => distancia(b, x));
@@ -95,6 +99,28 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
       empujarSiPuede(batalla, b);
     }
   }
+}
+
+/** De frente: hasta 70° a cada lado de su rumbo. */
+const VISTA_DE_FRENTE = (70 * Math.PI) / 180;
+const angulo = (d: number) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+
+/** Los bandidos del campamento de nivel 1 (Víctor, 2026-12-23): quietos hasta ver a alguien o perder un hombre (y reaccionan en la decisión siguiente), sin avisarse entre ellos.
+ * Alertados, van a por el más cercano; los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. */
+function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
+  const v = b.vigia!;
+  const ve = (e: Bloque) => distancia(b, e) <= (angulo(Math.atan2(e.y - b.y, e.x - b.x) - b.rumbo) <= VISTA_DE_FRENTE ? v.frente : v.espalda);
+  if (!v.alerta) return void (v.alerta = b.soldados < b.iniciales || enemigos.some(ve));
+  formacion(b, enemigos);
+  const toca = trabados(batalla, b);
+  if (toca.length) {
+    if (!('atacar' in b.orden)) poner(b, { atacar: toca[0]!.id });
+    return;
+  }
+  const e = mejorPor(v.guarda === undefined ? enemigos : enemigos.filter((x) => mide(v.puesto, x) <= v.guarda!), (x) => distancia(b, x));
+  if (e) return poner(b, { atacar: e.id, correr: true });
+  if (v.guarda === undefined) return;
+  poner(b, mide(b, v.puesto) > IA.tolerancia || angulo(b.rumbo - v.rumbo) > 0.3 ? { mover: copia(v.puesto), rumbo: v.rumbo } : { quieto: true });
 }
 
 /** La tarea de cada escuadra de cuerpo a cuerpo de `lado`: con carros, escoltarlos o ir a por los ajenos; con banderas, guardar las propias y, el

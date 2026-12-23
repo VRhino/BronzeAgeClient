@@ -20,6 +20,8 @@ import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
 import { arribaDelFuerte, obraDeFuerte } from './campo/fuerte';
 import { COLOR } from '../ciudad3d/config';
+import { esBandidos1 } from './campo/bandidos';
+import { claveDeConsejos, consejoDe, CONSEJOS, type Consejos } from './consejos';
 import { CALIDADES, type Calidad, Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
@@ -474,8 +476,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (!elegidos.size) return;
     aviso('');
     if ('mover' in accion || 'atacar' in accion) recien = { ids: new Set(elegidos), hasta: performance.now() + RECIEN_MS };
+    if ('atacar' in accion && consejos) consejos.ataco = true;
     mandar({ orden: { id: ++ordenes, bloques: [...elegidos], accion } });
   };
+  /** Los consejos del campamento de bandidos de nivel 1 (`consejos.ts`), con los que ya hiciste en otras batallas. */
+  let consejos: Consejos | null = null;
   /** Elige `ids` (sumándolas a las que ya hay, o en su lugar) y rehace el HUD. */
   const poner = (ids: string[], sumar = false) => {
     if (!sumar) [elegidos, carrosElegidos].forEach((x) => x.clear());
@@ -1278,7 +1283,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const quedan = paso.plazo ? Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000)) : 0, total = paso.plazo ? paso.plazo - fase.desde : 0;
     const sinEmpezar = paso.fase === 'esperando' || paso.fase === 'preparacion', enCombate = paso.fase === 'en_curso';
     marcoDespliegue.visible = sinEmpezar;
-    $('.bt-cima').innerHTML = htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, carrosElegidos);
+    if (!consejos && esBandidos1(op.ticket)) consejos = { hechos: new Set(JSON.parse(leer(claveDeConsejos(info.heroe)) ?? '[]') as number[]), saltados: new Set(), ataco: false };
+    const hechos = consejos?.hechos.size, consejo = consejos ? consejoDe(consejos, paso, info.lado, info.tuyos) : null;
+    if (consejos && consejos.hechos.size !== hechos) escribir(claveDeConsejos(info.heroe), JSON.stringify([...consejos.hechos]));
+    $('.bt-cima').innerHTML = htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, carrosElegidos) + (consejo === null ? '' : `<p class="bt-ayuda">${CONSEJOS[consejo]}</p>`);
     const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const piedrasDe = (b: BloqueVisto) => { const tiro = deTiro(b.tropaId); return tiro && b.tiros !== null ? { quedan: b.tiros, de: tiro.municion } : null; };
