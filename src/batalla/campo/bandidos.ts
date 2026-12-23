@@ -28,6 +28,8 @@ export interface EscenaDeBandidos {
   caminos: { ancho: number; fuerza: number; puntos: XY[] }[];
   /** No se pisan. */
   rocas: XY[][];
+  /** El río que cruza el campo de lado a lado (el eje, con la x siempre a más): no se pisa salvo en sus vados ([x del centro, ancho]). */
+  rio?: { eje: XY[]; ancho: number; vados: XY[] };
   /** Elipses: centro y semiejes. */
   bosques: XY[];
   /** Tramos que no se cruzan. */
@@ -176,12 +178,12 @@ export function aguaBajoElPlano(c: Campo, E: EscenaDeBandidos): boolean {
 }
 
 /** El relieve que queda bajo el plano: la cuesta del sitio, de `pendiente` m/m como mucho, y sus lomas (la media en `suave` m), de `lomas` m
- * como mucho. */
-const RELIEVE = { pendiente: 0.12, suave: 30, lomas: 8 };
+ * como mucho. Con un río, su vega: casi llana, y en todo el campo (a `radio` m). */
+const RELIEVE = { pendiente: 0.12, suave: 30, lomas: 8 }, VEGA = { pendiente: 0.02, lomas: 3, radio: 430 };
 
 /** Deja bajo el plano la cuesta y las lomas de su relieve (`RELIEVE`), y con lo que queda pone los acantilados, que el campo trae sin poner. */
 function suavizarBajoElPlano(c: Campo, centro: P, E: EscenaDeBandidos): void {
-  const r = E.lado * Math.SQRT1_2, p = c.pasoAlturas, L = c.lado / 2, media = mediasDe(c, RELIEVE.suave);
+  const r = E.rio ? VEGA.radio : E.lado * Math.SQRT1_2, { pendiente, lomas } = E.rio ? VEGA : RELIEVE, p = c.pasoAlturas, L = c.lado / 2, media = mediasDe(c, RELIEVE.suave);
   const enElDisco = (f: (x: number, y: number, h: number) => void) => {
     for (let y = -r; y <= r; y += 4) for (let x = -r; x <= r; x += 4) if (Math.hypot(x, y) <= r) f(x, y, media(Math.round((centro.y + y + L) / p), Math.round((centro.x + x + L) / p)));
   };
@@ -190,7 +192,7 @@ function suavizarBajoElPlano(c: Campo, centro: P, E: EscenaDeBandidos): void {
   enElDisco((x, y, h) => { h0 += h; gx += x * h; gy += y * h; xx += x * x; cuantos++; });
   [h0, gx, gy] = [h0 / cuantos, gx / xx, gy / xx];
   enElDisco((x, y, h) => { alto = Math.max(alto, Math.abs(h - h0 - gx * x - gy * y)); });
-  const cuesta = Math.min(1, RELIEVE.pendiente / (Math.hypot(gx, gy) || 1)), loma = Math.min(1, RELIEVE.lomas / (alto || 1));
+  const cuesta = Math.min(1, pendiente / (Math.hypot(gx, gy) || 1)), loma = Math.min(1, lomas / (alto || 1));
   aplanarEn(c, centro, r - LLANO.desde, (i, j) => {
     const g = gx * (-L + i * p - centro.x) + gy * (-L + j * p - centro.y);
     return h0 + g * cuesta + (media(j, i) - h0 - g) * loma;
@@ -202,12 +204,48 @@ function suavizarBajoElPlano(c: Campo, centro: P, E: EscenaDeBandidos): void {
   }
 }
 
-/** El campo bajo el plano: su relieve, suavizado (`suavizarBajoElPlano`); las rocas, alzadas; los caminos, pisados; sin los
+/** El cauce de un río: lo que cubre, lo que cubre el vado, el ancho de la ribera y lo que baja el agua de la tierra (m). */
+const CAUCE = { hondo: 1.7, vado: 0.35, ribera: 14, baja: 0.7 };
+
+/** Abre el río del plano, de borde a borde del campo: su lecho, su agua al nivel de la tierra que cruza, su ribera y sus zonas. */
+function abrirRio(c: Campo, b: CampamentoDeBandidos, { eje, ancho, vados }: NonNullable<EscenaDeBandidos['rio']>): void {
+  const n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2, medio = ancho / 2, enPlano = enElPlano(b, c.lado), suave = (t: number) => { const q = Math.min(1, Math.max(0, t)); return q * q * (3 - 2 * q); };
+  // cada 2 m de x: por dónde va, cuánto se tuerce y a qué altura está el agua (la media de la tierra en 60 m de río)
+  const puntos = curva(eje), x0 = puntos[0]!.x, y: number[] = [];
+  for (let x = x0, i = 0; x <= puntos.at(-1)!.x; x += 2) { while (puntos[i + 1] && puntos[i + 1]!.x < x) i++; y.push(puntos[i]!.y); }
+  const tierra = y.map((v, i) => { const q = b.en([x0 + 2 * i, v]); return alturaDelCampo(c, q.x, q.y); });
+  const nivel = y.map((_, i) => { const q = tierra.slice(Math.max(0, i - 15), i + 16); return q.reduce((s, h) => s + h, 0) / q.length - CAUCE.baja; });
+  /** De un punto del campo: a cuánto está del eje, el nivel del agua allí y a cuánto del vado más cercano (≤ 0, en él). */
+  const rio = (x: number, z: number) => {
+    const q = enPlano(x, z), i = q ? Math.round((q.x - x0) / 2) : -1;
+    if (!q || y[i] === undefined || y[i + 1] === undefined) return null;
+    return { d: Math.abs(q.y - y[i]!) / Math.hypot(1, (y[i + 1]! - y[i]!) / 2), nivel: nivel[i]!, alVado: Math.min(...vados.map(([vx, a]) => Math.abs(q.x - vx!) - a! / 2)) };
+  };
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
+    const q = rio(-L + i * p, -L + j * p);
+    if (!q || q.d > medio + CAUCE.ribera) continue;
+    if (q.d > medio) { c.alturas[k] = q.nivel + 0.25 + (c.alturas[k]! - q.nivel - 0.25) * suave((q.d - medio) / CAUCE.ribera); continue; }
+    c.lamina[k] = q.nivel;
+    c.alturas[k] = q.nivel - (CAUCE.vado + (CAUCE.hondo - CAUCE.vado) * suave(q.alVado / 3)) * (0.6 + 0.4 * Math.min(1, (medio - q.d) / 2.5));
+  }
+  for (let k = 0; k < c.zonas.length; k++) {
+    const q = rio(-L + ((k % c.nZonas) + 0.5) * c.celdaZonas, -L + (Math.floor(k / c.nZonas) + 0.5) * c.celdaZonas);
+    if (!q) continue;
+    c.aAgua[k] = Math.min(c.aAgua[k]!, Math.max(0, q.d - medio));
+    if (q.d <= medio) [c.zonas[k], c.superficie[k]] = [q.alVado <= 1 ? ZONA.somero : ZONA.honda, q.nivel];
+  }
+}
+
+/** Las zonas sin árboles, matas ni caminos. */
+const SIN_NADA = new Set<number>([ZONA.acantilado, ZONA.honda, ZONA.somero]);
+
+/** El campo bajo el plano: su relieve, suavizado (`suavizarBajoElPlano`); el río, abierto; las rocas, alzadas; los caminos, pisados; sin los
  * árboles ni las matas del mundo en el plano, y con los de sus bosques. */
 export function alzarBandidos(c: Campo, E: EscenaDeBandidos): void {
   if (!c.spawns) return;
   const b = colocarBandidos(c.spawns, E), plano = enElPlano(b), n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2;
   suavizarBajoElPlano(c, b.en(E.centro), E);
+  if (E.rio) abrirRio(c, b, E.rio);
   // las rocas pueden salirse del cuadrado del plano
   const rocas = E.rocas.map((r) => r.map(xy)), cerca = enElPlano(b, 40);
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
@@ -228,7 +266,7 @@ export function alzarBandidos(c: Campo, E: EscenaDeBandidos): void {
     }
   }
   const pisado = (x: number, y: number) => c.pisado[Math.min(n - 1, Math.max(0, Math.round((y + L) / p))) * n + Math.min(n - 1, Math.max(0, Math.round((x + L) / p)))]!;
-  const libre = (x: number, y: number) => { const q = cerca(x, y); return pisado(x, y) < 0.1 && zonaDelCampo(c, x, y) !== ZONA.acantilado && !(q && rocas.some((r) => enPoligono(r, q) || alBorde(r, q) < 1.5)); };
+  const libre = (x: number, y: number) => { const q = cerca(x, y); return pisado(x, y) < 0.1 && !SIN_NADA.has(zonaDelCampo(c, x, y)) && !(q && rocas.some((r) => enPoligono(r, q) || alBorde(r, q) < 1.5)); };
   const deco: number[] = [];
   for (let k = 0; k < c.decoracion.length; k += 5) if (libre(c.decoracion[k]!, c.decoracion[k + 1]!)) deco.push(...c.decoracion.subarray(k, k + 5));
   c.decoracion = Float32Array.from(deco);
@@ -248,7 +286,7 @@ export function alzarBandidos(c: Campo, E: EscenaDeBandidos): void {
   const e = c.celdaZonas * Math.SQRT1_2;
   for (let k = 0; k < c.zonas.length; k++) {
     const x = -L + ((k % c.nZonas) + 0.5) * c.celdaZonas, y = -L + (Math.floor(k / c.nZonas) + 0.5) * c.celdaZonas, q = cerca(x, y);
-    if (!q || c.zonas[k] === ZONA.acantilado) continue;
+    if (!q || SIN_NADA.has(c.zonas[k]!)) continue;
     if (rocas.some((r) => enPoligono(r, q) && alBorde(r, q) > e)) c.zonas[k] = ZONA.acantilado;
     else if (!plano(x, y)) continue;
     else if (pisado(x, y) > 0.3) c.zonas[k] = ZONA.camino;

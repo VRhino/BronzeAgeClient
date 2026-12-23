@@ -114,14 +114,12 @@ export function campoDelTicket(t: BattleTicket): Campo {
   const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined, id = c?.value && 'puebloId' in c.value ? (c.value.puebloId ?? '') : '';
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
   // en un campamento de bandidos con escena, las placas, las de su plano, y el campo, el suyo (`bandidos.ts`): sin acantilados, que
-  // pone `alzarBandidos` tras suavizarlo, y con agua bajo el plano, el mismo sitio sin agua
+  // pone `alzarBandidos` tras suavizarlo, y con agua bajo el plano o un río propio, el mismo sitio sin agua
   const bandidos = escenaDeBandidos(t), d = bandidos ? distanciaDeBandidos(bandidos) : pueblo ? distanciaDeArranque(pueblo, id) : null;
   const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d, ...(bandidos && { pendiente_max_transitable: 90 }) } : PARAMETROS_BATALLA;
-  let campo = generarCampo(r.recorte, r.procedencias, parametros);
-  if (bandidos && aguaBajoElPlano(campo, bandidos)) {
-    const seco = { ...r.recorte.agua, datos: new Float32Array(r.recorte.agua.datos.length) };
-    campo = generarCampo({ ...r.recorte, agua: seco, mar: seco, rios: [] }, r.procedencias, parametros);
-  }
+  const sinAgua = () => { const seco = { ...r.recorte.agua, datos: new Float32Array(r.recorte.agua.datos.length) }; return generarCampo({ ...r.recorte, agua: seco, mar: seco, rios: [] }, r.procedencias, parametros); };
+  let campo = bandidos?.rio ? sinAgua() : generarCampo(r.recorte, r.procedencias, parametros);
+  if (bandidos && aguaBajoElPlano(campo, bandidos)) campo = sinAgua();
   if (bandidos) alzarBandidos(campo, bandidos);
   else if (d) aplanar(campo, pueblo!, id);
   return campo;
