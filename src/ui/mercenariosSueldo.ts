@@ -104,7 +104,7 @@ function mandatos(c: ContextoPlaza, x: ContratoMercenario): [Mandato, string][] 
 
 function elegir(c: ContextoPlaza, x: ContratoMercenario, que: Mandato): string {
   const p = c.proyeccion;
-  if (que === 'atacar') return `<h4 class="bp-h4">¿A qué guarida?</h4><div class="st-quienes">${guaridas(c).map(({ g, lejos }) => `<button type="button" data-su-ataca="${escapar(g.id)}">${dibujoA(`guarida${g.nivel}`, 46)}<b>${nombreDeBandidos(g.nivel)}</b><small>Nivel ${g.nivel}, a ${lejos} u</small></button>`).join('')}</div>`;
+  if (que === 'atacar') return `<h4 class="bp-h4">¿A qué guarida?</h4><div class="st-quienes">${guaridas(c).map(({ g, lejos }) => `<button type="button" data-su-ataca="${escapar(g.id)}">${dibujoA(`guarida${g.nivel}`, 46)}<b>${nombreDeBandidos(g.nivel)}</b><small>A ${lejos} u</small></button>`).join('')}</div>`;
   if (que === 'ceder') return `<h4 class="bp-h4">¿A quién se lo cedes?</h4><div class="st-quienes">${miembros(p).map((m) => `<button type="button" data-su-cede="${escapar(m.heroeId)}">${persona(p, m.heroeId, 74)}<b>${m.heroeId === p.heroeId ? 'A ti' : nombre(p, m.heroeId)}</b></button>`).join('')}</div>`;
   if (que === 'mudar') return `<h4 class="bp-h4">¿Dónde vivirá?</h4><div class="st-quienes">${otrasPlazas(p, x).map((o) => `<button type="button" data-su-muda="${escapar(o.plaza!)}">${ciudad(p, o.plaza!, 50)}<b>${nombreDePlaza(p, o.plaza!)}</b></button>`).join('')}</div>`;
   const monedas = p.heroe.monedas ?? 0, formas: [boolean, string, number, string][] = [[false, 'r-oro', miColumna(p)?.suministro?.['oro'] ?? 0, 'el oro de tu carro'], [true, 'moneda', monedas, 'tus monedas']];
@@ -137,10 +137,9 @@ function fichaDe(c: ContextoPlaza, x: ContratoMercenario): string {
     x.comandanteId && !x.devolucionAplazada && (yo.rey || yo.embajador) && !x.finAplazado ? liso('Que vuelva', 'data-su-vuelve') : '', dondeVerlo(c, x) ? liso('Ver en el mapa', 'data-su-mapa') : '', gestiona ? liso('Despedir', 'data-su-echa', true) : '',
   ].join('');
   return `<div class="bp-fc">${persona(p, x.mercenarioId, 88, 'm')}<span><b>${nombre(p, x.mercenarioId)}</b>${distintivo(p, x)}<small>${h ? `${escapar(nombreDeClase(h.classDefinitionId))}, nivel ${h.nivel}. ` : ''}${x.trabajo === 'permanente' && x.asentamientoId ? `Vive en ${nombreDePlaza(p, x.asentamientoId)}. ` : ''}${x.firmadoPorId === p.heroeId ? 'Lo firmaste tú' : `Lo firmó ${quien(p, x.firmadoPorId, x.puestoFirma)}`}.</small></span></div>
-    <div class="st-esta"><b>${escapar(actividadDeMercenario(p, c.asentamiento, x))}</b>${o && !x.comandanteId ? `<small>Lo mandó ${quien(p, o.dadaPorId, o.puesto)}.${o.venceEn === undefined ? '' : ` Si no cumple en ${queda(p, o.venceEn)}, lo deja.`}</small>` : esDisponible(x) ? '<small>Si atacan la ciudad, la defiende.</small>' : ''}${plazoDe(c, x)}${x.renombre ? `<small>Al acabar ganará ${miles(x.renombre)} de renombre.</small>` : ''}</div>
+    ${mandato && suyos.some(([id]) => id === mandato) ? `${mandato === 'prorrogar' ? `<div class="st-esta">${plazoDe(c, x)}</div>` : ''}${elegir(c, x, mandato)}` : `<div class="st-esta"><b>${escapar(actividadDeMercenario(p, c.asentamiento, x))}</b>${o && !x.comandanteId ? `<small>Lo mandó ${quien(p, o.dadaPorId, o.puesto)}.${o.venceEn === undefined ? '' : ` Si no cumple en ${queda(p, o.venceEn)}, lo deja.`}</small>` : esDisponible(x) ? '<small>Si atacan la ciudad, la defiende.</small>' : ''}${plazoDe(c, x)}${x.renombre ? `<small>Al acabar ganará ${miles(x.renombre)} de renombre.</small>` : ''}</div>
     ${tropas.length ? `<div class="st-suya">${tropas.map((t) => `<span>${tropa(t.tropaId, 54)}<b>${miles(t.cantidad)}</b></span>`).join('')}</div>` : '<p class="vp-pista">Su tropa no está a la vista.</p>'}
-    ${x.firmadoPorId === p.heroeId && !x.comandanteId ? htmlLoQueDecides(p, x.mercenarioId, x) : ''}
-    ${mandato && suyos.some(([id]) => id === mandato) ? elegir(c, x, mandato) : ''}<div class="bp-lin">${botones}</div>`;
+    ${x.firmadoPorId === p.heroeId && !x.comandanteId ? htmlLoQueDecides(p, x.mercenarioId, x) : ''}`}<div class="bp-lin">${botones}</div>`;
 }
 
 export function cablearSueldo(c: ContextoPlaza): void {

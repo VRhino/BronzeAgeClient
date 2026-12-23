@@ -16,8 +16,9 @@ import { abierta, distanciaALoTuyo, motivoSinInforme, motivoSinMirada, precioInf
 import { abrirInforme } from './tabernaSabeis';
 import { alTocar, candado, mandar, type Pintado } from './ventanaPlaza';
 
+type Donde = Point & { plaza?: string };
 /** Lo que se está encargando, dónde, y la Mirada que se ha ido a ver. */
-let uso: 'mirada' | 'informe' = 'mirada', punto: (Point & { plaza?: string }) | null = null, mirando: string | null = null;
+let uso: 'mirada' | 'informe' = 'mirada', punto: Donde | null = null, mirando: string | null = null;
 export function encargar(que: typeof uso, plaza?: Point & { plaza: string }): void { uso = que; punto = plaza ?? null; mirando = null; }
 
 /** Un botón con su precio en oro o, si no se puede, por qué. */
@@ -60,8 +61,7 @@ function mapa(c: ContextoPlaza, t: Taberna): Mapa {
   };
 }
 
-function htmlEncargo(p: ProyeccionJugador, t: Taberna): string {
-  if (!punto) return `<p class="st-pide">${uso === 'mirada' ? 'Toca el sitio del mapa que quieres ver.' : 'Toca la ciudad que quieres conocer por dentro.'}</p>`;
+function htmlEncargo(p: ProyeccionJugador, t: Taberna, punto: Donde): string {
   if (uso === 'informe') return `<div class="st-enc">${ciudad(p, punto.plaza!, 60)}<span><b>${nombreDePlaza(p, punto.plaza!)}</b><small>${facYNivel(p, punto.plaza!)}</small><small>Sabrán que alguien pregunta, pero no quién.</small></span>${comprar('data-espia', precioInforme(p, punto.plaza!), motivoSinInforme(p, t, punto.plaza!), 'Enviar al espía')}</div>`;
   const lejos = distanciaALoTuyo(p, t, punto);
   return `<div class="st-enc">${dibujoA('halcon', 64)}<span><b>${escapar(sitio(p, punto))}</b><small>A ${Math.round(lejos)} de lo tuyo. Cuanto más lejos, más caro.</small><small>Lo que vea lo ven también vuestros aliados.</small></span>${comprar('data-suelta', precioMirada(p, lejos), motivoSinMirada(p, t, punto), 'Soltar el halcón')}</div>`;
@@ -77,7 +77,7 @@ export function htmlTabernaMapa(c: ContextoPlaza): Pintado {
   return {
     mapa: mapa(c, t),
     encima: t.compra ? `<div class="st-con" role="group" aria-label="Qué encargas">${que('mirada', 'halcon', 'Una Mirada', `Ver un sitio ${dura}`)}${que('informe', 'misiones', 'Un informe', 'Lo que hay en una ciudad')}</div>` : '',
-    html: `${t.compra ? htmlEncargo(p, t) : `<p class="st-nota">${candado(30)}Aquí compran el Rey, el Embajador y el Gobernador.</p>`}${miradas ? `${cinta('Vuestras Miradas')}<div class="st-ojos">${miradas}</div>` : ''}`,
+    html: `${t.compra ? (punto ? htmlEncargo(p, t, punto) : miradas ? '' : '<p class="st-pide">Ahora no vuela ninguno de vuestros halcones.</p>') : `<p class="st-nota">${candado(30)}Aquí compran el Rey, el Embajador y el Gobernador.</p>`}${miradas ? `${cinta('Vuestras Miradas')}<div class="st-ojos">${miradas}</div>` : ''}`,
   };
 }
 

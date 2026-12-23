@@ -31,11 +31,12 @@ export function cablearSalidaTropa(s: ContextoSalida): void {
   const poner = async (nuevas: string[], b: HTMLElement, grupo?: string): Promise<void> => {
     b.toggleAttribute('disabled', true);
     const no = await elegirTropa(s, nuevas, ejecutar, grupo);
+    b.toggleAttribute('disabled', false);
     if (no) mostrarAviso(no, true);
     repintar();
   };
   alTocar(cuerpo, 'data-escuadra', (id, b) => void poner(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id], b));
-  alTocar(cuerpo, 'data-mover', (x, b) => { const [i, d] = x.split(':').map(Number) as [number, number]; [ids[i], ids[i + d]] = [ids[i + d]!, ids[i]!]; void poner(ids, b); });
+  alTocar(cuerpo, 'data-mover', (x, b) => { const [i, d] = x.split(':').map(Number) as [number, number]; const l = [...ids]; [l[i], l[i + d]] = [l[i + d]!, l[i]!]; void poner(l, b); });
   alTocar(cuerpo, 'data-grupo', (id, b) => void poner(delGrupo(s, id), b, id));
   alTocar(cuerpo, 'data-guardar-grupo', async (_v, b) => {
     const g = p.heroe.loadouts.find((x) => x.id === grupoElegido(s))!;

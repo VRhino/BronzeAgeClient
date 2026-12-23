@@ -205,22 +205,24 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
       **Trueques** (`mercadoTrueques.ts`), **Caravanas** (`mercadoFlota.ts`; las cuentas, en `flotaLogica.ts`), **Rutas** (`mercadoRutas.ts`; las reglas, en `rutasLogica.ts`) y **Región** (`mercadoRegion.ts`).
       Trazar una ruta o mandar una caravana pone el mapa detrás (`mapaDeRutas.ts`; el suelo, con `soloSuelo` de `render.ts`, y encima los dibujos nuevos): se toca la ciudad y, si no vale, dice por qué. En «Sin parar», cada parada cuenta lo que quedó a bordo de la vuelta
       anterior; en «Una vez», no. La comisión se enseña con la moneda partida. A la puerta de una plaza se abre la misma ventana, con lo que allí se puede;
-  - las demás (Taberna, Aedas, Mercenarios, Información; `.asent-ventana`) siguen con las piezas de antes hasta su turno;
+    - **Aedas** (`ventanaAedas.ts`; las cuatro siguientes, con `estilos/sitios.css`, clases `st-…`): los que están en la ciudad, de pie en la sala; se toca a quién oír. El de paso vende saberes y el que vive en ella canta épicas;
+    - **Taberna** (las reglas, en `tabernaLogica.ts`): **El local** (`tabernaLocal.ts`), con quien vende cada cosa en su mesa; **El mapa** (`tabernaMapa.ts`), que se pone detrás de la ventana como en las rutas: se suelta el halcón
+      en un sitio o se manda al espía a una ciudad; y **Lo que sabéis** (`tabernaSabeis.ts`, `informePlaza.ts`), con cada ciudad por dentro y lo que contó el mercader de la región;
+    - **Mercenarios** (`mercenarios.ts`): **Contratar** (`mercenariosHoguera.ts`), los que se ofrecen alrededor de su hoguera y su contrato en pergamino; y **A sueldo** (`mercenariosSueldo.ts`), dónde está y qué hace cada uno, con lo que tu cargo puede mandarle;
+    - **Salir al mundo** (`ventanaSalida.ts`; las reglas, en `salidaLogica.ts`): arriba, tu columna formada ante la puerta (`salidaFormacion.ts`), que cambia al tocar, con el Liderazgo, los hombres y el paso; debajo, **Tu tropa** (`salidaTropa.ts`),
+      **La carga** (`salidaCarga.ts`: el carro, las caravanas que salen contigo y los víveres) y **Quién viene** (`salidaGente.ts`: tu Séquito, quién puede unirse, los ejércitos que se preparan o esperan a la puerta y, en el tuyo, quién va). Es la misma
+      ventana en una plaza, un pueblo, una avanzada y un campamento, con lo que en cada sitio se puede;
+  - Información (`.asent-ventana`) sigue con las piezas de antes hasta su turno;
   - la carta de la aldea nueva (`htmlCartaDeAldea`, `ui/pueblos.ts`) sale en el mapa, junto al punto tocado: cómo es la tierra, lo que daría y lo que cuesta, o por qué no cabe;
   - de pie (hasta 760 px de ancho) la barra baja sobre la repisa, que pasa a dos filas, el minimapa no sale y las ventanas ocupan la pantalla; en el móvil apaisado la
     repisa y los estandartes se quedan en dibujos;
-  - el campamento y el pueblo (0.108.0, petición de Víctor del 2026-11-03) tienen un esqueleto parecido, aún con las piezas de antes (`.camp-screen.plaza-3d`,
-    `.pueblo-screen.plaza-3d`; piezas en `ui/hudInterior.ts`): su vista 3D a pantalla completa; arriba a la izquierda un blasón
-    con el icono del sitio en vez del escudo (el campamento: «Tu residencia» o «De paso» y sus residentes; el pueblo: su plaza
-    madre y si es de tu Facción); al borde derecho, el rastreador de misiones; abajo, el pie y, debajo, el riel con una ventana
-    por parte, que son las pestañas de antes. En el campamento: Resumen, Tropa, Mercado, Mercenarios (solo si alguien se ofrece en
-    el tablón), Fondo (si tu Facción no tiene plaza) y Taberna (solo con Facción). Tropa y Armería son las ventanas de barro de la plaza (`pintarLosaDeCampamento`); Mercado se abre en una ventana
-    centrada como la de Misiones, y Mercenarios y Taberna a pantalla completa (0.129.0). Su pie lleva tu almacén
-    personal (si resides allí) y el carro que llevas (el de tu columna o, dentro de tu residencia, el tuyo), cada uno solo si
-    lleva algo. Un clic en una pieza (taberna, mercado, barracón…) abre su parte. En el pueblo: Resumen, Guarnición, Acarreo y
-    Carga; su pie es el almacén del pueblo; la franja roja de batalla va arriba al centro (`.pueblo-aviso-batalla`). Esc o ✕
-    cierra la ventana. El minimapa es la planta en SVG (`.camp-lienzo`, `.pueblo-mini`); sin planta del motor o sin WebGL, la
-    planta del campamento o el anillo de huecos del pueblo (`.pueblo-lienzo`) vuelven en grande al centro (`.sin-3d`).
+  - el campamento de mercenarios (`ui/campamento.ts`, 0.271.108) es la misma pantalla que la plaza: su blasón, su barra con lo que tienes allí, sus estandartes y su repisa. Sus ventanas son **Campamento** (qué es, qué hay en él, tu tropa y vivir allí),
+    **Mercado** (`campamentoMercado.ts`: el puesto en baldas; quien vive allí paga con su almacén o con su carro, y quien está de paso, con su carro), **Mercenarios**, **Taberna** (solo con Facción) y **Para fundar** (`campamentoFondo.ts`, si tu Facción no
+    tiene plaza); **Tropa** y **Armería** son las de la plaza. Un clic en una pieza (taberna, mercado, barracón…) abre su ventana;
+  - el pueblo (0.108.0, petición de Víctor del 2026-11-03) tiene un esqueleto parecido, aún con las piezas de antes (`.pueblo-screen.plaza-3d`; piezas en `ui/hudInterior.ts`): su vista 3D a pantalla completa; arriba a la izquierda un blasón
+    con el icono del sitio en vez del escudo, con su plaza madre y si es de tu Facción; al borde derecho, el rastreador de misiones; abajo, el pie y, debajo, el riel con una ventana
+    por parte: Resumen, Guarnición, Acarreo y Carga; su pie es el almacén del pueblo; la franja roja de batalla va arriba al centro (`.pueblo-aviso-batalla`). Esc o ✕
+    cierra la ventana. El minimapa es la planta en SVG (`.pueblo-mini`); sin WebGL, el anillo de huecos del pueblo (`.pueblo-lienzo`) vuelve en grande al centro (`.sin-3d`). Salir de él es la ventana «Salir al mundo».
 - **Login**: tarjeta central (`.login-card`) sobre el fondo, como un menú de campaña.
 - **La Facción** (`.losa.vp.bp.fa`, `src/estilos/faccion.css`, clases `fa-…`; maqueta aprobada por Víctor, 2026-12-23): una ventana en cualquier pantalla, con el blasón de la barra. `ui/faccion.ts` tiene la ventana
   y la lista de pestañas, y cada una va en su fichero; lo común, en `faccionComun.ts`, y las reglas sin pantalla, en `faccionLogica.ts`. Una acción solo sale a quien puede hacerla:
@@ -289,7 +291,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento y Salir al mundo), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
@@ -308,6 +310,8 @@ queremos:
 | **El Mercado** | `ui/mercadoPuestos.ts`, `ui/mercadoTrueques.ts`, `ui/mercadoFlota.ts`, `estilos/comercio.css` (2026-12-23) | Dos puestos con toldo y los contratos colgados de una cuerda; la orden es un pergamino con su lacre, y el trueque, un pacto entre dos plazas; la caravana se ve con sus carros, sus animales y su guardia. |
 | **Las rutas** | `ui/mercadoRutas.ts`, `ui/mapaDeRutas.ts` (2026-12-23) | La ruta se traza tocando ciudades en el mapa, y en cada una se pone lo que se deja y lo que se recoge en una balda. |
 | **La Facción** | `ui/faccionReino.ts`, `ui/faccionDiplomacia.ts`, `estilos/faccion.css` (2026-12-23) | El Rey está en su trono y el Embajador a su lado; un trato son dos escudos con lo que los une o los enfrenta en medio, y el Rey lo firma con su lacre. |
+| **La taberna y la hoguera** | `ui/tabernaLocal.ts`, `ui/mercenariosHoguera.ts`, `estilos/sitios.css` (2026-12-23) | No se elige de una lista: se habla con quien está en la mesa o sentado al fuego. |
+| **Salir al mundo** | `ui/salidaFormacion.ts` (2026-12-23) | Tu columna se forma ante la puerta según eliges: tú en tu peana, tu tropa, cada mercenario con la suya, el carro y las caravanas detrás. |
 | **La gente** | `ui/panelGente.ts`, en La ciudad (2026-12-23) | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
 | **El mundo** | `ui/hudMundo.ts`, `ui/fichaMundo.ts`, `mundo3d/carteles.ts`, `estilos/mundo.css` (2026-12-23) | Cada cosa del mapa es un medallón con su dibujo y el aro dice qué es para ti; la tropa son muñecos y no una lista; lo que tocas sale en una carta de barro con su lacre. |
 | **La plaza** | `ui/hudPlaza.ts`, `estilos/plaza.css` (2026-12-23) | El blasón es una tablilla de barro, el almacén se llena por dentro de cada hueco, el mantenimiento es una columna que se agrieta, la comida un cuenco que se vacía y las obras una hilera de adobes. Es el estilo al que pasa toda la interfaz. Sustituye a la maqueta `docs/maquetas/barra-de-la-plaza.html`. |

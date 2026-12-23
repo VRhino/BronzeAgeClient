@@ -64,6 +64,7 @@ async function mandarSalida(s: ContextoSalida, que: string, b: HTMLElement): Pro
   b.toggleAttribute('disabled', true);
   if (que === 'convocar') {
     const no = await convocar(s, ejecutar);
+    b.toggleAttribute('disabled', false);
     if (no) mostrarAviso(no, true); else parte = 'gente';
     repintar();
     return;

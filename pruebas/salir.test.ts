@@ -243,11 +243,13 @@ describe('quién viene', () => {
   });
   it('los mercenarios a sueldo de la ciudad van y se quedan con su palanca', async () => {
     const aSueldo = (id: string, extra: object = {}) => ({ mercenarioId: id, trabajo: 'permanente', ubicacion: EN_CASA, escuadras: [], ...extra });
-    const p = mundo({ ...conEjercito(), facciones: [{ id: 'f', reyId: 'h', miembros: [{ heroeId: 'h', residenciaId: 'as-1', cargos: ['rey'] }] }], nombresDeCompaneros: NOMBRES }, {}, { contratos: [aSueldo('m'), aSueldo('n', { orden: { tipo: 'unirse', objetivo: { campo: 'convocatoriaId', id: 'conv-1' } } })] });
-    const v = ventana(p, casa, 'gente');
+    const con = (c?: object) => mundo({ ...conEjercito(convocatoria(c)), facciones: [{ id: 'f', reyId: 'h', miembros: [{ heroeId: 'h', residenciaId: 'as-1', cargos: ['rey'] }] }], nombresDeCompaneros: NOMBRES }, {}, { contratos: [aSueldo('m'), aSueldo('n', { orden: { tipo: 'unirse', objetivo: { campo: 'convocatoriaId', id: 'conv-1' } } })] });
+    const v = ventana(con(), casa, 'gente');
     await v.toca('data-a-sueldo', 'm', { 'aria-checked': 'false', 'data-a-sueldo': 'm' });
     await v.toca('data-a-sueldo', 'n', { 'aria-checked': 'true', 'data-a-sueldo': 'n' });
     expect(v.ordenes.map(([t]) => t)).toEqual(['ordenarMercenario', 'terminarOrdenMercenario']);
+    const pide = ventana(con({ peticiones: [{ heroeId: 'n', pedidoEn: 0, expiraEn: 9e4, tropaIds: [] }] }), casa, 'gente').ve();
+    expect([pide.includes('data-pide="n"'), pide.includes('data-a-sueldo="n"')]).toEqual([true, false]);
   });
   it('ejército solo se hace en casa, en un campamento o en una plaza de tu Facción', () => {
     const p = mundo(), de = (faccionId: string): LugarDeSalida => ({ tipo: 'plazaAjena', asentamiento: { id: 'as-3', faccionId } } as unknown as LugarDeSalida);

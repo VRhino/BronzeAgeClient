@@ -4,6 +4,7 @@ import { exploradoDe } from '../mundo/capasDelMapa';
 import { regionEn, type Region } from '../mundo/region';
 import type { MapaGenerado } from '../terreno';
 import type { Asentamiento, InformeRegion, MiradaIntel, OrdenMercado, OrigenDeIntel, Point } from '../tiposDominio';
+import { miColumna } from './ejercitos';
 import { estadoCliente } from './estadoCliente';
 import { datosCiudad } from './etiquetaCiudad';
 import { miles } from './juegoVisual';
@@ -14,7 +15,6 @@ import { aLaPuerta } from './puerta';
 import { cuantoHay } from './ventanaPlaza';
 
 const miFaccion = (p: ProyeccionJugador) => p.facciones.find((f) => f.id === p.faccionId);
-const miColumna = (p: ProyeccionJugador) => (p.ejercitos ?? []).find((e) => e.participantes.some((x) => x.heroeId === p.heroeId));
 
 export const tabernaActiva = (a: Asentamiento): boolean => (a.edificios ?? []).some((x) => x.tipo === 'taberna' && x.estado === 'activo');
 

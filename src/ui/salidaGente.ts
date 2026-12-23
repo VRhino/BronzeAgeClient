@@ -41,7 +41,7 @@ function htmlEjercito(s: Salida): string {
   const suelto = (m: ContratoMercenario, va: boolean): string => uno(p, m.mercenarioId, va ? 'Viene con el ejército' : 'Sin órdenes', escuadrasDe(p, m), !va || puedeQuitarle(p, m) ? palanca(va, `Que venga ${nombre(p, m.mercenarioId)}`, `data-a-sueldo="${escapar(m.mercenarioId)}"`) : '', true);
   return `${piden.length ? cinta('Piden unirse') + piden.map((x) => uno(p, x.heroeId, `Espera ${textoEnTiempoReal(x.expiraEn - p.instante)}`, x.tropaIds.filter(Boolean), `<span class="st-dosb">${acto('Aceptar', `data-pide="${escapar(x.heroeId)}" data-si`, { clase: 'fuerte' })}${acto('No', `data-pide="${escapar(x.heroeId)}"`)}</span>`)).join('') : ''}
     ${cinta(c.soyLider ? 'Tu ejército' : `El ejército de ${nombre(p, c.liderId)}`)}${htmlVan(s, van.map((x) => x.mercenarioId))}
-    ${van.length + libres.length ? cinta('A sueldo de la ciudad') + van.map((m) => suelto(m, true)).join('') + libres.map((m) => suelto(m, false)).join('') : ''}`;
+    ${van.length + libres.length ? cinta('A sueldo de la ciudad') + van.filter((m) => !piden.some((x) => x.heroeId === m.mercenarioId)).map((m) => suelto(m, true)).join('') + libres.map((m) => suelto(m, false)).join('') : ''}`;
 }
 const escuadrasDe = (p: ProyeccionJugador, m: ContratoMercenario): string[] => (p.heroesVisibles.find((h) => h.heroeId === m.mercenarioId)?.escuadrasQueLleva ?? escuadrasQueLleva(m)).map((x) => x.tropaId);
 
