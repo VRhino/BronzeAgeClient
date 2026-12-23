@@ -1,0 +1,30 @@
+{
+  "nombre": "Los carros que huyen",
+  "objetivo": "Toma 2 de los 3 carros o acaba con la escolta. Si escapan 2, pierdes.",
+  "centro": [15, 10],
+  "lado": 330,
+  "placa": [-104, -92],
+  "despliegue": { "ancho": 200, "fondo": 100, "mira": [1, 0.75] },
+  "caminos": [
+    { "ancho": 6, "fuerza": 1, "puntos": [[-190, -160], [-104, -92], [-62, -62], [-26, -46], [12, -44], [44, -30], [56, 2], [48, 36], [56, 66], [90, 88], [134, 96], [200, 118]] },
+    { "ancho": 3.5, "fuerza": 0.55, "puntos": [[-92, -56], [-70, -8], [-42, 34], [0, 58], [40, 84], [74, 82]] }
+  ],
+  "rocas": [
+    [[-32, -32], [-6, -30], [16, -26], [30, -14], [36, 8], [28, 28], [8, 30], [-12, 12], [-28, -10]],
+    [[-34, -62], [-14, -72], [14, -70], [38, -56], [62, -62], [70, -96], [20, -116], [-30, -96]]
+  ],
+  "bosques": [[-50, 46, 22, 26], [102, 24, 24, 26], [10, 104, 34, 16], [-112, 20, 18, 34], [128, -60, 24, 28], [118, 134, 24, 12]],
+  "barricadas": [],
+  "piezas": [],
+  "botin": [],
+  "suministros": [],
+  "carros": [[54, -4], [50, -18], [38, -33]],
+  "salida": [134, 96],
+  "grupos": [
+    { "tropa": "milicia_lanceros", "hombres": 10, "en": [-16, -47], "rumbo": 3.3, "frente": 34, "espalda": 14 },
+    { "tropa": "honderos", "hombres": 6, "en": [0, -46], "rumbo": 3.3, "frente": 44, "espalda": 14 },
+    { "tropa": "milicia_lanceros", "hombres": 7, "en": [50, 4], "rumbo": 1.7, "frente": 24, "espalda": 24, "carro": 0 },
+    { "tropa": "milicia_lanceros", "hombres": 7, "en": [30, -40], "rumbo": 0.5, "frente": 24, "espalda": 24, "carro": 2 }
+  ],
+  "huida": [200, 118]
+}
