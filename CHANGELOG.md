@@ -12,10 +12,10 @@ Novedades:
 - Desde el muro se tira más lejos, y el parapeto para la mitad de lo que llega desde abajo.
 - Las puertas empiezan cerradas: el defensor las abre y las cierra con un clic; quien aguanta solo 20 s en su torreón las manda, y la infantería pegada a una puerta la rompe en unos minutos.
 - La caballería no sube; quien huye del muro baja por su escalera y, si se la cortan, se queda y pelea.
-- Las puertas cerradas son dos hojas de tablones con sus travesaños, y la rota queda tirada en el suelo.
+- Las puertas se ven como están: dos hojas de tablones cerradas, abiertas de par en par sobre sus goznes, o la rota tirada en el suelo.
 - Si la puerta de fuera ya está abierta, el asaltante va a romper una de las de dentro.
 
-Servidor y cliente: dos pisos (`servidor-batalla/muro.ts`), caminos por los dos con sus zonas, golpes, empujes y choques por piso, el tiro con la altura, las puertas (abrir, cerrar, tomar y romper) y la IA del fuerte (sin hombres que se quedan en el muro sin su escuadra, y abrir una puerta ya no da tirones); el cliente manda `piso: 2` al muro, pinta arriba a los de `arriba` y las hojas de `puertas`. Las reglas, en `docs/Batallas_Por_Individuos.md` §8; corregidas las del asedio en `docs/Analisis_Batallas_Bandidos.md`. Pruebas en `pruebas/batallaMuroPisable.test.ts`; la mesa juega la defensa con `?tipo=fuerte&lado=defensor`.
+Servidor y cliente: dos pisos (`servidor-batalla/muro.ts`), caminos por los dos con sus zonas, golpes, empujes y choques por piso, el tiro con la altura, las puertas (abrir, cerrar, tomar y romper) y la IA del fuerte (sin hombres que se quedan en el muro sin su escuadra, y abrir una puerta ya no da tirones); el cliente manda `piso: 2` al muro, pinta arriba a los de `arriba` y las hojas de `puertas` en su estado (el modelo del fuerte ya no trae las suyas). Las reglas, en `docs/Batallas_Por_Individuos.md` §8; corregidas las del asedio en `docs/Analisis_Batallas_Bandidos.md`. Pruebas en `pruebas/batallaMuroPisable.test.ts`; la mesa juega la defensa con `?tipo=fuerte&lado=defensor`.
 
 ## [0.271.105] — 2026-12-23 · El fuerte, en piedra
 

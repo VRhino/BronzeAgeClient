@@ -405,8 +405,8 @@ export function montarAdornos(p: Piezas, a: AdornosDeAldea, c: CiudadEnVista): v
 
 /** El fuerte de una avanzada (`CiudadEnVista.fuerte`, docs/Mundo_3D.md): sus edificios y cercas sobre el relieve, el muro con su paso de
  * arriba, los pretiles, las torres, los torreones de las bocas con sus hojas abiertas, las subidas, lo de fuera y, con `empalizada`, la del
- * campamento del atacante. */
-export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false): void {
+ * campamento del atacante; sin `hojas`, sin las de las bocas (la batalla pinta las suyas, abiertas, cerradas o rotas). */
+export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, hojas = true): void {
   const f = c.fuerte!, k = CIUDAD3D.metrosPorUl, pretil = 0.8 / k, almena = 1.2 / k, paso = 5 / k, alzar = (n: number, dy: number) => { for (let i = n; i < p.lista.length; i++) p.lista[i]!.y += dy; };
   for (const e of c.edificios) {
     const n = p.lista.length;
@@ -439,7 +439,7 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false): v
       for (const a of [-1, 1]) caja(COLOR.piedra, u, v, g, a * (l / 2 - 1.5 / k), 0, 3 / k, s, arriba - suelo + 1, suelo - 1);
       caja(COLOR.piedra, u, v, g, 0, 0, l, s, arriba - suelo - paso, suelo + paso);
       caja(COLOR.piedraClara, u, v, g, 0, 0, l, s, 0.02, arriba);
-    } else if (t === 'hoja') {
+    } else if (t === 'hoja' && hojas) {
       // de tablones, con dos barras de través; `arriba`, el suelo de la boca
       caja(COLOR.madera, u, v, g, 0, 0, l, s, paso - 0.2 / k, arriba);
       for (const y of [0.25, 0.7]) caja(COLOR.maderaOscura, u, v, g, 0, 0, l * 0.96, s * 1.4, 0.35 / k, arriba + paso * y);

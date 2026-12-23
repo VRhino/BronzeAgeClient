@@ -182,6 +182,8 @@ export const buscarCamino = (r: Rejilla, desde: P, hasta: P, medio: number, anch
 export const buscarCaminoEnPisos = (pisos: [Rejilla, Rejilla], enlace: Uint8Array, desde: P, pisoDesde: number, hasta: P, pisoHasta: number, medio: number, ancho?: number): P[] | null =>
   buscar(pisos, enlace, desde, pisoDesde, hasta, pisoHasta, medio, ancho);
 
+// shortcut: sin tope de celdas abiertas, una búsqueda de punta a punta del fuerte con puertas cerradas en medio tarda 200–270 ms (un paso de hasta
+// ~0,5 s); limitarla o guardar los caminos por destino si una batalla real se nota a tirones
 function buscar(capas: Rejilla[], enlace: Uint8Array | null, desde: P, pisoDesde: number, hasta: P, pisoHasta: number, medio: number, ancho?: number): P[] | null {
   const r = capas[0]!;
   // la ventana de celdas en la que se busca

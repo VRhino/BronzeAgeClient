@@ -687,7 +687,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   /** Los carros del último paso y, por cada uno, su figura, su círculo de influencia (del color de quien lo controla; amarillo si se disputa
    * o si lo tienes elegido) y su barra (la conquista, del color de quien lo toma, o la cuenta de asegurar, en blanco). */
-  /** Las hojas de las puertas del fuerte: la cerrada, de pie en su boca; la abierta, sin pintar (la del fuerte ya va abierta); la rota, caída. */
+  /** Las hojas de las puertas del fuerte (el fuerte de la batalla va sin las suyas): la cerrada, de pie en su boca; la abierta, cada hoja girada
+   * 90° sobre su gozne; la rota, tumbada a ras del suelo en el paso, más oscura. */
   const hojas = new Map<string, THREE.Group>();
   function pintarPuertas(ps: PuertaVisto[]): void {
     for (const p of ps) {
@@ -695,19 +696,23 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (!boca) continue;
       let h = hojas.get(p.id);
       if (!h) {
-        // dos hojas de tablones (con sus juntas) y dos travesaños cada una, como las abiertas del plano; de 5 m de alto, desde su pie
+        // dos hojas de tablones (con sus juntas) y dos travesaños cada una, de 5 m de alto desde su pie, cada una colgada de su gozne
         const ancho = Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) + 0.6, l = ancho / 2 - 0.05, tabla = new THREE.MeshLambertMaterial({ color: COLOR.madera });
         const oscura = new THREE.MeshLambertMaterial({ color: COLOR.maderaOscura });
         h = new THREE.Group();
         for (const lado of [-1, 1]) {
+          const gozne = new THREE.Group();
+          gozne.position.x = (lado * ancho) / 2;
+          gozne.userData.lado = lado;
           const caja = (m: THREE.Material, x: number, y: number, a: number, b: number, c: number) => {
             const t = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
-            t.position.set(lado * (l / 2 + 0.05) + x, y, 0);
-            h!.add(t);
+            t.position.set(-lado * (l / 2 + 0.05) + x, y, 0);
+            gozne.add(t);
           };
           caja(tabla, 0, 2.5, l, 5, 0.3);
           for (let i = 1; i < 4; i++) caja(oscura, -l / 2 + (i * l) / 4, 2.5, 0.06, 5, 0.34);
           for (const y of [1.25, 3.5]) caja(oscura, 0, y, l * 0.96, 0.35, 0.45);
+          h.add(gozne);
         }
         h.rotation.order = 'YXZ';
         h.rotation.y = -Math.atan2(boca.b.y - boca.a.y, boca.b.x - boca.a.x);
@@ -715,8 +720,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         vista.escena.add(h);
         hojas.set(p.id, h);
       }
-      // la rota, tumbada a ras del suelo en el paso, más oscura
-      h.visible = !p.abierta || p.rota;
+      const abierta = p.abierta && !p.rota;
+      for (const g of h.children) g.rotation.y = abierta ? (g.userData.lado * Math.PI) / 2 : 0;
       h.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + (p.rota ? 0.25 : 0), p.y);
       h.rotation.x = p.rota ? -Math.PI / 2 : 0;
       (h.userData.tabla as THREE.MeshLambertMaterial).color.setHex(p.rota ? COLOR.maderaOscura : COLOR.madera);
