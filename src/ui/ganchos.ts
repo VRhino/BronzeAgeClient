@@ -88,9 +88,6 @@ export const SUBPESTANAS_MERCADO_EXTRA: SubpestanaPlaza[] = [
 
 // ---------------------------------------------------------------- Mapa (panel de Selección)
 
-/** Adónde marchar: un punto del suelo o una plaza. */
-export type Destino = { tipo: 'punto'; punto: { x: number; y: number } } | { tipo: 'asentamiento'; id: string };
-
 /** Lo que recibe una ficha extra del mapa. */
 export interface ContextoFicha {
   ejecutar: Ejecutar;
@@ -100,8 +97,6 @@ export interface ContextoFicha {
   ejecutarConDatos: (tipo: string, params: object) => Promise<{ error: string | null; datos?: unknown }>;
   /** Deja en la ficha por qué se rechazó una orden (`null`: lo quita). */
   fallo: (texto: string | null) => void;
-  /** Manda tu columna allí; `nombre`: cómo se llama el sitio, si tiene nombre. */
-  marchar: (a: Destino, nombre?: string) => void;
   /** Repinta la ficha abierta (tras guardar algo que ella pinta). */
   repintar: () => void;
   /** Cierra la selección y repinta. */
@@ -146,7 +141,7 @@ export const FICHAS_MAPA_EXTRA: FichaMapaExtra[] = [
 export interface ObjetoBajoElClic {
   tipo: string;
   id: string;
-  ir?: Destino;
+  ir?: { tipo: 'punto'; punto: { x: number; y: number } } | { tipo: 'asentamiento'; id: string };
 }
 export const SELECTORES_MAPA_EXTRA: ((p: ProyeccionJugador, punto: { x: number; y: number }) => ObjetoBajoElClic[])[] = [
   // --- hueco bloque C1

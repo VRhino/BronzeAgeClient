@@ -130,4 +130,4 @@ export function etiquetasDeFundar(f: FundacionEnVista): EtiquetaEnVista[] {
 
 /** Un yacimiento; fundando, `dentro` dice si quedaría en la zona de la plaza. */
 export const etiquetaDeNodo = (n: { id: string; posicion: Punto; tipo: string; rareza?: string }, dentro?: boolean): EtiquetaEnVista =>
-  ({ id: `nodo:${n.id}`, posicion: n.posicion, tipo: 'nodo', dibujo: dibujoDeNodo(n.tipo), trato: dentro ? 'tu' : 'neutral', texto: RECURSO_NOMBRE[n.tipo] ?? n.tipo, ...(dentro === undefined ? {} : { subtexto: `Yacimiento ${n.rareza ?? ''}`.trim(), tenue: !dentro }) });
+  ({ id: `nodo:${n.id}`, posicion: n.posicion, tipo: 'nodo', dibujo: dibujoDeNodo(n.tipo), trato: dentro ? 'tu' : 'neutral', texto: RECURSO_NOMBRE[n.tipo] ?? n.tipo, ...(dentro === undefined ? {} : { subtexto: `Yacimiento ${n.rareza === 'comun' ? 'común' : n.rareza ?? ''}`.trim(), tenue: !dentro }) });

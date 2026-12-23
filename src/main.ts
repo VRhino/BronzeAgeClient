@@ -1157,7 +1157,7 @@ function renderSeleccionMapaCuerpo(): void {
   }
   const ctx: ContextoFicha = {
     ejecutar: ejecutarYRefrescar, ejecutarConDatos: ejecutarConDatosYRefrescar, repintar: renderSeleccionMapa, aviso: avisoMapa, fallo: (texto) => fijarErrorSeleccion(cont, texto),
-    marchar: (a, nombre) => void marcharAObjetivo(a, nombre ?? null), cerrar: cerrarFicha, escapar: escaparHtml,
+    cerrar: cerrarFicha, escapar: escaparHtml,
     alcance: (punto, conSoldados = false) => alcanceDeAtaque(p, punto, conSoldados),
     verBatalla: (batallaId) => { seleccionMapa = { tipo: 'batalla', id: batallaId }; renderSeleccionMapa(); },
   };
@@ -1165,8 +1165,10 @@ function renderSeleccionMapaCuerpo(): void {
   cont.hidden = false;
   const nuevo = pintar(cont, ficha.html(p, objeto as never, ctx), undefined, claveSeleccion());
   const { posicionActual, posicion, punto } = objeto as { posicionActual?: Point; posicion?: Point; punto?: Point };
-  colocarFicha(cont, (posicionActual ?? posicion ?? punto)!);
+  const donde = (posicionActual ?? posicion ?? punto)!;
+  colocarFicha(cont, donde);
   if (!nuevo) return;
+  cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo(seleccion.tipo === 'asentamiento' ? { tipo: 'asentamiento', id: seleccion.id } : { tipo: 'punto', punto: donde }, comoSeLlama(p, seleccion)));
   cablearBotonesDeVentana(cont, claveSeleccion(), renderSeleccionMapa);
   ficha.cablear?.(cont, p, objeto as never, ctx);
 }
@@ -1210,14 +1212,13 @@ const FICHA_PLAZA: FichaMapaExtra = {
       cuerpo: `${viva ? rasgos(
         a.tieneMuralla !== undefined && rasgo('e-muralla', a.tieneMuralla ? 'Con muralla' : 'Sin muralla', [], a.tieneMuralla), a.mercadoActivo !== undefined && rasgo('mercado', a.mercadoActivo ? 'Con mercado' : 'Sin mercado', [], a.mercadoActivo),
         a.armeriaActiva === true && rasgo('armeria', 'Con Armería', ['Tienda y forja.']), rasgoDeProteccion(a, p.instante, renderSeleccionMapa), rasgoDeRebeldes(a)) : ''}${propia ? '' : htmlInformeDePlaza(p, a.id)}`,
-      acciones: puertaDePlaza(p, a).acciones,
+      lugar: a.posicion, acciones: puertaDePlaza(p, a).acciones,
       motivo: !conEjercito ? '' : !propia && !faccionAmiga(p, a.faccionId) ? 'Un ejército solo entra en una plaza de su Facción o de una aliada.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.',
     });
   },
   ventanas: (p, a: AsentamientoEnMapa) => puertaDePlaza(p, a).ventanas,
   cablear: (cont, p, a: AsentamientoEnMapa, c) => {
     const batalla = (p.batallas ?? []).find((b) => b.contexto.asentamientoId === a.id);
-    cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => c.marchar({ tipo: 'asentamiento', id: a.id }, a.nombre ?? 'una plaza'));
     cont.querySelector('[data-puerta="batalla"]')?.addEventListener('click', () => { if (batalla) c.verBatalla(batalla.battleId); });
     cont.querySelector('[data-puerta="caravanas"]')?.addEventListener('click', () => abrirPanelRiel('columna', 2));
     // Un ejército entra entero y se desarma (`guarnecer`); una columna personal, por la puerta de siempre. Si entra, el router lleva a la plaza.
@@ -1228,8 +1229,6 @@ const FICHA_PLAZA: FichaMapaExtra = {
   },
 };
 
-const MARCHAR: AccionPuerta = { id: 'marchar', etiqueta: 'Marchar', icono: 'columna' };
-
 /** Lo que se hace a la puerta de una plaza (0.193.0, Víctor 2026-11-10: un botón por acción, y una ventana con su panel de siempre para lo que lo
  * pide). Sin cambios en el motor: lo que no se puede hacer desde fuera no sale (pasar del carro al almacén de la plaza, por ejemplo, es solo
  * dentro). Directas: Marchar aquí, Entrar, Llenar víveres (tu Facción: de una aliada no se sabe desde fuera si abre su almacén; el Líder, con sitio en
@@ -1237,7 +1236,7 @@ const MARCHAR: AccionPuerta = { id: 'marchar', etiqueta: 'Marchar', icono: 'colu
  * Facción o entregar un trueque, con caravanas enganchadas), Taberna (la de tu Facción, si compras intel) y Carga (tu almacén personal, si resides). */
 function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta> } {
   const col = miColumna(p), propio = a.faccionId === p.faccionId, { conEjercito, soyLider } = comoVoy(p);
-  const acciones: AccionPuerta[] = col && !columnaALaPuerta(p, a.posicion) ? [MARCHAR] : [];
+  const acciones: AccionPuerta[] = [];
   const ventanas: Record<string, () => VentanaPuerta> = {};
   const aLaPuerta = col !== undefined && estaALaPuerta(p, col.posicionActual, a.posicion);
   const lider = col !== undefined && (col.participantes.length === 1 || col.liderId === p.heroeId);
@@ -1385,11 +1384,10 @@ const FICHA_BANDIDOS: FichaMapaExtra = {
       cuerpo: `${datos(nivel ? dato(nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
         ${botin || monedas ? `<div class="mu-botin" tabindex="0"${letrero('Botín para cada héroe', ['Va al carro de tu columna: lo que no quepa se pierde. Sin plaza en tu Facción, llena el fondo de la Caravana de Fundación.', 'Si aguantan, quedas herido y pierdes la mitad del carro.'])}><b>Botín para cada héroe</b>${recursos(soloMonedas || !botin ? [] : [['madera', botin], ['piedra', botin], ['trigo', botin]])}${monedas ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(monedas)}</b></span></span>` : ''}</div>` : ''}
         ${htmlCupoBandidos(p.heroe.bandidosDestruidos ?? [], p.instante, soloMonedas)}`,
-      acciones: [...(miColumna(p) && !columnaALaPuerta(p, x.posicion) ? [MARCHAR] : []), { id: 'atacar', etiqueta: 'Atacar', icono: 'batalla', principal: true, motivo: impide || undefined }],
+      lugar: x.posicion, acciones: [{ id: 'atacar', etiqueta: 'Atacar', icono: 'batalla', principal: true, motivo: impide || undefined }],
     });
   },
   cablear: (cont, p, x: CampamentoBandido, c) => {
-    cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => c.marchar({ tipo: 'punto', punto: x.posicion }, nombreDeBandidos(x.nivel)));
     cablearOrden(cont, '[data-puerta="atacar"]', c, 'atacar', { heroeId: p.heroeId, objetivo: { tipo: 'campamento', id: x.id } }, () => {
       // con las batallas jugadas, atacar solo abre la batalla: lo que pase lo cuentan su aviso y su informe (antes salía «destruido» porque
       // el campamento deja de verse mientras se lucha)
@@ -1410,12 +1408,11 @@ const FICHA_MERCENARIOS: FichaMapaExtra = {
       titulo: 'Mercenarios', escena: dibujo('mercenarios'), sello: x.residentesIds.includes(p.heroeId) ? lacre('Vives aquí', 'v') : '',
       dice: [`<b>${escaparHtml(nombreDeCampamento(estadoCliente.mapaCache?.mapa, p.campamentosMercenarios, x.id))}</b>`, lejania(p, x.posicion), 'Dentro hay taberna, mercado y tropas que contratar. A su lado nadie empieza un combate.',
         x.residentesIds.length > 0 && `Viven aquí ${cuantos(x.residentesIds.length, 'héroe')}.`],
-      acciones: puertaDeCampamento(p, x).acciones, motivo: conEjercito && !soyLider ? 'Solo el Líder hace entrar al ejército.' : '',
+      lugar: x.posicion, acciones: puertaDeCampamento(p, x).acciones, motivo: conEjercito && !soyLider ? 'Solo el Líder hace entrar al ejército.' : '',
     });
   },
   ventanas: (p, x: CampamentoMercenarios) => puertaDeCampamento(p, x).ventanas,
   cablear: (cont, p, x: CampamentoMercenarios, c) => {
-    cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => c.marchar({ tipo: 'punto', punto: x.posicion }, 'los mercenarios'));
     cablearOrden(cont, '[data-puerta="entrar"]', c, 'entrarEnCampamento', { campamentoId: x.id, heroeId: p.heroeId }, c.cerrar);
     cablearOrden(cont, '[data-puerta="viveres"]', c, 'repostarEnCampamento', { campamentoId: x.id }, () => c.aviso('Víveres llenos en el campamento.'));
   },
@@ -1427,11 +1424,10 @@ const FICHA_ALIJO: FichaMapaExtra = {
   buscar: (p, id) => p.alijos.find((a) => a.id === id),
   html: (p, x: Alijo) => htmlFicha(p, {
     titulo: 'Alijo', escena: dibujo('alijo'),
-    dice: [x.monedas > 0 ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(x.monedas)}</b></span></span>` : recursos([[x.recurso, x.cantidad]]), lejania(p, x.posicion), x.monedas > 0 ? 'Va a tu bolsa.' : 'Va a tu carro: lo que no quepa se pierde.'],
-    acciones: columnaALaPuerta(p, x.posicion) ? [{ id: 'abrir', etiqueta: 'Abrir', icono: 'alijo', principal: true }] : miColumna(p) ? [MARCHAR] : [],
+    dice: [x.monedas > 0 ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(x.monedas)}</b></span></span>` : recursos([[x.recurso, x.cantidad]]), !columnaALaPuerta(p, x.posicion) && lejania(p, x.posicion), x.monedas > 0 ? 'Va a tu bolsa.' : 'Va a tu carro: lo que no quepa se pierde.'],
+    lugar: x.posicion, acciones: columnaALaPuerta(p, x.posicion) ? [{ id: 'abrir', etiqueta: 'Abrir', icono: 'alijo', principal: true }] : [],
   }),
   cablear: (cont, _p, x: Alijo, c) => {
-    cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => c.marchar({ tipo: 'punto', punto: x.posicion }, 'el alijo'));
     cablearOrden(cont, '[data-puerta="abrir"]', c, 'abrirAlijo', { alijoId: x.id }, () => { c.cerrar(); c.aviso(`Alijo abierto: ${x.monedas > 0 ? `${x.monedas} monedas a tu bolsa` : `${x.cantidad} de ${(RECURSO_NOMBRE[x.recurso] ?? x.recurso).toLowerCase()} al carro`}.`); });
   },
 };
@@ -1443,7 +1439,7 @@ const FICHA_ALIJO: FichaMapaExtra = {
 function puertaDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta> } {
   const acciones: AccionPuerta[] = [], ventanas: Record<string, () => VentanaPuerta> = {};
   const col = miColumna(p), { conEjercito, soyLider } = comoVoy(p);
-  if (!col || !columnaALaPuerta(p, c.posicion)) return { acciones: col ? [MARCHAR] : [], ventanas };
+  if (!col || !columnaALaPuerta(p, c.posicion)) return { acciones, ventanas };
   // Entrar, solo con la columna a la puerta (Víctor 2026-11-10: que no salga hasta que se pueda)
   if (!conEjercito || soyLider) acciones.push({ id: 'entrar', etiqueta: conEjercito ? 'Entrar con el ejército' : 'Entrar', icono: 'puerta', principal: true,
     ...(conEjercito ? { titulo: 'Tu ejército entra entero y se desarma: los que residen aquí entran con su tropa y su carro; los demás, de visita, con su columna aparcada. Si lleva caravanas adjuntas, tienen que ser de este lugar.' } : {}) });

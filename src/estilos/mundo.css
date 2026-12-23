@@ -89,14 +89,12 @@ body:has(.mundo-screen.con-ventana) .chat-raiz { display: none; }
 
 /* el ejército: un muñeco por héroe y por tropa; los mercenarios de cada uno, colgados debajo */
 .mu-heroe { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-bottom: 2px solid #5a241233; }
-.mu-heroe .mu-cuadro { width: 66px; }
 .mu-heroe > .nota-tx { flex: 1 1 118px; line-height: 1.35; }
 .mu-heroe > .tropitas { flex: 0 1 auto; justify-content: flex-end; }
 .mu-fin { flex: none; width: 44px; display: grid; place-items: center; }
 .mu-fin:empty { display: none; }
 .mu-fin .dibujo { width: 34px; height: 30px; }
 .mu-heroe.suyo { position: relative; margin: 2px 14px 6px 52px; padding: 4px 10px 4px 14px; border: 0; background: #5a24121a; border-radius: 6px; box-shadow: inset 0 0 0 1px #5a241233; font-size: 13px; }
-.mu-heroe.suyo .mu-cuadro { width: 56px; }
 .mu-heroe.suyo > .nota-tx > b { font-size: 15px; }
 .mu-heroe.suyo::before { content: ""; position: absolute; left: -22px; top: -12px; width: 20px; height: calc(50% + 12px); box-sizing: border-box; border: solid #8a5a34; border-width: 0 0 3px 3px; border-radius: 0 0 0 8px; }
 .mu-heroe.suyo + .mu-heroe.suyo::before { top: -46px; height: calc(50% + 46px); }
@@ -186,6 +184,7 @@ body:has(.mundo-screen.con-ventana) .chat-raiz { display: none; }
 .mu-carta .mu-heroe > :is(.tropitas, small) { grid-area: 2 / 2 / 3 / 4; justify-content: flex-start; }
 .mu-carta .losa-motivo { text-align: left; }
 .mu-carta .losa-motivo:empty { display: none; }
+.mu-carta .losa-cuerpo + .losa-motivo { padding-top: 9px; }
 .mu-carta .mu-fallo-orden { color: #ffb9a0; font-weight: 600; }
 .mu-puertas { display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); padding-top: 0; }
 .losa .mu-puertas button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; padding: 5px 2px; font-size: 12.5px; line-height: 1.15; color: #fff0cc; background: #2a120999; border-radius: 4px; box-shadow: inset 0 0 0 1px #d8b87855; }
@@ -240,4 +239,60 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 /* ---- pantallas más pequeñas ---- */
 @media (max-width: 1399px) and (min-height: 521px) {
   .mundo-screen.con-ventana .pz-barra > button.mu-saco { display: none; }
+}
+@media (min-width: 960px) and (max-width: 1330px) and (min-height: 521px) {
+  .mundo-screen .pz-barra { left: 346px; transform: none; max-width: calc(100% - 440px); }
+}
+@media (max-width: 1190px) and (min-height: 521px) {
+  .mundo-screen .pz-riel button { flex-basis: 88px; width: 88px; }
+  .mundo-screen .pz-barra .mu-llenar, .mundo-screen.con-ventana .pz-barra .mu-paso { display: none; }
+}
+@media (min-width: 761px) and (max-width: 959px) and (min-height: 521px) {
+  .mundo-screen { --minimapa: 120px; }
+  .mundo-screen .pz-barra { top: auto; bottom: 128px; max-width: none; }
+  .mundo-screen.con-ventana .pz-barra { visibility: hidden; }
+}
+/* un móvil o una ventana de pie: la barra baja junto a la repisa y las ventanas ocupan la pantalla */
+@media (max-width: 760px) and (min-height: 521px) {
+  .mundo-screen { --minimapa: 76px; }
+  .mundo-screen .pz-blason { top: 10px; left: 10px; width: min(316px, calc(100% - 84px)); }
+  .mundo-screen .pz-riel { left: 10px; right: 10px; bottom: 10px; max-width: none; grid-template-columns: repeat(5, 1fr); }
+  .mundo-screen .pz-riel button { width: auto; padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; }
+  .mundo-screen .pz-barra { top: auto; bottom: 108px; left: 10px; right: 10px; max-width: none; flex-wrap: wrap; justify-content: center; row-gap: 2px; }
+  .mundo-screen .pz-barra > * { padding: 3px 9px; }
+  .mundo-screen.con-ventana .pz-barra { visibility: hidden; }
+  .mu-saco { gap: 7px; }
+  .mu-saco .pz-hueco { width: 48px; height: 40px; }
+  .mundo-screen .asent-minimapa { right: 20px; bottom: 246px; box-shadow: 0 0 0 2px #1a1008, 0 0 0 5px #8a5f2e, 0 0 0 6px #d8b878, 0 0 0 7px #1a1008; }
+  .mapa-zoom-movil { left: 14px; bottom: 294px; }
+  .mundo-screen .misiones-rastreador { display: none; }
+  .mundo-screen :is(.asent-ocupacion, .jugador-alerta) { top: 200px; left: 10px; transform: none; max-width: calc(100% - 84px); }
+  .mundo-screen:has(> .asent-ocupacion:not([hidden])) .jugador-alerta { top: 268px; }
+  .mundo-screen .asent-ocupacion .dibujo { display: none; }
+  :is(.mapa-siguiendo, .mundo-screen .mapa-aviso) { bottom: 246px; }
+  .mu-ventana, .mu-ventana.mu-fundar { inset: 10px; width: auto; z-index: 8; }
+  .mu-ventana.mu-fundar { top: auto; height: 50vh; }
+  .mu-fundar > .banda { display: none; }
+  .mu-ventana .mu-heroe { display: grid; grid-template-columns: 62px 1fr auto; gap: 0 8px; }
+  .mu-ventana .mu-heroe > .mu-quien { grid-row: 1 / 3; }
+  .mu-ventana .mu-heroe > .tropitas { grid-area: 2 / 2 / 3 / 4; justify-content: flex-start; }
+  .mundo-screen .guias-mundo { top: auto; bottom: 336px; left: 10px; right: 78px; width: auto; }
+  .mundo-screen:has(> .mu-fundar) .guias-mundo { bottom: calc(50vh + 20px); }
+  .mundo-screen :is(.camino-paso p, .camino-marcas) { display: none; }
+  .mu-carta, .mu-carta[style*="--x"] { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: calc(100% - 84px); z-index: 8; }
+  .marca-placa small { display: none; }
+  body:has(.mundo-screen) .chat-raiz { --chat-izq: 14px; --chat-abajo: 246px; }
+  body:has(.mu-carta:not([hidden])) .chat-raiz:not(.abierto) { display: none; }
+}
+/* móvil apaisado: toda la pantalla va al 60 %, así que lo que se lee crece */
+@media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .mundo-screen .pz-barra { left: 346px; transform: none; max-width: none; }
+  .mundo-screen .pz-riel button { height: 76px; }
+  .mundo-screen .pz-riel button > .dibujo:first-child { width: 78px; height: 62px; }
+  .mundo-screen .mapa-zoom-movil { left: 14px; bottom: 114px; }
+  .mundo-screen.con-ventana .pz-barra { visibility: hidden; }
+  .mu-ventana { top: 6px; bottom: 6px; left: 6px; zoom: 1.35; z-index: 8; }
+  .mu-carta, .mu-carta[style*="--x"] { left: auto; right: 6px; top: 6px; width: 360px; max-height: calc(100% - 12px); zoom: 1.3; z-index: 8; }
+  .marca-placa { font-size: 16px; }
+  .marca-placa small { font-size: 14px; }
 }

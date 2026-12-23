@@ -25,12 +25,16 @@ export interface Ficha {
   dice?: (string | false | null | undefined)[];
   cuerpo?: string;
   acciones?: AccionPuerta[];
+  /** Dónde está, si es algo quieto al que se puede ir: con tu columna lejos de su puerta, la primera acción es «Marchar» (la cablea `main.ts`). */
+  lugar?: { x: number; y: number };
   /** Un motivo que no es de un botón. */
   motivo?: string;
 }
 
+const MARCHAR: AccionPuerta = { id: 'marchar', etiqueta: 'Marchar', icono: 'columna' };
+
 export function htmlFicha(p: ProyeccionJugador, f: Ficha): string {
-  const acciones = f.acciones ?? [], apagadas = acciones.filter((a) => a.motivo), porques = [...new Set(apagadas.map((a) => a.motivo!))];
+  const acciones = [...(f.lugar && miColumna(p) && !columnaALaPuerta(p, f.lugar) ? [MARCHAR] : []), ...(f.acciones ?? [])], apagadas = acciones.filter((a) => a.motivo), porques = [...new Set(apagadas.map((a) => a.motivo!))];
   const motivos = [...porques.map((m) => (porques.length > 1 ? `${apagadas.filter((a) => a.motivo === m).map((a) => a.etiqueta).join(' y ')}: ${m}` : m)), ...(f.motivo ? [f.motivo] : [])];
   const lineas = (f.dice ?? []).filter(Boolean).map((l) => `<p>${l}</p>`).join('');
   return `${cabecera(f.titulo, 'data-cerrar-ficha')}

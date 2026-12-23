@@ -1095,7 +1095,7 @@ export const FICHA_AVANZADA: FichaMapaExtra = {
       titulo: nombreDeAvanzada(x.etapa), escena: dibujo(x.etapa >= 3 ? 'ciudadela' : 'o-avanzada'), faccionId: madre.faccionId, sello: selloDe(p, x.propia ? p.faccionId : madre.faccionId),
       dice: [`De ${escapar(nombrePlaza(p, x.madreId))}.`, lejania(p, x.posicion)],
       cuerpo: `${rasgosDe(x)}${obra.cuerpo}`,
-      acciones: [...puerta.acciones, ...obra.acciones, ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propia, c)], motivo: puerta.nota,
+      lugar: x.posicion, acciones: [...puerta.acciones, ...obra.acciones, ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propia, c)], motivo: puerta.nota,
     });
   },
   cablear: (cont, p, x: AvanzadaDeMapa, c) => {
@@ -1119,7 +1119,7 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
       titulo: nombreDePueblo(x), escena: dibujo(!esAldea(x) ? 'o-pueblo' : x.cultivo === 'ganado' ? 'o-aldeaGanado' : 'o-aldea'), faccionId: madre.faccionId, sello: selloDe(p, x.propio ? p.faccionId : madre.faccionId, 'Tuyo'),
       dice: [`De ${escapar(nombrePlaza(p, x.madreId))}.`, lejania(p, x.posicion), x.propio && x.fertilidad !== undefined && `Fertilidad ${x.fertilidad.toFixed(2).replace('.', ',')}.`],
       cuerpo: `${x.propio ? rasgos(rasgo('caravana', x.carroId ? 'Su carro lleva a la plaza' : 'Sin carro de acarreo', [], Boolean(x.carroId))) : ''}${rasgosDe(x)}${obra.cuerpo}`,
-      acciones: [...entrar.acciones, ...obra.acciones, ...ventanas, ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propio, c)], motivo: entrar.nota,
+      lugar: x.posicion, acciones: [...entrar.acciones, ...obra.acciones, ...ventanas, ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propio, c)], motivo: entrar.nota,
     });
   },
   cablear: (cont, p, x: PuebloDeMapa, c) => {
@@ -1169,9 +1169,8 @@ const escaparTexto = (t: string): string => t.replace(/[&<>"']/g, (c) => `&#${c.
  * el que va solo; un ejército, por orden de su Líder. Si aún no se puede, no hay botón y la nota dice por qué. */
 function puertaDePueblo(p: ProyeccionJugador, x: PuebloDeMapa): { acciones: AccionPuerta[]; nota: string } {
   const mi = miColumna(p);
-  if (!mi || ocupada(x) || !(x.propio || faccionAmiga(p, madreDe(p, x).faccionId))) return { acciones: [], nota: '' };
+  if (!mi || ocupada(x) || !(x.propio || faccionAmiga(p, madreDe(p, x).faccionId)) || !columnaALaPuerta(p, x.posicion)) return { acciones: [], nota: '' };
   const solo = mi.participantes.length === 1;
-  if (!columnaALaPuerta(p, x.posicion)) return { acciones: [], nota: 'Para entrar, acércate a su puerta.' };
   if (!solo && mi.liderId !== p.heroeId) return { acciones: [], nota: 'Solo el Líder hace entrar al ejército.' };
   return { acciones: [{ id: 'entrar', etiqueta: solo ? 'Entrar' : 'Entrar con el ejército', icono: 'puerta', principal: true }], nota: '' };
 }
@@ -1216,7 +1215,7 @@ export const FICHA_OBRA: FichaMapaExtra = {
     const madre = madreDe(p, o);
     return htmlFicha(p, {
       titulo: nombreDeObra(o, p), escena: dibujo('o-obra'), faccionId: madre.faccionId, sello: selloDe(p, o.propia ? p.faccionId : madre.faccionId),
-      dice: [`De ${escapar(nombrePlaza(p, o.madreId))}.`, lejania(p, o.posicion), !o.propia && 'Aún no se puede atacar.'], ...fichaDeObra(p, o, false),
+      dice: [`De ${escapar(nombrePlaza(p, o.madreId))}.`, lejania(p, o.posicion), !o.propia && 'Aún no se puede atacar.'], lugar: o.posicion, ...fichaDeObra(p, o, false),
     });
   },
   cablear: (cont, p, o: ObraDeMapa, c) => cablearObra(cont, p, o, c),

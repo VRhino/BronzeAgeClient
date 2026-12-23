@@ -9,12 +9,11 @@
 // tropa, el Gobernador de la madre dentro de ella o de la avanzada (motor 0e283fb, cliente 0.179.0). Mejorar, reparar, destruir y cancelar su obra
 // son de la madre: Territorio, tarjeta de la avanzada.
 import { chipLiderazgo } from './liderazgo';
-import { bloqueDeDatos, capacidadDeViveres, radioDePuerta, tropasReclutables, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
+import { bloqueDeDatos, capacidadDeViveres, tropasReclutables, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, AvanzadaDeMapa, Escuadron } from '../tiposDominio';
-import { distanciaAlBorde } from './puerta';
 import { ayuda } from './ayuda';
-import { miColumna } from './ejercitos';
+import { columnaALaPuerta, miColumna } from './ejercitos';
 import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
 import { cartaDeEscuadra, candidataDeEscuadra, tropaConColor } from './tropaConColor';
@@ -110,10 +109,7 @@ const barra = (valor: number, tope: number): string => {
 export function puertaDeAvanzada(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar, ejecutar: Ejecutar): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta>; nota: string } {
   const nada = { acciones: [] as AccionPuerta[], ventanas: {} as Record<string, () => VentanaPuerta>, nota: '' };
   const mi = miColumna(p);
-  if (!mi || !operativa(x) || !puertaAbierta(p, x)) return nada;
-  const d = distanciaAlBorde(p, mi.posicionActual, x.posicion);
-  const puerta = radioDePuerta();
-  if (d > puerta) return { ...nada, nota: 'Para entrar, acércate a su puerta.' };
+  if (!mi || !operativa(x) || !puertaAbierta(p, x) || !columnaALaPuerta(p, x.posicion)) return nada;
   const solo = mi.participantes.length === 1;
   const lider = solo || mi.liderId === p.heroeId;
   const acciones: AccionPuerta[] = [];
