@@ -124,7 +124,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     return {
       ...pasoDe(sala, lado), heroes: heroesDe(sala, lado), tipo: sala.ticket.contextoEstrategico?.tipo.case ?? '', spawns: sala.spawns, jugable: sala.batalla.jugable, heroe, lado,
       tuyos: suyos.map((b) => b.id), formaciones: Object.fromEntries(suyos.map((b) => [b.id, b.permitidas])), despliegue: zonaDeDespliegue(sala.batalla, lado, sala.spawns[lado]), arranques: sala.batalla.arranques ?? null,
-      llegadas: l ? { atacante: { ...l.atacante, radio }, defensor: { ...l.defensor, radio } } : null, radioCarro: REGLAS.carro.radio,
+      // en el rescate de un campamento de bandidos, el círculo de casa del carro robado
+      llegadas: l ? { atacante: { ...l.atacante, radio }, defensor: { ...l.defensor, radio } } : sala.batalla.casa ? { atacante: { ...sala.batalla.casa, radio: REGLAS.carro.casa } } : null, radioCarro: REGLAS.carro.radio,
     };
   }
 
@@ -133,7 +134,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => b.lado === lado || ((s.fase === 'en_curso' || s.fase === 'acabada') && !escondido(b))).map((b) => visto(s.batalla, b, lado, gizmos)),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
     banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
-    carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado, ...(c.tiene && { tiene: c.tiene }), ...(c.huye && c.asegurado && { escapado: true as const }) })),
+    carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado, ...(c.tiene && { tiene: c.tiene }), ...(c.huye && c.asegurado && c.de === 'defensor' && { escapado: true as const }) })),
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
   });
 

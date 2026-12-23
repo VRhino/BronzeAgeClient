@@ -94,24 +94,40 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
   }
 }
 
+/** Los de ruta corren por ella hasta tener un enemigo a menos de tantos m. */
+const RUTA_HASTA = 28;
 /** De frente: hasta 70° a cada lado de su rumbo. */
 const VISTA_DE_FRENTE = (70 * Math.PI) / 180;
 const angulo = (d: number) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
 
 /** Los bandidos de un campamento con escena (Víctor, 2026-12-23): quietos hasta ver a alguien o perder un hombre (y reaccionan en la decisión
- * siguiente), sin avisarse entre ellos; los que escoltan un carro, andando con él. Con su bandera tomada 3 s salen todos y nadie guarda. Los
- * escondidos saltan también al pisar el atacante la trampa o al no quedar ningún grupo a la vista, y ya no se esconden más.
- * Alertados, van a por el más cercano; los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. */
+ * siguiente), sin avisarse entre ellos; los que escoltan un carro, andando con él; los de patrulla, de ida y vuelta por ella. Con su bandera
+ * tomada 3 s salen todos y nadie guarda. La alarma de la batalla es el primero que se alerta (o la bandera); los que oyen, se alertan sus `oye` s
+ * después. Los escondidos saltan también al pisar el atacante la trampa o al no quedar ningún grupo a la vista (los que oyen, solo si aún no
+ * hubo alarma), y ya no se esconden más. Alertados, los de ruta corren por ella hasta tener a alguien a 28 m; luego van a por el más cercano;
+ * los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. */
 function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
   const v = b.vigia!;
   const ve = (e: Bloque) => distancia(b, e) <= (angulo(Math.atan2(e.y - b.y, e.x - b.x) - b.rumbo) <= VISTA_DE_FRENTE ? v.frente : v.espalda);
-  const alarma = !!batalla.banderas?.some((f) => f.base && f.de === b.lado && f.tomando && f.tomando !== b.lado && f.progreso >= 3 * (f.toma ?? REGLAS.bandera.toma));
-  if (alarma) delete v.guarda;
+  const bandera = !!batalla.banderas?.some((f) => f.base && f.de === b.lado && f.tomando && f.tomando !== b.lado && f.progreso >= 3 * (f.toma ?? REGLAS.bandera.toma));
+  if (bandera) {
+    delete v.guarda;
+    batalla.alarma ??= batalla.t;
+  }
   if (!v.alerta) {
-    const salta = v.oculto && (enemigos.some((e) => v.trampa && hombresDe(e).some((h) => enPoligono(v.trampa!, h))) || !batalla.bloques.some((x) => x.lado === b.lado && activo(x) && x.vigia && !x.vigia.oculto));
-    v.alerta = alarma || !!salta || b.soldados < b.iniciales || enemigos.some(ve);
-    if (v.alerta) delete v.oculto;
-    else if (v.escolta) escoltar(batalla, b, v.escolta);
+    const oye = v.oye !== undefined && batalla.alarma !== undefined && batalla.t >= batalla.alarma + v.oye;
+    const solos = (v.oye === undefined || batalla.alarma === undefined) && !batalla.bloques.some((x) => x.lado === b.lado && activo(x) && x.vigia && !x.vigia.oculto);
+    const salta = v.oculto && (enemigos.some((e) => v.trampa && hombresDe(e).some((h) => enPoligono(v.trampa!, h))) || solos);
+    v.alerta = bandera || oye || !!salta || b.soldados < b.iniciales || enemigos.some(ve);
+    if (v.alerta) {
+      delete v.oculto;
+      batalla.alarma ??= batalla.t;
+    } else if (v.escolta) escoltar(batalla, b, v.escolta);
+    else if (v.patrulla) {
+      const p = v.patrulla;
+      if (mide(b, p[0]!) <= IA.tolerancia) p.push(p.shift()!);
+      poner(b, { mover: copia(p[0]!) });
+    }
     return;
   }
   formacion(b, enemigos);
@@ -119,6 +135,12 @@ function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
   if (toca.length) {
     if (!('atacar' in b.orden)) poner(b, { atacar: toca[0]!.id });
     return;
+  }
+  if (v.ruta && enemigos.some((e) => distancia(b, e) < RUTA_HASTA)) delete v.ruta;
+  if (v.ruta) {
+    if (mide(b, v.ruta[0]!) <= IA.tolerancia) v.ruta.shift();
+    if (v.ruta[0]) return poner(b, { mover: copia(v.ruta[0]), correr: true });
+    delete v.ruta;
   }
   const e = mejorPor(v.guarda === undefined ? enemigos : enemigos.filter((x) => mide(v.puesto, x) <= v.guarda!), (x) => distancia(b, x));
   if (e) return poner(b, { atacar: e.id, correr: true });

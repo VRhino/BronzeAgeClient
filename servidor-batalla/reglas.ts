@@ -147,7 +147,7 @@ export interface Bloque {
   curada?: boolean;
   /** Los bandidos del campamento de nivel 1 (`ia.ts`, `vigilar`): lo que ven de frente y de espaldas (m), su sitio y su rumbo, hasta dónde lo
    * guardan (sin `guarda`, persiguen) y si ya los alertaron. */
-  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean; oculto?: boolean; trampa?: P[]; escolta?: string };
+  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean; oculto?: boolean; trampa?: P[]; escolta?: string; oye?: number; patrulla?: P[]; ruta?: P[] };
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
   /** Desbandada: el punto del borde por el que huye, el mismo toda la huida. */
@@ -255,6 +255,10 @@ export interface Batalla {
   arranques?: Partial<Record<Lado, Rect>>;
   /** En un pueblo, la zona de despliegue de cada bando, recortada para que acabe antes de su campamento (`zonaDeDespliegue`). */
   despliegues?: Record<Lado, Rect>;
+  /** En un campamento de bandidos con escena: el centro de su plano, adónde vuelve el carro robado y cuándo se dio la alarma (s; `vigilar`, ia.ts). */
+  centro?: P;
+  casa?: P;
+  alarma?: number;
   /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
   saqueo?: boolean;
   /** Los segundos que faltan para que la IA vuelva a decidir (`ia.ts`). */
@@ -426,8 +430,9 @@ export const REGLAS = {
   // las banderas (Víctor, 2026-12-14): se toman igual que un suministro, pero en 60 s
   bandera: { radio: 20, toma: 100 / 60 },
   // los carros, con los valores provisionales de §3.10.1 apartado 8: su círculo de influencia, 30 s de conquista con un soldado y hasta 3
-  // veces más rápida con 20 (una escuadra), 1 m/s, el círculo de llegada (25 m de radio a 40 m del borde de su bando) y 60 s para asegurar
-  carro: { radio: 15, toma: 30, rapidez: 3, conTodos: 20, velocidad: 1, llegada: 25, delBorde: 40, asegura: 60 },
+  // veces más rápida con 20 (una escuadra), 1 m/s, el círculo de llegada (25 m de radio a 40 m del borde de su bando) y 60 s para asegurar; el
+  // de casa del carro robado de un campamento de bandidos, 12 m
+  carro: { radio: 15, toma: 30, rapidez: 3, conTodos: 20, velocidad: 1, llegada: 25, delBorde: 40, asegura: 60, casa: 12 },
 };
 
 const VELOCIDAD_CABALLERIA = 60;
@@ -1734,7 +1739,7 @@ function carrear(batalla: Batalla, c: Carro, dt: number): void {
   if (c.asegurando >= r.asegura) [c.asegurado, c.destino] = [c.dueno, null];
 }
 
-/** Un paso de un carro que huye: el de su bando sigue solo su camino; al acabarlo, escapa. Tomado, se queda donde está. */
+/** Un paso de un carro que huye: el de su bando sigue solo su camino; al acabarlo, escapa (o, el robado, llega a casa). Tomado, se queda donde está. */
 function huir(c: Carro, dt: number): void {
   const q = c.huye![0];
   if (c.dueno !== c.de) return;
@@ -1838,8 +1843,9 @@ export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } 
   const caida = (de: Lado) => batalla.banderas?.some((f) => f.base && f.de === de && f.dueno !== de);
   if (caida('defensor')) return { ganador: 'atacante', razon: 'bandera_base' };
   if (caida('atacante')) return { ganador: 'defensor', razon: 'bandera_base' };
-  // los carros que huyen: gana quien tiene 2 de 3 (el atacante, tomados; el defensor, escapados)
-  const huyen = batalla.carros?.filter((c) => c.huye) ?? [];
+  // los carros que huyen: gana quien tiene 2 de 3 (el atacante, tomados; el defensor, escapados); el robado, el atacante si llega a casa
+  if (batalla.carros?.some((c) => c.huye && c.de === 'atacante' && c.asegurado)) return { ganador: 'atacante', razon: 'carros_tomados' };
+  const huyen = batalla.carros?.filter((c) => c.huye && c.de === 'defensor') ?? [];
   if (huyen.filter((c) => c.dueno === 'atacante').length >= 2) return { ganador: 'atacante', razon: 'carros_tomados' };
   if (huyen.filter((c) => c.asegurado).length >= 2) return { ganador: 'defensor', razon: 'carros_escapados' };
   if (batalla.carros?.length && !batalla.saqueo && batalla.carros.every((c) => c.asegurado)) return { ganador: null, razon: 'todos_asegurados' };

@@ -1,8 +1,9 @@
 // Los campamentos de bandidos con escena (`src/batalla/campo/bandidos.ts`). El de nivel 1, «Los merodeadores»: sus tres grupos en su sitio
 // del plano con un solo suministro de nadie, lo que no se pisa, cómo vigilan (`vigilar`, ia.ts) y sus consejos (`consejos.ts`). Las tres
-// escenas del nivel 2: la bandera, los escondidos y los carros que huyen. El nivel 3 y el saqueo de caravana, con su plantilla de siempre.
+// escenas del nivel 2: la bandera, los escondidos y los carros que huyen. Las dos del nivel 3: la alarma, los que oyen, la patrulla, los
+// refuerzos, la ruta, la empalizada y el carro robado. El nivel 4 y el saqueo de caravana, con su plantilla de siempre.
 import { describe, expect, test } from 'vitest';
-import { crearBatalla, datosDe } from '../servidor-batalla/batalla';
+import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { distancia, escondido, final, ladoTocado, ordenar, paso, pisable, repartoDeCarros, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import { sueloDe } from '../servidor-batalla/solidos';
 import type { BloqueVisto, Paso } from '../servidor-batalla/protocolo';
@@ -10,6 +11,8 @@ import { colocarBandidos, ESCENA_BANDIDOS_1 as E, escenaDeBandidos, escenaDelCam
 import { ZONA, zonaDelCampo, type Spawns } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { consejoDe, type Consejos } from '../src/batalla/consejos';
+import { avisosDe, textoDelFin } from '../src/batalla/estado';
+import { SUELO } from '../src/batalla/campo/pueblo';
 import { ticketDe } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
 
@@ -93,11 +96,12 @@ describe('en el campo del ticket, con su suelo', () => {
   }, 30_000);
 });
 
-describe('el nivel 2', () => {
-  const escena = (k: string) => escenaDeBandidos(ticketDe(`bandidos-2-${k}`))!;
-  const nueva = (k: string) => crearBatalla(ticketDe(`bandidos-2-${k}`), datos, SPAWNS, 600);
+/** Las mesas de las escenas del nivel `nivel` (`bandidos-<nivel>-<k>`): su escena, una batalla nueva, un punto del plano en el campo y lo que
+ * queda de la batalla: tus escuadras, la primera en (u, v) del plano de la escena, y del defensor solo los grupos `quedan`. */
+function enNivel(nivel: number) {
+  const escena = (k: string) => escenaDeBandidos(ticketDe(`bandidos-${nivel}-${k}`))!;
+  const nueva = (k: string) => crearBatalla(ticketDe(`bandidos-${nivel}-${k}`), datos, SPAWNS, 600);
   const enLa = (k: string, q: number[]) => colocarBandidos(SPAWNS, escena(k)).en(q);
-  /** Lo que queda de la batalla: tus escuadras, la primera en (u, v) del plano de la escena, y del defensor solo los grupos `quedan`. */
   const solo = (b: Batalla, k: string, q: number[], quedan: number[]) => {
     const [a, otra] = tuyas(b);
     Object.assign(a!, enLa(k, q));
@@ -106,6 +110,11 @@ describe('el nivel 2', () => {
     delete b.pelea;
     return a!;
   };
+  return { escena, nueva, enLa, solo };
+}
+
+describe('el nivel 2', () => {
+  const { escena, nueva, enLa, solo } = enNivel(2);
 
   test.each(['emboscada', 'paso', 'carros'])('«%s»: sus grupos, y se pisa lo que hay que pisar', (k) => {
     const t = ticketDe(`bandidos-2-${k}`), e = escena(k), c = campoDelTicket(t), en = colocarBandidos(c.spawns!, e).en, b = Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c));
@@ -120,7 +129,7 @@ describe('el nivel 2', () => {
   test('la misma id da siempre la misma escena; con muchas, salen las tres', () => {
     expect(escenaDelCampamento('bandidos-7', 2)).toBe(escenaDelCampamento('bandidos-7', 2));
     expect(new Set(Array.from({ length: 30 }, (_, i) => escenaDelCampamento(`bandidos-${i}`, 2)!.nombre)).size).toBe(3);
-    expect(escenaDelCampamento('bandidos-7', 3)).toBeNull();
+    expect(escenaDelCampamento('bandidos-7', 4)).toBeNull();
   });
 
   test('la bandera: 30 s solos dentro ganan', () => {
@@ -195,11 +204,141 @@ describe('el nivel 2', () => {
   });
 });
 
-test('el nivel 3 y el saqueo de caravana de nivel 1 siguen con su plantilla', () => {
+describe('el nivel 3', () => {
+  const { escena, nueva, enLa, solo } = enNivel(3);
+
+  test.each(['guarida', 'rescate'])('«%s»: sus grupos, y se pisa lo que hay que pisar; la empalizada, no', (k) => {
+    const t = ticketDe(`bandidos-3-${k}`), e = escena(k), c = campoDelTicket(t), en = colocarBandidos(c.spawns!, e).en, b = Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c));
+    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, g.hombres]));
+    for (const q of [...e.grupos.flatMap((g) => [g.en, ...(g.patrulla ?? []), ...(g.ruta ?? [])]), ...(e.carros ?? []), ...(e.casa ? [e.casa] : []), ...(e.bandera ? [e.bandera] : [])]) expect(pisable(b, en(q)), `${q}`).toBe(true);
+    // shortcut: la rejilla marca cada tramo cada 0,5 m y en diagonal puede saltarse una celda (lo para `solidos`); basta con que se marque
+    for (const [a, z] of e.empalizadas ?? []) expect([0.25, 0.5, 0.75].some((f) => !pisable(b, en([a![0]! + (z![0]! - a![0]!) * f, a![1]! + (z![1]! - a![1]!) * f]))), `${a}`).toBe(true);
+  }, 30_000);
+
+  test('el río del rescate: se cruza andando, solo por sus dos vados, y cada uno deja pasar al menos 12 m', () => {
+    const t = ticketDe('bandidos-3-rescate'), e = escena('rescate'), c = campoDelTicket(t), en = colocarBandidos(c.spawns!, e).en, r = sueloDe(t, c).noSePisa, o = r.lado / 2;
+    const { eje, ancho, vados } = e.rio!;
+    /** El tramo del eje en `x` del plano: su punto y su dirección (unitaria). */
+    const enEje = (x: number) => {
+      const i = eje.findIndex((q) => q[0]! > x), [a, z] = [eje[i - 1]!, eje[i]!], l = Math.hypot(z[0]! - a[0]!, z[1]! - a[1]!), f = (x - a[0]!) / (z[0]! - a[0]!);
+      return { y: a[1]! + (z[1]! - a[1]!) * f, u: [(z[0]! - a[0]!) / l, (z[1]! - a[1]!) / l] as const };
+    };
+    const celda = (p: { x: number; y: number }) => Math.floor((p.y + o) / r.celda) * r.n + Math.floor((p.x + o) / r.celda);
+    const centro = (k: number) => ({ x: (k % r.n + 0.5) * r.celda - o, y: (Math.floor(k / r.n) + 0.5) * r.celda - o });
+    /** ¿Se va de la placa al carro de celda pisable en celda pisable, dentro del campo, sin las de a menos de `tapar` m de los vados? */
+    const llega = (tapar: number) => {
+      const tapados = vados.map(([x]) => en([x!, enEje(x!).y])), L = c.jugable / 2;
+      const vale = (k: number) => { const q = centro(k); return Math.abs(q.x) < L && Math.abs(q.y) < L && r.celdas[k] !== SUELO.noSePisa && tapados.every((v) => Math.hypot(q.x - v.x, q.y - v.y) >= tapar); };
+      const meta = celda(en(e.carros![0]!)), visto = new Uint8Array(r.n * r.n), cola = [celda(en(e.placa))];
+      for (let k = cola.pop(); k !== undefined; k = cola.pop()) {
+        if (k === meta) return true;
+        for (const v of [k - 1, k + 1, k - r.n, k + r.n]) if (v >= 0 && v < visto.length && !visto[v] && vale(v)) cola.push(v), (visto[v] = 1);
+      }
+      return false;
+    };
+    expect([llega(0), llega(25)]).toEqual([true, false]);
+    // de orilla a orilla de cada vado, a ±6 m de su centro a lo largo del río
+    for (const [x] of vados) {
+      const { y, u } = enEje(x!);
+      for (let s = -6; s <= 6; s += 1) for (let d = -ancho; d <= ancho; d += 1) expect(r.celdas[celda(en([x! + u[0] * s - u[1] * d, y + u[1] * s + u[0] * d]))], `${x} ${s} ${d}`).not.toBe(SUELO.noSePisa);
+    }
+  }, 30_000);
+
+  test('la alarma: la da el primero que ve; el que oye sale sus segundos después, aunque no vea a nadie', () => {
+    const b = nueva('guarida'), [g1, g3] = [grupo(b, 1), grupo(b, 3)];
+    solo(b, 'guarida', [15, 35], [1, 3]);
+    segundos(b, 2.5);
+    expect([g1.vigia!.alerta, b.alarma !== undefined, g3.vigia!.alerta]).toEqual([true, true, false]);
+    segundos(b, 3);
+    expect(g3.vigia!.alerta).toBe(false);
+    segundos(b, 4);
+    expect(g3.vigia!.alerta).toBe(true);
+  });
+
+  test('la patrulla anda ida y vuelta por sus puntos sin alertarse', () => {
+    const b = nueva('guarida'), g = grupo(b, 4), [ida, vuelta] = [enLa('guarida', [34, 40]), enLa('guarida', [60, -72])];
+    solo(b, 'guarida', escena('guarida').placa, [4]);
+    let [a, z] = [Infinity, Infinity];
+    for (let s = 0; s < 300; s += 5) {
+      segundos(b, 5);
+      [a, z] = [Math.min(a, Math.hypot(g.x - ida.x, g.y - ida.y)), Math.min(z, Math.hypot(g.x - vuelta.x, g.y - vuelta.y))];
+    }
+    expect([a < 8, z < 8, g.vigia!.alerta]).toEqual([true, true, false]);
+  }, 30_000);
+
+  test('los refuerzos: escondidos aunque caigan los demás, sin acabar la batalla; llegan a los 45 y a los 60 s de la alarma', () => {
+    const b = nueva('rescate'), a = solo(b, 'rescate', [9, -30], [1, 2, 3, 4]), [g1, g2, g3, g4] = [1, 2, 3, 4].map((n) => grupo(b, n));
+    a.mando = { humano: 'yo' };
+    expect([escondido(g3!), escondido(g4!), ordenar(b, 'yo', a.id, { atacar: g3!.id })]).toEqual([true, true, 'no_existe']);
+    segundos(b, 2.5);
+    const alarma = b.alarma!;
+    [g1, g2].forEach((g) => Object.assign(g!, { soldados: 0, estado: 'muerto' }));
+    segundos(b, 6);
+    expect([escondido(g3!), final(b)]).toEqual([true, null]);
+    segundos(b, alarma + 44 - b.t);
+    expect(escondido(g3!)).toBe(true);
+    segundos(b, 4);
+    expect([escondido(g3!), escondido(g4!)]).toEqual([false, true]);
+    segundos(b, alarma + 63 - b.t);
+    expect(escondido(g4!)).toBe(false);
+  }, 30_000);
+
+  test('la ruta: ya alertado, corre por ella; con alguien a menos de 28 m, va a por él', () => {
+    const b = nueva('rescate'), g = grupo(b, 4), a = solo(b, 'rescate', escena('rescate').placa, [4]);
+    Object.assign(g.vigia!, { alerta: true, oculto: undefined });
+    segundos(b, 2.5);
+    expect(g.orden).toEqual({ mover: enLa('rescate', [96, 24]), correr: true });
+    Object.assign(a, { x: g.x + 15, y: g.y });
+    delete b.pelea;
+    segundos(b, 2);
+    expect(['atacar' in g.orden, g.vigia!.ruta]).toEqual([true, undefined]);
+  });
+
+  test('el carro robado: quieto con ellos; tomado, vuelve solo hacia casa; en casa, ganas', () => {
+    const b = nueva('rescate'), c = b.carros![0]!, a = solo(b, 'rescate', escena('rescate').placa, [3]), casa = enLa('rescate', escena('rescate').casa!);
+    // el que queda, quieto y lejos: que no acabe la batalla
+    grupo(b, 3).mando = { humano: 'nadie' };
+    expect([c.de, c.dueno]).toEqual(['atacante', 'defensor']);
+    const antes = [c.x, c.y];
+    segundos(b, 5);
+    expect([c.x, c.y]).toEqual(antes);
+    Object.assign(a, { x: c.x + 8, y: c.y });
+    delete b.pelea;
+    segundos(b, 31);
+    expect(c.dueno).toBe('atacante');
+    Object.assign(a, enLa('rescate', escena('rescate').placa));
+    delete b.pelea;
+    const lejos = Math.hypot(c.x - casa.x, c.y - casa.y);
+    segundos(b, 10);
+    expect(lejos - Math.hypot(c.x - casa.x, c.y - casa.y)).toBeGreaterThan(5);
+    expect(final(b)).toBeNull();
+    c.huye!.splice(0);
+    paso(b, REGLAS.paso);
+    expect([c.asegurado, final(b)]).toEqual(['atacante', { ganador: 'atacante', razon: 'carros_tomados' }]);
+  }, 30_000);
+
+  test('un grupo que cae donde no se pisa se acerca al centro del plano', () => {
+    const b = nueva('rescate'), g = grupo(b, 3), c = b.centro!, n = 60, celdas = new Uint8Array(n * n);
+    for (let k = 0; k < n * n; k++) if (Math.hypot((k % n + 0.5) * 10 - 300 - c.x, (Math.floor(k / n) + 0.5) * 10 - 300 - c.y) > 150) celdas[k] = SUELO.noSePisa;
+    b.noSePisa = { lado: 600, celda: 10, n, celdas };
+    expect(pisable(b, g)).toBe(false);
+    alSeco(b, SPAWNS);
+    expect([pisable(b, g), g.vigia!.puesto]).toEqual([true, { x: g.x, y: g.y }]);
+  });
+
+  test('el aviso de los que salen de donde no se veían, una vez; y el fin del rescate', () => {
+    const e = (id: string) => ({ id, lado: 'defensor', estado: 'firme' }) as BloqueVisto;
+    expect(avisosDe([e('a')], [e('a'), e('b'), e('c')], 'atacante', '¡Emboscada!')).toEqual(['¡Emboscada!']);
+    expect(avisosDe([], [e('a')], 'atacante', '¡Emboscada!')).toEqual([]);
+    expect(textoDelFin({ ganador: 'atacante', razon: 'carros_tomados', carros: [], escuadras: [] } as never, 'atacante', 0, true).detalle).toBe('El carro está a salvo. Caídos: 0.');
+  });
+});
+
+test('el nivel 4 y el saqueo de caravana de nivel 1 siguen con su plantilla', () => {
   const saqueo = ticketDe('saqueo-caravana'), c = saqueo.contextoEstrategico!.tipo;
   if (c.case === 'saqueoCaravana') c.value.nivel = 1;
   const de = (b: Batalla) => b.bloques.filter((x) => x.id.startsWith('bandidos-')).map((x) => [x.tropa.id, x.soldados, !!x.vigia]);
-  expect(de(crearBatalla(ticketDe('campamento'), datos, SPAWNS, 600))).toEqual([1, 2, 3].map(() => ['milicia_lanceros', 20, false]));
+  expect(de(crearBatalla(ticketDe('campamento'), datos, SPAWNS, 600))).toEqual([['lanceros_mimbre', 25, false], ['lanceros_mimbre', 25, false], ['honderos', 18, false]]);
   expect(de(crearBatalla(saqueo, datos, SPAWNS, 600))).toEqual([['milicia_lanceros', 10, false]]);
 });
 

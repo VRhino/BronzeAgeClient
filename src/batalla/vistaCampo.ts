@@ -377,6 +377,8 @@ export class Vista3D {
     }
 
     if (pueblo) this.grupo.add(pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
+    // las empalizadas de un campamento de bandidos, las de los campamentos de un pueblo
+    if (pueblo?.bandidos?.escena.empalizadas) this.grupo.add(pintarPueblo(c, { ...pueblo, casas: [], cerca: [], campos: [], extraccion: null }));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.

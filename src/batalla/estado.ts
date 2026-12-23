@@ -54,11 +54,13 @@ export function avisosDeBanderas(antes: BanderaVisto[], ahora: BanderaVisto[], l
   return avisos;
 }
 
-/** Lo que pasó de un paso al siguiente, para el jugador de `lado`: tus bloques que vacilan, huyen, se rehacen o caen, y los enemigos que huyen. */
-export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado): string[] {
+/** Lo que pasó de un paso al siguiente, para el jugador de `lado`: tus bloques que vacilan, huyen, se rehacen o caen, y los enemigos que huyen;
+ * con `aparece`, ese aviso (una vez) si sale un enemigo que no se veía cuando ya se veía alguno (en un campamento de bandidos, los escondidos). */
+export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado, aparece?: string): string[] {
   const previo = new Map(antes.map((b) => [b.id, b])), avisos: string[] = [];
   for (const b of ahora) {
     const p = previo.get(b.id);
+    if (!p && aparece && b.lado !== lado && antes.some((x) => x.lado !== lado) && !avisos.includes(aparece)) avisos.push(aparece);
     if (!p || p.estado === b.estado) continue;
     const quien = `${b.heroe ? '★ ' : ''}${b.nombre}`;
     if (b.lado !== lado) {
@@ -121,15 +123,15 @@ export function fuerzas(bloques: BloqueVisto[], lado: Lado): { tuyos: { quedan: 
 }
 
 /** La pantalla de fin para el jugador de `lado`: el título (victoria, derrota o empate), por qué acabó y, en una caravana, cuántos carros se
- * queda cada bando. */
-export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: string; detalle: string } {
+ * queda cada bando. `rescate`: en un campamento de bandidos, los carros tomados son el robado, que ha vuelto a casa. */
+export function textoDelFin(f: Fin, lado: Lado, caidos: number, rescate = false): { titulo: string; detalle: string } {
   const razon = {
     aniquilacion: 'Un bando quedó deshecho.',
     tiempo_agotado: f.carros.length ? 'Se acabó el tiempo: cada carro se queda con el último bando que lo controló.' : 'Se acabó el tiempo: el defensor aguanta.',
     rendicion: f.ganador === lado ? 'El enemigo se rindió.' : 'Tu bando se rindió.',
     todos_asegurados: 'Todos los carros están asegurados.',
     bandera_base: f.ganador === lado ? 'Has tomado la bandera base del enemigo.' : 'El enemigo ha tomado tu bandera base.',
-    carros_tomados: 'Has tomado sus carros.',
+    carros_tomados: rescate ? 'El carro está a salvo.' : 'Has tomado sus carros.',
     carros_escapados: 'Se han escapado dos carros.',
   }[f.razon];
   const tuyos = f.carros.filter((c) => c.lado === lado).length;

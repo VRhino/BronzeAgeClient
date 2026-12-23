@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.106] — 2026-12-23 · Bandidos de nivel 3: la guarida y el rescate del carro
+
+Novedades:
+- Los campamentos de bandidos de nivel 3 son de dos clases: la guarida y el rescate del carro.
+- La guarida está cerrada con una empalizada y tiene su bandera. Una patrulla da vueltas por fuera, y en cuanto alguien da la alarma, los de dentro y la patrulla vienen a por ti al poco.
+- En el rescate, los bandidos te han robado un carro. Tómalo y volverá solo por el camino hasta tu lado; si los bandidos lo alcanzan se para, y te lo pueden volver a quitar. Si llega a casa, ganas.
+- En el rescate hay un río que solo se cruza por dos vados.
+- Al rato de dar la alarma les llegan refuerzos de fuera del campamento, y mientras no hayan llegado no se acaba la batalla.
+- Un aviso te dice cuándo salen bandidos que no veías: «¡Emboscada!» o «Les llegan refuerzos.».
+- Los círculos de llegada de los carros salen también en el minimapa.
+
+Cliente y servidor de batallas: escenas del nivel 3 en `src/batalla/campo/bandidos-3-{guarida,rescate}.json`. La alarma de la batalla (`Batalla.alarma`, el primero que se alerta o la bandera tomada 3 s) y, en `vigia`, `oye` (se alerta tantos s después), `patrulla` (ida y vuelta hasta alertarse) y `ruta` (ya alertado, corre por ella hasta tener un enemigo a 28 m); los escondidos que oyen no saltan por quedarse sin grupos a la vista si ya hubo alarma, y un grupo que cae donde no se pisa se acerca al centro del plano (`alSeco`, `Batalla.centro`). Empalizadas como el campamento del defensor de un pueblo (no se cruzan; se pintan con `pintarPueblo`). El carro robado (`casa`): `de` el atacante, quieto con los bandidos, de vuelta por el camino principal al revés; en casa, `carros_tomados` con «El carro está a salvo»; el círculo de casa va en `llegadas` (ahora parcial) y no se marca `escapado`. Avisos `avisosDe(…, aparece)`. Mesas `bandidos-3-guarida` y `-rescate`; la mesa `campamento`, ahora de nivel 4.
+
 ## [0.271.105] — 2026-12-23 · Bandidos de nivel 2: tres campamentos distintos
 
 Novedades:

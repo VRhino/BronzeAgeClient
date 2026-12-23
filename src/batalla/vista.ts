@@ -362,6 +362,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       marcoDespliegue.geometry = marcoSobreElCampo(campo, m.campo.despliegue, 1.5);
       minimapa.orientar(p, m.campo.spawns[m.campo.lado === 'atacante' ? 'defensor' : 'atacante']);
       minimapa.miLado = m.campo.lado;
+      minimapa.llegadas = m.campo.llegadas;
     }
     else if ('paso' in m) {
       paso = m.paso;
@@ -374,7 +375,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (('campo' in m || 'paso' in m) && paso?.heroes) heroes = paso.heroes;
     if (!paso || !('campo' in m || 'paso' in m)) return;
     [antes, ahora] = [ahora, { t: performance.now(), bloques: paso.bloques }];
-    if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado)) avisar(a);
+    if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado, escena ? (escena.trampa ? '¡Emboscada!' : 'Les llegan refuerzos.') : undefined)) avisar(a);
     if (antes && info) {
       for (const id of atacadas(antes.bloques, ahora.bloques, info.lado)) ataques.set(id, ahora.t + ATAQUE_MS);
       anotarPerdidas(perdidas, antes.bloques, ahora.bloques, ahora.t);
@@ -474,7 +475,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   /** Los consejos del campamento de bandidos de nivel 1 (`consejos.ts`), con los que ya hiciste en otras batallas. */
   let consejos: Consejos | null = null;
-  /** La escena del campamento de bandidos, si la tiene: su objetivo, en la preparación. */
+  /** La escena del campamento de bandidos, si la tiene: su objetivo, en la preparación, y el aviso de los que salen de donde no se veían. */
   const escena = escenaDeBandidos(op.ticket);
   /** Elige `ids` (sumándolas a las que ya hay, o en su lugar) y rehace el HUD. */
   const poner = (ids: string[], sumar = false) => {
@@ -1353,7 +1354,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
 
   function acabar(f: Fin): void {
-    const { titulo, detalle } = textoDelFin(f, info?.lado ?? 'atacante', f.escuadras.reduce((s, e) => s + e.muertos, 0));
+    const { titulo, detalle } = textoDelFin(f, info?.lado ?? 'atacante', f.escuadras.reduce((s, e) => s + e.muertos, 0), !!escena?.casa);
     const fin = $('.batalla-fin');
     fin.style.display = 'grid'; // no `hidden`: el display del estilo lo pisaba y la capa tapaba la batalla desde el principio
     fin.innerHTML = `<div style="text-align:center;max-width:460px"><div style="font-size:28px">${titulo}</div>

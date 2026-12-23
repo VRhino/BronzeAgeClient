@@ -237,8 +237,9 @@ export interface CampoDeBatalla extends Paso {
   arranques: Partial<Record<Lado, Rect>> | null;
   /** Las formaciones que puede tomar cada uno de tus bloques. */
   formaciones: Record<string, string[]>;
-  /** Solo en una batalla de caravana: el círculo de llegada de cada bando y el radio (m) del círculo de influencia de un carro. */
-  llegadas: Record<Lado, { x: number; y: number; radio: number }> | null;
+  /** Solo en una batalla de caravana: el círculo de llegada de cada bando (en el rescate de un campamento de bandidos, solo el de casa, del
+   * atacante) y el radio (m) del círculo de influencia de un carro. */
+  llegadas: Partial<Record<Lado, { x: number; y: number; radio: number }>> | null;
   radioCarro: number;
 }
 

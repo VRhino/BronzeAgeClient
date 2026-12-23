@@ -1,7 +1,7 @@
 // El minimapa de la batalla, arriba a la derecha: el terreno del área jugable (pintado una vez), los suministros y las banderas con lo que llevan tomado,
-// los carros de una caravana, los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
+// los carros de una caravana y sus círculos de llegada, los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
 import type { Relacion } from './estandarte';
-import type { BanderaVisto, BloqueVisto, CarroVisto, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
+import type { BanderaVisto, BloqueVisto, CampoDeBatalla, CarroVisto, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
 import { ZONA, zonaDelCampo, type Campo } from './campo/generador';
 
 const COLOR_ZONA: Record<number, string> = {
@@ -21,6 +21,8 @@ export class Minimapa {
   private giro = 0;
   /** Tu bando, para el color de suministros y carros. */
   miLado: Lado = 'atacante';
+  /** Los círculos de llegada de los carros, un aro del color de su bando. */
+  llegadas: CampoDeBatalla['llegadas'] = null;
   private colorDelBando(l: Lado): string {
     return l === this.miLado ? AZUL : ROJO;
   }
@@ -131,6 +133,14 @@ export class Minimapa {
       g.strokeStyle = '#000';
       g.strokeRect(-fondo / 2, -frente / 2, fondo, frente);
       g.restore();
+    }
+    for (const [l, a] of Object.entries(this.llegadas ?? {}) as [Lado, { x: number; y: number; radio: number }][]) {
+      const { px, py } = this.alLienzo(a.x, a.y);
+      g.beginPath();
+      g.arc(px, py, a.radio * this.escala, 0, 2 * Math.PI);
+      g.lineWidth = 2;
+      g.strokeStyle = this.colorDelBando(l);
+      g.stroke();
     }
     for (const c of carros) {
       if (c.asegurado) continue;

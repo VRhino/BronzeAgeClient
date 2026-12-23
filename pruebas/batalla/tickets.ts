@@ -48,10 +48,10 @@ export interface Mesa {
 }
 
 export const MESAS: Record<string, Mesa> = {
-  // el nivel 2 ya tiene sus escenas (abajo): esta, con la plantilla de siempre
+  // los niveles 1 a 3 ya tienen sus escenas (abajo): esta, con la plantilla de siempre
   campamento: {
-    nombre: 'Campamento de bandidos (nivel 3)',
-    contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 3 } },
+    nombre: 'Campamento de bandidos (nivel 4)',
+    contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 4 } },
     atacante: () => ({ participantes: [tu()] }), defensor: vacio,
   },
   // el tutorial de combate (Víctor, 2026-12-23): un héroe nuevo, solo, contra los merodeadores (`campo/bandidos.ts`); `&consejos=1` olvida
@@ -67,6 +67,13 @@ export const MESAS: Record<string, Mesa> = {
     nombre: `Bandidos nivel 2: ${nombre}`,
     contexto: { case: 'campamentoBandidos', value: { campamentoId, punto, nivel: 2 } },
     atacante: () => MESAS['bandidos-1']!.atacante(),
+    defensor: vacio,
+  } satisfies Mesa])),
+  // las dos del nivel 3, con un héroe de nivel 5
+  ...Object.fromEntries(([['guarida', 'bandidos-2', 'la guarida'], ['rescate', 'bandidos-1', 'el rescate']] as const).map(([k, campamentoId, nombre]) => [`bandidos-3-${k}`, {
+    nombre: `Bandidos nivel 3: ${nombre}`,
+    contexto: { case: 'campamentoBandidos', value: { campamentoId, punto, nivel: 3 } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 25], ['milicia_lanceros', 25], ['honderos', 20]])] }),
     defensor: vacio,
   } satisfies Mesa])),
   'campo-abierto': {
