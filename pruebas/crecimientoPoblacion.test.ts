@@ -26,25 +26,25 @@ describe('movimientoDePoblacion', () => {
     expect(m.frena).toEqual([]);
   });
 
-  test('en el empuje de la fundación, los pesants crecen a su tasa y sale en «Ayuda»', () => {
+  test('en el empuje de la fundación, los campesinos crecen a su tasa y sale en «Ayuda»', () => {
     const m = movimientoDePoblacion(plaza({}, { empujeHastaMs: Date.now() + 3_600_000 }))!;
     expect(m.porClase[0]).toBeCloseTo(30 * 0.06 * 0.5, 6);
-    expect(m.ayuda.some((f) => f.titulo.includes('Empuje'))).toBe(true);
+    expect(m.ayuda.some((f) => f.titulo === 'Plaza recién fundada: campesinos')).toBe(true);
   });
 
-  test('el pan que se come multiplica a los pesants y sale en «Ayuda»; el que no, en «Podría ayudar»', () => {
+  test('el pan que se come multiplica a los campesinos y sale en «Ayuda»; el que no, en «Podría ayudar»', () => {
     const m = movimientoDePoblacion(plaza({}, { comidaPoblacion: { pan: 3, trigo: 10 } }))!;
     expect(m.porClase[0]).toBeCloseTo(30 * 0.024 * 0.5 * 2, 6);
     expect(m.ayuda.some((f) => f.titulo.includes('Pan'))).toBe(true);
-    expect(m.podria.some((f) => f.titulo.includes('pan'))).toBe(false);
-    expect(m.podria.some((f) => f.titulo.includes('queso'))).toBe(true);
+    expect(m.podria.some((f) => f.titulo.includes('Pan'))).toBe(false);
+    expect(m.podria.some((f) => f.titulo.includes('Queso'))).toBe(true);
   });
 
   test('en recuperación no crece y es lo que más frena', () => {
     const m = movimientoDePoblacion(plaza({ estado: 'leve', crecimiento: 0.5, enRecuperacion: true }, { nutricionPoblacion: 28 }))!;
     expect(m.total).toBe(0);
     expect(m.tendencia).toBe('quieta');
-    expect(m.frena[m.clave]!.titulo).toBe('Recuperándose del hambre');
+    expect(m.frena[m.clave]!.titulo).toBe('Se repone del hambre');
   });
 
   test('con mortalidad baja y la hambruna es lo que más frena', () => {
@@ -57,7 +57,7 @@ describe('movimientoDePoblacion', () => {
   test('con las Viviendas llenas, el sitio frena', () => {
     const m = movimientoDePoblacion(plaza({}, { poblacion: { pesants: 60, artesanos: 40, nobleza: 0 } }))!;
     expect(m.total).toBe(0);
-    expect(m.frena.map((f) => f.titulo)).toEqual(['Sitio para Pesants', 'Sitio para Artesanos']);
+    expect(m.frena.map((f) => f.titulo)).toEqual(['No caben más campesinos', 'No caben más artesanos']);
   });
 
   test('textoRitmo', () => {

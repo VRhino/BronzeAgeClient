@@ -9,7 +9,7 @@ const codigo = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(
 test('cada edificio, cada recurso y cada dibujo que nombra el código está en la hoja', () => {
   const pedidos = [
     ...Object.keys(EDIFICIO_NOMBRE).map((t) => `e-${t}`), ...Object.keys(RECURSO_NOMBRE).map((r) => `r-${r}`),
-    ...[...codigo.matchAll(/dibujo(?:\(|: )'([^']+)'|'(o-[a-zA-Z]+)'/g)].map((m) => m[1] ?? m[2]!),
+    ...[...codigo.matchAll(/dibujoA?(?:\(|: )'([^']+)'|'(o-[a-zA-Z]+)'/g)].map((m) => m[1] ?? m[2]!),
     'pilar', 'pilarRoto', 'hogar', 'corona', 'misiones', 'compania', 'avisos', 'mapa',
   ];
   expect(pedidos.filter((id) => !hoja.has(id))).toEqual([]);

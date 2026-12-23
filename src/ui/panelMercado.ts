@@ -326,7 +326,7 @@ export function htmlEscoltaPuesta(c: Caravana, p: ProyeccionJugador, e: Escapar)
 }
 
 /** Los mercenarios que van dentro de una caravana, solo para mirar; vacío si no lleva. */
-export function htmlMercenariosPuestos(c: Caravana, p: ProyeccionJugador, e: Escapar): string {
+function htmlMercenariosPuestos(c: Caravana, p: ProyeccionJugador, e: Escapar): string {
   const mercenarios = (c.escoltaMercenarios ?? []).map((m) => huecoMercenario(p, m, c.id, false, e));
   return mercenarios.length ? `<strong class="heroe-sub">Mercenarios</strong><div class="salida-huecos">${mercenarios.join('')}</div>` : '';
 }
@@ -777,7 +777,7 @@ export function puntosDeEscoltaDelCarro(madre: Asentamiento, alCargar?: () => vo
 }
 
 /** «Añadir escolta», «Ceder» y «Retirar» de las escoltas pintadas con `escolta` dentro de `raiz`. */
-export function cablearEscolta(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
+function cablearEscolta(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
   // El «+» de los huecos de escolta (`escoltaEnHuecos`) despliega o pliega las que puedes ceder, repintando.
   raiz.querySelectorAll<HTMLButtonElement>('[data-escolta-mas]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.escoltaMas!;

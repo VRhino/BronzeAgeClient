@@ -2,23 +2,24 @@
 // ganadera aparte (solo corrales y rebaño, en la tierra del trigo, desde el nivel 1), la Granja de un solo nivel, el nivel 2 con la Leñera y dos
 // pueblos, y la guarnición que come carne y trigo a la vez.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, EscenaPueblo, PuebloDeMapa } from '../src/tiposDominio';
-import type { ContextoPlaza } from '../src/ui/ganchos';
 import type { MapaGenerado } from '../src/terreno';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { cultivosDesbloqueados, nombreDePueblo, produce, SUBPESTANA_PUEBLOS } = await import('../src/ui/pueblos');
+const { cultivosDesbloqueados, cultivosPosibles, nombreDePueblo, produce } = await import('../src/ui/pueblos');
 const { capaDe, capaDeCultivo, sitiosDeAldea } = await import('../src/mundo/fertilidad');
-const { htmlTipConstruido, htmlTipRecurso } = await import('../src/ui/tipsPlaza');
+const { htmlTipRecurso } = await import('../src/ui/tipsPlaza');
+const { htmlCarta } = await import('../src/ui/cartaEdificio');
 const { puebloEnVista } = await import('../src/ciudad3d/pueblo');
 const { iconoDePueblo } = await import('../src/ui/hudInterior');
 const { iconoEdificio } = await import('../src/ui/iconosEdificio');
-const { htmlAscensoPlaza } = await import('../src/ui/panelCentro');
+const { htmlSubir } = await import('../src/ui/panelCentro');
 
 beforeAll(async () => {
   await new Promise<void>((listo) => { if (bloqueDeDatos('EDIFICIO_CATALOGO', listo)) listo(); });
@@ -26,7 +27,6 @@ beforeAll(async () => {
   await new Promise<void>((listo) => { if (bloqueDeDatos('NIVEL_ASENTAMIENTO', listo)) listo(); });
 });
 
-const esc = (s: string): string => s;
 const sinEtiquetas = (h: string): string => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const aldea = (cultivo: string, nivelAldea = 1): PuebloDeMapa =>
   ({ id: 'pueblo-1', tipo: 'aldeaAgricola', cultivo, nivelAldea, madreId: 'as-1', propio: true, posicion: { x: 0, y: 0 }, almacen: {}, capacidad: 1000 }) as unknown as PuebloDeMapa;
@@ -48,14 +48,9 @@ describe('la aldea ganadera', () => {
     expect(cultivosDesbloqueados(null)).toEqual(['trigo']);
   });
 
-  test('al marcar, desde el nivel 1: trigo o ganado, y la ayuda ya no da corrales al trigo', () => {
-    const a = { id: 'as-1', nivel: 1, nivelActual: 1, posicion: { x: 50, y: 50 }, faccionId: 'f-1', cargos: { gobernadorId: 'h' }, edificios: [], almacen: {} } as unknown as Asentamiento;
-    const proyeccion = { heroeId: 'h', faccionId: 'f-1', facciones: [], asentamientos: [a], asentamientosAvistados: [], pueblos: [], obrasDeMapa: [], avanzadas: [], caravanas: [] } as unknown as ProyeccionJugador;
-    const html = SUBPESTANA_PUEBLOS.html({ proyeccion, asentamiento: a, cargo: 'gobernador', resideAqui: true, escapar: esc, refrescar: () => {} } as unknown as ContextoPlaza);
-    expect([...html.matchAll(/name="pueblo-cultivo" value="(\w+)"/g)].map((m) => m[1])).toEqual(['trigo', 'ganado']);
-    expect(html).toContain('ganado, la aldea ganadera, sin granjas y con corrales');
-    expect(html).not.toContain('trigo, que lleva corrales');
-    expect(html).toContain('El nivel 2 de la plaza pide 2 pueblos activos');
+  test('al marcar, desde el nivel 1: trigo o ganado', () => {
+    const { proyeccion, asentamiento } = contextoDe({ nivel: 1 }, { asentamientosAvistados: [] });
+    expect(cultivosPosibles(proyeccion, asentamiento).map((x) => x.id)).toEqual(['trigo', 'ganado']);
   });
 
   test('en 3D, el rebaño va en los corrales de la ganadera y no en el del buey de las demás', () => {
@@ -75,18 +70,16 @@ describe('la Granja, el ganado y la guarnición', () => {
   const plaza = { id: 'as-1', nivel: 2, nivelActual: 2, almacen: {}, edificios: [{ id: 'g', tipo: 'granja', estado: 'activo', posicion: { x: 0, y: 0 } }] } as unknown as Asentamiento;
 
   test('el nivel 2 pide la Leñera y dos pueblos activos, y ya no la Granja a nivel 2', () => {
-    const p = { heroeId: 'h', faccionId: 'f-1', pueblos: [{ ...aldea('ganado'), madreId: 'as-1' }] } as unknown as ProyeccionJugador;
-    const a = { ...plaza, nivel: 1, nivelActual: 1, poblacion: { pesants: 400, artesanos: 0, nobleza: 0 } } as unknown as Asentamiento;
-    const t = sinEtiquetas(htmlAscensoPlaza(p, a, true, esc));
-    expect(t).toContain('2 pueblos activos');
-    expect(t).not.toContain('Granja a nivel 2');
-    expect(htmlAscensoPlaza(p, a, true, esc)).toContain('Leñera');
+    const t = texto(htmlSubir(contextoDe({ ...plaza, nivel: 1, nivelActual: 1, poblacion: { pesants: 400, artesanos: 0, nobleza: 0 } }, { pueblos: [{ ...aldea('ganado'), madreId: 'as-1' }] })).html);
+    expect(t).toMatch(/1 de 2 pueblos/);
+    expect(t).toContain('Leñera');
+    expect(t).not.toMatch(/Granja .*II/);
   });
 
   test('la Granja de la fundación, de un solo nivel: no ofrece mejora', () => {
-    const t = sinEtiquetas(htmlTipConstruido(plaza, 'granja'));
-    expect(t).not.toContain('Mejora al nivel');
-    expect(t).toContain('no sube de nivel');
+    const html = htmlCarta(contextoDe(plaza), plaza.edificios[0]!, false);
+    expect(html).not.toContain('data-carta-mejorar');
+    expect(html).not.toContain('vp-medalla');
   });
 
   test('la piel sale de los rebaños de las aldeas ganaderas; la carne la come también la guarnición', () => {

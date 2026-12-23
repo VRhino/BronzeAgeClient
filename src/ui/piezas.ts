@@ -13,7 +13,9 @@ export const cuantos = (n: number, uno: string): string => `${miles(n)} ${uno}${
 
 /** El letrero que sale al pasar por encima (`tipFicha.ts`): su nombre y una línea por detalle. */
 export const letrero = (nombre: string, detalle: string[] = []): string => ` data-tip="letrero:" data-nombre="${escapar(nombre)}" data-detalle="${detalle.map(escapar).join('&#10;')}"`;
-registrarTip('letrero', (_x, el) => `<div class="letrero"><b>${escapar(el.dataset.nombre ?? '')}</b>${(el.dataset.detalle ?? '').split('\n').filter(Boolean).map((l) => `<p>${escapar(l)}</p>`).join('')}</div>`);
+/** El letrero ya pintado; las líneas, en HTML. */
+export const letreroPintado = (nombre: string, lineas: string[] = []): string => `<div class="letrero"><b>${escapar(nombre)}</b>${lineas.filter(Boolean).map((l) => `<p>${l}</p>`).join('')}</div>`;
+registrarTip('letrero', (_x, el) => letreroPintado(el.dataset.nombre ?? '', (el.dataset.detalle ?? '').split('\n').map(escapar)));
 
 /** Un botón. `clase`: `fuerte` (la acción principal) o `peligroso`. */
 export const acto = (texto: string, atributos: string, { id, clase = '', apagado = false }: { id?: string; clase?: string; apagado?: boolean } = {}): string =>
@@ -36,9 +38,9 @@ export const nota = (imagen: string, titulo: string, texto: string, fin = '', cl
 export const cabecera = (titulo: string, cerrar: string, id = ''): string =>
   `<header>${id ? dibujo(id) : ''}<h2>${escapar(titulo)}</h2><button type="button" class="losa-x" ${cerrar} aria-label="Cerrar">✕</button></header>`;
 
-/** Las lengüetas de una ventana; `atributo` lleva el número de la suya. */
-export const lenguetas = (nombres: string[], elegida: number, atributo: string): string =>
-  `<nav class="losa-lengua">${nombres.map((n, i) => `<button type="button" ${atributo}="${i}" aria-pressed="${i === elegida}">${escapar(n)}</button>`).join('')}</nav>`;
+/** Las lengüetas de una ventana; `atributo` lleva el número de la suya. Las de `avisan` llevan su «!». */
+export const lenguetas = (nombres: string[], elegida: number, atributo: string, avisan: boolean[] = []): string =>
+  `<nav class="losa-lengua">${nombres.map((n, i) => `<button type="button" ${atributo}="${i}" aria-pressed="${i === elegida}">${escapar(n)}${avisan[i] ? '<b class="pz-cuenta">!</b>' : ''}</button>`).join('')}</nav>`;
 
 /** Un hueco que se llena por dentro (`parte` de 0 a 1). */
 export const hueco = (id: string, parte: number): string => `<span class="pz-hueco" style="--l:${Math.round(Math.max(0, Math.min(1, parte)) * 100)}%">${dibujo(id)}</span>`;

@@ -3,16 +3,17 @@
 // (población, sitio en las casas, nutrición, comida, raciones, orden, políticas y lo que come) y con los bloques del balance (`POBLACION`, `BIENES_DE_CONSUMO`,
 // `POLITICA_CATALOGO`). Lo usan el sello de la población del blasón y la pestaña Población de la ventana de la plaza.
 import { bloqueDeDatos, catalogoDePoliticas } from '../apiCliente';
+import { RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
+import type { VentanaPlaza } from './ganchos';
 import { ahora, miles } from './juegoVisual';
+import { nombreDeTramo } from './ordenPublico';
 import { poblacionDePlaza } from './panelCentro';
+import { NOMBRE_ESTADO, NOMBRE_POLITICA } from './raciones';
+import { romano } from './ventanaHeroeAjeno';
 
-/** Las tres clases, en el orden del motor. */
-const CLASES_POB = [
-  { id: 'pesants', icono: '🌾', nombre: 'Pesants' },
-  { id: 'artesanos', icono: '⚒️', nombre: 'Artesanos' },
-  { id: 'nobleza', icono: '👑', nombre: 'Nobleza' },
-] as const;
+/** Las tres clases, en el orden del motor: cómo se llama su grupo. */
+const CLASES_POB = [['pesants', 'campesinos'], ['artesanos', 'artesanos'], ['nobleza', 'nobles']] as const;
 
 interface ReglasPob {
   pesants?: { tasaCrecimientoBase?: number }; empujeFundacion?: { tasaCrecimientoPesants?: number }; artesanos?: { tasaCrecimientoBase?: number }; nobleza?: { tasaCrecimientoBase?: number };
@@ -20,16 +21,11 @@ interface ReglasPob {
 }
 interface BienDeConsumo { modificador?: number; clases?: string[] }
 
-const ESTADO_NOMBRE: Record<string, string> = { bien: 'Bien alimentada', leve: 'Escasez leve', moderada: 'Escasez moderada', grave: 'Escasez grave', hambruna: 'Hambruna' };
-const ORDEN_NOMBRE: Record<string, string> = { prosperidad: 'Prosperidad', estabilidad: 'Estabilidad', normalidad: 'Normalidad', tension: 'Tensión', descontento: 'Descontento', insurgencia: 'Insurgencia', rebelion: 'Rebelión', colapso: 'Colapso' };
-const POLITICA_NOMBRE: Record<string, string> = { bonanza: 'Bonanza', normal: 'Normal', austeridad: 'Austeridad', racionamiento: 'Racionamiento' };
-const BIEN_ICONO: Record<string, string> = { pan: '🍞', carne: '🥩', queso: '🧀', vino: '🍷', cerveza: '🍺', aceite: '🫒', aceiteSesamo: '🌰' };
-const BIEN_NOMBRE: Record<string, string> = { pan: 'Pan', carne: 'Carne', queso: 'Queso', vino: 'Vino', cerveza: 'Cerveza', aceite: 'Aceite', aceiteSesamo: 'Aceite de sésamo' };
-/** Los bienes que se proponen en «Podría ayudar» cuando no se comen: uno por clase, el de más salto. */
+/** Los bienes que se proponen en «Qué ayudaría» cuando no se comen: uno por clase, el de más salto. */
 const BIENES_QUE_AYUDAN = ['pan', 'queso', 'vino'];
 
-/** Lo que mueve la población: título, cifra (`×0,9`, `no crece`…), una línea y su multiplicador (`null`: no lo es, como la muerte por hambre). */
-export interface FactorPob { titulo: string; valor: string; nota: string; m: number | null }
+/** Lo que mueve la población: su dibujo, su nombre, su cifra (`×0,9`, `nadie`…), una línea, su multiplicador (`null`: no lo es, como la muerte por hambre) y la ventana donde se cambia. */
+export interface FactorPob { id: string; titulo: string; valor: string; nota: string; m: number | null; ir?: [VentanaPlaza, string?] }
 
 export interface MovimientoPob {
   /** Almas por minuto de cada clase (negativo: mueren). */
@@ -73,18 +69,18 @@ export function movimientoDePoblacion(a: Asentamiento, alCargar?: () => void): M
   // el estado alimentario por el bonus de Bonanza: lo manda el motor (`multiplicador_crecimiento`)
   const fEstado = comida?.crecimiento ?? 1;
   const fOrden = a.ordenPublico?.factorDemografico ?? 1;
-  const politicas = catalogoDePoliticas(alCargar)?.catalogo ?? [];
-  const fPoliticas = (a.politicasActivas ?? []).reduce((m, x) => {
-    const f = politicas.find((p) => p.id === x.politicaId)?.factorCrecimientoPoblacion;
-    return typeof f === 'number' ? m * f : m;
-  }, 1);
+  const politicas = (catalogoDePoliticas(alCargar)?.catalogo ?? []).flatMap((x) => {
+    const f = x.factorCrecimientoPoblacion;
+    return typeof f === 'number' && f !== 1 && a.politicasActivas?.some((y) => y.politicaId === x.id) ? [{ id: x.id, nombre: x.nombre, f }] : [];
+  });
+  const fPoliticas = politicas.reduce((m, x) => m * x.f, 1);
   // shortcut: la ocupación tras una conquista va a ×0,5 (`combate.ocupacion.factorCrecimiento` no llega al cliente) y los Aedas residentes no se cuentan; mejorar si llegan.
   const ocupada = (a.ocupacionHasta ?? 0) > ahora();
   const felicidad = fPoliticas * (ocupada ? 0.5 : 1);
   const bienes = bloqueDeDatos<{ bienes?: Record<string, BienDeConsumo> }>('BIENES_DE_CONSUMO', alCargar)?.bienes ?? {};
   // shortcut: un bien que se come cuenta entero (cobertura 1); el motor no manda la cobertura de cada bien. Mejorar si la manda.
   const comidos = Object.keys(a.comidaPoblacion ?? {}).filter((b) => (a.comidaPoblacion?.[b] ?? 0) > 0 && (bienes[b]?.modificador ?? 1) !== 1);
-  const mBienes = CLASES_POB.map((c) => comidos.reduce((m, b) => ((bienes[b]?.clases ?? []).includes(c.id) ? m * (bienes[b]?.modificador ?? 1) : m), 1));
+  const mBienes = CLASES_POB.map(([id]) => comidos.reduce((m, b) => ((bienes[b]?.clases ?? []).includes(id) ? m * (bienes[b]?.modificador ?? 1) : m), 1));
   // las primeras horas de la plaza (`empujeHastaMs`), los pesants crecen a la tasa del empuje de fundación (motor `Poblacion::crecer`)
   const empuje = (a.empujeHastaMs ?? 0) > ahora() ? reglas.empujeFundacion?.tasaCrecimientoPesants : undefined;
   const tasas = [empuje ?? reglas.pesants?.tasaCrecimientoBase ?? 0, reglas.artesanos?.tasaCrecimientoBase ?? 0, reglas.nobleza?.tasaCrecimientoBase ?? 0];
@@ -108,49 +104,39 @@ export function movimientoDePoblacion(a: Asentamiento, alCargar?: () => void): M
 
   // --- lo que la mueve
   const ayuda: FactorPob[] = [], frena: FactorPob[] = [], podria: FactorPob[] = [];
-  const nombreEstado = ESTADO_NOMBRE[estado] ?? estado;
-  // el plus de Bonanza va en su propia línea («Raciones: Bonanza»); aquí solo el estado
-  if (fEstado >= 1 && estado === 'bien') ayuda.push({ titulo: nombreEstado, valor: veces(1), nota: 'Come todo lo que necesita.', m: 1 });
-  else frena.push({ titulo: nombreEstado, valor: veces(fEstado), nota: fEstado > 0 ? 'Come menos de lo que necesita: crece a medias.' : 'Come tan poco que no crece nadie.', m: fEstado });
+  const mesa: [VentanaPlaza, string?] = ['comida', 'mesa'], raciones: [VentanaPlaza, string?] = ['comida', 'raciones'];
+  const nombreEstado = NOMBRE_ESTADO[estado] ?? estado;
+  // el plus de Bonanza va en lo suyo; aquí solo el estado
+  if (estado === 'bien' && fEstado >= 1) ayuda.push({ id: 'hambre', titulo: 'Come bien', valor: '✓', nota: 'Come todo lo que necesita.', m: 1, ir: mesa });
+  else frena.push({ id: 'hambre', titulo: nombreEstado, valor: veces(fEstado), nota: fEstado > 0 ? 'Come menos de lo que necesita: crece a medias.' : 'Come tan poco que no crece nadie.', m: fEstado, ir: mesa });
   if (recuperando) {
     const umbral = comida?.umbralRecuperacion ?? 40;
-    frena.push({ titulo: 'Recuperándose del hambre', valor: 'no crece', nota: `La nutrición está en ${Math.round(nut)}: no vuelve a crecer hasta ${umbral}.${estado === 'bien' ? '' : ` Y con ${nombreEstado.toLowerCase()} no sube: hace falta que coma bien.`}`, m: 0 });
-  } else if (fComida < 1) frena.push({ titulo: `Nutrición ${Math.round(nut)}`, valor: veces(fComida), nota: 'Crece más despacio hasta recuperarla.', m: fComida });
-  else ayuda.push({ titulo: `Nutrición ${Math.round(nut)}`, valor: veces(1), nota: 'Llena.', m: 1 });
-  if (muere) frena.push({ titulo: 'Muere gente de hambre', valor: 'mueren', nota: 'Hambruna y apenas llega comida: se para en cuanto coma algo más.', m: null });
-  for (const b of comidos) {
-    const cls = CLASES_POB.filter((c) => (bienes[b]?.clases ?? []).includes(c.id)).map((c) => c.nombre);
-    ayuda.push({ titulo: `${BIEN_ICONO[b] ?? ''} ${BIEN_NOMBRE[b] ?? b} en la mesa`.trim(), valor: veces(bienes[b]?.modificador ?? 1), nota: cls.length >= 3 ? 'Las tres clases.' : `${cls.join(', ')}.`, m: bienes[b]?.modificador ?? 1 });
-  }
-  for (const b of BIENES_QUE_AYUDAN.filter((x) => !comidos.includes(x) && bienes[x])) {
-    const cls = CLASES_POB.filter((c) => (bienes[b]?.clases ?? []).includes(c.id)).map((c) => c.nombre);
-    podria.push({ titulo: `${BIEN_ICONO[b] ?? ''} Con ${(BIEN_NOMBRE[b] ?? b).toLowerCase()}`, valor: veces(bienes[b]?.modificador ?? 1), nota: `${cls.join(', ')} crecerían más.`, m: bienes[b]?.modificador ?? 1 });
-  }
+    frena.push({ id: 'hambre', titulo: 'Se repone del hambre', valor: 'nadie', nota: `Tiene ${Math.round(nut)} de salud y no vuelve a crecer hasta ${umbral}.${estado === 'bien' ? '' : ' Mientras coma mal no sube.'}`, m: 0, ir: mesa });
+  } else if (fComida < 1) frena.push({ id: 'hambre', titulo: `Salud ${Math.round(nut)} de 100`, valor: veces(fComida), nota: 'Crece más despacio hasta recuperarla.', m: fComida, ir: mesa });
+  if (muere) frena.push({ id: 'hambre', titulo: 'Muere gente de hambre', valor: 'mueren', nota: 'Apenas llega comida: se para en cuanto coma algo más.', m: null, ir: mesa });
+  const quienes = (b: string): string => { const l = CLASES_POB.filter(([id]) => (bienes[b]?.clases ?? []).includes(id)); return l.length === 3 ? 'todos' : l.map(([, n]) => n).join(' y '); };
+  for (const b of comidos) ayuda.push({ id: `r-${b}`, titulo: `${RECURSO_NOMBRE[b] ?? b}: ${quienes(b)}`, valor: veces(bienes[b]?.modificador ?? 1), nota: 'Lo que se come en la mesa.', m: bienes[b]?.modificador ?? 1, ir: mesa });
+  for (const b of BIENES_QUE_AYUDAN.filter((x) => !comidos.includes(x) && bienes[x])) podria.push({ id: `r-${b}`, titulo: `${RECURSO_NOMBRE[b] ?? b}: ${quienes(b)}`, valor: veces(bienes[b]?.modificador ?? 1), nota: 'Si llegara a la mesa.', m: bienes[b]?.modificador ?? 1, ir: mesa });
   const politica = comida?.politica ?? 'normal';
-  if (politica === 'austeridad' || politica === 'racionamiento') frena.push({ titulo: `Raciones: ${POLITICA_NOMBRE[politica]}`, valor: 'menos comida', nota: politica === 'austeridad' ? 'La ración baja y la nutrición lo nota.' : 'Se come mucho menos de lo que se necesita.', m: null });
-  if (politica === 'bonanza' && fEstado > 1) ayuda.push({ titulo: 'Raciones: Bonanza', valor: veces(comida?.bonusBonanza ?? fEstado), nota: 'Sobra comida: crece más.', m: comida?.bonusBonanza ?? fEstado });
-  if (politica === 'normal' && estado === 'bien') podria.push({ titulo: 'Raciones: Bonanza', valor: 'más', nota: 'Si sobra comida, crece más.', m: null });
+  if (politica === 'austeridad' || politica === 'racionamiento') frena.push({ id: 'hambre', titulo: NOMBRE_POLITICA[politica]!, valor: 'menos', nota: 'Se sirve menos comida de la que se necesita.', m: null, ir: raciones });
+  if (politica === 'bonanza' && fEstado > 1) ayuda.push({ id: 'hambre', titulo: NOMBRE_POLITICA.bonanza!, valor: veces(comida?.bonusBonanza ?? fEstado), nota: 'Sobra comida: crece más.', m: comida?.bonusBonanza ?? fEstado, ir: raciones });
+  if (politica === 'normal' && estado === 'bien') podria.push({ id: 'hambre', titulo: NOMBRE_POLITICA.bonanza!, valor: 'más', nota: 'Si sobra comida, crece más.', m: null, ir: raciones });
   if (a.ordenPublico) {
-    const nombre = `Orden: ${ORDEN_NOMBRE[a.ordenPublico.estado] ?? a.ordenPublico.estado}`;
-    if (fOrden > 1) ayuda.push({ titulo: nombre, valor: veces(fOrden), nota: 'La plaza está contenta.', m: fOrden });
-    else if (fOrden < 1) frena.push({ titulo: nombre, valor: veces(fOrden), nota: 'El descontento frena el crecimiento.', m: fOrden });
-    if (a.ordenPublico.estado !== 'prosperidad') podria.push({ titulo: 'Orden: Prosperidad', valor: 'más', nota: 'Con la plaza en prosperidad crece más.', m: null });
+    const titulo = `Orden: ${nombreDeTramo(a.ordenPublico.estado)}`;
+    if (fOrden > 1) ayuda.push({ id: 'orden', titulo, valor: veces(fOrden), nota: 'La plaza está contenta.', m: fOrden, ir: ['orden'] });
+    else if (fOrden < 1) frena.push({ id: 'orden', titulo, valor: veces(fOrden), nota: 'El descontento frena a la gente.', m: fOrden, ir: ['orden'] });
+    if (a.ordenPublico.estado !== 'prosperidad') podria.push({ id: 'orden', titulo: `Orden: ${nombreDeTramo('prosperidad')}`, valor: 'más', nota: 'Con más Orden crece más.', m: null, ir: ['orden'] });
   }
-  if (fPoliticas > 1) ayuda.push({ titulo: 'Políticas', valor: veces(fPoliticas), nota: 'Las políticas en vigor la hacen crecer más.', m: fPoliticas });
-  else if (fPoliticas < 1) frena.push({ titulo: 'Políticas', valor: veces(fPoliticas), nota: 'Alguna política en vigor frena el crecimiento.', m: fPoliticas });
-  if (empuje !== undefined && reglas.pesants?.tasaCrecimientoBase) ayuda.push({ titulo: '🌱 Empuje de la fundación', valor: veces(empuje / reglas.pesants.tasaCrecimientoBase), nota: 'Plaza recién fundada: los pesants crecen más deprisa.', m: empuje / reglas.pesants.tasaCrecimientoBase });
-  if (ocupada) frena.push({ titulo: 'Ocupada tras la conquista', valor: veces(0.5), nota: 'Crece a la mitad hasta que acabe la ocupación.', m: 0.5 });
-  CLASES_POB.forEach((c, i) => {
+  for (const x of politicas) (x.f > 1 ? ayuda : frena).push({ id: `p-${x.id}`, titulo: x.nombre, valor: veces(x.f), nota: 'Una política sellada.', m: x.f, ir: ['gobierno', 'politicas'] });
+  if (empuje !== undefined && reglas.pesants?.tasaCrecimientoBase) ayuda.push({ id: 'brote', titulo: 'Plaza recién fundada: campesinos', valor: veces(empuje / reglas.pesants.tasaCrecimientoBase), nota: 'El empuje de las primeras horas.', m: empuje / reglas.pesants.tasaCrecimientoBase });
+  if (ocupada) frena.push({ id: 'batalla', titulo: 'Ocupada tras la conquista', valor: veces(0.5), nota: 'Crece a la mitad hasta que acabe la ocupación.', m: 0.5 });
+  CLASES_POB.forEach(([, quien], i) => {
     const sitio = cap[i];
     if (sitio === null || sitio === undefined || (i === 2 && hay[i] === 0 && sitio === 0)) return;
-    const casa = i === 2 ? 'el Palacio' : 'las Viviendas';
-    if (hay[i]! >= sitio) frena.push({ titulo: `Sitio para ${c.nombre}`, valor: 'lleno', nota: `${miles(hay[i]!)} de ${miles(sitio)}: ${casa} ${i === 2 ? 'está lleno' : 'están llenas'}.`, m: 0 });
-    else if (espacio[i]! < 0.1) frena.push({ titulo: `Sitio para ${c.nombre}`, valor: veces(espacio[i]!), nota: `${miles(hay[i]!)} de ${miles(sitio)}: ${casa} casi ${i === 2 ? 'lleno' : 'llenas'}.`, m: espacio[i]! });
+    const lleno = hay[i]! >= sitio;
+    if (lleno || espacio[i]! < 0.1) frena.push({ id: i === 2 ? 'e-palacio' : 'e-vivienda', titulo: `${lleno ? 'No' : 'Casi no'} caben más ${quien}`, valor: lleno ? 'lleno' : veces(espacio[i]!), nota: `Son ${miles(hay[i]!)} y caben ${miles(sitio)} ${i === 2 ? 'en el Palacio' : 'en las Viviendas'}.`, m: lleno ? 0 : espacio[i]!, ir: ['construccion'] });
   });
-  if (pob.techo !== undefined) {
-    if (pob.total >= pob.techo) frena.push({ titulo: `Techo del nivel ${a.nivel}`, valor: 'lleno', nota: `${miles(pob.techo)}: hay que subir de nivel para crecer más.`, m: 0 });
-    else if (pob.total < pob.techo * 0.8) ayuda.push({ titulo: `Techo del nivel ${a.nivel}`, valor: 'lejos', nota: `${miles(pob.techo)}: no frena.`, m: 1 });
-  }
+  if (pob.techo !== undefined && pob.total >= pob.techo) frena.push({ id: `ciudad${a.nivel}`, titulo: `Tope del nivel ${romano(a.nivel)}`, valor: 'lleno', nota: `Caben ${miles(pob.techo)}: hay que subir de nivel para crecer más.`, m: 0, ir: ['ciudad', 'subir'] });
   let clave = -1, menor = Infinity;
   frena.forEach((f, i) => { if (f.m !== null && f.m < menor) { menor = f.m; clave = i; } });
   if (muere) clave = frena.findIndex((f) => f.titulo === nombreEstado);

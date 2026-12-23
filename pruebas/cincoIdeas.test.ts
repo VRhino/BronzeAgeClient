@@ -3,6 +3,7 @@
 // aviso de solvencia del ascenso. Sin DOM.
 import { describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { botones, contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento } from '../src/tiposDominio';
@@ -15,9 +16,9 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { plazaDeContrato } = await import('../src/motor/proyeccion');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const { permisoDeReclutar, liderazgoFuera, mandaReclutamiento, htmlCierreACiudadanos, htmlNotaDeCiudadano } = await import('../src/ui/reclutamiento');
-const { lineaDeNutricion, pausaConsumo, textoPausados, cablearPausarConsumo } = await import('../src/ui/consumoPausado');
-const { htmlDespensa } = await import('../src/ui/raciones');
-const { htmlAvisoSolvencia } = await import('../src/ui/panelCentro');
+const { lineaDeNutricion, pausaConsumo, textoPausados } = await import('../src/ui/consumoPausado');
+const { cablearMesa, htmlMesa } = await import('../src/ui/panelComida');
+const { htmlSubir } = await import('../src/ui/panelCentro');
 const { htmlServicioRumores, vetasPorContar, compraRumores } = await import('../src/ui/rumores');
 const { htmlBarraPlaza, htmlPieDePlaza } = await import('../src/ui/hudPlaza');
 const { explicarError } = await import('../src/ui/erroresServidor');
@@ -136,20 +137,15 @@ describe('pausar el consumo', () => {
     expect(pausaConsumo(proy(deVisita), deVisita)).toBe(false);
   });
 
-  test('quien pausa toca el hueco de cada bien en la despensa (0.251.1); el pausado va apretado', () => {
-    const a = { ...tesorero, comidaPoblacion: { trigo: 1 }, consumoPausado: ['aceite'] };
-    const html = htmlDespensa(a, e, pausaConsumo(proy(a), a));
-    expect(html).toMatch(/role="button" tabindex="0" aria-pressed="false" data-consumo-pausar="carne"/);
-    expect(html).toMatch(/role="button" tabindex="0" aria-pressed="false" data-consumo-pausar="trigo"/);
-    expect(html).toMatch(/aria-pressed="true" data-consumo-pausar="aceite" title="Aceite de oliva: pausado, no se come. Tócalo para volver a comerlo."/);
-  });
-
-  test('a los demás, la despensa sin nada que tocar, con el sello de lo pausado', () => {
-    const a = plaza({ comidaPoblacion: { trigo: 1 }, consumoPausado: ['carne'] });
-    const html = htmlDespensa(a, e, pausaConsumo(proy(a), a));
-    expect(html).not.toContain('data-consumo-pausar');
-    expect(html).not.toContain('Tócalo');
-    expect(html).toContain('PAUSA');
+  test('quien pausa toca el plato de cada bien, y lo guardado se ve suelto; los demás no tocan nada', () => {
+    const a = { ...tesorero, comida: COMIDA, comidaPoblacion: { trigo: 1 }, consumoPausado: ['aceite'] };
+    const mesa = (x: Asentamiento): string => htmlMesa(contextoDe(x, proy(x))).html;
+    expect(mesa(a)).toMatch(/data-plato="carne" aria-pressed="true" data-tip[^>]*Toca para guardarlo\./);
+    expect(mesa(a)).toMatch(/data-plato="aceite" aria-pressed="false" data-tip[^>]*Toca para volver a servirlo\./);
+    const otro = mesa({ ...a, cargos: {} });
+    expect(otro).toMatch(/data-plato="aceite" aria-pressed="false" disabled/);
+    expect(otro).not.toMatch(/Toca (un plato )?para/);
+    expect(texto(otro)).toContain('Aceite de oliva Guardado');
   });
 
   test('la pausa se lee en el letrero de la Nutrición', () => {
@@ -160,40 +156,32 @@ describe('pausar el consumo', () => {
     expect(lineaDeNutricion(plaza())).toBeNull();
   });
 
-  test('el Estado abre su ventana solo en la barra de la plaza (0.230.0), no en la de Facción', () => {
+  test('la Nutrición abre «La comida» solo en la barra de la plaza, no en la de Facción', () => {
     const a = plaza({ nutricionPoblacion: 80, comida: COMIDA });
-    expect(htmlBarraPlaza(a, e)).toContain('data-abrir-estado');
+    expect(htmlBarraPlaza(a, e)).toContain('data-abrir="comida"');
     const enFaccion = htmlPieDePlaza(a, e, { delante: '', almacen: '', detras: '', orden: '' });
     expect(enFaccion).toContain('Bien alimentada');
-    expect(enFaccion).not.toContain('data-abrir-estado');
+    expect(enFaccion).not.toContain('data-abrir');
     expect(htmlBarraPlaza(plaza(), e)).toBe('');
   });
 
-  test('tocar el hueco manda pausarConsumo al revés de como está; un rechazo sale flotando', async () => {
-    const aviso = { textContent: '', hidden: true, classList: { toggle: () => undefined } };
-    vi.stubGlobal('document', { querySelector: () => aviso });
-    const escuchas: Record<string, () => Promise<void> | void> = {};
-    const clases = new Set<string>();
-    const h = { dataset: { consumoPausar: 'carne' }, getAttribute: () => 'false', classList: { contains: (c: string) => clases.has(c), add: (c: string) => clases.add(c), remove: (c: string) => clases.delete(c) }, addEventListener: (t: string, f: () => Promise<void>) => { escuchas[t] = f; } };
-    const raiz = { querySelectorAll: () => [h] } as unknown as ParentNode;
-    const enviadas: unknown[] = [];
-    cablearPausarConsumo(raiz, plaza(), async (tipo, params) => { enviadas.push([tipo, params]); return 'no'; });
-    escuchas.click!();
-    await vi.waitFor(() => expect(aviso.textContent).toBe('no'));
-    expect(enviadas).toEqual([['pausarConsumo', { asentamientoId: 'as-1', recurso: 'carne', pausado: true }]]);
-    expect(clases.has('enviando')).toBe(false);
-    vi.unstubAllGlobals();
+  test('tocar el plato manda pausarConsumo al revés de como está', () => {
+    const { cuerpo, tocar } = botones(), c = contextoDe({ ...tesorero, consumoPausado: ['pan'] }, proy(tesorero), { cuerpo });
+    cablearMesa(c);
+    tocar('data-plato', 'carne', { 'aria-pressed': 'true' });
+    tocar('data-plato', 'pan', { 'aria-pressed': 'false' });
+    expect(vi.mocked(c.ejecutar).mock.calls).toEqual([
+      ['pausarConsumo', { asentamientoId: 'as-1', recurso: 'carne', pausado: true }], ['pausarConsumo', { asentamientoId: 'as-1', recurso: 'pan', pausado: false }],
+    ]);
   });
 });
 
 describe('el aviso de solvencia del ascenso', () => {
-  test('una línea por recurso que no cubriría el nivel siguiente; sin nada, ni aviso', () => {
-    const a = plaza({ insolvenciaAscenso: [{ recurso: 'trigo', llega: 1.2, pide: 3 }, { recurso: 'madera', llega: 12, pide: 40 }] });
-    const html = htmlAvisoSolvencia(a, 3, e);
-    expect(html).toContain('el nivel 3 no se pagaría solo');
-    expect(html).toContain('llega 1,2 y pediría 3,0 por minuto');
-    expect(html).toContain('Madera');
-    expect(htmlAvisoSolvencia(plaza(), 3, e)).toBe('');
+  test('lo que llega y lo que gastaría de cada recurso que no cubriría el nivel siguiente; sin nada, ni aviso', () => {
+    const subir = (x: Partial<Asentamiento>): string => texto(htmlSubir(contextoDe(plaza(x))).html);
+    expect(subir({ insolvenciaAscenso: [{ recurso: 'trigo', llega: 1.2, pide: 3 }, { recurso: 'madera', llega: 12, pide: 40 }] }))
+      .toContain('El nivel III no se pagaría solo. Llegan 1,2 de trigo por minuto y gastaría 3. Llegan 12 de madera por minuto y gastaría 40.');
+    expect(subir({})).not.toContain('no se pagaría solo');
   });
 });
 

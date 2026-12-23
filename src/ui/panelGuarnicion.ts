@@ -1,118 +1,74 @@
-// La guarnición de la plaza en la ventana Defensa (0.138.0, petición de Víctor del 2026-11-04): quién la forma y de quién es cada escuadra
-// (`Asentamiento.guarnicion`, motor 7a6a0c48), y dejar o sacar las tuyas (`asignarGuarnicion` / `retirarGuarnicion`):
-//  - si resides aquí, las de tu campamento (quedan en él con `enGuarnicion`);
-//  - de visita en una plaza de tu Facción (0.139.0), las de la columna con la que entraste (pasan a `contenedor: plaza`); al salir no se van contigo
-//    y se recogen desde dentro, de vuelta a la columna;
-//  - a la puerta, con la columna (0.199.0, motor 906fb24; la ventana Guarnición de la ficha del mundo): se dejan las de la columna (a tu campamento
-//    si resides, de visita si no) y las tuyas de la guarnición vuelven a la columna.
-// El cupo es por héroe y en Liderazgo (`Asentamiento.cupoGuarnicion`, el mismo de visita). La guarnición defiende en un asedio y no sale, ni escolta, ni ataca.
-import { chipLiderazgo } from './liderazgo';
-import type { Escuadron } from '../tiposDominio';
-import type { ContextoPlaza, SubpestanaPlaza } from './ganchos';
-import { tropaConColor } from './tropaConColor';
-import { mostrar as mostrarAviso } from './avisos';
-import { columnaALaPuerta, miColumna, nombreDeTropa } from './ejercitos';
-import { nombreDeHeroe } from './nombres';
-import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
-import { chipAutoridad } from './ordenPublico';
+// Defensa › Guarnición: quién guarda la plaza y las escuadras que dejas o sacas. Si resides aquí, entre la muralla y tu campamento; de visita en una plaza de tu Facción o a su puerta, entre la
+// muralla y tu columna (también desde su carta del mundo). El cupo es por héroe y en Liderazgo.
+import { dibujoA, figura } from '../dibujos/dibujos';
+import type { Asentamiento, Escuadron } from '../tiposDominio';
+import { columnaALaPuerta, miColumna } from './ejercitos';
+import type { ContextoPlaza } from './ganchos';
+import { mercenariosParaGuarnicion, puedeQuitarle } from './mercenarios';
+import { reglas as reglasDelOrden } from './ordenPublico';
+import { cinta, cuantos, escapar, tropa } from './piezas';
+import { alTocar, cartaDeEscuadra, cupoDeTropa, fila, mandar, nada, nombre, persona } from './ventanaPlaza';
 
-/** El desplegable de escuadras para dejar abierto: sobrevive a los repintados del sondeo. */
-let eligiendo = false;
+export const dentroDe = ({ proyeccion: { heroe: { ubicacion: u } }, asentamiento: a }: ContextoPlaza): boolean => u.tipo === 'asentamiento' && u.asentamientoId === a.id;
 
-const dentroDe = (c: ContextoPlaza): boolean => c.proyeccion.heroe.ubicacion.tipo === 'asentamiento' && c.proyeccion.heroe.ubicacion.asentamientoId === c.asentamiento.id;
-/** Fuera, con tu columna a su puerta: se deja y se recoge con la columna. */
-const aLaPuertaDe = (c: ContextoPlaza): boolean => !dentroDe(c) && columnaALaPuerta(c.proyeccion, c.asentamiento.posicion);
-
-/** Tus escuadras en la guarnición de esta plaza: las de tu campamento si resides, las dejadas de visita si no. */
-function tuyasDentro(c: ContextoPlaza): Escuadron[] {
-  const { proyeccion: p, asentamiento: a, resideAqui } = c;
-  return p.heroe.escuadrones.filter((s) => (resideAqui && s.contenedor.tipo === 'campamento' && s.enGuarnicion) || (s.contenedor.tipo === 'plaza' && s.contenedor.asentamientoId === a.id));
+/** De dónde salen y adónde vuelven tus escuadras. */
+function tuLado(c: ContextoPlaza): 'campamento' | 'columna' | null {
+  if (!dentroDe(c) && columnaALaPuerta(c.proyeccion, c.asentamiento.posicion)) return 'columna';
+  return c.resideAqui ? 'campamento' : dentroDe(c) && miColumna(c.proyeccion) ? 'columna' : null;
 }
 
-/** Las que puedes dejar: residente, las del campamento; de visita y dentro de una plaza de tu Facción, las de tu columna. */
-function paraDejar(c: ContextoPlaza): { lista: Escuadron[]; de: 'campamento' | 'columna' | null } {
-  const { proyeccion: p, resideAqui } = c;
-  const puerta = aLaPuertaDe(c) ? miColumna(p) : undefined;
-  if (puerta) return { lista: p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === puerta.id && s.cantidad > 0), de: 'columna' };
-  if (resideAqui) return { lista: p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'campamento' && !s.enGuarnicion && s.cantidad > 0), de: 'campamento' };
-  const columna = dentroDe(c) ? miColumna(p) : undefined;
-  if (!columna) return { lista: [], de: null };
-  return { lista: p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === columna.id && s.cantidad > 0), de: 'columna' };
+/** Tus escuadras en la muralla: las de tu campamento si resides, las dejadas de visita si no. */
+const enLaMuralla = ({ proyeccion: p, asentamiento: a, resideAqui }: ContextoPlaza): Escuadron[] =>
+  p.heroe.escuadrones.filter((s) => (resideAqui && s.contenedor.tipo === 'campamento' && s.enGuarnicion) || (s.contenedor.tipo === 'plaza' && s.contenedor.asentamientoId === a.id));
+
+function paraDejar({ proyeccion: p }: ContextoPlaza, lado: 'campamento' | 'columna'): Escuadron[] {
+  const columna = miColumna(p)?.id;
+  return p.heroe.escuadrones.filter((s) => s.cantidad > 0 && (lado === 'campamento' ? s.contenedor.tipo === 'campamento' && !s.enGuarnicion : s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === columna));
 }
 
-function html(c: ContextoPlaza): string {
-  const { proyeccion: p, asentamiento: a, escapar: e, resideAqui } = c;
-  const mias = tuyasDentro(c);
-  const idsMias = new Set(mias.map((s) => s.id));
-  // Las de los demás, con su tropa y su dueño (`guarnicion` va en el orden de `guarnicionIds`); sin ella, solo el id.
-  const ids = a.guarnicionIds ?? [];
-  const ajenas = ids.map((id, i) => ({ id, info: a.guarnicion?.[i] })).filter((x) => !idsMias.has(x.id) && x.info?.heroeId !== p.heroeId);
-  const { lista: candidatas, de } = paraDejar(c);
-  const puede = de !== null;
-  const cupo = a.cupoGuarnicion ?? (resideAqui ? p.heroe.cupoGuarnicion : 0);
-  const usado = mias.reduce((t, s) => t + s.costeLiderazgo, 0);
-  const libre = cupo - usado;
-  const abierta = eligiendo && candidatas.length > 0;
+/** Cuántos muñecos caben sobre las almenas. */
+const EN_ALMENAS = 13;
 
-  const huecos = [
-    ...mias.map((s) => `<div class="salida-hueco lleno" title="${e(`${s.nombre} · ${s.cantidad} hombres`)}">
-        <span class="salida-hueco-icono">${tropaConColor(s.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(s.tropaId, { nombre: s.nombre })}</span>
-        <small>Tuya${s.contenedor.tipo === 'plaza' ? ' · de visita' : ''} · ${s.cantidad} hombres ${chipLiderazgo(s)}</small>
-        ${dentroDe(c) || resideAqui || aLaPuertaDe(c) ? `<button class="salida-hueco-quitar" type="button" data-guarnicion-retirar="${e(s.id)}" title="${s.contenedor.tipo === 'plaza' || aLaPuertaDe(c) ? 'Recogerla a tu columna' : 'Sacarla al campamento'}" aria-label="Sacar ${e(s.nombre)}">✕</button>` : ''}
-      </div>`),
-    ...ajenas.map(({ info }) => info
-      ? `<div class="salida-hueco lleno ajena" title="${e(`${nombreDeTropa(info.tropaId)} · ${info.cantidad} hombres · de ${nombreDeHeroe(p, info.heroeId)}`)}">
-          <span class="salida-hueco-icono">${tropaConColor(info.tropaId, { lado: 34 })}</span><span class="salida-hueco-nombre">${tropaConColor(info.tropaId, { nombre: nombreDeTropa(info.tropaId) })}</span>
-          <small>${info.cantidad} hombres · de <strong class="guarnicion-dueno">${e(nombreDeHeroe(p, info.heroeId))}</strong></small></div>`
-      : '<div class="salida-hueco lleno ajena"><span class="salida-hueco-icono escolta-ajena-icono" aria-hidden="true">⚔</span><span class="salida-hueco-nombre">Escuadra</span><small>De otro héroe</small></div>'),
-  ];
-  if (candidatas.length > 0) huecos.push(`<button class="salida-hueco mas${abierta ? ' activo' : ''}" type="button" data-guarnicion-mas title="Dejar una escuadra ${de === 'columna' ? 'de tu columna' : 'del campamento'} en la guarnición" aria-label="Dejar una escuadra en la guarnición">+</button>`);
-
-  const lista = abierta ? `<div class="salida-elegir">${candidatas.map((s) => {
-    const cabe = s.costeLiderazgo <= libre;
-    return `<button class="salida-candidata" type="button" data-guarnicion-asignar="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} pts"`}>${tropaConColor(s.tropaId, { lado: 26 })}<span><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><small>${s.cantidad} hombres ${chipLiderazgo(s)}</small></span></button>`;
-  }).join('')}</div>` : '';
-
-  // Los mercenarios del pool de la plaza: los que ya la guardan y los que puedes mandarle (`ordenarMercenario` guardar), a distancia: no hace falta estar dentro.
-  const mercenarios = htmlMercenariosGuarnicion(p, a, { campo: 'asentamientoId', id: a.id }, 'la plaza', e);
-  const total = mias.length + ajenas.length;
-  const cabecera = puede || mias.length
-    ? `<span class="salida-liderazgo${usado > cupo ? ' excedido' : ''}" title="Tu cupo de guarnición en esta plaza: cada héroe tiene el suyo">Tu cupo ${usado} / ${cupo}</span>`
-    : '';
-  const barra = cabecera ? `<div class="escolta-barra${usado >= cupo ? ' llena' : ''}"><i style="width:${cupo > 0 ? Math.min(100, (usado / cupo) * 100).toFixed(1) : 0}%"></i></div>` : '';
-  const nota = !puede
-    ? ''
-    : cupo === 0
-      ? '<p class="asent-lado-nota">El cupo es 0: la plaza necesita un Barracón o una Galería de tiro para admitir guarnición.</p>'
-      : candidatas.length === 0 && mias.length === 0
-        ? `<p class="asent-lado-nota">${de === 'columna' ? 'Tu columna no trae escuadras con soldados.' : 'No tienes escuadras en el campamento: se reclutan aquí o vuelven con tu columna.'}</p>`
-        : aLaPuertaDe(c) ? '<p class="asent-lado-nota">A la puerta: dejas tropa de tu columna y la recoges de vuelta a ella sin entrar.</p>'
-          : de === 'columna' ? '<p class="asent-lado-nota">De visita: dejas tropa de la columna con la que entraste. No sale contigo; la recoges a tu columna estando dentro o a la puerta.</p>' : '';
-  return `<div class="caravana-seccion guarnicion-plaza">
-      <div class="salida-tropa-cab"><strong class="heroe-sub">Guarnición · ${total} ${total === 1 ? 'escuadra' : 'escuadras'}</strong>${cabecera}${chipAutoridad(a, e)}</div>
-      ${barra}
-      <p class="asent-lado-nota">Defiende la plaza en un asedio. Lo que dejas aquí no sale contigo, ni escolta, ni ataca, hasta que lo saques.</p>
-      ${huecos.length ? `<div class="salida-huecos">${huecos.join('')}</div>` : '<p class="asent-lado-nota">Nadie ha dejado tropa en la guarnición.</p>'}${lista}
-      ${mercenarios}
-      ${nota}
-    </div>`;
+/** Lo que la tropa de la muralla da al Orden. */
+function orden(a: Asentamiento): string {
+  const o = a.ordenPublico;
+  if (!o) return '';
+  if (o.guarnicionRequerida <= 0) return fila(dibujoA('orden', 40), 'Aún no cuenta para el Orden', 'En una plaza de nivel 1 la gente no pide tropa.');
+  const puntos = Math.round(o.factores.find((f) => f.id === 'guarnicion')?.puntos ?? 0), tope = reglasDelOrden()?.guarnicionMaximo ?? 30;
+  return fila(dibujoA('orden', 40), `${puntos < 0 ? 'Resta' : 'Suma'} ${Math.abs(puntos)} al Orden`, puntos >= tope ? 'No puede sumar más.' : `Con más tropa sumaría hasta ${tope}.`, `<span class="vp-vara" style="--l:${Math.min(100, Math.round((o.guarnicion / o.guarnicionRequerida) * 100))}%"></span>`);
 }
 
-function cablear(c: ContextoPlaza): void {
-  const r = c.cuerpo;
-  const mandar = async (b: HTMLButtonElement, tipo: string, squadId: string): Promise<void> => {
-    b.disabled = true;
-    const m = await c.ejecutar(tipo, { squadId });
-    if (m) { b.disabled = false; mostrarAviso(m, true); return; }
-    c.refrescar();
-  };
-  cablearMercenariosGuarnicion(r, { campo: 'asentamientoId', id: c.asentamiento.id }, c.ejecutar, (m) => { if (m) mostrarAviso(m, true); else c.refrescar(); });
-  r.querySelector<HTMLButtonElement>('[data-guarnicion-mas]')?.addEventListener('click', () => { eligiendo = !eligiendo; c.refrescar(); });
-  r.querySelectorAll<HTMLButtonElement>('[data-guarnicion-asignar]').forEach((b) => b.addEventListener('click', () => { eligiendo = false; void mandar(b, 'asignarGuarnicion', b.dataset.guarnicionAsignar!); }));
-  r.querySelectorAll<HTMLButtonElement>('[data-guarnicion-retirar]').forEach((b) => b.addEventListener('click', () => void mandar(b, 'retirarGuarnicion', b.dataset.guarnicionRetirar!)));
+export function htmlGuarnicion(c: ContextoPlaza): { html: string } {
+  const { proyeccion: p, asentamiento: a } = c, mias = enLaMuralla(c), lado = tuLado(c), cupo = a.cupoGuarnicion ?? (c.resideAqui ? p.heroe.cupoGuarnicion : 0), uso = mias.reduce((t, s) => t + s.costeLiderazgo, 0);
+  const otras = new Map<string, NonNullable<Asentamiento['guarnicion']>>();
+  for (const s of a.guarnicion ?? []) if (s.heroeId !== p.heroeId) otras.set(s.heroeId, [...(otras.get(s.heroeId) ?? []), s]);
+  const { guardando, libres } = mercenariosParaGuarnicion(p, a, { campo: 'asentamientoId', id: a.id }), lleva = (id: string) => p.heroesVisibles.find((h) => h.heroeId === id)?.escuadrasQueLleva ?? [];
+
+  const grupos = [mias, ...otras.values(), ...guardando.map((m) => lleva(m.mercenarioId))].map((l) => l.map((s) => s.tropaId)), total = grupos.flat().length;
+  let caben = EN_ALMENAS;
+  const arriba = grupos.map((l, i) => { const van = l.slice(0, caben); caben -= van.length; return van.length ? `<span${i === 0 ? ' class="mio"' : ''}>${van.map((t) => figura(`t-${t}`, 60)).join('')}</span>` : ''; }).join('');
+
+  const nadie = '<p class="vp-nadie">Nadie</p>', dejar = lado ? paraDejar(c, lado) : [];
+  const tuyas = !lado && !mias.length ? '' : `${cinta('Las tuyas')}${cupo ? cupoDeTropa(uso, cupo) : fila(dibujoA('e-barracon', 44), 'Aquí no cabe tropa', 'Hace falta un Barracón o una Galería de tiro.')}
+    <div class="vp-dos"><div><h4>En la muralla</h4><div class="vp-cola">${mias.map((s) => cartaDeEscuadra(s, 'data-sacar', 'Sacar', !lado)).join('') || nadie}</div></div>
+      ${lado ? `<div class="campo"><h4>En tu ${lado}</h4><div class="vp-cola">${dejar.map((s) => { const no = uso + s.costeLiderazgo > cupo; return cartaDeEscuadra(s, 'data-dejar', no ? 'No cabe' : 'Dejar', no); }).join('') || nadie}</div></div>` : ''}</div>
+    <p class="vp-pista">Pelean si asedian la plaza. ${lado === 'columna' ? 'Se quedan cuando te vas: las recoges desde dentro o a la puerta.' : 'No salen contigo hasta que las saques.'}</p>`;
+
+  const demas = [...otras].map(([id, l]) => `<div class="vp-fila vp-aj2">${persona(p, id, 50)}<span><b>${nombre(p, id)}</b>${cuantos(l.reduce((t, s) => t + s.cantidad, 0), 'hombre')}</span><span class="tropitas">${l.map((s) => tropa(s.tropaId, 50, [cuantos(s.cantidad, 'hombre')])).join('')}</span></div>`).join('');
+  const deSueldo = [...guardando, ...libres].map((m) => {
+    const guarda = guardando.includes(m), id = escapar(m.mercenarioId), boton = guarda ? (puedeQuitarle(p, m) ? `<button type="button" class="vp-liso" data-relevar="${id}">Relevar</button>` : '') : `<button type="button" class="vp-liso" data-que-guarde="${id}">Que guarde</button>`;
+    return `<div class="vp-fila vp-aj2 paga">${persona(p, m.mercenarioId, 50, 'm')}<span><b>${nombre(p, m.mercenarioId)}</b><span class="vp-asueldo">${dibujoA('moneda', 15)}A sueldo</span>${guarda ? 'Guarda la plaza' : 'Sin tarea'}</span><span class="tropitas">${lleva(m.mercenarioId).map((s) => tropa(s.tropaId, 50, [cuantos(s.cantidad, 'hombre')])).join('')}</span>${boton}</div>`;
+  }).join('');
+  return { html: `<div class="vp-adarve"><div class="vp-filaM">${arriba}${total > EN_ALMENAS ? `<b class="vp-cuantos">+${total - EN_ALMENAS}</b>` : ''}</div><div class="vp-almenas"></div></div>${orden(a)}${tuyas}${demas || deSueldo ? `${cinta('Las de los demás')}${demas}${deSueldo}` : mias.length || lado ? '' : nada('defensa', 'Nadie en la muralla', 'Ningún héroe ha dejado tropa aquí.')}` };
+}
+
+export function cablearGuarnicion(c: ContextoPlaza): void {
+  const { cuerpo, asentamiento: a } = c;
+  alTocar(cuerpo, 'data-dejar', (squadId, b) => void mandar(c, b, 'asignarGuarnicion', { squadId }));
+  alTocar(cuerpo, 'data-sacar', (squadId, b) => void mandar(c, b, 'retirarGuarnicion', { squadId }));
+  alTocar(cuerpo, 'data-que-guarde', (id, b) => void mandar(c, b, 'ordenarMercenario', { mercenarioIds: [id], tipo: 'guardar', objetivo: { asentamientoId: a.id } }));
+  alTocar(cuerpo, 'data-relevar', (id, b) => void mandar(c, b, 'terminarOrdenMercenario', { mercenarioIds: [id] }));
 }
 
 /** Solo en una plaza de tu Facción: la guarnición ajena se ve con «inspeccionar». */
-const visible = (c: ContextoPlaza): boolean => c.asentamiento.faccionId === c.proyeccion.faccionId;
-
-export const SUBPESTANA_GUARNICION: SubpestanaPlaza = { id: 'guarnicion', etiqueta: 'Guarnición', html, cablear, visible };
+export const hayGuarnicion = ({ asentamiento: a, proyeccion: p }: ContextoPlaza): boolean => a.faccionId === p.faccionId;

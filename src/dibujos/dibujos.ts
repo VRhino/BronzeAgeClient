@@ -13,6 +13,12 @@ export async function cargarDibujos(): Promise<void> {
 /** Un dibujo de la hoja; su tamaño lo da el CSS de donde va. Los edificios son `e-<tipo>` y los recursos `r-<recurso>`, con los nombres del motor. `faccion`: el color de otra Facción que la de la pantalla. */
 export const dibujo = (id: string, faccion = ''): string => `<svg class="dibujo"${faccion && ` style="--faccion:${faccion}"`} aria-hidden="true"><use href="#d-${id}"/></svg>`;
 
+/** Un dibujo de `alto` píxeles, con el ancho que le toca. */
+export function dibujoA(id: string, alto: number, faccion = ''): string {
+  const [ancho, suAlto] = (medidas as unknown as Record<string, [number, number]>)[id] ?? [1, 1];
+  return `<svg class="dibujo" style="width:${Math.round((ancho * alto) / suAlto)}px;height:${alto}px${faccion && `;--faccion:${faccion}`}" aria-hidden="true"><use href="#d-${id}"/></svg>`;
+}
+
 /** Una tropa (`t-<tropa>`) o un héroe (`h-<clase>`, `hy-` si eres tú, `hm-` si es mercenario), a la escala que pide `alto`: las lanzas sobresalen y los pies quedan a la misma altura. */
 export function figura(id: string, alto: number): string {
   const [ancho, suAlto] = (medidas as unknown as Record<string, [number, number]>)[id] ?? [100, 100];

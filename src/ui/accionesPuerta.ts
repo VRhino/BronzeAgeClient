@@ -1,7 +1,7 @@
 // Las acciones de la carta del mundo (`fichaMundo.ts`), de dos clases: las que actúan al pulsarlas (Entrar, Atacar, Inspeccionar…), que cada ficha cablea con su `data-puerta`; y las
 // que abren una ventana (Almacén, Mercado, Taberna, Guarnición…), `data-puerta-ventana`, que este módulo abre y cierra con el panel de siempre dentro.
 import { dibujo } from '../dibujos/dibujos';
-import { acto, escapar, letrero } from './piezas';
+import { acto, banda, cabecera, escapar, letrero } from './piezas';
 import { pintar, vaciar } from './repintado';
 
 /** Un botón de la carta. `icono`: su dibujo (`dibujos.ts`). `ventana`: abre la ventana con ese id; si no, es una acción directa (`atributos`, y sin ellos `data-puerta="id"`). `motivo`:
@@ -22,6 +22,8 @@ export interface VentanaPuerta {
   titulo: string;
   icono: string;
   ancho?: 'estrecha' | 'normal' | 'ancha' | 'centrada' | 'heroe';
+  /** Va en una losa de barro, como las de la plaza (`estilos/ventanas.css`). */
+  barro?: boolean;
   html: string;
   cablear: (cuerpo: HTMLElement) => void;
 }
@@ -74,17 +76,29 @@ export function pintarVentanaPuerta(ventana: HTMLElement | null, alCerrar: () =>
   if (!ventana) return;
   const titulo = ventana.querySelector<HTMLElement>('.asent-ventana-titulo');
   const cuerpo = ventana.querySelector<HTMLElement>('.asent-edif-cuerpo');
-  if (!titulo || !cuerpo) return;
+  const losa = ventana.parentElement!.querySelector<HTMLElement>('.puerta-losa');
+  if (!titulo || !cuerpo || !losa) return;
   const id = ventanaPuertaAbierta();
   const hacer = id ? ofrecidas[id] : undefined;
   if (!id || !hacer) {
     if (abierta_ && (!id || !hacer)) abierta_ = null;
-    ventana.hidden = true;
+    ventana.hidden = losa.hidden = true;
     vaciar(cuerpo);
+    vaciar(losa);
     return;
   }
   const x = hacer();
-  ventana.hidden = false;
+  ventana.hidden = x.barro === true;
+  losa.hidden = !x.barro;
+  if (x.barro) {
+    vaciar(cuerpo);
+    pintar(losa, `${cabecera(x.titulo, 'data-losa-cerrar', x.icono)}${banda}<div class="losa-cuerpo">${x.html}</div>${banda}`, () => {
+      losa.querySelector('[data-losa-cerrar]')?.addEventListener('click', () => { abierta_ = null; alCerrar(); });
+      x.cablear(losa);
+    }, `${claveOfrecida}:${id}`);
+    return;
+  }
+  vaciar(losa);
   ventana.dataset.ancho = x.ancho ?? 'normal';
   ventana.setAttribute('aria-label', x.titulo);
   pintar(titulo, `<span class="asent-ventana-icono" aria-hidden="true">${dibujo(x.icono)}</span><h2>${x.titulo}</h2>`, undefined, 'titulo');
@@ -100,4 +114,4 @@ export function pintarVentanaPuerta(ventana: HTMLElement | null, alCerrar: () =>
 export const HTML_VENTANA_PUERTA = `<section class="asent-ventana puerta-ventana" role="dialog" aria-label="Puerta" hidden>
   <header class="asent-ventana-cab"><div class="asent-ventana-titulo"></div><button class="asent-ventana-cerrar" type="button" data-ventana-cerrar title="Cerrar (Esc)" aria-label="Cerrar">✕</button></header>
   <div class="asent-edif-cuerpo"></div>
-</section>`;
+</section><section class="losa mu-ventana vp puerta-losa" role="dialog" aria-label="Puerta" hidden></section>`;
