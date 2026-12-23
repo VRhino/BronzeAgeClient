@@ -104,8 +104,8 @@ export function actualizarCapaSocial(p: ProyeccionJugador | null, op: OpcionesCa
         return {
           lugar, tieneFaccion: !!ahora.faccionId, enGrupo: !!datosSociales()?.grupo, yoId: ahora.heroeId, yoNombre: ahora.heroe.displayName,
           regionNombre: columna ? regionEn(estadoCliente.mapaCache?.mapa, columna.posicionActual)?.nombre : undefined,
-          dentro: u.tipo === 'mercenarios' ? 'Campamento' : u.tipo === 'pueblo' ? 'Pueblo' : u.tipo === 'avanzada' ? 'Avanzada' : undefined,
-          lugarNombre: u.tipo === 'mercenarios' ? 'el campamento de mercenarios' : u.tipo === 'avanzada' ? 'la avanzada' : u.tipo === 'asentamiento' ? ahora.asentamientos[0]?.nombre : u.tipo === 'pueblo' ? (() => { const x = (ahora.pueblos ?? []).find((q) => q.id === u.puebloId); return x ? nombreDePueblo(x) : undefined; })() : undefined,
+          dentro: u.tipo === 'mercenarios' || u.tipo === 'cerco' ? 'Campamento' : u.tipo === 'pueblo' ? 'Pueblo' : u.tipo === 'avanzada' ? 'Avanzada' : undefined,
+          lugarNombre: u.tipo === 'mercenarios' ? 'el campamento de mercenarios' : u.tipo === 'cerco' ? 'el campamento del cerco' : u.tipo === 'avanzada' ? 'la avanzada' : u.tipo === 'asentamiento' ? ahora.asentamientos[0]?.nombre : u.tipo === 'pueblo' ? (() => { const x = (ahora.pueblos ?? []).find((q) => q.id === u.puebloId); return x ? nombreDePueblo(x) : undefined; })() : undefined,
         };
       },
       acciones: {

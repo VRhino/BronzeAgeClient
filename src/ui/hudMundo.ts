@@ -12,7 +12,9 @@ import { velocidadEstimadaDeColumna } from '../mundo/tiempoDeMarcha';
 import { flechasEncendidas, type VelocidadEstimada } from './velocidadColumna';
 import { textoDeEspera, vueltaABase } from './volverABase';
 
-export type PanelMundo = 'columna' | 'ejercito' | 'fundar' | 'vista';
+export type PanelMundo = 'columna' | 'ejercito' | 'fundar' | 'vista' | 'cercar' | PanelDeCerco;
+/** Las ventanas de dentro de un campamento de cerco. */
+export type PanelDeCerco = 'cerco' | 'asalto' | 'gente' | 'almacen';
 
 const esLider = (p: ProyeccionJugador, c: Ejercito): boolean => !c.liderId || c.liderId === p.heroeId;
 
@@ -84,11 +86,11 @@ export function htmlSinViveres(p: ProyeccionJugador, c: Ejercito, porHeroe: numb
   return `<span>${dibujo('hambre')}<span><strong>Sin víveres</strong>Tu tropa empieza a desertar.</span>${v.motivo ? '' : acto('Llenar del carro', 'data-mundo="llenar"', { id: 'r-trigo' })}</span>`;
 }
 
-const REPISA: [PanelMundo, string, string][] = [['columna', 'Lo que llevas', 'caravana'], ['ejercito', 'Ejército', 'ejercito'], ['fundar', 'Fundar', 'ciudad1'], ['vista', 'Vista', 'relieve']];
+const REPISA: [PanelMundo, string, string][] = [['columna', 'Lo que llevas', 'caravana'], ['ejercito', 'Ejército', 'ejercito'], ['cercar', 'Cercar', 'cerco'], ['fundar', 'Fundar', 'ciudad1'], ['vista', 'Vista', 'relieve']];
 
-export function htmlRepisaMundo(p: ProyeccionJugador, c: Ejercito | undefined, abierto: PanelMundo | null): string {
+export function htmlRepisaMundo(p: ProyeccionJugador, c: Ejercito | undefined, abierto: PanelMundo | null, cercas = false): string {
   const peticiones = c && c.liderId === p.heroeId ? peticionesVivas(c, p.instante).length : 0;
-  const botones = REPISA.filter(([id]) => c || id === 'vista').map(([id, nombre, dib]) =>
+  const botones = REPISA.filter(([id]) => c && (id !== 'cercar' || cercas) || id === 'vista').map(([id, nombre, dib]) =>
     `<button type="button" data-panel="${id}" aria-pressed="${abierto === id}">${dibujo(dib)}<span>${nombre}</span>${id === 'ejercito' && peticiones ? `<i class="pz-cuenta">${peticiones}</i>` : ''}</button>`);
   const vuelta = c && vueltaABase(p, c);
   if (vuelta) {

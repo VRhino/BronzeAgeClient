@@ -17,6 +17,7 @@ import { esSaqueo, fraccionQueQueda, impideUnirseASaqueo, reloj, segundosParaEnt
 export function nombreDeBatalla(batalla: BatallaVisible): string {
   switch (batalla.contexto.tipo) {
     case 'asedio': return 'Asedio';
+    case 'cerco': return 'Salida contra el cerco';
     case 'campo_abierto': return batalla.contexto['columnas'] === 'ejercitos' ? 'Batalla campal' : 'Persecución';
     case 'caravana': return 'Asalto a una caravana';
     case 'saqueo_caravana': return 'Saqueo de caravana';
@@ -43,6 +44,10 @@ function htmlSaqueo(p: ProyeccionJugador, b: BatallaVisible): string {
   const escolta = p.caravanas.filter((c) => ((b.contexto['caravanaIds'] as string[] | undefined) ?? []).includes(c.id)).map((c) => escoltaDe(p, c)).join('');
   return `${falta > 0 ? `<div class="mu-cuenta"><b>${reloj(falta)}</b> para entrar<i style="--l:${(fraccionQueQueda(hasta!, ahora) * 100).toFixed(1)}%"></i></div>` : ''}${escolta && `<b>Escolta de la caravana</b>${escolta}`}`;
 }
+
+/** Al asalto de un cerco, y a defender su campamento de una salida, solo entra quien ya está dentro; el motor dice si te toca bando (`ladoParaUnirse`). Vacío: puedes; `null`: se mide desde fuera. */
+const impideDesdeDentro = (b: BatallaVisible): string | null =>
+  (b.contexto.tipo === 'asedio' ? (b.ladoParaUnirse ? '' : 'Solo entran los que están dentro del campamento o de la ciudad.') : b.contexto.tipo === 'cerco' && b.ladoParaUnirse === 'defensor' ? '' : null);
 
 /** La carta de una batalla a la vista. `impideFuera`: por qué no llegas o estás herido (vacío = puedes unirte). */
 export function htmlFichaBatalla(p: ProyeccionJugador, b: BatallaVisible, impideFuera: string): string {
@@ -71,7 +76,7 @@ export function htmlFichaBatalla(p: ProyeccionJugador, b: BatallaVisible, impide
 export const FICHA_BATALLA: FichaMapaExtra = {
   tipo: 'batalla',
   buscar: (p, id) => p.batallas?.find((b) => b.battleId === id),
-  html: (p, b: BatallaVisible, c) => htmlFichaBatalla(p, b, esSaqueo(b) ? impideUnirseASaqueo(b) : c.alcance(b.punto).impide),
+  html: (p, b: BatallaVisible, c) => htmlFichaBatalla(p, b, esSaqueo(b) ? impideUnirseASaqueo(b) : impideDesdeDentro(b) ?? c.alcance(b.punto).impide),
   cablear: (cont, p, b: BatallaVisible, c) => {
     for (const lado of ['', 'atacante', 'defensor']) cablearOrden(cont, `[data-unirse-lado="${lado}"]`, c, 'unirseABatalla', { heroeId: p.heroeId, battleId: b.battleId, ...(lado ? { lado } : {}) });
   },

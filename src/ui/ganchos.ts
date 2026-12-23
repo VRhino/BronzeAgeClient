@@ -18,6 +18,7 @@ import { FICHA_AVANZADA, FICHA_OBRA, FICHA_PUEBLO, SUBPESTANA_PUEBLOS, pueblosYO
 import { ajenosBajoElClic } from './interaccionAjena';
 import { FICHA_COLUMNA_AJENA, FICHA_EJERCITO } from './fichaColumna';
 import { FICHA_CARAVANA_AJENA, FICHA_CARAVANA_PROPIA, caravanasPropiasBajoElClic } from './fichaCaravana';
+import { FICHA_CERCO, cercosBajoElClic } from './cercoMundo';
 import { FICHA_BATALLA, FICHA_FORMACION } from './panelBatalla';
 import { FICHA_AEDA, aedasBajoElClic } from './aedas';
 import type { VentanaPuerta } from './accionesPuerta';
@@ -127,6 +128,9 @@ export const FICHAS_MAPA_EXTRA: FichaMapaExtra[] = [
   FICHA_CARAVANA_AJENA,
   FICHA_CARAVANA_PROPIA,
 
+  // --- hueco cercos (sus campamentos)
+  FICHA_CERCO,
+
   // --- hueco pueblos (pueblos y obras de mapa)
   FICHA_PUEBLO,
   FICHA_AVANZADA,
@@ -147,6 +151,7 @@ export const SELECTORES_MAPA_EXTRA: ((p: ProyeccionJugador, punto: { x: number; 
   // --- hueco bloque C1
   ajenosBajoElClic,
   caravanasPropiasBajoElClic,
+  cercosBajoElClic,
 
   // --- hueco pueblos
   pueblosYObrasBajoElClic,

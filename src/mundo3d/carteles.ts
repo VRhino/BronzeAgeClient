@@ -3,9 +3,11 @@
 import type { ProyeccionJugador } from '../apiCliente';
 import { dibujoDeNodo } from '../dibujos/dibujos';
 import { nombreDeAeda } from '../mundo/aedas';
+import { sitioDeCerco } from '../mundo/cercos';
 import { relacionCon, type Relacion } from '../mundo/relacion';
 import { RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { svgSigilo } from '../sigilo/sigilo';
+import { cuandoCorto } from '../ui/cercoReglas';
 import { tropaDe } from '../ui/ejercitos';
 import type { CaravanaEnVista, ColumnaEnVista, FundacionEnVista, MiradaEnVista } from './estado';
 
@@ -63,10 +65,11 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
     const { faccion, relacion, ...suyo } = de(faccionId);
     return { id: `plaza:${id}`, posicion, tipo: 'plaza', dibujo: `ciudad${Math.max(1, Math.min(5, nivel))}`, ...suyo, texto: nombre, subtexto: junta(`Nivel ${nivel}`, relacion !== 'tuya' && faccion) };
   };
+  const cercadas = new Set((p.cercos ?? []).map((c) => c.asentamientoId));
   for (const a of p.asentamientosAvistados ?? []) {
-    const hay = [...(a.armeriaActiva ? ['armeria'] : []), ...(conAeda.has(a.id) ? ['aedaCanta'] : [])];
+    const cercada = cercadas.has(a.id), hay = [...(cercada ? ['cerco'] : []), ...(a.armeriaActiva ? ['armeria'] : []), ...(conAeda.has(a.id) ? ['aedaCanta'] : [])];
     const pasa = a.tomada ? 'Tomada por los rebeldes' : a.levantamiento ? 'Levantamiento convocado' : '';
-    out.push({ ...plaza(a.id, a.posicion, a.nombre || a.id, a.faccionId, a.nivel), ...(hay.length ? { hay } : {}), ...(pasa ? { subtexto: pasa, trato: 'enemigo' as const } : {}) });
+    out.push({ ...plaza(a.id, a.posicion, a.nombre || a.id, a.faccionId, a.nivel), ...(hay.length ? { hay } : {}), ...(cercada ? { subtexto: 'Cercada' } : {}), ...(pasa ? { subtexto: pasa, trato: 'enemigo' as const } : {}) });
   }
   for (const c of p.asentamientosConocidos ?? []) out.push({ ...plaza(c.asentamientoId, c.posicion, c.nombre || c.asentamientoId, c.faccionId, c.nivel), tenue: true });
 
@@ -82,6 +85,10 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   }
 
   for (const c of p.campamentosMercenarios ?? []) out.push({ id: `mercenarios:${c.id}`, posicion: c.posicion, tipo: 'campamento', dibujo: 'mercenarios', trato: 'neutral', texto: 'Mercenarios', subtexto: 'Se contratan tropas' });
+  for (const c of p.cercos ?? []) {
+    const { faccion, relacion: _r, ...suyo } = de(c.atacanteId);
+    out.push({ id: `cerco:${c.id}`, posicion: sitioDeCerco(p, c), tipo: 'campamento', dibujo: 'cerco', ...suyo, texto: c.atacanteId === p.faccionId ? 'Vuestro cerco' : `Cerco de ${faccion}`, subtexto: c.cita ? `Asalto: ${cuandoCorto(c.cita.en)}` : 'Espera turno' });
+  }
   // un campamento de bandidos asaltado se ve como su batalla (`bandidosEnElMapa`), y la marca lo cuenta
   const asaltados = new Map((p.batallas ?? []).filter((b) => b.bloqueoCampamentoId).map((b) => [b.bloqueoCampamentoId, b]));
   for (const c of p.campamentosBandidos ?? []) {

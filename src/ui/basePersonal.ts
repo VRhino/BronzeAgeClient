@@ -105,6 +105,7 @@ function dondeEstaLaEscuadra(p: ProyeccionJugador, s: Escuadron): string {
     case 'pueblo': { const x = (p.pueblos ?? []).find((q) => q.id === c.puebloId); return `De guarnición en ${x ? nombreDePueblo(x) : 'un pueblo'}`; }
     case 'plaza': return `De guarnición en ${nombrePlaza(p, c.asentamientoId)}`;
     case 'avanzada': { const x = (p.avanzadas ?? []).find((q) => q.id === c.avanzadaId); return `De guarnición en ${x ? `la ${nombreDeAvanzada(x.etapa).toLowerCase()} de ${nombrePlaza(p, x.madreId)}` : 'una avanzada'}`; }
+    case 'cerco': return 'De guarnición en el campamento de un cerco';
     default: return 'Fuera del mundo';
   }
 }

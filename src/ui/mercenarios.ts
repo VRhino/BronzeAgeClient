@@ -130,6 +130,7 @@ export function miPosicion(p: ProyeccionJugador): Point | undefined {
   if (u.tipo === 'mercenarios') return p.campamentosMercenarios.find((c) => c.id === u.campamentoId)?.posicion;
   if (u.tipo === 'pueblo') return p.pueblos?.find((x) => x.id === u.puebloId)?.posicion;
   if (u.tipo === 'avanzada') return p.avanzadas?.find((x) => x.id === u.avanzadaId)?.posicion;
+  if (u.tipo === 'cerco') return p.cercos?.find((x) => x.id === u.cercoId)?.posicion;
   return u.tipo === 'desconectado' ? u.punto : undefined;
 }
 

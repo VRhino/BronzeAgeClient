@@ -154,7 +154,7 @@ function faccion(f: pb.Faccion, ahora: number): d.Faccion {
     id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), reyId: f.reyId ?? null, embajadorId: f.embajadorId ?? null, nivel: f.nivel,
     experiencia: mil(f.experiencia), ciudadanosIds: f.ciudadanosIds, solicitudesIds: f.solicitudesIds, reputacion: valorDeRitmo(f.reputacion, ahora),
     admiteOtrasEnAtaques: f.admiteOtrasEnAtaques, capitalDesignadaEn: instante(f.capitalDesignadaEnMs),
-    capitalId: f.capitalId, derrotadaPor: f.derrotadaPor, esBot: f.esBot,
+    capitalId: f.capitalId, derrotadaPor: f.derrotadaPor, esBot: f.esBot, horaDeAsalto: horaDeAsalto(f),
     liga: f.liga ? { miembrosIds: f.liga.miembrosIds, tieneVasallaje: f.liga.tieneVasallaje, granReyId: f.liga.granReyId } : undefined,
     miembros: f.miembros.length ? f.miembros.map((m) => ({ heroeId: m.heroeId, residenciaId: m.residenciaId, cargos: m.cargos, participacion: Number(m.participacion), marca: m.marca })) : undefined,
     capacidad: f.capacidad ? { miembros: f.capacidad.miembros, miembrosMaximo: f.capacidad.miembrosMaximo, permanentes: f.capacidad.permanentes, permanentesMaximo: f.capacidad.permanentesMaximo } : undefined,
@@ -221,6 +221,31 @@ function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | '
   };
 }
 
+function heridasDelCerco(a: pb.Asentamiento): Pick<d.Asentamiento, 'brechas' | 'descansoDeAsalto'> {
+  return {
+    ...(a.brechas.length ? { brechas: a.brechas.map((b) => ({ id: b.id, recintoId: b.recintoId, desde: b.desde, celdas: b.celdas, abiertaEn: instante(b.abiertaEnMs)!, cierraEn: instante(b.cierraEnMs) })) } : {}),
+    ...(a.descansoDeAsalto ? { descansoDeAsalto: { hasta: instante(a.descansoDeAsalto.hastaMs)!, peso: mil(a.descansoDeAsalto.peso) } } : {}),
+  };
+}
+
+const horaDeAsalto = (f: { horaDeAsalto: number; horaDeAsaltoNueva?: number; horaNuevaEnMs?: bigint }): d.HoraDeAsalto | undefined =>
+  (f.horaDeAsalto ? { hora: f.horaDeAsalto, nueva: f.horaDeAsaltoNueva ? { hora: f.horaDeAsaltoNueva, en: instante(f.horaNuevaEnMs)! } : undefined } : undefined);
+
+function cerco(c: pb.Cerco): d.CercoDeMapa {
+  const o = c.opcionesDeFin;
+  return {
+    id: c.id, asentamientoId: c.asentamientoId, atacanteId: c.faccionAtacanteId, defensoraId: c.faccionDefensoraId, liderId: c.liderId, posicion: punto(c.posicion),
+    plantadoEn: instante(c.plantadoEnMs)!, hora: c.hora, primeraHora: instante(c.primeraHoraMs)!,
+    cita: c.cita && { en: instante(c.cita.enMs)!, fase: c.cita.fase, fases: c.cita.fases },
+    peso: mil(c.peso), pesoDeTurno: mil(c.pesoDeTurno), lazoRoto: c.lazoRoto,
+    eleccionHasta: instante(c.eleccionHastaMs), sinSalidasHasta: instante(c.sinSalidasHastaMs), batallaId: opcional(c.batallaId),
+    campamento: c.almacen && {
+      almacen: cantidades(c.almacen), ampliaciones: c.ampliacionesDeAlmacen, trigoPorMinuto: mil(c.consumoPorMinuto), sinViveresDesde: instante(c.sinViveresDesdeMs), guarnicionIds: c.guarnicionIds,
+      finales: o && { oro: mil(o.oro), saqueo: cantidades(o.saqueo), sinVasallaje: opcional(o.sinVasallaje), tributoMaximo: cantidades(o.tributoMaximoPorMinuto) },
+    },
+  };
+}
+
 function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
   return {
     id: a.id, nombre: a.nombre, faccionId: a.faccionId, posicion: punto(a.posicion), nivel: a.nivel, nivelActual: a.nivelActual,
@@ -229,6 +254,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     ocupacionHasta: instante(a.ocupacionHastaMs),
     protegidaHasta: instante(a.protegidaHastaMs), fundadoEn: instante(a.fundadoEnMs),
     ...estadoDeRebeldes(a),
+    ...heridasDelCerco(a),
     retomadaHasta: instante(a.retomadaHastaMs),
     mantenimientoPorMinuto: a.medidorMantenimiento ? mil(a.medidorMantenimiento.porMinuto) : undefined,
     empujeHastaMs: instante(a.empujeHastaMs),
@@ -490,6 +516,8 @@ function contextoDeOcupacion(c: { case: 'intentoOcupacion'; value: ContextoInten
   };
 }
 
+const FASE_DE_ASALTO: Record<number, 'murallas' | 'interior'> = { 2: 'murallas', 3: 'interior' };
+
 /** Una batalla del contrato como la lee la interfaz (ficha del mapa, «Unirse»). Solo el contexto que alguna ficha usa; el resto, `tipo: 'otro'`. */
 function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
   // quien combate la ve con su ticket; quien no, con su resumen (contrato 0.72.0): de qué es y cuántos hay y caben en cada bando
@@ -498,7 +526,8 @@ function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
   if ((!t && !r) || !estado) return undefined;
   const c = (t?.contextoEstrategico ?? r?.contexto)?.tipo;
   const contexto: d.BatallaVisible['contexto'] =
-    c?.case === 'asedio' ? { tipo: 'asedio', asentamientoId: c.value.asentamientoId }
+    c?.case === 'asedio' ? { tipo: 'asedio', asentamientoId: c.value.asentamientoId, cercoId: c.value.cercoId, fase: FASE_DE_ASALTO[c.value.fase] }
+    : c?.case === 'cerco' ? { tipo: 'cerco', cercoId: c.value.cercoId, asentamientoId: c.value.asentamientoId }
     : c?.case === 'campoAbierto' ? { tipo: 'campo_abierto', columnas: c.value.solitarios ? 'solitarios' : 'ejercitos' }
     : c?.case === 'caravana' ? { tipo: 'caravana' }
     : c?.case === 'campamentoBandidos' ? { tipo: 'campamento_bandidos', campamentoId: c.value.campamentoId, nivel: c.value.nivel }
@@ -519,7 +548,7 @@ function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
 function escuadron(e: pb.Escuadron, ahora: number): d.Escuadron {
   const c = e.contenedor?.donde;
   const contenedor: d.Escuadron['contenedor'] =
-    c?.case === 'ejercitoId' ? { tipo: 'ejercito', ejercitoId: c.value } : c?.case === 'caravanaId' ? { tipo: 'escolta', caravanaId: c.value } : c?.case === 'puebloId' ? { tipo: 'pueblo', puebloId: c.value } : c?.case === 'asentamientoId' ? { tipo: 'plaza', asentamientoId: c.value } : c?.case === 'avanzadaId' ? { tipo: 'avanzada', avanzadaId: c.value } : c?.case === 'fuera' ? { tipo: 'fuera' } : { tipo: 'campamento' };
+    c?.case === 'ejercitoId' ? { tipo: 'ejercito', ejercitoId: c.value } : c?.case === 'caravanaId' ? { tipo: 'escolta', caravanaId: c.value } : c?.case === 'puebloId' ? { tipo: 'pueblo', puebloId: c.value } : c?.case === 'asentamientoId' ? { tipo: 'plaza', asentamientoId: c.value } : c?.case === 'avanzadaId' ? { tipo: 'avanzada', avanzadaId: c.value } : c?.case === 'cercoId' ? { tipo: 'cerco', cercoId: c.value } : c?.case === 'fuera' ? { tipo: 'fuera' } : { tipo: 'campamento' };
   return {
     id: e.id, nombre: e.nombre, heroeId: e.heroeId, tropaId: e.tropaId, origen: e.origen as d.Escuadron['origen'], cantidad: e.cantidad, nivel: e.nivel,
     experiencia: mil(e.experiencia), moral: valorDeRitmo(e.moral, ahora), contenedor,
@@ -544,6 +573,7 @@ function ubicacion(u: pb.Heroe['ubicacion']): d.HeroeProyectado['ubicacion'] {
     case 'desconectadoEn': return { tipo: 'desconectado', punto: punto(x.value) };
     case 'puebloId': return { tipo: 'pueblo', puebloId: x.value };
     case 'avanzadaId': return { tipo: 'avanzada', avanzadaId: x.value };
+    case 'cercoId': return { tipo: 'cerco', cercoId: x.value };
     case 'caravanaId': return { tipo: 'caravana', caravanaId: x.value };
     default: return { tipo: 'desconectado', punto: { x: 0, y: 0 } };
   }
@@ -883,7 +913,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     faccionId,
     mapaId: c.mapaId,
     facciones: [...todasFacciones.values()].map((f) => faccion(f, ahora)),
-    directorioFacciones: directorio.length ? directorio.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot })) : undefined,
+    directorioFacciones: directorio.length ? directorio.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot, horaDeAsalto: horaDeAsalto(f) })) : undefined,
     // Lo de siempre: SOLO la plaza donde el jugador está (cero o un elemento), con todo su interior.
     asentamientos: interior ? [asentamiento(interior, ahora)] : [],
     // Las de tu Facción con su interior (motor 5776ab69): almacén, población, obras, ascenso y guarnición en FACCION, refrescados en cada paso de
@@ -896,6 +926,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       // la protección: su fin si llega (las de tu Facción) y la fundación, de la que sale la del primer día de una ajena
       protegidaHasta: instante(p.protegidaHastaMs), fundadoEn: instante(p.fundadoEnMs),
       ...estadoDeRebeldes(p),
+      ...heridasDelCerco(p),
       almacen: Object.keys(p.almacen).length ? Object.fromEntries(Object.entries(p.almacen).map(([k, x]) => [k, { cantidad: valorDeRitmo(x.cantidad, ahora), capacidad: mil(x.capacidad) }])) : undefined,
     })),
     asentamientosConocidos: fichas.map((f) => ({
@@ -1059,6 +1090,8 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       });
       return [...[...propias.values()].map((x) => de(x, true)), ...deAmbito('VISTA:', 'avanzada').filter((x) => !propias.has(x.id)).map((x) => de(x, false))];
     })(),
+    // con lo de dentro del campamento, si llega por algún lado
+    cercos: [...new Map([...deAmbito('VISTA:', 'cerco'), ...deAmbito('FACCION:', 'cerco')].sort((x, y) => Number(Boolean(x.almacen)) - Number(Boolean(y.almacen))).map((x) => [x.id, cerco(x)])).values()],
     obrasDeMapa: (() => {
       const propias = new Map([...deAmbito('FACCION:', 'obra'), ...deAmbito('ASENTAMIENTO:', 'obra')].map((x) => [x.id, x]));
       return [...[...propias.values()].map((x) => obraDeMapa(x, true)), ...deAmbito('VISTA:', 'obra').filter((x) => !propias.has(x.id)).map((x) => obraDeMapa(x, false))];

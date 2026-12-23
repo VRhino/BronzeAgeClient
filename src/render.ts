@@ -1121,6 +1121,12 @@ export function pintarTerreno(
     ctx.stroke();
     dibujarIconoMapa(ctx, 'mercenarios', x, y, 24 * k, '#6fa3d6');
   }
+  // 18c. LOS CAMPAMENTOS DE CERCO, con el color de su Facción y apartados de la ciudad lo justo para que se vean los dos iconos.
+  for (const cerco of proyeccion.cercos ?? []) {
+    const ciudad = [...proyeccion.asentamientosAvistados.map((a) => ({ id: a.id, posicion: a.posicion })), ...proyeccion.asentamientosConocidos.map((a) => ({ id: a.asentamientoId, posicion: a.posicion }))].find((a) => a.id === cerco.asentamientoId)?.posicion ?? cerco.posicion;
+    const dx = (cerco.posicion.x - ciudad.x) * escalaCanvas, dy = (cerco.posicion.y - ciudad.y) * escalaCanvas, d = Math.hypot(dx, dy) || 1, aparta = Math.max(1, (26 * k) / d);
+    dibujarIconoMapa(ctx, 'mercenarios', ciudad.x * escalaCanvas + dx * aparta, ciudad.y * escalaCanvas + dy * aparta, 20 * k, faccionColor(cerco.atacanteId, proyeccion.facciones));
+  }
   for (const alijo of proyeccion.alijos || []) {
     dibujarIconoMapa(ctx, 'alijo', alijo.posicion.x * escalaCanvas, alijo.posicion.y * escalaCanvas, 16 * k, '#e0b422');
   }
