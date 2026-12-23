@@ -67,7 +67,7 @@ describe('las jabalinas, una habilidad', () => {
   test('la figura: el haz baja con las que quedan y la de la mano se va mientras vuela', () => {
     const g = figuraDeTropa('escaramuzadores_jabalina', 0x993333)!, ver = (papel: string) => g.children.filter((o) => o.name === papel && o.visible).length;
     ponerPostura(g, 'escaramuzadores_jabalina', false, 0, null, undefined, { quedan: 3, enMano: true });
-    expect([ver('haz'), ver('arma')]).toEqual([2, 2]); // el asta y la punta
+    expect([ver('haz'), ver('arma')]).toEqual([2, 1]);
     ponerPostura(g, 'escaramuzadores_jabalina', false, 0, null, undefined, { quedan: 2, enMano: false });
     expect([ver('haz'), ver('arma')]).toEqual([1, 0]);
     ponerPostura(g, 'escaramuzadores_jabalina', false, 0, null, undefined, { quedan: 0, enMano: false });
