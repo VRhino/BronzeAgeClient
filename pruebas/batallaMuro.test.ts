@@ -16,19 +16,16 @@ test('quién forma muro: las de escudo grande sí; los hacheros ligeros (rodela)
   for (const id of ['hacheros_ligeros', 'arqueros', 'caballeria_tesalia']) expect(muro(id), id).toBe(false);
 });
 
-test('en muro: la 1.ª fila adelanta el escudo, la 2.ª lo sube, y la lanza va tendida en las dos primeras', () => {
-  const g = figuraDeTropa('hoplitas_ciudadanos', 0x3366cc)!, arma = g.getObjectByName('arma')!;
-  const escudo = g.children.find((o) => o.name === 'cuerpo')!; // el aspis, la primera pieza
-  ponerPostura(g, 'hoplitas_ciudadanos', false, 0);
-  expect([escudo.position.z, escudo.position.y]).toEqual([0, 0]);
-  const enReposo = arma.rotation.x;
-  ponerPostura(g, 'hoplitas_ciudadanos', false, 0, null, undefined, null, null, false, 0);
-  expect(escudo.position.z).toBeGreaterThan(0);
-  expect(arma.rotation.x).toBeGreaterThan(1.2);
-  ponerPostura(g, 'hoplitas_ciudadanos', false, 0, null, undefined, null, null, false, 1);
-  expect(escudo.position.y).toBeGreaterThan(0);
-  ponerPostura(g, 'hoplitas_ciudadanos', false, 0, null, undefined, null, null, false, 3);
-  expect(arma.rotation.x).toBe(enReposo);
+test('en muro: la 1.ª fila adelanta el escudo, la 2.ª lo sube, y la lanza va en alto en las dos primeras', () => {
+  const g = figuraDeTropa('epilektoi', 0x3366cc)!, escudo = g.getObjectByName('brazoI')!, lucha = g.getObjectByName('brazoDLucha')!;
+  const antes = escudo.position.clone();
+  ponerPostura(g, 'epilektoi', false, 0, null, undefined, null, null, false, 0);
+  expect(escudo.position.z).toBeGreaterThan(antes.z);
+  expect(lucha.visible).toBe(true);
+  ponerPostura(g, 'epilektoi', false, 0, null, undefined, null, null, false, 1);
+  expect(escudo.position.y).toBeGreaterThan(antes.y);
+  ponerPostura(g, 'epilektoi', false, 0, null, undefined, null, null, false, 3);
+  expect(lucha.visible).toBe(false);
 });
 
 test('el muro, 2 filas de fondo (Víctor, 2026-12-21)', () => {

@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.103] — 2026-12-23 · La atalaya y la ciudadela
+## [0.271.105] — 2026-12-23 · La atalaya y la ciudadela
 
 Novedades:
 - El asalto a una atalaya se libra en su plano: un cerro bajo con una empalizada de dos puertas, la torre de vigía, el pozo, la leñera y arboledas alrededor. Los dos bandos llegan de lados distintos y se la disputan: gana el centro quien lo tome, y con él puede ir a por la base enemiga.
@@ -15,7 +15,7 @@ Novedades:
 
 Cliente: los planos salen de `pruebas/planos-aldea/avanzadas.py --escena` (`atalaya-v1.json`) y `avanzadas2.py --etapa 3 --escena` (`ciudadela-v2.json`), con el formato del fuerte; `campo/fuerte.ts`, `montarFuerte` y `ciudadDeFuerte` sirven las tres etapas. `bloqueada` admite `tras` (las banderas que han de caer antes). Los muros son sólidos y no se andan. La mesa `avanzada` pasa a llamarse `atalaya` y hay una nueva, `ciudadela`; pruebas en `pruebas/batallaAvanzadas.test.ts`. Las decisiones, en `docs/Mundo_3D.md` («La atalaya y la ciudadela»). El A* sabe de antemano, por zonas de la rejilla, cuándo no hay camino: en la ciudadela, buscar hasta agotar la rejilla costaba hasta 1,6 s por paso.
 
-## [0.271.102] — 2026-12-23 · El fuerte, en piedra
+## [0.271.104] — 2026-12-23 · El fuerte, en piedra
 
 Novedades:
 - El asalto a un fuerte tiene su plano propio: un cerro con un cortado de roca, una muralla de piedra con torres y una puerta grande con su torreón.
@@ -25,6 +25,34 @@ Novedades:
 - La defensa empieza dentro del fuerte y el asaltante delante de su campamento; nadie aparece dentro de una casa, un muro o una cerca.
 
 Cliente: el plano sale de `pruebas/planos-aldea/avanzadas2.py --escena` a `src/batalla/campo/fuerte-v2.json`; `campo/fuerte.ts` lo lleva al trazado (obstáculos, relieve, campamento, banderas y suministros) y `ciudad3d/modelos.ts` (`montarFuerte`) lo pinta en la batalla y en la visita. La muralla es un sólido y las puertas están abiertas: ni se anda por la muralla ni hay escalas; el adarve y sus pretiles solo se ven. Las cercas son sólidas, el despliegue usa los sitios del plano (`sitiosDeFuerte`), también para los que se unen (`incorporar`: el defensor, junto a su base aunque la batalla haya empezado) y el suelo se tiñe por `RelieveDeAldea.tinte`. El servidor ya no cae si una escuadra empujaría a un hombre que acaba de morir (`empujables`). Pruebas cortas de rutas por las cuatro bocas y de 15 contra 15 en `pruebas/batallaFuerte.test.ts`, y la mesa `?tipo=fuerte`. Las decisiones, en `docs/Mundo_3D.md` («El fuerte v2»).
+
+## [0.271.103] — 2026-12-23 · Las tropas con la cara de sus cartas
+
+Novedades:
+- En la batalla, cada tropa se ve como en su carta: con su casco, su escudo, su ropa y su arma, y un contorno oscuro.
+- Andan moviendo las piernas, tiran tajos y estocadas; en el muro de escudos cada uno cubre al de su izquierda.
+- Los honderos hacen girar la honda, los de jabalina gastan el haz de la espalda y los arqueros tensan el arco hasta la cara.
+- Los caballos tienen crin, cola y su manta o su barda, y el carro de guerra lleva dos caballos, ruedas que giran y su arquero.
+- Todas llevan una sombra bajo los pies, para que no parezcan flotar.
+- El color de tu bando se ve también por la espalda y de lejos: en la cresta, la túnica, la capa, el borde del escudo o la manta del caballo.
+
+Cliente: `batalla/figurasDibujo.ts`, nuevo: cada figura en pocas piezas (cuerpo, brazo del arma con su arma, brazo del escudo con su escudo y las piernas), cada una una sola geometría con color por vértice, un material para todas y el contorno dentro de la misma geometría (la copia del revés); y una pieza entera y más simple para verlas de lejos (desde 120, 100 o 70 m según la calidad). `figuraDeTropa` y `ponerPostura` siguen siendo la entrada; `ponerPostura` lleva `lejos`. El arma va en la derecha (−x) y el escudo en la izquierda (+x), y en el muro el escudo se corre a +x. `vista.ts`: la sombra (una malla instanciada) y el cambio de lejos por escuadra con margen. Mesas `?tipo=modelos` (las cuatro en los dos bandos) y `?tipo=modelos-muchas` (15 escuadras por bando). Fuera de `figurasTropa.ts` lo que dejan sin uso estas cuatro. Las otras 33, igual. Luego, `figurasDibujo.ts` se parte: las piezas comunes en `figurasComun.ts` y las tropas por familias (`figurasInfanteria.ts`, `figurasTiradores.ts`, `figurasMontadas.ts`), cada una `{ tipo, piezas, lanza?, postura? }`; la de lejos, sin tapas, codos, rodillas ni ojos (todas bajo 700 triángulos a pie). Tanda 1: las 12 de infantería de choque, con la milicia de rodillas (pieza `rodilla`) y la sarisa en su pieza (`arma`, con el erizo y el cuadro de antes); `pruebas/batallaModelos.test.ts` recorre todas las de dibujo. Mesas `?tipo=modelos-tanda1`, `-tanda2` y `-tanda3`. Sin el estado global de la de lejos: lo dice el número de lados (`lejos(n)`, 4 o menos), así que de cerca los tubos de 4 lados van sin tapas. Bronce oscuro `BRD`; `tabla` en cuadros de dos tonos (`mimbre`); el casco tracio, mayor y con cubrenuca. Tanda 3: las 7 caballerías y `carros_guerra` en `figurasMontadas.ts` (el carro: `monta`, `ruedas`, `arco` y ocho patas); su sombra en `vista.ts`. `funda` pinta el borde (la mitad de abajo de la caída y la tira de atrás) del dueño; `capucha` en las piezas comunes; los compañeros, con `montada`, `hombre` y `vuela` como las demás. Tanda 2: las 13 levas y tiradores en `figurasTiradores.ts`, con sus posturas (honda, jabalina con haz y arco); pruebas de la honda, la jabalina, el arco (también a caballo y en el carro) y las ruedas del carro. Rojos fijos de las levas y los tiradores, a teja (`TEJA`); el haz de repuesto, fuera de la de lejos. Fuera de `figurasTropa.ts` las figuras viejas (piezas, caballería y carro de antes): ya todas son de dibujo.
+
+## [0.271.102] — 2026-12-23 · Tu base, Reclutar y la Armería, de barro y bronce
+
+Novedades:
+- Tu base es nueva y vale también en el móvil de pie: tu héroe, su equipo, tus tropas, tu Séquito, tus bienes y tus hazañas. Se abre tocando tu yelmo, el estandarte «Base» o con la tecla B.
+- El equipo va alrededor de tu figura. El color de cada pieza dice su tier, y al tocar una se ve lo que ganas o pierdes frente a la que llevas.
+- Tus grupos de tropa son estandartes. Al tocar una tropa eliges cómo forma, cuándo pelea y si guarda tu base, y la repones.
+- De cada mercenario de tu Séquito se ve cuánto le queda contigo, lo que le mandas, su equipo y sus tropas, cada cosa en su pestaña.
+- En Hazañas quedan tus combates, con las bajas y el botín, y lo que sabes por dentro de otras plazas.
+- Reclutar enseña un patio por edificio con las tropas que puedes tener. La ficha de cada una dice lo que cuesta, cómo pelea, de dónde sale su equipo y a qué tropas lleva.
+- La Armería tiene su puesto para comprar y vender, que marca lo que mejora lo tuyo, y una forja donde se ve trabajar la pieza y la calidad con la que sale.
+- El campamento de mercenarios usa las mismas ventanas de tropa y de Armería.
+- La Crónica, los ajustes y «Cerrar sesión» están ahora en Tu base, al pie del héroe.
+- Corregido: cambiar el orden en que pelean tus tropas no se veía en la lista.
+
+Cliente: `ui/basePersonal.ts` es la ventana y la lista de pestañas; cada una en su fichero: `panelHeroe`, `baseEquipo`, `baseTropas`, `sequito`, `baseBienes` y `baseHazanas`, con lo común en `baseComun` y los objetos en `casillaObjeto`. Reclutar en `reclutar.ts` y `fichaTropa.ts`; la Armería en `armeriaTienda.ts` y `armeriaForja.ts`, con las reglas en `armeria.ts`. Estilos en `estilos/base.css` y `estilos/reclutar.css`. El motor manda las escuadras sin ordenar: `motor/proyeccion.ts` las pone por `escuadronesIds`. Fuera el menú de esquina, el árbol de reclutamiento (queda su grafo, `grafoTropas.ts`), `detallesSequito.css`, `detallesForja.css` y unas 400 reglas de `style.css`. `docs/Diseno_Interfaz.md`, `docs/COMANDOS.md` y `docs/Panel_Asentamiento.md`, al día.
 
 ## [0.271.101] — 2026-12-23 · Las ventanas de la plaza, de barro y bronce
 

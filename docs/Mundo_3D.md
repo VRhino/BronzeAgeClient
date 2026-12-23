@@ -537,7 +537,7 @@ Parámetros:
 
 En desarrollo, el juego deja la vista en `window.__vista3d` y `?sinNiebla` la quita.
 
-## El fuerte v2 (0.271.102)
+## El fuerte v2 (0.271.104)
 
 El fuerte de una avanzada en etapa 2 es un plano fijo: `pruebas/planos-aldea/avanzadas2.py <salida> --escena src/batalla/campo/fuerte-v2.json`
 lo exporta en metros del plano, y `src/batalla/campo/fuerte.ts` lo usa para la batalla (el trazado y el despliegue del servidor) y para la
@@ -572,7 +572,7 @@ Las decisiones:
   a su base y la del atacante entra por su borde.
 - **Las manzanas vacías** (restos diminutos del suavizado, sin ningún edificio) no se cercan.
 
-## La atalaya y la ciudadela (0.271.103)
+## La atalaya y la ciudadela (0.271.105)
 
 Las tres etapas de una avanzada comparten formato y código: `campo/fuerte.ts` carga el JSON de la etapa (`etapaDePlano`), y la visita y la
 batalla salen de él (`ciudadDeFuerte`, `montarFuerte`). La mesa las abre con `?tipo=atalaya|fuerte|ciudadela`.

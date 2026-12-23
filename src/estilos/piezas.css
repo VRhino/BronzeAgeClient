@@ -85,11 +85,11 @@
 .pz-hueco .dibujo { position: relative; width: 36px; height: 34px; }
 
 /* las tropas: un muñeco cada una, con el color de su tier */
-:is(.tier, .tropita).r-comun { --ti: #8f897b; }
-:is(.tier, .tropita).r-pocoComun { --ti: #4f9a48; }
-:is(.tier, .tropita).r-rara { --ti: #3f7fd0; }
-:is(.tier, .tropita).r-epica { --ti: #8d55c9; }
-:is(.tier, .tropita).r-legendaria { --ti: #d9851d; }
+:is(.tier, .tropita, .con-ti).r-comun { --ti: #8f897b; }
+:is(.tier, .tropita, .con-ti).r-pocoComun { --ti: #4f9a48; }
+:is(.tier, .tropita, .con-ti).r-rara { --ti: #3f7fd0; }
+:is(.tier, .tropita, .con-ti).r-epica { --ti: #8d55c9; }
+:is(.tier, .tropita, .con-ti).r-legendaria { --ti: #d9851d; }
 .tier { display: block; width: max-content; margin-top: 3px; padding: 1px 8px 2px; border-radius: 9px; background: var(--ti, #8f897b); color: #fff; font: 600 12px/16px Inter, sans-serif; text-shadow: 0 1px 1px #000a; }
 .tropitas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; }
 .tropita { display: grid; place-items: end center; padding: 3px 1px 1px; border-radius: 5px; }

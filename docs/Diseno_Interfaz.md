@@ -102,7 +102,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   («Tuya», «En guerra») y `acto` para los botones: `fuerte` (bronce claro) la acción principal, `peligroso` (rojo) lo que no tiene vuelta. Lo que no se puede sale apagado y su
   motivo se lee debajo, en `.losa-motivo`.
 - **Muñecos** (`tropa(id)`, `heroe(clase)`) — cada tropa y cada clase de héroe con su figura; el color del suelo es el tier de la tropa.
-- **Panel flotante** — `.mapa-panel`, `.mapa-seleccion`, `.mapa-menu`, `.asent-panel`, `.login-card`:
+- **Panel flotante** — `.mapa-panel`, `.mapa-seleccion`, `.asent-panel`, `.login-card`:
   fondo cálido + `border` bronce + `--placa` + tira de dentículo. Sin `backdrop-filter`.
 - **Botón primario** (`.btn-primary`) — placa de oro embosada: gradiente `--oro-claro → --oro →
   #b98f4e`, texto `#201509` en versales `--fuente-titulo`, brillo interior arriba, sombra de canto.
@@ -131,8 +131,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   (`--llenado: %` sobre `cantidad / capacidad`) en el borde inferior, y un **tooltip** al pasar el
   cursor (`::after` con `data-nombre` + `data-detalle`, dos líneas). Oro por defecto, terracota al
   90 %+. Icono y nombre salen de `RECURSO_ICONO` / `RECURSO_NOMBRE` (`src/paletas.ts`).
-- **Avatar** (`.mapa-avatar`) — moneda: `radial-gradient` oro, borde `#6b4a29`, iniciales en serif.
-  Abre el menú de esquina (Refrescar · Ver proyección · Interfaz anterior · Cerrar sesión).
+- **Medallón del héroe** (`.mapa-avatar`) — el yelmo del color de tu Facción con tu nivel. Abre Tu base por el héroe; los ajustes, la Crónica y «Cerrar sesión» están ahí.
 - **Botón de capas** (`.mapa-capas`, 0.109.0) — solo en el modo mapa (en el mundo es la ventana «Vista»): cuadrado de bronce de 40 px con el icono de tres hojas
   apiladas, encima del zoom. Abre a su lado una placa con el kicker «Capas» y una casilla por capa (`accent-color: --oro`); la que tiene leyenda la enseña
   debajo mientras está marcada (rampa con su corte, o muestras redondas de color). Se cierra con Esc o con un clic fuera.
@@ -143,7 +142,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Fondo**: siempre `position: fixed; inset: 0`, warm-dark con viñeta radial. El mapa a pantalla
   completa (mundo y plaza en 3D) o centrado (campamento y pueblo).
-- **Chrome flotante**: menú de esquina (avatar) arriba-derecha y paneles que se despliegan junto a su disparador. En el modo mapa, el zoom abajo-derecha con el botón de
+- **Chrome flotante**: el medallón del héroe arriba-derecha y paneles que se despliegan junto a su disparador. En el modo mapa, el zoom abajo-derecha con el botón de
   capas encima.
 - **Avisos y elecciones, arriba al centro**: bajo la barra salen los avisos (`.aviso-global`) y, en el mundo y en el modo
   mapa, la lista de qué hay bajo un clic cuando son dos o más cosas (`.eleccion-clic`, 0.93.0): una losa de barro con una
@@ -183,7 +182,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     Debajo, la subida en curso y las obras (`.pz-obras`), con su avance en una hilera de adobes, y la cola;
   - arriba al centro, la barra (`.pz-barra`): el almacén (cada recurso llena su hueco; en rojo, lleno), la columna del mantenimiento, el cuenco de la comida y la tira del
     Orden. Cada pieza abre su ventana, y otro toque la cierra. Debajo, las cintas rojas de peligro (`.asent-ocupacion`): ocupación, levantamiento o plaza tomada;
-  - a la derecha, el medallón del héroe con su nivel (abre el menú de esquina), los estandartes del jugador (`.jugador-botones`), el rastreador de misiones y la carta del
+  - a la derecha, el medallón del héroe con su nivel (abre Tu base), los estandartes del jugador (`.jugador-botones`), el rastreador de misiones y la carta del
     edificio elegido (`.vp-carta`, `ui/cartaEdificio.ts`): lo que hace, su obra, lo que añade el nivel siguiente con lo que pide, y «Entrar» si tiene ventana;
   - abajo, la puerta de salir (`.pz-salir`), la repisa de ventanas (`.pz-riel`; con candado lo que no se puede usar con la plaza tomada) y el minimapa redondo
     (`.asent-minimapa`);
@@ -196,9 +195,13 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     - **Territorio** (`panelTerritorio.ts`, `fichaTerritorio.ts`): el trozo de mundo de la plaza con su suelo de verdad, y la ficha de lo que se toca o de lo que se va a marcar;
     - **La ciudad** (`panelCentro.ts`, `panelGente.ts`, `panelFundacionDePlaza.ts`): subir de nivel, la gente en friso y fundar otra. Se abre por el nivel o por la gente del blasón;
     - **Almacén** (`panelAlmacen.ts`): lo guardado en estantes con lo que entra y sale, los talleres, la raya de la reserva y tu carro;
-    - **La comida** (`panelComida.ts`), **Mantenimiento** (`panelMantenimiento.ts`) y **El Orden** (`panelOrden.ts`), desde su pieza de la barra. En El Orden, lo que suma y lo que resta tiran de una soga.
+    - **La comida** (`panelComida.ts`), **Mantenimiento** (`panelMantenimiento.ts`) y **El Orden** (`panelOrden.ts`), desde su pieza de la barra. En El Orden, lo que suma y lo que resta tiran de una soga;
+    - **Reclutar** (`reclutar.ts`, `fichaTropa.ts`, `estilos/reclutar.css`): un patio por edificio con su tropa de pie; la ficha de cada una dice lo que cuesta, cómo pelea, de dónde sale su
+      equipo y a qué tropas lleva. Solo salen las que se pueden reclutar y las que ya tienes; reponer está en Tu base;
+    - **Armería** (`armeriaTienda.ts`, `armeriaForja.ts`; las reglas, en `armeria.ts`): el puesto con lo que vende y tu mochila para vender; la forja con su yunque y las recetas en un estante por
+      tier; y a quién se abre.
     Solo se ofrece lo que el jugador puede mandar; con la plaza tomada, la ventana lo dice arriba y no ofrece nada. Una línea que tiene remedio lleva a la ventana donde se arregla (`data-ir="ventana:parte"`);
-  - las demás (Reclutamiento, Taberna, Mercado, Armería, Aedas, Mercenarios, Información; `.asent-ventana`) siguen con las piezas de antes hasta su turno;
+  - las demás (Taberna, Mercado, Aedas, Mercenarios, Información; `.asent-ventana`) siguen con las piezas de antes hasta su turno;
   - la carta de la aldea nueva (`htmlCartaDeAldea`, `ui/pueblos.ts`) sale en el mapa, junto al punto tocado: cómo es la tierra, lo que daría y lo que cuesta, o por qué no cabe;
   - de pie (hasta 760 px de ancho) la barra baja sobre la repisa, que pasa a dos filas, el minimapa no sale y las ventanas ocupan la pantalla; en el móvil apaisado la
     repisa y los estandartes se quedan en dibujos;
@@ -207,7 +210,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     con el icono del sitio en vez del escudo (el campamento: «Tu residencia» o «De paso» y sus residentes; el pueblo: su plaza
     madre y si es de tu Facción); al borde derecho, el rastreador de misiones; abajo, el pie y, debajo, el riel con una ventana
     por parte, que son las pestañas de antes. En el campamento: Resumen, Tropa, Mercado, Mercenarios (solo si alguien se ofrece en
-    el tablón), Fondo (si tu Facción no tiene plaza) y Taberna (solo con Facción); Tropa y Mercado se abren en una ventana
+    el tablón), Fondo (si tu Facción no tiene plaza) y Taberna (solo con Facción). Tropa y Armería son las ventanas de barro de la plaza (`pintarLosaDeCampamento`); Mercado se abre en una ventana
     centrada como la de Misiones, y Mercenarios y Taberna a pantalla completa (0.129.0). Su pie lleva tu almacén
     personal (si resides allí) y el carro que llevas (el de tu columna o, dentro de tu residencia, el tuyo), cada uno solo si
     lleva algo. Un clic en una pieza (taberna, mercado, barracón…) abre su parte. En el pueblo: Resumen, Guarnición, Acarreo y
@@ -234,6 +237,15 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - la carta de lo que tocas (`.mu-carta`), a la derecha: todas pasan por `htmlFicha` (`ui/fichaMundo.ts`): su dibujo con el color de su Facción, el lacre de lo que es para ti, lo que
     se sabe y lo que puedes hacer. Si es un sitio y tu columna está lejos, la primera acción es «Marchar»;
   - de pie (hasta 760 px) la barra baja sobre la repisa y las cartas y ventanas van a lo ancho; hasta 960 px la barra baja también, y en el móvil apaisado la repisa se queda en dibujos.
+- **Tu base** (`.losa.vp.bp`, `src/estilos/base.css`, clases `bp-…`; maqueta aprobada por Víctor, 2026-12-23): todo lo tuyo en una ventana, en cualquier pantalla. Se abre con el
+  medallón, el estandarte «Base» o la tecla B. `ui/basePersonal.ts` tiene la ventana y la lista de pestañas; cada una dice qué pinta, cómo se cablea y qué olvida al dejarla:
+  - **Héroe** (`panelHeroe.ts`): tu figura, los atributos con sus puntos, tus cargos, dónde estás y dónde vives, y al pie la Crónica y los ajustes;
+  - **Equipo** (`baseEquipo.ts`): lo que llevas puesto alrededor de tu figura, lo que pegas y aguantas, la mochila y el almacén. Un objeto es siempre la casilla de `casillaObjeto.ts`: el color
+    es su tier, los puntos también, y el dibujo se tiñe del metal;
+  - **Tropas** (`baseTropas.ts`): tus huestes en estandartes (los loadouts) y tus escuadras en su orden de combate; al tocar una, cómo forma, cómo se repone y su sitio en la guarnición;
+  - **Séquito** (`sequito.ts`): el Mando, una tienda por mercenario y, del que se mira, su contrato, sus órdenes, su equipo y sus tropas;
+  - **Bienes** (`baseBienes.ts`): tu almacén y tu carro, para pasar cosas de uno a otro si están a mano, y los víveres de tu columna;
+  - **Hazañas** (`baseHazanas.ts`): lo que has hecho, tus combates y las plazas que conoces por dentro.
 - **El cerco** (`src/estilos/cerco.css`; maqueta aprobada por Víctor, 2026-12-23). Las cuentas (turno, próxima brecha, comida) van en `ui/cercoReglas.ts`; el motor decide:
   - **Cercar** (`htmlPlantar`, `ui/cerco.ts`): desde la carta de una ciudad o la repisa, solo si mandas y estás a su pie. Lo que falta se dice en el pie, junto al botón apagado;
   - **dentro del campamento** (`ui/cercoMundo.ts`): el mundo, con el blasón y la barra del cerco (comida, madera, héroes, brechas), su repisa (El cerco, El asalto, Quién está, Almacén, Levantarlo) y la puerta
@@ -268,13 +280,12 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
 - **Estructura de las pantallas**: `montarMapa` / `montarAsentamiento` / `montarFaccion` /
-  `menuEsquinaHtml` en `src/main.ts`. El panel del héroe, que comparten Mapa y Asentamiento, en
-  `src/ui/panelHeroe.ts` (estilos: bloque `PANEL DEL HÉROE` al final de `src/style.css`).
+  `htmlMedallon` en `src/main.ts`.
 - Pendientes visuales conocidos: `docs/Features_Pendientes.md` §9.
 
 ## 8. El listón: interfaces de juego

@@ -31,7 +31,7 @@ const DIBUJO = {
 };
 
 /** El icono de una parte: el de su edificio si lo tiene, si no uno propio. */
-export function iconoDeParte(parte: string, lado = 28): string {
+function iconoDeParte(parte: string, lado = 28): string {
   const edificio: Record<string, string> = { tropa: 'barracon', mercado: 'mercado', taberna: 'taberna' };
   if (edificio[parte]) return iconoEdificio(edificio[parte]!, lado);
   const d = DIBUJO[parte as keyof typeof DIBUJO];

@@ -580,7 +580,8 @@ function ubicacion(u: pb.Heroe['ubicacion']): d.HeroeProyectado['ubicacion'] {
 }
 
 function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.HeroeProyectado {
-  const propias = escuadrones.filter((e) => e.heroeId === h.id);
+  // en el orden de combate del héroe (`ordenar_escuadras`)
+  const propias = escuadrones.filter((e) => e.heroeId === h.id).sort((x, y) => h.escuadronesIds.indexOf(x.id) - h.escuadronesIds.indexOf(y.id));
   return {
     id: h.id, jugadorId: h.jugadorId ?? null, controlador: h.esBot ? 'bot' : 'humano', displayName: h.displayName, classDefinitionId: h.classDefinitionId,
     genero: h.femenino ? 'femenino' : 'masculino',

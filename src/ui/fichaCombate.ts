@@ -7,7 +7,7 @@ import { catalogoDeObjetos } from './clasesHeroe';
 
 type Escapar = (valor: string) => string;
 
-const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V'];
+export const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V'];
 /** Los nombres de las rarezas en pantalla, por su clave de `OBJETOS.rarezas`. */
 const NOMBRE_RAREZA: Record<string, string> = { comun: 'común', pocoComun: 'poco común', rara: 'rara', epica: 'épica', legendaria: 'legendaria' };
 
