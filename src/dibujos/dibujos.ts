@@ -22,6 +22,12 @@ export function dibujoA(id: string, alto: number, faccion = ''): string {
   return `<svg class="dibujo" style="width:${Math.round((ancho * alto) / suAlto)}px;height:${alto}px${faccion && `;--faccion:${faccion}`}" aria-hidden="true"><use href="#d-${id}"/></svg>`;
 }
 
+/** Un dibujo en un hueco de `lado` píxeles: lo que es más ancho que alto se encoge hasta caber. */
+export function dibujoEn(id: string, lado: number, faccion = ''): string {
+  const [ancho, alto] = medidaDe(id);
+  return dibujoA(id, lado * Math.min(1, (1.12 * alto) / ancho), faccion);
+}
+
 /** Una tropa (`t-<tropa>`) o un héroe (`h-<clase>`, `hy-` si eres tú, `hm-` si es mercenario), a la escala que pide `alto`: las lanzas sobresalen y los pies quedan a la misma altura. */
 export function figura(id: string, alto: number): string {
   const [ancho, suAlto] = (medidas as unknown as Record<string, [number, number]>)[id] ?? [100, 100];

@@ -1,7 +1,7 @@
 // «CAMINO A TU PRIMERA PLAZA» (Víctor, 2026-11-22): en las pruebas de juego, muchos jugadores nuevos no encontraban cómo fundar su primera plaza (dónde
-// sacar los materiales, dónde aportarlos, cómo llevarse la caravana) y lo dejaban a la hora. Mientras tu Facción no tiene plaza, una tarjeta arriba a la
-// derecha (encima del rastreador de misiones) dice el paso en que estás y trae un botón que lo hace o te lleva allí. El paso sale de la proyección; la
-// regla la sigue decidiendo el motor (Fundacion_Y_Refundacion §9 y §5):
+// sacar los materiales, dónde aportarlos, cómo llevarse la caravana) y lo dejaban a la hora. Mientras tu Facción no tiene plaza, lo que sale en pantalla
+// (`misionesEnPantalla.ts`) empieza por el paso en que estás, con un botón que lo hace o te lleva allí. El paso sale de la proyección; la regla la sigue
+// decidiendo el motor (Fundacion_Y_Refundacion §9 y §5):
 //   1 faccion   sin Facción no se aporta al Fondo
 //   2 botin     vencer a los bandidos del anillo del campamento (su botín de madera, piedra y trigo va al carro)
 //   3 aportar   llevar lo del carro (o del almacén) al Fondo de refundación del campamento donde resides
@@ -14,12 +14,11 @@ import { RECURSO_NOMBRE } from '../paletas';
 import { distanciasDeFundar } from '../apiCliente';
 import { aLaPuerta } from './puerta';
 
-type Escapar = (valor: string) => string;
 type Punto = { x: number; y: number };
 
-type PasoCamino = 'faccion' | 'botin' | 'aportar' | 'comprar' | 'llevar' | 'fundar';
-const PASOS: readonly PasoCamino[] = ['faccion', 'botin', 'aportar', 'comprar', 'llevar', 'fundar'];
-const TITULO: Record<PasoCamino, string> = {
+export type PasoCamino = 'faccion' | 'botin' | 'aportar' | 'comprar' | 'llevar' | 'fundar';
+export const PASOS: readonly PasoCamino[] = ['faccion', 'botin', 'aportar', 'comprar', 'llevar', 'fundar'];
+export const TITULO: Record<PasoCamino, string> = {
   faccion: 'Únete a una Facción',
   botin: 'Consigue materiales',
   aportar: 'Aporta al Fondo',
@@ -28,7 +27,7 @@ const TITULO: Record<PasoCamino, string> = {
   fundar: 'Funda tu plaza',
 };
 
-/** Lo que hace el botón del paso. Lo cablea quien pinta la tarjeta (main.ts), con lo de cada pantalla. */
+/** Lo que hace el botón del paso. Lo hace `main.ts`, con lo de cada pantalla. */
 export type AccionCamino =
   | { tipo: 'faccion' }
   | { tipo: 'parte'; parte: 'fondo' }
@@ -171,68 +170,4 @@ export function pasoDelCamino(p: ProyeccionJugador, donde: DondeEstas, precio: R
   const objetivo = bandidos[0];
   return paso('botin', objetivo ? texto : `${texto} Explora alrededor de tu campamento para encontrarlos.`,
     objetivo && columna ? { etiqueta: 'Ir a por los bandidos', accion: { tipo: 'bandidos', id: objetivo.id, posicion: objetivo.posicion } } : undefined);
-}
-
-/** ¿Está plegada la tarjeta? Se recuerda en este navegador. */
-const CLAVE_PLEGADO = 'bronzeage:camino-plegado';
-function plegado(): boolean {
-  try { return localStorage.getItem(CLAVE_PLEGADO) === '1'; } catch { return false; }
-}
-function plegar(si: boolean): void {
-  try { localStorage.setItem(CLAVE_PLEGADO, si ? '1' : '0'); } catch { /* sin almacenamiento, no se recuerda */ }
-}
-
-function htmlCamino(paso: Paso, e: Escapar): string {
-  const n = PASOS.indexOf(paso.id);
-  const cerrado = plegado();
-  const marcas = PASOS.map((id, i) => `<i class="${i < n ? 'hecho' : i === n ? 'ahora' : ''}" title="${e(TITULO[id])}"></i>`).join('');
-  return `<button class="camino-cab" type="button" data-camino-plegar aria-expanded="${cerrado ? 'false' : 'true'}">
-      <span class="camino-sello" aria-hidden="true">⌂</span><span class="camino-nombre">Tu primera plaza</span><span class="camino-cuenta">${n + 1}/${PASOS.length}</span><span class="camino-flecha">${cerrado ? '▸' : '▾'}</span>
-    </button>
-    <div class="camino-marcas" aria-hidden="true">${marcas}</div>
-    ${cerrado ? '' : `<div class="camino-paso">
-      <strong>${e(paso.titulo)}</strong>
-      <p>${e(paso.texto)}</p>
-      ${paso.boton ? `<button class="btn-primary camino-boton" type="button" data-camino-ir>${e(paso.boton.etiqueta)}</button>` : ''}
-    </div>`}`;
-}
-
-/**
- * Pinta (o quita) la tarjeta. Va donde el rastreador de misiones: en una vista de dentro, al principio de su columna; en el mundo, en la columna de
- * guías de arriba a la derecha (`columnaDeGuias`). `hacer` cumple la acción del botón con lo de la pantalla.
- */
-export function pintarCamino(p: ProyeccionJugador, donde: DondeEstas, precio: Record<string, number> | null, hacer: (a: AccionCamino) => void, e: Escapar): void {
-  const sitio = document.querySelector<HTMLElement>('.camp-screen .asent-der') ?? columnaDeGuias();
-  let el = document.querySelector<HTMLElement>('.camino-plaza');
-  const paso = sitio ? pasoDelCamino(p, donde, precio) : null;
-  if (!sitio || !paso) { el?.remove(); return; }
-  if (!el || el.parentElement !== sitio) {
-    el?.remove();
-    el = document.createElement('aside');
-    el.className = 'camino-plaza';
-    el.setAttribute('aria-label', 'Camino a tu primera plaza');
-  }
-  // siempre la primera de su columna, encima del rastreador
-  if (sitio.firstElementChild !== el) sitio.prepend(el);
-  const html = htmlCamino(paso, e);
-  if (el.dataset.pintado === html) return;
-  el.dataset.pintado = html;
-  el.dataset.paso = paso.id;
-  el.innerHTML = html;
-  el.querySelector('[data-camino-plegar]')?.addEventListener('click', () => { plegar(!plegado()); delete el!.dataset.pintado; pintarCamino(p, donde, precio, hacer, e); });
-  const boton = paso.boton;
-  el.querySelector<HTMLButtonElement>('[data-camino-ir]')?.addEventListener('click', () => { if (boton) hacer(boton.accion); });
-}
-
-/** En el mundo, la columna de arriba a la derecha donde van la tarjeta del camino y el rastreador de misiones, una encima de otra. `null` fuera del mundo. */
-export function columnaDeGuias(): HTMLElement | null {
-  const mundo = document.querySelector<HTMLElement>('.mapa-screen:not(.mapa-interior)');
-  if (!mundo) return null;
-  let col = mundo.querySelector<HTMLElement>(':scope > .guias-mundo');
-  if (!col) {
-    col = document.createElement('div');
-    col.className = 'guias-mundo';
-    mundo.append(col);
-  }
-  return col;
 }

@@ -129,7 +129,7 @@
 .cerco-linea .dibujo { flex: none; width: 28px; height: 25px; }
 .cerco-dentro { display: flex; align-items: flex-end; padding: 6px 0; }
 .cerco-dentro > b { margin-left: 8px; font: 700 16px var(--fuente-titulo); }
-.ciudad-screen:has(> .asent-cuerpo > .pz-losa:not([hidden])) :is(.asent-izq, .misiones-rastreador) { visibility: hidden; }
+.ciudad-screen:has(> .asent-cuerpo > .pz-losa:not([hidden])) .asent-izq { visibility: hidden; }
 .ciudad-screen .asent-ocupacion:has([data-ver-cerco]) strong { display: block; }
 .ciudad-screen .asent-ocupacion .acto { flex: none; min-height: 36px; }
 body:has(:is(.pz-losa, .puerta-losa):not([hidden])) .chat-raiz { display: none; }

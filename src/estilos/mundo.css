@@ -4,7 +4,8 @@
 .mundo-screen > .jugador-barra { position: static; z-index: auto; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .mundo-screen .jugador-quien { display: none; }
 
-.mundo-screen .pz-blason { position: absolute; z-index: 3; top: 14px; left: 14px; width: 316px; box-sizing: border-box; }
+.mu-izq { position: absolute; z-index: 3; top: 14px; left: 14px; width: 316px; display: flex; flex-direction: column; gap: 16px; pointer-events: none; }
+.mu-izq > * { pointer-events: auto; }
 .mu-tropa { display: flex; align-items: flex-end; gap: 12px; width: calc(100% + 94px); margin: 8px 0 0 -94px; padding-top: 8px; border-top: 2px solid #5a241233; }
 .mu-esq { flex: 0 1 52px; display: flex; flex-direction: column; align-items: center; min-width: 0; font: 700 13px/16px var(--fuente-titulo); color: #4a1c0e; }
 .mu-esq > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -53,7 +54,6 @@ button.mu-saco:hover { filter: brightness(1.15); }
 .mundo-screen .asent-minimapa::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; transform: translate(-50%, -50%) rotate(45deg); background: #ffd23f; box-shadow: 0 0 0 1.5px #1a1008; }
 .mundo-screen .asent-minimapa:hover { filter: brightness(1.15); }
 .mapa-zoom-movil { display: none; }
-.mundo-screen .guias-mundo { top: 98px; right: 88px; }
 body:has(.mundo-screen) .chat-raiz { --chat-izq: 16px; --chat-abajo: 24px; }
 .mundo-screen .puerta-ventana { z-index: 6; }
 
@@ -250,7 +250,6 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 }
 @media (min-width: 761px) and (max-width: 1190px) and (min-height: 521px) {
   .mundo-screen .asent-ocupacion { left: 346px; transform: none; }
-  .mundo-screen:has(> .asent-ocupacion:not([hidden])) .guias-mundo { top: 164px; }
 }
 @media (min-width: 761px) and (max-width: 959px) and (min-height: 521px) {
   .mundo-screen { --minimapa: 120px; }
@@ -260,7 +259,7 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 /* un móvil o una ventana de pie: la barra baja junto a la repisa y las ventanas ocupan la pantalla */
 @media (max-width: 760px) and (min-height: 521px) {
   .mundo-screen { --minimapa: 76px; }
-  .mundo-screen .pz-blason { top: 10px; left: 10px; width: min(316px, calc(100% - 84px)); }
+  .mu-izq { top: 10px; left: 10px; width: min(316px, calc(100% - 84px)); }
   .mundo-screen .pz-riel { left: 10px; right: 10px; bottom: 10px; max-width: none; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
   .mundo-screen .pz-riel button { width: auto; padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; }
   .mundo-screen .pz-barra { top: auto; bottom: 108px; left: 10px; right: 10px; max-width: none; flex-wrap: wrap; justify-content: center; row-gap: 2px; }
@@ -270,7 +269,6 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
   .mu-saco .pz-hueco { width: 48px; height: 40px; }
   .mundo-screen .asent-minimapa { right: 20px; bottom: 246px; box-shadow: 0 0 0 2px #1a1008, 0 0 0 5px #8a5f2e, 0 0 0 6px #d8b878, 0 0 0 7px #1a1008; }
   .mapa-zoom-movil { left: 14px; bottom: 294px; }
-  .mundo-screen .misiones-rastreador { display: none; }
   .mundo-screen :is(.asent-ocupacion, .jugador-alerta) { top: 200px; left: 10px; transform: none; max-width: calc(100% - 84px); }
   .mundo-screen:has(> .asent-ocupacion:not([hidden])) .jugador-alerta { top: 268px; }
   .mundo-screen .asent-ocupacion > span { gap: 8px; padding: 6px 18px; font-size: 12.5px; line-height: 1.25; white-space: normal; }
@@ -284,9 +282,6 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
   .mu-ventana .mu-heroe { display: grid; grid-template-columns: 62px 1fr auto; gap: 0 8px; }
   .mu-ventana .mu-heroe > .mu-quien { grid-row: 1 / 3; }
   .mu-ventana .mu-heroe > .tropitas { grid-area: 2 / 2 / 3 / 4; justify-content: flex-start; }
-  .mundo-screen .guias-mundo { top: auto; bottom: 336px; left: 10px; right: 78px; width: auto; }
-  .mundo-screen:has(> .mu-fundar) .guias-mundo { bottom: calc(50vh + 20px); }
-  .mundo-screen :is(.camino-paso p, .camino-marcas) { display: none; }
   .mu-carta, .mu-carta[style*="--x"] { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: calc(100% - 84px); z-index: 8; }
   .marca-placa small { display: none; }
   body:has(.mundo-screen) .chat-raiz { --chat-izq: 14px; --chat-abajo: 246px; }
