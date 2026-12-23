@@ -12,14 +12,14 @@ export function contextoDe(a: Partial<Asentamiento>, p: Partial<ProyeccionJugado
   } as unknown as ProyeccionJugador;
   return {
     proyeccion, asentamiento, cuerpo: {} as HTMLElement, cargo: 'gobernador', resideAqui: true, escapar: (s) => s,
-    ejecutar: vi.fn(async () => null), refrescar: vi.fn(), ir: vi.fn(), verEdificio: vi.fn(), verEnMapa: vi.fn(), salir: vi.fn(), ...x,
+    ejecutar: vi.fn(async () => null), refrescar: vi.fn(), ir: vi.fn(), verEdificio: vi.fn(), verEnMapa: vi.fn(), verTropa: vi.fn(), salir: vi.fn(), ...x,
   };
 }
 /** El cuerpo de una ventana con todos sus botones: `tocar('data-mirar', 'cobre')` hace el clic en el que lleva ese atributo y ese valor; `otros`, el resto de sus atributos. */
 export function botones(): { cuerpo: HTMLElement; tocar: (atributo: string, valor?: string, otros?: Record<string, string>) => unknown } {
   const clics = new Map<string, () => unknown>();
   let tiene: (atributo: string) => string = () => '';
-  const cuerpo = { querySelector: () => null, querySelectorAll: (s: string) => [{ disabled: false, toggleAttribute: () => {}, getAttribute: (t: string) => tiene(t), addEventListener: (_: string, f: () => unknown) => clics.set(s.slice(1, -1), f) }] };
+  const cuerpo = { querySelector: () => null, querySelectorAll: (s: string) => [{ disabled: false, dataset: {}, querySelectorAll: () => [], toggleAttribute: () => {}, getAttribute: (t: string) => tiene(t), addEventListener: (_: string, f: () => unknown) => clics.set(s.slice(1, -1), f) }] };
   return { cuerpo: cuerpo as unknown as HTMLElement, tocar: (atributo, valor = '', otros = {}) => { tiene = (t) => otros[t] ?? valor; return clics.get(atributo)!(); } };
 }
 /** Lo que se lee de un HTML, sin etiquetas. */

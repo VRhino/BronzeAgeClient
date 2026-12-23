@@ -288,7 +288,7 @@ export function duracionDeEra(x: { orden: number; plazoSemanas: number; minimoSe
 }
 export const erasOrdenadas = (D: DatosArbol): { id: string; orden: number; nombre: string; plazoSemanas: number; minimoSemanas?: number }[] =>
   Object.entries(D.eras).sort((a, b) => a[1].orden - b[1].orden).map(([id, e]) => ({ id, ...e }));
-export const tecsDeEra = (D: DatosArbol, o: number): string[] => Object.keys(D.tec).filter((t) => eraOrd(D, D.tec[t]!.era) === o);
+const tecsDeEra = (D: DatosArbol, o: number): string[] => Object.keys(D.tec).filter((t) => eraOrd(D, D.tec[t]!.era) === o);
 export const cupoEra = (D: DatosArbol, o: number): number => Math.ceil(UMBRAL_ERA * tecsDeEra(D, o).length - 1e-9);
 export const adoptadasEn = (D: DatosArbol, adoptadas: string[], o: number): number => tecsDeEra(D, o).filter((t) => adoptadas.includes(t)).length;
 /** La última Era que la Facción ve. */

@@ -3,6 +3,22 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.102] — 2026-12-23 · Tu base, Reclutar y la Armería, de barro y bronce
+
+Novedades:
+- Tu base es nueva y vale también en el móvil de pie: tu héroe, su equipo, tus tropas, tu Séquito, tus bienes y tus hazañas. Se abre tocando tu yelmo, el estandarte «Base» o con la tecla B.
+- El equipo va alrededor de tu figura. El color de cada pieza dice su tier, y al tocar una se ve lo que ganas o pierdes frente a la que llevas.
+- Tus grupos de tropa son estandartes. Al tocar una tropa eliges cómo forma, cuándo pelea y si guarda tu base, y la repones.
+- De cada mercenario de tu Séquito se ve cuánto le queda contigo, lo que le mandas, su equipo y sus tropas, cada cosa en su pestaña.
+- En Hazañas quedan tus combates, con las bajas y el botín, y lo que sabes por dentro de otras plazas.
+- Reclutar enseña un patio por edificio con las tropas que puedes tener. La ficha de cada una dice lo que cuesta, cómo pelea, de dónde sale su equipo y a qué tropas lleva.
+- La Armería tiene su puesto para comprar y vender, que marca lo que mejora lo tuyo, y una forja donde se ve trabajar la pieza y la calidad con la que sale.
+- El campamento de mercenarios usa las mismas ventanas de tropa y de Armería.
+- La Crónica, los ajustes y «Cerrar sesión» están ahora en Tu base, al pie del héroe.
+- Corregido: cambiar el orden en que pelean tus tropas no se veía en la lista.
+
+Cliente: `ui/basePersonal.ts` es la ventana y la lista de pestañas; cada una en su fichero: `panelHeroe`, `baseEquipo`, `baseTropas`, `sequito`, `baseBienes` y `baseHazanas`, con lo común en `baseComun` y los objetos en `casillaObjeto`. Reclutar en `reclutar.ts` y `fichaTropa.ts`; la Armería en `armeriaTienda.ts` y `armeriaForja.ts`, con las reglas en `armeria.ts`. Estilos en `estilos/base.css` y `estilos/reclutar.css`. El motor manda las escuadras sin ordenar: `motor/proyeccion.ts` las pone por `escuadronesIds`. Fuera el menú de esquina, el árbol de reclutamiento (queda su grafo, `grafoTropas.ts`), `detallesSequito.css`, `detallesForja.css` y unas 400 reglas de `style.css`. `docs/Diseno_Interfaz.md`, `docs/COMANDOS.md` y `docs/Panel_Asentamiento.md`, al día.
+
 ## [0.271.101] — 2026-12-23 · Las ventanas de la plaza, de barro y bronce
 
 Novedades:

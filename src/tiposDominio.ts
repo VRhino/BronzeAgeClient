@@ -1421,19 +1421,6 @@ export interface OfertaMercenario {
   equipamiento?: Record<SlotEquipo, string | null>;
 }
 
-/** `params` de `repartirPuntos`: puntos a sumar por atributo, enteros ≥ 0 que no pasen de `puntosDeAtributoSinGastar`. */
-export interface ParamsRepartirPuntos {
-  atributos: Partial<Record<AtributoHeroe, number>>;
-}
-
-/** `params` de `guardarLoadout`. Sin `loadoutId` crea uno; `activo` ausente conserva el que tenía (uno nuevo, no activo). */
-export interface ParamsGuardarLoadout {
-  loadoutId?: string;
-  displayName: string;
-  squadIds: string[];
-  activo?: boolean;
-}
-
 // --- Anexión con aceptación (backend 2026-10-06, Doc 2.6) ---
 
 /** Una propuesta de anexión vigente que ofrece o recibe tu Facción: la absorbida desaparece al aceptarla su Rey. Caduca en `expiraEn`. */

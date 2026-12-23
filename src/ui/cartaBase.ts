@@ -3,7 +3,7 @@ import { bloqueDeDatos, diasDeEnfriamientoDeCapital, type ProyeccionJugador } fr
 import { dibujoA } from '../dibujos/dibujos';
 import { nombreDeCampamento } from '../mundo/analisisCampamento';
 import type { Asentamiento } from '../tiposDominio';
-import { nombrePlaza } from './basePersonal';
+import { nombrePlaza } from './baseComun';
 import { confirmar } from './dialogo';
 import { estadoCliente } from './estadoCliente';
 import type { ContextoPlaza } from './ganchos';

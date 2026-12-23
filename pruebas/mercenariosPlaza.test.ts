@@ -113,9 +113,10 @@ describe('la ventana de la plaza: solo lo que puedes hacer', () => {
     expect(html(proy(), plaza([contrato('heroe-5', { retenidoHasta: AHORA + 3_600_000 })]))).toContain('Retenido');
     expect(html(proy(), a)).not.toContain('Retenido');
   });
-  test('quien firmó tiene sitio para sus decisiones; los demás, no', () => {
-    expect(html(proy(), plaza([contrato('heroe-5', { firmadoPorId: 'heroe-1' })]))).toContain('data-merc-decisiones="heroe-5"');
-    expect(html(proy(), a)).not.toContain('data-merc-decisiones');
+  test('lo que hay que decidir de él lo ve quien lo firmó; los demás, no', () => {
+    const conPremio = (firmadoPorId: string) => html(proy(), plaza([contrato('heroe-5', { firmadoPorId, premios: 1, tropasDePremio: ['arqueros'] })]));
+    expect(conPremio('heroe-1')).toContain('data-decide="heroe-5"');
+    expect(conPremio('heroe-9')).not.toContain('data-decide');
   });
   test('lo que vence pronto pide atención', () => {
     expect(mercenariosQuePidenAtencion(proy(), plaza([contrato('heroe-5', { venceEn: AHORA + 0.3 * DIA, plazoDias: 3 })]))).toBe(1);

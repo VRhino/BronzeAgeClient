@@ -51,7 +51,7 @@ mano al wrapper `ejecutarComando` de `src/apiCliente.ts`, o no aplica (Unity).
 
 > **Sync 2026-09-14 (2) — fases 2 y 3 del Héroe:** +5 comandos del héroe sobre sí mismo, sin `heroeId` en los
 > `params` (el actor es siempre su propio héroe): `repartirPuntos`, `guardarLoadout`, `borrarLoadout`,
-> `asignarGuarnicion` y `retirarGuarnicion`, con un rechazo común, `heroe.invalido`. Los usa el panel Héroe
+> `asignarGuarnicion` y `retirarGuarnicion`, con un rechazo común, `heroe.invalido`. Los usa Tu base
 > (cliente 0.5.0). Ningún comando existente cambia
 > de forma; sí de significado: `escuadronIds` y `escoltaEscuadronIds` son ids de escuadras de TU héroe
 > (`proyeccion.heroe.escuadrones`), una escuadra en guarnición no puede salir, escoltar ni atacar (la maneja la
@@ -86,7 +86,7 @@ wrapper definidos no cuenta como aplicado.
 
 - [x] `crearHeroe` — `displayName`, `classDefinitionId`, `genero` (`masculino` \| `femenino`), `avatar` (`{ cabezaId, peloId, barbaId, cejasId }`) · devuelve `{ heroeId }`; el héroe aparece en el mundo con su columna. Único comando que admite una membresía sin héroe · pantalla Héroe, **provisional**: solo el nombre, con clase, género y avatar fijos (`Features_Pendientes.md` §0.1) · **Unity:** la creación completa (clase, género y aspecto salen del catálogo de Conquest) no aplica al cliente web
 
-Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Wrapper tipado en `src/apiCliente.ts`, y los usa el panel Héroe (`src/ui/panelHeroe.ts`, barra superior del jugador; `Features_Pendientes.md` §0.2). Rechazo de dominio: `heroe.invalido`.
+Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los manda Tu base: los puntos en Héroe (`src/ui/panelHeroe.ts`) y los demás en Tropas (`src/ui/baseTropas.ts`). Rechazo de dominio: `heroe.invalido`.
 
 - [x] `repartirPuntos` — `atributos` (`{ fuerza?, destreza?, armadura?, vitalidad? }`, enteros) · cada punto suma 1, tope 100, sin pasar de `puntosDeAtributoSinGastar`; hoy ningún nivel da puntos
 - [x] `guardarLoadout` — `displayName`, `squadIds` (los perks salieron del contrato con el motor c82d6ed); opcionales: `loadoutId` (ausente = uno nuevo), `activo` · devuelve `{ loadoutId, liderazgoTotal }`; las escuadras tienen que caber en el Liderazgo, y el activo es el que defiende tu residencia mientras estás dentro
