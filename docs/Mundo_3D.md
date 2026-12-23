@@ -569,3 +569,20 @@ Las decisiones:
   construido, ni cerca, ni roca, ni a otra escuadra, de cara a lo que diga el sitio. El defensor solo nace dentro: primero en anillos
   alrededor de su base y, si no cabe, por las calles de la zona alta y después la baja. El atacante nace delante de su campamento. La
   escuadra que se une a media batalla (`incorporar`) aún no usa los sitios.
+
+## La atalaya y la ciudadela (0.271.103)
+
+Las tres etapas de una avanzada comparten formato y código: `campo/fuerte.ts` carga el JSON de la etapa (`etapaDePlano`), y la visita y la
+batalla salen de él (`ciudadDeFuerte`, `montarFuerte`). La mesa las abre con `?tipo=atalaya|fuerte|ciudadela`.
+
+- **La atalaya** (`atalaya-v1.json`, `avanzadas.py <salida> --escena <json>`) es el plano v1, de celdas a 13,65 m. La empalizada son piezas
+  `estaca` (sólidas, sin paso de arriba), cortada en cada puerta por una celda entera entre dos troncos; los árboles de las arboledas son
+  cobertura sólida de 2 × 2 m. Como en el plano, los dos campamentos están fuera y la X es de nadie: banderas como las del saqueo de una
+  aldea (las dos bases, que toma quien tiene el centro). Por eso aquí el defensor no nace dentro.
+- **La ciudadela** (`ciudadela-v2.json`, `avanzadas2.py <salida> --etapa 3 --escena <json>`) es el fuerte y la ciudad baja. El adarve tiene
+  una altura por zona; el muro de la ciudad sube con rampa a la del fuerte donde lo toca. El río va en `suelo.agua`: no se pisa y se tiñe de
+  azul. El llano bajo el plano es de 480 m de radio.
+- **Las banderas de la ciudadela**: A y B en la ciudad, C en la X del fuerte y la base arriba (D). `Bandera.tras` lista las que han de caer
+  antes: la C, A o B; la base, la C. La que ya cayó deja de estar bloqueada, para que la defensa pueda recuperarla.
+- La escuadra que se une a media batalla a una atalaya o una ciudadela entra en línea, como en el fuerte (`incorporar`).
+

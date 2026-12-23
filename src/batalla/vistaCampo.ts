@@ -463,11 +463,11 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   return grupo;
 }
 
-/** El fuerte de la avanzada (`campo/fuerte.ts`), el de su visita (`ciudadDeFuerte`) con la empalizada del campamento del atacante: en ul,
+/** La atalaya, el fuerte o la ciudadela de la avanzada (`campo/fuerte.ts`), el de su visita (`ciudadDeFuerte`) con la empalizada del campamento del atacante: en ul,
  * a `metrosPorUl` m, girado y con el origen de su plano en `centro`; su relieve ya va en el campo (`alzarFuerte`). */
 function pintarFuerte(c: Campo, f: NonNullable<Trazado['fuerte']>): THREE.Group {
   const p = new Piezas();
-  montarFuerte(p, ciudadDeFuerte({ instante: 0 }), true);
+  montarFuerte(p, ciudadDeFuerte({ instante: 0 }, 'fuerte', false, f.etapa), true);
   const o = new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo;
   o.scale.setScalar(f.metrosPorUl);
   o.rotation.y = -f.giro;

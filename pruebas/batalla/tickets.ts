@@ -166,14 +166,19 @@ export const MESAS: Record<string, Mesa> = {
     contexto: { case: 'saqueoPueblo', value: { puebloId: 'pueblo-mesa', punto, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, recurso: 'cobre' } } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ escuadrasSinHeroe: guarnicion() }),
   },
-  avanzada: {
-    nombre: 'Avanzada',
+  atalaya: {
+    nombre: 'Asalto a una atalaya (plano v1)',
     contexto: { case: 'avanzada', value: { avanzadaId: 'avanzada-mesa', etapa: 1, punto } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
   },
   fuerte: {
     nombre: 'Asalto a un fuerte (plano v2)',
     contexto: { case: 'avanzada', value: { avanzadaId: 'fuerte-mesa', etapa: 2, punto } },
+    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
+  },
+  ciudadela: {
+    nombre: 'Asalto a una ciudadela (plano v2)',
+    contexto: { case: 'avanzada', value: { avanzadaId: 'ciudadela-mesa', etapa: 3, punto } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
   },
   'saqueo-caravana': {

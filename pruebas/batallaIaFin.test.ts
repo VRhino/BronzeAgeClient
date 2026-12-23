@@ -9,6 +9,8 @@ import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { heroe, MESAS, ticketDe } from './batalla/tickets';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { final, paso, REGLAS } from '../servidor-batalla/reglas';
+import { campoDelTicket } from '../src/batalla/campo/ticket';
+import { sueloDe } from '../servidor-batalla/solidos';
 
 const spawns = { atacante: { x: -150, y: 0 }, defensor: { x: 150, y: 0 }, eje: { x: -1, y: 0 }, radio: 30 };
 /** Campo abierto con 15 escuadras por lado (3 héroes de 5), placas a 250 m en un campo de 800 m. Sin tropas de tiro (Víctor, 2026-12-20): las
@@ -28,8 +30,11 @@ const SIN_TIRO = new Set(['asedio']);
 describe('la IA sola acaba la batalla', () => {
   test.each([...jugables, 'grande-15x15'])('%s', { timeout: 120_000 }, (tipo) => {
     const grande = tipo === 'grande-15x15', sp = grande ? { ...spawns, atacante: { x: -250, y: 0 }, defensor: { x: 250, y: 0 } } : spawns;
-    const b = crearBatalla(grande ? ticketGrande() : ticketDe(tipo), datosDe(datos as never), sp as never, grande ? 800 : 600);
-    alSeco(b, sp as never);
+    // la ciudadela no cabe en el llano de 600 m: en su campo, con sus muros, y con una hora (a los 1500 s aún se pelea y la gana la defensa)
+    const t = grande ? ticketGrande() : ticketDe(tipo), campo = tipo === 'ciudadela' ? campoDelTicket(t) : undefined;
+    const b = crearBatalla(t, datosDe(datos as never), campo?.spawns ?? (sp as never), campo?.jugable ?? (grande ? 800 : 600));
+    if (campo) Object.assign(b, sueloDe(t, campo), { duracion: 3600 });
+    alSeco(b, campo?.spawns ?? (sp as never));
     if (SIN_TIRO.has(tipo)) b.bloques = b.bloques.filter((x) => !x.tropa.combate.municion);
     for (const x of b.bloques) x.mando = { ia: x.lado };
     const inicio = performance.now();

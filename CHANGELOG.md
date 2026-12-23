@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.103] — 2026-12-23 · La atalaya y la ciudadela
+
+Novedades:
+- El asalto a una atalaya se libra en su plano: un cerro bajo con una empalizada de dos puertas, la torre de vigía, el pozo, la leñera y arboledas alrededor. Los dos bandos llegan de lados distintos y se la disputan: gana el centro quien lo tome, y con él puede ir a por la base enemiga.
+- El asalto a una ciudadela se libra en la suya: el fuerte arriba y, a sus pies, una ciudad en media luna con su muralla, sus calles y casas cercadas y el río.
+- En la ciudadela las banderas caen por orden: primero una de las dos de la ciudad (A o B), después la del fuerte (C) y por último la base de arriba. Una bandera ya perdida se puede recuperar.
+- La defensa de la ciudadela sale de dentro, y nadie empieza dentro de una casa, un muro, una cerca o el agua.
+- La visita a la atalaya y a la ciudadela enseña el mismo plano que su batalla.
+
+Cliente: los planos salen de `pruebas/planos-aldea/avanzadas.py --escena` (`atalaya-v1.json`) y `avanzadas2.py --etapa 3 --escena` (`ciudadela-v2.json`), con el formato del fuerte; `campo/fuerte.ts`, `montarFuerte` y `ciudadDeFuerte` sirven las tres etapas. `bloqueada` admite `tras` (las banderas que han de caer antes). Los muros son sólidos y no se andan. La mesa `avanzada` pasa a llamarse `atalaya` y hay una nueva, `ciudadela`; pruebas en `pruebas/batallaAvanzadas.test.ts`. Las decisiones, en `docs/Mundo_3D.md` («La atalaya y la ciudadela»).
+
 ## [0.271.101] — 2026-12-23 · El fuerte, en piedra
 
 Novedades:
