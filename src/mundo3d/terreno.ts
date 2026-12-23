@@ -11,6 +11,7 @@ import { bosqueEn, fertilidadEn, type FuenteDeAltura } from './fuente';
 import { manchas } from './ruido';
 import type { NieblaDeGuerra } from './niebla';
 import type { CapaDeFertilidad } from './capaFertilidad';
+import type { CapaDeFundar } from './capaFundar';
 import type { CampoDeRios } from './rios';
 
 const { metrosPorUnidad: MPU, ladoTesela: LADO, umbrales: U } = MUNDO3D;
@@ -202,8 +203,8 @@ float grano(vec2 p) {
 `;
 
 /** El material del suelo: el color de cada vértice con un grano fino encima (manchas de 0,1 a 1 u más claras u oscuras, y a trozos más
- * amarillas o más verdes), que de cerca quita lo liso y de lejos se apaga. Lleva la capa de fertilidad y va bajo la niebla de guerra. */
-function materialDelSuelo(niebla: NieblaDeGuerra, fertilidad: CapaDeFertilidad): THREE.MeshLambertMaterial {
+ * amarillas o más verdes), que de cerca quita lo liso y de lejos se apaga. Lleva la capa de fertilidad y la de fundar, y va bajo la niebla de guerra. */
+function materialDelSuelo(niebla: NieblaDeGuerra, fertilidad: CapaDeFertilidad, fundar: CapaDeFundar): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = 'varying vec2 vSueloXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -216,6 +217,7 @@ function materialDelSuelo(niebla: NieblaDeGuerra, fertilidad: CapaDeFertilidad):
         diffuseColor.rgb = mix(c, diffuseColor.rgb, lejos * 0.75);
       }`);
     fertilidad.parchear(sh);
+    fundar.parchear(sh);
     niebla.parchear(sh);
   };
   m.customProgramCacheKey = () => 'suelo-grano-fertilidad';
@@ -243,8 +245,8 @@ export class Terreno {
   /** Sube cada vez que se pone o se quita una tesela: lo que se colocó con `alturaPintada` sabe así que el suelo de debajo pudo cambiar. */
   version = 0;
 
-  constructor(private readonly fuente: FuenteDeAltura, private readonly mapa: MapaGenerado, private readonly rios: CampoDeRios, niebla: NieblaDeGuerra, private readonly materialAgua: THREE.Material, fertilidad: CapaDeFertilidad) {
-    this.material = materialDelSuelo(niebla, fertilidad);
+  constructor(private readonly fuente: FuenteDeAltura, private readonly mapa: MapaGenerado, private readonly rios: CampoDeRios, niebla: NieblaDeGuerra, private readonly materialAgua: THREE.Material, fertilidad: CapaDeFertilidad, fundar: CapaDeFundar) {
+    this.material = materialDelSuelo(niebla, fertilidad, fundar);
   }
 
   /** Cuánto detalle (×1 con la distancia de carga de serie): con una distancia de carga más corta, el detalle fino llega menos lejos. */

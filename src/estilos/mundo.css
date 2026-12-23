@@ -106,6 +106,7 @@ body:has(.mundo-screen.con-ventana) .chat-raiz { display: none; }
 .mu-caravana { padding: 12px 14px; border-bottom: 2px solid #5a241233; }
 .mu-caravana > .nota { padding: 0 0 6px; border: 0; }
 .mu-carga { margin-top: 8px; }
+.losa-cuerpo > .mu-carga { margin: 14px 14px 0; }
 .fichas-carga { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .losa .fichas-carga button { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 9px; background: var(--barro-claro); border-radius: 4px; box-shadow: 0 0 0 1px #8a5a34; font-weight: 600; }
 .losa .fichas-carga button:hover:not(:disabled) { box-shadow: 0 0 0 2px #c99a35; background: #fff3d0; }

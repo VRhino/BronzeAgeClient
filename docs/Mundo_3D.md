@@ -208,8 +208,8 @@ suelo, luego el paisaje, los árboles y la vegetación baja. Lo que se aleja se 
   nada. Igual en el modo mapa. La vista pone un aro que late a su medida: la ciudad con holgura, un campamento, una columna…
 - **Fundar.** Con la ventana «Fundar» abierta, alrededor de la columna se ven (cada cosa se quita y se pone en la propia ventana):
   - la zona con que nacería la plaza: verde si ahí se puede fundar y roja si no, con «Aquí sí» o «Aquí no» encima;
-  - en puntos dorados, dónde se puede fundar alrededor; en rojo, los círculos donde no se funda por estar cerca de otra plaza o de un campamento;
-  - los sitios donde cabría una aldea: cuadros verdes, grises si quedan demasiado cerca de algo;
+  - en manchas doradas con su borde, dónde se puede fundar alrededor; en rojo, los círculos donde no se funda por estar cerca de otra plaza o de un campamento;
+  - la tierra de trigo donde cabría una aldea: del ocre, justa, al verde, la mejor; lo de fuera de la zona queda en penumbra (`capaFundar.ts`);
   - las parcelas de bosque: verdes las libres, rojas las ocupadas o de otra plaza;
   - los yacimientos de alrededor, con un sol los que quedarían dentro de la zona.
 - **Marcas** (HTML encima del lienzo, colocadas en cada fotograma): plazas (tenue la que solo se recuerda), pueblos con nombre, avanzadas, campamentos, bandidos, batallas, alijos,

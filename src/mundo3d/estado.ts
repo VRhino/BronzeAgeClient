@@ -79,7 +79,7 @@ export interface FundacionEnVista {
   prohibidos: { centro: Punto; radio: number; de: 'campamento' | 'plaza' }[];
   /** ¿Se enseñan los yacimientos de alrededor? */
   nodos: boolean;
-  /** Dónde se puede fundar alrededor: cuadritos de 1 u. */
+  /** Dónde se puede fundar alrededor, en una rejilla de 1 u. */
   posibles: Punto[];
 }
 /** Lo seleccionado en el mapa: un aro alrededor. */

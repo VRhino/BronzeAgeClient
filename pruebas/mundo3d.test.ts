@@ -13,6 +13,7 @@ import { refuerzo } from '../src/mundo3d/trazos';
 import { zonasDeLoRecordado } from '../src/mundo/zonasRecordadas';
 import { Terreno } from '../src/mundo3d/terreno';
 import { CapaDeFertilidad } from '../src/mundo3d/capaFertilidad';
+import { CapaDeFundar, pixelesDeFundar } from '../src/mundo3d/capaFundar';
 import type { NieblaDeGuerra } from '../src/mundo3d/niebla';
 import { bloquesDeTropa, FigurasDeColumna } from '../src/mundo3d/figuras';
 import { fuenteDesdeMapa, type FuenteDeAltura } from '../src/mundo3d/fuente';
@@ -447,7 +448,7 @@ describe('lo que camina pisa el suelo que se pinta', () => {
   };
   const mapa = { config: { ancho: 256, alto: 256, seed: 0 }, rios: [] } as unknown as MapaGenerado;
   const agua = new THREE.MeshBasicMaterial();
-  const terreno = new Terreno(fuente, mapa, new CampoDeRios([], fuente), {} as NieblaDeGuerra, agua, new CapaDeFertilidad(mapa));
+  const terreno = new Terreno(fuente, mapa, new CampoDeRios([], fuente), {} as NieblaDeGuerra, agua, new CapaDeFertilidad(mapa), new CapaDeFundar());
   terreno.actualizar(10, 10, 200, Number.POSITIVE_INFINITY);
   terreno.grupo.updateMatrixWorld(true);
   const rayo = new THREE.Raycaster();
@@ -583,4 +584,16 @@ test('las marcas del suelo se destruyen sin lanzar, también con marcas pintadas
   const m = new MarcasEnSuelo({ alturaU: () => 0, firma: () => 0, version: 0 });
   m.actualizar({ columnas: [{ id: 'c', posicion: { x: 0, y: 0 }, formacion: true, color: '#ff0000' }], miradas: [], seleccion: { posicion: { x: 0, y: 0 }, radio: 2 } } as never, 0);
   expect(() => m.destruir()).not.toThrow();
+});
+
+test('el suelo de Fundar: cada punto cae en su texel y el borde se funde con lo de al lado', () => {
+  const posibles = [0, 1, 2, 3, 4].flatMap((y) => [0, 1, 2, 3, 4].map((x) => ({ x: 100 + x, y: 200 + y })));
+  const s = pixelesDeFundar({ centro: { x: 100.4, y: 199.6 }, radio: 30, posibles, sitios: { validos: [{ x: 90, y: 190, f: 0.8 }], cerca: [], mejor: 0.8, paso: 2, aros: [] } });
+  const en = (x: number, y: number) => [...s.datos.slice(((y - s.y0) * s.lado + x - s.x0) * 4).slice(0, 3)];
+  expect(en(102, 202)[0]).toBe(255);
+  expect(en(99, 202)[0]).toBeGreaterThan(0);
+  expect(en(99, 202)[0]).toBeLessThan(128);
+  expect(en(110, 202)).toEqual([0, 0, 0]);
+  const [, fertil, cabe] = en(90, 190);
+  expect(fertil! / cabe!).toBeCloseTo(0.8, 1);
 });

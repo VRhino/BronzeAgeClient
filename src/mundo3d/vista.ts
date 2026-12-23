@@ -26,6 +26,7 @@ import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBat
 import { MarcasEnSuelo } from './marcas';
 import { NieblaDeGuerra } from './niebla';
 import { CapaDeFertilidad } from './capaFertilidad';
+import { CapaDeFundar } from './capaFundar';
 import type { Cultivo } from '../mundo/fertilidad';
 import { Cielo, colorHorizonte } from './cielo';
 import { Paisaje } from './paisaje';
@@ -75,6 +76,7 @@ export class VistaMundo3D {
   private readonly niebla = new NieblaDeGuerra();
   private readonly agua = new Agua(this.niebla);
   private readonly fertilidad: CapaDeFertilidad;
+  private readonly fundar = new CapaDeFundar();
   private readonly terreno: Terreno;
   private readonly paisaje: Paisaje;
   private readonly arboles: Arboles;
@@ -157,7 +159,7 @@ export class VistaMundo3D {
     this.fertilidad = new CapaDeFertilidad(o.mapa);
     // los ríos: su cauce y su agua son parte del suelo (`rios.ts`); el paisaje pone sus vados
     const rios = new CampoDeRios(o.mapa.rios, o.fuente);
-    this.terreno = new Terreno(o.fuente, o.mapa, rios, this.niebla, this.agua.mar, this.fertilidad);
+    this.terreno = new Terreno(o.fuente, o.mapa, rios, this.niebla, this.agua.mar, this.fertilidad, this.fundar);
     this.paisaje = new Paisaje(o.fuente, o.mapa, this.niebla, this.suelo, rios);
     this.arboles = new Arboles(o.fuente, o.mapa, this.niebla, this.suelo);
     this.matas = new Matas(o.fuente, o.mapa, this.niebla, this.suelo);
@@ -353,6 +355,7 @@ export class VistaMundo3D {
     this.ponerColumnas(columnas, caravanas, (estado.aedas ?? []).filter((a) => dentro(a.posicion)));
     this.ponerLineas(columnas, caravanas, estado.heroe, hastaTrazos);
     this.marcas.actualizar(estado, ahora);
+    this.fundar.fijar(estado.fundacion);
     this.rejilla.actualizar(x, y);
     t = this.medir('columnasYMarcas', t);
     this.etiquetas.actualizar([...estado.etiquetas.filter((e) => dentro(e.posicion)), ...this.etiquetasDeNodos(x, y, estado)], this.camara.camara, w, h, this.alturaU, estado.heroe, (this.bruma.near + this.bruma.far) / 2);
@@ -535,6 +538,7 @@ export class VistaMundo3D {
     this.trazos.destruir();
     this.niebla.destruir();
     this.fertilidad.destruir();
+    this.fundar.destruir();
     this.cielo.destruir();
     this.agua.destruir();
     this.renderer.dispose();

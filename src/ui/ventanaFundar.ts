@@ -85,7 +85,7 @@ export function htmlFundar(p: ProyeccionJugador, col: Ejercito, lengua: number, 
   if (esperandoAFundar(p, col)) return htmlEspera(p, col);
   const caso = casoDe(p, col), van = caso === 'sin' ? ['El sitio', 'Cómo nace', 'La caravana'] : ['El sitio', 'Cómo nace'], cual = Math.min(lengua, van.length - 1);
   const aqui = caso === 'espera' && columnaALaPuerta(p, caravanaMia(p)!.posicionActual);
-  const motivo = caso === 'espera' ? (aqui ? '' : 'Tu columna no está a su puerta.') : caso === 'manda' ? `Solo funda ${nombreDeHeroe(p, col.liderId!)}, el Líder.` : caso === 'sin' ? 'Te falta la Caravana de Fundación.' : !suelo || suelo.sitio.motivo ? 'Marcha a un punto dorado del suelo: allí sí se puede.' : '';
+  const motivo = caso === 'espera' ? (aqui ? '' : 'Tu columna no está a su puerta.') : caso === 'manda' ? `Solo funda ${nombreDeHeroe(p, col.liderId!)}, el Líder.` : caso === 'sin' ? 'Te falta la Caravana de Fundación.' : !suelo || suelo.sitio.motivo ? 'Busca una mancha dorada en el suelo: allí sí se puede.' : '';
   const boton = caso === 'espera' ? acto('Enganchar la caravana', 'data-fundar="enganchar"', { id: 'caravana', clase: 'fuerte', apagado: motivo !== '' }) : acto('Fundar aquí', 'data-fundar="aqui"', { id: 'ciudad1', clase: 'fuerte', apagado: motivo !== '' });
   return `${cabecera('Fundar una plaza', 'data-panel-cerrar', 'ciudad1')}${banda}${lenguetas(van, cual, 'data-lengua')}
     <div class="losa-cuerpo">${cual === 1 ? htmlNace() : cual === 2 ? htmlCaravana() : suelo && mapa ? htmlSitio(p, col, caso, suelo, mapa) : '<p class="mu-pista">Mirando el suelo…</p>'}</div>
