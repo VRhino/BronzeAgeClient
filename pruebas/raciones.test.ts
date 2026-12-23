@@ -1,8 +1,9 @@
 // Comida y logística v2.1 en el cliente (motor d08430c, contrato 0.45.0; cliente 0.248.0): la proyección de la comida de la plaza, la pieza de Nutrición
-// con la medalla de la política, las cartas de raciones con su confirmación, cómo come la plaza, la despensa, los chips de estado, los avisos y el
+// con la medalla de la política, la ventana «La comida» (la mesa y las raciones, con su confirmación), los chips de estado, los avisos y el
 // rechazo del enfriamiento. Sin DOM.
 import { describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { botones, contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento } from '../src/tiposDominio';
@@ -14,7 +15,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const api = await import('../src/apiCliente');
 const { plazaDeContrato } = await import('../src/motor/proyeccion');
 const { traducirOrden } = await import('../src/motor/ordenes');
-const { htmlPiezaNutricion, lineasDeEstado, htmlRaciones, cablearRaciones, htmlComoCome, htmlDespensa, ordenPoliticas } = await import('../src/ui/raciones');
+const { htmlPiezaNutricion, lineasDeEstado, ordenPoliticas } = await import('../src/ui/raciones');
+const { cablearRaciones, htmlMesa, htmlRaciones } = await import('../src/ui/panelComida');
 const { estadosActivos } = await import('../src/ui/estados');
 const { procesar, historialDeAvisos } = await import('../src/ui/avisos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
@@ -115,73 +117,60 @@ describe('la pieza de Nutrición', () => {
   });
 });
 
-describe('las cartas de raciones', () => {
-  test('el Gobernador con el plazo libre ve las cuatro, con la ración y lo que hace cada una', () => {
-    const a = plaza();
-    const html = htmlRaciones(proy(a, { cargos: ['gobernador@as-1'] }), a, e);
-    for (const id of ['bonanza', 'normal', 'austeridad', 'racionamiento']) expect(html).toContain(`data-raciones="${id}"`);
-    expect(html).toContain('110 %');
-    expect(html).toContain('×1,25 si sobra');
-    expect(html).toMatch(/data-raciones="austeridad"[^]*👪 ×0,5[^]*🍞 quieta[^]*💰 −10 %/);
-    expect(html).toMatch(/data-raciones="racionamiento"[^]*no crece[^]*🍞 baja/);
-    expect(html).toMatch(/data-raciones="normal" disabled/); // la activa no se vuelve a pulsar
+/** `heroe-1`, dentro de `a` y con esos cargos. */
+const ventana = (a: Asentamiento, cargos: string[] = [], x: Parameters<typeof contextoDe>[2] = {}) => contextoDe(a, proy(a, { cargos }), x);
+const carta = (html: string, id: string): string => texto(html.match(new RegExp(`data-racion="${id}"[^]*?</button>`))?.[0].replace(/^[^>]*>/, '') ?? '');
+
+describe('las raciones', () => {
+  test('el Gobernador con el plazo libre ve las cuatro, de más a menos, con la ración y lo que hace cada una', () => {
+    const { html } = htmlRaciones(ventana(plaza(), ['gobernador@as-1']));
+    expect([...html.matchAll(/data-racion="([^"]+)"/g)].map((m) => m[1])).toEqual(['bonanza', 'normal', 'austeridad', 'racionamiento']);
+    expect(carta(html, 'bonanza')).toContain('110 de cada 100 La gente crece ×1,25 si sobra comida');
+    expect(carta(html, 'austeridad')).toBe('Austeridad 85 de cada 100 Se gasta un 15 % menos La gente crece ×0,5 Impuestos −10 %');
+    expect(carta(html, 'racionamiento')).toContain('La gente no crece La salud baja');
+    expect(html).toMatch(/data-racion="normal" aria-pressed="true" disabled/); // la activa no se vuelve a pulsar
   });
 
-  test('en el plazo, el cargo solo ve la elegida con lo que falta; los demás, solo la elegida', () => {
+  test('en el plazo no se puede tocar ninguna y dice lo que falta; quien no tiene cargo, solo ve la elegida', () => {
     const a = plaza({ politica: 'austeridad', libreDesde: 2 * 3_600_000 });
-    const cargo = htmlRaciones(proy(a, { cargos: ['tesorero@as-1'] }), a, e);
-    expect(cargo).not.toContain('data-raciones="bonanza"');
-    expect(cargo).toContain('Se podrá cambiar en');
-    const otro = htmlRaciones(proy(a), a, e);
-    expect(otro).toContain('data-raciones="austeridad"');
-    expect(otro).not.toContain('Se podrá cambiar');
-    expect(otro).toContain('Las eligen el Gobernador y el Tesorero.');
+    const cargo = htmlRaciones(ventana(a, ['tesorero@as-1'])).html;
+    expect(cargo).not.toMatch(/aria-pressed="\w+">/);
+    expect(cargo).toContain('Se puede volver a cambiar en');
+    const otro = htmlRaciones(ventana(a)).html;
+    expect([...otro.matchAll(/data-racion="([^"]+)"/g)].map((m) => m[1])).toEqual(['austeridad']);
+    expect(otro).toContain('Las eligen el Gobernador y el Tesorero');
   });
 
-  test('pulsar pide confirmar y «Elegir» manda la orden', async () => {
-    const a = plaza();
-    const p = proy(a, { cargos: ['gobernador@as-1'] });
-    const clics = new Map<string, (ev?: unknown) => unknown>();
-    const boton = (sel: string, dataset: Record<string, string>) => ({ dataset, disabled: false, addEventListener: (_: string, f: (ev?: unknown) => unknown) => clics.set(sel, f) });
-    const carta = boton('carta', { raciones: 'austeridad' });
-    const ok = boton('ok', { racionesOk: 'austeridad' });
-    const raiz = { querySelectorAll: () => [carta], querySelector: (s: string) => (s.includes('ok') ? ok : null) } as unknown as ParentNode;
-    let repintados = 0;
-    const enviadas: unknown[] = [];
-    cablearRaciones(raiz, a, async (tipo, params) => { enviadas.push([tipo, params]); return null; }, () => { repintados++; });
-    clics.get('carta')!();
-    expect(htmlRaciones(p, a, e)).toContain('No podrás cambiar las raciones durante');
-    await clics.get('ok')!({ currentTarget: ok });
+  test('pulsar pide confirmar y «Poner» manda la orden', async () => {
+    const { cuerpo, tocar } = botones(), enviadas: unknown[] = [];
+    const c = ventana(plaza(), ['gobernador@as-1'], { cuerpo, ejecutar: async (tipo, params) => { enviadas.push([tipo, params]); return null; } });
+    cablearRaciones(c);
+    expect(htmlRaciones(c).pie).toBeUndefined();
+    tocar('data-racion', 'austeridad');
+    expect(texto(htmlRaciones(c).pie!)).toMatch(/^Poner Austeridad Volver No se podrá cambiar en/);
+    await tocar('data-racion-si');
     expect(enviadas).toEqual([['elegirPoliticaAlimentaria', { asentamientoId: 'as-1', politica: 'austeridad' }]]);
-    expect(repintados).toBe(2);
-    expect(htmlRaciones(p, a, e)).not.toContain('raciones-confirma');
   });
 });
 
-describe('cómo come la plaza y la despensa', () => {
-  test('la aguja va en la cobertura media y el tramo sale solo si recorta', () => {
-    const html = htmlComoCome(plaza({ estado: 'leve', coberturaMedia: 0.85, tramoDesde: 40, talleres: 0.9, recaudacion: 0.9 }, { nutricionPoblacion: 55 }), e);
-    expect(html).toContain('Escasez leve · 85 %');
-    expect(html).toContain('Desnutrida (nutrición 55)');
-    expect(html).toContain('Talleres −10 % · recaudación −10 %');
-    expect(htmlComoCome(plaza(), e)).not.toContain('cobertura-tramo');
+describe('la mesa', () => {
+  test('cuántos comen y, si la salud recorta, lo que se pierde', () => {
+    const h = texto(htmlMesa(ventana(plaza({ estado: 'leve', coberturaMedia: 0.85, coberturaInstantanea: 0.85, tramoDesde: 40, talleres: 0.9, recaudacion: 0.9 }, { nutricionPoblacion: 55 }))).html);
+    expect(h).toContain('85 de cada 100 comen lo que necesitan.');
+    expect(h).toContain('Desnutrida: 55 de 100. Los talleres dan −10 %. Los impuestos, −10 %.');
+    expect(texto(htmlMesa(ventana(plaza())).html)).toContain('Trabaja y paga entero.');
   });
 
-  test('un hueco por bien: lo que hay, lo que se come y cuánto dura; lo vacío y lo pausado, aparte', () => {
+  test('un plato por alimento: cuánto dura, lo que no hay y lo guardado; la guarnición come aparte', () => {
     const a = plaza({}, {
       almacen: { trigo: { cantidad: 412, capacidad: 800 }, pan: { cantidad: 38, capacidad: 800 }, cerveza: { cantidad: 24, capacidad: 800 } },
       comidaPoblacion: { trigo: 2, pan: 1.4 }, comidaGuarnicion: { trigo: 0.1 }, consumoPausado: ['cerveza'], saciedad: 1.15,
       guarnicion: [{ tropaId: 'milicia', cantidad: 120, heroeId: 'heroe-2' }],
     });
-    const html = htmlDespensa(a, e);
-    expect(html).toContain('come 2,1/min');
-    expect(html).toContain('⏳ 3 h 16 min');
-    expect(html).toContain('despensa-dura poco">⏳ 27 min');
-    expect(html).toMatch(/despensa-hueco vacio" title="Queso: no hay"/);
-    expect(html).toContain('PAUSA');
-    expect(html).toContain('×1,15');
-    expect(html).toContain('La guarnición (120 soldados)');
-    expect(htmlDespensa(plaza(), e)).toBe('');
+    const { html } = htmlMesa(ventana(a)), plato = (r: string): string => texto(html.match(new RegExp(`data-plato="${r}"[^]*?</button>`))![0].replace(/^[^>]*>/, ''));
+    expect(['trigo', 'pan', 'queso', 'cerveza'].map(plato)).toEqual(['Trigo Dura 3 h 16 min', 'Pan Dura 27 min', 'Queso No hay', 'Cerveza Guardado']);
+    expect(html).toContain('Hay 412. Se comen 2,1 por minuto.');
+    expect(texto(html)).toContain('La guarnición come después 120 soldados');
   });
 });
 

@@ -2,16 +2,17 @@
 // solo el Gobernador o el Maestro de Obras de la madre y solo con la madre en el nivel operativo que pide el siguiente. Su nivel llega en
 // `nivelAldea`, lo que saca va por el `factor` del nivel y la mejora en marcha es una obra `mejoraAldea` con `destinoId` = el pueblo.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { botones, contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
-import type { Asentamiento, ObraDeMapa, PuebloDeMapa } from '../src/tiposDominio';
-import type { ContextoPlaza } from '../src/ui/ganchos';
+import type { ObraDeMapa, PuebloDeMapa } from '../src/tiposDominio';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { SUBPESTANA_PUEBLOS, htmlCuerpoPueblo, nombreDeObra, nombreDePueblo, siguienteDeExtractor, factorDeExtractor, mediaDeExtractor } = await import('../src/ui/pueblos');
+const { cupo, htmlCuerpoPueblo, nombreDeObra, nombreDePueblo, siguienteDeExtractor, factorDeExtractor, mediaDeExtractor } = await import('../src/ui/pueblos');
+const { cablearFicha, fichaDePueblo } = await import('../src/ui/fichaTerritorio');
 const { explicarError } = await import('../src/ui/erroresServidor');
 
 beforeAll(async () => {
@@ -24,95 +25,46 @@ const mina = (nivel: number | undefined, o: Partial<PuebloDeMapa> = {}): PuebloD
 const mejora = (destinoId: string): ObraDeMapa =>
   ({ id: 'obra-9', tipo: 'mejoraAldea', madreId: 'as-1', propia: true, posicion: { x: 58, y: 50 }, destinoId, requerido: { madera: 180, piedra: 60 }, entregado: { madera: 20 } }) as unknown as ObraDeMapa;
 
-/** Territorio de una plaza de nivel `nivel` con esos pueblos y obras; `cargo: null`, quien mira no gestiona. */
-function contexto(pueblos: PuebloDeMapa[], obras: ObraDeMapa[], o: { cargo?: string | null; nivel?: number } = {}): ContextoPlaza & { enviado: [string, object][] } {
-  const nivel = o.nivel ?? 2;
-  const a = { id: 'as-1', faccionId: 'f-1', nivel, nivelActual: nivel, posicion: { x: 50, y: 50 }, cargos: o.cargo === null ? {} : { gobernadorId: 'h' }, almacen: { madera: { cantidad: 9000 } }, edificios: [] } as unknown as Asentamiento;
-  const proyeccion = { heroeId: 'h', faccionId: 'f-1', facciones: [], asentamientos: [a], asentamientosAvistados: [], asentamientosConocidos: [], pueblos, obrasDeMapa: obras, avanzadas: [], caravanas: [], ejercitos: [] } as unknown as ProyeccionJugador;
-  const enviado: [string, object][] = [];
-  return { proyeccion, asentamiento: a, cargo: o.cargo === undefined ? 'gobernador' : o.cargo, resideAqui: true, escapar: esc, refrescar: () => {}, ejecutar: async (tipo: string, params: object) => { enviado.push([tipo, params]); return null; }, enviado } as unknown as ContextoPlaza & { enviado: [string, object][] };
-}
+/** Una plaza de nivel `nivel` con esos pueblos y obras; `cargo: null`, quien mira no gestiona. */
+const contexto = (pueblos: PuebloDeMapa[], obras: ObraDeMapa[], o: { cargo?: null; nivel?: number } = {}) =>
+  contextoDe({ nivel: o.nivel ?? 2, posicion: { x: 50, y: 50 }, cargos: o.cargo === null ? {} : { gobernadorId: 'h' } }, { pueblos, obrasDeMapa: obras, asentamientosConocidos: [], asentamientosAvistados: [] }, { cargo: o.cargo === null ? null : 'gobernador' });
+const ficha = (x: PuebloDeMapa, o: { cargo?: null; nivel?: number } = {}, obras: ObraDeMapa[] = []): string => fichaDePueblo(contexto([x], obras, o), x);
 
-/** Abre la tarjeta del pueblo `id` (un clic en su botón de la fila, tal como lo cablea Territorio) y devuelve el HTML. */
-function abrir(c: ContextoPlaza, id: string): string {
-  let clic: (() => void) | undefined;
-  const boton = { dataset: { puebloAbrir: id }, getAttribute: () => 'false', addEventListener: (_: string, f: () => void) => { clic = f; } };
-  const cuerpo = { querySelectorAll: (sel: string) => (sel === '[data-pueblo-abrir]' ? [boton] : []), querySelector: () => null } as unknown as HTMLElement;
-  SUBPESTANA_PUEBLOS.html(c);
-  SUBPESTANA_PUEBLOS.cablear!({ ...c, cuerpo } as ContextoPlaza);
-  clic!();
-  return SUBPESTANA_PUEBLOS.html(c);
-}
-
-const botonMejorar = (html: string): string | undefined => html.match(/<button class="anillo-mejorar"[^>]*data-pueblo-accion="mejorar"[^>]*>[^]*?<\/button>/)?.[0];
-
-describe('la Cantera y las minas por nivel: la tarjeta de Territorio', () => {
-  test('el Gobernador con la madre en nivel 2 ve «⬆ Nivel 2» con su coste, y el nivel y lo que saca la mina', () => {
-    const html = abrir(contexto([mina(1)], []), 'pueblo-4');
-    const b = botonMejorar(html);
-    expect(b).toBeDefined();
-    expect(b).toContain('data-pueblo="pueblo-4"');
-    expect(b).toContain('⬆ Nivel 2');
-    expect(b).toContain('180');
-    expect(b).toContain('saca el doble que en el nivel 1');
-    expect(html).toContain('Mina de nivel 1');
-    expect(html).toContain('×1');
-    expect(html).toContain('pueblo-icono-nivel">1<');
-    expect(html).toContain('<strong>Mina de estaño');
+describe('la Cantera y las minas por nivel: la ficha de Territorio', () => {
+  test('el Gobernador con la madre en nivel 2 puede subirla: su coste, lo que gana y el nivel de ahora', () => {
+    const html = ficha(mina(1));
+    expect(html).toContain('data-subir>Subir a nivel II');
+    expect(html).toContain('<span class="vp-medalla">I</span>');
+    expect(texto(html)).toMatch(/Mina de estaño ✎ a 8 u .*Nivel II Saca el doble que al empezar y pide el doble de gente a la plaza \(ahora, ×1\)\. 180 60/);
   });
 
-  test('«⬆ Nivel 2» manda `mejorarAldea` con el pueblo', async () => {
-    const c = contexto([mina(1)], []);
-    abrir(c, 'pueblo-4');
-    let clic: (() => void) | undefined;
-    const boton = { dataset: { puebloAccion: 'mejorar', pueblo: 'pueblo-4' }, disabled: false, addEventListener: (_: string, f: () => void) => { clic = f; } };
-    const cuerpo = { querySelectorAll: (sel: string) => (sel === '[data-pueblo-accion]' ? [boton] : []), querySelector: () => null } as unknown as HTMLElement;
-    SUBPESTANA_PUEBLOS.cablear!({ ...c, cuerpo } as ContextoPlaza);
-    clic!();
-    await Promise.resolve();
-    expect(c.enviado).toEqual([['mejorarAldea', { heroeId: 'h', puebloId: 'pueblo-4' }]]);
+  test('subirla manda `mejorarAldea` con el pueblo', () => {
+    const { cuerpo, tocar } = botones(), c = { ...contexto([mina(1)], []), cuerpo };
+    cablearFicha(c, 'pueblo-4');
+    tocar('data-subir');
+    expect(c.ejecutar).toHaveBeenCalledWith('mejorarAldea', { heroeId: 'h', puebloId: 'pueblo-4' });
   });
 
   test('con la madre por debajo del nivel que pide el siguiente, no hay botón', () => {
-    expect(botonMejorar(abrir(contexto([mina(1)], [], { nivel: 1 }), 'pueblo-4'))).toBeUndefined();
-    expect(botonMejorar(abrir(contexto([mina(2)], [], { nivel: 2 }), 'pueblo-4'))).toBeUndefined();
-    expect(botonMejorar(abrir(contexto([mina(2)], [], { nivel: 3 }), 'pueblo-4'))).toContain('⬆ Nivel 3');
+    expect(ficha(mina(1), { nivel: 1 })).not.toContain('data-subir');
+    expect(ficha(mina(2), { nivel: 2 })).not.toContain('data-subir');
+    expect(ficha(mina(2), { nivel: 3 })).toContain('data-subir>Subir a nivel III');
   });
 
   test('sin cargo de obras, en el nivel máximo o con la mejora en marcha, tampoco', () => {
-    expect(botonMejorar(abrir(contexto([mina(1)], [], { cargo: null }), 'pueblo-4'))).toBeUndefined();
-    const maxima = abrir(contexto([mina(3)], [], { nivel: 5 }), 'pueblo-4');
-    expect(botonMejorar(maxima)).toBeUndefined();
-    expect(maxima).toContain('×3');
-    const enObra = abrir(contexto([mina(1)], [mejora('pueblo-4')]), 'pueblo-4');
-    expect(botonMejorar(enObra)).toBeUndefined();
-    expect(enObra).toContain('🔨 Subiendo a 2');
+    expect(ficha(mina(1), { cargo: null })).not.toContain('data-subir');
+    expect(ficha(mina(3), { nivel: 5 })).not.toContain('data-subir');
+    expect(ficha(mina(1), {}, [mejora('pueblo-4')])).not.toContain('data-subir');
   });
 
-  test('con la mejora en marcha, el medallón y «Subiendo a» abren su obra con los materiales que faltan', () => {
-    const c = contexto([mina(1)], [mejora('pueblo-4')]);
-    const enObra = abrir(c, 'pueblo-4');
-    expect(enObra).toMatch(/class="medallon-boton" data-pueblo-abrir="obra-9"/);
-    expect(enObra).toMatch(/class="obra-chip activa" data-pueblo-abrir="obra-9"[^>]*>🔨 Subiendo a 2/);
-    const obra = abrir(c, 'obra-9');
-    expect(obra).toContain('<small>/180</small>');
-    expect(obra).toContain('<small>/60</small>');
+  test('con la mejora en marcha, su ficha enseña lo que ya le han llevado y lo que falta', () => {
+    expect(texto(ficha(mina(1), {}, [mejora('pueblo-4')]))).toMatch(/Sube a nivel II 20 de 180 0 de 60 .*Falta 160 de madera y 60 de piedra\./);
   });
 
-  test('la obra a falta de materiales no lleva la clase `pendiente`, que en todo el cliente quita el clic (la de las órdenes en camino)', () => {
-    const c = contexto([mina(1)], [mejora('pueblo-4')]);
-    const conObra = abrir(c, 'obra-9');
-    expect(conObra).toMatch(/class="pueblo-icono-boton obra faltan abierto" data-pueblo-abrir="obra-9"/);
-    expect(conObra).toContain('class="obra-mapa faltan"');
-    expect(conObra).not.toMatch(/class="[^"]*\bpendiente\b/);
-  });
-
-  test('la obra de la mejora se llama por lo que sube, y no ocupa cupo', () => {
+  test('la obra de la mejora se llama por lo que sube, y no ocupa sitio', () => {
     const c = contexto([mina(1), mina(2, { id: 'pueblo-5', tipo: 'cantera', almacen: { piedra: 10 } })], [mejora('pueblo-4'), { ...mejora('pueblo-5'), id: 'obra-10' }]);
-    const html = SUBPESTANA_PUEBLOS.html(c);
-    expect(html).toContain('Mejora de la mina a nivel 2 · faltan materiales');
-    expect(html).toContain('Mejora de la cantera a nivel 3 · faltan materiales');
-    expect(html).toContain('🏘 2 /');
+    expect(c.proyeccion.obrasDeMapa!.map((o) => nombreDeObra(o, c.proyeccion))).toEqual(['Mejora de la mina a nivel 2', 'Mejora de la cantera a nivel 3']);
+    expect(cupo(c.proyeccion, c.asentamiento).usados).toBe(2);
     const aldea = { ...mina(1), id: 'pueblo-6', tipo: 'aldeaAgricola', cultivo: 'trigo' } as PuebloDeMapa;
     expect(nombreDeObra(mejora('pueblo-6'), { ...c.proyeccion, pueblos: [aldea] } as ProyeccionJugador)).toBe('Mejora de aldea');
   });
@@ -144,7 +96,7 @@ describe('la Cantera y las minas por nivel: nombre, datos y dentro', () => {
     expect(sinCargo).toContain('Nivel 2: saca el doble que en el nivel 1.');
     expect(sinCargo).not.toContain('data-pueblo-dentro="mejorar"');
     // el Maestro de Obras de la madre, desde su ficha de miembro de la Facción
-    const maestro = { ...otro.proyeccion, facciones: [{ id: 'f-1', miembros: [{ heroeId: 'h', cargos: ['maestroObras@as-1'] }] }] } as unknown as ProyeccionJugador;
+    const maestro = { ...otro.proyeccion, facciones: [{ id: 'f', miembros: [{ heroeId: 'h', cargos: ['maestroObras@as-1'] }] }] } as unknown as ProyeccionJugador;
     expect(htmlCuerpoPueblo(maestro, mina(2), 'resumen', esc)).toContain('Mejorar a nivel 3');
     const conObra = { ...c.proyeccion, obrasDeMapa: [mejora('pueblo-4')] } as ProyeccionJugador;
     const enMarcha = htmlCuerpoPueblo(conObra, mina(1), 'resumen', esc);
@@ -161,11 +113,9 @@ describe('la Cantera y las minas por nivel: nombre, datos y dentro', () => {
 });
 
 describe('playtest del 2026-12-07: por qué no sale «subir» y lo que saca de verdad', () => {
-  test('con la madre por debajo, la tarjeta dice qué nivel tiene que rendir en vez de callar', () => {
-    const html = abrir(contexto([mina(1)], [], { nivel: 1 }), 'pueblo-4');
-    expect(botonMejorar(html)).toBeUndefined();
-    expect(html).toContain('tiene que rendir como nivel 2 (ahora rinde como 1)');
-    expect(abrir(contexto([mina(1)], [], { nivel: 2 }), 'pueblo-4')).not.toContain('tiene que rendir como');
+  test('con la madre por debajo, la ficha dice qué nivel tiene que rendir en vez de callar', () => {
+    expect(ficha(mina(1), { nivel: 1 })).toContain('tiene que rendir como nivel 2 (ahora rinde como 1)');
+    expect(ficha(mina(1), { nivel: 2 })).not.toContain('tiene que rendir como');
   });
 
   test('dentro, quien no tiene cargo de obras sabe quién lo sube', () => {

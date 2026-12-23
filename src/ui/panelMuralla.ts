@@ -1,196 +1,98 @@
-// Subpestaña «Muralla» de Centro urbano: comprometer, ampliar, mejorar y abandonar recintos (`comprometerRecinto`, `mejorarRecinto`, `abandonarRecinto`).
-// Con aire de juego (2026-11-02): el plano de los anillos (celda a celda: en pie, la que se levanta, lo que falta, puertas y torres), una tarjeta por
-// anillo con su escudo de nivel, material, puertas, torres, bono de defensa, barra de obra y coste por celda, y los tres anillos posibles como
-// casillas para trazar el siguiente. Se desactiva lo que el servidor rechazaría seguro (no residir, no tener cargo, otro anillo en obra) diciendo por
-// qué; su rechazo sale flotando.
+// Defensa › Muralla: los anillos de la plaza dibujados, cómo va su obra y lo que se puede levantar o cambiar. La obra se paga tramo a tramo del almacén y se para si falta material.
 import { bloqueDeDatos } from '../apiCliente';
-import type { Recinto } from '../tiposDominio';
-import { ayuda } from './ayuda';
-import { mostrar as mostrarAviso } from './avisos';
+import { dibujoA } from '../dibujos/dibujos';
+import { dibujoDeMuralla } from '../dibujos/muralla';
+import type { Asentamiento, Recinto } from '../tiposDominio';
 import { confirmar } from './dialogo';
-import { textoEnTiempoReal } from './estadoCliente';
-import type { ContextoPlaza, SubpestanaPlaza } from './ganchos';
-import { barraAvance, chipsDeCoste, medallonNivel } from './juegoVisual';
-import { integridadDe, msPorCelda, NIVEL_DE_PLAZA_POR_ANILLO, NIVEL_MAXIMO_MURALLA, NIVEL_MINIMO_MURALLA } from './pestanaMuralla';
+import type { ContextoPlaza } from './ganchos';
+import { cuentaAtras, duracion } from './juegoVisual';
+import { adobes, cinta, cuantos, dato, escapar, lacre, letrero } from './piezas';
+import { factorDePoliticas } from './tipsPlaza';
+import { alTocar, efecto, faltan, fila, mandar, nada, precio, reloj } from './ventanaPlaza';
 
-type Escapar = (valor: string) => string;
-const MATERIAL = ['Empalizada', 'Muro de piedra', 'Muralla con adarve'];
-const MATERIAL_ICONO = ['🪵', '🪨', '🏰'];
+interface ReglasMuralla { nivelAsentamientoPorNivelDeRecinto: Record<string, number>; tarifaPorCelda: Record<string, Record<string, number>>; bonoDefensaPorNivel: Record<string, number>; minutosPorCelda: Record<string, number>; factorPuerta: number; factorTorre: number }
+const reglas = (alCargar?: () => void): ReglasMuralla | null => bloqueDeDatos<ReglasMuralla>('MURALLA', alCargar);
 
-interface DatosMuralla { tarifaPorCelda?: Record<string, Record<string, number>>; bonoDefensaPorNivel?: Record<string, number>; factorPuerta?: number; factorTorre?: number }
-const datosMuralla = (alCargar?: () => void): DatosMuralla | null => bloqueDeDatos<DatosMuralla>('MURALLA', alCargar);
+export const MURO = ['', 'Empalizada', 'Muro de piedra', 'Muralla con adarve'];
 
-/** Las puertas de un anillo: cada tirada 4-conexa de celdas de puerta es una sola (Murallas §2), aunque mida dos celdas. */
-function aberturas(r: Recinto): number {
-  const puertas = r.celdas.filter((x) => x.clase === 'puerta');
-  const vistas = new Set<number>();
+/** El anillo que se mira, de qué plaza. */
+let mirado: { plaza: string; id: string } | null = null;
+
+const enPie = (r: Recinto): number => (r.avance + 1) / Math.max(1, r.celdas.length);
+export const cerrado = (r: Recinto): boolean => enPie(r) >= 1;
+/** La muralla que se puede levantar por primera vez en una plaza de ese nivel. */
+export const nivelDeMurallaCon = (nivelDePlaza: number): number => Number(Object.entries(reglas()?.nivelAsentamientoPorNivelDeRecinto ?? {}).find(([, n]) => n === nivelDePlaza)?.[0] ?? 0);
+const nivelDe = (a: Asentamiento): number => a.nivelActual ?? a.nivel;
+const minutosPorTramo = (a: Asentamiento, x: ReglasMuralla, nivel: number): number => x.minutosPorCelda[nivel]! * factorDePoliticas(a, 'factorTiempoMuralla') * factorDePoliticas(a, 'factorTiempoConstruccion');
+
+/** Las puertas de un anillo: varias celdas seguidas son una sola. */
+export function puertasDe(r: Recinto): number {
+  const sueltas = r.celdas.filter((x) => x.clase === 'puerta');
   let n = 0;
-  puertas.forEach((_, i) => {
-    if (vistas.has(i)) return;
-    n += 1;
-    const pila = [i];
-    vistas.add(i);
-    while (pila.length) {
-      const k = puertas[pila.pop()!]!;
-      puertas.forEach((o, j) => { if (!vistas.has(j) && Math.abs(o.col - k.col) + Math.abs(o.row - k.row) === 1) { vistas.add(j); pila.push(j); } });
+  while (sueltas.length) {
+    const pila = [sueltas.pop()!];
+    for (n += 1; pila.length;) {
+      const c = pila.pop()!;
+      for (let i = sueltas.length - 1; i >= 0; i -= 1) if (Math.abs(sueltas[i]!.col - c.col) + Math.abs(sueltas[i]!.row - c.row) === 1) pila.push(...sueltas.splice(i, 1));
     }
-  });
+  }
   return n;
 }
 
-/** Lo que va de una tarifa acumulada a la anterior (el coste de mejorar una celda). */
-function diferencia(destino?: Record<string, number>, antes?: Record<string, number>): Record<string, number> | undefined {
-  if (!destino) return undefined;
-  return Object.fromEntries(Object.entries(destino).map(([r, n]) => [r, Math.max(0, n - (antes?.[r] ?? 0))] as const).filter(([, n]) => n > 0));
+/** Lo que cuesta un tramo: levantarlo, la tarifa de su nivel; cambiarlo, lo que va de una a otra. */
+function costeDeTramo(x: ReglasMuralla, nivel: number, cambio: boolean): Record<string, number> {
+  const antes = cambio ? x.tarifaPorCelda[nivel - 1] : undefined;
+  return Object.fromEntries(Object.entries(x.tarifaPorCelda[nivel] ?? {}).map(([r, n]) => [r, n - (antes?.[r] ?? 0)]).filter(([, n]) => (n as number) > 0));
 }
 
-/** El anillo elegido para trazar (sobrevive a los repintados del sondeo). */
-let nivelElegido = 1;
+const porCiento = (bono: number): string => `+${Math.round((bono - 1) * 100)} %`;
 
-/** Plano de los anillos, celda a celda: en pie (del color de su material), la que se levanta, lo que falta (punteado), puertas y torres. */
-function plano(recintos: Recinto[]): string {
-  const celdas = recintos.flatMap((r) => r.celdas.map((c, i) => ({ c, i, r })));
-  if (celdas.length === 0) return '';
-  const cols = celdas.map((x) => x.c.col), filas = celdas.map((x) => x.c.row);
-  const minC = Math.min(...cols), minR = Math.min(...filas);
-  const ancho = Math.max(...cols) - minC + 1, alto = Math.max(...filas) - minR + 1;
-  const tam = Math.max(3, Math.min(12, Math.floor(240 / Math.max(ancho, alto))));
-  const rects = celdas.map(({ c, i, r }) => {
-    const mejorada = r.mejorandoA !== undefined && i < (r.mejoradas ?? 0);
-    const curso = r.mejorandoA !== undefined ? i === (r.mejoradas ?? 0) : i === r.avance + 1;
-    const estado = mejorada ? 'pie' : curso ? 'curso' : i <= r.avance ? 'pie' : 'falta';
-    const nivel = mejorada ? r.mejorandoA! : r.nivel;
-    return `<rect class="mp-${estado} mp-n${nivel} mp-${c.clase}" x="${(c.col - minC) * tam}" y="${(c.row - minR) * tam}" width="${tam - 1}" height="${tam - 1}" rx="${c.clase === 'torre' ? 0 : 1}"/>`;
-  }).join('');
-  const w = ancho * tam, h = alto * tam;
-  return `<svg class="muralla-plano" viewBox="-4 -4 ${w + 8} ${h + 8}" width="${w + 8}" height="${h + 8}" role="img" aria-label="Plano de la muralla">
-    <circle class="mp-centro" cx="${w / 2}" cy="${h / 2}" r="${Math.max(3, tam)}"/>${rects}</svg>`;
+/** La obra de un anillo: lo que va, el tramo de ahora o por qué está parada, y lo que cuesta cada tramo. */
+function obra(c: ContextoPlaza, x: ReglasMuralla, r: Recinto, parada: boolean): string {
+  const { asentamiento: a } = c, sube = r.mejorandoA !== undefined, nivel = r.mejorandoA ?? r.nivel, hechos = sube ? r.mejoradas ?? 0 : r.avance + 1, quedan = r.celdas.length - hechos;
+  const coste = costeDeTramo(x, nivel, sube), tramo = minutosPorTramo(a, x, nivel), clase = r.celdas[hechos]?.clase, veces = clase === 'puerta' ? x.factorPuerta : clase === 'torre' ? x.factorTorre : 1;
+  const falta = faltan(a, Object.fromEntries(Object.entries(coste).map(([k, n]) => [k, n * veces])));
+  const como = parada ? `<em>${falta.length ? `Falta ${falta.join(' y ')}.` : 'Lo que hay está en la reserva.'} Sigue sola en cuanto ${falta.length === 1 ? 'llegue' : 'lleguen'}.</em>` : `El próximo tramo, en ${cuentaAtras(r.siguienteCeldaEn)}. ${quedan > 1 ? `Quedan ${quedan}, ${duracion(quedan * tramo)} en total.` : 'Es el último.'}`;
+  return `<div class="vp-mejo vp-obra2">${adobes(hechos / r.celdas.length)}<p>${como}</p><span class="vp-cada"${letrero('Cada tramo', [`Una torre cuesta como ${x.factorTorre} tramos y una puerta, como ${x.factorPuerta}.`])}>Cada tramo${precio(a, coste)}${reloj(duracion(tramo))}</span></div>`;
 }
 
-function tarjetaAnillo(c: ContextoPlaza, r: Recinto, exterior: boolean, puedeComprometer: boolean, esGobernador: boolean, cargo: string, motivo: string, e: Escapar): string {
-  const a = c.asentamiento;
-  const datos = datosMuralla(c.refrescar);
-  const mejora = r.mejorandoA !== undefined;
-  const completo = integridadDe(r) >= 1;
-  const total = r.celdas.length;
-  const hechas = mejora ? r.mejoradas ?? 0 : r.avance + 1;
-  const torres = r.celdas.filter((x) => x.clase === 'torre').length;
-  const puertas = aberturas(r);
-  // Multiplicador de defensa (Murallas §9.1): 1 + (bono − 1) × integridad / puertas; cuenta el anillo exterior de los que alguna vez se cerraron.
-  const bonoNivel = datos?.bonoDefensaPorNivel?.[String(r.nivel)];
-  const bono = bonoNivel === undefined ? undefined : Math.round((1 + ((bonoNivel - 1) * Math.min(1, integridadDe(r))) / Math.max(1, puertas)) * 100) / 100;
-  const estado = mejora ? `⬆ a nivel ${r.mejorandoA}` : completo ? '✓ cerrado' : '🔨 en obra';
-  let obra = '';
-  if (!completo || mejora) {
-    const nivelObra = mejora ? r.mejorandoA! : r.nivel;
-    const porCelda = msPorCelda(a, nivelObra);
-    const ahora = c.proyeccion.instante;
-    const siguiente = r.siguienteCeldaEn;
-    const quedan = total - hechas;
-    const enCurso = siguiente !== undefined && siguiente > ahora;
-    const celda = porCelda === null ? ''
-      : enCurso ? `<div class="anillo-celda"><small>Celda ${hechas + 1}</small>${barraAvance(Math.max(0, Math.min(1, 1 - (siguiente - ahora) / porCelda)))}<small>${textoEnTiempoReal(siguiente - ahora)}</small></div>`
-        : '<p class="anillo-parada">⏸ Celda parada: falta material en el almacén o tocaría la reserva. Sigue sola en cuanto lo haya.</p>';
-    const resto = porCelda === null ? '' : `<small class="anillo-resto">⏳ quedan ${textoEnTiempoReal((enCurso ? siguiente - ahora : porCelda) + Math.max(0, quedan - 1) * porCelda)} · ${textoEnTiempoReal(porCelda)} por celda</small>`;
-    // La tarifa es la acumulada (Murallas §11): levantar paga la del nivel; mejorar, la diferencia con la del nivel de antes.
-    const tarifa = mejora ? diferencia(datos?.tarifaPorCelda?.[String(nivelObra)], datos?.tarifaPorCelda?.[String(nivelObra - 1)]) : datos?.tarifaPorCelda?.[String(nivelObra)];
-    obra = `${celda}${resto}${tarifa ? `<div class="anillo-tarifa" title="Lo que cuesta cada celda de muro; una de puerta, ×${datos?.factorPuerta ?? 4}; una de torre, ×${datos?.factorTorre ?? 3}"><small>Cada celda</small>${chipsDeCoste(a, tarifa, e)}</div>` : ''}`;
+export function htmlMuralla(c: ContextoPlaza): { html: string } {
+  const { asentamiento: a, proyeccion: p } = c, x = reglas(c.refrescar), anillos = a.recintos ?? [], manda = c.resideAqui && c.cargo !== null;
+  if (!x) return { html: '' };
+  const i = Math.max(0, mirado?.plaza === a.id && anillos.some((r) => r.id === mirado!.id) ? anillos.findIndex((r) => r.id === mirado!.id) : anillos.length - 1), r = anillos[i];
+  const nombres = anillos.length === 2 ? ['El de dentro', 'El de fuera'] : anillos.map((_, k) => (k === 0 ? 'El de dentro' : k === anillos.length - 1 ? 'El de fuera' : `El ${k + 1}.º`));
+  let html = `<div class="vp-plano">${dibujoDeMuralla(anillos, i)}${anillos.length > 1 ? `<div class="vp-anis">${anillos.map((y, k) => `<button type="button" data-anillo="${escapar(y.id)}" aria-pressed="${k === i}">${nombres[k]}</button>`).join('')}</div>` : ''}</div>`;
+  if (r) {
+    const sube = r.mejorandoA !== undefined, enObra = sube || !cerrado(r), parada = enObra && !(r.siguienteCeldaEn !== undefined && r.siguienteCeldaEn > p.instante);
+    const defiende = anillos.filter((y) => cerrado(y) || y.mejorandoA !== undefined).at(-1) === r, orden = a.ordenPublico?.factores.find((f) => f.id === 'muralla')?.puntos ?? 0, puertas = puertasDe(r), bono = x.bonoDefensaPorNivel[r.nivel] ?? 1;
+    const que = sube ? `Se cambia por ${MURO[r.mejorandoA!]!.toLowerCase()}. Mientras, defiende la de antes` : enObra ? 'Se está levantando' : defiende ? `Defiende la plaza${orden > 0 ? ` y suma ${orden} al Orden` : ''}` : 'Cerrada, pero defiende la de fuera';
+    html += `${fila(dibujoA(`muro${r.nivel}`, 54), MURO[r.nivel] ?? '', que, parada ? lacre('Parada', 'r') : enObra ? lacre('En obra', 'a') : lacre('Cerrada', 'v'))}
+      <div class="datos cuatro"${letrero('La defensa', [`Da ${porCiento(bono)} entre sus puertas: cuantas más, más floja.`])}>${dato(porCiento(1 + (bono - 1) / Math.max(1, puertas)), cerrado(r) || sube ? 'de defensa' : 'al cerrarse')}${dato(puertas, puertas === 1 ? 'puerta' : 'puertas')}${dato(r.celdas.filter((y) => y.clase === 'torre').length, 'torres')}${dato(r.celdas.length, 'tramos')}</div>
+      ${enObra ? obra(c, x, r, parada) : ''}`;
+    const otro = r.nivel + 1, cabe = x.tarifaPorCelda[otro] && nivelDe(a) >= (x.nivelAsentamientoPorNivelDeRecinto[otro] ?? Infinity);
+    if (manda && cerrado(r) && !sube && cabe) html += `<div class="vp-linea2"><button type="button" class="vp-liso gr" data-cambiar-muro="${escapar(r.id)}">${dibujoA(`muro${otro}`, 34)}<span><b>Cambiar a ${MURO[otro]!.toLowerCase()}</b><small>${porCiento(1 + ((x.bonoDefensaPorNivel[otro] ?? 1) - 1) / Math.max(1, puertas))} de defensa, ${duracion(minutosPorTramo(a, x, otro))} cada tramo</small></span></button></div>`;
+    if (manda && !cerrado(r) && c.cargo === 'gobernador') html += `<div class="vp-linea2"><button type="button" class="vp-liso mal" data-dejar-muro="${escapar(r.id)}">Abandonar la obra</button></div>`;
+  } else if (!manda) html += nada('defensa', 'Sin muralla', 'La levantan el Gobernador o el Maestro de Obras.');
+  if (manda) {
+    const espera = anillos.some((y) => !cerrado(y)), caben = Object.keys(x.tarifaPorCelda).map(Number).filter((n) => nivelDe(a) >= (x.nivelAsentamientoPorNivelDeRecinto[n] ?? Infinity));
+    html += `${cinta(espera ? 'Otro anillo, cuando acabe este' : anillos.length ? 'Levantar otro anillo' : 'Levantar la muralla')}<div class="vp-solar tres${espera ? ' espera' : ''}">${caben.map((n) => `<button type="button" class="vp-edif" data-trazar="${n}"${espera ? ' disabled' : ''}${letrero(MURO[n]!, ['Trazarla es gratis: se paga tramo a tramo.', `Una torre cuesta como ${x.factorTorre} tramos y una puerta, como ${x.factorPuerta}.`, 'Su defensa se reparte entre las puertas.'])}>${dibujoA(`muro${n}`, 56)}<b>${MURO[n]}</b>${efecto(true, `Defensa ${porCiento(x.bonoDefensaPorNivel[n] ?? 1)}`)}<span class="vp-cada">Cada tramo</span>${precio(a, x.tarifaPorCelda[n]!)}${reloj(duracion(minutosPorTramo(a, x, n)))}</button>`).join('')}</div>`;
   }
-  const acciones: string[] = [];
-  const apagado = motivo ? ` disabled title="${e(motivo)}"` : '';
-  if (completo && !mejora && r.nivel < NIVEL_MAXIMO_MURALLA && puedeComprometer) {
-    const pide = NIVEL_DE_PLAZA_POR_ANILLO[r.nivel]!;
-    const bajo = (a.nivelActual ?? a.nivel) < pide ? `Mejorar a ${MATERIAL[r.nivel]} pide una plaza de nivel ${pide}.` : '';
-    acciones.push(`<button class="anillo-mejorar" type="button" data-mejorar-recinto="${e(r.id)}" data-cargo="${cargo}"${motivo || bajo ? ` disabled title="${e(motivo || bajo)}"` : ''}>⬆ ${MATERIAL_ICONO[r.nivel]} ${MATERIAL[r.nivel]}</button>`);
-  }
-  // Abandonar: solo el Gobernador y solo un anillo sin cerrar (uno terminado no se derriba).
-  if (!completo && esGobernador) acciones.push(`<button class="anillo-abandonar" type="button" data-abandonar-recinto="${e(r.id)}"${apagado}>✕ Abandonar</button>`);
-  const pct = total > 0 ? hechas / total : 0;
-  return `<div class="anillo ${mejora ? 'mejora' : completo ? 'cerrado' : 'obra'}">
-      <div class="anillo-cab">${medallonNivel(r.nivel, completo ? '' : 'apagado', `${MATERIAL[r.nivel - 1] ?? `Nivel ${r.nivel}`}`)}
-        <span class="anillo-titulo"><strong>${MATERIAL_ICONO[r.nivel - 1] ?? ''} ${MATERIAL[r.nivel - 1] ?? `Nivel ${r.nivel}`}</strong><small>Recinto ${exterior ? 'exterior' : 'interior'}</small></span>
-        <span class="anillo-estado">${estado}</span></div>
-      <div class="anillo-chips"><span class="obra-chip" title="Puertas (una abertura de dos celdas cuenta como una)">🚪 ${puertas}</span><span class="obra-chip" title="Torres">🗼 ${torres}</span><span class="obra-chip" title="Celdas del anillo">▦ ${total}</span>${bono !== undefined ? `<span class="obra-chip" title="Multiplicador de defensa: el bono del material repartido entre las puertas y según lo que hay en pie (cuenta el anillo exterior de los que se cerraron)">🛡 ×${bono}</span>` : ''}</div>
-      <div class="anillo-avance" title="${hechas} de ${total} celdas${mejora ? ' mejoradas' : ' en pie'}">${barraAvance(pct)}<small>${hechas}/${total} ${mejora ? 'mejoradas' : 'en pie'} · ${Math.round(pct * 100)}%</small></div>
-      ${obra}
-      ${acciones.length ? `<div class="anillo-acciones">${acciones.join('')}</div>` : ''}
-    </div>`;
+  return { html };
 }
 
-function html(c: ContextoPlaza): string {
-  const { asentamiento: a, proyeccion: p, escapar: e } = c;
-  const cargos = a.cargos ?? {};
-  const esGobernador = cargos.gobernadorId === p.heroeId;
-  const puedeComprometer = esGobernador || cargos.maestroObrasId === p.heroeId;
-  const cargo = esGobernador ? 'gobernador' : 'maestroObras';
-  const nivel = a.nivelActual ?? a.nivel;
-  const recintos = a.recintos ?? [];
-  const enObra = recintos.some((r) => r.avance < r.celdas.length - 1);
-  const motivo = !c.resideAqui ? 'Solo quien reside en esta plaza gestiona su muralla.' : '';
-  const datos = datosMuralla(c.refrescar);
-
-  const anillos = recintos.length === 0 ? '<p class="mapa-lista-vacia">La plaza aún no tiene ningún recinto amurallado.</p>'
-    : `<div class="muralla-vista">${plano(recintos)}<div class="muralla-leyenda"><span><i class="mp-pie mp-n1"></i>en pie</span><span><i class="mp-curso"></i>levantándose</span><span><i class="mp-falta"></i>por levantar</span><span><i class="mp-pie mp-puerta"></i>puerta</span><span><i class="mp-pie mp-torre"></i>torre</span></div></div>
-      ${recintos.map((r, i) => tarjetaAnillo(c, r, i === recintos.length - 1, puedeComprometer, esGobernador, cargo, motivo, e)).join('')}`;
-
-  let trazar: string;
-  if (!puedeComprometer) trazar = '<p class="asent-lado-nota">Trazar o mejorar la muralla es del Gobernador o del Maestro de Obras de la plaza.</p>';
-  else if (enObra) trazar = '<p class="asent-lado-nota">Hay un anillo en obra: termínalo o abandónalo antes de trazar otro.</p>';
-  else {
-    const permitidos = NIVEL_DE_PLAZA_POR_ANILLO.map((pide, i) => (nivel >= pide ? i + 1 : 0)).filter(Boolean);
-    if (!permitidos.includes(nivelElegido)) nivelElegido = permitidos[0] ?? 1;
-    const opciones = NIVEL_DE_PLAZA_POR_ANILLO.map((pide, i) => {
-      const n = i + 1;
-      const bloqueada = nivel < pide;
-      const tarifa = datos?.tarifaPorCelda?.[String(n)];
-      const porCelda = msPorCelda(a, n);
-      const bono = datos?.bonoDefensaPorNivel?.[String(n)];
-      return `<label class="anillo-opcion${bloqueada ? ' bloqueada' : ''}" title="${e(bloqueada ? `Pide una plaza de nivel ${pide}` : `${MATERIAL[i]}: se paga celda a celda`)}">
-        <input type="radio" name="muralla-nivel" value="${n}"${n === nivelElegido && !bloqueada ? ' checked' : ''}${bloqueada ? ' disabled' : ''} />
-        <span class="anillo-opcion-icono" aria-hidden="true">${MATERIAL_ICONO[i]}</span><strong>${MATERIAL[i]}</strong>
-        <small${bono !== undefined ? ' title="Bono de defensa del material, antes de repartirlo entre las puertas"' : ''}>${bono !== undefined ? `🛡 ×${bono}` : ''}${porCelda !== null ? ` · ⏱ ${textoEnTiempoReal(porCelda)}/celda` : ''}</small>
-        ${tarifa ? `<span class="anillo-opcion-coste" title="Por celda de muro; puertas ×${datos?.factorPuerta ?? 4}, torres ×${datos?.factorTorre ?? 3}">${chipsDeCoste(a, tarifa, e)}</span>` : ''}
-        ${bloqueada ? `<span class="anillo-opcion-pide">🔒 plaza nivel ${pide}</span>` : ''}
-      </label>`;
-    }).join('');
-    trazar = `<div class="anillo-opciones" role="radiogroup" aria-label="Anillo que trazar">${opciones}</div>
-      <div class="muralla-pie"><button id="btn-muralla-comprometer" class="muralla-trazar" type="button" data-cargo="${cargo}"${motivo || permitidos.length === 0 ? ` disabled title="${e(motivo || 'La plaza no llega a ningún anillo')}"` : ''}>🏗 ${recintos.length ? 'Ampliar con un anillo' : 'Trazar la muralla'}</button></div>`;
-  }
-  const info = ayuda('plaza:muralla', `Comprometer un anillo es gratis: la obra se paga celda a celda del almacén, al ritmo de la obra, y se para si falta material o tocaría la reserva. Cada anillo pide un nivel de plaza: empalizada ${NIVEL_DE_PLAZA_POR_ANILLO[0]}, muro de piedra ${NIVEL_DE_PLAZA_POR_ANILLO[1]}, muralla con adarve ${NIVEL_DE_PLAZA_POR_ANILLO[2]} (esta plaza rinde como nivel ${nivel}). Un anillo cerrado se mejora al siguiente material; uno a medias solo lo abandona el Gobernador.`);
-  return `<div class="obra-titulo"><span class="faction-kicker">Muralla</span><span class="obra-chip" title="Anillos">${recintos.length} ${recintos.length === 1 ? 'anillo' : 'anillos'}</span>${info}</div>
-    ${motivo ? `<p class="asent-lado-nota">${e(motivo)}</p>` : ''}
-    ${anillos}
-    <div class="obra-titulo"><span class="faction-kicker">${recintos.length ? 'Nuevo anillo' : 'Trazar un anillo'}</span></div>
-    ${trazar}`;
+export function cablearMuralla(c: ContextoPlaza): void {
+  const { cuerpo, asentamiento: a } = c, base = { asentamientoId: a.id, cargo: c.cargo };
+  alTocar(cuerpo, 'data-anillo', (id) => { mirado = { plaza: a.id, id }; c.refrescar(); });
+  alTocar(cuerpo, 'data-cambiar-muro', (recintoId, b) => void mandar(c, b, 'mejorarRecinto', { ...base, recintoId }));
+  alTocar(cuerpo, 'data-trazar', async (nivel, b) => {
+    if (!(await confirmar('Trazarlo es gratis. La obra se paga tramo a tramo del almacén, y se para si falta material.', { titulo: `¿Levantar ${MURO[Number(nivel)] === 'Muro de piedra' ? 'un' : 'una'} ${MURO[Number(nivel)]!.toLowerCase()}?`, aceptar: 'Levantar' }))) return;
+    if (await mandar(c, b, 'comprometerRecinto', { ...base, nivel: Number(nivel) })) mirado = null;
+  });
+  alTocar(cuerpo, 'data-dejar-muro', async (recintoId, b) => {
+    const r = a.recintos?.find((y) => y.id === recintoId);
+    if (await confirmar(`Se pierde todo lo levantado de este anillo${r ? `, ${cuantos(r.avance + 1, 'tramo')},` : ''} y no se devuelve nada.`, { titulo: '¿Abandonar la obra?', aceptar: 'Abandonarla', peligro: true })) await mandar(c, b, 'abandonarRecinto', { asentamientoId: a.id, recintoId });
+  });
 }
 
-function cablear(c: ContextoPlaza): void {
-  const { cuerpo, ejecutar, asentamiento: a } = c;
-  // `params` se evalúa al pulsar, no al cablear: la casilla elegida puede haber cambiado entre tanto.
-  const lanzar = (boton: HTMLButtonElement, tipo: string, params: () => object): void => {
-    boton.addEventListener('click', async () => {
-      boton.disabled = true;
-      const mensaje = await ejecutar(tipo, { asentamientoId: a.id, ...params() });
-      boton.disabled = false;
-      if (mensaje) mostrarAviso(mensaje, true);
-    });
-  };
-  cuerpo.querySelectorAll<HTMLInputElement>('input[name="muralla-nivel"]').forEach((i) => i.addEventListener('change', () => { if (i.checked) nivelElegido = Number(i.value); }));
-  const comprometer = cuerpo.querySelector<HTMLButtonElement>('#btn-muralla-comprometer');
-  if (comprometer) lanzar(comprometer, 'comprometerRecinto', () => ({ cargo: comprometer.dataset.cargo, nivel: Number(cuerpo.querySelector<HTMLInputElement>('input[name="muralla-nivel"]:checked')?.value ?? nivelElegido) }));
-  cuerpo.querySelectorAll<HTMLButtonElement>('[data-mejorar-recinto]').forEach((b) => lanzar(b, 'mejorarRecinto', () => ({ cargo: b.dataset.cargo, recintoId: b.dataset.mejorarRecinto })));
-  cuerpo.querySelectorAll<HTMLButtonElement>('[data-abandonar-recinto]').forEach((b) => b.addEventListener('click', () => {
-    void confirmar('El anillo se borra entero, celdas levantadas incluidas, y no se devuelve lo gastado.', { titulo: '¿Abandonar el anillo?', aceptar: 'Abandonar', peligro: true }).then(async (ok) => {
-      if (!ok) return;
-      b.disabled = true;
-      const mensaje = await ejecutar('abandonarRecinto', { asentamientoId: a.id, recintoId: b.dataset.abandonarRecinto });
-      b.disabled = false;
-      if (mensaje) mostrarAviso(mensaje, true);
-    });
-  }));
-}
-
-/** Hasta que la plaza llega al nivel de la empalizada no hay muralla que gestionar (salvo recintos que ya tenga). */
-const visible = (c: ContextoPlaza): boolean => (c.asentamiento.nivelActual ?? c.asentamiento.nivel) >= NIVEL_MINIMO_MURALLA || (c.asentamiento.recintos ?? []).length > 0;
-
-export const SUBPESTANA_MURALLA: SubpestanaPlaza = { id: 'muralla', etiqueta: 'Muralla', html, cablear, visible };
+/** Hasta que la plaza llega al nivel de la empalizada no hay muralla que mirar. */
+export const hayMuralla = ({ asentamiento: a }: ContextoPlaza): boolean => (a.recintos ?? []).length > 0 || nivelDe(a) >= (reglas()?.nivelAsentamientoPorNivelDeRecinto['1'] ?? 2);

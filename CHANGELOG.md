@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.101] — 2026-12-23 · Las ventanas de la plaza, de barro y bronce
+
+Novedades:
+- Las ventanas de la plaza son nuevas y valen también en el móvil de pie: Construir, Gobierno, Defensa, Territorio, La ciudad, Almacén, La comida, Mantenimiento y El Orden.
+- Al tocar un edificio sale su carta: lo que hace ahora, lo que gana con el nivel siguiente y qué le falta.
+- En Gobierno, los cargos son sillas: toca una y elige quién se sienta.
+- Territorio enseña el terreno de verdad alrededor de la plaza, con tus pueblos, avanzadas, obras y yacimientos. Toca uno para ver cómo va o qué puedes mandar.
+- En El Orden, lo que suma y lo que resta tiran de una soga. Toca una línea para ir a la ventana donde se arregla.
+- Se pueden comprar cabezas de ganado para una aldea con el rebaño pequeño, y sofocar un levantamiento sin esperar a que empiece.
+- Subir la plaza de nivel y celebrar una fiesta piden confirmación, porque gastan mucho de una vez.
+- En una plaza tomada por los rebeldes, las ventanas lo dicen y ya no ofrecen lo que no se puede hacer.
+- Corregidos dos avisos: el de cambio de raciones, que podía nombrar otra ración, y el del levantamiento, que decía que se paraba subiendo el Orden.
+
+Cliente: `ui/losasPlaza.ts` reúne las ventanas y sus partes; lo común, en `ui/ventanaPlaza.ts` y `estilos/ventanas.css`. Cada una en su fichero: `panelObras`, `panelGobierno`, `panelMuralla`, `panelGuarnicion`, `panelPuerta`, `panelTerritorio` y `fichaTerritorio`, `panelCentro`, `panelGente`, `panelFundacionDePlaza`, `panelAlmacen`, `panelComida`, `panelMantenimiento` y `panelOrden`; la carta de un edificio en `cartaEdificio` y la de tu base en `cartaBase`. `ContextoPlaza` lleva `ir`, `verEdificio`, `verEnMapa` y `salir`. `ordenPoliticas` va por ración, que es el número del evento (el motor sirve el bloque por orden alfabético). Fuera `panelTesoreria`, `panelResidencia`, `panelAliados`, `pestanaMuralla`, `pestanaPoblacion`, `ventanaNivel`, `estilos/detallesEdificio.css`, sentar en un cargo arrastrando y el CSS que dejan sin uso. Las pruebas de ventanas comparten `pruebas/plaza/contexto.ts`. `docs/Diseno_Interfaz.md` y `docs/COMANDOS.md`, al día.
+
 ## [0.271.100] — 2026-12-23 · El cerco
 
 Novedades:

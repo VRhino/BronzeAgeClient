@@ -47,8 +47,6 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-efecto .dibujo { width: 26px; height: 26px; }
 .pz-mas { font: 700 13px var(--fuente-titulo); box-shadow: 0 0 0 2px #1a1008; }
 
-.ciudad-screen .asent-blason-pop { margin: 0; padding: 10px; background: var(--bronce-placa); border: 0; box-shadow: var(--marco); }
-
 /* ---- las obras: el avance, en una hilera de adobes ---- */
 .pz-obras { display: flex; flex-direction: column; gap: 16px; }
 .pz-obras[hidden], .pz-obra[hidden], .pz-barra[hidden], .pz-salir[hidden] { display: none; }
@@ -142,15 +140,12 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-riel button[aria-disabled="true"] { cursor: not-allowed; }
 .pz-riel button[aria-disabled="true"] > .dibujo:first-child { filter: grayscale(0.8) brightness(0.6); }
 .pz-riel button > .dibujo + span + .dibujo { position: absolute; right: 8px; top: 4px; width: 24px; height: 26px; }
-.ciudad-screen.plaza-3d .asent-riel-cajon { border: 0; box-shadow: var(--marco); background: linear-gradient(#3a2614, #1a1009); }
 .ciudad-screen.plaza-3d .asent-minimapa { right: 16px; bottom: 16px; border: 0; border-radius: 50%; box-shadow: 0 0 0 2px #1a1008, 0 0 0 9px #8a5f2e, 0 0 0 11px #d8b878, 0 0 0 13px #1a1008, 0 8px 20px #000b; }
 
 /* el chat: cerrado, junto a la puerta; abierto, encima */
 body:has(.ciudad-screen) .chat-raiz { --chat-izq: 190px; --chat-abajo: 24px; }
 body:has(.ciudad-screen) .chat-raiz.abierto { --chat-izq: 16px; --chat-abajo: 146px; }
 body:has(.chat-raiz.abierto):not(:has(.ciudad-screen :is(.asent-ventana, .jugador-panel):not([hidden]))) .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 426px); }
-body:has(.ciudad-screen.construyendo) .chat-raiz.abierto { --chat-abajo: 236px; }
-body:has(.chat-raiz.abierto) .ciudad-screen.construyendo .asent-izq { max-height: calc(100% - 516px); }
 
 /* ---- el marco de las ventanas: cabecera de barniz y bandas de espirales; por dentro, lo de cada una ---- */
 .hud-barro .asent-ventana { padding-bottom: 26px; background: #1c130b; border: 0; box-shadow: var(--marco); }
@@ -164,7 +159,6 @@ body:has(.chat-raiz.abierto) .ciudad-screen.construyendo .asent-izq { max-height
 .hud-barro .asent-ventana[data-ancho="completa"] { right: 92px; }
 .hud-barro .asent-ventana[data-ancho="centrada"] { left: calc(50% + 126px); width: min(960px, calc(100% - 462px)); }
 .ciudad-screen:has(.asent-ventana[data-ancho="completa"]:not([hidden])) :is(.asent-izq, .asent-minimapa), .ciudad-screen:has(.asent-ventana:not([hidden])) .misiones-rastreador { visibility: hidden; }
-.hud-barro .asent-ventana[data-ancho="grande"] { left: 350px; right: 92px; width: auto; max-width: 1040px; }
 body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none; }
 /* los paneles de los estandartes: Base y Facción, a toda la altura; los pequeños, junto a la columna */
 .hud-barro :where(.jugador-panel) { left: 350px; top: calc(var(--pie-fin, 0px) + 14px); }
@@ -186,8 +180,7 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
   .ciudad-screen { --minimapa: 120px; }
   .pz-riel { left: calc(50% + 16px); max-width: calc(100% - 352px); }
   .hud-barro .asent-ventana[data-ancho="centrada"] { left: calc(50% - 38px); width: min(960px, calc(100% - 108px)); }
-  .hud-barro .asent-ventana[data-ancho="grande"] { left: 16px; }
-  .hud-barro:has(.asent-ventana:is([data-ancho="centrada"], [data-ancho="grande"]):not([hidden])) .asent-izq { visibility: hidden; }
+  .hud-barro:has(.asent-ventana[data-ancho="centrada"]:not([hidden])) .asent-izq { visibility: hidden; }
   .pz-riel button { font-size: 11px; letter-spacing: -0.2px; }
   body:has(.ciudad-screen) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 140px; }
   .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 190px); }
@@ -208,8 +201,6 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
   .pz-almacen { padding: 3px 0; gap: 3px; }
   .ciudad-screen .pz-barra .asent-pie-orden { flex: 1 0 100%; align-items: center; box-shadow: 0 -1px #a9793f77; }
   .pz-barra { top: auto; bottom: 168px; left: 14px; right: 14px; transform: none; width: auto; max-width: none; }
-  .ciudad-screen.construyendo .pz-barra { bottom: calc(var(--riel-alto) + 26px); }
-  .ciudad-screen.construyendo .pz-medidores { display: none; }
   .pz-bien { width: 38px; font-size: 12px; }
   .pz-salir { bottom: 384px; width: auto; display: flex; align-items: center; padding: 1px 10px 1px 4px; background: linear-gradient(#f3d58c, #b27e38); box-shadow: var(--marco); border-radius: 3px; }
   .pz-salir .dibujo { width: 48px; height: 36px; margin: 0; }

@@ -219,6 +219,9 @@ completa de plazas con sus cargos (hoy no lo hace — `Features_Pendientes.md` �
 
 ## 12. Estructura propuesta del panel
 
+> **Desde 0.271.101** (2026-12-23) las ventanas de la plaza son las de `docs/Diseno_Interfaz.md` §5, «Vista de la plaza»: Construir, Gobierno, Defensa, Territorio, La ciudad, Almacén, La comida,
+> Mantenimiento y El Orden. Lo de abajo cuenta cómo se llegó hasta ellas.
+
 La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, estilo city-builder.
 
 > **Desde 0.92.0 (2026-11-02) ya no es una columna** y **desde 0.98.0 tampoco una sola ventana**: en la plaza en 3D a pantalla

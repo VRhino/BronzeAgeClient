@@ -32,10 +32,6 @@ export function cuentaAtras(instanteFin: number | undefined): string {
 /** Barra de avance (0 a 1); `null` = sin saber cuánto (rayas que corren). */
 export const barraAvance = (x: number | null): string => `<span class="obra-barra${x === null ? ' indefinida' : ''}"><i style="width:${x === null ? 100 : (x * 100).toFixed(1)}%"></i></span>`;
 
-/** Las marcas de nivel: llenas hasta `nivel`, vacías hasta el máximo. */
-export const marcasNivel = (nivel: number, maximo: number): string =>
-  `<span class="obra-marcas" aria-label="Nivel ${nivel} de ${maximo}">${Array.from({ length: Math.max(nivel, maximo) }, (_, i) => `<i${i < nivel ? ' class="llena"' : ''}></i>`).join('')}</span>`;
-
 /** Un coste en chips con icono; en rojo lo que el almacén no cubre. Con más recursos que `maximo`, los primeros y «+N» (el coste entero, en el título). */
 export function chipsDeCoste(a: { almacen?: Record<string, { cantidad: number }> }, coste: Record<string, number>, esc: Escapar, maximo = Infinity): string {
   const lista = Object.entries(coste);
@@ -69,18 +65,6 @@ export function medidor(icono: string, etiqueta: string, valor: number, estados:
     <span class="medidor-pista"><i style="width:${v.toFixed(1)}%"></i></span>
     <small class="medidor-estado">${esc(estados[tono])}</small>
   </div>`;
-}
-
-/** Lo que rinde un edificio por los trabajadores que tiene (`manoDeObra`, tanto por uno): un chip «rinde al N %» solo si no llega al 100 %. */
-export const chipRinde = (ratio: number | undefined, quienes: string): string =>
-  ratio !== undefined && ratio < 1 ? `<span class="obra-chip baja" title="Faltan ${quienes}: rinde al ${Math.floor(ratio * 100)} % de lo que daría con todos">rinde al ${Math.floor(ratio * 100)} %</span>` : '';
-
-/** El ritmo de un extractor o de un pueblo en una barra: llena, lo que da con todos los pesants (`lleno`); en oro, lo que da con los que hay
- * (`ratio`, el `ratioPesants` de la plaza); el resto, en rojo, lo que se pierde por falta de brazos. */
-export function barraDeRitmo(lleno: number, ratio: number | undefined): string {
-  const r = Math.min(1, Math.max(0, ratio ?? 1));
-  const cifra = (n: number): string => String(Number.isInteger(n) || Math.abs(n) >= 10 ? Math.round(n) : Number(n.toFixed(1)));
-  return `<span class="prod-ritmo${r < 1 ? ' baja' : ''}"><span class="prod-ritmo-barra" aria-hidden="true"><i style="width:${(r * 100).toFixed(1)}%"></i></span><small><b>${cifra(lleno * r)}</b> de ${cifra(lleno)}/min${r < 1 ? ` · ${Math.floor(r * 100)} %` : ''}</small></span>`;
 }
 
 /** Números con separador de miles. */

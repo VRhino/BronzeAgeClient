@@ -8,7 +8,6 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const api = await import('../src/apiCliente');
 const { htmlBlasonHud, poblacionDelBlason, htmlBarraPlaza, cablearBlasonHud } = await import('../src/ui/hudPlaza');
-const { htmlExplicacionRinde } = await import('../src/ui/ventanaNivel');
 await new Promise<void>((listo) => { if (api.bloqueDeDatos('POBLACION', listo)) listo(); });
 
 type Comida = NonNullable<Asentamiento['comida']>;
@@ -50,15 +49,10 @@ describe('la población del blasón', () => {
     expect(pasado.slice(10).every((c) => c.includes('ll ex'))).toBe(true);
   });
 
-  test('rinde como: un botón que abre la explicación; ésta enseña los niveles y la racha', () => {
+  test('rinde como: un botón que lleva al mantenimiento', () => {
     const b = htmlBlasonHud({ nombre: 'Tebas', faccion: 'Casa', escudo: '', nivel: 4, nivelActual: 3, renombrar: false, editando: false, residencia: null, capital: null, abierto: null, ascenso: null, poblacion: null }, e);
     expect(b).toContain('data-rinde-como');
     expect(b).toContain('Rinde como nivel III');
-    const v = htmlExplicacionRinde(4, 3, 12, e);
-    expect(v).toContain('Rinde como nivel 3');
-    expect(v).toContain('tu plaza');
-    expect(v).toContain('12 min de 30 min seguidos');
-    expect(htmlExplicacionRinde(4, 3, 0, e)).toContain('Paga el mantenimiento entero 30 min seguidos');
   });
 
   test('de visita en una plaza ajena (sin población) no sale', () => {
@@ -66,10 +60,10 @@ describe('la población del blasón', () => {
     expect(blason(plaza({}, { poblacion: undefined }))).not.toContain('data-abrir-poblacion');
   });
 
-  test('un clic en la línea abre la pestaña Población', () => {
-    const el = { querySelector: (s: string) => (s === '[data-abrir-poblacion]' ? { addEventListener: (_: string, f: () => void) => f() } : null) } as unknown as HTMLElement;
+  test('un clic en la línea abre «La gente»', () => {
+    const el = { querySelector: (s: string) => (s === '[data-abrir-poblacion]' ? { addEventListener: (_: string, f: () => void) => f() } : null), querySelectorAll: () => [] } as unknown as HTMLElement;
     const poblacion = vi.fn();
-    cablearBlasonHud(el, { editar: vi.fn(), guardar: vi.fn(), cancelar: vi.fn(), residencia: vi.fn(), capital: vi.fn(), ascenso: vi.fn(), rinde: vi.fn(), poblacion });
+    cablearBlasonHud(el, { editar: vi.fn(), guardar: vi.fn(), cancelar: vi.fn(), base: vi.fn(), ascenso: vi.fn(), rinde: vi.fn(), poblacion });
     expect(poblacion).toHaveBeenCalledOnce();
   });
 });
@@ -77,9 +71,9 @@ describe('la población del blasón', () => {
 describe('la barra de arriba', () => {
   test('el almacén, el mantenimiento y la comida, cada uno con su ventana; de visita, vacía', () => {
     const html = htmlBarraPlaza(plaza({}, { almacen: { madera: { cantidad: 10, capacidad: 100 } }, medidorMantenimiento: 80 } as Partial<Asentamiento>), e);
-    expect(html).toContain('data-abrir-almacen');
-    expect(html).toContain('data-abrir-estado="mantenimiento"');
-    expect(html).toContain('data-abrir-estado="consumo"');
+    expect(html).toContain('data-abrir="almacen"');
+    expect(html).toContain('data-abrir="mantenimiento"');
+    expect(html).toContain('data-abrir="comida"');
     expect(htmlBarraPlaza(plaza({}, { nutricionPoblacion: undefined, comida: undefined }), e)).toBe('');
   });
 });

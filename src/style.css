@@ -1064,18 +1064,6 @@ pre#proyeccion {
   border-left: 2px solid var(--accent-bronze);
 }
 
-.asent-lado-cabecera {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.asent-lado-cabecera strong {
-  font-size: 1.1rem;
-  color: var(--text-primary);
-}
-
 /* --- Panel de gestión de la columna derecha: tabs + secciones --- */
 .asent-tabs {
   display: flex;
@@ -1196,21 +1184,6 @@ pre#proyeccion {
   position: fixed;
   z-index: 8;
   pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  max-width: 240px;
-  background: rgba(10, 14, 23, 0.95);
-  border: 1px solid rgba(200, 170, 110, 0.3);
-  border-radius: var(--radius-sm);
-  font-size: 0.82rem;
-  color: var(--text-primary);
-}
-
-.asent-tooltip span {
-  font-size: 0.74rem;
-  color: var(--text-secondary);
 }
 
 /* Estrecho: mapa arriba y las columnas debajo, todo con scroll de la pantalla. */
@@ -1250,7 +1223,6 @@ body {
 .login-title,
 .faction-kicker,
 .asent-nombre,
-.asent-lado-cabecera strong,
 .faction-detail-header h2,
 .faction-empty-state h2,
 .faction-form-view h2,
@@ -1404,25 +1376,12 @@ body {
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.45), inset 6px 0 12px rgba(0, 0, 0, 0.3);
   padding: 22px 18px;
 }
-.asent-lado-cabecera {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--bronce-osc);
-}
-.asent-lado-cabecera strong {
-  font-size: 1.25rem;
-  color: var(--oro-claro);
-}
 
-.asent-tooltip,
 .mapa-aviso {
   background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg));
   border: 1px solid var(--bronce);
   border-radius: 2px;
   box-shadow: var(--placa-sutil);
-}
-.asent-tooltip strong {
-  font-family: var(--fuente-titulo);
-  color: var(--oro-claro);
 }
 
 /* Tira de recursos del almacén (barra horizontal bajo el mapa, en la columna central) — inspiración: barra de recursos de Total War Saga: Troya. */
@@ -1992,7 +1951,6 @@ kbd {
 .lid-chip { display: inline-block; margin-left: 6px; padding: 0 6px; font-size: 0.68rem; line-height: 1.5; color: #d9b44a; border: 1px solid #6b5a2c; border-radius: 8px; vertical-align: middle; white-space: nowrap; }
 
 /* Escolta de caravanas: barra de Liderazgo usado / cupo. */
-.escolta-caravana { margin: 10px 0; padding: 8px 10px; border: 1px solid #4a4538; border-radius: 6px; }
 .escolta-barra { height: 10px; margin: 6px 0 2px; background: #3a362b; border-radius: 5px; overflow: hidden; }
 .escolta-barra i { display: block; height: 100%; background: #d9b44a; transition: width 0.4s; }
 .escolta-barra.llena i { background: #c0392b; }
@@ -2053,23 +2011,8 @@ kbd {
 svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua del servidor) */
 .partidas-pie { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding-top: 8px; }
 
-/* Vista de la ciudad (ui/vistaCiudad.ts): ficha flotante del edificio elegido y fila resaltada de la lista. */
-.asent-ficha[hidden] { display: none; }
-.asent-ficha {
-  order: -1;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg));
-  border: 1px solid var(--bronce);
-  border-radius: 3px;
-  box-shadow: var(--placa);
-}
-.asent-ficha-cerrar { margin-left: auto; background: none; border: 0; color: var(--pergamino); cursor: pointer; }
 .asent-ficha-grid { display: flex; gap: 18px; }
 .asent-ficha-grid div { display: flex; flex-direction: column; font-size: 0.8rem; }
-.asent-ficha-lista { margin: 0; padding-left: 18px; font-size: 0.85rem; }
 /* Panel de Tecnología y Aedas. */
 .tec-panel { display: flex; flex-direction: column; gap: 8px; }
 .tec-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); }
@@ -2218,34 +2161,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .mapa-eleccion .faction-error:empty { display: none; }
 .mapa-interior:has(.mapa-eleccion) canvas { cursor: crosshair; }
 .eleccion-carta { position: absolute; z-index: 5; width: 340px; max-width: calc(100% - 16px); }
-/* La carta de la aldea en el sitio tocado (punto 7, 0.266.4): el pergamino de los contratos (`.orden-detalle`, con sus varillas) junto al punto. */
-.carta-aldea { margin: 8px 0; padding: 22px 24px 18px; font: 600 13px Inter, system-ui, sans-serif; }
-.carta-aldea .contrato-titulo { margin-bottom: 8px; }
-.carta-aldea-cab { display: flex; align-items: center; gap: 10px; }
-.carta-aldea-cab h3 { margin: 0; font: 700 18px var(--fuente-titulo); color: #2a1606; letter-spacing: 0.02em; }
-.carta-aldea-cab small { display: block; font: 500 12px Inter, system-ui, sans-serif; color: #6a4a24; }
-.carta-aldea-ico { font-size: 28px; line-height: 1; filter: sepia(0.5); }
-.carta-aldea-fila { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(90, 60, 20, 0.3); }
-.carta-aldea-fila:last-of-type { border-bottom: 0; }
-.carta-aldea-fila > span:not([class]) { white-space: nowrap; }
-.carta-aldea-fila small { font-weight: 500; color: #6a4a24; }
-.carta-aldea-et { flex: none; width: 74px; font: 700 11px var(--fuente-titulo); letter-spacing: 0.12em; text-transform: uppercase; color: #7a5418; }
-.carta-aldea-num { min-width: 38px; text-align: right; font: 800 16px var(--fuente-titulo); color: #2a1606; }
-.carta-aldea-tierra { position: relative; flex: 1; height: 14px; border: 1.5px solid #5e4520; border-radius: 1px; background: rgba(90, 60, 20, 0.18); box-shadow: inset 0 1px 2px rgba(60, 35, 10, 0.4); }
-.carta-aldea-tierra b { position: absolute; inset: 0; }
-.carta-aldea-tierra i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #2a1606; opacity: 0.6; }
-.carta-aldea-tierra em { position: absolute; top: -9px; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #2a1606; transform: translateX(-6px); }
-.carta-aldea-fichas { display: flex; flex-wrap: wrap; gap: 6px; }
-.carta-aldea-ficha { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid rgba(90, 60, 20, 0.5); border-radius: 2px; font-weight: 700; color: #2a1606; }
-.carta-aldea-ficha small { font-weight: 500; }
-.carta-aldea-ficha.falta { border-color: #8a1a10; color: #8a1a10; }
-.carta-aldea-motivo { margin: 6px 0; padding: 7px 10px; border-left: 3px solid #8a1a10; background: rgba(138, 26, 16, 0.1); font-weight: 700; color: #7a1a10; }
-.carta-aldea-motivo small { display: block; margin-top: 2px; font-weight: 500; color: #6a3a24; }
-.carta-aldea-botones { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
-.carta-aldea-colocar { flex: 1; min-height: 44px; border: 1.5px solid #5e4520; border-radius: 3px; background: linear-gradient(180deg, #6b4a29, #3a2410); color: #f4e6c4; font: 700 14px var(--fuente-titulo); letter-spacing: 0.04em; box-shadow: 0 2px 4px rgba(60, 35, 10, 0.4), inset 0 1px 0 rgba(255, 240, 200, 0.2); cursor: pointer; }
-.carta-aldea-colocar:hover { color: #fff; }
-.carta-aldea-otro { min-height: 44px; padding: 6px 4px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; font: 700 13px Inter, system-ui, sans-serif; color: #5a3a18; cursor: pointer; }
-.carta-aldea-otro:hover { color: #2a1606; }
 
 /* Subida de nivel: entre las pestañas de edificio y las subpestañas del Centro urbano. */
 .asent-ascenso { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; padding: 8px 0 10px; border-bottom: 1px solid var(--bronce-osc); }
@@ -2261,9 +2176,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .plegable-titulo { flex: 1; min-width: 0; color: var(--pergamino); }
 .plegable-cuerpo { padding: 2px 12px 10px; display: flex; flex-direction: column; gap: 4px; }
 
-/* Requisitos de la Caravana de Fundación: verde si se cumple, rojo si falta. */
-.fundacion-gate.ok { color: #9fd49a; }
-.fundacion-gate.falta { color: #e8a08f; }
 .mision-explicacion { margin: 2px 0 4px; font-size: 0.8rem; color: var(--text-secondary); }
 .mision-explicacion summary { cursor: pointer; color: var(--bronce); }
 .mision-explicacion p { margin: 4px 0 0; }
@@ -2929,22 +2841,8 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .obra-chip.baja { border-color: var(--obra-rojo); color: #ffb3a8; }
 .obra-chip.lleno { border-color: var(--obra-ambar); color: #ffd590; }
 
-/* Construir: rejilla de casillas con icono y coste. */
-.obra-construir-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-bottom: 12px; }
-.obra-construir { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 3px 4px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(70, 52, 30, 0.95), rgba(28, 21, 13, 0.95)); color: var(--oro-claro); cursor: pointer; --relleno: rgba(205, 160, 90, 0.3); transition: transform 0.1s, box-shadow 0.15s, border-color 0.15s; }
-.obra-construir:hover { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 12px rgba(232, 190, 100, 0.4); transform: translateY(-1px); }
-.obra-construir:active { transform: translateY(0); }
-.obra-construir-icono { display: flex; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
-/* el nombre entre el icono y el coste (0.133.0, Víctor 2026-11-04): hasta dos líneas */
-.obra-construir-nombre { max-width: 100%; font-size: 0.66rem; line-height: 1.15; text-align: center; color: var(--pergamino); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.obra-construir.apagado .obra-construir-nombre { color: inherit; }
-.obra-construir-coste { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 3px; min-height: 14px; }
 .obra-coste { font-size: 0.64rem; line-height: 1.2; color: var(--pergamino); white-space: nowrap; }
 .obra-coste.falta { color: var(--obra-rojo); }
-.obra-construir.caro { border-color: rgba(226, 103, 90, 0.55); }
-.obra-construir.apagado { border-color: rgba(107, 74, 41, 0.5); background: rgba(20, 16, 11, 0.7); color: rgba(160, 140, 110, 0.45); --relleno: rgba(120, 100, 80, 0.12); cursor: help; }
-.obra-construir.apagado .obra-coste { opacity: 0.5; }
-.obra-construir.apagado:hover { box-shadow: none; transform: none; border-color: rgba(107, 74, 41, 0.8); }
 .obra-candado { position: absolute; top: 2px; right: 3px; font-size: 0.62rem; filter: grayscale(0.3); }
 
 /* Edificios: tarjetas por tipo. */
@@ -2962,11 +2860,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .obra-marcas i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--bronce); background: rgba(0, 0, 0, 0.4); }
 .obra-marcas i.llena { background: var(--oro); border-color: var(--oro-claro); box-shadow: 0 0 4px rgba(232, 190, 100, 0.6); }
 .obra-insignias { position: absolute; top: 4px; right: 4px; display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
-.obra-insignia { display: inline-flex; align-items: center; gap: 1px; padding: 0 4px; border-radius: 3px; font-size: 0.66rem; font-weight: 700; line-height: 1.45; background: rgba(0, 0, 0, 0.6); border: 1px solid currentColor; }
-.obra-insignia.obra { color: var(--obra-ambar); }
-.obra-insignia.mejora { color: var(--obra-azul); }
-.obra-insignia.parado { color: var(--obra-ambar); animation: obra-latido 1.6s ease-in-out infinite; }
-.obra-insignia.danado { color: var(--obra-rojo); }
 @keyframes obra-latido { 50% { opacity: 0.45; } }
 .obra-mejorar { position: absolute; bottom: 5px; right: 5px; width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 1px solid var(--obra-verde); border-radius: 50%; background: rgba(40, 70, 30, 0.85); color: #c8f5b8; font-size: 0.72rem; cursor: pointer; transition: transform 0.1s, box-shadow 0.15s; }
 .obra-mejorar:hover { transform: scale(1.12); box-shadow: 0 0 8px rgba(127, 207, 106, 0.7); }
@@ -2986,7 +2879,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .obra-activa-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
 .obra-activa-cab strong { font-size: 0.84rem; color: var(--pergamino); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .obra-activa-cab small { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
-.obra-tiempo { margin-left: auto; font-size: 0.74rem; font-weight: 600; color: #ffd590; white-space: nowrap; }
 .obra-activa-ctl, .obra-cola-ctl { display: flex; gap: 2px; }
 .obra-activa-ctl { flex-direction: column; }
 .obra-activa-ctl button, .obra-cola-ctl button { padding: 0 4px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: rgba(0, 0, 0, 0.45); color: var(--oro); font-size: 0.62rem; line-height: 1.5; cursor: pointer; }
@@ -2999,9 +2891,7 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .obra-cola-n { position: absolute; top: 2px; left: 3px; font-size: 0.66rem; font-weight: 700; color: var(--oro); }
 .obra-cola-danado { position: absolute; top: 2px; right: 3px; font-size: 0.62rem; color: var(--obra-rojo); }
 
-/* Producción: medidor de mano de obra, fichas del almacén, extractores y talleres. */
-.prod-mano-obra { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
-.prod-mano-obra-pueblos { display: block; margin-top: 2px; font-size: 0.68rem; color: var(--text-secondary); }
+/* Las fichas de un almacén. */
 .prod-fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
 .prod-ficha { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'icono neto' 'icono cifra' 'stock stock' 'flujo flujo'; align-items: center; gap: 1px 6px; padding: 6px 7px 6px; min-width: 0; overflow: hidden; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px; background: linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); cursor: help; }
 .prod-ficha.sube { border-color: rgba(127, 207, 106, 0.4); }
@@ -3022,51 +2912,7 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .prod-ficha-aviso.lleno { background: var(--obra-ambar); color: #1a1208; }
 .prod-ficha-aviso.baja { background: rgba(226, 103, 90, 0.9); color: #fff; animation: obra-latido 1.6s ease-in-out infinite; }
 .prod-ficha .cifra-cero { color: var(--text-muted); }
-.prod-extractores { display: flex; flex-wrap: wrap; gap: 6px; }
-.prod-extractor { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px; background: rgba(18, 14, 9, 0.8); cursor: help; }
-.prod-extractor.parado { border-color: rgba(224, 165, 58, 0.7); }
-.prod-ritmo { display: flex; flex-direction: column; gap: 3px; min-width: 96px; }
-.prod-ritmo small { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
-.prod-ritmo b { color: var(--pergamino); font-weight: 700; }
-.prod-ritmo.baja small { color: #e08a7a; }
-.prod-ritmo-barra { display: block; height: 6px; border-radius: 3px; border: 1px solid rgba(107, 74, 41, 0.7); background: rgba(0, 0, 0, 0.4); overflow: hidden; }
-.prod-ritmo.baja .prod-ritmo-barra { background: rgba(217, 87, 59, 0.45); }
-.prod-ritmo-barra i { display: block; height: 100%; background: linear-gradient(90deg, #8fbf5a, #c9a227); }
-.prod-cadena { display: inline-flex; align-items: center; gap: 4px; }
-.prod-flecha { color: var(--bronce); font-size: 0.8rem; }
-.prod-producto { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--bronce); border-radius: 50%; background: radial-gradient(circle, rgba(169, 121, 63, 0.3), rgba(0, 0, 0, 0.5)); font-size: 0.95rem; }
-.prod-taller { display: inline-flex; align-items: flex-end; color: var(--oro-claro); --relleno: rgba(205, 160, 90, 0.3); }
-.prod-taller small { font-size: 0.64rem; color: var(--oro); font-weight: 700; }
-.prod-insumo { display: inline-flex; align-items: flex-end; font-size: 0.9rem; }
-.prod-insumo small { font-size: 0.6rem; color: var(--pergamino); margin-left: 1px; }
-.prod-insumo.vacio { color: var(--text-muted); }
-.prod-recetas { display: flex; flex-direction: column; gap: 5px; }
-.prod-receta { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid rgba(107, 74, 41, 0.7); border-left: 3px solid var(--obra-verde); border-radius: 3px; background: linear-gradient(90deg, rgba(40, 60, 30, 0.35), rgba(18, 14, 9, 0.85)); }
-.prod-receta.parada { border-left-color: #7a7266; background: rgba(18, 14, 9, 0.85); }
-.prod-receta.parada .prod-cadena, .prod-receta.parada strong { opacity: 0.5; }
-.prod-receta.bloqueada { border-left-color: var(--obra-rojo); background: rgba(18, 14, 9, 0.85); }
-.prod-receta.bloqueada .prod-cadena { opacity: 0.45; filter: grayscale(0.7); }
-.prod-receta-cuerpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.prod-receta-cuerpo strong { font-size: 0.8rem; color: var(--pergamino); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prod-receta-pie { display: flex; align-items: center; gap: 6px; }
-.prod-receta-pie small { font-size: 0.68rem; color: var(--text-secondary); }
-.prod-receta-pie small.falta { color: var(--obra-rojo); }
-.prod-interruptor { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid #7a7266; border-radius: 50%; background: rgba(0, 0, 0, 0.5); color: #c9c1b2; font-size: 0.95rem; cursor: pointer; transition: box-shadow 0.15s, transform 0.1s; }
-.prod-interruptor.encendido { border-color: var(--obra-verde); color: #c8f5b8; background: rgba(40, 70, 30, 0.8); box-shadow: 0 0 8px rgba(127, 207, 106, 0.45); }
-.prod-interruptor:hover { transform: scale(1.08); }
-.prod-estado { font-size: 0.85rem; color: var(--text-secondary); }
-.prod-pausa { font-size: 0.62rem; letter-spacing: -1px; }
 
-/* Pestañas por tipo de «Construir». */
-.obra-grupos { display: flex; gap: 4px; margin-bottom: 6px; padding: 6px 3px 6px 0; border-bottom: 1px solid var(--bronce-osc); }
-.obra-grupo { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 4px 3px; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px 3px 0 0; background: rgba(18, 14, 9, 0.8); color: rgba(241, 220, 174, 0.6); --relleno: rgba(205, 160, 90, 0.15); cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
-.obra-grupo:hover { color: var(--oro-claro); border-color: var(--bronce); }
-.obra-grupo.activo { color: var(--oro-claro); border-color: var(--oro); background: linear-gradient(180deg, rgba(110, 80, 40, 0.9), rgba(40, 29, 16, 0.95)); box-shadow: inset 0 -2px 0 var(--oro), 0 0 10px rgba(232, 190, 100, 0.25); --relleno: rgba(216, 184, 120, 0.4); }
-.obra-grupo-icono { display: flex; height: 20px; align-items: center; }
-.obra-grupo-nombre { max-width: 100%; font-size: 0.62rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.obra-grupo-n { position: absolute; top: -5px; right: -3px; min-width: 15px; padding: 0 3px; border-radius: 8px; background: var(--obra-verde); color: #10200a; font-size: 0.6rem; font-weight: 800; line-height: 15px; text-align: center; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
-
-/* ===== Centro urbano de la plaza (ui/panelCentro.ts, ui/panelResidencia.ts y el ranking de ui/participacion.ts), estilo juego (2026-11-02) ===== */
 /* Medallón de nivel: escudo de bronce con la cifra. */
 .medallon-nivel { position: relative; display: inline-grid; place-items: center; width: 40px; height: 46px; flex: none; color: var(--oro-claro); }
 .medallon-nivel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -3075,8 +2921,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .medallon-nivel.apagado { color: rgba(241, 220, 174, 0.45); }
 .medallon-nivel.apagado path { fill: #1d1710; stroke: var(--bronce-osc); stroke-dasharray: 4 3; }
 .medallon-nivel.listo path { fill: #6b4f20; stroke: #ffd24a; filter: drop-shadow(0 0 6px rgba(255, 210, 74, 0.55)); }
-.medallon-nivel.en-obra path { fill: #3a2c18; stroke: var(--obra-ambar); stroke-dasharray: 5 3; animation: medallon-gira 2.4s linear infinite; }
-@keyframes medallon-gira { to { stroke-dashoffset: -16; } }
 
 /* Subida de nivel: tarjeta con los dos escudos, pilotos de requisitos, tiempo y botón. */
 .asent-ascenso { gap: 6px; }
@@ -3110,72 +2954,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .interruptor input:focus-visible + .interruptor-pista { outline: 2px solid var(--oro); outline-offset: 2px; }
 .interruptor small { margin-left: auto; color: var(--text-muted); font-size: 0.72rem; }
 .interruptor input:checked ~ small { color: var(--obra-verde); }
-
-/* Residencia y capital, en tarjetas. */
-.resid-tarjetas { display: flex; flex-direction: column; gap: 6px; }
-.resid-tarjeta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid rgba(107, 74, 41, 0.7); border-left: 3px solid var(--bronce); border-radius: 3px; background: linear-gradient(90deg, rgba(50, 37, 22, 0.8), rgba(18, 14, 9, 0.9)); }
-.resid-tarjeta.dentro { border-left-color: var(--obra-verde); }
-.resid-tarjeta.capital { border-left-color: #ffd24a; background: radial-gradient(ellipse at 0% 50%, rgba(255, 210, 74, 0.2), transparent 60%), linear-gradient(90deg, rgba(60, 45, 22, 0.9), rgba(18, 14, 9, 0.9)); }
-.resid-tarjeta.apagada { opacity: 0.75; border-left-color: #7a7266; }
-.resid-tarjeta.apagada .resid-icono { filter: grayscale(0.8); }
-.resid-icono { font-size: 1.5rem; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
-.resid-cuerpo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.resid-cuerpo strong { display: flex; align-items: center; gap: 4px; font-size: 0.84rem; color: var(--oro-claro); }
-.resid-cuerpo small { font-size: 0.72rem; color: var(--text-secondary); }
-.resid-boton { padding: 5px 10px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(90, 66, 34, 0.95), rgba(40, 29, 16, 0.95)); color: var(--oro-claro); font-size: 0.76rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.resid-boton:hover:not(:disabled) { border-color: var(--oro); box-shadow: 0 0 8px rgba(232, 190, 100, 0.35); }
-.resid-boton:disabled { opacity: 0.45; cursor: help; }
-.resid-boton.peligro { border-color: rgba(226, 103, 90, 0.7); background: rgba(70, 22, 16, 0.85); color: #ffc4b8; }
-.resid-boton.peligro:hover { box-shadow: 0 0 8px rgba(226, 103, 90, 0.45); }
-
-/* Cargos: una silla por cargo con su emblema. */
-.cargos-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; margin-bottom: 12px; }
-.cargo-silla { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid rgba(169, 121, 63, 0.6); border-radius: 3px; background: radial-gradient(ellipse at 0% 50%, rgba(169, 121, 63, 0.2), transparent 60%), linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); }
-.cargo-silla.vacante { border-style: dashed; border-color: rgba(169, 121, 63, 0.45); background: rgba(10, 8, 5, 0.6); }
-.cargo-silla.vacante .cargo-emblema { filter: grayscale(1); opacity: 0.45; }
-.cargo-silla.yo { border-color: #ffd24a; box-shadow: inset 0 0 0 1px rgba(255, 210, 74, 0.35); }
-.cargo-emblema { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--bronce); border-radius: 50%; background: radial-gradient(circle at 50% 35%, rgba(169, 121, 63, 0.4), rgba(0, 0, 0, 0.55)); font-size: 1.05rem; }
-.cargo-cuerpo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.cargo-cuerpo small { font-size: 0.64rem; line-height: 1.15; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
-.cargo-titular { font-size: 0.86rem; color: var(--pergamino); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cargo-titular.vacante { color: var(--text-muted); font-style: italic; font-weight: 400; }
-.cargo-silla.yo .cargo-titular { color: #ffe08a; }
-
-/* Gobierno (0.251.1): ventana centrada con las sillas a la izquierda y los residentes a la derecha; se toca una silla y se pulsa «Nombrar aquí»
-   en el residente, o se arrastra el residente a la silla. */
-.gobierno-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; }
-@media (max-width: 760px) { .gobierno-cols { grid-template-columns: minmax(0, 1fr); } }
-.gobierno-cols .cargos-rejilla { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.cargo-quien { font-size: 0.7rem; color: var(--text-muted); }
-.cargo-silla { transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
-.cargo-silla.elegible { cursor: pointer; }
-.cargo-silla.elegible:hover { border-color: var(--oro); }
-.cargo-silla.marcada { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 16px rgba(232, 190, 100, 0.35); transform: translateY(-1px); }
-.cargo-silla.marcada .cargo-quien { color: var(--oro-claro); }
-.cargo-silla.destino { border-color: #9ad07a; box-shadow: 0 0 0 1px #9ad07a, 0 0 14px rgba(154, 208, 122, 0.35); }
-.cargo-silla.bloqueada { opacity: 0.6; }
-.participacion.con-accion .ranking-fila { grid-template-columns: 26px minmax(0, 9rem) minmax(0, 1fr) 2.6rem 8rem; }
-.ranking-fila.arrastrable { cursor: grab; }
-.ranking-fila.arrastrando { opacity: 0.4; }
-.ranking-agarre { color: var(--text-muted); font-size: 1rem; user-select: none; }
-.ranking-accion { white-space: nowrap; text-align: right; }
-.ranking-sin { font-size: 0.74rem; font-style: italic; color: var(--text-muted); }
-.ranking-nombrar { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, #3a2a17, #22180d); color: var(--oro-claro); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-.ranking-nombrar:hover:not(:disabled) { border-color: var(--oro); }
-/* Residentes por participación: ranking con medallas y barras. */
-.ranking { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.ranking-fila { display: grid; grid-template-columns: 26px minmax(0, 9rem) minmax(0, 1fr) 2.6rem; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid rgba(107, 74, 41, 0.5); border-radius: 3px; background: rgba(18, 14, 9, 0.75); font-size: 0.82rem; color: var(--pergamino); }
-.ranking-fila.yo { border-color: rgba(255, 210, 74, 0.6); background: linear-gradient(90deg, rgba(90, 66, 24, 0.55), rgba(18, 14, 9, 0.75)); }
-.ranking-fila.visita { opacity: 0.75; border-style: dashed; }
-.ranking-puesto { text-align: center; font-weight: 700; color: var(--text-secondary); font-size: 0.8rem; }
-.ranking-nombre { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.ranking-nombre > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ranking-fila.yo .ranking-nombre > span:first-child { color: #ffe08a; }
-.ranking-cargos { display: flex; gap: 1px; font-size: 0.78rem; flex: none; }
-.ranking-barra { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.5); overflow: hidden; }
-.ranking-barra i { display: block; height: 100%; background: linear-gradient(90deg, #8a6a3c, var(--oro)); }
-.ranking-fila.visita .ranking-barra i { background: #7a7266; }
-.ranking-fila strong { text-align: right; color: var(--oro-claro); }
 
 /* ===== Taberna e intel (ui/panelIntel.ts), estilo juego (2026-11-02) ===== */
 .intel-panel { display: flex; flex-direction: column; gap: 4px; }
@@ -3495,7 +3273,6 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .trato-cantidad span { display: flex; align-items: baseline; gap: 6px; font-family: var(--fuente-titulo); font-size: 0.86rem; color: var(--oro-claro); }
 .trato-cantidad span small { font-family: inherit; font-size: 0.7rem; color: var(--text-secondary); }
 .trato-cantidad .form-input { width: 100px; height: 30px; margin-left: auto; }
-.pacto-lineas { display: flex; flex-wrap: wrap; gap: 4px; }
 .pacto-linea { position: relative; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px 4px; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(0, 0, 0, 0.45); font-size: 0.78rem; overflow: hidden; }
 .pacto-linea i { font-style: normal; }
 .pacto-linea b { color: var(--pergamino); }
@@ -3513,9 +3290,8 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .trueque-destino:has(input:focus-visible) { outline: 2px solid var(--oro); outline-offset: 2px; }
 .trueque-vacio { margin: 2px 0; font-size: 0.72rem; color: var(--text-muted); }
 /* Fichas de recurso (eleccion.ts) donde caben todos los recursos: con tope de alto y desplazamiento. */
-.cc-cargar .eleccion-fichas, .reserva-pie .eleccion-fichas { max-height: 132px; overflow-y: auto; }
-.aparcada-mover > .eleccion, .reserva-pie > .eleccion { grid-column: 1 / -1; flex-basis: 100%; }
-.reserva-anadir { flex-basis: 100%; color: var(--text-muted); font-size: 0.72rem; }
+.cc-cargar .eleccion-fichas { max-height: 132px; overflow-y: auto; }
+.aparcada-mover > .eleccion { grid-column: 1 / -1; flex-basis: 100%; }
 .aparcada-carga { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .aparcada-carga > small { margin-right: 2px; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
 .aparcada-vacia { font-size: 0.76rem; color: var(--text-muted); }
@@ -3530,159 +3306,14 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
   .aparcada-mover select { grid-column: 1 / -1; }
 }
 
-/* ===== Muralla, Puerta, Tesorería y Fundación de la plaza (ui/panelMuralla.ts, ui/panelPuerta.ts, ui/panelAliados.ts, ui/panelTesoreria.ts,
-   ui/panelFundacionDePlaza.ts), estilo juego (2026-11-02) ===== */
-/* Botones comunes de estas pestañas: mejorar (dorado), peligro (rojo), deshacer (sobrio). */
-.anillo-mejorar, .anillo-abandonar, .puerta-deshacer { padding: 5px 12px; border-radius: 3px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.anillo-mejorar { border: 1px solid var(--oro); background: linear-gradient(180deg, rgba(110, 80, 40, 0.95), rgba(50, 36, 18, 0.95)); color: var(--oro-claro); }
-.anillo-mejorar:hover:not(:disabled) { box-shadow: 0 0 10px rgba(232, 190, 100, 0.4); }
-.anillo-abandonar { border: 1px solid var(--obra-rojo); background: rgba(80, 20, 15, 0.6); color: #ffb3a8; }
-.anillo-abandonar:hover:not(:disabled) { background: rgba(120, 30, 20, 0.8); }
-.puerta-deshacer { border: 1px solid rgba(107, 74, 41, 0.8); background: rgba(0, 0, 0, 0.4); color: var(--text-secondary); font-weight: 400; }
-.anillo-mejorar:disabled, .anillo-abandonar:disabled { opacity: 0.45; cursor: help; }
-/* Muralla: el plano celda a celda, una tarjeta por anillo y las tres casillas para trazar. */
-.muralla-vista { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; padding: 10px; margin-bottom: 8px; border: 1px solid rgba(169, 121, 63, 0.55); border-radius: 3px; background: radial-gradient(circle at 50% 50%, rgba(90, 110, 50, 0.25), transparent 70%), linear-gradient(180deg, rgba(30, 26, 16, 0.95), rgba(14, 12, 8, 0.95)); }
-.muralla-plano { max-width: 100%; height: auto; }
-.muralla-plano rect { stroke: rgba(0, 0, 0, 0.5); stroke-width: 0.5; }
-.mp-centro { fill: rgba(216, 184, 120, 0.25); stroke: var(--oro); stroke-width: 1; }
-.mp-pie.mp-n1, .muralla-leyenda .mp-pie.mp-n1 { fill: #9a6a35; background: #9a6a35; }
-.mp-pie.mp-n2 { fill: #9a9384; }
-.mp-pie.mp-n3 { fill: #ddd2b4; }
-.mp-pie.mp-torre { stroke: var(--oro-claro); stroke-width: 1.2; }
-.mp-pie.mp-puerta { fill: #ffd24a; }
-.mp-curso { fill: var(--obra-ambar); animation: mp-latido 1.2s ease-in-out infinite; }
-.mp-falta { fill: rgba(0, 0, 0, 0.35); stroke: rgba(169, 121, 63, 0.55) !important; stroke-dasharray: 1.5 1; }
-@keyframes mp-latido { 50% { opacity: 0.45; } }
-.muralla-leyenda { display: flex; flex-direction: column; gap: 3px; font-size: 0.7rem; color: var(--text-secondary); }
-.muralla-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
-.muralla-leyenda i { width: 10px; height: 10px; border-radius: 1px; border: 1px solid rgba(0, 0, 0, 0.6); }
-.muralla-leyenda i.mp-curso { background: var(--obra-ambar); }
-.muralla-leyenda i.mp-falta { background: rgba(0, 0, 0, 0.35); border: 1px dashed rgba(169, 121, 63, 0.8); }
-.muralla-leyenda i.mp-puerta { background: #ffd24a; }
-.muralla-leyenda i.mp-torre { background: #9a9384; border: 1.5px solid var(--oro-claro); }
-.anillo { --tono: var(--obra-ambar); display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid rgba(107, 74, 41, 0.8); border-left: 3px solid var(--tono); border-radius: 3px; background: linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); }
-.anillo.cerrado { --tono: var(--obra-verde); }
-.anillo.mejora { --tono: var(--obra-azul); }
-.anillo-cab { display: flex; align-items: center; gap: 8px; }
-.anillo-cab .medallon-nivel { width: 32px; height: 36px; flex: none; }
-.anillo-titulo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.anillo-titulo strong { font-family: var(--fuente-titulo); font-size: 0.9rem; color: var(--oro-claro); }
-.anillo-titulo small { font-size: 0.7rem; color: var(--text-secondary); }
-.anillo-estado { padding: 1px 8px; border: 1px solid var(--tono); border-radius: 9px; background: rgba(0, 0, 0, 0.4); font-size: 0.7rem; font-weight: 700; color: var(--tono); white-space: nowrap; }
-.anillo-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.anillo-chips .obra-chip { margin-left: 0; }
-.anillo-avance, .anillo-celda { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-.anillo-celda { grid-template-columns: auto minmax(0, 1fr) auto; }
-.anillo-avance small, .anillo-celda small, .anillo-resto { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
-.anillo.cerrado .anillo-avance .obra-barra i { background: var(--obra-verde); box-shadow: 0 0 5px rgba(127, 207, 106, 0.5); }
-.anillo.mejora .anillo-avance .obra-barra i { background: var(--obra-azul); box-shadow: 0 0 5px rgba(111, 182, 255, 0.5); }
-.anillo-parada { margin: 0; font-size: 0.72rem; color: #ffd590; }
-.anillo-tarifa { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.anillo-tarifa > small { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-.anillo-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.anillo-opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.anillo-opcion { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; min-width: 0; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: linear-gradient(180deg, rgba(50, 38, 22, 0.92), rgba(20, 16, 10, 0.95)); text-align: center; cursor: pointer; }
-.anillo-opcion input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.anillo-opcion-icono { font-size: 1.5rem; line-height: 1; }
-.anillo-opcion strong { font-size: 0.76rem; line-height: 1.15; color: var(--pergamino); }
-.anillo-opcion > small { font-size: 0.64rem; color: var(--text-secondary); }
-.anillo-opcion-coste { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 6px; font-size: 0.74rem; }
-.anillo-opcion-pide { font-size: 0.66rem; font-weight: 700; color: #ffb3a8; }
-.anillo-opcion:hover:not(.bloqueada) { border-color: var(--oro); }
-.anillo-opcion:has(input:checked) { border-color: #ffd24a; background: linear-gradient(180deg, rgba(120, 90, 30, 0.6), rgba(30, 22, 10, 0.95)); box-shadow: 0 0 0 1px #ffd24a, 0 0 12px rgba(255, 210, 74, 0.3); }
-.anillo-opcion:has(input:focus-visible) { outline: 2px solid var(--oro); outline-offset: 2px; }
-.anillo-opcion.bloqueada { opacity: 0.55; cursor: not-allowed; }
-.anillo-opcion.bloqueada .anillo-opcion-icono { filter: grayscale(1); }
-.muralla-pie, .puerta-pie, .reserva-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
-.muralla-trazar, .puerta-fijar, .reserva-guardar { padding: 7px 16px; border: 1px solid var(--obra-verde); border-radius: 3px; background: linear-gradient(180deg, rgba(90, 160, 70, 0.95), rgba(30, 70, 25, 0.95)); color: #eaffdf; font-family: var(--fuente-titulo); font-size: 0.84rem; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; box-shadow: 0 0 10px rgba(127, 207, 106, 0.35); transition: transform 0.1s, box-shadow 0.15s; }
-.muralla-trazar:hover:not(:disabled), .puerta-fijar:hover:not(:disabled), .reserva-guardar:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 16px rgba(127, 207, 106, 0.6); }
-.muralla-trazar:disabled, .puerta-fijar:disabled, .reserva-guardar:disabled { border-color: rgba(107, 74, 41, 0.6); background: rgba(20, 16, 11, 0.8); color: rgba(160, 140, 110, 0.5); box-shadow: none; cursor: help; }
-/* Puerta: el portón con su estado, una casilla por grupo con candado y los vetados en fichas. */
-.puerta-cab { --tono: var(--obra-verde); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid rgba(169, 121, 63, 0.55); border-left: 3px solid var(--tono); border-radius: 3px; background: radial-gradient(ellipse at 0% 50%, rgba(169, 121, 63, 0.25), transparent 65%), linear-gradient(180deg, rgba(40, 30, 18, 0.95), rgba(18, 14, 9, 0.95)); }
-.puerta-cab.entornada { --tono: var(--obra-ambar); }
-.puerta-cab.cerrada { --tono: var(--obra-rojo); }
-.puerta-porton { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border: 1px solid var(--tono); border-radius: 50% 50% 3px 3px; background: radial-gradient(circle at 50% 35%, rgba(169, 121, 63, 0.4), rgba(0, 0, 0, 0.55)); font-size: 1.3rem; }
-.puerta-cab-cuerpo { flex: 1; min-width: 8rem; display: flex; flex-direction: column; }
-.puerta-cab-cuerpo strong { font-family: var(--fuente-titulo); font-size: 0.9rem; color: var(--oro-claro); }
-.puerta-cab-cuerpo small { font-size: 0.72rem; color: var(--tono); }
-.puerta-cab .obra-chip { margin-left: 0; }
-.puerta-grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.puerta-grupo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; min-width: 0; border: 1px solid rgba(127, 207, 106, 0.55); border-radius: 3px; background: linear-gradient(180deg, rgba(40, 60, 30, 0.6), rgba(18, 14, 9, 0.95)); text-align: center; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
-.puerta-grupo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.puerta-grupo-icono { font-size: 1.35rem; line-height: 1.1; }
-.puerta-grupo strong { font-size: 0.74rem; color: var(--pergamino); }
-.puerta-candado { position: absolute; top: 2px; right: 3px; font-size: 0.75rem; }
-.puerta-grupo small { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--obra-verde); }
-.puerta-grupo.cerrada { border-color: rgba(226, 103, 90, 0.7); background: linear-gradient(180deg, rgba(90, 30, 22, 0.6), rgba(18, 14, 9, 0.95)); }
-.puerta-grupo.cerrada small { color: var(--obra-rojo); }
-.puerta-grupo.cerrada .puerta-grupo-icono { filter: grayscale(0.6); opacity: 0.75; }
-.puerta-grupo.cambiada { box-shadow: 0 0 0 1px #ffd24a, 0 0 10px rgba(255, 210, 74, 0.35); }
-.puerta-grupo:hover:not(.solo-ver) { transform: translateY(-1px); }
-.puerta-grupo.solo-ver { cursor: default; }
-.puerta-grupo:has(input:focus-visible) { outline: 2px solid var(--oro); outline-offset: 2px; }
-.puerta-vetados { display: flex; flex-wrap: wrap; gap: 4px; }
-.puerta-vetado { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border: 1px solid rgba(226, 103, 90, 0.6); border-radius: 12px; background: rgba(80, 20, 15, 0.45); font-size: 0.78rem; color: var(--pergamino); }
-.puerta-vetado i { font-style: normal; font-size: 0.7rem; }
-.puerta-vetado button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: none; border-radius: 50%; background: rgba(0, 0, 0, 0.45); color: #ffb3a8; font-size: 0.7rem; cursor: pointer; }
-.puerta-vetado button:hover { background: rgba(226, 103, 90, 0.5); color: #fff; }
-.puerta-vetar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 6px; }
-.puerta-vetar .form-input { min-width: 0; height: 32px; padding: 0 8px; font-size: 0.8rem; }
-.puerta-vetar-boton { padding: 5px 12px; border: 1px solid var(--obra-rojo); border-radius: 3px; background: linear-gradient(180deg, rgba(140, 50, 40, 0.9), rgba(60, 20, 15, 0.95)); color: #ffd9d2; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-.aliados-tarjeta { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(18, 14, 9, 0.85); }
-.aliados-tarjeta.abierto { border-color: rgba(127, 207, 106, 0.6); background: linear-gradient(90deg, rgba(40, 70, 30, 0.45), rgba(18, 14, 9, 0.85)); }
-.aliados-icono { font-size: 1.4rem; }
-.aliados-tarjeta:not(.abierto) .aliados-icono { filter: grayscale(0.8); opacity: 0.6; }
-.aliados-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.aliados-cuerpo strong { font-size: 0.84rem; color: var(--pergamino); }
-.aliados-cuerpo small { font-size: 0.7rem; color: var(--text-secondary); }
-.aliados-interruptor { margin: 0; }
-/* Tesorería: la reserva en fichas con raya roja y el consejo de cargos con sus políticas como cartas. */
-.reserva-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 5px; }
+/* Lo que se carga en una caravana, en fichas. */
 .reserva-ficha { display: flex; align-items: center; gap: 8px; padding: 5px 8px; min-width: 0; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px; background: rgba(18, 14, 9, 0.85); }
 .reserva-ficha.con { border-left: 3px solid var(--obra-rojo); }
-.reserva-ficha.cambiada { box-shadow: 0 0 0 1px #ffd24a; }
 .reserva-icono { font-size: 1.25rem; flex: none; }
 .reserva-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .reserva-cuerpo b { font-size: 0.76rem; color: var(--pergamino); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reserva-cuerpo small { font-size: 0.66rem; color: var(--text-secondary); }
-.reserva-barra { position: relative; display: block; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(107, 74, 41, 0.8); overflow: visible; }
-.reserva-barra i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #8a6a3c, var(--oro)); }
-.reserva-ficha.bajo .reserva-barra i { background: var(--obra-ambar); }
-.reserva-barra em { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--obra-rojo); box-shadow: 0 0 4px rgba(226, 103, 90, 0.8); }
 .reserva-ficha .form-input { width: 58px; flex: none; height: 28px; padding: 0 5px; font-size: 0.8rem; text-align: right; }
-.reserva-ficha .form-input.tesoreria-cambiada { border-color: #ffd24a; }
-.reserva-valor { flex: none; font-size: 0.78rem; font-weight: 700; color: #ffb3a8; }
-.reserva-pie .form-input { flex: 1; min-width: 0; max-width: 220px; height: 32px; padding: 0 8px; font-size: 0.8rem; }
-.consejo-cargo { display: flex; flex-direction: column; gap: 6px; padding: 8px; margin-bottom: 6px; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px; background: linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); }
-.consejo-cargo.mio { border-color: var(--oro); box-shadow: 0 0 0 1px rgba(216, 184, 120, 0.3); }
-.consejo-cargo.vacante { opacity: 0.6; }
-.consejo-cargo.vacante .cargo-emblema { filter: grayscale(1); }
-.consejo-cab { display: flex; align-items: center; gap: 8px; }
-.consejo-titulo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.consejo-titulo strong { font-size: 0.84rem; color: var(--oro-claro); }
-.consejo-titulo small { font-size: 0.7rem; color: var(--text-secondary); }
-.consejo-slots { display: inline-flex; gap: 3px; }
-.consejo-slots i { width: 10px; height: 14px; border: 1px solid rgba(107, 74, 41, 0.9); border-radius: 2px; background: rgba(0, 0, 0, 0.5); }
-.consejo-slots i.usado { border-color: var(--obra-azul); background: linear-gradient(180deg, #9fd0ff, #3d7cc0); box-shadow: 0 0 5px rgba(111, 182, 255, 0.5); }
-.politica-cartas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; }
-.politica-carta { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; min-width: 0; border: 1px solid rgba(107, 74, 41, 0.7); border-top: 2px solid var(--bronce); border-radius: 3px; background: rgba(0, 0, 0, 0.35); }
-.politica-carta.activa { border-top-color: var(--obra-azul); background: linear-gradient(180deg, rgba(30, 50, 80, 0.45), rgba(0, 0, 0, 0.35)); }
-.politica-carta.activa .obra-barra i { background: var(--obra-azul); box-shadow: 0 0 5px rgba(111, 182, 255, 0.5); }
-.politica-nombre { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
-.politica-nombre b { font-size: 0.76rem; line-height: 1.2; color: var(--pergamino); }
-.politica-nombre small { font-size: 0.66rem; color: var(--text-secondary); white-space: nowrap; }
-.politica-pool { font-size: 0.8rem; }
-.politica-efectos { display: flex; flex-wrap: wrap; gap: 3px; }
-.efecto { padding: 0 5px; border-radius: 8px; border: 1px solid; font-size: 0.68rem; font-weight: 700; line-height: 1.5; white-space: nowrap; }
-.efecto.bueno { border-color: rgba(127, 207, 106, 0.6); background: rgba(40, 70, 30, 0.5); color: #c8f5b8; }
-.efecto.malo { border-color: rgba(226, 103, 90, 0.6); background: rgba(80, 20, 15, 0.5); color: #ffb3a8; }
-.efecto.neutro { border-color: rgba(169, 121, 63, 0.6); background: rgba(0, 0, 0, 0.4); color: var(--oro-claro); }
-.politica-activar { align-self: flex-end; margin-top: auto; padding: 3px 10px; border: 1px solid var(--obra-azul); border-radius: 3px; background: linear-gradient(180deg, rgba(40, 90, 150, 0.85), rgba(16, 36, 62, 0.9)); color: #d8ecff; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
-.politica-activar:disabled { opacity: 0.4; cursor: help; }
-/* Fundación: la carreta con su coste, los requisitos como pilotos y las caravanas de la plaza. */
-@media (max-width: 420px) {
-  .puerta-grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 /* ===== Misiones, Tablón y Territorio de la plaza (ui/misiones.ts, ui/tablon.ts, ui/pueblos.ts), estilo juego (2026-11-02) ===== */
 
@@ -3748,110 +3379,12 @@ button.intel-region-informe:hover { border-color: #c9a35a; }
 .tablon-opcion-cuerpo small { font-size: 0.68rem; color: var(--text-secondary); }
 .tablon-guardar-pie { justify-content: flex-end; }
 
-/* Territorio: la zona en fichas con casillas (verdes, los sitios libres), una tarjeta por pueblo, por obra y por avanzada, y marcar en dos cartas. */
-.zona-fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 5px; margin-bottom: 4px; }
-.zona-ficha { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 4px; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: linear-gradient(180deg, rgba(50, 38, 22, 0.92), rgba(20, 16, 10, 0.95)); text-align: center; }
-.zona-ficha.agotada { opacity: 0.6; }
-.zona-icono { font-size: 1.3rem; line-height: 1; }
-.zona-nombre { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
-.zona-libres { display: flex; align-items: baseline; gap: 3px; }
-.zona-libres b { font-family: var(--fuente-titulo); font-size: 1.2rem; color: #9fd49a; }
-.zona-ficha.agotada .zona-libres b { color: var(--text-muted); }
-.zona-libres small { font-size: 0.64rem; color: var(--text-muted); }
-.zona-casillas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
-.zona-casillas i { width: 7px; height: 7px; border: 1px solid rgba(0, 0, 0, 0.6); border-radius: 1px; background: #4a3a26; }
-.zona-casillas i.libre { background: var(--obra-verde); box-shadow: 0 0 4px rgba(127, 207, 106, 0.6); }
-.zona-con-pueblo { font-size: 0.72rem; color: var(--text-secondary); }
-.zona-ficha .obra-barra { width: 100%; height: 5px; }
-.zona-ficha .obra-barra i { background: var(--obra-verde); box-shadow: none; }
-.cupo-casillas { display: inline-flex; gap: 2px; margin-left: 4px; }
-.cupo-casillas i { width: 6px; height: 9px; border: 1px solid var(--bronce-osc); border-radius: 1px; background: rgba(0, 0, 0, 0.4); }
-.cupo-casillas i.usada { border-color: var(--oro); background: var(--oro); }
-.obra-chip.lleno .cupo-casillas i.usada { border-color: var(--obra-ambar); background: var(--obra-ambar); }
-.pueblo-cartas { display: flex; flex-direction: column; gap: 6px; }
-/* Territorio (0.197.0): los pueblos y las obras en una fila de botones con su icono; el «+» de marcar va el primero. Un clic abre su detalle
-   debajo (uno a la vez) y otro lo cierra. El borde dice cómo está: verde, bien; rojo, atacado; ámbar, obra a falta de materiales; azul, obra
-   levantándose. */
-.pueblo-iconos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-.pueblo-icono-boton { --tono: var(--obra-verde); position: relative; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 1px solid rgba(107, 74, 41, 0.8); border-bottom: 3px solid var(--tono); border-radius: 4px; background: linear-gradient(180deg, rgba(52, 39, 23, 0.95), rgba(22, 16, 10, 0.95)); color: var(--oro-claro); cursor: pointer; }
-.pueblo-icono-boton:hover, .pueblo-icono-boton:focus-visible { border-color: var(--oro); border-bottom-color: var(--tono); outline: none; }
-.pueblo-icono-boton.abierto { border-color: var(--oro-claro); border-bottom-color: var(--tono); box-shadow: 0 0 0 1px var(--oro), 0 0 10px rgba(255, 210, 74, 0.25); }
-.pueblo-icono-boton.atacado { --tono: var(--obra-rojo); }
-.pueblo-icono-boton.obra.faltan { --tono: var(--obra-ambar); }
-.pueblo-icono-boton.obra.levantando { --tono: var(--obra-azul); }
-.pueblo-icono-boton .pueblo-emblema { width: 36px; height: 36px; font-size: 1.2rem; }
-.medallon-boton { margin-left: auto; padding: 0; border: none; background: none; cursor: pointer; }
-.medallon-boton:hover .medallon-nivel path, .medallon-boton:focus-visible .medallon-nivel path { stroke: var(--oro-claro); }
 button.obra-chip { cursor: pointer; font: inherit; }
-.pueblo-marcar-boton { --tono: var(--oro); border-style: dashed; border-bottom-style: solid; }
-.pueblo-marcar-boton .pueblo-emblema { font-family: var(--fuente-titulo); font-size: 1.6rem; font-weight: 700; line-height: 1; }
-.pueblo-icono-nivel { position: absolute; top: 1px; right: 3px; font-size: 0.62rem; font-weight: 700; color: var(--oro); }
-.pueblo-icono-alerta { position: absolute; top: 0; left: 2px; font-size: 0.7rem; }
-.pueblo-detalle { margin-bottom: 8px; }
-.pueblo-detalle > .obra-titulo:first-child { margin-top: 0; }
-.pueblo-tarjeta, .obra-mapa { --tono: var(--obra-verde); display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid rgba(107, 74, 41, 0.8); border-left: 3px solid var(--tono); border-radius: 3px; background: linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); }
-.pueblo-tarjeta.atacado { --tono: var(--obra-rojo); box-shadow: 0 0 10px rgba(226, 103, 90, 0.25); }
-.pueblo-tarjeta.ruinas { --tono: var(--text-muted); }
-.obra-mapa.faltan { --tono: var(--obra-ambar); }
-.obra-mapa.levantando { --tono: var(--obra-azul); }
-.pueblo-emblema { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid var(--tono); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(90, 63, 34, 0.95), rgba(20, 15, 9, 0.95)); font-size: 1.1rem; color: var(--oro-claro); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
-.pueblo-emblema .icono-edificio { width: 22px; height: 22px; }
-.pueblo-alerta { padding: 1px 8px; border: 1px solid var(--obra-rojo); border-radius: 9px; background: rgba(80, 20, 15, 0.6); color: #ffb3a8; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
-.pueblo-alerta.ruinas { border-color: var(--text-muted); background: rgba(0, 0, 0, 0.4); color: var(--text-secondary); }
-.pueblo-medida { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--text-secondary); }
-.pueblo-medida small { font-size: 0.7rem; color: var(--pergamino); white-space: nowrap; }
-.pueblo-medida.lleno .obra-barra i { background: var(--obra-ambar); }
-.pueblo-medida.lleno small { color: #ffd590; }
-.pueblo-medida.rebano .obra-barra i { background: linear-gradient(90deg, #6d8f3a, #a8d26a); box-shadow: none; }
-.pueblo-recursos, .pueblo-carro-carga { display: flex; flex-wrap: wrap; gap: 4px; }
-.pueblo-produce { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; color: var(--pergamino); }
-.pueblo-recurso { padding: 1px 6px; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(0, 0, 0, 0.45); font-size: 0.74rem; color: var(--pergamino); white-space: nowrap; }
-.pueblo-carro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 8px; border: 1px dashed rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
-.pueblo-carro-icono { display: inline-flex; flex: none; color: var(--oro); }
-.pueblo-carro-icono svg { width: 32px; height: 22px; }
-.pueblo-carro.en_transito .pueblo-carro-icono, .pueblo-carro.retornando .pueblo-carro-icono { color: var(--obra-azul); }
-.pueblo-carro.sin { border-color: var(--obra-ambar); }
-.pueblo-carro.sin .pueblo-carro-icono { color: var(--text-muted); opacity: 0.6; }
-.pueblo-carro-texto { display: flex; flex: 1 1 140px; flex-direction: column; min-width: 0; }
-.pueblo-carro-texto b { font-size: 0.78rem; color: var(--pergamino); }
-.pueblo-carro.sin .pueblo-carro-texto b { color: #ffd590; }
-.pueblo-carro-texto small { font-size: 0.7rem; color: var(--text-secondary); }
-.pueblo-tarjeta .caravana-seccion { padding-top: 6px; }
-.pueblo-acciones .anillo-mejorar, .pueblo-boton { display: inline-flex; align-items: center; gap: 6px; }
+.pueblo-boton { display: inline-flex; align-items: center; gap: 6px; }
 .pueblo-boton { padding: 5px 12px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(60, 45, 26, 0.95), rgba(28, 21, 13, 0.95)); color: var(--pergamino); font-size: 0.78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .pueblo-boton.principal { border-color: var(--oro); background: linear-gradient(180deg, rgba(110, 80, 40, 0.95), rgba(50, 36, 18, 0.95)); color: var(--oro-claro); }
 .pueblo-boton:hover:not(:disabled) { box-shadow: 0 0 10px rgba(232, 190, 100, 0.35); }
 .pueblo-boton:disabled { opacity: 0.45; cursor: not-allowed; }
-.pueblo-boton-coste { display: inline-flex; gap: 4px; font-weight: 400; }
-.pueblo-tarjeta .obra-coste, .pueblo-opcion .obra-coste, .avanzada-coste .obra-coste { font-size: 0.74rem; }
-.obra-mapa-nota { font-size: 0.7rem; color: var(--text-muted); }
-.pueblo-aviso { margin: 4px 0; padding: 6px 10px; border: 1px solid var(--obra-ambar); border-radius: 3px; background: rgba(80, 55, 15, 0.35); font-size: 0.8rem; color: #ffd590; }
-.pueblo-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 6px; }
-.pueblo-opcion { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 8px; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: radial-gradient(ellipse at 50% 0%, rgba(224, 165, 58, 0.12), transparent 60%), linear-gradient(180deg, rgba(50, 38, 22, 0.92), rgba(20, 16, 10, 0.95)); text-align: center; }
-.pueblo-opcion-icono { font-size: 1.8rem; line-height: 1; }
-.pueblo-opcion > strong { display: inline-flex; align-items: center; gap: 4px; font-family: var(--fuente-titulo); font-size: 0.9rem; color: var(--oro-claro); }
-.pueblo-opcion > small { font-size: 0.7rem; color: var(--text-secondary); }
-.pueblo-opcion .fundacion-gate { font-size: 0.7rem; text-align: left; }
-.pueblo-opcion .pueblo-boton { margin-top: auto; }
-.pueblo-opcion.bloqueada .pueblo-opcion-icono { filter: grayscale(1); opacity: 0.6; }
-.pueblo-nodos { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
-.pueblo-cultivos { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; } /* el cultivo de la aldea nueva (tanda 69), como los nodos */
-.pueblo-cultivos .pueblo-nodo { min-width: 54px; padding: 4px 4px; } /* los cinco en una fila (0.190.0) */
-.pueblo-nodo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 62px; padding: 4px 6px; border: 1px solid rgba(107, 74, 41, 0.8); border-radius: 3px; background: rgba(0, 0, 0, 0.4); cursor: pointer; }
-.pueblo-nodo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.pueblo-nodo > span { font-size: 1.05rem; line-height: 1; }
-.pueblo-nodo b { font-size: 0.72rem; font-weight: 600; color: var(--pergamino); }
-.pueblo-nodo small { font-size: 0.64rem; color: var(--text-muted); }
-.pueblo-nodo:hover { border-color: var(--oro); }
-.pueblo-nodo:has(input:checked) { border-color: #ffd24a; background: rgba(120, 90, 30, 0.4); box-shadow: 0 0 0 1px #ffd24a, 0 0 10px rgba(255, 210, 74, 0.3); }
-.pueblo-nodo:has(input:focus-visible) { outline: 2px solid var(--oro); outline-offset: 2px; }
-.pueblo-nodo.bloqueada { opacity: 0.5; cursor: not-allowed; border-color: rgba(107, 74, 41, 0.8); }
-.avanzada-coste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 0.76rem; color: var(--pergamino); }
-.avanzada-coste small { font-size: 0.7rem; color: var(--text-secondary); }
-.pueblo-tarjeta .anillo-cab, .obra-mapa .anillo-cab { flex-wrap: wrap; }
-.pueblo-tarjeta .anillo-titulo, .obra-mapa .anillo-titulo { flex: 1 1 8rem; }
-.obra-mapa .anillo-estado, .pueblo-tarjeta .pueblo-alerta { margin-left: auto; }
-
 /* =====================================================================================
    PLAZA EN 3D A PANTALLA COMPLETA (`.plaza-3d`; peticiones de Víctor del 2026-11-02)
    La escena 3D llena la pantalla y todo lo demás flota encima, repartido por los bordes como el HUD de un juego de estrategia («rehacer la
@@ -3945,7 +3478,7 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .plaza-3d .asent-izq > * { pointer-events: auto; }
 .plaza-3d .asent-izq > [hidden] { display: none; }
 
-/* Al borde derecho, bajo «Ejércitos» y «Salir al mundo»: el rastreador de misiones y la ficha del edificio elegido. */
+/* Al borde derecho, bajo «Ejércitos» y «Salir al mundo»: el rastreador de misiones. */
 .asent-der {
   position: absolute;
   top: calc(var(--jugador-alto) + 8px);
@@ -3963,7 +3496,6 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .asent-der > * { pointer-events: auto; flex-shrink: 0; }
 .asent-der:empty, .asent-der:not(:has(> :not([hidden]))) { display: none; }
 .asent-der .misiones-rastreador { margin-bottom: 0; }
-.asent-der .asent-ficha { order: 1; }
 
 /* El blasón: el escudo completo de la Facción dueña, el nombre de la ciudad, su Facción y el medallón del nivel. */
 .asent-blason {
@@ -3984,10 +3516,6 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .asent-blason .medallon-nivel b { font-size: 0.85rem; }
 @keyframes medallon-atencion { 50% { transform: scale(1.25); box-shadow: 0 0 14px rgba(255, 176, 32, 1); } }
 .asent-blason-nombre { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
-/* lo que cuelga de la casa o de la corona: su tarjeta, pegada al blasón */
-.asent-blason-pop { order: -4; margin-top: -8px; padding: 8px; background: linear-gradient(180deg, rgba(38, 28, 17, 0.96), rgba(18, 13, 8, 0.96)); border: 1px solid var(--bronce); border-radius: 3px; box-shadow: var(--placa-sutil); }
-.asent-blason-pop .resid-tarjeta { grid-template-columns: auto minmax(0, 1fr); }
-.asent-blason-pop .resid-tarjeta > button { grid-column: 1 / -1; justify-self: end; }
 
 /* Abajo a la izquierda, «Salir al mundo» (0.113.0, Víctor 2026-11-03; antes arriba a la derecha con «Ejércitos», que se quitó). */
 .plaza-3d .asent-barra {
@@ -4057,20 +3585,6 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .asent-pie-titulo { position: absolute; top: -9px; left: 10px; padding: 1px 8px; font-family: var(--fuente-titulo); font-size: 0.62rem; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; color: var(--acento); background: var(--marco-bg); border: 1px solid var(--bronce); border-radius: 2px; }
 .asent-pie-piezas { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 5px; }
 .asent-pie .asent-recurso { padding: 4px 8px 8px; }
-/* La placa del Almacén se pulsa: abre su ventana (0.107.0). */
-.asent-pie-almacen[data-abrir-almacen], .asent-pie-estado[data-abrir-estado] { cursor: pointer; }
-.asent-pie-vacio { padding: 6px 10px; font-size: 0.78rem; color: var(--text-secondary); }
-/* Ventana del Almacén: elegir qué recursos van en la barra (hasta 8) y si va la placa de Estado. */
-.barra-estado { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
-.barra-estado-boton.activo { color: var(--oro-claro); border-color: var(--oro); }
-.barra-estado .asent-lado-nota { margin: 0; }
-.barra-elecciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px; }
-.barra-eleccion { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 8px; font: inherit; font-size: 0.8rem; text-align: left; color: var(--text-secondary); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--bronce-osc); border-radius: 3px; cursor: pointer; }
-.barra-eleccion:hover { border-color: var(--bronce); color: var(--pergamino); }
-.barra-eleccion.elegido { color: var(--oro-claro); border-color: var(--oro); background: rgba(216, 184, 120, 0.14); box-shadow: inset 0 0 0 1px rgba(216, 184, 120, 0.35); }
-.barra-eleccion.sin-sitio { opacity: 0.55; }
-.barra-eleccion-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.barra-eleccion small { flex: none; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 /* Estado: el color va con cómo está (verde, ámbar, rojo; en rojo late) */
 .asent-recurso.tono-bien { --tono: var(--obra-verde); }
 .asent-recurso.tono-medio { --tono: var(--obra-ambar); }
@@ -4327,90 +3841,13 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .mapa-capas-fertilidad { display: flex; flex-direction: column; }
 .mapa-capas-fila-icono { display: inline-block; width: 1.3em; text-align: center; margin-right: 3px; }
 
-/* =====================================================================================
-   Construcción como cajón del riel (0.109.0, Víctor 2026-11-03): al pulsar Construcción el riel se esconde y en su sitio sale el cajón, con
-   «Volver», la auto-construcción (solo con cargo) y la rejilla de lo que se puede poner en la cola. La barra de abajo sube con él (--riel-alto).
-   ===================================================================================== */
-.plaza-3d.construyendo { --riel-alto: 212px; }
-.plaza-3d .asent-riel.asent-riel-cajon {
-  /* entre «Salir al mundo» (abajo a la izquierda, 0.113.0) y el minimapa */
-  left: calc(16px + 210px);
-  right: calc(var(--minimapa) + 28px);
-  transform: none;
-  width: auto;
-  max-width: 900px;
-  margin: 0 auto;
-  height: calc(var(--riel-alto) - 4px);
-  padding: 0;
-  box-sizing: border-box;
-  border-color: var(--bronce);
-  background: linear-gradient(180deg, rgba(38, 28, 17, 0.95), rgba(14, 10, 6, 0.96));
-}
-.cajon-construir { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.cajon-construir-cab { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--bronce-osc); }
-.cajon-construir-cab h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--fuente-titulo); font-size: 0.95rem; letter-spacing: 0.06em; color: var(--oro-claro); }
-.cajon-construir-cab h2 svg, .cajon-construir-cab h2 .icono-edificio { width: 22px; height: 22px; }
-.cajon-construir-cab .interruptor { margin: 0 0 0 auto; }
-.cajon-volver { padding: 4px 10px; font: inherit; font-size: 0.8rem; color: var(--oro); background: rgba(18, 13, 8, 0.9); border: 1px solid var(--bronce); border-radius: 3px; cursor: pointer; }
-.cajon-volver:hover, .cajon-volver:focus-visible { color: var(--oro-claro); border-color: var(--oro); outline: none; }
-.cajon-construir-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 10px 6px; }
-.cajon-construir-cuerpo .obra-grupos { position: sticky; top: 0; z-index: 1; background: rgba(26, 19, 12, 0.98); }
-.cajon-construir-cuerpo .obra-grupo { flex: 0 1 92px; }
-.cajon-construir-cuerpo .obra-construir-rejilla { margin-bottom: 0; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
-@media (max-height: 820px) { .plaza-3d.construyendo { --riel-alto: 184px; } }
-@media (max-width: 600px) {
-  .plaza-3d.construyendo { --riel-alto: 230px; }
-  .plaza-3d .asent-riel.asent-riel-cajon { width: auto; left: 8px; right: 8px; transform: none; max-width: none; }
-  .plaza-3d.construyendo .asent-barra { display: none; }
-  .cajon-construir-cab { flex-wrap: wrap; gap: 6px 10px; }
-}
-
-/* La ficha del edificio: la obra en marcha con su barra y el bloque de mejorar con su coste (0.109.0). */
-.ficha-obra { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid rgba(224, 165, 58, 0.5); border-radius: 3px; background: rgba(40, 28, 12, 0.6); }
-.ficha-obra-linea { display: flex; align-items: baseline; gap: 8px; font-size: 0.82rem; }
-.ficha-obra-linea b { margin-left: auto; color: var(--obra-ambar); font-weight: 700; white-space: nowrap; }
-.ficha-mejora { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--bronce-osc); }
-.ficha-mejora-coste { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
-.ficha-mejora-tiempo { margin-left: auto; color: var(--pergamino); }
-.ficha-mejora .btn-primary { align-self: flex-start; }
-.ficha-mejora.caro .btn-primary { opacity: 0.8; }
-/* La ficha de un taller con varias recetas: «Hace ahora» y, con cargo, «Cambiar a» en cartas (lo que produce y lo que consume). */
-.taller-recetas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.taller-receta { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; text-align: left; font: inherit; color: inherit; cursor: pointer;
-  background: linear-gradient(180deg, #4a3520, #2c1f12); border: 1px solid #8a6a3a; border-radius: 3px; box-shadow: inset 0 1px 0 rgba(255,220,150,.15), 0 2px 4px rgba(0,0,0,.4); }
-.taller-receta:hover:not(:disabled) { border-color: var(--oro); }
-.taller-receta.activa { cursor: default; border: 2px solid var(--oro); background: linear-gradient(180deg, #5c4224, #33230f); }
-.taller-receta.bloqueada { opacity: .55; }
-.taller-receta:disabled { cursor: default; }
-.taller-receta-cab { display: flex; align-items: center; gap: 8px; }
-.taller-receta-cab b { color: var(--oro-claro); font-size: 13px; line-height: 1.2; }
-.taller-receta-cab small { margin-left: auto; color: var(--pergamino); font-size: 12px; white-space: nowrap; }
-.taller-receta-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; background: #140d07; box-shadow: inset 0 0 0 1px #6b4a29; border-radius: 2px; font-size: 15px; }
-.taller-receta-ico.grande { width: 38px; height: 38px; font-size: 22px; }
-.taller-receta-insumos { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.taller-insumo { font-size: 12px; padding: 2px 6px; }
-.taller-insumo.raro { box-shadow: inset 0 0 0 1px #a978d8; background: #1d1028; color: #e0c8ff; }
-.taller-insumo.raro.falta { box-shadow: inset 0 0 0 1px #8a3020; }
-.taller-por { color: var(--text-muted); font-size: 11px; }
-.taller-receta-pie { font-size: 11.5px; color: var(--oro-claro); }
-.taller-receta-pie.ok { color: #9fd08a; } .taller-receta-pie.falta { color: #f0a594; } .taller-receta-pie.bloq { color: var(--text-muted); }
-
 /* Un botón de la plaza cuya orden está en camino (0.123.0): se nota al momento, sin esperar a que llegue la respuesta y se repinte. */
 .pendiente { cursor: progress !important; pointer-events: none; animation: obra-latido 0.9s ease-in-out infinite; }
-.obra-construir.pendiente { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 12px rgba(232, 190, 100, 0.45); }
-/* el de construir admite otra orden mientras la primera va en camino: seis casas, seis clics seguidos (Víctor, 2026-12-20) */
-.obra-construir.pendiente { cursor: pointer !important; pointer-events: auto; }
 
 /* Tecnología como pestaña de la Facción (0.123.0; antes, el panel lateral de la barra de arriba): con más sitio, las filas son tarjetas y los botones,
  * de su tamaño. */
 .faccion-tecnologia .tec-panel { gap: 10px; }
 .faccion-tecnologia .tec-lista { font-size: 0.9rem; gap: 8px; }
-
-/* «Que vaya sola»: devuelve la barra del Almacén al modo automático (0.125.0). */
-.barra-sola { width: auto; min-height: 0; padding: 3px 10px; font-size: 0.76rem; margin-left: auto; }
-/* «Mostrar todos» (0.195.0): junto a «Que vaya sola», o a la derecha si la barra va sola. */
-.barra-todos { width: auto; min-height: 0; padding: 3px 10px; font-size: 0.76rem; margin-left: auto; }
-.barra-sola + .barra-todos { margin-left: 0; }
 
 /* La vista de flota (0.126.0, Víctor 2026-11-03): a la izquierda, un cuarto, la lista de caravanas con lo mínimo; a la derecha, tres cuartos, la
  * elegida. En una ventana estrecha, una debajo de la otra. */
@@ -4639,8 +4076,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .encargo-fila-recurso i { font-style: normal; }
 .encargo-quitar { padding: 2px 7px; font: inherit; color: var(--text-secondary); background: none; border: 1px solid var(--bronce-osc); border-radius: 3px; cursor: pointer; }
 .encargo-quitar:hover { color: #ffb3a8; border-color: var(--obra-rojo); }
-/* 0.147.0 · La reserva de recursos del Tesorero, en la ventana del Almacén (antes en Gobierno → Tesorería) */
-.almacen-reserva { display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(169, 121, 63, 0.25); }
 /* El cupo de plazas en el resumen de la Facción (0.148.0) */
 .faccion-cupos { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .faccion-cupos-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 5px; }
@@ -4669,53 +4104,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .rendimiento-grupo th { text-align: right; color: var(--text-muted); font-weight: 400; }
 .rendimiento-grupo td { text-align: right; padding: 0 0 0 6px; }
 .rendimiento-grupo th:first-child, .rendimiento-grupo td:first-child { text-align: left; padding-left: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* La ventana «Construidos» del cajón de Construcción (Víctor, 2026-11-06; antes una barra abajo del cajón): sube desde el cajón con su mismo ancho,
-   con los edificios construidos agrupados como las pestañas de Construir, un cuadrito por tipo. */
-.cajon-construidos-boton { display: inline-flex; align-items: center; gap: 6px; }
-.cajon-construidos-boton .icono-edificio { width: 16px; height: 16px; }
-.cajon-construidos-boton b { font-size: 0.72rem; color: var(--pergamino); }
-.cajon-construidos-boton.activo { color: var(--oro-claro); border-color: var(--oro); background: linear-gradient(180deg, rgba(118, 86, 42, 0.96), rgba(52, 37, 18, 0.96)); }
-.construidos-ventana {
-  position: absolute; left: -1px; right: -1px; bottom: calc(100% + 8px); z-index: 6;
-  display: flex; flex-direction: column; max-height: min(62vh, calc(100vh - var(--riel-alto) - 150px)); min-height: 0;
-  border: 1px solid var(--bronce); border-radius: 4px; box-shadow: var(--placa-sutil), 0 10px 30px rgba(0, 0, 0, 0.5);
-  background: linear-gradient(180deg, rgba(38, 28, 17, 0.97), rgba(14, 10, 6, 0.97));
-}
-.construidos-ventana[hidden] { display: none; }
-.construidos-cab { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--bronce-osc); }
-.construidos-cab h2 { margin: 0; font-family: var(--fuente-titulo); font-size: 0.95rem; letter-spacing: 0.06em; color: var(--oro-claro); }
-.construidos-cab h2 small { margin-left: 6px; font-family: inherit; font-size: 0.75rem; color: var(--text-muted); letter-spacing: 0; }
-.construidos-cerrar { width: 26px; height: 26px; padding: 0; font: inherit; color: var(--oro); background: rgba(18, 13, 8, 0.9); border: 1px solid var(--bronce); border-radius: 3px; cursor: pointer; }
-.construidos-cerrar:hover, .construidos-cerrar:focus-visible { color: var(--oro-claro); border-color: var(--oro); outline: none; }
-.construidos-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
-.construidos-grupo h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 5px; font-family: var(--fuente-titulo); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--oro); }
-.construidos-grupo h3 .icono-edificio { width: 16px; height: 16px; }
-.construidos-grupo h3 small { font-family: inherit; color: var(--text-muted); letter-spacing: 0; }
-.construidos-fila { display: flex; flex-wrap: wrap; gap: 4px; }
-.construidos-fila .construido { width: 88px; padding: 5px 3px 4px; }
-.construidos-fila .construido-nombre { font-size: 0.64rem; }
-.construidos-fila .construido { width: 100px; padding-top: 8px; }
-.construido > .construido-nivel { top: 4px; left: 4px; right: auto; padding: 1px 4px; border-radius: 1px; background: linear-gradient(180deg, #7a7064, #4a443c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.6); color: #f3ead8; font-size: 0.58rem; letter-spacing: 0.03em; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
-.construido > .construido-n { top: 4px; left: auto; right: 4px; display: inline-flex; align-items: center; gap: 1px; padding: 1px 4px; border-radius: 8px; background: #140d07; box-shadow: inset 0 0 0 1px var(--bronce); color: var(--oro-claro); font-size: 0.62rem; }
-.construido > .construido-n .icono-edificio { width: 11px; height: 11px; opacity: 0.8; }
-.construido-receta { align-self: stretch; display: flex; align-items: center; gap: 5px; margin: 3px -3px -4px; padding: 3px 5px; border-top: 1px solid var(--bronce-osc); border-left: 3px solid var(--color-receta); background: rgba(0, 0, 0, 0.35); text-align: left; }
-.construido-receta i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5c4224, #1c130a); box-shadow: inset 0 0 0 1px #8a6a3a; font-style: normal; font-size: 0.62rem; }
-.construido-receta span { font-size: 0.6rem; line-height: 1.1; color: var(--oro-claro); }
-.taller-grupo-cab { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-family: var(--fuente-titulo); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--oro); }
-.taller-grupo-cab small { color: var(--text-muted); letter-spacing: 0; }
-.construido { position: relative; flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 3px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: linear-gradient(180deg, rgba(52, 39, 23, 0.95), rgba(22, 16, 10, 0.95)); color: var(--oro-claro); cursor: pointer; --relleno: rgba(205, 160, 90, 0.25); }
-.construido:hover, .construido:focus-visible { border-color: var(--oro); outline: none; }
-.construido-icono { display: flex; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
-.construido-nombre { max-width: 100%; font-size: 0.6rem; line-height: 1.1; text-align: center; color: var(--pergamino); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.construido-n { position: absolute; top: 2px; left: 3px; font-size: 0.58rem; font-weight: 700; color: var(--pergamino); }
-.construido-nivel { position: absolute; top: 2px; right: 3px; font-size: 0.6rem; font-weight: 700; color: var(--oro); }
-.construido.mejorando { border-color: var(--obra-ambar); }
-.construido.danado { border-color: var(--terracota); }
-
-/* 0.155.0 · Cancelar una obra o mejora en curso (motor 87f74932): botón en la ficha */
-.ficha-cancelar-obra { margin-top: 6px; }
-.ficha-cancelar-obra:hover { border-color: var(--obra-rojo); color: var(--obra-rojo); }
 
 /* =====================================================================================
    Árbol de tecnologías (pestaña Tecnología de Facción, 0.158.0; Víctor 2026-11-06, prototipo del hilo del árbol de tropas): carriles por tema
@@ -4933,7 +4321,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 /* Los tooltips con ficha de la plaza (0.192.0, ui/tipFicha.ts y ui/tipsPlaza.ts): los edificios de Construir y los recursos del Almacén, con la
    pinta de los de los árboles. Un poco más anchos, la cabecera con el emoji del recurso y la función del edificio en cursiva. */
 .ta-tip.tip-ficha { width: min(400px, calc(100vw - 24px)); }
-.tip-ficha-icono { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 26px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
 .tip-funcion { margin: 6px 0 0; color: var(--ta-texto-2); font-style: italic; text-wrap: pretty; }
 .tip-ficha ul li { text-wrap: pretty; }
 .tip-ficha .ta-fichas { align-items: center; }
@@ -5114,17 +4501,12 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .aedas-residente .aedas-lista { padding-left: 14px; }
 .aedas-residente .aedas-fila .aedas-fila { border: none; }
 
-.obra-construir.destaca { border-color: #ffb020; box-shadow: 0 0 0 1px #ffb020, 0 0 12px rgba(255, 176, 32, 0.55); }
-.obra-grupo.destaca { position: relative; }
-.obra-construir .asent-aviso-atencion { top: -6px; right: -6px; }
-
 /* =====================================================================================
    AVANZADA POR DENTRO (`.avanzada-screen.plaza-3d`, Víctor 2026-11-07): el esqueleto del pueblo; el blasón con su emblema, el minimapa y, sin 3D,
    su planta en 2D. Y sus piezas en la ventana, en la ficha del mapa y en Territorio.
    ===================================================================================== */
 .avanzada-screen .asent-blason { padding-left: 8px; }
 .avanzada-screen .asent-pie-titulo { white-space: nowrap; }
-.pueblo-emblema.avanzada { color: var(--oro); --relleno: rgba(216, 184, 120, 0.22); display: inline-flex; }
 .avanzada-mini { background: #93c26b; cursor: pointer; }
 .avanzada-mini svg, .avanzada-plano-2d svg { display: block; width: 100%; height: 100%; }
 .avanzada-plano { width: 100%; height: 100%; }
@@ -5143,8 +4525,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .avanzada-estado.atacada { border-color: #b5553a; background: rgba(181, 85, 58, 0.15); }
 .avanzada-recurso { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; margin: 4px 0 8px; }
 .avanzada-recurso .carro-barra { grid-column: 1 / -1; }
-.avanzada-tropa { margin-top: 6px; }
-.avanzada-tropa .mapa-lista-item select { width: 100%; margin-top: 2px; }
 .avanzada-carga { flex-wrap: nowrap; }
 .avanzada-carga span { white-space: nowrap; }
 .carro-fila.avanzada-carga { gap: 6px; }
@@ -5185,15 +4565,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .comida-valor { flex: none; font-size: 0.78rem; font-weight: 700; color: #ffb3a8; white-space: nowrap; }
 .asent-recurso.pausado { position: relative; }
 .asent-recurso.pausado::before { content: '⏸'; position: absolute; top: -6px; left: -4px; font-size: 0.62rem; line-height: 1; color: #f1d394; text-shadow: 0 0 3px #000; }
-
-/* El aviso de solvencia del ascenso (0.199.0): no bloquea la subida; ámbar, debajo de la tarjeta. */
-.ascenso-aviso { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; padding: 8px 12px; border: 1px solid rgba(217, 164, 65, 0.6); border-radius: 3px; background: rgba(90, 64, 20, 0.35); color: var(--pergamino); }
-.ascenso-aviso-icono { font-size: 1.1rem; color: #f1c86a; }
-.ascenso-aviso-cuerpo { display: grid; gap: 3px; }
-.ascenso-aviso-cuerpo > small { color: var(--text-secondary); }
-.ascenso-insolvencia { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.ascenso-insolvencia li { display: flex; gap: 6px; align-items: baseline; font-size: 0.82rem; }
-.ascenso-insolvencia small { color: #f1c86a; }
 
 /* Rumores de la taberna (0.199.0): la fila de las vetas de estaño, con el «ya lo sabe» en lugar del botón. */
 .intel-rumor-sabido { font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; }
@@ -5479,19 +4850,12 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
   .plaza-3d .asent-pie { top: 8px; left: calc(16px + var(--col-izq) + 12px); right: calc(var(--botones-ancho, 460px) + 12px); }
   .plaza-3d .asent-izq { top: 8px; max-height: calc(100% - 8px - var(--pie-alto) - 50px); }
   .plaza-3d .asent-barra { bottom: 12px; left: 16px; }
-  /* el cajón de Construcción: con el zoom cabe mucho más alto, y empieza a la derecha de «Salir al mundo» sin pisarlo */
-  .plaza-3d.construyendo { --riel-alto: 212px; }
-  .plaza-3d .asent-riel.asent-riel-cajon { left: 260px; max-width: none; margin: 0; }
-  /* la ventana «Construidos» sube desde el cajón: su alto máximo se medía con 100vh sin zoom (375 - 270 - 150 < 0) y quedaba aplastada; aquí, el alto de la pantalla en unidades del cajón */
-  .construidos-ventana { max-height: calc(100vh / 0.6 - var(--riel-alto) - 80px); }
   /* 667 de ancho (Víctor, 2026-11-18): un paso más pequeños la barra de arriba, el blasón con sus obras, «Salir al mundo», el riel y el cajón; el minimapa se queda.
      Lo que se mide contra algo que no se reduce (los botones de la derecha, el minimapa) se divide por el zoom, porque los `right`/`left` también se reducen. */
   @media (max-width: 760px) {
     .plaza-3d { --hz: 0.8; }
     .plaza-3d .asent-pie, .plaza-3d .asent-izq, .plaza-3d .asent-barra, .plaza-3d .asent-riel { zoom: 0.8; }
     .plaza-3d .asent-pie { right: calc((var(--botones-ancho, 460px) + 12px) / 0.8); }
-    .plaza-3d .asent-riel.asent-riel-cajon { right: calc((var(--minimapa) + 28px) / 0.8); }
-    .construidos-ventana { max-height: calc(100vh / 0.48 - var(--riel-alto) - 80px); }
   }
   /* con el zoom, 100vw y 100vh quedarían al 60 %: el mundo se estira a la pantalla con los bordes */
   .mapa-screen { right: 0; bottom: 0; width: auto; height: auto; --vw6: calc(100vw / 0.6); --vh6: calc(100vh / 0.6); }
@@ -5740,89 +5104,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .asent-recurso.nutricion.muere { animation: obra-latido 1.6s ease-in-out infinite; }
 .raciones-medalla { padding: 2px 5px 3px; }
 .raciones-medalla-dibujo { width: 24px; height: 19px; color: var(--oro); }
-/* las cartas de raciones */
-.raciones-sub { margin-left: 8px; font-size: 0.8rem; color: var(--text-secondary); }
-.raciones-cartas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0 16px; }
-.raciones-cartas.una { grid-template-columns: minmax(0, 250px); }
-@media (max-width: 760px) { .raciones-cartas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.raciones-hueco { position: relative; display: flex; min-width: 0; }
-.raciones-carta { position: relative; width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px; min-height: 190px; text-align: left; font: inherit; color: var(--pergamino); border: 1px solid var(--bronce-osc); border-radius: 4px; background: linear-gradient(180deg, #241a10, #150f0a); cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
-.raciones-carta:not([disabled]):hover { border-color: var(--bronce); transform: translateY(-2px); }
-.raciones-carta[disabled] { cursor: default; }
-.raciones-carta.activa { border: 2px solid var(--oro); background: linear-gradient(180deg, #6b4a29, #2a1d11 70%); box-shadow: 0 0 16px rgba(216, 184, 120, 0.25); }
-.raciones-carta:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
-.raciones-marca { position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--bronce-osc); font-size: 0.8rem; }
-.raciones-carta.activa .raciones-marca { background: var(--oro); border-color: var(--oro); color: #1a120a; }
-.raciones-dibujo { width: 50px; height: 40px; color: var(--oro); }
-.raciones-nombre { font-family: var(--fuente-titulo); font-size: 1.05rem; color: var(--oro-claro); }
-.raciones-racion { font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.raciones-racion small { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); }
-.raciones-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(169, 121, 63, 0.35); }
-.raciones-chip { font-size: 0.74rem; padding: 1px 6px; border: 1px solid rgba(241, 220, 174, 0.2); border-radius: 3px; }
-.raciones-chip.bueno { color: #a7d79f; border-color: rgba(95, 174, 90, 0.5); }
-.raciones-chip.malo { color: #f0a594; border-color: rgba(200, 64, 47, 0.55); }
-.raciones-chip.neutro { color: #ddd6cc; }
-.raciones-plazo { font-size: 0.8rem; color: var(--oro-claro); }
-.raciones-confirma { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 12px; border-radius: 4px; border: 2px solid var(--oro); background: rgba(14, 10, 6, 0.96); font-size: 0.85rem; }
-.raciones-confirma-botones { display: flex; flex-wrap: wrap; gap: 6px; }
-/* Estado › Consumo (0.251.1): cómo come la plaza y la despensa a la izquierda, las raciones (2 × 2) a la derecha; en pantallas estrechas, una
-   debajo de otra. */
-.estado-arriba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-.estado-arriba .raciones-cartas:not(.una) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .estado-arriba { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-/* cómo come la plaza: la cobertura media sobre los estados */
-.cobertura-tira { position: relative; height: 18px; margin: 30px 0 26px; border-radius: 2px; background: rgba(0, 0, 0, 0.4); }
-.cobertura-tira > i { position: absolute; top: 0; bottom: 0; background: var(--estado); opacity: 0.85; }
-.cobertura-marca { position: absolute; top: 100%; padding-top: 3px; transform: translateX(-50%); font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cobertura-aguja { position: absolute; top: -7px; bottom: -7px; width: 3px; transform: translateX(-50%); background: var(--oro-claro); box-shadow: 0 0 0 2px var(--tinta); }
-.cobertura-aguja span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 3px; font-size: 0.78rem; font-weight: 600; color: var(--oro-claro); white-space: nowrap; }
-.cobertura-tramo { display: flex; gap: 10px; align-items: center; padding: 8px 10px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--estado) 50%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--estado) 8%, transparent); }
-.cobertura-tramo span { display: flex; flex-direction: column; }
-.cobertura-tramo small { color: var(--text-secondary); }
-.cobertura-tramo-icono { width: 20px; height: 20px; flex: none; color: var(--estado); }
-/* la despensa: la gema de la saciedad y los estantes con un hueco por alimento */
-.despensa { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 22px; padding: 16px; margin-bottom: 14px; border-radius: 4px; background: radial-gradient(ellipse at 50% 0, rgba(169, 121, 63, 0.14), transparent 70%), linear-gradient(180deg, #120d08, #0c0906); box-shadow: inset 0 0 0 1px rgba(107, 74, 41, 0.8), inset 0 8px 24px rgba(0, 0, 0, 0.6); }
-@media (max-width: 700px) { .despensa { grid-template-columns: minmax(0, 1fr); } }
-.despensa-gema-col { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 0.78rem; color: var(--text-secondary); }
-.despensa-gema { width: 160px; height: 160px; }
-.gema-rotulo { font-family: var(--fuente-titulo); font-size: 13px; fill: #1a120a; }
-.gema-cifra { font-weight: 700; font-size: 22px; fill: #1a120a; }
-.gema-muesca { fill: #120c07; stroke: #4a3520; stroke-width: 1.5; }
-.gema-muesca.on { fill: #3a2a14; stroke: var(--oro); }
-.gema-alimento { color: var(--oro-claro); opacity: 0.2; }
-.gema-alimento.on { opacity: 1; }
-.despensa-estantes { display: grid; gap: 14px; }
-.despensa-rotulo { display: block; margin-bottom: 6px; font-family: var(--fuente-titulo); font-size: 0.9rem; color: var(--oro); }
-.despensa-huecos { display: flex; flex-wrap: wrap; gap: 12px; padding: 10px 10px 8px; border-bottom: 6px solid #3a2a18; box-shadow: 0 6px 0 -2px #1d140b; background: linear-gradient(180deg, transparent 60%, rgba(169, 121, 63, 0.08)); }
-.despensa-hueco { width: 88px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.despensa-caja { position: relative; width: 88px; height: 88px; display: grid; place-items: center; border-radius: 5px; background: radial-gradient(circle at 50% 40%, #2c2115, #120c07); box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.12), inset 0 4px 12px rgba(0, 0, 0, 0.7), 0 0 0 2px var(--bronce-osc), 0 0 0 3px var(--tinta); }
-.despensa-dibujo { width: 54px; height: 54px; color: var(--oro-claro); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
-.despensa-huecos.peq .despensa-hueco { width: 72px; }
-.despensa-huecos.peq .despensa-caja { width: 72px; height: 72px; }
-.despensa-huecos.peq .despensa-dibujo { width: 42px; height: 42px; }
-.despensa-cuenta { position: absolute; right: 5px; bottom: 3px; font-weight: 700; font-size: 0.85rem; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; font-variant-numeric: tabular-nums; }
-.despensa-sello { position: absolute; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--estado-hambruna); color: #f0a594; font-size: 0.62rem; font-weight: 700; transform: rotate(-14deg); background: rgba(40, 10, 6, 0.6); }
-/* quien pausa el consumo toca el hueco (0.251.1) */
-.despensa-hueco.pausable { cursor: pointer; border-radius: 6px; outline-offset: 3px; }
-.despensa-hueco.pausable:hover .despensa-caja, .despensa-hueco.pausable:focus-visible .despensa-caja { box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.25), inset 0 4px 12px rgba(0, 0, 0, 0.7), 0 0 0 2px var(--oro), 0 0 0 3px var(--tinta); }
-.despensa-hueco.pausable:focus-visible { outline: 2px solid var(--oro); }
-.despensa-hueco.enviando { opacity: 0.6; pointer-events: none; }
-.despensa-hueco.vacio .despensa-dibujo { opacity: 0.22; filter: grayscale(1); }
-.despensa-hueco.pausa .despensa-dibujo { opacity: 0.4; }
-.despensa-nombre { margin-top: 3px; font-size: 0.8rem; font-weight: 600; color: var(--pergamino); }
-.despensa-hueco.vacio .despensa-nombre { color: var(--text-secondary); }
-.despensa-come { font-size: 0.74rem; color: #f0a594; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.despensa-dura { font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; }
-.despensa-dura.poco { color: var(--estado-grave); font-weight: 600; }
-.despensa-guarnicion { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; color: var(--pergamino); }
-.despensa-guarnicion svg { width: 20px; height: 20px; flex: none; color: var(--oro); }
-/* el mantenimiento, con los huecos de la despensa: el icono del recurso y el aviso de gracia, ocupación o de que algo no llega */
-.mantenimiento .despensa-gema-col { justify-content: center; align-items: stretch; }
-.mantenimiento-icono { font-size: 2rem; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
-.despensa-hueco.vacio .mantenimiento-icono { opacity: 0.35; filter: grayscale(1); }
-.mantenimiento-aviso { margin: 0; font-size: 0.85rem; color: var(--pergamino); }
-.mantenimiento-aviso.falta { color: var(--estado-grave); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .asent-recurso.nutricion.muere { animation: none; } .raciones-carta { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .asent-recurso.nutricion.muere { animation: none; } }
 
 /* Elección con chips (src/ui/eleccion.ts): sustituye a los desplegables. */
 .eleccion { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
@@ -5882,7 +5164,6 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 .merc-insignia-nivel small { font-size: 0.65rem; color: var(--oro-claro); line-height: 1; }
 
 /* El orden público (0.261.18): la placa de la barra de arriba, la pestaña «Orden» del Estado y los chips de Políticas y Guarnición. */
-.asent-pie-orden[data-abrir-orden] { cursor: pointer; }
 .ord-pista { position: relative; width: 272px; }
 .ord-tira-svg { display: block; width: 100%; height: auto; }
 .ord-eti { position: absolute; top: 100%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 7; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)); }
@@ -5892,65 +5173,8 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 .ord-eti.grande i { width: 3px; height: 6px; }
 /* móvil apaisado: la placa en versión corta */
 @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) { .ord-pista { width: 200px; } }
-.ord-carta { position: relative; margin-bottom: 14px; padding: 14px 18px 16px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(38, 29, 20, 0.95), rgba(20, 16, 12, 0.95)); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12), inset 0 0 0 3px rgba(0, 0, 0, 0.35), 0 3px 10px rgba(0, 0, 0, 0.45); }
-.ord-carta::before, .ord-carta::after { content: ""; position: absolute; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f1dcae, #6b4a29); box-shadow: 0 1px 1px #000; }
-.ord-carta::before { left: 6px; }
-.ord-carta::after { right: 6px; }
-.ord-cab-fila { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-.ord-cab-fila small { color: var(--text-secondary); font-size: 0.78rem; }
 .ord-greca-tit { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-family: var(--fuente-titulo); font-size: 0.82rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--oro); }
 .ord-greca-tit::before, .ord-greca-tit::after { content: ""; width: 34px; height: 7px; background: repeating-linear-gradient(90deg, var(--bronce) 0 2px, transparent 2px 9px), linear-gradient(var(--bronce), var(--bronce)) top / 100% 1px no-repeat, linear-gradient(var(--bronce), var(--bronce)) bottom / 100% 1px no-repeat; opacity: 0.8; }
-.ord-cab { margin-bottom: 14px; }
-.ord-tira { position: relative; width: 100%; max-width: 1040px; margin: 4px auto 0; padding-bottom: 62px; }
-.ord-nombres { position: relative; height: 24px; }
-.ord-tramo-nom { position: absolute; top: 2px; transform: translateX(-50%); font-family: var(--fuente-titulo); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); opacity: 0.55; white-space: nowrap; }
-.ord-tramo-nom.este { opacity: 1; text-shadow: 0 0 8px var(--c); }
-.ord-pista-grande { position: relative; }
-.ord-cotas { position: absolute; left: 0; right: 0; top: 100%; }
-.ord-cota { position: absolute; top: 6px; transform: translateX(-50%); font-size: 0.66rem; color: var(--text-muted); }
-.ord-tramo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 4px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--bronce)); border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), rgba(14, 10, 7, 0.6)); }
-.ord-tramo-txt b { display: block; font-family: var(--fuente-titulo); font-size: 1.15rem; letter-spacing: 0.06em; color: var(--c); }
-.ord-tramo-txt small { color: var(--text-secondary); font-size: 0.82rem; }
-.ord-ritmo { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--text-secondary); text-align: right; }
-.ord-ritmo b { color: var(--oro-claro); }
-.ord-ritmo em { font-style: normal; color: var(--c); }
-.ord-ley { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
-.ord-ley i { width: 16px; border-top: 2px dashed var(--oro-claro); }
-@media (max-width: 760px) { .ord-tramo { grid-template-columns: auto 1fr; } .ord-ritmo { grid-column: 1 / -1; text-align: left; } .ord-ley { justify-content: flex-start; } }
-.ord-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 18px; }
-.ord-cols h4 { margin: 0 0 4px; font-family: var(--fuente-titulo); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
-.ord-cols h4.resta { color: #f0a08e; }
-.ord-cols h4.suma { color: var(--obra-verde); }
-.ord-factor { display: grid; grid-template-columns: 30px 1fr auto auto; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid rgba(169, 121, 63, 0.2); }
-.ord-med { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2a1a, #120d08); box-shadow: 0 0 0 1px var(--bronce), inset 0 1px 2px rgba(0, 0, 0, 0.6); }
-.ord-f-txt b { display: block; font-weight: 600; font-size: 0.84rem; color: var(--text-primary); }
-.ord-f-txt small { color: var(--text-secondary); font-size: 0.72rem; }
-.ord-f-cifra { font-family: var(--fuente-titulo); font-weight: 700; font-size: 1rem; }
-.ord-factor.resta .ord-f-cifra { color: #f0a08e; }
-.ord-factor.suma .ord-f-cifra { color: var(--obra-verde); }
-.ord-ir { padding: 2px 8px; font-size: 0.7rem; color: var(--oro); background: linear-gradient(180deg, #2a1f14, #16110b); border: 1px solid var(--bronce-osc); border-radius: 2px; cursor: pointer; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.1); }
-.ord-ir:hover { border-color: var(--oro); }
-/* la carta «Qué está pasando» (fase 2: los campamentos de descontento) */
-.ord-cuenta { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--oro); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
-.ord-cuenta b { display: block; font-family: var(--fuente-titulo); font-size: 1.3rem; color: var(--oro-claro); }
-.ord-cuenta small { color: var(--text-secondary); font-size: 0.78rem; }
-.ord-med.grande { width: 52px; height: 52px; flex: none; }
-.ord-camp { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid rgba(169, 121, 63, 0.2); }
-.ord-nota { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid #cf5330; background: rgba(120, 50, 30, 0.18); font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
-.ord-destino { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, #241b12, #14100b); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12); }
-.ord-igual { font-family: var(--fuente-titulo); font-size: 1.6rem; color: var(--oro); line-height: 1; }
-.ord-destino-txt b { display: block; font-family: var(--fuente-titulo); font-size: 0.95rem; letter-spacing: 0.06em; color: var(--oro-claro); }
-.ord-destino-txt small { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
-.ord-destino-txt s { color: var(--text-muted); }
-.ord-destino-txt b.ord-pan { display: inline; font-family: inherit; font-size: inherit; letter-spacing: 0; color: #f0a08e; }
-.ord-cifra { min-width: 76px; text-align: center; padding: 4px 10px; font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.6rem; color: var(--c); border: 1px solid var(--oro); border-radius: 2px; background: #191410; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.5); }
-/* los chips del orden: en Políticas (el sol en el chip de efecto) y en la cabecera de Guarnición */
-svg.sol { width: 15px; height: 15px; vertical-align: -3px; }
-.efecto svg.sol { width: 13px; height: 13px; }
-.chip-orden { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid #5d7a3a; border-radius: 10px; background: rgba(80, 110, 50, 0.25); color: #cfe6a8; font-family: var(--fuente-titulo); font-size: 0.82rem; }
-.chip-orden svg.sol { width: 14px; height: 14px; }
-.chip-orden.apag { border-color: var(--bronce-osc); background: #191410; color: #8a7a60; }
-.chip-orden.apag svg.sol { filter: grayscale(1); opacity: 0.55; }
 
 /* Saqueo de caravanas (0.261.19): el aviso urgente con reloj redondo, la fila «¡Asaltada!» de la flota y la espera de la ficha de la batalla. Mismo sitio que `.aviso-global`, algo más abajo si hay uno. */
 .aviso-saqueo { position: fixed; left: 50%; top: calc(var(--jugador-alto) + 12px); transform: translateX(-50%); z-index: 51; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: linear-gradient(180deg, #3a1610, #170a07); border: 1px solid #d9573f; border-radius: 3px; box-shadow: 0 0 16px rgba(217, 87, 63, 0.45), 0 6px 18px rgba(0, 0, 0, 0.6); color: #f4d6c8; text-align: left; flex-wrap: wrap; max-width: calc(100vw - 32px); animation: aviso-global-entra 0.25s ease-out; }
@@ -5971,68 +5195,11 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
 .flota-fila.asaltada { --tono: #d9573f; border-color: #d9573f; }
 .flota-fila.asaltada .flota-fila-donde { color: #ffe2d6; font-weight: 700; }
 
-/* Orden público, fase 3: resistencia y ocupación de pueblos, aldeas y atalayas (maquetas 14, 26 y 27). Fila de pueblos: brasas desde el borde de abajo; ocupado, además oscurecido. */
-.pueblo-icono-boton.resistencia { --tono: #df8530; background: radial-gradient(ellipse at 50% 120%, rgba(223, 133, 48, 0.55), transparent 65%), linear-gradient(180deg, rgba(52, 39, 23, 0.95), rgba(22, 16, 10, 0.95)); }
-.pueblo-icono-boton.ocupada { --tono: #8e2a20; background: radial-gradient(ellipse at 50% 125%, rgba(201, 64, 47, 0.7), transparent 70%), linear-gradient(180deg, rgba(26, 18, 14, 0.97), rgba(10, 7, 5, 0.97)); }
-.pueblo-icono-boton.ocupada .pueblo-emblema { filter: grayscale(0.9) brightness(0.55); }
-.pueblo-icono-boton.ocupada .pueblo-icono-nivel { color: #8a7a60; }
-.pueblo-tarjeta.resistencia { --tono: #df8530; }
-.pueblo-tarjeta.ocupada { --tono: #8e2a20; }
-/* La franja del incidente dentro de la tarjeta */
-.incidente-franja { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; padding: 6px; border: 1px dashed rgba(241, 220, 174, 0.55); border-radius: 3px; }
-.incidente-franja .duelo { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #c9402f; border-radius: 3px; background: linear-gradient(90deg, rgba(201, 64, 47, 0.18), rgba(12, 9, 6, 0.6)); }
-.incidente-franja .duelo.r { border-color: #df8530; background: linear-gradient(90deg, rgba(223, 133, 48, 0.18), rgba(12, 9, 6, 0.6)); }
-.incidente-franja .duelo .pueblo-boton { margin-left: auto; }
-.incidente-franja .pueblo-boton.grande { padding: 7px 16px; font-size: 0.9rem; }
-.incidente-franja .lado { display: flex; align-items: center; gap: 10px; }
-.incidente-franja .lado b { display: block; font-family: var(--fuente-titulo); color: #f0a08e; }
-.incidente-franja .lado b.rn { color: #f6c27f; }
-.incidente-franja .lado small { display: inline-flex; align-items: center; gap: 8px; font-family: var(--fuente-titulo); font-size: 0.95rem; color: var(--oro-claro); }
-.incidente-franja .lado small.sub { white-space: nowrap; font-family: inherit; font-size: 0.8rem; color: var(--text-secondary); gap: 6px; }
-.incidente-franja .inc-med { --c: #c9402f; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2a1a, #120d08); box-shadow: 0 0 0 2px var(--c); color: #f1dcae; }
-.incidente-franja .inc-med.r { --c: #df8530; }
-.incidente-franja .inc-med svg { width: 28px; height: 28px; }
-.incidente-franja .pz { font-family: var(--fuente-titulo); }
-.incidente-franja .marcas { display: inline-flex; gap: 2px; }
-.incidente-franja .marcas i { display: inline-grid; width: 15px; height: 16px; }
-.incidente-franja .marcas svg { width: 15px; height: 16px; }
-.incidente-franja .marcas i.on svg { fill: #f0a040; stroke: #ffd27a; stroke-width: 0.8; }
-.incidente-franja .marcas i.off svg { fill: #1c1410; stroke: #6b4a29; stroke-width: 1.4; }
-.incidente-franja .efectos-linea { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; padding: 0 4px; }
-.incidente-franja .ef { display: inline-flex; align-items: center; gap: 8px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
-.incidente-franja .ef svg { width: 18px; height: 18px; }
-.incidente-franja .ef small { font-family: inherit; font-size: 0.74rem; color: var(--text-secondary); }
-.incidente-franja .ef b.mal { color: #f0a08e; }
-.incidente-franja .ef-orden { margin-left: auto; font-size: 1.15rem; }
-.incidente-franja .ef-orden svg { width: 20px; height: 20px; }
-.incidente-franja .gl { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; }
-.incidente-franja .gl > svg { width: 26px; height: 26px; color: var(--oro-claro); }
-.incidente-franja .gl.apag > svg:first-child { color: #8a7a60; opacity: 0.75; }
-.incidente-franja .gl.mini { width: 22px; height: 22px; }
-.incidente-franja .gl.mini > svg { width: 18px; height: 18px; }
-.incidente-franja .gl .badge { position: absolute; right: -4px; bottom: -3px; width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; background: #b8352a; box-shadow: 0 0 0 1.5px #1a120c; }
-.incidente-franja .gl .badge svg { width: 11px; height: 11px; }
-.incidente-franja .gl .badge.na { background: #c96a1c; }
-.incidente-franja .gl.mini .badge { width: 12px; height: 12px; right: -5px; bottom: -4px; }
 /* Orden público, fase 4: el sello de la plaza tomada */
 .asent-pie-orden.tomada { --acento: #b8352a; border-color: #8a2a20; }
 .asent-pie-orden.tomada .ord-pista { visibility: hidden; }
 .ord-sello { position: absolute; inset: 3px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 14px; font-family: var(--fuente-titulo); font-size: 1.2rem; font-weight: 700; letter-spacing: 0.4em; color: #e2675a; border: 1px solid #b8352a; background: repeating-linear-gradient(135deg, #2b0f0c 0 10px, #3a1511 10px 20px); box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.7); }
 .ord-sello i svg { display: block; width: 24px; height: 24px; color: #f1dcae; }
-.ord-levantamiento .ord-med svg { width: 30px; height: 30px; color: #f1dcae; }
-.incidente-franja .espera-c { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 2px 4px; }
-.incidente-franja .espera-c small { font-size: 0.74rem; color: var(--text-secondary); }
-.incidente-franja .hueco { width: 70px; }
-.incidente-franja .barrita { position: relative; height: 24px; min-width: 120px; }
-.incidente-franja .bt-segs { display: grid; grid-template-columns: repeat(20, 1fr); gap: 1px; height: 9px; padding: 1px; border: 1px solid var(--bronce); background: #120d08; }
-.incidente-franja .bt-segs i { opacity: 0.85; }
-.incidente-franja .bt-umbral { position: absolute; top: -4px; height: 17px; border-left: 2px dashed var(--oro-claro); }
-.incidente-franja .bt-yo { position: absolute; top: 10px; transform: translateX(-50%); }
-.incidente-franja .bt-yo::before { content: ""; display: block; margin: 0 auto; width: 0; height: 0; border: 5px solid transparent; border-bottom: 6px solid #f0a08e; border-top: 0; }
-.incidente-franja .bt-yo b { display: block; font-family: var(--fuente-titulo); font-size: 0.75rem; color: #f0a08e; text-align: center; }
-.incidente-franja .recuperando { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid var(--oro); border-radius: 3px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
-.incidente-franja .recuperando .pueblo-boton { margin-left: auto; }
-.ord-camp.rec { grid-template-columns: 30px 1fr auto auto; }
 
 /* En batalla (`#batalla`, a pantalla completa) no se ve nada del mundo encima: avisos, cargas ni paneles (Víctor, 2026-12-14). Solo el aviso de
    sesión reemplazada (otra pestaña con la misma cuenta), el panel de rendimiento (F10), la pantalla de carga al entrar y al salir
@@ -6044,29 +5211,6 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .prod-ficha.raro::after { content: '◆'; position: absolute; top: 1px; left: 3px; font-size: 0.55rem; color: #c9a6f0; }
 .mercado-bien.raro { box-shadow: inset 3px 0 0 #a978d8; }
 .mercado-bien.raro small::after { content: ' · raro'; color: #c9a6f0; }
-
-/* Tesoro: el oro a salvo del saqueo */
-.prod-ficha.con-tesoro { grid-column: span 2; grid-template-areas: 'icono neto' 'icono cifra' 'stock stock' 'flujo flujo' 'tesoro tesoro'; }
-.prod-stock { position: relative; }
-.prod-stock-salvo { position: absolute; left: 0; top: 0; bottom: 0; border-right: 2px solid #f3ead8; background: repeating-linear-gradient(135deg, rgba(255, 230, 150, 0.35) 0 3px, transparent 3px 6px); }
-.prod-ficha-tesoro { grid-area: tesoro; display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font-size: 0.64rem; color: var(--oro-claro); }
-.prod-ficha-tesoro .tregua { color: #9fd08a; }
-
-/* Fiestas */
-.ord-fiestas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 8px; align-items: start; }
-.ord-fiesta { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid #6b4a29; border-radius: 3px; background: rgba(0, 0, 0, 0.25); }
-.ord-fiesta.curso { border-color: #e8be64; box-shadow: 0 0 10px rgba(232, 190, 100, 0.25); }
-.ord-fi-cab { display: flex; align-items: center; gap: 8px; } .ord-fi-cab b { color: var(--oro-claro); font-family: var(--fuente-titulo); letter-spacing: .05em; }
-.ord-fi-pts { margin-left: auto; color: #9fd08a; font-weight: 700; }
-.ord-fiesta small { color: var(--pergamino); font-size: .72rem; }
-.ord-fi-coste { display: flex; flex-wrap: wrap; gap: 4px; } .ord-fi-coste .vn-ficha { font-size: 12px; padding: 2px 6px; }
-.ord-fiesta .btn-primary { justify-self: start; padding: 4px 14px; }
-.ord-fi-pie { font-size: .72rem; color: var(--text-muted); } .ord-fi-pie.curso { color: #e8be64; } .ord-fi-pie.falta { color: #f0a594; }
-.ord-fi-descanso { margin-top: 6px; padding: 6px 9px; border: 1px solid #4a4060; border-radius: 2px; background: rgba(40, 30, 60, .3); color: #c9bfe0; font-size: .76rem; }
-
-/* Pestañas de la ventana Orden */
-.ord-pestanas { margin: 0 0 10px; }
-
 
 /* Mantenimiento solo icono */
 .plaza-3d .asent-pie-barra .asent-recurso.mant { min-height: 0; padding: 0 2px; }

@@ -2,6 +2,7 @@
 // cartas; los héroes (Embajador y trono, sucesor del ejército, vetar en la puerta) y los lugares de la taberna en chips en fila,
 // los lugares por cercanía al héroe. Sin DOM: sobre el HTML, con el input oculto que lleva los atributos que tenía el select.
 import { describe, expect, test, vi } from 'vitest';
+import { botones } from './plaza/contexto';
 import type { ProyeccionJugador } from '../src/apiCliente';
 
 vi.hoisted(() => {
@@ -21,7 +22,7 @@ vi.mock('../src/apiCliente', async (original) => ({
 const { htmlEleccionDeTropa } = await import('../src/ui/avanzadas');
 const { htmlCargos } = await import('../src/ui/panelCargos');
 const { htmlPanelEjercito } = await import('../src/ui/ejercitos');
-const { SUBPESTANA_PUERTA } = await import('../src/ui/panelPuerta');
+const { cablearPuerta, htmlPuerta } = await import('../src/ui/panelPuerta');
 const { renderPanelIntel } = await import('../src/ui/panelIntel');
 
 const e = (t: string): string => t.replace(/"/g, '&quot;');
@@ -84,9 +85,12 @@ describe('5.13 héroes en chips con desplazamiento', () => {
   });
 
   test('vetar en la puerta: los que no residen ni están vetados', () => {
-    const a = { id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', casasCompradas: ['h-1', 'h-2'], vetadosIds: ['h-3'] };
-    const html = SUBPESTANA_PUERTA.html({ proyeccion: proy(), asentamiento: a, escapar: e, cargo: 'gobernador', resideAqui: true } as never);
-    expect(grupo(html, 'data-campo="vetado"')).toEqual({ forma: 'fila', valores: ['h-4'], activo: 'h-4' });
+    const { cuerpo, tocar } = botones(), a = { id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', casasCompradas: ['h-1', 'h-2'], vetadosIds: ['h-3'] };
+    const c = { proyeccion: proy(), asentamiento: a, cargo: 'gobernador', resideAqui: true, cuerpo, refrescar: () => {} } as never, vetables = (): string[] => [...htmlPuerta(c).html.matchAll(/data-vetar="([^"]+)"/g)].map((m) => m[1]!);
+    expect(vetables()).toEqual([]);
+    cablearPuerta(c);
+    tocar('data-vetando');
+    expect(vetables()).toEqual(['h-4']);
   });
 });
 

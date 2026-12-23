@@ -17,7 +17,11 @@ import { medallonNivel } from './juegoVisual';
 import { htmlMercenarioPublico } from './mercenarios';
 import { HUECOS, ICONO_HUECO, htmlFichaDePieza, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto } from './objetosHeroe';
 import { tropaConColor } from './tropaConColor';
-import { htmlPieDePlaca } from './ventanaNivel';
+
+/** El pie de una placa que es el botón entero (carreta o icono entre dos filos de bronce). */
+function htmlPieDePlaca(atributos: string, icono: string, texto: string, apagado = false): string {
+  return `<button class="vn-pie-placa" type="button" ${atributos}${apagado ? ' disabled' : ''}><i></i>${icono}<span>${texto}</span><i></i></button>`;
+}
 
 type Escapar = (valor: string) => string;
 

@@ -813,7 +813,7 @@ export interface AnimalDelCatalogo { factorCarga: number; velocidad: number; cos
 /** El balance público (`GET /v1/balance`): se pide una vez, en segundo plano, y avisa con `alCargar` cuando llega. */
 interface BalancePublico {
   catalogos?: { EDIFICIO_CATALOGO?: Record<string, { costo?: Record<string, number>; niveles?: Record<string, NivelDeEdificio> }>; TROPAS_RECLUTABLES?: TropaReclutable[]; POLITICA_CATALOGO?: PoliticaDelCatalogo[] };
-  cuposYNiveles?: { POLITICAS?: ReglasDePoliticas; CAP_FUNDACION_POR_NIVEL?: number[]; CIUDADANIA?: { cooldownCambioResidenciaDias?: number; cooldownIngresoFaccionHoras?: number } };
+  cuposYNiveles?: { POLITICAS?: ReglasDePoliticas; CIUDADANIA?: { cooldownIngresoFaccionHoras?: number } };
   caravanas?: { CARAVANA_COOLDOWN?: { cooldownMinutos?: number }; CARRO_CATALOGO?: Record<string, CarroDelCatalogo>; ANIMAL_CATALOGO?: Record<string, AnimalDelCatalogo>; CARAVANA_PREPARACION?: { kPorCarro?: number; maxProgramacionDias?: number }; CARAVANA_ESCOLTA?: { liderazgoPorNivelMercado?: number[] } };
   politica?: { PUERTA?: { cerradaAPorDefecto?: string[] }; CAPITAL?: { cooldownDias?: number } };
   mundoYMilitar?: { LOGISTICA?: { capacidadViveresPorHeroe?: number; bonusViveres?: { tecnologia: string; factor: number }; capacidadCarroPorJugador?: number; radioEncuentro?: number; factorConsumoEnMarcha?: number; factorConsumoEstacionado?: number }; MILITAR?: { racionPorSoldadoPorMinuto?: number }; FUNDACION?: { materialesIniciales?: Record<string, number>; viviendasIniciales?: number; costoMaderaExtraCaravana?: number }; MERCENARIOS?: { refundacion?: { porcentajeCoste?: number; excluir?: string[] }; radioProteccion?: number; edificiosMilitares?: string[]; nivelEdificios?: number }; MOVIMIENTO?: { radioPuerta?: number; radioInspeccion?: number; consumoPorParticipante?: number; factorConsumoMarchaForzada?: number }; RECLUTAMIENTO_ORO_POR_BANDA?: Record<string, number>; ORO_POR_CABALLO?: number };
@@ -906,7 +906,7 @@ export interface ReglasPrestigio {
 /** Una receta de transformación de un nivel de edificio: `produccionBase` por minuto con la mano de obra completa; `consumePorUnidad` = insumo por unidad producida. */
 export interface RecetaDeEdificio { produce: string; produccionBase: number; consumePorUnidad: Record<string, number>; requiereTecnologia?: string; requiereEdificio?: { tipo: string; nivel: number } }
 /** Un nivel interno de un edificio del catálogo: qué fabrica y qué pide para llegar a él. */
-export interface NivelDeEdificio { recetas: RecetaDeEdificio[]; costoMejora?: Record<string, number>; requisitoNivelAsentamiento?: number; requiereEdificio?: string; requiereEdificioNivel?: number; requiereTecnologia?: string; obraMinutos?: number; cupoCaravanas?: number; cupoCarros?: number }
+export interface NivelDeEdificio { recetas: RecetaDeEdificio[]; costoMejora?: Record<string, number>; requisitoNivelAsentamiento?: number; requiereEdificio?: string; requiereEdificioNivel?: number; requiereTecnologia?: string; obraMinutos?: number; cupoCaravanas?: number; cupoCarros?: number; espacioComercio?: number }
 
 /**
  * Los topes de flota de una plaza (Doc 3.13.2): `cupoCaravanas` y `cupoCarros` del Mercado a su nivel interno, más los del Albergue de caravanas
@@ -919,11 +919,6 @@ export function cupoDeFlota(nivelMercado: number, nivelAlbergue = 0, extraCarava
   const al = nivelAlbergue > 0 ? nivelesDeEdificio('albergueCaravanas', alCargar)?.[String(nivelAlbergue)] : undefined;
   const suma = (base: number | undefined, mas: number): number | undefined => (base === undefined ? undefined : Math.max(0, base + mas));
   return { caravanas: suma(n.cupoCaravanas, (al?.cupoCaravanas ?? 0) + extraCaravanas), carros: suma(n.cupoCarros, al?.cupoCarros ?? 0) };
-}
-
-/** Días de mundo que hay que esperar tras mudarte antes de volver a hacerlo (`CIUDADANIA.cooldownCambioResidenciaDias`); `undefined` mientras no llegue el balance. */
-export function diasDeEnfriamientoDeResidencia(alCargar?: () => void): number | undefined {
-  return balance(alCargar)?.cuposYNiveles?.CIUDADANIA?.cooldownCambioResidenciaDias;
 }
 
 /** Los niveles internos de un tipo de edificio (`EDIFICIO_CATALOGO[tipo].niveles`); `null` mientras no llegue el balance o si el tipo no tiene niveles. */
@@ -1071,12 +1066,6 @@ export function costoCompletoDeCaravanaDeFundacion(alCargar?: () => void): Recor
 /** El cooldown de creación de caravanas (`CARAVANA_COOLDOWN`, minutos de mundo, compartido entre Fundación y comerciales); 10 mientras no llegue el balance. */
 export function cooldownDeCaravanaMinutos(alCargar?: () => void): number {
   return balance(alCargar)?.caravanas?.CARAVANA_COOLDOWN?.cooldownMinutos ?? 10;
-}
-
-/** El Cap de Fundación de una Facción de ese nivel (`CAP_FUNDACION_POR_NIVEL`, Doc 1.7); `null` mientras no llegue el balance. */
-export function capDeFundacion(nivelFaccion: number, alCargar?: () => void): number | null {
-  const tabla = balance(alCargar)?.cuposYNiveles?.CAP_FUNDACION_POR_NIVEL;
-  return tabla?.length ? (tabla[Math.min(tabla.length, Math.max(1, nivelFaccion)) - 1] ?? tabla[tabla.length - 1] ?? null) : null;
 }
 
 /** El catálogo de políticas de cargo y las reglas de slots/duración (Doc 4.4); `null` mientras no llegue el balance. */

@@ -1,6 +1,7 @@
 // Los tooltips con ficha de la plaza (0.192.0, Víctor 2026-11-10) y las casillas de fertilidad por cultivo desbloqueado, con los datos de juego de
 // verdad (`pruebas/plaza/datos.json`, sacado de Docs/Mechanics del motor).
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { botones, contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento, Edificio } from '../src/tiposDominio';
@@ -9,10 +10,10 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos, tropasReclutables } = await import('../src/apiCliente');
-const { htmlConstruir, htmlConstruidosVentana } = await import('../src/ui/panelObras');
+const { htmlConstruir } = await import('../src/ui/panelObras');
 const { fichaRecurso } = await import('../src/ui/vistaCiudad');
-const { alternarRecursoDeLaBarra, cablearEleccionBarra, htmlEleccionBarra } = await import('../src/ui/hudPlaza');
-const { htmlTipConstruido, htmlTipEdificio, htmlTipRecurso } = await import('../src/ui/tipsPlaza');
+const { cablearGuardado, htmlGuardado } = await import('../src/ui/panelAlmacen');
+const { htmlTipEdificio, htmlTipRecurso, loQueAnade, loQueDaAhora } = await import('../src/ui/tipsPlaza');
 const { contenidoTip } = await import('../src/ui/tipFicha');
 const { cultivosDesbloqueados } = await import('../src/ui/pueblos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
@@ -29,16 +30,16 @@ const sinEtiquetas = (h: string): string => h.replace(/<[^>]+>/g, ' ').replace(/
 
 describe('el tooltip de los edificios de Construir', () => {
   test('cada botón lo pide con data-tip y ya no lleva el title del navegador', () => {
-    const html = htmlConstruir(plaza(1), 'gobernador', esc);
+    const html = htmlConstruir(contextoDe(plaza(1))).html;
     expect(html).toContain('data-construir="vivienda" data-tip="edificio:vivienda"');
-    expect(html).not.toMatch(/class="obra-construir[^"]*"[^>]*title=/);
+    expect(html).not.toMatch(/class="vp-edif[^"]*"[^>]*title=/);
     // y el tooltip sale con la plaza que se acaba de pintar
     expect(contenidoTip({ dataset: { tip: 'edificio:vivienda' } } as unknown as HTMLElement)).toContain('<h3>Vivienda</h3>');
   });
 
   test('la vivienda: su función con las cifras del catálogo, su coste y su obra', () => {
     const t = sinEtiquetas(htmlTipEdificio(plaza(1), 'vivienda'));
-    expect(t).toContain('da sitio a 15 pesants y 10 artesanos');
+    expect(t).toContain('da sitio a 15 campesinos y 10 artesanos');
     expect(t).toContain('Construir');
     expect(t).toContain('10 min');
     expect(t).toContain('Clic para ponerlo en la cola de obras.');
@@ -51,12 +52,12 @@ describe('el tooltip de los edificios de Construir', () => {
     expect(t).toMatch(/Cerveza, con .*cebada/);
     expect(t).not.toContain('/min');
     expect(t).not.toContain('por unidad');
-    expect(t).toMatch(/🔨 3 artesanos artesanos de mano de obra/);
+    expect(t).toContain('3 artesanos de mano de obra');
   });
 
-  test('el molino lo trabajan los pesants y rinde el doble con buey', () => {
+  test('el molino lo trabajan los campesinos y rinde el doble con buey', () => {
     const t = sinEtiquetas(htmlTipEdificio(plaza(1), 'molino'));
-    expect(t).toMatch(/👨‍🌾 2 pesants pesants de mano de obra/);
+    expect(t).toContain('2 campesinos de mano de obra');
     expect(t).toContain('Con un buey, ×2');
   });
 
@@ -79,7 +80,7 @@ describe('el tooltip de los edificios de Construir', () => {
 
   test('la producción, sin cifras: la granja dice que da trigo, no cuánto', () => {
     const t = sinEtiquetas(htmlTipEdificio(plaza(1), 'granja'));
-    expect(t).toMatch(/🌾 Trigo/);
+    expect(t).toContain('Trigo');
     expect(t).not.toContain('/min');
     expect(t).not.toContain('mano de obra completa');
   });
@@ -133,16 +134,14 @@ describe('el tooltip de los recursos del Almacén', () => {
   };
   const sinFaccion = (): void => { estadoCliente.proyeccionUltima = null; };
 
-  test('las fichas y los botones de la barra lo piden, con las cifras para el teclado', () => {
+  test('las fichas y las vasijas del Almacén lo piden, con las cifras para el teclado', () => {
     const a = plaza(1, [], { trigo: { cantidad: 300, capacidad: 800, porMinuto: 4, produccion: 10, consumido: 6 } });
     const ficha = fichaRecurso('trigo', a.almacen!.trigo! as never, esc);
     expect(ficha).toContain('data-tip="recurso:trigo"');
     expect(ficha).toContain('aria-label="Trigo: 300 de 800 · por minuto produce 10, consume 6 · neto +4/min');
     expect(ficha).not.toContain('title=');
-    const barra = htmlEleccionBarra(a, esc);
-    expect(barra).toContain('data-tip="recurso:madera"');
-    expect(barra).toContain('data-tip-nota=');
-    expect(contenidoTip({ dataset: { tip: 'recurso:madera', tipNota: 'Clic para ponerlo en la barra' } } as unknown as HTMLElement)).toContain('Clic para ponerlo en la barra');
+    expect(htmlGuardado(contextoDe(a)).html).toContain('data-tip="recurso:madera"');
+    expect(contenidoTip({ dataset: { tip: 'recurso:madera' } } as unknown as HTMLElement)).toContain('Madera');
   });
 
   test('sin cifras: ni existencias ni ritmos, solo el aviso de almacén lleno (0.195.0)', () => {
@@ -167,11 +166,11 @@ describe('el tooltip de los recursos del Almacén', () => {
     sinFaccion();
   });
 
-  test('el pan: lo comen todos, solo hace crecer a los pesants, y sale del horno', () => {
+  test('el pan: lo comen todos, solo hace crecer a los campesinos, y sale del horno', () => {
     const t = sinEtiquetas(htmlTipRecurso(plaza(1), 'pan'));
     expect(t).toContain('Lo comen todos los tipos de población, a partes iguales con los demás básicos');
     expect(t).not.toContain('por cabeza');
-    expect(t).toContain('los pesants crecen ×2');
+    expect(t).toContain('los campesinos crecen ×2');
     expect(t).toContain('De dónde sale');
     expect(htmlTipRecurso(plaza(1), 'pan')).toContain('Horno');
   });
@@ -241,116 +240,62 @@ describe('el tooltip de los recursos del Almacén', () => {
   });
 });
 
-describe('la elección de la barra de arriba en el Almacén (0.195.0)', () => {
-  const botones = (h: string): string[] => [...h.matchAll(/data-barra-recurso="([^"]+)"/g)].map((m) => m[1]!);
-  /** Una raíz de mentira con los botones de la cabecera: `pulsar('[data-barra-todos]')` hace el clic. */
-  const raizFalsa = (): { raiz: HTMLElement; pulsar: (sel: string) => void } => {
-    const clics = new Map<string, () => void>();
-    const raiz = {
-      querySelectorAll: () => [],
-      querySelector: (sel: string) => ({ addEventListener: (_: string, f: () => void) => { clics.set(sel, f); } }),
-    } as unknown as HTMLElement;
-    return { raiz, pulsar: (sel) => clics.get(sel)?.() };
+describe('lo guardado y la barra de arriba', () => {
+  const vasijas = (h: string): string[] => [...h.matchAll(/data-mirar="([^"]+)"/g)].map((m) => m[1]!);
+  const abrir = (a: Asentamiento) => {
+    const { cuerpo, tocar } = botones(), c = contextoDe(a, {}, { cuerpo });
+    cablearGuardado(c);
+    return { c, tocar };
   };
 
-  test('de serie, solo los recursos con algo (y los que ya van en la barra), con «Mostrar todos»', () => {
-    const a = plaza(1, [], { madera: { cantidad: 50, capacidad: 900 }, piedra: { cantidad: 0, capacidad: 900 }, oro: { cantidad: 0.4, capacidad: 900 }, cobre: { cantidad: 0, capacidad: 900 } });
-    alternarRecursoDeLaBarra(a, 'cobre'); // elegido aunque esté a 0: sale para poder quitarlo
-    const h = htmlEleccionBarra(a, esc);
-    expect(botones(h)).toEqual(['madera', 'cobre']);
-    expect(h).toContain('data-barra-todos');
-    expect(h).toContain('Mostrar todos');
-    const { raiz, pulsar } = raizFalsa();
-    cablearEleccionBarra(raiz, a, () => {}, () => {});
-    pulsar('[data-barra-sola]'); // vuelve a ir sola
+  test('de serie, solo lo que hay y lo que ya va en la barra; con un botón, todo', () => {
+    const { c, tocar } = abrir(plaza(1, [], { madera: { cantidad: 50, capacidad: 900 }, piedra: { cantidad: 0, capacidad: 900 }, cobre: { cantidad: 0, capacidad: 900 }, cuero: { cantidad: 0, capacidad: 900 } }));
+    expect(vasijas(htmlGuardado(c).html)).not.toContain('cuero');
+    expect(htmlGuardado(c).html).toContain('Ver también lo que no hay');
+    tocar('data-ver-todos');
+    expect(vasijas(htmlGuardado(c).html)).toContain('cuero');
+    expect(htmlGuardado(c).html).toContain('Ver solo lo que hay');
+    tocar('data-ver-todos');
+    expect(vasijas(htmlGuardado(c).html)).not.toContain('cuero');
   });
 
-  test('«Mostrar todos» enseña el resto y se vuelve «Solo los que hay»', () => {
-    const a = plaza(1, [], { madera: { cantidad: 50, capacidad: 900 }, piedra: { cantidad: 0, capacidad: 900 } });
-    let repintes = 0;
-    const { raiz, pulsar } = raizFalsa();
-    cablearEleccionBarra(raiz, a, () => { repintes += 1; }, () => {});
-    pulsar('[data-barra-todos]');
-    expect(repintes).toBe(1);
-    const todos = htmlEleccionBarra(a, esc);
-    expect(botones(todos)).toContain('piedra');
-    expect(todos).toContain('Solo los que hay');
-    pulsar('[data-barra-todos]');
-    expect(botones(htmlEleccionBarra(a, esc))).not.toContain('piedra');
-  });
-
-  test('si todo tiene algo, no hay botón', () => {
-    expect(htmlEleccionBarra(plaza(1, [], {}), esc)).not.toContain('data-barra-todos');
+  test('lo elegido se pone y se quita de la barra; lo puesto a mano se ve aunque no quede', () => {
+    const { c, tocar } = abrir(plaza(1, [], { madera: { cantidad: 50, capacidad: 900 }, cobre: { cantidad: 0, capacidad: 900 } }));
+    tocar('data-en-la-barra', 'cobre');
+    expect(vasijas(htmlGuardado(c).html)).toContain('cobre');
+    tocar('data-mirar', 'cobre');
+    expect(htmlGuardado(c).encima).toContain('Quitarla');
+    expect(htmlGuardado(c).encima).toContain('Que la elija el juego');
+    tocar('data-barra-sola');
+    expect(vasijas(htmlGuardado(c).html)).not.toContain('cobre');
   });
 });
 
-describe('el tooltip de los edificios construidos (0.195.0)', () => {
+describe('los edificios en pie', () => {
   const conMejora = (e: Edificio, nivelObjetivo: number): Edificio => ({ ...e, mejora: { nivelObjetivo, completaEn: 0 } }) as Edificio;
+  const casilla = (tipo: string, ...lista: Edificio[]): string => htmlConstruir(contextoDe(plaza(4, lista))).html.match(new RegExp(`<button[^>]*data-construido="[^"]*e-${tipo}[^]*?</button>`))?.[0] ?? '';
+  const detalle = (h: string): string => h.match(/data-detalle="([^"]*)"/)?.[1] ?? '';
 
-  test('cada cuadrito de «Construidos» lo pide con data-tip y sin el title del navegador', () => {
-    const html = htmlConstruidosVentana(plaza(2, [edificio('horno'), edificio('granja', 2)]), esc);
-    expect(html).toContain('data-tip="construido:horno"');
-    expect(html).toContain('data-tip="construido:granja"');
-    expect(html).not.toMatch(/class="construido[^"]*"[^>]*title=/);
-    expect(contenidoTip({ dataset: { tip: 'construido:horno' } } as unknown as HTMLElement)).toContain('<h3>Horno</h3>');
+  test('varios del mismo tipo van juntos: cuántos, los que se mejoran y los dañados', () => {
+    const casas = [edificio('vivienda'), { ...edificio('vivienda'), id: 'e-vivienda-2', danado: true } as Edificio, conMejora({ ...edificio('vivienda'), id: 'e-vivienda-3' }, 2)];
+    const h = casilla('vivienda', ...casas);
+    expect(h).toContain('<b>3</b>');
+    expect(detalle(h)).toBe('Uno mejorándose&#10;Uno dañado');
+    expect(h).toContain('data-construido="e-vivienda e-vivienda-2 e-vivienda-3"');
   });
 
-  // La Granja tiene un solo nivel desde el motor 3d05872: los niveles se prueban con el Granero, que tiene cuatro.
-  test('la granja, de un solo nivel: ni nivel, ni mejora, ni cifras de producción', () => {
-    const t = sinEtiquetas(htmlTipConstruido(plaza(2, [edificio('granja')]), 'granja'));
-    expect(t).toContain('uno en la plaza');
-    expect(t).not.toContain('· nivel');
-    expect(t).not.toContain('Mejora al nivel');
-    expect(t).not.toContain('nivel más alto');
-    expect(t).not.toContain('/min');
-    expect(t).toContain('Clic para verlo en la plaza.');
-  });
-
-  test('el granero de nivel 2: lo que tiene, todo junto, y solo la mejora al nivel 3', () => {
-    const t = sinEtiquetas(htmlTipConstruido(plaza(4, [edificio('granero', 2)]), 'granero'));
-    expect(t).toContain('uno en la plaza · nivel 2');
-    expect(t).not.toContain('de 4');
-    expect(t).toContain('Lo que tiene');
-    expect(t).toContain('Mejora al nivel 3');
-    expect(t).not.toContain('Mejora al nivel 4');
-    expect(t).toContain('Clic para verlo en la plaza.');
-  });
-
-  test('la mejora siguiente sin lo bloqueado: sin su tecnología, ni la receta nueva ni el nivel que la pide', () => {
-    // la carpintería 2 hace carros de guerra solo con «Carros de guerra»
-    const carp = (): string => sinEtiquetas(htmlTipConstruido(plaza(3, [edificio('carpinteria')]), 'carpinteria'));
-    expect(carp()).toContain('Mejora al nivel 2');
-    expect(carp()).not.toContain('Carro de guerra');
+  test('una mejora dice lo que añade, y no lo que pide una tecnología que no tienes', () => {
+    const da = (tipo: string, nivel: number): string => texto(loQueAnade(tipo, nivel).join(' '));
+    expect(da('granero', 3)).toMatch(/\d+ de cabida para el trigo/);
+    expect(da('carpinteria', 2)).not.toContain('Carro de guerra');
     estadoCliente.proyeccionUltima = { faccionId: 'f-1', facciones: [], tecnologiasAdoptadas: ['carros_guerra'], asentamientos: [] } as unknown as ProyeccionJugador;
-    expect(carp()).toMatch(/Carro de guerra, con .*madera.*cuero curtido.*lingote de bronce/);
-    // la fundición 3 pide «Forja de hierro estandarizada»: sin ella, no se enseña esa mejora
-    const fund = sinEtiquetas(htmlTipConstruido(plaza(4, [edificio('fundicion', 2)]), 'fundicion'));
-    expect(fund).not.toContain('Mejora al nivel 3');
-    expect(fund).not.toContain('nivel más alto');
+    expect(da('carpinteria', 2)).toMatch(/Carro de guerra, con .*madera.*cuero curtido.*lingote de bronce/);
     estadoCliente.proyeccionUltima = null;
   });
 
-  test('varios del mismo tipo: cuántos, el mejor nivel, los que se mejoran y los dañados', () => {
-    const casas = [edificio('vivienda'), { ...edificio('vivienda'), id: 'e-2', danado: true } as Edificio, conMejora({ ...edificio('vivienda'), id: 'e-3' }, 2)];
-    const t = sinEtiquetas(htmlTipConstruido(plaza(2, casas), 'vivienda'));
-    expect(t).toContain('3 en la plaza');
-    expect(t).toContain('Uno se está mejorando');
-    expect(t).toContain('Uno está dañado');
-    expect(t).toContain('Lo que tiene cada uno');
-    expect(t).toContain('cada clic, el siguiente');
-  });
-
-  test('de niveles distintos, cuenta el mejor', () => {
-    const t = sinEtiquetas(htmlTipConstruido(plaza(4, [edificio('granero', 1), { ...edificio('granero', 2), id: 'e-2' } as Edificio]), 'granero'));
-    expect(t).toContain('2 en la plaza · nivel 1 a 2');
-    expect(t).toContain('Lo que tiene el mejor');
-    expect(t).toContain('Mejora del mejor al nivel 3');
-  });
-
-  test('en su nivel más alto no ofrece mejora', () => {
-    const t = sinEtiquetas(htmlTipConstruido(plaza(4, [edificio('granero', 4)]), 'granero'));
-    expect(t).not.toContain('Mejora al nivel');
-    expect(t).toContain('Está en su nivel más alto.');
+  test('lo que da ahora un edificio, sin cifras de producción', () => {
+    expect(texto(loQueDaAhora('granja', 1).join(' '))).toContain('Trigo');
+    expect(texto(loQueDaAhora('granja', 1).join(' '))).not.toContain('/min');
   });
 });
 
