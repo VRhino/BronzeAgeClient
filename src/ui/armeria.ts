@@ -126,9 +126,6 @@ export function puedeAbrirLaForja(p: ProyeccionJugador, a: Asentamiento, resideA
   return dentro && resideAqui && (a.cargos?.tesoreroId === p.heroeId || a.cargos?.gobernadorId === p.heroeId);
 }
 
-/** La Armería de un campamento de mercenarios, que solo es tienda, como plaza de mentira que no abre ningún metal. */
-export const armeriaDeCampamento = (id: string): Asentamiento => ({ id, metalesArmeria: [] } as unknown as Asentamiento);
-
 const valor = (x: unknown): number => Number(x ?? 0);
 /** El texto de los hechos de la Armería: `heroe.objeto_comprado`, `heroe.objeto_vendido`, `heroe.objeto_forjado` y `asentamiento.forja_configurada`. */
 export function textoDeHechoArmeria(codigo: string, d: Record<string, unknown>, nombrePlaza: (id: string) => string): string | null {

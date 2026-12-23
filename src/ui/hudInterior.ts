@@ -1,4 +1,4 @@
-// El HUD del campamento de mercenarios y del pueblo o la aldea, a pantalla completa como la plaza (Víctor, 2026-11-03: «como la plaza, la vista 3D
+// El HUD del pueblo, la aldea y la avanzada, a pantalla completa como la plaza (Víctor, 2026-11-03: «como la plaza, la vista 3D
 // ocupe toda la pantalla y los paneles se acomoden»). Es el mismo esqueleto que el de la plaza (`.plaza-3d`, `hudPlaza.ts`): arriba a la izquierda
 // un blasón con lo que es el sitio; debajo, el riel con una ventana por cada parte (las pestañas de antes); abajo, el pie con lo que se lleva o se
 // guarda; en la esquina, el minimapa. Aquí está el HTML; quien lo pinta y cablea es `main.ts`.
@@ -16,12 +16,6 @@ const svg = (lado: number, dibujo: string): string => `<svg class="icono-edifici
 const DIBUJO = {
   // un rollo de papiro abierto, con sus renglones
   resumen: `<path ${R} d="M8 5h17v20a3 3 0 0 1-3 3H8Z"/><path ${T} d="M8 5a3 3 0 0 0 0 6h3M12 13h9M12 17h9M12 21h6"/>`,
-  // un yelmo con su cimera, de frente
-  mercenarios: `<path ${R} d="M8 26V15a8 8 0 0 1 16 0v11h-5v-7h-6v7Z"/><path ${T} d="M16 7V3M12 4c2-2 6-2 8 0M13 19v-3h6v3"/>`,
-  // el carro con dos monedas encima
-  fondo: `<path ${R} d="M4 18h20v5H4Z"/><circle ${R} cx="9" cy="25" r="3"/><circle ${R} cx="20" cy="25" r="3"/><path ${T} d="M24 20h5"/><circle ${R} cx="12" cy="11" r="4"/><circle ${R} cx="19" cy="9" r="4"/>`,
-  // la tienda de lona con su mástil y la entrada abierta
-  campamento: `<path ${R} d="M3 26 16 6l13 20Z"/><path ${T} d="M16 3v3M16 26l-4-8h8l-4 8M1 26h30"/>`,
   // el escudo con la lanza cruzada
   guarnicion: `<path ${R} d="M16 5l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V8Z"/><path ${T} d="M6 27 26 5M23 5h3v3"/>`,
   // el carro de bueyes, de lado
@@ -32,8 +26,7 @@ const DIBUJO = {
 
 /** El icono de una parte: el de su edificio si lo tiene, si no uno propio. */
 function iconoDeParte(parte: string, lado = 28): string {
-  const edificio: Record<string, string> = { tropa: 'barracon', mercado: 'mercado', taberna: 'taberna' };
-  if (edificio[parte]) return iconoEdificio(edificio[parte]!, lado);
+  if (parte === 'tropa') return iconoEdificio('barracon', lado);
   const d = DIBUJO[parte as keyof typeof DIBUJO];
   return d ? svg(lado, d) : iconoEdificio(parte, lado);
 }
@@ -43,10 +36,7 @@ export function iconoDePueblo(tipo: string, lado = 46, cultivo?: string): string
   return iconoEdificio(tipo === 'aldeaAgricola' ? (cultivo === 'ganado' ? 'corral' : 'granja') : tipo, lado);
 }
 
-/** El icono del campamento, para su blasón. */
-export const ICONO_CAMPAMENTO = svg(46, DIBUJO.campamento);
-
-/** El blasón de un campamento o un pueblo: su icono en vez de escudo, el nombre y una o dos líneas de lo que es para ti. */
+/** El blasón de un pueblo: su icono en vez de escudo, el nombre y una o dos líneas de lo que es para ti. */
 export function htmlBlasonInterior(b: { icono: string; nombre: string; lineas: string[] }, esc: Escapar): string {
   return `<span class="asent-blason-escudo blason-interior-icono">${b.icono}</span>
     <span class="asent-blason-texto"><span class="asent-blason-nombre"><strong class="asent-nombre">${esc(b.nombre)}</strong></span>${b.lineas.map((l) => `<small>${esc(l)}</small>`).join('')}</span>`;

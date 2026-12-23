@@ -3,6 +3,7 @@ import { bloqueDeDatos, catalogoDeTecnologia, nivelesDeEdificio, type Proyeccion
 import { dibujoA, figura } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, Edificio } from '../tiposDominio';
+import type { VentanaPuerta } from './accionesPuerta';
 import { nombreDeTecnologia } from './aedas';
 import { carroDe, sitiosDentroDePlaza, type SitioAlmacen } from './almacenPuerta';
 import { mostrar as mostrarAviso } from './avisos';
@@ -23,8 +24,8 @@ import { romano } from './ventanaHeroeAjeno';
 
 const ORDEN = Object.keys(RECURSO_NOMBRE);
 const nombreDeEdificio = (tipo: string): string => EDIFICIO_NOMBRE[tipo] ?? tipo;
-const vasija = (r: string, parte: number): string => `<span class="vp-vasija" style="--l:${Math.round(Math.min(1, parte) * 100)}%">${dibujoA(`r-${r}`, 32)}</span>`;
-const lleno = (a: Asentamiento, r: string): number => { const x = a.almacen?.[r]; return x?.capacidad ? Math.min(1, x.cantidad / x.capacidad) : 0; };
+export const vasija = (r: string, parte: number): string => `<span class="vp-vasija" style="--l:${Math.round(Math.min(1, parte) * 100)}%">${dibujoA(`r-${r}`, 32)}</span>`;
+export const lleno = (a: Asentamiento, r: string): number => { const x = a.almacen?.[r]; return x?.capacidad ? Math.min(1, x.cantidad / x.capacidad) : 0; };
 
 // ---------------------------------------------------------------- lo guardado
 
@@ -229,16 +230,19 @@ const sitioDe = (sitios: SitioAlmacen[]): SitioAlmacen => sitios.find((s) => s.c
 const conAlgo = (x: Record<string, number>): [string, number][] => ORDEN.filter((r) => (x[r] ?? 0) >= 1).map((r) => [r, Math.floor(x[r]!)]);
 const libreEn = (carro: { bienes: Record<string, number>; capacidad: number }): number => Math.max(0, Math.floor(carro.capacidad) - Object.values(carro.bienes).reduce((t, n) => t + Math.floor(n), 0));
 
-/** El carro y el sitio de donde se carga (también en Tu base): tocar una cosa la pasa al otro lado. `parte`: cuán llena sale cada vasija del sitio. */
-export function htmlTrasvase(p: ProyeccionJugador, sitios: SitioAlmacen[], parte: (r: string, s: SitioAlmacen) => number): { html: string; pie?: string } {
+/** Cuán llena sale una vasija de un sitio; en el tuyo todo comparte el hueco y salen iguales. */
+const parte = (s: SitioAlmacen, r: string): number => { const hay = s.almacen[r] ?? 0, cabe = hay + s.hueco(r, s.almacen); return s.clave === 'personal' || !Number.isFinite(cabe) ? 0.4 : Math.min(1, hay / (cabe || 1)); };
+
+/** El carro y el sitio de donde se carga (en la plaza, en Tu base, a la puerta y al salir): tocar una cosa la pasa al otro lado. */
+export function htmlTrasvase(p: ProyeccionJugador, sitios: SitioAlmacen[]): { html: string; pie?: string } {
   const s = sitioDe(sitios), carro = carroDe(p), lleva = conAlgo(carro.bienes), libre = libreEn(carro), uso = Math.floor(carro.capacidad) - libre;
   const personal = s.clave === 'personal', alli = conAlgo(s.almacen), que = punado === Infinity ? 'todo lo que quepa' : `${punado}`;
   return {
     html: `<div class="vp-carro"><span class="vp-carga">${lleva.map(([r, n]) => { const no = s.motivoDejar(r); return `<button type="button" data-bajar="${r}"${no ? ' disabled' : ''}${letrero(RECURSO_NOMBRE[r]!, [no ?? `Toca para bajar ${que}.`])}>${dibujoA(`r-${r}`, 38)}<b>${miles(n)}</b></button>`; }).join('') || '<small>El carro va vacío</small>'}</span>${dibujoA('caravana', 118)}${cupo(uso, Math.floor(carro.capacidad))}</div>
-      ${sitios.length > 1 ? `<div class="vp-lados" role="group" aria-label="De dónde se carga">${sitios.map((x) => `<button type="button" data-sitio="${escapar(x.clave)}" aria-pressed="${x === s}">${dibujoA(x.clave === 'personal' ? 'alijo' : 'e-almacen', 40)}<b>${x.clave === 'personal' ? 'Tu almacén' : 'Almacén de la plaza'}</b></button>`).join('')}</div>` : cinta(personal ? 'Tu almacén' : 'Almacén de la plaza')}
-      ${s.motivoSacar ? fila(candado(38), 'No se puede sacar', escapar(s.motivoSacar)) : alli.length ? `<div class="vp-estante">${alli.map(([r, n]) => `<button type="button" class="vp-bien" data-subir="${r}"${libre ? '' : ' disabled'}${letrero(RECURSO_NOMBRE[r]!, [libre ? `Toca para subir ${que} al carro.` : 'El carro va lleno.'])}>${vasija(r, parte(r, s))}<b>${miles(n)}</b></button>`).join('')}</div>` : nada('alijo', 'Vacío', 'Aquí no hay nada que cargar.')}
+      ${sitios.length > 1 ? `<div class="vp-lados" role="group" aria-label="De dónde se carga">${sitios.map((x) => `<button type="button" data-sitio="${escapar(x.clave)}" aria-pressed="${x === s}">${dibujoA(x.clave === 'personal' ? 'alijo' : 'e-almacen', 40)}<b>${escapar(x.nombre)}</b></button>`).join('')}</div>` : cinta(s.nombre)}
+      ${s.motivoSacar ? fila(candado(38), 'No se puede sacar', escapar(s.motivoSacar)) : alli.length ? `<div class="vp-estante">${alli.map(([r, n]) => `<button type="button" class="vp-bien" data-subir="${r}"${libre ? '' : ' disabled'}${letrero(RECURSO_NOMBRE[r]!, [libre ? `Toca para subir ${que} al carro.` : 'El carro va lleno.'])}>${vasija(r, parte(s, r))}<b>${miles(n)}</b></button>`).join('')}</div>` : nada('alijo', 'Vacío', 'Aquí no hay nada que cargar.')}
       <div class="vp-linea2" role="group" aria-label="Cuánto mueve cada toque">${PUNADOS.map(([n, texto]) => `<button type="button" class="vp-liso" data-punado="${n}" aria-pressed="${n === punado}">${texto}</button>`).join('')}</div>
-      <p class="vp-pista">Toca algo para subirlo al carro. Tócalo en el carro para bajarlo ${personal ? 'a tu almacén' : 'al almacén de la plaza'}.</p>`,
+      <p class="vp-pista">Toca algo para subirlo al carro. Tócalo en el carro para bajarlo ${personal ? 'a tu almacén' : 'al almacén'}.${s.notaDejar && lleva.some(([r]) => s.motivoDejar(r)) ? ` ${escapar(s.notaDejar)}` : ''}</p>`,
     pie: sitios.some((x) => x.clave === 'personal') && !miColumna(p) && lleva.length ? `<div class="losa-pie">${acto('Todo a mi almacén', 'data-todo-a-lo-mio', { id: 'alijo' })}</div>` : undefined,
   };
 }
@@ -253,8 +257,12 @@ export function cablearTrasvase({ cuerpo, ejecutar }: { cuerpo: HTMLElement; eje
   alTocar(cuerpo, 'data-todo-a-lo-mio', (_v, b) => void mandar({ ejecutar }, b, 'vaciarCarro', { heroeId: p.heroeId }));
 }
 
-export function htmlCarro(c: ContextoPlaza): { html: string; pie?: string } {
-  const { proyeccion: p, asentamiento: a } = c, { html, pie } = htmlTrasvase(p, sitiosDentroDePlaza(p, a), (r, s) => (s.clave === 'personal' ? 0.4 : lleno(a, r)));
+/** La ventana «Almacén» a la puerta de un sitio. */
+export const ventanaDeTrasvase = (p: ProyeccionJugador, sitios: SitioAlmacen[], ejecutar: Ejecutar, repintar: () => void): VentanaPuerta =>
+  ({ titulo: 'Almacén', icono: 'e-almacen', barro: true, html: htmlTrasvase(p, sitios).html, cablear: (cuerpo) => cablearTrasvase({ cuerpo, ejecutar }, p, sitios, repintar) });
+
+export function htmlCarro(c: ContextoPlaza, sitios = sitiosDentroDePlaza(c.proyeccion, c.asentamiento)): { html: string; pie?: string } {
+  const { proyeccion: p, asentamiento: a } = c, { html, pie } = htmlTrasvase(p, sitios);
   const gobernador = !a.tomada && a.cargos?.gobernadorId === p.heroeId, cerrado = Boolean(a.almacenCerradoACiudadanos), caravanas = miColumna(p)?.caravanasAdjuntasIds?.length ? htmlCaravanasAdjuntas(p) : '';
   return {
     html: `${html}
@@ -264,9 +272,9 @@ export function htmlCarro(c: ContextoPlaza): { html: string; pie?: string } {
   };
 }
 
-export function cablearCarro(c: ContextoPlaza): void {
+export function cablearCarro(c: ContextoPlaza, sitios = sitiosDentroDePlaza(c.proyeccion, c.asentamiento)): void {
   const { proyeccion: p, asentamiento: a, cuerpo } = c;
-  cablearTrasvase(c, p, sitiosDentroDePlaza(p, a), c.refrescar);
+  cablearTrasvase(c, p, sitios, c.refrescar);
   alTocar(cuerpo, 'data-abierto', (_v, b) => void mandar(c, b, 'cerrarAlmacenACiudadanos', { asentamientoId: a.id, cerrado: b.getAttribute('aria-checked') === 'true' }));
   cablearCaravanasAdjuntas(cuerpo, p, c.ejecutar);
 }

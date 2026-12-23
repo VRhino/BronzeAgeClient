@@ -1,6 +1,5 @@
-// Chips en lugar de desplegables, grupo 3 (aprobado por Víctor el 2026-12-07, 5.9, 5.13 y 5.14): la tropa de serie del escalón de la avanzada en
-// cartas; los héroes (sucesor del ejército, vetar en la puerta) y los lugares de la taberna en chips en fila,
-// los lugares por cercanía al héroe. Sin DOM: sobre el HTML, con el input oculto que lleva los atributos que tenía el select.
+// Chips en lugar de desplegables, grupo 3 (aprobado por Víctor el 2026-12-07, 5.9 y 5.13): la tropa de serie del escalón de la avanzada en
+// cartas y los héroes (sucesor del ejército, vetar en la puerta). Sin DOM: sobre el HTML, con el input oculto que lleva los atributos que tenía el select.
 import { describe, expect, test, vi } from 'vitest';
 import { botones } from './plaza/contexto';
 import type { ProyeccionJugador } from '../src/apiCliente';
@@ -22,7 +21,6 @@ vi.mock('../src/apiCliente', async (original) => ({
 const { htmlEleccionDeTropa } = await import('../src/ui/avanzadas');
 const { htmlPanelEjercito } = await import('../src/ui/ejercitos');
 const { cablearPuerta, htmlPuerta } = await import('../src/ui/panelPuerta');
-const { renderPanelIntel } = await import('../src/ui/panelIntel');
 
 const e = (t: string): string => t.replace(/"/g, '&quot;');
 const NOMBRES = { 'h-2': 'Aquiles', 'h-3': 'Briseida', 'h-4': 'Calcante' };
@@ -82,40 +80,5 @@ describe('5.13 héroes en chips con desplazamiento', () => {
     cablearPuerta(c);
     tocar('data-vetando');
     expect(vetables()).toEqual(['h-4']);
-  });
-});
-
-describe('5.14 lugares de la taberna, por cercanía al héroe', () => {
-  const ajena = (id: string, nombre: string, x: number, nivel = 1) => ({ id, nombre, faccionId: 'f-2', nivel, posicion: { x, y: 0 }, zona: [] });
-  const p = proy({
-    heroe: { displayName: 'Yo', ubicacion: { tipo: 'mercenarios', campamentoId: 'mc-1' }, escuadrones: [], almacenPersonal: { oro: 50 } },
-    campamentosMercenarios: [{ id: 'mc-1', posicion: { x: 0, y: 0 }, residentesIds: ['h-1'] }, { id: 'mc-2', posicion: { x: 25, y: 0 }, residentesIds: [] }],
-    asentamientos: [{ id: 'as-1', nombre: 'Micenas', posicion: { x: 3, y: 4 }, edificios: [{ tipo: 'taberna', estado: 'activo', nivelInterno: 1 }], almacen: { oro: { cantidad: 80 } } }],
-    asentamientosAvistados: [ajena('as-9', 'Argos', 40, 2), ajena('as-7', 'Tirinto', 10, 3), ajena('as-8', 'Lerna', 30)],
-  });
-
-  test('taberna: la más cercana primero, con su distancia, y la elegida se conserva al repintar', async () => {
-    const { estadoIntel } = await import('../src/ui/panelIntel');
-    const html = renderPanelIntel(p, e);
-    expect(grupo(html, 'id="intel-origen"')).toEqual({ forma: 'fila', valores: ['mc-1', 'as-1'], activo: 'mc-1' });
-    expect(html).toContain('<small>a 5</small>');
-    estadoIntel.origen = 'as-1';
-    expect(grupo(renderPanelIntel(p, e), 'id="intel-origen"').activo).toBe('as-1');
-    estadoIntel.origen = null;
-  });
-
-  test('mirar alrededor de: «A mano» y luego plazas y campamentos por cercanía; el punto elegido marcado', async () => {
-    const { estadoIntel } = await import('../src/ui/panelIntel');
-    const g = grupo(renderPanelIntel(p, e), 'id="intel-cerca"');
-    expect(g).toEqual({ forma: 'fila', valores: ['', '0,0', '10,0', '25,0', '30,0', '40,0'], activo: '' });
-    estadoIntel.centro = { x: 30, y: 0 };
-    expect(grupo(renderPanelIntel(p, e), 'id="intel-cerca"').activo).toBe('30,0');
-    estadoIntel.centro = null;
-  });
-
-  test('plaza del informe: por cercanía, con nivel, precio y distancia', () => {
-    const html = renderPanelIntel(p, e);
-    expect(grupo(html, 'id="intel-plaza"')).toEqual({ forma: 'fila', valores: ['as-7', 'as-8', 'as-9'], activo: 'as-7' });
-    expect(html).toMatch(/data-eleccion-valor="as-7".*?<small>nivel 3 · \S+ 30 · a 10<\/small>/);
   });
 });

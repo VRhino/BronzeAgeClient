@@ -168,21 +168,37 @@ let logrosAbiertos = false;
 
 // ---------------------------------------------------------------- la ficha de un saber
 
-function loQueAbre({ G }: Arbol, id: string): string {
-  const D = G.D, k = D.tec[id]!, cosa = (dib: string, texto: string, atributos = ''): string => `<span${atributos}>${dib}<small>${escapar(texto)}</small></span>`, metal = metalDe(id);
+/** Lo que abre un saber: el dibujo, qué es y a qué alto. */
+function cosasQueAbre({ G }: Arbol, id: string): [string, string, number][] {
+  const D = G.D, k = D.tec[id]!, metal = metalDe(id);
   const niveles = Object.entries(D.edificios).flatMap(([t, x]) => [...(x.construir.tec === id ? [[t, 0] as const] : []), ...Object.entries(x.niveles).filter(([, l]) => l.tec === id).map(([n]) => [t, Number(n)] as const)]);
   const EFECTO: Record<string, [string, string]> = { disciplina_formacion: ['defensa', 'Muro de escudos y otras formaciones cerradas'], ejercito_permanente: ['ejercito', EFECTO_CORTO.ejercito_permanente!], logistica_campana: ['alijo', EFECTO_CORTO.logistica_campana!], instituciones_civicas: ['ciudad4', 'Ciudades de nivel IV'] };
-  const l = [
-    ...D.tropas.filter((t) => t.tecnologia === id).map((t) => cosa(tropa(t.id, 62), t.nombre)),
-    ...niveles.map(([t, n]) => cosa(dibujoA(`e-${t}`, 48), `${EDIFICIO_NOMBRE[t] ?? t}${n ? ` ${ROMANO[n] ?? n}` : ''}`)),
-    ...Object.entries(D.recetas).filter(([, r]) => r.tec === id).map(([r]) => cosa(dibujoA(`r-${r}`, 40), RECURSO_NOMBRE[r] ?? r)),
-    ...Object.entries(BRUTO).filter(([, r]) => r.tec === id).map(([r]) => cosa(dibujoA(`r-${r}`, 40), `Sacar ${nombreDeRecurso(r)}`)),
-    ...(k.bonusProduccion ? [cosa(dibujoA(`r-${k.bonusProduccion.recurso}`, 42), `${RECURSO_NOMBRE[k.bonusProduccion.recurso] ?? k.bonusProduccion.recurso} ×${String(k.bonusProduccion.factor).replace('.', ',')}`)] : []),
-    ...(EFECTO[id] ? [cosa(dibujoA(EFECTO[id]![0], 42), EFECTO[id]![1])] : []),
-    ...(metal ? [cosa(dibujoA('armeria', 42), `Equipo de héroe de ${metal}`)] : []),
-    ...(CANON_CORTO[id] ? [cosa(dibujoA('ariete', 42), `${CANON_CORTO[id]}, aún sin efecto`)] : []),
+  return [
+    ...D.tropas.filter((t) => t.tecnologia === id).map((t): [string, string, number] => [`t-${t.id}`, t.nombre, 62]),
+    ...niveles.map(([t, n]): [string, string, number] => [`e-${t}`, `${EDIFICIO_NOMBRE[t] ?? t}${n ? ` ${ROMANO[n] ?? n}` : ''}`, 48]),
+    ...Object.entries(D.recetas).filter(([, r]) => r.tec === id).map(([r]): [string, string, number] => [`r-${r}`, RECURSO_NOMBRE[r] ?? r, 40]),
+    ...Object.entries(BRUTO).filter(([, r]) => r.tec === id).map(([r]): [string, string, number] => [`r-${r}`, `Sacar ${nombreDeRecurso(r)}`, 40]),
+    ...(k.bonusProduccion ? [[`r-${k.bonusProduccion.recurso}`, `${RECURSO_NOMBRE[k.bonusProduccion.recurso] ?? k.bonusProduccion.recurso} ×${String(k.bonusProduccion.factor).replace('.', ',')}`, 42] as [string, string, number]] : []),
+    ...(EFECTO[id] ? [[...EFECTO[id]!, 42] as [string, string, number]] : []),
+    ...(metal ? [['armeria', `Equipo de héroe de ${metal}`, 42] as [string, string, number]] : []),
+    ...(CANON_CORTO[id] ? [['ariete', `${CANON_CORTO[id]}, aún sin efecto`, 42] as [string, string, number]] : []),
   ];
-  return l.length ? `<div class="fa-abren">${l.join('')}</div>` : '';
+}
+const dibujoDeCosa = (dib: string, alto: number): string => (dib.startsWith('t-') ? tropa(dib.slice(2), alto) : dibujoA(dib, alto));
+function loQueAbre(a: Arbol, id: string): string {
+  const l = cosasQueAbre(a, id);
+  return l.length ? `<div class="fa-abren">${l.map(([dib, texto, alto]) => `<span>${dibujoDeCosa(dib, alto)}<small>${escapar(texto)}</small></span>`).join('')}</div>` : '';
+}
+
+/** Un saber para las demás ventanas: su nombre, su Era, su medallón, en pequeño lo que abre y los que hay que aprender antes. */
+export function saber(p: ProyeccionJugador, id: string, alto: number, alCargar?: () => void): { nombre: string; era: number; medallon: string; abre: string; antes: string[] } | null {
+  const a = arbolDe(p, alCargar), k = a?.G.D.tec[id];
+  if (!a || !k) return null;
+  return {
+    nombre: k.nombre, era: a.G.nodos.get(id)?.era ?? 1, medallon: medallon(a, id, alto),
+    abre: cosasQueAbre(a, id).map(([dib, texto, h]) => (dib.startsWith('t-') ? dibujoDeCosa(dib, 46) : `<span tabindex="0"${letrero(texto)}>${dibujoDeCosa(dib, Math.round(h * 0.78))}</span>`)).join(''),
+    antes: k.hito.flatMap((c) => (c.tipo === 'tecnologia' && !a.E.adoptadas.includes(c.id) ? [a.G.D.tec[c.id]?.nombre ?? c.id] : [])),
+  };
 }
 
 function ficha(p: ProyeccionJugador, a: Arbol, id: string): string {

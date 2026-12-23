@@ -13,7 +13,6 @@ const { catalogoDeCaravanas } = await import('../src/apiCliente');
 const { cablearCaravanas, htmlCaravanas } = await import('../src/ui/mercadoFlota');
 const { caravanasLibres } = await import('../src/ui/flotaLogica');
 const { mirando } = await import('../src/ui/mercadoComun');
-const { enganchables } = await import('../src/ui/caravanasDeSalida');
 const { traducirOrden } = await import('../src/motor/ordenes');
 
 beforeAll(async () => {
@@ -105,8 +104,4 @@ describe('los carros sueltos', () => {
 describe('en el taller no se ofrece para nada más', () => {
   const cs = [car('car-1', 'disponible'), car('car-2', 'en_taller')];
   test('ir a por una orden lejos', () => expect(caravanasLibres(flota(cs).c.proyeccion, flota(cs).c.asentamiento).map((x) => x.caravana.id)).toEqual(['car-1']));
-  test('llevársela al salir', () => {
-    const { c } = flota(cs), p = { ...c.proyeccion, ejercitos: [{ id: 'ej-4', tipo: 'ejercito', liderId: 'h', participantes: [{ heroeId: 'h' }], caravanasAdjuntasIds: [], posicionActual: AQUI }] } as never;
-    expect(enganchables(p, { tipo: 'plazaAjena', asentamiento: c.asentamiento } as never).map((x) => x.id)).toEqual(['car-1']);
-  });
 });

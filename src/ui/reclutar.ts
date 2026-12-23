@@ -3,16 +3,16 @@
 // su Liderazgo. En el campamento, quien vive en él, pagando solo con oro. Un héroe tiene una escuadra por tropa. Solo sale lo que se puede reclutar y lo que ya se tiene.
 import { costeDeLiderazgo, origenDeTropa, tropasReclutables, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
-import type { Asentamiento, CampamentoMercenarios, Escuadron } from '../tiposDominio';
+import type { Asentamiento, Escuadron } from '../tiposDominio';
 import { adoptadasEn, cupoEra, datosDelArbol, eraOrd, erasOrdenadas, ultimaEraVisible } from './arbolTecnologias';
-import { cobroDelCampamento, comoReponer, costeEnPlaza, elegirPago, fuenteDePago } from './baseTropas';
+import { cobroDelCampamento, comoReponer, costeEnPlaza, fuenteDePago } from './baseTropas';
+import { cablearPagarCon, htmlPagarCon } from './campamento';
 import { barra } from './casillaObjeto';
-import { fuentesDePago } from './columnaQuePaga';
 import { resideEnPlaza, tieneCargoEnPlaza } from './cargosPlaza';
 import { miColumna } from './ejercitos';
 import { ROMANO } from './fichaCombate';
 import { cabezaDeTropa, detalleDeTropa, enSuPatio, patio, ranura, ranuraDeRecurso, recordarPlegables } from './fichaTropa';
-import type { ContextoPlaza } from './ganchos';
+import type { ContextoCampamento, ContextoPlaza } from './ganchos';
 import { DONDE_SE_RECLUTA, estadoPlazaDe, grafoDe, nombreEdificio, seRecluta, type EstadoPlaza } from './grafoTropas';
 import { miles } from './juegoVisual';
 import { acto, cuantos, escapar, letrero } from './piezas';
@@ -141,9 +141,6 @@ function cablearEleccion(cuerpo: HTMLElement, repintar: () => void): void {
 
 // ── En tu campamento de mercenarios ──
 
-/** Lo que recibe una ventana del campamento. */
-export type ContextoCampamento = Pick<ContextoPlaza, 'proyeccion' | 'cuerpo' | 'ejecutar' | 'refrescar'> & { campamento: CampamentoMercenarios };
-
 /** Las que recluta cualquiera que viva en él, a precio fijo: el héroe nace con ellas. */
 const LEVAS = new Set(['lenadores', 'granjeros', 'mineros']);
 /** Lo que falta para tener entera esa tropa y lo que cuesta; `fuera`: es tuya y no está aquí. */
@@ -153,7 +150,6 @@ function enCampamento(p: ProyeccionJugador, t: TropaReclutable): { mia?: Escuadr
 }
 
 export function htmlTropaDeCampamento({ proyeccion: p, campamento: c, refrescar }: ContextoCampamento): Pintado {
-  if (!c.residentesIds.includes(p.heroeId)) return { html: nada('hogar', 'No vives aquí', 'Solo se recluta donde vives. En Resumen puedes mudarte a este campamento.') };
   const tropas = tropasReclutables(refrescar), oferta = p.mercadoCampamento?.reclutamiento;
   if (!tropas || !oferta) return { html: nada('reclutar', 'Un momento', 'Cargando las tropas.') };
   const casaDe = (t: TropaReclutable): string => (LEVAS.has(t.id) ? 'centroUrbano' : t.edificio), vende = (t: TropaReclutable): boolean => oferta.tropas.some((o) => o.tropaId === t.id && o.desbloqueada);
@@ -165,10 +161,10 @@ export function htmlTropaDeCampamento({ proyeccion: p, campamento: c, refrescar 
       return enSuPatio(t, mia?.cantidad, elegida === t.id, Boolean(cobro?.motivo && quedan > 0 && !fuera), quedan <= 0 || !cobro ? 'Es tuya' : fuera ? 'Está fuera' : `<span class="vp-precio"><span${cobro.oro > (cobro.fuente?.oro ?? 0) ? ' class="no"' : ''}>${miles(cobro.oro)}${dibujoA('r-oro', 18)}</span></span>`);
     }).join('')) : '';
   }).join('');
-  const fuentes = fuentesDePago(p, c), fuente = fuenteDePago(p, c), t = salen.find((x) => x.id === elegida);
+  const t = salen.find((x) => x.id === elegida);
   return {
     html: `<div class="ra-col">${dibujoA('g-pesants', 62)}<span><b>${cuantos(Math.floor(oferta.poblacion), 'recluta')}</b><span class="bp-cupo">${barra(oferta.poblacion / Math.max(1, oferta.topePoblacion), 'o')}</span>Caben ${miles(Math.floor(oferta.topePoblacion))}. De aquí salen los soldados.</span></div>
-      <div class="bp-lin">Pagar con${fuentes.map((f) => `<button type="button" class="vp-liso" data-pagar="${f.pagarCon}" aria-pressed="${f.pagarCon === fuente?.pagarCon}">${escapar(f.nombre)}, ${miles(Math.floor(f.oro))}${dibujoA('r-oro', 20)}</button>`).join('')}</div>${patios}`,
+      ${htmlPagarCon(p, c)}${patios}`,
     ficha: t && `${cabezaDeTropa(t, LEVAS.has(t.id) ? 'Leva del campamento: tu héroe nace con ella.' : `${nombreEdificio(t.edificio)} del campamento.`)}${pagasTu(p, t)}${detalleDeTropa(p, t, false)}`,
   };
 }
@@ -183,7 +179,7 @@ function pagasTu(p: ProyeccionJugador, t: TropaReclutable): string {
 }
 
 export function cablearTropaDeCampamento(c: ContextoCampamento): void {
-  alTocar(c.cuerpo, 'data-pagar', (con) => { elegirPago(con); c.refrescar(); });
+  cablearPagarCon(c);
   alTocar(c.cuerpo, 'data-recluta', (_v, b) => void mandar(c, b, 'reclutarEnCampamento', { tropaId: elegida, pagarCon: fuenteDePago(c.proyeccion, c.campamento)?.pagarCon ?? 'almacenPersonal' }));
   cablearEleccion(c.cuerpo, c.refrescar);
 }

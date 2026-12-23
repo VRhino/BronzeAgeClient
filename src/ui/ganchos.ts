@@ -3,7 +3,7 @@
 // Para añadir una pieza: crea su módulo en `src/ui/`, impórtalo aquí y añade UNA entrada en TU hueco.
 import { SUBPESTANA_TABLON } from './tablon';
 import type { ProyeccionJugador } from '../apiCliente';
-import type { Asentamiento } from '../tiposDominio';
+import type { Asentamiento, CampamentoMercenarios } from '../tiposDominio';
 import type { Ejecutar } from './panelCarro';
 import { SUBPESTANA_INFORMACION } from './vistaCiudad';
 import { SUBPESTANA_MISIONES } from './misiones';
@@ -20,8 +20,8 @@ type Escapar = (valor: string) => string;
 
 // ---------------------------------------------------------------- Plaza (columna derecha, por edificio)
 
-/** Las ventanas de la plaza; solo hay una abierta. */
-export type VentanaPlaza = 'cerco' | 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'base' | 'ciudad' | 'informacion' | 'almacen' | 'comida' | 'mantenimiento' | 'orden';
+/** Las ventanas de la plaza y las del campamento de mercenarios (`fondo`, solo de él); solo hay una abierta. */
+export type VentanaPlaza = 'fondo' | 'cerco' | 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'base' | 'ciudad' | 'informacion' | 'almacen' | 'comida' | 'mantenimiento' | 'orden';
 
 /** Lo que recibe una subpestaña de la plaza al pintarse y cablearse. `cuerpo` es el contenedor donde se pinta; los listeners se cablean sobre él. */
 export interface ContextoPlaza {
@@ -47,6 +47,12 @@ export interface ContextoPlaza {
   salir: () => void;
   /** Abre Tu base por esa escuadra. */
   verTropa: (escuadraId: string) => void;
+}
+
+/** Lo que recibe una ventana del campamento de mercenarios; su `asentamiento` es una plaza de mentira (`plazaDeCampamento`). */
+export interface ContextoCampamento extends ContextoPlaza {
+  campamento: CampamentoMercenarios;
+  ejecutarConDatos: ContextoFicha['ejecutarConDatos'];
 }
 
 /** Una subpestaña de «Centro urbano». El HTML se repinta con el sondeo solo si cambió (`ui/repintado.ts`): que sea determinista. */

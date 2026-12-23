@@ -20,7 +20,6 @@ const { bloqueDeDatos } = await import('../src/apiCliente');
 const { lineaDeNutricion, pausaConsumo, textoPausados } = await import('../src/ui/consumoPausado');
 const { cablearMesa, htmlMesa } = await import('../src/ui/panelComida');
 const { htmlSubir } = await import('../src/ui/panelCentro');
-const { htmlServicioRumores, vetasPorContar, compraRumores } = await import('../src/ui/rumores');
 const { htmlBarraPlaza } = await import('../src/ui/hudPlaza');
 const { explicarError } = await import('../src/ui/erroresServidor');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
@@ -205,64 +204,5 @@ describe('el aviso de solvencia del ascenso', () => {
     expect(subir({ insolvenciaAscenso: [{ recurso: 'trigo', llega: 1.2, pide: 3 }, { recurso: 'madera', llega: 12, pide: 40 }] }))
       .toContain('El nivel III no se pagaría solo. Llegan 1,2 de trigo por minuto y gastaría 3. Llegan 12 de madera por minuto y gastaría 40.');
     expect(subir({})).not.toContain('no se pagaría solo');
-  });
-});
-
-describe('el rumor de las vetas de estaño', () => {
-  // Un mundo de 40 × 20 en celdas de 10: la región 3 al oeste (x < 20) y la 5 al este; estaño en (5, 5) y (15, 15) al oeste y en (35, 5) al este.
-  const mapa = {
-    rasters: { region: { columnas: 4, filas: 2, celda: 10, datos: new Uint8Array([3, 3, 5, 5, 3, 3, 5, 5]) } },
-    regiones: [{ id: 3, nombre: 'Llanura de Argos' }, { id: 5, nombre: 'Altiplano interior' }],
-    nodos: [
-      { id: 'n1', tipo: 'estano', rareza: 'rara', posicion: { x: 5, y: 5 }, cantidadInicial: 1 },
-      { id: 'n2', tipo: 'estano', rareza: 'rara', posicion: { x: 15, y: 15 }, cantidadInicial: 1 },
-      { id: 'n3', tipo: 'estano', rareza: 'rara', posicion: { x: 35, y: 5 }, cantidadInicial: 1 },
-      { id: 'n4', tipo: 'cobre', rareza: 'comun', posicion: { x: 12, y: 3 }, cantidadInicial: 1 },
-    ],
-  } as unknown as MapaGenerado;
-  estadoCliente.mapaCache = { id: 'm', mapa };
-  /** La máscara de exploración (celdas de 5, 8 × 4) con esas celdas marcadas, en hex como la VISTA. */
-  const mascara = (marcadas: [number, number][]): string => {
-    const bytes = new Uint8Array(4);
-    for (const [c, f] of marcadas) { const i = f * 8 + c; bytes[i >> 3]! |= 1 << (i & 7); }
-    return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-  };
-  const camp = { origen: { tipo: 'campamento' as const, id: 'camp-1' }, etiqueta: 'Taberna del campamento camp-1', posicion: { x: 8, y: 12 }, oro: 100, cupo: 1 };
-
-  test('cuenta las vetas de la región de la taberna que tu Facción no tiene exploradas', () => {
-    const p = proy(plaza());
-    expect(vetasPorContar(p, { x: 8, y: 12 }, mapa)).toEqual({ region: { id: 3, nombre: 'Llanura de Argos' }, nuevas: 2 });
-    p.exploracion.celdas = mascara([[1, 1]]); // la celda de (5, 5)
-    expect(vetasPorContar(p, { x: 8, y: 12 }, mapa)?.nuevas).toBe(1);
-    p.exploracion.celdas = mascara([[1, 1], [3, 3]]);
-    expect(vetasPorContar(p, { x: 8, y: 12 }, mapa)?.nuevas).toBe(0);
-  });
-
-  test('en un campamento lo compra cualquiera con Facción, con el precio de INTEL', () => {
-    const p = proy(plaza());
-    expect(compraRumores(p, camp)).toBe(true);
-    const html = htmlServicioRumores(p, camp, e);
-    expect(html).toContain('Vetas de estaño de la región');
-    expect(html).toContain('data-rumor-comprar="vetas_estano"');
-    expect(html).toContain('🪙 80');
-    expect(html).toContain('Llanura de Argos');
-    expect(htmlServicioRumores(proy(plaza(), { faccionId: null }), camp, e)).toBe('');
-  });
-
-  test('sin oro, el botón en rojo y apagado; sin nada nuevo, sin botón', () => {
-    const p = proy(plaza());
-    expect(htmlServicioRumores(p, { ...camp, oro: 50 }, e)).toMatch(/data-rumor-comprar="vetas_estano" disabled/);
-    p.exploracion.celdas = mascara([[1, 1], [3, 3]]);
-    const html = htmlServicioRumores(p, camp, e);
-    expect(html).not.toContain('data-rumor-comprar');
-    expect(html).toContain('Tu Facción ya lo sabe');
-  });
-
-  test('en la taberna de una plaza, solo el Rey, el Embajador o el Gobernador', () => {
-    const a = plaza({ edificios: [{ id: 'e1', tipo: 'taberna', estado: 'activo', posicion: { x: 0, y: 0 } }] as Asentamiento['edificios'] });
-    const t = { origen: { tipo: 'asentamiento' as const, id: 'as-1' }, etiqueta: 'Taberna de Micenas', posicion: a.posicion, oro: 500, cupo: 1 };
-    expect(htmlServicioRumores(proy(a), t, e)).toBe('');
-    const gob = { ...a, cargos: { gobernadorId: 'heroe-1' } };
-    expect(htmlServicioRumores(proy(gob), t, e)).toContain('data-rumor-comprar');
   });
 });

@@ -105,11 +105,11 @@ export function comoReponer(p: ProyeccionJugador, s: Escuadron, tropas: TropaRec
 
 // ── Pantalla ──
 
-const topeDe = (s: Escuadron): number => tropasReclutables()?.find((t) => t.id === s.tropaId)?.unidadesPorDefecto ?? s.cantidad;
+export const topeDe = (s: Escuadron): number => tropasReclutables()?.find((t) => t.id === s.tropaId)?.unidadesPorDefecto ?? s.cantidad;
 export const mermadas = (p: ProyeccionJugador): number => p.heroe.escuadrones.filter((s) => topeDe(s) > s.cantidad).length;
 
 /** Dónde está una escuadra: su dibujo y cómo se dice. */
-function sitioDe(p: ProyeccionJugador, s: Escuadron): [string, string] {
+export function sitioDe(p: ProyeccionJugador, s: Escuadron): [string, string] {
   const c = s.contenedor;
   switch (c.tipo) {
     case 'campamento': return s.enGuarnicion ? ['defensa', `Guarda ${residencia(p)?.nombre ?? 'tu base'}`] : ['hogar', 'En tu base'];

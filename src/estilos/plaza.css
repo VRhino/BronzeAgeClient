@@ -155,9 +155,7 @@ body:has(.chat-raiz.abierto):not(:has(.ciudad-screen :is(.asent-ventana, .jugado
 .hud-barro .asent-ventana-icono .dibujo { width: 38px; height: 34px; }
 .hud-barro .asent-ventana-cerrar { width: 38px; height: 38px; font-size: 18px; border: 0; background: none; color: var(--oro-claro); }
 .hud-barro .asent-ventana-cerrar:hover { color: #fff3d4; }
-.hud-barro .asent-ventana[data-ancho="completa"] { right: 92px; }
-.hud-barro .asent-ventana[data-ancho="centrada"] { left: calc(50% + 126px); width: min(960px, calc(100% - 462px)); }
-.ciudad-screen:has(.asent-ventana[data-ancho="completa"]:not([hidden])) :is(.asent-izq, .asent-minimapa), .ciudad-screen:has(.asent-ventana:not([hidden])) .misiones-rastreador { visibility: hidden; }
+.ciudad-screen:has(.asent-ventana:not([hidden])) .misiones-rastreador { visibility: hidden; }
 body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none; }
 /* los paneles de los estandartes: Base y Facción, a toda la altura; los pequeños, junto a la columna */
 .hud-barro :where(.jugador-panel) { left: 350px; top: calc(var(--pie-fin, 0px) + 14px); }
@@ -177,8 +175,6 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
 @media (max-width: 1190px) and (min-height: 521px) {
   .ciudad-screen { --minimapa: 120px; }
   .pz-riel { left: calc(50% + 16px); max-width: calc(100% - 352px); }
-  .hud-barro .asent-ventana[data-ancho="centrada"] { left: calc(50% - 38px); width: min(960px, calc(100% - 108px)); }
-  .hud-barro:has(.asent-ventana[data-ancho="centrada"]:not([hidden])) .asent-izq { visibility: hidden; }
   .pz-riel button { font-size: 11px; letter-spacing: -0.2px; }
   body:has(.ciudad-screen) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 140px; }
   .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 190px); }
