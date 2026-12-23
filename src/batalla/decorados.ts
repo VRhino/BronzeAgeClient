@@ -337,7 +337,7 @@ const MATERIAL_HUMO = new THREE.ShaderMaterial({
     void main() {
       float f = fract(reloj / param.w + param.x * 7.31);
       float k = param.x * 43.7;
-      vec3 p = position + vec3(sin(k) * (0.3 + f * 2.0) * param.z * 0.3 + f * f * param.y * 0.08, f * param.y, cos(k * 1.3) * (0.3 + f * 2.0) * param.z * 0.3);
+      vec3 p = position + vec3(sin(k) * (0.3 + f * 2.0) * (param.z * 0.3 + param.y * 0.03) + f * f * param.y * 0.08, f * param.y, cos(k * 1.3) * (0.3 + f * 2.0) * (param.z * 0.3 + param.y * 0.03));
       vec4 m = modelViewMatrix * vec4(p, 1.0);
       gl_Position = projectionMatrix * m;
       gl_PointSize = param.z * (0.35 + f * 1.4) * projectionMatrix[1][1] * 450.0 / -m.z;
@@ -414,11 +414,11 @@ function piezasDelCarro(volcado: boolean): { madera: G[]; lona: G } {
     if (volcado && x > 0 && z > 0) continue;
     rueda(madera, x, 0.6, z, Math.sign(x));
   }
-  const lanza = volcado ? [new THREE.Vector3(0, 0.8, 1.5), new THREE.Vector3(0.15, 0.9, 2.6)] : [new THREE.Vector3(0, 0.8, 1.5), new THREE.Vector3(0, 1.15, 3.75)];
+  const lanza = volcado ? [new THREE.Vector3(0, 0.8, 1.5), new THREE.Vector3(0.15, 0.9, 2.6)] : [new THREE.Vector3(0, 0.8, 1.5), new THREE.Vector3(0, 1.6, 3.95)];
   madera.push(pintar(entre(cilindro(0.07, 0.06, 1, 5), lanza[0]!, lanza[1]!), COLOR.madera));
   if (!volcado) {
-    pon(rollo(0.07, 1.5, 5), COLOR.maderaOscura, 0, 1.33, 3.75);
-    buey(madera, 4.45);
+    pon(rollo(0.08, 1.4, 5), COLOR.maderaOscura, 0, 1.62, 3.95);
+    buey(madera, 3.6);
   }
   // la carga: los fardos que asoman detrás y la lona combada encima, con sus cuerdas
   pon(cilindro(0.22, 0.18, 0.7, 6), COLOR.barro, -0.5, 1.01, -1.25);
@@ -437,29 +437,30 @@ function rueda(a: G[], x: number, y: number, z: number, lado: number): void {
   a.push(pintar(new THREE.CylinderGeometry(0.15, 0.17, 0.3, 6).rotateZ(Math.PI / 2).translate(x + lado * 0.05, y, z), COLOR.maderaOscura));
 }
 
-/** El buey, a lo largo de +z con su cruz en `z`: lomo, cruz, testuz, cuernos, papada, patas y rabo. */
+/** El buey, a lo largo de +z con su cruz en `z`: de pelo castaño, ancho de tronco y de cuello, con la cruz alta, el testuz, los cuernos claros
+ * abiertos, la papada, las patas y el rabo. */
 function buey(a: G[], z: number): void {
   const pon = (g: G, color: number, x: number, y: number, zz: number) => a.push(pintar(g.translate(x, y, zz), color));
-  const piel = COLOR.buey, oscura = tono(COLOR.buey, 0.75);
-  pon(caja(0.78, 0.7, 1.8), piel, 0, 0.78, z + 0.15);
-  pon(caja(0.62, 0.22, 0.5), piel, 0, 1.4, z - 0.45 + 1.2);
-  pon(caja(0.5, 0.45, 0.55), piel, 0, 0.95, z + 1.2);
-  pon(caja(0.16, 0.38, 0.6), oscura, 0, 0.55, z + 1.15);
-  a.push(pintar(new THREE.BoxGeometry(0.4, 0.42, 0.62).rotateX(0.7).translate(0, 1.05, z + 1.6), piel));
-  pon(caja(0.3, 0.22, 0.2), oscura, 0, 0.72, z + 1.86);
-  pon(caja(0.44, 0.12, 0.18), tono(piel, 1.1), 0, 1.26, z + 1.42);
+  const piel = 0x9a5a34, oscura = tono(piel, 0.72), clara = tono(piel, 1.15);
+  pon(caja(1.0, 0.78, 1.9), piel, 0, 0.75, z - 0.2);
+  pon(caja(0.8, 0.28, 0.6), clara, 0, 1.38, z + 0.4);
+  pon(caja(0.66, 0.6, 0.6), piel, 0, 0.85, z + 0.95);
+  pon(caja(0.2, 0.42, 0.7), oscura, 0, 0.5, z + 0.95);
+  a.push(pintar(new THREE.BoxGeometry(0.48, 0.46, 0.66).rotateX(0.7).translate(0, 1.0, z + 1.4), piel));
+  pon(caja(0.36, 0.24, 0.22), oscura, 0, 0.64, z + 1.68);
+  pon(caja(0.54, 0.14, 0.2), clara, 0, 1.24, z + 1.22);
   for (const s of [-1, 1]) {
-    a.push(pintar(entre(cilindro(0.05, 0.015, 1, 4), new THREE.Vector3(s * 0.2, 1.33, z + 1.45), new THREE.Vector3(s * 0.48, 1.6, z + 1.6)), COLOR.cuerno));
-    for (const dz of [-0.6, 0.85]) pon(cilindro(0.1, 0.08, 0.8, 5), oscura, s * 0.27, 0, z + dz);
+    a.push(pintar(entre(cilindro(0.075, 0.025, 1, 5), new THREE.Vector3(s * 0.24, 1.3, z + 1.25), new THREE.Vector3(s * 0.72, 1.55, z + 1.45)), COLOR.cuerno));
+    for (const dz of [-0.9, 0.55]) pon(cilindro(0.12, 0.09, 0.8, 5), oscura, s * 0.33, 0, z + dz);
   }
-  a.push(pintar(entre(cilindro(0.04, 0.03, 1, 4), new THREE.Vector3(0, 1.4, z - 0.75), new THREE.Vector3(0, 0.55, z - 0.88)), oscura));
+  a.push(pintar(entre(cilindro(0.045, 0.03, 1, 4), new THREE.Vector3(0, 1.45, z - 1.12), new THREE.Vector3(0, 0.5, z - 1.25)), oscura));
 }
 
 /** El carro de bueyes, con su lona de `lona` y la sombra debajo. */
 export function carroConBuey(lona: THREE.Material): THREE.Group {
   const p = piezasDelCarro(false), t = new Taller(() => 0);
   t.solido.push(...p.madera);
-  t.sombra(0, 1.8, 3.9, 1.6, Math.PI / 2, 0.35);
+  t.sombra(0, 2, 3.8, 1.5, Math.PI / 2, 0.35);
   const g = new THREE.Group().add(...t.mallas(), new THREE.Mesh(p.lona, lona));
   return g;
 }
@@ -483,4 +484,57 @@ export function carroEn(t: Taller, q: P, giro: number, escala: number, volcado: 
     if (i === 2) t.suelo(rollo(0.24, 0.7, 6), COLOR.barro, p2.x, p2.y, giro + 1, 0);
     else t.suelo(cilindro(0.3, 0.24, 0.5, 6).rotateX(1.3), [COLOR.lona, COLOR.paja, COLOR.lonaVieja][i % 3]!, p2.x, p2.y + 0.2, giro + i, -0.25);
   }
+}
+
+/** La hoguera del campamento, en `q`: piedras en corro, leña cruzada, llama de varias lenguas, brasas, algo de humo y un caldero colgado de
+ * tres palos; alrededor, troncos para sentarse. */
+export function hoguera(t: Taller, q: P): void {
+  const y = t.h(q.x, q.y);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; t.suelo(canto(0.22, 0.16, 0.18, i), [COLOR.piedraOscura, COLOR.piedra, COLOR.roca][i % 3]!, q.x + Math.cos(a) * 0.75, q.y + Math.sin(a) * 0.75, a); }
+  t.suelo(cilindro(0.62, 0.62, 0.06, 8), COLOR.carbon, q.x, q.y, 0, 0.02);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    t.pon(entre(cilindro(0.07, 0.06, 1, 5), new THREE.Vector3(q.x + Math.cos(a) * 0.55, y + 0.02, q.y + Math.sin(a) * 0.55), new THREE.Vector3(q.x - Math.cos(a) * 0.1, y + 0.55, q.y - Math.sin(a) * 0.1)), i % 2 ? COLOR.tronco : COLOR.quemado, 0, 0, 0);
+  }
+  for (let i = 0; i < 5; i++) t.suelo(canto(0.07, 0.05, 0.07, 20 + i), 0xe0702a, q.x + Math.cos(i * 1.3) * 0.35, q.y + Math.sin(i * 1.3) * 0.35, 0, 0);
+  for (const [r, al, c, f] of [[0.28, 0.85, 0xf07a22, 0], [0.18, 0.65, 0xffc23d, 2], [0.2, 0.7, 0xe8561c, 4]] as const) lengua(t, q.x + Math.cos(f) * 0.1, y + 0.1, q.y + Math.sin(f) * 0.1, r, al, c, f);
+  t.humo.add(q.x, y + 1.2, q.y, 10, 7, 0.9, 6, 0x9a948c, 0.3);
+  // el caldero, de tres palos
+  const cima = new THREE.Vector3(q.x, y + 1.7, q.y);
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.2; t.pon(entre(cilindro(0.04, 0.03, 1, 4), new THREE.Vector3(q.x + Math.cos(a) * 0.95, y - 0.05, q.y + Math.sin(a) * 0.95), cima), COLOR.madera, 0, 0, 0); }
+  t.pon(cilindro(0.2, 0.24, 0.32, 8), COLOR.negro, q.x, y + 0.95, q.y);
+  t.pon(entre(cilindro(0.01, 0.01, 1, 3), new THREE.Vector3(q.x, y + 1.27, q.y), cima), COLOR.negro, 0, 0, 0);
+  for (const a of [0.4, 2.5, 4.4]) t.suelo(rollo(0.2, 1.5, 7), COLOR.tronco, q.x + Math.cos(a) * 1.9, q.y + Math.sin(a) * 1.9, a + Math.PI / 2, 0.04);
+  t.sombra(q.x, q.y, 1.2, 1.2, 0, 0.3);
+}
+
+/** La leña de la hoguera de señales: una pira de troncos cruzados en piso hasta unos 3 m, con más apoyados alrededor. */
+function pira(t: Taller, color: (i: number) => number): void {
+  for (let piso = 0; piso < 7; piso++) for (const s of [-1, 1]) {
+    const l = 2.8 - piso * 0.22, d = (l / 2 - 0.25) * s, giro = (piso % 2) * Math.PI / 2 + (azar(piso, s, 5) - 0.5) * 0.15;
+    t.pon(rollo(0.2, l, 6), color(piso * 2 + s), Math.cos(giro + Math.PI / 2) * d, piso * 0.4, Math.sin(giro + Math.PI / 2) * d, giro);
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.3;
+    t.pon(entre(cilindro(0.13, 0.1, 1, 5), new THREE.Vector3(Math.cos(a) * 2.1, -0.1, Math.sin(a) * 2.1), new THREE.Vector3(Math.cos(a) * 0.5, 2.6 + azar(i, 3, 5) * 0.6, Math.sin(a) * 0.5)), color(i + 3), 0, 0, 0);
+  }
+}
+
+/** La hoguera de señales, en `grupo` (con su pie en el suelo): encendida (`llama`), la pira con su fuego vivo de muchas lenguas, chispas y una
+ * columna de humo que se deshace; apagada (`humo`, lo que se ve entonces), la leña negra y un hilo de humo. */
+export function hogueraDeSenales(grupo: THREE.Group): { llama: THREE.Object3D; humo: THREE.Object3D[] } {
+  const viva = new Taller(() => 0), muerta = new Taller(() => 0), tonos = [COLOR.tronco, COLOR.madera, tono(COLOR.tronco, 0.8), COLOR.quemado];
+  pira(viva, (i) => tonos[i % 4]!);
+  pira(muerta, (i) => (i % 3 ? COLOR.carbon : COLOR.quemado));
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, r = i ? 0.4 + 0.5 * azar(i, 1, 6) : 0;
+    lengua(viva, Math.cos(a) * r, 1.6, Math.sin(a) * r, 0.9 - 0.05 * i, 3.4 + 2.2 * azar(i, 2, 6), [0xf07a22, 0xffc23d, 0xe8561c][i % 3]!, i * 1.7);
+  }
+  viva.humo.add(0, 5, 0, 40, 9, 0.35, 1.6, 0xffb040, 0.95);
+  viva.humo.add(0, 6, 0, 60, 34, 4.5, 14, 0x8f8a84, 0.32);
+  muerta.humo.add(0, 2.5, 0, 14, 12, 1, 9, 0x8f8a84, 0.25);
+  for (const t of [viva, muerta]) t.sombra(0, 0, 2.6, 2.6, 0, 0.4);
+  const llama = new THREE.Group().add(...viva.mallas()), apagada = new THREE.Group().add(...muerta.mallas());
+  grupo.add(llama, apagada);
+  return { llama, humo: [apagada] };
 }

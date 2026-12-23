@@ -40,8 +40,7 @@ import { botonJabalinas, calavera, conCaballeria, conJabalinas, empujeDe, enMuro
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
-import { carroConBuey } from './decorados';
-import { hogueraDeSenales } from './vistaBandidos';
+import { carroConBuey, hogueraDeSenales } from './decorados';
 import '../estilos/batalla.css';
 import '../estilos/batallaTab.css';
 
@@ -764,7 +763,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
    * banderas: las banderas son los puntos de captura, con su asta. */
   let suministros: SuministroVisto[] = [], banderas: BanderaVisto[] = [];
-  const mastiles = new Map<string, { aro: THREE.Mesh; pano?: THREE.Mesh; llama?: THREE.Object3D; humo?: THREE.Mesh[] }>();
+  const mastiles = new Map<string, { aro: THREE.Mesh; pano?: THREE.Mesh; llama?: THREE.Object3D; humo?: THREE.Object3D[] }>();
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
   /** Los gizmos (F11, `gizmos.ts`): se crean la primera vez que se encienden. */
   let gizmos: Gizmos | null = null;
@@ -1195,11 +1194,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
           mastiles.set(f.id, (m = { aro, pano }));
         }
       }
-      // la hoguera apagada: sin llama y con poco humo
+      // la hoguera apagada: sin llama, la leña negra y un hilo de humo
       if (m.llama) {
         const viva = f.dueno === f.de;
         m.llama.visible = viva;
-        m.humo!.forEach((s, i) => (s.visible = viva || i < 3));
+        m.humo!.forEach((s) => (s.visible = !viva));
         (m.aro.material as THREE.MeshBasicMaterial).color.setHex(f.disputado ? 0xffd23f : viva ? 0xff8a1e : 0x808080);
         continue;
       }

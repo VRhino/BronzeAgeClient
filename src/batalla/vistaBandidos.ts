@@ -6,7 +6,7 @@ import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
 import type { CampamentoDeBandidos } from './campo/bandidos';
-import { aSegmento, carroEn, corral, empalizada, muro, sueltos, Taller, tienda, type P, type Tramo } from './decorados';
+import { aSegmento, carroEn, corral, hoguera, empalizada, muro, sueltos, Taller, tienda, type P, type Tramo } from './decorados';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { pajaro } from '../mundo3d/vida';
 
@@ -23,8 +23,7 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos, empalizadas: T
   // la tercera tienda, el único cobertizo; las demás, a dos aguas y redondas por turnos
   let tiendas = 0;
   for (const [que, x0, y0, largo, fondo, g] of b.escena.piezas) {
-    const q = b.en([x0, y0]), giro = g + b.giro, cos = Math.cos(giro), sin = Math.sin(giro), y = h(q.x, q.y);
-    const en = (u: number, v: number) => ({ x: q.x + u * cos - v * sin, z: q.y + u * sin + v * cos });
+    const q = b.en([x0, y0]), giro = g + b.giro, y = h(q.x, q.y);
     if (que === 'tienda') tienda(t, q, largo, fondo, giro, tiendas === 2 ? 2 : tiendas % 2, Math.abs(x0 * 31 + y0)), tiendas++;
     else if (que === 'granja') {
       // la casa de la vista de la aldea, en ul
@@ -36,12 +35,8 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos, empalizadas: T
       o.position.set(q.x, y, q.y);
       grupo.add(o);
     } else if (que === 'carreta') carroEn(t, q, giro, largo / 7.2, false);
-    else if (que === 'hoguera') {
-      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, s = en(Math.cos(a) * 0.8, Math.sin(a) * 0.8); p.caja(COLOR.piedraOscura, s.x, s.z, 0.4, 0.3, 0.25, a, y); }
-      p.forma('cilindro', COLOR.carbon, q.x, q.y, 1.2, 1.2, 0.1, 0, y);
-      p.forma('cono', COLOR.fuego, q.x, q.y, 0.7, 0.7, 1, 0, y + 0.1);
-      for (const a of [0.4, 2.5, 4.4]) { const s = en(Math.cos(a) * 1.9, Math.sin(a) * 1.9); p.caja(COLOR.tronco, s.x, s.z, 1.6, 0.4, 0.4, a + Math.PI / 2, y); }
-    } else carroEn(t, q, giro, largo / 4.4, true);
+    else if (que === 'hoguera') hoguera(t, q);
+    else carroEn(t, q, giro, largo / 4.4, true);
   }
   // la barricada: troncos atravesados y estacas
   for (const [a, z] of b.escena.barricadas) {
@@ -83,28 +78,4 @@ function bandada(q: { x: number; y: number }, suelo: number): THREE.InstancedMes
 function sacos(p: Piezas, x: number, z: number, y: number, giro: number): void {
   p.forma('cilindro', COLOR.lona, x, z, 0.6, 0.55, 0.65, giro, y);
   p.forma('cupula', COLOR.lona, x, z, 0.55, 0.5, 0.18, giro, y + 0.65);
-}
-
-/** La hoguera de señales, en `grupo` (con su pie en el suelo): una pila de leña de unos 3 m, la llama y una columna de humo que se ve de lejos. */
-export function hogueraDeSenales(grupo: THREE.Group): { llama: THREE.Object3D; humo: THREE.Mesh[] } {
-  const p = new Piezas();
-  p.forma('cono', COLOR.tronco, 0, 0, 3.4, 3.4, 3, 0, 0);
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; p.caja(COLOR.tronco, Math.cos(a) * 1.9, Math.sin(a) * 1.9, 2.2, 0.4, 0.4, a + Math.PI / 2, 0); }
-  grupo.add(new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
-  const llama = new THREE.Group();
-  for (const [color, r, alto] of [[0xff6a14, 1.5, 4.5], [0xffd23f, 0.8, 2.8]] as const) {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(r, alto, 7), new THREE.MeshBasicMaterial({ color }));
-    m.position.y = 2 + alto / 2;
-    llama.add(m);
-  }
-  llama.onBeforeRender = () => llama.scale.set(1, 0.85 + 0.15 * Math.sin(performance.now() / 90), 1);
-  const material = new THREE.MeshBasicMaterial({ color: 0x8a8580, transparent: true, opacity: 0.35, depthWrite: false }), bola = new THREE.SphereGeometry(1, 8, 6);
-  const humo = Array.from({ length: 10 }, (_, i) => {
-    const s = new THREE.Mesh(bola, material);
-    s.scale.setScalar(1.6 + i * 0.6);
-    s.onBeforeRender = () => s.position.set(Math.sin(performance.now() / 3000 + i) * i * 0.4, 6 + i * 4.5, i * 0.8);
-    return s;
-  });
-  grupo.add(llama, ...humo);
-  return { llama, humo };
 }
