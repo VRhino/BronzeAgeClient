@@ -629,3 +629,47 @@ export function roca(t: Taller, poligono: P[]): void {
   }
   pie.forEach((p, i) => { if (az(p.x, p.y, 38) < 0.3) t.suelo(canto(0.3, 0.22, 0.25, i), COLOR.piedraOscura, p.x, p.y, i, 0.05); });
 }
+
+/** El botín, en `q` (que se pisa: nada pasa de 0,6 m): sobre una piel tendida, sacos atados, ánforas, cestos, un arcón y lingotes de cobre
+ * en piel de buey. */
+export function botin(t: Taller, q: P, semilla: number): void {
+  const r = (k: number) => az(q.x, q.y, 40 + k), giro = r(0) * 6, c = Math.cos(giro), s = Math.sin(giro), en = (u: number, v: number) => ({ x: q.x + u * c - v * s, y: q.y + u * s + v * c });
+  t.suelo(cilindro(1.5, 1.5, 0.03, 7).scale(1.2, 1, 0.85), semilla % 2 ? COLOR.piel : COLOR.pielOscura, q.x, q.y, giro, 0.01);
+  for (const [u, v, k] of [[-0.8, -0.4, 1], [-0.3, -0.7, 2], [-1.0, 0.3, 3]] as const) {
+    const p = en(u, v);
+    t.suelo(cilindro(0.27, 0.22, 0.42, 6), [COLOR.lona, COLOR.lonaVieja, tono(COLOR.paja, 0.85)][k % 3]!, p.x, p.y, r(k), 0);
+    t.pon(cilindro(0.1, 0.08, 0.1, 5), COLOR.cuerda, p.x, t.h(p.x, p.y) + 0.4, p.y);
+  }
+  for (const [u, v] of [[0.5, -0.6], [0.85, -0.25]] as const) {
+    const p = en(u, v), y = t.h(p.x, p.y);
+    t.pon(cilindro(0.1, 0.2, 0.32, 7), COLOR.barro, p.x, y, p.y);
+    t.pon(cilindro(0.2, 0.06, 0.16, 7), COLOR.barro, p.x, y + 0.32, p.y);
+    t.pon(cilindro(0.06, 0.07, 0.1, 5), tono(COLOR.barro, 0.85), p.x, y + 0.48, p.y);
+  }
+  const cesto = en(0.2, 0.75);
+  t.suelo(cilindro(0.24, 0.32, 0.34, 8, true), COLOR.zarzo, cesto.x, cesto.y, 0, 0);
+  t.pon(cilindro(0.22, 0.22, 0.05, 8), COLOR.trigo, cesto.x, t.h(cesto.x, cesto.y) + 0.26, cesto.y);
+  const arcon = en(0.9, 0.5), y = t.h(arcon.x, arcon.y);
+  t.pon(caja(0.8, 0.42, 0.5), COLOR.madera, arcon.x, y, arcon.y, giro + 0.3);
+  for (const d of [-0.25, 0.25]) { const p = { x: arcon.x + Math.cos(giro + 0.3) * d, y: arcon.y + Math.sin(giro + 0.3) * d }; t.pon(caja(0.06, 0.45, 0.53), COLOR.bronce, p.x, y, p.y, giro + 0.3); }
+  for (let i = 0; i < 3; i++) {
+    const p = en(-0.1, 0.05), gi = giro + i * 0.25, yi = t.h(p.x, p.y) + i * 0.06;
+    t.pon(caja(0.5, 0.05, 0.3), COLOR.bronce, p.x, yi, p.y, gi);
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) t.pon(caja(0.12, 0.05, 0.1), COLOR.bronce, p.x + (a! * 0.27 * Math.cos(gi) - b! * 0.16 * Math.sin(gi)), yi, p.y + (a! * 0.27 * Math.sin(gi) + b! * 0.16 * Math.cos(gi)), gi + a! * b! * 0.5);
+  }
+}
+
+/** La barricada de (a) a (b): un tronco tumbado y, cada 1,2 m, un caballete de dos estacas afiladas cruzadas que lo atraviesan. */
+export function barricada(t: Taller, a: P, b: P): void {
+  const l = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l, giro = Math.atan2(uy, ux), m = Math.max(1, Math.ceil(l / 2));
+  for (let i = 0; i < m; i++) { const x = a.x + ux * (i + 0.5) * (l / m), y = a.y + uy * (i + 0.5) * (l / m); t.pon(rollo(0.2, l / m + 0.05, 6), COLOR.tronco, x, t.h(x, y) + 0.45, y, giro); }
+  for (let d = 0.4; d < l; d += 1.2) {
+    const x = a.x + ux * d, y = a.y + uy * d, s = t.h(x, y);
+    for (const lado of [-1, 1]) {
+      const pie = new THREE.Vector3(x - uy * lado * 0.9, s - 0.1, y + ux * lado * 0.9), punta = new THREE.Vector3(x + uy * lado * 0.7, s + 1.6, y - ux * lado * 0.7);
+      t.pon(entre(cilindro(0.07, 0.06, 1, 5), pie, punta), COLOR.madera, 0, 0, 0);
+      t.pon(entre(cono(0.06, 1, 5), punta, punta.clone().add(punta.clone().sub(pie).normalize().multiplyScalar(0.35))), COLOR.estaca, 0, 0, 0);
+    }
+    t.sombra(x, y, 0.5, 1, giro, 0.25);
+  }
+}
