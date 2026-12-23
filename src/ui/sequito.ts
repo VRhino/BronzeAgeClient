@@ -13,7 +13,7 @@ import { miles } from './juegoVisual';
 import { cablearLoQueDecides, htmlLoQueDecides } from './mercenarioDecide';
 import { loQueDecides, tieneQueDecidir } from './mercenarioDecideReglas';
 import { cablearValorar, medallasDe, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, porValorar, RANGO_MERCENARIO, renombreDelSiguienteRango, textoDeObjetivo } from './mercenarios';
-import { HUECOS, nombreDeObjeto } from './objetosHeroe';
+import { armadurasQueSobran, HUECOS, nombreDeObjeto } from './objetosHeroe';
 import { acto, cinta, escapar, heroe, letrero, tropitas } from './piezas';
 import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, puedeJuramentar, xpParaNivel, type ReglasMando } from './sequitoReglas';
 import { rarezaDeTropa } from './tropaConColor';
@@ -102,10 +102,10 @@ function ordenes(p: ProyeccionJugador, c: ContratoMercenario): string {
     ${ids.length > 1 ? `<h4 class="bp-h4">Cuándo entra en batalla</h4><div class="bp-act">${acto('Antes', 'data-turno="-1"', { apagado: !i })}<b class="bp-turno">${i + 1}.º</b>${acto('Después', 'data-turno="1"', { apagado: i === ids.length - 1 })}</div>` : ''}`;
 }
 
-/** ¿Le sirve la pieza a ese mercenario? Arma y montura siempre; armadura, del peso de su clase. */
+/** ¿Le sirve la pieza a ese mercenario? La montura, siempre; la armadura, si es del peso de su clase; el arma, si admite todo lo que lleva puesto. */
 function leSirve(p: ProyeccionJugador, c: ContratoMercenario, x: ItemInstancia): boolean {
   const f = fichaDeObjeto(x.itemDefinitionId);
-  return f?.tipo === 'arma' || f?.tipo === 'montura' || (f?.tipo === 'armadura' && Boolean(clasesDeHeroe()?.find((k) => k.id === claseDe(p, c))?.armaduras.some((a) => a === f.tipoArmadura)));
+  return f?.tipo === 'montura' || (f?.tipo === 'arma' && !armadurasQueSobran(c.equipamiento ?? {}, f.clase).length) || (f?.tipo === 'armadura' && Boolean(clasesDeHeroe()?.find((k) => k.id === claseDe(p, c))?.armaduras.some((a) => a === f.tipoArmadura)));
 }
 
 function equipo(p: ProyeccionJugador, c: ContratoMercenario): string {

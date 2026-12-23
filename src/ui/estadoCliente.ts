@@ -21,10 +21,10 @@ export interface EstadoClienteJugador {
 let ritmoMundo = 1;
 let medida: { instante: number; real: number } | null = null;
 
-/** Anota la medida de cada proyección (`instante` de mundo) y actualiza el ritmo con al menos 2 s reales entre medidas. */
+/** Anota la medida de cada proyección (`instante` de mundo) y actualiza el ritmo con al menos 2 s reales entre medidas; entero, para que lo que tarda la red no mueva los plazos. */
 export function medirRitmoDeMundo(instante: number, real = Date.now()): void {
   if (medida && real - medida.real >= 2000) {
-    if (instante > medida.instante) ritmoMundo = (instante - medida.instante) / (real - medida.real);
+    if (instante > medida.instante) ritmoMundo = Math.max(1, Math.round((instante - medida.instante) / (real - medida.real)));
     medida = { instante, real };
   } else if (!medida) medida = { instante, real };
 }

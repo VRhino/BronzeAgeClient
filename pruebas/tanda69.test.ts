@@ -320,7 +320,8 @@ describe('pagar contratos con monedas', async () => {
 describe('la taberna regional', async () => {
   const { traducirOrden } = await import('../src/motor/ordenes');
   const { regionEn } = await import('../src/mundo/region');
-  const { compraIntelEn, htmlServicioRegion, informesDeOrdenesVigentes, ordenesDeLaRegion, fuentesDeRegion, SUBPESTANA_REGION } = await import('../src/ui/tabernaRegion');
+  const { compraIntelEn, htmlServicioRegion, informesDeOrdenesVigentes, fuentesDeRegion } = await import('../src/ui/tabernaRegion');
+  const { hayRegion, ordenesDeLaRegion } = await import('../src/ui/mercadoRegion');
   const { tarifasDeIntel } = await import('../src/apiCliente');
   const AHORA = 1_000_000_000;
   const mapa = { rasters: { region: { columnas: 4, filas: 2, celda: 10, datos: new Uint8Array([3, 3, 5, 5, 3, 3, 5, 0]) } }, regiones: [{ id: 3, nombre: 'Llanura de Argos' }, { id: 5, nombre: 'Altiplano interior' }] } as unknown as MapaGenerado;
@@ -371,11 +372,11 @@ describe('la taberna regional', async () => {
     const orden = (id: string, asentamientoId: string, estado = 'activa') => ({ id, asentamientoId, tipo: 'venta', recurso: 'estano', cantidad: 10, cantidadCumplida: 0, precioUnitario: 3, expiraEn: AHORA + 1, estado });
     const ordenes = [orden('o1', 'as-7'), orden('o2', 'as-1'), orden('o3', 'as-2'), orden('o4', 'as-7', 'cumplida')];
     const p = proy({ ordenes, informes: [{ region: 3, tipo: 'ordenes', compradoEn: AHORA - 1, caducaEn: AHORA + 60_000, libreEn: AHORA + 120_000 }] });
-    expect(ordenesDeLaRegion(p, { x: 5, y: 5 }).map((g) => [g.plaza.nombre, g.ordenes.map((o) => o.id)])).toEqual([['Tirinto', ['o1']]]);
+    expect(ordenesDeLaRegion(p, { x: 5, y: 5 }).map((g) => [g.plaza, g.ordenes.map((o) => o.id)])).toEqual([['as-7', ['o1']]]);
     const c = (q: ProyeccionJugador) => ({ proyeccion: q, asentamiento: plaza() }) as unknown as ContextoPlaza;
     expect(informesDeOrdenesVigentes(p)).toHaveLength(1);
-    expect(SUBPESTANA_REGION.visible!(c(p))).toBe(true);
-    expect(SUBPESTANA_REGION.visible!(c(proy({ informes: [{ region: 3, tipo: 'ordenes', compradoEn: AHORA - 9, caducaEn: AHORA - 1, libreEn: AHORA + 1 }] })))).toBe(false);
+    expect(hayRegion(c(p))).toBe(true);
+    expect(hayRegion(c(proy({ informes: [{ region: 3, tipo: 'ordenes', compradoEn: AHORA - 9, caducaEn: AHORA - 1, libreEn: AHORA + 1 }] })))).toBe(false);
   });
 
   test('desde la taberna se contrata con el almacén de la plaza (los tres cargos) o con monedas', () => {

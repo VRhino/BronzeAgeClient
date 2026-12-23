@@ -17,7 +17,7 @@
 .bp-fantasma { position: fixed; z-index: 100; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 6px 6px #0009); }
 .bp-fantasma .dibujo { display: block; }
 .bp .losa-cuerpo { container-type: inline-size; padding-bottom: 16px; }
-.bp .losa-cuerpo.bp-con { padding-bottom: min(340px, 46vh); }
+.losa .losa-cuerpo.bp-con { padding-bottom: min(340px, 46vh); }
 .bp .cinta { margin: 18px 14px 10px; }
 .bp .vp-fila { width: 100%; text-align: left; }
 .bp button.vp-fila:hover, .bp .vp-fila[aria-pressed="true"] { background: #fff3d077; }
@@ -409,7 +409,7 @@
   .bp > header h2 { font-size: 16px; }
   .bp .losa-x { height: 32px; }
   .vp .bp-ficha { max-height: 86%; }
-  .bp .losa-cuerpo.bp-con { padding-bottom: 210px; }
+  .losa .losa-cuerpo.bp-con { padding-bottom: 210px; }
 }
 .vp .bp-aju { display: grid; gap: 8px; padding: 4px 14px; }
 .vp .bp-aju .vp-liso { text-align: center; }

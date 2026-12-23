@@ -6,6 +6,7 @@ import type { Asentamiento, Escuadron } from '../tiposDominio';
 import { mostrar as mostrarAviso } from './avisos';
 import type { ContextoPlaza } from './ganchos';
 import { miles } from './juegoVisual';
+import type { Mapa } from './mapaDeRutas';
 import { nombreDeTropa } from './ejercitos';
 import { nombreDeHeroe } from './nombres';
 import { cuantos, escapar, heroe, letrero } from './piezas';
@@ -88,8 +89,8 @@ export function cablearNombre(cuerpo: HTMLElement, guardar: (boton: HTMLElement,
   campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guarda(); else if (ev.key === 'Escape') { ev.stopPropagation(); deja(); } });
 }
 
-/** Lo que pinta una parte de una ventana: el cuerpo y, si los lleva, sus lengüetas propias, lo que va fijo encima, la ficha de lo elegido (sube desde abajo) y el pie. */
-export interface Pintado { html: string; lengua?: string; encima?: string; ficha?: string; pie?: string }
+/** Lo que pinta una parte de una ventana: el cuerpo y, si los lleva, sus lengüetas propias, lo que va fijo encima, la ficha de lo elegido (sube desde abajo), el pie y el mapa de detrás. */
+export interface Pintado { html: string; lengua?: string; encima?: string; ficha?: string; pie?: string; mapa?: Mapa }
 /** El cuerpo de una ventana y, encima, la ficha de lo elegido. */
 export const cuerpoConFicha = ({ html, ficha }: Pintado): string =>
   `<div class="bp-medio"><div class="losa-cuerpo${ficha ? ' bp-con' : ''}">${html}</div>${ficha ? `<div class="bp-ficha"><button type="button" class="losa-x" data-ficha-x aria-label="Cerrar">✕</button>${ficha}</div>` : ''}</div>`;

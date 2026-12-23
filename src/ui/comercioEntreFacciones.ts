@@ -28,20 +28,16 @@ export function recursosDeParadaAjena(p: ProyeccionJugador, plazaId: string, lad
   return ordenesActivasDe(p, plazaId).filter((o) => o.tipo === tipo).map((o) => ({ recurso: o.recurso, precio: o.precioUnitario, pendiente: Math.floor(o.cantidad - o.cantidadCumplida) }));
 }
 
-/** ¿Se ofrece la plaza como parada? Las de tu Facción, y las ajenas con las que comercias y que tienen órdenes. */
-export const seOfreceComoParada = (p: ProyeccionJugador, plaza: { id: string; faccionId?: string }): boolean =>
-  plaza.faccionId === p.faccionId || (comerciaCon(p, plaza.faccionId) && ordenesActivasDe(p, plaza.id).length > 0);
-
 /** Los destinos de una caravana simple («Preparar caravana», sin encargo): solo plazas de tu Facción. */
 export const destinosDeCaravanaSimple = <T extends { faccionId?: string }>(p: ProyeccionJugador, plazas: T[]): T[] => plazas.filter((x) => x.faccionId === p.faccionId);
 
 /** El oro que se calcula para cada parada del circuito (Comercio_Caravanas §5.8.8 y mostrador §8.3): en una plaza ajena `paga` lo que compra a sus órdenes de
  * venta (precio × (1 + tasa)) y `cobra` lo que vende a sus órdenes de compra (precio × (1 − tasa)), cada lote redondeado hacia arriba como en el motor; `saldo`
- * es el oro de la capital tras la parada (empieza en `oroCapital`; primero vende y luego compra). Las paradas propias no mueven oro (`undefined`). La carga se
- * sigue parada a parada para saber cuánto vende un «Todo». `plazas[i]` es la plaza de la parada `i` (la 0, el origen).
+ * es el oro de la capital tras la parada (empieza en `oroCapital`; primero vende y luego compra). Las paradas propias no mueven oro (`undefined`). La carga (empieza con lo
+ * que `trae`) se sigue parada a parada para saber cuánto vende un «Todo». `plazas[i]` es la plaza de la parada `i` (la 0, el origen).
  * shortcut: no mira las políticas de la plaza ajena (el cliente no las ve) ni lo que cabe en sus almacenes; si un día llegan, multiplicar la tasa por su factorComisionExterna. */
-export function oroDelCircuito(p: ProyeccionJugador, plazas: string[], paradas: ParadaEncargo[], ajenas: boolean[], tasa: number, oroCapital: number): ({ paga: number; cobra: number; saldo: number } | undefined)[] {
-  const carga = new Map<string, number>();
+export function oroDelCircuito(p: ProyeccionJugador, plazas: string[], paradas: ParadaEncargo[], ajenas: boolean[], tasa: number, oroCapital: number, trae: Record<string, number> = {}): ({ paga: number; cobra: number; saldo: number } | undefined)[] {
+  const carga = new Map(Object.entries(trae));
   const oro = (q: number, precio: number, f: number): number => Math.ceil(q * precio * f - 1e-9);
   let saldo = oroCapital;
   return paradas.map((x, i) => {

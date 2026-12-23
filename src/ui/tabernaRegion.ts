@@ -1,8 +1,7 @@
 // La taberna regional (tanda 69, motor d0326fd; Niebla_De_Guerra §6.3, Comercio_Caravanas §5.8.10, Mercenarios_Por_Contrato §3.3):
 //  - en la taberna de una plaza propia, el Rey, el Embajador o el Gobernador (dentro) compran el informe de la región del relieve donde está la plaza:
 //    el de `plazas` (sus fichas pasan a la memoria de la Facción) o el de `ordenes` (sus órdenes de mercado llegan en la VISTA unos minutos);
-//  - con un informe de órdenes vigente, el Mercado de cualquier plaza propia enseña esas órdenes (solo para ver) y, con una Facción con la que se comercia
-//    (acuerdo comercial, alianza o vasallaje), las toma a distancia con una caravana libre (`tomarOrdenADistancia`), con los cargos de los encargos;
+//  - con un informe de órdenes vigente, el Mercado de cualquier plaza propia enseña esas órdenes (`mercadoRegion.ts`);
 //  - con la Taberna activa, la ventana Mercenarios de la plaza (pestaña «Contratar») enseña el tablón de los campamentos de su región (`Asentamiento.mercenariosRegion`) y se contrata desde ahí, pagando con
 //    el almacén de la plaza (los mismos tres cargos) o con monedas;
 //  - en «Tus informes de región», cada informe con algo que ver abre lo que trae (0.198.0): sus plazas con un buscador y, en el de órdenes, las
@@ -17,13 +16,9 @@ import type { Asentamiento, InformeRegion, OrdenMercado, Point } from '../tiposD
 import { ayuda } from './ayuda';
 import { mostrar as mostrarAviso } from './avisos';
 import { fuenteDeVale, type FuenteDeContrato } from './columnaQuePaga';
-import { motivoSinEncargo } from './encargoCaravana';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
-import type { ContextoPlaza, SubpestanaPlaza } from './ganchos';
 import { medallonNivel } from './juegoVisual';
 import { cablearTablonMercenarios, enGuerraCon, htmlTablonMercenarios } from './mercenarios';
-import { caravanasLibres } from './panelMercado';
-import { comerciaCon } from './comercioEntreFacciones';
 
 type Escapar = (valor: string) => string;
 type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
@@ -258,89 +253,3 @@ export function htmlMercenariosDeRegion(p: ProyeccionJugador, a: Asentamiento, e
 export function cablearMercenariosDeRegion(root: HTMLElement, ejecutar: Ejecutar, repintar: () => void): void {
   cablearTablonMercenarios(root, ejecutar, (m) => { const el = root.querySelector('#camp-error'); if (el) el.textContent = m; }, repintar);
 }
-
-// ---------------------------------------------------------------- El Mercado: las órdenes de la región
-
-interface PlazaDeOrden { id: string; nombre: string; faccionId?: string; posicion?: Point }
-
-function plazaDeOrden(p: ProyeccionJugador, id: string): PlazaDeOrden {
-  const vista = [...p.asentamientos, ...p.asentamientosAvistados].find((x) => x.id === id);
-  if (vista) return { id, nombre: vista.nombre ?? id, faccionId: vista.faccionId, posicion: vista.posicion };
-  const conocida = p.asentamientosConocidos.find((x) => x.asentamientoId === id);
-  return conocida ? { id, nombre: conocida.nombre ?? id, faccionId: conocida.faccionId, posicion: conocida.posicion } : { id, nombre: 'Una plaza que no conoces' };
-}
-
-/** Las órdenes activas de plazas ajenas que llegan por los informes de órdenes vigentes, por plaza y de la más cercana a `desde` a la más lejana. */
-export function ordenesDeLaRegion(p: ProyeccionJugador, desde: Point): { plaza: PlazaDeOrden; ordenes: OrdenMercado[] }[] {
-  const grupos = new Map<string, OrdenMercado[]>();
-  for (const o of p.ordenes ?? []) {
-    if (o.estado !== 'activa' || o.cantidad - o.cantidadCumplida <= 0) continue;
-    grupos.set(o.asentamientoId, [...(grupos.get(o.asentamientoId) ?? []), o]);
-  }
-  const lejos = (x: PlazaDeOrden): number => (x.posicion ? Math.hypot(x.posicion.x - desde.x, x.posicion.y - desde.y) : Infinity);
-  return [...grupos].map(([id, ordenes]) => ({ plaza: plazaDeOrden(p, id), ordenes }))
-    .filter((g) => g.plaza.faccionId !== p.faccionId)
-    .sort((x, y) => lejos(x.plaza) - lejos(y.plaza));
-}
-
-const cifra = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-
-/** La subpestaña «Región» del Mercado de la plaza propia (con un informe de órdenes vigente): las órdenes ajenas y tomarlas a distancia. */
-function htmlOrdenesRegion(c: ContextoPlaza): string {
-  const { proyeccion: p, asentamiento: a, escapar: e } = c;
-  const vigentes = informesDeOrdenesVigentes(p);
-  const grupos = ordenesDeLaRegion(p, a.posicion);
-  const motivo = motivoSinEncargo(p, a, c.resideAqui);
-  const libres = caravanasLibres(p, a, c.refrescar);
-  const capacidad = Math.max(0, ...libres.map((x) => x.capacidad ?? 0));
-  const regiones = vigentes.map((x) => `<span class="obra-chip" title="${e(`Informe de órdenes de ${nombreDeRegion(mapa(), x.region)}`)}">⚖ ${e(nombreDeRegion(mapa(), x.region))} · ${textoEnTiempoReal(x.caducaEn! - p.instante)}</span>`).join('');
-  const info = ayuda('mercado:region', 'Las órdenes de mercado activas de las plazas de las regiones de las que tu Facción tiene un informe de órdenes vigente (se compra en la taberna), y siempre las de las Facciones con las que comercias. El informe solo sirve para verlas: tomar una exige acuerdo comercial (o alianza o vasallaje) con su Facción. Tomar una manda la primera caravana libre de esta plaza que pueda con lo pedido a esa plaza, con el precio de la orden como tope: si vende, le compra; si compra, le lleva lo tuyo y se lo vende. La orden no se reserva: al llegar se comercia con lo que quede. El oro sale y entra en tu capital.');
-  const nota = motivo ?? (libres.length === 0 ? 'No tienes ninguna caravana libre en esta plaza: hace falta una para tomar una orden.' : null);
-  const puede = nota === null;
-  const fila = (o: OrdenMercado): string => {
-    const pendiente = Math.floor(o.cantidad - o.cantidadCumplida);
-    const hay = Math.floor(a.almacen?.[o.recurso]?.cantidad ?? 0);
-    const tope = Math.min(pendiente, capacidad || pendiente, o.tipo === 'compra' ? hay : pendiente);
-    const accion = o.tipo === 'venta' ? 'Comprarle' : 'Venderle';
-    const tomar = !puede || !comerciaCon(p, plazaDeOrden(p, o.asentamientoId).faccionId) ? ''
-      : tope < 1 ? `<small class="region-orden-no">${o.tipo === 'compra' ? `No tienes ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)} en el almacén` : 'No cabe en tus caravanas'}</small>`
-        : `<span class="region-orden-tomar"><input class="form-input" type="number" min="1" max="${tope}" step="1" value="${tope}" data-region-cantidad="${e(o.id)}" aria-label="Cantidad" /><button class="btn-primary" type="button" data-region-tomar="${e(o.id)}">${accion}</button></span>`;
-    return `<div class="region-orden ${o.tipo}">
-      <span class="orden-ficha-icono">${RECURSO_ICONO[o.recurso] ?? '📦'}<i>${o.tipo === 'venta' ? '▲' : '▼'}</i></span>
-      <span class="region-orden-cuerpo"><b>${o.tipo === 'venta' ? 'Vende' : 'Compra'} ${pendiente} ${e(RECURSO_NOMBRE[o.recurso] ?? o.recurso)}</b><small>🪙 ${o.precioUnitario.toFixed(2)} c/u · caduca en ${textoEnTiempoReal(o.expiraEn - p.instante)}${o.tipo === 'compra' ? ` · tienes ${hay}` : ''}</small></span>
-      ${tomar}
-    </div>`;
-  };
-  const faccion = (id?: string): string => (id ? p.facciones.find((f) => f.id === id)?.nombre ?? '' : '');
-  const lista = grupos.map((g) => {
-    const lejos = g.plaza.posicion ? ` · a ${Math.round(Math.hypot(g.plaza.posicion.x - a.posicion.x, g.plaza.posicion.y - a.posicion.y))} u` : '';
-    const de = [faccion(g.plaza.faccionId), g.plaza.posicion ? regionEn(mapa(), g.plaza.posicion)?.nombre : undefined].filter(Boolean).join(' · ');
-    const soloVer = comerciaCon(p, g.plaza.faccionId) ? '' : ' · solo para ver: no comerciáis';
-    return `<section class="region-plaza"><div class="region-plaza-cab"><strong>${e(g.plaza.nombre)}</strong><small>${e(de)}${lejos}${soloVer}</small></div>${g.ordenes.map(fila).join('')}</section>`;
-  }).join('');
-  return `<div class="obra-titulo"><span class="faction-kicker">Órdenes de la región</span>${regiones}${info}</div>
-    ${nota ? `<p class="asent-lado-nota">${e(nota)}</p>` : `<p class="asent-lado-nota">Sale la primera caravana libre que pueda con lo pedido: caben hasta ${cifra(capacidad)}.</p>`}
-    ${lista || '<p class="mapa-lista-vacia">Ninguna plaza de esas regiones tiene órdenes abiertas ahora.</p>'}`;
-}
-
-function cablearOrdenesRegion(c: ContextoPlaza): void {
-  c.cuerpo.querySelectorAll<HTMLButtonElement>('[data-region-tomar]').forEach((b) => b.addEventListener('click', async () => {
-    const ordenId = b.dataset.regionTomar!;
-    const cantidad = Number(c.cuerpo.querySelector<HTMLInputElement>(`[data-region-cantidad="${CSS.escape(ordenId)}"]`)?.value ?? 0);
-    if (!(cantidad >= 1)) { mostrarAviso('Pon cuánto quieres tomar.', true); return; }
-    b.disabled = true;
-    const m = await c.ejecutar('tomarOrdenADistancia', { asentamientoId: c.asentamiento.id, ordenId, cantidad });
-    b.disabled = false;
-    mostrarAviso(m ?? 'Sale la caravana hacia esa plaza.', Boolean(m));
-  }));
-}
-
-/** «Región» en el Mercado, mientras tu Facción tiene un informe de órdenes vigente o ve las órdenes de una Facción con la que comercia. */
-export const SUBPESTANA_REGION: SubpestanaPlaza = {
-  id: 'region',
-  etiqueta: 'Región',
-  html: htmlOrdenesRegion,
-  cablear: cablearOrdenesRegion,
-  visible: (c) => c.asentamiento.faccionId === c.proyeccion.faccionId
-    && (informesDeOrdenesVigentes(c.proyeccion).length > 0 || ordenesDeLaRegion(c.proyeccion, c.asentamiento.posicion).some((g) => comerciaCon(c.proyeccion, g.plaza.faccionId))),
-};

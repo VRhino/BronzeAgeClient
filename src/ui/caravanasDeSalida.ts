@@ -11,7 +11,7 @@ import type { Caravana } from '../tiposDominio';
 import { ayuda } from './ayuda';
 import { miColumna } from './ejercitos';
 import { ICONO_CARRETA } from './juegoVisual';
-import { mismoSitio, nombreDeCaravana } from './panelMercado';
+import { mismoSitio, nombreDeCaravana } from './flotaLogica';
 import type { Ejecutar } from './panelCarro';
 import type { LugarDeSalida } from './ventanaSalida';
 

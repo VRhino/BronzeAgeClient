@@ -3,6 +3,25 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.106] — 2026-12-23 · El Mercado, los trueques y las rutas sobre el mapa
+
+Novedades:
+- El Mercado es nuevo y vale también en el móvil de pie. Tus ventas y tus compras son contratos colgados en dos puestos: toca uno para ver lo servido, lo que queda y lo que ha dejado la comisión.
+- Las rutas se trazan sobre el mapa: tocas la ciudad en vez de buscarla en una lista, y en cada parada pones lo que la caravana deja y lo que recoge. Si una ciudad no vale, te dice por qué.
+- En una ruta sin parar, cada parada cuenta lo que quedó a bordo de la vuelta anterior: lo que recoges en la tercera se puede dejar en la primera.
+- Antes de salir se ve lo que tarda la vuelta y, en las ciudades de fuera, el oro que se paga y el que se cobra.
+- Mandar una caravana a otra ciudad se hace también tocando el mapa.
+- La flota se ve con sus carros, sus animales, su carga y su guardia. Al tocar una caravana la llevas al taller, la cargas, le pones escolta o la llamas a casa.
+- La comisión se ve en cada trato, antes de cerrarlo. Al comprar o vender en otra plaza ves lo que pagas o cobras de verdad.
+- Un trueque es un pacto entre dos ciudades: se ve lo que da cada una y cómo va la entrega. Si tienes muchos a la vez, primero salen los que esperan tu respuesta.
+- A la puerta de otra ciudad se abre este mismo Mercado, con lo que allí puedes hacer.
+- Con el dedo, los letreros que explican una cifra o un sello se quedan abiertos hasta que tocas en otro sitio.
+- En los mapas, los caminos se ven como caminos de tierra, y en el de Territorio ya no salen mezclados los iconos antiguos.
+- Corregido: el tiempo de marcha que decía la pantalla para caravanas y ejércitos no era el de verdad, porque no contaba bien el terreno ni los caminos ya hechos.
+- Corregido: al prestar equipo a un mercenario se ofrecían piezas que no podía llevar.
+
+Cliente: el Mercado entra en `ui/losasPlaza.ts` con una parte por fichero: `mercadoPuestos` (tus contratos), `mercadoMostrador` (comerciar donde no vives), `mercadoTrueques`, `mercadoFlota`, `mercadoRutas` y `mercadoRegion`, con lo común en `mercadoComun` y las reglas sin pantalla en `mercadoLogica`, `flotaLogica` y `rutasLogica`. `mapaDeRutas` pone el mapa detrás de la ventana (`Pintado.mapa`) y `regla` es la barra de elegir cantidad. `pintarTerreno` tiene la capa `soloSuelo` (terreno, ríos, caminos y niebla), que usan ese mapa y el de Territorio. `accionesPuerta.ts` abre una losa de la plaza a la puerta. Una orden trae ya `comisionPropia` y `comisionAjena`. `mundo/tiempoDeMarcha.ts`: el coste de cada tramo lleva su largo y los que ya son camino, su factor. `medirRitmoDeMundo` da un ritmo entero. Estilos en `estilos/comercio.css`. Fuera `panelMercado`, `encargoCaravana`, `panelTrueques`, `mercadoDePlaza` y sus reglas de `style.css`. `docs/Diseno_Interfaz.md`, `docs/COMANDOS.md` y `docs/Panel_Asentamiento.md`, al día. Mismo motor (`c72ce4b`), sin partida nueva.
+
 ## [0.271.104] — 2026-12-23 · Los merodeadores, el campamento de bandidos de nivel 1
 
 Novedades:

@@ -10,13 +10,14 @@ export const ahora = (): number => estadoCliente.proyeccionUltima?.instante ?? D
 
 /** "3 d 4 h" / "2 h 15 min" / "40 min". Desde un día, en días y horas (las subidas de nivel duran días). */
 export function duracion(minutos: number): string {
+  minutos = Math.round(minutos);
   if (minutos >= 1440) {
     const d = Math.floor(minutos / 1440);
     const h = Math.round((minutos % 1440) / 60);
     return h === 0 ? `${d} d` : h === 24 ? `${d + 1} d` : `${d} d ${h} h`;
   }
   const h = Math.floor(minutos / 60);
-  const min = Math.round(minutos % 60);
+  const min = minutos % 60;
   return h === 0 ? `${min} min` : min === 0 ? `${h} h` : `${h} h ${min} min`;
 }
 

@@ -2,6 +2,7 @@
 // el «¡Asaltada!» de la flota y el contexto de la ficha de la batalla.
 import { describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { contextoDe } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { BatallaVisible } from '../src/tiposDominio';
@@ -19,7 +20,7 @@ const { proyectar, EPOCA_CONTRATO } = await import('../src/motor/proyeccion');
 const { convocatoriaDelHecho, esSaqueo, faseDelAviso, fraccionQueQueda, impideUnirseASaqueo, reloj, saqueoDeCaravana, segundosParaEntrar, textoAsaltada, textoDelAviso, veElAviso } = await import('../src/ui/saqueo');
 const { htmlAvisoSaqueo } = await import('../src/ui/avisoSaqueo');
 const { htmlFichaBatalla } = await import('../src/ui/panelBatalla');
-const { htmlCaravanas } = await import('../src/ui/panelMercado');
+const { htmlCaravanas } = await import('../src/ui/mercadoFlota');
 
 const AHORA = EPOCA_CONTRATO + 1_000_000;
 const e = (s: string): string => s;
@@ -120,6 +121,7 @@ describe('el aviso urgente', () => {
 });
 
 describe('«¡Asaltada!» en la flota', () => {
+  const flota = (p: ProyeccionJugador): string => htmlCaravanas({ ...contextoDe({}), proyeccion: p, asentamiento: p.asentamientos[0]! }).html;
   test('la caravana parada por un saqueo se reconoce por bloqueoCaravanaIds, y solo con contexto de saqueo y batalla abierta', () => {
     expect(saqueoDeCaravana(proy([batalla()]), 'car-1')?.battleId).toBe('b-1');
     expect(saqueoDeCaravana(proy([batalla()]), 'car-2')).toBeUndefined();
@@ -133,15 +135,14 @@ describe('«¡Asaltada!» en la flota', () => {
     expect(textoAsaltada(batalla({ convocatoriaHasta: AHORA - 1 }), AHORA)).toBe('¡Asaltada! · en batalla');
   });
 
-  test('la fila de la flota lo lleva en lugar de la ubicación, y la protegida sigue con su 🛡 cuando ya no está asaltada', () => {
+  test('su carta de la flota lo lleva, y la protegida lo dice cuando ya no está asaltada', () => {
     const p = proy([batalla()]);
-    const h = htmlCaravanas(p, p.asentamientos[0]!, e);
-    expect(h).toContain('flota-fila en_transito asaltada');
-    expect(h).toContain('⚔ ¡Asaltada! · 0:24');
+    const h = flota(p);
+    expect(h).toContain('¡Asaltada! · 0:24');
     const despues = proy([batalla({ estado: 'aplicada' })], { caravanas: [{ ...p.caravanas[0]!, protegidaHasta: AHORA + 60 * 60_000 }] });
-    const h2 = htmlCaravanas(despues, despues.asentamientos[0]!, e);
-    expect(h2).not.toContain('asaltada');
-    expect(h2).toMatch(/🛡 \d+ min/);
+    const h2 = flota(despues);
+    expect(h2).not.toContain('Asaltada');
+    expect(h2).toContain('A salvo de bandidos');
   });
 });
 

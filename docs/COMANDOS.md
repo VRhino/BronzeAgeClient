@@ -145,11 +145,11 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los mand
 
 ### Comercio
 
-- [x] `proponerTrueque` — `{ asentamientoAId, lineasA: [{recurso, cantidad}], asentamientoBId, lineasB }` · Mercado › Trueques (`src/ui/panelTrueques.ts`)
+- [x] `proponerTrueque` — `{ asentamientoAId, lineasA: [{recurso, cantidad}], asentamientoBId, lineasB }` · Mercado › Trueques (`src/ui/mercadoTrueques.ts`)
 - [x] `aceptarTrueque` — `{ acuerdoId }` · Mercado › Trueques
 - [x] `rechazarTrueque` — `{ acuerdoId }` · Mercado › Trueques
 - [x] `colocarOrdenMercado` — `asentamientoId`, `tipo` (`compra` \| `venta`), `recurso`, `cantidad`; opcional: `precio` · pestaña Mercado › Órdenes de la plaza (solo residentes); lista las órdenes en pie de la plaza
-- [x] `comerciarEnPlaza` — `{ heroeId, asentamientoId, ordenId, cantidad }` → `{ cantidad, valor, comision }` · ficha de plaza del mapa (`src/ui/mercadoDePlaza.ts`)
+- [x] `comerciarEnPlaza` — `{ heroeId, asentamientoId, ordenId, cantidad }` → `{ cantidad, valor, comision }` · Mercado de una plaza donde no vives, dentro o a su puerta (`src/ui/mercadoMostrador.ts`)
 
 ### Caravanas — revamp del backend 2026-09-08 (`Revamp_Caravanas_Definicion.md`)
 
@@ -160,15 +160,15 @@ Una caravana ya no nace lista: se crea un casco vacío, se le montan carros y an
 - [x] `comprarAnimalCaravana` — `caravanaId`, `carroIndice`, `tipoAnimal` (`buey` \| `caballo` \| `camello`) — el buey cuesta oro (economía del oro, 2026-09-08) · Mercado › Caravanas
 - [x] `moverCarroCaravana` — `desdeCaravanaId`, `haciaCaravanaId`, `carroIndice` · Mercado › Caravanas
 - [x] `reservarCaravana` — `caravanaId`, `reservada` (boolean) · Mercado › Caravanas
-- [x] `renombrarCaravana` — `caravanaId`, `nombre` (vacío = sin nombre; hasta 32 caracteres, `caravana.nombre_largo`; motor e4923d4d) · Mercado › Caravanas, lápiz ✎ junto al nombre (quien reside en su origen y está dentro). El nombre (`Caravana.nombre`, solo en las propias) sale también en «Lo que llevas» y en la escolta
-- [x] `asignarEscolta` — `caravanaId`, `heroeId`, `escuadronIds` · panel «Escolta» de la plaza: cede escuadras a una caravana comercial parada en su origen; cupo en puntos de Liderazgo (`caravanas[].escoltaLiderazgo`), `comercio.caravana_invalida` si no cabe (nuevo 2026-10-08, Doc 3.13.4)
-- [x] `quitarEscolta` — `caravanaId`, `heroeId`, `escuadronIds?` · mismo panel: retira las tuyas, vuelven al campamento
+- [x] `renombrarCaravana` — `caravanaId`, `nombre` (vacío = sin nombre; hasta 32 caracteres, `caravana.nombre_largo`; motor e4923d4d) · Mercado › Caravanas, junto al nombre (quien reside en su origen y está dentro). El nombre (`Caravana.nombre`, solo en las propias) sale también en «Lo que llevas» y en la escolta
+- [x] `asignarEscolta` — `caravanaId`, `heroeId`, `escuadronIds` · Mercado › Caravanas: cede escuadras a una caravana comercial parada en su origen; cupo en puntos de Liderazgo (`caravanas[].escoltaLiderazgo`), `comercio.caravana_invalida` si no cabe (nuevo 2026-10-08, Doc 3.13.4)
+- [x] `quitarEscolta` — `caravanaId`, `heroeId`, `escuadronIds?` · allí mismo: retira las tuyas, vuelven al campamento
 - [x] `pasarAViveres` — `cantidad` · responde `{ movido }` · botón «＋ desde el carro» de la barra de víveres del mundo abierto: pasa trigo del carro a TUS víveres, solo lo que cabe (350 por héroe); solo el Líder de la columna (nuevo 2026-10-08, Doc 5.13)
-- [x] `prepararCaravana` — `caravanaId`, `heroeId`, `destinoAsentamientoId`, `carga` (recurso→cantidad); opcional: `escoltaEscuadronIds` — lanzamiento manual con preparación (escolta sin héroe, Doc 3.13.4) · Mercado › Caravanas: destino y carga del almacén (la escolta se cede en Mercado › Escolta)
+- [x] `prepararCaravana` — `caravanaId`, `heroeId`, `destinoAsentamientoId`, `carga` (recurso→cantidad); opcional: `escoltaEscuadronIds` — lanzamiento manual con preparación (escolta sin héroe, Doc 3.13.4) · Mercado › Caravanas: destino y carga del almacén (la escolta se cede en el taller)
 - [x] `cancelarCaravana` — `caravanaId` · Mercado › Caravanas, solo en `preparando`
-- [x] `moverCargaCaravanaAparcada` — `{ heroeId, caravanaId, asentamientoId, recurso, cantidad, sentido: 'cargar'|'descargar' }` · Mercado › Aparcadas (`src/ui/panelAparcadas.ts`) · descargar también la comercial en casa (0.141.0, Caravanas)
-- [x] `detenerEncargo` — `{ caravanaId }` · «⏹ Detener ruta» en Caravanas y Mercado › Rutas (`src/ui/encargoCaravana.ts`, 0.141.0)
-- [x] `enviarCaravanaAlOrigen` — `{ heroeId, caravanaId, asentamientoId }` · Mercado › Aparcadas
+- [x] `moverCargaCaravanaAparcada` — `{ heroeId, caravanaId, asentamientoId, recurso, cantidad, sentido: 'cargar'|'descargar' }` · Mercado › Caravanas (`src/ui/mercadoFlota.ts`) · en casa, solo descargar
+- [x] `detenerEncargo` — `{ caravanaId }` · Mercado › Rutas (`src/ui/mercadoRutas.ts`)
+- [x] `enviarCaravanaAlOrigen` — `{ heroeId, caravanaId, asentamientoId }` · Mercado › Caravanas, en una aparcada
 
 ### Militar
 

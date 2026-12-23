@@ -29,5 +29,15 @@ export function figura(id: string, alto: number): string {
   return `<svg class="figura" width="${Math.round(ancho * k)}" height="${Math.round(suAlto * k)}" aria-hidden="true"><use href="#d-${id in medidas ? id : 'ejercito'}"/></svg>`;
 }
 
+/** Dónde van los bultos en cada caja: cuántos, el paso entre ellos, el primero, a qué altura y su alto. */
+const BULTOS: Record<string, readonly [number, number, number, number, number]> = { basico: [3, 23, -27, -38, 33], reforzado: [4, 24, -41, -40, 36] };
+
+/** Una carreta con su animal y, dentro, los recursos que carga. `escala`: 1, unos 236 px de ancho con animal. */
+export function carreta(tipo: string, animal: string | undefined, carga: string[], escala: number, faccion = ''): string {
+  const id = `car-${tipo}${animal ? `-${animal}` : ''}`, [x0, y0, ancho, alto] = (medidas as unknown as Record<string, number[]>)[id]!, [n, paso, desde, suelo, h] = BULTOS[tipo]!;
+  const bultos = carga.length ? Array.from({ length: n }, (_, i) => { const x = desde + i * paso, y = suelo - (i % 2) * 5; return `<use href="#d-r-${carga[i % carga.length]}" x="${x - h}" y="${y - h}" width="${2 * h}" height="${h}" transform="rotate(${i % 2 ? 5 : -4} ${x} ${y})"/>`; }).join('') : '';
+  return `<svg class="figura" viewBox="${x0} ${y0} ${ancho} ${alto}" width="${Math.round(ancho! * escala)}" height="${Math.round(alto! * escala)}"${faccion && ` style="--faccion:${faccion}"`} stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><use href="#d-${id}-t"/>${bultos}<use href="#d-${id}-d"/></svg>`;
+}
+
 /** El yacimiento de un recurso; los que no tienen el suyo, con el dibujo del recurso. */
 export const dibujoDeNodo = (r: string): string => (['cobre', 'hierro', 'estano', 'oro', 'piedra'].includes(r) ? `n-${r}` : `r-${r}`);

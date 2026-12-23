@@ -10,7 +10,7 @@ import type { ContextoPlaza } from './ganchos';
 import { claseDe, motivoSinRecuperar, ocupada, poderDeRebeldes, recuperacionTuya, umbralDeOcupacion, umbralDeResistencia } from './incidentes';
 import { cuentaAtras, duracion, miles } from './juegoVisual';
 import { reglas as reglasDelOrden, textoDeOrden } from './ordenPublico';
-import { puntosDeEscoltaDelCarro } from './panelMercado';
+import { puntosDeEscoltaDelCarro } from './flotaLogica';
 import { acto, adobes, cinta, cuantos, dato, escapar, lacre, letrero, tropa, tropitas } from './piezas';
 import {
   NOMBRE_DE_NODO, costeCarro, costeDeExtractorNuevo, cultivo, cultivoDe, cupo, dibujoDePueblo, distancia, esAldea, factorDeExtractor, faltan, fichaDelCarro, madreQueFaltaParaSubir, nivelDePueblo, nombreDeObra, nombreSinNivel,

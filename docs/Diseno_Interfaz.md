@@ -201,7 +201,11 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     - **Armería** (`armeriaTienda.ts`, `armeriaForja.ts`; las reglas, en `armeria.ts`): el puesto con lo que vende y tu mochila para vender; la forja con su yunque y las recetas en un estante por
       tier; y a quién se abre.
     Solo se ofrece lo que el jugador puede mandar; con la plaza tomada, la ventana lo dice arriba y no ofrece nada. Una línea que tiene remedio lleva a la ventana donde se arregla (`data-ir="ventana:parte"`);
-  - las demás (Taberna, Mercado, Aedas, Mercenarios, Información; `.asent-ventana`) siguen con las piezas de antes hasta su turno;
+    - **Mercado** (`estilos/comercio.css`, clases `me-…` y `ru-…`; lo común, en `mercadoComun.ts`): **Órdenes** (`mercadoPuestos.ts`; si no vives allí, comprar y vender con tu carro, `mercadoMostrador.ts`),
+      **Trueques** (`mercadoTrueques.ts`), **Caravanas** (`mercadoFlota.ts`; las cuentas, en `flotaLogica.ts`), **Rutas** (`mercadoRutas.ts`; las reglas, en `rutasLogica.ts`) y **Región** (`mercadoRegion.ts`).
+      Trazar una ruta o mandar una caravana pone el mapa detrás (`mapaDeRutas.ts`; el suelo, con `soloSuelo` de `render.ts`, y encima los dibujos nuevos): se toca la ciudad y, si no vale, dice por qué. En «Sin parar», cada parada cuenta lo que quedó a bordo de la vuelta
+      anterior; en «Una vez», no. La comisión se enseña con la moneda partida. A la puerta de una plaza se abre la misma ventana, con lo que allí se puede;
+  - las demás (Taberna, Aedas, Mercenarios, Información; `.asent-ventana`) siguen con las piezas de antes hasta su turno;
   - la carta de la aldea nueva (`htmlCartaDeAldea`, `ui/pueblos.ts`) sale en el mapa, junto al punto tocado: cómo es la tierra, lo que daría y lo que cuesta, o por qué no cabe;
   - de pie (hasta 760 px de ancho) la barra baja sobre la repisa, que pasa a dos filas, el minimapa no sale y las ventanas ocupan la pantalla; en el móvil apaisado la
     repisa y los estandartes se quedan en dibujos;
@@ -280,7 +284,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
@@ -297,8 +301,8 @@ queremos:
 | Modelo | Dónde | Qué lo hace de juego |
 |---|---|---|
 | **Tira del Orden público** | `ui/ordenPublico.ts` (`htmlPlacaOrden` en la barra de arriba, `htmlTiraGrande` en El Orden) | El valor no es una barra: son placas de bronce con remaches, esmaltadas del color de su tramo, con greca arriba y abajo, el fuego a un lado, el disco solar en el 0 y la corona de olivo al otro. La cifra cuelga en una cinta con cola de golondrina. **No se toca**: es la referencia. |
-| **Órdenes de compra y venta del Mercado** | `ui/panelMercado.ts` (detalle de orden, «contrato sellado», 2026-12-11) | La orden es un contrato: la cuenta cantidad × precio = total, lo servido, el reloj de arena con su vida, el lacre y «romper el contrato». |
-| **Trueques** | `ui/panelTrueques.ts` («contrato sellado», 2026-12-12) | El pacto en pergamino, el borrador en pergamino y la boleta «▲ Das / ▼ Pides» con la tira de recursos. |
+| **El Mercado** | `ui/mercadoPuestos.ts`, `ui/mercadoTrueques.ts`, `ui/mercadoFlota.ts`, `estilos/comercio.css` (2026-12-23) | Dos puestos con toldo y los contratos colgados de una cuerda; la orden es un pergamino con su lacre, y el trueque, un pacto entre dos plazas; la caravana se ve con sus carros, sus animales y su guardia. |
+| **Las rutas** | `ui/mercadoRutas.ts`, `ui/mapaDeRutas.ts` (2026-12-23) | La ruta se traza tocando ciudades en el mapa, y en cada una se pone lo que se deja y lo que se recoge en una balda. |
 | **La gente** | `ui/panelGente.ts`, en La ciudad (2026-12-23) | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
 | **El mundo** | `ui/hudMundo.ts`, `ui/fichaMundo.ts`, `mundo3d/carteles.ts`, `estilos/mundo.css` (2026-12-23) | Cada cosa del mapa es un medallón con su dibujo y el aro dice qué es para ti; la tropa son muñecos y no una lista; lo que tocas sale en una carta de barro con su lacre. |
 | **La plaza** | `ui/hudPlaza.ts`, `estilos/plaza.css` (2026-12-23) | El blasón es una tablilla de barro, el almacén se llena por dentro de cada hueco, el mantenimiento es una columna que se agrieta, la comida un cuenco que se vacía y las obras una hilera de adobes. Es el estilo al que pasa toda la interfaz. Sustituye a la maqueta `docs/maquetas/barra-de-la-plaza.html`. |

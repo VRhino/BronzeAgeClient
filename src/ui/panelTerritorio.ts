@@ -89,7 +89,7 @@ function ponerSuelo(c: ContextoPlaza): void {
     if (!ctx) return;
     const escala = lienzo.width / m.ancho;
     ctx.setTransform(1, 0, 0, 1, -m.x * escala, -m.y * escala);
-    pintarTerreno(ctx, mapa, c.proyeccion, escala, true, { sinNombres: true });
+    pintarTerreno(ctx, mapa, c.proyeccion, escala, true, { soloSuelo: true });
     suelo = { clave, lienzo };
   }
   hueco.replaceWith(suelo.lienzo);

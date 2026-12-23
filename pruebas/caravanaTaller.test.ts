@@ -1,6 +1,7 @@
-// La caravana «en taller» (0.261.14): carros, animales y escolta solo allí; «Al taller» en las disponibles; «Terminar» pide un carro con su animal;
-// una caravana en taller no se ofrece en ningún selector.
+// La caravana «en taller» (0.261.14; ventana nueva en la 0.271.106): los carros, los animales y la escolta se tocan allí; sacarla pide un carro con su animal; una caravana en el taller
+// no se ofrece para nada más. Y los carros sueltos de la plaza, que se enganchan desde allí.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { contextoDe, enUso, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
@@ -9,7 +10,9 @@ const almacenamiento = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ?? null, setItem: (k: string, v: string) => void almacenamiento.set(k, v) });
 
 const { catalogoDeCaravanas } = await import('../src/apiCliente');
-const { cablearCaravanas, caravanasLibres, htmlCaravanas } = await import('../src/ui/panelMercado');
+const { cablearCaravanas, htmlCaravanas } = await import('../src/ui/mercadoFlota');
+const { caravanasLibres } = await import('../src/ui/flotaLogica');
+const { mirando } = await import('../src/ui/mercadoComun');
 const { enganchables } = await import('../src/ui/caravanasDeSalida');
 const { traducirOrden } = await import('../src/motor/ordenes');
 
@@ -17,83 +20,93 @@ beforeAll(async () => {
   await new Promise<void>((listo) => { if (catalogoDeCaravanas(listo)) listo(); });
 });
 
-const e = (s: string): string => s;
 const AQUI = { x: 0, y: 0 };
-const a = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI, nivel: 3, casasCompradas: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }],
-  almacen: { trigo: { cantidad: 100, capacidad: 1000 } }, cargos: { tesoreroId: 'h' }, carrosLibres: [{ tipoCarro: 'basico', animal: 'buey' }] };
-const car = (id: string, estado: string, carros: object[] = [{ tipoCarro: 'basico', animal: 'buey' }]) => ({ id, tipo: 'comercial', origenAsentamientoId: 'as-1', estado, posicionActual: AQUI, carros });
-const proyeccion = (caravanas: object[]) => ({
-  heroeId: 'h', faccionId: 'f-1', instante: 0, facciones: [], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [],
-  heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
-  asentamientos: [a], asentamientosAvistados: [], asentamientosConocidos: [], caravanas,
-}) as never;
-const pintar = (caravanas: object[], elegida: string): string => {
-  const p = proyeccion(caravanas);
-  // elegir la caravana como lo haría el clic en su fila
-  const fila = { dataset: { flotaElegir: elegida }, addEventListener: (_: string, f: () => void) => f() };
-  cablearCaravanas({ querySelectorAll: (s: string) => (s === '[data-flota-elegir]' ? [fila] : []), querySelector: () => null } as unknown as HTMLElement, p, a as never, async () => null);
-  return htmlCaravanas(p, a as never, e);
-};
+const buey = { tipoCarro: 'basico', animal: 'buey' };
+const a = { edificios: [{ id: 'm', tipo: 'mercado', estado: 'activo', nivelInterno: 1 }], almacen: { madera: { cantidad: 100, capacidad: 1000 }, oro: { cantidad: 100, capacidad: 1000 } }, cargos: { tesoreroId: 'h' }, carrosLibres: [buey] } as never;
+const car = (id: string, estado: string, carros: object[] = [buey], extra: object = {}) => ({ id, tipo: 'comercial', origenAsentamientoId: 'as-1', estado, posicionActual: AQUI, carros, ...extra });
+const flota = (caravanas: object[], plaza: object = a) => { const c = contextoDe(plaza, { caravanas } as never); return { c, ...enUso(htmlCaravanas, cablearCaravanas, c) }; };
+/** La ventana con esa caravana abierta. */
+const una = async (x: { id: string }, plaza?: object, otras: object[] = []) => { mirando.caravana = null; const f = flota([x, ...otras], plaza); await f.toca('data-caravana', x.id); return f; };
 
-describe('botones según el estado', () => {
-  test('disponible: solo «Al taller», sin carros ni animales ni libres ni escolta que tocar', () => {
-    const h = pintar([car('car-1', 'disponible')], 'car-1');
-    expect(h).toContain('data-caravana-taller="car-1"');
-    expect(h).not.toMatch(/data-caravana-terminar|data-caravana-descartar|data-carro-mas|data-carro-elegir|data-libre-enganchar|data-escolta-mas/);
+describe('qué se puede según dónde esté', () => {
+  test('en casa: «Al taller», y ni carros ni escolta que tocar', async () => {
+    const { ve } = await una(car('car-1', 'disponible'));
+    expect(ve()).toContain('data-al-taller');
+    expect(ve()).not.toMatch(/data-(terminar|deshacer|otro-carro|carro|suelto|escoltar)[ =]/);
   });
-
-  test('en taller: Terminar edición, Descartar, «+», libres y la marca «En el taller»', () => {
-    const h = pintar([car('car-2', 'en_taller')], 'car-2');
-    expect(h).toContain('En el taller');
-    expect(h).toContain('Terminar edición');
-    expect(h).toContain('data-caravana-descartar="car-2"');
-    expect(h).toContain('data-carro-mas="car-2"');
-    expect(h).toContain('data-libre-enganchar="car-2:0"');
-    expect(h).not.toContain('data-caravana-taller');
+  test('en el taller: sacarla, deshacerla, otro carro, los sueltos y la escolta', async () => {
+    const { ve } = await una(car('car-2', 'en_taller'));
+    for (const x of ['data-terminar', 'data-deshacer', 'data-otro-carro', 'data-carro="0"', 'data-suelto="0"', 'data-escoltar']) expect(ve(), x).toContain(x);
+    expect(texto(ve())).toContain('En el taller del carretero');
+    expect(ve()).not.toContain('data-al-taller');
   });
-
-  test('«Terminar» sin carro con animal sale deshabilitado con su motivo; con uno, habilitado', () => {
-    const sin = pintar([car('car-3', 'en_taller', [{ tipoCarro: 'basico' }])], 'car-3');
-    expect(sin).toMatch(/data-caravana-terminar="car-3" disabled title="Hace falta al menos un carro con su animal\."/);
-    expect(pintar([car('car-3', 'en_taller')], 'car-3')).not.toMatch(/data-caravana-terminar="car-3" disabled/);
+  test('sin un carro con su animal no se saca, y dice por qué; ni se manda a ningún sitio', async () => {
+    const sin = await una(car('car-3', 'en_taller', [{ tipoCarro: 'basico' }]));
+    expect(sin.ve()).toMatch(/data-terminar[^>]* disabled/);
+    expect(texto(sin.ve())).toContain('Ponle un carro con su animal');
+    expect((await una(car('car-3', 'en_taller'))).ve()).not.toMatch(/data-terminar[^>]* disabled/);
+    expect((await una(car('car-3', 'disponible', [{ tipoCarro: 'basico' }]))).ve()).not.toMatch(/data-enviar|data-dar-ruta/);
   });
-
-  test('con encargo no hay «Al taller»', () => {
-    expect(pintar([{ ...car('car-4', 'disponible'), encargo: { modo: 'ruta' } }], 'car-4')).not.toContain('data-caravana-taller');
+  test('con ruta no va al taller', async () => {
+    const encargo = { modo: 'ruta', destinoAsentamientoId: 'as-2', paradaActual: 'destino', vueltas: 0, fase: '' };
+    expect((await una(car('car-4', 'en_transito', [buey], { encargo }))).ve()).not.toContain('data-al-taller');
   });
 });
 
-describe('crear y terminar', () => {
-  test('«＋ Crear» abre la caravana nueva en taller con «Terminar creación»; terminarla la quita de la lista de creadas', async () => {
-    const llamadas: [string, object][] = [];
-    const ejecutar = async (t: string, o: object) => { llamadas.push([t, o]); return null; };
-    const antes = proyeccion([car('car-1', 'en_taller')]);
-    const crear = { addEventListener: (_: string, f: (ev: unknown) => unknown) => { crear.f = f; }, f: (() => {}) as (ev: unknown) => unknown, disabled: false };
-    cablearCaravanas({ querySelector: (s: string) => (s === '[data-caravana-crear]' ? crear : null), querySelectorAll: () => [] } as unknown as HTMLElement, antes, a as never, ejecutar);
-    await crear.f({ currentTarget: crear });
-    expect(llamadas).toEqual([['crearCaravana', { asentamientoId: 'as-1' }]]);
-    const h = htmlCaravanas(proyeccion([car('car-1', 'en_taller'), car('car-7', 'en_taller')]), a as never, e);
-    expect(h).toContain('data-caravana-terminar="car-7"');
-    expect(h).toContain('Terminar creación');
-    const terminar = { dataset: { caravanaTerminar: 'car-7' }, addEventListener: (_: string, f: () => unknown) => { terminar.f = f; }, f: (() => {}) as () => unknown, disabled: false };
-    cablearCaravanas({ querySelector: () => null, querySelectorAll: (s: string) => (s === '[data-caravana-terminar]' ? [terminar] : []) } as unknown as HTMLElement, proyeccion([car('car-7', 'en_taller')]), a as never, ejecutar);
-    await terminar.f();
-    expect(llamadas[1]).toEqual(['terminarCaravana', { caravanaId: 'car-7' }]);
-    expect(pintar([car('car-7', 'en_taller')], 'car-7')).toContain('Terminar edición');
+describe('crear, fabricar y terminar', () => {
+  test('«Crear» abre la nueva en el taller con el carro por elegir; al sacarla, ya no es nueva', async () => {
+    const antes = flota([car('car-1', 'en_taller')]);
+    await antes.toca('data-crear');
+    expect(antes.c.ejecutar).toHaveBeenCalledWith('crearCaravana', { asentamientoId: 'as-1' });
+    const luego = flota([car('car-1', 'en_taller'), car('car-7', 'en_taller', [])]);
+    expect(texto(luego.ve())).toContain('Caravana 7');
+    await luego.toca('data-fabricar');
+    expect(vi.mocked(luego.c.ejecutar).mock.calls).toEqual([['agregarCarroCaravana', { caravanaId: 'car-7', tipoCarro: 'basico' }], ['comprarAnimalCaravana', { caravanaId: 'car-7', carroIndice: 0, tipoAnimal: 'buey' }]]);
+    const lista = await una(car('car-7', 'en_taller'));
+    expect(texto(lista.ve())).toContain('Terminarla');
+    await lista.toca('data-terminar');
+    expect(lista.c.ejecutar).toHaveBeenCalledWith('terminarCaravana', { caravanaId: 'car-7' });
+    expect(texto(lista.ve())).toContain('Sacarla del taller');
   });
-
-  test('las órdenes nuevas se traducen', () => {
+  test('sin con qué pagarlo, «Fabricar» sale apagado', async () => {
+    const f = await una(car('car-8', 'en_taller'), { ...(a as object), almacen: { madera: { cantidad: 100, capacidad: 1000 } } });
+    await f.toca('data-otro-carro');
+    expect(f.ve()).toMatch(/data-fabricar[^>]* disabled/);
+    expect(texto(f.ve())).toContain('oro');
+  });
+  test('un carro sin animal pide elegirlo, y se puede pasar a otra que esté en el taller', async () => {
+    const f = await una(car('car-9', 'en_taller', [buey, { tipoCarro: 'basico' }]), a, [car('car-10', 'en_taller')]);
+    await f.toca('data-carro', '1');
+    expect([...f.ve().matchAll(/data-animal="(\w+)"/g)].map((m) => m[1])).toEqual(['buey', 'caballo', 'camello']);
+    await f.toca('data-pasar', 'car-10');
+    expect(f.c.ejecutar).toHaveBeenCalledWith('moverCarroCaravana', { desdeCaravanaId: 'car-9', haciaCaravanaId: 'car-10', carroIndice: 1 });
+  });
+  test('las órdenes se traducen', () => {
     expect(traducirOrden('llevarCaravanaAlTaller', { caravanaId: 'car-2' })).toMatchObject({ case: 'llevarCaravanaAlTaller', value: { caravanaId: 'car-2' } });
     expect(traducirOrden('terminarCaravana', { caravanaId: 'car-2' })).toMatchObject({ case: 'terminarCaravana', value: { caravanaId: 'car-2' } });
   });
 });
 
-describe('en taller no se ofrece en ningún selector', () => {
+describe('los carros sueltos', () => {
+  test('cuentan en el cupo, en azul; con él lleno no se hacen más, pero los sueltos se enganchan', async () => {
+    const dos = { ...(a as object), carrosLibres: [buey, { tipoCarro: 'reforzado', animal: 'caballo' }] };
+    const cuentas = (h: string): string[] => [...h.split('Carros ')[1]!.split('</span>')[0]!.matchAll(/<i class="(\w*)">/g)].map((m) => m[1]!);
+    expect(cuentas(flota([car('car-24', 'en_taller')]).ve())).toEqual(['ll', 'su', '']);
+    expect(cuentas(flota([car('car-24', 'en_taller')], dos).ve())).toEqual(['ll', 'su', 'su']);
+    const f = await una(car('car-24', 'en_taller'), dos);
+    expect(f.ve()).not.toContain('data-otro-carro');
+    await f.toca('data-suelto', '1');
+    expect(f.ve()).toContain('data-destruir');
+    await f.toca('data-enganchar');
+    expect(f.c.ejecutar).toHaveBeenCalledWith('asignarCarroLibre', { caravanaId: 'car-24', carroIndice: 1 });
+  });
+});
+
+describe('en el taller no se ofrece para nada más', () => {
   const cs = [car('car-1', 'disponible'), car('car-2', 'en_taller')];
-  test('envíos a distancia', () => expect(caravanasLibres(proyeccion(cs), a as never).map((x) => x.caravana.id)).toEqual(['car-1']));
+  test('ir a por una orden lejos', () => expect(caravanasLibres(flota(cs).c.proyeccion, flota(cs).c.asentamiento).map((x) => x.caravana.id)).toEqual(['car-1']));
   test('llevársela al salir', () => {
-    const p = { ...(proyeccion(cs) as object), ejercitos: [{ id: 'ej-4', tipo: 'ejercito', liderId: 'h', participantes: [{ heroeId: 'h' }], caravanasAdjuntasIds: [], posicionActual: AQUI }] } as never;
-    const lugar = { tipo: 'plazaAjena', asentamiento: a } as never;
-    expect(enganchables(p, lugar).map((x) => x.id)).toEqual(['car-1']);
+    const { c } = flota(cs), p = { ...c.proyeccion, ejercitos: [{ id: 'ej-4', tipo: 'ejercito', liderId: 'h', participantes: [{ heroeId: 'h' }], caravanasAdjuntasIds: [], posicionActual: AQUI }] } as never;
+    expect(enganchables(p, { tipo: 'plazaAjena', asentamiento: c.asentamiento } as never).map((x) => x.id)).toEqual(['car-1']);
   });
 });

@@ -40,7 +40,7 @@ function vigilar(el: HTMLElement): void {
   vigilados.add(el);
   const anotar = (ev: Event): void => {
     const c = ev.target;
-    if (!esControl(c)) return;
+    if (!esControl(c) || c.dataset.regla !== undefined) return; // lo de una regla (`regla.ts`) lo guarda su panel
     const clave = clavesDe(el).get(c);
     if (!clave) return;
     const mapa = tocados.get(el) ?? new Map<string, EstadoControl>();
@@ -60,6 +60,7 @@ export function pintar(el: HTMLElement, html: string, cablear?: () => void, ambi
   const previo = previos.get(el);
   if (previo && previo.html === html && previo.ambito === ambito && el.firstChild === previo.primero) return false;
   const mismoAmbito = previo?.ambito === ambito;
+  if (mismoAmbito && el.querySelector('input[type="range"]:active')) return false; // se está arrastrando una regla: se repinta al soltarla
   if (!mismoAmbito) tocados.delete(el);
 
   // Lo que hay que devolver: foco con cursor y scroll (del contenedor y de lo que desplaza dentro).

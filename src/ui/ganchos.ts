@@ -6,8 +6,6 @@ import type { ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento } from '../tiposDominio';
 import type { Ejecutar } from './panelCarro';
 import { SUBPESTANA_INFORMACION } from './vistaCiudad';
-import { SUBPESTANA_TRUEQUES } from './panelTrueques';
-import { SUBPESTANA_REGION } from './tabernaRegion';
 import { SUBPESTANA_MISIONES } from './misiones';
 import { FICHA_AVANZADA, FICHA_OBRA, FICHA_PUEBLO, pueblosYObrasBajoElClic } from './pueblos';
 import { ajenosBajoElClic } from './interaccionAjena';
@@ -51,7 +49,7 @@ export interface ContextoPlaza {
   verTropa: (escuadraId: string) => void;
 }
 
-/** Una subpestaña de «Centro urbano» o de «Mercado». El HTML se repinta con el sondeo solo si cambió (`ui/repintado.ts`): que sea determinista. */
+/** Una subpestaña de «Centro urbano». El HTML se repinta con el sondeo solo si cambió (`ui/repintado.ts`): que sea determinista. */
 export interface SubpestanaPlaza {
   id: string;
   etiqueta: string;
@@ -69,16 +67,6 @@ export const SUBPESTANAS_CENTRO_EXTRA: SubpestanaPlaza[] = [
 
   // --- el glosario, siempre la última
   SUBPESTANA_INFORMACION,
-];
-
-/** Subpestañas EXTRA de Mercado, después de Órdenes · Caravanas. */
-export const SUBPESTANAS_MERCADO_EXTRA: SubpestanaPlaza[] = [
-  // --- hueco bloque D1 (trueques)
-  SUBPESTANA_TRUEQUES,
-
-  // --- la taberna regional (tanda 69): las órdenes de la región, mientras hay un informe de órdenes vigente
-  SUBPESTANA_REGION,
-
 ];
 
 // ---------------------------------------------------------------- Mapa (panel de Selección)
