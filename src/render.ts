@@ -287,7 +287,7 @@ function dibujarMarcaDePlaza(ctx: CanvasRenderingContext2D, x: number, y: number
 }
 
 /** Añade un contorno cerrado al camino actual, en píxeles del lienzo. */
-function trazarContorno(ctx: CanvasRenderingContext2D, contorno: readonly Point[], escalaCanvas: number): void {
+export function trazarContorno(ctx: CanvasRenderingContext2D, contorno: readonly Point[], escalaCanvas: number): void {
   contorno.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x * escalaCanvas, p.y * escalaCanvas) : ctx.lineTo(p.x * escalaCanvas, p.y * escalaCanvas)));
   ctx.closePath();
 }
@@ -800,10 +800,10 @@ export function pintarTerreno(
   // con las plazas propias (la de dentro no va entre las avistadas): una zona recordada vecina no se mete en la tuya
   const recordadas = zonasDeLoRecordado(proyeccion.asentamientosAvistados, proyeccion.asentamientosConocidos, [...(proyeccion.asentamientos ?? []), ...(proyeccion.plazasPropias ?? [])]);
   const zonas: (ZonaDeFaccion & { recordada: boolean; color: string })[] = [
-    ...(proyeccion.asentamientosAvistados || []).filter((a) => (a.zona?.length ?? 0) >= 3).map((a) => ({ faccionId: a.faccionId || `sin-${a.id}`, contorno: a.zona!, recordada: false, color: faccionColor(a.faccionId, proyeccion.facciones) })),
+    ...(proyeccion.asentamientosAvistados || []).filter((a) => a.zona?.length).map((a) => ({ faccionId: a.faccionId || `sin-${a.id}`, contornos: a.zona, recordada: false, color: faccionColor(a.faccionId, proyeccion.facciones) })),
     ...(proyeccion.asentamientosConocidos || []).flatMap((c) => {
       const zona = recordadas.get(c.asentamientoId);
-      return zona ? [{ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contorno: zona, recordada: false, color: faccionColor(c.faccionId, proyeccion.facciones) }] : [];
+      return zona ? [{ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contornos: [zona], recordada: false, color: faccionColor(c.faccionId, proyeccion.facciones) }] : [];
     }),
   ];
   const deEstaFaccion = new Map<string, typeof zonas>();
@@ -811,7 +811,7 @@ export function pintarTerreno(
   for (const [faccionId, lista] of deEstaFaccion) {
     if (conZonaPropia && faccionId === proyeccion.faccionId) continue;
     ctx.beginPath();
-    for (const z of lista) trazarContorno(ctx, z.contorno, escalaCanvas);
+    for (const z of lista) for (const c of z.contornos) trazarContorno(ctx, c, escalaCanvas);
     ctx.fillStyle = lista[0]!.color + '22';
     ctx.fill('nonzero');
   }
@@ -825,7 +825,7 @@ export function pintarTerreno(
       // la frontera, solo por dentro de su zona: se recorta a su contorno y se pinta el doble de ancha
       ctx.save();
       ctx.beginPath();
-      trazarContorno(ctx, z.contorno, escalaCanvas);
+      for (const c of z.contornos) trazarContorno(ctx, c, escalaCanvas);
       ctx.clip();
       ctx.beginPath();
       t.puntos.forEach((p, k) => (k === 0 ? ctx.moveTo(p.x * escalaCanvas, p.y * escalaCanvas) : ctx.lineTo(p.x * escalaCanvas, p.y * escalaCanvas)));

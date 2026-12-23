@@ -245,7 +245,7 @@ function htmlInteriorPlaza(p: ProyeccionJugador, a: Asentamiento, abierta: boole
       [llenado >= 90 ? 'lleno' : '', pausados.has(r) ? 'pausado' : ''].filter(Boolean).join(' '), e);
   }).join('');
   // La barra de la plaza (la misma función) con más placas: la población delante, el almacén entero y las obras y la guarnición detrás
-  const chips = `<div class="fplaza-pie">${htmlPieDePlaza(a, e, { delante: htmlPoblacionTotal(a, e), almacen: almacenPiezas ? grupo('almacen', 'Almacén', almacenPiezas) : '', detras: (obrasPiezas ? grupo('obras', 'Obras', obrasPiezas) : '') + (guarnicionPieza ? grupo('guarnicion', 'Guarnición', guarnicionPieza) : ''), orden: htmlOrdenMini(a), fuera: true })}</div>`;
+  const chips = `<div class="fplaza-pie">${htmlPieDePlaza(a, e, { delante: htmlPoblacionTotal(a, e), almacen: almacenPiezas ? grupo('almacen', 'Almacén', almacenPiezas) : '', detras: (obrasPiezas ? grupo('obras', 'Obras', obrasPiezas) : '') + (guarnicionPieza ? grupo('guarnicion', 'Guarnición', guarnicionPieza) : ''), orden: htmlOrdenMini(a) })}</div>`;
   if (!abierta) return { chips, detalle: '' };
 
   const almacen = recursos.length
@@ -280,7 +280,7 @@ function htmlInteriorPlaza(p: ProyeccionJugador, a: Asentamiento, abierta: boole
     : escuadras ? `<p class="legend-note">${escuadras} escuadra(s).</p>` : '<p class="mapa-lista-vacia">Nadie ha dejado tropa en la guarnición.</p>';
   const cupo = a.cupoGuarnicion !== undefined ? `<small>cupo ${a.cupoGuarnicion} pts por héroe</small>` : '';
   // Los efectos sobre la plaza, con su icono, su punto y lo que dicen sus letreros
-  const efectos = efectosDePlaza(a).map((x) => `<div class="fplaza-efecto"><span class="efecto-mini"><span class="efecto-icono" aria-hidden="true">${x.icono}</span><i class="efecto-punto ${x.bueno ? 'bueno' : 'malo'}"></i></span>`
+  const efectos = efectosDePlaza(a).map((x) => `<div class="fplaza-efecto"><span class="pz-efecto${x.bueno ? '' : ' malo'}">${x.icono}</span>`
     + `<span><strong>${e(x.nombre)}</strong><small>${x.detalle.map(e).join(' ')}</small></span></div>`).join('');
   const detalle = `<div class="fplaza-detalle">
       <div class="fplaza-bloque fplaza-almacen"><div class="obra-titulo"><span class="faction-kicker">Almacén</span><small>por minuto · ▲ entra, ▼ sale</small></div>${almacen}

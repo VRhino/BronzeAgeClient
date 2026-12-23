@@ -5,7 +5,7 @@ Documento de referencia de este cliente. El backend escucha bajo el prefijo `/v1
 
 > **Nota 2026-12-16:** este documento describe el REST del backend TypeScript. Desde la fase 7 el cliente habla con el motor en Rust por la sesión del
 > contrato 05 (`src/contrato/README.md`), y `apiCliente.ts` traduce a ella. Lo nuevo del chat y lo social, que **no existe en el REST**, está al final
-> en «Chat y lo social por la sesión del contrato» (contrato 0.77.0, revisión `13851fe`, la de `src/contrato/REVISION`).
+> en «Chat y lo social por la sesión del contrato» (escrito con el contrato 0.77.0; el de ahora lo dice `src/contrato/REVISION`).
 
 Para el porqué de cada hueco y el orden en que conviene cerrarlos, ver
 [`Analisis_Brecha_Backend.md`](Analisis_Brecha_Backend.md); el catálogo de comandos, en
@@ -430,7 +430,7 @@ Ante un `401` de una petición autenticada, el wrapper intenta volver a autentic
 
 ## Chat y lo social por la sesión del contrato
 
-Contrato 0.77.0 del motor, revisión `13851fe` (`src/contrato/REVISION`; antes `638268a`, 0.76.0). Diseño y reglas: `Docs/Mechanics/Grupos_Y_Chat.md` del motor. Las 12 órdenes
+Contrato 0.77.0 del motor, revisión `13851fe` (antes `638268a`, 0.76.0). Diseño y reglas: `Docs/Mechanics/Grupos_Y_Chat.md` del motor. Las 12 órdenes
 de grupo y amistad (258-269) están en [`COMANDOS.md`](COMANDOS.md); aquí, lo que no son órdenes ni REST.
 
 **Estado, por el `Heroe` propio y la entidad `Grupo`** (leído por `leerSocial` en `src/contrato/social.ts`, sin red ni pantalla):

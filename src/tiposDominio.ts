@@ -240,8 +240,8 @@ export interface Recinto {
 }
 
 export interface Asentamiento {
-  /** Su zona de influencia real (polígono recortado por las fronteras, motor `Asentamiento.zona`): donde caben sus pueblos. */
-  zonaReal?: Point[];
+  /** Su zona de influencia real (motor `Asentamiento.zona`: bordes y huecos, recortada por las fronteras): donde caben sus pueblos. */
+  zonaReal?: Point[][];
   id: string;
   nombre?: string;
   faccionId: string;
@@ -691,7 +691,7 @@ export interface AsentamientoAvistado {
   /** Su frontera, con la silueta REAL que calcula el motor (recortada contra sus vecinos). Se dibuja BAJO
    * la niebla, así que del contorno solo se llega a ver el tramo que cae en tierra explorada — que es
    * exactamente lo que verías: la parte de la frontera por delante de la que has pasado. */
-  zona: Point[];
+  zona: Point[][];
   /** Sus edificios ACTIVOS: solo de las de tu Facción (FACCION). Desde fuera, de una ajena, ya no llegan (motor 0e283fb, Víctor 2026-11-07):
    * solo `mercadoActivo` y `tieneMuralla`. */
   edificios?: Edificio[];

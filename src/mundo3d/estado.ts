@@ -11,8 +11,8 @@ import type { NieblaProyectada } from '../tiposDominio';
 import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 import type { TropaDeColumna } from './figuras';
 import type { EstadoPlaza } from './maquetas';
-import { circulo, sentidoDe, suavizarCamino } from './lineas';
-import { partirFronteras, type ZonaDeFaccion } from '../mundo/fronteras';
+import { circulo, suavizarCamino } from './lineas';
+import { partirFronteras, sentidoDe, type Contornos, type ZonaDeFaccion } from '../mundo/fronteras';
 import { zonasDeLoRecordado } from '../mundo/zonasRecordadas';
 import { COLOR_AEDA, nombreDeAeda } from '../mundo/aedas';
 
@@ -407,9 +407,9 @@ export function dondeEstaLaSeleccion(p: ProyeccionJugador, sel: { tipo: string; 
 }
 
 /** El radio de una zona a partir de su contorno: hasta su punto más lejano (el contorno está recortado contra los vecinos, pero no por fuera). */
-function radioDelContorno(centro: Punto, zona: readonly Punto[]): number {
+function radioDelContorno(centro: Punto, zona: Contornos): number {
   let r = 0;
-  for (const q of zona) r = Math.max(r, Math.hypot(q.x - centro.x, q.y - centro.y));
+  for (const c of zona) for (const q of c) r = Math.max(r, Math.hypot(q.x - centro.x, q.y - centro.y));
   return r;
 }
 
@@ -420,7 +420,7 @@ export function trazosDeFronteras(zonas: readonly (ZonaDeFaccion & { recordada: 
   for (const t of partirFronteras(zonas)) {
     const z = zonas[t.zona]!, mia = z.faccionId === miFaccion;
     if (t.tipo === 'interior') out.push({ puntos: t.puntos, ancho: ANCHOS.provincia, color: color(z.faccionId), bajoNiebla: !mia, tenue: true, tipo: 'frontera' });
-    else if (!(mia && conZonaPropia)) out.push({ puntos: t.puntos, ancho: ANCHOS.frontera, color: color(z.faccionId), bajoNiebla: true, recordada: z.recordada, tipo: 'frontera', haciaDentro: sentidoDe(z.contorno) });
+    else if (!(mia && conZonaPropia)) out.push({ puntos: t.puntos, ancho: ANCHOS.frontera, color: color(z.faccionId), bajoNiebla: true, recordada: z.recordada, tipo: 'frontera', haciaDentro: sentidoDe(z.contornos) });
   }
   return out;
 }
@@ -474,9 +474,9 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   const conZonaPropia = (p.zonasFusionadas ?? []).some((z) => z.faccionId === p.faccionId && z.contornos.length > 0);
   const zonas: (ZonaDeFaccion & { recordada: boolean })[] = [];
   for (const a of p.asentamientosAvistados ?? []) {
-    const zona = a.zona ?? [], radioZona = zona.length >= 3 ? radioDelContorno(a.posicion, zona) : reglas.radioZonaInicial;
+    const zona = a.zona ?? [], radioZona = zona.length ? radioDelContorno(a.posicion, zona) : reglas.radioZonaInicial;
     plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla, estado: estadoDePlaza(a) });
-    if (zona.length >= 3) zonas.push({ faccionId: a.faccionId || `sin-${a.id}`, contorno: zona, recordada: false });
+    if (zona.length) zonas.push({ faccionId: a.faccionId || `sin-${a.id}`, contornos: zona, recordada: false });
   }
   // lo que solo se recuerda: el disco de su radio recortado por los de otras Facciones que se conocen, como lo recorta el motor
   // (`zonasRecordadas.ts`); con el trazo de lo que se ve
@@ -484,11 +484,11 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   for (const c of p.asentamientosConocidos ?? []) {
     const radioZona = c.radioPotencial ?? reglas.radioZonaInicial, zona = recordadas.get(c.asentamientoId);
     plazas.push({ id: c.asentamientoId, posicion: c.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(c.faccionId), recordada: true, nivel: c.nivel ?? 1 });
-    if (zona) zonas.push({ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contorno: zona, recordada: false });
+    if (zona) zonas.push({ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contornos: [zona], recordada: false });
   }
   trazos.push(...trazosDeFronteras(zonas, color, p.faccionId, conZonaPropia));
   // encima: la zona propia y el anillo de protección de los campamentos de mercenarios
-  for (const z of p.zonasFusionadas ?? []) for (const c of z.contornos) if (c.length >= 3) trazos.push({ puntos: [...c, c[0]!], ancho: ANCHOS.zona, color: color(z.faccionId), bajoNiebla: false, tipo: 'zona', haciaDentro: sentidoDe(c) });
+  for (const z of p.zonasFusionadas ?? []) for (const c of z.contornos) if (c.length >= 3) trazos.push({ puntos: [...c, c[0]!], ancho: ANCHOS.zona, color: color(z.faccionId), bajoNiebla: false, tipo: 'zona', haciaDentro: sentidoDe(z.contornos) });
   const campamentos = (p.campamentosMercenarios ?? []).map((c) => ({ id: c.id, posicion: c.posicion, radioProteccion: reglas.radioProteccion }));
   for (const c of campamentos) trazos.push({ puntos: circulo(c.posicion, c.radioProteccion), ancho: ANCHOS.anillo, color: COLOR_ANILLO, bajoNiebla: false, tipo: 'anillo' });
   return {

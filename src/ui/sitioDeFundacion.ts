@@ -4,6 +4,7 @@
 // no sabe (una plaza que nunca vio) lo rechaza el motor con su motivo, que el panel enseña igual.
 import { bloqueDeDatos, distanciasDeFundar, type ProyeccionJugador } from '../apiCliente';
 import type { MapaGenerado } from '../terreno';
+import { dentro } from '../mundo/fronteras';
 import { densidadBosqueEn, pendienteEn } from '../mundo/pintarArtefacto';
 
 type Punto = { x: number; y: number };
@@ -29,15 +30,6 @@ function aSegmento(p: Punto, a: Punto, b: Punto): number {
   const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
   const t = l > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-}
-
-function dentroDe(p: Punto, poligono: readonly Punto[]): boolean {
-  let dentro = false;
-  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
-    const a = poligono[i]!, b = poligono[j]!;
-    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) dentro = !dentro;
-  }
-  return dentro;
 }
 
 /** La clase de terreno de la celda (`rasters.terreno`: 1 agua…), o `null` sin la capa. */
@@ -88,7 +80,7 @@ function motivo(p: ProyeccionJugador, mapa: MapaGenerado, punto: Punto, plazas: 
     const limite = (r.navegable ? Number(orilla?.mediaAnchuraNavegable ?? 1.5) : Number(orilla?.mediaAnchura ?? 0.75)) + radioPlaza;
     for (let k = 1; k < r.puntos.length; k++) if (aSegmento(punto, r.puntos[k - 1]!, r.puntos[k]!) < limite) return 'Demasiado pegado al río: la ciudad no cabría. Apártate un poco de la orilla.';
   }
-  if ((p.zonasFusionadas ?? []).some((z) => z.contornos.some((c) => c.length > 2 && dentroDe(punto, c)))) return 'Dentro del territorio de otra plaza: sal de su zona.';
+  if ((p.zonasFusionadas ?? []).some((z) => dentro(z.contornos, punto))) return 'Dentro del territorio de otra plaza: sal de su zona.';
   const plaza = plazas.map((c) => distancia(c, punto)).filter((x) => x < d.plazas).sort((a, b) => a - b)[0];
   if (plaza !== undefined) return `Muy cerca de otra plaza: aléjate ${Math.ceil(d.plazas - plaza)} más.`;
   const camp = camps.map((c) => distancia(c, punto)).filter((x) => x < d.campamentos).sort((a, b) => a - b)[0];

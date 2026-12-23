@@ -43,8 +43,8 @@ detalle y la disciplina de mantenimiento.
   Su nombre sale en el menú de esquina, el panel de Facción y el selector de cargos. El **panel Héroe** (riel del
   Mapa y barra del Asentamiento) enseña su ficha y reparte atributos, lista sus escuadras con la guarnición, y
   gestiona sus loadouts. Si está herido, lo dice y cuánto le queda.
-- **Bandidos y asedio**: clic en un campamento o en una plaza de otra Facción abre su ficha y marcha hacia él; con la
-  columna a 15 o menos, «Atacar» (asediar, si es una plaza).
+- **Bandidos**: clic en un campamento abre su ficha y marcha hacia él; con la columna a 15 o menos, «Atacar». Las plazas de
+  otra Facción se cercan (contrato 0.82.0), y el cliente aún no lo tiene.
 - **Subida de nivel**: la pestaña Resumen enseña si la plaza puede subir, qué cuesta y qué lo impide; el Gobernador
   la pide. Las mejoras de edificio tardan y salen en la Cola.
 - **Compañía y chat** (contrato 0.77.0): grupos de hasta 5 héroes, amigos y bloqueados en la ventana «Compañía» (botón de la barra del jugador, con insignia de pendientes), la tira

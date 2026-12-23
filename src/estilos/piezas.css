@@ -1,0 +1,16 @@
+/* Piezas comunes de la interfaz de barro y bronce (maqueta aprobada por Víctor, 2026-12-23): los colores, el marco, la banda de espirales, los dibujos y los letreros. */
+:root {
+  --barro: #e7cfa0;
+  --barro-claro: #f3e2ba;
+  --barniz: #5a2412;
+  --tinta-barro: #3d1a0c;
+  --bronce-placa: linear-gradient(#5a3a1c, #26180c);
+  --marco: 0 0 0 1px #1a1008, 0 0 0 5px #8a5f2e, 0 0 0 6px #d8b878, 0 0 0 8px #2a1a0c, 0 10px 24px #000a;
+  --espirales:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%235a2412' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M16.00 5.00 L17.08 5.12 L18.13 5.34 L19.15 5.67 L20.13 6.09 L21.06 6.60 L21.92 7.20 L22.72 7.88 L23.44 8.63 L24.08 9.44 L24.63 10.30 L25.09 11.21 L25.46 12.16 L25.73 13.13 L25.90 14.11 L25.97 15.10 L25.95 16.09 L25.83 17.06 L25.61 18.01 L25.30 18.93 L24.91 19.81 L24.43 20.63 L23.88 21.41 L23.26 22.11 L22.57 22.75 L21.83 23.32 L21.05 23.80 L20.23 24.20 L19.37 24.52 L18.50 24.74 L17.61 24.88 L16.72 24.93 L15.84 24.90 L14.97 24.77 L14.13 24.56 L13.31 24.27 L12.54 23.91 L11.80 23.47 L11.13 22.97 L10.51 22.40 L9.95 21.79 L9.46 21.12 L9.04 20.42 L8.70 19.68 L8.43 18.92 L8.25 18.14 L8.14 17.35 L8.11 16.57 L8.16 15.79 L8.28 15.02 L8.48 14.28 L8.75 13.57 L9.08 12.90 L9.48 12.26 L9.93 11.67 L10.44 11.14 L10.99 10.66 L11.58 10.25 L12.20 9.90 L12.85 9.61 L13.52 9.39 L14.20 9.24 L14.89 9.16 L15.57 9.15 L16.24 9.21 L16.90 9.33 L17.54 9.52 L18.15 9.76 L18.73 10.07 L19.27 10.42 L19.76 10.82 L20.21 11.27 L20.61 11.75 L20.95 12.26 L21.24 12.81 L21.47 13.37 L21.64 13.94 L21.75 14.52 L21.81 15.11 L21.80 15.69 L21.74 16.26 L21.62 16.81 L21.45 17.35 L21.23 17.86 L20.96 18.33 L20.65 18.78 L20.30 19.18 L19.92 19.55 L19.50 19.87 L19.07 20.14 L18.61 20.37 L18.14 20.54 L17.66 20.67 L17.17 20.75 L16.69 20.77 L16.21 20.75 L15.75 20.68 L15.30 20.57 L14.87 20.42 L14.46 20.22 L14.08 19.99 L13.73 19.73 L13.41 19.43 L13.13 19.11 L12.89 18.77 L12.68 18.41 L12.52 18.04 L12.39 17.66 L12.31 17.27 L12.27 16.89 L12.26 16.51 L12.30 16.13 L12.37 15.77 L12.47 15.43 L12.61 15.10 L12.78 14.79 L12.97 14.51 L13.19 14.25 L13.43 14.02 L13.68 13.82 L13.95 13.65 L14.23 13.52 L14.52 13.41 L14.81 13.34 L15.09 13.30 L15.38 13.28 L15.66 13.30 L15.93 13.35 L16.19 13.42 L16.43 13.51 L16.65 13.63 L16.86 13.77 L17.05 13.92 L17.21 14.09 L17.35 14.27 L17.47 14.46 L17.57 14.66 L17.64 14.86 L17.68 15.05 L17.71 15.25 L17.71 15.44'/%3E%3Cpath d='M16.00 24.91 C21.00 24.91 26.50 19.93 32.00 14.95'/%3E%3Cpath d='M0.00 14.95 C5.50 9.98 11.00 5.00 16.00 5.00'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%235a2412'/%3E%3C/svg%3E");
+}
+.dibujo { display: block; flex: none; width: 1.6em; height: 1.6em; overflow: visible; }
+
+/* el letrero que sale al pasar por encima */
+.tip-ficha:has(> .letrero) { max-width: 270px; padding: 10px 13px; background: var(--barro-claro); color: var(--tinta-barro); border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--barniz), 0 0 0 4px #d8b878, 0 6px 16px #000a; font-size: 13px; line-height: 1.4; }
+.letrero b { display: block; font: 700 15px var(--fuente-titulo); color: #4a1c0e; }
+.letrero p { margin: 3px 0 0; }

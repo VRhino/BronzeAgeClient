@@ -19,7 +19,7 @@ const { lineaDeNutricion, pausaConsumo, textoPausados, cablearPausarConsumo } = 
 const { htmlDespensa } = await import('../src/ui/raciones');
 const { htmlAvisoSolvencia } = await import('../src/ui/panelCentro');
 const { htmlServicioRumores, vetasPorContar, compraRumores } = await import('../src/ui/rumores');
-const { htmlEstadoPie } = await import('../src/ui/hudPlaza');
+const { htmlBarraPlaza, htmlPieDePlaza } = await import('../src/ui/hudPlaza');
 const { explicarError } = await import('../src/ui/erroresServidor');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 
@@ -156,16 +156,17 @@ describe('pausar el consumo', () => {
     const a = plaza({ consumoPausado: ['carne', 'pan', 'queso'], nutricionPoblacion: 80, comida: COMIDA });
     expect(textoPausados(a)).toBe('🥩 Carne, 🍞 Pan y 🧀 Queso');
     expect(lineaDeNutricion(a)).toContain('Consumo pausado');
-    expect(htmlEstadoPie(a, e)).toContain('Consumo pausado');
+    expect(htmlBarraPlaza(a, e)).toContain('Consumo pausado');
     expect(lineaDeNutricion(plaza())).toBeNull();
   });
 
-  test('la placa del Estado abre su ventana solo en la barra de la plaza (0.230.0), no en la de Facción', () => {
+  test('el Estado abre su ventana solo en la barra de la plaza (0.230.0), no en la de Facción', () => {
     const a = plaza({ nutricionPoblacion: 80, comida: COMIDA });
-    expect(htmlEstadoPie(a, e, true)).toContain('data-abrir-estado');
-    expect(htmlEstadoPie(a, e, true)).toContain('Clic: lo que come la plaza y las raciones');
-    expect(htmlEstadoPie(a, e)).not.toContain('data-abrir-estado');
-    expect(htmlEstadoPie(plaza(), e, true)).toBe('');
+    expect(htmlBarraPlaza(a, e)).toContain('data-abrir-estado');
+    const enFaccion = htmlPieDePlaza(a, e, { delante: '', almacen: '', detras: '', orden: '' });
+    expect(enFaccion).toContain('Bien alimentada');
+    expect(enFaccion).not.toContain('data-abrir-estado');
+    expect(htmlBarraPlaza(plaza(), e)).toBe('');
   });
 
   test('tocar el hueco manda pausarConsumo al revés de como está; un rechazo sale flotando', async () => {

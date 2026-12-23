@@ -27,6 +27,7 @@ import { ayuda } from './ayuda';
 import { agarre } from './agarre';
 import { columnaALaPuerta, miColumna } from './ejercitos';
 import { dibujarIconoMapa } from '../mundo/iconosMapa';
+import { dentro } from '../mundo/fronteras';
 import { capaDe, capaDeCultivo, esCultivo, sitioDeAldea, sitiosDeAldea, type Cultivo, type MotivoDeSitio, type OrillaDeAldea, type SitiosDeAldea } from '../mundo/fertilidad';
 import { colorDeFertilidad } from '../mundo/capasDelMapa';
 import { radioDelMapa } from '../mundo/tamanos';
@@ -217,16 +218,6 @@ function nombrePlaza(p: ProyeccionJugador, id: string): string {
   return p.asentamientos.find((a) => a.id === id)?.nombre ?? p.asentamientosAvistados?.find((a) => a.id === id)?.nombre ?? id;
 }
 
-/** ¿Está `q` dentro del polígono `zona`? (par-impar). */
-export function dentro(q: Point, zona: Point[]): boolean {
-  let c = false;
-  for (let i = 0, j = zona.length - 1; i < zona.length; j = i++) {
-    const a = zona[i]!, b = zona[j]!;
-    if (a.y > q.y !== b.y > q.y && q.x < ((b.x - a.x) * (q.y - a.y)) / (b.y - a.y) + a.x) c = !c;
-  }
-  return c;
-}
-
 /** Los de esta plaza: pueblos activos y obras de pueblo o aldea (las de avanzada van aparte). */
 function deLaPlaza(p: ProyeccionJugador, a: Asentamiento): { pueblos: PuebloDeMapa[]; obras: ObraDeMapa[] } {
   return {
@@ -247,7 +238,7 @@ function cupo(p: ProyeccionJugador, a: Asentamiento): { usados: number; total: n
 function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo: string; d: number; pide?: string }[] {
   const zona = a.zonaReal;
   const nodos = estadoCliente.mapaCache?.mapa.nodos ?? [];
-  if (!zona || zona.length < 3) return [];
+  if (!zona) return [];
   const ocupados = new Set([...(p.pueblos ?? []).map((x) => x.nodoId), ...(p.obrasDeMapa ?? []).map((o) => o.nodoId)].filter(Boolean));
   const catalogo = bloqueDeDatos<Record<string, { requiereTecnologia?: string }>>('EDIFICIO_CATALOGO', alLlegarDatos) ?? {};
   const tecnologiaDe = (tipo: string): string | undefined => {
@@ -256,7 +247,7 @@ function nodosLibres(p: ProyeccionJugador, a: Asentamiento): { id: string; tipo:
     return tec && !(p.tecnologiasAdoptadas ?? []).includes(tec) ? nombreDeTecnologia(catalogoDeTecnologia(alLlegarDatos), tec) : undefined;
   };
   return nodos
-    .filter((n) => NODOS_EXTRAIBLES.has(n.tipo) && !ocupados.has(n.id) && dentro(n.posicion, zona))
+    .filter((n) => NODOS_EXTRAIBLES.has(n.tipo) && !ocupados.has(n.id) && dentro(zona, n.posicion))
     .map((n) => ({ id: n.id, tipo: n.tipo, d: distancia(n.posicion, a.posicion), pide: tecnologiaDe(n.tipo) }))
     .sort((x, y) => x.d - y.d);
 }
@@ -299,16 +290,16 @@ const casillas = (llenas: number, total: number): string =>
 function htmlZona(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
   const titulo = `<div class="obra-titulo"><span class="faction-kicker">Zona de influencia</span>${ayuda('plaza:zona', 'Lo que cae ahora dentro de la zona de la plaza (crece con su nivel y con las fronteras de las vecinas). Un nodo lo ocupa un pueblo o un edificio que lo explota; una parcela de bosque, una Leñera. Las casillas verdes son los sitios libres.')}</div>`;
   const zona = a.zonaReal;
-  if (!zona || zona.length < 3 || !estadoCliente.mapaCache) return `${titulo}<p class="asent-lado-nota">La zona de la plaza aún no ha llegado.</p>`;
+  if (!zona || !estadoCliente.mapaCache) return `${titulo}<p class="asent-lado-nota">La zona de la plaza aún no ha llegado.</p>`;
   const ocupadas = fuentesOcupadas(p);
-  const nodos = estadoCliente.mapaCache.mapa.nodos.filter((n) => dentro(n.posicion, zona));
+  const nodos = estadoCliente.mapaCache.mapa.nodos.filter((n) => dentro(zona, n.posicion));
   const porTipo = new Map<string, { libres: number; ocupados: number }>();
   for (const n of nodos) {
     const t = porTipo.get(n.tipo) ?? { libres: 0, ocupados: 0 };
     if (ocupadas.has(n.id)) t.ocupados++; else t.libres++;
     porTipo.set(n.tipo, t);
   }
-  const parcelas = parcelasEn(p, (q) => dentro(q, zona));
+  const parcelas = parcelasEn(p, (q) => dentro(zona, q));
   const ficha = (icono: string, nombre: string, libres: number, ocupados: number, ocupa: string): string => {
     const total = libres + ocupados;
     const sitios = total <= 12
@@ -606,8 +597,8 @@ function deFueraDe(p: ProyeccionJugador, a: Asentamiento): { pueblos: PuebloDeMa
 function nodosDeLaZona(a: Asentamiento): { id: string; tipo: string }[] {
   const zona = a.zonaReal;
   const nodos = estadoCliente.mapaCache?.mapa.nodos;
-  if (!zona || zona.length < 3 || !nodos) return [];
-  return nodos.filter((n) => dentro(n.posicion, zona));
+  if (!zona || !nodos) return [];
+  return nodos.filter((n) => dentro(zona, n.posicion));
 }
 
 /** ¿Hay algo que enseñar en el Territorio de esta plaza? Siempre en la de tu Facción; en una ajena, solo con nodos en su zona, pueblos o avanzadas a la vista. */
@@ -745,7 +736,7 @@ function htmlCarroDeAcarreo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar, m
 /** Quien abre el mapa para elegir un punto (lo pone `main.ts`): `alElegir` devuelve el error del motor, o `null` si salió bien (y el mapa se cierra).
  * `sitios`, si los hay, se pintan sobre el mapa (los de la aldea). Con `carta`, tocar solo elige el sitio y sale esa carta junto a él, con
  * «Colocar aquí» (que llama a `alElegir`) y «Otro punto». */
-export const selectorDePunto: { abrir: ((texto: string, centro: Point, zona: Point[] | undefined, alElegir: (q: Point) => Promise<string | null>, sitios?: SitiosDeAldea | null, cultivo?: Cultivo, carta?: (q: Point) => string) => void) | null } = { abrir: null };
+export const selectorDePunto: { abrir: ((texto: string, centro: Point, zona: Point[][] | undefined, alElegir: (q: Point) => Promise<string | null>, sitios?: SitiosDeAldea | null, cultivo?: Cultivo, carta?: (q: Point) => string) => void) | null } = { abrir: null };
 
 /** Lo que ocupa sitio para una aldea: las plazas por un lado y los pueblos (y sus obras) por otro, que piden separaciones distintas. */
 export function ocupadosParaAldea(p: ProyeccionJugador): { plazas: Point[]; pueblos: Point[] } {
@@ -803,7 +794,7 @@ export function sitiosDeLaPlaza(p: ProyeccionJugador, a: Asentamiento, cultivo: 
 
 /** Donde va la siguiente aldea de la plaza: su zona real, el anillo que le toca y la orilla de los ríos. */
 function zonaDeAldeaNueva(p: ProyeccionJugador, a: Asentamiento) {
-  const radio = Math.max(...(a.zonaReal ?? []).map((q) => Math.hypot(q.x - a.posicion.x, q.y - a.posicion.y)), 6);
+  const radio = Math.max(...(a.zonaReal ?? []).flat().map((q) => Math.hypot(q.x - a.posicion.x, q.y - a.posicion.y)), 6);
   return { centro: a.posicion, radio, poligono: a.zonaReal, anillo: anilloDeAldea(p, a), rio: orillaDeAldea() };
 }
 

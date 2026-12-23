@@ -1,4 +1,4 @@
-// Los estados malos de la plaza en la carta del blasón (0.271.8): escasez, hambre y recuperación con punto rojo, primero los en contra;
+// Los estados malos de la plaza en la carta del blasón (0.271.8): escasez, hambre y recuperación en rojo, primero los en contra;
 // y arriba, con el blasón a la vista, no se repiten. Sin DOM.
 import { describe, expect, test, vi } from 'vitest';
 import datos from './plaza/datos.json';
@@ -22,13 +22,13 @@ describe('los estados malos en el blasón', () => {
     expect(efectosDePlaza(plaza({}))).toEqual([]);
   });
 
-  test('escasez grave, muertes y recuperación: en contra, con punto rojo', () => {
+  test('escasez grave, muertes y recuperación: en contra, en rojo', () => {
     const ef = efectosDePlaza(plaza({ estado: 'grave', coberturaMedia: 0.55, crecimiento: 0, mortalidad: true, enRecuperacion: true }));
     expect(ef.map((x) => x.nombre)).toEqual(['Escasez grave', 'Mueren de hambre', 'Recuperándose (10/40)']);
     expect(ef.every((x) => !x.bueno)).toBe(true);
     expect(ef[0]!.detalle[0]).toContain('55 %');
     const html = htmlEfectosIconos(plaza({ estado: 'grave' }), e);
-    expect(html).toContain('efecto-punto malo');
+    expect(html).toContain('pz-efecto malo');
     expect(html).toContain('data-nombre="Escasez grave"');
   });
 

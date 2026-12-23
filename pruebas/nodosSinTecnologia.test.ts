@@ -20,7 +20,7 @@ beforeAll(async () => {
 
 function abrir(adoptadas: string[], nodos: { id: string; tipo: string; x: number }[]): string {
   const zona = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
-  const a = { id: 'as-1', faccionId: 'f-1', nivel: 3, nivelActual: 3, posicion: { x: 50, y: 50 }, zonaReal: zona, cargos: { gobernadorId: 'h' }, almacen: {}, edificios: [] } as unknown as Asentamiento;
+  const a = { id: 'as-1', faccionId: 'f-1', nivel: 3, nivelActual: 3, posicion: { x: 50, y: 50 }, zonaReal: [zona], cargos: { gobernadorId: 'h' }, almacen: {}, edificios: [] } as unknown as Asentamiento;
   estadoCliente.mapaCache = { id: 'm', mapa: { nodos: nodos.map((n) => ({ id: n.id, tipo: n.tipo, posicion: { x: n.x, y: 50 } })) } } as never;
   const proyeccion = { heroeId: 'h', faccionId: 'f-1', facciones: [], asentamientos: [a], asentamientosAvistados: [], pueblos: [], obrasDeMapa: [], avanzadas: [], caravanas: [], tecnologiasAdoptadas: adoptadas } as unknown as ProyeccionJugador;
   const c = { proyeccion, asentamiento: a, cargo: 'gobernador', resideAqui: true, escapar: (s: string) => s, refrescar: () => {} } as unknown as ContextoPlaza;

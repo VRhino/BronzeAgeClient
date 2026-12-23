@@ -8,7 +8,7 @@
 import { bloqueDeDatos, catalogoDePoliticas } from '../apiCliente';
 import type { Asentamiento, CampamentoBandido, OrdenPublico } from '../tiposDominio';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
-import { htmlGravedad, svgRebeldes } from './incidentes';
+import { svgRebeldes } from './incidentes';
 import { ahora, cuentaAtras } from './juegoVisual';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import { NOMBRE_ESTADO } from './raciones';
@@ -165,7 +165,7 @@ export function htmlPlacaOrden(a: Asentamiento): string {
   return `<section class="asent-pie-grupo asent-pie-orden${o.efectivo < 0 ? ' tit-der' : ''}${tomada ? ' tomada' : ''}" style="--acento:${colorDe(o.estado)}" aria-label="Orden: ${tomada ? 'plaza tomada por los rebeldes' : `${textoDeOrden(o.efectivo)}, ${nombre}`}" `
     + 'data-abrir-orden role="button" tabindex="0" title="Abrir el Orden"><span class="asent-pie-titulo">Orden</span>'
     + `<div class="ord-pista">${svgTira(PEQUENA, o, r)}${tomada ? '' : etiqueta(o, PEQUENA, 50, 11, 'chica')}</div>`
-    + `${tomada ? `<span class="ord-sello"><i>${svgRebeldes}</i>TOMADA</span>` : a.levantamiento ? htmlEstandarte(a, o, r) : ''}</section>`;
+    + `${tomada ? `<span class="ord-sello"><i>${svgRebeldes}</i>TOMADA</span>` : ''}</section>`;
 }
 
 /** El Orden en pequeño para Facción › Plazas (Víctor, 2026-12-16): el símbolo de la tira según el tramo (fuego en los rojos, disco solar en los del
@@ -186,13 +186,6 @@ export function htmlOrdenMini(a: Asentamiento): string {
 
 /** La gravedad de los rebeldes con ese orden (1 a 4), con la misma tabla que usa el motor al abrir la batalla (`cadencias.ocupaciones.gravedad`: baja, media, alta y colapso). */
 export const gravedadDeOrden = (efectivo: number, r: ReglasOrden): number => 1 + (r.cadencias?.ocupaciones.gravedad.slice(1).filter((limite) => efectivo <= limite).length ?? 0);
-
-/** El estandarte del levantamiento, colgado a la derecha de la placa: el puño con lanza, lo que falta para la batalla (solo con la hora, que ve la Facción dueña) y las llamas de la gravedad de ahora. */
-function htmlEstandarte(a: Asentamiento, o: OrdenPublico, r: ReglasOrden): string {
-  const hora = a.levantamiento?.batallaEn;
-  return `<span class="ord-estandarte" title="Levantamiento convocado: los rebeldes asaltarán la plaza"><i></i><span class="ord-est-tela"><span class="ord-est-ico">${svgRebeldes}</span>`
-    + `${hora !== undefined ? `<b>${cuentaAtras(hora)}</b>` : ''}${htmlGravedad(gravedadDeOrden(o.efectivo, r))}</span></span>`;
-}
 
 // ---------------------------------------------------------------- la pestaña «Orden» del Estado
 

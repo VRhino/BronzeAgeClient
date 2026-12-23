@@ -98,26 +98,16 @@ describe('el contrato llega al cliente', () => {
 beforeAll(() => { estadoCliente.proyeccionUltima = proy(); });
 
 describe('la placa de la barra', () => {
-  test('con levantamiento convocado cuelga el estandarte: con la hora y las llamas si la ves, sin reloj si no', () => {
-    const con = htmlPlacaOrden(plaza({ levantamiento: { batallaEn: AHORA + 18 * 60 * HORA + 20 * HORA } }, -85));
-    expect(con).toContain('ord-estandarte');
-    expect(con).toContain('18 h 20 min');
-    expect(con.match(/<i class="on">/g)).toHaveLength(2);
-    expect(con).toContain('ord-eti');
-    const sin = htmlPlacaOrden(plaza({ levantamiento: {} }, -85));
-    expect(sin).toContain('ord-estandarte');
-    expect(sin).not.toContain('<b>');
-    expect(htmlPlacaOrden(plaza({}, -85))).not.toContain('ord-estandarte');
+  test('la gravedad de los rebeldes, por el tramo del orden', () => {
     expect([-72, -80, -90, -100].map((o) => gravedadDeOrden(o, reglas()!))).toEqual([1, 2, 3, 4]);
   });
 
-  test('tomada: el sello TOMADA tapa la placa, sin la cifra del orden y sin estandarte', () => {
+  test('tomada: el sello TOMADA tapa la placa, sin la cifra del orden', () => {
     const h = htmlPlacaOrden(plaza({ tomada: { desde: AHORA, nivel: 3 }, levantamiento: {} }));
     expect(h).toContain('ord-sello');
     expect(h).toContain('TOMADA');
     expect(h).toContain(' tomada');
     expect(h).not.toContain('ord-eti');
-    expect(h).not.toContain('ord-estandarte');
     expect(h).toContain('data-abrir-orden');
   });
 });
@@ -145,22 +135,26 @@ describe('la pestaña Orden', () => {
   });
 });
 
-describe('la franja de la plaza tomada', () => {
-  test('el nivel que baja con su reloj, los habitantes y «Retomar» apagado dentro de la plaza', () => {
+describe('las cintas bajo la barra', () => {
+  test('levantamiento convocado: con la hora y las llamas si la ves, sin reloj si no, y el paso a la pestaña del Orden', () => {
+    const con = htmlOcupacion(plaza({ levantamiento: { batallaEn: AHORA + 18 * 60 * HORA + 20 * HORA } }, -85));
+    expect(con).toContain('Levantamiento en 18 h 20 min');
+    expect(con.match(/<i class="on">/g)).toHaveLength(2);
+    expect(con).toContain('data-ver-orden');
+    expect(htmlOcupacion(plaza({ levantamiento: {} }, -85))).toContain('<strong>Levantamiento</strong>');
+  });
+
+  test('tomada: el nivel que baja con su reloj, los habitantes, cómo se retoma y lo que pesan los rebeldes', () => {
     const h = htmlOcupacion(plaza({ nivelActual: 3, tomada: { desde: AHORA, nivel: 3, poblacionMinima: 100, proximoDeterioro: AHORA + 9 * 60 * HORA } }));
-    expect(h).toContain('Tomada');
-    expect(h).toContain('>3</span><i class="fr-flecha">→</i><span class="fr-escudo" aria-label="Nivel 2">2');
-    expect(h).toContain('⏳ 9 h');
-    expect(h).toContain('no baja de <b>100</b>');
-    expect(h).toMatch(/<button[^>]*data-retomar disabled/);
-    expect(h).toContain('1200');
+    expect(h).toContain('Tomada por los rebeldes');
+    expect(h).toContain('III → II en 9 h');
+    expect(h).toContain('No baja de 100 almas');
+    expect(h).toContain('Se retoma desde fuera (los rebeldes pesan 1200)');
   });
 
   test('en el nivel 1 no baja más; sin población mínima (plaza ajena) no la dice; sin tomada, la ocupación de siempre', () => {
-    const uno = htmlOcupacion(plaza({ nivelActual: 1, tomada: { desde: AHORA, nivel: 3, poblacionMinima: 100 } }));
-    expect(uno).not.toContain('fr-flecha');
-    expect(uno).not.toContain('⏳');
-    expect(htmlOcupacion(plaza({ tomada: { desde: AHORA, nivel: 3 } }))).not.toContain('no baja de');
+    expect(htmlOcupacion(plaza({ nivelActual: 1, tomada: { desde: AHORA, nivel: 3, poblacionMinima: 100 } }))).not.toContain('→');
+    expect(htmlOcupacion(plaza({ tomada: { desde: AHORA, nivel: 3 } }))).not.toContain('No baja de');
     expect(htmlOcupacion(plaza({}))).toBe('');
   });
 });

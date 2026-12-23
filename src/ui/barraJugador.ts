@@ -2,6 +2,8 @@
 // vista (mapa, campamento, asentamiento). Lo propio de cada sitio (mercado, edificios, salir…) vive en la pantalla de ese sitio.
 // Aquí solo está el HTML y la lista de paneles; quien pinta cada panel y cablea los botones es `main.ts`.
 import type { ProyeccionJugador } from '../apiCliente';
+import { dibujo } from '../dibujos/dibujos';
+import { svgSigilo } from '../sigilo/sigilo';
 import { nombreDePueblo } from './pueblos';
 import { avanzadaActual, madreDe, nombreDeEtapa } from './avanzadas';
 import { BOTON_MENU_JUGADOR } from './menuJugadorMovil';
@@ -41,6 +43,10 @@ const ICONO: Record<PanelJugador | 'mapa' | 'asentamiento', string> = {
 const icono = (id: PanelJugador | 'mapa' | 'asentamiento'): string =>
   `<svg class="jugador-icono" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONO[id]}</svg>`;
 
+/** En la plaza los botones son estandartes: el dibujo de cada uno; el de la Facción, con vuestro escudo. */
+const estandarte = (id: PanelJugador | 'mapa', p: ProyeccionJugador): string =>
+  id === 'faccion' ? svgSigilo(p.facciones.find((f) => f.id === p.faccionId)?.sigilo, 32) : dibujo(id === 'base' ? 'casco' : id);
+
 /** Dónde está el héroe, en una frase corta para la barra. */
 function dondeEstas(p: ProyeccionJugador): string {
   const u = p.heroe.ubicacion;
@@ -55,17 +61,18 @@ function dondeEstas(p: ProyeccionJugador): string {
 
 /**
  * La barra, con el botón «Mapa» (el modo mapa: zoom libre, solo para mirar) en todas las pantallas, también en el mundo. El avatar y su
- * menú de sesión los pone `main.ts` (`menuEsquinaHtml`) fuera de la barra, anclados a su esquina.
+ * menú de sesión los pone `main.ts` (`menuEsquinaHtml`) fuera de la barra, anclados a su esquina. `enPlaza`: con estandartes, que caben también en el móvil.
  */
-export function htmlBarraJugador(p: ProyeccionJugador, e: (valor: string) => string): string {
+export function htmlBarraJugador(p: ProyeccionJugador, e: (valor: string) => string, enPlaza = false): string {
+  const imagen = (id: PanelJugador | 'mapa'): string => (enPlaza ? estandarte(id, p) : icono(id));
   return `<header class="jugador-barra">
     <span class="jugador-quien"><strong>${e(p.heroe.displayName)}</strong><small>${e(dondeEstas(p))}</small></span>
     <div class="jugador-estados" aria-label="Estados activos"></div>
     <div class="jugador-alerta" role="status" hidden></div>
     <nav class="jugador-botones" aria-label="Menús del jugador">
-      ${BOTONES.map(([id, nombre]) => `<button type="button" data-panel-jugador="${id}" title="${id === 'base' ? 'Base personal (B)' : nombre}" aria-label="${nombre}">${icono(id)}<span class="jugador-nombre">${nombre}</span>${id === 'avisos' ? '<b class="jugador-badge" hidden></b>' : id === 'compania' ? '<b class="jugador-badge compania-badge" hidden title="Invitaciones y peticiones pendientes"></b>' : id === 'misiones' ? '<b class="jugador-badge misiones-badge" hidden title="Misiones cumplidas por reclamar"></b>' : ''}</button>`).join('')}
-      <button type="button" data-ver-mapa title="Mapa: la visión que tienes, con zoom libre (solo para mirar)" aria-label="Mapa">${icono('mapa')}<span class="jugador-nombre">Mapa</span></button>
-      ${BOTON_MENU_JUGADOR}
+      ${BOTONES.map(([id, nombre]) => `<button type="button" data-panel-jugador="${id}" title="${id === 'base' ? 'Base personal (B)' : nombre}" aria-label="${nombre}">${imagen(id)}<span class="jugador-nombre">${nombre}</span>${id === 'avisos' ? '<b class="jugador-badge" hidden></b>' : id === 'compania' ? '<b class="jugador-badge compania-badge" hidden title="Invitaciones y peticiones pendientes"></b>' : id === 'misiones' ? '<b class="jugador-badge misiones-badge" hidden title="Misiones cumplidas por reclamar"></b>' : ''}</button>`).join('')}
+      <button type="button" data-ver-mapa title="Mapa: la visión que tienes, con zoom libre (solo para mirar)" aria-label="Mapa">${imagen('mapa')}<span class="jugador-nombre">Mapa</span></button>
+      ${enPlaza ? '' : BOTON_MENU_JUGADOR}
     </nav>
   </header>`;
 }

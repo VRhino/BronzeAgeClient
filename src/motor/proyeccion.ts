@@ -27,6 +27,7 @@ export const aContrato = (ms: number): bigint => BigInt(Math.round(ms - EPOCA_CO
 const mil = (v: bigint | number | undefined): number => Number(v ?? 0) / 1000;
 const ppm = (v: bigint | number | undefined): number => Number(v ?? 0) / 1_000_000;
 const punto = (p: Punto | undefined): d.Point => ({ x: mil(p?.x), y: mil(p?.y) });
+const contornos = (zona: pb.ContornoZona[]): d.Point[][] => zona.map((c) => c.puntos.map(punto));
 const cantidades = (c: Cantidades | undefined): Record<string, number> =>
   Object.fromEntries(Object.entries(c?.porId ?? {}).map(([k, v]) => [k, mil(v)]));
 const opcional = <T>(v: T | undefined | null): T | undefined => (v === undefined || v === null || v === '' ? undefined : v);
@@ -223,7 +224,7 @@ function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | '
 function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
   return {
     id: a.id, nombre: a.nombre, faccionId: a.faccionId, posicion: punto(a.posicion), nivel: a.nivel, nivelActual: a.nivelActual,
-    zonaReal: a.zona.length ? a.zona.map(punto) : undefined,
+    zonaReal: a.zona.length ? contornos(a.zona) : undefined,
     medidorMantenimiento: a.medidorMantenimiento ? valorDeRitmo(a.medidorMantenimiento, ahora) : undefined,
     ocupacionHasta: instante(a.ocupacionHastaMs),
     protegidaHasta: instante(a.protegidaHastaMs), fundadoEn: instante(a.fundadoEnMs),
@@ -889,7 +890,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     // minuto de la plaza; la de dentro, de ASENTAMIENTO. Para la pestaña Plazas de la ventana de Facción.
     plazasPropias: propias.filter((p) => p.versionInterior > 0n || p.id === interior?.id).map((p) => asentamiento(p, ahora)),
     asentamientosAvistados: [...ajenas, ...propias].filter((p) => p.id !== interior?.id).map((p) => ({
-      id: p.id, nombre: p.nombre, faccionId: p.faccionId, posicion: punto(p.posicion), nivel: p.nivel, zona: p.zona.map(punto),
+      id: p.id, nombre: p.nombre, faccionId: p.faccionId, posicion: punto(p.posicion), nivel: p.nivel, zona: contornos(p.zona),
       edificios: p.edificios.length ? p.edificios.map(edificio) : undefined,
       mercadoActivo: p.mercadoActivo, tieneMuralla: p.tieneMuralla, armeriaActiva: p.armeriaActiva || undefined,
       // la protección: su fin si llega (las de tu Facción) y la fundación, de la que sale la del primer día de una ajena
@@ -1069,7 +1070,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     })),
     informesPlaza: [],
     tarifasIntel: { mirada: { radio: 0, duracionMinutos: 0, oroBase: 0, oroPorUnidad: 0, cooldownMinutos: 0 }, informe: { oroPorNivel: 0, cooldownMinutos: 0 }, cupoMiradas: { porNivelDeTaberna: [], campamento: 0 }, region: { oro: 0, cooldownMinutos: 0, caducidadMinutos: 0 } },
-    zonasFusionadas: deAmbito('VISTA:', 'zonaFaccion').map((z) => ({ faccionId: z.faccionId, contornos: z.contornos.map((k) => k.puntos.map(punto)) })),
+    zonasFusionadas: deAmbito('VISTA:', 'zonaFaccion').map((z) => ({ faccionId: z.faccionId, contornos: contornos(z.contornos) })),
     relaciones: [...deAmbito('FACCION:', 'relacion'), ...deAmbito('VISTA:', 'relacion')].filter((r, i, l) => l.findIndex((x) => x.id === r.id) === i).map(relacion),
     // Las propuestas en curso de tu Facción (alianza o vasallaje, anexión y fusión): no se proyectaban, así que la diplomacia nunca las enseñaba (0.145.0).
     ...(() => {
