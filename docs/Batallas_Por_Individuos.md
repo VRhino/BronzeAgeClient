@@ -268,9 +268,10 @@ que en la fase 1 (5,8 ms de media por paso). En la mesa, `?tipo=fuerte` juega el
 ### 9.3 La ciudadela (0.271.109)
 
 Las mismas reglas del muro y de las escalas: su muro de piedra se pisa, con sus 22 subidas; sus seis puertas empiezan cerradas (la grande y la
-norte de la ciudad, que dan al campo; la del fuerte, su poterna, la alta y la rampa, de dentro); y tiene sus 4 juegos. La atalaya se queda con su
+norte de la ciudad, que dan al campo; la del fuerte, su poterna, la alta y la rampa, de dentro); y tiene sus 4 juegos, que si caen en el agua
+de delante de la bandera del atacante se le acercan hasta suelo que se pise (`alPisable`, la regla de `alSeco`). La atalaya se queda con su
 empalizada, sin segundo piso ni escalas (`ponerMuro`, solo en las etapas 2 y 3). Con todo cerrado, el defensor llega desde donde nace a sus
 cuatro banderas, por el muro y sus subidas. La IA del defensor tiene abiertas las de dentro mientras conserva todas sus banderas menos la base:
 en el fuerte, la X; en la ciudadela, en cuanto cae la A o la B de la ciudad, cierra el fuerte. Las zonas sin salida ya eran de los dos pisos (§8).
-`pruebas/batallaEscalas.test.ts` («la ciudadela»): con sus 4 juegos se toma un tramo vacío de la muralla de la ciudad; en una batalla de la IA
+`pruebas/batallaEscalas.test.ts` («la ciudadela»): sus 4 juegos se pueden coger y con ellos se toma un tramo vacío de la muralla de la ciudad; en una batalla de la IA
 nadie se queda en otro piso que su escuadra. En la mesa, `?tipo=ciudadela` (y `&lado=defensor`).

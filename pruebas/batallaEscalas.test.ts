@@ -202,6 +202,7 @@ describe('la ciudadela', { timeout: 300_000 }, () => {
   test('con sus 4 juegos, una milicia toma por escalas un tramo vacío de la muralla de la ciudad', () => {
     const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]], false, 'ciudadela'), a = de(b, 'atacante'), s = sitio(b);
     expect(b.escalas).toHaveLength(ESCALA.juegos.ciudadela);
+    expect(b.escalas!.every((e) => pisable(b, e))).toBe(true); // donde se pueden coger
     poner(de(b, 'defensor'), rincon(b), 1, 0);
     apoyar(b, a, s);
     expect(ordenar(b, 'yo', a.id, { mover: arriba(s.c, 3), piso: 2 })).toBeNull();
