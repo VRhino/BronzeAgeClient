@@ -394,8 +394,8 @@ function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
   const lejos = (p: { x: number; y: number }) => Math.hypot(p.x - t.centro.x, p.y - t.centro.y);
   const r = t.planta ? t.planta.escena.radio * t.planta.metrosPorUl : Math.max(0, ...t.casas.map((c) => lejos(c) + Math.hypot(c.ancho, c.fondo) / 2), ...t.cerca.flatMap((s) => [lejos(s.a), lejos(s.b)])) + 5;
   const campamentos = [t.campamentos.atacante, t.campamentos.defensor];
-  // en la de mina, tampoco en su roca ni en su explanada, ni a menos de una celda de ellas
-  const p = t.planta, re = p?.relieve, cos = Math.cos(p?.giro ?? 0), sin = Math.sin(p?.giro ?? 0);
+  // en la de mina, tampoco en su roca ni en su explanada, ni a menos de una celda de ellas; en el fuerte y la ciudadela, ni en su roca ni en su río
+  const p = t.planta ?? t.fuerte, re = p?.relieve, cos = Math.cos(p?.giro ?? 0), sin = Math.sin(p?.giro ?? 0);
   const enLaRoca = (x: number, z: number) => {
     if (!p || !re) return false;
     const dx = (x - p.centro.x) / p.metrosPorUl, dy = (z - p.centro.y) / p.metrosPorUl, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
