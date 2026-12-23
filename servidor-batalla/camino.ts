@@ -82,6 +82,27 @@ const VECINOS_I = [1, -1, 0, 0, 1, 1, -1, -1], VECINOS_J = [0, 0, 1, -1, 1, -1, 
 
 /** Lo lejos (en celdas) que está cada celda de la más cercana que no se pisa: dos pasadas (ida y vuelta) con coste 1 y √2. Se calcula una vez por
  * rejilla y se guarda; fuera de la rejilla no hay nada que no se pise. */
+/** Las zonas de una rejilla: el número de la de cada celda que se pisa (0, la que no), las que se tocan por un lado. Como el A* no corta
+ * esquinas, de una zona no se llega a otra: sin buscar, se sabe que no hay camino (en el campo grande de la ciudadela, buscar hasta agotar
+ * la rejilla costaba más de un segundo). Se calcula una vez por rejilla y se guarda. */
+const zonas = new WeakMap<Uint8Array, Int32Array>();
+function zonasDe(r: Rejilla): Int32Array {
+  let z = zonas.get(r.celdas);
+  if (z) return z;
+  const n = r.n, cola = new Int32Array(n * n);
+  z = new Int32Array(n * n);
+  for (let k0 = 0, zona = 0; k0 < z.length; k0++) {
+    if (z[k0] || r.celdas[k0] === SUELO.noSePisa) continue;
+    z[k0] = ++zona;
+    for (let a = 0, b = 1, k = (cola[0] = k0); a < b; k = cola[++a]!) {
+      const i = k % n;
+      for (const v of [i > 0 ? k - 1 : -1, i < n - 1 ? k + 1 : -1, k - n, k + n]) if (v >= 0 && v < z.length && !z[v] && r.celdas[v] !== SUELO.noSePisa) [z[v], cola[b++]] = [zona, v];
+    }
+  }
+  zonas.set(r.celdas, z);
+  return z;
+}
+
 const holguras = new WeakMap<Uint8Array, Float32Array>();
 function holguraDe(r: Rejilla): Float32Array {
   let h = holguras.get(r.celdas);
@@ -122,6 +143,8 @@ export function buscarCamino(r: Rejilla, desde: P, hasta: P, medio: number, anch
   const suelo = (k: number) => r.celdas[(Math.floor(k / w) + i0) * r.n + (k % w) + i0]!;
   const ini = local(desde), fin = local(hasta), suelos = r.celdas;
   if (suelo(fin) === SUELO.noSePisa) return null;
+  const z = zonasDe(r), zi = z[(Math.floor(ini / w) + i0) * r.n + (ini % w) + i0]!;
+  if (zi && zi !== z[(Math.floor(fin / w) + i0) * r.n + (fin % w) + i0]) return null;
   if (visto.length < w * w) [g, padre, visto, cerrada] = [new Float32Array(w * w), new Int32Array(w * w), new Uint32Array(w * w), new Uint32Array(w * w)];
   const abiertos = new Monton();
   const pide = ancho ? Math.min(ancho / 2, HOLGURA_MAXIMA) : 0, holgura = pide > 0 ? holguraDe(r) : null;
