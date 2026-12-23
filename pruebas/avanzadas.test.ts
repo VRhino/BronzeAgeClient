@@ -7,7 +7,8 @@ const cruzan = (a: { x: number; y: number; ancho: number; alto: number }, b: { x
   a.x < b.x + b.ancho - 1e-6 && b.x < a.x + a.ancho - 1e-6 && a.y < b.y + b.alto - 1e-6 && b.y < a.y + a.alto - 1e-6;
 
 describe('avanzada por dentro', () => {
-  for (const etapa of [1, 2, 3]) {
+  // la etapa 2 es el fuerte del plano v2: sus muros son piezas, no un recinto de celdas
+  for (const etapa of [1, 3]) {
     it(`etapa ${etapa}: recinto cerrado con puerta y edificios dentro, sin pisar el muro`, () => {
       const c = avanzadaEnVista({ id: 'av-1', etapa, enRuinas: false }, { instante: 0 })!;
       expect(c).not.toBeNull();
@@ -29,12 +30,18 @@ describe('avanzada por dentro', () => {
     });
   }
 
+  it('el fuerte: sus cuatro torreones, dos hojas por puerta y los edificios del plano', () => {
+    const c = avanzadaEnVista({ id: 'av-1', etapa: 2, enRuinas: false }, { instante: 0 })!;
+    const n = (tipo: string) => c.fuerte!.piezas.filter((p) => p[0] === tipo).length;
+    expect([n('torreon'), n('hoja')]).toEqual([4, 8]);
+    expect(c.edificios.length).toBeGreaterThan(0);
+  });
+
   it('en ruinas: escombro y la muralla a medias', () => {
+    const muros = (enRuinas: boolean) => avanzadaEnVista({ id: 'av-1', etapa: 2, enRuinas }, { instante: 0 })!.fuerte!.piezas.filter((p) => p[0] === 'muro').length;
     const c = avanzadaEnVista({ id: 'av-1', etapa: 2, enRuinas: true }, { instante: 0 })!;
     expect(c.edificios.every((e) => e.danado)).toBe(true);
-    const r = c.recintos[0]!;
-    const enPie = r.celdas.filter((k) => k.enPie).length;
-    expect(enPie).toBeGreaterThan(0);
-    expect(enPie).toBeLessThan(r.celdas.length);
+    expect(muros(true)).toBeGreaterThan(0);
+    expect(muros(true)).toBeLessThan(muros(false));
   });
 });
