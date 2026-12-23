@@ -95,7 +95,7 @@ export const FICHA_FORMACION: FichaMapaExtra = {
     return htmlFicha(p, {
       titulo: `Formación de ${x.faccionId ? nombreDeFaccion(p, x.faccionId) : 'héroes sin Facción'}`,
       escena: x.heroeIds.map((id) => heroe(p.heroesVisibles.find((h) => h.heroeId === id)?.classDefinitionId ?? '', 80)).join(''), faccionId: x.faccionId, sello: selloDe(p, x.faccionId),
-      dice: [`Un ejército que se forma: ${x.participantes} de ${MINIMO_FORMACION} héroes.`, lejania(p, x.posicionActual), !mia && 'Solo se unen los de su Facción.'],
+      dice: [`Un ejército que se forma: ${x.participantes} de ${MINIMO_FORMACION} héroes.`, lejania(p, x.posicionActual, 'A tu lado'), !mia && 'Solo se unen los de su Facción.'],
       cuerpo: `<p>${x.heroeIds.map((id) => escapar(nombreDeHeroe(p, id))).join(', ')}</p>`,
       acciones: !mia ? [] : [{ id: 'unirme', etiqueta: 'Unirme', icono: 'ejercito', principal: true, titulo: `Te unes con lo que llevas encima, tropa y carro.${faltan > 0 ? ` Faltan ${cuantos(faltan, 'héroe')}.` : ''}`,
         motivo: !mi ? 'Sal al mundo con tu columna.' : mi.participantes.length > 1 || mi.formacion !== undefined || mi.tipo === 'ejercito' ? 'Ya vas con otros: solo se une quien va por su cuenta.'

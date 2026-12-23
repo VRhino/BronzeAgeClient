@@ -1,11 +1,11 @@
 // Carga y escolta a la vista (peticiones del playtest 2026-12-07, §5): la tarjeta de Rutas enseña lo que lleva la caravana y su escolta escuadra a escuadra;
-// quien no tiene el cargo no ve botones de encargo pero sí «Añadir escolta» (con la caravana parada en su origen); la ficha de la columna enseña lo mismo.
+// quien no tiene el cargo no ve botones de encargo pero sí «Añadir escolta» (con la caravana parada en su origen); «Lo que llevas» enseña lo mismo.
 import { describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })));
 const { htmlRutas } = await import('../src/ui/panelMercado');
-const { htmlPanelEjercito } = await import('../src/ui/ejercitos');
+const { htmlCaravanasAdjuntas } = await import('../src/ui/caravanasAdjuntas');
 
 const e = (v: string): string => v;
 const AQUI = { x: 0, y: 0 };
@@ -18,7 +18,7 @@ const caravana = (extra: object = {}) => ({
 });
 const p = (caravanas: object[], extra: object = {}) => ({
   heroeId: 'h', faccionId: 'f-1', instante: 0,
-  heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [{ id: 'esc-9', nombre: 'Mi escuadra', tropaId: 'lancero', cantidad: 5, costeLiderazgo: 5, enGuarnicion: false, contenedor: { tipo: 'campamento' } }] },
+  heroe: { displayName: 'Víctor', ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [{ id: 'esc-9', nombre: 'Mi escuadra', tropaId: 'lancero', cantidad: 5, costeLiderazgo: 5, enGuarnicion: false, contenedor: { tipo: 'campamento' } }] },
   facciones: [], asentamientos: [origen, { id: 'as-2', nombre: 'Micenas', faccionId: 'f-1', posicion: { x: 50, y: 0 } }], asentamientosAvistados: [], asentamientosConocidos: [], ejercitos: [], caravanas, nombresDeCompaneros: { h2: 'Hektor' }, heroesVisibles: [], ...extra,
 }) as never;
 
@@ -41,10 +41,10 @@ describe('Rutas para todos los residentes', () => {
   });
 });
 
-describe('la ficha de la columna', () => {
+describe('lo que llevas en el mundo', () => {
   it('enseña la escolta de sus caravanas escuadra a escuadra', () => {
     const col = { id: 'ej-1', tipo: 'ejercito', liderId: 'h', participantes: [{ heroeId: 'h' }], caravanasAdjuntasIds: ['car-1'], escuadronIds: [], posicionActual: AQUI, estado: 'quieto' };
-    const html = htmlPanelEjercito(p([caravana({ estado: 'adjunta' })], { ejercitos: [col] }), e);
-    expect(html).toContain('12 hombres');
+    const html = htmlCaravanasAdjuntas(p([caravana({ estado: 'adjunta' })], { ejercitos: [col], acuerdos: [] }));
+    expect(html).toContain('<b>12</b>de Hektor');
   });
 });

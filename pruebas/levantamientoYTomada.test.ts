@@ -36,7 +36,7 @@ const { EPOCA_CONTRATO, proyectar } = await import('../src/motor/proyeccion');
 const { filasDeOrden, gravedadDeOrden, elegirPestanaOrden, htmlPestanaOrden, htmlPlacaOrden, reglas } = await import('../src/ui/ordenPublico');
 // la ventana del Orden abre en Resumen; «Qué está pasando» es su tercera pestaña
 afterEach(() => elegirPestanaOrden('resumen'));
-const { htmlFilaDeRebeldes, motivoSinRetomar } = await import('../src/ui/incidentes');
+const { rasgoDeRebeldes, motivoSinRetomar } = await import('../src/ui/incidentes');
 const { htmlOcupacion } = await import('../src/ui/hudPlaza');
 const { convocatoriaDeOrden, faseDelLanzador, textoDeOrden, veElAvisoDeOrden } = await import('../src/ui/saqueo');
 const { historialDeAvisos, procesar, reiniciarAvisos, textoDeRebeldes } = await import('../src/ui/avisos');
@@ -172,10 +172,10 @@ describe('«Retomar»', () => {
   });
 
   test('la ficha de la plaza en el mapa dice si está tomada o con levantamiento (con la hora solo si se ve)', () => {
-    expect(htmlFilaDeRebeldes({ tomada: {} })).toContain('Tomada por los rebeldes');
-    expect(htmlFilaDeRebeldes({ levantamiento: { batallaEn: AHORA + 18 * 60 * HORA } })).toContain('Levantamiento convocado · 18 h');
-    expect(htmlFilaDeRebeldes({ levantamiento: {} })).not.toContain('·');
-    expect(htmlFilaDeRebeldes({})).toBe('');
+    expect(rasgoDeRebeldes({ tomada: {} })).toContain('Tomada por los rebeldes');
+    expect(rasgoDeRebeldes({ levantamiento: { batallaEn: AHORA + 18 * 60 * HORA } })).toContain('Levantamiento en 18 h');
+    expect(rasgoDeRebeldes({ levantamiento: {} })).toContain('Levantamiento convocado');
+    expect(rasgoDeRebeldes({})).toBe('');
   });
 });
 

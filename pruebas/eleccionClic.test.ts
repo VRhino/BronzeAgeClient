@@ -26,20 +26,20 @@ const p = {
 describe('qué hay bajo el clic', () => {
   test('cada cosa con su nombre y de quién es', () => {
     const r = (tipo: string, id: string) => { const x = rotuloDe(p, { tipo, id }); return [x.titulo, x.detalle]; };
-    expect(r('asentamiento', 'as-4')).toEqual(['Pesinunte', 'Nivel 3 · Tu Facción']);
-    expect(r('asentamiento', 'as-9')).toEqual(['Ilión', 'Nivel 2 · Troya']);
-    expect(r('asentamiento', 'as-7')).toEqual(['Hattusa', 'Nivel 4 · Hatti']); // del directorio
+    expect(r('asentamiento', 'as-4')).toEqual(['Pesinunte', 'Nivel 3, Tu Facción']);
+    expect(r('asentamiento', 'as-9')).toEqual(['Ilión', 'Nivel 2, Troya']);
+    expect(r('asentamiento', 'as-7')).toEqual(['Hattusa', 'Nivel 4, Hatti']); // del directorio
     expect(r('ejercito', 'ej-2')).toEqual(['Ejército de tu Facción', 'Con Néstor']);
-    expect(r('ejercitoAjeno', 'av-1')).toEqual(['Columna ajena', 'Troya · 1 héroe']);
-    expect(r('caravanaAjena', 'cav-1')).toEqual(['Caravana ajena', 'Hatti · escoltada']);
+    expect(r('ejercitoAjeno', 'av-1')).toEqual(['Columna ajena', 'Troya, 1 héroe']);
+    expect(r('caravanaAjena', 'cav-1')).toEqual(['Caravana ajena', 'Hatti, escoltada']);
     expect(r('puebloMapa', 'pu-1')).toEqual(['Aldea de trigo', 'De Pesinunte']);
-    expect(r('avanzadaMapa', 'av-9')).toEqual(['Fuerte', 'De Ilión · en ruinas']);
+    expect(r('avanzadaMapa', 'av-9')).toEqual(['Fuerte', 'De Ilión, en ruinas']);
     expect(r('campamento', 'b-1')).toEqual(['Campamento de bandidos', 'Nivel 3']);
     expect(r('batalla', 'bt-1')).toEqual(['Batalla', 'Combates en ella']);
   });
 
   test('dos campamentos de bandidos del mismo nivel se distinguen por la distancia a tu héroe', () => {
-    expect(rotuloDe(p, { tipo: 'campamento', id: 'b-1' }, { x: 3, y: 4 }).detalle).toBe('Nivel 3 · a 5 de ti');
+    expect(rotuloDe(p, { tipo: 'campamento', id: 'b-1' }, { x: 3, y: 4 }).detalle).toBe('Nivel 3, a 5 de ti');
   });
 
   test('la misma cosa encontrada desde dos centros sale una vez, la primera', () => {

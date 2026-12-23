@@ -9,7 +9,8 @@ const { nombreDeAeda } = await import('../src/mundo/aedas');
 const { aedasBajoElClic, textoDeHechoAeda } = await import('../src/ui/aedas');
 const { fraseDeCronica } = await import('../src/ui/cronica');
 const { rotuloDe } = await import('../src/ui/eleccionClic');
-const { algoSeMueve, estadoDesdeProyeccion, etiquetasDesdeProyeccion } = await import('../src/mundo3d/estado');
+const { algoSeMueve, estadoDesdeProyeccion } = await import('../src/mundo3d/estado');
+const { etiquetasDesdeProyeccion } = await import('../src/mundo3d/carteles');
 
 const p = {
   heroeId: 'h-1', faccionId: 'f-1', heroe: { displayName: 'Víctor', ubicacion: { tipo: 'columna' } }, nombresDeCompaneros: {}, instante: 0,
@@ -46,9 +47,10 @@ describe('Aedas itinerantes en el mapa', () => {
     const e = estadoDesdeProyeccion(p, { vision: { solo: 15, ejercito: 25 }, radioZonaInicial: 30, radioProteccion: 10 }, null);
     expect(e.aedas).toEqual([{ id: 'aeda-1', posicion: { x: 200, y: 200 } }]);
     const et = etiquetasDesdeProyeccion(p, [], []);
-    expect(et.find((x) => x.id === 'aeda:aeda-1')).toMatchObject({ texto: '📜 Demódoco', tipo: 'aeda' });
-    expect(et.find((x) => x.id === 'plaza:as-4')?.subtexto).toBe('Nivel 3 · 📜 Aeda');
-    expect(et.find((x) => x.id === 'plaza:as-9')?.subtexto).toBe('Nivel 2');
+    expect(et.find((x) => x.id === 'aeda:aeda-1')).toMatchObject({ texto: 'Demódoco', tipo: 'aeda' });
+    expect(et.find((x) => x.id === 'plaza:as-4')).toMatchObject({ subtexto: 'Nivel 3', hay: ['aedaCanta'] });
+    expect(et.find((x) => x.id === 'plaza:as-9')).toMatchObject({ subtexto: 'Nivel 2, Troya' });
+    expect(et.find((x) => x.id === 'plaza:as-9')).not.toHaveProperty('hay');
   });
 });
 

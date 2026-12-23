@@ -23,7 +23,7 @@ const proy = (mi: { x: number; y: number } | null, extra: object = {}): Proyecci
   relaciones: [relacion('guerra', 'f-3'), relacion('alianza', 'f-4')],
   ejercitos: mi ? [{ id: 'e-1', tipo: 'personal', estado: 'estacionado', participantes: [{ heroeId: 'h' }], escuadronIds: [], posicionActual: mi }] : [],
   ejercitosAvistados: [], caravanasAvistadas: [], caravanas: [],
-  asentamientos: [{ id: 'as-1', nombre: 'Ilión' }], asentamientosAvistados: [{ id: 'as-2', nombre: 'Micenas' }], asentamientosConocidos: [],
+  asentamientos: [{ id: 'as-1', nombre: 'Ilión', posicion: { x: 50, y: 50 } }], asentamientosAvistados: [{ id: 'as-2', nombre: 'Micenas', posicion: { x: 90, y: 50 } }], asentamientosConocidos: [],
   ...extra,
 }) as never;
 const ajena = (faccionId: string, o: Partial<CaravanaAvistada> = {}): CaravanaAvistada => ({ id: 'car-9', posicionActual: { x: 0.5, y: 0 }, faccionId, escoltada: true, recursos: ['madera', 'trigo'], enMarcha: true, ...o });
@@ -32,34 +32,34 @@ const html = (p: ProyeccionJugador, x: CaravanaAvistada): string => FICHA_CARAVA
 describe('la carta de una caravana ajena', () => {
   test('sin guerra: Inspeccionar y Seguir arriba, e Interceptar abajo avisando de que declara la guerra', () => {
     const h = html(proy({ x: 0, y: 0 }), ajena('f-2'));
-    expect(h).toContain('Caravana ajena');
+    expect(h).toContain('Caravana de Atridas');
     expect(h).toContain('Sin guerra');
     expect(h).toContain('data-ajeno="inspeccionar"');
     expect(h).toContain('data-ajeno="seguir"');
-    expect(h).toMatch(/class="vn-pie-placa" type="button" data-ajeno="atacar" data-peligro="Atridas">/);
+    expect(h).toMatch(/data-ajeno="atacar" data-peligro="Atridas"(?! disabled)/);
     expect(h).toContain('Declara la guerra a Atridas');
     expect(h).not.toContain('data-ajeno="perseguir"');
   });
   test('enemiga: Perseguir en vez de Seguir, e Interceptar sin declarar nada; lejos, apagado con su motivo', () => {
     const h = html(proy({ x: 6, y: 0 }), ajena('f-3'));
-    expect(h).toContain('Caravana enemiga');
+    expect(h).toContain('Caravana de Hatti');
     expect(h).toContain('En guerra');
     expect(h).toContain('data-ajeno="perseguir"');
     expect(h).not.toContain('data-peligro');
     expect(h).toMatch(/data-ajeno="atacar" disabled/);
-    expect(h).toMatch(/Interceptar: Acércate: estás a 6 y se ataca a 2\./);
+    expect(h).toContain('Acércate más.');
   });
   test('aliada: Inspeccionar y Seguir, sin Interceptar', () => {
     const h = html(proy({ x: 0, y: 0 }), ajena('f-4'));
-    expect(h).toContain('Caravana aliada');
+    expect(h).toContain('Aliada');
     expect(h).toContain('Es de un aliado: no se la ataca.');
     expect(h).not.toContain('data-ajeno="atacar"');
-    expect(h).toMatch(/class="vn-pie-placa" type="button" data-ajeno="seguir">/);
+    expect(h).toContain('data-ajeno="seguir"');
   });
   test('de una ajena se ve qué lleva, nunca cuánto', () => {
     const h = html(proy({ x: 0, y: 0 }), ajena('f-2'));
     expect(h).toContain('Madera');
-    expect(h).toContain('nunca cuánto');
+    expect(h).not.toMatch(/Madera[^<]*\d/);
   });
 });
 
@@ -71,22 +71,22 @@ describe('la carta de tu caravana', () => {
   const fundacion: Caravana = { id: 'car-2', origenAsentamientoId: 'as-1', posicionActual: { x: 0.5, y: 0 }, estado: 'retornando', tipo: 'construccion', faccionId: 'f-1', contenido: { oro: 100 } };
   test('carga con cantidades, sus carros, de dónde a dónde, y Seguir', () => {
     const h = FICHA_CARAVANA_PROPIA.html(proy({ x: 0, y: 0 }), tuya as never, ctx);
-    expect(h).toContain('Tu caravana');
-    expect(h).toContain('Casa de Príamo · De Ilión a Micenas');
-    expect(h).toContain(' 320</span>');
+    expect(h).toContain('Caravana de Ilión');
+    expect(h).toContain('De Ilión a Micenas.');
+    expect(h).toContain('<b>320</b>');
     expect(h).not.toContain('Trigo');
-    expect(h).toContain('2 reforzados y 1 básico');
+    expect(h).toContain('3 carros, 2 reforzados. Tiran 2 bueyes y 1 camello.');
     expect(h).toContain('Sin escolta');
-    expect(h).toMatch(/class="vn-pie-placa" type="button" data-ajeno="seguir">/);
-    expect(h).not.toContain('data-reclamar');
+    expect(h).toContain('data-ajeno="seguir"');
+    expect(h).not.toContain('data-puerta="reclamar"');
   });
   test('la de Fundación que vuelve sola se reclama a tu lado; lejos o en formación, no', () => {
     const h = FICHA_CARAVANA_PROPIA.html(proy({ x: 0, y: 0 }), fundacion as never, ctx);
-    expect(h).toContain('Tu Caravana de Fundación');
+    expect(h).toContain('Caravana de Fundación');
     expect(h).toContain('Vuelve sola a Ilión');
-    expect(h).toMatch(/data-reclamar><i><\/i>/);
+    expect(h).toMatch(/data-puerta="reclamar"(?![^>]*disabled)/);
     expect(h).toContain('tu columna personal pasa a ser un ejército');
-    expect(motivoParaReclamar(proy({ x: 6, y: 0 }), fundacion)).toBe('Acércate: estás a 6 u y se reclama a 2 u.');
+    expect(motivoParaReclamar(proy({ x: 6, y: 0 }), fundacion)).toBe('Acércate más.');
     expect(motivoParaReclamar(proy(null), fundacion)).toBe('Sal al mundo con tu columna.');
   });
   test('el clic encuentra tus caravanas sueltas, no las enganchadas ni las de dentro', () => {

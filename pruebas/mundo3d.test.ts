@@ -2,12 +2,13 @@
 // (columnas y lo que hay en el mundo, con el lado de la niebla de cada capa), la ruta que queda, las cintas pegadas al suelo, dónde van los
 // árboles y la altura del raster del artefacto.
 import * as THREE from 'three';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import { Arboles, arbolesDelTrozo, caucesDe, franjas, POR_ARBOL, type Entorno } from '../src/mundo3d/arboles';
 import { CamaraDeJuego, distanciaDeEncuadre } from '../src/mundo3d/camara';
 import { ACERCADO, encuadres, MUNDO3D } from '../src/mundo3d/config';
-import { ANCHOS, dondeEstaLaSeleccion, estadoDesdeProyeccion, etiquetasDesdeProyeccion, mundoDesdeProyeccion } from '../src/mundo3d/estado';
+import { ANCHOS, dondeEstaLaSeleccion, estadoDesdeProyeccion, mundoDesdeProyeccion } from '../src/mundo3d/estado';
+import { etiquetasDesdeProyeccion } from '../src/mundo3d/carteles';
 import { refuerzo } from '../src/mundo3d/trazos';
 import { zonasDeLoRecordado } from '../src/mundo/zonasRecordadas';
 import { Terreno } from '../src/mundo3d/terreno';
@@ -21,6 +22,9 @@ import { alargarHastaElAgua, CampoDeRios, RIO } from '../src/mundo3d/rios';
 import type { RioZona } from '../src/terreno/tipos';
 import type { MapaGenerado } from '../src/terreno';
 import type { AsentamientoConocido, Ejercito } from '../src/tiposDominio';
+
+// `apiCliente` lee `location` al cargar
+vi.hoisted(() => { (globalThis as Record<string, unknown>).location = { protocol: 'http:', host: 'x' }; });
 
 const tg = Math.tan((35 * Math.PI) / 360), grados = (g: number) => (g * Math.PI) / 180;
 
@@ -57,7 +61,7 @@ const columna = (cambios: Partial<Ejercito>): Ejercito => ({
   ruta: [], posicionActual: { x: 10, y: 20 }, estado: 'estacionado', ...cambios,
 });
 const proyeccion = (ejercitos: Ejercito[], resto: Record<string, unknown> = {}) =>
-  ({ heroeId: 'heroe-1', faccionId: 'f-1', facciones: [{ id: 'f-1', nombre: 'Troya' }, { id: 'f-2', nombre: 'Micenas' }], asentamientos: [], caravanas: [], instante: 0, ejercitos, exploracion: undefined, ...resto }) as unknown as ProyeccionJugador;
+  ({ heroeId: 'heroe-1', faccionId: 'f-1', facciones: [{ id: 'f-1', nombre: 'Troya' }, { id: 'f-2', nombre: 'Micenas' }], asentamientos: [], caravanas: [], heroe: { escuadrones: [] }, heroesVisibles: [], instante: 0, ejercitos, exploracion: undefined, ...resto }) as unknown as ProyeccionJugador;
 const REGLAS = { vision: { solo: 15, ejercito: 30 }, radioZonaInicial: 6, radioProteccion: 10 };
 
 describe('la formación de la tropa', () => {
@@ -175,10 +179,12 @@ describe('lo ajeno, los nombres y lo seleccionado', () => {
     expect(e.miradas.map((m) => [m.id, m.abierta, m.minutos])).toEqual([['m1', true, 2], ['m2', false, 1]]);
   });
 
-  test('nombres: plazas (tenue la recordada), Miradas y la tierra ajena bajo una columna propia', () => {
-    expect(e.etiquetas.filter((x) => !['columna', 'ejercito', 'caravana'].includes(x.tipo)).map((x) => [x.id, x.texto, x.tenue ?? false])).toEqual([
-      ['plaza:a-1', 'Micenas', false], ['plaza:a-2', 'Tirinto', true], ['mirada:m1', '👁 2 min', false], ['mirada:m2', '⏳ 1 min', true], ['territorio:ej-1', '⚑ Micenas', false],
+  test('las marcas: plazas (tenue la recordada), batallas y Miradas; la tierra ajena que pisas, en la tuya', () => {
+    expect(e.etiquetas.filter((x) => !['columna', 'ejercito', 'caravana'].includes(x.tipo)).map((x) => [x.id, x.texto, x.trato, x.tenue ?? false])).toEqual([
+      ['plaza:a-1', 'Micenas', 'neutral', false], ['plaza:a-2', 'Tirinto', 'neutral', true], ['batalla:b1', 'Batalla', 'tuyo', false], ['mirada:m1', '2 min', 'neutral', false], ['mirada:m2', '1 min', 'neutral', true],
     ]);
+    expect(e.etiquetas.find((x) => x.id === 'plaza:a-1')?.elegida).toBe(true);
+    expect(e.etiquetas.find((x) => x.trato === 'tu')).toMatchObject({ id: 'columna:ej-1', texto: 'Tú', subtexto: expect.stringContaining('en tierra de') });
   });
 
   test('lo seleccionado: un aro a la medida de la ciudad, de una batalla o de una columna por su id', () => {
@@ -523,8 +529,8 @@ describe('los carros de las caravanas', () => {
   });
 });
 
-describe('los carteles sobre columnas, ejércitos y caravanas', () => {
-  const p = { facciones: [{ id: 'f-1', nombre: 'Casa de Minos' }], directorioFacciones: [{ id: 'f-2', nombre: 'Hititas' }], asentamientosAvistados: [], asentamientosConocidos: [], campamentosMercenarios: [], campamentosBandidos: [] } as unknown as ProyeccionJugador;
+describe('las marcas de columnas, ejércitos y caravanas', () => {
+  const p = { faccionId: 'f-3', relaciones: [{ tipo: 'guerra', estado: 'activa', faccionAId: 'f-2', faccionBId: 'f-3' }], facciones: [{ id: 'f-1', nombre: 'Casa de Minos' }], directorioFacciones: [{ id: 'f-2', nombre: 'Hititas' }], asentamientosAvistados: [], asentamientosConocidos: [], campamentosMercenarios: [], campamentosBandidos: [] } as unknown as ProyeccionJugador;
   const columna = (id: string, ejercito: boolean, extra: Record<string, unknown>) => ({ id, mia: false, propia: false, posicion: { x: 1, y: 2 }, ruta: [], jinetes: 1, tropa: { porHeroe: [1], ejercito }, color: '#fff', carros: { carga: 0, fundacion: false }, ...extra });
   const e = etiquetasDesdeProyeccion(p, [
     columna('c', false, { faccionId: 'f-1', heroe: 'Ariadna' }),
@@ -533,20 +539,42 @@ describe('los carteles sobre columnas, ejércitos y caravanas', () => {
   ] as never, [], [{ id: 'k', posicion: { x: 5, y: 5 }, ruta: [], fundacion: false, color: '#fff', faccionId: 'f-2' }, { id: 'sin', posicion: { x: 6, y: 6 }, ruta: [], fundacion: false, color: '#fff' }]);
   const de = (id: string) => e.find((x) => x.id === id);
 
-  test('una columna personal: escudo y el nombre de su héroe, con la Facción debajo', () => {
-    expect(de('columna:c')).toMatchObject({ tipo: 'columna', texto: 'Ariadna', subtexto: 'Casa de Minos', posicion: { x: 1, y: 2 } });
+  test('una columna personal: el nombre de su héroe, con la Facción debajo y su escudo', () => {
+    expect(de('columna:c')).toMatchObject({ tipo: 'columna', texto: 'Ariadna', subtexto: 'Casa de Minos', trato: 'neutral', posicion: { x: 1, y: 2 } });
     expect(de('columna:c')!.sigilo).toContain('<svg');
   });
 
-  test('un ejército y una caravana: escudo y el nombre de la Facción (también de las del directorio)', () => {
-    expect(de('columna:e')).toMatchObject({ tipo: 'ejercito', texto: 'Hititas' });
-    expect(de('columna:e')!.subtexto).toBeUndefined();
-    expect(de('caravana:k')).toMatchObject({ tipo: 'caravana', texto: 'Hititas' });
+  test('un ejército y una caravana dicen de quién son (también de las del directorio) y, si estáis en guerra, van en rojo', () => {
+    expect(de('columna:e')).toMatchObject({ tipo: 'ejercito', texto: 'Ejército de Hititas', trato: 'enemigo' });
+    expect(de('caravana:k')).toMatchObject({ tipo: 'caravana', texto: 'Caravana de Hititas', subtexto: 'En guerra', trato: 'enemigo' });
   });
 
-  test('sin Facción ni héroe conocido, sin cartel', () => {
+  test('sin Facción ni héroe conocido, sin marca', () => {
     expect(de('columna:n')).toBeUndefined();
     expect(de('caravana:sin')).toBeUndefined();
+  });
+});
+
+describe('las marcas amontonadas', () => {
+  test('manda la que más importa; la otra pasa su placa al otro lado, se queda en el medallón o se esconde', async () => {
+    const { Etiquetas } = await import('../src/mundo3d/etiquetas');
+    const elemento = () => {
+      const clases = new Set<string>();
+      return { innerHTML: '', style: { setProperty: () => {} }, offsetWidth: 140, offsetHeight: 40, appendChild: () => {}, addEventListener: () => {}, querySelector: () => ({ offsetWidth: 40 }), clases,
+        set className(v: string) { clases.clear(); for (const c of v.split(' ')) clases.add(c); }, classList: { add: (c: string) => clases.add(c), remove: (...c: string[]) => c.forEach((x) => clases.delete(x)) } };
+    };
+    const puestos: ReturnType<typeof elemento>[] = [];
+    vi.stubGlobal('document', { createElement: () => { const x = elemento(); puestos.push(x); return x; } });
+    const camara = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, 200);
+    camara.position.set(0, 100, 0); camara.lookAt(0, 0, 0); camara.updateMatrixWorld();
+    const marcas = new Etiquetas({ appendChild: () => {} } as never);
+    const marca = (id: string, tipo: 'plaza' | 'caravana' | 'avanzada' | 'alijo' | 'aeda', x: number) => ({ id, tipo, posicion: { x, y: 0 }, dibujo: 'alijo', trato: 'neutral' as const, texto: id });
+    // 1000 px para 100 u: 10 px por u; cada marca mide 140 px y su medallón 40
+    marcas.actualizar([marca('aeda', 'aeda', 0.5), marca('alijo', 'alijo', 15), marca('avanzada', 'avanzada', 20), marca('caravana', 'caravana', -5), marca('plaza', 'plaza', 0)], camara, 1000, 1000, () => 0, { x: 0, y: 0 }, 1000);
+    const lado = (x: ReturnType<typeof elemento>) => ['a-la-izquierda', 'sin-placa', 'tapada'].find((c) => x.clases.has(c)) ?? '';
+    // se colocan por importancia: la plaza, la caravana, la avanzada, el Aeda y el alijo
+    expect(puestos.slice(1).map(lado)).toEqual(['', 'a-la-izquierda', '', 'tapada', 'sin-placa']);
+    vi.unstubAllGlobals();
   });
 });
 

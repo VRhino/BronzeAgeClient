@@ -11,7 +11,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos, catalogoDeCaravanas } = await import('../src/apiCliente');
 const { SUBPESTANA_PUEBLOS, nombreDePueblo } = await import('../src/ui/pueblos');
 const { traducirOrden } = await import('../src/motor/ordenes');
-const { etiquetasDesdeProyeccion } = await import('../src/mundo3d/estado');
+const { etiquetasDesdeProyeccion } = await import('../src/mundo3d/carteles');
 const { explicarError } = await import('../src/ui/erroresServidor');
 
 beforeAll(async () => {

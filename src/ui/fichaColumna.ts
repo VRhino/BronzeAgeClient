@@ -43,7 +43,7 @@ function htmlColumna(p: ProyeccionJugador, x: EjercitoAvistado): string {
     faccionId: x.faccionId, sello: selloDe(p, x.faccionId),
     dice: [
       uno && faccion && `De ${escapar(faccion)}`,
-      `${x.enMarcha ? 'En marcha' : 'Parada'}. ${lejania(p, x.posicionActual)}`,
+      `${x.enMarcha ? 'En marcha' : 'Parada'}. ${lejania(p, x.posicionActual, 'A tu lado')}`,
       x.teSigue && `<strong>Va tras tu columna: huye o plántale cara cuando esté a ${radioDeEncuentro()} o menos.</strong>`,
       informe ? `Mirada de cerca hace ${textoEnTiempoReal(p.instante - informe.vistoEn)}.` : 'Toca un ojo para mirar de cerca.',
       rel === 'aliada' ? 'Es de un aliado: no se la ataca.' : rel === 'vasallaje' && 'Es de tu señora o de tu vasalla: no se la ataca.',
@@ -77,7 +77,7 @@ export const FICHA_EJERCITO: FichaMapaExtra = {
     return htmlFicha(p, {
       titulo: `${x.tipo === 'ejercito' ? 'Ejército' : 'Columna'} de ${lider ? nombreDeHeroe(p, lider) : 'tu Facción'}`,
       escena: escenaDe(p, ids), faccionId: x.faccionId, sello: selloDe(p, x.faccionId, 'De los tuyos'),
-      dice: [`${ESTADO[x.estado]}. ${lejania(p, x.posicionActual)}`, ENTRA[x.politicaDeUnion ?? 'rechazar']],
+      dice: [`${ESTADO[x.estado]}. ${lejania(p, x.posicionActual, 'A tu lado')}`, ENTRA[x.politicaDeUnion ?? 'rechazar']],
       cuerpo: `<div class="mu-hueste">${ids.map((id) => filaHeroe(p, x, id, id === x.liderId ? `<span class="mu-fin" tabindex="0"${letrero('Líder', ['Lleva la columna.'])}>${dibujo('corona')}</span>` : '')).join('')}</div>`,
       acciones: [
         { id: 'unirme', etiqueta: x.politicaDeUnion === 'preguntar' ? 'Pedir unirme' : 'Unirme', icono: 'ejercito', principal: true, motivo: motivo || undefined, titulo: 'Te unes con lo que llevas encima, tropa y carro, y vas donde lo lleve su Líder.' },

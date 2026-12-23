@@ -69,15 +69,15 @@ describe('5.13 héroes en chips con desplazamiento', () => {
     expect(grupo(html, 'id="sel-rey"')).toEqual({ forma: 'fila', valores: ['h-2', 'h-3', 'h-4'], activo: 'h-2' });
   });
 
-  test('sucesor del ejército', () => {
+  test('el Líder puede dar el mando a cada uno de los que van con él', () => {
     const ej = { id: 'ej-1', tipo: 'ejercito', liderId: 'h-1', estado: 'acampado', posicionActual: { x: 0, y: 0 }, participantes: [{ heroeId: 'h-1' }, { heroeId: 'h-2' }, { heroeId: 'h-4' }] };
-    const html = htmlPanelEjercito(proy({ ejercitos: [ej] }), e);
-    expect(grupo(html, 'id="ej-sucesor"')).toEqual({ forma: 'fila', valores: ['h-2', 'h-4'], activo: 'h-2' });
+    const html = htmlPanelEjercito(proy({ ejercitos: [ej] }));
+    expect([...html.matchAll(/data-ej="ceder" data-sucesor="([^"]+)"/g)].map((x) => x[1])).toEqual(['h-2', 'h-4']);
   });
 
   test('el Líder en marcha puede acampar, pero no replegar (el motor retiró `replegarEjercito`)', () => {
     const ej = { id: 'ej-1', tipo: 'ejercito', liderId: 'h-1', estado: 'marchando', posicionActual: { x: 0, y: 0 }, participantes: [{ heroeId: 'h-1' }, { heroeId: 'h-2' }, { heroeId: 'h-4' }] };
-    const html = htmlPanelEjercito(proy({ ejercitos: [ej] }), e);
+    const html = htmlPanelEjercito(proy({ ejercitos: [ej] }));
     expect(html).toContain('data-ej="estacionar"');
     expect(html).not.toContain('data-ej="replegar"');
     expect(html).not.toContain('Replegar');

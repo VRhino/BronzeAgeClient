@@ -61,11 +61,11 @@ export const escudoDe = (p: ProyeccionJugador, faccionId: string | null | undefi
   svgSigilo((p.facciones.find((f) => f.id === faccionId) ?? p.directorioFacciones?.find((f) => f.id === faccionId))?.sigilo, ancho);
 
 /** «A 12 min de marcha», «Estás a la puerta»; la distancia, en su letrero. Nada si no estás en el mapa. */
-export function lejania(p: ProyeccionJugador, punto: { x: number; y: number }): string {
+export function lejania(p: ProyeccionJugador, punto: { x: number; y: number }, junto = 'Estás a la puerta'): string {
   const mi = miColumna(p), tiempo = textoTiempoHasta(p, punto);
   if (!mi || tiempo === null) return '';
   const d = Math.round(Math.hypot(mi.posicionActual.x - punto.x, mi.posicionActual.y - punto.y));
-  return `<span tabindex="0"${letrero('Distancia', [`${d} en línea recta.`])}>${columnaALaPuerta(p, punto) ? 'Estás a la puerta' : escapar(tiempo)}</span>`;
+  return `<span tabindex="0"${letrero('Distancia', [`${d} en línea recta.`])}>${columnaALaPuerta(p, punto) ? junto : escapar(tiempo)}</span>`;
 }
 
 /** Algo que tiene o no tiene, con su dibujo. */

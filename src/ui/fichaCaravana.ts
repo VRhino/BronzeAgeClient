@@ -52,7 +52,7 @@ function htmlAjena(p: ProyeccionJugador, x: CaravanaAvistada): string {
     titulo: x.faccionId ? `Caravana de ${nombreDeFaccion(p, x.faccionId)}` : 'Caravana sin Facción',
     escena: dibujo(x.escoltada ? 'caravanaEscolta' : 'caravana'), faccionId: x.faccionId, sello: selloDe(p, x.faccionId),
     dice: [
-      `${x.enMarcha ? 'En marcha' : 'Parada'}. ${lejania(p, x.posicionActual)}`,
+      `${x.enMarcha ? 'En marcha' : 'Parada'}. ${lejania(p, x.posicionActual, 'A tu lado')}`,
       x.recursos.length ? recursos(x.recursos.map((r) => [r, null])) : 'No se ve que lleve nada.',
       informe && `Mirada de cerca hace ${textoEnTiempoReal(p.instante - informe.vistoEn)}.`,
       rel === 'aliada' ? 'Es de un aliado: no se la ataca.' : rel === 'vasallaje' ? 'Es de tu señora o de tu vasalla: no se la ataca.' : rel === 'neutral' && 'Interceptarla es declararles la guerra.',
@@ -97,7 +97,7 @@ function htmlPropia(p: ProyeccionJugador, c: Caravana): string {
   return htmlFicha(p, {
     titulo: fundacion && !c.nombre ? 'Caravana de Fundación' : nombreDeCaravana(c),
     escena: dibujo(escolta ? 'caravanaEscolta' : 'caravana'), faccionId: c.faccionId ?? p.faccionId, sello: selloDe(p, c.faccionId ?? p.faccionId),
-    dice: [van && `${escapar(van)}.`, lejania(p, c.posicionActual), escapar(carros(c.carros ?? []))],
+    dice: [van && `${escapar(van)}.`, lejania(p, c.posicionActual, 'A tu lado'), escapar(carros(c.carros ?? []))],
     cuerpo: `${cabe ? `<div><b>${miles(lleva)} de ${miles(cabe)}</b>${adobes(lleva / cabe)}</div>` : ''}<p>${carga.length ? recursos(carga) : 'Va vacía.'}</p>
       ${escolta || rasgos(rasgo('defensa', 'Sin escolta', [], false))}
       ${vuelveSola(c) ? `<p>Si la reclamas, se engancha a tu columna y deja de volver${miColumna(p)?.tipo !== 'ejercito' ? '; tu columna personal pasa a ser un ejército' : ''}.</p>` : ''}`,
