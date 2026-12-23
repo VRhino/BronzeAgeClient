@@ -537,7 +537,7 @@ Parámetros:
 
 En desarrollo, el juego deja la vista en `window.__vista3d` y `?sinNiebla` la quita.
 
-## El fuerte v2 (0.271.101)
+## El fuerte v2 (0.271.102)
 
 El fuerte de una avanzada en etapa 2 es un plano fijo: `pruebas/planos-aldea/avanzadas2.py <salida> --escena src/batalla/campo/fuerte-v2.json`
 lo exporta en metros del plano, y `src/batalla/campo/fuerte.ts` lo usa para la batalla (el trazado y el despliegue del servidor) y para la
@@ -568,7 +568,9 @@ Las decisiones:
 - **El despliegue** (`sitiosDeFuerte`): en el fuerte, cada escuadra va al primer sitio del plano donde cabe entera (+1 m) sin pisar nada
   construido, ni cerca, ni roca, ni a otra escuadra, de cara a lo que diga el sitio. El defensor solo nace dentro: primero en anillos
   alrededor de su base y, si no cabe, por las calles de la zona alta y después la baja. El atacante nace delante de su campamento. La
-  escuadra que se une a media batalla (`incorporar`) aún no usa los sitios.
+  escuadra que se une (`incorporar`) también va a los sitios, sin pisar a las ya desplegadas; empezada la batalla, la del defensor nace junto
+  a su base y la del atacante entra por su borde.
+- **Las manzanas vacías** (restos diminutos del suavizado, sin ningún edificio) no se cercan.
 
 ## La atalaya y la ciudadela (0.271.103)
 
@@ -584,5 +586,6 @@ batalla salen de él (`ciudadDeFuerte`, `montarFuerte`). La mesa las abre con `?
   azul. El llano bajo el plano es de 480 m de radio.
 - **Las banderas de la ciudadela**: A y B en la ciudad, C en la X del fuerte y la base arriba (D). `Bandera.tras` lista las que han de caer
   antes: la C, A o B; la base, la C. La que ya cayó deja de estar bloqueada, para que la defensa pueda recuperarla.
-- La escuadra que se une a media batalla a una atalaya o una ciudadela entra en línea, como en el fuerte (`incorporar`).
+- La escuadra que se une (`incorporar`) va a los sitios de su plano, como en el fuerte.
+- **Límite conocido**: la ciudadela jugada solo por la IA no acaba en 1500 s (gana la defensa por tiempo; por aniquilación, a los ~1866 s). Es la regla; la IA que ataca se mejora en la fase 4.
 

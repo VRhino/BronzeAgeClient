@@ -4,13 +4,14 @@
 // (`fijarPlazaDelTip`). Nada de reglas propias: todo sale del catálogo y de los bloques del motor, y lo que el bloque no trae no se cuenta.
 // No importa panelObras ni vistaCiudad (son ellos los que importan esto).
 import { bloqueDeDatos, catalogoDePoliticas, tropasReclutables, type ReglasPrestigio, type RecetaDeEdificio } from '../apiCliente';
-import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
+import { dibujoA } from '../dibujos/dibujos';
+import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
-import { iconoEdificio } from './iconosEdificio';
-import { duracion } from './juegoVisual';
+import { duracion, miles } from './juegoVisual';
 import { maximoPorPlaza } from './recetasUnicas';
 import { registrarTip } from './tipFicha';
+import { reloj } from './ventanaPlaza';
 
 type Escapar = (valor: string) => string;
 const esc: Escapar = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -48,6 +49,9 @@ interface Nivel {
   cupoCaravanas?: number;
   cupoCarros?: number;
   cupoMiradas?: number;
+  espacioComercio?: number;
+  capacidadOro?: number;
+  oroProtegido?: number;
   capacidadTrigo?: number;
   capacidadNobles?: number;
   tamano?: { ancho: number; alto: number };
@@ -89,7 +93,7 @@ const nivelesDe = (def: Def): [number, Nivel][] =>
   Object.entries(def.niveles ?? { 1: {} }).map(([n, x]) => [Number(n), x] as [number, Nivel]).sort((x, y) => x[0] - y[0]);
 
 /** Qué produce un extractor o granja (`produccionBase<Recurso>` en el nivel o en la raíz) y cuánto de base. */
-function produccionBaseDe(fuente: Record<string, unknown>): { recurso: string; base: number } | null {
+export function produccionBaseDe(fuente: Record<string, unknown>): { recurso: string; base: number } | null {
   const clave = Object.keys(fuente).find((k) => k.startsWith('produccionBase') && typeof fuente[k] === 'number');
   if (!clave) return null;
   const r = clave.slice('produccionBase'.length);
@@ -101,10 +105,10 @@ const TALLERES_DE_PESANTS = new Set(['molino', 'horno']);
 const claseQueTrabaja = (tipo: string, def: Def): 'pesants' | 'artesanos' =>
   TALLERES_DE_PESANTS.has(tipo) || nivelesDe(def).every(([, n]) => !(n.recetas ?? []).length) ? 'pesants' : 'artesanos';
 
-const CLASE: Record<string, { una: string; varias: string; icono: string }> = {
-  pesants: { una: 'pesant', varias: 'pesants', icono: '👨‍🌾' },
-  artesanos: { una: 'artesano', varias: 'artesanos', icono: '🔨' },
-  nobleza: { una: 'noble', varias: 'nobles', icono: '👑' },
+const CLASE: Record<string, { una: string; varias: string }> = {
+  pesants: { una: 'campesino', varias: 'campesinos' },
+  artesanos: { una: 'artesano', varias: 'artesanos' },
+  nobleza: { una: 'noble', varias: 'nobles' },
 };
 const clase = (c: string, n: number): string => (n === 1 ? CLASE[c]?.una : CLASE[c]?.varias) ?? c;
 
@@ -112,19 +116,16 @@ const clase = (c: string, n: number): string => (n === 1 ? CLASE[c]?.una : CLASE
 
 /** Un recurso con su icono y, si se da, su cifra; `falta` lo pone en rojo. */
 const RI = (r: string, n?: number, falta = false): string =>
-  `<span class="ta-rec${falta ? ' falta' : ''}" title="${esc(RN(r))}"><i aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</i>${n !== undefined ? `<b>${num(n)}</b>` : ''}<span class="ta-sr">${esc(RN(r))}</span></span>`;
+  `<span class="ta-rec${falta ? ' falta' : ''}" title="${esc(RN(r))}">${dibujoA(`r-${r}`, 20)}${n !== undefined ? `<b>${num(n)}</b>` : ''}<span class="ta-sr">${esc(RN(r))}</span></span>`;
 /** Un edificio con su icono y, si se da, su nivel. */
 const EI = (tipo: string, nivel?: number | null): string =>
-  `<span class="ta-rec ta-edi" title="${esc(EN(tipo))}${nivel ? ` nivel ${nivel}` : ''}">${iconoEdificio(tipo, 18)}${nivel ? `<b>${nivel}</b>` : ''}<span class="ta-sr">${esc(EN(tipo))}${nivel ? ` ${nivel}` : ''}</span></span>`;
+  `<span class="ta-rec ta-edi" title="${esc(EN(tipo))}${nivel ? ` nivel ${nivel}` : ''}">${dibujoA(`e-${tipo}`, 22)}${nivel ? `<b>${nivel}</b>` : ''}<span class="ta-sr">${esc(EN(tipo))}${nivel ? ` ${nivel}` : ''}</span></span>`;
 /** Un edificio con su icono y su nombre a la vista (el tooltip no deja pasar el ratón por sus piezas, así que un icono solo no se lee). */
 const EIN = (tipo: string, nivel?: number | null): string =>
-  `<span class="ta-rec ta-edi">${iconoEdificio(tipo, 18)}<span class="tip-nombre">${esc(EN(tipo))}</span>${nivel ? `<b>${nivel}</b>` : ''}</span>`;
+  `<span class="ta-rec ta-edi">${dibujoA(`e-${tipo}`, 22)}<span class="tip-nombre">${esc(EN(tipo))}</span>${nivel ? `<b>${nivel}</b>` : ''}</span>`;
 /** Varios edificios: con su nombre si son pocos; si son muchos, «muchos edificios» y sus iconos (sin contarlos: el tooltip de un recurso no lleva
  * cifras). */
 const edificios = (tipos: string[]): string => (tipos.length <= 6 ? tipos.map((t) => EIN(t)).join(' ') : `muchos edificios <span class="ta-fichas tip-iconos">${tipos.map((t) => EI(t)).join('')}</span>`);
-/** Una pieza con un icono cualquiera (tiempo, gente…). */
-const IC = (icono: string, texto: string, nombre: string): string =>
-  `<span class="ta-rec" title="${esc(nombre)}"><i aria-hidden="true">${icono}</i><b>${esc(texto)}</b><span class="ta-sr">${esc(nombre)}</span></span>`;
 const coste = (c: Record<string, number>, almacen?: Asentamiento['almacen']): string =>
   Object.entries(c).map(([r, n]) => RI(r, n, almacen !== undefined && (almacen[r]?.cantidad ?? 0) < n)).join(' ');
 const tec = (t: string): string => {
@@ -143,13 +144,13 @@ const tieneTec = (t: string | undefined, ad: string[] | null): boolean => !t || 
 
 /** Para qué está cada edificio, en una frase (las cifras salen del catálogo). Lo que no esté aquí se cuenta solo con sus datos. */
 const FUNCION: Record<string, (d: Def) => string> = {
-  vivienda: (d) => `Casa de la gente de la plaza: da sitio a ${d.capacidadPesants ?? 0} pesants y ${d.capacidadArtesanos ?? 0} artesanos. Sin sitio, la población deja de crecer.`,
+  vivienda: (d) => `Casa de la gente de la plaza: da sitio a ${d.capacidadPesants ?? 0} campesinos y ${d.capacidadArtesanos ?? 0} artesanos. Sin sitio, la población deja de crecer.`,
   almacen: (d) => `Amplía lo que cabe en la plaza: ${d.capacidadPorRecursoAdicional ?? 0} más de cada recurso. Lo que se produce con el almacén lleno se pierde.`,
   granero: () => 'Guarda el trigo: cada nivel le da más cabida.',
   granja: () => 'La granja de la fundación: da el trigo de la plaza, más cuanto más fértil es la tierra. Hay una sola y no sube de nivel; el trigo de más sale de las aldeas.',
   lenera: () => 'Corta madera en una parcela de bosque libre de tu zona: cuanto más denso el bosque, más madera.',
   molino: (d) => `Muele el trigo en harina para el horno. Con un buey uncido rinde ×${num(d.factorBuey ?? 2)}.`,
-  horno: () => 'Cuece la harina en pan, la comida que hace crecer a los pesants.',
+  horno: () => 'Cuece la harina en pan, la comida que hace crecer a los campesinos.',
   quesera: () => 'Hace queso con la leche de los rebaños, la comida de los artesanos.',
   bodega: () => 'Hace vino con la uva o cerveza con la cebada, para la nobleza. Trabaja una sola receta a la vez.',
   prensa: () => 'Saca aceite de la aceituna o del sésamo, para la nobleza. Trabaja una sola receta a la vez.',
@@ -166,6 +167,7 @@ const FUNCION: Record<string, (d: Def) => string> = {
   taberna: () => 'Desde ella se ve el tablón de mercenarios de los campamentos de la región y se contrata sin ir. Compra Miradas e Informes.',
   mercado: () => 'Abre el comercio de la plaza y le da su flota: caravanas y carros para mover mercancía.',
   albergueCaravanas: () => 'Amplía la flota del Mercado con más caravanas y carros.',
+  tesoro: () => 'La cámara del oro de la plaza: guarda más y esconde una parte, que no se puede saquear.',
   maravilla: () => 'La obra mayor de la Facción: la levanta una plaza de nivel 5 con el prestigio suficiente.',
   estatua: () => 'Adorno de la capital: una por cada umbral de prestigio que alcanza la Facción.',
 };
@@ -178,7 +180,7 @@ function tamanoDe(tipo: string, def: Def): { ancho: number; alto: number } {
 }
 
 /** Lo que da un nivel (o la raíz, para el 1): capacidades, cupos, producción y gente. `previo`, el nivel de antes, para contar solo lo que cambia.
- * `todo`: lo que da un edificio que ya está en ese nivel, con lo de la raíz y las tropas de los niveles de antes (el tooltip de Construidos).
+ * `todo`: lo que da un edificio que ya está en ese nivel, con lo de la raíz y las tropas de los niveles de antes.
  * Lo que pide una tecnología que tu Facción no tiene (recetas, tropas) no sale, y la producción va sin cifras: qué hace y con qué. */
 function loQueDa(tipo: string, def: Def, n: number, nivel: Nivel, previo?: Nivel, todo = false): string[] {
   const raiz = n === 1 || todo;
@@ -186,12 +188,10 @@ function loQueDa(tipo: string, def: Def, n: number, nivel: Nivel, previo?: Nivel
   const li: string[] = [];
   const clave = (r: RecetaDeEdificio): string => `${r.produce}:${Object.keys(r.consumePorUnidad).join('+')}`;
   const abiertas = (nv?: Nivel): RecetaDeEdificio[] => (nv?.recetas ?? []).filter((r) => tieneTec(r.requiereTecnologia, ad));
-  const previas = abiertas(previo);
-  for (const r of abiertas(nivel)) {
-    const antes = previas.find((x) => clave(x) === clave(r));
-    if (!antes) li.push(receta(r));
-    else if (antes.produccionBase < r.produccionBase) li.push(`${RI(r.produce)} ${esc(RN(r.produce))}: produce más`);
-  }
+  const previas = abiertas(previo), deAntes = (r: RecetaDeEdificio): RecetaDeEdificio | undefined => previas.find((x) => clave(x) === clave(r));
+  const masDeprisa = abiertas(nivel).filter((r) => (deAntes(r)?.produccionBase ?? Infinity) < r.produccionBase);
+  li.push(...abiertas(nivel).filter((r) => !deAntes(r)).map(receta));
+  if (masDeprisa.length) li.push(`Más deprisa: ${masDeprisa.map((r) => RI(r.produce)).join(' ')}`);
   const base = produccionBaseDe(nivel) ?? (raiz ? produccionBaseDe(def) : null);
   const basePrevia = previo ? produccionBaseDe(previo) : null;
   if (base && !basePrevia) li.push(`${RI(base.recurso)} ${esc(RN(base.recurso))}`);
@@ -200,15 +200,18 @@ function loQueDa(tipo: string, def: Def, n: number, nivel: Nivel, previo?: Nivel
   const trabPrevio = previo?.trabajadoresRequeridos;
   if (trab && trab !== trabPrevio) {
     const c = claseQueTrabaja(tipo, def);
-    li.push(`${IC(CLASE[c]!.icono, String(trab), clase(c, trab))} ${clase(c, trab)} de mano de obra`);
+    li.push(`${dibujoA(`g-${c}`, 24)} <span class="ta-n">${trab}</span> ${clase(c, trab)} de mano de obra`);
   }
-  if (raiz && (def.capacidadPesants || def.capacidadArtesanos)) li.push(`Sitio para <span class="ta-n">${def.capacidadPesants ?? 0}</span> pesants y <span class="ta-n">${def.capacidadArtesanos ?? 0}</span> artesanos`);
+  if (raiz && (def.capacidadPesants || def.capacidadArtesanos)) li.push(`Sitio para <span class="ta-n">${def.capacidadPesants ?? 0}</span> campesinos y <span class="ta-n">${def.capacidadArtesanos ?? 0}</span> artesanos`);
   if (raiz && def.capacidadPorRecursoAdicional) li.push(`<span class="ta-n">+${def.capacidadPorRecursoAdicional}</span> de cabida para cada recurso`);
   if (nivel.capacidadTrigo && nivel.capacidadTrigo !== previo?.capacidadTrigo) li.push(`${RI('trigo')} <span class="ta-n">${previo?.capacidadTrigo ? '' : '+'}${nivel.capacidadTrigo}</span> de cabida para el trigo`);
-  if (nivel.capacidadNobles && nivel.capacidadNobles !== previo?.capacidadNobles) li.push(`${IC(CLASE.nobleza!.icono, String(nivel.capacidadNobles), 'nobles')} sitio para ${nivel.capacidadNobles} nobles`);
+  if (nivel.capacidadNobles && nivel.capacidadNobles !== previo?.capacidadNobles) li.push(`${dibujoA('g-nobleza', 24)} Sitio para <span class="ta-n">${nivel.capacidadNobles}</span> nobles`);
   if ((nivel.cupoCaravanas || nivel.cupoCarros) && (nivel.cupoCaravanas !== previo?.cupoCaravanas || nivel.cupoCarros !== previo?.cupoCarros)) {
     li.push(`Flota: <span class="ta-n">${tipo === 'mercado' ? '' : '+'}${nivel.cupoCaravanas ?? 0}</span> caravanas y <span class="ta-n">${tipo === 'mercado' ? '' : '+'}${nivel.cupoCarros ?? 0}</span> carros`);
   }
+  if (nivel.espacioComercio && nivel.espacioComercio !== previo?.espacioComercio) li.push(`Sitio para <span class="ta-n">${miles(nivel.espacioComercio)}</span> de mercancía en venta`);
+  if (nivel.capacidadOro && nivel.capacidadOro !== previo?.capacidadOro) li.push(`${RI('oro')} <span class="ta-n">${miles(nivel.capacidadOro)}</span> de cabida para el oro`);
+  if (nivel.oroProtegido && nivel.oroProtegido !== previo?.oroProtegido) li.push(`<span class="ta-n">${miles(nivel.oroProtegido)}</span> de oro a salvo de un saqueo`);
   if (nivel.cupoMiradas && nivel.cupoMiradas !== previo?.cupoMiradas) li.push(`Hasta <span class="ta-n">${nivel.cupoMiradas}</span> Mirada${nivel.cupoMiradas > 1 ? 's' : ''} a la vez`);
   if (raiz && def.factorBuey) li.push(`Con un buey, ×${num(def.factorBuey)}`);
   // las tropas que abre ese nivel, solo las de las tecnologías de tu Facción
@@ -221,18 +224,25 @@ function loQueDa(tipo: string, def: Def, n: number, nivel: Nivel, previo?: Nivel
   return li;
 }
 
-/** Lo que cuesta llegar a un nivel (2 en adelante) y lo que pide: el coste, el nivel de la plaza y el edificio. La tecnología no: un nivel que
- * pide una que tu Facción no tiene no se enseña. */
-function pideElNivel(nivel: Nivel, almacen: Asentamiento['almacen'] | undefined, nivelPlaza: number | null): string {
-  const partes: string[] = [];
-  if (nivel.costoMejora) partes.push(coste(nivel.costoMejora, almacen));
-  if (nivel.requisitoNivelAsentamiento) partes.push(`<span class="${nivelPlaza !== null && nivelPlaza < nivel.requisitoNivelAsentamiento ? 'no' : ''}">plaza ${nivel.requisitoNivelAsentamiento}</span>`);
-  if (nivel.requiereEdificio) partes.push(EIN(nivel.requiereEdificio, nivel.requiereEdificioNivel ?? null));
-  return partes.join(' · ');
+/** Para qué está el edificio, en una frase. */
+export function funcionDe(tipo: string): string {
+  const def = catalogo()?.[tipo];
+  return (def && FUNCION[tipo]?.(def)) ?? '';
+}
+/** Lo que da un edificio que ya está en ese nivel, entero (HTML, una línea por cosa). */
+export function loQueDaAhora(tipo: string, nivel: number): string[] {
+  const def = catalogo()?.[tipo], x = def && nivelesDe(def).find(([n]) => n === nivel);
+  return x ? loQueDa(tipo, def, nivel, x[1], undefined, true) : [];
+}
+/** Lo que añade ese nivel al de antes. */
+export function loQueAnade(tipo: string, nivel: number): string[] {
+  const def = catalogo()?.[tipo], de = (n: number): Nivel | undefined => def && nivelesDe(def).find(([x]) => x === n)?.[1];
+  const x = de(nivel);
+  return def && x ? loQueDa(tipo, def, nivel, x, de(nivel - 1)) : [];
 }
 
 /** El tooltip de un edificio de Construir: qué es, lo que cuesta, lo que da su nivel 1 (Víctor, 2026-11-10: «si no se ha construido, solo lo de
- * nivel 1»; las mejoras salen en el de Construidos) y para qué hace falta en la plaza. */
+ * nivel 1»; las mejoras salen en su carta) y para qué hace falta en la plaza. */
 export function htmlTipEdificio(a: Asentamiento | null, tipo: string): string {
   const cat = catalogo();
   const def = cat?.[tipo];
@@ -245,7 +255,7 @@ export function htmlTipEdificio(a: Asentamiento | null, tipo: string): string {
     `${t.ancho} × ${t.alto} casillas`,
     unicos.includes(tipo) ? 'uno por plaza' : tope ? `hasta ${tope} por plaza` : '',
   ].filter(Boolean).join(' · ');
-  let h = `<div class="ta-tip-cab">${iconoEdificio(tipo, 34)}<div><h3>${esc(EN(tipo))}</h3><div class="ta-meta">${esc(meta)}</div></div></div>`;
+  let h = `<div class="ta-tip-cab">${dibujoA(`e-${tipo}`, 44)}<div><h3>${esc(EN(tipo))}</h3><div class="ta-meta">${esc(meta)}</div></div></div>`;
   const funcion = FUNCION[tipo]?.(def);
   if (funcion) h += `<p class="tip-funcion">${esc(funcion)}</p>`;
 
@@ -253,7 +263,7 @@ export function htmlTipEdificio(a: Asentamiento | null, tipo: string): string {
   const c = def.costo ?? {};
   const minutos = def.tiempoConstruccionMinutos ? Math.max(1, Math.round(def.tiempoConstruccionMinutos * (a ? factorDePoliticas(a, 'factorTiempoConstruccion') : 1))) : 0;
   const caro = a ? Object.entries(c).some(([r, n]) => (a.almacen?.[r]?.cantidad ?? 0) < n) : false;
-  h += `<h4>Construir</h4><div class="ta-fichas">${coste(c, a?.almacen)}${minutos ? IC('⏳', duracion(minutos), 'Tiempo de obra') : ''}</div>`;
+  h += `<h4>Construir</h4><div class="ta-fichas">${coste(c, a?.almacen)}${minutos ? reloj(duracion(minutos)) : ''}</div>`;
   if (caro) h += '<div class="ta-nota">No hay bastante en el almacén: lo que falta va en rojo.</div>';
 
   // Qué da: el nivel 1
@@ -306,55 +316,6 @@ function paraLaPlaza(a: Asentamiento | null, tipo: string, cat: Record<string, D
   return li;
 }
 
-/** El tooltip de un tipo ya construido (ventana «Construidos», Víctor 2026-11-10): cuántos hay y de qué nivel, qué hacen, lo que tienen ahora (todo
- * junto, sin separar por nivel), solo la mejora siguiente con lo que pide y añade (si no pide una tecnología que tu Facción no tiene), y para qué
- * hacen falta en la plaza. Con varios de niveles distintos, cuenta el mejor. */
-export function htmlTipConstruido(a: Asentamiento | null, tipo: string): string {
-  const cat = catalogo();
-  const def = cat?.[tipo];
-  if (!def) return '';
-  const hay = (a?.edificios ?? []).filter((e) => e.tipo === tipo && e.estado === 'activo');
-  const niveles = nivelesDe(def);
-  const nivelesHay = hay.map((e) => e.nivelInterno ?? 1);
-  const max = nivelesHay.length ? Math.max(...nivelesHay) : 1, min = nivelesHay.length ? Math.min(...nivelesHay) : 1;
-  const meta = [
-    hay.length > 1 ? `${hay.length} en la plaza` : 'uno en la plaza',
-    niveles.length > 1 ? `nivel ${min === max ? max : `${min} a ${max}`}` : '',
-  ].filter(Boolean).join(' · ');
-  let h = `<div class="ta-tip-cab">${iconoEdificio(tipo, 34)}<div><h3>${esc(EN(tipo))}</h3><div class="ta-meta">${esc(meta)}</div></div></div>`;
-  const mejorando = hay.filter((e) => e.mejora), danados = hay.filter((e) => e.danado).length;
-  const estado = [
-    mejorando.length ? `${mejorando.length > 1 ? `${mejorando.length} se están mejorando` : `${hay.length > 1 ? 'Uno se está mejorando' : 'Se está mejorando'} al nivel ${mejorando[0]!.mejora!.nivelObjetivo}`}.` : '',
-    danados ? `${danados > 1 ? `${danados} están dañados` : hay.length > 1 ? 'Uno está dañado' : 'Está dañado'}.` : '',
-  ].filter(Boolean).join(' ');
-  if (estado) h += `<div class="ta-estado-caja${danados ? ' baja' : ''}">${esc(estado)}</div>`;
-  const funcion = FUNCION[tipo]?.(def);
-  if (funcion) h += `<p class="tip-funcion">${esc(funcion)}</p>`;
-
-  // lo que da el nivel de ahora (el mejor), entero
-  const actual = niveles.find(([n]) => n === max) ?? niveles[0];
-  if (actual) {
-    const da = loQueDa(tipo, def, actual[0], actual[1], undefined, true);
-    const titulo = min !== max ? 'Lo que tiene el mejor' : `Lo que tiene${hay.length > 1 ? ' cada uno' : ''}`;
-    if (da.length) h += `<h4>${titulo}</h4><ul>${da.map((x) => `<li>${x}</li>`).join('')}</ul>`;
-  }
-  // la mejora siguiente, si tu Facción tiene lo que pide: lo que cuesta y lo que añade
-  const i = niveles.findIndex(([n]) => n === max);
-  const siguiente = i >= 0 ? niveles[i + 1] : undefined;
-  const bloqueada = siguiente !== undefined && !tieneTec(siguiente[1].requiereTecnologia, adoptadas());
-  if (siguiente && actual && !bloqueada) {
-    const [n, x] = siguiente;
-    const anade = loQueDa(tipo, def, n, x, actual[1]);
-    const pide = pideElNivel(x, a?.almacen, a ? a.nivel : null);
-    h += `<h4>${min !== max ? `Mejora del mejor al nivel ${n}` : `Mejora al nivel ${n}`}</h4>${pide ? `<div class="ta-fichas">${pide}</div>` : ''}${anade.length ? `<ul>${anade.map((y) => `<li>${y}</li>`).join('')}</ul>` : ''}`;
-  } else if (niveles.length > 1 && !bloqueada) h += `<div class="ta-nota">${min !== max ? 'El mejor está en su nivel más alto.' : 'Está en su nivel más alto.'}</div>`;
-
-  const plazaLi = paraLaPlaza(a, tipo, cat ?? {});
-  if (plazaLi.length) h += `<h4>En la plaza</h4><ul>${plazaLi.map((x) => `<li>${x}</li>`).join('')}</ul>`;
-  h += `<div class="ta-nota">${hay.length > 1 ? 'Clic para verlo en la plaza; cada clic, el siguiente.' : 'Clic para verlo en la plaza.'}</div>`;
-  return h;
-}
-
 // ---------------------------------------------------------------- los recursos del almacén
 
 /** Lo que hay de un recurso en el almacén de la plaza (lo que publica el motor por recurso). */
@@ -385,17 +346,17 @@ const DONDE_EXTRACTOR: Record<string, string> = {
   cantera: 'en los pueblos de cantera', mina: 'en los pueblos mineros', minaCobre: 'en los pueblos mineros', minaEstano: 'en los pueblos mineros', minaHierro: 'en los pueblos mineros',
   lenera: 'en el bosque de tu zona',
 };
-/** Los tipos de población en plural para las frases de comida («los pesants y los artesanos»; los tres, «todos los tipos de población»). */
+/** Los tipos de población en plural para las frases de comida («los campesinos y los artesanos»; los tres, «todos los tipos de población»). */
 const poblacionTexto = (cs: string[]): string => (cs.length >= 3 ? 'todos los tipos de población' : yLista(cs.map((c) => `los ${CLASE[c]?.varias ?? c}`)));
 
 /** Lo que hace un recurso: para qué sirve, de dónde sale y qué lo multiplica, sacado del catálogo y los bloques de la economía. Sin cantidades ni
  * ritmos (Víctor, 2026-11-10: «no mostrar números en general, solo los multiplicadores»; las cifras ya están en la ficha del Almacén), y en «Para
  * qué sirve» solo lo que tu Facción puede hacer ya: las recetas, obras y tropas que piden una tecnología que no tiene no salen. */
-export function htmlTipRecurso(a: Asentamiento | null, r: string, nota?: string): string {
+export function htmlTipRecurso(a: Asentamiento | null, r: string): string {
   const cat = catalogo() ?? {};
   const ad = adoptadas();
   const x = a?.almacen?.[r];
-  let h = `<div class="ta-tip-cab"><span class="tip-ficha-icono" aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><div><h3>${esc(RN(r))}</h3></div></div>`;
+  let h = `<div class="ta-tip-cab">${dibujoA(`r-${r}`, 38)}<div><h3>${esc(RN(r))}</h3></div></div>`;
   if (x && flujosDe(x).lleno) h += '<div class="ta-estado-caja">Almacén lleno: lo que se produce de más se pierde.</div>';
   if (a?.consumoPausado?.includes(r)) h += '<div class="ta-estado-caja">Consumo pausado en esta plaza: la población no lo come y nada lo sustituye.</div>';
 
@@ -502,12 +463,10 @@ export function htmlTipRecurso(a: Asentamiento | null, r: string, nota?: string)
 
   const lista = (titulo: string, xs: string[]): string => (xs.length ? `<h4>${titulo}</h4><ul>${xs.map((y) => `<li>${y}</li>`).join('')}</ul>` : '');
   h += lista('Para qué sirve', usos) + lista('De dónde sale', fuentes) + lista('Qué lo multiplica', multiplica);
-  if (nota) h += `<div class="ta-nota">${esc(nota)}</div>`;
   return h;
 }
 
-// Los tipos se apuntan al cargar el módulo: `data-tip="edificio:vivienda"`, `data-tip="construido:vivienda"` y `data-tip="recurso:madera"` (con
-// `data-tip-nota` para el pie).
-registrarTip('edificio', (tipo) => htmlTipEdificio(plaza, tipo));
-registrarTip('construido', (tipo) => htmlTipConstruido(plaza, tipo));
-registrarTip('recurso', (r, el) => htmlTipRecurso(plaza, r, el.dataset.tipNota));
+// Los tipos se apuntan al cargar el módulo: `data-tip="edificio:vivienda"` y `data-tip="recurso:madera"`.
+const deBarro = (html: string): string => html && `<div class="letrero vp-letrero">${html}</div>`;
+registrarTip('edificio', (tipo) => deBarro(htmlTipEdificio(plaza, tipo)));
+registrarTip('recurso', (r) => deBarro(htmlTipRecurso(plaza, r)));

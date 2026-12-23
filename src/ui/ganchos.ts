@@ -5,16 +5,11 @@ import { SUBPESTANA_TABLON } from './tablon';
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento } from '../tiposDominio';
 import type { Ejecutar } from './panelCarro';
-import { SUBPESTANA_MURALLA } from './panelMuralla';
-import { SUBPESTANA_PUERTA } from './panelPuerta';
-import { SUBPESTANA_GUARNICION } from './panelGuarnicion';
-import { SUBPESTANA_RESIDENCIA } from './panelResidencia';
-import { cablearTesoreria, htmlPoliticas } from './panelTesoreria';
 import { SUBPESTANA_INFORMACION } from './vistaCiudad';
 import { SUBPESTANA_TRUEQUES } from './panelTrueques';
 import { SUBPESTANA_REGION } from './tabernaRegion';
 import { SUBPESTANA_MISIONES } from './misiones';
-import { FICHA_AVANZADA, FICHA_OBRA, FICHA_PUEBLO, SUBPESTANA_PUEBLOS, pueblosYObrasBajoElClic } from './pueblos';
+import { FICHA_AVANZADA, FICHA_OBRA, FICHA_PUEBLO, pueblosYObrasBajoElClic } from './pueblos';
 import { ajenosBajoElClic } from './interaccionAjena';
 import { FICHA_COLUMNA_AJENA, FICHA_EJERCITO } from './fichaColumna';
 import { FICHA_CARAVANA_AJENA, FICHA_CARAVANA_PROPIA, caravanasPropiasBajoElClic } from './fichaCaravana';
@@ -26,6 +21,9 @@ import type { VentanaPuerta } from './accionesPuerta';
 type Escapar = (valor: string) => string;
 
 // ---------------------------------------------------------------- Plaza (columna derecha, por edificio)
+
+/** Las ventanas de la plaza; solo hay una abierta. */
+export type VentanaPlaza = 'cerco' | 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'base' | 'ciudad' | 'informacion' | 'almacen' | 'comida' | 'mantenimiento' | 'orden';
 
 /** Lo que recibe una subpestaña de la plaza al pintarse y cablearse. `cuerpo` es el contenedor donde se pinta; los listeners se cablean sobre él. */
 export interface ContextoPlaza {
@@ -41,6 +39,14 @@ export interface ContextoPlaza {
   /** ¿Resides en esta plaza? (lo que exige el backend a casi todo lo que se hace dentro). */
   resideAqui: boolean;
   escapar: Escapar;
+  /** Abre otra ventana de la plaza (por una de sus partes), o ninguna. */
+  ir: (ventana: VentanaPlaza | null, parte?: string) => void;
+  /** Elige un edificio: la cámara va a él y sale su carta. */
+  verEdificio: (id: string) => void;
+  /** Abre el mapa centrado en ese punto. */
+  verEnMapa: (punto: { x: number; y: number }) => void;
+  /** Abre la ventana de salir al mundo. */
+  salir: () => void;
 }
 
 /** Una subpestaña de «Centro urbano» o de «Mercado». El HTML se repinta con el sondeo solo si cambió (`ui/repintado.ts`): que sea determinista. */
@@ -53,25 +59,11 @@ export interface SubpestanaPlaza {
   visible?: (c: ContextoPlaza) => boolean;
 }
 
-/** Subpestañas EXTRA de Centro urbano, después de Resumen · Edificios · Producción · Cola · Cargos. */
+/** Ventanas que aún se pintan como las viejas subpestañas de Centro urbano. */
 export const SUBPESTANAS_CENTRO_EXTRA: SubpestanaPlaza[] = [
-  // --- hueco bloque A1 (plaza › Centro urbano: muralla, puerta y veto, residencia y capital)
-  SUBPESTANA_GUARNICION,
-  SUBPESTANA_MURALLA,
-  SUBPESTANA_PUERTA,
-  SUBPESTANA_RESIDENCIA,
-
-  // --- hueco bloque A2 (plaza › Centro urbano: tesorero; la Fundación tiene su pestaña en la ventana de la plaza)
-  { id: 'tesoreria', etiqueta: 'Políticas', html: htmlPoliticas, cablear: cablearTesoreria },
-
-  // (las recetas van dentro de «Producción»; reabastecer a los aliados, al final de «Puerta»)
-
   // --- hueco misiones (plaza › Centro urbano: las misiones de la plaza)
   SUBPESTANA_MISIONES,
   SUBPESTANA_TABLON,
-
-  // --- hueco pueblos (plaza › Centro urbano: pueblos extractores y aldea agrícola)
-  SUBPESTANA_PUEBLOS,
 
   // --- el glosario, siempre la última
   SUBPESTANA_INFORMACION,

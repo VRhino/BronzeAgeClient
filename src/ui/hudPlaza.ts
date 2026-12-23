@@ -12,11 +12,9 @@ import { avanceDeObra, colaDeObras } from './panelObras';
 import { poblacionDePlaza } from './panelCentro';
 import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimientoPoblacion';
 import { letrero } from './piezas';
-import { atributoTip } from './tipFicha';
-import { fijarPlazaDelTip } from './tipsPlaza';
 import { lineaDeNutricion } from './consumoPausado';
 import { NOMBRE_ESTADO, coberturaDeMortalidad, htmlCuenco, htmlPiezaNutricion, lineasDeEstado } from './raciones';
-import { aldeaDeObra } from './pueblos';
+import { entregaDeObra, obraDeFuera } from './pueblos';
 import { gravedadDeOrden, htmlPlacaOrden, reglas } from './ordenPublico';
 import { htmlGravedad } from './incidentes';
 import { romano } from './ventanaHeroeAjeno';
@@ -40,7 +38,7 @@ export function grupo(clase: string, titulo: string, piezas: string, extra = '')
 // ---------------------------------------------------------------- qué recursos van en la barra
 
 /** Cuántos recursos caben en la placa del Almacén (Víctor, 2026-11-03). */
-const MAX_BARRA_ALMACEN = 8;
+export const MAX_BARRA_ALMACEN = 8;
 
 /** La barra de Almacén, Estado y Orden va arriba al centro (Víctor, 2026-11-03), junto al blasón y a la izquierda de los botones del jugador,
  * y su alto cambia (en pantallas medianas pasa a dos o tres filas). Se mide y se deja en la raíz (los avisos flotantes cuelgan del body):
@@ -97,7 +95,7 @@ function elecciones(): Record<string, string[]> {
 /** La elección del jugador para esa plaza, en su orden; `null` si no ha elegido: su barra va sola. */
 const eleccionGuardada = (id: string): string[] | null => elecciones()[id] ?? null;
 
-function guardarBarra(id: string, lista: string[] | null): void {
+export function guardarBarra(id: string, lista: string[] | null): void {
   const todas = elecciones();
   if (lista) todas[id] = lista; else delete todas[id];
   try { localStorage.setItem(CLAVE_BARRA, JSON.stringify(todas)); } catch { /* sin almacenamiento: dura hasta recargar */ }
@@ -157,59 +155,7 @@ function htmlAlmacen(a: Asentamiento): string {
     const detalle = [`${miles(cantidad)}${capacidad > 0 ? ` de ${miles(capacidad)}` : ''}${llenado >= 90 ? ': casi lleno' : ''}`, 'Toca para ver el almacén y elegir qué sale aquí.'];
     return `<span class="pz-bien${llenado >= 90 ? ' lleno' : ''}" style="--l:${llenado.toFixed(1)}%"${letrero(RECURSO_NOMBRE[recurso] ?? recurso, detalle)}><span class="pz-hueco">${dibujo(`r-${recurso}`)}</span>${corto(cantidad)}</span>`;
   }).join('') || `<span class="pz-vacio">${barraAutomaticaActiva(a) ? 'Almacén vacío' : 'Elige qué ver'}</span>`;
-  return `<button type="button" class="pz-almacen" data-abrir-almacen aria-label="Abrir el Almacén">${huecos}</button>`;
-}
-
-/** ¿Enseña la elección de la barra todos los recursos o solo los que hay? Vive entre repintados; al recargar, vuelve a «solo los que hay». */
-let eleccionConTodos = false;
-
-/** En la ventana del Almacén: los recursos de la plaza, para elegir cuáles van en la barra de arriba. De serie, solo los que tiene (más de 0, lo
- * que se ve como 1 o más) y los que ya van en la barra, para poder quitarlos; «Mostrar todos» enseña el resto (Víctor, 2026-11-10). */
-export function htmlEleccionBarra(a: Asentamiento, esc: Escapar): string {
-  const lista = recursosDeLaBarra(a);
-  fijarPlazaDelTip(a);
-  const sola = barraAutomaticaActiva(a);
-  const orden = Object.keys(RECURSO_ICONO);
-  const almacen = Object.entries(a.almacen ?? {});
-  const conAlgo = almacen.filter(([, x]) => x.cantidad >= 1).map(([r]) => r);
-  const todos = [...new Set([...almacen.filter(([, x]) => x.cantidad >= 1 || x.capacidad > 0).map(([r]) => r), ...lista])];
-  const visibles = new Set([...conAlgo, ...lista]);
-  const ocultos = todos.filter((r) => !visibles.has(r)).length;
-  const recursos = (eleccionConTodos ? todos : todos.filter((r) => visibles.has(r)))
-    .sort((x, y) => (orden.indexOf(x) + 1 || 99) - (orden.indexOf(y) + 1 || 99) || x.localeCompare(y));
-  const lleno = lista.length >= MAX_BARRA_ALMACEN;
-  const chip = (r: string): string => {
-    const dentro = lista.includes(r);
-    const cantidad = a.almacen?.[r]?.cantidad ?? 0;
-    const titulo = dentro ? 'Está en la barra: clic para quitarlo' : lleno ? `La barra ya lleva ${MAX_BARRA_ALMACEN}: quita uno antes` : 'Clic para ponerlo en la barra';
-    return `<button type="button" class="barra-eleccion${dentro ? ' elegido' : ''}${!dentro && lleno ? ' sin-sitio' : ''}" data-barra-recurso="${esc(r)}" aria-pressed="${dentro}"${atributoTip('recurso', r, esc)} data-tip-nota="${esc(titulo)}" aria-label="${esc(`${RECURSO_NOMBRE[r] ?? r}: ${titulo}`)}">`
-      + `<span aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</span><span class="barra-eleccion-nombre">${esc(RECURSO_NOMBRE[r] ?? r)}</span><small>${miles(cantidad)}</small></button>`;
-  };
-  const verTodos = ocultos || eleccionConTodos
-    ? `<button type="button" class="btn-secondary barra-todos" data-barra-todos aria-pressed="${eleccionConTodos}">${eleccionConTodos ? 'Solo los que hay' : 'Mostrar todos'}</button>` : '';
-  return `<div class="obra-titulo"><span class="faction-kicker">En la barra de arriba</span><span class="obra-chip${lleno ? ' activa' : ''}">${lista.length}/${MAX_BARRA_ALMACEN}</span>`
-    + `${sola ? `<span class="obra-chip" title="Enseña lo que tiene la plaza, hasta ${MAX_BARRA_ALMACEN}, y lo nuevo entra si queda sitio. Si pones o quitas uno, manda tu elección.">Automática</span>` : `<button type="button" class="btn-secondary barra-sola" data-barra-sola title="La has elegido tú (hasta ${MAX_BARRA_ALMACEN}, solo en esta plaza, guardada en este navegador). Pulsa para que vaya sola.">Que vaya sola</button>`}${verTodos}</div>
-    ${htmlInterruptorEstado()}
-    <div class="barra-elecciones">${recursos.map(chip).join('') || '<span class="asent-pie-vacio">El almacén está vacío.</span>'}</div>`;
-}
-
-/** El interruptor de la placa de Estado, en la ventana del Almacén. */
-function htmlInterruptorEstado(): string {
-  const si = estadoVisible();
-  const ayuda = 'Mantenimiento y nutrición. Vale para todas tus pantallas.';
-  return `<div class="barra-estado"><button type="button" class="btn-secondary barra-estado-boton${si ? ' activo' : ''}" data-barra-estado role="switch" aria-checked="${si}" title="${ayuda}">`
-    + `<span aria-hidden="true">🛠️🍞</span> Estado en la barra: ${si ? 'sí' : 'no'}</button></div>`;
-}
-
-/** Cablea la elección: cada clic pone o quita y repinta (`alCambiar`); con la barra llena, `avisar`. «Que vaya sola» borra la elección. */
-export function cablearEleccionBarra(raiz: HTMLElement, a: Asentamiento, alCambiar: () => void, avisar: (mensaje: string) => void): void {
-  raiz.querySelectorAll<HTMLButtonElement>('[data-barra-recurso]').forEach((b) => b.addEventListener('click', () => {
-    if (alternarRecursoDeLaBarra(a, b.dataset.barraRecurso!)) alCambiar();
-    else avisar(`La barra ya lleva ${MAX_BARRA_ALMACEN} recursos: quita uno antes de poner otro.`);
-  }));
-  raiz.querySelector('[data-barra-estado]')?.addEventListener('click', () => { fijarEstadoVisible(!estadoVisible()); alCambiar(); });
-  raiz.querySelector('[data-barra-sola]')?.addEventListener('click', () => { guardarBarra(a.id, null); alCambiar(); });
-  raiz.querySelector('[data-barra-todos]')?.addEventListener('click', () => { eleccionConTodos = !eleccionConTodos; alCambiar(); });
+  return `<button type="button" class="pz-almacen" data-abrir="almacen" aria-label="Abrir el Almacén">${huecos}</button>`;
 }
 
 // La placa de Estado se puede apagar (Víctor, 2026-11-18) desde la ventana del Almacén, y vale para todas las pantallas donde sale. De serie, encendida.
@@ -218,14 +164,14 @@ const CLAVE_ESTADO = 'bronzeage:barra-estado';
 let estadoMemoria: boolean | undefined;
 
 /** ¿Se enseña la placa de Estado? Sí, salvo que el jugador la quite. */
-function estadoVisible(): boolean {
+export function estadoVisible(): boolean {
   if (estadoMemoria !== undefined) return estadoMemoria;
   try {
     return localStorage.getItem(CLAVE_ESTADO) !== 'no';
   } catch { return true; }
 }
 
-function fijarEstadoVisible(si: boolean): void {
+export function fijarEstadoVisible(si: boolean): void {
   try { localStorage.setItem(CLAVE_ESTADO, si ? 'si' : 'no'); } catch { /* dura hasta recargar */ }
   estadoMemoria = si;
 }
@@ -243,10 +189,10 @@ const lineasDeNutricion = (a: Asentamiento): string[] => [...lineasDeEstado(a), 
 function htmlEstado(a: Asentamiento, esc: Escapar): string {
   if (!estadoVisible()) return '';
   const m = mantenimientoDe(a), c = a.comida;
-  const boton = (sub: string, nombre: string, detalle: string[], dentro: string): string =>
-    `<button type="button" class="pz-estado" data-abrir-estado="${sub}"${letrero(nombre, detalle)} aria-label="${esc(nombre)}">${dentro}</button>`;
+  const boton = (ventana: string, nombre: string, detalle: string[], dentro: string): string =>
+    `<button type="button" class="pz-estado" data-abrir="${ventana}"${letrero(nombre, detalle)} aria-label="${esc(nombre)}">${dentro}</button>`;
   return (m ? boton('mantenimiento', 'Mantenimiento', m.detalle, `${dibujo(m.estado === 'mal' ? 'pilarRoto' : 'pilar')}${m.estado === 'perdiendo' ? '<i class="pz-baja" aria-hidden="true">▼</i>' : ''}`) : '')
-    + (c && typeof a.nutricionPoblacion === 'number' ? boton('consumo', 'Comida', lineasDeNutricion(a), htmlCuenco(c)) : '');
+    + (c && typeof a.nutricionPoblacion === 'number' ? boton('comida', 'Comida', lineasDeNutricion(a), htmlCuenco(c, 'barra')) : '');
 }
 
 // El mantenimiento solo con su icono, uno por estado: al día (columna entera), perdiendo (agrietada, el medidor baja) y en ruina (rota).
@@ -281,7 +227,7 @@ export function efectosDePlaza(a: Asentamiento): Efecto[] {
   const ef: Efecto[] = [];
   const pob = bloqueDeDatos<{ pesants?: { tasaCrecimientoBase?: number }; empujeFundacion?: { tasaCrecimientoPesants?: number } }>('POBLACION');
   const veces = pob?.empujeFundacion?.tasaCrecimientoPesants && pob.pesants?.tasaCrecimientoBase ? pob.empujeFundacion.tasaCrecimientoPesants / pob.pesants.tasaCrecimientoBase : null;
-  if (fin(a.empujeHastaMs) > 0) ef.push({ icono: dibujo('brote'), bueno: true, nombre: 'Empuje de la fundación', detalle: [veces ? `Los pesants crecen ×${veces.toLocaleString('es-ES', { maximumFractionDigits: 1 })}.` : 'Los pesants crecen más deprisa.', 'Los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(fin(a.empujeHastaMs))}.`] });
+  if (fin(a.empujeHastaMs) > 0) ef.push({ icono: dibujo('brote'), bueno: true, nombre: 'Empuje de la fundación', detalle: [veces ? `Los campesinos crecen ×${veces.toLocaleString('es-ES', { maximumFractionDigits: 1 })}.` : 'Los campesinos crecen más deprisa.', 'Los impuestos van enteros, coma lo que coma la gente.', `Le quedan ${textoEnTiempoReal(fin(a.empujeHastaMs))}.`] });
   if (a.fiesta && fin(a.fiesta.hastaMs) > 0) ef.push({ icono: dibujo('taberna'), bueno: true, nombre: { banquete: 'Banquete', festival: 'Festival', juegos: 'Juegos' }[a.fiesta.id] ?? 'Fiesta', detalle: ['La gente celebra: sube el orden.', `Acaba en ${textoEnTiempoReal(fin(a.fiesta.hastaMs))}.`] });
   if (fin(a.protegidaHasta) > 0) ef.push({ icono: dibujo('defensa'), bueno: true, nombre: 'Plaza protegida', detalle: ['Nadie puede atacarla.', `Le quedan ${textoEnTiempoReal(fin(a.protegidaHasta))}.`] });
   if (fin(a.tesoroSinSaqueoHastaMs) > 0) ef.push({ icono: dibujo('candado'), bueno: true, nombre: 'Tesoro a salvo', detalle: ['La saquearon hace poco: su oro no se puede saquear otra vez.', `Le quedan ${textoEnTiempoReal(fin(a.tesoroSinSaqueoHastaMs))}.`] });
@@ -330,7 +276,7 @@ export function htmlPoblacionTotal(a: Asentamiento, esc: Escapar): string {
   if (!p) return '';
   const total = Math.floor(p.pesants) + Math.floor(p.artesanos) + Math.floor(p.nobleza);
   return grupo('poblacion', 'Población', `<span class="asent-recurso pob-total" data-nombre="Población" data-detalle="${[
-    `${miles(total)} ${total === 1 ? 'alma' : 'almas'}`, `Pesants: ${miles(Math.floor(p.pesants))}`, `Artesanos: ${miles(Math.floor(p.artesanos))}`, `Nobleza: ${miles(Math.floor(p.nobleza))}`,
+    `${miles(total)} ${total === 1 ? 'alma' : 'almas'}`, `Campesinos: ${miles(Math.floor(p.pesants))}`, `Artesanos: ${miles(Math.floor(p.artesanos))}`, `Nobleza: ${miles(Math.floor(p.nobleza))}`,
   ].map(esc).join('&#10;')}"><span class="asent-recurso-icono" aria-hidden="true">👥</span>${miles(total)}</span>`);
 }
 
@@ -363,8 +309,8 @@ export interface BlasonHud {
   residencia: 'dentro' | 'fuera' | null;
   /** La corona: es la capital, o eres el Rey y podrías designarla; `null`, sin corona. */
   capital: 'si' | 'puede' | null;
-  /** Lo que cuelga ahora del blasón. */
-  abierto: 'residencia' | 'capital' | null;
+  /** Si está abierta la carta de tu base, que sale con la casa y con la corona. */
+  abierto: boolean;
   /** El medallón abre la subida de nivel (plaza de tu Facción); `listo`, se puede pedir ya y brilla. */
   ascenso: 'listo' | 'abrir' | null;
   /** La línea de la población, bajo la Facción; `null` si no llega (plaza ajena). */
@@ -395,7 +341,7 @@ function htmlSarta(total: number, caben: number): string {
   return Array.from({ length: Math.max(CUENTAS, llenas) }, (_, i) => `<i${i < llenas ? ` class="ll${i >= CUENTAS ? ' ex' : ''}"` : ''}></i>`).join('');
 }
 
-/** La población del blasón: las almas, si crecen y la sarta. Abre la pestaña Población. */
+/** La población del blasón: las almas, si crecen y la sarta. Abre La ciudad por su parte. */
 function htmlGente(p: PoblacionBlason, esc: Escapar): string {
   const almas = p.total === 1 ? 'alma' : 'almas';
   const casas = p.caben !== null && p.caben > 0 ? { sarta: htmlSarta(p.total, p.caben), detalle: [`${miles(p.total)} de ${miles(p.caben)} que caben en las casas: cada cuenta son ${miles(Math.round(p.caben / CUENTAS))}.`] } : { sarta: '', detalle: [] };
@@ -409,10 +355,10 @@ export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
     ? `<span class="pz-renombrar"><input type="text" maxlength="32" data-campo="nombre-plaza" value="${esc(b.nombre)}" aria-label="Nombre de la ciudad" />
         <button type="button" data-guardar-nombre title="Guardar el nombre (Intro)" aria-label="Guardar el nombre">✓</button><button type="button" data-cancelar-nombre title="Cancelar (Esc)" aria-label="Cancelar">✕</button></span>`
     : `<h1>${esc(b.nombre)}${b.renombrar ? '<button type="button" class="pz-lapiz" data-editar-nombre title="Cambiar el nombre de la ciudad" aria-label="Cambiar el nombre">✎</button>' : ''}</h1>`;
-  const marca = (dato: string, id: string, si: boolean, titulo: string): string =>
-    `<button type="button" class="pz-marca${si ? '' : ' apagada'}" data-${dato} aria-expanded="${b.abierto === dato}" title="${titulo}" aria-label="${titulo}">${dibujo(id)}</button>`;
-  const marcas = (b.residencia === null ? '' : marca('residencia', 'hogar', b.residencia === 'dentro', b.residencia === 'dentro' ? 'Resides aquí: es tu base' : 'No resides aquí'))
-    + (b.capital === null ? '' : marca('capital', 'corona', b.capital === 'si', b.capital === 'si' ? 'Capital de la Facción' : 'No es la capital: como Rey, puedes designarla'));
+  const marca = (id: string, si: boolean, titulo: string): string =>
+    `<button type="button" class="pz-marca${si ? '' : ' apagada'}" data-base aria-expanded="${b.abierto}" title="${titulo}" aria-label="${titulo}">${dibujo(id)}</button>`;
+  const marcas = (b.residencia === null ? '' : marca('hogar', b.residencia === 'dentro', b.residencia === 'dentro' ? 'Resides aquí: es tu base' : 'No resides aquí'))
+    + (b.capital === null ? '' : marca('corona', b.capital === 'si', b.capital === 'si' ? 'Capital de la Facción' : 'No es la capital: como Rey, puedes designarla'));
   const nivel = romano(b.nivel);
   const subida = b.ascenso === 'listo' ? `Ya puede subir a nivel ${romano(b.nivel + 1)}: toca para verlo.` : 'Toca para ver qué pide subir de nivel.';
   const medallon = b.ascenso
@@ -426,7 +372,7 @@ export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
 }
 
 /** Qué hace cada cosa del blasón. */
-export interface AccionesBlason { editar: () => void; guardar: (nombre: string) => void; cancelar: () => void; residencia: () => void; capital: () => void; ascenso: () => void; rinde: () => void; poblacion: () => void }
+export interface AccionesBlason { editar: () => void; guardar: (nombre: string) => void; cancelar: () => void; base: () => void; ascenso: () => void; rinde: () => void; poblacion: () => void }
 
 export function cablearBlasonHud(el: HTMLElement, x: AccionesBlason): void {
   const campo = el.querySelector<HTMLInputElement>('[data-campo="nombre-plaza"]');
@@ -437,8 +383,7 @@ export function cablearBlasonHud(el: HTMLElement, x: AccionesBlason): void {
     if (ev.key === 'Enter') x.guardar(campo.value);
     if (ev.key === 'Escape') { ev.stopPropagation(); x.cancelar(); }
   });
-  el.querySelector('[data-residencia]')?.addEventListener('click', x.residencia);
-  el.querySelector('[data-capital]')?.addEventListener('click', x.capital);
+  el.querySelectorAll('[data-base]').forEach((b) => b.addEventListener('click', x.base));
   el.querySelector('[data-ascenso]')?.addEventListener('click', x.ascenso);
   el.querySelector('[data-rinde-como]')?.addEventListener('click', x.rinde);
   el.querySelector('[data-abrir-poblacion]')?.addEventListener('click', x.poblacion);
@@ -456,7 +401,7 @@ function htmlTomada(a: Asentamiento, tomada: NonNullable<Asentamiento['tomada']>
     + `${tomada.poblacionMinima !== undefined ? `<span title="Por debajo de esta población ya no muere nadie de hambre">No baja de ${tomada.poblacionMinima} almas</span>` : ''}</span></span>`;
 }
 
-/** La cinta del levantamiento convocado: cuánto falta (solo lo sabe su Facción), lo graves que son los rebeldes y el paso a la pestaña del Orden. */
+/** La cinta del levantamiento convocado: cuánto falta (solo lo sabe su Facción), lo graves que son los rebeldes y el paso a la ventana del Orden. */
 function htmlLevantamiento(a: Asentamiento, l: NonNullable<Asentamiento['levantamiento']>): string {
   const r = reglas();
   return `<span class="fr-levanta">${dibujo('levanta')}<span><strong>Levantamiento${l.batallaEn !== undefined ? ` en ${cuentaAtras(l.batallaEn)}` : ''}</strong>Los rebeldes asaltarán la plaza</span>`
@@ -471,31 +416,22 @@ export function htmlOcupacion(a: Asentamiento): string {
       ? `<span>${dibujo('batalla')}<strong>Bajo ocupación militar</strong>faltan ${cuentaAtras(a.ocupacionHasta)}</span>` : '');
 }
 
-/** Las obras de fuera de la muralla: su dibujo y su nombre. */
-const OBRA_MAPA: Partial<Record<ObraDeMapa['tipo'], [string, string]>> = {
-  pueblo: ['o-pueblo', 'Pueblo'], aldea: ['o-aldea', 'Aldea'], mejoraAldea: ['o-aldea', 'Mejora de aldea'],
-  avanzada: ['o-avanzada', 'Atalaya'], mejoraAvanzada: ['o-mejoraAvanzada', 'Mejora de avanzada'], reparacion: ['o-avanzada', 'Reparación de avanzada'],
-};
-
 /** Una obra: su dibujo, su nombre, lo que falta y el avance en una hilera de adobes. */
 const tablilla = (id: string, nombre: string, falta: string, avance: number | null, esc: Escapar, mas = ''): string =>
   `<div class="pz-obra">${dibujo(id)}<span><b>${esc(nombre)}</b>${barraAvance(avance)}</span><b class="pz-falta">${falta}</b>${mas}</div>`;
 
 /** El tiempo que le queda, en tiempo real al ritmo del mundo, como en la tarjeta de Territorio (0.149.1); sin los materiales, cuánto le han llevado. */
 function tablillaDeMapa(o: ObraDeMapa, esc: Escapar): string {
-  const c = aldeaDeObra(o);
-  const [id, nombre] = c ? [o.cultivo === 'ganado' ? 'o-aldeaGanado' : 'o-aldea', c.aldea] : OBRA_MAPA[o.tipo] ?? ['o-obra', 'Obra'];
+  const { id, nombre } = obraDeFuera(o);
   if (o.terminaEn !== undefined) return tablilla(id, nombre, textoEnTiempoReal(o.terminaEn - ahora()), null, esc);
-  const pedido = Object.values(o.requerido).reduce((t, n) => t + n, 0);
-  const hecho = Object.entries(o.requerido).reduce((t, [r, n]) => t + Math.min(n, o.entregado[r] ?? 0), 0);
-  const avance = pedido > 0 ? hecho / pedido : 1;
+  const { pedido, hecho } = entregaDeObra(o), avance = pedido > 0 ? hecho / pedido : 1;
   return tablilla(id, nombre, `${Math.floor(avance * 100)} %`, avance, esc, '<small>Esperando materiales en el mapa</small>');
 }
 
 /** Las obras, bajo el blasón: las que están en marcha (las 4 que antes acaban; el resto, en un «N más»), la cola en casillas numeradas y las de fuera de la muralla.
  * Quien puede tocarla (Gobernador o Maestro de Obras, `puedeTocar`) ve ✕ en cada obra y ◀ ✕ ▶ en cada casilla. Vacío sin obras. */
 export function htmlObrasHud(a: Asentamiento, esc: Escapar, puedeTocar = false, obrasDeMapa: readonly ObraDeMapa[] = []): string {
-  const deMapa = obrasDeMapa.filter((o) => o.madreId === a.id && o.propia && OBRA_MAPA[o.tipo]).sort((x, y) => (x.terminaEn ?? Infinity) - (y.terminaEn ?? Infinity));
+  const deMapa = obrasDeMapa.filter((o) => o.madreId === a.id && o.propia).sort((x, y) => (x.terminaEn ?? Infinity) - (y.terminaEn ?? Infinity));
   const enMarcha = a.edificios.flatMap((e) => {
     const fin = e.mejora?.completaEn ?? (e.estado === 'en_construccion' ? e.completaEn : undefined);
     return typeof fin === 'number' ? [{ e, fin }] : [];

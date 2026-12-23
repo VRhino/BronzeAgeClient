@@ -3,9 +3,6 @@
 import { describe, expect, it } from 'vitest';
 import { avanzadaEnVista } from '../src/ciudad3d/avanzada';
 
-const cruzan = (a: { x: number; y: number; ancho: number; alto: number }, b: { x: number; y: number; ancho: number; alto: number }): boolean =>
-  a.x < b.x + b.ancho - 1e-6 && b.x < a.x + a.ancho - 1e-6 && a.y < b.y + b.alto - 1e-6 && b.y < a.y + a.alto - 1e-6;
-
 describe('avanzada por dentro', () => {
   it('la atalaya: su empalizada, la torre, el pozo y la leñera; la ciudadela, más muro y más casas que el fuerte', () => {
     const de = (etapa: number) => avanzadaEnVista({ id: 'av-1', etapa, enRuinas: false }, { instante: 0 })!;

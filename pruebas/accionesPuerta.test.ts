@@ -6,7 +6,7 @@ import type { Asentamiento } from '../src/tiposDominio';
 import type { ContextoPlaza } from '../src/ui/ganchos';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
-const { SUBPESTANA_GUARNICION } = await import('../src/ui/panelGuarnicion');
+const { htmlGuarnicion } = await import('../src/ui/panelGuarnicion');
 
 const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 100, y: 100 }, nivel: 2, heroesFundadoresIds: [], casasCompradas: [], guarnicionIds: ['s2'], guarnicion: [{ heroeId: 'h', tropaId: 'lanceros' }], cupoGuarnicion: 40 } as unknown as Asentamiento;
 
@@ -28,14 +28,14 @@ const contexto = (p: ProyeccionJugador): ContextoPlaza => ({ proyeccion: p, asen
 
 describe('guarnición de la plaza propia desde la puerta', () => {
   it('a la puerta: se recoge a la columna y se puede dejar la de la columna', () => {
-    const html = SUBPESTANA_GUARNICION.html(contexto(proyeccion({ x: 102.5, y: 100 })));
-    expect(html).toContain('data-guarnicion-retirar="s2"');
-    expect(html).toContain('data-guarnicion-mas');
-    expect(html).toContain('A la puerta');
+    const { html } = htmlGuarnicion(contexto(proyeccion({ x: 102.5, y: 100 })));
+    expect(html).toContain('data-sacar="s2"');
+    expect(html).toContain('data-dejar="s1"');
+    expect(html).toContain('En tu columna');
   });
   it('lejos y sin residir: ni dejar ni recoger', () => {
-    const html = SUBPESTANA_GUARNICION.html(contexto(proyeccion({ x: 400, y: 100 })));
-    expect(html).not.toContain('data-guarnicion-retirar');
-    expect(html).not.toContain('data-guarnicion-mas');
+    const { html } = htmlGuarnicion(contexto(proyeccion({ x: 400, y: 100 })));
+    expect(html).toMatch(/data-sacar="s2"[^>]* disabled/);
+    expect(html).not.toContain('data-dejar');
   });
 });

@@ -11,9 +11,10 @@
 .dibujo { display: block; flex: none; width: 1.6em; height: 1.6em; overflow: visible; }
 
 /* el letrero que sale al pasar por encima */
-.tip-ficha:has(> .letrero) { max-width: 270px; padding: 10px 13px; background: var(--barro-claro); color: var(--tinta-barro); border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--barniz), 0 0 0 4px #d8b878, 0 6px 16px #000a; font-size: 13px; line-height: 1.4; }
+.tip-ficha:has(> .letrero), .asent-tooltip { max-width: 270px; padding: 10px 13px; background: var(--barro-claro); color: var(--tinta-barro); border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--barniz), 0 0 0 4px #d8b878, 0 6px 16px #000a; font-size: 13px; line-height: 1.4; }
 .letrero b { display: block; font: 700 15px var(--fuente-titulo); color: #4a1c0e; }
 .letrero p { margin: 3px 0 0; }
+.letrero .tip-da { display: flex; align-items: center; gap: 6px; }
 
 .hud-barro { font-size: 14px; line-height: 1.4; }
 .figura { display: block; flex: none; overflow: visible; }
@@ -31,7 +32,8 @@
 .losa .losa-x:hover { color: #fff3d4; }
 .banda { flex: none; height: 26px; box-sizing: border-box; background: var(--espirales) 0 0 / 20px 20px; border: solid var(--barniz); border-width: 3px 0; }
 .losa-lengua { flex: none; display: flex; gap: 4px; padding: 9px 12px 0; background: var(--barniz); }
-.losa .losa-lengua button { flex: 1; min-width: 0; padding: 7px 4px 6px; text-align: center; color: #e9cfa0; background: #7a3a22; border-radius: 7px 7px 0 0; font: 700 14px var(--fuente-titulo); }
+.losa .losa-lengua button { position: relative; flex: 1; min-width: 0; padding: 7px 4px 6px; text-align: center; color: #e9cfa0; background: #7a3a22; border-radius: 7px 7px 0 0; font: 700 14px var(--fuente-titulo); }
+.losa-lengua .pz-cuenta { top: -7px; right: -2px; min-width: 20px; }
 .losa .losa-lengua button:hover { background: #94492c; }
 .losa .losa-lengua button[aria-pressed="true"] { background: #efdcb1; color: #4a1c0e; }
 .losa-cuerpo { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #8a5a34 transparent; background: radial-gradient(circle at 20% 10%, #f0dcb0, transparent 60%), radial-gradient(circle at 90% 80%, #d9b985, transparent 60%); }
@@ -43,7 +45,7 @@
 .losa-fallo:empty { display: none; }
 
 .acto { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 5px 10px; border: 0; border-radius: 4px; color: #fff0cc; font: 600 14px/1.25 Inter, sans-serif; cursor: pointer; background: linear-gradient(#7a5227, #4c3014); box-shadow: inset 0 0 0 1px #d8b87888, 0 2px 5px #0007; }
-.losa .acto { color: #fff0cc; }
+.losa .acto { color: #fff0cc; font: 600 14px/1.25 Inter, sans-serif; }
 .acto.fuerte, .losa .acto.fuerte { background: linear-gradient(#e0b565, #a06f30); color: #2a1206; }
 .acto.peligroso { background: linear-gradient(#c8432b, #7f1f10); color: #fff3dc; }
 .acto:hover { filter: brightness(1.13); }

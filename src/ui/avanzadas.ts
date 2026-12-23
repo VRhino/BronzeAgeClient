@@ -43,13 +43,14 @@ export const iconoDeAvanzada = (etapa: number, lado = 28): string =>
 const n0 = (v: number): string => String(Math.floor(v));
 
 /** `AVANZADA` de Combate: cupo de guarnición por héroe (Liderazgo), la de serie por escalón, la tropa por defecto y lo que tarda en reponerse. */
-interface ReglasDeCombate { cupoGuarnicion?: Record<string, number>; guarnicionDeSerie?: Record<string, Record<string, number>>; tropaPorDefecto?: string; reposicionMinutos?: number }
+interface ReglasDeCombate { radioProteccionBandidos?: Record<string, number>; cupoGuarnicion?: Record<string, number>; guarnicionDeSerie?: Record<string, Record<string, number>>; tropaPorDefecto?: string; reposicionMinutos?: number }
 /** `AVANZADAS` de Economía: nivel de la madre por etapa, capacidad de almacén, fracción de la reparación y las obras. */
-interface ReglasDeObra { nivelMadre?: Record<string, number>; capacidadAlmacen?: Record<string, number>; fraccionReparacion?: number; obras?: Record<string, { costo?: Record<string, number>; minutos?: number }> }
-const combate = (): ReglasDeCombate | null => bloqueDeDatos<ReglasDeCombate>('AVANZADA');
+interface ReglasDeObra { cupoPorNivelDeLaMadre?: number; distanciaALaMadre?: number; nivelMadre?: Record<string, number>; capacidadAlmacen?: Record<string, number>; fraccionReparacion?: number; obras?: Record<string, { costo?: Record<string, number>; minutos?: number }> }
+export const reglasDeCombate = (): ReglasDeCombate | null => bloqueDeDatos<ReglasDeCombate>('AVANZADA');
 export const reglasDeObra = (): ReglasDeObra | null => bloqueDeDatos<ReglasDeObra>('AVANZADAS');
 
 export const nombreDeEtapa = (etapa: number): string => ETAPA[etapa] ?? 'Avanzada';
+export const dibujoDeAvanzada = (etapa: number): string => ['o-avanzada', 'o-avanzada', 'o-mejoraAvanzada', 'ciudadela'][etapa] ?? 'o-avanzada';
 export const claveDeEtapa = (etapa: number): string => CLAVE[etapa] ?? 'atalaya';
 
 /** La avanzada en la que está el héroe, si está dentro de una. */
@@ -169,7 +170,7 @@ export function cablearAvanzada(raiz: HTMLElement, p: ProyeccionJugador, x: Avan
 /** Tu guarnición en ella: tu cupo y, si puedes dar órdenes desde donde estás (`acciones`), «Retirar» las tuyas y «Dejar» las de tu columna. */
 function htmlGuarnicionTuya(p: ProyeccionJugador, x: AvanzadaDeMapa, acciones: boolean, e: Escapar): string {
   if (!resideEnLaMadre(p, x)) return '';
-  const cupo = combate()?.cupoGuarnicion?.[claveDeEtapa(x.etapa)];
+  const cupo = reglasDeCombate()?.cupoGuarnicion?.[claveDeEtapa(x.etapa)];
   const tuyas = tuyasEn(p, x);
   const usado = tuyas.reduce((t, s) => t + s.costeLiderazgo, 0);
   const libre = cupo === undefined ? Infinity : cupo - usado;
@@ -206,8 +207,8 @@ function htmlCargaAlAlmacen(p: ProyeccionJugador, x: AvanzadaDeMapa, acciones: b
 }
 
 /** Las escuadras de serie de su etapa, por escalón, con la tropa elegida o la de por defecto. */
-function serie(x: AvanzadaDeMapa): { escalon: number; escuadras: number; tropaId: string }[] {
-  const r = combate();
+export function serie(x: AvanzadaDeMapa): { escalon: number; escuadras: number; tropaId: string }[] {
+  const r = reglasDeCombate();
   const porEscalon = r?.guarnicionDeSerie?.[claveDeEtapa(x.etapa)] ?? {};
   return Object.entries(porEscalon).map(([k, n]) => ({ escalon: Number(k), escuadras: n, tropaId: x.tropaPorEscalon?.[Number(k)] ?? r?.tropaPorDefecto ?? '' }))
     .sort((a, b) => a.escalon - b.escalon);
@@ -219,7 +220,7 @@ function htmlResumen(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): strin
   const madre = madreDe(p, x);
   const columna = miColumna(p);
   const dentro = columna ? columna.participantes.map((q) => nombreDeHeroe(p, q.heroeId)).join(', ') : '';
-  const cupo = combate()?.cupoGuarnicion?.[claveDeEtapa(x.etapa)];
+  const cupo = reglasDeCombate()?.cupoGuarnicion?.[claveDeEtapa(x.etapa)];
   const capacidad = Object.values(x.capacidad ?? {}).reduce((t, n) => Math.max(t, n), 0);
   const escuadras = serie(x).reduce((t, s) => t + s.escuadras, 0);
   const estado = x.enRuinas
@@ -244,7 +245,7 @@ function htmlGuarnicion(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): st
   const filas = serie(x);
   const hay = x.guarnicionSerieIds?.length;
   const total = filas.reduce((t, s) => t + s.escuadras, 0);
-  const minutos = combate()?.reposicionMinutos;
+  const minutos = reglasDeCombate()?.reposicionMinutos;
   const deSerie = filas.length ? `<strong class="heroe-sub">De serie${ayuda('avanzada:serie', 'La avanzada trae su propia guarnición, fuera de cupo, que defiende sola. Si cae una escuadra, vuelve a los pocos minutos de mundo. Su tropa la elige el Gobernador de la plaza madre.')}</strong>
     <div class="salida-huecos">${filas.map((s) => cartaDeEscuadra({ tropaId: s.tropaId, nombre: nombreDeTropa(s.tropaId, catalogo) }, `${s.escuadras} escuadra${s.escuadras === 1 ? '' : 's'} · escalón ${s.escalon}`, '', 'ajena')).join('')}</div>
     ${hay !== undefined && hay < total ? `<p class="asent-lado-nota">Mermada: ${hay} de ${total}${minutos ? `; cada escuadra caída vuelve en ${minutos >= 60 ? `${n0(minutos / 60)} h` : `${minutos} min`}` : ''}.</p>` : ''}` : '';
@@ -267,17 +268,21 @@ function htmlTropa(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar): string 
   return htmlEleccionDeTropa(p, x, true, e);
 }
 
+/** Las tropas entre las que elige el Gobernador para un escalón: las que la plaza madre recluta (tecnología de la Facción y edificio), y la de ahora. */
+export function tropasDeSerie(p: ProyeccionJugador, x: AvanzadaDeMapa, s: { escalon: number; tropaId: string }): TropaReclutable[] {
+  const madre = madreDe(p, x).a, adoptadas = p.tecnologiasAdoptadas ?? [], niveles: Record<string, number> = {};
+  for (const b of madre?.edificios ?? []) if (b.estado === 'activo' && (b.ambito ?? 'asentamiento') === 'asentamiento') niveles[b.tipo] = Math.max(niveles[b.tipo] ?? 0, b.nivelInterno ?? 1);
+  const recluta = (t: TropaReclutable): boolean => adoptadas.includes(t.tecnologia) && (t.edificio === 'centroUrbano' || !madre || (niveles[t.edificio] ?? 0) >= t.nivelRequerido);
+  return (tropasReclutables() ?? []).filter((t) => t.escalon === s.escalon && (recluta(t) || t.id === s.tropaId));
+}
+
 /** La elección de tropa de serie: de lectura o, con `acciones` y siendo el Gobernador de la madre, con su desplegable por escalón. */
 export function htmlEleccionDeTropa(p: ProyeccionJugador, x: AvanzadaDeMapa, acciones: boolean, e: Escapar): string {
   const catalogo = tropasReclutables();
   const madre = madreDe(p, x);
   const elige = acciones && operativa(x) && cargosEnLaMadre(p, x.madreId).gobernador;
-  const adoptadas = p.tecnologiasAdoptadas ?? [];
-  const niveles: Record<string, number> = {};
-  for (const b of madre.a?.edificios ?? []) if (b.estado === 'activo' && (b.ambito ?? 'asentamiento') === 'asentamiento') niveles[b.tipo] = Math.max(niveles[b.tipo] ?? 0, b.nivelInterno ?? 1);
-  const recluta = (t: TropaReclutable): boolean => adoptadas.includes(t.tecnologia) && (t.edificio === 'centroUrbano' || !madre.a || (niveles[t.edificio] ?? 0) >= t.nivelRequerido);
   const filas = serie(x).map((s) => {
-    const opciones = elige ? (catalogo ?? []).filter((t) => t.escalon === s.escalon && (recluta(t) || t.id === s.tropaId)) : [];
+    const opciones = elige ? tropasDeSerie(p, x, s) : [];
     const control = opciones.length > 1
       ? htmlEleccion(`data-avanzada-tropa="${s.escalon}"`, opciones.map((t) => ({ valor: t.id, etiqueta: t.nombre, icono: tropaConColor(t.id, { lado: 32 }) })), s.tropaId, e, 'cartas', `Tropa del escalón ${s.escalon}`)
       : `<strong>${tropaConColor(s.tropaId, { nombre: nombreDeTropa(s.tropaId, catalogo) })}</strong>`;

@@ -1,13 +1,14 @@
-// El orden público en el cliente (0.261.18, contrato 0.65.0): lo que llega del motor se proyecta, la placa de la barra, la pestaña Orden (factores y tope de comida),
-// los chips de Políticas y Guarnición y qué cambios de tramo avisan y a quién. Sin DOM.
+// El orden público en el cliente (0.261.18, contrato 0.65.0): lo que llega del motor se proyecta, la placa de la barra, «Por qué» en su ventana (factores y tope de comida)
+// y qué cambios de tramo avisan y a quién. Sin DOM.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { Asentamiento, OrdenPublico } from '../src/tiposDominio';
 import { AsentamientoSchema, FactorDeOrdenSchema, OrdenPublicoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 
 const BLOQUE = {
-  deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, politicas: { presion_fiscal: -20, plazas_mayores: 10 },
+  base: 30, deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, politicas: { presion_fiscal: -20, plazas_mayores: 10 },
   estados: [
     { id: 'prosperidad', desde: 80 }, { id: 'estabilidad', desde: 50 }, { id: 'normalidad', desde: 20 }, { id: 'tension', desde: -10 }, { id: 'descontento', desde: -40 },
     { id: 'insurgencia', desde: -70 }, { id: 'rebelion', desde: -99.999 }, { id: 'colapso', desde: -100 },
@@ -21,7 +22,8 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { plazaDeContrato } = await import('../src/motor/proyeccion');
-const { avisoDeTramo, chipAutoridad, chipOrdenDePolitica, filasDeOrden, htmlPestanaOrden, htmlPlacaOrden, textoDeEfectoDelTramo, textoDeOrden, topeDeComida } = await import('../src/ui/ordenPublico');
+const { avisoDeTramo, htmlPlacaOrden, textoDeOrden } = await import('../src/ui/ordenPublico');
+const { factoresDe, htmlPorque } = await import('../src/ui/panelOrden');
 const { historialDeAvisos, procesar } = await import('../src/ui/avisos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 
@@ -29,7 +31,7 @@ beforeAll(async () => {
   await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); });
 });
 
-const e = (s: string): string => s;
+const porque = (a: Asentamiento): string => htmlPorque(contextoDe(a)).html;
 const orden = (o: Partial<OrdenPublico>): OrdenPublico => ({
   efectivo: 30, hacia: 30, sinTopeDeComida: 30, sinIncidentes: 30, estado: 'normalidad', factores: [], guarnicion: 0, guarnicionRequerida: 0, factorProduccion: 1, factorDemografico: 1, ...o,
 });
@@ -55,49 +57,27 @@ describe('textos', () => {
     expect([textoDeOrden(-28.4), textoDeOrden(30), textoDeOrden(0), textoDeOrden(-0.2)]).toEqual(['−28', '+30', '0', '0']);
   });
 
-  test('el efecto del tramo sale de los factores del motor y la comida no se toca', () => {
-    expect(textoDeEfectoDelTramo(orden({ factorProduccion: 0.95, factorDemografico: 0.9 }))).toBe('Talleres y extractores −5 % · crecimiento −10 % · la comida no se toca');
-    expect(textoDeEfectoDelTramo(orden({ factorProduccion: 1.1, factorDemografico: 1.15 }))).toBe('Talleres y extractores +10 % · crecimiento +15 % · la comida no se toca');
-    expect(textoDeEfectoDelTramo(orden({}))).toBe('Sin efecto en la producción ni en el crecimiento · la comida no se toca');
-  });
-
-  test('cada factor con su nombre de jugador, la base como lo que queda, y adónde ir', () => {
-    const a = plaza({
-      efectivo: -18, hacia: -25, sinTopeDeComida: -25, guarnicion: 30, guarnicionRequerida: 90,
-      factores: [{ id: 'hambre', puntos: -25 }, { id: 'politica:presion_fiscal', puntos: -20 }, { id: 'mantenimiento', puntos: -25 }, { id: 'guarnicion', puntos: 10 }, { id: 'aedas', puntos: 5 }],
-    }, { comida: { estado: 'moderada' } as never, nivelActual: 2, politicasActivas: [{ id: 'x', politicaId: 'presion_fiscal', cargo: 'tesorero', activadaEn: 0, expiraEn: 1 }] });
-    const filas = filasDeOrden(a);
-    expect(filas.map((f) => [f.id, f.nombre, f.puntos])).toEqual([
-      ['base', 'Base de la plaza', 30], ['hambre', 'Escasez moderada', -25], ['politica:presion_fiscal', 'Presión Fiscal', -20], ['mantenimiento', 'Mantenimiento', -25],
-      ['guarnicion', 'Guarnición', 10], ['aedas', 'Aedas residentes', 5],
+  test('cada factor con su nombre de jugador, lo de partida delante, y adónde ir', () => {
+    const a = plaza({ factores: [{ id: 'hambre', puntos: -25 }, { id: 'politica:presion_fiscal', puntos: -20 }, { id: 'mantenimiento', puntos: -25 }, { id: 'guarnicion', puntos: 10 }, { id: 'aedas', puntos: 5 }] }, { comida: { estado: 'moderada' } as never });
+    expect(factoresDe(a).map((f) => [f.nombre, f.puntos, f.ir])).toEqual([
+      ['De partida', 30, undefined], ['Escasez moderada', -25, 'comida:mesa'], ['Presión Fiscal', -20, 'gobierno:politicas'], ['Mantenimiento sin pagar', -25, 'mantenimiento'],
+      ['Guarnición', 10, 'defensa:guarnicion'], ['Los Aedas que viven aquí', 5, undefined],
     ]);
-    expect(filas.find((f) => f.id === 'guarnicion')!.detalle).toBe('autoridad 30 de 90');
-    expect(filas.find((f) => f.id === 'politica:presion_fiscal')!.detalle).toBe('política del Tesorero');
-    expect(filas.find((f) => f.id === 'mantenimiento')!.detalle).toBe('rinde como nivel 2');
-    expect(filas.find((f) => f.id === 'hambre')!.ir).toEqual(['estado:consumo', 'Consumo']);
   });
 });
 
-describe('el tope de comida', () => {
+describe('por qué', () => {
   const conHambre = plaza({ efectivo: -42, hacia: -50, sinTopeDeComida: 15, estado: 'insurgencia', factores: [{ id: 'hambre', puntos: -70 }] }, { comida: { estado: 'hambruna' } as never });
 
-  test('solo sale cuando frena: hacia por debajo de lo que sumaría', () => {
-    expect(topeDeComida(conHambre)).toEqual({ suma: 15, maximo: -50, estado: 'hambruna' });
-    expect(topeDeComida(plaza({ hacia: -25, sinTopeDeComida: -25 }))).toBeNull();
-    expect(topeDeComida(plaza(null))).toBeNull();
+  test('la soga: lo que suma y lo que resta; el tope de la comida, solo cuando frena', () => {
+    const frena = texto(porque(conHambre)), libre = porque(plaza({ efectivo: -18, hacia: -25, sinTopeDeComida: -25, estado: 'descontento', factorProduccion: 0.95 }));
+    expect(frena).toContain('Resta −70');
+    expect(frena).toContain('Suma +30');
+    expect(frena).toContain('Con hambre el Orden no pasa de −50');
+    expect(libre).not.toContain('no pasa de');
+    expect(texto(libre)).toContain('Descontento ▼ baja 6 por hora y llega a −25 en');
+    expect(texto(libre)).toContain('Talleres y minas −5 %');
   });
-
-  test('la pestaña dice «lo de arriba suma» y el máximo solo cuando frena, y nunca «objetivo»', () => {
-    const frena = htmlPestanaOrden(conHambre, e);
-    expect(frena).toContain('Lo de arriba suma <s>+15</s>');
-    expect(frena).toContain('con hambruna el orden no pasa de −50');
-    const libre = htmlPestanaOrden(plaza({ efectivo: -18, hacia: -25, sinTopeDeComida: -25, estado: 'descontento' }), e);
-    expect(libre).not.toContain('Lo de arriba suma');
-    expect(libre).toContain('Ahora está en −18 y baja 6 por hora hasta llegar.');
-    expect(frena.toLowerCase() + libre.toLowerCase()).not.toContain('objetivo');
-    expect(libre).toContain('llega a <b>−25</b> en <b>~70 min</b>');
-  });
-
 });
 
 describe('la placa de la barra', () => {
@@ -110,29 +90,8 @@ describe('la placa de la barra', () => {
     const h = htmlPlacaOrden(plaza({ efectivo: -28, hacia: -35, estado: 'descontento' }));
     expect(h).toContain('>−28</text>');
     expect(h).toContain('--acento:#df8530');
-    expect(h).toContain('data-abrir-orden');
+    expect(h).toContain('data-abrir="orden"');
     expect(htmlPlacaOrden(plaza(null))).toBe('');
-  });
-});
-
-describe('chips', () => {
-  test('política: −20 en Presión Fiscal, +10 en Plazas Mayores, nada en las demás', () => {
-    expect(chipOrdenDePolitica('presion_fiscal', e)).toContain('malo');
-    expect(chipOrdenDePolitica('presion_fiscal', e)).toContain('−20');
-    expect(chipOrdenDePolitica('plazas_mayores', e)).toContain('+10');
-    expect(chipOrdenDePolitica('comercio_abierto', e)).toBe('');
-  });
-
-  test('guarnición: los puntos del factor y la autoridad en el tooltip; en nivel 1, apagado con candado y motivo', () => {
-    const n2 = chipAutoridad(plaza({ guarnicion: 62, guarnicionRequerida: 90, factores: [{ id: 'guarnicion', puntos: 21 }] }), e);
-    expect(n2).toContain('+21');
-    expect(n2).toContain('autoridad 62 de 90');
-    expect(n2).not.toContain('apag');
-    const n1 = chipAutoridad(plaza({ guarnicionRequerida: 0 }), e);
-    expect(n1).toContain('apag');
-    expect(n1).toContain('🔒');
-    expect(n1).toContain('En nivel 1 la guarnición no da orden');
-    expect(chipAutoridad(plaza(null), e)).toBe('');
   });
 });
 

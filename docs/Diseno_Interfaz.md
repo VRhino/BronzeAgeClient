@@ -123,10 +123,9 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   placa de bronce de hasta 400 px: cabecera con el icono (svg del edificio o emoji del recurso), el nombre en `--fuente-titulo` `--oro-claro`
   y una línea `.ta-meta`; secciones con `h4` en versal dorada con su barrita de bronce, listas, y piezas `.ta-rec` (icono y cifra, en rojo
   `.falta` lo que no hay). Un elemento lo pide con `data-tip="tipo:argumento"` (`atributoTip`) y quien sabe pintar ese tipo se apunta con
-  `registrarTip`; `data-tip-nota` añade un pie. Sigue al ratón (encima si abajo no cabe), con el teclado sale junto al elemento, y se va al
-  salir, con Esc o al hacer clic. Si un repintado cambia el elemento por otro igual, pasa a él con las cifras nuevas. Lo usan los botones de
-  «Construir», los de «Construidos» (0.195.0) y los recursos de la ventana del Almacén (`ui/tipsPlaza.ts`; el de recurso, sin más cifras que
-  los multiplicadores).
+  `registrarTip`. Sigue al ratón (encima si abajo no cabe), con el teclado sale junto al elemento, y se va al
+  salir, con Esc o al hacer clic. Si un repintado cambia el elemento por otro igual, pasa a él con las cifras nuevas. En la plaza va sobre barro
+  (`.letrero.vp-letrero`): lo usan las cartas de «Construir» y los recursos del Almacén (`ui/tipsPlaza.ts`).
 - **Tira de recursos** (`.asent-recursos`) — chips `icono + cifra` flotando abajo-centro sobre el
   mapa, uno por recurso con `floor(cantidad) >= 1`. Cada chip lleva una **barra de llenado**
   (`--llenado: %` sobre `cantidad / capacidad`) en el borde inferior, y un **tooltip** al pasar el
@@ -180,16 +179,27 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   completa y, encima, por los bordes (piezas en `ui/hudPlaza.ts`):
   - arriba a la izquierda, en columna (`.asent-izq`): el blasón de barro (`.pz-blason`) con el escudo de la Facción dueña, el nivel en un sello que abre «Subir de nivel»
     (con una flecha verde cuando ya se puede), el nombre con su lápiz ✎ si resides aquí, la población con su ritmo y una cuenta por cada parte del techo, y los efectos
-    en marcha. Dos marcas a la derecha, el hogar (residencia) y la corona (capital), abren su tarjeta (`.asent-blason-pop`), que se recoge con Esc o un clic fuera.
+    en marcha. Dos marcas a la derecha, el hogar (residencia) y la corona (capital), abren la carta de tu base (`.pz-base`, `ui/cartaBase.ts`), junto al blasón.
     Debajo, la subida en curso y las obras (`.pz-obras`), con su avance en una hilera de adobes, y la cola;
   - arriba al centro, la barra (`.pz-barra`): el almacén (cada recurso llena su hueco; en rojo, lleno), la columna del mantenimiento, el cuenco de la comida y la tira del
-    Orden. Cada pieza abre su ventana. Debajo, las cintas rojas de peligro (`.asent-ocupacion`): ocupación, levantamiento o plaza tomada;
-  - a la derecha, el medallón del héroe con su nivel (abre el menú de esquina), los estandartes del jugador (`.jugador-botones`), el rastreador de misiones y la ficha del
-    edificio elegido (`.asent-der`);
+    Orden. Cada pieza abre su ventana, y otro toque la cierra. Debajo, las cintas rojas de peligro (`.asent-ocupacion`): ocupación, levantamiento o plaza tomada;
+  - a la derecha, el medallón del héroe con su nivel (abre el menú de esquina), los estandartes del jugador (`.jugador-botones`), el rastreador de misiones y la carta del
+    edificio elegido (`.vp-carta`, `ui/cartaEdificio.ts`): lo que hace, su obra, lo que añade el nivel siguiente con lo que pide, y «Entrar» si tiene ventana;
   - abajo, la puerta de salir (`.pz-salir`), la repisa de ventanas (`.pz-riel`; con candado lo que no se puede usar con la plaza tomada) y el minimapa redondo
-    (`.asent-minimapa`). Construcción no abre ventana: su cajón ocupa el sitio de la repisa;
-  - las ventanas (`.asent-ventana`): una sola a la vez, con cabecera de barniz y banda de espirales arriba y abajo, y ✕ (o Esc) para cerrar. Un clic en el Barracón, la
-    Galería de tiro o las Caballerizas abre Reclutamiento; en la Taberna o el Mercado, la suya;
+    (`.asent-minimapa`);
+  - las ventanas, una sola a la vez y con ✕ (o Esc) para cerrar. **Las de barro** (`.pz-losa.vp`, `src/estilos/ventanas.css`, clases `vp-…`; maqueta aprobada por Víctor,
+    2026-12-23) salen todas de `ui/losasPlaza.ts`: cada una es una lista de partes, y cada parte dice qué pinta, cómo se cablea y cuándo se ve. Lo que comparten (precio, reloj,
+    nivel en puntos, fila, persona, mandar una orden) está en `ui/ventanaPlaza.ts`:
+    - **Construir** (`panelObras.ts`): una carta por edificio, en cinco grupos, con cuántos se pueden pagar ya; lo que está en pie; lo de fuera de la muralla; y abajo, las obras y la cola;
+    - **Gobierno** (`panelGobierno.ts`): las cinco sillas del consejo con quien se sienta, las políticas en tablillas por cargo y los vecinos en un podio;
+    - **Defensa** (`panelMuralla.ts`, `panelGuarnicion.ts`, `panelPuerta.ts`): el plano de la muralla, la tropa sobre las almenas y a quién deja pasar la puerta;
+    - **Territorio** (`panelTerritorio.ts`, `fichaTerritorio.ts`): el trozo de mundo de la plaza con su suelo de verdad, y la ficha de lo que se toca o de lo que se va a marcar;
+    - **La ciudad** (`panelCentro.ts`, `panelGente.ts`, `panelFundacionDePlaza.ts`): subir de nivel, la gente en friso y fundar otra. Se abre por el nivel o por la gente del blasón;
+    - **Almacén** (`panelAlmacen.ts`): lo guardado en estantes con lo que entra y sale, los talleres, la raya de la reserva y tu carro;
+    - **La comida** (`panelComida.ts`), **Mantenimiento** (`panelMantenimiento.ts`) y **El Orden** (`panelOrden.ts`), desde su pieza de la barra. En El Orden, lo que suma y lo que resta tiran de una soga.
+    Solo se ofrece lo que el jugador puede mandar; con la plaza tomada, la ventana lo dice arriba y no ofrece nada. Una línea que tiene remedio lleva a la ventana donde se arregla (`data-ir="ventana:parte"`);
+  - las demás (Reclutamiento, Taberna, Mercado, Armería, Aedas, Mercenarios, Información; `.asent-ventana`) siguen con las piezas de antes hasta su turno;
+  - la carta de la aldea nueva (`htmlCartaDeAldea`, `ui/pueblos.ts`) sale en el mapa, junto al punto tocado: cómo es la tierra, lo que daría y lo que cuesta, o por qué no cabe;
   - de pie (hasta 760 px de ancho) la barra baja sobre la repisa, que pasa a dos filas, el minimapa no sale y las ventanas ocupan la pantalla; en el móvil apaisado la
     repisa y los estandartes se quedan en dibujos;
   - el campamento y el pueblo (0.108.0, petición de Víctor del 2026-11-03) tienen un esqueleto parecido, aún con las piezas de antes (`.camp-screen.plaza-3d`,
@@ -258,7 +268,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
@@ -275,10 +285,10 @@ queremos:
 
 | Modelo | Dónde | Qué lo hace de juego |
 |---|---|---|
-| **Tira del Orden público** | `ui/ordenPublico.ts` (`htmlPlacaOrden` en la barra de arriba, `htmlPestanaOrden` en Estado › Orden) | El valor no es una barra: son placas de bronce con remaches, esmaltadas del color de su tramo, con greca arriba y abajo, el fuego a un lado, el disco solar en el 0 y la corona de olivo al otro. La cifra cuelga en una cinta con cola de golondrina. **No se toca**: es la referencia. |
+| **Tira del Orden público** | `ui/ordenPublico.ts` (`htmlPlacaOrden` en la barra de arriba, `htmlTiraGrande` en El Orden) | El valor no es una barra: son placas de bronce con remaches, esmaltadas del color de su tramo, con greca arriba y abajo, el fuego a un lado, el disco solar en el 0 y la corona de olivo al otro. La cifra cuelga en una cinta con cola de golondrina. **No se toca**: es la referencia. |
 | **Órdenes de compra y venta del Mercado** | `ui/panelMercado.ts` (detalle de orden, «contrato sellado», 2026-12-11) | La orden es un contrato: la cuenta cantidad × precio = total, lo servido, el reloj de arena con su vida, el lacre y «romper el contrato». |
 | **Trueques** | `ui/panelTrueques.ts` («contrato sellado», 2026-12-12) | El pacto en pergamino, el borrador en pergamino y la boleta «▲ Das / ▼ Pides» con la tira de recursos. |
-| **Pestaña Población del Estado** (diseñada, sin implementar) | maqueta en `docs/maquetas/poblacion-micenica.html` | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
+| **La gente** | `ui/panelGente.ts`, en La ciudad (2026-12-23) | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
 | **El mundo** | `ui/hudMundo.ts`, `ui/fichaMundo.ts`, `mundo3d/carteles.ts`, `estilos/mundo.css` (2026-12-23) | Cada cosa del mapa es un medallón con su dibujo y el aro dice qué es para ti; la tropa son muñecos y no una lista; lo que tocas sale en una carta de barro con su lacre. |
 | **La plaza** | `ui/hudPlaza.ts`, `estilos/plaza.css` (2026-12-23) | El blasón es una tablilla de barro, el almacén se llena por dentro de cada hueco, el mantenimiento es una columna que se agrieta, la comida un cuenco que se vacía y las obras una hilera de adobes. Es el estilo al que pasa toda la interfaz. Sustituye a la maqueta `docs/maquetas/barra-de-la-plaza.html`. |
 
