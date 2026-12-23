@@ -6,21 +6,30 @@ import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
 import type { CampamentoDeBandidos } from './campo/bandidos';
+import { aSegmento, corral, empalizada, muro, sueltos, Taller, tienda, type P, type Tramo } from './decorados';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { carro } from '../mundo3d/figuras';
 import { pajaro } from '../mundo3d/vida';
 
-export function pintarBandidos(c: Campo, b: CampamentoDeBandidos): THREE.Group {
+/** El campamento, con sus `empalizadas` (los tramos de los campamentos del trazado). */
+export function pintarBandidos(c: Campo, b: CampamentoDeBandidos, empalizadas: Tramo[]): THREE.Group {
   const grupo = new THREE.Group(), material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), p = new Piezas(), k = CIUDAD3D.metrosPorUl;
-  const h = (x: number, y: number) => alturaDelCampo(c, x, y);
+  const h = (x: number, y: number) => alturaDelCampo(c, x, y), t = new Taller(h);
+  // en la guarida, una calavera de buey en los dos postes de la puerta por la que entra el camino
+  const camino = b.escena.caminos[0]!.puntos.map((q) => b.en(q)), alCamino = (q: P) => Math.min(...camino.slice(1).map((z, i) => aSegmento(q, camino[i]!, z)));
+  const puerta = b.escena.nombre === 'La guarida' ? sueltos(empalizadas).sort((u, v) => alCamino(u) - alCamino(v)).slice(0, 2) : undefined;
+  empalizada(t, empalizadas, b.centro, puerta);
+  muro(t, b.muros);
+  corral(t, b.corral);
   for (const [que, x0, y0, largo, fondo, g] of b.escena.piezas) {
     const q = b.en([x0, y0]), giro = g + b.giro, cos = Math.cos(giro), sin = Math.sin(giro), y = h(q.x, q.y);
     const en = (u: number, v: number) => ({ x: q.x + u * cos - v * sin, z: q.y + u * sin + v * cos });
-    if (que === 'tienda' || que === 'granja') {
-      // la tienda del campamento de la vista de la aldea, o su casa, en ul
-      const t = new Piezas(), ancho = largo / k + 0.4, alto = fondo / k + 0.4;
-      montarEdificio(t, { id: `${que}-${x0}`, tipo: que === 'tienda' ? 'tienda' : 'vivienda', x: -ancho / 2, y: -alto / 2, ancho, alto, estado: 'activo', avance: null, mejora: false, danado: false, nivel: 1, estilo: 1, semilla: Math.abs(x0 * 31 + y0) });
-      const o = new MallasDePiezas(t.lista, material).grupo;
+    if (que === 'tienda') tienda(t, q, largo, fondo, giro, Math.abs(x0 * 31 + y0));
+    else if (que === 'granja') {
+      // la casa de la vista de la aldea, en ul
+      const casa = new Piezas(), ancho = largo / k + 0.4, alto = fondo / k + 0.4;
+      montarEdificio(casa, { id: `${que}-${x0}`, tipo: 'vivienda', x: -ancho / 2, y: -alto / 2, ancho, alto, estado: 'activo', avance: null, mejora: false, danado: false, nivel: 1, estilo: 1, semilla: Math.abs(x0 * 31 + y0) });
+      const o = new MallasDePiezas(casa.lista, material).grupo;
       o.scale.setScalar(k);
       o.rotation.y = -giro;
       o.position.set(q.x, y, q.y);
@@ -61,7 +70,7 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos): THREE.Group {
     for (let j = 0; j < 4; j++) sacos(p, q.x + Math.cos(j * 1.7 + i) * 0.9, q.y + Math.sin(j * 1.7 + i) * 0.9, y, j);
     for (let j = 0; j < 2; j++) p.forma('cilindro', COLOR.zarzo, q.x + Math.cos(j * 3 + i) * 1.8, q.y + Math.sin(j * 3 + i) * 1.8, 0.7, 0.7, 0.55, 0, y);
   });
-  grupo.add(new MallasDePiezas(p.lista, material).grupo);
+  grupo.add(new MallasDePiezas(p.lista, material).grupo, ...t.mallas());
   for (const q0 of b.escena.pajaros ?? []) { const q = b.en(q0); grupo.add(bandada(q, h(q.x, q.y))); }
   return grupo;
 }

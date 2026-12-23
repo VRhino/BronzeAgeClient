@@ -376,9 +376,7 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
-    // las empalizadas de un campamento de bandidos, las de los campamentos de un pueblo; su corral, con la cerca; sus muros, de piedra
-    if (pueblo?.bandidos) this.grupo.add(pintarPueblo(c, { ...pueblo, casas: [], cerca: pueblo.bandidos.corral, campos: [], extraccion: null }, pueblo.bandidos.muros));
+    if (pueblo) this.grupo.add(pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos, [...pueblo.campamentos.atacante.tramos, ...pueblo.campamentos.defensor.tramos]) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.
@@ -517,9 +515,8 @@ export function fundirSuelo(m: THREE.MeshLambertMaterial, mascara: (g: CanvasRen
 }
 
 /** El pueblo de una batalla de pueblo, con las cajas de la maqueta del mapa (`mundo3d/maquetas.ts`) a tamaño de verdad: casas de 3 m con su
- * tejado, cerca de 1,2 m, empalizadas de 2,5 m, campos y extracción; y los `muros` de piedra de 3 m de un campamento de bandidos. Una malla
- * por material, con las cajas fundidas en una geometría. */
-function pintarPueblo(c: Campo, t: Trazado, muros: { a: P; b: P }[] = []): THREE.Group {
+ * tejado, cerca de 1,2 m, empalizadas de 2,5 m, campos y extracción. Una malla por material, con las cajas fundidas en una geometría. */
+function pintarPueblo(c: Campo, t: Trazado): THREE.Group {
   const cajas = new Map<string, THREE.BufferGeometry[]>();
   const h = (x: number, z: number) => alturaDelCampo(c, x, z);
   /** Una caja de `ancho` (a lo largo de `giro`) × `fondo` × `alto` m con su suelo en (x, z) del campo: su base, en el punto más bajo de su huella. */
@@ -539,7 +536,6 @@ function pintarPueblo(c: Campo, t: Trazado, muros: { a: P; b: P }[] = []): THREE
     caja('techo', k.x, k.y, k.ancho + 0.6, k.fondo + 0.6, 0.9, k.giro, 3, 0);
   }
   for (const s of t.cerca) tramo('madera', s.a, s.b, 0.3, 1.2);
-  for (const s of muros) tramo('muro', s.a, s.b, 1.4, 3);
   for (const cm of [t.campamentos.atacante, t.campamentos.defensor]) for (const s of cm.tramos) tramo('madera', s.a, s.b, 0.4, 2.5);
   // los campos, en losetas de 5 m que siguen el terreno; encima, según el cultivo (como en la maqueta), las hileras o los olivos
   const suelo: Record<string, string> = { vid: 'tierra', oliva: 'rastrojo', cebada: 'cebada', sesamo: 'tierra', ganado: 'pasto' };
