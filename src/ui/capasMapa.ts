@@ -1,11 +1,13 @@
-// El botón de capas del mapa (Víctor, 2026-11-03), encima del zoom: en el modo mundo, los nombres de los nodos, la fertilidad del suelo
-// (2026-11-04) y hasta dónde se carga el mundo; en el modo mapa, los nombres, la fertilidad y las parcelas de bosque, cada una con su leyenda. Lo puesto se recuerda
+// Las capas del mapa (Víctor, 2026-11-03). En el mundo, la ventana «Vista»: los yacimientos, la fertilidad del suelo y hasta dónde se carga el mundo. En el modo mapa, un botón
+// encima del zoom: los nombres, la fertilidad y las parcelas de bosque, cada una con su leyenda. Lo puesto se recuerda
 // (`mundo/capasDelMapa.ts`). La fertilidad va por cultivo (0.190.0: cada cultivo tiene su tierra buena): desde 0.192.0 (Víctor, 2026-11-10) una
 // casilla por cada cultivo que tu Facción ya desbloqueó, y solo esos; se enciende una a la vez (es una sola capa pintada) con una leyenda común.
 import { capasDelMapa, colorDeFertilidad, cultivoDeLaCapa, distanciaDeCarga, fijarCapa, fijarCultivoDeLaCapa, fijarDistanciaDeCarga, type CapasDelMapa } from '../mundo/capasDelMapa';
 import { esCultivo, type Cultivo } from '../mundo/fertilidad';
 import { DISTANCIA_CARGA } from '../mundo3d/config';
+import { dibujo } from '../dibujos/dibujos';
 import { RECURSO_ICONO } from '../paletas';
+import { banda, cabecera, cinta } from './piezas';
 
 /** Cómo se nombra cada cultivo en la leyenda, con el icono de lo que da. */
 export const NOMBRE_DE_CULTIVO: Record<Cultivo, { nombre: string; de: string; da: string }> = {
@@ -44,9 +46,9 @@ function degradadoFertilidad(minima: number): string {
   return `linear-gradient(90deg, ${pasos.map((f) => `${rgb(f)} ${(Math.max(0, f) * 100).toFixed(1)}%`).join(', ')})`;
 }
 
-/** El botón y su lista. `modo` dice qué capas tiene esta pantalla; `minimaAldea`, dónde va el corte de la aldea en la leyenda; `cultivos`, los que
+/** El botón y su lista. `minimaAldea`, dónde va el corte de la aldea en la leyenda; `cultivos`, los que
  * tu Facción ya desbloqueó (`cultivosDesbloqueados`, ui/pueblos.ts): uno por casilla, y los demás no salen. */
-export function htmlCapas(modo: 'mundo' | 'mapa', minimaAldea = 0.3, cultivos: readonly Cultivo[] = ['trigo']): string {
+export function htmlCapas(minimaAldea = 0.3, cultivos: readonly Cultivo[] = ['trigo']): string {
   const c = capasDelMapa();
   const decimal = (x: number) => x.toFixed(1).replace('.', ',');
   const fertilidad = `<div class="mapa-capas-fertilidad" data-capas-fertilidad role="group" aria-label="Fertilidad del suelo por cultivo">${htmlCasillasDeFertilidad(cultivos)}</div>
@@ -54,8 +56,12 @@ export function htmlCapas(modo: 'mundo' | 'mapa', minimaAldea = 0.3, cultivos: r
         <span class="mapa-capas-rampa" style="background:${degradadoFertilidad(minimaAldea)}"><i style="left:${(minimaAldea * 100).toFixed(1)}%"></i></span>
         <span class="mapa-capas-extremos"><span>Yerma</span><span>Aldea desde ${decimal(minimaAldea)}</span><span>Fértil</span></span>
       </div>`;
-  const tematicas = modo === 'mapa'
-    ? `${fertilidad}
+  return `<div class="mapa-capas">
+    <button type="button" class="mapa-capas-boton" aria-expanded="false" aria-label="Capas del mapa" title="Capas del mapa">${ICONO}</button>
+    <div class="mapa-capas-lista" hidden>
+      <span class="faction-kicker">Capas</span>
+      ${fila('nombresDeNodos', 'Nombres de los nodos', c.nombresDeNodos)}
+      ${fertilidad}
       ${fila('parcelas', 'Parcelas de bosque', c.parcelas)}
       <div class="mapa-capas-leyenda" data-leyenda="parcelas"${c.parcelas ? '' : ' hidden'}>
         <span class="mapa-capas-muestra"><i style="--c:rgb(96, 200, 84)"></i>Libre: cabe una Leñera</span>
@@ -63,26 +69,12 @@ export function htmlCapas(modo: 'mundo' | 'mapa', minimaAldea = 0.3, cultivos: r
         <span class="mapa-capas-muestra"><i style="--c:rgb(196, 92, 74)"></i>En zona de otra Facción</span>
         <span class="mapa-capas-nota">Más llena cuanto más densa: más madera.</span>
       </div>
-      <p class="mapa-capas-nota">Solo sobre lo que has explorado.</p>`
-    : `${fertilidad}
       <p class="mapa-capas-nota">Solo sobre lo que has explorado.</p>
-      <span class="faction-kicker">Vista</span>
-      <label class="mapa-capas-rango">
-        <span>Distancia de carga <output data-carga-valor>${distanciaDeCarga()} u</output></span>
-        <input type="range" data-carga min="${DISTANCIA_CARGA.min}" max="${DISTANCIA_CARGA.max}" step="${DISTANCIA_CARGA.paso}" value="${distanciaDeCarga()}">
-      </label>
-      <p class="mapa-capas-nota">Hasta dónde se carga el mundo a tu alrededor. Más corta, menos trabajo para el equipo; la bruma tapa lo de más allá.</p>`;
-  return `<div class="mapa-capas">
-    <button type="button" class="mapa-capas-boton" aria-expanded="false" aria-label="Capas del mapa" title="Capas del mapa">${ICONO}</button>
-    <div class="mapa-capas-lista" hidden>
-      <span class="faction-kicker">Capas</span>
-      ${fila('nombresDeNodos', 'Nombres de los nodos', c.nombresDeNodos)}
-      ${tematicas}
     </div>
   </div>`;
 }
 
-/** Abre y cierra la lista (un clic fuera de ella la cierra) y avisa cada vez que se marca o desmarca una capa o se mueve la distancia de carga.
+/** Abre y cierra la lista (un clic fuera de ella la cierra) y avisa cada vez que se marca o desmarca una capa.
  * `cultivos`, los que se pueden ver ahora: al abrir la lista se rehacen sus casillas (la Facción pudo llegar a otro nivel desde que se pintó). */
 export function cablearCapas(raiz: HTMLElement, alCambiar: () => void, cultivos?: () => readonly Cultivo[]): void {
   const caja = raiz.querySelector<HTMLElement>(':scope > .mapa-capas');
@@ -118,12 +110,29 @@ export function cablearCapas(raiz: HTMLElement, alCambiar: () => void, cultivos?
     if (leyenda) leyenda.hidden = !casilla.checked;
     alCambiar();
   });
-  const rango = lista.querySelector<HTMLInputElement>('[data-carga]');
-  rango?.addEventListener('input', () => {
-    fijarDistanciaDeCarga(Number(rango.value));
-    const valor = lista.querySelector<HTMLOutputElement>('[data-carga-valor]');
-    if (valor) valor.value = `${distanciaDeCarga()} u`;
-    alCambiar();
-  });
 }
 
+const DISTANCIAS: [number, string, string][] = [[DISTANCIA_CARGA.min, 'Cerca', 'Va más ligero'], [DISTANCIA_CARGA.porDefecto, 'Media', 'Lo normal'], [DISTANCIA_CARGA.max, 'Lejos', 'Pide mejor equipo']];
+
+/** La ventana «Vista» del mundo: qué se ve en el suelo y hasta dónde se dibuja el mundo. */
+export function htmlVista(minimaAldea: number, cultivos: readonly Cultivo[]): string {
+  const c = capasDelMapa(), visible = cultivoVisible(cultivos), carga = distanciaDeCarga();
+  const cual = DISTANCIAS.reduce((m, x) => (Math.abs(x[0] - carga) < Math.abs(m[0] - carga) ? x : m))[0];
+  const pieza = (atributo: string, puesta: boolean, id: string, texto: string): string => `<button type="button" ${atributo} aria-pressed="${puesta}">${dibujo(id)}<span>${texto}</span></button>`;
+  return `${cabecera('Vista', 'data-panel-cerrar', 'relieve')}${banda}<div class="losa-cuerpo">${cinta('Qué se ve en el suelo')}
+    <div class="mu-piezas">${pieza('data-ver="nombresDeNodos"', c.nombresDeNodos, 'n-cobre', 'Yacimientos')}${cultivos.map((x) => pieza(`data-ver-cultivo="${x}"`, c.fertilidad && x === visible, x === 'trigo' ? 'fertil' : `r-${NOMBRE_DE_CULTIVO[x].da}`, `Fertilidad ${NOMBRE_DE_CULTIVO[x].de}`)).join('')}</div>
+    ${c.fertilidad ? `<div class="mu-leyenda"><span style="background:${degradadoFertilidad(minimaAldea)}"></span><small>Yerma</small><small>Cabe una aldea</small><small>Fértil</small></div>` : ''}
+    ${cinta('Hasta dónde se dibuja el mundo')}
+    <div class="mu-elige" role="radiogroup" aria-label="Distancia">${DISTANCIAS.map(([u, n, d]) => `<button type="button" role="radio" data-distancia="${u}" aria-checked="${u === cual}">${dibujo('relieve')}<b>${n}</b><span>${d}</span></button>`).join('')}</div></div>${banda}`;
+}
+
+export function cablearVista(raiz: HTMLElement, cultivos: readonly Cultivo[], alCambiar: () => void): void {
+  const cada = (selector: string, hacer: (b: HTMLElement) => void): void => raiz.querySelectorAll<HTMLElement>(selector).forEach((b) => b.addEventListener('click', () => { hacer(b); alCambiar(); }));
+  cada('[data-ver]', () => fijarCapa('nombresDeNodos', !capasDelMapa().nombresDeNodos));
+  cada('[data-ver-cultivo]', (b) => {
+    const x = b.dataset.verCultivo as Cultivo, quita = capasDelMapa().fertilidad && cultivoVisible(cultivos) === x;
+    if (!quita) fijarCultivoDeLaCapa(x);
+    fijarCapa('fertilidad', !quita);
+  });
+  cada('[data-distancia]', (b) => fijarDistanciaDeCarga(Number(b.dataset.distancia)));
+}

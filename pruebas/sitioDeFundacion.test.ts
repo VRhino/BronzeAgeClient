@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/apiCliente', () => ({ bloqueDeDatos: () => null, distanciasDeFundar: () => ({ plazas: 20, campamentos: 20 }) }));
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { MapaGenerado } from '../src/terreno';
-import { sitioDeFundacion } from '../src/ui/sitioDeFundacion';
+import { dondeSeFunda, sitioDeFundacion } from '../src/ui/sitioDeFundacion';
 
 // un mapa de 200×200 sin rasters (sin agua, llano, sin bosque), con un campamento en (100, 100) y un río por y = 40
 const mapa = { config: { ancho: 200, alto: 200 }, campamentos: [{ id: 'camp-0', posicion: { x: 100, y: 100 }, origen: 0 }], rios: [{ id: 'r', puntos: [{ x: 0, y: 40 }, { x: 200, y: 40 }], navegable: false, terminaEnLago: false }], nodos: [], bosques: [] } as unknown as MapaGenerado;
@@ -27,8 +27,8 @@ describe('Fundar sin adivinar', () => {
   });
 
   it('cerca de una plaza conocida o dentro del territorio de otra, no', () => {
-    const conPlaza = proy({ asentamientosConocidos: [{ posicion: { x: 160, y: 160 } }] });
-    expect(sitioDeFundacion(conPlaza, mapa, { x: 150, y: 160 }).motivo).toContain('otra plaza');
+    const conPlaza = proy({ asentamientosConocidos: [{ nombre: 'Hattusa', posicion: { x: 160, y: 160 } }] });
+    expect(sitioDeFundacion(conPlaza, mapa, { x: 150, y: 160 }).motivo).toContain('Muy cerca de Hattusa');
     const conZona = proy({ zonasFusionadas: [{ faccionId: 'f-2', contornos: [[{ x: 140, y: 140 }, { x: 190, y: 140 }, { x: 190, y: 190 }, { x: 140, y: 190 }]] }] });
     expect(sitioDeFundacion(conZona, mapa, { x: 170, y: 170 }).motivo).toContain('territorio');
   });
@@ -37,5 +37,21 @@ describe('Fundar sin adivinar', () => {
     const conNodo = { ...mapa, nodos: [{ id: 'n-1', tipo: 'piedra', rareza: 'comun', posicion: { x: 150, y: 150 }, cantidadInicial: 100 }] } as unknown as MapaGenerado;
     expect(sitioDeFundacion(proy(), conNodo, { x: 150, y: 158 }).motivo).toContain('yacimiento');
     expect(sitioDeFundacion(proy(), conNodo, { x: 150, y: 160 }).motivo).toBeNull();
+  });
+
+  it('dice cada requisito por separado', () => {
+    const faltan = (x: number, y: number) => sitioDeFundacion(proy(), mapa, { x, y }).requisitos.filter((r) => r.falta).map((r) => r.id);
+    expect(faltan(150, 150)).toEqual([]);
+    expect(faltan(100, 85)).toEqual(['merc']);
+    expect(faltan(150, 42)).toEqual(['rio']);
+  });
+
+  it('las manchas donde sí se funda dicen lo mismo que mirar cada punto', () => {
+    const manchas = dondeSeFunda(proy(), mapa, { x: 110, y: 70 }, 30);
+    const vale = (q: { x: number; y: number }) => sitioDeFundacion(proy(), mapa, q).motivo === null;
+    expect(manchas.length).toBeGreaterThan(0);
+    expect(manchas.every(vale)).toBe(true);
+    expect(manchas.some((q) => q.x === 100 && q.y === 60)).toBe(vale({ x: 100, y: 60 }));
+    expect(manchas.some((q) => q.x === 110 && q.y === 85)).toBe(false);
   });
 });

@@ -9,12 +9,11 @@
 // tropa, el Gobernador de la madre dentro de ella o de la avanzada (motor 0e283fb, cliente 0.179.0). Mejorar, reparar, destruir y cancelar su obra
 // son de la madre: Territorio, tarjeta de la avanzada.
 import { chipLiderazgo } from './liderazgo';
-import { bloqueDeDatos, capacidadDeViveres, radioDePuerta, tropasReclutables, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
+import { bloqueDeDatos, capacidadDeViveres, tropasReclutables, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
 import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, AvanzadaDeMapa, Escuadron } from '../tiposDominio';
-import { distanciaAlBorde } from './puerta';
 import { ayuda } from './ayuda';
-import { miColumna } from './ejercitos';
+import { columnaALaPuerta, miColumna } from './ejercitos';
 import { htmlEleccion } from './eleccion';
 import { iconoEnFila } from './iconosTropa';
 import { cartaDeEscuadra, candidataDeEscuadra, tropaConColor } from './tropaConColor';
@@ -110,45 +109,26 @@ const barra = (valor: number, tope: number): string => {
 export function puertaDeAvanzada(p: ProyeccionJugador, x: AvanzadaDeMapa, e: Escapar, ejecutar: Ejecutar): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta>; nota: string } {
   const nada = { acciones: [] as AccionPuerta[], ventanas: {} as Record<string, () => VentanaPuerta>, nota: '' };
   const mi = miColumna(p);
-  if (!mi || !operativa(x) || !puertaAbierta(p, x)) return nada;
-  const d = distanciaAlBorde(p, mi.posicionActual, x.posicion);
-  const puerta = radioDePuerta();
-  if (d > puerta) return { ...nada, nota: `<p class="asent-lado-nota">Acerca tu columna a su puerta (está a ${n0(Math.ceil(d))} de su borde; se entra a ${puerta} o menos).</p>` };
+  if (!mi || !operativa(x) || !puertaAbierta(p, x) || !columnaALaPuerta(p, x.posicion)) return nada;
   const solo = mi.participantes.length === 1;
   const lider = solo || mi.liderId === p.heroeId;
   const acciones: AccionPuerta[] = [];
-  if (lider) acciones.push({ id: 'entrar', etiqueta: solo ? 'Entrar' : 'Entrar con el ejército', icono: '🚪', principal: true });
+  if (lider) acciones.push({ id: 'entrar', etiqueta: solo ? 'Entrar' : 'Entrar con el ejército', icono: 'puerta', principal: true });
   const trigo = Math.floor(x.almacen?.trigo ?? 0);
   const hueco = capacidadDeViveres() * Math.max(1, mi.participantes.length) - Math.floor(p.heroe.viveres ?? 0);
-  if (lider && trigo >= 1 && hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: '🌾', titulo: `Llena los víveres de tu columna con el trigo de su almacén (hay ${trigo}).` });
+  if (lider && trigo >= 1 && hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: 'r-trigo', titulo: `Llena los víveres de tu columna con el trigo de su almacén (hay ${trigo}).` });
   const ventanas: Record<string, () => VentanaPuerta> = {};
   const pie = '<p class="faction-error" data-avanzada-error role="alert"></p>';
   const cablear = (cuerpo: HTMLElement): void => cablearAvanzada(cuerpo, p, x, ejecutar);
   if (x.propia && (htmlGuarnicionTuya(p, x, true, e) || mercenariosDeAvanzada(p, x, e))) {
-    acciones.push({ id: 'guarnicion', etiqueta: 'Guarnición', icono: '🛡', ventana: true });
-    ventanas.guarnicion = () => ({ titulo: 'Tu guarnición', icono: iconoDeAvanzada(x.etapa), ancho: 'estrecha', html: `${htmlGuarnicionTuya(p, x, true, e)}${mercenariosDeAvanzada(p, x, e)}${pie}`, cablear });
+    acciones.push({ id: 'guarnicion', etiqueta: 'Guarnición', icono: 'defensa', ventana: true });
+    ventanas.guarnicion = () => ({ titulo: 'Tu guarnición', icono: 'o-avanzada', ancho: 'estrecha', html: `${htmlGuarnicionTuya(p, x, true, e)}${mercenariosDeAvanzada(p, x, e)}${pie}`, cablear });
   }
   if (x.propia && htmlCargaAlAlmacen(p, x, true, e, false)) {
-    acciones.push({ id: 'carga', etiqueta: 'Carga', icono: '📦', ventana: true });
-    ventanas.carga = () => ({ titulo: 'Al almacén', icono: iconoDeAvanzada(x.etapa), ancho: 'estrecha', html: `${htmlCargaAlAlmacen(p, x, true, e, false)}${pie}`, cablear });
+    acciones.push({ id: 'carga', etiqueta: 'Carga', icono: 'alijo', ventana: true });
+    ventanas.carga = () => ({ titulo: 'Al almacén', icono: 'o-avanzada', ancho: 'estrecha', html: `${htmlCargaAlAlmacen(p, x, true, e, false)}${pie}`, cablear });
   }
-  return { acciones, ventanas, nota: `${lider ? '' : '<p class="asent-lado-nota">Solo el Líder hace entrar al ejército.</p>'}${pie}` };
-}
-
-/** Cablea los botones directos de la puerta de la avanzada (Entrar y Llenar víveres) de la ficha del mapa. */
-export function cablearPuertaDeAvanzada(cont: HTMLElement, p: ProyeccionJugador, x: AvanzadaDeMapa, ejecutar: Ejecutar): void {
-  const error = cont.querySelector<HTMLElement>('[data-avanzada-error]');
-  const enviar = (sel: string, tipo: string, params: object): void => {
-    const b = cont.querySelector<HTMLButtonElement>(sel);
-    b?.addEventListener('click', async () => {
-      b.disabled = true;
-      const mensaje = await ejecutar(tipo, params);
-      b.disabled = false;
-      if (error) error.textContent = mensaje ?? '';
-    });
-  };
-  enviar('[data-puerta="entrar"]', 'entrarEnAvanzada', { heroeId: p.heroeId, avanzadaId: x.id });
-  enviar('[data-puerta="viveres"]', 'repostar', { heroeId: p.heroeId, lugarId: x.id });
+  return { acciones, ventanas, nota: lider ? '' : 'Solo el Líder hace entrar al ejército.' };
 }
 
 /** Cablea los botones de la avanzada (los de la ficha del mapa y los de la pantalla de dentro). */

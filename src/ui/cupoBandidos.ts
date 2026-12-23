@@ -5,7 +5,7 @@
  */
 import { rendimientosBandidos } from '../apiCliente';
 import { textoEnTiempoReal } from './estadoCliente';
-import { marcasNivel } from './juegoVisual';
+import { letrero } from './piezas';
 
 /** Cuántas de la ventana van gastadas y en cuántos minutos queda libre otra con botín entero (null si ninguna gastada). El motor solo poda la lista al destruir otra:
  * aquí se filtra a la ventana. */
@@ -17,14 +17,10 @@ export function cupoDeBandidos(destruidos: readonly number[], instante: number, 
   return { usadas: Math.min(dentro.length, r.completas), completas: r.completas, liberaEnMin: libera === null ? null : Math.max(1, Math.ceil((libera + ventanaMs - instante) / 60_000)) };
 }
 
-/** La fila «Botín de hoy» de la ficha de un campamento: rombos gastados de las completas y cuándo vuelve el botín. `soloMonedas`: anillo con plaza. */
+/** Las bolitas de los campamentos que hoy aún dan el botín entero, y cuándo vuelve. `soloMonedas`: anillo con plaza. */
 export function htmlCupoBandidos(destruidos: readonly number[], instante: number, soloMonedas: boolean): string {
-  if (soloMonedas) return '<div class="dato-largo cupo-bandidos"><span>Botín</span><strong>Solo monedas</strong><small>Es de los novatos sin plaza: no gasta tu cupo.</small></div>';
-  const { usadas, completas, liberaEnMin } = cupoDeBandidos(destruidos, instante);
-  const lleno = usadas >= completas;
-  const en = (min: number): string => textoEnTiempoReal(min * 60_000).replace(/ /g, '\u00a0');
-  const pie = liberaEnMin === null ? `${completas} al día con botín entero.`
-    : lleno ? `Solo monedas. Botín de nuevo en ${en(liberaEnMin)}.`
-      : `Quedan ${completas - usadas}. Otro más en ${en(liberaEnMin)}.`;
-  return `<div class="dato-largo cupo-bandidos${lleno ? ' lleno' : ''}"><span>Botín de hoy</span>${marcasNivel(usadas, completas)}<strong>${usadas} de ${completas}</strong><small>${pie}</small></div>`;
+  if (soloMonedas) return '<p>Lo demás es para quien aún no tiene ciudad: no gasta tu cupo.</p>';
+  const { usadas, completas, liberaEnMin } = cupoDeBandidos(destruidos, instante), quedan = completas - usadas, vuelve = liberaEnMin === null ? '' : textoEnTiempoReal(liberaEnMin * 60_000);
+  return `<div class="mu-cupo" tabindex="0"${letrero('Botín entero', [`Los ${completas} primeros de cada día dan todo. Después, solo monedas.`, vuelve && quedan > 0 ? `Otro más en ${vuelve}.` : ''])}>
+    <span>${Array.from({ length: completas }, (_, i) => `<i${i < usadas ? '' : ' class="si"'}></i>`).join('')}</span>${quedan > 0 ? `Botín entero: ${quedan} más hoy` : `Hoy ya solo monedas. Botín entero en ${vuelve}`}</div>`;
 }

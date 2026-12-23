@@ -39,21 +39,22 @@ const carta = (p: ProyeccionJugador): string => FICHA_COLUMNA_AJENA.html(p, colu
 const ventana = (p: ProyeccionJugador): string => ventanaDeHeroeAjeno(p, columna, 'h-2', ctx).html;
 
 describe('la carta de una columna ajena', () => {
-  test('de lejos: nombre, clase, la tropa y el ojo; ni nivel, ni herida, ni «Inspeccionar»', () => {
+  test('de lejos: nombre, de quién es, la tropa y el ojo; ni nivel, ni herida, ni «Inspeccionar»', () => {
     const h = carta(proy({ x: 1, y: 0 }, false));
-    expect(h).toContain('Columna enemiga');
-    expect(h).toContain('<b>Agamenón</b>');
+    expect(h).toContain('En guerra');
+    expect(h).toContain('De Hatti');
+    expect(h).toContain('Agamenón');
     expect(h).toContain('data-puerta-ventana="heroe:h-2"');
-    expect(h).toContain('sin mirar: toca el ojo');
-    expect(h).not.toContain('Nivel VII');
-    expect(h).not.toContain('herido');
+    expect(h).toContain('Toca un ojo para mirar de cerca.');
+    expect(h).not.toContain('nivel 7');
+    expect(h).not.toContain('Herido');
     expect(h).not.toContain('data-ajeno="inspeccionar"');
   });
-  test('vista de cerca: «Nivel VII», la herida y cuándo se miró', () => {
+  test('vista de cerca: su nivel, la herida y cuándo se miró', () => {
     const h = carta(proy({ x: 1, y: 0 }, true));
-    expect(h).toContain('Nivel VII');
-    expect(h).toContain('herido 9 min');
-    expect(h).toMatch(/visto hace /);
+    expect(h).toContain('nivel 7');
+    expect(h).toContain('Herido, 9 min');
+    expect(h).toMatch(/Mirada de cerca hace /);
   });
   test('que solo lleva heridos lo dice el informe, nunca el héroe público', () => {
     expect(carta(proy({ x: 0.5, y: 0 }, true))).toContain('Solo lleva héroes heridos');
@@ -78,7 +79,7 @@ describe('la ventana de un héroe ajeno', () => {
   test('lejos, «Mirar de cerca» sale apagado con su motivo', () => {
     const h = ventana(proy({ x: 30, y: 0 }, false));
     expect(h).toMatch(/data-ha-mirar disabled/);
-    expect(h).toContain('Mirar de cerca: Acércate: estás a 30');
+    expect(h).toContain('Mirar de cerca: Acércate más.');
   });
   test('con informe: un rombo lleno por hombre, el nivel de la tropa en romanos y la ficha de mercenario', () => {
     const h = ventana(proy({ x: 1, y: 0 }, true));

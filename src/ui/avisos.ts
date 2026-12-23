@@ -439,7 +439,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const proy = estadoCliente.proyeccionUltima;
     const quien = proy && p?.heroeId ? nombreDeHeroe(proy, p.heroeId) : 'Un héroe';
     let texto: string | null = null;
-    if (e.codigo === 'columna.union_pedida' && p?.liderId === heroeId && p.heroeId !== heroeId && esPeticionNueva(p.heroeId ?? '', p.expiraEn ?? 0)) texto = `${quien} pide unirse a tu ejército: tienes ${textoEnTiempoReal((p.expiraEn ?? 0) - (proy?.instante ?? 0))} para contestar (botón ⚑ del mapa).`;
+    if (e.codigo === 'columna.union_pedida' && p?.liderId === heroeId && p.heroeId !== heroeId && esPeticionNueva(p.heroeId ?? '', p.expiraEn ?? 0)) texto = `${quien} pide unirse a tu ejército: tienes ${textoEnTiempoReal((p.expiraEn ?? 0) - (proy?.instante ?? 0))} para contestar, en Ejército.`;
     else if (e.codigo === 'columna.union_rechazada' && p?.heroeId === heroeId) texto = 'El Líder ha rechazado tu petición de unirte al ejército.';
     else if (e.codigo === 'columna.union_en_campo' && p?.heroeId === heroeId) {
       const mia = proy?.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === heroeId));

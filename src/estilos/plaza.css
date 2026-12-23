@@ -1,7 +1,7 @@
-/* La plaza (`.ciudad-screen`, maqueta aprobada por Víctor, 2026-12-23). Lo que comparte con el campamento, los pueblos y las avanzadas (`.plaza-3d`) sigue en `style.css`. */
-.ciudad-screen { --col-izq: 326px; --minimapa: 172px; --riel-alto: 88px; font-size: 14px; line-height: 1.4; }
+/* La plaza (`.ciudad-screen`, maqueta aprobada por Víctor, 2026-12-23). Lo que lleva `.hud-barro` vale también en el mundo (`mundo.css`). Lo que comparte con el campamento, los pueblos y las avanzadas (`.plaza-3d`) sigue en `style.css`. */
+.ciudad-screen { --col-izq: 326px; --minimapa: 172px; --riel-alto: 88px; }
 :where(.pz-blason, .pz-barra, .pz-riel, .pz-obras) button, .pz-salir { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
-.ciudad-screen :is(.pz-blason, .pz-barra, .pz-riel, .jugador-botones) :focus-visible, .ciudad-screen :is(.pz-salir, .mapa-avatar):focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+.hud-barro :is(.pz-blason, .pz-barra, .pz-riel, .jugador-botones) :focus-visible, .hud-barro :is(.pz-salir, .mapa-avatar):focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 
 /* ---- la columna de la izquierda ---- */
 .ciudad-screen.plaza-3d .asent-izq { top: 6px; left: 6px; width: 332px; padding: 8px 8px 12px; gap: 16px; max-height: calc(100% - 140px); }
@@ -83,9 +83,6 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-almacen { display: flex; align-items: center; gap: 7px; padding: 3px 10px; }
 .pz-medidores { display: flex; align-items: stretch; }
 .pz-bien { display: flex; flex-direction: column; align-items: center; width: 56px; color: #fff0cc; font: 700 14px/18px var(--fuente-titulo); white-space: nowrap; }
-.pz-hueco { position: relative; display: grid; place-items: center; width: 100%; height: 42px; border-radius: 4px; overflow: hidden; background: #0d070499; box-shadow: inset 0 3px 7px #000a; }
-.pz-hueco::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--l); background: linear-gradient(#d8a24caa, #7d5326aa); border-top: 2px solid #ffd76a; }
-.pz-hueco .dibujo { position: relative; width: 36px; height: 34px; }
 .pz-bien.lleno { color: #ffb9a0; }
 .pz-bien.lleno .pz-hueco::before { background: linear-gradient(#d2482fcc, #8f2413cc); border-color: #ff9b7a; }
 .pz-vacio { padding: 8px; color: #cdb583; }
@@ -112,18 +109,18 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .asent-ocupacion .dibujo { width: 42px; height: 38px; }
 
 /* ---- la derecha: el medallón del héroe y los estandartes ---- */
-.ciudad-screen .mapa-avatar { top: 14px; right: 14px; width: 66px; height: 66px; padding: 0; display: grid; place-items: center; border: 0; background: radial-gradient(circle, #4f7fb5, #1d3558); box-shadow: 0 0 0 2px #1a1008, 0 0 0 6px #d8b878, 0 0 0 8px #1a1008, 0 6px 14px #000a; }
-.ciudad-screen .mapa-avatar .dibujo { width: 50px; height: 48px; }
-.ciudad-screen .mapa-avatar i { position: absolute; right: -5px; bottom: -5px; width: 26px; height: 26px; border-radius: 50%; background: #d9a63e; color: #2a1206; font: 700 13px/26px var(--fuente-titulo); text-align: center; box-shadow: 0 0 0 2px #1a1008; }
-.ciudad-screen .mapa-menu { top: 92px; right: 14px; }
-.ciudad-screen.plaza-3d .jugador-botones { position: absolute; top: 106px; right: 0; margin: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
-.ciudad-screen.plaza-3d .jugador-botones button { width: 70px; height: 66px; padding: 4px 4px 0 14px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 3px; color: var(--oro-claro); background: linear-gradient(90deg, #6b2a17, #8f3a20); border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 11px 50%); }
-.ciudad-screen.plaza-3d .jugador-botones button:hover { filter: brightness(1.2); }
-.ciudad-screen.plaza-3d .jugador-botones button.activo { width: 82px; color: #3a170b; background: linear-gradient(90deg, #c99a55, #e7cfa0); }
-.ciudad-screen .jugador-botones svg { width: 36px; height: 34px; }
-.ciudad-screen .jugador-nombre { display: block; margin-left: -5px; font: 600 11.5px/16px Inter, sans-serif; letter-spacing: -0.3px; white-space: nowrap; }
-.ciudad-screen.plaza-3d .jugador-botones .jugador-badge { top: 3px; right: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #ffd23f; color: #2a1608; font: 700 12px/18px Inter, sans-serif; }
-.ciudad-screen.plaza-3d .jugador-botones .jugador-badge.peligro { background: #c8372b; color: #fff; }
+.hud-barro .mapa-avatar { top: 14px; right: 14px; width: 66px; height: 66px; padding: 0; display: grid; place-items: center; border: 0; background: radial-gradient(circle, #4f7fb5, #1d3558); box-shadow: 0 0 0 2px #1a1008, 0 0 0 6px #d8b878, 0 0 0 8px #1a1008, 0 6px 14px #000a; }
+.hud-barro .mapa-avatar .dibujo { width: 50px; height: 48px; }
+.hud-barro .mapa-avatar i { position: absolute; right: -5px; bottom: -5px; width: 26px; height: 26px; border-radius: 50%; background: #d9a63e; color: #2a1206; font: 700 13px/26px var(--fuente-titulo); text-align: center; box-shadow: 0 0 0 2px #1a1008; }
+.hud-barro .mapa-menu { top: 92px; right: 14px; }
+.hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones { position: absolute; top: 106px; right: 0; margin: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
+.hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button { position: relative; width: 70px; height: 66px; padding: 4px 4px 0 14px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 3px; color: var(--oro-claro); background: linear-gradient(90deg, #6b2a17, #8f3a20); border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 11px 50%); }
+.hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button:hover { filter: brightness(1.2); }
+.hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button.activo { width: 82px; color: #3a170b; background: linear-gradient(90deg, #c99a55, #e7cfa0); }
+.hud-barro .jugador-botones svg { width: 36px; height: 34px; }
+.hud-barro .jugador-nombre { display: block; margin-left: -5px; font: 600 11.5px/16px Inter, sans-serif; letter-spacing: -0.3px; white-space: nowrap; }
+.hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones .jugador-badge { position: absolute; margin: 0; padding: 0 4px; top: 3px; right: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #ffd23f; color: #2a1608; font: 700 12px/18px Inter, sans-serif; }
+.hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones .jugador-badge.peligro { background: #c8372b; color: #fff; }
 .ciudad-screen .asent-der { top: max(104px, calc(var(--pie-fin, 0px) + 14px)); right: 98px; width: 250px; bottom: 214px; }
 .ciudad-screen:has(.asent-ocupacion:not([hidden])) .asent-der { top: calc(var(--pie-fin, 0px) + 84px); }
 
@@ -156,22 +153,22 @@ body:has(.ciudad-screen.construyendo) .chat-raiz.abierto { --chat-abajo: 236px; 
 body:has(.chat-raiz.abierto) .ciudad-screen.construyendo .asent-izq { max-height: calc(100% - 516px); }
 
 /* ---- el marco de las ventanas: cabecera de barniz y bandas de espirales; por dentro, lo de cada una ---- */
-.ciudad-screen .asent-ventana { padding-bottom: 26px; background: #1c130b; border: 0; box-shadow: var(--marco); }
-.ciudad-screen.plaza-3d .asent-ventana .asent-ventana-cab { position: relative; gap: 9px; margin-bottom: 26px; padding: 5px 6px 5px 14px; background: linear-gradient(var(--barniz), #43190b); border: 0; color: var(--oro-claro); }
-.ciudad-screen.plaza-3d .asent-ventana .asent-ventana-cab::after, .ciudad-screen .asent-ventana::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; width: auto; height: 26px; margin: 0; box-sizing: border-box; opacity: 1; background: var(--barro) var(--espirales) 0 0 / 20px 20px; border: solid var(--barniz); border-width: 3px 0; }
-.ciudad-screen .asent-ventana::after { top: auto; bottom: 0; }
-.ciudad-screen .asent-ventana-titulo h2 { font-size: 19px; letter-spacing: 0; }
-.ciudad-screen .asent-ventana-icono .dibujo { width: 38px; height: 34px; }
-.ciudad-screen .asent-ventana-cerrar { width: 38px; height: 38px; font-size: 18px; border: 0; background: none; color: var(--oro-claro); }
-.ciudad-screen .asent-ventana-cerrar:hover { color: #fff3d4; }
-.ciudad-screen .asent-ventana[data-ancho="completa"] { right: 92px; }
-.ciudad-screen .asent-ventana[data-ancho="centrada"] { left: calc(50% + 126px); width: min(960px, calc(100% - 462px)); }
+.hud-barro .asent-ventana { padding-bottom: 26px; background: #1c130b; border: 0; box-shadow: var(--marco); }
+.hud-barro:is(.plaza-3d, .mundo-screen) .asent-ventana .asent-ventana-cab { position: relative; gap: 9px; margin-bottom: 26px; padding: 5px 6px 5px 14px; background: linear-gradient(var(--barniz), #43190b); border: 0; color: var(--oro-claro); }
+.hud-barro:is(.plaza-3d, .mundo-screen) .asent-ventana .asent-ventana-cab::after, .hud-barro .asent-ventana::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; width: auto; height: 26px; margin: 0; box-sizing: border-box; opacity: 1; background: var(--barro) var(--espirales) 0 0 / 20px 20px; border: solid var(--barniz); border-width: 3px 0; }
+.hud-barro .asent-ventana::after { top: auto; bottom: 0; }
+.hud-barro .asent-ventana-titulo h2 { font-size: 19px; letter-spacing: 0; }
+.hud-barro .asent-ventana-icono .dibujo { width: 38px; height: 34px; }
+.hud-barro .asent-ventana-cerrar { width: 38px; height: 38px; font-size: 18px; border: 0; background: none; color: var(--oro-claro); }
+.hud-barro .asent-ventana-cerrar:hover { color: #fff3d4; }
+.hud-barro .asent-ventana[data-ancho="completa"] { right: 92px; }
+.hud-barro .asent-ventana[data-ancho="centrada"] { left: calc(50% + 126px); width: min(960px, calc(100% - 462px)); }
 .ciudad-screen:has(.asent-ventana[data-ancho="completa"]:not([hidden])) :is(.asent-izq, .asent-minimapa), .ciudad-screen:has(.asent-ventana:not([hidden])) .misiones-rastreador { visibility: hidden; }
-.ciudad-screen .asent-ventana[data-ancho="grande"] { left: 350px; right: 92px; width: auto; max-width: 1040px; }
+.hud-barro .asent-ventana[data-ancho="grande"] { left: 350px; right: 92px; width: auto; max-width: 1040px; }
 body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none; }
 /* los paneles de los estandartes: Base y Facción, a toda la altura; los pequeños, junto a la columna */
-.ciudad-screen :where(.jugador-panel) { left: 350px; top: calc(var(--pie-fin, 0px) + 14px); }
-.ciudad-screen .jugador-panel.jugador-panel-completo { top: 8px; bottom: 8px; left: 8px; right: 92px; }
+.hud-barro :where(.jugador-panel) { left: 350px; top: calc(var(--pie-fin, 0px) + 14px); }
+.hud-barro .jugador-panel.jugador-panel-completo { top: 8px; bottom: 8px; left: 8px; right: 92px; }
 
 /* ---- pantallas más pequeñas ---- */
 @media (max-width: 1330px) and (min-height: 521px) {
@@ -188,9 +185,9 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
 @media (max-width: 1190px) and (min-height: 521px) {
   .ciudad-screen { --minimapa: 120px; }
   .pz-riel { left: calc(50% + 16px); max-width: calc(100% - 352px); }
-  .ciudad-screen .asent-ventana[data-ancho="centrada"] { left: calc(50% - 38px); width: min(960px, calc(100% - 108px)); }
-  .ciudad-screen .asent-ventana[data-ancho="grande"] { left: 16px; }
-  .ciudad-screen:has(.asent-ventana:is([data-ancho="centrada"], [data-ancho="grande"]):not([hidden])) .asent-izq { visibility: hidden; }
+  .hud-barro .asent-ventana[data-ancho="centrada"] { left: calc(50% - 38px); width: min(960px, calc(100% - 108px)); }
+  .hud-barro .asent-ventana[data-ancho="grande"] { left: 16px; }
+  .hud-barro:has(.asent-ventana:is([data-ancho="centrada"], [data-ancho="grande"]):not([hidden])) .asent-izq { visibility: hidden; }
   .pz-riel button { font-size: 11px; letter-spacing: -0.2px; }
   body:has(.ciudad-screen) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 140px; }
   .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 190px); }
@@ -199,11 +196,11 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
 @media (max-width: 760px) and (min-height: 521px) {
   .ciudad-screen.plaza-3d .asent-izq { width: 300px; zoom: 0.92; max-height: calc(100% - 470px); }
   .pz-blason h1 { font-size: 20px; }
-  .ciudad-screen .mapa-avatar { top: 10px; right: 10px; zoom: 0.8; }
-  .ciudad-screen.plaza-3d .jugador-botones { top: 70px; gap: 4px; }
-  .ciudad-screen.plaza-3d .jugador-botones button { width: 54px; height: 37px; justify-content: center; padding-top: 0; }
-  .ciudad-screen .jugador-nombre { display: none; }
-  .ciudad-screen .jugador-botones svg { width: 30px; height: 28px; }
+  .hud-barro .mapa-avatar { top: 10px; right: 10px; zoom: 0.8; }
+  .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones { top: 70px; gap: 4px; }
+  .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button { width: 54px; height: 37px; justify-content: center; padding-top: 0; }
+  .hud-barro .jugador-nombre { display: none; }
+  .hud-barro .jugador-botones svg { width: 30px; height: 28px; }
   .pz-riel { left: 14px; right: 14px; bottom: 14px; transform: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); width: auto; max-width: none; }
   .pz-riel button { width: auto; height: 58px; }
   .pz-riel button > .dibujo:first-child { height: 36px; }
@@ -218,8 +215,8 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
   .pz-salir .dibujo { width: 48px; height: 36px; margin: 0; }
   .pz-salir span { padding: 0; font-size: 14px; background: none; box-shadow: none; }
   .ciudad-screen .asent-minimapa, .ciudad-screen .misiones-rastreador { display: none; }
-  .ciudad-screen.plaza-3d :is(.asent-ventana, .jugador-panel-completo) { inset: 10px; width: auto; max-height: none; transform: none; z-index: 8; }
-  .ciudad-screen :where(.jugador-panel) { left: 16px; top: 74px; z-index: 8; }
+  .hud-barro:is(.plaza-3d, .mundo-screen) :is(.asent-ventana, .jugador-panel-completo) { inset: 10px; width: auto; max-height: none; transform: none; z-index: 8; }
+  .hud-barro :where(.jugador-panel) { left: 16px; top: 74px; z-index: 8; }
   .ciudad-screen .asent-der, .ciudad-screen:has(.asent-ocupacion:not([hidden])) .asent-der { top: 14px; bottom: 436px; left: 14px; right: 76px; width: auto; z-index: 4; }
   .ciudad-screen .asent-ocupacion { top: auto; bottom: 436px; left: 10px; transform: none; max-width: calc(100% - 72px); }
   .ciudad-screen .asent-ocupacion .dibujo { display: none; }
@@ -233,15 +230,15 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
 }
 /* móvil apaisado: toda la pantalla va al 60 %, así que lo pequeño crece y se quedan los dibujos */
 @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
-  .ciudad-screen.plaza-3d .asent-ventana { left: 10px; right: 96px; width: auto; max-width: none; z-index: 8; }
+  .hud-barro:is(.plaza-3d, .mundo-screen) .asent-ventana { left: 10px; right: 96px; width: auto; max-width: none; z-index: 8; }
   .ciudad-screen.plaza-3d .asent-izq { zoom: 1.05; }
   .pz-obras .pz-obra:nth-child(n + 2), .pz-cola { display: none; }
   .pz-riel button { height: 62px; }
   .pz-riel button > span { display: none; }
-  .ciudad-screen .jugador-nombre { display: none; }
-  .ciudad-screen.plaza-3d .jugador-botones button { width: 84px; height: 50px; justify-content: center; padding-top: 0; }
-  .ciudad-screen.plaza-3d .jugador-botones { top: 98px; gap: 4px; }
-  .ciudad-screen .jugador-botones svg { width: 46px; height: 42px; }
+  .hud-barro .jugador-nombre { display: none; }
+  .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button { width: 84px; height: 50px; justify-content: center; padding-top: 0; }
+  .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones { top: 98px; gap: 4px; }
+  .hud-barro .jugador-botones svg { width: 46px; height: 42px; }
   body:has(.ciudad-screen) .chat-raiz:not(.abierto) { --chat-izq: 116px; --chat-abajo: 14px; }
   @media (max-width: 760px) {
     .ciudad-screen.plaza-3d .asent-izq { zoom: 0.9; }

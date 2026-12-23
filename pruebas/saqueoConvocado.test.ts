@@ -29,8 +29,8 @@ const batalla = (o: Partial<BatallaVisible> = {}): BatallaVisible => ({
   convocatoriaHasta: AHORA + 24_000, ladoParaUnirse: 'defensor', bloqueoCaravanaIds: ['car-1'], ...o,
 });
 const proy = (batallas: BatallaVisible[], extra: object = {}): ProyeccionJugador => ({
-  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [{ id: 'f-1', nombre: 'Los Atridas' }], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [],
-  heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
+  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [{ id: 'f-1', nombre: 'Los Atridas' }], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [], nombresDeCompaneros: { m: 'Hektor' },
+  heroe: { displayName: 'Víctor', ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
   asentamientos: [{ id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 0, y: 0 }, nivel: 3, casasCompradas: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }], almacen: {}, cargos: { tesoreroId: 'h' } },
     { id: 'as-2', nombre: 'Eretria', faccionId: 'f-1', posicion: { x: 50, y: 0 }, nivel: 2, edificios: [] }],
   asentamientosAvistados: [], asentamientosConocidos: [], batallas,
@@ -147,19 +147,21 @@ describe('«¡Asaltada!» en la flota', () => {
 
 describe('ficha de la batalla del saqueo', () => {
   test('«Saqueo de caravana», nivel del campamento, lo que queda para entrar y la escolta', () => {
-    const h = htmlFichaBatalla(proy([batalla()]), batalla(), impideUnirseASaqueo(batalla()), e);
-    expect(h).toContain('Saqueo de caravana · convocándose');
-    expect(h).toContain('Nivel 2');
-    expect(h).toContain('⏳ 0:24 para entrar');
-    expect(h).toContain('width:80.0%');
-    expect(h).toContain('🛡 2 · 🗡 1 mercenario');
+    const h = htmlFichaBatalla(proy([batalla()]), batalla(), impideUnirseASaqueo(batalla()));
+    expect(h).toContain('Saqueo de caravana');
+    expect(h).toContain('Se reúnen los héroes.');
+    expect(h).toContain('Asaltan Bandidos II.');
+    expect(h).toContain('<b>0:24</b> para entrar');
+    expect(h).toContain('--l:80.0%');
+    expect(h).toContain('<small><b>2</b>tuyos</small>');
+    expect(h).toContain('<b>Hektor</b>');
     expect(h).toContain('data-unirse-lado=""');
     expect(h).not.toContain('disabled');
   });
 
   test('ya en curso no hay reloj; si el motor no te deja unirte, el botón sale deshabilitado con el motivo', () => {
     const b = batalla({ estado: 'en_curso', ladoParaUnirse: undefined });
-    const h = htmlFichaBatalla(proy([b]), b, impideUnirseASaqueo(b), e);
+    const h = htmlFichaBatalla(proy([b]), b, impideUnirseASaqueo(b));
     expect(h).not.toContain('para entrar');
     expect(h).toContain('disabled');
     expect(h).toContain('Ahora no puedes unirte a esta batalla');
@@ -167,8 +169,8 @@ describe('ficha de la batalla del saqueo', () => {
 
   test('la ficha de un asedio no cambia', () => {
     const b = batalla({ contexto: { tipo: 'asedio', asentamientoId: 'as-2' } });
-    const h = htmlFichaBatalla(proy([b]), b, '', e);
-    expect(h).toContain('Asedio · convocándose');
-    expect(h).not.toContain('Campamento');
+    const h = htmlFichaBatalla(proy([b]), b, '');
+    expect(h).toContain('Asedio');
+    expect(h).not.toContain('Asaltan');
   });
 });

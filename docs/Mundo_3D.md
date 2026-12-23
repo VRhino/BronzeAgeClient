@@ -25,7 +25,7 @@ escalas y la cámara se decidieron con la mesa de escalas 3D del motor (`Conside
 |---|---|
 | Copa de árbol | 0,3 u |
 | Maquetas en general (`maqueta`) | ×0,8 (Víctor, 2026-11-07); los factores de abajo van encima |
-| Plazas (maquetas) | la ciudad, al 10 % del radio de su zona; todo ×1,7 de alto (`altoPlaza`) |
+| Plazas (maquetas) | la ciudad, al 10 % del radio de su zona; todo ×1,7 de alto (`altoPlaza`); en lo alto, la enseña de su Facción (su color y su emblema, `TELA`), o la bandera negra si la tienen los rebeldes |
 | Pueblos, aldeas y avanzadas | ×1,6 (`pueblo`, `avanzada`) |
 | Rocas de los nodos | ×0,5 (`nodo`) |
 | Héroes y tropa | ×2 (soldado de 3,3 m de Unity, 1 u = 12 m) |
@@ -69,7 +69,7 @@ del héroe solo (`radioDeVision`); el 3D tiene que seguir a la de la columna. El
 | Ruta, destino, mira del héroe; cintas pegadas al relieve | `src/mundo3d/lineas.ts` (hecho) | Proyección |
 | Clic, arrastre, rueda y teclas | `src/mundo3d/entrada.ts` (hecho) | El clic acaba en `objetosBajoElClic` y `marcharA` |
 | La lista de qué hay bajo el clic | `src/ui/eleccionClic.ts` (hecho) | Proyección |
-| Nombres: plazas, nodos, Miradas, tierra ajena (los de los nodos se quitan con el botón de capas); la capa va con `z-index: 0`, por debajo de todo el HUD (0.200.0) | `src/mundo3d/etiquetas.ts` (hecho) | Proyección y artefacto |
+| Marcas: un medallón con su dibujo y una placa con su nombre (las de los yacimientos se quitan en la ventana «Vista»); la capa va con `z-index: 0`, por debajo de todo el HUD | `src/mundo3d/carteles.ts` (qué marca lleva cada cosa) y `src/mundo3d/etiquetas.ts` (dónde va) | Proyección y artefacto |
 
 ## Fases
 
@@ -192,8 +192,8 @@ suelo, luego el paisaje, los árboles y la vegetación baja. Lo que se aleja se 
   de camino o están aparcadas en el campo (`caravanaEnElMapa`, 0.105.0): el carro de acarreo que carga dentro de su pueblo, la caravana
   disponible en su plaza o la que espera en una parada no se ven (Víctor, 2026-11-03: el acarreo, hasta que sale lleno). Igual en el modo mapa.
 - **Aedas itinerantes** (0.169.0): el que va de camino, a pie (manto claro con banda ocre, la capucha a la espalda, bastón y lira de bronce)
-  con su burro de alforjas al lado (`figurasDeAeda`), y encima su cartel «📜 nombre» (el nombre lo pone el cliente, `mundo/aedas.ts`). Andan su
-  plan como una columna ajena. El parado en una plaza no se pinta dentro: el cartel de la plaza dice «· 📜 Aeda». En el modo mapa, una lira.
+  con su burro de alforjas al lado (`figurasDeAeda`), y encima su marca con su nombre (lo pone el cliente, `mundo/aedas.ts`). Andan su
+  plan como una columna ajena. El parado en una plaza no se pinta dentro: la marca de la plaza lleva su dibujo. En el modo mapa, una lira.
 - **Bandidos, alijos y batallas** son maquetas, encima de la niebla:
   - bandidos: tiendas oscuras en corro, más cuanto más nivel, con su hoguera y su bandera roja;
   - alijo: fardos y un cofre con el oro;
@@ -206,16 +206,16 @@ suelo, luego el paisaje, los árboles y la vegetación baja. Lo que se aleja se 
   obras, alijos, mercenarios, bandidos y plazas; dentro de cada clase, de la más cercana a la más lejana. Elegir una hace lo mismo que un clic
   sobre ella sola (se selecciona y, si toca, la columna marcha hacia ella). Esc, un clic fuera o un clic en el mapa la cierran sin hacer
   nada. Igual en el modo mapa. La vista pone un aro que late a su medida: la ciudad con holgura, un campamento, una columna…
-- **Fundar.** Con el panel ⚑ abierto, alrededor de la columna se ven:
-  - la zona con que nacería la plaza (discontinua, dorada);
-  - los sitios donde cabría una aldea: cuadros verdes, grises si quedan demasiado cerca de algo;
+- **Fundar.** Con la ventana «Fundar» abierta, alrededor de la columna se ven (cada cosa se quita y se pone en la propia ventana):
+  - la zona con que nacería la plaza: verde si ahí se puede fundar y roja si no, con «Aquí sí» o «Aquí no» encima;
+  - en manchas doradas con su borde, dónde se puede fundar alrededor; en rojo, los círculos donde no se funda por estar cerca de otra plaza o de un campamento;
+  - la tierra de trigo donde cabría una aldea: del ocre, justa, al verde, la mejor; lo de fuera de la zona queda en penumbra (`capaFundar.ts`);
   - las parcelas de bosque: verdes las libres, rojas las ocupadas o de otra plaza;
-  - el nombre de cada nodo de dentro, en dorado.
-- **Nombres** (HTML encima del lienzo, colocados en cada fotograma):
-  - las plazas, tenue la que solo se recuerda;
-  - los nodos ya explorados que caben en pantalla;
-  - los minutos de cada Mirada;
-  - bajo una columna propia que pisa tierra ajena, «⚑ Facción» (lo dice el servidor, `territorioPorEjercito`).
+  - los yacimientos de alrededor, con un sol los que quedarían dentro de la zona.
+- **Marcas** (HTML encima del lienzo, colocadas en cada fotograma): plazas (tenue la que solo se recuerda), pueblos con nombre, avanzadas, campamentos, bandidos, batallas, alijos,
+  Miradas, yacimientos explorados, columnas, ejércitos, caravanas y Aedas. El aro del medallón dice qué es para ti: un sol amarillo, tú; azul, los tuyos y tus aliados; de púas
+  rojas, un enemigo; de bronce, los demás. Tu marca dice cuántos soldados llevas y si pisas tierra ajena (`territorioPorEjercito`). Donde se amontonan manda la que más importa
+  (`ORDEN`, en `etiquetas.ts`): las demás pasan su placa al otro lado, se quedan en el medallón o se esconden.
 
   Lo que cae detrás de la cámara, fuera de la pantalla o en la bruma no se pone.
 
@@ -271,7 +271,7 @@ casi 1 u.
 
 ## Capas que se ponen y quitan (0.109.0)
 
-Pedido de Víctor del 2026-11-03. Encima del zoom hay un botón de capas (`ui/capasMapa.ts`) que abre una lista de casillas; lo marcado se
+Pedido de Víctor del 2026-11-03. En el modo mapa, encima del zoom, hay un botón de capas (`ui/capasMapa.ts`) que abre una lista de casillas; en el mundo es la ventana «Vista». Lo marcado se
 recuerda en este navegador (`bronzeage.capas`, `mundo/capasDelMapa.ts`) y vale para las dos pantallas.
 
 - **Nombres de los nodos** (modo mundo y modo mapa; puestos de serie). Quitados, en el 3D no se ponen los nombres de los nodos cercanos, salvo
@@ -466,8 +466,8 @@ cada 3 fotogramas rehechos).
 
 ## Capa de fertilidad (0.131.0)
 
-Petición de Víctor del 2026-11-04: la fertilidad del suelo se pone y se quita en el botón de capas del modo mundo, como los nombres de los
-nodos (la casilla es la misma que en el modo mapa). La rampa es la del modo mapa (`pixelesDeFertilidad`: rojiza la yerma, amarilla en el corte
+Petición de Víctor del 2026-11-04: la fertilidad del suelo se pone y se quita en la ventana «Vista» del mundo, como los nombres de los
+yacimientos (la casilla es la misma que en el modo mapa). La rampa es la del modo mapa (`pixelesDeFertilidad`: rojiza la yerma, amarilla en el corte
 de la aldea agrícola, verde la fértil), en una textura del raster de fertilidad que se hace una vez por mundo. El suelo la mezcla antes de la
 luz. Solo sobre lo explorado (lo lee de la textura de la niebla, en el mismo sombreado) y nunca en el agua.
 
@@ -503,12 +503,11 @@ Desde 0.198.2 (Víctor, 2026-11-10) cuentan también las plazas de tu Facción c
 en la que estás dentro no va entre las avistadas y, al abrir el modo mapa desde dentro (colocar una avanzada o una aldea desde Territorio),
 las zonas recordadas vecinas se metían en la tuya.
 
-## Carteles de columnas, ejércitos y caravanas (0.154.0)
+## Marcas de columnas, ejércitos y caravanas
 
-Petición de Víctor del 2026-11-06. Sobre cada columna personal, un cartel HTML (`etiquetas.ts`, tipo `columna`) con el escudo de su Facción,
-el nombre del héroe que la lleva y el de la Facción debajo; sobre cada ejército (`ejercito`) y cada caravana suelta (`caravana`), escudo y
-Facción. Van 0,55 u sobre el suelo de la cabeza de la columna, siguen a la columna en cada fotograma y se pulsan como ella. Los datos salen
-de `estadoDesdeProyeccion`: `ColumnaEnVista.faccionId` y `heroe` (líder o primer participante; su `displayName`) y `CaravanaEnVista.faccionId`.
+Van 0,55 u sobre el suelo de la cabeza de la columna, la siguen en cada fotograma y se pulsan como ella. Una columna personal dice el nombre del héroe que la lleva y su
+Facción; un ejército y una caravana, de quién son. Los datos salen de `estadoDesdeProyeccion`: `ColumnaEnVista.faccionId` y `heroe` (líder o primer participante; su
+`displayName`) y `CaravanaEnVista.faccionId`.
 
 ## Banco de pruebas
 

@@ -1,144 +1,57 @@
-/* Los nombres sobre el mundo 3D (src/mundo3d/etiquetas.ts): una capa encima del lienzo que no recoge el ratón. Cada nombre se ancla en su punto
-   del mundo: encima (plazas y nodos), centrado (Miradas) o debajo (de quién es la tierra que pisa una columna). */
-/* `z-index: 0` le da su propio contexto de apilamiento: el `z-index` de dentro (las plazas por encima de los demás nombres) no sale de la capa,
-   y la capa entera queda por debajo de los paneles del HUD, también del rastreador de misiones (z-index 1, antes que el lienzo en el DOM). */
-.mundo3d-etiquetas {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
+/* Las marcas sobre el mundo 3D (`etiquetas.ts`): una capa encima del lienzo que no recoge el ratón. */
+/* `z-index: 0` le da su propio contexto de apilamiento: la capa entera queda por debajo de los paneles del HUD, también del rastreador de
+   misiones (z-index 1, antes que el lienzo en el DOM). */
+.marcas-mundo { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.marca { position: absolute; left: 0; top: 0; display: flex; align-items: center; color: #fff0cc; text-align: left; white-space: nowrap; filter: drop-shadow(0 3px 4px #000a); }
+.marca-med { position: relative; z-index: 1; flex: none; display: grid; grid: 100% / 100%; place-items: center; width: 50px; height: 50px; }
+.marca-med > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.marca-med > .dibujo { position: relative; width: 58%; height: 54%; }
+.marca-med > i { position: absolute; right: -2px; bottom: -4px; line-height: 0; }
+.marca-med > i svg { display: block; width: 18px; height: auto; filter: drop-shadow(0 0 1px #1a1008) drop-shadow(0 0 1px #1a1008); }
+.marca-placa { margin-left: -15px; padding: 3px 12px 4px 21px; background: #1b1209ee; box-shadow: 0 0 0 1px #1a1008, 0 0 0 2px #8d6a3c; border-radius: 0 4px 4px 0; font: 700 14px/1.15 var(--fuente-titulo); }
+.marca-placa b { display: block; font-weight: 700; }
+.marca-placa small { display: flex; align-items: center; gap: 4px; font: 500 12px/1.2 Inter, sans-serif; color: #d9c7a0; }
+.marca-placa small .dibujo { width: 18px; height: 16px; }
+.marca:not(.marca-plaza):has(.marca-med)::after { content: ""; position: absolute; left: 24px; top: 100%; width: 3px; height: 12px; margin-top: -3px; background: linear-gradient(#d8b878, #5a3a1a); box-shadow: 0 0 0 1px #1a1008; }
+.marca.a-la-izquierda { flex-direction: row-reverse; }
+.marca.a-la-izquierda .marca-placa { margin: 0 -15px 0 0; padding: 3px 21px 4px 12px; border-radius: 4px 0 0 4px; }
+.marca.a-la-izquierda::after { left: auto; right: 24px; }
+.marca.sin-placa .marca-placa, .marca.tapada { display: none; }
+.marca.es-pulsable { pointer-events: auto; cursor: pointer; }
+.marca.es-pulsable:hover { z-index: 2; filter: drop-shadow(0 3px 4px #000a) brightness(1.18); }
+.marca.sin-placa:hover .marca-placa { display: block; }
+.marca.es-tu .marca-placa { background: #f6c94f; color: #2a1608; }
+.marca.es-tu .marca-placa small { color: #2a1608; }
+.marca.es-enemigo .marca-placa { background: #6d1a0ff2; }
+.marca.es-enemigo .marca-placa small { color: #ffd9c8; }
+.marca.es-elegida { z-index: 1; }
+.marca.es-elegida .marca-placa { background: #f1dcae; color: #4a1c0e; }
+.marca.es-elegida .marca-placa small { color: #4a1c0e; }
+.marca.es-tenue { opacity: 0.68; }
 
-.mundo3d-etiqueta {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform: translate(-50%, -100%); /* la posición la pone `etiquetas.ts` delante, en el mismo transform */
-  padding: 2px 7px;
-  border: 1px solid rgba(244, 234, 210, 0.18);
-  border-radius: 4px;
-  border-left-width: 3px;
-  background: rgba(10, 14, 23, 0.78);
-  color: #fff;
-  font: 600 12px/1.2 system-ui, sans-serif;
-  white-space: nowrap;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
-}
+/* los yacimientos, más pequeños */
+.marca:is(.marca-nodo, .marca-mirada, .marca-alijo) .marca-med { width: 38px; height: 38px; }
+.marca:is(.marca-nodo, .marca-mirada, .marca-alijo) .marca-placa { margin-left: -11px; padding: 2px 9px 3px 15px; font-size: 13px; }
+.marca:is(.marca-nodo, .marca-mirada, .marca-alijo)::after { display: none; }
+.marca:is(.marca-nodo, .marca-mirada, .marca-alijo).a-la-izquierda .marca-placa { margin: 0 -11px 0 0; padding: 2px 15px 3px 9px; }
 
-/* Las de lo que se selecciona: se pulsan como el elemento (src/mundo3d/etiquetas.ts). */
-.mundo3d-etiqueta.es-pulsable {
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.mundo3d-etiqueta.es-pulsable:hover {
-  border-color: rgba(244, 234, 210, 0.55);
-  background: rgba(10, 14, 23, 0.9);
-}
-
-/* La plaza: el escudo de su Facción, más alto que el cartel y montado sobre su borde izquierdo, como si el cartel saliera de él; a su
-   derecha, el nombre con «Nivel n» debajo (Víctor, 2026-10-31). El hueco de la izquierda del cartel es el sitio del escudo. */
-.mundo3d-etiqueta-plaza {
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  margin-left: 14px;
-  padding: 3px 10px 3px 30px;
-  border-left-width: 1px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.mundo3d-etiqueta-escudo {
-  position: absolute;
-  left: -20px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
-}
-
-.mundo3d-etiqueta-escudo .sigilo {
-  display: block;
-}
-
-.mundo3d-etiqueta-textos {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-
-.mundo3d-etiqueta-sub {
-  font-size: 10.5px;
-  font-weight: 500;
-  opacity: 0.8;
-}
-
-/* Sobre cada columna, ejército y caravana (Víctor, 2026-11-06): como el de la plaza, más pequeño y por debajo de él. El de una columna personal,
-   el nombre de su héroe con la Facción debajo; el de un ejército y una caravana, la Facción. */
-.mundo3d-etiqueta-columna,
-.mundo3d-etiqueta-ejercito,
-.mundo3d-etiqueta-caravana {
-  display: flex;
-  align-items: center;
-  margin-left: 10px;
-  padding: 2px 8px 2px 20px;
-  border-left-width: 1px;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-.mundo3d-etiqueta-columna .mundo3d-etiqueta-escudo,
-.mundo3d-etiqueta-ejercito .mundo3d-etiqueta-escudo,
-.mundo3d-etiqueta-caravana .mundo3d-etiqueta-escudo {
-  left: -14px;
-}
-
-.mundo3d-etiqueta-columna .mundo3d-etiqueta-sub {
-  font-size: 9.5px;
-}
-
-.mundo3d-etiqueta-caravana {
-  font-weight: 600;
-}
-
-/* Sobre un Aeda itinerante de camino: su nombre con «Aeda» debajo, sin escudo (no es de nadie). */
-.mundo3d-etiqueta-aeda {
-  display: flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-left-width: 1px;
-  font-size: 11px;
-  font-weight: 600;
-  font-style: italic;
-}
-
-.mundo3d-etiqueta-aeda .mundo3d-etiqueta-sub {
-  font-size: 9px;
-  font-style: normal;
-}
-
-.mundo3d-etiqueta-campamento {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.mundo3d-etiqueta-nodo {
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.mundo3d-etiqueta-mirada {
-  transform: translate(-50%, -50%);
-}
-
-.mundo3d-etiqueta-territorio {
-  transform: translate(-50%, 12px);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.mundo3d-etiqueta.es-tenue {
-  opacity: 0.6;
-}
+/* fundar: si aquí se puede, las leñeras, la tierra de trigo y dónde no se funda */
+.marca-fundar { flex-direction: column; }
+.marca-fundar .marca-med { width: 74px; height: 66px; }
+.marca-fundar .marca-med > svg:first-child { display: none; }
+.marca-fundar .marca-med > .dibujo { width: 100%; height: 100%; }
+.marca-fundar .marca-placa, .marca-fundar.a-la-izquierda .marca-placa { margin: -3px 0 0; padding: 3px 11px; border-radius: 3px; font-size: 15px; box-shadow: 0 0 0 1px #1a1008; }
+.marca-fundar::after { display: none; }
+.marca.marca-fundar.es-si .marca-placa { background: #3f7d2c; color: #f3ffe0; }
+.marca.marca-fundar.es-no .marca-placa { background: #b0301d; color: #ffeade; }
+.marca-fundar.es-no .dibujo { filter: grayscale(0.75) brightness(0.85); }
+.marca-arbol .marca-med { width: 32px; height: 32px; }
+.marca-arbol::after { display: none; }
+.marca-arbol.es-no .dibujo { filter: grayscale(0.8); }
+.marca-trigo { flex-direction: column; }
+.marca-trigo .marca-med { width: 34px; height: 32px; }
+.marca-trigo .marca-med > svg:first-child { display: none; }
+.marca-trigo .marca-med > .dibujo { width: 100%; height: 100%; }
+.marca-trigo::after { display: none; }
+.marca-trigo .marca-placa, .marca-trigo.a-la-izquierda .marca-placa { margin: 0; padding: 3px 9px; font-size: 13px; background: #2f6b28; color: #f0ffd8; border-radius: 3px; box-shadow: 0 0 0 1px #1a1008; }
+.marca-veto .marca-placa { margin: 0; padding: 3px 9px; font-size: 13px; background: #6d1a0f; color: #ffe3d6; border-radius: 3px; box-shadow: 0 0 0 1px #1a1008; }

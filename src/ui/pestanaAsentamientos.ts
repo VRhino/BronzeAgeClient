@@ -1,9 +1,7 @@
-import { bloqueDeDatos, radioZonaInicial, type ProyeccionJugador } from '../apiCliente';
-import { densidadBosqueEn, pendienteEn } from '../mundo/pintarArtefacto';
+import { radioZonaInicial, type ProyeccionJugador } from '../apiCliente';
 import { sitiosDeAldea, type SitiosDeAldea } from '../mundo/fertilidad';
 import { dentro } from '../mundo/fronteras';
 import { fuentesOcupadas, ocupadosParaAldea, reglasDeAldea } from './pueblos';
-import { RECURSO_NOMBRE } from '../paletas';
 import { estadoCliente } from './estadoCliente';
 
 /** Dónde cabría la aldea agrícola si se funda en `posicion`: dentro de la zona con la que nace la plaza. */
@@ -51,60 +49,3 @@ export function clasificadorDeParcelas(p: ProyeccionJugador, fundando = false): 
   };
 }
 
-/** Cuántas Leñeras aprovecharía la plaza nueva: las parcelas libres del círculo. */
-function htmlParcelasAlFundar(parcelas: ParcelaAlFundar[]): string {
-  const libres = parcelas.filter((x) => x.estado === 'libre').length;
-  const otras = parcelas.length - libres;
-  // Sin Leñera no entra madera, y casi todo edificio la pide: se avisa también de eso (petición de Víctor, 2026-11-02).
-  const sinMadera = 'Sin madera no se pueden construir edificios nuevos.';
-  if (parcelas.length === 0) return `<span class="fundacion-gate falta">Ninguna parcela de bosque en la zona inicial: no habrá Leñeras hasta que la zona crezca. ${sinMadera}</span>`;
-  return `<span class="fundacion-gate ${libres ? 'ok' : 'falta'}">${libres} parcela${libres === 1 ? '' : 's'} de bosque libre${libres === 1 ? '' : 's'} en la zona inicial: ${libres === 1 ? 'cabe 1 Leñera' : `caben ${libres} Leñeras`}${otras ? ` (${otras} más ocupada${otras === 1 ? '' : 's'} o en la zona de otra plaza)` : ''}.${libres ? '' : ` ${sinMadera}`} En verde en el mapa.</span>`;
-}
-
-/** `conTerreno` = false cuando quien lo pinta ya dice si el sitio vale (el panel ⌂ del mundo, con `ui/sitioDeFundacion.ts`). */
-export function resumenRecursosFundacion(escaparHtml: (valor: string) => string, conTerreno = true): string {
-  const posicion = estadoCliente.posicionFundacion;
-  const mapa = estadoCliente.mapaCache?.mapa;
-  if (!posicion || !mapa) return '';
-  const radio = radioZonaInicial();
-  const nodos = mapa.nodos.filter((nodo) => {
-    const dx = nodo.posicion.x - posicion.x;
-    const dy = nodo.posicion.y - posicion.y;
-    return dx * dx + dy * dy <= radio * radio;
-  });
-  const bosques = mapa.bosques.filter((bosque) => {
-    const dx = bosque.centro.x - posicion.x;
-    const dy = bosque.centro.y - posicion.y;
-    const alcance = radio + bosque.radio;
-    return dx * dx + dy * dy <= alcance * alcance;
-  });
-  // El motor no deja fundar en bosque cerrado (`fundacion.bosque_denso`): la celda con densidad ≥ `FUNDACION.densidadBosqueMaximaParaFundar`.
-  const maxima = Number(bloqueDeDatos<{ densidadBosqueMaximaParaFundar?: number }>('FUNDACION')?.densidadBosqueMaximaParaFundar ?? 0.7);
-  const densidad = densidadBosqueEn(mapa, posicion);
-  const enBosqueCerrado = densidad !== null && densidad >= maxima;
-  // Ni en pendiente fuerte (`fundacion.pendiente`, motor 26a49c8): más de `FUNDACION.pendienteMaximaParaFundar` (0,3 m/m, unos 17°).
-  const pendienteMaxima = Number(bloqueDeDatos<{ pendienteMaximaParaFundar?: number }>('FUNDACION')?.pendienteMaximaParaFundar ?? 0.3);
-  const pendiente = pendienteEn(mapa, posicion);
-  const empinado = pendiente !== null && pendiente > pendienteMaxima;
-  return `
-    <div class="foundation-resources">
-      ${conTerreno && empinado ? `<span class="fundacion-gate falta">Demasiada pendiente (${Math.round(Math.atan(pendiente!) * 180 / Math.PI)}°): aquí no se puede fundar. Busca un sitio más llano.</span>` : ''}
-      ${conTerreno && enBosqueCerrado ? '<span class="fundacion-gate falta">Bosque cerrado: aquí no se puede fundar. Busca la orilla o un claro.</span>' : ''}
-      ${htmlAldeaAlFundar(sitiosDeAldeaAlFundar(posicion))}
-      ${htmlParcelasAlFundar(parcelasAlFundar(posicion))}
-      <strong>Recursos en la zona inicial</strong>
-      <span class="resource-summary-label">${nodos.length > 0 ? `${nodos.length} nodo${nodos.length === 1 ? '' : 's'} dentro del alcance` : 'Ningún nodo de recurso dentro del alcance'}</span>
-      ${nodos.length > 0 ? `<div class="resource-summary-list">${nodos.map((nodo) => `<span><b>${escaparHtml(RECURSO_NOMBRE[nodo.tipo] ?? nodo.tipo)}</b> · ${escaparHtml(nodo.rareza)} · ${nodo.cantidadInicial} uds.</span>`).join('')}</div>` : ''}
-      <span class="forest-summary">${bosques.length > 0 ? `Acceso a ${bosques.length} bosque${bosques.length === 1 ? '' : 's'} · madera disponible` : 'Sin acceso a bosque · no habrá madera inicial'}</span>
-    </div>
-  `;
-}
-
-/** Si la zona inicial tiene tierra para la aldea agrícola, que pide la subida a nivel 2. */
-function htmlAldeaAlFundar(s: SitiosDeAldea | null): string {
-  if (!s) return '';
-  const { fertilidadMinima } = reglasDeAldea();
-  return s.validos.length
-    ? `<span class="fundacion-gate ok">Tierra fértil para la aldea agrícola en la zona (mejor ${s.mejor.toFixed(2).replace('.', ',')}): en verde en el mapa.</span>`
-    : `<span class="fundacion-gate falta">Sin tierra de fertilidad ${fertilidadMinima.toFixed(1).replace('.', ',')} o más en la zona inicial: no cabrá la aldea agrícola, que pide el nivel 2, hasta que la zona crezca.</span>`;
-}

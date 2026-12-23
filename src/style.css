@@ -548,53 +548,6 @@ body {
   margin: 6px 0 18px;
 }
 
-.foundation-resources {
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(96, 165, 250, 0.28);
-  border-radius: var(--radius-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-bottom: 12px;
-  padding: 11px 13px;
-}
-
-.foundation-resources strong {
-  color: var(--accent-blue-hover);
-  font-size: 0.82rem;
-}
-
-.foundation-resources span {
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-}
-
-.resource-summary-label,
-.forest-summary {
-  font-weight: 600;
-}
-
-.resource-summary-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 3px 0;
-}
-
-.resource-summary-list span {
-  color: var(--text-primary);
-  font-size: 0.8rem;
-}
-
-.resource-summary-list b {
-  color: var(--accent-gold-hover);
-}
-
-.forest-summary {
-  border-top: 1px solid rgba(96, 165, 250, 0.2);
-  padding-top: 7px;
-}
-
 .text-link {
   align-self: flex-start;
   background: none;
@@ -763,112 +716,10 @@ pre#proyeccion {
   color: var(--accent-gold);
 }
 
-.mapa-seleccion[hidden],
 .mapa-aviso[hidden],
-.mapa-panel[hidden],
-.mapa-menu[hidden],
-.mapa-riel [data-panel][hidden] {
+.mapa-menu[hidden] {
   display: none;
 }
-
-/* Los bloques del panel no se encogen: con mucho contenido el panel desplaza (`overflow-y`) en vez de aplastarlos a cero. */
-.mapa-panel > * {
-  flex-shrink: 0;
-}
-
-/* Riel de iconos (izquierda) + panel lateral que despliega */
-.mapa-riel {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.mapa-riel button {
-  width: 44px;
-  height: 44px;
-  border: none;
-  border-bottom: 1px solid var(--border-glass);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.mapa-riel button:last-child {
-  border-bottom: none;
-}
-
-.mapa-riel button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-}
-
-.mapa-riel button.activo {
-  background: rgba(200, 170, 110, 0.18);
-  color: var(--accent-gold);
-}
-
-.mapa-riel button.destaca {
-  color: var(--accent-gold);
-  box-shadow: inset 3px 0 0 var(--accent-gold);
-}
-
-.mapa-panel {
-  position: absolute;
-  left: 76px;
-  top: 16px;
-  z-index: 3;
-  width: 300px;
-  max-width: calc(100vw - 92px);
-  max-height: calc(100% - 32px);
-  padding: 18px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: var(--bg-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-main);
-}
-
-/* La ventana Ejército (0.132.0): centrada, como la de Misiones; del alto de lo que lleva y, si no cabe, desplaza por dentro. */
-.mapa-panel.mapa-panel-ventana {
-  left: 50%;
-  top: calc(50% + var(--jugador-alto) / 2);
-  transform: translate(-50%, -50%);
-  width: min(960px, calc(100vw - 32px));
-  max-width: none;
-  max-height: calc(100% - var(--jugador-alto) - 40px);
-  padding: 0;
-  gap: 0;
-  overflow: hidden;
-  z-index: 8;
-}
-.mapa-panel-ventana > .ejv-cuerpo { flex-shrink: 1; }
-.ejv-cuerpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; padding: 14px 16px 16px; overflow-y: auto; min-height: 0; align-items: start; }
-.ejv-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.ejv-tropas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.ejv-tropa { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
-.ejv-tropa strong { color: var(--pergamino); font-weight: 600; }
-.ejv-tropa .ejv-tropa-dato { margin-left: auto; font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
-.ejv-recursos { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; color: var(--pergamino); }
-.ejv-caravana { padding: 8px 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(20, 16, 11, 0.35); display: flex; flex-direction: column; gap: 4px; }
-.ejv-col .campamento-fila .form-input { flex: 1; min-width: 0; }
-.ejv-caravana small { color: var(--text-secondary); font-size: 0.75rem; }
 
 .mapa-panel-jugador {
   font-size: 0.78rem;
@@ -971,30 +822,6 @@ pre#proyeccion {
   color: var(--accent-gold);
 }
 
-.mapa-seleccion {
-  position: absolute;
-  top: 68px;
-  right: 16px;
-  z-index: 2;
-  width: 280px;
-  max-width: calc(100vw - 32px);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: var(--bg-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-main);
-}
-
-.mapa-seleccion h3 {
-  font-size: 1.05rem;
-  color: var(--text-primary);
-}
-
 .mapa-seleccion-cerrar {
   position: absolute;
   top: 10px;
@@ -1011,27 +838,6 @@ pre#proyeccion {
   color: var(--text-primary);
 }
 
-.mapa-seleccion-datos {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.mapa-seleccion-datos div {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.82rem;
-  gap: 10px;
-}
-
-.mapa-seleccion-datos span {
-  color: var(--text-secondary);
-}
-
-.mapa-seleccion-datos strong {
-  color: var(--text-primary);
-}
-
 .mapa-seleccion-acciones {
   display: flex;
   flex-wrap: wrap;
@@ -1042,58 +848,6 @@ pre#proyeccion {
 .mapa-seleccion-acciones button {
   flex: 1 1 40%;
 }
-
-/* La carta de una caravana al tocarla en el mundo (`ui/fichaCaravana.ts`, maqueta A de Víctor 2026-12-14): placa de bronce con greca en vez del cristal. */
-.mapa-seleccion:has(> .cv) { padding: 0; gap: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.cv { padding: 14px 16px 0; color: var(--text-primary); font: 500 13px Inter, system-ui, sans-serif; }
-/* el escudo de la cabecera a 54 px sin que crezca: menos hueco y 4 px menos de borde a la izquierda (Víctor 2026-12-14) */
-.cv-cab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; padding-right: 18px; margin-left: -4px; }
-.cv-cab h3 { margin: 0; font: 700 20px var(--fuente-titulo); color: var(--oro-claro); }
-.cv-cab small { display: block; font-size: 12px; color: var(--text-secondary); }
-.cv-escudo { display: flex; flex: none; filter: drop-shadow(0 2px 3px #000a); }
-.cv-rel { display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; font: 700 11px var(--fuente-titulo); letter-spacing: 0.1em; text-transform: uppercase; }
-.cv-rel.tuya { background: #3a2c12; color: #f1d49a; box-shadow: inset 0 0 0 1px #a9793f; }
-.cv-rel.neutral { background: #2a2620; color: #d9c9a8; box-shadow: inset 0 0 0 1px #7a6a50; }
-.cv-rel.guerra { background: #3a140e; color: #f0a594; box-shadow: inset 0 0 0 1px #8a3020; }
-.cv-rel.aliada { background: #1d3a2e; color: #bfe8d8; box-shadow: inset 0 0 0 1px #3f7a6a; }
-.cv-greca { height: 9px; margin: 10px -16px 0; border-top: 1px solid #a9793f; border-bottom: 1px solid #a9793f; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E") repeat-x left center / auto 8px, #2f5a52; }
-.cv-cuerpo { display: flex; flex-direction: column; padding-top: 4px; }
-.cv-fila { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(169, 121, 63, 0.22); }
-.cv-fila .vn-fichas { margin: 0; }
-.cv-et { flex: none; width: 74px; font: 700 11px var(--fuente-titulo); letter-spacing: 0.12em; text-transform: uppercase; color: var(--oro); }
-.cv-escolta { display: flex; flex-direction: column; gap: 3px; }
-.cv-esc { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.cv-esc small, .cv-gris { color: var(--text-muted); font-weight: 500; font-size: 11.5px; }
-.cv-carros { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.cv-informe { margin-top: 8px; padding: 7px 10px; border-left: 3px solid #a9793f; background: rgba(169, 121, 63, 0.12); font-size: 12px; color: var(--text-secondary); }
-.cv-informe .mapa-lista-vacia { margin: 2px 0 0; }
-.cv-nota { margin: 8px 0 0; font-size: 12px; color: var(--text-secondary); }
-.cv-motivo { margin: 8px 0 0; font-size: 12px; color: #f0a594; }
-.cv-motivo:empty { display: none; }
-.cv-secs { display: flex; gap: 8px; margin-top: 12px; }
-.cv-sec { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; border: 0; border-radius: 2px; background: linear-gradient(180deg, #3a2a18, #1d140c); box-shadow: inset 0 0 0 1px #a9793f, inset 0 1px 0 rgba(241, 220, 174, 0.2); color: #fff2c0; font: 700 14px var(--fuente-titulo); cursor: pointer; }
-.cv-sec:hover:not(:disabled) { color: #fff; box-shadow: inset 0 0 0 1px #d8a85a, inset 0 0 12px #ffd24a33; }
-.cv-sec:disabled { filter: grayscale(0.7) brightness(0.65); cursor: not-allowed; }
-.cv .vn-pie-placa { margin-top: 12px; }
-.cv .vn-pie-placa[data-peligro] { border-top-color: #c8402f; }
-.cv .vn-pie-placa span:last-of-type { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
-.cv-peligro { display: block; font: 600 11px Inter, system-ui, sans-serif; color: #f0a594; letter-spacing: 0; }
-
-/* La carta de una columna ajena (`ui/fichaColumna.ts`, Víctor 2026-12-14): cada héroe en su placa, con el ojo a todo lo alto a la derecha. */
-.cl-heroes { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 2px; }
-.cl-heroe { display: grid; grid-template-columns: auto minmax(0, 1fr) 34px; gap: 6px; align-items: stretch; padding: 4px 0 4px 4px; background: linear-gradient(180deg, #2a1f15, #18120c); box-shadow: inset 0 0 0 1px #6b4a29, 0 2px 4px #0006; border-radius: 2px; overflow: hidden; }
-.cl-escudo { display: flex; align-self: center; filter: drop-shadow(0 1px 2px #000a); }
-.cl-txt { display: flex; flex-direction: column; min-width: 0; padding-left: 4px; }
-.cl-txt b { font: 700 15px var(--fuente-titulo); color: var(--oro-claro); }
-.cl-clase { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-secondary); }
-.cl-tropas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin-top: 4px; }
-.cl-tropa { display: inline-flex; }
-.cl-sin { font-size: 11.5px; color: var(--text-muted); }
-.cl-nivel { margin-left: 4px; font: 700 12px var(--fuente-titulo); letter-spacing: 0.06em; color: var(--oro-claro); white-space: nowrap; }
-.cl-herido { font-size: 11px; font-weight: 600; color: #f0a594; white-space: nowrap; }
-.cl-ojo { display: grid; place-items: center; margin: -4px 0; border: 0; border-left: 1px solid #a9793f; background: linear-gradient(180deg, #3a2a18, #1d140c); color: #f1d49a; cursor: pointer; }
-.cl-ojo:hover, .cl-ojo[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #4a3620, #261a0f); }
-.cl-aviso { display: block; margin-bottom: 4px; color: var(--text-primary); }
 
 /* La ventana de un héroe ajeno (`ui/ventanaHeroeAjeno.ts`): centrada, sin la barra de título del marco (la placa lleva el suyo), solo su ✕. */
 .mapa-screen > .puerta-ventana[data-ancho="heroe"] {
@@ -1107,6 +861,8 @@ pre#proyeccion {
 @media (max-width: 760px) {
   .mapa-screen > .puerta-ventana[data-ancho="heroe"] { inset: 6px; width: auto; max-height: none; transform: none; z-index: 20; animation-name: none; }
 }
+.cv-escudo { display: flex; flex: none; filter: drop-shadow(0 2px 3px #000a); }
+.cv-greca { height: 9px; margin: 10px -16px 0; border-top: 1px solid #a9793f; border-bottom: 1px solid #a9793f; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E") repeat-x left center / auto 8px, #2f5a52; }
 .ha { padding: 26px 32px 0; color: var(--text-primary); font: 500 13px Inter, system-ui, sans-serif; }
 .ha-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding-right: 34px; }
 .ha-cab h2 { margin: 0; font: 700 26px var(--fuente-titulo); color: var(--oro-claro); }
@@ -1495,7 +1251,6 @@ body {
 .faction-kicker,
 .asent-nombre,
 .asent-lado-cabecera strong,
-.mapa-seleccion h3,
 .faction-detail-header h2,
 .faction-empty-state h2,
 .faction-form-view h2,
@@ -1523,8 +1278,6 @@ body {
 }
 
 /* --- Marco de bronce: aspecto común de todos los paneles flotantes --- */
-.mapa-panel,
-.mapa-seleccion,
 .mapa-menu,
 .login-card {
   background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg));
@@ -1534,8 +1287,6 @@ body {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.mapa-panel::after,
-.mapa-seleccion::after,
 .login-card::after {
   content: "";
   position: absolute;
@@ -1578,7 +1329,6 @@ body {
 .btn-join-faction,
 .mapa-menu button,
 .mapa-zoom button,
-.mapa-riel button,
 .asent-barra button[data-panel-asent] {
   font-family: 'Inter', system-ui, sans-serif;
   background: linear-gradient(180deg, #241c14, #17110c);
@@ -1591,13 +1341,11 @@ body {
 .btn-join-faction:hover,
 .mapa-menu button:hover,
 .mapa-zoom button:hover,
-.mapa-riel button:hover,
 .asent-barra button[data-panel-asent]:hover {
   border-color: var(--bronce);
   color: var(--oro-claro);
   background: linear-gradient(180deg, #322618, #201811);
 }
-.mapa-riel button.activo,
 .asent-barra button[data-panel-asent].activo {
   border-color: var(--oro);
   color: var(--oro-claro);
@@ -1751,18 +1499,6 @@ body {
 }
 
 /* --- PANTALLA MAPA --- */
-.mapa-riel {
-  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg));
-  border: 1px solid var(--bronce);
-  border-radius: 3px;
-  box-shadow: var(--placa-sutil);
-}
-.mapa-riel button {
-  border-bottom: 1px solid var(--bronce-osc);
-}
-.mapa-riel button.destaca {
-  box-shadow: inset 3px 0 0 var(--oro), inset 0 0 16px rgba(216, 184, 120, 0.22);
-}
 .mapa-zoom {
   background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg));
   border: 1px solid var(--bronce);
@@ -1787,7 +1523,6 @@ body {
   background: rgba(169, 121, 63, 0.14);
 }
 .mapa-panel-jugador { color: var(--oro); }
-.mapa-seleccion-datos strong { color: var(--pergamino); }
 
 /* --- LOGIN / FACCIÓN --- */
 .login-title {
@@ -1973,21 +1708,6 @@ body {
   display: none;
 }
 
-.campamento-fila {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.campamento-fila > span {
-  flex: 1;
-  color: var(--text-secondary);
-}
-
-.campamento-fila .form-input {
-  width: 110px;
-}
-
 /* Sigilo de Facción (backend Doc 2.8.1). «Crear facción» como en Conquest: a la izquierda el nombre y las piezas en cuadros (se desplaza
    ella sola), a la derecha el sigilo y el nombre en grande, con «Crear facción» abajo a la derecha. */
 .jugador-panel-completo:has(.faccion-crear-dos) { overflow: hidden; }
@@ -2052,12 +1772,6 @@ body {
   border-bottom: 2px solid var(--bronce-osc);
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.4);
 }
-.mapa-screen > .jugador-barra {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-}
 .jugador-quien {
   display: flex;
   flex-direction: column;
@@ -2097,10 +1811,9 @@ kbd {
 
 /* El avatar de sesión vive en el extremo derecho de la barra. Los botones y el avatar, algo separados de la esquina de la pantalla
    (Víctor, 2026-12-14): 10 px más abajo y a la izquierda; la barra (y su sombra de arriba) no se mueve. */
-.plaza-3d .jugador-botones, .mapa-screen .jugador-botones { position: relative; top: 10px; }
+.plaza-3d .jugador-botones { position: relative; top: 10px; }
 .mapa-avatar { top: 13px; right: 22px; width: 40px; height: 40px; z-index: 7; }
 .mapa-menu { top: 60px; right: 22px; z-index: 8; }
-.mapa-panel { top: calc(var(--jugador-alto) + 14px); max-height: calc(100% - var(--jugador-alto) - 28px); }
 .asent-barra { padding-right: 26px; }
 
 .jugador-panel[hidden] { display: none; }
@@ -2146,13 +1859,6 @@ kbd {
   box-shadow: var(--placa-sutil);
 }
 
-/* Ficha del campamento de bandidos: nivel y plano. */
-.bandidos-nivel { display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--text-secondary); }
-.bandidos-nivel i { width: 14px; height: 14px; border: 1px solid var(--terracota); border-radius: 50%; }
-.bandidos-nivel i.on { background: var(--terracota); }
-.bandidos-nivel span { margin-left: 6px; }
-.bandidos-plano { width: 100%; max-width: 240px; aspect-ratio: 1; border-radius: 3px; border: 1px solid var(--bronce-osc); }
-.mapa-seleccion { max-height: calc(100vh - 84px); overflow-y: auto; }
 .faction-motivos { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 
 /* Avisos, peligro y briefing de combate */
@@ -2165,34 +1871,6 @@ kbd {
 .jugador-botones button { display: inline-flex; align-items: center; gap: 6px; }
 .jugador-icono { flex-shrink: 0; color: var(--oro); }
 
-/* En el mundo (modo mapa) la barra es transparente sobre el terreno y sus botones son solo iconos: fondo oscuro casi opaco, icono en oro. */
-.mapa-screen > .jugador-barra {
-  background: transparent;
-  border-bottom: none;
-  box-shadow: none;
-  pointer-events: none;
-}
-.mapa-screen > .jugador-barra > * { pointer-events: auto; }
-.mapa-screen > .jugador-barra .jugador-quien { text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
-.mapa-screen > .jugador-barra .jugador-quien small { color: var(--pergamino); }
-.mapa-screen .jugador-botones { gap: 6px; }
-.mapa-screen .jugador-botones button {
-  position: relative;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  background: rgba(14, 10, 7, 0.86);
-  border: 1px solid rgba(169, 121, 63, 0.55);
-  border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-}
-.mapa-screen .jugador-botones button:hover { background: rgba(26, 19, 12, 0.92); border-color: var(--oro); }
-.mapa-screen .jugador-botones button:hover .jugador-icono,
-.mapa-screen .jugador-botones button.activo .jugador-icono { color: var(--oro-claro); }
-.mapa-screen .jugador-botones button.activo { background: rgba(48, 34, 18, 0.9); border-color: var(--oro); }
-.mapa-screen .jugador-nombre { display: none; }
-.mapa-screen .jugador-botones .jugador-badge { position: absolute; top: -5px; right: -6px; margin: 0; min-width: 16px; line-height: 16px; text-align: center; padding: 0 4px; }
 .aviso-global.peligro { border-color: var(--terracota); }
 .aviso-peligro { border-color: var(--terracota); }
 .avisos-ventana-cab { display: flex; align-items: center; gap: 12px; }
@@ -2206,9 +1884,6 @@ kbd {
 .cronica-texto { display: flex; flex-direction: column; gap: 2px; font-style: italic; }
 .cronica-texto small { font-style: normal; opacity: 0.65; font-size: 0.72rem; }
 .cronica-mas { margin-top: 8px; width: 100%; }
-.aeda-venta { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 0; border-bottom: 1px solid rgba(107, 74, 41, 0.35); }
-.aeda-venta > span { font-size: 0.85rem; font-weight: 600; }
-.aeda-venta .btn-primary { width: 100%; min-width: 0; padding: 5px 10px; font-size: 0.72rem; letter-spacing: 0.04em; }
 .avisos-seccion { display: flex; flex-direction: column; gap: 4px; }
 .avisos-cab { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
 .avisos-plegar { flex: 1; text-align: left; background: none; border: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 2px 0; }
@@ -2261,12 +1936,6 @@ kbd {
 .estado-cuenta { display: block; margin-top: 6px; color: var(--text-secondary); }
 .estado-cuenta b { color: var(--oro-claro); font-variant-numeric: tabular-nums; }
 
-/* Panel «Lo que llevas» del riel del mapa: la tropa en su orden de combate. */
-.columna-orden { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-/* «Lo que llevas»: la placa de la Base en pequeño (cuadro, nombre, Hombres y Moral, flechas); sus piezas comparten CSS con la Base (`.base-esc-*`). */
-.columna-orden li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; }
-.columna-orden .tropa-orden { flex-direction: column; }
-.columna-cuerpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .briefing-botin { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 2px; border: 1px solid var(--bronce-osc); background: rgba(0, 0, 0, 0.25); }
 .briefing-botin span { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 .briefing-botin.victoria strong { color: #e8c76a; }
@@ -2290,29 +1959,6 @@ kbd {
 .mercado-total strong { font-size: 1.05rem; color: var(--oro-claro); }
 .mercado-total small { font-size: 0.68rem; color: var(--text-secondary); }
 .mercado-hecho { font-size: 0.8rem; color: #9ad07a; }
-
-/* Barra de comida del mundo abierto: el trigo del carro, abajo en el centro. */
-.mapa-comida {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  background: rgba(27, 26, 23, 0.85);
-  border: 1px solid #4a4538;
-  border-radius: 6px;
-  color: #f2ead7;
-  font-size: 13px;
-}
-.mapa-comida[hidden] { display: none; }
-.mapa-comida-barra { width: 220px; height: 10px; background: #3a362b; border-radius: 5px; overflow: hidden; }
-.mapa-comida-barra i { display: block; height: 100%; background: #d9b44a; transition: width 0.4s; }
-.mapa-comida.poca .mapa-comida-barra i { background: #c0392b; }
-.mapa-comida.poca strong { color: #e8806f; }
 
 /* Total de la carga de salida. */
 [data-carga-total].excedido { color: #e8806f; }
@@ -2372,25 +2018,17 @@ kbd {
 .carga-total .escolta-barra { margin-top: 0; }
 .escolta-cifras { display: block; margin-bottom: 6px; color: var(--text-secondary); }
 
-/* Víveres: selector «añadir desde el carro». */
-.mapa-comida { flex-wrap: wrap; justify-content: center; max-width: 92vw; }
-.mapa-comida > button { padding: 2px 8px; font-size: 12px; }
-.mapa-volver-espera { opacity: 0.7; font-size: 12px; }
-.mapa-comida-selector { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.mapa-comida-selector .form-input { width: 80px; }
-
-/* Ejércitos: panel del riel, ficha y salida como ejército. */
+/* Ejércitos: las filas de la ventana de la plaza y de la salida. */
 .ejercito-fila { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; margin: 6px 0; padding: 6px 8px; border: 1px solid #4a4538; border-radius: 6px; font-size: 0.85rem; }
 .ejercito-fila > div span { display: block; color: var(--text-secondary); font-size: 0.78rem; }
 .ejercito-fila small { grid-column: 1 / -1; color: var(--text-secondary); }
 .merc-ejercito-fila { grid-template-columns: auto 1fr auto; }
 .merc-ejercito-fila .merc-insignia-nivel small { grid-column: auto; }
-.cc-cargar, .cc-entregas { grid-column: 1 / -1; }
+.cc-cargar { grid-column: 1 / -1; }
 .cc-cargar { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; }
 .cc-cargar .eleccion { grid-column: 1 / -1; }
 .cc-cargar .eleccion-texto { display: flex; } /* la fila de ejército pone sus span en bloque y montaba el nombre y lo que hay */
 .cc-cargar small { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.7rem; }
-.ejercito-lista { margin: 4px 0 8px 16px; padding: 0; font-size: 0.85rem; }
 .salida-ejercito { margin: 10px 0; padding: 8px 10px; border: 1px solid #4a4538; border-radius: 6px; display: grid; gap: 6px; }
 .salida-ejercito .form-check { display: flex; gap: 6px; align-items: flex-start; font-size: 0.85rem; }
 .mapa-interior-aviso { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; padding: 6px 14px; background: rgba(27, 26, 23, 0.9); border: 1px solid #d9b44a; border-radius: 6px; color: #f2ead7; }
@@ -2546,9 +2184,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .salida-velocidad strong { font-size: 1.05rem; line-height: 1; }
 .salida-velocidad small { font-size: 0.72rem; opacity: 0.85; }
 .salida-velocidad-texto { font-size: 0.78rem; color: var(--text-secondary); }
-.mapa-comida > .mapa-velocidad { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 4px; border: 1px solid currentColor; background: rgba(20, 16, 11, 0.7); cursor: help; }
-.mapa-comida > .mapa-velocidad.ritmo-lenta { box-shadow: 0 0 6px rgba(226, 103, 90, 0.45); }
-.mapa-comida > .mapa-velocidad.ritmo-rapida { box-shadow: 0 0 6px rgba(111, 182, 255, 0.45); }
 
 /* Caravana de Fundación al convocar: una tarjeta por opción (se queda / llevárnosla), con el paso al que marcharía el ejército. */
 /* Llevarse la Caravana de Fundación al salir del campamento (ventanaSalida.ts, Víctor 2026-11-22): una carta como las de la convocatoria. */
@@ -2577,9 +2212,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .conv-caravana-carga { display: flex; flex-wrap: wrap; gap: 3px; }
 .conv-caravana-recurso { font-size: 0.72rem; padding: 0 5px; border-radius: 2px; background: rgba(0, 0, 0, 0.3); color: var(--pergamino); }
 .conv-caravana-ritmo { display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; justify-self: start; }
-.mapa-comida > .mapa-forzada { padding: 3px 10px; font-size: 12px; border-radius: 4px; border: 1px solid #4a4538; background: #2a2620; color: #9a927f; cursor: pointer; }
-.mapa-comida > .mapa-forzada.activa { background: var(--terracota); border-color: #e8806f; color: #fff; box-shadow: 0 0 8px rgba(191, 82, 51, 0.6); }
-.mapa-comida > .mapa-forzada:disabled { cursor: default; opacity: 0.8; }
 
 /* --- Pueblos y aldea agrícola --- */
 .mapa-eleccion { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: min(560px, calc(100% - 32px)); padding: 8px 14px; background: rgba(20, 16, 12, 0.92); border: 1px solid var(--oro); border-radius: 4px; color: var(--pergamino); font-size: 0.85rem; text-align: center; }
@@ -4631,22 +4263,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
   .blason-interior-icono .icono-edificio { width: 34px; height: 34px; }
 }
 
-/* =====================================================================================
-   QUÉ HAY BAJO EL CLIC (varias cosas en el mismo sitio): una lista para elegir, arriba al centro, donde salen los avisos (`.aviso-global`).
-   ===================================================================================== */
-.eleccion-clic { position: fixed; left: 50%; top: calc(var(--jugador-alto) + 12px); transform: translateX(-50%); z-index: 51; width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - var(--jugador-alto) - 40px); overflow-y: auto; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); color: var(--pergamino); animation: aviso-global-entra 0.2s ease-out; }
-.eleccion-clic-cab { font-family: var(--fuente-titulo); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--oro); text-align: center; padding-bottom: 6px; border-bottom: 1px solid rgba(169, 121, 63, 0.35); }
-.eleccion-clic ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.eleccion-clic button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 10px; text-align: left; font: inherit; color: inherit; background: linear-gradient(180deg, rgba(30, 23, 15, 0.6), rgba(18, 14, 9, 0.6)); border: 1px solid rgba(107, 74, 41, 0.5); border-radius: 2px; cursor: pointer; }
-.eleccion-clic button:hover, .eleccion-clic button:focus-visible { border-color: var(--bronce); background: rgba(169, 121, 63, 0.16); outline: none; }
-.eleccion-clic-icono { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--bronce-osc); background: var(--tinta); color: var(--oro); font-size: 0.9rem; line-height: 1; }
-.eleccion-clic-texto { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.eleccion-clic-texto strong { font-size: 0.86rem; font-weight: 600; }
-.eleccion-clic-texto small { font-size: 0.72rem; color: var(--text-secondary); overflow-wrap: anywhere; }
-/* mientras se elige, el aviso que hubiera en ese sitio espera debajo */
-body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
-
-
 /* ---- Pantalla de carga (ui/pantallaCarga.ts, Víctor 2026-11-02) ---------------------------------------------------------------------
    La imagen del consejo a pantalla completa; el consejo, centrado en el cuarto inferior, sobre un fondo opaco en el centro que se aclara
    hacia las orillas; la barra, abajo del todo. */
@@ -4682,12 +4298,7 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 .mapa-capas { position: absolute; right: 16px; bottom: 108px; z-index: 3; }
 /* Zoom del mundo con botones, solo en el móvil (encima del de capas); en el resto, la rueda */
 .mapa-zoom-movil { display: none; position: absolute; left: 16px; bottom: 64px; z-index: 3; flex-direction: column; gap: 4px; }
-.mapa-zoom-movil button {
-  width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border-radius: 3px; font-size: 1.4rem; line-height: 1; padding: 0;
-  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); color: var(--pergamino);
-  box-shadow: var(--placa-sutil); transition: var(--transition);
-}
-.mapa-zoom-movil button:hover:not(:disabled) { color: var(--oro-claro); border-color: var(--oro); }
+.mapa-zoom-movil button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 3px; color: #fff0cc; background: linear-gradient(#7a5227, #4c3014); box-shadow: 0 0 0 1px #1a1008, 0 0 0 2px #a9793f; font-size: 1.4rem; line-height: 1; cursor: pointer; }
 .mapa-zoom-movil button:disabled { opacity: 0.4; cursor: default; }
 .mapa-capas-boton {
   width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border-radius: 3px;
@@ -4783,10 +4394,6 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 .taller-por { color: var(--text-muted); font-size: 11px; }
 .taller-receta-pie { font-size: 11.5px; color: var(--oro-claro); }
 .taller-receta-pie.ok { color: #9fd08a; } .taller-receta-pie.falta { color: #f0a594; } .taller-receta-pie.bloq { color: var(--text-muted); }
-.mapa-capas-rango { display: flex; flex-direction: column; gap: 4px; padding: 3px 0; }
-.mapa-capas-rango > span { display: flex; justify-content: space-between; gap: 8px; }
-.mapa-capas-rango output { color: var(--oro-claro); font-variant-numeric: tabular-nums; }
-.mapa-capas-rango input { width: 100%; accent-color: var(--oro); margin: 0; }
 
 /* Un botón de la plaza cuya orden está en camino (0.123.0): se nota al momento, sin esperar a que llegue la respuesta y se repinte. */
 .pendiente { cursor: progress !important; pointer-events: none; animation: obra-latido 0.9s ease-in-out infinite; }
@@ -4941,29 +4548,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
   .ruta-linea { grid-template-columns: auto 1fr auto; gap: 6px; }
 }
 
-/* ── 0.138.0 · Materiales de una obra de mapa (pueblos.htmlMaterialesDeObra) ── */
-.obra-entrega { display: grid; gap: 6px; margin: 6px 0; padding: 8px 10px; border: 1px solid rgba(205, 160, 90, 0.4); border-radius: 4px; background: rgba(0, 0, 0, 0.22); }
-.obra-entrega-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.85rem; color: var(--pergamino); }
-.obra-entrega-total b { color: var(--oro-claro); font-size: 1rem; }
-.obra-entrega > .obra-barra { height: 9px; }
-.obra-entrega-filas { display: grid; gap: 5px; margin-top: 4px; }
-/* 0.147.0: en dos renglones (nombre y cifra; barra y lo que falta), para que quepa en la ficha del mundo (280 de ancho) aunque no haya nada entregado */
-.obra-entrega-fila { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "i n c" "i b f"; align-items: center; column-gap: 6px; row-gap: 2px; font-size: 0.8rem; }
-.obra-entrega-icono { grid-area: i; }
-.obra-entrega-nombre { grid-area: n; overflow: hidden; text-overflow: ellipsis; }
-.obra-entrega-cifra { grid-area: c; text-align: right; }
-.obra-entrega-barra { grid-area: b; min-width: 0; }
-.obra-entrega-falta { grid-area: f; justify-content: flex-end; }
-.obra-entrega-icono { font-size: 1rem; text-align: center; }
-.obra-entrega-nombre { color: var(--text-secondary); white-space: nowrap; }
-.obra-entrega-cifra b { color: var(--oro-claro); }
-.obra-entrega-cifra small { color: var(--text-muted); }
-.obra-entrega-falta { display: inline-flex; align-items: center; gap: 5px; color: #e8a08f; font-size: 0.74rem; white-space: nowrap; }
-.obra-entrega-fila.lista .obra-entrega-falta { color: #8fd18a; font-size: 0.9rem; }
-.obra-entrega-fila.lista .obra-barra i { background: linear-gradient(90deg, #4f8a3c, #8fd18a); box-shadow: none; }
-.obra-entrega-lleva { padding: 0 5px; border-radius: 3px; border: 1px solid rgba(232, 160, 143, 0.4); color: #e8a08f; }
-.obra-entrega-lleva.parte { border-color: rgba(232, 194, 122, 0.5); color: #e8c27a; }
-.obra-entrega-lleva.alcanza { border-color: rgba(143, 209, 138, 0.5); color: #8fd18a; }
 /* 0.140.0 · La barra de tiempo de la carga o la descarga de una caravana con encargo */
 .ruta-paso { display: grid; gap: 4px; padding: 6px 10px; border-radius: 4px; border: 1px solid rgba(232, 196, 120, 0.45); background: rgba(90, 66, 28, 0.25); }
 .ruta-paso-cab { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.82rem; color: var(--pergamino); }
@@ -5387,13 +4971,12 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .base-cargo small { display: block; color: var(--text-secondary); font-size: 0.75rem; }
 .base-escuadras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 /* La escuadra como placa de bronce (0.266.2, Víctor 2026-12-14): el cuadro de rareza grande con las flechas del orden debajo y, a su derecha, los datos
-   con su letrero. «Lo que llevas» (`.columna-orden li`) usa la misma placa en pequeño. */
-.base-escuadra, .columna-orden li { position: relative; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(60, 44, 26, 0.9), rgba(30, 22, 14, 0.9)); color: var(--oro-claro); --relleno: rgba(205, 160, 90, 0.3); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12); }
+   con su letrero. */
+.base-escuadra { position: relative; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(60, 44, 26, 0.9), rgba(30, 22, 14, 0.9)); color: var(--oro-claro); --relleno: rgba(205, 160, 90, 0.3); box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.12); }
 .base-escuadra { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 10px 12px; }
 .base-escuadra.mermada { border-color: rgba(226, 150, 90, 0.75); }
 .base-esc-izq { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.base-esc-izq .tropa-cuadro, .columna-cuadro .tropa-cuadro { border: 2px solid #6b4a29; box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.25); }
-.columna-cuadro { display: flex; }
+.base-esc-izq .tropa-cuadro { border: 2px solid #6b4a29; box-shadow: inset 0 0 0 1px rgba(241, 220, 174, 0.25); }
 .base-escuadra-cuerpo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .base-esc-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-family: var(--fuente-titulo); font-size: 0.95rem; }
 .base-esc-cab .lid-chip, .base-marca { font-family: 'Inter', system-ui, sans-serif; }
@@ -5573,43 +5156,10 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .faccion-plaza-fila[data-plaza-detalle]:focus-visible { outline: 1px solid var(--acento); }
 .faccion-plaza-flecha { display: inline-block; width: 1em; color: var(--acento); }
 
-/* Interfaz del mundo (0.178.0, Víctor 2026-11-07): sin riel a la izquierda ni botones de zoom. El riel va en fila, centrado encima de la barra
-   de víveres; el botón de capas, abajo a la izquierda; el panel del riel se abre arriba a la izquierda. */
-.mapa-abajo {
-  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3;
-  display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: calc(100vw - 32px); pointer-events: none;
-}
-.mapa-abajo > * { pointer-events: auto; }
-.mapa-abajo .mapa-riel { position: static; transform: none; flex-direction: row; }
-.mapa-abajo .mapa-riel button { border-bottom: none; border-right: 1px solid var(--bronce-osc); }
-.mapa-abajo .mapa-riel button:last-child { border-right: none; }
-.mapa-abajo .mapa-riel button.destaca { box-shadow: inset 0 -3px 0 var(--oro), inset 0 0 16px rgba(216, 184, 120, 0.22); }
-.mapa-abajo .mapa-comida { position: static; transform: none; }
-.mapa-screen .mapa-panel:not(.mapa-panel-ventana) { left: 16px; }
 .mapa-screen > .mapa-capas { left: 16px; right: auto; bottom: 16px; }
 .mapa-screen > .mapa-capas .mapa-capas-lista { left: 48px; right: auto; }
 
-/* La ficha del mundo, abajo a la derecha, con los botones de lo que se hace a su puerta (0.193.0, Víctor 2026-11-10). Las directas, en una fila;
-   las que abren ventana, en otra, con su icono encima. La ventana de la puerta (`.puerta-ventana`, el marco de las del riel de la plaza) se abre a
-   su izquierda, pegada abajo. */
-.mapa-screen > .mapa-seleccion { top: auto; bottom: 16px; right: 16px; width: 320px; max-height: calc(100vh - var(--jugador-alto, 56px) - 40px); }
-.puerta-acciones { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
-.puerta-fila { display: flex; flex-wrap: wrap; gap: 6px; }
-.puerta-fila .puerta-boton { flex: 1 1 calc(50% - 6px); display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 5px 10px; font-size: 0.82rem; margin: 0; box-sizing: border-box; }
-.puerta-fila .puerta-boton.btn-primary { font-family: inherit; text-transform: none; letter-spacing: 0; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 4px rgba(90, 60, 20, 0.4); }
-.puerta-fila .puerta-boton:hover, .puerta-fila .puerta-boton:active { transform: none; }
-.puerta-boton-icono { display: inline-flex; line-height: 1; }
-.puerta-boton-icono .icono-edificio { width: 18px; height: 18px; }
-.puerta-fila-ventanas { padding-top: 6px; border-top: 1px solid rgba(169, 121, 63, 0.3); }
-.puerta-fila-ventanas .puerta-boton {
-  flex: 1 1 calc(33% - 6px); flex-direction: column; gap: 2px; min-height: 52px; padding: 6px 4px;
-  background: rgba(20, 15, 10, 0.55); border: 1px solid var(--bronce-osc); border-radius: 3px; color: var(--oro); cursor: pointer;
-  font-family: var(--fuente-titulo); font-size: 0.74rem; letter-spacing: 0.04em;
-}
-.puerta-fila-ventanas .puerta-boton .puerta-boton-icono { font-size: 1.15rem; }
-.puerta-fila-ventanas .puerta-boton:hover:not(:disabled) { border-color: var(--oro); color: var(--oro-claro); }
-.puerta-fila-ventanas .puerta-boton.activo { border-color: var(--oro); color: var(--oro-claro); box-shadow: inset 0 -3px 0 var(--oro), inset 0 0 14px rgba(216, 184, 120, 0.2); }
-.puerta-boton:focus-visible { outline: 1px solid var(--oro); outline-offset: 1px; }
+/* La ventana de la puerta: lo que abren las baldosas de la carta del mundo (`ui/accionesPuerta.ts`). */
 .mapa-screen > .puerta-ventana {
   top: auto; left: auto; right: calc(16px + 320px + 12px); bottom: 16px; transform: none;
   width: min(560px, calc(100vw - 380px)); max-height: calc(100vh - var(--jugador-alto, 56px) - 40px); z-index: 4;
@@ -5619,7 +5169,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .mapa-screen > .puerta-ventana[data-ancho="ancha"] { width: min(900px, calc(100vw - 380px)); }
 @keyframes ventana-puerta-entra { from { opacity: 0; transform: translateX(10px); } }
 @media (max-width: 760px) {
-  .mapa-screen > .mapa-seleccion { width: calc(100vw - 32px); max-height: 46vh; }
   .mapa-screen > .puerta-ventana, .mapa-screen > .puerta-ventana[data-ancho] { left: 16px; right: 16px; width: auto; bottom: calc(46vh + 28px); max-height: 40vh; }
 }
 @media (prefers-reduced-motion: reduce) { .mapa-screen > .puerta-ventana { animation: none; } }
@@ -5649,10 +5198,6 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 /* Rumores de la taberna (0.199.0): la fila de las vetas de estaño, con el «ya lo sabe» en lugar del botón. */
 .intel-rumor-sabido { font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; }
 .intel-rumores { grid-column: 1 / -1; }
-
-/* La protección de una plaza en su ficha del mapa (Víctor, 2026-11-10; ui/proteccionPlaza.ts): la fila en verde agua, como un escudo. */
-.mapa-seleccion-datos .ficha-proteccion span,
-.mapa-seleccion-datos .ficha-proteccion strong { color: #8fd3c1; }
 
 /* El panel lateral de la Facción sin los cinco cuadros (Víctor, 2026-11-10; ui/pestanaFaccion.ts): el nivel como escudo en la esquina inferior
    derecha del blasón, miembros, prestigio y reputación en una franja, y el Rey y el Embajador en una línea. */
@@ -5950,37 +5495,11 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
   }
   /* con el zoom, 100vw y 100vh quedarían al 60 %: el mundo se estira a la pantalla con los bordes */
   .mapa-screen { right: 0; bottom: 0; width: auto; height: auto; --vw6: calc(100vw / 0.6); --vh6: calc(100vh / 0.6); }
-  /* la ficha del mundo (abajo a la derecha) y la ventana de la puerta a su izquierda, con el alto de la pantalla real */
-  /* el panel «Lo lleva / Mis cosas…» junto al riel: más ancho (los nombres no se parten), sin tapar el botón de capas, y se desplaza sin barra visible */
-  .mapa-screen .mapa-panel:not(.mapa-panel-ventana) { left: 12px; width: 350px; max-width: calc(var(--vw6) - 24px); top: 62px; max-height: calc(var(--vh6) - 62px - 164px); scrollbar-width: none; }
-  .mapa-screen .mapa-panel:not(.mapa-panel-ventana)::-webkit-scrollbar { display: none; }
   .mapa-screen > .mapa-capas .mapa-capas-lista { max-height: calc(var(--vh6) - 76px); scrollbar-width: none; }
   .mapa-screen > .mapa-zoom-movil { display: flex; }
-  /* el riel y la barra de víveres, a la izquierda (tras el botón de capas) y en una sola fila, para no chocar con la ficha de la derecha */
-  .mapa-abajo { left: 64px; bottom: 10px; transform: none; align-items: center; max-width: calc(var(--vw6) - 64px - 260px); }
-  .mapa-abajo .mapa-comida { flex-wrap: wrap; max-width: none; gap: 8px; padding: 4px 10px; }
-  .mapa-comida-barra { width: 110px; }
   /* el rastreador de misiones (arriba a la derecha) no sale en el móvil: las misiones se miran desde su botón */
   .misiones-rastreador { display: none !important; }
-  .mapa-panel.mapa-panel-ventana { left: 6px; right: 6px; top: 6px; bottom: 6px; width: auto; max-height: none; transform: none; }
-  /* la ficha: compacta (menos ancho, letra y filas más pequeñas, los datos en dos columnas) */
-  .mapa-seleccion { padding: 14px 10px 8px; gap: 4px; }
-  .mapa-seleccion h3 { font-size: 0.9rem; }
-  .mapa-seleccion .faction-kicker { font-size: 0.6rem; letter-spacing: 0.08em; }
   .mapa-seleccion-cerrar { top: 8px; right: 8px; }
-  /* dos columnas que caben en la ficha (antes `max-content`: con un botín largo desbordaba); lo largo ocupa la fila entera y, si aun así no cabe, baja de línea */
-  .mapa-seleccion-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; }
-  .mapa-seleccion-datos div { font-size: 0.7rem; gap: 8px; min-width: 0; }
-  .mapa-seleccion-datos div.dato-largo { grid-column: 1 / -1; }
-  .mapa-seleccion-datos strong { text-align: right; overflow-wrap: anywhere; }
-  .bandidos-nivel { font-size: 0.66rem; gap: 3px; }
-  .bandidos-nivel i { width: 10px; height: 10px; }
-  .puerta-acciones { gap: 4px; margin-top: 0; }
-  .puerta-fila { gap: 4px; }
-  .puerta-fila .puerta-boton { min-height: 26px; padding: 2px 8px; font-size: 0.7rem; gap: 4px; }
-  .puerta-fila-ventanas { padding-top: 4px; }
-  .puerta-fila-ventanas .puerta-boton { min-height: 38px; padding: 3px 2px; font-size: 0.62rem; }
-  .mapa-screen > .mapa-seleccion { width: 240px; right: 10px; bottom: 10px; max-height: calc(var(--vh6) - 76px); }
   .mapa-screen > .puerta-ventana, .mapa-screen > .puerta-ventana[data-ancho] { top: auto; left: auto; right: 260px; bottom: 10px; width: min(560px, calc(var(--vw6) - 280px)); max-height: calc(var(--vh6) - 76px); }
   /* las ventanas ocupan toda la pantalla, también donde están la barra de arriba y el riel (el ✕ las cierra) */
   .asent-ventana, .asent-ventana[data-ancho] { top: 6px; bottom: 6px; left: 6px; right: 6px; width: auto; max-height: none; transform: none; z-index: 20; animation-name: ventana-plaza-entra; }
@@ -6308,7 +5827,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 /* Elección con chips (src/ui/eleccion.ts): sustituye a los desplegables. */
 .eleccion { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .eleccion-fila { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 3px; overscroll-behavior-x: contain; }
-.faction-list-item > .eleccion, .campamento-fila > .eleccion { flex: 1; }
+.faction-list-item > .eleccion { flex: 1; }
 .eleccion-op { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 3px 10px; border: 1px solid var(--bronce-osc); border-radius: 999px; background: rgba(0, 0, 0, 0.35); color: var(--text-secondary); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
 .eleccion-op:hover:not(:disabled) { border-color: var(--oro); color: var(--pergamino); }
 .eleccion-op.activo { border-color: var(--oro); background: rgba(201, 162, 39, 0.18); color: #ffe7a6; box-shadow: inset 0 0 0 1px rgba(216, 184, 120, 0.35); }
@@ -6451,8 +5970,6 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
 .aviso-saqueo .faction-error { flex-basis: 100%; }
 .flota-fila.asaltada { --tono: #d9573f; border-color: #d9573f; }
 .flota-fila.asaltada .flota-fila-donde { color: #ffe2d6; font-weight: 700; }
-.saqueo-espera { display: grid; gap: 4px; margin: 4px 0; }
-.saqueo-espera .escolta-barra i { background: linear-gradient(90deg, #b8352a, #ff8a3a); }
 
 /* Orden público, fase 3: resistencia y ocupación de pueblos, aldeas y atalayas (maquetas 14, 26 y 27). Fila de pueblos: brasas desde el borde de abajo; ocupado, además oscurecido. */
 .pueblo-icono-boton.resistencia { --tono: #df8530; background: radial-gradient(ellipse at 50% 120%, rgba(223, 133, 48, 0.55), transparent 65%), linear-gradient(180deg, rgba(52, 39, 23, 0.95), rgba(22, 16, 10, 0.95)); }

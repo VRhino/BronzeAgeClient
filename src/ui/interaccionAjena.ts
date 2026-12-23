@@ -10,28 +10,24 @@
 // de `informesDeInspeccion` de la proyección (10 min de mundo): así sobrevive a recargar y a cerrar la ficha. Las cartas: `ui/fichaColumna.ts` y
 // `ui/fichaCaravana.ts`.
 import type { ProyeccionJugador } from '../apiCliente';
-import { ejecutarComando, proyeccionAlInstante, radioDeEncuentro, radioDePuerta, radioDeInspeccion, radioDeProteccionMercenarios, tropasReclutables } from '../apiCliente';
+import { ejecutarComando, proyeccionAlInstante, radioDeEncuentro, radioDePuerta, radioDeInspeccion, radioDeProteccionMercenarios } from '../apiCliente';
+import { relacionCon } from '../mundo/relacion';
 import { agarre } from './agarre';
-import { RECURSO_NOMBRE } from '../paletas';
 import type { CaravanaAvistada, EjercitoAvistado, HeroeInspeccionado, InformeDeInspeccion } from '../tiposDominio';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { dejarDeSeguir, motivoParaSeguir, puedeSeguir, quienSigo, seguirA } from './seguir';
 import { confirmar } from './dialogo';
 import { miColumna } from './ejercitos';
+import { guardia } from './fichaMundo';
 import type { FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { nombreDeHeroe } from './nombres';
 import { minutosHerido } from './panelHeroe';
-import { iconoEnFila } from './iconosTropa';
-import { tropaConColor } from './tropaConColor';
+import { escapar } from './piezas';
 
-type Escapar = (valor: string) => string;
 type Punto = { x: number; y: number };
 
 const distancia = (a: Punto, b: Punto): number => Math.hypot(a.x - b.x, a.y - b.y);
 const clase = (tipo?: 'personal' | 'ejercito'): 'personal' | 'ejercito' => tipo ?? 'personal';
-/** Una línea propia dentro de una fila de lista (los `span` de `.mapa-lista-item` van en línea). */
-const linea = (texto: string): string => `<span style="display:block">${texto}</span>`;
-const nombreTropa = (id: string): string => tropasReclutables()?.find((t) => t.id === id)?.nombre ?? id.replace(/_/g, ' ');
 
 // --- Selector de clic ------------------------------------------------------------------------------------------------------------------------
 
@@ -67,15 +63,6 @@ export interface Objetivo {
   teSigue?: boolean;
 }
 
-/** Qué es esa Facción para la tuya, por su relación activa directa (la que mira el motor al atacar). Sin Facción una de las dos, no hay guerra que declarar. */
-export type Relacion = 'tuya' | 'aliada' | 'guerra' | 'vasallaje' | 'neutral' | 'sinFaccion';
-export function relacionCon(p: ProyeccionJugador, faccionId?: string): Relacion {
-  if (!faccionId || !p.faccionId) return 'sinFaccion';
-  if (faccionId === p.faccionId) return 'tuya';
-  const r = (p.relaciones ?? []).find((x) => x.estado === 'activa' && ['alianza', 'guerra', 'vasallaje'].includes(x.tipo)
-    && ((x.faccionAId === faccionId && x.faccionBId === p.faccionId) || (x.faccionBId === faccionId && x.faccionAId === p.faccionId)));
-  return r?.tipo === 'alianza' ? 'aliada' : r?.tipo === 'guerra' ? 'guerra' : r?.tipo === 'vasallaje' ? 'vasallaje' : 'neutral';
-}
 const aliada = (p: ProyeccionJugador, faccionId?: string): boolean => relacionCon(p, faccionId) === 'aliada';
 export const nombreDeFaccion = (p: ProyeccionJugador, faccionId: string): string =>
   p.facciones.find((f) => f.id === faccionId)?.nombre ?? p.directorioFacciones?.find((f) => f.id === faccionId)?.nombre ?? faccionId;
@@ -94,7 +81,7 @@ export function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
   const esCaravana = o.tipo === 'caravana';
 
   const inspeccionar = !mi ? 'Sal al mundo con tu columna para mirar de cerca.'
-    : d! > radioDeInspeccion() ? `Acércate: estás a ${Math.round(d!)} y se inspecciona a ${radioDeInspeccion()}. El observado recibe un aviso.` : '';
+    : d! > radioDeInspeccion() ? 'Acércate más.' : '';
 
   // Lo común a perseguir y atacar.
   const hostil = !mi ? 'Sal al mundo con tu columna.'
@@ -116,7 +103,7 @@ export function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
   const protegido = mi && (p.campamentosMercenarios ?? []).find((c) => distancia(c.posicion, mi.posicionActual) <= radioDeProteccionMercenarios() || distancia(c.posicion, o.posicion) <= radioDeProteccionMercenarios());
   const ataca = hostil
     || (esCaravana && o.adjunta ? 'Va adjunta a un ejército: solo otro ejército la ataca, y lo hace atacando al ejército.'
-      : d! > encuentro ? `Acércate: estás a ${Math.round(d!)} y se ataca a ${encuentro}.`
+      : d! > encuentro ? 'Acércate más.'
         : protegido ? `A menos de ${radioDeProteccionMercenarios()} del campamento de mercenarios ${protegido.id} nadie inicia un combate.` : '');
 
   const siguiendo = mi?.persiguiendo?.tipo === o.tipo && mi.persiguiendo.id === o.id;
@@ -144,25 +131,14 @@ export function deCerca(p: ProyeccionJugador, columnaId: string, heroeId: string
   return c && 'heroes' in c ? c.heroes.find((h) => h.heroeId === heroeId) : undefined;
 }
 
-const filasDeTropa = (p: ProyeccionJugador, lista: { tropaId: string; cantidad: number; heroeId: string }[], vacio: string, e: Escapar): string =>
-  lista.length > 0
-    ? `<div class="mapa-lista">${lista.map((s) => `<div class="mapa-lista-item con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: nombreTropa(s.tropaId) })} ×${s.cantidad}</strong>${linea(`de ${e(nombreDeHeroe(p, s.heroeId))}`)}</div></div>`).join('')}</div>`
-    : `<p class="mapa-lista-vacia">${vacio}</p>`;
-
-/** Lo que dio `inspeccionar` de una caravana o una plaza ajena, con «visto hace X»; vacío si no hay informe vigente. Lo de una columna lo enseña la
- * ventana de cada héroe (`ui/ventanaHeroeAjeno.ts`). */
-export function htmlInformeDeInspeccion(p: ProyeccionJugador, tipo: 'caravana' | 'asentamiento', id: string, e: Escapar): string {
-  const informe = informeDe(p, tipo, id);
-  if (!informe) return '';
-  const hace = `visto hace ${textoEnTiempoReal(Math.max(0, p.instante - informe.vistoEn))}`;
-  const c = informe.contenido;
-  if ('guarnicion' in c) {
-    const dentro = c.heroesIds.length > 0 ? `<p class="mapa-lista-vacia">Héroes dentro: ${c.heroesIds.map((h) => e(nombreDeHeroe(p, h))).join(', ')}.</p>` : '';
-    return `<strong class="heroe-sub">Defensa (${hace})</strong>${filasDeTropa(p, c.guarnicion, 'Sin guarnición.', e)}${dentro}`;
-  }
-  if (!('recursos' in c)) return '';
-  const lleva = c.recursos.map((r) => e(RECURSO_NOMBRE[r] ?? r)).join(', ');
-  return `<strong class="heroe-sub">Carga (${hace})</strong><p class="mapa-lista-vacia">${c.escoltada ? 'Con escolta' : 'Sin escolta'} · lleva ${lleva || 'nada'} (nunca se ve cuánto).</p>`;
+/** Lo que dio mirar de cerca una plaza ajena: su guarnición y los héroes de dentro; vacío si no hay informe vigente. */
+export function htmlInformeDePlaza(p: ProyeccionJugador, id: string): string {
+  const informe = informeDe(p, 'asentamiento', id), c = informe?.contenido;
+  if (!informe || !c || !('guarnicion' in c)) return '';
+  const tropas = guardia(p, c.guarnicion);
+  return `<p>Mirada de cerca hace ${textoEnTiempoReal(Math.max(0, p.instante - informe.vistoEn))}.</p>
+    ${tropas.length ? `<div class="mu-guardia">${tropas.join('')}</div>` : '<p>Sin guarnición.</p>'}
+    ${c.heroesIds.length ? `<p>Dentro ${c.heroesIds.length === 1 ? 'está' : 'están'} ${c.heroesIds.map((h) => escapar(nombreDeHeroe(p, h))).join(', ')}.</p>` : ''}`;
 }
 
 export const deColumna = (p: ProyeccionJugador, x: EjercitoAvistado): Objetivo => ({
@@ -201,9 +177,7 @@ export function cablear(cont: HTMLElement, o: Objetivo, heroeId: string, ctx: Pa
     const { error, datos } = await ctx.ejecutarConDatos(accion === 'soltar' ? 'dejarDePerseguir' : accion, accion === 'soltar' ? { heroeId } : { heroeId, objetivo, ...(peligro ? { declaraGuerra: true } : {}) });
     if (error) {
       boton.disabled = false;
-      const el = cont.querySelector<HTMLElement>('#mapa-seleccion-error');
-      if (el) el.textContent = error;
-      ctx.aviso(error);
+      ctx.fallo(error);
       return;
     }
     if (accion === 'inspeccionar') ctx.aviso('Miras de cerca: el observado recibe un aviso.');

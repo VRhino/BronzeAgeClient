@@ -1,7 +1,5 @@
-import { textoTiempoHasta, velocidadEstimadaDeColumna } from './mundo/tiempoDeMarcha';
 import type { Batalla } from './contrato/gen/bronzeage/v1/battle_pb';
-import { htmlIndicadorVelocidad } from './ui/velocidadColumna';
-import { textoDeEspera, vueltaABase } from './ui/volverABase';
+import { vueltaABase } from './ui/volverABase';
 import {
   ApiError,
   alSesionReemplazada,
@@ -28,9 +26,7 @@ import {
   fijarCanalesTiempoReal,
   loginConClave,
   capacidadDeViveres,
-  radioDePuerta,
   costoDeRefundacion,
-  distanciasDeFundar,
   nivelesBandidos,
   registrarCuenta,
   radioDeVision,
@@ -54,7 +50,7 @@ import {
   type RespuestaComando,
 } from './apiCliente';
 import { montarEleccionCampamento } from './ui/eleccionCampamento';
-import { nombreDeCampamento, nombresDeCampamentosDelMapa } from './mundo/analisisCampamento';
+import { nombreDeCampamento } from './mundo/analisisCampamento';
 import { bandidosEnElMapa } from './mundo/bandidos';
 import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from './ui/ventanaSalida';
 import { minutosHerido } from './ui/panelHeroe';
@@ -63,9 +59,9 @@ import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
 import { cargarDibujos, dibujo } from './dibujos/dibujos';
 import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, trazarContorno, type CapasTematicas } from './render';
 import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
-import { cablearCapas, cultivoVisible, htmlCapas } from './ui/capasMapa';
+import { cablearCapas, cablearVista, cultivoVisible, htmlCapas, htmlVista } from './ui/capasMapa';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from './paletas';
-import type { Alijo, Asentamiento, AsentamientoAvistado, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, EscenaCampamento, Faccion, ParamsCrearHeroe, PuebloDeMapa, Sigilo } from './tiposDominio';
+import type { Alijo, Asentamiento, AsentamientoAvistado, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, EscenaCampamento, Faccion, ParamsCrearHeroe, Point, PuebloDeMapa, Sigilo } from './tiposDominio';
 import { svgSigilo } from './sigilo/sigilo';
 import { alCargarSigilos } from './sigilo/lienzo';
 import { anchoDeParteCampamento, cablearCampamento, campamentoActual, htmlSeccionCampamento, seccionesDeCampamento, type SeccionCampamento } from './ui/pantallaCampamento';
@@ -73,19 +69,18 @@ import { nombreDePiezaCampamento, svgPlanoCampamento } from './ui/planoCampament
 import { nombreDePiezaPueblo, svgPlanoPueblo } from './ui/planoPueblo';
 import type { MapaGenerado } from './terreno';
 import { estadoCliente, medirRitmoDeMundo, textoEnTiempoReal } from './ui/estadoCliente';
-import { clasificadorDeParcelas, parcelasAlFundar, resumenRecursosFundacion, sitiosDeAldeaAlFundar } from './ui/pestanaAsentamientos';
+import { clasificadorDeParcelas, parcelasAlFundar, sitiosDeAldeaAlFundar } from './ui/pestanaAsentamientos';
 import { cablearListaDiplomacia, cablearPlazasFaccion, elegirFaccion, elegirPiezaSigilo, olvidarSigiloEnCreacion, sigiloEnCreacion, fijarOcultarBots, htmlLateralFaccion, htmlListaFacciones, ocultarBotsAlPedirIngreso, PESTANAS_FACCION, renderPestanaFaccion, type PestanaFaccion } from './ui/pestanaFaccion';
 import { cablearAnexion } from './ui/panelAnexion';
 import { cablearFusion } from './ui/panelFusion';
 import { cablearAdmision } from './ui/panelAdmision';
 import { cablearAvisoSaqueo } from './ui/avisoSaqueo';
-import { esSaqueo, impideUnirseASaqueo } from './ui/saqueo';
-import { cablearFichaBatalla, cablearFichaFormacion, formacionesVisibles, htmlFichaBatalla, htmlFichaFormacion } from './ui/panelBatalla';
-import { cablearPanelEjercito, ejercitosDeLaFaccion, htmlEjercitosFaccion, htmlFichaEjercito, htmlPanelEjercito, peticionesNuevas } from './ui/ejercitos';
+import { formacionesVisibles } from './ui/panelBatalla';
+import { cablearOrden, dibujoDeBandidos, htmlFicha, lejania, nombreDeBandidos, rasgo, rasgos, selloDe } from './ui/fichaMundo';
+import { cablearPanelEjercito, columnaALaPuerta, ejercitosDeLaFaccion, htmlEjercitosFaccion, htmlPanelEjercito, peticionesNuevas } from './ui/ejercitos';
 import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { SUBPESTANA_GUARNICION } from './ui/panelGuarnicion';
-import { ayuda } from './ui/ayuda';
-import { htmlInformeDeInspeccion } from './ui/interaccionAjena';
+import { htmlInformeDePlaza, nombreDeFaccion } from './ui/interaccionAjena';
 import { cablearPanelObras, construidoAlClicar, cuantosConstruidos, elegirGrupoDe, htmlConstruidosVentana, htmlConstruir, minutosDeObra } from './ui/panelObras';
 import { cablearTesoreria, htmlReservaRecursos } from './ui/panelTesoreria';
 import { cablearPausarConsumo, pausaConsumo } from './ui/consumoPausado';
@@ -97,16 +92,17 @@ import { campamentoEnVista } from './ciudad3d/campamento';
 import { puebloEnVista } from './ciudad3d/pueblo';
 import { aldeaDeVisita } from './batalla/campo/aldea';
 import { avanzadaEnVista, svgPlanoAvanzada } from './ciudad3d/avanzada';
-import { dejarDeSeguir, puedeSeguir, quienSigo, seguirA } from './ui/seguir';
+import { dejarDeSeguir } from './ui/seguir';
 import { almacenDelPie, avanzadaActual, cablearAvanzada, faccionAmiga, htmlParteAvanzada, iconoDeAvanzada, madreDe, nombreDeEtapa, partesDeAvanzada, type ParteAvanzada } from './ui/avanzadas';
 import { ciudadEnVista } from './ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from './ciudad3d/minimapa';
 import { VistaCiudad3D, type MurallaElegida } from './ciudad3d/vista';
 import { colorDelSueloEn } from './mundo/pintarArtefacto';
-import { barraAvance, cuentaAtras } from './ui/juegoVisual';
+import { barraAvance, cuentaAtras, miles } from './ui/juegoVisual';
+import { cuantos, dato, datos, lacre, letrero, recursos } from './ui/piezas';
 import { iconoEdificio } from './ui/iconosEdificio';
 import { cablearPlegables } from './ui/plegable';
-import { FICHAS_MAPA_EXTRA, SELECTORES_MAPA_EXTRA, SUBPESTANAS_CENTRO_EXTRA, SUBPESTANAS_MERCADO_EXTRA, type ContextoPlaza, type SubpestanaPlaza } from './ui/ganchos';
+import { FICHAS_MAPA_EXTRA, SELECTORES_MAPA_EXTRA, SUBPESTANAS_CENTRO_EXTRA, SUBPESTANAS_MERCADO_EXTRA, type ContextoFicha, type ContextoPlaza, type FichaMapaExtra, type SubpestanaPlaza } from './ui/ganchos';
 import { abrirEleccionClic, cerrarEleccionClic, eleccionClicAbierta, sinRepetir, type ObjetoDelClic } from './ui/eleccionClic';
 import { montarAcceso } from './ui/pantallaAcceso';
 import { montarPartidas } from './ui/pantallaPartidas';
@@ -133,7 +129,7 @@ import { cablearCronica, htmlCronica, reiniciarCronica, soltarCronica } from './
 import { actualizarCapaSocial, cambiarLugarDelChat, quitarCapaSocial, susurrarAAmigo } from './ui/capaSocial';
 import { cablearCompania, htmlCompania, pendientesDeCompania, type PestanaCompania } from './ui/compania';
 import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, historialDeAvisos, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
-import { htmlInforme, textoDeBotin, type InformeDeCombate } from './ui/informeCombate';
+import { htmlInforme, type InformeDeCombate } from './ui/informeCombate';
 import { cablearAvisos, htmlAvisos } from './ui/panelAvisos';
 import { cablearTecnologia, htmlTecnologia } from './ui/panelTecnologia';
 import { cablearColumna, htmlColumna } from './ui/panelColumna';
@@ -141,17 +137,16 @@ import { cablearAlmacenes, htmlAlmacenes, sitioDePlaza, sitioPersonal, sitiosDen
 import { cablearPanelIntel, renderPanelIntel } from './ui/panelIntel';
 import { cablearMercenariosDeRegion, htmlMercenariosDeRegion, tabernaActiva } from './ui/tabernaRegion';
 import { cablearMercadoDePlaza, htmlMercadoDePlaza } from './ui/mercadoDePlaza';
-import { svgPlanoBandidos } from './ui/planoBandidos';
 import { htmlCupoBandidos } from './ui/cupoBandidos';
-import { HTML_VENTANA_PUERTA, abrirVentanaPuerta, cablearBotonesDeVentana, cerrarVentanaPuerta, htmlAccionesPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
-import { caravanasALaPuerta, cablearCaravanasAdjuntas, htmlCaravanasAdjuntas } from './ui/caravanasAdjuntas';
+import { HTML_VENTANA_PUERTA, abrirVentanaPuerta, cablearBotonesDeVentana, cerrarVentanaPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
+import { caravanasALaPuerta } from './ui/caravanasAdjuntas';
 import { tabernasDisponibles } from './ui/panelIntel';
 import { catalogoDeObjetos, clasesDeHeroe } from './ui/clasesHeroe';
 import { explicarError } from './ui/erroresServidor';
 import { motivosParaCrearFaccion } from './ui/validarFaccion';
 import { nombreDeHeroe } from './ui/nombres';
 import { htmlEstados } from './ui/estados';
-import { htmlFilaProteccion } from './ui/proteccionPlaza';
+import { rasgoDeProteccion } from './ui/proteccionPlaza';
 import { cablearInteriorPueblo, cultivosDesbloqueados, fichasDeIncidentes, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
 import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
 import { htmlMiembrosFaccion } from './ui/participacion';
@@ -160,7 +155,7 @@ import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ven
 import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlBarraPlaza, htmlEfectosIconos, recortarEfectos, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, faltaVivienda, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
 import { romano } from './ui/ventanaHeroeAjeno';
 import { campamentosDeDescontento, elegirPestanaOrden, htmlPestanaOrden } from './ui/ordenPublico';
-import { htmlFilaDeRebeldes, motivoSinRetomar } from './ui/incidentes';
+import { motivoSinRetomar, rasgoDeRebeldes } from './ui/incidentes';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
@@ -169,7 +164,11 @@ import { estaContigo } from './ui/sequitoReglas';
 import { cablearMercenariosPlaza, htmlMercenariosPlaza, mercenariosQuePidenAtencion, pendientesDeValorar } from './ui/mercenarios';
 import { actualizarSeguimiento, cablearMisiones, elegirPestanaMisiones, htmlListaMisiones, htmlPanelMisiones, misionesPorReclamar, pintarRastreador } from './ui/misiones';
 import { pintarCamino, type AccionCamino } from './ui/caminoPrimeraPlaza';
-import { sitioDeFundacion, type SitioDeFundacion } from './ui/sitioDeFundacion';
+import { dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
+import { cablearFundar, capasDeFundar, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
+import { htmlBarraMundo, htmlBlasonMundo, htmlRepisaMundo, htmlSinViveres, viveresDe, type PanelMundo } from './ui/hudMundo';
+import { pintarMinimapa } from './ui/minimapaMundo';
+import { comoSeLlama, queHaces } from './ui/queHaces';
 import { aLaPuerta as estaALaPuerta, distanciaAlBorde } from './ui/puerta';
 import { confirmar } from './ui/dialogo';
 import { preguntarPendientes } from './ui/preguntasPendientes';
@@ -1100,10 +1099,11 @@ const ordenarDelClic = (lista: readonly ObjetoBajoElClic[]): ObjetoBajoElClic[] 
 function resolverClic(proy: ProyeccionJugador, objetos: readonly ObjetoBajoElClic[], elegir: (o: ObjetoBajoElClic) => void, enElSuelo: () => void): void {
   if (objetos.length === 0) enElSuelo();
   else if (objetos.length === 1) elegir(objetos[0]!);
-  else abrirEleccionClic(proy, objetos, elegir, escaparHtml, posicionDelHeroe(proy));
+  else abrirEleccionClic(proy, objetos, elegir, posicionDelHeroe(proy));
 }
 
-async function marcharAObjetivo(objetivo: Objetivo): Promise<void> {
+/** `destino`: cómo se llama aquello a lo que vas, si no es un punto del suelo. */
+async function marcharAObjetivo(objetivo: Objetivo, destino: string | null = null): Promise<void> {
   const proyeccion = estadoCliente.proyeccionUltima;
   if (!proyeccion) return;
   dejarDeSeguir(); // una orden del jugador corta el seguimiento
@@ -1114,6 +1114,7 @@ async function marcharAObjetivo(objetivo: Objetivo): Promise<void> {
   try {
     const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'marcharA', { heroeId: proyeccion.heroeId, objetivo });
     if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'El servidor rechazó la marcha.');
+    destinoMarcha = destino;
     await refrescarDatosJuego();
   } catch (err) {
     avisoMapa(mensajeError(err));
@@ -1137,182 +1138,128 @@ function renderSeleccionMapa(): void {
   ofrecerVentanas(claveSeleccion(), {});
   renderSeleccionMapaCuerpo();
   pintarVentanaPuerta(document.querySelector<HTMLElement>('.mapa-screen > .puerta-ventana'), () => renderSeleccionMapa());
-  const cont = document.querySelector<HTMLElement>('.mapa-seleccion');
+  const cont = document.querySelector<HTMLElement>('.mu-carta');
   if (errorSeleccion && errorSeleccion.clave !== claveSeleccion()) errorSeleccion = null;
   const error = cont?.querySelector<HTMLElement>('#mapa-seleccion-error');
   if (error && errorSeleccion) error.textContent = errorSeleccion.texto;
 }
 
 function renderSeleccionMapaCuerpo(): void {
-  const cont = document.querySelector<HTMLElement>('.mapa-seleccion');
-  const proyeccion = estadoCliente.proyeccionUltima;
+  const cont = document.querySelector<HTMLElement>('.mu-carta'), p = estadoCliente.proyeccionUltima, seleccion = seleccionMapa;
   if (!cont) return;
-  const batalla = seleccionMapa?.tipo === 'batalla' ? proyeccion?.batallas?.find((b) => b.battleId === seleccionMapa!.id) : undefined;
-  if (proyeccion && batalla) {
-    cont.hidden = false;
-    if (!pintar(cont, htmlFichaBatalla(proyeccion, batalla, esSaqueo(batalla) ? impideUnirseASaqueo(batalla) : alcanceDeAtaque(proyeccion, batalla.punto).impide, escaparHtml), undefined, claveSeleccion())) return;
-    cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
-    cablearFichaBatalla(cont, proyeccion, batalla, ejecutarYRefrescar, avisoMapa);
-    return;
-  }
-  const formacion = seleccionMapa?.tipo === 'formacion' ? (proyeccion ? formacionesVisibles(proyeccion) : []).find((e) => e.id === seleccionMapa!.id) : undefined;
-  if (proyeccion && formacion) {
-    cont.hidden = false;
-    if (!pintar(cont, htmlFichaFormacion(proyeccion, formacion, escaparHtml), undefined, claveSeleccion())) return;
-    cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
-    cablearFichaFormacion(cont, proyeccion, formacion, ejecutarYRefrescar, avisoMapa);
-    return;
-  }
-  const ejercito = seleccionMapa?.tipo === 'ejercito' ? proyeccion?.ejercitos.find((x) => x.id === seleccionMapa!.id) : undefined;
-  if (proyeccion && ejercito) {
-    cont.hidden = false;
-    // «Seguir» (solo cliente) también a un ejército de tu Facción, como a uno ajeno
-    const seguir = puedeSeguir(proyeccion) ? `<button class="btn-secondary" type="button" data-seguir-ejercito>${quienSigo() === ejercito.id ? 'Dejar de seguir' : 'Seguir'}</button>` : '';
-    if (!pintar(cont, `${htmlFichaEjercito(proyeccion, ejercito, escaparHtml)}${seguir}`, undefined, claveSeleccion())) return;
-    cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
-    cablearPanelEjercito(cont, proyeccion, ejecutarYRefrescar, avisoMapa);
-    cont.querySelector('[data-seguir-ejercito]')?.addEventListener('click', () => {
-      if (quienSigo() === ejercito.id) dejarDeSeguir();
-      else seguirA(ejercito.id, ejercito.liderId ? nombreDeHeroe(proyeccion, ejercito.liderId) : 'el ejército', () => estadoCliente.proyeccionUltima, async (punto) => (await ejecutarComando(estadoCliente.gameIdActivo, 'marcharA', { heroeId: proyeccion.heroeId, objetivo: { tipo: 'punto', punto } })).resultado.ok, avisoMapa, radioDePuerta);
-      renderSeleccionMapa();
-    });
-    return;
-  }
-  const campamento = seleccionMapa?.tipo === 'campamento' ? proyeccion?.campamentosBandidos.find((c) => c.id === seleccionMapa!.id) : undefined;
-  if (proyeccion && campamento) {
-    cont.hidden = false;
-    renderSeleccionCampamento(cont, proyeccion, campamento);
-    return;
-  }
-  const mercenarios = seleccionMapa?.tipo === 'mercenarios' ? proyeccion?.campamentosMercenarios.find((c) => c.id === seleccionMapa!.id) : undefined;
-  if (proyeccion && mercenarios) {
-    cont.hidden = false;
-    renderSeleccionMercenarios(cont, proyeccion, mercenarios);
-    return;
-  }
-  const alijo = seleccionMapa?.tipo === 'alijo' ? proyeccion?.alijos.find((a) => a.id === seleccionMapa!.id) : undefined;
-  if (proyeccion && alijo) {
-    cont.hidden = false;
-    renderSeleccionAlijo(cont, alijo);
-    return;
-  }
-  for (const ficha of FICHAS_MAPA_EXTRA) {
-    if (!proyeccion || seleccionMapa?.tipo !== ficha.tipo) continue;
-    const objeto = ficha.buscar(proyeccion, seleccionMapa.id);
-    if (objeto === undefined || objeto === null) break; // ya no está: se cierra más abajo
-    cont.hidden = false;
-    const ctx = {
-      ejecutar: ejecutarYRefrescar, ejecutarConDatos: ejecutarConDatosYRefrescar, repintar: renderSeleccionMapa, aviso: avisoMapa,
-      cerrar: () => { seleccionMapa = null; renderSeleccionMapa(); }, escapar: escaparHtml,
-      alcance: (punto: { x: number; y: number }, conSoldados = false) => alcanceDeAtaque(proyeccion, punto, conSoldados),
-      verBatalla: (batallaId: string) => { seleccionMapa = { tipo: 'batalla', id: batallaId }; renderSeleccionMapa(); },
-    };
-    if (ficha.ventanas) ofrecerVentanas(claveSeleccion(), ficha.ventanas(proyeccion, objeto as never, ctx));
-    // la ✕ va siempre la primera (los pueblos, las avanzadas y las obras no la ponen)
-    const cuerpoFicha = ficha.html(proyeccion, objeto as never, ctx);
-    const conCerrar = cuerpoFicha.includes('mapa-seleccion-cerrar') ? cuerpoFicha : `<button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>${cuerpoFicha}`;
-    if (!pintar(cont, conCerrar, undefined, claveSeleccion())) return;
-    cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', ctx.cerrar);
-    cablearBotonesDeVentana(cont, claveSeleccion(), renderSeleccionMapa);
-    ficha.cablear?.(cont, proyeccion, objeto as never, ctx);
-    return;
-  }
-  const asentamiento = seleccionMapa?.tipo === 'asentamiento' && proyeccion
-    ? asentamientosDelMapa(proyeccion).find((a) => a.id === seleccionMapa!.id)
-    : undefined;
-  if (!asentamiento || !proyeccion) {
-    seleccionMapa = null;
+  const ficha = seleccion && [...FICHAS_MAPA_EXTRA, FICHA_PLAZA, FICHA_BANDIDOS, FICHA_MERCENARIOS, FICHA_ALIJO].find((f) => f.tipo === seleccion.tipo);
+  const objeto = p && ficha ? ficha.buscar(p, seleccion.id) : undefined;
+  if (!p || !ficha || !objeto) {
+    seleccionMapa = anclaDeFicha = null;
     cont.hidden = true;
     vaciar(cont);
     return;
   }
-  const faccion = proyeccion.facciones.find((f) => f.id === asentamiento.faccionId);
-  const propio = asentamiento.faccionId === proyeccion.faccionId;
-  const distancia = propio ? null : alcanceDeAtaque(proyeccion, asentamiento.posicion).distancia;
-  const miCol = miColumna(proyeccion);
-  const entraEjercito = miCol !== undefined && (miCol.tipo === 'ejercito' || miCol.participantes.length > 1);
-  const soyLider = miCol?.liderId === proyeccion.heroeId;
+  const ctx: ContextoFicha = {
+    ejecutar: ejecutarYRefrescar, ejecutarConDatos: ejecutarConDatosYRefrescar, repintar: renderSeleccionMapa, aviso: avisoMapa, fallo: (texto) => fijarErrorSeleccion(cont, texto),
+    cerrar: cerrarFicha, escapar: escaparHtml,
+    alcance: (punto, conSoldados = false) => alcanceDeAtaque(p, punto, conSoldados),
+    verBatalla: (batallaId) => { seleccionMapa = { tipo: 'batalla', id: batallaId }; renderSeleccionMapa(); },
+  };
+  if (ficha.ventanas) ofrecerVentanas(claveSeleccion(), ficha.ventanas(p, objeto as never, ctx));
   cont.hidden = false;
-  // Lo largo (cómo entra un ejército) va tras ⓘ; el motivo de una línea de un botón apagado se queda a la vista.
-  const motivoEntrada = !entraEjercito ? '' : !propio && !faccionAmiga(proyeccion, asentamiento.faccionId) ? 'Un ejército solo entra entero en una plaza de su Facción o de una aliada.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.';
-  const motivoInspeccion = distancia === null ? 'Sal al mundo con tu columna para mirar de cerca.'
-    : distancia > radioDeInspeccion() ? `Acércate: estás a ${distancia} y se inspecciona a ${radioDeInspeccion()}. Su Facción recibe un aviso.` : '';
-  const puerta = puertaDePlaza(proyeccion, asentamiento, { propio, motivoInspeccion, entraEjercito, soyLider });
-  ofrecerVentanas(claveSeleccion(), puerta.ventanas);
-  const ayudaPlaza = entraEjercito && soyLider && (propio || faccionAmiga(proyeccion, asentamiento.faccionId)) ? 'Tu ejército entra entero y se desarma: los que residen aquí entran como siempre; los demás, de visita. En una plaza aliada, la puerta ha de abrirse a todos sus héroes. Las caravanas adjuntas entran con él, sean de donde sean.' : '';
-  if (!pintar(cont, `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">${propio ? 'Tu asentamiento' : 'Asentamiento'}${asentamiento.recordado !== null ? ' · recordado' : ''}${ayudaPlaza ? ayuda('mapa:ficha-plaza', ayudaPlaza) : ''}</span>
-    <h3>${escaparHtml(asentamiento.nombre ?? asentamiento.id)}</h3>
-    <div class="mapa-seleccion-datos">
-      <div><span>Facción</span><strong>${escaparHtml(faccion?.nombre ?? asentamiento.faccionId)}</strong></div>
-      <div><span>Nivel</span><strong>${asentamiento.nivel}</strong></div>
-      ${asentamiento.tieneMuralla !== undefined ? `<div><span>Muralla</span><strong>${asentamiento.tieneMuralla ? 'Sí' : 'No'}</strong></div>` : ''}
-      ${asentamiento.mercadoActivo !== undefined ? `<div><span>Mercado</span><strong>${asentamiento.mercadoActivo ? 'Sí' : 'No'}</strong></div>` : ''}
-      ${asentamiento.recordado === null && asentamiento.armeriaActiva ? '<div><span>Armería</span><strong>⚒️ Tienda y forja</strong></div>' : ''}
-      ${asentamiento.recordado === null ? htmlFilaProteccion(asentamiento, proyeccion.instante, escaparHtml, renderSeleccionMapa) + htmlFilaDeRebeldes(asentamiento) : ''}
-      ${asentamiento.recordado !== null ? `<div><span>Visto</span><strong>${escaparHtml(fechaDeMundo(asentamiento.recordado))}</strong></div>` : ''}
-      ${distancia !== null ? `<div><span>Distancia</span><strong>${distancia}</strong></div>` : ''}
-      ${((t) => t ? `<div class="dato-largo"><span>Tiempo hasta allí</span><strong>${escaparHtml(t)}</strong></div>` : '')(textoTiempoHasta(proyeccion, asentamiento.posicion))}
-    </div>
-    ${htmlAccionesPuerta(puerta.acciones, escaparHtml)}
-    ${!propio ? htmlInformeDeInspeccion(proyeccion, 'asentamiento', asentamiento.id, escaparHtml) : ''}
-    ${motivoEntrada ? `<p class="mapa-lista-vacia">${motivoEntrada}</p>` : ''}
-    <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`, undefined, claveSeleccion())) return;
+  const nuevo = pintar(cont, ficha.html(p, objeto as never, ctx), undefined, claveSeleccion());
+  const { posicionActual, posicion, punto } = objeto as { posicionActual?: Point; posicion?: Point; punto?: Point };
+  const donde = (posicionActual ?? posicion ?? punto)!;
+  colocarFicha(cont, donde);
+  if (!nuevo) return;
+  cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo(seleccion.tipo === 'asentamiento' ? { tipo: 'asentamiento', id: seleccion.id } : { tipo: 'punto', punto: donde }, comoSeLlama(p, seleccion)));
   cablearBotonesDeVentana(cont, claveSeleccion(), renderSeleccionMapa);
-  cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
-  cablearAccionSeleccion(cont, '[data-puerta="retomar"]', 'recuperarEstructura', { heroeId: proyeccion.heroeId, asentamientoId: asentamiento.id });
-  cablearAccionSeleccion(cont, '[data-puerta="viveres"]', 'repostar', { heroeId: proyeccion.heroeId, lugarId: asentamiento.id }, () => avisoMapa('Víveres llenos con el trigo de la plaza.'));
-  cont.querySelector('[data-puerta="batalla"]')?.addEventListener('click', () => { if (puerta.batallaId) { seleccionMapa = { tipo: 'batalla', id: puerta.batallaId }; renderSeleccionMapa(); } });
-  cont.querySelector<HTMLButtonElement>('[data-puerta="inspeccionar"]')?.addEventListener('click', async (evento) => {
-    const boton = evento.currentTarget as HTMLButtonElement;
-    boton.disabled = true;
-    const { error } = await ejecutarConDatosYRefrescar('inspeccionar', { heroeId: proyeccion.heroeId, objetivo: { tipo: 'asentamiento', id: asentamiento.id } });
-    if (error) { boton.disabled = false; fijarErrorSeleccion(cont, error); } else avisoMapa('Miras de cerca: su Facción recibe un aviso.');
-  });
-  cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo({ tipo: 'asentamiento', id: asentamiento.id }));
-  cont.querySelector('[data-puerta="entrar"]')?.addEventListener('click', async () => {
-    try {
-      // Un ejército entra entero y se desarma (`guarnecer`); una columna personal, por la puerta de siempre.
-      const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, entraEjercito ? 'guarnecer' : 'entrarEnAsentamiento', { asentamientoId: asentamiento.id, heroeId: proyeccion.heroeId });
-      if (!respuesta.resultado.ok) throw errorDeRechazo(respuesta.resultado, 'No se pudo entrar.');
-      errorSeleccion = null;
-      seleccionMapa = null;
-      await refrescarDatosJuego(); // si entró, el router lleva a la pantalla Asentamiento
-    } catch (err) {
-      fijarErrorSeleccion(cont, mensajeError(err));
-    }
-  });
+  ficha.cablear?.(cont, p, objeto as never, ctx);
 }
+
+/** Dónde estaba en pantalla lo que tocaste al abrir su carta: ahí se queda la carta aunque tu columna eche a andar. */
+let anclaDeFicha: { clave: string; x: number; y: number } | null = null;
+
+/** Pone la carta a la derecha de lo que tocas; si no cabe o tapa a tu héroe, que está en el centro, a la izquierda. */
+function colocarFicha(cont: HTMLElement, donde: Point): void {
+  if (anclaDeFicha?.clave !== claveSeleccion()) anclaDeFicha = vista3dActiva ? { clave: claveSeleccion(), ...vista3dActiva.aPantalla(donde) } : null;
+  if (!anclaDeFicha) return;
+  const { x, y } = anclaDeFicha, ancho = cont.offsetWidth, alto = cont.offsetHeight, W = cont.parentElement!.clientWidth, H = cont.parentElement!.clientHeight;
+  const chat = document.querySelector('.chat-raiz.abierto')?.getBoundingClientRect(), sobreElChat = chat && alto + 20 < chat.top;
+  const ventana = document.querySelector('.mu-ventana:not([hidden])')?.getBoundingClientRect(), izquierda = ventana ? ventana.right + 14 : chat && !sobreElChat ? chat.right + 14 : 12, derecha = W - ancho - 92, tapa = (l: number): boolean => l < W / 2 + 60 && l + ancho > W / 2 - 60;
+  const lados = [x + 95, x - ancho - 60].filter((l) => l >= izquierda && l <= derecha), left = lados.find((l) => !tapa(l)) ?? lados[0] ?? derecha;
+  const suelo = sobreElChat && left < chat.right ? chat.top - 10 : H - 150;
+  cont.style.setProperty('--x', `${Math.round(Math.max(izquierda, left))}px`);
+  cont.style.setProperty('--y', `${Math.round(Math.max(Math.min(112, suelo - alto, H - alto - 54), Math.min(suelo - alto, y - alto / 2), 10))}px`);
+}
+
+function cerrarFicha(): void {
+  seleccionMapa = null;
+  renderSeleccionMapa();
+}
+
+/** ¿Vas en un ejército (o con otros en la columna) y, si es así, lo llevas tú? */
+function comoVoy(p: ProyeccionJugador): { conEjercito: boolean; soyLider: boolean } {
+  const mi = miColumna(p);
+  return { conEjercito: mi !== undefined && (mi.tipo === 'ejercito' || mi.participantes.length > 1), soyLider: mi?.liderId === p.heroeId };
+}
+
+/** La carta de una plaza: tuya, ajena o recordada. */
+const FICHA_PLAZA: FichaMapaExtra = {
+  tipo: 'asentamiento',
+  buscar: (p, id) => asentamientosDelMapa(p).find((a) => a.id === id),
+  html: (p, a: AsentamientoEnMapa) => {
+    const propia = a.faccionId === p.faccionId, viva = a.recordado === null, { conEjercito, soyLider } = comoVoy(p);
+    return htmlFicha(p, {
+      titulo: a.nombre ?? 'Plaza', escena: dibujo(`ciudad${Math.max(1, Math.min(5, a.nivel))}`), faccionId: a.faccionId, sello: selloDe(p, a.faccionId),
+      dice: [`Nivel ${a.nivel}, de ${escaparHtml(nombreDeFaccion(p, a.faccionId))}.`, lejania(p, a.posicion), !viva && `Como la viste hace ${textoEnTiempoReal(p.instante - a.recordado!)}.`],
+      cuerpo: `${viva ? rasgos(
+        a.tieneMuralla !== undefined && rasgo('e-muralla', a.tieneMuralla ? 'Con muralla' : 'Sin muralla', [], a.tieneMuralla), a.mercadoActivo !== undefined && rasgo('mercado', a.mercadoActivo ? 'Con mercado' : 'Sin mercado', [], a.mercadoActivo),
+        a.armeriaActiva === true && rasgo('armeria', 'Con Armería', ['Tienda y forja.']), rasgoDeProteccion(a, p.instante, renderSeleccionMapa), rasgoDeRebeldes(a)) : ''}${propia ? '' : htmlInformeDePlaza(p, a.id)}`,
+      lugar: a.posicion, acciones: puertaDePlaza(p, a).acciones,
+      motivo: !conEjercito ? '' : !propia && !faccionAmiga(p, a.faccionId) ? 'Un ejército solo entra en una plaza de su Facción o de una aliada.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.',
+    });
+  },
+  ventanas: (p, a: AsentamientoEnMapa) => puertaDePlaza(p, a).ventanas,
+  cablear: (cont, p, a: AsentamientoEnMapa, c) => {
+    const batalla = (p.batallas ?? []).find((b) => b.contexto.asentamientoId === a.id);
+    cont.querySelector('[data-puerta="batalla"]')?.addEventListener('click', () => { if (batalla) c.verBatalla(batalla.battleId); });
+    cont.querySelector('[data-puerta="caravanas"]')?.addEventListener('click', () => abrirPanelRiel('columna', 2));
+    // Un ejército entra entero y se desarma (`guarnecer`); una columna personal, por la puerta de siempre. Si entra, el router lleva a la plaza.
+    cablearOrden(cont, '[data-puerta="entrar"]', c, comoVoy(p).conEjercito ? 'guarnecer' : 'entrarEnAsentamiento', { asentamientoId: a.id, heroeId: p.heroeId }, c.cerrar);
+    cablearOrden(cont, '[data-puerta="retomar"]', c, 'recuperarEstructura', { heroeId: p.heroeId, asentamientoId: a.id });
+    cablearOrden(cont, '[data-puerta="viveres"]', c, 'repostar', { heroeId: p.heroeId, lugarId: a.id }, () => c.aviso('Víveres llenos con el trigo de la plaza.'));
+    cablearOrden(cont, '[data-puerta="inspeccionar"]', c, 'inspeccionar', { heroeId: p.heroeId, objetivo: { tipo: 'asentamiento', id: a.id } }, () => c.aviso('Miras de cerca: su Facción recibe un aviso.'));
+  },
+};
 
 /** Lo que se hace a la puerta de una plaza (0.193.0, Víctor 2026-11-10: un botón por acción, y una ventana con su panel de siempre para lo que lo
  * pide). Sin cambios en el motor: lo que no se puede hacer desde fuera no sale (pasar del carro al almacén de la plaza, por ejemplo, es solo
  * dentro). Directas: Marchar aquí, Entrar, Llenar víveres (tu Facción: de una aliada no se sabe desde fuera si abre su almacén; el Líder, con sitio en
  * los víveres), Inspeccionar (ajena), La batalla (si hay un asedio). Ventanas: Mercado (sus órdenes), Caravanas (cargar de una plaza de tu
  * Facción o entregar un trueque, con caravanas enganchadas), Taberna (la de tu Facción, si compras intel) y Carga (tu almacén personal, si resides). */
-function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio: boolean; motivoInspeccion: string; entraEjercito: boolean; soyLider: boolean }): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta>; batallaId?: string } {
-  const acciones: AccionPuerta[] = [{ id: 'marchar', etiqueta: 'Marchar aquí', icono: '➜' }];
+function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta> } {
+  const col = miColumna(p), propio = a.faccionId === p.faccionId, { conEjercito, soyLider } = comoVoy(p);
+  const acciones: AccionPuerta[] = [];
   const ventanas: Record<string, () => VentanaPuerta> = {};
-  const col = miColumna(p);
   const aLaPuerta = col !== undefined && estaALaPuerta(p, col.posicionActual, a.posicion);
   const lider = col !== undefined && (col.participantes.length === 1 || col.liderId === p.heroeId);
   // Entrar sale solo cuando se puede (Víctor 2026-11-10): con la columna a la puerta, sin formación, en una plaza que te abre (tuya, aliada o tu residencia);
   // un ejército, en una de tu Facción o aliada y por su Líder (el motor comprueba que la puerta abra a todos sus héroes).
-  const abre = x.propio || p.heroe.residenciaId === a.id || faccionAmiga(p, a.faccionId);
-  const puedeEntrar = aLaPuerta && !col?.formacion && (x.entraEjercito ? abre && x.soyLider : abre);
-  if (puedeEntrar) acciones.push({ id: 'entrar', etiqueta: x.entraEjercito ? 'Entrar con el ejército' : 'Entrar', icono: '🚪', principal: true });
+  const abre = propio || p.heroe.residenciaId === a.id || faccionAmiga(p, a.faccionId);
+  const puedeEntrar = aLaPuerta && !col?.formacion && (conEjercito ? abre && soyLider : abre);
+  if (puedeEntrar) acciones.push({ id: 'entrar', etiqueta: conEjercito ? 'Entrar con el ejército' : 'Entrar', icono: 'puerta', principal: true,
+    ...(conEjercito ? { titulo: 'Tu ejército entra entero y se desarma: los que residen aquí entran como siempre; los demás, de visita. En una plaza aliada, la puerta ha de abrirse a todos sus héroes. Las caravanas adjuntas entran con él.' } : {}) });
   // de una aliada o vasalla no se sabe desde fuera si abre su almacén: solo la de tu Facción
-  const abreAlmacen = x.propio;
+  const abreAlmacen = propio;
   const hueco = col ? capacidadDeViveres() * Math.max(1, col.participantes.length) - Math.floor(p.heroe.viveres ?? 0) : 0;
-  if (aLaPuerta && lider && abreAlmacen && hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: '🌾', titulo: 'Llena los víveres de tu columna con el trigo de la plaza (sin bajar de su reserva).' });
-  if (!x.propio && a.recordado === null) acciones.push({ id: 'inspeccionar', etiqueta: 'Inspeccionar', icono: '👁', motivo: x.motivoInspeccion || undefined });
+  if (aLaPuerta && lider && abreAlmacen && hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: 'r-trigo', titulo: 'Llena los víveres de tu columna con el trigo de la plaza (sin bajar de su reserva).' });
+  if (!propio && a.recordado === null) {
+    const lejos = col ? Math.hypot(col.posicionActual.x - a.posicion.x, col.posicionActual.y - a.posicion.y) > radioDeInspeccion() : undefined;
+    acciones.push({ id: 'inspeccionar', etiqueta: 'Inspeccionar', icono: 'ojo', titulo: 'Ves su guarnición y quién hay dentro. Su Facción recibe un aviso.', motivo: lejos === undefined ? 'Sal al mundo con tu columna.' : lejos ? 'Acércate más.' : undefined });
+  }
   // «Retomar» (fase 4): la plaza tomada de tu Facción, con tu ejército a la puerta; apagado, con el motivo
-  if (a.tomada && x.propio) acciones.push({ id: 'retomar', etiqueta: 'Retomar', icono: '⚔', principal: true, motivo: motivoSinRetomar(p, a) || undefined, titulo: 'Lanza la retoma: 30 segundos de convocatoria para que se unan los héroes de tu Facción y sus aliadas.' });
-  const batalla = (p.batallas ?? []).find((b) => b.contexto.asentamientoId === a.id);
-  if (batalla) acciones.push({ id: 'batalla', etiqueta: 'La batalla', icono: '⚔', titulo: 'Abre el asedio: desde él te unes a un lado.' });
+  if (a.tomada && propio) acciones.push({ id: 'retomar', etiqueta: 'Retomar', icono: 'batalla', principal: true, motivo: motivoSinRetomar(p, a) || undefined, titulo: 'Lanza la retoma: 30 segundos de convocatoria para que se unan los héroes de tu Facción y sus aliadas.' });
+  if ((p.batallas ?? []).some((b) => b.contexto.asentamientoId === a.id)) acciones.push({ id: 'batalla', etiqueta: 'La batalla', icono: 'batalla', titulo: 'Abre el asedio: desde él te unes a un lado.' });
   // ventanas
   // la plaza de tu Facción, con su interior (FACCION): Mercado interno y Guarnición con la columna a la puerta (motor 906fb24)
-  const interior = x.propio && aLaPuerta ? p.plazasPropias?.find((q) => q.id === a.id) : undefined;
+  const interior = propio && aLaPuerta ? p.plazasPropias?.find((q) => q.id === a.id) : undefined;
   const contexto = (q: Asentamiento, cuerpo: HTMLElement): ContextoPlaza => ({
     proyeccion: p, asentamiento: q, cuerpo, ejecutar: ejecutarYRefrescar, cargo: cargoConstructor(q, p.heroeId), resideAqui: resideEnLaPlaza(p, q), escapar: escaparHtml,
     refrescar: () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); },
@@ -1321,7 +1268,7 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
   const mercadoInterno = interior && resideEnLaPlaza(p, interior) && interior.edificios.some((q) => q.tipo === 'mercado' && q.estado === 'activo') ? subsDeMercadoALaPuerta(p, interior) : [];
   const mercado = mercadoInterno.length ? '' : htmlMercadoDePlaza(p, a.id, escaparHtml);
   if (interior && mercadoInterno.length) {
-    acciones.push({ id: 'mercado', etiqueta: 'Mercado', icono: iconoEdificio('mercado', 18), ventana: true, titulo: 'El Mercado de tu plaza: órdenes, caravanas y rutas.' });
+    acciones.push({ id: 'mercado', etiqueta: 'Mercado', icono: 'mercado', ventana: true, titulo: 'El Mercado de tu plaza: órdenes, caravanas y rutas.' });
     ventanas.mercado = () => {
       const subs = subsDeMercadoALaPuerta(p, interior);
       const sub = subs.some(([id]) => id === subMercadoPuerta) ? subMercadoPuerta : subs[0]![0];
@@ -1329,7 +1276,7 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
       const extra = SUBPESTANAS_MERCADO_EXTRA.find((q) => q.id === sub);
       const cuerpoHtml = extra ? extra.html(c) : sub === 'caravanas' ? htmlCaravanas(p, interior, escaparHtml, renderSeleccionMapa) : sub === 'rutas' ? htmlRutas(p, interior, escaparHtml, renderSeleccionMapa) : htmlOrdenes(p, interior, escaparHtml);
       return {
-        titulo: 'Mercado', icono: iconoEdificio('mercado', 28), ancho: 'ancha',
+        titulo: 'Mercado', icono: 'mercado', ancho: 'ancha',
         html: `${subs.length > 1 ? subpestanas(subs, sub) : ''}${cuerpoHtml}`,
         cablear: (cuerpo) => {
           const k = contexto(interior, cuerpo);
@@ -1350,34 +1297,33 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa, x: { propio:
     ...(aLaPuerta && p.heroe.residenciaId === a.id ? [sitioPersonal(p)] : []),
   ];
   if (sitiosPuerta.length) {
-    acciones.push({ id: 'almacen', etiqueta: 'Almacén', icono: '📦', ventana: true, titulo: 'Pasa bienes entre un almacén y el carro de tu columna sin entrar.' });
-    ventanas.almacen = () => ({ titulo: 'Almacén', icono: '📦', ancho: 'centrada', html: htmlAlmacenes(p, sitiosPuerta, escaparHtml), cablear: (cuerpo) => cablearAlmacenes(cuerpo, p, sitiosPuerta, ejecutarYRefrescar, escaparHtml) });
+    acciones.push({ id: 'almacen', etiqueta: 'Almacén', icono: 'e-almacen', ventana: true, titulo: 'Pasa bienes entre un almacén y el carro de tu columna sin entrar.' });
+    ventanas.almacen = () => ({ titulo: 'Almacén', icono: 'e-almacen', ancho: 'centrada', html: htmlAlmacenes(p, sitiosPuerta, escaparHtml), cablear: (cuerpo) => cablearAlmacenes(cuerpo, p, sitiosPuerta, ejecutarYRefrescar, escaparHtml) });
   }
   if (interior) {
-    acciones.push({ id: 'guarnicion', etiqueta: 'Guarnición', icono: '🛡', ventana: true, titulo: 'Deja o recoge tropa de tu columna sin entrar.' });
+    acciones.push({ id: 'guarnicion', etiqueta: 'Guarnición', icono: 'defensa', ventana: true, titulo: 'Deja o recoge tropa de tu columna sin entrar.' });
     ventanas.guarnicion = () => ({
-      titulo: 'Guarnición', icono: '🛡', ancho: 'normal',
+      titulo: 'Guarnición', icono: 'defensa', ancho: 'normal',
       html: SUBPESTANA_GUARNICION.html(contexto(interior, document.createElement('div'))),
       cablear: (cuerpo) => SUBPESTANA_GUARNICION.cablear?.(contexto(interior, cuerpo)),
     });
   }
   if (mercado) {
-    acciones.push({ id: 'mercado', etiqueta: 'Mercado', icono: iconoEdificio('mercado', 18), ventana: true });
+    acciones.push({ id: 'mercado', etiqueta: 'Mercado', icono: 'mercado', ventana: true });
     ventanas.mercado = () => ({
-      titulo: 'Mercado', icono: iconoEdificio('mercado', 28), ancho: 'normal',
+      titulo: 'Mercado', icono: 'mercado', ancho: 'normal',
       html: `${htmlMercadoDePlaza(p, a.id, escaparHtml)}<p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`,
       cablear: (cuerpo) => cablearMercadoDePlaza(cuerpo, a.id, { ejecutarConDatos: ejecutarConDatosYRefrescar, aviso: avisoMapa }, p.heroeId),
     });
   }
   if (caravanasALaPuerta(p, a.id)) {
-    acciones.push({ id: 'caravanas', etiqueta: 'Caravanas', icono: '🐫', ventana: true });
-    ventanas.caravanas = () => ({ titulo: 'Caravanas de tu columna', icono: '🐫', ancho: 'normal', html: htmlCaravanasAdjuntas(p, escaparHtml), cablear: (cuerpo) => cablearCaravanasAdjuntas(cuerpo, p, ejecutarYRefrescar) });
+    acciones.push({ id: 'caravanas', etiqueta: 'Caravanas', icono: 'caravana' });
   }
-  if (x.propio && tabernasDisponibles(p).some((t) => t.origen.tipo === 'asentamiento' && t.origen.id === a.id)) {
-    acciones.push({ id: 'taberna', etiqueta: 'Taberna', icono: iconoEdificio('taberna', 18), ventana: true });
-    ventanas.taberna = () => ({ titulo: 'Taberna', icono: iconoEdificio('taberna', 28), ancho: 'ancha', html: renderPanelIntel(p, escaparHtml, a.id), cablear: (cuerpo) => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); }) });
+  if (propio && tabernasDisponibles(p).some((t) => t.origen.tipo === 'asentamiento' && t.origen.id === a.id)) {
+    acciones.push({ id: 'taberna', etiqueta: 'Taberna', icono: 'taberna', ventana: true });
+    ventanas.taberna = () => ({ titulo: 'Taberna', icono: 'taberna', ancho: 'ancha', html: renderPanelIntel(p, escaparHtml, a.id), cablear: (cuerpo) => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); }) });
   }
-  return { acciones, ventanas, batallaId: batalla?.battleId };
+  return { acciones, ventanas };
 }
 
 /** La subpestaña elegida en la ventana Mercado de la puerta de tu plaza (sobrevive a los repintados). */
@@ -1399,8 +1345,6 @@ function subsDeMercadoALaPuerta(p: ProyeccionJugador, a: Asentamiento): [string,
   ];
 }
 
-/** Ficha de un campamento de bandidos (Doc 1.9): se ataca con la columna, llegando hasta él. Si cae, su botín va al
- * carro; si aguanta, el héroe queda herido y la columna pierde la mitad del carro. */
 /** A qué distancia está tu columna de `punto` y, si no puedes atacarlo, por qué (vacío = puedes). Es solo un aviso:
  * el que decide es el backend. */
 /** `conSoldados`: solo un asedio pide soldados en la columna (Combate §6 del motor: «un héroe solo no abre un asedio»); contra bandidos el héroe
@@ -1419,114 +1363,91 @@ function alcanceDeAtaque(proyeccion: ProyeccionJugador, punto: { x: number; y: n
   const impide =
     herido !== null ? `Estás herido (${herido} min): no puedes atacar.`
       : distancia === null ? 'Sal al mundo con tu columna para atacar.'
-        : alBorde! > radioDeAtaque() ? `Acércate: estás a ${alBorde} del borde y se ataca a ${radioDeAtaque()}.`
+        : alBorde! > radioDeAtaque() ? 'Acércate más.'
           : sinSoldados ? 'Tu columna no lleva soldados vivos: sal del campamento con tropa para atacar.'
             : protegido ? `Estás a menos de ${radioDeProteccionMercenarios()} del campamento de mercenarios ${protegido.id}: a su lado nadie inicia un combate.`
               : '';
   return { distancia, impide };
 }
 
-function renderSeleccionCampamento(cont: HTMLElement, proyeccion: ProyeccionJugador, campamento: CampamentoBandido): void {
-  const { distancia, impide } = alcanceDeAtaque(proyeccion, campamento.posicion);
-  const nivel = nivelesBandidos(() => renderSeleccionMapa())?.[String(campamento.nivel)];
-  const acosa = campamento.asentamientoId
-    ? `a ${escaparHtml(asentamientosDelMapa(proyeccion).find((a) => a.id === campamento.asentamientoId)?.nombre ?? campamento.asentamientoId)}`
-    : campamento.campamentoMercenariosId ? `al campamento ${escaparHtml(nombreDeCampamento(estadoCliente.mapaCache?.mapa, proyeccion.campamentosMercenarios, campamento.campamentoMercenariosId))}` : '';
-  if (!pintar(cont, `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">Campamento de bandidos${ayuda('mapa:ficha-bandidos', `Plano esquemático: el servidor no publica el trazado de los campamentos de bandidos. Cada día solo los primeros dan recursos; después, solo monedas. ${impide.length > 70 ? `${escaparHtml(impide)} ` : ''}Si cae, su botín (madera, piedra, trigo y monedas) va al carro de tu columna (lo que no quepa se pierde); mientras tu Facción no tiene plaza, es lo que llena el Fondo de la Caravana de Fundación. Si aguanta, quedas herido y pierdes la mitad del carro.`)}</span>
-    <h3>Bandidos · nivel ${campamento.nivel}</h3>
-    <div class="bandidos-nivel" title="Nivel ${campamento.nivel} de 5">${[1, 2, 3, 4, 5].map((n) => `<i${n <= campamento.nivel ? ' class="on"' : ''}></i>`).join('')}<span>Nivel ${campamento.nivel} de 5</span></div>
-    ${svgPlanoBandidos(campamento)}
-    <div class="mapa-seleccion-datos">
-      <div><span>Nivel</span><strong>${campamento.nivel}</strong></div>
-      <div><span>Poder</span><strong>${campamento.poder}</strong></div>
-      ${nivel ? `<div><span>Defensores</span><strong>${nivel.unidades}</strong></div>${nivel.botinPorHeroe !== undefined || nivel.monedasPorHeroe !== undefined ? `<div class="dato-largo"><span>Botín por héroe</span><strong>${escaparHtml(textoDeBotin({ madera: nivel.botinPorHeroe ?? 0, piedra: nivel.botinPorHeroe ?? 0, trigo: nivel.botinPorHeroe ?? 0 }, nivel.monedasPorHeroe ?? 0, 1, '') ?? 'nada')}</strong></div>` : ''}` : ''}
-      ${htmlCupoBandidos(proyeccion.heroe.bandidosDestruidos ?? [], proyeccion.instante, Boolean(campamento.campamentoMercenariosId) && !(proyeccion.heroe.residenciaId?.startsWith('camp-') && !tieneAsentamientoPropio(proyeccion)))}
-      ${distancia !== null ? `<div><span>Distancia</span><strong>${distancia}</strong></div>` : ''}
-      ${((t) => t ? `<div class="dato-largo"><span>Tiempo hasta allí</span><strong>${escaparHtml(t)}</strong></div>` : '')(textoTiempoHasta(proyeccion, campamento.posicion))}
-      ${acosa ? `<div class="dato-largo"><span>Acosa</span><strong>${acosa}</strong></div>` : ''}
-    </div>
-    ${htmlAccionesPuerta([{ id: 'marchar', etiqueta: 'Marchar aquí', icono: '➜' }, { id: 'atacar', etiqueta: 'Atacar', icono: '⚔', principal: true, motivo: impide || undefined }], escaparHtml)}
-    ${impide && impide.length <= 70 ? `<p class="mapa-lista-vacia">${escaparHtml(impide)}</p>` : ''}
-    <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`, undefined, claveSeleccion())) return;
-  cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
-  cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo({ tipo: 'punto', punto: campamento.posicion }));
-  cont.querySelector<HTMLButtonElement>('[data-puerta="atacar"]')?.addEventListener('click', async (evento) => {
-    const boton = evento.currentTarget as HTMLButtonElement;
-    boton.disabled = true;
-    const mensaje = await ejecutarYRefrescar('atacar', { heroeId: proyeccion.heroeId, objetivo: { tipo: 'campamento', id: campamento.id } });
-    if (mensaje) {
-      boton.disabled = false;
-      const error = cont.querySelector<HTMLElement>('#mapa-seleccion-error');
-      if (error) error.textContent = mensaje;
-      return;
-    }
-    // con las batallas jugadas, atacar solo abre la batalla: lo que pase lo cuentan su aviso y su informe (antes salía «destruido» porque
-    // el campamento deja de verse mientras se lucha)
-    if (estadoCliente.proyeccionUltima?.batallas.some((b) => b.ladoPropio && ['convocando', 'asignada', 'en_curso'].includes(b.estado))) return;
-    const sigue = estadoCliente.proyeccionUltima?.campamentosBandidos.some((c) => c.id === campamento.id);
-    avisoMapa(sigue ? 'El campamento aguanta: quedas herido y pierdes la mitad del carro.' : 'Campamento destruido: su botín va a tu carro.');
-  });
-}
+/** Un campamento de bandidos: se ataca con la columna, llegando hasta él. */
+const FICHA_BANDIDOS: FichaMapaExtra = {
+  tipo: 'campamento',
+  buscar: (p, id) => p.campamentosBandidos.find((c) => c.id === id),
+  html: (p, x: CampamentoBandido, c) => {
+    const { impide } = c.alcance(x.posicion), nivel = nivelesBandidos(() => renderSeleccionMapa())?.[String(x.nivel)], botin = nivel?.botinPorHeroe ?? 0, monedas = nivel?.monedasPorHeroe ?? 0;
+    const anillo = Boolean(x.campamentoMercenariosId), soloMonedas = anillo && !(p.heroe.residenciaId?.startsWith('camp-') && !asentamientosDelMapa(p).some((a) => a.faccionId === p.faccionId));
+    const acosa = x.asentamientoId ? asentamientosDelMapa(p).find((a) => a.id === x.asentamientoId)?.nombre ?? 'una plaza' : anillo ? `los mercenarios de ${nombreDeCampamento(estadoCliente.mapaCache?.mapa, p.campamentosMercenarios, x.campamentoMercenariosId!)}` : '';
+    return htmlFicha(p, {
+      titulo: nombreDeBandidos(x.nivel), escena: dibujo(`guarida${dibujoDeBandidos(x.nivel)}`),
+      dice: [acosa && `Acosan a ${escaparHtml(acosa)}.`, lejania(p, x.posicion)],
+      cuerpo: `${datos(nivel ? dato(nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
+        ${botin || monedas ? `<div class="mu-botin" tabindex="0"${letrero('Botín para cada héroe', ['Va al carro de tu columna: lo que no quepa se pierde. Sin plaza en tu Facción, llena el fondo de la Caravana de Fundación.', 'Si aguantan, quedas herido y pierdes la mitad del carro.'])}><b>Botín para cada héroe</b>${recursos(soloMonedas || !botin ? [] : [['madera', botin], ['piedra', botin], ['trigo', botin]])}${monedas ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(monedas)}</b></span></span>` : ''}</div>` : ''}
+        ${htmlCupoBandidos(p.heroe.bandidosDestruidos ?? [], p.instante, soloMonedas)}`,
+      lugar: x.posicion, acciones: [{ id: 'atacar', etiqueta: 'Atacar', icono: 'batalla', principal: true, motivo: impide || undefined }],
+    });
+  },
+  cablear: (cont, p, x: CampamentoBandido, c) => {
+    cablearOrden(cont, '[data-puerta="atacar"]', c, 'atacar', { heroeId: p.heroeId, objetivo: { tipo: 'campamento', id: x.id } }, () => {
+      // con las batallas jugadas, atacar solo abre la batalla: lo que pase lo cuentan su aviso y su informe (antes salía «destruido» porque
+      // el campamento deja de verse mientras se lucha)
+      if (estadoCliente.proyeccionUltima?.batallas.some((b) => b.ladoPropio && ['convocando', 'asignada', 'en_curso'].includes(b.estado))) return;
+      const sigue = estadoCliente.proyeccionUltima?.campamentosBandidos.some((q) => q.id === x.id);
+      c.aviso(sigue ? 'El campamento aguanta: quedas herido y pierdes la mitad del carro.' : 'Campamento destruido: su botín va a tu carro.');
+    });
+  },
+};
 
-/** Una acción de la ficha de Selección: manda el comando y, si lo rechaza, deja el motivo en `#mapa-seleccion-error`. */
-function cablearAccionSeleccion(cont: HTMLElement, selector: string, tipo: string, params: object, alAcabar?: () => void): void {
-  cont.querySelector<HTMLButtonElement>(selector)?.addEventListener('click', async (evento) => {
-    const boton = evento.currentTarget as HTMLButtonElement;
-    boton.disabled = true;
-    const mensaje = await ejecutarYRefrescar(tipo, params);
-    boton.disabled = false;
-    fijarErrorSeleccion(cont, mensaje);
-    if (!mensaje) alAcabar?.();
-  });
-}
+/** Un campamento de mercenarios (Doc 1.9b): enclave neutral, cualquiera entra con su columna a la puerta. */
+const FICHA_MERCENARIOS: FichaMapaExtra = {
+  tipo: 'mercenarios',
+  buscar: (p, id) => p.campamentosMercenarios.find((c) => c.id === id),
+  html: (p, x: CampamentoMercenarios) => {
+    const { conEjercito, soyLider } = comoVoy(p);
+    return htmlFicha(p, {
+      titulo: 'Mercenarios', escena: dibujo('mercenarios'), sello: x.residentesIds.includes(p.heroeId) ? lacre('Vives aquí', 'v') : '',
+      dice: [`<b>${escaparHtml(nombreDeCampamento(estadoCliente.mapaCache?.mapa, p.campamentosMercenarios, x.id))}</b>`, lejania(p, x.posicion), 'Dentro hay taberna, mercado y tropas que contratar. A su lado nadie empieza un combate.',
+        x.residentesIds.length > 0 && `Viven aquí ${cuantos(x.residentesIds.length, 'héroe')}.`],
+      lugar: x.posicion, acciones: puertaDeCampamento(p, x).acciones, motivo: conEjercito && !soyLider ? 'Solo el Líder hace entrar al ejército.' : '',
+    });
+  },
+  ventanas: (p, x: CampamentoMercenarios) => puertaDeCampamento(p, x).ventanas,
+  cablear: (cont, p, x: CampamentoMercenarios, c) => {
+    cablearOrden(cont, '[data-puerta="entrar"]', c, 'entrarEnCampamento', { campamentoId: x.id, heroeId: p.heroeId }, c.cerrar);
+    cablearOrden(cont, '[data-puerta="viveres"]', c, 'repostarEnCampamento', { campamentoId: x.id }, () => c.aviso('Víveres llenos en el campamento.'));
+  },
+};
 
-/** Ficha de un campamento de mercenarios (Doc 1.9b): enclave neutral, cualquiera entra con su columna a la puerta. */
-function renderSeleccionMercenarios(cont: HTMLElement, proyeccion: ProyeccionJugador, campamento: CampamentoMercenarios): void {
-  const columna = miColumna(proyeccion);
-  const distancia = columna ? distanciaAlBorde(proyeccion, columna.posicionActual, campamento.posicion) : null;
-  const tuyo = campamento.residentesIds.includes(proyeccion.heroeId);
-  const entraEjercito = columna !== undefined && (columna.tipo === 'ejercito' || columna.participantes.length > 1);
-  const soyLider = columna?.liderId === proyeccion.heroeId;
-  const puerta = puertaDeCampamento(proyeccion, campamento, distancia, entraEjercito && !soyLider);
-  ofrecerVentanas(claveSeleccion(), puerta.ventanas);
-  if (!pintar(cont, `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">Campamento de mercenarios${tuyo ? ' · tu residencia' : ''}${ayuda('mapa:ficha-mercenarios', `${entraEjercito ? (soyLider ? 'Tu ejército entra entero y se desarma en la puerta: los que residen aquí entran con su tropa y su carro; los demás, de visita, con su columna aparcada. Si lleva caravanas adjuntas, tienen que ser de este lugar.' : 'Solo el Líder hace entrar al ejército.') : 'Se entra con la columna a la puerta.'} Junto al campamento nadie inicia un combate.`)}</span>
-    <h3>${escaparHtml(nombresDeCampamentosDelMapa(estadoCliente.mapaCache?.mapa, proyeccion.campamentosMercenarios)[proyeccion.campamentosMercenarios.indexOf(campamento)] ?? campamento.id)}</h3>
-    <div class="mapa-seleccion-datos">
-      <div><span>Residentes</span><strong>${campamento.residentesIds.length}</strong></div>
-      ${distancia !== null ? `<div><span>Distancia</span><strong>${Math.ceil(distancia - 1e-9)}</strong></div>` : ''}
-      ${((t) => t ? `<div class="dato-largo"><span>Tiempo hasta allí</span><strong>${escaparHtml(t)}</strong></div>` : '')(textoTiempoHasta(proyeccion, campamento.posicion))}
-    </div>
-    ${htmlAccionesPuerta(puerta.acciones, escaparHtml)}
-    ${entraEjercito && !soyLider ? '<p class="mapa-lista-vacia">Solo el Líder hace entrar al ejército.</p>' : ''}
-    <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`, undefined, claveSeleccion())) return;
-  cablearBotonesDeVentana(cont, claveSeleccion(), renderSeleccionMapa);
-  cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
-  cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo({ tipo: 'punto', punto: campamento.posicion }));
-  cablearAccionSeleccion(cont, '[data-puerta="entrar"]', 'entrarEnCampamento', { campamentoId: campamento.id, heroeId: proyeccion.heroeId }, () => { seleccionMapa = null; });
-  cablearAccionSeleccion(cont, '[data-puerta="viveres"]', 'repostarEnCampamento', { campamentoId: campamento.id }, () => avisoMapa('Víveres llenos en el campamento.'));
-}
+/** Un alijo de exploración (Doc 1.9b): se abre estando en el sitio, y lo que trae va al carro de la columna. */
+const FICHA_ALIJO: FichaMapaExtra = {
+  tipo: 'alijo',
+  buscar: (p, id) => p.alijos.find((a) => a.id === id),
+  html: (p, x: Alijo) => htmlFicha(p, {
+    titulo: 'Alijo', escena: dibujo('alijo'),
+    dice: [x.monedas > 0 ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(x.monedas)}</b></span></span>` : recursos([[x.recurso, x.cantidad]]), !columnaALaPuerta(p, x.posicion) && lejania(p, x.posicion), x.monedas > 0 ? 'Va a tu bolsa.' : 'Va a tu carro: lo que no quepa se pierde.'],
+    lugar: x.posicion, acciones: columnaALaPuerta(p, x.posicion) ? [{ id: 'abrir', etiqueta: 'Abrir', icono: 'alijo', principal: true }] : [],
+  }),
+  cablear: (cont, _p, x: Alijo, c) => {
+    cablearOrden(cont, '[data-puerta="abrir"]', c, 'abrirAlijo', { alijoId: x.id }, () => { c.cerrar(); c.aviso(`Alijo abierto: ${x.monedas > 0 ? `${x.monedas} monedas a tu bolsa` : `${x.cantidad} de ${(RECURSO_NOMBRE[x.recurso] ?? x.recurso).toLowerCase()} al carro`}.`); });
+  },
+};
 
 /** Lo que se hace a la puerta de un campamento de mercenarios (0.193.0). Sin cambios en el motor: su mercado, su tablón, el fondo de refundación y
  * reclutar solo llegan estando dentro, así que no salen aquí. Directas: Marchar aquí, Entrar, Llenar víveres (gratis, con sitio en los víveres).
  * Ventanas: Taberna (Mirada e informe, pagando con el carro) y Carga (tu almacén
  * personal, si resides aquí). */
-function puertaDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios, distancia: number | null, sinEntrar: boolean): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta> } {
-  const acciones: AccionPuerta[] = [{ id: 'marchar', etiqueta: 'Marchar aquí', icono: '➜' }];
-  const ventanas: Record<string, () => VentanaPuerta> = {};
-  const col = miColumna(p);
+function puertaDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta> } {
+  const acciones: AccionPuerta[] = [], ventanas: Record<string, () => VentanaPuerta> = {};
+  const col = miColumna(p), { conEjercito, soyLider } = comoVoy(p);
+  if (!col || !columnaALaPuerta(p, c.posicion)) return { acciones, ventanas };
   // Entrar, solo con la columna a la puerta (Víctor 2026-11-10: que no salga hasta que se pueda)
-  const aLaPuerta = col !== undefined && distancia !== null && distancia <= radioDePuerta();
-  if (!sinEntrar && aLaPuerta) acciones.push({ id: 'entrar', etiqueta: col && col.participantes.length > 1 ? 'Entrar con el ejército' : 'Entrar', icono: '🚪', principal: true });
-  if (!col || distancia === null || distancia > radioDePuerta()) return { acciones, ventanas };
+  if (!conEjercito || soyLider) acciones.push({ id: 'entrar', etiqueta: conEjercito ? 'Entrar con el ejército' : 'Entrar', icono: 'puerta', principal: true,
+    ...(conEjercito ? { titulo: 'Tu ejército entra entero y se desarma: los que residen aquí entran con su tropa y su carro; los demás, de visita, con su columna aparcada. Si lleva caravanas adjuntas, tienen que ser de este lugar.' } : {}) });
   const hueco = capacidadDeViveres() * Math.max(1, col.participantes.length) - Math.floor(p.heroe.viveres ?? 0);
-  if (hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: '🌾', titulo: 'Gratis en el campamento.' });
+  if (hueco >= 1) acciones.push({ id: 'viveres', etiqueta: 'Llenar víveres', icono: 'r-trigo', titulo: 'Gratis en el campamento.' });
   if (tabernasDisponibles(p).some((t) => t.origen.tipo === 'campamento' && t.origen.id === c.id)) {
-    acciones.push({ id: 'taberna', etiqueta: 'Taberna', icono: iconoEdificio('taberna', 18), ventana: true });
-    ventanas.taberna = () => ({ titulo: 'Taberna', icono: iconoEdificio('taberna', 28), ancho: 'ancha', html: renderPanelIntel(p, escaparHtml, c.id), cablear: (cuerpo) => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); }) });
+    acciones.push({ id: 'taberna', etiqueta: 'Taberna', icono: 'taberna', ventana: true });
+    ventanas.taberna = () => ({ titulo: 'Taberna', icono: 'taberna', ancho: 'ancha', html: renderPanelIntel(p, escaparHtml, c.id), cablear: (cuerpo) => cablearPanelIntel(cuerpo, p, ejecutarYRefrescar, () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); }) });
   }
   // Con la columna parada a la puerta, el motor (906fb24) da el ámbito CAMPAMENTO: su Mercado y su tablón de Mercenarios, con los paneles de dentro.
   if ((p.campamentosAbiertos ?? []).includes(c.id)) {
@@ -1536,33 +1457,19 @@ function puertaDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios, dist
       cablear: (cuerpo) => cablearCampamento(cuerpo, p, c, ejecutarYRefrescar, { ejecutarConDatos: ejecutarConDatosYRefrescar, repintar: () => { olvidarEdicion(cuerpo); invalidar(cuerpo); renderSeleccionMapa(); } }),
     });
     if ((c.tablon?.length ?? 0) > 0) {
-      acciones.push({ id: 'mercenarios', etiqueta: 'Mercenarios', icono: '⚔', ventana: true, titulo: 'Los que se ofrecen en el tablón del campamento.' });
-      ventanas.mercenarios = seccion('mercenarios', 'Mercenarios', '⚔', 'ancha');
+      acciones.push({ id: 'mercenarios', etiqueta: 'Mercenarios', icono: 'mercenarios', ventana: true, titulo: 'Los que se ofrecen en el tablón del campamento.' });
+      ventanas.mercenarios = seccion('mercenarios', 'Mercenarios', 'mercenarios', 'ancha');
     }
-    acciones.push({ id: 'mercado', etiqueta: 'Mercado', icono: iconoEdificio('mercado', 18), ventana: true });
-    ventanas.mercado = seccion('mercado', 'Mercado del campamento', iconoEdificio('mercado', 28), 'normal');
+    acciones.push({ id: 'mercado', etiqueta: 'Mercado', icono: 'mercado', ventana: true });
+    ventanas.mercado = seccion('mercado', 'Mercado del campamento', 'mercado', 'normal');
   }
   if (p.heroe.residenciaId === c.id || c.residentesIds.includes(p.heroeId)) {
     // «Almacén» (0.223.0, antes «Carga»): tu almacén personal y el carro, la misma ventana que la de la plaza
     const sitios = [sitioPersonal(p)];
-    acciones.push({ id: 'almacen', etiqueta: 'Almacén', icono: '📦', ventana: true, titulo: 'Pasa bienes entre tu almacén personal y el carro.' });
-    ventanas.almacen = () => ({ titulo: 'Almacén', icono: '📦', ancho: 'centrada', html: htmlAlmacenes(p, sitios, escaparHtml), cablear: (cuerpo) => cablearAlmacenes(cuerpo, p, sitios, ejecutarYRefrescar, escaparHtml) });
+    acciones.push({ id: 'almacen', etiqueta: 'Almacén', icono: 'e-almacen', ventana: true, titulo: 'Pasa bienes entre tu almacén personal y el carro.' });
+    ventanas.almacen = () => ({ titulo: 'Almacén', icono: 'e-almacen', ancho: 'centrada', html: htmlAlmacenes(p, sitios, escaparHtml), cablear: (cuerpo) => cablearAlmacenes(cuerpo, p, sitios, ejecutarYRefrescar, escaparHtml) });
   }
   return { acciones, ventanas };
-}
-
-/** Ficha de un alijo de exploración (Doc 1.9b): se abre estando en el sitio, y lo que trae va al carro de la columna. */
-function renderSeleccionAlijo(cont: HTMLElement, alijo: Alijo): void {
-  const contenido = alijo.monedas > 0 ? `${alijo.monedas} monedas` : `${alijo.cantidad} de ${(RECURSO_NOMBRE[alijo.recurso] ?? alijo.recurso).toLowerCase()}`;
-  if (!pintar(cont, `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">Alijo${ayuda('mapa:ficha-alijo', 'Hay que estar en el sitio. Lo que trae va al carro de tu columna (lo que no quepa se pierde); las monedas, a tu bolsa.')}</span>
-    <h3>${escaparHtml(contenido)}</h3>
-    ${htmlAccionesPuerta([{ id: 'marchar', etiqueta: 'Marchar aquí', icono: '➜' }, { id: 'abrir', etiqueta: 'Abrir', icono: '🎁', principal: true }], escaparHtml)}
-    <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`, undefined, claveSeleccion())) return;
-  cont.querySelector('.mapa-seleccion-cerrar')?.addEventListener('click', () => { seleccionMapa = null; renderSeleccionMapa(); });
-  cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo({ tipo: 'punto', punto: alijo.posicion }));
-  cablearAccionSeleccion(cont, '[data-puerta="abrir"]', 'abrirAlijo', { alijoId: alijo.id }, () => { seleccionMapa = null; avisoMapa(`Alijo abierto: ${contenido} ${alijo.monedas > 0 ? 'a tu bolsa' : 'al carro'}.`); });
 }
 
 // --- INTEL DE LAS TABERNAS (Doc 5.12.10) ---------------------------------------------------------
@@ -1576,8 +1483,11 @@ function pintarIntel(cont: HTMLElement, p: ProyeccionJugador, repintar: () => vo
 
 // --- RIEL DE ICONOS Y MENÚ DE ESQUINA DEL MAPA (T5) ---------------------------------------------
 
-type PanelRiel = 'columna' | 'ejercito' | 'cosas' | 'fundar';
-let panelMapaAbierto: PanelRiel | null = null;
+let panelMapaAbierto: PanelMundo | null = null;
+/** La lengüeta de la ventana abierta (`data-lengua`). */
+let lenguaMundo = 0;
+/** Cómo se llama lo último que se tocó para ir hacia ello (el blasón del mundo). */
+let destinoMarcha: string | null = null;
 let menuEsquinaAbierto = false;
 /** ¿Está montado el modo mundo (la pantalla Mapa)? Desde dentro de una plaza el modo mapa es solo para mirar. */
 let enModoMundo = false;
@@ -1585,23 +1495,38 @@ let enModoMundo = false;
 /** Los radios de visión del servidor (`VISION`), para el encuadre de la cámara 3D: el héroe solo y la columna con soldados. */
 let radiosDeVision: RadiosDeVision = { solo: 15, ejercito: 30 };
 
-/** La vista previa de fundar para la vista 3D: la zona con que nacería la plaza, dónde cabría una aldea y las parcelas de bosque alrededor del
- * punto. Se recalcula solo cuando cambia el punto o la proyección. */
-let fundacion3d: { clave: string; valor: FundacionEnVista | null } = { clave: '', valor: null };
-function fundacionEnVista(): FundacionEnVista | null {
-  const pos = estadoCliente.modoFundacionActivo ? estadoCliente.posicionFundacion : null;
-  const clave = pos ? `${pos.x.toFixed(1)},${pos.y.toFixed(1)}:${estadoCliente.proyeccionUltima?.version ?? 0}:${estadoCliente.mapaCache?.mapa ? 1 : 0}` : '';
-  if (clave !== fundacion3d.clave) {
-    const sitio = pos ? sitioAqui(pos) : null;
-    fundacion3d = { clave, valor: pos ? { centro: pos, radio: radioZonaInicial(), sitios: sitiosDeAldeaAlFundar(pos), parcelas: parcelasAlFundar(pos), ...(sitio ? { valido: sitio.motivo === null, prohibidos: sitio.prohibidos } : {}) } : null };
-  }
-  return fundacion3d.valor;
+/** El suelo donde se fundaría (requisitos, tierra de trigo y leñeras), para la ventana «Fundar» y para la vista 3D. Se recalcula solo cuando cambia el punto o la proyección. */
+let sueloVisto: { clave: string; valor: SueloDeFundar | null } = { clave: '', valor: null };
+function sueloDeFundar(): SueloDeFundar | null {
+  const centro = estadoCliente.modoFundacionActivo ? estadoCliente.posicionFundacion : null, p = estadoCliente.proyeccionUltima, mapa = estadoCliente.mapaCache?.mapa;
+  if (!centro || !p || !mapa) return null;
+  const clave = `${centro.x.toFixed(1)},${centro.y.toFixed(1)}:${p.version ?? 0}`;
+  if (clave !== sueloVisto.clave) sueloVisto = { clave, valor: { centro, sitio: sitioDeFundacion(p, mapa, centro), sitios: sitiosDeAldeaAlFundar(centro), parcelas: parcelasAlFundar(centro) } };
+  return sueloVisto.valor;
 }
 
-/** ¿Se puede fundar en `pos`, y dónde no se funda alrededor? (`ui/sitioDeFundacion.ts`). `null` mientras no estén el mapa y la proyección. */
-function sitioAqui(pos: { x: number; y: number }): SitioDeFundacion | null {
-  const p = estadoCliente.proyeccionUltima, mapa = estadoCliente.mapaCache?.mapa;
-  return p && mapa ? sitioDeFundacion(p, mapa, pos) : null;
+/** Hasta dónde se pintan las manchas de dónde se puede fundar: algo más que la zona con que nace la plaza. */
+const ALCANCE_DE_MANCHAS = 34;
+/** Las manchas, cada 4 u que anda la columna: mirar miles de puntos del suelo cuesta. */
+let manchasVistas: { clave: string; puntos: { x: number; y: number }[] } = { clave: '', puntos: [] };
+function manchasDeFundar(centro: { x: number; y: number }): { x: number; y: number }[] {
+  const p = estadoCliente.proyeccionUltima!, mapa = estadoCliente.mapaCache!.mapa, x = Math.round(centro.x / 4) * 4, y = Math.round(centro.y / 4) * 4;
+  const clave = `${x},${y}:${p.asentamientosAvistados.length}:${p.asentamientosConocidos.length}:${p.campamentosMercenarios.length}`;
+  if (clave !== manchasVistas.clave) manchasVistas = { clave, puntos: dondeSeFunda(p, mapa, { x, y }, ALCANCE_DE_MANCHAS) };
+  return manchasVistas.puntos;
+}
+
+let fundacion3d: { clave: string; valor: FundacionEnVista | null } = { clave: '', valor: null };
+function fundacionEnVista(): FundacionEnVista | null {
+  const suelo = sueloDeFundar(), ver = capasDeFundar;
+  const clave = suelo ? `${sueloVisto.clave}:${Object.values(ver).join()}` : '';
+  if (clave !== fundacion3d.clave) {
+    fundacion3d = { clave, valor: suelo && {
+      centro: suelo.centro, radio: radioZonaInicial(), valido: suelo.sitio.motivo === null, prohibidos: suelo.sitio.prohibidos,
+      sitios: ver.trigo ? suelo.sitios : null, parcelas: ver.bosque ? suelo.parcelas : [], nodos: ver.nodos, posibles: ver.vale ? manchasDeFundar(suelo.centro) : [],
+    } };
+  }
+  return fundacion3d.valor;
 }
 
 /** La Caravana de Fundación por la que ya se abrió solo el panel ⌂ (una vez por caravana: si lo cierras, no vuelve a abrirse). */
@@ -1657,51 +1582,34 @@ async function montarVista3D(lienzo: HTMLElement, alClicar: (punto: { x: number;
   }
 }
 
-/** ¿Tiene el jugador algún asentamiento propio a la vista o en memoria? Sirve para destacar el icono de
- * Fundar mientras aún no tiene ninguno (no es el gate real: eso lo decide el backend). */
-function tieneAsentamientoPropio(proyeccion: ProyeccionJugador): boolean {
-  return asentamientosDelMapa(proyeccion).some((a) => a.faccionId === proyeccion.faccionId);
-}
-
-/** La Caravana de Fundación de campamento de la que eres titular (Doc 1.8/1.9b): la llevas tú y fundas tú. */
-function caravanaDeFundacion(proyeccion: ProyeccionJugador) {
-  return proyeccion.caravanas.find((c) => c.titularId === proyeccion.heroeId && c.tipo === 'construccion');
-}
-
-async function fundarAqui(): Promise<void> {
-  const proyeccion = estadoCliente.proyeccionUltima;
-  if (!proyeccion) return;
+async function fundarAqui(): Promise<string | null> {
   try {
     const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'fundar', {});
     if (!respuesta.resultado.ok) {
       // El motor dice el porqué en el código (agua, campamento o plaza demasiado cerca…); el detalle solo trae las coordenadas.
       const codigo = respuesta.resultado.codigoError ?? '';
       const explicado = explicarError(codigo);
-      throw new ApiError(409, explicado !== codigo ? explicado : respuesta.resultado.detalleError ?? (codigo || 'No se pudo fundar aquí.'));
+      return explicado !== codigo ? explicado : respuesta.resultado.detalleError ?? (codigo || 'No se pudo fundar aquí.');
     }
     await refrescarDatosJuego(); // fundar te deja DENTRO: el router lleva a la pantalla Asentamiento
-    // Con fundadores que residen en una plaza, la fundación espera a que decidan si se mudan (motor 0.99): el panel enseña la espera.
+    // Con fundadores que residen en una plaza, la fundación espera a que decidan si se mudan (motor 0.99): la ventana enseña la espera.
     const p = estadoCliente.proyeccionUltima;
-    if (p && miColumna(p)?.fundacionPendienteHasta) { renderPanelRiel(); return; }
-    estadoCliente.modoFundacionActivo = false;
-    estadoCliente.posicionFundacion = null;
-    panelMapaAbierto = null;
+    if (!p || !miColumna(p)?.fundacionPendienteHasta) panelMapaAbierto = null;
     renderPanelRiel();
+    return null;
   } catch (err) {
-    const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
-    if (error) error.textContent = mensajeError(err);
+    return mensajeError(err);
   }
 }
 
-/** Abre (o cierra, si ya estaba) un panel del riel. Fundar además enciende la previsualización sobre el
- * canvas (círculo de zona + nodos), centrada en la columna del jugador. */
-function abrirPanelRiel(panel: PanelRiel): void {
+/** Abre una ventana del mundo por su lengüeta, o la cierra si ya estaba abierta por ella (sin `lengua`, por cualquiera). */
+function abrirPanelRiel(panel: PanelMundo, lengua?: number): void {
   menuEsquinaAbierto = false;
   sincronizarMenuEsquina();
-  panelMapaAbierto = panelMapaAbierto === panel ? null : panel;
-  const columna = estadoCliente.proyeccionUltima ? miColumna(estadoCliente.proyeccionUltima) : undefined;
-  estadoCliente.modoFundacionActivo = panelMapaAbierto === 'fundar' && Boolean(columna);
-  estadoCliente.posicionFundacion = estadoCliente.modoFundacionActivo && columna ? columna.posicionActual : null;
+  panelMapaAbierto = panelMapaAbierto === panel && (lengua ?? lenguaMundo) === lenguaMundo ? null : panel;
+  lenguaMundo = lengua ?? 0;
+  // en un hueco pequeño la ventana y la ficha se taparían
+  if (panelMapaAbierto && seleccionMapa) { seleccionMapa = null; renderSeleccionMapa(); }
   renderPanelRiel(); // la vista 3D lee la vista previa de fundar en cada fotograma
 }
 
@@ -1714,7 +1622,7 @@ function menuEsquinaHtml(enPlaza = false): string {
   const nombre = estadoCliente.proyeccionUltima?.heroe.displayName ?? estadoCliente.usuarioActivo;
   const iniciales = escaparHtml(nombre.substring(0, 2).toUpperCase());
   return `
-    <button class="mapa-avatar" type="button" aria-label="Menú de sesión">${enPlaza ? `${dibujo('casco')}<i></i>` : iniciales}</button>
+    <button class="mapa-avatar" type="button" aria-label="Menú de sesión">${enPlaza ? `${dibujo('casco')}<i>${estadoCliente.proyeccionUltima?.heroe.nivel ?? ''}</i>` : iniciales}</button>
     <div class="mapa-menu" hidden>
       <button data-menu="cronica" type="button">Crónica</button>
       ${enPlaza ? '<button data-menu="informacion" type="button">Información</button>' : ''}
@@ -1967,12 +1875,12 @@ function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
   const alerta = barra.querySelector<HTMLElement>('.jugador-alerta');
   if (alerta) {
     alerta.hidden = sigue.length === 0;
-    const quien = sigue.map((x) => `${p.facciones.find((f) => f.id === x.faccionId)?.nombre ?? 'sin Facción'}: ${x.heroeIds.map((id) => nombreDeHeroe(p, id)).join(', ') || `${x.participantes} héroes`}`).join(' · ');
-    alerta.textContent = sigue.length === 0 ? '' : `⚠ Te persigue${sigue.length === 1 ? ' una columna' : `n ${sigue.length} columnas`} (${quien})`;
+    const quien = sigue.map((x) => `${x.heroeIds.map((id) => nombreDeHeroe(p, id)).join(' y ') || cuantos(x.participantes, 'héroe')}${x.faccionId ? `, de ${nombreDeFaccion(p, x.faccionId)}` : ''}`).join('; ');
+    alerta.textContent = quien && `Te ${sigue.length === 1 ? 'persigue' : 'persiguen'} ${quien}`;
     alerta.title = 'Una columna ajena va tras la tuya. En el mapa, púlsalo para abrir su ficha (huir o plantar cara).';
     // En el mapa el aviso lleva a la ficha de quien te persigue (`ui/interaccionAjena.ts`).
     alerta.style.cursor = sigue.length === 0 ? '' : 'pointer';
-    alerta.onclick = sigue.length === 0 ? null : () => { if (!document.querySelector('.mapa-seleccion')) return; seleccionMapa = { tipo: 'ejercitoAjeno', id: sigue[0]!.id }; renderSeleccionMapa(); };
+    alerta.onclick = sigue.length === 0 ? null : () => { if (!document.querySelector('.mu-carta')) return; seleccionMapa = { tipo: 'ejercitoAjeno', id: sigue[0]!.id }; renderSeleccionMapa(); };
   }
   const misiones = barra.querySelector<HTMLElement>('.misiones-badge');
   if (misiones) {
@@ -2093,7 +2001,7 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
   if (abrir) {
     pantalla.insertAdjacentHTML('beforeend', `<div class="mapa-screen mapa-interior">
       <div class="mapa-lienzo"><canvas id="mapa-interior"></canvas></div>
-      ${htmlCapas('mapa', reglasDeAldea().fertilidadMinima, cultivosDeLasCapas())}
+      ${htmlCapas(reglasDeAldea().fertilidadMinima, cultivosDeLasCapas())}
       <div class="mapa-zoom"><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="out" aria-label="Alejar">−</button></div>
       <button class="asent-ventana-cerrar mapa-interior-cerrar" type="button" title="Cerrar el mapa (Esc)" aria-label="Cerrar el mapa">✕</button>
       ${eleccionEnMapa ? `<div class="mapa-eleccion" role="status"><span>${escaparHtml(eleccionEnMapa.texto)}</span><p class="faction-error" data-eleccion-error role="alert"></p></div>` : ''}
@@ -2191,6 +2099,7 @@ function aplicarCapas(): void {
   vista3dActiva?.fijarNombresDeNodos(c.nombresDeNodos);
   vista3dActiva?.fijarFertilidad(c.fertilidad, reglasDeAldea().fertilidadMinima, cultivo);
   vista3dActiva?.fijarDistanciaDeCarga(distanciaDeCarga());
+  if (panelMapaAbierto === 'vista') renderPanelRiel();
   if (vistaMapaAbierta) void pintarVistaMapa();
 }
 
@@ -2294,186 +2203,93 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-/** Pinta el riel (estado activo de cada icono) y el panel lateral abierto. Se llama al montar el Mapa y en
- * cada refresco. */
+/** El blasón de tu columna, la barra, la cinta de «sin víveres», la repisa y el minimapa del mundo. */
+function renderHudMundo(p: ProyeccionJugador): void {
+  const pantalla = document.querySelector<HTMLElement>('.mundo-screen');
+  if (!pantalla) return;
+  const pieza = (selector: string): HTMLElement => pantalla.querySelector<HTMLElement>(selector)!;
+  const columna = miColumna(p), porHeroe = capacidadDeViveres(() => renderHudMundo(p));
+  pintar(pieza('.pz-blason'), htmlBlasonMundo(p, columna, queHaces(p, columna, destinoMarcha)));
+  const barra = pieza('.pz-barra'), cinta = pieza('.asent-ocupacion'), sinViveres = columna ? htmlSinViveres(p, columna, porHeroe) : '';
+  barra.hidden = !columna;
+  if (columna) pintar(barra, htmlBarraMundo(p, columna, porHeroe));
+  cinta.hidden = !sinViveres;
+  pintar(cinta, sinViveres);
+  pintar(pieza('.pz-riel'), htmlRepisaMundo(p, columna, panelMapaAbierto));
+  const mapa = estadoCliente.mapaCache?.mapa, donde = posicionDelHeroe(p);
+  if (mapa && donde) pintarMinimapa(pantalla.querySelector<HTMLCanvasElement>('.asent-minimapa canvas')!, mapa, p, donde);
+}
+
+/** Pinta los paneles del mundo y la ventana abierta. Se llama al montar el Mapa y en cada refresco. */
 function renderPanelRiel(): void {
   const proyeccion = estadoCliente.proyeccionUltima;
-  const riel = document.querySelector<HTMLElement>('.mapa-riel');
-  const panel = document.querySelector<HTMLElement>('.mapa-panel');
-  if (!riel || !panel || !proyeccion) return;
-
+  const panel = document.querySelector<HTMLElement>('.mu-ventana');
+  if (!panel || !proyeccion) return;
   const columna = miColumna(proyeccion);
-  const puedeFundar = Boolean(columna);
-  // Llevando la Caravana de Fundación, el mapa enseña siempre dónde se puede fundar, siguiendo a la columna, y el panel ⌂ se abre solo la
+  // Llevando la Caravana de Fundación, el mapa enseña siempre dónde se puede fundar, siguiendo a la columna, y la ventana se abre sola la
   // primera vez (Víctor, 2026-11-22: «fundar sin adivinar»).
   const llevada = columna?.caravanaFundacionId;
-  if (llevada && panelFundarAbiertoPor !== llevada) { panelFundarAbiertoPor = llevada; panelMapaAbierto = 'fundar'; }
+  if (llevada && panelFundarAbiertoPor !== llevada) { panelFundarAbiertoPor = llevada; panelMapaAbierto = 'fundar'; lenguaMundo = 0; }
+  if (!columna && panelMapaAbierto !== 'vista') panelMapaAbierto = null;
   estadoCliente.modoFundacionActivo = Boolean(columna) && (panelMapaAbierto === 'fundar' || Boolean(llevada));
   estadoCliente.posicionFundacion = estadoCliente.modoFundacionActivo && columna ? columna.posicionActual : null;
-  riel.querySelector('[data-panel="fundar"]')?.toggleAttribute('hidden', !puedeFundar);
-  riel.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((boton) => {
-    boton.classList.toggle('activo', boton.dataset.panel === panelMapaAbierto);
-  });
-  riel.querySelector('[data-panel="fundar"]')?.classList.toggle('destaca', puedeFundar && !tieneAsentamientoPropio(proyeccion));
+  renderHudMundo(proyeccion);
 
-  // El Ejército va en una ventana centrada, como la de Misiones (0.132.0); el resto, en el panel junto al riel.
-  panel.classList.toggle('mapa-panel-ventana', panelMapaAbierto === 'ejercito');
-  if (panelMapaAbierto === null) { panel.hidden = true; vaciar(panel); return; }
-  panel.hidden = false;
-  if (panelMapaAbierto === 'columna') {
+  const pantalla = panel.closest<HTMLElement>('.mundo-screen')!;
+  pantalla.classList.toggle('con-ventana', panelMapaAbierto !== null);
+  pantalla.classList.toggle('fundando', estadoCliente.modoFundacionActivo);
+  panel.classList.toggle('mu-fundar', panelMapaAbierto === 'fundar');
+  panel.hidden = panelMapaAbierto === null;
+  if (panelMapaAbierto === null) vaciar(panel);
+  else if (panelMapaAbierto === 'vista') pintar(panel, htmlVista(reglasDeAldea().fertilidadMinima, cultivosDeLasCapas()), () => cablearVista(panel, cultivosDeLasCapas(), aplicarCapas), 'vista');
+  else if (!columna) return;
+  else if (panelMapaAbierto === 'columna') {
     const almacen = almacenALaPuerta(proyeccion);
-    pintar(panel, htmlColumna(proyeccion, escaparHtml, almacen !== null), () => cablearColumna(panel, proyeccion, ejecutarYRefrescar, () => {
+    pintar(panel, htmlColumna(proyeccion, lenguaMundo, almacen !== null), () => cablearColumna(panel, proyeccion, ejecutarYRefrescar, () => {
       if (!almacen) return;
+      panelMapaAbierto = null;
+      renderPanelRiel();
       seleccionMapa = almacen; // su ficha ofrece la ventana «Almacén» (`puertaDePlaza`, `puertaDeCampamento`)
       abrirVentanaPuerta(claveSeleccion(), 'almacen');
       renderSeleccionMapa();
-    }), 'columna');
-  } else if (panelMapaAbierto === 'ejercito') {
-    // El modo mundo no se separa del héroe: ver otro sitio es abrir el modo mapa allí.
-    pintar(panel, htmlPanelEjercito(proyeccion, escaparHtml), () => {
-      cablearPanelEjercito(panel, proyeccion, ejecutarYRefrescar, avisoMapa);
-      panel.querySelector('[data-cerrar-ejercito]')?.addEventListener('click', () => abrirPanelRiel('ejercito'));
-    }, 'ejercito');
-  } else if (panelMapaAbierto === 'cosas') {
-    const asentamientos = asentamientosDelMapa(proyeccion).filter((a) => a.faccionId === proyeccion.faccionId);
-    const columnas = proyeccion.ejercitos;
-    const htmlCosas = `
-      <span class="faction-kicker">Mis cosas</span>
-      <div class="mapa-lista">
-        <strong>Asentamientos</strong>
-        ${asentamientos.length > 0
-          ? asentamientos.map((a) => `<button class="mapa-lista-item" type="button" data-centrar-x="${a.posicion.x}" data-centrar-y="${a.posicion.y}">${escaparHtml(a.nombre ?? a.id)}<span>Nivel ${a.nivel}${a.recordado !== null ? ' · recordado' : ''}</span></button>`).join('')
-          : '<p class="mapa-lista-vacia">Ninguno a la vista.</p>'}
-        <p id="mapa-cosas-error" class="faction-error" role="alert"></p>
-        <strong>Columnas</strong>
-        ${columnas.length > 0
-          ? columnas.map((e) => `<button class="mapa-lista-item" type="button" data-centrar-x="${e.posicionActual.x}" data-centrar-y="${e.posicionActual.y}">${e.participantes.some((p) => p.heroeId === proyeccion.heroeId) ? 'Tu columna' : escaparHtml(e.id)}<span>${e.estado}</span></button>`).join('')
-          : '<p class="mapa-lista-vacia">Ninguna.</p>'}
-      </div>`;
-    pintar(panel, htmlCosas, () => panel.querySelectorAll<HTMLButtonElement>('.mapa-lista-item').forEach((boton) => {
-      boton.addEventListener('click', () => alternarVistaMapa(true, { x: Number(boton.dataset.centrarX), y: Number(boton.dataset.centrarY) }));
-    }), 'cosas');
-  } else {
-    // fundar: solo con una Caravana de Fundación enganchada, y donde se está (Doc 1.3, 1.8)
-    // La de fundación va en `caravanaFundacionId` de la columna (motor d8ef09c), no en `caravanasAdjuntasIds`; funda el Líder de la columna.
-    const caravana = (llevada ? proyeccion.caravanas.find((c) => c.id === llevada) : undefined) ?? caravanaDeFundacion(proyeccion);
-    const enganchada = Boolean(llevada || (caravana && columna?.caravanasAdjuntasIds?.includes(caravana.id)));
-    const esLider = !columna?.liderId || columna.liderId === proyeccion.heroeId;
-    const htmlFundar = `
-      <span class="faction-kicker">Fundar asentamiento${!caravana && !enganchada
-        ? ayuda('mapa:fundar', 'Una Facción sin plaza la compra en un campamento de mercenarios con el fondo de sus héroes; con plaza, se lanza desde Centro urbano › Fundación. Quien la compra o la lanza la lleva.')
-        : enganchada ? ayuda('mapa:fundar', `Se funda donde está ahora tu columna: en tierra firme y llana, fuera del bosque cerrado y de la orilla del río, fuera del territorio de otra plaza, a ${distanciasDeFundar().plazas} o más de cualquier plaza y a ${distanciasDeFundar().campamentos} o más de cualquier campamento de mercenarios. El aro de la zona sale verde donde se puede y rojo donde no; los círculos rojos son donde no se funda.`) : ''}</span>
-      ${columna?.fundacionPendienteHasta && columna.fundacionPendienteHasta > proyeccion.instante
-        ? `<p class="fundacion-gate ok">Fundando: cada fundador que vive en otra plaza decide si se muda. Quedan ${Math.ceil((columna.fundacionPendienteHasta - proyeccion.instante) / 1000)} s; la columna espera parada.</p>
-          ${esLider ? '<button id="btn-cancelar-fundacion" class="btn-secondary" type="button">Cancelar la fundación</button>' : ''}`
-        : !caravana && !enganchada
-        ? '<p>Se funda con una Caravana de Fundación.</p>'
-        : enganchada && !esLider
-          ? `<p>Tu ejército lleva la Caravana de Fundación. Funda su Líder, ${escaparHtml(nombreDeHeroe(proyeccion, columna!.liderId!))}, donde esté la columna.</p>`
-        : enganchada
-          ? `${((sitio) => sitio?.motivo
-              ? `<p class="fundacion-gate falta fundar-aqui-no">Aquí no: ${escaparHtml(sitio.motivo)}</p><p class="asent-lado-nota">Marcha con tu columna hasta que el aro se ponga verde.</p>`
-              : `<p class="fundacion-gate ok fundar-aqui-si">Aquí se puede fundar.</p>`)(estadoCliente.posicionFundacion ? sitioAqui(estadoCliente.posicionFundacion) : null)}
-            <p>Estos son los recursos a tu alcance:</p>
-            <div id="mapa-fundar-recursos">${resumenRecursosFundacion(escaparHtml, false)}</div>
-            ${estadoCliente.posicionFundacion && sitioAqui(estadoCliente.posicionFundacion)?.motivo ? '' : '<button id="btn-fundar-aqui" class="btn-primary" type="button">Fundar aquí</button>'}`
-          : `<p>Tu Caravana de Fundación espera en ${caravana!.origenCampamentoId ? 'su campamento' : 'su plaza'}. Para llevártela, sal de allí como ejército y, al partir, elige llevarla; o lleva tu ejército a la puerta y engánchala.</p>
-            <button id="btn-enganchar-caravana" class="btn-primary" type="button">Enganchar caravana</button>`}
-      <p id="mapa-fundar-error" class="faction-error" role="alert"></p>`;
-    pintar(panel, htmlFundar, () => {
-      panel.querySelector('#btn-fundar-aqui')?.addEventListener('click', () => void fundarAqui());
-      panel.querySelector('#btn-cancelar-fundacion')?.addEventListener('click', async () => {
-        const mensaje = await ejecutarYRefrescar('cancelarFundacionPendiente', { heroeId: proyeccion.heroeId });
-        const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
-        if (error) error.textContent = mensaje ?? '';
-      });
-      panel.querySelector('#btn-enganchar-caravana')?.addEventListener('click', async () => {
-        const mensaje = await ejecutarYRefrescar('adjuntarCaravana', { ejercitoId: columna?.id, caravanaId: caravana?.id, heroeId: proyeccion.heroeId });
-        const error = document.querySelector<HTMLElement>('#mapa-fundar-error');
-        if (error) error.textContent = mensaje ?? '';
-      });
-    }, 'fundar');
+    }), `columna${lenguaMundo}`);
+  } else if (panelMapaAbierto === 'ejercito') pintar(panel, htmlPanelEjercito(proyeccion), () => cablearPanelEjercito(panel, proyeccion, ejecutarYRefrescar, avisoMapa), 'ejercito');
+  else {
+    const suelo = sueloDeFundar(), mapa = estadoCliente.mapaCache?.mapa;
+    pintar(panel, htmlFundar(proyeccion, columna, lenguaMundo, suelo, mapa), () => cablearFundar(panel, proyeccion, columna, ejecutarYRefrescar, fundarAqui, renderPanelRiel), `fundar${lenguaMundo}`);
   }
 }
 
-// Pantalla MAPA (`montarMapa`): el mundo alrededor del héroe a pantalla completa, en 3D (`montarVista3D`, docs/Mundo_3D.md), con movimiento
-// por clic y el panel de Selección; el botón Mapa abre encima el modo mapa, en 2D.
-
-/** El selector «añadir a víveres» (abierto o no, y la cantidad que va eligiendo): vive entre repintados, porque el sondeo de 3 s rehace la barra. */
-let selectorViveres: { abierto: boolean; cantidad: number } = { abierto: false, cantidad: 1 };
-
-/**
- * Barra inferior del mundo abierto: los VÍVERES de tu héroe (backend Doc 5.13, 2026-10-08): el trigo que come tu columna, siempre contigo y nunca
- * descargable, hasta `LOGISTICA.capacidadViveresPorHeroe`. El carro ya no se come; de él se pasa trigo con «`pasarAViveres`» (solo el Líder, solo lo que
- * cabe). En un ejército el backend suma los víveres de todos, pero la proyección solo trae los tuyos: aquí, los tuyos frente a lo que cabe a un héroe.
- */
-function pintarComida(p: ProyeccionJugador): void {
-  const caja = document.querySelector<HTMLElement>('.mapa-comida');
-  if (!caja) return;
-  const columna = p.ejercitos.find((x) => x.participantes.some((y) => y.heroeId === p.heroeId));
-  if (!columna) { caja.hidden = true; selectorViveres.abierto = false; return; }
-  // Los víveres de una columna son los de todos sus héroes: caben `capacidadViveresPorHeroe` por cada uno (`racion::capacidad_viveres` del motor).
-  const capacidad = capacidadDeViveres(() => { invalidar(caja); pintarComida(p); }) * Math.max(1, columna.participantes.length);
-  const viveres = Math.floor(p.heroe.viveres ?? 0);
-  const hueco = Math.max(0, capacidad - viveres);
-  const enElCarro = Math.floor(columna.suministro?.['trigo'] ?? 0);
-  const maximo = Math.min(enElCarro, hueco);
-  const esLider = columna.liderId === p.heroeId;
-  const motivo = !esLider ? 'Solo el Líder de la columna pasa trigo del carro a los víveres.' : enElCarro < 1 ? 'El carro no lleva trigo.' : hueco < 1 ? 'Tus víveres están llenos.' : '';
-  if (motivo) selectorViveres.abierto = false;
-  selectorViveres.cantidad = Math.max(1, Math.min(selectorViveres.cantidad, maximo || 1));
-  const fraccion = capacidad > 0 ? Math.min(1, viveres / capacidad) : 0;
-  // Marcha forzada a la izquierda de los víveres: encendida o apagada; solo el Líder la cambia (`marchaForzada { ejercitoId, activa }`).
-  const forzada = columna.marchaForzada === true;
-  const botonForzada = `<button type="button" class="mapa-forzada${forzada ? ' activa' : ''}" data-viveres="forzada" aria-pressed="${forzada}"${esLider ? '' : ' disabled'} title="${escaparHtml(`Marcha forzada ${forzada ? 'puesta' : 'quitada'}: ×1,5 de velocidad y, solo mientras marcha, ×2 de víveres.${esLider ? ` Pulsa para ${forzada ? 'quitarla' : 'ponerla'}.` : ' Solo el Líder la cambia.'}`)}">» Marcha forzada</button>`;
-  // Al lado, la velocidad de la columna en iconos, del color de su ritmo frente a la infantería ligera (ui/velocidadColumna.ts).
-  const velocidad = htmlIndicadorVelocidad(velocidadEstimadaDeColumna(p, columna), escaparHtml);
-  const vuelta = vueltaABase(p, columna);
-  const botonVuelta = vuelta?.estado === 'lista' ? `<button type="button" class="btn-secondary" data-viveres="volver" title="Gratis: entras al instante en ${escaparHtml(vuelta.destino)}. Se puede usar una vez al día.">🏠 Volver a la base</button>`
-    : vuelta?.estado === 'impedida' ? `<button type="button" class="btn-secondary" disabled title="${escaparHtml(vuelta.motivo)}">🏠 Volver a la base</button>`
-    : vuelta ? `<small class="mapa-volver-espera" title="Volver a la base: podrás usarlo de nuevo dentro de ${textoDeEspera(vuelta.faltaMs)}.">🏠 ${textoDeEspera(vuelta.faltaMs)}</small>` : '';
-  const html = `${botonForzada}${botonVuelta}${velocidad}<span>🌾 Víveres</span><div class="mapa-comida-barra"><i style="width:${(fraccion * 100).toFixed(1)}%"></i></div><strong>${viveres} / ${capacidad}</strong>
-    <button type="button" class="btn-secondary" data-viveres="abrir"${motivo ? ' disabled' : ''} title="${escaparHtml(motivo || 'Pasa trigo del carro a tus víveres: lo que cabe.')}">＋ desde el carro</button>
-    ${selectorViveres.abierto ? `<div class="mapa-comida-selector"><span>Trigo del carro: ${enElCarro} · cabe ${hueco}</span><input type="range" min="1" max="${maximo}" value="${selectorViveres.cantidad}" data-viveres="barra" /><input type="number" class="form-input" min="1" max="${maximo}" value="${selectorViveres.cantidad}" data-viveres="cantidad" /><button type="button" class="btn-primary" data-viveres="confirmar">Pasar a víveres</button><p class="faction-error" data-campo="error-viveres" role="alert"></p></div>` : ''}`;
-  caja.hidden = false;
-  caja.classList.toggle('poca', fraccion < 0.25);
-  caja.title = 'Víveres: el trigo que come tu columna: en marcha, media ración; acampada, una vigésima parte de eso. Sin víveres, la moral cae y la tropa deserta. Siempre van contigo.';
-  const valor = (): number => Math.max(1, Math.min(maximo, Math.floor(Number(caja.querySelector<HTMLInputElement>('input[data-viveres="cantidad"]')?.value ?? 1)) || 1));
-  pintar(caja, html, () => {
-    caja.querySelector<HTMLButtonElement>('[data-viveres="forzada"]')?.addEventListener('click', async (ev) => {
-      const boton = ev.currentTarget as HTMLButtonElement;
-      boton.disabled = true;
-      const mensaje = await ejecutarYRefrescar('marchaForzada', { ejercitoId: columna.id, activa: !forzada });
-      boton.disabled = false;
-      if (mensaje) avisoMapa(mensaje);
-    });
-    caja.querySelector<HTMLButtonElement>('[data-viveres="volver"]')?.addEventListener('click', async (ev) => {
-      const boton = ev.currentTarget as HTMLButtonElement; // antes del await: después, currentTarget ya es null
-      if (vuelta?.estado !== 'lista' || !(await confirmar('No podrás volver a usarlo en 24 h.', { titulo: `¿Volver ahora a ${vuelta.destino}?`, aceptar: 'Volver' }))) return;
-      boton.disabled = true;
-      const mensaje = await ejecutarYRefrescar('volverABase', { heroeId: p.heroeId });
-      boton.disabled = false;
-      if (mensaje) avisoMapa(mensaje);
-    });
-    caja.querySelector('[data-viveres="abrir"]')?.addEventListener('click', () => { selectorViveres = { abierto: !selectorViveres.abierto, cantidad: maximo || 1 }; pintarComida(p); });
-    caja.querySelector<HTMLInputElement>('input[data-viveres="barra"]')?.addEventListener('input', (ev) => {
-      selectorViveres.cantidad = Number((ev.target as HTMLInputElement).value);
-      const n = caja.querySelector<HTMLInputElement>('input[data-viveres="cantidad"]'); if (n) n.value = String(selectorViveres.cantidad);
-    });
-    caja.querySelector<HTMLInputElement>('input[data-viveres="cantidad"]')?.addEventListener('input', () => {
-      selectorViveres.cantidad = valor();
-      const b = caja.querySelector<HTMLInputElement>('input[data-viveres="barra"]'); if (b) b.value = String(selectorViveres.cantidad);
-    });
-    caja.querySelector<HTMLButtonElement>('[data-viveres="confirmar"]')?.addEventListener('click', async (ev) => {
-      const boton = ev.currentTarget as HTMLButtonElement;
-      boton.disabled = true;
-      const mensaje = await ejecutarYRefrescar('pasarAViveres', { cantidad: valor() });
-      boton.disabled = false;
-      if (mensaje === null) { selectorViveres.abierto = false; return; }
-      const error = caja.querySelector<HTMLElement>('[data-campo="error-viveres"]'); if (error) error.textContent = mensaje;
-    });
-  }, 'viveres');
+/** Las órdenes sueltas del HUD del mundo (`data-mundo`). */
+async function ordenDelMundo(orden: string): Promise<void> {
+  const p = estadoCliente.proyeccionUltima, columna = p ? miColumna(p) : undefined;
+  if (orden === 'heroe') { alternarBase(); return; }
+  if (orden === 'mapa') { alternarVistaMapa(); return; }
+  if (!p || !columna) return;
+  let mensaje: string | null = null;
+  if (orden === 'llenar') mensaje = await ejecutarYRefrescar('pasarAViveres', { cantidad: viveresDe(p, columna, capacidadDeViveres()).pasan });
+  else if (orden === 'forzada') mensaje = await ejecutarYRefrescar('marchaForzada', { ejercitoId: columna.id, activa: columna.marchaForzada !== true });
+  else if (orden === 'base') {
+    const vuelta = vueltaABase(p, columna);
+    if (vuelta?.estado !== 'lista' || !(await confirmar('No podrás volver a usarlo en 24 h.', { titulo: `¿Volver ahora a ${vuelta.destino}?`, aceptar: 'Volver' }))) return;
+    mensaje = await ejecutarYRefrescar('volverABase', { heroeId: p.heroeId });
+  }
+  if (mensaje) avisoMapa(mensaje);
 }
+
+/** Un clic en el HUD o en una ventana del mundo: se repintan con cada sondeo, así que se escucha en la pantalla. */
+function clicEnElMundo(ev: Event): void {
+  const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-panel], [data-mundo], [data-panel-cerrar], [data-lengua], [data-cerrar-ficha]');
+  if (!b || b.getAttribute('aria-disabled') === 'true') return;
+  if (b.dataset.panel) abrirPanelRiel(b.dataset.panel as PanelMundo, b.dataset.lengua === undefined ? undefined : Number(b.dataset.lengua));
+  else if (b.dataset.mundo) void ordenDelMundo(b.dataset.mundo);
+  else if (b.dataset.lengua !== undefined) { lenguaMundo = Number(b.dataset.lengua); renderPanelRiel(); }
+  else if (b.dataset.cerrarFicha !== undefined) cerrarFicha();
+  else { panelMapaAbierto = null; renderPanelRiel(); }
+}
+
+// Pantalla MAPA (`montarMapa`): el mundo alrededor del héroe a pantalla completa, en 3D (`montarVista3D`, docs/Mundo_3D.md), con movimiento
+// por clic y la ficha de lo que tocas; el botón Mapa abre encima el modo mapa, en 2D.
 
 function montarMapa(): void {
   const proyeccion = estadoCliente.proyeccionUltima;
@@ -2486,29 +2302,26 @@ function montarMapa(): void {
   seleccionMapa = (vista?.seleccion as typeof seleccionMapa) ?? null;
   panelMapaAbierto = vista?.panel ?? null;
   menuEsquinaAbierto = false;
-  app.innerHTML = `<div class="mapa-screen">
+  lenguaMundo = 0;
+  destinoMarcha = null;
+  app.innerHTML = `<div class="mapa-screen mundo-screen hud-barro" style="--faccion:${proyeccion.faccionId ? faccionColor(proyeccion.faccionId, proyeccion.facciones) : '#8a7a5c'}">
     <div class="mapa-lienzo"><p class="mapa-cargando">Cargando el mundo…</p></div>
-    ${htmlBarraJugador(proyeccion, escaparHtml)}
-    <aside class="mapa-panel" hidden></aside>
+    ${htmlBarraJugador(proyeccion, escaparHtml, true)}
+    <div class="pz-blason"></div>
+    <div class="pz-barra" hidden></div>
+    <div class="asent-ocupacion" role="status" hidden></div>
+    <aside class="losa mu-ventana" hidden></aside>
     <aside class="jugador-panel" hidden></aside>
-    <aside class="mapa-seleccion" hidden></aside>
+    <aside class="losa mu-carta" hidden></aside>
     ${HTML_VENTANA_PUERTA}
     <p class="mapa-aviso" role="status" hidden></p>
-    <div class="mapa-abajo">
-      <nav class="mapa-riel" aria-label="Paneles del mapa">
-        <button type="button" data-panel="columna" title="Lo que llevas: tropa y carro" aria-label="Lo que llevas: tropa y carro">⚔</button>
-        <button type="button" data-panel="ejercito" title="Ejército: quién va, su tropa, la carga y las caravanas" aria-label="Ejército">⚑</button>
-        <button type="button" data-panel="cosas" title="Mis cosas" aria-label="Mis cosas">📍</button>
-        <button type="button" data-panel="fundar" title="Fundar asentamiento" aria-label="Fundar asentamiento" hidden>⌂</button>
-      </nav>
-      <div class="mapa-comida" role="status" hidden></div>
-    </div>
+    <nav class="pz-riel" aria-label="Ventanas del mundo"></nav>
+    <button type="button" class="asent-minimapa" data-mundo="mapa" title="Abrir el mapa" aria-label="Abrir el mapa"><canvas width="344" height="344"></canvas></button>
     <div class="mapa-zoom-movil" role="group" aria-label="Zoom del mapa"><button type="button" data-zoom-mundo="in" aria-label="Acercar" title="Acercar">+</button><button type="button" data-zoom-mundo="out" aria-label="Alejar" title="Alejar">−</button></div>
-    ${htmlCapas('mundo', reglasDeAldea().fertilidadMinima, cultivosDeLasCapas())}
-    ${menuEsquinaHtml()}
+    ${menuEsquinaHtml(true)}
   </div>`;
-  const contenedor = document.querySelector<HTMLElement>('.mapa-screen')!;
-  cablearCapas(contenedor, aplicarCapas, cultivosDeLasCapas);
+  const contenedor = document.querySelector<HTMLElement>('.mundo-screen')!;
+  contenedor.addEventListener('click', clicEnElMundo);
   // Zoom con botones (solo se ven en el móvil, donde no hay rueda): un paso hacia el de cerca o el alejado; el botón del tope se apaga.
   contenedor.querySelectorAll<HTMLButtonElement>('[data-zoom-mundo]').forEach((b) => b.addEventListener('click', () => {
     const zoom = vista3dActiva?.pasoDeZoom(b.dataset.zoomMundo === 'in' ? -1 : 1);
@@ -2529,7 +2342,7 @@ function montarMapa(): void {
     resolverClic(proy, objetos, (bajo) => {
       seleccionMapa = bajo.seleccion;
       renderSeleccionMapa();
-      if (bajo.ir) void marcharAObjetivo(bajo.ir);
+      if (bajo.ir) void marcharAObjetivo(bajo.ir, comoSeLlama(proy, bajo.seleccion));
     }, () => {
       seleccionMapa = null;
       renderSeleccionMapa();
@@ -2541,7 +2354,7 @@ function montarMapa(): void {
   // y selección. Se monta cuando están el mapa y el relieve.
   let vista3d: VistaMundo3D | null = null, desmontado = false;
   enModoMundo = true;
-  listoDeLaVista = montarVista3D(lienzo, alClicar).then((v) => { if (desmontado) v?.destruir(); else { vista3d = vista3dActiva = v; aplicarRejilla(); aplicarCapas(); } });
+  listoDeLaVista = montarVista3D(lienzo, alClicar).then((v) => { if (desmontado) v?.destruir(); else { vista3d = vista3dActiva = v; aplicarRejilla(); aplicarCapas(); renderPanelRiel(); } });
   // El mundo solo avanza por tick y este cliente aún no tiene tiempo real (`WS .../tiempo-real`): sin esto el
   // mapa sería una foto y la columna nunca parecería moverse. Sondeo suave mientras la pantalla Mapa esté
   // montada; se corta al cambiar de pantalla (`limpiarPantalla`).
@@ -2590,13 +2403,11 @@ function montarMapa(): void {
     estadoCliente.posicionFundacion = null;
   };
 
-  contenedor.querySelectorAll<HTMLButtonElement>('.mapa-riel [data-panel]').forEach((boton) => {
-    boton.addEventListener('click', () => abrirPanelRiel(boton.dataset.panel as PanelRiel));
-  });
   cablearMenuEsquina(contenedor);
   cablearBarraJugador(contenedor);
 
   renderPanelRiel();
+  vigilarPieArriba(contenedor);
   if (seleccionMapa) renderSeleccionMapa();
 }
 
@@ -3184,7 +2995,7 @@ function renderPieDePlaza(): void {
 /** La puerta de salir, abajo a la izquierda («Salir al mundo» si resides en la plaza, «Salir» si estás de visita), y el nivel del héroe en su medallón. */
 function renderPanelAsent(): void {
   const p = estadoCliente.proyeccionUltima, plaza = p?.asentamientos[0];
-  const salir = document.querySelector('.pz-salir span'), nivel = document.querySelector('.ciudad-screen .mapa-avatar i');
+  const salir = document.querySelector('.pz-salir span'), nivel = document.querySelector('.hud-barro .mapa-avatar i');
   if (salir && p && plaza) salir.textContent = resideEnLaPlaza(p, plaza) ? 'Salir al mundo' : 'Salir';
   if (nivel && p) nivel.textContent = String(p.heroe.nivel);
 }
@@ -3203,7 +3014,7 @@ function montarAsentamiento(): void {
   ventanaPlaza = null;
   popBlason = null;
   editandoNombrePlaza = false;
-  app.innerHTML = `<div class="asent-screen ciudad-screen plaza-3d" style="--faccion:${proyeccion.faccionId ? faccionColor(proyeccion.faccionId, proyeccion.facciones) : '#8a7a5c'}">
+  app.innerHTML = `<div class="asent-screen ciudad-screen plaza-3d hud-barro" style="--faccion:${proyeccion.faccionId ? faccionColor(proyeccion.faccionId, proyeccion.facciones) : '#8a7a5c'}">
     ${htmlBarraJugador(proyeccion, escaparHtml, true)}
     <div class="asent-cuerpo">
       <div class="asent-centro">
@@ -3601,14 +3412,6 @@ async function dibujarPantallaSegunModo(proyeccion: ProyeccionJugador): Promise<
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-/** El instante de MUNDO de la partida, legible. Sustituye al `Tick: ${proyeccion.tick}` que llevaba
- * imprimiendo `undefined` desde que la Fase D retiro el `tick` del contrato: lo que viaja es `instante`, ms
- * desde la epoca Unix, y lo que le importa al jugador es la fecha de su mundo, no el contador del motor. */
-function fechaDeMundo(instante: number | undefined): string {
-  if (typeof instante !== 'number' || !Number.isFinite(instante)) return 'Fecha desconocida';
-  return new Date(instante).toLocaleString();
-}
-
 /** Cuándo se pidió la proyección por última vez: con el socket vivo el tick avisa solo y el sondeo es solo de reserva. */
 let ultimoRefresco = 0;
 const RESERVA_SIN_TICK_MS = 30_000;
@@ -3650,7 +3453,7 @@ async function refrescarDatosJuego(): Promise<void> {
       mostrarAviso(`${nombreDeHeroe(respuesta, x.heroeId)} pide unirse a tu ejército en preparación (botón «Salir al mundo» / «Salir»).`, true);
     }
     for (const x of peticionesNuevas(respuesta)) {
-      mostrarAviso(`${nombreDeHeroe(respuesta, x.heroeId)} pide unirse a tu ejército: ${Math.max(0, Math.ceil((x.expiraEn - respuesta.instante) / 1000))} s para contestar (botón ⚑ del mapa).`, true);
+      mostrarAviso(`${nombreDeHeroe(respuesta, x.heroeId)} pide unirse a tu ejército: ${Math.max(0, Math.ceil((x.expiraEn - respuesta.instante) / 1000))} s para contestar, en Ejército.`, true);
     }
     actualizarSeguimiento(respuesta, (texto) => mostrarAviso(texto));
     preguntarPendientes(respuesta, (id) => nombreDeHeroe(respuesta, id), (id) => {
@@ -3792,7 +3595,7 @@ function refrescarPantalla(pantalla: Pantalla): void {
     pintarCaminoPrimeraPlaza(proyeccion);
     if (vistaMapaAbierta) void pintarVistaMapa();
   }
-  if (pantalla === 'mapa') { pintarComida(proyeccion); renderSeleccionMapa(); renderPanelRiel(); return; }
+  if (pantalla === 'mapa') { renderSeleccionMapa(); renderPanelRiel(); return; }
   if (pantalla === 'campamento' || pantalla === 'pueblo' || pantalla === 'avanzada' || pantalla === 'asentamiento') renderVentanaSalida();
   if (pantalla === 'campamento') { const c = campamentoActual(proyeccion); if (c) pintarCampamento(proyeccion, c); return; }
   if (pantalla === 'pueblo') { pintarPueblo(proyeccion); return; }

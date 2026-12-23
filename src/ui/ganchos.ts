@@ -16,8 +16,9 @@ import { SUBPESTANA_REGION } from './tabernaRegion';
 import { SUBPESTANA_MISIONES } from './misiones';
 import { FICHA_AVANZADA, FICHA_OBRA, FICHA_PUEBLO, SUBPESTANA_PUEBLOS, pueblosYObrasBajoElClic } from './pueblos';
 import { ajenosBajoElClic } from './interaccionAjena';
-import { FICHA_COLUMNA_AJENA } from './fichaColumna';
+import { FICHA_COLUMNA_AJENA, FICHA_EJERCITO } from './fichaColumna';
 import { FICHA_CARAVANA_AJENA, FICHA_CARAVANA_PROPIA, caravanasPropiasBajoElClic } from './fichaCaravana';
+import { FICHA_BATALLA, FICHA_FORMACION } from './panelBatalla';
 import { FICHA_AEDA, aedasBajoElClic } from './aedas';
 import type { VentanaPuerta } from './accionesPuerta';
 
@@ -94,6 +95,8 @@ export interface ContextoFicha {
   aviso: (texto: string) => void;
   /** Como `ejecutar`, devolviendo también los `datos` del comando (p. ej. lo que se ve al inspeccionar). */
   ejecutarConDatos: (tipo: string, params: object) => Promise<{ error: string | null; datos?: unknown }>;
+  /** Deja en la ficha por qué se rechazó una orden (`null`: lo quita). */
+  fallo: (texto: string | null) => void;
   /** Repinta la ficha abierta (tras guardar algo que ella pinta). */
   repintar: () => void;
   /** Cierra la selección y repinta. */
@@ -105,7 +108,7 @@ export interface ContextoFicha {
   verBatalla: (batallaId: string) => void;
 }
 
-/** Una ficha de selección del mapa para un tipo de cosa nuevo (columna ajena, caravana ajena…). `buscar` la resuelve de la proyección (`undefined` = ya no existe: se cierra). */
+/** Una ficha de selección del mapa para un tipo de cosa (columna ajena, caravana ajena…); las de plazas, bandidos, mercenarios y alijos están en `main.ts`. `buscar` la resuelve de la proyección (`undefined` = ya no existe: se cierra). */
 export interface FichaMapaExtra {
   tipo: string;
   buscar: (p: ProyeccionJugador, id: string) => unknown;
@@ -117,6 +120,9 @@ export interface FichaMapaExtra {
 
 export const FICHAS_MAPA_EXTRA: FichaMapaExtra[] = [
   // --- hueco bloque C1 (columnas y caravanas ajenas, héroes ajenos)
+  FICHA_BATALLA,
+  FICHA_EJERCITO,
+  FICHA_FORMACION,
   FICHA_COLUMNA_AJENA,
   FICHA_CARAVANA_AJENA,
   FICHA_CARAVANA_PROPIA,

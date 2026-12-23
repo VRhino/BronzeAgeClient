@@ -7,13 +7,12 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { htmlFilaProteccion, minutosDeProteccion, proteccionRestante, protegidaHasta } = await import('../src/ui/proteccionPlaza');
+const { minutosDeProteccion, proteccionRestante, protegidaHasta, rasgoDeProteccion } = await import('../src/ui/proteccionPlaza');
 
 beforeAll(async () => {
   await new Promise<void>((listo) => { if (bloqueDeDatos('OCUPACION', listo)) listo(); });
 });
 
-const esc = (s: string): string => s;
 const H = 3_600_000;
 
 describe('la protección de una plaza', () => {
@@ -33,10 +32,8 @@ describe('la protección de una plaza', () => {
     expect(proteccionRestante({ protegidaHasta: 10 * H, fundadoEn: 0 }, 12 * H)).toBeUndefined();
   });
 
-  test('la fila de la ficha, solo mientras dura', () => {
-    const fila = htmlFilaProteccion({ fundadoEn: 0 }, 6 * H, esc);
-    expect(fila).toContain('🛡 Protegida');
-    expect(fila).toMatch(/le queda \d+ (h|min|d)/);
-    expect(htmlFilaProteccion({ fundadoEn: 0 }, 25 * H, esc)).toBe('');
+  test('en la carta, solo mientras dura', () => {
+    expect(rasgoDeProteccion({ fundadoEn: 0 }, 6 * H)).toMatch(/Protegida \d+ (h|min|d)/);
+    expect(rasgoDeProteccion({ fundadoEn: 0 }, 25 * H)).toBe('');
   });
 });

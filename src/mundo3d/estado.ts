@@ -6,15 +6,15 @@ import { bandidosEnElMapa } from '../mundo/bandidos';
 import type { ProyeccionJugador } from '../apiCliente';
 import type { SitiosDeAldea } from '../mundo/fertilidad';
 import { faccionColor } from '../paletas';
-import { svgSigilo } from '../sigilo/sigilo';
+import { colorHex } from '../sigilo/sigilo';
 import type { NieblaProyectada } from '../tiposDominio';
 import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
 import type { TropaDeColumna } from './figuras';
-import type { EstadoPlaza } from './maquetas';
+import type { Emblema, EstadoPlaza } from './maquetas';
 import { circulo, suavizarCamino } from './lineas';
 import { partirFronteras, sentidoDe, type Contornos, type ZonaDeFaccion } from '../mundo/fronteras';
 import { zonasDeLoRecordado } from '../mundo/zonasRecordadas';
-import { COLOR_AEDA, nombreDeAeda } from '../mundo/aedas';
+import { etiquetasDeFundar, etiquetasDesdeProyeccion, type EtiquetaEnVista } from './carteles';
 
 type Punto = { x: number; y: number };
 
@@ -74,10 +74,14 @@ export interface FundacionEnVista {
   radio: number;
   sitios: SitiosDeAldea | null;
   parcelas: { centro: Punto; estado: 'libre' | 'ocupada' | 'ajena' }[];
-  /** ¿Se puede fundar en el centro? El aro sale verde o rojo (`ui/sitioDeFundacion.ts`). Sin el dato, del color de siempre. */
-  valido?: boolean;
-  /** Los círculos cercanos donde no se funda (campamentos de mercenarios y plazas), en rojo. */
-  prohibidos?: { centro: Punto; radio: number }[];
+  /** ¿Se puede fundar en el centro? El aro sale verde o rojo (`ui/sitioDeFundacion.ts`). */
+  valido: boolean;
+  /** Los círculos cercanos donde no se funda, en rojo. */
+  prohibidos: { centro: Punto; radio: number; de: 'campamento' | 'plaza' }[];
+  /** ¿Se enseñan los yacimientos de alrededor? */
+  nodos: boolean;
+  /** Dónde se puede fundar alrededor, en una rejilla de 1 u. */
+  posibles: Punto[];
 }
 /** Lo seleccionado en el mapa: un aro alrededor. */
 export interface SeleccionEnVista {
@@ -88,19 +92,12 @@ export interface SeleccionEnVista {
 }
 // shortcut: el radio de asalto (7 u) no llega del motor; leerlo de /v1/datos cuando el motor lo mande
 const ALCANCE_ASALTO_BANDIDOS = 7;
-/** Un nombre sobre el mundo (HTML encima del lienzo). `tenue` = lo que solo se recuerda. */
-/** Un nombre sobre el mundo. El texto va siempre en blanco; `color` (el de la Facción o el del campamento) es el filete de la izquierda. Una plaza
- * lleva además el escudo de su Facción (`sigilo`, SVG en línea) y debajo del nombre `subtexto` («Nivel n»). */
-export interface EtiquetaEnVista { id: string; posicion: Punto; texto: string; tipo: 'plaza' | 'pueblo' | 'mirada' | 'territorio' | 'nodo' | 'campamento' | 'columna' | 'ejercito' | 'caravana' | 'aeda'; color?: string; tenue?: boolean; subtexto?: string; sigilo?: string }
-
 /** Lo que le pasa a una plaza avistada por los rebeldes: tomada, o con un levantamiento convocado (fase 4). */
 export const estadoDePlaza = (a: { tomada?: unknown; levantamiento?: unknown }): EstadoPlaza => (a.tomada ? 'tomada' : a.levantamiento ? 'levantamiento' : undefined);
 
-const TEXTO_DE_ESTADO: Record<string, string> = { tomada: ' · ⛓ Tomada', levantamiento: ' · 🔥 Levantamiento' };
-
 /** Una plaza: la ciudad del juego ocupa el 10 % del radio de su zona. `recordada` = se vio alguna vez y ahora no (va bajo la niebla).
  * `muralla`: si tiene muralla (una empezada cuenta), lo que se sabe desde fuera; sin saberlo (recordada), lo de su nivel. */
-interface PlazaEnVista { id: string; posicion: Punto; radioCiudad: number; color: string; recordada: boolean; nivel: number; muralla?: boolean; /** Tomada por los rebeldes o con un levantamiento convocado (fase 4); las recordadas no lo traen. */ estado?: EstadoPlaza }
+interface PlazaEnVista { id: string; posicion: Punto; radioCiudad: number; color: string; recordada: boolean; nivel: number; muralla?: boolean; /** El de su Facción, para la bandera. */ emblema?: Emblema; /** Tomada por los rebeldes o con un levantamiento convocado (fase 4); las recordadas no lo traen. */ estado?: EstadoPlaza }
 /** Un pueblo: extractor sobre su nodo o aldea agrícola; la aldea, con su `cultivo` (tanda 69: `trigo`, `vid` u `oliva`) si se sabe. */
 interface PuebloEnVista { id: string; posicion: Punto; aldea: boolean; color: string; cultivo?: string; nivel?: number; /** Resistencia u ocupación rebelde (orden público, fase 3). */ incidente?: 'resistencia' | 'ocupacion' }
 /** Una avanzada: 1 atalaya, 2 fuerte, 3 ciudadela. */
@@ -293,76 +290,14 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
     niebla: p.exploracion ?? null,
     mundo,
     miradas,
-    etiquetas: etiquetasDesdeProyeccion(p, columnas, miradas, caravanas),
+    etiquetas: extra.fundacion
+      ? [...etiquetasDesdeProyeccion(p, columnas.filter((c) => !c.mia), miradas, caravanas), ...etiquetasDeFundar(extra.fundacion)]
+      : etiquetasDesdeProyeccion(p, columnas, miradas, caravanas).map((e) => (e.id.slice(e.id.indexOf(':') + 1) === extra.seleccion?.id ? { ...e, elegida: true } : e)),
     seleccion: dondeEstaLaSeleccion(p, extra.seleccion ?? null, mundo),
     porEntregar: (p.obrasDeMapa ?? []).filter((o) => o.propia && o.terminaEn === undefined)
       .map((o) => ({ posicion: o.posicion, radio: (o.tipo === 'mejoraAldea' ? radioDePueblo(true) : radioDeObra(o.tipo)) + HOLGURA_ARO })),
     fundacion: extra.fundacion ?? null,
   };
-}
-
-/** El ancho (px) del escudo de los carteles de columnas, ejércitos y caravanas: más pequeño que el de las plazas. */
-const CARTEL = 26;
-
-/** El SVG de un sigilo, guardado por sigilo y ancho: los carteles se rehacen en cada fotograma y el SVG de un escudo no cambia. */
-const svgsDeSigilo = new WeakMap<object, Map<number, string>>();
-const SIN_SIGILO = {};
-function svgSigiloGuardado(sigilo: Parameters<typeof svgSigilo>[0], ancho: number): string {
-  const clave = (sigilo ?? SIN_SIGILO) as object;
-  let porAncho = svgsDeSigilo.get(clave);
-  if (!porAncho) svgsDeSigilo.set(clave, (porAncho = new Map()));
-  let svg = porAncho.get(ancho);
-  if (svg === undefined) porAncho.set(ancho, (svg = svgSigilo(sigilo, ancho)));
-  return svg;
-}
-
-/** Los nombres sobre el mundo: el de cada plaza (tenue el de la que solo se recuerda), los minutos de cada Mirada y, bajo una columna propia que
- * pisa tierra ajena, de quién es (lo dice el servidor, `territorioPorEjercito`). */
-export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonly ColumnaEnVista[], miradas: readonly MiradaEnVista[], caravanas: readonly CaravanaEnVista[] = []): EtiquetaEnVista[] {
-  const out: EtiquetaEnVista[] = [];
-  const color = (f: string) => faccionColor(f, p.facciones);
-  // el escudo completo de la Facción dueña, de su ficha o, si no es de las que llegan enteras, del directorio
-  const escudos = new Map<string, string>();
-  const fichaDe = (f: string) => p.facciones.find((x) => x.id === f) ?? p.directorioFacciones?.find((x) => x.id === f);
-  const escudo = (f: string, ancho = 40): string => {
-    let svg = escudos.get(`${f}|${ancho}`);
-    if (svg === undefined) {
-      svg = svgSigiloGuardado(fichaDe(f)?.sigilo, ancho);
-      escudos.set(`${f}|${ancho}`, svg);
-    }
-    return svg;
-  };
-  // Un Aeda parado en una plaza no anda por ella: lo dice el cartel de la plaza, como su Armería activa (motor 457c278, donde se compra y se forja).
-  const conAeda = new Set((p.aedasAvistados ?? []).map((a) => a.enAsentamientoId).filter(Boolean));
-  for (const a of p.asentamientosAvistados ?? []) out.push({ id: `plaza:${a.id}`, posicion: a.posicion, texto: a.nombre || a.id, tipo: 'plaza', color: color(a.faccionId), subtexto: `Nivel ${a.nivel}${a.armeriaActiva ? ' · ⚒️ Armería' : ''}${conAeda.has(a.id) ? ' · 📜 Aeda' : ''}${TEXTO_DE_ESTADO[estadoDePlaza(a) ?? 'ninguno'] ?? ''}`, sigilo: escudo(a.faccionId) });
-  for (const c of p.asentamientosConocidos ?? []) out.push({ id: `plaza:${c.asentamientoId}`, posicion: c.posicion, texto: c.nombre || c.asentamientoId, tipo: 'plaza', color: color(c.faccionId), tenue: true, subtexto: `Nivel ${c.nivel}`, sigilo: escudo(c.faccionId) });
-  // Los pueblos con nombre (propios y avistados), con su cartel como las plazas; sin nombre, sin cartel (el icono basta).
-  for (const x of p.pueblos ?? []) if (x.nombre) out.push({ id: `pueblo:${x.id}`, posicion: x.posicion, texto: x.nombre, tipo: 'pueblo', color: color(p.asentamientos.find((a) => a.id === x.madreId)?.faccionId ?? p.asentamientosAvistados?.find((a) => a.id === x.madreId)?.faccionId ?? '') });
-  // Los campamentos con su cartel, como las plazas: los de mercenarios (siempre a la vista) y los de bandidos que se ven ahora.
-  for (const c of p.campamentosMercenarios ?? []) out.push({ id: `mercenarios:${c.id}`, posicion: c.posicion, texto: '⛺ Mercenarios', tipo: 'campamento', color: '#9cc3ea' });
-  for (const c of p.campamentosBandidos ?? []) out.push({ id: `bandidos:${c.id}`, posicion: c.posicion, texto: `☠ Bandidos · nivel ${c.nivel}`, tipo: 'campamento', color: '#e8826f' });
-  for (const m of miradas) out.push({ id: `mirada:${m.id}`, posicion: m.centro, texto: `${m.abierta ? '👁' : '⏳'} ${m.minutos} min`, tipo: 'mirada', tenue: !m.abierta });
-  // Sobre cada columna, su cartel (Víctor, 2026-11-06): el escudo de su Facción y, de una personal, el nombre de su héroe con la Facción más
-  // pequeña debajo; de un ejército, el nombre de la Facción. Sobre cada caravana suelta, escudo y Facción.
-  const nombreDe = (f: string | undefined) => (f ? fichaDe(f)?.nombre : undefined);
-  for (const c of columnas) {
-    if (!c.faccionId && !c.heroe) continue;
-    const f = c.faccionId ?? '', faccion = nombreDe(f) ?? 'Sin Facción', base = { posicion: c.posicion, color: f ? color(f) : COLOR_AJENO, sigilo: escudo(f, CARTEL) };
-    if (c.tropa.ejercito) out.push({ id: `columna:${c.id}`, texto: faccion, tipo: 'ejercito', ...base });
-    else out.push({ id: `columna:${c.id}`, texto: c.heroe ?? faccion, tipo: 'columna', ...(c.heroe ? { subtexto: faccion } : {}), ...base });
-  }
-  // Sobre cada Aeda de camino, su nombre (el que le pone el cliente).
-  for (const a of p.aedasAvistados ?? []) if (!a.enAsentamientoId) out.push({ id: `aeda:${a.id}`, posicion: a.posicion, texto: `📜 ${nombreDeAeda(a.id)}`, tipo: 'aeda', subtexto: 'Aeda', color: COLOR_AEDA });
-  for (const c of caravanas) {
-    if (!c.faccionId) continue;
-    out.push({ id: `caravana:${c.id}`, posicion: c.posicion, texto: nombreDe(c.faccionId) ?? 'Sin Facción', tipo: 'caravana', color: color(c.faccionId), sigilo: escudo(c.faccionId, CARTEL) });
-  }
-  for (const c of columnas) {
-    const duena = c.propia ? p.territorioPorEjercito?.[c.id] : undefined;
-    if (duena === undefined || duena === p.faccionId) continue;
-    out.push({ id: `territorio:${c.id}`, posicion: c.posicion, texto: `⚑ ${p.facciones.find((f) => f.id === duena)?.nombre ?? duena}`, tipo: 'territorio', color: color(duena) });
-  }
-  return out;
 }
 
 /** Dónde está lo seleccionado en el panel (`seleccionMapa` de `main.ts`) y de qué tamaño es su aro. `null` si no está en el mapa. */
@@ -453,6 +388,7 @@ function caminoSuave(puntos: readonly Punto[], anclas: ReadonlySet<string>): Pun
 /** Plazas, pueblos, avanzadas, obras, campamentos y rayas de la proyección, con el lado de la niebla de cada capa como en `render.ts`. */
 export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista): MundoEnVista {
   const color = (faccionId: string | null | undefined) => (faccionId ? faccionColor(faccionId, p.facciones) : COLOR_AJENO);
+  const emblema = (faccionId: string | undefined): Emblema | undefined => { const s = p.facciones.find((f) => f.id === faccionId)?.sigilo; return s && { id: s.emblemaId, color: colorHex(s.colorEmblemaId) }; };
   const colorDeMadre = (madreId: string, propio: boolean) => (propio ? color(p.faccionId) : color(p.asentamientosAvistados?.find((a) => a.id === madreId)?.faccionId));
   const plazas: PlazaEnVista[] = [];
   const trazos: TrazoEnVista[] = [];
@@ -475,7 +411,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   const zonas: (ZonaDeFaccion & { recordada: boolean })[] = [];
   for (const a of p.asentamientosAvistados ?? []) {
     const zona = a.zona ?? [], radioZona = zona.length ? radioDelContorno(a.posicion, zona) : reglas.radioZonaInicial;
-    plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla, estado: estadoDePlaza(a) });
+    plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(a.faccionId), emblema: emblema(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla, estado: estadoDePlaza(a) });
     if (zona.length) zonas.push({ faccionId: a.faccionId || `sin-${a.id}`, contornos: zona, recordada: false });
   }
   // lo que solo se recuerda: el disco de su radio recortado por los de otras Facciones que se conocen, como lo recorta el motor
@@ -483,7 +419,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   const recordadas = zonasDeLoRecordado(p.asentamientosAvistados, p.asentamientosConocidos, [...(p.asentamientos ?? []), ...(p.plazasPropias ?? [])]);
   for (const c of p.asentamientosConocidos ?? []) {
     const radioZona = c.radioPotencial ?? reglas.radioZonaInicial, zona = recordadas.get(c.asentamientoId);
-    plazas.push({ id: c.asentamientoId, posicion: c.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(c.faccionId), recordada: true, nivel: c.nivel ?? 1 });
+    plazas.push({ id: c.asentamientoId, posicion: c.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(c.faccionId), emblema: emblema(c.faccionId), recordada: true, nivel: c.nivel ?? 1 });
     if (zona) zonas.push({ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contornos: [zona], recordada: false });
   }
   trazos.push(...trazosDeFronteras(zonas, color, p.faccionId, conZonaPropia));

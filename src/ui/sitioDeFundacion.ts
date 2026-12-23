@@ -1,5 +1,5 @@
 // FUNDAR SIN ADIVINAR (Víctor, 2026-11-22): antes de pulsar «Fundar aquí», el cliente mira lo mismo que el motor (`territorio::fundacion::validar` y
-// `Nucleo::validar_fundacion`, Fundacion_Y_Refundacion §5) y en el mismo orden, para decir por qué no se puede y pintar en rojo los círculos donde no se
+// `Nucleo::validar_fundacion`, Fundacion_Y_Refundacion §5) para decir por qué no se puede, qué suelo cercano vale y pintar en rojo los círculos donde no se
 // funda (los campamentos de mercenarios y las plazas que se conocen). Quien decide sigue siendo el motor: esto solo evita adivinar. Lo que el cliente
 // no sabe (una plaza que nunca vio) lo rechaza el motor con su motivo, que el panel enseña igual.
 import { bloqueDeDatos, distanciasDeFundar, type ProyeccionJugador } from '../apiCliente';
@@ -12,8 +12,12 @@ type Punto = { x: number; y: number };
 /** Un círculo donde no se funda: el de un campamento de mercenarios (`exclusion_campamento`) o el de una plaza (`separacion_plazas`). */
 interface Prohibido { centro: Punto; radio: number; de: 'campamento' | 'plaza' }
 
+/** Una de las cosas que pide el suelo: `falta`, por qué aquí no se cumple (sin él, se cumple); `detalle`, la cifra. */
+export interface Requisito { id: 'cuesta' | 'bosque' | 'rio' | 'nodo' | 'merc' | 'plaza'; nombre: string; falta: string | null; detalle: string }
+
 export interface SitioDeFundacion {
-  /** Por qué no se puede fundar aquí, dicho para el jugador; `null` si nada lo impide. */
+  requisitos: Requisito[];
+  /** Por qué no se puede fundar aquí, dicho para el jugador (lo primero que falla); `null` si nada lo impide. */
   motivo: string | null;
   /** Los círculos prohibidos cerca del punto, para pintarlos. */
   prohibidos: Prohibido[];
@@ -41,9 +45,9 @@ function terrenoEn(mapa: MapaGenerado, p: Punto): number | null {
   return r.datos[f * r.columnas + c]!;
 }
 
-/** Las plazas que se conocen, propias y ajenas, con su posición. */
-function plazasConocidas(p: ProyeccionJugador): Punto[] {
-  return [...p.asentamientos, ...p.asentamientosAvistados, ...p.asentamientosConocidos].map((a) => a.posicion);
+/** Las plazas que se conocen, propias y ajenas. */
+function plazasConocidas(p: ProyeccionJugador): { nombre?: string; posicion: Punto }[] {
+  return [...p.asentamientos, ...p.asentamientosAvistados, ...p.asentamientosConocidos];
 }
 
 /** Los campamentos de mercenarios: los del artefacto (todos) y, por si acaso, los de la proyección. */
@@ -51,46 +55,59 @@ function campamentos(p: ProyeccionJugador, mapa: MapaGenerado): Punto[] {
   return [...(mapa.campamentos ?? []).map((c) => c.posicion), ...(p.campamentosMercenarios ?? []).map((c) => c.posicion)];
 }
 
-export function sitioDeFundacion(p: ProyeccionJugador, mapa: MapaGenerado, punto: Punto): SitioDeFundacion {
+/** Las reglas del suelo para los puntos a `alcance` o menos de `centro`: lo que cae más lejos de lo que mira cada una se descarta una sola vez. */
+function reglasDelSuelo(p: ProyeccionJugador, mapa: MapaGenerado, centro: Punto, alcance: number): (punto: Punto) => Requisito[] {
   const d = distanciasDeFundar();
-  const plazas = plazasConocidas(p);
-  const camps = campamentos(p, mapa);
-  const cerca = (lista: Punto[], radio: number, de: Prohibido['de']): Prohibido[] =>
-    lista.filter((c) => distancia(c, punto) < ALCANCE_PROHIBIDOS + radio).map((centro) => ({ centro, radio, de }));
-  const prohibidos = [...cerca(camps, d.campamentos, 'campamento'), ...cerca(plazas, d.plazas, 'plaza')]
-    .filter((x, i, todos) => todos.findIndex((y) => y.de === x.de && distancia(y.centro, x.centro) < 0.5) === i);
-  return { motivo: motivo(p, mapa, punto, plazas, camps, d), prohibidos };
+  const fundacion = bloqueDeDatos<{ pendienteMaximaParaFundar?: number; densidadBosqueMaximaParaFundar?: number; distanciaMinimaANodo?: number }>('FUNDACION');
+  const pendienteMaxima = Number(fundacion?.pendienteMaximaParaFundar ?? 0.3), bosqueMaximo = Number(fundacion?.densidadBosqueMaximaParaFundar ?? 0.7), aNodo = Number(fundacion?.distanciaMinimaANodo ?? 10);
+  // la ciudad más grande que puede tener la plaza no puede entrar en el cauce (`ORILLA_RIO`, 2026-11-18)
+  const orilla = bloqueDeDatos<OrillaRio>('ORILLA_RIO'), radioPlaza = Number(orilla?.radio?.plaza ?? 8);
+  const orillas = (mapa.rios ?? []).flatMap((r) => {
+    const limite = (r.navegable ? Number(orilla?.mediaAnchuraNavegable ?? 1.5) : Number(orilla?.mediaAnchura ?? 0.75)) + radioPlaza;
+    return r.puntos.slice(1).map((b, k) => ({ a: r.puntos[k]!, b, limite })).filter((x) => aSegmento(centro, x.a, x.b) < limite + alcance);
+  });
+  const zonas = (p.zonasFusionadas ?? []).map((z) => z.contornos);
+  const plazas = plazasConocidas(p), camps = campamentos(p, mapa), nodos = (mapa.nodos ?? []).filter((n) => distancia(n.posicion, centro) < aNodo + alcance + 60);
+  const grados = (x: number): number => Math.round((Math.atan(x) * 180) / Math.PI);
+  const cerca = <T>(lista: T[], de: (x: T) => Punto, punto: Punto): { x: T; d: number } | undefined => {
+    let mejor: { x: T; d: number } | undefined;
+    for (const x of lista) { const dist = distancia(de(x), punto); if (!mejor || dist < mejor.d) mejor = { x, d: dist }; }
+    return mejor;
+  };
+  const aparta = (minima: number, dist: number): string => `aléjate ${Math.max(1, Math.ceil(minima - dist))} más`;
+  return (punto) => {
+    const pendiente = pendienteEn(mapa, punto) ?? 0, bosque = densidadBosqueEn(mapa, punto) ?? 0;
+    const plaza = cerca(plazas, (x) => x.posicion, punto), camp = cerca(camps, (x) => x, punto), nodo = cerca(nodos, (x) => x.posicion, punto);
+    const quien = plaza?.x.nombre ?? 'otra plaza';
+    return [
+      { id: 'cuesta', nombre: 'Llano', falta: pendiente > pendienteMaxima ? `Demasiada cuesta, ${grados(pendiente)}°: busca un sitio más llano.` : null, detalle: `La cuesta aquí es de ${grados(pendiente)}°. Vale hasta ${grados(pendienteMaxima)}°.` },
+      { id: 'bosque', nombre: 'Sin bosque cerrado', falta: bosque >= bosqueMaximo ? 'Bosque cerrado: busca la orilla o un claro.' : null, detalle: 'En la orilla del bosque y en los claros sí se funda.' },
+      { id: 'rio', nombre: 'Lejos del agua', falta: terrenoEn(mapa, punto) === 1 ? 'Sobre el agua no se funda: busca tierra firme.' : orillas.some((x) => aSegmento(punto, x.a, x.b) < x.limite) ? 'Demasiado pegado al río: la ciudad no cabría.' : null, detalle: 'La ciudad crece y no puede acabar en el agua.' },
+      { id: 'nodo', nombre: 'Lejos de yacimientos', falta: nodo && nodo.d < aNodo ? `Muy cerca de un yacimiento: ${aparta(aNodo, nodo.d)}.` : null, detalle: `${nodo ? `El más cercano está a ${Math.floor(nodo.d)}.` : 'No hay ninguno cerca.'} Hacen falta ${aNodo} o más.` },
+      { id: 'merc', nombre: 'Lejos de mercenarios', falta: camp && camp.d < d.campamentos ? `Muy cerca de los mercenarios: ${aparta(d.campamentos, camp.d)}.` : null, detalle: `${camp ? `Su campamento está a ${Math.floor(camp.d)}.` : 'No hay ninguno cerca.'} Hacen falta ${d.campamentos} o más.` },
+      { id: 'plaza', nombre: 'Lejos de otras plazas', falta: zonas.some((z) => dentro(z, punto)) ? 'Dentro del territorio de otra plaza: sal de su zona.' : plaza && plaza.d < d.plazas ? `Muy cerca de ${quien}: ${aparta(d.plazas, plaza.d)}.` : null,
+        detalle: `${plaza ? `La más cercana que conoces está a ${Math.floor(plaza.d)}.` : 'No conoces ninguna.'} Hacen falta ${d.plazas} o más, y fuera de su territorio.` },
+    ];
+  };
 }
 
-function motivo(p: ProyeccionJugador, mapa: MapaGenerado, punto: Punto, plazas: Punto[], camps: Punto[], d: { plazas: number; campamentos: number }): string | null {
-  const { ancho, alto } = mapa.config;
-  if (punto.x < 0 || punto.y < 0 || punto.x > ancho || punto.y > alto) return 'Fuera del mapa.';
-  if (terrenoEn(mapa, punto) === 1) return 'Sobre el agua no se funda: busca tierra firme.';
-  const fundacion = bloqueDeDatos<{ pendienteMaximaParaFundar?: number; densidadBosqueMaximaParaFundar?: number; distanciaMinimaANodo?: number }>('FUNDACION');
-  const pendiente = pendienteEn(mapa, punto);
-  if (pendiente !== null && pendiente > Number(fundacion?.pendienteMaximaParaFundar ?? 0.3)) {
-    return `Demasiada pendiente (${Math.round((Math.atan(pendiente) * 180) / Math.PI)}°): busca un sitio más llano.`;
+export function sitioDeFundacion(p: ProyeccionJugador, mapa: MapaGenerado, punto: Punto): SitioDeFundacion {
+  const d = distanciasDeFundar(), { ancho, alto } = mapa.config;
+  const cerca = (lista: Punto[], radio: number, de: Prohibido['de']): Prohibido[] =>
+    lista.filter((c) => distancia(c, punto) < ALCANCE_PROHIBIDOS + radio).map((centro) => ({ centro, radio, de }));
+  const prohibidos = [...cerca(campamentos(p, mapa), d.campamentos, 'campamento'), ...cerca(plazasConocidas(p).map((x) => x.posicion), d.plazas, 'plaza')]
+    .filter((x, i, todos) => todos.findIndex((y) => y.de === x.de && distancia(y.centro, x.centro) < 0.5) === i);
+  const requisitos = reglasDelSuelo(p, mapa, punto, 0)(punto);
+  const fuera = punto.x < 0 || punto.y < 0 || punto.x > ancho || punto.y > alto;
+  return { requisitos, motivo: fuera ? 'Fuera del mapa.' : requisitos.find((r) => r.falta)?.falta ?? null, prohibidos };
+}
+
+/** Los puntos de una rejilla de 1 u, a `alcance` o menos de `centro`, donde sí se puede fundar. */
+export function dondeSeFunda(p: ProyeccionJugador, mapa: MapaGenerado, centro: Punto, alcance: number): Punto[] {
+  const requisitos = reglasDelSuelo(p, mapa, centro, alcance), out: Punto[] = [], { ancho, alto } = mapa.config;
+  for (let y = Math.ceil(centro.y - alcance); y <= centro.y + alcance; y++) for (let x = Math.ceil(centro.x - alcance); x <= centro.x + alcance; x++) {
+    const q = { x, y };
+    if (x >= 0 && y >= 0 && x <= ancho && y <= alto && distancia(q, centro) <= alcance && requisitos(q).every((r) => !r.falta)) out.push(q);
   }
-  const densidad = densidadBosqueEn(mapa, punto);
-  if (densidad !== null && densidad >= Number(fundacion?.densidadBosqueMaximaParaFundar ?? 0.7)) return 'Bosque cerrado: busca la orilla o un claro.';
-  // la ciudad más grande que puede tener la plaza no puede entrar en el cauce (`ORILLA_RIO`, 2026-11-18)
-  const orilla = bloqueDeDatos<OrillaRio>('ORILLA_RIO');
-  const radioPlaza = Number(orilla?.radio?.plaza ?? 8);
-  for (const r of mapa.rios ?? []) {
-    const limite = (r.navegable ? Number(orilla?.mediaAnchuraNavegable ?? 1.5) : Number(orilla?.mediaAnchura ?? 0.75)) + radioPlaza;
-    for (let k = 1; k < r.puntos.length; k++) if (aSegmento(punto, r.puntos[k - 1]!, r.puntos[k]!) < limite) return 'Demasiado pegado al río: la ciudad no cabría. Apártate un poco de la orilla.';
-  }
-  if ((p.zonasFusionadas ?? []).some((z) => dentro(z.contornos, punto))) return 'Dentro del territorio de otra plaza: sal de su zona.';
-  const plaza = plazas.map((c) => distancia(c, punto)).filter((x) => x < d.plazas).sort((a, b) => a - b)[0];
-  if (plaza !== undefined) return `Muy cerca de otra plaza: aléjate ${Math.ceil(d.plazas - plaza)} más.`;
-  const camp = camps.map((c) => distancia(c, punto)).filter((x) => x < d.campamentos).sort((a, b) => a - b)[0];
-  if (camp !== undefined) return `Muy cerca de un campamento de mercenarios: aléjate ${Math.max(1, Math.ceil(d.campamentos - camp))} más (hace falta ${d.campamentos} o más).`;
-  // Desde el 23-11 (Tamaños y distancias): a `FUNDACION.distanciaMinimaANodo` (10) o más de todo nodo de recurso.
-  const minimaANodo = Number(fundacion?.distanciaMinimaANodo ?? 10);
-  if (minimaANodo > 0) {
-    let cercano = Infinity;
-    for (const n of mapa.nodos ?? []) { const d = distancia(n.posicion, punto); if (d < cercano) cercano = d; }
-    if (cercano < minimaANodo) return `Muy cerca de un yacimiento: aléjate ${Math.max(1, Math.ceil(minimaANodo - cercano))} más (hace falta ${minimaANodo} o más de todo nodo de recurso).`;
-  }
-  return null;
+  return out;
 }

@@ -102,16 +102,16 @@ describe('Mercado › Caravanas', () => {
 describe('caravana enganchada a tu columna', () => {
   const col = { id: 'ej-1', participantes: [{ heroeId: 'h' }], caravanasAdjuntasIds: ['car-1'], posicionActual: { x: 30, y: 0 } };
   const otra = { id: 'as-2', nombre: 'Argos', faccionId: 'f-1', posicion: { x: 35, y: 0 } };
-  const html = htmlCaravanasAdjuntas(proyeccion({ ejercitos: [col], asentamientos: [plaza, otra], caravanas: [caravana('car-1', { estado: 'adjunta' })] }), e);
+  const html = htmlCaravanasAdjuntas(proyeccion({ ejercitos: [col], asentamientos: [plaza, otra], caravanas: [caravana('car-1', { estado: 'adjunta' })] }));
 
-  test('5.14 de qué plaza carga: fila por cercanía a la columna', () => {
-    expect(grupo(html, 'data-cc-plaza="car-1"')).toMatchObject({ forma: 'fila', valor: 'as-2', opciones: ['as-2', 'as-1', 'as-cerca'] });
+  test('lejos de toda puerta no se carga: dice que se carga a la puerta de una plaza de tu Facción', () => {
+    expect(html).not.toContain('data-cc=');
+    expect(html).toContain('Se carga a la puerta de una plaza');
   });
 
-  test('5.12 qué recurso carga: fichas de todos los recursos', () => {
-    const g = grupo(html, 'data-cc-recurso="car-1"');
-    expect(g.forma).toBe('fichas');
-    expect(g.opciones).toContain('trigo');
+  test('a la puerta de la tuya, una ficha por cada recurso de su almacén, cada toque pasa 50 como mucho', () => {
+    const h = htmlCaravanasAdjuntas(proyeccion({ ejercitos: [{ ...col, posicionActual: plaza.posicion }], caravanas: [caravana('car-1', { estado: 'adjunta', contenido: { cobre: 5 } })] }));
+    expect([...h.matchAll(/data-cc="(\w+)"[^>]*data-recurso="(\w+)" data-cantidad="(\d+)"/g)].map((x) => x.slice(1))).toEqual([['descargar', 'cobre', '5'], ['cargar', 'trigo', '50'], ['cargar', 'madera', '50']]);
   });
 });
 

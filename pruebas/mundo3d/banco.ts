@@ -11,7 +11,8 @@ import { fromBinary } from '@bufbuild/protobuf';
 import { ArtefactoDeMundoSchema, PaqueteRelieveSchema } from '../../src/contrato/gen/bronzeage/v1/world_pb';
 import { mapaDesdeArtefacto } from '../../src/mundo/artefacto';
 import { Relieve } from '../../src/mundo/relieve';
-import { ANCHOS, dondeEstaLaSeleccion, etiquetasDesdeProyeccion, mundoVacio, trazosDeFronteras, type CaravanaEnVista, type ColumnaEnVista, type EstadoVista, type EtiquetaEnVista, type FundacionEnVista, type MiradaEnVista, type MundoEnVista, type SeleccionEnVista } from '../../src/mundo3d/estado';
+import { ANCHOS, dondeEstaLaSeleccion, mundoVacio, trazosDeFronteras, type CaravanaEnVista, type ColumnaEnVista, type EstadoVista, type FundacionEnVista, type MiradaEnVista, type MundoEnVista, type SeleccionEnVista } from '../../src/mundo3d/estado';
+import { etiquetasDeFundar, etiquetasDesdeProyeccion, type EtiquetaEnVista } from '../../src/mundo3d/carteles';
 import { circulo, suavizarCamino } from '../../src/mundo3d/lineas';
 import { fuenteDesdeMapa, fuenteDesdeRelieve } from '../../src/mundo3d/fuente';
 import { VistaMundo3D } from '../../src/mundo3d/vista';
@@ -30,7 +31,7 @@ async function bajar(ruta: string): Promise<Uint8Array> {
 }
 
 /** Las Facciones de mentira, para los carteles de columnas y caravanas. */
-const FACCIONES = { facciones: [{ id: 'f-propia', nombre: 'Casa de Príamo' }, { id: 'f-ajena', nombre: 'Atridas' }], directorioFacciones: [], asentamientosAvistados: [], asentamientosConocidos: [], campamentosMercenarios: [], campamentosBandidos: [] } as unknown as ProyeccionJugador;
+const FACCIONES = { faccionId: 'f-propia', heroe: { escuadrones: [] }, ejercitos: [], relaciones: [{ tipo: 'guerra', estado: 'activa', faccionAId: 'f-propia', faccionBId: 'f-ajena' }], facciones: [{ id: 'f-propia', nombre: 'Casa de Príamo' }, { id: 'f-ajena', nombre: 'Atridas' }], directorioFacciones: [], asentamientosAvistados: [], asentamientosConocidos: [], campamentosMercenarios: [], campamentosBandidos: [] } as unknown as ProyeccionJugador;
 
 const VELOCIDAD = 0.5; // u por segundo (30 u/min)
 const VELOCIDAD_ACARREO = 0.4; // u por segundo (24 u/min, el buey)
@@ -132,8 +133,8 @@ async function arrancar(): Promise<void> {
     const carteles = etiquetasDesdeProyeccion(FACCIONES, [mia, ...ajenas], [], caravanas).filter((e) => ['columna', 'ejercito', 'caravana'].includes(e.tipo));
     const vaiven = Math.abs(((ahora / 60000) % 2) - 1);
     const aedas = sinAeda ? [] : [{ id: 'aeda-1', posicion: { x: aedaA.x + (aedaB.x - aedaA.x) * vaiven, y: aedaA.y + (aedaB.y - aedaA.y) * vaiven } }];
-    const deAedas = aedas.map((a) => ({ id: `aeda:${a.id}`, posicion: a.posicion, texto: '📜 Demódoco', subtexto: 'Aeda', tipo: 'aeda' as const, color: '#e9d8a6' }));
-    return { heroe: cabeza, radioVision: radio, columnas: [mia, ...ajenas], caravanas, aedas, niebla, mundo, miradas, etiquetas: [...etiquetas, ...carteles, ...deAedas], seleccion, fundacion };
+    const deAedas = aedas.map((a) => ({ id: `aeda:${a.id}`, posicion: a.posicion, texto: 'Demódoco', subtexto: 'Aeda, de camino', tipo: 'aeda' as const, dibujo: 'aedaCanta', trato: 'neutral' as const }));
+    return { heroe: cabeza, radioVision: radio, columnas: [mia, ...ajenas], caravanas, aedas, niebla, mundo, miradas, etiquetas: [...etiquetas, ...carteles, ...deAedas, ...(fundacion ? etiquetasDeFundar(fundacion) : [])], seleccion, fundacion };
   };
 
   const vista = new VistaMundo3D($('escena'), {
@@ -157,7 +158,7 @@ async function arrancar(): Promise<void> {
   // la vista previa de fundar: la zona inicial (6 u) alrededor del héroe y las parcelas de bosque de dentro, todas libres
   $('fundar').addEventListener('change', (e) => {
     const si = (e.target as HTMLInputElement).checked, centro = { ...cabeza };
-    fundacion = si ? { centro, radio: 6, sitios: null, parcelas: (mapa.parcelas ?? []).filter((q) => Math.hypot(q.centro.x - centro.x, q.centro.y - centro.y) <= 6).map((q) => ({ centro: q.centro, estado: 'libre' as const })) } : null;
+    fundacion = si ? { centro, radio: 6, sitios: null, valido: true, prohibidos: [], nodos: true, posibles: [], parcelas: (mapa.parcelas ?? []).filter((q) => Math.hypot(q.centro.x - centro.x, q.centro.y - centro.y) <= 6).map((q) => ({ centro: q.centro, estado: 'libre' as const })) } : null;
   });
   setInterval(() => {
     const c = vista.camara;
@@ -233,10 +234,10 @@ function mundoDePrueba(c: Punto, vacio: boolean): { mundo: MundoEnVista; ajenas:
   caravanas.push({ id: 'caravana-ajena', posicion: en(4, -3, ajena), ruta: [], fundacion: false, color: AJENO, faccionId: 'f-ajena', escolta: 1 });
   miradas.push({ id: 'abierta', centro: en(-14, -4), radio: 6, abierta: true, minutos: 37 }, { id: 'caducada', centro: en(22, 2), radio: 5, abierta: false, minutos: 12 });
   etiquetas.push(
-    { id: 'plaza:propia', posicion: plaza, texto: 'Ilión', tipo: 'plaza', color: PROPIO },
-    { id: 'plaza:ajena', posicion: ajena, texto: 'Micenas', tipo: 'plaza', color: AJENO },
-    { id: 'plaza:recordada', posicion: recordada, texto: 'Tirinto', tipo: 'plaza', color: OTRO, tenue: true },
-    ...miradas.map((x) => ({ id: `mirada:${x.id}`, posicion: x.centro, texto: `${x.abierta ? '👁' : '⏳'} ${x.minutos} min`, tipo: 'mirada' as const, tenue: !x.abierta })),
+    { id: 'plaza:propia', posicion: plaza, texto: 'Ilión', tipo: 'plaza', dibujo: 'ciudad3', trato: 'tuyo', color: PROPIO },
+    { id: 'plaza:ajena', posicion: ajena, texto: 'Micenas', tipo: 'plaza', dibujo: 'ciudad2', trato: 'enemigo', color: AJENO },
+    { id: 'plaza:recordada', posicion: recordada, texto: 'Tirinto', tipo: 'plaza', dibujo: 'ciudad1', trato: 'neutral', color: OTRO, tenue: true },
+    ...miradas.map((x) => ({ id: `mirada:${x.id}`, posicion: x.centro, texto: `${x.minutos} min`, tipo: 'mirada' as const, dibujo: 'ojo', trato: 'neutral' as const, tenue: !x.abierta })),
   );
   return { mundo: m, ajenas, caravanas, miradas, etiquetas };
 }

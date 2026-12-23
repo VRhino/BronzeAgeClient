@@ -1,14 +1,16 @@
 // Las marcas sobre el terreno que no son del mundo sino de lo que el jugador mira o decide: el anillo discontinuo de las formaciones, el círculo
 // de cada Mirada de taberna (discontinuo y gris cuando caduca), el aro de lo seleccionado (late; también alrededor de las obras propias que esperan
 // materiales) y la vista previa de fundar alrededor de la
-// columna: la zona con que nacería la plaza, dónde cabría una aldea (verde; gris si queda demasiado cerca de algo) y las parcelas de bosque
-// (verdes las libres, rojas las ocupadas o de otra plaza). Todo va encima de la niebla, como en el 2D, y se rehace cuando cambia.
+// columna: la zona con que nacería la plaza, los círculos prohibidos y las parcelas de bosque (verdes las libres, rojas las ocupadas o de otra
+// plaza); lo demás de fundar lo pinta el suelo (`capaFundar.ts`). Todo va encima de la niebla, como en el 2D, y se rehace cuando cambia.
 import * as THREE from 'three';
 import type { ColumnaEnVista, FundacionEnVista, MiradaEnVista, SeleccionEnVista } from './estado';
 import { cinta, circulo } from './lineas';
 import type { SueloPintado } from './terreno';
 
-const COLOR = { mirada: 0x7cc4ea, caducada: 0xb4b4b4, seleccion: 0xf4ead2, fundacion: 0xf1d38b, valido: 0x46c85a, cerca: 0xa0a096, libre: 0x78dc6e, ocupada: 0xc85a46, prohibido: 0xd8543a, mal: 0xe0573c };
+const COLOR = { mirada: 0x7cc4ea, caducada: 0xb4b4b4, seleccion: 0xf4ead2, sombra: 0x1a1008, claro: 0xfff3cf, valido: 0x5fc04a, libre: 0x78dc6e, ocupada: 0xc85a46, prohibido: 0xd8543a, mal: 0xe0573c };
+
+const DISCONTINUO: [number, number] = [0.6, 0.45];
 
 export interface Marcas {
   columnas: readonly ColumnaEnVista[];
@@ -44,8 +46,8 @@ export class MarcasEnSuelo {
     return m;
   }
 
-  private aro(grupo: THREE.Group, centro: { x: number; y: number }, r: number, ancho: number, mat: THREE.Material, discontinuo = false): void {
-    const geo = cinta(circulo(centro, r, Math.max(32, Math.ceil(r * 8))), this.alturaU, ancho, { dy: 0.09, paso: Math.min(0.5, r / 8), trazo: discontinuo ? [0.6, 0.45] : undefined });
+  private aro(grupo: THREE.Group, centro: { x: number; y: number }, r: number, ancho: number, mat: THREE.Material, trazo?: [number, number], dy = 0.09): void {
+    const geo = cinta(circulo(centro, r, Math.max(32, Math.ceil(r * 8))), this.alturaU, ancho, { dy, paso: Math.min(0.5, r / 8), trazo });
     if (geo) grupo.add(new THREE.Mesh(geo, mat));
   }
 
@@ -58,13 +60,13 @@ export class MarcasEnSuelo {
       ...formaciones.map((c) => `F${c.id}:${f(c.posicion.x)},${f(c.posicion.y)}:${c.color}`),
       ...m.miradas.map((x) => `M${x.id}:${x.abierta}:${x.radio}`),
       `S${this.suelo.version}`,
-      fun ? `U${f(fun.centro.x)},${f(fun.centro.y)}:${fun.radio}:${fun.sitios?.validos.length ?? 0}:${fun.sitios?.cerca.length ?? 0}:${fun.parcelas.map((q) => q.estado).join('')}:${fun.valido ?? ''}:${(fun.prohibidos ?? []).map((x) => `${f(x.centro.x)},${f(x.centro.y)},${x.radio}`).join(';')}` : '',
+      fun ? `U${f(fun.centro.x)},${f(fun.centro.y)}:${fun.radio}:${fun.parcelas.map((q) => q.estado).join('')}:${fun.valido}:${fun.prohibidos.map((x) => `${f(x.centro.x)},${f(x.centro.y)},${x.radio}`).join(';')}` : '',
     ].join('|');
     if (clave !== this.clave) {
       this.clave = clave;
       this.vaciar(this.grupo, [this.seleccion]);
-      for (const c of formaciones) this.aro(this.grupo, c.posicion, 1, 0.06, this.material(new THREE.Color(c.color).getHex(), 1), true);
-      for (const x of m.miradas) this.aro(this.grupo, x.centro, x.radio, x.abierta ? 0.15 : 0.1, this.material(x.abierta ? COLOR.mirada : COLOR.caducada, x.abierta ? 1 : 0.55), !x.abierta);
+      for (const c of formaciones) this.aro(this.grupo, c.posicion, 1, 0.06, this.material(new THREE.Color(c.color).getHex(), 1), DISCONTINUO);
+      for (const x of m.miradas) this.aro(this.grupo, x.centro, x.radio, x.abierta ? 0.15 : 0.1, this.material(x.abierta ? COLOR.mirada : COLOR.caducada, x.abierta ? 1 : 0.55), x.abierta ? undefined : DISCONTINUO);
       if (fun) this.fundar(fun);
     }
     const aros = [...(m.seleccion ? [m.seleccion] : []), ...(m.porEntregar ?? [])];
@@ -74,30 +76,21 @@ export class MarcasEnSuelo {
       this.vaciar(this.seleccion);
       for (const s of aros) {
         this.aro(this.seleccion, s.posicion, s.radio, 0.07, this.matSeleccion);
-        if (s.alcance) this.aro(this.seleccion, s.posicion, s.alcance, 0.12, this.material(COLOR.prohibido, 0.85), true);
+        if (s.alcance) this.aro(this.seleccion, s.posicion, s.alcance, 0.12, this.material(COLOR.prohibido, 0.85), DISCONTINUO);
       }
     }
     this.matSeleccion.opacity = 0.55 + 0.45 * Math.sin(ahora / 260) ** 2;
   }
 
   private fundar(fun: FundacionEnVista): void {
-    // el aro de la zona: verde si aquí se puede fundar, rojo si no (sin el dato, dorado); los círculos prohibidos cercanos, en rojo discontinuo
-    const color = fun.valido === undefined ? COLOR.fundacion : fun.valido ? COLOR.valido : COLOR.mal;
-    for (const x of fun.prohibidos ?? []) this.aro(this.grupo, x.centro, x.radio, 0.22, this.material(COLOR.prohibido, 0.85), true);
-    this.aro(this.grupo, fun.centro, fun.radio, 0.16, this.material(color, 1), true);
-    this.aro(this.grupo, fun.centro, 0.25, 0.08, this.material(color, 1));
-    // los sitios de aldea: cuadros planos del paso de la rejilla con que se buscaron
-    const s = fun.sitios;
-    if (s && s.validos.length + s.cerca.length) {
-      const lado = s.paso * 0.85, caja = new THREE.BoxGeometry(lado, 0.02, lado), m = new THREE.Matrix4();
-      for (const [lista, color] of [[s.validos, COLOR.valido], [s.cerca, COLOR.cerca]] as const) {
-        if (!lista.length) continue;
-        const im = new THREE.InstancedMesh(caja, this.material(color, 0.6), lista.length);
-        lista.forEach((q, k) => im.setMatrixAt(k, m.makeTranslation(q.x, this.alturaU(q.x, q.y) + 0.06, q.y)));
-        im.computeBoundingSphere();
-        this.grupo.add(im);
-      }
+    // el aro de la zona: verde si aquí se puede fundar, rojo si no; los círculos prohibidos cercanos, en rojo discontinuo
+    for (const x of fun.prohibidos) {
+      this.aro(this.grupo, x.centro, x.radio, 0.5, this.material(COLOR.sombra, 1), [1.2, 0.85]);
+      this.aro(this.grupo, x.centro, x.radio, 0.28, this.material(COLOR.prohibido, 1), [1.2, 0.85], 0.12);
     }
+    this.aro(this.grupo, fun.centro, fun.radio, 0.8, this.material(COLOR.sombra, 1));
+    this.aro(this.grupo, fun.centro, fun.radio, 0.5, this.material(fun.valido ? COLOR.valido : COLOR.mal, 1), undefined, 0.12);
+    this.aro(this.grupo, fun.centro, fun.radio, 0.18, this.material(COLOR.claro, 1), [0.5, 0.5], 0.15);
     for (const q of fun.parcelas) this.aro(this.grupo, q.centro, 2, 0.12, this.material(q.estado === 'libre' ? COLOR.libre : COLOR.ocupada, 0.85));
   }
 
@@ -105,7 +98,7 @@ export class MarcasEnSuelo {
     for (const o of [...g.children]) {
       if (salvo.includes(o)) continue;
       g.remove(o);
-      if (o instanceof THREE.InstancedMesh) { o.geometry.dispose(); o.dispose(); } else (o as THREE.Mesh).geometry.dispose();
+      (o as THREE.Mesh).geometry.dispose();
     }
   }
 

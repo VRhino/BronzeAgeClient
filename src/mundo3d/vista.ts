@@ -10,7 +10,8 @@ import './mundo3d.css';
 import { CamaraDeJuego, type Zoom } from './camara';
 import { DISTANCIA_CARGA, MUNDO3D } from './config';
 import { instalarEntrada, type Entrada } from './entrada';
-import type { AedaEnVista, CaravanaEnVista, Carros, ColumnaEnVista, EstadoVista, EtiquetaEnVista, MundoEnVista } from './estado';
+import type { AedaEnVista, CaravanaEnVista, Carros, ColumnaEnVista, EstadoVista, MundoEnVista } from './estado';
+import { etiquetaDeNodo, type EtiquetaEnVista } from './carteles';
 import { Etiquetas } from './etiquetas';
 import { RejillaDeMovimiento, type Navegacion } from './rejilla';
 import { FigurasDeColumna, Tropel, figurasDeAeda, type TropaDeColumna } from './figuras';
@@ -25,6 +26,7 @@ import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBat
 import { MarcasEnSuelo } from './marcas';
 import { NieblaDeGuerra } from './niebla';
 import { CapaDeFertilidad } from './capaFertilidad';
+import { CapaDeFundar } from './capaFundar';
 import type { Cultivo } from '../mundo/fertilidad';
 import { Cielo, colorHorizonte } from './cielo';
 import { Paisaje } from './paisaje';
@@ -32,7 +34,6 @@ import { CampoDeRios } from './rios';
 import { Terreno, type SueloPintado } from './terreno';
 import { Trazos } from './trazos';
 import type { MapaGenerado } from '../terreno';
-import { RECURSO_NOMBRE } from '../paletas';
 
 type Punto = { x: number; y: number };
 
@@ -75,6 +76,7 @@ export class VistaMundo3D {
   private readonly niebla = new NieblaDeGuerra();
   private readonly agua = new Agua(this.niebla);
   private readonly fertilidad: CapaDeFertilidad;
+  private readonly fundar = new CapaDeFundar();
   private readonly terreno: Terreno;
   private readonly paisaje: Paisaje;
   private readonly arboles: Arboles;
@@ -157,7 +159,7 @@ export class VistaMundo3D {
     this.fertilidad = new CapaDeFertilidad(o.mapa);
     // los ríos: su cauce y su agua son parte del suelo (`rios.ts`); el paisaje pone sus vados
     const rios = new CampoDeRios(o.mapa.rios, o.fuente);
-    this.terreno = new Terreno(o.fuente, o.mapa, rios, this.niebla, this.agua.mar, this.fertilidad);
+    this.terreno = new Terreno(o.fuente, o.mapa, rios, this.niebla, this.agua.mar, this.fertilidad, this.fundar);
     this.paisaje = new Paisaje(o.fuente, o.mapa, this.niebla, this.suelo, rios);
     this.arboles = new Arboles(o.fuente, o.mapa, this.niebla, this.suelo);
     this.matas = new Matas(o.fuente, o.mapa, this.niebla, this.suelo);
@@ -253,6 +255,12 @@ export class VistaMundo3D {
     return null;
   }
 
+  /** Dónde cae en el lienzo (px) un punto del mapa. */
+  aPantalla(punto: Punto): Punto {
+    const v = new THREE.Vector3(punto.x, this.alturaU(punto.x, punto.y), punto.y).project(this.camara.camara);
+    return { x: ((v.x + 1) / 2) * this.lienzo.clientWidth, y: ((1 - v.y) / 2) * this.lienzo.clientHeight };
+  }
+
   private clic(evento: PointerEvent): void {
     const p = this.aMundo(evento);
     if (!p) return;
@@ -328,6 +336,7 @@ export class VistaMundo3D {
     t = this.medir('terreno', t);
     const cerca = this.mundoCercano(estado.mundo, x, y);
     this.maquetas.actualizar(cerca);
+    this.maquetas.orientar(this.camara.giro);
     this.trazos.actualizar(estado.mundo.trazos, x, y, hastaTrazos);
     t = this.medir('maquetasYTrazos', t);
     const despejes = `${this.maquetas.claveClaros}|${this.trazos.claveCaminos}`;
@@ -347,9 +356,10 @@ export class VistaMundo3D {
     this.ponerColumnas(columnas, caravanas, (estado.aedas ?? []).filter((a) => dentro(a.posicion)));
     this.ponerLineas(columnas, caravanas, estado.heroe, hastaTrazos);
     this.marcas.actualizar(estado, ahora);
+    this.fundar.fijar(estado.fundacion);
     this.rejilla.actualizar(x, y);
     t = this.medir('columnasYMarcas', t);
-    this.etiquetas.actualizar([...estado.etiquetas.filter((e) => dentro(e.posicion)), ...this.etiquetasDeNodos(x, y, estado)], this.camara.camara, w, h, this.alturaU, estado.heroe, (this.bruma.near + this.bruma.far) / 2);
+    this.etiquetas.actualizar([...estado.etiquetas.filter((e) => dentro(e.posicion)), ...this.etiquetasDeNodos(x, y, estado)], this.camara.camara, w, h, this.alturaU, estado.heroe, (this.bruma.near + this.bruma.far) / 2, this.maquetas.astas);
     t = this.medir('etiquetas', t);
     // la sombra sigue al héroe y cubre lo que se ve
     const r = Math.min(120, Math.max(20, d * 1.6));
@@ -485,24 +495,22 @@ export class VistaMundo3D {
     this.fertilidad.fijar(si, minima, cultivo);
   }
 
-  /** Pone o quita los nombres de los nodos (botón de capas). Quitados, la vista previa de fundar sigue nombrando los de su zona. */
+  /** Pone o quita las marcas de los yacimientos (ventana «Vista»); fundando, manda la capa de esa ventana. */
   fijarNombresDeNodos(si: boolean): void {
     this.sinNombresDeNodos = !si;
   }
 
-  /** Los nombres de los nodos de recursos que caben en pantalla y ya se exploraron; con la vista previa de fundar, los de dentro de su zona
-   * (resaltados). Se recalculan cuando el héroe se mueve, cambia la niebla o la vista previa. */
+  /** Las marcas de los yacimientos que caben en pantalla y ya se exploraron; fundando, si su capa está puesta, resaltados los que quedarían dentro. Se
+   * recalculan cuando el héroe se mueve, cambia la niebla o la vista previa. */
   private etiquetasDeNodos(x: number, y: number, estado: EstadoVista): EtiquetaEnVista[] {
-    const fun = estado.fundacion, radio = this.camara.enPantalla * 0.75, sin = this.sinNombresDeNodos;
-    if (sin && !fun) return [];
-    const clave = `${Math.round(x)},${Math.round(y)}:${radio}:${this.niebla.version}:${sin}:${fun ? `${fun.centro.x.toFixed(1)},${fun.centro.y.toFixed(1)},${fun.radio}` : ''}`;
+    const fun = estado.fundacion, radio = this.camara.enPantalla * 0.75;
+    if (fun ? !fun.nodos : this.sinNombresDeNodos) return [];
+    const clave = `${Math.round(x)},${Math.round(y)}:${radio}:${this.niebla.version}:${fun ? `${fun.centro.x.toFixed(1)},${fun.centro.y.toFixed(1)},${fun.radio}` : ''}`;
     if (clave === this.nodos.clave) return this.nodos.lista;
-    const lista: EtiquetaEnVista[] = [];
-    for (const n of this.o.mapa.nodos) {
-      const enFundar = !!fun && Math.hypot(n.posicion.x - fun.centro.x, n.posicion.y - fun.centro.y) <= fun.radio;
-      if (!enFundar && (sin || Math.hypot(n.posicion.x - x, n.posicion.y - y) > radio || !this.niebla.exploradaEn(n.posicion.x, n.posicion.y))) continue;
-      lista.push({ id: `nodo:${n.id}`, posicion: n.posicion, texto: RECURSO_NOMBRE[n.tipo] ?? n.tipo, tipo: 'nodo', color: enFundar ? '#f1d38b' : undefined });
-    }
+    const lista = this.o.mapa.nodos.flatMap((n) => {
+      const dentro = fun ? Math.hypot(n.posicion.x - fun.centro.x, n.posicion.y - fun.centro.y) <= fun.radio : undefined;
+      return dentro || (Math.hypot(n.posicion.x - x, n.posicion.y - y) <= radio && this.niebla.exploradaEn(n.posicion.x, n.posicion.y)) ? [etiquetaDeNodo(n, dentro)] : [];
+    });
     this.nodos = { clave, lista };
     return lista;
   }
@@ -531,6 +539,7 @@ export class VistaMundo3D {
     this.trazos.destruir();
     this.niebla.destruir();
     this.fertilidad.destruir();
+    this.fundar.destruir();
     this.cielo.destruir();
     this.agua.destruir();
     this.renderer.dispose();

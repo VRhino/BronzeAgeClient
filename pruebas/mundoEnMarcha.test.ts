@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { caravanaEnElMapa } from '../src/mundo/caravanas';
 import { algoSeMueve } from '../src/mundo3d/estado';
 import { RutaEnSuelo } from '../src/mundo3d/lineas';
@@ -7,6 +7,9 @@ import { moverAlInstante, TIPO_CARAVANA } from '../src/motor/proyeccion';
 import { TipoCaravana } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import type { Almacen } from '../src/contrato/almacen';
 import type { ProyeccionJugador } from '../src/apiCliente';
+
+// `apiCliente` lee `location` al cargar
+vi.hoisted(() => { (globalThis as Record<string, unknown>).location = { protocol: 'http:', host: 'x' }; });
 
 // Lo que se mueve en el mundo 3D (Víctor, 2026-11-03): que las columnas ajenas anden en cada fotograma, que las rutas no se vuelvan a muestrear
 // cada vez que algo avanza y que el carro de acarreo no se vea mientras carga dentro de su pueblo.

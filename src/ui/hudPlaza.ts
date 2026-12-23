@@ -11,7 +11,8 @@ import { ahora, barraAvance, cuentaAtras, miles, tonoDe } from './juegoVisual';
 import { avanceDeObra, colaDeObras } from './panelObras';
 import { poblacionDePlaza } from './panelCentro';
 import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimientoPoblacion';
-import { atributoTip, registrarTip } from './tipFicha';
+import { letrero } from './piezas';
+import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip } from './tipsPlaza';
 import { lineaDeNutricion } from './consumoPausado';
 import { NOMBRE_ESTADO, coberturaDeMortalidad, htmlCuenco, htmlPiezaNutricion, lineasDeEstado } from './raciones';
@@ -21,11 +22,6 @@ import { htmlGravedad } from './incidentes';
 import { romano } from './ventanaHeroeAjeno';
 
 type Escapar = (valor: string) => string;
-
-/** El letrero que sale al pasar por encima (`tipFicha.ts`): su nombre y una línea por detalle. */
-const letrero = (nombre: string, detalle: string[], esc: Escapar): string => ` data-tip="letrero:" data-nombre="${esc(nombre)}" data-detalle="${detalle.map(esc).join('&#10;')}"`;
-const escaparTip = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-registrarTip('letrero', (_x, el) => `<div class="letrero"><b>${escaparTip(el.dataset.nombre ?? '')}</b>${(el.dataset.detalle ?? '').split('\n').filter(Boolean).map((l) => `<p>${escaparTip(l)}</p>`).join('')}</div>`);
 
 // ---------------------------------------------------------------- la barra de antes (Facción › Plazas)
 
@@ -152,14 +148,14 @@ export function faltaVivienda(a: Asentamiento): boolean {
 const corto = (n: number): string => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toLocaleString('es-ES')} k` : miles(n));
 
 /** Almacén: cada recurso de la barra (`recursosDeLaBarra`) en su hueco, que se llena hasta lo que cabe; casi lleno, en rojo. Un clic abre la ventana del Almacén. */
-function htmlAlmacen(a: Asentamiento, esc: Escapar): string {
+function htmlAlmacen(a: Asentamiento): string {
   if (!a.almacen) return '';
   const almacen = a.almacen;
   const huecos = recursosDeLaBarra(a).map((recurso) => {
     const { cantidad, capacidad } = almacen[recurso] ?? { cantidad: 0, capacidad: 0 };
     const llenado = capacidad > 0 ? Math.min(100, (cantidad / capacidad) * 100) : 0;
     const detalle = [`${miles(cantidad)}${capacidad > 0 ? ` de ${miles(capacidad)}` : ''}${llenado >= 90 ? ': casi lleno' : ''}`, 'Toca para ver el almacén y elegir qué sale aquí.'];
-    return `<span class="pz-bien${llenado >= 90 ? ' lleno' : ''}" style="--l:${llenado.toFixed(1)}%"${letrero(RECURSO_NOMBRE[recurso] ?? recurso, detalle, esc)}><span class="pz-hueco">${dibujo(`r-${recurso}`)}</span>${corto(cantidad)}</span>`;
+    return `<span class="pz-bien${llenado >= 90 ? ' lleno' : ''}" style="--l:${llenado.toFixed(1)}%"${letrero(RECURSO_NOMBRE[recurso] ?? recurso, detalle)}><span class="pz-hueco">${dibujo(`r-${recurso}`)}</span>${corto(cantidad)}</span>`;
   }).join('') || `<span class="pz-vacio">${barraAutomaticaActiva(a) ? 'Almacén vacío' : 'Elige qué ver'}</span>`;
   return `<button type="button" class="pz-almacen" data-abrir-almacen aria-label="Abrir el Almacén">${huecos}</button>`;
 }
@@ -248,7 +244,7 @@ function htmlEstado(a: Asentamiento, esc: Escapar): string {
   if (!estadoVisible()) return '';
   const m = mantenimientoDe(a), c = a.comida;
   const boton = (sub: string, nombre: string, detalle: string[], dentro: string): string =>
-    `<button type="button" class="pz-estado" data-abrir-estado="${sub}"${letrero(nombre, detalle, esc)} aria-label="${esc(nombre)}">${dentro}</button>`;
+    `<button type="button" class="pz-estado" data-abrir-estado="${sub}"${letrero(nombre, detalle)} aria-label="${esc(nombre)}">${dentro}</button>`;
   return (m ? boton('mantenimiento', 'Mantenimiento', m.detalle, `${dibujo(m.estado === 'mal' ? 'pilarRoto' : 'pilar')}${m.estado === 'perdiendo' ? '<i class="pz-baja" aria-hidden="true">▼</i>' : ''}`) : '')
     + (c && typeof a.nutricionPoblacion === 'number' ? boton('consumo', 'Comida', lineasDeNutricion(a), htmlCuenco(c)) : '');
 }
@@ -325,7 +321,7 @@ export function recortarEfectos(el: HTMLElement): void {
 
 /** Los sellos de los efectos, en el blasón. */
 export function htmlEfectosIconos(a: Asentamiento, esc: Escapar): string {
-  return efectosDePlaza(a).map((e) => `<span class="pz-efecto${e.bueno ? '' : ' malo'}"${letrero(e.nombre, e.detalle, esc)} aria-label="${esc(e.nombre)}">${e.icono}</span>`).join('');
+  return efectosDePlaza(a).map((e) => `<span class="pz-efecto${e.bueno ? '' : ' malo'}"${letrero(e.nombre, e.detalle)} aria-label="${esc(e.nombre)}">${e.icono}</span>`).join('');
 }
 
 /** La población en la barra, solo el total con su icono; el reparto por clases, en el letrero. */
@@ -347,7 +343,7 @@ export function htmlPieDePlaza(a: Asentamiento, esc: Escapar, mas: { delante: st
 /** La barra de arriba de la plaza, cada cosa solo si llega (de una plaza ajena no llegan ni el almacén ni los medidores ni el orden). */
 export function htmlBarraPlaza(a: Asentamiento, esc: Escapar): string {
   const estado = htmlEstado(a, esc), orden = htmlPlacaOrden(a);
-  return htmlAlmacen(a, esc) + (estado || orden ? `<div class="pz-medidores">${estado}${orden}</div>` : '');
+  return htmlAlmacen(a) + (estado || orden ? `<div class="pz-medidores">${estado}${orden}</div>` : '');
 }
 
 // ---------------------------------------------------------------- el blasón
@@ -403,7 +399,7 @@ function htmlSarta(total: number, caben: number): string {
 function htmlGente(p: PoblacionBlason, esc: Escapar): string {
   const almas = p.total === 1 ? 'alma' : 'almas';
   const casas = p.caben !== null && p.caben > 0 ? { sarta: htmlSarta(p.total, p.caben), detalle: [`${miles(p.total)} de ${miles(p.caben)} que caben en las casas: cada cuenta son ${miles(Math.round(p.caben / CUENTAS))}.`] } : { sarta: '', detalle: [] };
-  return `<button type="button" class="pz-gente" data-abrir-poblacion${letrero('La gente', [`${p.sello}.`, ...casas.detalle, 'Toca para ver el detalle.'], esc)} aria-label="${esc(`Población: ${miles(p.total)} ${almas}. ${p.sello}`)}">`
+  return `<button type="button" class="pz-gente" data-abrir-poblacion${letrero('La gente', [`${p.sello}.`, ...casas.detalle, 'Toca para ver el detalle.'])} aria-label="${esc(`Población: ${miles(p.total)} ${almas}. ${p.sello}`)}">`
     + `<b>${miles(p.total)}</b> ${almas} <span class="pz-ritmo ${p.tendencia}">${p.ritmo}</span><span class="pz-cuentas">${casas.sarta}</span></button>`;
 }
 
@@ -420,7 +416,7 @@ export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
   const nivel = romano(b.nivel);
   const subida = b.ascenso === 'listo' ? `Ya puede subir a nivel ${romano(b.nivel + 1)}: toca para verlo.` : 'Toca para ver qué pide subir de nivel.';
   const medallon = b.ascenso
-    ? `<button type="button" class="pz-nivel${b.ascenso === 'listo' ? ' listo' : ''}" data-ascenso${letrero(`Nivel ${nivel}`, [subida], esc)} aria-label="Nivel ${b.nivel}. ${subida}">${nivel}</button>`
+    ? `<button type="button" class="pz-nivel${b.ascenso === 'listo' ? ' listo' : ''}" data-ascenso${letrero(`Nivel ${nivel}`, [subida])} aria-label="Nivel ${b.nivel}. ${subida}">${nivel}</button>`
     : `<span class="pz-nivel" title="Plaza de nivel ${b.nivel}">${nivel}</span>`;
   const rinde = b.nivelActual !== undefined && b.nivelActual !== b.nivel
     ? `<button type="button" class="pz-rinde" data-rinde-como title="Por el mantenimiento, funciona como una plaza de nivel ${b.nivelActual}: toca para ver por qué">Rinde como nivel ${romano(b.nivelActual)}<b aria-hidden="true">?</b></button>` : '';

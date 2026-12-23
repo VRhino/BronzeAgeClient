@@ -64,16 +64,16 @@ describe('las batallas en el mapa', () => {
     expect(p.batallas).toEqual([{ battleId: 'b-2', estado: 'en_curso', contexto: { tipo: 'campamento_bandidos', campamentoId: 'band-7', nivel: 2 }, punto: { x: 2, y: 3 },
       bandos: { atacante: { faccionId: 'f-2', heroes: 1, capacidadMaxima: 5 }, defensor: { faccionId: null, heroes: 0, capacidadMaxima: 5 } }, ladoParaUnirse: 'atacante', bloqueoCampamentoId: 'band-7', bloqueoCaravanaIds: [] }]);
     expect(bandidosEnElMapa(p).map((c) => c.id)).toEqual(['band-8']);
-    const ficha = htmlFichaBatalla(p, p.batallas[0]!, '', (x) => x);
-    expect(ficha).toContain('Contra bandidos');
-    expect(ficha).toContain('Bandidos · nivel 2');
-    expect(ficha).toMatch(/data-unirse-lado=""\s*>Unirse/);
+    const ficha = htmlFichaBatalla(p, p.batallas[0]!, '');
+    expect(ficha).toContain('Contra Bandidos II');
+    expect(ficha).toContain('1 de 5 héroes');
+    expect(ficha).toMatch(/class="[^"]*fuerte[^"]*"[^>]*data-unirse-lado=""(?! disabled)/);
   });
 
-  test('con el bando lleno, «Unirse» sale apagado y dice que no queda hueco', () => {
+  test('con el bando lleno, «Unirme» sale apagado y dice que no queda hueco', () => {
     const p = contraBandidos(5);
-    const ficha = htmlFichaBatalla(p, p.batallas[0]!, '', (x) => x);
-    expect(ficha).toMatch(/data-unirse-lado="" disabled>Unirse/);
+    const ficha = htmlFichaBatalla(p, p.batallas[0]!, '');
+    expect(ficha).toMatch(/data-unirse-lado="" disabled/);
     expect(ficha).toContain('No queda hueco');
   });
 });

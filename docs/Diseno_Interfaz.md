@@ -96,7 +96,12 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 - **Dibujos** (`src/dibujos/dibujos.svg`, `dibujo(id)`) — los iconos de la interfaz nueva, en una hoja con un `<symbol id="d-…">` cada uno: los edificios son
   `e-<tipo>` y los recursos `r-<recurso>`, con los nombres del motor. Sustituyen a los emojis. La hoja no se edita a mano: la saca `exporta.js` de la maqueta
   aprobada (`node exporta.js <salida.svg>`), que vive fuera del repo, en los ficheros del proyecto. `pruebas/dibujos.test.ts` avisa si el código pide uno que falta.
-- **Letrero** (`.letrero` dentro de `.tip-ficha`) — la ficha de barro que sale al pasar por encima de una pieza de la plaza: un título y una o dos líneas.
+- **Letrero** (`.letrero` dentro de `.tip-ficha`) — la ficha de barro que sale al pasar por encima de una pieza de la plaza o del mundo: un título y una o dos líneas.
+- **Losa** (`.losa`, `src/ui/piezas.ts` y `src/estilos/piezas.css`) — la ventana o la carta de barro: `cabecera` de barniz con su ✕, `banda` de espirales, `lenguetas` para sus
+  partes, `cinta` para los títulos de dentro, `nota` (dibujo, nombre y una línea) para cada fila, `recursos` y `adobes` para las cantidades, `lacre` para lo que es de un vistazo
+  («Tuya», «En guerra») y `acto` para los botones: `fuerte` (bronce claro) la acción principal, `peligroso` (rojo) lo que no tiene vuelta. Lo que no se puede sale apagado y su
+  motivo se lee debajo, en `.losa-motivo`.
+- **Muñecos** (`tropa(id)`, `heroe(clase)`) — cada tropa y cada clase de héroe con su figura; el color del suelo es el tier de la tropa.
 - **Panel flotante** — `.mapa-panel`, `.mapa-seleccion`, `.mapa-menu`, `.asent-panel`, `.login-card`:
   fondo cálido + `border` bronce + `--placa` + tira de dentículo. Sin `backdrop-filter`.
 - **Botón primario** (`.btn-primary`) — placa de oro embosada: gradiente `--oro-claro → --oro →
@@ -129,8 +134,8 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   90 %+. Icono y nombre salen de `RECURSO_ICONO` / `RECURSO_NOMBRE` (`src/paletas.ts`).
 - **Avatar** (`.mapa-avatar`) — moneda: `radial-gradient` oro, borde `#6b4a29`, iniciales en serif.
   Abre el menú de esquina (Refrescar · Ver proyección · Interfaz anterior · Cerrar sesión).
-- **Botón de capas** (`.mapa-capas`, 0.109.0) — cuadrado de bronce de 40 px con el icono de tres hojas apiladas. En el mundo, abajo a la
-  izquierda (0.178.0), y la placa se abre a su derecha; en el modo mapa, encima del zoom. Abre a su lado una placa con el kicker «Capas» y una casilla por capa (`accent-color: --oro`); la que tiene leyenda la enseña
+- **Botón de capas** (`.mapa-capas`, 0.109.0) — solo en el modo mapa (en el mundo es la ventana «Vista»): cuadrado de bronce de 40 px con el icono de tres hojas
+  apiladas, encima del zoom. Abre a su lado una placa con el kicker «Capas» y una casilla por capa (`accent-color: --oro`); la que tiene leyenda la enseña
   debajo mientras está marcada (rampa con su corte, o muestras redondas de color). Se cierra con Esc o con un clic fuera.
 - **Lienzo del mapa** (`.mapa-lienzo`, `.asent-lienzo`) — marco `--placa` + `inset` oscuro (viñeta),
   esquinas casi rectas. El canvas lo llena al 100 %.
@@ -139,12 +144,11 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Fondo**: siempre `position: fixed; inset: 0`, warm-dark con viñeta radial. El mapa a pantalla
   completa (mundo y plaza en 3D) o centrado (campamento y pueblo).
-- **Chrome flotante**: menú de esquina (avatar) arriba-derecha y paneles que se despliegan junto a su disparador. En el mundo (0.178.0,
-  Víctor 2026-11-07): el riel en fila, centrado encima de la barra de víveres (`.mapa-abajo`), su panel arriba a la izquierda, el botón de
-  capas abajo a la izquierda y sin botones de zoom (la rueda). En el modo mapa, el zoom abajo-derecha con el botón de capas encima.
+- **Chrome flotante**: menú de esquina (avatar) arriba-derecha y paneles que se despliegan junto a su disparador. En el modo mapa, el zoom abajo-derecha con el botón de
+  capas encima.
 - **Avisos y elecciones, arriba al centro**: bajo la barra salen los avisos (`.aviso-global`) y, en el mundo y en el modo
-  mapa, la lista de qué hay bajo un clic cuando son dos o más cosas (`.eleccion-clic`, 0.93.0): una placa de bronce con una
-  fila por cosa (símbolo en un medallón, qué es y un detalle). Mientras está abierta, el aviso que hubiera espera debajo.
+  mapa, la lista de qué hay bajo un clic cuando son dos o más cosas (`.eleccion-clic`, 0.93.0): una losa de barro con una
+  fila por cosa (su dibujo, qué es y un detalle). Mientras está abierta, el aviso que hubiera espera debajo.
 - **Avisos sociales, arriba al centro** (`.compania-avisos`, `ui/compania.ts`: `htmlAvisosSociales`, `cablearAvisosSociales`; Víctor, 2026-12-16): bajo la barra,
   una placa de bronce (`.compania-aviso-placa`) por cada invitación a un grupo recibida y, solo para el líder, por cada solicitud de entrada, con un anillo que se
   vacía en los 60 s que viven y «Aceptar» / «Rechazar»; un rechazo del servidor sale en la propia placa. Van por debajo de `.aviso-global` en la pila (z-index 48 frente a 50); con el
@@ -209,14 +213,17 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 - **Informe de combate** (`ui/informeCombate.ts`): la misma ventana para bandidos y, desde 0.202.0, para los combates entre jugadores
   (columna contra columna, asedios, pueblos, avanzadas y caravanas), con victoria o derrota, contra quién, los poderes, las bajas y lo
   que ganas o pierdes del carro. Del motor no llegan bajas por escuadra, así que esas tablas no salen.
-- **Ficha de una plaza en el mapa** (`.mapa-seldatos`): si está protegida, la fila «🛡 Protegida · le queda 18 h» (`.ficha-proteccion`,
-  `ui/proteccionPlaza.ts`, 0.202.0) y el Atacar apagado con su motivo.
-- **Ventana Ejército del mundo** (⚑ del riel del mapa, `.mapa-panel.mapa-panel-ventana`, 0.132.0, Víctor 2026-11-04): centrada como
-  la de Misiones. A la izquierda, los integrantes (el Líder primero) con su tropa: lo tuyo con el nombre de cada escuadra, lo de los
-  demás lo que deja ver el servidor (`heroesVisibles[].escuadrasQueLleva`). A la derecha, lo que toca hacer según tu papel (organizar,
-  aceptar peticiones, acampar, ceder el mando, separarte), la carga del carro y las caravanas que lleva (carros, escolta y
-  carga); cargar y descargar sigue en «Lo que llevas» (⚔). La marcha forzada se pone junto a los víveres, abajo. Los demás ejércitos
-  y formaciones de tu Facción, para verlos y unirte, van en la pestaña «Ejércitos» de la Facción.
+- **El mundo** (`.mundo-screen`, `src/estilos/mundo.css`; maqueta aprobada por Víctor, 2026-12-23): el mapa en 3D (`docs/Mundo_3D.md`) a pantalla completa y, por los bordes
+  (`ui/hudMundo.ts`):
+  - arriba a la izquierda, el blasón de tu columna: tu escudo, tu nivel, con cuántos vas, qué haces ahora (`ui/queHaces.ts`) y un muñeco por escuadra, o por héroe si vais varios;
+  - arriba al centro, la barra: los víveres con «Llenar», el carro, el paso y la palanca de la marcha forzada. Debajo, la cinta roja de «Sin víveres»;
+  - a la derecha, lo mismo que en la plaza: el medallón del héroe, los estandartes y el rastreador de misiones;
+  - abajo, la repisa (Lo que llevas, Ejército, Fundar, Volver a la base y Vista) y el minimapa redondo, que abre el modo mapa. Sin botones de zoom, salvo en pantalla táctil;
+  - las ventanas (`.mapa-panel.losa`), a la izquierda y una a la vez: **Lo que llevas** (tropa, carro y caravanas; `ui/panelColumna.ts`, `ui/caravanasAdjuntas.ts`), **Ejército**
+    (quién va con qué tropa, los mercenarios de cada uno debajo de él, y lo que te toca hacer; `ui/ejercitos.ts`), **Fundar** (`ui/ventanaFundar.ts`) y **Vista** (`ui/capasMapa.ts`);
+  - la carta de lo que tocas (`.mu-carta`), a la derecha: todas pasan por `htmlFicha` (`ui/fichaMundo.ts`): su dibujo con el color de su Facción, el lacre de lo que es para ti, lo que
+    se sabe y lo que puedes hacer. Si es un sitio y tu columna está lejos, la primera acción es «Marchar»;
+  - de pie (hasta 760 px) la barra baja sobre la repisa y las cartas y ventanas van a lo ancho; hasta 960 px la barra baja también, y en el móvil apaisado la repisa se queda en dibujos.
 - **Pantalla de carga** (`.pantalla-carga`, 0.102.0, petición de Víctor del 2026-11-02): al pasar del mundo a una plaza, un
   campamento o un pueblo, al volver y al entrar en la partida. Una imagen a pantalla completa (de la mesa de escalas 3D o de la
   vista 3D de la plaza) con un acercamiento lento; el consejo centrado en el cuarto inferior, con «Consejo» encima en Cinzel oro,
@@ -243,7 +250,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/mundo.css` (el mundo) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
@@ -264,6 +271,7 @@ queremos:
 | **Órdenes de compra y venta del Mercado** | `ui/panelMercado.ts` (detalle de orden, «contrato sellado», 2026-12-11) | La orden es un contrato: la cuenta cantidad × precio = total, lo servido, el reloj de arena con su vida, el lacre y «romper el contrato». |
 | **Trueques** | `ui/panelTrueques.ts` («contrato sellado», 2026-12-12) | El pacto en pergamino, el borrador en pergamino y la boleta «▲ Das / ▼ Pides» con la tira de recursos. |
 | **Pestaña Población del Estado** (diseñada, sin implementar) | maqueta en `docs/maquetas/poblacion-micenica.html` | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
+| **El mundo** | `ui/hudMundo.ts`, `ui/fichaMundo.ts`, `mundo3d/carteles.ts`, `estilos/mundo.css` (2026-12-23) | Cada cosa del mapa es un medallón con su dibujo y el aro dice qué es para ti; la tropa son muñecos y no una lista; lo que tocas sale en una carta de barro con su lacre. |
 | **La plaza** | `ui/hudPlaza.ts`, `estilos/plaza.css` (2026-12-23) | El blasón es una tablilla de barro, el almacén se llena por dentro de cada hueco, el mantenimiento es una columna que se agrieta, la comida un cuenco que se vacía y las obras una hilera de adobes. Es el estilo al que pasa toda la interfaz. Sustituye a la maqueta `docs/maquetas/barra-de-la-plaza.html`. |
 
 Lo que tienen en común, y lo que se pide a cualquier interfaz nueva:

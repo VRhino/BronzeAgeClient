@@ -16,8 +16,8 @@ describe('cupo diario de botín de bandidos', () => {
     const diez = Array.from({ length: 10 }, (_, i) => ahora - (20 - i) * H); // hace 20 h, 19 h, … 11 h
     expect(cupoDeBandidos(diez, ahora, r)).toEqual({ usadas: 8, completas: 8, liberaEnMin: 6 * 60 }); // la 3.ª más vieja (hace 18 h)
   });
-  it('sin ninguna, nada que liberar; el anillo con plaza dice solo monedas', () => {
+  it('sin ninguna, nada que liberar; el anillo con plaza dice que no gasta cupo', () => {
     expect(cupoDeBandidos([], 0, r).liberaEnMin).toBeNull();
-    expect(htmlCupoBandidos([], 0, true)).toContain('Solo monedas');
+    expect(htmlCupoBandidos([], 0, true)).toContain('no gasta tu cupo');
   });
 });
