@@ -22,8 +22,6 @@ import { htmlPieDePlaca } from './ventanaNivel';
 type Escapar = (valor: string) => string;
 
 const OJO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-/** El ojo de las filas de la carta y del pie de esta ventana. */
-export const SVG_OJO = OJO.replace('width="20" height="20"', 'width="17" height="17"');
 
 /** Un nivel en números romanos (I, II … X, XIV…). */
 export function romano(n: number): string {

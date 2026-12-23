@@ -108,7 +108,3 @@ export function htmlLineaVelocidad(v: VelocidadEstimada, e: Escapar): string {
   </div>`;
 }
 
-/** El indicador de la barra de víveres: solo el icono, del color del ritmo; la cifra va en el `title`. */
-export function htmlIndicadorVelocidad(v: VelocidadEstimada, e: Escapar): string {
-  return `<span class="mapa-velocidad ritmo-${v.ritmo ?? 'ligera'}" title="${e(`Velocidad: ${textoVelocidad(v)}`)}" aria-label="${e(`Velocidad: ${textoVelocidad(v)}`)}">${iconoRitmo(v, 16)}</span>`;
-}
