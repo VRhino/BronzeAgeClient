@@ -206,7 +206,7 @@ function tira(nombre: string, reposo: () => number) {
     o.updateMatrix();
   };
 }
-const arcoCarro = tira('arco', () => 0);
+const arcoCarro = tira('arco', () => -0.4);
 function posturaCarro(g: THREE.Group, p: Postura): void {
   arcoCarro(g, p);
   const o = g.getObjectByName('ruedas')!;
