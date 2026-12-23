@@ -21,7 +21,7 @@ const { lineaDeNutricion, pausaConsumo, textoPausados } = await import('../src/u
 const { cablearMesa, htmlMesa } = await import('../src/ui/panelComida');
 const { htmlSubir } = await import('../src/ui/panelCentro');
 const { htmlServicioRumores, vetasPorContar, compraRumores } = await import('../src/ui/rumores');
-const { htmlBarraPlaza, htmlPieDePlaza } = await import('../src/ui/hudPlaza');
+const { htmlBarraPlaza } = await import('../src/ui/hudPlaza');
 const { explicarError } = await import('../src/ui/erroresServidor');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 
@@ -182,12 +182,9 @@ describe('pausar el consumo', () => {
     expect(lineaDeNutricion(plaza())).toBeNull();
   });
 
-  test('la Nutrición abre «La comida» solo en la barra de la plaza, no en la de Facción', () => {
+  test('la Nutrición abre «La comida»', () => {
     const a = plaza({ nutricionPoblacion: 80, comida: COMIDA });
     expect(htmlBarraPlaza(a, e)).toContain('data-abrir="comida"');
-    const enFaccion = htmlPieDePlaza(a, e, { delante: '', almacen: '', detras: '', orden: '' });
-    expect(enFaccion).toContain('Bien alimentada');
-    expect(enFaccion).not.toContain('data-abrir');
     expect(htmlBarraPlaza(plaza(), e)).toBe('');
   });
 

@@ -300,103 +300,10 @@ body {
   text-transform: uppercase;
 }
 
-.faction-empty-state,
-.faction-form-view,
-.faction-detail-header {
-  padding-top: 24px;
-}
-
-.faction-empty-state h2,
-.faction-form-view h2,
-.faction-detail-header h2 {
-  color: var(--text-primary);
-  font-size: 1.5rem;
-  margin: 6px 0;
-}
-
-.faction-empty-state p,
-.faction-form-view > p {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
-.faction-choice-grid {
-  display: grid;
-  flex: 1;
-  gap: 12px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 28px;
-}
-
-.faction-choice {
-  align-items: flex-start;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  justify-content: center;
-  min-height: 790px;
-  padding: 24px;
-  text-align: left;
-  transition: var(--transition);
-}
-
-.faction-choice:hover,
-.faction-choice:focus-visible {
-  background: rgba(200, 170, 110, 0.12);
-  border-color: var(--accent-gold);
-  color: var(--text-primary);
-  outline: none;
-  transform: translateY(-3px);
-}
-
-.faction-choice strong {
-  color: var(--text-primary);
-  font-size: 1rem;
-}
-
-.choice-icon {
-  color: var(--accent-gold);
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.back-button {
-  align-self: flex-end;
-  background: transparent;
-  border: 0;
-  color: var(--text-secondary);
-  cursor: pointer;
-  font-size: 1.6rem;
-  line-height: 1;
-  padding: 4px 0 8px 12px;
-}
-
-.back-button:hover,
-.back-button:focus-visible {
-  color: var(--accent-gold);
-  outline: none;
-}
-
 .faction-error {
   color: #fca5a5;
   font-size: 0.82rem;
   min-height: 1.25em;
-}
-
-.faction-detail-header {
-  border-bottom: 1px solid var(--border-glass);
-  padding-bottom: 22px;
-}
-
-.faction-id {
-  color: var(--text-muted);
-  font-family: 'Fira Code', 'Courier New', monospace;
-  font-size: 0.75rem;
 }
 
 .faction-roles {
@@ -421,8 +328,7 @@ body {
   padding: 12px;
 }
 
-.faction-roles span,
-.faction-list-item span {
+.faction-roles span {
   color: var(--text-muted);
   font-size: 0.75rem;
 }
@@ -436,99 +342,6 @@ body {
 
 .join-view {
   gap: 14px;
-}
-
-.faction-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
-  max-height: 330px;
-  overflow-y: auto;
-}
-
-/* «Pedir ingreso» sin Facción, en la ventana a pantalla completa (0.134.0, Víctor 2026-11-04): la lista llega hasta abajo y se desplaza
-   ella sola, con el buscador siempre a la vista (antes se cortaba a 330 px, a media pantalla). */
-.jugador-panel-completo:has(.faction-join-view) { overflow: hidden; }
-.jugador-panel-completo > .faccion-cuerpo:has(.faction-join-view) { flex: 1 1 auto; min-height: 0; }
-.jugador-panel-completo .faction-join-view { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
-.jugador-panel-completo .faction-join-view > :not(.back-button):not(.faction-kicker) { grid-column: 1 / -1; }
-.faction-buscar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.faction-buscar .form-input { flex: 1 1 240px; min-width: 0; }
-.faction-sin-bots { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
-.faction-sin-bots input { accent-color: var(--oro); width: 16px; height: 16px; }
-.jugador-panel-completo .faction-join-view .faction-list { align-self: stretch; min-height: 0; max-height: none; padding-right: 4px; }
-.jugador-panel-completo .faction-join-view .faction-list > * { flex-shrink: 0; }
-
-/* Diplomacia: lista con relaciones, propuestas y formulario; no cabe en 330px sin esconder el formulario. */
-.faction-list.faction-list-libre {
-  max-height: none;
-  overflow-y: visible;
-}
-
-.faction-list-item {
-  align-items: center;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  padding: 12px;
-}
-
-.faction-list-item > div {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.faction-list-item strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Filas con frase larga (propuestas de alianza o vasallaje): el texto baja de línea y los botones pasan debajo si no caben. */
-.faction-list-item.faction-list-item-texto {
-  flex-wrap: wrap;
-}
-
-.faction-list-item-texto strong {
-  white-space: normal;
-}
-
-/* Las elecciones en chips (fusión, anexión) dentro de una fila de la lista: en fila, con su color, no como la columna de texto de la fila. */
-.faction-list-item > .eleccion { flex-direction: row; flex: 1 1 100%; }
-.faction-list-item .eleccion-texto { color: inherit; font-size: 0.8rem; }
-.faction-list-item .eleccion-icono { color: inherit; font-size: 0.95rem; }
-
-.btn-join-faction {
-  background: rgba(200, 170, 110, 0.14);
-  border: 1px solid rgba(200, 170, 110, 0.4);
-  border-radius: var(--radius-sm);
-  color: var(--accent-gold);
-  cursor: pointer;
-  flex: 0 0 auto;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 7px 11px;
-}
-
-.btn-join-faction:hover,
-.btn-join-faction:focus-visible {
-  background: var(--accent-gold);
-  color: #0a0e17;
-  outline: none;
-}
-
-.faction-empty-list {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  padding: 20px 0;
 }
 
 .information-panel-view {
@@ -618,13 +431,8 @@ pre#proyeccion {
 
 @media (max-width: 700px) {
 
-  .faction-choice-grid,
   .faction-roles {
     grid-template-columns: 1fr;
-  }
-
-  .faction-choice {
-    min-height: 150px;
   }
 }
 
@@ -713,13 +521,6 @@ pre#proyeccion {
 
 .mapa-aviso[hidden] {
   display: none;
-}
-
-.mapa-panel-jugador {
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .mapa-lista {
@@ -1166,9 +967,6 @@ body {
 .login-title,
 .faction-kicker,
 .asent-nombre,
-.faction-detail-header h2,
-.faction-empty-state h2,
-.faction-form-view h2,
 .information-panel-view h2 {
   font-family: var(--fuente-titulo);
   font-weight: 600;
@@ -1240,7 +1038,6 @@ body {
 }
 
 .btn-secondary,
-.btn-join-faction,
 .mapa-zoom button,
 .asent-barra button[data-panel-asent] {
   font-family: 'Inter', system-ui, sans-serif;
@@ -1251,7 +1048,6 @@ body {
   transition: var(--transition);
 }
 .btn-secondary:hover,
-.btn-join-faction:hover,
 .mapa-zoom button:hover,
 .asent-barra button[data-panel-asent]:hover {
   border-color: var(--bronce);
@@ -1421,7 +1217,6 @@ body {
   border-color: var(--bronce);
   background: rgba(169, 121, 63, 0.14);
 }
-.mapa-panel-jugador { color: var(--oro); }
 
 /* --- LOGIN / FACCIÓN --- */
 .login-title {
@@ -1447,19 +1242,6 @@ body {
 }
 .faction-roles strong {
   color: var(--oro-claro);
-}
-.faction-choice {
-  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg));
-  border: 1px solid var(--bronce-osc);
-  border-radius: 3px;
-}
-.faction-choice:hover,
-.faction-choice:focus-visible {
-  border-color: var(--oro);
-  box-shadow: 0 0 0 1px var(--oro), 0 12px 30px rgba(0, 0, 0, 0.5);
-}
-.choice-icon {
-  color: var(--oro);
 }
 
 /* --- PANEL DEL HÉROE (riel del Mapa y barra del Asentamiento) --- */
@@ -1538,41 +1320,6 @@ body {
 .campamento-seccion:empty {
   display: none;
 }
-
-/* Sigilo de Facción (backend Doc 2.8.1). «Crear facción» como en Conquest: a la izquierda el nombre y las piezas en cuadros (se desplaza
-   ella sola), a la derecha el sigilo y el nombre en grande, con «Crear facción» abajo a la derecha. */
-.jugador-panel-completo:has(.faccion-crear-dos) { overflow: hidden; }
-.jugador-panel-completo > .faccion-cuerpo:has(.faccion-crear-dos) { flex: 1 1 auto; min-height: 0; width: 100%; }
-.faccion-crear-dos { flex: 1 1 auto; min-height: 0; display: flex; gap: 28px; padding: 16px 28px 20px; }
-.faccion-crear-opciones { width: 400px; flex-shrink: 0; overflow-y: auto; padding-right: 8px; display: flex; flex-direction: column; gap: 6px; }
-.faccion-crear-cab { display: flex; align-items: center; gap: 8px; }
-.faccion-crear-cab .back-button { padding: 0 4px 0 0; }
-.faccion-crear-opciones h2 { color: var(--text-primary); font-family: var(--fuente-titulo); font-size: 1.5rem; margin: 2px 0 8px; }
-.faccion-crear-opciones > label { color: var(--text-secondary); font-size: 0.825rem; font-weight: 600; }
-.faccion-crear-resultado { flex: 1 1 auto; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 60px; text-align: center; }
-.faccion-crear-nombre { font-family: var(--fuente-titulo); font-size: 1.75rem; color: var(--oro-claro); letter-spacing: 3px; margin-top: 18px; overflow-wrap: anywhere; }
-.faccion-crear-aviso { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
-.faccion-crear-resultado .faction-error { text-align: left; }
-.faccion-crear-boton { position: absolute; right: 0; bottom: 0; min-width: 220px; width: auto; margin: 0; }
-.sigilo-grupo { margin-top: 10px; }
-.sigilo-grupo-titulo { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
-.sigilo-rejilla { display: flex; flex-wrap: wrap; gap: 6px; }
-/* Tres filas de cuadros como mucho (58 + 6 cada una); los emblemas, con su barra dentro. */
-.sigilo-rejilla:not(.sigilo-rejilla--colores) { max-height: 190px; overflow-y: auto; }
-.sigilo-opcion { width: 52px; height: 58px; padding: 2px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--bronce-osc); border-radius: 3px; background: var(--marco-panel); cursor: pointer; }
-.sigilo-opcion:hover, .sigilo-opcion:focus-visible { border-color: var(--bronce); background: #23272c; outline: none; }
-.sigilo-opcion--elegida, .sigilo-opcion--elegida:hover { border: 2px solid var(--oro); background: #2a2e35; }
-.sigilo-rejilla--colores .sigilo-opcion { width: 32px; height: 32px; padding: 3px; }
-.sigilo-muestra { display: block; width: 100%; height: 100%; border-radius: 2px; border: 1px solid rgba(0, 0, 0, 0.5); box-sizing: border-box; }
-.liga-fila { display: flex; gap: 12px; align-items: center; }
-.liga-fila span { display: block; color: var(--text-secondary); font-size: 0.8rem; }
-.liga-orla { display: flex; gap: 3px; padding: 5px; border: 2px solid #c9a227; border-radius: 8px; background: #0003; }
-.titulo-item { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
-.titulo-item span { display: flex; gap: 6px; align-items: center; color: var(--text-secondary); font-size: 0.8rem; }
-.titulo-propio strong { color: #e0b83a; }
-.sigilo-creditos { color: var(--text-secondary); font-size: 0.7rem; }
-.sigilo-creditos a { color: inherit; }
-.faction-detail-header .sigilo { display: block; margin: 6px 0; }
 
 /* --- Intel de las tabernas (Doc 5.12.10) --- */
 
@@ -1688,8 +1435,6 @@ kbd {
   border-radius: 3px;
   box-shadow: var(--placa-sutil);
 }
-
-.faction-motivos { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 
 /* Avisos, peligro y briefing de combate */
 .jugador-alerta { padding: 4px 12px; font-size: 0.78rem; font-weight: 600; color: #fff; background: var(--terracota); border: 1px solid #7a2a15; border-radius: 3px; animation: latido 1.6s ease-in-out infinite; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1859,9 +1604,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 
 .asent-ficha-grid { display: flex; gap: 18px; }
 .asent-ficha-grid div { display: flex; flex-direction: column; font-size: 0.8rem; }
-/* Panel de Tecnología y Aedas. */
-.tec-panel { display: flex; flex-direction: column; gap: 8px; }
-.tec-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); }
 
 /* Ayuda «ⓘ» (ui/ayuda.ts): el texto explicativo escondido tras un botón. */
 .ayuda { display: inline; }
@@ -1875,8 +1617,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .ciudad-texto small { font-size: 0.7rem; font-weight: 400; color: var(--text-secondary, #b9a98a); opacity: 0.8; }
 
 /* --- Misiones (panel de la barra, subpestaña de la plaza, Facción y rastreador) --- */
-.faccion-misiones { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-.faccion-misiones h3 { margin: 12px 0 0; font-family: var(--fuente-titulo); font-size: 0.95rem; color: var(--oro); }
 .mision { padding: 8px 10px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.25); }
 .mision-cumplida { border-color: var(--oro); box-shadow: 0 0 0 1px rgba(216, 184, 120, 0.35) inset; }
 .mision-reclamada { opacity: 0.6; padding: 4px 10px; }
@@ -2032,87 +1772,15 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .tablon-elegir { display: flex; flex-direction: column; gap: 3px; margin: 6px 0; border: 1px solid var(--bronce-osc); border-radius: 3px; padding: 6px 8px; }
 .tablon-elegir label { font-size: 0.82rem; }
 .tablon-elegir small { color: var(--text-secondary); }
-.participacion-lista { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.participacion-lista li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-bottom: 1px solid rgba(107, 74, 41, 0.35); font-size: 0.85rem; }
-.participacion-lista li small { color: var(--text-secondary); }
-.participacion-donde { display: block; }
-.participacion-yo { color: var(--oro-claro); }
-.cifra-pos { color: #6fc46a; }
-.cifra-neg { color: #e0705a; }
-.cifra-cero { color: var(--text-secondary); }
 
 /* Tesorería: tabla compacta de la reserva */
 
 /* Facción a pantalla completa (sustituye al panel lateral): cabecera, pestañas y el cuerpo en columnas anchas. */
-.jugador-panel.jugador-panel-completo {
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
-  width: auto;
-  max-height: none;
-  z-index: 9;
-}
-.faccion-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.faccion-cabecera .mapa-panel-jugador { margin: 0; font-size: 1.1rem; }
 .faccion-pestanas { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--bronce); }
 .faccion-pestana { background: none; border: 1px solid transparent; border-bottom: none; padding: 6px 14px; color: var(--text-secondary); cursor: pointer; border-radius: 3px 3px 0 0; font: inherit; }
 .faccion-pestana:hover { color: var(--text-primary, #f4ead2); }
 .faccion-pestana.activo { color: var(--text-primary, #f4ead2); border-color: var(--bronce); background: var(--marco-bg-alt); margin-bottom: -1px; }
 .faccion-aviso { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #e0705a; color: #fff; font-size: 0.7rem; text-align: center; }
-.faccion-cuerpo { width: min(100%, 960px); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-/* Con Facción: el panel fijo de la izquierda (1/4) y las pestañas a la derecha; cada columna se desplaza por su cuenta. */
-.jugador-panel.jugador-panel-faccion { overflow: hidden; }
-.faccion-marco { flex: 1; min-height: 0; display: flex; gap: 18px; }
-.faccion-lateral { flex: 0 0 25%; min-width: 220px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px; overflow-y: auto; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.2); }
-.faccion-lateral-escudo { display: flex; justify-content: center; padding: 8px 0 4px; }
-.faccion-lateral-escudo .sigilo { display: block; width: min(168px, 70%); height: auto; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5)); }
-.faccion-lateral-nombre { margin: 4px 0 0; text-align: center; font-family: var(--fuente-titulo); font-size: 1.35rem; color: var(--oro-claro); overflow-wrap: anywhere; }
-.faccion-lateral-pie { margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(169, 121, 63, 0.3); }
-.faccion-lateral-dato { display: flex; justify-content: space-between; align-items: baseline; }
-.faccion-lateral-dato span { color: var(--text-secondary); font-size: 0.85rem; }
-.faccion-lateral-dato strong { font-family: var(--fuente-titulo); font-size: 1.2rem; color: var(--oro); }
-.faccion-lateral #btn-dejar-faccion { width: 100%; }
-.faccion-principal { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-/* La pestaña Facciones: escudo, nombre e información pública; miembros y plazas a la derecha del todo. */
-.faccion-publica { display: flex; align-items: center; gap: 14px; padding: 8px 10px; border-bottom: 1px solid rgba(169, 121, 63, 0.18); }
-.faccion-publica.propia { background: rgba(169, 121, 63, 0.12); border-left: 3px solid var(--oro); }
-.faccion-publica.derrotada { opacity: 0.55; }
-.faccion-publica-escudo { flex: 0 0 auto; }
-.faccion-publica-escudo .sigilo { display: block; }
-.faccion-publica-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.faccion-publica-info strong { font-family: var(--fuente-titulo); color: var(--pergamino); }
-.faccion-publica-info strong small { font-family: inherit; color: var(--text-muted); }
-.faccion-publica-info > span { font-size: 0.8rem; color: var(--text-secondary); }
-.faccion-publica-relacion { margin-left: 6px; padding: 0 6px; border-radius: 8px; font-family: system-ui, sans-serif; font-size: 0.7rem; color: #fff; background: var(--bronce-osc); }
-.faccion-publica-relacion.rel-guerra, .faccion-publica-relacion.rel-derrota { background: var(--terracota); }
-.faccion-publica-cifras { flex: 0 0 auto; display: flex; gap: 16px; text-align: center; }
-.faccion-publica-cifras div { display: flex; flex-direction: column; min-width: 58px; }
-.faccion-publica-cifras strong { font-family: var(--fuente-titulo); font-size: 1.15rem; color: var(--oro); }
-.faccion-publica-cifras span { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.faccion-lejanas { display: flex; flex-direction: column; }
-.faccion-lejana-escudo { flex: none; display: flex; }
-.faccion-lejana-nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.faccion-lejana-nombre small { font-size: 0.72rem; color: var(--text-muted); }
-.faccion-lateral-resumen { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.faccion-lateral-resumen .faction-roles div { padding: 6px 8px; }
-.faccion-lateral-resumen .faction-roles { grid-template-columns: 1fr; gap: 6px; margin-top: 0; }
-.faccion-plaza { padding: 8px 10px; border-bottom: 1px solid rgba(169, 121, 63, 0.18); }
-.faccion-plaza-fila { display: flex; align-items: center; gap: 14px; }
-.faccion-plaza.capital { background: rgba(169, 121, 63, 0.12); border-left: 3px solid var(--oro); }
-.faccion-plaza-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.faccion-plaza-info strong { font-family: var(--fuente-titulo); color: var(--pergamino); }
-.faccion-plaza-info > span { font-size: 0.8rem; color: var(--text-secondary); }
-.faccion-lejana { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 10px; border-bottom: 1px solid rgba(169, 121, 63, 0.12); color: var(--text-secondary); font-size: 0.88rem; }
-.faccion-publica .btn-join-faction, .faccion-publica .faccion-pedido { flex: 0 0 auto; }
-.faccion-pedido { font-size: 0.78rem; color: var(--text-muted); }
-.faccion-pedido-acciones { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
-.faccion-pedido-acciones .btn-cancelar-solicitud { padding: 4px 10px; font-size: 0.78rem; }
-@media (max-width: 900px) {
-  .jugador-panel.jugador-panel-faccion { overflow-y: auto; }
-  .faccion-marco { flex-direction: column; }
-  .faccion-lateral { flex-basis: auto; min-width: 0; }
-  .faccion-principal { overflow: visible; }
-}
 
 /* Tablón: tarjetas que no se desbordan (título arriba con su estado, etiquetas, avance y el pie con la recompensa y el botón). */
 .tablon-columna { min-width: 0; }
@@ -2230,17 +1898,8 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 /* Territorio de la plaza: lo que hay en su zona de influencia. */
 
 /* Barra de experiencia de la Facción, en el panel de la izquierda. */
-.faccion-xp { width: 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-.faccion-xp-cab { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8rem; }
-.faccion-xp-cab span { color: var(--text-secondary); }
-.faccion-xp-cab strong { color: var(--oro); font-family: var(--fuente-titulo); font-size: 0.85rem; }
 .faccion-xp-barra { height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bronce-osc); overflow: hidden; }
 .faccion-xp-barra span { display: block; height: 100%; background: linear-gradient(90deg, var(--bronce), var(--oro)); }
-.faccion-xp small { color: var(--text-muted); font-size: 0.72rem; text-align: right; }
-/* el prestigio de la Facción (tanda 69): lo que abre en fichas y, debajo, lo próximo */
-.faccion-prestigio-usos { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.faccion-prestigio-usos span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--bronce-osc); border-radius: 999px; background: rgba(0, 0, 0, 0.25); font-size: 0.72rem; color: var(--text-secondary); }
-.faccion-prestigio-usos b { color: var(--pergamino); font-weight: 600; }
 
 /* Reclutamiento: rejilla de tropas con icono y ficha de la elegida (0.51.0). */
 
@@ -2347,69 +2006,9 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .plaza-ajena-resumen { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .plaza-ajena-escudo { display: flex; }
 .plaza-ajena-resumen .asent-ficha-grid { width: 100%; }
-
-/* Pestaña Diplomacia de la Facción (con la lista de Facciones): la ficha de la elegida en el centro y la lista a la derecha. */
-.diplo-marco { display: flex; gap: 14px; align-items: flex-start; }
-.diplo-centro { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.diplo-lista { flex: 0 0 260px; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0, 0, 0, 0.2); max-height: 70vh; overflow-y: auto; }
-.diplo-fila { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 6px; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.diplo-fila:hover { background: rgba(169, 121, 63, 0.12); }
-.diplo-fila.activo { border-color: var(--bronce); background: rgba(169, 121, 63, 0.2); }
-.diplo-fila.guerra small { color: #e0705a; }
-.diplo-fila-escudo { flex: none; display: flex; }
-.diplo-fila-escudo .sigilo { display: block; }
-.diplo-fila-texto { min-width: 0; display: flex; flex-direction: column; }
-.diplo-fila-texto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pergamino); }
-.diplo-fila-texto small { color: var(--text-muted); }
-.diplo-ficha-cab { display: flex; align-items: center; gap: 14px; }
-.diplo-ficha-cab h3 { margin: 2px 0; font-family: var(--fuente-titulo); color: var(--oro-claro); }
-.diplo-insignias { display: flex; flex-wrap: wrap; gap: 4px; }
-.diplo-insignias .faccion-publica-relacion { margin-left: 0; }
-.diplo-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
-.diplo-datos div { display: flex; flex-direction: column; padding: 6px 8px; border: 1px solid rgba(169, 121, 63, 0.25); border-radius: 3px; }
-.diplo-datos span { color: var(--text-secondary); font-size: 0.78rem; }
-.diplo-datos strong { color: var(--pergamino); }
-@media (max-width: 720px) { .diplo-marco { flex-direction: column-reverse; } .diplo-lista { flex: none; width: 100%; max-height: 40vh; } }
-/* Diplomacia adaptable (0.103.0): ocupa todo el cuerpo de la ventana (sin el tope de 960 px de las otras pestañas) y cada columna se desplaza por
-   su cuenta, con la lista de Facciones a toda la altura. El formulario de proponer, en rejilla con rótulos; el tributo solo con vasallaje. */
-.faccion-principal:has(> .faccion-cuerpo-diplomacia) { overflow: hidden; }
-.faccion-cuerpo.faccion-cuerpo-diplomacia { width: 100%; flex: 1; min-height: 0; }
-.faccion-cuerpo-diplomacia .diplo-marco { flex: 1; min-height: 0; align-items: stretch; }
-.faccion-cuerpo-diplomacia .diplo-centro { overflow-y: auto; padding-right: 4px; }
-.faccion-cuerpo-diplomacia .diplo-centro > * { flex-shrink: 0; }
-.faccion-cuerpo-diplomacia .diplo-lista { flex-basis: clamp(220px, 22%, 320px); max-height: none; }
-.diplo-campo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.diplo-campo > span { font-size: 0.75rem; color: var(--text-secondary); }
-.diplo-campo .form-input { width: 100%; min-width: 0; }
-.diplo-campo-ancho { grid-column: 1 / -1; }
-.faccion-cuerpo-diplomacia .form-input { padding: 6px 8px; min-height: 0; }
 /* Pantallas medianas: el panel de la Facción de la izquierda se estrecha y el escudo se achica; en pantallas bajas, también. */
-@media (max-width: 1280px) {
-  .faccion-lateral { flex-basis: 21%; min-width: 200px; padding: 10px 8px; }
-  .faccion-lateral-escudo .sigilo { width: min(110px, 60%); }
-  .faccion-cuerpo-diplomacia .diplo-lista { flex-basis: 210px; }
-}
-@media (max-width: 1100px) {
-  .faccion-lateral { flex-basis: 180px; min-width: 180px; }
-  .faccion-marco { gap: 12px; }
-  .faccion-cuerpo-diplomacia .diplo-lista { flex-basis: 190px; }
-  /* En la columna estrecha, los datos de la Facción en filas de «rótulo … cifra». */
-  .faccion-lateral-resumen .faction-roles { grid-template-columns: 1fr; gap: 4px; }
-  .faccion-lateral-resumen .faction-roles div { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 6px; padding: 4px 8px; }
-  .faccion-lateral-resumen .faction-roles strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .faccion-lateral .liga-fila { flex-direction: column; align-items: flex-start; }
-}
 @media (max-height: 800px) {
-  .faccion-lateral-escudo { padding: 2px 0; }
-  .faccion-lateral-escudo .sigilo { width: min(84px, 50%); }
   .faccion-pestana { padding: 4px 12px; }
-}
-/* Por debajo de 900 px la ventana va en una sola columna (regla de la Facción): la lista pasa arriba, en una franja que se desplaza. */
-@media (max-width: 900px) {
-  .faccion-cuerpo-diplomacia .diplo-marco { flex-direction: column-reverse; justify-content: flex-end; }
-  .faccion-cuerpo-diplomacia .diplo-lista { flex: none; width: 100%; max-height: 30vh; box-sizing: border-box; }
-  .faccion-cuerpo-diplomacia .diplo-centro { overflow: visible; }
-  .faccion-lateral { flex: none; overflow: visible; }
 }
 
 /* ── Mercenarios por contrato (0.77.0): tablón del campamento, pestaña de la Facción y ficha ── */
@@ -2515,8 +2114,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .merc-valorar-fila { display: flex; align-items: center; gap: 6px; }
 .merc-valorar-fila > span { flex: 1; display: flex; flex-direction: column; }
 .merc-valorar-fila small { font-size: 0.72rem; color: var(--text-secondary); }
-.merc-marca { display: inline-flex; align-items: center; gap: 2px; font-size: 0.66rem; padding: 0 6px; border-radius: 999px; border: 1px solid var(--bronce); color: var(--oro); background: rgba(0, 0, 0, 0.3); vertical-align: middle; }
-.merc-marca-perm { border-color: var(--oro); }
 .merc-oferta [hidden], .merc-contrato [hidden] { display: none !important; }
 .merc-rango-nombre { color: var(--oro); font-weight: 700; }
 .merc-publico { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; padding: 4px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--bronce-osc); }
@@ -2729,28 +2326,6 @@ svg.partida-emblema { width: 36px; } /* el símbolo suelto (respuesta antigua de
 .obra-cola-casilla.danado { border-color: rgba(226, 103, 90, 0.6); }
 .obra-cola-n { position: absolute; top: 2px; left: 3px; font-size: 0.66rem; font-weight: 700; color: var(--oro); }
 .obra-cola-danado { position: absolute; top: 2px; right: 3px; font-size: 0.62rem; color: var(--obra-rojo); }
-
-/* Las fichas de un almacén. */
-.prod-fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
-.prod-ficha { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'icono neto' 'icono cifra' 'stock stock' 'flujo flujo'; align-items: center; gap: 1px 6px; padding: 6px 7px 6px; min-width: 0; overflow: hidden; border: 1px solid rgba(107, 74, 41, 0.7); border-radius: 3px; background: linear-gradient(180deg, rgba(36, 27, 17, 0.95), rgba(18, 14, 9, 0.95)); cursor: help; }
-.prod-ficha.sube { border-color: rgba(127, 207, 106, 0.4); }
-.prod-ficha.baja { border-color: rgba(226, 103, 90, 0.55); }
-.prod-ficha.lleno { border-color: rgba(224, 165, 58, 0.75); }
-.prod-ficha-icono { grid-area: icono; font-size: 1.35rem; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)); }
-.prod-ficha-neto { grid-area: neto; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
-.prod-ficha-cifra { grid-area: cifra; min-width: 0; display: flex; align-items: center; gap: 2px; font-size: 0.72rem; color: var(--pergamino); white-space: nowrap; }
-.prod-ficha-cifra small { color: var(--text-muted); }
-.prod-stock { grid-area: stock; display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); overflow: hidden; }
-.prod-stock i { display: block; height: 100%; background: linear-gradient(90deg, #8a6a3c, var(--oro)); }
-.prod-ficha.lleno .prod-stock i { background: var(--obra-ambar); }
-.prod-flujo { grid-area: flujo; display: flex; height: 3px; margin-top: 2px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
-.prod-flujo i.entra { background: var(--obra-verde); }
-.prod-flujo i.sale { flex: 1; background: var(--obra-rojo); }
-.prod-flujo.quieto { opacity: 0.4; }
-.prod-ficha-aviso { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; border-radius: 2px; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.04em; }
-.prod-ficha-aviso.lleno { background: var(--obra-ambar); color: #1a1208; }
-.prod-ficha-aviso.baja { background: rgba(226, 103, 90, 0.9); color: #fff; animation: obra-latido 1.6s ease-in-out infinite; }
-.prod-ficha .cifra-cero { color: var(--text-muted); }
 
 /* Medallón de nivel: escudo de bronce con la cifra. */
 .medallon-nivel { position: relative; display: inline-grid; place-items: center; width: 40px; height: 46px; flex: none; color: var(--oro-claro); }
@@ -3189,7 +2764,6 @@ button.obra-chip { cursor: pointer; font: inherit; }
 /* Estado: el color va con cómo está (verde, ámbar, rojo; en rojo late) */
 .asent-recurso.tono-bien { --tono: var(--obra-verde); }
 .asent-recurso.tono-medio { --tono: var(--obra-ambar); }
-.asent-recurso.tono-mal { --tono: var(--obra-rojo); border-color: var(--obra-rojo); animation: obra-latido 1.6s ease-in-out infinite; }
 .asent-recurso[class*="tono-"] { color: var(--tono); }
 .asent-recurso[class*="tono-"] .asent-recurso-barra::before { background: var(--tono); box-shadow: 0 0 4px var(--tono); }
 
@@ -3446,83 +3020,10 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 
 /* Tecnología como pestaña de la Facción (0.123.0; antes, el panel lateral de la barra de arriba): con más sitio, las filas son tarjetas y los botones,
  * de su tamaño. */
-.faccion-tecnologia .tec-panel { gap: 10px; }
-.faccion-tecnologia .tec-lista { font-size: 0.9rem; gap: 8px; }
 .salida-hueco.ajena { border-style: dotted; }
-
-/* Plazas propias desde fuera en la ventana Facción (0.141.0) */
-.faccion-cuerpo.faccion-cuerpo-ancho { width: 100%; }
-/* La vista reducida: la misma barra de la plaza (hudBronce.css) con Población, Obras y Guarnición de más y el almacén entero. */
-.fplaza-pie { margin: 6px 0 10px; }
-.fplaza-pie .asent-recurso::after { bottom: auto; top: calc(100% + 7px); z-index: 6; }
-.faccion-plaza.abierta { background: rgba(0, 0, 0, 0.18); }
-.faccion-plaza.capital.abierta { background: rgba(169, 121, 63, 0.14); }
-.fplaza-detalle { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-top: 10px; }
-.fplaza-columna { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.fplaza-bloque { min-width: 0; }
-.fplaza-poblacion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.fplaza-poblacion > div { display: flex; flex-direction: column; align-items: center; padding: 4px; border: 1px solid rgba(169, 121, 63, 0.25); border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
-.fplaza-poblacion strong { font-family: var(--fuente-titulo); color: var(--pergamino); font-size: 1rem; }
-.fplaza-poblacion small { font-size: 0.68rem; color: var(--text-muted); }
-.fplaza-obra { display: grid; grid-template-columns: 24px minmax(0, 1fr) 80px auto; align-items: center; gap: 6px; padding: 3px 0; font-size: 0.8rem; }
-.fplaza-obra-icono { display: inline-flex; justify-content: center; }
-.fplaza-obra-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pergamino); }
-.fplaza-obra-nombre small, .fplaza-obra > small { color: var(--text-secondary); font-size: 0.72rem; }
-.fplaza-guarnicion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0; font-size: 0.8rem; }
-.fplaza-guarnicion strong { min-width: 70px; }
-.fplaza-tropa { display: inline-flex; align-items: center; gap: 2px; }
-.fplaza-tropa small { font-size: 0.72rem; color: var(--text-secondary); }
-.fplaza-almacen .prod-fichas { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
-@media (max-width: 720px) {
-  .fplaza-detalle { grid-template-columns: 1fr; }
-  .faccion-plaza-fila { flex-wrap: wrap; gap: 8px; }
-  .faccion-plaza-fila .faccion-plaza-info { flex-basis: 100%; }
-}
 
 /* Diplomacia: el constructor de la propuesta y el panel derecho (0.143.0) */
 .propuesta { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--bronce-osc); border-radius: 4px; background: rgba(0, 0, 0, 0.22); }
-.propuesta-interior { display: flex; flex-direction: column; gap: 10px; }
-.propuesta-barra { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); box-shadow: inset 0 2px 0 var(--oro); }
-.propuesta-opcion { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--oro-claro); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--bronce-osc); border-radius: 3px; cursor: pointer; }
-.propuesta-opcion:hover { border-color: var(--oro); }
-.propuesta-opcion.puesta { border-color: var(--oro); background: rgba(216, 184, 120, 0.18); box-shadow: inset 0 0 0 1px rgba(216, 184, 120, 0.4); }
-.propuesta-opcion.guerra { color: #ffb3a8; }
-.propuesta-opcion.guerra.puesta { border-color: var(--obra-rojo); background: rgba(160, 40, 30, 0.25); }
-.propuesta-cuerpo { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
-.propuesta-clausula { padding: 8px 10px; border: 1px solid var(--bronce); border-left: 3px solid var(--oro); border-radius: 3px; background: rgba(255, 255, 255, 0.03); }
-.propuesta-clausula.guerra { border-left-color: var(--obra-rojo); }
-.propuesta-clausula-cab { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 4px 8px; }
-.propuesta-clausula-cab strong { font-family: var(--fuente-titulo); color: var(--pergamino); }
-.propuesta-clausula-cab small { color: var(--text-secondary); font-size: 0.75rem; }
-.propuesta-icono { font-size: 1.1rem; }
-.propuesta-quitar { padding: 2px 7px; font: inherit; color: var(--text-secondary); background: none; border: 1px solid var(--bronce-osc); border-radius: 3px; cursor: pointer; }
-.propuesta-quitar:hover { color: #ffb3a8; border-color: var(--obra-rojo); }
-.propuesta-terminos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
-.propuesta-pie { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.propuesta-pie .falta { color: #ffb3a8; font-size: 0.78rem; }
-@media (max-width: 720px) { .propuesta-clausula-cab { grid-template-columns: auto 1fr auto; } .propuesta-clausula-cab small { grid-column: 1 / -1; } }
-.diplo-seccion { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 6px; padding: 2px 0; font: inherit; color: var(--oro); background: none; border: none; cursor: pointer; text-align: left; }
-.diplo-seccion .faction-kicker { margin: 0; }
-.diplo-seccion:hover .faction-kicker { color: var(--oro-claro); }
-.diplo-bots { align-self: stretch; margin-bottom: 4px; }
-.diplo-bots.activo { border-color: var(--oro); color: var(--oro-claro); }
-.diplo-seccion-fila { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
-.diplo-seccion-fila .diplo-seccion { margin-top: 0; width: auto; flex: 1; min-width: 0; }
-.diplo-seccion small { margin-left: auto; font-size: 0.72rem; color: var(--text-muted); }
-.propuesta-pie .btn-primary { width: auto; min-width: 170px; padding-left: 18px; padding-right: 18px; }
-/* El cupo de plazas en el resumen de la Facción (0.148.0) */
-.faccion-cupos { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.faccion-cupos-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 5px; }
-.faccion-cupo { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 5px 2px 4px; border: 1px solid var(--bronce-osc); border-radius: 4px; background: rgba(0, 0, 0, 0.3); }
-.faccion-cupo-nombre { color: var(--oro); font-size: 0.95rem; line-height: 1; }
-.faccion-cupo strong { font-family: var(--fuente-titulo); color: var(--oro); font-size: 1.05rem; line-height: 1.1; white-space: nowrap; }
-.faccion-cupo strong small { color: var(--text-muted); font-size: 0.8rem; }
-.faccion-cupo-barra { align-self: stretch; margin: 1px 3px 0; height: 3px; border-radius: 2px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
-.faccion-cupo-barra i { display: block; height: 100%; background: var(--oro); }
-.faccion-cupo.lleno { border-color: rgba(196, 98, 64, 0.6); }
-.faccion-cupo.lleno strong { color: #e9b8a4; }
-.faccion-cupo.lleno .faccion-cupo-barra i { background: var(--terracota); }
-.faccion-cupo.cerrado { opacity: 0.45; }
 /* 0.152.0 · Panel de rendimiento (F10): abajo a la derecha, encima de todo salvo los diálogos; letra fija para que las cifras no bailen */
 .rendimiento-panel { position: fixed; right: 12px; bottom: 12px; z-index: 90; width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; padding: 8px 10px 10px; background: rgba(12, 10, 8, 0.9); border: 1px solid var(--bronce); border-radius: 3px; color: var(--pergamino); font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; pointer-events: auto; }
 .rendimiento-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--oro-claro); font-weight: 700; }
@@ -3538,79 +3039,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .rendimiento-grupo th { text-align: right; color: var(--text-muted); font-weight: 400; }
 .rendimiento-grupo td { text-align: right; padding: 0 0 0 6px; }
 .rendimiento-grupo th:first-child, .rendimiento-grupo td:first-child { text-align: left; padding-left: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* =====================================================================================
-   Árbol de tecnologías (pestaña Tecnología de Facción, 0.158.0; Víctor 2026-11-06, prototipo del hilo del árbol de tropas): carriles por tema
-   (filas) × Eras (columnas), cartas como las losetas de obra y líneas en ángulo recto trazadas en un SVG sobre la rejilla (`ui/arbolTecnologias.ts`).
-   ===================================================================================== */
-.tec-con-arbol { display: flex; flex-direction: column; gap: 12px; }
-.tec-arbol {
-  --ta-carta: 196px; --ta-hueco: 46px; --ta-carril: 150px; --ta-canal: 20px;
-  --ta-texto-2: #b9a88b; --ta-texto-3: #8d7c63;
-  display: grid; gap: 10px; min-width: 0;
-}
-.ta-mandos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.ta-ayuda { font-size: 0.78rem; color: var(--ta-texto-3); }
-.ta-btn-sec { font: 500 13px inherit; font-family: inherit; background: linear-gradient(180deg, #241c14, #17110c); border: 1px solid var(--bronce-osc); color: var(--pergamino); padding: 6px 12px; border-radius: 3px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(241,220,174,.08); display: inline-flex; align-items: center; gap: 8px; }
-.ta-btn-sec:hover { border-color: var(--bronce); }
-.ta-btn-sec[aria-pressed="true"] { border-color: var(--oro); color: var(--oro-claro); }
-.ta-btn-sec .caja { width: 12px; height: 12px; border: 1px solid currentColor; border-radius: 2px; display: grid; place-items: center; font-size: 10px; line-height: 1; }
-.ta-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--ta-texto-2); align-items: center; }
-.ta-leyenda > span { display: inline-flex; align-items: center; gap: 7px; }
-.ta-muestra { width: 22px; height: 14px; border-radius: 2px; border: 1px solid; flex: none; background: rgba(70,52,30,.97); }
-.ta-muestra.adoptada { border-color: var(--oro); background: rgba(110,82,42,.97); }
-.ta-muestra.adoptable { border-color: var(--obra-verde); }
-.ta-muestra.revelada { border-color: var(--obra-azul); }
-.ta-muestra.logro { border-color: var(--obra-ambar); }
-.ta-muestra.bloqueada { border-color: rgba(107,74,41,.55); background: rgba(20,16,11,.78); }
-.ta-muestra.futura { border-color: rgba(107,74,41,.55); background: repeating-linear-gradient(135deg, rgba(0,0,0,.4) 0 3px, rgba(20,16,11,.78) 3px 6px); }
-.ta-btn-sec:focus-visible, .ta-carta:focus-visible { outline: 2px solid var(--oro-claro); outline-offset: 2px; }
-
-/* El tablero */
-.ta-tablero-marco { min-width: 0; border: 1px solid var(--bronce); border-radius: 3px; box-shadow: var(--placa-sutil); background: var(--marco-panel); margin: 4px; overflow: hidden; }
-.ta-tablero { position: relative; display: grid; column-gap: var(--ta-hueco); row-gap: 0; overflow-x: auto; overflow-y: hidden; padding-right: calc(var(--ta-hueco) / 2); cursor: grab; scrollbar-color: var(--bronce-osc) var(--marco-panel); }
-.ta-tablero.arrastrando { cursor: grabbing; user-select: none; }
-.ta-era-fondo { grid-row: 1 / -1; margin-inline: calc(var(--ta-hueco) / -2); z-index: 0; }
-.ta-era-fondo.par { background: rgba(169,121,63,.04); }
-.ta-era-fondo.raya { border-left: 1px dashed rgba(169,121,63,.4); }
-.ta-era-fondo.futura { background: repeating-linear-gradient(135deg, rgba(0,0,0,.28) 0 9px, transparent 9px 18px); }
-.ta-carril-fondo { grid-column: 1 / -1; z-index: 0; margin-right: calc(var(--ta-hueco) / -2); border-block: 1px solid rgba(107,74,41,.45); background: rgba(241,220,174,.022); }
-.ta-carril-fondo.par { background: rgba(241,220,174,.045); }
-.ta-esquina, .ta-carril-nombre { position: sticky; left: 0; z-index: 5; background: linear-gradient(90deg, var(--marco-bg-alt), var(--marco-bg)); border-right: 1px solid var(--bronce-osc); box-shadow: 8px 0 14px -6px rgba(0,0,0,.55); }
-.ta-esquina { grid-column: 1; grid-row: 1; border-bottom: 1px solid var(--bronce); display: flex; align-items: flex-end; padding: 0 12px 12px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ta-texto-3); }
-.ta-carril-nombre { grid-column: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px 12px; color: var(--oro); --relleno: rgba(205,160,90,.3); }
-.ta-carril-nombre strong { font: 600 12.5px/1.2 var(--fuente-titulo); letter-spacing: .06em; text-transform: uppercase; color: var(--oro-claro); }
-.ta-carril-nombre small { font-size: 11px; color: var(--ta-texto-3); }
-.ta-era-cab { position: relative; z-index: 2; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; align-content: center; padding: 16px 2px 14px; border-bottom: 1px solid var(--bronce); }
-.ta-era-cab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px; background: var(--denticulo); opacity: .45; }
-.ta-era-num { grid-row: 1 / span 4; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 700 18px var(--fuente-titulo); color: #201509; background: radial-gradient(circle at 35% 30%, var(--oro-claro), var(--oro) 52%, #8a6530); box-shadow: 0 0 0 1px var(--tinta), 0 0 0 3px var(--bronce-osc), 0 0 0 4px var(--tinta), 0 6px 12px rgba(0,0,0,.5); }
-.ta-era-nombre { font: 600 15px/1.2 var(--fuente-titulo); letter-spacing: .03em; color: var(--oro-claro); }
-.ta-era-sub { font-size: 11.5px; color: var(--ta-texto-2); }
-.ta-era-coste { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11.5px; color: var(--ta-texto-2); }
-.ta-era-marca { position: absolute; top: 10px; right: 0; font: 600 9.5px inherit; font-family: inherit; letter-spacing: .14em; text-transform: uppercase; padding: 2px 6px; border-radius: 2px; }
-.ta-era-marca.actual { color: #10200c; background: var(--obra-verde); }
-.ta-era-marca.futura { color: var(--ta-texto-2); border: 1px solid var(--bronce-osc); }
-.ta-era-sigue { grid-column: 2; margin-top: 6px; display: grid; gap: 4px; font-size: 11.5px; color: var(--oro); }
-.ta-era-sigue b { color: var(--oro-claro); font-weight: 600; font-variant-numeric: tabular-nums; }
-.ta-era-sigue .barra { height: 5px; border-radius: 1px; border: 1px solid var(--bronce-osc); background: linear-gradient(90deg, var(--oro) calc(var(--p) * 100%), rgba(0,0,0,.35) 0); max-width: 220px; }
-.ta-lineas { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; overflow: visible; }
-
-/* Las cartas (losetas de obra, .obra-construir) */
-.ta-carta { position: relative; z-index: 2; align-self: start; margin-block: 7px; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 8px 10px; text-align: left; font: inherit; color: var(--oro-claro); cursor: pointer;
-  border: 1px solid var(--bronce); border-radius: 3px; background: linear-gradient(180deg, rgba(70,52,30,.97), rgba(28,21,13,.97)); --relleno: rgba(205,160,90,.3);
-  box-shadow: inset 0 1px 0 rgba(241,220,174,.08), 0 2px 0 var(--tinta), 0 6px 14px rgba(0,0,0,.45); transition: transform .1s, box-shadow .15s, border-color .15s, opacity .15s, filter .15s; }
-.ta-carta:hover, .ta-carta.foco { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 14px rgba(232,190,100,.42); transform: translateY(-1px); }
-.ta-carta-cab { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
-.ta-carta-nombre { font-weight: 600; font-size: 12.5px; line-height: 1.25; color: var(--oro-claro); }
-.ta-medalla { flex: none; width: 18px; height: 18px; margin: -1px -2px 0 0; border-radius: 50%; display: grid; place-items: center; font: 700 11px/1 inherit; font-family: inherit; }
-.ta-medalla:empty { display: none; }
-.ta-carta-abre { display: flex; flex-wrap: wrap; gap: 4px 5px; align-items: center; min-height: 24px; }
-.ta-abre-ico { position: relative; display: inline-flex; color: var(--oro-claro); filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
-.ta-abre-ico .nivel { position: absolute; right: -4px; bottom: -3px; font: 600 9px/1.2 inherit; font-family: inherit; background: var(--tinta); color: var(--oro); border: 1px solid var(--bronce-osc); border-radius: 2px; padding: 0 2px; }
-.ta-abre-rec { display: inline-flex; align-items: center; gap: 2px; font-size: 16px; line-height: 1; }
-.ta-abre-rec b { font-size: 11px; color: var(--oro); }
-.ta-abre-canon { font-size: 11px; color: var(--obra-ambar); border: 1px dashed rgba(224,165,58,.6); border-radius: 2px; padding: 1px 5px; }
-.ta-abre-efecto { font-size: 11px; color: var(--pergamino); border: 1px solid rgba(201,162,39,.55); border-radius: 2px; padding: 1px 5px; }
 /* 0.205.0: la ficha de combate de la tropa en su tooltip (ui/fichaCombate.ts), con el color de su rareza. */
 .ta-rareza { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 11px; padding: 0 6px; border-radius: 2px; border: 1px solid currentColor; }
 .ta-rareza.r-comun { color: #c9c2b0; }
@@ -3623,39 +3051,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .ta-combate thead th { color: var(--text-secondary); font-weight: 500; font-size: 10.5px; }
 .ta-combate tbody th { text-align: left; color: var(--text-secondary); font-weight: 500; }
 .ta-combate tbody tr + tr { border-top: 1px solid rgba(255,255,255,.06); }
-.ta-carta-pide { display: grid; gap: 3px; font-size: 11px; line-height: 1.25; color: var(--ta-texto-2); }
-.ta-pide { display: flex; gap: 6px; align-items: center; }
-.ta-pide svg { flex: none; }
-.ta-arranque { font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--oro); }
-.ta-carta-estado { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 11px; color: var(--ta-texto-2); border-top: 1px solid rgba(107,74,41,.6); padding-top: 6px; }
-.ta-btn-mini { font: 600 9.5px/1.6 var(--fuente-titulo); letter-spacing: .08em; text-transform: uppercase; color: #201509; background: linear-gradient(180deg, var(--oro-claro), var(--oro) 45%, #b98f4e); border: 1px solid #7a5626; border-radius: 2px; padding: 0 7px; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 1px 0 var(--tinta); }
-.ta-carta.adoptada { border-color: var(--oro); background: linear-gradient(180deg, rgba(110,82,42,.97), rgba(48,35,19,.97)); }
-.ta-carta.adoptada .ta-medalla { background: radial-gradient(circle at 35% 30%, var(--oro-claro), var(--oro) 55%, #8a6530); color: #201509; box-shadow: 0 0 0 1px var(--tinta); }
-.ta-carta.adoptable { border-color: var(--obra-verde); box-shadow: 0 0 0 1px rgba(127,207,106,.55), 0 0 16px rgba(127,207,106,.28); animation: ta-latido 2.6s ease-in-out infinite; }
-.ta-carta.adoptable .ta-medalla { background: var(--obra-verde); color: #10200c; }
-.ta-carta.revelada { border-color: var(--obra-azul); }
-.ta-carta.revelada .ta-medalla { background: var(--obra-azul); color: #0b1a2c; }
-.ta-carta.logro { border-color: var(--obra-ambar); }
-.ta-carta.logro .ta-medalla { background: var(--obra-ambar); color: #2a1a04; }
-.ta-carta.bloqueada, .ta-carta.futura { border-color: rgba(107,74,41,.55); background: rgba(20,16,11,.78); --relleno: rgba(120,100,80,.12); }
-.ta-carta.bloqueada .ta-carta-nombre, .ta-carta.futura .ta-carta-nombre { color: rgba(237,224,196,.62); }
-.ta-carta.bloqueada .ta-abre-ico, .ta-carta.futura .ta-abre-ico { color: rgba(190,165,125,.55); }
-.ta-carta.bloqueada .ta-abre-rec, .ta-carta.futura .ta-abre-rec { filter: grayscale(.7); opacity: .6; }
-.ta-carta.futura { opacity: .72; }
-@keyframes ta-latido { 50% { box-shadow: 0 0 0 1px rgba(127,207,106,.8), 0 0 22px rgba(127,207,106,.45); } }
-
-/* Líneas */
-.ta-arista { fill: none; stroke: var(--bronce); stroke-width: 2; stroke-linejoin: miter; opacity: .85; marker-end: url(#ta-punta); transition: opacity .15s, stroke .15s; }
-.ta-arista.muestra { opacity: 1; marker-end: none; }
-.ta-arista.implicita { stroke-dasharray: 6 4; }
-.ta-arista.logro { stroke-dasharray: 1 5; stroke-linecap: round; stroke-width: 2.6; }
-.ta-arista.cruce { opacity: 0; }
-.ta-tablero.todas .ta-arista.cruce { opacity: .5; }
-.ta-tablero.activo .ta-arista { opacity: .1; }
-.ta-tablero.activo .ta-arista.baja { opacity: .5; }
-.ta-tablero.activo .ta-arista.luz { opacity: 1; stroke: var(--oro-claro); marker-end: url(#ta-punta-luz); filter: drop-shadow(0 0 3px rgba(232,190,100,.6)); }
-.ta-tablero.activo .ta-carta:not(.luz):not(.baja) { opacity: .3; filter: saturate(.4); }
-.ta-tablero.activo .ta-carta.baja:not(.luz) { opacity: .7; }
 
 /* Iconos de recurso y edificio en línea */
 .ta-rec { display: inline-flex; align-items: center; vertical-align: middle; gap: 2px; padding: 0 4px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: rgba(0,0,0,.28); white-space: nowrap; line-height: 1.5; color: var(--pergamino); }
@@ -3680,15 +3075,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .ta-n { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ta-tec { color: var(--oro-claro); font-weight: 600; }
 .ta-nota { color: var(--ta-texto-2); font-size: 12px; margin-top: 8px; }
-.ta-req { margin: 8px 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ta-texto-2); }
-.ta-req + ul { margin-top: 0; }
-.ta-barra { display: block; position: relative; height: 20px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: rgba(0,0,0,.35); overflow: hidden; }
-.ta-barra > span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--bronce-osc), var(--bronce)); }
-.ta-barra.hecha > span { background: linear-gradient(90deg, var(--bronce), var(--oro)); }
-.ta-barra > b { position: relative; display: block; text-align: center; line-height: 18px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: #f2e6cf; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
-.ta-barra-carta { flex: 1 1 100%; height: 16px; margin-top: 1px; }
-.ta-barra-carta > b { line-height: 14px; font-size: 11px; }
-.ta-barra-pie { margin-top: 4px; font-size: 12px; color: var(--ta-texto-2); }
 .ta-estado-caja { margin: 8px 0 2px; padding: 7px 9px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: rgba(0,0,0,.25); font-size: 12.5px; }
 .ta-estado-caja.adoptada { border-color: var(--oro); }
 .ta-estado-caja.adoptable { border-color: var(--obra-verde); }
@@ -3697,29 +3083,9 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .ta-estado-caja b { font-weight: 600; }
 .ta-estado-caja ul { list-style: none; padding: 0; margin-top: 4px; }
 .ta-tip .ok { color: var(--obra-verde); } .ta-tip .no { color: #e2675a; }
-.ta-etq { display: inline-block; font: 600 10px inherit; font-family: inherit; letter-spacing: .1em; text-transform: uppercase; color: var(--obra-ambar); border: 1px solid currentColor; border-radius: 2px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
-.ta-ficha-acciones { display: grid; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--bronce-osc); }
-.ta-ficha-acciones:not(:has(button, .ta-ficha-nota)) { display: none; }
-.ta-ficha-acciones .faction-error:empty { display: none; }
-.ta-ficha-boton { margin: 0; width: 100%; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; font-size: 0.85rem; }
-.ta-ficha-boton .ta-rec { font-size: 12px; }
-.ta-ficha-nota { margin: 0; font-size: 12px; color: var(--ta-texto-2); }
 
 /* Debajo del árbol: logros del mundo y Aedas */
-.tec-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 18px; }
-.tec-extra { min-width: 0; padding: 10px 12px; border: 1px solid var(--bronce-osc); border-radius: 3px; background: rgba(0,0,0,.18); }
-
-@media (prefers-reduced-motion: reduce) { .ta-carta, .ta-arista { transition: none; } .ta-carta.adoptable { animation: none; } }
-@media (max-width: 640px) {
-  .tec-arbol { --ta-carril: 52px; --ta-carta: 184px; --ta-hueco: 40px; }
-  .ta-carril-nombre { padding: 8px; align-items: center; }
-  .ta-carril-nombre strong, .ta-carril-nombre small, .ta-esquina span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-
-.ta-carta .ta-rec { font-size: 11px; }
-.ta-carta .ta-rec i { font-size: 12px; }
 .ta-rec .ritmo, .ta-rec svg { color: var(--oro); }
-.ta-carta.bloqueada .ta-rec, .ta-carta.futura .ta-rec { opacity: .6; }
 .ta-tip-cab > svg { color: var(--oro-claro); }
 .ta-fichas { display: flex; flex-wrap: wrap; gap: 4px; }
 /* Los tooltips con ficha de la plaza (0.192.0, ui/tipFicha.ts y ui/tipsPlaza.ts): los edificios de Construir y los recursos del Almacén, con la
@@ -3732,7 +3098,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .tip-ficha .ta-edi .tip-nombre { color: var(--pergamino); font-size: 12px; margin-left: 2px; }
 .tip-ficha .tip-iconos { display: inline-flex; gap: 2px; vertical-align: middle; }
 .tip-ficha .tip-iconos .ta-rec.ta-edi { padding: 1px 2px; }
-.prod-ficha:focus-visible { outline: 2px solid var(--oro); outline-offset: 1px; }
 /* Los siete huecos y la ficha de una pieza (`ui/objetosHeroe.ts`), en el héroe ajeno y en los mercenarios */
 .obj-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .obj-huecos { display: grid; gap: 6px; }
@@ -3764,7 +3129,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .obj-ficha-cab small { color: var(--text-secondary); font-size: 0.78rem; }
 .obj-atributos { color: var(--pergamino); }
 .obj-tabla abbr { text-decoration: none; }
-.tec-extra .form-input { max-width: 100%; min-width: 0; box-sizing: border-box; }
 
 /* La ventana Aedas del riel de la plaza (0.170.0) */
 .aedas-ventana { display: flex; flex-direction: column; gap: 14px; }
@@ -3810,12 +3174,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .carro-fila.avanzada-carga { gap: 6px; }
 .carro-fila.avanzada-carga .form-input { width: 54px; padding: 4px 6px; }
 
-/* Facción → Plazas (0.178.0): la fila de una plaza con interior se pulsa para desplegarla */
-.faccion-plaza-fila[data-plaza-detalle] { cursor: pointer; border-radius: 6px; }
-.faccion-plaza-fila[data-plaza-detalle]:hover { background: rgba(169, 121, 63, 0.08); }
-.faccion-plaza-fila[data-plaza-detalle]:focus-visible { outline: 1px solid var(--acento); }
-.faccion-plaza-flecha { display: inline-block; width: 1em; color: var(--acento); }
-
 .mapa-screen > .mapa-capas { left: 16px; right: auto; bottom: 16px; }
 .mapa-screen > .mapa-capas .mapa-capas-lista { left: 48px; right: auto; }
 
@@ -3833,8 +3191,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 }
 @media (prefers-reduced-motion: reduce) { .mapa-screen > .puerta-ventana { animation: none; } }
 
-.ta-ficha-nota.falta { color: #e58a6f; }
-
 /* Pausar consumo (0.199.0; desde 0.251.1 se toca el hueco del bien en la despensa del Estado): en la ventana de Facción, la pieza del bien pausado lleva ⏸. */
 .comida-grupo { display: grid; gap: 4px; }
 .comida-quien { font-size: 0.72rem; color: var(--text-secondary); letter-spacing: 0.04em; }
@@ -3845,27 +3201,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 /* Rumores de la taberna (0.199.0): la fila de las vetas de estaño, con el «ya lo sabe» en lugar del botón. */
 .intel-rumor-sabido { font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; }
 .intel-rumores { grid-column: 1 / -1; }
-
-/* El panel lateral de la Facción sin los cinco cuadros (Víctor, 2026-11-10; ui/pestanaFaccion.ts): el nivel como escudo en la esquina inferior
-   derecha del blasón, miembros, prestigio y reputación en una franja, y el Rey y el Embajador en una línea. */
-.faccion-escudo-con-nivel { position: relative; display: inline-block; line-height: 0; }
-.faccion-lateral-escudo .faccion-escudo-con-nivel { width: min(168px, 70%); }
-.faccion-lateral-escudo .faccion-escudo-con-nivel .sigilo { width: 100%; }
-.faccion-escudo-con-nivel .faccion-nivel { position: absolute; right: -10px; bottom: -6px; width: 46px; height: 53px; line-height: normal; }
-.faccion-escudo-con-nivel .faccion-nivel b { font-size: 1.35rem; }
-.faction-detail-header .faccion-escudo-con-nivel .faccion-nivel { right: -14px; bottom: -8px; width: 32px; height: 37px; }
-.faction-detail-header .faccion-escudo-con-nivel .faccion-nivel b { font-size: 0.95rem; }
-.faccion-franja { width: 100%; display: flex; justify-content: space-around; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 6px; border-top: 1px solid rgba(169, 121, 63, 0.3); border-bottom: 1px solid rgba(169, 121, 63, 0.3); }
-.faccion-franja-dato { display: inline-flex; align-items: center; gap: 6px; }
-.faccion-franja-dato i { font-style: normal; font-size: 1.1rem; }
-.faccion-franja-dato b { font-family: var(--fuente-titulo); font-size: 1.2rem; color: var(--oro-claro); }
-.faccion-lateral .faccion-prestigio { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.faccion-lateral .faccion-prestigio small { color: var(--text-secondary); font-size: 0.78rem; }
-.faccion-cargos-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
-.faccion-cargo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.faccion-cargo small { color: var(--text-secondary); font-size: 0.78rem; }
-.faccion-cargo b { color: var(--text-primary); overflow-wrap: anywhere; }
-.faccion-cargo.vacante b { color: var(--text-secondary); font-weight: 500; font-style: italic; }
 
 /* --- MÓVIL EN HORIZONTAL (revisión 2026-11-17) --------------------------------------------------
    El acceso se queda en vertical; ya dentro, el juego pide girar el móvil. */
@@ -3946,7 +3281,7 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
   .ta-tip { zoom: 0.6; max-height: calc((100vh - 16px) / 0.6); padding: 8px 12px; }
   .ta-tip h4 { margin-top: 8px; }
   /* Avisos y Crónica: centrados como el diario de misiones, en vez de pegados a la izquierda (Víctor, 2026-11-18) */
-  .jugador-panel:not(.jugador-panel-completo, .jugador-panel-diario, :has(> .bp)) { left: 50%; top: calc(50% + 16px); transform: translate(-50%, -50%); width: min(520px, calc(100% - 40px)); max-height: calc(100% - 70px); z-index: 9; } /* «Edificios y pueblos» no se enseña en el móvil (Víctor, 2026-11-18) */
+  .jugador-panel:not(.jugador-panel-diario, :has(> .bp)) { left: 50%; top: calc(50% + 16px); transform: translate(-50%, -50%); width: min(520px, calc(100% - 40px)); max-height: calc(100% - 70px); z-index: 9; } /* «Edificios y pueblos» no se enseña en el móvil (Víctor, 2026-11-18) */
   /* la barra del jugador: un solo botón con el menú; los demás siguen ahí, escondidos, y el menú les hace clic */
   .jugador-botones:has(> .jugador-menu-boton) > button:not(.jugador-menu-boton) { display: none !important; }
   .jugador-botones > .jugador-menu-boton { display: inline-flex !important; position: relative; }
@@ -3974,29 +3309,10 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
   /* las ventanas ocupan toda la pantalla, también donde están la barra de arriba y el riel (el ✕ las cierra) */
   .asent-ventana, .asent-ventana[data-ancho] { top: 6px; bottom: 6px; left: 6px; right: 6px; width: auto; max-height: none; transform: none; z-index: 20; animation-name: ventana-plaza-entra; }
   .asent-ventana[data-ancho="centrada"] { transform: none; }
-  /* los árboles (Tropa, Reclutamiento, Tecnología): fuera «Ver todas las conexiones», su ayuda y la leyenda, para ganar alto */
-  .ta-mandos, .ta-leyenda { display: none; }
-  /* Facción y Base personal: a toda la pantalla, con el lateral a la izquierda y las pestañas a la derecha (no apilados como en un móvil vertical) */
-  .jugador-panel.jugador-panel-completo { top: 6px; bottom: 6px; left: 6px; right: 6px; z-index: 20; padding: 12px; }
-  .jugador-panel.jugador-panel-faccion { overflow: hidden; }
-  .faccion-marco { flex-direction: row; gap: 12px; }
-  .faccion-lateral { flex: 0 0 24%; min-width: 0; padding: 8px; }
-  .faccion-lateral-escudo .faccion-escudo-con-nivel .sigilo { width: 100%; }
-  .faccion-lateral-nombre { font-size: 1rem; }
-  /* sin el título (redundante) y con «✕» como las otras ventanas: el contenido sube a ocupar la cabecera */
-  .jugador-panel.jugador-panel-completo { padding-top: 6px; }
-  .jugador-panel-completo > .faccion-cabecera { position: absolute; top: 6px; right: 8px; z-index: 3; margin: 0; }
-  .jugador-panel-completo > .faccion-cabecera .mapa-panel-jugador { display: none; }
-  .jugador-panel-completo > .faccion-cabecera .btn-secondary { font-size: 0; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; }
-  .jugador-panel-completo > .faccion-cabecera .btn-secondary::after { content: '✕'; font-size: 0.9rem; }
-  .faccion-lateral { overflow-x: hidden; }
   /* las nueve pestañas en una sola fila (dejan sitio a la ✕) y un escudo algo menor, para que el lateral enseñe más */
   /* la columna de la derecha se desplaza por su cuenta (la regla de los móviles verticales la dejaba sin scroll) y las pestañas se quedan arriba */
-  .faccion-marco { min-height: 0; }
-  .faccion-principal { overflow-y: auto; overflow-x: hidden; }
   .faccion-pestanas { flex-wrap: nowrap; gap: 2px; padding-right: 40px; position: sticky; top: 0; z-index: 2; background: var(--marco-bg); flex: none; }
   .faccion-pestana { padding: 4px 6px; font-size: 0.82rem; white-space: nowrap; }
-  .faccion-lateral-escudo .faccion-escudo-con-nivel { width: min(84px, 60%); }
   /* «Salir al mundo»: la ventana ocupa toda la pantalla y, arriba, las dos columnas lado a lado (cómo sales / la carga), con la tropa abajo */
   .salida-ventana, .salida-ventana.salida-preparando { width: calc(100% - 12px); height: calc(100% - 12px); }
   .salida-cuerpo { grid-template-columns: 1fr 1fr; overflow: hidden; }
@@ -4007,30 +3323,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
   .salida-hueco { min-height: 52px; }
   .salida-col + .salida-col { border-left: 1px solid var(--bronce-osc); border-top: none; }
   .obj-hueco { padding: 4px 8px; }
-  .liga-orla { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
-  .liga-orla svg, .liga-orla .sigilo { max-width: 100%; height: auto; }
-  /* Sin Facción (elegir, crear, pedir ingreso): aprovechan el ancho y no se desplazan; las dos opciones lado a lado, el formulario en dos columnas */
-  .jugador-panel-completo:not(.jugador-panel-faccion) > .faccion-cuerpo { padding: 0 36px 0 6px; min-height: 0; flex: 1 1 auto; overflow: hidden; }
-  .faction-empty-state, .faction-form-view { padding-top: 4px; }
-  .faction-empty-state h2, .faction-form-view h2 { font-size: 1.25rem; margin: 2px 0 4px; }
-  .faction-choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
-  .faction-empty-state { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; padding-bottom: 12px; }
-  .faction-choice-grid { flex: 1 1 auto; min-height: 0; }
-  .faction-choice { min-height: 0; align-items: center; text-align: center; gap: 10px; }
-  .faction-choice .choice-icon { font-size: 3rem; }
-  .faction-choice strong { font-size: 1.2rem; }
-  .faction-form-view { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
-  .faction-form-view > :not(.back-button):not(.faction-kicker) { grid-column: 1 / -1; }
-  .faction-form-view .back-button { align-self: center; }
-  /* Crear facción: las opciones más estrechas y el sigilo a 140 px, que quepa al lado */
-  .faccion-crear-dos { gap: 16px; padding: 6px 0 12px; }
-  .faccion-crear-opciones { width: 362px; }
-  .faccion-crear-opciones h2 { font-size: 1.25rem; margin: 0 0 4px; }
-  .faccion-crear-resultado #sigilo-previa svg { width: 140px; height: auto; }
-  .faccion-crear-nombre { font-size: 1.2rem; margin-top: 8px; }
-  .faccion-crear-boton { min-width: 180px; }
-  /* Pedir ingreso: la lista llena el resto y filas más bajas */
-  .jugador-panel-completo .faction-join-view .faction-list .faction-list-item { padding-top: 4px; padding-bottom: 4px; }
 }
 /* La rareza de la tropa en el borde: de su tooltip (la marca oculta que pone la ficha de combate) y de su carta en el árbol (Víctor, 2026-11-18). */
 .ta-tip:has(.ta-tip-marca.r-comun) { border-color: #8f897b; }
@@ -4098,14 +3390,11 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 /* la pieza de Nutrición: icono del estado, barra larga con la nutrición, cifra y flecha */
 .asent-recurso.nutricion { gap: 6px; padding-bottom: 4px; color: var(--estado); border-color: color-mix(in srgb, var(--estado) 55%, var(--bronce-osc)); }
 .asent-recurso.nutricion.muere { animation: obra-latido 1.6s ease-in-out infinite; }
-.raciones-medalla { padding: 2px 5px 3px; }
-.raciones-medalla-dibujo { width: 24px; height: 19px; color: var(--oro); }
 @media (prefers-reduced-motion: reduce) { .asent-recurso.nutricion.muere { animation: none; } }
 
 /* Elección con chips (src/ui/eleccion.ts): sustituye a los desplegables. */
 .eleccion { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .eleccion-fila { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 3px; overscroll-behavior-x: contain; }
-.faction-list-item > .eleccion { flex: 1; }
 .eleccion-op { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 3px 10px; border: 1px solid var(--bronce-osc); border-radius: 999px; background: rgba(0, 0, 0, 0.35); color: var(--text-secondary); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
 .eleccion-op:hover:not(:disabled) { border-color: var(--oro); color: var(--pergamino); }
 .eleccion-op.activo { border-color: var(--oro); background: rgba(201, 162, 39, 0.18); color: #ffe7a6; box-shadow: inset 0 0 0 1px rgba(216, 184, 120, 0.35); }
@@ -4191,36 +3480,10 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
 body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin), .pantalla-carga, .chat-raiz) { visibility: hidden; }
 
 /* Materias raras: marco morado donde salen */
-.prod-ficha.raro { border-color: #8f62c0; background: linear-gradient(180deg, rgba(48, 28, 64, 0.95), rgba(20, 12, 28, 0.95)); }
-.prod-ficha.raro::after { content: '◆'; position: absolute; top: 1px; left: 3px; font-size: 0.55rem; color: #c9a6f0; }
 .mercado-bien.raro { box-shadow: inset 3px 0 0 #a978d8; }
 .mercado-bien.raro small::after { content: ' · raro'; color: #c9a6f0; }
 
 /* Mantenimiento solo icono */
-.plaza-3d .asent-pie-barra .asent-recurso.mant { min-height: 0; padding: 0 2px; }
-.mant-icono { display: block; filter: drop-shadow(0 1px 0 #000a); }
-.mant-bien .mant-icono { filter: drop-shadow(0 0 4px rgba(159, 208, 106, 0.5)); }
-.mant-perdiendo .mant-icono { animation: mant-late 1.6s ease-in-out infinite; }
-@keyframes mant-late { 50% { filter: drop-shadow(0 0 5px rgba(232, 181, 74, 0.85)); } }
-.mant-mal .mant-icono { filter: drop-shadow(0 0 5px rgba(226, 103, 90, 0.75)); }
-
-/* Facción › Plazas con la barra de la plaza (sus reglas en hudBronce.css valen para las dos) */
-.fplaza-pie .asent-pie-barra { justify-content: flex-start; }
-.plaza-3d .asent-pie-barra .asent-recurso.pob-total, .fplaza-pie .asent-pie-barra .asent-recurso.pob-total { padding-bottom: 0; font: 700 0.95rem var(--fuente-titulo); color: var(--oro-claro); }
-
-/* El Orden en pequeño (Facción › Plazas) y los efectos en el detalle */
-.asent-recurso.ord-mini { gap: 6px; padding: 0 2px !important; min-height: 0 !important; }
-.ord-mini-va { font-style: normal; font-size: 0.66rem; color: var(--acento); }
-.ord-mini small { font: 600 0.74rem var(--fuente-titulo); color: var(--acento); letter-spacing: 0.04em; }
-.ord-mini-fuego { font-style: normal; font-size: 0.85rem; }
-.fplaza-efecto { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
-.fplaza-efecto strong { display: block; font: 600 0.84rem var(--fuente-titulo); color: var(--pergamino); }
-.fplaza-efecto small { font-size: 0.74rem; color: var(--text-secondary); }
-.faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-grupo { padding: 0 7px; }
-.faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-piezas { gap: 4px; }
-.faccion-plaza .fplaza-pie .asent-pie-barra .asent-recurso { gap: 4px; padding-left: 3px; padding-right: 3px; font-size: 0.78rem; }
-.ord-mini-simbolo { display: block; flex: none; }
-.ord-mini-cifra { font: 700 0.95rem var(--fuente-titulo); color: var(--acento); font-variant-numeric: lining-nums tabular-nums; text-shadow: 0 1px 0 #000a; }
 
 /* El rebaño de la aldea ganadera como un vaso micénico (2026-12-17, maqueta «Rebaño de la aldea ganadera») */
 .rebano-vaso { margin: 10px 0 4px; border-top: 5px solid #5a2412; border-bottom: 5px solid #5a2412; background: radial-gradient(ellipse at 50% 40%, #f2dcb2 0, transparent 70%), #e7cfa0; color: #4a1c0e; padding: 10px 12px; font-size: 0.78rem; line-height: 1.35; }

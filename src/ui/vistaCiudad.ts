@@ -1,9 +1,9 @@
 // La vista de la plaza: el edificio elegido (con un clic en la vista 3D o en el lienzo) y su carta, y el letrero al pasar por encima. Y la ventana «Información».
 import type { ProyeccionJugador } from '../apiCliente';
-import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSOS_RAROS } from '../paletas';
+import { EDIFICIO_NOMBRE, RECURSO_ICONO } from '../paletas';
 import { edificioBajoCursor, type SeleccionEdificio } from '../render';
 import type { Asentamiento, Edificio } from '../tiposDominio';
-import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import { estadoCliente } from './estadoCliente';
 import type { ContextoPlaza, SubpestanaPlaza } from './ganchos';
 import { renderPestanaInformacion } from './pestanaInformacion';
 import { pintar } from './repintado';
@@ -12,11 +12,8 @@ import { dibujoA } from '../dibujos/dibujos';
 import { letreroPintado } from './piezas';
 import { cifra, nombreDeRecurso } from './ventanaPlaza';
 import { romano } from './ventanaHeroeAjeno';
-import { atributoTip } from './tipFicha';
-import { flujosDe, textoDeExistencias, type Existencia } from './tipsPlaza';
+import type { Existencia } from './tipsPlaza';
 import { recetaActiva } from './recetasUnicas';
-
-type Escapar = (valor: string) => string;
 
 let seleccion: SeleccionEdificio | null = null;
 /** Lo que hay que rehacer al cambiar la selección (lienzo, lista y ficha): lo pone `cablearVistaCiudad`. */
@@ -25,8 +22,6 @@ let alCambiar: () => void = () => undefined;
 export const edificioSeleccionado = (): SeleccionEdificio | null => seleccion;
 
 const internosDe = (a: Asentamiento): Edificio[] => (a.edificios ?? []).filter((e) => (e.ambito ?? 'asentamiento') !== 'mapa');
-/** Cifras de recurso: enteras sin decimales; con fracción, un decimal solo por debajo de 10 (en valor absoluto). */
-const fmt = (n: number): string => (Number.isInteger(n) || Math.abs(n) >= 10 ? Math.round(n).toString() : n.toFixed(1));
 
 /** La producción por minuto de UN edificio de ese tipo (la proyección la da por tipo: total y nº de activos; se reparte a partes iguales). Una bodega
  * o una prensa da solo lo de su receta, repartido entre las que trabajan esa misma, y nada si está parada (motor b55e90f). */
@@ -106,27 +101,5 @@ export function recursosDelAlmacen(a: Asentamiento): [string, Existencia][] {
     .filter(([, x]) => x.cantidad >= 1 || (x.porMinuto ?? 0) !== 0 || (x.produccion ?? x.producido ?? 0) !== 0 || (x.consumido ?? 0) !== 0)
     .sort(([r1], [r2]) => pos(r1) - pos(r2) || r1.localeCompare(r2));
 }
-
-/** Una ficha del almacén: icono, neto por minuto con flecha y color, lo que hay frente a lo que cabe, lo que entra frente a lo que sale y cuándo
- * se llena o se acaba. */
-export function fichaRecurso(r: string, x: Existencia, e: Escapar): string {
-  const { produce: p, consume: c, neto: n, lleno } = flujosDe(x);
-  const fraccion = x.capacidad > 0 ? Math.min(1, x.cantidad / x.capacidad) : 0;
-  const minutos = n > 0 && x.capacidad > 0 && !lleno ? (x.capacidad - x.cantidad) / n : n < 0 && x.cantidad > 0 ? x.cantidad / -n : null;
-  // las cifras van en el tooltip con ficha (0.192.0: para qué sirve, de dónde sale y qué lo multiplica); con el teclado también se abre
-  const titulo = textoDeExistencias(r, x);
-  const flujo = p + c > 0 ? `<span class="prod-flujo" aria-hidden="true"><i class="entra" style="width:${((p / (p + c)) * 100).toFixed(1)}%"></i><i class="sale"></i></span>` : '<span class="prod-flujo quieto" aria-hidden="true"></span>';
-  const aviso = lleno ? '<span class="prod-ficha-aviso lleno">LLENO</span>' : minutos !== null && n < 0 && minutos < 60 ? `<span class="prod-ficha-aviso baja">⏳${e(textoEnTiempoReal(minutos * 60_000).replace(/ (min|h|s|d)$/, (_, u: string) => (u === 'min' ? 'm' : u)))}</span>` : '';
-  return `<div class="prod-ficha${RECURSOS_RAROS.has(r) ? ' raro' : ''}${lleno ? ' lleno' : ''}${n < 0 ? ' baja' : n > 0 ? ' sube' : ''}"${atributoTip('recurso', r, e)} tabindex="0" role="group" aria-label="${e(titulo)}">
-    <span class="prod-ficha-icono">${RECURSO_ICONO[r] ?? '📦'}</span>
-    <span class="prod-ficha-neto ${signo(n)}">${n > 0 ? '▲' : n < 0 ? '▼' : '■'}&nbsp;${n > 0 ? '+' : ''}${fmt(n)}</span>
-    <span class="prod-ficha-cifra">${Math.floor(x.cantidad)}${aviso || `<small>/${Math.floor(x.capacidad)}</small>`}</span>
-    <span class="prod-stock" aria-hidden="true"><i style="width:${(fraccion * 100).toFixed(1)}%"></i></span>
-    ${flujo}
-  </div>`;
-}
-
-/** Clase de color de una cifra: verde si suma, rojo si resta, gris si es cero. */
-const signo = (n: number): string => (n > 0 ? 'cifra-pos' : n < 0 ? 'cifra-neg' : 'cifra-cero');
 
 export const SUBPESTANA_INFORMACION: SubpestanaPlaza = { id: 'informacion', etiqueta: 'Información', html: () => renderPestanaInformacion() };

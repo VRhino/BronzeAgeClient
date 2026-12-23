@@ -177,6 +177,12 @@ export function actualizarSeguimiento(p: ProyeccionJugador, avisar: (texto: stri
   if (cambio || previo.seguidas.length !== antes) guardarSeguimiento();
 }
 
+/** Si sigues en pantalla una misión, si ya no te caben más y si aún no la has visto. */
+export function seguimientoDe(p: ProyeccionJugador, d: DuenoMision, id: string): { seguida: boolean; lleno: boolean; nueva: boolean } {
+  const s = cargarSeguimiento(p), k = claveDe(d, id), seguida = s?.seguidas.includes(k) ?? false;
+  return { seguida, lleno: !seguida && (s?.seguidas.length ?? 0) >= MAX_SEGUIDAS, nueva: s?.nuevas.includes(k) ?? false };
+}
+
 // ---------------------------------------------------------------- tarjetas y listas
 
 /**
@@ -206,7 +212,7 @@ function tarjeta(p: ProyeccionJugador, d: DuenoMision, m: Mision, e: Escapar): s
 }
 
 /** La lista de un dueño: primero las cumplidas por reclamar, luego las activas y, plegadas al final, las reclamadas. */
-export function htmlListaMisiones(p: ProyeccionJugador, d: DuenoMision, e: Escapar): string {
+function htmlListaMisiones(p: ProyeccionJugador, d: DuenoMision, e: Escapar): string {
   const { misiones, duenoId } = delDueno(p, d);
   if (!duenoId) return `<p class="mapa-lista-vacia">${d === 'plaza' ? 'Las misiones de una plaza solo se ven estando dentro de ella.' : 'Sin Facción no hay misiones de Facción.'}</p>`;
   const de = (estado: Mision['estado']): Mision[] => misiones.filter((m) => m.estado === estado);

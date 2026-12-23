@@ -14,16 +14,8 @@
 import { bloqueDeDatos, catalogoDeTecnologia, type ParteLogro, tropasReclutables, type CatalogoTecnologia, type NivelDeEdificio, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
 import type { CondicionHito } from '../tiposDominio';
 import { NOMBRE_TEC_EN_PANTALLA } from '../nombresEnPantalla';
-import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
-import { iconoEdificio } from './iconosEdificio';
-import { tropaConColor } from './tropaConColor';
 import { catalogoDeObjetos } from './clasesHeroe';
-import { fijarDibujo, htmlTablero, montarTablero, muestraLinea, type CartaTablero, type ContextoArbol } from './arbolTablero';
 
-export type { ContextoArbol };
-const CLAVE = 'tecnologia';
-
-type Escapar = (s: string) => string;
 type Tec = CatalogoTecnologia['TECNOLOGIAS'][string];
 
 // ── Datos ────────────────────────────────────────────────────────────────────
@@ -73,7 +65,6 @@ export function datosDelArbol(alCargar?: () => void): DatosArbol | null {
 
 // ── Tablas del cliente ───────────────────────────────────────────────────────
 
-const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V'];
 /** De dónde salen las materias primas fuera de las recetas (pueblos y aldeas desde el 2026-11-01). */
 export const BRUTO: Record<string, { donde: string; tec?: string }> = {
   madera: { donde: 'Leñera' }, piedra: { donde: 'un pueblo de cantera' }, cobre: { donde: 'un pueblo de mina de cobre' },
@@ -82,7 +73,7 @@ export const BRUTO: Record<string, { donde: string; tec?: string }> = {
 };
 /** El hito «edificio» de estos tipos se cumple con un pueblo o una aldea (Tecnologia_Aedas §3). */
 // el Corral, desde el motor 3d05872, solo con una aldea ganadera (la de trigo ya no tiene corrales)
-const HITO_PUEBLO: Record<string, string> = { corral: 'una aldea ganadera activa', cantera: 'un pueblo de cantera activo', minaHierro: 'un pueblo de mina de hierro activo' };
+export const HITO_PUEBLO: Record<string, string> = { corral: 'una aldea ganadera activa', cantera: 'un pueblo de cantera activo', minaHierro: 'un pueblo de mina de hierro activo' };
 /** El texto de cada contador de logro. */
 const CONTADOR: Record<string, string> = {
   'extraido.cobre': 'cobre extraído', 'extraido.estano': 'estaño extraído', 'extraido.piedra': 'piedra extraída', 'extraido.hierro': 'hierro extraído',
@@ -104,14 +95,14 @@ const CONTADOR: Record<string, string> = {
   'batallas.conRey': 'batallas en las que combate un Rey', 'persecuciones.deCaballeria': 'ataques de columnas con caballería',
 };
 /** El texto de un contador de logro («caravanas destruidas o capturadas»), o el id legible. */
-const mayuscula = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+export const mayuscula = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 export const textoContador = (c: string): string => CONTADOR[c] ?? c.replace(/[._]/g, ' ');
 /** Lo que el canon (Doc 6.6, 5.2 y 5.3) dice que abren y el motor aún no aplica. */
-const CANON_CORTO: Record<string, string> = { carpinteria_militar: 'Escalas y defensas', trabajos_asedio: 'Equipo de asedio' };
+export const CANON_CORTO: Record<string, string> = { carpinteria_militar: 'Escalas y defensas', trabajos_asedio: 'Equipo de asedio' };
 /** Las tecnologías que cambian una cifra o abren algo que no es contenido (Tecnologia_Aedas §4.1, 2026-11-12), en corto para la carta. */
-const EFECTO_CORTO: Record<string, string> = { disciplina_formacion: 'Formaciones cerradas', ejercito_permanente: '+10 % experiencia de escuadra', logistica_campana: 'Víveres ×1,5' };
+export const EFECTO_CORTO: Record<string, string> = { disciplina_formacion: 'Formaciones cerradas', ejercito_permanente: '+10 % experiencia de escuadra', logistica_campana: 'Víveres ×1,5' };
 /** Las piezas de metal del héroe que abre una tecnología (`OBJETOS.metales`): «de acero». */
-function metalDe(id: string): string | null {
+export function metalDe(id: string): string | null {
   const metales = catalogoDeObjetos()?.metales;
   const m = metales ? Object.entries(metales).find(([, tec]) => tec === id)?.[0] : undefined;
   return m ? m.replace(/_/g, ' ') : null;
@@ -260,7 +251,7 @@ export function construirGrafo(D: DatosArbol): Grafo {
 }
 
 let grafoCache: { D: DatosArbol; g: Grafo } | null = null;
-const grafoDe = (D: DatosArbol): Grafo => (grafoCache?.D === D ? grafoCache.g : (grafoCache = { D, g: construirGrafo(D) }).g);
+export const grafoDe = (D: DatosArbol): Grafo => (grafoCache?.D === D ? grafoCache.g : (grafoCache = { D, g: construirGrafo(D) }).g);
 
 // ── Estado de la Facción ─────────────────────────────────────────────────────
 
@@ -288,7 +279,7 @@ export function duracionDeEra(x: { orden: number; plazoSemanas: number; minimoSe
 }
 export const erasOrdenadas = (D: DatosArbol): { id: string; orden: number; nombre: string; plazoSemanas: number; minimoSemanas?: number }[] =>
   Object.entries(D.eras).sort((a, b) => a[1].orden - b[1].orden).map(([id, e]) => ({ id, ...e }));
-const tecsDeEra = (D: DatosArbol, o: number): string[] => Object.keys(D.tec).filter((t) => eraOrd(D, D.tec[t]!.era) === o);
+export const tecsDeEra = (D: DatosArbol, o: number): string[] => Object.keys(D.tec).filter((t) => eraOrd(D, D.tec[t]!.era) === o);
 export const cupoEra = (D: DatosArbol, o: number): number => Math.ceil(UMBRAL_ERA * tecsDeEra(D, o).length - 1e-9);
 export const adoptadasEn = (D: DatosArbol, adoptadas: string[], o: number): number => tecsDeEra(D, o).filter((t) => adoptadas.includes(t)).length;
 /** La última Era que la Facción ve. */
@@ -319,7 +310,7 @@ export function estadoDe(G: Grafo, E: EstadoArbol, id: string): EstadoCarta {
   return 'bloqueada';
 }
 
-function estadoDesdeProyeccion(p: ProyeccionJugador): EstadoArbol | null {
+export function estadoDesdeProyeccion(p: ProyeccionJugador): EstadoArbol | null {
   const t = p.tecnologia;
   if (!t?.propias) return null;
   return {
@@ -340,7 +331,7 @@ interface Disposicion { eraVisible: number; erasVis: ReturnType<typeof erasOrden
 
 /** Columna: la Era y, dentro de ella, lo largo de la cadena de la misma Era que la precede. Fila: la de su previa del mismo carril si el tramo
  * recto está libre; si no, la primera libre. */
-function disponer(G: Grafo, eraVisible: number): Disposicion {
+export function disponer(G: Grafo, eraVisible: number): Disposicion {
   const prof = new Map<string, number>();
   const profDe = (id: string): number => {
     if (prof.has(id)) return prof.get(id)!;
@@ -383,218 +374,3 @@ function disponer(G: Grafo, eraVisible: number): Disposicion {
   }
   return { eraVisible, erasVis, colsEra, baseEra, NCOL, ocupa, carriles };
 }
-
-// ── Piezas de HTML ───────────────────────────────────────────────────────────
-
-const num = (n: number): string => (Number.isInteger(n) ? String(n) : String(+n.toFixed(2)).replace('.', ','));
-const miles = (n: number): string => n.toLocaleString('es-ES');
-const RN = (r: string): string => RECURSO_NOMBRE[r] ?? r;
-const EN = (t: string): string => EDIFICIO_NOMBRE[t] ?? t;
-const tam = (svg: string, n: number): string => svg.replace(/width="\d+" height="\d+"/, `width="${n}" height="${n}"`);
-
-/** Lo que el árbol necesita para pintarse, de la última vez que se generó su HTML (lo usan el trazado y el tooltip). */
-interface Dibujo { G: Grafo; E: EstadoArbol; lay: Disposicion; e: Escapar; visibles: Set<string> }
-let dibujo: Dibujo | null = null;
-
-function piezas(G: Grafo, e: Escapar) {
-  const D = G.D;
-  const TN = (t: string): string => D.tec[t]?.nombre ?? t;
-  const RI = (r: string, n?: number, falta = false): string => `<span class="ta-rec${falta ? ' falta' : ''}" title="${e(RN(r))}"><i aria-hidden="true">${RECURSO_ICONO[r] ?? '📦'}</i>${n !== undefined ? `<b>${num(n)}</b>` : ''}<span class="ta-sr">${e(RN(r))}</span></span>`;
-  const EI = (tipo: string, nivel?: number | string | null, nombre?: string): string => `<span class="ta-rec ta-edi" title="${e(nombre ?? EN(tipo))}${nivel ? ` nivel ${nivel}` : ''}">${iconoEdificio(tipo, 18)}${nivel ? `<b>${nivel}</b>` : ''}<span class="ta-sr">${e(nombre ?? EN(tipo))}${nivel ? ` ${nivel}` : ''}</span></span>`;
-  const costeTxt = (c: Record<string, number> | undefined, almacen?: Record<string, { cantidad: number }>): string =>
-    Object.entries(c ?? {}).map(([r, n]) => RI(r, n, almacen !== undefined && (almacen[r]?.cantidad ?? 0) < n)).join(' ');
-  return { TN, RI, EI, costeTxt };
-}
-
-/** Lo que abre una tecnología, en iconos (tropas, edificios, niveles, recetas, bonus y canon). */
-function abreDe(G: Grafo, id: string, e: Escapar): string {
-  const D = G.D, k = D.tec[id]!;
-  const ico = (svg: string, nombre: string, nivel?: string): string => `<span class="ta-abre-ico" title="${e(nombre)}">${tam(svg, 24)}${nivel ? `<b class="nivel">${nivel}</b>` : ''}<span class="ta-sr">${e(nombre)}</span></span>`;
-  const h: string[] = [];
-  D.tropas.filter((t) => t.tecnologia === id).forEach((t) => h.push(ico(tropaConColor(t.id, { lado: 24 }), t.nombre)));
-  Object.entries(D.edificios).filter(([, x]) => x.construir.tec === id).forEach(([t]) => h.push(ico(iconoEdificio(t, 24), EN(t))));
-  Object.entries(D.edificios).forEach(([t, x]) => Object.entries(x.niveles).filter(([, l]) => l.tec === id).forEach(([nv]) => h.push(ico(iconoEdificio(t, 24), `${EN(t)} ${nv}`, nv))));
-  Object.entries(D.recetas).filter(([, r]) => r.tec === id).forEach(([prod]) => h.push(`<span class="ta-abre-rec" title="${e(RN(prod))}"><span aria-hidden="true">${RECURSO_ICONO[prod] ?? '📦'}</span><span class="ta-sr">${e(RN(prod))}</span></span>`));
-  if (k.bonusProduccion) h.push(`<span class="ta-abre-rec" title="${e(RN(k.bonusProduccion.recurso))} ×${num(k.bonusProduccion.factor)}"><span aria-hidden="true">${RECURSO_ICONO[k.bonusProduccion.recurso] ?? '📦'}</span><b>×${num(k.bonusProduccion.factor)}</b><span class="ta-sr">${e(RN(k.bonusProduccion.recurso))}</span></span>`);
-  if (EFECTO_CORTO[id]) h.push(`<span class="ta-abre-efecto">${e(EFECTO_CORTO[id]!)}</span>`);
-  const metal = metalDe(id);
-  if (metal) h.push(`<span class="ta-abre-efecto" title="Las piezas de ${e(metal)} del héroe, en la Armería">⚒ ${e(metal)}</span>`);
-  if (CANON_CORTO[id]) h.push(`<span class="ta-abre-canon">${e(CANON_CORTO[id]!)} · canon</span>`);
-  return h.join('');
-}
-
-const MEDALLA: Partial<Record<EstadoCarta, string>> = { adoptada: '✓', adoptable: '!', revelada: '♪', logro: '✦' };
-
-/** El tablero entero (cabeceras de Era, carriles y cartas) y la leyenda. Las líneas las traza `montarArbol` al medir la rejilla. */
-export function htmlArbol(p: ProyeccionJugador, e: Escapar, precioAeda: (id: string) => number | null): string {
-  const D = datosDelArbol(() => {});
-  const E = estadoDesdeProyeccion(p);
-  if (!D || !E) return `<p class="asent-lado-nota">${E ? 'Cargando el árbol de tecnologías…' : 'Sin Facción no hay árbol de tecnologías.'}</p>`;
-  const G = grafoDe(D);
-  const eraVisible = ultimaEraVisible(D, E.adoptadas);
-  const lay = disponer(G, eraVisible);
-  const { TN, RI, costeTxt } = piezas(G, e);
-  const visibles = new Set([...G.nodos.values()].filter((n) => n.era <= eraVisible).map((n) => n.id));
-  dibujo = { G, E, lay, e, visibles };
-  const eras = erasOrdenadas(D);
-  const ultima = eras.at(-1)?.orden ?? 1;
-  const mundo = eraOrd(D, E.eraMundo);
-  const futura = (o: number): boolean => o > mundo;
-
-  const carriles = lay.carriles.filter((c) => c.visible);
-  fijarDibujo(CLAVE, { nodos: G.nodos, ordenCarriles: G.carriles.map((c) => c.id), ocupa: lay.ocupa, ancla: 17, tip: (id) => tipTec(dibujo!, id, precioAeda) });
-  const eraCab = (x: (typeof lay.erasVis)[number]): string => {
-    const actual = x.orden === mundo;
-    const sigue = x.orden === eraVisible && x.orden < ultima;
-    const llevas = adoptadasEn(D, E.adoptadas, x.orden), cupo = cupoEra(D, x.orden);
-    return `<span class="ta-era-num" aria-hidden="true">${ROMANO[x.orden] ?? x.orden}</span>
-      <span class="ta-era-nombre">Era ${ROMANO[x.orden] ?? x.orden} · ${e(x.nombre)}</span>
-      <span class="ta-era-sub">${duracionDeEra(x, ultima)}</span>
-      <span class="ta-era-coste">Adoptar cada una: ${costeTxt(D.tarifa[x.id])}</span>
-      ${sigue ? `<span class="ta-era-sigue"><span>La Era ${ROMANO[x.orden + 1]} aparece con ${cupo} de ${tecsDeEra(D, x.orden).length} adoptadas: llevas <b>${llevas}</b></span><span class="barra" style="--p:${Math.min(1, llevas / Math.max(1, cupo))}"></span></span>` : ''}
-      ${actual || futura(x.orden) ? `<span class="ta-era-marca${actual ? ' actual' : ' futura'}">${actual ? 'Era del mundo' : 'Bloqueada'}</span>` : ''}`;
-  };
-  const cartas: CartaTablero[] = [];
-  for (const n of G.nodos.values()) {
-    if (!visibles.has(n.id)) continue;
-    const k = n.d, est = estadoDe(G, E, n.id);
-    const cruces = n.preds.filter((x) => G.nodos.get(x.de)!.carril !== n.carril);
-    let estado = '';
-    if (!k.deArranque) {
-      if (est === 'adoptada') estado = 'Adoptada';
-      else if (est === 'adoptable') estado = `<span class="ta-btn-mini">Adoptar</span>${costeTxt(D.tarifa[k.era])}`;
-      else if (est === 'revelada') { const r = E.reveladas.get(n.id)!; const pr = precioAeda(n.id); estado = `Revelada · hito ${r.cumplidas.filter(Boolean).length}/${r.cumplidas.length}${pr !== null ? ` · Aeda ${RI('oro', pr)}` : ''}`; }
-      else if (est === 'logro') estado = 'Logro del mundo ✓ · falta tu hito';
-      else if (est === 'futura') estado = `Bloqueada: la Era ${ROMANO[n.era]} aún no empieza`;
-      // Sin texto: la barra del logro con «x / y» dentro; la explicación está en el tooltip (Víctor, 2026-11-07).
-      else estado = k.logro ? partesLogro(k).map((x) => barraLogro(E, x, parteCumplida(E, x), 'ta-barra-carta')).join('') : 'Falta el logro del mundo';
-    }
-    cartas.push({ carril: n.carril, col: n.col!, fila: n.fila!, html: (estilo) => `<button type="button" class="ta-carta ${est}" data-nodo="${e(n.id)}" style="${estilo}" aria-label="Tecnología ${e(k.nombre)}">
-      <span class="ta-carta-cab"><span class="ta-carta-nombre">${e(k.nombre)}</span><span class="ta-medalla" aria-hidden="true">${MEDALLA[est] ?? ''}</span></span>
-      <span class="ta-carta-abre">${abreDe(G, n.id, e)}</span>
-      ${cruces.length ? `<span class="ta-carta-pide">${cruces.map((x) => `<span class="ta-pide">${muestraLinea(x.tipo)}Pide ${e(TN(x.de))}</span>`).join('')}</span>` : ''}
-      ${k.deArranque ? '<span class="ta-arranque">De arranque</span>' : ''}
-      ${estado ? `<span class="ta-carta-estado">${estado}</span>` : ''}</button>` });
-  }
-  const tipos = new Set([...G.nodos.values()].filter((n) => visibles.has(n.id)).flatMap((n) => n.preds.map((x) => x.tipo)));
-  const hay = new Set([...visibles].map((id) => estadoDe(G, E, id)));
-  const sw = (est: EstadoCarta, txt: string): string => (hay.has(est) ? `<span><span class="ta-muestra ${est}"></span>${txt}</span>` : '');
-  const ley = [
-    tipos.has('hito') ? `<span>${muestraLinea('hito', 26)}depende de la anterior</span>` : '',
-    sw('adoptada', 'adoptada'), sw('adoptable', 'aparecida: se puede adoptar'), sw('revelada', 'revelada por un Aeda'),
-    sw('logro', 'logro del mundo cumplido'), sw('bloqueada', 'sin logro aún'), sw('futura', 'bloqueada: su Era aún no empieza'),
-  ].filter(Boolean).join('');
-  return htmlTablero({
-    clave: CLAVE, esquina: 'Carril · Era', NCOL: lay.NCOL, e, icono: iconoEdificio, cartas, leyenda: ley,
-    ayuda: 'Pasa el ratón por una tecnología para ver su camino; haz clic para abrir su ficha. Arrastra el tablero para moverte.',
-    eras: lay.erasVis.map((x) => ({ base: lay.baseEra[x.orden]!, cols: lay.colsEra[x.orden]!, futura: futura(x.orden), cab: eraCab(x) })),
-    carriles: carriles.map((c) => { const n = c.tecs.filter((t) => visibles.has(t)).length; return { id: c.id, nombre: c.nombre, icono: c.icono, filas: c.filas!, sub: `${n} tecnología${n > 1 ? 's' : ''}` }; }),
-  });
-}
-
-/** La barra de una parte de logro del mundo con «x / umbral de ahora» centrado (en la carta y en el tooltip). Cumplida, llena. */
-function barraLogro(E: EstadoArbol, parte: ParteLogro, hecho: boolean, clase = ''): string {
-  const u = umbralDe(E, parte), x = hecho ? u : Math.min(E.contadores?.[parte.contador] ?? 0, u);
-  return `<span class="ta-barra${hecho ? ' hecha' : ''}${clase ? ` ${clase}` : ''}" title="${mayuscula(textoContador(parte.contador))}"><span style="width:${Math.min(100, (x / Math.max(1, u)) * 100).toFixed(1)}%"></span><b>${miles(x)} / ${miles(u)}</b></span>`;
-}
-
-// ── Tooltip y ficha ──────────────────────────────────────────────────────────
-
-function hitoLi(G: Grafo, e: Escapar, c: CondicionHito): string {
-  const { TN, RI, EI } = piezas(G, e);
-  switch (c.tipo) {
-    case 'edificio': return HITO_PUEBLO[c.edificio] ? `${EI(c.edificio, null, HITO_PUEBLO[c.edificio])} ${e(HITO_PUEBLO[c.edificio]!)}` : `${EI(c.edificio, c.nivelInterno || 1)} en alguna plaza`;
-    case 'tecnologia': return `<span class="ta-tec">${e(TN(c.id))}</span> adoptada`;
-    case 'recursoEnCapital': return `${RI(c.recurso)} en el almacén de la capital`;
-    case 'capitalEnNivel': return `Capital a nivel ${c.nivel} con ${EI(c.conEdificio)}`;
-    case 'yacimientoEnTerritorio': return `Un yacimiento de ${RI(c.recurso)} en tu territorio`;
-    // las seis de las Eras IV y V (motor c82d6ed)
-    case 'escuadrasVivas': return `${miles(c.cantidad)} escuadras con soldados entre los héroes de la Facción`;
-    case 'heroesEnFaccion': return `${miles(c.cantidad)} héroes en la Facción`;
-    case 'plazaEnNivel': return `Una plaza de la Facción a nivel ${c.nivel}`;
-    case 'nivelFaccion': return `La Facción a nivel ${c.nivel}`;
-    case 'columnasEnMarcha': return `${miles(c.cantidad)} columnas de la Facción en marcha a la vez`;
-    case 'edificioEnPlazaDeNivel': return `${EI(c.edificio, c.nivelInterno || 1)} en una plaza de nivel ${c.nivelPlaza}`;
-  }
-}
-
-function tipTec(d: Dibujo, id: string, precioAeda: (id: string) => number | null): string {
-  const { G, E, e, visibles } = d;
-  const D = G.D, n = G.nodos.get(id)!, k = n.d, a = n.acc;
-  const c = G.carriles.find((x) => x.id === n.carril)!;
-  const { TN, RI, EI, costeTxt } = piezas(G, e);
-  const est = estadoDe(G, E, id);
-  let h = `<div class="ta-tip-cab">${iconoEdificio(c.icono, 34)}<div><h3>${e(k.nombre)}</h3><div class="ta-meta">${e(c.nombre)} · Era ${ROMANO[eraOrd(D, k.era)] ?? ''} · ${e(D.eras[k.era]?.nombre ?? k.era)}</div></div></div>`;
-  // El estado en tu Facción.
-  let t: string;
-  if (k.deArranque) t = '<b>Adoptada</b> desde que nació la Facción.';
-  else if (est === 'adoptada') t = '<b>Adoptada.</b> Todo lo que abre ya está disponible en tus plazas.';
-  else if (est === 'adoptable') t = `<b>Aparecida.</b> El Rey, dentro de la capital, puede adoptarla ya por ${costeTxt(D.tarifa[k.era])}.`;
-  else if (est === 'revelada') {
-    const pr = precioAeda(id);
-    t = `<b>Revelada por un Aeda</b> (la descubrió otra Facción). El logro del mundo ya está; falta lo de tu Facción.${pr !== null ? ` Un Aeda itinerante detenido en tu plaza te la vende por ${RI('oro', pr)} (salta lo de tu Facción, no el logro).` : ''}`;
-  } else if (est === 'logro') t = '<b>El logro del mundo ya se cumplió.</b> Aparece en cuanto tu Facción cumpla lo suyo.';
-  else if (est === 'futura') t = `<b>Bloqueada:</b> la Era ${ROMANO[n.era]} aún no ha empezado en el mundo. Ya la ves porque tu Facción tiene adoptado el 30 % de la Era anterior.`;
-  else t = '<b>Aún nadie ha cumplido su logro</b> en el mundo.';
-  h += `<div class="ta-estado-caja ${est}"><span class="ta-meta">En tu Facción</span><br>${t}</div>`;
-  if (k.deArranque) h += '<h4>Cómo se consigue</h4><ul><li>Toda Facción la tiene adoptada desde que nace.</li></ul>';
-  else {
-    // Requisitos (Víctor, 2026-11-06): «Servidor», el logro del mundo como barra x / y; «Facción», el hito. Sin «Adoptarla», «O sin esperar» ni «En
-    // el árbol» (lo dicen la carta, las líneas y la caja de estado).
-    h += '<h4>Requisitos</h4>';
-    if (k.logro) {
-      const todo = est === 'revelada';
-      const ocultas = G.logroDe(id).filter((q) => visibles.has(q));
-      h += '<div class="ta-req">Servidor</div>';
-      // Una barra por parte (la Aleación del bronce: cobre y estaño a la vez); con `porPlaza`, la «y» crece con las plazas vivas del mundo.
-      for (const x of partesLogro(k)) h += `${barraLogro(E, x, todo || parteCumplida(E, x))}<div class="ta-barra-pie">${e(mayuscula(textoContador(x.contador)))} por todas las Facciones${x.porPlaza ? ` (${miles(x.porPlaza)} por cada una de las ${miles(Math.max(1, E.plazas ?? 1))} plazas del mundo)` : ''}</div>`;
-      if (ocultas.length) h += `<div class="ta-nota">Antes alguien del mundo necesita ${ocultas.map((q) => `<span class="ta-tec">${e(TN(q))}</span>`).join(', ')}: lo que cuenta este logro lo pide.</div>`;
-    }
-    const r = E.reveladas.get(id);
-    const hito = r?.hito.length ? r.hito : k.hito;
-    const marca = (i: number): string => (r ? `<span class="${r.cumplidas[i] ? 'ok' : 'no'}">${r.cumplidas[i] ? '✓' : '✗'}</span> ` : '');
-    h += `<div class="ta-req">Facción</div><ul>${hito.map((x, i) => `<li>${marca(i)}${hitoLi(G, e, x)}</li>`).join('') || '<li>nada más</li>'}</ul>`;
-    const otras = [...a.tecs.keys()].filter((x) => visibles.has(x) && !k.hito.some((q) => q.tipo === 'tecnologia' && q.id === x) && [...a.tecs.get(x)!].some((m) => m !== 'logro'));
-    const eds = [...a.eds.entries()].filter(([x]) => !k.hito.some((q) => q.tipo === 'edificio' && q.edificio === x));
-    // la plaza que ya pide el hito (una plaza de nivel N, un edificio en una plaza de nivel N) no se repite como si la pidieran los edificios
-    const plazaDelHito = Math.max(1, ...k.hito.map((q) => (q.tipo === 'plazaEnNivel' ? q.nivel : q.tipo === 'edificioEnPlazaDeNivel' ? q.nivelPlaza : 1)));
-    const plazaEdificios = a.plaza > plazaDelHito ? a.plaza : 1;
-    const piden = [...(plazaEdificios > 1 ? [`plaza a nivel ${plazaEdificios}`] : []), ...eds.map(([x, nv]) => `${e(EN(x))} ${nv}`)];
-    if (otras.length) piden.push(`${piden.length ? 'y ' : ''}${otras.map((x) => e(TN(x))).join(', ')}`);
-    if (piden.length) h += `<div class="ta-nota">Esos edificios piden ${piden.join(', ')}.</div>`;
-  }
-  const tropaChip = (x: TropaReclutable): string => `<span class="ta-rec ta-edi" title="${e(x.nombre)}">${tropaConColor(x.id, { lado: 18 })}<span class="ta-sr">${e(x.nombre)}</span></span>`;
-  const tropas = D.tropas.filter((x) => x.tecnologia === id);
-  const pide = D.tropas.filter((x) => x.tecnologia !== id && G.accTropa.get(x.id)?.tecs.has(id) && [...G.accTropa.get(x.id)!.tecs.keys()].every((q) => !G.nodos.has(q) || visibles.has(q)));
-  const recetas = Object.entries(D.recetas).filter(([, r]) => r.tec === id).map(([prod]) => RI(prod));
-  const eds = Object.entries(D.edificios).filter(([, x]) => x.construir.tec === id).map(([x]) => EI(x));
-  const nivs = Object.entries(D.edificios).flatMap(([x, ed]) => Object.entries(ed.niveles).filter(([, l]) => l.tec === id).map(([nv]) => EI(x, nv)));
-  const lst: string[] = [];
-  if (tropas.length) lst.push(`<li>Recluta: ${tropas.map(tropaChip).join(' ')}</li>`);
-  if (recetas.length) lst.push(`<li>Fabrica: ${recetas.join(' ')}</li>`);
-  if (eds.length) lst.push(`<li>Construye: ${eds.join(' ')}</li>`);
-  if (nivs.length) lst.push(`<li>Mejora: ${nivs.join(' ')}</li>`);
-  if (k.bonusProduccion) lst.push(`<li>×${num(k.bonusProduccion.factor)} ${RI(k.bonusProduccion.recurso)}</li>`);
-  if (id === 'instituciones_civicas') lst.push(`<li>Con la ${EI('salaConsejo')}: el nivel 4 de plaza (la pide) y +1 política del Gobernador</li>`);
-  const efecto: Record<string, string> = {
-    disciplina_formacion: 'Las formaciones cerradas (muro de escudos, testudo, cuadro y cuña), para elegirlas en cada escuadra desde Tropas',
-    ejercito_permanente: 'Las escuadras de los héroes de tu Facción ganan un 10 % más de experiencia; el héroe, no',
-    logistica_campana: ((l) => `Los víveres de cada héroe de tu Facción ×${num(l?.bonusViveres?.factor ?? 1.5)} (de ${l?.capacidadViveresPorHeroe ?? 35} a ${Math.round((l?.capacidadViveresPorHeroe ?? 35) * (l?.bonusViveres?.factor ?? 1.5))})`)(bloqueDeDatos<{ capacidadViveresPorHeroe?: number; bonusViveres?: { factor: number } }>('LOGISTICA')),
-  };
-  if (efecto[id]) lst.push(`<li>${efecto[id]}</li>`);
-  const metal = metalDe(id);
-  if (metal) lst.push(`<li>Las piezas de ${e(metal)} del héroe: comprarlas y forjarlas en la Armería de las plazas de tu Facción</li>`);
-  const canon: Record<string, string> = {
-    carpinteria_militar: `Escalas y defensas de campaña: equipo de la ${EI('carpinteria', 2)}, sin efecto en el combate con números`,
-    trabajos_asedio: `Equipo de asedio de la ${EI('carpinteria', 2)}, sin efecto en el combate con números`,
-  };
-  if (canon[id]) lst.push(`<li><span class="ta-etq">canon, sin efecto aún</span>${canon[id]}</li>`);
-  if (pide.length) lst.push(`<li>Hace falta para: ${pide.map(tropaChip).join(' ')}</li>`);
-  if (lst.length) h += `<h4>Abre</h4><ul>${lst.join('')}</ul>`;
-  return h;
-}
-
-// ── Montaje ──────────────────────────────────────────────────────────────────
-
-/** Cablea el árbol recién pintado (líneas, resaltado, tooltip, ficha y arrastre: `arbolTablero.ts`). */
-export function montarArbol(raiz: HTMLElement, ctx: ContextoArbol): void { montarTablero(CLAVE, raiz, ctx); }

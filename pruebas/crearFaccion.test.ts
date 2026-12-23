@@ -1,49 +1,102 @@
-// «Crear facción» como en Conquest (Víctor, 2026-12-02): las piezas del sigilo en cuadros en vez de desplegables; el elegido de cada pieza va
-// marcado, y elegir otro cuadro cambia el sigilo que se manda al motor.
-import { describe, expect, test, vi } from 'vitest';
+// Quien no tiene Facción: pedir entrar en una, o crear la suya pieza a pieza (Víctor, 2026-12-02: las piezas del sigilo en cuadros, no en desplegables). El elegido va marcado, y elegir
+// otro cuadro cambia el escudo que se manda al motor.
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { botones, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
+import type { Sigilo } from '../src/tiposDominio';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
-const { renderPestanaFaccion, sigiloEnCreacion, elegirPiezaSigilo, olvidarSigiloEnCreacion } = await import('../src/ui/pestanaFaccion');
-const { estadoCliente } = await import('../src/ui/estadoCliente');
-const { CATALOGO_SIGILO, svgPiezaSigilo } = await import('../src/sigilo/sigilo');
+const { cablearFaccion, htmlFaccion } = await import('../src/ui/faccion');
+const { motivosParaCrearFaccion } = await import('../src/ui/validarFaccion');
+const { CATALOGO_SIGILO, sigiloAleatorio, svgPiezaSigilo } = await import('../src/sigilo/sigilo');
 
-const p = { faccionId: null, facciones: [], heroeId: 'h-1' } as unknown as ProyeccionJugador;
-const crear = (): string => {
-  estadoCliente.modoPanelFaccion = 'crear';
-  return renderPestanaFaccion(p, (s) => s);
-};
-const elegidos = (html: string): Record<string, string> =>
-  Object.fromEntries([...html.matchAll(/sigilo-opcion sigilo-opcion--elegida" data-pieza="(\w+)" data-valor="(\w+)"/g)].map((m) => [m[1], m[2]]));
+const proy = (x: object = {}): ProyeccionJugador => ({
+  heroeId: 'h-1', faccionId: null, instante: 0, nombresDeCompaneros: {}, asentamientos: [], asentamientosConocidos: [], asentamientosAvistados: [], plazasPropias: [], relaciones: [],
+  facciones: [
+    { id: 'f-1', nombre: 'Micenas', nivel: 2, ciudadanosIds: ['a', 'b'], solicitudesIds: [] },
+    { id: 'f-2', nombre: 'Troya', nivel: 1, ciudadanosIds: ['c'], solicitudesIds: ['h-1'] },
+    { id: 'f-3', nombre: 'Ugarit', nivel: 1, ciudadanosIds: ['d', 'e'], solicitudesIds: [] },
+    { id: 'f-4', nombre: 'Casa de Ahiram', nivel: 1, ciudadanosIds: ['g'], solicitudesIds: [], esBot: true },
+  ],
+  directorioFacciones: [{ id: 'f-3', nombre: 'Ugarit', nivel: 1, ciudadanos: 2, ciudadanosMaximo: 2 }], ...x,
+}) as unknown as ProyeccionJugador;
 
-describe('Crear facción', () => {
-  test('cada pieza del sigilo es una rejilla con un cuadro por opción del catálogo, sin desplegables', () => {
-    const html = crear();
-    expect(html).not.toContain('<select');
-    const cuenta = (pieza: string) => html.split(`data-pieza="${pieza}"`).length - 1;
-    expect(cuenta('formaId')).toBe(CATALOGO_SIGILO.formas.length);
-    expect(cuenta('campoId')).toBe(CATALOGO_SIGILO.campos.length);
-    expect(cuenta('emblemaId')).toBe(CATALOGO_SIGILO.emblemas.length);
-    expect(cuenta('orlaId')).toBe(CATALOGO_SIGILO.orlas.length);
-    for (const color of ['colorPrimarioId', 'colorSecundarioId', 'colorEmblemaId', 'colorOrlaId']) expect(cuenta(color)).toBe(CATALOGO_SIGILO.colores.length);
-    expect(html).toContain('Color del borde');
+/** La ventana en uso: lo que enseña, y un clic en uno de sus botones. */
+function ventana(p: ProyeccionJugador) {
+  const ejecutar = vi.fn(async () => null), ve = (): string => htmlFaccion(p, () => {});
+  return { ejecutar, ve, toca: async (atributo: string, valor = ''): Promise<void> => {
+    expect(ve()).toContain(valor ? `${atributo}="${valor}"` : atributo);
+    const b = botones();
+    cablearFaccion({ proyeccion: p, cuerpo: b.cuerpo, ejecutar, repintar: () => {}, cerrar: () => {}, verEnMapa: () => {} });
+    await b.tocar(atributo, valor);
+  } };
+}
+
+describe('entrar en una', () => {
+  test('se pide en las que tienen sitio, se retira lo pedido, y las de bots no salen hasta quitar «Sin bots»', async () => {
+    const v = ventana(proy());
+    expect(v.ve()).toContain('data-fa-pide="f-1"');
+    expect(v.ve()).toContain('data-fa-retira="f-2"');
+    expect(v.ve()).not.toContain('data-fa-pide="f-3"');
+    expect(texto(v.ve())).toContain('Está llena');
+    expect(v.ve()).not.toContain('Casa de Ahiram');
+    await v.toca('data-fa-pide', 'f-1');
+    await v.toca('data-fa-retira', 'f-2');
+    expect(v.ejecutar.mock.calls).toEqual([['solicitarIngreso', { faccionId: 'f-1' }], ['cancelarSolicitud', { faccionId: 'f-2' }]]);
+    await v.toca('data-fa-sinbots');
+    expect(texto(v.ve())).toContain('Casa de Ahiram Nivel 1 1 ciudadano Solo de bots');
+    expect(v.ve()).not.toContain('data-fa-pide="f-4"');
+  });
+});
+
+describe('crear la tuya', () => {
+  const v = ventana(proy()), elegida = (): string[] => [...v.ve().matchAll(/data-fa-(?:usa|pinta)="(\w+)"[^>]*aria-pressed="true"/g)].map((m) => m[1]!), cuantas = (a: string): number => v.ve().split(`${a}="`).length - 1;
+  beforeAll(() => v.toca('data-fa-lado', 'crear'));
+
+  test('cada pieza es una rejilla con un cuadro por opción del catálogo, con uno marcado y sin desplegables', async () => {
+    for (const [pieza, ids] of [['forma', CATALOGO_SIGILO.formas], ['campo', CATALOGO_SIGILO.campos], ['emblema', CATALOGO_SIGILO.emblemas], ['orla', CATALOGO_SIGILO.orlas]] as const) {
+      await v.toca('data-fa-pieza', pieza);
+      expect(cuantas('data-fa-usa')).toBe(ids.length);
+      expect(elegida()).toHaveLength(1);
+    }
+    await v.toca('data-fa-pieza', 'colores');
+    for (const color of ['colorPrimarioId', 'colorSecundarioId', 'colorEmblemaId', 'colorOrlaId']) {
+      await v.toca('data-fa-color', color);
+      expect(cuantas('data-fa-pinta')).toBe(CATALOGO_SIGILO.colores.length);
+      expect(elegida()).toHaveLength(1);
+    }
+    expect(v.ve()).not.toContain('<select');
   });
 
-  test('va marcado el cuadro de cada pieza del sigilo propuesto, y elegir otro cambia el sigilo y la marca', () => {
-    olvidarSigiloEnCreacion();
-    const s = sigiloEnCreacion();
-    expect(elegidos(crear())).toEqual({ ...s });
-    const otro = CATALOGO_SIGILO.emblemas.find((e) => e !== s.emblemaId)!;
-    elegirPiezaSigilo('emblemaId', otro);
-    expect(sigiloEnCreacion()).toEqual({ ...s, emblemaId: otro });
-    expect(elegidos(crear()).emblemaId).toBe(otro);
+  test('elegir otro cuadro cambia la marca, y sin nombre no se puede fundar', async () => {
+    await v.toca('data-fa-pieza', 'emblema');
+    const otro = CATALOGO_SIGILO.emblemas.find((x) => x !== elegida()[0])!;
+    await v.toca('data-fa-usa', otro);
+    expect(elegida()).toEqual([otro]);
+    expect(texto(v.ve())).toContain('Ponle un nombre.');
+    expect(v.ve()).toMatch(/data-fa-funda[^>]*disabled|disabled[^>]*data-fa-funda/);
   });
 
-  test('cada pieza en gris es un SVG', () => {
+  test('cada pieza suelta es un SVG', () => {
     for (const [tipo, ids] of [['forma', CATALOGO_SIGILO.formas], ['campo', CATALOGO_SIGILO.campos], ['orla', CATALOGO_SIGILO.orlas], ['emblema', CATALOGO_SIGILO.emblemas]] as const)
-      for (const id of ids) expect(svgPiezaSigilo(tipo, id)).toMatch(/^<svg[^>]*>.+<\/svg>$/s);
+      for (const id of ids) expect(svgPiezaSigilo(tipo, id, 38)).toMatch(/^<svg[^>]*>.+<\/svg>$/s);
+  });
+});
+
+describe('lo que impide crearla', () => {
+  const s: Sigilo = { ...sigiloAleatorio(), colorPrimarioId: CATALOGO_SIGILO.colores[0]!.id, colorSecundarioId: CATALOGO_SIGILO.colores[1]!.id, orlaId: 'ninguna' };
+  test('el nombre que ya existe (sin mirar mayúsculas), también si solo llega en el directorio', () => {
+    expect(motivosParaCrearFaccion(proy(), 'Argos', s)).toEqual([]);
+    expect(motivosParaCrearFaccion(proy(), '  micenas ', s)).toEqual(['Ese nombre ya lo tiene otra Facción.']);
+    expect(motivosParaCrearFaccion(proy({ facciones: [] }), 'Ugarit', s)).toEqual(['Ese nombre ya lo tiene otra Facción.']);
+  });
+  test('los dos colores iguales, y el escudo de otra (sin borde, su color no cuenta)', () => {
+    expect(motivosParaCrearFaccion(proy(), 'Argos', { ...s, colorSecundarioId: s.colorPrimarioId })).toEqual(['El color principal y el secundario tienen que ser distintos.']);
+    const p = proy({ facciones: [{ id: 'f-1', nombre: 'Micenas', nivel: 1, sigilo: { ...s, colorOrlaId: CATALOGO_SIGILO.colores[2]!.id } }] });
+    expect(motivosParaCrearFaccion(p, 'Argos', { ...s, colorOrlaId: CATALOGO_SIGILO.colores[3]!.id })).toEqual(['Micenas ya lleva ese escudo. Cambia alguna pieza o algún color.']);
+    expect(motivosParaCrearFaccion(p, 'Argos', { ...s, orlaId: CATALOGO_SIGILO.orlas.find((x) => x !== 'ninguna')! })).toEqual([]);
   });
 });

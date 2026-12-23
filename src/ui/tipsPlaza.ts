@@ -7,7 +7,7 @@ import { bloqueDeDatos, catalogoDePoliticas, tropasReclutables, type ReglasPrest
 import { dibujoA } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
-import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import { estadoCliente } from './estadoCliente';
 import { duracion, miles } from './juegoVisual';
 import { maximoPorPlaza } from './recetasUnicas';
 import { registrarTip } from './tipFicha';
@@ -328,17 +328,6 @@ export function flujosDe(x: Existencia): { produce: number; consume: number; net
   const produce = x.produccion ?? x.producido ?? 0, consume = x.consumido ?? 0;
   const lleno = x.capacidad > 0 && x.cantidad >= x.capacidad;
   return { produce, consume, neto: lleno ? produce - consume : x.porMinuto ?? 0, lleno };
-}
-
-/** Cifras del almacén: enteras; con fracción, un decimal (con coma) por debajo de 10. */
-const cifra = (n: number): string => (Number.isInteger(n) || Math.abs(n) >= 10 ? String(Math.round(n)) : n.toFixed(1).replace('.', ','));
-
-/** La línea de existencias: lo que hay frente a lo que cabe, lo que entra y sale por minuto, y cuándo se llena o se acaba. */
-export function textoDeExistencias(r: string, x: Existencia): string {
-  const { produce: p, consume: c, neto: n, lleno } = flujosDe(x);
-  const minutos = n > 0 && x.capacidad > 0 && !lleno ? (x.capacidad - x.cantidad) / n : n < 0 && x.cantidad > 0 ? x.cantidad / -n : null;
-  const cuando = minutos === null ? '' : `${n > 0 ? 'lleno' : 'se acaba'} en ${textoEnTiempoReal(minutos * 60_000)}`;
-  return `${RN(r)}: ${Math.floor(x.cantidad)} de ${Math.floor(x.capacidad)}${p || c ? ` · por minuto produce ${cifra(p)}, consume ${cifra(c)}` : ''} · ${lleno ? 'balance' : 'neto'} ${n > 0 ? '+' : ''}${cifra(n)}/min${lleno ? ' · almacén lleno: lo que se produce de más se pierde' : cuando ? ` · ${cuando}` : ''}`;
 }
 
 /** Dónde está cada extractor de fuera de la plaza (los de los pueblos). */

@@ -18,7 +18,7 @@ import { esPeticionNueva, MINIMO_FORMACION } from './ejercitos';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
 import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from './informeCombate';
-import { plazo } from './panelDiplomacia';
+import { plazo } from './faccionLogica';
 import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { textoDeHechoAeda } from './aedas';

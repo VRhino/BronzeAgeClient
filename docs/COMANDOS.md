@@ -18,7 +18,7 @@ Fuente, en el repositorio del **backend**: `src/session/comandos/registro.ts` (e
 
 > **Sync 2026-10-07 — batallas con héroes y ejércitos en campo (backend `101c035`):** +`organizarEjercito { heroeId, politicaDeUnion:
 > 'aceptar' | 'preguntar' }`, +`cancelarFormacion { heroeId }` y +`admitirOtrasFacciones { faccionId, admitir }`; `unirseABatalla` acepta `lado`
-> (obligatorio en una persecución). Cableados en `src/ui/panelBatalla.ts` y `src/ui/panelAdmision.ts`, junto con `unirseEnCampo` y
+> (obligatorio en una persecución). Cableados en `src/ui/panelBatalla.ts` y `src/ui/faccionGente.ts`, junto con `unirseEnCampo` y
 > `separarseDelEjercito`. Solo un ejército abre un asedio (`atacar` una plaza con una columna personal se rechaza). Rechazos de dominio:
 > `batalla.invalida`, `movilizacion.invalida`.
 
@@ -102,16 +102,16 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los mand
 
 ### Facción y ciudadanía
 
-- [x] `crearFaccion` — `nombre`, `sigilo` (campo, emblema y dos colores del catálogo; no se cambia nunca) · pestaña Facción
+- [x] `crearFaccion` — `nombre`, `sigilo` (campo, emblema y dos colores del catálogo; no se cambia nunca) · ventana de Facción sin tener ninguna › Crear la tuya (`ui/faccionNueva.ts`)
 - [x] `unirseAFaccion` — `faccionId` · pestaña Facción, lista buscable
-- [x] `dejarFaccion` — `{}` · Facción › Abandonar (`ui/panelCargos.ts`)
+- [x] `dejarFaccion` — `{}` · Facción › Reino, al pie (`ui/faccionReino.ts`)
 - [x] `cambiarResidencia` — `destinoId`, `heroeId` (nuevo 2026-09-08, Doc 2.5) · atómico: deja la residencia actual (libera vivienda, vacía cargos locales viejos) + toma una nueva en otra plaza de tu Facción con hueco y permiso; tu campamento se muda contigo y tu guarnición se suelta (2026-09-14). Prerrequisito de consolidar una conquista · botón «Hacer de esta plaza mi base» en la barra de la plaza (solo en una plaza de tu Facción donde no resides)
 
 ### Cargos y políticas
 
-- [x] `asignarRey` — `{ faccionId, heroeId }` · Facción › Cargos › Traspasar el trono (`ui/panelCargos.ts`)
-- [x] `asignarEmbajador` — `{ faccionId, heroeId }` · Facción › Cargos › Designar Embajador (`ui/panelCargos.ts`)
-- [x] `asignarCargoLocal` — `asentamientoId`, `cargo`, `heroeId` · Gobierno › Cargos (`ui/panelGobierno.ts`; el Rey nombra Gobernador; el Gobernador, el resto)
+- [x] `asignarRey` — `{ faccionId, heroeId }` · Facción › Gente › Ceder el trono (`ui/faccionGente.ts`)
+- [x] `asignarEmbajador` — `{ faccionId, heroeId }` · Facción › Gente, en la silla del Embajador o en la ficha del ciudadano (`ui/faccionGente.ts`)
+- [x] `asignarCargoLocal` — `asentamientoId`, `cargo`, `heroeId` · Gobierno › Cargos (`ui/panelGobierno.ts`; el Rey nombra Gobernador; el Gobernador, el resto) y Facción › Ciudades, donde el Rey nombra Gobernador de cualquiera (`ui/faccionCiudades.ts`)
 - [x] `activarPolitica` — `asentamientoId`, `cargo`, `politicaId` · Gobierno › Políticas (cada cargo, las de su lista; el Gobernador, todas)
 
 ### Construcción y gestión local
@@ -133,13 +133,13 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los mand
 
 ### Diplomacia
 
-- [x] `proponerRelacion` — `{ tipo: 'alianza'|'vasallaje', faccionAId, faccionBId, tributoRecurso?, tributoCantidad? }` (ahora deja una propuesta pendiente) · `ui/panelDiplomacia.ts`
-- [x] `romperRelacion` — `{ relacionId, iniciadorFaccionId }` · Facción › Diplomacia (romper alianza / liberar vasallo)
-- [x] `rebelionVasallo` — `{ relacionId }` · Facción › Diplomacia (solo la vasalla)
-- [x] `proponerAnexion` — `faccionAId` (absorbente), `faccionBId`: Rey o Embajador (pestaña Facción, `ui/panelAnexion.ts`)
+- [x] `proponerRelacion` — `{ tipo: 'alianza'|'vasallaje', faccionAId, faccionBId, tributoRecurso?, tributoCantidad? }` (ahora deja una propuesta pendiente) · Facción › Diplomacia, en la ficha de ese reino (`ui/faccionDiplomacia.ts`)
+- [x] `romperRelacion` — `{ relacionId, iniciadorFaccionId }` · Facción › Diplomacia, en la ficha de ese reino (romper alianza / liberar vasalla)
+- [x] `rebelionVasallo` — `{ relacionId }` · Facción › Diplomacia, en la ficha de la señora (solo la vasalla)
+- [x] `proponerAnexion` — `faccionAId` (absorbente), `faccionBId`: Rey o Embajador (Facción › Diplomacia, `ui/faccionDiplomacia.ts`)
 - [x] `responderAnexion` — `propuestaId`, `aceptar`: solo el Rey de la absorbida
 - [x] `retirarAnexion` — `propuestaId`: Rey o Embajador de la absorbente
-- [x] `proponerFusion` — `faccionAId`, `faccionBId`, `nuevoNombre`, `nuevoReyId` (el Rey de A o el de B): solo el Rey de A (pestaña Facción, `ui/panelFusion.ts`)
+- [x] `proponerFusion` — `faccionAId`, `faccionBId`, `nuevoNombre`, `nuevoReyId` (el Rey de A o el de B): solo el Rey de A (Facción › Diplomacia, `ui/faccionDiplomacia.ts`)
 - [x] `responderFusion` — `propuestaId`, `aceptar`: solo el Rey de B
 - [x] `retirarFusion` — `propuestaId`: solo el Rey de A
 
@@ -229,7 +229,7 @@ decidido acercarse (`inspeccionar`) o ir a por algo (`atacar`/`perseguir`) para 
 Varios jugadores pueden compartir una columna. La política de quién entra la fija el Líder al parir la columna
 (`movilizarEjercito.politicaDeUnion`, arriba); estos comandos gestionan la vida de esa composición después.
 
-- [x] `unirseEnCampo` — `ejercitoId`, `heroeId` · pedir unirse a una columna que ya está en marcha · pestaña «Ejércitos» de la Facción y ficha del ejército en el mapa
+- [x] `unirseEnCampo` — `ejercitoId`, `heroeId` · pedir unirse a una columna que ya está en marcha · Facción › Gente, los ejércitos que están fuera, y ficha del ejército en el mapa
 - [x] `responderPeticionDeUnion` — `ejercitoId`, `heroeId`, `solicitanteId`, `aceptar` (boolean) · solo el Líder, y solo si su política es `preguntar` · ventana ⚑ Ejército del mapa (Líder, política «decide el Líder»)
 - [x] `separarseDelEjercito` — `heroeId` (sin `ejercitoId`: se sale de la columna en la que vas, y solo puedes ir en una) · ventana ⚑ Ejército
 - [x] `cederLiderazgo` — `ejercitoId`, `heroeId`, `sucesorId` · el Líder es quien formó la columna y el único que puede cancelar la marcha; para irse tiene que ceder antes · ventana ⚑ Ejército del mapa (Líder)
@@ -269,20 +269,20 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 - [x] `forjarObjeto` — `objeto` · Armería › Forja, si la forja está abierta a tu grupo (tu Facción, siempre): las recetas de los tiers que abre la Era, con plano, crisoles, materiales a mano (residencia: almacén personal y carro; fuera: el carro de la columna) e impuesto con el recargo; lo que falta, plegado y dicho
 - [x] `configurarForja` — `asentamientoId`, `grupo` (`aliados` \| `neutrales` \| `enemigos`), `abierta`, `recargoPct` (de `OBJETOS.forja.recargosPct`) · Armería › Abrir la forja, solo el Tesorero o el Gobernador, residentes y dentro, con el fondo a la vista. Rechazos traducidos: `armeria.*`, `forja.*`, `sin_cambios`
 - [x] `contratarMercenario` — `mercenarioId`, `trabajo`, `objetivo` y `plazoDias` (o, el permanente, `residenciaAsentamientoId`); opcional: `pagarCon` (`almacenPersonal` \| `carro`, motor 2b2c2a58; en la Taberna de tu plaza, también `almacenPlaza` y `fondoPlaza`, el fondo de la forja a la tarifa en monedas, 0.207.0) · tablón de mercenarios del campamento: quien reside allí elige «Pagar con» su almacén personal o el carro que lleva (el de su columna o, dentro y sin columna, el que trajo); de visita, el carro de su columna
-- [x] `prorrogarContrato` — `mercenarioId`, `plazoDias` · Facción › Mercenarios; sin `pagarCon`, el motor cobra del carro de la columna o, dentro del campamento donde resides y sin columna, del almacén personal
+- [x] `prorrogarContrato` — `mercenarioId`, `plazoDias` · Tu base › Séquito y la ventana Mercenarios de la plaza; sin `pagarCon`, el motor cobra del carro de la columna o, dentro del campamento donde resides y sin columna, del almacén personal
 
 ### Residencia, capital y Facción
 
 - [x] `dejarResidencia` — `{ heroeId }` · la carta de tu base
 - [x] `designarCapital` — `{ faccionId, asentamientoId }` · la carta de tu base (`ui/cartaBase.ts`)
-- [x] `solicitarIngreso` — `faccionId` · pestaña Facción (la Facción puede exigir solicitud)
-- [x] `responderSolicitud` — `faccionId`, `heroeId`, `aceptar` · pestaña Facción (quien tiene el cargo)
-- [x] `admitirOtrasFacciones` — `faccionId`, `admitir` · `ui/panelAdmision.ts`
+- [x] `solicitarIngreso` — `faccionId` · ventana de Facción sin tener ninguna › Entrar en una (`ui/faccionNueva.ts`)
+- [x] `responderSolicitud` — `faccionId`, `heroeId`, `aceptar` · Facción › Gente, los que piden entrar (el Rey)
+- [x] `admitirOtrasFacciones` — `faccionId`, `admitir` · Facción › Gente (`ui/faccionGente.ts`)
 
 ### Diplomacia (Doc 2.4)
 
-- [x] `declararGuerra` — `{ faccionAId, faccionBId }` · Facción › Diplomacia (`ui/panelDiplomacia.ts`)
-- [x] `proponerPaz` — `{ relacionId, faccionId }` · Facción › Diplomacia, en cada guerra (`ui/panelDiplomacia.ts`)
+- [x] `declararGuerra` — `{ faccionAId, faccionBId }` · Facción › Diplomacia, en la ficha de ese reino (`ui/faccionDiplomacia.ts`)
+- [x] `proponerPaz` — `{ relacionId, faccionId }` · Facción › Diplomacia, en cada guerra (`ui/faccionDiplomacia.ts`)
 
 ### Gestión local
 
@@ -301,7 +301,7 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 
 Sin ninguna interfaz. La proyección trae `tecnologia` (era, logros y `propias`: `aparecidas`, `adoptadas`, `reveladas`); hoy solo se lee `adoptadas` para filtrar el reclutamiento.
 
-- [x] `adoptarTecnologia` — `{ faccionId, tecnologiaId }` · panel «Tecnología» (`src/ui/panelTecnologia.ts`)
+- [x] `adoptarTecnologia` — `{ faccionId, tecnologiaId }` · Facción › Saber (`ui/faccionSaber.ts`)
 - [x] `comprarTecnologiaAeda` — `{ asentamientoId, tecnologiaId }` · ventana «Aedas» del riel de la plaza (`src/ui/ventanaAedas.ts`, 0.170.0; antes en Tecnología), y desde la ficha del Aeda en el mapa (`src/ui/aedas.ts`, 0.169.0)
 - [x] `empezarEpica` — `{ asentamientoId, aedaId, tecnologiaId }` · ventana «Aedas» del riel de la plaza, solo con `epicasPosibles`
 - [x] `abandonarEpica` — `{ asentamientoId, aedaId }` · ídem, con confirmación
@@ -312,8 +312,8 @@ Sin ninguna interfaz. La proyección trae `tecnologia` (era, logros y `propias`:
 
 ### Cableados en 0.28.0 que no estaban listados
 
-- [x] `responderRelacion` — `{ propuestaId, aceptar }` · `ui/panelDiplomacia.ts` (Propuestas recibidas)
-- [x] `retirarRelacion` — `{ propuestaId }` · `ui/panelDiplomacia.ts` (Propuestas enviadas)
+- [x] `responderRelacion` — `{ propuestaId, aceptar }` · Facción › Diplomacia, propuestas recibidas (`ui/faccionDiplomacia.ts`)
+- [x] `retirarRelacion` — `{ propuestaId }` · Facción › Diplomacia, propuestas enviadas (`ui/faccionDiplomacia.ts`)
 
 ### Grupos, amigos y bloqueados (contrato 0.76.0, motor `638268a`; diseño: `Docs/Mechanics/Grupos_Y_Chat.md` del motor)
 

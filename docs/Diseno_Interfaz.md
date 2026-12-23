@@ -221,12 +221,17 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     Carga; su pie es el almacén del pueblo; la franja roja de batalla va arriba al centro (`.pueblo-aviso-batalla`). Esc o ✕
     cierra la ventana. El minimapa es la planta en SVG (`.camp-lienzo`, `.pueblo-mini`); sin planta del motor o sin WebGL, la
     planta del campamento o el anillo de huecos del pueblo (`.pueblo-lienzo`) vuelven en grande al centro (`.sin-3d`).
-- **Login / Facción**: tarjeta central (`.login-card`) sobre el fondo, como un menú de campaña.
-- **Panel lateral de la Facción** (`htmlLateralFaccion`, `ui/pestanaFaccion.ts`, 0.202.0, Víctor 2026-11-10): el blasón con el nivel
-  como escudo en su esquina inferior derecha (`.faccion-escudo-con-nivel`, `.faccion-nivel`); bajo la experiencia, una franja con
-  miembros 👥, prestigio 🏆 y reputación ⚖️, icono y cifra (`.faccion-franja`); lo que da el prestigio, sin cuadros; el Rey 👑 y el
-  Embajador 📜 en una línea (`.faccion-cargos-fila`, el vacante apagado), y la Liga, que enseña solo a los aliados y vasallos (la guerra
-  no une, aunque el motor la cuente en la suya).
+- **Login**: tarjeta central (`.login-card`) sobre el fondo, como un menú de campaña.
+- **La Facción** (`.losa.vp.bp.fa`, `src/estilos/faccion.css`, clases `fa-…`; maqueta aprobada por Víctor, 2026-12-23): una ventana en cualquier pantalla, con el blasón de la barra. `ui/faccion.ts` tiene la ventana
+  y la lista de pestañas, y cada una va en su fichero; lo común, en `faccionComun.ts`, y las reglas sin pantalla, en `faccionLogica.ts`. Una acción solo sale a quien puede hacerla:
+  - **Reino** (`faccionReino.ts`): la sala del trono, lo que trae el nivel siguiente y «Pide tu atención», donde cada aviso lleva a su sitio; debajo, el resumen y dejar la Facción;
+  - **Ciudades** (`faccionCiudades.ts`): cada una con su Gobernador, su orden y su gente, y la hora a la que se os puede asaltar. El Rey nombra Gobernador de cualquiera desde aquí;
+  - **Gente** (`faccionGente.ts`): las dos sillas, quien pide entrar, los ejércitos que están fuera y los ciudadanos, los que más han hecho delante;
+  - **Diplomacia** (`faccionDiplomacia.ts`): los tratos en corro alrededor de vuestro escudo. Con muchos, un montón por clase, y las guerras, por frentes: cada señora con sus vasallas. Proponer, firmar y romper salen en
+    la ficha de cada reino, y lo que no se puede deshacer se pregunta antes;
+  - **Saber** (`faccionSaber.ts`): cada saber es un medallón con el aro que ha llenado el mundo;
+  - **Tablón** (`faccionTablon.ts`): las misiones de hoy y de la semana, las hazañas del reino y, para el Rey, elegir las de la semana que viene;
+  - sin Facción (`faccionNueva.ts`): entrar en una, pidiéndolo en varias a la vez, o crear la tuya con su escudo pieza a pieza.
 - **Informe de combate** (`ui/informeCombate.ts`): la misma ventana para bandidos y, desde 0.202.0, para los combates entre jugadores
   (columna contra columna, asedios, pueblos, avanzadas y caravanas), con victoria o derrota, contra quién, los poderes, las bajas y lo
   que ganas o pierdes del carro. Del motor no llegan bajas por escuadra, así que esas tablas no salen.
@@ -284,12 +289,11 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
-- **Estructura de las pantallas**: `montarMapa` / `montarAsentamiento` / `montarFaccion` /
-  `htmlMedallon` en `src/main.ts`.
+- **Estructura de las pantallas**: `montarMapa` / `montarAsentamiento` / `htmlMedallon` en `src/main.ts`.
 - Pendientes visuales conocidos: `docs/Features_Pendientes.md` §9.
 
 ## 8. El listón: interfaces de juego
@@ -303,6 +307,7 @@ queremos:
 | **Tira del Orden público** | `ui/ordenPublico.ts` (`htmlPlacaOrden` en la barra de arriba, `htmlTiraGrande` en El Orden) | El valor no es una barra: son placas de bronce con remaches, esmaltadas del color de su tramo, con greca arriba y abajo, el fuego a un lado, el disco solar en el 0 y la corona de olivo al otro. La cifra cuelga en una cinta con cola de golondrina. **No se toca**: es la referencia. |
 | **El Mercado** | `ui/mercadoPuestos.ts`, `ui/mercadoTrueques.ts`, `ui/mercadoFlota.ts`, `estilos/comercio.css` (2026-12-23) | Dos puestos con toldo y los contratos colgados de una cuerda; la orden es un pergamino con su lacre, y el trueque, un pacto entre dos plazas; la caravana se ve con sus carros, sus animales y su guardia. |
 | **Las rutas** | `ui/mercadoRutas.ts`, `ui/mapaDeRutas.ts` (2026-12-23) | La ruta se traza tocando ciudades en el mapa, y en cada una se pone lo que se deja y lo que se recoge en una balda. |
+| **La Facción** | `ui/faccionReino.ts`, `ui/faccionDiplomacia.ts`, `estilos/faccion.css` (2026-12-23) | El Rey está en su trono y el Embajador a su lado; un trato son dos escudos con lo que los une o los enfrenta en medio, y el Rey lo firma con su lacre. |
 | **La gente** | `ui/panelGente.ts`, en La ciudad (2026-12-23) | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
 | **El mundo** | `ui/hudMundo.ts`, `ui/fichaMundo.ts`, `mundo3d/carteles.ts`, `estilos/mundo.css` (2026-12-23) | Cada cosa del mapa es un medallón con su dibujo y el aro dice qué es para ti; la tropa son muñecos y no una lista; lo que tocas sale en una carta de barro con su lacre. |
 | **La plaza** | `ui/hudPlaza.ts`, `estilos/plaza.css` (2026-12-23) | El blasón es una tablilla de barro, el almacén se llena por dentro de cada hueco, el mantenimiento es una columna que se agrieta, la comida un cuenco que se vacía y las obras una hilera de adobes. Es el estilo al que pasa toda la interfaz. Sustituye a la maqueta `docs/maquetas/barra-de-la-plaza.html`. |

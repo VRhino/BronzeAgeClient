@@ -117,10 +117,6 @@ export function htmlMercenarioPublico(contratado: string | undefined, f: FichaMe
   return `<div class="merc-publico">${f ? insigniaDeRango(f.rango, 22) : ''}<span><strong>${contratado ? `Mercenario ${e(contratado)}` : 'Mercenario sin contrato'}</strong><small>${rango}</small></span>${f ? `<span class="merc-medallas">${f.medallas.filter((m) => m.grado > 0).map((m) => medallaHtml(m, e, false)).join('')}</span>` : ''}</div>`;
 }
 
-/** La chapa de la marca para listas de ciudadanos. */
-export const chapaDeMarca = (marca?: string): string =>
-  marca ? `<span class="merc-marca merc-marca-${marca === 'permanente' ? 'perm' : 'temp'}" title="${marca === 'sequito' ? 'Mercenario del Séquito de un ciudadano: no es miembro' : `Mercenario con contrato ${marca}`}: no recibe cargos, trono ni mando">${marca === 'permanente' ? '🏛' : marca === 'sequito' ? '⛑' : '⚔'} ${marca === 'sequito' ? 'séquito' : marca}</span>` : '';
-
 // ── el mundo visto para elegir ──
 
 function nombreDePlaza(p: ProyeccionJugador, id: string): string {

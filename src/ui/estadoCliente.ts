@@ -11,7 +11,6 @@ export interface EstadoClienteJugador {
   proyeccionUltima: ProyeccionJugador | null;
   /** La última proyección vino `sinHeroe`: la membresía aún no tiene héroe (`proyeccionUltima` queda `null`). */
   sinHeroe: boolean;
-  modoPanelFaccion: 'inicio' | 'crear' | 'unirse';
   modoFundacionActivo: boolean;
   posicionFundacion: { x: number; y: number } | null;
 }
@@ -52,7 +51,6 @@ export const estadoCliente: EstadoClienteJugador = {
   modoVista: 'mundo',
   proyeccionUltima: null,
   sinHeroe: false,
-  modoPanelFaccion: 'inicio',
   modoFundacionActivo: false,
   posicionFundacion: null,
 };

@@ -161,7 +161,6 @@ body:has(.chat-raiz.abierto):not(:has(.ciudad-screen :is(.asent-ventana, .jugado
 body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none; }
 /* los paneles de los estandartes: Base y Facción, a toda la altura; los pequeños, junto a la columna */
 .hud-barro :where(.jugador-panel) { left: 350px; top: calc(var(--pie-fin, 0px) + 14px); }
-.hud-barro .jugador-panel.jugador-panel-completo { top: 8px; bottom: 8px; left: 8px; right: 92px; }
 
 /* ---- pantallas más pequeñas ---- */
 @media (max-width: 1330px) and (min-height: 521px) {
@@ -205,7 +204,7 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
   .pz-salir .dibujo { width: 48px; height: 36px; margin: 0; }
   .pz-salir span { padding: 0; font-size: 14px; background: none; box-shadow: none; }
   .ciudad-screen .asent-minimapa, .ciudad-screen .misiones-rastreador { display: none; }
-  .hud-barro:is(.plaza-3d, .mundo-screen) :is(.asent-ventana, .jugador-panel-completo) { inset: 10px; width: auto; max-height: none; transform: none; z-index: 8; }
+  .hud-barro:is(.plaza-3d, .mundo-screen) .asent-ventana { inset: 10px; width: auto; max-height: none; transform: none; z-index: 8; }
   .hud-barro :where(.jugador-panel) { left: 16px; top: 74px; z-index: 8; }
   .ciudad-screen .asent-der, .ciudad-screen:has(.asent-ocupacion:not([hidden])) .asent-der { top: 14px; bottom: 436px; left: 14px; right: 76px; width: auto; z-index: 4; }
   .ciudad-screen .asent-ocupacion { top: auto; bottom: 436px; left: 10px; transform: none; max-width: calc(100% - 72px); }
