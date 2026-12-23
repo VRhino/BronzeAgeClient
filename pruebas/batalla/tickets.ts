@@ -48,9 +48,10 @@ export interface Mesa {
 }
 
 export const MESAS: Record<string, Mesa> = {
+  // el nivel 2 ya tiene sus escenas (abajo): esta, con la plantilla de siempre
   campamento: {
-    nombre: 'Campamento de bandidos',
-    contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 2 } },
+    nombre: 'Campamento de bandidos (nivel 3)',
+    contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 3 } },
     atacante: () => ({ participantes: [tu()] }), defensor: vacio,
   },
   // el tutorial de combate (Víctor, 2026-12-23): un héroe nuevo, solo, contra los merodeadores (`campo/bandidos.ts`); `&consejos=1` olvida
@@ -61,6 +62,13 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [{ ...heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['granjeros', 30], ['lenadores', 30]]), heroe: { displayName: 'Tu héroe', classDefinitionId: 'lanza_escudo_redondo', nivel: 1 } }] }),
     defensor: vacio,
   },
+  // las tres escenas del nivel 2 (`campo/bandidos.ts`): la escena sale de la id del campamento
+  ...Object.fromEntries(([['emboscada', 'bandidos-2', 'la emboscada del bosque'], ['paso', 'bandidos-1', 'el paso estrecho'], ['carros', 'bandidos-3', 'los carros que huyen']] as const).map(([k, campamentoId, nombre]) => [`bandidos-2-${k}`, {
+    nombre: `Bandidos nivel 2: ${nombre}`,
+    contexto: { case: 'campamentoBandidos', value: { campamentoId, punto, nivel: 2 } },
+    atacante: () => MESAS['bandidos-1']!.atacante(),
+    defensor: vacio,
+  } satisfies Mesa])),
   'campo-abierto': {
     nombre: 'Campo abierto',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },

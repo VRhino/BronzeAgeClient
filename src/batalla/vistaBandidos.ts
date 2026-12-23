@@ -1,11 +1,14 @@
-// Lo del campamento de bandidos de nivel 1 en la vista de la batalla (`campo/bandidos.ts`): las tiendas de la vista de la aldea (`ciudad3d`) y, por
-// código y sencillos, la hoguera, el carro volcado, la barricada y el botín. Las rocas y los caminos ya van en el suelo del campo.
+// Lo de un campamento de bandidos con escena en la vista de la batalla (`campo/bandidos.ts`): las tiendas de la vista de la aldea (`ciudad3d`),
+// la carreta de las caravanas del mundo y, por código y sencillos, la hoguera, el carro volcado, la barricada, el botín y los pájaros. Las rocas y
+// los caminos ya van en el suelo del campo.
 import * as THREE from 'three';
 import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
 import type { CampamentoDeBandidos } from './campo/bandidos';
 import { alturaDelCampo, type Campo } from './campo/generador';
+import { carro } from '../mundo3d/figuras';
+import { pajaro } from '../mundo3d/vida';
 
 export function pintarBandidos(c: Campo, b: CampamentoDeBandidos): THREE.Group {
   const grupo = new THREE.Group(), material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), p = new Piezas(), k = CIUDAD3D.metrosPorUl;
@@ -20,6 +23,13 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos): THREE.Group {
       const o = new MallasDePiezas(t.lista, material).grupo;
       o.scale.setScalar(k);
       o.rotation.y = -giro;
+      o.position.set(q.x, y, q.y);
+      grupo.add(o);
+    } else if (que === 'carreta') {
+      // el carro de caravana del mundo, de `largo` m con su buey
+      const o = carro(true, 'buey'), z = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).z;
+      o.scale.setScalar(largo / z);
+      o.rotation.y = Math.PI / 2 - giro;
       o.position.set(q.x, y, q.y);
       grupo.add(o);
     } else if (que === 'hoguera') {
@@ -52,7 +62,27 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos): THREE.Group {
     for (let j = 0; j < 2; j++) p.forma('cilindro', COLOR.zarzo, q.x + Math.cos(j * 3 + i) * 1.8, q.y + Math.sin(j * 3 + i) * 1.8, 0.7, 0.7, 0.55, 0, y);
   });
   grupo.add(new MallasDePiezas(p.lista, material).grupo);
+  for (const q0 of b.escena.pajaros ?? []) { const q = b.en(q0); grupo.add(bandada(q, h(q.x, q.y))); }
   return grupo;
+}
+
+/** Seis pájaros dando vueltas a unos 10 m sobre `q`: siempre, el cliente no sabe si los de debajo siguen escondidos. */
+function bandada(q: { x: number; y: number }, suelo: number): THREE.InstancedMesh {
+  const n = 6, m = new THREE.InstancedMesh(pajaro(), new THREE.MeshBasicMaterial({ color: 0x332f2c, side: THREE.DoubleSide }), n), o = new THREE.Object3D();
+  m.frustumCulled = false;
+  m.onBeforeRender = () => {
+    const t = performance.now() / 1000;
+    for (let i = 0; i < n; i++) {
+      const a = t * 0.5 + i * 0.5, r = 7 + (i % 3);
+      o.position.set(q.x + Math.cos(a) * r, suelo + 10 + Math.sin(t + i) * 0.6, q.y + Math.sin(a) * r);
+      o.rotation.set(0, -a, Math.sin(t * 9 + i) * 0.3);
+      o.scale.setScalar(5);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  };
+  return m;
 }
 
 /** Un saco de lona tumbado de cualquier manera. */

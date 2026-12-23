@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.105] — 2026-12-23 · Bandidos de nivel 2: tres campamentos distintos
+
+Novedades:
+- Los campamentos de bandidos de nivel 2 son de tres clases: la emboscada del bosque, el paso estrecho y los carros que huyen. Cada campamento es siempre el mismo.
+- En el mapa, al elegir un campamento de bandidos se ve su nivel y su nombre.
+- Antes de empezar se te dice qué tienes que hacer para ganar.
+- En la emboscada y el paso tienen una bandera: si aguantas 30 segundos junto a ella sin enemigos dentro, ganas, pero al poco de pisarla salen todos a por ti.
+- En la emboscada hay bandidos escondidos en el bosque. Fíjate en los pájaros que vuelan encima.
+- Los carros que huyen van solos por el camino hacia la salida. Se paran si llegas a su lado; toma dos y ganas, pero si se escapan dos, pierdes.
+- Los campamentos de bandidos tienen ahora las cuestas y los árboles del sitio donde están, también junto a un río o en la montaña.
+
+Cliente y servidor de batallas: escenas del nivel 2 en `src/batalla/campo/bandidos-2-{emboscada,paso,carros}.json`; `escenaDeBandidos(t)` y `escenaDelCampamento(id, nivel)` (un hash de la id módulo las escenas del nivel; el 3 a 5, null, con su plantilla); el plano usa la escena del ticket. Bandera base del defensor con `toma` de 30 s; a los 3 s de tomarla se alertan todos y dejan de guardar (`vigilar`). Escondidos (`vigia.oculto`): fuera del paso del otro bando, `ordenar` los rechaza y nadie los busca; saltan con la trampa, la alarma o sin grupos a la vista. Carros con `huye` (`huir`), escolta con `vigia.escolta`; razones `carros_tomados` (al motor, OBJETIVOS_CAPTURADOS) y `carros_escapados` (TIEMPO_AGOTADO); `repartoDeCarros` sin ellos. Pájaros en `vistaBandidos.ts` con `pajaro` de `mundo3d/vida.ts`; la «carreta», el carro de caravana. El nombre en `eleccionClic.ts`, con «·». El terreno (relieve del sitio, sin campo llano) en `bandidos.ts` y `ticket.ts`. Mesas `bandidos-2-emboscada`, `-paso` y `-carros`; la mesa `campamento`, ahora de nivel 3.
+
 ## [0.271.104] — 2026-12-23 · Los merodeadores, el campamento de bandidos de nivel 1
 
 Novedades:

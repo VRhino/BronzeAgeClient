@@ -1,6 +1,7 @@
-// El campamento de bandidos de nivel 1, «Los merodeadores» (Víctor, 2026-12-23): el tutorial de combate de un héroe que va solo, en su plano
-// (`bandidos-1.json`, en m: x a la derecha e y hacia abajo, como el campo). El plano se gira para que su placa caiga en la del atacante; nunca
-// se refleja. Lo mismo en el servidor (lo que no se pisa, los grupos y el suministro) y en el navegador (lo que se pinta).
+// Los campamentos de bandidos con escena (Víctor, 2026-12-23): el de nivel 1, «Los merodeadores», el tutorial de combate de un héroe que va
+// solo, y las tres del nivel 2; cada uno en su plano (`bandidos-*.json`, en m: x a la derecha e y hacia abajo, como el campo). El plano se gira
+// para que su placa caiga en la del atacante; nunca se refleja. Lo mismo en el servidor (lo que no se pisa, los grupos, el suministro, la
+// bandera y los carros) y en el navegador (lo que se pinta).
 import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 import type { Rect } from '../../../servidor-batalla/protocolo';
@@ -9,10 +10,16 @@ import { aplanarEn, LLANO, mediasDe } from './aldea';
 import { alturaDelCampo, PARAMETROS, zonaDelCampo, ZONA, type Campo, type P, type Spawns } from './generador';
 import type { Trazado } from './pueblo';
 import escena1 from './bandidos-1.json';
+import emboscada from './bandidos-2-emboscada.json';
+import pasoEstrecho from './bandidos-2-paso.json';
+import carrosQueHuyen from './bandidos-2-carros.json';
 
 type XY = number[];
 /** Una escena de un campamento de bandidos: lo que lleva su plano. */
 export interface EscenaDeBandidos {
+  nombre: string;
+  /** Lo que tiene que hacer el jugador, en la preparación. */
+  objetivo?: string;
   centro: XY;
   lado: number;
   placa: XY;
@@ -30,13 +37,24 @@ export interface EscenaDeBandidos {
   botin: XY[];
   /** De nadie al empezar. */
   suministros: XY[];
+  /** La base del defensor: se toma en 30 s; a los 3 s de tomarla, salen todos. */
+  bandera?: XY;
+  /** [x0, y0, x1, y1]: si el atacante la pisa, saltan los escondidos. */
+  trampa?: number[];
+  /** Donde dan vueltas los pájaros: la pista de los escondidos. */
+  pajaros?: XY[];
+  /** Los carros del defensor, que van solos por el camino principal hasta `salida` y escapan por ella. */
+  carros?: XY[];
+  salida?: XY;
   /** Cada grupo, quieto en su sitio hasta que ve a alguien (de frente, ±70° con `frente` m; si no, `espalda`) o pierde un hombre; con
-   * `guarda`, solo sale a por quien entra a tantos m de su sitio y luego vuelve. */
-  grupos: { tropa: string; hombres: number; en: XY; rumbo: number; frente: number; espalda: number; guarda?: number }[];
+   * `guarda`, solo sale a por quien entra a tantos m de su sitio y luego vuelve; `oculto`, escondido hasta que se alerta; `carro`, el que escolta. */
+  grupos: { tropa: string; hombres: number; en: XY; rumbo: number; frente: number; espalda: number; guarda?: number; oculto?: boolean; carro?: number }[];
   /** Hacia dónde huyen. */
   huida: XY;
 }
 export const ESCENA_BANDIDOS_1 = escena1 as EscenaDeBandidos;
+/** Las escenas de cada nivel; los que no tienen, con su plantilla (`batalla.ts`). */
+const ESCENAS: Record<number, EscenaDeBandidos[]> = { 1: [ESCENA_BANDIDOS_1], 2: [emboscada, pasoEstrecho, carrosQueHuyen] as EscenaDeBandidos[] };
 
 /** El campamento colocado en el campo: el origen del plano en `centro`, girado `giro` (a 1 m por ul, para `pintarRelieve`). */
 export interface CampamentoDeBandidos {
@@ -50,17 +68,30 @@ export interface CampamentoDeBandidos {
   relieve: RelieveDeAldea;
   despliegue: Rect;
   huida: P;
+  /** La trampa, en el campo. */
+  trampa?: P[];
+  /** Cada carro y los puntos del camino principal que le quedan hasta la salida. */
+  carros: { en: P; huye: P[] }[];
 }
 
-/** ¿Es el campamento de bandidos de nivel 1 (el defensor vacío: los pone el servidor)? */
-export function esBandidos1(t: BattleTicket): boolean {
+/** La escena de un campamento: siempre la misma para la misma id (la del ticket y la del mapa son la misma, `ids::bandidos` del motor). */
+export function escenaDelCampamento(id: string, nivel: number): EscenaDeBandidos | null {
+  const escenas = ESCENAS[nivel];
+  if (!escenas) return null;
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return escenas[(h >>> 0) % escenas.length]!;
+}
+
+/** La escena del ticket: un campamento de bandidos con el defensor vacío (los pone el servidor) y de un nivel con escenas. */
+export function escenaDeBandidos(t: BattleTicket): EscenaDeBandidos | null {
   const c = t.contextoEstrategico?.tipo, d = t.defensor;
-  return c?.case === 'campamentoBandidos' && c.value.nivel === 1 && !d?.participantes.length && !d?.escuadrasSinHeroe.length;
+  if (c?.case !== 'campamentoBandidos' || d?.participantes.length || d?.escuadrasSinHeroe.length) return null;
+  return escenaDelCampamento(c.value.campamentoId, c.value.nivel);
 }
 
-const E = ESCENA_BANDIDOS_1;
 /** A qué distancia del centro del campo van las placas (m): la del centro del plano a la suya. */
-export const DISTANCIA_BANDIDOS = Math.hypot(E.placa[0]! - E.centro[0]!, E.placa[1]! - E.centro[1]!);
+export const distanciaDeBandidos = (E: EscenaDeBandidos) => Math.hypot(E.placa[0]! - E.centro[0]!, E.placa[1]! - E.centro[1]!);
 
 export function enPoligono(poligono: P[], p: P): boolean {
   let dentro = false;
@@ -94,16 +125,22 @@ function curva(ps: XY[]): P[] {
   fuera.push(v.at(-1)!);
   return fuera;
 }
-const CURVAS = E.caminos.map((c) => ({ ...c, curva: curva(c.puntos) }));
 
 /** El campamento en el campo: la placa del plano en la del atacante, girado sobre ella hacia el centro del campo. */
-export function colocarBandidos(spawns: Spawns): CampamentoDeBandidos {
+export function colocarBandidos(spawns: Spawns, E: EscenaDeBandidos): CampamentoDeBandidos {
   const A = spawns.atacante, M = { x: (A.x + spawns.defensor.x) / 2, y: (A.y + spawns.defensor.y) / 2 };
   const giro = Math.atan2(A.y - M.y, A.x - M.x) - Math.atan2(E.placa[1]! - E.centro[1]!, E.placa[0]! - E.centro[0]!), c = Math.cos(giro), s = Math.sin(giro);
   const centro = { x: A.x - (E.placa[0]! * c - E.placa[1]! * s), y: A.y - (E.placa[0]! * s + E.placa[1]! * c) };
   const en = (q: XY): P => ({ x: centro.x + q[0]! * c - q[1]! * s, y: centro.y + q[0]! * s + q[1]! * c });
   const vector = (q: XY): P => { const d = Math.hypot(q[0]!, q[1]!) || 1; return { x: (q[0]! * c - q[1]! * s) / d, y: (q[0]! * s + q[1]! * c) / d }; };
   const rocasPlano = E.rocas.map((r) => r.map(xy)), todas = rocasPlano.flat(), mira = vector(E.despliegue.mira);
+  // cada carro, desde el punto del camino principal más cercano, cada 4 m hasta la salida
+  const camino = E.carros ? curva(E.caminos[0]!.puntos) : [], cerca = (q: P) => camino.reduce((m, c, i) => (Math.hypot(c.x - q.x, c.y - q.y) < Math.hypot(camino[m]!.x - q.x, camino[m]!.y - q.y) ? i : m), 0);
+  const carros = (E.carros ?? []).map((q) => {
+    const fin = cerca(xy(E.salida!)), huye = camino.slice(cerca(xy(q)), fin + 1).filter((_, i, l) => i % 4 === 0 || i === l.length - 1).slice(1);
+    return { en: en(q), huye: huye.map((p) => en([p.x, p.y])) };
+  });
+  const t = E.trampa;
   return {
     escena: E, centro, giro, metrosPorUl: 1, en,
     rocas: E.rocas.map((r) => r.map(en)),
@@ -114,12 +151,14 @@ export function colocarBandidos(spawns: Spawns): CampamentoDeBandidos {
     },
     despliegue: { ...A, eje: { x: -mira.x, y: -mira.y }, ancho: E.despliegue.ancho, fondo: E.despliegue.fondo },
     huida: vector([E.huida[0]! - E.centro[0]!, E.huida[1]! - E.centro[1]!]),
+    ...(t ? { trampa: [[t[0]!, t[1]!], [t[2]!, t[1]!], [t[2]!, t[3]!], [t[0]!, t[3]!]].map(en) } : {}),
+    carros,
   };
 }
 
 /** Lo de cada vértice del campo en el plano: (u, v) desde su origen, o null fuera de su cuadrado (con `margen` m más). */
 function enElPlano(b: CampamentoDeBandidos, margen = 0) {
-  const cos = Math.cos(b.giro), sin = Math.sin(b.giro), medio = E.lado / 2 + margen;
+  const cos = Math.cos(b.giro), sin = Math.sin(b.giro), E = b.escena, medio = E.lado / 2 + margen;
   return (x: number, y: number): P | null => {
     const dx = x - b.centro.x, dy = y - b.centro.y, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
     return Math.abs(u - E.centro[0]!) <= medio && Math.abs(v - E.centro[1]!) <= medio ? { x: u, y: v } : null;
@@ -127,9 +166,9 @@ function enElPlano(b: CampamentoDeBandidos, margen = 0) {
 }
 
 /** ¿Hay agua bajo el plano, o tanta que no caben las placas? */
-export function aguaBajoElPlano(c: Campo): boolean {
+export function aguaBajoElPlano(c: Campo, E: EscenaDeBandidos): boolean {
   if (!c.spawns) return true;
-  const plano = enElPlano(colocarBandidos(c.spawns)), n = c.nZonas;
+  const plano = enElPlano(colocarBandidos(c.spawns, E)), n = c.nZonas;
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
     if ((c.zonas[k] === ZONA.honda || c.zonas[k] === ZONA.somero) && plano(-c.lado / 2 + (i + 0.5) * c.celdaZonas, -c.lado / 2 + (j + 0.5) * c.celdaZonas)) return true;
   }
@@ -141,7 +180,7 @@ export function aguaBajoElPlano(c: Campo): boolean {
 const RELIEVE = { pendiente: 0.12, suave: 30, lomas: 8 };
 
 /** Deja bajo el plano la cuesta y las lomas de su relieve (`RELIEVE`), y con lo que queda pone los acantilados, que el campo trae sin poner. */
-function suavizarBajoElPlano(c: Campo, centro: P): void {
+function suavizarBajoElPlano(c: Campo, centro: P, E: EscenaDeBandidos): void {
   const r = E.lado * Math.SQRT1_2, p = c.pasoAlturas, L = c.lado / 2, media = mediasDe(c, RELIEVE.suave);
   const enElDisco = (f: (x: number, y: number, h: number) => void) => {
     for (let y = -r; y <= r; y += 4) for (let x = -r; x <= r; x += 4) if (Math.hypot(x, y) <= r) f(x, y, media(Math.round((centro.y + y + L) / p), Math.round((centro.x + x + L) / p)));
@@ -165,10 +204,10 @@ function suavizarBajoElPlano(c: Campo, centro: P): void {
 
 /** El campo bajo el plano: su relieve, suavizado (`suavizarBajoElPlano`); las rocas, alzadas; los caminos, pisados; sin los
  * árboles ni las matas del mundo en el plano, y con los de sus bosques. */
-export function alzarBandidos(c: Campo): void {
+export function alzarBandidos(c: Campo, E: EscenaDeBandidos): void {
   if (!c.spawns) return;
-  const b = colocarBandidos(c.spawns), plano = enElPlano(b), n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2;
-  suavizarBajoElPlano(c, b.en(E.centro));
+  const b = colocarBandidos(c.spawns, E), plano = enElPlano(b), n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2;
+  suavizarBajoElPlano(c, b.en(E.centro), E);
   const rocas = E.rocas.map((r) => r.map(xy));
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
     const q = plano(-L + i * p, -L + j * p), roca = q && rocas.find((r) => enPoligono(r, q));
@@ -178,7 +217,7 @@ export function alzarBandidos(c: Campo): void {
     c.alturas[k] = c.alturas[k]! + (1 - (1 - d) ** 2) * lomo;
   }
   // los caminos: lo pisado, fuerte en medio y desvaído hacia los lados
-  for (const { ancho, fuerza, curva } of CURVAS) for (const s of curva) {
+  for (const { ancho, fuerza, puntos } of E.caminos) for (const s of curva(puntos)) {
     const w = b.en([s.x, s.y]), r = ancho / 2 + 1.5;
     for (let j = Math.max(0, Math.floor((w.y - r + L) / p)); j <= Math.min(n - 1, Math.ceil((w.y + r + L) / p)); j++) {
       for (let i = Math.max(0, Math.floor((w.x - r + L) / p)); i <= Math.min(n - 1, Math.ceil((w.x + r + L) / p)); i++) {
@@ -208,8 +247,8 @@ export function alzarBandidos(c: Campo): void {
 
 /** Lo que no se pisa del campamento, como el trazado de un pueblo: tiendas, carro y hoguera (cajas), y el borde de las rocas y las
  * barricadas (tramos; el dentro de las rocas, `estampar`). Sin campamentos, banderas ni suministros de bando. */
-export function trazadoDeBandidos(spawns: Spawns): Trazado {
-  const b = colocarBandidos(spawns), nada = { centro: spawns.atacante, eje: spawns.eje, lado: 0, tramos: [] };
+export function trazadoDeBandidos(spawns: Spawns, E: EscenaDeBandidos): Trazado {
+  const b = colocarBandidos(spawns, E), nada = { centro: spawns.atacante, eje: spawns.eje, lado: 0, tramos: [] };
   return {
     aldea: false, nivel: 1, recurso: '', cultivo: null, centro: b.en(E.centro), campos: [], extraccion: null,
     casas: E.piezas.map(([, x, y, largo, fondo, giro]) => ({ ...b.en([x, y]), ancho: largo, fondo, giro: giro + b.giro })),

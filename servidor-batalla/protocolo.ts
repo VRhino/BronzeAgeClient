@@ -184,6 +184,8 @@ export interface CarroVisto {
   asegurado: Lado | null;
   /** El héroe que lo tiene elegido (solo él lo manda hasta que lo suelte). Se omite si nadie. */
   tiene?: string;
+  /** Un carro de los bandidos que se escapó: ya no está en el campo. */
+  escapado?: true;
 }
 
 /** Un punto de suministro: dónde y su radio (m), el bando en cuya salida está, su dueño (null, de nadie), lo tomado (0-100) y por quién, y si están
@@ -240,7 +242,7 @@ export interface CampoDeBatalla extends Paso {
   radioCarro: number;
 }
 
-export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados' | 'bandera_base';
+export type Razon = 'aniquilacion' | 'tiempo_agotado' | 'rendicion' | 'todos_asegurados' | 'bandera_base' | 'carros_tomados' | 'carros_escapados';
 export interface Fin {
   /** null: empate (en una caravana, con todos asegurados o con el tiempo). */
   ganador: Lado | null;

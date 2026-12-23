@@ -19,7 +19,7 @@ import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
-import { empujar, empujeDe, lanzarJabalinas, recargar, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
+import { escondido, empujar, empujeDe, lanzarJabalinas, recargar, aCorrer, elegirCarros, alcanceDe, ceder, desplegar, devolverCedidos, recuperar, esDeTiro, meterEnZona, pieza, trazoValido, zonaDeDespliegue, final, fondo, formar, frente, moverCarro, ordenar, paso, freno, ponerModo, queHace, REGLAS, rutaDe, repartoDeCarros, type Batalla, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import type { AlRele, DelRele } from './rele';
 
 /** Si no entra ningún humano del ticket, se espera esto y se juega con la IA (§3.8, decisión 2). */
@@ -128,12 +128,12 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     };
   }
 
-  /** El paso que ve el bando `lado`: antes de empezar, sin nada del enemigo (ni sus bloques, ni sus carros, ni sus héroes); con `gizmos`, los de cada bloque. */
+  /** El paso que ve el bando `lado`: antes de empezar, sin nada del enemigo (ni sus bloques, ni sus carros, ni sus héroes), y nunca sus escondidos; con `gizmos`, los de cada bloque. */
   const pasoDe = (s: Sala, lado: Lado, gizmos = false): Paso => ({
-    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => s.fase === 'en_curso' || s.fase === 'acabada' || b.lado === lado).map((b) => visto(s.batalla, b, lado, gizmos)),
+    fase: s.fase, plazo: s.plazo, bloques: s.batalla.bloques.filter((b) => b.lado === lado || ((s.fase === 'en_curso' || s.fase === 'acabada') && !escondido(b))).map((b) => visto(s.batalla, b, lado, gizmos)),
     suministros: (s.batalla.suministros ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.suministro.radio })),
     banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
-    carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado, ...(c.tiene && { tiene: c.tiene }) })),
+    carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado, ...(c.tiene && { tiene: c.tiene }), ...(c.huye && c.asegurado && { escapado: true as const }) })),
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
   });
 

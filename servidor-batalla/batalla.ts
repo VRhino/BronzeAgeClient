@@ -148,7 +148,7 @@ const PLANTILLA_BANDIDOS: Record<number, [string, number][]> = {
   4: [['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]],
   5: [['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]],
 };
-/** Los grupos del campamento de bandidos de nivel 1, cada uno en su sitio del plano y vigilando (`vigilar`, ia.ts); el que huye no se rehace. */
+/** Los grupos de un campamento de bandidos con escena, cada uno en su sitio del plano y vigilando (`vigilar`, ia.ts); el que huye no se rehace. */
 function gruposDeBandidos(c: CampamentoDeBandidos, datos: DatosDeBatalla, azar: () => number): Bloque[] {
   return c.escena.grupos.map((g, i) => {
     const tropa = datos.tropas.find((q) => q.id === g.tropa)!, formacion = formaDe(tropa.id, 'reposo') ? 'reposo' : 'linea', p = c.en(g.en), rumbo = g.rumbo + c.giro;
@@ -156,7 +156,10 @@ function gruposDeBandidos(c: CampamentoDeBandidos, datos: DatosDeBatalla, azar: 
       id: `bandidos-${i + 1}`, squadId: null, lado: 'defensor', nombre: tropa.nombre, mando: { ia: 'defensor' }, tropa, nivel: 1, ...p, rumbo,
       columnas: columnasPara(tropa.id, formacion, g.hombres, tropa.tier), formacion, permitidas: formacionesDe(tropa.id, SIN_TECNOLOGIA), soldados: g.hombres, iniciales: g.hombres, herida: 0, moral: 100, moralInicial: 100,
       estado: 'firme', rehecho: true, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
-      vigia: { frente: g.frente, espalda: g.espalda, ...(g.guarda ? { guarda: g.guarda } : {}), puesto: { ...p }, rumbo, alerta: false },
+      vigia: {
+        frente: g.frente, espalda: g.espalda, ...(g.guarda ? { guarda: g.guarda } : {}), puesto: { ...p }, rumbo, alerta: false,
+        ...(g.oculto ? { oculto: true, ...(c.trampa ? { trampa: c.trampa } : {}) } : {}), ...(g.carro !== undefined ? { escolta: `huye-${g.carro + 1}` } : {}),
+      },
     };
   });
 }
@@ -238,7 +241,7 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
 /** La batalla del ticket, con cada bloque desplegado en línea delante de la placa de su bando, en el orden del ticket. */
 export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spawns, jugable: number): Batalla {
   const azar = azarDe(t.battleId), porLado = bloquesNuevos(t, [], datos, azar, []);
-  // en el campamento de bandidos de nivel 1, su plano (`bandidos.ts`): sin pueblo, con sus grupos y su suministro
+  // en un campamento de bandidos con escena, su plano (`bandidos.ts`): sin pueblo, con sus grupos, su suministro, su bandera y sus carros
   const trazado = trazadoDelTicket(t, spawns), merodeadores = trazado?.bandidos, pueblo = merodeadores ? null : trazado;
   const bandidos = bandidosDeLaBatalla(t);
   (merodeadores ? [] : PLANTILLA_BANDIDOS[bandidos?.nivel ?? 0] ?? []).forEach(([id, n], i) => {
@@ -309,7 +312,9 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     ...(t.contextoEstrategico?.tipo.case === 'saqueoPueblo' ? ['atacante', 'defensor'] as const : ['defensor'] as const)
       .map((lado) => ({ ...suministro(`${lado}-base`, lado, pueblo!.banderas[lado]), base: true, bloqueada: false })),
   ];
-  const banderas: Bandera[] | undefined = pueblo ? delPueblo() : plan && (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i, todas) => ({
+  const bandera = merodeadores?.escena.bandera;
+  const banderas: Bandera[] | undefined = bandera ? [{ ...suministro('defensor-base', 'defensor', merodeadores!.en(bandera)), base: true, bloqueada: false, toma: 100 / 30 }]
+    : pueblo ? delPueblo() : plan && (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i, todas) => ({
     ...suministro(`${lado}-${String.fromCharCode(65 + i)}`, lado, sitio(lado, p.bandera)), dueno: lado, base: i === todas.length - 1, bloqueada: false,
   })));
   // ya en la preparación, la base del defensor se ve bloqueada
@@ -321,7 +326,11 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   // en una caravana, los carros de cada bando en la zona de arranque (40 × 20 m, filas de 8 a 5 m, 20 m detrás de su placa) y el círculo de
   // llegada a 40 m del borde de su bando (§3.10.1, apartados 5 y 8)
   // (si caen en agua honda o en un acantilado, `alSeco` los acerca a su placa al abrir la sala, cuando ya se sabe qué se pisa)
-  const enJuego = carrosDelTicket(t), carros: Carro[] = [], arranques: Partial<Record<Lado, Rect>> = {};
+  const enJuego = carrosDelTicket(t), arranques: Partial<Record<Lado, Rect>> = {};
+  // los de los bandidos, por su camino hasta la salida
+  const carros: Carro[] = (merodeadores?.carros ?? []).map((c, i) => ({
+    id: `huye-${i + 1}`, ...c.en, de: 'defensor', dueno: 'defensor', progreso: 0, tomando: null, disputado: false, destino: null, movidoPor: null, asegurando: 0, asegurado: null, huye: c.huye.map((p) => ({ ...p })),
+  }));
   for (const lado of ['atacante', 'defensor'] as const) {
     const suyos = enJuego.filter((c) => c.lado === lado), h = huida[lado], l = { x: -h.y, y: h.x }, placa = spawns[lado];
     suyos.forEach(({ id }, k) => {
@@ -351,6 +360,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     duracion: Math.max(60, (t.reglas?.duracionMaximaSegundos ?? 900) - MARGEN_S),
     huida,
     ...(merodeadores ? { despliegues: { atacante: merodeadores.despliegue, defensor: { ...spawns.defensor, eje: huida.defensor, ...REGLAS.despliegue } } } : {}),
+    ...(merodeadores?.carros.length ? { carros } : {}),
     ...(pueblo ? { despliegues: { atacante: despliegue('atacante'), defensor: despliegue('defensor') } } : {}),
     ...(conCarros(t) ? {
       ...(t.contextoEstrategico?.tipo.case === 'saqueoCaravana' ? { saqueo: true } : {}),
@@ -436,7 +446,9 @@ export function salidasSinCastigo(t: BattleTicket, a: BattleServerAssignment, in
   }));
 }
 
-const RAZON = { aniquilacion: RazonVictoria.ANIQUILACION, tiempo_agotado: RazonVictoria.TIEMPO_AGOTADO, rendicion: RazonVictoria.RENDICION, todos_asegurados: RazonVictoria.TODOS_ASEGURADOS, bandera_base: RazonVictoria.OBJETIVOS_CAPTURADOS };
+const RAZON = { aniquilacion: RazonVictoria.ANIQUILACION, tiempo_agotado: RazonVictoria.TIEMPO_AGOTADO, rendicion: RazonVictoria.RENDICION, todos_asegurados: RazonVictoria.TODOS_ASEGURADOS, bandera_base: RazonVictoria.OBJETIVOS_CAPTURADOS,
+  // el motor solo tiene cinco: los carros de los bandidos tomados, como la bandera; escapados, como el tiempo
+  carros_tomados: RazonVictoria.OBJETIVOS_CAPTURADOS, carros_escapados: RazonVictoria.TIEMPO_AGOTADO };
 const LADO = { atacante: LadoId.ATACANTE, defensor: LadoId.DEFENSOR };
 
 /** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, en una caravana, un objetivo por carro

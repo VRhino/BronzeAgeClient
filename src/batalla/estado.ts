@@ -78,7 +78,8 @@ export function avisosDeCarros(antes: CarroVisto[], ahora: CarroVisto[], lado: L
   for (const c of ahora) {
     const p = previo.get(c.id);
     if (!p) continue;
-    if (c.asegurado && !p.asegurado) avisos.push(c.asegurado === lado ? 'Has asegurado un carro.' : 'El enemigo ha asegurado un carro.');
+    if (c.escapado && !p.escapado) avisos.push('Se ha escapado un carro.');
+    else if (c.asegurado && !p.asegurado) avisos.push(c.asegurado === lado ? 'Has asegurado un carro.' : 'El enemigo ha asegurado un carro.');
     else if (c.dueno !== p.dueno) avisos.push(c.dueno === lado ? 'Has tomado un carro.' : 'El enemigo te ha quitado un carro.');
     else if (c.dueno === lado && c.tomando && !p.tomando) avisos.push('El enemigo está tomando uno de tus carros.');
   }
@@ -128,6 +129,8 @@ export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: strin
     rendicion: f.ganador === lado ? 'El enemigo se rindió.' : 'Tu bando se rindió.',
     todos_asegurados: 'Todos los carros están asegurados.',
     bandera_base: f.ganador === lado ? 'Has tomado la bandera base del enemigo.' : 'El enemigo ha tomado tu bandera base.',
+    carros_tomados: 'Has tomado sus carros.',
+    carros_escapados: 'Se han escapado dos carros.',
   }[f.razon];
   const tuyos = f.carros.filter((c) => c.lado === lado).length;
   const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';

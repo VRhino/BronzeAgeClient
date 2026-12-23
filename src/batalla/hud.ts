@@ -189,7 +189,7 @@ export const calavera = (lado: number): string => `<svg viewBox="0 0 24 24" widt
 /** Un carro en la cima: su bandera, del color de quien lo controla; sello ✓ si está asegurado; «robado» o «perdido» si cambió de manos. */
 function htmlCarroCima(c: CarroVisto, lado: Lado, elegido: boolean): string {
   const cambio = c.de !== c.dueno, ganado = c.dueno === lado;
-  return `<span class="bt-carro ${c.dueno === lado ? 'a' : 'd'}${elegido ? ' elegido' : ''}${cambio ? ' cambiado' : ''}" title="${c.de === lado ? 'Tu carro' : 'Carro del enemigo'}${cambio ? (ganado ? ': se lo has robado' : ': te lo han robado') : ''}${c.asegurado ? ', asegurado' : ''}">`
+  return `<span class="bt-carro ${c.dueno === lado ? 'a' : 'd'}${elegido ? ' elegido' : ''}${cambio ? ' cambiado' : ''}" title="${c.de === lado ? 'Tu carro' : 'Carro del enemigo'}${cambio ? (ganado ? ': se lo has robado' : ': te lo han robado') : ''}${c.escapado ? ', escapado' : c.asegurado ? ', asegurado' : ''}">`
     + `<svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><path d="M3 9h20v7H3z" fill="#7a5530" stroke="#2a1a0c"/><circle cx="8" cy="18" r="3.5" fill="#3a2a18" stroke="#c99a52"/><circle cx="19" cy="18" r="3.5" fill="#3a2a18" stroke="#c99a52"/><path d="M23 12h5" stroke="#7a5530" stroke-width="2"/><path d="M13 9V1" stroke="#c99a52" stroke-width="1.4"/><path d="M13 1h9l-2 2.5 2 2.5h-9z" class="bandera"/></svg>`
     + `${c.asegurado ? '<b class="sello">✓</b>' : ''}${cambio ? `<em class="robo ${ganado ? 'gana' : 'pierde'}">${ganado ? 'robado' : 'perdido'}</em>` : ''}</span>`;
 }

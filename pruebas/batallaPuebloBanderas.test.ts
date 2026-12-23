@@ -138,7 +138,8 @@ describe('los bandidos de un campamento', () => {
       (t.contextoEstrategico!.tipo.value as { nivel: number }).nivel = nivel;
       return crearBatalla(t, datos, SPAWNS, 600).bloques.filter((x) => x.nombre === 'Bandidos').map((x) => [x.tropa.id, x.soldados]);
     };
-    expect(plantilla(2)).toEqual([['milicia_lanceros', 15], ['milicia_lanceros', 15]]);
+    // el 1 y el 2, con sus escenas (batallaBandidos.test.ts)
+    expect(plantilla(3)).toEqual([['milicia_lanceros', 20], ['milicia_lanceros', 20], ['milicia_lanceros', 20]]);
     expect(plantilla(4)).toEqual([['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]]);
     expect(plantilla(5)).toEqual([['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]]);
   });
